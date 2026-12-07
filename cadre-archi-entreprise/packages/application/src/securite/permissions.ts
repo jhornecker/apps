@@ -73,44 +73,10 @@ export const PERMISSIONS = {
   lireAlertesDecision: TOUS,
   lireAgenda: TOUS,
   lireExtensions: TOUS,
-  // Scénarios (L4-E08) : lecture ouverte à tout rôle reconnu (brouillons compris) ; l'architecte et le porteur construisent ; l'architecte propose l'élection
-  creerScenario: ARCHITECTE_PORTEUR,
-  placerLot: ARCHITECTE_PORTEUR,
-  retirerPlacement: ARCHITECTE_PORTEUR,
-  changerStatutScenario: ARCHITECTE_PORTEUR,
-  proposerElection: ARCHITECTE,
-  // Compositions (L4-E08-F02) : la roadmap se lit partout ; enregistrer une composition simulée est ouvert à qui construit les scénarios
-  lireRoadmap: TOUS,
-  listerCompositions: TOUS,
-  enregistrerComposition: ARCHITECTE_PORTEUR,
-  // Clichés (L4-E08-F03) : création manuelle réservée à l'architecte ; lecture et comparaison ouvertes
-  creerCliche: ARCHITECTE,
-  listerCliches: TOUS,
-  lireCliche: TOUS,
-  comparerAvecCliche: TOUS,
-  listerScenarios: TOUS,
-  lireScenario: TOUS,
-  // Planification (L4-E04) : lecture calculée de l'écran, ouverte à tout rôle reconnu ; les écritures passent par les commandes de scénario
-  lirePlanification: TOUS,
   // Roadmap agrégée (L4-E09) : lecture calculée des vues simplifiée et dépendances, ouverte à tout rôle reconnu (rien n'est écrit)
   lireRoadmapVues: TOUS,
   // Export pptx de la roadmap (L4-E09-F04) : lecture rendue en fichier, rien n'est écrit ; ouvert à tout rôle reconnu comme la lecture
   exporterRoadmap: TOUS,
-  // Capacité (L5-E01) : lecture ouverte à tout rôle reconnu ; l'architecte et le porteur (sur ses initiatives) saisissent tailles, charges et squads d'un scénario
-  lireParametresCapacite: TOUS,
-  lireCapacite: TOUS,
-  comparerCapacite: TOUS,
-  definirChargeInitiative: ARCHITECTE_PORTEUR,
-  definirChargeLot: ARCHITECTE_PORTEUR,
-  ajouterSquadScenario: ARCHITECTE_PORTEUR,
-  retirerSquadScenario: ARCHITECTE_PORTEUR,
-  // Équipes transverses (L5-E01-F06) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) surchargent les valeurs d'une initiative
-  lireTransverse: TOUS,
-  // Vues capacitaires (L5-E01b) : lectures calculées de la planification (une ligne par squad) et de la roadmap (courbe par portefeuille), ouvertes à tout rôle reconnu
-  lireCapacitaireSquads: TOUS,
-  lireCapacitaireRoadmap: TOUS,
-  definirSurchargeTransverse: ARCHITECTE_PORTEUR,
-  retirerSurchargeTransverse: ARCHITECTE_PORTEUR,
   // Extension Budget (UX-E04) : lecture ouverte à tout rôle reconnu ; l'architecte et le décideur posent le cadre de l'exercice et le statut budget ;
   // l'architecte et le porteur (sur ses initiatives) chiffrent, datent et surchargent les transverses (« tout le monde peut tout » pour l'instant : décision de l'epic, F01 V1-11)
   listerExercices: TOUS,
@@ -175,14 +141,6 @@ export const PERMISSIONS = {
   retenirDansCampagne: ARCHITECTE_DECIDEUR,
   retirerDeCampagne: ARCHITECTE_DECIDEUR,
   reprendreEngagees: ARCHITECTE_DECIDEUR,
-  // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte
-  exporterCapacite: TOUS,
-  previsualiserImportCapacite: ARCHITECTE,
-  appliquerImportCapacite: ARCHITECTE,
-  // Lissage (L5-E01-F04) : lecture ouverte ; produire un scénario « Lissé » et préparer sa décision de planification est réservé à l'architecte
-  lireLissage: TOUS,
-  proposerPlacementLisse: ARCHITECTE,
-  proposerDecisionLissage: ARCHITECTE,
   ajouterLot: ARCHITECTE_PORTEUR,
   modifierLot: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,

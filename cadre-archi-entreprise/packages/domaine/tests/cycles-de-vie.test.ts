@@ -3,12 +3,12 @@ import { statutsDe, TRANSITIONS, transitionsPossibles, TYPES_OBJET, verifierTran
 
 /** Statut initial de chaque type, pour vérifier que tous les statuts sont atteignables. */
 const INITIAL: Record<TypeObjet, string> = {
-  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'cible', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte', scenario: 'brouillon', exercice: 'ouvert', technologie: 'active', evaluation: 'brouillon',
+  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'cible', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte', exercice: 'ouvert', technologie: 'active', evaluation: 'brouillon',
 }
 
 const FINAUX: Record<TypeObjet, readonly string[]> = {
   regle: ['retiree'], enjeu: ['abandonne'], capacite: ['retiree'], gap: ['resorbe', 'abandonne'], application: ['decommissionnee'],
-  initiative: ['cloturee', 'abandonnee'], decision: ['rejetee', 'remplacee', 'depreciee'], instance: ['close'], nc: ['levee'], scenario: ['archive'], exercice: ['clos'], technologie: [], evaluation: ['validee'],
+  initiative: ['cloturee', 'abandonnee'], decision: ['rejetee', 'remplacee', 'depreciee'], instance: ['close'], nc: ['levee'], exercice: ['clos'], technologie: [], evaluation: ['validee'],
 }
 
 describe.each(TYPES_OBJET)('cycle de vie : %s', (type) => {

@@ -1,9 +1,8 @@
 import type { IniId, LotIniId } from './id.ts'
 import type { Placement } from './consolidation.ts'
-import { indexDe, trimestreDe, type Trimestre } from './temps.ts'
-import { DUREE_PAR_DEFAUT } from './scenarios.ts'
+import { indexDe, trimestreDe, DateSouhaitee, type DateIso, type Trimestre } from './temps.ts'
+import { trimestreDeDate, type Periode } from './consolidation.ts'
 import type { LotInitiative } from './lots.ts'
-import type { PlacementScenario } from './objets/scenario.ts'
 
 // Dates de l'initiative et de ses lots (UX-E12-F01, F02) : fonctions pures, rien n'est stocké au-delà de `demarrage` (initiative et lot).
 
@@ -16,6 +15,9 @@ export type InitiativeDatee = {
   readonly dureeTrimestres?: number | null | undefined
   readonly lots: readonly LotDate[]
 }
+
+/** Durée d'un lot sans taille propre : un trimestre. Sans lot, l'initiative (lot implicite) garde sa propre taille ; avec des lots, sa taille est leur somme. */
+export const DUREE_PAR_DEFAUT = 1
 
 const duree = (lot: Pick<LotDate, 'dureeTrimestres'>): number => lot.dureeTrimestres ?? DUREE_PAR_DEFAUT
 
@@ -105,22 +107,13 @@ export const equipesSuggerees = (initiatives: readonly { readonly portefeuille: 
   return [...vues.values()].toSorted((a, b) => a.localeCompare(b, 'fr')).slice(0, MAX_EQUIPES_SUGGEREES)
 }
 
-/** Placements datés de toutes les initiatives d'un portefeuille, forme `PlacementScenario` (source `initiatives` de la composition). Ordre stable (ID). */
-export const placementsDesInitiatives = (
-  initiatives: readonly (InitiativeDatee & { readonly portefeuille: string | null })[],
-  portefeuille: string,
-): readonly PlacementScenario[] =>
-  initiatives
-    .filter((i) => i.portefeuille === portefeuille)
-    .toSorted((a, b) => Number(a.id > b.id) - Number(a.id < b.id))
-    .flatMap((i) => {
-      const placements = placementsDeInitiative(i)
-      const cles: readonly PlacementScenario['lot'][] = i.lots.length === 0 ? [i.id] : i.lots.map((l) => l.id)
-      return cles.flatMap((lot) => {
-        const p = placements[lot]
-        return p === undefined ? [] : [{ lot, debut: p.debut, duree: p.duree }]
-      })
-    })
+/**
+ * Placements datés de toutes les initiatives, par ID de lot (ID d'initiative pour le lot implicite) : réunion des `placementsDeInitiative`.
+ * Les dépendances lisent toutes les initiatives, avec ou sans portefeuille (UX-E12-L3). Les clés ne se chevauchent pas : un lot appartient
+ * à une seule initiative.
+ */
+export const placementsDeToutes = (initiatives: readonly InitiativeDatee[]): Readonly<Record<string, Placement>> =>
+  Object.assign({}, ...initiatives.map(placementsDeInitiative)) as Record<string, Placement>
 
 /**
  * Pour l'écriture des fichiers : retire d'une initiative `demarrage` s'il est nul, et de chaque lot `demarrage` et `equipe` nuls
@@ -135,4 +128,26 @@ export const sansDatesVides = (entete: Record<string, unknown>): Record<string, 
     )
   }
   return garde
+}
+
+/**
+ * Période estimée d'un projet non daté : ses lots se suivent à partir de sa date souhaitée (à défaut le trimestre du jour), chacun pour sa
+ * durée (un trimestre sans taille). Pour un lot, la sienne ; pour l'initiative entière, son enveloppe ; sans lot, un seul bloc de la
+ * taille de l'initiative. Indicative, jamais un engagement.
+ */
+export const periodeEstimee = (ini: Pick<InitiativeDatee, 'dureeTrimestres' | 'lots'> & { readonly dateSouhaitee: string | null }, cle: string, aujourdhui: DateIso): Periode | null => {
+  const depart = ini.dateSouhaitee !== null && DateSouhaitee.safeParse(ini.dateSouhaitee).success ? indexDe(ini.dateSouhaitee as Trimestre) : indexDe(trimestreDeDate(aujourdhui))
+  if (ini.lots.length === 0) return { debut: trimestreDe(depart), fin: trimestreDe(depart + (ini.dureeTrimestres ?? DUREE_PAR_DEFAUT) - 1) }
+  let courant = depart
+  const sequence = ini.lots.map((l) => {
+    const d = l.dureeTrimestres ?? DUREE_PAR_DEFAUT
+    const p = { id: l.id as string, debut: courant, fin: courant + d - 1 }
+    courant += d
+    return p
+  })
+  const lot = sequence.find((l) => l.id === cle)
+  if (lot !== undefined) return { debut: trimestreDe(lot.debut), fin: trimestreDe(lot.fin) }
+  const premier = sequence[0]
+  const dernier = sequence.at(-1)
+  return premier === undefined || dernier === undefined ? null : { debut: trimestreDe(premier.debut), fin: trimestreDe(dernier.fin) }
 }

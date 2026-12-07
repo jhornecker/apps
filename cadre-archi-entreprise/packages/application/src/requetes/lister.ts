@@ -17,7 +17,6 @@ export const COLONNES_LISTE = {
   enjeu: ['origine', 'porteur', 'indicateur', 'horizon'],
   application: ['domaine', 'time', 'criticite'],
   instance: ['typeInstance', 'organe', 'portefeuille', 'date'],
-  scenario: ['portefeuille'],
   exercice: ['annee', 'debutMois'],
   technologie: ['categorie', 'produitEndoflife'],
   evaluation: ['valideeLe'],

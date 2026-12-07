@@ -30,7 +30,6 @@ export const COUPLES = [
   ['nc', 'concerne', 'initiative'],
   ['nc', 'concerne', 'application'],
   ['nc', 'remediee_par', 'gap'],
-  ['decision', 'elit', 'scenario'],
   ['decision', 'priorise', 'initiative'],
   ['decision', 'franchit', 'initiative'],
   ['decision', 'avis_sur', 'initiative'],

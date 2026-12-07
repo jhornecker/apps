@@ -105,9 +105,9 @@ describe('agregerObservations (RG-OBS-07)', () => {
 
 describe('extensions inactives : aucune trace (RG-OBS-09)', () => {
   it('reconnaît les routes de chaque extension', () => {
-    expect(extensionDeRoute('/capacite/:scenario')).toBe('capacite')
-    expect(extensionDeRoute('/capacitaire/roadmap')).toBe('capacite')
-    expect(extensionDeRoute('/commandes/definirChargeLot')).toBe('capacite')
+    // UX-E12-L3 : l'extension Capacité n'a plus ni route ni commande (la capacité sur scénario est retirée).
+    expect(extensionDeRoute('/capacite/parametres')).toBeUndefined()
+    expect(extensionDeRoute('/commandes/definirChargeLot')).toBeUndefined()
     expect(extensionDeRoute('/commandes/creerCapacite')).toBe('architecture')
     // UX-E10-F07 : une NC appartient à l'extension Architecture, y compris créée depuis une évaluation.
     expect(extensionDeRoute('/commandes/creerNcDepuisEvaluation')).toBe('architecture')
@@ -118,17 +118,17 @@ describe('extensions inactives : aucune trace (RG-OBS-09)', () => {
     expect(extensionDeRoute('/objets/:id')).toBeUndefined()
     expect(extensionDeRoute('/capacites-autres')).toBeUndefined()
   })
-  it('écarte routes, erreurs et usages de capacité avant tout compte', () => {
-    const e: EvenementObservabilite[] = [req(1, '/capacite/:scenario', 500, 9000), req(2, '/objets/:id', 200, 5), ia(3, 'ok', 'm', 10, 'rediger_lissage'), { type: 'erreur', instant: T(4), source: 'requete', code: 'http_500', route: '/capacitaire/roadmap' }]
+  it('écarte routes, erreurs et usages des extensions inactives avant tout compte', () => {
+    const e: EvenementObservabilite[] = [req(1, '/budget/exercices', 500, 9000), req(2, '/objets/:id', 200, 5), ia(3, 'ok', 'm', 10, 'lissage_campagne'), { type: 'erreur', instant: T(4), source: 'requete', code: 'http_500', route: '/budget/snapshots' }]
     const inactif = agreger(e)
     expect(inactif.requetes).toMatchObject({ total: 1, erreursServeur: 0 })
     expect(inactif.ia.appels).toBe(0)
     expect(inactif.erreurs).toEqual([])
-    expect(JSON.stringify(inactif)).not.toMatch(/capacit|lissage/)
-    const actif = agreger(e, ['architecture', 'capacite'])
+    expect(JSON.stringify(inactif)).not.toMatch(/budget|lissage/)
+    const actif = agreger(e, ['architecture', 'capacite', 'budget'])
     expect(actif.requetes.total).toBe(2)
     expect(actif.ia.appels).toBe(1)
-    expect(mesureVisible(e[0] as EvenementObservabilite, ['capacite'])).toBe(true)
+    expect(mesureVisible(e[0] as EvenementObservabilite, ['budget'])).toBe(true)
   })
 })
 

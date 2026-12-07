@@ -11,7 +11,7 @@ export type DependanceApi = {
 export type NoeudDependancesApi = { noeud: string; genre: 'lot' | 'implicite' | 'initiative'; titre: string; statut: string; dependDe: readonly DependanceApi[]; requisPar: readonly DependanceApi[] }
 export type DependancesInitiativeApi = {
   initiative: string; modifiable: boolean; noeuds: readonly NoeudDependancesApi[]
-  /** Périodes estimées par le serveur des projets liés qu'aucun scénario ne place (par ID de lot ou d'initiative). */
+  /** Périodes estimées par le serveur des projets liés dont aucun lot n'est daté (par ID de lot ou d'initiative). */
   periodesEstimees: Readonly<Record<string, { debut: string; fin: string }>>
 }
 export type DependancesNonTenuesApi = { dependances: readonly DependanceApi[]; rouges: number; oranges: number; classees: number }

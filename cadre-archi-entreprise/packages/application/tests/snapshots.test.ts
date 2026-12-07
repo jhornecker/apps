@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciceId, IniId, InstanceId, Result } from '@cadre/domaine'
 import {
-  acterSnapshot, comparerSnapshot, creerCliche, creerExercice, definirDemarrage, definirParametresPortefeuilleExercice, definirSousEnveloppes, lireCliche, listerArbitragesBudgetaires,
-  listerCliches, listerSnapshots, ParametragePortefeuillesMemoire, previsualiserActe, prendreSnapshot, redigerBrouillonDecision,
+  acterSnapshot, comparerSnapshot, creerExercice, definirDemarrage, definirParametresPortefeuilleExercice, definirSousEnveloppes, listerArbitragesBudgetaires,
+  listerSnapshots, ParametragePortefeuillesMemoire, previsualiserActe, prendreSnapshot, redigerBrouillonDecision,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
@@ -39,7 +39,8 @@ describe('prendreSnapshot', () => {
     expect(c?.budget).toMatchObject({ exercice: EXE, enveloppe: 7_200_000, buildExercice: 980_000 })
     expect(c?.budget?.initiatives.map((i) => i.id)).toEqual(['INI-001', 'INI-002', 'INI-003'])
     expect(c?.horodatage).toBe(m.horloge.maintenant())
-    expect(c?.portefeuilles).toBeDefined()
+    // UX-E12-L3 : un cliché n'est plus qu'un snapshot, sans partie roadmap.
+    expect(Object.keys(c ?? {}).toSorted()).toEqual(['auteur', 'budget', 'date', 'horodatage', 'id', 'motif', 'nature', 'officiel', 'restaure'])
   })
 
   it('refuse un nom vide ou trop long, un exercice inconnu ou clos, le lecteur, l’extension inactive', async () => {
@@ -115,7 +116,7 @@ describe('acterSnapshot', () => {
     expect(liste.snapshots.map((s) => [s.nom, s.acte?.decision ?? null, s.actable])).toEqual([['Avant council du 12/01', d.id, false], ['Premier', null, true]])
     const lignes = ok(await listerArbitragesBudgetaires(deps(m))({ exercice: EXE }))
     expect(lignes).toEqual([{ decision: d.id, titre: d.titre, statut: 'acceptee', seance: { id: 'INS-01', titre: 'Comité portefeuille de janvier', date: '2027-01-12' }, snapshot: { id: b.id, nom: 'Avant council du 12/01', officiel: false }, synthese: expect.objectContaining({ initiativesModifiees: 1 }) }])
-    expect((await listerCliches(deps(m))()).ok && ok(await listerCliches(deps(m))()).find((c) => c.id === b.id)?.acte?.decision).toBe(d.id)
+    expect(liste.snapshots.find((s) => s.id === b.id)?.acte?.decision).toBe(d.id)
   })
 
   it('previsualiserActe : référence, décision de la référence et différentiel, sans rien écrire ; mêmes refus que acterSnapshot', async () => {
@@ -175,21 +176,6 @@ describe('listerSnapshots et clichés', () => {
     expect(liste.depuisDernierSnapshot).toBe(2)
     expect(await listerSnapshots(deps(m))({ exercice: 'EXE-2030' })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: 'EXE-2030' } })
     expect(await listerSnapshots(m.deps)({ exercice: EXE })).toEqual({ ok: false, erreur: { code: 'extension_inactive', extension: 'budget' } })
-  })
-
-  it('creerCliche reste un cliché de roadmap seul ; le résumé est enrichi ; sans l’extension, aucune notion de snapshot', async () => {
-    const m = await jeu()
-    const manuel = await prendre(m)
-    const roadmap = ok(await creerCliche(deps(m))({ motif: 'Roadmap' }))
-    expect(roadmap).toMatchObject({ budget: null, nature: 'manuel', officiel: false, restaure: null })
-    const liste = ok(await listerCliches(deps(m))())
-    expect(liste.find((c) => c.id === manuel.id)).toMatchObject({ nature: 'manuel', officiel: false, exercice: EXE, acte: null, horodatage: expect.any(String) })
-    expect(liste.find((c) => c.id === roadmap.id)?.exercice).toBeNull()
-    const sans = ok(await listerCliches(m.deps)())
-    expect(sans.every((c) => c.exercice === null && c.acte === null && !c.officiel)).toBe(true)
-    const lu = ok(await lireCliche(m.deps)({ id: manuel.id }))
-    expect(lu.budget).toBeNull()
-    expect(ok(await lireCliche(deps(m))({ id: manuel.id })).budget).not.toBeNull()
   })
 
   it('creerExercice prend le snapshot d’ouverture officiel, non actable', async () => {

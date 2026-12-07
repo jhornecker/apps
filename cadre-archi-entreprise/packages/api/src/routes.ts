@@ -16,7 +16,7 @@ import {
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   ok, VueSante, VueLicence,
   TYPES_LIEN,
-  Priorite, SaisieWsjf, CodeParametre, ClicheId, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence, SquadScenario, TailleMacro, ChargeJh, Confiance, AccompagnementPct,
+  Priorite, SaisieWsjf, CodeParametre, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -29,7 +29,7 @@ import { enregistrerRoutesNotation } from './routes-notation.ts'
 import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
-import { SortieCapacitaireRoadmap, SortieCapacitaireSquads, SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -94,37 +94,6 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   enregistrerRoutesTechnologies(serveur, deps)
   enregistrerRoutesEvaluations(serveur, deps)
 
-  // Extension Capacité (L5-E01) : chaque use case exige l'extension active ; les lectures de l'initiative et du lot n'exposent rien sans elle (filtre de sortie)
-  const squad = SquadScenario
-  const charge = { taille: nul(TailleMacro), chargeJh: nul(ChargeJh), confiance: nul(Confiance) }
-  lecture(serveur, deps, '/capacite/parametres', z.object({}), SortieParametresCapacite, (c) => c.lireParametresCapacite())
-  commande(serveur, deps, 'definirChargeInitiative', strict({ id: IniId, ...charge, accompagnementPct: nul(AccompagnementPct) }), sortieObjet, (c, e) => c.definirChargeInitiative(e))
-  commande(serveur, deps, 'definirChargeLot', strict({ lot: LotIniId, ...charge }), sortieObjet, (c, e) => c.definirChargeLot(e))
-  commande(serveur, deps, 'ajouterSquadScenario', strict({ id: ScnId, squad }), sortieObjet, (c, e) => c.ajouterSquadScenario(e))
-  commande(serveur, deps, 'retirerSquadScenario', strict({ id: ScnId, code: z.string().max(20) }), sortieObjet, (c, e) => c.retirerSquadScenario(e))
-  // Bac à sable : les hypothèses (JSON) sont transitoires, validées par zod dans le use case, jamais écrites
-  commande(serveur, deps, 'lireCapacite', strict({ scenario: ScnId, annee: optionnel(z.number().int().min(2000).max(2100)), hypotheses: optionnel(z.record(z.string(), z.unknown())) }), SortieCapaciteScenario, (c, e) => c.lireCapacite(e))
-  lecture(serveur, deps, '/capacite/:scenario/lissage', z.object({ scenario: ScnId, squads: optionnel(z.coerce.number().int()), tolerance: optionnel(z.coerce.number().int()) }), SortieVueLissage, (c, e) => c.lireLissage(e))
-  commande(serveur, deps, 'proposerPlacementLisse', strict({ scenario: ScnId, squads: optionnel(z.number().int()), tolerance: optionnel(z.number().int()) }), SortiePlacementLisse, (c, e) => c.proposerPlacementLisse(e))
-  commande(serveur, deps, 'proposerDecisionLissage', strict({ scenario: ScnId }), SortieDecisionLissage, (c, e) => c.proposerDecisionLissage(e), { bodyLimit: 4096, config: limiteStricte(10, 60_000) })
-  lecture(serveur, deps, '/capacite/:scenario/transverse', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieVueTransverse, (c, e) => c.lireTransverse(e))
-  // Vues capacitaires de la planification (une ligne par squad) et de la roadmap (courbe par portefeuille) : lectures calculées du moteur, extension exigée
-  lecture(serveur, deps, '/capacite/:scenario/squads', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieCapacitaireSquads, (c, e) => c.lireCapacitaireSquads(e))
-  commande(serveur, deps, 'definirSurchargeTransverse', strict({ id: IniId, equipe: CodeParametre, pourcentage: nul(z.number()), jours: nul(z.number()), justification: optionnel(z.string().max(300)) }), sortieObjet, (c, e) => c.definirSurchargeTransverse(e))
-  commande(serveur, deps, 'retirerSurchargeTransverse', strict({ id: IniId, equipe: CodeParametre }), sortieObjet, (c, e) => c.retirerSurchargeTransverse(e))
-  // Export et import xlsx de la campagne budgétaire : fichier en base64 dans la réponse (rien n'est stocké) ; le dépôt est plafonné comme l'import par gabarits
-  const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  const tailleEchange = deps.tailleMaxImport ?? 10 * 1024 * 1024
-  commande(serveur, deps, 'exporterCapacite', strict({ portefeuille: CodeParametre, annee: optionnel(z.number().int()) }), SortieExportCapacite, async (c, e) => {
-    const r = await c.exporterCapacite(e)
-    return r.ok ? ok({ nom: r.valeur.nom, type: XLSX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64'), taille: r.valeur.contenu.length, feuilles: r.valeur.feuilles }) : r
-  }, { bodyLimit: 1024, config: limiteStricte(10, 60_000) })
-  commande(serveur, deps, 'previsualiserImportCapacite', strict({ nom: z.string().max(255), contenuBase64: z.string() }), SortieAnalyseImport,
-    (c, e) => c.previsualiserImportCapacite({ nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')) }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096, config: limiteStricte(5, 60_000) })
-  commande(serveur, deps, 'appliquerImportCapacite', strict({ nom: z.string().max(255), contenuBase64: z.string(), retenus: optionnel(z.array(z.string().max(200)).max(20000)) }), SortieApplicationImport,
-    (c, e) => c.appliquerImportCapacite({ nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')), retenus: e.retenus }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096 + 20000 * 210, config: limiteStricte(5, 60_000) })
-  lecture(serveur, deps, '/capacite/:scenario', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieCapaciteScenario, (c, e) => c.lireCapacite({ scenario: e.scenario, annee: e.annee }))
-
   // Dépendances (L4-E02) : déclarées par l'architecte ou le porteur ; les alertes sont calculées à la lecture, rien ne bloque (sauf l'auto-dépendance)
   const dependance = { source: z.union([LotIniId, IniId]), cible: z.union([LotIniId, IniId, DecisionId]) }
   commande(serveur, deps, 'declarerDependance', strict({
@@ -186,33 +155,6 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
   lecture(serveur, deps, '/adherences', z.object({ parmi: optionnel(IniId) }), SortieAdherences, (c, e) => c.lireAdherences(e))
   lecture(serveur, deps, '/adherences/parametrage', z.object({}), SortieParametrageAdherences, (c) => c.lireParametrageAdherences())
-  // Scénarios (L4-E08) : placements des lots d'un portefeuille, élection par une décision de planification
-  commande(serveur, deps, 'creerScenario', strict({
-    portefeuille: CodeParametre, titre: z.string().max(200), mode: optionnel(z.enum(['vide', 'souhaitees', 'copie'])), copieDe: optionnel(ScnId), corps: optionnel(z.string().max(100_000)),
-  }), sortieObjet, (c, e) => c.creerScenario(e))
-  commande(serveur, deps, 'placerLot', strict({ id: ScnId, lot: z.string().max(40), debut: Trimestre, duree: z.number().int().min(1).max(40) }), sortieObjet, (c, e) => c.placerLot(e))
-  commande(serveur, deps, 'retirerPlacement', strict({ id: ScnId, lot: z.string().max(40) }), sortieObjet, (c, e) => c.retirerPlacement(e))
-  commande(serveur, deps, 'changerStatutScenario', strict({ id: ScnId, vers: z.enum(['brouillon', 'soumis', 'archive']) }), sortieObjet, (c, e) => c.changerStatutScenario(e))
-  commande(serveur, deps, 'proposerElection', strict({ scenario: ScnId, decideur: optionnel(z.string().max(200)) }), sortieObjet, (c, e) => c.proposerElection(e))
-  lecture(serveur, deps, '/scenarios', z.object({ portefeuille: optionnel(CodeParametre), statut: optionnel(StatutScenario) }), SortieScenarios, (c, e) => c.listerScenarios(e))
-  lecture(serveur, deps, '/scenarios/:id', z.object({ id: ScnId }), SortieVueScenario, (c, e) => c.lireScenario(e))
-  // Planification (L4-E04) : lecture calculée de l'écran (blocs, bac, insights) ; les écritures sont les commandes de scénario ci-dessus
-  lecture(serveur, deps, '/planification/:id', z.object({ id: ScnId, annee: optionnel(z.coerce.number().int().min(2000).max(2100)) }), SortieVuePlanification, (c, e) => c.lirePlanification({ scenario: e.id, ...(e.annee === undefined ? {} : { annee: e.annee }) }))
-  lecture(serveur, deps, '/capacite/comparaison', z.object({ scenarios: listeCsv(ScnId), annee: optionnel(z.coerce.number().int()) }), SortieComparaisonCapacite, (c, e) => c.comparerCapacite({ scenarios: e.scenarios, annee: e.annee }))
-
-  // Roadmap composée (L4-E08-F02) : `selection` = `portefeuille:choix` séparés par des virgules (rien n'est écrit) ; état toujours calculé
-  const selectionDeRequete = z.string().max(4000).transform((texte, ctx) => {
-    const lignes = texte === '' ? [] : texte.split(',').map((x) => {
-      const [portefeuille, choix, ...reste] = x.split(':')
-      return reste.length === 0 ? { portefeuille, choix } : { portefeuille: '', choix: '' }
-    })
-    const lu = z.array(SelectionPortefeuille).max(100).safeParse(lignes)
-    if (!lu.success) ctx.addIssue({ code: 'custom', message: 'selection_invalide' })
-    return lu.success ? lu.data : z.NEVER
-  })
-  lecture(serveur, deps, '/roadmap', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId) }), SortieRoadmap, (c, e) => c.lireRoadmap(e))
-  // Vue capacitaire de la roadmap (extension Capacité) : même composition et même fenêtre que `/roadmap/vues`
-  lecture(serveur, deps, '/capacitaire/roadmap', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)) }), SortieCapacitaireRoadmap, (c, e) => c.lireCapacitaireRoadmap(e))
   // Roadmap en lecture seule (UX-E12-F03) : les dates des initiatives, sans composition ni sélection
   lecture(serveur, deps, '/roadmap/vues', z.strictObject({
     exercice: optionnel(ExerciceId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.enum(['1', '0']).transform((v) => v === '1')),
@@ -224,14 +166,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     const r = await c.exporterRoadmap(e)
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   }, { bodyLimit: 4 * 1024 })
-  lecture(serveur, deps, '/compositions', z.object({}), SortieCompositions, (c) => c.listerCompositions())
-  commande(serveur, deps, 'enregistrerComposition', strict({ titre: z.string().max(200), selection: z.array(SelectionPortefeuille).max(100) }), SortieComposition, (c, e) => c.enregistrerComposition(e))
 
-  // Clichés (L4-E08-F03) : écrits une fois, motif obligatoire, création manuelle ; comparaison à la roadmap d'aujourd'hui
-  commande(serveur, deps, 'creerCliche', strict({ motif: z.string().max(500), selection: optionnel(z.array(SelectionPortefeuille).max(100)), composition: optionnel(CmpId) }), SortieCliche, (c, e) => c.creerCliche(e), { bodyLimit: 64 * 1024 })
-  lecture(serveur, deps, '/cliches', z.object({}), SortieCliches, (c) => c.listerCliches())
-  lecture(serveur, deps, '/cliches/:id', z.object({ id: ClicheId }), SortieCliche, (c, e) => c.lireCliche(e))
-  lecture(serveur, deps, '/cliches/:id/comparaison', z.object({ id: ClicheId, selection: optionnel(selectionDeRequete), composition: optionnel(CmpId) }), SortieComparaison, (c, e) => c.comparerAvecCliche(e))
 
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))

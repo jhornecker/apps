@@ -11,8 +11,7 @@ import { actesDeLaCampagne, photoCourante, snapshotsDe, type DepsSnapshots } fro
 import { chargerPeriode } from '../requetes/synthese-campagnes.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Action } from '../securite/permissions.ts'
-import { depotCliches, preparerCliche } from './cliches.ts'
-import { prochainIdFige } from './compositions.ts'
+import { depotCliches, prochainIdFige, preparerCliche } from './cliches.ts'
 import { charger, creerAvecId, ecrireObjet, enEcriture, noteAction, preparer, prochainId, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { empreinteObjet } from './empreinte.ts'
 import { evenementDecision } from './trace-decision.ts'
@@ -129,7 +128,7 @@ const cloreSousVerrou = async (deps: DepsClotureCampagne, action: Action, auteur
       projectionExistante = finalExistant === null ? null : memePhoto(candidat)
       if (projectionExistante === null) {
         const liste = await depot.valeur.lister()
-        const id = prochainIdFige('CLI', aujourdhui.slice(0, 4), finalExistant === null ? [...liste, final.valeur] : liste)
+        const id = prochainIdFige(aujourdhui.slice(0, 4), finalExistant === null ? [...liste, final.valeur] : liste)
         const valide = ClicheSchema.safeParse({ ...candidat, id })
         if (!valide.success) return err(validation('projection', 'valeur_invalide'))
         projection = valide.data

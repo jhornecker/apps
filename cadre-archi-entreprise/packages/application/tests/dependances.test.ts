@@ -126,7 +126,7 @@ describe('retirerDependance', () => {
 
 /**
  * Deux portefeuilles : `digital` (INI-001, lots L1 et L2) et `finance` (INI-041). Les `placements` (début `AAAA-Tn`, durée en trimestres, par lot)
- * sont portés par les dates de l'initiative et de ses lots (UX-E12-F02) : aucun scénario n'existe dans le référentiel.
+ * sont portés par les dates de l'initiative et de ses lots (UX-E12-F02) : aucune autre source de dates n'existe.
  */
 const monde2 = async (placements: Record<string, [string, number]>, extra: Parameters<Monde['poser']> = [] as never) => {
   const m = monde()
@@ -160,7 +160,7 @@ describe('lireDependancesInitiative (F03 : dépend de, requis par)', () => {
     const cote = await lireDependancesInitiative(m.deps)({ id: 'INI-041' as IniId })
     expect(cote.ok && cote.valeur.noeuds.map((n) => [n.noeud, n.requisPar.map((d) => d.source)])).toEqual([['INI-041', ['INI-001-L1']]])
   })
-  it('rend en une réponse la période estimée des voisins qu\'aucun scénario ne place (aucune lecture par voisin)', async () => {
+  it('rend en une réponse la période estimée des voisins sans portefeuille, d\'après les dates de l\'initiative et de ses lots (aucune lecture par voisin)', async () => {
     const m = monde()
     await m.poser(
       initiative('INI-001', { lots: [lot('INI-001', 1)], compteurLots: 1 }),
@@ -170,6 +170,9 @@ describe('lireDependancesInitiative (F03 : dépend de, requis par)', () => {
     await declarerDependance(m.deps)({ source: 'INI-001-L1', cible: 'INI-050-L2' })
     await declarerDependance(m.deps)({ source: 'INI-060', cible: 'INI-001-L1' })
     const r = await lireDependancesInitiative(m.deps)({ id: INI })
+    // V4 : les dépendances d'une initiative sans portefeuille (INI-050, INI-060) sont calculées, comme celles des autres.
+    expect(r.ok && r.valeur.noeuds.find((n) => n.noeud === 'INI-001-L1')?.dependDe.map((d) => d.cible)).toEqual(['INI-050-L2'])
+    expect(r.ok && r.valeur.noeuds.find((n) => n.noeud === 'INI-001-L1')?.requisPar.map((d) => d.source)).toEqual(['INI-060'])
     expect(r.ok && r.valeur.periodesEstimees).toEqual({ 'INI-050-L2': { debut: '2027-T3', fin: '2027-T3' }, 'INI-060': { debut: '2027-T3', fin: '2027-T4' } })
   })
   it('une dépendance sur une initiative qui a des lots vise son dernier lot et se lit côté initiative', async () => {

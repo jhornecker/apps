@@ -71,11 +71,6 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   },
   // Évaluation d'architecture (UX-E10-F11) : son écran est /evaluations/:id (`lienFiche`) ; aucune fiche générique.
   evaluation: { bandeau: [], attributs: [], sections: [] },
-  scenario: {
-    bandeau: [],
-    attributs: [{ cle: 'portefeuille', format: 'portefeuille' }, texte('eluPar')],
-    sections: [entrant('elit', ['decision'])],
-  },
   regle: {
     bandeau: [code('famille'), code('niveau'), code('force')],
     attributs: [code('verification'), texte('critere'), { cle: 'applicabilite', format: 'liste' }, texte('source'), code('origine'), nombre('version')],

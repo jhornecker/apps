@@ -29,17 +29,17 @@ const sansDefautsCliche = (valeur: unknown): unknown =>
     : valeur
 
 /**
- * Documents écrits une fois (`compositions/`, `cliches/`) : en-tête YAML `snake_case`, rien d'autre. Écriture **exclusive** (fichier
+ * Documents écrits une fois (`cliches/`) : en-tête YAML `snake_case`, rien d'autre. Écriture **exclusive** (fichier
  * temporaire puis `link`, qui échoue si la cible existe : jamais d'écrasement, même en concurrence). Jamais modifiés, jamais supprimés,
- * jamais vus par l'observateur ni par l'index : un cliché n'est pas source de vérité (RG-SCN-04). Le chemin dérive d'un ID validé par son
+ * jamais vus par l'observateur ni par l'index : un cliché n'est pas source de vérité : les dates sont celles de l'initiative et de ses lots. Le chemin dérive d'un ID validé par son
  * motif ; un lien symbolique n'est jamais suivi ; un fichier illisible n'est ni servi ni réparé.
  */
 export class DepotDocumentsFigesFichiers<T extends { readonly id: string }> implements DepotDocumentsFiges<T> {
   readonly #racine: string
-  readonly #dossier: 'compositions' | 'cliches'
+  readonly #dossier: 'cliches'
   readonly #schema: SchemaDocument<T>
 
-  constructor(racine: string, dossier: 'compositions' | 'cliches', schema: SchemaDocument<T>) {
+  constructor(racine: string, dossier: 'cliches', schema: SchemaDocument<T>) {
     this.#racine = racine
     this.#dossier = dossier
     this.#schema = schema

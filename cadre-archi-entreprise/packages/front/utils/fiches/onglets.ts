@@ -43,8 +43,6 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
         { cle: 'notation', libelle: t('fiche.onglet.notation') },
         { cle: 'evaluations', libelle: t('fiche.onglet.evaluations'), compteur: fiche.citePar.find((g) => g.type === 'evaluation')?.lignes.length ?? 0 },
       ]
-    case 'scenario':
-      return [{ cle: 'placements', libelle: t('fiche.onglet.placements'), compteur: longueur(fiche.brut['placements']) }]
     case 'instance':
       return [{ cle: 'seance', libelle: t('fiche.onglet.seance') }]
     case 'decision': {

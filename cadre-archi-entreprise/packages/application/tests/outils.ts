@@ -1,4 +1,4 @@
-import { Objet, type Cliche, type Composition, type Role } from '@cadre/domaine'
+import { Objet, type Cliche, type Role } from '@cadre/domaine'
 import {
   DepotDocumentsFigesMemoire,
   DepotObjetsMemoire,
@@ -40,8 +40,6 @@ export const objets = {
     Objet.parse({ ...communs, id: 'ADR-001', type: 'decision', typeDecision: 'adr', statut: 'brouillon', decideur: 'DSI', titre: 'Choix du SaaS', ...surcharge }),
   revue: (surcharge: object = {}) =>
     Objet.parse({ ...communs, id: 'REV-2026-12', type: 'instance', statut: 'planifiee', typeInstance: 'revue_architecture', organe: 'design_authority', date: '2026-12-03', dureeMin: 90, titre: 'Design authority de décembre', ...surcharge }),
-  scenario: (surcharge: object = {}) =>
-    Objet.parse({ ...communs, id: 'SCN-001', type: 'scenario', statut: 'brouillon', portefeuille: 'digital', titre: 'Scénario A', placements: [], eluPar: null, ...surcharge }),
   exercice: (surcharge: object = {}) =>
     Objet.parse({ ...communs, id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, titre: 'Budget 2027', enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000, ...surcharge }),
   technologie: (surcharge: object = {}) =>
@@ -77,7 +75,6 @@ export const monde = (roles: readonly Role[] = ['architecte'], id = 'a.durand') 
   const deps = {
     rendu, depot, index, horloge, journal, identite, documents, preparation, lecteur: new LecteurClasseurMemoire(), lecteurDocuments: new LecteurDocumentsMemoire(), gabarits: new FabriqueGabaritsMemoire(),
     notification, parametrage, envois, courrier,
-    compositions: new DepotDocumentsFigesMemoire<Composition>(),
     cliches: new DepotDocumentsFigesMemoire<Cliche>(),
   }
   const poser = async (...liste: Objet[]): Promise<void> => {

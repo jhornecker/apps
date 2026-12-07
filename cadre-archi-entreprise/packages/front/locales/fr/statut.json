@@ -34,7 +34,6 @@
     "tenue": "Tenue",
     "close": "Close"
   },
-  "scenario": { "brouillon": "Brouillon", "soumis": "Soumis", "elu": "Élu", "archive": "Archivé" },
   "nc": { "ouverte": "Ouverte", "acceptee": "Acceptée", "en_remediation": "En remédiation", "levee": "Levée" },
   "technologie": { "active": "Active", "retiree": "Retirée" },
   "evaluation": { "brouillon": "Brouillon", "validee": "Validée" }

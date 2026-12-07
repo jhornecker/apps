@@ -18,8 +18,6 @@ const INTERDITS_DIRECTS: Readonly<Record<TypeObjet, readonly string[] | 'tous'>>
   decision: ['acceptee', 'rejetee', 'remplacee'],
   nc: ['acceptee'],
   instance: 'tous',
-  // `elu` ne se pose que par l'acceptation d'une décision de planification.
-  scenario: ['elu'],
   // `clos` ne se pose que par la clôture de l'exercice (UX-E04-F10).
   exercice: 'tous',
   technologie: [],
@@ -31,8 +29,6 @@ const INTERDITS_DIRECTS: Readonly<Record<TypeObjet, readonly string[] | 'tous'>>
 export const statutsDirects = (type: TypeObjet, statut: string): readonly string[] => {
   const interdits = INTERDITS_DIRECTS[type]
   if (interdits === 'tous') return []
-  // Le scénario élu ne quitte son état que par l'élection d'un autre (jamais par un clic).
-  if (type === 'scenario' && statut === 'elu') return []
   const table = TRANSITIONS[type] as Readonly<Record<string, readonly string[]>>
   return (table[statut] ?? []).filter((s) => !interdits.includes(s))
 }

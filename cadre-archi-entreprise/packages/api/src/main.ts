@@ -12,7 +12,7 @@ import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
-import { assainirChampsJournal, Cliche, Composition, TYPES_OBJET, type Objet } from '@cadre/domaine'
+import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { horlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
@@ -97,7 +97,6 @@ try {
     // UX-E10-F15 : horloge injectée pour le cache de la liste des produits (24 h, nouvel essai après 15 min).
     sourceCycleDeVie: creerSourceCycleDeVie({ ...configuration.endoflife, horloge: horlogeSysteme }),
     journalSynchronisation: new JournalSynchronisationFichiers(configuration.racineReferentiel),
-    compositions: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'compositions', Composition),
     cliches: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'cliches', Cliche),
     journalTechnique: journal,
     // Export complet (L4-E06) : fichiers du référentiel seulement ; une ligne de journal par export (qui, quand, taille), jamais de contenu

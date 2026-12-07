@@ -37,8 +37,6 @@ export const LIENS_GERABLES = {
   application: [{ lien: 'sert', cibles: ['capacite'] }, { lien: 'utilise', cibles: ['technologie'] }],
   // La revue gère sa liste d'initiatives traitées ; les décisions inscrites se gèrent depuis la séance par `inscrireAdrARevue` et `desinscrireAdr`.
   instance: [{ lien: 'traite', cibles: ['initiative'] }],
-  // Le lien `elit` est posé par `proposerElection`, jamais à la main : le scénario n'a pas de lien sortant.
-  scenario: [],
   exercice: [],
   technologie: [],
   // UX-E10-F07 : `porte_sur` est posé à la création, `cite` (décision) par `redigerAdrEvaluation`.

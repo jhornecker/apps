@@ -28,7 +28,6 @@ export const acterAjustement =
     return modifierInitiative(
       deps, 'acterAjustement', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: false },
       (i) => (lu.success ? appliquerAjustement(deps, i, lu.data.exercice, lu.data.coutTotal) : err(invalide(lu.error))),
-      undefined,
       lu.success && (lu.data.motif?.trim() ?? '') !== '' ? lu.data.motif?.trim() : undefined,
     )
   }

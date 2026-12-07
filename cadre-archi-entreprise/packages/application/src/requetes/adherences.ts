@@ -1,5 +1,5 @@
 import {
-  detecterAdherences, err, ok, pairesRelieesParDependance, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, SelectionPortefeuille, IniId,
+  detecterAdherences, err, ok, pairesRelieesParDependance, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, IniId,
   type AdherenceDetectee, type ContexteAdherences, type Initiative, type ParametrageAdherences, type QualificationPosee, type Result, type SignalDetecte,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -7,18 +7,18 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
-import type { DepsCompositions } from './compositions.ts'
-import { chargerDependances, type DonneesDependances, type SurchargePlacements } from './dependances.ts'
+import type { DepsPortefeuilles } from './portefeuilles.ts'
+import { chargerDependances, type DonneesDependances } from './dependances.ts'
 
 /** Paramétrage des adhérences : le fichier, le dernier valide, ou le défaut (jamais d'échec). */
-export const parametrageAdherences = async (deps: { portefeuilles?: DepsCompositions['portefeuilles'] }): Promise<ParametrageAdherences> =>
+export const parametrageAdherences = async (deps: { portefeuilles?: DepsPortefeuilles['portefeuilles'] }): Promise<ParametrageAdherences> =>
   (deps.portefeuilles === undefined ? PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT : (await deps.portefeuilles.lire()).parametrage).adherences
 
 export type DonneesAdherences = {
   readonly initiatives: readonly Initiative[]
   readonly adherences: readonly AdherenceDetectee[]
   readonly parametrage: ParametrageAdherences
-  /** Contexte de la détection (composition affichée, extensions, paires reliées et qualifiées) : sert aussi à évaluer une paire isolée. */
+  /** Contexte de la détection (dates des initiatives, extensions, paires reliées et qualifiées) : sert aussi à évaluer une paire isolée. */
   readonly contexte: ContexteAdherences
   /** Dépendances déjà calculées (la matrice les montre) ; absentes quand l'appelant n'en a pas besoin. */
   readonly dependances: DonneesDependances
@@ -29,12 +29,12 @@ export const qualificationsPosees = (initiatives: readonly Initiative[]): readon
   initiatives.flatMap((i) => i.liens.flatMap((l) => (l.type === 'adherence' ? [{ a: i.id, b: l.cible, qualification: l.qualification, signaux: l.signaux }] : [])))
 
 /**
- * Calcul commun des lectures d'adhérences et des commandes qui qualifient : initiatives, composition affichée (périodes), dépendances
+ * Calcul commun des lectures d'adhérences et des commandes qui qualifient : initiatives, dates des initiatives et des lots (périodes), dépendances
  * (paires déjà reliées), gaps et applications (capacités), extensions actives, paramétrage. Aucun contrôle d'accès : l'appelant l'a fait.
- * `parmi` limite le calcul aux paires d'une initiative (recalcul après modification) ; `selection` simule une autre composition.
+ * `parmi` limite le calcul aux paires d'une initiative (recalcul après modification) ; Plus de simulation de composition (UX-E12-L3).
  */
-export const chargerAdherences = async (deps: DepsCompositions, options: { parmi?: IniId | undefined; selection?: readonly SelectionPortefeuille[] | undefined; surcharge?: SurchargePlacements | undefined } = {}): Promise<Result<DonneesAdherences, ErreurCommande>> => {
-  const dependances = await chargerDependances(deps, options.selection, options.surcharge)
+export const chargerAdherences = async (deps: DepsPortefeuilles, options: { parmi?: IniId | undefined } = {}): Promise<Result<DonneesAdherences, ErreurCommande>> => {
+  const dependances = await chargerDependances(deps)
   if (!dependances.ok) return dependances
   const placements: ContexteAdherences['placements'] = dependances.valeur.placements
   const extensions = extensionsActives(deps)
@@ -83,27 +83,27 @@ export type AdherencesLues = {
   readonly adherences: readonly AdherenceVue[]
 }
 
-const Entree = z.strictObject({ parmi: IniId.optional(), selection: z.array(SelectionPortefeuille).max(100).optional() })
+const Entree = z.strictObject({ parmi: IniId.optional() })
 
 /**
  * Les paires d'initiatives proposées (`proposee`), à requalifier (`a_requalifier`) et déjà qualifiées (`qualifiee`), triées par ID,
  * avec leur score et leurs signaux (RG-ADH-01 à RG-ADH-03). Calculé à chaque lecture : rien n'est stocké pour une adhérence non qualifiée.
  */
 export const lireAdherences =
-  (deps: DepsCompositions) =>
-  async (entree: { parmi?: IniId | undefined; selection?: readonly SelectionPortefeuille[] | undefined } = {}): Promise<Result<AdherencesLues, ErreurCommande>> => {
+  (deps: DepsPortefeuilles) =>
+  async (entree: { parmi?: IniId | undefined } = {}): Promise<Result<AdherencesLues, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireAdherences')
     if (!acces.ok) return acces
     const lu = Entree.safeParse(entree)
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
-    const donnees = await chargerAdherences(deps, { parmi: lu.data.parmi, selection: lu.data.selection })
+    const donnees = await chargerAdherences(deps, { parmi: lu.data.parmi })
     if (!donnees.ok) return donnees
     return ok({ seuil: donnees.valeur.parametrage.seuil, adherences: donnees.valeur.adherences.map((r) => vueAdherence(r, donnees.valeur.initiatives)) })
   }
 
 /** Seuil et poids appliqués (le fichier de paramétrage, ou les défauts de la spec) : affichés à l'écran, jamais saisis par le front. */
 export const lireParametrageAdherences =
-  (deps: DepsCompositions) =>
+  (deps: DepsPortefeuilles) =>
   async (): Promise<Result<{ parametrage: ParametrageAdherences }, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireParametrageAdherences')
     if (!acces.ok) return acces

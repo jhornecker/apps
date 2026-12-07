@@ -11,7 +11,6 @@ import { StatutInitiative } from './objets/initiative.ts'
 import { StatutNc } from './objets/nc.ts'
 import { StatutRegle } from './objets/regle.ts'
 import { StatutInstance } from './objets/instance.ts'
-import { StatutScenario } from './objets/scenario.ts'
 import { StatutExercice } from './objets/exercice.ts'
 import { StatutTechnologie } from './objets/technologie.ts'
 import { StatutEvaluation } from './objets/evaluation.ts'
@@ -28,7 +27,6 @@ const SCHEMA_STATUT = {
   decision: StatutDecision,
   instance: StatutInstance,
   nc: StatutNc,
-  scenario: StatutScenario,
   exercice: StatutExercice,
   technologie: StatutTechnologie,
   evaluation: StatutEvaluation,
@@ -107,12 +105,6 @@ export const TRANSITIONS = {
   technologie: {
     active: ['retiree'],
     retiree: ['active'],
-  },
-  scenario: {
-    brouillon: ['soumis', 'archive'],
-    soumis: ['brouillon', 'elu', 'archive'],
-    elu: ['archive'],
-    archive: [],
   },
   nc: {
     ouverte: ['acceptee', 'en_remediation', 'levee'],

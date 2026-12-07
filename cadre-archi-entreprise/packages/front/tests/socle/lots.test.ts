@@ -133,7 +133,7 @@ describe('OngletLots', () => {
     expect(w.text()).toContain('Dépend de · INI-001-L2')
     expect(w.find('form.rapide').exists()).toBe(true)
   })
-  it('affiche la période consolidée et celle de chaque lot quand un scénario les place', async () => {
+  it('affiche la période consolidée et celle de chaque lot quand leurs lots sont datés', async () => {
     lire.mockResolvedValue(donnees({
       lots: [lot(1, 'planifie', { periode: { debut: '2027-T3', fin: '2027-T4' } })],
       consolidation: { lots: [], implicite: false, periode: { debut: '2027-T3', fin: '2027-T4' }, avancement: { livres: 0, total: 1 }, etat: 'non_demarree', alerte: 'rouge' },

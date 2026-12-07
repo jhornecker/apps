@@ -29,7 +29,6 @@ const COULEURS: Record<TypeObjet, Record<string, CouleurStatut>> = {
   },
   decision: { brouillon: 'brouillon', soumise: 'attente', acceptee: 'conforme', rejetee: 'ecart', remplacee: 'brouillon', depreciee: 'brouillon' },
   instance: { planifiee: 'attente', ordre_du_jour_valide: 'attente', tenue: 'conforme', close: 'conforme' },
-  scenario: { brouillon: 'brouillon', soumis: 'attente', elu: 'conforme', archive: 'brouillon' },
   exercice: { ouvert: 'attente', clos: 'conforme' },
   technologie: { active: 'conforme', retiree: 'brouillon' },
   evaluation: { brouillon: 'brouillon', validee: 'conforme' },

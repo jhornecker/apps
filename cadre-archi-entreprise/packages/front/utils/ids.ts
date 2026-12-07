@@ -13,7 +13,6 @@ const MOTIFS: readonly (readonly [TypeObjet, string])[] = [
   ['nc', String.raw`NC-\d{3,}`],
   ['technologie', String.raw`TEC-\d{3,}`],
   ['evaluation', String.raw`EVA-\d{3,}`],
-  ['scenario', String.raw`SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})`],
 ]
 
 const COMPLET = new RegExp(`^(?:${MOTIFS.map(([, m]) => m).join('|')})$`)

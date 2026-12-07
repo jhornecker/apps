@@ -195,7 +195,7 @@ describe('page de la roadmap', () => {
     w = monter(Page, {})
     await flushPromises()
     expect(w.find('[data-testid="lots-par-equipe"]').exists()).toBe(true)
-    requete = { vue: 'scenarios' }
+    requete = { vue: 'inconnue' }
     w = monter(Page, {})
     await flushPromises()
     expect(w.find('[data-testid="legende-roadmap"]').exists()).toBe(true)
