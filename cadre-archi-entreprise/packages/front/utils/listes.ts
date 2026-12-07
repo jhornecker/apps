@@ -31,7 +31,7 @@ export const LISTES: Readonly<Record<string, ListeConfig>> = {
     groupePar: 'typeDecision',
     colonnes: [code('typeDecision', 'type_decision'), texte('decideur'), code('typeInstance', 'type_instance'), { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'dateDecision', format: 'date' }],
     filtres: [
-      { cle: 'typeDecision', kind: 'code', espace: 'type_decision', options: ['priorisation', 'arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire'], reservees: ['adr'], reserveesBudget: ['arbitrage_budgetaire'] },
+      { cle: 'typeDecision', kind: 'code', espace: 'type_decision', options: ['arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire'], reservees: ['adr'], reserveesBudget: ['arbitrage_budgetaire'] },
       { cle: 'portefeuille', kind: 'parametre', source: 'portefeuilles' },
     ],
   },

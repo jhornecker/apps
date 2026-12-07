@@ -521,7 +521,7 @@
       "datee_sans_p1_nombre": "{n} datée sans être P1 | {n} datées sans être P1",
       "lots_sur_non_retenue": "Lots actifs sur une initiative non retenue",
       "lots_sur_non_retenue_nombre": "{n} non retenue avec lots actifs | {n} non retenues avec lots actifs",
-      "a_placer_nombre": "{n} priorisée à placer | {n} priorisées à placer"
+      "a_placer_nombre": "{n} P1 à placer | {n} P1 à placer"
     },
     "flottaison": {
       "disponible": "Ligne de flottaison : le cumul ({cumul}) dépasse le disponible ({reference})",
@@ -557,7 +557,7 @@
       "etat_incompatible": "Reliquat, non retenue ou hors campagne : non modifiable ici",
       "non_autorise": "Réservé à l'architecte ou au porteur de l'initiative",
       "objet_introuvable": "Initiative introuvable",
-      "validation": "Refusé : la priorité d'une P1 classée ne change que par décision de priorisation"
+      "validation": "Refusé : cette priorité n'est pas acceptée"
     },
     "annotation_ligne": "Annotation d'arbitrage",
     "changer_build": "Build de {id} sur l'exercice, en k€",

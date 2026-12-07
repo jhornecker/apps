@@ -48,11 +48,15 @@ describe('utilitaires de la valeur', () => {
   it('brouillon lu de la fiche, paramètres de l’aperçu, corps de noterValeur (vide = effacée)', () => {
     const b = brouillonValeurDe(initiative)
     expect(b.notes).toEqual({ valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 })
-    expect(parametresApercuValeur({ ...b, notes: { ...b.notes, reductionRisque: null } })).toBe('valeurMetier=4&urgence=3&reductionRisque=&effetLevier=5')
+    expect(b.taille).toBe(3)
+    expect(parametresApercuValeur({ ...b, notes: { ...b.notes, reductionRisque: null } })).toBe('valeurMetier=4&urgence=3&reductionRisque=&effetLevier=5&taille=3')
+    expect(parametresApercuValeur({ ...b, taille: null })).toBe('valeurMetier=4&urgence=3&reductionRisque=2&effetLevier=5&taille=')
+    expect(corpsNoterValeur('INI-001', { ...b, taille: 8 })).toMatchObject({ taille: 8 })
+    expect(corpsNoterValeur('INI-001', { ...b, taille: null })).toMatchObject({ taille: null })
     expect(corpsNoterValeur('INI-001', { ...b, valeurAttendue: '  ' })).toMatchObject({ id: 'INI-001', valeurMetier: 4, nature: ['cout_evite', 'qualitatif'], valeurAttendue: null })
     expect(basculerNature(['qualitatif'], 'gain_financier')).toEqual(['gain_financier', 'qualitatif'])
     expect(basculerNature(['qualitatif'], 'qualitatif')).toEqual([])
-    expect(brouillonValeurDe({})).toEqual({ notes: { valeurMetier: null, urgence: null, reductionRisque: null, effetLevier: null }, nature: [], valeurAttendue: '' })
+    expect(brouillonValeurDe({})).toEqual({ notes: { valeurMetier: null, urgence: null, reductionRisque: null, effetLevier: null }, taille: null, nature: [], valeurAttendue: '' })
   })
   it('l’onglet Valeur est propre à l’initiative et s’ouvre par l’URL', () => {
     const fiche = (type: TypeObjet): FicheVue => ({
@@ -87,14 +91,39 @@ describe('utilitaires de la valeur', () => {
 
 describe('axes de valeur', () => {
   it('note choisie pressée, choisir et effacer émettent la note ; hors droit, boutons désactivés', async () => {
-    const w = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, modifiable: true }, global: global() })
+    const w = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, taille: 3, modifiable: true }, global: global() })
     expect(note(w, 'Urgence 3 sur 5').attributes('aria-pressed')).toBe('true')
     expect(note(w, 'Urgence 4 sur 5').attributes('aria-pressed')).toBe('false')
     await note(w, 'Urgence 5 sur 5').trigger('click')
     await note(w, 'Effacer Réduction de risque').trigger('click')
     expect(w.emitted('noter')).toEqual([['urgence', 5], ['reductionRisque', null]])
-    const l = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, modifiable: false }, global: global() })
+    const l = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, taille: 3, modifiable: false }, global: global() })
     expect(l.findAll('button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+  })
+})
+
+describe('taille WSJF', () => {
+  it('boutons 1, 2, 3, 5, 8 et effacer : la taille choisie est pressée, choisir et effacer émettent la taille', async () => {
+    const w = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, taille: 3, modifiable: true }, global: global() })
+    const groupe = w.find('[role="group"][aria-labelledby="axe-taille"]')
+    expect(groupe.findAll('button').map((b) => b.text())).toEqual(['1', '2', '3', '5', '8', 'effacer'])
+    expect(note(w, 'Taille 3').attributes('aria-pressed')).toBe('true')
+    expect(note(w, 'Taille 5').attributes('aria-pressed')).toBe('false')
+    expect(w.find('button[aria-label="Taille 4"]').exists()).toBe(false)
+    await note(w, 'Taille 8').trigger('click')
+    await note(w, 'Effacer la taille').trigger('click')
+    expect(w.emitted('taille')).toEqual([[8], [null]])
+    const l = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, taille: 3, modifiable: false }, global: global() })
+    await note(l, 'Taille 8').trigger('click')
+    expect(l.emitted('taille')).toBeUndefined()
+    expect(l.find('[aria-labelledby="axe-taille"]').findAll('button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+  })
+  it('l\'astérisque de WSJF renvoie à sa traduction, dans la carte Calculé et dans l\'aide de la taille', () => {
+    const w = mount(CalculValeur, { props: { apercu: F.apercu, taille: 3 }, global: global() })
+    expect(w.findAll('dt').map((d) => d.text())).toEqual(['Valeur (moyenne des notes saisies)', 'Coût du retard WSJF* (valeur métier + urgence + risque)', 'Taille (WSJF*)', 'Score WSJF* proposé'])
+    expect(w.find('.renvoi').text()).toBe('* Weighted Shortest Job First : priorité au travail le plus court, pondérée par le coût du retard')
+    const a = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, taille: 3, modifiable: true }, global: global() })
+    expect(a.text()).toContain('dans le score WSJF*.')
   })
 })
 
@@ -119,7 +148,7 @@ describe('onglet Valeur : lecture et écriture', () => {
     const lire = api(async (c) => (c.includes('urgence=5') ? F.apercuModifie : F.apercu))
     const w = mount(OngletValeur, { props, global: global() })
     await flushPromises()
-    expect(lire).toHaveBeenCalledWith('objets/INI-001/valeur/apercu?valeurMetier=4&urgence=3&reductionRisque=2&effetLevier=5')
+    expect(lire).toHaveBeenCalledWith('objets/INI-001/valeur/apercu?valeurMetier=4&urgence=3&reductionRisque=2&effetLevier=5&taille=3')
     expect(w.find('dd.fort').text()).toBe('3,5 / 5')
     expect(bouton(w, 'Enregistrer')?.attributes('disabled')).toBeDefined()
     await note(w, 'Urgence 5 sur 5').trigger('click')
@@ -133,9 +162,29 @@ describe('onglet Valeur : lecture et écriture', () => {
     await bouton(w, 'Enregistrer')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/noterValeur', 'POST', {
-      id: 'INI-001', valeurMetier: 4, urgence: 5, reductionRisque: null, effetLevier: 5, nature: ['cout_evite', 'qualitatif'], valeurAttendue: F.initiative['valeur'] !== undefined ? (F.initiative['valeur'] as { valeurAttendue: string }).valeurAttendue : null,
+      id: 'INI-001', valeurMetier: 4, urgence: 5, reductionRisque: null, effetLevier: 5, taille: 3, nature: ['cout_evite', 'qualitatif'], valeurAttendue: F.initiative['valeur'] !== undefined ? (F.initiative['valeur'] as { valeurAttendue: string }).valeurAttendue : null,
     })
     expect(w.emitted('change')).toHaveLength(1)
+  })
+  it('changer la taille relance l\'aperçu avec la taille, puis Enregistrer l\'envoie ; effacer la taille l\'envoie à null', async () => {
+    vi.useFakeTimers()
+    const lire = api(async () => F.apercu)
+    const w = mount(OngletValeur, { props, global: global() })
+    await flushPromises()
+    await note(w, 'Taille 8').trigger('click')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('objets/INI-001/valeur/apercu?valeurMetier=4&urgence=3&reductionRisque=2&effetLevier=5&taille=8')
+    await bouton(w, 'Enregistrer')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/noterValeur', 'POST', expect.objectContaining({ id: 'INI-001', taille: 8 }))
+    await note(w, 'Effacer la taille').trigger('click')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('objets/INI-001/valeur/apercu?valeurMetier=4&urgence=3&reductionRisque=2&effetLevier=5&taille=')
+    await bouton(w, 'Enregistrer')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/noterValeur', 'POST', expect.objectContaining({ taille: null }))
   })
   it('un refus du serveur est affiché, la fiche est relue quand même', async () => {
     api(async () => F.apercu)

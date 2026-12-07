@@ -18,6 +18,17 @@
     "effacer": "effacer",
     "effacer_axe": "Effacer {axe}"
   },
+  "taille": {
+    "libelle": "Taille",
+    "choisir": "Taille {note}",
+    "effacer_taille": "Effacer la taille",
+    "aide": "Effort relatif pour la réaliser (1 petite, 8 très grosse) : elle divise le coût du retard dans le score {wsjf}."
+  },
+  "wsjf": {
+    "sigle": "WSJF*",
+    "traduction": "Weighted Shortest Job First : priorité au travail le plus court, pondérée par le coût du retard",
+    "renvoi": "* {traduction}"
+  },
   "attendue": {
     "titre": "Valeur attendue",
     "nature": "Nature (une ou plusieurs)",
@@ -27,9 +38,9 @@
   "calcul": {
     "titre": "Calculé",
     "valeur": "Valeur (moyenne des notes saisies)",
-    "cout_du_retard": "Coût du retard WSJF (valeur métier + urgence + risque)",
-    "taille": "Taille (WSJF, inchangée)",
-    "score": "Score WSJF proposé",
+    "cout_du_retard": "Coût du retard {wsjf} (valeur métier + urgence + risque)",
+    "taille": "Taille ({wsjf})",
+    "score": "Score {wsjf} proposé",
     "sur_cinq": "{valeur} / 5",
     "partielles": "Aucune note sur 4 : la valeur n'est pas calculée. | {n} note sur 4 : la moyenne porte sur les notes saisies. | {n} notes sur 4 : la moyenne porte sur les notes saisies.",
     "toutes": "Les quatre notes sont saisies.",

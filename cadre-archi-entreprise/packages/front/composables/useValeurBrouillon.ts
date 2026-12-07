@@ -11,7 +11,7 @@ const DELAI_APERCU = 250
 
 export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeValeur>) => {
   const api = useApi()
-  const brouillon = reactive<BrouillonValeur>({ notes: { valeurMetier: null, urgence: null, reductionRisque: null, effetLevier: null }, nature: [], valeurAttendue: '' })
+  const brouillon = reactive<BrouillonValeur>({ notes: { valeurMetier: null, urgence: null, reductionRisque: null, effetLevier: null }, taille: null, nature: [], valeurAttendue: '' })
   const initial = ref('')
   const apercu = ref<ApercuValeurApi | null>(null)
   const { erreur: erreurApercu, dire: direApercu } = useEnvoi()
@@ -56,8 +56,8 @@ export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeVa
     void relancer()
   }
   watch([id, initiative], reinitialiser, { immediate: true })
-  // Seules les notes changent l'aperçu ; revenir aux notes du dernier aperçu demandé n'en relance pas un.
-  watch(() => JSON.stringify(brouillon.notes), () => {
+  // Seules les notes et la taille changent l'aperçu ; revenir à la saisie du dernier aperçu demandé n'en relance pas un.
+  watch(() => parametresApercuValeur(brouillon), () => {
     clearTimeout(minuteur)
     if (parametresApercuValeur(brouillon) === demandees) {
       attendu.value = enVol

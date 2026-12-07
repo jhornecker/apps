@@ -22,7 +22,6 @@ export type FicheArbitrageApi = {
     reliquat: boolean
     retenue: boolean
     priorite: PrioriteGrille
-    rang: number | null
     statutBudget: StatutBudgetGrille
     demarrage: string | null
     souhaite: string | null

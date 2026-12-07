@@ -181,7 +181,7 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 
 ## Menu sans Planification, Scénarios, Capacité (UX-E12-L3 : F05)
 
-- Le menu n'a plus Planification, Scénarios ni Capacité, ni le groupe « Capacité » (`extension_capacite`) ; Priorisation reste jusqu'à L4. Les adresses `/planification`, `/scenarios` et `/capacite` sont supprimées **sans redirection** (404 de l'application). Les aides de géométrie de la piste des trimestres sont dans `utils/piste.ts` et la grille dans `components/roadmap/GrilleTemps.vue` ; l'étape Planifier de la campagne et l'onglet Planning de la fiche restent.
+- Le menu n'a plus Planification, Scénarios ni Capacité, ni le groupe « Capacité » (`extension_capacite`) ; Priorisation est retirée par UX-E12-L4 (menu final : Flash, Roadmap, Initiatives, Adhérences, Décisions, Instances, Applications, Technologies, puis les extensions et la configuration). Les adresses `/planification`, `/scenarios`, `/capacite` et `/priorisation` sont supprimées **sans redirection** (404 de l'application). Les aides de géométrie de la piste des trimestres sont dans `utils/piste.ts` et la grille dans `components/roadmap/GrilleTemps.vue` ; l'étape Planifier de la campagne et l'onglet Planning de la fiche restent.
 
 ## Roadmap en lecture seule et onglet Lots (UX-E12-L2 : F03, F04)
 
@@ -191,3 +191,10 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 - Onglet Lots : `DemarrageLots` (démarrage de l'initiative, « + Lot »), `DatesLot` dans `CarteLot` (trimestre ou « à la suite », durée et équipe modifiables sur place via `modifierLot`, avertissement de croissance de la taille avant envoi), `ChampsDatesLot` (partagé avec `FormulaireLot`), `FriseLots`, `ConsolidationLots`, `PopupsLots`, `DependancesFormulaireLot`. Le trimestre effectif, `suiteDe`, les équipes suggérées et l'alerte non bloquante `lot_avant_demarrage` viennent du serveur.
 - Onglet Planning : au repos, chaque lot est dessiné à la `periode` servie (`placementsServis`), un lot sans période est « à dater » et n'a pas de barre ; seul l'aperçu d'un tirage (décalage de l'initiative, redimensionnement d'un lot) est calculé côté client (`apercuPlacements`), puis la relecture du serveur fait foi. `sequenceLots` est retiré.
 
+
+## Retrait de la Priorisation, priorité et taille WSJF (UX-E12-L4)
+
+- `pages/priorisation.vue`, `TableauClassement` et leurs textes sont supprimés ; `utils/priorisation.ts` ne garde que priorité, notes et échelles WSJF. Plus aucun `rang` dans les types front (adhérences, fiche d'arbitrage, pastille de priorité). Le test `anciennes-adresses.test.ts` interdit tout lien vers une ancienne adresse et toute trace du classement.
+- Priorité P1 à P3 dans le bandeau de la fiche initiative : `PastilleChamp` la rend modifiable quand `Fiche.modifiable` contient `priorite` (`pastilleModifiable`, commande `definirPriorite`), sans contrôle de rôle côté front.
+- Onglet Valeur : la taille WSJF (1, 2, 3, 5, 8, effacer) est saisie dans `AxesValeur`, envoyée à l'aperçu et à `noterValeur` (`null` : effacée). « WSJF* » renvoie à sa traduction (`valeur.wsjf.*`), en pied de la carte « Calculé ».
+- Flash : le lien de l'alerte de plafond P1 mène à `/arbitrage` ; le front n'affiche que les alertes reçues (sans Budget, le serveur n'en envoie pas).
