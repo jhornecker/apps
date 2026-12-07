@@ -9,9 +9,9 @@ import { lireTrimestre } from '~/utils/trimestres'
 /**
  * Cartouche budget de l'en-tête de la fiche initiative (maquette 31) : coût total, part de l'exercice, report, run nouveau et charge
  * interne, au-dessus des onglets, pour une initiative chiffrée (extension Budget active). Les chiffres viennent de
- * `GET /budget/initiatives/:id/montants` ; `version` (l'empreinte de la fiche) relit le cartouche après une saisie de l'onglet Budget.
+ * `GET /budget/initiatives/:id/montants` ; `exerciceId` (sinon l'exercice par défaut du serveur) ; `version` (l'empreinte de la fiche) relit le cartouche après une saisie de l'onglet Budget.
  */
-const props = defineProps<{ id: string; objet: Readonly<Record<string, unknown>>; version?: string | null | undefined }>()
+const props = defineProps<{ id: string; objet: Readonly<Record<string, unknown>>; version?: string | null | undefined; exerciceId?: string | undefined }>()
 const { t } = useI18n()
 const { formaterMontant, formaterK, formaterNombre } = useFormatBudget()
 const api = useApi()
@@ -68,7 +68,7 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
 const lire = async (): Promise<void> => {
   try {
     await chargerParametrage()
-    const lu = await lireBudgetInitiative(api, props.id)
+    const lu = await lireBudgetInitiative(api, props.id, props.exerciceId)
     exercice.value = lu?.exercice
     // Une initiative non chiffrée n'a pas de cartouche : l'onglet Budget invite à la chiffrer.
     lecture.value = lu !== null && lu.lecture.montants.chiffree ? lu.lecture : undefined
@@ -77,7 +77,7 @@ const lire = async (): Promise<void> => {
   }
 }
 onMounted(lire)
-watch(() => [props.id, props.version], lire)
+watch(() => [props.id, props.version, props.exerciceId], lire)
 </script>
 
 <template>

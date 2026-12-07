@@ -257,6 +257,7 @@ export const lireBudgetInitiative = async (
   exerciceId?: string,
 ): Promise<{ exercice: ResumeExerciceApi; lecture: LectureMontantsInitiativeApi } | null> => {
   const { exercices, campagneParDefaut } = await api.lire<ListeExercicesApi>('budget/exercices')
+  // Un exercice demandé qui n'existe pas (lien périmé) : celui que le serveur désigne.
   const exercice = exercices.find((x) => x.id === exerciceId) ?? exercices.find((x) => x.id === campagneParDefaut)
   if (exercice === undefined) return null
   const lecture = await api.lire<LectureMontantsInitiativeApi>(`budget/initiatives/${encodeURIComponent(id)}/montants?exercice=${encodeURIComponent(exercice.id)}`)

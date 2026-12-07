@@ -114,8 +114,21 @@ const changerCriteres = (c: CriteresCampagneApi): void => {
 }
 // « Capacitaire » n'existe qu'avec l'extension Capacité : sans elle, vue Simplifiée.
 watch([vue, avecCapacite, etat], () => { if (etat.value === 'pret' && vue.value === 'capacitaire' && !avecCapacite.value) choisirVue('simplifiee') })
+/** `exercice` ou `campagne` a changé dans l'URL (retour arrière, lien collé) : la page recharge les campagnes de cet exercice, ou change de campagne. */
+const suivreExerciceEtCampagne = async (): Promise<void> => {
+  if (etat.value !== 'pret') return
+  const demandee = requete()['campagne']
+  const exercice = exerciceDeCampagne(demandee) ?? requete()['exercice']
+  if (typeof exercice === 'string' && exercice !== courant.value && exercices.value.some((x) => x.id === exercice)) {
+    courant.value = exercice
+    await campagnes.charger(exercice, demandee, etape.value === 'arbitrer')
+  } else if (typeof demandee === 'string' && demandee !== campagnes.campagne.value && campagnes.ouvertes.value.some((x) => x.campagne === demandee)) {
+    await campagnes.choisir(demandee, etape.value === 'arbitrer')
+  }
+}
 // Retour arrière, lien collé : l'URL redevient la source de la vue, des critères et de la fiche.
 watch(() => route.query, () => {
+  void suivreExerciceEtCampagne()
   const c = criteresCampagneDeRequete(requete())
   if (JSON.stringify(c) !== JSON.stringify(criteres.value)) {
     criteres.value = c

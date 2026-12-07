@@ -338,6 +338,18 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     expect(lire).not.toHaveBeenCalledWith('budget/initiatives/INI-012/montants?exercice=EXE-2028')
   })
 
+  it('un exercice demandé inconnu (lien périmé) : repli sur l\'exercice du serveur, pas d\'en-tête vide', async () => {
+    const { lire } = installerApi()
+    const w = await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet, exerciceId: 'EXE-1999' })
+    expect(lire).toHaveBeenCalledWith('budget/initiatives/INI-012/montants?exercice=EXE-2027')
+    expect(w.find('[data-testid="entete-budget"]').exists()).toBe(true)
+  })
+  it('l\'exercice demandé (celui de la page Arbitrage) est celui du cartouche', async () => {
+    const { lire } = installerApi({ exercices: [RESUME_EXERCICE, { ...RESUME_EXERCICE, id: 'EXE-2028', titre: 'Budget 2028', annee: 2028 }], parDefaut: 'EXE-2027' })
+    await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet, exerciceId: 'EXE-2028' })
+    expect(lire).toHaveBeenCalledWith('budget/initiatives/INI-012/montants?exercice=EXE-2028')
+  })
+
   it('sans l\'extension Capacité, la charge se lit en j/h', async () => {
     installerApi({ capacite: false })
     const w = await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet })
