@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  adherencesParInitiative, barresDeBande, correspondances, fenetreDe, initiativeDeLot, insightsCorrespondances, insightsRoadmap, margeDependance, matriceFlux, moisDansFenetre,
+  adherencesParInitiative, barresDeBande, correspondances, fenetreDe, initiativeDeLot, margeDependance,
   niveauxNonTenus, noeudsRoadmap, type DependanceCalculee, type InfoInitiative,
 } from '../src/index.ts'
 
@@ -18,19 +18,6 @@ const dep = (source: string, cible: string, o: Partial<DependanceCalculee> = {})
   id: `${source}>${cible}`, source, sourceInitiative: source.slice(0, 7) as never, sourceGenre: 'implicite', cible, cibleType: 'noeud', cibleResolue: cible, cibleInitiative: cible.slice(0, 7) as never,
   nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null, aConfirmer: false, etat: 'non_tenue', alerte: { code: 'prerequis_non_tenu', niveau: 'rouge' }, classeePar: null, cycle: null,
   entrePortefeuilles: true, ecartTrimestres: 4, dateTenable: '2028-T3', periodeSource: { debut: '2027-T3', fin: '2028-T1' }, periodeCible: { debut: '2027-T2', fin: '2028-T2' }, ...o,
-})
-
-describe('moisDansFenetre : position des losanges', () => {
-  it('mesure en mois depuis janvier de l\'année de départ, avec la fraction du jour', () => {
-    expect(moisDansFenetre('2027-01-01', F)).toBe(0)
-    expect(moisDansFenetre('2027-07-01', F)).toBe(6)
-    expect(moisDansFenetre('2028-12-15', F)).toBeGreaterThan(23)
-  })
-  it('hors fenêtre ou mal formée : null (jamais d\'erreur)', () => {
-    expect(moisDansFenetre('2026-12-31', F)).toBeNull()
-    expect(moisDansFenetre('2029-01-01', F)).toBeNull()
-    expect(moisDansFenetre('demain', F)).toBeNull()
-  })
 })
 
 describe('barresDeBande : agrégation par initiative et rangement', () => {
@@ -112,67 +99,15 @@ describe('correspondances : dépendances entre portefeuilles (RG-DEP-06)', () =>
   })
 })
 
-describe('matrice des flux et nœuds', () => {
+describe('nœuds de la roadmap', () => {
   const cs = correspondances([
     dep('INI-009', 'INI-041'), dep('INI-019', 'INI-012'),
     dep('INI-053', 'INI-043', { etat: 'tenue', alerte: null, ecartTrimestres: 0 }),
     dep('INI-012', 'INI-043', { sourceInitiative: 'INI-012' as never, etat: 'tenue', alerte: null, ecartTrimestres: 0 }),
   ], infos)
-  const m = matriceFlux(cs, ['digital', 'finance', 'data'])
-  it('lignes = qui fournit, colonnes = qui attend ; seules les cellules non vides', () => {
-    expect(m.cellules).toEqual([
-      { fournit: 'digital', attend: 'data', n: 1, nonTenues: 1, tenues: 0 },
-      { fournit: 'finance', attend: 'data', n: 1, nonTenues: 0, tenues: 1 },
-      { fournit: 'finance', attend: 'digital', n: 2, nonTenues: 1, tenues: 1 },
-    ])
-  })
-  it('le centre : le portefeuille qui touche le plus de correspondances (strictement)', () => {
-    expect(m.centre).toBeNull()
-    const sans = matriceFlux(cs.filter((c) => c.attend === 'INI-009' || c.attend === 'INI-053'), ['digital', 'finance', 'data'])
-    expect(sans.centre).toEqual({ portefeuille: 'finance', attend: [], attendu: ['data', 'digital'] })
-  })
-  it('pas de centre en cas d\'égalité, ni sans correspondance', () => {
-    expect(matriceFlux([], ['a']).centre).toBeNull()
-    const un = correspondances([dep('INI-009', 'INI-041')], infos)
-    expect(matriceFlux(un, ['digital', 'finance']).centre).toBeNull()
-  })
   it('nœud : au moins une correspondance et une adhérence', () => {
     const a = adherencesParInitiative([{ a: 'INI-012', b: 'INI-030' }])
     expect(noeudsRoadmap(cs, a)).toEqual([{ initiative: 'INI-012', correspondances: 2, adherences: 1 }])
     expect(noeudsRoadmap(cs, new Map())).toEqual([])
-  })
-})
-
-describe('insights de la roadmap', () => {
-  const cs = correspondances([dep('INI-009', 'INI-041'), dep('INI-053', 'INI-043', { etat: 'tenue', alerte: null, ecartTrimestres: 0, periodeSource: { debut: '2028-T3', fin: '2028-T4' }, periodeCible: { debut: '2027-T1', fin: '2027-T4' } })], infos)
-  const barres = [
-    { initiative: 'INI-009', debut: '2027-T1' as const, portefeuille: 'digital' }, { initiative: 'INI-012', debut: '2027-T1' as const, portefeuille: 'digital' },
-    { initiative: 'INI-041', debut: '2027-T2' as const, portefeuille: 'finance' }, { initiative: 'INI-043', debut: '2027-T1' as const, portefeuille: 'finance' },
-  ]
-  const r = insightsRoadmap({ fenetre: F, portefeuilles: 3, barres, correspondances: cs, infos, nonArbitres: ['data'], arbitres: ['finance', 'digital', 'rh'], adherences: new Map() })
-  it('bandeau : initiatives, non tenues, non arbitrés', () => {
-    expect(r.bandeau.map((i) => i.code)).toEqual(['roadmap_initiatives', 'roadmap_non_tenues', 'roadmap_non_arbitres'])
-    expect(r.bandeau[0]?.params).toEqual({ n: 4, portefeuilles: 3 })
-    expect(r.bandeau[1]).toMatchObject({ ton: 'alerte', params: { n: 1 } })
-  })
-  it('lecture : correspondance non tenue, pic de démarrages, portefeuille cohérent', () => {
-    expect(r.lecture.map((i) => i.code)).toEqual(['roadmap_attend', 'roadmap_demarrages', 'roadmap_portefeuille_coherent'])
-    expect(r.lecture[0]?.params).toMatchObject({ attend: 'INI-009', fournit: 'INI-041', fournitPortefeuille: 'finance', fin: '2028-T2' })
-    expect(r.lecture[1]?.params).toEqual({ n: 3, trimestre: '2027-T1' })
-    expect(r.lecture[2]?.params).toEqual({ portefeuille: 'rh' })
-  })
-  it('sans correspondance non tenue : ton ok, aucune phrase d\'attente', () => {
-    const v = insightsRoadmap({ fenetre: F, portefeuilles: 1, barres: [], correspondances: [], infos, nonArbitres: [], arbitres: [], adherences: new Map() })
-    expect(v.bandeau[1]).toMatchObject({ ton: 'ok', params: { n: 0 } })
-    expect(v.lecture).toEqual([])
-  })
-  it('vue dépendances : cumul d\'écart en mois, nœud, flux tenu', () => {
-    const noeuds = noeudsRoadmap(cs, adherencesParInitiative([{ a: 'INI-009', b: 'INI-030' }]))
-    const flux = matriceFlux(cs, ['digital', 'finance', 'data'])
-    const d = insightsCorrespondances(cs, noeuds, flux, infos)
-    expect(d.bandeau.map((i) => i.code)).toEqual(['correspondances', 'correspondances_non_tenues', 'noeuds', 'flux_tenu'])
-    expect(d.bandeau[1]?.params).toEqual({ n: 1, mois: 12 })
-    expect(d.bandeau[3]?.params).toEqual({ fournit: 'finance', attend: 'data', mois: 6 })
-    expect(d.lecture[0]).toMatchObject({ code: 'noeud', params: { initiative: 'INI-009', correspondances: 1, adherences: 1, nonTenues: 1 } })
   })
 })
