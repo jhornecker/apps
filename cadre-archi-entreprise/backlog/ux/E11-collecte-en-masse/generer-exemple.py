@@ -83,7 +83,7 @@ FEUILLES = {
         c("id", "Identifiant", False, "Au motif INI-NNN (ex. INI-101). Facultatif : sans ID, l'initiative est créée et le compte rendu donne l'ID attribué. Un ID existant met l'initiative à jour."),
         c("titre", "Titre", True, "Intitulé de l'initiative."),
         c("categorie", "Catégorie", True, "Nature de l'initiative.", CATEGORIE),
-        c("statut", "Statut", False, "Vide : brouillon. Un projet en cours se déclare tel quel.", STATUT_INI),
+        c("statut", "Statut", False, "Vide : brouillon. Un projet en cours se déclare tel quel. Une initiative existante ne passe jamais à « clôturée » ou « abandonnée » par le classeur (bouton dédié, avec motif).", STATUT_INI),
         c("classement", "Classement", False, "Cible, transitoire, tactique ou hors trajectoire.", CLASSEMENT),
         c("classementEcheance", "Échéance du classement", False, "Obligatoire si le classement est transitoire : 2027, 2027-T3 ou 2027-09-30."),
         c("sponsor", "Sponsor", False, "Sponsor métier."),
