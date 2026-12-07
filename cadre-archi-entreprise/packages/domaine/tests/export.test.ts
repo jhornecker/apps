@@ -17,18 +17,18 @@ describe('cheminExportValide', () => {
   })
   it('la liste blanche ne contient ni index ni conversations', () => {
     expect(DOSSIERS_ARCHIVE).not.toContain('conversations')
-    expect(DOSSIERS_ARCHIVE).toContain('compositions')
+    expect(DOSSIERS_ARCHIVE).not.toContain('compositions')
+    expect(DOSSIERS_ARCHIVE).toContain('cliches')
     expect(DOSSIERS_ARCHIVE).toContain('_historique')
   })
 })
 
 describe('compterObjets et manifeste', () => {
-  const fichiers = [f('initiatives/INI-002.md'), f('initiatives/INI-001.md'), f('decisions/DEC-001.md'), f('compositions/CMP-2026-01.md'), f('cliches/CLI-2026-01.md'), f('_historique/INI-001/x.md'), f('documents/INI-001/a.pdf'), f('parametrage/portefeuilles.yaml')]
-  it('compte les objets courants par type, composition et cliché, sans l\'historique ni les pièces', () => {
+  const fichiers = [f('initiatives/INI-002.md'), f('initiatives/INI-001.md'), f('decisions/DEC-001.md'), f('cliches/CLI-2026-01.md'), f('_historique/INI-001/x.md'), f('documents/INI-001/a.pdf'), f('parametrage/portefeuilles.yaml')]
+  it('compte les objets courants par type et cliché, sans l\'historique ni les pièces', () => {
     const c = compterObjets(fichiers.map((x) => x.chemin))
     expect(c.initiative).toBe(2)
     expect(c.decision).toBe(1)
-    expect(c.composition).toBe(1)
     expect(c.cliche).toBe(1)
     expect(c.regle).toBe(0)
   })
@@ -36,7 +36,7 @@ describe('compterObjets et manifeste', () => {
     const m = construireManifeste({ genereLe: '2026-12-01T10:00:00.000Z', generePar: 'u1', fichiers, ignores: 2 })
     expect(Manifeste.safeParse(m).success).toBe(true)
     expect(m.fichiers.map((x) => x.chemin)[0]).toBe('_historique/INI-001/x.md')
-    expect(m.totalObjets).toBe(5)
+    expect(m.totalObjets).toBe(4)
     expect(m.pieces).toBe(1)
     expect(m.versionsHistorique).toBe(1)
     expect(m.ignores).toBe(2)

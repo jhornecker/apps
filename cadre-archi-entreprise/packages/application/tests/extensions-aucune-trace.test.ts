@@ -1,4 +1,4 @@
-import { CLES_BUDGET_DECISION, CLES_BUDGET_INITIATIVE, CLES_CAPACITE_INITIATIVE, CLES_CAPACITE_LOT, CLES_CAPACITE_SCENARIO, type Cliche, type Extension, type ExerciceId, type IniId, type InstanceId, type Result, type ScnId } from '@cadre/domaine'
+import { CLES_BUDGET_DECISION, CLES_BUDGET_INITIATIVE, CLES_CAPACITE_INITIATIVE, CLES_CAPACITE_LOT, CLES_CAPACITE_SCENARIO, type Extension, type ExerciceId, type IniId, type InstanceId, type Result, type ScnId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   acterSnapshot, importerTranscription, ouvrirExerciceSuivant, composerUseCases, masquerExtensions, ParametragePortefeuillesMemoire, prendreSnapshot, SourceTranscriptionsMemoire,
@@ -72,11 +72,6 @@ const monter = async () => {
   ok(await acterSnapshot(actives)({ id: photo.id, seance: REV, titre: 'Arbitrage' }))
   m.horloge.avancer(60)
   const libre = ok(await prendreSnapshot(actives)({ exercice: EXE, nom: 'Libre' }))
-  // Un cliché de plus qui porte un verdict de capacité (extension Capacité active à sa prise).
-  const cliche = await m.deps.cliches.lire(photo.id)
-  if (cliche === undefined) throw new Error('cliché')
-  const avecVerdict: Cliche = { ...cliche, id: 'CLI-2026-90' as Cliche['id'], nature: 'manuel', officiel: false, restaure: null, verdicts: [{ portefeuille: 'digital', verdict: 'ne_rentre_pas' }] }
-  ok(await m.deps.cliches.ajouter(avecVerdict))
   // Une seconde version de l'initiative : l'historique et la comparaison de versions ont quelque chose à lire.
   m.horloge.avancer(60)
   await m.poser(initiative('INI-001', { titre: 'Initiative INI-001 révisée', taille: 'XL', coutTotalAlloue: 350_000 }))
@@ -85,7 +80,6 @@ const monter = async () => {
 
 type Cas = ReturnType<typeof composerUseCases>
 type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, unknown>
-const SELECTION = { selection: [{ portefeuille: 'digital', choix: 'souhaite' as const }] }
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel|NotationParc)$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
@@ -136,13 +130,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lirePriorisation: (c) => c.lirePriorisation({ portefeuille: 'digital' }),
   listerScenarios: (c) => c.listerScenarios({}),
   lireScenario: (c) => c.lireScenario({ id: SCN }),
-  lirePlanification: (c) => c.lirePlanification({ scenario: SCN }),
-  lireRoadmap: (c) => c.lireRoadmap(SELECTION),
   lireRoadmapVues: (c) => c.lireRoadmapVues({}),
-  listerCompositions: (c) => c.listerCompositions(),
-  listerCliches: (c) => c.listerCliches(),
-  lireCliche: (c) => c.lireCliche({ id: 'CLI-2026-90' }),
-  comparerAvecCliche: (c) => c.comparerAvecCliche({ id: 'CLI-2026-90', ...SELECTION }),
   lireValidation: (c) => c.lireValidation({ id: INI }),
   apercuValeur: (c) => c.apercuValeur({ id: INI }),
   lireAlertesDecision: (c) => c.lireAlertesDecision({ id: 'ADR-001' as never }),
@@ -275,17 +263,6 @@ describe('extensions inactives : aucune trace dans la sortie d\'aucune lecture',
       expect(fuites(masquerExtensions(sans.valeur, ['architecture'])).filter((f) => !(HOMONYMES[nom] ?? []).some((h) => f.endsWith(`.${h}`))), nom).toEqual([])
     }
     expect(nonAppeles.length).toBeGreaterThan(0)
-  })
-
-  it('un cliché pris avec les extensions ne montre ni verdict de capacité ni contenu budget, extensions inactives', async () => {
-    const { m } = await monter()
-    const lu = ok(await composer(m, undefined).lireCliche({ id: 'CLI-2026-90' }))
-    expect(lu.verdicts).toEqual([])
-    expect(lu.budget).toBeNull()
-    const compare = ok(await composer(m, undefined).comparerAvecCliche({ id: 'CLI-2026-90', ...SELECTION }))
-    expect(JSON.stringify(compare)).not.toContain('ne_rentre_pas')
-    // Capacité active, Budget inactif : le verdict reste lisible.
-    expect(ok(await composer(m, ['architecture', 'capacite']).lireCliche({ id: 'CLI-2026-90' })).verdicts).toHaveLength(1)
   })
 
   // Budget actif, Capacité inactive : l'exercice et ses lectures ne montrent aucun ETP (le passage d'exercice les recopie, il ne les montre pas).

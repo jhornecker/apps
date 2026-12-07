@@ -16,7 +16,7 @@ import {
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   ok, VueSante, VueLicence,
   TYPES_LIEN,
-  Priorite, SaisieWsjf, CodeParametre, ClicheId, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence,
+  Priorite, SaisieWsjf, CodeParametre, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -29,7 +29,7 @@ import { enregistrerRoutesNotation } from './routes-notation.ts'
 import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
-import { SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieScenarios, SortieVueScenario, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -165,20 +165,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'proposerElection', strict({ scenario: ScnId, decideur: optionnel(z.string().max(200)) }), sortieObjet, (c, e) => c.proposerElection(e))
   lecture(serveur, deps, '/scenarios', z.object({ portefeuille: optionnel(CodeParametre), statut: optionnel(StatutScenario) }), SortieScenarios, (c, e) => c.listerScenarios(e))
   lecture(serveur, deps, '/scenarios/:id', z.object({ id: ScnId }), SortieVueScenario, (c, e) => c.lireScenario(e))
-  // Planification (L4-E04) : lecture calculée de l'écran (blocs, bac, insights) ; les écritures sont les commandes de scénario ci-dessus
-  lecture(serveur, deps, '/planification/:id', z.object({ id: ScnId, annee: optionnel(z.coerce.number().int().min(2000).max(2100)) }), SortieVuePlanification, (c, e) => c.lirePlanification({ scenario: e.id, ...(e.annee === undefined ? {} : { annee: e.annee }) }))
 
-  // Roadmap composée (L4-E08-F02) : `selection` = `portefeuille:choix` séparés par des virgules (rien n'est écrit) ; état toujours calculé
-  const selectionDeRequete = z.string().max(4000).transform((texte, ctx) => {
-    const lignes = texte === '' ? [] : texte.split(',').map((x) => {
-      const [portefeuille, choix, ...reste] = x.split(':')
-      return reste.length === 0 ? { portefeuille, choix } : { portefeuille: '', choix: '' }
-    })
-    const lu = z.array(SelectionPortefeuille).max(100).safeParse(lignes)
-    if (!lu.success) ctx.addIssue({ code: 'custom', message: 'selection_invalide' })
-    return lu.success ? lu.data : z.NEVER
-  })
-  lecture(serveur, deps, '/roadmap', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId) }), SortieRoadmap, (c, e) => c.lireRoadmap(e))
   // Roadmap en lecture seule (UX-E12-F03) : les dates des initiatives, sans composition ni sélection
   lecture(serveur, deps, '/roadmap/vues', z.strictObject({
     exercice: optionnel(ExerciceId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.enum(['1', '0']).transform((v) => v === '1')),
@@ -190,14 +177,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     const r = await c.exporterRoadmap(e)
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   }, { bodyLimit: 4 * 1024 })
-  lecture(serveur, deps, '/compositions', z.object({}), SortieCompositions, (c) => c.listerCompositions())
-  commande(serveur, deps, 'enregistrerComposition', strict({ titre: z.string().max(200), selection: z.array(SelectionPortefeuille).max(100) }), SortieComposition, (c, e) => c.enregistrerComposition(e))
 
-  // Clichés (L4-E08-F03) : écrits une fois, motif obligatoire, création manuelle ; comparaison à la roadmap d'aujourd'hui
-  commande(serveur, deps, 'creerCliche', strict({ motif: z.string().max(500), selection: optionnel(z.array(SelectionPortefeuille).max(100)), composition: optionnel(CmpId) }), SortieCliche, (c, e) => c.creerCliche(e), { bodyLimit: 64 * 1024 })
-  lecture(serveur, deps, '/cliches', z.object({}), SortieCliches, (c) => c.listerCliches())
-  lecture(serveur, deps, '/cliches/:id', z.object({ id: ClicheId }), SortieCliche, (c, e) => c.lireCliche(e))
-  lecture(serveur, deps, '/cliches/:id/comparaison', z.object({ id: ClicheId, selection: optionnel(selectionDeRequete), composition: optionnel(CmpId) }), SortieComparaison, (c, e) => c.comparerAvecCliche(e))
 
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))

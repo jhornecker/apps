@@ -1,4 +1,4 @@
-import { Objet, type Cliche, type Composition, type Role } from '@cadre/domaine'
+import { Objet, type Cliche, type Role } from '@cadre/domaine'
 import {
   DepotDocumentsFigesMemoire,
   DepotObjetsMemoire,
@@ -77,7 +77,6 @@ export const monde = (roles: readonly Role[] = ['architecte'], id = 'a.durand') 
   const deps = {
     rendu, depot, index, horloge, journal, identite, documents, preparation, lecteur: new LecteurClasseurMemoire(), lecteurDocuments: new LecteurDocumentsMemoire(), gabarits: new FabriqueGabaritsMemoire(),
     notification, parametrage, envois, courrier,
-    compositions: new DepotDocumentsFigesMemoire<Composition>(),
     cliches: new DepotDocumentsFigesMemoire<Cliche>(),
   }
   const poser = async (...liste: Objet[]): Promise<void> => {

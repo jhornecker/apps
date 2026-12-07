@@ -6,7 +6,7 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
-import type { DepsCompositions } from './compositions.ts'
+import type { DepsPortefeuilles } from './portefeuilles.ts'
 import { chargerDependances } from './dependances.ts'
 
 export type LotVue = {
@@ -64,7 +64,7 @@ const FINALS: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
  * (`placementsDeInitiative`, aucun scénario) ; l'alerte RG-LOT-03 s'appuie sur le cycle de validation (L4-E10 : porte B atteinte).
  */
 export const lireLotsInitiative =
-  (deps: DepsCompositions) =>
+  (deps: DepsPortefeuilles) =>
   async (entree: { id: IniId }): Promise<Result<LotsInitiative, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireLotsInitiative', entree.id)
     if (!acces.ok) return acces

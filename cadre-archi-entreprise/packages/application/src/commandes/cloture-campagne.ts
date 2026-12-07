@@ -128,7 +128,7 @@ const cloreSousVerrou = async (deps: DepsClotureCampagne, action: Action, auteur
       projectionExistante = finalExistant === null ? null : memePhoto(candidat)
       if (projectionExistante === null) {
         const liste = await depot.valeur.lister()
-        const id = prochainIdFige('CLI', aujourdhui.slice(0, 4), finalExistant === null ? [...liste, final.valeur] : liste)
+        const id = prochainIdFige(aujourdhui.slice(0, 4), finalExistant === null ? [...liste, final.valeur] : liste)
         const valide = ClicheSchema.safeParse({ ...candidat, id })
         if (!valide.success) return err(validation('projection', 'valeur_invalide'))
         projection = valide.data

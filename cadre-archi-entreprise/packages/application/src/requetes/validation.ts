@@ -12,7 +12,7 @@ import { tous, tousVisibles } from './commun.ts'
 import { chargerDependances } from './dependances.ts'
 import type { Geste } from './notation-ecrans-sorties.ts'
 import { geste } from './notation-parc.ts'
-import type { DepsCompositions } from './compositions.ts'
+import type { DepsPortefeuilles } from './portefeuilles.ts'
 
 export type AttenduVue = {
   readonly code: string
@@ -118,7 +118,7 @@ const positionParcours = (v: ValidationInitiative, a: boolean, b: boolean): numb
  * La charge transverse (extension Capacité) s'y branchera : elle n'existe pas encore.
  */
 export const lireValidation =
-  (deps: DepsCompositions) =>
+  (deps: DepsPortefeuilles) =>
   async (entree: { id: IniId }): Promise<Result<ValidationVue, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireValidation', entree.id)
     if (!acces.ok) return acces

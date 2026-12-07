@@ -1,4 +1,4 @@
-import { ROLES, type ExerciceId, type Cliche, type Composition, type Objet, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
+import { ROLES, type ExerciceId, type Cliche, type Objet, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
 import { objets } from './outils.ts'
@@ -24,7 +24,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, creerPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, alertesInitiative, lireAgenda, lireAlertesDecision, lireExtensions, proposerArbitrage, creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection, listerScenarios, lireScenario, lirePlanification, lireRoadmapVues, exporterRoadmap, creerCliche, listerCliches, lireCliche, comparerAvecCliche, lireRoadmap, listerCompositions, enregistrerComposition, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  rattacherInitiative, creerPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, alertesInitiative, lireAgenda, lireAlertesDecision, lireExtensions, proposerArbitrage, creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection, listerScenarios, lireScenario, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParDerogation, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
@@ -82,13 +82,6 @@ const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[
   return d
 }
 
-/** Base de test avec un cliché déjà figé (par un architecte) : lire et comparer ont quelque chose à lire. */
-const avecCliche = async (i: Identite, j: JournalAccesMemoire) => {
-  const d = { ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() }
-  await creerCliche({ ...d, identite: IdentiteMemoire.avecRoles('x', 'architecte'), journal: new JournalAccesMemoire() })({ motif: 'Motif' })
-  return d
-}
-
 /** Base Budget avec un exercice dont l'annuelle est en cours, une campagne T1 « digital » et une T2 clôturée, et une initiative chiffrée (UX-E04-F11, F12). */
 const CAMPAGNES = [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }, { periode: 't1', portefeuilles: ['digital'], etat: 'en_cours' }, { periode: 't2', portefeuilles: ['data'], etat: 'cloturee' }]
 const avecCampagnes = async (i: Identite, j: JournalAccesMemoire, initiative: object = {}) => ({
@@ -99,7 +92,7 @@ const T1 = 'EXE-2027-T1' as never
 
 /** Base Budget avec un exercice, un comité et un snapshot manuel déjà pris (par un architecte) : les use cases de snapshot ont quelque chose à lire. */
 const avecSnapshot = async (i: Identite, j: JournalAccesMemoire) => {
-  const d = { ...(await avec(i, j, objets.exercice(), objets.revue({ id: 'INS-01', typeInstance: 'comite_portefeuille', organe: null }))), extensions: ['budget'] as const, compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() }
+  const d = { ...(await avec(i, j, objets.exercice(), objets.revue({ id: 'INS-01', typeInstance: 'comite_portefeuille', organe: null }))), extensions: ['budget'] as const, cliches: new DepotDocumentsFigesMemoire<Cliche>() }
   await prendreSnapshot({ ...d, identite: IdentiteMemoire.avecRoles('x', 'architecte'), journal: new JournalAccesMemoire() })({ exercice: EXE, nom: 'Avant le comité' })
   return d
 }
@@ -352,16 +345,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   retirerPlacement: async (i, j) => retirerPlacement(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never, lot: 'INI-001' }),
   changerStatutScenario: async (i, j) => changerStatutScenario(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never, vers: 'soumis' }),
   proposerElection: async (i, j) => proposerElection(await avec(i, j, objets.scenario()))({ scenario: 'SCN-001' as never }),
-  creerCliche: async (i, j) => creerCliche({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire(), cliches: new DepotDocumentsFigesMemoire() })({ motif: 'Motif' }),
-  listerCliches: async (i, j) => listerCliches({ ...(await base(i, j)), cliches: new DepotDocumentsFigesMemoire() })(),
-  lireCliche: async (i, j) => lireCliche(await avecCliche(i, j))({ id: 'CLI-2026-01' }),
-  comparerAvecCliche: async (i, j) => comparerAvecCliche(await avecCliche(i, j))({ id: 'CLI-2026-01' }),
-  lireRoadmap: async (i, j) => lireRoadmap({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
-  listerCompositions: async (i, j) => listerCompositions({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
-  enregistrerComposition: async (i, j) => enregistrerComposition({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })({ titre: 'Composition', selection: [] }),
   listerScenarios: async (i, j) => listerScenarios(await base(i, j))(),
   lireScenario: async (i, j) => lireScenario(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never }),
-  lirePlanification: async (i, j) => lirePlanification(await avec(i, j, objets.scenario()))({ scenario: 'SCN-001' as never }),
   // Capacité (L5-E01) : l'extension est active dans ces essais, le rôle est la première chose contrôlée
   // Extension Budget (UX-E04)
   listerExercices: async (i, j) => listerExercices({ ...(await base(i, j)), extensions: ['budget'] })(),
@@ -382,7 +367,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   proposerLissageCampagne: async (i, j) => proposerLissageCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget', 'capacite'] })({ exercice: EXE }),
   appliquerLissageCampagne: async (i, j) => appliquerLissageCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget', 'capacite'] })({ exercice: EXE, decalages: [{ initiative: INI, empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }),
   previsualiserPassageExercice: async (i, j) => previsualiserPassageExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'], cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE }),
-  ouvrirExerciceSuivant: async (i, j) => ouvrirExerciceSuivant({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'], compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE, titre: 'Budget suivant' }),
+  ouvrirExerciceSuivant: async (i, j) => ouvrirExerciceSuivant({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'], cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE, titre: 'Budget suivant' }),
   arbitrerInitiatives: async (i, j) => arbitrerInitiatives({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ exercice: EXE, initiatives: [INI], priorite: 'p2' }),
   retenirInitiative: async (i, j) => retenirInitiative({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, statutBudget: 'non_retenue' }))), extensions: ['budget'] })({ id: INI, exercice: EXE }),
   definirEtalement: async (i, j) => definirEtalement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, build: 100 }),
@@ -392,8 +377,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   ajouterPortefeuilleACampagne: async (i, j) => ajouterPortefeuilleACampagne(await avecCampagnes(i, j))({ campagne: T1, portefeuilles: ['data'] }),
   annulerOuvertureCampagne: async (i, j) => annulerOuvertureCampagne(await avecCampagnes(i, j))({ campagne: T1 }),
   rouvrirCampagne: async (i, j) => rouvrirCampagne(await avecCampagnes(i, j))({ campagne: 'EXE-2027-T2' as never, motif: 'Oubli' }),
-  cloturerCampagne: async (i, j) => cloturerCampagne({ ...(await avecCampagnes(i, j)), compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ campagne: T1, titre: 'Clôture T1' }),
-  cloturerExercice: async (i, j) => cloturerExercice({ ...(await avec(i, j, objets.exercice({ campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }))), extensions: ['budget'], compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE, titre: 'Clôture 2027' }),
+  cloturerCampagne: async (i, j) => cloturerCampagne({ ...(await avecCampagnes(i, j)), cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ campagne: T1, titre: 'Clôture T1' }),
+  cloturerExercice: async (i, j) => cloturerExercice({ ...(await avec(i, j, objets.exercice({ campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }))), extensions: ['budget'], cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE, titre: 'Clôture 2027' }),
   previsualiserCloture: async (i, j) => previsualiserCloture(await avecCampagnes(i, j))({ campagne: T1 }),
   previsualiserOuvertureCampagne: async (i, j) => previsualiserOuvertureCampagne(await avecCampagnes(i, j))({ exercice: EXE, nature: 'periode', debut: 3, portefeuilles: ['digital'] }),
   retenirDansCampagne: async (i, j) => retenirDansCampagne(await avecCampagnes(i, j))({ id: INI, campagne: T1 }),
@@ -410,8 +395,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   previsualiserResteAFaire: async (i, j) => previsualiserResteAFaire({ ...(await avec(i, j, objets.exercice(), objets.initiative({ ...CHIFFREE, campagneRetenue: 'EXE-2027-A' }))), extensions: ['budget'] })({ id: INI, exercice: EXE }),
   definirAnnotationArbitrage: async (i, j) => definirAnnotationArbitrage({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, annotation: 'Note' }),
   definirStatutBudget: async (i, j) => definirStatutBudget({ ...(await avec(i, j, objets.initiative())), extensions: ['budget'] })({ id: INI, statut: 'qualifiee' }),
-  lireRoadmapVues: async (i, j) => lireRoadmapVues({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
-  exporterRoadmap: async (i, j) => exporterRoadmap({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
+  lireRoadmapVues: async (i, j) => lireRoadmapVues({ ...(await base(i, j)) })(),
+  exporterRoadmap: async (i, j) => exporterRoadmap({ ...(await base(i, j)) })(),
 
   // Chat assistant (L3-E01) : une conversation du propriétaire existe déjà quand le use case la vise
   lireEtatChat: async (i, j) => lireEtatChat({ ...(await base(i, j)), conversations: new DepotConversationsMemoire() })(),

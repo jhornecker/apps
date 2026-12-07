@@ -9,8 +9,8 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DepotDocumentsFigesFichiers, DOSSIER_PAR_TYPE, ParametragePortefeuillesFichiers, serialiser } from '@cadre/adaptateur-fichiers'
-import { calculerLignes, calculerRoadmap, DepotObjetsMemoire, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire } from '@cadre/application'
-import { avecCompletude, Cliche, type ClicheId, construireCliche, erreursCoherence, Objet, photographierBudget, placementsSouhaites, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision, type Initiative } from '@cadre/domaine'
+import { calculerLignes, DepotObjetsMemoire, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire } from '@cadre/application'
+import { avecCompletude, Cliche, type ClicheId, erreursCoherence, Objet, photographierBudget, placementsSouhaites, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision, type Initiative } from '@cadre/domaine'
 
 // `CADRE_SEEDS_SORTIE` : dossier de sortie alternatif (le test de non-dérive régénère ailleurs que dans le dépôt).
 const SORTIE = process.env['CADRE_SEEDS_SORTIE'] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../seeds/referentiel')
@@ -756,7 +756,7 @@ adherences:
     - { signal: meme_capacite, poids: 1 }
 `, 'utf8')
 // --- Snapshot officiel d'ouverture de l'exercice 2027 (UX-E04-F04) : jamais écrit à la main, construit par le domaine ---------
-// La photo est celle de `prendreSnapshot` : roadmap par défaut et contenu budget de la campagne, sur les données ci-dessus.
+// La photo est celle de `prendreSnapshot` : contenu budget de la campagne, sur les données ci-dessus.
 const horlogeOuverture = new HorlogeFixe('2026-12-04T09:00:00.000Z')
 const indexOuverture = new IndexMemoire()
 await indexOuverture.reconstruire(objets)
@@ -766,14 +766,11 @@ const depsOuverture = {
 }
 const exercice2027 = objets.find((o) => o.type === 'exercice' && o.id === 'EXE-2027')
 if (exercice2027?.type !== 'exercice') throw new Error('EXE-2027 absent')
-const roadmapOuverture = await calculerRoadmap(depsOuverture, {})
-if (!roadmapOuverture.ok) throw new Error(`roadmap d'ouverture : ${JSON.stringify(roadmapOuverture.erreur)}`)
-const clicheOuverture = Cliche.parse(construireCliche({
+const clicheOuverture = Cliche.parse({
   id: 'CLI-2026-01' as ClicheId, date: '2026-12-04', auteur: ARCHI, motif: 'Ouverture de l\'exercice 2027',
-  roadmap: roadmapOuverture.valeur.vue, initiatives: roadmapOuverture.valeur.initiatives,
   horodatage: '2026-12-04T09:00:00.000Z', nature: 'ouverture_exercice', officiel: true, restaure: null,
   budget: photographierBudget(exercice2027, await calculerLignes(depsOuverture, exercice2027)),
-}))
+})
 const ecrit = await new DepotDocumentsFigesFichiers(SORTIE, 'cliches', Cliche).ajouter(clicheOuverture)
 if (!ecrit.ok) throw new Error(`cliché d'ouverture : ${JSON.stringify(ecrit.erreur)}`)
 

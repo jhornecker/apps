@@ -12,7 +12,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { chargerAdherences } from './adherences.ts'
 import { dependancesSurPlacements } from './dependances.ts'
 import { tousVisibles } from './commun.ts'
-import type { DepsCompositions } from './compositions.ts'
+import type { DepsPortefeuilles } from './portefeuilles.ts'
 import { exerciceParDefaut } from './exercice.ts'
 
 // Roadmap en lecture seule (UX-E12-F03, LLD UX-E12-L2 § 3.1) : une photo des dates posées en amont (campagne et fiches). Schémas zod, types dérivés.
@@ -101,7 +101,7 @@ const horsDe = (debut: Trimestre, fin: Trimestre, trimestres: readonly Trimestre
  * (retenue, projetée, non retenue). Tout est calculé par du code ; rien n'est écrit ni bloqué.
  * `calculerVuesRoadmap` : le calcul seul, **sans contrôle d'accès** (l'appelant l'a fait : `lireRoadmapVues`, `exporterRoadmap`).
  */
-export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: EntreeRoadmapVues = {}): Promise<Result<LectureRoadmap, ErreurCommande>> => {
+export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: EntreeRoadmapVues = {}): Promise<Result<LectureRoadmap, ErreurCommande>> => {
   const lu = Entree.safeParse(entree)
   if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
   const nonRetenues = lu.data.nonRetenues ?? false
@@ -204,7 +204,7 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
 }
 
 export const lireRoadmapVues =
-  (deps: DepsCompositions) =>
+  (deps: DepsPortefeuilles) =>
   async (entree: EntreeRoadmapVues = {}): Promise<Result<LectureRoadmap, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireRoadmapVues')
     if (!acces.ok) return acces

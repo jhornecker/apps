@@ -35,7 +35,7 @@ const demarrer = async (extensions: readonly Extension[]) => {
       tailleMaxDocument: 1024, preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), ecrivain: new EcrivainXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
       portefeuilles: new ParametragePortefeuillesMemoire(PARAM), extensions,
-      compositions: new DepotDocumentsFigesMemoire(), cliches: new DepotDocumentsFigesMemoire(),
+      cliches: new DepotDocumentsFigesMemoire(),
     },
   })
   const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
@@ -77,10 +77,6 @@ describe('API historique et snapshots : extension Budget active', () => {
     expect((await h.get(`/budget/snapshots/${id}/comparaison`, 'lecteur')).statusCode).toBe(200)
     // RV33 : ni aperçu ni commande de restauration.
     expect((await h.get(`/budget/snapshots/${id}/restauration`, 'lecteur')).statusCode).toBe(404)
-
-    // /cliches enrichi.
-    const cliches = (await h.get('/cliches', 'lecteur')).json() as { id: string; nature: string; officiel: boolean; exercice: string | null }[]
-    expect(cliches.find((c) => c.id === id)).toMatchObject({ nature: 'manuel', officiel: false, exercice: 'EXE-2027' })
 
     expect((await h.post('restaurerSnapshot', { id })).statusCode).toBe(404)
     expect((await h.get('/budget/exercices/EXE-2027')).json().synthese.detail.enveloppe).toBe(8_000_000)
@@ -137,11 +133,6 @@ describe('API snapshots : refus 409, acte', () => {
     const photo = (await h.post('prendreSnapshot', { exercice: 'EXE-2027', nom: 'Avant le comité' })).json().id as string
     h.horloge.avancer(60)
     await chiffrer(250_000)
-
-    const sansBudget = (await h.post('creerCliche', { motif: 'Roadmap seule' })).json().id as string
-    const refusSansBudget = await h.post('acterSnapshot', { id: sansBudget, seance, titre: 'Sans budget' })
-    expect(refusSansBudget.statusCode).toBe(409)
-    expect(refusSansBudget.json().erreur.code).toBe('snapshot_non_actable')
 
     const acte = await h.post('acterSnapshot', { id: photo, seance, titre: 'Arbitrage' })
     expect(acte.statusCode).toBe(200)
@@ -213,7 +204,7 @@ describe('API snapshots : refus 409, acte', () => {
 })
 
 describe('API historique et snapshots : extension Budget inactive, aucune trace', () => {
-  it('commandes et lectures budget répondent extension_inactive ; /cliches masque les champs budget', async () => {
+  it('commandes et lectures budget répondent extension_inactive ', async () => {
     const h = await demarrer(['architecture'])
     for (const [usecase, corps] of [['prendreSnapshot', { exercice: 'EXE-2027', nom: 'x' }], ['ouvrirCampagne', { exercice: 'EXE-2027', nature: 'annuelle' }], ['retenirDansCampagne', { id: 'INI-001', campagne: 'EXE-2027-A' }], ['acterSnapshot', { id: 'CLI-2026-01', seance: 'INS-001', titre: 'x' }]] as const) {
       const r = await h.post(usecase, corps)
@@ -227,6 +218,5 @@ describe('API historique et snapshots : extension Budget inactive, aucune trace'
     }
     await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' })
     expect((await h.get('/objets/INI-001/historique')).statusCode).toBe(200)
-    expect((await h.get('/cliches')).json()).toEqual([])
   })
 })

@@ -4,13 +4,13 @@ import {
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { brouillonOuvert, chargerPriorisation, classementDeDecision, type DonneesPriorisation } from '../requetes/priorisation.ts'
-import type { DepsCompositions } from '../requetes/compositions.ts'
+import type { DepsPortefeuilles } from '../requetes/portefeuilles.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { charger, creerAvecId, enEcriture, enregistrer, prochainId, validation, type ErreurCommande } from './commun.ts'
 import { soumettreDecision } from './decisions.ts'
 
-export type DepsPriorisationCmd = DepsAssistant & Pick<DepsCompositions, 'portefeuilles' | 'compositions'>
+export type DepsPriorisationCmd = DepsAssistant & Pick<DepsPortefeuilles, 'portefeuilles'>
 
 const DECIDEUR = 'comite_portefeuille'
 const TITRE_ARGUMENTAIRE = '## Argumentaire'

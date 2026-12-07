@@ -12,7 +12,7 @@ import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
-import { assainirChampsJournal, Cliche, Composition, TYPES_OBJET, type Objet } from '@cadre/domaine'
+import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { horlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
@@ -96,7 +96,6 @@ try {
     // endoflife.date (UX-E10-F05) : désactivable (`CADRE_ENDOFLIFE=inactif`, aucun appel ne part) ; journal `parametrage/synchronisation-technologies.yaml`
     sourceCycleDeVie: creerSourceCycleDeVie(configuration.endoflife),
     journalSynchronisation: new JournalSynchronisationFichiers(configuration.racineReferentiel),
-    compositions: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'compositions', Composition),
     cliches: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'cliches', Cliche),
     journalTechnique: journal,
     // Export complet (L4-E06) : fichiers du référentiel seulement ; une ligne de journal par export (qui, quand, taille), jamais de contenu

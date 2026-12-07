@@ -5,7 +5,7 @@ import {
 import { z } from 'zod'
 import type { Utilisateur } from '../ports/identite.ts'
 import { chargerAdherences, vueAdherence, type AdherenceVue } from '../requetes/adherences.ts'
-import type { DepsCompositions } from '../requetes/compositions.ts'
+import type { DepsPortefeuilles } from '../requetes/portefeuilles.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Action } from '../securite/permissions.ts'
 import { actif, appeler, ouvreDegrade, enErreurCommande, type DepsAssistant } from './appel-assistant.ts'
@@ -14,7 +14,7 @@ import { declarerDependance, type ResultatDependance } from './dependances.ts'
 import { charger, ecrireObjet, enEcriture, preparer, validation, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 
-export type DepsAdherences = DepsAssistant & Pick<DepsCompositions, 'portefeuilles' | 'compositions'>
+export type DepsAdherences = DepsAssistant & Pick<DepsPortefeuilles, 'portefeuilles'>
 
 type Paire = { readonly a: Initiative; readonly b: Initiative; readonly petite: Initiative; readonly grande: Initiative }
 

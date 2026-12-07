@@ -15,18 +15,13 @@ import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection } from './commandes/scenarios.ts'
 import { listerScenarios, lireScenario } from './requetes/scenarios.ts'
-import { lirePlanification } from './requetes/planification.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
 import { exporterReferentiel } from './commandes/exporter-referentiel.ts'
 import type { ExportReferentiel } from './ports/export-referentiel.ts'
 import type { JournalExport } from './ports/journal-export.ts'
 import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
-import { enregistrerComposition } from './commandes/compositions.ts'
-import { creerCliche } from './commandes/cliches.ts'
-import { listerCliches, lireCliche, comparerAvecCliche } from './requetes/cliches.ts'
-import { lireRoadmap, listerCompositions } from './requetes/compositions.ts'
 import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
-import type { Cliche, Composition, FournisseurTranscription } from '@cadre/domaine'
+import type { Cliche, FournisseurTranscription } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
 import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
@@ -167,7 +162,7 @@ import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
 import { apercuSeuilsNotation, lireEcranSeuils } from './requetes/ecran-seuils.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -322,16 +317,8 @@ const composerBase = (deps: DepsApplication) => {
     proposerElection: proposerElection(deps),
     listerScenarios: listerScenarios(deps),
     lireScenario: lireScenario(deps),
-    lirePlanification: lirePlanification(deps),
-    lireRoadmap: lireRoadmap(deps),
     lireRoadmapVues: lireRoadmapVues(deps),
     exporterRoadmap: exporterRoadmap(deps),
-    listerCompositions: listerCompositions(deps),
-    enregistrerComposition: enregistrerComposition(deps),
-    creerCliche: creerCliche(deps),
-    listerCliches: listerCliches(deps),
-    lireCliche: lireCliche(deps),
-    comparerAvecCliche: comparerAvecCliche(deps),
     // Validation : portes A et B, avis d'architecture, complexité (L4-E10)
     lireValidation: lireValidation(deps),
     lireGestesDecision: lireGestesDecision(deps),

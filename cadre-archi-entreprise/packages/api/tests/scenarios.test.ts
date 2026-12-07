@@ -25,7 +25,6 @@ beforeEach(async () => {
       depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      compositions: new DepotDocumentsFigesMemoire(),
       cliches: new DepotDocumentsFigesMemoire(),
       portefeuilles: new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital', plafondP1: 5, enveloppeSquads: 3 }], origines: ['metier'] }),
     },
@@ -67,61 +66,5 @@ describe('scénarios (L4-E08-F01)', () => {
     expect((await get('/scenarios/..%2Fx')).statusCode).toBe(400)
     expect((await serveur.inject({ method: 'GET', url: '/scenarios' })).statusCode).toBe(401)
     expect((await post('changerStatutScenario', { id: 'SCN-001', vers: 'elu' })).statusCode).toBe(400)
-  })
-})
-
-describe('roadmap composée (L4-E08-F02)', () => {
-  it('état par défaut, simulation par la requête, enregistrement, relecture par ID', async () => {
-    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T3' })
-    await post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T3' })
-    const defaut = await get('/roadmap', 'lecteur')
-    expect(defaut.statusCode).toBe(200)
-    expect(defaut.json()).toMatchObject({ etat: 'officielle', portefeuilles: [{ portefeuille: 'digital', source: { type: 'initiatives' }, placements: [{ lot: 'INI-001', debut: '2027-T3' }] }], composition: null })
-    await post('creerScenario', { portefeuille: 'digital', titre: 'A', mode: 'souhaitees' })
-    const simulee = await get('/roadmap?selection=digital:SCN-001')
-    expect(simulee.json()).toMatchObject({ etat: 'simulee', raisons: { simules: ['digital'] } })
-    const cmp = await post('enregistrerComposition', { titre: 'Comité', selection: [{ portefeuille: 'digital', choix: 'SCN-001' }] })
-    expect(cmp.json()).toEqual({ id: 'CMP-2026-01', titre: 'Comité', auteur: 'a.durand', date: '2026-11-29', selection: [{ portefeuille: 'digital', choix: 'SCN-001' }] })
-    expect((await get('/roadmap?composition=CMP-2026-01', 'lecteur')).json()).toMatchObject({ etat: 'simulee', composition: { id: 'CMP-2026-01', titre: 'Comité' } })
-    expect((await get('/compositions')).json()).toEqual([{ id: 'CMP-2026-01', titre: 'Comité', auteur: 'a.durand', date: '2026-11-29' }])
-  })
-  it('refuse sélection invalide (400), composition absente (404), rôle (403) et anonyme (401)', async () => {
-    expect((await get('/roadmap?selection=digital')).statusCode).toBe(400)
-    expect((await get('/roadmap?selection=../x:souhaite')).statusCode).toBe(400)
-    expect((await get('/roadmap?selection=a:b:c')).statusCode).toBe(400)
-    expect((await get('/roadmap?composition=CMP-2026-09')).statusCode).toBe(404)
-    expect((await get('/roadmap?selection=digital:souhaite&composition=CMP-2026-01')).statusCode).toBe(400)
-    expect((await post('enregistrerComposition', { titre: 'x', selection: [] }, 'lecteur')).statusCode).toBe(403)
-    expect((await post('enregistrerComposition', { titre: 'x', selection: [], etat: 'officielle' })).statusCode).toBe(400)
-    expect((await serveur.inject({ method: 'GET', url: '/roadmap' })).statusCode).toBe(401)
-  })
-})
-
-describe('clichés (L4-E08-F03)', () => {
-  it('figer avec un motif, relire, comparer ; jamais de modification ; création architecte seulement', async () => {
-    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T3' })
-    await post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T3' })
-    await post('creerScenario', { portefeuille: 'digital', titre: 'A', mode: 'souhaitees' })
-    const cree = await post('creerCliche', { motif: 'Comité DSI de décembre' })
-    expect(cree.statusCode).toBe(200)
-    expect(cree.json()).toMatchObject({ id: 'CLI-2026-01', motif: 'Comité DSI de décembre', etat: 'officielle', portefeuilles: [{ portefeuille: 'digital', source: 'initiatives' }] })
-    expect((await get('/cliches', 'lecteur')).json()).toMatchObject([{ id: 'CLI-2026-01', date: '2026-11-29', auteur: 'a.durand', motif: 'Comité DSI de décembre', etat: 'officielle', nature: 'manuel', officiel: false, exercice: null, acte: null }])
-    expect((await get('/cliches/CLI-2026-01', 'lecteur')).json()).toMatchObject({ id: 'CLI-2026-01', verdicts: [] })
-    await post('placerLot', { id: 'SCN-001', lot: 'INI-001', debut: '2028-T3', duree: 1 })
-    const cmp = await get('/cliches/CLI-2026-01/comparaison?selection=digital:SCN-001', 'lecteur')
-    expect(cmp.statusCode).toBe(200)
-    expect(cmp.json()).toMatchObject({ comparaison: { glisses: [{ lot: 'INI-001', ecartDebut: 4 }], apparus: [], disparus: [], etat: { avant: 'officielle', apres: 'simulee' } } })
-    // Aucune route de modification ni de suppression.
-    expect((await serveur.inject({ method: 'PUT', url: '/cliches/CLI-2026-01', headers: auth('arch'), payload: {} })).statusCode).toBe(404)
-    expect((await serveur.inject({ method: 'DELETE', url: '/cliches/CLI-2026-01', headers: auth('arch') })).statusCode).toBe(404)
-  })
-  it('refuse : motif vide (400), rôle (403), ID invalide (400), absent (404), anonyme (401)', async () => {
-    expect((await post('creerCliche', { motif: '' })).statusCode).toBe(400)
-    expect((await post('creerCliche', { motif: 'x', etat: 'officielle' })).statusCode).toBe(400)
-    expect((await post('creerCliche', { motif: 'x' }, 'porteur')).statusCode).toBe(403)
-    expect((await get('/cliches/..%2Fx')).statusCode).toBe(400)
-    expect((await get('/cliches/CLI-2026-09')).statusCode).toBe(404)
-    expect((await get('/cliches/CLI-2026-09/comparaison')).statusCode).toBe(404)
-    expect((await serveur.inject({ method: 'GET', url: '/cliches' })).statusCode).toBe(401)
   })
 })

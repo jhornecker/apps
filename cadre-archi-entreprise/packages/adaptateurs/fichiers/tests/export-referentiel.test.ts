@@ -28,7 +28,6 @@ const exporter = async (e = new ExportReferentielFichiers(racine)) => {
 const peupler = async (): Promise<void> => {
   await ecrire('initiatives/INI-001.md', '---\nid: INI-001\ntitre: Une initiative\n---\nCorps\n')
   await ecrire('decisions/DEC-001.md', '---\nid: DEC-001\n---\n')
-  await ecrire('compositions/CMP-2026-01.md', '---\nid: CMP-2026-01\n---\n')
   await ecrire('cliches/CLI-2026-01.md', '---\nid: CLI-2026-01\n---\n')
   await ecrire('_historique/INI-001/2026-11-29T10-00-00.000Z-ana_b.md', 'ancienne version')
   await ecrire('_corbeille/gaps/G-01.md', 'supprimé')
@@ -39,7 +38,7 @@ const peupler = async (): Promise<void> => {
 describe('ExportReferentielFichiers (L4-E06-F01)', () => {
   it('même table de dossiers que le dépôt de fichiers', () => {
     expect(DOSSIER_EXPORT_PAR_TYPE).toEqual(DOSSIER_PAR_TYPE)
-    expect(CATEGORIES_EXPORT).toHaveLength(15)
+    expect(CATEGORIES_EXPORT).toHaveLength(14)
   })
 
   it('archive tout le référentiel sous une racine unique, relisible : markdown, yaml, binaires intacts', async () => {
@@ -49,29 +48,29 @@ describe('ExportReferentielFichiers (L4-E06-F01)', () => {
     expect(Object.keys(zip).every((n) => n.startsWith(racineZip))).toBe(true)
     const noms = Object.keys(zip).map((n) => n.slice(racineZip.length)).sort()
     expect(noms).toEqual([
-      'LISEZMOI.md', '_corbeille/gaps/G-01.md', '_historique/INI-001/2026-11-29T10-00-00.000Z-ana_b.md', 'cliches/CLI-2026-01.md', 'compositions/CMP-2026-01.md', 'decisions/DEC-001.md',
+      'LISEZMOI.md', '_corbeille/gaps/G-01.md', '_historique/INI-001/2026-11-29T10-00-00.000Z-ana_b.md', 'cliches/CLI-2026-01.md', 'decisions/DEC-001.md',
       'documents/INI-001/0a0b0c0d-0000-4000-8000-000000000000.pdf', 'initiatives/INI-001.md', 'manifeste.yaml', 'parametrage/portefeuilles.yaml',
     ])
     expect(strFromU8(zip[`${racineZip}initiatives/INI-001.md`] ?? new Uint8Array())).toBe('---\nid: INI-001\ntitre: Une initiative\n---\nCorps\n')
     expect(Array.from(zip[`${racineZip}documents/INI-001/0a0b0c0d-0000-4000-8000-000000000000.pdf`] ?? [])).toEqual([37, 80, 68, 70, 0, 255])
-    expect(a.manifeste.totalObjets).toBe(4)
+    expect(a.manifeste.totalObjets).toBe(3)
   })
 
   it('le manifeste se relit en YAML, est valide et ses empreintes correspondent aux fichiers', async () => {
     await peupler()
     const { zip } = await exporter()
     const brut = parse(strFromU8(zip['cadre-export-2026-12-01/manifeste.yaml'] ?? new Uint8Array()), { schema: 'core' }) as Record<string, unknown>
-    expect(brut).toMatchObject({ format: 'cadre-export', version_format: 1, genere_le: META.genereLe, genere_par: 'ana.b', total_objets: 4, pieces: 1, versions_historique: 1, ignores: 0 })
+    expect(brut).toMatchObject({ format: 'cadre-export', version_format: 1, genere_le: META.genereLe, genere_par: 'ana.b', total_objets: 3, pieces: 1, versions_historique: 1, ignores: 0 })
     expect((brut['objets'] as Record<string, number>)['initiative']).toBe(1)
     const fichiers = brut['fichiers'] as { chemin: string; taille: number; sha256: string }[]
-    expect(fichiers).toHaveLength(8)
+    expect(fichiers).toHaveLength(7)
     const { createHash } = await import('node:crypto')
     for (const f of fichiers) {
       const contenu = zip[`cadre-export-2026-12-01/${f.chemin}`]
       expect(contenu?.length).toBe(f.taille)
       expect(createHash('sha256').update(contenu ?? new Uint8Array()).digest('hex')).toBe(f.sha256)
     }
-    expect(Manifeste.safeParse({ ...brut, versionFormat: 1, genereLe: META.genereLe, generePar: 'ana.b', totalObjets: 4, versionsHistorique: 1, fichiers }).success).toBe(true)
+    expect(Manifeste.safeParse({ ...brut, versionFormat: 1, genereLe: META.genereLe, generePar: 'ana.b', totalObjets: 3, versionsHistorique: 1, fichiers }).success).toBe(true)
   })
 
   it('emporte les compagnons de notes d\'historique, sans les compter comme des versions (UX-E04-F03)', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alertesLot, decalerDemarrage, DUREE_PAR_DEFAUT, periodeEstimee, equipesSuggerees, EquipeLot, IniId, LotInitiative, lotsAvantDemarrage, placementsDeInitiative, precedentsDesLots, placementsDesInitiatives, sansDatesVides,
+  alertesLot, decalerDemarrage, DUREE_PAR_DEFAUT, periodeEstimee, equipesSuggerees, EquipeLot, IniId, LotInitiative, lotsAvantDemarrage, placementsDeInitiative, precedentsDesLots, placementsDeToutes, sansDatesVides,
   type InitiativeDatee,
 } from '../src/index.ts'
 
@@ -102,12 +102,17 @@ describe('schémas et omission des clés nulles', () => {
   })
 })
 
-describe('placementsDesInitiatives', () => {
-  it('forme PlacementScenario, limitée au portefeuille, ordre d\'ID', () => {
+describe('placementsDeToutes (UX-E12-L3)', () => {
+  it('réunit les placements de toutes les initiatives, avec ou sans portefeuille ; une initiative à dater est absente', () => {
     const b = { ...ini({ demarrage: '2027-T1', dureeTrimestres: 2 }), id: IniId.parse('INI-002'), portefeuille: 'digital' }
-    const a = { ...ini({ demarrage: '2027-T3', lots: [lot(1)] }), portefeuille: 'digital' }
-    const c = { ...ini({ demarrage: '2027-T3' }), id: IniId.parse('INI-003'), portefeuille: 'autre' }
-    expect(placementsDesInitiatives([a, b, c], 'digital')).toEqual([{ lot: 'INI-002', debut: '2027-T1', duree: 2 }, { lot: 'INI-009-L1', debut: '2027-T3', duree: 1 }])
+    const a = { ...ini({ demarrage: '2027-T3', lots: [lot(1)] }), portefeuille: null }
+    const c = { ...ini({ demarrage: null }), id: IniId.parse('INI-003'), portefeuille: 'autre' }
+    expect(placementsDeToutes([a, b, c])).toEqual({ 'INI-002': { debut: '2027-T1', duree: 2 }, 'INI-009-L1': { debut: '2027-T3', duree: 1 } })
+  })
+  it('égale la réunion des placementsDeInitiative, rien pour une liste vide', () => {
+    const a = ini({ demarrage: '2027-T2', lots: [lot(1), lot(2)] })
+    expect(placementsDeToutes([a])).toEqual(placementsDeInitiative(a))
+    expect(placementsDeToutes([])).toEqual({})
   })
 })
 

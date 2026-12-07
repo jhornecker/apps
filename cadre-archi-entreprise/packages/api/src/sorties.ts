@@ -1,6 +1,6 @@
-import type { VuePlanification, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
+import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
 import { Geste, LectureRoadmap, SENS_DEPENDANCE } from '@cadre/application'
-import { CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NatureCliche, ExerciceId, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, PieceJointe } from '@cadre/domaine'
+import { CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -168,42 +168,6 @@ export const SortieVueScenario = z.object({
   election: z.object({ decision: DecisionId, statut: z.string() }).nullable(),
 })
 
-// --- Planification (L4-E04) -----------------------------------------------------------------------------------------------------
-const CodeAlerteScenario = z.enum(ALERTES_SCENARIO)
-const Insight = z.object({
-  code: z.enum(CODES_INSIGHT),
-  ton: z.enum(['ok', 'neutre', 'info', 'alerte']),
-  params: z.record(z.string(), z.union([z.string(), z.number(), z.array(z.string())])),
-})
-const Occupation = z.object({ enParallele: z.array(z.number().int()), livraisons: z.array(z.number().int()) })
-export const SortieVuePlanification = z.object({
-  scenario: z.object({ id: ScnId, titre: z.string(), statut: StatutScenario, portefeuille: z.string(), eluPar: DecisionId.nullable() }),
-  modifiable: z.boolean(),
-  fenetre: z.object({ annee: z.number().int(), trimestres: z.array(Trimestre), annees: z.array(z.number().int()) }),
-  initiatives: z.array(z.object({
-    initiative: IniId, titre: z.string(), origine: z.string().nullable(), priorite: Priorite, rang: z.number().int().nullable(), debut: Trimestre, duree: z.number().int(), fin: Trimestre, souhaite: Trimestre.nullable(), ligne: z.number().int(),
-    reste: z.number().int(), minimum: z.number().int(),
-    lots: z.array(z.object({ cle: z.string(), debut: Trimestre, duree: z.number().int() })), alertes: z.array(CodeAlerteScenario), nonTenu: z.enum(NIVEAUX_ALERTE).nullable(), horsFenetre: z.boolean(),
-  })),
-  lots: z.array(z.object({
-    cle: z.string(), initiative: IniId, titreInitiative: z.string(), titreLot: z.string().nullable(), implicite: z.boolean(), origine: z.string().nullable(),
-    debut: Trimestre, duree: z.number().int(), fin: Trimestre, alertes: z.array(CodeAlerteScenario), nonTenu: z.enum(NIVEAUX_ALERTE).nullable(),
-  })),
-  lignes: z.number().int(),
-  bac: z.array(z.object({ cle: z.string(), initiative: IniId, titreInitiative: z.string(), titreLot: z.string().nullable(), implicite: z.boolean(), origine: z.string().nullable(), priorite: Priorite, rang: z.number().int().nullable(), souhaite: Trimestre.nullable(), duree: z.number().int() })),
-  occupation: z.object({ initiatives: Occupation, lots: Occupation }),
-  insights: z.object({ bandeau: z.array(Insight), lecture: z.array(Insight) }),
-  dependances: z.object({
-    lignes: z.array(z.object({ cle: z.string(), chaine: z.string(), genre: z.enum(['chaine', 'libre']), titre: z.string(), initiatives: z.array(z.string()), lots: z.array(z.string()), tailleChaine: z.number().int() })),
-    liens: z.array(z.object({ source: z.string(), cible: z.string(), nonTenu: z.enum(NIVEAUX_ALERTE).nullable() })),
-    externes: z.array(z.object({ source: z.string(), cible: z.string(), cibleInitiative: IniId, cibleTitre: z.string().nullable(), portefeuille: z.string(), nonTenu: z.enum(NIVEAUX_ALERTE).nullable() })),
-    insights: z.object({ bandeau: z.array(Insight), lecture: z.array(Insight) }),
-  }),
-  alertes: z.array(z.object({ code: CodeAlerteScenario, lot: z.string() })),
-  etatRoadmap: z.enum(ETATS_ROADMAP).nullable(),
-  election: z.object({ decision: DecisionId, statut: z.string() }).nullable(),
-}) satisfies z.ZodType<VuePlanification>
-
 // --- Roadmap en lecture seule (UX-E12-F03) : le schéma zod est celui de l'application, une seule source ---------------------------
 export const SortieVueRoadmap = LectureRoadmap
 
@@ -212,48 +176,6 @@ export const SortieExportReferentiel = z.object({
   nom: z.string(), type: z.string(), contenuBase64: z.string(), taille: z.number().int(), genereLe: z.string(), totalObjets: z.number().int(), fichiers: z.number().int(), ignores: z.number().int(),
 })
 export const SortieExportRoadmap = z.object({ nom: z.string(), type: z.string(), contenuBase64: z.string() })
-
-// --- Compositions et état de la roadmap (L4-E08-F02) -------------------------------------------------------------------------
-const Placement = z.object({ lot: z.string(), debut: Trimestre, duree: z.number().int() })
-export const SortieRoadmap = z.object({
-  portefeuilles: z.array(z.object({
-    portefeuille: z.string(),
-    source: z.discriminatedUnion('type', [
-      z.object({ type: z.literal('scenario'), id: ScnId, statut: StatutScenario, titre: z.string() }),
-      z.object({ type: z.literal('souhaite') }),
-      z.object({ type: z.literal('initiatives') }),
-    ]),
-    elu: ScnId.nullable(),
-    alerte: z.literal('choix_invalide').nullable(),
-    placements: z.array(Placement),
-  })),
-  etat: z.enum(ETATS_ROADMAP),
-  raisons: z.object({ simules: z.array(z.string()), nonArbitres: z.array(z.string()) }),
-  composition: z.object({ id: CmpId, titre: z.string() }).nullable(),
-  choix: z.array(z.object({ portefeuille: z.string(), scenarios: z.array(z.object({ id: ScnId, titre: z.string(), statut: StatutScenario })) })),
-})
-export const SortieCompositions = z.array(z.object({ id: CmpId, titre: z.string(), auteur: z.string(), date: DateIso }))
-export const SortieComposition = z.object({ id: CmpId, titre: z.string(), auteur: z.string(), date: DateIso, selection: z.array(SelectionPortefeuille) })
-
-// --- Clichés et comparaison (L4-E08-F03) -------------------------------------------------------------------------------------
-export { Cliche as SortieCliche } from '@cadre/domaine'
-const ResumeClicheSortie = z.object({
-  id: ClicheId, date: DateIso, auteur: z.string(), motif: z.string(), etat: z.enum(ETATS_ROADMAP),
-  horodatage: z.string().nullable(), nature: NatureCliche, officiel: z.boolean(), exercice: ExerciceId.nullable(),
-  acte: z.object({ decision: DecisionId, titre: z.string() }).nullable(),
-})
-export const SortieCliches = z.array(ResumeClicheSortie)
-const PlacementComparaison = z.object({ portefeuille: z.string(), debut: Trimestre, duree: z.number().int(), fin: Trimestre })
-export const SortieComparaison = z.object({
-  cliche: ResumeClicheSortie,
-  comparaison: z.object({
-    apparus: z.array(PlacementComparaison.extend({ lot: z.string() })),
-    disparus: z.array(PlacementComparaison.extend({ lot: z.string() })),
-    glisses: z.array(z.object({ lot: z.string(), avant: PlacementComparaison, apres: PlacementComparaison, ecartDebut: z.number().int(), ecartFin: z.number().int() })),
-    inchanges: z.number().int(),
-    etat: z.object({ avant: z.enum(ETATS_ROADMAP), apres: z.enum(ETATS_ROADMAP) }),
-  }),
-})
 
 // --- Validation (L4-E10) --------------------------------------------------------------------------------------------------
 const StatutAttenduSortie = z.enum(['fourni', 'partiel', 'non_demarre'])

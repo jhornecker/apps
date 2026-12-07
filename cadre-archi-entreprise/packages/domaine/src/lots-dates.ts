@@ -3,7 +3,6 @@ import type { Placement } from './consolidation.ts'
 import { indexDe, trimestreDe, DateSouhaitee, type DateIso, type Trimestre } from './temps.ts'
 import { trimestreDeDate, type Periode } from './consolidation.ts'
 import type { LotInitiative } from './lots.ts'
-import type { PlacementScenario } from './objets/scenario.ts'
 
 // Dates de l'initiative et de ses lots (UX-E12-F01, F02) : fonctions pures, rien n'est stocké au-delà de `demarrage` (initiative et lot).
 
@@ -108,22 +107,13 @@ export const equipesSuggerees = (initiatives: readonly { readonly portefeuille: 
   return [...vues.values()].toSorted((a, b) => a.localeCompare(b, 'fr')).slice(0, MAX_EQUIPES_SUGGEREES)
 }
 
-/** Placements datés de toutes les initiatives d'un portefeuille, forme `PlacementScenario` (source `initiatives` de la composition). Ordre stable (ID). */
-export const placementsDesInitiatives = (
-  initiatives: readonly (InitiativeDatee & { readonly portefeuille: string | null })[],
-  portefeuille: string,
-): readonly PlacementScenario[] =>
-  initiatives
-    .filter((i) => i.portefeuille === portefeuille)
-    .toSorted((a, b) => Number(a.id > b.id) - Number(a.id < b.id))
-    .flatMap((i) => {
-      const placements = placementsDeInitiative(i)
-      const cles: readonly PlacementScenario['lot'][] = i.lots.length === 0 ? [i.id] : i.lots.map((l) => l.id)
-      return cles.flatMap((lot) => {
-        const p = placements[lot]
-        return p === undefined ? [] : [{ lot, debut: p.debut, duree: p.duree }]
-      })
-    })
+/**
+ * Placements datés de toutes les initiatives, par ID de lot (ID d'initiative pour le lot implicite) : réunion des `placementsDeInitiative`.
+ * Les dépendances lisent toutes les initiatives, avec ou sans portefeuille (UX-E12-L3). Les clés ne se chevauchent pas : un lot appartient
+ * à une seule initiative.
+ */
+export const placementsDeToutes = (initiatives: readonly InitiativeDatee[]): Readonly<Record<string, Placement>> =>
+  Object.assign({}, ...initiatives.map(placementsDeInitiative)) as Record<string, Placement>
 
 /**
  * Pour l'écriture des fichiers : retire d'une initiative `demarrage` s'il est nul, et de chaque lot `demarrage` et `equipe` nuls
