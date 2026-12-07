@@ -14,7 +14,9 @@ export type InitiativeScenario = {
   readonly portefeuille: string | null
   readonly dateSouhaitee: string | null
   readonly dureeTrimestres?: number | null | undefined
-  readonly lots: readonly (Pick<LotInitiative, 'id' | 'statut' | 'titre'> & { readonly dureeTrimestres?: number | null | undefined })[]
+  /** Trimestre de démarrage (UX-E12-F01) ; nul ou absent : « à dater ». */
+  readonly demarrage?: Trimestre | null | undefined
+  readonly lots: readonly (Pick<LotInitiative, 'id' | 'statut' | 'titre'> & { readonly dureeTrimestres?: number | null | undefined; readonly demarrage?: Trimestre | null | undefined })[]
 }
 
 /** Durée d'un lot sans taille propre : un trimestre. Sans lot, l'initiative (lot implicite) garde sa propre taille ; avec des lots, sa taille est leur somme. */

@@ -117,7 +117,7 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
   if (!roadmap.ok) return roadmap
   const vue = roadmap.valeur.vue
   // Ce que chaque portefeuille affiche : la même composition sert aux dépendances et aux adhérences.
-  const selection: Selection[] = vue.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, choix: p.source.type === 'scenario' ? p.source.id : 'souhaite' }))
+  const selection: Selection[] = vue.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, choix: p.source.type === 'scenario' ? p.source.id : p.source.type }))
   const donnees = await chargerAdherences(deps, { selection })
   if (!donnees.ok) return donnees
   const { initiatives, adherences, dependances } = donnees.valeur
@@ -173,8 +173,10 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
 
   const flux = matriceFlux(cs, vue.portefeuilles.map((p) => p.portefeuille))
   const noeuds = noeudsRoadmap(cs, adh)
-  const nonArbitres = vue.portefeuilles.filter((p) => p.source.type === 'souhaite').map((p) => p.portefeuille)
-  const arbitres = vue.portefeuilles.filter((p) => p.source.type === 'scenario' && p.source.id === p.elu).map((p) => p.portefeuille)
+  // UX-E12-F01 : un portefeuille est « arbitré » quand il affiche les dates de ses initiatives et qu'aucune n'est à dater ; sinon (dates souhaitées, ou une initiative à dater), il ne l'est pas.
+  const aDater = new Set(vue.raisons.nonArbitres)
+  const nonArbitres = vue.portefeuilles.filter((p) => p.source.type === 'souhaite' || (p.source.type === 'initiatives' && aDater.has(p.portefeuille))).map((p) => p.portefeuille)
+  const arbitres = vue.portefeuilles.filter((p) => p.source.type === 'initiatives' && p.placements.length > 0 && !aDater.has(p.portefeuille)).map((p) => p.portefeuille)
   const simplifiee = insightsRoadmap({
     fenetre, portefeuilles: vue.portefeuilles.length, barres: toutes.map((b) => ({ initiative: b.initiative, debut: b.debut, portefeuille: b.portefeuille, priorite: parIni.get(b.initiative)?.priorite })),
     correspondances: cs, infos, nonArbitres, arbitres, adherences: adh,

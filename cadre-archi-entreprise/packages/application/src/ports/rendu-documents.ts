@@ -132,7 +132,7 @@ export type InsightsRendu = { readonly bandeau: readonly InsightRendu[]; readonl
 export type DonneesRoadmap = {
   readonly photographie: { readonly date: string }
   readonly etat: 'officielle' | 'simulee' | 'non_arbitree'
-  readonly composition: readonly { readonly code: string; readonly libelle: string; readonly source: 'scenario' | 'souhaite'; readonly scenario: string | null; readonly statut: string | null }[]
+  readonly composition: readonly { readonly code: string; readonly libelle: string; readonly source: 'scenario' | 'souhaite' | 'initiatives'; readonly scenario: string | null; readonly statut: string | null }[]
   readonly fenetre: { readonly annee: number; readonly trimestres: readonly string[] }
   readonly filtres: { readonly origine: string | null; readonly maturite: string | null }
   /** Codes d'origine dans l'ordre du paramétrage (la légende) ; le rang de chaque barre porte sa teinte. */
@@ -141,7 +141,7 @@ export type DonneesRoadmap = {
   readonly bandes: readonly {
     readonly code: string
     readonly libelle: string
-    readonly source: 'scenario' | 'souhaite'
+    readonly source: 'scenario' | 'souhaite' | 'initiatives'
     readonly scenario: string | null
     readonly statut: string | null
     readonly lignes: number
@@ -192,7 +192,7 @@ export type DonneesCapaciteRoadmap = {
   readonly bandes: readonly {
     readonly code: string
     readonly libelle: string
-    readonly source: 'scenario' | 'souhaite'
+    readonly source: 'scenario' | 'souhaite' | 'initiatives'
     readonly scenario: string | null
     readonly statut: string | null
     readonly enveloppe: number | null

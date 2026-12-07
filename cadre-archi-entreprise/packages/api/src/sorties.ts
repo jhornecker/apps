@@ -135,7 +135,7 @@ export const SortieLotsInitiative = z.object({
   modifiable: z.boolean(),
   demarrage: z.string().nullable(), dureeTrimestres: z.number().int().nullable(), minimum: z.number().int(), reste: z.number().int(),
   lots: z.array(z.object({
-    id: LotIniId, titre: z.string(), statut: StatutLot, livrables: z.string().nullable(), dureeTrimestres: z.number().nullable(), liens: z.array(LienLot), taille: TailleMacro.nullable(), chargeJh: z.number().nullable(), confiance: Confiance.nullable(),
+    id: LotIniId, titre: z.string(), statut: StatutLot, livrables: z.string().nullable(), dureeTrimestres: z.number().nullable(), liens: z.array(LienLot), demarrage: Trimestre.nullable(), equipe: z.string().nullable(), taille: TailleMacro.nullable(), chargeJh: z.number().nullable(), confiance: Confiance.nullable(),
     statutsAtteignables: z.array(StatutLot), supprimable: z.boolean(), alertes: z.array(z.enum(ALERTES_LOT)), periode: PeriodeSortie.nullable(),
     alertesDependances: z.array(z.object({ code: z.enum(ALERTES_DEPENDANCE), niveau: z.enum(NIVEAUX_ALERTE), cible: z.string(), classeePar: DecisionId.nullable() })),
   })),
@@ -147,6 +147,8 @@ export const SortieLotsInitiative = z.object({
     etat: z.enum(ETATS_EXECUTION),
     alerte: z.enum(NIVEAUX_ALERTE).nullable(),
   }),
+  /** Équipes déjà saisies dans le portefeuille (suggestions de la saisie, UX-E12-F02). */
+  equipes: z.array(z.string()),
 })
 
 // --- Scénarios (L4-E08) ---------------------------------------------------------------------------------------------------
@@ -218,6 +220,7 @@ export const SortieVueRoadmap = z.object({
     source: z.discriminatedUnion('type', [
       z.object({ type: z.literal('scenario'), id: ScnId, statut: StatutScenario, titre: z.string() }),
       z.object({ type: z.literal('souhaite') }),
+      z.object({ type: z.literal('initiatives') }),
     ]),
     elu: ScnId.nullable(),
     alerte: z.literal('choix_invalide').nullable(),
@@ -263,6 +266,7 @@ export const SortieRoadmap = z.object({
     source: z.discriminatedUnion('type', [
       z.object({ type: z.literal('scenario'), id: ScnId, statut: StatutScenario, titre: z.string() }),
       z.object({ type: z.literal('souhaite') }),
+      z.object({ type: z.literal('initiatives') }),
     ]),
     elu: ScnId.nullable(),
     alerte: z.literal('choix_invalide').nullable(),
@@ -606,7 +610,7 @@ export const SortieCapacitaireRoadmap = z.object({
   resume: z.object({ squads: z.number().int(), squadsAn: z.number(), coutTotal: z.number() }),
   bandes: z.array(z.object({
     portefeuille: z.string(),
-    source: z.union([z.object({ type: z.literal('scenario'), id: z.string(), statut: z.string(), titre: z.string() }), z.object({ type: z.literal('souhaite') })]),
+    source: z.union([z.object({ type: z.literal('scenario'), id: z.string(), statut: z.string(), titre: z.string() }), z.object({ type: z.literal('souhaite') }), z.object({ type: z.literal('initiatives') })]),
     vue: SortieVueCapacite,
     insights: z.array(InsightCapaciteSortie),
   })),

@@ -1,9 +1,9 @@
 import {
-  apresChangementDeDemarrage, apresChangementDeDuree, tailleApresChangementDeLots, AnnotationArbitrage, contexteMontants, CodeParametre, coutTotalDemande, DureeTrimestres, err, etalementFige, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre, trimestresDeLExercice, trimestresDepuis,
+  apresChangementDeDemarrage, apresChangementDeDuree, decalerDemarrage, tailleApresChangementDeLots, AnnotationArbitrage, contexteMontants, CodeParametre, coutTotalDemande, DureeTrimestres, err, etalementFige, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre, trimestresDeLExercice, trimestresDepuis,
   type Exercice as ExerciceObjet, type Initiative, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
-import { exigerBudget } from '../extensions.ts'
+import { budgetActif, exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Action } from '../securite/permissions.ts'
 import { charger, ecrireObjet, enEcriture, noteAction, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -41,6 +41,8 @@ export type Garde = {
   readonly dispenses?: readonly string[]
   /** UX-E04-F14 (Q5) : le chef de projet (porteur ou créateur) agit sur la sienne quel que soit son statut non final, pas seulement en brouillon, qualification ou instruction. */
   readonly porteurTousStatuts?: boolean
+  /** UX-E12-F01 : la commande porte sur une donnée de l'initiative (le démarrage), pas sur le budget : l'extension Budget n'est pas exigée. */
+  readonly sansBudget?: boolean
 }
 
 /** Rôle sur l'initiative pour une garde : `roleSurObjet`, ou, avec `porteurTousStatuts`, architecte ou porteur de la sienne (porteur ou créateur) sans condition de statut. */
@@ -61,8 +63,10 @@ export const modifierInitiative = (
 ): Promise<Result<Initiative, ErreurCommande>> | Result<never, ErreurCommande> => {
   const acces = autoriser(deps, action, id)
   if (!acces.ok) return acces
-  const active = exigerBudget(deps)
-  if (!active.ok) return active
+  if (garde.sansBudget !== true) {
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+  }
   const utilisateur = acces.valeur
   return enEcriture(async () => {
     const lue = await charger(deps.depot, id, 'initiative')
@@ -88,10 +92,12 @@ export const modifierInitiative = (
   })
 }
 
-/** Transformation de `definirDemarrage` : trimestre de démarrage (`null` : « à placer ») et, facultativement, durée de référence. Partagée avec `arbitrerInitiatives`. */
-export const appliquerDemarrage = (i: Initiative, demarrage: Trimestre | null, dureeTrimestres?: DureeTrimestres): Initiative => ({
-  ...i, demarrage, ...(dureeTrimestres === undefined ? {} : { dureeTrimestres }),
-})
+/**
+ * Transformation de `definirDemarrage` : trimestre de démarrage (`null` : « à dater ») et, facultativement, durée de référence ; les lots datés
+ * non livrés suivent le décalage (RG-DEM-04, `decalerDemarrage`). Partagée avec `arbitrerInitiatives`, le lissage et `calendrierApres` : une seule écriture.
+ */
+export const appliquerDemarrage = (i: Initiative, demarrage: Trimestre | null, dureeTrimestres?: DureeTrimestres): Initiative =>
+  decalerDemarrage(dureeTrimestres === undefined ? i : { ...i, dureeTrimestres }, demarrage)
 
 /**
  * RG-ETA-05 et RG-ETA-06 (F06) : l'étalement suit un changement de durée (annulé) ou de démarrage (conservé s'il reste valide). Le contexte est celui de
@@ -187,6 +193,8 @@ export const definirRunInitiative =
 export const calendrierApres = async (
   deps: DepsEcriture, i: Initiative, demarrage: Trimestre | null, dureeTrimestres: DureeTrimestres | undefined, exercice: ExerciceId | undefined,
 ): Promise<Result<Initiative, ErreurCommande>> => {
+  // UX-E12-F01 : sans Budget, ni exercice ni étalement ne sont visibles : le calendrier se réduit au décalage des lots.
+  if (!budgetActif(deps)) return ok(appliquerDemarrage(i, demarrage, dureeTrimestres))
   // Un exercice désigné et clos (la Roadmap de campagne le désigne) : tout est figé, contrôlé ici et non côté client (UX-E04-F09).
   if (exercice !== undefined) {
     const ouvert = await exerciceModifiable(deps, exercice)
@@ -234,13 +242,13 @@ export const chiffrageImporte = async (deps: DepsEcriture, avant: Initiative | n
   return ok(i)
 }
 
-/** Trimestre de démarrage (`null` : « à placer ») et, facultativement, durée : le rythme change, sans report (spec § 4.3). */
+/** Trimestre de démarrage (`null` : « à dater ») et, facultativement, durée : les lots datés suivent le décalage. Sans l'extension Budget aussi (UX-E12-F01). */
 export const definirDemarrage =
   (deps: DepsEcriture) =>
   async (entree: EntreeDefinirDemarrage): Promise<Result<Initiative, ErreurCommande>> => {
     const lu = EntreeDemarrage.safeParse(entree)
     return modifierInitiative(
-      deps, 'definirDemarrage', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES,
+      deps, 'definirDemarrage', entree.id, lu.success ? lu.data.empreinte : undefined, { ...SIENNES, sansBudget: true },
       async (i) => {
         if (!lu.success) return err(invalide(lu.error))
         return calendrierApres(deps, i, lu.data.demarrage, lu.data.dureeTrimestres, lu.data.exercice)

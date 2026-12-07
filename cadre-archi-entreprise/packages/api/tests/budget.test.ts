@@ -139,7 +139,7 @@ describe('API Budget : extension inactive, aucune trace', () => {
       ['creerExercice', { annee: 2027, titre: 'x' }], ['definirParametresExercice', { id: 'EXE-2027', enveloppe: 1 }],
       ['definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital' }], ['definirFonctionTransverse', { id: 'EXE-2027', code: 'pmo', pourcentage: 1 }],
       ['definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [] }], ['definirRunInitiative', { id: 'INI-001', run: null }],
-      ['definirDemarrage', { id: 'INI-001', demarrage: null }], ['definirStatutBudget', { id: 'INI-001', statut: null }], ['definirTransversesInitiative', { id: 'INI-001', transversesPct: {} }],
+      ['definirStatutBudget', { id: 'INI-001', statut: null }], ['definirTransversesInitiative', { id: 'INI-001', transversesPct: {} }],
       ['arbitrerInitiatives', { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p1' }],
       ['definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 1 }], ['acterAjustement', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 1 }],
       ['definirAnnotationArbitrage', { id: 'INI-001', annotation: 'x' }], ['retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027' }],

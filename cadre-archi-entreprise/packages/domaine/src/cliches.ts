@@ -36,8 +36,8 @@ export type LotCliche = z.infer<typeof LotCliche>
 
 const PortefeuilleCliche = z.strictObject({
   portefeuille: CodeParametre,
-  /** `scenario` ou `souhaite` ; avec `scenario`, son ID, son titre et son statut au moment du cliché. */
-  source: z.enum(['scenario', 'souhaite']),
+  /** `scenario`, `souhaite` ou `initiatives` (UX-E12-F01, dates des initiatives) ; avec `scenario`, son ID, son titre et son statut au moment du cliché. */
+  source: z.enum(['scenario', 'souhaite', 'initiatives']),
   scenario: ScnId.nullable(),
   titreScenario: z.string().nullable(),
   statutScenario: StatutScenario.nullable(),
@@ -149,7 +149,7 @@ export const construireCliche = (entree: {
     date: entree.date,
     auteur: entree.auteur,
     motif: entree.motif,
-    composition: entree.roadmap.portefeuilles.map((v) => ({ portefeuille: v.portefeuille, choix: v.source.type === 'scenario' ? v.source.id : 'souhaite' })),
+    composition: entree.roadmap.portefeuilles.map((v) => ({ portefeuille: v.portefeuille, choix: v.source.type === 'scenario' ? v.source.id : v.source.type })),
     etat: entree.roadmap.etat,
     simules: [...entree.roadmap.raisons.simules],
     nonArbitres: [...entree.roadmap.raisons.nonArbitres],

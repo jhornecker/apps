@@ -302,25 +302,25 @@ type IniDef = {
   echeance: string | null; valides: number; vise: [string, 'reduit' | 'contribue'][]; touche: [string, 'cree' | 'modifie' | 'decommissionne'][]
   regles: [string, Evaluation][]; valeur?: Record<string, unknown>; corps: string
   /** Rattachement (L4-E01) : absent = « à rattacher » (alerte, jamais un blocage). */
-  portefeuille?: string; origine?: string; dateSouhaitee?: string
-  lots?: { titre: string; statut: string; livrables?: string; liens?: object[] }[]; compteurLots?: number
+  portefeuille?: string; origine?: string; dateSouhaitee?: string; demarrage?: string
+  lots?: { titre: string; statut: string; livrables?: string; liens?: object[]; demarrage?: string; equipe?: string }[]; compteurLots?: number
 }
 /** Rattachement et lots des initiatives de démonstration : trois portefeuilles, cinq origines, quelques lots avec dépendances. */
-const RATTACHEMENT: Record<string, Pick<IniDef, 'portefeuille' | 'origine' | 'dateSouhaitee' | 'lots' | 'compteurLots'>> = {
+const RATTACHEMENT: Record<string, Pick<IniDef, 'portefeuille' | 'origine' | 'dateSouhaitee' | 'demarrage' | 'lots' | 'compteurLots'>> = {
   'INI-001': { portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T2', compteurLots: 2, lots: [
-    { titre: 'Commande en ligne', statut: 'planifie', livrables: 'Parcours de commande, intégration ERP', liens: [{ type: 'touche', cible: 'APP-002', nature: 'modifie' }] },
-    { titre: 'Suivi et facturation', statut: 'a_planifier', livrables: 'Suivi des livraisons, factures en ligne', liens: [{ type: 'depend_de', cible: 'INI-001-L1', nature: 'fin_debut', criticite: 'bloquante', justification: 'Le suivi lit les commandes créées par le parcours' }] },
+    { titre: 'Commande en ligne', statut: 'planifie', demarrage: '2027-T2', equipe: 'Équipe Portail', livrables: 'Parcours de commande, intégration ERP', liens: [{ type: 'touche', cible: 'APP-002', nature: 'modifie' }] },
+    { titre: 'Suivi et facturation', statut: 'a_planifier', demarrage: '2027-T3', equipe: 'équipe portail', livrables: 'Suivi des livraisons, factures en ligne', liens: [{ type: 'depend_de', cible: 'INI-001-L1', nature: 'fin_debut', criticite: 'bloquante', justification: 'Le suivi lit les commandes créées par le parcours' }] },
   ] },
-  'INI-002': { portefeuille: 'socle', origine: 'modernisation', dateSouhaitee: '2028-T1' },
+  'INI-002': { portefeuille: 'socle', origine: 'modernisation', dateSouhaitee: '2028-T1', demarrage: '2028-T1' },
   'INI-003': { portefeuille: 'socle', origine: 'architecture', dateSouhaitee: '2027-T1', compteurLots: 1, lots: [
     { titre: 'Plateforme d\'événements', statut: 'planifie', livrables: 'Bus en production, catalogue d\'événements', liens: [{ type: 'touche', cible: 'APP-004', nature: 'cree' }] },
   ] },
   'INI-004': { portefeuille: 'finance', origine: 'reglementaire', dateSouhaitee: '2027-T1', compteurLots: 3, lots: [
-    { titre: 'Émission des factures structurées', statut: 'en_cours', livrables: 'Format Factur-X en émission' },
-    { titre: 'Réception des factures fournisseurs', statut: 'a_planifier', liens: [{ type: 'depend_de', cible: 'INI-004-L1', nature: 'debut_debut', criticite: 'souhaitable' }] },
+    { titre: 'Émission des factures structurées', statut: 'en_cours', demarrage: '2026-T3', equipe: 'Facturation', livrables: 'Format Factur-X en émission' },
+    { titre: 'Réception des factures fournisseurs', statut: 'a_planifier', demarrage: '2026-T2', liens: [{ type: 'depend_de', cible: 'INI-004-L1', nature: 'debut_debut', criticite: 'souhaitable' }] },
   ] },
-  'INI-005': { portefeuille: 'socle', origine: 'technique', dateSouhaitee: '2026-T3' },
-  'INI-006': { portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2028-T1' },
+  'INI-005': { portefeuille: 'socle', origine: 'technique', dateSouhaitee: '2026-T3', demarrage: '2026-T3' },
+  'INI-006': { portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2028-T1', demarrage: '2028-T1' },
   'INI-007': { portefeuille: 'finance', origine: 'modernisation', dateSouhaitee: '2027-T3' },
   'INI-009': { portefeuille: 'finance', origine: 'technique' },
   // INI-008 : à rattacher sur les deux axes ; INI-010 : origine seulement.
@@ -406,6 +406,7 @@ const rattachement = (id: string): Record<string, unknown> => {
     ...(r.portefeuille === undefined ? {} : { portefeuille: r.portefeuille }),
     ...(r.origine === undefined ? {} : { origine: r.origine }),
     ...(r.dateSouhaitee === undefined ? {} : { dateSouhaitee: r.dateSouhaitee }),
+    ...(r.demarrage === undefined ? {} : { demarrage: r.demarrage }),
     ...(r.lots === undefined ? {} : { lots: r.lots.map((l, i) => ({ id: `${id}-L${String(i + 1)}`, ...l })), compteurLots: r.compteurLots ?? r.lots.length }),
   }
 }

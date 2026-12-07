@@ -73,9 +73,34 @@ describe('LireLotsInitiative (RG-LOT-04)', () => {
 describe('lireLotsInitiative : démarrage, taille, minimum et reste à découper', () => {
   it('rend la date de démarrage partagée, la taille, la somme des lots (minimum) et le reste à découper', async () => {
     const m = monde()
-    await m.poser(objets.initiative({ id: 'INI-001', portefeuille: 'digital', dateSouhaitee: '2027-T2', dureeTrimestres: 15, lots: [{ id: 'INI-001-L1', titre: 'Un', statut: 'a_planifier', dureeTrimestres: 4 }, { id: 'INI-001-L2', titre: 'Deux', statut: 'a_planifier', dureeTrimestres: 6 }], compteurLots: 2 }))
+    await m.poser(objets.initiative({ id: 'INI-001', portefeuille: 'digital', dateSouhaitee: '2027-T2', demarrage: '2027-T2', dureeTrimestres: 15, lots: [{ id: 'INI-001-L1', titre: 'Un', statut: 'a_planifier', dureeTrimestres: 4 }, { id: 'INI-001-L2', titre: 'Deux', statut: 'a_planifier', dureeTrimestres: 6 }], compteurLots: 2 }))
     const r = await lireLotsInitiative(m.deps)({ id: 'INI-001' as never })
     if (!r.ok) throw new Error('lecture attendue')
     expect([r.valeur.demarrage, r.valeur.dureeTrimestres, r.valeur.minimum, r.valeur.reste]).toEqual(['2027-T2', 15, 10, 5])
+  })
+})
+
+describe('lireLotsInitiative : dates et équipes (UX-E12-F02)', () => {
+  it('alerte lot_avant_demarrage ; équipes suggérées limitées au portefeuille', async () => {
+    const m = monde()
+    await m.poser(
+      objets.initiative({ portefeuille: 'digital', demarrage: '2027-T3', lots: [lot(1, 'a_planifier', { demarrage: '2027-T1', equipe: 'Alpha' })], compteurLots: 1 }),
+      objets.initiative({ id: 'INI-002', portefeuille: 'digital', lots: [{ ...lot(1), id: 'INI-002-L1', equipe: 'alpha ' }, { ...lot(2), id: 'INI-002-L2', equipe: 'Beta' }], compteurLots: 2 }),
+      objets.initiative({ id: 'INI-003', portefeuille: 'data', lots: [{ ...lot(1), id: 'INI-003-L1', equipe: 'Gamma' }], compteurLots: 1 }),
+    )
+    const r = await lireLotsInitiative(m.deps)({ id: INI })
+    if (!r.ok) throw new Error('lecture attendue')
+    expect(r.valeur.lots[0]?.alertes).toContain('lot_avant_demarrage')
+    expect(r.valeur.equipes).toContain('Beta')
+    expect(r.valeur.equipes).not.toContain('Gamma')
+  })
+  it('les équipes sont visibles de tout rôle (aucune règle de lecture par rôle ; la sortie ne rend que des noms)', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.initiative({ portefeuille: 'digital', lots: [lot(1, 'a_planifier', { equipe: 'Alpha' })], compteurLots: 1 }),
+      objets.initiative({ id: 'INI-002', portefeuille: 'digital', lots: [{ ...lot(1), id: 'INI-002-L1', equipe: 'Beta' }], compteurLots: 1 }),
+    )
+    const r = await lireLotsInitiative(m.deps)({ id: INI })
+    expect(r.ok && r.valeur.equipes).toEqual(expect.arrayContaining(['Alpha', 'Beta']))
   })
 })

@@ -134,8 +134,6 @@ export const champsBudgetInitiative = {
   /** Nul : alloué = demandé. Posé par un ajustement (F06, L6), à la baisse comme à la hausse ; motif facultatif dans l'historique. */
   coutTotalAlloue: MontantEuros.nullable().default(null),
   run: RunInitiative.nullable().default(null),
-  /** Trimestre de démarrage arbitré (`2027-T2`) ; nul : « à placer », le calcul prend `dateSouhaitee` et marque provisoire. */
-  demarrage: Trimestre.nullable().default(null),
   /** Build plafonné sur un exercice (F06) ; ignoré pour un autre exercice. */
   etalement: EtalementExercice.nullable().default(null),
   statutBudget: StatutBudget.nullable().default(null),
@@ -150,7 +148,7 @@ export const champsBudgetInitiative = {
 } as const
 
 /** Clés budget de l'initiative, retirées des lectures quand l'extension est inactive et omises des fichiers tant que vides. */
-export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire'] as const
+export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire'] as const
 /** Les clés budget par type d'objet qui les porte. */
 /** Clé budget de la décision (UX-E04-F04) : le différentiel d'un snapshot acté. */
 export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire'] as const

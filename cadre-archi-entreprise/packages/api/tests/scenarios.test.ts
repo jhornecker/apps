@@ -39,6 +39,7 @@ const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.in
 describe('scénarios (L4-E08-F01)', () => {
   it('parcours : créer, placer, proposer l\'élection, soumettre, accepter, relire', async () => {
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T3' })
+    await post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T3' })
     const cree = await post('creerScenario', { portefeuille: 'digital', titre: 'Scénario A', mode: 'souhaitees' })
     expect(cree.statusCode).toBe(200)
     expect(cree.json()).toMatchObject({ id: 'SCN-001', statut: 'brouillon', placements: [{ lot: 'INI-001', debut: '2027-T3', duree: 1 }] })
@@ -72,9 +73,10 @@ describe('scénarios (L4-E08-F01)', () => {
 describe('roadmap composée (L4-E08-F02)', () => {
   it('état par défaut, simulation par la requête, enregistrement, relecture par ID', async () => {
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T3' })
+    await post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T3' })
     const defaut = await get('/roadmap', 'lecteur')
     expect(defaut.statusCode).toBe(200)
-    expect(defaut.json()).toMatchObject({ etat: 'non_arbitree', portefeuilles: [{ portefeuille: 'digital', source: { type: 'souhaite' }, placements: [{ lot: 'INI-001', debut: '2027-T3' }] }], composition: null })
+    expect(defaut.json()).toMatchObject({ etat: 'officielle', portefeuilles: [{ portefeuille: 'digital', source: { type: 'initiatives' }, placements: [{ lot: 'INI-001', debut: '2027-T3' }] }], composition: null })
     await post('creerScenario', { portefeuille: 'digital', titre: 'A', mode: 'souhaitees' })
     const simulee = await get('/roadmap?selection=digital:SCN-001')
     expect(simulee.json()).toMatchObject({ etat: 'simulee', raisons: { simules: ['digital'] } })
@@ -98,16 +100,17 @@ describe('roadmap composée (L4-E08-F02)', () => {
 describe('clichés (L4-E08-F03)', () => {
   it('figer avec un motif, relire, comparer ; jamais de modification ; création architecte seulement', async () => {
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T3' })
+    await post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T3' })
     await post('creerScenario', { portefeuille: 'digital', titre: 'A', mode: 'souhaitees' })
     const cree = await post('creerCliche', { motif: 'Comité DSI de décembre' })
     expect(cree.statusCode).toBe(200)
-    expect(cree.json()).toMatchObject({ id: 'CLI-2026-01', motif: 'Comité DSI de décembre', etat: 'non_arbitree', portefeuilles: [{ portefeuille: 'digital', source: 'souhaite' }] })
-    expect((await get('/cliches', 'lecteur')).json()).toMatchObject([{ id: 'CLI-2026-01', date: '2026-11-29', auteur: 'a.durand', motif: 'Comité DSI de décembre', etat: 'non_arbitree', nature: 'manuel', officiel: false, exercice: null, acte: null }])
+    expect(cree.json()).toMatchObject({ id: 'CLI-2026-01', motif: 'Comité DSI de décembre', etat: 'officielle', portefeuilles: [{ portefeuille: 'digital', source: 'initiatives' }] })
+    expect((await get('/cliches', 'lecteur')).json()).toMatchObject([{ id: 'CLI-2026-01', date: '2026-11-29', auteur: 'a.durand', motif: 'Comité DSI de décembre', etat: 'officielle', nature: 'manuel', officiel: false, exercice: null, acte: null }])
     expect((await get('/cliches/CLI-2026-01', 'lecteur')).json()).toMatchObject({ id: 'CLI-2026-01', verdicts: [] })
     await post('placerLot', { id: 'SCN-001', lot: 'INI-001', debut: '2028-T3', duree: 1 })
     const cmp = await get('/cliches/CLI-2026-01/comparaison?selection=digital:SCN-001', 'lecteur')
     expect(cmp.statusCode).toBe(200)
-    expect(cmp.json()).toMatchObject({ comparaison: { glisses: [{ lot: 'INI-001', ecartDebut: 4 }], apparus: [], disparus: [], etat: { avant: 'non_arbitree', apres: 'simulee' } } })
+    expect(cmp.json()).toMatchObject({ comparaison: { glisses: [{ lot: 'INI-001', ecartDebut: 4 }], apparus: [], disparus: [], etat: { avant: 'officielle', apres: 'simulee' } } })
     // Aucune route de modification ni de suppression.
     expect((await serveur.inject({ method: 'PUT', url: '/cliches/CLI-2026-01', headers: auth('arch'), payload: {} })).statusCode).toBe(404)
     expect((await serveur.inject({ method: 'DELETE', url: '/cliches/CLI-2026-01', headers: auth('arch') })).statusCode).toBe(404)

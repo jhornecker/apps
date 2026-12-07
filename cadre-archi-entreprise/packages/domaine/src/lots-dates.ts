@@ -1,0 +1,117 @@
+import type { IniId, LotIniId } from './id.ts'
+import type { Placement } from './consolidation.ts'
+import { indexDe, trimestreDe, type Trimestre } from './temps.ts'
+import { DUREE_PAR_DEFAUT } from './scenarios.ts'
+import type { LotInitiative } from './lots.ts'
+import type { PlacementScenario } from './objets/scenario.ts'
+
+// Dates de l'initiative et de ses lots (UX-E12-F01, F02) : fonctions pures, rien n'est stocké au-delà de `demarrage` (initiative et lot).
+
+/** Initiative vue par les règles de dates : seuls ces champs comptent (type structurel). */
+export type LotDate = { readonly id: LotIniId; readonly statut: string; readonly dureeTrimestres?: number | null | undefined; readonly demarrage?: Trimestre | null | undefined }
+export type InitiativeDatee = {
+  readonly id: IniId
+  readonly statut: string
+  readonly demarrage?: Trimestre | null | undefined
+  readonly dureeTrimestres?: number | null | undefined
+  readonly lots: readonly LotDate[]
+}
+
+const duree = (lot: Pick<LotDate, 'dureeTrimestres'>): number => lot.dureeTrimestres ?? DUREE_PAR_DEFAUT
+
+/**
+ * RG-LOT-02 : trimestre effectif et durée de chaque lot (clé de lot ; clé d'initiative pour le lot implicite). Jamais stocké.
+ * Les lots se parcourent dans l'ordre de la liste, un curseur partant du démarrage de l'initiative : un lot abandonné est ignoré, un lot
+ * daté est placé à son trimestre (et ancre ceux qui le suivent, même si l'initiative n'est pas datée), un lot non daté suit le curseur,
+ * ou n'a aucun placement (« à dater ») tant que le curseur est nul.
+ */
+export const placementsDeInitiative = (i: InitiativeDatee): Readonly<Record<string, Placement>> => {
+  const depart = i.demarrage ?? null
+  if (i.lots.length === 0) return depart === null ? {} : { [i.id]: { debut: depart, duree: i.dureeTrimestres ?? DUREE_PAR_DEFAUT } }
+  const placements: Record<string, Placement> = {}
+  let suivant: number | null = depart === null ? null : indexDe(depart)
+  for (const lot of i.lots) {
+    if (lot.statut === 'abandonne') continue
+    const debut = lot.demarrage === undefined || lot.demarrage === null ? suivant : indexDe(lot.demarrage)
+    if (debut === null) continue
+    placements[lot.id] = { debut: trimestreDe(debut), duree: duree(lot) }
+    suivant = debut + duree(lot)
+  }
+  return placements
+}
+
+/** RG-LOT-03 : lots dont le trimestre effectif précède le démarrage de l'initiative. Vide si l'initiative n'est pas datée. */
+export const lotsAvantDemarrage = (i: InitiativeDatee): ReadonlySet<LotIniId> => {
+  const avant = new Set<LotIniId>()
+  if (i.demarrage === undefined || i.demarrage === null) return avant
+  const limite = indexDe(i.demarrage)
+  const placements = placementsDeInitiative(i)
+  for (const lot of i.lots) {
+    const placement = placements[lot.id]
+    if (placement !== undefined && indexDe(placement.debut) < limite) avant.add(lot.id)
+  }
+  return avant
+}
+
+/**
+ * RG-DEM-04, RG-LOT-04 : nouveau démarrage, lots datés (non livrés) décalés du même nombre de trimestres. Une première date ou un retour
+ * « à dater » ne bouge aucun lot ; les lots « à la suite » suivent d'eux-mêmes. Rend `i` lui-même si rien ne change.
+ */
+export const decalerDemarrage = <T extends InitiativeDatee>(i: T, nouveau: Trimestre | null): T => {
+  const actuel = i.demarrage ?? null
+  if (nouveau === actuel) return i
+  const n = nouveau !== null && actuel !== null ? indexDe(nouveau) - indexDe(actuel) : 0
+  if (n === 0) return { ...i, demarrage: nouveau }
+  const lots = i.lots.map((l) => (l.demarrage === undefined || l.demarrage === null || l.statut === 'livre' ? l : { ...l, demarrage: trimestreDe(indexDe(l.demarrage) + n) }))
+  return { ...i, demarrage: nouveau, lots }
+}
+
+const MAX_EQUIPES_SUGGEREES = 50
+const normaliser = (e: string): string => e.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr')
+
+/**
+ * RG-LOT-05 : équipes déjà saisies sur les lots des initiatives du portefeuille, sans doublon (casse et accents ignorés, la première
+ * graphie rencontrée gagne), triées, 50 au plus. L'appelant ne passe que l'initiative elle-même pour une initiative « à rattacher ».
+ */
+export const equipesSuggerees = (initiatives: readonly { readonly portefeuille: string | null; readonly lots: readonly LotInitiative[] }[], portefeuille: string | null): readonly string[] => {
+  const vues = new Map<string, string>()
+  for (const ini of initiatives) {
+    if (ini.portefeuille !== portefeuille) continue
+    for (const lot of ini.lots) {
+      if (lot.equipe !== null && !vues.has(normaliser(lot.equipe))) vues.set(normaliser(lot.equipe), lot.equipe)
+    }
+  }
+  return [...vues.values()].toSorted((a, b) => a.localeCompare(b, 'fr')).slice(0, MAX_EQUIPES_SUGGEREES)
+}
+
+/** Placements datés de toutes les initiatives d'un portefeuille, forme `PlacementScenario` (source `initiatives` de la composition). Ordre stable (ID). */
+export const placementsDesInitiatives = (
+  initiatives: readonly (InitiativeDatee & { readonly portefeuille: string | null })[],
+  portefeuille: string,
+): readonly PlacementScenario[] =>
+  initiatives
+    .filter((i) => i.portefeuille === portefeuille)
+    .toSorted((a, b) => Number(a.id > b.id) - Number(a.id < b.id))
+    .flatMap((i) => {
+      const placements = placementsDeInitiative(i)
+      const cles: readonly PlacementScenario['lot'][] = i.lots.length === 0 ? [i.id] : i.lots.map((l) => l.id)
+      return cles.flatMap((lot) => {
+        const p = placements[lot]
+        return p === undefined ? [] : [{ lot, debut: p.debut, duree: p.duree }]
+      })
+    })
+
+/**
+ * Pour l'écriture des fichiers : retire d'une initiative `demarrage` s'il est nul, et de chaque lot `demarrage` et `equipe` nuls
+ * (aucune migration : un fichier d'avant est relu sans changement, les clés nulles ne sont jamais écrites).
+ */
+export const sansDatesVides = (entete: Record<string, unknown>): Record<string, unknown> => {
+  if (entete['type'] !== 'initiative') return entete
+  const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !(k === 'demarrage' && v === null)))
+  if (Array.isArray(garde['lots'])) {
+    garde['lots'] = garde['lots'].map((l: unknown) =>
+      l !== null && typeof l === 'object' ? Object.fromEntries(Object.entries(l).filter(([k, v]) => !((k === 'demarrage' || k === 'equipe') && v === null))) : l,
+    )
+  }
+  return garde
+}

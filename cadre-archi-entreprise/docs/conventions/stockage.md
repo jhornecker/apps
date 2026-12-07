@@ -133,3 +133,8 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Portefeuilles écrits par `creerPortefeuille` (paramétrage), jamais modifiés par l'import.
 - Rien de changé dans une ligne : aucune écriture, aucune version d'historique (comparaison stable avant `enregistrer`).
 - Le classeur déposé dans le chat reste avec la conversation (`F<n>`, comme tout fichier du chat) ; il est relu à la confirmation.
+
+## Date de démarrage et lots datés (UX-E12-L1)
+
+- Aucune migration : un fichier existant se relit sans changement. `demarrage` de l'initiative, `demarrage` et `equipe` d'un lot sont **omis du fichier tant qu'ils sont nuls** (`sansDatesVides`, comme `sansBudgetVide`) ; `demarrage` de l'initiative sort de la liste des clés Budget et s'écrit en tête de ses champs de planning.
+- Note d'écriture `definirDemarrage` inchangée ; les lots décalés avec l'initiative sont écrits dans la même version.

@@ -1,6 +1,6 @@
 import {
-  alertesLot, dureeDesLots, porteBAtteinte, resteADecouper, consoliderInitiative, err, pireAlerte, ok, placementsParLot, statutsLotAtteignables, suppressionLotPermise,
-  pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type DecisionId, type IniId, type ScnId, type LienLot, type TailleMacro, type Confiance, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot,
+  alertesLot, dureeDesLots, equipesSuggerees, lotsAvantDemarrage, placementsDeInitiative, porteBAtteinte, resteADecouper, consoliderInitiative, err, pireAlerte, ok, statutsLotAtteignables, suppressionLotPermise,
+  pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type DecisionId, type IniId, type LienLot, type TailleMacro, type Confiance, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot, type Trimestre,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
@@ -17,6 +17,10 @@ export type LotVue = {
   /** Taille propre du lot en trimestres (`null` : celle de l'initiative). */
   readonly dureeTrimestres: number | null
   readonly liens: readonly LienLot[]
+  /** Trimestre de démarrage saisi (UX-E12-F02) ; `null` : à la suite du lot précédent. */
+  readonly demarrage: Trimestre | null
+  /** Équipe (texte court), `null` : aucune. */
+  readonly equipe: string | null
   /** Taille, charge et confiance (extension Capacité) : retirées des réponses de l'API quand elle est inactive. */
   readonly taille: TailleMacro | null
   readonly chargeJh: number | null
@@ -27,7 +31,7 @@ export type LotVue = {
   readonly alertes: readonly AlerteLot[]
   /** Alertes de dépendances du lot (L4-E02) : code, niveau (criticité), cible déclarée, décision de dérogation qui la classe. */
   readonly alertesDependances: readonly AlerteDependanceLot[]
-  /** Période du lot dans le scénario affiché ; `null` tant qu'aucun scénario ne le place (avant L4-E08). */
+  /** Période effective du lot (`placementsDeInitiative`) ; `null` : « à dater ». */
   readonly periode: Periode | null
 }
 
@@ -39,7 +43,7 @@ export type LotsInitiative = {
   readonly etape: string
   /** L'utilisateur peut ajouter, modifier, faire avancer et supprimer des lots (rôle et état de l'initiative). */
   readonly modifiable: boolean
-  /** Date de démarrage partagée de l'initiative (trimestre), `null` : pas encore posée. Origine du déroulé des lots et des scénarios « depuis les dates souhaitées ». */
+  /** Date de démarrage de l'initiative (trimestre), `null` : « à dater ». Origine du déroulé des lots (UX-E12-F01). */
   readonly demarrage: string | null
   /** Durée de l'initiative (trimestres) ; avec des lots, jamais sous leur somme (`minimum`), le surplus est le `reste` à découper. */
   readonly dureeTrimestres: number | null
@@ -47,15 +51,15 @@ export type LotsInitiative = {
   readonly reste: number
   readonly lots: readonly LotVue[]
   readonly consolidation: Consolidation
-  /** Scénario dont viennent les périodes : l'élu du portefeuille de l'initiative (L4-E08) ; `null` : aucun, aucune période. */
-  readonly scenario: ScnId | null
+  /** Équipes déjà saisies dans le portefeuille de l'initiative (RG-LOT-05), sans doublon, triées : suggestions de la saisie. */
+  readonly equipes: readonly string[]
 }
 
 const FINALS: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 
 /**
- * Lots d'une initiative et leur consolidation (RG-LOT-04), lus dans l'index. Les périodes viennent des placements du scénario élu du
- * portefeuille (L4-E08), vides tant qu'il n'y en a pas ; l'alerte RG-LOT-03 s'appuie sur le cycle de validation (L4-E10 : porte B atteinte).
+ * Lots d'une initiative et leur consolidation (RG-LOT-04), lus dans l'index. Les périodes viennent des dates de l'initiative et de ses lots
+ * (`placementsDeInitiative`, aucun scénario) ; l'alerte RG-LOT-03 s'appuie sur le cycle de validation (L4-E10 : porte B atteinte).
  */
 export const lireLotsInitiative =
   (deps: DepsCompositions) =>
@@ -64,7 +68,8 @@ export const lireLotsInitiative =
     if (!acces.ok) return acces
     const objet = await deps.index.lire(entree.id)
     if (objet?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
-    const alertesParLot = new Map(objet.lots.map((l) => [l.id, alertesLot(l, { porteBFranchie: porteBAtteinte(objet) })]))
+    const avantDemarrage = lotsAvantDemarrage(objet)
+    const alertesParLot = new Map(objet.lots.map((l) => [l.id, alertesLot(l, { porteBFranchie: porteBAtteinte(objet), avantDemarrage: avantDemarrage.has(l.id) })]))
     // Dépendances de l'initiative : alertes par lot (ou lot implicite), non classées par une dérogation, dans la pire alerte (RG-LOT-04).
     const donnees = await chargerDependances(deps)
     const siennes = (donnees.ok ? donnees.valeur.resultat.dependances : []).filter((d) => d.sourceInitiative === objet.id)
@@ -78,8 +83,9 @@ export const lireLotsInitiative =
       if (pire === 'rouge' || (pire === null && lot.length > 0)) niveaux[cle] = pire ?? 'orange'
       else if (pire === 'orange') niveaux[cle] = 'orange'
     }
-    const elu = objet.portefeuille === null ? undefined : (await tous(deps.index, 'scenario', 'elu')).find((s) => s.portefeuille === objet.portefeuille)
-    const consolide = consoliderInitiative(objet, { alertes: niveaux, ...(elu === undefined ? {} : { placements: placementsParLot(elu) }) })
+    const consolide = consoliderInitiative(objet, { alertes: niveaux, placements: placementsDeInitiative(objet) })
+    // Équipes déjà saisies dans le portefeuille ; une initiative « à rattacher » n'a que les siennes.
+    const equipes = equipesSuggerees(objet.portefeuille === null ? [objet] : await tous(deps.index, 'initiative'), objet.portefeuille)
     // Une dépendance déclarée sur l'initiative entière (qui a des lots) compte dans sa pire alerte.
     const agregee = objet.lots.length === 0 ? null : pireNiveauDependances(siennes.filter((d) => d.source === objet.id))
     const consolidation = { ...consolide, alerte: pireAlerte([consolide.alerte, agregee]) }
@@ -87,7 +93,7 @@ export const lireLotsInitiative =
       id: l.id,
       titre: l.titre,
       statut: l.statut,
-      livrables: l.livrables, dureeTrimestres: l.dureeTrimestres, taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance,
+      livrables: l.livrables, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance,
       liens: l.liens,
       statutsAtteignables: statutsLotAtteignables(l.statut),
       supprimable: suppressionLotPermise(l),
@@ -99,12 +105,12 @@ export const lireLotsInitiative =
       initiative: objet.id,
       etape: objet.statut,
       modifiable: roleSurObjet(objet, acces.valeur) && !FINALS.has(objet.statut),
-      demarrage: objet.dateSouhaitee,
+      demarrage: objet.demarrage,
       dureeTrimestres: objet.dureeTrimestres,
       minimum: dureeDesLots(objet.lots) ?? 1,
       reste: resteADecouper(objet.dureeTrimestres, objet.lots),
       lots,
       consolidation,
-      scenario: elu?.id ?? null,
+      equipes,
     })
   }

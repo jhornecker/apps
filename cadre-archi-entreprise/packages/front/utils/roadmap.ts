@@ -32,7 +32,7 @@ export type BarreRoadmapApi = {
   enRelation: boolean
   losanges: readonly LosangeApi[]
 }
-export type SourceBandeApi = { type: 'scenario'; id: string; statut: string; titre: string } | { type: 'souhaite' }
+export type SourceBandeApi = { type: 'scenario'; id: string; statut: string; titre: string } | { type: 'souhaite' } | { type: 'initiatives' }
 export type BandeRoadmapApi = {
   portefeuille: string
   source: SourceBandeApi

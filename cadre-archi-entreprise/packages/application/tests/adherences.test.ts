@@ -6,8 +6,8 @@ import { monde, objets, type Monde } from './outils.ts'
 
 const touche = (cible: string, nature = 'modifie') => ({ type: 'touche', cible, nature })
 const initiative = (id: string, surcharge: object = {}) => objets.initiative({ id, titre: `Initiative ${id}`, portefeuille: 'digital', origine: 'metier', ...surcharge })
-/** Scénario élu du portefeuille `digital` : placements par lot ou lot implicite. */
-const elu = (placements: Record<string, [string, number]>) => objets.scenario({ statut: 'elu', placements: Object.entries(placements).map(([l, [debut, duree]]) => ({ lot: l, debut, duree })) })
+/** Dates de l'initiative (UX-E12-F01) : début et durée en trimestres ; aucun scénario n'existe dans ces tests. */
+const date = (debut: string, duree: number): object => ({ demarrage: debut, dureeTrimestres: duree })
 const lecteur = (adherences: object): LecteurParametragePortefeuilles => ({
   lire: async () => ({ parametrage: ParametragePortefeuilles.parse({ adherences }), erreur: null, source: 'fichier' as const }),
 })
@@ -17,8 +17,7 @@ describe('lireAdherences (RG-ADH-01 à RG-ADH-03)', () => {
   it('propose la paire qui touche la même application sur des périodes qui se recouvrent, avec libellés et score', async () => {
     const m = monde()
     await m.poser(
-      initiative('INI-001', { liens: [touche('APP-001')] }), initiative('INI-002', { liens: [touche('APP-001')], portefeuille: 'finance' }),
-      elu({ 'INI-001': ['2027-T1', 2] }), objets.scenario({ id: 'SCN-002', portefeuille: 'finance', statut: 'elu', placements: [{ lot: 'INI-002', debut: '2027-T2', duree: 1 }] }),
+      initiative('INI-001', { liens: [touche('APP-001')], ...date('2027-T1', 2) }), initiative('INI-002', { liens: [touche('APP-001')], portefeuille: 'finance', ...date('2027-T2', 1) }),
     )
     const r = await lire(m)
     expect(r.ok && r.valeur.seuil).toBe(4)
@@ -63,7 +62,7 @@ describe('lireAdherences (RG-ADH-01 à RG-ADH-03)', () => {
   })
   it('applique le seuil et les poids du paramétrage de fichier', async () => {
     const m = monde()
-    await m.poser(initiative('INI-001', { liens: [touche('APP-001')] }), initiative('INI-002', { liens: [touche('APP-001')] }), elu({ 'INI-001': ['2027-T1', 1], 'INI-002': ['2027-T1', 1] }))
+    await m.poser(initiative('INI-001', { liens: [touche('APP-001')], ...date('2027-T1', 1) }), initiative('INI-002', { liens: [touche('APP-001')], ...date('2027-T1', 1) }))
     const defaut = await lire(m)
     expect(defaut.ok && defaut.valeur.adherences[0]?.score).toBe(4)
     const releve = await lire(m, { portefeuilles: lecteur({ seuil: 5 }) })

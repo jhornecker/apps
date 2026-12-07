@@ -139,7 +139,7 @@ describe('lirePlanification : blocs, bac, rangement (F01)', () => {
       ini('INI-001', { titre: 'Socle', lots: [lot('INI-001-L1', 'Un'), lot('INI-001-L2', 'Deux')], compteurLots: 2 }),
       ini('INI-002', { titre: 'Portail', lots: [lot('INI-002-L1', 'Un')], compteurLots: 1, liens: [] }),
       ini('INI-003', { titre: 'Libre' }),
-      ini('INI-009', { portefeuille: 'finance', titre: 'Comptabilité', dateSouhaitee: '2027-T1' }),
+      ini('INI-009', { portefeuille: 'finance', titre: 'Comptabilité', dateSouhaitee: '2027-T1', demarrage: '2027-T1' }),
       objets.scenario({
         placements: [
           { lot: 'INI-001-L1', debut: '2027-T1', duree: 1 }, { lot: 'INI-001-L2', debut: '2027-T2', duree: 1 },

@@ -57,7 +57,7 @@ describe('roadmap agrégée (L4-E09)', () => {
     await jeu()
     expect((await get('/roadmap/vues?selection=digital:SCN-001&maturite=macro')).json()).toMatchObject({ affichees: 0, total: 1 })
     expect((await get('/roadmap/vues?origine=metier&annee=2028')).json()).toMatchObject({ fenetre: { annee: 2028 }, filtres: { origine: 'metier' } })
-    expect((await get('/roadmap/vues?selection=digital:souhaite')).json()).toMatchObject({ etat: 'non_arbitree', bandes: [{ source: { type: 'souhaite' } }] })
+    expect((await get('/roadmap/vues?selection=digital:souhaite')).json()).toMatchObject({ etat: 'simulee', bandes: [{ source: { type: 'souhaite' } }] })
   })
   it('refus : filtres, année, sélection ou composition invalides, non authentifié', async () => {
     expect((await get('/roadmap/vues?maturite=inconnue')).statusCode).toBe(400)

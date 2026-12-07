@@ -369,6 +369,7 @@
     "pic": "pic {n}",
     "source_scenario": "scénario {titre}",
     "source_souhaite": "dates souhaitées",
+    "source_initiatives": "dates des initiatives",
     "besoin_trimestre": "{trimestre} : besoin {besoin}, nominal {nominal}, extension jusqu'à {etendue}, hors capacité {excedent}",
     "legende_besoin": "besoin (nominal utilisé)",
     "legende_inoccupe": "engagé, inoccupé",

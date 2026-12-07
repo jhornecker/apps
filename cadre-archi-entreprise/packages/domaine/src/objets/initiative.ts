@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { IniId } from '../id.ts'
-import { DateIso, DateSouhaitee, DureeTrimestres, Echeance } from '../temps.ts'
+import { DateIso, DateSouhaitee, DureeTrimestres, Echeance, Trimestre } from '../temps.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
 import { champsValidation } from '../validation.ts'
@@ -109,6 +109,8 @@ export const Initiative = z.strictObject({
   dateSouhaitee: DateSouhaitee.nullable().default(null),
   /** Taille en trimestres : durée proposée quand l'initiative (ou un de ses lots sans taille propre) est placée. Nulle : un trimestre. */
   dureeTrimestres: DureeTrimestres.nullable().default(null),
+  /** Trimestre de démarrage (`2027-T2`) : la seule date de l'initiative (UX-E12-F01). Nul : « à dater ». Omis du fichier tant que nul. */
+  demarrage: Trimestre.nullable().default(null),
   /**
    * Priorité (L4-E05, ADR projet « priorisation ») : `p3` par défaut (un fichier d'avant n'invente aucune P1). Le rang n'existe que pour
    * une P1, unique dans son portefeuille, et ne se fixe que par une décision de priorisation acceptée (RG-PRI-01) : aucune commande ne l'écrit.
@@ -127,7 +129,7 @@ export const Initiative = z.strictObject({
   /** Calculé (réponses validées sur 10), indicatif : ne bloque jamais un passage d'étape. */
   completude: z.number().int().min(0).max(10).default(0),
   valeur: Valeur.prefault({}),
-  /** Lots adressables (`INI-009-L1`), sans fichier propre. Aucune période : le placement vit dans le scénario. */
+  /** Lots adressables (`INI-009-L1`), sans fichier propre. Période calculée : `placementsDeInitiative`. */
   lots: z.array(LotInitiative).max(100).default([]),
   /** Dernier numéro de lot attribué : jamais décrémenté, donc un ID supprimé n'est jamais réutilisé. */
   compteurLots: z.number().int().min(0).default(0),

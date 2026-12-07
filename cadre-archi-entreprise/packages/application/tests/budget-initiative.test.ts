@@ -25,12 +25,17 @@ describe('extension Budget inactive', () => {
     const attendu = { ok: false, erreur: { code: 'extension_inactive', extension: 'budget' } }
     expect(await definirSousEnveloppes(m.deps)({ id: INI, sousEnveloppes: [{ montant: 10 }] })).toEqual(attendu)
     expect(await definirRunInitiative(m.deps)({ id: INI, run: null })).toEqual(attendu)
-    expect(await definirDemarrage(m.deps)({ id: INI, demarrage: '2027-T1' })).toEqual(attendu)
     expect(await definirStatutBudget(m.deps)({ id: INI, statut: 'engagee' })).toEqual(attendu)
     expect(await definirTransversesInitiative(m.deps)({ id: INI, transversesPct: {} })).toEqual(attendu)
     expect(await lireMontantsInitiative(m.deps)({ id: INI, exercice: EXE })).toEqual(attendu)
     expect(await listerMontantsExercice(m.deps)({ exercice: EXE })).toEqual(attendu)
     expect((await lireIni(m))?.sousEnveloppes ?? []).toEqual([])
+  })
+  it('definirDemarrage ne requiert plus l\'extension (UX-E12-F01) : la date est celle de l\'initiative', async () => {
+    const m = monde()
+    await m.poser(objets.exercice(), objets.initiative())
+    expect(await definirDemarrage(m.deps)({ id: INI, demarrage: '2027-T1' })).toMatchObject({ ok: true, valeur: { demarrage: '2027-T1' } })
+    expect((await lireIni(m))?.demarrage).toBe('2027-T1')
   })
 })
 

@@ -32,6 +32,11 @@ describe('lectureCapacitaire (roadmap)', () => {
     if (vue.nouvellesSquads.length > 0) expect(codes).toContain('capa_proposee_decision')
     expect(lectureCapacitaire(bande(vue, { elu: true })).map((i) => i.code)).not.toContain('capa_proposee_decision')
   })
+  it('source initiatives : jamais de « proposée à la décision » (pas de scénario à élire)', () => {
+    const vue = { ...calcul([ini('INI-001', 3000, { lots: [] }), ini('INI-002', 3000)]), verdict: 'ne_rentre_pas' as const, nouvellesSquads: [{ code: 'x' } as never] }
+    expect(lectureCapacitaire(bande(vue)).map((i) => i.code)).toContain('capa_proposee_decision')
+    expect(lectureCapacitaire(bande(vue, { source: 'initiatives' })).map((i) => i.code)).not.toContain('capa_proposee_decision')
+  })
   it('portefeuille non arbitré : l’annonce, enveloppe manquante : alerte', () => {
     const sans = calcul([ini('INI-001', 100)], { enveloppe: null })
     expect(lectureCapacitaire(bande(sans, { source: 'souhaite' })).map((i) => i.code).slice(0, 2)).toEqual(['capa_non_arbitre', 'capa_enveloppe_manquante'])

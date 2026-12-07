@@ -4,14 +4,18 @@ import { ScnId } from './id.ts'
 import { CodeParametre } from './portefeuilles.ts'
 import { DateIso } from './temps.ts'
 import { placementsSouhaites, scenariosElus, type InitiativeScenario } from './scenarios.ts'
+import { placementsDesInitiatives } from './lots-dates.ts'
 import type { PlacementScenario, Scenario, StatutScenario } from './objets/scenario.ts'
 
 /** ID d'une composition enregistrée : `CMP-AAAA-NN` (numéro dans l'année). Pas un type d'objet : écrite une fois, jamais indexée. */
 export const CmpId = z.string().regex(/^CMP-\d{4}-\d{2,}$/).brand<'CMP'>()
 export type CmpId = z.infer<typeof CmpId>
 
-/** Ce qu'un portefeuille affiche : l'ID d'un scénario, ou ses dates souhaitées (`souhaite`). */
-export const Choix = z.union([ScnId, z.literal('souhaite')])
+/**
+ * Ce qu'un portefeuille affiche : l'ID d'un scénario, ses dates souhaitées (`souhaite`) ou les dates de ses initiatives (`initiatives`, le défaut
+ * depuis UX-E12-F01 : démarrage de l'initiative et de ses lots, aucun scénario).
+ */
+export const Choix = z.union([ScnId, z.literal('souhaite'), z.literal('initiatives')])
 export type Choix = z.infer<typeof Choix>
 
 /** Une ligne de sélection (tableau, jamais un dictionnaire : aucune clé du fichier ne dérive d'une donnée). */
@@ -37,6 +41,7 @@ export type EtatRoadmap = (typeof ETATS_ROADMAP)[number]
 export type SourcePortefeuille =
   | { readonly type: 'scenario'; readonly id: ScnId; readonly statut: StatutScenario; readonly titre: string }
   | { readonly type: 'souhaite' }
+  | { readonly type: 'initiatives' }
 
 export type VuePortefeuille = {
   readonly portefeuille: string
@@ -45,14 +50,14 @@ export type VuePortefeuille = {
   readonly elu: ScnId | null
   /** Le choix demandé était inutilisable (scénario inconnu, archivé ou d'un autre portefeuille) : le défaut est affiché. */
   readonly alerte: 'choix_invalide' | null
-  /** Placements affichés : ceux du scénario, ou les dates souhaitées des initiatives du portefeuille. */
+  /** Placements affichés : ceux du scénario, les dates souhaitées ou les dates des initiatives du portefeuille. */
   readonly placements: readonly PlacementScenario[]
 }
 
 export type Roadmap = {
   readonly portefeuilles: readonly VuePortefeuille[]
   readonly etat: EtatRoadmap
-  /** Ce qui explique l'état : portefeuilles qui affichent autre chose que leur élu, portefeuilles sans élu. */
+  /** Ce qui explique l'état : portefeuilles qui n'affichent pas les dates des initiatives, portefeuilles qui ont une initiative à dater. */
   readonly raisons: { readonly simules: readonly string[]; readonly nonArbitres: readonly string[] }
 }
 
@@ -65,15 +70,20 @@ export type EntreeComposition = {
 }
 
 /**
- * RG-SCN-03 : état de la roadmap, calculé (jamais saisi), à partir de ce que chaque portefeuille **affiche** :
- * - `simulee` : au moins un portefeuille affiche autre chose que son scénario élu (un scénario non élu, ou ses dates souhaitées alors
- *   qu'il a un élu) ;
- * - sinon `non_arbitree` : au moins un portefeuille n'a aucun scénario élu (il affiche ses dates souhaitées) ;
- * - sinon `officielle`. Hypothèse : `simulee` l'emporte quand les deux conditions sont vraies (les raisons rendent les deux).
+ * État de la roadmap, calculé (jamais saisi). Depuis UX-E12-F01, la référence est la source `initiatives` (dates des initiatives) :
+ * - `simulee` : au moins un portefeuille affiche autre chose (un scénario, ou ses dates souhaitées) ;
+ * - sinon `non_arbitree` : au moins un portefeuille a une initiative non abandonnée sans démarrage (« à dater ») ;
+ * - sinon `officielle`. `simulee` l'emporte quand les deux conditions sont vraies (les raisons rendent les deux).
+ * Ces états disparaissent avec la Roadmap refondue (F03) ; ils restent cohérents d'ici là.
  */
-export const etatRoadmap = (vues: readonly Pick<VuePortefeuille, 'portefeuille' | 'source' | 'elu'>[]): Roadmap['raisons'] & { readonly etat: EtatRoadmap } => {
-  const simules = vues.filter((v) => (v.source.type === 'scenario' ? v.source.id !== v.elu : v.elu !== null)).map((v) => v.portefeuille)
-  const nonArbitres = vues.filter((v) => v.elu === null).map((v) => v.portefeuille)
+export const etatRoadmap = (
+  vues: readonly Pick<VuePortefeuille, 'portefeuille' | 'source'>[],
+  initiatives: readonly Pick<InitiativeScenario, 'statut' | 'portefeuille' | 'demarrage'>[],
+): Roadmap['raisons'] & { readonly etat: EtatRoadmap } => {
+  const simules = vues.filter((v) => v.source.type !== 'initiatives').map((v) => v.portefeuille)
+  const nonArbitres = vues
+    .filter((v) => initiatives.some((i) => i.portefeuille === v.portefeuille && i.statut !== 'abandonnee' && (i.demarrage ?? null) === null))
+    .map((v) => v.portefeuille)
   let etat: EtatRoadmap
   if (simules.length > 0) etat = 'simulee'
   else if (nonArbitres.length > 0) etat = 'non_arbitree'
@@ -82,8 +92,9 @@ export const etatRoadmap = (vues: readonly Pick<VuePortefeuille, 'portefeuille' 
 }
 
 /**
- * Compose la roadmap : un choix par portefeuille. Par défaut, le scénario élu ; sans élu, les dates souhaitées. Un choix inutilisable
- * (scénario inconnu, archivé, d'un autre portefeuille) ne bloque rien : le défaut s'affiche avec l'alerte `choix_invalide`.
+ * Compose la roadmap : un choix par portefeuille. Par défaut (aucun choix, ou `initiatives`), les dates des initiatives ; un scénario ou
+ * les dates souhaitées restent choisissables. Un choix inutilisable (scénario inconnu, archivé, d'un autre portefeuille) ne bloque rien :
+ * le défaut s'affiche avec l'alerte `choix_invalide`.
  */
 export const composerRoadmap = (entree: EntreeComposition): Roadmap => {
   const vues: VuePortefeuille[] = entree.portefeuilles.map((portefeuille) => {
@@ -91,16 +102,19 @@ export const composerRoadmap = (entree: EntreeComposition): Roadmap => {
     const demande = entree.selection?.find((s) => s.portefeuille === portefeuille)?.choix
     let alerte: VuePortefeuille['alerte'] = null
     let cible: (typeof entree.scenarios)[number] | undefined
-    if (demande !== undefined && demande !== 'souhaite') {
+    if (demande !== undefined && demande !== 'souhaite' && demande !== 'initiatives') {
       const trouve = entree.scenarios.find((s) => s.id === demande)
       if (trouve?.portefeuille !== portefeuille || trouve.statut === 'archive') alerte = 'choix_invalide'
       else cible = trouve
     }
-    if (demande !== 'souhaite' && cible === undefined) cible = entree.scenarios.find((s) => s.id === elu)
-    const placements = cible === undefined ? placementsSouhaites(entree.initiatives, portefeuille) : cible.placements
-    const source: SourcePortefeuille = cible === undefined ? { type: 'souhaite' } : { type: 'scenario', id: cible.id, statut: cible.statut, titre: cible.titre }
-    return { portefeuille, source, elu, alerte, placements }
+    if (demande === 'souhaite') {
+      return { portefeuille, source: { type: 'souhaite' }, elu, alerte, placements: placementsSouhaites(entree.initiatives, portefeuille) }
+    }
+    if (cible !== undefined) {
+      return { portefeuille, source: { type: 'scenario', id: cible.id, statut: cible.statut, titre: cible.titre }, elu, alerte, placements: cible.placements }
+    }
+    return { portefeuille, source: { type: 'initiatives' }, elu, alerte, placements: placementsDesInitiatives(entree.initiatives, portefeuille) }
   })
-  const { etat, simules, nonArbitres } = etatRoadmap(vues)
+  const { etat, simules, nonArbitres } = etatRoadmap(vues, entree.initiatives)
   return { portefeuilles: vues, etat, raisons: { simules, nonArbitres } }
 }

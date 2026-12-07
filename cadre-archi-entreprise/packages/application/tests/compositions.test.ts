@@ -14,12 +14,13 @@ const jeu = (m: Monde) =>
   )
 
 describe('lireRoadmap : composition par défaut et simulée (F02)', () => {
-  it('par défaut : élu s\'il existe, sinon dates souhaitées ; état non arbitrée ; sélecteurs sans archives', async () => {
+  it('par défaut : dates des initiatives (UX-E12-F01), un scénario élu n\'y change rien ; état non arbitrée tant qu\'une initiative est à dater ; sélecteurs sans archives', async () => {
     const m = monde(['lecteur']); await jeu(m)
+    await m.poser(objets.initiative({ id: 'INI-001', portefeuille: 'digital', dateSouhaitee: '2027-T1', demarrage: '2027-T2' }))
     const r = await lireRoadmap(avecParam(m))()
     expect(r.ok && r.valeur).toMatchObject({
       etat: 'non_arbitree', composition: null, raisons: { simules: [], nonArbitres: ['finance'] },
-      portefeuilles: [{ portefeuille: 'digital', source: { type: 'scenario', id: 'SCN-001' } }, { portefeuille: 'finance', source: { type: 'souhaite' }, placements: [{ lot: 'INI-002', debut: '2027-T3', duree: 1 }] }],
+      portefeuilles: [{ portefeuille: 'digital', source: { type: 'initiatives' }, elu: 'SCN-001', placements: [{ lot: 'INI-001', debut: '2027-T2', duree: 1 }] }, { portefeuille: 'finance', source: { type: 'initiatives' }, placements: [] }],
     })
     expect(r.ok && r.valeur.choix[0]?.scenarios.map((s) => s.id)).toEqual(['SCN-001', 'SCN-002'])
     expect(r.ok && r.valeur.choix[1]?.scenarios).toEqual([])
@@ -30,9 +31,9 @@ describe('lireRoadmap : composition par défaut et simulée (F02)', () => {
     expect(r.ok && r.valeur).toMatchObject({ etat: 'simulee', raisons: { simules: ['digital'] }, portefeuilles: [{ placements: [{ debut: '2029-T1' }] }, {}] })
     expect((await m.depot.lister('scenario')).map((s) => s.statut)).toEqual(['elu', 'brouillon', 'archive'])
   })
-  it('officielle quand tous les portefeuilles affichent leur élu', async () => {
-    const m = monde(); await jeu(m)
-    await m.poser(objets.scenario({ id: 'SCN-010', portefeuille: 'finance', statut: 'elu' }))
+  it('officielle quand aucune initiative n\'est à dater (sans aucun scénario)', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ id: 'INI-001', portefeuille: 'digital', demarrage: '2027-T1' }), objets.initiative({ id: 'INI-002', portefeuille: 'finance', demarrage: '2027-T3' }))
     expect((await lireRoadmap(avecParam(m))()).ok && (await lireRoadmap(avecParam(m))())).toMatchObject({ valeur: { etat: 'officielle' } })
   })
   it('portefeuilles cités par les scénarios ou les initiatives mais absents du paramétrage : ajoutés après ceux du paramétrage', async () => {
@@ -61,7 +62,7 @@ describe('enregistrerComposition : enregistrable et partageable', () => {
     // Le scénario change après l'enregistrement : l'état suit, la composition enregistrée ne bouge pas.
     await m.poser(objets.scenario({ id: 'SCN-002', statut: 'archive' }))
     const apres = await lireRoadmap(avecParam(m))({ composition: 'CMP-2026-01' })
-    expect(apres.ok && apres.valeur.portefeuilles[0]).toMatchObject({ alerte: 'choix_invalide', source: { id: 'SCN-001' } })
+    expect(apres.ok && apres.valeur.portefeuilles[0]).toMatchObject({ alerte: 'choix_invalide', source: { type: 'initiatives' } })
     expect((await m.deps.compositions.lire('CMP-2026-01'))?.selection).toEqual([{ portefeuille: 'digital', choix: 'SCN-002' }])
   })
   it('liste, plus récentes d\'abord ; deux enregistrements simultanés ont deux ID', async () => {

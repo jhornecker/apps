@@ -92,6 +92,14 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 
 `champsBudgetInitiative` (`domaine/src/budget.ts`) porte les champs propres à l'extension ; `CLES_BUDGET_INITIATIVE` les liste pour le masquage (`masquerExtensions`) et le test `extensions-aucune-trace`. UX-E04-F07 y ajoute `annotationArbitrage` (`AnnotationArbitrage`, `string` de 1 à 500 caractères après `trim`, nul par défaut) : la liste compte huit clés. UX-E04-F12 y ajoute `campagneRetenue` (`CampagneId`, nul par défaut) : la liste compte neuf clés. UX-E04-F14 y ajoute `resteAFaire` (`ResteAFaire` : `{ exercice, arrete, passe: { trimestre, montant }[], featuresLivreesPct }`, nul par défaut) : la liste compte **dix clés**. Les règles d'étalement et d'ajustement (RG-ETA, RG-AJU ; L6) sont des fonctions pures de `budget-arbitrage-gestes.ts` ; l'aperçu et les commandes rejouent les mêmes.
 
+## Date de démarrage et lots datés (UX-E12-L1 : F01, F02)
+
+- `Initiative.demarrage` (`Trimestre` nullable, nul par défaut) est un **champ de base** de l'initiative, plus un champ de l'extension Budget : `CLES_BUDGET_INITIATIVE` compte neuf clés. `Trimestre`, `indexDe` et `trimestreDe` vivent dans `domaine/src/temps.ts` (réexportés par `consolidation.ts`). `definirDemarrage` ne requiert plus l'extension ; c'est l'unique chemin d'écriture (grille de campagne, lissage et fiche passent par `decalerDemarrage`).
+- `LotInitiative` gagne `demarrage` (`Trimestre` nullable) et `equipe` (`EquipeLot`, 1 à 60 caractères après `trim`, nulle si blanche). Un lot daté ancre les suivants, même si l'initiative n'est pas datée ; un lot livré ne bouge pas au décalage.
+- Règles pures dans `domaine/src/lots-dates.ts` : `placementsDeInitiative`, `placementsDesInitiatives`, `lotsAvantDemarrage`, `decalerDemarrage`, `equipesSuggerees` (limitées au portefeuille), `sansDatesVides`. Alerte `lot_avant_demarrage` (`ALERTES_LOT`), jamais bloquante.
+- Composition de la roadmap : source par défaut `initiatives` (`SourcePortefeuille` `{ type: 'initiatives' }`, choix `'initiatives'`) ; `etatRoadmap(vues, initiatives)` : `officielle` sans initiative à dater. Les scénarios et les dates souhaitées restent choisissables jusqu'à UX-E12-F03.
+- Les équipes suggérées d'un lot (`LotsInitiative.equipes`) viennent de toutes les initiatives du portefeuille : aucune règle de lecture par rôle ne restreint les initiatives, et la sortie ne rend que des noms d'équipe.
+
 ## Vocabulaire
 
 - **Métier en français**, identique aux YAML : `initiative`, `regle`, `requisAvant`, `deciderAdr`.

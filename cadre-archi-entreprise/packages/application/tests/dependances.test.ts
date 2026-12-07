@@ -15,10 +15,6 @@ const lue = async (m: Monde, id = INI): Promise<Initiative> => {
   return r.valeur
 }
 const derogation = (id: string, surcharge: object = {}) => objets.adr({ id, typeDecision: 'derogation', statut: 'acceptee', decideur: 'comite_portefeuille', portefeuille: 'digital', liens: [{ type: 'deroge', cible: 'INI-001-L1', dependance: null }], ...surcharge })
-/** Scénario élu du portefeuille `digital` : placements par lot (début `AAAA-Tn`, durée en trimestres). */
-const elu = (placements: Record<string, [string, number]>) =>
-  objets.scenario({ statut: 'elu', placements: Object.entries(placements).map(([l, [debut, duree]]) => ({ lot: l, debut, duree })) })
-
 describe('declarerDependance (RG-DEP-01, RG-DEP-02)', () => {
   it('écrit le lien dans l\'initiative source avec nature fin_debut et criticité bloquante par défaut, et le rend dans « requis par »', async () => {
     const m = monde()
@@ -128,13 +124,20 @@ describe('retirerDependance', () => {
   })
 })
 
-/** Deux portefeuilles : `digital` (INI-001, lots L1 et L2) et `finance` (INI-041). */
+/**
+ * Deux portefeuilles : `digital` (INI-001, lots L1 et L2) et `finance` (INI-041). Les `placements` (début `AAAA-Tn`, durée en trimestres, par lot)
+ * sont portés par les dates de l'initiative et de ses lots (UX-E12-F02) : aucun scénario n'existe dans le référentiel.
+ */
 const monde2 = async (placements: Record<string, [string, number]>, extra: Parameters<Monde['poser']> = [] as never) => {
   const m = monde()
+  const date = (cle: string): object => {
+    const p = placements[cle]
+    return p === undefined ? {} : { demarrage: p[0], dureeTrimestres: p[1] }
+  }
+  const debuts = ['INI-001-L1', 'INI-001-L2'].flatMap((l) => (placements[l] === undefined ? [] : [placements[l][0]])).toSorted()
   await m.poser(
-    initiative('INI-001', { lots: [lot('INI-001', 1, 'planifie'), lot('INI-001', 2, 'planifie')], compteurLots: 2 }),
-    initiative('INI-041', { portefeuille: 'finance', origine: 'dsi' }),
-    elu(placements),
+    initiative('INI-001', { demarrage: debuts[0] ?? null, lots: [lot('INI-001', 1, 'planifie', date('INI-001-L1')), lot('INI-001', 2, 'planifie', date('INI-001-L2'))], compteurLots: 2 }),
+    initiative('INI-041', { portefeuille: 'finance', origine: 'dsi', ...date('INI-041') }),
     ...extra,
   )
   return m

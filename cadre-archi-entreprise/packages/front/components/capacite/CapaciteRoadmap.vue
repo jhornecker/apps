@@ -67,7 +67,7 @@ const idMotif = (code: string): string => `${base}-${code}`
 const tr = computed(() => ({ t: (c: string, p?: Record<string, unknown>) => t(c, p ?? {}), te, trimestre: props.libelleTrimestre, portefeuille: props.libellePortefeuille, nombre: (v: number) => n(v, 'decimal'), montant: (v: number) => n(v, 'montant') }))
 const phrases = computed(() => props.vue.bandes.flatMap((b) => b.insights.map((i) => ({ code: `capa-${b.portefeuille}-${i.code}`, ton: i.ton, texte: texteInsightCapacite(i, 'capacite.roadmap.insight', tr.value) }))))
 const resume = computed(() => t('capacite.roadmap.resume', { squads: n(props.vue.resume.squads), squadsAn: n(props.vue.resume.squadsAn, 'decimal'), cout: n(props.vue.resume.coutTotal, 'montant') }))
-const sousTitre = (b: BandeCapaciteApi): string => (b.source.type === 'scenario' ? t('capacite.roadmap.source_scenario', { titre: b.source.titre }) : t('capacite.roadmap.source_souhaite'))
+const sousTitre = (b: BandeCapaciteApi): string => (b.source.type === 'scenario' ? t('capacite.roadmap.source_scenario', { titre: b.source.titre }) : b.source.type === 'initiatives' ? t('capacite.roadmap.source_initiatives') : t('capacite.roadmap.source_souhaite'))
 const alternative = (b: BandeCapaciteApi): string => b.vue.trimestres.map((q) => t('capacite.roadmap.besoin_trimestre', { trimestre: props.libelleTrimestre(q.trimestre), besoin: n(q.besoin, 'decimal'), nominal: n(q.capaciteNominale, 'decimal'), etendue: n(q.capaciteEtendue, 'decimal'), excedent: n(q.excedent, 'decimal') })).join(' ; ')
 </script>
 

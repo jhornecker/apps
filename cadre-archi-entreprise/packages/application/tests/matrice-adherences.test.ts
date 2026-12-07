@@ -7,9 +7,9 @@ const ini = (id: string, surcharge: object = {}) => objets.initiative({ id, titr
 const decor = async (m: Monde) =>
   m.poser(
     objets.application(), objets.application({ id: 'APP-002' }),
-    ini('INI-001', { liens: [touche('APP-001', 'decommissionne')], lots: [{ id: 'INI-001-L1', titre: 'Socle', statut: 'a_planifier' }], compteurLots: 1 }),
-    ini('INI-002', { liens: [touche('APP-001')], portefeuille: 'finance' }), ini('INI-003', { liens: [touche('APP-002')] }), ini('INI-004', { liens: [touche('APP-002')], origine: 'technique' }),
-    objets.scenario({ statut: 'elu', placements: [{ lot: 'INI-001-L1', debut: '2027-T1', duree: 2 }, { lot: 'INI-003', debut: '2027-T3', duree: 1 }, { lot: 'INI-004', debut: '2027-T3', duree: 2 }] }),
+    ini('INI-001', { demarrage: '2027-T1', liens: [touche('APP-001', 'decommissionne')], lots: [{ id: 'INI-001-L1', titre: 'Socle', statut: 'a_planifier', dureeTrimestres: 2 }], compteurLots: 1 }),
+    ini('INI-002', { liens: [touche('APP-001')], portefeuille: 'finance' }), ini('INI-003', { demarrage: '2027-T3', dureeTrimestres: 1, liens: [touche('APP-002')] }),
+    ini('INI-004', { demarrage: '2027-T3', dureeTrimestres: 2, liens: [touche('APP-002')], origine: 'technique' }),
   )
 
 describe('lireMatriceAdherences (L4-E03-F03)', () => {
@@ -57,12 +57,12 @@ describe('lireMatriceAdherences (L4-E03-F03)', () => {
   it('montre les dépendances déclarées, et signale celles qui ne sont pas tenues dans les périodes', async () => {
     const m = monde()
     await decor(m)
-    await m.poser(ini('INI-003', { liens: [touche('APP-002'), { type: 'depend_de', cible: 'INI-001', criticite: 'souhaitable' }] }))
+    await m.poser(ini('INI-003', { demarrage: '2027-T3', dureeTrimestres: 1, liens: [touche('APP-002'), { type: 'depend_de', cible: 'INI-001', criticite: 'souhaitable' }] }))
     const r = await lireMatriceAdherences(m.deps)()
     expect(r.ok && r.valeur.dependances).toEqual([
       expect.objectContaining({ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleInitiative: 'INI-001', criticite: 'souhaitable', nonTenue: false }),
     ])
-    await m.poser(ini('INI-003', { liens: [touche('APP-002'), { type: 'depend_de', cible: 'INI-004', nature: 'fin_debut' }] }))
+    await m.poser(ini('INI-003', { demarrage: '2027-T3', dureeTrimestres: 1, liens: [touche('APP-002'), { type: 'depend_de', cible: 'INI-004', nature: 'fin_debut' }] }))
     const apres = await lireMatriceAdherences(m.deps)()
     expect(apres.ok && apres.valeur.dependances[0]).toMatchObject({ nonTenue: true, etat: 'non_tenue' })
     expect(apres.ok && apres.valeur.bandeau.dependancesNonTenues).toBe(1)

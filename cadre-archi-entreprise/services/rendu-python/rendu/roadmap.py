@@ -147,7 +147,7 @@ def _entete(slide: Slide, d: DemandeRoadmap, largeur: int) -> None:
     l = d.langue
     marge = int(1.0 * CM)
     composition = " · ".join(
-        f"{propre(c.libelle)} : " + (f"{propre(c.scenario or '')} ({traduire(l, 'statut_scenario', c.statut)})" if c.source == "scenario" else _t(l, "dates_souhaitees"))
+        f"{propre(c.libelle)} : " + (f"{propre(c.scenario or '')} ({traduire(l, 'statut_scenario', c.statut)})" if c.source == "scenario" else _t(l, "dates_initiatives" if c.source == "initiatives" else "dates_souhaitees"))
         for c in d.composition
     )
     etat = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Emu(marge), Emu(int(1.75 * CM)), Emu(int(4.6 * CM)), Emu(int(0.6 * CM)))
@@ -227,7 +227,7 @@ def _etiquettes_bandes(slide: Slide, d: DemandeRoadmap, rangees: list[tuple[int,
     for i, (b, (debut, n)) in enumerate(zip(d.bandes, rangees, strict=True)):
         if i > 0:
             _ligne(slide, marge, y + debut * rh, marge + largeur, y + debut * rh, GRILLE, 1.25)
-        sous = f"{propre(b.scenario or '')}" if b.source == "scenario" else _t(l, "dates_souhaitees")
+        sous = f"{propre(b.scenario or '')}" if b.source == "scenario" else _t(l, "dates_initiatives" if b.source == "initiatives" else "dates_souhaitees")
         boite = slide.shapes.add_textbox(Emu(marge), Emu(y + debut * rh + int(0.05 * CM)), Emu(int(3.3 * CM)), Emu(n * rh))
         boite.name = f"bande-{b.code}"
         _texte(boite, [(propre(b.libelle), 10, True, ENCRE), (_coupe(sous, int(3.3 * CM), 8), 8, False, DISCRET)], MSO_ANCHOR.TOP)
@@ -512,7 +512,7 @@ def _bande_capacite(slide: Slide, d: DemandeRoadmap, b: CapaBande, rang: int, x0
     n = len(d.fenetre.trimestres)
     col = zone // n
     teinte = PORTEFEUILLES[(rang % 6) + 1]
-    sous = propre(b.scenario or "") + f" ({traduire(l, 'statut_scenario', b.statut)})" if b.source == "scenario" else _t(l, "dates_souhaitees")
+    sous = propre(b.scenario or "") + f" ({traduire(l, 'statut_scenario', b.statut)})" if b.source == "scenario" else _t(l, "dates_initiatives" if b.source == "initiatives" else "dates_souhaitees")
     enveloppe = _t(l, "enveloppe_squads").format(n=b.enveloppe) if b.enveloppe is not None else _t(l, "enveloppe_inconnue")
     boite = slide.shapes.add_textbox(Emu(marge), Emu(y), Emu(int(3.3 * CM)), Emu(h))
     boite.name = f"capa-bande-{b.code}"

@@ -39,3 +39,10 @@ export type DateSouhaitee = z.infer<typeof DateSouhaitee>
 /** Instant ISO complet (`2026-11-30T10:15:00.000Z`) : les conversations et l'historique ont des horodatages, les objets des dates. */
 export const Instant = z.iso.datetime()
 export type Instant = z.infer<typeof Instant>
+
+/** Trimestre `AAAA-Tn` : l'unité de planification (le paramétrage ne connaît que le trimestre). */
+export const Trimestre = z.string().regex(/^\d{4}-T[1-4]$/)
+export type Trimestre = z.infer<typeof Trimestre>
+
+export const indexDe = (t: Trimestre): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
+export const trimestreDe = (i: number): Trimestre => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`

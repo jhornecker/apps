@@ -1,5 +1,5 @@
 import {
-  tailleApresChangementDeLots, DureeTrimestres, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, typeDepuisId, verifierTransitionLot,
+  tailleApresChangementDeLots, DureeTrimestres, EquipeLot, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, Trimestre, typeDepuisId, verifierTransitionLot,
   type IniId, type Initiative, type LotInitiative, type NoteModification, type ObjetId, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -87,6 +87,28 @@ const verifierCibles = async (deps: DepsEcriture, avant: Initiative, initiative:
 
 const lotEntree = LienLot.array().max(50)
 
+type DatesEntree = { readonly demarrage?: string | null | undefined; readonly equipe?: string | null | undefined }
+type DatesLues = { demarrage?: Trimestre | null; equipe?: string | null }
+
+/** Une chaîne vide ou blanche vaut « aucune valeur » (`null`) avant validation. */
+const videSiBlanc = (v: string | null | undefined): string | null | undefined => (typeof v === 'string' && v.trim() === '' ? null : v)
+
+/** UX-E12-F02 : `demarrage` (trimestre) et `equipe` (60 caractères au plus) d'une saisie de lot ; un champ absent reste absent. */
+const lireDates = (entree: DatesEntree): Result<DatesLues, ErreurCommande> => {
+  const lues: DatesLues = {}
+  if (entree.demarrage !== undefined) {
+    const d = Trimestre.nullable().safeParse(videSiBlanc(entree.demarrage))
+    if (!d.success) return err(validation('demarrage', 'valeur_invalide'))
+    lues.demarrage = d.data
+  }
+  if (entree.equipe !== undefined) {
+    const e = EquipeLot.nullable().safeParse(videSiBlanc(entree.equipe))
+    if (!e.success) return err(validation('equipe', 'valeur_invalide'))
+    lues.equipe = e.data
+  }
+  return ok(lues)
+}
+
 /** Saisie d'un lot nouveau : le statut n'est fourni que par l'import (reprise d'un projet en cours) ; sinon il vient de l'initiative. */
 export type SaisieLot = { titre: string; livrables?: string | null | undefined; liens?: readonly LienLot[] | undefined; statut?: StatutLot | undefined }
 
@@ -101,7 +123,7 @@ export const ajouterLotSousVerrou = async (
   let attribue: LotIniId | undefined
   const ecrit = await modifierLotsSousVerrou(deps, utilisateur, id, (i) => {
     const lot: LotInitiative = {
-      id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, dureeTrimestres: null, liens: [...(saisie.liens ?? [])], taille: null, chargeJh: null, confiance: null, livreLe: null,
+      id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, dureeTrimestres: null, liens: [...(saisie.liens ?? [])], taille: null, chargeJh: null, confiance: null, livreLe: null, demarrage: null, equipe: null,
     }
     attribue = lot.id
     return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 })
@@ -110,7 +132,7 @@ export const ajouterLotSousVerrou = async (
   return ok({ initiative: ecrit.valeur, lot: attribue })
 }
 
-export type EntreeAjouterLot = { initiative: IniId; titre: string; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined }
+export type EntreeAjouterLot = { initiative: IniId; titre: string; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined; demarrage?: string | null | undefined; equipe?: string | null | undefined }
 
 /**
  * Ajoute un lot : l'ID `<initiative>-L<n>` vient du compteur de l'initiative (jamais réutilisé). Le premier lot transforme le lot
@@ -123,24 +145,28 @@ export const ajouterLot =
     if (!liens.success) return err(validation('liens', 'invalide'))
     const duree = DureeTrimestres.nullable().safeParse(entree.dureeTrimestres ?? null)
     if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
+    const dates = lireDates(entree)
+    if (!dates.ok) return dates
     return modifierLots(deps, 'ajouterLot', entree.initiative, (i) => {
       // Le premier lot reprend la taille de l'initiative (elle ne change donc pas tant que l'on n'en ajoute pas d'autre).
       const dureeLot = duree.data ?? (i.lots.length === 0 ? i.dureeTrimestres : null)
-      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: dureeLot, liens: liens.data }
+      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: dureeLot, liens: liens.data, demarrage: dates.valeur.demarrage ?? null, equipe: dates.valeur.equipe ?? null }
       return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 } as Initiative)
     })
   }
 
-export type EntreeModifierLot = { lot: LotIniId; titre?: string | undefined; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined }
+export type EntreeModifierLot = { lot: LotIniId; titre?: string | undefined; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined; demarrage?: string | null | undefined; equipe?: string | null | undefined }
 
-/** Modifie titre, livrables et liens d'un lot (un champ absent reste inchangé). Le statut passe par `changerStatutLot`. */
+/** Modifie titre, livrables, taille, liens, démarrage et équipe d'un lot (un champ absent reste inchangé ; `null` ou blanc efface démarrage et équipe). Le statut passe par `changerStatutLot`. */
 export const modifierLot =
   (deps: DepsEcriture) =>
   async (entree: EntreeModifierLot): Promise<Result<Initiative, ErreurCommande>> => {
     if (!LotIniId.safeParse(entree.lot).success) return err(validation('lot', 'id_invalide'))
-    if (entree.titre === undefined && entree.livrables === undefined && entree.dureeTrimestres === undefined && entree.liens === undefined) return err(validation('', 'aucun_champ'))
+    if (entree.titre === undefined && entree.livrables === undefined && entree.dureeTrimestres === undefined && entree.liens === undefined && entree.demarrage === undefined && entree.equipe === undefined) return err(validation('', 'aucun_champ'))
     const duree = DureeTrimestres.nullable().safeParse(entree.dureeTrimestres ?? null)
     if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
+    const dates = lireDates(entree)
+    if (!dates.ok) return dates
     let liens: LienLot[] | undefined
     if (entree.liens !== undefined) {
       const l = lotEntree.safeParse(entree.liens)
@@ -156,6 +182,7 @@ export const modifierLot =
         ...(entree.livrables === undefined ? {} : { livrables: entree.livrables }),
         ...(entree.dureeTrimestres === undefined ? {} : { dureeTrimestres: duree.data }),
         ...(liens === undefined ? {} : { liens }),
+        ...dates.valeur,
       }
       return ok({ ...i, lots: i.lots.map((l) => (l.id === lot.id ? modifie : l)) })
     })
