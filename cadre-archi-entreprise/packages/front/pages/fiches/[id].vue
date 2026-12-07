@@ -13,8 +13,7 @@ import { estOrphelineBrute } from '~/utils/capacites'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
-import OngletNotation from '~/components/notation/OngletNotation.vue'
-import OngletEvaluations from '~/components/evaluation/OngletEvaluations.vue'
+import OngletsApplication from '~/components/fiches/OngletsApplication.vue'
 import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
 import { ongletDeUrl, ongletsFiche } from '~/utils/fiches/onglets'
 
@@ -163,14 +162,10 @@ const type = computed(() => typeDeId(id.value))
         :fiche="fiche"
         @change="charger"
       />
-      <OngletNotation
-        v-else-if="onglet === 'notation' && fiche.type === 'application'"
+      <OngletsApplication
+        v-else-if="['notation', 'evaluations'].includes(onglet) && fiche.type === 'application'"
         :id="fiche.id"
         @change="charger"
-      />
-      <OngletEvaluations
-        v-else-if="onglet === 'evaluations' && fiche.type === 'application'"
-        :id="fiche.id"
       />
       <OngletLots
         v-else-if="onglet === 'lots'"

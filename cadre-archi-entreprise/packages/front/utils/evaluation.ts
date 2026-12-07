@@ -1,5 +1,5 @@
 import type { DispositionApi } from '~/utils/schemas'
-import type { Geste } from '~/utils/notation'
+import type { ArchitectureApi, Geste } from '~/utils/notation'
 
 /** Contrats de l'écran d'une évaluation d'architecture (UX-E10-F11) tels que le front les lit ; le contrat complet est côté API. */
 export const TYPES_ELEMENT = ['acteur', 'systeme_externe', 'conteneur'] as const
@@ -55,10 +55,12 @@ export type GestesEvaluationApi = {
   modifierGraphe: Geste
   validerGraphe: Geste
   verdicts: Geste
-  creerNc: Geste
+  /** `null` sans l'extension Architecture : rien des NC n'est affiché. */
+  creerNc: Geste | null
   redigerAdr: Geste
   validerEvaluation: Geste
   exporterPptx: Geste
+  noterArchitecture: Geste
   assistant: Geste
 }
 export type LectureEvaluationApi = {
@@ -76,6 +78,9 @@ export type LectureEvaluationApi = {
     creePar: string
   } & Record<string, unknown>
   application: { id: string; titre: string } | null
+  architecture: ArchitectureApi | null
+  applicationsDuGraphe: { id: string; titre: string }[]
+  sources: { citees: string[]; nombre: number }
   etape: EtapeEvaluation
   schemas: { c1: DispositionApi | null; c2: DispositionApi | null }
   traits: { c1: TraitLienApi[] | null; c2: TraitLienApi[] | null }
@@ -86,12 +91,13 @@ export type LectureEvaluationApi = {
   echangesEnQuestion: string[]
   decision: { id: string; titre: string; statut: string } | null
   gestes: GestesEvaluationApi
-  creations: { nc: number; questions: number; prochaineSeance: { id: string; titre: string; date: string } | null }
+  creations: { nc: number | null; questions: number; points: number; prochaineSeance: { id: string; titre: string; date: string } | null }
 }
 export type ResumeEvaluationApi = {
   id: string
   titre: string
   statut: 'brouillon' | 'validee'
+  etape: EtapeEvaluation
   creeLe: string
   grapheValideLe: string | null
   valideeLe: string | null

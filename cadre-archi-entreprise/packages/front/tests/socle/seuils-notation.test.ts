@@ -34,7 +34,7 @@ describe('seuils de la notation', () => {
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     expect(lire).toHaveBeenCalledWith(expect.stringContaining('delaiRevueMois=6'))
-    expect(w.find('[data-cle="aRevoir"]').text()).toBe(String(F.apercuSeuils.apercu?.aRevoir))
+    expect(w.find('[data-cle="aRevoir"]').text()).toBe(`${String(F.apercuSeuils.apercu?.aRevoir)} (+${String(F.apercuSeuils.ecart?.aRevoir)})`)
     expect(w.text()).toContain('1 modification non enregistrée.')
     await w.find('textarea').setValue('Revue semestrielle')
     await enregistrer(w)?.trigger('click')

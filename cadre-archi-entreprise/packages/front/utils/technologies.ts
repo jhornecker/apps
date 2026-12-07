@@ -45,7 +45,7 @@ export type ChangementEcran = {
   titre: string
   cycle: string
   champs: { champ: string; avant: string | boolean | null; apres: string | boolean | null; surValeurSource: boolean }[]
-  aRevoir: string[]
+  aRevoir: { id: string; titre: string }[]
 }
 
 export type LigneManuelle = {
@@ -103,6 +103,7 @@ export type VersionApi = DatesVersionApi & {
 export type LectureTechnologieApi = {
   technologie: { id: string; titre: string; statut: 'active' | 'retiree'; categorie: CategorieTechnologie; produitEndoflife: string | null; versions: VersionApi[] } & Record<string, unknown>
   produitPropose: string | null
+  synchroniseeLe: string | null
   versions: { cycle: string; finRetenue: string | null; finAtteinte: boolean; niveau: NiveauFin | null; applications: { id: string; titre: string }[] }[]
 }
 

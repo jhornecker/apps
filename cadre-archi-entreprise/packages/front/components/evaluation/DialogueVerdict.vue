@@ -23,7 +23,7 @@ const enregistrer = async (): Promise<void> => {
 
 <template>
   <Dialogue
-    :titre="t('evaluation.ecran.verdict.titre', { regle: `${regle.id} · ${regle.titre}` })"
+    :titre="t('evaluation.ecran.verdict.titre', { id: regle.id, titre: regle.titre })"
     soumettre
     @ferme="emit('ferme')"
     @soumet="enregistrer"

@@ -41,8 +41,8 @@ export const ChangementEcran = z.strictObject({
   titre: z.string(),
   cycle: CycleTechnologie,
   champs: z.array(z.strictObject({ champ: ChampVersion, avant: ChangementVersion.shape.avant, apres: ChangementVersion.shape.apres, surValeurSource: z.boolean() })),
-  /** Applications qui passent « à revoir » ; vide : aucun effet sur les notes. */
-  aRevoir: z.array(AppId),
+  /** Applications qui passent « à revoir », avec leur titre ; vide : aucun effet sur les notes. */
+  aRevoir: z.array(z.strictObject({ id: AppId, titre: z.string() })),
 })
 export type ChangementEcran = z.infer<typeof ChangementEcran>
 
@@ -102,7 +102,9 @@ export const lignesManuelles = (technologies: readonly Technologie[], lignes: re
   })
 
 /** Changements du dernier passage regroupés par version, dans l'ordre du journal. */
-export const changementsEcran = (synchro: EtatSynchronisation, technologies: readonly Technologie[]): Pick<EcranTechnologies, 'changements' | 'nouvellesVersions'> => {
+export const changementsEcran = (
+  synchro: EtatSynchronisation, technologies: readonly Technologie[], applications: readonly { id: string; titre: string }[] = [],
+): Pick<EcranTechnologies, 'changements' | 'nouvellesVersions'> => {
   const titre = (id: string): string => technologies.find((t) => t.id === id)?.titre ?? id
   const changements: ChangementEcran[] = []
   for (const c of synchro.derniere?.changements ?? []) {
@@ -112,9 +114,9 @@ export const changementsEcran = (synchro: EtatSynchronisation, technologies: rea
       changements.push(g)
     }
     g.champs.push({ champ: c.champ, avant: c.avant, apres: c.apres, surValeurSource: c.surValeurSource })
-    if (c.signal) for (const a of c.applications) if (!g.aRevoir.includes(a)) g.aRevoir.push(a)
+    if (c.signal) for (const a of c.applications) if (!g.aRevoir.some((x) => x.id === a)) g.aRevoir.push({ id: a, titre: applications.find((x) => x.id === a)?.titre ?? a })
   }
-  for (const g of changements) g.aRevoir.sort()
+  for (const g of changements) g.aRevoir.sort((a, b) => a.id.localeCompare(b.id))
   const nouvellesVersions = (synchro.derniere?.nouvellesVersions ?? []).map((n) => ({ technologie: n.technologie, titre: titre(n.technologie), cycle: n.cycle }))
   return { changements, nouvellesVersions }
 }
@@ -155,7 +157,7 @@ export const lireEcranTechnologies =
       compteurs: catalogue.compteurs,
       alerte: catalogue.alerte,
       synchronisation: synchro.valeur,
-      ...changementsEcran(synchro.valeur, technologies),
+      ...changementsEcran(synchro.valeur, technologies, applications),
       manuelles: lignesManuelles(technologies, catalogue.lignes),
       gestes: {
         creer: geste(acces.valeur, 'creerTechnologie', 'enregistrerVersion'),

@@ -14,7 +14,8 @@ const lecteur = (roles: string[]) => vi.stubGlobal('useSession', () => ({ aRole:
 const monter = async (id: string, lecture = id === 'EVA-001' ? F.evaluationGraphe : F.evaluationRegles, query: Record<string, string> = {}) => {
   preparer(query, { id })
   lecteur(['architecte'])
-  const lire = api(async (c) => (c.endsWith('/architecture') ? F.noteArchitecture : lecture))
+  // Une seule lecture : l'évaluation porte la note d'architecture et son geste (aucun appel à `applications/:id/architecture`).
+  const lire = api(async (c) => (c.startsWith('references?') ? [{ id: 'REV-2026-12', type: 'instance', titre: 'Design authority du 17/12/2026', statut: 'planifiee' }] : lecture))
   const w = mount(PageEvaluation, { global: global() })
   await flushPromises()
   return { w, lire }
@@ -82,7 +83,9 @@ describe('page 2 · évaluation', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/enregistrerVerdict', 'POST', expect.objectContaining({ id: 'EVA-002', regle: 'REG-DON-02', statut: 'ecart', gravite: 'moyenne' }))
 
+    expect(bouton(w, 'Rédiger l\'ADR')?.text()).toContain(`(${String(F.evaluationRegles.creations.points)})`)
     await bouton(w, 'Rédiger l\'ADR')?.trigger('click')
+    await flushPromises()
     const adr = w.findAll('form.dialogue').at(-1)
     await adr?.find('input').setValue('Comité d\'architecture')
     await adr?.trigger('submit')
@@ -93,11 +96,37 @@ describe('page 2 · évaluation', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/validerEvaluation', 'POST', { id: 'EVA-002' })
   })
-  it('lecteur : gestes désactivés avec leur raison, aucun choix de note', async () => {
-    const { w } = await monter('EVA-002', F.evaluationLecteur)
-    lecteur([])
+  it('lecteur : gestes désactivés avec leur raison ; la note d’architecture suit le geste du serveur, sans autre lecture', async () => {
+    const { w, lire } = await monter('EVA-002', F.evaluationLecteur)
     expect(w.findAll('[data-raison="role"]').length).toBeGreaterThan(3)
     expect(bouton(w, 'Créer la NC')?.attributes('aria-disabled')).toBe('true')
+    expect(F.evaluationLecteur.gestes.noterArchitecture.permis).toBe(false)
+    expect(w.find('[data-testid="note-compte"]').exists()).toBe(true)
+    expect(lire.mock.calls.map(([c]) => c)).toEqual(['evaluations/EVA-002'])
+    const familles = async (l: typeof F.evaluationRegles): Promise<number> => {
+      const x = await monter('EVA-002', l)
+      await x.w.findAll('[role="radio"]').find((b) => b.text() === 'Par principe ou famille')?.trigger('click')
+      return x.w.findAll('button.declencheur').length
+    }
+    expect(await familles(F.evaluationLecteur)).toBe(0)
+    expect(await familles(F.evaluationRegles)).toBeGreaterThan(0)
+  })
+  it('sans l’extension Architecture : aucune trace des NC (gestes masqués, libellés neutres)', async () => {
+    const { w } = await monter('EVA-002', F.evaluationSansArchitecture)
+    expect(F.evaluationSansArchitecture.gestes.creerNc).toBeNull()
+    expect(bouton(w, 'Créer la NC')).toBeUndefined()
+    expect(bouton(w, 'Créer les')).toBeUndefined()
+    expect(w.text()).not.toContain('NC proposées')
+    expect(w.text()).toContain('écarts')
+    expect(w.text()).not.toMatch(/\bNC\b/)
+    await w.vm.$nextTick()
+  })
+  it('sources (page 1) : liste et nombre rendus par le serveur ; sans l’extension, la fiche ne cite pas les NC', async () => {
+    const a = mount(SourcesEvaluation, { props: { lecture: F.evaluationGraphe }, global: global() })
+    expect(a.text()).toContain(`(qualification, capacités servies, NC)`)
+    expect(a.text()).toContain(String(F.evaluationGraphe.sources.nombre))
+    const b = mount(SourcesEvaluation, { props: { lecture: F.evaluationSansArchitecture }, global: global() })
+    expect(b.text()).not.toMatch(/\bNC\b/)
   })
 })
 

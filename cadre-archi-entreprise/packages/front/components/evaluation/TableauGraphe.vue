@@ -89,6 +89,7 @@ const retirer = async (cle: string): Promise<void> => {
           <IdLink
             v-if="el(ligne).application"
             :id="el(ligne).application ?? ''"
+            :titre="lecture.applicationsDuGraphe.find((a) => a.id === el(ligne).application)?.titre"
           />
           <span v-else>{{ t('evaluation.ecran.preuve.aucune') }}</span>
         </template>

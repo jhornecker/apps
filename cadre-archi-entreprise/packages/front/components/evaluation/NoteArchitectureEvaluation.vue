@@ -10,9 +10,10 @@ import type { LectureEvaluationApi } from '~/utils/evaluation'
 /**
  * Note d'architecture de la page 2 (maquette 04) : trois façons (note de l'architecte, avis par famille avec le rappel « règle par règle »
  * de cette évaluation, règle par règle). La note qui compte et son niveau viennent du serveur ; chaque choix part aussitôt
- * (`noterArchitecture`, `evaluerFamilles`). La proposition de l'assistant arrive avec son lot.
+ * (`noterArchitecture`, `evaluerFamilles`), si le geste `noterArchitecture` annoncé par le serveur est permis. La proposition de
+ * l'assistant arrive avec son lot.
  */
-const props = defineProps<{ lecture: LectureEvaluationApi; architecture: ArchitectureApi; modifiable: boolean }>()
+const props = defineProps<{ lecture: LectureEvaluationApi; architecture: ArchitectureApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const api = useApi()
@@ -20,8 +21,9 @@ const mode = ref<string>(props.architecture.niveau ?? 'regles')
 const modes = computed(() => (['architecte', 'familles', 'regles'] as const).map((m) => ({ cle: m, libelle: t(`evaluation.ecran.note.${m}`) })))
 const app = computed(() => props.architecture.application)
 const COULEUR_AVIS: Record<string, CouleurStatut> = { conforme: 'conforme', ecarts_mineurs: 'attente', ecart_majeur: 'ecart' }
-const optionsNote = computed(() => (props.modifiable ? [1, 2, 3, 4, 5].map((n) => ({ valeur: String(n), libelle: `${String(n)} · ${t(`notation.architecte_aide.${n}`)}` })) : []))
-const optionsAvis = computed(() => (props.modifiable ? [...AVIS_FAMILLE.map((a) => ({ valeur: a, libelle: t(`evaluation.avis.${a}`), couleur: COULEUR_AVIS[a] })), { valeur: '', libelle: t('evaluation.ecran.note.aucun_avis'), couleur: 'brouillon' as const }] : []))
+const modifiable = computed(() => props.lecture.gestes.noterArchitecture.permis)
+const optionsNote = computed(() => (modifiable.value ? [1, 2, 3, 4, 5].map((n) => ({ valeur: String(n), libelle: t('evaluation.ecran.note.option', { n, aide: t(`notation.architecte_aide.${n}`) }) })) : []))
+const optionsAvis = computed(() => (modifiable.value ? [...AVIS_FAMILLE.map((a) => ({ valeur: a, libelle: t(`evaluation.avis.${a}`), couleur: COULEUR_AVIS[a] })), { valeur: '', libelle: t('evaluation.ecran.note.aucun_avis'), couleur: 'brouillon' as const }] : []))
 const noter = async (v: string): Promise<void> => {
   await api.ecrire('commandes/noterArchitecture', 'POST', { id: app.value, note: Number(v), commentaire: props.architecture.architecte?.commentaire ?? null })
 }
@@ -62,7 +64,7 @@ const compte = computed(() => (props.architecture.note === null || props.archite
         {{ t('evaluation.ecran.note.architecte_aide') }}
       </p>
       <PastilleEditable
-        :libelle="architecture.architecte ? `${architecture.architecte.note} / 5` : t('evaluation.ecran.note.aucun_avis')"
+        :libelle="architecture.architecte ? t('evaluation.ecran.note.sur_cinq', { note: architecture.architecte.note }) : t('evaluation.ecran.note.aucun_avis')"
         couleur="accent"
         :options="optionsNote"
         :etiquette="t('evaluation.ecran.note.changer_note')"

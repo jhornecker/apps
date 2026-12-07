@@ -47,17 +47,36 @@ const valeur = (v: string | boolean | null): string => {
         v-for="c in ecran.changements"
         :key="`${c.technologie}:${c.cycle}`"
       >
-        <b>{{ c.titre }} {{ c.cycle }}</b> :
-        <span
-          v-for="(ch, i) in c.champs"
-          :key="ch.champ"
-        >{{ i > 0 ? ' · ' : '' }}{{ t('technologie.ecran.source.changement', { champ: t(`technologie.champ.${ch.champ}`), avant: valeur(ch.avant), apres: valeur(ch.apres) }) }}</span>
-        <Pill
+        <i18n-t
+          keypath="technologie.ecran.ligne"
+          tag="span"
+        >
+          <template #version>
+            <b>{{ t('technologie.ecran.version_cycle', { titre: c.titre, cycle: c.cycle }) }}</b>
+          </template>
+          <template #detail>
+            {{ c.champs.map((ch) => t('technologie.ecran.source.changement', { champ: t(`technologie.champ.${ch.champ}`), avant: valeur(ch.avant), apres: valeur(ch.apres) })).join(t('notation.symbole.point')) }}
+          </template>
+        </i18n-t>
+        <i18n-t
           v-if="c.aRevoir.length > 0"
-          class="ecart"
-          couleur="attente"
-          :libelle="t('technologie.ecran.source.a_revoir', { apps: c.aRevoir.join(', ') })"
-        />
+          keypath="technologie.ecran.source.a_revoir"
+          tag="span"
+          class="ecart a-revoir"
+        >
+          <template #apps>
+            <template
+              v-for="(a, i) in c.aRevoir"
+              :key="a.id"
+            >
+              {{ i > 0 ? t('technologie.ecran.symbole.virgule') : '' }}<IdLink
+                :id="a.id"
+                :titre="a.titre"
+                en-ligne
+              />
+            </template>
+          </template>
+        </i18n-t>
         <span
           v-else
           class="discret ecart"
@@ -86,5 +105,6 @@ h3 { margin: 0.6rem 0 0.2rem; font-size: 0.8rem; text-transform: uppercase; lett
 .def li:first-child { border-top: 0; }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
 .ecart { margin-left: 0.4rem; }
+.a-revoir { color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); }
 .erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 </style>

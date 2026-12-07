@@ -25,6 +25,12 @@ describe('page Technologies', () => {
     expect(w.text()).toContain('Socles d\'exécution')
     expect(w.find('tr.choisie').exists()).toBe(true)
     expect(w.text()).toContain('Position par version')
+    // Applications « à revoir » d'un changement : lien d'ID avec leur titre, rendus par le serveur.
+    const app = F.ecranTechnologies.changements.flatMap((c) => c.aRevoir)[0]
+    expect(w.find(`.a-revoir [title="${app?.id ?? ''} · ${app?.titre ?? ''}"]`).exists()).toBe(true)
+    // Sous-titre pluralisé (vue-i18n).
+    const [[{ sousTitre }]] = vi.mocked(definirEcran).mock.calls.slice(-1) as [[{ sousTitre: string }]]
+    expect(sousTitre).toMatch(/^\d+ technologies? · .+ · /)
     await w.findAll('tr.ligne').find((r) => r.text().includes('PostgreSQL'))?.trigger('click')
     expect(navigateTo).toHaveBeenCalledWith({ query: expect.objectContaining({ tec: 'TEC-002', position: 'invest' }) }, { replace: true })
   })

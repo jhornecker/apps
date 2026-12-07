@@ -8,7 +8,7 @@ import type { LectureEvaluationApi } from '~/utils/evaluation'
 /**
  * Sources (maquette 03) : import d'un graphe écrit en markdown (`importerGrapheMarkdown`, par `ZoneDepot`), sources citées par les preuves
  * du graphe, fiche application toujours incluse ; l'extraction par l'assistant (pptx, transcriptions) est désactivée jusqu'à son lot.
- * Légende de la confiance.
+ * Légende de la confiance. Les sources et leur nombre sont rendus par le serveur.
  */
 const props = defineProps<{ lecture: LectureEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
@@ -16,8 +16,8 @@ const { t } = useI18n()
 const api = useApi()
 const { envoi, erreur, executer } = useEnvoi()
 const info = ref('')
-const g = computed(() => props.lecture.evaluation.graphe)
-const sources = computed(() => [...new Set([...g.value.elements, ...g.value.echanges].map((x) => x.preuve?.source).filter((s): s is string => typeof s === 'string'))])
+// Sans l'extension Architecture (geste `creerNc` absent), la fiche ne mentionne pas les NC.
+const fiche = computed(() => (props.lecture.gestes.creerNc === null ? 'evaluation.ecran.sources.fiche_sans_nc' : 'evaluation.ecran.sources.fiche'))
 const importer = async (fichiers: File[]): Promise<void> => {
   const [f] = fichiers
   if (!f) return
@@ -35,7 +35,7 @@ const importer = async (fichiers: File[]): Promise<void> => {
     <template #action>
       <Pill
         couleur="brouillon"
-        :libelle="String(sources.length + 1)"
+        :libelle="String(lecture.sources.nombre)"
       />
     </template>
     <div v-if="lecture.gestes.modifierGraphe.permis">
@@ -58,13 +58,24 @@ const importer = async (fichiers: File[]): Promise<void> => {
     </p>
     <ul class="def">
       <li
-        v-for="s in sources"
+        v-for="s in lecture.sources.citees"
         :key="s"
       >
         {{ t('evaluation.ecran.sources.source', { source: s }) }}
       </li>
       <li v-if="lecture.application">
-        {{ t('evaluation.ecran.sources.fiche', { app: lecture.application.id }) }}
+        <i18n-t
+          :keypath="fiche"
+          tag="span"
+        >
+          <template #app>
+            <IdLink
+              :id="lecture.application.id"
+              :titre="lecture.application.titre"
+              en-ligne
+            />
+          </template>
+        </i18n-t>
       </li>
     </ul>
     <BoutonGeste

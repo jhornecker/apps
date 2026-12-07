@@ -36,6 +36,10 @@ const creerNc = async (regle: string): Promise<void> => {
   if (await executer(() => api.ecrire('commandes/creerNcDepuisEvaluation', 'POST', { id: props.lecture.evaluation.id, regles: [regle] }))) emit('change')
 }
 const COMPTEURS = ['applicables', 'conformes', 'ecarts', 'aConfirmer', 'nonApplicables'] as const
+/** Sans l'extension Architecture (geste `creerNc` absent), un écart ne se dit pas « NC proposée ». */
+const nc = computed(() => props.lecture.gestes.creerNc !== null)
+const libelleCompteur = (k: (typeof COMPTEURS)[number]): string => t(`evaluation.ecran.compteurs.${k === 'ecarts' && !nc.value ? 'ecarts_sans_nc' : k}`)
+const libelleFiltre = (f: FiltreRegles): string => t(`evaluation.ecran.regles.filtre.${f === 'ecart' && !nc.value ? 'ecart_sans_nc' : f}`)
 const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer: 'att' }
 </script>
 
@@ -46,7 +50,7 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
       :key="k"
       :class="TONS[k]"
     >
-      <b>{{ lecture.compteurs[k] }}</b> {{ t(`evaluation.ecran.compteurs.${k}`) }}
+      <b>{{ lecture.compteurs[k] }}</b> {{ libelleCompteur(k) }}
     </li>
   </ul>
   <Carte :titre="t('evaluation.ecran.regles.titre')">
@@ -57,7 +61,7 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
     >
       <InterrupteurChoix
         v-model="filtre"
-        :options="FILTRES_REGLES.map((f) => ({ cle: f, libelle: t(`evaluation.ecran.regles.filtre.${f}`) }))"
+        :options="FILTRES_REGLES.map((f) => ({ cle: f, libelle: libelleFiltre(f) }))"
         :etiquette="t('evaluation.ecran.regles.statut')"
       />
       <label>{{ t('evaluation.ecran.regles.famille') }}
@@ -123,7 +127,7 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
             <small v-if="r(ligne).verdict?.question">{{ t('evaluation.ecran.regles.question', { question: r(ligne).verdict?.question }) }}</small>
             <small v-if="r(ligne).verdict?.explication">{{ r(ligne).verdict?.explication }}</small>
             <IdLink
-              v-if="r(ligne).verdict?.nc"
+              v-if="nc && r(ligne).verdict?.nc"
               :id="r(ligne).verdict?.nc ?? ''"
             />
           </span>
@@ -134,7 +138,7 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
         <template #cell-gestes="{ ligne }">
           <span class="gestes">
             <BoutonGeste
-              v-if="r(ligne).ncACreer"
+              v-if="lecture.gestes.creerNc && r(ligne).ncACreer"
               :geste="lecture.gestes.creerNc"
               :libelle="t('evaluation.ecran.regles.creer_nc')"
               petit

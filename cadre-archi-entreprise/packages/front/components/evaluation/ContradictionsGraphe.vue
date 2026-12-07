@@ -15,8 +15,9 @@ const { t } = useI18n()
 const api = useApi()
 const { envoi, erreur, executer } = useEnvoi()
 const toutes = computed(() => props.lecture.evaluation.graphe.contradictions)
-const ouvertes = computed(() => toutes.value.filter((c) => c.issue === null))
-const tranchees = computed(() => toutes.value.filter((c) => c.issue !== null))
+// Ouvertes : celles que le serveur annonce (`contradictionsOuvertes`) ; les autres sont tranchées.
+const ouvertes = computed(() => toutes.value.filter((c) => props.lecture.contradictionsOuvertes.includes(c.cle)))
+const tranchees = computed(() => toutes.value.filter((c) => !props.lecture.contradictionsOuvertes.includes(c.cle)))
 const geste = computed(() => props.lecture.gestes.modifierGraphe)
 const enQuestion = ref<ContradictionApi | null>(null)
 const question = ref('')
@@ -30,8 +31,9 @@ const ouvrirQuestion = (c: ContradictionApi): void => {
   enQuestion.value = c
   question.value = c.question ?? c.sujet
 }
+const detail = (issue: string, d: string): string => t('evaluation.ecran.contradictions.issue_detail', { issue: t(`evaluation.issue.${issue}`), detail: d })
 const issue = (c: ContradictionApi): string =>
-  c.issue === 'retenue' && c.retenue !== null ? `${t('evaluation.issue.retenue')} : ${c.versions[c.retenue]?.source ?? ''}` : c.issue === 'question' ? `${t('evaluation.issue.question')} : ${c.question ?? ''}` : t(`evaluation.issue.${c.issue ?? 'ignoree'}`)
+  c.issue === 'retenue' && c.retenue !== null ? detail('retenue', c.versions[c.retenue]?.source ?? '') : c.issue === 'question' ? detail('question', c.question ?? '') : t(`evaluation.issue.${c.issue ?? 'ignoree'}`)
 </script>
 
 <template>
@@ -61,7 +63,7 @@ const issue = (c: ContradictionApi): string =>
           v-for="(v, i) in c.versions"
           :key="i"
         >
-          <b>{{ v.source }}</b><span v-if="v.repere"> · {{ v.repere }}</span>
+          <b>{{ v.source }}</b><span v-if="v.repere">{{ t('notation.symbole.point') }}{{ v.repere }}</span>
           <q v-if="v.extrait">{{ v.extrait }}</q>
         </blockquote>
       </div>

@@ -110,10 +110,9 @@
       "sansPriorite": "Sans priorité (adéquation au-dessus)",
       "aRevoir": "À revoir (revue dépassée)",
       "finProche": "Fin de support proche",
-      "ecart": "({ecart})",
-      "colonne": "Indicateur",
-      "actuel": "Actuel",
-      "apres": "Après"
+      "hausse": "{n} (+{d})",
+      "baisse": "{n} (−{d})",
+      "indisponible": "{n} (saisie refusée)"
     },
     "historique": {
       "titre": "Historique",

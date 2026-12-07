@@ -8,7 +8,8 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
-import { CreationsEvaluation, creationsEvaluation, GestesEvaluation, gestesEvaluation, TraitLien, traitsLiens } from './evaluation-ecran.ts'
+import { CreationsEvaluation, creationsEvaluation, GestesEvaluation, gestesEvaluation, SourcesEvaluation, sourcesEvaluation, TraitLien, traitsLiens } from './evaluation-ecran.ts'
+import { NoteArchitectureApplication, noteArchitectureDe } from './lire-note-architecture.ts'
 
 export const EtapeEvaluation = z.enum(['graphe', 'verdicts', 'validee'])
 export type EtapeEvaluation = z.infer<typeof EtapeEvaluation>
@@ -31,6 +32,11 @@ export type RegleEvaluee = z.infer<typeof RegleEvaluee>
 export const LectureEvaluation = z.strictObject({
   evaluation: Evaluation,
   application: z.strictObject({ id: AppId, titre: z.string() }).nullable(),
+  /** Note d'architecture de l'application (page 2), `null` sans application ; le geste `noterArchitecture` dit si elle se change. */
+  architecture: NoteArchitectureApplication.nullable(),
+  /** Applications du référentiel citées par les éléments du graphe (colonne « Dans le référentiel »), avec leur titre. */
+  applicationsDuGraphe: z.array(z.strictObject({ id: AppId, titre: z.string() })),
+  sources: SourcesEvaluation,
   etape: EtapeEvaluation,
   /** Aperçus C1 et C2 du graphe (géométrie unique de `disposer`), `null` si le graphe ne les permet pas. */
   schemas: z.strictObject({ c1: Disposition.nullable(), c2: Disposition.nullable() }),
@@ -71,7 +77,12 @@ export const lireEvaluation =
     const appId = applicationEvaluee(evaluation)
     const app = appId === null ? undefined : await deps.index.lire(appId)
     const application = app?.type === 'application' ? { id: app.id, titre: app.titre } : null
-    const regles = await tous(deps.index, 'regle')
+    const [regles, evaluations] = await Promise.all([tous(deps.index, 'regle'), tous(deps.index, 'evaluation')])
+    const applicationsDuGraphe: LectureEvaluation['applicationsDuGraphe'] = []
+    for (const a of new Set(evaluation.graphe.elements.flatMap((e) => (e.application === null ? [] : [e.application])))) {
+      const o = await deps.index.lire(a)
+      if (o?.type === 'application') applicationsDuGraphe.push({ id: o.id, titre: o.titre })
+    }
     const verdicts = new Map(evaluation.verdicts.map((v) => [v.regle as string, v]))
     const actives = regles.filter((r) => r.statut === 'active')
     const prises: Regle[] = regles.filter((r) => r.statut === 'active' || verdicts.has(r.id)).toSorted((a, b) => a.id.localeCompare(b.id))
@@ -101,6 +112,9 @@ export const lireEvaluation =
     return ok({
       evaluation,
       application,
+      architecture: app?.type === 'application' ? noteArchitectureDe(app, evaluations, regles) : null,
+      applicationsDuGraphe,
+      sources: sourcesEvaluation(evaluation, application !== null),
       etape: etapeEvaluation(evaluation),
       schemas: { c1, c2 },
       traits: { c1: traitsLiens(c1, evaluation, enQuestion), c2: traitsLiens(c2, evaluation, enQuestion) },
@@ -111,6 +125,6 @@ export const lireEvaluation =
       echangesEnQuestion: enQuestion,
       decision,
       gestes: gestesEvaluation(acces.valeur, evaluation, extensions, adrRedige),
-      creations: creationsEvaluation(evaluation, seances, deps.horloge.aujourdhui()),
+      creations: creationsEvaluation(evaluation, seances, deps.horloge.aujourdhui(), extensions),
     })
   }

@@ -10,7 +10,6 @@ import ReglesEvaluation from '~/components/evaluation/ReglesEvaluation.vue'
 import SourcesEvaluation from '~/components/evaluation/SourcesEvaluation.vue'
 import TableauGraphe from '~/components/evaluation/TableauGraphe.vue'
 import { useFormat } from '~/composables/useFormat'
-import type { ArchitectureApi } from '~/utils/notation'
 import { pageDeUrl, type LectureEvaluationApi, type PageEvaluation } from '~/utils/evaluation'
 
 /**
@@ -21,16 +20,14 @@ const { t } = useI18n()
 const { date } = useFormat()
 const api = useApi()
 const route = useRoute()
-const { aRole } = useSession()
 const id = computed(() => String(route.params['id'] ?? ''))
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const lecture = ref<LectureEvaluationApi | null>(null)
-const architecture = ref<ArchitectureApi | null>(null)
 const page = computed<PageEvaluation>(() => pageDeUrl(route.query['etape'], lecture.value?.etape ?? 'graphe'))
 const ecran = (): void => {
   const l = lecture.value
   const fil: { libelle: string; to?: string }[] = [{ libelle: t('navigation.applications'), to: '/applications' }]
-  if (l?.application) fil.push({ libelle: `${l.application.id} · ${l.application.titre}`, to: `/fiches/${encodeURIComponent(l.application.id)}?onglet=evaluations` })
+  if (l?.application) fil.push({ libelle: t('evaluation.ecran.fil_application', { id: l.application.id, titre: l.application.titre }), to: `/fiches/${encodeURIComponent(l.application.id)}?onglet=evaluations` })
   fil.push({ libelle: l ? t('evaluation.ecran.fil', { date: date(l.evaluation.creeLe) }) : t('evaluation.ecran.titre') })
   definirEcran({ titre: l?.evaluation.titre ?? t('evaluation.ecran.titre'), fil })
 }
@@ -41,10 +38,8 @@ const charger = async (): Promise<void> => {
   const moi = numero
   try {
     const l = await api.lire<LectureEvaluationApi>(`evaluations/${encodeURIComponent(id.value)}`)
-    const a = l.application ? await api.lire<ArchitectureApi>(`applications/${encodeURIComponent(l.application.id)}/architecture`).catch(() => null) : null
     if (moi !== numero) return
     lecture.value = l
-    architecture.value = a
     etat.value = 'pret'
     ecran()
   } catch {
@@ -108,10 +103,9 @@ const aller = (p: PageEvaluation): void => void navigateTo({ query: { ...route.q
     </template>
     <template v-else>
       <NoteArchitectureEvaluation
-        v-if="architecture"
+        v-if="lecture.architecture"
         :lecture="lecture"
-        :architecture="architecture"
-        :modifiable="aRole('architecte')"
+        :architecture="lecture.architecture"
         @change="charger"
       />
       <div class="grille">

@@ -21,7 +21,7 @@ export type EcranSeuilsApi = {
   historique: { le: string; par: string; motif: string | null; changements: { cle: CleSeuil; avant: number | boolean; apres: number | boolean }[] }[]
 }
 export type EffetSeuilsApi = { haute: number; moyenne: number; basse: number; sansPriorite: number; aRevoir: number; finProche: number }
-export type ApercuSeuilsApi = { actuel: EffetSeuilsApi; apercu: EffetSeuilsApi | null; erreur: { chemin: string; detail: string } | null }
+export type ApercuSeuilsApi = { actuel: EffetSeuilsApi; apercu: EffetSeuilsApi | null; ecart: EffetSeuilsApi | null; erreur: { chemin: string; detail: string } | null }
 
 /** Saisie à plat de l'écran : une valeur par seuil (texte des champs, booléen de l'interrupteur). */
 export type SaisieSeuils = Record<CleNumerique, string> & { synchronisationAuto: boolean }

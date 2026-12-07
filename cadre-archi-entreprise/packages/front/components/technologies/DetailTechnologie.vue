@@ -52,8 +52,8 @@ const etatVersion = (v: VersionApi): string => [
   v.sansCalendrier ? t('technologie.ecran.etat_version.sans_calendrier') : null,
   v.finSecurite !== null ? t('technologie.ecran.etat_version.securite', { date: date(v.finSecurite) }) : null,
   v.lts ? t('technologie.ecran.etat_version.lts') : null,
-].filter((x): x is string => x !== null).join(', ')
-const synchro = computed(() => tec.value?.versions.map((v) => v.synchroniseeLe).filter((x): x is string => x !== null).sort().at(-1) ?? null)
+].filter((x): x is string => x !== null).join(t('technologie.ecran.symbole.virgule'))
+const synchro = computed(() => lu.value?.synchroniseeLe ?? null)
 </script>
 
 <template>
@@ -130,7 +130,7 @@ const synchro = computed(() => tec.value?.versions.map((v) => v.synchroniseeLe).
       <h3>{{ t('technologie.ecran.detail.dates') }}</h3>
       <p v-if="tec.produitEndoflife">
         <span class="prov">{{ t('technologie.source.endoflife') }}</span>
-        {{ synchro ? t('technologie.ecran.detail.produit', { produit: tec.produitEndoflife, le: date(synchro.slice(0, 10)) }) : t('technologie.ecran.detail.produit_jamais', { produit: tec.produitEndoflife }) }}
+        {{ synchro ? t('technologie.ecran.detail.produit', { produit: tec.produitEndoflife, le: date(synchro) }) : t('technologie.ecran.detail.produit_jamais', { produit: tec.produitEndoflife }) }}
         <a
           :href="lienSource(tec.produitEndoflife)"
           target="_blank"

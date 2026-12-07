@@ -30,7 +30,9 @@ const sousTitre = (e: EcranTechnologiesApi | null): string | undefined => {
   const s = e.synchronisation
   const source = s.etat === 'inactif' ? t('technologie.ecran.source_inactive')
     : s.derniere ? t('technologie.ecran.source_synchro', { le: d(new Date(s.derniere.le), 'heure') }) : t('technologie.ecran.source_jamais')
-  return t('technologie.ecran.sous_titre', { n: e.compteurs.technologies, source, non: e.compteurs.nonPositionnees })
+  const n = e.compteurs.technologies
+  const non = e.compteurs.nonPositionnees
+  return t('technologie.ecran.sous_titre', { technologies: t('technologie.ecran.technologies_n', { n }, n), source, non: t('technologie.ecran.non_positionnees_n', { n: non }, non) })
 }
 const ecranDefini = (): void => definirEcran({ titre: t('technologie.ecran.titre'), fil: [{ libelle: t('navigation.technologies') }], sousTitre: sousTitre(ecran.value) })
 ecranDefini()
@@ -56,7 +58,7 @@ const synchroniser = async (): Promise<void> => {
   message.value = ''
   let lus = 0
   if (await executer(async () => { lus = (await api.ecrire<{ produits: unknown[] }>('commandes/synchroniserTechnologies', 'POST', {})).produits.length })) {
-    message.value = t('technologie.ecran.synchronise', { n: lus })
+    message.value = t('technologie.ecran.synchronise', { n: lus }, lus)
     await charger()
   }
 }

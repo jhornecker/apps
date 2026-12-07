@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ExportReferentiel from '~/components/parametrage/ExportReferentiel.vue'
 import LicenceContributeurs from '~/components/parametrage/LicenceContributeurs.vue'
@@ -15,9 +15,14 @@ const { theme } = useTheme()
 const { aRole } = useSession()
 const route = useRoute()
 // Onglets (maquette 08) : Général, puis Qualification (seuils de la notation, UX-E10-F08) ; l'onglet ouvert est dans l'URL (`?onglet=`).
-const ONGLETS = [{ cle: 'general', libelle: t('parametrage.onglet.general') }, { cle: 'qualification', libelle: t('parametrage.onglet.qualification') }]
-const onglet = ref(route.query['onglet'] === 'qualification' ? 'qualification' : 'general')
-watch(onglet, (o) => void navigateTo({ query: { ...route.query, onglet: o === 'general' ? undefined : o } }, { replace: true }))
+// Libellés traduits à l'affichage (changement de langue) ; l'URL fait foi : retour arrière, lien direct.
+const ONGLETS = computed(() => [{ cle: 'general', libelle: t('parametrage.onglet.general') }, { cle: 'qualification', libelle: t('parametrage.onglet.qualification') }])
+const depuisUrl = (q: unknown): string => (q === 'qualification' ? 'qualification' : 'general')
+const onglet = ref(depuisUrl(route.query['onglet']))
+watch(() => route.query['onglet'], (q) => { onglet.value = depuisUrl(q) })
+watch(onglet, (o) => {
+  if (o !== depuisUrl(route.query['onglet'])) void navigateTo({ query: { ...route.query, onglet: o === 'general' ? undefined : o } }, { replace: true })
+})
 const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'connecteurs', 'utilisateurs'] as const
 </script>
 

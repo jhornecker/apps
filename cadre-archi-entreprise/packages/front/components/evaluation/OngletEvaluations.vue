@@ -26,7 +26,7 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 const colonnes = computed<Colonne[]>(() => (['evaluation', 'etat', 'date', 'auteur', 'note'] as const).map((cle) => ({ cle, libelle: t(`evaluation.ecran.onglet.col.${cle}`), tri: false, entete: cle === 'evaluation' })))
 const e = (l: Record<string, unknown>) => l as unknown as ResumeEvaluationApi
-const etatDe = (r: ResumeEvaluationApi): string => (r.statut === 'validee' ? 'validee' : r.grapheValideLe ? 'graphe_valide' : 'brouillon')
+const COULEUR_ETAPE = { graphe: 'brouillon', verdicts: 'attente', validee: 'conforme' } as const
 const lancer = async (): Promise<void> => {
   let cree = ''
   if (await executer(async () => { cree = (await api.ecrire<{ id: string }>('commandes/lancerEvaluation', 'POST', { application: props.id })).id })) await navigateTo(lienEvaluation(cree))
@@ -77,8 +77,8 @@ const lancer = async (): Promise<void> => {
         </template>
         <template #cell-etat="{ ligne }">
           <Pill
-            :couleur="etatDe(e(ligne)) === 'validee' ? 'conforme' : etatDe(e(ligne)) === 'graphe_valide' ? 'attente' : 'brouillon'"
-            :libelle="t(`evaluation.ecran.onglet.etat.${etatDe(e(ligne))}`)"
+            :couleur="COULEUR_ETAPE[e(ligne).etape]"
+            :libelle="t(`evaluation.ecran.onglet.etat.${e(ligne).etape}`)"
           />
         </template>
         <template #cell-date="{ ligne }">

@@ -10,7 +10,7 @@ import { mondeL5 } from './l5-fictif.ts'
 
 const TYPES = {
   ecranTechnologies: 'EcranTechnologiesApi', ecranTechnologiesLecteur: 'EcranTechnologiesApi', technologieNode: 'LectureTechnologieApi',
-  evaluationGraphe: 'LectureEvaluationApi', evaluationRegles: 'LectureEvaluationApi', evaluationLecteur: 'LectureEvaluationApi',
+  evaluationGraphe: 'LectureEvaluationApi', evaluationRegles: 'LectureEvaluationApi', evaluationLecteur: 'LectureEvaluationApi', evaluationSansArchitecture: 'LectureEvaluationApi',
   ongletEvaluations: 'OngletEvaluationsApi', ongletEvaluationsLecteur: 'OngletEvaluationsApi', noteArchitecture: 'ArchitectureApi',
   ecranSeuils: 'EcranSeuilsApi', ecranSeuilsLecteur: 'EcranSeuilsApi', apercuSeuils: 'ApercuSeuilsApi', apercuSeuilsRefus: 'ApercuSeuilsApi',
 } as const
@@ -40,6 +40,7 @@ const sorties = async () => {
     evaluationGraphe: valeur(await lireEvaluation(m.deps)({ id: 'EVA-001' })),
     evaluationRegles: valeur(await lireEvaluation(m.deps)({ id: 'EVA-002' })),
     evaluationLecteur: valeur(await lireEvaluation(l)({ id: 'EVA-002' })),
+    evaluationSansArchitecture: valeur(await lireEvaluation({ ...m.deps, extensions: [] })({ id: 'EVA-002' })),
     ongletEvaluations: valeur(await lireOngletEvaluations(m.deps)({ id: 'APP-002' })),
     ongletEvaluationsLecteur: valeur(await lireOngletEvaluations(l)({ id: 'APP-002' })),
     noteArchitecture: valeur(await lireNoteArchitecture(m.deps)({ id: 'APP-002' })),

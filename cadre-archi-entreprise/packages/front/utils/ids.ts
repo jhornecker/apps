@@ -26,7 +26,7 @@ export const typeDeId = (id: string): TypeObjet | undefined => MOTIFS.find(([, m
 
 /** Route de la fiche d'un objet : un seul endroit à changer quand les rubriques auront les leurs (E08). */
 /** Une évaluation d'architecture a son écran (UX-E10-F11). */
-export const lienFiche = (id: string): string => (/^EVA-\d{3,}$/.test(id) ? `/evaluations/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`)
+export const lienFiche = (id: string): string => (typeDeId(id) === 'evaluation' ? `/evaluations/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`)
 
 export type Morceau = { readonly texte: string; readonly id: boolean }
 

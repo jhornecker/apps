@@ -92,7 +92,8 @@
       "tranchee": "{n} contradiction tranchée | {n} contradictions tranchées",
       "issue": "{sujet} : {issue}",
       "rouvrir": "Rouvrir",
-      "aucune": "Aucune contradiction ouverte."
+      "aucune": "Aucune contradiction ouverte.",
+      "issue_detail": "{issue} : {detail}"
     },
     "elements": {
       "titre": "Éléments",
@@ -157,8 +158,9 @@
       "importe": "Graphe importé depuis {nom}.",
       "relancer": "Relancer l'extraction",
       "assistant": "La lecture des pptx et des transcriptions par l'assistant arrive avec un prochain lot.",
-      "contenu": "{n} sources citées par le graphe",
-      "source": "{source}"
+      "contenu": "Aucune source citée par le graphe | {n} source citée par le graphe | {n} sources citées par le graphe",
+      "source": "{source}",
+      "fiche_sans_nc": "Fiche application {app} : toujours incluse (qualification, capacités servies)."
     },
     "note": {
       "titre": "Note d'architecture",
@@ -184,7 +186,9 @@
       "changer_note": "Changer la note de l'architecte",
       "changer_avis": "Changer l'avis : {cible}",
       "menu": "Valeurs",
-      "assistant": "Proposition de l'assistant"
+      "assistant": "Proposition de l'assistant",
+      "option": "{n} · {aide}",
+      "sur_cinq": "{note} / 5"
     },
     "compteurs": {
       "applicables": "règles applicables",
@@ -192,7 +196,8 @@
       "ecarts": "NC proposées",
       "aConfirmer": "indéterminées",
       "nonApplicables": "non applicables",
-      "nonEvaluees": "non évaluées"
+      "nonEvaluees": "non évaluées",
+      "ecarts_sans_nc": "écarts"
     },
     "regles": {
       "titre": "Règles applicables groupées par famille",
@@ -205,7 +210,8 @@
         "tous": "Toutes",
         "ecart": "NC proposées",
         "a_confirmer": "Indéterminées",
-        "conforme": "Conformes"
+        "conforme": "Conformes",
+        "ecart_sans_nc": "Écarts"
       },
       "col": {
         "regle": "Règle",
@@ -227,7 +233,7 @@
       "evaluer": "Évaluer"
     },
     "verdict": {
-      "titre": "Verdict : {regle}",
+      "titre": "Verdict : {id} · {titre}",
       "statut": "Statut",
       "aucun": "— retirer le verdict",
       "gravite": "Gravité",
@@ -239,29 +245,27 @@
     },
     "creations": {
       "titre": "À créer après validation",
-      "nc": "Créer les {n} NC",
+      "nc": "Créer les NC | Créer la NC | Créer les {n} NC",
       "adr": "Rédiger l'ADR des points à trancher ({n})",
       "adr_cite": "ADR rédigée : {id}",
       "seance": "Prochaine revue : {titre}",
       "sans_seance": "Aucune revue planifiée.",
       "valider": "Valider l'évaluation",
-      "nc_creees": "{n} NC créées.",
-      "extension": "Les NC n'existent qu'avec l'extension Architecture."
+      "nc_creees": "Aucune NC créée. | 1 NC créée. | {n} NC créées."
     },
     "adr": {
       "titre": "ADR des points à trancher",
       "decideur": "Décideur",
       "seance": "Séance",
-      "sans_seance": "Sans séance",
       "valider": "Rédiger le brouillon",
       "annuler": "Annuler",
-      "aide": "Le brouillon cite l'évaluation ; il est inscrit à la séance choisie."
+      "aide": "Le brouillon cite l'évaluation ; il est inscrit à la séance choisie.",
+      "seance_aide": "Séances planifiées, retrouvées par leur date ; laisser vide pour ne pas inscrire l'ADR."
     },
     "non_applicables": {
       "titre": "Non applicables",
       "vide": "Aucune règle non applicable.",
       "raison": "{regle} : {raison}",
-      "sans_raison": "{regle}",
       "rendre": "Rendre applicable…"
     },
     "onglet": {
@@ -278,11 +282,12 @@
       "note": "{note} / 5",
       "sans_note": "—",
       "etat": {
-        "brouillon": "Brouillon",
-        "graphe_valide": "Graphe validé",
+        "graphe": "Brouillon",
+        "verdicts": "Graphe validé",
         "validee": "Validée"
       }
     },
-    "lecture": "Évaluation validée : lecture seule."
+    "lecture": "Évaluation validée : lecture seule.",
+    "fil_application": "{id} · {titre}"
   }
 }

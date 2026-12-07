@@ -58,7 +58,9 @@
   },
   "ecran": {
     "titre": "Technologies",
-    "sous_titre": "{n} technologies · {source} · {non} non positionnées",
+    "sous_titre": "{technologies} · {source} · {non}",
+    "technologies_n": "aucune technologie | 1 technologie | {n} technologies",
+    "non_positionnees_n": "aucune non positionnée | 1 non positionnée | {n} non positionnées",
     "source_synchro": "dates de endoflife.date, synchronisées le {le}",
     "source_jamais": "dates de endoflife.date, jamais synchronisées",
     "source_inactive": "synchronisation avec endoflife.date désactivée",
@@ -69,7 +71,7 @@
     "recherche": "Rechercher une technologie",
     "toutes": "toutes",
     "synchroniser": "Synchroniser avec endoflife.date",
-    "synchronise": "Synchronisation terminée : {n} produits lus.",
+    "synchronise": "Synchronisation terminée : aucun produit lu. | Synchronisation terminée : 1 produit lu. | Synchronisation terminée : {n} produits lus.",
     "creer": "+ Technologie",
     "kpi": {
       "technologies": "technologies",
@@ -105,7 +107,7 @@
       "titre": "Catalogue",
       "aide": "une ligne par technologie et version majeure ; clic pour le détail",
       "vide": "Aucune technologie ne correspond aux filtres.",
-      "lignes": "{n} lignes",
+      "lignes": "aucune ligne | 1 ligne | {n} lignes",
       "col": {
         "technologie": "Technologie",
         "version": "Version",
@@ -195,7 +197,12 @@
       "strategic": "admis, sans nouvel usage encouragé.",
       "tolerate": "plus de nouvel usage ; l'existant reste.",
       "decommission": "à sortir : écart si présent dans une stack."
-    }
+    },
+    "ligne": "{version} : {detail}",
+    "symbole": {
+      "virgule": ", "
+    },
+    "version_cycle": "{titre} {cycle}"
   },
   "filtre_fin": {
     "hors_support": "Hors support",

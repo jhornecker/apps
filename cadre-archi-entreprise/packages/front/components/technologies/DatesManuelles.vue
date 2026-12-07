@@ -29,13 +29,17 @@ const { date } = useFormat()
         v-for="m in manuelles"
         :key="`${m.technologie}:${m.cycle ?? ''}`"
       >
-        <b>{{ m.titre }}{{ m.cycle ? ` ${m.cycle}` : '' }}</b> :
-        <template v-if="m.etat === 'saisie'">
-          {{ m.motif ? t('technologie.ecran.manuelles.saisie', { date: date(m.finRetenue, 'mois'), motif: m.motif }) : t('technologie.ecran.manuelles.saisie_sans_motif', { date: date(m.finRetenue, 'mois') }) }}
-        </template>
-        <template v-else>
-          {{ t(`technologie.ecran.manuelles.${m.etat}`) }}
-        </template>
+        <i18n-t
+          keypath="technologie.ecran.ligne"
+          tag="span"
+        >
+          <template #version>
+            <b>{{ m.cycle ? t('technologie.ecran.version_cycle', { titre: m.titre, cycle: m.cycle }) : m.titre }}</b>
+          </template>
+          <template #detail>
+            {{ m.etat !== 'saisie' ? t(`technologie.ecran.manuelles.${m.etat}`) : m.motif ? t('technologie.ecran.manuelles.saisie', { date: date(m.finRetenue, 'mois'), motif: m.motif }) : t('technologie.ecran.manuelles.saisie_sans_motif', { date: date(m.finRetenue, 'mois') }) }}
+          </template>
+        </i18n-t>
         <button
           type="button"
           class="lien"

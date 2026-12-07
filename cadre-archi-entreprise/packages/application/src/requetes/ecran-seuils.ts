@@ -48,6 +48,8 @@ export const ApercuSeuils = z.strictObject({
   actuel: EffetSeuils,
   /** Effet des seuils saisis ; `null` si la saisie est refusée (voir `erreur`). */
   apercu: EffetSeuils.nullable(),
+  /** Écart de l'aperçu à l'actuel, indicateur par indicateur (« n (+d) » de la maquette 08) ; `null` avec l'aperçu. */
+  ecart: EffetSeuils.nullable(),
   erreur: z.strictObject({ chemin: z.string(), detail: z.string() }).nullable(),
 })
 export type ApercuSeuils = z.infer<typeof ApercuSeuils>
@@ -104,6 +106,11 @@ export const effetSeuils = (notations: readonly ReturnType<typeof notationDe>[],
   return e
 }
 
+const ecartEffets = (a: EffetSeuils, b: EffetSeuils): EffetSeuils => ({
+  haute: a.haute - b.haute, moyenne: a.moyenne - b.moyenne, basse: a.basse - b.basse,
+  sansPriorite: a.sansPriorite - b.sansPriorite, aRevoir: a.aRevoir - b.aRevoir, finProche: a.finProche - b.finProche,
+})
+
 /** Aperçu de l'effet des seuils saisis, avant d'enregistrer (maquette 08). Tout rôle reconnu (lecture). */
 export const apercuSeuilsNotation =
   (deps: DepsRequete & DepsSeuilsNotation) =>
@@ -117,9 +124,12 @@ export const apercuSeuilsNotation =
     const effet = (seuils: SeuilsNotation): EffetSeuils =>
       effetSeuils(applications.map((a) => notationDe(a, initiatives, aujourdhui, seuils, technologies, evaluations)), seuils, aujourdhui)
     const fusion = fusionnerSeuils(etat.seuils, saisie(entree))
+    const actuel = effet(etat.seuils)
+    const apercu = fusion.ok ? effet(fusion.valeur) : null
     return ok({
-      actuel: effet(etat.seuils),
-      apercu: fusion.ok ? effet(fusion.valeur) : null,
+      actuel,
+      apercu,
+      ecart: apercu === null ? null : ecartEffets(apercu, actuel),
       erreur: fusion.ok ? null : { chemin: fusion.erreur.code === 'validation' ? fusion.erreur.chemin : '', detail: fusion.erreur.code === 'validation' ? fusion.erreur.detail : 'valeur_invalide' },
     })
   }

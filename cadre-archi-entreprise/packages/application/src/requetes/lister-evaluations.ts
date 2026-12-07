@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
+import { EtapeEvaluation, etapeEvaluation } from './lire-evaluation.ts'
 import { Geste } from './notation-ecrans-sorties.ts'
 import { geste } from './notation-parc.ts'
 
@@ -10,6 +11,8 @@ export const ResumeEvaluation = z.strictObject({
   id: EvaId,
   titre: z.string(),
   statut: StatutEvaluation,
+  /** Étape (graphe à valider, verdicts, validée) : l'état affiché dans l'onglet. */
+  etape: EtapeEvaluation,
   creeLe: DateIso,
   grapheValideLe: DateIso.nullable(),
   valideeLe: DateIso.nullable(),
@@ -41,7 +44,7 @@ const evaluationsDe = async (deps: DepsRequete, application: string): Promise<Re
     evaluations
       .toSorted((a, b) => recente(b).localeCompare(recente(a)) || numeroEvaluation(b.id) - numeroEvaluation(a.id))
       .map((e) => ({
-        id: e.id, titre: e.titre, statut: e.statut, creeLe: e.creeLe, grapheValideLe: e.grapheValideLe, valideeLe: e.valideeLe, compteurs: compteursEvaluation(e, actives),
+        id: e.id, titre: e.titre, statut: e.statut, etape: etapeEvaluation(e), creeLe: e.creeLe, grapheValideLe: e.grapheValideLe, valideeLe: e.valideeLe, compteurs: compteursEvaluation(e, actives),
         creePar: e.creePar, note: noteDesVerdicts(e)?.note ?? null,
       })),
   )

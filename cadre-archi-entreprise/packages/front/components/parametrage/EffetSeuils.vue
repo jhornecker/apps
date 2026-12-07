@@ -1,42 +1,52 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Colonne } from '~/components/socle/Tableau.vue'
-import type { ApercuSeuilsApi } from '~/utils/seuils'
+import type { CouleurStatut } from '~/utils/statuts'
+import type { ApercuSeuilsApi, EffetSeuilsApi } from '~/utils/seuils'
 
-/** « Effet sur le parc avant d'enregistrer » : décomptes rendus par le serveur pour les seuils enregistrés et pour la saisie. */
+/**
+ * « Effet sur le parc avant d'enregistrer » (maquette 08) : pour chaque indicateur, le décompte avec les seuils saisis et son écart aux seuils
+ * enregistrés, « n (+d) ». Décomptes et écarts sont rendus par le serveur ; seul le signe passe par l'i18n.
+ */
 defineProps<{ apercu: ApercuSeuilsApi | null }>()
 const { t } = useI18n()
 const CLES = ['haute', 'moyenne', 'basse', 'sansPriorite', 'aRevoir', 'finProche'] as const
-const colonnes = computed<Colonne[]>(() => [
-  { cle: 'indicateur', libelle: t('parametrage.seuils.effet.colonne'), entete: true },
-  { cle: 'actuel', libelle: t('parametrage.seuils.effet.actuel'), aligne: 'droite' },
-  { cle: 'apres', libelle: t('parametrage.seuils.effet.apres'), aligne: 'droite' },
-])
-const lignes = (a: ApercuSeuilsApi) => CLES.map((c) => ({
-  cle: c, indicateur: t(`parametrage.seuils.effet.${c}`), actuel: a.actuel[c],
-  apres: a.apercu === null ? t('technologie.ecran.source.vide') : a.apercu[c], change: a.apercu !== null && a.apercu[c] !== a.actuel[c],
-}))
+const PASTILLES: Partial<Record<(typeof CLES)[number], CouleurStatut>> = { haute: 'ecart', moyenne: 'attente', basse: 'brouillon' }
+const valeur = (a: ApercuSeuilsApi, c: keyof EffetSeuilsApi): string => {
+  if (a.apercu === null || a.ecart === null) return t('parametrage.seuils.effet.indisponible', { n: a.actuel[c] })
+  const d = a.ecart[c]
+  if (d === 0) return String(a.apercu[c])
+  return t(d > 0 ? 'parametrage.seuils.effet.hausse' : 'parametrage.seuils.effet.baisse', { n: a.apercu[c], d: Math.abs(d) })
+}
 </script>
 
 <template>
   <Carte :titre="t('parametrage.seuils.effet.titre')">
-    <Tableau
+    <ul
       v-if="apercu"
-      :colonnes="colonnes"
-      :lignes="lignes(apercu)"
-      cle-ligne="cle"
-      :classe-ligne="(l) => (l['change'] ? 'change' : undefined)"
-      dense
+      class="effet"
+      aria-live="polite"
     >
-      <template #cell-apres="{ ligne }">
-        <span :data-cle="ligne['cle']">{{ ligne['apres'] }}</span>
-      </template>
-    </Tableau>
+      <li
+        v-for="c in CLES"
+        :key="c"
+        :class="{ change: apercu.ecart !== null && apercu.ecart[c] !== 0 }"
+      >
+        <Pill
+          v-if="PASTILLES[c]"
+          :couleur="PASTILLES[c] ?? 'brouillon'"
+          :libelle="t(`parametrage.seuils.effet.${c}`)"
+        />
+        <span v-else>{{ t(`parametrage.seuils.effet.${c}`) }}</span>
+        <b :data-cle="c">{{ valeur(apercu, c) }}</b>
+      </li>
+    </ul>
     <Chargement v-else />
   </Carte>
 </template>
 
 <style scoped>
-:deep(tr.change td:last-child) { font-weight: 700; color: var(--couleur-accent); }
+.effet { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; }
+.effet li { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; padding: 0.4rem 0; border-top: 1px solid var(--bordure); }
+.effet li:first-child { border-top: 0; }
+.effet .change b { color: var(--couleur-accent); }
 </style>

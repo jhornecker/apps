@@ -16,7 +16,7 @@ describe('lireEcranTechnologies (F10)', () => {
     const e = r.valeur
     expect(e.groupes.map((g) => g.categorie)).toEqual(['socle_execution', 'base_de_donnees', 'systeme', 'integration_plateforme', 'framework', 'progiciel', 'autre'])
     expect(e.compteurs.parPosition).toEqual({ invest: 3, strategic: 3, tolerate: 4, decommission: 3 })
-    expect(e.changements.map((c) => `${c.titre} ${c.cycle}:${c.aRevoir.join(',')}`)).toEqual(['Node.js 22:APP-002', 'Windows Server 2016:', 'PostgreSQL 17:'])
+    expect(e.changements.map((c) => `${c.titre} ${c.cycle}:${c.aRevoir.map((a) => a.id).join(',')}`)).toEqual(['Node.js 22:APP-002', 'Windows Server 2016:', 'PostgreSQL 17:'])
     expect(e.nouvellesVersions).toEqual([{ technologie: 'TEC-002', titre: 'PostgreSQL', cycle: '18' }])
     expect(e.manuelles.map((x) => `${x.titre}:${x.cycle ?? '-'}:${x.etat}:${x.produitPropose ?? '-'}`)).toEqual([
       'GED documentaire:7:saisie:ged-documentaire', 'Kafka:3:sans_calendrier:kafka', 'Kubernetes managé:-:a_saisir:kubernetes-manage', 'Progiciel ERP:6:saisie:progiciel-erp', 'Vue:3:sans_calendrier:-',
@@ -68,7 +68,7 @@ describe('lireEvaluation : gestes et créations (F11)', () => {
     const m = await mondeL5()
     const r = await lireEvaluation(m.deps)({ id: 'EVA-002' })
     if (!r.ok) throw new Error('lecture')
-    expect(r.valeur.creations).toEqual({ nc: 2, questions: 3, prochaineSeance: { id: 'REV-2026-12', titre: 'Design authority du 17/12/2026', date: '2026-12-17' } })
+    expect(r.valeur.creations).toEqual({ nc: 2, questions: 3, points: 6, prochaineSeance: { id: 'REV-2026-12', titre: 'Design authority du 17/12/2026', date: '2026-12-17' } })
     const regles = r.valeur.familles.flatMap((f) => f.regles)
     // REG-DON-01 a déjà sa NC ; REG-SEC-01 s'appuie sur e5, échange laissé en question : indéterminée.
     expect(regles.filter((x) => x.ncACreer).map((x) => x.id)).toEqual(['REG-INT-01', 'REG-INT-03'])
@@ -76,11 +76,17 @@ describe('lireEvaluation : gestes et créations (F11)', () => {
     const i = r.valeur.schemas.c2?.liens.findIndex((l) => l.libelle === 'Créer la commande') ?? -1
     expect(r.valeur.traits.c2?.[i]).toEqual({ mode: 'api_synchrone', enQuestion: true })
     expect(r.valeur.gestes.modifierGraphe).toEqual({ permis: false, raison: 'graphe_valide' })
-    expect(r.valeur.gestes.creerNc.permis).toBe(true)
+    expect(r.valeur.gestes.creerNc?.permis).toBe(true)
+    expect(r.valeur.gestes.noterArchitecture).toEqual({ permis: true, raison: null })
+    expect(r.valeur.architecture?.application).toBe('APP-002')
+    expect(r.valeur.sources.nombre).toBe(r.valeur.sources.citees.length + 1)
+    // Sans l'extension Architecture : aucun geste ni compteur de NC (M1, aucune trace à l'écran).
     const sansArchi = await lireEvaluation({ ...m.deps, extensions: [] })({ id: 'EVA-002' })
-    expect(sansArchi.ok && sansArchi.valeur.gestes.creerNc).toEqual({ permis: false, raison: 'extension_inactive' })
+    expect(sansArchi.ok && sansArchi.valeur.gestes.creerNc).toBeNull()
+    expect(sansArchi.ok && sansArchi.valeur.creations.nc).toBeNull()
     const l = await lireEvaluation(lecteur(m))({ id: 'EVA-002' })
     expect(l.ok && l.valeur.gestes.validerEvaluation).toEqual({ permis: false, raison: 'role' })
+    expect(l.ok && l.valeur.gestes.noterArchitecture).toEqual({ permis: false, raison: 'role' })
   })
 })
 
@@ -88,7 +94,7 @@ describe('lireOngletEvaluations (F11, RG-VEV-01)', () => {
   it('liste datée (auteur, compteurs) et geste « Nouvelle évaluation » selon le rôle', async () => {
     const m = await mondeL5()
     const r = await lireOngletEvaluations(m.deps)({ id: 'APP-002' })
-    expect(r.ok && r.valeur.evaluations.map((e) => `${e.id}:${e.creePar}:${e.note ?? '-'}`)).toEqual(['EVA-001:a.durand:-', 'EVA-002:a.durand:-'])
+    expect(r.ok && r.valeur.evaluations.map((e) => `${e.id}:${e.etape}:${e.creePar}:${e.note ?? '-'}`)).toEqual(['EVA-001:graphe:a.durand:-', 'EVA-002:verdicts:a.durand:-'])
     expect(r.ok && r.valeur.gestes.lancer.permis).toBe(true)
     const l = await lireOngletEvaluations(lecteur(m))({ id: 'APP-002' })
     expect(l.ok && l.valeur.gestes.lancer).toEqual({ permis: false, raison: 'role' })
@@ -116,6 +122,7 @@ describe('écran des seuils (maquette 08)', () => {
     expect(r.valeur.actuel).toMatchObject({ haute: 2, moyenne: 1, basse: 1 })
     expect(r.valeur.apercu).toMatchObject({ haute: 1, moyenne: 2 })
     expect((r.valeur.apercu?.aRevoir ?? 0) >= r.valeur.actuel.aRevoir).toBe(true)
+    expect(r.valeur.ecart?.aRevoir).toBe((r.valeur.apercu?.aRevoir ?? 0) - r.valeur.actuel.aRevoir)
     expect((r.valeur.apercu?.finProche ?? 0) >= r.valeur.actuel.finProche).toBe(true)
     const ko = await apercuSeuilsNotation(m.deps)({ utilisateursMoyenne: '5000' })
     expect(ko.ok && [ko.valeur.apercu, ko.valeur.erreur?.detail]).toEqual([null, 'seuils_incoherents'])
