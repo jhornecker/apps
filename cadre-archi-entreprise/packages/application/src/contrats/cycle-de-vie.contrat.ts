@@ -15,12 +15,15 @@ export const REPONSES_CONTRAT_CYCLE_DE_VIE: Readonly<Record<string, unknown>> = 
   invalide: [{ cycle: '22', eol: '2027-13-45' }],
 }
 
-/** Fabrique un adaptateur actif servant `reponses` (un produit absent n'existe pas à la source). */
-export type FabriqueSourceCycleDeVie = (reponses: Readonly<Record<string, unknown>>) => SourceCycleDeVie
+/** Liste officielle fictive (UX-E10-F15), au format de `GET /api/all.json`. */
+export const PRODUITS_CONTRAT: readonly string[] = ['redis', 'nodejs', 'postgresql', 'apache-tomcat']
+
+/** Fabrique un adaptateur actif servant `reponses` (un produit absent n'existe pas à la source) et la liste `produits`. */
+export type FabriqueSourceCycleDeVie = (reponses: Readonly<Record<string, unknown>>, produits: readonly string[]) => SourceCycleDeVie
 
 export const contratSourceCycleDeVie = (nom: string, creer: FabriqueSourceCycleDeVie): void => {
   describe(`contrat SourceCycleDeVie · ${nom}`, () => {
-    const source = creer(REPONSES_CONTRAT_CYCLE_DE_VIE)
+    const source = creer(REPONSES_CONTRAT_CYCLE_DE_VIE, PRODUITS_CONTRAT)
 
     it('est active et rend les versions traduites et validées', async () => {
       expect(source.actif).toBe(true)
@@ -37,6 +40,12 @@ export const contratSourceCycleDeVie = (nom: string, creer: FabriqueSourceCycleD
     it('produit absent : produit_inconnu ; réponse hors schéma : reponse_invalide (rejetée entière)', async () => {
       expect(await source.lireProduit('absent')).toEqual({ ok: false, erreur: 'produit_inconnu' })
       expect(await source.lireProduit('invalide')).toEqual({ ok: false, erreur: 'reponse_invalide' })
+    })
+
+    it('UX-E10-F15 : liste officielle triée, à jour', async () => {
+      const r = await source.listerProduits()
+      expect(r.ok && r.valeur.produits).toEqual(['apache-tomcat', 'nodejs', 'postgresql', 'redis'])
+      expect(r.ok && r.valeur.ancienne).toBe(false)
     })
   })
 }

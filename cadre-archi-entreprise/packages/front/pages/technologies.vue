@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
+import BlocRattachement from '~/components/technologies/BlocRattachement.vue'
 import AideTechnologies from '~/components/technologies/AideTechnologies.vue'
 import CatalogueTechnologies from '~/components/technologies/CatalogueTechnologies.vue'
 import DatesManuelles from '~/components/technologies/DatesManuelles.vue'
@@ -32,7 +33,9 @@ const sousTitre = (e: EcranTechnologiesApi | null): string | undefined => {
     : s.derniere ? t('technologie.ecran.source_synchro', { le: d(new Date(s.derniere.le), 'heure') }) : t('technologie.ecran.source_jamais')
   const n = e.compteurs.technologies
   const non = e.compteurs.nonPositionnees
-  return t('technologie.ecran.sous_titre', { technologies: t('technologie.ecran.technologies_n', { n }, n), source, non: t('technologie.ecran.non_positionnees_n', { n: non }, non) })
+  const base = t('technologie.ecran.sous_titre', { technologies: t('technologie.ecran.technologies_n', { n }, n), source, non: t('technologie.ecran.non_positionnees_n', { n: non }, non) })
+  const nr = e.rattachement.compteurs.nonRattachees
+  return nr === 0 ? base : t('technologie.ecran.sous_titre_rattachement', { base, non: t('technologie.ecran.rattachement.non_rattachees', { n: nr }, nr) })
 }
 const ecranDefini = (): void => definirEcran({ titre: t('technologie.ecran.titre'), fil: [{ libelle: t('navigation.technologies') }], sousTitre: sousTitre(ecran.value) })
 ecranDefini()
@@ -50,7 +53,7 @@ const charger = async (): Promise<void> => {
     if (moi === numero) etat.value = 'erreur'
   }
 }
-watch(() => [criteres.value['categorie'], criteres.value['position'], criteres.value['fin'], criteres.value['q'], criteres.value['tri'], criteres.value['sens']].join('|'), charger, { immediate: true })
+watch(() => [criteres.value['categorie'], criteres.value['position'], criteres.value['fin'], criteres.value['q'], criteres.value['tri'], criteres.value['sens'], criteres.value['rattachement']].join('|'), charger, { immediate: true })
 const aller = (maj: Record<string, string | undefined>): void => {
   void navigateTo({ query: { ...criteres.value, ...maj } }, { replace: true })
 }
@@ -76,6 +79,7 @@ const kpis = computed(() => {
     { cle: 'non', valeur: c.nonPositionnees, libelle: t('technologie.ecran.kpi.non_positionnees'), ton: '' },
     { cle: 'eol', valeur: c.dates.endoflife, libelle: t('technologie.ecran.kpi.endoflife'), ton: '' },
     { cle: 'main', valeur: c.dates.manuelle, libelle: t('technologie.ecran.kpi.manuelle'), ton: 'tolerate' },
+    { cle: 'rattachement', valeur: ecran.value?.rattachement.compteurs.nonRattachees ?? 0, libelle: t('technologie.ecran.kpi.non_rattachees'), ton: ecran.value?.rattachement.liste.etat === 'libre' ? '' : 'tolerate' },
   ]
 })
 </script>
@@ -124,10 +128,28 @@ const kpis = computed(() => {
         :key="k.cle"
         :class="k.ton"
       >
-        <b>{{ k.valeur }}</b> {{ k.libelle }}
+        <button
+          v-if="k.cle === 'rattachement' && k.valeur > 0"
+          type="button"
+          class="kpi-lien"
+          :aria-label="t('technologie.ecran.rattachement.filtrer', { n: k.valeur }, k.valeur)"
+          :aria-pressed="criteres['rattachement'] === 'non_rattachee'"
+          @click="aller({ rattachement: criteres['rattachement'] === 'non_rattachee' ? undefined : 'non_rattachee' })"
+        >
+          <b>{{ k.valeur }}</b> {{ k.libelle }}
+        </button>
+        <template v-else>
+          <b>{{ k.valeur }}</b> {{ k.libelle }}
+        </template>
       </li>
     </ul>
     <SourceDates :ecran="ecran" />
+    <BlocRattachement
+      :bloc="ecran.rattachement"
+      :rattacher="ecran.gestes.rattacher"
+      @change="charger"
+      @ouvrir="(id) => aller({ tec: id })"
+    />
     <section
       v-if="ecran.alerte.versions > 0"
       class="alerte"
@@ -191,6 +213,8 @@ const kpis = computed(() => {
 .message { margin: 0; color: var(--texte-secondaire); font-size: 0.86rem; }
 .kpis { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
 .kpis li { padding: 0.5rem 0.9rem; font-size: 0.86rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.kpi-lien[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
+.kpi-lien { padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline dotted; }
 .kpis b { font-size: 1.15rem; margin-right: 0.25rem; }
 .kpis .invest { color: color-mix(in srgb, var(--statut-conforme) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
 .kpis .strategic { color: color-mix(in srgb, var(--couleur-accent) 70%, var(--texte)); }

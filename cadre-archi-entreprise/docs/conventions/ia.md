@@ -42,3 +42,12 @@ Les documents et transcriptions sont passés comme **données délimitées**. Le
 - `evaluer_regles` (F13, prompt v2) : graphe validé requis ; une règle hors liste ou en double, un appui inconnu sont des refus du schéma (`sortieEvaluerReglesPour`), tracés `sortie_invalide`, et rejettent la sortie entière ; une preuve introuvable passe le verdict à `a_confirmer` sans preuve. La note d'architecture proposée (`architecture` : note, motif, citations vérifiées) va aux propositions de notation de l'application (critère `architecture`), jamais directement à la note. Retenir ne touche jamais une règle déjà tranchée.
 - Jeu de calibrage : `CALIBRAGE_NOTATION` (trois applications fictives), rejoué par `AssistantFactice.calibrage()` en CI, confronté au modèle configuré par `pnpm --filter @cadre/api calibrer:notation` (hors CI).
 - Mode dégradé : gestes `assistant` désactivés avec la raison `assistant_inactif` ; la saisie manuelle et l'import restent entiers.
+
+## Niveaux de modèle (UX-E10-F16)
+
+- Trois niveaux, choisis **par le code** pour chaque usage (`NIVEAU_USAGE`, port `assistant.ts` ; un usage sans niveau ne compile pas) et réglés **par déploiement** : `CADRE_ASSISTANT_MODELE_SIMPLE`, `CADRE_ASSISTANT_MODELE_ORCHESTRATION`, `CADRE_ASSISTANT_MODELE_ANALYSE`.
+- Répartition : `simple` (rédaction courte : `brouillon_adr`, `rediger_arbitrage`, `rediger_priorisation`, `rediger_lissage`, `lissage_campagne`, `dossier`, `dossier_porte`, `complexite`, `jurisprudence`, `qualifier_adherence`) ; `orchestration` (`conversation`, `extraction`, `transcription`) ; `analyse` (`qualification`, `noter_application`, `evaluer_regles`, `proposer_classement`, `schema`). Un changement de niveau est un choix visible en revue : la répartition est figée par `niveaux-modele.test.ts`.
+- **Repli** : une variable de niveau vide ou absente retombe sur `CADRE_ASSISTANT_MODELE`, qui reste obligatoire (`modele_absent` sinon). Sans réglage de niveau, le comportement est celui d'avant (un seul modèle).
+- Un seul fournisseur, une seule clé et une seule URL pour les trois niveaux ; délai, jetons et réflexion communs. Le nom de modèle n'est pas validé : un nom inconnu échoue à l'appel (`assistant_erreur`, statut HTTP journalisé).
+- Le chat (`creerConversationnel`) utilise le niveau `orchestration`. Le journal de démarrage `assistant_actif` porte `modeles` (les trois), jamais la clé ni l'URL. La trace d'un appel garde le modèle réellement servi, sans champ `niveau`.
+- Le jeu de calibrage (`calibrer:notation`) s'exécute sur le niveau `analyse`.

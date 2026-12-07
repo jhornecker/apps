@@ -267,6 +267,18 @@ describe('CampagneCapacitaire (F18) et lissage', () => {
     expect((await monter('edition', capacitaire(false))).w.find('[data-testid="proposer-lissage"]').exists()).toBe(false)
     expect((await monter('edition')).w.find('[data-testid="proposer-lissage"]').exists()).toBe(true)
   })
+  it('UX-E12-L2 `lectureSeule` : ni lissage, même en édition ; les initiatives du panneau ne sont plus des boutons ; sans la prop, inchangé', async () => {
+    fixerMode('edition')
+    installer({ '/roadmap-capacitaire': capacitaire() })
+    const w = mount(CampagneCapacitaire, { props: { exercice: 'EXE-2027', campagne: 'EXE-2027-T1', libelle, version: 0, lectureSeule: true }, global, attachTo: document.body })
+    await flushPromises()
+    expect(w.find('[data-testid="proposer-lissage"]').exists()).toBe(false)
+    const ini = w.get('[data-testid="panneau-capacite"] [data-fiche="INI-001"]')
+    expect(ini.element.tagName).toBe('SPAN')
+    await ini.trigger('click')
+    expect(w.emitted('ouvrir')).toBeUndefined()
+    expect((await monter('edition')).w.find('[data-testid="proposer-lissage"]').exists()).toBe(true)
+  })
   it('la proposition est affichée sans aucune écriture ; « Abandonner » ne change rien', async () => {
     const { w, ecritures } = await monter('edition', capacitaire(), { 'POST commandes/proposerLissageCampagne': PROPOSITION })
     await w.get('[data-testid="proposer-lissage"]').trigger('click')

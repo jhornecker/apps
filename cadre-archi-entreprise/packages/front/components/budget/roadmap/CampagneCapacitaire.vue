@@ -17,7 +17,8 @@ import { partiesTrimestre } from '~/utils/trimestres'
  * capacité totale ; panneau de détail à droite (besoin / capacité par portefeuille, message, initiatives qui ouvrent la fiche), ouvert au départ sur le premier
  * trimestre de la campagne ; ligne de lecture ; tableaux en ETP arrondis. Le lissage reste en édition, si le serveur l'annonce. Aucune règle ici.
  */
-const props = defineProps<{ exercice: string; campagne: string | null; libelle: (code: string) => string; version: number }>()
+/** UX-E12-L2 : `lectureSeule` (Roadmap) masque le lissage et rend les initiatives du panneau non ouvrables ; sans elle, rien ne change dans Planifier. */
+const props = withDefaults(defineProps<{ exercice: string; campagne: string | null; libelle: (code: string) => string; version: number; lectureSeule?: boolean }>(), { lectureSeule: false })
 const emit = defineEmits<{ ouvrir: [id: string]; modifie: [] }>()
 const { t } = useI18n()
 const api = useApi()
@@ -72,7 +73,7 @@ const lecture = computed(() => donnees.value?.lecture)
     />
     <template v-else>
       <div
-        v-if="edition && donnees.droits.lisser"
+        v-if="edition && donnees.droits.lisser && !lectureSeule"
         class="outils"
       >
         <LissageCampagne
@@ -100,6 +101,7 @@ const lecture = computed(() => donnees.value?.lecture)
             :index="index"
             :libelle-trimestre="colonne.libelle"
             :nom="nom"
+            :lecture-seule="lectureSeule"
             @ouvrir="(id) => emit('ouvrir', id)"
           />
         </template>

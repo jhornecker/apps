@@ -182,6 +182,14 @@ describe('lireRoadmapVues avec Budget : un exercice', () => {
     expect(v.bandes.find((b) => b.code === 'data')?.lignes.map((l) => [l.initiative, l.situation])).toEqual([['INI-015', 'non_retenue']])
   })
 
+  it('une initiative sans sous-enveloppes est « non retenue » (RG-RMP-07) : masquée par défaut, visible sur demande', async () => {
+    const m = monde(); await jeuBudget(m)
+    await m.poser(ini('INI-020', 'digital', { demarrage: '2027-T2', statutBudget: 'qualifiee' }))
+    const lignes = (v: Awaited<ReturnType<typeof lire>>) => v.bandes.flatMap((b) => b.lignes).filter((l) => l.initiative === 'INI-020').map((l) => l.situation)
+    expect(lignes(await lire(m, {}, ['budget']))).toEqual([])
+    expect(lignes(await lire(m, { nonRetenues: true }, ['budget']))).toEqual(['non_retenue'])
+  })
+
   it('même début que la grille de la campagne (debutEffectif) pour une initiative datée', async () => {
     const m = monde(); await jeuBudget(m)
     const v = await lire(m, {}, ['budget'])

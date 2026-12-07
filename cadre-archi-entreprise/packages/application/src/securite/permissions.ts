@@ -226,6 +226,9 @@ export const PERMISSIONS = {
   // Référentiel des technologies et endoflife.date (UX-E10-L2) : lecture ouverte, écriture et synchronisation réservées à l'architecte
   creerTechnologie: ARCHITECTE,
   modifierTechnologie: ARCHITECTE,
+  // UX-E10-F15 : rattachement à endoflife.date (architecte) ; recherche des produits ouverte à tout rôle reconnu
+  rattacherTechnologie: ARCHITECTE,
+  rechercherProduitsEndoflife: TOUS,
   enregistrerVersion: ARCHITECTE,
   positionnerVersion: ARCHITECTE,
   retirerVersion: ARCHITECTE,

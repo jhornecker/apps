@@ -94,7 +94,8 @@ try {
     // Seuils de la notation des applications (UX-E10) : `parametrage/notation.yaml`, défauts du domaine si absent
     seuilsNotation: new ParametrageNotationFichiers(configuration.racineReferentiel),
     // endoflife.date (UX-E10-F05) : désactivable (`CADRE_ENDOFLIFE=inactif`, aucun appel ne part) ; journal `parametrage/synchronisation-technologies.yaml`
-    sourceCycleDeVie: creerSourceCycleDeVie(configuration.endoflife),
+    // UX-E10-F15 : horloge injectée pour le cache de la liste des produits (24 h, nouvel essai après 15 min).
+    sourceCycleDeVie: creerSourceCycleDeVie({ ...configuration.endoflife, horloge: horlogeSysteme }),
     journalSynchronisation: new JournalSynchronisationFichiers(configuration.racineReferentiel),
     cliches: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'cliches', Cliche),
     journalTechnique: journal,

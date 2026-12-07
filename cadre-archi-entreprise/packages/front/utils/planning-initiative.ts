@@ -1,17 +1,12 @@
-import { estTrimestre, fenetreDepuisAnnee, indexTrimestre, trimestreDeDate, trimestreDepuisIndex } from '~/utils/trimestres'
+import { estTrimestre, fenetreDepuisAnnee, indexTrimestre, trimestreDepuisIndex } from '~/utils/trimestres'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
 
 /**
- * Planning d'une initiative (onglet « Planning ») : les lots se **succèdent** dans l'ordre, chacun pour sa taille en trimestres
- * (celle du lot, sinon un trimestre), à partir de la date souhaitée de l'initiative (à défaut le trimestre
- * courant). Aucune date de scénario ici : c'est une lecture d'ordre et de durée, jamais un engagement. Fonctions pures.
+ * Planning d'une initiative (onglet « Planning ») : au repos, chaque lot est dessiné à la période que le serveur sert ; seul l'aperçu d'un tirage
+ * est calculé ici. Aucune date de scénario : une lecture d'ordre et de durée, jamais un engagement. Fonctions pures.
  */
 export const DUREE_PAR_DEFAUT = 1
 export const NB_TRIMESTRES = 8
-
-/** Début du planning : la date souhaitée de l'initiative si elle est valide, sinon le trimestre du jour. */
-export const departPlanning = (dateSouhaitee: string | null | undefined, aujourdhui: string): string =>
-  estTrimestre(dateSouhaitee) ? dateSouhaitee : (trimestreDeDate(aujourdhui) ?? '2026-T1')
 
 /**
  * Fenêtre de 8 trimestres : les deux années qui commencent à l'année du départ (comme toutes les timelines), ou à celle du plus ancien
@@ -35,29 +30,46 @@ export const anneesDisponibles = (depart: string, lots: readonly { debut: string
   return Array.from({ length: maxi - mini + 1 }, (_, i) => mini + i)
 }
 
-export type LotEntree = { id: string; titre: string; statut: string; dureeTrimestres: number | null }
-export type LotPlace = { id: string; titre: string; statut: string; debut: string; duree: number; fin: string }
+/** Lot tel que l'onglet le reçoit du serveur (`GET /objets/:id/lots`) : `periode` est le trimestre effectif (daté ou « à la suite »). */
+export type LotEntree = { id: string; titre: string; statut: string; dureeTrimestres: number | null; demarrage?: string | null | undefined; periode?: { debut: string; fin: string } | null | undefined }
+/** Lot placé pour le dessin ; `debut` et `fin` nuls : lot « à dater », sans barre. */
+export type LotPlace = { id: string; titre: string; statut: string; debut: string | null; duree: number; fin: string | null }
+
+/** Durée en trimestres d'une période (`debut` et `fin` inclus). */
+export const dureeDePeriode = (p: { debut: string; fin: string }): number => Math.max(1, indexTrimestre(p.fin) - indexTrimestre(p.debut) + 1)
+
+/** Au repos : chaque lot à la période que le serveur sert ; sans période, il est « à dater ». Les lots abandonnés n'y figurent pas. */
+export const placementsServis = (lots: readonly LotEntree[]): readonly LotPlace[] =>
+  lots.filter((l) => l.statut !== 'abandonne').map((l) => ({
+    id: l.id, titre: l.titre, statut: l.statut, debut: l.periode?.debut ?? null, fin: l.periode?.fin ?? null,
+    duree: l.periode ? dureeDePeriode(l.periode) : (l.dureeTrimestres ?? DUREE_PAR_DEFAUT),
+  }))
 
 /**
- * Les lots dans l'ordre reçu, mis bout à bout : chacun commence le trimestre qui suit la fin du précédent. Un lot sans taille vaut un trimestre ;
- * la taille de l'initiative est la somme de ses lots (règle du serveur : elle ne sert plus de valeur par défaut aux lots).
+ * Pendant un tirage seulement (reproduit `placementsDeInitiative`) : `decalage` trimestres de plus pour l'initiative (les lots datés non livrés suivent,
+ * les autres se placent à la suite du curseur ; sans démarrage, un lot non ancré est « à dater ») et `durees` en cours de réglage par lot.
+ * Au relâcher la commande part et la relecture du serveur fait foi.
  */
-export const sequenceLots = (lots: readonly LotEntree[], depart: string): readonly LotPlace[] => {
-  let courant = indexTrimestre(depart)
-  return lots.map((l) => {
-    const duree = l.dureeTrimestres ?? DUREE_PAR_DEFAUT
-    const place = { id: l.id, titre: l.titre, statut: l.statut, debut: trimestreDepuisIndex(courant), duree, fin: trimestreDepuisIndex(courant + duree - 1) }
-    courant += duree
-    return place
+export const apercuPlacements = (lots: readonly LotEntree[], demarrage: string | null, decalage: number, durees: Readonly<Record<string, number>> = {}): readonly LotPlace[] => {
+  let curseur: number | null = demarrage === null ? null : indexTrimestre(demarrage) + decalage
+  return lots.filter((l) => l.statut !== 'abandonne').map((l) => {
+    const duree = durees[l.id] ?? l.dureeTrimestres ?? DUREE_PAR_DEFAUT
+    const date = l.demarrage ?? null
+    const ancre = date === null ? null : indexTrimestre(date) + (l.statut === 'livre' || demarrage === null ? 0 : decalage)
+    const debut = ancre ?? curseur
+    if (debut === null) return { id: l.id, titre: l.titre, statut: l.statut, debut: null, fin: null, duree }
+    curseur = debut + duree
+    return { id: l.id, titre: l.titre, statut: l.statut, debut: trimestreDepuisIndex(debut), fin: trimestreDepuisIndex(debut + duree - 1), duree }
   })
 }
 
-/** Enveloppe de l'initiative : du début du premier lot à la fin du dernier ; `null` sans lot. */
+/** Enveloppe de l'initiative : du plus tôt des débuts au plus tard des fins des lots placés ; `null` sans lot placé. */
 export const enveloppe = (lots: readonly LotPlace[]): { debut: string; duree: number; fin: string } | null => {
-  const premier = lots[0]
-  const dernier = lots.at(-1)
-  if (premier === undefined || dernier === undefined) return null
-  return { debut: premier.debut, duree: indexTrimestre(dernier.fin) - indexTrimestre(premier.debut) + 1, fin: dernier.fin }
+  const places = lots.flatMap((l) => (l.debut === null || l.fin === null ? [] : [{ debut: indexTrimestre(l.debut), fin: indexTrimestre(l.fin) }]))
+  if (places.length === 0) return null
+  const debut = Math.min(...places.map((p) => p.debut))
+  const fin = Math.max(...places.map((p) => p.fin))
+  return { debut: trimestreDepuisIndex(debut), duree: fin - debut + 1, fin: trimestreDepuisIndex(fin) }
 }
 
 /** Un autre projet lié à l'un des lots : sa période (celle du scénario affiché, si elle existe) et le sens du lien. */
@@ -106,9 +118,6 @@ export const lignesExternes = (externes: readonly Externe[]): readonly { cle: st
   for (const e of externes) if (!vues.has(e.cle)) vues.set(e.cle, { cle: e.cle, initiative: e.initiative, titre: e.titre, periode: e.periode })
   return [...vues.values()]
 }
-
-/** Durée en trimestres d'une période (`debut` et `fin` inclus). */
-export const dureeDePeriode = (p: { debut: string; fin: string }): number => Math.max(1, indexTrimestre(p.fin) - indexTrimestre(p.debut) + 1)
 
 /** Durée après un déplacement du bord droit : en trimestres entiers (arrondi), bornée de 1 à 40. */
 export const dureeApresRedimensionnement = (depart: number, deplacementPx: number, largeurTrimestrePx: number): number => {

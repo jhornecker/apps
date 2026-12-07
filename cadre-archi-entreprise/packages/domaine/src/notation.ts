@@ -386,9 +386,9 @@ export const signauxLivraison = (app: string, initiatives: readonly InitiativeLi
 const sansVidesNiFaux = (o: Record<string, unknown>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== false))
 
-/** UX-E10-F04 : technologie sans produit, versions sans leurs clés nulles ou fausses (`lts`, `sansCalendrier`), y compris dans `valeurSource`. */
+/** UX-E10-F04, F15 : technologie sans produit ni suivi manuel, versions sans leurs clés nulles ou fausses (`lts`, `sansCalendrier`), y compris dans `valeurSource`. */
 const sansTechnologieVide = (entete: Record<string, unknown>): Record<string, unknown> => {
-  const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !(k === 'produitEndoflife' && v === null)))
+  const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !((k === 'produitEndoflife' || k === 'suiviEndoflife') && v === null)))
   if (Array.isArray(garde['versions'])) {
     garde['versions'] = garde['versions'].map((v: unknown) => {
       if (v === null || typeof v !== 'object') return v

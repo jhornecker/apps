@@ -33,7 +33,7 @@ En tant que tout rôle, je veux consulter la roadmap qui résulte des arbitrages
 ## Critères d'acceptation
 
 - [ ] Fidèle aux écrans 2, 3, 3b, 3c et 5 de la maquette (sans les encadrés « Ce qui change »).
-- [ ] Aucun bouton d'écriture, pour aucun rôle (test de composant).
+- [x] Aucun bouton d'écriture, pour aucun rôle (test de composant).
 - [ ] La même initiative montre la même date dans la grille de la campagne et sur la Roadmap.
 - [ ] Sans Budget : ordre par priorité, aucune trace de l'extension. Sans Capacité : Capacitaire réduit au tableau des équipes.
 - [ ] Export pptx de la vision simple : pytest qui vérifie les titres et le nombre de barres.

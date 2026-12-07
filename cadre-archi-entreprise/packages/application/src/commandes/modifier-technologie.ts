@@ -1,6 +1,9 @@
 import { CategorieTechnologie, err, ok, ProduitEndoflife, type Result, type Technologie } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
+import type { DepsSeuilsNotation } from '../requetes/notation.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { listeProduits, validerProduit } from './produits-endoflife.ts'
+import type { DepsCycleDeVie } from './synchroniser-technologies.ts'
 
 export type EntreeModifierTechnologie = {
   id: string
@@ -10,9 +13,11 @@ export type EntreeModifierTechnologie = {
   produitEndoflife?: string | null | undefined
 }
 
-/** Modifie le nom, la catégorie ou le produit endoflife.date d'une technologie active (UX-E10-F04, RG-TEC-11) : architecte. Sans changement, rien n'est écrit. */
+/** Modifie le nom, la catégorie ou le produit endoflife.date d'une technologie active (UX-E10-F04, RG-TEC-11) : architecte. Sans changement, rien n'est écrit.
+ * UX-E10-F15 : un produit qui change est validé contre la liste officielle (N15-4) ; un produit égal à l'actuel n'est jamais revalidé (RG-RAT-05) ;
+ * poser un produit efface `manuel` (N15-5). */
 export const modifierTechnologie =
-  (deps: DepsEcriture) =>
+  (deps: DepsEcriture & DepsCycleDeVie & DepsSeuilsNotation) =>
   async (entree: EntreeModifierTechnologie): Promise<Result<Technologie, ErreurCommande>> => {
     const acces = autoriser(deps, 'modifierTechnologie', entree.id)
     if (!acces.ok) return acces
@@ -32,6 +37,15 @@ export const modifierTechnologie =
       const p = entree.produitEndoflife === null ? null : ProduitEndoflife.safeParse(entree.produitEndoflife)
       if (p !== null && !p.success) return err(validation('produitEndoflife', 'valeur_invalide'))
       champs.produitEndoflife = p === null ? null : p.data
+      if (p !== null) {
+        // RG-RAT-05 : seul un produit qui change est validé contre la liste (lue hors du verrou : un appel réseau ne le tient pas).
+        const actuel = await charger(deps.depot, entree.id, 'technologie')
+        if (actuel.ok && actuel.valeur.produitEndoflife !== p.data) {
+          const valide = validerProduit(await listeProduits(deps)(), p.data)
+          if (!valide.ok) return valide
+        }
+        champs.suiviEndoflife = null
+      }
     }
     return enEcriture(async () => {
       const lu = await charger(deps.depot, entree.id, 'technologie')

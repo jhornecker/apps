@@ -100,6 +100,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireCorrespondancesStack: (c) => c.lireCorrespondancesStack({ id: objets.application().id }),
   lireSynchronisationTechnologies: (c) => c.lireSynchronisationTechnologies(),
   lireEcranTechnologies: (c) => c.lireEcranTechnologies({}),
+  rechercherProduitsEndoflife: (c) => c.rechercherProduitsEndoflife({ nom: 'Node.js', q: 'nod' }),
   lireEcranSeuils: (c) => c.lireEcranSeuils(),
   apercuSeuilsNotation: (c) => c.apercuSeuilsNotation({}),
   lireNoteArchitecture: (c) => c.lireNoteArchitecture({ id: objets.application().id }),

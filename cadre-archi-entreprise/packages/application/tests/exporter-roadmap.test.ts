@@ -32,7 +32,7 @@ describe('exporterRoadmap : vision simple par le port RenduDocuments', () => {
         { genre: 'priorite', code: 'p1', libelle: null, lignes: [{ initiative: 'INI-009', titre: 'Initiative INI-009', teinte: 1, debut: '2027-T3', duree: 2, situation: null, dependancesNonTenues: 1 }] },
         { genre: 'priorite', code: 'p2', libelle: null, lignes: [{ initiative: 'INI-041', titre: 'Initiative INI-041', teinte: 2, debut: '2027-T2', duree: 5, situation: null, dependancesNonTenues: 0 }] },
       ],
-      aDater: [{ initiative: 'INI-050', titre: 'Initiative INI-050', portefeuille: 'data', dateSouhaitee: '2027-T1' }],
+      aDater: [{ initiative: 'INI-050', titre: 'Initiative INI-050', portefeuille: 'Data', dateSouhaitee: '2027-T1' }],
     })
   })
 

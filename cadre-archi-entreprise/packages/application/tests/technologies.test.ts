@@ -271,5 +271,5 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
   })
 })
 
-contratSourceCycleDeVie('mémoire', (reponses) => new SourceCycleDeVieMemoire(reponses))
+contratSourceCycleDeVie('mémoire', (reponses, produits) => new SourceCycleDeVieMemoire(reponses).produits(produits))
 contratJournalSynchronisation('mémoire', () => Promise.resolve({ journal: new JournalSynchronisationMemoire() }))

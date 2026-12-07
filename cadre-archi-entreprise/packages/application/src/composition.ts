@@ -128,6 +128,8 @@ import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
 import { creerTechnologie } from './commandes/creer-technologie.ts'
 import { modifierTechnologie } from './commandes/modifier-technologie.ts'
+import { rattacherTechnologie } from './commandes/rattacher-technologie.ts'
+import { rechercherProduitsEndoflife } from './requetes/rechercher-produits.ts'
 import { enregistrerVersion } from './commandes/enregistrer-version.ts'
 import { positionnerVersion } from './commandes/positionner-version.ts'
 import { retirerVersion } from './commandes/retirer-version.ts'
@@ -369,6 +371,8 @@ const composerBase = (deps: DepsApplication) => {
     // Référentiel des technologies et endoflife.date (UX-E10-L2)
     creerTechnologie: creerTechnologie(deps),
     modifierTechnologie: modifierTechnologie(deps),
+    rattacherTechnologie: rattacherTechnologie(deps),
+    rechercherProduitsEndoflife: rechercherProduitsEndoflife(deps),
     enregistrerVersion: enregistrerVersion(deps),
     positionnerVersion: positionnerVersion(deps),
     retirerVersion: retirerVersion(deps),

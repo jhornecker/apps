@@ -41,7 +41,6 @@ const TABLEAUX_NATIFS_ADMIS = [
   // - TableauClassement : rangs et colonnes calculées par le serveur, comparaison avant/après ;
   'components/priorisation/TableauClassement.vue',
   // - CorrespondancesRoadmap : matrice des flux (portefeuille qui fournit en ligne, qui attend en colonne) dont les cellules sont teintées selon l'état du flux ;
-  'components/roadmap/CorrespondancesRoadmap.vue',
   // - CompositionRoadmap : un sélecteur de scénario par ligne de portefeuille, avec alerte de ligne et colonnes calculées par le serveur (période, placements).
   'components/scenarios/CompositionRoadmap.vue',
   // Propositions de l'assistant sur une transcription : lignes à cocher et à corriger sur place.

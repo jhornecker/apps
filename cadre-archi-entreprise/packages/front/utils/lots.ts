@@ -53,3 +53,17 @@ export const alertesAffichees = (lots: readonly LotInitApi[]): readonly AlerteAf
     ...l.alertes.map((code): AlerteAffichee => ({ code, niveau: 'orange', cible: null, lot: l.id })),
     ...(l.alertesDependances ?? []).map((a): AlerteAffichee => ({ code: a.code, niveau: a.niveau, cible: a.cible, lot: l.id })),
   ])
+
+/** UX-E12-L2 : code de l'alerte non bloquante d'un lot daté avant le démarrage de l'initiative (servie par le serveur). */
+export const ALERTE_AVANT_DEMARRAGE = 'lot_avant_demarrage'
+export const avantDemarrage = (lot: Pick<LotInitApi, 'alertes'>): boolean => lot.alertes.includes(ALERTE_AVANT_DEMARRAGE)
+
+/**
+ * Taille de l'initiative après enregistrement d'une durée de lot, si elle doit grandir pour la contenir (`null` sinon). Simple information avant envoi :
+ * le serveur recalcule et fait foi.
+ */
+export const croissanceTaille = (dureeLot: number, voulue: number, reste: number | undefined, dureeInitiative: number | null | undefined): number | null => {
+  if (reste === undefined || dureeInitiative === null || dureeInitiative === undefined) return null
+  const manque = voulue - dureeLot - reste
+  return manque > 0 ? dureeInitiative + manque : null
+}

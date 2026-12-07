@@ -190,7 +190,9 @@
     "schema_indisponible": "Le graphe ne permet pas de dessiner ce schéma.",
     "regle_en_double": "Une règle a deux verdicts.",
     "validation_incoherente": "Les dates de validation sont incohérentes.",
-    "application_absente": "L'évaluation ne porte sur aucune application."
+    "application_absente": "L'évaluation ne porte sur aucune application.",
+    "produit_inconnu_endoflife": "Ce produit n'existe pas sur endoflife.date.",
+    "suivi_incoherent": "Un produit et « pas suivi par endoflife.date » s'excluent."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",
