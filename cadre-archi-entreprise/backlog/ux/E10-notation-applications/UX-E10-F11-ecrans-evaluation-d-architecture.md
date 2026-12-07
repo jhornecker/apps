@@ -20,10 +20,10 @@ En tant qu'architecte, je veux relire et corriger le graphe d'une application, v
 | --- | --- | --- |
 | RG-VEV-01 | Onglet **Évaluations (N)** de la fiche application : liste datée (état, auteur, note de niveau 3), « Nouvelle évaluation ». | maquette 01, 03 |
 | RG-VEV-02 | **Étapes** en tête, état (« Brouillon », « Graphe non validé » / « validé le … · auteur »), fil d'Ariane application / évaluation du <date>. | maquette 03, 04 |
-| RG-VEV-03 | **Page 1** dans cet ordre : aperçu C4 (onglets C1 · Contexte, C2 · Conteneurs, « produit par le code depuis le graphe, sans IA »), « Valider le graphe », « Exporter en pptx (C1, C2) » ; **contradictions** à trancher (deux sources face à face, Retenir l'une, l'autre, Question à la prochaine revue) ; **Éléments** (type, nom, application du référentiel, preuve dépliable, confiance, Modifier / Retirer, « + Ajouter un élément ») ; **Échanges** (de → vers, mode, libellé, preuve, confiance ; légende des modes) ; **Sources** (dépôt, état de lecture, « Relancer l'extraction » si F13 est livrée) ; légende de confiance. | maquette 03 |
+| RG-VEV-03 | **Page 1** dans cet ordre : aperçu C4 (onglets C1 · Contexte, C2 · Conteneurs, « produit par le code depuis le graphe, sans IA »), « Valider le graphe », « Exporter en pptx (C1, C2) » ; **contradictions** à trancher (deux sources face à face, Retenir l'une, l'autre, Question à la prochaine revue) ; **Éléments** (type, nom, application du référentiel, preuve en infobulle, confiance, Modifier / Retirer, « + Ajouter un élément ») ; **Échanges** (de → vers, mode, libellé, preuve, confiance ; légende des modes) ; **Sources** (dépôt, état de lecture, « Relancer l'extraction » si F13 est livrée) ; légende de confiance. | maquette 03 |
 | RG-VEV-04 | « Valider le graphe » est désactivé tant qu'une contradiction est ouverte, avec la raison. | RG-EVA-03 |
 | RG-VEV-05 | **Page 2** : bloc **Note d'architecture** (trois onglets : Note de l'architecte, Par principe ou famille avec la colonne « Règle par règle (si faite) », Règle par règle ; proposition de l'assistant « Retenir n » si F12 est livrée ; note qui compte et « alimente la santé technique », lien « Voir dans la notation → »). | maquette 04 |
-| RG-VEV-06 | Compteurs (applicables, conformes, NC proposées, indéterminées, non applicables) ; filtres (statut, famille, vérification) ; règles **groupées par famille** : ID, intitulé, critère, vérification, statut proposé, explication, preuve dépliable ; gestes Créer la NC / Rejeter, Contester, Inscrire en revue / Modifier la question. | maquette 04 |
+| RG-VEV-06 | Compteurs (applicables, conformes, NC proposées, indéterminées, non applicables) ; filtres (statut, famille, vérification) ; règles **groupées par famille** : ID, intitulé, critère, vérification, statut proposé, explication, preuve en infobulle ; gestes Créer la NC / Rejeter, Contester, Inscrire en revue / Modifier la question. | maquette 04 |
 | RG-VEV-07 | Encadré **À créer après validation** : « Créer les N NC », « Inscrire les N questions », prochaine revue (date). **Non applicables** : liste avec raison, « Rendre applicable… ». | maquette 04 |
 | RG-VEV-08 | Une évaluation validée s'affiche en lecture seule. Hors rôle architecte : lecture seule. | RG-EVA-10 |
 
@@ -31,8 +31,8 @@ En tant qu'architecte, je veux relire et corriger le graphe d'une application, v
 
 - [ ] Fidèle à `03_evaluation_sources_graphe.html` (C4 avant éléments et échanges) et `04_evaluation.html`
 - [ ] Aperçus C1 / C2 rendus par le composant existant des schémas (`SchemaSvg.vue`), étendu aux modes d'échange plutôt que doublé
-- [ ] `PastilleProvenance` (F08), `Tableau` groupé, `Accordeon` pour les preuves, `ZoneDepot` pour les sources
-- [ ] Aucun texte en dur ; contrastes AA (confiance, modes) ; Playwright : trancher une contradiction, valider le graphe, créer une NC
+- [ ] `PastilleProvenance` (F08), `Tableau` groupé, `Infobulle` pour les preuves (comme la maquette, décision L5), `ZoneDepot` pour les sources
+- [ ] Aucun texte en dur ; contrastes AA (confiance, modes) ; Playwright : trancher une contradiction, valider le graphe, créer une NC (**non fait en L5** : pas d'outillage e2e, dette d'epic)
 
 ## Maquette de référence
 

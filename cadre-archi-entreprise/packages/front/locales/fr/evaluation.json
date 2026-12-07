@@ -50,5 +50,244 @@
   "schema": {
     "c1": "Contexte (C1)",
     "c2": "Conteneurs (C2)"
+  },
+  "ecran": {
+    "fil": "Évaluation du {date}",
+    "titre": "Évaluation d'architecture",
+    "etapes": {
+      "etiquette": "Étapes de l'évaluation",
+      "graphe": "Sources et graphe",
+      "regles": "Évaluation",
+      "creations": "Créations validées",
+      "fait": "✓",
+      "fleche": "→"
+    },
+    "etat": {
+      "brouillon": "Brouillon",
+      "validee": "Validée le {le} · {par}",
+      "graphe_non_valide": "Graphe non validé",
+      "graphe_valide": "Graphe validé le {le} · {par}"
+    },
+    "c4": {
+      "titre": "Aperçu C4",
+      "aide": "produit par le code depuis le graphe, sans IA",
+      "vue": "Niveau du diagramme",
+      "vide": "Le graphe est vide : ajoutez des éléments pour voir le diagramme.",
+      "equivalent": "Équivalent texte : les tableaux Éléments et Échanges ci-dessous.",
+      "valider": "Valider le graphe",
+      "exporter": "Exporter en pptx ({niveau})",
+      "fige": "Le graphe validé est figé dans l'évaluation (cliché daté). Il ne crée aucun objet « flux » dans le référentiel.",
+      "exporte": "Fichier {nom} téléchargé."
+    },
+    "contradictions": {
+      "titre": "Contradictions entre sources",
+      "aide": "à trancher avant de valider le graphe",
+      "retenir": "Retenir : {source}",
+      "ignorer": "Ignorer",
+      "question": "Question à la prochaine revue",
+      "question_titre": "Question pour la prochaine revue",
+      "question_libelle": "Question",
+      "valider": "Enregistrer",
+      "annuler": "Annuler",
+      "tranchee": "{n} contradiction tranchée | {n} contradictions tranchées",
+      "issue": "{sujet} : {issue}",
+      "rouvrir": "Rouvrir",
+      "aucune": "Aucune contradiction ouverte.",
+      "issue_detail": "{issue} : {detail}"
+    },
+    "elements": {
+      "titre": "Éléments",
+      "aide": "acteurs, systèmes externes, conteneurs",
+      "ajouter": "+ Ajouter un élément",
+      "col": {
+        "type": "Type",
+        "nom": "Nom",
+        "application": "Dans le référentiel",
+        "preuve": "Preuve",
+        "confiance": "Confiance",
+        "gestes": "Gestes"
+      },
+      "vide": "Aucun élément.",
+      "modifier": "Modifier",
+      "retirer": "Retirer",
+      "dialogue": "Élément du graphe",
+      "nom": "Nom",
+      "type": "Type",
+      "application": "Application du référentiel (APP-…)",
+      "description": "Description"
+    },
+    "echanges": {
+      "titre": "Échanges",
+      "aide": "qualifiés par leur mode",
+      "ajouter": "+ Ajouter un échange",
+      "col": {
+        "de": "De → vers",
+        "mode": "Mode",
+        "libelle": "Libellé",
+        "preuve": "Preuve",
+        "confiance": "Confiance",
+        "gestes": "Gestes"
+      },
+      "de_vers": "{de} → {vers}",
+      "vide": "Aucun échange.",
+      "en_question": "en question",
+      "contradiction": "contradiction",
+      "legende": "Légende des modes",
+      "dialogue": "Échange du graphe",
+      "de": "De",
+      "vers": "Vers",
+      "mode": "Mode",
+      "libelle": "Libellé"
+    },
+    "preuve": {
+      "aucune": "—",
+      "repere": "{source} · {repere}",
+      "voir": "Preuve : {source}"
+    },
+    "confiance": {
+      "titre": "Confiance",
+      "aucune": "—",
+      "haute": "haute : forme ou connecteur lu dans le pptx, confirmé ailleurs.",
+      "moyenne": "moyenne : une seule source, ou image lue par le modèle.",
+      "basse": "basse : sources en contradiction."
+    },
+    "sources": {
+      "titre": "Sources",
+      "depot": "Importer un graphe en markdown (.md)",
+      "fiche": "Fiche application {app} : toujours incluse (qualification, capacités servies, NC).",
+      "importe": "Graphe importé depuis {nom}.",
+      "relancer": "Relancer l'extraction",
+      "assistant": "La lecture des pptx et des transcriptions par l'assistant arrive avec un prochain lot.",
+      "contenu": "Aucune source citée par le graphe | {n} source citée par le graphe | {n} sources citées par le graphe",
+      "source": "{source}",
+      "fiche_sans_nc": "Fiche application {app} : toujours incluse (qualification, capacités servies)."
+    },
+    "note": {
+      "titre": "Note d'architecture",
+      "aide": "critère « évaluation de l'architecture » de la santé technique · trois façons, toutes facultatives",
+      "voir": "Voir dans la notation →",
+      "mode": "Façon d'évaluer",
+      "architecte": "Note de l'architecte",
+      "familles": "Par principe ou famille",
+      "regles": "Règle par règle",
+      "architecte_aide": "Une note d'ensemble, sans détail. Le commentaire est fortement conseillé.",
+      "familles_aide": "Un avis par principe ou famille de règles, sans descendre sur chaque règle. La dernière colonne rappelle ce que disent les règles de cette évaluation.",
+      "regles_aide": "Facultatif. Chaque règle tranchée compte : conforme = 5, écart = 1 ; une règle indéterminée ne compte pas. Le détail est ci-dessous.",
+      "col": {
+        "cible": "Principe ou famille",
+        "avis": "Évaluation",
+        "regles": "Règle par règle (si faite)"
+      },
+      "comptes": "{ecarts} écarts, {conformes} conformes, {aConfirmer} indéterminées",
+      "sans_regle": "—",
+      "aucun_avis": "—",
+      "compte": "Note d'architecture : {note} / 5 ({niveau}) – alimente la santé technique",
+      "aucune": "Aucune note d'architecture.",
+      "changer_note": "Changer la note de l'architecte",
+      "changer_avis": "Changer l'avis : {cible}",
+      "menu": "Valeurs",
+      "assistant": "Proposition de l'assistant",
+      "option": "{n} · {aide}",
+      "sur_cinq": "{note} / 5"
+    },
+    "compteurs": {
+      "applicables": "règles applicables",
+      "conformes": "conformes",
+      "ecarts": "NC proposées",
+      "aConfirmer": "indéterminées",
+      "nonApplicables": "non applicables",
+      "nonEvaluees": "non évaluées",
+      "ecarts_sans_nc": "écarts"
+    },
+    "regles": {
+      "titre": "Règles applicables groupées par famille",
+      "filtres": "Filtres des règles",
+      "statut": "Statut",
+      "famille": "Famille",
+      "verification": "Vérification",
+      "toutes": "toutes",
+      "filtre": {
+        "tous": "Toutes",
+        "ecart": "NC proposées",
+        "a_confirmer": "Indéterminées",
+        "conforme": "Conformes",
+        "ecart_sans_nc": "Écarts"
+      },
+      "col": {
+        "regle": "Règle",
+        "verification": "Vérification",
+        "statut": "Statut proposé",
+        "preuve": "Preuve",
+        "gestes": "Gestes"
+      },
+      "famille_n": "{famille} · {n}",
+      "vide": "Aucune règle ne correspond aux filtres.",
+      "non_evaluee": "Non évaluée",
+      "gravite": "{statut} · gravité {gravite}",
+      "question": "Question proposée pour la prochaine revue : « {question} »",
+      "nc": "NC créée",
+      "creer_nc": "Créer la NC",
+      "rejeter": "Rejeter",
+      "contester": "Contester",
+      "modifier_question": "Modifier la question",
+      "evaluer": "Évaluer"
+    },
+    "verdict": {
+      "titre": "Verdict : {id} · {titre}",
+      "statut": "Statut",
+      "aucun": "— retirer le verdict",
+      "gravite": "Gravité",
+      "question": "Question pour la revue",
+      "raison": "Raison (non applicable)",
+      "explication": "Explication",
+      "valider": "Enregistrer",
+      "annuler": "Annuler"
+    },
+    "creations": {
+      "titre": "À créer après validation",
+      "nc": "Créer les NC | Créer la NC | Créer les {n} NC",
+      "adr": "Rédiger l'ADR des points à trancher ({n})",
+      "adr_cite": "ADR rédigée : {id}",
+      "seance": "Prochaine revue : {titre}",
+      "sans_seance": "Aucune revue planifiée.",
+      "valider": "Valider l'évaluation",
+      "nc_creees": "Aucune NC créée. | 1 NC créée. | {n} NC créées."
+    },
+    "adr": {
+      "titre": "ADR des points à trancher",
+      "decideur": "Décideur",
+      "seance": "Séance",
+      "valider": "Rédiger le brouillon",
+      "annuler": "Annuler",
+      "aide": "Le brouillon cite l'évaluation ; il est inscrit à la séance choisie.",
+      "seance_aide": "Séances planifiées, retrouvées par leur date ; laisser vide pour ne pas inscrire l'ADR."
+    },
+    "non_applicables": {
+      "titre": "Non applicables",
+      "vide": "Aucune règle non applicable.",
+      "raison": "{regle} : {raison}",
+      "rendre": "Rendre applicable…"
+    },
+    "onglet": {
+      "titre": "Évaluations",
+      "nouvelle": "Nouvelle évaluation",
+      "vide": "Aucune évaluation d'architecture pour cette application.",
+      "col": {
+        "evaluation": "Évaluation",
+        "etat": "État",
+        "date": "Créée le",
+        "auteur": "Auteur",
+        "note": "Note (règle par règle)"
+      },
+      "note": "{note} / 5",
+      "sans_note": "—",
+      "etat": {
+        "graphe": "Brouillon",
+        "verdicts": "Graphe validé",
+        "validee": "Validée"
+      }
+    },
+    "lecture": "Évaluation validée : lecture seule.",
+    "fil_application": "{id} · {titre}"
   }
 }

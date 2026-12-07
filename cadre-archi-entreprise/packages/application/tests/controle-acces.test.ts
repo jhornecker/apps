@@ -200,6 +200,9 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireTechnologie: async (i, j) => application.lireTechnologie(await avec(i, j, objets.technologie()))({ id: 'TEC-001' }),
   lireCorrespondancesStack: async (i, j) => application.lireCorrespondancesStack(await avec(i, j, objets.application(), objets.technologie()))({ id: 'APP-001' }),
   lireSynchronisationTechnologies: async (i, j) => application.lireSynchronisationTechnologies(await base(i, j))(),
+  lireEcranTechnologies: async (i, j) => application.lireEcranTechnologies(await avec(i, j, objets.technologie()))(),
+  lireEcranSeuils: async (i, j) => application.lireEcranSeuils(await base(i, j))(),
+  apercuSeuilsNotation: async (i, j) => application.apercuSeuilsNotation(await base(i, j))({ delaiRevueMois: '18' }),
   // Note d'architecture et évaluation datée (UX-E10-L3)
   noterArchitecture: async (i, j) => application.noterArchitecture(await avec(i, j, objets.application()))({ id: 'APP-001', note: 3 }),
   evaluerFamilles: async (i, j) => application.evaluerFamilles(await avec(i, j, objets.application()))({ id: 'APP-001', avis: [{ cible: 'saas', avis: 'conforme' }] }),
@@ -215,6 +218,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   validerEvaluation: async (i, j) => application.validerEvaluation(await avec(i, j, objets.application(), objets.evaluation(GRAPHE_VALIDE)))({ id: 'EVA-001' }),
   lireEvaluation: async (i, j) => application.lireEvaluation(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001' }),
   listerEvaluations: async (i, j) => application.listerEvaluations(await avec(i, j, objets.application(), objets.evaluation()))({ application: 'APP-001' }),
+  lireOngletEvaluations: async (i, j) => application.lireOngletEvaluations(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'APP-001' }),
   telechargerSchemaEvaluation: async (i, j) => application.telechargerSchemaEvaluation(await avec(i, j, objets.application(), objets.evaluation({ graphe: GRAPHE_EVA })))({ id: 'EVA-001', niveau: 'c1' }),
   lireFiche: async (i, j) => lireFiche(await base(i, j))({ id: INI }),
   listerObjets: async (i, j) => listerObjets(await base(i, j))({ type: 'initiative' }),

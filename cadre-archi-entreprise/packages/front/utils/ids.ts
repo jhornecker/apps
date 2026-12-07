@@ -12,6 +12,7 @@ const MOTIFS: readonly (readonly [TypeObjet, string])[] = [
   ['instance', String.raw`(?:INS-\d{2,}|REV-\d{4}-\d{2})`],
   ['nc', String.raw`NC-\d{3,}`],
   ['technologie', String.raw`TEC-\d{3,}`],
+  ['evaluation', String.raw`EVA-\d{3,}`],
   ['scenario', String.raw`SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})`],
 ]
 
@@ -24,7 +25,8 @@ export const estId = (texte: string): boolean => COMPLET.test(texte)
 export const typeDeId = (id: string): TypeObjet | undefined => MOTIFS.find(([, m]) => new RegExp(`^${m}$`).test(id))?.[0]
 
 /** Route de la fiche d'un objet : un seul endroit à changer quand les rubriques auront les leurs (E08). */
-export const lienFiche = (id: string): string => `/fiches/${encodeURIComponent(id)}`
+/** Une évaluation d'architecture a son écran (UX-E10-F11). */
+export const lienFiche = (id: string): string => (typeDeId(id) === 'evaluation' ? `/evaluations/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`)
 
 export type Morceau = { readonly texte: string; readonly id: boolean }
 

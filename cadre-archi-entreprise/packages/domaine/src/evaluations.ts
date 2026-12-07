@@ -94,12 +94,15 @@ const relationsUniques = (relations: RelationSchema[]): RelationSchema[] => {
  * deviennent le système, boucles et doublons retirés). C2 : les conteneurs et leurs échanges. `null` : graphe vide ou contenu
  * refusé par les règles des schémas (C2 sans conteneur). Déterministe : l'ordre suit celui du graphe.
  */
+/** Libellé d'un lien des aperçus C1 / C2 depuis celui d'un échange (borné par `RelationSchema`) : seule règle, partagée par la lecture des traits. */
+export const libelleRelationEchange = (libelle: string): string => libelle.slice(0, 80)
+
 export const schemasEvaluation = (graphe: Graphe, application: { readonly id: string; readonly titre: string }): { c1: ContenuSchema | null; c2: ContenuSchema | null } => {
   if (graphe.elements.length === 0) return { c1: null, c2: null }
   const vers = (e: Graphe['elements'][number]): ElementSchema => ({
     cle: e.cle, nom: e.nom, type: TYPE_C4[e.type], description: e.description ?? '', application: e.type === 'systeme_externe' ? e.application : null,
   })
-  const relation = (x: Graphe['echanges'][number], de: string, versCle: string): RelationSchema => ({ de, vers: versCle, libelle: x.libelle.slice(0, 80), technologie: '' })
+  const relation = (x: Graphe['echanges'][number], de: string, versCle: string): RelationSchema => ({ de, vers: versCle, libelle: libelleRelationEchange(x.libelle), technologie: '' })
   const systeme = cleLibre('systeme', new Set(graphe.elements.map((e) => e.cle)))
   const appId = AppId.safeParse(application.id)
   const conteneurs = new Set(graphe.elements.filter((e) => e.type === 'conteneur').map((e) => e.cle))

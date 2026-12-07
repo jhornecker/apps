@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ExportReferentiel from '~/components/parametrage/ExportReferentiel.vue'
 import LicenceContributeurs from '~/components/parametrage/LicenceContributeurs.vue'
+import SeuilsNotation from '~/components/parametrage/SeuilsNotation.vue'
 import { THEMES } from '~/utils/themes'
 
 /**
@@ -11,50 +13,70 @@ import { THEMES } from '~/utils/themes'
 const { t } = useI18n()
 const { theme } = useTheme()
 const { aRole } = useSession()
+const route = useRoute()
+// Onglets (maquette 08) : Général, puis Qualification (seuils de la notation, UX-E10-F08) ; l'onglet ouvert est dans l'URL (`?onglet=`).
+// Libellés traduits à l'affichage (changement de langue) ; l'URL fait foi : retour arrière, lien direct.
+const ONGLETS = computed(() => [{ cle: 'general', libelle: t('parametrage.onglet.general') }, { cle: 'qualification', libelle: t('parametrage.onglet.qualification') }])
+const depuisUrl = (q: unknown): string => (q === 'qualification' ? 'qualification' : 'general')
+const onglet = ref(depuisUrl(route.query['onglet']))
+watch(() => route.query['onglet'], (q) => { onglet.value = depuisUrl(q) })
+watch(onglet, (o) => {
+  if (o !== depuisUrl(route.query['onglet'])) void navigateTo({ query: { ...route.query, onglet: o === 'general' ? undefined : o } }, { replace: true })
+})
 const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'connecteurs', 'utilisateurs'] as const
 </script>
 
 <template>
-  <div class="parametrage">
-    <Carte :titre="t('parametrage.themes')">
-      <p class="aide">
-        {{ t('parametrage.themes_aide') }}
-      </p>
-      <ul class="themes">
-        <li
-          v-for="th in THEMES"
-          :key="th"
-        >
-          <label>
-            <input
-              v-model="theme"
-              type="radio"
-              name="theme"
-              :value="th"
-            >
-            {{ t(`theme.${th}`) }}
-          </label>
-        </li>
-      </ul>
-    </Carte>
-    <LicenceContributeurs v-if="aRole('architecte')" />
-    <ExportReferentiel v-if="aRole('architecte')" />
-    <ReglagesNotifications v-if="aRole('architecte')" />
-    <PreferencesNotifications />
-    <Carte
-      v-for="s in SECTIONS"
-      :key="s"
-      :titre="t(`parametrage.section.${s}.titre`)"
+  <Onglets
+    v-model="onglet"
+    :onglets="ONGLETS"
+    :etiquette="t('parametrage.onglet.etiquette')"
+  >
+    <SeuilsNotation v-if="onglet === 'qualification'" />
+    <div
+      v-else
+      class="parametrage"
     >
-      <p class="aide">
-        {{ t(`parametrage.section.${s}.texte`) }}
-      </p>
-      <Pill
-        :libelle="t('parametrage.deploiement')"
-        couleur="brouillon"
-      />
-    </Carte>
-  </div>
+      <Carte :titre="t('parametrage.themes')">
+        <p class="aide">
+          {{ t('parametrage.themes_aide') }}
+        </p>
+        <ul class="themes">
+          <li
+            v-for="th in THEMES"
+            :key="th"
+          >
+            <label>
+              <input
+                v-model="theme"
+                type="radio"
+                name="theme"
+                :value="th"
+              >
+              {{ t(`theme.${th}`) }}
+            </label>
+          </li>
+        </ul>
+      </Carte>
+      <LicenceContributeurs v-if="aRole('architecte')" />
+      <ExportReferentiel v-if="aRole('architecte')" />
+      <ReglagesNotifications v-if="aRole('architecte')" />
+      <PreferencesNotifications />
+      <Carte
+        v-for="s in SECTIONS"
+        :key="s"
+        :titre="t(`parametrage.section.${s}.titre`)"
+      >
+        <p class="aide">
+          {{ t(`parametrage.section.${s}.texte`) }}
+        </p>
+        <Pill
+          :libelle="t('parametrage.deploiement')"
+          couleur="brouillon"
+        />
+      </Carte>
+    </div>
+  </Onglets>
 </template>
 
 <style scoped>

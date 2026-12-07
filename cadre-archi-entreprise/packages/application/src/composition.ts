@@ -161,10 +161,12 @@ import { lireNoteArchitecture } from './requetes/lire-note-architecture.ts'
 import { lireCarteTime, lireNotationParc } from './requetes/notation-parc.ts'
 import { apercuNotation, lireOngletNotation, lireSyntheseNotation } from './requetes/onglet-notation.ts'
 import { lireEvaluation } from './requetes/lire-evaluation.ts'
-import { listerEvaluations } from './requetes/lister-evaluations.ts'
+import { lireOngletEvaluations, listerEvaluations } from './requetes/lister-evaluations.ts'
 import { telechargerSchemaEvaluation } from './requetes/telecharger-schema-evaluation.ts'
 import { lireCorrespondancesStack } from './requetes/correspondances-stack.ts'
 import { lireSynchronisationTechnologies } from './requetes/synchronisation-technologies.ts'
+import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
+import { apercuSeuilsNotation, lireEcranSeuils } from './requetes/ecran-seuils.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
 export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
@@ -417,6 +419,9 @@ const composerBase = (deps: DepsApplication) => {
     lireCorrespondancesStack: lireCorrespondancesStack(deps),
     synchroniserTechnologies: synchroniserTechnologies(deps),
     lireSynchronisationTechnologies: lireSynchronisationTechnologies(deps),
+    lireEcranTechnologies: lireEcranTechnologies(deps),
+    lireEcranSeuils: lireEcranSeuils(deps),
+    apercuSeuilsNotation: apercuSeuilsNotation(deps),
     // Note d'architecture et évaluation datée (UX-E10-L3)
     noterArchitecture: noterArchitecture(deps),
     evaluerFamilles: evaluerFamilles(deps),
@@ -432,6 +437,7 @@ const composerBase = (deps: DepsApplication) => {
     validerEvaluation: validerEvaluation(deps),
     lireEvaluation: lireEvaluation(deps),
     listerEvaluations: listerEvaluations(deps),
+    lireOngletEvaluations: lireOngletEvaluations(deps),
     telechargerSchemaEvaluation: telechargerSchemaEvaluation(deps),
     // Requêtes (lecture seule sur l'index)
     lireFiche: lireFiche(deps),

@@ -19,7 +19,7 @@ En tant qu'architecte, je veux consulter le catalogue des technologies, voir d'o
 | RG | Règle | Source |
 | --- | --- | --- |
 | RG-VTE-01 | Page `/technologies`, entrée de menu « Technologies » (compteur). En-tête : nombre de technologies, source et date de la dernière synchronisation, non positionnées. Filtres : catégorie, position, fin de support ; recherche. | maquette 07 |
-| RG-VTE-02 | Actions : « Synchroniser avec endoflife.date » (masqué si désactivé, F05), « Importer un fichier (hors ligne) » (`ZoneDepot`), « + Technologie ». | maquette 07 |
+| ~~RG-VTE-02~~ | ~~Actions : « Synchroniser avec endoflife.date » (masqué si désactivé, F05), « Importer un fichier (hors ligne) » (`ZoneDepot`), « + Technologie ».~~ Rayée en L5 : l'import hors ligne est abandonné (F05 Q4) ; « Synchroniser » et « + Technologie » sont des gestes annoncés par le serveur, désactivés avec leur raison. | maquette 07 |
 | RG-VTE-03 | Compteurs par position, non positionnées, dates par source. Encadré « Source des dates de fin » (ce que donne la source, date, fréquence). | maquette 07 |
 | RG-VTE-04 | **Dernière synchronisation** : liste des changements (technologie, version, ce qui change) et leur effet (« APP-002, APP-009 à revoir » ou « aucun effet sur les notes »). | maquette 07 |
 | RG-VTE-05 | **Alerte** : « N technologies en fin de support avant <date> touchent N applications, dont N de criticité haute », lien « Voir sur la carte TIME ». | maquette 07 |
@@ -33,7 +33,7 @@ En tant qu'architecte, je veux consulter le catalogue des technologies, voir d'o
 - [ ] Fidèle à `07_referentiel_techno.html` ; `Tableau`, `Carte`, `PastilleEditable` (position), `ZoneDepot`, `Dialogue` en tiroir pour le détail
 - [ ] Aucun texte en dur (`locales/fr/technologies.json`) ; lien externe en `rel="noopener noreferrer"`
 - [ ] Hors rôle architecte : lecture seule
-- [ ] Playwright : corriger à la main une date avec un motif, voir la source affichée à côté et l'application concernée passer « à revoir »
+- [ ] Playwright : corriger à la main une date avec un motif, voir la source affichée à côté et l'application concernée passer « à revoir » (**non fait en L5** : pas d'outillage e2e, dette d'epic)
 
 > À porter au lot L5 (audit L2, m1) : côté front, section de fiche `sortant_utilise` (attributs de version : liste de cycles), motif d'ID `TEC-`, type `technologie` dans `TypeObjet`, interrupteur `synchronisationAuto` verrouillable (maquette 08), fin atteinte sans date affichée « hors support ».
 

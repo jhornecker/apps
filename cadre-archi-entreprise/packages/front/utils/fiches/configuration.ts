@@ -69,6 +69,8 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
     attributs: [texte('produitEndoflife')],
     sections: [entrant('utilise', ['application'])],
   },
+  // Évaluation d'architecture (UX-E10-F11) : son écran est /evaluations/:id (`lienFiche`) ; aucune fiche générique.
+  evaluation: { bandeau: [], attributs: [], sections: [] },
   scenario: {
     bandeau: [],
     attributs: [{ cle: 'portefeuille', format: 'portefeuille' }, texte('eluPar')],

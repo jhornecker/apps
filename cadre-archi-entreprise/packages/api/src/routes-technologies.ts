@@ -1,4 +1,4 @@
-import { LectureTechnologie } from '@cadre/application'
+import { EcranTechnologies, LectureTechnologie } from '@cadre/application'
 import {
   AppId, CatalogueTechnologies, CategorieTechnologie, CorrespondanceStack, CycleTechnologie, DateIso, DerniereVersion, EtatSynchronisation,
   JournalSynchronisation, Objet, PositionTechnologie, ProduitEndoflife, TecId,
@@ -27,6 +27,9 @@ export const enregistrerRoutesTechnologies = (serveur: FastifyInstance, deps: De
   commande(serveur, deps, 'retirerVersion', strict({ id: TecId, cycle: CycleTechnologie }), Objet, (c, e) => c.retirerVersion(e))
   commande(serveur, deps, 'synchroniserTechnologies', strict({}), JournalSynchronisation, (c) => c.synchroniserTechnologies(), { bodyLimit: 1024 })
   // Route statique avant la route paramétrée : Fastify la préfère quel que soit l'ordre, l'ordre la rend lisible.
+  // Écran du référentiel (UX-E10-F10) : filtres, tri, groupes, changements et gestes rendus par le serveur.
+  const court = (max: number) => z.string().max(max).optional()
+  lecture(serveur, deps, '/technologies/ecran', z.object({ categorie: court(40), position: court(20), fin: court(20), q: court(80), tri: court(20), sens: court(4) }), EcranTechnologies, (c, e) => c.lireEcranTechnologies(e))
   lecture(serveur, deps, '/technologies/synchronisation', z.object({}), EtatSynchronisation, (c) => c.lireSynchronisationTechnologies())
   lecture(serveur, deps, '/technologies', z.object({}), CatalogueTechnologies, (c) => c.lireCatalogueTechnologies())
   lecture(serveur, deps, '/technologies/:id', z.object({ id: TecId }), LectureTechnologie, (c, e) => c.lireTechnologie(e))

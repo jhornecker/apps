@@ -119,6 +119,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   // Aucune action en L1 : les écrans de l'exercice viennent après la maquette (UX-E04).
   exercice: [],
   technologie: [],
+  evaluation: [],
   instance: [
     // L'inscription d'une décision se fait par le « + » de la liste « Décisions inscrites » (`utils/liens.ts`), plus par un bouton en tête de fiche.
     { cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] },

@@ -1,4 +1,4 @@
-import { ApercuNotation, CarteTime, NotationParc, OngletNotation, SyntheseNotation } from '@cadre/application'
+import { ApercuNotation, ApercuSeuils, CarteTime, EcranSeuils, NotationParc, OngletNotation, SyntheseNotation } from '@cadre/application'
 import { AppId, AvisFamilleArchitecture, CibleAvis, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -53,4 +53,9 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     utilisateurs: court(12), architecte: court(1), familles: court(2000), sante: court(10), adequation: court(10),
   }), ApercuNotation, (c, e) => c.apercuNotation(e))
   lecture(serveur, deps, '/parametrage/notation', z.object({}), EtatSeuilsNotation, (c) => c.lireSeuilsNotation())
+  // Écran des seuils (maquette 08) et aperçu de l'effet sur le parc avant d'enregistrer.
+  lecture(serveur, deps, '/parametrage/notation/ecran', z.object({}), EcranSeuils, (c) => c.lireEcranSeuils())
+  lecture(serveur, deps, '/parametrage/notation/apercu', z.object({
+    adequationMax: court(4), utilisateursHaute: court(12), utilisateursMoyenne: court(12), delaiRevueMois: court(4), horizonFinSupportMois: court(4),
+  }), ApercuSeuils, (c, e) => c.apercuSeuilsNotation(e))
 }
