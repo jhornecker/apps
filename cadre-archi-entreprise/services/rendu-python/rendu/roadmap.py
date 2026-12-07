@@ -141,7 +141,7 @@ def _a_dater(slide: Slide, d: DemandeRoadmap, y: int, largeur: int) -> None:
     lignes = []
     for a in d.a_dater[:MAX_A_DATER]:
         souhait = _t(l, "souhaitee").format(date=a.date_souhaitee) if a.date_souhaitee else _t(l, "sans_date_souhaitee")
-        lignes.append(f"• {_coupe(f'{a.initiative} {propre(a.titre)}', largeur - 2 * marge - int(8 * CM), 9)}" + (f" ({propre(a.portefeuille)})" if a.portefeuille else "") + f" · {souhait}")
+        lignes.append(f"• {_coupe(f'{a.initiative} {propre(a.titre)}', largeur - 2 * marge - int(8 * CM), 9)}" + f" ({propre(a.portefeuille) if a.portefeuille else _t(l, 'sans_portefeuille')})" + f" · {souhait}")
     if len(d.a_dater) > MAX_A_DATER:
         lignes.append(f"… +{len(d.a_dater) - MAX_A_DATER}")
     _zone(slide, marge, y, largeur - 2 * marge, int(0.6 * CM), [f"{_t(l, 'a_dater')} ({len(d.a_dater)})"], 11, ENCRE, gras=True)

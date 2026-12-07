@@ -24,7 +24,7 @@ export const donneesRoadmap = (v: LectureRoadmap, date: string, libelles: Readon
       initiative: l.initiative, titre: l.titre, teinte: l.teinte, debut: l.debut, duree: l.duree, situation: l.situation, dependancesNonTenues: l.dependances?.nombre ?? 0,
     })),
   })),
-  aDater: v.aDater.map((a) => ({ initiative: a.initiative, titre: a.titre, portefeuille: a.portefeuille, dateSouhaitee: a.dateSouhaitee })),
+  aDater: v.aDater.map((a) => ({ initiative: a.initiative, titre: a.titre, portefeuille: a.portefeuille === null ? null : (libelles.get(a.portefeuille) ?? a.portefeuille), dateSouhaitee: a.dateSouhaitee })),
 })
 
 /**

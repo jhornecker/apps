@@ -440,6 +440,7 @@ def test_roadmap_bandes_priorite_sans_budget_et_sans_portefeuille() -> None:
 def test_roadmap_bloc_a_dater_avec_date_souhaitee() -> None:
     tout = "\n".join(textes(client.post("/rendu/roadmap", json=ROADMAP).content))
     assert "À dater (2)" in tout and "INI-050" in tout and "souhaité 2027-09-01" in tout and "sans date souhaitée" in tout
+    assert "(Digital)" in tout and "(Sans portefeuille)" in tout
 
 
 def test_roadmap_demande_vide_ne_plante_pas() -> None:
