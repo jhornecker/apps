@@ -23,8 +23,6 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
   ['nc', 'concerne', 'application'],
   ['nc', 'remediee_par', 'gap'],
   ['instance', 'traite', 'initiative'],
-  // L4-E08 : une décision de planification propose d'élire un scénario (ADR projet).
-  ['decision', 'elit', 'scenario'],
   // L4-E10 : une décision de porte et un avis d'architecture portent sur une initiative (ADR projet).
   ['decision', 'franchit', 'initiative'],
   ['decision', 'avis_sur', 'initiative'],
@@ -44,31 +42,31 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
 ]
 
 const ID_PAR_TYPE: Record<TypeObjet, string> = {
-  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014', scenario: 'SCN-DIG-B', exercice: 'EXE-2027', technologie: 'TEC-001', evaluation: 'EVA-001',
+  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014', exercice: 'EXE-2027', technologie: 'TEC-001', evaluation: 'EVA-001',
 }
 
 /** Attributs minimaux valides de chaque type de lien. */
 const ATTRIBUTS: Record<string, Record<string, unknown>> = {
   sert: { couverture: 'totale' }, porte_sur: {}, vise: { niveau: 'reduit' }, touche: { nature: 'cree' }, evaluee_sur: { evaluation: 'ecart' },
   decide_pour: { bloquant: true }, inscrit_a: {}, agit_sur: { action: 'cree' }, modifie: { champ: 'time' },
-  accepte: { dateRevue: '2027-06-01' }, franchit: { porte: 'a' }, avis_sur: {}, depend_de: {}, deroge: {}, adherence: { qualification: 'voisinage', score: 4, qualifiePar: 'a.durand', date: '2026-12-02' }, elit: {}, priorise: { priorite: 'p1', rang: 1 }, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' }, utilise: { versions: ['22'] }, cite: {},
+  accepte: { dateRevue: '2027-06-01' }, franchit: { porte: 'a' }, avis_sur: {}, depend_de: {}, deroge: {}, adherence: { qualification: 'voisinage', score: 4, qualifiePar: 'a.durand', date: '2026-12-02' }, priorise: { priorite: 'p1', rang: 1 }, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' }, utilise: { versions: ['22'] }, cite: {},
 }
 
 /** `null` : le schéma refuse déjà la cible (un lot ou une décision pour `depend_de`, une initiative pour `deroge`), donc le lien est refusé. */
 const lien = (type: string, cible: string): Lien | null => { const r = Lien.safeParse({ type, cible, ...ATTRIBUTS[type] }); return r.success ? r.data : null }
 
 describe('table des couples', () => {
-  it('reprend exactement les 30 couples de la spec', () => {
-    expect(COUPLES).toHaveLength(30)
+  it('reprend exactement les 29 couples de la spec', () => {
+    expect(COUPLES).toHaveLength(29)
     expect([...COUPLES].map((c) => c.join('|')).sort()).toEqual(SPEC.map((c) => c.join('|')).sort())
   })
 
   it('chaque type de lien du schéma figure dans la table', () => {
     for (const type of TYPES_LIEN) expect(COUPLES.some(([, l]) => l === type), type).toBe(true)
-    expect(TYPES_LIEN).toHaveLength(24)
+    expect(TYPES_LIEN).toHaveLength(23)
   })
 
-  it('n’autorise que les couples de la spec : 13 sources × 24 liens × 13 cibles', () => {
+  it('n’autorise que les couples de la spec : 12 sources × 23 liens × 12 cibles', () => {
     let autorises = 0
     for (const source of TYPES_OBJET) {
       for (const type of TYPES_LIEN) {
@@ -84,11 +82,11 @@ describe('table des couples', () => {
         }
       }
     }
-    expect(autorises).toBe(30)
+    expect(autorises).toBe(29)
   })
 
   it('liste les liens qu’un type peut déclarer', () => {
-    expect(liensDeclarablesPar('decision').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'avis_sur', 'cite', 'decide_pour', 'deroge', 'elit', 'franchit', 'inscrit_a', 'modifie', 'priorise', 'remplace'])
+    expect(liensDeclarablesPar('decision').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'avis_sur', 'cite', 'decide_pour', 'deroge', 'franchit', 'inscrit_a', 'modifie', 'priorise', 'remplace'])
     expect(liensDeclarablesPar('regle')).toEqual([])
     expect(liensDeclarablesPar('enjeu')).toEqual([['enjeu', 'vise', 'capacite']])
     expect(liensDeclarablesPar('capacite')).toEqual([])

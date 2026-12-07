@@ -18,7 +18,6 @@
     "seance": "Séance",
     "decisions": "Décisions",
     "lots": "Lots",
-    "placements": "Placements",
     "planning": "Planning",
     "gouvernance": "Gouvernance",
     "budget": "Budget",
@@ -36,7 +35,6 @@
     "nc": "Non-conformité",
     "capacite": "Capacité métier",
     "lot": "Lot",
-    "scenario": "Scénario",
     "technologie": "Technologie",
     "evaluation": "Évaluation d'architecture",
     "portefeuille": "Portefeuille"
@@ -52,7 +50,6 @@
     "nc": "Non-conformités",
     "capacite": "Capacités métier",
     "lot": "Lots",
-    "scenario": "Scénarios",
     "technologie": "Technologies",
     "evaluation": "Évaluations d'architecture"
   },
@@ -142,7 +139,6 @@
     "sortant_touche": "Applications touchées",
     "sortant_evaluee_sur": "Règles évaluées",
     "entrant_decide_pour_decision": "Décisions à prendre pour cette initiative",
-    "entrant_elit_decision": "Décisions qui proposent d'élire ce scénario",
     "entrant_concerne_nc": "Non-conformités qui la concernent",
     "entrant_traite_instance": "Séances qui la traitent",
     "sortant_decide_pour": "Initiatives décidées",

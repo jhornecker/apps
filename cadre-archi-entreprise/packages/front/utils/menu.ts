@@ -4,9 +4,9 @@ export type SourceBadge = 'initiativesEnInstruction' | 'gapsSansInitiative' | 'd
 export type Rubrique = {
   readonly cle: string
   readonly route: string
-  readonly groupe: 'principal' | 'extension' | 'extension_capacite' | 'extension_budget' | 'configuration'
+  readonly groupe: 'principal' | 'extension' | 'extension_budget' | 'configuration'
   /** Rubrique d'une extension : absente du menu (et de tout écran) tant qu'elle est inactive. */
-  readonly extension?: 'architecture' | 'capacite' | 'budget'
+  readonly extension?: 'architecture' | 'budget'
   /** Rubrique réservée à certains rôles (le contrôle reste dans le use case) : absente du menu des autres, et tant que les rôles ne sont pas connus. */
   readonly roles?: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]
   readonly badge?: SourceBadge
@@ -15,13 +15,11 @@ export type Rubrique = {
 export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'flash', route: '/flash', groupe: 'principal' },
   { cle: 'roadmap', route: '/roadmap', groupe: 'principal' },
-  { cle: 'planification', route: '/planification', groupe: 'principal' },
   { cle: 'priorisation', route: '/priorisation', groupe: 'principal' },
   { cle: 'initiatives', route: '/initiatives', groupe: 'principal', badge: 'initiativesEnInstruction' },
   { cle: 'adherences', route: '/adherences', groupe: 'principal' },
   { cle: 'decisions', route: '/decisions', groupe: 'principal', badge: 'decisionsEnAttente' },
   { cle: 'instances', route: '/instances', groupe: 'principal' },
-  { cle: 'scenarios', route: '/scenarios', groupe: 'principal' },
   { cle: 'applications', route: '/applications', groupe: 'principal' },
   { cle: 'technologies', route: '/technologies', groupe: 'principal', badge: 'technologiesActives' },
   // Extension Architecture, en bas du menu.
@@ -30,8 +28,6 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'regles', route: '/regles', groupe: 'extension', extension: 'architecture', badge: 'reglesActives' },
   { cle: 'enjeux', route: '/enjeux', groupe: 'extension', extension: 'architecture' },
   { cle: 'capacites', route: '/capacites', groupe: 'extension', extension: 'architecture' },
-  // Extension Capacité (L5-E01), sous son propre titre : rien n'apparaît tant qu'elle est inactive.
-  { cle: 'capacite', route: '/capacite', groupe: 'extension_capacite', extension: 'capacite' },
   // Extension Budget (UX-E04), sous son propre titre : rien n'apparaît tant qu'elle est inactive.
   { cle: 'budget', route: '/budget', groupe: 'extension_budget', extension: 'budget' },
   // Campagne budgétaire (UX-E04-F08) : cadre commun des vues (barre de vue, bandeau) ; la grille d'arbitrage en est la première vue.
@@ -45,7 +41,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
 
 /** Rubrique d'un type d'objet (pour le fil d'Ariane d'une fiche). */
 const RUBRIQUE_PAR_TYPE: Readonly<Record<string, string>> = {
-  initiative: 'initiatives', decision: 'decisions', regle: 'regles', enjeu: 'enjeux', capacite: 'capacites', gap: 'matrice_gaps', application: 'applications', technologie: 'technologies', evaluation: 'applications', nc: 'nc', instance: 'instances', scenario: 'scenarios',
+  initiative: 'initiatives', decision: 'decisions', regle: 'regles', enjeu: 'enjeux', capacite: 'capacites', gap: 'matrice_gaps', application: 'applications', technologie: 'technologies', evaluation: 'applications', nc: 'nc', instance: 'instances',
 }
 export const rubriqueDeType = (type: string): Rubrique | undefined => RUBRIQUES.find((r) => r.cle === RUBRIQUE_PAR_TYPE[type])
 

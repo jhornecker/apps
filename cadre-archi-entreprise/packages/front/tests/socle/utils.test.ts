@@ -97,35 +97,43 @@ describe('ID', () => {
   })
 })
 
+describe('types retirés (UX-E12-L3)', () => {
+  it('un ancien ID de scénario n\'est plus un ID d\'objet et n\'a plus de statut ni de libellé', () => {
+    expect(estId('SCN-001')).toBe(false)
+    expect(typeDeId('SCN-001')).toBeUndefined()
+    const fr = messages['fr'] as Record<string, Record<string, unknown>>
+    expect(fr['statut']).not.toHaveProperty('scenario')
+    expect(fr['fiche']?.['type']).not.toHaveProperty('scenario')
+    expect(fr['choix']?.['type_decision']).not.toHaveProperty('planification')
+    expect(fr['code']?.['type_decision']).not.toHaveProperty('planification')
+  })
+})
+
 describe('menu', () => {
   it('toutes les rubriques ont un libellé, une route unique, et la spec est respectée (5 + 5 d\'extension + 2)', () => {
     const libelles = messages['fr']?.['navigation'] as Record<string, string>
     for (const r of RUBRIQUES) expect(libelles[r.cle], r.cle).toBeTruthy()
     expect(new Set(RUBRIQUES.map((r) => r.route)).size).toBe(RUBRIQUES.length)
-    // Spec-roadmap : Flash, …, Initiatives, …, Décisions, Instances, Applications ; les extensions en bas (Roadmap, Planification et Adhérences ont chacune leur epic).
-    expect(RUBRIQUES.filter((r) => r.groupe === 'principal').map((r) => r.cle)).toEqual(['flash', 'roadmap', 'planification', 'priorisation', 'initiatives', 'adherences', 'decisions', 'instances', 'scenarios', 'applications', 'technologies'])
+    // Spec-roadmap : Flash, …, Initiatives, …, Décisions, Instances, Applications ; les extensions en bas (Roadmap et Adhérences ont chacune leur epic ; Planification, Scénarios et Capacité sont retirés par UX-E12-L3, Priorisation par L4).
+    expect(RUBRIQUES.filter((r) => r.groupe === 'principal').map((r) => r.cle)).toEqual(['flash', 'roadmap', 'priorisation', 'initiatives', 'adherences', 'decisions', 'instances', 'applications', 'technologies'])
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension').map((r) => r.cle)).toEqual(['matrice_gaps', 'nc', 'regles', 'enjeux', 'capacites'])
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension').every((r) => r.extension === 'architecture')).toBe(true)
-    // Extension Capacité (L5-E01) : son propre groupe, sous son propre titre.
-    expect(RUBRIQUES.filter((r) => r.groupe === 'extension_capacite').map((r) => [r.cle, r.extension])).toEqual([['capacite', 'capacite']])
+    // UX-E12-L3 : plus de page Capacité ni de groupe « Capacité » ; Planification et Scénarios ont disparu du menu, Priorisation reste jusqu'à L4.
+    for (const cle of ['planification', 'scenarios', 'capacite']) expect(RUBRIQUES.map((r) => r.cle), cle).not.toContain(cle)
+    expect(RUBRIQUES.map((r) => r.groupe as string)).not.toContain('extension_capacite')
+    expect(RUBRIQUES.map((r) => r.cle)).toContain('priorisation')
     // Extension Budget (UX-E04) : son propre groupe ; Budget (paramètres, snapshots) et Arbitrage (campagne : grille, vues Roadmap).
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension_budget').map((r) => [r.cle, r.extension])).toEqual([['budget', 'budget'], ['arbitrage', 'budget']])
     expect(rubriquesVisibles(['architecture']).map((r) => r.cle)).not.toContain('arbitrage')
     expect(rubriquesVisibles(['budget']).map((r) => r.cle)).toContain('arbitrage')
-    expect(rubriquesVisibles(['architecture', 'capacite']).map((r) => r.cle)).not.toContain('budget')
+    expect(rubriquesVisibles(['architecture']).map((r) => r.cle)).not.toContain('budget')
     expect(rubriquesVisibles(['budget']).map((r) => r.cle)).toContain('budget')
     expect(RUBRIQUES.filter((r) => r.groupe === 'configuration').map((r) => r.cle)).toEqual(['portefeuilles', 'import', 'parametrage', 'sante'])
   })
-  it('extension Capacité : sa rubrique n\'apparaît qu\'avec elle, indépendamment de l\'extension Architecture', () => {
-    expect(rubriquesVisibles(['architecture']).map((r) => r.cle)).not.toContain('capacite')
-    expect(rubriquesVisibles([]).map((r) => r.cle)).not.toContain('capacite')
-    expect(rubriquesVisibles(['capacite']).map((r) => r.cle)).toContain('capacite')
-    expect(rubriquesVisibles(['capacite']).map((r) => r.cle)).not.toContain('nc')
-  })
   it('extension Architecture inactive : ses rubriques disparaissent du menu, le cœur reste', () => {
-    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'roadmap', 'planification', 'priorisation', 'initiatives', 'adherences', 'decisions', 'instances', 'scenarios', 'applications', 'technologies', 'portefeuilles', 'import', 'parametrage'])
-    expect(rubriquesVisibles(['architecture', 'capacite', 'budget'], ['architecte'])).toHaveLength(RUBRIQUES.length)
-    expect(rubriquesVisibles(['architecture', 'capacite'], ['architecte'])).toHaveLength(RUBRIQUES.length - 2)
+    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'roadmap', 'priorisation', 'initiatives', 'adherences', 'decisions', 'instances', 'applications', 'technologies', 'portefeuilles', 'import', 'parametrage'])
+    expect(rubriquesVisibles(['architecture', 'budget'], ['architecte'])).toHaveLength(RUBRIQUES.length)
+    expect(rubriquesVisibles(['architecture'], ['architecte'])).toHaveLength(RUBRIQUES.length - 2)
   })
   it('retrouve la rubrique d’une route, sous-pages comprises', () => {
     expect(rubriqueDeRoute('/initiatives')?.cle).toBe('initiatives')

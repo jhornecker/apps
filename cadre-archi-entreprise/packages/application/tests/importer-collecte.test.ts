@@ -152,16 +152,13 @@ describe('collecte en masse : lots reconnus par leur titre (M2)', () => {
     { id: 'INI-101-L2', titre: 'Copie des flux', statut: 'a_planifier', dureeTrimestres: 1, liens: [{ type: 'touche', cible: 'APP-102', nature: 'modifie' }] },
     { id: 'INI-101-L3', titre: 'Bascule', statut: 'a_planifier', dureeTrimestres: 1 },
   ]
-  const placements = [{ lot: 'INI-101-L1', debut: '2027-T1', duree: 1 }, { lot: 'INI-101-L2', debut: '2027-T2', duree: 1 }, { lot: 'INI-101-L3', debut: '2027-T3', duree: 1 }]
 
-  it('statut changé : mis_a_jour par les règles des lots, les scénarios sont resynchronisés', async () => {
+  it('statut changé : mis_a_jour par les règles des lots', async () => {
     const { m, deps } = avec()
-    await m.poser(objets.initiative({ id: 'INI-101', compteurLots: 3, lots }), objets.scenario({ placements }))
+    await m.poser(objets.initiative({ id: 'INI-101', compteurLots: 3, lots }))
     const b = valeur(await appliquerCollecte(deps, classeur({ ini: { portefeuille: null }, lot: { statut: 'abandonne' } })))
     expect(b.lignes.find((l) => l.cle === 'lots:3')).toMatchObject({ issue: 'mis_a_jour', id: 'INI-101-L2' })
     expect(valeur(await m.depot.lire('INI-101' as never))).toMatchObject({ lots: [{ statut: 'a_planifier' }, { id: 'INI-101-L2', statut: 'abandonne' }, { statut: 'a_planifier' }] })
-    // Le lot abandonné ne compte plus : le lot suivant remonte d'un trimestre dans le scénario.
-    expect((valeur(await m.depot.lire('SCN-001' as never)) as { placements: unknown[] }).placements).toEqual(expect.arrayContaining([{ lot: 'INI-101-L3', debut: '2027-T2', duree: 1 }]))
   })
 
   it('transition hors cycle du lot : la ligne est en erreur transition_interdite, rien n\'est écrit', async () => {

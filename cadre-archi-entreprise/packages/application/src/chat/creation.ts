@@ -10,7 +10,6 @@ import { validation } from '../commandes/commun.ts'
 import type { creerRegle, creerEnjeu, creerCapacite, creerGap, creerApplication } from '../commandes/referentiel.ts'
 import type { creerInitiative } from '../commandes/initiatives.ts'
 import type { redigerBrouillonDecision } from '../commandes/decisions.ts'
-import type { creerScenario } from '../commandes/scenarios.ts'
 import type { planifierRevue } from '../commandes/seances.ts'
 import type { ouvrirNc } from '../commandes/non-conformites.ts'
 import type { gererLien } from '../commandes/gerer-lien.ts'
@@ -35,7 +34,6 @@ export type CasCreation = {
   creerInitiative: ReturnType<typeof creerInitiative>
   redigerBrouillonDecision: ReturnType<typeof redigerBrouillonDecision>
   planifierRevue: ReturnType<typeof planifierRevue>
-  creerScenario: ReturnType<typeof creerScenario>
   ouvrirNc: ReturnType<typeof ouvrirNc>
   gererLien: ReturnType<typeof gererLien>
   joindreDocument: ReturnType<typeof joindreDocument>
@@ -74,7 +72,6 @@ const SCHEMAS = {
     regles: z.array(o({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) })).max(20).optional(),
   }),
   instance: o({ typeInstance: TypeInstance, organe: OrganeInstance.optional(), portefeuille: CodeParametre.optional(), date: DateIso, dureeMin: z.number().int().min(1).max(1440), membres: z.array(z.string().max(200)).max(50).optional(), titre: court.optional() }),
-  scenario: o({ portefeuille: CodeParametre, titre: court, corps: texte.optional() }),
   // L'exercice (extension Budget) ne se crée pas par le chat : refusé en tête de `verifierProposition`.
   exercice: o({}),
   // La technologie (UX-E10-F04) se crée par `creerTechnologie`, pas par le chat (refusée comme l'exercice).
@@ -89,7 +86,7 @@ const SCHEMAS = {
 
 /** Champs qui portent un lien vers un autre objet : leur type de cible. Un `#oN` y est accepté et résolu à la création. */
 const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly TypeObjet[]>>> = {
-  regle: {}, enjeu: {}, application: {}, initiative: {}, instance: {}, scenario: {}, exercice: {}, technologie: {}, evaluation: {},
+  regle: {}, enjeu: {}, application: {}, initiative: {}, instance: {}, exercice: {}, technologie: {}, evaluation: {},
   capacite: { parent: ['capacite'] },
   gap: { enjeu: ['enjeu'], applications: ['application'] },
   decision: { initiative: ['initiative'] },
@@ -100,12 +97,12 @@ const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly TypeObjet[]
 /** `null` : type que le chat ne crée pas (l'exercice budgétaire). */
 export const ACTION_CREATION: Record<TypeObjet, Action | null> = {
   regle: 'creerRegle', enjeu: 'creerEnjeu', capacite: 'creerCapacite', gap: 'creerGap', application: 'creerApplication',
-  initiative: 'creerInitiative', decision: 'redigerBrouillonDecision', instance: 'planifierRevue', nc: 'ouvrirNc', scenario: 'creerScenario', exercice: null, technologie: null, evaluation: null,
+  initiative: 'creerInitiative', decision: 'redigerBrouillonDecision', instance: 'planifierRevue', nc: 'ouvrirNc', exercice: null, technologie: null, evaluation: null,
 }
 
 /** Statut que le code pose à la création (brouillon ou proposé quand le type en a un). */
 export const STATUT_POSE: Record<TypeObjet, string> = {
-  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte', scenario: 'brouillon', exercice: 'ouvert', technologie: 'active', evaluation: 'brouillon',
+  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte', exercice: 'ouvert', technologie: 'active', evaluation: 'brouillon',
 }
 
 type Valeurs = Record<string, unknown>
@@ -130,7 +127,6 @@ export const creerObjet = (cas: CasCreation, type: TypeObjet, champs: Valeurs): 
     case 'exercice':
     case 'technologie':
     case 'evaluation': return Promise.resolve(err(validation('type', 'type_non_creable')))
-    case 'scenario': return lancer(SCHEMAS.scenario, (c) => cas.creerScenario({ ...c, mode: 'vide' }))(champs)
     case 'nc': return lancer(SCHEMAS.nc, (c) => cas.ouvrirNc({ ...c, regle: RegId.parse(c.regle), concerne: typeof c.concerne === 'string' && c.concerne.startsWith('INI') ? IniId.parse(c.concerne) : AppId.parse(c.concerne) }))(champs)
   }
 }
@@ -172,7 +168,7 @@ export const resumeTypesCreables = (): string =>
 export type ErreurProposition = { code: string; chemin?: string; detail?: string; cle?: string }
 type DepsLecture = { depot: DepotObjets; index: Index }
 
-const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', decision: 'DEC-999', instance: 'INS-99', nc: 'NC-999', scenario: 'SCN-999', exercice: 'EXE-9999', technologie: 'TEC-999', evaluation: 'EVA-999' }
+const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', decision: 'DEC-999', instance: 'INS-99', nc: 'NC-999', exercice: 'EXE-9999', technologie: 'TEC-999', evaluation: 'EVA-999' }
 const NIVEAUX = NiveauCapacite.options
 
 const valeurs = (v: unknown): string[] => {

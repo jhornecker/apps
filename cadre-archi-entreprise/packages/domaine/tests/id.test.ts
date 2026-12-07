@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DecisionId, AppId, CapId, EnjId, GapId, IniId, NcId, ScnId, ObjetId, PREFIXE_PAR_TYPE, RegId, InstanceId, TYPES_OBJET, typeDepuisId } from '../src/index.ts'
+import { DecisionId, AppId, CapId, EnjId, GapId, IniId, NcId, ObjetId, PREFIXE_PAR_TYPE, RegId, InstanceId, TYPES_OBJET, typeDepuisId } from '../src/index.ts'
 
 const VALIDES = [
   [IniId, 'INI-009'], [IniId, 'INI-1234'],
@@ -11,7 +11,6 @@ const VALIDES = [
   [AppId, 'APP-007'],
   [InstanceId, 'REV-2026-12'],
   [NcId, 'NC-014'],
-  [ScnId, 'SCN-001'], [ScnId, 'SCN-DIG-B'], [ScnId, 'SCN-MA-DSI-REF'],
 ] as const
 
 const INVALIDES = ['', 'INI-9', 'INI-009 ', ' INI-009', 'ini-009', 'INI-009/../x', '../INI-009', 'INI-009\n', 'ADR-34', 'REG-don-01', 'REG-01', 'G-3', 'REV-2026-1', 'REV-26-12', 'NC-14', 'APP-07']
@@ -51,15 +50,13 @@ describe('ID typés', () => {
     expect(typeDepuisId('INI-009/..')).toBeNull()
   })
 
-  it('un ID de scénario est reconnu et ne confond pas les types', () => {
-    expect(typeDepuisId('SCN-DIG-B')).toBe('scenario')
-    expect(typeDepuisId('SCN-014')).toBe('scenario')
-    for (const faux of ['SCN-', 'SCN-dig', 'SCN-DIG/..', 'SCN-DIG-', 'scn-001', 'SCN-DIG-B\n']) expect(ScnId.safeParse(faux).success, faux).toBe(false)
+  it('un ID de scénario n\'est plus reconnu (type retiré, UX-E12-L3)', () => {
+    for (const ancien of ['SCN-DIG-B', 'SCN-014']) expect(typeDepuisId(ancien), ancien).toBeNull()
   })
 
-  it('couvre les treize types, chacun avec un préfixe distinct', () => {
-    expect(TYPES_OBJET).toHaveLength(13)
-    expect(new Set(Object.values(PREFIXE_PAR_TYPE)).size).toBe(13)
+  it('couvre les douze types, chacun avec un préfixe distinct', () => {
+    expect(TYPES_OBJET).toHaveLength(12)
+    expect(new Set(Object.values(PREFIXE_PAR_TYPE)).size).toBe(12)
   })
 })
 

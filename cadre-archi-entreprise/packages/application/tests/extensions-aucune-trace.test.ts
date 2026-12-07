@@ -1,4 +1,4 @@
-import { CLES_BUDGET_DECISION, CLES_BUDGET_INITIATIVE, CLES_CAPACITE_INITIATIVE, CLES_CAPACITE_LOT, CLES_CAPACITE_SCENARIO, type Cliche, type Extension, type ExerciceId, type IniId, type InstanceId, type Result, type ScnId } from '@cadre/domaine'
+import { CLES_BUDGET_DECISION, CLES_BUDGET_INITIATIVE, CLES_CAPACITE_INITIATIVE, CLES_CAPACITE_LOT, type Extension, type ExerciceId, type IniId, type InstanceId, type Result } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   acterSnapshot, importerTranscription, ouvrirExerciceSuivant, composerUseCases, masquerExtensions, ParametragePortefeuillesMemoire, prendreSnapshot, SourceTranscriptionsMemoire,
@@ -14,10 +14,9 @@ import { monde, objets, type Monde } from './outils.ts'
  */
 
 const TOUTES: readonly Extension[] = ['architecture', 'capacite', 'budget']
-const CLES = new Set<string>([...CLES_CAPACITE_INITIATIVE, ...CLES_CAPACITE_LOT, ...CLES_CAPACITE_SCENARIO, ...CLES_BUDGET_INITIATIVE, ...CLES_BUDGET_DECISION])
+const CLES = new Set<string>([...CLES_CAPACITE_INITIATIVE, ...CLES_CAPACITE_LOT, ...CLES_BUDGET_INITIATIVE, ...CLES_BUDGET_DECISION])
 const EXE = 'EXE-2027' as ExerciceId
 const INI = 'INI-001' as IniId
-const SCN = 'SCN-001' as ScnId
 const REV = 'INS-01' as InstanceId
 const PTF = new ParametragePortefeuillesMemoire({
   portefeuilles: [{ code: 'digital', libelle: 'Digital' }],
@@ -52,15 +51,6 @@ const monter = async () => {
   await m.poser(
     objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 3 }], transverses: [{ code: 'pmo', libelle: null, pourcentage: 2, capaciteEtp: 1.5, active: true }], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }),
     initiative('INI-001'), initiative('INI-002', { dateSouhaitee: '2027-T2', campagneRetenue: 'EXE-2027-A', resteAFaire: { exercice: EXE, arrete: '2026-T4', passe: [] } }),
-    objets.scenario({
-      id: SCN, portefeuille: 'digital', statut: 'brouillon',
-      placements: [{ lot: 'INI-001-L1', debut: '2027-T1', duree: 2 }, { lot: 'INI-001-L2', debut: '2027-T3', duree: 1 }, { lot: 'INI-002-L1', debut: '2027-T2', duree: 2 }],
-      squads: [{ code: 'D3', debut: '2027-01', fin: '2027-12', gabarit: null, pretePar: null, decision: null }],
-    }),
-    objets.scenario({
-      id: 'SCN-002', portefeuille: 'digital', statut: 'brouillon', placements: [{ lot: 'INI-001-L1', debut: '2027-T2', duree: 2 }],
-      squads: [{ code: 'D4', debut: '2027-04', fin: '2028-03', gabarit: null, pretePar: null, decision: null }],
-    }),
     objets.revue({ id: REV, typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité', date: '2027-01-12' }),
     objets.application(), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
     objets.evaluation({ graphe: { elements: [{ cle: 'a', type: 'conteneur', nom: 'A' }, { cle: 'b', type: 'conteneur', nom: 'B' }], echanges: [{ cle: 'x', de: 'a', vers: 'b', mode: 'batch', libelle: 'X' }] } }),
@@ -72,11 +62,6 @@ const monter = async () => {
   ok(await acterSnapshot(actives)({ id: photo.id, seance: REV, titre: 'Arbitrage' }))
   m.horloge.avancer(60)
   const libre = ok(await prendreSnapshot(actives)({ exercice: EXE, nom: 'Libre' }))
-  // Un cliché de plus qui porte un verdict de capacité (extension Capacité active à sa prise).
-  const cliche = await m.deps.cliches.lire(photo.id)
-  if (cliche === undefined) throw new Error('cliché')
-  const avecVerdict: Cliche = { ...cliche, id: 'CLI-2026-90' as Cliche['id'], nature: 'manuel', officiel: false, restaure: null, verdicts: [{ portefeuille: 'digital', verdict: 'ne_rentre_pas' }] }
-  ok(await m.deps.cliches.ajouter(avecVerdict))
   // Une seconde version de l'initiative : l'historique et la comparaison de versions ont quelque chose à lire.
   m.horloge.avancer(60)
   await m.poser(initiative('INI-001', { titre: 'Initiative INI-001 révisée', taille: 'XL', coutTotalAlloue: 350_000 }))
@@ -85,7 +70,6 @@ const monter = async () => {
 
 type Cas = ReturnType<typeof composerUseCases>
 type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, unknown>
-const SELECTION = { selection: [{ portefeuille: 'digital', choix: 'souhaite' as const }] }
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel|NotationParc)$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
@@ -135,15 +119,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireParametrageAdherences: (c) => c.lireParametrageAdherences(),
   lireMatriceAdherences: (c) => c.lireMatriceAdherences({}),
   lirePriorisation: (c) => c.lirePriorisation({ portefeuille: 'digital' }),
-  listerScenarios: (c) => c.listerScenarios({}),
-  lireScenario: (c) => c.lireScenario({ id: SCN }),
-  lirePlanification: (c) => c.lirePlanification({ scenario: SCN }),
-  lireRoadmap: (c) => c.lireRoadmap(SELECTION),
   lireRoadmapVues: (c) => c.lireRoadmapVues({}),
-  listerCompositions: (c) => c.listerCompositions(),
-  listerCliches: (c) => c.listerCliches(),
-  lireCliche: (c) => c.lireCliche({ id: 'CLI-2026-90' }),
-  comparerAvecCliche: (c) => c.comparerAvecCliche({ id: 'CLI-2026-90', ...SELECTION }),
   lireValidation: (c) => c.lireValidation({ id: INI }),
   apercuValeur: (c) => c.apercuValeur({ id: INI }),
   lireAlertesDecision: (c) => c.lireAlertesDecision({ id: 'ADR-001' as never }),
@@ -166,13 +142,6 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireLicence: (c) => c.lireLicence(),
   lireSante: (c) => c.lireSante({}),
   // Extension Capacité et Budget : gardées par `exiger…` (réponse `extension_inactive`) ; l'appel avec les extensions actives prouve l'entrée.
-  lireParametresCapacite: (c) => c.lireParametresCapacite(),
-  lireCapacite: (c) => c.lireCapacite({ scenario: SCN }),
-  comparerCapacite: (c) => c.comparerCapacite({ scenarios: [SCN, 'SCN-002'] }),
-  lireLissage: (c) => c.lireLissage({ scenario: SCN }),
-  lireTransverse: (c) => c.lireTransverse({ scenario: SCN }),
-  lireCapacitaireSquads: (c) => c.lireCapacitaireSquads({ scenario: SCN }),
-  lireCapacitaireRoadmap: (c) => c.lireCapacitaireRoadmap(SELECTION),
   listerExercices: (c) => c.listerExercices(),
   lireExercice: (c) => c.lireExercice({ id: EXE }),
   lireMontantsInitiative: (c) => c.lireMontantsInitiative({ id: INI, exercice: EXE }),
@@ -197,10 +166,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   listerRepriseEngagees: (c) => c.listerRepriseEngagees({ exercice: EXE }),
   previsualiserActe: (c) => c.previsualiserActe({ id: libre }),
   listerArbitragesBudgetaires: (c) => c.listerArbitragesBudgetaires({ exercice: EXE }),
-  exporterCapacite: 'classeur xlsx (octets) via un port d\'écriture de classeur : non JSON ; ses données viennent de lireCapacite, couvert',
   exporterNotationParc: 'classeur xlsx (octets) : non JSON ; ses données viennent de lireNotationParc, couvert',
   previsualiserImportNotation: 'sortie = analyse d\'un classeur fourni par l\'appelant (octets), aucune donnée des extensions',
-  previsualiserImportCapacite: 'sortie = analyse d\'un classeur fourni par l\'appelant (octets), aucune donnée du référentiel',
   // Hors référentiel ou sans objet d'extension.
   lireEtatChat: 'état du chat (fournisseur, limites) : aucune donnée du référentiel',
   listerConversations: 'conversations de l\'utilisateur : le chat masque lui-même les sorties d\'outils (registre)',
@@ -258,7 +225,6 @@ describe('extensions inactives : aucune trace dans la sortie d\'aucune lecture',
     const { m } = await monter()
     const cas = composer(m, TOUTES)
     expect(fuites(ok(await cas.lireFiche({ id: INI }))).length).toBeGreaterThan(5)
-    expect(fuites(ok(await cas.lireScenario({ id: SCN }))).length).toBeGreaterThan(0)
     expect(fuites(ok(await cas.lireFiche({ id: EXE }))).length).toBeGreaterThan(0)
   })
 
@@ -285,17 +251,6 @@ describe('extensions inactives : aucune trace dans la sortie d\'aucune lecture',
       expect(fuites(masquerExtensions(sans.valeur, ['architecture'])).filter((f) => !(HOMONYMES[nom] ?? []).some((h) => f.endsWith(`.${h}`))), nom).toEqual([])
     }
     expect(nonAppeles.length).toBeGreaterThan(0)
-  })
-
-  it('un cliché pris avec les extensions ne montre ni verdict de capacité ni contenu budget, extensions inactives', async () => {
-    const { m } = await monter()
-    const lu = ok(await composer(m, undefined).lireCliche({ id: 'CLI-2026-90' }))
-    expect(lu.verdicts).toEqual([])
-    expect(lu.budget).toBeNull()
-    const compare = ok(await composer(m, undefined).comparerAvecCliche({ id: 'CLI-2026-90', ...SELECTION }))
-    expect(JSON.stringify(compare)).not.toContain('ne_rentre_pas')
-    // Capacité active, Budget inactif : le verdict reste lisible.
-    expect(ok(await composer(m, ['architecture', 'capacite']).lireCliche({ id: 'CLI-2026-90' })).verdicts).toHaveLength(1)
   })
 
   // Budget actif, Capacité inactive : l'exercice et ses lectures ne montrent aucun ETP (le passage d'exercice les recopie, il ne les montre pas).

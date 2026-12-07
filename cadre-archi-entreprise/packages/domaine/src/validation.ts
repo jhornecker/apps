@@ -252,7 +252,7 @@ type InitiativeAlertable = SurValidation & {
 export type ContexteAlertesValidation = {
   readonly aujourdhui: DateIso
   readonly parametrage: ParametrageValidation
-  /** Trimestre de début des lots dans le scénario élu (`AAAA-Tn`), par lot (ou initiative pour le lot implicite) ; absent : non évalué. */
+  /** Trimestre de début des lots d'après les dates de l'initiative et de ses lots (`AAAA-Tn`), par lot (ou initiative pour le lot implicite) ; absent : non évalué. */
   readonly debutsLots?: Readonly<Record<string, string>>
 }
 

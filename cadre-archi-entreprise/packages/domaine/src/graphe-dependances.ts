@@ -1,11 +1,10 @@
 import type { DecisionId, IniId } from './id.ts'
 import { LotIniId } from './id.ts'
-import { indexDe, periodeDe, periodeEnglobante, trimestreDe, type NiveauAlerte, type Periode, type Placement, type Trimestre } from './consolidation.ts'
+import { indexDe, periodeDe, periodeEnglobante, trimestreDe, trimestreDeDate, type NiveauAlerte, type Periode, type Placement, type Trimestre } from './consolidation.ts'
 import { type CriticiteDependance, type DependanceDeclaree, type NatureDependance } from './dependances.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { Lien } from './liens.ts'
 import { statutLotImplicite, type LotInitiative, type StatutLot } from './lots.ts'
-import { trimestreDeDate } from './scenarios.ts'
 import type { DateIso } from './temps.ts'
 
 /**

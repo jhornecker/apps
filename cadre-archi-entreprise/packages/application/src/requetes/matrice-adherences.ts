@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
-import type { DepsCompositions } from './compositions.ts'
+import type { DepsPortefeuilles } from './portefeuilles.ts'
 import type { Assistant } from '../ports/assistant.ts'
 import { chargerAdherences, vueAdherence, type AdherenceVue } from './adherences.ts'
 
@@ -97,7 +97,7 @@ const VIDE: Bandeau = { nonQualifiees: 0, dependancesNonTenues: 0, conflitsOuver
  * sont des filtres d'affichage du front.
  */
 export const lireMatriceAdherences =
-  (deps: DepsCompositions & { assistant?: Assistant | undefined }) =>
+  (deps: DepsPortefeuilles & { assistant?: Assistant | undefined }) =>
   async (entree: EntreeMatriceAdherences = {}): Promise<Result<MatriceAdherences, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireMatriceAdherences')
     if (!acces.ok) return acces

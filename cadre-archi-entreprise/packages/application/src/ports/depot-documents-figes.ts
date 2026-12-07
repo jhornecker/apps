@@ -13,8 +13,8 @@ export type SchemaDocument<T> = { safeParse(valeur: unknown): { readonly success
 export const ID_DOCUMENT_FIGE = /^(?:CMP|CLI)-\d{4}-\d{2,}$/
 
 /**
- * Documents **écrits une fois** : compositions enregistrées et clichés. Jamais modifiés, jamais supprimés, jamais indexés comme source
- * de vérité (ADR projet « scénarios, compositions et clichés »). `ajouter` refuse d'écraser ; `lire` rend `undefined` pour un ID
+ * Documents **écrits une fois** : les clichés (snapshots d'exercice). Jamais modifiés, jamais supprimés, jamais indexés comme source
+ * de vérité (ADR projet « scénarios, compositions et clichés », UX-E12-L3). `ajouter` refuse d'écraser ; `lire` rend `undefined` pour un ID
  * invalide, absent ou dont le fichier est illisible ; `lister` ignore les fichiers invalides.
  */
 export interface DepotDocumentsFiges<T extends { readonly id: string }> {

@@ -11,7 +11,7 @@ import { TypeInstance } from './instance.ts'
  * Types de décision du registre (spec-roadmap › Registre des décisions et instances). Le champ s'appelle `typeDecision` : `type`
  * est le discriminant de l'union des objets (ADR projet « ID, statuts et séances »). `adr` n'existe qu'avec l'extension Architecture.
  */
-export const TypeDecision = z.enum(['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire'])
+export const TypeDecision = z.enum(['priorisation', 'arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire'])
 export type TypeDecision = z.infer<typeof TypeDecision>
 
 /** Cycle : brouillon → soumise → acceptee | rejetee ; remplacee ; `depreciee` est héritée du MVP (ADR projet). */

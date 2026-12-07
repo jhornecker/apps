@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import * as domaine from '../src/index.ts'
 import {
-  ageJours, arbitrageBudgetaire, BudgetCliche, Cliche, comparerBudget, construireCliche, dernierSnapshot, estActable,
+  ageJours, arbitrageBudgetaire, BudgetCliche, Cliche, comparerBudget, dernierSnapshot, estActable,
   Exercice, Initiative, ordreSnapshots, photographierBudget, referenceActe, snapshotsActes,
   type ClicheBudget, type ClicheId, type DecisionLue, type LigneAPhotographier, type SnapshotsActes,
 } from '../src/index.ts'
-import { composerRoadmap } from '../src/index.ts'
 import { EXERCICE, INITIATIVE } from './fixtures/exemples.ts'
 
 const exe = (extra: Record<string, unknown> = {}): Exercice => Exercice.parse({ ...EXERCICE, ...extra })
@@ -19,6 +18,9 @@ const PF = (data: number | null, digital: number | null) => [
   { portefeuille: 'digital', enveloppe: digital, tj: null, capaciteEtp: null },
 ]
 const photo = (e: Exercice, lignes: LigneAPhotographier[]): BudgetCliche => photographierBudget(e, lignes)
+/** Un snapshot : le cliché d'exercice (UX-E12-L3 : plus de partie roadmap). */
+const cliche = (entree: { id: ClicheId; date: string; motif: string; budget: BudgetCliche; horodatage?: string | null; nature?: string; officiel?: boolean; restaure?: ClicheId | null }): ClicheBudget =>
+  Cliche.parse({ auteur: 'a.durand', ...entree })
 
 describe('RG-SNP-01 : photographier', () => {
   it('garde les initiatives de la campagne, triées par ID (INI-009 avant INI-010), portefeuilles par code, build hors non_retenue', () => {
@@ -120,23 +122,22 @@ describe('RV33 : restauration retirée ; âge, campagne retenue figée et compar
     expect(BudgetCliche.parse({ ...apres, initiatives: [ancienne] }).initiatives[0]?.campagneRetenue).toBeNull()
   })
   it('un ancien cliché « avant restauration » se lit toujours (aucune migration)', () => {
-    const c = Cliche.safeParse(construireCliche({
-      id: 'CLI-2027-02' as ClicheId, date: '2027-01-06', auteur: 'c.lemaire', motif: 'Auto', roadmap: composerRoadmap({ portefeuilles: [], initiatives: [], scenarios: [] }), initiatives: [],
-      nature: 'avant_restauration', restaure: 'CLI-2027-01' as ClicheId, budget: photo(exe(), []),
-    }))
+    const c = Cliche.safeParse({
+      id: 'CLI-2027-02', date: '2027-01-06', auteur: 'c.lemaire', motif: 'Auto',
+      nature: 'avant_restauration', restaure: 'CLI-2027-01', budget: photo(exe(), []),
+    })
     expect(c.success).toBe(true)
   })
 })
 
 describe('RG-SNP-07, 08, 09, 10, 11 : actes, références, ordre', () => {
-  const roadmap = composerRoadmap({ portefeuilles: [], initiatives: [], scenarios: [] })
   const mk = (id: string, horodatage: string | null, extra: { nature?: 'manuel' | 'ouverture_exercice' | 'avant_restauration'; officiel?: boolean; budget?: BudgetCliche; restaure?: ClicheId | null; date?: string } = {}): ClicheBudget => {
     const nature = extra.nature ?? 'manuel'
-    return construireCliche({
-      id: id as ClicheId, date: extra.date ?? (horodatage ?? '2027-01-01').slice(0, 10) as never, auteur: 'a.durand', motif: `Snapshot ${id}`, roadmap, initiatives: [],
-      horodatage: horodatage as never, nature, officiel: extra.officiel ?? false, restaure: extra.restaure ?? (nature === 'avant_restauration' ? ('CLI-2027-01' as ClicheId) : null),
+    return cliche({
+      id: id as ClicheId, date: extra.date ?? (horodatage ?? '2027-01-01').slice(0, 10), motif: `Snapshot ${id}`,
+      horodatage, nature, officiel: extra.officiel ?? false, restaure: extra.restaure ?? (nature === 'avant_restauration' ? ('CLI-2027-01' as ClicheId) : null),
       budget: extra.budget ?? photo(exe(), [ligne(ini('INI-001'))]),
-    }) as ClicheBudget
+    })
   }
   const O = mk('CLI-2027-01', '2027-01-01T08:00:00.000Z', { nature: 'ouverture_exercice', officiel: true })
   const D = mk('CLI-2027-02', '2027-01-05T08:00:00.000Z')
@@ -184,8 +185,6 @@ describe('RG-SNP-07, 08, 09, 10, 11 : actes, références, ordre', () => {
     expect(ordreSnapshots([sansHorodatage, C]).map((c) => c.id)).toEqual([C.id, sansHorodatage.id])
     expect(dernierSnapshot([O, D, A, C], 'EXE-2027' as never)?.id).toBe(C.id)
     expect(dernierSnapshot([O], 'EXE-2028' as never)).toBeNull()
-    const roadmapSeule = construireCliche({ id: 'CLI-2027-99' as ClicheId, date: '2027-02-01' as never, auteur: 'a', motif: 'x', roadmap, initiatives: [] })
-    expect(dernierSnapshot([roadmapSeule], 'EXE-2027' as never)).toBeNull()
-    expect(Cliche.safeParse(roadmapSeule).success).toBe(true)
+    expect(dernierSnapshot([], 'EXE-2027' as never)).toBeNull()
   })
 })

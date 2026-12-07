@@ -9,7 +9,6 @@ import { actif, appeler, type DepsAssistant } from './appel-assistant.ts'
 import { appliquerDemarrage, etalementApresChangement } from './budget-initiative.ts'
 import { charger, ecrireObjet, enEcriture, noteAction, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { empreinteObjet } from './empreinte.ts'
-import { synchroniserInitiative } from './scenarios-sync.ts'
 import type { ResultatArbitrage } from './arbitrage-campagne.ts'
 
 // Lissage de la campagne (UX-E04-F09, V9-6 et V9-7) : le **code** calcule la proposition (RG-LIS-04), l'assistant ne rédige que son commentaire ;
@@ -154,7 +153,6 @@ export const appliquerLissageCampagne =
           refusees.push({ initiative: d.initiative, code: ecrit.erreur.code })
           continue
         }
-        if (ecrit.valeur.type === 'initiative') await synchroniserInitiative(deps, utilisateur.id, avant, ecrit.valeur)
         appliquees.push(d.initiative)
       }
       return ok({ appliquees, refusees })

@@ -9,12 +9,12 @@ import type { Assistant } from '../ports/assistant.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
 import { chargerAdherences } from './adherences.ts'
-import type { DepsCompositions } from './compositions.ts'
+import type { DepsPortefeuilles } from './portefeuilles.ts'
 
-export type DepsPriorisation = DepsCompositions & { assistant?: Assistant | undefined }
+export type DepsPriorisation = DepsPortefeuilles & { assistant?: Assistant | undefined }
 
 /** Paramétrage du plafond de P1 : le fichier, le dernier valide, ou le défaut (jamais d'échec). */
-export const parametragePlafond = async (deps: Pick<DepsCompositions, 'portefeuilles'>): Promise<ParametragePortefeuilles> =>
+export const parametragePlafond = async (deps: Pick<DepsPortefeuilles, 'portefeuilles'>): Promise<ParametragePortefeuilles> =>
   deps.portefeuilles === undefined ? PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT : (await deps.portefeuilles.lire()).parametrage
 
 export type LignePriorisation = {

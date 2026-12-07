@@ -8,7 +8,6 @@ import { charger, ecrireObjet, enEcriture, noteAction, preparer, validation, typ
 import { contenuStable } from './empreinte.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { appliquerPriorite } from './priorite.ts'
-import { synchroniserInitiative } from './scenarios-sync.ts'
 
 // Arbitrage en lot de la grille (UX-E04-F05, V5-9) : « Démarrer en… », « Priorité… » et « Remettre à placer » sur une sélection. Les mêmes gardes que les
 // commandes d'une cellule (`definirPriorite`, `definirDemarrage`), initiative par initiative ; une refusée n'arrête pas les autres.
@@ -93,7 +92,6 @@ export const arbitrerInitiatives =
           refusees.push({ initiative: id, code: ecrit.erreur.code })
           continue
         }
-        if (ecrit.valeur.type === 'initiative') await synchroniserInitiative(deps, utilisateur.id, avant, ecrit.valeur)
         appliquees.push(id)
       }
       return ok({ appliquees, refusees })

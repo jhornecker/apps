@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import PisteTrimestres, { type BandePiste } from '~/components/roadmap/PisteTrimestres.vue'
 import Infobulle from '~/components/socle/Infobulle.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
-import { placeDansFenetre } from '~/utils/planification'
+import { placeDansFenetre } from '~/utils/piste'
 import type { PrioriteApi } from '~/utils/priorisation'
 import type { BandeLectureApi, LigneRoadmapApi, LotRoadmapApi } from '~/utils/roadmap'
 

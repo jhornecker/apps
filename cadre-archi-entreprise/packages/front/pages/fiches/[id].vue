@@ -7,7 +7,6 @@ import OngletBudget from '~/components/budget/OngletBudget.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
-import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import { estOrphelineBrute } from '~/utils/capacites'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
@@ -188,11 +187,6 @@ const type = computed(() => typeDeId(id.value))
       <OngletValidation
         v-else-if="onglet === 'gouvernance' && fiche.type === 'initiative'"
         :id="fiche.id"
-      />
-      <PanneauScenario
-        v-else-if="onglet === 'placements'"
-        :id="fiche.id"
-        @change="charger"
       />
       <OngletSchemas
         v-else-if="onglet === 'schemas'"

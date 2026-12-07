@@ -4,7 +4,6 @@ import type { ErreurMetier } from './erreur.ts'
 import type { DecisionId } from './id.ts'
 import { erreursLiens } from './couples.ts'
 import { erreursLots } from './lots.ts'
-import { erreursScenario } from './scenarios.ts'
 import type { Decision } from './objets/decision.ts'
 import type { Objet } from './objets/index.ts'
 import type { Initiative, StatutInitiative } from './objets/initiative.ts'
@@ -62,7 +61,6 @@ export const erreursCoherence = (objet: Objet, contexte: ContexteCoherence): rea
   const erreurs: ErreurMetier[] = [...erreursLiens(objet)]
   if (objet.type === 'initiative') erreurs.push(...erreursInitiative(objet, contexte))
   if (objet.type === 'nc') erreurs.push(...erreursNc(objet, contexte))
-  if (objet.type === 'scenario') erreurs.push(...erreursScenario(objet))
   return erreurs
 }
 

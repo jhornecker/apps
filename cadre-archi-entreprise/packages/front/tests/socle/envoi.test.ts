@@ -32,9 +32,9 @@ describe('useEnvoi (un appel à l\'API, son état et son erreur traduite)', () =
     expect(etat.envoi.value).toBe(false)
   })
   it('le détail connu l\'emporte sur le code ; un code inconnu donne le message générique', async () => {
-    const detail = monter(async () => { throw refus('validation', 'placement_en_double') })
+    const detail = monter(async () => { throw refus('validation', 'reunion_requise') })
     await detail.lancer()
-    expect(detail.etat.erreur.value).toBe('Un lot ne se place qu\'une fois par scénario.')
+    expect(detail.etat.erreur.value).toBe('Renseignez le lien ou l\'identifiant de la réunion.')
     const inconnu = monter(async () => { throw refus('code_que_personne_ne_connait') })
     await inconnu.lancer()
     expect(inconnu.etat.erreur.value).toBe('L\'opération a échoué. Réessayez dans un instant.')

@@ -2,7 +2,6 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import { creerI18n } from '~/i18n/options'
-import { texteInsight, type InsightApi } from '~/utils/planification'
 import { decalerDansListe, ECHELLE_TAILLE, ECHELLE_VALEUR, echelleNote, PRIORITES } from '~/utils/priorisation'
 
 const i18n = creerI18n()
@@ -22,15 +21,6 @@ describe('PastillePriorite (L4-E05)', () => {
     expect(w.attributes('title')).toBe('P1, rang 2')
     expect(w.attributes('aria-label')).toBe('P1, rang 2')
     expect(mount(PastillePriorite, { props: { priorite: 'p1' }, global: { plugins: [i18n] } }).attributes('title')).toBe('Priorité 1')
-  })
-})
-
-describe('insights de planification (L4-E05)', () => {
-  const phrase = (i: InsightApi) => texteInsight(i, { t: (c, p, n) => String(i18n.global.t(c, p ?? {}, n ?? 1)), trimestre: (t) => t })
-  it('P1 toutes démarrées, P1 non placées', () => {
-    expect(phrase({ code: 'p1_demarrees', ton: 'ok', params: { n: 4, trimestre: '2027-T4' } })).toBe('P1 toutes démarrées au plus tard au 2027-T4')
-    expect(phrase({ code: 'p1_non_placees', ton: 'alerte', params: { n: 1, total: 3 } })).toBe('1 P1 sur 3 non placée')
-    expect(phrase({ code: 'p1_non_placees', ton: 'alerte', params: { n: 2, total: 3 } })).toBe('2 P1 sur 3 non placées')
   })
 })
 

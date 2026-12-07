@@ -2,10 +2,10 @@ import { ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, type Result } from '@cadre/do
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { DonneesRoadmap, RenduDocuments } from '../ports/rendu-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import type { DepsCompositions } from './compositions.ts'
+import type { DepsPortefeuilles } from './portefeuilles.ts'
 import { calculerVuesRoadmap, type EntreeRoadmapVues, type LectureRoadmap } from './roadmap-vues.ts'
 
-export type DepsExportRoadmap = DepsCompositions & { rendu: RenduDocuments }
+export type DepsExportRoadmap = DepsPortefeuilles & { rendu: RenduDocuments }
 
 /** Nom du fichier : `roadmap-<date>.pptx` (photographie du jour ; rien n'est stocké, le fichier part dans la réponse). */
 export const nomExportRoadmap = (date: string): string => `roadmap-${date}.pptx`

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PisteTrimestres, { type BandePiste } from '~/components/roadmap/PisteTrimestres.vue'
-import { placeDansFenetre } from '~/utils/planification'
+import { placeDansFenetre } from '~/utils/piste'
 import { avantDemarrage, type LotInitApi } from '~/utils/lots'
 import { fenetreDepuisAnnee, indexTrimestre } from '~/utils/trimestres'
 

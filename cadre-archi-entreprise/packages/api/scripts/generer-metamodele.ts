@@ -28,7 +28,6 @@ const NOEUDS: Record<TypeObjet, Noeud> = {
   application: { x: 1180, y: 70, couleur: '#2f7d6d', famille: 'Référentiel', id: 'APP-nnn' },
   regle: { x: 1180, y: 430, couleur: '#7c4dce', famille: 'Référentiel', id: 'REG-FAM-nn' },
   nc: { x: 1180, y: 840, couleur: '#c93c3c', famille: 'Démarche', id: 'NC-nnn' },
-  scenario: { x: 640, y: 1090, couleur: '#2f5bea', famille: 'Démarche', id: 'SCN-nnn' },
   exercice: { x: 1180, y: 1090, couleur: '#b9770e', famille: 'Budget', id: 'EXE-aaaa' },
   technologie: { x: 1720, y: 70, couleur: '#2f7d6d', famille: 'Référentiel', id: 'TEC-nnn' },
   evaluation: { x: 1720, y: 400, couleur: '#6b4fbb', famille: 'Démarche', id: 'EVA-nnn' },

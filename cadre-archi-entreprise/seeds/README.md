@@ -18,6 +18,8 @@ Dix objets de chaque type, sauf les capacités (129 objets au total, plus le fic
 | Non-conformités | `NC-001` à `NC-010` | ouvertes, acceptée par dérogation, en remédiation, levées |
 | Instances | `INS-01` à `INS-04` (comités de portefeuille et comité DSI, instances des portefeuilles) ; revues d'architecture `REV-2026-01` à `REV-2026-09`, `REV-2027-01` | huit closes avec actions, une dans quelques jours (**3 décembre 2026**), une planifiée |
 
+Il n'y a pas de `DEC-013` : c'est un trou volontaire de la numérotation, l'ancienne décision de planification (lien `elit`) ayant disparu avec les scénarios (UX-E12-L3) ; les décisions passent de 17 à 16 et le numéro n'est pas réutilisé.
+
 Scénarios utiles à essayer :
 - **Arbitrage de l'ERP** (`INI-002`, `ADR-002`, `ADR-003`, `NC-001`) : un ADR proposé et un brouillon requis avant la revue du 3 décembre, une non-conformité majeure ouverte.
 - **Dérogation** (`ADR-009` → `NC-004`) : dérogation acceptée avec date de revue.

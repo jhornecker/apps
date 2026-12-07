@@ -18,8 +18,8 @@ import { empreinteObjet } from './empreinte.ts'
 // de l'objet (transferts d'enveloppe compris : saisie directe, aucun écran ni commande dédiés, décision du porteur V1-15). Rien ne
 // bloque une saisie sur le fond : les écarts (enveloppes > disponible…) sont des alertes de lecture.
 
-/** `cliches` (et `compositions`) : sans eux, l'exercice est créé sans snapshot d'ouverture. `journalTechnique` : trace l'échec de ce snapshot. */
-export type DepsExercice = DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined; cliches?: DepsCliches['cliches']; compositions?: DepsCliches['compositions']; journalTechnique?: Journal | undefined }
+/** `cliches` : sans lui, l'exercice est créé sans snapshot d'ouverture. `journalTechnique` : trace l'échec de ce snapshot. */
+export type DepsExercice = DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined; cliches?: DepsCliches['cliches']; journalTechnique?: Journal | undefined }
 
 const Empreinte = z.string().min(1).max(64).optional()
 const Jours = z.number().int().min(1).max(366)
