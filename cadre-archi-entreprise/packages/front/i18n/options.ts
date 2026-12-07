@@ -23,7 +23,7 @@ export const numberFormats = {
     entier: { maximumFractionDigits: 0 },
     decimal: { minimumFractionDigits: 0, maximumFractionDigits: 2 },
     decimal1: { minimumFractionDigits: 0, maximumFractionDigits: 1 },
-    /** Valeur sur 5 de la vue Coût × valeur (UX-E08-F04) : toujours un dixième (« 3,0 »). */
+    /** Valeur sur 5 (niveau, moyenne des axes ; UX-E08, décision du 7 décembre 2026) : toujours un dixième (« 3,0 »), partout où elle s'affiche. */
     dixieme: { minimumFractionDigits: 1, maximumFractionDigits: 1 },
     /** Valeur d'un champ de saisie : jusqu'au millième (un montant en k€ vient d'euros entiers). */
     saisie: { minimumFractionDigits: 0, maximumFractionDigits: 3 },
