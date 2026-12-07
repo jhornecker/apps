@@ -4,7 +4,7 @@
 **Périmètre** : domaine, application, API, front, fichiers  
 **Sources** : décisions D4, D5 ; questions Q9, Q10, Q12, Q16  
 **Dépend de** : F02 et F03 (plus rien ne lit le scénario élu)  
-**LLD** : non (liste de retrait de l'EPIC)
+**LLD** : [UX-E12-L3-LLD.md](UX-E12-L3-LLD.md) (lot L3, fait ; il corrige et complète la liste de retrait de l'EPIC)
 
 ## Story
 
@@ -23,6 +23,6 @@ En tant que mainteneur, je veux retirer les scénarios, la Planification, la cap
 
 ## Critères d'acceptation
 
-- [ ] `grep -rn "scenario\|placerLot\|elit" packages --include=*.ts` ne trouve plus que des mentions historiques documentées (aucune exportée).
-- [ ] Les 4 contrôles passent ; les tests des écrans et commandes retirés sont supprimés, ceux de F02 et F03 restent verts.
-- [ ] La vue en ETP de Planifier et le Capacitaire de la Roadmap fonctionnent avec et sans l'extension Capacité.
+- [x] `grep -rn "scenario\|placerLot\|elit" packages --include=*.ts` ne trouve plus que des mentions historiques documentées (aucune exportée).
+- [x] Les 4 contrôles passent ; les tests des écrans et commandes retirés sont supprimés, ceux de F02 et F03 restent verts.
+- [x] La vue en ETP de Planifier et le Capacitaire de la Roadmap fonctionnent avec et sans l'extension Capacité.

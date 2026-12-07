@@ -2,7 +2,7 @@
 
 ## Une seule source de vérité par type
 
-Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`, `scenario`, `exercice`) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
+Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`, `exercice`, `technologie`, `evaluation` ; le type `scenario` est retiré par UX-E12-L3) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
 
 - le type TypeScript (`z.infer`) ;
 - la validation à la lecture des fichiers YAML (adaptateur `fichiers`) ;
@@ -27,7 +27,6 @@ export const CapId = id('CAP', /^CAP-\d{2,}$/)
 export const AppId = id('APP', /^APP-\d{3,}$/)
 export const RevId = id('REV', /^REV-\d{4}-\d{2}$/)
 export const NcId  = id('NC', /^NC-\d{3,}$/)
-export const ScnId = id('SCN', /^SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})$/)   // SCN-001 ou SCN-DIG-B (ADR projet scénarios)
 export const ClicheId = z.string().regex(/^CLI-\d{4}-\d{2,}$/).brand<'CLI'>()   // UX-E04-F04 : défini dans id.ts, réexporté par cliches.ts
 export const CampagneId = z.string().regex(/^EXE-\d{4}-(?:A|T[1-4]|S[12])$/).brand<'CPG'>()   // UX-E04-F11 : dérivé (exercice + période), jamais stocké ; pas un ObjetId
 export type IniId = z.infer<typeof IniId>
@@ -44,7 +43,7 @@ Le compilateur refuse de passer un `DecisionId` là où un `IniId` est attendu. 
 
 ## Types de décision
 
-`decision.type` : `adr`, `arbitrage_budgetaire`, … `arbitrage_budgetaire` est **réservé à l'extension Budget** et n'est créé que par les commandes `acterSnapshot`, `cloturerCampagne` et `cloturerExercice` (UX-E04-F15) (`redigerBrouillonDecision` le refuse, `type_reserve`). La décision porte `arbitrage_budgetaire` (`{ exercice, snapshot, depuis, comparaison, campagne, ecartAtterrissage }`, les deux derniers nuls pour un acte manuel), le différentiel depuis le snapshot de référence ; elle se rattache à une séance par le lien existant `inscrit_a` (facultatif pour une clôture, F15 Q2). Le motif de l'écart d'une clôture est écrit dans le corps markdown, sous le titre `## Motif de l'écart` (aucun champ).
+`decision.type` : `priorisation`, `arbitrage`, `derogation`, `porte`, `avis_architecture`, `adr`, `arbitrage_budgetaire` (`planification` est retiré par UX-E12-L3 avec le lien `elit` et l'élection d'un scénario ; `priorisation` part en L4). … `arbitrage_budgetaire` est **réservé à l'extension Budget** et n'est créé que par les commandes `acterSnapshot`, `cloturerCampagne` et `cloturerExercice` (UX-E04-F15) (`redigerBrouillonDecision` le refuse, `type_reserve`). La décision porte `arbitrage_budgetaire` (`{ exercice, snapshot, depuis, comparaison, campagne, ecartAtterrissage }`, les deux derniers nuls pour un acte manuel), le différentiel depuis le snapshot de référence ; elle se rattache à une séance par le lien existant `inscrit_a` (facultatif pour une clôture, F15 Q2). Le motif de l'écart d'une clôture est écrit dans le corps markdown, sous le titre `## Motif de l'écart` (aucun champ).
 
 ## Liens typés
 
@@ -64,7 +63,6 @@ export const COUPLES = [
   ['decision', 'modifie', 'application'],
   ['decision', 'accepte', 'nc'],
   ['decision', 'remplace', 'decision'],
-  ['decision', 'elit', 'scenario'],
   ['decision', 'franchit', 'initiative'],   // L4-E10 : décision de porte (ADR projet « cycle de validation »)
   ['decision', 'avis_sur', 'initiative'],   // L4-E10 : avis d'architecture
   ['initiative', 'depend_de', 'initiative'], // L4-E02 : cible initiative, lot (INI-009-L1) ou décision ; ADR projet « dépendances »
@@ -97,7 +95,7 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - `Initiative.demarrage` (`Trimestre` nullable, nul par défaut) est un **champ de base** de l'initiative, plus un champ de l'extension Budget : `CLES_BUDGET_INITIATIVE` compte neuf clés. `Trimestre`, `indexDe` et `trimestreDe` vivent dans `domaine/src/temps.ts` (réexportés par `consolidation.ts`). `definirDemarrage` ne requiert plus l'extension ; c'est l'unique chemin d'écriture (grille de campagne, lissage et fiche passent par `decalerDemarrage`).
 - `LotInitiative` gagne `demarrage` (`Trimestre` nullable) et `equipe` (`EquipeLot`, 1 à 60 caractères après `trim`, nulle si blanche). Un lot daté ancre les suivants, même si l'initiative n'est pas datée ; un lot livré ne bouge pas au décalage.
 - Règles pures dans `domaine/src/lots-dates.ts` : `placementsDeInitiative`, `placementsDesInitiatives`, `lotsAvantDemarrage`, `decalerDemarrage`, `equipesSuggerees` (limitées au portefeuille), `sansDatesVides`. Alerte `lot_avant_demarrage` (`ALERTES_LOT`), jamais bloquante.
-- Composition de la roadmap : source par défaut `initiatives` (`SourcePortefeuille` `{ type: 'initiatives' }`, choix `'initiatives'`) ; `etatRoadmap(vues, initiatives)` : `officielle` sans initiative à dater. Les scénarios et les dates souhaitées restent choisissables jusqu'à UX-E12-F03.
+- Composition de la roadmap : source par défaut `initiatives` (`SourcePortefeuille` `{ type: 'initiatives' }`, choix `'initiatives'`) ; `etatRoadmap(vues, initiatives)` : `officielle` sans initiative à dater. Les scénarios et les compositions sont retirés par UX-E12-L3 : la source `initiatives` est la seule.
 - Les équipes suggérées d'un lot (`LotsInitiative.equipes`) viennent de toutes les initiatives du portefeuille : aucune règle de lecture par rôle ne restreint les initiatives, et la sortie ne rend que des noms d'équipe.
 
 ## Vocabulaire
@@ -193,3 +191,11 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - `LotVue.suiteDe` : lot précédent d'un lot « à la suite » (`null` : il suit le démarrage de l'initiative). `periode`, `demarrage`, `equipe`, `equipes` et l'alerte `lot_avant_demarrage` sont servis par `GET /objets/:id/lots`.
 - Export pptx de la vision simple : port `DonneesRoadmap` (vision simple seule), corps `{ exercice, nonRetenues }` ou `{ annee }`.
 - `GET /roadmap/vues` est la seule lecture dont l'entrée est un `strictObject` : un paramètre inconnu est refusé (voulu, pas d'alignement sur les autres lectures).
+
+## Retrait des scénarios, de la Planification et des clichés de roadmap (UX-E12-L3 : F05, F06)
+
+- `TYPES_OBJET` perd `scenario` ; `Objet` perd `Scenario` ; `ObjetId` perd `ScnId` (et `CmpId` disparaît avec les compositions). Tous les `Record<TypeObjet, …>` suivent (domaine, application, chat, front).
+- `TypeDecision` perd `planification` ; `Lien` perd `elit` ; `COUPLES` perd `['decision', 'elit', 'scenario']` ; `ALERTES_DECISION` perd `election_sans_effet`. `priorisation` et `priorise` restent jusqu'à L4.
+- `Cliche` (`domaine/src/cliches.ts`) garde son nom, son ID `CLI-…` et son dossier ; la partie « roadmap » (`composition`, `etat`, `simules`, `nonArbitres`, `portefeuilles`, `initiatives`, `verdicts`) est retirée et `budget` devient **requis** : un cliché n'est plus qu'un snapshot d'exercice. Les gardes `estSnapshot`, `ClicheBudget` et l'erreur `snapshot_sans_budget` restent (toujours vraies, nettoyage ultérieur).
+- Énumérations retirées sans remplacement : `StatutScenario`, `ETATS_ROADMAP`, `ALERTES_SCENARIO`, `ETATS_VERDICT`, les codes d'alerte de capacité et les colonnes des échanges xlsx. Les champs de l'extension Capacité (`taille`, `chargeJh`, `confiance`, `accompagnementPct`, `chargeTransverse` ; `parametresCaf`, `gabarits`, `equipesTransverses` du portefeuille) restent dans les schémas, sans écran ni calcul.
+- Usage d'assistant `rediger_lissage` retiré. Anciennes adresses du front (`/planification`, `/scenarios`, `/capacite`) supprimées sans redirection.

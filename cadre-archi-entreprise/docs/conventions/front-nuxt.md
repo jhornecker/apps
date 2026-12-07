@@ -179,6 +179,10 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 - La recherche de produit rend `retenu` (saisie normalisée par le serveur) : le front l'envoie sans la recalculer ; elle est anti-rebondée (250 ms). La carte dit « liste lue le … · N produits » (`liste.lueLe`, `liste.nombre`). Données des tests front : `packages/application/tests/l7-fixtures.test.ts` (`-u` régénère `tests/socle/l7-fixtures.ts`).
 - Écarts à la maquette : les liens « Choisir… » et « Pas suivi » sont des boutons de geste ; aucune vérification visuelle en navigateur à ce jour.
 
+## Menu sans Planification, Scénarios, Capacité (UX-E12-L3 : F05)
+
+- Le menu n'a plus Planification, Scénarios ni Capacité, ni le groupe « Capacité » (`extension_capacite`) ; Priorisation reste jusqu'à L4. Les adresses `/planification`, `/scenarios` et `/capacite` sont supprimées **sans redirection** (404 de l'application). Les aides de géométrie de la piste des trimestres sont dans `utils/piste.ts` et la grille dans `components/roadmap/GrilleTemps.vue` ; l'étape Planifier de la campagne et l'onglet Planning de la fiche restent.
+
 ## Roadmap en lecture seule et onglet Lots (UX-E12-L2 : F03, F04)
 
 - Page `roadmap.vue` : lecture seule, pilotée par l'URL (`vue` = `simple` | `detaillee` | `dependances` | `capacitaire`, `exercice` ou `annee`, `nonRetenues=1`) ; la dernière réponse l'emporte ; l'export pptx de la vision simple est le seul appel d'écriture (`commandes/exporterRoadmap`). Aucun filtre, insight, losange de porte, pastille d'état ni matrice des flux. Initiatives par portefeuille avec Budget, par priorité sans ; liste « À dater » pour les initiatives sans date.
