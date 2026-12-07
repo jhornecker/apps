@@ -11,6 +11,18 @@ import { NoteArchitectureApplication } from './lire-note-architecture.ts'
 export const Geste = z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'a_venir']).nullable() })
 export type Geste = z.infer<typeof Geste>
 
+/** Signal « à revoir » prêt à afficher (audit L4, M3) : la technologie et la version en clair (« Java 11 »), la fin retenue et les mois qui restent. */
+export const SignalEcran = z.strictObject({
+  ...SignalRevue.shape,
+  /** Technologie et version (« Java 11 ») d'un signal de fin de support ou du référentiel ; `null` sinon ou sans technologie (repli sur la fiche). */
+  objet: z.string().nullable(),
+  /** Fin de support retenue ; `null` hors fin de support ou fin atteinte sans date. */
+  fin: DateIso.nullable(),
+  /** Mois entiers jusqu'à la fin ; `null` si la fin est passée ou inconnue. */
+  dansMois: z.number().int().nullable(),
+})
+export type SignalEcran = z.infer<typeof SignalEcran>
+
 const Marques = z.strictObject({ placeeALaMain: z.boolean(), forcee: z.boolean(), sansMotif: z.boolean() })
 const TimeLigne = z.strictObject({ propose: ClassementTime.nullable(), decide: ClassementTime.nullable(), ecart: z.boolean() })
 
@@ -34,13 +46,13 @@ export const LigneParc = z.strictObject({
   time: TimeLigne,
   marques: Marques,
   prioriteRefonte: PrioriteRefonte.nullable(),
-  revue: z.strictObject({ statut: StatutRevue, motifs: z.array(SignalRevue) }),
+  revue: z.strictObject({ statut: StatutRevue, motifs: z.array(SignalEcran) }),
   modifiable: z.boolean(),
 })
 export type LigneParc = z.infer<typeof LigneParc>
 
 export const NotationParc = z.strictObject({
-  compteurs: z.strictObject({ applications: z.number().int(), placees: z.number().int(), sansNoteNiTime: z.number().int(), aRevoir: z.number().int(), propositions: z.number().int() }),
+  compteurs: z.strictObject({ applications: z.number().int(), placees: z.number().int(), sansNote: z.number().int(), aRevoir: z.number().int(), propositions: z.number().int() }),
   tri: z.strictObject({ cle: CleTriParc, sens: SensTri }).nullable(),
   lignes: z.array(LigneParc),
   gestes: z.strictObject({ exporter: Geste, importer: Geste, assistant: Geste }),
@@ -73,7 +85,7 @@ export const CarteTime = z.strictObject({
   points: z.array(PointCarte),
   priorites: z.array(z.strictObject({ ...Ref, utilisateurs: z.number().int().nullable(), adequation: NoteSurCinq, priorite: PrioriteRefonte, propose: ClassementTime.nullable() })),
   nonPlacees: z.array(z.strictObject({ ...Ref, manques: z.array(z.strictObject({ axe: z.enum(['sante', 'adequation']), proposee: NoteSurCinq.nullable() })), decide: ClassementTime.nullable() })),
-  aRevoir: z.array(z.strictObject({ ...Ref, motif: SignalRevue })),
+  aRevoir: z.array(z.strictObject({ ...Ref, motif: SignalEcran })),
   ecarts: z.array(z.strictObject({ ...Ref, propose: ClassementTime, decide: ClassementTime, justification: z.string().nullable() })),
   legende: z.strictObject({
     tailles: z.array(z.strictObject({ utilisateurs: z.number().int(), rayon: z.number() })),
@@ -96,7 +108,7 @@ export const ApercuNotation = z.strictObject({
   sante: AxeApercu,
   adequation: AxeApercu,
   architecture: z.strictObject({ note: NoteSurCinq.nullable(), niveau: NiveauNoteArchitecture.nullable() }),
-  finDeSupport: z.strictObject({ niveau: NiveauFinDeSupport, le: DateIso.nullable(), ref: z.string().nullable() }).nullable(),
+  finDeSupport: z.strictObject({ niveau: NiveauFinDeSupport, le: DateIso.nullable(), ref: z.string().nullable(), objet: z.string().nullable() }).nullable(),
   time: TimeLigne,
   prioriteRefonte: PrioriteRefonte.nullable(),
 })
@@ -116,6 +128,10 @@ export const OngletNotation = z.strictObject({
   apercu: ApercuNotation,
   choix: z.strictObject({ sante: z.string().nullable(), adequation: z.string().nullable() }),
   technologies: z.array(TechnologieUtilisee),
+  /** Technologies que l'on peut lier (actives, pas déjà liées) et leurs versions (m9) : le front ne filtre rien. */
+  ajoutables: z.array(z.strictObject({ technologie: TecId, titre: z.string(), versions: z.array(z.string()) })),
+  /** Motifs « à revoir » de la notation, prêts à afficher. */
+  signaux: z.array(SignalEcran),
   architecture: NoteArchitectureApplication,
   gestes: z.strictObject({ noter: Geste, revue: Geste, architecture: Geste, technologies: Geste, assistant: Geste }),
 })
@@ -124,6 +140,7 @@ export type OngletNotation = z.infer<typeof OngletNotation>
 export const SyntheseNotation = z.strictObject({
   notation: NotationApplication,
   decisionTime: z.strictObject({ id: DecisionId, le: DateIso }).nullable(),
+  signaux: z.array(SignalEcran),
   noter: Geste,
 })
 export type SyntheseNotation = z.infer<typeof SyntheseNotation>

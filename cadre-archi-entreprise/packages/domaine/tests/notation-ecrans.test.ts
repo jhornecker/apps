@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bornesTranches, choixCourant, comparerLignesParc, optionsRetenue, rayonBulle, resoudreChoix, trancheFin, type LigneTriable } from '../src/index.ts'
+import { bornesTranches, choixCourant, comparerLignesParc, moisJusqua, optionsRetenue, rayonBulle, resoudreChoix, trancheFin, type LigneTriable } from '../src/index.ts'
 
 // Petites règles des écrans de la notation (UX-E10-L4, LLD UX-E10-F09 N9-5 à N9-9).
 
@@ -49,5 +49,15 @@ describe('tri du parc (N9-5)', () => {
     expect(lignes.toSorted(comparerLignesParc('utilisateurs', 'asc')).map((x) => x.application)).toEqual(['APP-1', 'APP-2', 'APP-4', 'APP-3'])
     expect(lignes.toSorted(comparerLignesParc('utilisateurs', 'desc')).map((x) => x.application)).toEqual(['APP-4', 'APP-1', 'APP-2', 'APP-3'])
     expect([l('A', 1, 'basse'), l('B', 1, 'haute')].toSorted(comparerLignesParc('priorite', 'desc')).map((x) => x.application)).toEqual(['B', 'A'])
+  })
+})
+
+describe('signal de fin de support (audit L4, M3)', () => {
+  it('mois entiers jusqu\'à la fin : un mois commencé ne compte pas ; jamais négatif', () => {
+    expect(moisJusqua('2026-12-06', '2027-04-30')).toBe(4)
+    expect(moisJusqua('2026-12-06', '2027-10-31')).toBe(10)
+    expect(moisJusqua('2026-12-06', '2027-01-05')).toBe(0)
+    expect(moisJusqua('2026-12-06', '2027-01-06')).toBe(1)
+    expect(moisJusqua('2026-12-06', '2026-11-30')).toBe(0)
   })
 })

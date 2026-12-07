@@ -248,6 +248,8 @@ export const PERMISSIONS = {
   lireNotationApplication: TOUS,
   renseignerCriteres: ARCHITECTE,
   retenirNotes: ARCHITECTE,
+  // Onglet Notation (UX-E10-L4, audit M2) : toute la saisie de l'onglet en une écriture
+  noterApplication: ARCHITECTE,
   marquerNotationRevue: ARCHITECTE,
   lireSeuilsNotation: TOUS,
   modifierSeuilsNotation: ARCHITECTE,

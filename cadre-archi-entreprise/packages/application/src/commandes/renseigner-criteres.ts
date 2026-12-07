@@ -13,6 +13,34 @@ export type EntreeRenseignerCriteres = {
 }
 
 /**
+ * Critères et nombre d'utilisateurs appliqués en mémoire (partagé avec `noterApplication`) : une valeur posée porte la provenance `saisi`,
+ * l'auteur et la date ; une valeur inchangée garde sa trace. Sans changement, rend l'application elle-même.
+ */
+export const appliquerCriteres = (app: Application, entree: Omit<EntreeRenseignerCriteres, 'id'>, par: string, le: string): Result<Application, ErreurCommande> => {
+  for (const c of Object.keys(entree.criteres ?? {})) if (!(CRITERES_SAISIS as readonly string[]).includes(c)) return err(validation(`criteres.${c}`, 'champ_non_modifiable'))
+  const criteres: Record<string, unknown> = { ...app.criteres }
+  for (const c of CRITERES_SAISIS) {
+    const valeur = entree.criteres?.[c]
+    if (valeur === undefined) continue
+    const actuel = app.criteres[c]
+    criteres[c] = valeur === null ? null : actuel?.valeur === valeur ? actuel : { valeur, provenance: 'saisi', par, le }
+  }
+  const lus = CriteresNotation.safeParse(criteres)
+  if (!lus.success) return err(validation(`criteres.${lus.error.issues[0]?.path[0]?.toString() ?? ''}`, 'valeur_invalide'))
+  let nombreUtilisateurs = app.nombreUtilisateurs
+  if (entree.nombreUtilisateurs !== undefined) {
+    if (entree.nombreUtilisateurs === null) nombreUtilisateurs = null
+    else if (app.nombreUtilisateurs?.valeur !== entree.nombreUtilisateurs) {
+      const n = NombreUtilisateurs.safeParse({ valeur: entree.nombreUtilisateurs, provenance: 'saisi', par, le })
+      if (!n.success) return err(validation('nombreUtilisateurs', 'valeur_invalide'))
+      nombreUtilisateurs = n.data
+    }
+  }
+  if (JSON.stringify(lus.data) === JSON.stringify(app.criteres) && JSON.stringify(nombreUtilisateurs) === JSON.stringify(app.nombreUtilisateurs)) return ok(app)
+  return ok({ ...app, criteres: lus.data, nombreUtilisateurs })
+}
+
+/**
  * Renseigne les critères de notation et le nombre d'utilisateurs (UX-E10-F01, RG-CRI-08, 09, 11) : chaque valeur posée porte la
  * provenance `saisi`, l'auteur et la date ; une valeur inchangée garde sa trace. Ne touche jamais aux notes retenues (F02).
  */
@@ -30,26 +58,10 @@ export const renseignerCriteres =
       const lu = await charger(deps.depot, entree.id, 'application')
       if (!lu.ok) return lu
       const app = lu.valeur
-      const le = deps.horloge.aujourdhui()
-      const criteres: Record<string, unknown> = { ...app.criteres }
-      for (const c of fournis) {
-        const valeur = entree.criteres?.[c]
-        const actuel = app.criteres[c]
-        criteres[c] = valeur === null ? null : actuel?.valeur === valeur ? actuel : { valeur, provenance: 'saisi', par, le }
-      }
-      const lus = CriteresNotation.safeParse(criteres)
-      if (!lus.success) return err(validation(`criteres.${lus.error.issues[0]?.path[0]?.toString() ?? ''}`, 'valeur_invalide'))
-      let nombreUtilisateurs = app.nombreUtilisateurs
-      if (entree.nombreUtilisateurs !== undefined) {
-        if (entree.nombreUtilisateurs === null) nombreUtilisateurs = null
-        else if (app.nombreUtilisateurs?.valeur !== entree.nombreUtilisateurs) {
-          const n = NombreUtilisateurs.safeParse({ valeur: entree.nombreUtilisateurs, provenance: 'saisi', par, le })
-          if (!n.success) return err(validation('nombreUtilisateurs', 'valeur_invalide'))
-          nombreUtilisateurs = n.data
-        }
-      }
-      if (JSON.stringify(lus.data) === JSON.stringify(app.criteres) && JSON.stringify(nombreUtilisateurs) === JSON.stringify(app.nombreUtilisateurs)) return ok(app)
-      const ecrit = await enregistrer(deps, { ...app, criteres: lus.data, nombreUtilisateurs }, par, noteAction('renseignerCriteres'))
+      const applique = appliquerCriteres(app, entree, par, deps.horloge.aujourdhui())
+      if (!applique.ok) return applique
+      if (applique.valeur === app) return ok(app)
+      const ecrit = await enregistrer(deps, applique.valeur, par, noteAction('renseignerCriteres'))
       return ecrit.ok ? ok(ecrit.valeur as Application) : ecrit
     })
   }

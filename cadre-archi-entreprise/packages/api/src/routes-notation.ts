@@ -1,5 +1,5 @@
 import { ApercuNotation, CarteTime, NotationParc, OngletNotation, SyntheseNotation } from '@cadre/application'
-import { AppId, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
+import { AppId, AvisFamilleArchitecture, CibleAvis, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
@@ -12,12 +12,25 @@ const saisieNote = strict({ mode: ModeNote, note: z.number().int().optional(), m
 const entier = z.number().int()
 
 export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRoutes): void => {
+  const criteres = strict({ dette: nul(NiveauDette), stabilite: nul(NiveauStabilite), completude: nul(NiveauCompletude), satisfaction: nul(NiveauSatisfaction), contournements: nul(NiveauContournements) })
   commande(serveur, deps, 'renseignerCriteres', strict({
     id: AppId,
-    criteres: strict({ dette: nul(NiveauDette), stabilite: nul(NiveauStabilite), completude: nul(NiveauCompletude), satisfaction: nul(NiveauSatisfaction), contournements: nul(NiveauContournements) }).optional(),
+    criteres: criteres.optional(),
     nombreUtilisateurs: nul(entier),
   }), Objet, (c, e) => c.renseignerCriteres(e))
   commande(serveur, deps, 'retenirNotes', strict({ id: AppId, sante: nul(saisieNote), adequation: nul(saisieNote) }), Objet, (c, e) => c.retenirNotes(e))
+  // Onglet Notation (UX-E10-L4, audit M2) : toute la saisie en une écriture.
+  const choixAxe = strict({ choix: z.enum(['proposee', '1', '2', '3', '4', '5']).nullable(), motif: nul(z.string().max(2000)) })
+  commande(serveur, deps, 'noterApplication', strict({
+    id: AppId,
+    criticite: Criticite.optional(),
+    nombreUtilisateurs: nul(entier),
+    criteres: criteres.optional(),
+    architecte: nul(entier),
+    familles: z.array(strict({ cible: CibleAvis, avis: AvisFamilleArchitecture.nullable() })).max(50).optional(),
+    sante: choixAxe.optional(),
+    adequation: choixAxe.optional(),
+  }), Objet, (c, e) => c.noterApplication(e), { bodyLimit: 16_384 })
   commande(serveur, deps, 'marquerNotationRevue', strict({ id: AppId }), Objet, (c, e) => c.marquerNotationRevue(e))
   commande(serveur, deps, 'modifierSeuilsNotation', strict({
     seuils: strict({

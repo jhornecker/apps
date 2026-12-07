@@ -8,7 +8,8 @@ import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { etatSeuils, notationDe, type DepsSeuilsNotation } from './notation.ts'
-import type { CarteTime, Geste, LigneParc, NotationParc, PointCarte } from './notation-ecrans-sorties.ts'
+import type { CarteTime, Geste, LigneParc, NotationParc, PointCarte, SignalEcran } from './notation-ecrans-sorties.ts'
+import { signauxEcran } from './notation-signaux.ts'
 
 // Notation du parc en tableau et carte TIME en bulles (UX-E10-F09, LLD docs/lld/UX-E10-F09.md). Lecture de l'index seulement.
 
@@ -18,21 +19,25 @@ export const geste = (u: Utilisateur, ...actions: Action[]): Geste => (actions.e
 /** Fonction livrée par un lot suivant (N9-11) : désactivée, raison « à venir ». */
 export const A_VENIR: Geste = { permis: false, raison: 'a_venir' }
 
-type Notee = { app: Application; n: NotationApplication }
+type Notee = { app: Application; n: NotationApplication; signaux: SignalEcran[] }
 
 /** Applications du parc (N9-4) et leur notation, lues une fois. */
 const lireParc = async (deps: DepsRequete & DepsSeuilsNotation): Promise<Notee[]> => {
+  // Les technologies citées servent aussi aux signaux (« fin de support Java 11 dans 4 mois »).
   const [applications, initiatives, technologies, evaluations, etat] = await Promise.all([
     tous(deps.index, 'application'), tous(deps.index, 'initiative'), tous(deps.index, 'technologie'), tous(deps.index, 'evaluation'), etatSeuils(deps),
   ])
   const aujourdhui = deps.horloge.aujourdhui()
   return applications.filter((a) => a.statut !== 'decommissionnee')
-    .map((app) => ({ app, n: notationDe(app, initiatives, aujourdhui, etat.seuils, technologies, evaluations) }))
+    .map((app) => {
+      const n = notationDe(app, initiatives, aujourdhui, etat.seuils, technologies, evaluations)
+      return { app, n, signaux: signauxEcran(n, technologies, aujourdhui) }
+    })
 }
 
 const estPlacee = (n: NotationApplication): boolean => n.time.propose !== null
 
-const ligne = ({ app, n }: Notee, modifiable: boolean): LigneParc => {
+const ligne = ({ app, n, signaux }: Notee, modifiable: boolean): LigneParc => {
   const axe = (a: NotationApplication['sante']): LigneParc['sante'] => ({
     retenue: a.retenue, mode: a.mode, motif: a.motif, proposee: a.proposition.note, options: modifiable ? optionsRetenue(a.proposition.note) : [],
   })
@@ -46,7 +51,7 @@ const ligne = ({ app, n }: Notee, modifiable: boolean): LigneParc => {
     time: { propose: n.time.propose, decide: n.time.decide, ecart: n.time.ecart },
     marques: n.marques,
     prioriteRefonte: n.prioriteRefonte,
-    revue: { statut: n.revue.statut, motifs: n.revue.motifs },
+    revue: { statut: n.revue.statut, motifs: signaux },
     modifiable,
   }
 }
@@ -75,7 +80,8 @@ export const lireNotationParc =
       compteurs: {
         applications: parc.length,
         placees: parc.filter((x) => estPlacee(x.n)).length,
-        sansNoteNiTime: parc.filter((x) => x.n.sante.retenue === null && x.n.adequation.retenue === null && x.n.time.decide === null).length,
+        // Sans aucune note retenue, quel que soit le TIME décidé (maquette 06, audit m3).
+        sansNote: parc.filter((x) => x.n.sante.retenue === null && x.n.adequation.retenue === null).length,
         aRevoir: parc.filter((x) => x.n.revue.aRevoir).length,
         propositions: 0,
       },
@@ -121,7 +127,7 @@ export const lireCarteTime =
     const priorites = parc.flatMap(({ app, n }) => (n.prioriteRefonte === null || n.adequation.retenue === null ? [] : [{
       application: app.id, titre: app.titre, utilisateurs: n.nombreUtilisateurs?.valeur ?? null, adequation: n.adequation.retenue, priorite: n.prioriteRefonte, propose: n.time.propose,
     }])).toSorted((a, b) => comparerParc({ priorite: a.priorite, utilisateurs: a.utilisateurs }, { priorite: b.priorite, utilisateurs: b.utilisateurs }) || a.application.localeCompare(b.application))
-    const aRevoir = parc.flatMap(({ app, n }) => (n.revue.motifs[0] === undefined ? [] : [{ application: app.id, titre: app.titre, motif: n.revue.motifs[0] }]))
+    const aRevoir = parc.flatMap(({ app, signaux }) => (signaux[0] === undefined ? [] : [{ application: app.id, titre: app.titre, motif: signaux[0] }]))
     const ecarts = parc.flatMap(({ app, n }) => (n.time.ecart && n.time.propose !== null && n.time.decide !== null
       ? [{ application: app.id, titre: app.titre, propose: n.time.propose, decide: n.time.decide, justification: n.time.justification }] : []))
     return ok({

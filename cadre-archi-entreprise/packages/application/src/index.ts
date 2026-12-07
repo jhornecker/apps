@@ -125,6 +125,7 @@ export * from './requetes/notation-parc.ts'
 export * from './requetes/onglet-notation.ts'
 export * from './commandes/renseigner-criteres.ts'
 export * from './commandes/retenir-notes.ts'
+export * from './commandes/noter-application.ts'
 export * from './commandes/marquer-notation-revue.ts'
 export * from './commandes/seuils-notation.ts'
 // Référentiel des technologies et endoflife.date (UX-E10-L2)

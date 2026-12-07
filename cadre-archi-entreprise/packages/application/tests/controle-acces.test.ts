@@ -176,6 +176,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireNotationApplication: async (i, j) => application.lireNotationApplication(await avec(i, j, objets.application()))({ id: 'APP-001' }),
   renseignerCriteres: async (i, j) => application.renseignerCriteres(await avec(i, j, objets.application()))({ id: 'APP-001', criteres: { dette: 'forte' } }),
   retenirNotes: async (i, j) => application.retenirNotes(await avec(i, j, objets.application()))({ id: 'APP-001', sante: { mode: 'manuelle', note: 3 } }),
+  noterApplication: async (i, j) => application.noterApplication(await avec(i, j, objets.application()))({ id: 'APP-001', criticite: 'haute' }),
   marquerNotationRevue: async (i, j) => application.marquerNotationRevue(await avec(i, j, objets.application({ santeTechnique: 3 })))({ id: 'APP-001' }),
   lireSeuilsNotation: async (i, j) => application.lireSeuilsNotation(await base(i, j))(),
   modifierSeuilsNotation: async (i, j) => application.modifierSeuilsNotation({ ...(await base(i, j)), seuilsNotation: new application.ParametrageNotationMemoire() })({ seuils: { delaiRevueMois: 6 } }),

@@ -80,4 +80,17 @@ describe('routes des écrans de la notation (UX-E10-L4)', () => {
     expect((await get('/applications/APP-001/notation/apercu?dette=enorme')).statusCode).toBe(400)
     expect((await get('/applications/APP-001/notation/synthese', 'lecteur')).json()).toMatchObject({ decisionTime: null, noter: { permis: false, raison: 'role' } })
   })
+
+  it('noterApplication : toute la saisie de l\'onglet en une écriture ; entrée stricte ; architecte', async () => {
+    await post('mettreAJourApplication', { id: 'APP-001', titre: 'Portail distributeurs', statut: 'actuelle', nature: 'developpement', hebergement: 'cloud', criticite: 'haute' })
+    const r = await post('noterApplication', {
+      id: 'APP-001', criticite: 'moyenne', nombreUtilisateurs: 900, criteres: { dette: 'forte' }, architecte: 3, familles: [{ cible: 'securite', avis: 'conforme' }],
+      sante: { choix: 'proposee', motif: null }, adequation: { choix: null },
+    })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ criticite: 'moyenne', santeTechnique: 2, retenueSante: { mode: 'proposee' } })
+    expect((await post('noterApplication', { id: 'APP-001', sante: { choix: '9' } })).statusCode).toBe(400)
+    expect((await post('noterApplication', { id: 'APP-001', autre: 1 })).statusCode).toBe(400)
+    expect((await post('noterApplication', { id: 'APP-001', criticite: 'basse' }, 'lecteur')).statusCode).toBe(403)
+  })
 })

@@ -15,12 +15,13 @@ describe('lireNotationParc', () => {
     const parc = valeur(await lireNotationParc(m.deps)())
     expect(parc.lignes.slice(0, 4).map((l) => l.application)).toEqual(['APP-006', 'APP-002', 'APP-001', 'APP-005'])
     expect(parc.tri).toBeNull()
-    expect(parc.compteurs).toEqual({ applications: 10, placees: 8, sansNoteNiTime: 0, aRevoir: 4, propositions: 0 })
+    expect(parc.compteurs).toEqual({ applications: 10, placees: 8, sansNote: 2, aRevoir: 4, propositions: 0 })
     const app002 = parc.lignes.find((l) => l.application === 'APP-002')
     expect(app002).toMatchObject({ prioriteRefonte: 'haute', utilisateurs: 1400, marques: { forcee: true, placeeALaMain: false }, revue: { statut: 'a_revoir' } })
     expect(app002?.sante).toMatchObject({ retenue: 3, mode: 'forcee', proposee: 4, motif: 'Montée de version du socle planifiée en T1 2027 (INI-001)' })
     expect(app002?.sante.options.map((o) => `${o.valeur}:${o.mode}`)).toEqual(['proposee:proposee', '1:forcee', '2:forcee', '3:forcee', '5:forcee'])
-    expect(app002?.revue.motifs[0]).toEqual({ motif: 'livraison', ref: 'INI-014', le: '2026-11-28' })
+    expect(app002?.revue.motifs[0]).toEqual({ motif: 'livraison', ref: 'INI-014', le: '2026-11-28', objet: null, fin: null, dansMois: null })
+    expect(parc.lignes.find((l) => l.application === 'APP-007')?.revue.motifs[0]).toEqual({ motif: 'fin_support', ref: 'TEC-008:11', le: '2026-10-30', objet: 'Java 11', fin: '2027-04-30', dansMois: 4 })
     const app009 = parc.lignes.find((l) => l.application === 'APP-009')
     expect(app009?.sante.options.every((o) => o.mode === 'manuelle')).toBe(true)
     expect(parc.gestes.importer).toEqual({ permis: false, raison: 'a_venir' })
@@ -47,13 +48,16 @@ describe('lireCarteTime', () => {
     const carte = valeur(await lireCarteTime(m.deps)())
     expect(carte.compteurs).toEqual({ applications: 10, placees: 8, nonPlacees: 2, ecarts: 1, aRevoir: 4 })
     const app001 = carte.points.find((p) => p.application === 'APP-001')
-    expect(app001).toMatchObject({ sante: 1, adequation: 2, propose: 'eliminate', decide: 'migrate', ecart: true, aRevoir: true, rayon: 16 })
+    expect(app001).toMatchObject({ sante: 2, adequation: 2, propose: 'eliminate', decide: 'migrate', ecart: true, aRevoir: true, rayon: 16 })
     expect(carte.points.find((p) => p.application === 'APP-004')).toMatchObject({ rayon: null, utilisateurs: null })
     expect(carte.points.find((p) => p.application === 'APP-002')?.tranche).toBe('proche')
     expect(carte.points.find((p) => p.application === 'APP-003')?.tranche).toBe('sans_objet')
+    expect(carte.points.map((p) => `${p.application}:${p.tranche}`)).toEqual(['APP-001:moyenne', 'APP-002:proche', 'APP-003:sans_objet', 'APP-004:sans_objet', 'APP-005:lointaine', 'APP-006:proche', 'APP-007:proche', 'APP-008:sans_objet'])
+    expect(carte.points.filter((p) => p.marques.placeeALaMain)).toEqual([])
+    expect(carte.aRevoir.find((a) => a.application === 'APP-007')?.motif).toMatchObject({ objet: 'Java 11', dansMois: 4 })
     expect(carte.nonPlacees).toEqual([
-      { application: 'APP-009', titre: 'Application mobile terrain', decide: 'invest', manques: [{ axe: 'sante', proposee: null }, { axe: 'adequation', proposee: 4 }] },
-      { application: 'APP-010', titre: 'GED documentaire', decide: 'tolerate', manques: [{ axe: 'sante', proposee: null }, { axe: 'adequation', proposee: null }] },
+      { application: 'APP-009', titre: 'Application mobile terrain', decide: null, manques: [{ axe: 'sante', proposee: null }, { axe: 'adequation', proposee: 4 }] },
+      { application: 'APP-010', titre: 'GED documentaire', decide: 'tolerate', manques: [{ axe: 'sante', proposee: 5 }, { axe: 'adequation', proposee: null }] },
     ])
     expect(carte.priorites.map((p) => p.application)).toEqual(['APP-006', 'APP-002', 'APP-001', 'APP-005'])
     expect(carte.ecarts).toEqual([{ application: 'APP-001', titre: 'ERP gestion commerciale', propose: 'eliminate', decide: 'migrate', justification: 'Remplacement par le futur ERP' }])
@@ -83,7 +87,7 @@ describe('apercuNotation', () => {
     const force = valeur(await apercuNotation(m.deps)({ id: 'APP-002', dette: 'forte', sante: '4', adequation: '2', utilisateurs: '200' }))
     expect(force.sante).toMatchObject({ choix: { mode: 'forcee', note: 4 }, motifDemande: true })
     expect(force.prioriteRefonte).toBe('basse')
-    expect(force.finDeSupport).toMatchObject({ niveau: 'moins_de_2_ans', le: '2027-04-30', ref: 'TEC-001:22' })
+    expect(force.finDeSupport).toMatchObject({ niveau: 'moins_de_2_ans', le: '2027-04-30', ref: 'TEC-001:22', objet: 'Node.js 22' })
   })
 
   it('note et avis d\'architecture non enregistrés entrent dans la santé ; saisie invalide refusée ; rien n\'est écrit', async () => {
@@ -108,6 +112,10 @@ describe('lireOngletNotation', () => {
     expect(o.apercu.time.propose).toBe('invest')
     expect(o.technologies.map((t) => `${t.titre}:${t.niveau ?? '-'}`)).toEqual(['Node.js:moins_de_2_ans', 'PostgreSQL:moins_de_2_ans', 'Vue:-'])
     expect(o.gestes.noter).toEqual({ permis: true, raison: null })
+    // Ajoutables (m9) : actives, pas déjà liées (TEC-007 retirée, TEC-001, 002, 005 liées).
+    expect(o.ajoutables.map((a) => a.technologie)).toEqual(['TEC-006', 'TEC-008', 'TEC-004', 'TEC-003'])
+    expect(o.ajoutables.find((a) => a.technologie === 'TEC-008')?.versions).toEqual(['8', '11', '21'])
+    expect(o.signaux.map((s) => `${s.motif}:${s.objet ?? '-'}:${String(s.dansMois)}`)).toEqual(['livraison:-:null', 'fin_support:Node.js 22:4'])
     expect(o.gestes.assistant.raison).toBe('a_venir')
     const lecteur = await mondeParc(['lecteur'])
     const lu = valeur(await lireOngletNotation(lecteur.deps)({ id: 'APP-002' }))

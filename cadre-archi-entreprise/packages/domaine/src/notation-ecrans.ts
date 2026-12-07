@@ -107,3 +107,13 @@ export const comparerLignesParc = (cle: CleTriParc, sens: SensTri) => (a: LigneT
   }
   return a.application.localeCompare(b.application)
 }
+
+// --- Signal de fin de support à l'écran (audit L4, M3) ---
+
+/** Mois entiers d'une date à une autre (`de` ≤ `a`) : « dans 4 mois » ; 0 sous un mois. */
+export const moisJusqua = (de: string, a: string): number => {
+  const [ad, md, jd] = de.split('-').map(Number)
+  const [aa, ma, ja] = a.split('-').map(Number)
+  const mois = ((aa ?? 0) - (ad ?? 0)) * 12 + ((ma ?? 0) - (md ?? 0)) - ((ja ?? 0) < (jd ?? 0) ? 1 : 0)
+  return Math.max(0, mois)
+}

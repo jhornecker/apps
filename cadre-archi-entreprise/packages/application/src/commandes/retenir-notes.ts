@@ -14,6 +14,22 @@ export type EntreeRetenirNotes = {
 
 const MOTIF_MAX = 500
 
+/** Champs d'un axe retenu (partagé avec `noterApplication`) : `null` efface la note ; sinon contrôle contre la proposée du moment. */
+export const retenirAxe = (
+  axe: AxeNotation, saisie: SaisieNoteRetenue | null, proposee: number | null, par: string, le: string,
+): Result<{ champs: Record<string, unknown>; motif: string | null; retenue: boolean }, ErreurCommande> => {
+  const [cleNote, cleRetenue] = axe === 'sante' ? ['santeTechnique', 'retenueSante'] : ['adequationFonctionnelle', 'retenueAdequation']
+  if (saisie === null) return ok({ champs: { [cleNote]: null, [cleRetenue]: null }, motif: null, retenue: false })
+  const motif = typeof saisie.motif === 'string' && saisie.motif.trim() !== '' ? saisie.motif.trim() : null
+  if (motif !== null && motif.length > MOTIF_MAX) return err(validation(`${axe}.motif`, 'trop_long'))
+  const note = retenirNote(axe, { mode: saisie.mode, note: saisie.note }, proposee)
+  if (!note.ok) return note
+  return ok({ champs: { [cleNote]: note.valeur, [cleRetenue]: { mode: saisie.mode, proposee, motif, provenance: 'saisi', par, le } satisfies NoteRetenue }, motif, retenue: true })
+}
+
+/** Motif de la note d'écriture : les motifs des axes, joints. */
+export const motifEcriture = (motifs: readonly string[]): string | null => (motifs.length === 0 ? null : motifs.join(' · ').slice(0, MOTIF_MAX))
+
 /**
  * Retient la note d'un ou deux axes (UX-E10-F02, RG-NRE-01 à 05, 11) : proposée (recopiée au moment du geste), forcée ou manuelle ;
  * motif facultatif (EPIC Q6). Pose la date de revue de la notation (F03, RG-REV-01, 07) seulement si au moins un axe est retenu (effacer seul ne vaut pas revue). Rien n'est écrit si un axe est refusé.
@@ -39,24 +55,13 @@ export const retenirNotes =
       for (const axe of ['sante', 'adequation'] as const satisfies readonly AxeNotation[]) {
         const saisie = entree[axe]
         if (saisie === undefined) continue
-        const [cleNote, cleRetenue] = axe === 'sante' ? ['santeTechnique', 'retenueSante'] : ['adequationFonctionnelle', 'retenueAdequation']
-        if (saisie === null) {
-          champs[cleNote] = null
-          champs[cleRetenue] = null
-          continue
-        }
-        const motif = typeof saisie.motif === 'string' && saisie.motif.trim() !== '' ? saisie.motif.trim() : null
-        if (motif !== null && motif.length > MOTIF_MAX) return err(validation(`${axe}.motif`, 'trop_long'))
-        const proposee = noteProposee(axe, entrees).note
-        const note = retenirNote(axe, { mode: saisie.mode, note: saisie.note }, proposee)
-        if (!note.ok) return note
-        champs[cleNote] = note.valeur
-        champs[cleRetenue] = { mode: saisie.mode, proposee, motif, provenance: 'saisi', par, le } satisfies NoteRetenue
-        retenue = true
-        if (motif !== null) motifs.push(motif)
+        const r = retenirAxe(axe, saisie, noteProposee(axe, entrees).note, par, le)
+        if (!r.ok) return r
+        Object.assign(champs, r.valeur.champs)
+        if (r.valeur.retenue) retenue = true
+        if (r.valeur.motif !== null) motifs.push(r.valeur.motif)
       }
-      const motifEcriture = motifs.length === 0 ? null : motifs.join(' · ').slice(0, MOTIF_MAX)
-      const ecrit = await enregistrer(deps, { ...app, ...champs, ...(retenue ? { revueNotationLe: le } : {}) }, par, noteAction('retenirNotes', { motif: motifEcriture }))
+      const ecrit = await enregistrer(deps, { ...app, ...champs, ...(retenue ? { revueNotationLe: le } : {}) }, par, noteAction('retenirNotes', { motif: motifEcriture(motifs) }))
       return ecrit.ok ? ok(ecrit.valeur as Application) : ecrit
     })
   }

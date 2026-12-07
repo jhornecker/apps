@@ -1,5 +1,5 @@
 import {
-  AppId, AvisFamilleArchitecture, CibleAvis, choixCourant, CRITERES_SAISIS, CriteresNotation, ecartTime, err, finDeSupportApplication,
+  AppId, AvisFamilleArchitecture, CibleAvis, CRITERES_SAISIS, CriteresNotation, ecartTime, err, finDeSupportApplication,
   NombreUtilisateurs, noteArchitecture, noteProposee, NoteSurCinq, ok, optionsRetenue, prioriteRefonte, resoudreChoix, timePropose,
   versionsUtilisees, niveauVersion, finRetenue, finAtteinteSansDate,
   type Application, type AxeNotation, type Evaluation, type NiveauFinDeSupport, type Result, type SeuilsNotation, type Technologie,
@@ -10,8 +10,9 @@ import { autoriser } from '../securite/autoriser.ts'
 import { tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { noteArchitectureDe } from './lire-note-architecture.ts'
 import { A_VENIR, geste } from './notation-parc.ts'
-import { entreesProposition, etatSeuils, evaluationRetenueDe, notationDe, technologiesDe, type DepsSeuilsNotation } from './notation.ts'
+import { choixLus, entreesProposition, etatSeuils, evaluationRetenueDe, notationDe, technologiesDe, type DepsSeuilsNotation } from './notation.ts'
 import type { ApercuNotation, OngletNotation, SyntheseNotation } from './notation-ecrans-sorties.ts'
+import { libelleVersion, signauxEcran } from './notation-signaux.ts'
 
 // Onglet Notation de la fiche application, aperçu sans écriture et synthèse (UX-E10-F08, LLD docs/lld/UX-E10-F09.md N9-6, N9-7, N9-12).
 
@@ -49,16 +50,11 @@ const calculerApercu = (app: Application, ctx: Contexte, choix: Record<AxeNotati
     sante,
     adequation,
     architecture: { note: architecture.note, niveau: architecture.niveau },
-    finDeSupport: fin === null || entrees.finDeSupport === null ? null : { niveau: entrees.finDeSupport, le: fin.le, ref: fin.ref },
+    finDeSupport: fin === null || entrees.finDeSupport === null ? null : { niveau: entrees.finDeSupport, le: fin.le, ref: fin.ref, objet: libelleVersion(fin.ref, ctx.technologies) },
     time: { propose, decide: app.time, ecart: ecartTime(app.time, propose) },
     prioriteRefonte: prioriteRefonte(adequation.choix?.note ?? null, app.nombreUtilisateurs?.valeur ?? null, ctx.seuils),
   }
 }
-
-const choixLus = (app: Application): Record<AxeNotation, string | null> => ({
-  sante: choixCourant(app.santeTechnique, app.retenueSante?.mode ?? (app.santeTechnique === null ? null : 'manuelle')),
-  adequation: choixCourant(app.adequationFonctionnelle, app.retenueAdequation?.mode ?? (app.adequationFonctionnelle === null ? null : 'manuelle')),
-})
 
 const PIRE: Record<NiveauFinDeSupport, number> = { supportee: 0, moins_de_2_ans: 1, hors_support: 2 }
 
@@ -85,18 +81,23 @@ export const lireOngletNotation =
     if (!lu.ok) return lu
     const app = lu.valeur
     const u = acces.valeur
-    const [ctx, initiatives, regles] = await Promise.all([contexte(deps, app), tous(deps.index, 'initiative'), tous(deps.index, 'regle')])
+    const [ctx, initiatives, regles, catalogue] = await Promise.all([contexte(deps, app), tous(deps.index, 'initiative'), tous(deps.index, 'regle'), tous(deps.index, 'technologie', 'active')])
     const choix = choixLus(app)
     const techno = liensGerablesPour(app, u).some((l) => l.lien === 'utilise')
+    const notation = notationDe(app, initiatives, ctx.aujourdhui, ctx.seuils, ctx.technologies, ctx.evaluations)
+    const liees = new Set(ctx.technologies.map((t) => t.id as string))
     return ok({
       application: { id: app.id, titre: app.titre, criticite: app.criticite },
-      notation: notationDe(app, initiatives, ctx.aujourdhui, ctx.seuils, ctx.technologies, ctx.evaluations),
+      notation,
       apercu: calculerApercu(app, ctx, choix),
       choix,
       technologies: technologiesUtilisees(app, ctx),
+      ajoutables: catalogue.filter((t) => !liees.has(t.id)).map((t) => ({ technologie: t.id, titre: t.titre, versions: t.versions.map((v) => v.cycle) }))
+        .toSorted((a, b) => a.titre.localeCompare(b.titre, 'fr')),
+      signaux: signauxEcran(notation, ctx.technologies, ctx.aujourdhui),
       architecture: noteArchitectureDe(app, ctx.evaluations, regles),
       gestes: {
-        noter: geste(u, 'renseignerCriteres', 'retenirNotes', 'mettreAJourApplication'),
+        noter: geste(u, 'noterApplication'),
         revue: geste(u, 'marquerNotationRevue'),
         architecture: geste(u, 'noterArchitecture', 'evaluerFamilles'),
         technologies: techno ? { permis: true, raison: null } : { permis: false, raison: 'role' },
@@ -198,9 +199,11 @@ export const lireSyntheseNotation =
       .filter((d) => d.liens.some((l) => l.type === 'modifie' && l.cible === app.id && l.champ === 'time'))
       .map((d) => ({ id: d.id, le: d.dateDecision ?? d.modifieLe }))
       .toSorted((a, b) => (a.le === b.le ? b.id.localeCompare(a.id) : a.le < b.le ? 1 : -1))[0] ?? null
+    const notation = notationDe(app, initiatives, ctx.aujourdhui, ctx.seuils, ctx.technologies, ctx.evaluations)
     return ok({
-      notation: notationDe(app, initiatives, ctx.aujourdhui, ctx.seuils, ctx.technologies, ctx.evaluations),
+      notation,
       decisionTime,
+      signaux: signauxEcran(notation, ctx.technologies, ctx.aujourdhui),
       noter: geste(acces.valeur, 'renseignerCriteres', 'retenirNotes'),
     })
   }

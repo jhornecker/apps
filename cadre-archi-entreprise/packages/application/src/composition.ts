@@ -134,6 +134,7 @@ import type { EcrivainClasseur } from './ports/import.ts'
 import { lireNotationApplication, lireSeuilsNotation, type DepsSeuilsNotation } from './requetes/notation.ts'
 import { renseignerCriteres } from './commandes/renseigner-criteres.ts'
 import { retenirNotes } from './commandes/retenir-notes.ts'
+import { noterApplication } from './commandes/noter-application.ts'
 import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
 import { creerTechnologie } from './commandes/creer-technologie.ts'
@@ -399,6 +400,7 @@ const composerBase = (deps: DepsApplication) => {
     lireSyntheseNotation: lireSyntheseNotation(deps),
     renseignerCriteres: renseignerCriteres(deps),
     retenirNotes: retenirNotes(deps),
+    noterApplication: noterApplication(deps),
     marquerNotationRevue: marquerNotationRevue(deps),
     lireSeuilsNotation: lireSeuilsNotation(deps),
     modifierSeuilsNotation: modifierSeuilsNotation(deps),

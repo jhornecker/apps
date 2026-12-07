@@ -11,6 +11,14 @@ export type EntreeNoterArchitecture = {
 
 const COMMENTAIRE_MAX = 1000
 
+/** Note de l'architecte appliquée en mémoire (partagée avec `noterApplication`) ; sans changement, rend l'application elle-même. */
+export const appliquerNoteArchitecte = (app: Application, note: number | null, commentaire: string | null, par: string, le: string): Application => {
+  const actuelle = app.architecture.noteArchitecte
+  if (note === null ? actuelle === null : actuelle?.note === note && actuelle.commentaire === commentaire) return app
+  const noteArchitecte = note === null ? null : { note, commentaire, provenance: 'saisi' as const, par, le }
+  return { ...app, architecture: { ...app.architecture, noteArchitecte } }
+}
+
 /**
  * Note d'architecture de niveau 1 (UX-E10-F06, RG-NAR-01) : saisie par l'architecte, provenance `saisi` (LLD N6-7), auteur et date posés
  * ici. Sans changement, rien n'est écrit. Les avis par famille (niveau 2) ne sont jamais touchés.
@@ -30,10 +38,9 @@ export const noterArchitecture =
       const lu = await charger(deps.depot, entree.id, 'application')
       if (!lu.ok) return lu
       const app = lu.valeur
-      const actuelle = app.architecture.noteArchitecte
-      if (entree.note === null ? actuelle === null : actuelle?.note === entree.note && actuelle.commentaire === commentaire) return ok(app)
-      const noteArchitecte = entree.note === null ? null : { note: entree.note, commentaire, provenance: 'saisi' as const, par, le: deps.horloge.aujourdhui() }
-      const ecrit = await enregistrer(deps, { ...app, architecture: { ...app.architecture, noteArchitecte } }, par, noteAction('noterArchitecture'))
+      const applique = appliquerNoteArchitecte(app, entree.note, commentaire, par, deps.horloge.aujourdhui())
+      if (applique === app) return ok(app)
+      const ecrit = await enregistrer(deps, applique, par, noteAction('noterArchitecture'))
       return ecrit.ok ? ok(ecrit.valeur as Application) : ecrit
     })
   }

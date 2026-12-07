@@ -1,5 +1,5 @@
 import {
-  AppId, critereFinDeSupport, derniereEvaluationValidee, ecartTime, err, etatRevue, finDeSupportApplication, marquesNotation, modeEffectif, noteArchitecture, noteProposee, ok,
+  AppId, choixCourant, critereFinDeSupport, derniereEvaluationValidee, ecartTime, err, etatRevue, finDeSupportApplication, marquesNotation, modeEffectif, noteArchitecture, noteProposee, ok,
   prioriteRefonte, SEUILS_NOTATION_PAR_DEFAUT, signauxLivraison, signauxReferentielTechno, signauxRevueArchitecture, timePropose,
   type Application, type AxeNotation, type Evaluation, type EntreesProposition, type EtatSeuilsNotation, type NotationApplication, type Objet, type ObjetId, type Result, type SeuilsNotation, type Technologie,
 } from '@cadre/domaine'
@@ -7,6 +7,12 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import type { ParametrageNotationPort } from '../ports/parametrage-notation.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
+
+/** Valeur du sélecteur de chaque axe dans l'état lu (`proposee`, `1` à `5`, `null`) ; une note sans retenue est manuelle (implicite). */
+export const choixLus = (app: Application): Record<AxeNotation, string | null> => ({
+  sante: choixCourant(app.santeTechnique, app.retenueSante?.mode ?? (app.santeTechnique === null ? null : 'manuelle')),
+  adequation: choixCourant(app.adequationFonctionnelle, app.retenueAdequation?.mode ?? (app.adequationFonctionnelle === null ? null : 'manuelle')),
+})
 
 /** Dépendance facultative des use cases de notation : absente, les seuils valent leurs défauts et ne se modifient pas. */
 export type DepsSeuilsNotation = { seuilsNotation?: ParametrageNotationPort | undefined }
