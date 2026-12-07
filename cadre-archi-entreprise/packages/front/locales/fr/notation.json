@@ -140,7 +140,8 @@
       "extension_inactive": "L'extension Architecture n'est pas active.",
       "aucune_nc": "Aucun écart sans NC.",
       "aucun_point": "Aucun point à trancher en revue.",
-      "adr_deja_redige": "Une ADR cite déjà cette évaluation."
+      "adr_deja_redige": "Une ADR cite déjà cette évaluation.",
+      "assistant_inactif": "L'assistant n'est pas configuré : la saisie manuelle reste entière."
     }
   },
   "onglet": {

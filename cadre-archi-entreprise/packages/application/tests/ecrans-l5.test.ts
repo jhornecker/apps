@@ -57,7 +57,8 @@ describe('lireEvaluation : gestes et créations (F11)', () => {
     expect(r.valeur.gestes.validerGraphe).toEqual({ permis: false, raison: 'contradictions' })
     expect(r.valeur.gestes.modifierGraphe).toEqual({ permis: true, raison: null })
     expect(r.valeur.gestes.verdicts).toEqual({ permis: false, raison: 'graphe_non_valide' })
-    expect(r.valeur.gestes.assistant).toEqual({ permis: false, raison: 'a_venir' })
+    expect(r.valeur.gestes.assistant).toEqual({ permis: false, raison: 'assistant_inactif' })
+    expect(r.valeur.gestes.propositions).toEqual({ permis: false, raison: 'graphe_non_valide' })
     // Aperçus : chaque lien porte le mode de son échange ; C1 projette les conteneurs sur le système étudié.
     const c2 = r.valeur.schemas.c2?.liens.map((l, i) => `${l.de}>${l.vers}:${r.valeur.traits.c2?.[i]?.mode ?? '-'}`)
     expect(c2).toContain('api>bus:evenement')

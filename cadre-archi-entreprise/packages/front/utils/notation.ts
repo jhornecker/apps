@@ -15,6 +15,7 @@ export type Axe = 'sante' | 'adequation'
 /** Raisons d'un geste refusé (serveur : `RaisonGeste`) ; libellés `notation.geste.raison.<code>`. */
 export type RaisonGeste =
   | 'role' | 'a_venir' | 'desactivee' | 'validee' | 'contradictions' | 'graphe_vide' | 'graphe_valide' | 'graphe_non_valide' | 'extension_inactive' | 'aucune_nc' | 'aucun_point' | 'adr_deja_redige'
+  | 'assistant_inactif'
 export type Geste = { permis: boolean; raison: RaisonGeste | null }
 export type OptionRetenue = { valeur: string; note: number; mode: ModeNote }
 export type Trace = { provenance: Provenance; par: string; le: string }
@@ -95,12 +96,31 @@ export type OngletNotationApi = {
   ajoutables: { technologie: string; titre: string; versions: string[] }[]
   signaux: SignalEcran[]
   architecture: ArchitectureApi
-  gestes: { noter: Geste; revue: Geste; architecture: Geste; technologies: Geste; assistant: Geste }
+  /** Dernière demande à l'assistant (UX-E10-F12), `null` sans demande. */
+  propositions: PropositionsNotationApi | null
+  gestes: { noter: Geste; revue: Geste; architecture: Geste; technologies: Geste; assistant: Geste; propositions: Geste }
 }
+
+/** Propositions de l'assistant (UX-E10-F12) : état et effet rendus par le serveur ; `deja` : la valeur est déjà en place. */
+export type CritereProposable = CritereSaisi | 'architecture'
+export type CitationNotationApi = { source: string; repere: string | null; extrait: string }
+export type PropositionNotationApi = {
+  critere: CritereProposable
+  valeur: string | number
+  motif: string
+  citations: CitationNotationApi[]
+  etat: 'propose' | 'retenue' | 'ecartee' | 'deja'
+  effet: { axe: Axe; note: number | null; plafonnee: boolean } | null
+}
+export type PropositionsNotationApi = { demandeeLe: string; sources: string[]; liste: PropositionNotationApi[]; enAttente: number }
 
 export type SyntheseNotationApi = { notation: NotationApplication; decisionTime: { id: string; le: string } | null; signaux: SignalEcran[]; noter: Geste }
 
-export type AxeParc = { retenue: number | null; mode: ModeNote | null; motif: string | null; proposee: number | null; options: OptionRetenue[] }
+export type AxeParc = {
+  retenue: number | null; mode: ModeNote | null; motif: string | null; proposee: number | null; options: OptionRetenue[]
+  /** Note qui résulterait des propositions de l'assistant en attente sur l'axe (UX-E10-F12). */
+  assistant: { note: number | null; propositions: number } | null
+}
 export type LigneParc = {
   application: string
   titre: string
@@ -118,7 +138,7 @@ export type NotationParcApi = {
   compteurs: { applications: number; placees: number; sansNote: number; aRevoir: number; propositions: number }
   tri: { cle: string; sens: 'asc' | 'desc' } | null
   lignes: LigneParc[]
-  gestes: { exporter: Geste; importer: Geste; assistant: Geste }
+  gestes: { exporter: Geste; importer: Geste; assistant: Geste; propositions: Geste }
 }
 
 export type Tranche = 'proche' | 'moyenne' | 'lointaine' | 'sans_objet'
@@ -143,7 +163,7 @@ export type CarteTimeApi = {
   compteurs: { applications: number; placees: number; nonPlacees: number; ecarts: number; aRevoir: number }
   points: PointCarte[]
   priorites: (Ref & { utilisateurs: number | null; adequation: number; priorite: Priorite; propose: CodeTime | null })[]
-  nonPlacees: (Ref & { manques: { axe: Axe; proposee: number | null }[]; decide: CodeTime | null })[]
+  nonPlacees: (Ref & { manques: { axe: Axe; proposee: number | null; assistant: number | null }[]; decide: CodeTime | null })[]
   aRevoir: (Ref & { motif: SignalEcran })[]
   ecarts: (Ref & { propose: CodeTime; decide: CodeTime; justification: string | null })[]
   legende: { tailles: { utilisateurs: number; rayon: number }[]; tranches: { code: Tranche; de: number | null; a: number | null }[] }

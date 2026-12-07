@@ -24,6 +24,8 @@ export type Colonne = {
   readonly parametre?: 'portefeuilles' | 'origines'
   /** Genre `id` ou `ids` qui ne porte pas un lien : type des objets désignés (la feuille `lots` désigne des initiatives et des applications). */
   readonly cible?: TypeObjet
+  /** Colonne écrite à l'export pour la lecture, ignorée à l'import (UX-E10-F14). */
+  readonly lectureSeule?: boolean
 }
 
 export type FeuilleGabarit = { readonly nom: string; readonly type: TypePrepare; readonly colonnes: readonly Colonne[] }

@@ -4,7 +4,8 @@ import {
 import { z } from 'zod'
 import type { Utilisateur } from '../ports/identite.ts'
 import { Geste } from './notation-ecrans-sorties.ts'
-import { geste, permis, A_VENIR } from './notation-parc.ts'
+import { geste, permis } from './notation-parc.ts'
+import { gesteAssistant } from './propositions-notation.ts'
 
 // Gestes et créations de l'écran d'une évaluation (UX-E10-F11, maquettes 03 et 04) : le serveur dit ce qui est permis et pourquoi pas ;
 // les use cases revalident.
@@ -20,8 +21,10 @@ export const GestesEvaluation = z.strictObject({
   exporterPptx: Geste,
   /** Note d'architecture de l'application (niveaux 1 et 2), comme l'onglet Notation (`gestes.architecture`). */
   noterArchitecture: Geste,
-  /** Assistant de l'évaluation (F13) : lot L6. */
+  /** Demander des verdicts à l'assistant (UX-E10-F13). */
   assistant: Geste,
+  /** Retenir ou rejeter un verdict proposé. */
+  propositions: Geste,
 })
 export type GestesEvaluation = z.infer<typeof GestesEvaluation>
 
@@ -55,7 +58,7 @@ export const ecartsSansNc = (evaluation: Pick<Evaluation, 'graphe' | 'verdicts'>
   pointsATrancher(evaluation).ecarts.filter((v) => v.nc === null).map((v) => v.regle)
 
 export const gestesEvaluation = (
-  u: Utilisateur, evaluation: Evaluation, extensions: readonly Extension[], adrRedige: boolean,
+  u: Utilisateur, evaluation: Evaluation, extensions: readonly Extension[], adrRedige: boolean, assistant?: { readonly actif: boolean },
 ): GestesEvaluation => {
   const validee = evaluation.statut === 'validee' ? refus('validee') : null
   const grapheValide = evaluation.grapheValideLe !== null ? refus('graphe_valide') : null
@@ -72,7 +75,8 @@ export const gestesEvaluation = (
     validerEvaluation: premier(geste(u, 'validerEvaluation'), validee, grapheNonValide),
     exporterPptx: permis(u, 'telechargerSchemaEvaluation') ? PERMIS : refus('role'),
     noterArchitecture: geste(u, 'noterArchitecture', 'evaluerFamilles'),
-    assistant: A_VENIR,
+    assistant: premier(gesteAssistant(u, assistant, 'proposerVerdicts'), validee, grapheNonValide),
+    propositions: premier(geste(u, 'retenirVerdictsProposes', 'ecarterVerdictPropose'), validee, grapheNonValide),
   }
 }
 

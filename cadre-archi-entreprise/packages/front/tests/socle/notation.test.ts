@@ -145,13 +145,13 @@ describe('onglet Notation (F08)', () => {
     expect(appels.filter((c) => c.endsWith('/onglet')).length).toBe(lectures + 1)
   })
 
-  it('lecteur : lecture seule, ni pied d’enregistrement ni ajout de technologie ; assistant désactivé « à venir »', async () => {
+  it('lecteur : lecture seule, ni pied d’enregistrement ni ajout de technologie ; assistant désactivé par le rôle', async () => {
     api(async (c) => (c.endsWith('/onglet') ? ongletLecteur : ongletLecteur.apercu))
     const w = mount(OngletNotation, { props: { id: 'APP-002' }, global: global() })
     await flushPromises()
     expect(w.find('.pied').exists()).toBe(false)
     expect(w.find('.ajout').exists()).toBe(false)
-    expect(w.find('[data-raison="a_venir"]').text()).toContain('Arrive avec un prochain lot.')
+    expect(w.find('.assistant [data-raison="role"]').exists()).toBe(true)
     expect(w.findAll('input[type="radio"]').every((r) => r.attributes('disabled') !== undefined)).toBe(true)
   })
 
@@ -172,14 +172,14 @@ describe('onglet Notation (F08)', () => {
 describe('parc (F09)', () => {
   const ligne = (id: string): LigneParc => parc.lignes.find((l) => l.application === id) as LigneParc
 
-  it('page : compteurs, lignes dans l’ordre du serveur, tri par un en-tête relu côté serveur, gestes xlsx et assistant désactivés', async () => {
+  it('page : compteurs, lignes dans l’ordre du serveur, tri par un en-tête relu côté serveur, export ouvert, import ouvert, assistant inactif', async () => {
     const lire = vi.fn(async () => parc)
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
     const w = mount(PageParc, { global: global() })
     await flushPromises()
     expect(w.find('.kpis').text()).toContain('10 applications')
     expect(w.findAll('tbody tr').map((tr) => tr.find('.id-link').text()).slice(0, 3)).toEqual(['APP-006', 'APP-002', 'APP-001'])
-    expect(w.findAll('[data-raison="a_venir"]')).toHaveLength(3)
+    expect(w.findAll('[data-raison="assistant_inactif"]')).toHaveLength(1)
     await w.findAll('thead th button').find((b) => b.text().includes('Utilisateurs'))?.trigger('click')
     await flushPromises()
     expect(lire).toHaveBeenLastCalledWith('notation/parc?tri=utilisateurs&sens=asc')

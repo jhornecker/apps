@@ -24,7 +24,8 @@ describe('lireNotationParc', () => {
     expect(parc.lignes.find((l) => l.application === 'APP-007')?.revue.motifs[0]).toEqual({ motif: 'fin_support', ref: 'TEC-008:11', le: '2026-10-30', objet: 'Java 11', fin: '2027-04-30', dansMois: 4 })
     const app009 = parc.lignes.find((l) => l.application === 'APP-009')
     expect(app009?.sante.options.every((o) => o.mode === 'manuelle')).toBe(true)
-    expect(parc.gestes.importer).toEqual({ permis: false, raison: 'a_venir' })
+    expect(parc.gestes.importer).toEqual({ permis: true, raison: null })
+    expect(parc.gestes.assistant).toEqual({ permis: false, raison: 'assistant_inactif' })
 
     const lecteur = await mondeParc(['lecteur'])
     const lu = valeur(await lireNotationParc(lecteur.deps)())
@@ -56,8 +57,8 @@ describe('lireCarteTime', () => {
     expect(carte.points.filter((p) => p.marques.placeeALaMain)).toEqual([])
     expect(carte.aRevoir.find((a) => a.application === 'APP-007')?.motif).toMatchObject({ objet: 'Java 11', dansMois: 4 })
     expect(carte.nonPlacees).toEqual([
-      { application: 'APP-009', titre: 'Application mobile terrain', decide: null, manques: [{ axe: 'sante', proposee: null }, { axe: 'adequation', proposee: 4 }] },
-      { application: 'APP-010', titre: 'GED documentaire', decide: 'tolerate', manques: [{ axe: 'sante', proposee: 5 }, { axe: 'adequation', proposee: null }] },
+      { application: 'APP-009', titre: 'Application mobile terrain', decide: null, manques: [{ axe: 'sante', proposee: null, assistant: null }, { axe: 'adequation', proposee: 4, assistant: null }] },
+      { application: 'APP-010', titre: 'GED documentaire', decide: 'tolerate', manques: [{ axe: 'sante', proposee: 5, assistant: null }, { axe: 'adequation', proposee: null, assistant: null }] },
     ])
     expect(carte.priorites.map((p) => p.application)).toEqual(['APP-006', 'APP-002', 'APP-001', 'APP-005'])
     expect(carte.ecarts).toEqual([{ application: 'APP-001', titre: 'ERP gestion commerciale', propose: 'eliminate', decide: 'migrate', justification: 'Remplacement par le futur ERP' }])
@@ -125,7 +126,7 @@ describe('lireOngletNotation', () => {
     expect(o.ajoutables.map((a) => a.technologie)).toEqual(['TEC-006', 'TEC-008', 'TEC-004', 'TEC-003'])
     expect(o.ajoutables.find((a) => a.technologie === 'TEC-008')?.versions).toEqual(['8', '11', '21'])
     expect(o.signaux.map((s) => `${s.motif}:${s.objet ?? '-'}:${String(s.dansMois)}`)).toEqual(['livraison:-:null', 'fin_support:Node.js 22:4'])
-    expect(o.gestes.assistant.raison).toBe('a_venir')
+    expect(o.gestes.assistant.raison).toBe('assistant_inactif')
     const lecteur = await mondeParc(['lecteur'])
     const lu = valeur(await lireOngletNotation(lecteur.deps)({ id: 'APP-002' }))
     expect([lu.gestes.noter, lu.gestes.revue, lu.gestes.architecture, lu.gestes.technologies].every((g) => g.raison === 'role')).toBe(true)

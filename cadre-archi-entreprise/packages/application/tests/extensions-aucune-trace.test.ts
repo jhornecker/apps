@@ -85,8 +85,8 @@ type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, u
 const SELECTION = { selection: [{ portefeuille: 'digital', choix: 'souhaite' as const }] }
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel)$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
-const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer|lancer|trancher)/
+const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel|NotationParc)$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
+const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer|lancer|trancher|ecarter)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -192,6 +192,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   previsualiserActe: (c) => c.previsualiserActe({ id: libre }),
   listerArbitragesBudgetaires: (c) => c.listerArbitragesBudgetaires({ exercice: EXE }),
   exporterCapacite: 'classeur xlsx (octets) via un port d\'écriture de classeur : non JSON ; ses données viennent de lireCapacite, couvert',
+  exporterNotationParc: 'classeur xlsx (octets) : non JSON ; ses données viennent de lireNotationParc, couvert',
+  previsualiserImportNotation: 'sortie = analyse d\'un classeur fourni par l\'appelant (octets), aucune donnée des extensions',
   previsualiserImportCapacite: 'sortie = analyse d\'un classeur fourni par l\'appelant (octets), aucune donnée du référentiel',
   // Hors référentiel ou sans objet d'extension.
   lireEtatChat: 'état du chat (fournisseur, limites) : aucune donnée du référentiel',

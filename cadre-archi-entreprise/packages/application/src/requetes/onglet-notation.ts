@@ -9,14 +9,15 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { noteArchitectureDe } from './lire-note-architecture.ts'
-import { A_VENIR, geste } from './notation-parc.ts'
+import { geste } from './notation-parc.ts'
+import { gesteAssistant, propositionsEcran } from './propositions-notation.ts'
 import { choixLus, entreesProposition, etatSeuils, evaluationRetenueDe, notationDe, technologiesDe, type DepsSeuilsNotation } from './notation.ts'
 import type { ApercuNotation, OngletNotation, SyntheseNotation } from './notation-ecrans-sorties.ts'
 import { libelleVersion, signauxEcran } from './notation-signaux.ts'
 
 // Onglet Notation de la fiche application, aperçu sans écriture et synthèse (UX-E10-F08, LLD docs/lld/UX-E10-F09.md N9-6, N9-7, N9-12).
 
-type Deps = DepsRequete & DepsSeuilsNotation
+type Deps = DepsRequete & DepsSeuilsNotation & { assistant?: { readonly actif: boolean } | undefined }
 type Contexte = { technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; seuils: SeuilsNotation; aujourdhui: string }
 const refus = (chemin: string): Result<never, ErreurCommande> => err({ code: 'validation', chemin, detail: 'valeur_invalide' })
 
@@ -96,12 +97,14 @@ export const lireOngletNotation =
         .toSorted((a, b) => a.titre.localeCompare(b.titre, 'fr')),
       signaux: signauxEcran(notation, ctx.technologies, ctx.aujourdhui),
       architecture: noteArchitectureDe(app, ctx.evaluations, regles),
+      propositions: propositionsEcran(app, ctx),
       gestes: {
         noter: geste(u, 'noterApplication'),
         revue: geste(u, 'marquerNotationRevue'),
         architecture: geste(u, 'noterArchitecture', 'evaluerFamilles'),
         technologies: techno ? { permis: true, raison: null } : { permis: false, raison: 'role' },
-        assistant: A_VENIR,
+        assistant: gesteAssistant(u, deps.assistant, 'demanderPropositionsNotation'),
+        propositions: geste(u, 'retenirPropositionsNotation', 'ecarterPropositionNotation'),
       },
     })
   }

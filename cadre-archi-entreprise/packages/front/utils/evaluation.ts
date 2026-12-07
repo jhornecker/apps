@@ -1,5 +1,5 @@
 import type { DispositionApi } from '~/utils/schemas'
-import type { ArchitectureApi, Geste } from '~/utils/notation'
+import type { ArchitectureApi, Geste, PropositionNotationApi } from '~/utils/notation'
 
 /** Contrats de l'écran d'une évaluation d'architecture (UX-E10-F11) tels que le front les lit ; le contrat complet est côté API. */
 export const TYPES_ELEMENT = ['acteur', 'systeme_externe', 'conteneur'] as const
@@ -48,6 +48,18 @@ export type RegleEvalueeApi = {
   verdict: VerdictApi | null
   effectif: VerdictRegle | null
   ncACreer: boolean
+  /** Verdict proposé par l'assistant, en attente (UX-E10-F13). */
+  proposition: VerdictProposeApi | null
+}
+export type VerdictProposeApi = {
+  regle: string
+  statut: 'conforme' | 'ecart' | 'a_confirmer'
+  gravite: string | null
+  question: string | null
+  explication: string | null
+  preuve: { source: string; repere: string | null; extrait: string | null } | null
+  appui: string | null
+  etat: 'propose' | 'retenue' | 'ecartee'
 }
 export type CompteursEvaluationApi = { applicables: number; conformes: number; ecarts: number; aConfirmer: number; nonApplicables: number; nonEvaluees: number }
 export type TraitLienApi = { mode: ModeEchange | null; enQuestion: boolean }
@@ -62,6 +74,7 @@ export type GestesEvaluationApi = {
   exporterPptx: Geste
   noterArchitecture: Geste
   assistant: Geste
+  propositions: Geste
 }
 export type LectureEvaluationApi = {
   evaluation: {
@@ -92,6 +105,10 @@ export type LectureEvaluationApi = {
   decision: { id: string; titre: string; statut: string } | null
   gestes: GestesEvaluationApi
   creations: { nc: number | null; questions: number; points: number; prochaineSeance: { id: string; titre: string; date: string } | null }
+  /** Dernière demande de verdicts à l'assistant (UX-E10-F13). */
+  propositions: { demandeeLe: string; enAttente: number } | null
+  /** Note d'architecture proposée par l'assistant (UX-E10-F12), en attente. */
+  propositionArchitecture: PropositionNotationApi | null
 }
 export type ResumeEvaluationApi = {
   id: string

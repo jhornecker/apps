@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { GABARITS, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit } from '@cadre/application'
+import { GABARITS, type Cellule, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit } from '@cadre/application'
 import { fr } from './langues/fr.ts'
 import type { LangueGabarit } from './langues/types.ts'
 import { echapper, lettres } from './xml.ts'
@@ -30,7 +30,14 @@ const codesDe = (l: LangueGabarit, c: Colonne): string =>
     return `${v} : ${libelle}`
   }).join(' ; ')
 
-const feuilleDonnees = (l: LangueGabarit, f: FeuilleGabarit): string => {
+/** Cellule de données (ligne 3 et suivantes) : nombre en valeur, texte en chaîne en ligne ; jamais de formule. */
+const celluleDonnee = (col: number, ligne: number, v: Cellule): string => {
+  if (v === null || v === '') return ''
+  if (typeof v === 'number') return `<c r="${lettres(col)}${String(ligne)}"><v>${String(v)}</v></c>`
+  return cellule(col, ligne, String(v), S_DONNEES)
+}
+
+const feuilleDonnees = (l: LangueGabarit, f: FeuilleGabarit, donnees: ReadonlyArray<readonly Cellule[]> = []): string => {
   const cles = f.colonnes.map((c) => [c.cle, S_ENTETE] as const)
   const libelles = f.colonnes.map((c) => [`${libelleDe(l, f, c)[0]}${c.obligatoire ? ' *' : ''}`, S_LIBELLE] as const)
   const cols = f.colonnes
@@ -43,7 +50,9 @@ const feuilleDonnees = (l: LangueGabarit, f: FeuilleGabarit): string => {
       : []
   })
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${lignesXml([cles, libelles])}</sheetData>${
+<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${lignesXml([cles, libelles])}${donnees
+    .map((cells, i) => `<row r="${String(i + 3)}">${cells.map((v, j) => celluleDonnee(j, i + 3, v)).join('')}</row>`)
+    .join('')}</sheetData>${
     validations.length === 0 ? '' : `<dataValidations count="${String(validations.length)}">${validations.join('')}</dataValidations>`
   }</worksheet>`
 }
@@ -98,6 +107,13 @@ export class FabriqueGabaritsXlsx implements FabriqueGabarits {
     const l = LANGUES[langue]
     const feuilles = GABARITS[nom] as readonly FeuilleGabarit[]
     return empaqueter([{ nom: l.aide.feuille, xml: feuilleAide(l, feuilles) }, ...feuilles.map((f) => ({ nom: f.nom, xml: feuilleDonnees(l, f) }))])
+  }
+
+  /** Classeur rempli (UX-E10-F14) : feuille d'aide propre à l'export, puis la feuille de données (clés, libellés, valeurs dès la ligne 3). */
+  remplir(feuille: FeuilleGabarit, lignes: ReadonlyArray<readonly Cellule[]>, langue: Langue): Uint8Array {
+    const l = LANGUES[langue]
+    const aide = { ...l, aide: { ...l.aide, ...(l.remplis[feuille.nom] ?? {}) } }
+    return empaqueter([{ nom: l.aide.feuille, xml: feuilleAide(aide, [feuille]) }, { nom: feuille.nom, xml: feuilleDonnees(l, feuille, lignes) }])
   }
 }
 

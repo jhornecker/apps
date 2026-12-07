@@ -2122,7 +2122,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "Chaque donnée a un seul système maître identifié.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-DON-02",
@@ -2132,7 +2133,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "Hébergement et sous-traitants situés dans l'Union européenne.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -2147,7 +2149,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "Tout échange passe par la plateforme d'échanges.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-INT-02",
@@ -2157,7 +2160,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "Une spécification OpenAPI versionnée accompagne chaque API.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-INT-03",
@@ -2167,7 +2171,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "Un échange qui attend une réponse passe par une API, pas par le bus.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -2182,7 +2187,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "Les builds passent par la chaîne d'intégration continue commune.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -2197,7 +2203,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "Tout SaaS s'authentifie par le SSO de l'entreprise.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-SAAS-02",
@@ -2207,7 +2214,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "Tout contrat SaaS prévoit la réversibilité des données.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -2222,7 +2230,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "Aucune livraison sans revue de code ni tests automatisés.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -2237,7 +2246,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "TLS 1.2 minimum sur tous les flux.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-SEC-02",
@@ -2247,7 +2257,8 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "critere": "Les accès sont journalisés dans le collecteur central.",
           "verdict": null,
           "effectif": null,
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     }
@@ -2302,7 +2313,11 @@ export const evaluationGraphe: LectureEvaluationApi = {
     },
     "assistant": {
       "permis": false,
-      "raison": "a_venir"
+      "raison": "assistant_inactif"
+    },
+    "propositions": {
+      "permis": false,
+      "raison": "graphe_non_valide"
     }
   },
   "creations": {
@@ -2314,7 +2329,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
       "titre": "Design authority du 17/12/2026",
       "date": "2026-12-17"
     }
-  }
+  },
+  "propositions": null,
+  "propositionArchitecture": null
 }
 
 export const evaluationRegles: LectureEvaluationApi = {
@@ -3460,7 +3477,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "ecart",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-DON-02",
@@ -3482,7 +3500,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "conforme",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -3513,7 +3532,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "ecart",
-          "ncACreer": true
+          "ncACreer": true,
+          "proposition": null
         },
         {
           "id": "REG-INT-02",
@@ -3539,7 +3559,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "conforme",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-INT-03",
@@ -3561,7 +3582,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "ecart",
-          "ncACreer": true
+          "ncACreer": true,
+          "proposition": null
         }
       ]
     },
@@ -3588,7 +3610,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "a_confirmer",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -3615,7 +3638,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "non_applicable",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-SAAS-02",
@@ -3637,7 +3661,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "non_applicable",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -3664,7 +3689,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "a_confirmer",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -3691,7 +3717,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "a_confirmer",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-SEC-02",
@@ -3713,7 +3740,8 @@ export const evaluationRegles: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "conforme",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     }
@@ -3810,7 +3838,11 @@ export const evaluationRegles: LectureEvaluationApi = {
     },
     "assistant": {
       "permis": false,
-      "raison": "a_venir"
+      "raison": "assistant_inactif"
+    },
+    "propositions": {
+      "permis": true,
+      "raison": null
     }
   },
   "creations": {
@@ -3822,7 +3854,9 @@ export const evaluationRegles: LectureEvaluationApi = {
       "titre": "Design authority du 17/12/2026",
       "date": "2026-12-17"
     }
-  }
+  },
+  "propositions": null,
+  "propositionArchitecture": null
 }
 
 export const evaluationLecteur: LectureEvaluationApi = {
@@ -4968,7 +5002,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "ecart",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-DON-02",
@@ -4990,7 +5025,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "conforme",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -5021,7 +5057,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "ecart",
-          "ncACreer": true
+          "ncACreer": true,
+          "proposition": null
         },
         {
           "id": "REG-INT-02",
@@ -5047,7 +5084,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "conforme",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-INT-03",
@@ -5069,7 +5107,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "ecart",
-          "ncACreer": true
+          "ncACreer": true,
+          "proposition": null
         }
       ]
     },
@@ -5096,7 +5135,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "a_confirmer",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -5123,7 +5163,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "non_applicable",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-SAAS-02",
@@ -5145,7 +5186,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "non_applicable",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -5172,7 +5214,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "a_confirmer",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -5199,7 +5242,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "a_confirmer",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-SEC-02",
@@ -5221,7 +5265,8 @@ export const evaluationLecteur: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "conforme",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     }
@@ -5318,7 +5363,11 @@ export const evaluationLecteur: LectureEvaluationApi = {
     },
     "assistant": {
       "permis": false,
-      "raison": "a_venir"
+      "raison": "role"
+    },
+    "propositions": {
+      "permis": false,
+      "raison": "role"
     }
   },
   "creations": {
@@ -5330,7 +5379,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
       "titre": "Design authority du 17/12/2026",
       "date": "2026-12-17"
     }
-  }
+  },
+  "propositions": null,
+  "propositionArchitecture": null
 }
 
 export const evaluationSansArchitecture: LectureEvaluationApi = {
@@ -6476,7 +6527,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "ecart",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-DON-02",
@@ -6498,7 +6550,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "conforme",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -6529,7 +6582,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "ecart",
-          "ncACreer": true
+          "ncACreer": true,
+          "proposition": null
         },
         {
           "id": "REG-INT-02",
@@ -6555,7 +6609,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "conforme",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-INT-03",
@@ -6577,7 +6632,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "ecart",
-          "ncACreer": true
+          "ncACreer": true,
+          "proposition": null
         }
       ]
     },
@@ -6604,7 +6660,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "a_confirmer",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -6631,7 +6688,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "non_applicable",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-SAAS-02",
@@ -6653,7 +6711,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "non_applicable",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -6680,7 +6739,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "a_confirmer",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     },
@@ -6707,7 +6767,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "a_confirmer",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         },
         {
           "id": "REG-SEC-02",
@@ -6729,7 +6790,8 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
             "le": "2026-12-05"
           },
           "effectif": "conforme",
-          "ncACreer": false
+          "ncACreer": false,
+          "proposition": null
         }
       ]
     }
@@ -6823,7 +6885,11 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
     },
     "assistant": {
       "permis": false,
-      "raison": "a_venir"
+      "raison": "assistant_inactif"
+    },
+    "propositions": {
+      "permis": true,
+      "raison": null
     }
   },
   "creations": {
@@ -6835,7 +6901,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
       "titre": "Design authority du 17/12/2026",
       "date": "2026-12-17"
     }
-  }
+  },
+  "propositions": null,
+  "propositionArchitecture": null
 }
 
 export const ongletEvaluations: OngletEvaluationsApi = {

@@ -47,7 +47,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "adequation": {
         "retenue": 2,
@@ -80,7 +81,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "time": {
         "propose": "eliminate",
@@ -135,7 +137,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "adequation": {
         "retenue": 3,
@@ -168,7 +171,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "time": {
         "propose": "invest",
@@ -240,7 +244,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "adequation": {
         "retenue": 2,
@@ -273,7 +278,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "time": {
         "propose": "eliminate",
@@ -337,7 +343,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "adequation": {
         "retenue": 2,
@@ -370,7 +377,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "time": {
         "propose": "tolerate",
@@ -425,7 +433,8 @@ export const parc: NotationParcApi = {
             "note": 4,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "adequation": {
         "retenue": 5,
@@ -458,7 +467,8 @@ export const parc: NotationParcApi = {
             "note": 4,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "time": {
         "propose": "invest",
@@ -522,7 +532,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "manuelle"
           }
-        ]
+        ],
+        "assistant": null
       },
       "adequation": {
         "retenue": null,
@@ -555,7 +566,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "time": {
         "propose": null,
@@ -610,7 +622,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "adequation": {
         "retenue": 4,
@@ -643,7 +656,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "time": {
         "propose": "invest",
@@ -698,7 +712,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "adequation": {
         "retenue": 4,
@@ -731,7 +746,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "time": {
         "propose": "migrate",
@@ -795,7 +811,8 @@ export const parc: NotationParcApi = {
             "note": 4,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "adequation": {
         "retenue": null,
@@ -828,7 +845,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "manuelle"
           }
-        ]
+        ],
+        "assistant": null
       },
       "time": {
         "propose": null,
@@ -883,7 +901,8 @@ export const parc: NotationParcApi = {
             "note": 5,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "adequation": {
         "retenue": 5,
@@ -916,7 +935,8 @@ export const parc: NotationParcApi = {
             "note": 4,
             "mode": "forcee"
           }
-        ]
+        ],
+        "assistant": null
       },
       "time": {
         "propose": "invest",
@@ -938,16 +958,20 @@ export const parc: NotationParcApi = {
   ],
   "gestes": {
     "exporter": {
-      "permis": false,
-      "raison": "a_venir"
+      "permis": true,
+      "raison": null
     },
     "importer": {
-      "permis": false,
-      "raison": "a_venir"
+      "permis": true,
+      "raison": null
     },
     "assistant": {
       "permis": false,
-      "raison": "a_venir"
+      "raison": "assistant_inactif"
+    },
+    "propositions": {
+      "permis": true,
+      "raison": null
     }
   }
 }
@@ -972,14 +996,16 @@ export const parcLecteur: NotationParcApi = {
         "mode": "forcee",
         "motif": "Correctifs de sécurité passés",
         "proposee": 1,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "adequation": {
         "retenue": 2,
         "mode": "proposee",
         "motif": null,
         "proposee": 2,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "time": {
         "propose": "eliminate",
@@ -1008,14 +1034,16 @@ export const parcLecteur: NotationParcApi = {
         "mode": "forcee",
         "motif": "Montée de version du socle planifiée en T1 2027 (INI-001)",
         "proposee": 4,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "adequation": {
         "retenue": 3,
         "mode": "proposee",
         "motif": null,
         "proposee": 3,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "time": {
         "propose": "invest",
@@ -1061,14 +1089,16 @@ export const parcLecteur: NotationParcApi = {
         "mode": "proposee",
         "motif": null,
         "proposee": 2,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "adequation": {
         "retenue": 2,
         "mode": "proposee",
         "motif": null,
         "proposee": 2,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "time": {
         "propose": "eliminate",
@@ -1106,14 +1136,16 @@ export const parcLecteur: NotationParcApi = {
         "mode": "proposee",
         "motif": null,
         "proposee": 4,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "adequation": {
         "retenue": 2,
         "mode": "proposee",
         "motif": null,
         "proposee": 2,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "time": {
         "propose": "tolerate",
@@ -1142,14 +1174,16 @@ export const parcLecteur: NotationParcApi = {
         "mode": "proposee",
         "motif": null,
         "proposee": 5,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "adequation": {
         "retenue": 5,
         "mode": "proposee",
         "motif": null,
         "proposee": 5,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "time": {
         "propose": "invest",
@@ -1187,14 +1221,16 @@ export const parcLecteur: NotationParcApi = {
         "mode": null,
         "motif": null,
         "proposee": null,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "adequation": {
         "retenue": null,
         "mode": null,
         "motif": null,
         "proposee": 4,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "time": {
         "propose": null,
@@ -1223,14 +1259,16 @@ export const parcLecteur: NotationParcApi = {
         "mode": "proposee",
         "motif": null,
         "proposee": 4,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "adequation": {
         "retenue": 4,
         "mode": "proposee",
         "motif": null,
         "proposee": 4,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "time": {
         "propose": "invest",
@@ -1259,14 +1297,16 @@ export const parcLecteur: NotationParcApi = {
         "mode": "proposee",
         "motif": null,
         "proposee": 2,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "adequation": {
         "retenue": 4,
         "mode": "proposee",
         "motif": null,
         "proposee": 4,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "time": {
         "propose": "migrate",
@@ -1304,14 +1344,16 @@ export const parcLecteur: NotationParcApi = {
         "mode": null,
         "motif": null,
         "proposee": 5,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "adequation": {
         "retenue": null,
         "mode": null,
         "motif": null,
         "proposee": null,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "time": {
         "propose": null,
@@ -1340,14 +1382,16 @@ export const parcLecteur: NotationParcApi = {
         "mode": "proposee",
         "motif": null,
         "proposee": 3,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "adequation": {
         "retenue": 5,
         "mode": "proposee",
         "motif": null,
         "proposee": 5,
-        "options": []
+        "options": [],
+        "assistant": null
       },
       "time": {
         "propose": "invest",
@@ -1369,16 +1413,20 @@ export const parcLecteur: NotationParcApi = {
   ],
   "gestes": {
     "exporter": {
-      "permis": false,
-      "raison": "a_venir"
+      "permis": true,
+      "raison": null
     },
     "importer": {
       "permis": false,
-      "raison": "a_venir"
+      "raison": "role"
     },
     "assistant": {
       "permis": false,
-      "raison": "a_venir"
+      "raison": "role"
+    },
+    "propositions": {
+      "permis": false,
+      "raison": "role"
     }
   }
 }
@@ -1595,11 +1643,13 @@ export const carte: CarteTimeApi = {
       "manques": [
         {
           "axe": "sante",
-          "proposee": null
+          "proposee": null,
+          "assistant": null
         },
         {
           "axe": "adequation",
-          "proposee": 4
+          "proposee": 4,
+          "assistant": null
         }
       ]
     },
@@ -1610,11 +1660,13 @@ export const carte: CarteTimeApi = {
       "manques": [
         {
           "axe": "sante",
-          "proposee": 5
+          "proposee": 5,
+          "assistant": null
         },
         {
           "axe": "adequation",
-          "proposee": null
+          "proposee": null,
+          "assistant": null
         }
       ]
     }
@@ -2125,6 +2177,7 @@ export const onglet: OngletNotationApi = {
     "comptesParFamille": [],
     "evaluation": null
   },
+  "propositions": null,
   "gestes": {
     "noter": {
       "permis": true,
@@ -2144,7 +2197,11 @@ export const onglet: OngletNotationApi = {
     },
     "assistant": {
       "permis": false,
-      "raison": "a_venir"
+      "raison": "assistant_inactif"
+    },
+    "propositions": {
+      "permis": true,
+      "raison": null
     }
   }
 }
@@ -2533,6 +2590,7 @@ export const ongletLecteur: OngletNotationApi = {
     "comptesParFamille": [],
     "evaluation": null
   },
+  "propositions": null,
   "gestes": {
     "noter": {
       "permis": false,
@@ -2552,7 +2610,11 @@ export const ongletLecteur: OngletNotationApi = {
     },
     "assistant": {
       "permis": false,
-      "raison": "a_venir"
+      "raison": "role"
+    },
+    "propositions": {
+      "permis": false,
+      "raison": "role"
     }
   }
 }
