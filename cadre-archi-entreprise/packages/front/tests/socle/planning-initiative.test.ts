@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
-import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, sequenceLots } from '~/utils/planning-initiative'
+import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, apercuPlacements, placementsServis } from '~/utils/planning-initiative'
 import { fenetreDepuisAnnee, trimestreDeDate } from '~/utils/trimestres'
 
 /** Lien d'ID réduit à son texte (le vrai composant dépend de la navigation Nuxt). */
@@ -30,16 +30,25 @@ describe('planning d\'une initiative', () => {
     expect([f[0], f[7]]).toEqual(['2027-T1', '2028-T4'])
   })
 
-  it('les lots se succèdent : taille du lot, sinon un trimestre (la taille de l\'initiative est leur somme)', () => {
-    const s = sequenceLots([lot('L1', null), lot('L2', 2), lot('L3', null)], '2027-T1')
-    expect(s.map((x) => [x.id, x.debut, x.duree, x.fin])).toEqual([['L1', '2027-T1', 1, '2027-T1'], ['L2', '2027-T2', 2, '2027-T3'], ['L3', '2027-T4', 1, '2027-T4']])
-    expect(sequenceLots([lot('L1', 3), lot('L2', null)], '2027-T4').map((x) => x.debut)).toEqual(['2027-T4', '2028-T3'])
-    expect(sequenceLots([], '2027-T1')).toEqual([])
+  it('au repos : les lots à la période servie ; sans période, « à dater » ; les abandonnés disparaissent', () => {
+    const p = (debut: string, fin: string) => ({ debut, fin })
+    const s = placementsServis([{ ...lot('L1', null), periode: p('2027-T1', '2027-T1') }, { ...lot('L2', 2), periode: p('2027-T2', '2027-T3') }, lot('L3', 2), { ...lot('L4', 1), statut: 'abandonne' }])
+    expect(s.map((x) => [x.id, x.debut, x.duree, x.fin])).toEqual([['L1', '2027-T1', 1, '2027-T1'], ['L2', '2027-T2', 2, '2027-T3'], ['L3', null, 2, null]])
+    expect(placementsServis([])).toEqual([])
   })
 
-  it('l\'enveloppe va du début du premier lot à la fin du dernier ; rien sans lot', () => {
-    expect(enveloppe(sequenceLots([lot('L1', 1), lot('L2', 2)], '2027-T1'))).toEqual({ debut: '2027-T1', duree: 3, fin: '2027-T3' })
+  it('aperçu d\'un tirage : décalage des lots datés non livrés, les autres à la suite, durées en cours de réglage', () => {
+    const l = [{ ...lot('L1', 1), demarrage: '2027-T1' }, lot('L2', 2), { ...lot('L3', null), demarrage: '2027-T4' }, { ...lot('L4', 1), statut: 'livre', demarrage: '2026-T4' }]
+    expect(apercuPlacements(l, '2027-T1', 1).map((x) => [x.id, x.debut, x.fin])).toEqual([['L1', '2027-T2', '2027-T2'], ['L2', '2027-T3', '2027-T4'], ['L3', '2028-T1', '2028-T1'], ['L4', '2026-T4', '2026-T4']])
+    expect(apercuPlacements(l, '2027-T1', 0, { L1: 2 }).map((x) => [x.id, x.fin])[0]).toEqual(['L1', '2027-T2'])
+    expect(apercuPlacements([lot('L1', 1)], null, 0).map((x) => x.debut)).toEqual([null])
+  })
+
+  it('l\'enveloppe va du plus tôt des débuts au plus tard des fins ; les lots à dater n\'y comptent pas ; rien sans lot placé', () => {
+    const p = placementsServis([{ ...lot('L1', 1), periode: { debut: '2027-T1', fin: '2027-T1' } }, { ...lot('L2', 2), periode: { debut: '2027-T2', fin: '2027-T3' } }, lot('L3', 1)])
+    expect(enveloppe(p)).toEqual({ debut: '2027-T1', duree: 3, fin: '2027-T3' })
     expect(enveloppe([])).toBeNull()
+    expect(enveloppe(placementsServis([lot('L1', 1)]))).toBeNull()
   })
 
   it('autres projets : ce que le lot attend, ce qui l\'attend ; sans doublon, sans lien interne ni décision', () => {
@@ -67,7 +76,7 @@ describe('OngletPlanning', () => {
     nature: 'fin_debut', criticite: 'souhaitable', justification: null, livrableAttendu: null, aConfirmer: false, etat: 'tenue', alerte: null, classeePar: null, cycle: null, entrePortefeuilles: true, ecartTrimestres: null, ecartJours: null,
     dateTenable: null, periodeSource: null, periodeCible: { debut: '2027-T1', fin: '2027-T1' }, sourcePortefeuille: null, sourceOrigine: null, ...extra,
   })
-  const lotApi = (id: string, titre: string, d: number | null) => ({ id, titre, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null, alertesDependances: [] })
+  const lotApi = (id: string, titre: string, d: number | null) => ({ id, titre, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: id.endsWith('L1') ? { debut: '2027-T1', fin: '2027-T1' } : { debut: '2027-T2', fin: '2027-T3' }, alertesDependances: [] })
   const lots = { initiative: 'INI-001', etape: 'en_instruction', modifiable: true, demarrage: '2027-T1', dureeTrimestres: 3, minimum: 3, reste: 0, lots: [lotApi('INI-001-L1', 'Un', 1), lotApi('INI-001-L2', 'Deux', 2)], consolidation: {} }
   const deps = { initiative: 'INI-001', modifiable: true, noeuds: [{ noeud: 'INI-001-L1', genre: 'lot', titre: 'Un', statut: 'a_planifier', dependDe: [dependance()], requisPar: [] }, { noeud: 'INI-001-L2', genre: 'lot', titre: 'Deux', statut: 'a_planifier', dependDe: [], requisPar: [] }], periodesEstimees: {} }
 
@@ -211,7 +220,7 @@ describe('estimation et redimensionnement', () => {
 
 describe('OngletPlanning : date de démarrage partagée et reste à découper', () => {
   const evenement = (type: string, x: number) => new MouseEvent(type, { clientX: x, button: 0, bubbles: true, cancelable: true })
-  const lotApi = (id: string, d: number) => ({ id, titre: id, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null, alertesDependances: [] })
+  const lotApi = (id: string, d: number) => ({ id, titre: id, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: id.endsWith('L1') ? { debut: '2027-T1', fin: '2027-T1' } : { debut: '2027-T2', fin: '2027-T3' }, alertesDependances: [] })
   const base = { initiative: 'INI-001', etape: 'en_instruction', modifiable: true, demarrage: '2027-T1', dureeTrimestres: 3, minimum: 3, reste: 0, lots: [lotApi('INI-001-L1', 1), lotApi('INI-001-L2', 2)], consolidation: {} }
 
   const monter = async (lots: object) => {
@@ -295,7 +304,7 @@ describe('OngletPlanning : date de démarrage partagée et reste à découper', 
 })
 
 describe('OngletPlanning : projets liés hors de la période affichée', () => {
-  const lotApi = (id: string, d: number) => ({ id, titre: id, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null, alertesDependances: [] })
+  const lotApi = (id: string, d: number) => ({ id, titre: id, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: { debut: '2024-T1', fin: '2024-T3' }, alertesDependances: [] })
   const monter = async (ecrire: (...a: unknown[]) => Promise<unknown>) => {
     const { flushPromises, mount } = await import('@vue/test-utils')
     const { computed, onMounted, ref, watch } = await import('vue')

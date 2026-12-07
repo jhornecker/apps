@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
+import { trimestreCourant, trimestresProposes } from '~/utils/trimestres'
 import { useI18n } from 'vue-i18n'
-import ChoixDependance from '~/components/dependances/ChoixDependance.vue'
-import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
+import ChampsDatesLot from './ChampsDatesLot.vue'
+import DependancesFormulaireLot from './DependancesFormulaireLot.vue'
 import type { LienLotApi, LotInitApi } from '~/utils/lots'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -12,15 +13,21 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * touchées. Les cibles se choisissent par recherche (jamais un ID tapé de mémoire). Le serveur valide et fait foi ; un refus
  * s'affiche dans le formulaire, rien n'est perdu.
  */
-const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined; reste?: number | undefined; dureeInitiative?: number | null | undefined }>()
+const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined; reste?: number | undefined; dureeInitiative?: number | null | undefined; equipes?: readonly string[] | undefined; demarrageInitiative?: string | null | undefined }>()
 const emit = defineEmits<{ fait: []; annule: [] }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const base = useId()
 
 const titre = ref(props.lot?.titre ?? '')
 const livrables = ref(props.lot?.livrables ?? '')
 const duree = ref(props.lot?.dureeTrimestres === null || props.lot?.dureeTrimestres === undefined ? '' : String(props.lot.dureeTrimestres))
+const demarrage = ref(props.lot?.demarrage ?? '')
+const equipe = ref(props.lot?.equipe ?? '')
+const trimestres = computed(() => {
+  const d = props.demarrageInitiative
+  return trimestresProposes(d ? { annee: Number(d.slice(0, 4)), trimestre: Number(d.slice(6)) } : trimestreCourant(), 12, [...(d ? [d] : []), ...(demarrage.value === '' ? [] : [demarrage.value])])
+})
 const liens = ref<LienLotApi[]>(props.lot === undefined ? [] : [...props.lot.liens])
 const propre = computed(() => props.lot?.dureeTrimestres ?? 0)
 const saisie = computed(() => (/^\d{1,2}$/.test(duree.value.trim()) ? Number(duree.value.trim()) : null))
@@ -32,34 +39,6 @@ const croissance = computed(() => {
 })
 const prendreLeReste = (): void => { duree.value = String(propre.value + (props.reste ?? 0)) }
 const { envoi, erreur, executer } = useEnvoi()
-
-// Nouvelle dépendance
-const initiativeCible = ref('')
-const cible = ref('')
-const nature = ref('fin_debut')
-const criticite = ref('bloquante')
-const justification = ref('')
-const cibleRetenue = computed(() => (cible.value === '' ? initiativeCible.value : cible.value))
-const ajouterDependance = (): void => {
-  if (initiativeCible.value === '') return
-  const c = cibleRetenue.value
-  if (liens.value.some((l) => l.type === 'depend_de' && l.cible === c)) return
-  liens.value = [...liens.value, { type: 'depend_de', cible: c, nature: nature.value, criticite: criticite.value, justification: justification.value.trim() === '' ? null : justification.value.trim(), livrableAttendu: null }]
-  initiativeCible.value = ''
-  justification.value = ''
-}
-
-// Nouvelle application touchée
-const application = ref('')
-const natureTouche = ref('modifie')
-const ajouterApplication = (): void => {
-  if (application.value === '' || liens.value.some((l) => l.type === 'touche' && l.cible === application.value)) return
-  liens.value = [...liens.value, { type: 'touche', cible: application.value, nature: natureTouche.value }]
-  application.value = ''
-}
-const retirer = (l: LienLotApi): void => {
-  liens.value = liens.value.filter((x) => x !== l)
-}
 
 const enregistrer = async (): Promise<void> => {
   if (envoi.value) return
@@ -74,7 +53,7 @@ const enregistrer = async (): Promise<void> => {
     return
   }
   await executer(async () => {
-    const commun = { titre: titre.value.trim(), livrables: livrables.value.trim() === '' ? null : livrables.value.trim(), dureeTrimestres: borne === '' ? null : Number(borne), liens: liens.value }
+    const commun = { titre: titre.value.trim(), livrables: livrables.value.trim() === '' ? null : livrables.value.trim(), dureeTrimestres: borne === '' ? null : Number(borne), liens: liens.value, demarrage: demarrage.value === '' ? null : demarrage.value, equipe: equipe.value.trim() === '' ? null : equipe.value.trim() }
     if (props.lot === undefined) await api.ecrire('commandes/ajouterLot', 'POST', { initiative: props.initiative, ...commun })
     else await api.ecrire('commandes/modifierLot', 'POST', { lot: props.lot.id, ...commun })
     emit('fait')
@@ -129,129 +108,17 @@ const enregistrer = async (): Promise<void> => {
       {{ t('lots.formulaire.prendre_reste', { n: reste }) }}
     </button>
 
-    <fieldset>
-      <legend>{{ t('lots.formulaire.dependances') }}</legend>
-      <ul
-        v-if="liens.some((l) => l.type === 'depend_de')"
-        class="liens"
-      >
-        <template
-          v-for="l in liens"
-          :key="`${l.type}-${l.cible}`"
-        >
-          <li v-if="l.type === 'depend_de'">
-            <span>{{ l.cible }} · {{ te(`lots.nature.${l.nature}`) ? t(`lots.nature.${l.nature}`) : l.nature }} · {{ te(`lots.criticite.${l.criticite}`) ? t(`lots.criticite.${l.criticite}`) : l.criticite }}</span>
-            <button
-              type="button"
-              :aria-label="t('lots.formulaire.dependance_retirer', { cible: l.cible })"
-              @click="retirer(l)"
-            >
-              <span aria-hidden="true">{{ t('lots.formulaire.croix') }}</span>
-            </button>
-          </li>
-        </template>
-      </ul>
-      <ChoixDependance
-        v-model:initiative="initiativeCible"
-        v-model:lot="cible"
-        :libelle="t('lots.formulaire.dependance_initiative')"
-        :exclure="lot?.id"
-      />
-      <template v-if="initiativeCible !== ''">
-        <label :for="`${base}-nature`">{{ t('lots.formulaire.dependance_nature') }}</label>
-        <select
-          :id="`${base}-nature`"
-          v-model="nature"
-        >
-          <option
-            v-for="n in ['fin_debut', 'debut_debut', 'livrable']"
-            :key="n"
-            :value="n"
-          >
-            {{ t(`lots.nature.${n}`) }}
-          </option>
-        </select>
-        <label :for="`${base}-crit`">{{ t('lots.formulaire.dependance_criticite') }}</label>
-        <select
-          :id="`${base}-crit`"
-          v-model="criticite"
-        >
-          <option
-            v-for="c in ['bloquante', 'souhaitable']"
-            :key="c"
-            :value="c"
-          >
-            {{ t(`lots.criticite.${c}`) }}
-          </option>
-        </select>
-        <label :for="`${base}-just`">{{ t('lots.formulaire.dependance_justification') }}</label>
-        <input
-          :id="`${base}-just`"
-          v-model="justification"
-          type="text"
-          maxlength="1000"
-        >
-        <button
-          type="button"
-          class="secondaire"
-          @click="ajouterDependance"
-        >
-          {{ t('lots.formulaire.dependance_valider') }}
-        </button>
-      </template>
-    </fieldset>
+    <ChampsDatesLot
+      v-model:demarrage="demarrage"
+      v-model:equipe="equipe"
+      :trimestres="trimestres"
+      :equipes="equipes ?? []"
+    />
 
-    <fieldset>
-      <legend>{{ t('lots.formulaire.applications') }}</legend>
-      <ul
-        v-if="liens.some((l) => l.type === 'touche')"
-        class="liens"
-      >
-        <template
-          v-for="l in liens"
-          :key="`${l.type}-${l.cible}`"
-        >
-          <li v-if="l.type === 'touche'">
-            <span>{{ l.cible }} · {{ te(`lots.nature.${l.nature}`) ? t(`lots.nature.${l.nature}`) : l.nature }}</span>
-            <button
-              type="button"
-              :aria-label="t('lots.formulaire.application_retirer', { cible: l.cible })"
-              @click="retirer(l)"
-            >
-              <span aria-hidden="true">{{ t('lots.formulaire.croix') }}</span>
-            </button>
-          </li>
-        </template>
-      </ul>
-      <label :for="`${base}-app`">{{ t('lots.formulaire.application_ajouter') }}</label>
-      <ReferenceRecherche
-        :id="`${base}-app`"
-        v-model="application"
-        :types="['application']"
-      />
-      <template v-if="application !== ''">
-        <label :for="`${base}-natapp`">{{ t('lots.formulaire.application_nature') }}</label>
-        <select
-          :id="`${base}-natapp`"
-          v-model="natureTouche"
-        >
-          <option
-            v-for="n in ['cree', 'modifie', 'decommissionne']"
-            :key="n"
-            :value="n"
-          >
-            {{ t(`lots.nature.${n}`) }}
-          </option>
-        </select>
-        <button
-          type="button"
-          class="secondaire"
-          @click="ajouterApplication"
-        >
-          {{ t('lots.formulaire.dependance_valider') }}
-        </button>
-      </template>
-    </fieldset>
+    <DependancesFormulaireLot
+      v-model="liens"
+      :lot="lot?.id"
+    />
 
     <MessageErreur
       :message="erreur"

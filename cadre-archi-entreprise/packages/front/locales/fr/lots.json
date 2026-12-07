@@ -143,5 +143,30 @@
   "panneau": {
     "somme": "Somme des lots : {somme} trim. sur {total}",
     "reste": "Reste à découper : {n}"
+  },
+  "dates": {
+    "trimestre": "Trimestre",
+    "a_la_suite": "À la suite du précédent",
+    "duree": "Durée",
+    "equipe": "Équipe",
+    "equipe_aide": "Facultatif. Les équipes déjà saisies sont proposées.",
+    "a_la_suite_de": "À la suite de {lot} : {trimestre}",
+    "au_demarrage": "Au démarrage de l'initiative : {trimestre}",
+    "non_place": "À dater",
+    "avant": "Avant le démarrage de l'initiative",
+    "avant_aide": "Ce lot est daté {lot}, avant le démarrage de l'initiative ({demarrage}). Vous pouvez enregistrer.",
+    "confirmer_croissance": "La taille de l'initiative passera de {de} à {vers} trimestres. Continuer ?",
+    "trimestre_valeur": "T{trimestre} {annee}"
+  },
+  "demarrage": {
+    "titre": "Démarrage de l'initiative",
+    "a_dater": "À dater",
+    "aide": "Même date que dans la campagne. La décaler décale aussi les lots datés.",
+    "valeur": "Démarrage {trimestre}"
+  },
+  "chronologie": {
+    "titre": "Lots dans le temps",
+    "a_dater": "{lot} : à dater",
+    "periode": "{lot} : {debut} → {fin}"
   }
 }
