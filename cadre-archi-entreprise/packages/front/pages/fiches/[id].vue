@@ -16,8 +16,7 @@ import { rubriqueDeType } from '~/utils/menu'
 import OngletNotation from '~/components/notation/OngletNotation.vue'
 import OngletValeur from '~/components/valeur/OngletValeur.vue'
 import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
-import { ongletDeUrl, ongletsFiche } from '~/utils/fiches/onglets'
-import type { InitiativeValeur } from '~/utils/valeur'
+import { ongletsFiche, propsOngletValeur } from '~/utils/fiches/onglets'
 
 /** Fiche générique : le contenu vient de la configuration d'affichage du type, jamais d'un écran codé à la main. */
 const { t } = useI18n()
@@ -26,8 +25,7 @@ const api = useApi()
 const id = computed(() => String(route.params['id']))
 const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('chargement')
 const fiche = ref<FicheVue | undefined>(undefined)
-const ongletUrl = (): string => ongletDeUrl(route.query['onglet'])
-const onglet = ref(ongletUrl())
+const onglet = useOngletUrl(id)
 /** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
 const edition = ref(false)
 const { active: extensionActive, charger: chargerExtensions } = useExtensions()
@@ -67,16 +65,7 @@ const charger = async (): Promise<void> => {
   }
 }
 onMounted(charger)
-watch(id, () => {
-  etat.value = 'chargement'
-  onglet.value = ongletUrl()
-  edition.value = false
-  void charger()
-})
-// Lien vers un onglet de la même fiche (« Compléter » de la porte B, « Noter » de la synthèse, UX-E08) : l'URL change, pas l'objet. Un autre onglet choisi
-// à la main retire `?onglet=` de l'URL, pour que le même lien rouvre l'onglet.
-watch(() => route.query['onglet'], (q) => { if (q !== undefined) onglet.value = ongletUrl() })
-watch(onglet, (o) => { if (route.query['onglet'] !== undefined && route.query['onglet'] !== o) void navigateTo({ query: { ...route.query, onglet: undefined } }, { replace: true }) })
+watch(id, () => { etat.value = 'chargement'; edition.value = false; void charger() })
 
 /** Capacité de la fiche (niveau lu de la donnée) : sert de parent au « + » de la liste des enfants. */
 const parentCapacite = computed<ParentCapacite | undefined>(() => {
@@ -175,10 +164,7 @@ const type = computed(() => typeDeId(id.value))
       />
       <OngletValeur
         v-else-if="onglet === 'valeur' && fiche.type === 'initiative'"
-        :id="fiche.id"
-        :titre="fiche.titre"
-        :portefeuille="(fiche.brut['portefeuille'] as string | null | undefined) ?? null"
-        :initiative="fiche.brut as InitiativeValeur"
+        v-bind="propsOngletValeur(fiche)"
         @change="charger"
       />
       <OngletLots

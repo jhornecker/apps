@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, ref } from 'vue'
+import { computed, defineComponent, h, nextTick, reactive, ref } from 'vue'
 import CarteValeur from '~/components/fiches/CarteValeur.vue'
 import AxesValeur from '~/components/valeur/AxesValeur.vue'
 import CalculValeur from '~/components/valeur/CalculValeur.vue'
@@ -9,7 +9,8 @@ import CartePorte from '~/components/validation/CartePorte.vue'
 import { creerI18n } from '~/i18n/options'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { FicheVue } from '~/utils/fiches/types'
-import { ongletDeUrl, ongletsFiche } from '~/utils/fiches/onglets'
+import { ongletDeUrl, ongletsFiche, propsOngletValeur } from '~/utils/fiches/onglets'
+import { useOngletUrl } from '~/composables/useOngletUrl'
 import { basculerNature, brouillonValeurDe, corpsNoterValeur, parametresApercuValeur, type InitiativeValeur } from '~/utils/valeur'
 import * as F from './valeur-fixtures'
 
@@ -62,6 +63,25 @@ describe('utilitaires de la valeur', () => {
     expect(cles('initiative').slice(0, 3)).toEqual(['synthese', 'qualification', 'valeur'])
     expect(cles('application')).not.toContain('valeur')
     expect(ongletDeUrl('valeur')).toBe('valeur')
+    expect(propsOngletValeur({ ...fiche('initiative'), brut: { ...fiche('initiative').brut, portefeuille: 'dig' } })).toMatchObject({ id: 'X', titre: 'X', portefeuille: 'dig' })
+  })
+  it('useOngletUrl : suit `?onglet=` ; un choix à la main retire `?onglet=` ; un autre objet relit l’URL (audit m6)', async () => {
+    const route = reactive<{ params: { id: string }; query: Record<string, string | undefined> }>({ params: { id: 'INI-001' }, query: { onglet: 'valeur' } })
+    const naviguer = vi.fn(async (cible: { query: Record<string, string | undefined> }) => { route.query = cible.query })
+    vi.stubGlobal('useRoute', () => route)
+    vi.stubGlobal('navigateTo', naviguer)
+    const onglet = useOngletUrl(computed(() => route.params.id))
+    expect(onglet.value).toBe('valeur')
+    onglet.value = 'lots'
+    await nextTick()
+    expect(naviguer).toHaveBeenCalledWith({ query: { onglet: undefined } }, { replace: true })
+    route.query = { onglet: 'budget' }
+    await nextTick()
+    expect(onglet.value).toBe('budget')
+    route.query = {}
+    route.params.id = 'INI-002'
+    await nextTick()
+    expect(onglet.value).toBe('synthese')
   })
 })
 

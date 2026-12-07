@@ -1,3 +1,4 @@
+import type { InitiativeValeur } from '~/utils/valeur'
 import type { FicheVue } from './types'
 
 // Onglets de la fiche générique (sortis de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : quels onglets selon le type, lesquels s'ouvrent par l'URL.
@@ -12,6 +13,14 @@ type Traduire = (cle: string) => string
  */
 export const ONGLETS_URL = ['budget', 'notation', 'valeur'] as const
 export const ongletDeUrl = (q: unknown): string => (typeof q === 'string' && (ONGLETS_URL as readonly string[]).includes(q) ? q : 'synthese')
+
+/** Propriétés de l'onglet Valeur (UX-E08-F03) tirées de la fiche : l'initiative telle que lue, son titre et son portefeuille. */
+export const propsOngletValeur = (fiche: FicheVue): { id: string; titre: string; portefeuille: string | null; initiative: InitiativeValeur } => ({
+  id: fiche.id,
+  titre: fiche.titre,
+  portefeuille: (fiche.brut['portefeuille'] as string | null | undefined) ?? null,
+  initiative: fiche.brut as InitiativeValeur,
+})
 
 const longueur = (x: unknown): number => (Array.isArray(x) ? x.length : 0)
 
