@@ -156,86 +156,102 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
     "bandes": [
       {
         "portefeuille": "digital",
-        "lignes": 2,
-        "lignesMetro": 1,
-        "barres": [
+        "noeuds": [
           {
+            "noeud": "INI-004-L1",
             "initiative": "INI-004",
-            "titre": "Initiative INI-004",
-            "debut": "2027-T3",
-            "duree": 4,
-            "fin": "2028-T2",
-            "ligne": 1,
-            "ligneMetro": 0,
+            "lot": "INI-004-L1",
+            "titre": "Lot 1",
+            "equipe": "Socle",
+            "debut": "2027-T2",
+            "duree": 1,
+            "fin": "2027-T2",
             "horsFenetre": false,
-            "nonTenu": "rouge",
-            "adherences": 0,
-            "enRelation": true
+            "avantDemarrage": true,
+            "rang": 0,
+            "nonTenu": "rouge"
           },
           {
+            "noeud": "INI-004-L2",
+            "initiative": "INI-004",
+            "lot": "INI-004-L2",
+            "titre": "Lot 2",
+            "equipe": "Paiement",
+            "debut": "2027-T3",
+            "duree": 2,
+            "fin": "2027-T4",
+            "horsFenetre": false,
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
+          },
+          {
+            "noeud": "INI-004-L3",
+            "initiative": "INI-004",
+            "lot": "INI-004-L3",
+            "titre": "Lot 3",
+            "equipe": null,
+            "debut": "2028-T1",
+            "duree": 1,
+            "fin": "2028-T1",
+            "horsFenetre": false,
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
+          },
+          {
+            "noeud": "INI-012",
             "initiative": "INI-012",
+            "lot": null,
             "titre": "Initiative INI-012",
+            "equipe": null,
             "debut": "2027-T1",
             "duree": 3,
             "fin": "2027-T3",
-            "ligne": 0,
-            "ligneMetro": -1,
             "horsFenetre": false,
-            "nonTenu": null,
-            "adherences": 0,
-            "enRelation": false
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
           }
         ]
       },
       {
         "portefeuille": "finance",
-        "lignes": 1,
-        "lignesMetro": 1,
-        "barres": [
+        "noeuds": [
           {
+            "noeud": "INI-041-L1",
             "initiative": "INI-041",
-            "titre": "Initiative INI-041",
+            "lot": "INI-041-L1",
+            "titre": "Lot 1",
+            "equipe": "Socle",
             "debut": "2027-T2",
-            "duree": 5,
-            "fin": "2028-T2",
-            "ligne": 0,
-            "ligneMetro": 0,
+            "duree": 1,
+            "fin": "2027-T2",
             "horsFenetre": false,
-            "nonTenu": null,
-            "adherences": 0,
-            "enRelation": true
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
           }
         ]
       }
     ],
-    "correspondances": [
+    "liens": [
       {
-        "cle": "INI-041>INI-004",
-        "fournit": "INI-041",
-        "attend": "INI-004",
-        "fournitPortefeuille": "finance",
-        "attendPortefeuille": "digital",
-        "source": "INI-004",
+        "id": "INI-004>INI-041",
+        "attend": "INI-004-L1",
+        "attendTitre": "Initiative INI-004",
+        "fournit": "INI-041-L1",
         "cible": "INI-041",
+        "cibleTitre": "Initiative INI-041",
         "nature": "fin_debut",
         "criticite": "bloquante",
         "etat": "non_tenue",
         "niveau": "rouge",
+        "classee": false,
         "ecartTrimestres": 1,
-        "ecartMois": 3,
-        "dateTenable": "2027-T3",
-        "margeTrimestres": null,
-        "margeMois": null,
-        "finFournit": "2027-T2",
-        "debutAttend": "2027-T2",
-        "decision": null,
-        "fournitTitre": "Initiative INI-041",
-        "attendTitre": "Initiative INI-004",
-        "ecartJours": 90
+        "dateTenable": "2027-T3"
       }
-    ],
-    "noeuds": [],
-    "masquees": 1
+    ]
   },
   "capacitaire": {
     "etp": {
@@ -475,99 +491,135 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
     "bandes": [
       {
         "portefeuille": "digital",
-        "lignes": 2,
-        "lignesMetro": 1,
-        "barres": [
+        "noeuds": [
           {
+            "noeud": "INI-004-L1",
             "initiative": "INI-004",
-            "titre": "Initiative INI-004",
-            "debut": "2027-T3",
-            "duree": 4,
-            "fin": "2028-T2",
-            "ligne": 1,
-            "ligneMetro": 0,
+            "lot": "INI-004-L1",
+            "titre": "Lot 1",
+            "equipe": "Socle",
+            "debut": "2027-T2",
+            "duree": 1,
+            "fin": "2027-T2",
             "horsFenetre": false,
-            "nonTenu": "rouge",
-            "adherences": 0,
-            "enRelation": true
+            "avantDemarrage": true,
+            "rang": 0,
+            "nonTenu": "rouge"
           },
           {
+            "noeud": "INI-004-L2",
+            "initiative": "INI-004",
+            "lot": "INI-004-L2",
+            "titre": "Lot 2",
+            "equipe": "Paiement",
+            "debut": "2027-T3",
+            "duree": 2,
+            "fin": "2027-T4",
+            "horsFenetre": false,
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
+          },
+          {
+            "noeud": "INI-004-L3",
+            "initiative": "INI-004",
+            "lot": "INI-004-L3",
+            "titre": "Lot 3",
+            "equipe": null,
+            "debut": "2028-T1",
+            "duree": 1,
+            "fin": "2028-T1",
+            "horsFenetre": false,
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
+          },
+          {
+            "noeud": "INI-012",
             "initiative": "INI-012",
+            "lot": null,
             "titre": "Initiative INI-012",
+            "equipe": null,
             "debut": "2027-T1",
             "duree": 3,
             "fin": "2027-T3",
-            "ligne": 0,
-            "ligneMetro": -1,
             "horsFenetre": false,
-            "nonTenu": null,
-            "adherences": 0,
-            "enRelation": false
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
           }
         ]
       },
       {
         "portefeuille": "finance",
-        "lignes": 2,
-        "lignesMetro": 1,
-        "barres": [
+        "noeuds": [
           {
+            "noeud": "INI-041-L1",
             "initiative": "INI-041",
-            "titre": "Initiative INI-041",
+            "lot": "INI-041-L1",
+            "titre": "Lot 1",
+            "equipe": "Socle",
             "debut": "2027-T2",
-            "duree": 5,
-            "fin": "2028-T2",
-            "ligne": 1,
-            "ligneMetro": 0,
+            "duree": 1,
+            "fin": "2027-T2",
             "horsFenetre": false,
-            "nonTenu": null,
-            "adherences": 0,
-            "enRelation": true
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
           },
           {
+            "noeud": "INI-043",
             "initiative": "INI-043",
+            "lot": null,
             "titre": "Initiative INI-043",
+            "equipe": null,
             "debut": "2027-T1",
             "duree": 4,
             "fin": "2027-T4",
-            "ligne": 0,
-            "ligneMetro": -1,
             "horsFenetre": false,
-            "nonTenu": null,
-            "adherences": 0,
-            "enRelation": false
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
+          }
+        ]
+      },
+      {
+        "portefeuille": null,
+        "noeuds": [
+          {
+            "noeud": "INI-060",
+            "initiative": "INI-060",
+            "lot": null,
+            "titre": "Initiative INI-060",
+            "equipe": null,
+            "debut": "2027-T4",
+            "duree": 1,
+            "fin": "2027-T4",
+            "horsFenetre": false,
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
           }
         ]
       }
     ],
-    "correspondances": [
+    "liens": [
       {
-        "cle": "INI-041>INI-004",
-        "fournit": "INI-041",
-        "attend": "INI-004",
-        "fournitPortefeuille": "finance",
-        "attendPortefeuille": "digital",
-        "source": "INI-004",
+        "id": "INI-004>INI-041",
+        "attend": "INI-004-L1",
+        "attendTitre": "Initiative INI-004",
+        "fournit": "INI-041-L1",
         "cible": "INI-041",
+        "cibleTitre": "Initiative INI-041",
         "nature": "fin_debut",
         "criticite": "bloquante",
         "etat": "non_tenue",
         "niveau": "rouge",
+        "classee": false,
         "ecartTrimestres": 1,
-        "ecartMois": 3,
-        "dateTenable": "2027-T3",
-        "margeTrimestres": null,
-        "margeMois": null,
-        "finFournit": "2027-T2",
-        "debutAttend": "2027-T2",
-        "decision": null,
-        "fournitTitre": "Initiative INI-041",
-        "attendTitre": "Initiative INI-004",
-        "ecartJours": 90
+        "dateTenable": "2027-T3"
       }
-    ],
-    "noeuds": [],
-    "masquees": 2
+    ]
   },
   "capacitaire": {
     "etp": {
@@ -800,99 +852,135 @@ export const roadmapSansBudget: LectureRoadmapApi = {
     "bandes": [
       {
         "portefeuille": "digital",
-        "lignes": 2,
-        "lignesMetro": 1,
-        "barres": [
+        "noeuds": [
           {
+            "noeud": "INI-004-L1",
             "initiative": "INI-004",
-            "titre": "Initiative INI-004",
-            "debut": "2027-T3",
-            "duree": 4,
-            "fin": "2028-T2",
-            "ligne": 1,
-            "ligneMetro": 0,
+            "lot": "INI-004-L1",
+            "titre": "Lot 1",
+            "equipe": "Socle",
+            "debut": "2027-T2",
+            "duree": 1,
+            "fin": "2027-T2",
             "horsFenetre": false,
-            "nonTenu": "rouge",
-            "adherences": 0,
-            "enRelation": true
+            "avantDemarrage": true,
+            "rang": 0,
+            "nonTenu": "rouge"
           },
           {
+            "noeud": "INI-004-L2",
+            "initiative": "INI-004",
+            "lot": "INI-004-L2",
+            "titre": "Lot 2",
+            "equipe": "Paiement",
+            "debut": "2027-T3",
+            "duree": 2,
+            "fin": "2027-T4",
+            "horsFenetre": false,
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
+          },
+          {
+            "noeud": "INI-004-L3",
+            "initiative": "INI-004",
+            "lot": "INI-004-L3",
+            "titre": "Lot 3",
+            "equipe": null,
+            "debut": "2028-T1",
+            "duree": 1,
+            "fin": "2028-T1",
+            "horsFenetre": false,
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
+          },
+          {
+            "noeud": "INI-012",
             "initiative": "INI-012",
+            "lot": null,
             "titre": "Initiative INI-012",
+            "equipe": null,
             "debut": "2027-T1",
             "duree": 3,
             "fin": "2027-T3",
-            "ligne": 0,
-            "ligneMetro": -1,
             "horsFenetre": false,
-            "nonTenu": null,
-            "adherences": 0,
-            "enRelation": false
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
           }
         ]
       },
       {
         "portefeuille": "finance",
-        "lignes": 2,
-        "lignesMetro": 1,
-        "barres": [
+        "noeuds": [
           {
+            "noeud": "INI-041-L1",
             "initiative": "INI-041",
-            "titre": "Initiative INI-041",
+            "lot": "INI-041-L1",
+            "titre": "Lot 1",
+            "equipe": "Socle",
             "debut": "2027-T2",
-            "duree": 5,
-            "fin": "2028-T2",
-            "ligne": 1,
-            "ligneMetro": 0,
+            "duree": 1,
+            "fin": "2027-T2",
             "horsFenetre": false,
-            "nonTenu": null,
-            "adherences": 0,
-            "enRelation": true
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
           },
           {
+            "noeud": "INI-043",
             "initiative": "INI-043",
+            "lot": null,
             "titre": "Initiative INI-043",
+            "equipe": null,
             "debut": "2027-T1",
             "duree": 4,
             "fin": "2027-T4",
-            "ligne": 0,
-            "ligneMetro": -1,
             "horsFenetre": false,
-            "nonTenu": null,
-            "adherences": 0,
-            "enRelation": false
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
+          }
+        ]
+      },
+      {
+        "portefeuille": null,
+        "noeuds": [
+          {
+            "noeud": "INI-060",
+            "initiative": "INI-060",
+            "lot": null,
+            "titre": "Initiative INI-060",
+            "equipe": null,
+            "debut": "2027-T4",
+            "duree": 1,
+            "fin": "2027-T4",
+            "horsFenetre": false,
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
           }
         ]
       }
     ],
-    "correspondances": [
+    "liens": [
       {
-        "cle": "INI-041>INI-004",
-        "fournit": "INI-041",
-        "attend": "INI-004",
-        "fournitPortefeuille": "finance",
-        "attendPortefeuille": "digital",
-        "source": "INI-004",
+        "id": "INI-004>INI-041",
+        "attend": "INI-004-L1",
+        "attendTitre": "Initiative INI-004",
+        "fournit": "INI-041-L1",
         "cible": "INI-041",
+        "cibleTitre": "Initiative INI-041",
         "nature": "fin_debut",
         "criticite": "bloquante",
         "etat": "non_tenue",
         "niveau": "rouge",
+        "classee": false,
         "ecartTrimestres": 1,
-        "ecartMois": 3,
-        "dateTenable": "2027-T3",
-        "margeTrimestres": null,
-        "margeMois": null,
-        "finFournit": "2027-T2",
-        "debutAttend": "2027-T2",
-        "decision": null,
-        "fournitTitre": "Initiative INI-041",
-        "attendTitre": "Initiative INI-004",
-        "ecartJours": 90
+        "dateTenable": "2027-T3"
       }
-    ],
-    "noeuds": [],
-    "masquees": 2
+    ]
   },
   "capacitaire": {
     "etp": null,
@@ -1095,86 +1183,102 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
     "bandes": [
       {
         "portefeuille": "digital",
-        "lignes": 2,
-        "lignesMetro": 1,
-        "barres": [
+        "noeuds": [
           {
+            "noeud": "INI-004-L1",
             "initiative": "INI-004",
-            "titre": "Initiative INI-004",
-            "debut": "2027-T3",
-            "duree": 4,
-            "fin": "2028-T2",
-            "ligne": 1,
-            "ligneMetro": 0,
+            "lot": "INI-004-L1",
+            "titre": "Lot 1",
+            "equipe": "Socle",
+            "debut": "2027-T2",
+            "duree": 1,
+            "fin": "2027-T2",
             "horsFenetre": false,
-            "nonTenu": "rouge",
-            "adherences": 0,
-            "enRelation": true
+            "avantDemarrage": true,
+            "rang": 0,
+            "nonTenu": "rouge"
           },
           {
+            "noeud": "INI-004-L2",
+            "initiative": "INI-004",
+            "lot": "INI-004-L2",
+            "titre": "Lot 2",
+            "equipe": "Paiement",
+            "debut": "2027-T3",
+            "duree": 2,
+            "fin": "2027-T4",
+            "horsFenetre": false,
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
+          },
+          {
+            "noeud": "INI-004-L3",
+            "initiative": "INI-004",
+            "lot": "INI-004-L3",
+            "titre": "Lot 3",
+            "equipe": null,
+            "debut": "2028-T1",
+            "duree": 1,
+            "fin": "2028-T1",
+            "horsFenetre": false,
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
+          },
+          {
+            "noeud": "INI-012",
             "initiative": "INI-012",
+            "lot": null,
             "titre": "Initiative INI-012",
+            "equipe": null,
             "debut": "2027-T1",
             "duree": 3,
             "fin": "2027-T3",
-            "ligne": 0,
-            "ligneMetro": -1,
             "horsFenetre": false,
-            "nonTenu": null,
-            "adherences": 0,
-            "enRelation": false
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
           }
         ]
       },
       {
         "portefeuille": "finance",
-        "lignes": 1,
-        "lignesMetro": 1,
-        "barres": [
+        "noeuds": [
           {
+            "noeud": "INI-041-L1",
             "initiative": "INI-041",
-            "titre": "Initiative INI-041",
+            "lot": "INI-041-L1",
+            "titre": "Lot 1",
+            "equipe": "Socle",
             "debut": "2027-T2",
-            "duree": 5,
-            "fin": "2028-T2",
-            "ligne": 0,
-            "ligneMetro": 0,
+            "duree": 1,
+            "fin": "2027-T2",
             "horsFenetre": false,
-            "nonTenu": null,
-            "adherences": 0,
-            "enRelation": true
+            "avantDemarrage": false,
+            "rang": 0,
+            "nonTenu": null
           }
         ]
       }
     ],
-    "correspondances": [
+    "liens": [
       {
-        "cle": "INI-041>INI-004",
-        "fournit": "INI-041",
-        "attend": "INI-004",
-        "fournitPortefeuille": "finance",
-        "attendPortefeuille": "digital",
-        "source": "INI-004",
+        "id": "INI-004>INI-041",
+        "attend": "INI-004-L1",
+        "attendTitre": "Initiative INI-004",
+        "fournit": "INI-041-L1",
         "cible": "INI-041",
+        "cibleTitre": "Initiative INI-041",
         "nature": "fin_debut",
         "criticite": "bloquante",
         "etat": "non_tenue",
         "niveau": "rouge",
+        "classee": false,
         "ecartTrimestres": 1,
-        "ecartMois": 3,
-        "dateTenable": "2027-T3",
-        "margeTrimestres": null,
-        "margeMois": null,
-        "finFournit": "2027-T2",
-        "debutAttend": "2027-T2",
-        "decision": null,
-        "fournitTitre": "Initiative INI-041",
-        "attendTitre": "Initiative INI-004",
-        "ecartJours": 90
+        "dateTenable": "2027-T3"
       }
-    ],
-    "noeuds": [],
-    "masquees": 1
+    ]
   },
   "capacitaire": {
     "etp": null,
