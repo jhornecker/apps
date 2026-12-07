@@ -1,4 +1,4 @@
-import { ajustementAffiche, atterrissageExercice, CampagneId, controlerRetenue, estProjetee, estRetenueSurExercice, lireCampagneId, alertesDeLigne, dependancesCampagneNonTenues, DUREES_PROPOSEES, demarragesProposes, err, estDatee, ExerciceId, IniId, ok, type AlerteLigne, type Priorite, type Result, type StatutBudget, type StatutLot, type Trimestre } from '@cadre/domaine'
+import { ajustementAffiche, atterrissageExercice, CampagneId, controlerRetenue, estProjetee, estRetenueSurExercice, lireCampagneId, alertesDeLigne, dependancesCampagneNonTenues, DUREES_PROPOSEES, demarragesProposes, err, estDatee, ExerciceId, IniId, niveauValeur, ok, type AlerteLigne, type NiveauValeur, type Priorite, type Result, type StatutBudget, type StatutLot, type Trimestre } from '@cadre/domaine'
 import { z } from 'zod'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -23,6 +23,8 @@ export type FicheArbitrage = {
   readonly portefeuille: string | null
   readonly exercice: ExerciceId
   readonly budget: LectureMontantsInitiative
+  /** UX-E08-F04 (RG-CXV-14) : valeur sur 5 et ses quatre notes, pour la ligne « Valeur » de l'onglet Détail. */
+  readonly valeur: NiveauValeur
   readonly arbitrage: {
     readonly reliquat: boolean
     readonly retenue: boolean
@@ -110,6 +112,7 @@ export const lireFicheArbitrage =
       portefeuille: i.portefeuille,
       exercice: exercice.id,
       budget,
+      valeur: niveauValeur(i.wsjf),
       arbitrage: {
         reliquat: m.reliquatEngage, retenue: m.statutBudget !== 'non_retenue', priorite: ligne.priorite, rang: ligne.rang, statutBudget: m.statutBudget ?? 'entrant_roadmap',
         demarrage: i.demarrage, souhaite: estDatee(m) ? null : m.debutEffectif, dureeReference: m.dureeReference, dureeEffective: m.dureeEffective, etalee: m.etalee,

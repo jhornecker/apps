@@ -177,6 +177,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   listerSynthesesCampagnes: (c) => c.listerSynthesesCampagnes({ exercice: EXE }),
   lireGrilleCampagne: (c) => c.lireGrilleCampagne({ campagne: 'EXE-2027-A' }),
   lireSyntheseCampagne: (c) => c.lireSyntheseCampagne({ campagne: 'EXE-2027-A' }),
+  lireCoutValeurCampagne: (c) => c.lireCoutValeurCampagne({ campagne: 'EXE-2027-A' }),
   previsualiserCloture: (c) => c.previsualiserCloture({ campagne: 'EXE-2027-A' }),
   previsualiserOuvertureCampagne: (c) => c.previsualiserOuvertureCampagne({ exercice: EXE, nature: 'periode', debut: 2 }),
   previsualiserResteAFaire: (c) => c.previsualiserResteAFaire({ id: 'INI-002' as IniId, exercice: EXE }),
