@@ -146,6 +146,24 @@ describe('onglet Valeur : lecture et écriture', () => {
     expect(w.text()).not.toContain('Valeur enregistrée.')
     expect(w.emitted('change')).toHaveLength(1)
   })
+  it('après un refus, la relecture de la fiche affiche l’état du serveur, pas le brouillon refusé (audit m8)', async () => {
+    api(async () => F.apercu)
+    ecrire.mockRejectedValue({ data: { erreur: { code: 'acces_refuse' } } })
+    const w = mount(OngletValeur, { props, global: global() })
+    await flushPromises()
+    await w.find('#valeur-attendue').setValue('Brouillon refusé')
+    await bouton(w, 'Enregistrer')?.trigger('click')
+    await flushPromises()
+    expect(w.emitted('change')).toHaveLength(1)
+    // Le parent relit la fiche (`change`) : le serveur rend un état qui a pu bouger entre-temps (urgence 2, autre valeur attendue).
+    const relue = { ...initiative, wsjf: { ...initiative.wsjf, urgence: 2 }, valeur: { ...initiative.valeur, valeurAttendue: 'État du serveur' } }
+    await w.setProps({ initiative: relue })
+    await flushPromises()
+    expect((w.find('#valeur-attendue').element as HTMLTextAreaElement).value).toBe('État du serveur')
+    expect(note(w, 'Urgence 2 sur 5').attributes('aria-pressed')).toBe('true')
+    expect(note(w, 'Urgence 3 sur 5').attributes('aria-pressed')).toBe('false')
+    expect(bouton(w, 'Enregistrer')?.attributes('disabled')).toBeDefined()
+  })
   it('Annuler revient à l’état lu', async () => {
     api(async () => F.apercu)
     const w = mount(OngletValeur, { props, global: global() })
