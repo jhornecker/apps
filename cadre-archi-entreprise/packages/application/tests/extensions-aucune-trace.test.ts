@@ -118,7 +118,6 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireAdherences: (c) => c.lireAdherences({}),
   lireParametrageAdherences: (c) => c.lireParametrageAdherences(),
   lireMatriceAdherences: (c) => c.lireMatriceAdherences({}),
-  lirePriorisation: (c) => c.lirePriorisation({ portefeuille: 'digital' }),
   lireRoadmapVues: (c) => c.lireRoadmapVues({}),
   lireValidation: (c) => c.lireValidation({ id: INI }),
   apercuValeur: (c) => c.apercuValeur({ id: INI }),

@@ -27,8 +27,7 @@ const retenir = async (deps: DepsEcriture, i: Initiative, exercice: ExerciceId, 
 
 /**
  * Retient une initiative non retenue : statut budget `entrant_roadmap` et, si elle est donnée, la priorité choisie. Le statut est un arbitrage (architecte et décideur) ;
- * avec une priorité, l'appelant doit aussi pouvoir la fixer (`definirPriorite` : architecte, porteur de l'initiative), sans quoi rien n'est écrit. Une P1 classée ne
- * change pas de priorité ici (`priorite_par_decision`) : on la retient sans priorité.
+ * avec une priorité, l'appelant doit aussi pouvoir la fixer (`definirPriorite` : architecte, porteur de l'initiative), sans quoi rien n'est écrit.
  */
 export const retenirInitiative =
   (deps: DepsEcriture) =>

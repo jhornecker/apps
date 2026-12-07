@@ -4,7 +4,6 @@ import { indexDe, periodeDe, type Placement } from './consolidation.ts'
 import type { LotInitiative } from './lots.ts'
 import { DateIso } from './temps.ts'
 import { comparerIds } from './ordre-ids.ts'
-import { cleClassement } from './priorisation.ts'
 
 /**
  * Adhérences détectées (spec-roadmap › Adhérences détectées ; RG-ADH-01 à RG-ADH-03 ; ADR projet « adhérences ») : fonctions **pures et
@@ -341,18 +340,17 @@ export const detecterAdherences = (initiatives: readonly InitiativeAdherence[], 
 export const SEUIL_FILTRE_OBLIGATOIRE = 150
 
 /**
- * Ordre des lignes et des colonnes de la matrice : par portefeuille (alphabétique, « à rattacher » en dernier), puis par priorité et
- * rang (P1 classées par rang, P1 non classées, P2, P3 ; L4-E05), puis par ID numérique. Un objet sans priorité compte comme P3 :
+ * Ordre des lignes et des colonnes de la matrice : par portefeuille (alphabétique, « à rattacher » en dernier), puis par priorité (P1, P2, P3), puis par ID numérique. Un objet sans priorité compte comme P3 :
  * l'ordre est alors celui des ID.
  */
-export const ordreMatrice = <T extends { readonly id: string; readonly portefeuille: string | null; readonly priorite?: 'p1' | 'p2' | 'p3'; readonly rang?: number | null }>(initiatives: readonly T[]): readonly T[] =>
+export const ordreMatrice = <T extends { readonly id: string; readonly portefeuille: string | null; readonly priorite?: 'p1' | 'p2' | 'p3' }>(initiatives: readonly T[]): readonly T[] =>
   initiatives.toSorted((x, y) => {
     if (x.portefeuille !== y.portefeuille) {
       if (x.portefeuille === null) return 1
       if (y.portefeuille === null) return -1
       return comparer(x.portefeuille, y.portefeuille)
     }
-    return cleClassement(x.priorite ?? 'p3', x.rang ?? null) - cleClassement(y.priorite ?? 'p3', y.rang ?? null) || comparerIds(x.id, y.id)
+    return RANG_PRIORITE[x.priorite ?? 'p3'] - RANG_PRIORITE[y.priorite ?? 'p3'] || comparerIds(x.id, y.id)
   })
 
 /** La matrice doit-elle refuser de s'afficher sans filtre de portefeuille ? */

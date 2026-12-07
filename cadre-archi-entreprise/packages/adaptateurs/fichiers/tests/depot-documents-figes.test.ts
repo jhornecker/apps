@@ -66,7 +66,7 @@ describe('DepotDocumentsFigesFichiers : clichés et snapshots (UX-E04-F04)', () 
     exercice: 'EXE-2027', enveloppe: 7_200_000, fraisStructure: null, runExistant: 2_600_000, buildExercice: 515_000,
     portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }],
     initiatives: [{
-      id: 'INI-001', titre: 'Portail', portefeuille: 'data', priorite: 'p1', rang: 1, statutBudget: 'qualifiee',
+      id: 'INI-001', titre: 'Portail', portefeuille: 'data', priorite: 'p1', statutBudget: 'qualifiee',
       sousEnveloppes: [{ libelle: null, montant: 400_000, nature: 'capex', source: 'interne' }], coutTotalAlloue: null, run: { annuel: 60_000, debut: 'livraison', nature: 'tma' },
       etalement: { exercice: 'EXE-2027', build: 515_000 }, calcule: { coutTotalDemande: 515_000, coutTotalAlloue: 515_000, buildExercice: 515_000, runExercice: 30_000 },
     }],

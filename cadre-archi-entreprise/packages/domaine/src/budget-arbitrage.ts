@@ -53,7 +53,6 @@ export const LigneGrille = z.strictObject({
   reliquat: z.boolean(),
   retenue: z.boolean(),
   priorite: Priorite,
-  rang: z.number().int().positive().nullable(),
   statutBudget: StatutBudget,
   datee: z.boolean(),
   demarrage: Trimestre.nullable(),
@@ -190,7 +189,7 @@ const dateeAvant = (a: LigneCampagne, b: LigneCampagne): number => Number(!estDa
 /** Reliquats d'abord, non retenues en dernier. */
 const groupe = (l: LigneCampagne): number => (estNonRetenue(l) ? 2 : estReliquat(l) ? 0 : 1)
 
-/** Ordre global de RG-ARB-03, sans le rang : un ordre total (ID en dernier départage), donc transitif. */
+/** Ordre global de RG-ARB-03 : un ordre total (ID en dernier départage), donc transitif. */
 const comparerGlobal = (ordre: OrdreGrille) => (a: LigneCampagne, b: LigneCampagne): number => {
   const g = groupe(a) - groupe(b)
   if (g !== 0) return g
@@ -204,33 +203,12 @@ const comparerGlobal = (ordre: OrdreGrille) => (a: LigneCampagne, b: LigneCampag
 }
 
 /**
- * Les P1 retenues (hors reliquat) d'un même portefeuille se classent par `rang`. Les positions qu'elles occupent restent celles de l'ordre global,
- * seule l'affectation suit le rang (croissant, nul en dernier, ex æquo dans l'ordre global). Construction : le rang joue entre P1 datées, et entre
- * P1 non datées, jamais d'une datée à une non datée (les datées restent avant). Arbitrage : entre toutes les P1 du portefeuille.
- */
-const redistribuerRangP1 = (triees: LigneCampagne[], ordre: OrdreGrille): LigneCampagne[] => {
-  const cles = new Map<string, number[]>()
-  triees.forEach((l, k) => {
-    if (l.priorite !== 'p1' || groupe(l) !== 1 || l.portefeuille === null) return
-    const cle = `${l.portefeuille}|${ordre === 'construction' && estDatee(l.montants) ? 'd' : 'n'}`
-    cles.set(cle, [...(cles.get(cle) ?? []), k])
-  })
-  const sortie = [...triees]
-  for (const positions of cles.values()) {
-    const classees = positions.map((k) => triees[k]).filter((l): l is LigneCampagne => l !== undefined).sort((a, b) => nulEnDernier(a.rang, b.rang))
-    positions.forEach((k, i) => { const l = classees[i]; if (l !== undefined) sortie[k] = l })
-  }
-  return sortie
-}
-
-/**
  * RG-ARB-03 : ordre de la grille. **Construction** : reliquats, puis datées par début croissant, puis non datées par priorité puis début ;
  * **arbitrage** : reliquats, puis priorité, puis datées avant non datées, puis début. Dans les deux : non retenues en dernier, ID en dernier départage.
- * Le rang des P1 d'un même portefeuille n'entre pas dans un comparateur (il le rendrait non transitif) : il redistribue les positions des P1 du portefeuille
- * (voir `redistribuerRangP1`). Le résultat ne dépend pas de l'ordre d'entrée.
+ * Le résultat ne dépend pas de l'ordre d'entrée.
  */
 export const ordonner = (lignes: readonly LigneCampagne[], ordre: OrdreGrille): LigneCampagne[] =>
-  redistribuerRangP1(lignes.toSorted(comparerGlobal(ordre)), ordre)
+  lignes.toSorted(comparerGlobal(ordre))
 
 const valeurDeColonne = (l: LigneCampagne, colonne: ColonneTriGrille): number | string | null => {
   const m = l.montants
@@ -407,7 +385,7 @@ export const alertesDeLigne = (l: LigneCampagne, nonTenues: readonly IniId[]): A
   return a
 }
 
-const classable = (l: LigneCampagne): InitiativeClassable => ({ id: l.initiative, portefeuille: l.portefeuille, statut: l.statut, priorite: l.priorite, rang: l.rang })
+const classable = (l: LigneCampagne): InitiativeClassable => ({ id: l.initiative, portefeuille: l.portefeuille, statut: l.statut, priorite: l.priorite })
 
 /**
  * RG-ARB-13 : alertes du bandeau d'outils, sur **toutes** les lignes de la campagne (jamais sur le filtre). `p1` : P1 retenues hors reliquats ; `plafonds` :

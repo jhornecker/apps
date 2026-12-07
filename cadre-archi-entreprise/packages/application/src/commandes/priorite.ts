@@ -54,15 +54,10 @@ export const modifierPriorisation = async (
 
 export type EntreeDefinirPriorite = { id: IniId; priorite: Priorite }
 
-/** Transformation de `definirPriorite` : une P1 classée ne change de priorité que par décision (`priorite_par_decision`). Partagée avec `arbitrerInitiatives`. */
-export const appliquerPriorite = (i: Initiative, priorite: Priorite): Result<Initiative, ErreurCommande> =>
-  i.priorite === 'p1' && i.rang !== null && priorite !== 'p1' ? err(validation('priorite', 'priorite_par_decision')) : ok({ ...i, priorite })
+/** Transformation de `definirPriorite` : la priorité se change librement (une P1 se rétrograde sans décision, UX-E12-L4). Partagée avec `arbitrerInitiatives`. */
+export const appliquerPriorite = (i: Initiative, priorite: Priorite): Result<Initiative, ErreurCommande> => ok({ ...i, priorite })
 
-/**
- * Fixe la priorité d'une initiative (P2 et P3 : librement, RG-PRI-01). Promouvoir en P1 ne donne **aucun rang** : l'initiative devient une
- * « P1 non classée » ; dépasser le plafond n'est jamais refusé (alerte permanente). Une P1 **qui porte un rang** ne change de priorité
- * que par une décision de priorisation (`priorite_par_decision`), car son rang est décidé. Le rang n'est jamais écrit ici.
- */
+/** Fixe la priorité d'une initiative (RG-RPR-03) : librement, dans les deux sens ; dépasser le plafond de P1 n'est jamais refusé (alerte permanente). */
 export const definirPriorite =
   (deps: DepsEcriture) =>
   async (entree: EntreeDefinirPriorite): Promise<Result<Initiative, ErreurCommande>> => {

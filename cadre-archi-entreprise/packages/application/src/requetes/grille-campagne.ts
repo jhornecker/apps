@@ -148,7 +148,7 @@ export const lireGrilleCampagne =
       if (i === undefined || lc === undefined) return []
       const m = lc.montants
       const nonTenues = dependancesCampagneNonTenues(lc, charge.valeur.cibles)
-      const gestes = gestesDeLigne(m, lc.priorite, lc.rang, i, u, ouvert)
+      const gestes = gestesDeLigne(m, i, u, ouvert)
       const { choix, droit } = choixDe(exercice.id, periode, groupe, l, m.reliquatEngage, u, ouverte, ouvert && controlerRetenue(exercice, periode, i, m).ok)
       const datee = estDatee(m)
       return [{

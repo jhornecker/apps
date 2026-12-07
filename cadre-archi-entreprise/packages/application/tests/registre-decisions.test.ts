@@ -40,7 +40,7 @@ describe('extension Architecture (RG-DEC-02)', () => {
     const deps = { ...m.deps, ...PAS_D_EXTENSION }
     expect(await redigerBrouillonDecision(deps)({ typeDecision: 'adr', titre: 'x', decideur: 'DSI' })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
     expect(await planifierRevue(deps)({ date: '2026-12-03', dureeMin: 60 })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
-    expect((await redigerBrouillonDecision(deps)({ typeDecision: 'priorisation', titre: 'x', decideur: 'DSI' })).ok).toBe(true)
+    expect((await redigerBrouillonDecision(deps)({ typeDecision: 'arbitrage', titre: 'x', decideur: 'DSI' })).ok).toBe(true)
     expect((await planifierRevue(deps)({ typeInstance: 'comite_dsi', date: '2026-12-03', dureeMin: 60 })).ok).toBe(true)
   })
   it('inactive : les objets réservés disparaissent des listes, de la recherche et du Flash ; les données restent', async () => {

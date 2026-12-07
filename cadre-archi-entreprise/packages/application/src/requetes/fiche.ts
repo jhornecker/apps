@@ -1,10 +1,12 @@
 import { err, objetVisible, ok, objetCible, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import type { Utilisateur } from '../ports/identite.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { avecStatutsAtteignables, statutsAtteignablesPour, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { liensGerablesPour } from '../commandes/gerer-lien.ts'
 import { budgetActif, champsSansBudgetInactive, champsSansCapaciteInactive, extensionsActives, initiativeSansBudget } from '../extensions.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
+import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, type DepsRequete } from './commun.ts'
 
@@ -22,7 +24,7 @@ export type Fiche = {
   sortants: readonly { lien: Lien; cible: ResumeModifiable | null }[]
   /** Liens déclarés par d'autres objets vers celui-ci (sens inverse, déduit de l'index). */
   entrants: readonly { source: ResumeModifiable; lien: LienEntrant['lien'] }[]
-  /** Champs que **cet utilisateur** peut modifier **dans l'état actuel** de l'objet (vide : lecture seule). Le serveur revalide à l'écriture. */
+  /** Champs que **cet utilisateur** peut modifier **dans l'état actuel** de l'objet (vide : lecture seule) ; contient `'priorite'` pour une initiative dont il peut changer la priorité (UX-E12-L4). Le serveur revalide à l'écriture. */
   modifiable: readonly string[]
   /** Liens que **cet utilisateur** peut ajouter ou retirer **dans l'état actuel** (type de lien et types de cibles) ; vide : listes en lecture seule. */
   liensGerables: readonly LienGerable[]
@@ -33,6 +35,10 @@ export type Fiche = {
   /** Empreinte du contenu, à renvoyer à `ModifierObjet` pour détecter une modification concurrente. */
   empreinte: string
 }
+
+/** UX-E12-L4 (RG-RPR-04) : la priorité (P1 à P3) s'ajoute aux champs modifiables d'une initiative quand `definirPriorite` est permise, avec ou sans Budget. */
+const modifiableAvecPriorite = (objet: Objet, utilisateur: Utilisateur, champs: readonly string[]): readonly string[] =>
+  objet.type === 'initiative' && peutModifierPriorisation(objet, utilisateur, 'definirPriorite') && !champs.includes('priorite') ? [...champs, 'priorite'] : champs
 
 /** Ancêtres (remontés par `parent`, bornés contre un cycle de fichiers corrompus) et enfants directs, par ID. */
 const hierarchieDe = async (deps: DepsRequete, capacite: Capacite): Promise<HierarchieCapacite> => {
@@ -78,5 +84,5 @@ export const lireFiche =
     const hierarchie = objet.type === 'capacite' ? await hierarchieDe(deps, objet) : null
     const empreinte = empreinteObjet(objet)
     const visible = objet.type === 'initiative' && !budgetActif(deps) ? initiativeSansBudget(objet) : objet
-    return ok({ objet: visible, sortants, entrants, modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur))), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte })
+    return ok({ objet: visible, sortants, entrants, modifiable: modifiableAvecPriorite(objet, acces.valeur, champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur)))), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte })
   }

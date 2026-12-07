@@ -9,7 +9,8 @@ import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useChoixCampagne } from '~/composables/useChoixCampagne'
-import { COULEURS_PRIORITE, PRIORITES, useGrilleGestes, type LigneGeste } from '~/composables/useGrilleGestes'
+import { COULEURS_PRIORITE, useGrilleGestes, type LigneGeste } from '~/composables/useGrilleGestes'
+import { PRIORITES } from '~/utils/priorisation'
 import { classeLigneCampagne, COLONNES_CAMPAGNE, GROUPES_CAMPAGNE, lignesCampagne, type ColonneTriCampagne, type CriteresCampagneApi, type GrilleCampagneApi, type LigneGrilleCampagneApi, type LigneTableauCampagne, type RepereCampagne } from '~/utils/grille-campagne'
 
 /**

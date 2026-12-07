@@ -1,4 +1,4 @@
-import { err, fusionnerWsjf, IniId, NiveauValeur, niveauValeur, NoteTaille, ok, scoreWsjf, statutValeurDeclaree, StatutAttendu, type Result, type SaisieWsjf } from '@cadre/domaine'
+import { err, fusionnerWsjf, IniId, NiveauValeur, niveauValeur, ok, scoreWsjf, statutValeurDeclaree, StatutAttendu, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { peutModifierPriorisation } from '../commandes/priorite.ts'
@@ -38,15 +38,9 @@ export const apercuValeur =
     if (!id.success) return err({ code: 'validation', chemin: 'id', detail: 'id_invalide' })
     const saisie = lireSaisieValeur(entree)
     if (!saisie.ok) return saisie
-    let notes: SaisieWsjf = saisie.valeur.notes
-    if (entree.taille !== undefined) {
-      const taille = entree.taille === null ? { success: true as const, data: null } : NoteTaille.safeParse(entree.taille)
-      if (!taille.success) return err({ code: 'validation', chemin: 'taille', detail: 'valeur_invalide' })
-      notes = { ...notes, taille: taille.data }
-    }
     const ini = await deps.index.lire(id.data)
     if (ini?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
-    const wsjf = fusionnerWsjf(ini.wsjf, notes)
+    const wsjf = fusionnerWsjf(ini.wsjf, saisie.valeur.notes)
     const modifiable = peutModifierPriorisation(ini, acces.valeur, 'noterValeur')
     return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ wsjf }), modifiable })
   }

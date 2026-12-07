@@ -9,7 +9,6 @@
   "alerte": {
     "aucune_seance_prevue": "Aucune séance à venir pour l'instance de cette décision : elle n'est inscrite nulle part.",
     "portefeuille_inconnu": "Le portefeuille de cette décision n'existe pas dans le paramétrage.",
-    "priorisation_sans_effet": "La décision de priorisation est acceptée, mais le classement n'est pas porté par toutes les initiatives citées (initiative disparue, close ou changée de portefeuille).",
     "porte_sans_effet": "La décision de porte est acceptée, mais l'initiative ne la porte pas.",
     "avis_sans_effet": "L'avis d'architecture est accepté, mais l'initiative n'en porte aucun.",
     "derogation_sans_effet": "La dérogation est acceptée, mais la dépendance qu'elle classait n'existe plus."

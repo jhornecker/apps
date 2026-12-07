@@ -21,23 +21,25 @@ export type InitiativeValeur = {
   valeur?: { nature?: readonly string[]; valeurAttendue?: string | null } | null
 }
 
-/** Brouillon local de l'onglet (RG-OVA-05) : une note vide (`null`) est effacée. */
-export type BrouillonValeur = { notes: NotesValeurApi; nature: string[]; valeurAttendue: string }
+/** Brouillon local de l'onglet (RG-OVA-05) : une note ou une taille vide (`null`) est effacée. La taille est l'une de 1, 2, 3, 5, 8 (`ECHELLE_TAILLE`). */
+export type BrouillonValeur = { notes: NotesValeurApi; taille: number | null; nature: string[]; valeurAttendue: string }
 
 export const brouillonValeurDe = (i: InitiativeValeur): BrouillonValeur => ({
   notes: Object.fromEntries(AXES_VALEUR.map((a) => [a, i.wsjf?.[a] ?? null])) as NotesValeurApi,
+  taille: i.wsjf?.taille ?? null,
   nature: [...(i.valeur?.nature ?? [])],
   valeurAttendue: i.valeur?.valeurAttendue ?? '',
 })
 
-/** Paramètres de l'aperçu : les quatre notes du brouillon (chaîne vide = effacée). La taille reste celle de l'initiative. */
+/** Paramètres de l'aperçu : les quatre notes et la taille du brouillon (chaîne vide = effacée). */
 export const parametresApercuValeur = (b: BrouillonValeur): string =>
-  new URLSearchParams(AXES_VALEUR.map((a) => [a, b.notes[a] === null ? '' : String(b.notes[a])])).toString()
+  new URLSearchParams([...AXES_VALEUR.map((a) => [a, b.notes[a] === null ? '' : String(b.notes[a])]), ['taille', b.taille === null ? '' : String(b.taille)]]).toString()
 
-/** Corps de `noterValeur` : les quatre notes, les natures et la valeur attendue (vide : effacée). */
+/** Corps de `noterValeur` : les quatre notes, la taille (`null` : effacée), les natures et la valeur attendue (vide : effacée). */
 export const corpsNoterValeur = (id: string, b: BrouillonValeur) => ({
   id,
   ...b.notes,
+  taille: b.taille,
   nature: [...b.nature],
   valeurAttendue: b.valeurAttendue.trim() === '' ? null : b.valeurAttendue,
 })

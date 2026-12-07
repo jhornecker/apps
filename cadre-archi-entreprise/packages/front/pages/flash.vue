@@ -104,7 +104,7 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
           :key="p.portefeuille"
         >
           {{ t('flash.plafond.ligne', { portefeuille: libellePortefeuille(p.portefeuille), nombre: p.nombre, plafond: p.plafond }) }}
-          <NuxtLink :to="`/priorisation?portefeuille=${p.portefeuille}`">
+          <NuxtLink to="/arbitrage">
             {{ t('flash.plafond.lien') }}
           </NuxtLink>
         </li>

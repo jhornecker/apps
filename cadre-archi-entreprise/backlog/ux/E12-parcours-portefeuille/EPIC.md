@@ -66,7 +66,7 @@ Relevé dans le code de `epic/UX-E05-refonte-adherences` (chemins relatifs à `p
 
 - La campagne Arbitrer → Planifier → Clôturer et ses vues (simplifiée, budget, capacitaire en ETP, lissage), inchangées.
 - Les snapshots de budget (une seule liste) et la décision `arbitrage_budgetaire`.
-- La priorité (`priorite`, P1 à P4) et le WSJF (`wsjf`), désormais saisis dans l'Arbitrage, l'onglet Valeur et la fiche.
+- La priorité (`priorite`, P1 à P3) et le WSJF (`wsjf`), désormais saisis dans l'Arbitrage, l'onglet Valeur et la fiche.
 - L'onglet Planning de la fiche, qui modifie les mêmes dates (Q15).
 - La date souhaitée (`dateSouhaitee`), comme demande avant arbitrage (Q2).
 - L'alerte du Flash sur le nombre de P1 (Q11).

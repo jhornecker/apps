@@ -39,58 +39,27 @@ const jeu = async () => {
   for (const id of ['INI-001', 'INI-002', 'INI-003']) await post('definirPriorite', { id, priorite: 'p1' })
 }
 
-describe('priorisation (L4-E05) : de la priorité au rang décidé', () => {
-  it('le plafond dépassé est une alerte (écran et Flash), jamais un refus', async () => {
+describe('priorité (UX-E12-L4) : plus de rang ni de page Priorisation', () => {
+  it('sans l\'extension Budget, aucune alerte P1 au Flash, même au-delà du plafond (A4)', async () => {
     await jeu()
-    const r = await get('/priorisation?portefeuille=digital', 'lecteur')
-    expect(r.statusCode).toBe(200)
-    const v = r.json()
-    expect(v.plafond).toEqual({ portefeuille: 'digital', plafond: 2, nombre: 3, depasse: true, excedent: 1 })
-    expect(v.nonClassees.map((l: { id: string }) => l.id)).toEqual(['INI-001', 'INI-002', 'INI-003'])
-    expect(v.autres.map((l: { id: string }) => l.id)).toEqual(['INI-004'])
-    const flash = (await get('/flash')).json()
-    expect(flash.plafondsP1).toEqual([{ portefeuille: 'digital', plafond: 2, nombre: 3, depasse: true, excedent: 1 }])
+    expect((await get('/flash')).json().plafondsP1).toEqual([])
   })
-  it('le rang n\'a aucune route d\'écriture : ni commande, ni modification à la main', async () => {
+  it('la priorité se change librement, une P1 se rétrograde sans décision ; `rang` n\'existe plus (corps strict, sortie, modification à la main)', async () => {
     await jeu()
+    expect((await post('definirPriorite', { id: 'INI-001', priorite: 'p2' })).json().priorite).toBe('p2')
     expect((await post('definirPriorite', { id: 'INI-001', priorite: 'p1', rang: 1 })).statusCode).toBe(400)
-    const r = await post('modifierObjet', { id: 'INI-001', champs: { rang: 1 } })
-    expect(r.statusCode).toBeGreaterThanOrEqual(400)
-    expect((await get('/objets/INI-001')).json().objet.rang).toBeNull()
+    expect((await post('modifierObjet', { id: 'INI-001', champs: { rang: 1 } })).statusCode).toBeGreaterThanOrEqual(400)
+    expect(Object.keys((await get('/objets/INI-001')).json().objet)).not.toContain('rang')
   })
-  it('brouillon, validation, acceptation : les rangs ne changent qu\'à la décision acceptée', async () => {
+  it('la fiche annonce la priorité modifiable : architecte et porteur de l\'initiative oui, lecteur non', async () => {
     await jeu()
-    const b = await post('enregistrerBrouillonPriorisation', { portefeuille: 'digital', ordre: ['INI-003', 'INI-001', 'INI-002'] })
-    expect(b.statusCode).toBe(200)
-    expect(b.json().typeDecision).toBe('priorisation')
-    expect((await get('/objets/INI-003')).json().objet.rang).toBeNull()
-    const v = await post('validerBrouillonPriorisation', { id: b.json().id })
-    expect(v.json().statut).toBe('soumise')
-    expect((await get('/objets/INI-003')).json().objet.rang).toBeNull()
-    const a = await post('deciderAdr', { id: b.json().id, issue: 'accepte', motif: 'Validé en comité' }, 'decideur')
-    expect(a.statusCode).toBe(200)
-    const ranks = await Promise.all(['INI-003', 'INI-001', 'INI-002'].map(async (id) => (await get(`/objets/${id}`)).json().objet.rang))
-    expect(ranks).toEqual([1, 2, 3])
-    const ecran = (await get('/priorisation?portefeuille=digital')).json()
-    expect(ecran.classees.map((l: { id: string }) => l.id)).toEqual(['INI-003', 'INI-001', 'INI-002'])
-    // Une P1 classée ne change plus de priorité hors décision.
-    expect((await post('definirPriorite', { id: 'INI-001', priorite: 'p2' })).json().erreur.detail).toBe('priorite_par_decision')
+    expect((await get('/objets/INI-001')).json().modifiable).toContain('priorite')
+    expect((await get('/objets/INI-001', 'lecteur')).json().modifiable).not.toContain('priorite')
   })
-  it('évalue un classement de travail sans rien écrire ; entrée invalide refusée', async () => {
+  it('les routes de la priorisation sont supprimées : GET /priorisation et les cinq commandes répondent 404', async () => {
     await jeu()
-    const r = await get('/priorisation?portefeuille=digital&ordre=INI-002,INI-001&declasses=INI-003:p2')
-    expect(r.statusCode).toBe(200)
-    expect(r.json().evaluation.changements.map((c: { id: string; nature: string }) => [c.id, c.nature])).toEqual([['INI-002', 'classee'], ['INI-001', 'classee'], ['INI-003', 'declassee']])
-    expect(await (await get('/objets/INI-002')).json().objet.priorite).toBe('p1')
-    expect((await get('/priorisation?portefeuille=digital&declasses=INI-003:p9')).statusCode).toBe(400)
-    expect((await get('/priorisation')).statusCode).toBe(400)
-  })
-  it('contrôle des rôles : un lecteur lit, ne classe pas ; un porteur ne valide pas', async () => {
-    await jeu()
-    expect((await post('enregistrerBrouillonPriorisation', { portefeuille: 'digital', ordre: ['INI-001'] }, 'lecteur')).statusCode).toBe(403)
-    expect((await post('enregistrerBrouillonPriorisation', { portefeuille: 'digital', ordre: ['INI-001'] }, 'porteur')).statusCode).toBe(403)
-    expect((await post('proposerClassement', { portefeuille: 'digital' }, 'lecteur')).statusCode).toBe(403)
-    expect((await post('proposerClassement', { portefeuille: 'digital' })).json()).toEqual({ decision: null, mode: 'indisponible' })
+    expect((await get('/priorisation?portefeuille=digital')).statusCode).toBe(404)
+    for (const c of ['enregistrerBrouillonPriorisation', 'validerBrouillonPriorisation', 'proposerClassement', 'redigerPriorisation', 'classement']) expect((await post(c, { portefeuille: 'digital' })).statusCode).toBe(404)
   })
   it('la roadmap range les initiatives datées par priorité et la matrice filtre dessus', async () => {
     await jeu()
@@ -111,6 +80,11 @@ describe('valeur (UX-E08-F01, F02) : noterValeur, aperçu, porte B', () => {
     const r = await post('noterValeur', { id: 'INI-001', valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5, nature: ['qualitatif'], valeurAttendue: 'Image de marque' })
     expect(r.statusCode).toBe(200)
     expect(r.json().wsjf).toEqual({ valeurMetier: 4, urgence: 3, reductionRisque: 2, taille: 3, effetLevier: 5 })
+    // UX-E12-L4 : la taille se saisit avec les axes (absente : inchangée ; null : effacée ; hors échelle : 400).
+    expect((await post('noterValeur', { id: 'INI-001', taille: 5 })).json().wsjf).toMatchObject({ valeurMetier: 4, taille: 5 })
+    expect((await post('noterValeur', { id: 'INI-001', urgence: 3 })).json().wsjf).toMatchObject({ taille: 5 })
+    expect((await post('noterValeur', { id: 'INI-001', taille: 4 })).statusCode).toBe(400)
+    expect((await post('noterValeur', { id: 'INI-001', taille: 3 })).json().wsjf).toMatchObject({ taille: 3 })
     expect((await post('noterValeur', { id: 'INI-001', urgence: 8 })).statusCode).toBe(400)
     expect((await post('noterValeur', { id: 'INI-001', urgence: 2 }, 'lecteur')).statusCode).toBe(403)
     const a = await get('/objets/INI-001/valeur/apercu?urgence=&effetLevier=1', 'lecteur')

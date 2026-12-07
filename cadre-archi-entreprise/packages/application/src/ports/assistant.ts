@@ -1,7 +1,7 @@
 import type { Result } from '@cadre/domaine'
 
 /** Les usages de l'IA : deux au MVP (conventions/ia.md), l'extraction d'objets depuis des documents et la structure des schémas C1 et C2 au lot 2, la conversation (chat avec outils) au lot 3. Le prompt de chaque usage est un fichier versionné de l'adaptateur. */
-export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'rediger_arbitrage', 'complexite', 'dossier_porte', 'extraction', 'schema', 'dossier', 'transcription', 'jurisprudence', 'conversation', 'qualifier_adherence', 'proposer_classement', 'rediger_priorisation', 'lissage_campagne', 'noter_application', 'evaluer_regles'] as const
+export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'rediger_arbitrage', 'complexite', 'dossier_porte', 'extraction', 'schema', 'dossier', 'transcription', 'jurisprudence', 'conversation', 'qualifier_adherence', 'lissage_campagne', 'noter_application', 'evaluer_regles'] as const
 export type UsageAssistant = (typeof USAGES_ASSISTANT)[number]
 
 /** Niveaux de modèle de l'assistant (UX-E10-F16) : valeur jamais stockée ni échangée par l'API. */
@@ -10,11 +10,11 @@ export type NiveauModele = (typeof NIVEAUX_MODELE)[number]
 
 /** Niveau de modèle de chaque usage, choisi par le code (UX-E10-F16). Un usage sans niveau ne compile pas. */
 export const NIVEAU_USAGE = {
-  brouillon_adr: 'simple', rediger_arbitrage: 'simple', rediger_priorisation: 'simple',
+  brouillon_adr: 'simple', rediger_arbitrage: 'simple',
   lissage_campagne: 'simple', dossier: 'simple', dossier_porte: 'simple', complexite: 'simple', jurisprudence: 'simple',
   qualifier_adherence: 'simple',
   conversation: 'orchestration', extraction: 'orchestration', transcription: 'orchestration',
-  qualification: 'analyse', noter_application: 'analyse', evaluer_regles: 'analyse', proposer_classement: 'analyse', schema: 'analyse',
+  qualification: 'analyse', noter_application: 'analyse', evaluer_regles: 'analyse', schema: 'analyse',
 } as const satisfies Readonly<Record<UsageAssistant, NiveauModele>>
 
 /** Une donnée fournie au modèle : toujours délimitée, jamais une instruction. */

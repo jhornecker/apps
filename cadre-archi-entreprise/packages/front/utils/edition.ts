@@ -1,6 +1,7 @@
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { ChampForm } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
+import { PRIORITES } from '~/utils/priorisation'
 
 /**
  * Formulaire de modification des fiches. Le serveur dit **quels champs** sont modifiables pour cet utilisateur et cet état
@@ -189,13 +190,19 @@ const CLASSEMENTS = ['cible', 'transitoire', 'tactique', 'hors_trajectoire'] as 
 
 /**
  * Pastille de bandeau modifiable : un champ à choix que le serveur annonce modifiable (même descripteur que le formulaire de
- * modification), ou le classement d'une initiative (commande dédiée, architecte). `undefined` : simple pastille.
+ * modification), le classement d'une initiative (commande dédiée, architecte) ou sa priorité P1 à P3 (commande dédiée, quand le serveur
+ * annonce `priorite` modifiable : le front ne contrôle ni le rôle ni l'état). `undefined` : simple pastille.
  */
 export const pastilleModifiable = (type: TypeObjet, cle: string, modifiable: readonly string[], architecte: boolean): PastilleModifiable | undefined => {
   if (type === 'initiative' && cle === 'classement') {
     // Le classement n'est modifiable que si l'initiative l'est (état non final) : `modifiable` vide = fiche figée ou en lecture seule.
     return architecte && modifiable.length > 0
       ? { options: CLASSEMENTS, espace: 'classement', ecrire: (o, valeur) => ({ commande: 'classerInitiative', corps: { id: o.id, classement: valeur } }) }
+      : undefined
+  }
+  if (type === 'initiative' && cle === 'priorite') {
+    return modifiable.includes('priorite')
+      ? { options: PRIORITES, espace: 'priorite_initiative', ecrire: (o, valeur) => ({ commande: 'definirPriorite', corps: { id: o.id, priorite: valeur } }) }
       : undefined
   }
   const d = CHAMPS_EDITION[type].find((c) => c.cle === cle && c.kind === 'choix' && c.options !== undefined)

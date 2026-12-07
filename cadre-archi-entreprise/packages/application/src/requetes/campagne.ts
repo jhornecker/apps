@@ -40,7 +40,7 @@ export const chargerCampagne = async (deps: DepsCampagne, id: string): Promise<R
   const exercice = lu.valeur
   const initiatives = await tousVisibles(deps, 'initiative')
   const toutes: LigneCampagne[] = initiatives.map((i) => ({
-    initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite, rang: i.rang,
+    initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite,
     dependances: dependancesDeLInitiative(i), lotsActifs: lotsActifs(i), montants: montantsInitiative(i, contexteMontants(exercice, i.portefeuille)),
   }))
   // RG-PAS-08 : une initiative terminée avant l'exercice, sans report ni run compté, sort de la grille, du bandeau et des vues Roadmap (elle reste dans `listerMontantsExercice`).

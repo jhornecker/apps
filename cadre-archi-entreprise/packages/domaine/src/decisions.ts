@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { compareDatesIso, type DateIso } from './temps.ts'
 import type { Decision, TypeDecision } from './objets/decision.ts'
 import type { Instance, TypeInstance } from './objets/instance.ts'
-import { effetPriorise, type Priorite } from './priorisation.ts'
 
 /** Extensions de Cadre. Le cœur ne dépend d'aucune ; une extension inactive ne laisse aucune trace (spec-roadmap › Périmètres produit). */
 export const EXTENSIONS = ['architecture', 'capacite', 'budget'] as const
@@ -20,7 +19,7 @@ export const TYPES_INSTANCE_ARCHITECTURE: readonly TypeInstance[] = ['revue_arch
 /** Types de décision qui n'existent qu'avec l'extension Budget (UX-E04-F04) : créés par `acterSnapshot` seulement. */
 export const TYPES_DECISION_BUDGET: readonly TypeDecision[] = ['arbitrage_budgetaire']
 
-const TOUS_TYPES_DECISION: readonly TypeDecision[] = ['priorisation', 'arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire']
+const TOUS_TYPES_DECISION: readonly TypeDecision[] = ['arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire']
 const TOUS_TYPES_INSTANCE: readonly TypeInstance[] = ['comite_portefeuille', 'comite_dsi', 'revue_architecture']
 
 export const typesDecisionDisponibles = (extensions: readonly Extension[]): readonly TypeDecision[] =>
@@ -46,7 +45,6 @@ export const objetVisible = (objet: { readonly type: string; readonly typeDecisi
  */
 export const instanceParDefaut = (type: TypeDecision): TypeInstance => {
   switch (type) {
-    case 'priorisation':
     case 'arbitrage':
     case 'derogation':
     case 'arbitrage_budgetaire':
@@ -89,7 +87,7 @@ export const prochaineSeance = <T extends SeanceAgenda>(
   )[0] ?? null
 
 /** Alertes d'une décision, calculées à la lecture, jamais stockées ni bloquantes. */
-export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu', 'porte_sans_effet', 'avis_sans_effet', 'derogation_sans_effet', 'priorisation_sans_effet'] as const
+export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu', 'porte_sans_effet', 'avis_sans_effet', 'derogation_sans_effet'] as const
 export type AlerteDecision = (typeof ALERTES_DECISION)[number]
 
 /** Initiative vue par les alertes de porte et d'avis : ses portes (L4-E10). */
@@ -102,9 +100,6 @@ type ContexteAlertes = {
   readonly initiatives?: readonly InitiativePortes[]
   /** Dépendances déclarées (source et cible telles que déclarées, L4-E02) ; absent : l'alerte `derogation_sans_effet` n'est pas calculée. */
   readonly dependances?: readonly { readonly source: string; readonly cible: string }[]
-  /** Priorité et rang des initiatives (L4-E05) et décisions de priorisation acceptées les plus récentes de leur portefeuille ; absents : l'alerte `priorisation_sans_effet` n'est pas calculée. */
-  readonly priorites?: readonly { readonly id: string; readonly priorite: Priorite; readonly rang: number | null }[]
-  readonly dernieresPriorisations?: ReadonlySet<string>
 }
 
 export const alertesDecision = (
@@ -139,16 +134,6 @@ export const alertesDecision = (
   if (decision.statut === 'acceptee' && decision.typeDecision === 'derogation' && contexte.dependances !== undefined) {
     const lien = decision.liens.find((l) => l.type === 'deroge')
     if (lien?.type === 'deroge' && !contexte.dependances.some((d) => d.source === lien.cible && (lien.dependance === null || d.cible === lien.dependance))) alertes.push('derogation_sans_effet')
-  }
-  // Priorisation acceptée (la plus récente de son portefeuille) dont un lien n'est pas porté par l'initiative (cible disparue, écriture interrompue).
-  if (decision.statut === 'acceptee' && decision.typeDecision === 'priorisation' && contexte.priorites !== undefined && contexte.dernieresPriorisations?.has(decision.id) === true) {
-    const sansEffet = decision.liens.some((l) => {
-      if (l.type !== 'priorise') return false
-      const cible = contexte.priorites?.find((i) => i.id === l.cible)
-      const attendu = effetPriorise(l)
-      return cible?.priorite !== attendu.priorite || cible.rang !== attendu.rang
-    })
-    if (sansEffet) alertes.push('priorisation_sans_effet')
   }
   return alertes
 }

@@ -85,7 +85,6 @@ export type LigneCampagne = {
   readonly statut: string
   readonly portefeuille: string | null
   readonly priorite: Priorite
-  readonly rang: number | null
   readonly dependances: readonly string[]
   /** Lots ni `livre` ni `abandonne`. */
   readonly lotsActifs: number

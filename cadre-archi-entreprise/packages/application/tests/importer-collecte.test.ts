@@ -74,11 +74,11 @@ describe('collecte en masse : application', () => {
 
   it('une ligne d\'ID existant met à jour les seules cellules remplies ; une cellule vide n\'efface rien ; la priorité reste', async () => {
     const { m, deps } = avec()
-    await m.poser(objets.initiative({ id: 'INI-101', priorite: 'p1', rang: 1, portefeuille: 'socle', sponsor: 'Direction', wsjf: { valeurMetier: 1, urgence: 1, reductionRisque: 1, taille: 8, effetLevier: null } }))
+    await m.poser(objets.initiative({ id: 'INI-101', priorite: 'p1', portefeuille: 'socle', sponsor: 'Direction', wsjf: { valeurMetier: 1, urgence: 1, reductionRisque: 1, taille: 8, effetLevier: null } }))
     const b = valeur(await appliquerCollecte(deps, classeur({ ini: { valeurMetier: null, urgence: 2, coutBuild: null, runAnnuel: null, portefeuille: null } })))
     expect(b.lignes.find((l) => l.cle === 'initiatives:3')?.issue).toBe('mis_a_jour')
     const ini = valeur(await m.depot.lire('INI-101' as never)) as Initiative
-    expect(ini).toMatchObject({ priorite: 'p1', rang: 1, portefeuille: 'socle', sponsor: 'Direction', wsjf: { valeurMetier: 1, urgence: 2, reductionRisque: 3, taille: 5, effetLevier: 4 } })
+    expect(ini).toMatchObject({ priorite: 'p1', portefeuille: 'socle', sponsor: 'Direction', wsjf: { valeurMetier: 1, urgence: 2, reductionRisque: 3, taille: 5, effetLevier: 4 } })
     const versions = await m.depot.versions('INI-101' as never)
     expect(versions.at(-1)?.note?.action ?? versions[0]?.note?.action).toBe('importerCollecte')
   })

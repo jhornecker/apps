@@ -10,7 +10,7 @@ const permis = (utilisateur: Utilisateur, action: Action): boolean => utilisateu
 
 /** Gestes permis sur une ligne (F05 § 5, F06 § 5) : rôle, exercice ouvert, état de l'initiative. Partagé avec la fiche d'arbitrage (RG-FIC-01). */
 export const gestesDeLigne = (
-  m: Pick<LigneCampagne['montants'], 'reliquatEngage' | 'statutBudget' | 'plafondBuildExercice' | 'dansLaCampagne'>, priorite: string, rang: number | null,
+  m: Pick<LigneCampagne['montants'], 'reliquatEngage' | 'statutBudget' | 'plafondBuildExercice' | 'dansLaCampagne'>,
   i: Initiative, utilisateur: Utilisateur, ouvert: boolean,
 ): LigneGrille['modifiable'] => {
   const reliquat = m.reliquatEngage
@@ -20,11 +20,10 @@ export const gestesDeLigne = (
   // `prioriteSiRetenue` dit si le droit d'arbitrer s'appliquerait une fois retenue (V5-14).
   const arbitrerSiRetenue = ouvert && !reliquat && !final && permis(utilisateur, 'arbitrerInitiatives') && roleSurObjet(i, utilisateur)
   const arbitrer = arbitrerSiRetenue && retenue
-  const p1Classee = priorite === 'p1' && rang !== null
   // Étaler et ajuster : arbitrage de l'architecte et du décideur, reliquat compris (A6-7) ; étaler exige un trimestre nominal dans l'exercice (plafond non nul).
   const geste = (action: Action): boolean => ouvert && !final && retenue && m.dansLaCampagne && permis(utilisateur, action)
   return {
-    priorite: arbitrer && !p1Classee, prioriteSiRetenue: arbitrerSiRetenue && !p1Classee, planification: arbitrer,
+    priorite: arbitrer, prioriteSiRetenue: arbitrerSiRetenue, planification: arbitrer,
     statut: ouvert && !reliquat && !final && permis(utilisateur, 'definirStatutBudget'),
     etalement: geste('definirEtalement') && m.plafondBuildExercice > 0.5, ajustement: geste('acterAjustement'),
   }

@@ -354,12 +354,13 @@ describe('retenirInitiative : retour dans la campagne en une seule écriture (F0
     expect((await lue(m, 'INI-021')).statutBudget).toBe('non_retenue')
   })
 
-  it('priorité refusée (P1 classée vers P2) : rien n’est écrit, l’initiative reste non retenue', async () => {
-    const m = await monter(['architecte'], 'a.durand', NR({ priorite: 'p1', rang: 1 }))
-    expect(await retenir(m)({ id: I21, exercice: EXE, priorite: 'p2' })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'priorite', detail: 'priorite_par_decision' } })
-    expect(await lue(m, 'INI-021')).toMatchObject({ statutBudget: 'non_retenue', priorite: 'p1' })
-    ok(await retenir(m)({ id: I21, exercice: EXE }))
-    expect(await lue(m, 'INI-021')).toMatchObject({ statutBudget: 'entrant_roadmap', priorite: 'p1', rang: 1 })
+  it('retenir une P1 avec une autre priorité la rétrograde sans décision (UX-E12-L4) ; sans priorité elle reste P1', async () => {
+    const m = await monter(['architecte'], 'a.durand', NR({ priorite: 'p1' }))
+    ok(await retenir(m)({ id: I21, exercice: EXE, priorite: 'p2' }))
+    expect(await lue(m, 'INI-021')).toMatchObject({ statutBudget: 'entrant_roadmap', priorite: 'p2' })
+    const m2 = await monter(['architecte'], 'a.durand', NR({ priorite: 'p1' }))
+    ok(await retenir(m2)({ id: I21, exercice: EXE }))
+    expect(await lue(m2, 'INI-021')).toMatchObject({ statutBudget: 'entrant_roadmap', priorite: 'p1' })
   })
 
   it('refus : exercice clos ou inconnu, initiative déjà retenue ou hors campagne, entrée invalide, empreinte périmée, extension inactive', async () => {

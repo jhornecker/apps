@@ -23,7 +23,6 @@
 <path d="M 1180 850 Q 818 572 370 488" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 640 823 Q 531 684 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 640 823 Q 531 684 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
-<path d="M 640 823 Q 531 684 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 370 650 C 460 620, 460 730, 370 710" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 370 757 Q 496 828 640 823" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 640 823 Q 531 684 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
@@ -179,7 +178,6 @@
 <g><rect x="744" y="700" width="100" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="794" y="720" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">concerne</text></g>
 <g><rect x="1321" y="632" width="100" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="1371" y="652" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">concerne</text></g>
 <g><rect x="887" y="686" width="136" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="955" y="706" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">remediee_par</text></g>
-<g><rect x="357" y="713" width="322" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="518" y="733" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">priorise</text><text x="518" y="751" text-anchor="middle" font-size="13" fill="#5b6475">priorite, rang, prioriteAvant, rangAvant</text></g>
 <g><rect x="461" y="713" width="115" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="518" y="733" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">franchit</text><text x="518" y="751" text-anchor="middle" font-size="13" fill="#5b6475">porte, issue</text></g>
 <g><rect x="468" y="713" width="100" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="518" y="733" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">avis_sur</text><text x="518" y="751" text-anchor="middle" font-size="13" fill="#5b6475">avis</text></g>
 <g><rect x="466" y="660" width="477" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="705" y="680" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">depend_de</text><text x="705" y="698" text-anchor="middle" font-size="13" fill="#5b6475">nature, criticite, justification, livrableAttendu, aConfirmer</text></g>

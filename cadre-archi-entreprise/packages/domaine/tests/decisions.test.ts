@@ -28,9 +28,9 @@ describe('ID de décision et d’instance', () => {
 })
 
 describe('schéma de décision', () => {
-  it('porte le type de décision et accepte les sept types (arbitrage_budgetaire exige son différentiel)', () => {
+  it('porte le type de décision et accepte les six types (arbitrage_budgetaire exige son différentiel)', () => {
     for (const t of TypeDecision.options.filter((x) => x !== 'arbitrage_budgetaire')) expect(Decision.safeParse({ ...ADR, typeDecision: t }).success).toBe(true)
-    expect(TypeDecision.options).toHaveLength(7)
+    expect(TypeDecision.options).toHaveLength(6)
   })
   it('arbitrageBudgetaire non nul ⇔ type arbitrage_budgetaire', () => {
     const arbitrage = {
@@ -52,7 +52,7 @@ describe('schéma de décision', () => {
 
 describe('instance par défaut', () => {
   it.each([
-    ['priorisation', 'comite_portefeuille'], ['arbitrage', 'comite_portefeuille'], ['derogation', 'comite_portefeuille'],
+    ['arbitrage', 'comite_portefeuille'], ['derogation', 'comite_portefeuille'],
     ['porte', 'comite_dsi'], ['avis_architecture', 'revue_architecture'], ['adr', 'revue_architecture'],
   ] as const)('%s → %s', (type, instance) => {
     expect(instanceParDefaut(type)).toBe(instance)
@@ -69,7 +69,7 @@ describe('extension Architecture (RG-DEC-02)', () => {
     expect(typesInstanceDisponibles(EXTENSIONS_PAR_DEFAUT)).toContain('revue_architecture')
   })
   it('inactive : ni adr ni revue_architecture, le reste demeure', () => {
-    expect(typesDecisionDisponibles([])).toEqual(['priorisation', 'arbitrage', 'derogation', 'porte', 'avis_architecture'])
+    expect(typesDecisionDisponibles([])).toEqual(['arbitrage', 'derogation', 'porte', 'avis_architecture'])
     expect(typesInstanceDisponibles([])).toEqual(['comite_portefeuille', 'comite_dsi'])
   })
   it('inactive : les objets réservés sont invisibles, les autres restent visibles', () => {
@@ -83,7 +83,7 @@ describe('extension Architecture (RG-DEC-02)', () => {
   it('arbitrage_budgetaire : réservé à l\'extension Budget (invisible et indisponible sans elle), comité de portefeuille par défaut', () => {
     expect(typesDecisionDisponibles(EXTENSIONS_PAR_DEFAUT)).not.toContain('arbitrage_budgetaire')
     expect(typesDecisionDisponibles(['architecture', 'budget'])).toContain('arbitrage_budgetaire')
-    expect(typesDecisionDisponibles(['budget'])).toEqual(['priorisation', 'arbitrage', 'derogation', 'porte', 'avis_architecture', 'arbitrage_budgetaire'])
+    expect(typesDecisionDisponibles(['budget'])).toEqual(['arbitrage', 'derogation', 'porte', 'avis_architecture', 'arbitrage_budgetaire'])
     expect(objetVisible({ type: 'decision', typeDecision: 'arbitrage_budgetaire' }, ['architecture'])).toBe(false)
     expect(objetVisible({ type: 'decision', typeDecision: 'arbitrage_budgetaire' }, [])).toBe(false)
     expect(objetVisible({ type: 'decision', typeDecision: 'arbitrage_budgetaire' }, ['budget'])).toBe(true)

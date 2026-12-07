@@ -43,7 +43,7 @@ Le compilateur refuse de passer un `DecisionId` là où un `IniId` est attendu. 
 
 ## Types de décision
 
-`decision.type` : `priorisation`, `arbitrage`, `derogation`, `porte`, `avis_architecture`, `adr`, `arbitrage_budgetaire` (`planification` est retiré par UX-E12-L3 avec le lien `elit` et l'élection d'un scénario ; `priorisation` part en L4). … `arbitrage_budgetaire` est **réservé à l'extension Budget** et n'est créé que par les commandes `acterSnapshot`, `cloturerCampagne` et `cloturerExercice` (UX-E04-F15) (`redigerBrouillonDecision` le refuse, `type_reserve`). La décision porte `arbitrage_budgetaire` (`{ exercice, snapshot, depuis, comparaison, campagne, ecartAtterrissage }`, les deux derniers nuls pour un acte manuel), le différentiel depuis le snapshot de référence ; elle se rattache à une séance par le lien existant `inscrit_a` (facultatif pour une clôture, F15 Q2). Le motif de l'écart d'une clôture est écrit dans le corps markdown, sous le titre `## Motif de l'écart` (aucun champ).
+`decision.type` : `arbitrage`, `derogation`, `porte`, `avis_architecture`, `adr`, `arbitrage_budgetaire` (`planification` est retiré par UX-E12-L3 avec le lien `elit` et l'élection d'un scénario ; `priorisation` est retiré par UX-E12-L4 avec le lien `priorise`, le rang des P1 et la page Priorisation). … `arbitrage_budgetaire` est **réservé à l'extension Budget** et n'est créé que par les commandes `acterSnapshot`, `cloturerCampagne` et `cloturerExercice` (UX-E04-F15) (`redigerBrouillonDecision` le refuse, `type_reserve`). La décision porte `arbitrage_budgetaire` (`{ exercice, snapshot, depuis, comparaison, campagne, ecartAtterrissage }`, les deux derniers nuls pour un acte manuel), le différentiel depuis le snapshot de référence ; elle se rattache à une séance par le lien existant `inscrit_a` (facultatif pour une clôture, F15 Q2). Le motif de l'écart d'une clôture est écrit dans le corps markdown, sous le titre `## Motif de l'écart` (aucun champ).
 
 ## Liens typés
 
@@ -67,7 +67,6 @@ export const COUPLES = [
   ['decision', 'avis_sur', 'initiative'],   // L4-E10 : avis d'architecture
   ['initiative', 'depend_de', 'initiative'], // L4-E02 : cible initiative, lot (INI-009-L1) ou décision ; ADR projet « dépendances »
   ['initiative', 'depend_de', 'decision'],
-  ['decision', 'priorise', 'initiative'],   // L4-E05 : décision de priorisation (priorité et rang proposés) ; ADR projet « priorisation »
   ['decision', 'deroge', 'initiative'],     // L4-E02 : dérogation qui classe l'alerte d'une dépendance
   ['initiative', 'adherence', 'initiative'], // L4-E03 : qualification d'une adhérence, rangée dans l'initiative de plus petit ID ; ADR projet « adhérences »
   ['nc', 'viole', 'regle'],
@@ -162,7 +161,7 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 
 ## Valeur des initiatives (UX-E08-L1 : F01, F02)
 
-- `Wsjf` (`priorisation.ts`) : quatre **axes de valeur** (`AXES_VALEUR` : `valeurMetier`, `urgence`, `reductionRisque`, `effetLevier`), chacun `NoteValeur` (1 à 5, `ECHELLE_VALEUR`) ou nul, et `taille` (`NoteTaille`, 1, 2, 3, 5, 8, `ECHELLE_TAILLE`) ; `ECHELLE_WSJF` est retirée. Clé YAML `wsjf.effet_levier`, toujours écrite (même nulle) : elle marque un fichier déjà sur 5. Cinq notes nulles : `wsjf` nul (`compacterWsjf`). L'effet de levier n'entre pas dans `scoreWsjf`.
+- `priorisation.ts` ne porte plus que la priorité P1 à P3, le plafond de P1 et le WSJF (UX-E12-L4 : plus de `Rang`, de classement des P1 ni d'effet de décision ; `Initiative.rang` et `InitiativeSnapshot.rang` n'existent plus, un fichier qui porte `rang:` est refusé à la lecture). `Wsjf` : quatre **axes de valeur** (`AXES_VALEUR` : `valeurMetier`, `urgence`, `reductionRisque`, `effetLevier`), chacun `NoteValeur` (1 à 5, `ECHELLE_VALEUR`) ou nul, et `taille` (`NoteTaille`, 1, 2, 3, 5, 8, `ECHELLE_TAILLE`) ; `ECHELLE_WSJF` est retirée. Clé YAML `wsjf.effet_levier`, toujours écrite (même nulle) : elle marque un fichier déjà sur 5. Cinq notes nulles : `wsjf` nul (`compacterWsjf`). L'effet de levier n'entre pas dans `scoreWsjf`.
 - `SaisieWsjf` : entrée partielle de `noterWsjf` (clé absente inchangée, `null` efface ; `fusionnerWsjf`). `NiveauValeur` (`niveauValeur`) : `{ valeur, notes, comptees, total: 4 }`, moyenne des notes saisies **arrondie au dixième**, nulle sans note.
 - Ancienne échelle : `CORRESPONDANCE_ECHELLE_WSJF` (5 → 4, 8 → 5), `noteSurCinq`, `wsjfDepuisAncienneEchelle` (lecture tolérante et migration, `stockage.md`).
 - Attendu calculé `valeur_declaree` de la porte B (`attendusDerives`, `statutValeurDeclaree`) : fourni dès les quatre notes (valeur attendue décrite ou non, décision du 7 décembre 2026), partiel dès une note ; ajouté à `PORTE_B.attendus` après `chiffrage_ferme`. Libellé `validation.attendu.valeur_declaree`.
@@ -195,7 +194,7 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 ## Retrait des scénarios, de la Planification et des clichés de roadmap (UX-E12-L3 : F05, F06)
 
 - `TYPES_OBJET` perd `scenario` ; `Objet` perd `Scenario` ; `ObjetId` perd `ScnId` (et `CmpId` disparaît avec les compositions). Tous les `Record<TypeObjet, …>` suivent (domaine, application, chat, front).
-- `TypeDecision` perd `planification` ; `Lien` perd `elit` ; `COUPLES` perd `['decision', 'elit', 'scenario']` ; `ALERTES_DECISION` perd `election_sans_effet`. `priorisation` et `priorise` restent jusqu'à L4.
+- `TypeDecision` perd `planification` ; `Lien` perd `elit` ; `COUPLES` perd `['decision', 'elit', 'scenario']` ; `ALERTES_DECISION` perd `election_sans_effet`. `priorisation` et `priorise` sont retirés par UX-E12-L4 : `TypeDecision` perd `priorisation`, `Lien` perd `priorise`, `COUPLES` perd `['decision', 'priorise', 'initiative']` (28 couples, 22 types de lien), `ALERTES_DECISION` perd `priorisation_sans_effet`, `definirPriorite` perd le refus `priorite_par_decision`.
 - `Cliche` (`domaine/src/cliches.ts`) garde son nom, son ID `CLI-…` et son dossier ; la partie « roadmap » (`composition`, `etat`, `simules`, `nonArbitres`, `portefeuilles`, `initiatives`, `verdicts`) est retirée et `budget` devient **requis** : un cliché n'est plus qu'un snapshot d'exercice. Les gardes `estSnapshot`, `ClicheBudget` et l'erreur `snapshot_sans_budget` restent (toujours vraies, nettoyage ultérieur).
 - Énumérations retirées sans remplacement : `StatutScenario`, `ETATS_ROADMAP`, `ALERTES_SCENARIO`, `ETATS_VERDICT`, les codes d'alerte de capacité et les colonnes des échanges xlsx. Les champs de l'extension Capacité (`taille`, `chargeJh`, `confiance`, `accompagnementPct`, `chargeTransverse` ; `parametresCaf`, `gabarits`, `equipesTransverses` du portefeuille) restent dans les schémas, sans écran ni calcul.
 - Usage d'assistant `rediger_lissage` retiré. Anciennes adresses du front (`/planification`, `/scenarios`, `/capacite`) supprimées sans redirection.

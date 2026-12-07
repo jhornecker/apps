@@ -187,7 +187,6 @@ export type LigneMontantsExercice = MontantsInitiativeSortie & {
   readonly titre: string
   readonly portefeuille: string | null
   readonly priorite: Initiative['priorite']
-  readonly rang: number | null
 }
 
 /**
@@ -208,7 +207,7 @@ export const listerMontantsExercice =
       .toSorted((a, b) => comparerIds(a.initiative.id, b.initiative.id))
     const etp = capaciteActive(deps)
     return ok({
-      lignes: calculees.map((l) => ({ ...sortieMontants(l.montants, etp), id: l.initiative.id, titre: l.initiative.titre, portefeuille: l.portefeuille, priorite: l.initiative.priorite, rang: l.initiative.rang })),
+      lignes: calculees.map((l) => ({ ...sortieMontants(l.montants, etp), id: l.initiative.id, titre: l.initiative.titre, portefeuille: l.portefeuille, priorite: l.initiative.priorite })),
       agregats: agregatsCapexOpex(calculees.map((l) => ({ ...l.montants, portefeuille: l.portefeuille })), entree.portefeuille === undefined).map(sortieAgregats),
     })
   }

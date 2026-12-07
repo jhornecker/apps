@@ -29,7 +29,6 @@ export type FicheArbitrage = {
     readonly reliquat: boolean
     readonly retenue: boolean
     readonly priorite: Priorite
-    readonly rang: number | null
     readonly statutBudget: StatutBudget
     readonly demarrage: Trimestre | null
     readonly souhaite: Trimestre | null
@@ -95,7 +94,7 @@ export const lireFicheArbitrage =
     const ouvert = exercice.statut !== 'clos'
     const nonTenues = dependancesCampagneNonTenues(ligne, charge.valeur.cibles)
     const budget = lectureMontants(deps, i, exercice, utilisateur)
-    const gestes = gestesDeLigne(m, ligne.priorite, ligne.rang, i, utilisateur, ouvert)
+    const gestes = gestesDeLigne(m, i, utilisateur, ouvert)
     const permis = (action: keyof typeof PERMISSIONS): boolean => utilisateur.roles.some((role) => PERMISSIONS[action].includes(role))
     const final = i.statut === 'cloturee' || i.statut === 'abandonnee'
     const possible = ouvert && !final
@@ -114,7 +113,7 @@ export const lireFicheArbitrage =
       budget,
       valeur: niveauValeur(i.wsjf),
       arbitrage: {
-        reliquat: m.reliquatEngage, retenue: m.statutBudget !== 'non_retenue', priorite: ligne.priorite, rang: ligne.rang, statutBudget: m.statutBudget ?? 'entrant_roadmap',
+        reliquat: m.reliquatEngage, retenue: m.statutBudget !== 'non_retenue', priorite: ligne.priorite, statutBudget: m.statutBudget ?? 'entrant_roadmap',
         demarrage: i.demarrage, souhaite: estDatee(m) ? null : m.debutEffectif, dureeReference: m.dureeReference, dureeEffective: m.dureeEffective, etalee: m.etalee,
         buildExercice: budget.montants.buildExercice, buildNominalExercice: budget.montants.buildNominalExercice, plafondBuildExercice: budget.montants.plafondBuildExercice, report: budget.montants.report,
         ajuste: ajustementAffiche(m) !== null, annotation: i.annotationArbitrage, alertes: alertesDeLigne(ligne, nonTenues), dependancesNonTenues: nonTenues,

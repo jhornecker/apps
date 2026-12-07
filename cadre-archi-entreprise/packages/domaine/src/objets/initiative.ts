@@ -6,7 +6,7 @@ import { LotInitiative } from '../lots.ts'
 import { champsValidation } from '../validation.ts'
 import { champsCapaciteInitiative } from '../capacite.ts'
 import { champsBudgetInitiative } from '../budget.ts'
-import { Priorite, Rang, Wsjf } from '../priorisation.ts'
+import { Priorite, Wsjf } from '../priorisation.ts'
 import { champsCommuns, Personne } from './commun.ts'
 
 export const StatutInitiative = z.enum([
@@ -112,11 +112,10 @@ export const Initiative = z.strictObject({
   /** Trimestre de démarrage (`2027-T2`) : la seule date de l'initiative (UX-E12-F01). Nul : « à dater ». Omis du fichier tant que nul. */
   demarrage: Trimestre.nullable().default(null),
   /**
-   * Priorité (L4-E05, ADR projet « priorisation ») : `p3` par défaut (un fichier d'avant n'invente aucune P1). Le rang n'existe que pour
-   * une P1, unique dans son portefeuille, et ne se fixe que par une décision de priorisation acceptée (RG-PRI-01) : aucune commande ne l'écrit.
+   * Priorité P1 à P3 : `p3` par défaut (un fichier d'avant n'invente aucune P1), modifiée dans la fiche (`definirPriorite`). Le rang des P1
+   * est retiré par UX-E12-L4 : un fichier qui porte encore `rang` est refusé (strictObject, aucune lecture tolérante).
    */
   priorite: Priorite.default('p3'),
-  rang: Rang.nullable().default(null),
   /** Notes du score WSJF (coût du retard et taille), saisies ; le score est calculé par le code (`scoreWsjf`). */
   wsjf: Wsjf.nullable().default(null),
   qualification: Qualification,

@@ -74,6 +74,7 @@ svg text{font-family:inherit}
 <div class="corps">
  <span class="k">Niveau de valeur, sur 5</span>
  <div id="axes"></div>
+ <div class="axe" id="taille"></div>
 </div></section>
 
 <div style="display:grid;gap:1rem">
@@ -123,20 +124,23 @@ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{document.querySe
 
 // 1. Fiche
 const AXES=[['valeurMetier','Valeur métier','Ce que l’initiative apporte au métier, quelle que soit sa forme (image, gain, service).'],['urgence','Urgence','Ce que coûte d’attendre : échéance, fenêtre de marché, fin de support.'],['reductionRisque','Réduction de risque','Risque réduit : sécurité, conformité, panne, dépendance.'],['levier','Effet de levier','Ce qu’elle rend possible ensuite : autres initiatives, socle, données.']];
-const notes={valeurMetier:4,urgence:3,reductionRisque:2,levier:5}; const taille=3;
+const notes={valeurMetier:4,urgence:3,reductionRisque:2,levier:5}; let taille=3;
 const NAT=['Gain financier','Coût évité','Risque réduit','Réglementaire','Productivité','Croissance','Qualitatif'];const natOn=new Set(['Coût évité','Qualitatif']);
 function rendreFiche(){
  $('#axes').innerHTML=AXES.map(([k,l,a])=>`<div class="axe"><b>${l}</b><span class="notes" role="group" aria-label="${l}">${[1,2,3,4,5].map(n=>`<button data-k="${k}" data-n="${n}" aria-pressed="${notes[k]===n}" aria-label="${l} ${n} sur 5">${n}</button>`).join('')}<button class="eff" data-k="${k}" data-n="" aria-label="Effacer ${l}">effacer</button></span><small>${a}</small></div>`).join('');
  $('#axes').querySelectorAll('button').forEach(b=>b.onclick=()=>{notes[b.dataset.k]=b.dataset.n?Number(b.dataset.n):null;rendreFiche()});
+ $('#taille').innerHTML=`<b>Taille</b><span class="notes" role="group" aria-label="Taille">${[1,2,3,5,8].map(n=>`<button data-t="${n}" aria-pressed="${taille===n}" aria-label="Taille ${n}">${n}</button>`).join('')}<button class="eff" data-t="" aria-label="Effacer la taille">effacer</button></span><small>Effort relatif pour la réaliser (1 petite, 8 très grosse) : elle divise le coût du retard dans le score WSJF*.</small>`;
+ $('#taille').querySelectorAll('button').forEach(b=>b.onclick=()=>{taille=b.dataset.t?Number(b.dataset.t):null;rendreFiche()});
  $('#natures').innerHTML=NAT.map(n=>`<button class="puce" aria-pressed="${natOn.has(n)}">${n}</button>`).join('');
  $('#natures').querySelectorAll('button').forEach(b=>b.onclick=()=>{natOn.has(b.textContent)?natOn.delete(b.textContent):natOn.add(b.textContent);rendreFiche()});
  const v=Object.values(notes).filter(x=>x!=null);const moy=v.length?(v.reduce((a,b)=>a+b,0)/v.length):null;
  const trois=[notes.valeurMetier,notes.urgence,notes.reductionRisque];const cdr=trois.every(x=>x!=null)?trois.reduce((a,b)=>a+b,0):null;
  $('#calc').innerHTML=`<span>Valeur (moyenne des notes saisies)</span><span class="n fort">${moy==null?'—':moy.toLocaleString('fr-FR',{maximumFractionDigits:1})+' / 5'}</span>
- <span>Coût du retard WSJF (valeur métier + urgence + risque)</span><span class="n">${cdr??'—'}</span>
- <span>Taille (WSJF, inchangée)</span><span class="n">${taille}</span>
- <span>Score WSJF proposé</span><span class="n">${cdr==null?'—':(cdr/taille).toLocaleString('fr-FR',{maximumFractionDigits:2})}</span>
- <span class="m petit" style="grid-column:1/-1">${v.length<4?v.length+' note(s) sur 4 : la moyenne porte sur les notes saisies.':'Les quatre notes sont saisies.'}</span>`;
+ <span>Coût du retard WSJF* (valeur métier + urgence + risque)</span><span class="n">${cdr??'—'}</span>
+ <span>Taille (WSJF*)</span><span class="n">${taille??'—'}</span>
+ <span>Score WSJF* proposé</span><span class="n">${cdr==null||taille==null?'—':(cdr/taille).toLocaleString('fr-FR',{maximumFractionDigits:2})}</span>
+ <span class="m petit" style="grid-column:1/-1">${v.length<4?v.length+' note(s) sur 4 : la moyenne porte sur les notes saisies.':'Les quatre notes sont saisies.'}</span>
+ <span class="m petit" style="grid-column:1/-1">* Weighted Shortest Job First : priorité au travail le plus court, pondérée par le coût du retard</span>`;
  rendrePorte(moy,v.length);
 }
 // 2. Porte B
