@@ -10,7 +10,7 @@ export type NiveauModele = (typeof NIVEAUX_MODELE)[number]
 
 /** Niveau de modèle de chaque usage, choisi par le code (UX-E10-F16). Un usage sans niveau ne compile pas. */
 export const NIVEAU_USAGE = {
-  brouillon_adr: 'simple', rediger_arbitrage: 'simple', rediger_priorisation: 'simple', rediger_lissage: 'simple',
+  brouillon_adr: 'simple', rediger_arbitrage: 'simple', rediger_priorisation: 'simple',
   lissage_campagne: 'simple', dossier: 'simple', dossier_porte: 'simple', complexite: 'simple', jurisprudence: 'simple',
   qualifier_adherence: 'simple',
   conversation: 'orchestration', extraction: 'orchestration', transcription: 'orchestration',
