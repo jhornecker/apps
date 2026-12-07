@@ -79,7 +79,7 @@ Liste de produits fictive (`nodejs`, `postgresql`, `apache-tomcat`, `redis`…).
 
 ## Questions ouvertes
 
-Toutes retenues avec leur proposition, **par défaut, à confirmer**.
+Les questions 1 à 8 sont retenues avec leur proposition, **par défaut, à confirmer** ; la question 9 est **décidée** par le porteur.
 
 1. **Technologies existantes sans produit** : elles restent « non rattachées », sans écriture automatique ; le signal les fait voir.
 2. **Produit déjà posé mais absent de la liste** : laissé tel quel ; la synchronisation le signale déjà.
@@ -89,4 +89,4 @@ Toutes retenues avec leur proposition, **par défaut, à confirmer**.
 6. **Recherche** : sur les noms courts de produits (`all.json` ne donne que ça) ; le nom saisi sert seulement à la proposition.
 7. **Qui peut rattacher** : l'architecte seulement, comme `creerTechnologie`.
 8. **Plusieurs produits pour une technologie** : non, un seul.
-9. **Proposition « non vérifiée » en un clic** (question posée au porteur le 7 décembre 2026, sans réponse) : quand endoflife.date ne répond pas, la carte propose quand même « Rattacher à `<produit deviné>` (non vérifié) » en un clic. Une erreur n'est repérée qu'à la synchronisation suivante. **Par défaut : gardé.**
+9. **Proposition « non vérifiée » en un clic** (question posée au porteur le 7 décembre 2026, sans réponse) : quand endoflife.date ne répond pas, la carte propose quand même « Rattacher à `<produit deviné>` (non vérifié) » en un clic. Une erreur n'est repérée qu'à la synchronisation suivante. **Décidée par le porteur le 7 décembre 2026 (« Oui on le garde ») : gardé.**
