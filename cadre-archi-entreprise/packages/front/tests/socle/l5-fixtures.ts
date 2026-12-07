@@ -9,7 +9,8 @@ export const ecranTechnologies: EcranTechnologiesApi = {
     "categorie": null,
     "position": null,
     "fin": null,
-    "q": ""
+    "q": "",
+    "rattachement": null
   },
   "tri": null,
   "groupes": [
@@ -503,12 +504,98 @@ export const ecranTechnologies: EcranTechnologiesApi = {
       "finRetenue": null
     }
   ],
+  "rattachement": {
+    "liste": {
+      "etat": "libre",
+      "raison": "indisponible",
+      "ancienne": false
+    },
+    "compteurs": {
+      "nonRattachees": 4,
+      "manuelles": 0,
+      "rattachees": 7
+    },
+    "lignes": [
+      {
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "categorie": "progiciel",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": {
+          "produit": "ged-documentaire",
+          "verifie": false
+        },
+        "fin": {
+          "le": "2029-06-30",
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "categorie": "integration_plateforme",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": {
+          "produit": "kafka",
+          "verifie": false
+        },
+        "fin": {
+          "le": null,
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-011",
+        "titre": "Kubernetes managé",
+        "categorie": "integration_plateforme",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": {
+          "produit": "kubernetes-manage",
+          "verifie": false
+        },
+        "fin": {
+          "le": null,
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "categorie": "progiciel",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": {
+          "produit": "progiciel-erp",
+          "verifie": false
+        },
+        "fin": {
+          "le": "2028-06-30",
+          "atteinte": false,
+          "enAttente": false
+        }
+      }
+    ]
+  },
   "gestes": {
     "creer": {
       "permis": true,
       "raison": null
     },
     "modifier": {
+      "permis": true,
+      "raison": null
+    },
+    "rattacher": {
       "permis": true,
       "raison": null
     },
@@ -524,7 +611,8 @@ export const ecranTechnologiesLecteur: EcranTechnologiesApi = {
     "categorie": null,
     "position": null,
     "fin": null,
-    "q": ""
+    "q": "",
+    "rattachement": null
   },
   "tri": null,
   "groupes": [
@@ -1018,12 +1106,98 @@ export const ecranTechnologiesLecteur: EcranTechnologiesApi = {
       "finRetenue": null
     }
   ],
+  "rattachement": {
+    "liste": {
+      "etat": "libre",
+      "raison": "indisponible",
+      "ancienne": false
+    },
+    "compteurs": {
+      "nonRattachees": 4,
+      "manuelles": 0,
+      "rattachees": 7
+    },
+    "lignes": [
+      {
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "categorie": "progiciel",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": {
+          "produit": "ged-documentaire",
+          "verifie": false
+        },
+        "fin": {
+          "le": "2029-06-30",
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "categorie": "integration_plateforme",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": {
+          "produit": "kafka",
+          "verifie": false
+        },
+        "fin": {
+          "le": null,
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-011",
+        "titre": "Kubernetes managé",
+        "categorie": "integration_plateforme",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": {
+          "produit": "kubernetes-manage",
+          "verifie": false
+        },
+        "fin": {
+          "le": null,
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "categorie": "progiciel",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": {
+          "produit": "progiciel-erp",
+          "verifie": false
+        },
+        "fin": {
+          "le": "2028-06-30",
+          "atteinte": false,
+          "enAttente": false
+        }
+      }
+    ]
+  },
   "gestes": {
     "creer": {
       "permis": false,
       "raison": "role"
     },
     "modifier": {
+      "permis": false,
+      "raison": "role"
+    },
+    "rattacher": {
       "permis": false,
       "raison": "role"
     },

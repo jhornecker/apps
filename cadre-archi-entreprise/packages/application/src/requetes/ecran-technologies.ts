@@ -1,11 +1,12 @@
 import {
-  AppId, catalogueTechnologies, CatalogueTechnologies, CategorieTechnologie, ChampVersion, ChangementVersion, CycleTechnologie, DateIso, EtatSynchronisation,
-  LigneCatalogue, ok, PositionTechnologie, ProduitEndoflife, proposerProduit, TecId,
+  AppId, catalogueTechnologies, CatalogueTechnologies, CategorieTechnologie, ChampVersion, ChangementVersion, CycleTechnologie, DateIso, EtatRattachement, etatRattachement, EtatSynchronisation,
+  finRetenue, LigneCatalogue, ok, PositionTechnologie, ProduitEndoflife, propositionProduit, PropositionProduit, proposerProduit, SuiviEndoflife, TecId,
   type Result, type Technologie,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { DepsCycleDeVie } from '../commandes/synchroniser-technologies.ts'
+import { listeProduits } from '../commandes/produits-endoflife.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { Geste } from './notation-ecrans-sorties.ts'
@@ -46,9 +47,39 @@ export const ChangementEcran = z.strictObject({
 })
 export type ChangementEcran = z.infer<typeof ChangementEcran>
 
+/** Filtre du bloc de rattachement (UX-E10-F15, N15-8) : `rattachee` ajoute les technologies rattachées aux non rattachées et suivies à la main. */
+export const FiltreRattachement = z.enum(['rattachee'])
+export type FiltreRattachement = z.infer<typeof FiltreRattachement>
+
+/** Fin de support d'une technologie du bloc : la fin retenue la plus proche, `atteinte` (hors support sans date), ou `enAttente` (produit posé, aucune version synchronisée, RG-RAT-12). */
+export const FinRattachement = z.strictObject({ le: DateIso.nullable(), atteinte: z.boolean(), enAttente: z.boolean() })
+export type FinRattachement = z.infer<typeof FinRattachement>
+
+export const LigneRattachement = z.strictObject({
+  technologie: TecId,
+  titre: z.string(),
+  categorie: CategorieTechnologie,
+  etat: EtatRattachement,
+  produitEndoflife: ProduitEndoflife.nullable(),
+  suiviEndoflife: SuiviEndoflife.nullable(),
+  /** Produit proposé d'après le nom (RG-RAT-02) ; nul pour une technologie déjà rattachée. */
+  proposition: PropositionProduit.nullable(),
+  fin: FinRattachement,
+})
+export type LigneRattachement = z.infer<typeof LigneRattachement>
+
+export const BlocRattachement = z.strictObject({
+  liste: z.strictObject({ etat: z.enum(['verifiee', 'libre']), raison: z.enum(['desactivee', 'indisponible']).nullable(), ancienne: z.boolean() }),
+  /** Technologies actives, par état de rattachement. */
+  compteurs: z.strictObject({ nonRattachees: z.number().int().min(0), manuelles: z.number().int().min(0), rattachees: z.number().int().min(0) }),
+  lignes: z.array(LigneRattachement),
+})
+export type BlocRattachement = z.infer<typeof BlocRattachement>
+
 export const EcranTechnologies = z.strictObject({
   filtres: z.strictObject({
     categorie: CategorieTechnologie.nullable(), position: z.union([PositionTechnologie, z.literal('aucune')]).nullable(), fin: FiltreFinCatalogue.nullable(), q: z.string(),
+    rattachement: FiltreRattachement.nullable(),
   }),
   tri: z.strictObject({ cle: CleTriCatalogue, sens: z.enum(['asc', 'desc']) }).nullable(),
   /** Lignes filtrées et triées, groupées par catégorie (ordre du domaine) ; un groupe vide n'est pas rendu. */
@@ -60,11 +91,12 @@ export const EcranTechnologies = z.strictObject({
   changements: z.array(ChangementEcran),
   nouvellesVersions: z.array(z.strictObject({ technologie: TecId, titre: z.string(), cycle: CycleTechnologie })),
   manuelles: z.array(LigneManuelle),
-  gestes: z.strictObject({ creer: Geste, modifier: Geste, synchroniser: Geste }),
+  rattachement: BlocRattachement,
+  gestes: z.strictObject({ creer: Geste, modifier: Geste, synchroniser: Geste, rattacher: Geste }),
 })
 export type EcranTechnologies = z.infer<typeof EcranTechnologies>
 
-export type EntreeEcranTechnologies = { categorie?: string | undefined; position?: string | undefined; fin?: string | undefined; q?: string | undefined; tri?: string | undefined; sens?: string | undefined }
+export type EntreeEcranTechnologies = { categorie?: string | undefined; position?: string | undefined; fin?: string | undefined; q?: string | undefined; tri?: string | undefined; sens?: string | undefined; rattachement?: string | undefined }
 
 const normaliser = (t: string): string => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 
@@ -100,6 +132,34 @@ export const lignesManuelles = (technologies: readonly Technologie[], lignes: re
       finRetenue: lignes.find((l) => l.technologie === t.id && l.cycle === v.cycle)?.finRetenue ?? null,
     }))
   })
+
+/** Fin de support d'une technologie (colonne « fin » du bloc) : la fin retenue la plus proche de ses versions. */
+const finDeTechnologie = (t: Technologie): FinRattachement => {
+  const dates = t.versions.map((v) => finRetenue(v)).filter((d): d is string => d !== null).toSorted()
+  const synchronisee = t.versions.some((v) => v.synchroniseeLe !== null)
+  return { le: dates[0] ?? null, atteinte: t.versions.some((v) => v.finAtteinte), enAttente: t.produitEndoflife !== null && !synchronisee }
+}
+
+/** Bloc « Rattachement à endoflife.date » (N15-8) : non rattachées et suivies à la main ; avec le filtre `rattachee`, les rattachées aussi. */
+export const blocRattachement = (
+  technologies: readonly Technologie[], liste: Awaited<ReturnType<ReturnType<typeof listeProduits>>>, filtre: FiltreRattachement | null,
+): BlocRattachement => {
+  const actives = technologies.filter((t) => t.statut === 'active')
+  const produits = liste.etat === 'verifiee' ? liste.produits : null
+  const parEtat = (e: EtatRattachement): number => actives.filter((t) => etatRattachement(t) === e).length
+  const lignes = actives
+    .filter((t) => filtre === 'rattachee' || etatRattachement(t) !== 'rattachee')
+    .toSorted((a, b) => a.titre.localeCompare(b.titre, 'fr') || a.id.localeCompare(b.id))
+    .map((t): LigneRattachement => ({
+      technologie: t.id, titre: t.titre, categorie: t.categorie, etat: etatRattachement(t), produitEndoflife: t.produitEndoflife, suiviEndoflife: t.suiviEndoflife,
+      proposition: t.produitEndoflife === null ? propositionProduit(t.titre, produits) : null, fin: finDeTechnologie(t),
+    }))
+  return {
+    liste: liste.etat === 'verifiee' ? { etat: 'verifiee', raison: null, ancienne: liste.ancienne } : { etat: 'libre', raison: liste.raison, ancienne: false },
+    compteurs: { nonRattachees: parEtat('non_rattachee'), manuelles: parEtat('manuel'), rattachees: parEtat('rattachee') },
+    lignes,
+  }
+}
 
 /** Changements du dernier passage regroupés par version, dans l'ordre du journal. */
 export const changementsEcran = (
@@ -138,6 +198,8 @@ export const lireEcranTechnologies =
     const cle = CleTriCatalogue.safeParse(entree.tri)
     const tri = cle.success ? { cle: cle.data, sens: entree.sens === 'desc' ? ('desc' as const) : ('asc' as const) } : null
     const recherche = normaliser(q)
+    const rattachement = FiltreRattachement.safeParse(entree.rattachement)
+    const liste = await listeProduits(deps)()
     const retenues = catalogue.lignes.filter((l) =>
       (!categorie.success || l.categorie === categorie.data)
       && (!position.success || (position.data === 'aucune' ? l.position === null : l.position === position.data))
@@ -150,7 +212,7 @@ export const lireEcranTechnologies =
     const modifier = geste(acces.valeur, 'enregistrerVersion', 'positionnerVersion', 'modifierTechnologie')
     const parRole = geste(acces.valeur, 'synchroniserTechnologies')
     return ok({
-      filtres: { categorie: categorie.success ? categorie.data : null, position: position.success ? position.data : null, fin: fin.success ? fin.data : null, q },
+      filtres: { categorie: categorie.success ? categorie.data : null, position: position.success ? position.data : null, fin: fin.success ? fin.data : null, q, rattachement: rattachement.success ? rattachement.data : null },
       tri,
       groupes,
       lignesFiltrees: retenues.length,
@@ -159,10 +221,12 @@ export const lireEcranTechnologies =
       synchronisation: synchro.valeur,
       ...changementsEcran(synchro.valeur, technologies, applications),
       manuelles: lignesManuelles(technologies, catalogue.lignes),
+      rattachement: blocRattachement(technologies, liste, rattachement.success ? rattachement.data : null),
       gestes: {
         creer: geste(acces.valeur, 'creerTechnologie', 'enregistrerVersion'),
         modifier,
         // Désactivée (réglage ou déploiement) : aucun appel ne part, le bouton est masqué (RG-VTE-02).
+        rattacher: geste(acces.valeur, 'rattacherTechnologie'),
         synchroniser: !parRole.permis || synchro.valeur.etat === 'actif' ? parRole : { permis: false, raison: 'desactivee' },
       },
     })

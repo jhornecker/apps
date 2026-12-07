@@ -59,8 +59,35 @@ export type LigneManuelle = {
   produitPropose: string | null
 }
 
+/** Rattachement à endoflife.date (UX-E10-F15) : types rendus par le serveur (contrat de l'API, à compléter par l'écran). */
+export type EtatRattachementApi = 'rattachee' | 'manuel' | 'non_rattachee'
+export type ListeProduitsApi = { etat: 'verifiee' | 'libre'; raison: 'desactivee' | 'indisponible' | null; ancienne: boolean }
+export type PropositionProduitApi = { produit: string; verifie: boolean }
+export type LigneRattachementApi = {
+  technologie: string
+  titre: string
+  categorie: CategorieTechnologie
+  etat: EtatRattachementApi
+  produitEndoflife: string | null
+  suiviEndoflife: 'manuel' | null
+  proposition: PropositionProduitApi | null
+  fin: { le: string | null; atteinte: boolean; enAttente: boolean }
+}
+export type BlocRattachementApi = {
+  liste: ListeProduitsApi
+  compteurs: { nonRattachees: number; manuelles: number; rattachees: number }
+  lignes: LigneRattachementApi[]
+}
+export type RechercheProduitsApi = {
+  liste: ListeProduitsApi
+  proposition: PropositionProduitApi | null
+  resultats: string[]
+  connu: boolean
+  vouliezVousDire: string[]
+}
+
 export type EcranTechnologiesApi = {
-  filtres: { categorie: CategorieTechnologie | null; position: PositionTechnologie | 'aucune' | null; fin: FiltreFin | null; q: string }
+  filtres: { categorie: CategorieTechnologie | null; position: PositionTechnologie | 'aucune' | null; fin: FiltreFin | null; q: string; rattachement: 'rattachee' | null }
   tri: { cle: CleTriCatalogue; sens: 'asc' | 'desc' } | null
   groupes: { categorie: CategorieTechnologie; lignes: LigneCatalogue[] }[]
   lignesFiltrees: number
@@ -76,7 +103,8 @@ export type EcranTechnologiesApi = {
   changements: ChangementEcran[]
   nouvellesVersions: { technologie: string; titre: string; cycle: string }[]
   manuelles: LigneManuelle[]
-  gestes: { creer: Geste; modifier: Geste; synchroniser: Geste }
+  rattachement: BlocRattachementApi
+  gestes: { creer: Geste; modifier: Geste; synchroniser: Geste; rattacher: Geste }
 }
 
 export type DatesVersionApi = {
