@@ -28,11 +28,11 @@ En tant qu'architecte ou porteur, je veux dater chaque lot de mon initiative dan
 
 ## Critères d'acceptation
 
-- [ ] Un lot daté au T1 d'une initiative qui démarre au T2 porte l'alerte `lot_avant_demarrage` ; l'enregistrement passe.
-- [ ] Trois lots dont seul le premier est daté : les deux suivants s'enchaînent selon leur durée.
-- [ ] Décaler l'initiative de +2 décale les lots datés de +2 ; un lot livré ne bouge pas.
-- [ ] Une dépendance bloquante sur un lot est jugée tenue ou non d'après les dates de l'initiative et de ses lots, sans scénario élu (test de `validation.ts`, `lire-lots.ts`, dépendances).
-- [ ] Les suggestions d'équipe ne citent que le portefeuille de l'initiative.
+- [x] Un lot daté au T1 d'une initiative qui démarre au T2 porte l'alerte `lot_avant_demarrage` ; l'enregistrement passe.
+- [x] Trois lots dont seul le premier est daté : les deux suivants s'enchaînent selon leur durée.
+- [x] Décaler l'initiative de +2 décale les lots datés de +2 ; un lot livré ne bouge pas.
+- [x] Une dépendance bloquante sur un lot est jugée tenue ou non d'après les dates de l'initiative et de ses lots, sans scénario élu (test de `validation.ts`, `lire-lots.ts`, dépendances).
+- [x] Les suggestions d'équipe ne citent que le portefeuille de l'initiative.
 
 ## Tests
 

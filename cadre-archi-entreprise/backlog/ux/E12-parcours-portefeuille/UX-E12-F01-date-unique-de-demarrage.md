@@ -27,10 +27,10 @@ En tant qu'architecte, porteur ou décideur, je veux qu'une initiative n'ait qu'
 
 ## Critères d'acceptation
 
-- [ ] Une initiative décalée dans la grille de la campagne montre la même date dans sa fiche et sur la Roadmap, et inversement.
-- [ ] Avec Budget désactivé, la date se saisit dans la fiche ; le test `extensions-aucune-trace` reste vert (la clé n'est plus une clé Budget).
-- [ ] Un fichier d'initiative existant est relu sans changement ; aucune étape de migration n'est ajoutée.
-- [ ] Décaler de +1 trimestre une initiative à deux lots datés les décale tous deux de +1 (test du use case).
+- [x] Une initiative décalée dans la grille de la campagne montre la même date dans sa fiche et sur la Roadmap, et inversement.
+- [x] Avec Budget désactivé, la date se saisit dans la fiche ; le test `extensions-aucune-trace` reste vert (la clé n'est plus une clé Budget).
+- [x] Un fichier d'initiative existant est relu sans changement ; aucune étape de migration n'est ajoutée.
+- [x] Décaler de +1 trimestre une initiative à deux lots datés les décale tous deux de +1 (test du use case).
 
 ## Fichiers touchés (indicatif)
 
