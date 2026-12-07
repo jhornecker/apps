@@ -1,9 +1,7 @@
 import { err, fusionnerWsjf, IniId, NiveauValeur, niveauValeur, NoteTaille, ok, scoreWsjf, statutValeurDeclaree, StatutAttendu, type Result, type SaisieWsjf } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
-import { PERMISSIONS, type Action } from '../securite/permissions.ts'
-import { roleSurObjet } from '../commandes/modifier-objet.ts'
-import type { Utilisateur } from '../ports/identite.ts'
+import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { lireSaisieValeur } from '../commandes/valeur.ts'
 import type { DepsRequete } from './commun.ts'
@@ -19,9 +17,6 @@ export const ApercuValeur = z.strictObject({
   modifiable: z.boolean(),
 })
 export type ApercuValeur = z.infer<typeof ApercuValeur>
-
-const FINALS: readonly string[] = ['cloturee', 'abandonnee']
-const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((role) => PERMISSIONS[action].includes(role))
 
 /** Notes non enregistrées : une clé absente vaut la note de l'initiative, `null` l'efface. La taille se lit sur 1, 2, 3, 5, 8. */
 export type EntreeApercuValeur = {
@@ -52,6 +47,6 @@ export const apercuValeur =
     const ini = await deps.index.lire(id.data)
     if (ini?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const wsjf = fusionnerWsjf(ini.wsjf, notes)
-    const modifiable = permis(acces.valeur, 'noterValeur') && roleSurObjet(ini, acces.valeur) && !FINALS.includes(ini.statut)
+    const modifiable = peutModifierPriorisation(ini, acces.valeur, 'noterValeur')
     return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ valeur: ini.valeur, wsjf }), modifiable })
   }
