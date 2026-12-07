@@ -3,7 +3,7 @@
 > **Lancé par le porteur le 6 décembre 2026**, intégré à la branche commune `epic/UX-E05-refonte-adherences` (validation d'ensemble avec UX-E04 et UX-E10). Questions tranchées, maquette validée ; **features et lots écrits le 7 décembre 2026, aucune des 4 features n'est développée**.
 
 **Méthode** : pas d'ADR ; maquette HTML validée par le porteur avant tout écran ; une idée nouvelle se note en une ligne.
-**Maquette** : `docs/maquettes/valeur/index.html`, **validée par le porteur le 6 décembre 2026** (écrans 1 à 3, quadrants, passage des notes WSJF sur 5 : 8 → 5, 5 → 4, valeur attendu de la porte B jamais bloquant). Écran 4 ajouté le 7 décembre 2026 (`docs/maquettes/valeur/arbitrer.html`) : l'interrupteur « Grille / Coût × valeur » dans l'étape Arbitrer, sur l'en-tête livré en L10 ; principe validé, écran à montrer au porteur.
+**Maquette** : `docs/maquettes/valeur/index.html`, **validée par le porteur le 6 décembre 2026** (écrans 1 à 3, quadrants, passage des notes WSJF sur 5 : 8 → 5, 5 → 4, valeur attendu de la porte B jamais bloquant). Écran 4 ajouté le 7 décembre 2026 (`docs/maquettes/valeur/arbitrer.html`) : l'interrupteur « Grille / Coût × valeur » dans l'étape Arbitrer, sur l'en-tête livré en L10 ; **validé par le porteur le 7 décembre 2026**.
 **Source** : `backlog/ux/vision-pilotage-portefeuille.md`, § 4 (valeur) et § 6 question 7.
 
 ## Décisions du porteur (6 décembre 2026)
@@ -50,7 +50,7 @@ Le porteur (6 décembre 2026) : « c'est simple, je te laisse juge, on ajustera 
 | L1 | F01, F02 | **oui** : `docs/lld/UX-E08-F01.md` (schéma `Wsjf`, échelles, `niveauValeur`, `noterValeur`, aperçu, étape `valeur_sur_5` et son marqueur d'idempotence) ; F02 y tient en une section | Le domaine et la migration d'abord : le contrat commun, en séquence. L'échelle de l'écran de priorisation suit dans le même lot, sinon il proposerait 8, refusé par le domaine |
 | L2 | F03, F04 | **court pour F04** : `docs/lld/UX-E08-F04.md` (requête `lireCoutValeurCampagne`, sortie zod, périmètre partagé avec la grille) ; F03 : non (maquette validée) | Les deux écrans, sur le contrat de L1 ; parallélisables en worktrees (fiche initiative d'un côté, étape Arbitrer de l'autre), un seul agent par branche |
 
-L2 attend la fusion de L1 dans la branche d'epic et la revue de l'écran 4 par le porteur. Avant de lancer L1 : faire tourner `pnpm migrer --a-blanc` sur un référentiel de démonstration pour vérifier le journal de l'étape.
+L2 attend la fusion de L1 dans la branche d'epic (écran 4 validé le 7 décembre 2026). Avant de lancer L1 : faire tourner `pnpm migrer --a-blanc` sur un référentiel de démonstration pour vérifier le journal de l'étape.
 
 ### Ce que l'epic ne prend pas
 
