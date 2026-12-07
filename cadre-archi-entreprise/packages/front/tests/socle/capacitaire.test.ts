@@ -8,14 +8,12 @@ import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import PagePlanification from '~/pages/planification.vue'
-import PageRoadmap from '~/pages/roadmap.vue'
 import { creerI18n } from '~/i18n/options'
 import {
   barreEngagement, classeVerdict, echelleBande, moisDepuis, segmentsTrimestre, texteInsightCapacite,
   type BandeCapaciteApi, type BlocSquadApi, type LigneSquadApi, type VueCapacitaireRoadmapApi, type VueCapacitaireSquadsApi,
 } from '~/utils/capacitaire'
 import { estVue, VUES } from '~/utils/planification'
-import { estVueRoadmap, VUES_ROADMAP } from '~/utils/roadmap'
 
 const i18n = creerI18n()
 const T = ['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4']
@@ -58,11 +56,8 @@ describe('utils capacitaire : géométrie et phrases, aucun calcul métier', () 
   })
   it('sans extension, les vues par défaut sont inchangées : deux vues, la vue capacitaire est inconnue', () => {
     expect(VUES).toEqual(['simplifiee', 'dependances'])
-    expect(VUES_ROADMAP).toEqual(['simplifiee', 'dependances'])
     expect(estVue('capacitaire')).toBe(false)
-    expect(estVueRoadmap('capacitaire')).toBe(false)
     expect(estVue('capacitaire', true)).toBe(true)
-    expect(estVueRoadmap('capacitaire', true)).toBe(true)
   })
 })
 
@@ -349,68 +344,5 @@ describe('page de planification : vue capacitaire derrière l’extension', () =
     await flushPromises()
     expect(w.text()).toContain('Aucune squad')
     expect(w.text()).toContain('Aucune squad : tout lot chiffré est hors capacité.')
-  })
-})
-
-describe('page de la roadmap : vue capacitaire derrière l’extension', () => {
-  const lire = vi.fn()
-  const ecrire = vi.fn(async (): Promise<unknown> => ({}))
-  let actives: string[] = ['architecture']
-  let requete: Record<string, unknown> = {}
-  const vueRoadmap = () => ({
-    etat: 'simulee', raisons: { simules: ['digital'], nonArbitres: ['data'] }, composition: null,
-    choix: [{ portefeuille: 'digital', scenarios: [{ id: 'SCN-001', titre: 'scénario B', statut: 'brouillon' }] }, { portefeuille: 'data', scenarios: [] }],
-    selection: [{ portefeuille: 'digital', choix: 'SCN-001' }, { portefeuille: 'data', choix: 'souhaite' }],
-    fenetre: { annee: 2027, trimestres: T, annees: [2026, 2027, 2028] }, filtres: { origine: null, maturite: null, priorite: null }, affichees: 0, total: 0, masquees: 0,
-    bandes: [{ portefeuille: 'digital', source: { type: 'scenario', id: 'SCN-001', statut: 'brouillon', titre: 'scénario B' }, elu: null, alerte: null, lignes: 1, lignesMetro: 1, horsFenetre: 0, barres: [] }],
-    insights: { simplifiee: { bandeau: [], lecture: [] }, dependances: { bandeau: [], lecture: [] } }, correspondances: [], noeuds: [], flux: { portefeuilles: [], cellules: [], centre: null },
-  })
-  beforeEach(() => {
-    lire.mockReset(); ecrire.mockClear(); actives = ['architecture']; requete = {}
-    lire.mockImplementation(async (chemin: string) => (chemin.startsWith('capacitaire/roadmap') ? roadmap() : vueRoadmap()))
-    vi.stubGlobal('useApi', () => ({ lire, ecrire }))
-    vi.stubGlobal('useSession', () => ({ aRole: () => true }))
-    vi.stubGlobal('useExtensions', () => ({ actives: computed(() => actives), charger: async () => undefined, active: (e: string) => actives.includes(e) }))
-    vi.stubGlobal('useParametrage', () => ({ parametrage: computed(() => ({ origines: ['metier'], portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'data', libelle: 'Data' }] })), charger: async () => undefined, libelle: libP }))
-    vi.stubGlobal('useRoute', () => ({ query: requete }))
-    vi.stubGlobal('navigateTo', vi.fn())
-    for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
-  })
-  afterEach(() => { vi.unstubAllGlobals() })
-
-  it('extension inactive : deux vues, aucune lecture de capacité, aucun libellé, même avec ?vue=capacitaire', async () => {
-    requete = { vue: 'capacitaire' }
-    const w = monter(PageRoadmap, {})
-    await flushPromises()
-    expect(w.findAll('[role="radio"]').map((r) => r.text())).toEqual(['Simplifiée', 'Dépendances'])
-    expect(lire.mock.calls.map((c) => String(c[0])).filter((c) => c.startsWith('capacitaire'))).toEqual([])
-    expect(w.text()).not.toMatch(/capacit|squad|plafond|nominal/i)
-  })
-  it('extension active : vue « Capacitaire » ; sa lecture rejoue la sélection affichée et l’année ; les filtres propres aux autres vues disparaissent', async () => {
-    actives = ['architecture', 'capacite']
-    const w = monter(PageRoadmap, {})
-    await flushPromises()
-    expect(w.findAll('[role="radio"]').map((r) => r.text())).toEqual(['Simplifiée', 'Dépendances', 'Capacitaire'])
-    expect(lire.mock.calls.map((c) => String(c[0])).filter((c) => c.startsWith('capacitaire'))).toEqual([])
-    expect(w.findAll('.entete select')).toHaveLength(4)
-    await w.findAll('[role="radio"]')[2]?.trigger('click')
-    await flushPromises()
-    expect(lire).toHaveBeenCalledWith('capacitaire/roadmap?selection=digital%3ASCN-001%2Cdata%3Asouhaite&annee=2027')
-    expect(w.text()).toContain('Règles de dimensionnement')
-    expect(w.text()).toContain('Lecture du capacitaire')
-    expect(w.text()).toContain('Ressources transverses')
-    expect(w.findAll('.entete select')).toHaveLength(1)
-    expect(w.text()).toContain('Exporter')
-  })
-  it('l’URL ouvre la vue capacitaire avec l’extension ; une erreur de lecture est dite', async () => {
-    actives = ['architecture', 'capacite']
-    requete = { vue: 'capacitaire' }
-    lire.mockImplementation(async (chemin: string) => {
-      if (chemin.startsWith('capacitaire')) throw new Error('indisponible')
-      return vueRoadmap()
-    })
-    const w = monter(PageRoadmap, {})
-    await flushPromises()
-    expect(w.find('[role="alert"]').text()).toContain('La vue capacitaire n\'a pas pu être lue.')
   })
 })

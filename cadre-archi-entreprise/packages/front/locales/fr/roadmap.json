@@ -1,8 +1,106 @@
 {
   "titre": "Roadmap",
-  "intro": "La roadmap se lit ici et se change dans la planification de chaque portefeuille.",
+  "titre_exercice": "Roadmap · exercice {annee}",
+  "lecture_seule": "Lecture seule",
+  "chargement": "Chargement de la roadmap",
+  "vue": {
+    "etiquette": "Vue de la roadmap",
+    "simple": "Simple",
+    "detaillee": "Détaillée",
+    "dependances": "Dépendances",
+    "capacitaire": "Capacitaire"
+  },
+  "exercice": "Exercice",
   "annee": "Fenêtre de 24 mois",
   "annee_valeur": "{debut} – {fin}",
+  "non_retenues": "Afficher les non retenues",
+  "non_retenues_masquees": "{n} non retenue masquée | {n} non retenues masquées",
+  "exporter": "Exporter :",
+  "exporter_simple": "PowerPoint (vision simple)",
+  "export_en_cours": "Export en cours…",
+  "export_fait": "Export prêt : {nom}",
+  "modifier_campagne": "Modifier dans la campagne →",
+  "sans_portefeuille": "Sans portefeuille",
+  "priorite": {
+    "p1": "Priorité 1",
+    "p2": "Priorité 2",
+    "p3": "Priorité 3"
+  },
+  "vide": "Aucune initiative datée à afficher.",
+  "hors_fenetre": "hors de la fenêtre",
+  "a_dater": {
+    "titre": "À dater",
+    "aide": "initiatives sans date de démarrage",
+    "souhaitee": "souhaitée {trimestre}",
+    "sans_souhait": "sans date souhaitée",
+    "ligne": "{id} {titre}, {portefeuille}, {date}"
+  },
+  "situation": {
+    "retenue": "retenue",
+    "projetee": "projetée",
+    "non_retenue": "non retenue"
+  },
+  "lot": {
+    "a_la_suite": "à la suite",
+    "avant_demarrage": "Avant le démarrage de l'initiative",
+    "suite_de": "À la suite de {lot}",
+    "sans_equipe": "Sans équipe"
+  },
+  "dependance": {
+    "badge": "{n} dépendance non tenue | {n} dépendances non tenues"
+  },
+  "legende": {
+    "retenue": "Retenue",
+    "projetee": "Projetée",
+    "non_retenue": "Non retenue",
+    "badge": "Dépendance non tenue",
+    "lot_date": "Lot daté",
+    "lot_suite": "Lot « à la suite »",
+    "lot_avant": "Lot avant le démarrage",
+    "badge_exemple": "1"
+  },
+  "tableau": {
+    "titre": "Tableau équivalent",
+    "aria": "Initiatives et lots de la roadmap",
+    "initiative": "Initiative",
+    "portefeuille": "Portefeuille",
+    "priorite": "Priorité",
+    "debut": "Début",
+    "fin": "Fin",
+    "situation": "Situation",
+    "lots": "Lots",
+    "aucun_lot": "—"
+  },
+  "metro": {
+    "etiquette": "Plan de métro des dépendances entre lots, par portefeuille et par trimestre",
+    "vide": "Aucun lot daté à relier.",
+    "tableau": "Tableau des dépendances",
+    "lot": "Lot",
+    "depend_de": "Dépend de",
+    "nature": "Nature",
+    "etat": "État",
+    "sans_cible": "—",
+    "nature_valeur": "{nature} · {criticite}",
+    "etat_tenue": "tenue",
+    "etat_non_tenue": "non tenue : démarre avant la fin",
+    "etat_classee": "classée par dérogation",
+    "etat_autre": "à surveiller",
+    "aria_point": "{noeud}, {titre}, du {debut} au {fin}",
+    "avant_demarrage": "avant le démarrage de l'initiative",
+    "non_tenu": "dépendance non tenue"
+  },
+  "capacitaire": {
+    "etp_titre": "ETP par trimestre",
+    "etp_aide": "repris de l'étape Planifier de la campagne, sans recalcul",
+    "equipes_titre": "Lots par équipe",
+    "equipes_aide": "nombre de lots en cours, sans charge",
+    "equipe": "Équipe",
+    "vide": "Aucun lot par équipe.",
+    "zero": "·"
+  },
+  "erreur": {
+    "export": "L'export a échoué."
+  },
   "composition": {
     "titre": "Composition",
     "aria": "Composition de la roadmap : un scénario par portefeuille",
@@ -17,136 +115,6 @@
     "officielle": "Roadmap officielle",
     "simulee": "Roadmap simulée",
     "non_arbitree": "Roadmap non arbitrée"
-  },
-  "vue": {
-    "etiquette": "Vue de la roadmap",
-    "simplifiee": "Simplifiée",
-    "dependances": "Dépendances"
-  },
-  "filtres": {
-    "etiquette": "Filtres",
-    "origine": "Origine",
-    "origine_toutes": "Origine : toutes",
-    "origine_une": "Origine : {origine}",
-    "maturite": "Maturité du chiffrage",
-    "maturite_toutes": "Maturité : toutes",
-    "maturite_une": "Maturité : {maturite}",
-    "affichees": "{affichees} initiative affichée sur {total} : les filtres ne changent pas la lecture de la roadmap. | {affichees} initiatives affichées sur {total} : les filtres ne changent pas la lecture de la roadmap.",
-    "priorite": "Priorité",
-    "priorite_toutes": "Priorité : toutes",
-    "priorite_une": "Priorité : {priorite}"
-  },
-  "maturite": {
-    "indicative": "indicative",
-    "macro": "macro",
-    "fermee": "fermée"
-  },
-  "actions": {
-    "comparer": "Comparer à un cliché",
-    "figer": "Figer un cliché",
-    "exporter": "Exporter pptx",
-    "export_en_cours": "Export en cours…",
-    "export_fait": "Export prêt : {nom}",
-    "motif": "Motif du cliché",
-    "valider": "Figer",
-    "annuler": "Annuler",
-    "cliche_fait": "Cliché {id} figé."
-  },
-  "bande": {
-    "scenario": "Scénario {titre}",
-    "souhaitees": "Dates souhaitées",
-    "initiatives": "Dates des initiatives",
-    "non_arbitre": "non arbitré",
-    "planification": "Ouvrir la planification",
-    "hors_fenetre": "{n} initiative(s) hors de la fenêtre : changez l'année pour la voir.",
-    "vide": "Aucune initiative placée",
-    "aria": "Bande du portefeuille {portefeuille}"
-  },
-  "legende": {
-    "titre": "Origines",
-    "pointille": "Pointillé : dates souhaitées, non arbitrées",
-    "nontenu": "dépendance entre portefeuilles non tenue",
-    "adherence": "adhérence",
-    "porte_franchie": "porte franchie",
-    "porte_prevue": "porte prévue",
-    "porte": "porte {porte}",
-    "ici": "vous êtes ici"
-  },
-  "barre": {
-    "etiquette": "{titre}, du {debut} au {fin}, maturité du chiffrage {maturite}",
-    "pointille": "dates souhaitées, non arbitrées",
-    "non_tenu_rouge": "dépendance bloquante non tenue entre portefeuilles",
-    "non_tenu_orange": "dépendance souhaitable non tenue entre portefeuilles",
-    "adherence": "adhérence avec une initiative qui se chevauche",
-    "porte_franchie": "porte {porte} franchie le {date}",
-    "porte_prevue": "porte {porte} prévue le {date}",
-    "porte_hors_fenetre": "{porte} hors de la fenêtre",
-    "reste": "reste à découper : {n} trimestre(s)",
-    "reste_court": "reste {n} T"
-  },
-  "lecture": {
-    "titre": "Lecture de la roadmap",
-    "dependances": "Lecture des dépendances"
-  },
-  "etat_vide": {
-    "titre": "Rien à afficher",
-    "texte": "Aucune initiative n'est placée dans un scénario ni munie d'une date souhaitée."
-  },
-  "metro": {
-    "etiquette": "Plan des dépendances entre portefeuilles",
-    "legende": "Portefeuilles",
-    "non_tenue": "correspondance non tenue",
-    "tenue": "correspondance tenue",
-    "tenable": "date tenable",
-    "masquees": "{n} initiatives sans dépendance masquées",
-    "masquees_une": "{n} initiative sans dépendance masquée",
-    "afficher": "afficher",
-    "masquer": "masquer",
-    "ecart": "écart −{mois} mois : démarre avant la fin de {fournit}",
-    "ecart_court": "−{mois} mois",
-    "tenable_le": "tenable : {trimestre}",
-    "marge": "marge +{mois} mois",
-    "noeud": "nœud ×{n}",
-    "adherence": "adhérence",
-    "vide": "Aucune correspondance entre portefeuilles : rien à relier.",
-    "livraison": "livraison {trimestre}",
-    "demarrage": "démarrage {trimestre}",
-    "ruban": "écart −{mois} mois : démarre avant la fin de {fournit}",
-    "ruban_classee": "écart classé par dérogation",
-    "troncon": "{titre}, du {debut} au {fin}",
-    "correspondance_tenue": "Correspondance tenue : {attend} attend {fournit}, marge {mois} mois",
-    "correspondance_non_tenue": "Correspondance non tenue : {attend} attend {fournit}, écart {mois} mois, tenable au {tenable}",
-    "correspondance_autre": "Correspondance : {attend} attend {fournit}",
-    "adherence_etiquette": "adhérence",
-    "noeud_aria": "Nœud : {n} correspondances et adhérences"
-  },
-  "correspondances": {
-    "titre": "Correspondances",
-    "fournit": "Fournit",
-    "attend": "Attend",
-    "nature": "Nature",
-    "ecart": "Écart",
-    "vide": "Aucune correspondance entre portefeuilles.",
-    "nature_valeur": "{nature} · {criticite}",
-    "tenue": "+{mois} mois",
-    "non_tenue": "−{mois} mois",
-    "classee": "classée",
-    "a_surveiller": "à surveiller",
-    "inconnu": "—",
-    "action": "Arbitrage",
-    "aria_tableau": "Correspondances entre portefeuilles"
-  },
-  "flux": {
-    "titre": "Flux entre portefeuilles",
-    "entete": "fournit ↓ attend →",
-    "vide": "Aucun flux.",
-    "cellule_non_tenue": "{n} ✕",
-    "cellule_tenue": "{n} ✓",
-    "cellule_autre": "{n}",
-    "zero": "0",
-    "diagonale": "—",
-    "fournit": "Fournit",
-    "attend": "Attend"
   },
   "insight": {
     "initiatives": "{n} initiative sur {portefeuilles} portefeuilles | {n} initiatives sur {portefeuilles} portefeuilles",
@@ -169,5 +137,8 @@
   "glyphe": {
     "nontenu": "⛓",
     "adherence": "⚠"
+  },
+  "bande": {
+    "aria": "Bande du portefeuille {portefeuille}"
   }
 }
