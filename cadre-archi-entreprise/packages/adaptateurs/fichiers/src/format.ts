@@ -70,14 +70,22 @@ const sansCadence = (entete: Record<string, unknown>): Record<string, unknown> =
   return { ...entete, portefeuilles: portefeuilles.map((p: unknown) => (p !== null && typeof p === 'object' && 'cadence' in p ? sans(p, (k) => k === 'cadence') : p)) }
 }
 
+/** `wsjf` d'une initiative d'avant l'échelle sur 5 (sans `effet_levier`), ou `null`. */
+const wsjfAncien = (entete: Record<string, unknown>): Record<string, unknown> | null => {
+  const wsjf = entete['wsjf']
+  if (entete['type'] !== 'initiative' || wsjf === null || typeof wsjf !== 'object' || Array.isArray(wsjf) || 'effetLevier' in wsjf) return null
+  return wsjf as Record<string, unknown>
+}
+
 /**
  * UX-E08-F01 (LLD V1-4) : un `wsjf` sans `effet_levier` est d'avant l'échelle sur 5 ; ses trois notes du coût du retard sont lues sur 5
- * (5 → 4, 8 → 5). Une version archivée reste lisible ; le fichier n'est pas réécrit ici : l'étape `valeur_sur_5` le fait, journalisée.
+ * (5 → 4, 8 → 5). Une version archivée reste lisible ; le fichier est réécrit par la migration (`valeur_sur_5`) ou par toute écriture
+ * suivante. Une note hors de l'ancienne échelle est refusée par `analyser`, comme par la migration.
  */
 const sansAncienneEchelle = (entete: Record<string, unknown>): Record<string, unknown> => {
-  const wsjf = entete['wsjf']
-  if (wsjf === null || typeof wsjf !== 'object' || Array.isArray(wsjf) || 'effetLevier' in wsjf) return entete
-  return { ...entete, wsjf: wsjfDepuisAncienneEchelle(wsjf as Record<string, unknown>) }
+  const ancien = wsjfAncien(entete)
+  const surCinq = ancien === null ? null : wsjfDepuisAncienneEchelle(ancien)
+  return surCinq === null ? entete : { ...entete, wsjf: surCinq }
 }
 
 const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
@@ -110,7 +118,10 @@ export const analyser = (texte: string): Result<Objet, string> => {
     return err(`YAML invalide : ${e instanceof Error ? e.message : String(e)}`)
   }
   if (entete === null || typeof entete !== 'object' || Array.isArray(entete)) return err('en-tête vide ou invalide')
-  const r = Objet.safeParse({ ...tolerer(versCamelCase(entete) as Record<string, unknown>), corps })
+  const camel = versCamelCase(entete) as Record<string, unknown>
+  const ancien = wsjfAncien(camel)
+  if (ancien !== null && wsjfDepuisAncienneEchelle(ancien) === null) return err('wsjf : note hors de l\'ancienne échelle (1, 2, 3, 5, 8)')
+  const r = Objet.safeParse({ ...tolerer(camel), corps })
   if (!r.success) {
     const p = r.error.issues[0]
     return err(`${p?.path.join('.') ?? ''} : ${p?.message ?? 'invalide'}`)

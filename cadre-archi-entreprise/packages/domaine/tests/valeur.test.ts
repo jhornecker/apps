@@ -66,9 +66,8 @@ describe('passage de l\'échelle 1, 2, 3, 5, 8 à 1..5 (RG-VAL-08)', () => {
     expect(wsjfDepuisAncienneEchelle({ valeurMetier: 8, urgence: 5, reductionRisque: 3, taille: 8 })).toEqual({ valeurMetier: 5, urgence: 4, reductionRisque: 3, taille: 8, effetLevier: null })
     expect(Wsjf.safeParse(wsjfDepuisAncienneEchelle({ valeurMetier: 8, urgence: null, reductionRisque: 1, taille: 5 })).success).toBe(true)
   })
-  it('une valeur hors de l\'ancienne échelle est laissée : le schéma la refuse', () => {
-    const lu = wsjfDepuisAncienneEchelle({ valeurMetier: 4, urgence: 5, reductionRisque: 3, taille: 3 })
-    expect(lu['valeurMetier']).toBe(4)
-    expect(Wsjf.safeParse({ ...lu, valeurMetier: 7 }).success).toBe(false)
+  it('une note hors de l\'ancienne échelle (4, 7) : refusée (null), comme par la migration', () => {
+    expect(wsjfDepuisAncienneEchelle({ valeurMetier: 4, urgence: 5, reductionRisque: 3, taille: 3 })).toBeNull()
+    expect(wsjfDepuisAncienneEchelle({ valeurMetier: 1, urgence: 7, reductionRisque: null, taille: 3 })).toBeNull()
   })
 })

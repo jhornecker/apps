@@ -211,14 +211,16 @@ export const noteSurCinq = (ancienne: unknown): NoteValeur | null | undefined =>
 }
 
 /**
- * En-tête `wsjf` d'avant l'échelle sur 5 (clés camelCase, sans `effetLevier`) → notes sur 5 et `effetLevier: null`. Une valeur hors de
- * l'ancienne échelle est laissée telle quelle : le schéma la refusera. Sert la lecture tolérante et la migration.
+ * En-tête `wsjf` d'avant l'échelle sur 5 (clés camelCase, sans `effetLevier`) → notes sur 5 et `effetLevier: null`. `null` quand une note
+ * du coût du retard est hors de l'ancienne échelle (un 4, par exemple) : le fichier est refusé, comme par la migration (`note_hors_echelle`).
+ * Sert la lecture tolérante et la migration.
  */
-export const wsjfDepuisAncienneEchelle = (brut: Readonly<Record<string, unknown>>): Record<string, unknown> => {
+export const wsjfDepuisAncienneEchelle = (brut: Readonly<Record<string, unknown>>): Record<string, unknown> | null => {
   const migre: Record<string, unknown> = { ...brut }
   for (const axe of AXES_ANCIENNE_ECHELLE) {
     const n = noteSurCinq(brut[axe])
-    if (n !== undefined) migre[axe] = n
+    if (n === undefined) return null
+    migre[axe] = n
   }
   return { ...migre, effetLevier: null }
 }
