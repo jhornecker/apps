@@ -4,24 +4,18 @@ import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
 import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
 import OngletBudget from '~/components/budget/OngletBudget.vue'
-import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
-import CarteValeur from '~/components/fiches/CarteValeur.vue'
-import ArbreLiens from '~/components/fiches/ArbreLiens.vue'
-import { SEUIL_ARBRE } from '~/utils/environnement'
-import ScoreCardInitiative from '~/components/fiches/ScoreCardInitiative.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
 import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
-import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
-import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import { estOrphelineBrute } from '~/utils/capacites'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
 import OngletNotation from '~/components/notation/OngletNotation.vue'
-import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
+import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
+import { ongletDeUrl, ongletsFiche } from '~/utils/fiches/onglets'
 
 /** Fiche générique : le contenu vient de la configuration d'affichage du type, jamais d'un écran codé à la main. */
 const { t } = useI18n()
@@ -30,17 +24,10 @@ const api = useApi()
 const id = computed(() => String(route.params['id']))
 const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('chargement')
 const fiche = ref<FicheVue | undefined>(undefined)
-// `?onglet=budget` : lien « chiffrer » de l'étape Arbitrer (UX-E04-F17) et lien de la fiche latérale (F20), ouverts dans un nouvel onglet.
-// `?onglet=notation` : liens « Noter » de la carte TIME et du parc (UX-E10-F08, F09).
-const ONGLETS_URL = ['budget', 'notation'] as const
-const ongletUrl = (): string => {
-  const q = route.query['onglet']
-  return typeof q === 'string' && (ONGLETS_URL as readonly string[]).includes(q) ? q : 'synthese'
-}
+const ongletUrl = (): string => ongletDeUrl(route.query['onglet'])
 const onglet = ref(ongletUrl())
 /** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
 const edition = ref(false)
-const formater = useFormatChamp()
 const { active: extensionActive, charger: chargerExtensions } = useExtensions()
 onMounted(chargerExtensions)
 
@@ -94,17 +81,7 @@ const parentCapacite = computed<ParentCapacite | undefined>(() => {
 /** Une capacité métier n'a pas d'enfants possibles : pas de section ; les autres niveaux ont toujours la leur, vide ou non. */
 const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niveauEnfant(parentCapacite.value.niveau) !== null)
 
-const onglets = computed(() => [
-  { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
-  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'planning', libelle: t('fiche.onglet.planning') }, ...(extensionActive('budget') ? [{ cle: 'budget', libelle: t('fiche.onglet.budget') }] : []), { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
-  ...(fiche.value?.type === 'application' ? [{ cle: 'notation', libelle: t('fiche.onglet.notation') }] : []),
-  ...(fiche.value?.type === 'scenario' ? [{ cle: 'placements', libelle: t('fiche.onglet.placements'), compteur: Array.isArray(fiche.value.brut['placements']) ? fiche.value.brut['placements'].length : 0 }] : []),
-  ...(fiche.value?.type === 'instance' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
-  ...(fiche.value?.type === 'decision' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
-  { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche.value?.commentaires.length ?? 0 },
-  { cle: 'documents', libelle: t('fiche.onglet.documents'), compteur: fiche.value?.piecesJointes.length ?? 0 },
-  { cle: 'historique', libelle: t('fiche.onglet.historique') },
-])
+const onglets = computed(() => ongletsFiche(fiche.value, t, extensionActive('budget')))
 const type = computed(() => typeDeId(id.value))
 </script>
 
@@ -159,110 +136,18 @@ const type = computed(() => typeDeId(id.value))
       :onglets="onglets"
       :etiquette="t('fiche.onglets')"
     >
-      <div
+      <SyntheseFiche
         v-if="onglet === 'synthese'"
-        class="synthese"
-      >
-        <FormulaireEdition
-          v-if="edition"
-          :fiche="fiche"
-          @annule="edition = false"
-          @enregistre="edition = false; charger()"
-        />
-        <ScoreCardInitiative
-          v-if="!edition && fiche.type === 'initiative'"
-          :fiche="fiche"
-          @ouvrir="onglet = $event"
-        />
-        <SyntheseNotation
-          v-if="!edition && fiche.type === 'application'"
-          :id="fiche.id"
-          :version="fiche.empreinte"
-          @noter="onglet = 'notation'"
-        />
-        <AlertesRattachement
-          v-if="!edition && fiche.type === 'initiative'"
-          :id="fiche.id"
-          :empreinte="fiche.empreinte ?? undefined"
-        />
-        <AlertesDecision
-          v-if="!edition && fiche.type === 'decision'"
-          :id="fiche.id"
-          :empreinte="fiche.empreinte ?? undefined"
-        />
-        <BlocArbitrage
-          v-if="!edition && fiche.type === 'decision' && fiche.brut['arbitrage']"
-          :arbitrage="fiche.brut['arbitrage'] as never"
-        />
-        <DifferentielArbitrage
-          v-if="!edition && fiche.type === 'decision' && extensionActive('budget') && fiche.brut['arbitrageBudgetaire']"
-          :arbitrage="fiche.brut['arbitrageBudgetaire'] as never"
-        />
-        <Carte
-          v-if="!edition && fiche.corps"
-          :titre="t('fiche.synthese.corps')"
-        >
-          <Markdown :source="fiche.corps" />
-        </Carte>
-        <div
-          :class="fiche.type === 'initiative' ? 'deuxcol' : ''"
-          class="bloc"
-        >
-          <Carte
-            v-if="!edition && fiche.attributs.length > 0"
-            :titre="t('fiche.synthese.attributs')"
-          >
-            <dl class="attributs">
-              <template
-                v-for="a in fiche.attributs"
-                :key="a.cle"
-              >
-                <dt>{{ t(`fiche.champ.${a.cle}`) }}</dt>
-                <dd>
-                  <TexteAvecIds
-                    v-if="a.format === 'texte'"
-                    :texte="formater(a)"
-                  />
-                  <template v-else>
-                    {{ formater(a) }}
-                  </template>
-                </dd>
-              </template>
-            </dl>
-          </Carte>
-          <CarteValeur
-            v-if="!edition && fiche.type === 'initiative'"
-            :valeur="fiche.brut['valeur'] as never"
-          />
-        </div>
-        <EnfantsCapacite
-          v-if="!edition && enfantsVisibles && parentCapacite"
-          :parent="parentCapacite"
-          :enfants="fiche.hierarchie?.enfants ?? []"
-          @change="charger"
-        />
-        <ArbreLiens
-          v-if="!edition && fiche.sections.length >= SEUIL_ARBRE"
-          :fiche="fiche"
-          @change="charger"
-          @ouvrir="onglet = $event"
-        />
-        <SectionLiens
-          v-for="s in fiche.sections.length >= SEUIL_ARBRE ? [] : fiche.sections"
-          :key="s.cle"
-          :section="s"
-          :id-objet="fiche.id"
-          @change="charger"
-        />
-        <BlocJurisprudence
-          v-if="!edition && (fiche.type === 'regle' || fiche.type === 'decision')"
-          :id="fiche.id"
-        />
-        <CitePar
-          :groupes="fiche.citePar"
-          @change="charger"
-        />
-      </div>
+        :fiche="fiche"
+        :edition="edition"
+        :budget="extensionActive('budget')"
+        :parent-capacite="parentCapacite"
+        :enfants-visibles="enfantsVisibles"
+        @change="charger"
+        @ouvrir="onglet = $event"
+        @annule="edition = false"
+        @enregistre="edition = false; charger()"
+      />
       <BlocJurisprudence
         v-else-if="onglet === 'decisions' && fiche.type === 'initiative'"
         :id="fiche.id"
@@ -339,10 +224,4 @@ const type = computed(() => typeDeId(id.value))
 
 <style scoped>
 .fiche { display: grid; gap: 1.25rem; }
-.synthese { display: grid; gap: 1.25rem; }
-.bloc { display: grid; gap: 1.25rem; }
-.deuxcol { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
-.attributs { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 0.5rem 1.5rem; margin: 0; }
-dt { color: var(--texte-secondaire); }
-dd { margin: 0; overflow-wrap: anywhere; }
 </style>

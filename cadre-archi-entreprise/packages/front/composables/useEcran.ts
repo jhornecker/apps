@@ -1,8 +1,9 @@
 import type { ElementFil } from '~/utils/menu'
 
-type Ecran = { titre?: string; fil?: readonly ElementFil[] }
+/** `sousTitre` : une ligne discrète à côté du titre (compteurs de la carte TIME, maquette 02). */
+type Ecran = { titre?: string; fil?: readonly ElementFil[]; sousTitre?: string }
 
-/** Titre et fil d'Ariane de l'écran courant : la page les pose, la barre haute les affiche. Remis à zéro à chaque navigation. */
+/** Titre, sous-titre et fil d'Ariane de l'écran courant : la page les pose, la barre haute les affiche. Remis à zéro à chaque navigation. */
 export const useEcran = () => {
   const ecran = useState<Ecran>('ecran', () => ({}))
   return ecran

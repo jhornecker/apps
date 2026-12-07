@@ -33,7 +33,7 @@ const vues = computed(() => [{ cle: 'carte', libelle: t('notation.carte.vue_cart
       />
       <ListeObjets rubrique="applications" />
       <p class="note-adr">
-        {{ t('matrice_time.note_adr') }}
+        {{ t('notation.carte.note_adr') }}
       </p>
     </div>
   </div>

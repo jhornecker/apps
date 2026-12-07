@@ -4,9 +4,10 @@ import { NIVEAUX_CRITERE, type ApercuNotation, type Axe, type CritereSaisi, type
 
 /**
  * Brouillon de l'onglet Notation (UX-E10-F08, LLD N9-7) : la saisie reste locale ; chaque changement relance l'aperçu serveur
- * (`GET applications/:id/notation/apercu`, sans écriture), le dernier appel gagne. « Enregistrer » enchaîne les commandes existantes
- * (criticité, critères, note de l'architecte, avis par famille, notes retenues) dans cet ordre : la note retenue se revalide sur les
- * critères enregistrés. Le front ne calcule rien : notes, options, choix, TIME et priorité viennent de l'aperçu.
+ * (`GET applications/:id/notation/apercu`, sans écriture), le dernier appel gagne. « Enregistrer » envoie toute la saisie en une seule
+ * commande (`noterApplication`, audit L4 M2) : le serveur revalide tout, calcule la proposée sur les critères envoyés et écrit une fois,
+ * ou rien. Tant qu'un aperçu est attendu ou en erreur, `apercuAJour` est faux (le bouton reste désactivé) ; un clic qui arrive avant
+ * l'aperçu l'attend d'abord (M1). Le front ne calcule rien : notes, options, choix, TIME et priorité viennent du serveur.
  */
 export type Brouillon = {
   criticite: Criticite
@@ -57,6 +58,9 @@ export const useNotationBrouillon = (lu: Ref<OngletNotationApi | null>) => {
   const enregistrement = useEnvoi()
   let numero = 0
   let minuteur: ReturnType<typeof setTimeout> | undefined
+  /** Un aperçu est programmé ou en cours : l'affiché ne suit pas encore la saisie. */
+  const attendu = ref(false)
+  const apercuAJour = computed(() => !attendu.value && erreurApercu.value === '')
 
   const reinitialiser = (): void => {
     const l = lu.value
@@ -65,6 +69,7 @@ export const useNotationBrouillon = (lu: Ref<OngletNotationApi | null>) => {
     initial.value = JSON.stringify(brouillonDe(l))
     apercu.value = l.apercu
     erreurApercu.value = ''
+    attendu.value = false
   }
   watch(lu, reinitialiser, { immediate: true })
   const modifie = computed(() => initial.value !== '' && JSON.stringify(brouillon) !== initial.value)
@@ -81,54 +86,53 @@ export const useNotationBrouillon = (lu: Ref<OngletNotationApi | null>) => {
       erreurApercu.value = ''
     } catch (e) {
       if (moi === numero) direApercu(e)
+    } finally {
+      if (moi === numero) attendu.value = false
     }
   }
   watch(() => JSON.stringify(brouillon), () => {
     if (!modifie.value) {
       if (lu.value !== null) apercu.value = lu.value.apercu
+      clearTimeout(minuteur)
       numero += 1
+      attendu.value = false
+      erreurApercu.value = ''
       return
     }
     clearTimeout(minuteur)
+    attendu.value = true
     minuteur = setTimeout(() => void relancer(), DELAI_APERCU)
   })
   onBeforeUnmount(() => clearTimeout(minuteur))
 
-  /** Enchaîne les commandes de ce qui a changé ; rend `true` si tout est écrit. */
-  const enregistrer = async (): Promise<boolean> => {
-    const l = lu.value
-    const a = apercu.value
-    if (l === null || a === null) return false
-    const avant = brouillonDe(l)
-    const id = l.application.id
-    return enregistrement.executer(async () => {
-      if (brouillon.criticite !== avant.criticite) await api.ecrire('commandes/mettreAJourApplication', 'POST', { id, criticite: brouillon.criticite })
-      const criteres = Object.fromEntries(CRITERES.filter((c) => brouillon.criteres[c] !== avant.criteres[c]).map((c) => [c, brouillon.criteres[c] === '' ? null : brouillon.criteres[c]]))
-      const utilisateurs = brouillon.utilisateurs.replace(ESPACES, '')
-      const changeUtilisateurs = utilisateurs !== avant.utilisateurs
-      if (Object.keys(criteres).length > 0 || changeUtilisateurs) {
-        await api.ecrire('commandes/renseignerCriteres', 'POST', { id, ...(Object.keys(criteres).length > 0 ? { criteres } : {}), ...(changeUtilisateurs ? { nombreUtilisateurs: utilisateurs === '' ? null : Number(utilisateurs) } : {}) })
-      }
-      if (brouillon.architecte !== avant.architecte) {
-        await api.ecrire('commandes/noterArchitecture', 'POST', { id, note: brouillon.architecte === '' ? null : Number(brouillon.architecte), commentaire: l.architecture.architecte?.commentaire ?? null })
-      }
-      const avis = Object.keys(brouillon.familles).filter((c) => brouillon.familles[c] !== avant.familles[c]).map((cible) => ({ cible, avis: brouillon.familles[cible] === '' ? null : brouillon.familles[cible] }))
-      if (avis.length > 0) await api.ecrire('commandes/evaluerFamilles', 'POST', { id, avis })
-      const retenues: Partial<Record<Axe, unknown>> = {}
-      for (const axe of ['sante', 'adequation'] as const) {
-        const choix = a[axe].choix
-        const lue = l.notation[axe]
-        const change = brouillon[axe] !== avant[axe] || brouillon.motifs[axe] !== avant.motifs[axe] || choix?.note !== (lue.retenue ?? undefined) || choix?.mode !== (lue.mode ?? undefined)
-        if (!change) continue
-        if (choix === null) {
-          if (lue.retenue !== null) retenues[axe] = null
-          continue
-        }
-        retenues[axe] = { mode: choix.mode, ...(choix.mode === 'proposee' ? {} : { note: choix.note }), motif: choix.mode === 'forcee' && brouillon.motifs[axe].trim() !== '' ? brouillon.motifs[axe].trim() : null }
-      }
-      if (Object.keys(retenues).length > 0) await api.ecrire('commandes/retenirNotes', 'POST', { id, ...retenues })
-    })
+  /** Corps de `noterApplication` : toute la saisie ; le serveur ne réécrit que ce qui change et garde la trace du reste. */
+  const corps = (id: string) => {
+    const utilisateurs = brouillon.utilisateurs.replace(ESPACES, '')
+    const familles = Object.entries(brouillon.familles).map(([cible, avis]) => ({ cible, avis: avis === '' ? null : avis }))
+    const axe = (a: Axe) => ({ choix: brouillon[a] === '' ? null : brouillon[a], motif: brouillon.motifs[a].trim() === '' ? null : brouillon.motifs[a].trim() })
+    return {
+      id,
+      criticite: brouillon.criticite,
+      nombreUtilisateurs: utilisateurs === '' ? null : Number(utilisateurs),
+      criteres: Object.fromEntries(CRITERES.map((c) => [c, brouillon.criteres[c] === '' ? null : brouillon.criteres[c]])),
+      architecte: brouillon.architecte === '' ? null : Number(brouillon.architecte),
+      ...(familles.length > 0 ? { familles } : {}),
+      sante: axe('sante'),
+      adequation: axe('adequation'),
+    }
   }
 
-  return { brouillon, apercu, modifie, erreurApercu, enregistrer, annuler: reinitialiser, envoi: enregistrement.envoi, erreur: enregistrement.erreur }
+  /** Attend l'aperçu de la saisie en cours (M1), puis envoie une seule commande ; rend `true` si elle est écrite. */
+  const enregistrer = async (): Promise<boolean> => {
+    const l = lu.value
+    if (l === null) return false
+    if (attendu.value) {
+      clearTimeout(minuteur)
+      await relancer()
+    }
+    if (!apercuAJour.value) return false
+    return enregistrement.executer(() => api.ecrire('commandes/noterApplication', 'POST', corps(l.application.id)))
+  }
+
+  return { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler: reinitialiser, envoi: enregistrement.envoi, erreur: enregistrement.erreur }
 }

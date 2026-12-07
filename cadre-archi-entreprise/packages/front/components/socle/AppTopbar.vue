@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { ElementFil } from '~/utils/menu'
 
 /** Barre haute : fil d'Ariane et titre, recherche globale, thème, utilisateur et rôle. */
-defineProps<{ titre: string; fil?: readonly ElementFil[] }>()
+defineProps<{ titre: string; fil?: readonly ElementFil[]; sousTitre?: string | undefined }>()
 const { t } = useI18n()
 const { etat, deconnecter } = useSession()
 const { basculer: pleinEcran } = usePleinEcran()
@@ -84,6 +84,10 @@ const roleLibelle = computed(() => {
       <h1 class="titre">
         {{ titre }}
       </h1>
+      <span
+        v-if="sousTitre"
+        class="sous-titre"
+      >{{ sousTitre }}</span>
     </div>
     <RechercheGlobale />
     <button
@@ -189,6 +193,7 @@ const roleLibelle = computed(() => {
 .fil { color: var(--texte-secondaire); white-space: nowrap; }
 .fil a { color: inherit; text-decoration: none; }
 .titre { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sous-titre { min-width: 0; overflow: hidden; color: var(--texte-secondaire); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
 .utilisateur { position: relative; display: flex; align-items: center; gap: 0.6rem; }
 .compte { display: flex; align-items: center; gap: 0.6rem; background: none; border: 0; padding: 0.25rem; border-radius: 0.5rem; cursor: pointer; color: inherit; font: inherit; }
 .compte:focus-visible, .connexion:focus-visible, .deconnexion:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }

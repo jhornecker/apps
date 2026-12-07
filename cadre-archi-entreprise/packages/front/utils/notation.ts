@@ -16,6 +16,8 @@ export type Geste = { permis: boolean; raison: 'role' | 'a_venir' | null }
 export type OptionRetenue = { valeur: string; note: number; mode: ModeNote }
 export type Trace = { provenance: Provenance; par: string; le: string }
 export type SignalRevue = { motif: string; ref: string | null; le: string }
+/** Signal prêt à afficher : technologie et version en clair, fin retenue et mois qui restent (calculés par le serveur). */
+export type SignalEcran = SignalRevue & { objet: string | null; fin: string | null; dansMois: number | null }
 export type Marques = { placeeALaMain: boolean; forcee: boolean; sansMotif: boolean }
 export type TimeLigne = { propose: CodeTime | null; decide: CodeTime | null; ecart: boolean }
 export type Proposition = { note: number | null; moyenne: number | null; comptes: { critere: string; valeur: number }[]; plafonnee: boolean; criteresAuPlusBas: string[] }
@@ -24,10 +26,13 @@ export type AxeNotation = {
   proposition: Proposition
   retenue: number | null
   mode: ModeNote | null
+  implicite: boolean
   motif: string | null
+  proposeeAuGeste: number | null
   provenance: Provenance | null
   par: string | null
   le: string | null
+  nouvelleProposition: number | null
 }
 
 export type NotationApplication = {
@@ -39,9 +44,14 @@ export type NotationApplication = {
   time: TimeLigne & { justification: string | null }
   marques: Marques
   prioriteRefonte: Priorite | null
-  finDeSupport: { le: string | null; atteinte: boolean; ref: string | null; niveau: NiveauFin } | null
-  revue: { statut: 'a_noter' | 'a_jour' | 'a_revoir'; aRevoir: boolean; revueLe: string | null; prochaineRevue: string | null; motifs: SignalRevue[] }
-  seuils: { horizonFinSupportMois: number; delaiRevueMois: number }
+  finDeSupport: { le: string | null; atteinte: boolean; connueLe: string | null; ref: string | null; source: 'technologie' | 'repli'; niveau: NiveauFin } | null
+  revue: { statut: 'a_noter' | 'a_jour' | 'a_revoir'; aRevoir: boolean; revueLe: string | null; revueImplicite: boolean; prochaineRevue: string | null; motifs: SignalRevue[] }
+  seuils: {
+    prioriteRefonte: { adequationMax: number; utilisateursHaute: number; utilisateursMoyenne: number }
+    horizonFinSupportMois: number
+    delaiRevueMois: number
+    synchronisationAuto: boolean
+  }
 }
 
 export type AxeApercu = { proposition: Proposition; options: OptionRetenue[]; choix: { mode: ModeNote; note: number } | null; motifDemande: boolean }
@@ -49,7 +59,7 @@ export type ApercuNotation = {
   sante: AxeApercu
   adequation: AxeApercu
   architecture: { note: number | null; niveau: 'architecte' | 'familles' | 'regles' | null }
-  finDeSupport: { niveau: NiveauFin; le: string | null; ref: string | null } | null
+  finDeSupport: { niveau: NiveauFin; le: string | null; ref: string | null; objet: string | null } | null
   time: TimeLigne
   prioriteRefonte: Priorite | null
 }
@@ -62,12 +72,14 @@ export type TechnologieUtilisee = {
 }
 
 export type ArchitectureApi = {
+  application: string
   note: number | null
   niveau: 'architecte' | 'familles' | 'regles' | null
   architecte: { note: number; commentaire: string | null; provenance: Provenance; par: string; le: string } | null
   familles: { note: number; avis: { cible: string; avis: string; par: string; le: string }[] } | null
   regles: { note: number; evaluation: string; valideeLe: string; conformes: number; ecarts: number; comptees: number } | null
   cibles: string[]
+  comptesParFamille: { famille: string; conformes: number; ecarts: number; aConfirmer: number; nonApplicables: number }[]
   evaluation: { id: string; titre: string; valideeLe: string } | null
 }
 
@@ -77,11 +89,13 @@ export type OngletNotationApi = {
   apercu: ApercuNotation
   choix: { sante: string | null; adequation: string | null }
   technologies: TechnologieUtilisee[]
+  ajoutables: { technologie: string; titre: string; versions: string[] }[]
+  signaux: SignalEcran[]
   architecture: ArchitectureApi
   gestes: { noter: Geste; revue: Geste; architecture: Geste; technologies: Geste; assistant: Geste }
 }
 
-export type SyntheseNotationApi = { notation: NotationApplication; decisionTime: { id: string; le: string } | null; noter: Geste }
+export type SyntheseNotationApi = { notation: NotationApplication; decisionTime: { id: string; le: string } | null; signaux: SignalEcran[]; noter: Geste }
 
 export type AxeParc = { retenue: number | null; mode: ModeNote | null; motif: string | null; proposee: number | null; options: OptionRetenue[] }
 export type LigneParc = {
@@ -94,11 +108,11 @@ export type LigneParc = {
   time: TimeLigne
   marques: Marques
   prioriteRefonte: Priorite | null
-  revue: { statut: 'a_noter' | 'a_jour' | 'a_revoir'; motifs: SignalRevue[] }
+  revue: { statut: 'a_noter' | 'a_jour' | 'a_revoir'; motifs: SignalEcran[] }
   modifiable: boolean
 }
 export type NotationParcApi = {
-  compteurs: { applications: number; placees: number; sansNoteNiTime: number; aRevoir: number; propositions: number }
+  compteurs: { applications: number; placees: number; sansNote: number; aRevoir: number; propositions: number }
   tri: { cle: string; sens: 'asc' | 'desc' } | null
   lignes: LigneParc[]
   gestes: { exporter: Geste; importer: Geste; assistant: Geste }
@@ -127,7 +141,7 @@ export type CarteTimeApi = {
   points: PointCarte[]
   priorites: (Ref & { utilisateurs: number | null; adequation: number; priorite: Priorite; propose: CodeTime | null })[]
   nonPlacees: (Ref & { manques: { axe: Axe; proposee: number | null }[]; decide: CodeTime | null })[]
-  aRevoir: (Ref & { motif: SignalRevue })[]
+  aRevoir: (Ref & { motif: SignalEcran })[]
   ecarts: (Ref & { propose: CodeTime; decide: CodeTime; justification: string | null })[]
   legende: { tailles: { utilisateurs: number; rayon: number }[]; tranches: { code: Tranche; de: number | null; a: number | null }[] }
   filtres: { domaines: string[]; domaine: string | null; criticite: Criticite | null }

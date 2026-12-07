@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NoteSynthese from '~/components/notation/NoteSynthese.vue'
 import { useFormat } from '~/composables/useFormat'
+import { useSignalRevue } from '~/composables/useSignalRevue'
 import { COULEUR_PRIORITE, COULEUR_TIME, type SyntheseNotationApi } from '~/utils/notation'
 
 /**
@@ -13,6 +14,7 @@ const props = defineProps<{ id: string; version?: string | null }>()
 const emit = defineEmits<{ noter: [] }>()
 const { t, n } = useI18n()
 const { date } = useFormat()
+const { texteSignal } = useSignalRevue()
 const api = useApi()
 const lue = ref<SyntheseNotationApi | null>(null)
 const erreur = ref(false)
@@ -64,11 +66,11 @@ watch(() => [props.id, props.version], () => void charger())
           class="discret"
         >{{ t('notation.synthese.priorite_texte', { adequation: lue.notation.adequation.retenue }) }}</span>
         <p
-          v-for="s in lue.notation.revue.aRevoir ? lue.notation.revue.motifs : []"
+          v-for="s in lue.notation.revue.aRevoir ? lue.signaux : []"
           :key="`${s.motif}-${s.ref}`"
           class="revoir"
         >
-          {{ t('notation.onglet.revue_a_revoir', { motif: t(`notation.revue.signal.${s.motif}`, { ref: s.ref ?? '', le: date(s.le) }) }) }}
+          {{ t('notation.onglet.revue_a_revoir', { motif: texteSignal(s) }) }}
         </p>
         <span
           v-if="lue.notation.revue.prochaineRevue"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import CarteTimeSvg from '~/components/notation/CarteTimeSvg.vue'
@@ -19,6 +19,7 @@ const carte = ref<CarteTimeApi | null>(null)
 const domaine = ref('')
 const criticite = ref('')
 const mode = ref<'criticite' | 'fin'>('criticite')
+const echelle = ref(1)
 let numero = 0
 const charger = async (): Promise<void> => {
   numero += 1
@@ -35,6 +36,15 @@ const charger = async (): Promise<void> => {
 }
 onMounted(charger)
 watch([domaine, criticite], () => void charger())
+/** Compteurs dans la barre haute, à côté du titre (maquette 02) ; retirés quand la carte s'en va (bascule vers la liste). */
+const sousTitre = computed(() => {
+  const c = carte.value?.compteurs
+  if (c === undefined) return ''
+  const n = (cle: keyof typeof c): string => t(`notation.carte.sous_titre_n.${cle}`, c[cle])
+  return t('notation.carte.sous_titre', { applications: n('applications'), placees: n('placees'), nonPlacees: n('nonPlacees'), ecarts: n('ecarts'), aRevoir: n('aRevoir') })
+})
+watch(sousTitre, (s) => definirEcran({ sousTitre: s }))
+onBeforeUnmount(() => definirEcran({}))
 const modes = computed(() => [{ cle: 'criticite', libelle: t('notation.carte.couleur_criticite') }, { cle: 'fin', libelle: t('notation.carte.couleur_fin') }])
 const changerMode = (cle: string): void => {
   mode.value = cle === 'fin' ? 'fin' : 'criticite'
@@ -98,9 +108,6 @@ const changerMode = (cle: string): void => {
         :libelle="t('notation.carte.exporter')"
       />
     </div>
-    <p class="compteurs">
-      {{ t('notation.carte.sous_titre', carte.compteurs) }}
-    </p>
     <div class="grille">
       <Carte :titre="t('notation.carte.titre')">
         <p class="aide">
@@ -114,17 +121,22 @@ const changerMode = (cle: string): void => {
           v-else
           :points="carte.points"
           :mode="mode"
+          @echelle="echelle = $event"
         />
         <LegendeCarteTime
           :legende="carte.legende"
           :mode="mode"
+          :echelle="echelle"
         />
         <details
           v-if="carte.points.length > 0"
           class="equivalent"
         >
           <summary>{{ t('notation.carte.tableau.titre') }}</summary>
-          <TableauCarteTime :points="carte.points" />
+          <TableauCarteTime
+            :points="carte.points"
+            :tranches="carte.legende.tranches"
+          />
         </details>
       </Carte>
       <PanneauxCarteTime :carte="carte" />
@@ -137,7 +149,6 @@ const changerMode = (cle: string): void => {
 .outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .espace { flex: 1; }
 .discret { color: var(--texte-secondaire); font-size: 0.85rem; }
-.compteurs { margin: 0; color: var(--texte-secondaire); font-size: 0.88rem; }
 .grille { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
 .aide { margin: -0.25rem 0 0.75rem; color: var(--texte-secondaire); font-size: 0.85rem; }
 .equivalent { margin-top: 0.75rem; }

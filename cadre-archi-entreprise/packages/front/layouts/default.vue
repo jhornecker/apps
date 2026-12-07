@@ -28,6 +28,7 @@ useHead({ htmlAttrs: { 'data-theme': theme } })
 const rubrique = computed(() => rubriqueDeRoute(route.path))
 const titre = computed(() => ecran.value.titre ?? (rubrique.value ? t(`navigation.${rubrique.value.cle}`) : t('commun.application.nom')))
 const fil = computed(() => ecran.value.fil ?? [])
+const sousTitre = computed(() => ecran.value.sousTitre ?? '')
 // Titre du document (WCAG 2.4.2) : écran puis nom de l'application.
 useHead({ title: titre, titleTemplate: (page) => (page && page !== nomApp ? `${page} · ${nomApp}` : nomApp) })
 
@@ -119,6 +120,7 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
         v-else
         :titre="titre"
         :fil="fil"
+        :sous-titre="sousTitre"
       />
       <div class="zone">
         <main

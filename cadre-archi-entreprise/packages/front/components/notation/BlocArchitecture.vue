@@ -62,7 +62,7 @@ const compte = computed(() => {
           class="selecteur"
           :value="familles[String(l['cible'])] ?? ''"
           :disabled="!modifiable"
-          :aria-label="t('notation.architecture.avis') + ' · ' + String(l['libelle'])"
+          :aria-label="t('notation.architecture.avis') + t('notation.symbole.point') + String(l['libelle'])"
           @change="changerAvis(String(l['cible']), ($event.target as HTMLSelectElement).value)"
         >
           <option value="">
@@ -83,7 +83,7 @@ const compte = computed(() => {
       class="regles"
     >
       <template v-if="architecture.regles && architecture.evaluation">
-        {{ t('notation.architecture.regles_texte', { comptees: architecture.regles.comptees, conformes: architecture.regles.conformes, ecarts: architecture.regles.ecarts, note: architecture.regles.note }) }}
+        {{ t('notation.architecture.regles_texte', { regles: t('notation.architecture.regles_n', architecture.regles.comptees), conformes: t('notation.architecture.conformes_n', architecture.regles.conformes), ecarts: t('notation.architecture.ecarts_n', architecture.regles.ecarts), note: architecture.regles.note }) }}
         <span class="eva">{{ architecture.evaluation.id }} · {{ architecture.evaluation.titre }} · {{ date(architecture.evaluation.valideeLe) }}</span>
       </template>
       <template v-else>

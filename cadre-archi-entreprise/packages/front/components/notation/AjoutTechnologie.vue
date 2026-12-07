@@ -1,82 +1,51 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
+import type { OngletNotationApi } from '~/utils/notation'
+import type { Reference } from '~/utils/references'
 
 /**
- * Ajout d'une technologie utilisée : recherche dans le catalogue (`GET technologies`, résultats visibles), choix des versions, puis
- * `gererLien` (`utilise`, versions). Les technologies déjà liées ne sont pas proposées (un lien par technologie) ; le serveur revalide.
+ * Ajout d'une technologie utilisée (maquette 06, audit L4 i et m9) : recherche par `RechercheObjet` (technologies actives), choix des
+ * versions dans le même écran, puis `gererLien` (`utilise`, versions). Technologies ajoutables et leurs versions annoncées par le
+ * serveur ; celles déjà liées sont marquées « Ajouté » par la recherche. Le serveur revalide.
  */
-type LigneCatalogue = { technologie: string; titre: string; statut: string; cycle: string | null }
-const props = defineProps<{ application: string; deja: readonly string[] }>()
+const props = defineProps<{ application: string; deja: readonly string[]; ajoutables: OngletNotationApi['ajoutables'] }>()
 const emit = defineEmits<{ ferme: []; ajoute: [] }>()
 const { t } = useI18n()
 const api = useApi()
-const { envoi, erreur, executer, dire } = useEnvoi()
-const lignes = ref<LigneCatalogue[]>([])
-const filtre = ref('')
-const choisie = ref('')
+const { envoi, erreur, executer } = useEnvoi()
+const choisie = ref<Reference | null>(null)
 const versions = ref<string[]>([])
-onMounted(async () => {
-  try {
-    lignes.value = (await api.lire<{ lignes: LigneCatalogue[] }>('technologies')).lignes
-  } catch (e) {
-    dire(e)
-  }
-})
-const technologies = computed(() => {
-  const vues = new Map<string, string>()
-  for (const l of lignes.value) if (l.statut === 'active' && !props.deja.includes(l.technologie)) vues.set(l.technologie, l.titre)
-  const f = filtre.value.trim().toLocaleLowerCase('fr')
-  return [...vues].filter(([id, titre]) => f === '' || titre.toLocaleLowerCase('fr').includes(f) || id.toLocaleLowerCase('fr').includes(f)).map(([id, titre]) => ({ id, titre }))
-})
-const cycles = computed(() => lignes.value.filter((l) => l.technologie === choisie.value && l.cycle !== null).map((l) => l.cycle as string))
-const choisir = (id: string): void => {
-  choisie.value = id
+const cycles = computed(() => props.ajoutables.find((a) => a.technologie === choisie.value?.id)?.versions ?? [])
+const choisir = (r: Reference): void => {
+  choisie.value = r
   versions.value = []
 }
 const valider = async (): Promise<void> => {
-  if (choisie.value === '' || versions.value.length === 0) return
-  const ok = await executer(() => api.ecrire('commandes/gererLien', 'POST', { id: props.application, action: 'ajouter', lien: { type: 'utilise', cible: choisie.value, versions: versions.value } }))
+  const r = choisie.value
+  if (r === null || versions.value.length === 0) return
+  const ok = await executer(() => api.ecrire('commandes/gererLien', 'POST', { id: props.application, action: 'ajouter', lien: { type: 'utilise', cible: r.id, versions: versions.value } }))
   if (ok) emit('ajoute')
 }
 </script>
 
 <template>
-  <Dialogue
+  <RechercheObjet
     :titre="t('notation.technologies.dialogue')"
-    soumettre
+    :aide="t('notation.technologies.aide')"
+    :types="['technologie']"
+    :statuts="['active']"
+    :deja-pris="deja"
+    choix-en-place
+    @choisi="choisir"
     @ferme="emit('ferme')"
-    @soumet="valider"
   >
-    <label class="champ">
-      {{ t('notation.technologies.technologie') }}
-      <input
-        v-model="filtre"
-        type="search"
-        :placeholder="t('notation.technologies.choisir')"
-      >
-    </label>
-    <fieldset class="liste">
-      <legend>{{ t('notation.technologies.choisir') }}</legend>
-      <label
-        v-for="x in technologies"
-        :key="x.id"
-      >
-        <input
-          type="radio"
-          name="technologie"
-          :checked="choisie === x.id"
-          @change="choisir(x.id)"
-        >
-        {{ x.titre }}
-      </label>
-    </fieldset>
     <fieldset
-      v-if="cycles.length > 0"
-      class="liste"
+      v-if="choisie"
+      class="versions"
     >
-      <legend>{{ t('notation.technologies.versions') }}</legend>
+      <legend>{{ t('notation.technologies.versions_de', { titre: choisie.titre }) }}</legend>
       <label
         v-for="c in cycles"
         :key="c"
@@ -88,31 +57,30 @@ const valider = async (): Promise<void> => {
         >
         {{ c }}
       </label>
+      <span
+        v-if="cycles.length === 0"
+        class="discret"
+      >{{ t('notation.technologies.sans_version') }}</span>
     </fieldset>
     <MessageErreur :message="erreur" />
-    <template #pied>
+    <template #actions>
       <button
         type="button"
-        class="bouton"
-        @click="emit('ferme')"
-      >
-        {{ t('notation.parc.motif_annuler') }}
-      </button>
-      <button
-        type="submit"
-        class="bouton principal"
-        :disabled="envoi || choisie === '' || versions.length === 0"
+        class="valider"
+        :disabled="envoi || choisie === null || versions.length === 0"
+        @click="valider"
       >
         {{ t('notation.technologies.valider') }}
       </button>
     </template>
-  </Dialogue>
+  </RechercheObjet>
 </template>
 
 <style scoped>
-.champ { display: grid; gap: 0.3rem; font-weight: 600; }
-.champ input { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.liste { display: grid; gap: 0.3rem; max-height: 14rem; overflow-y: auto; margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
-.liste legend { font-weight: 600; padding: 0 0.25rem; }
-.liste label { display: flex; align-items: center; gap: 0.5rem; }
+.versions { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+.versions legend { font-weight: 600; padding: 0 0.25rem; }
+.versions label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.discret { color: var(--texte-secondaire); font-size: 0.85rem; }
+.valider { font: inherit; padding: 0.3rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
+.valider:disabled { opacity: 0.55; cursor: not-allowed; }
 </style>

@@ -3,16 +3,17 @@ import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
-import type { Geste, NotationApplication, SignalRevue } from '~/utils/notation'
+import { useSignalRevue } from '~/composables/useSignalRevue'
+import type { Geste, NotationApplication, SignalEcran } from '~/utils/notation'
 
 /** Bloc « À revoir » (maquette 06) : signaux rendus par le serveur, revue planifiée, geste « Marquer comme revue ». Un signal, jamais un blocage. */
-const props = defineProps<{ application: string; revue: NotationApplication['revue']; horizonMois: number; geste: Geste }>()
+const props = defineProps<{ application: string; revue: NotationApplication['revue']; signaux: readonly SignalEcran[]; horizonMois: number; geste: Geste }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const api = useApi()
 const { envoi, erreur, executer } = useEnvoi()
-const texte = (s: SignalRevue): string => t(`notation.revue.signal.${s.motif}`, { ref: s.ref ?? '', le: date(s.le) })
+const { texteSignal: texte } = useSignalRevue()
 const marquer = async (): Promise<void> => {
   if (await executer(() => api.ecrire('commandes/marquerNotationRevue', 'POST', { id: props.application }))) emit('change')
 }
@@ -25,12 +26,12 @@ const marquer = async (): Promise<void> => {
     </template>
     <div class="corps">
       <p
-        v-if="revue.motifs.length > 0"
+        v-if="signaux.length > 0"
         class="evenements"
       >
         <b>{{ t('notation.revue.sur_evenement') }}</b> :
         <span
-          v-for="s in revue.motifs"
+          v-for="s in signaux"
           :key="`${s.motif}-${s.ref}`"
           class="signal"
         >{{ texte(s) }}</span>

@@ -40,7 +40,7 @@ const compteurs = computed(() => {
   return [
     { cle: 'applications', valeur: c.applications, ton: 'accent' },
     { cle: 'placees', valeur: c.placees, ton: 'ok' },
-    { cle: 'sans_note', valeur: c.sansNoteNiTime, ton: 'ko' },
+    { cle: 'sans_note', valeur: c.sansNote, ton: 'ko' },
     { cle: 'a_revoir', valeur: c.aRevoir, ton: 'att' },
     { cle: 'propositions', valeur: c.propositions, ton: 'ia' },
   ]

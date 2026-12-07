@@ -164,7 +164,7 @@
   },
   "explication": {
     "aucun": "aucun critère renseigné : la note se saisit à la main.",
-    "moyenne": "moyenne de {n} critère(s) ({detail}) = {moyenne} → {note}",
+    "moyenne": "moyenne d'un critère ({detail}) = {moyenne} → {note} | moyenne de {n} critères ({detail}) = {moyenne} → {note}",
     "detail": "{critere} {valeur}",
     "plafond": " ; plafonnée à 2 : {criteres} au plus bas",
     "separateur": ", "
@@ -182,12 +182,12 @@
     "ajouter": "+ Ajouter une technologie",
     "retirer": "Retirer {nom}",
     "dialogue": "Ajouter une technologie",
-    "technologie": "Technologie",
-    "choisir": "Choisir une technologie",
-    "versions": "Versions utilisées",
     "valider": "Ajouter",
     "aucune": "Aucune technologie liée.",
-    "croix": "✕"
+    "croix": "✕",
+    "aide": "Technologies actives du référentiel ; les versions se choisissent ici, sous la recherche.",
+    "versions_de": "Versions de {titre} utilisées",
+    "sans_version": "Aucune version au catalogue : à compléter dans le référentiel des technologies."
   },
   "architecture": {
     "mode": "Façon d'évaluer l'architecture",
@@ -196,11 +196,14 @@
     "regles": "Règle par règle",
     "cible": "Principe ou famille",
     "avis": "Évaluation",
-    "regles_texte": "{comptees} règle(s) tranchée(s) : {conformes} conforme(s), {ecarts} écart(s) → {note}.",
+    "regles_texte": "{regles} : {conformes}, {ecarts} → {note}.",
     "regles_aucune": "Aucune évaluation validée : ouvrir une évaluation depuis l'onglet Évaluations.",
     "ouvrir": "Ouvrir l'évaluation",
     "compte": "Note d'architecture qui compte : {note} ({niveau}).",
-    "aucune_note": "Aucune note d'architecture."
+    "aucune_note": "Aucune note d'architecture.",
+    "regles_n": "{n} règle tranchée | {n} règles tranchées",
+    "conformes_n": "{n} conforme | {n} conformes",
+    "ecarts_n": "{n} écart | {n} écarts"
   },
   "resultat": {
     "titre": "Résultat, en direct",
@@ -237,9 +240,12 @@
     "signal": {
       "revue_planifiee": "revue planifiée dépassée ({le})",
       "livraison": "{ref} livrée le {le}, elle touche l'application",
-      "fin_support": "fin de support de {ref} le {le}",
-      "referentiel_techno": "fin de support de {ref} modifiée le {le}",
-      "revue_architecture": "évaluation {ref} validée le {le}"
+      "fin_support": "fin de support {objet} dans moins d'un mois | fin de support {objet} dans 1 mois | fin de support {objet} dans {n} mois",
+      "referentiel_techno": "fin de support {objet} modifiée le {le}",
+      "revue_architecture": "évaluation {ref} validée le {le}",
+      "fin_support_passee": "fin de support {objet} atteinte le {fin}",
+      "fin_support_atteinte": "fin de support {objet} atteinte",
+      "objet_application": "de l'application"
     }
   },
   "synthese": {
@@ -277,7 +283,7 @@
     "compteur": {
       "applications": "applications",
       "placees": "placées sur la carte TIME",
-      "sans_note": "sans note ni TIME",
+      "sans_note": "sans note retenue",
       "a_revoir": "à revoir",
       "propositions": "propositions à retenir"
     },
@@ -311,10 +317,11 @@
     "motif_valider": "Forcer la note",
     "motif_annuler": "Annuler",
     "vide": "Aucune application dans le parc.",
-    "proposee_info": "proposée {note}, forcée"
+    "proposee_info": "proposée {note}, forcée",
+    "marque_main_info": "TIME décidé à la main, sans note retenue"
   },
   "carte": {
-    "sous_titre": "{applications} applications · {placees} placées · {nonPlacees} non placée(s) · {ecarts} écart(s) TIME · {aRevoir} à revoir",
+    "sous_titre": "{applications} · {placees} · {nonPlacees} · {ecarts} · {aRevoir}",
     "vue": "Vue des applications",
     "vue_carte": "Carte TIME",
     "vue_liste": "Liste",
@@ -366,7 +373,12 @@
       "utilisateurs": "Utilisateurs",
       "propose": "TIME proposé",
       "decide": "TIME décidé",
-      "etat": "État"
+      "etat": "État",
+      "criticite": "Criticité",
+      "fin": "Fin de support",
+      "marques": "Marques",
+      "non_decide": "non décidé",
+      "aucune_marque": "—"
     },
     "vide": "Aucune application placée : il faut les deux notes retenues.",
     "priorite_titre": "Priorité de refonte",
@@ -386,8 +398,21 @@
     "ecarts_titre": "Écart proposé / décidé",
     "ecart_propose": "Proposé : {time}",
     "ecart_decide": "Décidé : {time}",
-    "aucun": "Aucune."
+    "aucun": "Aucune.",
+    "sous_titre_n": {
+      "applications": "{n} application | {n} applications",
+      "placees": "{n} placée | {n} placées",
+      "nonPlacees": "aucune non placée | {n} non placée | {n} non placées",
+      "ecarts": "aucun écart TIME | {n} écart TIME | {n} écarts TIME",
+      "aRevoir": "rien à revoir | {n} à revoir | {n} à revoir"
+    },
+    "svg_defilement": "Carte TIME, défilable horizontalement",
+    "note_adr": "Un changement de classement TIME passe par un ADR."
   },
   "provenance_par": "Par",
-  "provenance_le": "Le"
+  "provenance_le": "Le",
+  "symbole": {
+    "point": " · ",
+    "espace": " "
+  }
 }

@@ -31,6 +31,7 @@ const { t } = useI18n()
       <TechnologiesUtilisees
         :application="lu.application.id"
         :technologies="lu.technologies"
+        :ajoutables="lu.ajoutables"
         :apercu="apercu"
         :geste="lu.gestes.technologies"
         @change="emit('change')"

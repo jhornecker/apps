@@ -5,13 +5,13 @@ import AjoutTechnologie from '~/components/notation/AjoutTechnologie.vue'
 import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
-import type { ApercuNotation, Geste, TechnologieUtilisee } from '~/utils/notation'
+import type { ApercuNotation, Geste, OngletNotationApi, TechnologieUtilisee } from '~/utils/notation'
 
 /**
  * Technologies utilisées par l'application (lien `utilise`, maquette 06) et le critère « fin de support » qui s'en déduit, calculé par le serveur.
- * Ajouter et retirer écrivent tout de suite (`gererLien`), hors du brouillon : la fiche se relit ensuite.
+ * Chaque puce mène à la fiche de la technologie. Ajouter et retirer écrivent tout de suite (`gererLien`), hors du brouillon : la fiche se relit ensuite.
  */
-const props = defineProps<{ application: string; technologies: readonly TechnologieUtilisee[]; apercu: ApercuNotation; geste: Geste }>()
+const props = defineProps<{ application: string; technologies: readonly TechnologieUtilisee[]; ajoutables: OngletNotationApi['ajoutables']; apercu: ApercuNotation; geste: Geste }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
@@ -25,16 +25,14 @@ const finTexte = (tec: TechnologieUtilisee): string => {
   if (v.fin === null) return t('notation.fin.atteinte')
   return t('notation.fin.fin_le', { mois: date(v.fin, 'mois') })
 }
-const nom = (tec: TechnologieUtilisee): string => [tec.titre, ...tec.versions.map((v) => v.cycle)].join(' ')
+const nom = (tec: TechnologieUtilisee): string => [tec.titre, ...tec.versions.map((v) => v.cycle)].join(t('notation.symbole.espace'))
 const alerte = (tec: TechnologieUtilisee): boolean => tec.niveau === 'hors_support' || tec.niveau === 'moins_de_2_ans'
 
-/** Référence de la fin retenue (« TEC-001:22 ») montrée par son nom (« Node.js 22 »), lu dans la liste de l'écran. */
+/** Fin retenue, nommée par le serveur (« Node.js 22 ») : le front ne découpe aucune référence. */
 const fin = computed(() => {
   const f = props.apercu.finDeSupport
   if (f === null) return null
-  const [tec, cycle] = (f.ref ?? '').split(':')
-  const lue = props.technologies.find((x) => x.technologie === tec)
-  const ref = lue === undefined ? (f.ref ?? '') : [lue.titre, cycle].filter(Boolean).join(' ')
+  const ref = f.objet ?? t('notation.revue.signal.objet_application')
   const note = props.apercu.sante.proposition.comptes.find((c) => c.critere === 'fin_support')?.valeur ?? null
   const niveau = t(`notation.niveau.fin_support.${f.niveau}`)
   return f.le === null ? t('notation.fin.calcul_sans_date', { niveau, ref }) : t('notation.fin.calcul', { niveau, ref, le: date(f.le, 'mois'), note: note ?? '' })
@@ -57,7 +55,12 @@ const retirer = async (tec: TechnologieUtilisee): Promise<void> => {
         class="techno"
         :class="{ alerte: alerte(tec) }"
       >
-        {{ nom(tec) }} <small>{{ finTexte(tec) }}</small>
+        <IdLink
+          :id="tec.technologie"
+          :titre="nom(tec)"
+          en-ligne
+        />
+        <small>{{ finTexte(tec) }}</small>
         <button
           v-if="geste.permis"
           type="button"
@@ -90,6 +93,7 @@ const retirer = async (tec: TechnologieUtilisee): Promise<void> => {
       v-if="ajout"
       :application="application"
       :deja="technologies.map((x) => x.technologie)"
+      :ajoutables="ajoutables"
       @ferme="ajout = false"
       @ajoute="ajout = false; emit('change')"
     />

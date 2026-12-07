@@ -17,19 +17,17 @@ import { brouillonDe, parametresApercu } from '~/composables/useNotationBrouillo
 import { creerI18n } from '~/i18n/options'
 import PageParc from '~/pages/notation.vue'
 import { bulle, RAYON_INCONNU } from '~/utils/carte-time'
-import type { ApercuNotation, CarteTimeApi, LigneParc, NotationParcApi, OngletNotationApi, SyntheseNotationApi } from '~/utils/notation'
-import F from './notation-fixtures.json'
+import type { LigneParc } from '~/utils/notation'
+import * as F from './notation-fixtures'
 
-// UX-E10-L4 (F08, F09) : sorties réelles du serveur sur le parc fictif des maquettes 02 et 06 (`notation-fixtures.json`, généré par les requêtes).
-/** Une sortie du serveur lue du JSON : les codes y sont des chaînes, le type de la réponse les restreint. */
-const sortie = <T>(x: unknown): T => x as T
-const onglet = sortie<OngletNotationApi>(F.onglet)
-const ongletLecteur = sortie<OngletNotationApi>(F.ongletLecteur)
-const parc = sortie<NotationParcApi>(F.parc)
-const carte = sortie<CarteTimeApi>(F.carte)
+// UX-E10-L4 (F08, F09) : sorties réelles du serveur sur le parc fictif des maquettes 02 et 06 (`notation-fixtures.ts`, généré et typé par le test des requêtes).
+const onglet = F.onglet
+const ongletLecteur = F.ongletLecteur
+const parc = F.parc
+const carte = F.carte
 /** Aperçu d'APP-002 avec la santé forcée à 2 (proposée 4). */
-const apercuForce = sortie<ApercuNotation>(F.apercuForce)
-const synthese = sortie<SyntheseNotationApi>(F.synthese)
+const apercuForce = F.apercuForce
+const synthese = F.synthese
 
 const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
 const NuxtLink = defineComponent({ props: { to: { type: [String, Object], default: '#' } }, setup: (p, { slots }) => () => h('a', { href: typeof p.to === 'string' ? p.to : '#' }, slots['default']?.()) })
@@ -93,19 +91,22 @@ describe('onglet Notation (F08)', () => {
 
   it('bloc à revoir : signaux du serveur, revue planifiée, « Marquer comme revue » écrit ; lecteur : désactivé avec sa raison', async () => {
     api(async () => ({}))
-    const w = mount(BlocARevoir, { props: { application: 'APP-002', revue: onglet.notation.revue, horizonMois: 6, geste: onglet.gestes.revue }, global: global() })
+    const w = mount(BlocARevoir, { props: { application: 'APP-002', revue: onglet.notation.revue, signaux: onglet.signaux, horizonMois: 6, geste: onglet.gestes.revue }, global: global() })
     expect(w.text()).toContain('INI-014 livrée le 28/11/2026')
+    // M3 : la technologie en clair et les mois qui restent viennent du serveur.
+    expect(w.text()).toContain('fin de support Node.js 22 dans 4 mois')
+    expect(w.text()).not.toContain('TEC-001')
     expect(w.text()).toContain('prochaine le 18/03/2027')
     await w.find('button').trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/marquerNotationRevue', 'POST', { id: 'APP-002' })
     expect(w.emitted('change')).toHaveLength(1)
-    const l = mount(BlocARevoir, { props: { application: 'APP-002', revue: onglet.notation.revue, horizonMois: 6, geste: ongletLecteur.gestes.revue }, global: global() })
+    const l = mount(BlocARevoir, { props: { application: 'APP-002', revue: onglet.notation.revue, signaux: onglet.signaux, horizonMois: 6, geste: ongletLecteur.gestes.revue }, global: global() })
     expect(l.find('button').attributes('aria-disabled')).toBe('true')
     expect(l.find('button').text()).toContain('Ton rôle ne permet pas ce geste.')
   })
 
-  it('brouillon : paramètres de l’aperçu, dernier appel gagnant, enregistrement en commandes existantes dans l’ordre', async () => {
+  it('brouillon : paramètres de l’aperçu, dernier appel gagnant ; enregistrer envoie une seule commande puis relit la fiche', async () => {
     expect(parametresApercu(brouillonDe(onglet))).toBe('dette=moyenne&stabilite=bonne&completude=partielle&satisfaction=moyenne&contournements=&utilisateurs=1400&architecte=&familles=donnees%3A%2Cintegration%3A%2Cbuild%3A%2Csaas%3A%2Ccode%3A%2Csecurite%3A&sante=3&adequation=proposee')
     vi.useFakeTimers()
     const appels: string[] = []
@@ -130,11 +131,18 @@ describe('onglet Notation (F08)', () => {
     expect(appels.filter((c) => c.includes('/apercu?'))).toHaveLength(2)
     expect(w.find('[data-proposee="sante"]').text()).toBe('4')
     expect(w.find('#motif-sante').exists()).toBe(true)
+    const lectures = appels.filter((c) => c.endsWith('/onglet')).length
     await w.find('.pied .bouton.principal').trigger('click')
     await flushPromises()
-    expect(ecrire.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['commandes/renseignerCriteres', 'commandes/retenirNotes'])
-    expect((ecrire.mock.calls[0] as unknown[])[2]).toEqual({ id: 'APP-002', criteres: { dette: 'faible' } })
-    expect((ecrire.mock.calls[1] as unknown[])[2]).toEqual({ id: 'APP-002', sante: { mode: 'forcee', note: 2, motif: 'Montée de version du socle planifiée en T1 2027 (INI-001)' } })
+    expect(ecrire.mock.calls).toEqual([['commandes/noterApplication', 'POST', {
+      id: 'APP-002', criticite: 'haute', nombreUtilisateurs: 1400,
+      criteres: { dette: 'faible', stabilite: 'bonne', completude: 'partielle', satisfaction: 'moyenne', contournements: null },
+      architecte: null,
+      familles: ['donnees', 'integration', 'build', 'saas', 'code', 'securite'].map((cible) => ({ cible, avis: null })),
+      sante: { choix: '3', motif: 'Montée de version du socle planifiée en T1 2027 (INI-001)' },
+      adequation: { choix: 'proposee', motif: null },
+    }]])
+    expect(appels.filter((c) => c.endsWith('/onglet')).length).toBe(lectures + 1)
   })
 
   it('lecteur : lecture seule, ni pied d’enregistrement ni ajout de technologie ; assistant désactivé « à venir »', async () => {
@@ -228,9 +236,19 @@ describe('carte TIME (F09)', () => {
     const l = mount(LegendeCarteTime, { props: { legende: carte.legende, mode: 'fin' }, global: global() })
     expect(l.text()).toContain('Fin de support ≤ 2027')
     expect(l.text()).toContain('3\u202f000 utilisateurs')
-    const tab = mount(TableauCarteTime, { props: { points: carte.points }, global: global() })
+    // Légende à l'échelle du dessin : à 0,5, la bulle de 3 000 utilisateurs (rayon 30,1) mesure 31,1 px.
+    const petite = mount(LegendeCarteTime, { props: { legende: carte.legende, mode: 'fin', echelle: 0.5 }, global: global() })
+    expect(petite.findAll('svg.taille').at(-1)?.attributes('width')).toBe('31.1')
+    const tab = mount(TableauCarteTime, { props: { points: carte.points, tranches: carte.legende.tranches }, global: global() })
     expect(tab.findAll('tbody tr')).toHaveLength(8)
     expect(tab.text()).toContain('s.o.')
+    // m6 : criticité, tranche de fin, marques ✎ et « non décidé » ont leur colonne, comme sur le dessin.
+    const ligne006 = tab.findAll('tbody tr').find((tr) => tr.text().includes('APP-006'))
+    expect(ligne006?.text()).toContain('Haute')
+    expect(ligne006?.text()).toContain('Fin de support ≤ 2027')
+    expect(ligne006?.text()).toContain('note forcée ✎')
+    const sansDecision = mount(TableauCarteTime, { props: { points: carte.points.map((p) => ({ ...p, decide: null })), tranches: carte.legende.tranches }, global: global() })
+    expect(sansDecision.text()).toContain('non décidé')
     const pan = mount(PanneauxCarteTime, { props: { carte }, global: global() })
     expect(pan.text()).toContain('Application mobile terrain')
     expect(pan.text()).toContain('proposée 4, à retenir')

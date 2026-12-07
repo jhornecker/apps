@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { CRITICITES, type CarteTimeApi } from '~/utils/notation'
 
 /** Légende de la carte TIME (maquette 02) : couleurs du mode choisi, tailles rendues par le serveur, contour, anneau, à revoir, marques. */
-const props = defineProps<{ legende: CarteTimeApi['legende']; mode: 'criticite' | 'fin' }>()
+/** `echelle` : celle du dessin, pour que les bulles de taille aient la taille de celles de la carte. */
+const props = withDefaults(defineProps<{ legende: CarteTimeApi['legende']; mode: 'criticite' | 'fin'; echelle?: number }>(), { echelle: 1 })
+const cote = (rayon: number): number => Math.round((rayon * 2 + 2) * props.echelle * 10) / 10
 const { t, n } = useI18n()
 const couleurs = computed(() => (props.mode === 'criticite'
   ? [...CRITICITES].reverse().map((c) => ({ cle: c, libelle: t(`code.criticite.${c}`) }))
@@ -34,8 +36,8 @@ const couleurs = computed(() => (props.mode === 'criticite'
         :key="x.utilisateurs"
       ><svg
         :viewBox="`0 0 ${x.rayon * 2 + 2} ${x.rayon * 2 + 2}`"
-        :width="x.rayon * 2 + 2"
-        :height="x.rayon * 2 + 2"
+        :width="cote(x.rayon)"
+        :height="cote(x.rayon)"
         aria-hidden="true"
         class="taille"
       ><circle

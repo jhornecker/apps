@@ -7,23 +7,23 @@ import BlocCriticite from '~/components/notation/BlocCriticite.vue'
 import BlocSante from '~/components/notation/BlocSante.vue'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import PanneauResultat from '~/components/notation/PanneauResultat.vue'
-import { useFormat } from '~/composables/useFormat'
 import { useNotationBrouillon } from '~/composables/useNotationBrouillon'
+import { useSignalRevue } from '~/composables/useSignalRevue'
 import type { OngletNotationApi } from '~/utils/notation'
 
 /**
  * Onglet Notation d'une application (UX-E10-F08, maquette 06) : la saisie est un brouillon local, l'aperçu du serveur se relance à
- * chaque changement ; « Enregistrer » enchaîne les commandes existantes, puis la fiche se relit. Le front n'affiche que ce que le serveur rend.
+ * chaque changement ; « Enregistrer » envoie une seule commande (`noterApplication`), puis la fiche se relit, même en cas d'échec. Le front n'affiche que ce que le serveur rend.
  */
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const { date } = useFormat()
+const { texteSignal } = useSignalRevue()
 const api = useApi()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const lu = ref<OngletNotationApi | null>(null)
 const vue = ref('application')
-const { brouillon, apercu, modifie, erreurApercu, enregistrer, annuler, envoi, erreur } = useNotationBrouillon(lu)
+const { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler, envoi, erreur } = useNotationBrouillon(lu)
 const enregistre = ref(false)
 
 const charger = async (): Promise<void> => {
@@ -48,10 +48,9 @@ const relire = async (): Promise<void> => {
 }
 const valider = async (): Promise<void> => {
   enregistre.value = false
-  if (await enregistrer()) {
-    enregistre.value = true
-    await relire()
-  }
+  // Écrit ou refusé, la fiche se relit : ce qui s'affiche est l'état du serveur (le message d'erreur reste).
+  enregistre.value = await enregistrer()
+  await relire()
 }
 const modifiable = computed(() => lu.value?.gestes.noter.permis === true)
 const vues = computed(() => [{ cle: 'application', libelle: t('notation.onglet.une_application') }, { cle: 'parc', libelle: t('notation.onglet.tout_le_parc') }])
@@ -59,8 +58,8 @@ const vues = computed(() => [{ cle: 'application', libelle: t('notation.onglet.u
 const pastilleRevue = computed(() => {
   const r = lu.value?.notation.revue
   if (r === undefined) return null
-  const s = r.motifs[0]
-  if (r.aRevoir && s !== undefined) return { libelle: t('notation.onglet.revue_a_revoir', { motif: t(`notation.revue.signal.${s.motif}`, { ref: s.ref ?? '', le: date(s.le) }) }), couleur: 'attente' as const }
+  const s = lu.value?.signaux[0]
+  if (r.aRevoir && s !== undefined) return { libelle: t('notation.onglet.revue_a_revoir', { motif: texteSignal(s) }), couleur: 'attente' as const }
   return { libelle: t(`notation.onglet.revue_${r.statut}`), couleur: r.statut === 'a_jour' ? ('conforme' as const) : ('brouillon' as const) }
 })
 </script>
@@ -132,7 +131,7 @@ const pastilleRevue = computed(() => {
           <button
             type="button"
             class="bouton principal"
-            :disabled="envoi || !modifie"
+            :disabled="envoi || !modifie || !apercuAJour"
             @click="valider"
           >
             {{ t('notation.onglet.enregistrer') }}
@@ -165,6 +164,7 @@ const pastilleRevue = computed(() => {
         <BlocARevoir
           :application="lu.application.id"
           :revue="lu.notation.revue"
+          :signaux="lu.signaux"
           :horizon-mois="lu.notation.seuils.horizonFinSupportMois"
           :geste="lu.gestes.revue"
           @change="relire"

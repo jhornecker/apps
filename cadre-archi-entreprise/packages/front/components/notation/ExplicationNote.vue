@@ -17,7 +17,7 @@ const plafond = computed(() => props.proposition.criteresAuPlusBas.map((c) => t(
       {{ t('notation.explication.aucun') }}
     </template>
     <template v-else>
-      {{ t('notation.explication.moyenne', { n: proposition.comptes.length, detail, moyenne: n(proposition.moyenne ?? 0, 'decimal1'), note: proposition.note }) }}<b
+      {{ t('notation.explication.moyenne', { n: proposition.comptes.length, detail, moyenne: n(proposition.moyenne ?? 0, 'decimal1'), note: proposition.note }, proposition.comptes.length) }}<b
         v-if="proposition.plafonnee"
         class="plafond"
       >{{ t('notation.explication.plafond', { criteres: plafond }) }}</b>

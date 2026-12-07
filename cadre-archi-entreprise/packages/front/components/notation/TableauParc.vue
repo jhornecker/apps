@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CelluleNote from '~/components/notation/CelluleNote.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { useFormat } from '~/composables/useFormat'
+import { useSignalRevue } from '~/composables/useSignalRevue'
 import type { Ligne } from '~/utils/tableau'
 import { COULEUR_CRITICITE, COULEUR_TIME, CRITICITES, type Criticite, type LigneParc, type NotationParcApi } from '~/utils/notation'
 
@@ -14,7 +14,7 @@ import { COULEUR_CRITICITE, COULEUR_TIME, CRITICITES, type Criticite, type Ligne
 defineProps<{ parc: NotationParcApi }>()
 const emit = defineEmits<{ trier: [tri: { cle: string; sens: 'asc' | 'desc' }]; change: [] }>()
 const { t } = useI18n()
-const { date } = useFormat()
+const { texteSignal } = useSignalRevue()
 const api = useApi()
 const utilisateurs = useEnvoi()
 const CLES = ['application', 'criticite', 'utilisateurs', 'sante', 'adequation', 'time', 'priorite', 'etat'] as const
@@ -29,10 +29,12 @@ const ecrireCriticite = (l: LigneParc) => async (valeur: string): Promise<boolea
 const ecrireUtilisateurs = async (l: LigneParc, valeur: number | string | null): Promise<void> => {
   if (await utilisateurs.executer(() => api.ecrire('commandes/renseignerCriteres', 'POST', { id: l.application, nombreUtilisateurs: valeur === null ? null : Number(valeur) }))) emit('change')
 }
+/** « M » : une note saisie à la main, ou un TIME décidé sans note retenue (APP-010 de la maquette 06) ; faits rendus par le serveur. */
 const timeLibelle = (l: LigneParc): string => {
   const code = l.time.propose ?? l.time.decide
   if (code === null) return t('notation.parc.non_placee')
-  return [t(`notation.time.${code}`), ...(l.marques.placeeALaMain ? [t('notation.parc.marque_main')] : [])].join(' · ')
+  const main = l.marques.placeeALaMain || l.time.propose === null
+  return [t(`notation.time.${code}`), ...(main ? [t('notation.parc.marque_main')] : [])].join(t('notation.symbole.point'))
 }
 const timeCouleur = (l: LigneParc) => {
   const code = l.time.propose ?? l.time.decide
@@ -40,7 +42,7 @@ const timeCouleur = (l: LigneParc) => {
 }
 const motifRevue = (l: LigneParc): string => {
   const s = l.revue.motifs[0]
-  return s === undefined ? '' : t(`notation.revue.signal.${s.motif}`, { ref: s.ref ?? '', le: date(s.le) })
+  return s === undefined ? '' : texteSignal(s)
 }
 </script>
 

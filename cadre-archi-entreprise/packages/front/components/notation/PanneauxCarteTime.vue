@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useFormat } from '~/composables/useFormat'
+import { useSignalRevue } from '~/composables/useSignalRevue'
 import { COULEUR_PRIORITE, COULEUR_TIME, lienNotation, type CarteTimeApi } from '~/utils/notation'
 
 /** Panneaux à droite de la carte TIME (maquette 02) : priorité de refonte, non placées, à revoir, écarts proposé / décidé. Listes rendues par le serveur. */
 defineProps<{ carte: CarteTimeApi }>()
 const { t, n } = useI18n()
-const { date } = useFormat()
+const { texteSignal } = useSignalRevue()
 const manque = (m: CarteTimeApi['nonPlacees'][number]['manques'][number]): string => t('notation.carte.manque_axe', {
   axe: t(`notation.axe.${m.axe}`),
   detail: m.proposee === null ? t('notation.carte.manque_aucune') : t('notation.carte.manque_proposee', { note: m.proposee }),
@@ -104,7 +104,7 @@ const manque = (m: CarteTimeApi['nonPlacees'][number]['manques'][number]): strin
             :titre="p.titre"
             en-ligne
           />
-          <span class="discret">{{ t(`notation.revue.signal.${p.motif.motif}`, { ref: p.motif.ref ?? '', le: date(p.motif.le) }) }}</span>
+          <span class="discret">{{ texteSignal(p.motif) }}</span>
         </li>
         <li>
           <NuxtLink
