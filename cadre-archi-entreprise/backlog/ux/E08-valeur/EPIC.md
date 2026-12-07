@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | V4 révisée | Porte B | **« On n'engage pas sans valeur »** : la porte B ne peut pas être **franchie** (go, go avec réserves) sans valeur déclarée. Exception explicite à RG-GAT-04, limitée à l'issue franchie de la porte B ; ajournée, refusée et la porte A restent libres. Règle métier, appliquée même si le paramétrage de la porte B ne liste pas `valeur_declaree`. La campagne budgétaire n'est pas touchée. Les initiatives qui ont déjà franchi la porte B ne changent pas (aucune migration). F02 RG-VPB-06. |
 | V6 | Valeur déclarée | **Les quatre notes suffisent** : fournie dès que les quatre axes sont notés, que la valeur attendue soit décrite ou non (la description reste affichée et conseillée). F02 RG-VPB-02. |
-| V7 | Score | La valeur compte dans le score de préparation de la porte B (attendu `valeur_declaree`, inchangé). |
+| V7 | Score | **Oui**, la valeur déclarée compte dans le pourcentage de complétude de la porte B (attendu `valeur_declaree`, inchangé) : un dossier à 100 % passe à 86 % (6 / 7) tant que la valeur manque. Porteur : « la valeur doit être évaluée, c'est clé ». |
 | V8 | Affichage | La valeur sur 5 (niveau, moyenne des axes) s'affiche **toujours au dixième** (« 3,0 », jamais « 3 ») : onglet Valeur, synthèse, ligne de la porte B, vue Coût × valeur, fiche latérale. Les notes d'un axe (1 à 5) restent des entiers. |
 
 ## Existant (à réutiliser, pas à doubler)
@@ -79,7 +79,7 @@ L2 attend la fusion de L1 dans la branche d'epic (écran 4 validé le 7 décembr
 ### Questions tranchées le 7 décembre 2026
 
 - **« 3 » ou « 3,0 »** : « 3,0 », la valeur sur 5 toujours au dixième (V8).
-- **Pourcentage** : non, la valeur s'affiche sur 5 au dixième (V8), jamais en pourcentage.
+- **Pourcentage** (« la valeur déclarée compte-t-elle dans le pourcentage de complétude de la porte B ? un dossier à 100 % passe à 86 % tant que la valeur manque ») : **oui** (porteur, 7 décembre 2026 : « la valeur doit être évaluée, c'est clé »). L'attendu `valeur_declaree` compte dans le score de préparation de la porte B (V7, F02 RG-VPB-04).
 
 ### Questions nouvelles (défauts proposés, à confirmer)
 
