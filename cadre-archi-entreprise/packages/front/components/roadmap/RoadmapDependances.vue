@@ -82,7 +82,7 @@ const vide = computed(() => troncons.value.length === 0)
         :style="{ gridRow: `${String(rangees[i]?.debut ?? 1)} / span ${String(rangees[i]?.nombre ?? 1)}` }"
       >
         <strong>{{ libellePortefeuille(bande.portefeuille) }}</strong>
-        <span class="statut">{{ bande.source.type === 'scenario' ? t('roadmap.bande.scenario', { titre: bande.source.titre }) : t('roadmap.bande.souhaitees') }}</span>
+        <span class="statut">{{ bande.source.type === 'scenario' ? t('roadmap.bande.scenario', { titre: bande.source.titre }) : (bande.source.type === 'initiatives' ? t('roadmap.bande.initiatives') : t('roadmap.bande.souhaitees')) }}</span>
       </div>
     </template>
     <p

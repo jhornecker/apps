@@ -24,7 +24,8 @@
   "alerte": {
     "orange": "Alerte orange",
     "rouge": "Alerte rouge",
-    "lot_en_cours_avant_porte_b": "En cours avant la porte B"
+    "lot_en_cours_avant_porte_b": "En cours avant la porte B",
+    "lot_avant_demarrage": "Avant le démarrage de l'initiative"
   },
   "statut": {
     "a_planifier": "À planifier",

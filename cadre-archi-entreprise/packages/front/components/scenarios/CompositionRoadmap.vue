@@ -76,10 +76,8 @@ const valeurSelecteur = (portefeuille: string): string => {
     const v = roadmap.value.portefeuilles.find((p) => p.portefeuille === portefeuille)
     if (v === undefined) return ''
     if (v.alerte === 'choix_invalide') return ''
-    if (v.source.type === 'souhaite') {
-      if (v.elu === null) return ''
-      return 'souhaite'
-    }
+    if (v.source.type === 'initiatives') return ''
+    if (v.source.type === 'souhaite') return 'souhaite'
     if (v.source.id === v.elu) return ''
     return v.source.id
   }
@@ -98,7 +96,7 @@ const enregistrer = async (): Promise<void> => {
   await executer(async () => {
     const selection = ouverte.value === '' || roadmap.value === undefined
       ? selectionEnCorps(choix.value)
-      : roadmap.value.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, choix: p.source.type === 'souhaite' ? 'souhaite' : p.source.id }))
+      : roadmap.value.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, choix: p.source.type === 'scenario' ? p.source.id : p.source.type }))
     const cree = await api.ecrire<{ id: string }>('commandes/enregistrerComposition', 'POST', { titre: titre.value.trim(), selection })
     message.value = t('scenarios.composition.enregistree', { id: cree.id })
     titre.value = ''
@@ -221,6 +219,9 @@ defineExpose({ charger })
                     :couleur="p.source.statut === 'elu' ? 'conforme' : 'derogation'"
                     :libelle="t(`statut.scenario.${p.source.statut}`)"
                   />
+                </template>
+                <template v-else-if="p.source.type === 'initiatives'">
+                  {{ t('scenarios.composition.source_initiatives') }}
                 </template>
                 <template v-else>
                   {{ t('scenarios.composition.source_souhaite') }}

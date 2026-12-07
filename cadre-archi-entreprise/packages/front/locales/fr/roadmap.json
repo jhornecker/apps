@@ -7,6 +7,7 @@
     "titre": "Composition",
     "aria": "Composition de la roadmap : un scénario par portefeuille",
     "portefeuille": "Scénario affiché pour {portefeuille}",
+    "initiatives": "Dates des initiatives",
     "souhaite": "Dates souhaitées",
     "scenario_statut": "{titre} ({statut})",
     "choix_invalide": "Le choix demandé pour {portefeuille} est inutilisable : le défaut est affiché.",
@@ -54,6 +55,7 @@
   "bande": {
     "scenario": "Scénario {titre}",
     "souhaitees": "Dates souhaitées",
+    "initiatives": "Dates des initiatives",
     "non_arbitre": "non arbitré",
     "planification": "Ouvrir la planification",
     "hors_fenetre": "{n} initiative(s) hors de la fenêtre : changez l'année pour la voir.",

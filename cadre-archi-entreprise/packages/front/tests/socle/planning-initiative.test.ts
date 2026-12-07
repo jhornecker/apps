@@ -239,7 +239,7 @@ describe('OngletPlanning : date de démarrage partagée et reste à découper', 
     expect((select.element as HTMLSelectElement).value).toBe('2027-T1')
     await select.setValue('2027-T3')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/rattacherInitiative', 'POST', { id: 'INI-001', dateSouhaitee: '2027-T3' })
+    expect(ecrire).toHaveBeenCalledWith('commandes/definirDemarrage', 'POST', { id: 'INI-001', demarrage: '2027-T3' })
     w.unmount()
   })
 
@@ -250,7 +250,7 @@ describe('OngletPlanning : date de démarrage partagée et reste à découper', 
     barre.dispatchEvent(evenement('pointermove', 300))
     barre.dispatchEvent(evenement('pointerup', 300))
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/rattacherInitiative', 'POST', { id: 'INI-001', dateSouhaitee: '2027-T3' })
+    expect(ecrire).toHaveBeenCalledWith('commandes/definirDemarrage', 'POST', { id: 'INI-001', demarrage: '2027-T3' })
     w.unmount()
   })
 

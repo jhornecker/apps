@@ -32,7 +32,7 @@ export const statutsScenarioAtteignables = (statut: string): readonly ('brouillo
 export type EtatRoadmapApi = 'officielle' | 'simulee' | 'non_arbitree'
 export type VuePortefeuilleApi = {
   portefeuille: string
-  source: { type: 'scenario'; id: string; statut: string; titre: string } | { type: 'souhaite' }
+  source: { type: 'scenario'; id: string; statut: string; titre: string } | { type: 'souhaite' } | { type: 'initiatives' }
   elu: string | null
   alerte: 'choix_invalide' | null
   placements: readonly { lot: string; debut: string; duree: number }[]

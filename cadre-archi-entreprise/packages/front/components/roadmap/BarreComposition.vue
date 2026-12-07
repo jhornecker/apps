@@ -47,9 +47,10 @@ const choisir = (portefeuille: string, e: Event): void => emit('choisir', portef
       >{{ libellePortefeuille(c.portefeuille) }}</span>
       <select
         class="selecteur"
-        :value="selection[c.portefeuille] ?? 'souhaite'"
+        :value="selection[c.portefeuille] ?? 'initiatives'"
         @change="choisir(c.portefeuille, $event)"
       >
+        <option value="initiatives">{{ t('roadmap.composition.initiatives') }}</option>
         <option
           v-for="s in c.scenarios"
           :key="s.id"

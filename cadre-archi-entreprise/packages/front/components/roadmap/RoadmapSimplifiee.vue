@@ -52,7 +52,7 @@ const etiquette = (b: BarreRoadmapApi): string =>
     b.adherences > 0 ? t('roadmap.barre.adherence') : '',
     ...b.losanges.map((l) => libelleLosange(b, l)),
   ].filter((x) => x !== '').join(', ')
-const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type === 'scenario' ? t(`statut.scenario.${bande.source.statut}`) : t('roadmap.bande.souhaitees'))
+const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type === 'scenario' ? t(`statut.scenario.${bande.source.statut}`) : bande.source.type === 'initiatives' ? t('roadmap.bande.initiatives') : t('roadmap.bande.souhaitees'))
 </script>
 
 <template>

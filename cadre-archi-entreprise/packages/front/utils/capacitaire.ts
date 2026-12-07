@@ -41,7 +41,7 @@ export type VueCapacitaireSquadsApi = {
 
 export type BandeCapaciteApi = {
   portefeuille: string
-  source: { type: 'scenario'; id: string; statut: string; titre: string } | { type: 'souhaite' }
+  source: { type: 'scenario'; id: string; statut: string; titre: string } | { type: 'souhaite' } | { type: 'initiatives' }
   vue: VueCapaciteApi
   insights: readonly InsightCapaciteApi[]
 }

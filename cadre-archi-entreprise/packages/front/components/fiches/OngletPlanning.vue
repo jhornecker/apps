@@ -215,7 +215,7 @@ const executer = async (action: () => Promise<unknown>): Promise<boolean> => {
 }
 const poserDuree = (lot: string, d: number): Promise<boolean> => executer(() => api.ecrire('commandes/modifierLot', 'POST', { lot, dureeTrimestres: d }))
 
-const poserDepart = (q: string): Promise<boolean> => executer(() => api.ecrire('commandes/rattacherInitiative', 'POST', { id: props.id, dateSouhaitee: q }))
+const poserDepart = (q: string): Promise<boolean> => executer(() => api.ecrire('commandes/definirDemarrage', 'POST', { id: props.id, demarrage: q }))
 const poserTaille = (taille: number): Promise<boolean> => executer(() => api.ecrire('commandes/modifierObjet', 'POST', { id: props.id, champs: { dureeTrimestres: taille } }))
 const libelleTrimestre = (q: string): string => t('planification.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
 /** Trimestres proposés pour le démarrage : une année avant celle du planning, deux ans et demi après. */

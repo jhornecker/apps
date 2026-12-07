@@ -88,6 +88,7 @@
     "defaut": "Par défaut",
     "souhaite": "Dates souhaitées",
     "source_souhaite": "Dates souhaitées (non arbitrées)",
+    "source_initiatives": "Dates des initiatives",
     "source_scenario": "{id} · {titre}",
     "choix_invalide": "Choix inutilisable (inconnu, archivé ou d'un autre portefeuille) : le défaut est affiché.",
     "raison_simules": "Affichent autre chose que leur scénario élu : {liste}",
