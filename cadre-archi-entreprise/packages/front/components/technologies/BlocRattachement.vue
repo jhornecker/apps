@@ -20,7 +20,6 @@ const { t } = useI18n()
 const { date } = useFormat()
 const api = useApi()
 const { envoi, erreur, executer } = useEnvoi()
-const racine = ref<HTMLElement | null>(null)
 const message = ref('')
 const choisie = ref<LigneRattachementApi | null>(null)
 /** Lignes faites pendant la session : la ligne après le geste et la ligne qui la précédait (pour garder sa place). */
@@ -79,115 +78,98 @@ const rattachee = (c: ChoixProduit): void => {
   if (l) enregistrer(l, c)
   emit('change')
 }
-defineExpose({ focaliser: (): void => racine.value?.focus() })
 </script>
 
 <template>
-  <div
-    id="rattachement"
-    ref="racine"
-    class="bloc"
-    tabindex="-1"
-  >
-    <Carte :titre="t('technologie.ecran.rattachement.titre')">
-      <template #action>
-        <Pill
-          :couleur="neutre ? 'brouillon' : 'attente'"
-          :libelle="t('technologie.ecran.rattachement.non_rattachees', { n: bloc.compteurs.nonRattachees }, bloc.compteurs.nonRattachees)"
-        />
-      </template>
-      <p
-        v-if="neutre"
-        class="bandeau"
-      >
-        {{ t(`technologie.ecran.produits.libre.${bloc.liste.raison ?? 'indisponible'}`) }}
-      </p>
-      <p
-        v-else-if="bloc.liste.ancienne"
-        class="bandeau"
-      >
-        {{ t('technologie.ecran.produits.ancienne') }}
-      </p>
-      <MessageErreur :message="erreur" />
-      <p
-        v-if="message"
-        class="message"
-        role="status"
-      >
-        {{ message }}
-      </p>
-      <EtatVide
-        v-if="lignes.length === 0"
-        :titre="t('technologie.ecran.rattachement.vide')"
+  <Carte :titre="t('technologie.ecran.rattachement.titre')">
+    <template #action>
+      <Pill
+        :couleur="neutre ? 'brouillon' : 'attente'"
+        :libelle="t('technologie.ecran.rattachement.non_rattachees', { n: bloc.compteurs.nonRattachees }, bloc.compteurs.nonRattachees)"
       />
-      <div
-        v-else
-        class="defile"
+    </template>
+    <p
+      v-if="bloc.liste.lueLe !== null && bloc.liste.nombre !== null"
+      class="discret liste"
+    >
+      {{ t('technologie.ecran.rattachement.liste', { le: date(bloc.liste.lueLe), n: bloc.liste.nombre }, bloc.liste.nombre) }}
+    </p>
+    <p
+      v-if="neutre"
+      class="bandeau"
+    >
+      {{ t(`technologie.ecran.produits.libre.${bloc.liste.raison ?? 'indisponible'}`) }}
+    </p>
+    <p
+      v-else-if="bloc.liste.ancienne"
+      class="bandeau"
+    >
+      {{ t('technologie.ecran.produits.ancienne') }}
+    </p>
+    <MessageErreur :message="erreur" />
+    <p
+      v-if="message"
+      class="message"
+      role="status"
+    >
+      {{ message }}
+    </p>
+    <EtatVide
+      v-if="lignes.length === 0"
+      :titre="t('technologie.ecran.rattachement.vide')"
+    />
+    <div
+      v-else
+      class="defile"
+    >
+      <Tableau
+        :colonnes="colonnes"
+        :lignes="tableau"
+        cle-ligne="cle"
+        dense
       >
-        <Tableau
-          :colonnes="colonnes"
-          :lignes="tableau"
-          cle-ligne="cle"
-          dense
-        >
-          <template #cell-technologie="{ ligne }">
-            <button
-              type="button"
-              class="lien"
-              @click="emit('ouvrir', de(ligne).technologie)"
-            >
-              {{ de(ligne).titre }}
-            </button>
-            <span class="discret"> {{ de(ligne).technologie }}</span>
-          </template>
-          <template #cell-etat="{ ligne }">
-            <Pill
-              :couleur="couleur(de(ligne))"
-              :libelle="t(`technologie.ecran.rattachement.etat.${de(ligne).etat}`, { produit: de(ligne).produitEndoflife ?? '' })"
-            />
-          </template>
-          <template #cell-proposition="{ ligne }">
-            <span
-              v-if="de(ligne).proposition"
-              class="mono"
-            >{{ de(ligne).proposition?.produit }}</span>
-            <span
-              v-else-if="de(ligne).etat === 'non_rattachee'"
-              class="discret"
-            >{{ t('technologie.ecran.rattachement.aucune_proposition') }}</span>
-          </template>
-          <template #cell-fin="{ ligne }">
-            <span class="discret">{{ fin(de(ligne)) }}</span>
-          </template>
-          <template #cell-actions="{ ligne }">
-            <span class="actions">
-              <template v-if="de(ligne).etat === 'non_rattachee'">
-                <BoutonGeste
-                  v-if="de(ligne).proposition"
-                  :geste="rattacher"
-                  :libelle="t(de(ligne).proposition?.verifie ? 'technologie.ecran.rattachement.rattacher' : 'technologie.ecran.rattachement.rattacher_non_verifie', { produit: de(ligne).proposition?.produit ?? '' })"
-                  principal
-                  petit
-                  :occupe="envoi"
-                  @clic="appliquer(de(ligne), { produit: de(ligne).proposition?.produit ?? null, manuel: false })"
-                />
-                <BoutonGeste
-                  :geste="rattacher"
-                  :libelle="t('technologie.ecran.rattachement.choisir')"
-                  petit
-                  :occupe="envoi"
-                  @clic="dialogue(de(ligne))"
-                />
-                <BoutonGeste
-                  :geste="rattacher"
-                  :libelle="t('technologie.ecran.rattachement.pas_suivi')"
-                  petit
-                  :occupe="envoi"
-                  @clic="appliquer(de(ligne), { produit: null, manuel: true })"
-                />
-              </template>
+        <template #cell-technologie="{ ligne }">
+          <button
+            type="button"
+            class="lien"
+            @click="emit('ouvrir', de(ligne).technologie)"
+          >
+            {{ de(ligne).titre }}
+          </button>
+          <span class="discret"> {{ de(ligne).technologie }}</span>
+        </template>
+        <template #cell-etat="{ ligne }">
+          <Pill
+            :couleur="couleur(de(ligne))"
+            :libelle="t(`technologie.ecran.rattachement.etat.${de(ligne).etat}`, { produit: de(ligne).produitEndoflife ?? '' })"
+          />
+        </template>
+        <template #cell-proposition="{ ligne }">
+          <span
+            v-if="de(ligne).proposition"
+            class="mono"
+          >{{ de(ligne).proposition?.produit }}</span>
+          <span
+            v-else-if="de(ligne).etat === 'non_rattachee'"
+            class="discret"
+          >{{ t('technologie.ecran.rattachement.aucune_proposition') }}</span>
+        </template>
+        <template #cell-fin="{ ligne }">
+          <span class="discret">{{ fin(de(ligne)) }}</span>
+        </template>
+        <template #cell-actions="{ ligne }">
+          <span class="actions">
+            <template v-if="de(ligne).etat === 'non_rattachee'">
               <BoutonGeste
-                v-else-if="de(ligne).etat === 'manuel'"
+                v-if="de(ligne).proposition"
+                :geste="rattacher"
+                :libelle="t(de(ligne).proposition?.verifie ? 'technologie.ecran.rattachement.rattacher' : 'technologie.ecran.rattachement.rattacher_non_verifie', { produit: de(ligne).proposition?.produit ?? '' })"
+                principal
+                petit
+                :occupe="envoi"
+                @clic="appliquer(de(ligne), { produit: de(ligne).proposition?.produit ?? null, manuel: false })"
+              />
+              <BoutonGeste
                 :geste="rattacher"
                 :libelle="t('technologie.ecran.rattachement.choisir')"
                 petit
@@ -195,29 +177,44 @@ defineExpose({ focaliser: (): void => racine.value?.focus() })
                 @clic="dialogue(de(ligne))"
               />
               <BoutonGeste
-                v-if="dansSession(de(ligne))"
                 :geste="rattacher"
-                :libelle="t('technologie.ecran.rattachement.annuler')"
+                :libelle="t('technologie.ecran.rattachement.pas_suivi')"
                 petit
                 :occupe="envoi"
-                @clic="annuler(de(ligne))"
+                @clic="appliquer(de(ligne), { produit: null, manuel: true })"
               />
-            </span>
-          </template>
-        </Tableau>
-      </div>
-      <DialogueRattachement
-        v-if="choisie"
-        :ligne="choisie"
-        @ferme="choisie = null"
-        @rattachee="rattachee"
-      />
-    </Carte>
-  </div>
+            </template>
+            <BoutonGeste
+              v-else-if="de(ligne).etat === 'manuel'"
+              :geste="rattacher"
+              :libelle="t('technologie.ecran.rattachement.choisir')"
+              petit
+              :occupe="envoi"
+              @clic="dialogue(de(ligne))"
+            />
+            <BoutonGeste
+              v-if="dansSession(de(ligne))"
+              :geste="rattacher"
+              :libelle="t('technologie.ecran.rattachement.annuler')"
+              petit
+              :occupe="envoi"
+              @clic="annuler(de(ligne))"
+            />
+          </span>
+        </template>
+      </Tableau>
+    </div>
+    <DialogueRattachement
+      v-if="choisie"
+      :ligne="choisie"
+      @ferme="choisie = null"
+      @rattachee="rattachee"
+    />
+  </Carte>
 </template>
 
 <style scoped>
-.bloc:focus { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+.liste { margin: 0 0 0.6rem; }
 .bandeau, .message { margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--texte-secondaire); }
 .bandeau { padding: 0.5rem 0.8rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-brouillon) 14%, var(--surface)); }
 .defile { max-width: 100%; overflow-x: auto; }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { MAX_RECHERCHE_PRODUIT, requeteProduits, type ChoixProduit, type RechercheProduitsApi } from '~/utils/technologies'
@@ -25,7 +25,8 @@ const lue = computed(() => (reponse.value?.nom === nomCherche.value && reponse.v
 const libre = computed(() => lue.value?.liste.etat === 'libre')
 const choix = computed<ChoixProduit | null>(() => {
   if (manuel.value) return { produit: null, manuel: true }
-  return lue.value?.connu === true ? { produit: qCherche.value.toLowerCase(), manuel: false } : null
+  const retenu = lue.value?.retenu ?? null
+  return retenu === null ? null : { produit: retenu, manuel: false }
 })
 
 const chercher = async (): Promise<void> => {
@@ -42,7 +43,20 @@ const chercher = async (): Promise<void> => {
     dire(e, { generique: 'technologie.ecran.produits.erreur' })
   }
 }
-watch([nomCherche, qCherche], chercher, { immediate: true })
+/** Anti-rebond : la première recherche part tout de suite, les suivantes 250 ms après la dernière frappe. */
+const DELAI_MS = 250
+let attente: ReturnType<typeof setTimeout> | undefined
+let premiere = true
+watch([nomCherche, qCherche], () => {
+  clearTimeout(attente)
+  if (premiere) {
+    premiere = false
+    void chercher()
+    return
+  }
+  attente = setTimeout(() => void chercher(), DELAI_MS)
+}, { immediate: true })
+onBeforeUnmount(() => clearTimeout(attente))
 watch(choix, (c) => emit('choisi', c), { immediate: true })
 </script>
 

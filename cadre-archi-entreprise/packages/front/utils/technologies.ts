@@ -81,7 +81,7 @@ export type BlocRattachementApi = {
   lignes: LigneRattachementApi[]
 }
 export type RechercheProduitsApi = {
-  liste: ListeProduitsApi
+  liste: Pick<ListeProduitsApi, 'etat' | 'raison' | 'ancienne'>
   proposition: PropositionProduitApi | null
   resultats: string[]
   connu: boolean
@@ -100,9 +100,13 @@ export type ChoixProduit = { produit: string | null; manuel: boolean }
 export const requeteProduits = (nom: string, q: string): string =>
   `technologies/produits?nom=${encodeURIComponent(nom.slice(0, MAX_RECHERCHE_PRODUIT))}&q=${encodeURIComponent(q.slice(0, MAX_RECHERCHE_PRODUIT))}`
 
-/** Corps de la commande `rattacherTechnologie` pour un choix ; `null` remet la technologie « non rattachée » (« Annuler »). */
+/** Champs « produit » et « suivi » des commandes de création et de rattachement pour un choix ; `null` : non rattachée (« Annuler »). */
+export const champsRattachement = (choix: ChoixProduit | null): { produitEndoflife: string | null; suiviEndoflife: 'manuel' | null } =>
+  ({ produitEndoflife: choix?.produit ?? null, suiviEndoflife: choix?.manuel === true ? 'manuel' : null })
+
+/** Corps de la commande `rattacherTechnologie`. */
 export const corpsRattacher = (id: string, choix: ChoixProduit | null): { id: string; produitEndoflife: string | null; suiviEndoflife: 'manuel' | null } =>
-  ({ id, produitEndoflife: choix?.produit ?? null, suiviEndoflife: choix?.manuel === true ? 'manuel' : null })
+  ({ id, ...champsRattachement(choix) })
 
 /** Écho local d'un rattachement que le serveur vient d'accepter : la ligne gardée par le navigateur pour pouvoir l'annuler (N15-8). */
 export const ligneApres = (ligne: LigneRattachementApi, choix: ChoixProduit | null): LigneRattachementApi => {
@@ -173,7 +177,7 @@ export const lienSource = (produit: string): string => `https://endoflife.date/$
 /** Requête de l'écran depuis les critères de l'URL (seuls les critères posés partent). */
 export const requeteEcran = (q: Readonly<Record<string, string | undefined>>): string => {
   const p = new URLSearchParams()
-  for (const cle of ['categorie', 'position', 'fin', 'q', 'tri', 'sens'] as const) {
+  for (const cle of ['categorie', 'position', 'fin', 'q', 'tri', 'sens', 'rattachement'] as const) {
     const v = q[cle]
     if (v !== undefined && v !== '') p.set(cle, v)
   }
@@ -190,6 +194,6 @@ export const lignesCatalogue = (groupes: EcranTechnologiesApi['groupes']): Ligne
   ])
 
 /** Critères de l'URL de l'écran, un changement remis à plat : une valeur vide retire le critère. */
-export const CRITERES_ECRAN = ['categorie', 'position', 'fin', 'q', 'tri', 'sens', 'tec'] as const
+export const CRITERES_ECRAN = ['categorie', 'position', 'fin', 'q', 'tri', 'sens', 'rattachement', 'tec'] as const
 export const criteresDe = (q: Readonly<Record<string, unknown>>): Record<string, string | undefined> =>
   Object.fromEntries(CRITERES_ECRAN.map((c) => [c, typeof q[c] === 'string' && q[c] !== '' ? q[c] : undefined]))

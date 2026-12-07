@@ -229,7 +229,6 @@
     "rattachement": {
       "titre": "Rattachement à endoflife.date",
       "non_rattachees": "aucune non rattachée | 1 non rattachée | {n} non rattachées",
-      "aller": "Voir le rattachement à endoflife.date",
       "vide": "Aucune technologie à rattacher.",
       "col": {
         "technologie": "Technologie",
@@ -260,7 +259,9 @@
         "titre": "Rattacher {titre} à endoflife.date",
         "valider": "Rattacher",
         "annuler": "Annuler"
-      }
+      },
+      "liste": "liste officielle lue le {le} · aucun produit | liste officielle lue le {le} · 1 produit | liste officielle lue le {le} · {n} produits",
+      "filtrer": "aucune technologie non rattachée | Filtrer le catalogue sur la technologie non rattachée | Filtrer le catalogue sur les {n} technologies non rattachées"
     },
     "sous_titre_rattachement": "{base} · {non}"
   },

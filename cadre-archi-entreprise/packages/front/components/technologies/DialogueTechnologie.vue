@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
 import RechercheProduit from '~/components/technologies/RechercheProduit.vue'
-import { CATEGORIES_TECHNOLOGIE, corpsRattacher, type CategorieTechnologie, type ChoixProduit } from '~/utils/technologies'
+import { CATEGORIES_TECHNOLOGIE, champsRattachement, type CategorieTechnologie, type ChoixProduit } from '~/utils/technologies'
 
 /** « + Technologie » (`creerTechnologie`) : nom, catégorie, produit endoflife.date ou « pas suivi » (un choix est exigé) ; le serveur valide et rend l'ID créé. */
 const emit = defineEmits<{ ferme: []; cree: [id: string] }>()
@@ -15,7 +15,7 @@ const categorie = ref<CategorieTechnologie>('socle_execution')
 const choix = ref<ChoixProduit | null>(null)
 const creer = async (): Promise<void> => {
   if (choix.value === null) return
-  const { produitEndoflife, suiviEndoflife } = corpsRattacher('', choix.value)
+  const { produitEndoflife, suiviEndoflife } = champsRattachement(choix.value)
   let id = ''
   const ok = await executer(async () => {
     const r = await api.ecrire<{ id: string }>('commandes/creerTechnologie', 'POST', { titre: titre.value.trim(), categorie: categorie.value, produitEndoflife, suiviEndoflife })

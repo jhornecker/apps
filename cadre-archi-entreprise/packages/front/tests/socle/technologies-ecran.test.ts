@@ -11,7 +11,10 @@ import { api, ecrire, global, navigateTo, preparer, refus } from './l5-commun'
 
 // UX-E10-F10 : écran du référentiel des technologies (maquette 07), sur les sorties du serveur.
 beforeEach(() => preparer({ tec: 'TEC-001', position: 'invest' }))
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 const permis = { permis: true, raison: null }
 const [versionNode] = F.technologieNode.technologie.versions
 if (versionNode === undefined) throw new Error('données fictives sans version')
@@ -100,12 +103,15 @@ describe('détail d’une technologie et écritures', () => {
     expect(r.emitted('enregistre')).toBeUndefined()
   })
   it('crée une technologie (creerTechnologie) avec son produit choisi et rend son ID', async () => {
-    api(async (c) => (c.endsWith('q=') ? { ...L.rechercheProposition, connu: false } : { ...L.rechercheProposition, connu: true, vouliezVousDire: [] }))
+    api(async (c) => (c.endsWith('q=') ? { ...L.rechercheProposition, connu: false } : { ...L.rechercheProposition, connu: true, retenu: 'nodejs', vouliezVousDire: [] }))
     ecrire.mockImplementation(async () => ({ id: 'TEC-013' }))
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const w = mount(DialogueTechnologie, { global: global() })
     await w.find('input').setValue('Node.js')
+    await vi.advanceTimersByTimeAsync(250)
     await flushPromises()
     await w.find('.proposition button').trigger('click')
+    await vi.advanceTimersByTimeAsync(250)
     await flushPromises()
     await w.find('form').trigger('submit')
     await flushPromises()

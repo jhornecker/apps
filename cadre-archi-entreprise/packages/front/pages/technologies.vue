@@ -24,7 +24,6 @@ const { envoi, erreur, executer } = useEnvoi()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const ecran = ref<EcranTechnologiesApi | null>(null)
 const creation = ref(false)
-const bloc = ref<InstanceType<typeof BlocRattachement> | null>(null)
 const message = ref('')
 const criteres = computed(() => criteresDe(route.query))
 const sousTitre = (e: EcranTechnologiesApi | null): string | undefined => {
@@ -54,7 +53,7 @@ const charger = async (): Promise<void> => {
     if (moi === numero) etat.value = 'erreur'
   }
 }
-watch(() => [criteres.value['categorie'], criteres.value['position'], criteres.value['fin'], criteres.value['q'], criteres.value['tri'], criteres.value['sens']].join('|'), charger, { immediate: true })
+watch(() => [criteres.value['categorie'], criteres.value['position'], criteres.value['fin'], criteres.value['q'], criteres.value['tri'], criteres.value['sens'], criteres.value['rattachement']].join('|'), charger, { immediate: true })
 const aller = (maj: Record<string, string | undefined>): void => {
   void navigateTo({ query: { ...criteres.value, ...maj } }, { replace: true })
 }
@@ -133,8 +132,9 @@ const kpis = computed(() => {
           v-if="k.cle === 'rattachement' && k.valeur > 0"
           type="button"
           class="kpi-lien"
-          :aria-label="`${k.valeur} ${k.libelle}. ${t('technologie.ecran.rattachement.aller')}`"
-          @click="bloc?.focaliser()"
+          :aria-label="t('technologie.ecran.rattachement.filtrer', { n: k.valeur }, k.valeur)"
+          :aria-pressed="criteres['rattachement'] === 'non_rattachee'"
+          @click="aller({ rattachement: criteres['rattachement'] === 'non_rattachee' ? undefined : 'non_rattachee' })"
         >
           <b>{{ k.valeur }}</b> {{ k.libelle }}
         </button>
@@ -145,7 +145,6 @@ const kpis = computed(() => {
     </ul>
     <SourceDates :ecran="ecran" />
     <BlocRattachement
-      ref="bloc"
       :bloc="ecran.rattachement"
       :rattacher="ecran.gestes.rattacher"
       @change="charger"
@@ -214,6 +213,7 @@ const kpis = computed(() => {
 .message { margin: 0; color: var(--texte-secondaire); font-size: 0.86rem; }
 .kpis { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
 .kpis li { padding: 0.5rem 0.9rem; font-size: 0.86rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.kpi-lien[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
 .kpi-lien { padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline dotted; }
 .kpis b { font-size: 1.15rem; margin-right: 0.25rem; }
 .kpis .invest { color: color-mix(in srgb, var(--statut-conforme) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
