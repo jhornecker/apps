@@ -143,7 +143,7 @@ const placer = (el: unknown, place: { gauche: number; haut: number }): void => {
               :x="CADRE_CV.x1 - 8"
               :y="reperes.ym - 6"
               text-anchor="end"
-            >{{ t('valeur.cout_valeur.seuil', { seuil: donnees.seuilValeur }) }}</text>
+            >{{ t('valeur.cout_valeur.seuil', { seuil: n(donnees.seuilValeur, 'decimal1') }) }}</text>
           </template>
           <g
             v-for="m in points"
