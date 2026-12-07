@@ -139,7 +139,7 @@ const ParComplexite = z.record(CodeParametre, z.number().min(0).max(100_000))
 /**
  * Équipe transverse (spec-roadmap › Complexité et ressources transverses) : capacité en jours par trimestre et règle de besoin par
  * complexité. `pourcentage` : part de la charge de l'initiative sur toute sa durée (`valeurs`, en %). `forfait` : jours répartis
- * uniformément sur la période (`avant_projet` : entre les portes A et B ; `construction` : placement dans le scénario).
+ * uniformément sur la période (`avant_projet` : entre les portes A et B ; `construction` : dates de l'initiative et de ses lots).
  */
 export const EquipeTransverse = z.object({
   code: CodeParametre,

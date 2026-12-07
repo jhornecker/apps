@@ -6,7 +6,7 @@ import { statutLotImplicite, type LotInitiative, type StatutLot } from './lots.t
 // `Trimestre`, `indexDe` et `trimestreDe` vivent dans `temps.ts` (UX-E12-L1 : `lots.ts` en a besoin, sans cycle) et sont réexportés ici.
 export { Trimestre, indexDe, trimestreDe } from './temps.ts'
 
-/** Placement d'un lot dans le scénario affiché : début et durée en trimestres (spec, « Scénario, composition, cliché »). */
+/** Placement d'un lot, lu sur les dates de l'initiative et de ses lots : début et durée en trimestres. */
 export const Placement = z.strictObject({ debut: Trimestre, duree: z.number().int().min(1).max(40) })
 export type Placement = z.infer<typeof Placement>
 
@@ -46,9 +46,9 @@ export type EtatExecution = (typeof ETATS_EXECUTION)[number]
 /** Initiative vue par la consolidation : seuls ces champs comptent. */
 export type InitiativeConsolidable = { readonly id: IniId; readonly statut: string; readonly lots: readonly LotInitiative[] }
 
-/** Ce que la consolidation reçoit du scénario affiché et des contrôles (dépendances, adhérences, portes). */
+/** Ce que la consolidation reçoit des dates de l'initiative et de ses lots et des contrôles (dépendances, adhérences, portes). */
 export type ContexteConsolidation = {
-  /** Placements du scénario affiché, par ID de lot (par ID d'initiative pour le lot implicite). Vide avant L4-E08 : aucune période. */
+  /** Placements tirés des dates de l'initiative et de ses lots, par ID de lot (par ID d'initiative pour le lot implicite). Vide : aucune période. */
   readonly placements?: Readonly<Record<string, Placement>>
   /** Alerte la plus grave de chaque lot (calculée ailleurs), par ID de lot (ID de l'initiative pour le lot implicite). */
   readonly alertes?: Readonly<Record<string, NiveauAlerte>>
@@ -75,7 +75,7 @@ export type Consolidation = {
 
 /**
  * RG-LOT-04 : période, avancement, état d'exécution et pire alerte de l'initiative, **calculés** (jamais saisis) sur ses lots non
- * abandonnés, dans le scénario affiché. Sans lot, le lot implicite unique (RG-LOT-02) porte l'étape de l'initiative.
+ * abandonnés, d'après les dates de l'initiative et de ses lots. Sans lot, le lot implicite unique (RG-LOT-02) porte l'étape de l'initiative.
  * - période : du début le plus tôt à la fin la plus tardive des lots placés (aucune période sans placement) ;
  * - avancement : lots livrés sur lots non abandonnés ;
  * - état : `non_demarree` si aucun lot en cours ou livré ; `livree` si tous les lots non abandonnés sont livrés ; `en_cours` sinon ;

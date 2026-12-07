@@ -52,7 +52,8 @@ const rolePourGarde = (i: Initiative, utilisateur: Utilisateur, garde: Garde): b
 
 /**
  * Garde commune : rôle de la matrice, extension active, initiative chargée, rôle sur l'objet (architecte, ou porteur de la sienne),
- * initiative non finale, empreinte, puis écriture sous verrou. */
+ * initiative non finale, empreinte, puis écriture sous verrou.
+ */
 export const modifierInitiative = (
   deps: DepsEcriture, action: Action, id: IniId, empreinte: string | undefined, garde: Garde,
   transformer: (i: Initiative) => Result<Initiative, ErreurCommande> | Promise<Result<Initiative, ErreurCommande>>,

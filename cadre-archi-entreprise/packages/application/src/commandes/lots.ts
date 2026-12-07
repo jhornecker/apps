@@ -35,7 +35,7 @@ const modifierLots = async (
 
 /**
  * Modifie les lots d'une initiative **sous le verrou d'écriture déjà tenu** par l'appelant (l'import, la collecte) : initiative non finale,
- * taille jamais sous la somme des lots, cibles des liens vérifiées, scénarios resynchronisés. `garde` (le rôle sur l'initiative) passe
+ * taille jamais sous la somme des lots, cibles des liens vérifiées. `garde` (le rôle sur l'initiative) passe
  * avant tout ; `note` trace l'écriture (action de l'import).
  */
 export const modifierLotsSousVerrou = async (

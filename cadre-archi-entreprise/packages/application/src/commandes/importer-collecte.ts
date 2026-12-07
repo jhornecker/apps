@@ -288,7 +288,7 @@ const traiterLot = async (c: Contexte, l: LigneLue): Promise<BilanLigne> => {
     if (!c.ecrire) return bilan(l, titre, 'mis_a_jour', existant.id)
     const utilisateur = c.deps.identite.utilisateur()
     if (utilisateur?.id !== c.par) return bilan(l, titre, 'erreur', existant.id, [{ colonne: '', code: 'non_authentifie' }])
-    // Mêmes règles que les commandes de lots : transition revérifiée sur l'état relu, taille, cibles, scénarios resynchronisés.
+    // Mêmes règles que les commandes de lots : transition revérifiée sur l'état relu, taille, cibles.
     const ecrit = await modifierLotsSousVerrou(c.deps, utilisateur, initiative.id, (i) => {
       const relu = i.lots.find((x) => x.id === existant.id)
       if (relu === undefined) return err({ code: 'objet_introuvable', id: existant.id })

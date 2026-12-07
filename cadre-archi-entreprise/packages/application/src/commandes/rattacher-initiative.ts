@@ -16,8 +16,7 @@ export type EntreeRattacherInitiative = {
 
 /**
  * Rattache une initiative à un portefeuille et une origine (RG-PF-01) et fixe sa date souhaitée. Changer de portefeuille est permis :
- * la version précédente part dans l'historique, et l'initiative sort des scénarios non archivés de l'ancien portefeuille (L4-E08). L'architecte rattache toute initiative ; un porteur,
- * les siennes tant qu'elles sont modifiables.
+ * la version précédente part dans l'historique. L'architecte rattache toute initiative ; un porteur, les siennes tant qu'elles sont modifiables.
  */
 export const rattacherInitiative =
   (deps: DepsEcriture) =>
