@@ -91,3 +91,10 @@ export const Technologie = z
     if (t.produitEndoflife !== null && t.suiviEndoflife !== null) ctx.addIssue({ code: 'custom', path: ['suiviEndoflife'], message: 'suivi_incoherent' })
   })
 export type Technologie = z.infer<typeof Technologie>
+
+/** État de rattachement à endoflife.date (UX-E10-F15, RG-RAT-06), calculé à la lecture, jamais stocké. */
+export const EtatRattachement = z.enum(['rattachee', 'manuel', 'non_rattachee'])
+export type EtatRattachement = z.infer<typeof EtatRattachement>
+
+export const etatRattachement = (t: Pick<Technologie, 'produitEndoflife' | 'suiviEndoflife'>): EtatRattachement =>
+  t.produitEndoflife !== null ? 'rattachee' : t.suiviEndoflife === 'manuel' ? 'manuel' : 'non_rattachee'

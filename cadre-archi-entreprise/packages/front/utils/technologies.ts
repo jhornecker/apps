@@ -20,6 +20,7 @@ export type LigneCatalogue = {
   categorie: CategorieTechnologie
   statut: 'active' | 'retiree'
   produitEndoflife: string | null
+  rattachement: EtatRattachementApi
   cycle: string | null
   position: PositionTechnologie | null
   finRetenue: string | null
@@ -61,7 +62,8 @@ export type LigneManuelle = {
 
 /** Rattachement à endoflife.date (UX-E10-F15) : types rendus par le serveur (contrat de l'API). */
 export type EtatRattachementApi = 'rattachee' | 'manuel' | 'non_rattachee'
-export type ListeProduitsApi = { etat: 'verifiee' | 'libre'; raison: 'desactivee' | 'indisponible' | null; ancienne: boolean }
+/** `non_lue` : aucune technologie à proposer, la liste n'a pas été lue ; `lueLe` et `nombre` ne sont rendus que pour `verifiee`. */
+export type ListeProduitsApi = { etat: 'verifiee' | 'libre' | 'non_lue'; raison: 'desactivee' | 'indisponible' | null; ancienne: boolean; lueLe: string | null; nombre: number | null }
 export type PropositionProduitApi = { produit: string; verifie: boolean }
 export type LigneRattachementApi = {
   technologie: string
@@ -83,6 +85,8 @@ export type RechercheProduitsApi = {
   proposition: PropositionProduitApi | null
   resultats: string[]
   connu: boolean
+  /** La saisie normalisée par le serveur quand elle est un produit retenable : la valeur à envoyer. */
+  retenu: string | null
   vouliezVousDire: string[]
 }
 
@@ -115,7 +119,7 @@ export const ligneApres = (ligne: LigneRattachementApi, choix: ChoixProduit | nu
 }
 
 export type EcranTechnologiesApi = {
-  filtres: { categorie: CategorieTechnologie | null; position: PositionTechnologie | 'aucune' | null; fin: FiltreFin | null; q: string; rattachement: 'rattachee' | null }
+  filtres: { categorie: CategorieTechnologie | null; position: PositionTechnologie | 'aucune' | null; fin: FiltreFin | null; q: string; rattachement: 'rattachee' | 'non_rattachee' | null }
   tri: { cle: CleTriCatalogue; sens: 'asc' | 'desc' } | null
   groupes: { categorie: CategorieTechnologie; lignes: LigneCatalogue[] }[]
   lignesFiltrees: number

@@ -20,6 +20,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -35,6 +36,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "8",
           "position": "decommission",
           "finRetenue": "2026-11-30",
@@ -50,6 +52,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "11",
           "position": "tolerate",
           "finRetenue": "2027-04-30",
@@ -65,6 +68,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "21",
           "position": "invest",
           "finRetenue": "2031-09-30",
@@ -80,6 +84,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "22",
           "position": "strategic",
           "finRetenue": "2027-04-30",
@@ -95,6 +100,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "24",
           "position": "invest",
           "finRetenue": "2028-04-30",
@@ -110,6 +116,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "20",
           "position": "decommission",
           "finRetenue": "2026-04-30",
@@ -130,6 +137,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "oracle-database",
+          "rattachement": "rattachee",
           "cycle": "23",
           "position": "tolerate",
           "finRetenue": "2030-12-31",
@@ -145,6 +153,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "postgresql",
+          "rattachement": "rattachee",
           "cycle": "15",
           "position": "strategic",
           "finRetenue": "2027-11-11",
@@ -160,6 +169,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "postgresql",
+          "rattachement": "rattachee",
           "cycle": "17",
           "position": "invest",
           "finRetenue": "2029-11-08",
@@ -180,6 +190,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "systeme",
           "statut": "active",
           "produitEndoflife": "windows-server",
+          "rattachement": "rattachee",
           "cycle": "2016",
           "position": "decommission",
           "finRetenue": "2027-01-12",
@@ -200,6 +211,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "3",
           "position": "strategic",
           "finRetenue": null,
@@ -215,6 +227,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "manuel",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -230,6 +243,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": "redis",
+          "rattachement": "rattachee",
           "cycle": "7",
           "position": null,
           "finRetenue": null,
@@ -250,6 +264,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "framework",
           "statut": "active",
           "produitEndoflife": "vue",
+          "rattachement": "rattachee",
           "cycle": "3",
           "position": null,
           "finRetenue": null,
@@ -270,6 +285,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "progiciel",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "7",
           "position": "tolerate",
           "finRetenue": "2029-06-30",
@@ -285,6 +301,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "progiciel",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "6",
           "position": "tolerate",
           "finRetenue": "2028-06-30",
@@ -305,6 +322,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "autre",
           "statut": "retiree",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "1",
           "position": null,
           "finRetenue": "2025-01-31",
@@ -320,6 +338,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "categorie": "autre",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -555,7 +574,9 @@ export const ecranRattachement: EcranTechnologiesApi = {
     "liste": {
       "etat": "verifiee",
       "raison": null,
-      "ancienne": false
+      "ancienne": false,
+      "lueLe": "2026-12-07T06:00:00.000Z",
+      "nombre": 9
     },
     "compteurs": {
       "nonRattachees": 5,
@@ -691,6 +712,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -706,6 +728,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "8",
           "position": "decommission",
           "finRetenue": "2026-11-30",
@@ -721,6 +744,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "11",
           "position": "tolerate",
           "finRetenue": "2027-04-30",
@@ -736,6 +760,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "21",
           "position": "invest",
           "finRetenue": "2031-09-30",
@@ -751,6 +776,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "22",
           "position": "strategic",
           "finRetenue": "2027-04-30",
@@ -766,6 +792,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "24",
           "position": "invest",
           "finRetenue": "2028-04-30",
@@ -781,6 +808,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "20",
           "position": "decommission",
           "finRetenue": "2026-04-30",
@@ -801,6 +829,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "oracle-database",
+          "rattachement": "rattachee",
           "cycle": "23",
           "position": "tolerate",
           "finRetenue": "2030-12-31",
@@ -816,6 +845,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "postgresql",
+          "rattachement": "rattachee",
           "cycle": "15",
           "position": "strategic",
           "finRetenue": "2027-11-11",
@@ -831,6 +861,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "postgresql",
+          "rattachement": "rattachee",
           "cycle": "17",
           "position": "invest",
           "finRetenue": "2029-11-08",
@@ -851,6 +882,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "systeme",
           "statut": "active",
           "produitEndoflife": "windows-server",
+          "rattachement": "rattachee",
           "cycle": "2016",
           "position": "decommission",
           "finRetenue": "2027-01-12",
@@ -871,6 +903,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "3",
           "position": "strategic",
           "finRetenue": null,
@@ -886,6 +919,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "manuel",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -901,6 +935,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": "redis",
+          "rattachement": "rattachee",
           "cycle": "7",
           "position": null,
           "finRetenue": null,
@@ -921,6 +956,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "framework",
           "statut": "active",
           "produitEndoflife": "vue",
+          "rattachement": "rattachee",
           "cycle": "3",
           "position": null,
           "finRetenue": null,
@@ -941,6 +977,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "progiciel",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "7",
           "position": "tolerate",
           "finRetenue": "2029-06-30",
@@ -956,6 +993,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "progiciel",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "6",
           "position": "tolerate",
           "finRetenue": "2028-06-30",
@@ -976,6 +1014,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "autre",
           "statut": "retiree",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "1",
           "position": null,
           "finRetenue": "2025-01-31",
@@ -991,6 +1030,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "categorie": "autre",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -1226,7 +1266,9 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
     "liste": {
       "etat": "verifiee",
       "raison": null,
-      "ancienne": false
+      "ancienne": false,
+      "lueLe": "2026-12-07T06:00:00.000Z",
+      "nombre": 9
     },
     "compteurs": {
       "nonRattachees": 5,
@@ -1460,6 +1502,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -1475,6 +1518,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "8",
           "position": "decommission",
           "finRetenue": "2026-11-30",
@@ -1490,6 +1534,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "11",
           "position": "tolerate",
           "finRetenue": "2027-04-30",
@@ -1505,6 +1550,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "21",
           "position": "invest",
           "finRetenue": "2031-09-30",
@@ -1520,6 +1566,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "22",
           "position": "strategic",
           "finRetenue": "2027-04-30",
@@ -1535,6 +1582,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "24",
           "position": "invest",
           "finRetenue": "2028-04-30",
@@ -1550,6 +1598,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "20",
           "position": "decommission",
           "finRetenue": "2026-04-30",
@@ -1570,6 +1619,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "oracle-database",
+          "rattachement": "rattachee",
           "cycle": "23",
           "position": "tolerate",
           "finRetenue": "2030-12-31",
@@ -1585,6 +1635,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "postgresql",
+          "rattachement": "rattachee",
           "cycle": "15",
           "position": "strategic",
           "finRetenue": "2027-11-11",
@@ -1600,6 +1651,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "postgresql",
+          "rattachement": "rattachee",
           "cycle": "17",
           "position": "invest",
           "finRetenue": "2029-11-08",
@@ -1620,6 +1672,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "systeme",
           "statut": "active",
           "produitEndoflife": "windows-server",
+          "rattachement": "rattachee",
           "cycle": "2016",
           "position": "decommission",
           "finRetenue": "2027-01-12",
@@ -1640,6 +1693,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "3",
           "position": "strategic",
           "finRetenue": null,
@@ -1655,6 +1709,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "manuel",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -1670,6 +1725,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": "redis",
+          "rattachement": "rattachee",
           "cycle": "7",
           "position": null,
           "finRetenue": null,
@@ -1690,6 +1746,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "framework",
           "statut": "active",
           "produitEndoflife": "vue",
+          "rattachement": "rattachee",
           "cycle": "3",
           "position": null,
           "finRetenue": null,
@@ -1710,6 +1767,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "progiciel",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "7",
           "position": "tolerate",
           "finRetenue": "2029-06-30",
@@ -1725,6 +1783,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "progiciel",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "6",
           "position": "tolerate",
           "finRetenue": "2028-06-30",
@@ -1745,6 +1804,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "autre",
           "statut": "retiree",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "1",
           "position": null,
           "finRetenue": "2025-01-31",
@@ -1760,6 +1820,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "categorie": "autre",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -1995,7 +2056,9 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
     "liste": {
       "etat": "verifiee",
       "raison": null,
-      "ancienne": false
+      "ancienne": false,
+      "lueLe": "2026-12-07T06:00:00.000Z",
+      "nombre": 9
     },
     "compteurs": {
       "nonRattachees": 5,
@@ -2131,6 +2194,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -2146,6 +2210,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "8",
           "position": "decommission",
           "finRetenue": "2026-11-30",
@@ -2161,6 +2226,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "11",
           "position": "tolerate",
           "finRetenue": "2027-04-30",
@@ -2176,6 +2242,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "21",
           "position": "invest",
           "finRetenue": "2031-09-30",
@@ -2191,6 +2258,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "22",
           "position": "strategic",
           "finRetenue": "2027-04-30",
@@ -2206,6 +2274,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "24",
           "position": "invest",
           "finRetenue": "2028-04-30",
@@ -2221,6 +2290,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "20",
           "position": "decommission",
           "finRetenue": "2026-04-30",
@@ -2241,6 +2311,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "oracle-database",
+          "rattachement": "rattachee",
           "cycle": "23",
           "position": "tolerate",
           "finRetenue": "2030-12-31",
@@ -2256,6 +2327,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "postgresql",
+          "rattachement": "rattachee",
           "cycle": "15",
           "position": "strategic",
           "finRetenue": "2027-11-11",
@@ -2271,6 +2343,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "postgresql",
+          "rattachement": "rattachee",
           "cycle": "17",
           "position": "invest",
           "finRetenue": "2029-11-08",
@@ -2291,6 +2364,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "systeme",
           "statut": "active",
           "produitEndoflife": "windows-server",
+          "rattachement": "rattachee",
           "cycle": "2016",
           "position": "decommission",
           "finRetenue": "2027-01-12",
@@ -2311,6 +2385,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "3",
           "position": "strategic",
           "finRetenue": null,
@@ -2326,6 +2401,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "manuel",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -2341,6 +2417,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": "redis",
+          "rattachement": "rattachee",
           "cycle": "7",
           "position": null,
           "finRetenue": null,
@@ -2361,6 +2438,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "framework",
           "statut": "active",
           "produitEndoflife": "vue",
+          "rattachement": "rattachee",
           "cycle": "3",
           "position": null,
           "finRetenue": null,
@@ -2381,6 +2459,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "progiciel",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "7",
           "position": "tolerate",
           "finRetenue": "2029-06-30",
@@ -2396,6 +2475,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "progiciel",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "6",
           "position": "tolerate",
           "finRetenue": "2028-06-30",
@@ -2416,6 +2496,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "autre",
           "statut": "retiree",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "1",
           "position": null,
           "finRetenue": "2025-01-31",
@@ -2431,6 +2512,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "categorie": "autre",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -2666,7 +2748,9 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
     "liste": {
       "etat": "libre",
       "raison": "desactivee",
-      "ancienne": false
+      "ancienne": false,
+      "lueLe": null,
+      "nombre": null
     },
     "compteurs": {
       "nonRattachees": 5,
@@ -2817,6 +2901,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -2832,6 +2917,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "8",
           "position": "decommission",
           "finRetenue": "2026-11-30",
@@ -2847,6 +2933,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "11",
           "position": "tolerate",
           "finRetenue": "2027-04-30",
@@ -2862,6 +2949,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "java",
+          "rattachement": "rattachee",
           "cycle": "21",
           "position": "invest",
           "finRetenue": "2031-09-30",
@@ -2877,6 +2965,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "22",
           "position": "strategic",
           "finRetenue": "2027-04-30",
@@ -2892,6 +2981,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "24",
           "position": "invest",
           "finRetenue": "2028-04-30",
@@ -2907,6 +2997,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "socle_execution",
           "statut": "active",
           "produitEndoflife": "nodejs",
+          "rattachement": "rattachee",
           "cycle": "20",
           "position": "decommission",
           "finRetenue": "2026-04-30",
@@ -2927,6 +3018,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "oracle-database",
+          "rattachement": "rattachee",
           "cycle": "23",
           "position": "tolerate",
           "finRetenue": "2030-12-31",
@@ -2942,6 +3034,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "postgresql",
+          "rattachement": "rattachee",
           "cycle": "15",
           "position": "strategic",
           "finRetenue": "2027-11-11",
@@ -2957,6 +3050,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "base_de_donnees",
           "statut": "active",
           "produitEndoflife": "postgresql",
+          "rattachement": "rattachee",
           "cycle": "17",
           "position": "invest",
           "finRetenue": "2029-11-08",
@@ -2977,6 +3071,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "systeme",
           "statut": "active",
           "produitEndoflife": "windows-server",
+          "rattachement": "rattachee",
           "cycle": "2016",
           "position": "decommission",
           "finRetenue": "2027-01-12",
@@ -2997,6 +3092,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "3",
           "position": "strategic",
           "finRetenue": null,
@@ -3012,6 +3108,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "manuel",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -3027,6 +3124,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "integration_plateforme",
           "statut": "active",
           "produitEndoflife": "redis",
+          "rattachement": "rattachee",
           "cycle": "7",
           "position": null,
           "finRetenue": null,
@@ -3047,6 +3145,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "framework",
           "statut": "active",
           "produitEndoflife": "vue",
+          "rattachement": "rattachee",
           "cycle": "3",
           "position": null,
           "finRetenue": null,
@@ -3067,6 +3166,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "progiciel",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "7",
           "position": "tolerate",
           "finRetenue": "2029-06-30",
@@ -3082,6 +3182,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "progiciel",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "6",
           "position": "tolerate",
           "finRetenue": "2028-06-30",
@@ -3102,6 +3203,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "autre",
           "statut": "retiree",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": "1",
           "position": null,
           "finRetenue": "2025-01-31",
@@ -3117,6 +3219,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "categorie": "autre",
           "statut": "active",
           "produitEndoflife": null,
+          "rattachement": "non_rattachee",
           "cycle": null,
           "position": null,
           "finRetenue": null,
@@ -3352,7 +3455,9 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
     "liste": {
       "etat": "libre",
       "raison": "indisponible",
-      "ancienne": false
+      "ancienne": false,
+      "lueLe": null,
+      "nombre": null
     },
     "compteurs": {
       "nonRattachees": 5,
@@ -3484,6 +3589,477 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
   }
 }
 
+export const ecranNonRattachees: EcranTechnologiesApi = {
+  "filtres": {
+    "categorie": null,
+    "position": null,
+    "fin": null,
+    "q": "",
+    "rattachement": "non_rattachee"
+  },
+  "tri": null,
+  "groupes": [
+    {
+      "categorie": "socle_execution",
+      "lignes": [
+        {
+          "technologie": "TEC-014",
+          "titre": "Apache Tomcat",
+          "categorie": "socle_execution",
+          "statut": "active",
+          "produitEndoflife": null,
+          "rattachement": "non_rattachee",
+          "cycle": null,
+          "position": null,
+          "finRetenue": null,
+          "finAtteinte": false,
+          "niveau": null,
+          "source": null,
+          "sansCalendrier": false,
+          "applications": 0
+        }
+      ]
+    },
+    {
+      "categorie": "integration_plateforme",
+      "lignes": [
+        {
+          "technologie": "TEC-010",
+          "titre": "Kafka",
+          "categorie": "integration_plateforme",
+          "statut": "active",
+          "produitEndoflife": null,
+          "rattachement": "non_rattachee",
+          "cycle": "3",
+          "position": "strategic",
+          "finRetenue": null,
+          "finAtteinte": false,
+          "niveau": null,
+          "source": "manuelle",
+          "sansCalendrier": true,
+          "applications": 0
+        }
+      ]
+    },
+    {
+      "categorie": "progiciel",
+      "lignes": [
+        {
+          "technologie": "TEC-006",
+          "titre": "GED documentaire",
+          "categorie": "progiciel",
+          "statut": "active",
+          "produitEndoflife": null,
+          "rattachement": "non_rattachee",
+          "cycle": "7",
+          "position": "tolerate",
+          "finRetenue": "2029-06-30",
+          "finAtteinte": false,
+          "niveau": "supportee",
+          "source": "manuelle",
+          "sansCalendrier": false,
+          "applications": 1
+        },
+        {
+          "technologie": "TEC-003",
+          "titre": "Progiciel ERP",
+          "categorie": "progiciel",
+          "statut": "active",
+          "produitEndoflife": null,
+          "rattachement": "non_rattachee",
+          "cycle": "6",
+          "position": "tolerate",
+          "finRetenue": "2028-06-30",
+          "finAtteinte": false,
+          "niveau": "moins_de_2_ans",
+          "source": "manuelle",
+          "sansCalendrier": false,
+          "applications": 1
+        }
+      ]
+    },
+    {
+      "categorie": "autre",
+      "lignes": [
+        {
+          "technologie": "TEC-013",
+          "titre": "Taurus",
+          "categorie": "autre",
+          "statut": "active",
+          "produitEndoflife": null,
+          "rattachement": "non_rattachee",
+          "cycle": null,
+          "position": null,
+          "finRetenue": null,
+          "finAtteinte": false,
+          "niveau": null,
+          "source": null,
+          "sansCalendrier": false,
+          "applications": 0
+        }
+      ]
+    }
+  ],
+  "lignesFiltrees": 5,
+  "compteurs": {
+    "technologies": 13,
+    "versions": 15,
+    "parPosition": {
+      "invest": 3,
+      "strategic": 3,
+      "tolerate": 4,
+      "decommission": 3
+    },
+    "nonPositionnees": 2,
+    "dates": {
+      "endoflife": 12,
+      "manuelle": 3
+    }
+  },
+  "alerte": {
+    "avant": "2028-12-06",
+    "versions": 5,
+    "applications": 4,
+    "criticiteHaute": 3
+  },
+  "synchronisation": {
+    "etat": "actif",
+    "verrouille": false,
+    "reglage": true,
+    "frequenceJours": 7,
+    "derniere": {
+      "le": "2026-12-06T06:00:00.000Z",
+      "par": "cadre",
+      "produits": [
+        {
+          "produit": "nodejs",
+          "statut": "lu",
+          "code": null
+        },
+        {
+          "produit": "windows-server",
+          "statut": "lu",
+          "code": null
+        },
+        {
+          "produit": "postgresql",
+          "statut": "lu",
+          "code": null
+        }
+      ],
+      "changements": [
+        {
+          "technologie": "TEC-001",
+          "cycle": "22",
+          "champ": "supportActifTermine",
+          "avant": false,
+          "apres": true,
+          "surValeurSource": false,
+          "signal": true,
+          "applications": [
+            "APP-002"
+          ]
+        },
+        {
+          "technologie": "TEC-009",
+          "cycle": "2016",
+          "champ": "finSecurite",
+          "avant": "2027-01-31",
+          "apres": "2027-01-12",
+          "surValeurSource": false,
+          "signal": true,
+          "applications": []
+        },
+        {
+          "technologie": "TEC-002",
+          "cycle": "17",
+          "champ": "derniereVersion",
+          "avant": "17.1",
+          "apres": "17.2",
+          "surValeurSource": false,
+          "signal": false,
+          "applications": []
+        }
+      ],
+      "nouvellesVersions": [
+        {
+          "technologie": "TEC-002",
+          "produit": "postgresql",
+          "cycle": "18"
+        }
+      ]
+    },
+    "erreur": null
+  },
+  "changements": [
+    {
+      "technologie": "TEC-001",
+      "titre": "Node.js",
+      "cycle": "22",
+      "champs": [
+        {
+          "champ": "supportActifTermine",
+          "avant": false,
+          "apres": true,
+          "surValeurSource": false
+        }
+      ],
+      "aRevoir": [
+        {
+          "id": "APP-002",
+          "titre": "Portail distributeurs"
+        }
+      ]
+    },
+    {
+      "technologie": "TEC-009",
+      "titre": "Windows Server",
+      "cycle": "2016",
+      "champs": [
+        {
+          "champ": "finSecurite",
+          "avant": "2027-01-31",
+          "apres": "2027-01-12",
+          "surValeurSource": false
+        }
+      ],
+      "aRevoir": []
+    },
+    {
+      "technologie": "TEC-002",
+      "titre": "PostgreSQL",
+      "cycle": "17",
+      "champs": [
+        {
+          "champ": "derniereVersion",
+          "avant": "17.1",
+          "apres": "17.2",
+          "surValeurSource": false
+        }
+      ],
+      "aRevoir": []
+    }
+  ],
+  "nouvellesVersions": [
+    {
+      "technologie": "TEC-002",
+      "titre": "PostgreSQL",
+      "cycle": "18"
+    }
+  ],
+  "manuelles": [
+    {
+      "technologie": "TEC-014",
+      "titre": "Apache Tomcat",
+      "produitEndoflife": null,
+      "produitPropose": "apache-tomcat",
+      "cycle": null,
+      "etat": "a_saisir",
+      "finRetenue": null,
+      "motif": null
+    },
+    {
+      "technologie": "TEC-006",
+      "titre": "GED documentaire",
+      "produitEndoflife": null,
+      "produitPropose": "ged-documentaire",
+      "cycle": "7",
+      "etat": "saisie",
+      "motif": "Calendrier de l'éditeur",
+      "finRetenue": "2029-06-30"
+    },
+    {
+      "technologie": "TEC-010",
+      "titre": "Kafka",
+      "produitEndoflife": null,
+      "produitPropose": "kafka",
+      "cycle": "3",
+      "etat": "sans_calendrier",
+      "motif": "Pas de calendrier publié",
+      "finRetenue": null
+    },
+    {
+      "technologie": "TEC-011",
+      "titre": "Kubernetes managé",
+      "produitEndoflife": null,
+      "produitPropose": "kubernetes-manage",
+      "cycle": null,
+      "etat": "a_saisir",
+      "finRetenue": null,
+      "motif": null
+    },
+    {
+      "technologie": "TEC-003",
+      "titre": "Progiciel ERP",
+      "produitEndoflife": null,
+      "produitPropose": "progiciel-erp",
+      "cycle": "6",
+      "etat": "saisie",
+      "motif": "Contrat éditeur",
+      "finRetenue": "2028-06-30"
+    },
+    {
+      "technologie": "TEC-013",
+      "titre": "Taurus",
+      "produitEndoflife": null,
+      "produitPropose": "taurus",
+      "cycle": null,
+      "etat": "a_saisir",
+      "finRetenue": null,
+      "motif": null
+    },
+    {
+      "technologie": "TEC-005",
+      "titre": "Vue",
+      "produitEndoflife": "vue",
+      "produitPropose": null,
+      "cycle": "3",
+      "etat": "sans_calendrier",
+      "motif": null,
+      "finRetenue": null
+    }
+  ],
+  "rattachement": {
+    "liste": {
+      "etat": "verifiee",
+      "raison": null,
+      "ancienne": false,
+      "lueLe": "2026-12-07T06:00:00.000Z",
+      "nombre": 9
+    },
+    "compteurs": {
+      "nonRattachees": 5,
+      "manuelles": 1,
+      "rattachees": 7
+    },
+    "lignes": [
+      {
+        "technologie": "TEC-014",
+        "titre": "Apache Tomcat",
+        "categorie": "socle_execution",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": {
+          "produit": "apache-tomcat",
+          "verifie": true
+        },
+        "fin": {
+          "le": null,
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "categorie": "progiciel",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": null,
+        "fin": {
+          "le": "2029-06-30",
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "categorie": "integration_plateforme",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": null,
+        "fin": {
+          "le": null,
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-011",
+        "titre": "Kubernetes managé",
+        "categorie": "integration_plateforme",
+        "etat": "manuel",
+        "produitEndoflife": null,
+        "suiviEndoflife": "manuel",
+        "proposition": null,
+        "fin": {
+          "le": null,
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "categorie": "progiciel",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": null,
+        "fin": {
+          "le": "2028-06-30",
+          "atteinte": false,
+          "enAttente": false
+        }
+      },
+      {
+        "technologie": "TEC-013",
+        "titre": "Taurus",
+        "categorie": "autre",
+        "etat": "non_rattachee",
+        "produitEndoflife": null,
+        "suiviEndoflife": null,
+        "proposition": null,
+        "fin": {
+          "le": null,
+          "atteinte": false,
+          "enAttente": false
+        }
+      }
+    ]
+  },
+  "gestes": {
+    "creer": {
+      "permis": true,
+      "raison": null
+    },
+    "modifier": {
+      "permis": true,
+      "raison": null
+    },
+    "rattacher": {
+      "permis": true,
+      "raison": null
+    },
+    "synchroniser": {
+      "permis": true,
+      "raison": null
+    }
+  }
+}
+
+export const rechercheAccentuee: RechercheProduitsApi = {
+  "liste": {
+    "etat": "verifiee",
+    "raison": null,
+    "ancienne": false
+  },
+  "proposition": {
+    "produit": "redis",
+    "verifie": true
+  },
+  "resultats": [
+    "redis"
+  ],
+  "connu": true,
+  "retenu": "redis",
+  "vouliezVousDire": []
+}
+
 export const rechercheProposition: RechercheProduitsApi = {
   "liste": {
     "etat": "verifiee",
@@ -3498,6 +4074,7 @@ export const rechercheProposition: RechercheProduitsApi = {
     "nodejs"
   ],
   "connu": false,
+  "retenu": null,
   "vouliezVousDire": [
     "nodejs"
   ]
@@ -3515,6 +4092,7 @@ export const rechercheInconnue: RechercheProduitsApi = {
   },
   "resultats": [],
   "connu": false,
+  "retenu": null,
   "vouliezVousDire": [
     "nodejs"
   ]
@@ -3534,6 +4112,7 @@ export const rechercheVide: RechercheProduitsApi = {
     "apache-tomcat"
   ],
   "connu": false,
+  "retenu": null,
   "vouliezVousDire": []
 }
 
@@ -3546,6 +4125,7 @@ export const rechercheSansProposition: RechercheProduitsApi = {
   "proposition": null,
   "resultats": [],
   "connu": false,
+  "retenu": null,
   "vouliezVousDire": []
 }
 
@@ -3561,5 +4141,6 @@ export const rechercheLibre: RechercheProduitsApi = {
   },
   "resultats": [],
   "connu": true,
+  "retenu": "nodejs",
   "vouliezVousDire": []
 }

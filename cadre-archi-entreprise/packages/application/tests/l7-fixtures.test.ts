@@ -10,6 +10,7 @@ import { objets } from './outils.ts'
 const TYPES = {
   ecranRattachement: 'EcranTechnologiesApi', ecranRattachementRattachees: 'EcranTechnologiesApi', ecranRattachementLecteur: 'EcranTechnologiesApi',
   ecranRattachementLibre: 'EcranTechnologiesApi', ecranRattachementIndisponible: 'EcranTechnologiesApi',
+  ecranNonRattachees: 'EcranTechnologiesApi', rechercheAccentuee: 'RechercheProduitsApi',
   rechercheProposition: 'RechercheProduitsApi', rechercheInconnue: 'RechercheProduitsApi', rechercheVide: 'RechercheProduitsApi',
   rechercheSansProposition: 'RechercheProduitsApi', rechercheLibre: 'RechercheProduitsApi',
 } as const
@@ -44,10 +45,12 @@ const sorties = async () => {
   return {
     ecranRattachement: valeur(await lireEcranTechnologies(avecListe)({})),
     ecranRattachementRattachees: valeur(await lireEcranTechnologies(avecListe)({ rattachement: 'rattachee' })),
+    ecranNonRattachees: valeur(await lireEcranTechnologies(avecListe)({ rattachement: 'non_rattachee' })),
     ecranRattachementLecteur: valeur(await lireEcranTechnologies(lecteur)({})),
     ecranRattachementLibre: valeur(await lireEcranTechnologies(inactive)({})),
     ecranRattachementIndisponible: valeur(await lireEcranTechnologies(indisponible)({})),
     rechercheProposition: valeur(await rechercherProduitsEndoflife(avecListe)({ nom: 'Node.js', q: 'node' })),
+    rechercheAccentuee: valeur(await rechercherProduitsEndoflife(avecListe)({ nom: 'Redis', q: 'Rédis' })),
     rechercheInconnue: valeur(await rechercherProduitsEndoflife(avecListe)({ nom: 'Node.js', q: 'nodejsx' })),
     rechercheVide: valeur(await rechercherProduitsEndoflife(avecListe)({ nom: 'Apache Tomcat', q: '' })),
     rechercheSansProposition: valeur(await rechercherProduitsEndoflife(avecListe)({ nom: 'Taurus', q: '' })),

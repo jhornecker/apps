@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { distanceEdition, etatRattachement, lireListeProduits, propositionProduit, rechercherProduits, suiviCoherent, vouliezVousDire } from '../src/index.ts'
+import { distanceEdition, etatRattachement, lireListeProduits, propositionProduit, rechercherProduits, vouliezVousDire } from '../src/index.ts'
 
 // UX-E10-F15 : rattachement à endoflife.date. Liste de produits fictive.
 const LISTE = ['apache-tomcat', 'node-red', 'nodejs', 'postgresql', 'redis', 'windows-server']
@@ -9,11 +9,6 @@ describe('UX-E10-F15 : état de rattachement', () => {
     expect(etatRattachement({ produitEndoflife: 'nodejs', suiviEndoflife: null })).toBe('rattachee')
     expect(etatRattachement({ produitEndoflife: null, suiviEndoflife: 'manuel' })).toBe('manuel')
     expect(etatRattachement({ produitEndoflife: null, suiviEndoflife: null })).toBe('non_rattachee')
-  })
-  it('produit et manuel s’excluent', () => {
-    expect(suiviCoherent('nodejs', 'manuel')).toBe(false)
-    expect(suiviCoherent('nodejs', null)).toBe(true)
-    expect(suiviCoherent(null, 'manuel')).toBe(true)
   })
 })
 

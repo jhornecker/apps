@@ -151,8 +151,18 @@ describe('rechercherProduitsEndoflife (F15)', () => {
     const m = monde()
     const { deps } = avecListe(m)
     const r = await rechercherProduitsEndoflife(deps)({ nom: 'Node.js', q: 'nod' })
-    expect(r).toEqual({ ok: true, valeur: { liste: { etat: 'verifiee', raison: null, ancienne: false }, proposition: { produit: 'nodejs', verifie: true }, resultats: ['nodejs'], connu: false, vouliezVousDire: [] } })
-    expect(await rechercherProduitsEndoflife(deps)({ nom: 'Node.js', q: 'nodejs' })).toMatchObject({ ok: true, valeur: { connu: true, vouliezVousDire: [] } })
+    expect(r).toEqual({ ok: true, valeur: { liste: { etat: 'verifiee', raison: null, ancienne: false }, proposition: { produit: 'nodejs', verifie: true }, resultats: ['nodejs'], connu: false, retenu: null, vouliezVousDire: [] } })
+    expect(await rechercherProduitsEndoflife(deps)({ nom: 'Node.js', q: 'nodejs' })).toMatchObject({ ok: true, valeur: { connu: true, retenu: 'nodejs', vouliezVousDire: [] } })
+  })
+
+  it('rend le produit retenu normalisé (accents, majuscules, espaces), en mode libre aussi', async () => {
+    const m = monde()
+    const { deps } = avecListe(m)
+    expect(await rechercherProduitsEndoflife(deps)({ nom: 'Redis', q: ' Rédis ' })).toMatchObject({ ok: true, valeur: { connu: true, retenu: 'redis' } })
+    expect(await rechercherProduitsEndoflife(deps)({ nom: 'Redis', q: 'Rédisx' })).toMatchObject({ ok: true, valeur: { connu: false, retenu: null } })
+    const libre = avecListe(m, null)
+    expect(await rechercherProduitsEndoflife(libre.deps)({ nom: 'Redis', q: 'Rédis' })).toMatchObject({ ok: true, valeur: { connu: true, retenu: 'redis' } })
+    expect(await rechercherProduitsEndoflife(libre.deps)({ nom: 'Redis', q: 'a b' })).toMatchObject({ ok: true, valeur: { connu: false, retenu: null } })
   })
 
   it('saisie inconnue : « Vouliez-vous dire » ; recherche vide : voisins de la proposition', async () => {
@@ -167,7 +177,7 @@ describe('rechercherProduitsEndoflife (F15)', () => {
     const m = monde()
     const indispo = avecListe(m, null)
     expect(await rechercherProduitsEndoflife(indispo.deps)({ nom: 'Node.js', q: 'nodejs' })).toEqual({
-      ok: true, valeur: { liste: { etat: 'libre', raison: 'indisponible', ancienne: false }, proposition: { produit: 'nodejs', verifie: false }, resultats: [], connu: true, vouliezVousDire: [] },
+      ok: true, valeur: { liste: { etat: 'libre', raison: 'indisponible', ancienne: false }, proposition: { produit: 'nodejs', verifie: false }, resultats: [], connu: true, retenu: 'nodejs', vouliezVousDire: [] },
     })
     const inactive = avecListe(m, LISTE, false)
     expect(await rechercherProduitsEndoflife(inactive.deps)({ nom: 'Node.js' })).toMatchObject({ ok: true, valeur: { liste: { etat: 'libre', raison: 'desactivee' } } })
@@ -203,7 +213,8 @@ describe('lireEcranTechnologies : bloc rattachement (F15, N15-8)', () => {
     if (!r.ok) throw new Error('refus')
     expect(source.listes).toBe(1)
     const b = r.valeur.rattachement
-    expect(b.liste).toEqual({ etat: 'verifiee', raison: null, ancienne: false })
+    expect(b.liste).toMatchObject({ etat: 'verifiee', raison: null, ancienne: false, nombre: LISTE.length })
+    expect(b.liste.lueLe).toMatch(/^\d{4}-\d{2}-\d{2}T/)
     expect(b.compteurs).toEqual({ nonRattachees: 2, manuelles: 1, rattachees: 2 })
     // Triées par nom : Apache Tomcat, Interne, Taurus.
     expect(b.lignes.map((l) => [l.technologie, l.etat, l.proposition])).toEqual([
@@ -228,12 +239,35 @@ describe('lireEcranTechnologies : bloc rattachement (F15, N15-8)', () => {
     expect(autre.ok && autre.valeur.rattachement.lignes).toHaveLength(3)
   })
 
+  it('filtre `non_rattachee` : seules les lignes des technologies non rattachées au catalogue ; le bloc ne change pas', async () => {
+    const m = await monde8()
+    const { deps } = avecListe(m)
+    const r = await lireEcranTechnologies(deps)({ rattachement: 'non_rattachee' })
+    if (!r.ok) throw new Error('refus')
+    expect(r.valeur.groupes.flatMap((g) => g.lignes).map((l) => [l.technologie, l.rattachement])).toEqual([['TEC-004', 'non_rattachee'], ['TEC-003', 'non_rattachee']])
+    expect(r.valeur.lignesFiltrees).toBe(2)
+    expect(r.valeur.filtres.rattachement).toBe('non_rattachee')
+    expect(r.valeur.rattachement.lignes).toHaveLength(3)
+    const tout = await lireEcranTechnologies(deps)({})
+    expect(tout.ok && tout.valeur.groupes.flatMap((g) => g.lignes).find((l) => l.technologie === 'TEC-005')?.rattachement).toBe('manuel')
+  })
+
+  it('aucune technologie non rattachée : la liste officielle n\'est pas lue (`non_lue`)', async () => {
+    const m = monde()
+    await m.poser(tec('TEC-001', 'Redis', { produitEndoflife: 'redis' }), tec('TEC-002', 'Interne', { suiviEndoflife: 'manuel' }))
+    const { source, deps } = avecListe(m)
+    const r = await lireEcranTechnologies(deps)({ rattachement: 'rattachee' })
+    expect(source.listes).toBe(0)
+    expect(r.ok && r.valeur.rattachement.liste).toEqual({ etat: 'non_lue', raison: null, ancienne: false, lueLe: null, nombre: null })
+    expect(r.ok && r.valeur.rattachement.lignes).toHaveLength(2)
+  })
+
   it('mode libre : aucun appel (source inactive), propositions non vérifiées ; lecteur : geste refusé', async () => {
     const m = await monde8()
     const inactive = avecListe(m, LISTE, false)
     const r = await lireEcranTechnologies(inactive.deps)({})
     expect(inactive.source.listes).toBe(0)
-    expect(r.ok && r.valeur.rattachement.liste).toEqual({ etat: 'libre', raison: 'desactivee', ancienne: false })
+    expect(r.ok && r.valeur.rattachement.liste).toEqual({ etat: 'libre', raison: 'desactivee', ancienne: false, lueLe: null, nombre: null })
     expect(r.ok && r.valeur.rattachement.lignes.find((l) => l.technologie === 'TEC-004')?.proposition).toEqual({ produit: 'apache-tomcat', verifie: false })
     const lecteur = await lireEcranTechnologies({ ...avecListe(m).deps, identite: IdentiteMemoire.avecRoles('l', 'lecteur') })({})
     expect(lecteur.ok && lecteur.valeur.gestes.rattacher).toEqual({ permis: false, raison: 'role' })

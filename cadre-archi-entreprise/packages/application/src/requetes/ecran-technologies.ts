@@ -1,12 +1,12 @@
 import {
-  AppId, catalogueTechnologies, CatalogueTechnologies, CategorieTechnologie, ChampVersion, ChangementVersion, CycleTechnologie, DateIso, EtatRattachement, etatRattachement, EtatSynchronisation,
+  AppId, catalogueTechnologies, CatalogueTechnologies, CategorieTechnologie, ChampVersion, ChangementVersion, CycleTechnologie, DateIso, EtatRattachement, etatRattachement, EtatSynchronisation, Instant,
   finRetenue, LigneCatalogue, ok, PositionTechnologie, ProduitEndoflife, propositionProduit, PropositionProduit, proposerProduit, SuiviEndoflife, TecId,
   type Result, type Technologie,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { DepsCycleDeVie } from '../commandes/synchroniser-technologies.ts'
-import { listeProduits } from '../commandes/produits-endoflife.ts'
+import { listeProduits, type ListeProduits } from '../commandes/produits-endoflife.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { Geste } from './notation-ecrans-sorties.ts'
@@ -47,8 +47,11 @@ export const ChangementEcran = z.strictObject({
 })
 export type ChangementEcran = z.infer<typeof ChangementEcran>
 
-/** Filtre du bloc de rattachement (UX-E10-F15, N15-8) : `rattachee` ajoute les technologies rattachées aux non rattachées et suivies à la main. */
-export const FiltreRattachement = z.enum(['rattachee'])
+/**
+ * Filtre de rattachement (UX-E10-F15, N15-8) : `rattachee` ajoute les technologies rattachées au bloc (non rattachées et suivies à la main) ;
+ * `non_rattachee` ne garde au catalogue que les lignes des technologies non rattachées (compteur de l'écran).
+ */
+export const FiltreRattachement = z.enum(['rattachee', 'non_rattachee'])
 export type FiltreRattachement = z.infer<typeof FiltreRattachement>
 
 /** Fin de support d'une technologie du bloc : la fin retenue la plus proche, `atteinte` (hors support sans date), ou `enAttente` (produit posé, aucune version synchronisée, RG-RAT-12). */
@@ -69,7 +72,14 @@ export const LigneRattachement = z.strictObject({
 export type LigneRattachement = z.infer<typeof LigneRattachement>
 
 export const BlocRattachement = z.strictObject({
-  liste: z.strictObject({ etat: z.enum(['verifiee', 'libre']), raison: z.enum(['desactivee', 'indisponible']).nullable(), ancienne: z.boolean() }),
+  /**
+   * `verifiee` (éventuellement `ancienne`), `libre` (liste indisponible ou désactivée) ou `non_lue` (aucune technologie à proposer : la liste n'est pas lue).
+   * `lueLe` et `nombre` : date de lecture et nombre de produits de la liste, nuls hors `verifiee`.
+   */
+  liste: z.strictObject({
+    etat: z.enum(['verifiee', 'libre', 'non_lue']), raison: z.enum(['desactivee', 'indisponible']).nullable(), ancienne: z.boolean(),
+    lueLe: Instant.nullable(), nombre: z.number().int().min(0).nullable(),
+  }),
   /** Technologies actives, par état de rattachement. */
   compteurs: z.strictObject({ nonRattachees: z.number().int().min(0), manuelles: z.number().int().min(0), rattachees: z.number().int().min(0) }),
   lignes: z.array(LigneRattachement),
@@ -141,11 +151,17 @@ const finDeTechnologie = (t: Technologie): FinRattachement => {
 }
 
 /** Bloc « Rattachement à endoflife.date » (N15-8) : non rattachées et suivies à la main ; avec le filtre `rattachee`, les rattachées aussi. */
+const etatListe = (liste: ListeProduits | null): BlocRattachement['liste'] => {
+  if (liste === null) return { etat: 'non_lue', raison: null, ancienne: false, lueLe: null, nombre: null }
+  if (liste.etat === 'libre') return { etat: 'libre', raison: liste.raison, ancienne: false, lueLe: null, nombre: null }
+  return { etat: 'verifiee', raison: null, ancienne: liste.ancienne, lueLe: liste.lueLe, nombre: liste.produits.length }
+}
+
 export const blocRattachement = (
-  technologies: readonly Technologie[], liste: Awaited<ReturnType<ReturnType<typeof listeProduits>>>, filtre: FiltreRattachement | null,
+  technologies: readonly Technologie[], liste: ListeProduits | null, filtre: FiltreRattachement | null,
 ): BlocRattachement => {
   const actives = technologies.filter((t) => t.statut === 'active')
-  const produits = liste.etat === 'verifiee' ? liste.produits : null
+  const produits = liste?.etat === 'verifiee' ? liste.produits : null
   const parEtat = (e: EtatRattachement): number => actives.filter((t) => etatRattachement(t) === e).length
   const lignes = actives
     .filter((t) => filtre === 'rattachee' || etatRattachement(t) !== 'rattachee')
@@ -155,7 +171,7 @@ export const blocRattachement = (
       proposition: t.produitEndoflife === null ? propositionProduit(t.titre, produits) : null, fin: finDeTechnologie(t),
     }))
   return {
-    liste: liste.etat === 'verifiee' ? { etat: 'verifiee', raison: null, ancienne: liste.ancienne } : { etat: 'libre', raison: liste.raison, ancienne: false },
+    liste: etatListe(liste),
     compteurs: { nonRattachees: parEtat('non_rattachee'), manuelles: parEtat('manuel'), rattachees: parEtat('rattachee') },
     lignes,
   }
@@ -199,11 +215,14 @@ export const lireEcranTechnologies =
     const tri = cle.success ? { cle: cle.data, sens: entree.sens === 'desc' ? ('desc' as const) : ('asc' as const) } : null
     const recherche = normaliser(q)
     const rattachement = FiltreRattachement.safeParse(entree.rattachement)
-    const liste = await listeProduits(deps)()
+    // La liste officielle n'est lue (un appel au plus par jour) que s'il y a une technologie à proposer.
+    const aProposer = technologies.some((t) => t.statut === 'active' && etatRattachement(t) === 'non_rattachee')
+    const liste = aProposer ? await listeProduits(deps)() : null
     const retenues = catalogue.lignes.filter((l) =>
       (!categorie.success || l.categorie === categorie.data)
       && (!position.success || (position.data === 'aucune' ? l.position === null : l.position === position.data))
       && (!fin.success || filtreFin(l) === fin.data)
+      && (!rattachement.success || rattachement.data !== 'non_rattachee' || (l.statut === 'active' && l.rattachement === 'non_rattachee'))
       && (recherche === '' || normaliser(`${l.titre} ${l.cycle ?? ''} ${l.produitEndoflife ?? ''}`).includes(recherche)))
     const groupes = CategorieTechnologie.options.flatMap((c) => {
       const lignes = retenues.filter((l) => l.categorie === c)
@@ -225,8 +244,8 @@ export const lireEcranTechnologies =
       gestes: {
         creer: geste(acces.valeur, 'creerTechnologie', 'enregistrerVersion'),
         modifier,
-        // Désactivée (réglage ou déploiement) : aucun appel ne part, le bouton est masqué (RG-VTE-02).
         rattacher: geste(acces.valeur, 'rattacherTechnologie'),
+        // Désactivée (réglage ou déploiement) : aucun appel ne part, le bouton est masqué (RG-VTE-02).
         synchroniser: !parRole.permis || synchro.valeur.etat === 'actif' ? parRole : { permis: false, raison: 'desactivee' },
       },
     })

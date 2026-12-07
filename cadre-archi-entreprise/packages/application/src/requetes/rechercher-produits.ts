@@ -17,6 +17,8 @@ export const SortieRechercheProduits = z.strictObject({
   resultats: z.array(ProduitEndoflife),
   /** La saisie est un produit connu (liste disponible), ou un nom valide au motif (mode libre). */
   connu: z.boolean(),
+  /** La saisie **normalisée** (sans accent ni majuscule) quand elle est un produit connu ou valide au motif ; sinon nul. C'est la valeur que le front envoie. */
+  retenu: ProduitEndoflife.nullable(),
   vouliezVousDire: z.array(ProduitEndoflife),
 })
 export type SortieRechercheProduits = z.infer<typeof SortieRechercheProduits>
@@ -38,11 +40,13 @@ export const rechercherProduitsEndoflife =
     const liste = await listeProduits(deps)()
     const saisie = q.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
     if (liste.etat === 'libre') {
+      const libreValide = saisie !== '' && ProduitEndoflife.safeParse(saisie).success
       return ok({
         liste: { etat: 'libre', raison: liste.raison, ancienne: false },
         proposition: propositionProduit(nom, null),
         resultats: [],
-        connu: saisie !== '' && ProduitEndoflife.safeParse(saisie).success,
+        connu: libreValide,
+        retenu: libreValide ? saisie : null,
         vouliezVousDire: [],
       })
     }
@@ -58,6 +62,7 @@ export const rechercherProduitsEndoflife =
       proposition,
       resultats: saisie === '' ? voisins() : rechercherDansListe(liste.produits, saisie),
       connu,
+      retenu: connu ? saisie : null,
       vouliezVousDire: saisie === '' || connu ? [] : vouliezVousDire(liste.produits, saisie),
     })
   }

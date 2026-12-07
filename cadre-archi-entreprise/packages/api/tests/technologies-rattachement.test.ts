@@ -60,7 +60,7 @@ describe('routes du rattachement (UX-E10-F15)', () => {
   it('GET /technologies/produits : proposition, résultats, « Vouliez-vous dire » ; tout rôle ; nom et q bornés à 80', async () => {
     const r = await get('/technologies/produits?nom=Node.js&q=nodejsx', 'lecteur')
     expect(r.statusCode).toBe(200)
-    expect(r.json()).toEqual({ liste: { etat: 'verifiee', raison: null, ancienne: false }, proposition: { produit: 'nodejs', verifie: true }, resultats: [], connu: false, vouliezVousDire: ['nodejs'] })
+    expect(r.json()).toEqual({ liste: { etat: 'verifiee', raison: null, ancienne: false }, proposition: { produit: 'nodejs', verifie: true }, resultats: [], connu: false, retenu: null, vouliezVousDire: ['nodejs'] })
     expect((await get('/technologies/produits?nom=Apache%20Tomcat')).json()).toMatchObject({ resultats: ['apache-tomcat'] })
     expect((await get(`/technologies/produits?q=${'a'.repeat(80)}`)).statusCode).toBe(200)
     expect((await get(`/technologies/produits?q=${'a'.repeat(81)}`)).statusCode).toBe(400)
@@ -82,9 +82,13 @@ describe('routes du rattachement (UX-E10-F15)', () => {
     expect((await get(`/technologies/ecran?rattachement=${'a'.repeat(21)}`)).statusCode).toBe(400)
     const aucune = new SourceCycleDeVieMemoire({}, false).produits(LISTE)
     const s = await creerServeur({ authentifier: async (j) => UTILISATEURS[j], application: application(aucune) })
+    await s.inject({ method: 'POST', url: '/commandes/creerTechnologie', headers: auth('arch'), payload: { titre: 'Taurus', categorie: 'autre' } })
     const libre = (await s.inject({ method: 'GET', url: '/technologies/ecran', headers: auth('arch') })).json()
-    expect(libre.rattachement.liste).toEqual({ etat: 'libre', raison: 'desactivee', ancienne: false })
+    expect(libre.rattachement.liste).toEqual({ etat: 'libre', raison: 'desactivee', ancienne: false, lueLe: null, nombre: null })
     expect(aucune.listes).toBe(0)
+    const filtre = (await get('/technologies/ecran?rattachement=non_rattachee')).json()
+    expect(filtre.groupes.flatMap((g: { lignes: unknown[] }) => g.lignes)).toHaveLength(1)
+    expect(filtre.groupes[0].lignes[0].rattachement).toBe('non_rattachee')
   })
 
   it('CADRE_ENDOFLIFE=inactif (adaptateur aucun) : recherche en mode libre, motif seul à la création', async () => {

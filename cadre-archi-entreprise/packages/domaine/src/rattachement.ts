@@ -1,19 +1,9 @@
 import { z } from 'zod'
 import { err, ok, type Result } from './result.ts'
-import { ProduitEndoflife, type SuiviEndoflife, type Technologie } from './objets/technologie.ts'
+import { ProduitEndoflife } from './objets/technologie.ts'
 import { proposerProduit } from './technologies.ts'
 
 // Rattachement des technologies à endoflife.date (UX-E10-F15 ; LLD docs/lld/UX-E10-F15.md). Fonctions pures, aucune I/O.
-
-/** État de rattachement, calculé à la lecture (RG-RAT-06), jamais stocké. */
-export const EtatRattachement = z.enum(['rattachee', 'manuel', 'non_rattachee'])
-export type EtatRattachement = z.infer<typeof EtatRattachement>
-
-export const etatRattachement = (t: Pick<Technologie, 'produitEndoflife' | 'suiviEndoflife'>): EtatRattachement =>
-  t.produitEndoflife !== null ? 'rattachee' : t.suiviEndoflife === 'manuel' ? 'manuel' : 'non_rattachee'
-
-/** Un produit et le suivi manuel s'excluent (RG-RAT-04, `suivi_incoherent`). */
-export const suiviCoherent = (produit: string | null, suivi: SuiviEndoflife | null): boolean => produit === null || suivi === null
 
 /** Nombre maximal de produits lus dans `all.json` : au-delà, la liste est rejetée entière. */
 export const MAX_PRODUITS_ENDOFLIFE = 2000
