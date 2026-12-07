@@ -420,11 +420,10 @@ describe('lireValidation (F02) : parcours, cartes de porte, score, alertes', () 
     const r = await lireValidation({ ...m.deps, extensions: [] })({ id: INI })
     expect(r.ok && r.valeur.portes[1]?.avis?.prochaineSeance).toEqual({ id: 'INS-04', date: '2027-01-21' })
   })
-  it('lot en construction avant la porte B et lot placé avant elle : alerte orange (scénario élu)', async () => {
+  it('lot en construction avant la porte B et lot placé avant elle : alerte orange (dates de l\'initiative, aucun scénario)', async () => {
     const m = monde()
     await m.poser(
-      objets.initiative({ ...JSON.parse(JSON.stringify({ portefeuille: 'digital' })), portes: { b: { prevue: '2027-06-10' } }, lots: [{ id: 'INI-001-L1', titre: 'L1', statut: 'planifie' }], compteurLots: 1 }),
-      objets.scenario({ id: 'SCN-001', statut: 'elu', placements: [{ lot: 'INI-001-L1', debut: '2027-T1', duree: 2 }] }),
+      objets.initiative({ portefeuille: 'digital', demarrage: '2027-T1', portes: { b: { prevue: '2027-06-10' } }, lots: [{ id: 'INI-001-L1', titre: 'L1', statut: 'planifie', dureeTrimestres: 2 }], compteurLots: 1 }),
     )
     const r = await lireValidation(m.deps)({ id: INI })
     expect(r.ok && r.valeur.alertes.map((x) => x.code)).toContain('lot_avant_porte_b')

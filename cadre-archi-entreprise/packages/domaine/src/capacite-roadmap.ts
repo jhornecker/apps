@@ -49,8 +49,8 @@ export const bandeauSquads = (vue: VueCapacite, r: RepartitionSquads): readonly 
 
 export type BandeCapacitaire = {
   readonly portefeuille: string
-  /** `souhaite` : portefeuille non arbitré, besoin estimé sur les dates souhaitées. */
-  readonly source: 'scenario' | 'souhaite'
+  /** `souhaite` : portefeuille non arbitré, besoin estimé sur les dates souhaitées ; `initiatives` : sur les dates des initiatives (UX-E12-F01). */
+  readonly source: 'scenario' | 'souhaite' | 'initiatives'
   readonly elu: boolean
   readonly vue: VueCapacite
 }

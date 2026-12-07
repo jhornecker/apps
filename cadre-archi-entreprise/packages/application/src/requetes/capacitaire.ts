@@ -74,7 +74,7 @@ export const lireCapacitaireSquads =
 
 export type BandeCapaciteRoadmap = {
   readonly portefeuille: string
-  readonly source: { readonly type: 'scenario'; readonly id: string; readonly statut: string; readonly titre: string } | { readonly type: 'souhaite' }
+  readonly source: { readonly type: 'scenario'; readonly id: string; readonly statut: string; readonly titre: string } | { readonly type: 'souhaite' | 'initiatives' }
   readonly vue: VueCapacite
   readonly insights: readonly InsightCapacite[]
 }
@@ -129,7 +129,7 @@ export const calculerCapacitaireRoadmap = async (deps: DepsCompositions & { horl
       const c = await contexteCapacite(deps, pseudo, { annee })
       if (!c.ok) return c
       contextes.push(c.valeur)
-      const source: BandeCapaciteRoadmap['source'] = p.source.type === 'scenario' ? { type: 'scenario', id: p.source.id, statut: p.source.statut, titre: p.source.titre } : { type: 'souhaite' }
+      const source: BandeCapaciteRoadmap['source'] = p.source.type === 'scenario' ? { type: 'scenario', id: p.source.id, statut: p.source.statut, titre: p.source.titre } : { type: p.source.type }
       const brute: BandeCapacitaire = { portefeuille: p.portefeuille, source: p.source.type, elu: pseudo.statut === 'elu', vue: c.valeur.vue }
       bandes.push({ portefeuille: p.portefeuille, source, vue: c.valeur.vue, insights: lectureCapacitaire(brute) })
     }

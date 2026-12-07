@@ -9,9 +9,11 @@ const INITIATIVES: InitiativeAFiger[] = [
   { id: 'INI-002' as IniId, statut: 'en_instruction', portefeuille: 'finance', lots: [] },
 ]
 const scenario = (id: string, portefeuille: string, statut: 'elu' | 'brouillon', placements: { lot: string; debut: string; duree: number }[]) => ({ id: id as ScnId, titre: `Titre ${id}`, portefeuille, statut, placements: placements as never })
+// UX-E12-F01 : la composition par défaut lit les dates des initiatives ; ces tests figent des placements de scénario, choisis explicitement.
+const CHOIX_SCENARIOS = [{ portefeuille: 'digital', choix: 'SCN-001' }, { portefeuille: 'finance', choix: 'souhaite' }]
 const roadmap = (selection?: { portefeuille: string; choix: string }[]) =>
   composerRoadmap({
-    portefeuilles: ['digital', 'finance'], initiatives: INITIATIVES.map((i) => ({ ...i, dateSouhaitee: '2027-T4' })), selection: selection as never,
+    portefeuilles: ['digital', 'finance'], initiatives: INITIATIVES.map((i) => ({ ...i, dateSouhaitee: '2027-T4' })), selection: (selection ?? CHOIX_SCENARIOS) as never,
     scenarios: [
       scenario('SCN-001', 'digital', 'elu', [{ lot: 'INI-001-L1', debut: '2027-T1', duree: 1 }, { lot: 'INI-001-L2', debut: '2027-T2', duree: 2 }]),
       scenario('SCN-002', 'digital', 'brouillon', [{ lot: 'INI-001-L1', debut: '2027-T3', duree: 1 }]),
@@ -56,7 +58,7 @@ describe('construireCliche (RG-SCN-04)', () => {
     const c = figer()
     expect(Cliche.safeParse(c).success).toBe(true)
     expect(c).toMatchObject({
-      id: 'CLI-2026-01', motif: 'Comité DSI de décembre', etat: 'non_arbitree', nonArbitres: ['finance'], simules: [], verdicts: [],
+      id: 'CLI-2026-01', motif: 'Comité DSI de décembre', etat: 'simulee', nonArbitres: ['digital', 'finance'], simules: ['digital', 'finance'], verdicts: [],
       composition: [{ portefeuille: 'digital', choix: 'SCN-001' }, { portefeuille: 'finance', choix: 'souhaite' }],
     })
     expect(c.portefeuilles[0]).toMatchObject({ portefeuille: 'digital', source: 'scenario', scenario: 'SCN-001', titreScenario: 'Titre SCN-001', statutScenario: 'elu', elu: 'SCN-001' })
@@ -74,7 +76,7 @@ describe('construireCliche (RG-SCN-04)', () => {
     expect(c.composition[0]).toEqual({ portefeuille: 'digital', choix: 'SCN-002' })
   })
   it('un placement dont le lot a disparu est figé tel qu\'affiché, sans dépendance', () => {
-    const r = composerRoadmap({ portefeuilles: ['digital'], initiatives: [], scenarios: [scenario('SCN-001', 'digital', 'elu', [{ lot: 'INI-009-L3', debut: '2027-T1', duree: 1 }])] })
+    const r = composerRoadmap({ portefeuilles: ['digital'], initiatives: [], scenarios: [scenario('SCN-001', 'digital', 'elu', [{ lot: 'INI-009-L3', debut: '2027-T1', duree: 1 }])], selection: [{ portefeuille: 'digital', choix: 'SCN-001' as ScnId }] })
     const c = construireCliche({ id: 'CLI-2026-02' as never, date: '2026-12-01', auteur: 'a', motif: 'x', roadmap: r, initiatives: [] })
     expect(c.portefeuilles[0]?.lots).toEqual([{ lot: 'INI-009-L3', initiative: 'INI-009', debut: '2027-T1', duree: 1, fin: '2027-T1', dependances: [] }])
     expect(Cliche.safeParse(c).success).toBe(true)
@@ -94,26 +96,26 @@ describe('comparerCliche : glissé, apparu, disparu', () => {
   const courant = (digital: { lot: string; debut: string; duree: number }[], finance: { lot: string; debut: string; duree: number }[] = [{ lot: 'INI-002', debut: '2027-T4', duree: 1 }]) => [{ portefeuille: 'digital', placements: digital }, { portefeuille: 'finance', placements: finance }]
 
   it('identique : rien n\'a bougé', () => {
-    const c = comparerCliche(cliche, courant([{ lot: 'INI-001-L1', debut: '2027-T1', duree: 1 }, { lot: 'INI-001-L2', debut: '2027-T2', duree: 2 }]), 'non_arbitree')
-    expect(c).toEqual({ apparus: [], disparus: [], glisses: [], inchanges: 3, etat: { avant: 'non_arbitree', apres: 'non_arbitree' } })
+    const c = comparerCliche(cliche, courant([{ lot: 'INI-001-L1', debut: '2027-T1', duree: 1 }, { lot: 'INI-001-L2', debut: '2027-T2', duree: 2 }]), 'simulee')
+    expect(c).toEqual({ apparus: [], disparus: [], glisses: [], inchanges: 3, etat: { avant: 'simulee', apres: 'simulee' } })
   })
   it('glissé (début ou durée), apparu, disparu ; écarts en trimestres signés ; ordre par lot', () => {
     const c = comparerCliche(
       cliche,
       courant([{ lot: 'INI-001-L1', debut: '2027-T3', duree: 1 }, { lot: 'INI-001-L3', debut: '2028-T1', duree: 1 }], []),
-      'simulee',
+      'officielle',
     )
     expect(c.glisses).toEqual([{ lot: 'INI-001-L1', avant: { portefeuille: 'digital', debut: '2027-T1', duree: 1, fin: '2027-T1' }, apres: { portefeuille: 'digital', debut: '2027-T3', duree: 1, fin: '2027-T3' }, ecartDebut: 2, ecartFin: 2 }])
     expect(c.apparus.map((l) => l.lot)).toEqual(['INI-001-L3'])
     expect(c.disparus.map((l) => l.lot)).toEqual(['INI-001-L2', 'INI-002'])
-    expect(c.etat).toEqual({ avant: 'non_arbitree', apres: 'simulee' })
+    expect(c.etat).toEqual({ avant: 'simulee', apres: 'officielle' })
   })
   it('une avance donne un écart négatif ; une durée qui change décale la fin seulement', () => {
-    const c = comparerCliche(cliche, courant([{ lot: 'INI-001-L1', debut: '2026-T4', duree: 1 }, { lot: 'INI-001-L2', debut: '2027-T2', duree: 3 }]), 'non_arbitree')
+    const c = comparerCliche(cliche, courant([{ lot: 'INI-001-L1', debut: '2026-T4', duree: 1 }, { lot: 'INI-001-L2', debut: '2027-T2', duree: 3 }]), 'simulee')
     expect(c.glisses.map((g) => [g.lot, g.ecartDebut, g.ecartFin])).toEqual([['INI-001-L1', -1, -1], ['INI-001-L2', 0, 1]])
   })
   it('un lot qui change de portefeuille est un glissement, pas un apparu et un disparu', () => {
-    const c = comparerCliche(cliche, courant([{ lot: 'INI-001-L1', debut: '2027-T1', duree: 1 }], [{ lot: 'INI-001-L2', debut: '2027-T2', duree: 2 }, { lot: 'INI-002', debut: '2027-T4', duree: 1 }]), 'non_arbitree')
+    const c = comparerCliche(cliche, courant([{ lot: 'INI-001-L1', debut: '2027-T1', duree: 1 }], [{ lot: 'INI-001-L2', debut: '2027-T2', duree: 2 }, { lot: 'INI-002', debut: '2027-T4', duree: 1 }]), 'simulee')
     expect(c.glisses.map((g) => [g.lot, g.avant.portefeuille, g.apres.portefeuille])).toEqual([['INI-001-L2', 'digital', 'finance']])
     expect(c.apparus).toEqual([])
     expect(c.disparus).toEqual([])

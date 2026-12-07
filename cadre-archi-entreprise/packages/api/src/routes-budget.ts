@@ -13,7 +13,7 @@ import {
 } from './sorties-budget.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
-// (422 côté HTTP) et les clés budget des initiatives sont retirées des réponses par `repondre`.
+// (422 côté HTTP), sauf `definirDemarrage`, porté par l'initiative (UX-E12-F01) et les clés budget des initiatives sont retirées des réponses par `repondre`.
 
 const sortieExercice = Objet
 const portefeuillesApercu = z.array(CodeParametre).max(100)

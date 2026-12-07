@@ -261,6 +261,7 @@ LIBELLES: dict[str, dict[str, str]] = {
         "insight_transverse": "{trimestre} : {equipe} à {pourcentage} %, {demarrent} initiative(s) démarrent",
         "composition": "Composition",
         "dates_souhaitees": "dates souhaitées",
+        "dates_initiatives": "dates des initiatives",
         "figee_le": "Export du {date}",
         "filtre_origine": "Origine : {origine}",
         "filtre_maturite": "Maturité du chiffrage : {maturite}",

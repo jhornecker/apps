@@ -53,7 +53,7 @@ describe('lotsAvantDemarrage et alerte (RG-LOT-03)', () => {
 
 describe('decalerDemarrage (RG-DEM-04, RG-LOT-04)', () => {
   const base = ini({ demarrage: '2027-T2', lots: [lot(1, { demarrage: '2027-T2' }), lot(2, { demarrage: '2027-T4' }), lot(3), lot(4, { demarrage: '2027-T3', statut: 'livre' })] })
-  const demarrages = (i: InitiativeDatee): (string | null)[] => i.lots.map((l) => l.demarrage)
+  const demarrages = (i: InitiativeDatee): (string | null)[] => i.lots.map((l) => l.demarrage ?? null)
   it('+1 et +2 décalent les lots datés ; un lot livré ne bouge pas, un lot « à la suite » reste non daté', () => {
     expect(demarrages(decalerDemarrage(base, '2027-T3'))).toEqual(['2027-T3', '2028-T1', null, '2027-T3'])
     expect(demarrages(decalerDemarrage(base, '2027-T4'))).toEqual(['2027-T4', '2028-T2', null, '2027-T3'])

@@ -65,14 +65,17 @@ describe('lireCapacitaireSquads (L4-E04-F03)', () => {
 })
 
 describe('lireCapacitaireRoadmap (L4-E09-F03)', () => {
-  it('une bande par portefeuille de la composition : scénario élu ou simulé, sinon dates souhaitées (non arbitré) ; résumé et lecture calculés', async () => {
+  it('une bande par portefeuille de la composition : dates des initiatives par défaut (UX-E12-F01), scénario ou dates souhaitées si choisis ; résumé et lecture calculés', async () => {
     const m = monde(['lecteur']); await jeu(m)
     const r = await lireCapacitaireRoadmap(avec(m))({})
     if (!r.ok) throw new Error('lecture attendue')
     const v = r.valeur
-    expect(v.bandes.map((b) => [b.portefeuille, b.source.type])).toEqual([['digital', 'souhaite'], ['finance', 'souhaite']])
+    expect(v.bandes.map((b) => [b.portefeuille, b.source.type])).toEqual([['digital', 'initiatives'], ['finance', 'initiatives']])
     expect(v.fenetre.trimestres).toHaveLength(8)
-    expect(v.bandes[1]?.insights.map((i) => i.code)).toContain('capa_non_arbitre')
+    expect(v.bandes[1]?.insights.map((i) => i.code)).not.toContain('capa_non_arbitre')
+    const souhaite = await lireCapacitaireRoadmap(avec(m))({ selection: [{ portefeuille: 'finance', choix: 'souhaite' }] })
+    expect(souhaite.ok && souhaite.valeur.bandes[1]?.source).toEqual({ type: 'souhaite' })
+    expect(souhaite.ok && souhaite.valeur.bandes[1]?.insights.map((i) => i.code)).toContain('capa_non_arbitre')
     expect(v.resume.squads).toBe(3)
     expect(v.resume.coutTotal).toBe(v.bandes.reduce((s, b) => s + b.vue.cout.total.total, 0))
     expect(v.etat).toBe('non_arbitree')

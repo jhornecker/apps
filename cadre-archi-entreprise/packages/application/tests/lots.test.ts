@@ -175,3 +175,33 @@ describe('ListerLots et index', () => {
     expect(await m.index.liensEntrants('APP-001' as never)).toEqual([])
   })
 })
+
+describe('Lots datés et équipe (UX-E12-F02)', () => {
+  it('date un lot et nomme son équipe ; équipe blanche : nulle', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ lots: [lot(1)], compteurLots: 1 }))
+    const a = await modifierLot(m.deps)({ lot: L(1), demarrage: '2027-T2', equipe: '  Équipe A ' })
+    expect(a.ok && a.valeur.lots[0]).toMatchObject({ demarrage: '2027-T2', equipe: 'Équipe A' })
+    const b = await modifierLot(m.deps)({ lot: L(1), equipe: '   ' })
+    expect(b.ok && b.valeur.lots[0]?.equipe).toBeNull()
+    const c = await modifierLot(m.deps)({ lot: L(1), demarrage: null })
+    expect(c.ok && c.valeur.lots[0]?.demarrage).toBeNull()
+  })
+  it('équipe de 61 caractères ou trimestre invalide : refusés', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ lots: [lot(1)], compteurLots: 1 }))
+    expect(await modifierLot(m.deps)({ lot: L(1), equipe: 'x'.repeat(61) })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await modifierLot(m.deps)({ lot: L(1), demarrage: '2027-T5' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+  it('un lot daté avant le démarrage de l\'initiative est enregistré (alerte non bloquante)', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ demarrage: '2027-T3' }))
+    const r = await ajouterLot(m.deps)({ initiative: INI, titre: 'Tôt', demarrage: '2027-T1' })
+    expect(r.ok && r.valeur.lots[0]?.demarrage).toBe('2027-T1')
+  })
+  it('rôle : le lecteur ne date pas un lot', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.initiative({ lots: [lot(1)], compteurLots: 1 }))
+    expect(await modifierLot(m.deps)({ lot: L(1), demarrage: '2027-T2' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
+})

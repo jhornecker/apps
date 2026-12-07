@@ -59,7 +59,8 @@ export const synchroniserPortefeuille = async (deps: DepsEcriture, auteur: strin
 
 /** Une initiative vue par les scénarios (fonctions pures du domaine). */
 export const versInitiativeScenario = (i: Initiative): InitiativeScenario => ({
-  id: i.id, statut: i.statut, portefeuille: i.portefeuille, dateSouhaitee: i.dateSouhaitee, dureeTrimestres: i.dureeTrimestres, lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, titre: l.titre, dureeTrimestres: l.dureeTrimestres })),
+  id: i.id, statut: i.statut, portefeuille: i.portefeuille, dateSouhaitee: i.dateSouhaitee, dureeTrimestres: i.dureeTrimestres, demarrage: i.demarrage,
+  lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, titre: l.titre, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage })),
 })
 
 /**

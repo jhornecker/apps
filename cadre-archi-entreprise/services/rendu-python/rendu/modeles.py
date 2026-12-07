@@ -345,7 +345,7 @@ class PhotoRoadmap(Strict):
 class CompositionRoadmap(Strict):
     code: Code
     libelle: Titre
-    source: Literal["scenario", "souhaite"]
+    source: Literal["scenario", "souhaite", "initiatives"]
     scenario: Titre | None = None
     statut: Code | None = None
 
@@ -386,7 +386,7 @@ class BarreRoadmap(Strict):
 class BandeRoadmap(Strict):
     code: Code
     libelle: Titre
-    source: Literal["scenario", "souhaite"]
+    source: Literal["scenario", "souhaite", "initiatives"]
     scenario: Titre | None = None
     statut: Code | None = None
     lignes: int = Field(ge=0, le=500)
@@ -458,7 +458,7 @@ class CapaNouvelle(Strict):
 class CapaBande(Strict):
     code: Code
     libelle: Titre
-    source: Literal["scenario", "souhaite"]
+    source: Literal["scenario", "souhaite", "initiatives"]
     scenario: Titre | None = None
     statut: Code | None = None
     enveloppe: int | None = Field(default=None, ge=0, le=10000)

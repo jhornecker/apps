@@ -109,14 +109,16 @@ describe('placements : placer, déplacer, retirer', () => {
       expect(await placerLot(autre.deps)({ id: S(1), lot: 'INI-001', debut: '2027-T1', duree: 1 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
     }
   })
-  it('le bac et la consolidation : les périodes des lots viennent du scénario élu (L4-E01-F03)', async () => {
+  it('le bac vient du scénario ; les périodes des lots viennent des dates de l\'initiative, jamais du scénario élu (UX-E12-F02)', async () => {
     const m = monde(); await initiatives(m)
-    await m.poser(objets.scenario({ id: 'SCN-001', statut: 'elu', placements: [{ lot: 'INI-002-L1', debut: '2027-T3', duree: 2 }, { lot: 'INI-002-L2', debut: '2028-T1', duree: 1 }] }))
+    await m.poser(
+      objets.scenario({ id: 'SCN-001', statut: 'elu', placements: [{ lot: 'INI-002-L1', debut: '2030-T1', duree: 1 }] }),
+      objets.initiative({ id: 'INI-002', portefeuille: 'digital', demarrage: '2027-T3', lots: [{ id: 'INI-002-L1', titre: 'Un', statut: 'a_planifier', dureeTrimestres: 2 }, { id: 'INI-002-L2', titre: 'Deux', statut: 'a_planifier' }], compteurLots: 2 }),
+    )
     const r = await lireLotsInitiative(m.deps)({ id: 'INI-002' as IniId })
-    expect(r.ok && r.valeur.scenario).toBe('SCN-001')
     expect(r.ok && r.valeur.consolidation.periode).toEqual({ debut: '2027-T3', fin: '2028-T1' })
     const b = await lireScenario(m.deps)({ id: S(1) })
-    expect(b.ok && b.valeur.bac.map((l) => l.cle)).toEqual(['INI-001'])
+    expect(b.ok && b.valeur.bac.map((l) => l.cle)).toEqual(['INI-001', 'INI-002-L2'])
   })
 })
 

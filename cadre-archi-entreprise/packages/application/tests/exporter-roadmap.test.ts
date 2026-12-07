@@ -9,11 +9,9 @@ const ini = (id: string, portefeuille: string, surcharge: object = {}) => objets
 
 const jeu = async (m: Monde) =>
   m.poser(
-    ini('INI-009', 'digital', { liens: [{ type: 'depend_de', cible: 'INI-041' }] }),
-    ini('INI-041', 'finance', { origine: 'modernisation' }),
-    ini('INI-050', 'data', { dateSouhaitee: '2027-T1', origine: 'technique' }),
-    objets.scenario({ id: 'SCN-001', portefeuille: 'digital', statut: 'elu', placements: [{ lot: 'INI-009', debut: '2027-T3', duree: 2 }] }),
-    objets.scenario({ id: 'SCN-002', portefeuille: 'finance', statut: 'elu', placements: [{ lot: 'INI-041', debut: '2027-T2', duree: 5 }] }),
+    ini('INI-009', 'digital', { demarrage: '2027-T3', dureeTrimestres: 2, liens: [{ type: 'depend_de', cible: 'INI-041' }] }),
+    ini('INI-041', 'finance', { demarrage: '2027-T2', dureeTrimestres: 5, origine: 'modernisation' }),
+    ini('INI-050', 'data', { dateSouhaitee: '2027-T1', demarrage: '2027-T1', origine: 'technique' }),
   )
 
 describe('exporterRoadmap : pptx des vues par le port RenduDocuments (F04)', () => {
@@ -26,24 +24,24 @@ describe('exporterRoadmap : pptx des vues par le port RenduDocuments (F04)', () 
     expect(String.fromCharCode(...r.valeur.contenu)).toBe('roadmap-1')
     const f = m.rendu.roadmaps[0]
     if (f === undefined) throw new Error('faits attendus')
-    expect(f).toMatchObject({ etat: 'non_arbitree', vues: ['simplifiee', 'dependances'], fenetre: { annee: 2027 }, filtres: { origine: null, maturite: null }, origines: ['metier', 'technique', 'modernisation'] })
+    expect(f).toMatchObject({ etat: 'officielle', vues: ['simplifiee', 'dependances'], fenetre: { annee: 2027 }, filtres: { origine: null, maturite: null }, origines: ['metier', 'technique', 'modernisation'] })
     expect(f.photographie.date).toBe(m.horloge.aujourdhui())
     expect(f.composition).toEqual([
-      { code: 'digital', libelle: 'Digital', source: 'scenario', scenario: 'Scénario A', statut: 'elu' },
-      { code: 'finance', libelle: 'Finance', source: 'scenario', scenario: 'Scénario A', statut: 'elu' },
-      { code: 'data', libelle: 'Data', source: 'souhaite', scenario: null, statut: null },
+      { code: 'digital', libelle: 'Digital', source: 'initiatives', scenario: null, statut: null },
+      { code: 'finance', libelle: 'Finance', source: 'initiatives', scenario: null, statut: null },
+      { code: 'data', libelle: 'Data', source: 'initiatives', scenario: null, statut: null },
     ])
     expect(f.bandes.map((b) => b.libelle)).toEqual(['Digital', 'Finance', 'Data'])
     const b009 = f.bandes[0]?.barres[0]
     expect(b009).toMatchObject({ initiative: 'INI-009', rangOrigine: 1, nonTenu: 'rouge', pointille: false, enRelation: true, ligneMetro: 0 })
-    expect(f.bandes[2]?.barres[0]).toMatchObject({ initiative: 'INI-050', rangOrigine: 2, pointille: true, enRelation: false, ligneMetro: -1 })
+    expect(f.bandes[2]?.barres[0]).toMatchObject({ initiative: 'INI-050', rangOrigine: 2, pointille: false, enRelation: false, ligneMetro: -1 })
     expect(f.correspondances[0]).toMatchObject({ fournit: 'INI-041', attend: 'INI-009', etat: 'non_tenue', ecartMois: 12 })
     expect(f.flux).toEqual([{ fournit: 'finance', attend: 'digital', n: 1, nonTenues: 1, tenues: 0 }])
   })
 
   it('les codes de portefeuille des insights sont remplacés par leurs libellés', async () => {
     const m = monde(); await jeu(m)
-    await exporterRoadmap(avec(m))()
+    await exporterRoadmap(avec(m))({ selection: [{ portefeuille: 'data', choix: 'souhaite' }] })
     const f = m.rendu.roadmaps[0]
     expect(f?.insights.simplifiee.bandeau.find((i) => i.code === 'roadmap_non_arbitres')?.params).toEqual({ portefeuilles: ['Data'] })
     expect(f?.insights.simplifiee.lecture.find((i) => i.code === 'roadmap_attend')?.params).toMatchObject({ attendPortefeuille: 'Digital', fournitPortefeuille: 'Finance', fournit: 'INI-041' })
@@ -82,7 +80,7 @@ describe('exporterRoadmap : pptx des vues par le port RenduDocuments (F04)', () 
     const actif = (m: Monde) => ({ ...m.deps, portefeuilles: PARAM_CAP, compositions: new DepotDocumentsFigesMemoire<Composition>(), extensions: ['architecture', 'capacite'] as never })
     const chiffre = async (m: Monde) => {
       await jeu(m)
-      await m.poser(ini('INI-009', 'digital', { chargeJh: 3000, complexite: 'complexe', liens: [{ type: 'depend_de', cible: 'INI-041' }] }), ini('INI-041', 'finance', { origine: 'modernisation', chargeJh: 440 }))
+      await m.poser(ini('INI-009', 'digital', { demarrage: '2027-T3', dureeTrimestres: 2, chargeJh: 3000, complexite: 'complexe', liens: [{ type: 'depend_de', cible: 'INI-041' }] }), ini('INI-041', 'finance', { demarrage: '2027-T2', dureeTrimestres: 5, origine: 'modernisation', chargeJh: 440 }))
     }
     it('par défaut, les trois vues partent ; les faits de capacité sont ceux de l\'écran (calculés par le code) avec le libellé du portefeuille', async () => {
       const m = monde(); await chiffre(m)
@@ -91,7 +89,7 @@ describe('exporterRoadmap : pptx des vues par le port RenduDocuments (F04)', () 
       const f = m.rendu.roadmaps[0]
       expect(f?.vues).toEqual(['simplifiee', 'dependances', 'capacitaire'])
       const c = f?.capacite
-      expect(c?.bandes.map((b) => [b.code, b.libelle, b.source])).toEqual([['digital', 'Digital', 'scenario'], ['finance', 'Finance', 'scenario'], ['data', 'Data', 'souhaite']])
+      expect(c?.bandes.map((b) => [b.code, b.libelle, b.source])).toEqual([['digital', 'Digital', 'initiatives'], ['finance', 'Finance', 'initiatives'], ['data', 'Data', 'initiatives']])
       expect(c?.bandes[0]?.trimestres).toHaveLength(8)
       expect(c?.bandes[0]?.verdict).toBe('ne_rentre_pas')
       expect(c?.bandes[0]?.insights.find((i) => i.code === 'capa_ne_rentre_pas')?.params['portefeuille']).toBe('Digital')

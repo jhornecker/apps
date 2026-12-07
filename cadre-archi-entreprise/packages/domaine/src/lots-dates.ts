@@ -8,15 +8,16 @@ import type { PlacementScenario } from './objets/scenario.ts'
 // Dates de l'initiative et de ses lots (UX-E12-F01, F02) : fonctions pures, rien n'est stocké au-delà de `demarrage` (initiative et lot).
 
 /** Initiative vue par les règles de dates : seuls ces champs comptent (type structurel). */
+export type LotDate = { readonly id: LotIniId; readonly statut: string; readonly dureeTrimestres?: number | null | undefined; readonly demarrage?: Trimestre | null | undefined }
 export type InitiativeDatee = {
   readonly id: IniId
   readonly statut: string
-  readonly demarrage: Trimestre | null
-  readonly dureeTrimestres: number | null
-  readonly lots: readonly LotInitiative[]
+  readonly demarrage?: Trimestre | null | undefined
+  readonly dureeTrimestres?: number | null | undefined
+  readonly lots: readonly LotDate[]
 }
 
-const duree = (lot: Pick<LotInitiative, 'dureeTrimestres'>): number => lot.dureeTrimestres ?? DUREE_PAR_DEFAUT
+const duree = (lot: Pick<LotDate, 'dureeTrimestres'>): number => lot.dureeTrimestres ?? DUREE_PAR_DEFAUT
 
 /**
  * RG-LOT-02 : trimestre effectif et durée de chaque lot (clé de lot ; clé d'initiative pour le lot implicite). Jamais stocké.
@@ -25,12 +26,13 @@ const duree = (lot: Pick<LotInitiative, 'dureeTrimestres'>): number => lot.duree
  * ou n'a aucun placement (« à dater ») tant que le curseur est nul.
  */
 export const placementsDeInitiative = (i: InitiativeDatee): Readonly<Record<string, Placement>> => {
-  if (i.lots.length === 0) return i.demarrage === null ? {} : { [i.id]: { debut: i.demarrage, duree: i.dureeTrimestres ?? DUREE_PAR_DEFAUT } }
+  const depart = i.demarrage ?? null
+  if (i.lots.length === 0) return depart === null ? {} : { [i.id]: { debut: depart, duree: i.dureeTrimestres ?? DUREE_PAR_DEFAUT } }
   const placements: Record<string, Placement> = {}
-  let suivant: number | null = i.demarrage === null ? null : indexDe(i.demarrage)
+  let suivant: number | null = depart === null ? null : indexDe(depart)
   for (const lot of i.lots) {
     if (lot.statut === 'abandonne') continue
-    const debut = lot.demarrage === null ? suivant : indexDe(lot.demarrage)
+    const debut = lot.demarrage === undefined || lot.demarrage === null ? suivant : indexDe(lot.demarrage)
     if (debut === null) continue
     placements[lot.id] = { debut: trimestreDe(debut), duree: duree(lot) }
     suivant = debut + duree(lot)
@@ -41,7 +43,7 @@ export const placementsDeInitiative = (i: InitiativeDatee): Readonly<Record<stri
 /** RG-LOT-03 : lots dont le trimestre effectif précède le démarrage de l'initiative. Vide si l'initiative n'est pas datée. */
 export const lotsAvantDemarrage = (i: InitiativeDatee): ReadonlySet<LotIniId> => {
   const avant = new Set<LotIniId>()
-  if (i.demarrage === null) return avant
+  if (i.demarrage === undefined || i.demarrage === null) return avant
   const limite = indexDe(i.demarrage)
   const placements = placementsDeInitiative(i)
   for (const lot of i.lots) {
@@ -56,10 +58,11 @@ export const lotsAvantDemarrage = (i: InitiativeDatee): ReadonlySet<LotIniId> =>
  * « à dater » ne bouge aucun lot ; les lots « à la suite » suivent d'eux-mêmes. Rend `i` lui-même si rien ne change.
  */
 export const decalerDemarrage = <T extends InitiativeDatee>(i: T, nouveau: Trimestre | null): T => {
-  if (nouveau === i.demarrage) return i
-  const n = nouveau !== null && i.demarrage !== null ? indexDe(nouveau) - indexDe(i.demarrage) : 0
+  const actuel = i.demarrage ?? null
+  if (nouveau === actuel) return i
+  const n = nouveau !== null && actuel !== null ? indexDe(nouveau) - indexDe(actuel) : 0
   if (n === 0) return { ...i, demarrage: nouveau }
-  const lots = i.lots.map((l) => (l.demarrage === null || l.statut === 'livre' ? l : { ...l, demarrage: trimestreDe(indexDe(l.demarrage) + n) }))
+  const lots = i.lots.map((l) => (l.demarrage === undefined || l.demarrage === null || l.statut === 'livre' ? l : { ...l, demarrage: trimestreDe(indexDe(l.demarrage) + n) }))
   return { ...i, demarrage: nouveau, lots }
 }
 

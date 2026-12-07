@@ -5,7 +5,6 @@ import { monde, objets, type Monde } from './outils.ts'
 
 const touche = (cible: string, nature = 'modifie') => ({ type: 'touche', cible, nature })
 const initiative = (id: string, surcharge: object = {}) => objets.initiative({ id, titre: `Initiative ${id}`, portefeuille: 'digital', origine: 'metier', ...surcharge })
-const elu = (placements: Record<string, [string, number]>) => objets.scenario({ statut: 'elu', placements: Object.entries(placements).map(([l, [debut, duree]]) => ({ lot: l, debut, duree })) })
 const lue = async (m: Monde, id: string): Promise<Initiative> => {
   const r = await m.depot.lire(id as never)
   if (!r.ok || r.valeur.type !== 'initiative') throw new Error('initiative attendue')
@@ -14,7 +13,7 @@ const lue = async (m: Monde, id: string): Promise<Initiative> => {
 const adhesion = async (m: Monde, id: string) => (await lue(m, id)).liens.filter((l) => l.type === 'adherence')
 /** Deux initiatives qui touchent la même application sur des périodes qui se recouvrent : paire proposée, score 4 ; INI-001 est celle du fichier. */
 const paire = async (m: Monde, a: object = {}, b: object = {}) => {
-  await m.poser(objets.application(), initiative('INI-001', { liens: [touche('APP-001')], ...a }), initiative('INI-002', { liens: [touche('APP-001')], ...b }), elu({ 'INI-001': ['2027-T1', 2], 'INI-002': ['2027-T2', 1] }))
+  await m.poser(objets.application(), initiative('INI-001', { liens: [touche('APP-001')], demarrage: '2027-T1', dureeTrimestres: 2, ...a }), initiative('INI-002', { liens: [touche('APP-001')], demarrage: '2027-T2', dureeTrimestres: 1, ...b }))
 }
 const qualifier = (m: Monde, entree: object, extra: object = {}) => qualifierAdherence({ ...m.deps, ...extra })({ a: 'INI-001', b: 'INI-002', qualification: 'voisinage', ...entree })
 

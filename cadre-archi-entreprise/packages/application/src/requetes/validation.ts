@@ -1,5 +1,5 @@
 import {
-  alertesValidation, attendusDerives, err, niveauValeur, etatPorte, maturiteChiffrage, NIVEAU_ALERTE_VALIDATION, ok, placementsParLot, porteBAtteinte, porteFranchie, refusFranchissement, scoreAttendus, statutAttendu,
+  alertesValidation, attendusDerives, err, niveauValeur, etatPorte, maturiteChiffrage, NIVEAU_ALERTE_VALIDATION, ok, placementsDeInitiative, porteBAtteinte, porteFranchie, refusFranchissement, scoreAttendus, statutAttendu,
   CODES_PORTE, type AlerteValidation, type CodePorte, type DecisionId, type EtatPorte, type IniId, type InstanceId, type IssuePorte, type MaturiteChiffrage, type NiveauAlerteValidation,
   type AlerteDependance, type SyntheseGouvernance, syntheseGouvernance, type Result, type ScoreAttendus, type StatutAttendu, type TypeInstance, type AvisArchitecture, type ValidationInitiative, type DateIso,
 } from '@cadre/domaine'
@@ -130,8 +130,8 @@ export const lireValidation =
     const notesValeur = niveauValeur(ini.wsjf)
     const decisions = (await tousVisibles(deps, 'decision')).filter((d) => d.liens.some((l) => (l.type === 'franchit' || l.type === 'avis_sur') && l.cible === ini.id))
     const seances = (await tous(deps.index, 'instance')).filter((s) => s.statut === 'planifiee' && s.date >= aujourdhui)
-    const elu = ini.portefeuille === null ? undefined : (await tous(deps.index, 'scenario', 'elu')).find((s) => s.portefeuille === ini.portefeuille)
-    const debuts = elu === undefined ? undefined : Object.fromEntries(Object.entries(placementsParLot(elu)).map(([lot, p]) => [lot, p.debut]))
+    // UX-E12-F02 : débuts des lots d'après les dates de l'initiative et de ses lots, sans scénario.
+    const debuts = Object.fromEntries(Object.entries(placementsDeInitiative(ini)).map(([lot, p]) => [lot, p.debut]))
     const instanceAvis: TypeInstance = typeInstancePermis(deps, 'revue_architecture').ok ? 'revue_architecture' : 'comite_dsi'
     const prochaine = seances.filter((s) => s.typeInstance === instanceAvis).toSorted((a, b) => {
       if (a.date < b.date) return -1
@@ -178,7 +178,7 @@ export const lireValidation =
     const a = porteFranchie(ini.portes.a)
     const b = porteBAtteinte(ini)
     const courante = positionParcours(ini.validation, a, b)
-    const alertes = alertesValidation(ini, { aujourdhui, parametrage: param, ...(debuts === undefined ? {} : { debutsLots: debuts }) })
+    const alertes = alertesValidation(ini, { aujourdhui, parametrage: param, debutsLots: debuts })
     // Alertes de dépendances de l'initiative (de ses lots, de son lot implicite ou d'elle-même) : rouges d'abord. Un calcul impossible n'ôte rien.
     const donnees = await chargerDependances(deps)
     const dependances = (donnees.ok ? donnees.valeur.resultat.dependances : [])
