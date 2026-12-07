@@ -156,6 +156,13 @@ describe('synthèse de la fiche : carte Valeur', () => {
     expect(w.text()).toContain('3,5 / 5 (4 notes sur 4)')
     expect(w.find('a[href="?onglet=valeur"]').text()).toBe('Noter →')
   })
+  it('aperçu en échec : « Niveau indisponible », jamais « Aucune note » (audit m5)', async () => {
+    api(async () => { throw { statusCode: 500 } })
+    const w = mount(CarteValeur, { props: { id: 'INI-001', valeur: undefined, version: 'v1' }, global: global() })
+    await flushPromises()
+    expect(w.text()).toContain('Niveau indisponible')
+    expect(w.text()).not.toContain('Aucune note')
+  })
 })
 
 describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {

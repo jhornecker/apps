@@ -6,18 +6,21 @@ import type { NiveauValeurApi } from '~/utils/valeur'
 
 /**
  * Valeur et coût d'une initiative : les champs du chiffrage (coût de build et de run, nature, valeur attendue, horizon) et, depuis UX-E08-F03 (RG-OVA-07),
- * le niveau de valeur sur 5 rendu par l'aperçu serveur (« 3,5 / 5 (4 notes sur 4) ») avec un lien « Noter → » vers l'onglet Valeur.
+ * le niveau de valeur sur 5 rendu par l'aperçu serveur (« 3,5 / 5 (4 notes sur 4) ») avec un lien « Noter → » vers l'onglet Valeur. Un aperçu en échec affiche « Niveau indisponible », distinct de « Aucune note » (audit m5).
  */
 type Valeur = { cout: { build: number; runAnnuel: number; devise: string } | null; nature: readonly string[]; valeurAttendue: string | null; horizonMois: number | null }
 const props = defineProps<{ id: string; valeur: Valeur | undefined; version: string | null }>()
 const { t, te, n } = useI18n()
 const api = useApi()
 const niveau = ref<NiveauValeurApi | null>(null)
+const echec = ref(false)
 const lire = async (): Promise<void> => {
   try {
     niveau.value = (await api.lire<{ niveau: NiveauValeurApi }>(`objets/${encodeURIComponent(props.id)}/valeur/apercu`)).niveau
+    echec.value = false
   } catch {
     niveau.value = null
+    echec.value = true
   }
 }
 onMounted(lire)
@@ -26,6 +29,7 @@ const montant = (v: number, devise: string): string => formaterMontantDevise(v, 
 const natures = computed(() => (props.valeur?.nature ?? []).map((c) => (te(`priorisation.nature.${c}`) ? t(`priorisation.nature.${c}`) : c)).join(', '))
 const texteNiveau = computed(() => {
   const v = niveau.value
+  if (echec.value) return t('valeur.synthese.indisponible')
   if (v === null || v.valeur === null) return t('valeur.synthese.aucune')
   return t('valeur.synthese.detail', { valeur: n(v.valeur, 'decimal1'), notes: t('valeur.notes_sur', { n: v.comptees, total: v.total }, v.comptees) })
 })
@@ -40,7 +44,9 @@ const texteNiveau = computed(() => {
     </template>
     <dl class="attributs">
       <dt>{{ t('valeur.synthese.niveau') }}</dt>
-      <dd>{{ texteNiveau }}</dd>
+      <dd :class="{ indisponible: echec }">
+        {{ texteNiveau }}
+      </dd>
       <template v-if="valeur?.cout">
         <dt>{{ t('scorecard.valeur.build') }}</dt>
         <dd>{{ montant(valeur.cout.build, valeur.cout.devise) }}</dd>
@@ -67,4 +73,5 @@ const texteNiveau = computed(() => {
 .attributs { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.5rem; margin: 0; }
 dt { color: var(--texte-secondaire); }
 dd { margin: 0; }
+.indisponible { color: var(--texte-secondaire); font-style: italic; }
 </style>
