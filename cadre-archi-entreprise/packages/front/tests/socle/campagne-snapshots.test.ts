@@ -27,7 +27,7 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; liste?: ReturnType<t
   const lectures: string[] = []
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
     lectures.push(chemin)
-    if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false }
+    if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false, campagneParDefaut: RESUME_EXERCICE.id }
     if (/\/snapshots$/.test(chemin)) return opts.liste ?? LISTE_SNAPSHOTS()
     if (/\/comparaison$/.test(chemin)) return { snapshot: SNAP_TRAVAIL, comparaison: COMPARAISON }
     if (/\/acte$/.test(chemin)) return opts.acte ?? PREVISUALISATION_ACTE

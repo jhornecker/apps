@@ -8,7 +8,7 @@ const Bornes = z.strictObject({ debut: Trimestre, fin: Trimestre })
 
 const ResumeExerciceSortie = z.object({ id: ExerciceId, titre: z.string(), annee: z.number().int(), debutMois: z.number().int(), statut: z.string() })
 /** Les exercices et `peutCreer` : le rôle permet d'ouvrir un exercice, annoncé même sans aucun exercice (le front ne connaît aucun rôle). */
-export const SortieExercices = z.object({ exercices: z.array(ResumeExerciceSortie), peutCreer: z.boolean() }) satisfies z.ZodType<ListeExercices>
+export const SortieExercices = z.object({ exercices: z.array(ResumeExerciceSortie), peutCreer: z.boolean(), campagneParDefaut: ExerciceId.nullable() }) satisfies z.ZodType<ListeExercices>
 
 /** Chiffres de l'écran « Paramètres » (demandé, capacité en j/h, charge des pools) ; les champs de capacité sont retirés quand l'extension Capacité est inactive. */
 export const ComplementsExerciceSortie = z.strictObject({

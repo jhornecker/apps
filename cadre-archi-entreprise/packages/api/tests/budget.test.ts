@@ -64,8 +64,8 @@ describe('API Budget : extension active', () => {
       transverses: { pourcentage: 25, parFonction: { architecture: {}, securite: {}, devops: {}, production: {}, data: {}, pmo: {} } },
     })
     const resume = { id: 'EXE-2027', titre: 'Budget 2027', annee: 2027, debutMois: 1, statut: 'ouvert' }
-    expect((await h.get('/budget/exercices', 'lecteur')).json()).toEqual({ exercices: [resume], peutCreer: false })
-    expect((await h.get('/budget/exercices', 'decideur')).json()).toEqual({ exercices: [resume], peutCreer: true })
+    expect((await h.get('/budget/exercices', 'lecteur')).json()).toEqual({ exercices: [resume], peutCreer: false, campagneParDefaut: resume.id })
+    expect((await h.get('/budget/exercices', 'decideur')).json()).toEqual({ exercices: [resume], peutCreer: true, campagneParDefaut: resume.id })
     expect((await h.get('/budget/exercices/EXE-2099')).statusCode).toBe(404)
     expect((await h.get('/budget/exercices/n-importe-quoi')).statusCode).toBe(400)
   })

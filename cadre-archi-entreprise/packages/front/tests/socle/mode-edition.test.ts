@@ -88,7 +88,7 @@ describe('masque d\'édition des paramètres de l\'exercice', () => {
 
 const installerApi = (droits = { chiffrer: true, statuer: true }) => {
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
-    if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false }
+    if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false, campagneParDefaut: RESUME_EXERCICE.id }
     // Ajustement du coût (F20) : hors sujet ici, sa lecture échoue et la carte ne s'affiche pas.
     if (chemin.includes('/fiche-arbitrage')) throw new Error('hors sujet')
     if (chemin.startsWith('budget/initiatives/')) return montantsIni012({ capacite: true, droits })

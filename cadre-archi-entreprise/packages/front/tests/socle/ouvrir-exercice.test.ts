@@ -18,7 +18,7 @@ const installerApi = (opts: { exercices?: readonly (typeof RESUME_EXERCICE)[]; p
   let liste = opts.exercices ?? [RESUME_EXERCICE]
   const ecritures: { chemin: string; corps: unknown }[] = []
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
-    if (chemin === 'budget/exercices') return { exercices: liste, peutCreer: opts.peutCreer }
+    if (chemin === 'budget/exercices') return { exercices: liste, peutCreer: opts.peutCreer, campagneParDefaut: liste[0]?.id ?? null }
     if (/\/snapshots$/.test(chemin)) return { snapshots: [], dernier: null, depuisDernierSnapshot: 0 }
     if (chemin.endsWith('/syntheses-campagnes')) return synthesesSansCampagne()
     if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite: false, modifiable: true })

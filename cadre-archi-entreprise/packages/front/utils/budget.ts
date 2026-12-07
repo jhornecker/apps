@@ -10,8 +10,8 @@ import { trimestresDesAnnees } from '~/utils/trimestres'
 // --- Réponses de l'API ---
 
 export type ResumeExerciceApi = { id: string; titre: string; annee: number; debutMois: number; statut: string }
-/** `GET /budget/exercices` : les exercices (du plus récent au plus ancien) et `peutCreer`, annoncé par le serveur même sans exercice. */
-export type ListeExercicesApi = { exercices: readonly ResumeExerciceApi[]; peutCreer: boolean }
+/** `GET /budget/exercices` : les exercices (du plus récent au plus ancien), `peutCreer` (annoncé même sans exercice) et l'exercice qu'ouvre la page de la campagne par défaut. */
+export type ListeExercicesApi = { exercices: readonly ResumeExerciceApi[]; peutCreer: boolean; campagneParDefaut: string | null }
 
 export type ParametresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; tj: number | null; capaciteEtp: number | null }
 export type FonctionTransverseApi = { code: string; libelle: string | null; pourcentage: number; capaciteEtp: number | null; active: boolean }
