@@ -1,9 +1,9 @@
 # UX-E08 · Valeur
 
-> **Lancé par le porteur le 6 décembre 2026**, intégré à la branche commune `epic/UX-E05-refonte-adherences` (validation d'ensemble avec UX-E04 et UX-E10). Questions à trancher une par une, puis maquette, features et lots.
+> **Lancé par le porteur le 6 décembre 2026**, intégré à la branche commune `epic/UX-E05-refonte-adherences` (validation d'ensemble avec UX-E04 et UX-E10). Questions tranchées, maquette validée ; **features et lots écrits le 7 décembre 2026, aucune des 4 features n'est développée**.
 
 **Méthode** : pas d'ADR ; maquette HTML validée par le porteur avant tout écran ; une idée nouvelle se note en une ligne.
-**Maquette** : `docs/maquettes/valeur/index.html`, **validée par le porteur le 6 décembre 2026** (écrans 1 à 3, quadrants, passage des notes WSJF sur 5 : 8 → 5, 5 → 4, valeur attendu de la porte B jamais bloquant). L'interrupteur « Grille / Coût × valeur » de l'étape Arbitrer reste à ajouter à la maquette avec les lots.
+**Maquette** : `docs/maquettes/valeur/index.html`, **validée par le porteur le 6 décembre 2026** (écrans 1 à 3, quadrants, passage des notes WSJF sur 5 : 8 → 5, 5 → 4, valeur attendu de la porte B jamais bloquant). Écran 4 ajouté le 7 décembre 2026 (`docs/maquettes/valeur/arbitrer.html`) : l'interrupteur « Grille / Coût × valeur » dans l'étape Arbitrer, sur l'en-tête livré en L10 ; principe validé, écran à montrer au porteur.
 **Source** : `backlog/ux/vision-pilotage-portefeuille.md`, § 4 (valeur) et § 6 question 7.
 
 ## Décisions du porteur (6 décembre 2026)
@@ -31,3 +31,46 @@ Le porteur (6 décembre 2026) : « c'est simple, je te laisse juge, on ajustera 
 3. **Porte B** (par défaut) : la valeur est un **attendu de la porte B** (compte dans le score de préparation, jamais bloquant, RG-GAT-04).
 4. **Analyse de portefeuille** (porteur, 6 décembre 2026 : « j'aime bien la vue valeur × initiatives, on doit la rajouter dans les phases d'arbitrage ») : la vue coût × valeur entre dans l'**étape 1 · Arbitrer** de la campagne (UX-E04-F17), sur les initiatives de la campagne choisie ; elle s'appuie sur L10 d'UX-E04. **Forme tranchée (porteur, 6 décembre 2026)** : un **interrupteur « Grille / Coût × valeur »** en haut de l'étape Arbitrer ; même campagne, mêmes filtres, même fiche latérale ; un clic sur un point ouvre la fiche ; retenues en plein, autres en creux. **Quadrants** (porteur, 6 décembre 2026, noms et seuils validés) : Quick wins, Projets majeurs, Petits gains, À questionner ; valeur au seuil de 3 sur 5, coût au coût médian des initiatives affichées. Proposition initiale : une colonne « Valeur » (moyenne des quatre axes sur 5) dans la grille d'arbitrage et sa fiche latérale, et une vue coût × valeur par portefeuille. Écrans après maquette validée.
 5. **Mix d'investissement** (par défaut) : plus tard, noté en une ligne ; hors de cet epic.
+
+## Features et lots
+
+**État** : découpé le 7 décembre 2026 ; **aucune des 4 features n'est développée**. Les décisions de schéma sont écrites dans les features (pas d'ADR). Une seule migration : l'échelle des notes WSJF (F01).
+
+| Feature | Titre | Couche |
+| --- | --- | --- |
+| [UX-E08-F01](UX-E08-F01-axes-de-valeur-et-echelle-sur-5.md) | Axes de valeur sur 5 (effet de levier ajouté), valeur moyenne, commande `noterValeur`, migration de l'échelle WSJF (5 → 4, 8 → 5) | domaine, application, API, fichiers ; échelle de l'écran de priorisation |
+| [UX-E08-F02](UX-E08-F02-valeur-attendu-de-la-porte-b.md) | La valeur, attendu calculé de la porte B (`valeur_declaree`), jamais bloquant | domaine, front (ligne de la porte) |
+| [UX-E08-F03](UX-E08-F03-onglet-valeur-de-l-initiative.md) | Écran : onglet Valeur de la fiche initiative (quatre notes, nature, description, calculé) | front |
+| [UX-E08-F04](UX-E08-F04-vue-cout-valeur-dans-arbitrer.md) | Vue « Coût × valeur » dans l'étape Arbitrer (interrupteur, quadrants, plein / creux, fiche latérale) | application, API, front |
+
+### Lotissement
+
+| Lot | Features | LLD | Contenu et pourquoi ensemble |
+| --- | --- | --- | --- |
+| L1 | F01, F02 | **oui** : `docs/lld/UX-E08-F01.md` (schéma `Wsjf`, échelles, `niveauValeur`, `noterValeur`, aperçu, étape `valeur_sur_5` et son marqueur d'idempotence) ; F02 y tient en une section | Le domaine et la migration d'abord : le contrat commun, en séquence. L'échelle de l'écran de priorisation suit dans le même lot, sinon il proposerait 8, refusé par le domaine |
+| L2 | F03, F04 | **court pour F04** : `docs/lld/UX-E08-F04.md` (requête `lireCoutValeurCampagne`, sortie zod, périmètre partagé avec la grille) ; F03 : non (maquette validée) | Les deux écrans, sur le contrat de L1 ; parallélisables en worktrees (fiche initiative d'un côté, étape Arbitrer de l'autre), un seul agent par branche |
+
+L2 attend la fusion de L1 dans la branche d'epic et la revue de l'écran 4 par le porteur. Avant de lancer L1 : faire tourner `pnpm migrer --a-blanc` sur un référentiel de démonstration pour vérifier le journal de l'étape.
+
+### Ce que l'epic ne prend pas
+
+- Mix d'investissement (catégories, part face à une cible, bandeau) : plus tard (Q5).
+- Valeur engagée à la porte A puis vérifiée après livraison, taux de bénéfices tenus (vision § 4, niveau 2) : plus tard.
+- Urgence et risque nourris par la fiche application, levier par le graphe des dépendances (vision § 4) : idée notée, hors epic.
+- Colonne « Valeur » dans la grille d'arbitrage (F04 Q4, défaut).
+
+### Conventions à mettre à jour au fil des lots
+
+- L1 : `typage.md` (axes, échelles, `effet_levier`, attendu `valeur_declaree`), `stockage.md` (étape `valeur_sur_5`, note d'écriture `noterValeur`).
+- L2 : `front-nuxt.md` (onglet Valeur, vue Coût × valeur, variables de thème), `typage.md` (sortie de la vue).
+
+### Questions nouvelles (défauts proposés, à confirmer)
+
+Le détail est dans chaque feature. Aucune ne bloque L1.
+
+1. **Effet de levier rangé dans `wsjf`** (`effet_levier`), hors du calcul du WSJF, et marqueur de migration (F01 Q3).
+2. **Valeur arrondie au dixième** par le domaine, et c'est elle qui sert au quadrant (F01 Q4).
+3. **Paramétrage déjà enregistré** : pas d'ajout automatique de `valeur_declaree` à une porte B paramétrée à la main (F02 Q2).
+4. **Score de préparation** : seuls les attendus fournis comptent, « partiel pour moitié » de la maquette non repris (F02 Q3).
+5. **Onglet Valeur** : horizon et coût hors de l'onglet, taille en lecture seule (F03 Q2, Q3).
+6. **Filtre portefeuille** propre à la vue Coût × valeur, dans l'URL (F04 RG-CXV-04) ; **médiane basse** (RG-CXV-07) ; **coût total** en abscisse (F04 Q3) ; **pas de colonne Valeur** dans la grille (F04 Q4).
