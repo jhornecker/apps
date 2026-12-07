@@ -4,7 +4,7 @@
 **Périmètre** : domaine, application, API, front (campagne, fiche)  
 **Sources** : décisions D3, D8 ; questions Q1, Q2, Q3, Q15  
 **Dépend de** : rien (premier lot)  
-**LLD** : oui, `docs/lld/UX-E12-F01.md` (avec F02)
+**LLD** : oui, [`UX-E12-L1-LLD.md`](UX-E12-L1-LLD.md) (avec F02)
 
 ## Contexte
 

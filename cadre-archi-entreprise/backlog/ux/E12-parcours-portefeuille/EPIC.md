@@ -88,7 +88,7 @@ Relevé dans le code de `epic/UX-E05-refonte-adherences` (chemins relatifs à `p
 
 | Lot | Features | LLD | Contenu et pourquoi ensemble |
 | --- | --- | --- | --- |
-| L1 | F01, F02 | **oui** : `docs/lld/UX-E12-F01.md` (types, règles pures, use cases, lecteurs de dates, tests) ; F02 y tient en une section | La date unique et les lots datés : le contrat commun, en séquence. Les lecteurs du scénario élu basculent sur l'initiative. Les scénarios, la Planification et la Priorisation restent en place et compilent. |
+| L1 | F01, F02 | **oui** : [`UX-E12-L1-LLD.md`](UX-E12-L1-LLD.md) (types, règles pures, use cases, lecteurs de dates, tests), commun à F01 et F02 | La date unique et les lots datés : le contrat commun, en séquence. Les lecteurs du scénario élu basculent sur l'initiative. Les scénarios, la Planification et la Priorisation restent en place et compilent. |
 | L2 | F03, F04 | court pour F03 : `docs/lld/UX-E12-F03.md` (requête de la Roadmap, sortie zod, export) ; F04 : non (maquette validée) | Les deux écrans sur le contrat de L1 : la nouvelle Roadmap et l'onglet Lots. |
 | L3 | F05, F06 | non : liste de retrait ci-dessus | Retrait des scénarios, de la Planification, de la capacité sur scénario et des clichés de roadmap, une fois que plus rien ne les lit. |
 | L4 | F07, F08 | non | Retrait de la Priorisation, menu final, régénération des seeds. |

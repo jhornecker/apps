@@ -4,7 +4,7 @@
 **Périmètre** : domaine, application, API (écran : F04)  
 **Sources** : décisions D3, D4 ; réponses R2, R3, R7 ; questions Q3, Q4, Q5  
 **Dépend de** : F01  
-**LLD** : oui, section de `docs/lld/UX-E12-F01.md`
+**LLD** : oui, [`UX-E12-L1-LLD.md`](UX-E12-L1-LLD.md) (avec F01)
 
 ## Contexte
 
