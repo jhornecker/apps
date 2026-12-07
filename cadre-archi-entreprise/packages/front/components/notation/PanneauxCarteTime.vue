@@ -11,6 +11,10 @@ const manque = (m: CarteTimeApi['nonPlacees'][number]['manques'][number]): strin
   axe: t(`notation.axe.${m.axe}`),
   detail: m.proposee === null ? t('notation.carte.manque_aucune') : t('notation.carte.manque_proposee', { note: m.proposee }),
 })
+// Maquette 02 (audit M3) : un axe dont l'assistant propose la note a sa propre ligne, « Adéquation 4 proposée par l'assistant, à retenir ».
+type NonPlacee = CarteTimeApi['nonPlacees'][number]
+const sansAssistant = (p: NonPlacee) => p.manques.filter((m) => m.assistant === null)
+const parAssistant = (p: NonPlacee) => p.manques.flatMap((m) => (m.assistant === null ? [] : [t('notation.carte.manque_assistant', { axe: t(`notation.carte.tableau.${m.axe}`), note: m.assistant })]))
 </script>
 
 <template>
@@ -67,7 +71,15 @@ const manque = (m: CarteTimeApi['nonPlacees'][number]['manques'][number]): strin
             :titre="p.titre"
             en-ligne
           />
-          <span class="manque">{{ t('notation.carte.manque', { axes: p.manques.map(manque).join(t('notation.explication.separateur')) }) }}</span>
+          <span
+            v-if="sansAssistant(p).length > 0"
+            class="manque"
+          >{{ t('notation.carte.manque', { axes: sansAssistant(p).map(manque).join(t('notation.explication.separateur')) }) }}</span>
+          <span
+            v-for="texte in parAssistant(p)"
+            :key="texte"
+            class="par-assistant"
+          >{{ texte }}</span>
           <span
             v-if="p.decide"
             class="discret"
@@ -168,6 +180,7 @@ const manque = (m: CarteTimeApi['nonPlacees'][number]['manques'][number]): strin
 .liste li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; padding: 0.6rem 1.1rem; border-top: 1px solid var(--bordure); }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
 .manque { font-size: 0.82rem; color: var(--texte-ecart); }
+.par-assistant { font-size: 0.82rem; color: var(--provenance-assistant-texte); }
 .pastilles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .noter { align-self: flex-end; text-decoration: none; }
 .liste .bouton { text-decoration: none; color: var(--texte); }

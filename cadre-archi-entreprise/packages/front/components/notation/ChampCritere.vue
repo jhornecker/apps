@@ -6,7 +6,7 @@ import LigneChamp from '~/components/notation/LigneChamp.vue'
 import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
 import { NIVEAUX_CRITERE, type CritereSaisi, type Trace } from '~/utils/notation'
 
-/** Un critère de la notation : « — non renseigné » puis ses trois crans, la provenance de la valeur enregistrée. */
+/** Un critère de la notation : « — non renseigné » puis ses trois crans, la provenance de la valeur enregistrée ; le slot reçoit la proposition de l'assistant. */
 const props = defineProps<{ critere: CritereSaisi; modelValue: string; trace: (Trace & { valeur: string }) | null; modifiable: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [valeur: string] }>()
 const { t, te } = useI18n()
@@ -43,6 +43,7 @@ const trace = computed(() => (props.trace !== null && props.trace.valeur === pro
         :le="trace.le"
       />
     </span>
+    <slot />
   </LigneChamp>
 </template>
 

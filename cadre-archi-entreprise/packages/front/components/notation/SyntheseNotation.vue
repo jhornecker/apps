@@ -2,13 +2,14 @@
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NoteSynthese from '~/components/notation/NoteSynthese.vue'
+import PropositionsSynthese from '~/components/notation/PropositionsSynthese.vue'
 import { useFormat } from '~/composables/useFormat'
 import { useSignalRevue } from '~/composables/useSignalRevue'
 import { COULEUR_PRIORITE, COULEUR_TIME, type SyntheseNotationApi } from '~/utils/notation'
 
 /**
  * Synthèse de la notation dans l'onglet Synthèse de la fiche application (maquette 01, Q10) : poids et état, les deux notes, le classement
- * TIME depuis les notes et décidé (avec la décision qui l'a posé). Lecture seule : « Noter → » ouvre l'onglet Notation.
+ * TIME depuis les notes et décidé (avec la décision qui l'a posé), les propositions de l'assistant en attente. Lecture seule : « Noter → » ouvre l'onglet Notation.
  */
 const props = defineProps<{ id: string; version?: string | null }>()
 const emit = defineEmits<{ noter: [] }>()
@@ -72,6 +73,12 @@ watch(() => [props.id, props.version], () => void charger())
         >
           {{ t('notation.onglet.revue_a_revoir', { motif: texteSignal(s) }) }}
         </p>
+        <p
+          v-if="lue.assistant.length > 0"
+          class="revoir"
+        >
+          {{ t('assistant.synthese.attend', lue.assistant.length) }}
+        </p>
         <span
           v-if="lue.notation.revue.prochaineRevue"
           class="discret"
@@ -90,14 +97,19 @@ watch(() => [props.id, props.version], () => void charger())
       </template>
       <div class="corps">
         <div class="duo">
-          <NoteSynthese
-            :titre="t('notation.axe.sante')"
-            :axe="lue.notation.sante"
-          />
-          <NoteSynthese
-            :titre="t('notation.axe.adequation')"
-            :axe="lue.notation.adequation"
-          />
+          <div
+            v-for="axe in (['sante', 'adequation'] as const)"
+            :key="axe"
+          >
+            <NoteSynthese
+              :titre="t(`notation.axe.${axe}`)"
+              :axe="lue.notation[axe]"
+            />
+            <PropositionsSynthese
+              :propositions="lue.assistant"
+              :axe="axe"
+            />
+          </div>
         </div>
         <span class="discret">{{ t('notation.synthese.renvoi') }}</span>
       </div>

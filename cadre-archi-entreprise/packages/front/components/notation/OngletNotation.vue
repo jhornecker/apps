@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BandeauAssistant from '~/components/notation/BandeauAssistant.vue'
 import BlocAdequation from '~/components/notation/BlocAdequation.vue'
 import BlocARevoir from '~/components/notation/BlocARevoir.vue'
 import BlocCriticite from '~/components/notation/BlocCriticite.vue'
 import BlocSante from '~/components/notation/BlocSante.vue'
-import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import PanneauResultat from '~/components/notation/PanneauResultat.vue'
 import { useNotationBrouillon } from '~/composables/useNotationBrouillon'
 import { useSignalRevue } from '~/composables/useSignalRevue'
@@ -90,15 +90,13 @@ const pastilleRevue = computed(() => {
     </div>
     <div class="grille">
       <div class="colonne">
-        <section class="assistant">
-          <span class="titre">{{ t('notation.onglet.assistant_titre') }}</span>
-          <small>{{ t('notation.onglet.assistant_texte') }}</small>
-          <span class="espace" />
-          <BoutonGeste
-            :geste="lu.gestes.assistant"
-            :libelle="t('notation.onglet.assistant_bouton')"
-          />
-        </section>
+        <BandeauAssistant
+          :application="lu.application.id"
+          :propositions="lu.propositions"
+          :demander="lu.gestes.assistant"
+          :retenir="lu.gestes.propositions"
+          @change="relire"
+        />
         <p
           v-if="!modifiable"
           class="lecture"
@@ -123,6 +121,7 @@ const pastilleRevue = computed(() => {
           :lu="lu"
           :apercu="apercu"
           :modifiable="modifiable"
+          @change="relire"
         />
         <div
           v-if="modifiable"
@@ -181,9 +180,6 @@ const pastilleRevue = computed(() => {
 .etat-revue { white-space: normal; }
 .grille { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
 .colonne { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
-.assistant { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; padding: 0.8rem 1.1rem; background: var(--provenance-assistant-fond); border: 1px solid color-mix(in srgb, var(--provenance-assistant-texte) 25%, var(--surface)); border-radius: var(--rayon); }
-.assistant .titre { font-weight: 700; }
-.assistant small { color: var(--texte-secondaire); font-size: 0.85rem; }
 .lecture { margin: 0; color: var(--texte-secondaire); font-size: 0.88rem; }
 .pied { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.7rem 1.1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre-panneau); }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }

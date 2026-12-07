@@ -4,9 +4,10 @@ import BlocArchitecture from '~/components/notation/BlocArchitecture.vue'
 import ChampCritere from '~/components/notation/ChampCritere.vue'
 import ExplicationNote from '~/components/notation/ExplicationNote.vue'
 import LigneChamp from '~/components/notation/LigneChamp.vue'
+import PropositionAssistant from '~/components/notation/PropositionAssistant.vue'
 import TechnologiesUtilisees from '~/components/notation/TechnologiesUtilisees.vue'
 import type { Brouillon } from '~/composables/useNotationBrouillon'
-import { CRITERES_SANTE, type OngletNotationApi, type ApercuNotation } from '~/utils/notation'
+import { CRITERES_SANTE, propositionDe, type OngletNotationApi, type ApercuNotation } from '~/utils/notation'
 
 /** Bloc « Santé technique » de l'onglet Notation : fin de support (technologies), dette, stabilité, architecture, note proposée. */
 defineProps<{ lu: OngletNotationApi; apercu: ApercuNotation; modifiable: boolean }>()
@@ -44,7 +45,14 @@ const { t } = useI18n()
       :critere="c"
       :trace="lu.notation.criteres[c]"
       :modifiable="modifiable"
-    />
+    >
+      <PropositionAssistant
+        :application="lu.application.id"
+        :proposition="propositionDe(lu, c)"
+        :geste="lu.gestes.propositions"
+        @change="emit('change')"
+      />
+    </ChampCritere>
     <LigneChamp
       :libelle="t('notation.critere.architecture')"
       :aide="t('notation.aide_critere.architecture')"
@@ -55,6 +63,12 @@ const { t } = useI18n()
         :architecture="lu.architecture"
         :apercu="apercu"
         :modifiable="modifiable && lu.gestes.architecture.permis"
+      />
+      <PropositionAssistant
+        :application="lu.application.id"
+        :proposition="propositionDe(lu, 'architecture')"
+        :geste="lu.gestes.propositions"
+        @change="emit('change')"
       />
     </LigneChamp>
     <LigneChamp :libelle="t('notation.onglet.note_proposee')">

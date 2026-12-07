@@ -157,7 +157,7 @@
       "fiche": "Fiche application {app} : toujours incluse (qualification, capacités servies, NC).",
       "importe": "Graphe importé depuis {nom}.",
       "relancer": "Relancer l'extraction",
-      "assistant": "La lecture des pptx et des transcriptions par l'assistant arrive avec un prochain lot.",
+      "assistant": "L'extraction du graphe depuis un pptx ou une transcription arrive avec l'epic UX-E09 ; en attendant, le graphe se saisit ou s'importe en markdown.",
       "contenu": "Aucune source citée par le graphe | {n} source citée par le graphe | {n} sources citées par le graphe",
       "source": "{source}",
       "fiche_sans_nc": "Fiche application {app} : toujours incluse (qualification, capacités servies)."
@@ -197,7 +197,8 @@
       "aConfirmer": "indéterminées",
       "nonApplicables": "non applicables",
       "nonEvaluees": "non évaluées",
-      "ecarts_sans_nc": "écarts"
+      "ecarts_sans_nc": "écarts",
+      "proposes": "proposés par l'assistant, à retenir"
     },
     "regles": {
       "titre": "Règles applicables groupées par famille",

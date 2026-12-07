@@ -145,13 +145,13 @@ describe('onglet Notation (F08)', () => {
     expect(appels.filter((c) => c.endsWith('/onglet')).length).toBe(lectures + 1)
   })
 
-  it('lecteur : lecture seule, ni pied d’enregistrement ni ajout de technologie ; assistant désactivé « à venir »', async () => {
+  it('lecteur : lecture seule, ni pied d’enregistrement ni ajout de technologie ; assistant désactivé par le rôle', async () => {
     api(async (c) => (c.endsWith('/onglet') ? ongletLecteur : ongletLecteur.apercu))
     const w = mount(OngletNotation, { props: { id: 'APP-002' }, global: global() })
     await flushPromises()
     expect(w.find('.pied').exists()).toBe(false)
     expect(w.find('.ajout').exists()).toBe(false)
-    expect(w.find('[data-raison="a_venir"]').text()).toContain('Arrive avec un prochain lot.')
+    expect(w.find('.assistant [data-raison="role"]').exists()).toBe(true)
     expect(w.findAll('input[type="radio"]').every((r) => r.attributes('disabled') !== undefined)).toBe(true)
   })
 
@@ -172,14 +172,14 @@ describe('onglet Notation (F08)', () => {
 describe('parc (F09)', () => {
   const ligne = (id: string): LigneParc => parc.lignes.find((l) => l.application === id) as LigneParc
 
-  it('page : compteurs, lignes dans l’ordre du serveur, tri par un en-tête relu côté serveur, gestes xlsx et assistant désactivés', async () => {
+  it('page : compteurs, lignes dans l’ordre du serveur, tri par un en-tête relu côté serveur, export ouvert, import ouvert, assistant inactif', async () => {
     const lire = vi.fn(async () => parc)
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
     const w = mount(PageParc, { global: global() })
     await flushPromises()
     expect(w.find('.kpis').text()).toContain('10 applications')
     expect(w.findAll('tbody tr').map((tr) => tr.find('.id-link').text()).slice(0, 3)).toEqual(['APP-006', 'APP-002', 'APP-001'])
-    expect(w.findAll('[data-raison="a_venir"]')).toHaveLength(3)
+    expect(w.findAll('[data-raison="assistant_inactif"]')).toHaveLength(1)
     await w.findAll('thead th button').find((b) => b.text().includes('Utilisateurs'))?.trigger('click')
     await flushPromises()
     expect(lire).toHaveBeenLastCalledWith('notation/parc?tri=utilisateurs&sens=asc')
@@ -270,6 +270,11 @@ describe('carte TIME (F09)', () => {
     expect(pan.text()).toContain('proposée 4, à retenir')
     expect(pan.text()).toContain('Proposé : Eliminate')
     expect(pan.text()).toContain('Décidé : Migrate')
+    // Audit M3 : une note proposée par l'assistant pour un axe manquant est celle qu'il reste à retenir.
+    const avecAssistant = { ...carte, nonPlacees: carte.nonPlacees.slice(0, 1).map((p) => ({ ...p, manques: [{ axe: 'sante' as const, proposee: null, assistant: null }, { axe: 'adequation' as const, proposee: null, assistant: 4 }] })) }
+    const texte = mount(PanneauxCarteTime, { props: { carte: avecAssistant }, global: global() }).text()
+    expect(texte).toContain('Manque : Santé technique (aucun critère, pas de saisie à la main)')
+    expect(texte).toContain('Adéquation 4 proposée par l\'assistant, à retenir.')
   })
 })
 

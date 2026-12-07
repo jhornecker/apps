@@ -360,6 +360,16 @@ export const PERMISSIONS = {
   lireEvaluation: TOUS,
   listerEvaluations: TOUS,
   telechargerSchemaEvaluation: TOUS,
+  // Assistant et import xlsx de la notation (UX-E10-L6) : à la demande, architecte ; l'export suit les droits de lecture
+  demanderPropositionsNotation: ARCHITECTE,
+  retenirPropositionsNotation: ARCHITECTE,
+  ecarterPropositionNotation: ARCHITECTE,
+  proposerVerdicts: ARCHITECTE,
+  retenirVerdictsProposes: ARCHITECTE,
+  ecarterVerdictPropose: ARCHITECTE,
+  exporterNotationParc: TOUS,
+  previsualiserImportNotation: ARCHITECTE,
+  appliquerImportNotation: ARCHITECTE,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

@@ -4,6 +4,7 @@ import {
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { NoteArchitectureApplication } from './lire-note-architecture.ts'
+import { AssistantAxe, PropositionEcran, PropositionsEcran } from './propositions-notation.ts'
 
 // Sorties des requêtes des écrans de la notation (UX-E10-L4, LLD docs/lld/UX-E10-F09.md) : le front affiche, il ne calcule rien.
 
@@ -13,6 +14,7 @@ import { NoteArchitectureApplication } from './lire-note-architecture.ts'
  */
 export const RaisonGeste = z.enum([
   'role', 'a_venir', 'desactivee', 'validee', 'contradictions', 'graphe_vide', 'graphe_valide', 'graphe_non_valide', 'extension_inactive', 'aucune_nc', 'aucun_point', 'adr_deja_redige',
+  'assistant_inactif',
 ])
 export type RaisonGeste = z.infer<typeof RaisonGeste>
 export const Geste = z.strictObject({ permis: z.boolean(), raison: RaisonGeste.nullable() })
@@ -41,6 +43,8 @@ export const AxeParc = z.strictObject({
   proposee: NoteSurCinq.nullable(),
   /** Options de la case (vides hors droit d'écriture). */
   options: z.array(OptionRetenue),
+  /** Note qui résulterait des propositions de l'assistant en attente sur l'axe (UX-E10-F12, case « 2 ? ✓ »), `null` sans proposition. */
+  assistant: AssistantAxe.nullable(),
 })
 
 export const LigneParc = z.strictObject({
@@ -62,7 +66,7 @@ export const NotationParc = z.strictObject({
   compteurs: z.strictObject({ applications: z.number().int(), placees: z.number().int(), sansNote: z.number().int(), aRevoir: z.number().int(), propositions: z.number().int() }),
   tri: z.strictObject({ cle: CleTriParc, sens: SensTri }).nullable(),
   lignes: z.array(LigneParc),
-  gestes: z.strictObject({ exporter: Geste, importer: Geste, assistant: Geste }),
+  gestes: z.strictObject({ exporter: Geste, importer: Geste, assistant: Geste, propositions: Geste }),
 })
 export type NotationParc = z.infer<typeof NotationParc>
 
@@ -91,7 +95,11 @@ export const CarteTime = z.strictObject({
   compteurs: z.strictObject({ applications: z.number().int(), placees: z.number().int(), nonPlacees: z.number().int(), ecarts: z.number().int(), aRevoir: z.number().int() }),
   points: z.array(PointCarte),
   priorites: z.array(z.strictObject({ ...Ref, utilisateurs: z.number().int().nullable(), adequation: NoteSurCinq, priorite: PrioriteRefonte, propose: ClassementTime.nullable() })),
-  nonPlacees: z.array(z.strictObject({ ...Ref, manques: z.array(z.strictObject({ axe: z.enum(['sante', 'adequation']), proposee: NoteSurCinq.nullable() })), decide: ClassementTime.nullable() })),
+  nonPlacees: z.array(z.strictObject({
+    ...Ref, decide: ClassementTime.nullable(),
+    /** `assistant` : note qui résulterait des propositions en attente de l'assistant (UX-E10-F12), `null` sans proposition. */
+    manques: z.array(z.strictObject({ axe: z.enum(['sante', 'adequation']), proposee: NoteSurCinq.nullable(), assistant: NoteSurCinq.nullable() })),
+  })),
   aRevoir: z.array(z.strictObject({ ...Ref, motif: SignalEcran })),
   ecarts: z.array(z.strictObject({ ...Ref, propose: ClassementTime, decide: ClassementTime, justification: z.string().nullable() })),
   legende: z.strictObject({
@@ -140,7 +148,10 @@ export const OngletNotation = z.strictObject({
   /** Motifs « à revoir » de la notation, prêts à afficher. */
   signaux: z.array(SignalEcran),
   architecture: NoteArchitectureApplication,
-  gestes: z.strictObject({ noter: Geste, revue: Geste, architecture: Geste, technologies: Geste, assistant: Geste }),
+  /** Dernière demande à l'assistant (UX-E10-F12), `null` sans demande. */
+  propositions: PropositionsEcran.nullable(),
+  /** `assistant` : demander ; `propositions` : retenir ou rejeter une proposition. */
+  gestes: z.strictObject({ noter: Geste, revue: Geste, architecture: Geste, technologies: Geste, assistant: Geste, propositions: Geste }),
 })
 export type OngletNotation = z.infer<typeof OngletNotation>
 
@@ -148,6 +159,8 @@ export const SyntheseNotation = z.strictObject({
   notation: NotationApplication,
   decisionTime: z.strictObject({ id: DecisionId, le: DateIso }).nullable(),
   signaux: z.array(SignalEcran),
+  /** Propositions de l'assistant en attente, avec leur effet sur la note proposée de l'axe (RG-IAN-07, audit M4). */
+  assistant: z.array(PropositionEcran),
   noter: Geste,
 })
 export type SyntheseNotation = z.infer<typeof SyntheseNotation>

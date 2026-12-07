@@ -35,3 +35,10 @@ Les documents et transcriptions sont passés comme **données délimitées**. Le
 ## Usage UX-E04-F09 : commentaire du lissage de campagne
 
 `lissage_campagne` : le **code** calcule les décalages (fonction pure du domaine) ; l'assistant ne rédige que le commentaire de la proposition, à partir des faits injectés (décalages, séries avant et après). Sortie bornée à 1 200 caractères, invalide ou absente : commentaire nul, la proposition reste rendue. La proposition n'est jamais stockée ; l'application passe par `appliquerLissageCampagne`, qui revalide chaque décalage.
+
+## Usages UX-E10-L6 : notation et verdicts proposés
+
+- `noter_application` (F12) : à la demande seulement (`demanderPropositionsNotation`, 20 applications au plus). Sources bornées et délimitées, dans cet ordre : fiche (faits injectés), documents joints (8 blocs et 120 000 caractères au plus), transcriptions des revues qui citent l'application, initiatives qui la touchent. Chaque proposition cite un extrait **retrouvé littéralement** par le code dans sa source, sinon elle est écartée (compte rendu `ecartees`). Stockées en `propose` dans `propositions_notation`, retenues (`retenirPropositionsNotation`, provenance `assistant`) ou rejetées par un humain.
+- `evaluer_regles` (F13, prompt v2) : graphe validé requis ; une règle hors liste ou en double, un appui inconnu sont des refus du schéma (`sortieEvaluerReglesPour`), tracés `sortie_invalide`, et rejettent la sortie entière ; une preuve introuvable passe le verdict à `a_confirmer` sans preuve. La note d'architecture proposée (`architecture` : note, motif, citations vérifiées) va aux propositions de notation de l'application (critère `architecture`), jamais directement à la note. Retenir ne touche jamais une règle déjà tranchée.
+- Jeu de calibrage : `CALIBRAGE_NOTATION` (trois applications fictives), rejoué par `AssistantFactice.calibrage()` en CI, confronté au modèle configuré par `pnpm --filter @cadre/api calibrer:notation` (hors CI).
+- Mode dégradé : gestes `assistant` désactivés avec la raison `assistant_inactif` ; la saisie manuelle et l'import restent entiers.

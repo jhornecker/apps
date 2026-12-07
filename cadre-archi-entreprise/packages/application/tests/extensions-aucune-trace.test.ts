@@ -1,6 +1,9 @@
 import { CLES_BUDGET_DECISION, CLES_BUDGET_INITIATIVE, CLES_CAPACITE_INITIATIVE, CLES_CAPACITE_LOT, CLES_CAPACITE_SCENARIO, type Cliche, type Extension, type ExerciceId, type IniId, type InstanceId, type Result, type ScnId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { acterSnapshot, ouvrirExerciceSuivant, composerUseCases, masquerExtensions, ParametragePortefeuillesMemoire, prendreSnapshot, type DepsApplication } from '../src/index.ts'
+import {
+  acterSnapshot, importerTranscription, ouvrirExerciceSuivant, composerUseCases, masquerExtensions, ParametragePortefeuillesMemoire, prendreSnapshot, SourceTranscriptionsMemoire,
+  sourcesApplication, versOctets, type DepsApplication,
+} from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 /**
@@ -85,8 +88,8 @@ type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, u
 const SELECTION = { selection: [{ portefeuille: 'digital', choix: 'souhaite' as const }] }
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel)$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
-const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer|lancer|trancher)/
+const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel|NotationParc)$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
+const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer|lancer|trancher|ecarter)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -193,6 +196,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   previsualiserActe: (c) => c.previsualiserActe({ id: libre }),
   listerArbitragesBudgetaires: (c) => c.listerArbitragesBudgetaires({ exercice: EXE }),
   exporterCapacite: 'classeur xlsx (octets) via un port d\'écriture de classeur : non JSON ; ses données viennent de lireCapacite, couvert',
+  exporterNotationParc: 'classeur xlsx (octets) : non JSON ; ses données viennent de lireNotationParc, couvert',
+  previsualiserImportNotation: 'sortie = analyse d\'un classeur fourni par l\'appelant (octets), aucune donnée des extensions',
   previsualiserImportCapacite: 'sortie = analyse d\'un classeur fourni par l\'appelant (octets), aucune donnée du référentiel',
   // Hors référentiel ou sans objet d'extension.
   lireEtatChat: 'état du chat (fournisseur, limites) : aucune donnée du référentiel',
@@ -318,5 +323,25 @@ describe('extensions inactives : aucune trace dans la sortie d\'aucune lecture',
     expect(fuitesEtp(masquerExtensions(r, ['architecture', 'budget']))).toEqual([])
     const suivant = await m.depot.lire('EXE-2028' as never)
     expect(suivant.ok && JSON.stringify(suivant.valeur)).toContain('"capaciteEtp":3')
+  })
+
+  it('Architecture inactive : l\'assistant de notation ne lit ni NC ni transcription de revue d\'architecture (audit M2)', async () => {
+    const m = monde(['architecte'])
+    const revue = objets.revue({ statut: 'ordre_du_jour_valide' })
+    await m.poser(objets.application(), revue, objets.nc({ liens: [{ type: 'concerne', cible: 'APP-001' }] }))
+    const lue = { reference: 'r-1', intervenants: ['Alice Martin'], segments: [{ locuteur: 'Alice Martin', debut: '00:00:05', texte: 'APP-001 : le couplage par fichier reste.' }] }
+    const deps = { ...m.deps, extensions: TOUTES, transcriptions: { manuel: new SourceTranscriptionsMemoire('manuel', lue) } }
+    ok(await importerTranscription(deps)({ revue: revue.id as InstanceId, fournisseur: 'manuel', fichier: { nom: 'seance.vtt', contenu: versOctets('x') } }))
+    const lire = async (extensions: readonly Extension[]) => {
+      const lu = await m.depot.lire(objets.application().id)
+      if (!lu.ok || lu.valeur.type !== 'application') throw new Error('application')
+      return sourcesApplication({ ...m.deps, extensions }, lu.valeur, '2026-12-07')
+    }
+    const avec = await lire(TOUTES)
+    expect(avec.sources.map((x) => x.nature), 'le test n\'est pas vide').toEqual(['fiche', 'transcription'])
+    expect(avec.donnees[0]?.contenu).toContain('NC-001')
+    const sans = await lire(['capacite', 'budget'])
+    expect(sans.sources.map((x) => x.nature)).toEqual(['fiche'])
+    expect(sans.donnees.map((d) => d.contenu).join('\n')).not.toMatch(/NC-001|Non-conformités|NC proposées|couplage/)
   })
 })

@@ -10,6 +10,7 @@ import { tous, type DepsRequete } from './commun.ts'
 import { etatSeuils, notationDe, type DepsSeuilsNotation } from './notation.ts'
 import type { CarteTime, Geste, LigneParc, NotationParc, PointCarte, SignalEcran } from './notation-ecrans-sorties.ts'
 import { signauxEcran } from './notation-signaux.ts'
+import { assistantAxes, gesteAssistant, nombreEnAttente, type AssistantAxe } from './propositions-notation.ts'
 
 // Notation du parc en tableau et carte TIME en bulles (UX-E10-F09, LLD docs/lld/UX-E10-F09.md). Lecture de l'index seulement.
 
@@ -19,7 +20,7 @@ export const geste = (u: Utilisateur, ...actions: Action[]): Geste => (actions.e
 /** Fonction livrée par un lot suivant (N9-11) : désactivée, raison « à venir ». */
 export const A_VENIR: Geste = { permis: false, raison: 'a_venir' }
 
-type Notee = { app: Application; n: NotationApplication; signaux: SignalEcran[] }
+type Notee = { app: Application; n: NotationApplication; signaux: SignalEcran[]; assistant: Record<'sante' | 'adequation', AssistantAxe | null> }
 
 /** Applications du parc (N9-4) et leur notation, lues une fois. */
 const lireParc = async (deps: DepsRequete & DepsSeuilsNotation): Promise<Notee[]> => {
@@ -31,23 +32,23 @@ const lireParc = async (deps: DepsRequete & DepsSeuilsNotation): Promise<Notee[]
   return applications.filter((a) => a.statut !== 'decommissionnee')
     .map((app) => {
       const n = notationDe(app, initiatives, aujourdhui, etat.seuils, technologies, evaluations)
-      return { app, n, signaux: signauxEcran(n, technologies, aujourdhui) }
+      return { app, n, signaux: signauxEcran(n, technologies, aujourdhui), assistant: assistantAxes(app, { technologies, evaluations, aujourdhui }) }
     })
 }
 
 const estPlacee = (n: NotationApplication): boolean => n.time.propose !== null
 
-const ligne = ({ app, n, signaux }: Notee, modifiable: boolean): LigneParc => {
-  const axe = (a: NotationApplication['sante']): LigneParc['sante'] => ({
-    retenue: a.retenue, mode: a.mode, motif: a.motif, proposee: a.proposition.note, options: modifiable ? optionsRetenue(a.proposition.note) : [],
+const ligne = ({ app, n, signaux, assistant }: Notee, modifiable: boolean): LigneParc => {
+  const axe = (a: NotationApplication['sante'], ia: AssistantAxe | null): LigneParc['sante'] => ({
+    retenue: a.retenue, mode: a.mode, motif: a.motif, proposee: a.proposition.note, options: modifiable ? optionsRetenue(a.proposition.note) : [], assistant: ia,
   })
   return {
     application: app.id,
     titre: app.titre,
     criticite: app.criticite,
     utilisateurs: n.nombreUtilisateurs?.valeur ?? null,
-    sante: axe(n.sante),
-    adequation: axe(n.adequation),
+    sante: axe(n.sante, assistant.sante),
+    adequation: axe(n.adequation, assistant.adequation),
     time: { propose: n.time.propose, decide: n.time.decide, ecart: n.time.ecart },
     marques: n.marques,
     prioriteRefonte: n.prioriteRefonte,
@@ -58,7 +59,7 @@ const ligne = ({ app, n, signaux }: Notee, modifiable: boolean): LigneParc => {
 
 /** Notation du parc (RG-VPC-01 à 04) : lignes triées côté serveur (N9-5), compteurs, options de saisie selon le rôle. Tout rôle reconnu. */
 export const lireNotationParc =
-  (deps: DepsRequete & DepsSeuilsNotation) =>
+  (deps: DepsRequete & DepsSeuilsNotation & { assistant?: { readonly actif: boolean } | undefined }) =>
   async (entree: { tri?: string | undefined; sens?: string | undefined } = {}): Promise<Result<NotationParc, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireNotationParc')
     if (!acces.ok) return acces
@@ -83,11 +84,16 @@ export const lireNotationParc =
         // Sans aucune note retenue, quel que soit le TIME décidé (maquette 06, audit m3).
         sansNote: parc.filter((x) => x.n.sante.retenue === null && x.n.adequation.retenue === null).length,
         aRevoir: parc.filter((x) => x.n.revue.aRevoir).length,
-        propositions: 0,
+        propositions: parc.reduce((t, x) => t + nombreEnAttente(x.app), 0),
       },
       tri: cle === null ? null : { cle: cle.data, sens: sens.data },
       lignes: triees.map((t) => t.ligne),
-      gestes: { exporter: A_VENIR, importer: A_VENIR, assistant: A_VENIR },
+      gestes: {
+        exporter: geste(acces.valeur, 'exporterNotationParc'),
+        importer: geste(acces.valeur, 'previsualiserImportNotation', 'appliquerImportNotation'),
+        assistant: gesteAssistant(acces.valeur, deps.assistant, 'demanderPropositionsNotation'),
+        propositions: geste(acces.valeur, 'retenirPropositionsNotation', 'ecarterPropositionNotation'),
+      },
     })
   }
 
@@ -120,9 +126,9 @@ export const lireCarteTime =
         propose: n.time.propose, decide: n.time.decide, ecart: n.time.ecart, aRevoir: n.revue.aRevoir, marques: n.marques,
       })
     }
-    const nonPlacees = parc.filter((x) => !estPlacee(x.n)).map(({ app, n }) => ({
+    const nonPlacees = parc.filter((x) => !estPlacee(x.n)).map(({ app, n, assistant }) => ({
       application: app.id, titre: app.titre, decide: n.time.decide,
-      manques: (['sante', 'adequation'] as const).filter((axe) => n[axe].retenue === null).map((axe) => ({ axe, proposee: n[axe].proposition.note })),
+      manques: (['sante', 'adequation'] as const).filter((axe) => n[axe].retenue === null).map((axe) => ({ axe, proposee: n[axe].proposition.note, assistant: assistant[axe]?.note ?? null })),
     }))
     const priorites = parc.flatMap(({ app, n }) => (n.prioriteRefonte === null || n.adequation.retenue === null ? [] : [{
       application: app.id, titre: app.titre, utilisateurs: n.nombreUtilisateurs?.valeur ?? null, adequation: n.adequation.retenue, priorite: n.prioriteRefonte, propose: n.time.propose,

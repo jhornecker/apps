@@ -148,6 +148,9 @@ import { synchroniserTechnologies, type DepsCycleDeVie } from './commandes/synch
 import { lireCatalogueTechnologies } from './requetes/catalogue-technologies.ts'
 import { lireTechnologie } from './requetes/lire-technologie.ts'
 import { noterArchitecture } from './commandes/noter-architecture.ts'
+import { demanderPropositionsNotation, ecarterPropositionNotation, retenirPropositionsNotation } from './commandes/propositions-notation.ts'
+import { ecarterVerdictPropose, proposerVerdicts, retenirVerdictsProposes } from './commandes/verdicts-proposes.ts'
+import { appliquerImportNotation, exporterNotationParc, previsualiserImportNotation } from './commandes/import-notation.ts'
 import { evaluerFamilles } from './commandes/evaluer-familles.ts'
 import { lancerEvaluation } from './commandes/lancer-evaluation.ts'
 import { modifierGraphe } from './commandes/modifier-graphe.ts'
@@ -426,6 +429,16 @@ const composerBase = (deps: DepsApplication) => {
     apercuSeuilsNotation: apercuSeuilsNotation(deps),
     // Note d'architecture et évaluation datée (UX-E10-L3)
     noterArchitecture: noterArchitecture(deps),
+    // Assistant de la notation, verdicts proposés, échange xlsx du parc (UX-E10-L6)
+    demanderPropositionsNotation: demanderPropositionsNotation(deps),
+    retenirPropositionsNotation: retenirPropositionsNotation(deps),
+    ecarterPropositionNotation: ecarterPropositionNotation(deps),
+    proposerVerdicts: proposerVerdicts(deps),
+    retenirVerdictsProposes: retenirVerdictsProposes(deps),
+    ecarterVerdictPropose: ecarterVerdictPropose(deps),
+    exporterNotationParc: exporterNotationParc(deps),
+    previsualiserImportNotation: previsualiserImportNotation(deps),
+    appliquerImportNotation: appliquerImportNotation(deps),
     evaluerFamilles: evaluerFamilles(deps),
     lireNoteArchitecture: lireNoteArchitecture(deps),
     lancerEvaluation: lancerEvaluation(deps),

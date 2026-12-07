@@ -1,6 +1,6 @@
 import {
   AppId, applicationEvaluee, ComptesFamille, comptesParFamille, CompteursEvaluation, compteursEvaluation, contradictionsOuvertes, DecisionId, disposer, Disposition, echangesEnQuestion, err, EvaId,
-  Evaluation, FamilleRegle, NiveauRegle, objetVisible, ok, RegId, schemasEvaluation, StatutDecision, Verdict, VerdictRegle, VerificationRegle, verdictEffectif,
+  DateIso, Evaluation, FamilleRegle, NiveauRegle, objetVisible, ok, RegId, schemasEvaluation, SourceProposition, StatutDecision, Verdict, VerdictPropose, VerdictRegle, VerificationRegle, verdictEffectif,
   type Regle, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -10,6 +10,8 @@ import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { CreationsEvaluation, creationsEvaluation, GestesEvaluation, gestesEvaluation, SourcesEvaluation, sourcesEvaluation, TraitLien, traitsLiens } from './evaluation-ecran.ts'
 import { NoteArchitectureApplication, noteArchitectureDe } from './lire-note-architecture.ts'
+import { technologiesDe } from './notation.ts'
+import { PropositionEcran, propositionsEcran } from './propositions-notation.ts'
 
 export const EtapeEvaluation = z.enum(['graphe', 'verdicts', 'validee'])
 export type EtapeEvaluation = z.infer<typeof EtapeEvaluation>
@@ -26,6 +28,12 @@ export const RegleEvaluee = z.strictObject({
   effectif: VerdictRegle.nullable(),
   /** Écart effectif sans NC : « Créer la NC » (UX-E10-F11) ; le geste `creerNc` dit s'il est permis. */
   ncACreer: z.boolean(),
+  /** Verdict proposé par l'assistant, en attente, pour une règle sans verdict (UX-E10-F13) ; `null` sinon. */
+  proposition: VerdictPropose.nullable(),
+  /** Statut montré, compté et filtré : l'effectif, sinon celui proposé par l'assistant (audit M5b) ; `null` : non évaluée. */
+  affiche: VerdictRegle.nullable(),
+  /** Descripteur de la source de la preuve montrée (verdict, sinon proposition), posé par le code (audit M5a) ; `null` sinon. */
+  preuveSource: SourceProposition.nullable(),
 })
 export type RegleEvaluee = z.infer<typeof RegleEvaluee>
 
@@ -44,6 +52,8 @@ export const LectureEvaluation = z.strictObject({
   traits: z.strictObject({ c1: z.array(TraitLien).nullable(), c2: z.array(TraitLien).nullable() }),
   familles: z.array(z.strictObject({ famille: FamilleRegle, regles: z.array(RegleEvaluee) })),
   compteurs: CompteursEvaluation,
+  /** Compteurs de l'écran : verdicts proposés en attente comptés à leur statut proposé, et leur nombre (`proposes`) (audit M5b). */
+  compteursAffiches: CompteursEvaluation.extend({ proposes: z.number().int() }),
   /** Rappel par famille des verdicts de cette évaluation (colonne « Règle par règle (si faite) », maquette 04). */
   comptesParFamille: z.array(ComptesFamille),
   contradictionsOuvertes: z.array(z.string()),
@@ -53,6 +63,10 @@ export const LectureEvaluation = z.strictObject({
   /** Écran (UX-E10-F11) : gestes permis ou refusés avec leur raison, créations à faire. */
   gestes: GestesEvaluation,
   creations: CreationsEvaluation,
+  /** Dernière demande de verdicts à l'assistant : date et verdicts en attente (« Tout retenir (n) »), `null` sans demande. */
+  propositions: z.strictObject({ demandeeLe: DateIso, enAttente: z.number().int() }).nullable(),
+  /** Note d'architecture proposée par l'assistant pour l'application (F12, RG-IAE-07), en attente ; `null` sinon. */
+  propositionArchitecture: PropositionEcran.nullable(),
 })
 export type LectureEvaluation = z.infer<typeof LectureEvaluation>
 
@@ -66,7 +80,7 @@ export const etapeEvaluation = (e: Pick<Evaluation, 'statut' | 'grapheValideLe'>
  * en question, ADR qui la cite. Tout rôle reconnu.
  */
 export const lireEvaluation =
-  (deps: DepsRequete) =>
+  (deps: DepsRequete & { assistant?: { readonly actif: boolean } | undefined }) =>
   async (entree: { id: string }): Promise<Result<LectureEvaluation, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireEvaluation', entree.id)
     if (!acces.ok) return acces
@@ -87,11 +101,18 @@ export const lireEvaluation =
     const actives = regles.filter((r) => r.statut === 'active')
     const prises: Regle[] = regles.filter((r) => r.statut === 'active' || verdicts.has(r.id)).toSorted((a, b) => a.id.localeCompare(b.id))
     const enQuestion = echangesEnQuestion(evaluation.graphe)
+    const sourcesPreuve = evaluation.propositionsVerdicts?.sources ?? []
+    const sourceDe = (nom: string | undefined): SourceProposition | null => (nom === undefined ? null : sourcesPreuve.find((x) => x.nom === nom) ?? null)
+    const proposees = new Map((evaluation.propositionsVerdicts?.propositions ?? []).filter((p) => p.etat === 'propose').map((p) => [p.regle as string, p]))
     const familles = FamilleRegle.options.flatMap((famille) => {
       const liste = prises.filter((r) => r.famille === famille).map((r) => {
         const verdict = verdicts.get(r.id) ?? null
         const effectif = verdict === null ? null : verdictEffectif(verdict, enQuestion)
-        return { id: r.id, titre: r.titre, niveau: r.niveau, verification: r.verification, critere: r.critere, verdict, effectif, ncACreer: effectif === 'ecart' && verdict?.nc === null }
+        const proposition = verdict === null ? proposees.get(r.id) ?? null : null
+        return {
+          id: r.id, titre: r.titre, niveau: r.niveau, verification: r.verification, critere: r.critere, verdict, effectif, ncACreer: effectif === 'ecart' && verdict?.nc === null, proposition,
+          affiche: effectif ?? proposition?.statut ?? null, preuveSource: sourceDe((verdict?.preuve ?? proposition?.preuve)?.source),
+        }
       })
       return liste.length === 0 ? [] : [{ famille, regles: liste }]
     })
@@ -107,6 +128,9 @@ export const lireEvaluation =
       if (objetVisible(d as { type: string; typeDecision?: string; typeInstance?: string }, extensions)) decision = { id: d.id, titre: d.titre, statut: d.statut }
     }
     const seances = await tous(deps.index, 'instance', 'planifiee')
+    const compteurs = compteursEvaluation(evaluation, actives)
+    const enAttente = familles.flatMap((f) => f.regles).flatMap((r) => (r.proposition === null ? [] : [r.proposition.statut]))
+    const nb = (s: VerdictPropose['statut']): number => enAttente.filter((x) => x === s).length
     const c1 = contenus.c1 === null ? null : disposer({ niveau: 'c1', ...contenus.c1 })
     const c2 = contenus.c2 === null ? null : disposer({ niveau: 'c2', ...contenus.c2 })
     return ok({
@@ -119,12 +143,23 @@ export const lireEvaluation =
       schemas: { c1, c2 },
       traits: { c1: traitsLiens(c1, evaluation, enQuestion), c2: traitsLiens(c2, evaluation, enQuestion) },
       familles,
-      compteurs: compteursEvaluation(evaluation, actives),
+      compteurs,
+      compteursAffiches: {
+        ...compteurs, conformes: compteurs.conformes + nb('conforme'), ecarts: compteurs.ecarts + nb('ecart'), aConfirmer: compteurs.aConfirmer + nb('a_confirmer'),
+        nonEvaluees: compteurs.nonEvaluees - enAttente.length, proposes: enAttente.length,
+      },
       comptesParFamille: comptesParFamille(evaluation, regles),
       contradictionsOuvertes: contradictionsOuvertes(evaluation.graphe),
       echangesEnQuestion: enQuestion,
       decision,
-      gestes: gestesEvaluation(acces.valeur, evaluation, extensions, adrRedige),
+      gestes: gestesEvaluation(acces.valeur, evaluation, extensions, adrRedige, deps.assistant),
       creations: creationsEvaluation(evaluation, seances, deps.horloge.aujourdhui(), extensions),
+      propositions: evaluation.propositionsVerdicts === null ? null : {
+        demandeeLe: evaluation.propositionsVerdicts.demandeeLe, enAttente: enAttente.length,
+      },
+      propositionArchitecture: app?.type === 'application' && evaluation.statut === 'brouillon'
+        ? propositionsEcran(app, { technologies: await technologiesDe(app, async (i) => deps.index.lire(i)), evaluations, aujourdhui: deps.horloge.aujourdhui() })
+          ?.liste.find((p) => p.critere === 'architecture' && p.etat === 'propose') ?? null
+        : null,
     })
   }

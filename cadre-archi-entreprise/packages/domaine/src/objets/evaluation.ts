@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AppId, EvaId, NcId, RegId } from '../id.ts'
+import { SourceProposition } from '../notation-champs.ts'
 import { CleElement } from '../schemas.ts'
 import { DateIso } from '../temps.ts'
 import { champsCommuns, Personne } from './commun.ts'
@@ -134,6 +135,39 @@ export const Verdict = z
   })
 export type Verdict = z.infer<typeof Verdict>
 
+/** Verdict proposé par l'assistant (UX-E10-F13, LLD N13-2) : jamais compté tant qu'il n'est pas retenu. */
+export const EtatVerdictPropose = z.enum(['propose', 'retenue', 'ecartee'])
+export type EtatVerdictPropose = z.infer<typeof EtatVerdictPropose>
+export const VerdictPropose = z
+  .strictObject({
+    regle: RegId,
+    statut: VerdictRegle.exclude(['non_applicable']),
+    gravite: GraviteNc.nullable().default(null),
+    question: texteOuNul(1000),
+    explication: texteOuNul(2000),
+    preuve: Preuve.nullable().default(null),
+    appui: CleElement.nullable().default(null),
+    etat: EtatVerdictPropose.default('propose'),
+  })
+  .superRefine((v, ctx) => {
+    if ((v.statut === 'ecart') !== (v.gravite !== null)) ctx.addIssue({ code: 'custom', path: ['gravite'], message: 'verdict_incoherent' })
+    if (v.question !== null && v.statut !== 'a_confirmer') ctx.addIssue({ code: 'custom', path: ['question'], message: 'verdict_incoherent' })
+  })
+export type VerdictPropose = z.infer<typeof VerdictPropose>
+
+/** Dernière demande de verdicts à l'assistant ; une nouvelle demande remplace le bloc. Omise du fichier tant qu'elle est nulle. */
+export const PropositionsVerdicts = z.strictObject({
+  demandeeLe: DateIso,
+  demandeePar: Personne,
+  modele: z.string().max(200),
+  versionPrompt: z.string().max(40),
+  /** Sources lues (descripteurs posés par le code), pour le libellé des preuves. */
+  sources: z.array(SourceProposition).max(12).default([]),
+  propositions: z.array(VerdictPropose).max(MAX_VERDICTS).default([])
+    .refine((l) => new Set(l.map((p) => p.regle)).size === l.length, { message: 'regle_en_double' }),
+})
+export type PropositionsVerdicts = z.infer<typeof PropositionsVerdicts>
+
 export const Evaluation = z
   .strictObject({
     id: EvaId,
@@ -145,6 +179,7 @@ export const Evaluation = z
     verdicts: z.array(Verdict).max(MAX_VERDICTS).default([]),
     valideeLe: DateIso.nullable().default(null),
     valideePar: Personne.nullable().default(null),
+    propositionsVerdicts: PropositionsVerdicts.nullable().default(null),
     ...champsCommuns,
   })
   .superRefine((e, ctx) => {

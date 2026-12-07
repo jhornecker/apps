@@ -9,14 +9,15 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { noteArchitectureDe } from './lire-note-architecture.ts'
-import { A_VENIR, geste } from './notation-parc.ts'
+import { geste } from './notation-parc.ts'
+import { gesteAssistant, propositionsEcran } from './propositions-notation.ts'
 import { choixLus, entreesProposition, etatSeuils, evaluationRetenueDe, notationDe, technologiesDe, type DepsSeuilsNotation } from './notation.ts'
 import type { ApercuNotation, OngletNotation, SyntheseNotation } from './notation-ecrans-sorties.ts'
 import { libelleVersion, signauxEcran } from './notation-signaux.ts'
 
 // Onglet Notation de la fiche application, aperçu sans écriture et synthèse (UX-E10-F08, LLD docs/lld/UX-E10-F09.md N9-6, N9-7, N9-12).
 
-type Deps = DepsRequete & DepsSeuilsNotation
+type Deps = DepsRequete & DepsSeuilsNotation & { assistant?: { readonly actif: boolean } | undefined }
 type Contexte = { technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; seuils: SeuilsNotation; aujourdhui: string }
 const refus = (chemin: string): Result<never, ErreurCommande> => err({ code: 'validation', chemin, detail: 'valeur_invalide' })
 
@@ -96,12 +97,14 @@ export const lireOngletNotation =
         .toSorted((a, b) => a.titre.localeCompare(b.titre, 'fr')),
       signaux: signauxEcran(notation, ctx.technologies, ctx.aujourdhui),
       architecture: noteArchitectureDe(app, ctx.evaluations, regles),
+      propositions: propositionsEcran(app, ctx),
       gestes: {
         noter: geste(u, 'noterApplication'),
         revue: geste(u, 'marquerNotationRevue'),
         architecture: geste(u, 'noterArchitecture', 'evaluerFamilles'),
         technologies: techno ? { permis: true, raison: null } : { permis: false, raison: 'role' },
-        assistant: A_VENIR,
+        assistant: gesteAssistant(u, deps.assistant, 'demanderPropositionsNotation'),
+        propositions: geste(u, 'retenirPropositionsNotation', 'ecarterPropositionNotation'),
       },
     })
   }
@@ -185,7 +188,10 @@ export const apercuNotation =
     return ok(calculerApercu(modifiee.valeur, await contexte(deps, lu.valeur), choix))
   }
 
-/** Synthèse de la notation sur la fiche (RG-ONO-08, N9-12) : notation lue et décision qui a posé le TIME. Tout rôle reconnu. */
+/**
+ * Synthèse de la notation sur la fiche (RG-ONO-08, N9-12) : notation lue, décision qui a posé le TIME, propositions de l'assistant en
+ * attente avec leur effet (RG-IAN-07). Tout rôle reconnu.
+ */
 export const lireSyntheseNotation =
   (deps: Deps) =>
   async (entree: { id: string }): Promise<Result<SyntheseNotation, ErreurCommande>> => {
@@ -204,6 +210,7 @@ export const lireSyntheseNotation =
       notation,
       decisionTime,
       signaux: signauxEcran(notation, ctx.technologies, ctx.aujourdhui),
+      assistant: (propositionsEcran(app, ctx)?.liste ?? []).filter((p) => p.etat === 'propose'),
       noter: geste(acces.valeur, 'renseignerCriteres', 'retenirNotes'),
     })
   }

@@ -15,6 +15,7 @@ export type Axe = 'sante' | 'adequation'
 /** Raisons d'un geste refusé (serveur : `RaisonGeste`) ; libellés `notation.geste.raison.<code>`. */
 export type RaisonGeste =
   | 'role' | 'a_venir' | 'desactivee' | 'validee' | 'contradictions' | 'graphe_vide' | 'graphe_valide' | 'graphe_non_valide' | 'extension_inactive' | 'aucune_nc' | 'aucun_point' | 'adr_deja_redige'
+  | 'assistant_inactif'
 export type Geste = { permis: boolean; raison: RaisonGeste | null }
 export type OptionRetenue = { valeur: string; note: number; mode: ModeNote }
 export type Trace = { provenance: Provenance; par: string; le: string }
@@ -95,12 +96,64 @@ export type OngletNotationApi = {
   ajoutables: { technologie: string; titre: string; versions: string[] }[]
   signaux: SignalEcran[]
   architecture: ArchitectureApi
-  gestes: { noter: Geste; revue: Geste; architecture: Geste; technologies: Geste; assistant: Geste }
+  /** Dernière demande à l'assistant (UX-E10-F12), `null` sans demande. */
+  propositions: PropositionsNotationApi | null
+  gestes: { noter: Geste; revue: Geste; architecture: Geste; technologies: Geste; assistant: Geste; propositions: Geste }
 }
 
-export type SyntheseNotationApi = { notation: NotationApplication; decisionTime: { id: string; le: string } | null; signaux: SignalEcran[]; noter: Geste }
+/** Propositions de l'assistant (UX-E10-F12) : état et effet rendus par le serveur ; `deja` : la valeur est déjà en place. */
+export type CritereProposable = CritereSaisi | 'architecture'
+/** Source lue par l'assistant, décrite par le code (audit M5a) : l'écran en compose le libellé, jamais le nom technique du bloc. */
+export type SourcePropositionApi = { nom: string; nature: 'fiche' | 'document' | 'transcription' | 'initiative' | 'graphe' | 'regles'; objet: string | null; titre: string | null; date: string | null }
+export type CitationNotationApi = { source: SourcePropositionApi | null; repere: string | null; locuteur: string | null; extrait: string }
+export type PropositionNotationApi = {
+  critere: CritereProposable
+  valeur: string | number
+  motif: string
+  citations: CitationNotationApi[]
+  etat: 'propose' | 'retenue' | 'ecartee' | 'deja'
+  effet: { axe: Axe; note: number | null; plafonnee: boolean } | null
+}
+export type PropositionsNotationApi = { demandeeLe: string; sources: SourcePropositionApi[]; liste: PropositionNotationApi[]; enAttente: number }
+/** Réponse de `demanderPropositionsNotation` ; `degrade` : assistant non configuré, rien n'est demandé. */
+export type ResultatDemandeNotationApi = {
+  degrade: boolean
+  resultats: { application: string; statut: 'propose' | 'indisponible' | 'sortie_invalide' | 'erreur'; propositions: number; ecartees: number }[]
+  /** Total des valeurs proposées sur le lot, rendu par le serveur. */
+  propositions: number
+}
+/** La proposition de l'assistant sur un critère, s'il y en a une (recherche dans la liste rendue par le serveur). */
+export const propositionDe = (lu: OngletNotationApi, critere: CritereProposable): PropositionNotationApi | null =>
+  lu.propositions?.liste.find((p) => p.critere === critere) ?? null
 
-export type AxeParc = { retenue: number | null; mode: ModeNote | null; motif: string | null; proposee: number | null; options: OptionRetenue[] }
+/** Aperçu d'un import xlsx de la notation (UX-E10-F14) : lignes qui changent quelque chose, avec leurs erreurs. */
+export type ValeurImport = string | number | null
+export type LigneImportNotationApi = {
+  ligne: number
+  application: string
+  titre: string | null
+  changements: { champ: string; avant: ValeurImport; apres: ValeurImport }[]
+  sante: { avant: number | null; apres: number | null }
+  adequation: { avant: number | null; apres: number | null }
+  erreurs: { colonne: string; code: string }[]
+}
+/** `aAppliquer` : lignes sans erreur qui changent quelque chose, compté par le serveur. */
+export type ApercuImportNotationApi = { lignes: LigneImportNotationApi[]; inchangees: number; erreurs: number; aAppliquer: number }
+/** Résultat de l'application d'un import : une écriture en échec n'arrête pas les suivantes. */
+export type ResultatImportNotationApi = { appliquees: number; ecartees: number; applications: string[]; echecs: { application: string; code: string }[] }
+
+export type SyntheseNotationApi = {
+  notation: NotationApplication; decisionTime: { id: string; le: string } | null; signaux: SignalEcran[]
+  /** Propositions de l'assistant en attente et leur effet (RG-IAN-07), rendues par le serveur. */
+  assistant: PropositionNotationApi[]
+  noter: Geste
+}
+
+export type AxeParc = {
+  retenue: number | null; mode: ModeNote | null; motif: string | null; proposee: number | null; options: OptionRetenue[]
+  /** Note qui résulterait des propositions de l'assistant en attente sur l'axe (UX-E10-F12). */
+  assistant: { note: number | null; propositions: number } | null
+}
 export type LigneParc = {
   application: string
   titre: string
@@ -118,7 +171,7 @@ export type NotationParcApi = {
   compteurs: { applications: number; placees: number; sansNote: number; aRevoir: number; propositions: number }
   tri: { cle: string; sens: 'asc' | 'desc' } | null
   lignes: LigneParc[]
-  gestes: { exporter: Geste; importer: Geste; assistant: Geste }
+  gestes: { exporter: Geste; importer: Geste; assistant: Geste; propositions: Geste }
 }
 
 export type Tranche = 'proche' | 'moyenne' | 'lointaine' | 'sans_objet'
@@ -143,7 +196,7 @@ export type CarteTimeApi = {
   compteurs: { applications: number; placees: number; nonPlacees: number; ecarts: number; aRevoir: number }
   points: PointCarte[]
   priorites: (Ref & { utilisateurs: number | null; adequation: number; priorite: Priorite; propose: CodeTime | null })[]
-  nonPlacees: (Ref & { manques: { axe: Axe; proposee: number | null }[]; decide: CodeTime | null })[]
+  nonPlacees: (Ref & { manques: { axe: Axe; proposee: number | null; assistant: number | null }[]; decide: CodeTime | null })[]
   aRevoir: (Ref & { motif: SignalEcran })[]
   ecarts: (Ref & { propose: CodeTime; decide: CodeTime; justification: string | null })[]
   legende: { tailles: { utilisateurs: number; rayon: number }[]; tranches: { code: Tranche; de: number | null; a: number | null }[] }

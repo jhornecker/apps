@@ -14,7 +14,8 @@
     "migrer": "tsx --env-file-if-exists=../../.env src/migrer-cli.ts",
     "seeds:generer": "tsx scripts/generer-seeds.ts",
     "metamodele:generer": "tsx scripts/generer-metamodele.ts",
-    "adr:diagramme": "tsx scripts/generer-diagramme-adr.ts"
+    "adr:diagramme": "tsx scripts/generer-diagramme-adr.ts",
+    "calibrer:notation": "tsx --env-file-if-exists=../../.env --import ./dev/md-texte.mjs scripts/calibrer-notation.ts"
   },
   "dependencies": {
     "@cadre/adaptateur-assistant": "workspace:*",

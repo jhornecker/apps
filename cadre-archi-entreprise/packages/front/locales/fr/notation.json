@@ -140,7 +140,8 @@
       "extension_inactive": "L'extension Architecture n'est pas active.",
       "aucune_nc": "Aucun écart sans NC.",
       "aucun_point": "Aucun point à trancher en revue.",
-      "adr_deja_redige": "Une ADR cite déjà cette évaluation."
+      "adr_deja_redige": "Une ADR cite déjà cette évaluation.",
+      "assistant_inactif": "L'assistant n'est pas configuré : la saisie manuelle reste entière."
     }
   },
   "onglet": {
@@ -298,7 +299,7 @@
       "propositions": "propositions à retenir"
     },
     "tableau": "Notation du parc",
-    "aide": "clic sur un en-tête : trier ; clic sur une case : la changer",
+    "aide": "clic sur un en-tête : trier ; clic sur une case : la changer ; ✓ retient la proposition de l'assistant",
     "exporter": "Exporter en xlsx",
     "importer": "Importer un xlsx rempli",
     "assistant": "Demander à l'assistant (applications sans note)",
@@ -400,6 +401,7 @@
     "manque_axe": "{axe} ({detail})",
     "manque_proposee": "proposée {note}, à retenir",
     "manque_aucune": "aucun critère, pas de saisie à la main",
+    "manque_assistant": "{axe} {note} proposée par l'assistant, à retenir.",
     "decide_rappel": "TIME décidé : {time}",
     "noter": "Noter",
     "a_revoir_titre": "À revoir",

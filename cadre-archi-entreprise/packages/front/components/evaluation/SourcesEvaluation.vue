@@ -79,7 +79,7 @@ const importer = async (fichiers: File[]): Promise<void> => {
       </li>
     </ul>
     <BoutonGeste
-      :geste="lecture.gestes.assistant"
+      :geste="lecture.gestes.extraire"
       :libelle="t('evaluation.ecran.sources.relancer')"
       petit
     />

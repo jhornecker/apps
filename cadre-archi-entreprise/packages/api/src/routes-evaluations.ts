@@ -5,6 +5,7 @@ import {
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
+import { limiteStricte } from './limite.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { SortieExportRoadmap } from './sorties.ts'
 
@@ -40,6 +41,12 @@ export const enregistrerRoutesEvaluations = (serveur: FastifyInstance, deps: Dep
     const r = await c.telechargerSchemaEvaluation(e)
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   })
+  // F13 : verdicts proposés par l'assistant (à la demande, limite stricte), retenus ou rejetés par l'architecte
+  commande(serveur, deps, 'proposerVerdicts', strict({ id: EvaId }), z.object({ degrade: z.boolean(), propositions: z.number().int(), sansPreuve: z.number().int(), architecture: z.boolean() }),
+    (c, e) => c.proposerVerdicts(e), { bodyLimit: 1024, config: limiteStricte(5, 60_000) })
+  commande(serveur, deps, 'retenirVerdictsProposes', strict({ id: EvaId, regles: z.array(RegId).min(1).max(300).optional() }),
+    z.object({ evaluation: Objet, retenues: z.array(z.string()), ignorees: z.array(z.string()) }), (c, e) => c.retenirVerdictsProposes(e), { bodyLimit: 16 * 1024 })
+  commande(serveur, deps, 'ecarterVerdictPropose', strict({ id: EvaId, regle: RegId }), Objet, (c, e) => c.ecarterVerdictPropose(e))
   lecture(serveur, deps, '/evaluations/:id', z.object({ id: EvaId }), LectureEvaluation, (c, e) => c.lireEvaluation(e))
   lecture(serveur, deps, '/applications/:id/evaluations/onglet', z.object({ id: AppId }), OngletEvaluations, (c, e) => c.lireOngletEvaluations(e))
   lecture(serveur, deps, '/applications/:id/evaluations', z.object({ id: AppId }), z.array(ResumeEvaluation), (c, e) => c.listerEvaluations({ application: e.id }))

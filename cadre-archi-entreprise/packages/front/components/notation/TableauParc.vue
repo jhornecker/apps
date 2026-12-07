@@ -87,6 +87,7 @@ const motifRevue = (l: LigneParc): string => {
       <CelluleNote
         :ligne="ligne(l)"
         axe="sante"
+        :geste="parc.gestes.propositions"
         @change="emit('change')"
       />
     </template>
@@ -94,6 +95,7 @@ const motifRevue = (l: LigneParc): string => {
       <CelluleNote
         :ligne="ligne(l)"
         axe="adequation"
+        :geste="parc.gestes.propositions"
         @change="emit('change')"
       />
     </template>

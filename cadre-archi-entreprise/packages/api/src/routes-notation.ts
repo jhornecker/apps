@@ -1,7 +1,8 @@
 import { ApercuNotation, ApercuSeuils, CarteTime, EcranSeuils, NotationParc, OngletNotation, SyntheseNotation } from '@cadre/application'
-import { AppId, AvisFamilleArchitecture, CibleAvis, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
+import { ok, AppId, AvisFamilleArchitecture, AxeNotation, CibleAvis, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
+import { limiteStricte } from './limite.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 
 // Notation des applications (UX-E10-L1) : une route par use case, aucune règle ici (rôles, modes, seuils : dans les use cases).
@@ -41,6 +42,33 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     }),
     motif: nul(z.string().max(2000)),
   }), EtatSeuilsNotation, (c, e) => c.modifierSeuilsNotation(e), { bodyLimit: 4096 })
+  // Propositions de l'assistant (UX-E10-F12) : à la demande seulement, limite stricte ; retenues ou rejetées par l'architecte.
+  commande(serveur, deps, 'demanderPropositionsNotation', strict({ applications: z.array(AppId).min(1).max(20).optional(), sansNote: z.boolean().optional() }),
+    z.object({ degrade: z.boolean(), resultats: z.array(z.object({ application: z.string(), statut: z.string(), propositions: entier, ecartees: entier })), propositions: entier }),
+    (c, e) => c.demanderPropositionsNotation(e), { bodyLimit: 2048, config: limiteStricte(5, 60_000) })
+  commande(serveur, deps, 'retenirPropositionsNotation', strict({ id: AppId, criteres: z.array(CritereProposable).min(1).max(6).optional(), axe: AxeNotation.optional() }),
+    Objet, (c, e) => c.retenirPropositionsNotation(e))
+  commande(serveur, deps, 'ecarterPropositionNotation', strict({ id: AppId, critere: CritereProposable }), Objet, (c, e) => c.ecarterPropositionNotation(e))
+  // Export et import xlsx du parc (UX-E10-F14) : fichier en base64, rien n'est stocké ; l'application relit et revalide le classeur.
+  const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  const tailleEchange = deps.tailleMaxImport ?? 10 * 1024 * 1024
+  const fichier = { nom: z.string().max(255), contenuBase64: z.string() }
+  const octets = (b64: string) => new Uint8Array(Buffer.from(b64, 'base64'))
+  commande(serveur, deps, 'exporterNotationParc', strict({}), z.object({ nom: z.string(), type: z.string(), contenuBase64: z.string(), taille: entier, lignes: entier }), async (c) => {
+    const r = await c.exporterNotationParc()
+    return r.ok ? ok({ nom: r.valeur.nom, type: XLSX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64'), taille: r.valeur.contenu.length, lignes: r.valeur.lignes }) : r
+  }, { bodyLimit: 1024, config: limiteStricte(10, 60_000) })
+  const valeur = z.union([z.string(), z.number()]).nullable()
+  const LigneImport = z.object({
+    ligne: entier, application: z.string(), titre: z.string().nullable(),
+    changements: z.array(z.object({ champ: z.string(), avant: valeur, apres: valeur })),
+    sante: z.object({ avant: entier.nullable(), apres: entier.nullable() }), adequation: z.object({ avant: entier.nullable(), apres: entier.nullable() }),
+    erreurs: z.array(z.object({ colonne: z.string(), code: z.string() })),
+  })
+  commande(serveur, deps, 'previsualiserImportNotation', strict(fichier), z.object({ lignes: z.array(LigneImport), inchangees: entier, erreurs: entier, aAppliquer: entier }),
+    (c, e) => c.previsualiserImportNotation({ nom: e.nom, contenu: octets(e.contenuBase64) }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096, config: limiteStricte(5, 60_000) })
+  commande(serveur, deps, 'appliquerImportNotation', strict({ ...fichier, retenus: z.array(AppId).max(2000).optional() }), z.object({ appliquees: entier, ecartees: entier, applications: z.array(z.string()), echecs: z.array(z.object({ application: z.string(), code: z.string() })) }),
+    (c, e) => c.appliquerImportNotation({ nom: e.nom, contenu: octets(e.contenuBase64), retenus: e.retenus }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096 + 2000 * 12, config: limiteStricte(5, 60_000) })
   lecture(serveur, deps, '/applications/:id/notation', z.object({ id: AppId }), NotationApplication, (c, e) => c.lireNotationApplication(e))
   // Écrans de la notation (UX-E10-L4, LLD docs/lld/UX-E10-F09.md) : une requête par écran.
   const court = (max: number) => z.string().max(max).optional()
