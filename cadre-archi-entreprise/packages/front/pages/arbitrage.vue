@@ -1,17 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import BarreVue from '~/components/budget/BarreVue.vue'
 import BandeauCampagnePeriode from '~/components/budget/campagne/BandeauCampagnePeriode.vue'
-import EnteteCampagne from '~/components/budget/campagne/EnteteCampagne.vue'
 import EtapeArbitrer from '~/components/budget/campagne/EtapeArbitrer.vue'
 import EtapeCloturer from '~/components/budget/campagne/EtapeCloturer.vue'
 import EtapePlanifier from '~/components/budget/campagne/EtapePlanifier.vue'
-import EtapesCampagne from '~/components/budget/campagne/EtapesCampagne.vue'
 import SansExerciceCampagne from '~/components/budget/campagne/SansExerciceCampagne.vue'
-import SelecteurCampagne from '~/components/budget/campagne/SelecteurCampagne.vue'
+import EnteteArbitrage from '~/components/budget/campagne/EnteteArbitrage.vue'
 import FicheArbitrage from '~/components/budget/fiche/FicheArbitrage.vue'
-import BasculeEdition from '~/components/socle/BasculeEdition.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
@@ -100,6 +96,13 @@ const choisirVue = (v: CleVue): void => {
   vue.value = vueLivree(v)
   synchroniserUrl()
 }
+/** Autre exercice : ses campagnes se rechargent, la campagne revient à son défaut, l'URL et le fil d'Ariane suivent (la fiche ouverte se ferme, elle porte l'ancien exercice). */
+const choisirExercice = async (id: string): Promise<void> => {
+  courant.value = id
+  fiche.fermer()
+  await campagnes.charger(id, undefined, etape.value === 'arbitrer')
+  synchroniserUrl(false)
+}
 const choisirCampagne = (c: string): void => {
   void campagnes.choisir(c, etape.value === 'arbitrer')
   synchroniserUrl()
@@ -146,37 +149,18 @@ const ouvert = async (resultat: unknown): Promise<void> => {
       @ouvert="ouvert"
     />
     <template v-else>
-      <EnteteCampagne
+      <EnteteArbitrage
+        v-bind="{ nom, mois, titre, etape, vue, libelle, exercices, clos, annuelle, avecCapacite }"
         :annee="resume?.annee ?? ''"
-        :nom="nom"
-        :mois="mois"
-        :titre="titre"
-        :etape="etape"
         :etat="synthese?.etat ?? null"
-      >
-        <BarreVue
-          v-if="etape === 'planifier'"
-          :vue="vue"
-          :avec-capacite="avecCapacite"
-          @choisir="choisirVue"
-        />
-        <BasculeEdition
-          v-if="etape !== 'cloturer'"
-          :desactive="clos"
-        />
-      </EnteteCampagne>
-      <EtapesCampagne
-        :etape="etape"
-        :annuelle="annuelle"
         :cloture-en-fin-exercice="campagnes.synthese.value?.bandeau.clotureEnFinExercice ?? false"
-        @choisir="choisirEtape"
-      />
-      <SelecteurCampagne
-        v-if="campagnes.ouvertes.value.length > 0 && campagnes.campagne.value !== null"
+        :exercice="courant"
         :campagnes="campagnes.ouvertes.value"
-        :model-value="campagnes.campagne.value"
-        :libelle="libelle"
-        @update:model-value="choisirCampagne"
+        :campagne="campagnes.campagne.value"
+        @etape="choisirEtape"
+        @vue="choisirVue"
+        @exercice="choisirExercice"
+        @campagne="choisirCampagne"
       />
       <EtatVide
         v-if="campagnes.campagne.value === null && !campagnes.erreur.value"

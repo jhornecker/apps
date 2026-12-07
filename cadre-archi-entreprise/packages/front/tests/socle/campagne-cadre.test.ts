@@ -175,12 +175,41 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
     expect(w.text()).toContain('La campagne n\'a pas pu être lue.')
   })
   const EXERCICE_2028 = { ...RESUME_EXERCICE, id: 'EXE-2028', titre: 'Budget 2028', annee: 2028 }
-  it('l\'étape Arbitrer n\'a pas de sélecteur d\'exercice (la campagne le porte) ; le titre nomme la campagne, son année et ses mois', async () => {
+  it('le titre nomme la campagne, son année et ses mois', async () => {
     installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028] })
     const w = await monter()
-    expect(w.find('[data-testid="selecteur-exercice"]').exists()).toBe(false)
     expect(net(w.get('h2').text())).toContain('Campagne T1 2027')
     expect(net(w.get('.fil').text())).toMatch(/Campagne T1 2027 · janv\.? → mars/)
+  })
+  it('le sélecteur d\'exercice est visible avec deux exercices, masqué avec un seul', async () => {
+    installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], parDefaut: 'EXE-2027' })
+    const deux = await monter()
+    expect(deux.get('[data-testid="selecteur-exercice"]').element).toHaveProperty('value', 'EXE-2027')
+    expect(deux.findAll('[data-testid="selecteur-exercice"] option').map((o) => o.text())).toEqual(['Budget 2027', 'Budget 2028'])
+    deux.unmount()
+    installer({ exercices: [RESUME_EXERCICE] })
+    const un = await monter()
+    expect(un.find('[data-testid="selecteur-exercice"]').exists()).toBe(false)
+    expect(un.find('[data-testid="selecteur-campagne"]').exists()).toBe(true)
+  })
+  it('sans exercice dans l\'URL, la page s\'ouvre sur l\'exercice que le serveur désigne (campagneParDefaut)', async () => {
+    const { lire, navigateTo } = installer({ exercices: [EXERCICE_2028, RESUME_EXERCICE], parDefaut: 'EXE-2027' })
+    const w = await monter()
+    expect(lire).not.toHaveBeenCalledWith('budget/exercices/EXE-2028/syntheses-campagnes')
+    expect(w.get('[data-testid="selecteur-exercice"]').element).toHaveProperty('value', 'EXE-2027')
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: { exercice: 'EXE-2027', campagne: 'EXE-2027-T1', vue: 'grille' } }, { replace: true })
+  })
+  it('changer d\'exercice recharge ses campagnes, remet la campagne à son défaut, met l\'URL et le fil d\'Ariane à jour', async () => {
+    const { lire, navigateTo } = installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], parDefaut: 'EXE-2027', query: { campagne: 'EXE-2027-A' } })
+    const w = await monter()
+    expect(net(w.get('.fil').text())).toContain('Budget 2027')
+    await w.get('[data-testid="selecteur-exercice"]').setValue('EXE-2028')
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2028/syntheses-campagnes')
+    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2028-T1/grille')
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: { exercice: 'EXE-2028', campagne: 'EXE-2028-T1', vue: 'grille' } }, { replace: false })
+    expect(net(w.get('.fil').text())).toContain('Budget 2028')
+    expect(net(w.get('h2').text())).toContain('Campagne T1 2028')
   })
   it('« 3 · Clôturer » (F19) : l\'aperçu de clôture de la campagne, le titre « Clôturer … » ; « Revenir à l\'arbitrage » rouvre la grille', async () => {
     const { lire, navigateTo } = installer({ query: { campagne: 'EXE-2027-T1', vue: 'cloture' } })

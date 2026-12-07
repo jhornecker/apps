@@ -19,8 +19,8 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
- * Onglet « Budget » de la fiche initiative (maquette 31, extension Budget) : le chiffrage de l'initiative sur l'exercice ouvert le plus
- * récent (le cartouche des chiffres clés est dans l'en-tête de la fiche : `EnteteBudgetInitiative`). Les chiffres viennent de
+ * Onglet « Budget » de la fiche initiative (maquette 31, extension Budget) : le chiffrage de l'initiative sur l'exercice que le serveur désigne par défaut
+ * (campagne en cours ; le cartouche des chiffres clés est dans l'en-tête de la fiche : `EnteteBudgetInitiative`). Les chiffres viennent de
  * `GET /budget/initiatives/:id/montants` ; les saisies (sous-enveloppes, calendrier, run, % transverses, statut budget) sont des
  * commandes avec l'empreinte de la dernière lecture, suivies d'une relecture. Le serveur annonce ce que l'utilisateur peut saisir
  * (`complements.droits`) ; le front n'affiche les champs qu'à ceux-là (le contrôle reste dans les use cases). Les saisies n'existent aussi

@@ -206,11 +206,11 @@ describe('Onglet Budget de l\'initiative (maquette 31) : composants', () => {
 })
 
 /** API fictive : lectures d'un exercice 2027 et d'INI-012 conformes au seed, écritures enregistrées. */
-const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; budgetActif?: boolean; modifiable?: boolean; droits?: { chiffrer: boolean; statuer: boolean }; chiffree?: boolean } = {}) => {
+const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; budgetActif?: boolean; modifiable?: boolean; droits?: { chiffrer: boolean; statuer: boolean }; chiffree?: boolean; exercices?: readonly (typeof RESUME_EXERCICE)[]; parDefaut?: string; query?: Record<string, string> } = {}) => {
   const capacite = opts.capacite ?? true
   fixerMode(opts.mode ?? 'edition')
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
-    if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false, campagneParDefaut: RESUME_EXERCICE.id }
+    if (chemin === 'budget/exercices') return { exercices: opts.exercices ?? [RESUME_EXERCICE], peutCreer: false, campagneParDefaut: opts.parDefaut ?? RESUME_EXERCICE.id }
     if (chemin.endsWith('/syntheses-campagnes')) return synthesesSansCampagne()
     if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite, modifiable: opts.modifiable ?? true })
     // Ajustement du coût (F20) : sa lecture échoue ici, la carte ne s'affiche pas (testé dans fiche-arbitrage.test.ts).
@@ -225,7 +225,7 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; 
   const ecrire = vi.fn(async () => ({}))
   const navigateTo = vi.fn(async () => undefined)
   vi.stubGlobal('useApi', () => ({ lire, ecrire }))
-  vi.stubGlobal('useRoute', () => ({ query: {} }))
+  vi.stubGlobal('useRoute', () => ({ query: opts.query ?? {} }))
   vi.stubGlobal('navigateTo', navigateTo)
   vi.stubGlobal('useExtensions', () => ({
     actives: computed(() => []), charger: async () => undefined, active: (e: string) => (e === 'budget' ? opts.budgetActif !== false : e === 'capacite' && capacite),
@@ -262,6 +262,26 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
     expect(valeurs).toContain('7 200')
     expect(valeurs).toContain('1 500')
     expect(valeurs).toContain('2 600')
+  })
+
+  const EXERCICE_2028 = { ...RESUME_EXERCICE, id: 'EXE-2028', titre: 'Budget 2028', annee: 2028 }
+  it('sans exercice dans l\'URL : l\'exercice que le serveur désigne (campagneParDefaut), inscrit dans l\'URL ; sélecteur visible avec deux exercices', async () => {
+    const { lire, navigateTo } = installerApi({ exercices: [EXERCICE_2028, RESUME_EXERCICE], parDefaut: 'EXE-2027' })
+    const w = await monterAvecApi(PageBudget)
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027')
+    expect(lire).not.toHaveBeenCalledWith('budget/exercices/EXE-2028')
+    expect(navigateTo).toHaveBeenCalledWith({ path: '/budget', query: { exercice: 'EXE-2027' } }, { replace: true })
+    expect(w.get('[data-testid="selecteur-exercice"]').element).toHaveProperty('value', 'EXE-2027')
+  })
+  it('choisir un exercice le met dans l\'URL (entrée d\'historique) et recharge la page ; un seul exercice : pas de sélecteur', async () => {
+    const { lire, navigateTo } = installerApi({ exercices: [RESUME_EXERCICE, EXERCICE_2028], parDefaut: 'EXE-2027', query: { exercice: 'EXE-2027' } })
+    const w = await monterAvecApi(PageBudget)
+    await w.get('[data-testid="selecteur-exercice"]').setValue('EXE-2028')
+    await flushPromises()
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/budget', query: { exercice: 'EXE-2028' } }, { replace: false })
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2028')
+    installerApi()
+    expect((await monterAvecApi(PageBudget)).find('[data-testid="selecteur-exercice"]').exists()).toBe(false)
   })
 
   it('exercice ouvert et rôle autorisé (annoncé par le serveur) : saisie possible ; sinon aucun champ', async () => {
@@ -309,6 +329,13 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     expect(texte(w.get('[data-chiffre="part"] .precision'))).toBe('T3 2027 → T4 2027 · build')
     expect(texte(w.get('[data-chiffre="run"] .precision'))).toBe('licences dès T3 2028 · 0 € sur 2027')
     expect(texte(w.get('[data-chiffre="cout"] .precision'))).toBe('4 sous-enveloppes + accompagnement · alloué 664 k€')
+  })
+
+  it('sans exercice demandé, le chiffrage s\'ouvre sur l\'exercice désigné par le serveur (campagneParDefaut)', async () => {
+    const { lire } = installerApi({ exercices: [{ ...RESUME_EXERCICE, id: 'EXE-2028', titre: 'Budget 2028', annee: 2028 }, RESUME_EXERCICE], parDefaut: 'EXE-2027' })
+    await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet })
+    expect(lire).toHaveBeenCalledWith('budget/initiatives/INI-012/montants?exercice=EXE-2027')
+    expect(lire).not.toHaveBeenCalledWith('budget/initiatives/INI-012/montants?exercice=EXE-2028')
   })
 
   it('sans l\'extension Capacité, la charge se lit en j/h', async () => {
