@@ -119,6 +119,7 @@ Trois niveaux complémentaires :
 | **UX-E07 TCO, dette et qualité du parc** | critères enrichis de l'application (et de l'API) d'après les grilles du porteur, import du référentiel de règles, évaluation de conformité par règle, analyse d'un diagramme pptx par l'assistant (évaluation et NC proposées), TCO, dette, import Jira, indicateurs de livraison, carte TIME en bulles, note proposée par l'assistant |
 | **UX-E09 Évaluation d'architecture assistée** | référentiel de règles unique et paramétrable, import des règles API & Event, extraction d'un graphe depuis pptx et transcriptions, C1 / C2 en pptx modifiable, évaluation par règle (conforme, NC proposée, indéterminé), import des revues de la chaîne agentique |
 | **UX-E08 Valeur** | axes de valeur, catégories et mix cible, bénéfice engagé à la porte A et vérifié après livraison, tableau valeur et lecture croisée coût × valeur |
+| **UX-E12 Parcours portefeuille simplifié** | décidé le 7 décembre 2026 : une seule date de démarrage, lots datés dans la fiche, Roadmap en lecture seule ; Priorisation, Planification, scénarios et clichés de roadmap retirés (`backlog/ux/E12-parcours-portefeuille/EPIC.md`) |
 
 ## 6. Questions ouvertes
 
