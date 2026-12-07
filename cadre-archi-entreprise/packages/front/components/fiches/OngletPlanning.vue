@@ -18,10 +18,10 @@ import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
  * Onglet « Planning » d'une initiative : les lots se succèdent dans l'ordre (durée en trimestres, à partir de la date souhaitée), les autres
- * projets liés sont des lignes en pointillé (leur période vient du scénario affiché, à défaut elle est estimée avec la même règle), les
+ * projets liés sont des lignes en pointillé (leur période est celle de leurs lots datés, à défaut elle est estimée avec la même règle), les
  * dépendances des connecteurs (vert : tenue, rouge : non tenue). On règle la durée d'un lot en tirant son bord droit (ou aux flèches) ;
- * « Lier un autre projet » puis un clic sur la cible crée le lien. C'est une lecture d'ordre et de durée : les dates de scénario restent
- * celles de la planification. Tout est calculé par le serveur ou par `utils/planning-initiative.ts` ; ce composant dessine.
+ * « Lier un autre projet » puis un clic sur la cible crée le lien. C'est une lecture d'ordre et de durée : les dates restent
+ * celles de l'initiative et de ses lots. Tout est calculé par le serveur ou par `utils/planning-initiative.ts` ; ce composant dessine.
  */
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
@@ -80,7 +80,7 @@ const anneeFigee = ref<number | null>(null)
 const depart = computed(() => trimestreDepuisIndex(indexTrimestre(departBase.value) + decalage.value))
 const externes = computed(() => externesDe(deps.value?.noeuds ?? []))
 
-/** Période d'un projet lié : celle du scénario, sinon l'estimation que le serveur sert avec les dépendances (date souhaitée et durées de sa propre initiative). */
+/** Période d'un projet lié : celle de ses lots datés, sinon l'estimation que le serveur sert avec les dépendances (date souhaitée et durées de sa propre initiative). */
 const periodeExterne = (cle: string, propre: { debut: string; fin: string } | null): { debut: string; fin: string; estimee: boolean } | null => {
   if (propre !== null) return { ...propre, estimee: false }
   const p = deps.value?.periodesEstimees[cle]

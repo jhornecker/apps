@@ -52,7 +52,7 @@ describe('extension Architecture : actions, créations, filtres', () => {
   })
   it('inactive : ni ADR ni revue d\'architecture à la création ; les autres types restent', () => {
     const decision = creationVisible('decision', ['architecte'], [])
-    expect(decision?.champs.find((c) => c.cle === 'typeDecision')?.options).toEqual(['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture'])
+    expect(decision?.champs.find((c) => c.cle === 'typeDecision')?.options).toEqual(['priorisation', 'arbitrage', 'derogation', 'porte', 'avis_architecture'])
     expect(creationVisible('instance', ['architecte'], [])?.champs.find((c) => c.cle === 'typeInstance')?.options).toEqual(['comite_portefeuille', 'comite_dsi'])
     // La configuration d'origine n'est pas modifiée.
     expect(CREATIONS['decision']?.champs.find((c) => c.cle === 'typeDecision')?.options).toContain('adr')
@@ -75,7 +75,7 @@ describe('extension Architecture : actions, créations, filtres', () => {
   it('les codes de type de décision et d\'instance ont un libellé de code (colonnes) et de choix (formulaires)', () => {
     const code = fr['code'] as Record<string, Record<string, string>>
     const choix = fr['choix'] as Record<string, Record<string, string>>
-    for (const o of ['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr']) {
+    for (const o of ['priorisation', 'arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr']) {
       expect(code['type_decision']?.[o], o).toBeTruthy()
       expect(choix['type_decision']?.[o], o).toBeTruthy()
     }

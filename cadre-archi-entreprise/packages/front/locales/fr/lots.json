@@ -10,7 +10,7 @@
     "avancement": "Avancement",
     "periode": "Période",
     "alerte": "Pire alerte",
-    "periode_vide": "Aucune période : aucun lot n'est placé dans un scénario.",
+    "periode_vide": "Aucune période : aucun lot n'est daté.",
     "alerte_aucune": "Aucune alerte"
   },
   "avancement": "{livres} sur {total} lots livrés",

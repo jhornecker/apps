@@ -97,6 +97,18 @@ describe('ID', () => {
   })
 })
 
+describe('types retirés (UX-E12-L3)', () => {
+  it('un ancien ID de scénario n\'est plus un ID d\'objet et n\'a plus de statut ni de libellé', () => {
+    expect(estId('SCN-001')).toBe(false)
+    expect(typeDeId('SCN-001')).toBeUndefined()
+    const fr = messages['fr'] as Record<string, Record<string, unknown>>
+    expect(fr['statut']).not.toHaveProperty('scenario')
+    expect(fr['fiche']?.['type']).not.toHaveProperty('scenario')
+    expect(fr['choix']?.['type_decision']).not.toHaveProperty('planification')
+    expect(fr['code']?.['type_decision']).not.toHaveProperty('planification')
+  })
+})
+
 describe('menu', () => {
   it('toutes les rubriques ont un libellé, une route unique, et la spec est respectée (5 + 5 d\'extension + 2)', () => {
     const libelles = messages['fr']?.['navigation'] as Record<string, string>

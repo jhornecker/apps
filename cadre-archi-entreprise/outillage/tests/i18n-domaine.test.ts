@@ -28,8 +28,7 @@ const libelles = JSON.parse(
 
 describe('libellés de statut ↔ énumérations du domaine', () => {
   it('couvre exactement les types d’objet', () => {
-    // `scenario` : type retiré du domaine par UX-E12-L3 (back) ; son libellé part avec les pages du front (commit 6 du LLD).
-    expect(Object.keys(libelles).filter((t) => t !== 'scenario').sort()).toEqual([...TYPES_OBJET].sort())
+    expect(Object.keys(libelles).sort()).toEqual([...TYPES_OBJET].sort())
   })
 
   it.each(TYPES_OBJET)('%s : un libellé non vide par code, et aucun libellé orphelin', (type) => {

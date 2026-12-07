@@ -3,7 +3,7 @@ import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
 
 /**
  * Planning d'une initiative (onglet « Planning ») : au repos, chaque lot est dessiné à la période que le serveur sert ; seul l'aperçu d'un tirage
- * est calculé ici. Aucune date de scénario : une lecture d'ordre et de durée, jamais un engagement. Fonctions pures.
+ * est calculé ici. Les dates sont celles de l'initiative et de ses lots : une lecture d'ordre et de durée, jamais un engagement. Fonctions pures.
  */
 export const DUREE_PAR_DEFAUT = 1
 export const NB_TRIMESTRES = 8
@@ -72,7 +72,7 @@ export const enveloppe = (lots: readonly LotPlace[]): { debut: string; duree: nu
   return { debut: trimestreDepuisIndex(debut), duree: fin - debut + 1, fin: trimestreDepuisIndex(fin) }
 }
 
-/** Un autre projet lié à l'un des lots : sa période (celle du scénario affiché, si elle existe) et le sens du lien. */
+/** Un autre projet lié à l'un des lots : sa période (celle de ses lots datés, si elle existe) et le sens du lien. */
 export type Externe = {
   cle: string
   /** `depend` : le lot attend l'autre projet ; `requis` : l'autre projet attend le lot. */

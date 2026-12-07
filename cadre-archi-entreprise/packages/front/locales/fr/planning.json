@@ -11,7 +11,7 @@
   "sans_lot": "Aucun lot : posez le premier",
   "apres": "après {lot}",
   "autres_projets": "Autres projets liés",
-  "non_place": "non placé dans un scénario",
+  "non_place": "non daté",
   "lot_choisi": "Lot {id}",
   "lot_aria": "{id} {titre}, du {debut} au {fin}",
   "enregistrer_duree": "Enregistrer la durée",
@@ -28,7 +28,7 @@
     "sequence": "Enchaînement des lots",
     "tenue": "Dépendance tenue",
     "non_tenue": "Dépendance non tenue",
-    "estimee": "Période estimée (projet hors scénario)"
+    "estimee": "Période estimée (projet sans date)"
   },
   "nouveau": {
     "titre": "Titre du lot",
@@ -51,13 +51,13 @@
   "annee": "Période affichée",
   "annee_valeur": "{debut} – {fin}",
   "hors_fenetre": "aucun élément hors de cette période | {n} élément hors de cette période : changez d'année | {n} éléments hors de cette période : changez d'année",
-  "estimee": "période estimée (hors scénario)",
+  "estimee": "période estimée (projet sans date)",
   "mode_lien": "Lien depuis {lot} : cliquez le projet cible dans le graphique (cibles en pointillé violet), ou cherchez-le. Échap pour annuler.",
   "chercher_cible": "Rechercher un projet…",
   "annuler": "Annuler",
   "poignee": "Durée de {id} : tirer le bord, ou flèches gauche et droite",
   "demarrage": "Date de démarrage",
-  "demarrage_aide": "Date de démarrage de l'initiative, partagée par le planning, les scénarios et la roadmap",
+  "demarrage_aide": "Date de démarrage de l'initiative, partagée par le planning et la roadmap",
   "demarrage_vide": "Date de démarrage…",
   "demarrage_valeur": "Démarrage {trimestre}",
   "deplacer_aide": "Tirez la barre pour décaler la date de démarrage de l'initiative",
