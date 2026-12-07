@@ -48,6 +48,7 @@ La fiche application porte `santeTechnique` et `adequationFonctionnelle` (notes 
 | [UX-E10-F13](UX-E10-F13-assistant-graphe-et-verdicts.md) | Assistant de l'évaluation : graphe depuis pptx et transcriptions, verdicts proposés | application, assistant, documents |
 | [UX-E10-F14](UX-E10-F14-export-et-import-xlsx-du-parc.md) | Export et import xlsx de la notation du parc (aperçu, mise à jour) | application, xlsx |
 | [UX-E10-F15](UX-E10-F15-rattachement-endoflife.md) | Rattachement des technologies à endoflife.date (recherche dans la liste officielle, « Vouliez-vous dire », suivi manuel, « non rattachée ») | domaine, port, adaptateur, application, front |
+| [UX-E10-F16](UX-E10-F16-niveaux-de-modele.md) | Niveaux de modèle de l'assistant (`simple`, `orchestration`, `analyse`), choisis par le code, réglés par déploiement avec repli sur le modèle actuel | port, adaptateur assistant |
 
 ### Lotissement
 
@@ -60,6 +61,7 @@ La fiche application porte `santeTechnique` et `adequationFonctionnelle` (notes 
 | L5 | F10, F11 | non (maquette validée) | Les écrans du référentiel techno et de l'évaluation ; parallélisables en worktrees |
 | L6 | F12, F13, F14 | F12, F13 : oui ; F14 : court | L'assistant (propositions de notation, verdicts proposés ; l'extraction du graphe est dans UX-E09, Q1) et l'import / export du parc (N7 B et C). Dans l'epic, pas plus tard (N7) |
 | L7 | F15 | oui (`docs/lld/UX-E10-F15.md`) | Demande du porteur du 7 décembre 2026 : rattacher chaque technologie à un produit de la liste officielle d'endoflife.date, sinon la fin de support n'est jamais contrôlée. Maquette `maquette-rattachement-endoflife/`, **validée par le porteur le 7 décembre 2026 (« c'est très bien »)**. Questions ouvertes retenues par défaut, à confirmer |
+| L8 | F16 | oui (`docs/lld/UX-E10-F16.md`) | Demande du porteur du 7 décembre 2026 : un modèle par niveau de cas d'usage (Haiku, Sonnet, Opus visés), le code choisit le niveau ; réglage vide = modèle actuel, donc Haiku partout tant que rien n'est rempli. Aucun écran, aucune maquette. Questions ouvertes retenues par défaut, à confirmer |
 
 L1 à L3 sont le domaine et les ports : en séquence, un seul agent par branche de lot (`branches.md`). L4 suit L3 parce que l'onglet Notation affiche la fin de support (F04) et la note d'architecture (F06). Dans L6, F12 et F14 ne dépendent pas de F13 : si F13 est reportée (voir Q5), L6 reste livrable avec F12 et F14. Les écrans de L4 montrent les emplacements de l'assistant et de l'import désactivés (avec leur raison) jusqu'à L6.
 
