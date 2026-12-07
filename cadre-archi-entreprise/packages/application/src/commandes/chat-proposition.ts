@@ -7,6 +7,7 @@ import { vueProposition, type PropositionVue } from '../requetes/chat.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { majConversation } from './chat.ts'
 import { modifier, validation, type ErreurCommande } from './commun.ts'
+import type { BilanLigne } from './importer-collecte.ts'
 
 const egal = (a: string, b: string): boolean => {
   // Comparaison à temps constant (le jeton a une longueur fixe).
@@ -71,13 +72,21 @@ const executer = async (deps: DepsChat, cas: CasCreation, utilisateur: string, c
 
 /**
  * Collecte confirmée (UX-E11) : application ligne par ligne, compte rendu enregistré par paquets (la proposition reste `en_cours`), puis
- * final : `executee` (les lignes en erreur sont dans la synthèse), `echec` si le classeur n'a pu être relu ou appliqué.
+ * final : `executee` (les lignes en erreur sont dans la synthèse), `echec` si le classeur n'a pu être relu ou appliqué. Une exception en
+ * cours d'application ne laisse jamais la proposition `en_cours` : `echec` (`collecte_interrompue`) avec les lignes déjà traitées ;
+ * l'import étant réentrant, relancer le même fichier est sans risque.
  */
 const confirmerCollecte = async (deps: DepsChat, utilisateur: string, conv: ConvId, prise: Conversation, p: Proposition): Promise<Result<PropositionVue, ErreurCommande>> => {
   const poser = (maj: (q: Proposition) => Proposition) => majConversation(deps, utilisateur, conv, (c) => ok(remplacer(c, maj(trouver(c, p.id) ?? p))))
-  const fait = await executerCollecte(deps, utilisateur, prise, p, async (lignes) => {
+  const progres = async (lignes: readonly BilanLigne[]) => {
     await poser((q) => ({ ...q, synthese: syntheseCollecte(lignes), resultat: resultatCollecte(lignes) }))
-  })
+  }
+  let fait: Awaited<ReturnType<typeof executerCollecte>>
+  try {
+    fait = await executerCollecte(deps, utilisateur, prise, p, progres)
+  } catch {
+    fait = { bilan: null, erreur: { code: 'collecte_interrompue' } }
+  }
   const r = await poser((q) => (fait.bilan === null
     ? { ...q, statut: 'echec', erreur: fait.erreur }
     : { ...q, statut: 'executee', synthese: syntheseCollecte(fait.bilan.lignes), resultat: resultatCollecte(fait.bilan.lignes), collecte: q.collecte === null ? null : { ...q.collecte, comptes: { ...fait.bilan.comptes } }, erreur: null }))

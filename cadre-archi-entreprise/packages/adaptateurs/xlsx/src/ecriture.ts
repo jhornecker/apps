@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { GABARITS, type Cellule, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit } from '@cadre/application'
+import { feuillesDuGabarit, type Cellule, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit, type OptionsGabarit } from '@cadre/application'
 import { fr } from './langues/fr.ts'
 import type { LangueGabarit } from './langues/types.ts'
 import { echapper, lettres } from './xml.ts'
@@ -109,9 +109,9 @@ const empaqueter = (feuilles: ReadonlyArray<{ nom: string; xml: string }>): Uint
 
 /** Écrit les gabarits xlsx : une feuille d'aide puis les feuilles de données (clés en ligne 1, libellés en ligne 2). */
 export class FabriqueGabaritsXlsx implements FabriqueGabarits {
-  produire(nom: NomGabarit, langue: Langue): Uint8Array {
+  produire(nom: NomGabarit, langue: Langue, options: OptionsGabarit = {}): Uint8Array {
     const l = LANGUES[langue]
-    const feuilles = GABARITS[nom] as readonly FeuilleGabarit[]
+    const feuilles = feuillesDuGabarit(nom, options)
     const aide = { ...l, aide: { ...l.aide, ...(l.gabarits[nom] ?? {}) } }
     const presentes = new Set(feuilles.map((f) => f.nom))
     return empaqueter([{ nom: l.aide.feuille, xml: feuilleAide(aide, feuilles) }, ...feuilles.map((f) => ({ nom: f.nom, xml: feuilleDonnees(l, f, [], presentes) }))])

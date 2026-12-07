@@ -108,7 +108,8 @@ export const CollecteProposee = z.strictObject({
 })
 export type CollecteProposee = z.infer<typeof CollecteProposee>
 
-export const Proposition = z.strictObject({
+/** Forme de la proposition sans la règle croisée objets / collecte : base des schémas dérivés (`omit`, `extend`) de l'API. */
+export const PropositionBase = z.strictObject({
   id: IdProposition,
   /** Jeton à usage unique et expirant, jamais transmis au modèle. */
   jeton: z.string().regex(/^[0-9a-f]{48}$/),
@@ -117,12 +118,17 @@ export const Proposition = z.strictObject({
   statut: z.enum(STATUTS_PROPOSITION_CHAT),
   /** Le tour qui l'a produite avait lu des données (fichier, fiche, résultat d'outil) : à relire avec attention. */
   fondeeSurDonnees: z.boolean(),
-  /** Vide pour une collecte (le classeur fait foi) ; de 1 à 10 objets sinon (contrôlé par `construireProposition`). */
+  /** Vide pour une collecte (le classeur fait foi) ; de 1 à 10 objets sinon (règle croisée de `Proposition`). */
   objets: z.array(ObjetPropose).max(10),
   synthese: z.array(SyntheseObjet).max(2000),
   resultat: z.array(z.strictObject({ cle: z.string(), id: z.string() })).default([]),
   erreur: z.strictObject({ code: z.string(), chemin: z.string().optional(), detail: z.string().optional(), cle: z.string().optional() }).nullable().default(null),
   collecte: CollecteProposee.nullable().default(null),
+})
+/** Une proposition de création porte 1 à 10 objets ; une collecte n'en porte aucun (le classeur fait foi). */
+export const Proposition = PropositionBase.superRefine((p, ctx) => {
+  if (p.collecte === null && p.objets.length === 0) ctx.addIssue({ code: 'custom', path: ['objets'], message: 'objets_requis' })
+  if (p.collecte !== null && p.objets.length > 0) ctx.addIssue({ code: 'custom', path: ['objets'], message: 'objets_hors_collecte' })
 })
 export type Proposition = z.infer<typeof Proposition>
 

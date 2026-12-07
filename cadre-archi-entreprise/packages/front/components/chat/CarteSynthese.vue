@@ -82,7 +82,7 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
       v-if="proposition.collecte !== null"
       class="aide"
     >
-      {{ t('chat.synthese.collecte.comptes', proposition.collecte.comptes) }}
+      {{ t(proposition.statut === 'executee' ? 'chat.synthese.collecte.comptes_appliques' : 'chat.synthese.collecte.comptes', proposition.collecte.comptes) }}
     </p>
     <p
       v-if="proposition.fondeeSurDonnees && enAttente"
@@ -239,7 +239,7 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
           :disabled="occupe"
           @click="emit('confirmer')"
         >
-          {{ occupe ? t('chat.synthese.en_cours') : t('chat.synthese.confirmer') }}
+          {{ occupe ? t('chat.synthese.en_cours') : t(proposition.collecte === null ? 'chat.synthese.confirmer' : 'chat.synthese.confirmer_collecte') }}
         </button>
         <button
           v-if="proposition.modifiable"

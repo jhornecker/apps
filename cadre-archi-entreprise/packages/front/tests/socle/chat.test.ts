@@ -496,19 +496,26 @@ describe('CarteSynthese', () => {
   // UX-E11 : collecte d'un classeur déposé (données générées par le serveur) : rendu existant, sans « Modifier ».
   it('collecte : comptes, issue et identifiant par ligne, erreurs par colonne ; Confirmer et Annuler seulement', () => {
     const w = mount(CarteSynthese, { props: { proposition: apercuCollecte, occupe: false }, global: global() })
-    expect(w.text()).toContain('Classeur : 4 à créer, 0 à mettre à jour, 0 inchangé(s), 1 en erreur.')
+    expect(w.text()).toContain('Classeur : 3 à créer, 0 à mettre à jour, 0 inchangé(s), 2 en erreur.')
+    // Le refus se propage : le lot cite l'initiative en erreur.
+    expect(w.text()).toContain('Colonne initiative : objet cité introuvable')
     expect(w.text()).toContain('Portefeuille')
     expect(w.text()).toContain('Issue')
     expect(w.text()).toContain('En erreur')
     expect(w.text()).toContain('généré par le code à l\'application')
     expect(w.text()).toContain('Colonne taille : code inconnu.')
-    expect(w.findAll('footer button').map((b) => b.text())).toEqual(['Confirmer la création', 'Annuler'])
+    expect(w.findAll('footer button').map((b) => b.text())).toEqual(['Appliquer le classeur', 'Annuler'])
   })
   it('collecte appliquée : les erreurs restent visibles et les IDs créés sont des liens', () => {
     const w = mount(CarteSynthese, { props: { proposition: collecteAppliquee, occupe: false }, global: global() })
     expect(w.text()).toContain('Colonne taille : code inconnu.')
     expect(w.find('a[href="/fiches/APP-102"]').exists()).toBe(true)
     expect(w.find('footer').exists()).toBe(false)
+    expect(w.text()).toContain('Classeur appliqué : 3 créé(s)')
+  })
+  it('collecte interrompue : message clair, relancer le même fichier est sans risque', () => {
+    const w = mount(CarteSynthese, { props: { proposition: { ...collecteAppliquee, statut: 'echec', erreur: { code: 'collecte_interrompue' } }, occupe: false }, global: global() })
+    expect(w.text()).toContain('relancer le même fichier est sans risque')
   })
   it('montre tous les champs, les liens avec leur titre, les défauts et les avertissements, en échappant le texte', () => {
     const w = monter(PROPOSITION())

@@ -23,12 +23,13 @@ export const syntheseCollecte = (lignes: readonly BilanLigne[]): SyntheseObjet[]
     cle: l.cle,
     type: l.type,
     titre: l.titre,
-    champs: l.cellules.map((c) => ({ nom: c.colonne, valeur: c.valeur, genre: 'liste' as const, obligatoire: false })),
+    // Les cellules ne sont rendues que pour une ligne en erreur (à corriger dans le fichier) : la carte reste légère.
+    champs: l.issue === 'erreur' ? l.cellules.map((c) => ({ nom: c.colonne, valeur: c.valeur, genre: 'liste' as const, obligatoire: false })) : [],
     liens: [],
     defauts: [{ nom: 'issue', valeur: l.issue }, { nom: 'identifiant', valeur: l.id ?? '' }],
     avertissements: [
       ...l.erreurs.map((e) => ({ code: `collecte_${e.code}`, detail: e.colonne })),
-      ...l.avertissements.map((e) => ({ code: `collecte_${e.code}`, detail: e.colonne })),
+      ...l.avertissements.map((e) => ({ code: `collecte_${e.code}`, detail: e.detail ?? e.colonne })),
     ],
   }))
 

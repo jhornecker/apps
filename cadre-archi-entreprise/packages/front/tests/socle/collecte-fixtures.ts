@@ -12,26 +12,7 @@ export const apercu: PropositionVueApi = {
       "cle": "portefeuilles:3",
       "type": "portefeuille",
       "titre": "Usagers",
-      "champs": [
-        {
-          "nom": "code",
-          "valeur": "usagers",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "libelle",
-          "valeur": "Usagers",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "plafondP1",
-          "valeur": "3",
-          "genre": "liste",
-          "obligatoire": false
-        }
-      ],
+      "champs": [],
       "liens": [],
       "defauts": [
         {
@@ -49,38 +30,7 @@ export const apercu: PropositionVueApi = {
       "cle": "applications:3",
       "type": "application",
       "titre": "Portail",
-      "champs": [
-        {
-          "nom": "titre",
-          "valeur": "Portail",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "nature",
-          "valeur": "developpement",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "hebergement",
-          "valeur": "cloud",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "criticite",
-          "valeur": "haute",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "utilisateurs",
-          "valeur": "45000",
-          "genre": "liste",
-          "obligatoire": false
-        }
-      ],
+      "champs": [],
       "liens": [],
       "defauts": [
         {
@@ -98,56 +48,7 @@ export const apercu: PropositionVueApi = {
       "cle": "applications:4",
       "type": "application",
       "titre": "Socle RH",
-      "champs": [
-        {
-          "nom": "id",
-          "valeur": "APP-102",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "titre",
-          "valeur": "Socle RH",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "nature",
-          "valeur": "progiciel",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "hebergement",
-          "valeur": "on_premise",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "criticite",
-          "valeur": "haute",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "santeTechnique",
-          "valeur": "2",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "dette",
-          "valeur": "forte",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "stabilite",
-          "valeur": "moyenne",
-          "genre": "liste",
-          "obligatoire": false
-        }
-      ],
+      "champs": [],
       "liens": [],
       "defauts": [
         {
@@ -321,14 +222,19 @@ export const apercu: PropositionVueApi = {
       "defauts": [
         {
           "nom": "issue",
-          "valeur": "cree"
+          "valeur": "erreur"
         },
         {
           "nom": "identifiant",
           "valeur": ""
         }
       ],
-      "avertissements": []
+      "avertissements": [
+        {
+          "code": "collecte_lien_cible_inconnue",
+          "detail": "initiative"
+        }
+      ]
     }
   ],
   "resultat": [],
@@ -336,10 +242,10 @@ export const apercu: PropositionVueApi = {
   "collecte": {
     "fichier": "F1",
     "comptes": {
-      "cree": 4,
+      "cree": 3,
       "mis_a_jour": 0,
       "inchange": 0,
-      "erreur": 1
+      "erreur": 2
     }
   },
   "modifiable": false,
@@ -357,26 +263,7 @@ export const appliquee: PropositionVueApi = {
       "cle": "portefeuilles:3",
       "type": "portefeuille",
       "titre": "Usagers",
-      "champs": [
-        {
-          "nom": "code",
-          "valeur": "usagers",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "libelle",
-          "valeur": "Usagers",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "plafondP1",
-          "valeur": "3",
-          "genre": "liste",
-          "obligatoire": false
-        }
-      ],
+      "champs": [],
       "liens": [],
       "defauts": [
         {
@@ -394,38 +281,7 @@ export const appliquee: PropositionVueApi = {
       "cle": "applications:3",
       "type": "application",
       "titre": "Portail",
-      "champs": [
-        {
-          "nom": "titre",
-          "valeur": "Portail",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "nature",
-          "valeur": "developpement",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "hebergement",
-          "valeur": "cloud",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "criticite",
-          "valeur": "haute",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "utilisateurs",
-          "valeur": "45000",
-          "genre": "liste",
-          "obligatoire": false
-        }
-      ],
+      "champs": [],
       "liens": [],
       "defauts": [
         {
@@ -443,56 +299,7 @@ export const appliquee: PropositionVueApi = {
       "cle": "applications:4",
       "type": "application",
       "titre": "Socle RH",
-      "champs": [
-        {
-          "nom": "id",
-          "valeur": "APP-102",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "titre",
-          "valeur": "Socle RH",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "nature",
-          "valeur": "progiciel",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "hebergement",
-          "valeur": "on_premise",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "criticite",
-          "valeur": "haute",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "santeTechnique",
-          "valeur": "2",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "dette",
-          "valeur": "forte",
-          "genre": "liste",
-          "obligatoire": false
-        },
-        {
-          "nom": "stabilite",
-          "valeur": "moyenne",
-          "genre": "liste",
-          "obligatoire": false
-        }
-      ],
+      "champs": [],
       "liens": [],
       "defauts": [
         {

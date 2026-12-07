@@ -4,7 +4,7 @@ import { LecteurClasseurMemoire, type Cellule } from '../src/index.ts'
 type Ligne = readonly Cellule[]
 const PORTEFEUILLES = ['code', 'libelle', 'proprietaire', 'instance', 'plafondP1']
 const APPLICATIONS = ['id', 'titre', 'nature', 'hebergement', 'criticite', 'statut', 'santeTechnique', 'utilisateurs', 'dette', 'stabilite']
-const INITIATIVES = ['id', 'titre', 'categorie', 'portefeuille', 'origine', 'dureeTrimestres', 'coutBuild', 'runAnnuel', 'valeurMetier', 'urgence', 'reductionRisque', 'effetLevier', 'taille', 'natureValeur', 'valeurAttendue', 'applicationsTouchees', 'applicationsDecommissionnees']
+const INITIATIVES = ['id', 'titre', 'categorie', 'statut', 'portefeuille', 'origine', 'dureeTrimestres', 'coutBuild', 'runAnnuel', 'valeurMetier', 'urgence', 'reductionRisque', 'effetLevier', 'taille', 'natureValeur', 'valeurAttendue', 'applicationsTouchees', 'applicationsDecommissionnees']
 const LOTS = ['initiative', 'titre', 'statut', 'livrables', 'dependDe', 'applications']
 const feuille = (nom: string, entetes: readonly string[], ...donnees: Ligne[]) => ({ nom, lignes: [entetes, entetes.map(() => 'libellé'), ...donnees] })
 const ligne = (entetes: readonly string[], v: Record<string, Cellule>): Ligne => entetes.map((c) => v[c] ?? null)
@@ -25,3 +25,8 @@ export const classeur = (extra: { app?: Record<string, Cellule>; ini?: Record<st
   ],
 })
 
+
+/** Classeur d'une seule feuille `applications` de `n` lignes (refus du nombre de lignes). */
+export const classeurApplications = (n: number) => LecteurClasseurMemoire.octetsDe({
+  feuilles: [feuille('applications', APPLICATIONS, ...Array.from({ length: n }, (_, k) => ligne(APPLICATIONS, { titre: `Application ${String(k)}`, nature: 'developpement', hebergement: 'cloud', criticite: 'basse' })))],
+})

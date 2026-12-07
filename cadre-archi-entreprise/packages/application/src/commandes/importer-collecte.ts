@@ -13,7 +13,8 @@ import { autoriser } from '../securite/autoriser.ts'
 import { enEcriture, enregistrer, noteAction, preparer, prochainId, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { creerPortefeuille, type DepsCreerPortefeuille } from './creer-portefeuille.ts'
 import { liensNouveaux, sansBudgetInactif, sansRevueFigee, stable } from './import.ts'
-import { ajouterLotSousVerrou } from './lots.ts'
+import { ajouterLotSousVerrou, modifierLotsSousVerrou } from './lots.ts'
+import { chiffrageImporte } from './budget-initiative.ts'
 
 /**
  * Collecte en masse par l'assistant (UX-E11-F01, F02 ; décisions du porteur du 7 décembre 2026). Le classeur est lu **par le code** (lecteur
@@ -38,7 +39,8 @@ export type DepsCollecte = DepsEcriture & DepsCreerPortefeuille & DepsExtensions
 
 export const ISSUES_COLLECTE = ['cree', 'mis_a_jour', 'inchange', 'erreur'] as const
 export type IssueCollecte = (typeof ISSUES_COLLECTE)[number]
-export type ProblemeLigne = { readonly colonne: string; readonly code: string }
+/** `detail` : précision rendue à l'architecte (l'ID d'un objet de même titre pour `titre_existant`). */
+export type ProblemeLigne = { readonly colonne: string; readonly code: string; readonly detail?: string }
 /** Compte rendu d'une ligne : `id` = l'ID (ou le code du portefeuille) créé ou touché ; nul pour une création dont l'ID sera généré. */
 export type BilanLigne = {
   readonly cle: string
@@ -60,10 +62,12 @@ type Contexte = {
   readonly le: string
   /** `false` : aperçu, rien n'est écrit et les lignes du fichier comptent comme existantes. */
   readonly ecrire: boolean
-  /** ID et codes déclarés par le fichier (cibles possibles d'un lien pendant l'aperçu). */
-  readonly ids: ReadonlyMap<string, TypeFeuille>
-  /** Clés des lignes dont l'ID (ou le code) figure deux fois dans le fichier. */
+  /** ID et codes déclarés par le fichier (cibles possibles d'un lien pendant l'aperçu) ; une ligne en erreur en est retirée. */
+  readonly ids: Map<string, TypeFeuille>
+  /** Clés des lignes dont l'ID (ou le code, ou pour un lot le titre dans son initiative) figure deux fois dans le fichier. */
   readonly doublons: ReadonlySet<string>
+  /** Titres normalisés du référentiel par type (lus une fois) : une création sans ID d'un titre connu est signalée. */
+  readonly titres: Map<TypeObjet, Promise<ReadonlyMap<string, string>>>
 }
 
 const comptes = (lignes: readonly BilanLigne[]): Record<IssueCollecte, number> =>
@@ -96,13 +100,19 @@ const contexte = (deps: DepsCollecte, lignes: readonly LigneLue[], par: string, 
   const ids = new Map<string, TypeFeuille>()
   const vus = new Map<string, string[]>()
   for (const l of lignes) {
+    // Deux lots de même titre (sans casse ni accents) dans la même initiative : le second écraserait le premier.
+    if (l.type === 'lot') {
+      const cle = `lot:${(l.brut['initiative'] ?? '').trim()}:${normaliser(l.brut['titre'] ?? '')}`
+      vus.set(cle, [...(vus.get(cle) ?? []), l.cle])
+      continue
+    }
     const id = identifiant(l)
-    if (id === '' || l.type === 'lot') continue
+    if (id === '') continue
     ids.set(id, l.type)
     vus.set(`${l.type}:${id}`, [...(vus.get(`${l.type}:${id}`) ?? []), l.cle])
   }
   const doublons = new Set([...vus.values()].filter((c) => c.length > 1).flat())
-  return { deps, par, le: deps.horloge.aujourdhui(), ecrire, ids, doublons }
+  return { deps, par, le: deps.horloge.aujourdhui(), ecrire, ids, doublons, titres: new Map() }
 }
 
 const cellules = (brut: Readonly<Record<string, string>>): BilanLigne['cellules'] =>
@@ -143,12 +153,25 @@ const traiterPortefeuille = async (c: Contexte, l: LigneLue): Promise<BilanLigne
   const existant = (await c.deps.portefeuilles?.lire())?.parametrage.portefeuilles.find((p) => p.code === saisi.code)
   // Q2 : un portefeuille paramétré n'est jamais modifié par l'import ; identique, rien n'est écrit ; différent, la ligne est signalée.
   if (existant !== undefined) return memePortefeuille(existant, saisi) ? bilan(l, titre, 'inchange', code) : bilan(l, titre, 'erreur', code, [{ colonne: 'libelle', code: 'portefeuille_different' }])
+  // Le paramétrage est en lecture seule : refusé dès l'aperçu, comme à l'application.
+  if (c.deps.ecrivainPortefeuilles === undefined) return bilan(l, titre, 'erreur', code, [{ colonne: 'code', code: 'parametrage_non_modifiable' }])
   if (!c.ecrire) return bilan(l, titre, 'cree', code)
   const cree = await creerPortefeuille(c.deps)({ code: saisi.code, libelle: saisi.libelle, proprietaire: saisi.proprietaire, instance: saisi.instance, plafondP1: saisi.plafondP1 })
   return cree.ok ? bilan(l, titre, 'cree', code) : bilan(l, titre, 'erreur', code, [enErreur(cree.erreur, 'code')])
 }
 
 // --- Applications et initiatives --------------------------------------------------------------------------------
+
+const FINALS_INITIATIVE: readonly string[] = ['cloturee', 'abandonnee']
+
+/** Titres normalisés des objets du type (sans casse ni accents) → ID ; lus une fois par collecte. */
+const titresDe = (c: Contexte, type: TypeObjet): Promise<ReadonlyMap<string, string>> => {
+  const deja = c.titres.get(type)
+  if (deja !== undefined) return deja
+  const lus = c.deps.depot.lister(type).then((objets) => new Map(objets.map((o) => [normaliser(o.titre), o.id as string])))
+  c.titres.set(type, lus)
+  return lus
+}
 
 /** États qui ferment un objet à la collecte : une application décommissionnée, une initiative close ou abandonnée. */
 const archive = (o: Objet): boolean => (o.type === 'application' && o.statut === 'decommissionnee') || (o.type === 'initiative' && (o.statut === 'cloturee' || o.statut === 'abandonnee'))
@@ -174,7 +197,7 @@ const traiterObjet = async (c: Contexte, l: LigneLue, type: 'application' | 'ini
   const idDonne = identifiant(l)
   const titre = (l.brut['titre'] ?? '').trim()
   const lu = interpreter(type, l.brut, { idAttribue: idDonne === '' })
-  const avertissements = budgetActif(c.deps) ? [] : feuilleDeType(type).colonnes.filter((col) => col.extension === 'budget' && (l.brut[col.cle] ?? '').trim() !== '').map((col) => ({ colonne: col.cle, code: 'extension_inactive' }))
+  const avertissements: ProblemeLigne[] = budgetActif(c.deps) ? [] : feuilleDeType(type).colonnes.filter((col) => col.extension === 'budget' && (l.brut[col.cle] ?? '').trim() !== '').map((col) => ({ colonne: col.cle, code: 'extension_inactive' }))
   const erreurs: ProblemeLigne[] = [...lu.erreurs, ...lu.refs.map((r) => ({ colonne: r.colonne, code: 'id_invalide' }))]
   if (c.doublons.has(l.cle)) erreurs.push({ colonne: 'id', code: 'id_en_double' })
   if (erreurs.length === 0) erreurs.push(...(await controlerReferences(c, type, lu.liens, lu.champs)))
@@ -186,11 +209,18 @@ const traiterObjet = async (c: Contexte, l: LigneLue, type: 'application' | 'ini
     if (existant.type !== type) return bilan(l, titre, 'erreur', idDonne, [{ colonne: 'id', code: 'type_different' }], avertissements)
     if (archive(existant)) return bilan(l, titre, 'erreur', idDonne, [{ colonne: 'id', code: 'objet_archive' }], avertissements)
     const statut = champs['statut']
+    // Clore ou abandonner une initiative passe par sa commande (motif, statut d'avant l'abandon) : jamais par le classeur.
+    if (existant.type === 'initiative' && typeof statut === 'string' && statut !== existant.statut && FINALS_INITIATIVE.includes(statut)) {
+      return bilan(l, titre, 'erreur', idDonne, [{ colonne: 'statut', code: 'statut_final_hors_classeur' }], avertissements)
+    }
     if (typeof statut === 'string' && !verifierTransition(type, existant.statut, statut).ok) return bilan(l, titre, 'erreur', idDonne, [{ colonne: 'statut', code: 'transition_interdite' }], avertissements)
     const compose = { champs, notation: lu.notation, saisieWsjf: lu.saisieWsjf, erreurs: [] }
     const fusion: Result<Objet, ErreurCommande> = existant.type === 'initiative' ? fusionnerInitiative(existant, compose) : ok({ ...existant, ...champs } as Objet)
     if (!fusion.ok) return bilan(l, titre, 'erreur', idDonne, [enErreur(fusion.erreur)], avertissements)
-    const avecLiens = { ...fusion.valeur, liens: [...existant.liens, ...liensNouveaux(existant.liens, lu.liens)] } as Objet
+    // Chiffrage et durée : règles des commandes Budget (exercice clos, RG-AJU-09, étalement, taille des lots).
+    const chiffre = existant.type === 'initiative' && fusion.valeur.type === 'initiative' ? await chiffrageImporte(c.deps, existant, fusion.valeur) : fusion
+    if (!chiffre.ok) return bilan(l, titre, 'erreur', idDonne, [enErreur(chiffre.erreur, 'coutBuild')], avertissements)
+    const avecLiens = { ...chiffre.valeur, liens: [...existant.liens, ...liensNouveaux(existant.liens, lu.liens)] } as Objet
     const candidat = avecLiens.type === 'application' ? notationImportee(avecLiens, existant as Application, lu.notation, c.par, c.le) : ok(avecLiens)
     if (!candidat.ok) return bilan(l, titre, 'erreur', idDonne, [enErreur(candidat.erreur)], avertissements)
     const controle = await pourPreparer(c, candidat.valeur)
@@ -202,12 +232,17 @@ const traiterObjet = async (c: Contexte, l: LigneLue, type: 'application' | 'ini
     const ecrit = await enregistrer(c.deps, candidat.valeur, c.par, NOTE)
     return ecrit.ok ? bilan(l, titre, 'mis_a_jour', idDonne, [], avertissements) : bilan(l, titre, 'erreur', idDonne, [enErreur(ecrit.erreur)], avertissements)
   }
+  // Une ligne sans ID dont le titre existe déjà : probable doublon, signalé sans bloquer (l'ID trouvé est rendu, à recopier pour mettre à jour).
+  const homonyme = idDonne === '' && titre !== '' ? (await titresDe(c, type)).get(normaliser(titre)) : undefined
+  if (homonyme !== undefined) avertissements.push({ colonne: 'titre', code: 'titre_existant', detail: homonyme })
   // Création : l'ID du fichier, sinon le prochain ID libre (rendu au compte rendu, à recopier dans le fichier).
   const id = idDonne !== '' ? idDonne : c.ecrire ? await prochainId(c.deps.depot, type) : `${type === 'application' ? 'APP' : 'INI'}-999999`
   const base = { creeLe: c.le, creePar: c.par, modifieLe: c.le, modifiePar: c.par }
   const construit = SchemaObjet.safeParse(construire(type, id, champs, lu.liens, base))
   if (!construit.success) return bilan(l, titre, 'erreur', idDonne || null, [{ colonne: String(construit.error.issues[0]?.path[0] ?? ''), code: 'valeur_invalide' }], avertissements)
-  const candidat = construit.data.type === 'application' ? notationImportee(construit.data, null, lu.notation, c.par, c.le) : ok(construit.data)
+  const chiffre = construit.data.type === 'initiative' ? await chiffrageImporte(c.deps, null, construit.data) : ok(construit.data)
+  if (!chiffre.ok) return bilan(l, titre, 'erreur', idDonne || null, [enErreur(chiffre.erreur, 'coutBuild')], avertissements)
+  const candidat = chiffre.valeur.type === 'application' ? notationImportee(chiffre.valeur, null, lu.notation, c.par, c.le) : ok(chiffre.valeur)
   if (!candidat.ok) return bilan(l, titre, 'erreur', idDonne || null, [enErreur(candidat.erreur)], avertissements)
   if (!c.ecrire) {
     const prepare = await preparer(c.deps, await pourPreparer(c, candidat.valeur), c.par)
@@ -235,6 +270,7 @@ const traiterLot = async (c: Contexte, l: LigneLue): Promise<BilanLigne> => {
     for (const id of dependDe) if (!(await connu(c, id, 'initiative')) && !erreurs.some((e) => e.colonne === 'dependDe')) erreurs.push({ colonne: 'dependDe', code: 'lien_cible_inconnue' })
     for (const id of applications) if (!(await connu(c, id, 'application')) && !erreurs.some((e) => e.colonne === 'applications')) erreurs.push({ colonne: 'applications', code: 'lien_cible_inconnue' })
     if (dependDe.includes(ini)) erreurs.push({ colonne: 'dependDe', code: 'valeur_invalide' })
+    if (c.doublons.has(l.cle)) erreurs.push({ colonne: 'titre', code: 'id_en_double' })
   }
   if (erreurs.length > 0) return bilan(l, titre, 'erreur', null, erreurs)
   const lue = await c.deps.depot.lire(ini as ObjetId)
@@ -250,7 +286,16 @@ const traiterLot = async (c: Contexte, l: LigneLue): Promise<BilanLigne> => {
     const lot = { ...existant, ...(statut === undefined ? {} : { statut }), ...(livrables === undefined ? {} : { livrables }), liens: [...existant.liens, ...liensNouveaux(existant.liens, liens)] }
     if (JSON.stringify(lot) === JSON.stringify(existant)) return bilan(l, titre, 'inchange', existant.id)
     if (!c.ecrire) return bilan(l, titre, 'mis_a_jour', existant.id)
-    const ecrit = await enregistrer(c.deps, { ...initiative, lots: initiative.lots.map((x) => (x.id === existant.id ? lot : x)) }, c.par, NOTE)
+    const utilisateur = c.deps.identite.utilisateur()
+    if (utilisateur?.id !== c.par) return bilan(l, titre, 'erreur', existant.id, [{ colonne: '', code: 'non_authentifie' }])
+    // Mêmes règles que les commandes de lots : transition revérifiée sur l'état relu, taille, cibles, scénarios resynchronisés.
+    const ecrit = await modifierLotsSousVerrou(c.deps, utilisateur, initiative.id, (i) => {
+      const relu = i.lots.find((x) => x.id === existant.id)
+      if (relu === undefined) return err({ code: 'objet_introuvable', id: existant.id })
+      const passage = statut === undefined || statut === relu.statut ? ok(relu.statut) : verifierTransitionLot(relu, statut)
+      if (!passage.ok) return passage
+      return ok({ ...i, lots: i.lots.map((x) => (x.id === relu.id ? { ...lot, statut: passage.valeur } : x)) })
+    }, { note: NOTE })
     return ecrit.ok ? bilan(l, titre, 'mis_a_jour', existant.id) : bilan(l, titre, 'erreur', existant.id, [enErreur(ecrit.erreur)])
   }
   if (!c.ecrire) return bilan(l, titre, 'cree', null)
@@ -274,7 +319,12 @@ export const apercevoirCollecte = async (deps: DepsCollecte, octets: Uint8Array)
   if (!lues.ok) return lues
   const c = contexte(deps, lues.valeur, acces.valeur.id, false)
   const lignes: BilanLigne[] = []
-  for (const l of lues.valeur) lignes.push(await traiter(c, l))
+  for (const l of lues.valeur) {
+    const b = await traiter(c, l)
+    // Les refus se propagent : une ligne en erreur ne sera pas écrite, les lignes suivantes ne peuvent pas la citer.
+    if (b.issue === 'erreur' && l.type !== 'lot') c.ids.delete(identifiant(l))
+    lignes.push(b)
+  }
   return ok({ lignes, comptes: comptes(lignes) })
 }
 
@@ -291,9 +341,15 @@ export const appliquerCollecte = async (
   if (!lues.ok) return lues
   const c = contexte(deps, lues.valeur, acces.valeur.id, true)
   const lignes: BilanLigne[] = []
-  for (const l of lues.valeur) {
-    lignes.push(await enEcriture(() => traiter(c, l)))
-    if (progres !== undefined && lignes.length % PAQUET === 0) await progres(lignes)
+  try {
+    for (const l of lues.valeur) {
+      lignes.push(await enEcriture(() => traiter(c, l)))
+      if (progres !== undefined && lignes.length % PAQUET === 0) await progres(lignes)
+    }
+  } catch (cause) {
+    // Interruption (dépôt indisponible…) : les lignes déjà traitées sont rendues avant de propager, pour le compte rendu.
+    if (progres !== undefined) await progres(lignes)
+    throw cause
   }
   return ok({ lignes, comptes: comptes(lignes) })
 }

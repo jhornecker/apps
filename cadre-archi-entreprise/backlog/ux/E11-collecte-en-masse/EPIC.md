@@ -45,7 +45,8 @@ Hors lot : le choix du modèle de l'assistant (Haiku, Sonnet, Opus) sera un lot 
 
 - **Chat** : un `.xlsx` déposé est lu par `lireClasseurCollecte` ; le modèle n'en reçoit qu'un résumé écrit par le code (lignes par feuille). L'outil `apercu_collecte` (action `importerCollecte`, architecte) crée une proposition sans objets (`collecte` : fichier et comptes ; synthèse ligne par ligne, lignes inchangées seulement comptées), non modifiable. `confirmerProposition` relit le classeur et appelle `appliquerCollecte` (chaque ligne revalidée sous le verrou d'écriture, compte rendu enregistré par paquets de 100).
 - **Écran Import** : inchangé dans son principe ; il ignore la feuille `portefeuilles`, accepte un lot qui touche une application du même fichier, lit les nouvelles colonnes et signale les colonnes Budget ignorées. Lien de gabarit « Collecte en masse ».
-- **Lots** : sans ID dans le fichier, un lot est reconnu dans son initiative par son titre (sans casse ni accents) : trouvé, il est mis à jour ; sinon créé par `ajouterLot`.
+- **Lots** : sans ID dans le fichier, un lot est reconnu dans son initiative par son titre (sans casse ni accents) : trouvé, il est mis à jour par `modifierLotsSousVerrou` ; sinon créé par `ajouterLotSousVerrou`.
+- **Audit avant fusion** : chiffrage et durée importés par les règles Budget (`chiffrageImporte`, aussi pour l'écran Import) ; refus propagés dans l'aperçu ; `titre_existant`, `statut_final_hors_classeur`, `parametrage_non_modifiable` ; échec `collecte_interrompue` sur exception ; `Proposition` : 1 à 10 objets sans collecte, aucun avec (`PropositionBase` pour les schémas dérivés de l'API) ; gabarits sans colonnes Budget si l'extension est inactive.
 
 ## Features et lots
 

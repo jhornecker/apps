@@ -3,6 +3,7 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { DepsImport } from '../commandes/import.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { LANGUES, NOMS_GABARITS, type Langue, type NomGabarit } from '../import/gabarits.ts'
+import { budgetActif } from '../extensions.ts'
 
 const resume = (l: LotImport): ResumeLot => ({
   id: l.id, fichier: l.fichier, auteur: l.auteur, deposeLe: l.deposeLe, total: l.objets.length,
@@ -48,5 +49,5 @@ export const obtenirGabarit =
     if (nom === undefined) return err(validation('gabarit', 'gabarit_inconnu'))
     const langue = (LANGUES as readonly string[]).includes(entree.langue ?? 'fr') ? ((entree.langue ?? 'fr') as Langue) : undefined
     if (langue === undefined) return err(validation('langue', 'langue_inconnue'))
-    return ok({ nom: `gabarit-${nom}-${langue}.xlsx`, contenu: deps.gabarits.produire(nom, langue) })
+    return ok({ nom: `gabarit-${nom}-${langue}.xlsx`, contenu: deps.gabarits.produire(nom, langue, { budget: budgetActif(deps) }) })
   }

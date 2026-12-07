@@ -365,6 +365,20 @@ describe('requêtes', () => {
     expect(await obtenirGabarit(m.deps)({ gabarit: '../secret' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'gabarit' } })
     expect(await obtenirGabarit(m.deps)({ gabarit: 'regles', langue: 'de' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'langue' } })
   })
+
+  it('gabarits initiatives et collecte : les colonnes Budget n\'y figurent que si l\'extension est active (RG-COL-07)', async () => {
+    const m = monde()
+    const entetes = async (extensions: readonly ('architecture' | 'budget')[]) => {
+      const r = await obtenirGabarit({ ...m.deps, extensions })({ gabarit: 'collecte' })
+      const lu = r.ok ? new LecteurClasseurMemoire().lire(r.valeur.contenu) : undefined
+      return lu?.ok === true ? lu.valeur.feuilles.find((f) => f.nom === 'initiatives')?.lignes[0] : undefined
+    }
+    expect(await entetes(['architecture', 'budget'])).toEqual(expect.arrayContaining(['dureeTrimestres', 'coutBuild', 'runAnnuel']))
+    const sans = await entetes(['architecture'])
+    expect(sans).toEqual(expect.arrayContaining(['dureeTrimestres']))
+    expect(sans).not.toContain('coutBuild')
+    expect(sans).not.toContain('runAnnuel')
+  })
 })
 
 describe('durcissement (audit)', () => {

@@ -112,6 +112,7 @@
     "defauts": "Posé par le système",
     "avertissements": "À vérifier",
     "confirmer": "Confirmer la création",
+    "confirmer_collecte": "Appliquer le classeur",
     "modifier": "Modifier",
     "annuler": "Annuler",
     "enregistrer": "Enregistrer les modifications",
@@ -155,7 +156,11 @@
       "collecte_valeur_invalide": "Colonne {detail} : valeur refusée.",
       "collecte_id_famille_incoherente": "Colonne {detail} : l'identifiant ne correspond pas à la famille.",
       "collecte_lien_cible_inconnue": "Colonne {detail} : objet cité introuvable (ni dans le fichier ni dans Cadre).",
-      "collecte_id_en_double": "Identifiant présent deux fois dans le fichier.",
+      "collecte_id_en_double": "Présent deux fois dans le fichier (même identifiant, ou même lot dans la même initiative).",
+      "collecte_titre_existant": "Un objet de même titre existe déjà ({detail}) : recopiez son ID dans la ligne pour le mettre à jour plutôt que d'en créer un second.",
+      "collecte_statut_final_hors_classeur": "Une initiative se clôt ou s'abandonne depuis sa fiche, jamais par le classeur.",
+      "collecte_etat_incompatible": "Exercice clos ou étalement figé : le chiffrage ou la durée ne se modifient plus.",
+      "collecte_parametrage_non_modifiable": "Le paramétrage des portefeuilles est en lecture seule : la ligne ne peut pas être créée.",
       "collecte_objet_archive": "Objet décommissionné, clos ou abandonné : la ligne est refusée.",
       "collecte_type_different": "Cet identifiant désigne un objet d'un autre type.",
       "collecte_transition_interdite": "Colonne {detail} : ce changement de statut n'est pas permis.",
@@ -169,6 +174,7 @@
       "non_autorise": "Votre rôle ne permet pas cette création.",
       "validation": "Une valeur est refusée par les règles de l'application.",
       "objet_introuvable": "Un objet référencé n'existe plus.",
+      "collecte_interrompue": "L'import s'est interrompu. Les lignes déjà traitées sont enregistrées ; relancer le même fichier est sans risque.",
       "inconnue": "La commande de création a refusé la demande."
     },
     "lien": {
@@ -201,7 +207,8 @@
     },
     "identifiant_genere": "généré par le code à l'application",
     "collecte": {
-      "comptes": "Classeur : {cree} à créer, {mis_a_jour} à mettre à jour, {inchange} inchangé(s), {erreur} en erreur. Les lignes inchangées ne sont pas détaillées."
+      "comptes": "Classeur : {cree} à créer, {mis_a_jour} à mettre à jour, {inchange} inchangé(s), {erreur} en erreur. Les lignes inchangées ne sont pas détaillées.",
+      "comptes_appliques": "Classeur appliqué : {cree} créé(s), {mis_a_jour} mis à jour, {inchange} inchangé(s), {erreur} en erreur. Les lignes inchangées ne sont pas détaillées."
     }
   }
 }

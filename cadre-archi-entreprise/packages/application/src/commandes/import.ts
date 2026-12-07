@@ -17,6 +17,7 @@ import type { LecteurParametragePortefeuilles } from '../ports/parametrage-porte
 import { ajouterLotSousVerrou } from './lots.ts'
 import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { MAX_CARACTERES, MAX_DOCUMENTS } from './assistant.ts'
+import { chiffrageImporte } from './budget-initiative.ts'
 import { charger, creerAvecId, enEcriture, preparer, prochainId, enregistrer, refuserSiFinal, validation, type ErreurCommande } from './commun.ts'
 import { prochainIdRegle } from './referentiel.ts'
 
@@ -295,7 +296,10 @@ const integrer = async (
     }
   }
   const construit = construire(objet.type, id, champs, [...lu.liens, ...refs.valeur], { creeLe: aujourdhui, creePar: auteur, modifieLe: aujourdhui, modifiePar: auteur })
-  const candidat = avecNotation(construit, null, lu.notation, auteur, aujourdhui)
+  const initiative = SchemaObjet.safeParse(construit)
+  const chiffre: Result<object, ErreurCommande> = initiative.success && initiative.data.type === 'initiative' ? await chiffrageImporte(deps, null, initiative.data) : ok(construit)
+  if (!chiffre.ok) return chiffre
+  const candidat = avecNotation(chiffre.valeur, null, lu.notation, auteur, aujourdhui)
   if (!candidat.ok) return candidat
   let ecrit = await creerAvecId(deps, id, candidat.valeur, auteur)
   if (!assistant && !ecrit.ok && ecrit.erreur.code === 'objet_deja_existant') {
@@ -438,7 +442,10 @@ export const fusionnerObjetImporte =
       const evaluations = cible.type === 'application' ? await deps.depot.lister('evaluation') : []
       // Colonnes de la collecte (UX-E11-F02) : valeur, notes et coût fusionnés sans effacer le reste ; critères et utilisateurs tracés.
       const compose = { champs: sansBudgetInactif(deps, lu.champs), notation: lu.notation, saisieWsjf: lu.saisieWsjf, erreurs: [] }
-      const champsFusionnes = cible.type === 'initiative' ? fusionnerInitiative(cible, compose) : ok({ ...cible, ...compose.champs })
+      const fusionInit = cible.type === 'initiative' ? fusionnerInitiative(cible, compose) : ok({ ...cible, ...compose.champs })
+      if (!fusionInit.ok) return fusionInit
+      // Chiffrage et durée : règles des commandes Budget (exercice clos, RG-AJU-09, étalement, taille des lots).
+      const champsFusionnes = cible.type === 'initiative' && fusionInit.valeur.type === 'initiative' ? await chiffrageImporte(deps, cible, fusionInit.valeur) : fusionInit
       if (!champsFusionnes.ok) return champsFusionnes
       const note = cible.type === 'application' ? avecNotation({ ...champsFusionnes.valeur, liens }, cible, lu.notation, auteur, deps.horloge.aujourdhui()) : ok({ ...champsFusionnes.valeur, liens })
       if (!note.ok) return note

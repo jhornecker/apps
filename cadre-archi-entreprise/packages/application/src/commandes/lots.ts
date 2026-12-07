@@ -26,28 +26,44 @@ const modifierLots = async (
   const acces = autoriser(deps, action, id)
   if (!acces.ok) return acces
   const utilisateur = acces.valeur
-  return enEcriture(async () => {
-    const lue = await charger(deps.depot, id, 'initiative')
-    if (!lue.ok) return lue
-    if (!roleSurObjet(lue.valeur, utilisateur)) {
-      deps.journal.refus({ utilisateur: utilisateur.id, usecase: action, raison: 'role_insuffisant', objet: id })
-      return err({ code: 'non_autorise', usecase: action })
-    }
-    const final = refuserSiFinal(lue.valeur, FINALS)
-    if (!final.ok) return final
-    const modifiee = await transformer(lue.valeur)
-    if (!modifiee.ok) return modifiee
-    // La taille de l'initiative ne descend jamais sous la somme de ses lots (elle peut la dépasser : reste à découper).
-    const taille = tailleApresChangementDeLots(lue.valeur, modifiee.valeur)
-    const prepare = await preparer(deps, taille === null ? modifiee.valeur : { ...modifiee.valeur, dureeTrimestres: taille }, utilisateur.id)
-    if (!prepare.ok) return prepare
-    const verifies = await verifierCibles(deps, lue.valeur, prepare.valeur as Initiative)
-    if (!verifies.ok) return verifies
-    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id)
-    if (!ecrit.ok) return ecrit
-    await synchroniserLots(deps, utilisateur.id, lue.valeur, ecrit.valeur as Initiative)
-    return ok(ecrit.valeur as Initiative)
-  })
+  const garde = (i: Initiative): Result<null, ErreurCommande> => {
+    if (roleSurObjet(i, utilisateur)) return ok(null)
+    deps.journal.refus({ utilisateur: utilisateur.id, usecase: action, raison: 'role_insuffisant', objet: id })
+    return err({ code: 'non_autorise', usecase: action })
+  }
+  return enEcriture(() => modifierLotsSousVerrou(deps, utilisateur, id, transformer, { garde }))
+}
+
+/**
+ * Modifie les lots d'une initiative **sous le verrou d'écriture déjà tenu** par l'appelant (l'import, la collecte) : initiative non finale,
+ * taille jamais sous la somme des lots, cibles des liens vérifiées, scénarios resynchronisés. `garde` (le rôle sur l'initiative) passe
+ * avant tout ; `note` trace l'écriture (action de l'import).
+ */
+export const modifierLotsSousVerrou = async (
+  deps: DepsEcriture,
+  utilisateur: Utilisateur,
+  id: IniId,
+  transformer: (initiative: Initiative) => Promise<Result<Initiative, ErreurCommande>> | Result<Initiative, ErreurCommande>,
+  options: { garde?: (initiative: Initiative) => Result<null, ErreurCommande>; note?: NoteModification | undefined } = {},
+): Promise<Result<Initiative, ErreurCommande>> => {
+  const lue = await charger(deps.depot, id, 'initiative')
+  if (!lue.ok) return lue
+  const garde = options.garde?.(lue.valeur) ?? ok(null)
+  if (!garde.ok) return garde
+  const final = refuserSiFinal(lue.valeur, FINALS)
+  if (!final.ok) return final
+  const modifiee = await transformer(lue.valeur)
+  if (!modifiee.ok) return modifiee
+  // La taille de l'initiative ne descend jamais sous la somme de ses lots (elle peut la dépasser : reste à découper).
+  const taille = tailleApresChangementDeLots(lue.valeur, modifiee.valeur)
+  const prepare = await preparer(deps, taille === null ? modifiee.valeur : { ...modifiee.valeur, dureeTrimestres: taille }, utilisateur.id)
+  if (!prepare.ok) return prepare
+  const verifies = await verifierCibles(deps, lue.valeur, prepare.valeur as Initiative)
+  if (!verifies.ok) return verifies
+  const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, options.note)
+  if (!ecrit.ok) return ecrit
+  await synchroniserLots(deps, utilisateur.id, lue.valeur, ecrit.valeur as Initiative)
+  return ok(ecrit.valeur as Initiative)
 }
 
 /**
@@ -82,24 +98,16 @@ export type SaisieLot = { titre: string; livrables?: string | null | undefined; 
 export const ajouterLotSousVerrou = async (
   deps: DepsEcriture, utilisateur: Utilisateur, id: IniId, saisie: SaisieLot, note?: NoteModification,
 ): Promise<Result<{ initiative: Initiative; lot: LotIniId }, ErreurCommande>> => {
-  const lue = await charger(deps.depot, id, 'initiative')
-  if (!lue.ok) return lue
-  const final = refuserSiFinal(lue.valeur, FINALS)
-  if (!final.ok) return final
-  const i = lue.valeur
-  const lot: LotInitiative = {
-    id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, dureeTrimestres: null, liens: [...(saisie.liens ?? [])], taille: null, chargeJh: null, confiance: null, livreLe: null,
-  }
-  const apres = { ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 }
-  const taille = tailleApresChangementDeLots(i, apres)
-  const prepare = await preparer(deps, taille === null ? apres : { ...apres, dureeTrimestres: taille }, utilisateur.id)
-  if (!prepare.ok) return prepare
-  const verifies = await verifierCibles(deps, i, prepare.valeur as Initiative)
-  if (!verifies.ok) return verifies
-  const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, note)
-  if (!ecrit.ok) return ecrit
-  await synchroniserLots(deps, utilisateur.id, i, ecrit.valeur as Initiative)
-  return ok({ initiative: ecrit.valeur as Initiative, lot: lot.id })
+  let attribue: LotIniId | undefined
+  const ecrit = await modifierLotsSousVerrou(deps, utilisateur, id, (i) => {
+    const lot: LotInitiative = {
+      id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, dureeTrimestres: null, liens: [...(saisie.liens ?? [])], taille: null, chargeJh: null, confiance: null, livreLe: null,
+    }
+    attribue = lot.id
+    return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 })
+  }, { note })
+  if (!ecrit.ok || attribue === undefined) return ecrit.ok ? err(validation('lot', 'lot_inconnu')) : ecrit
+  return ok({ initiative: ecrit.valeur, lot: attribue })
 }
 
 export type EntreeAjouterLot = { initiative: IniId; titre: string; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined }

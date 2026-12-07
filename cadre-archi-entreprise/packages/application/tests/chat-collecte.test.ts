@@ -61,6 +61,18 @@ describe('collecte en masse par le chat', () => {
     expect(vue.ok ? vue.valeur.propositions.at(-1) : undefined).toMatchObject({ collecte: { comptes: { cree: 0, inchange: 5 } }, synthese: [] })
   })
 
+  it('une exception à la 2e ligne (dépôt en panne) : la proposition passe en échec collecte_interrompue avec les lignes déjà traitées', async () => {
+    const e = demarrer(['architecte'], [APERCU])
+    const { id, proposition } = await deposerEtApercevoir(e)
+    // La 2e ligne du classeur (première application) est la première écriture du dépôt : elle lève.
+    e.m.depot.ecrire = () => Promise.reject(new Error('dépôt indisponible'))
+    const fait = await e.cas.confirmerProposition({ conversation: id, proposition: proposition?.id ?? '', jeton: proposition?.jeton ?? '' })
+    expect(fait).toMatchObject({ ok: true, valeur: { statut: 'echec', erreur: { code: 'collecte_interrompue' } } })
+    expect(fait.ok ? fait.valeur.synthese.map((s) => [s.cle, s.defauts[0]?.valeur]) : []).toEqual([['portefeuilles:3', 'cree']])
+    const vue = await e.cas.lireConversation({ id })
+    expect(vue.ok ? vue.valeur.propositions.at(-1)?.statut : undefined).toBe('echec')
+  })
+
   it('données des tests front (`packages/front/tests/socle/collecte-fixtures.ts`, `-u` régénère) : aperçu avec erreurs, puis appliqué', async () => {
     const e = demarrer(['architecte'], [APERCU])
     const { id, proposition } = await deposerEtApercevoir(e, classeur({ app: { id: null }, ini: { taille: 4 }, pf: { libelle: 'Usagers' } }))

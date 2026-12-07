@@ -172,6 +172,13 @@ export const GABARITS = {
   collecte: [portefeuilles, applications, initiatives, lots],
 } as const satisfies Record<string, readonly FeuilleGabarit[]>
 export type NomGabarit = keyof typeof GABARITS
+
+/** Options de production d'un gabarit : `budget` faux (extension inactive) retire les colonnes de l'extension Budget. */
+export type OptionsGabarit = { readonly budget?: boolean | undefined }
+
+/** Feuilles d'un gabarit, sans les colonnes d'une extension inactive (UX-E11-F01, RG-COL-07). */
+export const feuillesDuGabarit = (nom: NomGabarit, options: OptionsGabarit = {}): readonly FeuilleGabarit[] =>
+  (GABARITS[nom] as readonly FeuilleGabarit[]).map((f) => (options.budget === false ? { ...f, colonnes: f.colonnes.filter((c) => c.extension !== 'budget') } : f))
 export const NOMS_GABARITS = Object.keys(GABARITS) as NomGabarit[]
 
 export const LANGUES = ['fr'] as const
