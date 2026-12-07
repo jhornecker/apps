@@ -1,8 +1,8 @@
 import {
-  CampagneId, campagneDe, enteteBande, estRetenueSurExercice, lectureBudget, lectureCapacite, lireCampagneId, naturePeriode, ordreBlocsCampagne, perimetreRoadmap, tableauTrimestres,
-  trimestresPeriode, type CampagneRoadmap, type Exercice,
-  agregatsCapexOpex, bandesRoadmap, barresCapacite, budgetParTrimestre, budgetProjets, datees, legendeBudget, legendeCampagne, contexteMontants, dependancesCampagneNonTenues, engagesSurSuivant, err, ExerciceId, indicateursBudget, ligneHorizon, lignesEnveloppes, ok,
-  poolsTransverses, repereBudget, repereTrimestre, TRIMESTRES_HORIZON, runBasculant, sansCompensation, seriesCharge, tableauBudget, trimestresDeLHorizon, CodeParametre,
+  CampagneId, campagneDe, enteteBande, estRetenueDans, estRetenueSurExercice, lectureBudget, lectureCapacite, lireCampagneId, naturePeriode, ordreBlocsCampagne, perimetreRoadmap, tableauTrimestres,
+  trimestresPeriode, type CampagneRoadmap, type Exercice, type PerimetreLissage,
+  bandesRoadmap, barresCapacite, budgetParTrimestre, datees, legendeBudget, legendeCampagne, contexteMontants, dependancesCampagneNonTenues, err, ExerciceId, ligneHorizon, ok,
+  poolsTransverses, repereTrimestre, TRIMESTRES_HORIZON, sansCompensation, seriesCharge, trimestresDeLHorizon,
   type LigneHorizon, type Result, type RoadmapBudget, type RoadmapCampagne, type RoadmapCapacitaire,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -11,22 +11,20 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { exigerBudget, exigerCapacite } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
-import { chargerCampagne, sortieCampagne, type CampagneChargee, type DepsCampagne } from './campagne.ts'
+import { chargerCampagne, type CampagneChargee, type DepsCampagne } from './campagne.ts'
 import { gestesDeLigne } from './grille-arbitrage.ts'
-import { sortieAgregats } from './budget-initiative.ts'
 import { chargerPeriode } from './synthese-campagnes.ts'
 
-// Roadmap pendant la campagne (UX-E04-F09) : trois lectures, une par vue (V9-3). Chacune rend aussi le contenu de ses infobulles (contributeurs par barre) ; le front ne somme rien.
+// Roadmap pendant la campagne (UX-E04-F09, F18) : trois lectures, une par vue (V9-3). Chacune rend aussi le contenu de ses infobulles (contributeurs par barre) ; le front ne somme rien.
 // Les règles sont dans le domaine (RG-ROA-01 à 15) ; la requête assemble, applique les gardes et la visibilité (contributeurs : initiatives visibles seulement).
 
 export type DepsRoadmap = DepsCampagne
 
-const Entree = z.strictObject({ exercice: ExerciceId, portefeuille: CodeParametre.optional(), campagne: CampagneId.optional() })
-const EntreeBudget = z.strictObject({ exercice: ExerciceId, campagne: CampagneId.optional() })
-export type EntreeRoadmapCampagne = { exercice: string; portefeuille?: string | undefined; campagne?: string | undefined }
+const Entree = z.strictObject({ exercice: ExerciceId, campagne: CampagneId.optional() })
+export type EntreeRoadmapCampagne = { exercice: string; campagne?: string | undefined }
 
 /** UX-E04-F18 (V18-1, V18-2) : la campagne choisie, de cet exercice et ouverte (ou clôturée) ; `null` sans campagne demandée. */
-const campagneDemandee = (exercice: Exercice, id: CampagneId | undefined): Result<CampagneRoadmap | null, ErreurCommande> => {
+export const campagneDemandee = (exercice: Exercice, id: CampagneId | undefined): Result<CampagneRoadmap | null, ErreurCommande> => {
   if (id === undefined) return ok(null)
   const { exercice: ex, periode } = lireCampagneId(id)
   if (ex !== exercice.id) return err(validation('campagne', 'campagne_hors_exercice'))
@@ -36,12 +34,20 @@ const campagneDemandee = (exercice: Exercice, id: CampagneId | undefined): Resul
 }
 
 /** V18-3 : les retenues de l'exercice et le périmètre de la vue (frise ou charge). */
-const perimetre = (charge: Chargee, campagne: CampagneRoadmap | null) => {
+export const perimetre = (charge: Chargee, campagne: CampagneRoadmap | null) => {
   const retenues = new Set([...charge.initiatives.values()].filter((i) => estRetenueSurExercice(i, charge.exercice.id)).map((i) => i.id as string))
   return { retenues, ...perimetreRoadmap(charge.lignesHorizon, retenues, campagne?.nature ?? null) }
 }
 
-type Chargee = CampagneChargee & { readonly lignesHorizon: readonly LigneHorizon[]; readonly codes: readonly string[]; readonly horizon: readonly string[] }
+/**
+ * UX-E04-F18 (Q3, audit L11 M3) : périmètre du lissage d'une campagne. Période : ses portefeuilles et ses seules retenues ; annuelle : tout l'exercice ; sans campagne : tout.
+ */
+export const perimetreLissage = (charge: Chargee, campagne: CampagneRoadmap | null): PerimetreLissage =>
+  campagne === null || campagne.nature === 'annuelle'
+    ? { portefeuilles: null, initiatives: null }
+    : { portefeuilles: campagne.portefeuilles, initiatives: new Set([...charge.initiatives.values()].filter((i) => estRetenueDans(i, campagne.campagne)).map((i) => i.id as string)) }
+
+export type Chargee = CampagneChargee & { readonly lignesHorizon: readonly LigneHorizon[]; readonly codes: readonly string[]; readonly horizon: readonly string[] }
 
 /** La campagne et ses huit trimestres par initiative (RG-ROA-01), calculés par le domaine. */
 export const chargerRoadmap = async (deps: DepsRoadmap, id: string): Promise<Result<Chargee, ErreurCommande>> => {
@@ -69,8 +75,6 @@ export const lireRoadmapCampagne =
     const charge = await chargerRoadmap(deps, lu.data.exercice)
     if (!charge.ok) return charge
     const { exercice, initiatives, cibles, codes, horizon } = charge.valeur
-    const portefeuille = lu.data.portefeuille ?? null
-    if (portefeuille !== null && !codes.includes(portefeuille)) return err(validation('portefeuille', 'portefeuille_inconnu'))
     const campagne = campagneDemandee(exercice, lu.data.campagne)
     if (!campagne.ok) return campagne
     const c = campagne.valeur
@@ -85,7 +89,7 @@ export const lireRoadmapCampagne =
         dependancesNonTenues: dependancesCampagneNonTenues(l, cibles),
         retenue: retenues.has(l.initiative),
       }
-    }, portefeuille, c === null ? undefined : ordreBlocsCampagne)
+    }, c === null ? undefined : ordreBlocsCampagne)
     // V18-4 : une période ne montre que ses portefeuilles ; avec une campagne, chaque bande de portefeuille a son en-tête de pilotage.
     const periode = c === null ? null : chargerPeriode(charge.valeur)
     const bandes = toutes
@@ -94,40 +98,33 @@ export const lireRoadmapCampagne =
     return ok({ exercice: exercice.id, trimestres: [...horizon], bandes, campagne: c } as RoadmapCampagne)
   }
 
-/** Budget par trimestre (RG-ROA-05 à 10) : barres empilées, indicateurs, tableau, engagé sur l'exercice suivant. Sans ETP : rien à retirer. */
+/** Budget par trimestre (RG-ROA-05, UX-E04-F18) : barres empilées face au repère de chaque trimestre, tableau portefeuille × trimestre, lecture sous le graphe. */
 export const lireRoadmapBudget =
   (deps: DepsRoadmap) =>
-  async (entree: { exercice: string; campagne?: string | undefined }): Promise<Result<RoadmapBudget, ErreurCommande>> => {
+  async (entree: EntreeRoadmapCampagne): Promise<Result<RoadmapBudget, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireRoadmapBudget', entree.exercice)
     if (!acces.ok) return acces
     const active = exigerBudget(deps)
     if (!active.ok) return active
-    const lu = EntreeBudget.safeParse(entree)
+    const lu = Entree.safeParse(entree)
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? 'exercice', 'id_invalide'))
     const charge = await chargerRoadmap(deps, lu.data.exercice)
     if (!charge.ok) return charge
-    const { exercice, lignes, codes, horizon, synthese, campagne } = charge.valeur
+    const { exercice, codes, horizon } = charge.valeur
     const choisie = campagneDemandee(exercice, lu.data.campagne)
     if (!choisie.ok) return choisie
     // V18-3, V18-5 : périmètre de la campagne ; dans l'annuelle, les projetées forment un segment clair.
     const lignesHorizon = perimetre(charge.valeur, choisie.valeur).charge
-    const sortie = sortieCampagne(campagne, deps)
-    const synth = { disponible: sortie.disponible, reliquats: sortie.reliquats }
-    const repere = repereBudget(budgetProjets(synth))
-    const serie = budgetParTrimestre(lignesHorizon, codes, horizon, repere, choisie.valeur?.nature === 'annuelle')
-    const indicateurs = indicateursBudget(serie, synth)
-    // UX-E04-F13 (Q3, V13-10) : repère par trimestre de l'exercice (base du trimestre + reliquats), nul au-delà.
+    // UX-E04-F13 (Q3, V13-10) : repère par trimestre de l'exercice (base du trimestre + reliquats), nul au-delà ; c'est aussi la référence de l'infobulle.
     const periode = chargerPeriode(charge.valeur)
     const reperes = Array.from({ length: TRIMESTRES_HORIZON }, (_, k) => {
       const v = k < 4 ? repereTrimestre(periode.cadre, periode.lignes, k + 1) : null
       return v === null ? null : Math.round(v)
     })
+    const serie = budgetParTrimestre(lignesHorizon, codes, horizon, reperes, choisie.valeur?.nature === 'annuelle')
     return ok({
-      exercice: exercice.id, trimestres: serie, repere, reperes, legende: legendeBudget(lignesHorizon, codes), indicateurs,
-      tableau: tableauBudget(lignesHorizon, lignesEnveloppes(lignes, synthese)),
-      suivant: { engages: engagesSurSuivant(lignesHorizon), runBasculant: runBasculant(lignesHorizon) },
-      capexOpex: sortieAgregats(agregatsCapexOpex(lignes.map((l) => ({ ...l.montants, portefeuille: l.portefeuille })), false)[0] ?? { portefeuille: null, capex: 0, opex: 0, interne: 0, externe: 0, accompagnement: 0, run: 0 }),
-      campagne: choisie.valeur, tableauTrimestres: tableauTrimestres(periode.cadre, periode.lignes), lecture: lectureBudget(serie),
+      exercice: exercice.id, trimestres: serie, reperes, legende: legendeBudget(lignesHorizon, codes),
+      campagne: choisie.valeur, tableauTrimestres: tableauTrimestres(periode.cadre, periode.lignes), lecture: lectureBudget(serie, lignesHorizon, exercice.annee + 1),
     })
   }
 
@@ -152,15 +149,15 @@ export const lireRoadmapCapacitaire =
     const choisie = campagneDemandee(exercice, lu.data.campagne)
     if (!choisie.ok) return choisie
     const lignesHorizon = perimetre(charge.valeur, choisie.valeur).charge
-    const selection = lu.data.portefeuille ?? null
-    if (selection !== null && !codes.includes(selection)) return err(validation('portefeuille', 'portefeuille_inconnu'))
-    const { series, total } = seriesCharge(lignesHorizon, exercice, codes, horizon)
-    const capaciteEtp = selection === null ? total.capaciteEtp : (series.find((s) => s.portefeuille === selection)?.capaciteEtp ?? null)
+    // UX-E04-F18 (Q2, audit L11 M2) : dans l'annuelle, les projetées sont à part (segment clair, `projete` de chaque série).
+    const annuelle = choisie.valeur?.nature === 'annuelle'
+    const { series, total } = seriesCharge(lignesHorizon, exercice, codes, horizon, annuelle)
     const dates = datees(lignesHorizon)
+    const pools = poolsTransverses(lignesHorizon, exercice)
     return ok({
-      exercice: exercice.id, selection, series, barres: barresCapacite(dates, codes, horizon, selection, capaciteEtp, poolsTransverses(lignesHorizon, exercice, selection)), legende: legendeCampagne(dates, codes, selection), total: selection === null ? total : (series.find((s) => s.portefeuille === selection) ?? total), sansCompensation: sansCompensation(series), transverses: poolsTransverses(lignesHorizon, exercice, selection),
-      plafondMonteePct: exercice.plafondMonteeChargePct,
+      exercice: exercice.id, series, barres: barresCapacite(dates, codes, horizon, total.capaciteEtp, pools, annuelle), legende: legendeCampagne(dates, codes), total,
+      sansCompensation: sansCompensation(series), transverses: pools, plafondMonteePct: exercice.plafondMonteeChargePct,
       droits: { lisser: exercice.statut !== 'clos' && acces.valeur.roles.some((role) => PERMISSIONS.proposerLissageCampagne.includes(role)) },
-      campagne: choisie.valeur, lecture: lectureCapacite(selection === null ? total : (series.find((s) => s.portefeuille === selection) ?? total)),
+      campagne: choisie.valeur, lecture: lectureCapacite(total, exercice.annee + 1),
     })
   }

@@ -5,7 +5,7 @@ import CampagneBudget from '~/components/budget/roadmap/CampagneBudget.vue'
 import CampagneCapacitaire from '~/components/budget/roadmap/CampagneCapacitaire.vue'
 import CampagneSimplifiee from '~/components/budget/roadmap/CampagneSimplifiee.vue'
 import { creerI18n } from '~/i18n/options'
-import { nombreDeRangees, rangerBlocs, requeteCampagne, trimestreCible } from '~/utils/roadmap-campagne'
+import { requeteCampagne, trimestreCible } from '~/utils/roadmap-campagne'
 import { fixerMode } from '../cookies'
 import { LIBELLES_PORTEFEUILLES } from './budget-fixtures'
 import { bloc, budget, capacitaire, frise, HORIZON, PROPOSITION } from './roadmap-campagne-fixtures'
@@ -40,16 +40,9 @@ beforeEach(() => {
 })
 
 describe('mise en page de la frise (utils)', () => {
-  it('rangerBlocs : un bloc par rangée tant qu\'ils se chevauchent, sinon la même', () => {
-    const r = rangerBlocs([{ initiative: 'a', colonne: 0, etendue: 2 }, { initiative: 'b', colonne: 1, etendue: 2 }, { initiative: 'c', colonne: 2, etendue: 1 }, { initiative: 'd', colonne: 4, etendue: 1 }])
-    expect([...r.entries()]).toEqual([['a', 0], ['b', 1], ['c', 0], ['d', 0]])
-    expect(nombreDeRangees(r)).toBe(2)
-    expect(nombreDeRangees(new Map())).toBe(0)
-  })
-  it('requeteCampagne : la campagne et les autres paramètres, rien sans eux', () => {
+  it('requeteCampagne : la campagne seule (plus de `?portefeuille=`), rien sans elle', () => {
     expect(requeteCampagne(null)).toBe('')
     expect(requeteCampagne('EXE-2027-T1')).toBe('?campagne=EXE-2027-T1')
-    expect(requeteCampagne('EXE-2027-A', { portefeuille: 'digital', autre: null })).toBe('?portefeuille=digital&campagne=EXE-2027-A')
   })
   it('trimestreCible : l\'écart appliqué, jamais hors de la piste', () => {
     expect(trimestreCible(HORIZON, '2027-T4', 1)).toBe('2028-T1')
@@ -173,13 +166,21 @@ describe('CampagneBudget (F18)', () => {
     expect(w.find('line[data-repere="repere"]').exists()).toBe(false)
     expect(w.find('[data-testid="indicateurs-budget"]').exists()).toBe(false)
     expect(w.find('[data-testid="capex-opex"]').exists()).toBe(false)
-    expect(w.findAll('.legende [data-legende]').map((l) => net(l.text()))).toEqual(['Digital', 'Reliquats (hachuré)', 'Run induit', 'base du trimestre'])
+    expect(w.findAll('.legende [data-legende]').map((l) => net(l.text()))).toEqual(['Digital', 'Finance', 'Reliquats (hachuré)', 'Run induit', 'base du trimestre'])
+  })
+  it('écart = total − repère (M4) : T1 1 650 k€ pour un repère de 1 900 k€, écart -250 k€, non coloré', async () => {
+    const { w } = await monter()
+    const panneau = w.get('[data-testid="panneau-trimestre"]')
+    expect(net(panneau.text())).toContain('1 650 k€')
+    expect(net(panneau.text())).toContain('-250 k€')
+    expect(panneau.find('.audela').exists()).toBe(false)
   })
   it('le panneau s\'ouvre sur le premier trimestre de la campagne ; une initiative ouvre la fiche', async () => {
     const { w } = await monter()
     const panneau = net(w.get('[data-testid="panneau-trimestre"]').text())
     expect(panneau).toContain('T1 27')
     expect(panneau).toContain('1 050 k€')
+    expect(panneau).toContain('INI-030')
     await w.get('[data-fiche="INI-006"]').trigger('click')
     expect(w.emitted('ouvrir')).toEqual([['INI-006']])
   })
@@ -204,10 +205,12 @@ describe('CampagneBudget (F18)', () => {
   it('ligne de lecture : pic, moyenne, déjà engagé sur l\'exercice suivant, par trimestre', async () => {
     const { w } = await monter()
     const lecture = net(w.get('[data-testid="lecture-budget"]').text())
-    expect(lecture).toContain('Pic T1 27 1 050')
-    expect(lecture).toContain('moyenne 263')
+    expect(lecture).toContain('Pic T1 27 1 650')
+    expect(lecture).toContain('moyenne 413')
     expect(lecture).toContain('déjà engagé sur 2028 0 k€')
     expect(lecture).toContain('T1 1 650 · T2 0')
+    const annuelle = net((await monter(true)).w.get('[data-testid="lecture-budget"]').text())
+    expect(annuelle).toContain('moyenne 488')
   })
 })
 
@@ -232,8 +235,10 @@ describe('CampagneCapacitaire (F18) et lissage', () => {
     const panneau = w.get('[data-testid="panneau-capacite"]')
     expect(net(panneau.get('[data-serie="digital"]').text())).toContain('17,5')
     expect(net(panneau.get('[data-serie="digital"]').text())).toContain('/ 16 ETP')
-    expect(panneau.get('[data-serie="digital"]').text()).toContain('dépasse')
+    expect(panneau.get('[data-serie="digital"] .sur').text()).toBe('/ 16 ETP')
+    expect(net(panneau.get('[data-serie="digital"] .pill').text())).toBe('+1,5')
     expect(panneau.text()).toContain('Surcharge sans compensation (Digital)')
+    expect(panneau.find('[data-testid="dont-projetees"]').exists()).toBe(false)
     await panneau.get('[data-fiche="INI-001"]').trigger('click')
     expect(w.emitted('ouvrir')).toEqual([['INI-001']])
   })
@@ -244,6 +249,18 @@ describe('CampagneCapacitaire (F18) et lissage', () => {
     const pool = w.get('[data-testid="tableau-transverses"] tbody tr')
     expect(pool.find('b').text()).toBe('1')
     expect(net(pool.find('small').text())).toBe('0,88')
+  })
+  it('annuelle (M2) : projetées en segment clair, légende, « dont projetées » ; surcharge seulement avec les projetées ; colonne à part au tableau équivalent', async () => {
+    const { w } = await monter('lecture', capacitaire(true, true, 4))
+    expect(w.findAll('[data-colonne="2027-T2"] rect[data-clair]')).toHaveLength(1)
+    expect(w.find('[data-legende="projetees"]').exists()).toBe(true)
+    expect(w.findAll('.equivalent thead th').map((t) => net(t.text()))).toContain('Digital (projetées)')
+    await w.get('[data-colonne="2027-T2"]').trigger('click')
+    const panneau = w.get('[data-testid="panneau-capacite"]')
+    expect(net(panneau.get('[data-testid="dont-projetees"]').text())).toBe('dont projetées (segment clair)5 ETP')
+    expect(panneau.get('[data-testid="message-capacite"]').text()).toBe('Surcharge seulement si les projetées sont retenues telles quelles.')
+    expect(panneau.find('[data-serie="digital"] .pill').exists()).toBe(false)
+    expect(net(w.get('[data-testid="lecture-capacite"]').text())).toContain('moyenne 6 ETP')
   })
   it('le bouton de lissage : édition et droit annoncé par le serveur seulement', async () => {
     expect((await monter('lecture')).w.find('[data-testid="proposer-lissage"]').exists()).toBe(false)
@@ -272,7 +289,8 @@ describe('CampagneCapacitaire (F18) et lissage', () => {
     await flushPromises()
     await w.get('[data-testid="appliquer-lissage"]').trigger('click')
     await flushPromises()
-    expect(ecritures[1]).toEqual({ chemin: 'commandes/appliquerLissageCampagne', corps: { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-002', de: '2027-T2', a: '2027-T3', empreinte: 'emp-2' }] } })
+    expect(ecritures[0]).toEqual({ chemin: 'commandes/proposerLissageCampagne', corps: { exercice: 'EXE-2027', campagne: 'EXE-2027-T1' } })
+    expect(ecritures[1]).toEqual({ chemin: 'commandes/appliquerLissageCampagne', corps: { exercice: 'EXE-2027', campagne: 'EXE-2027-T1', decalages: [{ initiative: 'INI-002', de: '2027-T2', a: '2027-T3', empreinte: 'emp-2' }] } })
     expect(w.get('[data-testid="lissage-refus"]').text()).toContain('INI-002')
     expect(w.emitted('modifie')).toHaveLength(1)
   })

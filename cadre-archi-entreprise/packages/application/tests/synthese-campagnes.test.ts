@@ -117,12 +117,12 @@ describe('lireSyntheseCampagne', () => {
 })
 
 describe('vues Roadmap (V13-10, V13-11)', () => {
-  it('Budget : repère par trimestre (base du trimestre), nul hors exercice ; repère scalaire inchangé', async () => {
+  it('Budget : repère par trimestre (base du trimestre), nul hors exercice ; c\'est la référence de l\'infobulle (F18)', async () => {
     const m = await monter()
     const b = ok(await lireRoadmapBudget(deps(m))({ exercice: EXE }))
     // T1 : 1 000 + 600 + 600 ; T2 : 983,33 + 600 + 566,67 ; T3, T4 : 983,33 + 800 + 566,67
     expect(b.reperes).toEqual([2_200 * K, 2_150 * K, 2_350 * K, 2_350 * K, null, null, null, null])
-    expect(b.repere).toBe(2_500 * K)
+    expect(b.trimestres.map((t) => t.infobulle.reference)).toEqual([2_200 * K, 2_150 * K, 2_350 * K, 2_350 * K, null, null, null, null])
   })
 
   it('Capacitaire : ETP arrondis au demi supérieur, dépassement sur l’arrondi, total = Σ des arrondis', async () => {

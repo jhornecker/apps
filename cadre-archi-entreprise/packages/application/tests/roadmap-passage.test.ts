@@ -80,9 +80,9 @@ describe('lectures de la Roadmap de campagne', () => {
     }
   })
 
-  it('portefeuille inconnu, exercice inconnu, entrée invalide', async () => {
+  it('campagne invalide, exercice inconnu, entrée invalide', async () => {
     const m = await monter()
-    expect(await lireRoadmapCampagne(deps(m))({ exercice: EXE, portefeuille: 'zzz' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'portefeuille' } })
+    expect(await lireRoadmapCampagne(deps(m))({ exercice: EXE, campagne: 'T1' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'campagne' } })
     expect(await lireRoadmapCampagne(deps(m))({ exercice: 'EXE-2099' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
     expect(await lireRoadmapBudget(deps(m))({ exercice: 'x' })).toMatchObject({ ok: false })
   })

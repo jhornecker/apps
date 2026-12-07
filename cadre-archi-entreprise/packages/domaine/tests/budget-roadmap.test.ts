@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  bandesRoadmap, blocRoadmap, budgetParTrimestre, contexteMontants, engagesSurSuivant, Exercice, indicateursBudget, lignesEnveloppes, montantsInitiative, poolsTransverses, repereBudget,
-  runBasculant, sansCompensation, seriesCharge, statsCharge, tableauBudget, trimestresDeLHorizon, trimestresHorizon, variations,
+  bandesRoadmap, blocRoadmap, budgetParTrimestre, contexteMontants, engagesSurSuivant, montantsInitiative, poolsTransverses,
+  runBasculant, sansCompensation, seriesCharge, statsCharge, trimestresDeLHorizon, trimestresHorizon, variations,
 } from '../src/index.ts'
-import { exercice2027, initiatives2027, lignesCampagne, lignesHorizon, syntheseDe } from './fixtures/campagne-2027.ts'
+import { exercice2027, initiatives2027, lignesHorizon } from './fixtures/campagne-2027.ts'
 
 // RG-ROA-01 à 15 (UX-E04-F09) sur la fixture de la démonstration ; montants du LLD § 4 en K€, ETP à deux décimales.
 const ke = (n: number): number => Math.round(n / 10) / 100
@@ -12,7 +12,6 @@ const horizon = trimestresDeLHorizon('2027-T1')
 const lignes = lignesHorizon()
 const codes = ['digital', 'finance', 'data', 'socle']
 const extras = () => ({ empreinte: 'e', annotation: null, deplacable: true, dependancesNonTenues: [] })
-const synthese = syntheseDe(e, lignesCampagne())
 
 describe('RG-ROA-01 : huit trimestres', () => {
   it('les quatre premiers sont ceux de montantsInitiative', () => {
@@ -57,9 +56,6 @@ describe('RG-ROA-02 et 03 : frise', () => {
     const hors = lignes.find((l) => l.initiative === 'INI-001')
     expect(hors && blocRoadmap(hors, trimestresDeLHorizon('2029-T1'), extras())).toBeNull()
   })
-  it('le filtre de portefeuille ne garde qu’une bande', () => {
-    expect(bandesRoadmap(lignes, codes, horizon, extras, 'finance')).toHaveLength(1)
-  })
 })
 
 describe('RG-ROA-05 à 09 : budget', () => {
@@ -70,28 +66,6 @@ describe('RG-ROA-05 à 09 : budget', () => {
   })
   it('chaque total est la somme de ses parties', () => {
     for (const t of serie) expect(Math.abs(t.total - (t.runInduit + t.segments.filter((x) => x.genre !== 'run').reduce((a, x) => a + x.valeur, 0)))).toBeLessThanOrEqual(1000)
-  })
-  it('indicateurs : budget projets 3 100, projeté 5 971,25, écart −2 871,25, run induit 291,25, engagé 2028 1 553,25, repère 775', () => {
-    const i = indicateursBudget(serie, { disponible: synthese.detail.disponible, reliquats: synthese.detail.reliquatsEngages })
-    expect([i.budgetProjets, i.projete, i.ecart, i.runInduit, i.engageSuivant].map((n) => ke(n ?? 0))).toEqual([3100, 5971.25, -2871.25, 291.25, 1553.25].map((n) => n))
-    expect(ke(repereBudget(i.budgetProjets) ?? 0)).toBe(775)
-  })
-  it('sans enveloppe globale : budget projets, écart et repère sont nuls', () => {
-    const sans = Exercice.parse({ ...e, enveloppe: null })
-    const s = syntheseDe(sans, lignesCampagne(sans))
-    const i = indicateursBudget(serie, { disponible: s.detail.disponible, reliquats: s.detail.reliquatsEngages })
-    expect([i.budgetProjets, i.ecart, repereBudget(i.budgetProjets)]).toEqual([null, null, null])
-  })
-  it('tableau par portefeuille : DIG 2 134,25 pour 900 (écart −1 234,25) ; SOC sur réserve, écart nul ; Σ nouvelles = avec à placer', () => {
-    const t = tableauBudget(lignes, lignesEnveloppes(lignesCampagne(), synthese))
-    const dig = t.find((x) => x.portefeuille === 'digital' && x.nature === 'nouvelles')
-    expect(dig && [ke(dig.total), ke(dig.enveloppe ?? 0), ke(dig.ecart ?? 0)]).toEqual([2134.25, 900, -1234.25])
-    expect(dig?.parTrimestre.map(ke)).toEqual([200, 862.75, 670.25, 401.25])
-    const soc = t.find((x) => x.portefeuille === 'socle' && x.nature === 'nouvelles')
-    expect(soc && [ke(soc.total), soc.enveloppe, soc.ecart]).toEqual([843.75, null, null])
-    const somme = t.filter((x) => x.nature === 'nouvelles').reduce((a, x) => a + x.total, 0)
-    expect(Math.abs(somme - 5_076_250)).toBeLessThanOrEqual(4)
-    expect(t.find((x) => x.nature === 'reliquats')?.total).toBe(895_000)
   })
   it('engagés sur 2028 : report des retenues datées et reliquats ; run basculant : INI-001 (30) et INI-009 (120)', () => {
     expect(engagesSurSuivant(lignes)).toEqual([])

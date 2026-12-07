@@ -45,16 +45,18 @@ const nom = (code: string | null): string => (code === null ? t('budget.roadmap.
 const libelleQ = (q: string): string => t('budget.roadmap.trimestre_court', { n: partiesTrimestre(q).trimestre, an: partiesTrimestre(q).an })
 const colonnes = computed<ColonneBarres[]>(() => (donnees.value?.total.trimestres ?? []).map((q, i) => ({
   cle: q.trimestre, libelle: libelleQ(q.trimestre), alerte: q.depasse,
-  segments: segmentsBarre(donnees.value?.barres[i]?.segments ?? [], nom, (p) => p, t('budget.roadmap.run_induit')),
+  segments: segmentsBarre(donnees.value?.barres[i]?.segments ?? [], nom, (p) => p, t('budget.roadmap.run_induit'), (p) => t('budget.roadmap.projetees_de', { portefeuille: p })),
 })))
-const legende = computed<EntreeLegendeBarres[]>(() => (donnees.value?.legende ?? []).map((e) => ({ cle: `p-${e.portefeuille ?? '_'}`, libelle: nom(e.portefeuille), genre: 'teinte' as const, teinte: e.teinte })))
+const legende = computed<EntreeLegendeBarres[]>(() => [
+  ...(donnees.value?.legende ?? []).map((e) => ({ cle: `p-${e.portefeuille ?? '_'}`, libelle: nom(e.portefeuille), genre: 'teinte' as const, teinte: e.teinte })),
+  ...(donnees.value?.campagne?.nature === 'annuelle' ? [{ cle: 'projetees', libelle: t('budget.roadmap.legende_projetees'), genre: 'clair' as const }] : []),
+])
 const reperes = computed(() => (donnees.value?.total.capaciteEtp == null ? [] : [{ cle: 'capacite', libelle: t('budget.roadmap.capacite_totale'), valeur: donnees.value.total.capaciteEtp, genre: 'capacite' as const }]))
 const initiale = computed(() => {
   const i = (donnees.value?.total.trimestres ?? []).findIndex((q) => q.trimestre === donnees.value?.campagne?.trimestres[0])
   return i >= 0 ? i : undefined
 })
 const lecture = computed(() => donnees.value?.lecture)
-const suivant = computed(() => Number(partiesTrimestre(donnees.value?.total.trimestres[0]?.trimestre ?? '2027-T1').annee) + 1)
 </script>
 
 <template>
@@ -75,7 +77,7 @@ const suivant = computed(() => Number(partiesTrimestre(donnees.value?.total.trim
       >
         <LissageCampagne
           :exercice="exercice"
-          :portefeuille="null"
+          :campagne="campagne"
           :libelle="libelle"
           @modifie="emit('modifie')"
         />
@@ -110,7 +112,7 @@ const suivant = computed(() => Number(partiesTrimestre(donnees.value?.total.trim
           <b>{{ t('budget.roadmap.lecture.pic') }}</b> {{ libelleQ(lecture.pic.trimestre) }} {{ etp(lecture.pic.besoin) }} ·
         </template>
         <b>{{ t('budget.roadmap.lecture.moyenne') }}</b> {{ etp(lecture.moyenne) }} ·
-        <b>{{ t('budget.roadmap.lecture.engage_suivant', { annee: suivant }) }}</b>
+        <b>{{ t('budget.roadmap.lecture.engage_suivant', { annee: lecture.anneeSuivante }) }}</b>
         {{ t('budget.roadmap.lecture.etp_trimestre', { valeur: f.formaterNombre(lecture.engageSuivant, 1) }) }}.
       </p>
       <CapaciteTableaux

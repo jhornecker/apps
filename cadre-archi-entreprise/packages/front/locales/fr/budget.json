@@ -427,12 +427,6 @@
     "erreur_chargement": "La campagne n'a pas pu être chargée.",
     "exercice_clos": "Exercice clos : la campagne se lit, elle ne se modifie plus.",
     "a_venir": "Vue à venir",
-    "non_saisi": "non saisi",
-    "sans_portefeuille": "Sans portefeuille",
-    "sur_reserve": "sur réserve ({montant})",
-    "enveloppe_de": "enveloppe {montant}",
-    "reserve": "Réserve non affectée",
-    "total": "Total",
     "vue": {
       "etiquette": "Vue de la campagne",
       "sous_etiquette": "Vue Roadmap",
@@ -441,44 +435,6 @@
       "simplifiee": "Simplifiée",
       "capacitaire": "Capacitaire",
       "budget": "Budget"
-    },
-    "bandeau": {
-      "etiquette": "Synthèse de la campagne",
-      "replier": "Replier le bandeau",
-      "deplier": "Déplier le bandeau"
-    },
-    "indicateur": {
-      "enveloppe": "Enveloppe globale",
-      "disponible": "Disponible",
-      "ferme": "Total ferme",
-      "avec_a_placer": "Avec « à placer »",
-      "ecart": "Écart"
-    },
-    "detail": {
-      "titre_enveloppe": "De l'enveloppe au disponible",
-      "frais_structure": "Frais de structure",
-      "run_existant": "Run existant",
-      "reliquats": "Reliquats engagés",
-      "ecart_ferme": "Écart sur le ferme seul",
-      "dont_provisoire": "dont provisoire"
-    },
-    "colonne": {
-      "enveloppe": "Enveloppe",
-      "reference": "Référence",
-      "total": "Total",
-      "provisoire": "Dont provisoire",
-      "report": "Report",
-      "ecart": "Écart"
-    },
-    "alerte": {
-      "enveloppes_superieures_au_disponible": "La somme des enveloppes ({somme}) dépasse le disponible ({disponible})."
-    },
-    "capacite": {
-      "titre": "Capacité interne (ETP datées / dispo)",
-      "trimestre": "T{trimestre}",
-      "sur": "{charge} / {capacite}",
-      "depassent": "Portefeuilles en dépassement",
-      "depasse": "Capacité dépassée"
     }
   },
   "grille": {
@@ -837,7 +793,8 @@
       "engage": "engagé",
       "engage_aide": "build et run nouveau de l'exercice des initiatives retenues",
       "projete": "projeté",
-      "atterrissage": "atterrissage"
+      "atterrissage": "atterrissage",
+      "atterrissage_ecart": "{atterrissage} ({ecart})"
     },
     "tableau": {
       "enveloppe": "Enveloppe (K€)",
@@ -860,9 +817,12 @@
     "panneau": {
       "besoin_capacite": "besoin / capacité",
       "sur_capacite": "/ {capacite} ETP",
-      "depasse": "dépasse",
+      "excedent": "+{valeur}",
+      "separateur": ", ",
       "sans_compensation": "Surcharge sans compensation ({surcharges}) : à lisser ou à décaler.",
       "surcharge": "Surcharge sur le trimestre : à lisser ou à décaler.",
+      "surcharge_projetees": "Surcharge seulement si les projetées sont retenues telles quelles.",
+      "dont_projetees": "dont projetées (segment clair)",
       "suffisante": "Capacité suffisante sur le trimestre.",
       "initiatives": "Initiatives du trimestre",
       "aucune": "aucune initiative retenue"
@@ -1272,6 +1232,7 @@
     "cloturer_exercice": "Clôturer l'exercice {annee}",
     "faite": "✓ Campagne clôturée : snapshot {snapshot} et décision {decision}.",
     "faite_annuelle": "✓ Exercice clôturé : snapshot {snapshot} et décision {decision} ; « Ouvrir l'exercice {suivante} » est proposé sur la page Budget.",
+    "faite_seance": "Inscrite à la séance {seance}.",
     "reste": {
       "titre": "Reste à faire des initiatives engagées",
       "aide": "fin {periode} : ce qui reste à faire, et sur combien de trimestres · en K€",
@@ -1299,7 +1260,8 @@
       "deja_pris": "Reste à faire des engagées sur {periode}",
       "marge": "Marge pour de nouvelles initiatives",
       "atterrissage": "Atterrissage de l'exercice",
-      "alerte": "Ça dépasse avant toute nouvelle initiative.",
+      "atterrissage_ecart": "{atterrissage} ({ecart})",
+      "alerte": "Ça dépasse de {montant} avant toute nouvelle initiative.",
       "explication": "La base de {periode} se recalcule : enveloppe moins le passé, au prorata des mois qui restent. Le dépassement de {close} se répartit ainsi sur toute la suite de l'exercice.",
       "comite": "Cadre l'indique, il ne décide pas : rattraper sur {periode}, reporter sur la campagne d'après, demander une augmentation d'enveloppe ou réarbitrer entre portefeuilles, c'est au comité.",
       "ouvrir": "Ouvrir {periode} depuis la page Budget"
@@ -1311,6 +1273,8 @@
       "reserve": "Réserve non affectée",
       "exercice": "Exercice",
       "periode": "Campagne de période",
+      "portee": "Portée",
+      "separateur": ", ",
       "etat": "État",
       "projection": "Projection tracée à sa clôture",
       "atterrissage_alors": "Atterrissage alors",

@@ -49,10 +49,14 @@ const nom = (b: BandeCampagneApi): string => (b.portefeuille === null ? t('budge
 /** Une rangée d'en-tête, puis une rangée par bloc. */
 const bandesPiste = computed<BandePiste[]>(() => bandes.value.map((b) => ({ cle: b.portefeuille ?? '_', lignes: 1 + b.blocs.length, aria: t('roadmap.bande.aria', { portefeuille: nom(b) }) })))
 const bandeDe = (i: number): BandeCampagneApi => bandes.value[i] as BandeCampagneApi
-const annee = computed(() => Number(partiesTrimestre(donnees.value?.trimestres[0] ?? '2027-T1').annee))
+/** Année du premier trimestre de l'horizon servi (pas de valeur par défaut : sans horizon, pas de piste). */
+const annee = computed(() => {
+  const q = donnees.value?.trimestres[0]
+  return q === undefined ? null : Number(partiesTrimestre(q).annee)
+})
 const vide = computed(() => bandes.value.every((b) => b.blocs.length === 0))
 const piste = ref<{ $el?: HTMLElement } | null>(null)
-const largeurColonne = (): number => (piste.value?.$el?.querySelector('.zone')?.getBoundingClientRect().width ?? 0) / 8
+const largeurColonne = (): number => (piste.value?.$el?.querySelector('.zone')?.getBoundingClientRect().width ?? 0) / Math.max(1, donnees.value?.trimestres.length ?? 1)
 
 const deplacer = async (b: BlocCampagneApi, ecart: number): Promise<void> => {
   const cible = trimestreCible(donnees.value?.trimestres ?? [], b.debut, ecart)
@@ -70,7 +74,7 @@ const deplacer = async (b: BlocCampagneApi, ecart: number): Promise<void> => {
   >
     <Chargement v-if="donnees === undefined && !echec" />
     <Erreur
-      v-else-if="donnees === undefined"
+      v-else-if="donnees === undefined || annee === null"
       :texte="t('budget.roadmap.erreur_lecture')"
       @reessayer="charger"
     />
@@ -112,7 +116,7 @@ const deplacer = async (b: BlocCampagneApi, ecart: number): Promise<void> => {
                 <span>{{ t('budget.roadmap.entete.enveloppe') }} <b>{{ bandeDe(index).entete?.enveloppe == null ? t('budget.roadmap.indefini') : f.formaterK(bandeDe(index).entete?.enveloppe ?? 0) }}</b></span>
                 <span :title="t('budget.roadmap.entete.engage_aide')">{{ t('budget.roadmap.entete.engage') }} <b>{{ f.formaterK(bandeDe(index).entete?.engage ?? 0) }}</b></span>
                 <span>{{ t('budget.roadmap.entete.projete') }} <b>{{ f.formaterK(bandeDe(index).entete?.projete ?? 0) }}</b></span>
-                <span>{{ t('budget.roadmap.entete.atterrissage') }} <b :class="{ depasse: (bandeDe(index).entete?.ecart ?? 0) > 0 }">{{ f.formaterK(bandeDe(index).entete?.atterrissage ?? 0) }} ({{ f.ecartK(bandeDe(index).entete?.ecart ?? null) }})</b></span>
+                <span>{{ t('budget.roadmap.entete.atterrissage') }} <b :class="{ depasse: (bandeDe(index).entete?.ecart ?? 0) > 0 }">{{ t('budget.roadmap.entete.atterrissage_ecart', { atterrissage: f.formaterK(bandeDe(index).entete?.atterrissage ?? 0), ecart: f.ecartK(bandeDe(index).entete?.ecart ?? null) }) }}</b></span>
               </template>
             </p>
             <BlocCampagne

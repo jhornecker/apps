@@ -76,3 +76,28 @@ describe.each(THEMES)('texte écart de l\'infobulle, thème %s', (theme) => {
     expect(rapport(ecart, v.get('--surface') ?? '')).toBeGreaterThanOrEqual(4.5)
   })
 })
+
+/** Hausse du reste à faire (UX-E04-F19, `--texte-attente`) : lisible sur la surface et la surface douce dans chaque thème (audit L11). */
+describe.each(THEMES)('texte « attente » de la clôture, thème %s', (theme) => {
+  const v = lire(theme)
+  const val = (nom: string): string => v.get(nom) ?? ''
+  it('au moins 4,5:1 sur la surface et la surface douce', () => {
+    expect(val('--texte-attente')).toMatch(/^#[0-9a-f]{6}$/i)
+    for (const fond of ['--surface', '--surface-douce']) expect(rapport(val('--texte-attente'), val(fond)), fond).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+/** Bloc retenu de la frise (UX-E04-F18) : teinte du portefeuille en plein sous le voile du thème (`#rrggbbaa`), texte lisible dessus (au moins 4,5:1). */
+describe.each(THEMES)('bloc retenu de la frise, thème %s', (theme) => {
+  const v = lire(theme)
+  const val = (nom: string): string => v.get(nom) ?? ''
+  /** Composition du voile (alpha) sur la teinte, comme le navigateur la peint. */
+  const sous = (voile: string, teinte: string): string => {
+    const a = parseInt(voile.slice(7, 9), 16) / 255
+    return `#${[1, 3, 5].map((i) => Math.round(parseInt(voile.slice(i, i + 2), 16) * a + parseInt(teinte.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, '0')).join('')}`
+  }
+  it.each([0, 1, 2, 3, 4, 5, 6])('portefeuille %i', (n) => {
+    expect(val('--bloc-retenu-voile')).toMatch(/^#[0-9a-f]{8}$/i)
+    expect(rapport(val('--bloc-retenu-texte'), sous(val('--bloc-retenu-voile'), val(`--portefeuille-${n}`)))).toBeGreaterThanOrEqual(4.5)
+  })
+})

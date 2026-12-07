@@ -14,7 +14,8 @@ const props = withDefaults(defineProps<{
 }>(), { ouvrable: false })
 const emit = defineEmits<{ ouvrir: [id: string] }>()
 const { t } = useI18n()
-const negatif = (v: number): boolean => v < 0
+/** Écart = total − référence (audit L11, M4) : positif, le trimestre dépasse son repère ou sa capacité. */
+const audela = (v: number): boolean => v > 0
 const globalLibelle = (cle: string, code: string | null): string => (cle === 'transverse' ? t('budget.roadmap.infobulle.pool', { code: code ?? '' }) : t(`budget.roadmap.infobulle.${cle}`))
 const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.infobulle.repere' : 'budget.roadmap.infobulle.capacite', { valeur: props.formater(props.infobulle.reference ?? 0) })
 </script>
@@ -29,7 +30,7 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
       <span
         v-if="infobulle.reference !== null && infobulle.ecart !== null"
         class="ref"
-      >{{ reference() }} · {{ t('budget.roadmap.ecart') }} <span :class="{ negatif: negatif(infobulle.ecart) }">{{ formater(infobulle.ecart) }}</span></span>
+      >{{ reference() }} · {{ t('budget.roadmap.ecart') }} <span :class="{ audela: audela(infobulle.ecart) }">{{ formater(infobulle.ecart) }}</span></span>
     </div>
     <div
       v-if="infobulle.projete !== null"
@@ -104,7 +105,7 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
 .ligne { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: baseline; }
 .entete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 0.75rem; margin-bottom: 0.2rem; }
 .ref { font-size: 0.8125rem; }
-.negatif { color: var(--texte-ecart); font-weight: 600; }
+.audela { color: var(--texte-ecart); font-weight: 600; }
 .valeur { text-align: right; }
 .detail { padding-left: 1.2rem; }
 .discret { color: var(--texte-secondaire); font-size: 0.8125rem; }

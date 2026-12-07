@@ -7,8 +7,11 @@ import { totalColonne as total, type ColonneBarres } from '~/utils/barres-empile
 const props = defineProps<{ colonnes: readonly ColonneBarres[]; titre: string; formater: (valeur: number) => string; libelleRepere?: string }>()
 const avecRepere = computed(() => props.libelleRepere !== undefined && props.colonnes.some((c) => c.repere != null))
 const { t } = useI18n()
-/** Une colonne du tableau par groupe (un portefeuille = nouvelles + reliquats), à défaut par segment. */
-const cleDe = (s: ColonneBarres['segments'][number]): string => s.groupe ?? s.cle
+/**
+ * Une colonne du tableau par groupe (un portefeuille = nouvelles + reliquats), à défaut par segment ; les projetées (segment clair) ont leur propre colonne :
+ * le lecteur d'écran les distingue des retenues comme l'œil (audit L11, M2).
+ */
+const cleDe = (s: ColonneBarres['segments'][number]): string => (s.clair === true ? s.cle : (s.groupe ?? s.cle))
 const cles = computed(() => [...new Set(props.colonnes.flatMap((c) => c.segments.map(cleDe)))])
 const libelleDe = (cle: string): string => props.colonnes.flatMap((c) => c.segments).find((s) => cleDe(s) === cle)?.libelle ?? cle
 const valeurDe = (c: ColonneBarres, cle: string): number => c.segments.filter((s) => cleDe(s) === cle).reduce((s, v) => s + v.valeur, 0)

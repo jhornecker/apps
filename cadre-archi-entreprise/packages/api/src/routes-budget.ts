@@ -8,7 +8,7 @@ import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import {
-  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
+  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
   SortieApercuResteAFaire, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 
@@ -113,7 +113,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   commande(serveur, deps, 'acterSnapshot', strict({ id: ClicheId, seance: InstanceId, titre: z.string().max(300), corps: optionnel(z.string().max(20_000)) }), sortieDecision, (c, e) => c.acterSnapshot(e), { bodyLimit: 64 * 1024 })
 
   // Cadre commun (F08) et grille d'arbitrage (F05)
-  // Calculs de période (F13) : synthèses de toutes les campagnes de l'exercice et d'une campagne, avec l'atterrissage. Le bandeau F08 reste servi (V13-12).
+  // Calculs de période (F13) : synthèses de toutes les campagnes de l'exercice et d'une campagne, avec l'atterrissage (le bandeau F08 est retiré en L11).
   lecture(serveur, deps, '/budget/exercices/:id/syntheses-campagnes', z.object({ id: ExerciceId }), SortieSynthesesCampagnes, (c, e) => c.listerSynthesesCampagnes({ exercice: e.id }))
   // Grille d'une campagne (F17) : `tri=colonne:sens`, découpé ici.
   lecture(serveur, deps, '/budget/campagnes/:id/grille', z.object({ id: CampagneId, affichage: optionnel(AffichageGrille), tri: optionnel(triCampagneRequete) }), SortieGrilleCampagne,
@@ -128,21 +128,21 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
     id: ExerciceId, nature: NatureCampagne, debut: optionnel(z.coerce.number().int().min(1).max(4)), duree: optionnel(z.coerce.number().int().min(1).max(4)),
     portefeuilles: optionnel(z.string().max(2000).transform((v) => (v === '' ? [] : v.split(','))).pipe(portefeuillesApercu)),
   }), SortieApercuOuvertureCampagne, (c, e) => c.previsualiserOuvertureCampagne({ exercice: e.id, nature: e.nature, debut: e.debut, dureeTrimestres: e.duree, portefeuilles: e.portefeuilles }))
-  lecture(serveur, deps, '/budget/exercices/:id/bandeau', z.object({ id: ExerciceId }), SortieBandeauCampagne, (c, e) => c.lireBandeauCampagne({ exercice: e.id }))
   commande(serveur, deps, 'arbitrerInitiatives', strict({
     exercice: ExerciceId, initiatives: z.array(IniId).min(1).max(200), priorite: optionnel(Priorite), demarrage: nul(Trimestre),
   }), SortieArbitrage, (c, e) => c.arbitrerInitiatives(e), { bodyLimit: 64 * 1024 })
 
   // Roadmap pendant la campagne (F09) : trois lectures, une par vue ; lissage proposé par le code, appliqué par l'architecte.
   // UX-E04-F18 (V18-1) : `?campagne=` choisit la campagne (périmètre, trimestres mis en évidence, en-têtes de portefeuille).
-  lecture(serveur, deps, '/budget/exercices/:id/roadmap', z.object({ id: ExerciceId, portefeuille: optionnel(CodeParametre), campagne: optionnel(CampagneId) }), SortieRoadmapCampagne,
-    (c, e) => c.lireRoadmapCampagne({ exercice: e.id, portefeuille: e.portefeuille, campagne: e.campagne }))
+  lecture(serveur, deps, '/budget/exercices/:id/roadmap', z.object({ id: ExerciceId, campagne: optionnel(CampagneId) }), SortieRoadmapCampagne,
+    (c, e) => c.lireRoadmapCampagne({ exercice: e.id, campagne: e.campagne }))
   lecture(serveur, deps, '/budget/exercices/:id/roadmap-budget', z.object({ id: ExerciceId, campagne: optionnel(CampagneId) }), SortieRoadmapBudget, (c, e) => c.lireRoadmapBudget({ exercice: e.id, campagne: e.campagne }))
-  lecture(serveur, deps, '/budget/exercices/:id/roadmap-capacitaire', z.object({ id: ExerciceId, portefeuille: optionnel(CodeParametre), campagne: optionnel(CampagneId) }), SortieRoadmapCapacitaire,
-    (c, e) => c.lireRoadmapCapacitaire({ exercice: e.id, portefeuille: e.portefeuille, campagne: e.campagne }))
-  commande(serveur, deps, 'proposerLissageCampagne', strict({ exercice: ExerciceId, portefeuille: optionnel(CodeParametre) }), SortieProposerLissage, (c, e) => c.proposerLissageCampagne(e), { bodyLimit: 4096, config: limiteStricte(10, 60_000) })
+  lecture(serveur, deps, '/budget/exercices/:id/roadmap-capacitaire', z.object({ id: ExerciceId, campagne: optionnel(CampagneId) }), SortieRoadmapCapacitaire,
+    (c, e) => c.lireRoadmapCapacitaire({ exercice: e.id, campagne: e.campagne }))
+  // UX-E04-F18 (Q3) : `campagne` limite le lissage aux candidats de la campagne ; l'application revalide ce périmètre.
+  commande(serveur, deps, 'proposerLissageCampagne', strict({ exercice: ExerciceId, portefeuille: optionnel(CodeParametre), campagne: optionnel(CampagneId) }), SortieProposerLissage, (c, e) => c.proposerLissageCampagne(e), { bodyLimit: 4096, config: limiteStricte(10, 60_000) })
   commande(serveur, deps, 'appliquerLissageCampagne', strict({
-    exercice: ExerciceId, decalages: z.array(strict({ ...Decalage.shape, empreinte: z.string().min(1).max(64) })).min(1).max(50),
+    exercice: ExerciceId, campagne: optionnel(CampagneId), decalages: z.array(strict({ ...Decalage.shape, empreinte: z.string().min(1).max(64) })).min(1).max(50),
   }), SortieArbitrage, (c, e) => c.appliquerLissageCampagne(e), { bodyLimit: 64 * 1024 })
 
   // Passage d'exercice (F10) : l'aperçu, puis une commande atomique.

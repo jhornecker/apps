@@ -11,11 +11,11 @@ import type { RefusArbitrageApi, ResultatArbitrageApi } from '~/utils/grille'
 import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
- * Lissage de la campagne (F09, V9-6 et V9-7) : le bouton demande une proposition au serveur (`proposerLissageCampagne` : calculée par le code, jamais écrite), la montre en
+ * Lissage de la campagne (F09, V9-6 et V9-7) : le bouton demande au serveur une proposition limitée à la campagne (`proposerLissageCampagne` : calculée par le code, jamais écrite), la montre en
  * surimpression (décalages, pic avant et après par portefeuille, ce qui reste en dépassement, commentaire de l'assistant en texte brut) ; « Appliquer » envoie les décalages
- * (`appliquerLissageCampagne`), que le serveur revalide un à un : les refus sont listés. « Abandonner » ne change rien. Aucune règle ici.
+ * (`appliquerLissageCampagne`), que le serveur revalide un à un, périmètre de la campagne compris (F18 Q3) : les refus sont listés. « Abandonner » ne change rien. Aucune règle ici.
  */
-const props = defineProps<{ exercice: string; portefeuille: string | null; libelle: (code: string) => string }>()
+const props = defineProps<{ exercice: string; campagne: string | null; libelle: (code: string) => string }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
 const api = useApi()
@@ -30,7 +30,7 @@ const proposer = async (): Promise<void> => {
   refusees.value = []
   applique.value = null
   await executer(async () => {
-    proposition.value = await api.ecrire<ResultatProposerLissageApi>('commandes/proposerLissageCampagne', 'POST', { exercice: props.exercice, ...(props.portefeuille === null ? {} : { portefeuille: props.portefeuille }) })
+    proposition.value = await api.ecrire<ResultatProposerLissageApi>('commandes/proposerLissageCampagne', 'POST', { exercice: props.exercice, ...(props.campagne === null ? {} : { campagne: props.campagne }) })
   })
 }
 const abandonner = (): void => {
@@ -44,7 +44,7 @@ const appliquer = async (): Promise<void> => {
   if (p === undefined) return
   await executer(async () => {
     const r = await api.ecrire<ResultatArbitrageApi>('commandes/appliquerLissageCampagne', 'POST', {
-      exercice: props.exercice, decalages: p.proposition.decalages.map((d) => ({ ...d, empreinte: p.empreintes[d.initiative] ?? '' })),
+      exercice: props.exercice, ...(props.campagne === null ? {} : { campagne: props.campagne }), decalages: p.proposition.decalages.map((d) => ({ ...d, empreinte: p.empreintes[d.initiative] ?? '' })),
     })
     refusees.value = r.refusees
     applique.value = r.appliquees.length

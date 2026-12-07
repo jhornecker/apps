@@ -37,6 +37,9 @@
   --portefeuille-4: #4fc59a;
   --portefeuille-5: #b39df0;
   --portefeuille-6: #3fc4c4;
+  /* Bloc retenu de la frise de campagne (UX-E04-F18) : teinte du portefeuille en plein sous un voile sombre (--bloc-retenu-voile), texte lisible dessus. */
+  --bloc-retenu-texte: #12151c;
+  --bloc-retenu-voile: #00000000;
   color-scheme: dark;
   /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
   --grille-flottaison: #f08a8a;

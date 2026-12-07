@@ -20,7 +20,7 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'nom', libelle: t('budget.param.portefeuille'), entete: true, tri: true },
   { cle: 'enveloppe', libelle: t('budget.roadmap.tableau.enveloppe'), aligne: 'droite', tri: true },
   ...exercice.value.map((q, i) => ({ cle: `q${String(i)}`, libelle: t('budget.roadmap.trimestre_court', { n: partiesTrimestre(q).trimestre, an: partiesTrimestre(q).an }), aligne: 'droite' as const, tri: true })),
-  { cle: 'total', libelle: t('budget.roadmap.tableau.total', { annee: partiesTrimestre(exercice.value[0] ?? '2027-T1').annee }), aligne: 'droite', tri: true },
+  { cle: 'total', libelle: exercice.value[0] === undefined ? t('budget.roadmap.total') : t('budget.roadmap.tableau.total', { annee: partiesTrimestre(exercice.value[0]).annee }), aligne: 'droite', tri: true },
 ])
 const ligne = (l: LigneTableauTrimestresApi, cle: string): Ligne => ({
   cle, nom: l.portefeuille === null ? t('budget.roadmap.total') : props.nom(l.portefeuille), enveloppe: l.enveloppe, total: l.total, fixe: l.portefeuille === null,

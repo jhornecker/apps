@@ -152,7 +152,9 @@ const decalage = computed(() => (glisse.value?.actif === true ? { transform: `tr
 .coupe-apres .corps { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-style: dashed; }
 .compact { margin: 0.15rem 0.1rem; }
 .compact .corps { min-height: 1.9rem; }
-.plein .corps { background: color-mix(in srgb, var(--c) 38%, var(--surface)); border-color: var(--c); }
+/* Retenue : teinte du portefeuille en plein, texte du thème lisible dessus (maquette ; contraste vérifié par thème, contraste-grille.test.ts). */
+.plein .corps { background: linear-gradient(var(--bloc-retenu-voile), var(--bloc-retenu-voile)), var(--c); border-color: transparent; color: var(--bloc-retenu-texte); }
+.plein .glyphe { color: inherit; }
 .projetee .corps { background: var(--surface); border-color: var(--c); }
 .etat { flex: none; color: var(--texte-secondaire); font-size: 0.75rem; }
 .titre { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; }

@@ -11,7 +11,7 @@ const nom = (c: string | null): string => (c === null ? 'Sans portefeuille' : (n
 
 /** T4 2027 de l'essai du porteur : Socle 845, Digital 258, Finance 0, run induit 30 (INI-003 23, INI-004 7). */
 const essai: InfobulleTrimestreApi = {
-  total: 1_133_000, reference: 1_050_000, ecart: -83_000, projete: null,
+  total: 1_133_000, reference: 1_050_000, ecart: 83_000, projete: null,
   groupes: [
     { portefeuille: 'socle', teinte: 1, valeur: 845_000, lignes: [{ initiative: 'INI-002', titre: 'Socle données', valeur: 845_000, reliquat: false, projetee: false, nature: null }] },
     { portefeuille: 'digital', teinte: 2, valeur: 258_000, lignes: [{ initiative: 'INI-001', titre: 'Parcours', valeur: 200_000, reliquat: false, projetee: false, nature: null }, { initiative: 'INI-009', titre: 'Reste', valeur: 58_000, reliquat: true, projetee: false, nature: null }] },
@@ -51,12 +51,13 @@ describe('InfobulleTrimestre (L6, R4)', () => {
     expect(w.findAll('[data-groupe]').some((g) => g.text().includes('INI-003'))).toBe(false)
   })
 
-  it('un écart négatif est coloré ; une capacité remplace le repère en Capacitaire', () => {
-    expect(monter().get('.negatif').text()).toBe('-83 k€')
-    const w = monter({ ...essai, total: 24, reference: 22, ecart: -2, global: [{ cle: 'transverse', code: 'architecture', valeur: 1.2, compte: false, capacite: 2, lignes: [] }] }, 'etp')
+  it('écart = total − référence (M4) : positif, au-delà du repère, il est coloré ; une capacité remplace le repère en Capacitaire', () => {
+    expect(monter().get('.audela').text()).toBe('83 k€')
+    expect(monter({ ...essai, total: 900_000, ecart: -150_000 }).find('.audela').exists()).toBe(false)
+    const w = monter({ ...essai, total: 24, reference: 22, ecart: 2, global: [{ cle: 'transverse', code: 'architecture', valeur: 1.2, compte: false, capacite: 2, lignes: [] }] }, 'etp')
     expect(w.text()).toContain('capacité')
     expect(w.text()).not.toContain('repère')
-    expect(w.find('.negatif').exists()).toBe(true)
+    expect(w.find('.audela').exists()).toBe(true)
   })
 
   it('F18 : « dont projeté » dans l\'annuelle, une projetée marquée ; initiatives ouvrables (boutons qui annoncent `ouvrir`)', async () => {

@@ -1,6 +1,6 @@
 import type { NatureCampagne } from './budget.ts'
 import { arrondirEtp, atterrissagePortefeuille, baseTrimestre, consommationPortefeuille, enveloppeDe, montantProjete, montantRetenu, type CadrePeriode, type LignePeriode } from './budget-periode.ts'
-import type { BlocRoadmap, EnteteBande, LectureBudget, LectureCapacite, LigneHorizon, LigneTableauTrimestres, SerieCharge, TableauTrimestres, TrimestreBudget } from './budget-roadmap.ts'
+import { retenues, type BlocRoadmap, type EnteteBande, type LectureBudget, type LectureCapacite, type LigneHorizon, type LigneTableauTrimestres, type SerieCharge, type TableauTrimestres, type TrimestreBudget } from './budget-roadmap.ts'
 import { indexDe } from './consolidation.ts'
 import { comparerIds } from './ordre-ids.ts'
 import { PRIORITES } from './priorisation.ts'
@@ -64,22 +64,27 @@ export const tableauTrimestres = (cadre: CadrePeriode, lignes: readonly LignePer
   return { portefeuilles, total }
 }
 
-/** V18-7 : pic (premier en cas d'égalité) et moyenne des quatre trimestres de l'exercice, déjà engagé sur les quatre suivants. */
-export const lectureBudget = (serie: readonly TrimestreBudget[]): LectureBudget => {
+/**
+ * V18-7 : pic (premier en cas d'égalité) et moyenne des quatre trimestres de l'exercice (projetées comprises dans l'annuelle) ; déjà engagé sur l'exercice suivant :
+ * le build des quatre trimestres suivants des seules retenues (reliquats compris), ni projetées ni run (audit L11).
+ */
+export const lectureBudget = (serie: readonly TrimestreBudget[], lignes: readonly LigneHorizon[], anneeSuivante: number): LectureBudget => {
   const exercice = serie.slice(0, 4)
   const pic = exercice.reduce<TrimestreBudget | null>((m, t) => (m === null || t.total > m.total ? t : m), null)
+  const report = somme(retenues(lignes).filter((l) => l.projetee !== true).map((l) => somme(l.horizon.slice(4).map((q) => q.build))))
   return {
     pic: pic === null ? null : { trimestre: pic.trimestre, montant: pic.total }, moyenne: exercice.length === 0 ? 0 : r(somme(exercice.map((t) => t.total)) / exercice.length),
-    engageSuivant: r(somme(serie.slice(4).map((t) => t.total))),
+    engageSuivant: r(report), anneeSuivante,
   }
 }
 
-/** V18-7 : la même lecture en ETP, arrondie au demi-ETP supérieur (RG-PER-12) ; l'engagé suivant est en ETP·trimestre. */
-export const lectureCapacite = (total: SerieCharge): LectureCapacite => {
+/** V18-7 : la même lecture en ETP, arrondie au demi-ETP supérieur (RG-PER-12) ; pic et moyenne avec les projetées de l'annuelle, l'engagé suivant (ETP·trimestre) sans. */
+export const lectureCapacite = (total: SerieCharge, anneeSuivante: number): LectureCapacite => {
   const exercice = total.trimestres.slice(0, 4)
-  const pic = exercice.reduce<(typeof exercice)[number] | null>((m, t) => (m === null || t.besoin > m.besoin ? t : m), null)
+  const charge = (t: (typeof exercice)[number]): number => t.besoin + (t.projete ?? 0)
+  const pic = exercice.reduce<(typeof exercice)[number] | null>((m, t) => (m === null || charge(t) > charge(m) ? t : m), null)
   return {
-    pic: pic === null ? null : { trimestre: pic.trimestre, besoin: arrondirEtp(pic.besoin) }, moyenne: exercice.length === 0 ? 0 : arrondirEtp(somme(exercice.map((t) => t.besoin)) / exercice.length),
-    engageSuivant: arrondirEtp(somme(total.trimestres.slice(4).map((t) => t.besoin))),
+    pic: pic === null ? null : { trimestre: pic.trimestre, besoin: arrondirEtp(charge(pic)) }, moyenne: exercice.length === 0 ? 0 : arrondirEtp(somme(exercice.map(charge)) / exercice.length),
+    engageSuivant: arrondirEtp(somme(total.trimestres.slice(4).map((t) => t.besoin))), anneeSuivante,
   }
 }

@@ -8,8 +8,9 @@ import type { RoadmapCapacitaireApi } from '~/utils/roadmap-campagne'
 
 /**
  * Panneau de détail d'un trimestre, vue Capacitaire (UX-E04-F18) : par portefeuille, besoin (arrondi au demi-ETP en gras, calculé en petit) face à sa capacité,
- * pastille quand le serveur dit qu'il dépasse ; total ; message (surcharge sans compensation, surcharge, ou capacité suffisante) ; initiatives du trimestre,
- * chacune ouvre sa fiche. Aucune somme ni comparaison ici : tout vient du serveur.
+ * pastille de l'excédent (« +1,5 ») quand le serveur dit qu'il dépasse ; total ; message (surcharge sans compensation, surcharge, surcharge seulement avec
+ * les projetées de l'annuelle, ou capacité suffisante) ; part des projetées (annuelle) ; initiatives du trimestre, chacune ouvre sa fiche. Aucune somme ni
+ * comparaison ici : tout vient du serveur.
  */
 const props = defineProps<{ donnees: RoadmapCapacitaireApi; index: number; libelleTrimestre: string; nom: (code: string | null) => string }>()
 const emit = defineEmits<{ ouvrir: [id: string] }>()
@@ -19,6 +20,13 @@ const q = (s: RoadmapCapacitaireApi['total']) => s.trimestres[props.index]
 const trimestre = computed(() => props.donnees.total.trimestres[props.index]?.trimestre)
 const compensation = computed(() => props.donnees.sansCompensation.find((s) => s.trimestre === trimestre.value))
 const surcharge = computed(() => props.donnees.series.some((s) => q(s)?.depasse === true) || q(props.donnees.total)?.depasse === true)
+const avecProjetees = computed(() => props.donnees.series.some((s) => q(s)?.depasseAvecProjetees === true) || q(props.donnees.total)?.depasseAvecProjetees === true)
+const projete = computed(() => props.donnees.barres[props.index]?.infobulle.projete ?? null)
+const message = computed(() => {
+  if (compensation.value) return t('budget.roadmap.panneau.sans_compensation', { surcharges: compensation.value.surcharges.map((c) => props.nom(c)).join(t('budget.roadmap.panneau.separateur')) })
+  if (surcharge.value) return t('budget.roadmap.panneau.surcharge')
+  return avecProjetees.value ? t('budget.roadmap.panneau.surcharge_projetees') : t('budget.roadmap.panneau.suffisante')
+})
 const initiatives = computed(() => (props.donnees.barres[props.index]?.infobulle.groupes ?? []).flatMap((g) => g.lignes.map((l) => ({ ...l, portefeuille: g.portefeuille }))))
 </script>
 
@@ -45,10 +53,14 @@ const initiatives = computed(() => (props.donnees.barres[props.index]?.infobulle
           :besoin="q(s)?.besoin ?? 0"
           :depasse="q(s)?.depasse ?? false"
         />
-        <template v-if="s.capaciteEtp !== null"> {{ t('budget.roadmap.panneau.sur_capacite', { capacite: f.formaterNombre(s.capaciteEtp, 1) }) }}</template>
+        <span
+          v-if="s.capaciteEtp !== null"
+          class="sur"
+        >{{ t('budget.roadmap.panneau.sur_capacite', { capacite: f.formaterNombre(s.capaciteEtp, 1) }) }}</span>
         <Pill
-          v-if="q(s)?.depasse"
-          :libelle="t('budget.roadmap.panneau.depasse')"
+          v-if="q(s)?.depasse && q(s)?.excedent != null"
+          class="sur"
+          :libelle="t('budget.roadmap.panneau.excedent', { valeur: f.formaterNombre(q(s)?.excedent ?? 0, 1) })"
           couleur="ecart"
         />
       </span>
@@ -62,17 +74,27 @@ const initiatives = computed(() => (props.donnees.barres[props.index]?.infobulle
           :besoin="q(donnees.total)?.besoin ?? 0"
           :depasse="false"
         />
-        <template v-if="donnees.total.capaciteEtp !== null"> {{ t('budget.roadmap.panneau.sur_capacite', { capacite: f.formaterNombre(donnees.total.capaciteEtp, 1) }) }}</template>
+        <span
+          v-if="donnees.total.capaciteEtp !== null"
+          class="sur"
+        >{{ t('budget.roadmap.panneau.sur_capacite', { capacite: f.formaterNombre(donnees.total.capaciteEtp, 1) }) }}</span>
       </span>
     </div>
     <p
       class="alerte"
-      :class="{ ok: !surcharge }"
+      :class="{ ok: !surcharge && !avecProjetees }"
       role="status"
+      data-testid="message-capacite"
     >
-      {{ compensation ? t('budget.roadmap.panneau.sans_compensation', { surcharges: compensation.surcharges.map((c) => nom(c)).join(', ') })
-        : surcharge ? t('budget.roadmap.panneau.surcharge') : t('budget.roadmap.panneau.suffisante') }}
+      {{ message }}
     </p>
+    <div
+      v-if="projete !== null"
+      class="ligne discret"
+      data-testid="dont-projetees"
+    >
+      <span>{{ t('budget.roadmap.panneau.dont_projetees') }}</span><span>{{ t('budget.roadmap.etp', { valeur: f.formaterNombre(projete, 1) }) }}</span>
+    </div>
     <hr>
     <span class="discret">{{ t('budget.roadmap.panneau.initiatives') }}</span>
     <button
@@ -96,6 +118,7 @@ const initiatives = computed(() => (props.donnees.barres[props.index]?.infobulle
 <style scoped>
 .panneau-capacite { display: grid; gap: 0.35rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .ligne { display: flex; justify-content: space-between; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+.sur { margin-left: 0.3em; }
 .discret { color: var(--texte-secondaire); font-size: 0.8rem; }
 hr { width: 100%; margin: 0.1rem 0; border: 0; border-top: 1px solid var(--bordure); }
 .alerte { margin: 0; padding: 0.4rem 0.6rem; border-radius: var(--rayon-petit); border-left: 3px solid var(--statut-ecart); background: var(--surface-douce); }

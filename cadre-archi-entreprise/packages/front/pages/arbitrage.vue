@@ -15,7 +15,6 @@ import BasculeEdition from '~/components/socle/BasculeEdition.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
-import { useBandeauCampagne } from '~/composables/useBandeauCampagne'
 import { useCampagneCourante } from '~/composables/useCampagneCourante'
 import { useFicheArbitrage } from '~/composables/useFicheArbitrage'
 import { useLibellesCampagne } from '~/composables/useLibellesCampagne'
@@ -44,12 +43,11 @@ const fiche = useFicheArbitrage((remplacer) => synchroniserUrl(remplacer))
 fiche.depuisRequete(requete())
 const campagnes = useCampagneCourante(criteres)
 const version = ref(0)
-const { bandeau, charger: chargerBandeau } = useBandeauCampagne(vue)
 const resume = computed(() => exercices.value.find((x) => x.id === courant.value))
-const clos = computed(() => bandeau.value?.statut === 'clos')
+const clos = computed(() => resume.value?.statut === 'clos')
 const synthese = computed(() => campagnes.synthese.value?.synthese)
 const { annee, annuelle, court, nom, portee, mois, titre } = useLibellesCampagne(synthese, resume, etape, libelle)
-const avecCapacite = computed(() => bandeau.value?.synthese.capacite != null)
+const avecCapacite = computed(() => active('capacite'))
 
 /** URL de la page ; elle remplace l'entrée courante, sauf à l'ouverture de la fiche (le retour arrière la ferme, V7-6). */
 const synchroniserUrl = (remplacer = true): void => {
@@ -58,9 +56,13 @@ const synchroniserUrl = (remplacer = true): void => {
     ...requeteDeCriteresCampagne(criteres.value), ...fiche.requete(),
   } }, { replace: remplacer })
 }
+const lireExercices = async (): Promise<void> => {
+  ({ exercices: exercices.value, peutCreer: peutCreer.value } = await api.lire<ListeExercicesApi>('budget/exercices'))
+}
+/** Relit la campagne et les exercices (statut clos après la clôture de l'annuelle). */
 const relire = async (): Promise<void> => {
   version.value++
-  await Promise.all([campagnes.relire(etape.value === 'arbitrer'), chargerBandeau(courant.value)])
+  await Promise.all([campagnes.relire(etape.value === 'arbitrer'), lireExercices().catch(() => undefined)])
 }
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
@@ -71,9 +73,7 @@ const charger = async (): Promise<void> => {
   }
   await chargerParametrage()
   try {
-    const liste = await api.lire<ListeExercicesApi>('budget/exercices')
-    exercices.value = liste.exercices
-    peutCreer.value = liste.peutCreer
+    await lireExercices()
   } catch {
     etat.value = 'erreur'
     return
@@ -83,7 +83,7 @@ const charger = async (): Promise<void> => {
     etat.value = 'vide'
     return
   }
-  await Promise.all([campagnes.charger(courant.value, requete()['campagne'], etape.value === 'arbitrer'), chargerBandeau(courant.value)])
+  await campagnes.charger(courant.value, requete()['campagne'], etape.value === 'arbitrer')
   etat.value = 'pret'
   synchroniserUrl()
 }
@@ -107,8 +107,8 @@ const changerCriteres = (c: CriteresCampagneApi): void => {
   synchroniserUrl()
   void campagnes.relire()
 }
-// « Capacitaire » n'existe qu'avec des ETP : sans eux, on retombe sur la vue Simplifiée.
-watch(bandeau, (b) => { if (vue.value === 'capacitaire' && b !== undefined && b.synthese.capacite == null) choisirVue('simplifiee') })
+// « Capacitaire » n'existe qu'avec l'extension Capacité : sans elle, vue Simplifiée.
+watch([vue, avecCapacite, etat], () => { if (etat.value === 'pret' && vue.value === 'capacitaire' && !avecCapacite.value) choisirVue('simplifiee') })
 // Retour arrière, lien collé : l'URL redevient la source de la vue, des critères et de la fiche.
 watch(() => route.query, () => {
   const c = criteresCampagneDeRequete(requete())

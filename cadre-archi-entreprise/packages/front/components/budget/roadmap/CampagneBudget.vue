@@ -114,7 +114,7 @@ const parTrimestre = computed(() => (donnees.value?.tableauTrimestres.total.trim
           <b>{{ t('budget.roadmap.lecture.pic') }}</b> {{ libelleTrimestre(lecture.pic.trimestre) }} {{ f.formaterK(lecture.pic.montant) }} ·
         </template>
         <b>{{ t('budget.roadmap.lecture.moyenne') }}</b> {{ f.formaterK(lecture.moyenne) }} ·
-        <b>{{ t('budget.roadmap.lecture.engage_suivant', { annee: Number(partiesTrimestre(donnees.trimestres[0]?.trimestre ?? '2027-T1').annee) + 1 }) }}</b>
+        <b>{{ t('budget.roadmap.lecture.engage_suivant', { annee: lecture.anneeSuivante }) }}</b>
         {{ f.formaterMontantK(lecture.engageSuivant) }}.
         {{ t('budget.roadmap.lecture.par_trimestre', { detail: parTrimestre }) }}
       </p>

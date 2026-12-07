@@ -18,12 +18,12 @@ const f = useFormatBudget()
   >{{ f.formaterNombre(arrondi, 1) }}</b><small
     v-if="f.formaterNombre(besoin, 2) !== f.formaterNombre(arrondi, 2)"
     aria-hidden="true"
-  > {{ f.formaterNombre(besoin, 2) }}</small></span>
+  >{{ f.formaterNombre(besoin, 2) }}</small></span>
 </template>
 
 <style scoped>
 .etp-arrondi { position: relative; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .depasse { color: var(--texte-ecart); }
 .masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-small { color: var(--texte-secondaire); font-weight: 400; }
+small { margin-left: 0.3em; color: var(--texte-secondaire); font-weight: 400; }
 </style>

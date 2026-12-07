@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciceId, IniId, ObjetId, Result } from '@cadre/domaine'
 import {
-  arbitrerInitiatives, definirDemarrage, listerVersions, lireBandeauCampagne, ParametragePortefeuillesMemoire, prendreSnapshot,
+  arbitrerInitiatives, listerVersions, ParametragePortefeuillesMemoire,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
@@ -32,56 +32,6 @@ const initiative = async (m: Monde, id: string) => {
   if (!r.ok || r.valeur.type !== 'initiative') throw new Error(id)
   return r.valeur
 }
-
-describe('lireBandeauCampagne', () => {
-  it('synthèse arrondie : disponible, ferme, avec à placer, réserve, lignes par enveloppe', async () => {
-    const m = await jeu()
-    const b = ok(await lireBandeauCampagne(deps(m))({ exercice: EXE }))
-    expect(b.statut).toBe('ouvert')
-    expect(b.synthese).toMatchObject({ exercice: EXE, enveloppe: 7_200_000, reliquats: 100_000, disponible: 3_000_000, sommeEnveloppes: 900_000, reserve: 2_100_000 })
-    expect(b.synthese.ferme).toBe(Math.round(b.synthese.ferme))
-    expect(b.synthese.avecAPlacer).toBeGreaterThan(b.synthese.ferme)
-    expect(b.synthese.provisoire).toBe(b.synthese.avecAPlacer - b.synthese.ferme)
-    expect(b.synthese.portefeuilles.map((l) => l.portefeuille)).toEqual(expect.arrayContaining(['digital', 'data']))
-  })
-
-  it('compteur de modifications depuis le dernier snapshot, nom du snapshot, droit de le prendre', async () => {
-    const m = await jeu()
-    expect(ok(await lireBandeauCampagne(deps(m))({ exercice: EXE })).edition).toMatchObject({ dernierSnapshot: null, peutPrendre: true })
-    ok(await prendreSnapshot(deps(m))({ exercice: EXE, nom: 'Avant le comité' }))
-    m.horloge.avancer(60)
-    ok(await definirDemarrage(deps(m))({ id: 'INI-001' as IniId, demarrage: '2027-T2' }))
-    const e = ok(await lireBandeauCampagne(deps(m))({ exercice: EXE })).edition
-    expect(e.modifications).toBe(1)
-    expect(e.dernierSnapshot?.nom).toBe('Avant le comité')
-    const lecteur = await jeu(['lecteur'], 'l.martin')
-    expect(ok(await lireBandeauCampagne(deps(lecteur))({ exercice: EXE })).edition.peutPrendre).toBe(false)
-  })
-
-  it('exercice clos : statut clos, pas de snapshot', async () => {
-    const m = await jeu()
-    await m.poser(objets.exercice({ statut: 'clos' }))
-    const b = ok(await lireBandeauCampagne(deps(m))({ exercice: EXE }))
-    expect(b.statut).toBe('clos')
-    expect(b.edition.peutPrendre).toBe(false)
-  })
-
-  it('capacité : ETP servis seulement avec l\'extension Capacité active', async () => {
-    const m = await jeu()
-    expect(ok(await lireBandeauCampagne(deps(m))({ exercice: EXE })).synthese.capacite).toBeNull()
-    const avec = ok(await lireBandeauCampagne(deps(m, ['budget', 'capacite']))({ exercice: EXE })).synthese
-    expect(avec.capacite).toHaveLength(4)
-    expect(avec.capacite?.[0]?.capaciteEtp).toBe(5)
-    expect(avec.portefeuilles.find((l) => l.portefeuille === 'digital')?.capacite).toHaveLength(4)
-  })
-
-  it('refus : extension inactive, exercice inconnu, identifiant invalide', async () => {
-    const m = await jeu()
-    expect(await lireBandeauCampagne(deps(m, ['architecture']))({ exercice: EXE })).toEqual({ ok: false, erreur: { code: 'extension_inactive', extension: 'budget' } })
-    expect(await lireBandeauCampagne(deps(m))({ exercice: 'EXE-2030' })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: 'EXE-2030' } })
-    expect(await lireBandeauCampagne(deps(m))({ exercice: 'x' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
-  })
-})
 
 describe('arbitrerInitiatives', () => {
   const id = (...l: string[]) => l as IniId[]

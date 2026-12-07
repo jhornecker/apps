@@ -3,8 +3,8 @@ import { indexTrimestre, trimestreDepuisIndex } from '~/utils/trimestres'
 
 /**
  * Roadmap pendant la campagne (UX-E04-F09) : types des trois lectures (`GET /budget/exercices/:id/roadmap`, `roadmap-budget`, `roadmap-capacitaire`) et de la
- * proposition de lissage. Aucune règle : les montants, les ETP, les droits et les décalages viennent du serveur ; ici on range les blocs en rangées et on
- * traduit un geste (déplacer de n trimestres) en trimestre cible.
+ * proposition de lissage. Aucune règle : les montants, les ETP, les écarts, les dépassements et les décalages viennent du serveur ; ici on traduit un
+ * geste (déplacer de n trimestres) en trimestre cible.
  */
 
 export type BlocCampagneApi = {
@@ -48,6 +48,7 @@ export type LigneInfobulleApi = { initiative: string; titre: string; valeur: num
 export type GroupeInfobulleApi = { portefeuille: string | null; teinte: number; valeur: number; lignes: readonly LigneInfobulleApi[] }
 export type LigneGlobaleApi = { cle: 'run_induit' | 'accompagnement' | 'transverse'; code: string | null; valeur: number; compte: boolean; capacite: number | null; lignes: readonly LigneInfobulleApi[] }
 export type InfobulleTrimestreApi = {
+  /** `ecart` = total − référence (audit L11, M4) : positif au-delà du repère ou de la capacité. */
   total: number; reference: number | null; ecart: number | null; groupes: readonly GroupeInfobulleApi[]; global: readonly LigneGlobaleApi[]
   /** UX-E04-F18 (V18-5) : part des projetées (annuelle) ; nulle ailleurs. */
   projete: number | null
@@ -67,35 +68,31 @@ export type LigneTableauTrimestresApi = { portefeuille: string | null; enveloppe
 export type RoadmapBudgetApi = {
   exercice: string
   trimestres: readonly TrimestreBudgetApi[]
-  repere: number | null
   /** Repère de chaque trimestre de l'horizon (base + reliquats du trimestre), nul hors exercice ou sans base. */
   reperes: readonly (number | null)[]
   campagne: CampagneRoadmapApi | null
   tableauTrimestres: { portefeuilles: readonly LigneTableauTrimestresApi[]; total: LigneTableauTrimestresApi }
-  lecture: { pic: { trimestre: string; montant: number } | null; moyenne: number; engageSuivant: number }
+  /** `engageSuivant` : report des seules retenues sur l'exercice suivant (`anneeSuivante`), sans projetées ni run. */
+  lecture: { pic: { trimestre: string; montant: number } | null; moyenne: number; engageSuivant: number; anneeSuivante: number }
   legende: readonly EntreeLegendeApi[]
-  indicateurs: { budgetProjets: number | null; projete: number; ecart: number | null; runInduit: number; engageSuivant: number }
-  tableau: readonly { portefeuille: string | null; nature: 'nouvelles' | 'reliquats'; parTrimestre: readonly number[]; total: number; enveloppe: number | null; ecart: number | null }[]
-  suivant: {
-    engages: readonly { initiative: string; titre: string; nature: 'engage_reconduit' | 'reste_a_faire_projete'; montant: number }[]
-    runBasculant: readonly { initiative: string; titre: string; nature: string; montantAnnuel: number }[]
-  }
-  capexOpex: { capex: number; opex: number; interne: number; externe: number; accompagnement: number; run: number }
 }
 
-export type StatsChargeApi = {
-  moyenne: number; pic: number; ratioPicMoyenne: number; trimestresAuDessus: number; plusForteMontee: number; plusForteDescente: number
-  etpTemporaires: number; coutDuPic: number; pente: number; tendance: 'croissance' | 'decroissance' | 'stable'; conseil: 'recrutement' | 'renfort_temporaire' | 'absorbable'
-}
 export type SerieChargeApi = {
   portefeuille: string | null
   capaciteEtp: number | null
-  trimestres: readonly { trimestre: string; besoin: number; arrondi: number; depasse: boolean; variation: 'montee' | 'descente' | null }[]
-  stats: StatsChargeApi
+  /**
+   * `excedent` : arrondi − capacité (nul sans capacité) ; annuelle : `besoin` ne compte que les retenues, `projete` les projetées (nul ailleurs) et
+   * `depasseAvecProjetees` dit si l'arrondi de besoin + projetées dépasse la capacité (audit L11, M2).
+   */
+  trimestres: readonly {
+    trimestre: string; besoin: number; arrondi: number; depasse: boolean; excedent: number | null; projete: number | null; depasseAvecProjetees: boolean
+    variation: 'montee' | 'descente' | null
+  }[]
+  /** Seul le pic sert à l'écran (proposition de lissage) ; le serveur sert les autres statistiques pour l'écran Capacitaire du Roadmap. */
+  stats: { pic: number }
 }
 export type RoadmapCapacitaireApi = {
   exercice: string
-  selection: string | null
   series: readonly SerieChargeApi[]
   barres: readonly { trimestre: string; segments: readonly SegmentTrimestreApi[]; infobulle: InfobulleTrimestreApi }[]
   legende: readonly EntreeLegendeApi[]
@@ -105,7 +102,7 @@ export type RoadmapCapacitaireApi = {
   plafondMonteePct: number
   droits: { lisser: boolean }
   campagne: CampagneRoadmapApi | null
-  lecture: { pic: { trimestre: string; besoin: number } | null; moyenne: number; engageSuivant: number }
+  lecture: { pic: { trimestre: string; besoin: number } | null; moyenne: number; engageSuivant: number; anneeSuivante: number }
 }
 
 export type DecalageApi = { initiative: string; de: string; a: string }
@@ -118,26 +115,6 @@ export type PropositionLissageApi = {
 }
 export type ResultatProposerLissageApi = { proposition: PropositionLissageApi; empreintes: Readonly<Record<string, string>>; commentaire: string | null; genereParAssistant: boolean }
 
-/**
- * Range des blocs en rangées sans chevauchement (mise en page seule, dans l'ordre reçu) : un bloc va sur la première rangée dont le dernier bloc se termine avant sa colonne.
- * Rend la rangée (0, 1, …) de chaque initiative.
- */
-export const rangerBlocs = (blocs: readonly Pick<BlocCampagneApi, 'initiative' | 'colonne' | 'etendue'>[]): ReadonlyMap<string, number> => {
-  const fins: number[] = []
-  const rangees = new Map<string, number>()
-  for (const b of blocs) {
-    let r = fins.findIndex((fin) => fin < b.colonne)
-    if (r < 0) {
-      r = fins.length
-      fins.push(0)
-    }
-    fins[r] = b.colonne + b.etendue - 1
-    rangees.set(b.initiative, r)
-  }
-  return rangees
-}
-export const nombreDeRangees = (rangees: ReadonlyMap<string, number>): number => Math.max(0, ...[...rangees.values()].map((r) => r + 1))
-
 /** Trimestre cible d'un déplacement de `ecart` trimestres ; `null` s'il sort de l'horizon reçu (aucun dépôt hors de la piste). */
 export const trimestreCible = (horizon: readonly string[], debut: string, ecart: number): string | null => {
   const premier = horizon[0]
@@ -149,13 +126,7 @@ export const trimestreCible = (horizon: readonly string[], debut: string, ecart:
 }
 
 /** Paramètre `campagne` des trois lectures (F18, V18-1) : vide sans campagne. */
-export const requeteCampagne = (campagne: string | null, autres: Readonly<Record<string, string | null>> = {}): string => {
-  const p = new URLSearchParams()
-  for (const [k, v] of Object.entries(autres)) if (v !== null) p.set(k, v)
-  if (campagne !== null) p.set('campagne', campagne)
-  const q = p.toString()
-  return q === '' ? '' : `?${q}`
-}
+export const requeteCampagne = (campagne: string | null): string => (campagne === null ? '' : `?${new URLSearchParams({ campagne }).toString()}`)
 
 /**
  * Segments du serveur vers ceux du graphique : un portefeuille, ses reliquats (hachurés) et ses projetées (clair, F18) partagent la teinte et le groupe du tableau équivalent.
