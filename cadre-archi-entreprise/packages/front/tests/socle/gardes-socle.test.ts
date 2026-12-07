@@ -30,8 +30,6 @@ const TABLEAUX_NATIFS_ADMIS = [
   // Tableaux à mise en page propre, chacun pour une raison précise :
   // - HistoriqueExercice : lignes repliables par snapshot (ligne de synthèse avec bouton Déplier, lignes de détail, repères en cellule pleine largeur) et colonnes avant/après alignées à droite ;
   'components/budget/HistoriqueExercice.vue',
-  // - TableauClassement : rangs et colonnes calculées par le serveur, comparaison avant/après ;
-  'components/priorisation/TableauClassement.vue',
   // Propositions de l'assistant sur une transcription : lignes à cocher et à corriger sur place.
   'components/fiches/CarteTranscription.vue',
   'components/fiches/PropositionsTranscription.vue',

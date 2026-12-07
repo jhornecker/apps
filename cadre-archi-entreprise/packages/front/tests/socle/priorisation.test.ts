@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import { creerI18n } from '~/i18n/options'
-import { decalerDansListe, ECHELLE_TAILLE, ECHELLE_VALEUR, echelleNote, PRIORITES } from '~/utils/priorisation'
+import { ECHELLE_TAILLE, ECHELLE_VALEUR, echelleNote, PRIORITES } from '~/utils/priorisation'
 
 const i18n = creerI18n()
 
@@ -15,23 +15,14 @@ describe('PastillePriorite (L4-E05)', () => {
       expect(w.html()).not.toMatch(/#[0-9a-f]{3,6}/i)
     }
   })
-  it('le rang d\'une P1 est dans l\'infobulle et le libellé d\'accessibilité, pas dans la pastille', () => {
-    const w = mount(PastillePriorite, { props: { priorite: 'p1', rang: 2 }, global: { plugins: [i18n] } })
-    expect(w.text()).toBe('P1')
-    expect(w.attributes('title')).toBe('P1, rang 2')
-    expect(w.attributes('aria-label')).toBe('P1, rang 2')
-    expect(mount(PastillePriorite, { props: { priorite: 'p1' }, global: { plugins: [i18n] } }).attributes('title')).toBe('Priorité 1')
+  it('l\'infobulle et le libellé d\'accessibilité portent la priorité en toutes lettres', () => {
+    const w = mount(PastillePriorite, { props: { priorite: 'p1' }, global: { plugins: [i18n] } })
+    expect(w.attributes('title')).toBe('Priorité 1')
+    expect(w.attributes('aria-label')).toBe('Priorité 1')
   })
 })
 
-describe('aides de classement (alternative clavier au glisser-déplacer)', () => {
-  it('monter et descendre d\'un cran ; hors limites, la liste est rendue telle quelle', () => {
-    expect(decalerDansListe(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c'])
-    expect(decalerDansListe(['a', 'b', 'c'], 1, 1)).toEqual(['a', 'c', 'b'])
-    expect(decalerDansListe(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c'])
-    expect(decalerDansListe(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c'])
-    expect(decalerDansListe(['a', 'b', 'c'], 5, 1)).toEqual(['a', 'b', 'c'])
-  })
+describe('échelles des notes WSJF', () => {
   it('les échelles sont celles du serveur : 1 à 5 pour le coût du retard, 1, 2, 3, 5, 8 pour la taille (UX-E08-F01)', () => {
     expect(ECHELLE_VALEUR).toEqual([1, 2, 3, 4, 5])
     expect(ECHELLE_TAILLE).toEqual([1, 2, 3, 5, 8])

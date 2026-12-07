@@ -125,9 +125,7 @@
     "portefeuille": "Portefeuille",
     "dateSouhaitee": "Date souhaitée",
     "dureeTrimestres": "Taille (trimestres)",
-    "rang": "Rang parmi les P1",
     "prioriteAvant": "Priorité précédente",
-    "rangAvant": "Rang précédent",
     "taille": "Taille",
     "chargeJh": "Charge (j/h)",
     "confiance": "Confiance",
@@ -172,8 +170,6 @@
     "sortant_sert_capacite": "Capacités servies",
     "entrant_sert_application": "Applications qui la servent",
     "entrant_vise_enjeu": "Enjeux qui la visent",
-    "sortant_priorise": "Classement proposé",
-    "entrant_priorise_decision": "Décisions de priorisation",
     "entrant_utilise_application": "Applications qui l'utilisent"
   },
   "cite_par": {

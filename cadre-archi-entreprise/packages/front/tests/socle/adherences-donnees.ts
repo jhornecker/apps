@@ -15,9 +15,9 @@ export const adh = (surcharge: Partial<AdherenceApi> = {}): AdherenceApi => ({
 export const matrice = (surcharge: Partial<MatriceAdherencesApi> = {}): MatriceAdherencesApi => ({
   seuil: 4, assistantActif: true, total: 3, filtreObligatoire: false, limite: 150, portefeuilles: ['digital', 'finance'], origines: ['metier'],
   initiatives: [
-    { id: 'INI-001', titre: 'Portail', statut: 'en_instruction', portefeuille: 'digital', origine: 'metier', priorite: 'p3', rang: null, periode: { debut: '2027-T1', fin: '2027-T2' }, scoreCumule: 4, lots: [{ id: 'INI-001-L1', titre: 'Socle', statut: 'a_planifier' }, { id: 'INI-001-L2', titre: 'Abandonné', statut: 'abandonne' }] },
-    { id: 'INI-003', titre: 'Data', statut: 'en_instruction', portefeuille: 'digital', origine: 'metier', priorite: 'p3', rang: null, periode: null, scoreCumule: 0, lots: [] },
-    { id: 'INI-002', titre: 'ERP', statut: 'en_instruction', portefeuille: 'finance', origine: 'metier', priorite: 'p3', rang: null, periode: { debut: '2028-T1', fin: '2028-T1' }, scoreCumule: 4, lots: [] },
+    { id: 'INI-001', titre: 'Portail', statut: 'en_instruction', portefeuille: 'digital', origine: 'metier', priorite: 'p3', periode: { debut: '2027-T1', fin: '2027-T2' }, scoreCumule: 4, lots: [{ id: 'INI-001-L1', titre: 'Socle', statut: 'a_planifier' }, { id: 'INI-001-L2', titre: 'Abandonné', statut: 'abandonne' }] },
+    { id: 'INI-003', titre: 'Data', statut: 'en_instruction', portefeuille: 'digital', origine: 'metier', priorite: 'p3', periode: null, scoreCumule: 0, lots: [] },
+    { id: 'INI-002', titre: 'ERP', statut: 'en_instruction', portefeuille: 'finance', origine: 'metier', priorite: 'p3', periode: { debut: '2028-T1', fin: '2028-T1' }, scoreCumule: 4, lots: [] },
   ],
   adherences: [adh()],
   dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: 'INI-001-L1', cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'non_tenue', nonTenue: true, conflitPriorite: false }],

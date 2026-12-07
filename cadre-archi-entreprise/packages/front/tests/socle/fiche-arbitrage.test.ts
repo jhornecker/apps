@@ -18,7 +18,7 @@ const libelle = (c: string): string => LIBELLES_PORTEFEUILLES[c] ?? c
 const fiche = (droits: Partial<FicheArbitrageApi['droits']> = {}, arbitrage: Partial<FicheArbitrageApi['arbitrage']> = {}): FicheArbitrageApi => ({
   initiative: 'INI-009', titre: 'Plateforme de données', portefeuille: 'digital', exercice: 'EXE-2027', budget: montantsIni012(),
   arbitrage: {
-    reliquat: false, retenue: true, priorite: 'p1', rang: null, statutBudget: 'qualifiee', demarrage: '2027-T1', souhaite: null, dureeReference: 4, dureeEffective: 5, etalee: true,
+    reliquat: false, retenue: true, priorite: 'p1', statutBudget: 'qualifiee', demarrage: '2027-T1', souhaite: null, dureeReference: 4, dureeEffective: 5, etalee: true,
     buildExercice: 584 * K, buildNominalExercice: 730 * K, plafondBuildExercice: 730 * K, report: 146 * K, ajuste: false, annotation: 'Étalé à la demande du DSI',
     alertes: ['dependance_non_tenue'], dependancesNonTenues: ['INI-001'], ...arbitrage,
   },

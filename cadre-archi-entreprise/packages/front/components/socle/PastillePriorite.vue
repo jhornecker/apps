@@ -2,21 +2,17 @@
 import { useI18n } from 'vue-i18n'
 import type { PrioriteApi } from '~/utils/priorisation'
 
-/**
- * Pastille de priorité (P1, P2, P3) : couleurs par variables de thème (`--priorite-N`), libellé de vue-i18n. Le rang, s'il existe, est
- * dans l'infobulle et le libellé d'accessibilité, jamais dans la pastille (la maquette n'affiche que P1, P2, P3).
- */
-const props = defineProps<{ priorite: PrioriteApi; rang?: number | null }>()
+/** Pastille de priorité (P1, P2, P3) : couleurs par variables de thème (`--priorite-N`), libellé de vue-i18n. */
+defineProps<{ priorite: PrioriteApi }>()
 const { t } = useI18n()
-const titre = (): string => (props.priorite === 'p1' && props.rang != null ? t('priorisation.pastille_rang', { priorite: t(`priorisation.court.${props.priorite}`), rang: props.rang }) : t(`priorisation.priorite.${props.priorite}`))
 </script>
 
 <template>
   <span
     class="priorite"
     :class="`priorite--${priorite}`"
-    :title="titre()"
-    :aria-label="titre()"
+    :title="t(`priorisation.priorite.${priorite}`)"
+    :aria-label="t(`priorisation.priorite.${priorite}`)"
     role="img"
   >{{ t(`priorisation.court.${priorite}`) }}</span>
 </template>
