@@ -1,5 +1,5 @@
-import { indexDe, trimestreDe, type Trimestre } from './consolidation.ts'
-import { trimestreDeDate } from './scenarios.ts'
+import { indexDe, trimestreDe, trimestreDeDate, type Trimestre } from './consolidation.ts'
+import type { Fenetre } from './fenetre.ts'
 import type { DateIso } from './temps.ts'
 
 /**
@@ -8,23 +8,7 @@ import type { DateIso } from './temps.ts'
  * vient d'ici (spec-roadmap : « jamais par le LLM »). Rien ne bloque : un écart devient un insight ou une alerte.
  */
 
-/** La timeline couvre 24 mois : 8 trimestres, de janvier de l'année de départ à décembre de l'année suivante. */
-export const NB_TRIMESTRES_FENETRE = 8
 export const NB_MOIS_FENETRE = 24
-
-export type Fenetre = { readonly annee: number; readonly trimestres: readonly Trimestre[] }
-
-/** Fenêtre de 24 mois à partir de janvier de `annee`. */
-export const fenetreDe = (annee: number): Fenetre => ({
-  annee,
-  trimestres: Array.from({ length: NB_TRIMESTRES_FENETRE }, (_, i) => trimestreDe(annee * 4 + i)),
-})
-
-/** Année de départ par défaut : celle du premier trimestre placé, à défaut l'année du jour. */
-export const anneeDeDepart = (debuts: readonly Trimestre[], aujourdhui: DateIso): number => {
-  const premier = debuts.map(indexDe).sort((a, b) => a - b)[0]
-  return premier === undefined ? Number(aujourdhui.slice(0, 4)) : Math.floor(premier / 4)
-}
 
 /** Un bloc placé : une durée en trimestres à partir d'un début. `cle` identifie le bloc (lot ou initiative). */
 export type BlocTemps = { readonly cle: string; readonly debut: Trimestre; readonly duree: number }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alertesLot, decalerDemarrage, equipesSuggerees, EquipeLot, IniId, LotInitiative, lotsAvantDemarrage, placementsDeInitiative, precedentsDesLots, placementsDesInitiatives, sansDatesVides,
+  alertesLot, decalerDemarrage, DUREE_PAR_DEFAUT, periodeEstimee, equipesSuggerees, EquipeLot, IniId, LotInitiative, lotsAvantDemarrage, placementsDeInitiative, precedentsDesLots, placementsDesInitiatives, sansDatesVides,
   type InitiativeDatee,
 } from '../src/index.ts'
 
@@ -126,5 +126,18 @@ describe('precedentsDesLots (RG-OLO-03)', () => {
   })
   it('initiative sans lot : aucune entrée', () => {
     expect(precedentsDesLots(ini({ demarrage: '2027-T1' }))).toEqual({})
+  })
+})
+
+describe('periodeEstimee : projet non daté (déplacée de scenarios.ts, UX-E12-L3)', () => {
+  const b = { dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots: [lot(1, { dureeTrimestres: 1 }), lot(2)] }
+  it('un lot, l\'initiative entière, ou un seul bloc sans lot', () => {
+    expect(DUREE_PAR_DEFAUT).toBe(1)
+    expect(periodeEstimee(b, 'INI-009-L2', '2026-12-01')).toEqual({ debut: '2027-T2', fin: '2027-T2' })
+    expect(periodeEstimee(b, 'INI-009', '2026-12-01')).toEqual({ debut: '2027-T1', fin: '2027-T2' })
+    expect(periodeEstimee({ dateSouhaitee: null, dureeTrimestres: 3, lots: [] }, 'INI-009', '2026-12-01')).toEqual({ debut: '2026-T4', fin: '2027-T2' })
+  })
+  it('un format de date souhaitée inconnu retombe sur le trimestre du jour', () => {
+    expect(periodeEstimee({ dateSouhaitee: 'bientôt', dureeTrimestres: null, lots: [] }, 'INI-009', '2026-12-01')).toEqual({ debut: '2026-T4', fin: '2026-T4' })
   })
 })

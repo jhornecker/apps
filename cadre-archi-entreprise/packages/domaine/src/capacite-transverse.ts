@@ -1,5 +1,5 @@
 import { arrondi2, type EquipeTransverse, type SurchargeTransverse } from './capacite.ts'
-import { indexDe, trimestreDe, type Placement, type Trimestre } from './consolidation.ts'
+import { indexDe, type Placement, type Trimestre } from './consolidation.ts'
 
 // Équipes transverses (L5-E01-F06, RG-TRV-03 et 04) : le besoin d'une équipe est calculé par trimestre à partir de la complexité
 // **validée** (pourcentage de la charge, ou forfait en jours réparti uniformément sur sa période). Aucune règle d'engagement minimum :
@@ -144,7 +144,4 @@ export const calculerTransverse = (e: EntreeTransverse): VueTransverse => {
     insights: insights.toSorted((a, b) => indexDe(a.trimestre) - indexDe(b.trimestre) || comparer(a.equipe, b.equipe)),
   }
 }
-
-/** Trimestres consécutifs. */
-export const trimestresDepuis = (debut: Trimestre, nombre: number): readonly Trimestre[] => Array.from({ length: nombre }, (_, i) => trimestreDe(indexDe(debut) + i))
 

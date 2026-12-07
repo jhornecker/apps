@@ -1,5 +1,6 @@
 import type { IniId, ScnId, DecisionId } from './id.ts'
-import { indexDe, periodeDe, trimestreDe, type Periode, type Placement, type Trimestre } from './consolidation.ts'
+import { indexDe, periodeDe, trimestreDe, trimestreDeDate, type Placement, type Trimestre } from './consolidation.ts'
+import { DUREE_PAR_DEFAUT } from './lots-dates.ts'
 import { statutLotImplicite, type LotInitiative } from './lots.ts'
 import type { CleLot, PlacementScenario, Scenario, StatutScenario } from './objets/scenario.ts'
 import { err, ok, type Result } from './result.ts'
@@ -18,9 +19,6 @@ export type InitiativeScenario = {
   readonly demarrage?: Trimestre | null | undefined
   readonly lots: readonly (Pick<LotInitiative, 'id' | 'statut' | 'titre'> & { readonly dureeTrimestres?: number | null | undefined; readonly demarrage?: Trimestre | null | undefined })[]
 }
-
-/** Durée d'un lot sans taille propre : un trimestre. Sans lot, l'initiative (lot implicite) garde sa propre taille ; avec des lots, sa taille est leur somme. */
-export const DUREE_PAR_DEFAUT = 1
 
 // --- Lots placables (le « bac » est ce qui n'est pas encore placé) ---
 
@@ -92,9 +90,6 @@ export const erreursScenario = (scenario: Pick<Scenario, 'id' | 'placements'>): 
 export const ALERTES_SCENARIO = ['lot_inconnu', 'lot_hors_portefeuille', 'lot_abandonne', 'hors_horizon'] as const
 export type CodeAlerteScenario = (typeof ALERTES_SCENARIO)[number]
 export type AlerteScenario = { readonly code: CodeAlerteScenario; readonly lot: string }
-
-/** Trimestre d'une date ISO (`2026-11-30` → `2026-T4`). */
-export const trimestreDeDate = (date: DateIso): Trimestre => `${date.slice(0, 4)}-T${String(Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1)}`
 
 /**
  * Alertes d'un scénario, calculées à la lecture, jamais stockées ni bloquantes (« rien ne bloque une saisie ») :
@@ -192,25 +187,3 @@ export const lotDeInitiative = (lot: string, initiative: IniId): boolean => lot 
 
 /** ID de la référence migrée d'un portefeuille : `ma_dsi` → `SCN-MA-DSI-REF`. */
 export const idScenarioReference = (portefeuille: string): string => `SCN-${portefeuille.toUpperCase().replaceAll('_', '-')}-REF`
-
-/**
- * Période estimée d'un projet qu'aucun scénario ne place : ses lots se suivent à partir de sa date souhaitée (à défaut le trimestre du
- * jour), chacun pour sa durée (un trimestre sans taille). Pour un lot, la sienne ; pour l'initiative entière, son enveloppe ; sans lot,
- * un seul bloc de la taille de l'initiative. Même règle que `placementsSouhaites`, appliquée sans scénario : indicative, jamais un engagement.
- */
-export const periodeEstimee = (ini: Pick<InitiativeScenario, 'dateSouhaitee' | 'dureeTrimestres' | 'lots'>, cle: string, aujourdhui: DateIso): Periode | null => {
-  const depart = ini.dateSouhaitee !== null && DateSouhaitee.safeParse(ini.dateSouhaitee).success ? indexDe(ini.dateSouhaitee as Trimestre) : indexDe(trimestreDeDate(aujourdhui))
-  if (ini.lots.length === 0) return { debut: trimestreDe(depart), fin: trimestreDe(depart + (ini.dureeTrimestres ?? DUREE_PAR_DEFAUT) - 1) }
-  let courant = depart
-  const sequence = ini.lots.map((l) => {
-    const duree = l.dureeTrimestres ?? DUREE_PAR_DEFAUT
-    const p = { id: l.id as string, debut: courant, fin: courant + duree - 1 }
-    courant += duree
-    return p
-  })
-  const lot = sequence.find((l) => l.id === cle)
-  if (lot !== undefined) return { debut: trimestreDe(lot.debut), fin: trimestreDe(lot.fin) }
-  const premier = sequence[0]
-  const dernier = sequence.at(-1)
-  return premier === undefined || dernier === undefined ? null : { debut: trimestreDe(premier.debut), fin: trimestreDe(dernier.fin) }
-}

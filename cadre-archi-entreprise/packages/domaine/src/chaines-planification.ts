@@ -1,5 +1,6 @@
 import { indexDe, trimestreDe, type NiveauAlerte, type Trimestre } from './consolidation.ts'
-import { rangerBlocs, type Chevauchement, type Fenetre, type Insight, occupationParTrimestre } from './planification.ts'
+import type { Fenetre } from './fenetre.ts'
+import { rangerBlocs, type Chevauchement, type Insight, occupationParTrimestre } from './planification.ts'
 
 /**
  * Vue dépendances de la planification (L4-E04-F02) : fonctions **pures** qui rangent les lots d'un scénario en **chaînes** (une ligne
