@@ -119,7 +119,8 @@ describe('use cases d\'historique', () => {
       const { depot, index, horloge } = await monde2()
       const ref = (await depot.versions('INI-001' as never))[0]?.ref ?? ''
       const c = await comparerVersions({ depot, ...securite })({ id: 'INI-001' as never, refA: ref, refB: COURANTE })
-      expect(c.ok && c.valeur.champs.map((x) => x.champ)).toEqual([])
+      // Le démarrage (UX-E12-F01) n'est plus une clé budget : la comparaison le montre, avec ou sans l'extension.
+      expect(c.ok && c.valeur.champs.map((x) => x.champ)).toEqual(['demarrage'])
       const r = await restaurerVersion({ depot, index, horloge, ...securite })({ id: 'INI-001' as never, ref })
       expect(r.ok && r.valeur.type === 'initiative' && [r.valeur.statutBudget, r.valeur.sousEnveloppes, r.valeur.demarrage]).toEqual([null, [], null])
     })

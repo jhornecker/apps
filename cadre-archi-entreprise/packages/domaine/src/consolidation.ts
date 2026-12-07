@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import type { IniId } from './id.ts'
+import { indexDe, trimestreDe, Trimestre } from './temps.ts'
 import { statutLotImplicite, type LotInitiative, type StatutLot } from './lots.ts'
 
-/** Trimestre `AAAA-Tn` : l'unité de planification (le paramétrage ne connaît que le trimestre). */
-export const Trimestre = z.string().regex(/^\d{4}-T[1-4]$/)
-export type Trimestre = z.infer<typeof Trimestre>
+// `Trimestre`, `indexDe` et `trimestreDe` vivent dans `temps.ts` (UX-E12-L1 : `lots.ts` en a besoin, sans cycle) et sont réexportés ici.
+export { Trimestre, indexDe, trimestreDe } from './temps.ts'
 
 /** Placement d'un lot dans le scénario affiché : début et durée en trimestres (spec, « Scénario, composition, cliché »). */
 export const Placement = z.strictObject({ debut: Trimestre, duree: z.number().int().min(1).max(40) })
@@ -12,8 +12,6 @@ export type Placement = z.infer<typeof Placement>
 
 export type Periode = { readonly debut: Trimestre; readonly fin: Trimestre }
 
-export const indexDe = (t: Trimestre): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
-export const trimestreDe = (i: number): Trimestre => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
 
 /** Dernier trimestre occupé par un placement (inclus) : un placement d'un trimestre finit le trimestre où il commence. */
 /** Plus petite période qui contient toutes les périodes données (`null` si aucune). */

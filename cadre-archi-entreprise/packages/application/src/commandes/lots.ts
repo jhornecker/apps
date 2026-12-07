@@ -101,7 +101,7 @@ export const ajouterLotSousVerrou = async (
   let attribue: LotIniId | undefined
   const ecrit = await modifierLotsSousVerrou(deps, utilisateur, id, (i) => {
     const lot: LotInitiative = {
-      id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, dureeTrimestres: null, liens: [...(saisie.liens ?? [])], taille: null, chargeJh: null, confiance: null, livreLe: null,
+      id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, dureeTrimestres: null, liens: [...(saisie.liens ?? [])], taille: null, chargeJh: null, confiance: null, livreLe: null, demarrage: null, equipe: null,
     }
     attribue = lot.id
     return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 })

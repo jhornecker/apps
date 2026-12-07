@@ -150,3 +150,31 @@ describe('ParametrageNotationFichiers', () => {
     expect(await new ParametrageNotationFichiers(racine).lire()).toEqual({ seuils: SEUILS_NOTATION_PAR_DEFAUT, source: 'defaut', erreur: 'fichier_illisible', modifications: [] })
   })
 })
+
+describe('UX-E12-L1 : dates de l\'initiative et de ses lots', () => {
+  const communsIni = { ...communs, id: 'INI-014', type: 'initiative', statut: 'en_realisation', categorie: 'evolution', compteurLots: 2 }
+  const lots = [{ id: 'INI-014-L1', titre: 'Lot 1', statut: 'a_planifier' }, { id: 'INI-014-L2', titre: 'Lot 2', statut: 'a_planifier' }]
+
+  it('clés nulles omises : un fichier d\'avant est relu puis réécrit à l\'identique', () => {
+    const ini = Objet.parse({ ...communsIni, lots })
+    const texte = serialiser(ini)
+    for (const cle of ['demarrage', 'equipe']) expect(texte).not.toContain(cle)
+    const relu = analyser(texte)
+    expect(relu).toEqual({ ok: true, valeur: ini })
+    expect(relu.ok && serialiser(relu.valeur)).toBe(texte)
+  })
+
+  it('dates et équipe renseignées : écrites en snake_case et relues', () => {
+    const ini = Objet.parse({ ...communsIni, demarrage: '2027-T2', lots: [{ ...lots[0], demarrage: '2027-T1', equipe: 'Squad Paiement' }, lots[1]] })
+    const texte = serialiser(ini)
+    expect(texte).toContain('demarrage: 2027-T2')
+    expect(texte).toContain('demarrage: 2027-T1')
+    expect(texte).toContain('equipe: Squad Paiement')
+    expect(texte.match(/demarrage/g)).toHaveLength(2)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: ini })
+  })
+
+  it('sans l\'extension Budget, le démarrage reste écrit (plus une clé budget)', () => {
+    expect(serialiser(Objet.parse({ ...communsIni, demarrage: '2027-T2' }))).toContain('demarrage: 2027-T2')
+  })
+})

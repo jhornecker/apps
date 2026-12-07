@@ -153,8 +153,8 @@ describe('initiative et clés budget', () => {
     expect(SousEnveloppe.parse({ montant: 10 })).toEqual({ libelle: null, montant: 10, nature: 'capex', source: 'interne' })
   })
 
-  it('les dix clés sont exactement celles du schéma (UX-E04-F12 : campagneRetenue ; F14 : resteAFaire)', () => {
-    expect([...CLES_BUDGET_INITIATIVE].sort()).toEqual(['annotationArbitrage', 'campagneRetenue', 'coutTotalAlloue', 'demarrage', 'etalement', 'resteAFaire', 'run', 'sousEnveloppes', 'statutBudget', 'transversesPct'])
+  it('les neuf clés sont exactement celles du schéma (UX-E04-F12 : campagneRetenue ; F14 : resteAFaire ; UX-E12-F01 : demarrage en sort)', () => {
+    expect([...CLES_BUDGET_INITIATIVE].sort()).toEqual(['annotationArbitrage', 'campagneRetenue', 'coutTotalAlloue', 'etalement', 'resteAFaire', 'run', 'sousEnveloppes', 'statutBudget', 'transversesPct'])
     const cles = Object.keys(Initiative.shape)
     for (const c of CLES_BUDGET_INITIATIVE) expect(cles).toContain(c)
   })

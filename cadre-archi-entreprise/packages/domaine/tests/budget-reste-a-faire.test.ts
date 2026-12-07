@@ -225,7 +225,7 @@ describe('stockage et historique', () => {
   })
   it('clé masquée avec l’extension, résumée par son arrêt', () => {
     expect(CLES_BUDGET_INITIATIVE).toContain('resteAFaire')
-    expect(CLES_BUDGET_INITIATIVE).toHaveLength(10)
+    expect(CLES_BUDGET_INITIATIVE).toHaveLength(9)
     expect(resumerValeur('resteAFaire', { arrete: '2027-T2', passe: [] })).toBe('2027-T2')
     expect(resumerValeur('resteAFaire', null)).toBeNull()
   })

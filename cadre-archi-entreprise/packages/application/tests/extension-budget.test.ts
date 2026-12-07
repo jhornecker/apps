@@ -17,7 +17,8 @@ describe('extension Budget (UX-E04)', () => {
 
   it('retire les champs budget des champs modifiables quand elle est inactive', () => {
     const champs = ['titre', 'demarrage', 'statutBudget', 'corps']
-    expect(champsSansBudgetInactive({}, champs)).toEqual(['titre', 'corps'])
+    // UX-E12-F01 : le démarrage n'est plus une clé budget, il reste modifiable sans l'extension.
+    expect(champsSansBudgetInactive({}, champs)).toEqual(['titre', 'demarrage', 'corps'])
     expect(champsSansBudgetInactive({ extensions: ['budget'] }, champs)).toEqual(champs)
   })
 
