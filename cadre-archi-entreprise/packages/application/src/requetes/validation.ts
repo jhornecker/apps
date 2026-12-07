@@ -1,5 +1,5 @@
 import {
-  alertesValidation, attendusDerives, err, etatPorte, maturiteChiffrage, NIVEAU_ALERTE_VALIDATION, ok, placementsParLot, porteBAtteinte, porteFranchie, scoreAttendus, statutAttendu,
+  alertesValidation, attendusDerives, err, niveauValeur, etatPorte, maturiteChiffrage, NIVEAU_ALERTE_VALIDATION, ok, placementsParLot, porteBAtteinte, porteFranchie, scoreAttendus, statutAttendu,
   CODES_PORTE, type AlerteValidation, type CodePorte, type DecisionId, type EtatPorte, type IniId, type InstanceId, type IssuePorte, type MaturiteChiffrage, type NiveauAlerteValidation,
   type AlerteDependance, type SyntheseGouvernance, syntheseGouvernance, type Result, type ScoreAttendus, type StatutAttendu, type TypeInstance, type AvisArchitecture, type ValidationInitiative, type DateIso,
 } from '@cadre/domaine'
@@ -64,6 +64,8 @@ export type ValidationVue = {
   readonly alertes: readonly AlerteValidationVue[]
   /** Météo de la gouvernance (prochaine échéance, avancement des attendus, alertes), calculée par le domaine à la date de l'horloge. */
   readonly gouvernance: SyntheseGouvernance
+  /** Détail de l'attendu `valeur_declaree` de la porte B (UX-E08-F02, RG-VPB-05) : valeur sur 5 (au dixième), notes comptées, valeur attendue décrite. */
+  readonly valeurDeclaree: { readonly valeur: number | null; readonly comptees: number; readonly total: number; readonly decrite: boolean }
 }
 
 /**
@@ -113,6 +115,7 @@ export const lireValidation =
     const param = await parametrageValidation(deps)
     const aujourdhui = deps.horloge.aujourdhui()
     const derives = attendusDerives(ini)
+    const notesValeur = niveauValeur(ini.wsjf)
     const decisions = (await tousVisibles(deps, 'decision')).filter((d) => d.liens.some((l) => (l.type === 'franchit' || l.type === 'avis_sur') && l.cible === ini.id))
     const seances = (await tous(deps.index, 'instance')).filter((s) => s.statut === 'planifiee' && s.date >= aujourdhui)
     const elu = ini.portefeuille === null ? undefined : (await tous(deps.index, 'scenario', 'elu')).find((s) => s.portefeuille === ini.portefeuille)
@@ -186,5 +189,6 @@ export const lireValidation =
       portes,
       alertes: alertesVue,
       gouvernance: syntheseGouvernance({ parcours, portes: portes.map((p) => ({ code: p.code, etat: p.etat, prevue: p.prevue, pourcent: p.score.pourcent })), alertes: alertesVue }, aujourdhui),
+      valeurDeclaree: { valeur: notesValeur.valeur, comptees: notesValeur.comptees, total: notesValeur.total, decrite: ini.valeur.valeurAttendue !== null },
     })
   }

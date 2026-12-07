@@ -52,5 +52,5 @@ En tant que membre du comité DSI, je veux voir à la porte B si la valeur de l'
 ## Questions
 
 1. ~~Obligatoire ou non~~ **Tranché (porteur, V4)** : jamais obligatoire, attendu de la porte B.
-2. **Paramétrage déjà enregistré** : défaut proposé, à confirmer : un fichier de paramétrage qui liste déjà ses propres attendus de porte B n'est pas modifié (pas de migration du paramétrage) ; l'architecte ajoute `valeur_declaree` dans Paramétrage. Les déploiements sur les défauts le reçoivent d'office.
-3. **« Partiel compte pour moitié »** (texte de la maquette, écran 2) : défaut proposé, à confirmer : on garde la règle existante du score (seuls les attendus fournis comptent), commune à tous les attendus ; la phrase de la maquette n'est pas reprise.
+2. **Paramétrage déjà enregistré** : **défaut retenu** (L1, 7 décembre 2026, ajustable par le porteur) : un fichier de paramétrage qui liste déjà ses propres attendus de porte B n'est pas modifié (pas de migration du paramétrage) ; l'architecte ajoute `valeur_declaree` dans Paramétrage. Les déploiements sur les défauts le reçoivent d'office.
+3. **« Partiel compte pour moitié »** (texte de la maquette, écran 2) : **défaut retenu** (L1, 7 décembre 2026, ajustable par le porteur) : on garde la règle existante du score (seuls les attendus fournis comptent), commune à tous les attendus ; la phrase de la maquette n'est pas reprise.

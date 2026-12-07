@@ -5,6 +5,7 @@ import { DateIso, compareDatesIso } from './temps.ts'
 import { AvisArchitecture, CODES_PORTE, IssuePorte, type CodePorte, type ParametragePorte, type ParametrageValidation } from './parametrage-validation.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
+import { niveauValeur, type Wsjf } from './priorisation.ts'
 
 /**
  * Cycle de validation de l'initiative (spec-roadmap › Validation des initiatives : portes A et B), distinct de son état d'exécution
@@ -167,11 +168,21 @@ const statutDonnee = (fournie: boolean, partielle: boolean): StatutAttendu => {
   return partielle ? 'partiel' : 'non_demarre'
 }
 
+/**
+ * Valeur déclarée (UX-E08-F02, RG-VPB-02) : fournie avec les quatre notes **et** la valeur attendue décrite ; partielle dès une note ;
+ * non démarrée sinon (une valeur décrite sans aucune note reste non démarrée, règle de la maquette). Jamais bloquante (RG-GAT-04).
+ */
+export const statutValeurDeclaree = (initiative: { readonly valeur: { readonly valeurAttendue: string | null }; readonly wsjf: Wsjf | null }): StatutAttendu => {
+  const { comptees, total } = niveauValeur(initiative.wsjf)
+  return statutDonnee(comptees === total && initiative.valeur.valeurAttendue !== null, comptees > 0)
+}
+
 /** Attendus qui se déduisent des données de l'initiative (calculés par du code, non déclarables à la main). */
 export const attendusDerives = (
-  initiative: { readonly valeur: { readonly valeurAttendue: string | null; readonly cout: unknown }; readonly complexite: string | null; readonly complexiteProposee: string | null; readonly portefeuille: string | null; readonly origine: string | null; readonly lots: readonly unknown[] },
+  initiative: { readonly valeur: { readonly valeurAttendue: string | null; readonly cout: unknown }; readonly wsjf: Wsjf | null; readonly complexite: string | null; readonly complexiteProposee: string | null; readonly portefeuille: string | null; readonly origine: string | null; readonly lots: readonly unknown[] },
 ): Readonly<Record<string, StatutAttendu>> => ({
   valeur: statutDonnee(initiative.valeur.valeurAttendue !== null, initiative.valeur.cout !== null),
+  valeur_declaree: statutValeurDeclaree(initiative),
   complexite: statutDonnee(initiative.complexite !== null, initiative.complexiteProposee !== null),
   portefeuille_origine: statutDonnee(initiative.portefeuille !== null && initiative.origine !== null, initiative.portefeuille !== null || initiative.origine !== null),
   lots: initiative.lots.length > 0 ? 'fourni' : 'non_demarre',
@@ -210,6 +221,7 @@ type InitiativeAlertable = SurValidation & {
   readonly complexite: string | null
   readonly complexiteProposee: string | null
   readonly valeur: { readonly valeurAttendue: string | null; readonly cout: unknown }
+  readonly wsjf: Wsjf | null
   readonly portefeuille: string | null
   readonly origine: string | null
   readonly lots: readonly { readonly id: string; readonly statut: string }[]

@@ -34,14 +34,14 @@ describe('preparerDossierPorte (F03)', () => {
       porte: 'b', libelle: 'Lancement', etat: 'prevue', issue: null, prevue: '2027-06-10', instance: 'comite_dsi', narrationParIa: true,
       initiative: { id: INI, validation: 'avant_projet', complexite: 'complexe' }, photographie: { date: '2026-11-29', version: 1 },
       narration: { synthese: 'S', attendus: 'A', risques: 'R', recommandation: 'Rec' },
-      score: { fournis: 1, total: 6, pourcent: 17 }, avis: { requis: true, decision: null, avis: null },
+      score: { fournis: 1, total: 7, pourcent: 14 }, avis: { requis: true, decision: null, avis: null },
     })
     expect(d?.attendus).toContainEqual({ code: 'hld', statut: 'partiel', note: 'v0.6' })
     expect(d?.alertes.map((x) => x.code)).toEqual(['porte_b_sans_avis'])
     expect(traces.traces[0]).toMatchObject({ usage: 'dossier_porte', statut: 'ok' })
     // Faits en données délimitées, jamais en instructions ; le chiffre vient du code.
     const faits = a.demandes[0]?.donnees.find((x) => x.nom === 'faits')?.contenu ?? ''
-    expect(faits).toContain('Score indicatif des attendus : 1 / 6 (17 %)')
+    expect(faits).toContain('Score indicatif des attendus : 1 / 7 (14 %)')
     expect(faits).toContain('Alerte rouge : porte_b_sans_avis')
     expect(await pieces(m)).toHaveLength(1)
   })

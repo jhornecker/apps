@@ -323,6 +323,7 @@ export const SortieValidation = z.object({
     meteo: MeteoCode,
     raison: RaisonMeteo,
   }),
+  valeurDeclaree: z.object({ valeur: z.number().nullable(), comptees: z.number().int(), total: z.number().int(), decrite: z.boolean() }),
 }) satisfies z.ZodType<ValidationVue>
 
 // --- Dépendances (L4-E02) ----------------------------------------------------------------------------------------------------
