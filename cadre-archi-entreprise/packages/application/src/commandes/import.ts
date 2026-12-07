@@ -1,10 +1,12 @@
 import {
   err, erreurParent, FamilleRegle, IniId, LienLot, NiveauCapacite, ok, StatutLot, DecisionId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, noteProposee, retenueImportee, TYPES_IMPORTABLES, TYPES_PREPARES,
+  CLES_BUDGET_INITIATIVE, Objet as SchemaObjet,
   type Application, type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable, type TypePrepare, type Technologie, type Objet,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
-import { typeDecisionPermis } from '../extensions.ts'
+import { budgetActif, typeDecisionPermis } from '../extensions.ts'
+import { fusionnerInitiative, notationImportee, type Compose } from '../import/collecte.ts'
 import type { FabriqueGabarits, LecteurClasseur, ZonePreparation } from '../ports/import.ts'
 import type { LecteurDocuments } from '../ports/documents.ts'
 import { contexteLot, evaluer, lireExistants, preparerObjets, MAX_LIGNES } from '../import/analyse.ts'
@@ -38,7 +40,7 @@ const NIVEAUX_CAPACITE: readonly string[] = NiveauCapacite.options
 
 const objetsDeCle = (objets: readonly ObjetPrepare[], cle: string): ObjetPrepare[] => objets.filter((o) => o.cle === cle)
 /** Liens candidats absents de la liste existante (même type et même cible). */
-const liensNouveaux = <L extends { type: string; cible: string }>(existants: readonly { type: string; cible: string }[], candidats: readonly L[]): L[] =>
+export const liensNouveaux = <L extends { type: string; cible: string }>(existants: readonly { type: string; cible: string }[], candidats: readonly L[]): L[] =>
   candidats.filter((n) => !existants.some((l) => l.type === n.type && l.cible === n.cible))
 
 const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').replaceAll(/[^\w.\- ()]/g, '_').slice(0, 120)
@@ -83,7 +85,7 @@ export const importerDocuments =
     if (entree.contenu.byteLength > (deps.tailleMaxImport ?? TAILLE_MAX_IMPORT)) return err({ code: 'import_refuse', raison: 'taille' })
     const classeur = deps.lecteur.lire(entree.contenu)
     if (!classeur.ok) return classeur
-    const objets = preparerObjets(classeur.valeur, await lireExistants(deps.depot), await lireParametrage(deps))
+    const objets = preparerObjets(classeur.valeur, await lireExistants(deps.depot), await lireParametrage(deps), budgetActif(deps))
     if (!objets.ok) return objets
     if (objets.valeur.length === 0) return err({ code: 'import_refuse', raison: 'structure' })
     const auteur = acces.valeur.id
@@ -122,7 +124,7 @@ export const corrigerObjetImporte =
       const existants = await lireExistants(deps.depot)
       const parametrage = await lireParametrage(deps)
       const reevalues = objets.map((o) => {
-        if (o.statut === 'a_revoir') return { ...o, ...evaluer(o.cle, o.type, o.brut, contexte, existants, o.origine, parametrage), ...(o.origine === 'assistant' ? { signaux: signauxMisAJour(o) } : {}) }
+        if (o.statut === 'a_revoir') return { ...o, ...evaluer(o.cle, o.type, o.brut, contexte, existants, o.origine, parametrage, budgetActif(deps)), ...(o.origine === 'assistant' ? { signaux: signauxMisAJour(o) } : {}) }
         return o
       },
       )
@@ -136,7 +138,7 @@ const ERREUR_INTEGRATION = (erreurs: readonly ObjetPrepare['erreurs'][number][])
   return premiere === undefined ? undefined : validation(premiere.colonne, premiere.code)
 }
 
-const stable = (o: object): string => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })
+export const stable = (o: object): string => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })
 
 /**
  * Notes d'une application existante changées par la fusion (UX-E10-L1, EPIC Q6) : chaque axe changé reçoit une retenue cohérente
@@ -161,7 +163,7 @@ const avecNotesImportees = <T extends { type: string }>(cible: { type: string },
 }
 
 /** La date de revue implicite figée par `preparer` (`figerRevueImplicite`) ne suffit pas à rendre une fusion « changeante ». */
-const sansRevueFigee = (cible: { type: string }, prepare: object): object =>
+export const sansRevueFigee = (cible: { type: string }, prepare: object): object =>
   cible.type === 'application' && (cible as Application).revueNotationLe === null ? { ...prepare, revueNotationLe: null } : prepare
 
 /** Résout les références internes (`#ia:3`) : la cible doit être déjà intégrée (validée ou fusionnée). */
@@ -198,6 +200,18 @@ const verifierArborescence = async (deps: DepsImport, champs: Record<string, unk
   }
   const erreur = erreurParent(niveau, parent)
   return erreur === null ? ok(null) : err(erreur)
+}
+
+/** Champs sans les clés de l'extension Budget quand elle est inactive (aucune trace, RG-COL-12). */
+export const sansBudgetInactif = (deps: DepsExtensionsImport, champs: Record<string, unknown>): Record<string, unknown> =>
+  budgetActif(deps) ? champs : Object.fromEntries(Object.entries(champs).filter(([k]) => !(CLES_BUDGET_INITIATIVE as readonly string[]).includes(k)))
+type DepsExtensionsImport = Parameters<typeof budgetActif>[0]
+
+/** Critères, utilisateurs et notes retenues d'une application importée (UX-E11-F02) ; tout autre objet passe tel quel. */
+const avecNotation = (candidat: object, avant: Application | null, notation: Compose['notation'], par: string, le: string): Result<object, ErreurCommande> => {
+  const app = SchemaObjet.safeParse(candidat)
+  if (!app.success || app.data.type !== 'application') return ok(candidat)
+  return notationImportee(app.data, avant, notation, par, le)
 }
 
 /** Étiquette de reprise : retrouve l'objet déjà créé par une intégration dont l'écriture du lot a échoué. */
@@ -260,7 +274,8 @@ const integrer = async (
     return ok(suite)
   }
   let id = lu.id
-  let champs: Record<string, unknown> = { ...lu.champs, ...refsChamps.valeur }
+  // Extension Budget inactive (UX-E11-F02, RG-COL-12) : les colonnes de coût sont ignorées, rien n'est écrit pour elles.
+  let champs: Record<string, unknown> = { ...sansBudgetInactif(deps, lu.champs), ...refsChamps.valeur }
   if (objet.type === 'capacite') {
     const arbre = await verifierArborescence(deps, champs)
     if (!arbre.ok) return arbre
@@ -279,11 +294,13 @@ const integrer = async (
       commentaires: [{ auteur: 'assistant', date: aujourdhui, source: 'manuel', texte: `Proposé par l'assistant${origine}, lot ${lot.id}.` }],
     }
   }
-  const candidat = construire(objet.type, id, champs, [...lu.liens, ...refs.valeur], { creeLe: aujourdhui, creePar: auteur, modifieLe: aujourdhui, modifiePar: auteur })
-  let ecrit = await creerAvecId(deps, id, candidat, auteur)
+  const construit = construire(objet.type, id, champs, [...lu.liens, ...refs.valeur], { creeLe: aujourdhui, creePar: auteur, modifieLe: aujourdhui, modifiePar: auteur })
+  const candidat = avecNotation(construit, null, lu.notation, auteur, aujourdhui)
+  if (!candidat.ok) return candidat
+  let ecrit = await creerAvecId(deps, id, candidat.valeur, auteur)
   if (!assistant && !ecrit.ok && ecrit.erreur.code === 'objet_deja_existant') {
     const existant = await deps.depot.lire(id as ObjetId)
-    const prepare = await preparer(deps, candidat, auteur)
+    const prepare = await preparer(deps, candidat.valeur, auteur)
     if (existant.ok && prepare.ok && existant.valeur.creePar === auteur && stable(existant.valeur) === stable(prepare.valeur)) ecrit = ok(existant.valeur)
   }
   if (!ecrit.ok) return ecrit
@@ -419,7 +436,13 @@ export const fusionnerObjetImporte =
       const liens = [...cible.liens, ...liensNouveaux(cible.liens, [...lu.liens, ...refs.valeur])]
       const technologies = cible.type === 'application' ? await technologiesDe({ liens }, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined }) : []
       const evaluations = cible.type === 'application' ? await deps.depot.lister('evaluation') : []
-      const fusion = avecNotesImportees(cible, { ...cible, ...lu.champs, liens }, auteur, deps.horloge.aujourdhui(), technologies, evaluations)
+      // Colonnes de la collecte (UX-E11-F02) : valeur, notes et coût fusionnés sans effacer le reste ; critères et utilisateurs tracés.
+      const compose = { champs: sansBudgetInactif(deps, lu.champs), notation: lu.notation, saisieWsjf: lu.saisieWsjf, erreurs: [] }
+      const champsFusionnes = cible.type === 'initiative' ? fusionnerInitiative(cible, compose) : ok({ ...cible, ...compose.champs })
+      if (!champsFusionnes.ok) return champsFusionnes
+      const note = cible.type === 'application' ? avecNotation({ ...champsFusionnes.valeur, liens }, cible, lu.notation, auteur, deps.horloge.aujourdhui()) : ok({ ...champsFusionnes.valeur, liens })
+      if (!note.ok) return note
+      const fusion = avecNotesImportees(cible, note.valeur as typeof cible, auteur, deps.horloge.aujourdhui(), technologies, evaluations)
       const essai = await preparer(deps, fusion, auteur)
       if (!essai.ok) return essai
       if (stable(sansRevueFigee(cible, essai.valeur)) !== stable(cible)) {

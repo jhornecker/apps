@@ -13,7 +13,9 @@ export const TYPES_EXTRACTION_PAR_DEFAUT: readonly TypeImportable[] = TYPES_IMPO
 
 /** Colonnes qu'un modèle peut remplir : jamais l'ID ni le statut, posés par le code. */
 const RESERVEES: ReadonlySet<string> = new Set(['id', 'statut'])
-export const colonnesExtraites = (type: TypeImportable): readonly string[] => feuilleDeType(type).colonnes.map((c) => c.cle).filter((c) => !RESERVEES.has(c))
+/** Colonnes proposées au modèle : ni l'ID ni le statut, ni les colonnes de la collecte en masse (UX-E11, RG-COL-17). */
+const colonnesProposables = (type: TypeImportable) => feuilleDeType(type).colonnes.filter((c) => !RESERVEES.has(c.cle) && c.horsAssistant !== true)
+export const colonnesExtraites = (type: TypeImportable): readonly string[] => colonnesProposables(type).map((c) => c.cle)
 
 /** Statuts posés à l'intégration d'un objet de l'assistant : brouillon ou proposé quand le type en a un. */
 export const STATUTS_ASSISTANT = { regle: 'brouillon', enjeu: 'propose', initiative: 'brouillon', gap: 'ouvert', application: 'actuelle', capacite: 'active' } as const satisfies Record<TypeImportable, string>
@@ -43,7 +45,7 @@ export const donneesExtraction = (documents: readonly DocumentNomme[], existants
   const consigne = {
     types: types.map((type) => ({
       type,
-      colonnes: feuilleDeType(type).colonnes.filter((c) => !RESERVEES.has(c.cle)).map((c) => ({ cle: c.cle, genre: c.genre, obligatoire: c.obligatoire, ...(c.valeurs === undefined ? {} : { valeurs: c.valeurs }) })),
+      colonnes: colonnesProposables(type).map((c) => ({ cle: c.cle, genre: c.genre, obligatoire: c.obligatoire, ...(c.valeurs === undefined ? {} : { valeurs: c.valeurs }) })),
     })),
   }
   const referentiel = [...existants.entries()]
@@ -79,7 +81,7 @@ export const verifierSortie = (
     if (o.signaux.some((s) => s.avec.some((id) => !contexte.existants.has(id)))) return refus('reference_inconnue')
     const brut = Object.fromEntries(Object.entries(o.brut).map(([c, v]) => [c, v.trim()]).filter(([, v]) => v !== ''))
     objets.push({
-      cle: `ia:${String(i + 1)}`, type: o.type, feuille: 'ia', ligne: i + 1, id: '', statut: 'a_revoir', brut, erreurs: [], doublons: [], integreAvec: null,
+      cle: `ia:${String(i + 1)}`, type: o.type, feuille: 'ia', ligne: i + 1, id: '', statut: 'a_revoir', brut, erreurs: [], doublons: [], avertissements: [], integreAvec: null,
       origine: 'assistant', source: { document: document.nom.slice(0, 120), repere: o.source.repere, extrait: o.source.extrait }, adr: null,
       signaux: o.signaux.map((s) => ({ nature: s.nature, avec: [...new Set(s.avec)], detail: s.detail })),
     })

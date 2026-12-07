@@ -17,7 +17,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
  * filtres par signal. Rien n'entre dans le référentiel avant l'acceptation. Les textes des documents sont des données : affichés
  * échappés, jamais en HTML.
  */
-const GABARITS = ['regles', 'gaps-enjeux', 'initiatives', 'applications'] as const
+const GABARITS = ['regles', 'gaps-enjeux', 'initiatives', 'applications', 'collecte'] as const
 
 const { t, te } = useI18n()
 const { date } = useFormat()

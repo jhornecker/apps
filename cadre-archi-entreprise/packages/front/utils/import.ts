@@ -23,6 +23,8 @@ export type ObjetImporteApi = {
   origine: 'gabarit' | 'assistant'
   source: { document: string; repere: string; extrait: string } | null
   signaux: SignalApi[]
+  /** Colonnes lues mais ignorées (UX-E11 : extension Budget inactive). */
+  avertissements: { colonne: string; code: 'extension_inactive' }[]
   adr: string | null
 }
 export type DocumentVerseApi = { nom: string; format: string; caracteres: number }

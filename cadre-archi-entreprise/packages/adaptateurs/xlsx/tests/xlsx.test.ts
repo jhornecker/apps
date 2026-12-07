@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { FEUILLE_NOTATION, FEUILLES_XLSX, GABARITS, NOMS_GABARITS, LANGUES, type Classeur } from '@cadre/application'
+import { FEUILLE_NOTATION, FEUILLES_COLLECTE, FEUILLES_XLSX, GABARITS, NOMS_GABARITS, LANGUES, type Classeur } from '@cadre/application'
 import { describe, expect, it } from 'vitest'
 import { classeurVersXlsx, FabriqueGabaritsXlsx, gabaritFr, LecteurXlsx } from '../src/index.ts'
 
@@ -51,7 +51,7 @@ describe('lecture : aller-retour avec l\'écriture', () => {
 describe('gabarits : colonnes et libellés alignés sur les schémas', () => {
   it('chaque colonne et chaque code a son libellé, et aucun libellé n\'est orphelin', () => {
     // La feuille de notation (UX-E10-F14) n'est pas un gabarit d'import du référentiel, mais ses libellés sont dans la même langue.
-    const feuilles = [...FEUILLES_XLSX, FEUILLE_NOTATION]
+    const feuilles = [...new Set([...FEUILLES_XLSX, ...FEUILLES_COLLECTE, FEUILLE_NOTATION])]
     const colonnes = feuilles.flatMap((f) => f.colonnes.map((c) => `${f.nom}.${c.cle}`))
     expect(Object.keys(gabaritFr.colonnes).sort()).toEqual(colonnes.sort())
     const codes = new Set(feuilles.flatMap((f) => f.colonnes.flatMap((c) => ('valeurs' in c ? c.valeurs ?? [] : []).map((v) => `${c.cle}.${v}`))))
