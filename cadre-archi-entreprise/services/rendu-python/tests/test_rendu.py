@@ -530,6 +530,13 @@ def test_roadmap_refuse_une_entree_inconnue_une_vue_inconnue_une_langue_inconnue
     assert client.post("/rendu/roadmap", json={**ROADMAP, "bandes": [{**ROADMAP["bandes"][0], "barres": [barre("INI-1", "x", "2027-T9", 1)]}]}).status_code == 422  # type: ignore[index]
 
 
+def test_roadmap_source_initiatives_est_libellee_dates_des_initiatives() -> None:
+    composition = [{"code": "data", "libelle": "Data", "source": "initiatives"}]
+    r = client.post("/rendu/roadmap", json={**ROADMAP, "etat": "officielle", "composition": composition})
+    assert r.status_code == 200
+    assert "Data : dates des initiatives" in "\n".join(textes(r.content))
+
+
 def capa_trimestres(besoins: list[float], nominal: float = 5.0, etendue: float = 7.0) -> list[dict[str, object]]:
     return [{"trimestre": q, "besoin": b, "nominal": nominal, "etendue": etendue, "excedent": max(0.0, b - etendue)} for q, b in zip(TRIMESTRES, besoins, strict=True)]
 
@@ -578,6 +585,13 @@ def test_roadmap_capacitaire_une_diapositive_avec_courbe_squads_lecture_et_trans
     ):
         assert attendu in tout, attendu
     assert "capacite" not in tout.lower().replace("capacité", "")
+
+
+def test_roadmap_capacitaire_source_initiatives_est_libellee_dates_des_initiatives() -> None:
+    bande = {**CAPACITE["bandes"][1], "source": "initiatives", "insights": []}  # type: ignore[index]
+    r = client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"], "capacite": {**CAPACITE, "bandes": [bande]}})
+    assert r.status_code == 200
+    assert "dates des initiatives" in "\n".join(textes(r.content))
 
 
 def test_roadmap_capacitaire_s_ajoute_aux_autres_vues_dans_l_ordre_et_sans_equipe_transverse() -> None:

@@ -80,8 +80,8 @@ describe('choix explicite d\'un scénario ou des dates souhaitées (possible jus
 
 describe('état seul, composition enregistrée', () => {
   it('etatRoadmap ne dépend que de ce qui est affiché', () => {
-    expect(etatRoadmap([{ portefeuille: 'a', source: { type: 'souhaite' } }]).etat).toBe('simulee')
-    expect(etatRoadmap([{ portefeuille: 'a', source: { type: 'scenario', id: 'SCN-001' as ScnId, statut: 'elu', titre: 'x' } }]).etat).toBe('simulee')
+    expect(etatRoadmap([{ portefeuille: 'a', source: { type: 'souhaite' } }], []).etat).toBe('simulee')
+    expect(etatRoadmap([{ portefeuille: 'a', source: { type: 'scenario', id: 'SCN-001' as ScnId, statut: 'elu', titre: 'x' } }], []).etat).toBe('simulee')
     expect(etatRoadmap([{ portefeuille: 'a', source: { type: 'initiatives' } }], [{ statut: 'en_instruction', portefeuille: 'a', demarrage: null }]).etat).toBe('non_arbitree')
     expect(etatRoadmap([{ portefeuille: 'a', source: { type: 'initiatives' } }], [{ statut: 'en_instruction', portefeuille: 'a', demarrage: '2027-T1' }]).etat).toBe('officielle')
   })

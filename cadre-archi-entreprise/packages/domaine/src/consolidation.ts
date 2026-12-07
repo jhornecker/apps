@@ -12,8 +12,6 @@ export type Placement = z.infer<typeof Placement>
 
 export type Periode = { readonly debut: Trimestre; readonly fin: Trimestre }
 
-
-/** Dernier trimestre occupé par un placement (inclus) : un placement d'un trimestre finit le trimestre où il commence. */
 /** Plus petite période qui contient toutes les périodes données (`null` si aucune). */
 export const periodeEnglobante = (periodes: readonly Periode[]): Periode | null =>
   periodes.reduce<Periode | null>(

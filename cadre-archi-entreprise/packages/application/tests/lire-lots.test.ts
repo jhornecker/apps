@@ -94,4 +94,13 @@ describe('lireLotsInitiative : dates et équipes (UX-E12-F02)', () => {
     expect(r.valeur.equipes).toContain('Beta')
     expect(r.valeur.equipes).not.toContain('Gamma')
   })
+  it('les équipes sont visibles de tout rôle (aucune règle de lecture par rôle ; la sortie ne rend que des noms)', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.initiative({ portefeuille: 'digital', lots: [lot(1, 'a_planifier', { equipe: 'Alpha' })], compteurLots: 1 }),
+      objets.initiative({ id: 'INI-002', portefeuille: 'digital', lots: [{ ...lot(1), id: 'INI-002-L1', equipe: 'Beta' }], compteurLots: 1 }),
+    )
+    const r = await lireLotsInitiative(m.deps)({ id: INI })
+    expect(r.ok && r.valeur.equipes).toEqual(expect.arrayContaining(['Alpha', 'Beta']))
+  })
 })

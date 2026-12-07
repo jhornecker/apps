@@ -71,7 +71,7 @@ export const lectureCapacitaire = (b: BandeCapacitaire): readonly InsightCapacit
       if (pr.type === 'ajouter_squad') sortie.push({ code: 'capa_ajouter_squad', ton: 'info', params: { portefeuille: p, nombre: pr.squads?.nombre ?? 1, debut: pr.squads?.debut ?? '' } })
       else sortie.push({ code: pr.type === 'allonger' ? 'capa_allonger' : 'capa_decaler', ton: 'info', params: { portefeuille: p, initiatives: pr.cibles.map((c) => c.initiative) } })
     }
-    if (!b.elu && v.nouvellesSquads.length > 0) sortie.push({ code: 'capa_proposee_decision', ton: 'neutre', params: { portefeuille: p } })
+    if (!b.elu && b.source !== 'initiatives' && v.nouvellesSquads.length > 0) sortie.push({ code: 'capa_proposee_decision', ton: 'neutre', params: { portefeuille: p } })
   }
   for (const s of v.squads) if (s.liberable !== null) sortie.push({ code: 'capa_liberable', ton: 'info', params: { portefeuille: p, squad: s.code, trimestre: s.liberable } })
   if (v.nonChiffres.length > 0) sortie.push({ code: 'capa_non_chiffres', ton: 'neutre', params: { portefeuille: p, n: v.nonChiffres.length } })

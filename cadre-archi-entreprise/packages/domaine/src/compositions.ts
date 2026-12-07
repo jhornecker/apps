@@ -78,7 +78,7 @@ export type EntreeComposition = {
  */
 export const etatRoadmap = (
   vues: readonly Pick<VuePortefeuille, 'portefeuille' | 'source'>[],
-  initiatives: readonly Pick<InitiativeScenario, 'statut' | 'portefeuille' | 'demarrage'>[] = [],
+  initiatives: readonly Pick<InitiativeScenario, 'statut' | 'portefeuille' | 'demarrage'>[],
 ): Roadmap['raisons'] & { readonly etat: EtatRoadmap } => {
   const simules = vues.filter((v) => v.source.type !== 'initiatives').map((v) => v.portefeuille)
   const nonArbitres = vues

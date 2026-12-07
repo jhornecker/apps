@@ -98,6 +98,7 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - `LotInitiative` gagne `demarrage` (`Trimestre` nullable) et `equipe` (`EquipeLot`, 1 à 60 caractères après `trim`, nulle si blanche). Un lot daté ancre les suivants, même si l'initiative n'est pas datée ; un lot livré ne bouge pas au décalage.
 - Règles pures dans `domaine/src/lots-dates.ts` : `placementsDeInitiative`, `placementsDesInitiatives`, `lotsAvantDemarrage`, `decalerDemarrage`, `equipesSuggerees` (limitées au portefeuille), `sansDatesVides`. Alerte `lot_avant_demarrage` (`ALERTES_LOT`), jamais bloquante.
 - Composition de la roadmap : source par défaut `initiatives` (`SourcePortefeuille` `{ type: 'initiatives' }`, choix `'initiatives'`) ; `etatRoadmap(vues, initiatives)` : `officielle` sans initiative à dater. Les scénarios et les dates souhaitées restent choisissables jusqu'à UX-E12-F03.
+- Les équipes suggérées d'un lot (`LotsInitiative.equipes`) viennent de toutes les initiatives du portefeuille : aucune règle de lecture par rôle ne restreint les initiatives, et la sortie ne rend que des noms d'équipe.
 
 ## Vocabulaire
 
