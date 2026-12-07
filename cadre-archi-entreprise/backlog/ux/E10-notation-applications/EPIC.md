@@ -29,7 +29,7 @@ La fiche application porte `santeTechnique` et `adequationFonctionnelle` (notes 
 
 ## Features et lots
 
-**État** : découpé le 6 décembre 2026 ; **lots L1 à L5 développés (F01 à F07 : domaine, use cases, adaptateurs, API ; F08, F09 : onglet Notation et synthèse, parc en tableau, carte TIME en bulles ; F10, F11 : référentiel des technologies, évaluation d'architecture et onglet Évaluations, écran des seuils), 3 features sur 14 non développées (F12 à F14, L6)**. L5 : requêtes d'écran `technologies/ecran`, `parametrage/notation/ecran` et `apercu`, `applications/:id/evaluations/onglet` ; assistant (F12, F13), « Relancer l'extraction » et dépôt pptx affichés désactivés « à venir » ; pas de parcours Playwright. L4 : requêtes d'écran (LLD `docs/lld/UX-E10-F09.md`), `MatriceTime.vue` retiré ; assistant, xlsx et export pptx affichés désactivés « à venir ». L3 : type `evaluation` (`EVA-NNN`, dossier `evaluations/`), lien `cite`, source de NC `evaluation`, clé `architecture` de l'application ; le critère « évaluation de l'architecture » et le signal `revue_architecture` sont alimentés (dérivés). L2 : sans import hors ligne (F05 Q4) ; synchronisation pilotée par le réglage `synchronisationAuto` (stockage et commande prêts, écran de la maquette 08 à venir) et verrouillable par le déploiement (`CADRE_ENDOFLIFE`). Les décisions de schéma sont écrites dans chaque feature (section « Impacts modèle et stockage ») ; pas d'ADR. Aucune migration prévue : tous les champs ajoutés sont facultatifs et **omis du fichier tant qu'ils sont vides**.
+**État** : découpé le 6 décembre 2026 ; **lots L1 à L5 développés (F01 à F07 : domaine, use cases, adaptateurs, API ; F08, F09 : onglet Notation et synthèse, parc en tableau, carte TIME en bulles ; F10, F11 : référentiel des technologies, évaluation d'architecture et onglet Évaluations, écran des seuils), 3 features sur 14 non développées (F12 à F14, L6)**. L5 : requêtes d'écran `technologies/ecran`, `parametrage/notation/ecran` et `apercu`, `applications/:id/evaluations/onglet` ; assistant (F12, F13) affiché désactivé « à venir » ; « Relancer l'extraction » affiché désactivé : l'extraction du graphe est dans UX-E09 (Q1) ; sans l'extension Architecture, aucune trace des NC à l'écran. Pas de parcours Playwright (dette d'epic, ci-dessous). L4 : requêtes d'écran (LLD `docs/lld/UX-E10-F09.md`), `MatriceTime.vue` retiré ; assistant, xlsx et export pptx affichés désactivés « à venir ». L3 : type `evaluation` (`EVA-NNN`, dossier `evaluations/`), lien `cite`, source de NC `evaluation`, clé `architecture` de l'application ; le critère « évaluation de l'architecture » et le signal `revue_architecture` sont alimentés (dérivés). L2 : sans import hors ligne (F05 Q4) ; synchronisation pilotée par le réglage `synchronisationAuto` (stockage et commande prêts, écran de la maquette 08 à venir) et verrouillable par le déploiement (`CADRE_ENDOFLIFE`). Les décisions de schéma sont écrites dans chaque feature (section « Impacts modèle et stockage ») ; pas d'ADR. Aucune migration prévue : tous les champs ajoutés sont facultatifs et **omis du fichier tant qu'ils sont vides**.
 
 | Feature | Titre | Couche |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ La fiche application porte `santeTechnique` et `adequationFonctionnelle` (notes 
 | L3 | F06, F07 | oui (deux) | Évaluation d'architecture : note à trois niveaux, puis l'évaluation datée qui fournit le niveau « règle par règle » (graphe, verdicts, NC, questions) |
 | L4 | F08, F09 | F09 : LLD court (requêtes parc et carte) | Les écrans de la notation : onglet Notation et synthèse, parc en tableau avec saisie directe (N7 A), carte TIME en bulles |
 | L5 | F10, F11 | non (maquette validée) | Les écrans du référentiel techno et de l'évaluation ; parallélisables en worktrees |
-| L6 | F12, F13, F14 | F12, F13 : oui ; F14 : court | L'assistant (propositions de notation, graphe et verdicts) et l'import / export du parc (N7 B et C). Dans l'epic, pas plus tard (N7) |
+| L6 | F12, F13, F14 | F12, F13 : oui ; F14 : court | L'assistant (propositions de notation, verdicts proposés ; l'extraction du graphe est dans UX-E09, Q1) et l'import / export du parc (N7 B et C). Dans l'epic, pas plus tard (N7) |
 
 L1 à L3 sont le domaine et les ports : en séquence, un seul agent par branche de lot (`branches.md`). L4 suit L3 parce que l'onglet Notation affiche la fin de support (F04) et la note d'architecture (F06). Dans L6, F12 et F14 ne dépendent pas de F13 : si F13 est reportée (voir Q5), L6 reste livrable avec F12 et F14. Les écrans de L4 montrent les emplacements de l'assistant et de l'import désactivés (avec leur raison) jusqu'à L6.
 
@@ -74,6 +74,11 @@ L1 : `typage.md` et `stockage.md` ont leur section « Notation des applications 
 - `typage.md` et `stockage.md` : propositions de l'assistant pour la notation (F12) et import xlsx du parc, avec sa note d'écriture (F14).
 - `ia.md` : usages `noter_application` (F12) et `evaluer_regles` (F13) : faits injectés, citations vérifiées par le code, confiance posée par le code, mode dégradé. L'extraction du graphe est dans UX-E09.
 - `front-nuxt.md` : `PastilleProvenance`, carte TIME en bulles, composants de l'évaluation (L4 et suivants).
+
+### Dette d'epic
+
+- **Parcours Playwright** (F08, F09, F10, F11) : non faits, le projet n'a pas d'outillage e2e (même dette qu'UX-E04-L11). Les écrans sont couverts par des tests de composants et d'écritures, et par des captures à 1 280 et 390 px.
+- **Redécoupage du Paramétrage** : la maquette 08 montre d'autres onglets que Général et Qualification (seuls livrés en L5) ; à reprendre hors epic.
 
 ### Écarts relevés (maquette, décisions, code)
 

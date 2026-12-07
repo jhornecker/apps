@@ -4,6 +4,9 @@
 **Périmètre** : cœur ; application (usages d'assistant, commandes), adaptateurs assistant et documents, API ; affichage F11  
 **Sources** : N3, N3 bis ; `ia.md` ; maquette validée le 6 décembre 2026, `03_evaluation_sources_graphe.html` (sources, extraction, confiance, contradictions), `04_evaluation.html` (statut proposé, preuve, question proposée, gravité proposée) ; note de vision § 3.1, § 3.2  
 **Dépend de** : F07 ; extraction de documents existante (`extraction`, L2-E03 ; `LecteurDocuments`) ; usage `schema` existant (structure C1 / C2)  
+
+> **Alignement (L5)** : l'extraction du graphe depuis un document (RG-IAE-02 à 04, `extraire_graphe`, « Relancer l'extraction ») est dans **UX-E09** (EPIC Q1, tranché le 6 décembre 2026) ; L6 garde ici les verdicts proposés (`evaluer_regles`).
+
 **LLD** : exigé, `docs/lld/UX-E10-F13.md` (deux usages, schémas de sortie, lecture du pptx, vérification des preuves)
 
 ## Contexte
