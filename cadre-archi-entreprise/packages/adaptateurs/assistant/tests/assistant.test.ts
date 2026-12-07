@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ConfigurationMemoire, type Assistant, type DemandeAssistant } from '@cadre/application'
 import { describe, expect, it } from 'vitest'
-import { USAGES_ASSISTANT } from '@cadre/application'
+import { NIVEAU_USAGE, USAGES_ASSISTANT, type NiveauModele } from '@cadre/application'
 import { chargerPrompt, creerAssistant, delimiter, JournalIaFichier, type Fetch } from '../src/index.ts'
 
 const DEMANDE: DemandeAssistant = {
@@ -180,6 +180,47 @@ describe('JournalIaFichier', () => {
   })
 })
 
+const USAGE_DU_NIVEAU: Readonly<Record<NiveauModele, DemandeAssistant['usage']>> = { simple: 'brouillon_adr', orchestration: 'extraction', analyse: 'qualification' }
+
+describe.each(Object.entries(FOURNISSEURS))('niveaux de modèle (UX-E10-F16) : %s', (_nom, f) => {
+  const NIVEAUX: Readonly<Record<string, string>> = { CADRE_ASSISTANT_MODELE_SIMPLE: 'm-simple', CADRE_ASSISTANT_MODELE_ORCHESTRATION: 'm-orch', CADRE_ASSISTANT_MODELE_ANALYSE: 'm-analyse' }
+  const modelesEnvoyes = async (conf: Record<string, string>): Promise<Record<NiveauModele, unknown>> => {
+    const { f: fetcher, appels } = simule({ corps: f.ok })
+    const a = await creerAssistant(new ConfigurationMemoire(conf), { fetch: fetcher })
+    for (const n of ['simple', 'orchestration', 'analyse'] as const) await a.completer({ ...DEMANDE, usage: USAGE_DU_NIVEAU[n] })
+    return { simple: appels[0]?.corps['model'], orchestration: appels[1]?.corps['model'], analyse: appels[2]?.corps['model'] }
+  }
+
+  it('les usages de test couvrent bien les trois niveaux', () => {
+    expect(Object.entries(USAGE_DU_NIVEAU).every(([n, u]) => NIVEAU_USAGE[u] === n)).toBe(true)
+  })
+
+  it('un usage de chaque niveau envoie le modèle de son niveau', async () => {
+    expect(await modelesEnvoyes({ ...f.conf, ...NIVEAUX })).toEqual({ simple: 'm-simple', orchestration: 'm-orch', analyse: 'm-analyse' })
+  })
+
+  it('un niveau absent ou vide retombe sur CADRE_ASSISTANT_MODELE', async () => {
+    const commun = f.conf.CADRE_ASSISTANT_MODELE
+    expect(await modelesEnvoyes({ ...f.conf })).toEqual({ simple: commun, orchestration: commun, analyse: commun })
+    expect(await modelesEnvoyes({ ...f.conf, CADRE_ASSISTANT_MODELE_SIMPLE: '', CADRE_ASSISTANT_MODELE_ANALYSE: 'm-analyse' })).toEqual({ simple: commun, orchestration: commun, analyse: 'm-analyse' })
+  })
+
+  it('sans CADRE_ASSISTANT_MODELE, même avec les trois niveaux : inactif modele_absent', async () => {
+    const { CADRE_ASSISTANT_MODELE: _omis, ...sansModele } = f.conf
+    const lignes: string[] = []
+    const a = await creerAssistant(new ConfigurationMemoire({ ...sansModele, ...NIVEAUX }), { journaliser: (l) => lignes.push(l) })
+    expect(a.actif).toBe(false)
+    expect(lignes).toEqual([JSON.stringify({ evenement: 'assistant_inactif', raison: 'modele_absent' })])
+  })
+
+  it('journalise les trois modèles, sans clé', async () => {
+    const lignes: string[] = []
+    await creerAssistant(new ConfigurationMemoire({ ...f.conf, ...NIVEAUX }), { journaliser: (l) => lignes.push(l) })
+    expect(lignes[0]).toBe(JSON.stringify({ evenement: 'assistant_actif', fournisseur: f.conf.CADRE_ASSISTANT_FOURNISSEUR, modeles: { simple: 'm-simple', orchestration: 'm-orch', analyse: 'm-analyse' } }))
+    expect(lignes.join('')).not.toContain(CLE)
+  })
+})
+
 describe('URL du fournisseur', () => {
   it('refuse les identifiants dans l\'URL : repli sur le mode dégradé', async () => {
     const a = await creerAssistant(new ConfigurationMemoire({
@@ -206,7 +247,7 @@ describe('journal de diagnostic', () => {
     const { f } = simule({ status: 401, corps: {} })
     const a = await creerAssistant(config({ CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'm' }), { fetch: f, journaliser: (l) => lignes.push(l) })
     await a.completer(DEMANDE)
-    expect(lignes[0]).toBe(JSON.stringify({ evenement: 'assistant_actif', fournisseur: 'anthropic', modele: 'm' }))
+    expect(lignes[0]).toBe(JSON.stringify({ evenement: 'assistant_actif', fournisseur: 'anthropic', modeles: { simple: 'm', orchestration: 'm', analyse: 'm' } }))
     expect(lignes[1]).toBe(JSON.stringify({ evenement: 'assistant_echec', usage: 'qualification', code: 'assistant_erreur', statut: 401 }))
     expect(lignes.join('')).not.toContain(CLE)
   })

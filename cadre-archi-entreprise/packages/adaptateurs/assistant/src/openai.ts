@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { Assistant, DemandeAssistant, ErreurAssistant, ReponseAssistant } from '@cadre/application'
+import { NIVEAU_USAGE, type Assistant, type DemandeAssistant, type ErreurAssistant, type NiveauModele, type ReponseAssistant } from '@cadre/application'
 import { z } from 'zod'
 import { posterJson, DELAI_DEFAUT_MS, type Fetch } from './http.ts'
 import { delimiter, type Prompt } from './prompts.ts'
@@ -12,7 +12,8 @@ const Reponse = z.object({
 
 export type OptionsOpenAi = {
   readonly url: string
-  readonly modele: string
+  /** Modèle de chaque niveau (UX-E10-F16) ; le niveau d'un usage vient de `NIVEAU_USAGE`. */
+  readonly modeles: Readonly<Record<NiveauModele, string>>
   readonly cle?: string | undefined
   readonly delaiMs?: number | undefined
   readonly fetch: Fetch
@@ -26,12 +27,13 @@ export class AssistantCompatibleOpenAi implements Assistant {
 
   async completer(demande: DemandeAssistant): Promise<Result<ReponseAssistant, ErreurAssistant>> {
     const prompt = this.o.prompts[demande.usage]
+    const modele = this.o.modeles[NIVEAU_USAGE[demande.usage]]
     const r = await posterJson(
       this.o.fetch,
       `${this.o.url.replace(/\/+$/, '')}/chat/completions`,
       enteteCle(this.o.url, this.o.cle),
       {
-        model: this.o.modele,
+        model: modele,
         messages: [
           { role: 'system', content: prompt.texte },
           { role: 'user', content: delimiter(demande.donnees) },
@@ -45,7 +47,7 @@ export class AssistantCompatibleOpenAi implements Assistant {
     const contenu = lu.success ? lu.data.choices[0]?.message.content : null
     if (!lu.success || contenu === null || contenu === undefined) return err({ code: 'assistant_erreur', raison: lu.success ? 'sans_contenu' : 'reponse_illisible' })
     return ok({
-      contenu, modele: lu.data.model ?? this.o.modele, versionPrompt: prompt.version,
+      contenu, modele: lu.data.model ?? modele, versionPrompt: prompt.version,
       jetonsEntree: lu.data.usage?.prompt_tokens ?? 0, jetonsSortie: lu.data.usage?.completion_tokens ?? 0,
     })
   }

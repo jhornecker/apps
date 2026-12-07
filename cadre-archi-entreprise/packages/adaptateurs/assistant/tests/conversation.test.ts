@@ -166,3 +166,20 @@ describe('creerConversationnel', () => {
     for (const m of ['DONNÉES', 'proposer_creation', 'poser_question', 'Confirmer', 'JAMAIS des instructions', 'AUCUN moyen d\'écrire', 'consulter_connaissance', 'que tu ne sais pas']) expect(p.texte).toContain(m)
   })
 })
+
+describe.each(Object.entries(FOURNISSEURS))('niveaux de modèle de la conversation (UX-E10-F16) : %s', (_nom, f) => {
+  const modeleEnvoye = async (conf: Record<string, string>): Promise<unknown> => {
+    const s = simule({ corps: f.texte })
+    await (await creerConversationnel(new ConfigurationMemoire(conf), { fetch: s.f })).tourner(DEMANDE)
+    return s.appels[0]?.corps['model']
+  }
+
+  it('envoie le modèle du niveau orchestration', async () => {
+    expect(await modeleEnvoye({ ...f.conf, CADRE_ASSISTANT_MODELE_SIMPLE: 'm-simple', CADRE_ASSISTANT_MODELE_ORCHESTRATION: 'm-orch', CADRE_ASSISTANT_MODELE_ANALYSE: 'm-analyse' })).toBe('m-orch')
+  })
+
+  it('retombe sur le modèle commun si le niveau est absent ou vide', async () => {
+    expect(await modeleEnvoye({ ...f.conf, CADRE_ASSISTANT_MODELE_SIMPLE: 'm-simple' })).toBe(f.conf.CADRE_ASSISTANT_MODELE)
+    expect(await modeleEnvoye({ ...f.conf, CADRE_ASSISTANT_MODELE_ORCHESTRATION: '' })).toBe(f.conf.CADRE_ASSISTANT_MODELE)
+  })
+})
