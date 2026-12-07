@@ -311,6 +311,11 @@ describe('datation des lots (UX-E12-L2)', () => {
     expect(lecture.find('select').exists()).toBe(false)
     expect(lecture.text()).toContain('À dater')
   })
+  it('frise : fenêtre ancrée sur le plus ancien lot placé, lot hors fenêtre signalé (INI-004, lots 2027 puis 2028-T2)', () => {
+    const w = mount(FriseLots, { props: { lots: [lotDate({ id: 'INI-004-L1', periode: { debut: '2027-T1', fin: '2027-T2' } }), lotDate({ id: 'INI-004-L2', periode: { debut: '2028-T2', fin: '2028-T2' } }), lotDate({ id: 'INI-004-L3', periode: { debut: '2029-T3', fin: '2029-T3' } })] as never }, global: { plugins: [i18n] } })
+    expect(w.findAll('[role="img"]')).toHaveLength(2)
+    expect(w.text()).toContain('INI-004-L3 : hors de la fenêtre')
+  })
   it('frise : les lots à leur période servie, un lot sans période est « à dater »', () => {
     const w = mount(FriseLots, { props: { lots: [lotDate(), lot(3, 'a_planifier')] as never }, global: { plugins: [i18n] } })
     expect(w.findAll('[role="img"]')).toHaveLength(1)

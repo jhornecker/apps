@@ -1,4 +1,4 @@
-import { estTrimestre, fenetreDepuisAnnee, indexTrimestre, trimestreDeDate, trimestreDepuisIndex } from '~/utils/trimestres'
+import { estTrimestre, fenetreDepuisAnnee, indexTrimestre, trimestreDepuisIndex } from '~/utils/trimestres'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
 
 /**
@@ -7,10 +7,6 @@ import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
  */
 export const DUREE_PAR_DEFAUT = 1
 export const NB_TRIMESTRES = 8
-
-/** Début du planning : la date souhaitée de l'initiative si elle est valide, sinon le trimestre du jour. */
-export const departPlanning = (dateSouhaitee: string | null | undefined, aujourdhui: string): string =>
-  estTrimestre(dateSouhaitee) ? dateSouhaitee : (trimestreDeDate(aujourdhui) ?? '2026-T1')
 
 /**
  * Fenêtre de 8 trimestres : les deux années qui commencent à l'année du départ (comme toutes les timelines), ou à celle du plus ancien
@@ -59,7 +55,7 @@ export const apercuPlacements = (lots: readonly LotEntree[], demarrage: string |
   return lots.filter((l) => l.statut !== 'abandonne').map((l) => {
     const duree = durees[l.id] ?? l.dureeTrimestres ?? DUREE_PAR_DEFAUT
     const date = l.demarrage ?? null
-    const ancre = date === null ? null : indexTrimestre(date) + (l.statut === 'livre' ? 0 : decalage)
+    const ancre = date === null ? null : indexTrimestre(date) + (l.statut === 'livre' || demarrage === null ? 0 : decalage)
     const debut = ancre ?? curseur
     if (debut === null) return { id: l.id, titre: l.titre, statut: l.statut, debut: null, fin: null, duree }
     curseur = debut + duree

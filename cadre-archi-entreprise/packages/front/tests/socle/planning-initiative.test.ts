@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
-import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, apercuPlacements, placementsServis } from '~/utils/planning-initiative'
+import { anneesDisponibles, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, apercuPlacements, placementsServis } from '~/utils/planning-initiative'
 import { fenetreDepuisAnnee, trimestreDeDate } from '~/utils/trimestres'
 
 /** Lien d'ID réduit à son texte (le vrai composant dépend de la navigation Nuxt). */
@@ -15,13 +15,10 @@ const dep = (extra: Partial<DependanceApi> = {}): DependanceApi => ({
 })
 
 describe('planning d\'une initiative', () => {
-  it('trimestre d\'une date, départ : date souhaitée valide sinon trimestre du jour', () => {
+  it('trimestre d\'une date', () => {
     expect(trimestreDeDate('2026-12-01')).toBe('2026-T4')
     expect(trimestreDeDate('2027-04-30')).toBe('2027-T2')
     expect(trimestreDeDate('2027-13-01')).toBeNull()
-    expect(departPlanning('2027-T3', '2026-12-01')).toBe('2027-T3')
-    expect(departPlanning(null, '2026-12-01')).toBe('2026-T4')
-    expect(departPlanning('2027-T5', '2026-12-01')).toBe('2026-T4')
   })
 
   it('fenêtre de 8 trimestres à partir de janvier de l\'année du départ', () => {
@@ -41,6 +38,7 @@ describe('planning d\'une initiative', () => {
     const l = [{ ...lot('L1', 1), demarrage: '2027-T1' }, lot('L2', 2), { ...lot('L3', null), demarrage: '2027-T4' }, { ...lot('L4', 1), statut: 'livre', demarrage: '2026-T4' }]
     expect(apercuPlacements(l, '2027-T1', 1).map((x) => [x.id, x.debut, x.fin])).toEqual([['L1', '2027-T2', '2027-T2'], ['L2', '2027-T3', '2027-T4'], ['L3', '2028-T1', '2028-T1'], ['L4', '2026-T4', '2026-T4']])
     expect(apercuPlacements(l, '2027-T1', 0, { L1: 2 }).map((x) => [x.id, x.fin])[0]).toEqual(['L1', '2027-T2'])
+    expect(apercuPlacements([{ ...lot('L1', 1), demarrage: '2027-T2' }], null, 2).map((x) => x.debut)).toEqual(['2027-T2'])
     expect(apercuPlacements([lot('L1', 1)], null, 0).map((x) => x.debut)).toEqual([null])
   })
 

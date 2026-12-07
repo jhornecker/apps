@@ -49,6 +49,7 @@ L2 ne retire **que** ce que sa propre réécriture rend mort (composants de l'an
 | Composants de la Planification réutilisés par l'ancienne Roadmap (`components/planification/InsightsPlanification.vue`, `LegendeOrigines.vue`, `GrilleTemps.vue`) | `front/components/planification/` | L3 (F05) ; `GrilleTemps.vue` reste utilisé par `RoadmapDependances.vue`, à déplacer dans `components/roadmap/` en L3 |
 | `DUREE_PAR_DEFAUT` importé de `scenarios.ts` par `lots-dates.ts` ; `fenetreDe`, `anneeDeDepart`, `rangerBlocs`, `Fenetre` de `domaine/src/planification.ts` utilisés par la nouvelle Roadmap | `domaine/src/lots-dates.ts:4`, `domaine/src/planification.ts` | L3 doit les garder ou les déplacer avant de retirer ces fichiers |
 | `rang`, `priorise`, classement des P1 ; `PRIORITES` du front (`utils/priorisation.ts`) que la Roadmap sans Budget lit pour l'ordre et les libellés | `domaine/src/priorisation.ts`, `front/utils/priorisation.ts` | L4 (F07) : garder `Priorite`, `PRIORITES` ; la Roadmap ne lit jamais `rang` |
+| Fonctions du domaine devenues sans appelant front après le retrait des insights et de la matrice des flux : `barresDeBande`, `niveauxNonTenus`, `noeudsRoadmap`, `adherencesParInitiative`, `ETATS_CORRESPONDANCE` (`domaine/src/`) ; le front de L2 n'en retire que le code mort (textes d'insights, clés i18n `roadmap.insight.*`, `roadmap.composition.*`, `roadmap.etat.*`) | `domaine/src/roadmap.ts` | L3 |
 | Menu et adresses (`/planification`, `/priorisation`, `/scenarios`, `/capacite`) | `front/utils/menu.ts` | L4 (F08) |
 
 ---

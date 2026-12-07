@@ -2,7 +2,6 @@
   "titre": "Roadmap",
   "titre_exercice": "Roadmap · exercice {annee}",
   "lecture_seule": "Lecture seule",
-  "chargement": "Chargement de la roadmap",
   "vue": {
     "etiquette": "Vue de la roadmap",
     "simple": "Simple",
@@ -32,8 +31,7 @@
     "titre": "À dater",
     "aide": "initiatives sans date de démarrage",
     "souhaitee": "souhaitée {trimestre}",
-    "sans_souhait": "sans date souhaitée",
-    "ligne": "{id} {titre}, {portefeuille}, {date}"
+    "sans_souhait": "sans date souhaitée"
   },
   "situation": {
     "retenue": "retenue",
@@ -43,7 +41,6 @@
   "lot": {
     "a_la_suite": "à la suite",
     "avant_demarrage": "Avant le démarrage de l'initiative",
-    "suite_de": "À la suite de {lot}",
     "sans_equipe": "Sans équipe"
   },
   "dependance": {
@@ -52,7 +49,6 @@
   "legende": {
     "retenue": "Retenue",
     "projetee": "Projetée",
-    "non_retenue": "Non retenue",
     "badge": "Dépendance non tenue",
     "lot_date": "Lot daté",
     "lot_suite": "Lot « à la suite »",
@@ -61,7 +57,6 @@
   },
   "tableau": {
     "titre": "Tableau équivalent",
-    "aria": "Initiatives et lots de la roadmap",
     "initiative": "Initiative",
     "portefeuille": "Portefeuille",
     "priorite": "Priorité",
@@ -79,7 +74,6 @@
     "depend_de": "Dépend de",
     "nature": "Nature",
     "etat": "État",
-    "sans_cible": "—",
     "nature_valeur": "{nature} · {criticite}",
     "etat_tenue": "tenue",
     "etat_non_tenue": "non tenue : démarre avant la fin",
@@ -100,39 +94,6 @@
   },
   "erreur": {
     "export": "L'export a échoué."
-  },
-  "composition": {
-    "titre": "Composition",
-    "aria": "Composition de la roadmap : un scénario par portefeuille",
-    "portefeuille": "Scénario affiché pour {portefeuille}",
-    "initiatives": "Dates des initiatives",
-    "souhaite": "Dates souhaitées",
-    "scenario_statut": "{titre} ({statut})",
-    "choix_invalide": "Le choix demandé pour {portefeuille} est inutilisable : le défaut est affiché.",
-    "enregistree": "Composition {id} : {titre}"
-  },
-  "etat": {
-    "officielle": "Roadmap officielle",
-    "simulee": "Roadmap simulée",
-    "non_arbitree": "Roadmap non arbitrée"
-  },
-  "insight": {
-    "initiatives": "{n} initiative sur {portefeuilles} portefeuilles | {n} initiatives sur {portefeuilles} portefeuilles",
-    "non_tenues": "{n} dépendance entre portefeuilles non tenue | {n} dépendances entre portefeuilles non tenues",
-    "non_arbitres": "{portefeuilles} non arbitré : dates souhaitées affichées | {portefeuilles} non arbitrés : dates souhaitées affichées",
-    "attend": "{attend} {attendTitre} ({attendPortefeuille}) attend {fournit} {fournitTitre} ({fournitPortefeuille}), prévue jusqu'au {fin}",
-    "demarrages": "{trimestre} : {n} initiatives démarrent, tous portefeuilles confondus",
-    "portefeuille_coherent": "{portefeuille} : arbitré et cohérent, 0 alerte",
-    "correspondances": "{n} correspondance entre portefeuilles | {n} correspondances entre portefeuilles",
-    "non_tenues_zero": "Aucune correspondance non tenue",
-    "correspondances_non_tenues": "{n} non tenue · cumul {mois} mois d'écart | {n} non tenues · cumul {mois} mois d'écart",
-    "noeuds": "{n} nœud : {initiative} {titre} | {n} nœuds, dont {initiative} {titre}",
-    "flux_tenu": "{fournit} → {attend} tenue, marge {mois} mois",
-    "noeud": "{initiative} {titre} est un nœud : {correspondances} correspondance(s), dont {nonTenues} non tenue(s), et {adherences} adhérence(s). Le décaler touche {portefeuilles} portefeuille(s).",
-    "flux_centre_deux": "{portefeuille} est au centre : il attend {attend} et {attendu} l'attend.",
-    "flux_centre_attend": "{portefeuille} attend {attend}.",
-    "flux_centre_attendu": "{portefeuille} est attendu par {attendu}.",
-    "p1": "{total} P1 dont {m} démarre au {trimestre} | {total} P1 dont {m} démarrent au {trimestre}"
   },
   "glyphe": {
     "nontenu": "⛓",

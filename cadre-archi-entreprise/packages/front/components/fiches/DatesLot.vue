@@ -105,7 +105,7 @@ const avant = computed(() => avantDemarrage(props.lot))
       role="status"
     >
       <strong>{{ t('lots.glyphe.alerte') }} {{ t('lots.dates.avant') }}</strong>
-      {{ t('lots.dates.avant_aide', { lot: lot.demarrage ? libelle(lot.demarrage) : '', demarrage: demarrageInitiative ? libelle(demarrageInitiative) : '' }) }}
+      {{ t('lots.dates.avant_aide', { lot: lot.periode ? libelle(lot.periode.debut) : '', demarrage: demarrageInitiative ? libelle(demarrageInitiative) : '' }) }}
     </p>
   </div>
 </template>

@@ -14,8 +14,10 @@ const props = defineProps<{ lots: readonly LotInitApi[] }>()
 const { t } = useI18n()
 const placés = computed(() => props.lots.filter((l) => l.periode !== null && l.statut !== 'abandonne'))
 const adater = computed(() => props.lots.filter((l) => l.periode === null && l.statut !== 'abandonne'))
-const annee = computed(() => Math.min(...placés.value.map((l) => Number((l.periode as { debut: string }).debut.slice(0, 4))), new Date().getUTCFullYear()))
-const trimestres = computed(() => fenetreDepuisAnnee(placés.value.length === 0 ? new Date().getUTCFullYear() : annee.value))
+/** Fenêtre ancrée sur l'année du plus ancien lot placé (l'année du jour seulement sans lot placé). */
+const annee = computed(() => (placés.value.length === 0 ? new Date().getUTCFullYear() : Math.min(...placés.value.map((l) => Number((l.periode as { debut: string }).debut.slice(0, 4))))))
+const trimestres = computed(() => fenetreDepuisAnnee(annee.value))
+const horsFenetre = computed(() => placés.value.filter((l) => place(l) === null))
 const bandes = computed<BandePiste[]>(() => [{ cle: 'lots', lignes: Math.max(1, placés.value.length), aria: t('lots.chronologie.titre') }])
 const place = (l: LotInitApi) => (l.periode === null ? null : placeDansFenetre(trimestres.value, l.periode.debut, indexTrimestre(l.periode.fin) - indexTrimestre(l.periode.debut) + 1))
 const numero = (id: string): string => id.slice(id.lastIndexOf('-') + 1)
@@ -62,6 +64,13 @@ const numero = (id: string): string => id.slice(id.lastIndexOf('-') + 1)
         {{ t('lots.chronologie.periode', { lot: l.id, debut: l.periode?.debut ?? '', fin: l.periode?.fin ?? '' }) }}
       </li>
     </ul>
+    <p
+      v-for="l in horsFenetre"
+      :key="`hors-${l.id}`"
+      class="adater"
+    >
+      {{ t('lots.chronologie.hors_fenetre', { lot: l.id, debut: l.periode?.debut ?? '', fin: l.periode?.fin ?? '' }) }}
+    </p>
     <p
       v-for="l in adater"
       :key="l.id"

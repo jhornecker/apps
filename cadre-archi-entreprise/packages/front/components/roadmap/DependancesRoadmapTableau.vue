@@ -24,7 +24,7 @@ const etat = (l: LienMetroApi): { libelle: string; couleur: CouleurStatut } => {
   return l.etat === 'tenue' ? { libelle: t('roadmap.metro.etat_tenue'), couleur: 'conforme' } : { libelle: t('roadmap.metro.etat_autre'), couleur: 'attente' }
 }
 const lignes = computed(() => props.liens.map((l) => ({
-  id: l.id, attend: l.attend, cible: l.cible, nature: t('roadmap.metro.nature_valeur', { nature: t(`lots.nature.${l.nature}`), criticite: t(`lots.criticite.${l.criticite}`) }), etat: etat(l),
+  id: l.id, attend: l.attend, attendTitre: l.attendTitre, cible: l.cible, cibleTitre: l.cibleTitre, nature: t('roadmap.metro.nature_valeur', { nature: t(`lots.nature.${l.nature}`), criticite: t(`lots.criticite.${l.criticite}`) }), etat: etat(l),
 })))
 </script>
 
@@ -42,10 +42,16 @@ const lignes = computed(() => props.liens.map((l) => ({
       deborde
     >
       <template #cell-attend="{ ligne }">
-        <IdLink :id="String(ligne['attend'])" />
+        <IdLink
+          :id="String(ligne['attend'])"
+          :titre="String(ligne['attendTitre'])"
+        />
       </template>
       <template #cell-cible="{ ligne }">
-        <IdLink :id="String(ligne['cible'])" />
+        <IdLink
+          :id="String(ligne['cible'])"
+          :titre="ligne['cibleTitre'] === null ? undefined : String(ligne['cibleTitre'])"
+        />
       </template>
       <template #cell-etat="{ ligne }">
         <Pill

@@ -10,10 +10,10 @@ import FormulaireLot from './FormulaireLot.vue'
 import { type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
 import type { LotsInitiativeApi } from '~/utils/lots'
 import { cheminCoude, placeDansFenetre } from '~/utils/planification'
-import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, apercuPlacements, placementsServis } from '~/utils/planning-initiative'
+import { anneesDisponibles, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, apercuPlacements, placementsServis } from '~/utils/planning-initiative'
 import { useEnvoi } from '~/composables/useEnvoi'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import { fenetreDepuisAnnee, indexTrimestre, partiesTrimestre, trimestreDepuisIndex } from '~/utils/trimestres'
+import { estTrimestre, fenetreDepuisAnnee, indexTrimestre, partiesTrimestre, trimestreDeDate, trimestreDepuisIndex } from '~/utils/trimestres'
 import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
@@ -69,8 +69,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', surEchap))
 watch(() => props.id, () => { etat.value = 'chargement'; choisi.value = undefined; anneeChoisie.value = null; annulerLien(); void charger() })
 
 const aujourdhui = new Date().toISOString().slice(0, 10)
-/** Date de démarrage partagée de l'initiative (celle des scénarios « depuis les dates souhaitées ») ; à défaut, le trimestre courant. */
-const departBase = computed(() => departPlanning(lots.value?.demarrage ?? null, aujourdhui))
+/** Ancrage de la fenêtre et du bloc fantôme : le démarrage de l'initiative (aucun lot n'en dépend au repos), à défaut le trimestre courant. */
+const departBase = computed(() => {
+  const d = lots.value?.demarrage
+  return estTrimestre(d) ? d : (trimestreDeDate(aujourdhui) ?? '2026-T1')
+})
 /** Décalage en cours de tirage de la barre de l'initiative (en trimestres) : tout le planning suit en direct. */
 const decalage = ref(0)
 const anneeFigee = ref<number | null>(null)

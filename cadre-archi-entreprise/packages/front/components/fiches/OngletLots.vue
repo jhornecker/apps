@@ -59,10 +59,9 @@ const trimestres = computed(() => {
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<void> => {
   if (occupe.value) return
-  await executer(async () => {
-    await api.ecrire(`commandes/${commande}`, 'POST', corps)
-    await charger()
-  })
+  await executer(() => api.ecrire(`commandes/${commande}`, 'POST', corps))
+  // Relire aussi après un refus : l'écran reprend l'état du serveur (un champ édité sur place ne doit pas garder la valeur refusée).
+  await charger()
 }
 const changerStatut = (lot: LotInitApi, vers: string): Promise<void> => ecrire('changerStatutLot', { lot: lot.id, vers })
 const modifierDates = (lot: LotInitApi, champs: Record<string, unknown>): Promise<void> => ecrire('modifierLot', { lot: lot.id, ...champs })

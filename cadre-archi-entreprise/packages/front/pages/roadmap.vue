@@ -57,12 +57,18 @@ const charger = async (): Promise<void> => {
     const l = await api.lire<LectureRoadmapApi>(q === '' ? 'roadmap/vues' : `roadmap/vues?${q}`)
     if (mien !== sequence) return
     lecture.value = l
-    // Le serveur dit ce qui est affiché : un exercice ou une année inconnus sont déjà remplacés par le défaut.
+    // Le serveur dit ce qui est affiché : une année inconnue est déjà remplacée par le défaut ; un exercice inconnu répond `objet_introuvable` (relu sans exercice, ci-dessous).
     exercice.value = l.budget?.exercice ?? ''
     annee.value = l.budget === null ? l.fenetre.annee : 0
     etat.value = 'pret'
-  } catch {
-    if (mien === sequence) etat.value = 'erreur'
+  } catch (e) {
+    if (mien !== sequence) return
+    if (lireErreurApi(e).code === 'objet_introuvable' && exercice.value !== '') {
+      exercice.value = ''
+      await charger()
+      return
+    }
+    etat.value = 'erreur'
   }
 }
 onMounted(async () => {
