@@ -24,6 +24,8 @@ L'assistant est le **prolongement de l'utilisateur** dans l'outil, comme un coll
 - **Question 2 et P5 (le « oui »)** : le bouton et le mot tapé, les deux.
 - **Question 5 (brouillon et validation)** : la confirmation de l'utilisateur **vaut validation humaine** ; la modification est écrite directement, tracée « via l'assistant ». `ia.md` sera mis à jour au premier lot.
 
+- **Accès au modèle de données (8 décembre 2026)** : l'assistant a accès à **tous les modèles de données** (tous les types d'objets et leurs champs). Une **fonction explicite** les expose : c'est le seul chemin par lequel il découvre le modèle (extension de `decrire_type`, F02). Les droits se poseront **ensuite** sur cette fonction, comme sur les données, selon le principe du besoin d'en connaître : **on ne connaît que les données auxquelles on a accès**. Les droits ne sont pas dans le lot 1 ; la fonction est écrite pour qu'on puisse les y poser sans la refaire.
+
 ## Capacités visées
 
 | N° | Capacité | Feature(s) |
