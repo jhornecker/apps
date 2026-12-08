@@ -11,11 +11,11 @@ import { texteSignal } from '~/utils/saisie'
 /**
  * Carte d'une mise à jour en masse par segment (UX-E13-L4, F08, maquette scénarios 17 à 23) : en-tête et état, alertes agrégées en tête, segment dit en
  * clair, consigne, total, lignes (`TableauMasse`), puis « Oui, appliquer les n lignes » et « Corriger » (`PiedSaisie`). Après le « oui » : progression
- * puis bilan, « Reprendre » si l'application a été interrompue (`BilanMasse`). Tout vient du serveur (segment, consigne, comptes, alertes, lignes,
+ * puis bilan, « Arrêter » pendant l'application et « Reprendre » après un arrêt ou une interruption, ou si elle est orpheline (gestes servis, `BilanMasse`). Tout vient du serveur (segment, consigne, comptes, alertes, lignes,
  * bilan) : aucune règle, aucun total, aucun droit ici. « Corriger » n'appelle rien : il rend le focus à la saisie.
  */
 const props = defineProps<{ proposition: PropositionVueApi; conversation: string; occupe: boolean }>()
-const emit = defineEmits<{ confirmer: []; corriger: []; reprendre: [] }>()
+const emit = defineEmits<{ confirmer: []; corriger: []; reprendre: []; arreter: [] }>()
 const { t, te, n, d } = useI18n()
 const { libelle, charger } = useParametrage()
 
@@ -72,6 +72,7 @@ onMounted(() => {
       :proposition="proposition"
       :occupe="occupe"
       @reprendre="emit('reprendre')"
+      @arreter="emit('arreter')"
     />
     <p
       v-else

@@ -269,7 +269,8 @@ export type EvenementFlux =
   | { type: 'correspondance'; correspondance: string }
   | { type: 'action'; code: 'ouvrir_qualification'; objet: string }
   | { type: 'fin'; degrade: boolean }
-  | { type: 'erreur'; code: string }
+  /** `parametres` : les nombres ou textes que le message de l'erreur cite (ex. `segment_trop_grand { nombre, plafond }`), servis par le serveur. */
+  | { type: 'erreur'; code: string; parametres?: Readonly<Record<string, string | number>> }
 
 const estChaine = (v: unknown): v is string => typeof v === 'string'
 
@@ -291,6 +292,13 @@ const lireGroupes = (brut: unknown): GroupeChoixApi[] =>
     const { libelle, choix } = g as Record<string, unknown>
     return estChaine(libelle) && Array.isArray(choix) ? [{ libelle, choix: choix.filter(estChaine) }] : []
   })
+
+/** Paramètres d'une erreur du flux : seuls les textes et les nombres finis sont gardés ; une autre forme est ignorée. */
+const lireParametres = (brut: unknown): Record<string, string | number> | undefined => {
+  if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return undefined
+  const gardes = Object.entries(brut).filter((e): e is [string, string | number] => estChaine(e[1]) || (typeof e[1] === 'number' && Number.isFinite(e[1])))
+  return gardes.length === 0 ? undefined : Object.fromEntries(gardes)
+}
 
 /** Valide un événement lu dans le flux : une forme inattendue est ignorée, jamais interprétée. */
 export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
@@ -319,8 +327,11 @@ export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
       return estChaine(e['correspondance']) ? { type: 'correspondance', correspondance: e['correspondance'] } : undefined
     case 'fin':
       return { type: 'fin', degrade: e['degrade'] === true }
-    case 'erreur':
-      return estChaine(e['code']) ? { type: 'erreur', code: e['code'] } : undefined
+    case 'erreur': {
+      if (!estChaine(e['code'])) return undefined
+      const parametres = lireParametres(e['parametres'])
+      return { type: 'erreur', code: e['code'], ...(parametres === undefined ? {} : { parametres }) }
+    }
     default:
       return undefined
   }

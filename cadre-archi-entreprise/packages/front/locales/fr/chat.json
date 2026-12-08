@@ -570,6 +570,7 @@
     "arretee": "Application arrêtée après {traitees} lignes. Les lignes enregistrées le restent.",
     "arreter": "Arrêter",
     "arret_demande": "Arrêt demandé : l'application s'arrête à la fin du paquet en cours.",
+    "orpheline": "L'application ne progresse plus depuis plusieurs minutes : elle s'est sans doute arrêtée. Les lignes enregistrées le restent ; vous pouvez la reprendre.",
     "reprendre": "Reprendre",
     "lignes_affichees": "{n} ligne affichée | {n} lignes affichées",
     "segment_liste": "{type} · liste citée · {n} ligne | {type} · liste citée · {n} lignes",

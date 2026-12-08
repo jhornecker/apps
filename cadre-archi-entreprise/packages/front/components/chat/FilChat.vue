@@ -120,6 +120,7 @@ defineExpose({ journal })
                   :occupe="chat.occupees.value.includes(p.id)"
                   @confirmer="chat.confirmerMasse(p.id, p.jeton ?? '')"
                   @reprendre="chat.reprendreMasse(p.id)"
+                  @arreter="chat.arreterMasse(p.id)"
                   @corriger="emit('corriger')"
                 />
                 <CarteCreation

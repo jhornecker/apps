@@ -10,21 +10,26 @@ import type { CouleurStatut } from '~/utils/statuts'
 /** `FormateurSaisie` et la traduction avec pluriel (`tp`) : les clés de la masse ont un singulier et un pluriel. */
 export type FormateurMasse = FormateurSaisie & { readonly tp: (cle: string, parametres: Record<string, unknown>, nombre: number) => string }
 
-/** Où en est la proposition : l'aperçu attend le « oui », l'application tourne, elle a été interrompue, elle est finie, ou elle est close (annulée, remplacée, expirée). */
+/** Où en est la proposition : l'aperçu attend le « oui », l'application tourne, elle s'est arrêtée (interrompue ou arrêtée par l'utilisateur), elle est finie, ou elle est close (annulée, remplacée, expirée). */
 export type PhaseMasse = 'apercu' | 'application' | 'interrompue' | 'bilan' | 'close'
 
-/** « Interrompue » : état `echec` avec l'erreur `masse_interrompue` (le serveur ne pose pas d'état propre). */
-export const estInterrompue = (p: Pick<PropositionVueApi, 'statut' | 'erreur'>): boolean => p.statut === 'echec' && p.erreur?.code === 'masse_interrompue'
+type EtatProposition = Pick<PropositionVueApi, 'statut' | 'erreur'>
 
-export const phaseMasse = (p: Pick<PropositionVueApi, 'statut' | 'erreur'>): PhaseMasse => {
+/** « Interrompue » : état `echec` avec l'erreur `masse_interrompue` (une panne ; le serveur ne pose pas d'état propre). */
+export const estInterrompue = (p: EtatProposition): boolean => p.statut === 'echec' && p.erreur?.code === 'masse_interrompue'
+
+/** « Arrêtée » : état `echec` avec l'erreur `masse_arretee` (l'utilisateur a demandé l'arrêt ; les lignes faites restent faites). */
+export const estArretee = (p: EtatProposition): boolean => p.statut === 'echec' && p.erreur?.code === 'masse_arretee'
+
+export const phaseMasse = (p: EtatProposition): PhaseMasse => {
   if (p.statut === 'en_attente') return 'apercu'
   if (p.statut === 'en_cours') return 'application'
-  if (estInterrompue(p)) return 'interrompue'
+  if (estInterrompue(p) || estArretee(p)) return 'interrompue'
   return p.statut === 'executee' || p.statut === 'echec' ? 'bilan' : 'close'
 }
 
-/** Clé du libellé d'état (`chat.masse.etat.<x>`) : « Interrompue » pour une application interrompue, sinon l'état de la proposition. */
-export const cleEtatMasse = (p: Pick<PropositionVueApi, 'statut' | 'erreur'>): string => `chat.masse.etat.${estInterrompue(p) ? 'interrompue' : p.statut}`
+/** Clé du libellé d'état (`chat.masse.etat.<x>`) : « Interrompue » ou « Arrêtée » pour une application qui s'est arrêtée, sinon l'état de la proposition. */
+export const cleEtatMasse = (p: EtatProposition): string => `chat.masse.etat.${estInterrompue(p) ? 'interrompue' : estArretee(p) ? 'arretee' : p.statut}`
 
 type SousEnveloppesAffichees = Extract<ValeurAfficheeApi, { genre: 'sous_enveloppes' }>
 type RunAffiche = Extract<ValeurAfficheeApi, { genre: 'run' }>
@@ -123,9 +128,9 @@ export const modeValeur = (l: LigneMasseApi): 'avant_apres' | 'avant' | 'discret
   return l.issue === 'inchangee' || l.bilan?.statut === 'inchangee' ? 'discret' : 'avant_apres'
 }
 
-/** « Terminé : 24 modifiées, 8 inchangées, 1 non appliquée » : le serveur ne rend pas la somme des non appliquées, le texte du contrat la demande. */
+/** « Terminé : 24 modifiées, 8 inchangées, 1 non appliquée » : les non appliquées sont le total servi par le serveur (`nonAppliquees`), jamais une somme faite ici. */
 export const texteResultatMasse = (m: MasseVueApi, f: FormateurSaisie): string | null => {
   const b = m.bilan
   if (b === null) return null
-  return f.t('chat.resultat.masse', { appliquees: f.n(b.appliquees, 'entier'), inchangees: f.n(b.inchangees, 'entier'), nonAppliquees: f.n(b.conflits + b.echecs + b.nonTentees, 'entier') })
+  return f.t('chat.resultat.masse', { appliquees: f.n(b.appliquees, 'entier'), inchangees: f.n(b.inchangees, 'entier'), nonAppliquees: f.n(b.nonAppliquees, 'entier') })
 }

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import IdLink from '~/components/socle/IdLink.vue'
 import type { PropositionVueApi } from '~/utils/chat'
 import { cleErreurChat } from '~/utils/chat-session'
-import { estInterrompue, texteResultatMasse } from '~/utils/masse'
+import { estArretee, estInterrompue, texteResultatMasse } from '~/utils/masse'
 import { raisonEchec } from '~/utils/saisie'
 
 /**
@@ -86,7 +86,7 @@ const raison = computed(() => {
       v-else-if="masse !== null"
       role="alert"
     >
-      {{ estInterrompue(proposition) ? t('chat.resultat.masse_interrompue') : raison }}
+      {{ estInterrompue(proposition) ? t('chat.resultat.masse_interrompue') : estArretee(proposition) ? t('chat.resultat.masse_arretee') : raison }}
     </p>
     <p
       v-else-if="creation !== null"
