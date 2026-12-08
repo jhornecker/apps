@@ -203,7 +203,7 @@ export const confirmerModification =
     if (m === null) return err(validation('proposition', 'proposition_incoherente'))
     let bilan: BilanEtape[] = []
     let erreur: Proposition['erreur'] = null
-    const chargee = await chargerCible(deps.depot, m.cible)
+    const chargee = await chargerCible(deps, m.cible)
     if (typeof chargee === 'string') erreur = { code: 'objet_introuvable' }
     else if (empreinteObjet(chargee.objet) !== m.empreinte) erreur = { code: 'conflit_modification' }
     else {

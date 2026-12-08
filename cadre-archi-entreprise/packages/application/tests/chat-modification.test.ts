@@ -181,3 +181,37 @@ describe('le « oui » tapé : reconnu par le code, le modèle n\'est pas appel�
   })
 })
 
+
+describe('extension inactive : l\'objet masqué n\'existe pas pour la modification (comme lireFiche)', () => {
+  const masques: [string, () => ReturnType<typeof objets.adr>, string, readonly string[]][] = [
+    ['décision d\'architecture sans l\'extension architecture', () => objets.adr(), 'ADR-001', ['budget']],
+    ['instance de revue d\'architecture sans l\'extension architecture', () => objets.revue(), 'REV-2026-12', ['budget']],
+    ['décision d\'arbitrage budgétaire sans l\'extension budget', () => objets.adr({ id: 'ADR-002', typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', typeInstance: 'comite_portefeuille', arbitrageBudgetaire: { exercice: 'EXE-2027', snapshot: 'CLI-2027-01', campagne: 'EXE-2027-T1', depuis: null, comparaison: { ecarts: [], apresLaPhoto: [], sortiesDeLaCampagne: [], synthese: { enveloppesModifiees: 0, initiativesModifiees: 0, buildExerciceAvant: 0, buildExerciceApres: 0 } } } }), 'ADR-002', ['architecture']],
+  ]
+  for (const [nom, fabrique, id, extensions] of masques) {
+    it(`proposer : ${nom} → objet_introuvable, rien rendu ni écrit`, async () => {
+      const e = demarrer(['architecte'], [proposer({ objet: id, changements: [{ champ: 'titre', valeur: 'Nouveau titre' }] })], 'a.durand', extensions)
+      await e.m.poser(fabrique())
+      const avant = JSON.stringify(await e.m.depot.lire(id as ObjetId))
+      const r = await jouer(e, 'Renomme')
+      expect(r.retour.erreur?.['code']).toBe('objet_introuvable')
+      expect(JSON.stringify(r.retour)).not.toMatch(/Choix du SaaS|Design authority/)
+      expect(r.stocke?.propositions).toHaveLength(0)
+      expect(JSON.stringify(await e.m.depot.lire(id as ObjetId))).toBe(avant)
+    })
+  }
+
+  it('confirmer : l\'extension se désactive entre la proposition et la confirmation → objet_introuvable, rien n\'est écrit', async () => {
+    const e = demarrer(['architecte'], [proposer({ objet: 'ADR-001', changements: [{ champ: 'titre', valeur: 'Nouveau titre' }] })], 'a.durand', ['architecture'])
+    await e.m.poser(objets.adr())
+    const r = await jouer(e, 'Renomme')
+    expect(r.stocke?.propositions[0]?.statut).toBe('en_attente')
+    const avant = JSON.stringify(await e.m.depot.lire('ADR-001' as ObjetId))
+    const deps = { ...e.m.deps, extensions: ['budget'] as const, conversationnel: e.assistant, assistant: e.assistant, conversations: e.conversations, aleatoire: new AleatoireFixe() }
+    const cas = composerUseCases(deps as never)
+    const fait = await cas.confirmerModification({ conversation: r.id, proposition: 'PRO-1', jeton: r.stocke?.propositions[0]?.jeton ?? '' })
+    expect(fait).toMatchObject({ ok: true, valeur: { statut: 'echec', erreur: { code: 'objet_introuvable' } } })
+    expect(JSON.stringify(await e.m.depot.lire('ADR-001' as ObjetId))).toBe(avant)
+  })
+
+})

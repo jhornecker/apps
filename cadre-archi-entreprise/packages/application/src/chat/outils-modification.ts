@@ -1,11 +1,11 @@
 import {
-  champSaisie, CibleSaisie, LotIniId, Proposition, STATUTS_LOT, TypeSaisie, typeDepuisId,
+  champSaisie, CibleSaisie, LotIniId, objetVisible, Proposition, STATUTS_LOT, TypeSaisie, typeDepuisId,
   type ChangementNormalise, type Initiative, type LigneSaisie, type Objet, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { statutsAtteignablesPour } from '../commandes/changer-statut.ts'
-import { budgetActif } from '../extensions.ts'
+import { budgetActif, extensionsActives, type DepsExtensions } from '../extensions.ts'
 import { tousVisibles } from '../requetes/commun.ts'
 import { LIMITES_CHAT } from './limites.ts'
 import { ValeurSaisie } from './modification/valeur-saisie.ts'
@@ -39,14 +39,18 @@ const initiativeDuLot = (lot: string): string => lot.slice(0, lot.lastIndexOf('-
 
 type Chargee = { cible: CibleChargee; objet: Objet }
 
-/** Charge la cible (l'initiative pour un lot) ; `null` si introuvable, `type_hors_saisie` si ce n'est pas un type de la saisie. */
-export const chargerCible = async (depot: { lire: (id: never) => Promise<Result<Objet, { code: string }>> }, id: string): Promise<Chargee | 'type_hors_saisie' | 'objet_introuvable'> => {
+/**
+ * Charge la cible (l'initiative pour un lot) ; `objet_introuvable` si absente **ou masquée par une extension inactive** (comme `lireFiche` :
+ * aucun écho), `type_hors_saisie` si ce n'est pas un type de la saisie.
+ */
+export const chargerCible = async (deps: DepsExtensions & { readonly depot: { lire: (id: never) => Promise<Result<Objet, { code: string }>> } }, id: string): Promise<Chargee | 'type_hors_saisie' | 'objet_introuvable'> => {
   const estLot = LotIniId.safeParse(id).success
   const type = estLot ? 'lot' : typeDepuisId(id)
   const saisie = TypeSaisie.safeParse(type)
   if (!saisie.success) return 'type_hors_saisie'
-  const lu = await depot.lire((estLot ? initiativeDuLot(id) : id) as never)
+  const lu = await deps.depot.lire((estLot ? initiativeDuLot(id) : id) as never)
   if (!lu.ok) return 'objet_introuvable'
+  if (!objetVisible(lu.valeur as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))) return 'objet_introuvable'
   if (!estLot) return { cible: { type: saisie.data, objet: lu.valeur, lot: null }, objet: lu.valeur }
   const ini = lu.valeur
   const lot = ini.type === 'initiative' ? ini.lots.find((l) => l.id === id) : undefined
@@ -71,7 +75,7 @@ export const proposerModification: OutilChat = {
     if (aleatoire === undefined) return erreur({ code: 'non_configure' })
     if (conversation.propositions.length >= 100) return erreur({ code: 'trop_de_propositions' })
     const visibilite = visibiliteModele(deps, utilisateur)
-    const chargee = await chargerCible(deps.depot, entree.objet)
+    const chargee = await chargerCible(deps, entree.objet)
     if (chargee === 'objet_introuvable') return erreur({ code: 'objet_introuvable' })
     if (chargee === 'type_hors_saisie' || !visibilite.typeVisible(chargee.cible.type)) return erreur({ code: 'type_hors_saisie' })
     const { cible } = chargee

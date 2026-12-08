@@ -406,3 +406,15 @@ describe('creerApplication', () => {
     expect(await demarrer(['porteur']).cas.creerApplication({ titre: 'x', nature: 'saas', hebergement: 'saas', criticite: 'haute' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
   })
 })
+
+describe('création et extension inactive : un type masqué ne se crée pas par le chat', () => {
+  it('revue d\'architecture sans l\'extension architecture : la confirmation échoue, rien n\'est créé', async () => {
+    const e = demarrer(['architecte'], [tour(CAS['instance']?.objets ?? [])])
+    const etroit = { ...e.deps, extensions: ['budget'] as const }
+    const cas = composerUseCases(etroit)
+    const r = await proposer(e, CAS['instance']?.objets ?? [])
+    const fait = val(await cas.confirmerProposition({ conversation: r.id, proposition: 'PRO-1', jeton: r.proposition?.jeton ?? '' }))
+    expect(fait?.statut).toBe('echec')
+    expect(await e.m.depot.lister('instance')).toHaveLength(0)
+  })
+})
