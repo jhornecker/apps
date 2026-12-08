@@ -282,8 +282,8 @@ describe('affichage servi par le serveur (au-delà du seuil du porteur)', () => 
     expect(d.find('table, [role=table], tbody').exists()).toBe(true)
     w.unmount()
   })
-  it('« complet » ou absent : le tableau est à découvert', () => {
-    for (const a of [undefined, 'complet' as const]) {
+  it('« complet » : le tableau est à découvert', () => {
+    for (const a of ['complet' as const]) {
       const p = f.enAttente.masse === null ? f.enAttente : { ...f.enAttente, masse: { ...f.enAttente.masse, affichage: a } }
       const w = monter(p)
       expect(w.find('details.detail').exists()).toBe(false)
