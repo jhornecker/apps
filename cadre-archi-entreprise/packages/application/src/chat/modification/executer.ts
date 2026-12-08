@@ -23,7 +23,7 @@ const appeler = (c: CasSaisie, e: EtapeSaisie): Promise<Result<unknown, ErreurCo
   }
 }
 
-const erreurDe = (e: ErreurCommande): NonNullable<BilanEtape['erreur']> => ({
+export const erreurDe = (e: ErreurCommande): NonNullable<BilanEtape['erreur']> => ({
   code: e.code, ...('chemin' in e && typeof e.chemin === 'string' ? { chemin: e.chemin } : {}), ...('detail' in e && typeof e.detail === 'string' ? { detail: e.detail } : {}),
 })
 

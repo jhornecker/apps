@@ -7,7 +7,9 @@ export type BlocQuestion = { type: 'question'; question: string; choix: readonly
 export type BlocProposition = { type: 'proposition'; proposition: string }
 /** Résultat d'une saisie confirmée (« C'est enregistré … ») : posé par le serveur, jamais par le modèle (UX-E13-L1). */
 export type BlocResultat = { type: 'resultat'; proposition: string }
-export type BlocChat = BlocQuestion | BlocProposition | BlocResultat
+/** Question de correspondance posée par le serveur pour une valeur inconnue (UX-E13-L2, F04) : `correspondance` est un `COR-n` de `ConversationVueApi.correspondances`. */
+export type BlocCorrespondance = { type: 'correspondance'; correspondance: string }
+export type BlocChat = BlocQuestion | BlocProposition | BlocResultat | BlocCorrespondance
 
 /**
  * Contexte de la page envoyé avec un message (UX-E13-L1, F01) : miroir de `ContextePageEntree`. Le serveur le revalide ; rien d'autre n'est
@@ -36,8 +38,8 @@ export type ValeurAfficheeApi =
   | { genre: 'reference'; id: string; titre: string | null }
 
 /** Une ligne « avant → après » ; `derive` : ligne calculée par le serveur (ex. coût total demandé), pas demandée. */
-export type LigneSaisieApi = { champ: string; avant: ValeurAfficheeApi; apres: ValeurAfficheeApi; derive: boolean }
-/** Alerte ou information de la carte : code neutre et paramètres ; le texte est dans `locales/fr` (`chat.modification.signal.<code>`). */
+export type LigneSaisieApi = { champ: string; avant: ValeurAfficheeApi; apres: ValeurAfficheeApi; derive: boolean; note: SignalSaisieApi | null }
+/** Alerte, information ou note de ligne : code neutre et paramètres ; le texte est dans `locales/fr` (`chat.modification.signal.<code>`). */
 export type SignalSaisieApi = { code: string; parametres: Readonly<Record<string, string | number>> }
 export type BilanEtapeApi = { commande: string; statut: 'appliquee' | 'inchangee' | 'echec' | 'non_tentee'; erreur: { code: string; chemin?: string; detail?: string } | null }
 /** Modification proposée telle que le front la lit (sans l'empreinte ni les changements normalisés, qui restent au serveur). */
@@ -50,6 +52,47 @@ export type ModificationVueApi = {
   infos: readonly SignalSaisieApi[]
   bilan: readonly BilanEtapeApi[]
 }
+
+/** Choix de l'utilisateur à une question de correspondance (UX-E13-L2) : une valeur existante, la création de la valeur dite, ou rien. */
+export type ChoixCorrespondanceApi = { genre: 'existante'; code: string } | { genre: 'creer' } | { genre: 'aucune' }
+/** Réponse cliquée, envoyée avec le message (`texte` = le libellé du choix, pour le fil) : `POST chat/messages`, champ `reponse`. */
+export type ReponseCorrespondanceApi = { correspondance: string; choix: ChoixCorrespondanceApi }
+/** Valeur inconnue et choix retenu, rendus par le serveur (UX-E13-L2) : le front n'en calcule rien. */
+export type CorrespondanceVueApi = {
+  id: string
+  type: string
+  champ: string
+  /** La valeur telle qu'elle a été dite : une donnée, affichée échappée. */
+  brut: string
+  famille: 'parametrable' | 'fixe'
+  parametre: 'portefeuilles' | 'origines' | null
+  /** Objet visé : visible et chargé, ou, pour une création, l'objet proposé (`id` nul : la question vient d'une création). */
+  objet: { type: string; id: string | null; titre: string | null }
+  /** La valeur la plus proche calculée par le serveur (liste fixe : proximité ; paramétrable : rapprochement lexical, sinon nulle), toujours dans `existantes`, en tête. */
+  proche: string | null
+  /** Valeurs au choix, 100 au plus (alphabétique pour une liste paramétrable, énumération pour une liste fixe, la proche en tête) ; `nombre` : initiatives visibles qui la portent, nul pour une liste fixe ou un autre type. */
+  existantes: readonly { code: string; nombre: number | null }[]
+  /** Paramétrable seulement : création offerte (`code`, `libelle`) ou raison (`chat.correspondance.raison.<raison>`). Liste fixe : nulle. */
+  creation: { possible: boolean; raison: 'non_autorise' | 'sans_commande' | 'parametrage_non_modifiable' | 'libelle_invalide' | null; code: string | null; libelle: string | null } | null
+  occurrences: number
+  statut: 'en_attente' | 'retenue' | 'refusee' | 'remplacee'
+  choix: ChoixCorrespondanceApi | null
+  creeLe: string
+}
+/** Écriture faite avant les commandes de la saisie (création d'un portefeuille retenue par une correspondance). */
+export type PrealableApi = { genre: 'creer_portefeuille'; code: string; libelle: string; correspondance: string }
+/** Un objet de la carte de création : champs demandés puis valeurs posées par le serveur (`derive`), `avant` toujours `vide`. */
+export type ObjetCreeApi = {
+  cle: string
+  type: string
+  titre: string
+  lignes: readonly LigneSaisieApi[]
+  liens: readonly { type: string; cible: string; titre: string | null }[]
+  alertes: readonly SignalSaisieApi[]
+  infos: readonly SignalSaisieApi[]
+}
+/** Création proposée telle que le front la lit (sans les compléments normalisés, qui restent au serveur) ; `bilan` : préalables, créations, compléments. */
+export type CreationVueApi = { objets: readonly ObjetCreeApi[]; bilan: readonly BilanEtapeApi[] }
 
 export type MessageVueApi =
   | { role: 'utilisateur'; date: string; texte: string; fichiers: readonly string[] }
@@ -77,12 +120,16 @@ export type PropositionVueApi = {
   resultat: readonly { cle: string; id: string }[]
   erreur: { code: string; chemin?: string; detail?: string; cle?: string } | null
   jeton: string | null
-  /** Faux pour une collecte (UX-E11) : le classeur fait foi. */
+  /** Faux pour une collecte (UX-E11), une modification et toute création nouvelle ; vrai seulement pour une création d'avant L2 (sans `creation`). */
   modifiable: boolean
   /** Collecte en masse (UX-E11) : classeur déposé et lignes par issue ; nulle pour une création proposée. */
   collecte: { fichier: string; comptes: { cree: number; mis_a_jour: number; inchange: number; erreur: number } } | null
   /** Modification d'un objet existant par consigne (UX-E13-L1) ; nulle pour une création et une collecte. Jamais modifiable à la main : « Corriger » passe par le chat. */
   modification: ModificationVueApi | null
+  /** Carte de création alignée sur la modification (UX-E13-L2) ; nulle pour une collecte, une modification et une création d'avant (alors `synthese` et `modifiable`). */
+  creation: CreationVueApi | null
+  /** Écritures faites avant les commandes de la saisie, dites sur la carte. */
+  prealables: readonly PrealableApi[]
 }
 
 export type ConversationVueApi = {
@@ -94,6 +141,7 @@ export type ConversationVueApi = {
   messages: readonly MessageVueApi[]
   fichiers: readonly FichierVueApi[]
   propositions: readonly PropositionVueApi[]
+  correspondances: readonly CorrespondanceVueApi[]
 }
 export type ResumeConversationApi = { id: string; titre: string; modifieLe: string; messages: number }
 export type EtatChatApi = { actif: boolean; limites: { messageCaracteres: number; messagesUtilisateur: number; fichiers: number; conversations: number } }
@@ -106,6 +154,7 @@ export type EvenementFlux =
   | { type: 'question'; question: string; choix: readonly string[] }
   | { type: 'proposition'; proposition: string }
   | { type: 'resultat'; proposition: string }
+  | { type: 'correspondance'; correspondance: string }
   | { type: 'fin'; degrade: boolean }
   | { type: 'erreur'; code: string }
 
@@ -128,6 +177,8 @@ export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
       return estChaine(e['proposition']) ? { type: 'proposition', proposition: e['proposition'] } : undefined
     case 'resultat':
       return estChaine(e['proposition']) ? { type: 'resultat', proposition: e['proposition'] } : undefined
+    case 'correspondance':
+      return estChaine(e['correspondance']) ? { type: 'correspondance', correspondance: e['correspondance'] } : undefined
     case 'fin':
       return { type: 'fin', degrade: e['degrade'] === true }
     case 'erreur':

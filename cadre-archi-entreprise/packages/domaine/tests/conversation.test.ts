@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BlocChat, Conversation, ConvId, MessageChat, ModificationProposee, ObjetPropose, Proposition, ValeurAffichee } from '../src/index.ts'
+import { BilanEtape, BlocChat, ChoixCorrespondance, Conversation, CorrespondanceValeur, ConvId, MessageChat, ModificationProposee, ObjetPropose, Proposition, ValeurAffichee } from '../src/index.ts'
 
 const base = { id: 'CNV-0123456789ab', proprietaire: 'a.durand', titre: 'Essai', creeLe: '2026-11-30T10:00:00.000Z', modifieLe: '2026-11-30T10:00:00.000Z', enCours: null, messages: [], fichiers: [] }
 
@@ -79,5 +79,47 @@ describe('Saisie par l\'assistant (UX-E13-L1)', () => {
   it('ValeurAffichee refuse un genre inconnu', () => {
     expect(ValeurAffichee.safeParse({ genre: 'code', code: 'p1' }).success).toBe(true)
     expect(ValeurAffichee.safeParse({ genre: 'html', html: '<b>' }).success).toBe(false)
+  })
+})
+
+describe('Valeurs sans correspondance et création alignée (UX-E13-L2)', () => {
+  const objet = { cle: 'o1', type: 'nc', champs: { titre: 'T' }, liens: [], fichiers: [] }
+  const p = { id: 'PRO-3', jeton: 'a'.repeat(48), creeLe: base.creeLe, expireLe: base.creeLe, statut: 'en_attente', fondeeSurDonnees: false, objets: [objet], synthese: [] }
+  const creation = {
+    objets: [{ cle: 'o1', type: 'nc', titre: 'T', lignes: [], liens: [], alertes: [], infos: [] }],
+    complements: [],
+  }
+  const prealable = { genre: 'creer_portefeuille', code: 'digital', libelle: 'Digital', correspondance: 'COR-1' }
+  const correspondance = {
+    id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', objet: { type: 'initiative', id: null, titre: null }, proche: null, existantes: [{ code: 'finance', nombre: 4 }],
+    creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: base.creeLe,
+  }
+
+  it('une conversation d\'avant L2 se relit avec les défauts', () => {
+    expect(Conversation.parse(base).correspondances).toEqual([])
+    expect(Proposition.parse(p)).toMatchObject({ creation: null, prealables: [] })
+  })
+  it('règle croisée : une création porte des objets de mêmes clés ; un préalable ne va pas sur une collecte', () => {
+    expect(Proposition.safeParse({ ...p, creation }).success).toBe(true)
+    expect(Proposition.safeParse({ ...p, objets: [], creation }).success).toBe(false)
+    expect(Proposition.safeParse({ ...p, creation: { ...creation, objets: [{ ...creation.objets[0], cle: 'o2' }] } }).success).toBe(false)
+    expect(Proposition.safeParse({ ...p, prealables: [prealable] }).success).toBe(true)
+    expect(Proposition.safeParse({ ...p, objets: [], prealables: [prealable], collecte: { fichier: 'F1', comptes: { cree: 1, mis_a_jour: 0, inchange: 0, erreur: 0 } } }).success).toBe(false)
+  })
+  it('BilanEtape accepte la création d\'un portefeuille ; BlocChat le bloc correspondance', () => {
+    expect(BilanEtape.safeParse({ commande: 'creerPortefeuille', statut: 'appliquee', erreur: null }).success).toBe(true)
+    expect(BilanEtape.safeParse({ commande: 'inconnue', statut: 'appliquee', erreur: null }).success).toBe(false)
+    expect(BlocChat.safeParse({ type: 'correspondance', correspondance: 'COR-1' }).success).toBe(true)
+    expect(BlocChat.safeParse({ type: 'correspondance', correspondance: '../x' }).success).toBe(false)
+  })
+  it('CorrespondanceValeur et ChoixCorrespondance : formes strictes', () => {
+    expect(CorrespondanceValeur.safeParse(correspondance).success).toBe(true)
+    expect(CorrespondanceValeur.safeParse({ ...correspondance, brut: '' }).success).toBe(false)
+    expect(CorrespondanceValeur.safeParse({ ...correspondance, extra: 1 }).success).toBe(false)
+    expect(ChoixCorrespondance.safeParse({ genre: 'existante', code: 'finance' }).success).toBe(true)
+    expect(ChoixCorrespondance.safeParse({ genre: 'creer' }).success).toBe(true)
+    expect(ChoixCorrespondance.safeParse({ genre: 'creer', code: 'x' }).success).toBe(false)
+    expect(Conversation.safeParse({ ...base, correspondances: [correspondance] }).success).toBe(true)
+    expect(Conversation.safeParse({ ...base, correspondances: Array.from({ length: 51 }, () => correspondance) }).success).toBe(false)
   })
 })

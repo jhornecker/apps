@@ -1,4 +1,4 @@
-import { etatPlafond, lotsAvantDemarrage, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, statutBudgetCoherent, type ChangementNormalise, type Initiative, type LotInitiative, type SignalSaisie, type StatutBudget } from '@cadre/domaine'
+import { etatPlafond, lotsAvantDemarrage, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, statutBudgetCoherent, type ChangementNormalise, type Initiative, type InitiativeClassable, type LotInitiative, type SignalSaisie, type StatutBudget } from '@cadre/domaine'
 import { appliquerDemarrage } from '../../commandes/budget-initiative.ts'
 import type { DepsEcriture } from '../../commandes/commun.ts'
 import { budgetActif } from '../../extensions.ts'
@@ -29,6 +29,29 @@ const apresCalendrier = (i: Initiative, cible: CibleChargee, changements: readon
   return { ...i, lots: i.lots.map((l) => (l.id === lotId ? modifie(l) : l)) }
 }
 
+/**
+ * Plafond de P1 (RG-PRI-02), partagé par la modification et la création : `apres` est l'initiative telle qu'elle serait (priorité p1, portefeuille
+ * connu), comptée à la place de l'existante de même ID ; les autres sont les initiatives **visibles**. Alerte permanente, jamais un refus ;
+ * sans l'extension Budget, aucune trace.
+ */
+export const alertePlafondP1 = async (
+  deps: DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined }, apres: InitiativeClassable & { readonly portefeuille: string },
+  contexte: 'modification' | 'creation' = 'modification',
+): Promise<{ alerte: SignalSaisie | null; info: SignalSaisie | null }> => {
+  if (!budgetActif(deps)) return { alerte: null, info: null }
+  const parametrage = (await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))).parametrage
+  const toutes = await tousVisibles(deps, 'initiative')
+  const etat = etatPlafond([...toutes.filter((x) => x.id !== apres.id), apres], apres.portefeuille, parametrage)
+  const signal = { parametres: { portefeuille: etat.portefeuille, plafond: etat.plafond, nombre: etat.nombre } }
+  // Création : le texte dit « après cette création » (code propre), jamais « après cette modification ».
+  const depasse = contexte === 'creation' ? 'plafond_p1_depasse_creation' : 'plafond_p1_depasse'
+  return etat.depasse ? { alerte: { code: depasse, ...signal }, info: null } : { alerte: null, info: { code: 'plafond_p1_respecte', ...signal } }
+}
+
+/** « Plafond de P1 : non concerné » : une initiative en P2 ou P3 ne compte pas dans le plafond de P1. Sans l'extension Budget : aucune trace. */
+export const infoPlafondNonConcerne = (deps: DepsEcriture, priorite: string | null | undefined): SignalSaisie | null =>
+  budgetActif(deps) && (priorite === 'p2' || priorite === 'p3') ? { code: 'plafond_p1_non_concerne', parametres: { priorite: priorite.toUpperCase() } } : null
+
 export const alertesSaisie = async (
   deps: DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined },
   cible: CibleChargee, changements: readonly ChangementNormalise[], fondeeSurDonnees: boolean,
@@ -38,15 +61,15 @@ export const alertesSaisie = async (
   const i = cible.objet.type === 'initiative' ? cible.objet : null
   if (i !== null) {
     // Plafond de P1 (RG-PRI-02) : alerte permanente, jamais un refus ; sans l'extension Budget, aucune trace.
-    if (budgetActif(deps) && valeur(changements, 'priorite') === 'p1' && i.portefeuille !== null) {
-      const parametrage = (await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))).parametrage
-      const toutes = await tousVisibles(deps, 'initiative')
-      const apres = [...toutes.filter((x) => x.id !== i.id), { ...i, priorite: 'p1' as const }]
-      const etat = etatPlafond(apres, i.portefeuille, parametrage)
-      const parametres = { portefeuille: etat.portefeuille, plafond: etat.plafond, nombre: etat.nombre }
-      if (etat.depasse) alertes.push({ code: 'plafond_p1_depasse', parametres })
-      else infos.push({ code: 'plafond_p1_respecte', parametres })
+    if (valeur(changements, 'priorite') === 'p1' && i.portefeuille !== null) {
+      const plafond = await alertePlafondP1(deps, { id: i.id, statut: i.statut, priorite: 'p1', portefeuille: i.portefeuille })
+      if (plafond.alerte !== null) alertes.push(plafond.alerte)
+      if (plafond.info !== null) infos.push(plafond.info)
     }
+    // Le rattachement ou la priorité change et l'initiative n'est pas en P1 : le plafond de P1 n'est pas concerné.
+    const prioriteApres = valeur(changements, 'priorite') ?? i.priorite
+    const nonConcerne = valeur(changements, 'portefeuille') !== undefined || valeur(changements, 'priorite') !== undefined ? infoPlafondNonConcerne(deps, typeof prioriteApres === 'string' ? prioriteApres : null) : null
+    if (nonConcerne !== null) infos.push(nonConcerne)
     const statutBudget = valeur(changements, 'statutBudget')
     if (typeof statutBudget === 'string' && !statutBudgetCoherent({ ...i, statutBudget: statutBudget as StatutBudget })) {
       alertes.push({ code: 'statut_budget_incoherent', parametres: { statut: statutBudget } })

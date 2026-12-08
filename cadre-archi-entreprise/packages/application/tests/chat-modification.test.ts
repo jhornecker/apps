@@ -45,10 +45,10 @@ describe('proposer_modification : la proposition n\'écrit rien et la valeur est
     expect(r.evenements).toContain('proposition')
   })
 
-  it('refuse sans rien enregistrer : champ inconnu, valeur inconnue (codes proches), objet introuvable, déjà à cette valeur', async () => {
+  it('refuse sans rien enregistrer : champ inconnu, valeur illisible, objet introuvable, déjà à cette valeur', async () => {
     const cas: [unknown, string][] = [
       [{ objet: 'INI-001', changements: [{ champ: 'couleur', valeur: 'rouge' }] }, 'champ_inconnu'],
-      [{ objet: 'INI-001', changements: [{ champ: 'priorite', valeur: 'zzz' }] }, 'valeur_inconnue'],
+      [{ objet: 'INI-001', changements: [{ champ: 'demarrage', valeur: 'zzz' }] }, 'trimestre_illisible'],
       [{ objet: 'INI-099', changements: [{ champ: 'titre', valeur: 'x' }] }, 'objet_introuvable'],
       [{ objet: 'INI-001', changements: [{ champ: 'priorite', valeur: 'p2' }] }, 'deja_a_cette_valeur'],
       [{ objet: 'INI-001', changements: [{ champ: 'titre', valeur: 'a' }, { champ: 'titre', valeur: 'b' }] }, 'champ_en_double'],

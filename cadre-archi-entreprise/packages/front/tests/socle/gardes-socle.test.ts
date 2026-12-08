@@ -46,13 +46,12 @@ describe('éléments natifs réservés au socle', () => {
   })
 })
 
-// UX-E13-L1 : le panneau de l'assistant est découpé ; aucun composant de `components/chat/` ne dépasse 250 lignes, hors l'exception connue.
+// UX-E13-L1 : le panneau de l'assistant est découpé ; aucun composant de `components/chat/` ne dépasse 250 lignes (plus d'exception depuis L2 : CarteSynthese est sans formulaire).
 describe('composants du chat', () => {
-  const EXCEPTIONS: Readonly<Record<string, string>> = { 'CarteSynthese.vue': 'dépasse 250 lignes (312) ; à découper avec F05 (création alignée)' }
-  it('restent sous 250 lignes (CarteSynthese : exception connue jusqu\'à F05)', () => {
+  it('restent sous 250 lignes', () => {
     const dossier = join(racine, 'components/chat')
     const trop = readdirSync(dossier)
-      .filter((n) => n.endsWith('.vue') && !(n in EXCEPTIONS))
+      .filter((n) => n.endsWith('.vue'))
       .map((n) => [n, readFileSync(join(dossier, n), 'utf8').split('\n').length] as const)
       .filter(([, lignes]) => lignes > 250)
     expect(trop).toEqual([])

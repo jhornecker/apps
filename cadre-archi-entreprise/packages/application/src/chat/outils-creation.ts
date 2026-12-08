@@ -1,8 +1,14 @@
-import { ObjetPropose, TypeSaisie, type Conversation, type Proposition } from '@cadre/domaine'
+import { champSaisie, ObjetPropose, Proposition as PropositionSchema, TypeSaisie, type ChangementNormalise, type Conversation, type PrealableSaisie, type Proposition, type SignalSaisie } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
-import { decrireModele, visibiliteModele } from './modele/decrire-modele.ts'
-import { ACTION_CREATION, ordreExecution, synthetiser, verifierProposition, type ErreurProposition } from './creation.ts'
+import { decrireModele, lireParametre, visibiliteModele } from './modele/decrire-modele.ts'
+import { ACTION_CREATION, lireVisible, STATUT_POSE, ordreExecution, synthetiser, verifierProposition, type ErreurProposition } from './creation.ts'
+import { objetsCrees } from './creation/carte-creation.ts'
+import { separerComplements } from './creation/complements.ts'
+import { defautsContexte } from './creation/defauts-contexte.ts'
+import { normaliserCreation } from './creation/normaliser-creation.ts'
+import { pageCourante } from './contexte-page.ts'
+import { alertePlafondP1, infoPlafondNonConcerne } from './modification/alertes.ts'
 import { LIMITES_CHAT } from './limites.ts'
 import { apercuCollecte } from './collecte.ts'
 import type { DepsChat } from './deps.ts'
@@ -18,12 +24,22 @@ const plusMinutes = (instant: string, minutes: number): string => new Date(Date.
 
 type Contexte = { deps: DepsChat & { depot: DepotObjets; index: Index }; utilisateur: Utilisateur; conversation: Conversation; donneesLues: boolean }
 
+/** Ce que `proposer_creation` ajoute à la proposition : forme carte (UX-E13-L2), compléments, informations par objet, préalables. */
+export type OptionsProposition = {
+  readonly forme?: 'carte' | 'synthese'
+  readonly complements?: ReadonlyMap<string, readonly ChangementNormalise[]>
+  readonly infos?: ReadonlyMap<string, readonly SignalSaisie[]>
+  /** Notes de ligne par objet puis par champ (lu comme, nouveau portefeuille, à votre choix). */
+  readonly notes?: ReadonlyMap<string, ReadonlyMap<string, SignalSaisie>>
+  readonly prealables?: readonly PrealableSaisie[]
+}
+
 /**
- * Construit (et valide) une proposition : rien n'est écrit dans le référentiel. Sert à `proposer_creation` et à `modifierProposition`.
- * Rend la proposition prête à enregistrer, ou l'erreur à rendre au modèle ou à l'utilisateur.
+ * Construit (et valide) une proposition : rien n'est écrit dans le référentiel. Sert à `proposer_creation` (forme `carte`) et à `modifierProposition`
+ * (forme `synthese`, créations d'avant L2). Rend la proposition prête à enregistrer, ou l'erreur à rendre au modèle ou à l'utilisateur.
  */
 export const construireProposition = async (
-  c: Contexte, objets: readonly ObjetPropose[], base: { id: string; jeton: string; fondee: boolean },
+  c: Contexte, objets: readonly ObjetPropose[], base: { id: string; jeton: string; fondee: boolean }, options: OptionsProposition = {},
 ): Promise<{ proposition: Proposition } | { erreur: ErreurProposition }> => {
   if (objets.length === 0 || objets.length > LIMITES_CHAT.propositionObjets) return { erreur: { code: 'nombre_objets_invalide' } }
   // Rôle de l'utilisateur pour chaque commande visée : refus journalisé comme tout refus.
@@ -37,13 +53,46 @@ export const construireProposition = async (
   for (const o of objets) for (const f of o.fichiers) if (!connus.has(f)) return { erreur: { code: 'fichier_inconnu', cle: o.cle, detail: f } }
   const v = await verifierProposition(objets, c.deps)
   if (!v.ok) return { erreur: v.erreur }
+  if (ordreExecution(objets) === undefined) return { erreur: { code: 'reference_circulaire' } }
   const maintenant = c.deps.horloge.maintenant()
-  const synthese = await synthetiser(objets, v, { depot: c.deps.depot, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
-  const proposition = {
+  const commun = {
     id: base.id, jeton: base.jeton, creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),
-    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], synthese, resultat: [], erreur: null, collecte: null, modification: null,
+    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], resultat: [], erreur: null, collecte: null, modification: null,
   }
-  return ordreExecution(objets) === undefined ? { erreur: { code: 'reference_circulaire' } } : { proposition }
+  if (options.forme !== 'carte') {
+    const synthese = await synthetiser(objets, v, { depot: c.deps.depot, extensions: c.deps.extensions, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
+    return { proposition: { ...commun, synthese, creation: null, prealables: [] } }
+  }
+  // Les compléments (priorité, démarrage) passent par leurs commandes après la création : le rôle est vérifié dès maintenant, la commande le refait.
+  const complements = options.complements ?? new Map<string, readonly ChangementNormalise[]>()
+  for (const [cle, liste] of complements) {
+    const type = objets.find((o) => o.cle === cle)?.type
+    for (const ch of liste) {
+      const commande = type === undefined ? undefined : champSaisie(type as TypeSaisie, ch.champ)?.commande
+      if (commande === undefined || !autoriser(c.deps, commande).ok) return { erreur: { code: 'non_autorise', cle, detail: ch.champ } }
+    }
+  }
+  const plafonds = new Map<string, { alerte: SignalSaisie | null; info: SignalSaisie | null }>()
+  for (const o of objets) {
+    if (o.type !== 'initiative') continue
+    const priorite = complements.get(o.cle)?.find((x) => x.champ === 'priorite')?.valeur
+    const portefeuille = o.champs['portefeuille']
+    if (priorite === 'p1' && typeof portefeuille === 'string') {
+      plafonds.set(o.cle, await alertePlafondP1(c.deps, { id: `#${o.cle}`, statut: STATUT_POSE.initiative, priorite: 'p1', portefeuille }, 'creation'))
+    } else if (typeof priorite === 'string') {
+      const info = infoPlafondNonConcerne(c.deps, priorite)
+      if (info !== null) plafonds.set(o.cle, { alerte: null, info })
+    }
+  }
+  const portefeuilles = new Map((await lireParametre({ ...c.deps, visibilite: visibiliteModele(c.deps, c.utilisateur) }, 'portefeuilles')).map((p) => [p.code, p.libelle]))
+  const carte = await objetsCrees({ deps: c.deps, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus, objets, complements, verification: v, infos: options.infos ?? new Map(), notes: options.notes ?? new Map(), plafonds, libellePortefeuille: (code) => portefeuilles.get(code) ?? code })
+  const proposition = {
+    ...commun, synthese: [],
+    creation: { objets: carte, complements: [...complements].map(([cle, changements]) => ({ cle, changements: [...changements] })).filter((x) => x.changements.length > 0), bilan: [] },
+    prealables: [...(options.prealables ?? [])],
+  }
+  const valide = PropositionSchema.safeParse(proposition)
+  return valide.success ? { proposition: valide.data } : { erreur: { code: 'proposition_invalide' } }
 }
 
 const EntreeObjet = ObjetPropose.partial({ liens: true, fichiers: true })
@@ -51,7 +100,7 @@ const EntreeObjet = ObjetPropose.partial({ liens: true, fichiers: true })
 /** `proposer_creation` : valide et enregistre une proposition dans la conversation ; n'écrit jamais dans le référentiel. */
 export const proposerCreation: OutilChat = {
   nom: 'proposer_creation',
-  description: "Propose la création d'un ou plusieurs objets (règle, enjeu, capacite, gap, application, initiative, decision (dont l'ADR : typeDecision adr), instance (revue, comité), nc). N'écrit RIEN : l'utilisateur voit une synthèse et confirme lui-même. À n'appeler que lorsque toutes les colonnes obligatoires sont connues (sinon pose une question avec poser_question). champs : texte, codes d'énumération et références ; jamais id ni statut. Plusieurs objets liés : cle o1, o2… et références #o1 dans les champs.",
+  description: "Propose la création d'un ou plusieurs objets (règle, enjeu, capacite, gap, application, initiative, decision (dont l'ADR : typeDecision adr), instance (revue, comité), nc). N'écrit RIEN : l'utilisateur voit une carte de création et confirme lui-même. À n'appeler que lorsque toutes les colonnes obligatoires sont connues (sinon pose une question avec poser_question). champs : texte, valeurs telles que l'utilisateur les a dites (le système traduit codes, montants et trimestres, et pose lui-même la question d'une valeur inconnue), références ; ne fournis que ce que l'utilisateur a dit : la page ouverte complète le reste ; jamais id ni statut. Initiative : priorite et demarrage sont posés après la création. Plusieurs objets liés : cle o1, o2… et références #o1 dans les champs.",
   entree: z.strictObject({ objets: z.array(EntreeObjet).min(1).max(LIMITES_CHAT.propositionObjets) }),
   action: 'confirmerProposition',
   async executer(ctx, brut) {
@@ -60,13 +109,42 @@ export const proposerCreation: OutilChat = {
     if (aleatoire === undefined) return erreur({ code: 'non_configure' })
     if (ctx.conversation.propositions.length >= 100) return erreur({ code: 'trop_de_propositions' })
     const n = ctx.conversation.propositions.reduce((m, p) => Math.max(m, Number(/(\d+)$/.exec(p.id)?.[1] ?? 0)), 0) + 1
-    const objets = entree.objets.map((o) => ObjetPropose.parse({ ...o, liens: o.liens ?? [], fichiers: o.fichiers ?? [] }))
-    const r = await construireProposition(ctx, objets, { id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), fondee: ctx.donneesLues })
+    const page = pageCourante(ctx.conversation.messages)
+    const objets: ObjetPropose[] = []
+    const complements = new Map<string, readonly ChangementNormalise[]>()
+    const infos = new Map<string, readonly SignalSaisie[]>()
+    const notes = new Map<string, ReadonlyMap<string, SignalSaisie>>()
+    const prealables: PrealableSaisie[] = []
+    for (const o of entree.objets) {
+      const brut = ObjetPropose.parse({ ...o, liens: o.liens ?? [], fichiers: o.fichiers ?? [] })
+      // Défauts de la page (seulement pour un champ absent), puis les mêmes règles de valeur que la modification.
+      const parent = page !== null && page.page === 'fiche' && page.type === 'capacite' && brut.type === 'capacite' ? await lireVisible(ctx.deps, page.objet) : undefined
+      const defauts = defautsContexte(brut.type, brut.champs, page, { niveauParent: parent?.type === 'capacite' ? parent.niveau : null })
+      const normalisee = await normaliserCreation(ctx, ObjetPropose.parse({ ...brut, champs: defauts.champs }))
+      if (!normalisee.ok) return normalisee.sortie
+      const separes = separerComplements(brut.type, normalisee.champs)
+      objets.push(ObjetPropose.parse({ ...brut, champs: separes.champs }))
+      if (separes.complements.length > 0) complements.set(brut.cle, separes.complements)
+      infos.set(brut.cle, [...defauts.infos, ...normalisee.infos])
+      notes.set(brut.cle, normalisee.notes)
+      for (const p of normalisee.prealables) if (!prealables.some((x) => x.code === p.code)) prealables.push(p)
+    }
+    const r = await construireProposition(ctx, objets, { id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), fondee: ctx.donneesLues }, { forme: 'carte', complements, infos, notes, prealables })
     if ('erreur' in r) return erreur(r.erreur)
     const p = r.proposition
+    const cartes = p.creation?.objets ?? []
     return {
       // Le jeton n'est jamais rendu au modèle.
-      contenu: JSON.stringify({ ok: true, donnee: { proposition: p.id, objets: p.objets.length, avertissements: p.synthese.flatMap((s) => s.avertissements.map((a) => a.code)), consigne: "La carte de synthèse est affichée à l'utilisateur ; rien n'est créé tant qu'il n'a pas confirmé. Résume-la en une phrase et attends." } }),
+      contenu: JSON.stringify({
+        ok: true,
+        donnee: {
+          proposition: p.id, objets: cartes.map((x) => ({ cle: x.cle, type: x.type, titre: x.titre })),
+          alertes: cartes.flatMap((x) => x.alertes.map((a) => a.code)),
+          ...(prealables.length === 0 ? {} : { valeurs_creees: prealables.map((x) => x.libelle) }),
+          consigne: "La carte de création est affichée à l'utilisateur ; rien n'est créé tant qu'il n'a pas confirmé. Reformule en une phrase le type, le titre et les valeurs principales (« Je crée l'initiative X (évolution), portefeuille Y. »), termine par « Je confirme ? » et attends."
+            + (prealables.length === 0 ? '' : " Dis qu'à sa confirmation le système crée d'abord la ou les valeurs listées dans valeurs_creees (le reste de leur paramétrage est à compléter)."),
+        },
+      }),
       erreur: false,
       blocs: [{ type: 'proposition', proposition: p.id }],
       arreter: true,

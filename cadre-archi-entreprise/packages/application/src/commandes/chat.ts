@@ -5,7 +5,9 @@ import { blocPage, pageCourante, revaliderContexte, type ContextePageEntree } fr
 import { resumeTypesCreables } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { LIMITES_CHAT } from '../chat/limites.ts'
-import { carteModele, decrireModele, visibiliteModele } from '../chat/modele/decrire-modele.ts'
+import { correspondancePosee, retenirReponse, reponseTapee, type ReponseCorrespondance } from '../chat/correspondance.ts'
+import { carteModele, decrireModele, lireParametre, visibiliteModele } from '../chat/modele/decrire-modele.ts'
+import { libelleValeur } from '../chat/modele/libelles-modele.ts'
 import { definitionModele, plafonnerResultat, type CasOutils, type Registre } from '../chat/registre.ts'
 import type { OutilChat, SortieOutilChat } from '../chat/outils-chat.ts'
 import type { ResultatOutilModele } from '../ports/conversation.ts'
@@ -83,9 +85,28 @@ export type EvenementChat =
   | { readonly type: 'proposition'; readonly proposition: string }
   /** Une saisie confirmée a été exécutée : le bloc `resultat` est rangé, la fiche ouverte sur l'objet se relit (UX-E13-L1). */
   | { readonly type: 'resultat'; readonly proposition: string }
+  /** Une valeur inconnue a ouvert une question de correspondance (`COR-n`) : le bloc est rangé, le tour s'arrête (UX-E13-L2). */
+  | { readonly type: 'correspondance'; readonly correspondance: string }
   | { readonly type: 'fin'; readonly degrade: boolean }
   | { readonly type: 'erreur'; readonly code: string }
 export type Emetteur = (evenement: EvenementChat) => void
+
+/** Journal d'exploitation d'une réponse de correspondance : des faits, jamais le brut, le code ni le libellé (sécurité). */
+const journaliserCorrespondance = (deps: DepsChat, r: { famille: string; statut: string }, canal: 'bouton' | 'saisie'): void => {
+  try {
+    deps.diagnostic?.({ evenement: 'chat_correspondance', famille: r.famille, statut: r.statut, canal })
+  } catch {
+    // Le diagnostic ne coupe jamais un tour.
+  }
+}
+
+/** La réponse tapée par l'utilisateur à la dernière question de correspondance, si le **code** la reconnaît ; les libellés viennent du paramétrage. */
+const reponseTapeeDe = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }, conversation: Conversation, texte: string): Promise<ReponseCorrespondance | undefined> => {
+  const posee = correspondancePosee(conversation)
+  if (posee === undefined) return undefined
+  const liste = posee.parametre === null ? [] : await lireParametre({ ...deps, visibilite: visibiliteModele(deps, utilisateur) }, posee.parametre)
+  return reponseTapee(texte, conversation, (_champ, code) => liste.find((v) => v.code === code)?.libelle ?? libelleValeur(code))
+}
 
 /**
  * Confirmation d'une proposition en attente par le **code** (le « oui » tapé, `estAcquiescement`) : le modèle n'est pas appelé. La
@@ -127,7 +148,7 @@ const erreurOutil = (code: string): SortieOutilChat => ({ contenu: JSON.stringif
  */
 export const envoyerMessage =
   (deps: DepsChat, ressources: RessourcesChat) =>
-  async (entree: { conversation: string; texte: string; contexte?: ContextePageEntree | undefined }): Promise<Result<TourPret, ErreurCommande>> => {
+  async (entree: { conversation: string; texte: string; contexte?: ContextePageEntree | undefined; reponse?: ReponseCorrespondance | undefined }): Promise<Result<TourPret, ErreurCommande>> => {
     const acces = autoriser(deps, 'envoyerMessage', entree.conversation)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur
@@ -138,12 +159,17 @@ export const envoyerMessage =
     const texte = entree.texte.trim()
     if (texte === '') return err(validation('texte', 'vide'))
     if (texte.length > LIMITES_CHAT.messageCaracteres) return err(validation('texte', 'trop_long'))
-    if ((await depot.lire(utilisateur.id, id.data)) === undefined) return err({ code: 'objet_introuvable', id: entree.conversation })
+    const lue = await depot.lire(utilisateur.id, id.data)
+    if (lue === undefined) return err({ code: 'objet_introuvable', id: entree.conversation })
 
     if (deps.conversationnel?.actif !== true) {
       return ok({ executer: async (emettre) => { emettre({ type: 'fin', degrade: true }); return { degrade: true } } })
     }
     const maintenant = deps.horloge.maintenant()
+    // Réponse à une question de correspondance (F04) : cliquée (`reponse`, refusée si invalide) ou tapée et reconnue par le **code** (liste fermée).
+    const cliquee = entree.reponse !== undefined
+    const reponse = entree.reponse ?? await reponseTapeeDe(deps, utilisateur, lue, texte)
+    let retenue: { famille: string; statut: string } | undefined
     // Le contexte envoyé par la page est revalidé par le serveur avec l'identité de l'utilisateur ; un contexte invalide n'est jamais une erreur.
     const contexte: ContextePage | null = ressources.contexte === undefined
       ? (entree.contexte === undefined ? null : { page: 'ignore' })
@@ -151,12 +177,23 @@ export const envoyerMessage =
     const posee = await majConversation(deps, utilisateur.id, id.data, (c) => {
       if (tourEnCours(c, maintenant)) return err({ code: 'etat_incompatible', id: c.id, statut: 'tour_en_cours' })
       if (c.messages.filter((m) => m.role === 'utilisateur').length >= LIMITES_CHAT.messagesUtilisateur) return err(validation('conversation', 'trop_de_messages'))
+      // Le choix est retenu par le code, avec le message, sous le verrou : la question ne peut pas être retenue deux fois.
+      let correspondances = c.correspondances
+      if (reponse !== undefined) {
+        const cible = c.correspondances.find((x) => x.id === reponse.correspondance)
+        const r = cible === undefined ? err(validation('reponse', 'correspondance_invalide')) : retenirReponse(cible, reponse.choix)
+        if (r.ok) {
+          correspondances = c.correspondances.map((x) => (x.id === r.valeur.id ? r.valeur : x))
+          retenue = { famille: r.valeur.famille, statut: r.valeur.statut }
+        } else if (cliquee) return r
+      }
       return ok({
-        ...c, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre,
+        ...c, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre, correspondances,
         messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte }],
       })
     })
     if (!posee.ok) return posee
+    if (retenue !== undefined) journaliserCorrespondance(deps, retenue, cliquee ? 'bouton' : 'saisie')
 
     return ok({
       executer: async (emettre) => {
@@ -167,7 +204,8 @@ export const envoyerMessage =
             // Le client est parti : le tour continue, son résultat est enregistré.
           }
         }
-        const aConfirmer = ressources.confirmer !== undefined && estAcquiescement(texte) ? propositionAConfirmer(posee.valeur) : undefined
+        // Un mot qui répond à la question posée n'est pas un « oui » à une proposition.
+        const aConfirmer = ressources.confirmer !== undefined && retenue === undefined && estAcquiescement(texte) ? propositionAConfirmer(posee.valeur) : undefined
         if (aConfirmer !== undefined && ressources.confirmer !== undefined) return confirmerParLeCode(deps, ressources.confirmer, utilisateur, posee.valeur, aConfirmer, dire)
         return mener(deps, ressources, utilisateur, posee.valeur, dire)
       },
@@ -200,6 +238,7 @@ const confirmerParLeCode = async (
 
 const evenementDeBloc = (b: BlocChat): EvenementChat => {
   if (b.type === 'question') return { type: 'question', question: b.question, choix: b.choix }
+  if (b.type === 'correspondance') return { type: 'correspondance', correspondance: b.correspondance }
   return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
 }
 

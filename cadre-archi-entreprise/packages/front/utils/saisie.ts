@@ -2,7 +2,7 @@
  * Affichage d'une saisie proposée par l'assistant (UX-E13-L1) : une `ValeurAfficheeApi` typée par le serveur devient un texte (Intl, i18n),
  * jamais un libellé du serveur. Aucune règle : droits, gestes, alertes et valeurs viennent du serveur.
  */
-import type { ModificationVueApi, ValeurAfficheeApi } from '~/utils/chat'
+import type { CorrespondanceVueApi, ModificationVueApi, SignalSaisieApi, ValeurAfficheeApi } from '~/utils/chat'
 import { messageErreur } from '~/utils/erreurs'
 import { lireTrimestre } from '~/utils/trimestres'
 
@@ -23,13 +23,26 @@ export const libelleChampSaisie = (champ: string, f: Pick<FormateurSaisie, 't' |
 
 /** Espaces de traduction des codes neutres d'un champ ; un code sans traduction reste tel quel. */
 const ESPACES: Readonly<Record<string, (type: string) => readonly string[]>> = {
-  priorite: () => ['code.priorite_initiative'],
+  // La priorité d'un gap (basse, moyenne, haute) a sa liste propre ; celle d'une initiative est P1 à P3.
+  priorite: (type) => [type === 'gap' ? 'code.priorite' : 'code.priorite_initiative'],
   statutBudget: () => ['budget.statut'],
   statut: (type) => [`statut.${type}`],
   origine: () => ['code.origine'],
+  criticite: () => ['code.criticite'],
+  gravite: () => ['code.gravite'],
+  source: () => ['code.source'],
   categorie: () => ['choix.categorie', 'code.categorie'],
   confiance: () => ['code.confiance'],
   taille: () => ['code.taille'],
+  nature: () => ['code.nature'],
+  hebergement: () => ['code.hebergement'],
+  famille: () => ['code.famille'],
+  niveau: () => ['code.niveau'],
+  force: () => ['code.force'],
+  verification: () => ['code.verification'],
+  typeDecision: () => ['code.type_decision'],
+  typeInstance: () => ['code.type_instance'],
+  organe: () => ['code.instance'],
 }
 
 export const texteCode = (champ: string, type: string, code: string, f: FormateurSaisie): string => {
@@ -68,10 +81,30 @@ export const lignesValeur = (v: ValeurAfficheeApi, champ: string, type: string, 
 /** Libellé du « oui » : « enregistrer quand même » dès qu'une alerte accompagne la proposition (le serveur ne bloque pas, il prévient). */
 export const cleOui = (m: ModificationVueApi): string => (m.alertes.length > 0 ? 'chat.modification.oui_quand_meme' : 'chat.modification.oui')
 
-/** Paramètres d'un signal : `portefeuille` et `champ` sont des codes, affichés par le paramétrage et les libellés de champ. */
-export const parametresSignal = (parametres: Readonly<Record<string, string | number>>, f: FormateurSaisie): Record<string, string | number> =>
-  Object.fromEntries(Object.entries(parametres).map(([k, v]) => [k, typeof v === 'string' && k === 'portefeuille' ? f.portefeuille(v) : typeof v === 'string' && k === 'champ' ? libelleChampSaisie(v, f) : v]))
+/**
+ * Paramètres d'un signal ou d'une note (le code neutre est traduit, jamais montré) : `portefeuille` par le paramétrage, `champ` par son libellé,
+ * `statut` par l'espace de statut du type, `code` par l'espace du champ (celui du signal, sinon `champCourant`, le champ de la ligne).
+ */
+export const parametresSignal = (parametres: Readonly<Record<string, string | number>>, f: FormateurSaisie, type: string, champCourant = ''): Record<string, string | number> => {
+  const champ = typeof parametres['champ'] === 'string' ? parametres['champ'] : champCourant
+  const traduire = (k: string, v: string | number): string | number => {
+    if (typeof v !== 'string') return v
+    if (k === 'portefeuille') return f.portefeuille(v)
+    if (k === 'champ') return libelleChampSaisie(v, f)
+    if (k === 'statut') return texteCode('statut', type, v, f)
+    if (k === 'code') return texteCode(champ, type, v, f)
+    return v
+  }
+  return Object.fromEntries(Object.entries(parametres).map(([k, v]) => [k, traduire(k, v)]))
+}
+
+/** Texte d'un signal (alerte, information) ou d'une note de ligne : `chat.modification.signal.<code>` avec ses paramètres traduits. */
+export const texteSignal = (s: SignalSaisieApi, type: string, f: FormateurSaisie, champCourant = ''): string =>
+  f.t(`chat.modification.signal.${s.code}`, parametresSignal(s.parametres, f, type, champCourant))
 
 /** Raison d'un refus (étape du bilan, échec d'une proposition) : le détail ou le code connu, sinon le message générique ; jamais le texte brut du serveur. */
 export const raisonEchec = (erreur: { code: string; chemin?: string | undefined; detail?: string | undefined } | null, f: Pick<FormateurSaisie, 't' | 'te'>): string =>
   messageErreur({ data: { erreur: erreur ?? {} } }, f.t, f.te)
+
+/** Libellé d'une valeur existante offerte par une question de correspondance : le même texte que sur la carte (`texteCode`), jamais un libellé du serveur. */
+export const libelleExistante = (c: Pick<CorrespondanceVueApi, 'champ' | 'type'>, code: string, f: FormateurSaisie): string => texteCode(c.champ, c.type, code, f)

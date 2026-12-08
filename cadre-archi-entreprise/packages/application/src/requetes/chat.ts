@@ -1,4 +1,4 @@
-import { ConvId, err, ok, type BlocChat, type FichierChat, type Instant, type ModificationProposee, type Proposition, type Result, type ResumeConversation } from '@cadre/domaine'
+import { ConvId, err, ok, type BlocChat, type CorrespondanceValeur, type CreationProposee, type FichierChat, type Instant, type ModificationProposee, type Proposition, type Result, type ResumeConversation } from '@cadre/domaine'
 import { LIMITES_CHAT } from '../chat/limites.ts'
 import { tourEnCours } from '../commandes/chat.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -44,11 +44,18 @@ export type MessageVue =
 /** Modification telle que le client la lit : sans l'empreinte ni les changements normalisés (ce que la confirmation rejoue reste au serveur). */
 export type ModificationVue = Omit<ModificationProposee, 'empreinte' | 'changements'>
 
-/** `modifiable` : faux pour une collecte (le classeur fait foi) ET pour une modification (« Corriger » passe par le chat). */
-export type PropositionVue = Omit<Proposition, 'jeton' | 'objets' | 'modification'> & {
+/** Création telle que le client la lit : sans les compléments normalisés, que la confirmation rejoue (UX-E13-L2). */
+export type CreationVue = Omit<CreationProposee, 'complements'>
+
+/**
+ * `modifiable` : vrai seulement pour une création d'avant L2 (sans `creation`) ; faux pour une collecte (le classeur fait foi), une
+ * modification et toute création nouvelle (« Corriger » passe par le chat).
+ */
+export type PropositionVue = Omit<Proposition, 'jeton' | 'objets' | 'modification' | 'creation'> & {
   readonly jeton: string | null
   readonly modifiable: boolean
   readonly modification: ModificationVue | null
+  readonly creation: CreationVue | null
 }
 
 export type ConversationVue = {
@@ -61,12 +68,15 @@ export type ConversationVue = {
   readonly messages: readonly MessageVue[]
   readonly fichiers: readonly Omit<FichierChat, 'passages'>[]
   readonly propositions: readonly PropositionVue[]
+  /** Questions de valeur inconnue et choix retenus (UX-E13-L2). */
+  readonly correspondances: readonly CorrespondanceValeur[]
 }
 
 /** Proposition telle que le client l'affiche : sans les objets bruts ; le jeton n'est rendu que tant qu'elle peut être confirmée. */
 export const vueProposition = (p: Proposition): PropositionVue => ({
   id: p.id, creeLe: p.creeLe, expireLe: p.expireLe, statut: p.statut, fondeeSurDonnees: p.fondeeSurDonnees, synthese: p.synthese, resultat: p.resultat, erreur: p.erreur,
-  collecte: p.collecte, modifiable: p.collecte === null && p.modification === null, jeton: p.statut === 'en_attente' ? p.jeton : null,
+  collecte: p.collecte, modifiable: p.collecte === null && p.modification === null && p.creation === null, jeton: p.statut === 'en_attente' ? p.jeton : null,
+  prealables: p.prealables, creation: p.creation === null ? null : { objets: p.creation.objets, bilan: p.creation.bilan },
   modification: p.modification === null ? null : { cible: p.modification.cible, type: p.modification.type, titre: p.modification.titre, lignes: p.modification.lignes, alertes: p.modification.alertes, infos: p.modification.infos, bilan: p.modification.bilan },
 })
 
@@ -89,5 +99,6 @@ export const lireConversation =
       fichiers: c.fichiers.map((f) => ({ id: f.id, nom: f.nom, format: f.format, taille: f.taille, caracteres: f.caracteres, deposeLe: f.deposeLe })),
       // Le jeton n'est rendu qu'à son propriétaire et seulement tant que la proposition peut encore être confirmée.
       propositions: c.propositions.map(vueProposition),
+      correspondances: c.correspondances,
     })
   }

@@ -2,6 +2,7 @@ import type { Conversation, DateIso, FichierChat, MessageChat } from '@cadre/dom
 import type { DonneeAssistant } from '../ports/assistant.ts'
 import type { MessageModele } from '../ports/conversation.ts'
 import { delimiter } from '../securite/delimiter.ts'
+import { resumeCorrespondances } from './correspondance.ts'
 import { LIMITES_CHAT } from './limites.ts'
 
 /**
@@ -89,9 +90,10 @@ export const construireContexte = (entree: {
   const parFichier = c.fichiers.length === 0 ? 0 : Math.min(LIMITES_CHAT.fichierContexte, Math.floor((budgetCaracteres * LIMITES_CHAT.partFichiers) / c.fichiers.length))
   const blocsFichiers: DonneeAssistant[] = c.fichiers.map((f, i) => ({ nom: `fichier_${String(i + 1)}`, contenu: `${f.id} · ${f.nom}\n${texteFichier(f, parFichier)}` }))
 
+  const correspondances = resumeCorrespondances(c)
   const parEchange = echanges(c.messages)
   const blocPage: DonneeAssistant[] = entree.page === undefined || entree.page === null ? [] : [{ nom: 'page', contenu: entree.page }]
-  const fixe = entree.outilsCaracteres + blocsFichiers.reduce((n, b) => n + b.contenu.length, 0) + 600 + (entree.complement?.length ?? 0) + c.propositions.length * 80 + (entree.page?.length ?? 0)
+  const fixe = entree.outilsCaracteres + blocsFichiers.reduce((n, b) => n + b.contenu.length, 0) + 600 + (entree.complement?.length ?? 0) + c.propositions.length * 80 + (entree.page?.length ?? 0) + (correspondances?.length ?? 0)
   let utilise = fixe
   const gardes: Echange[] = []
   for (let i = parEchange.length - 1; i >= 0; i--) {
@@ -130,6 +132,7 @@ export const construireContexte = (entree: {
     `Rôle(s) de l'utilisateur : ${entree.roles.join(', ')}.`,
     ...(omis > 0 ? [`${String(omis)} échange(s) plus anciens de la conversation ont été omis pour tenir dans le contexte : si besoin, demande à l'utilisateur de rappeler ce qui manque.`] : []),
     ...(c.propositions.length === 0 ? [] : [`Propositions de cette conversation (le code les gère ; tu ne confirmes jamais) : ${c.propositions.slice(-8).map(resumeProposition).join(' ; ')}.`]),
+    ...(correspondances === null ? [] : [correspondances]),
     ...(entree.complement === undefined ? [] : [entree.complement]),
   ].join('\n')
   return { donnees: [{ nom: 'contexte', contenu: contexte }, ...blocPage, ...blocsFichiers], messages, omis }

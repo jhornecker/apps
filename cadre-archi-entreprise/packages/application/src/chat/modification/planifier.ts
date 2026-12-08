@@ -1,6 +1,6 @@
 import {
   CATALOGUE_SAISIE, coutTotalDemande, ORDRE_COMMANDES,
-  type ChangementNormalise, type ChampSaisie, type CommandeSaisie, type Initiative, type LigneSaisie, type LotInitiative, type Objet, type SousEnveloppe,
+  type ChangementNormalise, type ChampSaisie, type CommandeSaisie, type Initiative, type LigneSaisie, type LotInitiative, type Objet, type SignalSaisie, type SousEnveloppe,
   type TypeSaisie, type ValeurAffichee, type ValeurNormalisee,
 } from '@cadre/domaine'
 import type { CasSaisie } from './cas-saisie.ts'
@@ -91,22 +91,22 @@ export const estInchange = (champ: ChampSaisie, c: ChangementNormalise, cible: C
   return norm(avant) === norm(apres)
 }
 
-/** Lignes de la carte : une par changement, plus le coût total demandé quand le chiffrage change (ligne dérivée, `derive: true`). */
+/** Lignes de la carte : une par changement (avec la note de lecture du champ, s'il y en a une), plus le coût total demandé quand le chiffrage change (ligne dérivée, `derive: true`). */
 export const lignesSaisie = (
-  cible: CibleChargee, changements: readonly ChangementNormalise[], tauxAccompagnementPct: number | null,
+  cible: CibleChargee, changements: readonly ChangementNormalise[], tauxAccompagnementPct: number | null, notes: ReadonlyMap<string, SignalSaisie> = new Map(),
 ): readonly LigneSaisie[] => {
   const catalogue = CATALOGUE_SAISIE[cible.type]
   const lignes: LigneSaisie[] = []
   for (const c of changements) {
     const champ = catalogue.find((x) => x.champ === c.champ)
     if (champ === undefined) continue
-    lignes.push({ champ: c.champ, avant: afficher(champ, valeurActuelle(cible, c.champ)), apres: afficher(champ, valeurApres(champ, c, cible)), derive: false })
+    lignes.push({ champ: c.champ, avant: afficher(champ, valeurActuelle(cible, c.champ)), apres: afficher(champ, valeurApres(champ, c, cible)), derive: false, note: notes.get(c.champ) ?? null })
   }
   const se = changements.find((c) => c.champ === 'sousEnveloppes')
   if (se !== undefined && cible.objet.type === 'initiative' && tauxAccompagnementPct !== null) {
     const avant = coutTotalDemande({ sousEnveloppes: cible.objet.sousEnveloppes }, tauxAccompagnementPct)
     const apres = coutTotalDemande({ sousEnveloppes: [...sousEnveloppesApres(cible.objet.sousEnveloppes, se.valeur)] }, tauxAccompagnementPct)
-    lignes.push({ champ: 'coutTotalDemande', avant: { genre: 'montant', euros: Math.round(avant) }, apres: { genre: 'montant', euros: Math.round(apres) }, derive: true })
+    lignes.push({ champ: 'coutTotalDemande', avant: { genre: 'montant', euros: Math.round(avant) }, apres: { genre: 'montant', euros: Math.round(apres) }, derive: true, note: null })
   }
   return lignes
 }

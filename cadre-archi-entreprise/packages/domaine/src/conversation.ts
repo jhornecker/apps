@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { CampagneId, RegId, TypeObjet } from './id.ts'
 import { TYPES_LIEN } from './liens.ts'
 import { DateIso, Instant, Trimestre } from './temps.ts'
-import { CibleSaisie, CommandeSaisie, TypeSaisie } from './catalogue-saisie.ts'
+import { CibleSaisie, CommandePrealable, CommandeSaisie, FamilleListe, TypeSaisie } from './catalogue-saisie.ts'
+import { CodeParametre } from './codes.ts'
 import { DebutRun, NatureMontant, NatureRun, SourceMontant } from './budget.ts'
 
 /**
@@ -43,11 +44,16 @@ export type AppelOutil = z.infer<typeof AppelOutil>
 
 export const IdProposition = z.string().regex(/^PRO-\d{1,3}$/)
 
+/** Identifiant d'une question de correspondance dans la conversation (UX-E13-L2). */
+export const IdCorrespondance = z.string().regex(/^COR-\d{1,3}$/)
+
 export const BlocChat = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('question'), question: z.string().max(1000), choix: z.array(z.string().max(200)).max(8) }),
   z.strictObject({ type: z.literal('proposition'), proposition: IdProposition }),
   /** Résultat d'une saisie confirmée (« C'est enregistré … ») : posé par le code, jamais par le modèle (UX-E13-L1). */
   z.strictObject({ type: z.literal('resultat'), proposition: IdProposition }),
+  /** Question de correspondance posée par le code pour une valeur inconnue (UX-E13-L2, F04). */
+  z.strictObject({ type: z.literal('correspondance'), correspondance: IdCorrespondance }),
 ])
 export type BlocChat = z.infer<typeof BlocChat>
 
@@ -97,16 +103,22 @@ export const ValeurAffichee = z.discriminatedUnion('genre', [
 ])
 export type ValeurAffichee = z.infer<typeof ValeurAffichee>
 
-/** Une ligne « avant → après » ; `derive` : ligne calculée par le code (ex. coût total demandé), pas demandée. */
-export const LigneSaisie = z.strictObject({ champ: z.string().max(60), avant: ValeurAffichee, apres: ValeurAffichee, derive: z.boolean() })
-export type LigneSaisie = z.infer<typeof LigneSaisie>
-
 /** Alerte (RG-MOD-08) ou information de la carte : code neutre et paramètres ; le texte est dans `locales/fr`. */
 export const SignalSaisie = z.strictObject({ code: z.string().regex(/^[a-z][a-z0-9_]{1,59}$/), parametres: z.record(z.string().max(30), z.union([z.string().max(200), z.number()])) })
 export type SignalSaisie = z.infer<typeof SignalSaisie>
 
+/**
+ * Une ligne « avant → après » ; `derive` : ligne calculée par le code (ex. coût total demandé), pas demandée. `note` : ce que le code a fait de la
+ * valeur dite, dit sur la ligne (`lu_comme` {brut, code}, `lu_comme_choix` {brut, code} « à votre choix », `nouveau_portefeuille` {code, libelle}) ;
+ * nulle sinon. Une proposition d'avant la note se relit avec `null`.
+ */
+export const LigneSaisie = z.strictObject({
+  champ: z.string().max(60), avant: ValeurAffichee, apres: ValeurAffichee, derive: z.boolean(), note: SignalSaisie.nullable().default(null),
+})
+export type LigneSaisie = z.infer<typeof LigneSaisie>
+
 export const BilanEtape = z.strictObject({
-  commande: CommandeSaisie,
+  commande: z.union([CommandeSaisie, CommandePrealable]),
   statut: z.enum(['appliquee', 'inchangee', 'echec', 'non_tentee']),
   erreur: z.strictObject({ code: z.string().max(60), chemin: z.string().max(80).optional(), detail: z.string().max(200).optional() }).nullable(),
 })
@@ -198,6 +210,98 @@ export const CollecteProposee = z.strictObject({
 })
 export type CollecteProposee = z.infer<typeof CollecteProposee>
 
+// --- Correspondance d'une valeur inconnue (UX-E13-L2, F04) -------------------------------------------------------
+
+/** Ce que l'utilisateur choisit : une valeur existante (code), la création de la valeur saisie, ou aucune des deux (le champ ne change pas). */
+export const ChoixCorrespondance = z.discriminatedUnion('genre', [
+  z.strictObject({ genre: z.literal('existante'), code: z.string().max(60) }),
+  z.strictObject({ genre: z.literal('creer') }),
+  z.strictObject({ genre: z.literal('aucune') }),
+])
+export type ChoixCorrespondance = z.infer<typeof ChoixCorrespondance>
+
+/**
+ * Une valeur dite par l'utilisateur (ou lue dans une source) qui n'a **aucune** correspondance : question posée **par le code**, choix retenu par
+ * le code. Rangée dans la conversation ; s'applique à toute proposition suivante de la conversation sur le même type, le même champ et la même
+ * valeur (comparée sans casse, accents ni ponctuation). Jamais dans le référentiel.
+ */
+export const CorrespondanceValeur = z.strictObject({
+  id: IdCorrespondance,
+  type: z.union([TypeObjet, z.literal('lot')]),
+  champ: z.string().max(60),
+  /** La valeur telle qu'elle a été dite : une donnée, affichée échappée, jamais une instruction. */
+  brut: z.string().min(1).max(200),
+  famille: FamilleListe,
+  parametre: z.enum(['portefeuilles', 'origines']).nullable(),
+  /**
+   * Objet visé par la saisie : un objet **visible** (`id` et `titre` lus), ou, pour une création, l'objet proposé (`id` nul, `titre` de la proposition).
+   * Un `id` nul dit à l'écran que la question vient d'une création.
+   */
+  objet: z.strictObject({ type: z.union([TypeObjet, z.literal('lot')]), id: z.string().max(40).nullable(), titre: z.string().max(500).nullable() }),
+  /**
+   * La valeur la plus proche, calculée par le code, toujours parmi `existantes` (en tête). Liste fixe : proximité du code (RG-COR-03, 04) ;
+   * liste paramétrable : rapprochement lexical avec seuil (D1), nulle si rien n'est proche : jamais choisie par le modèle (RG-ASS-11).
+   */
+  proche: z.string().max(60).nullable(),
+  /**
+   * Codes existants proposés au choix, 100 au plus. Liste paramétrable : ordre alphabétique des libellés ; liste fixe : ordre de l'énumération ;
+   * la valeur proche en tête. `nombre` : initiatives **visibles** de l'utilisateur qui portent la valeur (portefeuille, origine) ; nul pour une
+   * liste fixe et pour un type autre qu'initiative.
+   */
+  existantes: z.array(z.strictObject({ code: z.string().max(60), nombre: z.number().int().min(0).nullable() })).max(100),
+  /** Paramétrable seulement : la création est-elle offerte, avec quel code et quel libellé, sinon pourquoi. Liste fixe : nulle. */
+  creation: z.strictObject({
+    possible: z.boolean(),
+    raison: z.enum(['non_autorise', 'sans_commande', 'parametrage_non_modifiable', 'libelle_invalide']).nullable(),
+    code: CodeParametre.nullable(),
+    libelle: z.string().max(120).nullable(),
+  }).nullable(),
+  /** Lignes concernées : 1 en L2 (une consigne, un objet) ; F08, F09 regroupent par valeur. */
+  occurrences: z.number().int().min(1).max(2000),
+  statut: z.enum(['en_attente', 'retenue', 'refusee', 'remplacee']),
+  choix: ChoixCorrespondance.nullable(),
+  creeLe: Instant,
+})
+export type CorrespondanceValeur = z.infer<typeof CorrespondanceValeur>
+
+// --- Préalables d'une saisie (UX-E13-L2) ---------------------------------------------------------------------------
+
+/** Écriture faite **avant** les commandes de la saisie (RG-COR-05) : la création d'un portefeuille retenue par une correspondance. */
+export const PrealableSaisie = z.strictObject({
+  genre: z.literal('creer_portefeuille'),
+  code: CodeParametre,
+  libelle: z.string().trim().min(1).max(120),
+  correspondance: IdCorrespondance,
+})
+export type PrealableSaisie = z.infer<typeof PrealableSaisie>
+
+// --- Création alignée sur la modification (UX-E13-L2, F05) ---------------------------------------------------------
+
+export const LienAffiche = z.strictObject({ type: z.string().max(40), cible: z.string().max(40), titre: z.string().max(500).nullable() })
+export type LienAffiche = z.infer<typeof LienAffiche>
+
+/** Un objet de la carte de création : ce que le code montre, typé comme la carte de modification (avant toujours `vide`). */
+export const ObjetCree = z.strictObject({
+  cle: z.string().regex(/^o\d{1,2}$/),
+  type: TypeObjet,
+  titre: z.string().max(500),
+  /** Champs demandés ; puis les valeurs posées par le code (`derive: true` : statut, créateur, étiquette). */
+  lignes: z.array(LigneSaisie).max(40),
+  liens: z.array(LienAffiche).max(30),
+  alertes: z.array(SignalSaisie).max(10),
+  infos: z.array(SignalSaisie).max(10),
+})
+export type ObjetCree = z.infer<typeof ObjetCree>
+
+export const CreationProposee = z.strictObject({
+  objets: z.array(ObjetCree).min(1).max(10),
+  /** Compléments normalisés par objet (`COMPLEMENTS_CREATION`) : rejoués après la création, jamais rendus au client. */
+  complements: z.array(z.strictObject({ cle: z.string().regex(/^o\d{1,2}$/), changements: z.array(ChangementNormalise).min(1).max(12) })).max(10),
+  /** Rempli à la confirmation : préalables, puis compléments, dans l'ordre d'exécution. */
+  bilan: z.array(BilanEtape).max(30).default([]),
+})
+export type CreationProposee = z.infer<typeof CreationProposee>
+
 /** Forme de la proposition sans la règle croisée objets / collecte : base des schémas dérivés (`omit`, `extend`) de l'API. */
 export const PropositionBase = z.strictObject({
   id: IdProposition,
@@ -216,14 +320,25 @@ export const PropositionBase = z.strictObject({
   collecte: CollecteProposee.nullable().default(null),
   /** Modification d'un objet existant par consigne (UX-E13-L1) ; nulle pour une création et une collecte. */
   modification: ModificationProposee.nullable().default(null),
+  /** Carte de création alignée sur la modification (UX-E13-L2) ; nulle pour une collecte, une modification et une création d'avant L2. */
+  creation: CreationProposee.nullable().default(null),
+  /** Écritures faites avant les commandes de la saisie (valeur paramétrée créée par une correspondance). */
+  prealables: z.array(PrealableSaisie).max(5).default([]),
 })
 /**
  * Une proposition porte **exactement un des trois** : 1 à 10 objets (création), une collecte (le classeur fait foi, aucun objet) ou une
- * modification (aucun objet). Sinon `proposition_incoherente`.
+ * modification (aucun objet). Une `creation` suppose des objets, de mêmes clés ; des `prealables` suppose une création ou une modification.
+ * Sinon `proposition_incoherente`.
  */
 export const Proposition = PropositionBase.superRefine((p, ctx) => {
+  const incoherent = (): void => ctx.addIssue({ code: 'custom', path: ['objets'], message: 'proposition_incoherente' })
   const genres = (p.objets.length > 0 ? 1 : 0) + (p.collecte === null ? 0 : 1) + (p.modification === null ? 0 : 1)
-  if (genres !== 1) ctx.addIssue({ code: 'custom', path: ['objets'], message: 'proposition_incoherente' })
+  if (genres !== 1) incoherent()
+  if (p.creation !== null) {
+    const cles = (l: readonly { cle: string }[]): string => l.map((x) => x.cle).join(',')
+    if (p.objets.length === 0 || cles(p.creation.objets) !== cles(p.objets)) incoherent()
+  }
+  if (p.prealables.length > 0 && p.collecte !== null) incoherent()
 })
 export type Proposition = z.infer<typeof Proposition>
 
@@ -238,6 +353,8 @@ export const Conversation = z.strictObject({
   messages: z.array(MessageChat).max(500),
   fichiers: z.array(FichierChat).max(MAX_FICHIERS_CHAT),
   propositions: z.array(Proposition).max(100).default([]),
+  /** Valeurs inconnues et choix de l'utilisateur (UX-E13-L2) : jamais dans le référentiel. */
+  correspondances: z.array(CorrespondanceValeur).max(50).default([]),
 })
 export type Conversation = z.infer<typeof Conversation>
 

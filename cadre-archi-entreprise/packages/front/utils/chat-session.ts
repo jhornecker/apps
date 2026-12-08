@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { base64 } from '~/utils/base64'
 import {
   creerAnalyseurSse, ecrireEtatPanneau, lireEtatPanneau,
-  type BlocChat, type ContextePageApi, type ConversationVueApi, type EtatChatApi, type EvenementFlux, type MessageVueApi, type PropositionVueApi, type ResumeConversationApi,
+  type BlocChat, type ChoixCorrespondanceApi, type ContextePageApi, type ConversationVueApi, type EtatChatApi, type EvenementFlux, type MessageVueApi, type PropositionVueApi, type ResumeConversationApi,
 } from '~/utils/chat'
 
 /** Ce dont la session a besoin : lecture, écriture JSON, écriture en flux (SSE) et stockage du navigateur. Injectés : testable sans Nuxt. */
@@ -21,7 +21,7 @@ export type OutilsChat = {
 
 const CODES_CONNUS = new Set([
   'plafond_atteint', 'connexion_perdue', 'erreur_interne', 'tour_en_cours', 'trop_de_messages', 'trop_de_conversations', 'vide', 'trop_long', 'non_autorise', 'non_authentifie',
-  'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai', 'conflit_modification',
+  'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai', 'conflit_modification', 'correspondance_invalide', 'creation_non_modifiable',
 ])
 
 /** Clé de traduction d'un code d'erreur du serveur ou du flux (`assistant_erreur_http_401` devient `assistant_erreur`). */
@@ -93,15 +93,19 @@ export const creerSessionChat = (outils: OutilsChat) => {
       conversations.value = []
     }
   }
-  /** Propositions de modification dont l'enregistrement a déjà été signalé (une fois chacune ; celles d'une conversation qu'on ouvre sont connues d'avance). */
+  /** Propositions saisies dont l'enregistrement a déjà été signalé (une fois chacune ; celles d'une conversation qu'on ouvre sont connues d'avance). */
   const signalees = new Set<string>()
-  const aEnregistre = (p: PropositionVueApi): boolean =>
-    p.modification !== null && (p.statut === 'executee' || (p.statut === 'echec' && p.modification.bilan.some((b) => b.statut === 'appliquee')))
+  /** Objets écrits par une proposition : la cible d'une modification enregistrée (au moins une étape appliquée), les objets créés d'une création (même partielle). */
+  const objetsEcrits = (p: PropositionVueApi): readonly string[] => {
+    if (p.modification !== null) return p.statut === 'executee' || (p.statut === 'echec' && p.modification.bilan.some((b) => b.statut === 'appliquee')) ? [p.modification.cible] : []
+    return p.creation !== null ? p.resultat.map((r) => r.id) : []
+  }
   const suivreEnregistrements = (signaler: boolean): void => {
     for (const p of courante.value?.propositions ?? []) {
-      if (!aEnregistre(p) || signalees.has(p.id)) continue
+      const objets = objetsEcrits(p)
+      if (objets.length === 0 || signalees.has(p.id)) continue
       signalees.add(p.id)
-      if (signaler && p.modification !== null) outils.signaler?.(p.modification.cible)
+      if (signaler) for (const o of objets) outils.signaler?.(o)
     }
   }
   const recharger = async (): Promise<void> => {
@@ -177,8 +181,9 @@ export const creerSessionChat = (outils: OutilsChat) => {
     } else if (e.type === 'texte') {
       locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: e.fragment, outils: [...vus], blocs: [], coupee: false }]
       vus.length = 0
-    } else if (e.type === 'question' || e.type === 'proposition' || e.type === 'resultat') {
-      const bloc: BlocChat = e.type === 'question' ? { type: 'question', question: e.question, choix: e.choix } : { type: e.type, proposition: e.proposition }
+    } else if (e.type === 'question' || e.type === 'proposition' || e.type === 'resultat' || e.type === 'correspondance') {
+      const bloc: BlocChat = e.type === 'question' ? { type: 'question', question: e.question, choix: e.choix }
+        : e.type === 'correspondance' ? { type: 'correspondance', correspondance: e.correspondance } : { type: e.type, proposition: e.proposition }
       const dernier = locaux.value.at(-1)
       if (dernier?.role === 'assistant') locaux.value = [...locaux.value.slice(0, -1), { ...dernier, blocs: [...dernier.blocs, bloc] }]
       else locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: '', outils: [...vus], blocs: [bloc], coupee: false }]
@@ -186,7 +191,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     else if (e.type === 'fin') degrade.value = e.degrade
   }
 
-  const envoyer = async (texte: string): Promise<void> => {
+  const envoyer = async (texte: string, reponse?: { correspondance: string; choix: ChoixCorrespondanceApi }): Promise<void> => {
     const t = texte.trim()
     if (t === '' || enCours.value || !actif.value) return
     erreur.value = null
@@ -199,7 +204,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     controleur = new AbortController()
     const vus: string[] = []
     try {
-      const r = await outils.flux('chat/messages', { conversation: conversation.id, texte: t, contexte: outils.contexte?.() ?? { page: 'autre' } }, controleur.signal)
+      const r = await outils.flux('chat/messages', { conversation: conversation.id, texte: t, contexte: outils.contexte?.() ?? { page: 'autre' }, ...(reponse === undefined ? {} : { reponse }) }, controleur.signal)
       if (!r.ok) {
         erreur.value = await codeDeReponse(r)
         locaux.value = []
@@ -230,6 +235,9 @@ export const creerSessionChat = (outils: OutilsChat) => {
     await listerConversations()
     memoriser()
   }
+
+  /** Réponse cliquée à une question de correspondance : le serveur reçoit le choix (`reponse`), le fil montre `texte` ; le front n'interprète jamais un texte tapé. */
+  const repondre = (correspondance: string, choix: ChoixCorrespondanceApi, texte: string): Promise<void> => envoyer(texte, { correspondance, choix })
 
   const annuler = (): void => controleur?.abort()
 
@@ -277,8 +285,6 @@ export const creerSessionChat = (outils: OutilsChat) => {
   /** « Oui, enregistrer » d'une modification : même jeton, même route que le « oui » tapé (le serveur reconnaît le mot ; le front ne l'interprète pas). */
   const confirmerModification = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerModification', { jeton })
   const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, 'annulerProposition', {})
-  const modifierProposition = (id: string, jeton: string, modifications: readonly { cle: string; champs: Record<string, string | number | null> }[]): Promise<boolean> =>
-    agirSurProposition(id, 'modifierProposition', { jeton, modifications })
 
   const ouvrir = async (): Promise<void> => {
     ouvert.value = true
@@ -308,8 +314,8 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   return {
     etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, degrade, chargement,
-    deposant, deposer, occupees, confirmer, confirmerModification, annulerProposition, modifierProposition,
-    initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, annuler, recharger, reprendre, listerConversations,
+    deposant, deposer, occupees, confirmer, confirmerModification, annulerProposition,
+    initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, annuler, recharger, reprendre, listerConversations,
   }
 }
 
