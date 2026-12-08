@@ -227,8 +227,9 @@ export class DepotFichiers implements DepotObjets {
     const chemin = sousRacine(dossier, `${nom.slice(0, -3)}${SUFFIXE_NOTE}`)
     const valide = SchemaNote.safeParse(note)
     if (chemin === null || !valide.success) return
-    const { action, motif, snapshot } = valide.data
-    const champs = { action, ...(motif === null ? {} : { motif }), ...(snapshot === null ? {} : { snapshot }) }
+    const { action, motif, snapshot, canal, saisie } = valide.data
+    // Clés nulles omises : un compagnon d'avant UX-E13 reste identique, une saisie de l'assistant porte `canal` et `saisie` (F03).
+    const champs = { action, ...(motif === null ? {} : { motif }), ...(snapshot === null ? {} : { snapshot }), ...(canal === null ? {} : { canal }), ...(saisie === null ? {} : { saisie }) }
     try {
       await writeFile(chemin, stringify(versSnakeCase(champs), { schema: 'core', lineWidth: 0 }), { encoding: 'utf8', flag: 'wx' })
     } catch (e) {

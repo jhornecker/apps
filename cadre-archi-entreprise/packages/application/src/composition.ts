@@ -172,8 +172,8 @@ export const composerUseCases = (deps: DepsApplication) => {
   const base = composerBase(deps)
   // Le registre d'outils du chat s'appuie sur les use cases composés pour **cette** identité : même rôle, même contrôle d'accès.
   const registre = creerRegistre(base, extensionsActives(deps))
-  // Cas d'usage appelés à la confirmation : sans trace (`null`) ou avec la trace de la saisie de l'assistant (`canal`, `saisie`, UX-E13-L1).
-  const casTraces = (trace: TraceSaisie | null) => composerBase(trace === null ? deps : { ...deps, depot: tracerSaisie(deps.depot, trace) })
+  // Cas d'usage appelés à la confirmation : chaque écriture porte la trace de la saisie de l'assistant (`canal`, `saisie`, UX-E13-L1).
+  const casTraces = (trace: TraceSaisie) => composerBase({ ...deps, depot: tracerSaisie(deps.depot, trace) })
   return {
     ...base,
     // Chat assistant (L3-E01)
