@@ -11,6 +11,7 @@ import { empreinteObjet } from './empreinte.ts'
 import { executerCollecte, resultatCollecte, syntheseCollecte } from '../chat/collecte.ts'
 import { vueProposition, type PropositionVue } from '../requetes/chat.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import type { Action } from '../securite/permissions.ts'
 import type { CasPrealables, CasSaisie } from '../chat/modification/cas-saisie.ts'
 import { tracerSaisie, type TraceSaisie } from '../chat/modification/trace.ts'
 import { majConversation } from './chat.ts'
@@ -146,6 +147,17 @@ const executerComplements = async (
   return { bilan, erreur }
 }
 
+const REFUS_ROLE: NonNullable<BilanEtape['erreur']> = { code: 'non_autorise' }
+
+/** Préalables d'une proposition dont rien n'a été tenté (un rôle manque pour une commande de la saisie). */
+const prealablesNonTentes = (p: Proposition): BilanEtape[] => p.prealables.map(() => ({ commande: 'creerPortefeuille' as const, statut: 'non_tentee' as const, erreur: null }))
+
+/**
+ * Premier refus de rôle parmi les commandes à venir, **avant** toute écriture (journalisé comme tout refus) ; `undefined` si tout est permis.
+ * Les commandes refont le contrôle à l'exécution : celui-ci évite seulement d'écrire un préalable qu'une étape ferait échouer.
+ */
+const premierRefus = (deps: DepsChat, actions: readonly Action[]): Action | undefined => actions.find((a) => !autoriser(deps, a).ok)
+
 const dejaFait = (p: Proposition): ErreurCommande => ({ code: 'etat_incompatible', id: p.id, statut: p.statut })
 
 type Prise = { readonly conversation: Conversation; readonly proposition: Proposition; readonly utilisateur: string; readonly id: ConvId }
@@ -209,8 +221,15 @@ export const confirmerProposition =
     if (!prise.ok) return prise
     const { id, proposition: p } = prise.valeur
     if (p.collecte !== null) return confirmerCollecte(deps, utilisateur, id, prise.valeur.conversation, p)
-    // Préalables d'abord (portefeuille à créer, avec les droits de l'utilisateur) : un échec n'écrit aucun objet.
-    const prealablesFaits = await executerPrealables(prealables, p.prealables)
+    // Préalables d'abord (portefeuille à créer, avec les droits de l'utilisateur) : un échec n'écrit aucun objet. Les rôles des créations et des
+    // compléments sont contrôlés **avant** d'écrire le préalable : aucun portefeuille n'est créé si une commande sera refusée.
+    const refus = p.prealables.length === 0 ? undefined : premierRefus(deps, [
+      ...p.objets.flatMap((o) => ACTION_CREATION[o.type] ?? []),
+      ...(p.creation?.complements ?? []).flatMap((c) => c.changements.flatMap((ch) => champSaisie((p.objets.find((o) => o.cle === c.cle)?.type ?? '') as TypeSaisie, ch.champ)?.commande ?? [])),
+    ])
+    const prealablesFaits = refus !== undefined
+      ? { bilan: prealablesNonTentes(p), erreur: REFUS_ROLE as NonNullable<BilanEtape['erreur']> | null }
+      : await executerPrealables(prealables, p.prealables)
     if (prealablesFaits.erreur !== null) {
       const erreurPrealable = prealablesFaits.erreur
       const r3 = await majConversation(deps, utilisateur, id, (c) => {
@@ -265,11 +284,15 @@ export const confirmerModification =
     else if (empreinteObjet(chargee.objet) !== m.empreinte) erreur = { code: 'conflit_modification' }
     else {
       const etapes = planifierSaisie(chargee.cible, m.changements)
-      // Préalables avant les commandes : un échec laisse toutes les étapes `non_tentee` et n'écrit rien d'autre.
-      const avant = await executerPrealables(prealables, p.prealables)
+      // Préalables avant les commandes : un échec laisse toutes les étapes `non_tentee` et n'écrit rien d'autre. Les rôles des étapes sont
+      // contrôlés **avant** d'écrire le préalable : aucun portefeuille n'est créé si une étape sera refusée.
+      const refusee = p.prealables.length === 0 ? undefined : etapes.find((e) => premierRefus(deps, [e.commande]) !== undefined)
+      const avant = refusee !== undefined
+        ? { bilan: prealablesNonTentes(p), erreur: REFUS_ROLE as NonNullable<BilanEtape['erreur']> | null }
+        : await executerPrealables(prealables, p.prealables)
       nbPrealables = avant.bilan.length
       if (avant.erreur !== null) {
-        bilan = [...avant.bilan, ...etapes.map((e) => ({ commande: e.commande, statut: 'non_tentee' as const, erreur: null }))]
+        bilan = [...avant.bilan, ...etapes.map((e): BilanEtape => (e === refusee ? { commande: e.commande, statut: 'echec', erreur: avant.erreur } : { commande: e.commande, statut: 'non_tentee', erreur: null }))]
         erreur = avant.erreur
       } else {
         const fait = await executerEtapes(deps, casTraces, repereSaisie(id, p.id), chargee.objet.id, etapes)
