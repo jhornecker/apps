@@ -13,6 +13,8 @@ const S_LIBELLE = 2
 const S_TEXTE = 3
 const S_DONNEES = 4
 const S_TITRE = 5
+/** Le seul style de surlignage (fichier d'arbitrage) : fond jaune, texte. */
+const S_SURLIGNE = 6
 
 const cellule = (col: number, ligne: number, texte: string, style = 0): string =>
   `<c r="${lettres(col)}${String(ligne)}" t="inlineStr" s="${String(style)}"><is><t xml:space="preserve">${echapper(texte)}</t></is></c>`
@@ -21,7 +23,7 @@ const lignesXml = (lignes: ReadonlyArray<ReadonlyArray<readonly [string, number]
   lignes.map((cells, i) => `<row r="${String(i + 1)}">${cells.map(([t, s], j) => (t === '' ? '' : cellule(j, i + 1, t, s))).join('')}</row>`).join('')
 
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet ${NS}><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF666666"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE6F3"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`
+<styleSheet ${NS}><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF666666"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE6F3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE699"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/></cellXfs></styleSheet>`
 
 const libelleDe = (l: LangueGabarit, f: FeuilleGabarit, c: Colonne): readonly [string, string] => l.colonnes[`${f.nom}.${c.cle}`] ?? [c.cle, '']
 const codesDe = (l: LangueGabarit, c: Colonne): string =>
@@ -34,7 +36,7 @@ const codesDe = (l: LangueGabarit, c: Colonne): string =>
 const celluleDonnee = (col: number, ligne: number, v: Cellule): string => {
   if (v === null || v === '') return ''
   if (typeof v === 'number') return `<c r="${lettres(col)}${String(ligne)}"><v>${String(v)}</v></c>`
-  return cellule(col, ligne, String(v), S_DONNEES)
+  return cellule(col, ligne, proteger(String(v)), S_DONNEES)
 }
 
 /** `presentes` : feuilles du classeur ; une liste tirée d'une autre feuille (`listeDepuis`, UX-E11) n'est posée que si elle y figure. */
@@ -125,33 +127,60 @@ export class FabriqueGabaritsXlsx implements FabriqueGabarits {
   }
 }
 
-/** Écrit un classeur quelconque (cellules texte, nombre ou booléen) : sert aux tests et aux exports futurs. */
-export const classeurVersXlsx = (classeur: Classeur): Uint8Array =>
-  empaqueter(
-    classeur.feuilles.map((f) => ({
-      nom: f.nom,
-      xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}><sheetData>${f.lignes
-        .map(
-          (cells, i) =>
-            `<row r="${String(i + 1)}">${cells
-              .map((v, j) => {
-                if (v === null) return ''
-                const ref = `${lettres(j)}${String(i + 1)}`
-                if (typeof v === 'number') return `<c r="${ref}"><v>${String(v)}</v></c>`
-                if (typeof v === 'boolean') return `<c r="${ref}" t="b"><v>${v ? '1' : '0'}</v></c>`
-                return cellule(j, i + 1, v)
-              })
-              .join('')}</row>`,
-        )
-        .join('')}</sheetData></worksheet>`,
-    })),
-  )
+/**
+ * Protège contre l'injection de formule : une cellule **texte** qui commence par `=`, `+`, `-` ou `@` (ou par une tabulation ou un retour chariot, que certains tableurs
+ * ignorent avant d'interpréter) est préfixée d'une apostrophe. Une valeur d'utilisateur ne devient jamais une formule à l'ouverture dans Excel.
+ */
+export const proteger = (texte: string): string => (/^[=+\-@\t\r]/.test(texte) ? `'${texte}` : texte)
 
-/** Écrivain de classeurs xlsx (exports de lecture) : valeurs seulement, jamais de formule ni de macro. */
+const PLAGE = /^[A-Z]{1,3}[1-9]\d{0,5}(:[A-Z]{1,3}[1-9]\d{0,5})?$/
+const SOURCE_LISTE = /^('[^'\r\n]{1,31}'|[A-Za-z0-9_]{1,31})!\$[A-Z]{1,3}\$[1-9]\d{0,5}:\$[A-Z]{1,3}\$[1-9]\d{0,5}$/
+
+const validerMise = (mise: MiseEnForme): void => {
+  for (const l of mise.listes) if (!PLAGE.test(l.plage) || !SOURCE_LISTE.test(l.source)) throw new Error('mise_en_forme_invalide')
+  for (const h of mise.surlignees) if (h.ligne < 1 || h.colonne < 1 || h.ligne > 5100 || h.colonne > 100) throw new Error('mise_en_forme_invalide')
+}
+
+const feuilleClasseur = (f: Classeur['feuilles'][number], mise: MiseEnForme | undefined): string => {
+  const surlignees = new Set((mise?.surlignees ?? []).filter((h) => h.feuille === f.nom).map((h) => `${String(h.ligne)}:${String(h.colonne)}`))
+  const largeurs = (mise?.largeurs ?? []).filter((w) => w.feuille === f.nom && w.colonne >= 1 && w.largeur > 0)
+  const listes = (mise?.listes ?? []).filter((l) => l.feuille === f.nom)
+  const style = (ligne: number, col: number): number | undefined => (surlignees.has(`${String(ligne)}:${String(col + 1)}`) ? S_SURLIGNE : undefined)
+  const lignes = f.lignes.map((cells, i) => {
+    const n = i + 1
+    // Une cellule surlignée vide reste écrite (vide, avec son style) : l'utilisateur la voit et la remplit.
+    const longueur = Math.max(cells.length, ...[...surlignees].filter((k) => k.startsWith(`${String(n)}:`)).map((k) => Number(k.split(':')[1])))
+    const xml = Array.from({ length: longueur }, (_, j) => {
+      const v = cells[j] ?? null
+      const ref = `${lettres(j)}${String(n)}`
+      const st = style(n, j)
+      if (v === null || v === '') return st === undefined ? '' : `<c r="${ref}" s="${String(st)}"/>`
+      if (typeof v === 'number') return `<c r="${ref}"${st === undefined ? '' : ` s="${String(st)}"`}><v>${String(v)}</v></c>`
+      if (typeof v === 'boolean') return `<c r="${ref}" t="b"${st === undefined ? '' : ` s="${String(st)}"`}><v>${v ? '1' : '0'}</v></c>`
+      // Texte : format texte (`@`) pour qu'Excel ne transforme ni « P1 » ni « 2027-T3 », et préfixe contre l'injection de formule.
+      return cellule(j, n, proteger(v), st ?? S_DONNEES)
+    }).join('')
+    return `<row r="${String(n)}">${xml}</row>`
+  })
+  const cols = largeurs.length === 0 ? '' : `<cols>${[...largeurs].sort((a, b) => a.colonne - b.colonne).map((w) => `<col min="${String(w.colonne)}" max="${String(w.colonne)}" width="${String(Math.min(w.largeur, 255))}" customWidth="1"/>`).join('')}</cols>`
+  const validations = listes.map((l) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${l.plage}"><formula1>${echapper(l.source)}</formula1></dataValidation>`)
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}>${cols}<sheetData>${lignes.join('')}</sheetData>${
+    validations.length === 0 ? '' : `<dataValidations count="${String(validations.length)}">${validations.join('')}</dataValidations>`
+  }</worksheet>`
+}
+
+/** Écrit un classeur quelconque (cellules texte, nombre ou booléen) : sert aux tests et aux exports futurs. Jamais de formule de cellule. */
+export const classeurVersXlsx = (classeur: Classeur, mise?: MiseEnForme): Uint8Array => {
+  if (mise !== undefined) validerMise(mise)
+  return empaqueter(classeur.feuilles.map((f) => ({ nom: f.nom, xml: feuilleClasseur(f, mise) })))
+}
+
+/**
+ * Écrivain de classeurs xlsx (exports de lecture, fichier d'arbitrage) : valeurs seulement, jamais de formule de cellule ni de macro. Le texte commençant par `=`, `+`,
+ * `-` ou `@` est préfixé. `mise` (UX-E13-L5) : cellules surlignées (un seul style), listes de validation par plage (la seule formule du fichier), largeurs.
+ */
 export class EcrivainXlsx implements EcrivainClasseur {
-  /** `mise` (UX-E13-L5) : **bouchon du contrat**, ignorée tant que dev-back n'a pas écrit le surlignage et les listes de validation par plage. */
   ecrire(classeur: Classeur, mise?: MiseEnForme): Uint8Array {
-    void mise
-    return classeurVersXlsx(classeur)
+    return classeurVersXlsx(classeur, mise)
   }
 }

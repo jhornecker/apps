@@ -19,9 +19,4 @@ describe('contrat des ports de classeur (UX-E13-L5)', () => {
   it('le mode par défaut refuse toujours une formule : la collecte et la notation ne changent pas', () => {
     expect(new LecteurXlsx().lire(new Uint8Array([1, 2, 3]), { formules: 'refuser' })).toMatchObject({ ok: false, erreur: { code: 'import_refuse', raison: 'format' } })
   })
-  it.todo('LecteurXlsx, valeur_en_cache : la valeur calculée par Excel est lue, la formule jamais évaluée ; sans valeur ou en erreur : null, comptée dans `formulesSansValeur`')
-  it.todo('LecteurXlsx, valeur_en_cache : macros, liens externes et archives démesurées refusés comme en mode `refuser`')
-  it.todo('LecteurXlsx : `masquee` (feuille) et `colonnesMasquees` (rang à partir de 1)')
-  it.todo('LecteurCsv : UTF-8 strict puis Windows-1252, séparateur `;` `,` tabulation `|`, tout est texte (`=1+1` reste `=1+1`), 2 000 lignes, 100 colonnes')
-  it.todo('EcrivainXlsx : cellules surlignées (un style), listes de validation par plage (seule formule), largeurs ; relu par LecteurXlsx en mode `refuser` sans erreur')
 })
