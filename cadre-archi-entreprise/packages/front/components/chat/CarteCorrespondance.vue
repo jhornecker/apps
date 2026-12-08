@@ -23,7 +23,9 @@ const enAttente = computed(() => c.value.statut === 'en_attente')
 const parametrable = computed(() => c.value.famille === 'parametrable')
 const champ = computed(() => libelleChampSaisie(c.value.champ, f.value))
 const creation = computed(() => c.value.creation)
-const depuisCreation = computed(() => c.value.objet.id === null)
+/** Sans objet identifié, plusieurs lignes : une mise à jour en masse (UX-E13-L4) ; une seule : une création (L2). */
+const masse = computed(() => c.value.objet.id === null && c.value.occurrences > 1)
+const depuisCreation = computed(() => c.value.objet.id === null && !masse.value)
 const typeObjet = computed(() => t(`fiche.type.${c.value.objet.type}`))
 const clePremiere = (cles: readonly string[]): string => cles.find((k) => te(k)) ?? cles[cles.length - 1] ?? ''
 const intro = computed(() => t(clePremiere([`chat.correspondance.${depuisCreation.value ? 'intro_creation' : 'intro'}.${c.value.champ}`, `chat.correspondance.${depuisCreation.value ? 'intro_creation' : 'intro'}.${c.value.famille}`]), { champ: champ.value }))
@@ -40,6 +42,7 @@ const libelleCreer = computed(() => {
     : null
 })
 const aideCreer = computed(() => {
+  if (masse.value && c.value.parametre === 'portefeuilles') return t('chat.correspondance.aide_creation_masse')
   const mode = depuisCreation.value ? 'creation' : 'modification'
   const avec = t(clePremiere([`chat.correspondance.avec.${c.value.objet.type}`, 'chat.correspondance.avec.defaut']))
   return t(clePremiere([`chat.correspondance.creer_aide.${c.value.parametre ?? ''}.${mode}`, `chat.correspondance.creer_aide.defaut.${mode}`]), { objet: avec })
@@ -90,6 +93,7 @@ onMounted(() => {
             en-ligne
           />
         </template>
+        <span v-else-if="masse">{{ t('chat.correspondance.lignes', { brut: correspondance.brut, n: c.occurrences }, c.occurrences) }}</span>
         <template v-else>
           <span class="type">{{ t('chat.correspondance.a_creer', { type: typeObjet }) }}</span>
           <span v-if="correspondance.objet.titre !== null">{{ t('chat.correspondance.titre_objet', { titre: correspondance.objet.titre }) }}</span>
