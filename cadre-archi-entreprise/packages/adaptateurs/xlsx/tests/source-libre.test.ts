@@ -101,16 +101,18 @@ describe('EcrivainXlsx : mise en forme et injection de formule', () => {
     return parties[nom] ?? ''
   }
 
-  it('préfixe tout texte qui commence par =, +, - ou @ : aucune cellule ne devient une formule', () => {
+  it('marque tout texte qui commence par =, +, - ou @ en quotePrefix, sans changer le texte : aucune cellule ne devient une formule', () => {
     const f = xml('xl/worksheets/sheet1.xml')
     expect(f).not.toMatch(/<f[ >]/)
     const lu = new LecteurXlsx().lire(octets)
     expect(lu).toMatchObject({ ok: true })
     if (!lu.ok) return
     const lignes = lu.valeur.feuilles[0]?.lignes ?? []
-    expect(lignes[2]).toEqual([4, null, "'=cmd|' /C calc'!A0"])
-    expect(lignes[3]).toEqual([5, "'+33 6", "'@SUM(1)"])
-    expect(lignes[4]).toEqual([6, "'-1", 'ok'])
+    expect(lignes[2]).toEqual([4, null, "=cmd|' /C calc'!A0"])
+    expect(lignes[3]).toEqual([5, '+33 6', '@SUM(1)'])
+    expect(lignes[4]).toEqual([6, '-1', 'ok'])
+    expect(xml('xl/styles.xml')).toContain('quotePrefix="1"')
+    expect((f.match(/ s="[78]"/g) ?? []).length).toBe(4)
   })
 
   it('surligne les cellules demandées (un seul style), même vides, pose la liste de validation et la largeur', () => {

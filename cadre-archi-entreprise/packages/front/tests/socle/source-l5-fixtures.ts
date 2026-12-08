@@ -53,16 +53,25 @@ export const conversationFichier: ConversationVueApi = {
               }
             ],
             "comptes": {
-              "lues": 3,
+              "lues": 4,
               "sures": 2,
               "problemes": 1,
               "decisions": 6,
               "nonModifiables": 0,
               "inchangees": 0,
-              "sansCorrespondance": 0,
+              "sansCorrespondance": 1,
+              "ignorees": 0,
+              "lignesFichier": 2,
               "colonnesUtilisees": 1,
               "colonnesIncertainesIgnorees": 0
             },
+            "associations": [
+              {
+                "rang": 2,
+                "entete": "Montant",
+                "champ": "coutBuild"
+              }
+            ],
             "arbitrage": "fichier",
             "depuisArbitrage": false
           }
@@ -159,6 +168,7 @@ export const conversationFichier: ConversationVueApi = {
       "ligne": null,
       "champ": "coutBuild",
       "brut": null,
+      "type": null,
       "choix": [
         {
           "cle": "euros",
@@ -172,6 +182,66 @@ export const conversationFichier: ConversationVueApi = {
         },
         {
           "cle": "ne_pas_utiliser",
+          "objet": null,
+          "titre": null
+        }
+      ],
+      "reponse": null,
+      "lecture": "TAB-1"
+    },
+    {
+      "id": "QST-2",
+      "nature": "ligne",
+      "code": "nom_ambigu",
+      "colonne": null,
+      "entete": null,
+      "ligne": 37,
+      "champ": null,
+      "brut": "Passerelle API",
+      "type": "initiative",
+      "choix": [
+        {
+          "cle": "INI-021",
+          "objet": "INI-021",
+          "titre": "Passerelle API"
+        },
+        {
+          "cle": "INI-034",
+          "objet": "INI-034",
+          "titre": "Passerelle API v2"
+        },
+        {
+          "cle": "ignorer_ligne",
+          "objet": null,
+          "titre": null
+        }
+      ],
+      "reponse": null,
+      "lecture": "TAB-1"
+    },
+    {
+      "id": "QST-3",
+      "nature": "ligne",
+      "code": "double_dans_source",
+      "colonne": null,
+      "entete": null,
+      "ligne": 58,
+      "champ": null,
+      "brut": "Facturation électronique",
+      "type": "initiative",
+      "choix": [
+        {
+          "cle": "ligne_58",
+          "objet": null,
+          "titre": null
+        },
+        {
+          "cle": "ligne_143",
+          "objet": null,
+          "titre": null
+        },
+        {
+          "cle": "ignorer_ligne",
           "objet": null,
           "titre": null
         }
@@ -234,16 +304,25 @@ export const conversationChat: ConversationVueApi = {
               }
             ],
             "comptes": {
-              "lues": 3,
+              "lues": 4,
               "sures": 2,
               "problemes": 1,
               "decisions": 1,
               "nonModifiables": 0,
               "inchangees": 0,
-              "sansCorrespondance": 0,
+              "sansCorrespondance": 1,
+              "ignorees": 0,
+              "lignesFichier": 0,
               "colonnesUtilisees": 1,
               "colonnesIncertainesIgnorees": 0
             },
+            "associations": [
+              {
+                "rang": 2,
+                "entete": "Montant",
+                "champ": "coutBuild"
+              }
+            ],
             "arbitrage": "chat",
             "depuisArbitrage": false
           }
@@ -340,6 +419,7 @@ export const conversationChat: ConversationVueApi = {
       "ligne": null,
       "champ": "coutBuild",
       "brut": null,
+      "type": null,
       "choix": [
         {
           "cle": "euros",
@@ -353,6 +433,66 @@ export const conversationChat: ConversationVueApi = {
         },
         {
           "cle": "ne_pas_utiliser",
+          "objet": null,
+          "titre": null
+        }
+      ],
+      "reponse": null,
+      "lecture": "TAB-1"
+    },
+    {
+      "id": "QST-2",
+      "nature": "ligne",
+      "code": "nom_ambigu",
+      "colonne": null,
+      "entete": null,
+      "ligne": 37,
+      "champ": null,
+      "brut": "Passerelle API",
+      "type": "initiative",
+      "choix": [
+        {
+          "cle": "INI-021",
+          "objet": "INI-021",
+          "titre": "Passerelle API"
+        },
+        {
+          "cle": "INI-034",
+          "objet": "INI-034",
+          "titre": "Passerelle API v2"
+        },
+        {
+          "cle": "ignorer_ligne",
+          "objet": null,
+          "titre": null
+        }
+      ],
+      "reponse": null,
+      "lecture": "TAB-1"
+    },
+    {
+      "id": "QST-3",
+      "nature": "ligne",
+      "code": "double_dans_source",
+      "colonne": null,
+      "entete": null,
+      "ligne": 58,
+      "champ": null,
+      "brut": "Facturation électronique",
+      "type": "initiative",
+      "choix": [
+        {
+          "cle": "ligne_58",
+          "objet": null,
+          "titre": null
+        },
+        {
+          "cle": "ligne_143",
+          "objet": null,
+          "titre": null
+        },
+        {
+          "cle": "ignorer_ligne",
           "objet": null,
           "titre": null
         }

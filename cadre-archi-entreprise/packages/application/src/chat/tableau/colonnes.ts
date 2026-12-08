@@ -10,6 +10,7 @@ import { decrireModele, lireParametre, visibiliteModele, type DescriptionChampMo
 import type { TableauLu } from './lire-tableau.ts'
 import { contexteLisibilite, partLisible, type ChampsCandidats } from './profiler.ts'
 import { EntreeColonnesSource, SortieColonnesSource } from './schemas.ts'
+import { enteteAccordee } from './entete-champ.ts'
 import { motifCellule, nombreDepuisTexte, texteDe, uniteEntete } from './texte.ts'
 import { porteSonUnite, type ContexteConversion } from './valeurs.ts'
 import { statutsDuType } from '../contexte-page.ts'
@@ -132,7 +133,8 @@ export const analyserColonnes = async (
 // --- Vérification par le code ------------------------------------------------------------------------------------------------
 
 /** Réponse déjà donnée à la question d'une colonne (clé choisie), ou rien. */
-export type ReponsesColonnes = ReadonlyMap<number, { readonly code: string; readonly choix: string }>
+/** Réponses déjà données, par rang de colonne puis par code de question (une colonne peut avoir deux questions : l'en-tête, puis l'unité). */
+export type ReponsesColonnes = ReadonlyMap<number, ReadonlyMap<string, string>>
 
 export type ColonneVerifiee = {
   readonly correspondance: CorrespondanceColonne
@@ -252,20 +254,36 @@ export const verifierColonnes = (e: EntreeVerification): ResultatVerification =>
     const sous = champ.champ.genre === 'sous_enveloppes' ? sousEnveloppeDeEntete(p.entete) : undefined
     if (champ.champ.genre === 'sous_enveloppes' && sous === undefined) { sortie.push(refusee(p, 'champ_inconnu')); continue }
     pris.add(cle)
-    const reponse = e.reponses.get(p.rang)
+    const reponses = e.reponses.get(p.rang)
     let douteuse = false
     let raison: RaisonColonne | null = null
     let unite: UniteMontant | null = null
     let format: FormatDate | null = null
     let motif: string | null = null
-    const dite = reponse?.choix
+    // 1. L'en-tête dit-il ce champ ? Le modèle propose, le code contrôle (un en-tête sans mot commun avec le champ, ou trop court, est une question oui ou non).
+    const courte = p.entete.replaceAll(/[^\p{L}\p{N}]/gu, '').length < 3 && !(e.tableau.sansEntetes && e.demandes.size > 0)
+    const accordee = e.demandes.has(cle) || (!courte && enteteAccordee(p.entete, cle, champ.libelle, champ.champ.genre))
+    if (!accordee) {
+      douteuse = true
+      const rE = reponses?.get('entete_incertain')
+      if (rE === 'non') { sortie.push(refusee(p, 'sans_champ')); continue }
+      if (rE !== 'oui') {
+        sortie.push({ correspondance: { rang: p.rang, entete: p.entete, role: 'champ', champ: cle, etat: 'incertaine', raison: 'entete_incertain', unite: null, format: null }, douteuse, brut: null })
+        continue
+      }
+    }
+    // 2. Unité, format de date, sous-enveloppes : décidés par l'en-tête et les cellules, sinon une question.
+    let attente: RaisonColonne | null = null
+    let refus = false
     if (GENRES_MONTANT.has(champ.champ.genre)) {
       const d = decideUnite(p.entete, remplies)
       unite = d.unite
       if (unite === null) {
         douteuse = true
-        raison = 'unite_contradictoire'
-        if (reponse?.code === 'unite_contradictoire' && (dite === 'euros' || dite === 'milliers_euros' || dite === 'millions_euros')) unite = dite
+        const r = reponses?.get('unite_contradictoire')
+        if (r === 'euros' || r === 'milliers_euros' || r === 'millions_euros') unite = r
+        else if (r === 'ne_pas_utiliser') refus = true
+        else attente = 'unite_contradictoire'
       }
     }
     if (GENRES_DATE.has(champ.champ.genre)) {
@@ -273,21 +291,21 @@ export const verifierColonnes = (e: EntreeVerification): ResultatVerification =>
       format = d.format
       if (format === null) {
         douteuse = true
-        raison = 'jour_mois_indecidable'
-        motif = d.ambigu === '' ? null : d.ambigu
-        if (reponse?.code === 'jour_mois_indecidable' && (dite === 'jour_mois' || dite === 'mois_jour')) format = dite
+        const r = reponses?.get('jour_mois_indecidable')
+        if (r === 'jour_mois' || r === 'mois_jour') format = r
+        else if (r === 'ne_pas_utiliser') refus = true
+        else { attente = 'jour_mois_indecidable'; motif = d.ambigu === '' ? null : d.ambigu }
       }
     }
     if (champ.champ.genre === 'sous_enveloppes') {
       douteuse = true
-      raison = 'sous_enveloppes_a_preciser'
+      const r = reponses?.get('sous_enveloppes_a_preciser')
+      if (r === 'ne_pas_utiliser') refus = true
+      else if (r !== 'ajouter' && r !== 'remplacer') attente = 'sous_enveloppes_a_preciser'
     }
-    // En-tête absent ou trop court pour dire quoi que ce soit : le champ proposé est à confirmer (une question oui ou non).
-    if (!douteuse && (p.entete.replaceAll(/[^\p{L}\p{N}]/gu, '').length < 3) && !(e.tableau.sansEntetes && e.demandes.size > 0)) {
-      douteuse = true
-      raison = 'entete_incertain'
-    }
-    sortie.push({ correspondance: finaliser(p, champ, raison, douteuse, reponse?.code === raison ? dite : undefined, unite, format), douteuse, brut: motif })
+    raison = attente
+    if (refus) { sortie.push(refusee(p, 'sans_champ')); continue }
+    sortie.push({ correspondance: finaliser(p, champ, raison, unite, format), douteuse, brut: motif })
   }
   const douteuses = sortie.filter((c) => c.douteuse).length
   if (douteuses > LIMITES_CHAT.problemesChat) {
@@ -297,14 +315,8 @@ export const verifierColonnes = (e: EntreeVerification): ResultatVerification =>
   return { colonnes: sortie, douteuses, ignoreesParExces: 0 }
 }
 
-/** État d'une colonne à champ : `sure`, `incertaine` (question sans réponse) ou refusée (réponse « ne pas utiliser » ou « non »). */
-const finaliser = (
-  p: ProfilColonne, champ: ChampTableau, raison: RaisonColonne | null, douteuse: boolean, reponse: string | undefined, unite: UniteMontant | null, format: FormatDate | null,
-): CorrespondanceColonne => {
+/** État d'une colonne à champ : `sure`, ou `incertaine` tant qu'une question de `raison` attend sa réponse (les refus « ne pas utiliser » et « non » sont traités avant). */
+const finaliser = (p: ProfilColonne, champ: ChampTableau, raison: RaisonColonne | null, unite: UniteMontant | null, format: FormatDate | null): CorrespondanceColonne => {
   const base = { rang: p.rang, entete: p.entete, role: 'champ' as const, champ: champ.champ.champ, unite, format }
-  if (!douteuse) return { ...base, etat: 'sure', raison: null }
-  if (reponse === 'ne_pas_utiliser' || reponse === 'non') return { rang: p.rang, entete: p.entete, role: 'ignoree', champ: null, etat: 'refusee', raison: 'sans_champ', unite: null, format: null }
-  const resolue = reponse !== undefined && (unite !== null || format !== null || reponse === 'oui' || reponse === 'ajouter' || reponse === 'remplacer')
-  return resolue ? { ...base, etat: 'sure', raison: null } : { ...base, etat: 'incertaine', raison: raison ?? 'entete_incertain' }
+  return raison === null ? { ...base, etat: 'sure', raison: null } : { ...base, etat: 'incertaine', raison }
 }
-

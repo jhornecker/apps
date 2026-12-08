@@ -144,8 +144,13 @@ export const ouvrirClasseur = async (deps: DepsChat, proprietaire: string, conve
   return lu.ok ? ok(lu.valeur) : refus('source_illisible')
 }
 
-/** Lit la source d'une lecture : message collé, document texte, classeur ou csv. Ne touche à rien. */
-export const lireTableau = async (deps: DepsChat, proprietaire: string, conversation: Conversation, ref: RefSource, feuille?: string | null): Promise<Result<TableauLu, RefusLecture>> => {
+/**
+ * Lit la source d'une lecture : message collé, document texte, classeur ou csv. Ne touche à rien. `ouvert` : le classeur déjà ouvert par l'appelant (un fichier n'est lu qu'une fois par
+ * appel de l'outil, UX-E13-L5 n° 21).
+ */
+export const lireTableau = async (
+  deps: DepsChat, proprietaire: string, conversation: Conversation, ref: RefSource, feuille?: string | null, ouvert?: Classeur,
+): Promise<Result<TableauLu, RefusLecture>> => {
   if (ref.genre === 'texte_colle') {
     const m = conversation.messages[ref.message]
     return m?.role === 'utilisateur' ? tableauDepuisTexteBrut(m.texte) : refus('source_vide')
@@ -153,7 +158,7 @@ export const lireTableau = async (deps: DepsChat, proprietaire: string, conversa
   const meta = conversation.fichiers.find((f) => f.id === ref.fichier)
   if (meta === undefined) return refus('source_illisible')
   if (meta.format === 'xlsx' || meta.format === 'csv') {
-    const classeur = await ouvrirClasseur(deps, proprietaire, conversation, ref.fichier)
+    const classeur = ouvert === undefined ? await ouvrirClasseur(deps, proprietaire, conversation, ref.fichier) : ok(ouvert)
     if (!classeur.ok) return classeur
     const f = feuilleLue(classeur.valeur, feuille ?? undefined)
     return f === undefined ? refus('source_vide') : tableauDepuisFeuille(f)

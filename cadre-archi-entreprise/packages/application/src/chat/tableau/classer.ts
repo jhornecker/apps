@@ -1,11 +1,12 @@
 import {
-  CHAMPS_SOURCE_MAX, LONGUEUR_BRUT_MAX, type CodeProbleme, type ConsigneChamp, type Conversation, type PrealableSaisie, type FamilleListe, type LigneAProbleme, type LigneMasse, type TypeMasse, type ValeurNormalisee,
+  CHAMPS_SOURCE_MAX, champSaisie, LONGUEUR_BRUT_MAX, ObjetId, type CodeProbleme, type ConsigneChamp, type Conversation, type DecisionArbitrage, type PrealableSaisie, type FamilleListe, type LigneAProbleme, type LigneMasse, type TypeMasse, type ValeurNormalisee,
 } from '@cadre/domaine'
 import type { Utilisateur } from '../../ports/identite.ts'
 import { tousVisibles } from '../../requetes/commun.ts'
 import { resoudreValeur } from '../correspondance.ts'
 import type { DepsChat } from '../deps.ts'
 import { lignesMasse } from '../masse/lignes.ts'
+import { obstacleSaisie } from '../modification/gardes.ts'
 import { chargerCible, type ChargerCible } from '../outils-modification.ts'
 import { sousEnveloppeDeEntete, type ChampTableau, type ColonneVerifiee } from './colonnes.ts'
 import type { TableauLu } from './lire-tableau.ts'
@@ -23,7 +24,11 @@ import { convertirCellule, type ContexteConversion } from './valeurs.ts'
 /** Réponse donnée à la question d'une ligne : la clé choisie (un identifiant de candidat, `ignorer_ligne`, `ignorer_champ`, `ligne_<rang>`). */
 export type ReponseLigne = { readonly code: string; readonly choix: string }
 
-export type Inconnue = { readonly champ: string; readonly brut: string; readonly famille: FamilleListe; readonly nombre: number; readonly resolue: boolean }
+export type Inconnue = {
+  readonly champ: string; readonly brut: string; readonly famille: FamilleListe; readonly nombre: number; readonly resolue: boolean
+  /** Vrai si la valeur compte comme une décision : au moins une ligne **modifiable** la porte (une ligne refusée pour droit ne pose aucune question). */
+  readonly compte: boolean
+}
 
 /** Un problème de ligne à poser comme question directe (jamais pour une valeur inconnue : sa carte est celle de L2). */
 export type ProblemeAPoser = {
@@ -45,6 +50,10 @@ export type ResultatClassement = {
   readonly problemesLigne: number
   readonly disparus: number
   readonly prealables: readonly PrealableSaisie[]
+  /** Lignes que l'utilisateur a choisi d'ignorer (réponse `ignorer_ligne`, « ne rien changer », décision `ignorer`) : comptées à part, jamais « sans objet ». */
+  readonly ignorees: number
+  /** Redépôt : lignes du fichier sans décision lisible (rien n'est appliqué, la ligne reste à arbitrer) ; comptées parmi les problèmes. */
+  readonly nonArbitrees: number
 }
 
 export type EntreeClassement = {
@@ -59,14 +68,19 @@ export type EntreeClassement = {
   readonly modesSous: ReadonlyMap<number, 'ajouter' | 'remplacer'>
   /** Réponses aux questions de ligne, par rang de ligne. */
   readonly reponses: ReadonlyMap<number, ReponseLigne>
-  /** Décisions d'un fichier d'arbitrage redéposé, par rang de ligne. */
-  readonly decisions?: ReadonlyMap<number, 'appliquer' | 'ignorer' | 'creer_valeur'> | undefined
+  /**
+   * Décisions d'un fichier d'arbitrage redéposé, par rang de ligne (`null` : pas de décision, la ligne reste « non arbitrée »). Absent hors redépôt. Le tableau est alors celui du fichier
+   * (une colonne `id`, une colonne par champ) : l'identité vient de l'`id` seul.
+   */
+  readonly decisions?: ReadonlyMap<number, DecisionArbitrage | null> | undefined
 }
 
 type Identite =
-  | { readonly genre: 'cible'; readonly id: string }
-  | { readonly genre: 'probleme'; readonly code: Exclude<CodeProbleme, 'valeur_inconnue'>; readonly candidats: readonly { id: string; titre: string }[]; readonly brut: string }
+  | { readonly genre: 'cible'; readonly id: ObjetId }
+  | { readonly genre: 'probleme'; readonly code: Exclude<CodeProbleme, 'valeur_inconnue'>; readonly candidats: readonly { id: ObjetId; titre: string }[]; readonly brut: string }
   | { readonly genre: 'sans' }
+  | { readonly genre: 'ignoree' }
+  | { readonly genre: 'non_arbitree' }
 
 const libelleDe = (t: string): string => t.replaceAll(/\s+/g, ' ').trim().slice(0, 120)
 const brutDe = (t: string): string => t.replaceAll(/\s+/g, ' ').trim().slice(0, LONGUEUR_BRUT_MAX)
@@ -94,7 +108,7 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
     lus.set(id, l)
     return l
   }
-  const visibles = colTitre === undefined ? [] : [...(await tousVisibles(deps, e.type))].map((o) => ({ id: o.id as string, titre: o.titre, cle: cleNom(o.titre) }))
+  const visibles = colTitre === undefined ? [] : [...(await tousVisibles(deps, e.type))].map((o) => ({ id: o.id, titre: o.titre, cle: cleNom(o.titre) }))
 
   // --- 1. Identité de chaque ligne ---
   const identites = new Map<number, Identite>()
@@ -102,21 +116,27 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
     const idBrut = colId === undefined ? '' : texteDe(l.cellules[colId - 1] ?? null)
     const titreBrut = colTitre === undefined ? '' : texteDe(l.cellules[colTitre - 1] ?? null)
     const reponse = e.reponses.get(l.rang)
-    if (reponse?.choix === 'ignorer_ligne') { identites.set(l.rang, { genre: 'sans' }); continue }
-    let idObjet: { id: string; titre: string } | null = null
-    // Décision d'un fichier d'arbitrage : l'identifiant saisi désigne l'objet (revérifié : visible, du bon type, droits par ligne ensuite).
-    const force = reponse?.code === 'arbitrage' ? reponse.choix : undefined
-    const idEffectif = force ?? idBrut
-    if (idEffectif !== '') {
-      const chargee = await charger(deps, idEffectif)
+    if (reponse?.choix === 'ignorer_ligne') { identites.set(l.rang, { genre: 'ignoree' }); continue }
+    // Redépôt d'un fichier d'arbitrage : la décision de la ligne ; sans décision lisible, rien n'est appliqué.
+    if (e.decisions !== undefined) {
+      const d = e.decisions.get(l.rang) ?? null
+      if (d === 'ignorer') { identites.set(l.rang, { genre: 'ignoree' }); continue }
+      if (d === null) { identites.set(l.rang, { genre: 'non_arbitree' }); continue }
+    }
+    let idObjet: { id: ObjetId; titre: string } | null = null
+    // L'identifiant désigne l'objet (celui de la source, ou celui saisi dans le fichier d'arbitrage) : revérifié, visible, du bon type, droits par ligne ensuite.
+    if (idBrut !== '') {
+      const chargee = await charger(deps, idBrut)
       // Objet absent, masqué (extension inactive), d'un autre type : « sans correspondance », jamais « refusé » ni nommé.
       if (typeof chargee === 'string' || chargee.cible.type !== e.type) { identites.set(l.rang, { genre: 'sans' }); continue }
-      idObjet = { id: idEffectif, titre: chargee.objet.titre }
+      const objetId = ObjetId.safeParse(idBrut)
+      if (!objetId.success) { identites.set(l.rang, { genre: 'sans' }); continue }
+      idObjet = { id: objetId.data, titre: chargee.objet.titre }
     }
     if (idObjet !== null) {
       const cle = cleNom(titreBrut)
       const coherent = titreBrut === '' || cle === cleNom(idObjet.titre) || proche(cle, cleNom(idObjet.titre))
-      if (coherent || force !== undefined || reponse?.choix === idObjet.id) { identites.set(l.rang, { genre: 'cible', id: idObjet.id }); continue }
+      if (coherent || reponse?.choix === idObjet.id) { identites.set(l.rang, { genre: 'cible', id: idObjet.id }); continue }
       const autres = visibles.filter((o) => o.cle === cle && o.id !== idObjet.id).slice(0, 2)
       const choisi = reponse === undefined ? undefined : autres.find((o) => o.id === reponse.choix)
       if (choisi !== undefined) { identites.set(l.rang, { genre: 'cible', id: choisi.id }); continue }
@@ -149,7 +169,7 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
     if (garde !== undefined) {
       // Réponse : `ligne_<rang>` garde cette ligne, les autres sont ignorées ; `ignorer_ligne` les ignore toutes.
       const voulu = /^ligne_(\d+)$/.exec(garde.choix)?.[1]
-      for (const r of rangs) if (voulu === undefined || Number(voulu) !== r) identites.set(r, { genre: 'sans' })
+      for (const r of rangs) if (voulu === undefined || Number(voulu) !== r) identites.set(r, { genre: 'ignoree' })
       continue
     }
     for (const r of rangs) doubles.set(r, rangs)
@@ -159,8 +179,11 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
   const lignes: LigneMasse[] = []
   const aProbleme: LigneAProbleme[] = []
   const aPoser: ProblemeAPoser[] = []
-  const inconnues = new Map<string, { champ: string; brut: string; famille: FamilleListe; nombre: number; resolue: boolean }>()
+  const inconnues = new Map<string, { champ: string; brut: string; famille: FamilleListe; nombre: number; resolue: boolean; compte: boolean }>()
+  const inconnuesDeLigne: string[] = []
   let problemesLigne = 0
+  let ignorees = 0
+  let nonArbitrees = 0
   const prealables = new Map<string, PrealableSaisie>()
   let disparus = 0
   const doublesVus = new Set<number>()
@@ -170,11 +193,16 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
     const ligneProbleme = (p: Partial<LigneAProbleme> & { probleme: CodeProbleme | null }): LigneAProbleme => ({
       rang: l.rang, cible: null, libelle, champ: null, brut: null, candidats: [], valeurs: [], correspondance: null, decision: e.decisions?.get(l.rang) ?? null, ...p,
     })
+    if (identite.genre === 'ignoree') { ignorees++; continue }
+    if (identite.genre === 'non_arbitree') { nonArbitrees++; problemesLigne++; continue }
     if (identite.genre === 'sans') { aProbleme.push(ligneProbleme({ probleme: null })); continue }
     // Valeurs de la ligne (colonnes retenues seulement).
     const consigne: ConsigneChamp[] = []
+    inconnuesDeLigne.length = 0
     const valeurs: { champ: string; valeur: ValeurNormalisee | null }[] = []
     let valeurProbleme: { code: CodeProbleme; champ: string; brut: string; famille?: FamilleListe } | null = null
+    // « Ne rien changer » pour une valeur : la ligne entière est ignorée (tout ou rien, jamais une ligne à moitié écrite).
+    let ligneIgnoree = false
     for (const c of utilisees) {
       const champ = c.champ === null ? undefined : parCle.get(c.champ)
       if (champ === undefined || c.champ === null) continue
@@ -196,8 +224,9 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
       const cle = `${c.champ}\u0000${cleNom(r.brut)}`
       const resolu = resoudreValeur(e.conversation, { type: e.type, champ: c.champ, brut: r.brut })
       const connue = inconnues.get(cle)
-      inconnues.set(cle, { champ: c.champ, brut: brutDe(r.brut), famille: r.famille, nombre: (connue?.nombre ?? 0) + 1, resolue: resolu !== undefined })
-      if (resolu === 'refusee') continue
+      inconnues.set(cle, { champ: c.champ, brut: brutDe(r.brut), famille: r.famille, nombre: (connue?.nombre ?? 0) + 1, resolue: resolu !== undefined, compte: connue?.compte ?? false })
+      inconnuesDeLigne.push(cle)
+      if (resolu === 'refusee') { ligneIgnoree = true; continue }
       if (resolu === undefined) { valeurProbleme ??= { code: 'valeur_inconnue', champ: c.champ, brut: brutDe(r.brut), famille: r.famille }; continue }
       if (resolu.prealable !== null) prealables.set(resolu.prealable.code, resolu.prealable)
       const n = convertirCellule(champ.champ, resolu.code, { ...ctx, parametre: [...ctx.parametre, ...(resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }])] })
@@ -205,26 +234,38 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
       else valeurProbleme ??= { code: 'valeur_illisible', champ: c.champ, brut: brutDe(r.brut) }
     }
     const valeursRangees = valeurs.slice(0, CHAMPS_SOURCE_MAX)
+    const marquerInconnues = (): void => { for (const k of inconnuesDeLigne) { const i = inconnues.get(k); if (i !== undefined) inconnues.set(k, { ...i, compte: true }) } }
     if (identite.genre === 'probleme') {
+      marquerInconnues()
       problemesLigne++
       aPoser.push({ rang: l.rang, code: identite.code, champ: null, brut: identite.brut, candidats: identite.candidats, rangs: [] })
-      aProbleme.push(ligneProbleme({ probleme: identite.code, brut: identite.brut, candidats: identite.candidats.map((o) => ({ id: o.id as never, titre: o.titre.slice(0, 200) })), valeurs: valeursRangees }))
+      aProbleme.push(ligneProbleme({ probleme: identite.code, brut: identite.brut, candidats: identite.candidats.map((o) => ({ id: o.id, titre: o.titre.slice(0, 200) })), valeurs: valeursRangees }))
       continue
     }
     const rangsDouble = doubles.get(l.rang)
     // Droit et état par ligne : le même calcul que `proposer_masse` ; « non modifiable » l'emporte sur un problème de valeur.
-    const calcul = await lignesMasse(deps, utilisateur, [identite.id as never], consigne, charger)
+    const calcul = await lignesMasse(deps, utilisateur, [identite.id], consigne, charger)
     disparus += calcul.disparus
     const ligne = calcul.lignes[0]
     if (ligne === undefined) { aProbleme.push(ligneProbleme({ probleme: null })); continue }
     if (ligne.issue === 'refusee') { lignes.push({ ...ligne, rang: l.rang }); continue }
+    // Une valeur à problème est aussi un champ que l'utilisateur voulait changer : sans le droit, la ligne est non modifiable et aucune question ne lui est posée (le droit l'emporte).
+    if (valeurProbleme !== null) {
+      const chargee = await charger(deps, identite.id)
+      const champ = typeof chargee === 'string' ? undefined : champSaisie(chargee.cible.type, valeurProbleme.champ)
+      const obstacle = typeof chargee === 'string' || champ === undefined ? null : await obstacleSaisie(deps, utilisateur, chargee.cible, champ.commande, champ.champ, null)
+      if (obstacle !== null) { lignes.push({ ...ligne, issue: 'refusee', raison: obstacle, champ: valeurProbleme.champ, motif: null, cibles: [], rang: l.rang }); continue }
+    }
+    if (ligneIgnoree) { ignorees++; continue }
+    marquerInconnues()
     if (rangsDouble !== undefined) {
       if (!doublesVus.has(rangsDouble[0] ?? 0)) {
         doublesVus.add(rangsDouble[0] ?? 0)
-        aPoser.push({ rang: rangsDouble[0] ?? l.rang, code: 'double_dans_source', champ: null, brut: null, candidats: [], rangs: rangsDouble })
+        // Une décision par objet (D-L5-4), pas une par ligne ; la question porte le nom de la source tel qu'écrit (jamais vide).
+        problemesLigne++
+        aPoser.push({ rang: rangsDouble[0] ?? l.rang, code: 'double_dans_source', champ: null, brut: libelle === '' ? null : libelle, candidats: [], rangs: rangsDouble })
       }
-      problemesLigne++
-      aProbleme.push(ligneProbleme({ probleme: 'double_dans_source', cible: identite.id as never, valeurs: valeursRangees }))
+      aProbleme.push(ligneProbleme({ probleme: 'double_dans_source', cible: identite.id, valeurs: valeursRangees }))
       continue
     }
     if (valeurProbleme !== null) {
@@ -232,10 +273,10 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
         problemesLigne++
         aPoser.push({ rang: l.rang, code: 'valeur_illisible', champ: valeurProbleme.champ, brut: valeurProbleme.brut, candidats: [], rangs: [] })
       }
-      aProbleme.push(ligneProbleme({ probleme: valeurProbleme.code, cible: identite.id as never, champ: valeurProbleme.champ, brut: valeurProbleme.brut, valeurs: valeursRangees }))
+      aProbleme.push(ligneProbleme({ probleme: valeurProbleme.code, cible: identite.id, champ: valeurProbleme.champ, brut: valeurProbleme.brut, valeurs: valeursRangees }))
       continue
     }
     lignes.push({ ...ligne, rang: l.rang })
   }
-  return { lignes, aProbleme, inconnues: [...inconnues.values()], aPoser, problemesLigne, disparus, prealables: [...prealables.values()] }
+  return { lignes, aProbleme, inconnues: [...inconnues.values()], aPoser, problemesLigne, disparus, prealables: [...prealables.values()], ignorees, nonArbitrees }
 }
