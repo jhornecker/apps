@@ -138,6 +138,10 @@ const interrompue = proposition(6, masse(origine150, lignes150.map((l, i) => {
   return i < 100 ? avec(l, 'appliquee') : avec(l, 'non_tentee')
 }), { traitees: 100, bilan: { appliquees: 100, inchangees: 6, conflits: 0, echecs: 0, nonTentees: 40, refusees: 4, nonAppliquees: 40 } }), { statut: 'echec', erreur: { code: 'masse_interrompue' } })
 
+// L'application arrêtée par l'utilisateur (`arreterMasse`) : même forme qu'une interruption, code distinct ; et l'arrêt demandé, application encore en cours.
+const arretee = proposition(6, interrompue.masse as NonNullable<typeof interrompue.masse>, { statut: 'echec', erreur: { code: 'masse_arretee' } })
+const arretDemandee = proposition(6, { ...(enCours.masse as NonNullable<typeof enCours.masse>), arretDemande: true }, { statut: 'en_cours' })
+
 const annulee = proposition(1, masse(origineP2, lignesP2), { statut: 'annulee' })
 const expiree = proposition(1, masse(origineP2, lignesP2), { statut: 'expiree' })
 
@@ -164,7 +168,7 @@ const conversation = Conversation.parse({
 
 // --- Les valeurs émises : chaque code doit avoir son texte -------------------------------------------------------------------------------
 
-const toutes = [enAttenteP2, avecAlertePlafond, executeeP2, porteur, pourcentage, decalage, grande, enCours, interrompue, annulee, expiree]
+const toutes = [enAttenteP2, avecAlertePlafond, executeeP2, porteur, pourcentage, decalage, grande, enCours, interrompue, annulee, expiree, arretee, arretDemandee]
 const lignesToutes = toutes.flatMap((p) => p.masse?.lignes ?? [])
 
 describe('données des tests front de L4 (mise à jour en masse par segment)', () => {
@@ -188,8 +192,8 @@ describe('données des tests front de L4 (mise à jour en masse par segment)', (
   it('150 lignes : première page de 100, deux pages, filtre par classe', () => {
     const m = grande.masse
     if (m === null) throw new Error('masse absente')
-    expect(vueMasse(m).lignes).toHaveLength(100)
-    expect(vueMasse(m).pages).toBe(2)
+    expect(vueMasse(m, 'en_attente').lignes).toHaveLength(100)
+    expect(vueMasse(m, 'en_attente').pages).toBe(2)
     expect(pageLignesMasse(m, 2).lignes).toHaveLength(50)
     expect(pageLignesMasse(m, 1, 'refusee')).toMatchObject({ total: 4, pages: 1 })
   })
@@ -242,6 +246,10 @@ describe('données des tests front de L4 (mise à jour en masse par segment)', (
       exporter('enCours', 'PropositionVueApi', p[7]),
       '/** Scénario 22 : application interrompue après 100 lignes (`masse_interrompue`), 40 lignes non tentées ; « Reprendre » dans les 30 minutes. */',
       exporter('interrompue', 'PropositionVueApi', p[8]),
+      '/** Application arrêtée par l\'utilisateur après 100 lignes (`masse_arretee`), 40 lignes non tentées ; « Reprendre » dans les 30 minutes. */',
+      exporter('arretee', 'PropositionVueApi', p[11]),
+      '/** Application en cours, arrêt demandé : `gestes.arreter` est faux, le texte dit que l\'arrêt aura lieu à la fin du paquet. */',
+      exporter('arretDemandee', 'PropositionVueApi', p[12]),
       exporter('annulee', 'PropositionVueApi', p[9]),
       exporter('expiree', 'PropositionVueApi', p[10]),
       '/** Scénario 23 : « Digital » n\'existe pas, dit sur 12 lignes (`occurrences` 12, objet sans identifiant) ; la création est offerte avec le « oui ». */',

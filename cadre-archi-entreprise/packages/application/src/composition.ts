@@ -110,7 +110,7 @@ import { extensionsActives } from './extensions.ts'
 import type { DepsChat } from './chat/deps.ts'
 import { creerConversation, envoyerMessage, supprimerConversation, type ConfirmerEnAttente } from './commandes/chat.ts'
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
-import { confirmerMasse, reprendreMasse } from './commandes/chat-masse.ts'
+import { arreterMasse, confirmerMasse, reprendreMasse } from './commandes/chat-masse.ts'
 import { lireLignesMasse } from './requetes/chat.ts'
 import { annulerProposition, confirmerModification, confirmerProposition, modifierProposition } from './commandes/chat-proposition.ts'
 import { tracerSaisie, type TraceSaisie } from './chat/modification/trace.ts'
@@ -203,6 +203,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     confirmerModification: confirmerEdition,
     confirmerMasse: confirmationMasse,
     reprendreMasse: reprendreMasse(deps, casTraces),
+    arreterMasse: arreterMasse(deps),
     lireLignesMasse: lireLignesMasse(deps),
     annulerProposition: annulerProposition(deps),
     modifierProposition: modifierProposition(deps),

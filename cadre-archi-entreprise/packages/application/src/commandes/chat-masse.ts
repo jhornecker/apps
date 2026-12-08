@@ -29,6 +29,9 @@ const plusMinutes = (instant: string, minutes: number): string => new Date(Date.
 /** Délai de la reprise après une interruption : la proposition expire 30 minutes après (`expireLe` repart à l'interruption). */
 const REPRISE_MIN = 30
 
+/** Une masse `en_cours` sans progrès depuis ce délai (minutes) est orpheline (le serveur s'est arrêté) : `reprendreMasse` l'accepte. Le progrès est daté au début, puis à chaque paquet. */
+export const MASSE_SANS_PROGRES_MIN = 5
+
 /** Commandes que les lignes à écrire vont appeler (une par commande, dans l'ordre d'apparition) : leurs rôles sont vérifiés avant tout préalable. */
 const commandesDeMasse = (p: Proposition): Action[] => {
   const vues = new Set<Action>()
@@ -52,26 +55,36 @@ const appliquer = async (
 ): Promise<Result<PropositionVue, ErreurCommande>> => {
   const m = p.masse
   if (m === null) return err(validation('proposition', 'proposition_incoherente'))
-  const progres = async (lignes: readonly (typeof m.lignes)[number][], traitees: number): Promise<void> => {
+  // Enregistre la progression (lignes, `traitees`, `progresLe`) sous le verrou de conversation et rend si l'arrêt a été demandé entre-temps.
+  const progres = async (lignes: readonly (typeof m.lignes)[number][], traitees: number): Promise<boolean> => {
+    let arret = false
     const r = await majConversation(deps, utilisateur, id, (c) => {
       const courante = trouver(c, p.id) ?? p
-      return ok(remplacer(c, { ...courante, masse: courante.masse === null ? null : { ...courante.masse, lignes: [...lignes], traitees } }))
+      arret = courante.masse?.arretDemande === true
+      return ok(remplacer(c, { ...courante, masse: courante.masse === null ? null : { ...courante.masse, lignes: [...lignes], traitees, progresLe: deps.horloge.maintenant() } }))
     })
     // Une progression qui ne s'enregistre pas interrompt l'application (reprise possible) : jamais une panne silencieuse.
     if (!r.ok) throw new Error('progression_non_enregistree')
+    return arret
   }
+  // Début de l'application : le progrès est daté (sinon une masse tout juste prise serait prise pour une orpheline) et l'arrêt d'une application précédente est oublié.
+  const debut = await majConversation(deps, utilisateur, id, (c) => {
+    const courante = trouver(c, p.id) ?? p
+    return ok(remplacer(c, { ...courante, masse: courante.masse === null ? null : { ...courante.masse, arretDemande: false, progresLe: deps.horloge.maintenant() } }))
+  })
+  if (!debut.ok) return debut
   const fait = await executerMasse(deps, casTraces, repereSaisie(id, p.id), sourceDeMasse(m.origine), m.lignes, progres)
   const maintenant = deps.horloge.maintenant()
   const r = await majConversation(deps, utilisateur, id, (c: Conversation) => {
     const courante = trouver(c, p.id) ?? p
-    const masse = courante.masse === null ? null : { ...courante.masse, lignes: fait.lignes, traitees: lignesTraitees(fait.lignes), bilan: fait.bilan }
-    return ok(remplacer(c, fait.interrompue
-      ? { ...courante, masse, statut: 'echec', erreur: { code: 'masse_interrompue' }, expireLe: plusMinutes(maintenant, REPRISE_MIN) }
+    const masse = courante.masse === null ? null : { ...courante.masse, lignes: fait.lignes, traitees: lignesTraitees(fait.lignes), bilan: fait.bilan, progresLe: maintenant, arretDemande: false }
+    return ok(remplacer(c, fait.interrompue || fait.arretee
+      ? { ...courante, masse, statut: 'echec', erreur: { code: fait.arretee ? 'masse_arretee' : 'masse_interrompue' }, expireLe: plusMinutes(maintenant, REPRISE_MIN) }
       : { ...courante, masse, statut: 'executee', erreur: null }))
   })
   if (!r.ok) return r
   const finale = trouver(r.valeur, p.id)
-  journaliserConfirmation(deps, canal, fait.interrompue ? 'echec' : 'executee', lignesTraitees(fait.lignes), prealables, {
+  journaliserConfirmation(deps, canal, fait.interrompue || fait.arretee ? 'echec' : 'executee', lignesTraitees(fait.lignes), prealables, {
     lignes: fait.lignes.length, appliquees: fait.bilan.appliquees, conflits: fait.bilan.conflits, echecs: fait.bilan.echecs,
   })
   return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
@@ -115,7 +128,7 @@ export const confirmerMasse =
   }
 
 /**
- * Reprend une masse interrompue (« Reprendre », 30 minutes, mêmes cibles, mêmes lignes non tentées) : nouveau jeton **non nécessaire**, l'utilisateur est le même.
+ * Reprend une masse interrompue, arrêtée ou orpheline (« Reprendre », 30 minutes, mêmes cibles, mêmes lignes non tentées) : nouveau jeton **non nécessaire**, l'utilisateur est le même.
  * La proposition repasse `en_cours` sous le verrou (un second clic est refusé) ; les lignes déjà traitées gardent leur bilan, les autres sont tentées sur les
  * valeurs cibles de l'aperçu : rien n'est recalculé, un « +10 % » ne s'applique jamais deux fois. Les préalables sont déjà faits.
  */
@@ -132,11 +145,39 @@ export const reprendreMasse =
       const p = trouver(c, entree.proposition)
       if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
       if (p.masse === null) return err(validation('proposition', 'proposition_incoherente'))
-      if (p.statut !== 'echec' || p.erreur?.code !== 'masse_interrompue' || Date.parse(p.expireLe) <= Date.parse(deps.horloge.maintenant())) return err(dejaFait(p))
-      reprise = { ...p, statut: 'en_cours', erreur: null }
+      const maintenant = Date.parse(deps.horloge.maintenant())
+      // Reprenable : une application interrompue ou arrêtée dans les 30 minutes, ou une application orpheline (`en_cours` sans progrès depuis `MASSE_SANS_PROGRES_MIN`).
+      const repriseDeLArret = p.statut === 'echec' && (p.erreur?.code === 'masse_interrompue' || p.erreur?.code === 'masse_arretee') && Date.parse(p.expireLe) > maintenant
+      const orpheline = p.statut === 'en_cours' && maintenant - Date.parse(p.masse.progresLe ?? p.creeLe) >= MASSE_SANS_PROGRES_MIN * 60_000
+      if (!repriseDeLArret && !orpheline) return err(dejaFait(p))
+      reprise = { ...p, statut: 'en_cours', erreur: null, masse: { ...p.masse, arretDemande: false } }
       return ok(remplacer(c, reprise))
     })
     if (!r1.ok) return r1
     if (reprise === undefined) return err(validation('proposition', 'indisponible'))
     return appliquer(deps, casTraces, utilisateur, id.data, reprise, 'bouton', 0)
+  }
+
+/**
+ * Demande l'arrêt d'une application en cours (« Arrêter ») : même utilisateur, même conversation. Seule une masse `en_cours` s'arrête (sinon `etat_incompatible`) ;
+ * l'exécution le voit à la fin du paquet en cours (`executerMasse`) : les lignes faites restent faites, les autres sont `non_tentee`, l'état devient `echec`
+ * avec `masse_arretee` (reprise 30 minutes, comme une interruption). Un second clic ne change rien.
+ */
+export const arreterMasse =
+  (deps: DepsChat) =>
+  async (entree: { conversation: string; proposition: string }): Promise<Result<PropositionVue, ErreurCommande>> => {
+    const acces = autoriser(deps, 'arreterMasse', entree.conversation)
+    if (!acces.ok) return acces
+    const id = ConvId.safeParse(entree.conversation)
+    if (!id.success) return err(validation('conversation', 'id_invalide'))
+    const r = await majConversation(deps, acces.valeur.id, id.data, (c) => {
+      const p = trouver(c, entree.proposition)
+      if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
+      if (p.masse === null) return err(validation('proposition', 'proposition_incoherente'))
+      if (p.statut !== 'en_cours') return err(dejaFait(p))
+      return ok(remplacer(c, { ...p, masse: { ...p.masse, arretDemande: true } }))
+    })
+    if (!r.ok) return r
+    const arretee = trouver(r.valeur, entree.proposition)
+    return arretee === undefined ? err({ code: 'objet_introuvable', id: entree.proposition }) : ok(vueProposition(arretee))
   }

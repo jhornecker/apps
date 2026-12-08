@@ -93,7 +93,9 @@ export const vueLigneMasse = (l: LigneMasse): LigneMasseVue => ({
  * Masse telle que le client la lit : la **première page** (100 lignes, dans l'ordre servi), le nombre de pages et les effectifs par classe ; le reste par
  * `lireLignesMasse`. Ni empreintes ni `cibles`.
  */
-export type MasseVue = Omit<MasseProposee, 'lignes'> & {
+export type MasseVue = Omit<MasseProposee, 'lignes' | 'progresLe'> & {
+  /** Gestes servis (le client ne les déduit pas de l'état) : `arreter` seulement quand l'application tourne et que l'arrêt n'est pas déjà demandé. */
+  readonly gestes: { readonly arreter: boolean }
   readonly lignes: readonly LigneMasseVue[]
   readonly pages: number
   readonly effectifs: EffectifsMasse
@@ -103,7 +105,7 @@ export type MasseVue = Omit<MasseProposee, 'lignes'> & {
 
 /** Filtre par classe de ligne (`issue` : une des cinq classes) puis page de 1 à 20. */
 export const EntreeLignesMasse = z.strictObject({
-  id: z.string().regex(/^CNV-[0-9a-f]{12}$/),
+  id: ConvId,
   proposition: IdProposition,
   page: z.coerce.number().int().min(1).max(20).default(1),
   issue: z.enum(['modifiee', 'inchangee', 'refusee', 'echec', 'non_tentee']).optional(),
@@ -120,9 +122,9 @@ export const pageLignesMasse = (m: Pick<MasseProposee, 'lignes'>, page: number, 
   return { page, pages: Math.max(1, Math.ceil(servies.length / LIGNES_PAGE_MASSE)), total: servies.length, lignes: servies.slice(debut, debut + LIGNES_PAGE_MASSE).map(vueLigneMasse) }
 }
 
-export const vueMasse = (m: MasseProposee): MasseVue => {
+export const vueMasse = (m: MasseProposee, statut: Proposition['statut']): MasseVue => {
   const { lignes, pages } = pageLignesMasse(m, 1)
-  return { origine: m.origine, comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, lignes, pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
+  return { origine: m.origine, comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, arretDemande: m.arretDemande, gestes: { arreter: statut === 'en_cours' && !m.arretDemande }, lignes, pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
 }
 
 /**
@@ -155,7 +157,7 @@ export type ConversationVue = {
 /** Proposition telle que le client l'affiche : sans les objets bruts ; le jeton n'est rendu que tant qu'elle peut être confirmée. */
 export const vueProposition = (p: Proposition): PropositionVue => ({
   id: p.id, creeLe: p.creeLe, expireLe: p.expireLe, statut: p.statut, fondeeSurDonnees: p.fondeeSurDonnees, synthese: p.synthese, resultat: p.resultat, erreur: p.erreur,
-  collecte: p.collecte, modifiable: p.collecte === null && p.modification === null && p.creation === null && p.masse === null, masse: p.masse === null ? null : vueMasse(p.masse), jeton: p.statut === 'en_attente' ? p.jeton : null,
+  collecte: p.collecte, modifiable: p.collecte === null && p.modification === null && p.creation === null && p.masse === null, masse: p.masse === null ? null : vueMasse(p.masse, p.statut), jeton: p.statut === 'en_attente' ? p.jeton : null,
   prealables: p.prealables, creation: p.creation === null ? null : { objets: p.creation.objets, bilan: p.creation.bilan },
   modification: p.modification === null ? null : { cible: p.modification.cible, type: p.modification.type, titre: p.modification.titre, lignes: p.modification.lignes, alertes: p.modification.alertes, infos: p.modification.infos, bilan: p.modification.bilan, source: p.modification.source },
 })

@@ -495,6 +495,10 @@ export const MasseProposee = z.strictObject({
   traitees: z.number().int().min(0).max(LIGNES_MASSE_MAX).default(0),
   /** Rempli à la fin (ou à l'interruption). */
   bilan: BilanMasse.nullable().default(null),
+  /** Dernier progrès de l'application (début, puis chaque paquet) : une masse `en_cours` sans progrès depuis `MASSE_SANS_PROGRES_MIN` minutes est orpheline et se reprend. */
+  progresLe: Instant.nullable().default(null),
+  /** L'utilisateur a demandé l'arrêt (`arreterMasse`) : l'application s'arrête à la fin du paquet en cours. */
+  arretDemande: z.boolean().default(false),
 }).superRefine((m, ctx) => {
   const mal = (path: (string | number)[], message: string): void => ctx.addIssue({ code: 'custom', path, message })
   const compte = (issue: LigneMasse['issue']): number => m.lignes.filter((l) => l.issue === issue).length

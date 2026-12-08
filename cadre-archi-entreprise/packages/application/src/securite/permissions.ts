@@ -275,6 +275,8 @@ export const PERMISSIONS = {
   proposerMasse: SAUF_LECTEUR,
   confirmerMasse: SAUF_LECTEUR,
   reprendreMasse: SAUF_LECTEUR,
+  /** `arreterMasse` : le propriétaire de la conversation demande l'arrêt de l'application en cours (comme `reprendreMasse`). */
+  arreterMasse: SAUF_LECTEUR,
   lireLignesMasse: TOUS,
   // Collecte en masse par l'assistant (UX-E11-F01) : aperçu et application d'un classeur, architecte seulement
   importerCollecte: ARCHITECTE,

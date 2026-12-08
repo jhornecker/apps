@@ -206,6 +206,10 @@ export type MasseVueApi = {
   infos: readonly SignalSaisieApi[]
   traitees: number
   bilan: BilanMasseApi | null
+  /** L'arrêt a été demandé (`arreterMasse`) : l'application s'arrête à la fin du paquet en cours. */
+  arretDemande: boolean
+  /** Gestes servis : `arreter` permis seulement quand la proposition est `en_cours` et que l'arrêt n'est pas déjà demandé. Le front ne le déduit pas. */
+  gestes: { arreter: boolean }
   lignes: readonly LigneMasseApi[]
   pages: number
   effectifs: EffectifsMasseApi

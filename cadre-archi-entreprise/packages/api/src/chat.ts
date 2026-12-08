@@ -25,6 +25,8 @@ const SortieMasse = z.strictObject({
   infos: z.array(SignalSaisie),
   traitees: z.number().int(),
   bilan: BilanMasse.nullable(),
+  arretDemande: z.boolean(),
+  gestes: z.strictObject({ arreter: z.boolean() }),
   lignes: z.array(LigneMasseSortie),
   pages: z.number().int().min(1),
   effectifs: z.strictObject({ toutes: z.number().int(), echec: z.number().int(), refusee: z.number().int(), non_tentee: z.number().int(), modifiee: z.number().int(), inchangee: z.number().int() }),
@@ -118,6 +120,10 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
   commande(
     serveur, deps, 'reprendreMasse', strict({ conversation: ConvId, proposition: z.string().max(10) }), SortieProposition,
     (c, e) => c.reprendreMasse(e), { config: limiteStricte(10, 60_000) },
+  )
+  commande(
+    serveur, deps, 'arreterMasse', strict({ conversation: ConvId, proposition: z.string().max(10) }), SortieProposition,
+    (c, e) => c.arreterMasse(e), { config: limiteStricte(10, 60_000) },
   )
   commande(serveur, deps, 'annulerProposition', strict({ conversation: ConvId, proposition: z.string().max(10) }), SortieProposition, (c, e) => c.annulerProposition(e))
   commande(

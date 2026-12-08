@@ -51,19 +51,20 @@ const appliquerLigne = async (
  * RG-SEG-07, 08 : applique les lignes `modifiee`, une à une, **sous les verrous habituels de chaque commande**, avec l'identité de l'utilisateur et la trace de
  * la saisie (`saisie` : `<conversation>.<PRO-n>`, `source` : le genre et le nom de la source, nuls pour un segment, D3). Réentrant : une ligne dont l'objet porte
  * **déjà** ses `cibles` est `inchangee` (quelle que soit son empreinte) ; sinon empreinte différente : `conflit` ; sinon `planifierSaisie` puis `executerEtapes`.
- * Une ligne en échec n'arrête pas les autres. `progres` est appelé tous les `LIMITES_CHAT.paquetMasse` lignes (`traitees`, lignes et leurs bilans). Une exception
- * rend `interrompue: true` (les lignes non atteintes sont `non_tentee`). Les lignes `refusee` et `inchangee` de l'aperçu ne sont jamais tentées.
+ * Une ligne en échec n'arrête pas les autres. `progres` est appelé tous les `LIMITES_CHAT.paquetMasse` lignes (`traitees`, lignes et leurs bilans) et rend `true` si l'arrêt a été demandé. Une exception
+ * rend `interrompue: true`, un arrêt demandé (`progres` rend `true`) `arretee: true` : dans les deux cas les lignes non atteintes sont `non_tentee`. Les lignes `refusee` et `inchangee` de l'aperçu ne sont jamais tentées.
  * À la reprise, une ligne déjà traitée (bilan connu) garde son bilan : seules celles sans bilan ou `non_tentee` sont tentées, sur les mêmes cibles.
  */
 export const executerMasse = async (
   deps: DepsChat, casTraces: (trace: TraceSaisie) => CasSaisie, saisie: RepereSaisie, source: SourceNote | null, lignes: readonly LigneMasse[],
-  progres: (lignes: readonly LigneMasse[], traitees: number) => Promise<void>,
-): Promise<{ readonly lignes: LigneMasse[]; readonly bilan: BilanMasse; readonly interrompue: boolean }> => {
+  progres: (lignes: readonly LigneMasse[], traitees: number) => Promise<boolean>,
+): Promise<{ readonly lignes: LigneMasse[]; readonly bilan: BilanMasse; readonly interrompue: boolean; readonly arretee: boolean }> => {
   // Les lignes inchangées de l'aperçu n'ont rien à écrire : leur bilan le dit ; les refusées restent sans bilan (jamais tentées).
   const sortie: LigneMasse[] = lignes.map((l) => (l.issue === 'inchangee' && l.bilan === null ? { ...l, bilan: bilanLigne('inchangee') } : l))
   let interrompue = false
+  let arretee = false
   let depuisPaquet = 0
-  for (let i = 0; i < sortie.length && !interrompue; i++) {
+  for (let i = 0; i < sortie.length && !interrompue && !arretee; i++) {
     const l = sortie[i]
     if (l === undefined || !aFaire(l)) continue
     try {
@@ -71,17 +72,18 @@ export const executerMasse = async (
       depuisPaquet++
       if (depuisPaquet >= LIMITES_CHAT.paquetMasse) {
         depuisPaquet = 0
-        await progres(sortie, lignesTraitees(sortie))
+        // `progres` enregistre le paquet et dit si l'utilisateur a demandé l'arrêt : l'exécution s'arrête ici, à la fin du paquet.
+        arretee = await progres(sortie, lignesTraitees(sortie))
       }
     } catch {
       interrompue = true
     }
   }
-  if (interrompue) {
+  if (interrompue || arretee) {
     for (let i = 0; i < sortie.length; i++) {
       const l = sortie[i]
       if (l !== undefined && aFaire(l)) sortie[i] = { ...l, bilan: bilanLigne('non_tentee') }
     }
   }
-  return { lignes: sortie, bilan: bilanDeMasse(sortie), interrompue }
+  return { lignes: sortie, bilan: bilanDeMasse(sortie), interrompue, arretee }
 }

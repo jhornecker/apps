@@ -96,7 +96,8 @@
     "format_source": "Un classeur ne sert pas à remplir une fiche.",
     "segment_trop_grand": "Ce segment compte {nombre} lignes, au-delà de {plafond} : affinez le filtre.",
     "segment_incertain": "Un filtre de la liste n'est pas reconnu : la mise à jour en masse n'est pas possible sur cette liste.",
-    "masse_interrompue": "L'application a été interrompue : les lignes enregistrées le restent."
+    "masse_interrompue": "L'application a été interrompue : les lignes enregistrées le restent.",
+    "masse_arretee": "L'application a été arrêtée : les lignes enregistrées le restent."
   },
   "depot": {
     "titre": "Fichiers de la conversation",
@@ -320,6 +321,7 @@
     "historique_creation": "Dans l'historique de la fiche : « Créée par vous, via l'assistant ».",
     "masse": "Terminé : {appliquees} modifiées, {inchangees} inchangées, {nonAppliquees} non appliquées.",
     "masse_interrompue": "Application interrompue : voir le détail sur la carte.",
+    "masse_arretee": "Application arrêtée : voir le détail sur la carte.",
     "historique_masse": "Chaque modification est dans l'historique de l'objet : saisie à votre nom, via l'assistant, repère {repere}."
   },
   "champ": {
@@ -507,6 +509,7 @@
       "executee": "Appliquée",
       "echec": "Non appliquée",
       "interrompue": "Interrompue",
+      "arretee": "Arrêtée",
       "annulee": "Annulée",
       "remplacee": "Remplacée par une autre demande",
       "expiree": "Expirée"
@@ -564,6 +567,9 @@
       "non_tentee": "Non tentée"
     },
     "interrompue": "Application interrompue après {traitees} lignes. Les lignes enregistrées le restent.",
+    "arretee": "Application arrêtée après {traitees} lignes. Les lignes enregistrées le restent.",
+    "arreter": "Arrêter",
+    "arret_demande": "Arrêt demandé : l'application s'arrête à la fin du paquet en cours.",
     "reprendre": "Reprendre",
     "lignes_affichees": "{n} ligne affichée | {n} lignes affichées",
     "segment_liste": "{type} · liste citée · {n} ligne | {type} · liste citée · {n} lignes",
