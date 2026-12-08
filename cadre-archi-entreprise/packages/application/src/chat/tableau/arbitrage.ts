@@ -91,6 +91,9 @@ export const construireArbitrage = (source: SourceMasse, textes: TextesArbitrage
     if (c !== null && l.brut !== null && l.champ !== null) ajouter(c, l.champ, CLE_SOUS.test(c) ? libelleSous(c) : libelleDe(l.champ))
   }
 
+  // L'ordre des colonnes de champs est celui du tableau d'origine.
+  const rangDe = (champ: string): number => source.colonnes.find((c) => c.champ === champ)?.rang ?? Number.MAX_SAFE_INTEGER
+  cles.sort((a, b) => rangDe(a.champ) - rangDe(b.champ))
   const entetes: Cellule[] = ['ligne', 'id', 'titre', ...cles.map((c) => c.cle), 'probleme', 'decision']
   const libelles: Cellule[] = [textes.entetes.ligne, textes.entetes.id, textes.entetes.titre, ...cles.map((c) => c.libelle), textes.entetes.probleme, textes.entetes.decision]
   const colDecision = entetes.length

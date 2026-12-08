@@ -1,11 +1,12 @@
 import {
-  CHAMPS_SOURCE_MAX, LONGUEUR_BRUT_MAX, ObjetId, type CodeProbleme, type ConsigneChamp, type Conversation, type DecisionArbitrage, type PrealableSaisie, type FamilleListe, type LigneAProbleme, type LigneMasse, type TypeMasse, type ValeurNormalisee,
+  CHAMPS_SOURCE_MAX, champSaisie, LONGUEUR_BRUT_MAX, ObjetId, type CodeProbleme, type ConsigneChamp, type Conversation, type DecisionArbitrage, type PrealableSaisie, type FamilleListe, type LigneAProbleme, type LigneMasse, type TypeMasse, type ValeurNormalisee,
 } from '@cadre/domaine'
 import type { Utilisateur } from '../../ports/identite.ts'
 import { tousVisibles } from '../../requetes/commun.ts'
 import { resoudreValeur } from '../correspondance.ts'
 import type { DepsChat } from '../deps.ts'
 import { lignesMasse } from '../masse/lignes.ts'
+import { obstacleSaisie } from '../modification/gardes.ts'
 import { chargerCible, type ChargerCible } from '../outils-modification.ts'
 import { sousEnveloppeDeEntete, type ChampTableau, type ColonneVerifiee } from './colonnes.ts'
 import type { TableauLu } from './lire-tableau.ts'
@@ -248,6 +249,13 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
     const ligne = calcul.lignes[0]
     if (ligne === undefined) { aProbleme.push(ligneProbleme({ probleme: null })); continue }
     if (ligne.issue === 'refusee') { lignes.push({ ...ligne, rang: l.rang }); continue }
+    // Une valeur à problème est aussi un champ que l'utilisateur voulait changer : sans le droit, la ligne est non modifiable et aucune question ne lui est posée (le droit l'emporte).
+    if (valeurProbleme !== null) {
+      const chargee = await charger(deps, identite.id)
+      const champ = typeof chargee === 'string' ? undefined : champSaisie(chargee.cible.type, valeurProbleme.champ)
+      const obstacle = typeof chargee === 'string' || champ === undefined ? null : await obstacleSaisie(deps, utilisateur, chargee.cible, champ.commande, champ.champ, null)
+      if (obstacle !== null) { lignes.push({ ...ligne, issue: 'refusee', raison: obstacle, champ: valeurProbleme.champ, motif: null, cibles: [], rang: l.rang }); continue }
+    }
     if (ligneIgnoree) { ignorees++; continue }
     marquerInconnues()
     if (rangsDouble !== undefined) {
