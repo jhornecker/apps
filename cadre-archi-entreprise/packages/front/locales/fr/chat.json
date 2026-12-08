@@ -499,6 +499,7 @@
     }
   },
   "masse": {
+    "voir_detail": "Voir le détail",
     "titre": "Mise à jour en masse",
     "etat": {
       "en_attente": "En attente de votre « oui »",
@@ -564,6 +565,24 @@
     },
     "interrompue": "Application interrompue après {traitees} lignes. Les lignes enregistrées le restent.",
     "reprendre": "Reprendre",
-    "lignes_affichees": "{n} ligne affichée | {n} lignes affichées"
+    "lignes_affichees": "{n} ligne affichée | {n} lignes affichées",
+    "segment_liste": "{type} · liste citée · {n} ligne | {type} · liste citée · {n} lignes",
+    "filtre_segment": "{champ} {valeur}",
+    "filtres_separateur": ", ",
+    "fleche": "→",
+    "statut_ligne": {
+      "conflit": "En conflit",
+      "echec": "En échec"
+    },
+    "colonne": {
+      "issue": "Issue",
+      "raison": "Raison"
+    },
+    "lignes_affichees_sur": "{n} ligne affichée sur {total} | {n} lignes affichées sur {total}",
+    "tableau_nom": "Lignes de la mise à jour en masse",
+    "pagination": "Pagination des lignes",
+    "chargement": "Chargement des lignes…",
+    "lecture_echec": "Les lignes n'ont pas pu être lues. Réessayez.",
+    "progression_nom": "Progression de la mise à jour"
   }
 }

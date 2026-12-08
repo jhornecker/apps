@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { PropositionVueApi } from '~/utils/chat'
+import { phaseMasse, texteBilan } from '~/utils/masse'
+
+/**
+ * Ce que dit la carte de masse après le « oui » (UX-E13-L4, scénarios 18 et 22) : la progression pendant l'application (« Application… 17 sur 25 », la
+ * session relit la conversation toutes les 2 s), puis le bilan (« 24 modifiées · 8 inchangées · 1 en conflit · 0 en échec · 4 refusées à l'aperçu »).
+ * Une application interrompue le dit et propose « Reprendre » : le serveur rejoue les mêmes lignes avec les mêmes valeurs. Tous les nombres viennent du
+ * serveur ; aucun n'est calculé ici.
+ */
+const props = defineProps<{ proposition: PropositionVueApi; occupe: boolean }>()
+const emit = defineEmits<{ reprendre: [] }>()
+const { t, n, te } = useI18n()
+const m = computed(() => props.proposition.masse)
+const phase = computed(() => phaseMasse(props.proposition))
+const bilan = computed(() => (m.value === null ? null : texteBilan(m.value, { t: (c, p) => t(c, p ?? {}), te, n, d: () => '', portefeuille: (c) => c })))
+const progression = computed(() => t('chat.masse.progression', { traitees: n(m.value?.traitees ?? 0, 'entier'), total: n(m.value?.comptes.modifiees ?? 0, 'entier') }))
+</script>
+
+<template>
+  <div
+    v-if="m !== null"
+    class="bilan-masse"
+  >
+    <template v-if="phase === 'application'">
+      <progress
+        :max="m.comptes.modifiees"
+        :value="m.traitees"
+        :aria-label="t('chat.masse.progression_nom')"
+      />
+      <p
+        class="progression"
+        role="status"
+        aria-live="polite"
+      >
+        {{ progression }}
+      </p>
+    </template>
+    <template v-else>
+      <p
+        v-if="bilan !== null"
+        class="bilan"
+      >
+        {{ bilan }}
+      </p>
+      <div
+        v-if="phase === 'interrompue'"
+        class="interrompue"
+      >
+        <p role="alert">
+          {{ t('chat.masse.interrompue', { traitees: n(m.traitees, 'entier') }) }}
+        </p>
+        <button
+          type="button"
+          class="principal"
+          :disabled="occupe"
+          @click="emit('reprendre')"
+        >
+          {{ t('chat.masse.reprendre') }}
+        </button>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.bilan-masse { display: grid; gap: 0.4rem; }
+p { margin: 0; }
+progress { width: 100%; height: 0.55rem; accent-color: var(--couleur-accent); }
+.progression, .bilan { font-weight: 600; font-size: 0.9rem; }
+.interrompue { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding: 0.4rem 0.6rem; border-radius: var(--rayon-petit); border: 1px solid color-mix(in srgb, var(--statut-ecart) 45%, var(--bordure)); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); font-size: 0.85rem; }
+button { font: inherit; font-size: 0.88rem; padding: 0.35rem 0.95rem; border-radius: var(--rayon-petit); border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); cursor: pointer; }
+button.principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); font-weight: 600; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+</style>
