@@ -16,8 +16,8 @@ export const SEUIL_PROBLEMES_CHAT = 5
 
 /** Plafonds de lecture (LLD § 11) : lignes, colonnes lues, en-têtes envoyés au modèle, champs retenus, caractères d'un en-tête et d'une cellule brute rangée. */
 export const LIGNES_SOURCE_MAX = 2000
-export const COLONNES_SOURCE_MAX = 100
-export const ENTETES_ENVOYES_MAX = 60
+export const COLONNES_SOURCE_MAX = 150
+export const ENTETES_ENVOYES_MAX = 150
 export const CHAMPS_SOURCE_MAX = 12
 export const LONGUEUR_ENTETE_MAX = 60
 export const LONGUEUR_BRUT_MAX = 120

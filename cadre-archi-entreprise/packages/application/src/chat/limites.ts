@@ -52,7 +52,7 @@ export const LIMITES_CHAT = {
    */
   problemesChat: 5,
   lecturesTableau: 10,
-  entetesEnvoyes: 60,
+  entetesEnvoyes: 150,
   champsSourceTableau: 12,
   /** Conservation des conversations (jours) ; surchargeable par `CADRE_CHAT_CONSERVATION_JOURS`. */
   conservationJours: 30,

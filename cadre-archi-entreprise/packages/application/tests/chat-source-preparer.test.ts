@@ -13,19 +13,29 @@ const enOctets = (v: unknown): Uint8Array => Uint8Array.from(JSON.stringify(v).r
 const ECRIVAIN = { ecrire: (c: unknown) => enOctets(c) }
 const LECTEUR = { lire: (o: Uint8Array) => ({ ok: true as const, valeur: JSON.parse(String.fromCharCode(...o)) as never }) }
 
-const demarrerSource = (reponses: string[], tours = [appel()]): Env => {
+const demarrerSource = (reponses: string[], tours = [appel()], lecteur: unknown = LECTEUR): Env => {
   const m = monde(['architecte'], 'a.durand')
   const assistant = new AssistantFactice(reponses, true, tours)
   const conversations = new DepotConversationsMemoire()
   const portefeuilles = new ParametragePortefeuillesMemoire(PARAMETRAGE)
   const diagnostics: Record<string, unknown>[] = []
-  const deps = { ...m.deps, ecrivain: ECRIVAIN, lecteur: LECTEUR, portefeuilles, ecrivainPortefeuilles: portefeuilles, assistant, conversationnel: assistant, conversations, aleatoire: new AleatoireFixe(), diagnostic: (e: Record<string, unknown>) => { diagnostics.push(e) } }
+  const deps = { ...m.deps, ecrivain: ECRIVAIN, lecteur, portefeuilles, ecrivainPortefeuilles: portefeuilles, assistant, conversationnel: assistant, conversations, aleatoire: new AleatoireFixe(), diagnostic: (e: Record<string, unknown>) => { diagnostics.push(e) } }
   return { m, assistant, conversations, portefeuilles, diagnostics, cas: composerUseCases(deps as never), utilisateur: 'a.durand' } as unknown as Env
 }
 
 const TABLEAU = 'Mets à jour :\nID;Priorité;Valeur métier\nINI-101;p1;4\nINI-102;p2;5\nINI-103;p3;3\nINI-999;p1;2'
 
 describe('preparer_masse_source', () => {
+  it('dépôt refusé : le chat donne la raison du tableau libre (trop de colonnes), pas celle du gabarit de collecte (formule)', async () => {
+    // Lecture stricte (gabarit de collecte) : refus « formule » ; lecture en valeur en cache (tableau libre) : refus « taille ».
+    const lecteur = { lire: (_o: Uint8Array, opt?: { formules?: string }) => ({ ok: false as const, erreur: { code: 'import_refuse', raison: opt?.formules === 'valeur_en_cache' ? 'taille' : 'formule' } }) }
+    const e = demarrerSource([], [], lecteur)
+    const conv = await e.cas.creerConversation()
+    if (!conv.ok) throw new Error('conversation')
+    const depose = await e.cas.deposerFichierChat({ conversation: conv.valeur.id, nom: 'large.xlsx', contenu: new Uint8Array([1, 2, 3]) })
+    expect(depose).toMatchObject({ ok: false, erreur: { code: 'import_refuse', raison: 'taille' } })
+  })
+
   it('lit un tableau collé, classe les lignes et range une proposition de source', async () => {
     const e = demarrerSource([COLONNES])
     for (const n of [101, 102, 103]) await e.m.poser(initiative(n))

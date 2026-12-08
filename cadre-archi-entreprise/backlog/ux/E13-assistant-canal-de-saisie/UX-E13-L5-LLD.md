@@ -231,7 +231,7 @@ Au-delà de 4 000 caractères : « Déposer comme fichier » (`collage.txt`). Un
 
 ## 11. Plafonds
 
-2 000 lignes ; 10 Mo ; 100 colonnes lues ; 60 en-têtes envoyés ; 12 champs ; `SEUIL_PROBLEMES_CHAT` = 5 ; un appel au modèle par source (aucun pour un fichier d'arbitrage) ; 10 lectures par conversation.
+2 000 lignes ; 10 Mo ; 150 colonnes lues ; 150 en-têtes envoyés (relevés le 8 décembre 2026, décision du porteur : 100 et 60 au départ) ; 12 champs ; `SEUIL_PROBLEMES_CHAT` = 5 ; un appel au modèle par source (aucun pour un fichier d'arbitrage) ; 10 lectures par conversation.
 
 **Le seuil et L4** : la constante vit dans `LIMITES_CHAT`, mais **L4 n'en a pas besoin**. Une masse par segment pose au plus une question par champ de la consigne (3 au plus : valeur inconnue, précision du budget). Ses refus (droits, statut final) ne sont pas arbitrables. Elle n'a ni rapprochement ni cellule illisible, donc jamais plus de 5 décisions. Pas de fichier d'arbitrage pour un segment.
 

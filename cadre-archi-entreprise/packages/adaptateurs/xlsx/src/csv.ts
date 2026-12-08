@@ -5,7 +5,7 @@ import { LIMITES } from './lecture.ts'
 /**
  * Lecteur csv (UX-E13-L5, F09) : un tableau lu **comme du texte**, jamais interprété (aucune cellule n'est évaluée, aucune formule : `=1+1` reste le texte `=1+1`).
  * Une seule feuille, rendue en `Classeur`. UTF-8 strict d'abord, Windows-1252 sinon (A8) ; séparateur `;`, `,`, tabulation ou `|` choisi par le code ; 5 002 lignes
- * et 100 colonnes au plus (les limites du lecteur xlsx) ; 10 Mo au plus. Une cellule vide est `null`.
+ * et 150 colonnes au plus (les limites du lecteur xlsx) ; 10 Mo au plus. Une cellule vide est `null`.
  */
 const TAILLE_MAX = 10 * 1024 * 1024
 const SEPARATEURS = [';', '\t', '|', ','] as const

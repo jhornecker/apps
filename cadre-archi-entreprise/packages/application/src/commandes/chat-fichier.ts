@@ -27,7 +27,9 @@ const lirePassages = (deps: DepsChat, nom: string, format: FichierChat['format']
     if (collecte?.ok === true) return ok({ passages: [{ repere: 'classeur', texte: resumeClasseur(nom, collecte.valeur) }] })
     const lecteur = format === 'xlsx' ? deps.lecteur : deps.lecteurCsv
     const lu = lecteur?.lire(octets, { formules: 'valeur_en_cache' })
-    if (lu === undefined || !lu.ok) return collecte !== undefined && !collecte.ok ? collecte : err({ code: 'import_refuse', raison: 'illisible' })
+    // Refus de la lecture en tableau libre (trop de colonnes, liens externes…) : c'est la vraie raison, pas celle du gabarit de collecte, qui refuse toute formule.
+    if (lu !== undefined && !lu.ok) return lu
+    if (lu === undefined) return collecte !== undefined && !collecte.ok ? collecte : err({ code: 'import_refuse', raison: 'illisible' })
     const feuille = feuilleLue(lu.valeur)
     const arbitrage = lu.valeur.feuilles.some((f) => /^arbitrage_/.test(f.nom))
     if (feuille === undefined && !arbitrage) return collecte !== undefined && !collecte.ok ? collecte : err({ code: 'import_refuse', raison: 'illisible' })

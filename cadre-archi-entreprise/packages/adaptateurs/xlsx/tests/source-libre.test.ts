@@ -84,11 +84,11 @@ describe('LecteurCsv', () => {
     expect(lire(new Uint8Array([0x74, 0x3b, 0x6e, 0x0a, 0xc9, 0x74, 0x61, 0x74, 0x3b, 0x31]))?.feuilles[0]?.lignes[1]).toEqual(['État', '1'])
   })
 
-  it('refuse un fichier vide, binaire, de plus de 5 002 lignes ou de plus de 100 colonnes', () => {
+  it('refuse un fichier vide, binaire, de plus de 5 002 lignes ou de plus de 150 colonnes', () => {
     expect(csv.lire(strToU8('  \n '))).toMatchObject({ ok: false, erreur: { raison: 'illisible' } })
     expect(csv.lire(new Uint8Array([1, 0, 2]))).toMatchObject({ ok: false, erreur: { raison: 'format' } })
     expect(csv.lire(strToU8(Array.from({ length: 5100 }, (_, i) => `x;${String(i)}`).join('\n')))).toMatchObject({ ok: false, erreur: { raison: 'taille' } })
-    expect(csv.lire(strToU8(Array.from({ length: 101 }, (_, i) => `c${String(i)}`).join(';') + '\n' + Array.from({ length: 101 }, () => '1').join(';')))).toMatchObject({ ok: false, erreur: { raison: 'taille' } })
+    expect(csv.lire(strToU8(Array.from({ length: 151 }, (_, i) => `c${String(i)}`).join(';') + '\n' + Array.from({ length: 151 }, () => '1').join(';')))).toMatchObject({ ok: false, erreur: { raison: 'taille' } })
   })
 })
 

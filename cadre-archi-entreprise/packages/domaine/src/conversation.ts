@@ -556,7 +556,7 @@ export const SourceMasse = z.strictObject({
   nom: z.string().max(120).nullable(),
   feuille: z.string().max(64).nullable(),
   type: TypeMasse,
-  colonnes: z.array(CorrespondanceColonne).max(100),
+  colonnes: z.array(CorrespondanceColonne).max(COLONNES_SOURCE_MAX),
   aProbleme: z.array(LigneAProbleme).max(LIGNES_SOURCE_MAX),
   comptes: ComptesSource,
   /** « En-tête → champ » des colonnes utilisées (servi pour que le client le montre : le modèle propose, le code a vérifié l'accord). */

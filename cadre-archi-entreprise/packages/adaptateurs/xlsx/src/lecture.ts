@@ -4,7 +4,7 @@ import type { Cellule, Classeur, LecteurClasseur, OptionsLecture } from '@cadre/
 import { analyserXml, enfants, ErreurXml, lettres, premier, type Element } from './xml.ts'
 
 /** Limites : le fichier est lu en flux, jamais décompressé au-delà. */
-export const LIMITES = { octetsDecompresses: 50 * 1024 * 1024, octetsParPartie: 40 * 1024 * 1024, feuilles: 50, lignes: 5002, colonnes: 100 } as const
+export const LIMITES = { octetsDecompresses: 50 * 1024 * 1024, octetsParPartie: 40 * 1024 * 1024, feuilles: 50, lignes: 5002, colonnes: 150 } as const
 
 class Refus extends Error {
   constructor(readonly erreur: ErreurMetier) {
@@ -111,7 +111,7 @@ const cheminFeuille = (cible: string): string => (cible.startsWith('/') ? cible.
 
 type FeuilleLue = { lignes: Cellule[][]; colonnesMasquees: number[]; formulesSansValeur: number }
 
-/** Colonnes masquées d'une feuille (rang à partir de 1), bornées aux 100 colonnes lues. */
+/** Colonnes masquées d'une feuille (rang à partir de 1), bornées aux 150 colonnes lues. */
 const colonnesMasqueesDe = (racine: Element): number[] => {
   const rangs = new Set<number>()
   const cols = premier(racine, 'cols')
