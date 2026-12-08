@@ -1,6 +1,6 @@
 import { CODES_PROBLEME, DECISIONS_ARBITRAGE, SEUIL_PROBLEMES_CHAT } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { OUTILS_MASSE_SOURCE } from '../src/chat/outils-masse-source.ts'
+import { OUTILS_MASSE_SOURCE, preparerMasseSource } from '../src/chat/outils-masse-source.ts'
 import { LIMITES_CHAT } from '../src/chat/limites.ts'
 import { EntreeColonnesSource, EntreePreparerMasseSource, ReponseQuestion, SortieColonnesSource } from '../src/chat/tableau/schemas.ts'
 import { TEXTES_ARBITRAGE_FR } from '../src/chat/tableau/textes-arbitrage.ts'
@@ -19,7 +19,7 @@ describe('masse depuis une source : contrat', () => {
   })
 
   it('le bouchon de l’outil ne fait rien d’autre que refuser', async () => {
-    const sortie = await OUTILS_MASSE_SOURCE[0]!.executer({} as never, {})
+    const sortie = await preparerMasseSource.executer({} as never, {})
     expect(sortie.erreur).toBe(true)
     expect(sortie.contenu).toContain('non_implemente')
   })
