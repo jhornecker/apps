@@ -5,6 +5,7 @@ import BilanMasse from '~/components/chat/BilanMasse.vue'
 import PiedSaisie from '~/components/chat/PiedSaisie.vue'
 import ResumeSource from '~/components/chat/ResumeSource.vue'
 import SourceDetail from '~/components/chat/SourceDetail.vue'
+import TelechargerArbitrage from '~/components/chat/TelechargerArbitrage.vue'
 import TableauMasse from '~/components/chat/TableauMasse.vue'
 import type { PropositionVueApi } from '~/utils/chat'
 import { cleEtatMasse, infosMasse, phaseMasse, segmentDeMasse, texteConsigne, texteSegment, texteTotal, type FormateurMasse } from '~/utils/masse'
@@ -56,7 +57,7 @@ onMounted(() => {
       <span class="etat">{{ t(cleEtatMasse(proposition)) }}</span>
     </div>
     <ul
-      v-if="alertes.length > 0"
+      v-if="alertes.length > 0 && source === null"
       class="alertes"
       :aria-label="t('chat.modification.alertes')"
     >
@@ -67,13 +68,21 @@ onMounted(() => {
         {{ texteSignal(s, type, f) }}
       </li>
     </ul>
-    <ResumeSource
-      v-if="source !== null && phase !== 'close'"
-      :masse="m"
-      :source="source"
-      :conversation="conversation"
-      :proposition="proposition.id"
-    />
+    <template v-if="source !== null && phase !== 'close'">
+      <ResumeSource :source="source" />
+      <ul
+        v-if="alertes.length > 0"
+        class="alertes"
+        :aria-label="t('chat.modification.alertes')"
+      >
+        <li
+          v-for="(s, i) in alertes"
+          :key="i"
+        >
+          {{ texteSignal(s, type, f) }}
+        </li>
+      </ul>
+    </template>
     <p
       v-else-if="source === null"
       class="segment"
@@ -104,44 +113,78 @@ onMounted(() => {
     >
       {{ texteTotal(m, f) }}
     </p>
-    <details
-      v-if="phase !== 'close' && m.affichage === 'resume'"
-      class="detail"
-    >
-      <summary>{{ t('chat.masse.voir_detail') }}</summary>
-      <SourceDetail
-        v-if="source !== null"
-        :source="source"
+    <template v-if="source !== null && phase !== 'close'">
+      <!-- Source libre (maquette 24 à 28) : le « oui », puis le fichier à modifier (geste servi), puis le détail (replié si le serveur sert `resume`). -->
+      <PiedSaisie
+        v-if="phase === 'apercu'"
+        :alertes="[]"
+        :infos="infosMasse(m)"
+        :prealables="proposition.prealables"
+        :bilan="[]"
+        :en-attente="enAttente"
+        :occupe="occupe"
+        :libelle-oui="libelleOui"
+        :type="type"
+        :identifiant="proposition.id"
+        @confirmer="emit('confirmer')"
+        @corriger="emit('corriger')"
       />
+      <TelechargerArbitrage
+        v-if="m.gestes.telecharger"
+        :conversation="conversation"
+        :proposition="proposition.id"
+        :lignes="source.comptes.problemes"
+      />
+      <details
+        v-if="m.affichage === 'resume'"
+        class="detail"
+      >
+        <summary>{{ t('chat.masse.voir_detail') }}</summary>
+        <SourceDetail :source="source" />
+        <TableauMasse
+          :conversation="conversation"
+          :proposition="proposition"
+        />
+      </details>
+      <template v-else>
+        <SourceDetail :source="source" />
+        <TableauMasse
+          :conversation="conversation"
+          :proposition="proposition"
+        />
+      </template>
+    </template>
+    <template v-else>
+      <details
+        v-if="phase !== 'close' && m.affichage === 'resume'"
+        class="detail"
+      >
+        <summary>{{ t('chat.masse.voir_detail') }}</summary>
+        <TableauMasse
+          :conversation="conversation"
+          :proposition="proposition"
+        />
+      </details>
       <TableauMasse
+        v-else-if="phase !== 'close'"
         :conversation="conversation"
         :proposition="proposition"
       />
-    </details>
-    <template v-else-if="phase !== 'close'">
-      <SourceDetail
-        v-if="source !== null"
-        :source="source"
-      />
-      <TableauMasse
-        :conversation="conversation"
-        :proposition="proposition"
+      <PiedSaisie
+        v-if="phase === 'apercu'"
+        :alertes="[]"
+        :infos="infosMasse(m)"
+        :prealables="proposition.prealables"
+        :bilan="[]"
+        :en-attente="enAttente"
+        :occupe="occupe"
+        :libelle-oui="libelleOui"
+        :type="type"
+        :identifiant="proposition.id"
+        @confirmer="emit('confirmer')"
+        @corriger="emit('corriger')"
       />
     </template>
-    <PiedSaisie
-      v-if="phase === 'apercu'"
-      :alertes="[]"
-      :infos="infosMasse(m)"
-      :prealables="proposition.prealables"
-      :bilan="[]"
-      :en-attente="enAttente"
-      :occupe="occupe"
-      :libelle-oui="libelleOui"
-      :type="type"
-      :identifiant="proposition.id"
-      @confirmer="emit('confirmer')"
-      @corriger="emit('corriger')"
-    />
   </section>
 </template>
 

@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import TelechargerArbitrage from '~/components/chat/TelechargerArbitrage.vue'
-import type { MasseVueApi, SourceMasseApi } from '~/utils/chat'
+import type { SourceMasseApi } from '~/utils/chat'
 
 /**
  * Résumé court d'une masse venue d'un tableau (UX-E13-L5, D-L5-9) : une phrase de comptes, rien d'autre à lire. Tous les nombres sont servis
- * (`SourceMasseApi.comptes`) : le front ne somme ni ne compare. Le fichier à modifier est proposé quand le serveur sert le geste (`gestes.telecharger`).
- * Un fichier arbitré redéposé est dit reconnu, avec les lignes laissées de côté.
+ * (`SourceMasseApi.comptes`) : le front ne somme ni ne compare. Un fichier arbitré redéposé est dit reconnu, avec les lignes laissées de côté.
  */
-const props = defineProps<{ masse: MasseVueApi; source: SourceMasseApi; conversation: string; proposition: string }>()
+const props = defineProps<{ source: SourceMasseApi }>()
 const { t, n } = useI18n()
 const c = computed(() => props.source.comptes)
 const phrase = computed(() => t(props.source.arbitrage === 'fichier' ? 'chat.masse.source.resume_fichier' : 'chat.masse.source.resume', {
@@ -35,12 +33,6 @@ const phrase = computed(() => t(props.source.arbitrage === 'fichier' ? 'chat.mas
     >
       {{ t('chat.masse.source.non_arbitrees', { n: n(c.problemes, 'entier') }, c.problemes) }}
     </p>
-    <TelechargerArbitrage
-      v-if="masse.gestes.telecharger"
-      :conversation="conversation"
-      :proposition="proposition"
-      :lignes="c.problemes"
-    />
   </div>
 </template>
 
