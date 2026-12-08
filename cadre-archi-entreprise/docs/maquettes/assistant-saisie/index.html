@@ -180,10 +180,48 @@ td.ap.fort{background:color-mix(in srgb,var(--couleur-accent) 12%,var(--surface)
 .app.ferme .entete h3{font-size:0}
 @media (max-width:1100px){.app.ferme{grid-template-columns:var(--menu-largeur) minmax(0,1fr)}.app.ferme .panneau{min-height:0}.app.ferme .entete{flex-direction:row}.app.ferme .entete h3{font-size:1rem}}
 @media (max-width:760px){.app.ferme{grid-template-columns:minmax(0,1fr)}}
+/* ===== Lot 4 : mise à jour en masse par segment (F08) ===== */
+.masse .segment{margin:0;font-size:.86rem}
+.masse .consigne{margin:0;font-size:.95rem;font-weight:600}
+.masse.rempl{opacity:.8}
+.filtres-m{display:flex;flex-wrap:wrap;gap:.3rem}
+.filtres-m button{border:1px solid var(--bordure-forte);background:var(--surface);border-radius:999px;padding:.2rem .65rem;font-size:.78rem;cursor:pointer}
+.filtres-m button[aria-pressed=true]{background:var(--surface-douce);color:var(--couleur-accent);border-color:var(--couleur-accent);font-weight:600}
+.statut-lignes{margin:0;font-size:.78rem;color:var(--texte-secondaire)}
+.petit-tab.tm{max-height:22rem}
+table.tm th,table.tm td{padding:.35rem .5rem;font-size:.8rem}
+table.tm th{white-space:nowrap;font-size:.66rem}
+table.tm td.vv{white-space:nowrap}
+.pil{display:inline-block;padding:.05rem .5rem;border-radius:999px;font-size:.72rem;border:1px solid var(--bordure);white-space:nowrap;background:var(--surface-douce)}
+.pil.mod,.pil.enr{background:color-mix(in srgb,var(--statut-conforme) 14%,var(--surface));border-color:color-mix(in srgb,var(--statut-conforme) 50%,var(--bordure))}
+.pil.ref{background:color-mix(in srgb,var(--statut-ecart) 10%,var(--surface));border-color:color-mix(in srgb,var(--statut-ecart) 45%,var(--bordure))}
+.pil.conf,.pil.nt{background:color-mix(in srgb,var(--statut-attente) 14%,var(--surface));border-color:color-mix(in srgb,var(--statut-attente) 55%,var(--bordure))}
+.pagin{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;font-size:.8rem}
+.pagin button{padding:.25rem .7rem;border-radius:var(--rayon-petit);border:1px solid var(--bordure-forte);background:var(--surface);font-size:.8rem;cursor:pointer}
+.pagin button:disabled{opacity:.45;cursor:not-allowed}
+.prog{height:.6rem;border-radius:999px;background:var(--surface-douce);border:1px solid var(--bordure);overflow:hidden}
+.prog span{display:block;height:100%;background:var(--couleur-accent)}
+.masse .bilan-l{margin:0;font-size:.86rem;font-weight:600}
+.masse .reperes{margin:0;font-size:.78rem;color:var(--texte-secondaire)}
+.msg:not(:last-child) .actions.garde{display:flex}
+.msg:not(:last-child) .actions.garde button{pointer-events:auto;opacity:1}
+.pied-liste{margin:0;padding:.6rem 1rem;font-size:.8rem;color:var(--texte-secondaire);border-top:1px solid var(--bordure)}
+@media (max-width:760px){
+ table.lm th:nth-child(3),table.lm td:nth-child(3),table.lm th:nth-child(5),table.lm td:nth-child(5){display:none}
+ table.tm thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ table.tm,table.tm tbody{display:block}
+ table.tm tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .6rem;padding:.45rem .5rem;border-bottom:1px solid var(--bordure)}
+ table.tm td{display:block;border:0;padding:0}
+ table.tm td.o{grid-column:1;grid-row:1}
+ table.tm td.is{grid-column:2;grid-row:1}
+ table.tm td.vv{grid-column:1/-1;grid-row:2}
+ table.tm td.ra{grid-column:1/-1;grid-row:3;color:var(--texte-secondaire)}
+ table.tm td.ra:empty{display:none}
+}
 </style></head>
 <body>
 <div class="maq">
- <div class="ligne"><h1>Maquette UX-E13 · l'assistant, canal de saisie (lots 1 à 3)</h1>
+ <div class="ligne"><h1>Maquette UX-E13 · l'assistant, canal de saisie (lots 1 à 4)</h1>
   <span class="m">Données fictives (entreprise imaginaire Distrinova) · à valider par le porteur · panneau à droite : proposition de F01</span></div>
  <div class="ligne">
   <div class="seg" role="group" aria-label="Scénarios" id="seg"></div>
@@ -604,12 +642,188 @@ S.push({nom:'16 · F07 Qualification vide',menu:'Initiatives',ctx:'Fiche <b>INI-
    <div class="actions"><button class="principal" data-go>Ouvrir l'onglet Qualification</button></div>`)},
   {m:{r:'x',h:''},maj:(e)=>{e.onglet='Qualification'}},
  ]});
+/* ===== Lot 4 : mise à jour en masse par segment (F08), scénarios 17 à 23 ===== */
+const fr=n=>n.toLocaleString('fr-FR');
+const pl=(n,s,p)=>`${fr(n)} ${n>1?p:s}`;
+const m4=v=>v==null?'—':fr(v)+' €';
+const BASES4=["Portail distributeurs","Suivi des livraisons","Prévision de la demande","Gestion des retours","Catalogue produits","Application des commerciaux","Lecteur de codes-barres","Tableau de bord des ventes","Plateforme de paiement","Planification des tournées","Gestion des stocks","Commande en ligne","Facturation client","Programme de fidélité","Recherche de produits","Messagerie clients","Étiquetage des colis","Contrôle à la réception","Gestion des litiges","Appels d'offres transporteurs","Reprise des anciens articles","Tarifs par distributeur","Click and collect","Signature électronique"];
+const SITES4=['','Nord','Sud','Est','Ouest','Île-de-France','Rhône-Alpes'];
+const PFS4=['Finance','Socle technique','Data','Logistique','Omnicanal'];
+const tit4=i=>BASES4[i%BASES4.length]+(i>=BASES4.length?' · '+SITES4[Math.floor(i/BASES4.length)%SITES4.length]:'');
+const cap4=i=>(250+((i*131)%1750))*1000;
+const fmtP=v=>v==null?'—':v, fmtM=m4;
+/* Jeu de lignes : une consigne « priorité → valeur » */
+function jeuPrio(o){
+  const lignes=[...Array(o.n)].map((_,i)=>{const av=o.avant(i);
+    const l={id:'INI-'+(o.id0+i),t:tit4(i+(o.off||0)),pf:o.pf||PFS4[i%5],st:o.st||'En instruction',pr:av,cx:i%3===0?null:cap4(i),av,ap:o.cible};
+    if(o.refus&&o.refus[i]){l.iss='ref';l.raison=o.refus[i]}
+    else if(av===o.cible){l.iss='inc';l.motif='Déjà à cette valeur'}else l.iss='mod';
+    return l});
+  return {lignes,col:'Priorité',cle:'pr',fmt:fmtP,seg:o.seg,consigne:'Priorité → '+o.cible,conf:o.conf,k:o.k,cible:o.cible,stTxt:o.st};
+}
+/* Jeu de lignes : une règle de calcul « +x % sur le capex » */
+function jeuCapex(o){
+  const lignes=[...Array(o.n)].map((_,i)=>{const av=o.sans.has(i)?null:cap4(i+1);
+    const l={id:'INI-'+(o.id0+i),t:tit4(i+(o.off||0)),pf:o.pf,st:o.st,pr:['P1','P2','P3'][i%3],cx:av,av,ap:av==null?null:Math.round(av*(1+o.pct/100))};
+    if(o.refus[i]){l.iss='ref';l.raison=o.refus[i]}
+    else if(av==null){l.iss='inc';l.motif='Rien à calculer (valeur vide)'}else l.iss='mod';
+    return l});
+  return {lignes,col:'Capex',cle:'cx',fmt:fmtM,seg:o.seg,consigne:`Sous-enveloppes capex : +${o.pct} %`,k:o.k,stTxt:o.st};
+}
+/* Ce que devient chaque ligne selon l'étape (aperçu, bilan, interruption) */
+const vue=(j,ph)=>{const res=j.lignes.map(l=>({...l}));
+  if(ph==='bilan'||ph==='interrompue'){let m=0;for(const l of res)if(l.iss==='mod'){m++;l.iss=(ph==='interrompue'&&m>j.k)?'nt':(j.conf||[]).includes(l.id)?'conf':'enr'}}
+  return res};
+const cnt=(rows)=>rows.reduce((a,l)=>(a[l.iss]=(a[l.iss]||0)+1,a),{});
+const PIL={mod:'Modifiée',inc:'Inchangée',ref:'Refusée',enr:'Enregistrée',conf:'En conflit',nt:'Non tentée'};
+const RANG={conf:0,ref:1,nt:2,mod:3,enr:3,inc:4};
+const filtreOk={all:()=>true,mod:l=>['mod','enr'].includes(l.iss),inc:l=>l.iss==='inc',ref:l=>l.iss==='ref',pb:l=>['conf','echec'].includes(l.iss),nt:l=>l.iss==='nt'};
+const vcell=(j,l)=>l.iss==='inc'?`${j.fmt(l.av)} <span class="m">inchangé</span>`:l.iss==='ref'?`<span class="m">${j.fmt(l.av)}</span>`:`<span class="m">${j.fmt(l.av)}</span> → <b>${j.fmt(l.ap)}</b>`;
+const rais=l=>l.iss==='ref'?l.raison:l.iss==='inc'?l.motif:l.iss==='conf'?'Modifiée entre-temps : non appliquée':l.iss==='nt'?'À faire à la reprise':'';
+/* CarteMasse + TableauMasse + BilanMasse */
+function carteMasse(j,o={}){
+  const ph=o.phase||'attente', PAGE=100;
+  const rows=vue(j,ph).map((l,i)=>({l,i})).sort((a,b)=>RANG[a.l.iss]-RANG[b.l.iss]||a.i-b.i).map(x=>x.l);
+  const c=cnt(rows), n=rows.length, bil=ph==='bilan'||ph==='interrompue', court=ph==='prog'||ph==='reprise'||ph==='rempl';
+  const etat={attente:'En attente de votre « oui »',prog:'Application…',reprise:'Application…',bilan:'Appliquée',interrompue:'Interrompue',rempl:'Remplacée par une autre demande'}[ph];
+  const total=bil?[pl(c.enr||0,'modifiée','modifiées'),pl(c.inc||0,'inchangée','inchangées'),`${c.conf||0} en conflit`,'0 en échec',`${pl(c.ref||0,'refusée','refusées')} à l'aperçu`].concat(c.nt?[pl(c.nt,'non tentée','non tentées')]:[]).join(' · ')
+    :[pl(n,'ligne','lignes'),pl(c.mod||0,'modifiée','modifiées'),pl(c.inc||0,'inchangée','inchangées'),pl(c.ref||0,'refusée','refusées')].join(' · ');
+  const F=[['all','Toutes',n],['mod','Modifiées',(c.mod||0)+(c.enr||0)],['inc','Inchangées',c.inc||0],['ref','Refusées',c.ref||0]];
+  if(bil)F.push(['pb','En échec ou en conflit',c.conf||0]); if(ph==='interrompue')F.push(['nt','Non tentées',c.nt||0]);
+  const fk=o.filtre||'all', fl=rows.filter(filtreOk[fk]), nbp=Math.max(1,Math.ceil(fl.length/PAGE)), pg=Math.min(o.page||1,nbp), vis=fl.slice((pg-1)*PAGE,pg*PAGE);
+  const lignes=vis.map(l=>`<tr><td class="o"><span class="idl">${l.id}</span> ${l.t}</td><td class="vv">${vcell(j,l)}</td><td class="is"><span class="pil ${l.iss}">${PIL[l.iss]}</span></td><td class="ra">${rais(l)}</td></tr>`).join('');
+  const tableau=`<div class="filtres-m" role="group" aria-label="Filtrer par issue">${F.map(f=>`<button type="button" aria-pressed="${f[0]===fk}">${f[1]} (${fr(f[2])})</button>`).join('')}</div>
+   <p class="statut-lignes" role="status">${pl(vis.length,'ligne affichée','lignes affichées')}${nbp>1?' sur '+fr(fl.length):''}</p>
+   <div class="petit-tab tm"><table class="tm"><thead><tr><th>Initiative</th><th>${j.col}</th><th>Issue</th><th>Raison</th></tr></thead><tbody>${lignes}</tbody></table></div>
+   ${nbp>1?`<div class="pagin"><button type="button"${pg===1?' disabled':''}>Page précédente</button><span>Page ${pg} sur ${nbp} · ${PAGE} lignes par page</span><button type="button"${pg===nbp?' disabled':''}>Page suivante</button></div>`:''}`;
+  const prog=o.prog?`<div class="prog" role="progressbar" aria-label="Application" aria-valuemin="0" aria-valuemax="${o.prog[1]}" aria-valuenow="${o.prog[0]}"><span style="width:${Math.round(100*o.prog[0]/o.prog[1])}%"></span></div><p class="total" role="status">Application… ${fr(o.prog[0])} sur ${fr(o.prog[1])}</p>`:'';
+  const act=ph==='attente'?`<div class="actions"><button class="principal" data-go>${o.bouton}</button><button>Corriger</button>${o.note?`<span class="note">${o.note}</span>`:''}</div>`
+    :ph==='interrompue'?`<div class="actions garde"><button class="principal" data-go>Reprendre</button><span class="note">Reprise possible pendant 30 minutes, sur les mêmes lignes et les mêmes valeurs. Rien n'est appliqué deux fois.</span></div>`:'';
+  return `<section class="synthese masse${ph==='rempl'?' rempl':''}" aria-label="Mise à jour en masse"><div class="tete"><h4>Mise à jour en masse</h4><span class="etat">${etat}</span></div>
+   ${o.alertes&&o.alertes.length&&ph==='attente'?`<ul class="alertes" aria-label="Alertes">${o.alertes.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
+   <p class="segment">${j.seg}</p><p class="consigne">${j.consigne}</p>
+   <p class="${bil?'bilan-l':'total'}">${total}</p>${ph==='interrompue'?`<p class="alerte-int"><b>Application interrompue après ${fr(j.k)} lignes.</b> Les lignes enregistrées le restent.</p>`:''}
+   ${prog}${court?'':tableau}
+   ${o.infos&&ph==='attente'?`<ul class="infos">${o.infos.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}${act}</section>`;
+}
+/* Page : liste Initiatives filtrée (12 premières lignes, comme une page de la liste) */
+function listeM(j,e,o){
+  const ph=e.phase==='interrompue'||e.phase==='bilan'?e.phase:'attente';
+  const rows=vue(j,ph).slice(0,12).map(l=>{const ok=l.iss==='enr';const pr=ok&&j.cle==='pr'?l.ap:l.pr, cx=ok&&j.cle==='cx'?l.ap:l.cx;
+    return `<tr><td><span class="idl">${l.id}</span></td><td>${l.t}</td><td>${l.pf}</td><td${ok&&j.cle==='pr'?' class="maj"':''}>${pr}</td><td>${l.st}</td><td${ok&&j.cle==='cx'?' class="maj"':''}>${cx==null?'<span class="m">—</span>':m4(cx)}</td></tr>`}).join('');
+  return `<p class="fil-ariane">Initiatives</p><section class="carte"><header><h2>Initiatives</h2><span class="pastille">${fr(o.n)} affichées</span></header>
+   <div class="barre-liste">${o.filtres.map(f=>`<span>${f[0]} : <b>${f[1]}</b></span>`).join('')}</div>
+   <div class="defile"><table class="lm"><thead><tr><th>ID</th><th>Initiative</th><th>Portefeuille</th><th>Prio</th><th>Statut</th><th>Capex</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="pied-liste">Page 1 sur ${Math.ceil(o.n/100)} · 100 lignes par page${o.n>12?' · la maquette n\'en montre que 12':''}</p></section>`;
+}
+const FIL_OMNI=[['Portefeuille','Omnicanal'],['Statut','En instruction']];
+const SEG_OMNI="Initiatives · portefeuille Omnicanal, statut En instruction · 37 lignes";
+const REFUS37={14:'Exercice clos',19:'Champ non modifiable dans cet état',26:"Initiative d'un autre porteur",33:'Exercice clos'};
+const mkOmni=(cible,x={})=>jeuPrio({n:37,id0:201,off:3,pf:'Omnicanal',st:'En instruction',cible,avant:i=>i<4?'P1':i<12?'P2':'P3',refus:REFUS37,seg:SEG_OMNI,...x});
+const INFO_FIGE=n=>`Le « oui » s'applique à ces ${n} lignes, même si la liste change d'ici là.`;
+const INFO_REFUS="Les lignes refusées ne seront pas tentées.";
+const DEM_P2="passe toutes ces initiatives en P2";
+
+/* 17 · Masse par segment */
+{const J=mkOmni('P2'), JP1=mkOmni('P1');
+S.push({nom:'17 · Masse par segment',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · portefeuille Omnicanal, statut En instruction · 37 affichées',
+ legende:"Depuis la liste Initiatives filtrée (37 lignes), « passe toutes ces initiatives en P2 » vise toute la liste, pas seulement la page affichée. La carte dit le segment, la consigne et le total ; le tableau montre « avant → après », les lignes inchangées et les lignes refusées avec leur raison (les refusées d'abord). Étape 3 : filtre sur les refusées. Étapes 4-5 : en changeant la consigne en P1, une alerte de plafond apparaît en tête de la carte et le bouton devient « Oui, appliquer quand même ».",
+ page:(e)=>listeM(J,e,{filtres:FIL_OMNI,n:37}),
+ pas:[
+  {m:U(DEM_P2)},
+  {m:(c)=>A(`<p>Je passe la priorité des <b>37 initiatives de la liste</b> en <b>P2</b> : ce sont celles du portefeuille Omnicanal au statut En instruction. Sur les 37, 25 changent, 8 sont déjà en P2 et 4 sont refusées. Je confirme ?</p>${carteMasse(J,{phase:c.e.rempl?'rempl':'attente',filtre:c.e.f1,bouton:'Oui, appliquer les 25 lignes',infos:['Plafond de P1 respecté pour Omnicanal après cette mise à jour.',INFO_FIGE(37),INFO_REFUS]})}`)},
+  {m:{r:'x',h:''},maj:(e)=>{e.f1='ref'}},
+  {m:U("non, mets-les plutôt en P1"),maj:(e)=>{e.rempl=1}},
+  {m:A(`<p>D'accord, je change la consigne : je passe les <b>37 initiatives</b> en <b>P1</b>. 29 changeraient, 4 sont déjà en P1 et 4 sont refusées. Attention : <b>le plafond de P1 du portefeuille serait dépassé</b>. Voulez-vous quand même ?</p>${carteMasse(JP1,{bouton:'Oui, appliquer quand même',alertes:["Le plafond de P1 du portefeuille Omnicanal (6) serait dépassé : 33 P1 actives après cette mise à jour (29 de plus)."],infos:[INFO_FIGE(37),INFO_REFUS]})}`)},
+ ]});}
+
+/* 18 · Application et bilan */
+{const J=mkOmni('P2',{conf:['INI-221']});
+S.push({nom:'18 · Application et bilan',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · portefeuille Omnicanal, statut En instruction · 37 affichées',
+ legende:"Après le « oui » : la carte montre la progression (« Application… 17 sur 25 »), puis le bilan : modifiées, inchangées, en conflit, en échec, refusées à l'aperçu. Une ligne est « modifiée entre-temps » : quelqu'un d'autre a changé l'initiative après l'aperçu, elle n'est pas écrasée. Le filtre « En échec ou en conflit » la retrouve. La liste se met à jour.",
+ page:(e)=>listeM(J,e,{filtres:FIL_OMNI,n:37}),
+ pas:[
+  {m:U(DEM_P2)},
+  {m:(c)=>A(`<p>Je passe la priorité des <b>37 initiatives de la liste</b> en <b>P2</b> : ce sont celles du portefeuille Omnicanal au statut En instruction. Sur les 37, 25 changent, 8 sont déjà en P2 et 4 sont refusées. Je confirme ?</p>${carteMasse(J,{phase:c.e.phase||'attente',filtre:c.e.f1,prog:c.e.prog,bouton:'Oui, appliquer les 25 lignes',infos:['Plafond de P1 respecté pour Omnicanal après cette mise à jour.',INFO_FIGE(37),INFO_REFUS]})}`)},
+  {m:U("oui"),maj:(e)=>{e.phase='prog';e.prog=[9,25]}},
+  {m:{r:'x',h:''},maj:(e)=>{e.prog=[17,25]}},
+  {m:A(`<p>Terminé : 24 modifiées, 8 inchangées, 1 non appliquée.</p><p>L'initiative <b>INI-221</b> a été modifiée par quelqu'un d'autre entre l'aperçu et votre « oui » : je ne l'ai pas touchée. Les 4 refusées n'ont pas été tentées.</p><p class="crees">Chaque modification est dans l'historique de l'initiative : saisie à votre nom, via l'assistant, repère PRO-3.</p>`),maj:(e)=>{e.phase='bilan';e.prog=null}},
+  {m:{r:'x',h:''},maj:(e)=>{e.f1='pb'}},
+ ]});}
+
+/* 19 · Porteur */
+{const J=jeuPrio({n:12,id0:101,off:11,pf:'Logistique',st:'En instruction',cible:'P2',avant:i=>['P3','P1','P2'][i%3],
+  refus:Object.fromEntries([0,2,3,4,5,7,8,9,10,11].map(i=>[i,"Initiative d'un autre porteur"])),seg:"Initiatives · portefeuille Logistique · 12 lignes"});
+S.push({nom:'19 · Porteur',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · portefeuille Logistique · 12 affichées',
+ legende:"Un porteur n'a le droit de modifier que ses propres initiatives. Sur 12 lignes, 2 sont à lui : elles sont modifiées. Les 10 autres sont refusées dès l'aperçu, avec la raison « Initiative d'un autre porteur », et ne sont pas tentées. Le « oui » ne s'applique qu'aux 2 lignes.",
+ page:(e)=>listeM(J,e,{filtres:[['Portefeuille','Logistique'],['Statut','Tous']],n:12}),
+ pas:[
+  {m:U(DEM_P2)},
+  {m:(c)=>A(`<p>Je passe la priorité de la liste en <b>P2</b>. Sur les <b>12 initiatives</b>, vous pouvez en modifier <b>2</b> : les 10 autres ont un autre porteur, et je ne peux pas les changer à votre place. Je confirme pour les 2 ?</p>${carteMasse(J,{phase:c.e.phase||'attente',filtre:c.e.f1,bouton:'Oui, appliquer les 2 lignes',infos:['Plafond de P1 respecté pour Logistique après cette mise à jour.',INFO_FIGE(12),INFO_REFUS]})}`)},
+  {m:U("oui"),maj:(e)=>{e.phase='bilan'}},
+  {m:A(`<p>Terminé : 2 modifiées, 0 inchangée, 0 non appliquée.</p><p>Les 10 autres initiatives ont été refusées dès l'aperçu, car elles ont un autre porteur : elles n'ont pas changé. Pour les modifier, il faut passer par leur porteur.</p><p class="crees">Chaque modification est dans l'historique de l'initiative : saisie à votre nom, via l'assistant, repère PRO-4.</p>`)},
+  {m:{r:'x',h:''},maj:(e)=>{e.f1='ref'}},
+ ]});}
+
+/* 20 · Règle de calcul */
+{const J=jeuCapex({n:14,id0:301,off:5,pf:'Data',st:'En réalisation',pct:10,refus:{9:'Exercice clos'},sans:new Set([2,5,8,11,13]),seg:"Initiatives · portefeuille Data, statut En réalisation · 14 lignes"});
+S.push({nom:'20 · Règle de calcul',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · portefeuille Data, statut En réalisation · 14 affichées',
+ legende:"« Les budgets » ne dit pas lequel : l'assistant pose la question avant tout calcul (si on dit « +10 % sur le capex » directement, il n'y a pas de question). Le calcul est fait par Cadre, pas par l'assistant : le tableau montre chaque montant « avant → après », arrondi à l'euro. Une ligne sans capex n'a rien à calculer : elle est inchangée.",
+ page:(e)=>listeM(J,e,{filtres:[['Portefeuille','Data'],['Statut','En réalisation']],n:14}),
+ pas:[
+  {m:U("augmente les budgets de 10 %")},
+  {m:A(`<p>Je n'ai rien préparé pour l'instant : « les budgets » peut vouloir dire plusieurs choses.</p><div class="question"><p class="q"><b>Quel budget : sous-enveloppes capex, sous-enveloppes opex, ou run annuel ?</b></p>${chips(['Sous-enveloppes capex','Sous-enveloppes opex','Run annuel','Tous les budgets'])}</div>`)},
+  {m:U("Sous-enveloppes capex")},
+  {m:(c)=>A(`<p>J'augmente de <b>10 %</b> le <b>capex</b> des <b>14 initiatives de la liste</b> (portefeuille Data, statut En réalisation). 8 changent, 5 n'ont pas de capex et 1 est refusée. Je confirme ?</p>${carteMasse(J,{phase:c.e.phase||'attente',filtre:c.e.f1,bouton:'Oui, appliquer les 8 lignes',infos:['Les montants sont calculés par Cadre et arrondis à l\'euro.',INFO_FIGE(14),INFO_REFUS]})}`)},
+  {m:U("oui"),maj:(e)=>{e.phase='bilan'}},
+  {m:A(`<p>Terminé : 8 modifiées, 5 inchangées, 0 non appliquée.</p><p>Les 5 initiatives sans capex n'avaient rien à calculer. La refusée (exercice clos) n'a pas changé.</p><p class="crees">Chaque modification est dans l'historique de l'initiative : saisie à votre nom, via l'assistant, repère PRO-5.</p>`)},
+ ]});}
+
+/* 21 · Grand segment */
+{const J=jeuPrio({n:150,id0:501,off:0,st:'En qualification',cible:'P2',avant:i=>['P3','P2','P3','P1','P3'][i%5],
+  refus:Object.fromEntries([5,24,43,62,81,100,119,138].map(i=>[i,['Exercice clos',"Initiative d'un autre porteur",'Champ non modifiable dans cet état'][i%3]])),seg:"Initiatives · statut En qualification · 150 lignes"});
+const C=cnt(J.lignes);
+S.push({nom:'21 · Grand segment',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · statut En qualification · 150 affichées',
+ legende:"150 lignes : le tableau les montre 100 par page, avec une pagination, et un filtre par issue pour aller droit aux refusées. Tout est calculé pour les 150 lignes : la pagination ne change que l'affichage. Le total en haut de la carte et le « oui » portent sur les 150.",
+ page:(e)=>listeM(J,e,{filtres:[['Portefeuille','Tous'],['Statut','En qualification']],n:150}),
+ pas:[
+  {m:U(DEM_P2)},
+  {m:(c)=>A(`<p>Je passe la priorité des <b>150 initiatives de la liste</b> en <b>P2</b> (statut En qualification, tous portefeuilles). ${C.mod} changent, ${C.inc} sont déjà en P2 et ${C.ref} sont refusées. Le tableau les montre 100 par page ; le « oui » s'applique aux ${C.mod} lignes à modifier. Je confirme ?</p>${carteMasse(J,{filtre:c.e.f1,page:c.e.pg,bouton:`Oui, appliquer les ${C.mod} lignes`,infos:['Plafond de P1 respecté pour les portefeuilles concernés après cette mise à jour.',INFO_FIGE(150),INFO_REFUS]})}`)},
+  {m:{r:'x',h:''},maj:(e)=>{e.pg=2}},
+  {m:{r:'x',h:''},maj:(e)=>{e.pg=1;e.f1='ref'}},
+ ]});}
+
+/* 22 · Application interrompue */
+{const J=jeuCapex({n:60,id0:401,off:9,pf:'Socle technique',st:'En réalisation',pct:10,refus:{7:'Exercice clos',25:"Initiative d'un autre porteur",44:'Exercice clos'},sans:new Set([3,12,21,33,50]),k:31,seg:"Initiatives · portefeuille Socle technique, statut En réalisation · 60 lignes"});
+S.push({nom:'22 · Application interrompue',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · portefeuille Socle technique, statut En réalisation · 60 affichées',
+ legende:"L'application s'arrête en route (coupure, redémarrage). Le bilan est partiel : 31 lignes sont enregistrées et le restent, 21 ne sont pas tentées. « Reprendre » finit le travail sur les mêmes lignes et les mêmes montants : les 31 lignes déjà faites ne sont pas refaites, donc le +10 % n'est jamais appliqué deux fois.",
+ page:(e)=>listeM(J,e,{filtres:[['Portefeuille','Socle technique'],['Statut','En réalisation']],n:60}),
+ pas:[
+  {m:U("ajoute 10 % au capex de ces initiatives")},
+  {m:(c)=>A(`<p>J'augmente de <b>10 %</b> le <b>capex</b> des <b>60 initiatives de la liste</b> (portefeuille Socle technique, statut En réalisation). 52 changent, 5 n'ont pas de capex et 3 sont refusées. Je confirme ?</p>${carteMasse(J,{phase:c.e.phase||'attente',filtre:c.e.f1,prog:c.e.prog,bouton:'Oui, appliquer les 52 lignes',infos:['Les montants sont calculés par Cadre et arrondis à l\'euro.',INFO_FIGE(60),INFO_REFUS]})}`)},
+  {m:U("oui"),maj:(e)=>{e.phase='interrompue'}},
+  {m:A(`<p><b>L'application s'est interrompue après 31 lignes.</b> Ces 31 initiatives sont bien modifiées. Les 21 autres n'ont pas été tentées.</p><p>Cliquez sur « Reprendre » sur la carte : je finis avec les mêmes lignes et les mêmes montants, sans toucher aux 31 déjà faites.</p>`)},
+  {m:{r:'x',h:''},maj:(e)=>{e.phase='reprise';e.prog=[44,52]}},
+  {m:A(`<p>Terminé : 52 modifiées, 5 inchangées, 0 non appliquée.</p><p>Les 31 lignes déjà enregistrées n'ont pas été refaites : le +10 % n'a été appliqué qu'une fois à chaque initiative.</p><p class="crees">Chaque modification est dans l'historique de l'initiative : saisie à votre nom, via l'assistant, repère PRO-6.</p>`),maj:(e)=>{e.phase='bilan';e.prog=null}},
+ ]});}
+
+/* 23 · Segment trop grand */
+{const JG=jeuPrio({n:12,id0:1,off:0,cible:'P3',avant:i=>['P1','P2','P3'][i%3],refus:{},seg:''});
+S.push({nom:'23 · Segment trop grand',menu:'Initiatives',ctx:(e)=>e.filtre?'Liste <b>Initiatives</b> · portefeuille Omnicanal, statut En instruction · 37 affichées':'Liste <b>Initiatives</b> · tous les portefeuilles · 2 500 affichées',
+ legende:"La liste compte 2 500 initiatives, au-delà du plafond de 2 000 par mise à jour. L'assistant ne prépare aucune carte, ne change rien, dit le nombre et le plafond, et invite à filtrer la liste. Une fois la liste filtrée (37 lignes), la demande peut être refaite.",
+ page:(e)=>e.filtre?listeM(mkOmni('P2'),{},{filtres:FIL_OMNI,n:37}):listeM(JG,{},{filtres:[['Portefeuille','Tous'],['Statut','Tous']],n:2500}),
+ pas:[
+  {m:U("passe toutes ces initiatives en P3")},
+  {m:A(`<p>Je n'ai rien préparé et rien changé.</p><ul class="refus" aria-label="Mise à jour impossible"><li>Ce segment compte 2 500 lignes, au-delà de 2 000 : affinez le filtre.</li></ul><p>La liste affiche 2 500 initiatives, et je ne peux pas en modifier plus de 2 000 d'un coup. Choisissez un portefeuille, un statut ou une priorité dans la liste pour la réduire, puis redemandez-moi.</p>`)},
+  {m:{r:'x',h:''},maj:(e)=>{e.filtre=1}},
+ ]});}
+
 /* ---------- Moteur ---------- */
 let sc=0,n=0;
 function etat(sI,nb){const e={};const valides=new Set();const msgs=[];let saisie='';
  if(S[sI].ferme0)e.ferme=1;
  S[sI].pas.forEach((p,i)=>{ if(i<nb){ if(p.valide)[].concat(p.valide).forEach(v=>valides.add(v)); if(p.maj)p.maj(e); if(p.saisie!==undefined)saisie=p.saisie } });
- const c={valides};
+ const c={valides,e};
  S[sI].pas.forEach((p,i)=>{ if(i<nb){ msgs.push(typeof p.m==='function'?p.m(c):p.m) } });
  return {e,msgs:msgs.filter(m=>m.r!=='x'),saisie}}
 function rendre(){
@@ -620,7 +834,7 @@ function rendre(){
   if(saisie)document.querySelector('.pied .zone').insertAdjacentHTML('afterend','<p class="prepnote">Demande préparée par le bouton, pas encore envoyée : relisez-la, modifiez-la si vous voulez, puis envoyez.</p>');
   document.getElementById('menu').innerHTML=menu(s.menu);
   document.getElementById('page').innerHTML=s.page(e);
-  document.getElementById('ctx').innerHTML=`<span>Contexte utilisé :</span> ${s.ctx}`;
+  document.getElementById('ctx').innerHTML=`<span>Contexte utilisé :</span> ${typeof s.ctx==='function'?s.ctx(e):s.ctx}`;
   document.getElementById('legende').textContent=s.legende;
   const fil=document.getElementById('fil');
   fil.innerHTML=msgs.length?msgs.map(m=>`<article class="msg ${m.r}"><p class="aut">${m.r==='u'?'Vous':'Assistant'}</p><div class="bulle">${m.h}</div></article>`).join(''):`<article class="msg a"><p class="aut">Assistant</p><div class="bulle"><p><b>Comment puis-je vous aider ?</b></p><p>Dites-moi ce que vous voulez saisir ou changer. Je reformule avant d'enregistrer.</p></div></article>`;
@@ -637,7 +851,7 @@ const avance=()=>{ if(n<S[sc].pas.length){ n=Math.min(S[sc].pas.length,n+1); /* 
 document.getElementById('suiv').addEventListener('click',avance);
 document.getElementById('prec').addEventListener('click',()=>{ if(n>0){ n--; while(n>0&&S[sc].pas[n-1].m.r==='a')n--; if(n>0&&S[sc].pas[n-1].m.r==='u')n--; rendre() } });
 document.getElementById('rej').addEventListener('click',()=>aller(sc,0));
-document.addEventListener('click',(ev)=>{const b=ev.target.closest('[data-go]'); if(!b)return; const m=b.closest('.msg'); if(m&&m===document.getElementById('fil').lastElementChild)avance()});
+document.addEventListener('click',(ev)=>{const b=ev.target.closest('[data-go]'); if(!b)return; const m=b.closest('.msg'); if(m&&(m===document.getElementById('fil').lastElementChild||b.closest('.garde')))avance()});
 const h=location.hash.match(/s(\d+)e(\d+)/); if(h)aller(+h[1]-1,+h[2]); else aller(0,0);
 </script>
 </body></html>
