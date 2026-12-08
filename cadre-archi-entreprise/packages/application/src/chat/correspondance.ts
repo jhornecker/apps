@@ -1,12 +1,16 @@
-import { ChoixCorrespondance, err, IdCorrespondance, type Conversation, type CorrespondanceValeur, type Instant, type PrealableSaisie, type Result } from '@cadre/domaine'
+import { ChoixCorrespondance, codeDepuisLibelle, distanceEdition, err, IdCorrespondance, ok, type Conversation, type CorrespondanceValeur, type Instant, type PrealableSaisie, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { Utilisateur } from '../ports/identite.ts'
+import { PERMISSIONS } from '../securite/permissions.ts'
 import type { DepsChat } from './deps.ts'
+import { comparable } from './modification/comparable.ts'
 
 /**
- * Valeurs sans correspondance (UX-E13-L2, F04). **Commit de contrat** : les schémas et les signatures sont figés, les corps sont des bouchons
- * que le back remplit (RG-COR-01 à 08, LLD § 4). Aucun comportement de L1 n'en dépend.
+ * Valeurs sans correspondance (UX-E13-L2, F04) : une valeur d'une liste que Cadre ne connaît pas n'est ni devinée ni ignorée. Une écriture voisine
+ * est rapprochée sans question ; sinon **le code** pose la question, retient le choix de l'utilisateur (clic ou réponse tapée reconnue par une
+ * liste fermée) et l'applique aux propositions suivantes de la conversation. Rien n'est écrit dans le référentiel par une correspondance
+ * (RG-COR-01 à 08, LLD § 4).
  */
 
 /** Réponse cliquée à une question de correspondance, envoyée avec le message (le texte du message est le libellé du choix, pour le fil). */
@@ -19,56 +23,184 @@ export type EntreeCorrespondance = Omit<CorrespondanceValeur, 'id' | 'statut' | 
 /** Un candidat d'une liste : son code et les noms sous lesquels on le dit (code, libellé, synonymes). */
 export type CandidatValeur = { readonly code: string; readonly noms: readonly string[] }
 
-/**
- * RG-COR-07 : écriture voisine rapprochée **sans question** (casse, accents, ponctuation, espaces, `s` ou `x` final) ; un seul candidat, sinon
- * `undefined` (deux candidats possibles : question).
- */
-export const rapprocher: (brut: string, candidats: readonly CandidatValeur[]) => string | undefined = () => undefined
+/** Numéro de la prochaine question : à la suite du plus grand de la conversation. */
+const numeroSuivant = (conversation: Conversation): number =>
+  conversation.correspondances.reduce((m, c) => Math.max(m, Number(/(\d+)$/.exec(c.id)?.[1] ?? 0)), 0) + 1
+
+// --- Rapprochement et valeur la plus proche ---------------------------------------------------------------------------
+
+/** Forme réduite d'un texte : comparable, avec le `s` ou `x` final de chaque mot de plus de trois lettres retiré (« finances » → `finance`). */
+const reduit = (texte: string): string => comparable(texte).split(' ').map((m) => (m.length > 3 && /[sx]$/.test(m) ? m.slice(0, -1) : m)).join(' ')
 
 /**
- * RG-COR-03, 04 : la valeur la plus proche d'une liste fixe (nom entier contenu dans la valeur, sinon distance d'édition, à égalité l'ordre
- * de l'énumération). Jamais retenue seule : elle est proposée.
+ * RG-COR-07 : écriture voisine rapprochée **sans question** : égalité après `comparable` (casse, accents, ponctuation, espaces), puis après retrait
+ * du `s` ou `x` final des mots ; sur les noms du candidat (code, libellé, synonymes). Un seul candidat, sinon `undefined` (deux candidats possibles
+ * ou aucun : le code pose la question). La distance d'édition ne sert jamais ici.
  */
-export const plusProche: (brut: string, candidats: readonly CandidatValeur[]) => string | null = () => null
+export const rapprocher = (brut: string, candidats: readonly CandidatValeur[]): string | undefined => {
+  if (comparable(brut) === '') return undefined
+  for (const forme of [comparable, reduit]) {
+    const voulu = forme(brut)
+    const trouves = candidats.filter((c) => c.noms.some((n) => forme(n) === voulu))
+    if (trouves.length > 1) return undefined
+    if (trouves[0] !== undefined) return trouves[0].code
+  }
+  return undefined
+}
 
 /**
- * RG-COR-02, 03 : ouvre une correspondance `en_attente` (`occurrences: 1`) ; toute autre `en_attente` de la conversation passe `remplacee`
- * (une question à la fois). Le bouchon rend la correspondance telle quelle, sans toucher à la conversation.
+ * RG-COR-03, 04 : la valeur la plus proche d'une liste fixe. D'abord le candidat dont un nom (code, libellé, synonyme) apparaît **comme mot entier**
+ * dans la valeur (« très haute » → `haute`), sinon la plus petite distance d'édition, à égalité l'ordre de l'énumération. Jamais retenue seule :
+ * elle est proposée à l'utilisateur. `null` sans candidat.
+ */
+export const plusProche = (brut: string, candidats: readonly CandidatValeur[]): string | null => {
+  const voulu = comparable(brut)
+  if (candidats.length === 0 || voulu === '') return candidats[0]?.code ?? null
+  const entoure = ` ${voulu} `
+  for (const c of candidats) {
+    if (c.noms.some((n) => { const cn = comparable(n); return cn !== '' && entoure.includes(` ${cn} `) })) return c.code
+  }
+  let meilleur: { code: string; d: number } | undefined
+  for (const c of candidats) {
+    const d = Math.min(...c.noms.map((n) => distanceEdition(voulu, comparable(n))))
+    if (meilleur === undefined || d < meilleur.d) meilleur = { code: c.code, d }
+  }
+  return meilleur?.code ?? null
+}
+
+// --- Ouvrir la question ------------------------------------------------------------------------------------------------
+
+/**
+ * RG-COR-02, 03 : une correspondance `en_attente` (`occurrences: 1`), numérotée à la suite de la conversation. Pure : elle ne touche pas à la
+ * conversation ; `avecCorrespondance` la range et passe les autres questions en attente à `remplacee` (une seule question à la fois).
  */
 export const nouvelleCorrespondance = (
   entree: EntreeCorrespondance, conversation: Conversation, maintenant: Instant,
 ): CorrespondanceValeur => ({
-  ...entree, id: `COR-${String(conversation.correspondances.length + 1)}`, statut: 'en_attente', choix: null, creeLe: maintenant, occurrences: 1,
+  ...entree, id: `COR-${String(numeroSuivant(conversation))}`, statut: 'en_attente', choix: null, creeLe: maintenant, occurrences: 1,
 })
 
+/** La conversation avec la nouvelle question rangée ; toute autre question en attente passe `remplacee`. */
+export const avecCorrespondance = (conversation: Conversation, c: CorrespondanceValeur): Conversation => ({
+  ...conversation,
+  correspondances: [...conversation.correspondances.map((x) => (x.statut === 'en_attente' ? { ...x, statut: 'remplacee' as const } : x)), c],
+})
+
+const LIBELLE_MAX = 120
+
 /**
- * RG-COR-02, 05 : la création de la valeur est-elle offerte ? `sans_commande` (origines), `non_autorise` (rôle absent de la matrice, sans
- * journaliser un refus), `parametrage_non_modifiable`, `libelle_invalide`, sinon `{ possible: true, code, libelle }`. Le bouchon ne l'offre jamais.
+ * RG-COR-02, 05 : la création de la valeur est-elle offerte ? `sans_commande` (origines : aucune commande), `non_autorise` (le rôle n'est pas dans la
+ * matrice des droits de `creerPortefeuille` ; lue sans journaliser un refus : rien n'est tenté), `parametrage_non_modifiable` (pas d'écrivain),
+ * `libelle_invalide` (aucun code valide ou libellé trop long), sinon `{ possible: true, code, libelle }`. `pris` : les codes déjà au paramétrage.
  */
-export const creationOfferte: (
+export const creationOfferte = (
   deps: DepsChat, utilisateur: Utilisateur, parametre: 'portefeuilles' | 'origines', brut: string, pris: ReadonlySet<string>,
-) => NonNullable<CorrespondanceValeur['creation']> = () => ({ possible: false, raison: 'sans_commande', code: null, libelle: null })
+): NonNullable<CorrespondanceValeur['creation']> => {
+  const non = (raison: NonNullable<NonNullable<CorrespondanceValeur['creation']>['raison']>) => ({ possible: false, raison, code: null, libelle: null })
+  if (parametre !== 'portefeuilles') return non('sans_commande')
+  if (!(PERMISSIONS.creerPortefeuille as readonly string[]).some((r) => utilisateur.roles.some((x) => x === r))) return non('non_autorise')
+  if (deps.ecrivainPortefeuilles === undefined) return non('parametrage_non_modifiable')
+  const libelle = brut.trim().replaceAll(/\s+/g, ' ')
+  const code = codeDepuisLibelle(libelle, pris)
+  if (libelle === '' || libelle.length > LIBELLE_MAX || code === null) return non('libelle_invalide')
+  return { possible: true, raison: null, code, libelle }
+}
+
+// --- Retenir la réponse -------------------------------------------------------------------------------------------------
+
+const invalide = (): ErreurCommande => validation('reponse', 'correspondance_invalide')
 
 /**
- * RG-COR-04 : la réponse est un choix de l'utilisateur ; refusée (`correspondance_invalide`) si la correspondance n'est pas `en_attente`, si un
- * code `existante` n'est pas dans `existantes` ou si `creer` n'est pas possible. Bouchon : `non_implemente`.
+ * RG-COR-04 : la réponse est un choix de l'utilisateur. Refusée (`correspondance_invalide`) si la question n'est pas `en_attente`, si un code
+ * `existante` n'est pas dans `existantes`, si `creer` n'est pas offert (même forgé). `aucune` : la valeur est `refusee`.
  */
-export const retenirReponse: (c: CorrespondanceValeur, choix: ChoixCorrespondance) => Result<CorrespondanceValeur, ErreurCommande> =
-  () => err(validation('', 'non_implemente'))
+export const retenirReponse = (c: CorrespondanceValeur, choix: ChoixCorrespondance): Result<CorrespondanceValeur, ErreurCommande> => {
+  if (c.statut !== 'en_attente') return err(invalide())
+  switch (choix.genre) {
+    case 'existante': return c.existantes.includes(choix.code) ? ok({ ...c, statut: 'retenue', choix }) : err(invalide())
+    case 'creer': return c.creation?.possible === true ? ok({ ...c, statut: 'retenue', choix }) : err(invalide())
+    case 'aucune': return ok({ ...c, statut: 'refusee', choix })
+  }
+}
+
+/** La question posée par le **dernier message de l'assistant** (les messages d'outils sont sautés), si elle attend encore une réponse. */
+export const correspondancePosee = (conversation: Conversation): CorrespondanceValeur | undefined => {
+  for (let i = conversation.messages.length - 1; i >= 0; i--) {
+    const m = conversation.messages[i]
+    if (m === undefined || m.role === 'outils') continue
+    if (m.role !== 'assistant') return undefined
+    const bloc = m.blocs.find((b) => b.type === 'correspondance')
+    const c = bloc === undefined ? undefined : conversation.correspondances.find((x) => x.id === bloc.correspondance)
+    return c !== undefined && c.statut === 'en_attente' ? c : undefined
+  }
+  return undefined
+}
+
+const CREER_TAPE: ReadonlySet<string> = new Set(['creer', 'cree la', 'cree le', 'creez la', 'creez le', 'creer la valeur', 'cree la valeur', 'creer le', 'creer la'])
+const AUCUNE_TAPEE: ReadonlySet<string> = new Set(['aucune', 'aucun', 'ni l un ni l autre', 'laisse tel quel', 'ne change rien', 'ne rien changer', 'laisse comme ca'])
+const OUI_PROCHE: ReadonlySet<string> = new Set(['oui', 'c est bien ca', 'oui c est ca', 'c est ca'])
 
 /**
- * Réponse tapée reconnue par le **code** (liste fermée, message entier, seulement si le dernier message de l'assistant porte la question) ;
- * `undefined` sinon : le message part au modèle.
+ * Réponse tapée reconnue par le **code** : liste fermée, message entier comparé (`comparable`), et seulement si le dernier message de l'assistant
+ * porte la question (la conversation reçue ne contient pas encore le message tapé). Un nom ou libellé d'une valeur existante → `existante` (deux
+ * valeurs qui le portent : aucune réponse) ; « crée-le » et la phrase du bouton → `creer` (si offert) ; « oui » → la valeur proche d'une liste
+ * fixe ; « aucune »… → `aucune`. Sinon `undefined` : le message part au modèle et la question reste posée.
  */
-export const reponseTapee: (texte: string, conversation: Conversation, libelles: (champ: string, code: string) => string) => ReponseCorrespondance | undefined = () => undefined
+export const reponseTapee = (
+  texte: string, conversation: Conversation, libelles: (champ: string, code: string) => string,
+): ReponseCorrespondance | undefined => {
+  const c = correspondancePosee(conversation)
+  if (c === undefined) return undefined
+  const t = comparable(texte)
+  if (t === '') return undefined
+  const reponse = (choix: ChoixCorrespondance): ReponseCorrespondance => ({ correspondance: c.id, choix })
+  if (AUCUNE_TAPEE.has(t)) return reponse({ genre: 'aucune' })
+  if (c.creation?.possible === true && c.creation.libelle !== null && (CREER_TAPE.has(t) || t === comparable(`Créer le portefeuille ${c.creation.libelle}`))) return reponse({ genre: 'creer' })
+  if (c.proche !== null && (OUI_PROCHE.has(t) || t === comparable(`oui ${libelles(c.champ, c.proche)}`))) return reponse({ genre: 'existante', code: c.proche })
+  const trouvees = c.existantes.filter((code) => comparable(code) === t || comparable(libelles(c.champ, code)) === t)
+  return trouvees.length === 1 && trouvees[0] !== undefined ? reponse({ genre: 'existante', code: trouvees[0] }) : undefined
+}
+
+// --- Appliquer une réponse retenue ---------------------------------------------------------------------------------------
 
 /**
- * Applique une correspondance retenue (clé : type, champ, forme comparable du brut ; la plus récente l'emporte) : `{ code, prealable }` (retenue),
- * `'refusee'`, ou `undefined` (aucune correspondance retenue).
+ * Applique une correspondance retenue : clé = type, champ, forme comparable du brut ; la plus récente l'emporte. `{ code, prealable }` (retenue :
+ * `prealable` est la création de la valeur, nul pour une valeur existante), `'refusee'` (ne rien changer), ou `undefined` (aucune réponse retenue :
+ * la question reste à poser).
  */
-export const resoudreValeur: (
+export const resoudreValeur = (
   conversation: Conversation, cle: { readonly type: string; readonly champ: string; readonly brut: string },
-) => { code: string; prealable: PrealableSaisie | null } | 'refusee' | undefined = () => undefined
+): { code: string; prealable: PrealableSaisie | null } | 'refusee' | undefined => {
+  const voulu = comparable(cle.brut)
+  for (const c of conversation.correspondances.toReversed()) {
+    if (c.type !== cle.type || c.champ !== cle.champ || comparable(c.brut) !== voulu) continue
+    if (c.statut === 'refusee') return 'refusee'
+    if (c.statut !== 'retenue' || c.choix === null) continue
+    if (c.choix.genre === 'existante') return { code: c.choix.code, prealable: null }
+    if (c.choix.genre === 'creer' && c.creation?.possible === true && c.creation.code !== null && c.creation.libelle !== null) {
+      return { code: c.creation.code, prealable: { genre: 'creer_portefeuille', code: c.creation.code, libelle: c.creation.libelle, correspondance: c.id } }
+    }
+  }
+  return undefined
+}
 
-/** Résumé des correspondances de la conversation pour le bloc `contexte` du modèle (10 plus récentes, brut tronqué à 60 caractères) ; `null` si aucune. */
-export const resumeCorrespondances: (conversation: Conversation) => string | null = () => null
+/**
+ * Résumé des correspondances pour le bloc `contexte` du modèle : les dix plus récentes (les remplacées sont omises), brut cité et tronqué à
+ * 60 caractères, jamais la liste des valeurs existantes. Le brut et le libellé sont des données de l'utilisateur : citées par `JSON.stringify`
+ * (une seule ligne, guillemets échappés). `null` sans correspondance.
+ */
+export const resumeCorrespondances = (conversation: Conversation): string | null => {
+  const retenues = conversation.correspondances.filter((c) => c.statut !== 'remplacee').slice(-10)
+  if (retenues.length === 0) return null
+  const cite = (t: string): string => JSON.stringify(t.replaceAll(/\s+/g, ' ').trim().slice(0, 60))
+  const choix = (c: CorrespondanceValeur): string => {
+    if (c.statut === 'en_attente') return 'question posée à l\'utilisateur, sans réponse pour l\'instant (n\'en pose pas une autre)'
+    if (c.choix?.genre === 'creer') return `créer la valeur ${cite(c.creation?.libelle ?? c.brut)}${c.creation?.code === null || c.creation === null ? '' : ` (code ${c.creation.code})`}`
+    if (c.choix?.genre === 'existante') return `utiliser la valeur existante ${cite(c.choix.code)}`
+    return 'ne rien changer'
+  }
+  return [
+    'Valeurs que Cadre ne connaissait pas, déjà soumises à l\'utilisateur (rappelle l\'outil avec la valeur telle qu\'il l\'avait dite : le système applique son choix) :',
+    ...retenues.map((c) => `- ${cite(c.brut)} (${c.type}, ${c.champ}) : ${choix(c)}`),
+  ].join('\n')
+}

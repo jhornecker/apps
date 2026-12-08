@@ -1,6 +1,10 @@
-import { distanceEdition, err, NatureRun, DebutRun, ok, type AmbiguiteSaisie, type ChampSaisie, type Result, type SignalSaisie, type ValeurNormalisee } from '@cadre/domaine'
+import { distanceEdition, err, familleListe, NatureRun, DebutRun, ok, type AmbiguiteSaisie, type ChampSaisie, type FamilleListe, type Result, type SignalSaisie, type ValeurNormalisee } from '@cadre/domaine'
+import { rapprocher, type CandidatValeur } from '../correspondance.ts'
 import { AMBIGUITES, libelleValeur, synonymesDe } from '../modele/libelles-modele.ts'
+import { comparable } from './comparable.ts'
 import type { ValeurSaisie } from './valeur-saisie.ts'
+
+export { comparable }
 
 /**
  * Traduction **pure** du langage courant vers les valeurs de Cadre (UX-E13-L1, RG-MOD-04) : « 1 », « P1 », « haute » → `p1` ; « 500 k »,
@@ -9,7 +13,8 @@ import type { ValeurSaisie } from './valeur-saisie.ts'
  */
 
 export type RefusValeur =
-  | { readonly code: 'valeur_inconnue'; readonly proches: readonly string[] }
+  /** `famille` : la liste dont la valeur est inconnue (UX-E13-L2, RG-COR-01) ; `null` : pas une liste de premier niveau (un élément de sous-enveloppe, de run). */
+  | { readonly code: 'valeur_inconnue'; readonly proches: readonly string[]; readonly famille: FamilleListe | null }
   | { readonly code: 'montant_illisible' }
   | { readonly code: 'trimestre_illisible' }
   | { readonly code: 'valeur_invalide' }
@@ -29,26 +34,44 @@ export type OptionsNormalisation = {
 
 export type Normalisee = { readonly valeur: ValeurNormalisee; readonly infos: readonly SignalSaisie[] }
 
-/** Texte comparable : minuscules, sans accents, ponctuation et soulignés en espaces. */
-export const comparable = (texte: string): string =>
-  texte.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(/[^a-z0-9]+/g, ' ').trim()
+type Candidat = CandidatValeur
 
-type Candidat = { readonly code: string; readonly noms: readonly string[] }
+/** Un code retenu ; `rapprochee` : l'écriture n'était pas celle d'un nom connu mais sa voisine (pluriel), ce que la carte dit (RG-COR-07). */
+type Choisie = { readonly code: string; readonly rapprochee: boolean }
 
-const choisir = (brut: string, candidats: readonly Candidat[]): Result<string, RefusValeur> => {
+const choisirDetail = (brut: string, candidats: readonly Candidat[]): Result<Choisie, RefusValeur> => {
   const voulu = comparable(brut)
-  if (voulu === '') return err({ code: 'valeur_inconnue', proches: candidats.slice(0, 3).map((c) => c.code) })
+  if (voulu === '') return err({ code: 'valeur_inconnue', proches: candidats.slice(0, 3).map((c) => c.code), famille: null })
   const trouve = candidats.find((c) => c.noms.some((n) => comparable(n) === voulu))
-  if (trouve !== undefined) return ok(trouve.code)
+  if (trouve !== undefined) return ok({ code: trouve.code, rapprochee: false })
+  // Écriture voisine (RG-COR-07) : un seul candidat possible, sinon la valeur reste inconnue et le code pose la question.
+  const voisin = rapprocher(brut, candidats)
+  if (voisin !== undefined) return ok({ code: voisin, rapprochee: true })
   const proches = candidats
     .map((c) => ({ code: c.code, d: Math.min(...c.noms.map((n) => distanceEdition(voulu, comparable(n)))) }))
     .sort((a, b) => a.d - b.d || a.code.localeCompare(b.code))
     .slice(0, 3)
     .map((x) => x.code)
-  return err({ code: 'valeur_inconnue', proches })
+  return err({ code: 'valeur_inconnue', proches, famille: null })
 }
 
-const candidatsCodes = (cle: string, codes: readonly string[]): readonly Candidat[] => codes.map((code) => ({ code, noms: [code, libelleValeur(code), ...synonymesDe(cle, code)] }))
+const choisir = (brut: string, candidats: readonly Candidat[]): Result<string, RefusValeur> => {
+  const r = choisirDetail(brut, candidats)
+  return r.ok ? ok(r.valeur.code) : r
+}
+
+/** Choix d'une valeur de liste (premier niveau) : la famille de la liste est dite au refus, l'écriture voisine rapprochée est signalée. */
+const choisirListe = (champ: ChampSaisie, brut: string, candidats: readonly Candidat[]): Result<Normalisee, RefusValeur> => {
+  const r = choisirDetail(brut, candidats)
+  if (!r.ok) return r.erreur.code === 'valeur_inconnue' ? err({ ...r.erreur, famille: familleListe(champ) }) : r
+  const infos: SignalSaisie[] = r.valeur.rapprochee ? [{ code: 'valeur_rapprochee', parametres: { champ: champ.champ, brut: brut.trim().slice(0, 200), code: r.valeur.code } }] : []
+  return ok({ valeur: r.valeur.code, infos })
+}
+
+export const candidatsCodes = (cle: string, codes: readonly string[]): readonly Candidat[] => codes.map((code) => ({ code, noms: [code, libelleValeur(code), ...synonymesDe(cle, code)] }))
+
+/** Candidats d'une liste paramétrable (portefeuilles, origines) : le code et le libellé. */
+export const candidatsParametre = (valeurs: readonly { readonly code: string; readonly libelle: string }[]): readonly Candidat[] => valeurs.map((v) => ({ code: v.code, noms: [v.code, v.libelle] }))
 
 // --- Montants ---------------------------------------------------------------------------------------------------
 
@@ -216,18 +239,15 @@ export const normaliserValeur = (champ: ChampSaisie, brut: ValeurSaisie, opt: Op
         return simple([...new Set(codes)])
       }
       if (typeof brut !== 'string' && typeof brut !== 'number') return err({ code: 'valeur_invalide' })
-      const c = choisir(String(brut), candidatsCodes(champ.champ, champ.valeurs ?? []))
-      return c.ok ? simple(c.valeur) : c
+      return choisirListe(champ, String(brut), candidatsCodes(champ.champ, champ.valeurs ?? []))
     }
     case 'code_parametre': {
       if (typeof brut !== 'string') return err({ code: 'valeur_invalide' })
-      const c = choisir(brut, opt.valeursParametre.map((v) => ({ code: v.code, noms: [v.code, v.libelle] })))
-      return c.ok ? simple(c.valeur) : c
+      return choisirListe(champ, brut, candidatsParametre(opt.valeursParametre))
     }
     case 'statut': {
       if (typeof brut !== 'string') return err({ code: 'valeur_invalide' })
-      const c = choisir(brut, candidatsCodes('statut', opt.valeursStatut ?? []))
-      return c.ok ? simple(c.valeur) : c
+      return choisirListe(champ, brut, candidatsCodes('statut', opt.valeursStatut ?? []))
     }
     case 'nombre': {
       const n = entier(brut)
