@@ -21,7 +21,7 @@ export type FichierArbitrage = { readonly nom: string; readonly octets: Uint8Arr
  *   ne sortent que dans ce fichier, jamais dans une vue ;
  * - toute cellule texte qui commence par `=`, `+`, `-` ou `@` est préfixée (aucune injection de formule).
  *
- * Bouchon du contrat : après le droit et la validation de l'entrée (déjà posés), rend un classeur **vide** (zéro octet) au nom du fichier. Le back remplace ce
+ * Bouchon du contrat : après le droit, la validation de l'entrée et le contrôle propriétaire (déjà posés), rend un classeur **vide** (zéro octet) au nom du fichier. Le back remplace ce
  * corps ; en attendant, la route ne doit pas être exposée comme livrée.
  */
 export const telechargerArbitrage =
@@ -31,5 +31,8 @@ export const telechargerArbitrage =
     if (!acces.ok) return acces
     const lue = EntreeTelechargerArbitrage.safeParse(entree)
     if (!lue.success) return err(validation(lue.error.issues[0]?.path.join('.') ?? '', 'entree_invalide'))
+    // Propriétaire seulement : une conversation d'un autre utilisateur n'est jamais lue (introuvable, sans autre indice), comme `lireLignesMasse`.
+    const conversation = await deps.conversations?.lire(acces.valeur.id, lue.data.id)
+    if (conversation?.propositions.find((p) => p.id === lue.data.proposition) === undefined) return err({ code: 'objet_introuvable', id: lue.data.proposition })
     return ok({ nom: `${TEXTES_ARBITRAGE_FR.nomFichier}.xlsx`, octets: new Uint8Array(0) })
   }

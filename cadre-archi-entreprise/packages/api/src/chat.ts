@@ -1,4 +1,4 @@
-import { composerUseCases, ContextePageEntree, EntreeLignesMasse, LIMITES_CHAT, ReponseCorrespondance, type ConversationVue, type EvenementChat } from '@cadre/application'
+import { composerUseCases, ContextePageEntree, EntreeLignesMasse, EntreeTelechargerArbitrage, LIMITES_CHAT, ReponseCorrespondance, ReponseQuestion, type ConversationVue, type EvenementChat } from '@cadre/application'
 import { assainirChampsJournal, BilanMasse, BlocChat, ComptesMasse, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, IdTableau, Instant, LigneMasse, ModificationProposee, OrigineMasseVue, PropositionBase, QuestionTableau, ResumeConversation, SignalSaisie, ok } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -66,7 +66,7 @@ const SortieEtat = z.object({
   limites: z.object({ messageCaracteres: z.number(), messagesUtilisateur: z.number(), fichiers: z.number(), conversations: z.number() }),
 })
 
-const EntreeMessage = strict({ conversation: ConvId, texte: z.string().max(LIMITES_CHAT.messageCaracteres * 4), contexte: ContextePageEntree.optional(), reponse: ReponseCorrespondance.optional() })
+const EntreeMessage = strict({ conversation: ConvId, texte: z.string().max(LIMITES_CHAT.messageCaracteres * 4), contexte: ContextePageEntree.optional(), reponse: ReponseCorrespondance.optional(), reponseQuestion: ReponseQuestion.optional() })
 
 /** Ligne d'un événement du flux : type puis données JSON (jamais le contenu d'un outil, voir `EvenementChat`). */
 export const formaterEvenement = (e: EvenementChat): string => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`
@@ -82,6 +82,23 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
   lecture(serveur, deps, '/chat/conversations', strict({}), z.array(ResumeConversation), (c) => c.listerConversations())
   lecture(serveur, deps, '/chat/conversations/:id', strict({ id: ConvId }), SortieConversation, (c, e) => c.lireConversation(e))
   lecture(serveur, deps, '/chat/conversations/:id/propositions/:proposition/lignes', EntreeLignesMasse, SortiePageLignesMasse, (c, e) => c.lireLignesMasse(e))
+  // Fichier d'arbitrage d'une masse depuis une source (UX-E13-L5) : GET binaire, `attachment`, sa propre conversation seulement (introuvable sinon).
+  serveur.get('/chat/conversations/:id/propositions/:proposition/arbitrage.xlsx', async (req, reponse) => {
+    const lu = EntreeTelechargerArbitrage.safeParse(req.params)
+    if (!lu.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: lu.error.issues[0]?.path.join('.') ?? '', detail: 'invalide' } })
+    const r = await composerUseCases({ ...deps, identite: req.identite }).telechargerArbitrage(lu.data)
+    if (!r.ok) {
+      reponse.code(statutHttp(r.erreur))
+      console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'commande_refusee', route: '/chat/arbitrage', statut: reponse.statusCode, code: r.erreur.code })))
+      return reponse.send(corpsErreur(r.erreur))
+    }
+    return reponse
+      .header('content-disposition', `attachment; filename="${r.valeur.nom}"`)
+      .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .header('cache-control', 'no-store')
+      .header('x-content-type-options', 'nosniff')
+      .send(Buffer.from(r.valeur.octets))
+  })
   commande(
     serveur, deps, 'creerConversation', strict({}),
     z.object({ id: ConvId, titre: z.string(), creeLe: Instant, modifieLe: Instant }),
