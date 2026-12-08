@@ -1,6 +1,6 @@
 import {
   champSaisie, CibleSaisie, LotIniId, objetVisible, Proposition, STATUTS_LOT, TypeSaisie, typeDepuisId,
-  type ChangementNormalise, type Initiative, type LigneSaisie, type Objet, type Result,
+  type ChangementNormalise, type Initiative, type LigneSaisie, type Objet, type PrealableSaisie, type Result, type SignalSaisie,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { empreinteObjet } from '../commandes/empreinte.ts'
@@ -12,7 +12,9 @@ import { ValeurSaisie } from './modification/valeur-saisie.ts'
 import { lireParametre, visibiliteModele } from './modele/decrire-modele.ts'
 import { alertesSaisie } from './modification/alertes.ts'
 import { obstacleSaisie } from './modification/gardes.ts'
-import { normaliserValeur, type RefusValeur } from './modification/normaliser.ts'
+import { candidatsCodes, candidatsParametre, normaliserValeur, type Normalisee, type RefusValeur } from './modification/normaliser.ts'
+import { resoudreValeur } from './correspondance.ts'
+import { questionCorrespondance } from './question-correspondance.ts'
 import { estInchange, lignesSaisie, planifierSaisie, type CibleChargee } from './modification/planifier.ts'
 import type { OutilChat, SortieOutilChat } from './outils-chat.ts'
 
@@ -81,7 +83,9 @@ export const proposerModification: OutilChat = {
     const { cible } = chargee
     const vus = new Set<string>()
     const changements: ChangementNormalise[] = []
-    const infos = []
+    const infos: SignalSaisie[] = []
+    const prealables: PrealableSaisie[] = []
+    let ecartes = 0
     const initiative: Initiative | null = cible.objet.type === 'initiative' ? cible.objet : null
     for (const c of entree.changements) {
       const champ = champSaisie(cible.type, c.champ)
@@ -89,16 +93,42 @@ export const proposerModification: OutilChat = {
       if (vus.has(c.champ)) return erreur({ code: 'champ_en_double', champ: c.champ })
       vus.add(c.champ)
       const parametre = champ.parametre === null ? [] : await lireParametre({ ...deps, visibilite }, champ.parametre)
-      const normalisee = normaliserValeur(champ, c.valeur, {
+      const options = {
         valeursParametre: parametre,
         valeursStatut: champ.genre === 'statut' || champ.champ === 'statut' ? (cible.lot !== null ? [...STATUTS_LOT] : statutsAtteignablesPour(cible.objet, utilisateur)) : undefined,
         mode: entree.mode,
         sousEnveloppesExistantes: initiative !== null && initiative.sousEnveloppes.length > 0,
-      })
+      }
+      let normalisee: Result<Normalisee, RefusValeur> = normaliserValeur(champ, c.valeur, options)
+      const dit = typeof c.valeur === 'string' ? c.valeur : typeof c.valeur === 'number' ? String(c.valeur) : null
+      // Valeur inconnue d'une liste : jamais devinée, jamais rendue au modèle comme une erreur (RG-COR-02). Le choix déjà retenu par l'utilisateur
+      // s'applique ; sinon le code pose la question et arrête le tour.
+      if (!normalisee.ok && normalisee.erreur.code === 'valeur_inconnue' && normalisee.erreur.famille !== null && dit !== null && dit.trim() !== '') {
+        const { famille } = normalisee.erreur
+        const resolu = resoudreValeur(conversation, { type: cible.type, champ: c.champ, brut: dit })
+        if (resolu === 'refusee') {
+          ecartes++
+          infos.push({ code: 'valeur_ecartee', parametres: { champ: c.champ, brut: dit.trim().slice(0, 200) } })
+          continue
+        }
+        if (resolu === undefined) {
+          const candidats = champ.genre === 'code_parametre' ? candidatsParametre(parametre) : candidatsCodes(champ.genre === 'statut' ? 'statut' : champ.champ, champ.genre === 'statut' ? (options.valeursStatut ?? []) : (champ.valeurs ?? []))
+          return questionCorrespondance(ctx, { type: cible.type, champ: c.champ, brut: dit, famille, parametre: champ.parametre, candidats })
+        }
+        const creee = resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }]
+        normalisee = normaliserValeur(champ, resolu.code, { ...options, valeursParametre: [...parametre, ...creee] })
+        if (normalisee.ok && resolu.prealable !== null) {
+          if (!prealables.some((x) => x.code === resolu.prealable?.code)) prealables.push(resolu.prealable)
+          infos.push({ code: 'valeur_creee', parametres: { champ: c.champ, libelle: resolu.prealable.libelle } })
+        }
+      }
       if (!normalisee.ok) return refus(c.champ, normalisee.erreur)
       infos.push(...normalisee.valeur.infos)
       changements.push({ champ: c.champ, valeur: normalisee.valeur.valeur })
     }
+    if (prealables.length > 0) infos.push({ code: 'portefeuille_a_completer', parametres: {} })
+    // Toutes les valeurs ont été laissées telles quelles à la demande de l'utilisateur : rien à proposer.
+    if (changements.length === 0 && ecartes > 0) return erreur({ code: 'rien_a_modifier' })
     // Rien ne change : pas de proposition.
     const utiles = changements.filter((c) => {
       const champ = champSaisie(cible.type, c.champ)
@@ -120,7 +150,7 @@ export const proposerModification: OutilChat = {
     const titre = cible.lot?.titre ?? cible.objet.titre
     const candidate = {
       id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),
-      statut: 'en_attente' as const, fondeeSurDonnees: ctx.donneesLues, objets: [], synthese: [], resultat: [], erreur: null, collecte: null,
+      statut: 'en_attente' as const, fondeeSurDonnees: ctx.donneesLues, objets: [], synthese: [], resultat: [], erreur: null, collecte: null, prealables,
       modification: {
         cible: entree.objet, type: cible.type, titre, empreinte: empreinteObjet(chargee.objet), changements: utiles, lignes: [...lignes],
         alertes, infos: [...infos, ...infosCalcul].slice(0, 10), bilan: [],
@@ -138,7 +168,10 @@ export const proposerModification: OutilChat = {
           proposition: p.id, objet: { id: entree.objet, titre },
           lignes: lignes.map((l) => ({ champ: l.champ, avant: l.avant, apres: l.apres })),
           alertes: alertes.map((a) => a.code),
-          consigne: "La carte « avant → après » est affichée à l'utilisateur ; rien n'est modifié tant qu'il n'a pas confirmé. Résume en une phrase, termine par « Je confirme ? » et attends.",
+          ...(prealables.length === 0 ? {} : { valeurs_creees: prealables.map((x) => x.libelle) }),
+          consigne: prealables.length === 0
+            ? "La carte « avant → après » est affichée à l'utilisateur ; rien n'est modifié tant qu'il n'a pas confirmé. Résume en une phrase, termine par « Je confirme ? » et attends."
+            : "La carte « avant → après » est affichée à l'utilisateur ; rien n'est modifié tant qu'il n'a pas confirmé. Dis qu'à sa confirmation le système crée d'abord la ou les valeurs listées dans valeurs_creees (le reste de leur paramétrage est à compléter), puis modifie l'objet. Résume en une phrase (« Je crée le portefeuille X, puis je rattache INI-001. »), termine par « Je confirme ? » et attends.",
         },
       }),
       erreur: false,

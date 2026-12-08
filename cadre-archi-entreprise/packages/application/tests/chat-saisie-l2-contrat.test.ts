@@ -1,18 +1,13 @@
-import { Conversation, CorrespondanceValeur, Proposition } from '@cadre/domaine'
+import { CorrespondanceValeur, Proposition } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import {
-  AleatoireFixe, AssistantFactice, composerUseCases, creationOfferte, DepotConversationsMemoire, LIMITES_CHAT, nouvelleCorrespondance, plusProche, rapprocher, ReponseCorrespondance,
-  reponseTapee, resoudreValeur, resumeCorrespondances, retenirReponse, vueProposition,
-} from '../src/index.ts'
+import { AleatoireFixe, AssistantFactice, composerUseCases, DepotConversationsMemoire, LIMITES_CHAT, ReponseCorrespondance, vueProposition } from '../src/index.ts'
 import { monde } from './outils.ts'
 
-// UX-E13-L2, commit de contrat : schémas, vue, bouchons. Le comportement complet (RG-COR, RG-CRE) est testé par les branches back et front.
+// UX-E13-L2, commit de contrat : schémas et vue. Le comportement (RG-COR, RG-CRE) est testé par `chat-correspondance.test.ts`, `chat-proposition-*.test.ts`.
 
 const T = '2026-12-08T10:00:00.000Z'
 const EXPIRE = '2026-12-08T10:30:00.000Z'
 const JETON = 'a'.repeat(48)
-const base = { id: 'CNV-0123456789ab', proprietaire: 'a.durand', titre: 'Essai', creeLe: T, modifieLe: T, enCours: null, messages: [], fichiers: [] }
-const conversation = Conversation.parse(base)
 const correspondance = CorrespondanceValeur.parse({
   id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', proche: null, existantes: ['finance'],
   creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: T,
@@ -66,32 +61,10 @@ describe('vue d\'une création proposée', () => {
   })
 })
 
-describe('correspondance.ts : schéma et bouchons (corps au back)', () => {
+describe('correspondance.ts : schéma de la réponse', () => {
   it('ReponseCorrespondance : stricte, COR-n et un choix', () => {
     expect(ReponseCorrespondance.safeParse({ correspondance: 'COR-1', choix: { genre: 'creer' } }).success).toBe(true)
     expect(ReponseCorrespondance.safeParse({ correspondance: 'x', choix: { genre: 'creer' } }).success).toBe(false)
     expect(ReponseCorrespondance.safeParse({ correspondance: 'COR-1', choix: { genre: 'creer' }, extra: 1 }).success).toBe(false)
-  })
-  it('les bouchons ne rapprochent ni ne devinent rien', () => {
-    expect(rapprocher('finances', [{ code: 'finance', noms: ['Finance'] }])).toBeUndefined()
-    expect(plusProche('très haute', [{ code: 'haute', noms: ['Haute'] }])).toBeNull()
-    expect(reponseTapee('crée-le', conversation, (_c, code) => code)).toBeUndefined()
-    expect(resoudreValeur(conversation, { type: 'initiative', champ: 'portefeuille', brut: 'Digital' })).toBeUndefined()
-    expect(resumeCorrespondances(conversation)).toBeNull()
-  })
-  it('retenirReponse : non implémenté au contrat', () => {
-    expect(retenirReponse(correspondance, { genre: 'creer' })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'non_implemente' } })
-  })
-  it('nouvelleCorrespondance rend une correspondance valide, en attente, une occurrence', () => {
-    const entree = { type: correspondance.type, champ: correspondance.champ, brut: correspondance.brut, famille: correspondance.famille, parametre: correspondance.parametre, proche: null, existantes: correspondance.existantes, creation: correspondance.creation }
-    const n = nouvelleCorrespondance(entree, conversation, T)
-    expect(CorrespondanceValeur.safeParse(n).success).toBe(true)
-    expect(n).toMatchObject({ statut: 'en_attente', occurrences: 1, choix: null })
-  })
-  it('creationOfferte : valeur de la forme attendue (jamais offerte au contrat)', () => {
-    const m = monde(['architecte'])
-    const offerte = creationOfferte(m.deps, { id: 'a.durand', roles: ['architecte'] }, 'portefeuilles', 'Digital', new Set())
-    expect(offerte).toMatchObject({ possible: false })
-    expect(CorrespondanceValeur.shape.creation.safeParse(offerte).success).toBe(true)
   })
 })

@@ -144,3 +144,9 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 - Aucune migration. La note d'écriture (fichier compagnon `.note.yaml`) gagne deux clés **facultatives**, **omises tant qu'elles sont nulles** : `canal` (`assistant`) et `saisie` (repère `<conversation>.<PRO-n>` de la proposition confirmée). Une note d'avant se relit sans changement (`canal` et `saisie` nuls). Posées par le code à chaque écriture d'une saisie confirmée (modification : chaque commande ; création : la version qui suit la création) ; l'auteur reste l'utilisateur.
 - Les conversations et leurs propositions (dont `modification`) restent hors du référentiel et hors de l'export.
+
+## Valeurs sans correspondance et création alignée (UX-E13-L2)
+
+- Aucune migration. Les correspondances, les préalables et la carte de création vivent dans la conversation (hors référentiel, hors export) : une conversation d'avant se relit (`correspondances: []`, `prealables: []`, `creation: null`). Une correspondance n'écrit **rien** dans le référentiel ni dans le paramétrage.
+- Un portefeuille créé par l'assistant l'est, à la confirmation, par `creerPortefeuille` dans `parametrage/portefeuilles.yaml`, comme à la main (le paramétrage n'a pas d'historique de version) ; aucune origine ne se crée par le chat. Les objets créés et complétés (priorité, démarrage) portent la note `canal: assistant` et le repère de la saisie dans chacune de leurs versions.
+
