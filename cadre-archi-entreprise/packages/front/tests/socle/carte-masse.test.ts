@@ -268,3 +268,26 @@ describe('accessibilité', () => {
     w.unmount()
   })
 })
+
+describe('affichage servi par le serveur (au-delà du seuil du porteur)', () => {
+  const resume = (p: typeof f.enAttente): typeof f.enAttente => (p.masse === null ? p : { ...p, masse: { ...p.masse, affichage: 'resume' } })
+  it('« resume » : phrase des comptes, « Oui » et « Corriger » visibles, tableau replié sous « Voir le détail »', () => {
+    const w = monter(resume(f.enAttente))
+    expect(w.find('.total').exists()).toBe(true)
+    expect(bouton(w, 'Corriger')).toBeDefined()
+    const d = w.find('details.detail')
+    expect(d.exists()).toBe(true)
+    expect(d.attributes('open')).toBeUndefined()
+    expect(d.find('summary').text()).toBe('Voir le détail')
+    expect(d.find('table, [role=table], tbody').exists()).toBe(true)
+    w.unmount()
+  })
+  it('« complet » ou absent : le tableau est à découvert', () => {
+    for (const a of [undefined, 'complet' as const]) {
+      const p = f.enAttente.masse === null ? f.enAttente : { ...f.enAttente, masse: { ...f.enAttente.masse, affichage: a } }
+      const w = monter(p)
+      expect(w.find('details.detail').exists()).toBe(false)
+      w.unmount()
+    }
+  })
+})

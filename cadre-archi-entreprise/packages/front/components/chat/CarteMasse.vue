@@ -79,8 +79,18 @@ onMounted(() => {
     >
       {{ texteTotal(m, f) }}
     </p>
+    <details
+      v-if="phase !== 'close' && m.affichage === 'resume'"
+      class="detail"
+    >
+      <summary>{{ t('chat.masse.voir_detail') }}</summary>
+      <TableauMasse
+        :conversation="conversation"
+        :proposition="proposition"
+      />
+    </details>
     <TableauMasse
-      v-if="phase !== 'close'"
+      v-else-if="phase !== 'close'"
       :conversation="conversation"
       :proposition="proposition"
     />
@@ -102,6 +112,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.detail > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; padding: 0.25rem 0; }
+.detail[open] > summary { margin-bottom: 0.5rem; }
 .masse { margin-top: 0.55rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; gap: 0.55rem; min-width: 0; }
 .masse.executee { border-color: color-mix(in srgb, var(--statut-conforme) 55%, var(--bordure)); }
 .masse.echec { border-color: color-mix(in srgb, var(--statut-ecart) 50%, var(--bordure)); }

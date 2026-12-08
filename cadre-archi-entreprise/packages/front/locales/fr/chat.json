@@ -499,6 +499,7 @@
     }
   },
   "masse": {
+    "voir_detail": "Voir le détail",
     "titre": "Mise à jour en masse",
     "etat": {
       "en_attente": "En attente de votre « oui »",

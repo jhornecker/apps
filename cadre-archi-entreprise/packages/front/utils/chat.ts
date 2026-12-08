@@ -209,6 +209,8 @@ export type MasseVueApi = {
   lignes: readonly LigneMasseApi[]
   pages: number
   effectifs: EffectifsMasseApi
+  /** Choix du serveur au-delà de son seuil (20 lignes, décision du porteur) : `resume` replie le tableau. Absent = `complet`. Le front ne compare aucun nombre. */
+  affichage?: 'resume' | 'complet'
 }
 
 /** Une page de lignes (`GET /chat/conversations/:id/propositions/:proposition/lignes?page=&issue=`). `total` : lignes du filtre ; `pages` : 1 au moins. */
