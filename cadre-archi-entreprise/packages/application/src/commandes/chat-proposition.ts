@@ -5,6 +5,7 @@ import { construireProposition } from '../chat/outils-creation.ts'
 import { chargerCible } from '../chat/outils-modification.ts'
 import { executerEtapes } from '../chat/modification/executer.ts'
 import { planifierSaisie } from '../chat/modification/planifier.ts'
+import { executerPrealables } from '../chat/modification/prealables.ts'
 import { empreinteObjet } from './empreinte.ts'
 import { executerCollecte, resultatCollecte, syntheseCollecte } from '../chat/collecte.ts'
 import { vueProposition, type PropositionVue } from '../requetes/chat.ts'
@@ -144,9 +145,9 @@ export const prendreProposition = async (
 }
 
 /** Journal d'exploitation d'une confirmation : des faits, jamais un texte ni une valeur (RG-ASS, sécurité). */
-export const journaliserConfirmation = (deps: DepsChat, canal: 'bouton' | 'saisie', statut: string, etapes: number): void => {
+export const journaliserConfirmation = (deps: DepsChat, canal: 'bouton' | 'saisie', statut: string, etapes: number, prealables = 0): void => {
   try {
-    deps.diagnostic?.({ evenement: 'chat_confirmation', canal, statut, etapes })
+    deps.diagnostic?.({ evenement: 'chat_confirmation', canal, statut, etapes, prealables })
   } catch {
     // Le diagnostic ne coupe jamais une confirmation.
   }
@@ -164,7 +165,6 @@ export const repereSaisie = (conversation: string, proposition: string): RepereS
 export const confirmerProposition =
   (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasCreation & CasSaisie, prealables: CasPrealables) =>
   async (entree: { conversation: string; proposition: string; jeton: string; canal?: 'bouton' | 'saisie' }): Promise<Result<PropositionVue, ErreurCommande>> => {
-    void prealables // Contrat L2 : les préalables s'exécutent avant la création (corps au back).
     const acces = autoriser(deps, 'confirmerProposition', entree.conversation)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur.id
@@ -172,6 +172,19 @@ export const confirmerProposition =
     if (!prise.ok) return prise
     const { id, proposition: p } = prise.valeur
     if (p.collecte !== null) return confirmerCollecte(deps, utilisateur, id, prise.valeur.conversation, p)
+    // Préalables d'abord (portefeuille à créer, avec les droits de l'utilisateur) : un échec n'écrit aucun objet.
+    const prealablesFaits = await executerPrealables(prealables, p.prealables)
+    if (prealablesFaits.erreur !== null) {
+      const erreurPrealable = prealablesFaits.erreur
+      const r3 = await majConversation(deps, utilisateur, id, (c) => {
+        const courante = trouver(c, p.id) ?? p
+        return ok(remplacer(c, { ...courante, statut: 'echec', resultat: [], erreur: erreurPrealable, creation: courante.creation === null ? null : { ...courante.creation, bilan: prealablesFaits.bilan } }))
+      })
+      if (!r3.ok) return r3
+      journaliserConfirmation(deps, entree.canal ?? 'bouton', 'echec', 0, prealablesFaits.bilan.length)
+      const ratee = trouver(r3.valeur, p.id)
+      return ratee === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(ratee))
+    }
     const fait = await executer(deps, casTraces, repereSaisie(id, p.id), utilisateur, prise.valeur.conversation, p)
     const avertissementsDe = (cle: string): { code: string }[] => (fait.avertissements.get(cle) ?? []).map((code) => ({ code }))
     const r2 = await majConversation(deps, utilisateur, id, (c) => {
@@ -181,7 +194,7 @@ export const confirmerProposition =
     })
     if (!r2.ok) return r2
     const finale = trouver(r2.valeur, p.id)
-    journaliserConfirmation(deps, entree.canal ?? 'bouton', fait.erreur === null ? 'executee' : 'echec', fait.resultat.length)
+    journaliserConfirmation(deps, entree.canal ?? 'bouton', fait.erreur === null ? 'executee' : 'echec', fait.resultat.length, prealablesFaits.bilan.length)
     return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
   }
 
@@ -194,7 +207,6 @@ export const confirmerProposition =
 export const confirmerModification =
   (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasSaisie, prealables: CasPrealables) =>
   async (entree: { conversation: string; proposition: string; jeton: string; canal?: 'bouton' | 'saisie' }): Promise<Result<PropositionVue, ErreurCommande>> => {
-    void prealables // Contrat L2 : les préalables s'exécutent avant les commandes de la saisie (corps au back).
     const acces = autoriser(deps, 'confirmerModification', entree.conversation)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur.id
@@ -205,14 +217,23 @@ export const confirmerModification =
     if (m === null) return err(validation('proposition', 'proposition_incoherente'))
     let bilan: BilanEtape[] = []
     let erreur: Proposition['erreur'] = null
+    let nbPrealables = 0
     const chargee = await chargerCible(deps, m.cible)
     if (typeof chargee === 'string') erreur = { code: 'objet_introuvable' }
     else if (empreinteObjet(chargee.objet) !== m.empreinte) erreur = { code: 'conflit_modification' }
     else {
       const etapes = planifierSaisie(chargee.cible, m.changements)
-      const fait = await executerEtapes(deps, casTraces, repereSaisie(id, p.id), chargee.objet.id, etapes)
-      bilan = fait.bilan
-      erreur = fait.erreur === null ? null : { code: fait.erreur.code, ...(fait.erreur.chemin === undefined ? {} : { chemin: fait.erreur.chemin }), ...(fait.erreur.detail === undefined ? {} : { detail: fait.erreur.detail }) }
+      // Préalables avant les commandes : un échec laisse toutes les étapes `non_tentee` et n'écrit rien d'autre.
+      const avant = await executerPrealables(prealables, p.prealables)
+      nbPrealables = avant.bilan.length
+      if (avant.erreur !== null) {
+        bilan = [...avant.bilan, ...etapes.map((e) => ({ commande: e.commande, statut: 'non_tentee' as const, erreur: null }))]
+        erreur = avant.erreur
+      } else {
+        const fait = await executerEtapes(deps, casTraces, repereSaisie(id, p.id), chargee.objet.id, etapes)
+        bilan = [...avant.bilan, ...fait.bilan]
+        erreur = fait.erreur
+      }
     }
     const r2 = await majConversation(deps, utilisateur, id, (c) => {
       const courante = trouver(c, p.id) ?? p
@@ -220,7 +241,7 @@ export const confirmerModification =
     })
     if (!r2.ok) return r2
     const finale = trouver(r2.valeur, p.id)
-    journaliserConfirmation(deps, entree.canal ?? 'bouton', erreur === null ? 'executee' : 'echec', bilan.length)
+    journaliserConfirmation(deps, entree.canal ?? 'bouton', erreur === null ? 'executee' : 'echec', bilan.length - nbPrealables, nbPrealables)
     return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
   }
 
