@@ -126,6 +126,8 @@ export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
       return estChaine(e['question']) && Array.isArray(e['choix']) ? { type: 'question', question: e['question'], choix: e['choix'].filter(estChaine) } : undefined
     case 'proposition':
       return estChaine(e['proposition']) ? { type: 'proposition', proposition: e['proposition'] } : undefined
+    case 'resultat':
+      return estChaine(e['proposition']) ? { type: 'resultat', proposition: e['proposition'] } : undefined
     case 'fin':
       return { type: 'fin', degrade: e['degrade'] === true }
     case 'erreur':

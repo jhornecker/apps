@@ -20,6 +20,12 @@ const { t, d } = useI18n()
 const f = useFormatHistorique()
 const cle = (code: string): string => props.libelleCle?.(code) ?? code
 const champ = (c: { champ: string; cle: string | null }): string => (c.cle === null ? f.champ(c.champ) : `${f.champ(c.champ)} · ${cle(c.cle)}`)
+/** « Saisie de a.durand, via l'assistant » (UX-E13-F03), suivie du repère de la saisie (`PRO-2`) : l'écriture est celle de l'utilisateur, faite par le canal de l'assistant. */
+const saisie = (auteur: string, repere: string | null): string => {
+  const texte = t('historique.saisie_canal', { saisie: t('historique.saisie_de', { auteur }), canal: t('historique.canal.assistant') })
+  const proposition = repere?.split('.').at(-1)
+  return proposition === undefined || proposition === '' ? texte : `${texte} ${t('budget.symbole.point')} ${t('historique.repere', { repere: proposition })}`
+}
 /** Instant de l'écriture, date et heure selon la langue (format nommé `heure`). */
 const quand = (instant: string): string => d(new Date(instant), 'heure')
 </script>
@@ -47,6 +53,11 @@ const quand = (instant: string): string => d(new Date(instant), 'heure')
           :libelle="t('fiche.historique.hors_application')"
           couleur="attente"
         />
+        <span
+          v-if="e.note?.canal === 'assistant'"
+          class="canal"
+          data-testid="canal-assistant"
+        >{{ saisie(e.auteur, e.note.saisie) }}</span>
         <span
           v-if="e.note !== null"
           class="source"
@@ -91,6 +102,7 @@ const quand = (instant: string): string => d(new Date(instant), 'heure')
 .versions > li { display: grid; gap: 0.4rem; padding: 0.75rem 0; border-bottom: 1px solid var(--bordure); }
 .entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .quand { font-weight: 600; }
+.canal { font-size: 0.8125rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--couleur-accent) 45%, var(--bordure)); background: var(--surface-douce); }
 .source { color: var(--texte-secondaire); font-size: 0.875rem; }
 .changements { list-style: none; margin: 0; padding: 0 0 0 0.5rem; display: grid; gap: 0.25rem; }
 .changements li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }

@@ -220,7 +220,8 @@
     "liste": "Liste {rubrique} · {nombre} affichée | Liste {rubrique} · {nombre} affichées",
     "filtres": "{n} filtre | {n} filtres",
     "campagne": "Campagne {campagne}",
-    "aucun": "Aucun objet ouvert : nommez l'objet dans votre demande."
+    "aucun": "Aucun objet ouvert : nommez l'objet dans votre demande.",
+    "utilise": "Contexte utilisé :"
   },
   "modification": {
     "titre": "Modification proposée",
@@ -274,6 +275,7 @@
   },
   "champ": {
     "corps": "Description",
+    "coutTotalDemande": "Coût total demandé",
     "demarrage": "Démarrage",
     "effetLevier": "Effet de levier",
     "equipe": "Équipe",
