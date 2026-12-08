@@ -46,7 +46,8 @@
     "poser_question": "question",
     "proposer_modification": "préparation de la modification",
     "remplir_depuis_source": "lecture de la source",
-    "proposer_masse": "préparation de la mise à jour en masse"
+    "proposer_masse": "préparation de la mise à jour en masse",
+    "preparer_masse_source": "lecture du tableau"
   },
   "coupee": "Réponse coupée par la limite de longueur : demandez à l'assistant de poursuivre.",
   "saisie": "Votre message à l'assistant",
@@ -117,7 +118,56 @@
   "question": {
     "titre": "L'assistant demande une précision",
     "autre": "Répondre autrement : écrivez votre réponse ci-dessous.",
-    "repondue": "Répondu"
+    "repondue": "Répondu",
+    "colonne": {
+      "unite_contradictoire": "La colonne « {entete} » est-elle en euros ou en milliers d'euros ?",
+      "jour_mois_indecidable": "« {brut} » : jour puis mois, ou mois puis jour ?",
+      "sous_enveloppes_a_preciser": "La colonne « {entete} » : ajouter aux sous-enveloppes existantes ou les remplacer ?",
+      "entete_incertain": "La colonne « {entete} » correspond-elle bien au champ « {champ} » ?",
+      "type_a_confirmer": "Ce tableau parle-t-il bien d'initiatives ?"
+    },
+    "refus_colonne": {
+      "champ_inconnu": "« {entete} » ne correspond à aucun champ modifiable.",
+      "champ_en_double": "« {entete} » vise un champ déjà pris par une autre colonne.",
+      "trop_de_champs": "« {entete} » dépasse le nombre de champs mis à jour d'un coup.",
+      "valeurs_illisibles": "« {entete} » contient trop de valeurs illisibles.",
+      "colonne_sensible": "« {entete} » ressemble à une donnée personnelle : elle n'est pas utilisée.",
+      "colonne_masquee": "« {entete} » est masquée dans le classeur : elle n'est pas utilisée.",
+      "sans_champ": "« {entete} » ne correspond à rien dans Cadre.",
+      "trop_de_colonnes_douteuses": "« {entete} » est incertaine, et il y en a trop pour poser des questions."
+    },
+    "probleme": {
+      "nom_ambigu": "Ligne {ligne} « {brut} » : quelle initiative ?",
+      "nom_proche": "Ligne {ligne} « {brut} » : est-ce bien celle-ci ?",
+      "id_nom_incoherents": "Ligne {ligne} : l'identifiant et le nom ne désignent pas le même objet. Lequel garder ?",
+      "valeur_illisible": "Ligne {ligne}, champ « {champ} » : « {brut} » n'est pas lisible. Que faire ?",
+      "double_dans_source": "Ligne {ligne} « {brut} » : cet objet figure deux fois. Quelle ligne garder ?"
+    },
+    "choix": {
+      "euros": "Euros",
+      "milliers_euros": "Milliers d'euros",
+      "millions_euros": "Millions d'euros",
+      "ne_pas_utiliser": "Ne pas utiliser cette colonne",
+      "jour_mois": "Jour puis mois",
+      "mois_jour": "Mois puis jour",
+      "ajouter": "Ajouter",
+      "remplacer": "Remplacer",
+      "oui": "Oui",
+      "non": "Non",
+      "ignorer_ligne": "Ignorer la ligne",
+      "ignorer_champ": "Ignorer ce champ",
+      "ignorer": "Ignorer"
+    },
+    "refus_source": {
+      "types_melanges": "Le tableau parle de plusieurs types d'objets : une mise à jour ne porte que sur un type à la fois.",
+      "source_illisible": "Le tableau n'a pas pu être lu.",
+      "source_vide": "Le tableau ne contient aucune ligne.",
+      "trop_de_lignes": "Le tableau compte {nombre} lignes ; le plafond est de {plafond}.",
+      "aucune_colonne_utilisable": "Aucune colonne du tableau ne peut être utilisée.",
+      "type_inconnu": "Le type d'objet du tableau n'a pas pu être déterminé : dites-le dans votre message.",
+      "en_tetes_introuvables": "Aucune ligne d'en-têtes n'a été trouvée dans les premières lignes.",
+      "trop_de_lectures": "Trop de tableaux lus dans cette conversation : ouvrez-en une nouvelle."
+    }
   },
   "synthese": {
     "titre": "Synthèse avant création",
@@ -590,6 +640,23 @@
     "pagination": "Pagination des lignes",
     "chargement": "Chargement des lignes…",
     "lecture_echec": "Les lignes n'ont pas pu être lues. Réessayez.",
-    "progression_nom": "Progression de la mise à jour"
-  }
+    "progression_nom": "Progression de la mise à jour",
+    "source": {
+      "resume": "{lues} lignes lues : {sures} à appliquer, {arbitrer} à arbitrer, {nonModifiables} non modifiables, {sansCorrespondance} sans objet dans Cadre.",
+      "resume_fichier": "{lues} lignes lues : {sures} à appliquer, {arbitrer} à arbitrer dans le fichier, {nonModifiables} non modifiables, {sansCorrespondance} sans objet dans Cadre.",
+      "oui_appliquer": "Oui, appliquer les {n} lignes",
+      "a_arbitrer": "{n} ligne à arbitrer | {n} lignes à arbitrer",
+      "telecharger": "Télécharger le fichier à modifier ({n} lignes)",
+      "non_arbitrees": "{n} ligne non arbitrée, laissée de côté | {n} lignes non arbitrées, laissées de côté",
+      "depuis_arbitrage": "Fichier arbitré reconnu : aucune question.",
+      "detail": "Voir le détail",
+      "colonnes_utilisees": "{n} colonne utilisée | {n} colonnes utilisées",
+      "colonnes_incertaines_ignorees": "{n} colonne non utilisée, car incertaine | {n} colonnes non utilisées, car incertaines",
+      "lignes_non_modifiables": "Lignes non modifiables",
+      "colonne_refusee": "Colonne « {entete} » non utilisée",
+      "feuille": "Feuille « {feuille} » du fichier « {nom} »"
+    }
+  },
+  "saisie_deposer_fichier": "Déposer comme fichier",
+  "saisie_tableau_masque": "Tableau lu par Cadre, non transmis à l'assistant."
 }
