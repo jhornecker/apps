@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { base64 } from '~/utils/base64'
 import {
   creerAnalyseurSse, ecrireEtatPanneau, lireEtatPanneau,
-  type BlocChat, type ChoixCorrespondanceApi, type ContextePageApi, type ConversationVueApi, type EtatChatApi, type EvenementFlux, type MessageVueApi, type PropositionVueApi, type ResumeConversationApi,
+  type BlocChat, type ChoixCorrespondanceApi, type ContextePageApi, type ReponseQuestionApi, type ConversationVueApi, type EtatChatApi, type EvenementFlux, type MessageVueApi, type PropositionVueApi, type ResumeConversationApi,
 } from '~/utils/chat'
 
 /** Ce dont la session a besoin : lecture, écriture JSON, écriture en flux (SSE) et stockage du navigateur. Injectés : testable sans Nuxt. */
@@ -28,8 +28,15 @@ const CODES_CONNUS = new Set([
   'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai', 'conflit_modification', 'correspondance_invalide', 'creation_non_modifiable', 'masse_interrompue', 'masse_arretee', 'segment_incertain', 'segment_trop_grand',
 ])
 
+/** Refus d'une source tableau (UX-E13-L5) : le texte est `chat.question.refus_source.<code>` (les nombres du refus viennent en `parametres`). */
+export const CODES_REFUS_SOURCE = [
+  'types_melanges', 'source_illisible', 'source_vide', 'trop_de_lignes', 'aucune_colonne_utilisable', 'type_inconnu', 'en_tetes_introuvables', 'trop_de_lectures',
+] as const
+const REFUS_SOURCE = new Set<string>(CODES_REFUS_SOURCE)
+
 /** Clé de traduction d'un code d'erreur du serveur ou du flux (`assistant_erreur_http_401` devient `assistant_erreur`). */
 export const cleErreurChat = (code: string): string => {
+  if (REFUS_SOURCE.has(code)) return `chat.question.refus_source.${code}`
   const base = code.startsWith('assistant_erreur') ? 'assistant_erreur' : code
   return `chat.erreur.${CODES_CONNUS.has(base) ? base : 'inconnue'}`
 }
@@ -240,8 +247,9 @@ export const creerSessionChat = (outils: OutilsChat) => {
     } else if (e.type === 'texte') {
       locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: e.fragment, outils: [...vus], blocs: [], coupee: false }]
       vus.length = 0
-    } else if (e.type === 'question' || e.type === 'action' || e.type === 'proposition' || e.type === 'resultat' || e.type === 'correspondance') {
+    } else if (e.type === 'question' || e.type === 'question_tableau' || e.type === 'action' || e.type === 'proposition' || e.type === 'resultat' || e.type === 'correspondance') {
       const bloc: BlocChat = e.type === 'question' ? { type: 'question', question: e.question, choix: e.choix, ...(e.extrait === undefined ? {} : { extrait: e.extrait }), ...(e.groupes === undefined ? {} : { groupes: e.groupes }) }
+        : e.type === 'question_tableau' ? { type: 'question_tableau', lecture: e.lecture, question: e.question }
         : e.type === 'action' ? { type: 'action', code: e.code, objet: e.objet }
         : e.type === 'correspondance' ? { type: 'correspondance', correspondance: e.correspondance } : { type: e.type, proposition: e.proposition }
       const dernier = locaux.value.at(-1)
@@ -254,7 +262,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     else if (e.type === 'fin') degrade.value = e.degrade
   }
 
-  const envoyer = async (texte: string, reponse?: { correspondance: string; choix: ChoixCorrespondanceApi }): Promise<void> => {
+  const envoyer = async (texte: string, reponse?: { correspondance: string; choix: ChoixCorrespondanceApi }, reponseQuestion?: ReponseQuestionApi): Promise<void> => {
     const t = texte.trim()
     if (t === '' || enCours.value || !actif.value) return
     erreur.value = null
@@ -268,7 +276,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     controleur = new AbortController()
     const vus: string[] = []
     try {
-      const r = await outils.flux('chat/messages', { conversation: conversation.id, texte: t, contexte: outils.contexte?.() ?? { page: 'autre' }, ...(reponse === undefined ? {} : { reponse }) }, controleur.signal)
+      const r = await outils.flux('chat/messages', { conversation: conversation.id, texte: t, contexte: outils.contexte?.() ?? { page: 'autre' }, ...(reponse === undefined ? {} : { reponse }), ...(reponseQuestion === undefined ? {} : { reponseQuestion }) }, controleur.signal)
       if (!r.ok) {
         erreur.value = await codeDeReponse(r)
         locaux.value = []
@@ -302,6 +310,9 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   /** Réponse cliquée à une question de correspondance : le serveur reçoit le choix (`reponse`), le fil montre `texte` ; le front n'interprète jamais un texte tapé. */
   const repondre = (correspondance: string, choix: ChoixCorrespondanceApi, texte: string): Promise<void> => envoyer(texte, { correspondance, choix })
+
+  /** Réponse cliquée à une question directe sur un tableau (UX-E13-L5) : le serveur reçoit `reponseQuestion` (une clé qu'il a posée), le fil montre `texte`. */
+  const repondreQuestion = (reponse: ReponseQuestionApi, texte: string): Promise<void> => envoyer(texte, undefined, reponse)
 
   const annuler = (): void => controleur?.abort()
 
@@ -400,7 +411,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
   return {
     etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, parametresErreur, degrade, chargement,
     deposant, deposer, occupees, confirmer, confirmerModification, confirmerMasse, reprendreMasse, arreterMasse, annulerProposition,
-    brouillon, preparee, demandeFocus, preparer, initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, annuler, recharger, reprendre, listerConversations,
+    brouillon, preparee, demandeFocus, preparer, initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, repondreQuestion, annuler, recharger, reprendre, listerConversations,
   }
 }
 

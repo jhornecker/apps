@@ -142,7 +142,9 @@ onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche
           :desactive="nonConfigure"
           :occupe="chat.enCours.value"
           :max="limite"
+          :peut-deposer="peutDeposer"
           @envoyer="envoyer(brouillon)"
+          @deposer="chat.deposer([$event])"
         />
         <p
           v-if="chat.preparee.value"

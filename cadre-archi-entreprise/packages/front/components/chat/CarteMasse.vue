@@ -3,10 +3,13 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BilanMasse from '~/components/chat/BilanMasse.vue'
 import PiedSaisie from '~/components/chat/PiedSaisie.vue'
+import ResumeSource from '~/components/chat/ResumeSource.vue'
+import SourceDetail from '~/components/chat/SourceDetail.vue'
 import TableauMasse from '~/components/chat/TableauMasse.vue'
 import type { PropositionVueApi } from '~/utils/chat'
 import { cleEtatMasse, infosMasse, phaseMasse, segmentDeMasse, texteConsigne, texteSegment, texteTotal, type FormateurMasse } from '~/utils/masse'
 import { texteSignal } from '~/utils/saisie'
+import { sourceDeMasse } from '~/utils/source-tableau'
 
 /**
  * Carte d'une mise à jour en masse par segment (UX-E13-L4, F08, maquette scénarios 17 à 23) : en-tête et état, alertes agrégées en tête, segment dit en
@@ -23,14 +26,21 @@ const m = computed(() => props.proposition.masse)
 const f = computed<FormateurMasse>(() => ({ t: (c, p) => t(c, p ?? {}), tp: (c, p, k) => t(c, p, k), te, n, d, portefeuille: libelle }))
 const phase = computed(() => phaseMasse(props.proposition))
 const segment = computed(() => (m.value === null ? null : segmentDeMasse(m.value)))
-const type = computed(() => segment.value?.segment.type ?? '')
+const source = computed(() => (m.value === null ? null : sourceDeMasse(m.value)))
+const type = computed(() => segment.value?.segment.type ?? source.value?.type ?? '')
 const termine = computed(() => props.proposition.statut === 'executee')
 const enAttente = computed(() => phase.value === 'apercu' && props.proposition.jeton !== null && (m.value?.comptes.modifiees ?? 0) > 0)
 const alertes = computed(() => (phase.value === 'apercu' ? (m.value?.alertes ?? []) : []))
 const consigne = computed(() => (segment.value?.consigne ?? []).map((c) => ({ champ: c.champ, texte: texteConsigne(c, type.value, f.value) })))
-const libelleOui = computed(() => ((m.value?.alertes.length ?? 0) > 0 ? t('chat.masse.oui_quand_meme') : t('chat.masse.oui', { n: n(m.value?.comptes.modifiees ?? 0, 'entier') })))
+const libelleOui = computed(() => {
+  const quandMeme = (m.value?.alertes.length ?? 0) > 0
+  const nb = { n: n(m.value?.comptes.modifiees ?? 0, 'entier') }
+  // Une masse venue d'un tableau dit toujours le nombre de lignes que le « oui » écrit ; avec une alerte, « quand même » (D-L5-8).
+  if (source.value !== null) return t(quandMeme ? 'chat.masse.source.oui_quand_meme' : 'chat.masse.oui', nb)
+  return quandMeme ? t('chat.masse.oui_quand_meme') : t('chat.masse.oui', nb)
+})
 onMounted(() => {
-  if (segment.value !== null && 'portefeuille' in segment.value.segment.filtres) void charger()
+  if ((segment.value !== null && 'portefeuille' in segment.value.segment.filtres) || (source.value !== null && (m.value?.alertes.length ?? 0) > 0)) void charger()
 })
 </script>
 
@@ -57,10 +67,23 @@ onMounted(() => {
         {{ texteSignal(s, type, f) }}
       </li>
     </ul>
-    <p class="segment">
+    <ResumeSource
+      v-if="source !== null && phase !== 'close'"
+      :masse="m"
+      :source="source"
+      :conversation="conversation"
+      :proposition="proposition.id"
+    />
+    <p
+      v-else-if="source === null"
+      class="segment"
+    >
       {{ texteSegment(m, f) }}
     </p>
-    <ul class="consigne">
+    <ul
+      v-if="source === null"
+      class="consigne"
+    >
       <li
         v-for="c in consigne"
         :key="c.champ"
@@ -76,7 +99,7 @@ onMounted(() => {
       @arreter="emit('arreter')"
     />
     <p
-      v-else
+      v-else-if="source === null"
       class="total"
     >
       {{ texteTotal(m, f) }}
@@ -86,16 +109,25 @@ onMounted(() => {
       class="detail"
     >
       <summary>{{ t('chat.masse.voir_detail') }}</summary>
+      <SourceDetail
+        v-if="source !== null"
+        :source="source"
+      />
       <TableauMasse
         :conversation="conversation"
         :proposition="proposition"
       />
     </details>
-    <TableauMasse
-      v-else-if="phase !== 'close'"
-      :conversation="conversation"
-      :proposition="proposition"
-    />
+    <template v-else-if="phase !== 'close'">
+      <SourceDetail
+        v-if="source !== null"
+        :source="source"
+      />
+      <TableauMasse
+        :conversation="conversation"
+        :proposition="proposition"
+      />
+    </template>
     <PiedSaisie
       v-if="phase === 'apercu'"
       :alertes="[]"
