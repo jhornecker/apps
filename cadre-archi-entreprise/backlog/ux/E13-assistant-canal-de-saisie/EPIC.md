@@ -162,7 +162,7 @@ F03 trace ─────┼─► F02 modifier ─┬─► F04 valeurs inconnu
 | L2 | F04, F05 | LLD écrit ([UX-E13-L2-LLD](UX-E13-L2-LLD.md)) ; fusionné le 8 décembre 2026 | Les valeurs inconnues et la création alignée : on enlève les impasses de L1 et on met la création au même niveau. |
 | L3 | F06, F07 | LLD écrit ([UX-E13-L3-LLD](UX-E13-L3-LLD.md)) ; maquette validée par le porteur (scénarios 12 à 16 : document, écartés et contradiction, à préciser, F07 et Qualification vide) ; écrans développés (branche `lot/UX-E13-L3-front`) | Les sources : texte, document, puis le cas Qualification vers Valeur. |
 | L4 | F08 | LLD écrit ([UX-E13-L4-LLD](UX-E13-L4-LLD.md)), validé ; maquette validée par le porteur (scénarios 17 à 23, 8 décembre 2026) ; prêt pour F09 (D1 à D7 de L5, sauf D5) | La masse par segment. |
-| L5 | F09 | LLD écrit ([UX-E13-L5-LLD](UX-E13-L5-LLD.md)), maquette validée ; contrat posé (§ 18 du LLD), back et front à venir | La masse depuis une source libre. Dernière, car la plus risquée (volume, formats, rapprochement par nom). |
+| L5 | F09 | LLD écrit ([UX-E13-L5-LLD](UX-E13-L5-LLD.md)), maquette validée ; contrat (§ 18), back et front, audit (23 constats corrigés, §§ 18.5 et 19) ; fusionné le 8 décembre 2026 | La masse depuis une source libre. Dernière, car la plus risquée (volume, formats, rapprochement par nom). |
 
 Un lot à la fois sur la branche d'épique ; chaque commit passe seul `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise`.
 
