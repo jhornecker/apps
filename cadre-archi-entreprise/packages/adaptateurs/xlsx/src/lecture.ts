@@ -1,6 +1,6 @@
 import { Unzip, UnzipInflate, strFromU8 } from 'fflate'
 import { err, ok, type ErreurMetier, type RaisonImportRefuse, type Result } from '@cadre/domaine'
-import type { Cellule, Classeur, LecteurClasseur } from '@cadre/application'
+import type { Cellule, Classeur, LecteurClasseur, OptionsLecture } from '@cadre/application'
 import { analyserXml, enfants, ErreurXml, lettres, premier, type Element } from './xml.ts'
 
 /** Limites : le fichier est lu en flux, jamais décompressé au-delà. */
@@ -152,7 +152,12 @@ const lireFeuille = (xml: string, nom: string, partages: readonly string[], date
 
 /** Lecteur xlsx « données seules » : formules, macros, liens externes, DOCTYPE et archives démesurées sont refusés. */
 export class LecteurXlsx implements LecteurClasseur {
-  lire(octets: Uint8Array): Result<Classeur, ErreurMetier> {
+  /**
+   * `options.formules: 'valeur_en_cache'` (UX-E13-L5) : **bouchon du contrat**, à écrire par dev-back (valeur en cache jamais évaluée, formule sans valeur à `null`
+   * et comptée, `masquee` et `colonnesMasquees`). Tant qu'il n'est pas écrit, le lecteur refuse une formule dans tous les modes, comme avant.
+   */
+  lire(octets: Uint8Array, options?: OptionsLecture): Result<Classeur, ErreurMetier> {
+    void options
     try {
       if (!SIGNATURE_ZIP.every((o, i) => octets[i] === o)) return err({ code: 'import_refuse', raison: 'format' })
       const { noms, parties } = extraire(octets)

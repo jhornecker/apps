@@ -3,17 +3,46 @@ import type { FeuilleGabarit, Langue, NomGabarit, OptionsGabarit } from '../impo
 
 /** Une cellule lue : jamais de formule ni d'objet, seulement la valeur. Les dates sont rendues en `AAAA-MM-JJ`. */
 export type Cellule = string | number | boolean | null
-export type Feuille = { readonly nom: string; readonly lignes: ReadonlyArray<readonly Cellule[]> }
+/**
+ * `masquee` et `colonnesMasquees` (UX-E13-L5) : une feuille ou des colonnes (rang à partir de 1) masquées dans le classeur ; leur contenu est tout de même lu,
+ * c'est à l'appelant de les ignorer (une colonne masquée n'est jamais utilisée). `formulesSansValeur` : cellules à formule dont Excel n'a laissé aucune valeur en
+ * cache (ou une erreur), lues `null` et **comptées** ; absent hors du mode `valeur_en_cache`.
+ */
+export type Feuille = {
+  readonly nom: string
+  readonly lignes: ReadonlyArray<readonly Cellule[]>
+  readonly masquee?: boolean
+  readonly colonnesMasquees?: readonly number[]
+  readonly formulesSansValeur?: number
+}
 export type Classeur = { readonly feuilles: readonly Feuille[] }
+
+/**
+ * Options de lecture. `formules: 'refuser'` (défaut : la collecte, la notation et les gabarits ne changent pas) refuse tout classeur qui porte une formule ;
+ * `'valeur_en_cache'` (source libre, UX-E13-L5, D-L5-3) lit **la valeur calculée par Excel, jamais la formule** : la formule n'est jamais évaluée, une formule
+ * sans valeur ou en erreur donne `null` et est comptée (`Feuille.formulesSansValeur`). Macros, liens externes et archives démesurées restent refusés dans les deux modes.
+ */
+export type OptionsLecture = { readonly formules?: 'refuser' | 'valeur_en_cache' }
 
 /** Lit un classeur en mode données seules ; retourne `import_refuse` pour tout fichier qui ne l'est pas. */
 export interface LecteurClasseur {
-  lire(octets: Uint8Array): Result<Classeur, ErreurMetier>
+  lire(octets: Uint8Array, options?: OptionsLecture): Result<Classeur, ErreurMetier>
 }
 
-/** Écrit un classeur en octets (xlsx) : cellules texte, nombre ou booléen, jamais de formule. */
+/**
+ * Mise en forme d'un classeur écrit (UX-E13-L5, fichier d'arbitrage) : cellules surlignées (un seul style, défini par l'écrivain), listes de validation par plage
+ * (`source` : une plage de la feuille `listes`, ex. `'listes'!$A$2:$A$40` ; **la seule formule que le fichier contient**), largeurs de colonne en caractères.
+ * Rang de ligne et de colonne à partir de 1 (la ligne 1 est celle des clés).
+ */
+export type MiseEnForme = {
+  readonly surlignees: readonly { readonly feuille: string; readonly ligne: number; readonly colonne: number }[]
+  readonly listes: readonly { readonly feuille: string; readonly plage: string; readonly source: string }[]
+  readonly largeurs?: readonly { readonly feuille: string; readonly colonne: number; readonly largeur: number }[]
+}
+
+/** Écrit un classeur en octets (xlsx) : cellules texte, nombre ou booléen, jamais de formule (hors les listes de validation de `MiseEnForme`). */
 export interface EcrivainClasseur {
-  ecrire(classeur: Classeur): Uint8Array
+  ecrire(classeur: Classeur, mise?: MiseEnForme): Uint8Array
 }
 
 /** Produit les fichiers de gabarit, dans la langue demandée. */

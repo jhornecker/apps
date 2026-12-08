@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { feuillesDuGabarit, type Cellule, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit, type OptionsGabarit } from '@cadre/application'
+import { feuillesDuGabarit, type Cellule, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type MiseEnForme, type NomGabarit, type OptionsGabarit } from '@cadre/application'
 import { fr } from './langues/fr.ts'
 import type { LangueGabarit } from './langues/types.ts'
 import { echapper, lettres } from './xml.ts'
@@ -149,7 +149,9 @@ export const classeurVersXlsx = (classeur: Classeur): Uint8Array =>
 
 /** Écrivain de classeurs xlsx (exports de lecture) : valeurs seulement, jamais de formule ni de macro. */
 export class EcrivainXlsx implements EcrivainClasseur {
-  ecrire(classeur: Classeur): Uint8Array {
+  /** `mise` (UX-E13-L5) : **bouchon du contrat**, ignorée tant que dev-back n'a pas écrit le surlignage et les listes de validation par plage. */
+  ecrire(classeur: Classeur, mise?: MiseEnForme): Uint8Array {
+    void mise
     return classeurVersXlsx(classeur)
   }
 }

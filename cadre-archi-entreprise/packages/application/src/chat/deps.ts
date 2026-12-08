@@ -11,7 +11,7 @@ import type { LecteurDocuments } from '../ports/documents.ts'
  */
 export type DepsChat = DepsCollecte & {
   conversationnel?: AssistantConversationnel | undefined
-  /** Appel ponctuel d'un usage d'analyse (`remplir_source`, `valeur_qualification`, UX-E13-L3), à côté du port conversationnel. */
+  /** Appel ponctuel d'un usage d'analyse (`remplir_source`, `valeur_qualification`, UX-E13-L3 ; `colonnes_source`, UX-E13-L5), à côté du port conversationnel. */
   assistant?: Assistant | undefined
   conversations?: DepotConversations | undefined
   traces?: JournalIa | undefined
