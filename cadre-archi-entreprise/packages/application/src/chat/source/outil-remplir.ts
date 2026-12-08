@@ -1,5 +1,6 @@
 import {
-  LectureSource, type AppuiSaisie, type BlocChat, type Conversation, type Initiative, type LigneSaisie, type SignalSaisie, type SourceSaisie, type ValeurAffichee,
+  LectureSource, normaliserExtrait, type AppuiSaisie, type BlocChat, type Conversation, type ExtraitAppui, type Initiative, type LigneSaisie, type SignalSaisie, type SourceSaisie,
+  type ValeurAffichee, type ValeurSaisie,
 } from '@cadre/domaine'
 import { autoriser } from '../../securite/autoriser.ts'
 import { LIMITES_CHAT } from '../limites.ts'
@@ -49,12 +50,51 @@ const restreindre = (l: Lecture, noms: readonly string[], demandes: readonly str
   contradictions: l.contradictions.filter((c) => noms.includes(c.champ)),
 })
 
-/** La question d'un champ à préciser, écrite par le code d'après `decrireModele` : le champ et l'ambiguïté, avec ses choix. */
-const questionPrecision = (a: APreciser): BlocChat => ({
-  type: 'question',
-  question: `${libelleChamp(a.champ)} : ${AMBIGUITES[a.ambiguite].question}`.slice(0, QUESTION_MAX),
-  choix: a.choix.map((c) => c.libelle.slice(0, 200)).slice(0, CHOIX_MAX),
+const majuscule = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
+
+/**
+ * La question d'un champ à préciser, écrite par le code d'après `decrireModele` : le champ et l'ambiguïté, avec ses choix, et l'extrait de la source qui
+ * la motive. Un montant dont on ignore à la fois la nature et la source ne pose **qu'une** question : quatre choix regroupés par nature (`groupes`).
+ */
+const questionPrecision = (a: APreciser, extrait: ExtraitAppui | null): BlocChat => {
+  if (a.ambiguite === 'nature_sous_enveloppe') {
+    const { nature_sous_enveloppe: nature, source_sous_enveloppe: origine } = AMBIGUITES
+    const groupes = nature.choix.map((n) => ({ libelle: n.libelle, choix: origine.choix.map((o) => `${majuscule(n.code)} · ${o.code}`) }))
+    return {
+      type: 'question', extrait, groupes,
+      question: `${libelleChamp(a.champ)} : de quelle sorte est ce montant ? Interne : réalisé par vos équipes ; externe : par un prestataire.`.slice(0, QUESTION_MAX),
+      choix: groupes.flatMap((g) => g.choix).slice(0, CHOIX_MAX),
+    }
+  }
+  return {
+    type: 'question', extrait, groupes: [],
+    question: `${libelleChamp(a.champ)} : ${AMBIGUITES[a.ambiguite].question}`.slice(0, QUESTION_MAX),
+    choix: a.choix.map((c) => c.libelle.slice(0, 200)).slice(0, CHOIX_MAX),
+  }
+}
+
+/** Libellé d'un choix de contradiction : le passage cité (tronqué) et son repère de passage ; ce libellé est ce que l'utilisateur répond. */
+const libelleExtrait = (e: ExtraitAppui): string => {
+  const repere = e.repere.genre === 'passage' ? ` (${e.repere.repere})` : ''
+  const place = Math.max(20, 200 - repere.length)
+  const texte = e.extrait.length > place ? `${e.extrait.slice(0, place - 1).trimEnd()}…` : e.extrait
+  return `${texte}${repere}`
+}
+
+/** Une contradiction : un choix par passage cité, et « aucun » ; le code ne tranche jamais. */
+const questionContradiction = (champ: string, extraits: readonly ExtraitAppui[]): BlocChat => ({
+  type: 'question', extrait: null, groupes: [],
+  question: `${libelleChamp(champ)} : la source dit deux choses. Laquelle retenir ?`.slice(0, QUESTION_MAX),
+  choix: [...extraits.map(libelleExtrait), extraits.length === 2 ? 'Aucune des deux' : 'Aucune des trois'].slice(0, CHOIX_MAX),
 })
+
+/** L'extrait cité par la réponse de l'utilisateur : celui dont le début se retrouve dans ce qu'il a dit ; un seul, sinon aucun (jamais deviné). */
+const extraitChoisi = (extraits: readonly ExtraitAppui[], dit: string | undefined): ExtraitAppui | undefined => {
+  if (dit === undefined) return undefined
+  const d = normaliserExtrait(dit)
+  const trouves = extraits.filter((e) => { const n = normaliserExtrait(e.extrait).slice(0, 40); return n !== '' && d.includes(n) })
+  return trouves.length === 1 ? trouves[0] : undefined
+}
 
 /** Les textes d'une valeur (texte, texte long, liste) viennent de la source : le modèle de conversation n'en reçoit que le genre. */
 const sansTexte = (v: ValeurAffichee): ValeurAffichee | { readonly genre: ValeurAffichee['genre'] } => (v.genre === 'texte' || v.genre === 'texte_long' || v.genre === 'liste' ? { genre: v.genre } : v)
@@ -110,7 +150,11 @@ export const remplirDepuisSource: OutilChat = {
     const noms = cibles.valeur.map((c) => c.champ)
     const initiative: Initiative | null = cible.objet.type === 'initiative' ? cible.objet : null
     const lue = lireSource(conversation, initiative, entree.source)
-    if (!lue.ok) return erreur({ code: lue.erreur.code })
+    if (!lue.ok) {
+      const refus = erreur({ code: lue.erreur.code })
+      // Qualification vide : le code propose le geste (ouvrir l'onglet) ; le modèle dit la phrase.
+      return lue.erreur.code === 'qualification_vide' ? { ...refus, blocs: [{ type: 'action', code: 'ouvrir_qualification', objet: entree.objet }] } : refus
+    }
     const source = lue.valeur
 
     // Lecture : reprise si la même source a déjà été lue pour cet objet ; sinon un appel au modèle d'analyse, vérifié par le code.
@@ -138,37 +182,77 @@ export const remplirDepuisSource: OutilChat = {
     const designation: DesignationSource = entree.source.genre === 'texte_colle' ? { genre: 'texte_colle', message: entree.source.message + 1 } : entree.source
     const rappel = { objet: entree.objet, source: designation, ...(entree.champs === undefined ? {} : { champs: entree.champs }) }
 
-    // Précisions de l'utilisateur : elles remplacent la valeur lue **du champ que la source a fondé** ; un champ que la source n'appuie pas est laissé.
-    const precisions = new Map((entree.precisions ?? []).map((p) => [p.champ, p.valeur] as const))
-    const retenues: readonly Retenue[] = lu.retenues
-    const ignorees = [...precisions.keys()].filter((c) => !retenues.some((r) => r.champ === c))
+    // Précisions de l'utilisateur (réponse à la question du système). Seuls un champ « à préciser » ou un champ contredit en accepte : les autres sont dites
+    // ignorées. Un champ « à préciser » : sa valeur remplace celle de la lecture ; un champ contredit : la précision désigne l'un des extraits contredits, qui
+    // devient l'appui de la ligne (note « précisé par vous »), ou aucun (`valeur: null`), et la contradiction est tranchée.
+    const precisions = new Map((entree.precisions ?? []).map((p) => [p.champ, p] as const))
+    const contredits = new Map(lu.contradictions.map((x) => [x.champ, x] as const))
+    const aPreciserLus = new Set<string>()
+    if (lu.retenues.some((r) => precisions.has(r.champ))) {
+      // Quels champs la lecture laisse à préciser ? Un essai sans précision le dit ; il ne range rien.
+      const essai = await construireModification({ ctx, chargee, id: entree.objet, tolerant: true, changements: lu.retenues.map((r) => ({ champ: r.champ, valeur: r.valeur })) })
+      if ('sortie' in essai) return avecRappel(essai.sortie, rappel, lecture)
+      for (const a of essai.construite.aPreciser) aPreciserLus.add(a.champ)
+    }
+    const ignorees: string[] = []
+    const tranchees = new Set<string>()
+    const choisies: { readonly champ: string; readonly valeur: ValeurSaisie; readonly extrait: ExtraitAppui }[] = []
+    for (const [champ, p] of precisions) {
+      const contradiction = contredits.get(champ)
+      if (contradiction !== undefined) {
+        const extrait = extraitChoisi(contradiction.extraits, p.extrait)
+        if (p.valeur === null) tranchees.add(champ)
+        else if (extrait === undefined) ignorees.push(champ)
+        else {
+          tranchees.add(champ)
+          choisies.push({ champ, valeur: p.valeur, extrait })
+        }
+      } else if (!aPreciserLus.has(champ)) ignorees.push(champ)
+    }
+    // « Ne change rien à ce champ » (`valeur: null` sur un champ à préciser) : le champ reste écarté, jamais effacé.
+    const laisses = new Set([...aPreciserLus].filter((c) => precisions.get(c)?.valeur === null))
+    const retenues: readonly Retenue[] = [
+      ...lu.retenues.filter((r) => !laisses.has(r.champ)).map((r) => (precisions.has(r.champ) && aPreciserLus.has(r.champ) ? { ...r, valeur: precisions.get(r.champ)?.valeur ?? null } : r)),
+      ...choisies.map((x) => ({ champ: x.champ, valeur: x.valeur, motif: null, extraits: [x.extrait] })),
+    ]
+    const precisesChamps = new Set([...aPreciserLus].filter((c) => precisions.has(c)).concat(choisies.map((x) => x.champ)))
+    // Contradictions encore ouvertes ; un champ tranché n'est plus écarté pour contradiction (sauf « aucun » : il reste sans valeur).
+    const ouvertes = lu.contradictions.filter((x) => !tranchees.has(x.champ))
+    const ecarteesLues = [
+      ...lu.ecartees.filter((e) => !(e.raison === 'contradiction' && choisies.some((x) => x.champ === e.champ))),
+      ...[...laisses].map((champ) => ({ champ, raison: 'a_preciser' as const })),
+    ]
     const construction = await construireModification({
       ctx, chargee, id: entree.objet, tolerant: true,
-      changements: retenues.map((r) => ({ champ: r.champ, valeur: precisions.has(r.champ) ? (precisions.get(r.champ) ?? null) : r.valeur })),
-      notesImposees: new Map(retenues.filter((r) => precisions.has(r.champ)).map((r) => [r.champ, PRECISE] as const)),
+      changements: retenues.map((r) => ({ champ: r.champ, valeur: r.valeur })),
+      notesImposees: new Map(retenues.filter((r) => precisesChamps.has(r.champ)).map((r) => [r.champ, PRECISE] as const)),
     })
     if ('sortie' in construction) return avecRappel(construction.sortie, rappel, lecture)
     const c: Construite = construction.construite
 
     // Ce qui n'est pas retenu, avec sa raison ; ce qui n'est pas trouvé (ni retenu, ni écarté, ni contredit).
-    const ecartees = [...lu.ecartees, ...c.ecartees.filter((e) => !lu.ecartees.some((x) => x.champ === e.champ))]
+    const ecartees = [...ecarteesLues, ...c.ecartees.filter((e) => !ecarteesLues.some((x) => x.champ === e.champ))]
     const dits = new Set([...retenues.map((r) => r.champ), ...ecartees.map((e) => e.champ), ...lu.contradictions.map((x) => x.champ)])
     const nonTrouves = champsNonTrouves(noms, demandes, cible, dits)
     diagnostiquer(ctx, { usage: usageDe(genre), genre, champs: noms.length, retenues: c.utiles.length, ecartees: ecartees.length, contradictions: lu.contradictions.length, reutilisee: reprise !== undefined })
-    const aPreciser = c.aPreciser.slice(0, 1)
     const titre = cible.lot?.titre ?? cible.objet.titre
+    const aPreciser = c.aPreciser[0]
+    const ouverte = ouvertes[0]
 
-    if (c.utiles.length === 0) {
-      if (aPreciser[0] === undefined) {
-        return ranger({ ...erreur({ code: 'rien_trouve', non_trouves: nonTrouves, ecartees, contradictions: lu.contradictions.map((x) => x.champ) }) })
-      }
-      // Rien à proposer que des champs à préciser : le code pose la question, la lecture est rangée pour la réponse.
+    // Question **avant** la carte (décision du porteur, 8 décembre 2026) : un champ à préciser, sinon une contradiction. Une seule question à la fois ;
+    // aucune proposition n'est rangée, la lecture l'est pour le rappel avec `precisions`.
+    if (aPreciser !== undefined || ouverte !== undefined) {
+      const bloc = aPreciser !== undefined ? questionPrecision(aPreciser, retenues.find((r) => r.champ === aPreciser.champ)?.extraits[0] ?? null) : questionContradiction(ouverte?.champ ?? '', ouverte?.extraits ?? [])
       return ranger({
-        contenu: JSON.stringify({ ok: true, donnee: { lecture: id, objet: { id: entree.objet, titre }, a_preciser: c.aPreciser.map((a) => a.champ), non_trouves: nonTrouves, ecartees, rappel,
-          consigne: "Rien n'est encore proposé : le système a posé une question à l'utilisateur sur un champ à préciser. N'en pose pas d'autre et attends sa réponse ; rappelle alors remplir_depuis_source avec la même source (rappel) et precisions." } }),
-        erreur: false, blocs: [questionPrecision(aPreciser[0])], arreter: true,
+        contenu: JSON.stringify({ ok: true, donnee: {
+          lecture: id, objet: { id: entree.objet, titre }, a_preciser: c.aPreciser.map((x) => x.champ), contradictions: ouvertes.map((x) => x.champ), non_trouves: nonTrouves, ecartees,
+          ...(ignorees.length === 0 ? {} : { precisions_ignorees: ignorees }), rappel,
+          consigne: "Aucune carte n'est encore proposée : le système a posé UNE question à l'utilisateur (un champ à préciser, ou deux passages de la source qui se contredisent). N'en pose pas d'autre, n'écris rien de plus et attends sa réponse. À sa réponse, rappelle remplir_depuis_source avec la même source (rappel) et precisions : TOUTES les réponses déjà données, une entrée { champ, valeur } par champ ; pour une contradiction, ajoute extrait = le passage qu'il a choisi, tel qu'il l'a dit, et valeur = ce que ce passage affirme (valeur null s'il ne retient aucun des passages).",
+        } }),
+        erreur: false, blocs: [bloc], arreter: true,
       })
     }
+    if (c.utiles.length === 0) return ranger(erreur({ code: 'rien_trouve', non_trouves: nonTrouves, ecartees, contradictions: [] }))
 
     // Appui de chaque ligne : les extraits retrouvés par le code ; le motif (F07) vient du modèle ; `remplace` : la valeur « avant » n'est pas vide.
     const lignes: LigneSaisie[] = c.lignes.map((l) => {
@@ -178,7 +262,8 @@ export const remplirDepuisSource: OutilChat = {
       return { ...l, appui }
     })
     const sourceSaisie: SourceSaisie = {
-      lecture: id, genre, fichier: source.fichier, nom: source.nom, nonTrouves, ecartees: ecartees.slice(0, 24), contradictions: lu.contradictions.slice(0, 6),
+      lecture: id, genre, fichier: source.fichier, nom: source.nom, nonTrouves, ecartees: ecartees.slice(0, 24), contradictions: [],
+      lus: source.passages.length, nonValidees: source.passages.filter((x) => x.repere.genre === 'question' && !x.repere.validee).length,
     }
     const composee = composerProposition(ctx, chargee, entree.objet, { ...c, lignes }, sourceSaisie)
     if ('sortie' in composee) return ranger(composee.sortie)
@@ -189,14 +274,13 @@ export const remplirDepuisSource: OutilChat = {
         donnee: {
           proposition: p.id, lecture: id, objet: { id: entree.objet, titre },
           lignes: lignes.filter((l) => !l.derive).map((l) => ({ champ: l.champ, avant: sansTexte(l.avant), apres: sansTexte(l.apres) })),
-          non_trouves: nonTrouves, ecartees, a_preciser: c.aPreciser.map((a) => a.champ), contradictions: lu.contradictions.map((x) => x.champ),
+          non_trouves: nonTrouves, ecartees,
           ...(ignorees.length === 0 ? {} : { precisions_ignorees: ignorees }),
-          ...(c.aPreciser.length === 0 && lu.contradictions.length === 0 ? {} : { rappel }),
-          consigne: "La carte est affichée avec, pour chaque valeur, l'extrait de la source qui la fonde ; rien n'est modifié sans confirmation. Dis en une phrase ce que tu as trouvé et ce que tu n'as pas trouvé (non_trouves), puis ce que le système a écarté (ecartees : statut, priorité et statut budget ne se remplissent pas depuis une source), reformule en une phrase en nommant l'objet par son identifiant et son titre, et termine par « Je confirme ? ». Une contradiction : demande laquelle retenir, sans choisir. Un champ à préciser : la question est déjà posée à l'utilisateur ; à sa réponse, rappelle remplir_depuis_source avec la même source (rappel) et precisions.",
+          consigne: "La carte est affichée avec, pour chaque valeur, l'extrait de la source qui la fonde ; rien n'est modifié sans confirmation. Dis en une phrase ce que tu as trouvé et ce que tu n'as pas trouvé (non_trouves), puis ce que le système a écarté (ecartees : statut, priorité et statut budget ne se remplissent pas depuis une source), reformule en une phrase en nommant l'objet par son identifiant et son titre, et termine par « Je confirme ? ». Ne rappelle pas l'outil : attends la confirmation.",
         },
       }),
       erreur: false,
-      blocs: [{ type: 'proposition', proposition: p.id }, ...(aPreciser[0] === undefined ? [] : [questionPrecision(aPreciser[0])])],
+      blocs: [{ type: 'proposition', proposition: p.id }],
       arreter: true,
       transformer: (conv) => avecProposition(conv, p),
     })

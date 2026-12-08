@@ -19,8 +19,12 @@ export const EntreeRemplirDepuisSource = z.strictObject({
   source: DesignationSource,
   /** Champs nommés par l'utilisateur : seuls ceux-là sont cherchés, et dits « non trouvés » s'ils manquent. */
   champs: z.array(z.string().max(60)).max(12).optional(),
-  /** Réponses de l'utilisateur aux champs « à préciser », dites en langage courant ; la lecture est réutilisée. */
-  precisions: z.array(z.strictObject({ champ: z.string().max(60), valeur: ValeurSaisie })).max(6).optional(),
+  /**
+   * Réponses de l'utilisateur à la question posée par le système, dites en langage courant ; la lecture est réutilisée. Seuls un champ « à préciser » ou
+   * contredit l'accepte (les autres sont dits `precisions_ignorees`). Contradiction : `extrait` = le passage que l'utilisateur a choisi, tel qu'il l'a dit ;
+   * `valeur: null` = il n'en retient aucun.
+   */
+  precisions: z.array(z.strictObject({ champ: z.string().max(60), valeur: ValeurSaisie, extrait: z.string().max(400).optional() })).max(6).optional(),
 })
 export type EntreeRemplirDepuisSource = z.infer<typeof EntreeRemplirDepuisSource>
 

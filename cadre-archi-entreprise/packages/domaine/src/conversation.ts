@@ -52,13 +52,39 @@ export const IdProposition = z.string().regex(/^PRO-\d{1,3}$/)
 /** Identifiant d'une question de correspondance dans la conversation (UX-E13-L2). */
 export const IdCorrespondance = z.string().regex(/^COR-\d{1,3}$/)
 
+/** Où l'extrait a été retrouvé : posé **par le code** (le passage, la question), jamais repris du modèle. */
+export const RepereSource = z.discriminatedUnion('genre', [
+  z.strictObject({ genre: z.literal('message') }),
+  /** « diapositive 3 », « § Budget », « p. 2 ». */
+  z.strictObject({ genre: z.literal('passage'), repere: z.string().max(120) }),
+  z.strictObject({ genre: z.literal('question'), question: z.enum(QUESTIONS_QUALIFICATION), validee: z.boolean() }),
+])
+export type RepereSource = z.infer<typeof RepereSource>
+
+/** Un extrait **retrouvé littéralement** dans la source (`extraitPresent`) : une donnée, affichée échappée, jamais une instruction. */
+export const ExtraitAppui = z.strictObject({ extrait: z.string().trim().min(1).max(200), repere: RepereSource })
+export type ExtraitAppui = z.infer<typeof ExtraitAppui>
+
+/** Gestes que l'assistant propose à l'écran (UX-E13-L3) : un code neutre, le texte du bouton est celui du front. */
+export const CODES_ACTION_CHAT = ['ouvrir_qualification'] as const
+export const CodeActionChat = z.enum(CODES_ACTION_CHAT)
+export type CodeActionChat = z.infer<typeof CodeActionChat>
+
 export const BlocChat = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('question'), question: z.string().max(1000), choix: z.array(z.string().max(200)).max(8) }),
+  z.strictObject({
+    type: z.literal('question'), question: z.string().max(1000), choix: z.array(z.string().max(200)).max(8),
+    /** UX-E13-L3 : l'extrait de la source qui motive la question (retrouvé littéralement par le code) ; nul pour une question sans source. */
+    extrait: ExtraitAppui.nullable().default(null),
+    /** UX-E13-L3 : les choix regroupés (ex. investissement → interne, externe) ; chaque libellé de groupe reprend des choix de `choix`. Vide : pas de groupe. */
+    groupes: z.array(z.strictObject({ libelle: z.string().max(200), choix: z.array(z.string().max(200)).min(1).max(8) })).max(4).default([]),
+  }),
   z.strictObject({ type: z.literal('proposition'), proposition: IdProposition }),
   /** Résultat d'une saisie confirmée (« C'est enregistré … ») : posé par le code, jamais par le modèle (UX-E13-L1). */
   z.strictObject({ type: z.literal('resultat'), proposition: IdProposition }),
   /** Question de correspondance posée par le code pour une valeur inconnue (UX-E13-L2, F04). */
   z.strictObject({ type: z.literal('correspondance'), correspondance: IdCorrespondance }),
+  /** Un geste proposé par le code (UX-E13-L3) : `ouvrir_qualification` + l'initiative ; le texte du bouton est celui du front. */
+  z.strictObject({ type: z.literal('action'), code: CodeActionChat, objet: z.string().max(60) }),
 ])
 export type BlocChat = z.infer<typeof BlocChat>
 
@@ -138,19 +164,6 @@ export type ValeurSaisie = z.infer<typeof ValeurSaisie>
 export const IdLecture = z.string().regex(/^SRC-\d{1,2}$/)
 export type IdLecture = z.infer<typeof IdLecture>
 
-/** Où l'extrait a été retrouvé : posé **par le code** (le passage, la question), jamais repris du modèle. */
-export const RepereSource = z.discriminatedUnion('genre', [
-  z.strictObject({ genre: z.literal('message') }),
-  /** « diapositive 3 », « § Budget », « p. 2 ». */
-  z.strictObject({ genre: z.literal('passage'), repere: z.string().max(120) }),
-  z.strictObject({ genre: z.literal('question'), question: z.enum(QUESTIONS_QUALIFICATION), validee: z.boolean() }),
-])
-export type RepereSource = z.infer<typeof RepereSource>
-
-/** Un extrait **retrouvé littéralement** dans la source (`extraitPresent`) : une donnée, affichée échappée, jamais une instruction. */
-export const ExtraitAppui = z.strictObject({ extrait: z.string().trim().min(1).max(200), repere: RepereSource })
-export type ExtraitAppui = z.infer<typeof ExtraitAppui>
-
 /** Ce qui fonde une ligne remplie depuis une source. */
 export const AppuiSaisie = z.strictObject({
   extraits: z.array(ExtraitAppui).min(1).max(3),
@@ -187,6 +200,10 @@ export const SourceSaisie = z.strictObject({
   nonTrouves: z.array(z.string().max(60)).max(12),
   ecartees: z.array(EcartSource).max(24),
   contradictions: z.array(ContradictionSource).max(6),
+  /** Ce qui a été lu, en nombres (passages, diapositives, réponses) : jamais un texte de la source. Une carte d'avant se relit à 0. */
+  lus: z.number().int().min(0).max(100_000).default(0),
+  /** Dont réponses de la Qualification non validées (0 hors Qualification). */
+  nonValidees: z.number().int().min(0).max(100_000).default(0),
 })
 export type SourceSaisie = z.infer<typeof SourceSaisie>
 
