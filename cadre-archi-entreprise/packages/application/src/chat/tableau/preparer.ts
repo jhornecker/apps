@@ -10,7 +10,8 @@ import { questionCorrespondance } from '../question-correspondance.ts'
 import { candidatsCodes, candidatsParametre } from '../modification/normaliser.ts'
 import { classerLignes, type ProblemeAPoser, type ReponseLigne } from './classer.ts'
 import { analyserColonnes, candidatsDe, champsDuType, detecterType, verifierColonnes, type ReponsesColonnes } from './colonnes.ts'
-import { lireTableau, positionMessage, type RefSource, type TableauLu } from './lire-tableau.ts'
+import { lireArbitrage } from './arbitrage.ts'
+import { lireTableau, ouvrirClasseur, positionMessage, type RefSource, type TableauLu } from './lire-tableau.ts'
 import { profilerColonnes } from './profiler.ts'
 import type { EntreePreparerMasseSource } from './schemas.ts'
 
@@ -46,8 +47,23 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
   const { deps, utilisateur, conversation } = ctx
   if (deps.aleatoire === undefined) return erreur({ code: 'non_configure' })
   if (conversation.propositions.length >= 100) return erreur({ code: 'trop_de_propositions' })
-  const existante = entree.lecture === undefined ? undefined : conversation.tableaux.find((t) => t.id === entree.lecture)
+  let existante = entree.lecture === undefined ? undefined : conversation.tableaux.find((t) => t.id === entree.lecture)
   if (entree.lecture !== undefined && existante === undefined) return erreur({ code: 'lecture_inconnue' })
+  // Redépôt d'un fichier d'arbitrage : reconnu par son contenu, lu sans modèle ; les décisions deviennent des réponses, les droits sont revérifiés ligne par ligne.
+  let externes: Map<number, ReponseLigne> | undefined
+  if (existante === undefined && entree.source.genre === 'document') {
+    const ouvert = await ouvrirClasseur(deps, utilisateur.id, conversation, entree.source.fichier as never)
+    const arb = ouvert.ok ? lireArbitrage(ouvert.valeur) : null
+    if (arb !== null) {
+      existante = conversation.tableaux.find((t) => t.id === arb.lecture)
+      if (existante === undefined) return erreur({ code: 'lecture_inconnue' })
+      externes = new Map()
+      for (const [rang, d] of arb.decisions) {
+        if (d.decision === 'ignorer') externes.set(rang, { code: 'arbitrage', choix: 'ignorer_ligne' })
+        else if (d.decision === 'appliquer' && d.id !== null) externes.set(rang, { code: 'arbitrage', choix: d.id })
+      }
+    }
+  }
   if (existante === undefined && conversation.tableaux.length >= 10) return erreur({ code: 'trop_de_lectures' })
 
   // --- Source ---
@@ -145,9 +161,10 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
   for (const [rang, r] of reponsesCol) if (r.code === 'sous_enveloppes_a_preciser' && (r.choix === 'ajouter' || r.choix === 'remplacer')) modesSous.set(rang, r.choix)
   const reponsesLigne = new Map<number, ReponseLigne>()
   for (const q of questions) if (q.nature === 'ligne' && q.ligne !== null && q.reponse !== null) reponsesLigne.set(q.ligne, { code: q.code, choix: q.reponse })
+  if (externes !== undefined) for (const [r, v] of externes) reponsesLigne.set(r, v)
   const cl = await classerLignes({ deps, utilisateur, conversation, type, tableau, colonnes, champs, modesSous, reponses: reponsesLigne })
   const decisions = verif.douteuses + cl.inconnues.length + cl.problemesLigne
-  const mode: ModeArbitrage = cl.aProbleme.length === 0 || decisions === 0 ? 'aucun' : decisions > LIMITES_CHAT.problemesChat ? 'fichier' : 'chat'
+  const mode: ModeArbitrage = externes !== undefined || cl.aProbleme.length === 0 || decisions === 0 ? 'aucun' : decisions > LIMITES_CHAT.problemesChat ? 'fichier' : 'chat'
 
   // --- Questions de ligne et de valeur, une à la fois, au plus 5 décisions ---
   if (mode === 'chat') {
@@ -189,7 +206,7 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
     id: `PRO-${String(n)}`, jeton: deps.aleatoire.jeton(24), creeLe: maintenant, expireLe: new Date(Date.parse(maintenant) + LIMITES_CHAT.propositionValiditeMin * 60_000).toISOString(),
     statut: 'en_attente', fondeeSurDonnees: ctx.donneesLues, objets: [], synthese: [], resultat: [], erreur: null, collecte: null, modification: null, creation: null, prealables: cl.prealables,
     masse: {
-      origine: { genre: 'source', source: { lecture: l.id, genre: l.genre, fichier, nom: nomFichier, feuille: tableau.feuille, type, colonnes, aProbleme: cl.aProbleme, comptes, arbitrage: mode, depuisArbitrage: false } },
+      origine: { genre: 'source', source: { lecture: l.id, genre: l.genre, fichier, nom: nomFichier, feuille: tableau.feuille, type, colonnes, aProbleme: cl.aProbleme, comptes, arbitrage: mode, depuisArbitrage: externes !== undefined } },
       lignes: cl.lignes, comptes: lignesComptes, alertes: calcul.alertes, infos: calcul.infos.slice(0, 10), traitees: 0, bilan: null,
     },
   })

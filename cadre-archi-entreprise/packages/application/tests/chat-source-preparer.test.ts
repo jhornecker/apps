@@ -8,13 +8,18 @@ import { monde } from './outils.ts'
 const COLONNES = JSON.stringify({ colonnes: [{ rang: 1, role: 'identifiant', champ: null }, { rang: 2, role: 'champ', champ: 'priorite' }, { rang: 3, role: 'champ', champ: 'valeurMetier' }] })
 const appel = (entree: unknown = { source: { genre: 'texte_colle', message: 0 } }) => ({ appels: [{ nom: 'preparer_masse_source', entree }] })
 
+// Classeur en mémoire : les octets sont le JSON du classeur (les adaptateurs xlsx ont leurs propres tests).
+const enOctets = (v: unknown): Uint8Array => Uint8Array.from(JSON.stringify(v).replaceAll(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`), (ch) => ch.charCodeAt(0))
+const ECRIVAIN = { ecrire: (c: unknown) => enOctets(c) }
+const LECTEUR = { lire: (o: Uint8Array) => ({ ok: true as const, valeur: JSON.parse(String.fromCharCode(...o)) as never }) }
+
 const demarrerSource = (reponses: string[], tours = [appel()]): Env => {
   const m = monde(['architecte'], 'a.durand')
   const assistant = new AssistantFactice(reponses, true, tours)
   const conversations = new DepotConversationsMemoire()
   const portefeuilles = new ParametragePortefeuillesMemoire(PARAMETRAGE)
   const diagnostics: Record<string, unknown>[] = []
-  const deps = { ...m.deps, portefeuilles, ecrivainPortefeuilles: portefeuilles, assistant, conversationnel: assistant, conversations, aleatoire: new AleatoireFixe(), diagnostic: (e: Record<string, unknown>) => { diagnostics.push(e) } }
+  const deps = { ...m.deps, ecrivain: ECRIVAIN, lecteur: LECTEUR, portefeuilles, ecrivainPortefeuilles: portefeuilles, assistant, conversationnel: assistant, conversations, aleatoire: new AleatoireFixe(), diagnostic: (e: Record<string, unknown>) => { diagnostics.push(e) } }
   return { m, assistant, conversations, portefeuilles, diagnostics, cas: composerUseCases(deps as never), utilisateur: 'a.durand' } as unknown as Env
 }
 
@@ -112,5 +117,35 @@ describe('preparer_masse_source', () => {
     const t = r1.stocke?.tableaux.at(-1)
     const pret = await e.cas.envoyerMessage({ conversation: r1.id, texte: 'x', reponseQuestion: { lecture: t?.id ?? '', question: t?.questions[0]?.id ?? '', choix: 'inventee' } as never })
     expect(pret.ok).toBe(false)
+  })
+
+  it('fichier d’arbitrage : écrit seulement les lignes à problème, relu au redépôt sans appel au modèle', async () => {
+    const e = demarrerSource([COLONNES], [appel(), appel({ source: { genre: 'document', fichier: 'F1' } })])
+    await poserSerie(e)
+    const r1 = await jouer(e, gros(6))
+    const pro = r1.stocke?.propositions.at(-1)?.id ?? ''
+    const fichier = await e.cas.telechargerArbitrage({ id: r1.id, proposition: pro })
+    expect(fichier.ok).toBe(true)
+    if (!fichier.ok) return
+    const classeur = JSON.parse(String.fromCharCode(...fichier.valeur.octets)) as { feuilles: { nom: string; lignes: unknown[][] }[] }
+    expect(classeur.feuilles.map((f) => f.nom)).toEqual(['arbitrage_initiative', 'listes', 'lisez-moi'])
+    expect(classeur.feuilles[0]?.lignes).toHaveLength(7)
+    // L'utilisateur tranche : ignorer les six lignes.
+    const feuille = classeur.feuilles[0]
+    const iDecision = (feuille?.lignes[0] ?? []).indexOf('decision')
+    for (const l of feuille?.lignes.slice(1) ?? []) l[iDecision] = 'ignorer'
+    const depose = await e.cas.deposerFichierChat({ conversation: r1.id, nom: 'arbitre.xlsx', contenu: enOctets(classeur) })
+    expect(depose.ok).toBe(true)
+    const toursAvant = e.assistant.demandesTours.length
+    const demandesAvant = e.assistant.demandes.length
+    const r2 = await jouer(e, 'Voilà le fichier arbitré', { conv: r1.id })
+    expect(e.assistant.demandesTours.length).toBe(toursAvant + 1)
+    expect(e.assistant.demandes.length).toBe(demandesAvant)
+    const p = r2.stocke?.propositions.at(-1)
+    if (p?.masse?.origine.genre !== 'source') throw new Error('source attendue')
+    expect(p.masse.origine.source.depuisArbitrage).toBe(true)
+    expect(p.masse.origine.source.arbitrage).toBe('aucun')
+    expect(p.masse.origine.source.comptes.sures).toBe(34)
+    expect(p.masse.origine.source.comptes.sansCorrespondance).toBe(6)
   })
 })

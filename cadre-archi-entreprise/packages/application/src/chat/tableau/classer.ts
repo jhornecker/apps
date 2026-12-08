@@ -104,16 +104,19 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
     const reponse = e.reponses.get(l.rang)
     if (reponse?.choix === 'ignorer_ligne') { identites.set(l.rang, { genre: 'sans' }); continue }
     let idObjet: { id: string; titre: string } | null = null
-    if (idBrut !== '') {
-      const chargee = await charger(deps, idBrut)
+    // Décision d'un fichier d'arbitrage : l'identifiant saisi désigne l'objet (revérifié : visible, du bon type, droits par ligne ensuite).
+    const force = reponse?.code === 'arbitrage' ? reponse.choix : undefined
+    const idEffectif = force ?? idBrut
+    if (idEffectif !== '') {
+      const chargee = await charger(deps, idEffectif)
       // Objet absent, masqué (extension inactive), d'un autre type : « sans correspondance », jamais « refusé » ni nommé.
       if (typeof chargee === 'string' || chargee.cible.type !== e.type) { identites.set(l.rang, { genre: 'sans' }); continue }
-      idObjet = { id: idBrut, titre: chargee.objet.titre }
+      idObjet = { id: idEffectif, titre: chargee.objet.titre }
     }
     if (idObjet !== null) {
       const cle = cleNom(titreBrut)
       const coherent = titreBrut === '' || cle === cleNom(idObjet.titre) || proche(cle, cleNom(idObjet.titre))
-      if (coherent || reponse?.choix === idObjet.id) { identites.set(l.rang, { genre: 'cible', id: idObjet.id }); continue }
+      if (coherent || force !== undefined || reponse?.choix === idObjet.id) { identites.set(l.rang, { genre: 'cible', id: idObjet.id }); continue }
       const autres = visibles.filter((o) => o.cle === cle && o.id !== idObjet.id).slice(0, 2)
       const choisi = reponse === undefined ? undefined : autres.find((o) => o.id === reponse.choix)
       if (choisi !== undefined) { identites.set(l.rang, { genre: 'cible', id: choisi.id }); continue }
