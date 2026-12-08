@@ -157,7 +157,7 @@ F03 trace ─────┼─► F02 modifier ─┬─► F04 valeurs inconnu
 | Lot | Features | LLD | Contenu et pourquoi ensemble |
 | --- | --- | --- | --- |
 | L1 | F01, F03, F02 | fusionné le 8 décembre 2026 | Le socle : le contexte, la trace, et la première écriture (une consigne, un objet). Utilisable seul : la valeur est déjà là. |
-| L2 | F04, F05 | à écrire | Les valeurs inconnues et la création alignée : on enlève les impasses de L1 et on met la création au même niveau. |
+| L2 | F04, F05 | LLD écrit ([UX-E13-L2-LLD](UX-E13-L2-LLD.md)) | Les valeurs inconnues et la création alignée : on enlève les impasses de L1 et on met la création au même niveau. |
 | L3 | F06, F07 | à écrire | Les sources : texte, document, puis le cas Qualification vers Valeur. |
 | L4 | F08 | à écrire | La masse par segment. |
 | L5 | F09 | à écrire | La masse depuis une source libre. Dernière, car la plus risquée (volume, formats, rapprochement par nom). |
@@ -173,7 +173,7 @@ Aucune réponse du porteur n'est encore enregistrée. Les propositions sont **pa
 3. ~~**Lots d'une initiative**~~ Tranché par le principe « n'importe quel champ que l'utilisateur saisit à la main » : modifier un lot (titre, trimestre, équipe, statut) entre dans F02.
 4. ~~**Décideur**~~ Tranché par RG « au nom de l'utilisateur, avec ses droits » : le décideur fait par l'assistant ce qu'il fait à la main (statut budget, retenue…). Les droits du chat sont vérifiés **par commande**, plus par une liste propre au chat.
 5. ~~**Brouillon et validation**~~ Tranché le 8 décembre 2026 : la confirmation vaut validation. Rappel : `ia.md` dit « tout ce que l'IA produit est un brouillon ». Une modification confirmée est écrite sans passer par un statut « proposé ». Proposition : la **confirmation de l'humain vaut validation**, la trace dit « via l'assistant ». À noter dans `ia.md` au premier lot.
-6. **Origines** : une origine paramétrée ne se crée que dans le fichier de paramétrage, sans commande (seul `creerPortefeuille` existe, architecte). Faut-il une commande, ou l'assistant propose-t-il seulement de choisir une origine existante ? (F04)
+6. **Origines** : une origine paramétrée ne se crée que dans le fichier de paramétrage, sans commande (seul `creerPortefeuille` existe, architecte). Faut-il une commande, ou l'assistant propose-t-il seulement de choisir une origine existante ? (F04) **Décision par défaut (LLD L2, à confirmer)** : pas de commande ; l'assistant ne propose que le choix d'une origine existante et dit que la liste se complète dans le paramétrage.
 7. **Taille d'un lot de masse** : plafond par défaut 2 000 lignes (celui de la collecte) ; 10 objets au plus par proposition de création aujourd'hui. À fixer par type d'opération.
 8. **Annuler une saisie** : « annule ce que tu viens de faire » est une idée, **notée ici sans être développée**. Aujourd'hui l'architecte restaure une version par l'historique (`restaurerVersion`).
 9. ~~**Formats de la source**~~ Tranché le 8 décembre 2026 : **l'assistant interprète tout**, quel que soit le format et la mise en forme : classeur Excel, csv, texte collé, courriel, document, et même **une diapositive avec des informations jetées dessus**. Le gabarit Cadre n'est plus requis. On ajoute `csv` et `txt` aux formats de dépôt ; pptx, docx, pdf, md et xlsx sont déjà lus. Le modèle propose ce qu'il comprend (objets, champs, valeurs) ; le code rapproche, vérifie et reformule (RG-ASS-11). Idée notée sans être développée : une image (capture ou photo d'une diapositive).
