@@ -222,3 +222,11 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - `ApercuValeur.remplirAssistant` (`Geste`) est calculé : `assistant_inactif`, puis `role`, puis `qualification_vide`.
 - Format de fichier du chat : `txt` (`FORMATS_FICHIER_CHAT`).
 
+## Masse par segment (UX-E13-L4 : F08)
+
+- `conversation.ts` gagne `MasseProposee` (`origine`, `lignes`, `comptes`, `alertes`, `infos`, `traitees`, `bilan`), `OrigineMasse` (union sur `genre`, le seul genre étant `segment`), `SegmentMasse`, `LigneMasse` (`cible`, `rang`, `empreinte`, `issue`, `raison`, `motif`, `valeurs` avant/après, `cibles`, `bilan`), `RaisonLigneMasse`, `MotifInchange`, `BilanLigneMasse`, `ComptesMasse` et `BilanMasse`. Règle croisée : les comptes sont ceux des lignes, 1 à 2 000 lignes, 3 champs au plus par ligne pour un segment. `Proposition.masse` (nul par défaut) : exactement un parmi objets, collecte, modification, masse.
+- `empreinte` et `cibles` ne sont jamais rendues au client (`vueLigneMasse`). `BilanMasse.nonAppliquees` est **servi** (conflits + échecs + non tentées) : le client ne somme pas.
+- `domaine/src/masse.ts` : `RegleMasse` (`valeur`, `pourcentage` de −90 à 500 avec nature, `decalage` de ±12 non nul), `appliquerRegle` (pure) et le catalogue des champs de masse. Application : `chat/masse/` (`resoudreSegment`, `normaliserConsigne`, `lignesMasse`, `alertesMasse`, `executerMasse`), outil `proposer_masse`, commandes `confirmerMasse` et `reprendreMasse`, requête `lireLignesMasse` (pages de 100, `issue` facultatif).
+- `MasseVue.affichage` (`resume` | `complet`) est **servi** : `resume` au-delà de `SEUIL_RESUME_MASSE` (20 lignes, `chat/limites.ts`, décision du porteur du 8 décembre 2026), le tableau est alors replié sous « Voir le détail ».
+- `EvenementChat` `erreur` gagne `parametres` (facultatif) : `segment_trop_grand { nombre, plafond }`.
+- `LIMITES_CHAT` : `lignesMasse` (2 000), `paquetMasse` (100), `idsMasse` (50).
