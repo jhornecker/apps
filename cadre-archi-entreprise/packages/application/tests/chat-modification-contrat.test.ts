@@ -134,7 +134,7 @@ describe('bouchons du contrat', () => {
     }
     expect(OUTILS_MODIFICATION.map((o) => o.nom)).toEqual(['proposer_modification'])
   })
-  it('le contexte envoyé est accepté ; le bouchon ne garde rien (page: ignore), sans contexte : null', async () => {
+  it('le contexte envoyé est revalidé (un objet inconnu : page: ignore) ; sans contexte : null', async () => {
     const e = demarrer(['architecte'])
     const c = await e.cas.creerConversation()
     const id = c.ok ? c.valeur.id : ''
@@ -149,11 +149,11 @@ describe('bouchons du contrat', () => {
     if (pret2.ok) await pret2.valeur.executer(() => undefined)
     expect((await e.conversations.lire('a.durand', idSans))?.messages[0]).toMatchObject({ contexte: null })
   })
-  it('revaliderContexte (bouchon) : null sans contexte, ignore sinon ; lireHistoriqueObjet accepte le canal', async () => {
+  it('revaliderContexte : null sans contexte, `autre` sans objet ; lireHistoriqueObjet accepte le canal', async () => {
     const m = monde(['architecte'])
     const cas = { lireFiche: () => Promise.reject(new Error('non')), listerObjets: () => Promise.reject(new Error('non')) }
     expect(await revaliderContexte(cas as never, {}, undefined)).toBeNull()
-    expect(await revaliderContexte(cas as never, {}, { page: 'autre' })).toEqual({ page: 'ignore' })
+    expect(await revaliderContexte(cas as never, {}, { page: 'autre' })).toEqual({ page: 'autre' })
     await m.poser(gap())
     const cu = composerUseCases({ ...m.deps })
     expect((await cu.lireHistoriqueObjet({ id: gap().id, canal: 'assistant' })).ok).toBe(true)

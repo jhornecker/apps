@@ -182,7 +182,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerConversations: listerConversations(deps),
     lireConversation: lireConversation(deps),
     supprimerConversation: supprimerConversation(deps),
-    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION] }),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets } }),
     deposerFichierChat: deposerFichierChat(deps),
     confirmerProposition: confirmerProposition(deps, casTraces),
     confirmerModification: confirmerModification(deps, casTraces),

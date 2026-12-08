@@ -1,6 +1,7 @@
-import { TypeObjet, type ContextePage } from '@cadre/domaine'
+import { CampagneId, CibleSaisie, ExerciceId, IniId, LotIniId, ObjetId, TypeObjet, type ContextePage, type MessageChat } from '@cadre/domaine'
 import { z } from 'zod'
-import type { DepsExtensions } from '../extensions.ts'
+import { budgetActif, type DepsExtensions } from '../extensions.ts'
+import { COLONNES_LISTE } from '../requetes/lister.ts'
 import type { CasOutils } from './registre.ts'
 
 /**
@@ -16,14 +17,88 @@ export const ContextePageEntree = z.discriminatedUnion('page', [
 ])
 export type ContextePageEntree = z.infer<typeof ContextePageEntree>
 
+/** Fiche : l'objet (ou le lot) est relu avec l'identité de l'utilisateur ; inconnu, masqué, refusé ou mal formé : `ignore`. */
+const fiche = async (cas: Pick<CasOutils, 'lireFiche'>, objet: string, onglet: string | undefined): Promise<ContextePage> => {
+  const cible = CibleSaisie.safeParse(objet)
+  if (!cible.success) return { page: 'ignore' }
+  const nomOnglet = onglet !== undefined && /^[a-z_]{1,30}$/.test(onglet) ? onglet : null
+  const lot = LotIniId.safeParse(cible.data)
+  if (lot.success) {
+    const ini = IniId.safeParse(lot.data.slice(0, lot.data.lastIndexOf('-L')))
+    if (!ini.success) return { page: 'ignore' }
+    const lue = await cas.lireFiche({ id: ini.data })
+    if (!lue.ok || lue.valeur.objet.type !== 'initiative') return { page: 'ignore' }
+    const trouve = lue.valeur.objet.lots.find((l) => l.id === lot.data)
+    return trouve === undefined ? { page: 'ignore' } : { page: 'fiche', objet: lot.data, type: 'lot', titre: trouve.titre.slice(0, 500), statut: trouve.statut, onglet: nomOnglet }
+  }
+  const id = ObjetId.safeParse(cible.data)
+  if (!id.success) return { page: 'ignore' }
+  const lue = await cas.lireFiche({ id: id.data })
+  if (!lue.ok) return { page: 'ignore' }
+  return { page: 'fiche', objet: id.data, type: lue.valeur.objet.type, titre: lue.valeur.objet.titre.slice(0, 500), statut: lue.valeur.objet.statut.slice(0, 40), onglet: nomOnglet }
+}
+
+/** Liste : les filtres hors des colonnes du type sont retirés et nommés dans `ignores` ; le nombre est celui que l'écran affiche. */
+const liste = async (cas: Pick<CasOutils, 'listerObjets'>, entree: Extract<ContextePageEntree, { page: 'liste' }>): Promise<ContextePage> => {
+  const colonnes: readonly string[] = COLONNES_LISTE[entree.type]
+  const filtres: Record<string, string> = {}
+  const ignores: string[] = []
+  for (const [cle, valeur] of Object.entries(entree.filtres ?? {})) {
+    if (colonnes.includes(cle)) filtres[cle] = valeur
+    else if (ignores.length < 10) ignores.push(cle)
+  }
+  const lue = await cas.listerObjets({ type: entree.type, ...(entree.statut === undefined ? {} : { statut: entree.statut }), filtres })
+  if (!lue.ok) return { page: 'ignore' }
+  return { page: 'liste', type: entree.type, statut: entree.statut ?? null, filtres, nombre: lue.valeur.length, ignores }
+}
+
+/** Campagne : `CampagneId` parsé, extension Budget active, exercice existant (lu avec l'identité) ; sinon `ignore`. */
+const campagne = async (cas: Pick<CasOutils, 'lireFiche'>, deps: DepsExtensions, brut: string): Promise<ContextePage> => {
+  const id = CampagneId.safeParse(brut)
+  if (!id.success || !budgetActif(deps)) return { page: 'ignore' }
+  const exercice = ExerciceId.safeParse(id.data.slice(0, 8))
+  if (!exercice.success) return { page: 'ignore' }
+  const lue = await cas.lireFiche({ id: exercice.data })
+  return lue.ok ? { page: 'campagne', campagne: id.data } : { page: 'ignore' }
+}
+
 /**
- * **BOUCHON du contrat (dev-back).** Revalide le contexte envoyé : `fiche` (ID parsé puis `lireFiche` avec l'identité ; inconnu, masqué ou
- * refusé : `ignore`), `liste` (filtres hors `COLONNES_LISTE[type]` retirés et listés dans `ignores`, `nombre` par `listerObjets`),
- * `campagne` (`CampagneId` parsé, Budget actif, exercice existant), `autre`. Un contexte invalide n'est **jamais une erreur** : `ignore`.
- * `null` : aucun contexte envoyé. Le bouchon ignore tout contexte envoyé (le plus sûr : rien n'est gardé ni passé au modèle).
+ * Revalide le contexte envoyé par le front (F01) : `fiche` (ID parsé puis `lireFiche` avec l'identité ; inconnu, masqué ou refusé :
+ * `ignore`), `liste` (filtres hors `COLONNES_LISTE[type]` retirés et listés dans `ignores`, `nombre` par `listerObjets`), `campagne`
+ * (`CampagneId` parsé, Budget actif, exercice existant), `autre`. Un contexte invalide n'est **jamais une erreur** : `ignore`, sans écho
+ * du titre ni de l'identifiant. `null` : aucun contexte envoyé.
  */
-export const revaliderContexte = (
-  _cas: Pick<CasOutils, 'lireFiche' | 'listerObjets'>,
-  _deps: DepsExtensions,
+export const revaliderContexte = async (
+  cas: Pick<CasOutils, 'lireFiche' | 'listerObjets'>,
+  deps: DepsExtensions,
   entree: ContextePageEntree | undefined,
-): Promise<ContextePage | null> => Promise.resolve(entree === undefined ? null : { page: 'ignore' })
+): Promise<ContextePage | null> => {
+  if (entree === undefined) return null
+  try {
+    switch (entree.page) {
+      case 'fiche': return await fiche(cas, entree.objet, entree.onglet)
+      case 'liste': return await liste(cas, entree)
+      case 'campagne': return await campagne(cas, deps, entree.campagne)
+      case 'autre': return { page: 'autre' }
+    }
+  } catch {
+    return { page: 'ignore' }
+  }
+}
+
+/** Lignes de données décrivant la page, pour le bloc `page` du tour : valeurs revalidées, délimitées par l'appelant (un titre est une donnée). */
+export const blocPage = (page: ContextePage | null): string | null => {
+  if (page === null || page.page === 'ignore') return null
+  switch (page.page) {
+    case 'fiche': return [`page : fiche`, `objet : ${page.objet}`, `type : ${page.type}`, `titre : ${page.titre}`, `statut : ${page.statut}`, ...(page.onglet === null ? [] : [`onglet : ${page.onglet}`])].join('\n')
+    case 'liste': return [`page : liste`, `type : ${page.type}`, `statut : ${page.statut ?? 'tous'}`, `affichees : ${String(page.nombre)}`, ...Object.entries(page.filtres).map(([c, v]) => `filtre ${c} : ${v}`), ...(page.ignores.length === 0 ? [] : [`filtres non reconnus : ${page.ignores.join(', ')}`])].join('\n')
+    case 'campagne': return [`page : campagne`, `campagne : ${page.campagne}`].join('\n')
+    case 'autre': return 'page : autre (aucun objet ouvert)'
+  }
+}
+
+/** Le contexte de page du dernier message de l'utilisateur qui en porte un (RG-CTX-05) ; `ignore` : aucun. */
+export const pageCourante = (messages: readonly MessageChat[]): ContextePage | null => {
+  for (const m of messages.toReversed()) if (m.role === 'utilisateur' && m.contexte !== null) return m.contexte
+  return null
+}

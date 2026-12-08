@@ -75,6 +75,8 @@ export const construireContexte = (entree: {
   outilsCaracteres: number
   limiteJetons?: number | undefined
   complement?: string | undefined
+  /** Ce que l'utilisateur a sous les yeux (bloc `page`, UX-E13-F01) : lignes de valeurs revalidées, délimitées par l'adaptateur ; `null` : aucun. */
+  page?: string | null | undefined
 }): ContexteModele => {
   const budgetCaracteres = (entree.limiteJetons ?? LIMITES_CHAT.contexteJetons) * LIMITES_CHAT.caracteresParJeton
   const c = entree.conversation
@@ -84,7 +86,8 @@ export const construireContexte = (entree: {
   const blocsFichiers: DonneeAssistant[] = c.fichiers.map((f, i) => ({ nom: `fichier_${String(i + 1)}`, contenu: `${f.id} · ${f.nom}\n${texteFichier(f, parFichier)}` }))
 
   const parEchange = echanges(c.messages)
-  const fixe = entree.outilsCaracteres + blocsFichiers.reduce((n, b) => n + b.contenu.length, 0) + 600 + (entree.complement?.length ?? 0)
+  const blocPage: DonneeAssistant[] = entree.page === undefined || entree.page === null ? [] : [{ nom: 'page', contenu: entree.page }]
+  const fixe = entree.outilsCaracteres + blocsFichiers.reduce((n, b) => n + b.contenu.length, 0) + 600 + (entree.complement?.length ?? 0) + (entree.page?.length ?? 0)
   let utilise = fixe
   const gardes: Echange[] = []
   for (let i = parEchange.length - 1; i >= 0; i--) {
@@ -124,5 +127,5 @@ export const construireContexte = (entree: {
     ...(omis > 0 ? [`${String(omis)} échange(s) plus anciens de la conversation ont été omis pour tenir dans le contexte : si besoin, demande à l'utilisateur de rappeler ce qui manque.`] : []),
     ...(entree.complement === undefined ? [] : [entree.complement]),
   ].join('\n')
-  return { donnees: [{ nom: 'contexte', contenu: contexte }, ...blocsFichiers], messages, omis }
+  return { donnees: [{ nom: 'contexte', contenu: contexte }, ...blocPage, ...blocsFichiers], messages, omis }
 }
