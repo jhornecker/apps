@@ -11,6 +11,8 @@ import FicheArbitrage from '~/components/budget/fiche/FicheArbitrage.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
+import { useContextePage } from '~/composables/useContextePage'
+import { declarationCampagne } from '~/utils/contexte-page'
 import { useCampagneCourante } from '~/composables/useCampagneCourante'
 import { useFicheArbitrage } from '~/composables/useFicheArbitrage'
 import { useLibellesCampagne } from '~/composables/useLibellesCampagne'
@@ -44,6 +46,8 @@ const resume = computed(() => exercices.value.find((x) => x.id === courant.value
 const clos = computed(() => resume.value?.statut === 'clos')
 const synthese = computed(() => campagnes.synthese.value?.synthese)
 const { annee, annuelle, court, nom, portee, mois, titre } = useLibellesCampagne(synthese, resume, etape, libelle)
+// L'assistant connaît la campagne affichée (UX-E13-F01).
+useContextePage(() => (etat.value === 'pret' && campagnes.campagne.value !== null ? declarationCampagne(campagnes.campagne.value) : null))
 const avecCapacite = computed(() => active('capacite'))
 
 /** URL de la page ; elle remplace l'entrée courante, sauf à l'ouverture de la fiche (le retour arrière la ferme, V7-6). */

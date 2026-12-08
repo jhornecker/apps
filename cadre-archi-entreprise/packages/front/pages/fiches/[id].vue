@@ -16,6 +16,8 @@ import OngletsApplication from '~/components/fiches/OngletsApplication.vue'
 import OngletValeur from '~/components/valeur/OngletValeur.vue'
 import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
 import { ongletsFiche, propsOngletValeur } from '~/utils/fiches/onglets'
+import { surSaisieEnregistree, useContextePage } from '~/composables/useContextePage'
+import { declarationFiche } from '~/utils/contexte-page'
 
 /** Fiche générique : le contenu vient de la configuration d'affichage du type, jamais d'un écran codé à la main. */
 const { t } = useI18n()
@@ -79,6 +81,10 @@ const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niv
 
 const onglets = computed(() => ongletsFiche(fiche.value, t, extensionActive('budget')))
 const type = computed(() => typeDeId(id.value))
+
+// L'assistant connaît la fiche affichée et son onglet (UX-E13-F01) ; quand il enregistre cet objet, la fiche se relit.
+useContextePage(() => (etat.value === 'pret' ? declarationFiche(id.value, onglet.value, onglets.value.find((o) => o.cle === onglet.value)?.libelle ?? null) : null))
+surSaisieEnregistree(() => id.value, () => { void charger() })
 </script>
 
 <template>

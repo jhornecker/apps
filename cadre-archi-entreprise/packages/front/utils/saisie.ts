@@ -1,0 +1,77 @@
+/**
+ * Affichage d'une saisie proposée par l'assistant (UX-E13-L1) : une `ValeurAfficheeApi` typée par le serveur devient un texte (Intl, i18n),
+ * jamais un libellé du serveur. Aucune règle : droits, gestes, alertes et valeurs viennent du serveur.
+ */
+import type { ModificationVueApi, ValeurAfficheeApi } from '~/utils/chat'
+import { messageErreur } from '~/utils/erreurs'
+import { lireTrimestre } from '~/utils/trimestres'
+
+export type FormateurSaisie = {
+  readonly t: (cle: string, parametres?: Record<string, unknown>) => string
+  readonly te: (cle: string) => boolean
+  readonly n: (valeur: number, format: string) => string
+  readonly d: (valeur: Date, format: string) => string
+  /** Libellé d'un portefeuille (paramétrage) à partir de son code. */
+  readonly portefeuille: (code: string) => string
+}
+
+/** Libellé d'un champ de saisie : `chat.champ` (propre à la saisie), sinon `fiche.champ`, sinon la clé. */
+export const libelleChampSaisie = (champ: string, f: Pick<FormateurSaisie, 't' | 'te'>): string => {
+  for (const cle of [`chat.champ.${champ}`, `fiche.champ.${champ}`]) if (f.te(cle)) return f.t(cle)
+  return champ
+}
+
+/** Espaces de traduction des codes neutres d'un champ ; un code sans traduction reste tel quel. */
+const ESPACES: Readonly<Record<string, (type: string) => readonly string[]>> = {
+  priorite: () => ['code.priorite_initiative'],
+  statutBudget: () => ['budget.statut'],
+  statut: (type) => [`statut.${type}`],
+  origine: () => ['code.origine'],
+  categorie: () => ['choix.categorie', 'code.categorie'],
+  confiance: () => ['code.confiance'],
+  taille: () => ['code.taille'],
+}
+
+export const texteCode = (champ: string, type: string, code: string, f: FormateurSaisie): string => {
+  if (champ === 'portefeuille') return f.portefeuille(code)
+  for (const espace of ESPACES[champ]?.(type) ?? []) if (f.te(`${espace}.${code}`)) return f.t(`${espace}.${code}`)
+  return code
+}
+
+const traduit = (espace: string, code: string, f: FormateurSaisie): string => (f.te(`${espace}.${code}`) ? f.t(`${espace}.${code}`) : code)
+const montant = (euros: number, f: FormateurSaisie): string => f.n(euros, 'montant')
+
+export const texteTrimestre = (trimestre: string, f: FormateurSaisie): string => {
+  const lu = lireTrimestre(trimestre)
+  return lu === undefined ? trimestre : f.t('budget.trimestre', { rang: lu.rang, annee: lu.annee })
+}
+
+/** Une valeur en une ou plusieurs lignes de texte (les références, qui portent un lien d'ID, sont rendues par le composant). */
+export const lignesValeur = (v: ValeurAfficheeApi, champ: string, type: string, f: FormateurSaisie): readonly string[] => {
+  switch (v.genre) {
+    case 'vide': return [f.t('chat.modification.vide')]
+    case 'texte': return [v.texte]
+    case 'texte_long': return [f.t('chat.modification.texte_long', { extrait: v.extrait, longueur: v.longueur })]
+    case 'code': return [texteCode(champ, type, v.code, f)]
+    case 'codes': return [v.codes.map((c) => texteCode(champ, type, c, f)).join(', ')]
+    case 'nombre': return [f.n(v.nombre, 'decimal')]
+    case 'montant': return [montant(v.euros, f)]
+    case 'trimestre': return [texteTrimestre(v.trimestre, f)]
+    case 'date': return [f.d(new Date(v.date), 'court')]
+    case 'liste': return v.elements.length === 0 ? [f.t('chat.modification.vide')] : [...v.elements]
+    case 'sous_enveloppes': return v.lignes.map((l) => f.t('chat.modification.sous_enveloppe', { nature: traduit('budget.nature', l.nature, f), source: traduit('budget.source', l.source, f), montant: montant(l.montant, f) }))
+    case 'run': return [f.t('chat.modification.run', { montant: montant(v.annuel, f), nature: traduit('budget.run_nature', v.nature, f), debut: traduit('budget.run_debut', v.debut, f) })]
+    case 'reference': return [v.titre === null ? v.id : `${v.id} · ${v.titre}`]
+  }
+}
+
+/** Libellé du « oui » : « enregistrer quand même » dès qu'une alerte accompagne la proposition (le serveur ne bloque pas, il prévient). */
+export const cleOui = (m: ModificationVueApi): string => (m.alertes.length > 0 ? 'chat.modification.oui_quand_meme' : 'chat.modification.oui')
+
+/** Paramètres d'un signal : `portefeuille` et `champ` sont des codes, affichés par le paramétrage et les libellés de champ. */
+export const parametresSignal = (parametres: Readonly<Record<string, string | number>>, f: FormateurSaisie): Record<string, string | number> =>
+  Object.fromEntries(Object.entries(parametres).map(([k, v]) => [k, typeof v === 'string' && k === 'portefeuille' ? f.portefeuille(v) : typeof v === 'string' && k === 'champ' ? libelleChampSaisie(v, f) : v]))
+
+/** Raison d'un refus (étape du bilan, échec d'une proposition) : le détail ou le code connu, sinon le message générique ; jamais le texte brut du serveur. */
+export const raisonEchec = (erreur: { code: string; chemin?: string | undefined; detail?: string | undefined } | null, f: Pick<FormateurSaisie, 't' | 'te'>): string =>
+  messageErreur({ data: { erreur: erreur ?? {} } }, f.t, f.te)

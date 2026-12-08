@@ -46,6 +46,26 @@ describe('éléments natifs réservés au socle', () => {
   })
 })
 
+// UX-E13-L1 : le panneau de l'assistant est découpé ; aucun composant de `components/chat/` ne dépasse 250 lignes, hors l'exception connue.
+describe('composants du chat', () => {
+  const EXCEPTIONS: Readonly<Record<string, string>> = { 'CarteSynthese.vue': 'dépasse 250 lignes (312) ; à découper avec F05 (création alignée)' }
+  it('restent sous 250 lignes (CarteSynthese : exception connue jusqu\'à F05)', () => {
+    const dossier = join(racine, 'components/chat')
+    const trop = readdirSync(dossier)
+      .filter((n) => n.endsWith('.vue') && !(n in EXCEPTIONS))
+      .map((n) => [n, readFileSync(join(dossier, n), 'utf8').split('\n').length] as const)
+      .filter(([, lignes]) => lignes > 250)
+    expect(trop).toEqual([])
+  })
+  it('n\'écrivent ni `v-html` ni `style` en ligne', () => {
+    const dossier = join(racine, 'components/chat')
+    for (const n of readdirSync(dossier).filter((f) => f.endsWith('.vue'))) {
+      const source = readFileSync(join(dossier, n), 'utf8').replace(/<style[\s\S]*?<\/style>/g, '')
+      expect(source, n).not.toMatch(/v-html|\sstyle=|:style=/)
+    }
+  })
+})
+
 /** Variables de `:root` (ou `:root[data-theme=…]`) d'une feuille de thème : nom → valeur. */
 const variables = (theme: string): Map<string, string> => {
   const css = readFileSync(join(racine, 'assets/themes', `${theme}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
