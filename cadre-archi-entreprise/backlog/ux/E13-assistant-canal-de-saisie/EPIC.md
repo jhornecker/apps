@@ -1,0 +1,177 @@
+# UX-E13 · L'assistant, canal de saisie de données
+
+> **Cadrage demandé par le porteur le 8 décembre 2026**, raffiné en L0 (branche `lot/UX-E13-L0`, à partir de `epic/UX-E05-refonte-adherences`). **Brouillon à valider** : ni la maquette ni les décisions « par défaut » ne sont encore validées. **Rien n'est développé** (0 feature sur 9).
+
+**Méthode** : pas d'ADR, les décisions sont écrites ici et dans les features ; maquette HTML validée avant tout écran ; une idée nouvelle se note en une ligne ; un lot à la fois sur la branche d'épique.
+**Maquette** : `docs/maquettes/assistant-saisie/index.html` (6 scénarios), captures dans `docs/maquettes/assistant-saisie/captures/`.
+**Source** : demande du porteur du 8 décembre 2026 (« l'assistant devient un canal de saisie de données ») ; état du code relevé le 8 décembre 2026 sur `epic/UX-E05-refonte-adherences` ; `docs/spec.md` (principes : « l'IA est dans le geste », « ce que l'IA produit est un brouillon ») ; `docs/conventions/ia.md` ; `backlog/ux/E11-*` (collecte en masse par l'assistant, déjà livrée).
+
+## Vision
+
+Aujourd'hui, l'assistant sert à poser des questions et à **créer** des objets par proposition. Il ne sait **rien modifier**, et il ne sait pas où l'utilisateur se trouve. Ce n'est pas utilisable simplement pour saisir.
+
+Demain, l'assistant est **un canal de saisie** : l'utilisateur dit ce qu'il veut en langage courant, l'assistant comprend l'objet, l'action et les champs, reformule, attend un « oui », puis enregistre. Le canal agit **au nom de l'utilisateur et avec ses droits** : il n'ouvre aucun droit de plus que la saisie à la main, et n'en ferme aucun.
+
+Les exemples du porteur (« la priorité est 1 », « l'initiative 101, 500 k de capex et 50 d'opex », « tous les budgets du portefeuille Dépôts ») sont des **exemples** : l'epic généralise à tous les objets et à tous les champs que l'utilisateur peut déjà saisir à la main.
+
+## Capacités visées
+
+| N° | Capacité | Feature(s) |
+| --- | --- | --- |
+| C1 | **Créer** n'importe quel objet autorisé | F05 |
+| C2 | **Modifier** n'importe quel champ d'un objet par une consigne (« la priorité est 1 », « mets 500 k de capex et 50 d'opex », « change le libellé en… ») | F02 (avec F01, F03, F04) |
+| C3 | **Remplir** des champs à partir d'une source : texte collé, document, réponses déjà saisies (ex. l'onglet Qualification alimente l'onglet Valeur) | F06, F07 |
+| C4 | **Mise à jour en masse par segment** : tous les objets d'un filtre ou d'une liste | F08 |
+| C5 | **Mise à jour en masse depuis une source**, quel que soit le format : fichier Excel, tableau copié-collé, liste dans un mail | F09 |
+
+**Objets concernés** : applications, initiatives, décisions (dont les ADR), non-conformités, capacités métier, et aussi règles, enjeux, gaps et revues (**décision par défaut : inclus, mêmes règles**). Restent hors périmètre : exercices, technologies et évaluations (le chat ne les crée pas non plus aujourd'hui) et le paramétrage, sauf la création d'un portefeuille déjà prévue (F04).
+
+## Règles générales (valables pour toutes les features)
+
+| RG | Règle |
+| --- | --- |
+| RG-ASS-01 | **Au nom de l'utilisateur, avec ses droits.** L'assistant ne fait jamais plus que ce que l'utilisateur ferait à la main : mêmes rôles, mêmes états refusés (exercice clos, initiative close, décision décidée…), mêmes commandes. Le contrôle est fait par le code, à la proposition **et** à la confirmation. |
+| RG-ASS-02 | **Comprendre la demande.** L'assistant identifie l'objet, l'action et les champs. Il s'appuie sur une **carte courte du modèle** donnée dans ses instructions (types, champs, valeurs permises en une ligne) et sur le **détail exact** lu à la demande par l'outil `decrire_type`, étendu à la modification : champs modifiables, valeurs permises, ambiguïtés connues (ex. « opex » : sous-enveloppe de projet ou run annuel). |
+| RG-ASS-03 | **Contextuel.** La fiche ou la vue affichée est le **sujet par défaut**. Sur une liste, « ces initiatives » désigne celles qui sont affichées, avec leurs filtres. Un objet **nommé dans la phrase l'emporte** sur le contexte. |
+| RG-ASS-04 | **Du langage courant vers les valeurs de Cadre.** « 1 », « P1 », « haute » donnent `p1`. L'assistant ne devine **jamais** une valeur inconnue (voir RG-ASS-09). |
+| RG-ASS-05 | **Ne poser que les questions qui manquent ou qui sont ambiguës**, une à la fois, avec des choix cliquables quand c'est possible. |
+| RG-ASS-06 | **Reformuler la demande complète, en nommant l'objet**, et attendre un « oui » : l'utilisateur garde la main. Exemple : « Je passe INI-132 Mobile App MVP en P1. Je confirme ? ». Après ce oui, **c'est fini** : pas de formulaire à ouvrir ni à remplir. |
+| RG-ASS-07 | **Mêmes alertes que l'écran**, dites dans la reformulation (ex. plafond de P1 du portefeuille dépassé), sans bloquer ni plus ni moins que la saisie à la main. Les alertes viennent des mêmes fonctions du domaine que l'écran, pas d'un texte du modèle. |
+| RG-ASS-08 | **Enregistrer et tracer.** Chaque modification apparaît dans l'historique **comme une saisie de l'utilisateur**, avec la mention qu'elle est passée par l'assistant. |
+| RG-ASS-09 | **Valeur sans correspondance : ni devinée, ni ignorée.** Liste **paramétrable** (portefeuilles, origines…) : l'assistant propose de **créer la valeur** avec ce libellé ou d'**en choisir une existante**. Liste **fixe du modèle** (statuts, criticité…) : il propose la plus proche et demande. En masse : questions **regroupées par valeur** (« "Digital" : 12 lignes »), la correspondance choisie s'applique à toutes les lignes. |
+| RG-ASS-10 | **En masse** (en plus) : reformulation en **tableau avant / après, objet par objet, avec un total** ; rapprochement par identifiant ou par nom, **doublons et lignes sans correspondance signalés** ; **décision par défaut** : on applique les lignes valides et on liste les refusées. |
+| RG-ASS-11 | **Le modèle propose, le code décide et écrit.** Le modèle ne fournit que du texte et des références ; les identifiants, statuts, auteurs et dates sont posés par le code ; les fichiers et tableaux sont lus **par le code**, jamais cellule par cellule par le modèle (principe déjà appliqué à la collecte UX-E11). Seul le geste de l'humain exécute l'écriture. |
+| RG-ASS-12 | **Mode dégradé** : sans assistant (clé absente, quota atteint), la saisie à la main reste entière ; le panneau le dit, comme aujourd'hui. |
+
+### Décisions par défaut (à corriger par le porteur si besoin)
+
+| N° | Sujet | Décision par défaut |
+| --- | --- | --- |
+| P1 | Suppressions et changements de statut | **Même confirmation simple** que les autres demandes ; l'action est **écrite en clair** dans la reformulation (« Je **supprime** le lot L2 de INI-004. », « Je passe l'initiative INI-004 de *En instruction* à *En arbitrage*. »). Pas de seconde confirmation. |
+| P2 | Aides ponctuelles existantes (brouillon d'ADR, dossier de porte, complexité, schéma, notation, évaluation des règles, transcription, rédaction d'arbitrage, jurisprudence, lissage…) | **Restent telles quelles**, hors de cet epic ; revues plus tard. |
+| P3 | Règles, enjeux, gaps, revues | Inclus, mêmes règles que les autres objets. |
+| P4 | Lignes refusées en masse | On applique les lignes valides et on liste les refusées (RG-ASS-10). |
+| P5 | Le « oui » | Un bouton **« Oui »** sur la carte de reformulation et, aussi, le mot « oui » (ou équivalent) tapé dans le chat, reconnu **par le code** et non par le modèle. Le jeton de la proposition, la durée de validité (30 minutes) et le refus d'une proposition remplacée sont conservés. |
+
+## Choix du modèle
+
+Les trois niveaux existent déjà (`NIVEAU_USAGE`, `application/src/ports/assistant.ts` ; réglages `CADRE_ASSISTANT_MODELE_SIMPLE`, `CADRE_ASSISTANT_MODELE_ORCHESTRATION`, `CADRE_ASSISTANT_MODELE_ANALYSE`, avec repli sur `CADRE_ASSISTANT_MODELE`). **Rien à créer côté réglage.**
+
+| Niveau | Usages concernés par l'epic | Modèle conseillé |
+| --- | --- | --- |
+| `orchestration` | La conversation (`conversation`) : comprendre la demande, choisir les outils, poser les questions, reformuler | **Sonnet** |
+| `analyse` | Les sources longues ou difficiles : documents, tableaux de masse, correspondance des colonnes et des valeurs (F06, F07, F09) | **Sonnet** |
+| `simple` | Les petites tâches : reformuler une phrase, normaliser un libellé | **Haiku** |
+
+Un nouvel usage (par exemple la lecture d'une source pour remplir des champs) doit recevoir son niveau dans `NIVEAU_USAGE`, sinon il ne compile pas. Aujourd'hui `conversation` et `extraction` sont en `orchestration`, `qualification` en `analyse`.
+
+## État actuel du code
+
+Relevé le 8 décembre 2026 (chemins relatifs à `packages/`).
+
+| Sujet | Constat |
+| --- | --- |
+| Création par le chat | Oui, **9 types** : règle, enjeu, capacité, gap, application, initiative, décision, revue (`instance`), non-conformité. Par proposition (`proposer_creation`) puis confirmation par l'humain (carte `front/components/chat/CarteSynthese.vue`, commande `confirmerProposition`). Champs en liste blanche (schémas zod de `application/src/chat/creation.ts`), jamais d'identifiant ni de statut fournis par le modèle. Exercice, technologie et évaluation sont refusés (`type_non_creable`). Le statut posé est « brouillon » ou « proposé » quand le type en a un. 10 objets au plus par proposition, validité 30 minutes (`chat/limites.ts`). |
+| Liens, documents, question, description | `gererLien` et `joindreDocument` sont appelés à la confirmation d'une création (liens listés dans la proposition, pièces jointes issues des fichiers déposés). `poser_question` pose **une** question avec 8 choix au plus et arrête le tour. `decrire_type` décrit les champs d'un type **créable** seulement (refuse les autres). |
+| Lecture | Large : `rechercher`, `chercher_references`, `lire_fiche`, `lister_objets` (par type, statut, colonnes), `flash`, `matrice_gaps`, `carte_capacites`, `matrice_time`, `adr_en_attente`, `lire_jurisprudence`, `lire_schema`, `lister_versions`, `consulter_connaissance` (`chat/registre.ts`). Résultats plafonnés à 12 000 caractères et 100 lignes. |
+| **Modification** | **Aucune.** Aucun outil du chat ne modifie un objet existant. À la main, la modification est éclatée en **une commande par sujet** : `modifierObjet` (liste blanche par type : `domaine/src/modifiable.ts`), `definirPriorite`, `noterWsjf`, `noterValeur`, `definirSousEnveloppes`, `definirRunInitiative`, `definirDemarrage`, `definirStatutBudget`, `repondreQualification`, `changerStatut`, `mettreAJourApplication`, `modifierRegle`, commandes de lots, etc. Le chat devra passer par **ces commandes**, jamais par une écriture directe. |
+| **Contexte de la page** | **Aucun.** Le panneau (`PanneauChat.vue`, monté dans `layouts/default.vue`) ne lit pas la route. Le bloc de contexte envoyé au modèle (`chat/contexte.ts`) ne contient que la date, les rôles de l'utilisateur et la liste des types créables. La spec dit pourtant « un panneau assistant contextualisé sur l'objet ouvert » et « le panneau assistant s'ouvre à droite sur les fiches » ; le panneau actuel est **ancré en bas**, une barre réduite qui s'ouvre au-dessus du contenu, large de 58 rem au plus. |
+| Fichiers déposés | `pptx`, `docx`, `pdf`, `md`, `xlsx`, 3 fichiers au plus, 10 Mo. Un `xlsx` est lu **comme classeur de collecte** (gabarit Cadre) : le modèle n'en reçoit qu'un résumé. **Ni csv, ni texte brut, ni courriel.** Un message fait 4 000 caractères au plus : un tableau collé dans le message est donc limité. |
+| **Import en masse** | Deux voies existent. (1) **Collecte par l'assistant** (`apercu_collecte`, `commandes/importer-collecte.ts`, UX-E11, architecte seulement) : le classeur est lu par le code ; **une ligne dont l'identifiant existe met l'objet à jour** (seules les cellules remplies comptent, une cellule vide n'efface rien), une ligne sans identifiant ou d'identifiant inconnu le crée ; 2 000 lignes au plus ; compte rendu par ligne (créé, mis à jour, inchangé, en erreur) ; confirmation unique. Limites : **gabarit Cadre imposé** (portefeuilles, applications, initiatives, lots seulement), rapprochement **par identifiant exact seulement**, **la priorité n'est jamais touchée**, un portefeuille paramétré n'est jamais modifié. (2) **Page Import** (`commandes/import.ts`) : documents analysés ou gabarits par type (règles, enjeux, applications, gaps, initiatives, capacités), puis **fusion dans un objet existant** (`fusionnerObjetImporte`) un objet à la fois, validée par l'architecte. **Réponse : oui, l'import sait mettre à jour des objets existants**, mais seulement avec un gabarit, par identifiant, et réservé à l'architecte ; il ne sait ni lire un tableau libre, ni rapprocher par nom, ni traiter une consigne du type « toutes les priorités ». |
+| Droits | `PERMISSIONS` (`securite/permissions.ts`) : `confirmerProposition`, `annulerProposition`, `modifierProposition` = architecte et porteur. Un **décideur** n'a donc aucun outil de création dans le chat aujourd'hui, alors qu'il peut agir à la main sur le statut budget, la retenue, la décision d'un ADR. `modifierObjet` = architecte et porteur (le porteur sur ses initiatives, tant qu'elles sont en brouillon, qualification ou instruction). `changerStatut` = architecte. `importerCollecte` = architecte. |
+| Historique | Chaque écriture archive la version précédente avec une note `{ action, motif, snapshot }` (`domaine/src/historique.ts`) ; l'auteur est l'utilisateur. Une création par le chat est marquée par l'étiquette `chat-ia` et un commentaire d'auteur `assistant` (« Créé depuis le chat, sur confirmation de … »). **Rien de tel pour une modification**, qui n'existe pas encore. |
+| Décision et ADR | **Même objet.** Cadre a un seul type `decision` (identifiant `DEC-nnn`) avec un champ `typeDecision` : `arbitrage`, `derogation`, `porte`, `avis_architecture`, `adr`, `arbitrage_budgetaire`. « ADR » est le nom d'usage d'une décision de type `adr` (qui n'existe qu'avec l'extension Architecture) et l'ancien nom de tout le type : la spec cite encore `ADR-034`, le code utilise `DEC-`. Les descriptions d'outils du chat disent encore « adr » et « revue » (`proposer_creation`) et des identifiants `ADR-004`, `REV-2026-03` (`lire_fiche`) alors que le modèle accepte `decision` et `instance` : à corriger dans F02. |
+
+## Matrice objet × capacité
+
+Légende : **oui** = existe déjà ; **non** = n'existe pas ; « cible » = ce que l'epic vise. « Masse » veut dire C4 (par segment) et C5 (depuis une source). La lecture reste ouverte à tout rôle reconnu.
+
+| Objet | Lire (chat) | Créer (chat) | Modifier (chat) | Remplir depuis une source | Masse |
+| --- | --- | --- | --- | --- | --- |
+| **Initiative** | Actuel : oui. Cible : oui. | Actuel : oui (architecte, porteur). Cible : mêmes règles que F05. | Actuel : **non** (à la main : `modifierObjet` plus 8 commandes dédiées). Cible : **oui** (F02), y compris priorité, budget, démarrage, valeur. | Actuel : non dans le chat (page Import : extraction ; fiche : `qualifierDepuisEdb`). Cible : texte collé et document (F06), Qualification vers Valeur (F07). | Actuel : collecte xlsx par identifiant, **sans la priorité** (architecte). Cible : segment (F08) et source libre (F09), priorité incluse. |
+| **Application** | Actuel : oui. Cible : oui. | Actuel : oui (architecte). Cible : F05. | Actuel : **non** (à la main : `mettreAJourApplication`, architecte). Cible : **oui** (F02). | Actuel : non dans le chat. Cible : F06. | Actuel : collecte xlsx par identifiant ; import par gabarit. Cible : F08, F09. |
+| **Décision (dont ADR)** | Actuel : oui. Cible : oui. | Actuel : oui, en brouillon seulement (architecte). Cible : F05. | Actuel : **non** (à la main : titre, décideur, type d'instance, portefeuille, étiquettes, texte ; texte seulement une fois décidée). Cible : **oui** dans les mêmes limites (F02) ; la **décision** elle-même (accepter, refuser) reste au décideur, par son geste. | Actuel : non (brouillon d'ADR : aide ponctuelle, P2). Cible : F06 pour les champs de saisie. | Actuel : non. Cible : F08, F09 sur les champs modifiables. |
+| **Non-conformité** | Actuel : oui. Cible : oui. | Actuel : oui (architecte). Cible : F05. | Actuel : **non** (à la main : titre, gravité, source, responsable, échéance, texte). Cible : **oui** (F02). | Actuel : non. Cible : F06. | Actuel : non. Cible : F08, F09. |
+| **Capacité métier** | Actuel : oui. Cible : oui. | Actuel : oui (architecte, niveau et parent contrôlés). Cible : F05. | Actuel : **non** (à la main : titre, responsable, maturités, criticité, texte ; niveau et parent ne changent pas). Cible : **oui** (F02). | Actuel : non. Cible : F06. | Actuel : import par gabarit (page Import, fusion un par un). Cible : F08, F09. |
+| **Règle** | Actuel : oui. Cible : oui. | Actuel : oui, en brouillon (architecte). Cible : F05. | Actuel : **non** (à la main : `modifierRegle`, version +1). Cible : **oui** (F02) ; une règle retirée reste non modifiable. | Actuel : non. Cible : F06. | Actuel : import par gabarit. Cible : F08, F09. |
+| **Enjeu** | Actuel : oui. Cible : oui. | Actuel : oui, « proposé » (architecte). Cible : F05. | Actuel : **non**. Cible : **oui** (F02). | Actuel : non. Cible : F06. | Actuel : import par gabarit. Cible : F08, F09. |
+| **Gap** | Actuel : oui. Cible : oui. | Actuel : oui (architecte). Cible : F05. | Actuel : **non** (à la main : titre, priorité, états actuel et cible, texte). Cible : **oui** (F02). | Actuel : non. Cible : F06. | Actuel : import par gabarit. Cible : F08, F09. |
+| **Revue (instance)** | Actuel : oui. Cible : oui. | Actuel : oui (architecte). Cible : F05. | Actuel : **non** (à la main : titre, type, organe, portefeuille, date, durée, membres). Cible : **oui** (F02) tant qu'elle est planifiée. | Actuel : non (transcription : aide ponctuelle, P2). Cible : F06. | Actuel : non. Cible : F08, F09 sur les champs modifiables. |
+
+Hors matrice : **lots** d'une initiative (modifiés avec elle, F02 ; question 3), **liens** (gérés comme aujourd'hui, par les outils et commandes existants), exercices, technologies, évaluations (hors périmètre).
+
+## Features et lots
+
+| Feature | Titre | Couche |
+| --- | --- | --- |
+| [UX-E13-F01](UX-E13-F01-contexte-de-la-page.md) | Le panneau connaît la page, l'objet et les filtres affichés | front, API, application |
+| [UX-E13-F02](UX-E13-F02-modifier-un-objet-par-consigne.md) | Modifier un objet par une consigne en langage courant (carte du modèle, `decrire_type` étendu, reformulation, « oui », alertes) | domaine, application, API, front |
+| [UX-E13-F03](UX-E13-F03-historique-et-tracabilite.md) | Historique et traçabilité : la saisie de l'utilisateur, avec la mention « via l'assistant » | domaine, application, front |
+| [UX-E13-F04](UX-E13-F04-valeurs-sans-correspondance.md) | Valeurs sans correspondance : créer la valeur ou choisir une existante, proposer la plus proche | application, front |
+| [UX-E13-F05](UX-E13-F05-creer-par-consigne-memes-regles.md) | Créer par consigne avec les mêmes règles (contexte, reformulation, « oui », alertes, traçabilité) | application, front |
+| [UX-E13-F06](UX-E13-F06-remplir-depuis-une-source.md) | Remplir des champs depuis un texte collé ou un document | application, API, front |
+| [UX-E13-F07](UX-E13-F07-qualification-vers-valeur.md) | Qualification vers Valeur : l'onglet Qualification alimente l'onglet Valeur | application, front |
+| [UX-E13-F08](UX-E13-F08-masse-par-segment.md) | Mise à jour en masse par segment (filtre ou liste affichée) | application, API, front |
+| [UX-E13-F09](UX-E13-F09-masse-depuis-une-source.md) | Mise à jour en masse depuis une source libre (Excel, tableau collé, liste) | application, API, front |
+
+### Dépendances entre features
+
+```
+F01 contexte ──┐
+F03 trace ─────┼─► F02 modifier ─┬─► F04 valeurs inconnues ─┬─► F06 remplir (source) ─► F07 Qualification → Valeur
+               │                 │                          ├─► F08 masse par segment ─► F09 masse depuis une source
+               │                 └─► F05 créer (mêmes règles, avec F01 et F04)
+```
+
+| Feature | Dépend de | Pourquoi |
+| --- | --- | --- |
+| F01 | rien | Premier lot : le contexte sert à toutes les autres. |
+| F03 | rien | Pas d'écriture sans trace : livrée **avec** F02, jamais après. |
+| F02 | F01 (souple), F03 | Sans contexte, l'objet doit être nommé dans la phrase ; l'écriture exige la trace. |
+| F04 | F02 | Elle règle ce que F02 fait d'une valeur inconnue (sans elle, F02 refuse et demande une valeur connue). |
+| F05 | F01, F02, F04 | Reprend la reformulation, le « oui », les alertes et la correspondance de F02 et F04. |
+| F06 | F02, F04 | Remplir, c'est modifier plusieurs champs à partir d'une source. |
+| F07 | F06 | Cas particulier de F06 dont la source est la fiche elle-même. |
+| F08 | F01, F02, F03, F04 | Le segment vient du contexte de liste ; chaque ligne est une modification de F02. |
+| F09 | F04, F08 | Même tableau avant / après et même règle des lignes refusées que F08, plus le rapprochement par nom. |
+
+### Lotissement proposé
+
+| Lot | Features | LLD | Contenu et pourquoi ensemble |
+| --- | --- | --- | --- |
+| L1 | F01, F03, F02 | à écrire | Le socle : le contexte, la trace, et la première écriture (une consigne, un objet). Utilisable seul : la valeur est déjà là. |
+| L2 | F04, F05 | à écrire | Les valeurs inconnues et la création alignée : on enlève les impasses de L1 et on met la création au même niveau. |
+| L3 | F06, F07 | à écrire | Les sources : texte, document, puis le cas Qualification vers Valeur. |
+| L4 | F08 | à écrire | La masse par segment. |
+| L5 | F09 | à écrire | La masse depuis une source libre. Dernière, car la plus risquée (volume, formats, rapprochement par nom). |
+
+Un lot à la fois sur la branche d'épique ; chaque commit passe seul `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise`.
+
+## Questions ouvertes
+
+Aucune réponse du porteur n'est encore enregistrée. Les propositions sont **par défaut, à confirmer**.
+
+1. **Place du panneau** (par défaut, à confirmer) : la spec dit « s'ouvre à droite sur les fiches », le code l'ancre en bas. Proposition : passer en **panneau latéral à droite**, qui ne cache plus la page (la maquette le montre ainsi). À décider avant F01.
+2. **« Oui » tapé ou cliqué** : voir P5. À confirmer, en particulier que le mot « oui » soit reconnu par le code et non par le modèle.
+3. **Lots d'une initiative** : modifier un lot (titre, trimestre, équipe, statut) entre dans F02 (« n'importe quel champ »). À confirmer, ou à renvoyer à une feature à part.
+4. **Décideur** : aujourd'hui il n'a aucun outil de création dans le chat. Pour la modification, il doit pouvoir faire par l'assistant ce qu'il fait à la main (statut budget, retenue). Cela change la matrice des droits du chat (action propre à la modification, droits vérifiés par commande). À confirmer.
+5. **Brouillon et validation** : `ia.md` dit « tout ce que l'IA produit est un brouillon ». Une modification confirmée est écrite sans passer par un statut « proposé ». Proposition : la **confirmation de l'humain vaut validation**, la trace dit « via l'assistant ». À confirmer, et à noter dans `ia.md`.
+6. **Origines** : une origine paramétrée ne se crée que dans le fichier de paramétrage, sans commande (seul `creerPortefeuille` existe, architecte). Faut-il une commande, ou l'assistant propose-t-il seulement de choisir une origine existante ? (F04)
+7. **Taille d'un lot de masse** : plafond par défaut 2 000 lignes (celui de la collecte) ; 10 objets au plus par proposition de création aujourd'hui. À fixer par type d'opération.
+8. **Annuler une saisie** : « annule ce que tu viens de faire » est une idée, **notée ici sans être développée**. Aujourd'hui l'architecte restaure une version par l'historique (`restaurerVersion`).
+9. **Formats de la source** (F09) : csv, texte brut et courriel ne sont pas des formats de dépôt aujourd'hui. Ajouter `csv` et `txt`, ou passer par « coller le texte dans le chat » ? Un tableau de plus de 4 000 caractères ne tient pas dans un message.
+10. **Coût** : une masse de 2 000 lignes passe-t-elle par le modèle (rapprochement des colonnes et des valeurs seulement, jamais les lignes) ? Proposition : oui, **seulement la correspondance colonnes et valeurs**, ligne par ligne par le code (RG-ASS-11).
+
+## Ce que l'epic ne prend pas
+
+- Les aides ponctuelles existantes (P2) et la collecte UX-E11 sous sa forme actuelle : elles restent, F09 les étend sans les remplacer.
+- La création d'exercices, de technologies et d'évaluations par le chat.
+- L'annulation d'une saisie (idée notée, question 8).
+- Une application mobile ou la saisie vocale.
+
+## Conventions à mettre à jour au fil des lots
+
+- L1 : `ia.md` (le chat modifie ; confirmation humaine ; contexte de page), `front-nuxt.md` (panneau latéral et contexte), `typage.md` (note d'écriture « via l'assistant »).
+- L2 : `ia.md` (correspondance des valeurs inconnues).
+- L3 : `ia.md` (nouvel usage et son niveau de modèle).
+- L4, L5 : `ia.md` (masse : limites, lignes refusées), `stockage.md` si un repère de lot de saisie est écrit.
