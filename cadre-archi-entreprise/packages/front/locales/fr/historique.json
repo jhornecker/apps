@@ -92,7 +92,13 @@
     "validerGraphe": "graphe validé",
     "enregistrerVerdict": "verdict d'une règle",
     "creerNcDepuisEvaluation": "non-conformités créées depuis l'évaluation",
-    "validerEvaluation": "évaluation validée"
+    "validerEvaluation": "évaluation validée",
+    "modifierObjet": "modification de la fiche",
+    "modifierRegle": "modification de la règle",
+    "mettreAJourApplication": "mise à jour de l'application",
+    "changerStatut": "statut",
+    "modifierLot": "modification du lot",
+    "changerStatutLot": "statut du lot"
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",
@@ -150,5 +156,6 @@
   "filtre": {
     "assistant": "Via l'assistant seulement"
   },
-  "repere": "repère {repere}"
+  "repere": "repère {repere}",
+  "saisie_canal": "{saisie}, {canal}"
 }

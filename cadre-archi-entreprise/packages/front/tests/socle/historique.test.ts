@@ -8,6 +8,7 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import Historique from '~/components/socle/Historique.vue'
 import { creerI18n } from '~/i18n/options'
 import type { Formateur } from '~/utils/budget'
+import { historiqueAssistant } from './modification-fixtures'
 import { estChampCampagne, libelleAction, libelleChamp, nomCampagneCourt, sourceModification, valeurHistorique, type EntreeHistoriqueApi, type FormateurHistorique } from '~/utils/historique'
 
 const i18n = creerI18n()
@@ -129,6 +130,27 @@ describe('Onglet Historique d\'une fiche : GET /objets/:id/historique', () => {
     expect(lire).toHaveBeenCalledWith('objets/INI-012/historique')
     expect(w.findAll('[data-testid="entree-historique"]')).toHaveLength(3)
     expect(texte(w)).toContain('enveloppe · Data')
+  })
+  it('UX-E13-F03 : « Saisie de a.durand, via l\'assistant » et le repère ; rien pour une saisie à la main', async () => {
+    installer([historiqueAssistant, ENTREES[0]])
+    const w = await monterOnglet()
+    const canal = w.findAll('[data-testid="canal-assistant"]')
+    expect(canal).toHaveLength(1)
+    expect(texte(canal[0] as never)).toBe('Saisie de a.durand, via l\'assistant · repère PRO-2')
+    expect(w.findAll('[data-testid="entree-historique"]')[1]?.find('[data-testid="canal-assistant"]').exists()).toBe(false)
+    expect(texte(w)).toContain('priorité')
+  })
+  it('UX-E13-F03 : le filtre « Via l\'assistant seulement » relit l\'historique avec ?canal=assistant', async () => {
+    const lire = installer([historiqueAssistant])
+    const w = await monterOnglet()
+    const case_ = w.find('input[type=checkbox]')
+    expect(w.find('label.filtre').text()).toBe('Via l\'assistant seulement')
+    await case_.setValue(true)
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('objets/INI-012/historique?canal=assistant')
+    await case_.setValue(false)
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('objets/INI-012/historique')
   })
   it('erreur de lecture : message et nouvel essai', async () => {
     installer(new Error('x'))
