@@ -148,7 +148,7 @@ const refusee = (p: ProfilColonne, raison: RaisonColonne): ColonneVerifiee => ({
 
 const NATURE = /\b(capex|opex)\b/i
 const SOURCE = /\b(interne|externe|regie|forfait)\b/i
-const sousEnveloppeDeEntete = (entete: string): { nature: 'capex' | 'opex'; source: 'interne' | 'externe' } | undefined => {
+export const sousEnveloppeDeEntete = (entete: string): { nature: 'capex' | 'opex'; source: 'interne' | 'externe' } | undefined => {
   const t = entete.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '')
   const n = NATURE.exec(t)?.[1]?.toLowerCase()
   const s = SOURCE.exec(t)?.[1]?.toLowerCase()
