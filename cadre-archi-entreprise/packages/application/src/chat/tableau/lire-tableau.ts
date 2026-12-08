@@ -46,12 +46,34 @@ const ressembleEntetes = (l: readonly Cellule[]): boolean => {
   return texte.length / remplies.length >= 0.6
 }
 
+const cleCellule = (c: Cellule): string => texteDe(c).replaceAll(/\s+/g, ' ').toLowerCase()
+
+/** Les cellules (toutes colonnes) des lignes qui suivent `indice`, sous leur forme de comparaison. */
+const valeursApres = (lignes: readonly (readonly Cellule[])[], indice: number): ReadonlySet<string> =>
+  new Set(lignes.slice(indice + 1).flatMap((l) => l.map(cleCellule)).filter((t) => t !== ''))
+
 /**
- * Cherche les en-têtes parmi les **10 premières lignes** ; à défaut, une première ligne qui porte déjà un identifiant de Cadre est une liste sans en-têtes (l'identifiant se
- * reconnaît à son motif, pas à un nom de colonne). Sinon `en_tetes_introuvables`.
+ * Une ligne n'est un en-tête que si au moins **60 %** de ses cellules sont **distinctes** de toutes les valeurs des lignes suivantes : un en-tête décrit une colonne, il
+ * n'est pas une de ses valeurs. Sinon (« Préparé par ; Jean Dupont », une liste de noms), c'est une ligne de données, et ses cellules ne partiront jamais comme en-têtes.
+ */
+const enteteCredible = (lignes: readonly (readonly Cellule[])[], indice: number): boolean => {
+  const remplies = (lignes[indice] ?? []).map(cleCellule).filter((t) => t !== '')
+  if (remplies.length === 0) return false
+  const apres = valeursApres(lignes, indice)
+  return remplies.filter((t) => !apres.has(t)).length / remplies.length >= 0.6
+}
+
+/**
+ * Cherche les en-têtes parmi les **10 premières lignes** : la première ligne qui ressemble à des en-têtes ; si `enteteCredible` ne l'accepte pas, ce n'est pas un en-tête : le tableau est lu **sans en-têtes** (colonnes décidées par le contenu, question « type à confirmer » si besoin) et cette ligne devient
+ * une donnée. À défaut, une première ligne qui porte déjà un identifiant de Cadre est une liste sans en-têtes (l'identifiant se reconnaît à son motif, pas à un nom de
+ * colonne). Sinon `en_tetes_introuvables`.
  */
 const trouverEntetes = (lignes: readonly (readonly Cellule[])[]): { readonly indice: number; readonly sans: boolean } | undefined => {
-  for (let i = 0; i < Math.min(10, lignes.length); i++) if (ressembleEntetes(lignes[i] ?? [])) return { indice: i, sans: false }
+  for (let i = 0; i < Math.min(10, lignes.length); i++) {
+    if (!ressembleEntetes(lignes[i] ?? [])) continue
+    // La première ligne qui y ressemble décide : si elle n'est pas crédible, on ne cherche pas plus bas (une ligne de données suivante passerait pour un en-tête).
+    return { indice: i, sans: !enteteCredible(lignes, i) }
+  }
   const premiere = lignes.findIndex((l) => !vide(l))
   return premiere !== -1 && premiere < 10 && (lignes[premiere] ?? []).some((c) => motifCellule(c) === 'identifiant') ? { indice: premiere, sans: true } : undefined
 }
@@ -73,7 +95,12 @@ const construire = (b: Brute): Result<TableauLu, RefusLecture> => {
   if (donnees.length === 0) return refus('source_vide')
   if (donnees.length > LIGNES_SOURCE_MAX) return refus('trop_de_lignes', { nombre: donnees.length, plafond: LIGNES_SOURCE_MAX })
   const largeur = Math.min(COLONNES_SOURCE_MAX, Math.max(trouve.sans ? 0 : (b.lignes[trouve.indice] ?? []).length, ...donnees.map((l) => l.cellules.length)))
-  const entetes = Array.from({ length: largeur }, (_, j) => (trouve.sans ? '' : entetePropre((b.lignes[trouve.indice] ?? [])[j] ?? null)))
+  // Jamais un en-tête égal à une valeur de sa colonne : il partirait comme en-tête alors que c'est une cellule.
+  const valeurs = trouve.sans ? new Set<string>() : valeursApres(b.lignes, trouve.indice)
+  const entetes = Array.from({ length: largeur }, (_, j) => {
+    const c = (b.lignes[trouve.indice] ?? [])[j] ?? null
+    return trouve.sans || valeurs.has(cleCellule(c)) ? '' : entetePropre(c)
+  })
   const lignes = donnees.map((l) => ({ rang: l.rang, cellules: Array.from({ length: largeur }, (_, j) => l.cellules[j] ?? null) }))
   return ok({
     entetes, sansEntetes: trouve.sans, lignes, masquees: b.masquees, feuille: b.feuille, formulesSansValeur: b.formulesSansValeur,

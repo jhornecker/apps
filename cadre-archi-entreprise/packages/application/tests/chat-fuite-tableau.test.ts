@@ -2,6 +2,7 @@ import { Conversation } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { AleatoireFixe, AssistantFactice, composerUseCases, DepotConversationsMemoire, LecteurDocumentsMemoire, resumeCorrespondances } from '../src/index.ts'
 import { masquerTableau } from '../src/chat/tableau/texte.ts'
+import { tableauDepuisFeuille, tableauDepuisTexteBrut } from '../src/chat/tableau/lire-tableau.ts'
 import { monde } from './outils.ts'
 
 // UX-E13-L5, non-fuite (A9) : jamais une cellule d'un tableau vers le modèle de conversation. Données fictives.
@@ -102,3 +103,32 @@ describe('resumeCorrespondances : jamais une cellule', () => {
   })
 })
 
+describe('lecture des en-têtes (jamais une cellule envoyée comme en-tête)', () => {
+  it('une liste de noms sans en-têtes n\'a pas de première ligne prise pour en-tête', () => {
+    const r = tableauDepuisTexteBrut('Préparé par;Jean Dupont\nMarie Curie;Digital\nPaul Secret;Finance\nJean Dupont;Finance')
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.valeur.sansEntetes).toBe(true)
+    expect(r.valeur.entetes.every((x) => x === '')).toBe(true)
+    expect(r.valeur.lignes).toHaveLength(4)
+  })
+  it('de vrais en-têtes sont gardés', () => {
+    const r = tableauDepuisTexteBrut('ID;Budget;Porteur\nINI-001;100;Jean\nINI-002;200;Marie')
+    expect(r.ok && r.valeur.entetes).toEqual(['ID', 'Budget', 'Porteur'])
+  })
+  it('un en-tête égal à une valeur de sa colonne est vidé, même quand la ligne reste crédible', () => {
+    const feuille = { nom: 'Projets', lignes: [['Projet', 'Équipe', 'Digital', 'Phase'], ['Alpha', 'Bravo', 'Digital', 'x'], ['Charlie', 'Delta', 'Echo', 'y']] }
+    const r = tableauDepuisFeuille(feuille as never)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.valeur.entetes).toEqual(['Projet', 'Équipe', '', 'Phase'])
+  })
+  it('une ligne dont les cellules sont des valeurs des lignes suivantes n\'est pas un en-tête', () => {
+    const feuille = { nom: 'Projets', lignes: [['Alpha', 'Digital'], ['Alpha', 'Digital'], ['Bravo', 'Finance'], ['Charlie', 'Digital']] }
+    const r = tableauDepuisFeuille(feuille as never)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.valeur.sansEntetes).toBe(true)
+    expect(r.valeur.entetes).toEqual(['', ''])
+  })
+})
