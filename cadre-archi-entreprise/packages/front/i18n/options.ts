@@ -29,6 +29,8 @@ export const numberFormats = {
     saisie: { minimumFractionDigits: 0, maximumFractionDigits: 3 },
     montant: { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 },
     pourcentage: { style: 'percent', maximumFractionDigits: 0 },
+    /** Consigne d'une mise à jour en masse (UX-E13-L4) : variation signée en pourcentage (« +10 % », « −5 % »), jamais un zéro signé. */
+    variation_pourcent: { style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1 },
   },
 } satisfies I18nOptions['numberFormats']
 
