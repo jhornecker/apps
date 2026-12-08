@@ -5,6 +5,7 @@ import type { modifierRegle, mettreAJourApplication } from '../../commandes/refe
 import type { noterValeur } from '../../commandes/valeur.ts'
 import type { definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget } from '../../commandes/budget-initiative.ts'
 import type { changerStatutLot, modifierLot } from '../../commandes/lots.ts'
+import type { creerPortefeuille } from '../../commandes/creer-portefeuille.ts'
 
 /**
  * Les commandes par lesquelles passe toute saisie de l'assistant (`COMMANDES_SAISIE`), appelées avec l'identité et les droits de
@@ -25,3 +26,9 @@ export type CasSaisie = {
   modifierLot: ReturnType<typeof modifierLot>
   changerStatutLot: ReturnType<typeof changerStatutLot>
 }
+
+/**
+ * Écritures faites **avant** les commandes de la saisie, à la confirmation (UX-E13-L2) : la création d'une valeur paramétrée retenue par
+ * une correspondance. Structurel comme `CasSaisie` ; le rôle est contrôlé par la commande (`creerPortefeuille` : architecte).
+ */
+export type CasPrealables = { creerPortefeuille: ReturnType<typeof creerPortefeuille> }

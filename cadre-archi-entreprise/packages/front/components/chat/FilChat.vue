@@ -83,7 +83,7 @@ defineExpose({ journal })
               :desactive="chat.enCours.value || props.nonConfigure"
               @choisir="emit('envoyer', $event)"
             />
-            <template v-else>
+            <template v-else-if="b.type !== 'correspondance'">
               <template
                 v-for="p in propositionDe(b.proposition)"
                 :key="p.id"

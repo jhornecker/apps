@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CATALOGUE_SAISIE, champSaisie, CHAMPS_CAPACITE, CHAMPS_MODIFIABLES, COMMANDES_SAISIE, ChampSaisie, ORDRE_COMMANDES, TYPES_SAISIE } from '../src/index.ts'
+import {
+  CATALOGUE_SAISIE, champSaisie, CHAMPS_CAPACITE, CHAMPS_MODIFIABLES, codeDepuisLibelle, COMMANDE_CREATION_PARAMETRE, COMMANDES_PREALABLES, COMMANDES_SAISIE, COMPLEMENTS_CREATION, ChampSaisie, CodeParametre,
+  familleListe, ORDRE_COMMANDES, TYPES_SAISIE,
+} from '../src/index.ts'
 
 describe('catalogue des champs saisissables (UX-E13-L1, RG-MOD-01)', () => {
   it('chaque champ modifiable des types saisissables est au catalogue, avec la bonne commande', () => {
@@ -46,5 +49,36 @@ describe('catalogue des champs saisissables (UX-E13-L1, RG-MOD-01)', () => {
     expect(champSaisie('lot', 'equipe')?.commande).toBe('modifierLot')
     expect(champSaisie('decision', 'statut')).toMatchObject({ commande: 'changerStatut', genre: 'statut', valeurs: null })
     expect(CATALOGUE_SAISIE.lot.some((c) => c.champ === 'statut' && c.genre === 'statut')).toBe(false)
+  })
+})
+
+describe('valeurs sans correspondance (UX-E13-L2, F04)', () => {
+  it('familleListe : portefeuille et origine paramétrables ; criticité et statut fixes ; titre nul', () => {
+    expect(familleListe(champSaisie('initiative', 'portefeuille') as ChampSaisie)).toBe('parametrable')
+    expect(familleListe(champSaisie('initiative', 'origine') as ChampSaisie)).toBe('parametrable')
+    expect(familleListe(champSaisie('application', 'criticite') as ChampSaisie)).toBe('fixe')
+    expect(familleListe(champSaisie('decision', 'statut') as ChampSaisie)).toBe('fixe')
+    expect(familleListe(champSaisie('initiative', 'titre') as ChampSaisie)).toBeNull()
+  })
+  it('COMMANDE_CREATION_PARAMETRE : portefeuilles créables, origines sans commande ; les préalables sont des commandes', () => {
+    expect(COMMANDE_CREATION_PARAMETRE).toEqual({ portefeuilles: 'creerPortefeuille', origines: null })
+    expect(COMMANDES_PREALABLES).toContain('creerPortefeuille')
+    for (const c of COMMANDES_PREALABLES) expect((COMMANDES_SAISIE as readonly string[]).includes(c)).toBe(false)
+  })
+  it('COMPLEMENTS_CREATION ne cite que des champs du catalogue de leur type, aucun de la liste blanche de création', () => {
+    for (const [type, noms] of Object.entries(COMPLEMENTS_CREATION)) for (const n of noms ?? []) expect(champSaisie(type as 'initiative', n), `${type}.${n}`).toBeDefined()
+    expect(COMPLEMENTS_CREATION.initiative).toEqual(['priorite', 'demarrage'])
+  })
+  it('codeDepuisLibelle : sans accents, mots joints, suffixe si pris, nul si aucun code valide', () => {
+    const aucun = new Set<string>()
+    expect(codeDepuisLibelle('Dépôts', aucun)).toBe('depots')
+    expect(codeDepuisLibelle('Dépôts & crédits', aucun)).toBe('depots_credits')
+    expect(codeDepuisLibelle('Digital', new Set(['digital']))).toBe('digital_2')
+    expect(codeDepuisLibelle('Digital', new Set(['digital', 'digital_2']))).toBe('digital_3')
+    expect(codeDepuisLibelle('2027', aucun)).toBeNull()
+    expect(codeDepuisLibelle('& !', aucun)).toBeNull()
+    const long = codeDepuisLibelle('a'.repeat(80), new Set(['a'.repeat(40)]))
+    expect(long?.length).toBeLessThanOrEqual(40)
+    expect(CodeParametre.safeParse(long).success).toBe(true)
   })
 })

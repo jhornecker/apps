@@ -5,6 +5,7 @@ import { blocPage, pageCourante, revaliderContexte, type ContextePageEntree } fr
 import { resumeTypesCreables } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { LIMITES_CHAT } from '../chat/limites.ts'
+import type { ReponseCorrespondance } from '../chat/correspondance.ts'
 import { carteModele, decrireModele, visibiliteModele } from '../chat/modele/decrire-modele.ts'
 import { definitionModele, plafonnerResultat, type CasOutils, type Registre } from '../chat/registre.ts'
 import type { OutilChat, SortieOutilChat } from '../chat/outils-chat.ts'
@@ -83,6 +84,8 @@ export type EvenementChat =
   | { readonly type: 'proposition'; readonly proposition: string }
   /** Une saisie confirmée a été exécutée : le bloc `resultat` est rangé, la fiche ouverte sur l'objet se relit (UX-E13-L1). */
   | { readonly type: 'resultat'; readonly proposition: string }
+  /** Une valeur inconnue a ouvert une question de correspondance (`COR-n`) : le bloc est rangé, le tour s'arrête (UX-E13-L2). */
+  | { readonly type: 'correspondance'; readonly correspondance: string }
   | { readonly type: 'fin'; readonly degrade: boolean }
   | { readonly type: 'erreur'; readonly code: string }
 export type Emetteur = (evenement: EvenementChat) => void
@@ -127,7 +130,7 @@ const erreurOutil = (code: string): SortieOutilChat => ({ contenu: JSON.stringif
  */
 export const envoyerMessage =
   (deps: DepsChat, ressources: RessourcesChat) =>
-  async (entree: { conversation: string; texte: string; contexte?: ContextePageEntree | undefined }): Promise<Result<TourPret, ErreurCommande>> => {
+  async (entree: { conversation: string; texte: string; contexte?: ContextePageEntree | undefined; reponse?: ReponseCorrespondance | undefined }): Promise<Result<TourPret, ErreurCommande>> => {
     const acces = autoriser(deps, 'envoyerMessage', entree.conversation)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur
@@ -200,6 +203,7 @@ const confirmerParLeCode = async (
 
 const evenementDeBloc = (b: BlocChat): EvenementChat => {
   if (b.type === 'question') return { type: 'question', question: b.question, choix: b.choix }
+  if (b.type === 'correspondance') return { type: 'correspondance', correspondance: b.correspondance }
   return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
 }
 

@@ -198,3 +198,39 @@ describe('création par conversation (routes)', () => {
     expect((await a.get(`/chat/conversations/${id}`, 'autre')).statusCode).toBe(404)
   })
 })
+
+describe('réponse à une question de correspondance (UX-E13-L2, contrat)', () => {
+  it('`reponse` est facultative et stricte ; une forme invalide est refusée avant le flux', async () => {
+    const a = await demarrer([{ texte: 'ok' }])
+    const id = await a.creer()
+    const bonne = await a.post('/chat/messages', { conversation: id, texte: 'Créer le portefeuille « Digital »', reponse: { correspondance: 'COR-1', choix: { genre: 'creer' } } })
+    expect(bonne.statusCode).toBe(200)
+    for (const reponse of [{ correspondance: 'x', choix: { genre: 'creer' } }, { correspondance: 'COR-1' }, { correspondance: 'COR-1', choix: { genre: 'autre' } }, { correspondance: 'COR-1', choix: { genre: 'creer' }, extra: 1 }]) {
+      expect((await a.post('/chat/messages', { conversation: id, texte: 'x', reponse })).statusCode).toBe(400)
+    }
+  })
+  it('la conversation rend `correspondances` et ses propositions avec `creation`, sans compléments', async () => {
+    const a = await demarrer()
+    const id = await a.creer()
+    const c = await a.conversations.lire('a.durand', id as never)
+    if (c === undefined) throw new Error('conversation absente')
+    const carte = { cle: 'o1', type: 'nc' as const, titre: 'T', lignes: [], liens: [], alertes: [], infos: [] }
+    await a.conversations.ecrire({
+      ...c,
+      correspondances: [{ id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', proche: null, existantes: ['finance'], creation: { possible: false, raison: 'non_autorise', code: null, libelle: null }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: '2026-12-08T10:00:00.000Z' }],
+      propositions: [{
+        id: 'PRO-1', jeton: 'a'.repeat(48), creeLe: '2026-12-08T10:00:00.000Z', expireLe: '2099-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false,
+        objets: [{ cle: 'o1', type: 'nc', champs: { titre: 'T' }, liens: [], fichiers: [] }], synthese: [], resultat: [], erreur: null, collecte: null, modification: null,
+        creation: { objets: [carte], complements: [{ cle: 'o1', changements: [{ champ: 'priorite', valeur: 'p1' }] }], bilan: [] },
+        prealables: [{ genre: 'creer_portefeuille', code: 'digital', libelle: 'Digital', correspondance: 'COR-1' }],
+      }],
+    })
+    const r = await a.get(`/chat/conversations/${id}`)
+    expect(r.statusCode).toBe(200)
+    const vue = r.json<{ correspondances: { id: string }[]; propositions: { modifiable: boolean; creation: unknown; prealables: unknown[] }[] }>()
+    expect(vue.correspondances.map((x) => x.id)).toEqual(['COR-1'])
+    expect(vue.propositions[0]).toMatchObject({ modifiable: false, creation: { objets: [carte], bilan: [] } })
+    expect(vue.propositions[0]?.prealables).toHaveLength(1)
+    expect(r.body).not.toContain('complements')
+  })
+})

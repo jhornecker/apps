@@ -22,6 +22,9 @@ export const LIMITES_CHAT = {
   propositionValiditeMin: 30,
   /** Champs d'une proposition de modification (UX-E13-L1). */
   changementsSaisie: 12,
+  /** Questions de correspondance d'une conversation et valeurs existantes proposées par question (UX-E13-L2). */
+  correspondancesConversation: 50,
+  valeursExistantes: 100,
   /** Conservation des conversations (jours) ; surchargeable par `CADRE_CHAT_CONSERVATION_JOURS`. */
   conservationJours: 30,
   /** Un tour « en cours » plus vieux que cela est considéré comme mort (reprise). */

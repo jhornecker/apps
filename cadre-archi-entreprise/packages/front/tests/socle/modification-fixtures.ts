@@ -15,6 +15,8 @@ export const prioriteEnAttente: PropositionVueApi = {
   "collecte": null,
   "modifiable": false,
   "jeton": "111111111111111111111111111111111111111111111111",
+  "prealables": [],
+  "creation": null,
   "modification": {
     "cible": "INI-007",
     "type": "initiative",
@@ -60,6 +62,8 @@ export const prioriteExecutee: PropositionVueApi = {
   "collecte": null,
   "modifiable": false,
   "jeton": null,
+  "prealables": [],
+  "creation": null,
   "modification": {
     "cible": "INI-007",
     "type": "initiative",
@@ -106,6 +110,8 @@ export const budgetEnAttente: PropositionVueApi = {
   "collecte": null,
   "modifiable": false,
   "jeton": "333333333333333333333333333333333333333333333333",
+  "prealables": [],
+  "creation": null,
   "modification": {
     "cible": "INI-001",
     "type": "initiative",
@@ -181,6 +187,8 @@ export const budgetExecutee: PropositionVueApi = {
   "collecte": null,
   "modifiable": false,
   "jeton": null,
+  "prealables": [],
+  "creation": null,
   "modification": {
     "cible": "INI-001",
     "type": "initiative",
@@ -268,6 +276,8 @@ export const plafondEnAttente: PropositionVueApi = {
   "collecte": null,
   "modifiable": false,
   "jeton": "555555555555555555555555555555555555555555555555",
+  "prealables": [],
+  "creation": null,
   "modification": {
     "cible": "INI-011",
     "type": "initiative",
@@ -318,6 +328,8 @@ export const plafondExecutee: PropositionVueApi = {
   "collecte": null,
   "modifiable": false,
   "jeton": null,
+  "prealables": [],
+  "creation": null,
   "modification": {
     "cible": "INI-011",
     "type": "initiative",
@@ -375,6 +387,8 @@ export const partielle: PropositionVueApi = {
   "collecte": null,
   "modifiable": false,
   "jeton": null,
+  "prealables": [],
+  "creation": null,
   "modification": {
     "cible": "INI-006",
     "type": "initiative",
@@ -455,6 +469,8 @@ export const conflit: PropositionVueApi = {
   "collecte": null,
   "modifiable": false,
   "jeton": null,
+  "prealables": [],
+  "creation": null,
   "modification": {
     "cible": "INI-011",
     "type": "initiative",
@@ -491,6 +507,8 @@ export const expiree: PropositionVueApi = {
   "collecte": null,
   "modifiable": false,
   "jeton": null,
+  "prealables": [],
+  "creation": null,
   "modification": {
     "cible": "INI-007",
     "type": "initiative",
@@ -527,6 +545,8 @@ export const lot: PropositionVueApi = {
   "collecte": null,
   "modifiable": false,
   "jeton": "101010101010101010101010101010101010101010101010",
+  "prealables": [],
+  "creation": null,
   "modification": {
     "cible": "INI-009-L1",
     "type": "lot",
@@ -625,6 +645,8 @@ export const conversationAvecResultat: ConversationVueApi = {
       "collecte": null,
       "modifiable": false,
       "jeton": "111111111111111111111111111111111111111111111111",
+      "prealables": [],
+      "creation": null,
       "modification": {
         "cible": "INI-007",
         "type": "initiative",
@@ -669,6 +691,8 @@ export const conversationAvecResultat: ConversationVueApi = {
       "collecte": null,
       "modifiable": false,
       "jeton": null,
+      "prealables": [],
+      "creation": null,
       "modification": {
         "cible": "INI-007",
         "type": "initiative",
@@ -701,7 +725,8 @@ export const conversationAvecResultat: ConversationVueApi = {
         "bilan": []
       }
     }
-  ]
+  ],
+  "correspondances": []
 }
 
 /** Entrée d'historique d'une écriture de l'assistant (`canal`, `saisie`). */

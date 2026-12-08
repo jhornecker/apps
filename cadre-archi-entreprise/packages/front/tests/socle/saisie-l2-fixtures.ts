@@ -1,0 +1,1360 @@
+// Généré par packages/application/tests/chat-saisie-l2-fixtures.test.ts (valeurs sans correspondance et création alignée, UX-E13-L2) : ne pas modifier à la main.
+import type { ConversationVueApi, CorrespondanceVueApi, PropositionVueApi } from '~/utils/chat'
+
+/** F04 : portefeuille « Digital » inconnu ; l'architecte peut le créer (code `digital`). */
+export const correspondanceCreer: CorrespondanceVueApi = {
+  "id": "COR-1",
+  "type": "initiative",
+  "champ": "portefeuille",
+  "brut": "Digital",
+  "famille": "parametrable",
+  "parametre": "portefeuilles",
+  "proche": null,
+  "existantes": [
+    "finance",
+    "socle",
+    "data",
+    "logistique"
+  ],
+  "creation": {
+    "possible": true,
+    "raison": null,
+    "code": "digital",
+    "libelle": "Digital"
+  },
+  "occurrences": 1,
+  "statut": "en_attente",
+  "choix": null,
+  "creeLe": "2026-12-08T10:00:00.000Z"
+}
+
+/** F04 : le porteur ne peut pas créer la valeur (raison `non_autorise`) : aucun bouton de création. */
+export const correspondancePorteur: CorrespondanceVueApi = {
+  "id": "COR-2",
+  "type": "initiative",
+  "champ": "portefeuille",
+  "brut": "Digital",
+  "famille": "parametrable",
+  "parametre": "portefeuilles",
+  "proche": null,
+  "existantes": [
+    "finance",
+    "socle",
+    "data",
+    "logistique"
+  ],
+  "creation": {
+    "possible": false,
+    "raison": "non_autorise",
+    "code": null,
+    "libelle": null
+  },
+  "occurrences": 1,
+  "statut": "en_attente",
+  "choix": null,
+  "creeLe": "2026-12-08T10:00:00.000Z"
+}
+
+/** F04 : origine inconnue, aucune commande de création (raison `sans_commande`). */
+export const correspondanceOrigine: CorrespondanceVueApi = {
+  "id": "COR-3",
+  "type": "initiative",
+  "champ": "origine",
+  "brut": "Comité de direction",
+  "famille": "parametrable",
+  "parametre": "origines",
+  "proche": null,
+  "existantes": [
+    "revue_strategique",
+    "demande_metier"
+  ],
+  "creation": {
+    "possible": false,
+    "raison": "sans_commande",
+    "code": null,
+    "libelle": null
+  },
+  "occurrences": 1,
+  "statut": "en_attente",
+  "choix": null,
+  "creeLe": "2026-12-08T10:00:00.000Z"
+}
+
+/** F04 : liste fixe, « C'est bien Haute ? » (valeur la plus proche calculée par le serveur). */
+export const correspondanceFixe: CorrespondanceVueApi = {
+  "id": "COR-4",
+  "type": "application",
+  "champ": "criticite",
+  "brut": "très haute",
+  "famille": "fixe",
+  "parametre": null,
+  "proche": "haute",
+  "existantes": [
+    "basse",
+    "moyenne",
+    "haute"
+  ],
+  "creation": null,
+  "occurrences": 1,
+  "statut": "en_attente",
+  "choix": null,
+  "creeLe": "2026-12-08T10:00:00.000Z"
+}
+
+/** F04 : états retenus (valeur existante, création) et refusé, question remplacée. */
+export const correspondanceRetenueExistante: CorrespondanceVueApi = {
+  "id": "COR-5",
+  "type": "initiative",
+  "champ": "portefeuille",
+  "brut": "Digital",
+  "famille": "parametrable",
+  "parametre": "portefeuilles",
+  "proche": null,
+  "existantes": [
+    "finance",
+    "socle",
+    "data",
+    "logistique"
+  ],
+  "creation": {
+    "possible": true,
+    "raison": null,
+    "code": "digital",
+    "libelle": "Digital"
+  },
+  "occurrences": 1,
+  "statut": "retenue",
+  "choix": {
+    "genre": "existante",
+    "code": "socle"
+  },
+  "creeLe": "2026-12-08T10:00:00.000Z"
+}
+
+export const correspondanceRetenueCreer: CorrespondanceVueApi = {
+  "id": "COR-6",
+  "type": "initiative",
+  "champ": "portefeuille",
+  "brut": "Digital",
+  "famille": "parametrable",
+  "parametre": "portefeuilles",
+  "proche": null,
+  "existantes": [
+    "finance",
+    "socle",
+    "data",
+    "logistique"
+  ],
+  "creation": {
+    "possible": true,
+    "raison": null,
+    "code": "digital",
+    "libelle": "Digital"
+  },
+  "occurrences": 1,
+  "statut": "retenue",
+  "choix": {
+    "genre": "creer"
+  },
+  "creeLe": "2026-12-08T10:00:00.000Z"
+}
+
+export const correspondanceRefusee: CorrespondanceVueApi = {
+  "id": "COR-7",
+  "type": "initiative",
+  "champ": "portefeuille",
+  "brut": "RH",
+  "famille": "parametrable",
+  "parametre": "portefeuilles",
+  "proche": null,
+  "existantes": [
+    "finance",
+    "socle",
+    "data",
+    "logistique"
+  ],
+  "creation": {
+    "possible": true,
+    "raison": null,
+    "code": "digital",
+    "libelle": "Digital"
+  },
+  "occurrences": 1,
+  "statut": "refusee",
+  "choix": {
+    "genre": "aucune"
+  },
+  "creeLe": "2026-12-08T10:00:00.000Z"
+}
+
+export const correspondanceRemplacee: CorrespondanceVueApi = {
+  "id": "COR-8",
+  "type": "initiative",
+  "champ": "portefeuille",
+  "brut": "Digital",
+  "famille": "parametrable",
+  "parametre": "portefeuilles",
+  "proche": null,
+  "existantes": [
+    "finance",
+    "socle",
+    "data",
+    "logistique"
+  ],
+  "creation": {
+    "possible": true,
+    "raison": null,
+    "code": "digital",
+    "libelle": "Digital"
+  },
+  "occurrences": 1,
+  "statut": "remplacee",
+  "choix": null,
+  "creeLe": "2026-12-08T10:00:00.000Z"
+}
+
+/** F04, cas limite : douze valeurs existantes, le filtre apparaît au-delà de huit. */
+export const correspondanceDouze: CorrespondanceVueApi = {
+  "id": "COR-9",
+  "type": "initiative",
+  "champ": "portefeuille",
+  "brut": "Digital",
+  "famille": "parametrable",
+  "parametre": "portefeuilles",
+  "proche": null,
+  "existantes": [
+    "finance",
+    "socle",
+    "data",
+    "logistique",
+    "rh",
+    "achats",
+    "juridique",
+    "commerce",
+    "production",
+    "qualite",
+    "securite",
+    "support"
+  ],
+  "creation": {
+    "possible": true,
+    "raison": null,
+    "code": "digital",
+    "libelle": "Digital"
+  },
+  "occurrences": 1,
+  "statut": "en_attente",
+  "choix": null,
+  "creeLe": "2026-12-08T10:00:00.000Z"
+}
+
+/** F05 : création d'une NC sur la fiche INI-004 (défaut du contexte, lien montré). */
+export const creationContexte: PropositionVueApi = {
+  "id": "PRO-1",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "expireLe": "2026-12-08T10:30:00.000Z",
+  "statut": "en_attente",
+  "fondeeSurDonnees": false,
+  "synthese": [],
+  "resultat": [],
+  "erreur": null,
+  "collecte": null,
+  "modifiable": false,
+  "jeton": "111111111111111111111111111111111111111111111111",
+  "prealables": [],
+  "creation": {
+    "objets": [
+      {
+        "cle": "o1",
+        "type": "nc",
+        "titre": "Chiffrement des sauvegardes",
+        "lignes": [
+          {
+            "champ": "gravite",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "majeure"
+            },
+            "derive": false
+          },
+          {
+            "champ": "concerne",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "reference",
+              "id": "INI-004",
+              "titre": "Facturation électronique"
+            },
+            "derive": false
+          },
+          {
+            "champ": "source",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "revue"
+            },
+            "derive": false
+          },
+          {
+            "champ": "statut",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "ouverte"
+            },
+            "derive": true
+          },
+          {
+            "champ": "createur",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "a.durand"
+            },
+            "derive": true
+          },
+          {
+            "champ": "etiquette",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "chat-ia"
+            },
+            "derive": true
+          }
+        ],
+        "liens": [
+          {
+            "type": "regle",
+            "cible": "REG-INT-03",
+            "titre": "Chiffrement au repos"
+          }
+        ],
+        "alertes": [],
+        "infos": [
+          {
+            "code": "valeur_du_contexte",
+            "parametres": {
+              "champ": "concerne"
+            }
+          },
+          {
+            "code": "identifiant_a_la_creation",
+            "parametres": {}
+          }
+        ]
+      }
+    ],
+    "bilan": []
+  },
+  "modification": null
+}
+
+/** F05 : titre déjà pris (alerte `titre_existant`), « Oui, créer quand même ». */
+export const creationDoublon: PropositionVueApi = {
+  "id": "PRO-2",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "expireLe": "2026-12-08T10:30:00.000Z",
+  "statut": "en_attente",
+  "fondeeSurDonnees": false,
+  "synthese": [],
+  "resultat": [],
+  "erreur": null,
+  "collecte": null,
+  "modifiable": false,
+  "jeton": "222222222222222222222222222222222222222222222222",
+  "prealables": [],
+  "creation": {
+    "objets": [
+      {
+        "cle": "o1",
+        "type": "initiative",
+        "titre": "Portail revendeurs",
+        "lignes": [
+          {
+            "champ": "categorie",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "evolution"
+            },
+            "derive": false
+          },
+          {
+            "champ": "portefeuille",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "finance"
+            },
+            "derive": false
+          },
+          {
+            "champ": "statut",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "brouillon"
+            },
+            "derive": true
+          },
+          {
+            "champ": "createur",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "a.durand"
+            },
+            "derive": true
+          },
+          {
+            "champ": "etiquette",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "chat-ia"
+            },
+            "derive": true
+          }
+        ],
+        "liens": [],
+        "alertes": [
+          {
+            "code": "titre_existant",
+            "parametres": {
+              "id": "INI-002"
+            }
+          }
+        ],
+        "infos": [
+          {
+            "code": "alerte_non_bloquante",
+            "parametres": {}
+          },
+          {
+            "code": "identifiant_a_la_creation",
+            "parametres": {}
+          }
+        ]
+      }
+    ],
+    "bilan": []
+  },
+  "modification": null
+}
+
+/** F05 : priorité P1 en complément, alerte de plafond. */
+export const creationComplement: PropositionVueApi = {
+  "id": "PRO-3",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "expireLe": "2026-12-08T10:30:00.000Z",
+  "statut": "en_attente",
+  "fondeeSurDonnees": false,
+  "synthese": [],
+  "resultat": [],
+  "erreur": null,
+  "collecte": null,
+  "modifiable": false,
+  "jeton": "333333333333333333333333333333333333333333333333",
+  "prealables": [],
+  "creation": {
+    "objets": [
+      {
+        "cle": "o1",
+        "type": "initiative",
+        "titre": "Portail revendeurs",
+        "lignes": [
+          {
+            "champ": "categorie",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "evolution"
+            },
+            "derive": false
+          },
+          {
+            "champ": "portefeuille",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "socle"
+            },
+            "derive": false
+          },
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "derive": false
+          },
+          {
+            "champ": "statut",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "brouillon"
+            },
+            "derive": true
+          },
+          {
+            "champ": "createur",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "a.durand"
+            },
+            "derive": true
+          },
+          {
+            "champ": "etiquette",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "chat-ia"
+            },
+            "derive": true
+          }
+        ],
+        "liens": [],
+        "alertes": [
+          {
+            "code": "plafond_p1_depasse",
+            "parametres": {
+              "portefeuille": "socle",
+              "plafond": 4,
+              "nombre": 5
+            }
+          }
+        ],
+        "infos": [
+          {
+            "code": "alerte_non_bloquante",
+            "parametres": {}
+          },
+          {
+            "code": "valeur_du_contexte",
+            "parametres": {
+              "champ": "portefeuille"
+            }
+          },
+          {
+            "code": "identifiant_a_la_creation",
+            "parametres": {}
+          }
+        ]
+      }
+    ],
+    "bilan": []
+  },
+  "modification": null
+}
+
+/** F04 + F05 : portefeuille créé avec la saisie (préalable), en attente, exécutée, échec partiel, expirée. */
+export const creationPrealable: PropositionVueApi = {
+  "id": "PRO-4",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "expireLe": "2026-12-08T10:30:00.000Z",
+  "statut": "en_attente",
+  "fondeeSurDonnees": false,
+  "synthese": [],
+  "resultat": [],
+  "erreur": null,
+  "collecte": null,
+  "modifiable": false,
+  "jeton": "444444444444444444444444444444444444444444444444",
+  "prealables": [
+    {
+      "genre": "creer_portefeuille",
+      "code": "digital",
+      "libelle": "Digital",
+      "correspondance": "COR-1"
+    }
+  ],
+  "creation": {
+    "objets": [
+      {
+        "cle": "o1",
+        "type": "initiative",
+        "titre": "Portail revendeurs",
+        "lignes": [
+          {
+            "champ": "categorie",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "evolution"
+            },
+            "derive": false
+          },
+          {
+            "champ": "portefeuille",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "digital"
+            },
+            "derive": false
+          },
+          {
+            "champ": "statut",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "brouillon"
+            },
+            "derive": true
+          },
+          {
+            "champ": "createur",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "a.durand"
+            },
+            "derive": true
+          },
+          {
+            "champ": "etiquette",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "chat-ia"
+            },
+            "derive": true
+          }
+        ],
+        "liens": [],
+        "alertes": [],
+        "infos": [
+          {
+            "code": "valeur_creee",
+            "parametres": {
+              "champ": "portefeuille",
+              "libelle": "Digital"
+            }
+          },
+          {
+            "code": "portefeuille_a_completer",
+            "parametres": {}
+          },
+          {
+            "code": "identifiant_a_la_creation",
+            "parametres": {}
+          }
+        ]
+      }
+    ],
+    "bilan": []
+  },
+  "modification": null
+}
+
+export const creationExecutee: PropositionVueApi = {
+  "id": "PRO-5",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "expireLe": "2026-12-08T10:30:00.000Z",
+  "statut": "executee",
+  "fondeeSurDonnees": false,
+  "synthese": [],
+  "resultat": [
+    {
+      "cle": "o1",
+      "id": "INI-123"
+    }
+  ],
+  "erreur": null,
+  "collecte": null,
+  "modifiable": false,
+  "jeton": null,
+  "prealables": [
+    {
+      "genre": "creer_portefeuille",
+      "code": "digital",
+      "libelle": "Digital",
+      "correspondance": "COR-1"
+    }
+  ],
+  "creation": {
+    "objets": [
+      {
+        "cle": "o1",
+        "type": "initiative",
+        "titre": "Portail revendeurs",
+        "lignes": [
+          {
+            "champ": "categorie",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "evolution"
+            },
+            "derive": false
+          },
+          {
+            "champ": "portefeuille",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "digital"
+            },
+            "derive": false
+          },
+          {
+            "champ": "statut",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "brouillon"
+            },
+            "derive": true
+          },
+          {
+            "champ": "createur",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "a.durand"
+            },
+            "derive": true
+          },
+          {
+            "champ": "etiquette",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "chat-ia"
+            },
+            "derive": true
+          }
+        ],
+        "liens": [],
+        "alertes": [],
+        "infos": [
+          {
+            "code": "valeur_creee",
+            "parametres": {
+              "champ": "portefeuille",
+              "libelle": "Digital"
+            }
+          },
+          {
+            "code": "portefeuille_a_completer",
+            "parametres": {}
+          },
+          {
+            "code": "identifiant_a_la_creation",
+            "parametres": {}
+          }
+        ]
+      }
+    ],
+    "bilan": [
+      {
+        "commande": "creerPortefeuille",
+        "statut": "appliquee",
+        "erreur": null
+      }
+    ]
+  },
+  "modification": null
+}
+
+export const creationEchecPartiel: PropositionVueApi = {
+  "id": "PRO-6",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "expireLe": "2026-12-08T10:30:00.000Z",
+  "statut": "echec",
+  "fondeeSurDonnees": false,
+  "synthese": [],
+  "resultat": [
+    {
+      "cle": "o1",
+      "id": "INI-123"
+    }
+  ],
+  "erreur": {
+    "code": "non_autorise",
+    "cle": "o1"
+  },
+  "collecte": null,
+  "modifiable": false,
+  "jeton": null,
+  "prealables": [],
+  "creation": {
+    "objets": [
+      {
+        "cle": "o1",
+        "type": "initiative",
+        "titre": "Portail revendeurs",
+        "lignes": [
+          {
+            "champ": "categorie",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "evolution"
+            },
+            "derive": false
+          },
+          {
+            "champ": "portefeuille",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "socle"
+            },
+            "derive": false
+          },
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "derive": false
+          },
+          {
+            "champ": "statut",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "brouillon"
+            },
+            "derive": true
+          },
+          {
+            "champ": "createur",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "a.durand"
+            },
+            "derive": true
+          },
+          {
+            "champ": "etiquette",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "chat-ia"
+            },
+            "derive": true
+          }
+        ],
+        "liens": [],
+        "alertes": [
+          {
+            "code": "plafond_p1_depasse",
+            "parametres": {
+              "portefeuille": "socle",
+              "plafond": 4,
+              "nombre": 5
+            }
+          }
+        ],
+        "infos": [
+          {
+            "code": "alerte_non_bloquante",
+            "parametres": {}
+          },
+          {
+            "code": "valeur_du_contexte",
+            "parametres": {
+              "champ": "portefeuille"
+            }
+          },
+          {
+            "code": "identifiant_a_la_creation",
+            "parametres": {}
+          }
+        ]
+      }
+    ],
+    "bilan": [
+      {
+        "commande": "definirPriorite",
+        "statut": "echec",
+        "erreur": {
+          "code": "non_autorise"
+        }
+      }
+    ]
+  },
+  "modification": null
+}
+
+export const creationExpiree: PropositionVueApi = {
+  "id": "PRO-7",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "expireLe": "2026-12-08T10:30:00.000Z",
+  "statut": "expiree",
+  "fondeeSurDonnees": false,
+  "synthese": [],
+  "resultat": [],
+  "erreur": null,
+  "collecte": null,
+  "modifiable": false,
+  "jeton": null,
+  "prealables": [],
+  "creation": {
+    "objets": [
+      {
+        "cle": "o1",
+        "type": "nc",
+        "titre": "Chiffrement des sauvegardes",
+        "lignes": [
+          {
+            "champ": "gravite",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "majeure"
+            },
+            "derive": false
+          },
+          {
+            "champ": "concerne",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "reference",
+              "id": "INI-004",
+              "titre": "Facturation électronique"
+            },
+            "derive": false
+          },
+          {
+            "champ": "source",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "revue"
+            },
+            "derive": false
+          },
+          {
+            "champ": "statut",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "ouverte"
+            },
+            "derive": true
+          },
+          {
+            "champ": "createur",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "a.durand"
+            },
+            "derive": true
+          },
+          {
+            "champ": "etiquette",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "chat-ia"
+            },
+            "derive": true
+          }
+        ],
+        "liens": [
+          {
+            "type": "regle",
+            "cible": "REG-INT-03",
+            "titre": "Chiffrement au repos"
+          }
+        ],
+        "alertes": [],
+        "infos": [
+          {
+            "code": "valeur_du_contexte",
+            "parametres": {
+              "champ": "concerne"
+            }
+          },
+          {
+            "code": "identifiant_a_la_creation",
+            "parametres": {}
+          }
+        ]
+      }
+    ],
+    "bilan": []
+  },
+  "modification": null
+}
+
+/** F04 : une modification qui crée aussi un portefeuille (préalable sur la carte de modification). */
+export const modificationPrealable: PropositionVueApi = {
+  "id": "PRO-8",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "expireLe": "2026-12-08T10:30:00.000Z",
+  "statut": "en_attente",
+  "fondeeSurDonnees": false,
+  "synthese": [],
+  "resultat": [],
+  "erreur": null,
+  "collecte": null,
+  "modifiable": false,
+  "jeton": "888888888888888888888888888888888888888888888888",
+  "prealables": [
+    {
+      "genre": "creer_portefeuille",
+      "code": "digital",
+      "libelle": "Digital",
+      "correspondance": "COR-1"
+    }
+  ],
+  "creation": null,
+  "modification": {
+    "cible": "INI-001",
+    "type": "initiative",
+    "titre": "Portail self-service distributeurs",
+    "lignes": [
+      {
+        "champ": "portefeuille",
+        "avant": {
+          "genre": "code",
+          "code": "finance"
+        },
+        "apres": {
+          "genre": "code",
+          "code": "digital"
+        },
+        "derive": false
+      }
+    ],
+    "alertes": [],
+    "infos": [
+      {
+        "code": "valeur_creee",
+        "parametres": {
+          "champ": "portefeuille",
+          "libelle": "Digital"
+        }
+      },
+      {
+        "code": "portefeuille_a_completer",
+        "parametres": {}
+      }
+    ],
+    "bilan": []
+  }
+}
+
+/** Conversation relue : message avec la liste, question de correspondance, réponse, carte, « oui », bloc `resultat` d'une création. */
+export const conversationCreation: ConversationVueApi = {
+  "id": "CNV-0123456789ab",
+  "titre": "Crée une initiative Portail revendeurs",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "modifieLe": "2026-12-08T10:00:00.000Z",
+  "enCours": false,
+  "messages": [
+    {
+      "role": "utilisateur",
+      "date": "2026-12-08T10:00:00.000Z",
+      "texte": "crée une initiative Portail revendeurs au portefeuille Digital",
+      "fichiers": []
+    },
+    {
+      "role": "assistant",
+      "date": "2026-12-08T10:00:00.000Z",
+      "texte": "",
+      "outils": [],
+      "blocs": [
+        {
+          "type": "correspondance",
+          "correspondance": "COR-1"
+        }
+      ],
+      "coupee": false
+    },
+    {
+      "role": "utilisateur",
+      "date": "2026-12-08T10:00:00.000Z",
+      "texte": "Créer le portefeuille « Digital »",
+      "fichiers": []
+    },
+    {
+      "role": "assistant",
+      "date": "2026-12-08T10:00:00.000Z",
+      "texte": "Je crée le portefeuille Digital, puis l'initiative Portail revendeurs. Je confirme ?",
+      "outils": [],
+      "blocs": [
+        {
+          "type": "proposition",
+          "proposition": "PRO-5"
+        }
+      ],
+      "coupee": false
+    },
+    {
+      "role": "utilisateur",
+      "date": "2026-12-08T10:00:00.000Z",
+      "texte": "oui",
+      "fichiers": []
+    },
+    {
+      "role": "assistant",
+      "date": "2026-12-08T10:00:00.000Z",
+      "texte": "",
+      "outils": [],
+      "blocs": [
+        {
+          "type": "resultat",
+          "proposition": "PRO-5"
+        }
+      ],
+      "coupee": false
+    }
+  ],
+  "fichiers": [],
+  "propositions": [
+    {
+      "id": "PRO-5",
+      "creeLe": "2026-12-08T10:00:00.000Z",
+      "expireLe": "2026-12-08T10:30:00.000Z",
+      "statut": "executee",
+      "fondeeSurDonnees": false,
+      "synthese": [],
+      "resultat": [
+        {
+          "cle": "o1",
+          "id": "INI-123"
+        }
+      ],
+      "erreur": null,
+      "collecte": null,
+      "modifiable": false,
+      "jeton": null,
+      "prealables": [
+        {
+          "genre": "creer_portefeuille",
+          "code": "digital",
+          "libelle": "Digital",
+          "correspondance": "COR-1"
+        }
+      ],
+      "creation": {
+        "objets": [
+          {
+            "cle": "o1",
+            "type": "initiative",
+            "titre": "Portail revendeurs",
+            "lignes": [
+              {
+                "champ": "categorie",
+                "avant": {
+                  "genre": "vide"
+                },
+                "apres": {
+                  "genre": "code",
+                  "code": "evolution"
+                },
+                "derive": false
+              },
+              {
+                "champ": "portefeuille",
+                "avant": {
+                  "genre": "vide"
+                },
+                "apres": {
+                  "genre": "code",
+                  "code": "digital"
+                },
+                "derive": false
+              },
+              {
+                "champ": "statut",
+                "avant": {
+                  "genre": "vide"
+                },
+                "apres": {
+                  "genre": "code",
+                  "code": "brouillon"
+                },
+                "derive": true
+              },
+              {
+                "champ": "createur",
+                "avant": {
+                  "genre": "vide"
+                },
+                "apres": {
+                  "genre": "texte",
+                  "texte": "a.durand"
+                },
+                "derive": true
+              },
+              {
+                "champ": "etiquette",
+                "avant": {
+                  "genre": "vide"
+                },
+                "apres": {
+                  "genre": "texte",
+                  "texte": "chat-ia"
+                },
+                "derive": true
+              }
+            ],
+            "liens": [],
+            "alertes": [],
+            "infos": [
+              {
+                "code": "valeur_creee",
+                "parametres": {
+                  "champ": "portefeuille",
+                  "libelle": "Digital"
+                }
+              },
+              {
+                "code": "portefeuille_a_completer",
+                "parametres": {}
+              },
+              {
+                "code": "identifiant_a_la_creation",
+                "parametres": {}
+              }
+            ]
+          }
+        ],
+        "bilan": [
+          {
+            "commande": "creerPortefeuille",
+            "statut": "appliquee",
+            "erreur": null
+          }
+        ]
+      },
+      "modification": null
+    }
+  ],
+  "correspondances": [
+    {
+      "id": "COR-6",
+      "type": "initiative",
+      "champ": "portefeuille",
+      "brut": "Digital",
+      "famille": "parametrable",
+      "parametre": "portefeuilles",
+      "proche": null,
+      "existantes": [
+        "finance",
+        "socle",
+        "data",
+        "logistique"
+      ],
+      "creation": {
+        "possible": true,
+        "raison": null,
+        "code": "digital",
+        "libelle": "Digital"
+      },
+      "occurrences": 1,
+      "statut": "retenue",
+      "choix": {
+        "genre": "creer"
+      },
+      "creeLe": "2026-12-08T10:00:00.000Z"
+    }
+  ]
+}
+
+/** Codes de signal émis par les fixtures : chacun doit avoir son texte (`chat.modification.signal`). */
+export const SIGNAUX_EMIS: readonly string[] = [
+  "alerte_non_bloquante",
+  "identifiant_a_la_creation",
+  "plafond_p1_depasse",
+  "portefeuille_a_completer",
+  "titre_existant",
+  "valeur_creee",
+  "valeur_du_contexte"
+]

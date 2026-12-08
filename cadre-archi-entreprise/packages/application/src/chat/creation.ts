@@ -60,7 +60,10 @@ const SCHEMAS = {
   gap: o({
     titre: court, priorite: PrioriteGap, etatActuel: texte, etatCible: texte, enjeu: z.union([EnjId, Ref]).optional(), applications: z.array(z.union([AppId, Ref])).max(20).optional(), corps: texte.optional(),
   }),
-  initiative: o({ titre: court, categorie: CategorieInitiative, sponsor: court.optional(), porteur: court.optional(), echeance: Echeance.optional(), corps: texte.optional() }),
+  initiative: o({
+    titre: court, categorie: CategorieInitiative, sponsor: court.optional(), porteur: court.optional(), echeance: Echeance.optional(),
+    portefeuille: CodeParametre.optional(), origine: CodeParametre.optional(), corps: texte.optional(),
+  }),
   application: o({
     titre: court, nature: NatureApplication, hebergement: HebergementApplication, criticite: Criticite, statut: z.enum(['actuelle', 'cible']).optional(),
     domaine: court.optional(), responsableMetier: court.optional(), responsableIt: court.optional(), editeur: court.optional(), version: court.optional(),

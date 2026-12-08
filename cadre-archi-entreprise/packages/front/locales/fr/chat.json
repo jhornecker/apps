@@ -41,7 +41,7 @@
     "lister_versions": "historique",
     "consulter_connaissance": "documentation",
     "decrire_type": "champs d'un type",
-    "proposer_creation": "proposition de création",
+    "proposer_creation": "préparation de la création",
     "apercu_collecte": "aperçu du classeur de collecte",
     "poser_question": "question",
     "proposer_modification": "préparation de la modification"
@@ -86,7 +86,9 @@
     "valeur_invalide": "Une valeur est refusée : vérifiez les champs.",
     "etat_incompatible": "Cette proposition n'est plus en attente (déjà traitée, remplacée ou expirée).",
     "fichier_refuse": "Le fichier a été refusé.",
-    "conflit_modification": "L'objet a été modifié entre-temps : redites votre demande."
+    "conflit_modification": "L'objet a été modifié entre-temps : redites votre demande.",
+    "correspondance_invalide": "Ce choix n'est plus possible : redites votre demande.",
+    "creation_non_modifiable": "Dites dans le chat ce qui change."
   },
   "depot": {
     "titre": "Fichiers de la conversation",
@@ -257,7 +259,16 @@
       "statut_budget_incoherent": "Le statut budget « {statut} » ne correspond pas aux portes franchies.",
       "lot_avant_demarrage": "Le lot {lot} commencerait avant le démarrage de l'initiative.",
       "valeur_par_defaut": "{champ} a pris sa valeur par défaut ; dites-le pour en changer.",
-      "fondee_sur_donnees": "Proposition fondée sur des données lues (fiche, document) : relisez-la."
+      "fondee_sur_donnees": "Proposition fondée sur des données lues (fiche, document) : relisez-la.",
+      "titre_existant": "Un objet du même type porte déjà ce titre : {id}.",
+      "objet_a_valider": "L'enjeu sera créé « proposé » : il reste à valider.",
+      "fichier_indisponible": "Le fichier {fichier} n'est plus disponible : il ne sera pas joint.",
+      "valeur_du_contexte": "{champ} vient de la page affichée ; dites-le pour en changer.",
+      "valeur_rapprochee": "« {brut} » a été lu comme {code}.",
+      "valeur_creee": "{champ} : nouvelle valeur « {libelle} », créée avec la saisie.",
+      "valeur_ecartee": "{champ} « {brut} » : laissé tel quel, à votre demande.",
+      "portefeuille_a_completer": "Propriétaire, instance et plafond de P1 du nouveau portefeuille sont à compléter dans Paramétrage.",
+      "identifiant_a_la_creation": "L'identifiant est attribué à la création."
     },
     "bilan": {
       "appliquee": "Enregistré",
@@ -271,14 +282,18 @@
     "partielle": "Enregistré en partie pour {id} : voir le détail sur la carte.",
     "echec": "Rien n'a été enregistré pour {id} : {raison}",
     "expiree": "La proposition a expiré : redites votre demande.",
-    "historique": "Dans l'historique de la fiche : « Saisie de vous, via l'assistant »."
+    "historique": "Dans l'historique de la fiche : « Saisie de vous, via l'assistant ».",
+    "cree": "C'est créé : {objets}.",
+    "cree_partiel": "Créé, mais une étape a échoué : voir le détail sur la carte."
   },
   "champ": {
     "corps": "Description",
     "coutTotalDemande": "Coût total demandé",
+    "createur": "Créateur",
     "demarrage": "Démarrage",
     "effetLevier": "Effet de levier",
     "equipe": "Équipe",
+    "etiquette": "Étiquette",
     "livrables": "Livrables",
     "natureValeur": "Nature de la valeur",
     "reductionRisque": "Réduction du risque",
@@ -290,5 +305,57 @@
     "urgence": "Urgence",
     "valeurAttendue": "Valeur attendue",
     "valeurMetier": "Valeur métier"
+  },
+  "correspondance": {
+    "titre": "Valeur inconnue",
+    "inconnue": "{champ} « {brut} » : cette valeur n'existe pas dans Cadre.",
+    "creer": {
+      "portefeuilles": "Créer le portefeuille « {libelle} »"
+    },
+    "choisir": "Ou choisir une valeur existante :",
+    "proche": "C'est bien {valeur} ?",
+    "oui_proche": "Oui, {valeur}",
+    "autres": "Ou une autre valeur :",
+    "aucune": "Ne rien changer",
+    "filtrer": "Filtrer les valeurs",
+    "nombre": "{n} valeur affichée | {n} valeurs affichées",
+    "retenue": "Choix retenu : {choix}",
+    "retenue_creer": "Choix retenu : créer « {libelle} »",
+    "refusee": "Choix retenu : ne rien changer",
+    "remplacee": "Question remplacée par une autre",
+    "raison": {
+      "non_autorise": "Vous ne pouvez pas créer cette valeur : choisissez-en une existante.",
+      "sans_commande": "Cette liste se complète dans le paramétrage : choisissez une valeur existante.",
+      "parametrage_non_modifiable": "Le paramétrage n'est pas modifiable ici : choisissez une valeur existante.",
+      "libelle_invalide": "Ce libellé ne peut pas devenir une valeur : choisissez une valeur existante."
+    }
+  },
+  "creation": {
+    "titre": "Création proposée",
+    "nouveau": "nouveau",
+    "etat": {
+      "en_attente": "En attente de votre « oui »",
+      "en_cours": "Création…",
+      "executee": "Créée",
+      "echec": "Non créée",
+      "annulee": "Annulée",
+      "remplacee": "Remplacée par une autre demande",
+      "expiree": "Expirée"
+    },
+    "colonne": {
+      "champ": "Champ",
+      "valeur": "Valeur"
+    },
+    "pose": "posé par Cadre",
+    "oui": "Oui, créer",
+    "oui_quand_meme": "Oui, créer quand même"
+  },
+  "prealable": {
+    "creer_portefeuille": "Le portefeuille « {libelle} » sera créé (code {code})."
+  },
+  "bilan": {
+    "commande": {
+      "creerPortefeuille": "Création du portefeuille"
+    }
   }
 }

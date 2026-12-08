@@ -26,7 +26,7 @@ import { cleErreurChat, codeDeReponse, creerSessionChat, type OutilsChat } from 
 
 const ID = 'CNV-0123456789ab'
 const conversation = (messages: ConversationVueApi['messages'] = [], extra: Partial<ConversationVueApi> = {}): ConversationVueApi => ({
-  id: ID, titre: 'Mes ADR', creeLe: '2026-11-30T10:00:00.000Z', modifieLe: '2026-11-30T10:00:00.000Z', enCours: false, messages, fichiers: [], propositions: [], ...extra,
+  id: ID, titre: 'Mes ADR', creeLe: '2026-11-30T10:00:00.000Z', modifieLe: '2026-11-30T10:00:00.000Z', enCours: false, messages, fichiers: [], propositions: [], correspondances: [], ...extra,
 })
 const ETAT_ACTIF = { actif: true, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }
 
@@ -439,7 +439,7 @@ describe('PanneauChat', () => {
 })
 
 const PROPOSITION = (extra: Record<string, unknown> = {}) => ({
-  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, jeton: 'a'.repeat(48), modifiable: true, collecte: null, modification: null,
+  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, jeton: 'a'.repeat(48), modifiable: true, collecte: null, modification: null, creation: null, prealables: [],
   synthese: [{
     cle: 'o1', type: 'gap', titre: 'Pas de <b>réversibilité</b>',
     champs: [

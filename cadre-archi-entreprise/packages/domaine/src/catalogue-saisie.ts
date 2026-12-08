@@ -161,3 +161,50 @@ export const CATALOGUE_SAISIE: Readonly<Record<TypeSaisie, readonly ChampSaisie[
 }
 
 export const champSaisie = (type: TypeSaisie, nom: string): ChampSaisie | undefined => CATALOGUE_SAISIE[type].find((c) => c.champ === nom)
+
+// --- Valeurs sans correspondance et création alignée (UX-E13-L2, F04, F05) -------------------------------------------
+
+/** RG-COR-01 : famille d'une liste de valeurs. `null` : le champ n'est pas une liste (texte, montant, trimestre…). */
+export const FamilleListe = z.enum(['parametrable', 'fixe'])
+export type FamilleListe = z.infer<typeof FamilleListe>
+
+/** Dérivée du catalogue, jamais stockée par champ : `code_parametre` → paramétrable ; `code`, `statut` → fixe. */
+export const familleListe = (champ: Pick<ChampSaisie, 'genre'>): FamilleListe | null => {
+  if (champ.genre === 'code_parametre') return 'parametrable'
+  return champ.genre === 'code' || champ.genre === 'statut' ? 'fixe' : null
+}
+
+/** Commande qui crée une valeur d'une liste paramétrable ; `null` : aucune commande (origines, question 6 de l'EPIC). */
+export const COMMANDE_CREATION_PARAMETRE: Readonly<Record<'portefeuilles' | 'origines', 'creerPortefeuille' | null>> = { portefeuilles: 'creerPortefeuille', origines: null }
+
+/** Commandes appelées **avant** celles de la saisie, à la confirmation (création d'une valeur paramétrée). */
+export const COMMANDES_PREALABLES = ['creerPortefeuille'] as const
+export const CommandePrealable = z.enum(COMMANDES_PREALABLES)
+export type CommandePrealable = z.infer<typeof CommandePrealable>
+
+/**
+ * Champs du catalogue qu'une création accepte **en plus** de la liste blanche de sa commande : ils sont écrits juste après la création, par
+ * la commande du catalogue (même plan, mêmes gardes, même trace que la modification). L2 : la priorité et le démarrage d'une initiative.
+ */
+export const COMPLEMENTS_CREATION: Readonly<Partial<Record<TypeSaisie, readonly string[]>>> = { initiative: ['priorite', 'demarrage'] }
+
+const LONGUEUR_CODE = 40
+
+/**
+ * Code neutre proposé pour une valeur créée (RG-COR-05, question 2 de F04) : libellé sans accents, en minuscules, mots joints par `_`,
+ * 40 caractères au plus, commençant par une lettre (« Dépôts & crédits » → `depots_credits`) ; suffixe `_2`, `_3`… s'il est pris.
+ * `null` si le libellé ne donne aucun code valide (que des chiffres ou des signes).
+ */
+export const codeDepuisLibelle = (libelle: string, pris: ReadonlySet<string>): string | null => {
+  const base = libelle.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase().replaceAll(/[^a-z0-9]+/g, '_').replaceAll(/^_+|_+$/g, '')
+  if (!/^[a-z]/.test(base)) return null
+  const coupe = (b: string, n: number): string => b.slice(0, n).replace(/_+$/, '')
+  const premier = coupe(base, LONGUEUR_CODE)
+  if (!pris.has(premier)) return premier
+  for (let n = 2; n < 1000; n++) {
+    const suffixe = `_${String(n)}`
+    const code = `${coupe(base, LONGUEUR_CODE - suffixe.length)}${suffixe}`
+    if (!pris.has(code)) return code
+  }
+  return null
+}

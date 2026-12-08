@@ -9,7 +9,7 @@ import { empreinteObjet } from './empreinte.ts'
 import { executerCollecte, resultatCollecte, syntheseCollecte } from '../chat/collecte.ts'
 import { vueProposition, type PropositionVue } from '../requetes/chat.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import type { CasSaisie } from '../chat/modification/cas-saisie.ts'
+import type { CasPrealables, CasSaisie } from '../chat/modification/cas-saisie.ts'
 import { tracerSaisie, type TraceSaisie } from '../chat/modification/trace.ts'
 import { majConversation } from './chat.ts'
 import { modifier, validation, type ErreurCommande } from './commun.ts'
@@ -162,8 +162,9 @@ export const repereSaisie = (conversation: string, proposition: string): RepereS
  * la trace de l'assistant (RG-TRC-06).
  */
 export const confirmerProposition =
-  (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasCreation) =>
+  (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasCreation & CasSaisie, prealables: CasPrealables) =>
   async (entree: { conversation: string; proposition: string; jeton: string; canal?: 'bouton' | 'saisie' }): Promise<Result<PropositionVue, ErreurCommande>> => {
+    void prealables // Contrat L2 : les préalables s'exécutent avant la création (corps au back).
     const acces = autoriser(deps, 'confirmerProposition', entree.conversation)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur.id
@@ -191,8 +192,9 @@ export const confirmerProposition =
  * sans retour arrière (le bilan dit ce qui est fait). `executee` seulement si toutes les étapes sont `appliquee` ou `inchangee`.
  */
 export const confirmerModification =
-  (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasSaisie) =>
+  (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasSaisie, prealables: CasPrealables) =>
   async (entree: { conversation: string; proposition: string; jeton: string; canal?: 'bouton' | 'saisie' }): Promise<Result<PropositionVue, ErreurCommande>> => {
+    void prealables // Contrat L2 : les préalables s'exécutent avant les commandes de la saisie (corps au back).
     const acces = autoriser(deps, 'confirmerModification', entree.conversation)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur.id
@@ -262,6 +264,7 @@ export const modifierProposition =
     if (!egal(courante.jeton, entree.jeton)) return err(validation('jeton', 'jeton_invalide'))
     if (courante.collecte !== null) return err(validation('proposition', 'collecte_non_modifiable'))
     if (courante.modification !== null) return err(validation('proposition', 'modification_non_modifiable'))
+    if (courante.creation !== null) return err(validation('proposition', 'creation_non_modifiable'))
     const objets: ObjetPropose[] = []
     for (const o of courante.objets) {
       let champs: Record<string, unknown> = { ...o.champs }

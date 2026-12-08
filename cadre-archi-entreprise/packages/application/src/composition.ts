@@ -112,6 +112,7 @@ import { creerConversation, envoyerMessage, supprimerConversation, type Confirme
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
 import { annulerProposition, confirmerModification, confirmerProposition, modifierProposition } from './commandes/chat-proposition.ts'
 import { tracerSaisie, type TraceSaisie } from './chat/modification/trace.ts'
+import type { CasPrealables } from './chat/modification/cas-saisie.ts'
 import { OUTILS_CREATION } from './chat/outils-creation.ts'
 import { OUTILS_MODIFICATION } from './chat/outils-modification.ts'
 import { lireConversation, lireEtatChat, listerConversations } from './requetes/chat.ts'
@@ -175,8 +176,10 @@ export const composerUseCases = (deps: DepsApplication) => {
   // Cas d'usage appelés à la confirmation : chaque écriture porte la trace de la saisie de l'assistant (`canal`, `saisie`, UX-E13-L1).
   const casTraces = (trace: TraceSaisie) => composerBase({ ...deps, depot: tracerSaisie(deps.depot, trace) })
   // Le « oui » tapé : le code confirme la proposition en attente (création ou modification), canal `saisie`, sans appeler le modèle.
-  const confirmerCreation = confirmerProposition(deps, casTraces)
-  const confirmerEdition = confirmerModification(deps, casTraces)
+  // Préalables d'une saisie (UX-E13-L2) : valeur paramétrée créée avant les commandes, avec l'identité de la requête.
+  const casPrealables: CasPrealables = { creerPortefeuille: base.creerPortefeuille }
+  const confirmerCreation = confirmerProposition(deps, casTraces, casPrealables)
+  const confirmerEdition = confirmerModification(deps, casTraces, casPrealables)
   const confirmer: ConfirmerEnAttente = async ({ genre, ...entree }) => {
     const r = await (genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
     return r.ok ? ok({ statut: r.valeur.statut }) : r
@@ -191,8 +194,8 @@ export const composerUseCases = (deps: DepsApplication) => {
     supprimerConversation: supprimerConversation(deps),
     envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
     deposerFichierChat: deposerFichierChat(deps),
-    confirmerProposition: confirmerProposition(deps, casTraces),
-    confirmerModification: confirmerModification(deps, casTraces),
+    confirmerProposition: confirmerCreation,
+    confirmerModification: confirmerEdition,
     annulerProposition: annulerProposition(deps),
     modifierProposition: modifierProposition(deps),
   }
