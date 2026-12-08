@@ -1,9 +1,12 @@
-import type { ActionModification, NoteModification, RepereSaisie } from '@cadre/domaine'
+import type { ActionModification, NoteModification, RepereSaisie, SourceNote } from '@cadre/domaine'
 import { noteAction } from '../../commandes/commun.ts'
 import type { DepotObjets } from '../../ports/depot-objets.ts'
 
-/** Trace d'une saisie de l'assistant : le repère (`CNV-….PRO-n`) et le use case qui écrit (`definirPriorite`, `creerGap`…). */
-export type TraceSaisie = { readonly saisie: RepereSaisie; readonly action: ActionModification }
+/**
+ * Trace d'une saisie de l'assistant : le repère (`CNV-….PRO-n`), le use case qui écrit (`definirPriorite`, `creerGap`…) et, pour un remplissage
+ * depuis une source (UX-E13-L3), le genre et le **nom** de la source (jamais son texte). Le corps de `tracerSaisie` pose `source` sur la note : dev-back.
+ */
+export type TraceSaisie = { readonly saisie: RepereSaisie; readonly action: ActionModification; readonly source?: SourceNote | null | undefined }
 
 /**
  * Enveloppe du port `DepotObjets` qui pose `canal: 'assistant'` et `saisie` sur la note de **chaque écriture** (RG-TRC-02, F03). Posés par

@@ -142,7 +142,8 @@
       "aucun_point": "Aucun point à trancher en revue.",
       "adr_deja_redige": "Une ADR cite déjà cette évaluation.",
       "assistant_inactif": "L'assistant n'est pas configuré : la saisie manuelle reste entière.",
-      "valeur_non_declaree": "On n'engage pas sans valeur : notez les quatre axes de valeur pour franchir la porte B."
+      "valeur_non_declaree": "On n'engage pas sans valeur : notez les quatre axes de valeur pour franchir la porte B.",
+      "qualification_vide": "Répondez d'abord à la Qualification."
     }
   },
   "onglet": {

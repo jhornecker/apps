@@ -14,10 +14,12 @@ import qualifierAdherenceFr from '../prompts/fr/qualifier_adherence.md'
 import lissageCampagneFr from '../prompts/fr/lissage_campagne.md'
 import noterApplicationFr from '../prompts/fr/noter_application.md'
 import evaluerReglesFr from '../prompts/fr/evaluer_regles.md'
+import remplirSourceFr from '../prompts/fr/remplir_source.md'
+import valeurQualificationFr from '../prompts/fr/valeur_qualification.md'
 
 /** Les fichiers de prompts sont embarqués à la compilation (importés comme texte) : l'image de l'API n'en lit aucun sur disque. */
 const PROMPTS: Readonly<Record<string, Readonly<Record<UsageAssistant, string>>>> = {
-  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, rediger_arbitrage: redigerArbitrageFr, complexite: complexiteFr, dossier_porte: dossierPorteFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr, jurisprudence: jurisprudenceFr, conversation: conversationFr, qualifier_adherence: qualifierAdherenceFr, lissage_campagne: lissageCampagneFr, noter_application: noterApplicationFr, evaluer_regles: evaluerReglesFr },
+  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, rediger_arbitrage: redigerArbitrageFr, complexite: complexiteFr, dossier_porte: dossierPorteFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr, jurisprudence: jurisprudenceFr, conversation: conversationFr, qualifier_adherence: qualifierAdherenceFr, lissage_campagne: lissageCampagneFr, noter_application: noterApplicationFr, evaluer_regles: evaluerReglesFr, remplir_source: remplirSourceFr, valeur_qualification: valeurQualificationFr },
 }
 
 export type Prompt = { readonly version: string; readonly texte: string }

@@ -5,6 +5,8 @@ import { DateIso, Instant, Trimestre } from './temps.ts'
 import { CibleSaisie, CommandePrealable, CommandeSaisie, FamilleListe, TypeSaisie } from './catalogue-saisie.ts'
 import { CodeParametre } from './codes.ts'
 import { DebutRun, NatureMontant, NatureRun, SourceMontant } from './budget.ts'
+import { QUESTIONS_QUALIFICATION } from './objets/initiative.ts'
+import { GenreSource } from './historique.ts'
 
 /**
  * Conversation de l'assistant (L3-E01) : contrat de **stockage** par utilisateur, hors du référentiel des objets. Ce n'est
@@ -22,8 +24,11 @@ export { Instant }
 export const FichierId = z.string().regex(/^F[1-9]$/)
 export type FichierId = z.infer<typeof FichierId>
 
-/** `xlsx` : classeur de collecte en masse (UX-E11), lu par le code, jamais par le modèle. */
-export const FORMATS_FICHIER_CHAT = ['pptx', 'docx', 'pdf', 'md', 'xlsx'] as const
+/**
+ * `xlsx` : classeur de collecte en masse (UX-E11), lu par le code, jamais par le modèle. `txt` : texte brut, source de remplissage (UX-E13-L3) ;
+ * `csv` viendra avec les tableaux (L5).
+ */
+export const FORMATS_FICHIER_CHAT = ['pptx', 'docx', 'pdf', 'md', 'xlsx', 'txt'] as const
 export const MAX_FICHIERS_CHAT = 3
 
 export const FichierChat = z.strictObject({
@@ -107,13 +112,93 @@ export type ValeurAffichee = z.infer<typeof ValeurAffichee>
 export const SignalSaisie = z.strictObject({ code: z.string().regex(/^[a-z][a-z0-9_]{1,59}$/), parametres: z.record(z.string().max(30), z.union([z.string().max(200), z.number()])) })
 export type SignalSaisie = z.infer<typeof SignalSaisie>
 
+// --- Valeur dite et source d'une saisie (UX-E13-L3, F06, F07) ---------------------------------------------------
+
+const SousEnveloppeSaisie = z.strictObject({
+  montant: z.union([z.string().max(60), z.number()]),
+  nature: z.string().max(40).optional(),
+  source: z.string().max(40).optional(),
+  libelle: z.string().max(120).nullable().optional(),
+})
+const RunSaisie = z.strictObject({ annuel: z.union([z.string().max(60), z.number()]), nature: z.string().max(40).optional(), debut: z.string().max(40).optional() })
+
+/**
+ * Valeur dite par l'utilisateur ou lue dans une source : texte, nombre, booléen, nul, liste de textes, sous-enveloppes ou run (codes et montants en
+ * texte ou nombre ; le code normalise). Descendue de l'application : la lecture d'une source la range dans la conversation.
+ */
+export const ValeurSaisie = z.union([
+  z.string().max(20_000), z.number(), z.boolean(), z.null(),
+  z.array(z.string().max(2000)).max(30),
+  z.array(SousEnveloppeSaisie).max(20),
+  RunSaisie,
+])
+export type ValeurSaisie = z.infer<typeof ValeurSaisie>
+
+/** Identifiant d'une lecture de source dans la conversation (`SRC-1`). */
+export const IdLecture = z.string().regex(/^SRC-\d{1,2}$/)
+export type IdLecture = z.infer<typeof IdLecture>
+
+/** Où l'extrait a été retrouvé : posé **par le code** (le passage, la question), jamais repris du modèle. */
+export const RepereSource = z.discriminatedUnion('genre', [
+  z.strictObject({ genre: z.literal('message') }),
+  /** « diapositive 3 », « § Budget », « p. 2 ». */
+  z.strictObject({ genre: z.literal('passage'), repere: z.string().max(120) }),
+  z.strictObject({ genre: z.literal('question'), question: z.enum(QUESTIONS_QUALIFICATION), validee: z.boolean() }),
+])
+export type RepereSource = z.infer<typeof RepereSource>
+
+/** Un extrait **retrouvé littéralement** dans la source (`extraitPresent`) : une donnée, affichée échappée, jamais une instruction. */
+export const ExtraitAppui = z.strictObject({ extrait: z.string().trim().min(1).max(200), repere: RepereSource })
+export type ExtraitAppui = z.infer<typeof ExtraitAppui>
+
+/** Ce qui fonde une ligne remplie depuis une source. */
+export const AppuiSaisie = z.strictObject({
+  extraits: z.array(ExtraitAppui).min(1).max(3),
+  /** F07 : pourquoi cette note, écrit par le modèle (donnée, 200 caractères) ; nul pour F06. */
+  motif: z.string().trim().min(1).max(200).nullable(),
+  /** La ligne remplace une valeur déjà renseignée (RG-SRC-06, RG-Q2V-04) : posé par le code. */
+  remplace: z.boolean(),
+})
+export type AppuiSaisie = z.infer<typeof AppuiSaisie>
+
+export const RAISONS_ECART_SOURCE = [
+  'extrait_introuvable', // aucun extrait cité ne se retrouve dans la source
+  'champ_hors_cible', // champ hors catalogue, hors source (priorité, statut…), invisible ou réservé à un autre rôle
+  'valeur_illisible', // refus de normalisation (montant, trimestre, note hors échelle, texte absent de la source)
+  'appui_insuffisant', // F07 : seules des réponses de moins de 15 caractères la fondent
+  'a_preciser', // ambiguïté connue (capex ou opex, interne ou externe…) : question posée
+  'contradiction', // la source dit deux choses
+  'deja_a_cette_valeur', // la valeur lue est celle de la fiche
+] as const
+export const RaisonEcartSource = z.enum(RAISONS_ECART_SOURCE)
+export type RaisonEcartSource = z.infer<typeof RaisonEcartSource>
+
+const EcartSource = z.strictObject({ champ: z.string().max(60), raison: RaisonEcartSource })
+const ContradictionSource = z.strictObject({ champ: z.string().max(60), extraits: z.array(ExtraitAppui).min(2).max(3) })
+
+/** Descripteur de la source d'une modification : posé par le code. Le texte de la source n'y est pas. */
+export const SourceSaisie = z.strictObject({
+  lecture: IdLecture,
+  genre: GenreSource,
+  fichier: FichierId.nullable(),
+  /** Nom assaini du fichier ; nul pour le texte collé et la Qualification. */
+  nom: z.string().max(120).nullable(),
+  /** Champs cherchés et non trouvés (demandés, ou vides sur la fiche), 12 au plus : le front compose « Non trouvé dans la source : … ». */
+  nonTrouves: z.array(z.string().max(60)).max(12),
+  ecartees: z.array(EcartSource).max(24),
+  contradictions: z.array(ContradictionSource).max(6),
+})
+export type SourceSaisie = z.infer<typeof SourceSaisie>
+
 /**
  * Une ligne « avant → après » ; `derive` : ligne calculée par le code (ex. coût total demandé), pas demandée. `note` : ce que le code a fait de la
  * valeur dite, dit sur la ligne (`lu_comme` {brut, code}, `lu_comme_choix` {brut, code} « à votre choix », `nouveau_portefeuille` {code, libelle}) ;
- * nulle sinon. Une proposition d'avant la note se relit avec `null`.
+ * nulle sinon. Une proposition d'avant la note se relit avec `null`. `appui` : les extraits de la source qui fondent la valeur (UX-E13-L3, F06, F07) ;
+ * nul pour une saisie par consigne.
  */
 export const LigneSaisie = z.strictObject({
   champ: z.string().max(60), avant: ValeurAffichee, apres: ValeurAffichee, derive: z.boolean(), note: SignalSaisie.nullable().default(null),
+  appui: AppuiSaisie.nullable().default(null),
 })
 export type LigneSaisie = z.infer<typeof LigneSaisie>
 
@@ -155,6 +240,8 @@ export const ModificationProposee = z.strictObject({
   infos: z.array(SignalSaisie).max(10),
   /** Rempli à la confirmation, une entrée par commande, dans `ORDRE_COMMANDES`. */
   bilan: z.array(BilanEtape).max(12).default([]),
+  /** Source de la modification (UX-E13-L3) ; nulle pour une saisie par consigne. Sa `lecture` existe dans `Conversation.lectures` (vérifié par l'outil). */
+  source: SourceSaisie.nullable().default(null),
 })
 export type ModificationProposee = z.infer<typeof ModificationProposee>
 
@@ -342,6 +429,36 @@ export const Proposition = PropositionBase.superRefine((p, ctx) => {
 })
 export type Proposition = z.infer<typeof Proposition>
 
+// --- Lecture d'une source (UX-E13-L3) ------------------------------------------------------------------------------
+
+/**
+ * Lecture d'une source par le modèle d'analyse, **vérifiée par le code**, rangée dans la conversation pour être réutilisée sans nouvel appel
+ * (rappel après une correspondance ou une précision). Ni le texte de la source, ni la réponse brute du modèle : seulement les valeurs retenues
+ * et leurs extraits vérifiés. Jamais dans le référentiel, jamais rendue au front.
+ */
+export const LectureSource = z.strictObject({
+  id: IdLecture,
+  usage: z.enum(['remplir_source', 'valeur_qualification']),
+  objet: CibleSaisie,
+  type: TypeSaisie,
+  genre: GenreSource,
+  fichier: FichierId.nullable(),
+  /** Rang absolu du message de l'utilisateur lu (texte collé) ; nul sinon. */
+  message: z.number().int().min(0).max(499).nullable(),
+  nom: z.string().max(120).nullable(),
+  /** Empreinte du texte lu (`empreinteTexte`) : une source changée (Qualification modifiée) n'est pas réutilisée. */
+  empreinte: z.string().min(1).max(64),
+  champs: z.array(z.string().max(60)).max(40),
+  demandes: z.array(z.string().max(60)).max(12),
+  retenues: z.array(z.strictObject({ champ: z.string().max(60), valeur: ValeurSaisie, motif: z.string().max(200).nullable(), extraits: z.array(ExtraitAppui).min(1).max(3) })).max(24),
+  ecartees: z.array(EcartSource).max(24),
+  contradictions: z.array(ContradictionSource).max(6),
+  modele: z.string().max(120),
+  versionPrompt: z.string().max(20),
+  creeLe: Instant,
+})
+export type LectureSource = z.infer<typeof LectureSource>
+
 export const Conversation = z.strictObject({
   id: ConvId,
   proprietaire: z.string().min(1).max(200),
@@ -355,6 +472,8 @@ export const Conversation = z.strictObject({
   propositions: z.array(Proposition).max(100).default([]),
   /** Valeurs inconnues et choix de l'utilisateur (UX-E13-L2) : jamais dans le référentiel. */
   correspondances: z.array(CorrespondanceValeur).max(50).default([]),
+  /** Lectures de sources (UX-E13-L3), réutilisées sans nouvel appel au modèle ; jamais rendues au client, jamais dans le référentiel. */
+  lectures: z.array(LectureSource).max(20).default([]),
 })
 export type Conversation = z.infer<typeof Conversation>
 

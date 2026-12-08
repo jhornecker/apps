@@ -44,7 +44,8 @@
     "proposer_creation": "préparation de la création",
     "apercu_collecte": "aperçu du classeur de collecte",
     "poser_question": "question",
-    "proposer_modification": "préparation de la modification"
+    "proposer_modification": "préparation de la modification",
+    "remplir_depuis_source": "lecture de la source"
   },
   "coupee": "Réponse coupée par la limite de longueur : demandez à l'assistant de poursuivre.",
   "saisie": "Votre message à l'assistant",
@@ -88,7 +89,9 @@
     "fichier_refuse": "Le fichier a été refusé.",
     "conflit_modification": "L'objet a été modifié entre-temps : redites votre demande.",
     "correspondance_invalide": "Ce choix n'est plus possible : redites votre demande.",
-    "creation_non_modifiable": "Dites dans le chat ce qui change."
+    "creation_non_modifiable": "Dites dans le chat ce qui change.",
+    "source_trop_longue": "La source dépasse 30 000 caractères : découpez-la.",
+    "format_source": "Un classeur ne sert pas à remplir une fiche."
   },
   "depot": {
     "titre": "Fichiers de la conversation",
@@ -277,7 +280,8 @@
       "fichier_refuse": "Un fichier n'a pas pu être joint à l'objet créé : ajoutez-le depuis la fiche.",
       "lu_comme": "« {brut} » lu comme {code}",
       "lu_comme_choix": "« {brut} » lu comme {code}, à votre choix",
-      "nouveau_portefeuille": "nouveau portefeuille"
+      "nouveau_portefeuille": "nouveau portefeuille",
+      "precise_par_vous": "précisé par vous"
     },
     "bilan": {
       "appliquee": "Enregistré",
@@ -422,6 +426,33 @@
     "vous": "vous",
     "oui": "Oui, créer",
     "oui_quand_meme": "Oui, créer quand même"
+  },
+  "source": {
+    "titre": {
+      "texte_colle": "Modification proposée à partir du texte collé",
+      "document": "Modification proposée à partir du document « {nom} »",
+      "qualification": "Modification proposée à partir des réponses de la Qualification"
+    },
+    "extrait": "« {extrait} »",
+    "repere": {
+      "passage": "{repere}",
+      "question": "Qualification · {question}"
+    },
+    "non_validee": "réponse non validée",
+    "remplace": "remplace une valeur déjà saisie",
+    "motif": "Pourquoi : {motif}",
+    "non_trouves": "Non trouvé dans la source : {champs}. Ces champs ne changent pas.",
+    "ecartees": "Écarté par Cadre",
+    "ecartee": {
+      "extrait_introuvable": "{champ} : l'extrait cité est introuvable dans la source.",
+      "champ_hors_cible": "{champ} : ne se remplit pas depuis une source ; dites-le dans le chat.",
+      "valeur_illisible": "{champ} : valeur illisible dans la source.",
+      "appui_insuffisant": "{champ} : réponse trop courte pour fonder une note.",
+      "a_preciser": "{champ} : à préciser.",
+      "contradiction": "{champ} : la source dit deux choses.",
+      "deja_a_cette_valeur": "{champ} : déjà à cette valeur."
+    },
+    "contradiction": "{champ} : la source dit deux choses ; dites laquelle retenir."
   },
   "prealable": {
     "creer_portefeuille": "Le portefeuille « {libelle} » sera créé (code {code})."

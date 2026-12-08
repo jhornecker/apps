@@ -63,7 +63,7 @@ export const SourceObjet = z.strictObject({ document: z.string().max(120), reper
 export type SourceObjet = z.infer<typeof SourceObjet>
 
 export const ORIGINES_OBJET = ['gabarit', 'assistant'] as const
-export const FORMATS_DOCUMENT = ['pptx', 'docx', 'pdf', 'md', 'xlsx'] as const
+export const FORMATS_DOCUMENT = ['pptx', 'docx', 'pdf', 'md', 'xlsx', 'txt'] as const
 export const DocumentVerse = z.strictObject({ nom: z.string().max(120), format: z.enum(FORMATS_DOCUMENT), caracteres: z.number().int().min(0) })
 export type DocumentVerse = z.infer<typeof DocumentVerse>
 

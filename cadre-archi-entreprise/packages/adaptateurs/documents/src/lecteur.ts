@@ -9,7 +9,8 @@ import { TEXTE_MAX } from './texte.ts'
 import { estZip } from './zip.ts'
 
 const EXTENSION = /\.(pptx|docx|pdf|md)$/i
-const LECTEURS: Readonly<Record<FormatDocument, (octets: Uint8Array) => PassageDocument[]>> = { pptx: lirePptx, docx: lireDocx, pdf: lirePdf, md: lireMarkdown }
+/** `txt` (UX-E13-L3) n'est pas encore lu : l'extension reste refusée (`format`) jusqu'à `texte-brut.ts`, écrit par dev-back. */
+const LECTEURS: Readonly<Partial<Record<FormatDocument, (octets: Uint8Array) => PassageDocument[]>>> = { pptx: lirePptx, docx: lireDocx, pdf: lirePdf, md: lireMarkdown }
 
 /**
  * Lecteur de documents : pptx, docx, md et pdf, texte seul. L'extension doit être permise ET la signature correspondre au
@@ -22,7 +23,9 @@ export class LecteurDocumentsFichiers implements LecteurDocuments {
       const format = EXTENSION.exec(entree.nom)?.[1]?.toLowerCase() as FormatDocument | undefined
       if (format === undefined || entree.octets.length === 0) return refuser('format')
       if ((format === 'pptx' || format === 'docx') && !estZip(entree.octets)) return refuser('format')
-      const passages = LECTEURS[format](entree.octets)
+      const lire = LECTEURS[format]
+      if (lire === undefined) return refuser('format')
+      const passages = lire(entree.octets)
       if (passages.length === 0) return refuser('illisible')
       if (passages.reduce((n, p) => n + p.texte.length, 0) > TEXTE_MAX) return refuser('trop_long')
       return ok({ format, passages })

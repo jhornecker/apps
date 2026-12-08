@@ -100,13 +100,13 @@ export const lignesSaisie = (
   for (const c of changements) {
     const champ = catalogue.find((x) => x.champ === c.champ)
     if (champ === undefined) continue
-    lignes.push({ champ: c.champ, avant: afficher(champ, valeurActuelle(cible, c.champ)), apres: afficher(champ, valeurApres(champ, c, cible)), derive: false, note: notes.get(c.champ) ?? null })
+    lignes.push({ champ: c.champ, avant: afficher(champ, valeurActuelle(cible, c.champ)), apres: afficher(champ, valeurApres(champ, c, cible)), derive: false, note: notes.get(c.champ) ?? null, appui: null })
   }
   const se = changements.find((c) => c.champ === 'sousEnveloppes')
   if (se !== undefined && cible.objet.type === 'initiative' && tauxAccompagnementPct !== null) {
     const avant = coutTotalDemande({ sousEnveloppes: cible.objet.sousEnveloppes }, tauxAccompagnementPct)
     const apres = coutTotalDemande({ sousEnveloppes: [...sousEnveloppesApres(cible.objet.sousEnveloppes, se.valeur)] }, tauxAccompagnementPct)
-    lignes.push({ champ: 'coutTotalDemande', avant: { genre: 'montant', euros: Math.round(avant) }, apres: { genre: 'montant', euros: Math.round(apres) }, derive: true, note: null })
+    lignes.push({ champ: 'coutTotalDemande', avant: { genre: 'montant', euros: Math.round(avant) }, apres: { genre: 'montant', euros: Math.round(apres) }, derive: true, note: null, appui: null })
   }
   return lignes
 }

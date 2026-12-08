@@ -267,6 +267,8 @@ export const PERMISSIONS = {
   modifierProposition: ARCHITECTE_PORTEUR,
   // Modification d'un objet par consigne (UX-E13-L1) : l'union des rôles des commandes de `COMMANDES_SAISIE` (test d'égalité) ; chaque commande contrôle ensuite le sien
   proposerModification: SAUF_LECTEUR,
+  /** Offre de l'outil `remplir_depuis_source` (UX-E13-L3) ; chaque valeur est ensuite gardée par la commande qui l'écrit. */
+  remplirDepuisSource: SAUF_LECTEUR,
   confirmerModification: SAUF_LECTEUR,
   // Collecte en masse par l'assistant (UX-E11-F01) : aperçu et application d'un classeur, architecte seulement
   importerCollecte: ARCHITECTE,

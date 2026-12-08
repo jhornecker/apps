@@ -397,7 +397,7 @@ describe('concurrence et historique piégé', () => {
 })
 
 describe('notes d\'historique (UX-E04-F03) : compagnons .note.yaml', () => {
-  const NOTE = { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null } as const
+  const NOTE = { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null, source: null } as const
   const dossierHistorique = (racine: string) => join(racine, '_historique', 'G-03')
 
   it('écrit le compagnon à côté de la version archivée (snake_case, vides omis) et le relit par versions', async () => {
@@ -419,7 +419,7 @@ describe('notes d\'historique (UX-E04-F03) : compagnons .note.yaml', () => {
     const depot = new DepotFichiers(racine, horloge)
     await depot.ecrire(gap('A'), 'a.durand')
     horloge.avancer()
-    await depot.ecrire(gap('B'), 'a.durand', { action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03' as never, canal: null, saisie: null })
+    await depot.ecrire(gap('B'), 'a.durand', { action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03' as never, canal: null, saisie: null, source: null })
     horloge.avancer()
     await depot.ecrire(gap('C'), 'c.roux')
     const noms = (await readdir(dossierHistorique(racine))).filter((n) => n.endsWith('.note.yaml'))

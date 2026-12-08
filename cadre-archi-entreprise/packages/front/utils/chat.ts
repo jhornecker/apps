@@ -37,8 +37,31 @@ export type ValeurAfficheeApi =
   | { genre: 'run'; annuel: number; nature: 'licences' | 'tma' | 'hebergement' | 'autre'; debut: 'livraison' | 'demarrage' }
   | { genre: 'reference'; id: string; titre: string | null }
 
-/** Une ligne « avant → après » ; `derive` : ligne calculée par le serveur (ex. coût total demandé), pas demandée. */
-export type LigneSaisieApi = { champ: string; avant: ValeurAfficheeApi; apres: ValeurAfficheeApi; derive: boolean; note: SignalSaisieApi | null }
+/** Remplir depuis une source (UX-E13-L3) : le genre de la source (texte collé, document déposé, réponses de la Qualification). */
+export type GenreSourceApi = 'texte_colle' | 'document' | 'qualification'
+/** Les questions de la Qualification (serveur : `QUESTIONS_QUALIFICATION`) ; libellé `qualification.question.<q>`. */
+export type QuestionQualificationApi = 'enjeu' | 'sponsor' | 'nature' | 'perimetre' | 'donnees' | 'utilisateurs' | 'realisation' | 'integrations' | 'contraintes' | 'dureeDeVie'
+/** Où le serveur a retrouvé l'extrait : le message, un passage du document (« diapositive 3 », « § Budget »), ou une réponse de la Qualification (`validee` : réponse validée par un humain). */
+export type RepereSourceApi = { genre: 'message' } | { genre: 'passage'; repere: string } | { genre: 'question'; question: QuestionQualificationApi; validee: boolean }
+/** Un extrait **retrouvé littéralement** dans la source par le serveur : une donnée, à afficher échappée (jamais `v-html`). */
+export type ExtraitAppuiApi = { extrait: string; repere: RepereSourceApi }
+/** Ce qui fonde une ligne remplie depuis une source ; `motif` (F07 : pourquoi cette note) nul pour F06 ; `remplace` : la ligne remplace une valeur déjà saisie. */
+export type AppuiSaisieApi = { extraits: readonly ExtraitAppuiApi[]; motif: string | null; remplace: boolean }
+/** Pourquoi le serveur a écarté un champ lu dans la source ; libellé `chat.source.ecartee.<raison>`. */
+export type RaisonEcartSourceApi = 'extrait_introuvable' | 'champ_hors_cible' | 'valeur_illisible' | 'appui_insuffisant' | 'a_preciser' | 'contradiction' | 'deja_a_cette_valeur'
+/** Source d'une modification : posée par le serveur, sans le texte de la source. `nonTrouves`, `ecartees` et `contradictions` sont déjà triés et bornés. */
+export type SourceSaisieApi = {
+  lecture: string
+  genre: GenreSourceApi
+  fichier: string | null
+  nom: string | null
+  nonTrouves: readonly string[]
+  ecartees: readonly { champ: string; raison: RaisonEcartSourceApi }[]
+  contradictions: readonly { champ: string; extraits: readonly ExtraitAppuiApi[] }[]
+}
+
+/** Une ligne « avant → après » ; `derive` : ligne calculée par le serveur (ex. coût total demandé), pas demandée. `appui` : les extraits de la source (UX-E13-L3), nul hors source. */
+export type LigneSaisieApi = { champ: string; avant: ValeurAfficheeApi; apres: ValeurAfficheeApi; derive: boolean; note: SignalSaisieApi | null; appui: AppuiSaisieApi | null }
 /** Alerte, information ou note de ligne : code neutre et paramètres ; le texte est dans `locales/fr` (`chat.modification.signal.<code>`). */
 export type SignalSaisieApi = { code: string; parametres: Readonly<Record<string, string | number>> }
 export type BilanEtapeApi = { commande: string; statut: 'appliquee' | 'inchangee' | 'echec' | 'non_tentee'; erreur: { code: string; chemin?: string; detail?: string } | null }
@@ -51,6 +74,8 @@ export type ModificationVueApi = {
   alertes: readonly SignalSaisieApi[]
   infos: readonly SignalSaisieApi[]
   bilan: readonly BilanEtapeApi[]
+  /** Source de la modification (UX-E13-L3) ; nulle pour une saisie par consigne. */
+  source: SourceSaisieApi | null
 }
 
 /** Choix de l'utilisateur à une question de correspondance (UX-E13-L2) : une valeur existante, la création de la valeur dite, ou rien. */

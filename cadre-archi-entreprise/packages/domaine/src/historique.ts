@@ -33,6 +33,20 @@ export type CanalSaisie = z.infer<typeof CanalSaisie>
 export const RepereSaisie = z.string().regex(/^CNV-[0-9a-f]{12}\.PRO-\d{1,3}$/)
 export type RepereSaisie = z.infer<typeof RepereSaisie>
 
+/**
+ * Genre de la source d'une saisie de l'assistant (UX-E13-L3, F06, F07) : texte collé dans le chat, document déposé, ou réponses de la
+ * Qualification d'une initiative. Défini ici (l'historique ne dépend pas de la conversation) ; la conversation l'importe.
+ */
+export const GenreSource = z.enum(['texte_colle', 'document', 'qualification'])
+export type GenreSource = z.infer<typeof GenreSource>
+
+/**
+ * RG-SRC-07, RG-SRC-10 : l'historique ne garde que le **nom** de la source, jamais son texte. Posée par le code (`tracerSaisie`) ; nul : l'écriture
+ * ne vient pas d'une source. `nom` : nom assaini du fichier ; nul pour le texte collé et la Qualification.
+ */
+export const SourceNote = z.strictObject({ genre: GenreSource, nom: z.string().max(120).nullable() })
+export type SourceNote = z.infer<typeof SourceNote>
+
 /** Note d'une écriture, rangée avec la version archivée par l'écriture (jamais dans le fichier de l'objet, jamais fournie par le client). */
 export const NoteModification = z.strictObject({
   action: ActionModification,
@@ -43,6 +57,8 @@ export const NoteModification = z.strictObject({
   /** Posé par le code du chat seulement (`tracerSaisie`), jamais par le client ni par le modèle. Nul : saisie à la main. */
   canal: CanalSaisie.nullable().default(null),
   saisie: RepereSaisie.nullable().default(null),
+  /** Source de la saisie (UX-E13-L3) : posée par le code seulement, omise du compagnon tant qu'elle est nulle ; une note d'avant se relit `null`. */
+  source: SourceNote.nullable().default(null),
 })
 export type NoteModification = z.infer<typeof NoteModification>
 

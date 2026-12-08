@@ -4,6 +4,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { lireSaisieValeur } from '../commandes/valeur.ts'
+import { Geste } from './notation-ecrans-sorties.ts'
 import type { DepsRequete } from './commun.ts'
 
 /** Aperçu de l'onglet Valeur (UX-E08-F01, RG-VAL-07) : tout est calculé ici, l'écran n'additionne rien. */
@@ -15,6 +16,8 @@ export const ApercuValeur = z.strictObject({
   valeurDeclaree: StatutAttendu,
   /** L'utilisateur peut-il enregistrer (`noterValeur`) : même garde que la commande (rôle, initiative non finale) ; le front n'affiche que ça (UX-E08-F03, RG-OVA-06). */
   modifiable: z.boolean(),
+  /** « Remplir avec l'assistant » (UX-E13-F07) : permis si l'assistant est actif, `modifiable` et au moins une réponse de Qualification non vide ; sinon sa raison. */
+  remplirAssistant: Geste,
 })
 export type ApercuValeur = z.infer<typeof ApercuValeur>
 
@@ -42,5 +45,5 @@ export const apercuValeur =
     if (ini?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const wsjf = fusionnerWsjf(ini.wsjf, saisie.valeur.notes)
     const modifiable = peutModifierPriorisation(ini, acces.valeur, 'noterValeur')
-    return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ wsjf }), modifiable })
+    return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ wsjf }), modifiable, remplirAssistant: { permis: false, raison: 'a_venir' } })
   }

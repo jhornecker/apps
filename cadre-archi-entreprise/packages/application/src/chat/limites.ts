@@ -25,6 +25,15 @@ export const LIMITES_CHAT = {
   /** Questions de correspondance d'une conversation et valeurs existantes proposées par question (UX-E13-L2). */
   correspondancesConversation: 50,
   valeursExistantes: 100,
+  /**
+   * Remplir depuis une source (UX-E13-L3) : texte de la source (refusée au-delà, jamais tronquée), lectures d'une conversation, extrait cité,
+   * réponse de la Qualification qui peut fonder une note, champs cherchés dans une source.
+   */
+  sourceCaracteres: 30_000,
+  lecturesConversation: 20,
+  extraitSource: 200,
+  reponseAppuiMin: 15,
+  champsSource: 40,
   /** Conservation des conversations (jours) ; surchargeable par `CADRE_CHAT_CONSERVATION_JOURS`. */
   conservationJours: 30,
   /** Un tour « en cours » plus vieux que cela est considéré comme mort (reprise). */

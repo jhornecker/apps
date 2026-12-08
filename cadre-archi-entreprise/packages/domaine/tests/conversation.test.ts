@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BilanEtape, BlocChat, ChoixCorrespondance, Conversation, CorrespondanceValeur, ConvId, MessageChat, ModificationProposee, ObjetPropose, Proposition, ValeurAffichee } from '../src/index.ts'
+import { AppuiSaisie, BilanEtape, BlocChat, ChoixCorrespondance, Conversation, CorrespondanceValeur, ConvId, FichierChat, FORMATS_FICHIER_CHAT, LectureSource, LigneSaisie, MessageChat, ModificationProposee, ObjetPropose, Proposition, RepereSource, SourceSaisie, ValeurAffichee, ValeurSaisie } from '../src/index.ts'
 
 const base = { id: 'CNV-0123456789ab', proprietaire: 'a.durand', titre: 'Essai', creeLe: '2026-11-30T10:00:00.000Z', modifieLe: '2026-11-30T10:00:00.000Z', enCours: null, messages: [], fichiers: [] }
 
@@ -121,5 +121,58 @@ describe('Valeurs sans correspondance et création alignée (UX-E13-L2)', () => 
     expect(ChoixCorrespondance.safeParse({ genre: 'creer', code: 'x' }).success).toBe(false)
     expect(Conversation.safeParse({ ...base, correspondances: [correspondance] }).success).toBe(true)
     expect(Conversation.safeParse({ ...base, correspondances: Array.from({ length: 51 }, () => correspondance) }).success).toBe(false)
+  })
+})
+
+describe('Remplir depuis une source (UX-E13-L3, F06, F07)', () => {
+  const extrait = { extrait: 'démarrera au troisième trimestre 2027', repere: { genre: 'message' } }
+  const appui = { extraits: [extrait], motif: null, remplace: true }
+  const ligne = { champ: 'demarrage', avant: { genre: 'vide' }, apres: { genre: 'trimestre', trimestre: '2027-T3' }, derive: false }
+  const modification = { cible: 'INI-006', type: 'initiative', titre: 'T', empreinte: 'e', changements: [{ champ: 'demarrage', valeur: '2027-T3' }], lignes: [ligne], alertes: [], infos: [] }
+  const source = { lecture: 'SRC-1', genre: 'document', fichier: 'F1', nom: 'CR comité.docx', nonTrouves: ['porteur'], ecartees: [{ champ: 'priorite', raison: 'champ_hors_cible' }], contradictions: [] }
+  const lecture = {
+    id: 'SRC-1', usage: 'remplir_source', objet: 'INI-006', type: 'initiative', genre: 'document', fichier: 'F1', message: null, nom: 'CR comité.docx', empreinte: 'abc', champs: ['demarrage'], demandes: [],
+    retenues: [{ champ: 'demarrage', valeur: '2027-T3', motif: null, extraits: [extrait] }], ecartees: [], contradictions: [], modele: 'm', versionPrompt: '1', creeLe: base.creeLe,
+  }
+
+  it('une conversation d\'avant L3 se relit : lectures vides, source nulle, appui nul', () => {
+    expect(Conversation.parse(base).lectures).toEqual([])
+    expect(LigneSaisie.parse(ligne).appui).toBeNull()
+    expect(ModificationProposee.parse(modification).source).toBeNull()
+  })
+  it('txt est un format de fichier du chat', () => {
+    expect(FORMATS_FICHIER_CHAT).toContain('txt')
+    expect(FichierChat.safeParse({ id: 'F1', nom: 'a.txt', format: 'txt', taille: 3, caracteres: 3, passages: [{ repere: '§ 1', texte: 'abc' }], deposeLe: base.creeLe }).success).toBe(true)
+  })
+  it('RepereSource : une question inconnue est refusée', () => {
+    expect(RepereSource.safeParse({ genre: 'question', question: 'contraintes', validee: false }).success).toBe(true)
+    expect(RepereSource.safeParse({ genre: 'question', question: 'inconnue', validee: false }).success).toBe(false)
+    expect(RepereSource.safeParse({ genre: 'passage', repere: 'diapositive 3' }).success).toBe(true)
+    expect(RepereSource.safeParse({ genre: 'message', repere: 'x' }).success).toBe(false)
+  })
+  it('AppuiSaisie : sans extrait refusé, au plus trois extraits de 200 caractères', () => {
+    expect(AppuiSaisie.safeParse(appui).success).toBe(true)
+    expect(AppuiSaisie.safeParse({ ...appui, extraits: [] }).success).toBe(false)
+    expect(AppuiSaisie.safeParse({ ...appui, extraits: [extrait, extrait, extrait, extrait] }).success).toBe(false)
+    expect(AppuiSaisie.safeParse({ ...appui, extraits: [{ ...extrait, extrait: 'x'.repeat(201) }] }).success).toBe(false)
+    expect(AppuiSaisie.safeParse({ ...appui, motif: '' }).success).toBe(false)
+  })
+  it('une ligne et une modification portent leur appui et leur source', () => {
+    expect(LigneSaisie.parse({ ...ligne, appui }).appui).toEqual(appui)
+    expect(ModificationProposee.parse({ ...modification, source }).source).toMatchObject({ lecture: 'SRC-1', genre: 'document', nom: 'CR comité.docx' })
+    expect(SourceSaisie.safeParse({ ...source, ecartees: [{ champ: 'x', raison: 'inconnue' }] }).success).toBe(false)
+    expect(SourceSaisie.safeParse({ ...source, contradictions: [{ champ: 'echeance', extraits: [extrait] }] }).success).toBe(false)
+    expect(SourceSaisie.safeParse({ ...source, extra: 1 }).success).toBe(false)
+  })
+  it('LectureSource : stricte, 20 lectures par conversation', () => {
+    expect(LectureSource.safeParse(lecture).success).toBe(true)
+    expect(LectureSource.safeParse({ ...lecture, id: 'SRC-x' }).success).toBe(false)
+    expect(LectureSource.safeParse({ ...lecture, texte: 'la source' }).success).toBe(false)
+    expect(Conversation.safeParse({ ...base, lectures: [lecture] }).success).toBe(true)
+    expect(Conversation.safeParse({ ...base, lectures: Array.from({ length: 21 }, () => lecture) }).success).toBe(false)
+  })
+  it('ValeurSaisie descend dans le domaine : texte, liste, sous-enveloppes, run', () => {
+    for (const v of ['2027-T3', 4, true, null, ['a', 'b'], [{ montant: '300 k', nature: 'capex' }], { annuel: 50_000 }]) expect(ValeurSaisie.safeParse(v).success).toBe(true)
+    expect(ValeurSaisie.safeParse({ inconnu: 1 }).success).toBe(false)
   })
 })
