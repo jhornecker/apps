@@ -190,7 +190,9 @@ export const confirmerProposition =
     const r2 = await majConversation(deps, utilisateur, id, (c) => {
       const courante = trouver(c, p.id) ?? p
       const synthese = courante.synthese.map((s) => ({ ...s, avertissements: [...s.avertissements, ...avertissementsDe(s.cle)] }))
-      return ok(remplacer(c, { ...courante, synthese, statut: fait.erreur === null ? 'executee' : 'echec', resultat: fait.resultat, erreur: fait.erreur }))
+      // Création alignée (L2) : les avertissements d'exécution (fichier refusé ou indisponible) rejoignent les alertes de la carte.
+      const creation = courante.creation === null ? null : { ...courante.creation, objets: courante.creation.objets.map((o) => ({ ...o, alertes: [...o.alertes, ...avertissementsDe(o.cle).map((a) => ({ code: a.code, parametres: {} }))].slice(0, 10) })) }
+      return ok(remplacer(c, { ...courante, synthese, creation, statut: fait.erreur === null ? 'executee' : 'echec', resultat: fait.resultat, erreur: fait.erreur }))
     })
     if (!r2.ok) return r2
     const finale = trouver(r2.valeur, p.id)

@@ -1,0 +1,82 @@
+import { champSaisie, type ChampSaisie, type ObjetPropose, type PrealableSaisie, type SignalSaisie, type TypeObjet, type TypeSaisie } from '@cadre/domaine'
+import { resoudreValeur } from '../correspondance.ts'
+import { lireParametre, visibiliteModele } from '../modele/decrire-modele.ts'
+import { candidatsCodes, candidatsParametre, normaliserValeur, type RefusValeur } from '../modification/normaliser.ts'
+import type { ContexteOutilChat, SortieOutilChat } from '../outils-chat.ts'
+import { questionCorrespondance } from '../question-correspondance.ts'
+import { decrireType } from '../creation.ts'
+
+/**
+ * Normalisation des champs d'un objet à créer (UX-E13-L2, RG-CRE-06) : **les mêmes règles que la modification**. Un champ du catalogue passe par
+ * `normaliserValeur` (synonymes, euros, trimestres) ; un champ à choix de la seule liste blanche de création passe par la même fonction sur ses
+ * choix ; références, textes, nombres libres et listes sont gardés tels quels (le schéma de création les valide ensuite). Un champ invisible
+ * (extension inactive) est `champ_inconnu`. Une valeur inconnue d'une liste n'est jamais devinée : le choix déjà retenu s'applique, sinon le code
+ * pose la question (arrêt du tour).
+ */
+
+const GENRES_NORMALISES: ReadonlySet<ChampSaisie['genre']> = new Set(['code', 'code_parametre', 'trimestre', 'montant', 'note_valeur', 'note_taille', 'nombre'])
+
+export type CreationNormalisee = {
+  readonly ok: true
+  readonly champs: Record<string, ObjetPropose['champs'][string]>
+  readonly infos: SignalSaisie[]
+  readonly prealables: PrealableSaisie[]
+}
+export type RefusCreation = { readonly ok: false; readonly sortie: SortieOutilChat }
+
+const erreur = (e: { code: string } & Record<string, unknown>): RefusCreation => ({ ok: false, sortie: { contenu: JSON.stringify({ ok: false, erreur: e }), erreur: true } })
+
+const refus = (cle: string, champ: string, r: RefusValeur): RefusCreation =>
+  erreur(r.code === 'valeur_inconnue' ? { code: r.code, cle, champ, proches: r.proches } : r.code === 'precision_requise' ? { code: r.code, cle, champ, ambiguite: r.ambiguite, choix: r.choix } : { code: r.code, cle, champ })
+
+/** Champ à choix de la liste blanche de création qui n'est pas au catalogue de saisie : décrit comme un champ `code` de ses choix. */
+const champAChoix = (type: TypeObjet, nom: string): ChampSaisie | undefined => {
+  const decrit = decrireType(type).find((c) => c.nom === nom)
+  return decrit?.choix === undefined ? undefined : { champ: nom, commande: 'modifierObjet', genre: 'code', valeurs: decrit.choix, parametre: null, extension: null, ambiguites: [] }
+}
+
+export const normaliserCreation = async (ctx: ContexteOutilChat, objet: ObjetPropose): Promise<CreationNormalisee | RefusCreation> => {
+  const { deps, utilisateur, conversation } = ctx
+  const visibilite = visibiliteModele(deps, utilisateur)
+  const champs: CreationNormalisee['champs'] = {}
+  const infos: SignalSaisie[] = []
+  const prealables: PrealableSaisie[] = []
+  for (const [nom, brut] of Object.entries(objet.champs)) {
+    const catalogue = champSaisie(objet.type as TypeSaisie, nom)
+    if (catalogue !== undefined && !visibilite.champVisible(objet.type as TypeSaisie, catalogue)) return erreur({ code: 'champ_inconnu', cle: objet.cle, champ: nom })
+    const champ = catalogue ?? champAChoix(objet.type, nom)
+    if (champ === undefined || !GENRES_NORMALISES.has(champ.genre) || (typeof brut !== 'string' && typeof brut !== 'number')) {
+      champs[nom] = brut
+      continue
+    }
+    const parametre = champ.parametre === null ? [] : await lireParametre({ ...deps, visibilite }, champ.parametre)
+    let options = { valeursParametre: parametre }
+    let normalisee = normaliserValeur(champ, brut, options)
+    const dit = typeof brut === 'string' ? brut : String(brut)
+    // Valeur inconnue d'une liste : la question vient du code (RG-COR-02) ; le choix déjà retenu s'applique.
+    if (!normalisee.ok && normalisee.erreur.code === 'valeur_inconnue' && normalisee.erreur.famille !== null && dit.trim() !== '') {
+      const { famille } = normalisee.erreur
+      const resolu = resoudreValeur(conversation, { type: objet.type, champ: nom, brut: dit })
+      if (resolu === 'refusee') {
+        infos.push({ code: 'valeur_ecartee', parametres: { champ: nom, brut: dit.trim().slice(0, 200) } })
+        continue
+      }
+      if (resolu === undefined) {
+        const candidats = champ.genre === 'code_parametre' ? candidatsParametre(parametre) : candidatsCodes(champ.champ, champ.valeurs ?? [])
+        return { ok: false, sortie: questionCorrespondance(ctx, { type: objet.type, champ: nom, brut: dit, famille, parametre: champ.parametre, candidats }) }
+      }
+      const creee = resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }]
+      options = { valeursParametre: [...parametre, ...creee] }
+      normalisee = normaliserValeur(champ, resolu.code, options)
+      if (normalisee.ok && resolu.prealable !== null) {
+        if (!prealables.some((x) => x.code === resolu.prealable?.code)) prealables.push(resolu.prealable)
+        infos.push({ code: 'valeur_creee', parametres: { champ: nom, libelle: resolu.prealable.libelle } })
+      }
+    }
+    if (!normalisee.ok) return refus(objet.cle, nom, normalisee.erreur)
+    infos.push(...normalisee.valeur.infos)
+    champs[nom] = normalisee.valeur.valeur as ObjetPropose['champs'][string]
+  }
+  if (prealables.length > 0) infos.push({ code: 'portefeuille_a_completer', parametres: {} })
+  return { ok: true, champs, infos, prealables }
+}
