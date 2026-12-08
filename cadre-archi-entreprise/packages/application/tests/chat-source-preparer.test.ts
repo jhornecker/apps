@@ -86,4 +86,31 @@ describe('preparer_masse_source', () => {
     expect(p.masse.origine.source.comptes.problemes).toBe(6)
     expect(p.masse.origine.source.comptes.sures).toBe(34)
   })
+
+  it('une réponse cliquée est retenue par le code, sans appel au modèle, et la question suivante est posée', async () => {
+    const e = demarrerSource([COLONNES])
+    await poserSerie(e)
+    const r1 = await jouer(e, gros(5))
+    const q1 = r1.stocke?.tableaux.at(-1)?.questions[0]
+    const lecture = r1.stocke?.tableaux.at(-1)?.id ?? ''
+    expect(q1?.choix.map((c) => c.cle)).toEqual(['ignorer_champ', 'ignorer_ligne'])
+    const toursAvant = e.assistant.demandesTours.length
+    const pret = await e.cas.envoyerMessage({ conversation: r1.id, texte: 'Ignorer la valeur', reponseQuestion: { lecture, question: q1?.id ?? '', choix: 'ignorer_champ' } as never })
+    expect(pret.ok).toBe(true)
+    if (pret.ok) await pret.valeur.executer(() => undefined)
+    expect(e.assistant.demandesTours.length).toBe(toursAvant)
+    const apres = await e.conversations.lire('a.durand', r1.id)
+    const t = apres?.tableaux.at(-1)
+    expect(t?.questions[0]?.reponse).toBe('ignorer_champ')
+    expect(t?.questions).toHaveLength(2)
+  })
+
+  it('une clé qui n’est pas un choix de la question est refusée', async () => {
+    const e = demarrerSource([COLONNES])
+    await poserSerie(e)
+    const r1 = await jouer(e, gros(5))
+    const t = r1.stocke?.tableaux.at(-1)
+    const pret = await e.cas.envoyerMessage({ conversation: r1.id, texte: 'x', reponseQuestion: { lecture: t?.id ?? '', question: t?.questions[0]?.id ?? '', choix: 'inventee' } as never })
+    expect(pret.ok).toBe(false)
+  })
 })

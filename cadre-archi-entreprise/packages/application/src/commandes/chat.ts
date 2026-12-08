@@ -173,7 +173,6 @@ export const envoyerMessage =
     // UX-E13-L5 : la réponse à une question de tableau (`reponseQuestion`) est exclusive de la réponse de correspondance (`reponse`). Bouchon du contrat : dev-back
     // la retient avec le message, sous le verrou (comme `retenirReponse`), en refusant toute clé qui n'est pas un choix de la question (`choix_invalide`).
     if (entree.reponseQuestion !== undefined && entree.reponse !== undefined) return err(validation('reponseQuestion', 'reponse_exclusive'))
-    if (entree.reponseQuestion !== undefined) return err(validation('reponseQuestion', 'non_implemente'))
     const lue = await depot.lire(utilisateur.id, id.data)
     if (lue === undefined) return err({ code: 'objet_introuvable', id: entree.conversation })
 
@@ -202,8 +201,19 @@ export const envoyerMessage =
           retenue = { famille: r.valeur.famille, statut: r.valeur.statut }
         } else if (cliquee) return r
       }
+      // UX-E13-L5 : la réponse à une question de tableau est une **clé** posée par le code ; retenue sous le verrou, une seule fois.
+      let tableaux = c.tableaux
+      if (entree.reponseQuestion !== undefined) {
+        const { lecture, question, choix } = entree.reponseQuestion
+        const t = c.tableaux.find((x) => x.id === lecture)
+        const q = t?.questions.find((x) => x.id === question)
+        if (t === undefined || q === undefined) return err(validation('reponseQuestion', 'question_inconnue'))
+        if (q.reponse !== null) return err(validation('reponseQuestion', 'deja_repondue'))
+        if (!q.choix.some((x) => x.cle === choix)) return err(validation('reponseQuestion', 'choix_invalide'))
+        tableaux = c.tableaux.map((x) => (x.id === t.id ? { ...x, questions: x.questions.map((y) => (y.id === q.id ? { ...y, reponse: choix } : y)) } : x))
+      }
       return ok({
-        ...c, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre, correspondances,
+        ...c, tableaux, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre, correspondances,
         messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte, tableau: null }],
       })
     })
@@ -219,6 +229,8 @@ export const envoyerMessage =
             // Le client est parti : le tour continue, son résultat est enregistré.
           }
         }
+        // Réponse cliquée à une question de tableau : le code relance lui-même la préparation (aucun appel au modèle).
+        if (entree.reponseQuestion !== undefined) return relancerTableau(deps, ressources, utilisateur, posee.valeur, entree.reponseQuestion.lecture, dire)
         // Un mot qui répond à la question posée n'est pas un « oui » à une proposition.
         const aConfirmer = ressources.confirmer !== undefined && retenue === undefined && estAcquiescement(texte) ? propositionAConfirmer(posee.valeur) : undefined
         if (aConfirmer !== undefined && ressources.confirmer !== undefined) return confirmerParLeCode(deps, ressources.confirmer, utilisateur, posee.valeur, aConfirmer, dire)
@@ -242,6 +254,38 @@ const confirmerParLeCode = async (
       await majConversation(deps, utilisateur.id, conv.id, (c) => ok({ ...c, messages: [...c.messages, { role: 'assistant', date, texte: '', appels: [], blocs: [{ type: 'resultat', proposition: p.id }], coupee: false }] }))
       dire({ type: 'resultat', proposition: p.id })
     } else dire({ type: 'erreur', code: r.erreur.code })
+  } catch {
+    dire({ type: 'erreur', code: 'erreur_interne' })
+  } finally {
+    await majConversation(deps, utilisateur.id, conv.id, (c) => ok({ ...c, enCours: null, modifieLe: deps.horloge.maintenant() }))
+    dire({ type: 'fin', degrade: false })
+  }
+  return { degrade: false }
+}
+
+/** Relance `preparer_masse_source` sur la lecture dont une question vient d'être répondue : même calcul, réponses retenues, sans modèle. */
+const relancerTableau = async (
+  deps: DepsChat, ressources: RessourcesChat, utilisateur: { id: string; roles: readonly Role[] }, conv: Conversation, lecture: string, dire: Emetteur,
+): Promise<{ degrade: boolean }> => {
+  dire({ type: 'debut', conversation: conv.id })
+  try {
+    const outil = (ressources.extras ?? []).find((o) => o.nom === 'preparer_masse_source' && PERMISSIONS[o.action].some((r) => utilisateur.roles.includes(r)))
+    if (outil === undefined) {
+      dire({ type: 'erreur', code: 'outil_indisponible' })
+      return { degrade: false }
+    }
+    const sortie = await outil.executer({ deps, utilisateur: utilisateur as never, conversation: conv, donneesLues: conv.fichiers.length > 0 }, { source: { genre: 'texte_colle', message: 0 }, lecture })
+    const date = deps.horloge.maintenant()
+    const blocs = sortie.blocs ?? []
+    await majConversation(deps, utilisateur.id, conv.id, (c) => ok({
+      ...(sortie.transformer === undefined ? c : sortie.transformer(c)),
+      messages: [...(sortie.transformer === undefined ? c : sortie.transformer(c)).messages, { role: 'assistant', date, texte: '', appels: [], blocs: [...blocs], coupee: false }],
+    }))
+    for (const b of blocs) dire(evenementDeBloc(b))
+    if (sortie.erreur) {
+      const code = (JSON.parse(sortie.contenu) as { erreur?: { code?: string } }).erreur?.code ?? 'erreur_interne'
+      dire({ type: 'erreur', code })
+    }
   } catch {
     dire({ type: 'erreur', code: 'erreur_interne' })
   } finally {
