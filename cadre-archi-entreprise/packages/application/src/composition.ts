@@ -110,8 +110,10 @@ import { extensionsActives } from './extensions.ts'
 import type { DepsChat } from './chat/deps.ts'
 import { creerConversation, envoyerMessage, supprimerConversation } from './commandes/chat.ts'
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
-import { annulerProposition, confirmerProposition, modifierProposition } from './commandes/chat-proposition.ts'
+import { annulerProposition, confirmerModification, confirmerProposition, modifierProposition } from './commandes/chat-proposition.ts'
+import { tracerSaisie, type TraceSaisie } from './chat/modification/trace.ts'
 import { OUTILS_CREATION } from './chat/outils-creation.ts'
+import { OUTILS_MODIFICATION } from './chat/outils-modification.ts'
 import { lireConversation, lireEtatChat, listerConversations } from './requetes/chat.ts'
 import { consulterConnaissance } from './requetes/connaissance.ts'
 import type { BaseConnaissance } from './ports/connaissance.ts'
@@ -170,6 +172,8 @@ export const composerUseCases = (deps: DepsApplication) => {
   const base = composerBase(deps)
   // Le registre d'outils du chat s'appuie sur les use cases composés pour **cette** identité : même rôle, même contrôle d'accès.
   const registre = creerRegistre(base, extensionsActives(deps))
+  // Cas d'usage appelés à la confirmation : sans trace (`null`) ou avec la trace de la saisie de l'assistant (`canal`, `saisie`, UX-E13-L1).
+  const casTraces = (trace: TraceSaisie | null) => composerBase(trace === null ? deps : { ...deps, depot: tracerSaisie(deps.depot, trace) })
   return {
     ...base,
     // Chat assistant (L3-E01)
@@ -178,9 +182,10 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerConversations: listerConversations(deps),
     lireConversation: lireConversation(deps),
     supprimerConversation: supprimerConversation(deps),
-    envoyerMessage: envoyerMessage(deps, { registre, extras: OUTILS_CREATION }),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION] }),
     deposerFichierChat: deposerFichierChat(deps),
-    confirmerProposition: confirmerProposition(deps, base),
+    confirmerProposition: confirmerProposition(deps, casTraces),
+    confirmerModification: confirmerModification(deps, casTraces),
     annulerProposition: annulerProposition(deps),
     modifierProposition: modifierProposition(deps),
   }

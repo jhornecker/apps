@@ -5,6 +5,8 @@ import { construireProposition } from '../chat/outils-creation.ts'
 import { executerCollecte, resultatCollecte, syntheseCollecte } from '../chat/collecte.ts'
 import { vueProposition, type PropositionVue } from '../requetes/chat.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import type { CasSaisie } from '../chat/modification/cas-saisie.ts'
+import type { TraceSaisie } from '../chat/modification/trace.ts'
 import { majConversation } from './chat.ts'
 import { modifier, validation, type ErreurCommande } from './commun.ts'
 import type { BilanLigne } from './importer-collecte.ts'
@@ -103,10 +105,12 @@ const dejaFait = (p: Proposition): ErreurCommande => ({ code: 'etat_incompatible
  * de création s'exécutent avec l'identité et le rôle de l'utilisateur ; le contrôle d'accès reste dans chacune.
  */
 export const confirmerProposition =
-  (deps: DepsChat, cas: CasCreation) =>
+  (deps: DepsChat, casTraces: (trace: TraceSaisie | null) => CasCreation) =>
   async (entree: { conversation: string; proposition: string; jeton: string }): Promise<Result<PropositionVue, ErreurCommande>> => {
     const acces = autoriser(deps, 'confirmerProposition', entree.conversation)
     if (!acces.ok) return acces
+    // Contrat UX-E13-L1 : `null` = aucune trace (comportement d'avant) ; dev-back passe le repère de la saisie (RG-TRC-06, création tracée).
+    const cas = casTraces(null)
     const id = ConvId.safeParse(entree.conversation)
     if (!id.success) return err(validation('conversation', 'id_invalide'))
     const utilisateur = acces.valeur.id
@@ -115,6 +119,7 @@ export const confirmerProposition =
     const r1 = await majConversation(deps, utilisateur, id.data, (c) => {
       const p = trouver(c, entree.proposition)
       if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
+      if (p.modification !== null) return err(validation('proposition', 'proposition_incoherente'))
       if (p.statut !== 'en_attente') return err(dejaFait(p))
       if (Date.parse(p.expireLe) <= Date.parse(deps.horloge.maintenant())) {
         refus = dejaFait({ ...p, statut: 'expiree' })
@@ -139,6 +144,19 @@ export const confirmerProposition =
     if (!r2.ok) return r2
     const finale = trouver(r2.valeur, p.id)
     return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
+  }
+
+/**
+ * **BOUCHON du contrat (dev-back).** Confirme une modification : `prendreProposition` (jeton, `en_attente` → `en_cours`, expiration), relecture
+ * de l'objet et empreinte (`conflit_modification`), `planifierSaisie`, puis chaque commande de `ORDRE_COMMANDES` par `casTraces` avec la trace
+ * de la saisie (`<conversation>.<PRO-n>`), bilan par étape. Rôle : `confirmerModification` (union des rôles des commandes), puis chaque commande.
+ */
+export const confirmerModification =
+  (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasSaisie) =>
+  (entree: { conversation: string; proposition: string; jeton: string }): Promise<Result<PropositionVue, ErreurCommande>> => {
+    void casTraces
+    const acces = autoriser(deps, 'confirmerModification', entree.conversation)
+    return Promise.resolve(acces.ok ? err(validation('', 'non_implemente')) : acces)
   }
 
 /** Annule une proposition en attente (rien n'a été écrit). */
@@ -180,6 +198,7 @@ export const modifierProposition =
     if (courante.statut !== 'en_attente') return err(dejaFait(courante))
     if (!egal(courante.jeton, entree.jeton)) return err(validation('jeton', 'jeton_invalide'))
     if (courante.collecte !== null) return err(validation('proposition', 'collecte_non_modifiable'))
+    if (courante.modification !== null) return err(validation('proposition', 'modification_non_modifiable'))
     const objets: ObjetPropose[] = []
     for (const o of courante.objets) {
       let champs: Record<string, unknown> = { ...o.champs }

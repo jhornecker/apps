@@ -50,10 +50,10 @@ export const contratDepotObjets = (nom: string, creer: FabriqueDepot): void => {
     })
 
     it('range la note d\'une écriture avec la version qu\'elle remplace ; sans note, note nulle', async () => {
-      await depot.ecrire(gap('Premier titre'), 'a.durand', { action: 'creerGap', motif: null, snapshot: null })
+      await depot.ecrire(gap('Premier titre'), 'a.durand', { action: 'creerGap', motif: null, snapshot: null, canal: null, saisie: null })
       expect(await depot.versions(gap().id)).toEqual([])
       horloge.avancer()
-      await depot.ecrire(gap('Second titre'), 'b.martin', { action: 'definirPriorite', motif: 'Réduction décidée', snapshot: 'CLI-2027-03' as never })
+      await depot.ecrire(gap('Second titre'), 'b.martin', { action: 'definirPriorite', motif: 'Réduction décidée', snapshot: 'CLI-2027-03' as never, canal: null, saisie: null })
       horloge.avancer()
       await depot.ecrire(gap('Troisième titre'), 'b.martin')
       const versions = await depot.versions(gap().id)

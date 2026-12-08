@@ -64,7 +64,7 @@ export const apercuCollecte: OutilChat = {
     const p: Proposition = {
       id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),
       statut: 'en_attente', fondeeSurDonnees: false, objets: [], synthese: syntheseCollecte(apercu.valeur.lignes), resultat: [], erreur: null,
-      collecte: { fichier, comptes: { ...comptes } },
+      collecte: { fichier, comptes: { ...comptes } }, modification: null,
     }
     return {
       contenu: JSON.stringify({ ok: true, donnee: { proposition: p.id, comptes, consigne: "L'aperçu est affiché à l'utilisateur ; rien n'est écrit tant qu'il n'a pas confirmé. Donne les comptes en une phrase et attends." } }),

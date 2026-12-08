@@ -1,5 +1,6 @@
-import { ConvId, err, ok, type AppelOutil, type BlocChat, type Conversation, type Instant, type MessageChat, type Result, type Role } from '@cadre/domaine'
+import { ConvId, err, ok, type AppelOutil, type BlocChat, type Conversation, type Instant, type MessageChat, type Proposition, type Result, type Role } from '@cadre/domaine'
 import { construireContexte } from '../chat/contexte.ts'
+import type { ContextePageEntree } from '../chat/contexte-page.ts'
 import { resumeTypesCreables } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { LIMITES_CHAT } from '../chat/limites.ts'
@@ -78,9 +79,20 @@ export type EvenementChat =
   | { readonly type: 'texte'; readonly fragment: string }
   | { readonly type: 'question'; readonly question: string; readonly choix: readonly string[] }
   | { readonly type: 'proposition'; readonly proposition: string }
+  /** Une saisie confirmée a été exécutée : le bloc `resultat` est rangé, la fiche ouverte sur l'objet se relit (UX-E13-L1). */
+  | { readonly type: 'resultat'; readonly proposition: string }
   | { readonly type: 'fin'; readonly degrade: boolean }
   | { readonly type: 'erreur'; readonly code: string }
 export type Emetteur = (evenement: EvenementChat) => void
+
+/**
+ * Confirmation d'une proposition en attente par le **code** (le « oui » tapé, `estAcquiescement`) : le modèle n'est pas appelé. La
+ * composition fournit la confirmation de la création ou de la modification, selon le genre de la proposition.
+ */
+export type ConfirmerEnAttente = (entree: { conversation: string; proposition: string; jeton: string; genre: 'creation' | 'modification' }) => Promise<Result<{ readonly statut: Proposition['statut'] }, ErreurCommande>>
+
+/** Ressources d'un tour : registre d'outils de lecture, outils propres au chat (`extras`) et confirmation par le « oui » tapé. */
+export type RessourcesChat = { registre: Registre; extras?: readonly OutilChat[]; confirmer?: ConfirmerEnAttente }
 
 export type TourPret = { executer(emettre: Emetteur): Promise<{ degrade: boolean }> }
 
@@ -106,8 +118,8 @@ const erreurOutil = (code: string): SortieOutilChat => ({ contenu: JSON.stringif
  * Le tour va toujours à son terme et est enregistré à chaque étape, même si plus personne n'écoute (reprise).
  */
 export const envoyerMessage =
-  (deps: DepsChat, ressources: { registre: Registre; extras?: readonly OutilChat[] }) =>
-  async (entree: { conversation: string; texte: string }): Promise<Result<TourPret, ErreurCommande>> => {
+  (deps: DepsChat, ressources: RessourcesChat) =>
+  async (entree: { conversation: string; texte: string; contexte?: ContextePageEntree | undefined }): Promise<Result<TourPret, ErreurCommande>> => {
     const acces = autoriser(deps, 'envoyerMessage', entree.conversation)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur
@@ -129,7 +141,8 @@ export const envoyerMessage =
       if (c.messages.filter((m) => m.role === 'utilisateur').length >= LIMITES_CHAT.messagesUtilisateur) return err(validation('conversation', 'trop_de_messages'))
       return ok({
         ...c, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre,
-        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [] }],
+        // Bouchon du contrat : le contexte envoyé n'est pas encore revalidé (`revaliderContexte`, dev-back), donc jamais gardé.
+        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte: entree.contexte === undefined ? null : { page: 'ignore' } }],
       })
     })
     if (!posee.ok) return posee
@@ -148,8 +161,13 @@ export const envoyerMessage =
     })
   }
 
+const evenementDeBloc = (b: BlocChat): EvenementChat => {
+  if (b.type === 'question') return { type: 'question', question: b.question, choix: b.choix }
+  return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
+}
+
 const mener = async (
-  deps: DepsChat, ressources: { registre: Registre; extras?: readonly OutilChat[] },
+  deps: DepsChat, ressources: RessourcesChat,
   utilisateur: { id: string; roles: readonly Role[] }, depart: Conversation, dire: Emetteur,
 ): Promise<{ degrade: boolean }> => {
   const { registre } = ressources
@@ -240,7 +258,7 @@ const mener = async (
       const assistant: MessageChat = { role: 'assistant', date, texte, appels: t.appels.map(appelStocke), blocs, coupee: false }
       const outils: MessageChat = { role: 'outils', date, resultats: resultats.map((x) => ({ appel: x.appel.slice(0, 80), nom: x.nom.slice(0, 64), contenu: x.contenu, erreur: x.erreur })) }
       await maj((c) => transformations.reduce((acc, f) => f(acc), { ...c, messages: [...c.messages, assistant, outils] }))
-      for (const b of blocs) dire(b.type === 'question' ? { type: 'question', question: b.question, choix: b.choix } : { type: 'proposition', proposition: b.proposition })
+      for (const b of blocs) dire(evenementDeBloc(b))
       if (arreter) break
     }
   } catch {

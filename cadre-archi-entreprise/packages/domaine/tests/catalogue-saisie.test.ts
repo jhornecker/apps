@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { CATALOGUE_SAISIE, champSaisie, CHAMPS_CAPACITE, CHAMPS_MODIFIABLES, COMMANDES_SAISIE, ChampSaisie, ORDRE_COMMANDES, TYPES_SAISIE } from '../src/index.ts'
+
+describe('catalogue des champs saisissables (UX-E13-L1, RG-MOD-01)', () => {
+  it('chaque champ modifiable des types saisissables est au catalogue, avec la bonne commande', () => {
+    for (const type of TYPES_SAISIE) {
+      if (type === 'lot') continue
+      const attendue = type === 'regle' ? 'modifierRegle' : type === 'application' ? 'mettreAJourApplication' : 'modifierObjet'
+      for (const nom of CHAMPS_MODIFIABLES[type]) {
+        // `valeur` de l'initiative passe par `noterValeur` ; `taille` (Capacité) cède son nom à la taille de la valeur (une clé, une commande).
+        if (type === 'initiative' && (nom === 'valeur' || nom === 'taille')) continue
+        expect(champSaisie(type, nom), `${type}.${nom}`).toMatchObject({ commande: attendue })
+      }
+    }
+  })
+  it('chaque champ a un genre valide ; un code a des valeurs ; un code paramétrable a un paramètre', () => {
+    for (const type of TYPES_SAISIE) {
+      expect(new Set(CATALOGUE_SAISIE[type].map((c) => c.champ)).size, `${type} : clés uniques`).toBe(CATALOGUE_SAISIE[type].length)
+      for (const c of CATALOGUE_SAISIE[type]) {
+        expect(ChampSaisie.safeParse(c).success, `${type}.${c.champ}`).toBe(true)
+        if (c.genre === 'code') expect(c.valeurs?.length ?? 0, `${type}.${c.champ}`).toBeGreaterThan(0)
+        else expect(c.valeurs, `${type}.${c.champ}`).toBeNull()
+        expect(c.parametre !== null, `${type}.${c.champ}`).toBe(c.genre === 'code_parametre')
+      }
+    }
+  })
+  it('ORDRE_COMMANDES contient chaque commande une fois', () => {
+    expect([...ORDRE_COMMANDES].sort()).toEqual([...COMMANDES_SAISIE].sort())
+  })
+  it('chaque commande du catalogue est servie par au moins un champ', () => {
+    const utilisees = new Set(TYPES_SAISIE.flatMap((t) => CATALOGUE_SAISIE[t].map((c) => c.commande)))
+    expect([...utilisees].sort()).toEqual([...COMMANDES_SAISIE].sort())
+  })
+  it('les champs de l\'extension Capacité (hors taille, voir plus haut) portent `capacite` ; le budget porte `budget`', () => {
+    for (const nom of CHAMPS_CAPACITE.filter((n) => n !== 'taille')) expect(champSaisie('initiative', nom)?.extension).toBe('capacite')
+    for (const nom of ['sousEnveloppes', 'run', 'statutBudget']) expect(champSaisie('initiative', nom)?.extension).toBe('budget')
+    expect(champSaisie('initiative', 'demarrage')?.extension).toBeNull()
+  })
+  it('champs dédiés de l\'initiative et du lot', () => {
+    expect(champSaisie('initiative', 'priorite')).toMatchObject({ commande: 'definirPriorite', genre: 'code', valeurs: ['p1', 'p2', 'p3'] })
+    expect(champSaisie('initiative', 'valeur')).toBeUndefined()
+    expect(champSaisie('initiative', 'portefeuille')).toMatchObject({ genre: 'code_parametre', parametre: 'portefeuilles' })
+    expect(champSaisie('initiative', 'sousEnveloppes')?.ambiguites).toContain('ajout_ou_remplacement')
+    expect(champSaisie('gap', 'priorite')).toMatchObject({ commande: 'modifierObjet', valeurs: ['basse', 'moyenne', 'haute'] })
+    expect(champSaisie('lot', 'statut')).toMatchObject({ commande: 'changerStatutLot' })
+    expect(champSaisie('lot', 'equipe')?.commande).toBe('modifierLot')
+    expect(champSaisie('decision', 'statut')).toMatchObject({ commande: 'changerStatut', genre: 'statut', valeurs: null })
+    expect(CATALOGUE_SAISIE.lot.some((c) => c.champ === 'statut' && c.genre === 'statut')).toBe(false)
+  })
+})

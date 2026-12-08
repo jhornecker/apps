@@ -1,4 +1,4 @@
-import { ACTIONS_BUDGET, changementsEntete, CHAMPS_BUDGET, CLES_BUDGET_INITIATIVE, err, ok, objetVisible, Objet, ObjetId as SchemaObjetId, type ChangementChamp, type ErreurMetier, type NoteModification, type ObjetId, type Result } from '@cadre/domaine'
+import { ACTIONS_BUDGET, changementsEntete, CHAMPS_BUDGET, CLES_BUDGET_INITIATIVE, err, ok, objetVisible, Objet, ObjetId as SchemaObjetId, type CanalSaisie, type ChangementChamp, type ErreurMetier, type NoteModification, type ObjetId, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { noteAction, validation } from '../commandes/commun.ts'
 import { budgetActif, extensionsActives, initiativeSansBudget, type DepsExtensions } from '../extensions.ts'
@@ -115,7 +115,8 @@ const EntreeHistorique = z.strictObject({ id: SchemaObjetId, limite: z.number().
  */
 export const lireHistoriqueObjet =
   (deps: { depot: DepotObjets } & DepsSecurite & DepsExtensions) =>
-  async (entree: { id: ObjetId; limite?: number | undefined }): Promise<Result<readonly EntreeHistoriqueObjet[], ErreurStockage | ErreurMetier>> => {
+  /** `canal: 'assistant'` : ne garder que les écritures de l'assistant (UX-E13-L1) ; **bouchon du contrat**, ignoré jusqu'à dev-back. */
+  async (entree: { id: ObjetId; limite?: number | undefined; canal?: CanalSaisie | undefined }): Promise<Result<readonly EntreeHistoriqueObjet[], ErreurStockage | ErreurMetier>> => {
     const acces = autoriser(deps, 'lireHistoriqueObjet', entree.id)
     if (!acces.ok) return acces
     const lu = EntreeHistorique.safeParse({ id: entree.id, ...(entree.limite === undefined ? {} : { limite: entree.limite }) })

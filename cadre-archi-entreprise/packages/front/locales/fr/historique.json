@@ -142,5 +142,13 @@
     "deplie": "▸",
     "replie": "▾"
   },
-  "fleche": "→"
+  "fleche": "→",
+  "canal": {
+    "assistant": "via l'assistant"
+  },
+  "saisie_de": "Saisie de {auteur}",
+  "filtre": {
+    "assistant": "Via l'assistant seulement"
+  },
+  "repere": "repère {repere}"
 }

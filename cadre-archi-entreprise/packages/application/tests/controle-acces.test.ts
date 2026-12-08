@@ -416,6 +416,11 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     return deposerFichierChat({ ...(await base(i, j)), conversations })({ conversation: c.id, nom: 'a.md', contenu: LecteurDocumentsMemoire.octetsDe({ format: 'md', passages: [{ repere: 'p', texte: 'texte' }] }) })
   },
   confirmerProposition: async (i, j) => (await avecProposition(i, j)).cas.confirmerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
+  // Bouchon du contrat UX-E13-L1 : le contrôle de rôle passe, puis `non_implemente` ; dev-back retire cette adaptation avec le bouchon.
+  confirmerModification: async (i, j) => {
+    const r = await (await avecProposition(i, j)).cas.confirmerModification({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON })
+    return !r.ok && r.erreur.code === 'validation' && r.erreur.detail === 'non_implemente' ? { ok: true as const, valeur: null } : r
+  },
   annulerProposition: async (i, j) => (await avecProposition(i, j)).cas.annulerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   modifierProposition: async (i, j) => (await avecProposition(i, j)).cas.modifierProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON, modifications: [] }),
   consulterConnaissance: async (i, j) => consulterConnaissance({ ...(await base(i, j)), connaissance: new ConnaissanceMemoire() })({ question: 'initiative' }),
@@ -464,7 +469,7 @@ const avecProposition = Object.assign(
     const c = await conversations.creer(i.utilisateur()?.id ?? 'u', '2026-11-29T10:00:00.000Z')
     const objet = { cle: 'o1', type: 'initiative' as const, champs: { titre: 'Portail', categorie: 'evolution' }, liens: [], fichiers: [] }
     await conversations.ecrire({
-      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false, objets: [objet], synthese: [], resultat: [], erreur: null, collecte: null }],
+      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false, objets: [objet], synthese: [], resultat: [], erreur: null, collecte: null, modification: null }],
     })
     ultime = c.id
     const d = await base(i, j)

@@ -40,7 +40,7 @@ export const construireProposition = async (
   const synthese = await synthetiser(objets, v, { depot: c.deps.depot, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
   const proposition = {
     id: base.id, jeton: base.jeton, creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),
-    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], synthese, resultat: [], erreur: null, collecte: null,
+    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], synthese, resultat: [], erreur: null, collecte: null, modification: null,
   }
   return ordreExecution(objets) === undefined ? { erreur: { code: 'reference_circulaire' } } : { proposition }
 }

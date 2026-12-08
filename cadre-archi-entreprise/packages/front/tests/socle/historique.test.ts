@@ -53,10 +53,10 @@ describe('utils historique : valeurs, champs et sources', () => {
     expect(libelleAction('definirPriorite', f)).toBe('priorité')
     expect(libelleAction('unAutreUseCase', f)).toBe('unAutreUseCase')
     expect(sourceModification(null, f)).toBe('—')
-    expect(sourceModification({ action: 'definirSousEnveloppes', motif: null, snapshot: null }, f)).toBe('sous-enveloppes')
-    expect(sourceModification({ action: 'definirSousEnveloppes', motif: 'Lot 3 décalé en 2028', snapshot: null }, f)).toBe('« Lot 3 décalé en 2028 » · sous-enveloppes')
-    expect(sourceModification({ action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03' }, f, () => 'Avant council')).toBe('restauration de « Avant council »')
-    expect(sourceModification({ action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03' }, f)).toBe('restauration de « CLI-2027-03 »')
+    expect(sourceModification({ action: 'definirSousEnveloppes', motif: null, snapshot: null, canal: null, saisie: null }, f)).toBe('sous-enveloppes')
+    expect(sourceModification({ action: 'definirSousEnveloppes', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null }, f)).toBe('« Lot 3 décalé en 2028 » · sous-enveloppes')
+    expect(sourceModification({ action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03', canal: null, saisie: null }, f, () => 'Avant council')).toBe('restauration de « Avant council »')
+    expect(sourceModification({ action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03', canal: null, saisie: null }, f)).toBe('restauration de « CLI-2027-03 »')
   })
   it('formateur : aucun type en dur, le même que celui des montants', () => {
     expect(ff.n(1, 'entier')).toBe('1')
@@ -66,12 +66,12 @@ describe('utils historique : valeurs, champs et sources', () => {
 const ENTREES: readonly EntreeHistoriqueApi[] = [
   {
     instant: '2027-01-10T09:12:00.000Z', auteur: 'c.lemaire', horsApplication: false,
-    note: { action: 'definirParametresPortefeuilleExercice', motif: null, snapshot: null },
+    note: { action: 'definirParametresPortefeuilleExercice', motif: null, snapshot: null, canal: null, saisie: null },
     changements: [{ champ: 'enveloppe', cle: 'data', avant: 600_000, apres: 550_000 }], corpsModifie: false,
   },
   {
     instant: '2027-01-09T17:30:00.000Z', auteur: 'c.lemaire', horsApplication: false,
-    note: { action: 'definirSousEnveloppes', motif: 'Lot 3 décalé en 2028', snapshot: null },
+    note: { action: 'definirSousEnveloppes', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null },
     changements: [{ champ: 'coutTotalAlloue', cle: null, avant: 1_000_000, apres: 800_000 }], corpsModifie: true,
   },
   { instant: '2027-01-08T08:00:00.000Z', auteur: 'inconnu', horsApplication: true, note: null, changements: [], corpsModifie: false },

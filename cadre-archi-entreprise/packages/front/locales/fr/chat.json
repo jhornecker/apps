@@ -43,7 +43,8 @@
     "decrire_type": "champs d'un type",
     "proposer_creation": "proposition de création",
     "apercu_collecte": "aperçu du classeur de collecte",
-    "poser_question": "question"
+    "poser_question": "question",
+    "proposer_modification": "préparation de la modification"
   },
   "coupee": "Réponse coupée par la limite de longueur : demandez à l'assistant de poursuivre.",
   "saisie": "Votre message à l'assistant",
@@ -84,7 +85,8 @@
     "jeton_invalide": "Cette proposition n'est plus valable : demandez-en une nouvelle.",
     "valeur_invalide": "Une valeur est refusée : vérifiez les champs.",
     "etat_incompatible": "Cette proposition n'est plus en attente (déjà traitée, remplacée ou expirée).",
-    "fichier_refuse": "Le fichier a été refusé."
+    "fichier_refuse": "Le fichier a été refusé.",
+    "conflit_modification": "L'objet a été modifié entre-temps : redites votre demande."
   },
   "depot": {
     "titre": "Fichiers de la conversation",
@@ -210,5 +212,81 @@
       "comptes": "Classeur : {cree} à créer, {mis_a_jour} à mettre à jour, {inchange} inchangé(s), {erreur} en erreur. Les lignes inchangées ne sont pas détaillées.",
       "comptes_appliques": "Classeur appliqué : {cree} créé(s), {mis_a_jour} mis à jour, {inchange} inchangé(s), {erreur} en erreur. Les lignes inchangées ne sont pas détaillées."
     }
+  },
+  "contexte": {
+    "region": "Contexte utilisé par l'assistant",
+    "fiche": "Fiche {id} · onglet {onglet}",
+    "fiche_seule": "Fiche {id}",
+    "liste": "Liste {rubrique} · {nombre} affichée | Liste {rubrique} · {nombre} affichées",
+    "filtres": "{n} filtre | {n} filtres",
+    "campagne": "Campagne {campagne}",
+    "aucun": "Aucun objet ouvert : nommez l'objet dans votre demande."
+  },
+  "modification": {
+    "titre": "Modification proposée",
+    "etat": {
+      "en_attente": "En attente de votre « oui »",
+      "en_cours": "Enregistrement…",
+      "executee": "Enregistrée",
+      "echec": "Non enregistrée",
+      "annulee": "Annulée",
+      "remplacee": "Remplacée par une autre demande",
+      "expiree": "Expirée"
+    },
+    "colonne": {
+      "champ": "Champ",
+      "avant": "Avant",
+      "apres": "Après"
+    },
+    "vide": "vide",
+    "derive": "calculé",
+    "oui": "Oui, enregistrer",
+    "oui_quand_meme": "Oui, enregistrer quand même",
+    "corriger": "Corriger",
+    "corriger_aide": "Dites dans le chat ce qui change.",
+    "alertes": "Alertes",
+    "infos": "Informations",
+    "texte_long": "{extrait}… ({longueur} caractères)",
+    "sous_enveloppe": "{nature} · {source} · {montant}",
+    "run": "{montant} par an · {nature} · {debut}",
+    "signal": {
+      "plafond_p1_depasse": "Le plafond de P1 du portefeuille {portefeuille} ({plafond}) serait dépassé : {nombre} P1 actives après cette modification.",
+      "plafond_p1_respecte": "Plafond de P1 du portefeuille {portefeuille} : {nombre} sur {plafond}, respecté.",
+      "alerte_non_bloquante": "Comme à l'écran, cette alerte ne bloque pas l'enregistrement.",
+      "statut_budget_incoherent": "Le statut budget « {statut} » ne correspond pas aux portes franchies.",
+      "lot_avant_demarrage": "Le lot {lot} commencerait avant le démarrage de l'initiative.",
+      "valeur_par_defaut": "{champ} a pris sa valeur par défaut ; dites-le pour en changer.",
+      "fondee_sur_donnees": "Proposition fondée sur des données lues (fiche, document) : relisez-la."
+    },
+    "bilan": {
+      "appliquee": "Enregistré",
+      "inchangee": "Déjà à cette valeur",
+      "echec": "Refusé : {raison}",
+      "non_tentee": "Non tenté"
+    }
+  },
+  "resultat": {
+    "executee": "C'est enregistré pour {id} {titre}.",
+    "partielle": "Enregistré en partie pour {id} : voir le détail sur la carte.",
+    "echec": "Rien n'a été enregistré pour {id} : {raison}",
+    "expiree": "La proposition a expiré : redites votre demande.",
+    "historique": "Dans l'historique de la fiche : « Saisie de vous, via l'assistant »."
+  },
+  "champ": {
+    "corps": "Description",
+    "demarrage": "Démarrage",
+    "effetLevier": "Effet de levier",
+    "equipe": "Équipe",
+    "livrables": "Livrables",
+    "natureValeur": "Nature de la valeur",
+    "reductionRisque": "Réduction du risque",
+    "run": "Run annuel",
+    "sousEnveloppes": "Sous-enveloppes",
+    "statutBudget": "Statut budget",
+    "tags": "Étiquettes",
+    "timeJustification": "Justification TIME",
+    "urgence": "Urgence",
+    "valeurAttendue": "Valeur attendue",
+    "valeurMetier": "Valeur métier"
   }
 }

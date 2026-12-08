@@ -1,5 +1,5 @@
-import { composerUseCases, LIMITES_CHAT, type ConversationVue, type EvenementChat } from '@cadre/application'
-import { assainirChampsJournal, BlocChat, ConvId, FichierChat, Instant, PropositionBase, ResumeConversation, ok } from '@cadre/domaine'
+import { composerUseCases, ContextePageEntree, LIMITES_CHAT, type ConversationVue, type EvenementChat } from '@cadre/application'
+import { assainirChampsJournal, BlocChat, ConvId, FichierChat, Instant, ModificationProposee, PropositionBase, ResumeConversation, ok } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
@@ -10,6 +10,13 @@ import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 export const PING_MS = 15_000
 
 const strict = z.strictObject
+
+/** Proposition rendue au front : ni jeton (sauf en attente), ni objets bruts, ni empreinte, ni changements normalisés d'une modification. */
+const SortieProposition = PropositionBase.omit({ jeton: true, objets: true, modification: true }).extend({
+  jeton: z.string().nullable(),
+  modifiable: z.boolean(),
+  modification: ModificationProposee.omit({ empreinte: true, changements: true }).nullable(),
+})
 
 const SortieConversation = z.object({
   id: z.string(),
@@ -22,7 +29,7 @@ const SortieConversation = z.object({
     z.object({ role: z.literal('assistant'), date: Instant, texte: z.string(), outils: z.array(z.string()), blocs: z.array(BlocChat), coupee: z.boolean() }),
   ])),
   fichiers: z.array(FichierChat.omit({ passages: true })),
-  propositions: z.array(PropositionBase.omit({ jeton: true, objets: true }).extend({ jeton: z.string().nullable(), modifiable: z.boolean() })),
+  propositions: z.array(SortieProposition),
 }) satisfies z.ZodType<ConversationVue>
 
 const SortieEtat = z.object({
@@ -30,7 +37,7 @@ const SortieEtat = z.object({
   limites: z.object({ messageCaracteres: z.number(), messagesUtilisateur: z.number(), fichiers: z.number(), conversations: z.number() }),
 })
 
-const EntreeMessage = strict({ conversation: ConvId, texte: z.string().max(LIMITES_CHAT.messageCaracteres * 4) })
+const EntreeMessage = strict({ conversation: ConvId, texte: z.string().max(LIMITES_CHAT.messageCaracteres * 4), contexte: ContextePageEntree.optional() })
 
 /** Ligne d'un événement du flux : type puis données JSON (jamais le contenu d'un outil, voir `EvenementChat`). */
 export const formaterEvenement = (e: EvenementChat): string => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`
@@ -69,10 +76,13 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
     { bodyLimit: Math.ceil(tailleImport * 1.4) + 4096, config: limiteStricte(10, 60_000) },
   )
   // Création par conversation (F03) : seul ce clic exécute les commandes de création
-  const SortieProposition = PropositionBase.omit({ jeton: true, objets: true }).extend({ jeton: z.string().nullable(), modifiable: z.boolean() })
   commande(
     serveur, deps, 'confirmerProposition', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
     (c, e) => c.confirmerProposition(e), { config: limiteStricte(20, 60_000) },
+  )
+  commande(
+    serveur, deps, 'confirmerModification', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
+    (c, e) => c.confirmerModification(e), { config: limiteStricte(30, 60_000) },
   )
   commande(serveur, deps, 'annulerProposition', strict({ conversation: ConvId, proposition: z.string().max(10) }), SortieProposition, (c, e) => c.annulerProposition(e))
   commande(

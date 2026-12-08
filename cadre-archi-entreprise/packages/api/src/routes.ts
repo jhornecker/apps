@@ -301,7 +301,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
 
   // Requêtes
   lecture(serveur, deps, '/objets/:id/versions', z.object({ id: Id }), SortieVersions, (c, e) => c.listerVersions(e))
-  lecture(serveur, deps, '/objets/:id/historique', z.object({ id: Id, limite: optionnel(z.coerce.number().int()) }), SortieHistoriqueObjet, (c, e) => c.lireHistoriqueObjet({ id: e.id, limite: e.limite }))
+  lecture(serveur, deps, '/objets/:id/historique', z.object({ id: Id, limite: optionnel(z.coerce.number().int()), canal: optionnel(z.literal('assistant')) }), SortieHistoriqueObjet, (c, e) => c.lireHistoriqueObjet({ id: e.id, limite: e.limite, canal: e.canal }))
   lecture(serveur, deps, '/objets/:id', z.object({ id: Id }), SortieFiche, (c, e) => c.lireFiche(e))
   lecture(serveur, deps, '/objets', z.object({ type: TypeObjet, statut: optionnel(z.string()), enjeu: optionnel(EnjId) }).catchall(z.string()), SortieListe, (c, e) => {
     const { type, statut, enjeu, ...filtres } = e

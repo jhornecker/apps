@@ -26,6 +26,13 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'cloturerCampagne', 'cloturerExercice',
 ]
 
+/** Canal d'une saisie : seul l'assistant se distingue (UX-E13-L1) ; nul = saisie à la main. */
+export const CanalSaisie = z.enum(['assistant'])
+export type CanalSaisie = z.infer<typeof CanalSaisie>
+/** Repère d'une saisie de l'assistant : la conversation et sa proposition. Plusieurs écritures d'une même saisie le partagent (RG-TRC-05). */
+export const RepereSaisie = z.string().regex(/^CNV-[0-9a-f]{12}\.PRO-\d{1,3}$/)
+export type RepereSaisie = z.infer<typeof RepereSaisie>
+
 /** Note d'une écriture, rangée avec la version archivée par l'écriture (jamais dans le fichier de l'objet, jamais fournie par le client). */
 export const NoteModification = z.strictObject({
   action: ActionModification,
@@ -33,6 +40,9 @@ export const NoteModification = z.strictObject({
   motif: z.string().trim().min(1).max(500).nullable().default(null),
   /** Snapshot restauré, quand l'écriture vient d'une restauration (F04). */
   snapshot: ClicheId.nullable().default(null),
+  /** Posé par le code du chat seulement (`tracerSaisie`), jamais par le client ni par le modèle. Nul : saisie à la main. */
+  canal: CanalSaisie.nullable().default(null),
+  saisie: RepereSaisie.nullable().default(null),
 })
 export type NoteModification = z.infer<typeof NoteModification>
 
