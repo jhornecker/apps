@@ -5,6 +5,7 @@ import { blocPage, pageCourante, revaliderContexte, type ContextePageEntree } fr
 import { resumeTypesCreables } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { LIMITES_CHAT } from '../chat/limites.ts'
+import type { ReponseQuestion } from '../chat/tableau/schemas.ts'
 import { correspondancePosee, retenirReponse, reponseTapee, type ReponseCorrespondance } from '../chat/correspondance.ts'
 import { carteModele, decrireModele, lireParametre, visibiliteModele } from '../chat/modele/decrire-modele.ts'
 import { libelleValeur } from '../chat/modele/libelles-modele.ts'
@@ -158,7 +159,7 @@ const erreurOutil = (code: string): SortieOutilChat => ({ contenu: JSON.stringif
  */
 export const envoyerMessage =
   (deps: DepsChat, ressources: RessourcesChat) =>
-  async (entree: { conversation: string; texte: string; contexte?: ContextePageEntree | undefined; reponse?: ReponseCorrespondance | undefined }): Promise<Result<TourPret, ErreurCommande>> => {
+  async (entree: { conversation: string; texte: string; contexte?: ContextePageEntree | undefined; reponse?: ReponseCorrespondance | undefined; reponseQuestion?: ReponseQuestion | undefined }): Promise<Result<TourPret, ErreurCommande>> => {
     const acces = autoriser(deps, 'envoyerMessage', entree.conversation)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur
@@ -169,6 +170,10 @@ export const envoyerMessage =
     const texte = entree.texte.trim()
     if (texte === '') return err(validation('texte', 'vide'))
     if (texte.length > LIMITES_CHAT.messageCaracteres) return err(validation('texte', 'trop_long'))
+    // UX-E13-L5 : la réponse à une question de tableau (`reponseQuestion`) est exclusive de la réponse de correspondance (`reponse`). Bouchon du contrat : dev-back
+    // la retient avec le message, sous le verrou (comme `retenirReponse`), en refusant toute clé qui n'est pas un choix de la question (`choix_invalide`).
+    if (entree.reponseQuestion !== undefined && entree.reponse !== undefined) return err(validation('reponseQuestion', 'reponse_exclusive'))
+    if (entree.reponseQuestion !== undefined) return err(validation('reponseQuestion', 'non_implemente'))
     const lue = await depot.lire(utilisateur.id, id.data)
     if (lue === undefined) return err({ code: 'objet_introuvable', id: entree.conversation })
 
