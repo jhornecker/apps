@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assistant, canal de saisie</title>
+<style>
+:root{--fond:#f7f8fa;--surface:#fff;--surface-douce:#eef1fb;--texte:#1d2433;--texte-secondaire:#5b6475;--couleur-accent:#2f5bea;--couleur-sur-accent:#fff;
+ --bordure:#e3e6ec;--bordure-forte:#c5ccd9;--ombre:0 1px 2px rgb(16 24 40/6%);--ombre-panneau:0 8px 24px rgb(16 24 40/14%);
+ --statut-conforme:#1f9d55;--statut-attente:#e08a00;--statut-ecart:#c93c3c;--rayon:10px;--rayon-petit:6px;
+ --police:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--police-mono:ui-monospace,'SF Mono',Consolas,monospace;--menu-largeur:15rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fond:#12161f;--surface:#1b212d;--surface-douce:#222a3a;--texte:#e6e9f0;--texte-secondaire:#a3adbf;--couleur-accent:#7d9bff;--couleur-sur-accent:#10151f;--bordure:#2c3444;--bordure-forte:#3c4660}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 var(--police);display:flex;flex-direction:column;min-width:0}
+button{font:inherit;color:inherit}
+/* Barre de la maquette */
+.maq{padding:.6rem 1rem .5rem;border-bottom:1px dashed var(--bordure-forte);background:var(--surface);display:grid;gap:.4rem}
+.maq .ligne{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center}
+.maq h1{font-size:1rem;margin:0}
+.maq .m{font-size:.8rem;color:var(--texte-secondaire)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--bordure);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:.35rem .7rem;font-size:.85rem;cursor:pointer;border-right:1px solid var(--bordure)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--surface-douce);color:var(--couleur-accent);font-weight:600}
+.pilote{display:inline-flex;gap:.4rem;align-items:center;margin-left:auto}
+.pilote button{border:1px solid var(--bordure);background:var(--surface);border-radius:var(--rayon-petit);padding:.3rem .7rem;font-size:.85rem;cursor:pointer}
+.pilote button.p{background:var(--couleur-accent);border-color:var(--couleur-accent);color:var(--couleur-sur-accent);font-weight:600}
+.pilote button:disabled{opacity:.45;cursor:not-allowed}
+.legende{margin:0;font-size:.84rem;color:var(--texte)}
+/* Coque */
+.app{flex:1;min-height:0;display:grid;grid-template-columns:var(--menu-largeur) minmax(0,1fr) 38rem}
+/* Menu latéral (AppMenu) */
+.menu{background:var(--surface);border-right:1px solid var(--bordure);padding:1rem .6rem;overflow-y:auto;display:flex;flex-direction:column;gap:.1rem}
+.marque{padding:.2rem .6rem 1rem;font-weight:700;font-size:1.15rem;display:grid;gap:.1rem}
+.marque small{font-weight:400;font-size:.78rem;color:var(--texte-secondaire)}
+.entree{display:flex;align-items:center;gap:.7rem;padding:.4rem .6rem;border-radius:var(--rayon);color:var(--texte);font-size:.9rem}
+.entree::before{content:attr(data-i);flex:none;display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:var(--rayon-petit);font-size:.8rem;font-weight:700;color:var(--couleur-accent);background:var(--surface-douce)}
+.entree.actif{background:var(--surface-douce);color:var(--couleur-accent);font-weight:600}
+.entree.actif::before{background:var(--couleur-accent);color:var(--couleur-sur-accent)}
+.entree .l{flex:1;min-width:0}
+.entree .b{min-width:1.5rem;padding:0 .4rem;border-radius:999px;text-align:center;font-size:.78rem;color:var(--texte-secondaire);background:var(--fond)}
+.groupe{margin:.9rem 0 .3rem;padding:.8rem .6rem 0;border-top:1px solid var(--bordure);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--texte-secondaire)}
+/* Page */
+.contenu{overflow-y:auto;padding:1rem 1.2rem 2rem;min-width:0}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:var(--rayon);box-shadow:var(--ombre);min-width:0}
+.carte>header{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;padding:.8rem 1rem;border-bottom:1px solid var(--bordure)}
+.carte h2{margin:0;font-size:1.05rem}
+.fil-ariane{font-size:.8rem;color:var(--texte-secondaire);margin:0 0 .5rem}
+.idl{font-family:var(--police-mono);font-size:.78rem;background:var(--surface-douce);padding:.05rem .4rem;border-radius:5px;white-space:nowrap}
+.pastille{display:inline-flex;align-items:center;padding:.1rem .55rem;border-radius:999px;font-size:.76rem;border:1px solid var(--bordure);background:var(--surface-douce);white-space:nowrap}
+.pastille.p1{border-color:var(--statut-ecart);font-weight:700}
+.pastille.maj{outline:2px solid color-mix(in srgb,var(--statut-conforme) 55%,transparent)}
+.onglets{display:flex;flex-wrap:wrap;gap:.1rem;border-bottom:1px solid var(--bordure);padding:0 .6rem}
+.onglets span{padding:.5rem .7rem;font-size:.86rem;color:var(--texte-secondaire)}
+.onglets span.on{color:var(--couleur-accent);font-weight:600;border-bottom:2px solid var(--couleur-accent)}
+.corps{padding:1rem;display:grid;gap:.9rem;min-width:0}
+dl.champs{margin:0;display:grid;grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);gap:.45rem .8rem;font-size:.9rem}
+dl.champs dt{color:var(--texte-secondaire)}dl.champs dd{margin:0;overflow-wrap:anywhere}
+dd.maj,td.maj{background:color-mix(in srgb,var(--statut-conforme) 14%,var(--surface));border-radius:5px;padding:0 .35rem}
+.bandeau{padding:.55rem .8rem;border-radius:var(--rayon-petit);font-size:.86rem;background:color-mix(in srgb,var(--statut-attente) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure))}
+.trace{font-size:.8rem;color:var(--texte-secondaire);margin:0}
+.barre-liste{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;padding:.7rem 1rem;border-bottom:1px solid var(--bordure);font-size:.86rem}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{padding:.42rem .6rem;border-bottom:1px solid var(--bordure);text-align:left;vertical-align:top}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--texte-secondaire);background:var(--surface-douce)}
+.defile{overflow-x:auto}
+.cartes-pf{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.8rem}
+.cartes-pf .carte{padding:.8rem 1rem;display:grid;gap:.25rem}
+.cartes-pf .nouveau{border-color:var(--statut-conforme)}
+/* Panneau assistant */
+.panneau{background:var(--fond);border-left:1px solid var(--bordure);box-shadow:var(--ombre-panneau);display:flex;flex-direction:column;min-height:0;min-width:0}
+.entete{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .9rem;background:var(--surface);border-bottom:1px solid var(--bordure)}
+.entete h3{margin:0;font-size:1rem;display:flex;align-items:center;gap:.45rem}
+.entete .acts{display:flex;gap:.35rem}
+.entete .acts span{font-size:.8rem;padding:.25rem .6rem;border-radius:var(--rayon-petit);border:1px solid var(--bordure);background:var(--surface)}
+.ctx{display:flex;flex-wrap:wrap;gap:.3rem .5rem;align-items:center;padding:.4rem .9rem;background:var(--surface-douce);border-bottom:1px solid var(--bordure);font-size:.8rem;color:var(--texte-secondaire)}
+.ctx b{color:var(--texte)}
+.fil{position:relative;flex:1;min-height:0;overflow-y:auto;padding:.9rem;display:grid;align-content:start;gap:.75rem}
+.msg{display:grid;gap:.2rem;min-width:0}
+.msg .aut{margin:0;font-size:.75rem;color:var(--texte-secondaire)}
+.msg.u{justify-items:end}
+.bulle{max-width:100%;padding:.55rem .85rem;border-radius:var(--rayon);border:1px solid var(--bordure);background:var(--surface);overflow-wrap:anywhere;min-width:0;font-size:.9rem}
+.bulle p{margin:0 0 .45rem}.bulle p:last-child{margin-bottom:0}
+.u .bulle{background:color-mix(in srgb,var(--couleur-accent) 12%,var(--surface));border-color:color-mix(in srgb,var(--couleur-accent) 30%,var(--bordure))}
+.fichier{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;border:1px solid var(--bordure);border-radius:var(--rayon-petit);padding:.15rem .5rem;background:var(--surface);margin-bottom:.35rem}
+.collee{margin:.35rem 0 0;padding:.5rem .7rem;border-left:3px solid var(--bordure-forte);font-size:.82rem;color:var(--texte-secondaire);background:var(--surface);border-radius:0 var(--rayon-petit) var(--rayon-petit) 0}
+.choix{display:grid;gap:.4rem;margin-top:.5rem}
+.choix .t{font-size:.76rem;color:var(--texte-secondaire);margin:.2rem 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{font-size:.86rem;padding:.35rem .75rem;border-radius:999px;border:1px solid var(--bordure-forte);background:var(--surface);cursor:pointer}
+.chip:hover{border-color:var(--couleur-accent);color:var(--couleur-accent)}
+.msg:not(:last-child) .chip,.msg:not(:last-child) .actions button{pointer-events:none;opacity:.55}
+.msg:not(:last-child) .actions{display:none}
+/* Carte de synthèse (CarteSynthese) */
+.synthese{margin-top:.55rem;padding:.75rem .9rem;border-radius:var(--rayon);border:1px solid color-mix(in srgb,var(--couleur-accent) 40%,var(--bordure));background:var(--surface);display:grid;gap:.55rem;min-width:0}
+.synthese.ok{border-color:color-mix(in srgb,var(--statut-conforme) 55%,var(--bordure))}
+.tete{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.tete h4{margin:0;font-size:.92rem}
+.etat{font-size:.74rem;padding:.1rem .55rem;border-radius:999px;border:1px solid var(--bordure);background:var(--surface-douce)}
+.ok .etat{border-color:var(--statut-conforme)}
+.type{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--texte-secondaire);margin-right:.35rem}
+.nom{font-size:.9rem;margin:0}
+table.avap th,table.avap td{padding:.3rem .45rem;font-size:.82rem}
+.petit-tab table.avap td:nth-child(n+2){white-space:nowrap}
+table.avap th,table.avap td:first-child{white-space:nowrap}
+table.avap td.av{color:var(--texte-secondaire)}
+table.avap td.ap{font-weight:600}
+table.avap .sans{color:var(--texte-secondaire);font-weight:400}
+.petit-tab{max-height:17rem;overflow-y:auto;border:1px solid var(--bordure);border-radius:var(--rayon-petit)}
+.petit-tab table{border:0}
+.petit-tab th{position:sticky;top:0}
+.alertes,.infos,.refus{list-style:none;margin:0;padding:0;display:grid;gap:.25rem;font-size:.8rem}
+.alertes li{padding:.3rem .55rem;border-radius:var(--rayon-petit);background:color-mix(in srgb,var(--statut-attente) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure))}
+.infos li{color:var(--texte-secondaire)}
+.refus li{padding:.3rem .55rem;border-radius:var(--rayon-petit);background:color-mix(in srgb,var(--statut-ecart) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--statut-ecart) 35%,var(--bordure))}
+.sous{margin:0 0 .2rem;font-size:.72rem;font-weight:600;color:var(--texte-secondaire)}
+.total{font-size:.84rem;font-weight:600;margin:0}
+.src{display:block;font-size:.74rem;font-weight:400;color:var(--texte-secondaire);margin-top:.1rem}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem;padding-top:.45rem;border-top:1px solid var(--bordure)}
+.actions button{padding:.4rem .95rem;border-radius:var(--rayon-petit);border:1px solid var(--bordure);background:var(--surface);cursor:pointer;font-size:.88rem}
+.actions button.principal{background:var(--couleur-accent);border-color:var(--couleur-accent);color:var(--couleur-sur-accent);font-weight:600}
+.actions .note{align-self:center;font-size:.76rem;color:var(--texte-secondaire)}
+.crees{font-size:.84rem;margin:0}
+/* Pied du panneau */
+.pied{padding:.6rem .9rem .8rem;background:var(--surface);border-top:1px solid var(--bordure);display:grid;gap:.4rem}
+.pied .zone{display:flex;gap:.5rem;align-items:flex-end}
+.pied .saisie{flex:1;min-height:2.6rem;border:1px solid var(--bordure-forte);border-radius:var(--rayon-petit);padding:.45rem .6rem;color:var(--texte-secondaire);font-size:.88rem;background:var(--fond)}
+.pied .env{border:1px solid var(--couleur-accent);background:var(--couleur-accent);color:var(--couleur-sur-accent);border-radius:var(--rayon-petit);padding:.45rem .8rem;font-size:.86rem}
+.pied .aide{margin:0;font-size:.72rem;color:var(--texte-secondaire)}
+@media (max-width:1100px){.app{grid-template-columns:var(--menu-largeur) minmax(0,1fr)}.panneau{grid-column:1/-1;min-height:34rem}body{height:auto}.app{overflow:visible}}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.menu{display:none}.pilote{margin-left:0}}
+</style></head>
+<body>
+<div class="maq">
+ <div class="ligne"><h1>Maquette UX-E13 · l'assistant, canal de saisie</h1>
+  <span class="m">Données fictives (entreprise imaginaire Distrinova) · à valider par le porteur · panneau à droite : proposition de F01</span></div>
+ <div class="ligne">
+  <div class="seg" role="group" aria-label="Scénarios" id="seg"></div>
+  <div class="pilote"><button id="prec">◂ Précédent</button><button id="suiv" class="p">Étape suivante ▸</button><button id="rej">Rejouer</button></div>
+ </div>
+ <p class="legende" id="legende"></p>
+</div>
+<div class="app">
+ <nav class="menu" aria-label="Menu principal" id="menu"></nav>
+ <main class="contenu" id="page"></main>
+ <aside class="panneau" aria-label="Assistant">
+  <div class="entete"><h3><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="var(--couleur-accent)" stroke-width="1.8" stroke-linejoin="round"/></svg>Assistant</h3>
+   <div class="acts"><span>Nouvelle</span><span>Conversations</span><span>Réduire</span></div></div>
+  <div class="ctx" id="ctx"></div>
+  <div class="fil" id="fil" role="log" aria-live="polite" aria-label="Conversation avec l'assistant"></div>
+  <div class="pied"><div class="zone"><div class="saisie">Écrivez votre message…</div><span class="env">Envoyer</span></div>
+   <p class="aide">Entrée pour envoyer, Maj+Entrée pour un saut de ligne. Déposer un fichier : xlsx, docx, pdf, pptx, md.</p></div>
+ </aside>
+</div>
+<script>
+'use strict';
+/* ---------- Menu (sans l'entrée Priorisation, retirée par UX-E12) ---------- */
+const MENU=[['F','Flash'],['R','Roadmap'],['I','Initiatives','7'],['A','Adhérences'],['D','Décisions','3'],['I','Instances'],['A','Applications'],['T','Technologies'],
+ 'Extension Architecture',['M','Matrice des gaps'],['N','Non-conformités'],['R','Règles'],['E','Enjeux'],['C','Capacités métier'],
+ 'Extension Budget',['B','Budget'],['A','Arbitrage'],
+ 'Configuration',['P','Portefeuilles'],['I','Import et revue'],['P','Paramétrage']];
+function menu(actif){
+  let h='<div class="marque">Cadre<small>Distrinova</small></div>';
+  for(const x of MENU){
+    if(typeof x==='string'){h+=`<div class="groupe">${x}</div>`;continue}
+    const [i,l,b]=x;
+    h+=`<div class="entree${l===actif?' actif':''}" data-i="${i}"><span class="l">${l}</span>${b?`<span class="b">${b}</span>`:''}</div>`;
+  }
+  return h;
+}
+/* ---------- Données fictives ---------- */
+const PF=[['finance','Finance',3],['socle','Socle technique',4],['data','Data',3],['logistique','Logistique',5]];
+const BASE={
+ 'INI-007':{t:"Entrepôt de données cloud",pf:'Finance',pr:'P2',st:'En instruction',cat:'Nouveau produit',por:'l.petit',spo:'Direction financière',ech:'T3 2027',dem:'T3 2027'},
+ 'INI-011':{t:"Observabilité de la plateforme",pf:'Socle technique',pr:'P2',st:'En instruction',cat:'Évolution',por:'k.leroy',spo:'DSI',ech:'T2 2027',dem:'T1 2027'},
+ 'INI-006':{t:"Référentiel client unique",pf:'Data',pr:'P1',st:'En qualification',cat:'Nouveau produit',por:'m.martin',spo:null,ech:null,dem:'T1 2028'},
+};
+const LISTE=[ // id, titre, portefeuille, prio, statut, capexInterne(k), capexExterne(k), run(k)
+ ['INI-001',"Portail self-service distributeurs",'Logistique','P1','En instruction',null,null,null],
+ ['INI-002',"Remplacement de l'ERP commercial",'Socle technique','P1','En arbitrage',2400,null,null],
+ ['INI-003',"Bus d'événements d'entreprise",'Socle technique','P1','Décidée',800,null,null],
+ ['INI-004',"Facturation électronique",'Finance','P1','En réalisation',1200,null,null],
+ ['INI-005',"SSO sur les applications SaaS",'Socle technique','P3','Clôturée',null,null,null],
+ ['INI-006',"Référentiel client unique",'Data','P2','En qualification',600,null,null],
+ ['INI-007',"Entrepôt de données cloud",'Finance','P2','En instruction',900,null,null],
+ ['INI-008',"Application mobile terrain v2",'Logistique','P2','Brouillon',null,null,null],
+ ['INI-009',"Optimisation des licences CRM",'Finance','P3','Abandonnée',null,null,null],
+ ['INI-010',"Assistant IA pour le support",'Data','P3','Brouillon',null,null,null],
+ ['INI-011',"Observabilité de la plateforme",'Socle technique','P2','En instruction',700,null,null],
+];
+const MASSE=[ // [id, prio avant→après, capex avant→après]
+ ['INI-001','P1','P1',null,500],['INI-002','P1','P2',2400,2400],['INI-003','P1','P1',800,950],['INI-004','P1','P1',1200,1350],
+ ['INI-006','P2','P1',600,600],['INI-007','P2','P2',900,1100],['INI-008','P2','P3',null,300],['INI-010','P3','P2',null,150],['INI-011','P2','P2',700,700]];
+const k=n=>n==null?'—':n.toLocaleString('fr-FR')+' k€';
+const eur=n=>n.toLocaleString('fr-FR').replace(/ /g,' ')+' €';
+const T=(id)=>LISTE.find(l=>l[0]===id)[1];
+/* ---------- Pages ---------- */
+function fiche(id,e,onglet='Synthèse'){
+  const d=BASE[id]; const pr=e.pr||d.pr;
+  const on=['Synthèse','Qualification','Valeur','Lots','Planning','Budget','Historique'];
+  const maj=(k)=>e.maj&&e.maj.includes(k)?' class="maj"':'';
+  const dem=e.dem||d.dem, spo=e.spo||d.spo, ech=e.ech||d.ech;
+  return `<p class="fil-ariane">Initiatives › ${id}</p><section class="carte"><header><span class="idl">${id}</span><h2>${d.t}</h2>
+   <span class="pastille">${d.pf}</span><span class="pastille ${pr==='P1'?'p1':''}${e.maj&&e.maj.includes('pr')?' maj':''}">${pr}</span><span class="pastille">${d.st}</span></header>
+   <div class="onglets">${on.map(o=>`<span class="${o===onglet?'on':''}">${o}</span>`).join('')}</div>
+   <div class="corps">${e.bandeau?`<div class="bandeau" role="status"><b>Plafond de P1 dépassé.</b> ${e.bandeau}</div>`:''}
+   <dl class="champs"><dt>Catégorie</dt><dd>${d.cat}</dd><dt>Porteur</dt><dd>${d.por}</dd>
+    <dt>Sponsor</dt><dd${maj('spo')}>${spo||'<span class="m">Non renseigné</span>'}</dd>
+    <dt>Échéance</dt><dd${maj('ech')}>${ech||'<span class="m">Non renseignée</span>'}</dd>
+    <dt>Démarrage</dt><dd${maj('dem')}>${dem}</dd>
+    <dt>Portefeuille</dt><dd>${d.pf}</dd><dt>Priorité</dt><dd${maj('pr')}>${pr}</dd></dl>
+   ${e.trace?`<p class="trace">${e.trace}</p>`:''}</div></section>`;
+}
+function liste(e){
+  const lignes=LISTE.map(l=>{const [id,t,pf,pr,st,ci,ce,run]=l; const o=(e.lig||{})[id]||{};
+    const P=o.pr??pr, CI=o.ci!==undefined?o.ci:ci, CE=o.ce!==undefined?o.ce:ce, R=o.run!==undefined?o.run:run;
+    const parts=[]; if(CI!=null)parts.push('capex interne '+k(CI)); if(CE!=null)parts.push('capex externe '+k(CE)); if(R!=null)parts.push('run '+k(R)+'/an');
+    const m=o.pr!==undefined&&o.pr!==pr||o.b; 
+    return `<tr><td><span class="idl">${id}</span></td><td>${t}</td><td>${pf}</td><td${o.pr!==undefined&&o.pr!==pr?' class="maj"':''}>${P}</td><td>${st}</td><td${o.b?' class="maj"':''}>${parts.length?parts.join(' · '):'<span class="m">—</span>'}</td></tr>`}).join('');
+  return `<p class="fil-ariane">Initiatives</p><section class="carte"><header><h2>Initiatives</h2><span class="pastille">11 affichées</span></header>
+   <div class="barre-liste"><span>Portefeuille : <b>Tous</b></span><span>Statut : <b>Tous</b></span><span class="m">Colonne Budget : sous-enveloppes et run</span></div>
+   <div class="defile"><table><thead><tr><th>ID</th><th>Initiative</th><th>Portefeuille</th><th>Prio</th><th>Statut</th><th>Budget</th></tr></thead><tbody>${lignes}</tbody></table></div></section>`;
+}
+function portefeuilles(e){
+  const base=[['Finance',3,4],['Socle technique',4,5],['Data',3,4],['Logistique',5,3]];
+  const cartes=base.map(([n,p,c])=>{const plus=(e.plus&&e.plus[n])||0;return `<div class="carte"><b>${n}</b><span class="m">Plafond de P1 : ${p}</span><span>${c+plus} initiatives${plus?` <span class="pastille maj">+${plus}</span>`:''}</span></div>`}).join('');
+  const nouveau=(e.nouveaux||[]).map(n=>`<div class="carte nouveau"><b>${n}</b><span class="m">Plafond de P1 : à définir (10 par défaut)</span><span>${e.nbNouveau} initiatives <span class="pastille maj">nouveau</span></span></div>`).join('');
+  return `<p class="fil-ariane">Configuration › Portefeuilles</p><section class="carte"><header><h2>Portefeuilles</h2></header><div class="corps"><div class="cartes-pf">${cartes}${nouveau}</div>
+   ${(e.nouveaux||[]).length?'<p class="trace">Propriétaire, instance et plafond de P1 du nouveau portefeuille sont à compléter dans Paramétrage.</p>':''}</div></section>`;
+}
+/* ---------- Briques de conversation ---------- */
+const U=(h,extra='')=>({r:'u',h,extra});
+const A=(h)=>({r:'a',h});
+const chips=(l,groupes)=>`<div class="choix">${l?`<div class="chips">${l.map(c=>`<button class="chip" data-go>${c}</button>`).join('')}</div>`:''}${(groupes||[]).map(g=>`<p class="t">${g[0]}</p><div class="chips">${g[1].map(c=>`<button class="chip" data-go>${c}</button>`).join('')}</div>`).join('')}</div>`;
+function carte(o,ctx){ // o: titre, type, id, nom, lignes[[champ,av,ap]], alertes, infos, bouton, cle
+  const ok=ctx.valides.has(o.cle);
+  const tab=o.lignes?`<table class="avap"><thead><tr><th>Champ</th><th>Avant</th><th>Après</th></tr></thead><tbody>${o.lignes.map(([c,a,b,s])=>`<tr><td>${c}</td><td class="av">${a?a:'<span class="sans">vide</span>'}</td><td class="ap">${b}${s?`<span class="src">${s}</span>`:''}</td></tr>`).join('')}</tbody></table>`:'';
+  return `<section class="synthese${ok?' ok':''}" aria-label="${o.titre}"><div class="tete"><h4>${o.titre}</h4><span class="etat">${ok?'Enregistrée':'En attente de votre « oui »'}</span></div>
+   ${o.id?`<p class="nom"><span class="type">${o.type}</span><span class="idl">${o.id}</span> ${o.nom}</p>`:''}
+   ${o.libre||''}${tab}
+   ${o.alertes&&o.alertes.length?`<ul class="alertes" aria-label="Alertes">${o.alertes.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
+   ${o.infos&&o.infos.length?`<ul class="infos">${o.infos.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
+   ${ok?'':`<div class="actions"><button class="principal" data-go>${o.bouton||'Oui, enregistrer'}</button><button>Corriger</button>${o.note?`<span class="note">${o.note}</span>`:''}</div>`}</section>`;
+}
+/* ---------- Scénarios ---------- */
+const S=[];
+/* 1 · demande simple sur une fiche */
+S.push({nom:'1 · Demande simple sur une fiche',menu:'Initiatives',ctx:'Fiche <b>INI-007</b> · onglet Synthèse',
+ legende:"Sur la fiche INI-007, « la priorité est 1 » suffit : l'assistant prend la fiche affichée, reformule en nommant l'initiative, attend le « oui », enregistre. La fiche se met à jour.",
+ page:(e)=>fiche('INI-007',e),
+ pas:[
+  {m:U("la priorité est 1")},
+  {m:(c)=>A(`<p>Je passe <b>INI-007 Entrepôt de données cloud</b> en <b>P1</b> (elle est en P2). Je confirme ?</p>${carte({cle:'c1',titre:'Modification proposée',type:'Initiative',id:'INI-007',nom:'Entrepôt de données cloud',lignes:[['Priorité','P2','P1']],infos:['Plafond de P1 du portefeuille Finance : 3 sur 3, respecté.']},c)}`)},
+  {m:U("oui"),},
+  {m:A(`<p>C'est enregistré : <b>INI-007</b> est maintenant en <b>P1</b>.</p><p class="crees">Dans l'historique de la fiche : « Saisie de vous, via l'assistant ».</p>`),valide:'c1',maj:(e)=>{e.pr='P1';e.maj=['pr'];e.trace="Dernière modification : à l'instant, par vous, via l'assistant."}},
+ ]});
+/* 2 · demande avec questions */
+S.push({nom:'2 · Demande avec questions',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',
+ legende:"Depuis la liste, l'objet est nommé dans la phrase : il l'emporte sur le contexte. Deux questions seulement, sur ce qui est ambigu (capex interne ou externe ; opex de projet ou run annuel), puis reformulation et « oui ».",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U("l'initiative INI-001, 500 k de capex et 50 d'opex")},
+  {m:A(`<p>Je prends <b>INI-001 Portail self-service distributeurs</b>, que vous nommez. Deux précisions avant de reformuler.</p><p>Le capex de 500 k€ est-il <b>interne</b> (régie) ou <b>externe</b> (forfait, centre de services) ?</p>${chips(['Interne','Externe'])}`)},
+  {m:U("Externe")},
+  {m:A(`<p>Les 50 k€ d'opex sont-ils de l'<b>opex de projet</b> (une sous-enveloppe de l'initiative) ou du <b>run annuel</b> (coût récurrent après la livraison) ?</p>${chips(['Opex de projet','Run annuel'])}`)},
+  {m:U("Run annuel")},
+  {m:(c)=>A(`<p>Je chiffre <b>INI-001 Portail self-service distributeurs</b> : capex externe de 500 000 €, run annuel de 50 000 € par an. Je confirme ?</p>${carte({cle:'c2',titre:'Modification proposée',type:'Initiative',id:'INI-001',nom:'Portail self-service distributeurs',lignes:[['Sous-enveloppes',null,'Capex · externe · 500 000 €'],['Run annuel',null,'50 000 € par an','nature « autre », dès la livraison'],['Coût total demandé','0 €','500 000 €']],infos:["La nature du run et son début ont pris leurs valeurs par défaut ; dites-le pour en changer."]},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>C'est enregistré pour <b>INI-001</b> : le budget apparaît dans la liste.</p>`),valide:'c2',maj:(e)=>{e.lig={'INI-001':{ce:500,run:50,b:1}}}},
+ ]});
+/* 3 · alerte */
+S.push({nom:'3 · Alerte de plafond',menu:'Initiatives',ctx:'Fiche <b>INI-011</b> · onglet Synthèse',
+ legende:"Passer INI-011 en P1 dépasse le plafond de P1 de Socle technique. L'assistant annonce l'alerte, comme l'écran, sans bloquer : l'utilisateur peut confirmer quand même.",
+ page:(e)=>fiche('INI-011',e),
+ pas:[
+  {m:U("passe-la en P1")},
+  {m:(c)=>A(`<p>Je passe <b>INI-011 Observabilité de la plateforme</b> en <b>P1</b> (elle est en P2). Attention à l'alerte ci-dessous. Je confirme quand même ?</p>${carte({cle:'c3',titre:'Modification proposée',type:'Initiative',id:'INI-011',nom:'Observabilité de la plateforme',lignes:[['Priorité','P2','P1']],alertes:["Le plafond de P1 du portefeuille <b>Socle technique</b> (4) serait dépassé : 5 P1 actives après cette modification."],infos:["Comme à l'écran, cette alerte ne bloque pas l'enregistrement."],bouton:'Oui, enregistrer quand même'},c)}`)},
+  {m:U("oui, quand même")},
+  {m:A(`<p>C'est enregistré : <b>INI-011</b> est en <b>P1</b>. Socle technique compte 5 P1 pour un plafond de 4 ; l'alerte reste visible sur la fiche et dans le Flash.</p>`),valide:'c3',maj:(e)=>{e.pr='P1';e.maj=['pr'];e.bandeau="Socle technique : 5 P1 actives pour un plafond de 4.";e.trace="Dernière modification : à l'instant, par vous, via l'assistant."}},
+ ]});
+/* 4 · masse depuis un fichier */
+const lignesMasse=MASSE.map(([id,p0,p1,c0,c1])=>`<tr><td><span class="idl">${id}</span> ${T(id)}</td><td>${p0===p1?`<span class="sans">${p0} (inchangée)</span>`:`${p0} → <b>${p1}</b>`}</td><td>${c0===c1?`<span class="sans">${k(c0)} (inchangé)</span>`:`${k(c0)} → <b>${k(c1)}</b>`}</td></tr>`).join('');
+S.push({nom:'4 · Masse depuis un fichier',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',
+ legende:"Un tableau Excel (priorités et budgets) : l'assistant montre la correspondance des colonnes, puis un tableau avant / après objet par objet avec un total, et liste les lignes refusées. Un seul « oui ».",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`<span class="fichier">📎 priorites-budgets-t1.xlsx · 12 lignes</span><br>Mets à jour les initiatives avec ce fichier.`)},
+  {m:(c)=>A(`<p>J'ai lu le classeur (une feuille, 12 lignes). Colonnes reconnues : <b>Réf</b> → identifiant · <b>Priorité</b> → priorité · <b>Capex interne (k€)</b> → sous-enveloppe capex interne, en milliers d'euros. Rapprochement par identifiant, sinon par nom.</p>
+   ${carte({cle:'c4',titre:'Mise à jour en masse',libre:`<p class="total">12 lignes lues · 8 modifiées · 1 inchangée · 3 non appliquées</p><div class="petit-tab"><table class="avap"><thead><tr><th>Initiative</th><th>Priorité</th><th>Capex interne</th></tr></thead><tbody>${lignesMasse}</tbody></table></div>
+   <div><p class="sous">Non appliquées (3), avec la raison</p><ul class="refus"><li><b>INI-005</b> SSO sur les applications SaaS : initiative clôturée, non modifiable.</li><li><b>« Portail RH interne »</b> : aucune initiative de ce nom ; rien n'est créé.</li><li><b>« Passerelle API »</b> : doublon, 2 initiatives de ce nom (INI-021, INI-034).</li></ul></div>`,infos:['Plafond de P1 : aucun portefeuille dépassé après la mise à jour.','Les 9 lignes valides seront appliquées ; les 3 autres restent telles quelles.'],bouton:'Oui, appliquer les 9 lignes'},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>Terminé : <b>8 initiatives modifiées</b>, 1 inchangée, 3 non appliquées (listées ci-dessus).</p><p class="crees">Chaque modification est dans l'historique de l'initiative : saisie à votre nom, via l'assistant, repère de saisie PRO-3.</p>`),valide:'c4',maj:(e)=>{const l={};for(const [id,p0,p1,c0,c1] of MASSE){if(p0!==p1||c0!==c1)l[id]={pr:p1,ci:c1,b:c0!==c1}}e.lig=l}},
+ ]});
+/* 5 · valeurs inconnues */
+const NOMS=["Portail partenaires","Application mobile revendeurs","Catalogue produits en ligne","Moteur de recommandation","Espace client","Paiement en un clic","Programme de fidélité","Chat conseiller","Marketplace","Signature électronique","Suivi des livraisons","Pilotage des campagnes"];
+const lig5=[...NOMS.map((n,i)=>[`INI-${101+i}`,n,'Digital']),['INI-113',"Portail de gestion des congés",'RH'],['INI-114',"Clôture comptable accélérée",'Finance'],['INI-115',"Rapprochement bancaire",'Finance'],['INI-116',"Facturation fournisseurs",'Finance']];
+const apres5=(l)=>l[2]==='Digital'?'<b>Digital</b> <span class="pastille">nouveau</span>':l[2]==='RH'?'<b>Socle technique</b> <span class="sans">(« RH »)</span>':`<span class="sans">Finance (inchangé)</span>`;
+S.push({nom:'5 · Valeur inconnue',menu:'Portefeuilles',ctx:'Page <b>Portefeuilles</b> · 4 portefeuilles',
+ legende:"La colonne Portefeuille contient « Digital » (12 lignes) et « RH » (1 ligne), inconnus de Cadre. Ni devinés ni ignorés : une question par valeur, avec le nombre de lignes ; le choix s'applique à toutes les lignes concernées.",
+ page:(e)=>portefeuilles(e),
+ pas:[
+  {m:U(`<span class="fichier">📎 affectation-portefeuilles.xlsx · 16 lignes</span><br>Rattache ces initiatives aux portefeuilles du fichier.`)},
+  {m:A(`<p>J'ai lu 16 lignes. Colonnes reconnues : <b>Réf</b> → identifiant · <b>Portefeuille</b> → portefeuille. Deux valeurs de la colonne Portefeuille ne figurent pas dans Cadre ; je vous les demande une par une.</p><p><b>« Digital »</b> : 12 lignes. Que fait-on ?</p>${chips(['Créer le portefeuille « Digital »'],[['Ou rattacher ces 12 lignes à un portefeuille existant :',['Finance','Socle technique','Data','Logistique']]])}`)},
+  {m:U("Créer le portefeuille « Digital »")},
+  {m:A(`<p><b>« RH »</b> : 1 ligne. Que fait-on ?</p>${chips(['Créer le portefeuille « RH »'],[['Ou rattacher cette ligne à un portefeuille existant :',['Finance','Socle technique','Data','Logistique']]])}`)},
+  {m:U("Socle technique")},
+  {m:(c)=>A(`<p>Je crée le portefeuille <b>Digital</b>, puis je rattache les 16 initiatives : 12 à Digital, 1 à Socle technique (à la place de « RH »), 3 à Finance. Je confirme ?</p>
+   ${carte({cle:'c5',titre:'Rattachement en masse',libre:`<p class="total">16 lignes lues · 13 modifiées · 3 inchangées · 0 refusée</p><div class="petit-tab"><table class="avap"><thead><tr><th>Initiative</th><th>Avant</th><th>Après</th></tr></thead><tbody>${lig5.map(l=>`<tr><td><span class="idl">${l[0]}</span> ${l[1]}</td><td class="av">${l[2]==='Finance'?'Finance':'À rattacher'}</td><td>${apres5(l)}</td></tr>`).join('')}</tbody></table></div>`,infos:['Création du portefeuille Digital : propriétaire, instance et plafond de P1 restent à compléter dans Paramétrage.','Correspondances retenues : « Digital » → créé ; « RH » → Socle technique.'],bouton:'Oui, appliquer'},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>Terminé : le portefeuille <b>Digital</b> est créé et <b>13 initiatives</b> sont rattachées (3 étaient déjà à Finance).</p><p class="crees">Historique de chaque initiative : saisie à votre nom, via l'assistant, repère PRO-4.</p>`),valide:'c5',maj:(e)=>{e.nouveaux=['Digital'];e.nbNouveau=12;e.plus={'Socle technique':1}}},
+ ]});
+/* 6 · remplir depuis un texte collé */
+S.push({nom:'6 · Remplir depuis un texte collé',menu:'Initiatives',ctx:'Fiche <b>INI-006</b> · onglet Synthèse',
+ legende:"Un compte rendu collé sur la fiche INI-006 : l'assistant propose les champs qu'il y trouve, avec l'extrait qui les justifie, signale ce qu'il n'a pas trouvé et la valeur qu'il remplace, puis attend le « oui ».",
+ page:(e)=>fiche('INI-006',e),
+ pas:[
+  {m:U(`Remplis la fiche avec ce compte rendu :<div class="collee">« Comité du 3 décembre. Le référentiel client unique démarrera au troisième trimestre 2027. Le sponsor est la direction commerciale. Livraison attendue au deuxième trimestre 2028. Le budget n'est pas encore arrêté. »</div>`)},
+  {m:(c)=>A(`<p>J'ai lu le compte rendu. Voici ce que j'y trouve pour <b>INI-006 Référentiel client unique</b>. Je n'ai rien trouvé sur le budget : je n'y touche pas.</p>
+   <p>Je mets à jour <b>INI-006</b> : démarrage au T3 2027 (au lieu du T1 2028), sponsor Direction commerciale, échéance T2 2028. Je confirme ?</p>
+   ${carte({cle:'c6',titre:'Modification proposée à partir du texte collé',type:'Initiative',id:'INI-006',nom:'Référentiel client unique',lignes:[['Démarrage','T1 2028','T3 2027','« démarrera au troisième trimestre 2027 » · remplace une valeur déjà saisie'],['Sponsor',null,'Direction commerciale','« Le sponsor est la direction commerciale »'],['Échéance',null,'T2 2028','« Livraison attendue au deuxième trimestre 2028 »']],infos:['Les lots datés de l\'initiative suivent le nouveau démarrage.','Non trouvé dans le texte : budget, porteur. Ces champs ne changent pas.']},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>C'est enregistré pour <b>INI-006</b> : démarrage, sponsor et échéance sont à jour.</p><p class="crees">Historique : saisie à votre nom, via l'assistant, source « compte rendu collé dans le chat ».</p>`),valide:'c6',maj:(e)=>{e.dem='T3 2027';e.spo='Direction commerciale';e.ech='T2 2028';e.maj=['dem','spo','ech'];e.trace="Dernière modification : à l'instant, par vous, via l'assistant (compte rendu collé)."}},
+ ]});
+/* ---------- Moteur ---------- */
+let sc=0,n=0;
+function etat(sI,nb){const e={};const valides=new Set();const msgs=[];
+ S[sI].pas.forEach((p,i)=>{ if(i<nb){ if(p.valide)valides.add(p.valide); if(p.maj)p.maj(e) } });
+ const c={valides};
+ S[sI].pas.forEach((p,i)=>{ if(i<nb){ msgs.push(typeof p.m==='function'?p.m(c):p.m) } });
+ return {e,msgs}}
+function rendre(){
+  const s=S[sc]; const {e,msgs}=etat(sc,n);
+  document.getElementById('menu').innerHTML=menu(s.menu);
+  document.getElementById('page').innerHTML=s.page(e);
+  document.getElementById('ctx').innerHTML=`<span>Contexte utilisé :</span> ${s.ctx}`;
+  document.getElementById('legende').textContent=s.legende;
+  const fil=document.getElementById('fil');
+  fil.innerHTML=msgs.length?msgs.map(m=>`<article class="msg ${m.r}"><p class="aut">${m.r==='u'?'Vous':'Assistant'}</p><div class="bulle">${m.h}</div></article>`).join(''):`<article class="msg a"><p class="aut">Assistant</p><div class="bulle"><p><b>Comment puis-je vous aider ?</b></p><p>Dites-moi ce que vous voulez saisir ou changer. Je reformule avant d'enregistrer.</p></div></article>`;
+  const dern=fil.lastElementChild; fil.scrollTop=(dern.offsetHeight>fil.clientHeight-20)?dern.offsetTop-12:fil.scrollHeight;
+  document.querySelectorAll('#seg button').forEach((b,i)=>b.setAttribute('aria-pressed',i===sc));
+  document.getElementById('prec').disabled=n===0;
+  document.getElementById('suiv').disabled=n>=s.pas.length;
+}
+function aller(a,b){sc=a;n=b===undefined?0:b;rendre()}
+window.aller=aller; window.fin=(a)=>aller(a,S[a].pas.length); window.nbPas=()=>S.map(s=>s.pas.length);
+document.getElementById('seg').innerHTML=S.map((s,i)=>`<button type="button" aria-pressed="${i===0}">${s.nom}</button>`).join('');
+document.querySelectorAll('#seg button').forEach((b,i)=>b.addEventListener('click',()=>aller(i,0)));
+const avance=()=>{ if(n<S[sc].pas.length){ n=Math.min(S[sc].pas.length,n+1); /* une réponse de l'utilisateur est suivie de la réponse de l'assistant */ if(S[sc].pas[n-1].m.r==='u'&&n<S[sc].pas.length)n++; rendre() } };
+document.getElementById('suiv').addEventListener('click',avance);
+document.getElementById('prec').addEventListener('click',()=>{ if(n>0){ n--; while(n>0&&S[sc].pas[n-1].m.r!=='u')n--; if(n>0&&S[sc].pas[n-1].m.r==='u')n--; rendre() } });
+document.getElementById('rej').addEventListener('click',()=>aller(sc,0));
+document.addEventListener('click',(ev)=>{const b=ev.target.closest('[data-go]'); if(!b)return; const m=b.closest('.msg'); if(m&&m===document.getElementById('fil').lastElementChild)avance()});
+const h=location.hash.match(/s(\d)e(\d+)/); if(h)aller(+h[1]-1,+h[2]); else aller(0,0);
+</script>
+</body></html>
