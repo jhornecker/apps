@@ -4,7 +4,7 @@
 **Périmètre** : application (segment, aperçu, application), API, front (tableau avant / après)  
 **Sources** : capacité C4 ; règles RG-ASS-01, 03, 05 à 11 ; `application/src/commandes/importer-collecte.ts` (aperçu, application par paquets, compte rendu par ligne) ; `chat/collecte.ts`  
 **Dépend de** : F01, F02, F03, F04  
-**LLD** : à écrire (lot L4)
+**LLD** : [UX-E13-L4-LLD](UX-E13-L4-LLD.md)
 
 ## Contexte
 
