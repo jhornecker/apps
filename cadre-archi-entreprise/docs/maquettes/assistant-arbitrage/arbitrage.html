@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fichier d'arbitrage (imitation)</title>
+<style>
+:root{--fond:#e9ecef;--surface:#fff;--texte:#1d2433;--sec:#5b6475;--bord:#d0d5dd;--tete:#f1f3f5;--cle:#e8eefc;--acc:#217346;--hl:#fff2a8;--hl-b:#e0b900;--vert:#e6f4ea;--gris:#f7f7f7;--police:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:ui-monospace,'SF Mono',Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fond:#12161f;--surface:#1b212d;--texte:#e6e9f0;--sec:#a3adbf;--bord:#3c4660;--tete:#222a3a;--cle:#253456;--hl:#6b5a10;--hl-b:#c9a800;--vert:#1f3a2a;--gris:#171c27}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fond);color:var(--texte);font:13px/1.35 var(--police);display:flex;flex-direction:column;min-height:100vh}
+.maq{padding:.5rem 1rem;background:var(--surface);border-bottom:1px dashed var(--bord);font-size:.8rem;color:var(--sec)}
+.maq b{color:var(--texte)}
+.fenetre{margin:.8rem;flex:1;display:flex;flex-direction:column;min-width:0;background:var(--surface);border:1px solid var(--bord);box-shadow:0 1px 3px rgb(0 0 0/12%)}
+.titre{display:flex;gap:.6rem;align-items:center;padding:.4rem .7rem;background:var(--acc);color:#fff;font-weight:600;font-size:.85rem;min-width:0}
+.titre span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.titre i{font-style:normal;background:#fff;color:var(--acc);border-radius:3px;padding:0 .35rem;font-size:.75rem}
+.grille{overflow:auto;flex:1;min-height:20rem;background:var(--surface)}
+table.x{border-collapse:collapse;font-size:12.5px;min-width:100%}
+table.x th,table.x td{border:1px solid var(--bord);padding:.18rem .45rem;white-space:nowrap;height:1.55rem;text-align:left;font-weight:400;position:relative}
+table.x th.col,table.x th.rn{background:var(--tete);color:var(--sec);text-align:center;font-weight:500;font-size:11px}
+table.x th.rn{width:2.4rem;min-width:2.4rem}
+table.x tr.cles td{background:var(--cle);font-family:var(--mono);font-size:11.5px}
+table.x tr.libs td{background:var(--tete);font-weight:600}
+td.hl{background:var(--hl);outline:2px solid var(--hl-b);outline-offset:-2px}
+td.dd::after{content:"▾";position:absolute;right:.3rem;color:var(--sec);font-size:10px}
+td.dec{min-width:8.5rem;background:var(--gris)}
+td.pre{color:var(--sec);font-style:italic}
+tr.sans td{color:var(--sec)}
+tr.sans td.id{background:var(--gris)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.liste{position:relative}
+.menu-dd{position:absolute;z-index:3;top:100%;left:0;min-width:9rem;background:var(--surface);border:1px solid var(--sec);box-shadow:0 4px 10px rgb(0 0 0/20%);font-family:var(--police)}
+.menu-dd div{padding:.25rem .6rem}
+.menu-dd div.on{background:#cfe3ff;color:#111}
+.feuilles{display:flex;gap:.1rem;background:var(--tete);border-top:1px solid var(--bord);padding:.25rem .5rem 0;overflow-x:auto}
+.feuilles a{padding:.3rem .9rem;color:var(--texte);text-decoration:none;border:1px solid transparent;border-bottom:0;font-size:12.5px;white-space:nowrap}
+.feuilles a.on{background:var(--surface);border-color:var(--bord);color:var(--acc);font-weight:600}
+.feuille{display:none}.feuille.on{display:block}
+.lisez{padding:1rem 1.2rem;max-width:62rem;display:grid;gap:.5rem;font-size:13.5px}
+.lisez h1{font-size:1.05rem;margin:0}
+.lisez p{margin:0}
+.lisez table{border-collapse:collapse}
+.lisez td{border:1px solid var(--bord);padding:.25rem .7rem}
+.lisez td:first-child{background:var(--tete)}
+.leg{display:inline-block;width:1rem;height:.8rem;vertical-align:middle;background:var(--hl);outline:2px solid var(--hl-b);outline-offset:-2px;margin-right:.3rem}
+</style></head>
+<body>
+<div class="maq"><b>Imitation du fichier à modifier</b> (maquette du scénario 25) · ce que Cadre génère : <b>23 lignes à problème</b> et les 16 lignes sans objet, rien d'autre · données fictives · <a href="index.html#s25e1">retour à la maquette</a></div>
+<div class="fenetre">
+ <div class="titre"><i>X</i><span id="nomf"></span></div>
+ <div class="grille" id="grille"></div>
+ <div class="feuilles" id="onglets"><a href="#arbitrage_initiatives" data-f="a">arbitrage_initiatives</a><a href="#listes" data-f="l">listes</a><a href="#lisez-moi" data-f="m">lisez-moi</a></div>
+</div>
+<script>
+/* Jeu fictif partagé : les 23 lignes à arbitrer et les 16 lignes sans objet du classeur de préparation 2027 */
+const TITRES5=["Portail distributeurs","Suivi des livraisons","Prévision de la demande","Gestion des retours","Catalogue produits","Application des commerciaux","Lecteur de codes-barres","Tableau de bord des ventes","Plateforme de paiement","Planification des tournées","Gestion des stocks","Commande en ligne","Facturation client","Programme de fidélité","Recherche de produits","Messagerie clients","Étiquetage des colis","Contrôle à la réception","Gestion des litiges","Appels d'offres transporteurs","Reprise des anciens articles","Tarifs par distributeur","Click and collect","Signature électronique"];
+const t5=i=>TITRES5[i%TITRES5.length];
+const c5=i=>(250+((i*131)%1750))*1000;
+const SRC_NOM='Classeur de préparation 2027.xlsx', ARB_NOM='arbitrage-Classeur-de-preparation-2027.xlsx';
+const PB=[];
+[10,15,22,31,38,45,53,60,71].forEach((r,i)=>PB.push({rang:r,id:'INI-'+(301+i),titre:t5(i+2),prio:'Très haute',capex:c5(i+2),hl:'prio',cas:'valeur_inconnue',probleme:'Valeur inconnue « Très haute » (9 lignes)',dec:'appliquer',ch:[['Priorité','P2','P1']]}));
+[[41,'Portail distributeurs',['INI-018','INI-063'],'appliquer'],[99,'Tableau de bord des ventes',['INI-052','INI-117'],'appliquer'],[121,'Planification des tournées',['INI-089','INI-142'],'appliquer'],[150,'Suivi des livraisons',['INI-029','INI-155'],'ignorer']]
+ .forEach(([r,l,c,d],i)=>PB.push({rang:r,id:'',libelle:l,titre:l,cand:c,prio:'p2',capex:c5(i+7),hl:'id',cas:'nom_ambigu',probleme:'Deux initiatives de ce nom : '+c.join(', '),dec:d,ch:[['Priorité','P3','P2']],idChoisi:c[0]}));
+[[19,'Passerelle APIs','INI-021','Passerelle API','appliquer'],[33,'Catalogue produit en ligne','INI-036','Catalogue produits en ligne','appliquer'],[85,'Suivi des livraison','INI-029','Suivi des livraisons','appliquer'],[140,'Gestion des retour','INI-047','Gestion des retours','appliquer'],[188,'Plateforme de paiements','INI-072','Plateforme de paiement','ignorer']]
+ .forEach(([r,l,id,t,d],i)=>PB.push({rang:r,id,libelle:l,titre:l,cand:[id,t],prio:['p1','p3','p2','p3','p1'][i],capex:c5(i+11),hl:'id',cas:'nom_proche',probleme:'Nom proche : « '+l+' » → '+id+' '+t,dec:d,ch:[['Priorité','P2',['P1','P3','P2','P3','P1'][i]]]}));
+[[67,'1 234,56','appliquer'],[112,'12,5 mille','appliquer'],[166,'4 5OO',null]]
+ .forEach(([r,b,d],i)=>PB.push({rang:r,id:'INI-'+(321+i),titre:t5(i+14),prio:'p2',capex:b,hl:'capex',cas:'valeur_illisible',probleme:'Montant illisible : '+b,dec:d,ch:[['Capex interne',(c5(i)).toLocaleString('fr-FR')+' €',d?'450 000 €':'« '+b+' » (illisible)']]}));
+[[58,'p1','appliquer'],[143,'p2','ignorer']]
+ .forEach(([r,p,d],i)=>PB.push({rang:r,id:'INI-044',titre:'Facturation électronique',prio:p,capex:1200000,hl:'prio',cas:'double',probleme:'Deux fois dans le fichier, valeurs différentes (lignes 58 et 143)',dec:d,ch:[['Priorité','P1',p==='p1'?'P1':'P2']]}));
+PB.sort((a,b)=>a.rang-b.rang);
+const SANS=[[12,'Portail RH interne'],[27,"Refonte de l'intranet"],[64,'INI-998'],[71+1,'Outil de paie'],[90,'Suivi des astreintes'],[133,'Carte de visite numérique'],[176,'INI-0407'],[181,'Veille réglementaire'],[190,'Portail fournisseurs v0'],[197,'Audit des accès'],[204,'Catalogue interne'],[210,'Annuaire des sites'],[219,'Passerelle ERP interne'],[226,'Outil de pointage'],[233,'Refonte du wifi'],[241,'INI-1120']].map(([rang,lib],i)=>({rang,lib,prio:['p2','p3','p1','p2'][i%4],capex:c5(i+3)}));
+
+document.getElementById('nomf').textContent=ARB_NOM;
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const L=['A','B','C','D','E','F','G'];
+const ligne=(n,cells)=>`<tr><th class="rn">${n}</th>${cells}</tr>`;
+function feuilleA(){
+  const cles=['ligne','id','titre','priorite','capex_interne','probleme','decision'], libs=['Ligne du fichier','Identifiant','Titre','Priorité','Capex interne (€)','Problème','Décision'];
+  let h=`<table class="x"><thead><tr><th class="rn"></th>${L.map(l=>`<th class="col">${l}</th>`).join('')}</tr></thead><tbody>`;
+  h+=ligne(1,`<tr class="cles">`.slice(0,0)+cles.map(c=>`<td style="background:var(--cle);font-family:var(--mono);font-size:11.5px">${c}</td>`).join(''));
+  h+=ligne(2,libs.map(c=>`<td style="background:var(--tete);font-weight:600">${c}</td>`).join(''));
+  let n=3;
+  PB.forEach((p,i)=>{
+    const prio=p.hl==='prio'&&p.cas==='valeur_inconnue'?p.prio:p.prio;
+    h+=ligne(n++,`<td class="num">${p.rang}</td><td class="${p.hl==='id'?'hl':''}">${esc(p.id)}</td><td>${esc(p.titre)}</td><td class="${p.hl==='prio'?'hl dd':''}">${esc(prio)}</td><td class="num ${p.hl==='capex'?'hl':''}">${esc(p.capex)}</td><td>${esc(p.probleme)}</td><td class="dec dd liste">${i===0?`<div class="menu-dd"><div>appliquer</div><div class="on">ignorer</div></div>`:''}</td>`);
+  });
+  SANS.forEach(s=>{h+=ligne(n++,`<td class="num">${s.rang}</td><td class="id"></td><td>${esc(s.lib)}</td><td>${s.prio}</td><td class="num">${s.capex}</td><td>Aucun objet de ce nom ou de cette référence dans Cadre</td><td class="dec pre">ignorer</td>`).replace('<tr>','<tr class="sans">')});
+  return h+`</tbody></table>`;
+}
+function feuilleL(){
+  let h=`<table class="x"><thead><tr><th class="rn"></th>${['A','B','C','D','E','F','G','H'].map(l=>`<th class="col">${l}</th>`).join('')}</tr></thead><tbody>`;
+  h+=ligne(1,['priorite','','decision','','ligne','id','titre','portefeuille'].map(c=>`<td style="background:var(--cle);font-family:var(--mono);font-size:11.5px">${c}</td>`).join(''));
+  const pr=[['p1','P1'],['p2','P2'],['p3','P3']], dec=['appliquer','ignorer'];
+  const cands=[];PB.filter(p=>p.cas==='nom_ambigu').forEach(p=>p.cand.forEach((c,k)=>cands.push([p.rang,c,p.titre,k?'Omnicanal':'Logistique'])));PB.filter(p=>p.cas==='nom_proche').forEach(p=>cands.push([p.rang,p.cand[0],p.cand[1],'Data']));
+  const nb=Math.max(cands.length,3)+0;
+  for(let i=0;i<nb;i++){const c=cands[i];h+=ligne(i+2,`<td>${pr[i]?pr[i][0]+' — '+pr[i][1]:''}</td><td></td><td>${dec[i]||''}</td><td></td><td class="num">${c?c[0]:''}</td><td>${c?c[1]:''}</td><td>${c?esc(c[2]):''}</td><td>${c?c[3]:''}</td>`)}
+  return h+`</tbody></table>`;
+}
+function feuilleM(){
+  return `<div class="lisez"><h1>Fichier d'arbitrage Cadre</h1>
+  <table><tr><td>Source</td><td>${esc(SRC_NOM)}</td></tr><tr><td>Préparé le</td><td>8 décembre 2026</td></tr>
+  <tr><td>Lignes appliquées</td><td>180</td></tr><tr><td>Lignes à arbitrer</td><td>23 (feuille arbitrage_initiatives)</td></tr><tr><td>Non modifiables</td><td>30 (initiatives d'un autre porteur, statut final, exercice clos) : rien à décider, elles ne sont pas dans ce fichier</td></tr><tr><td>Sans objet dans Cadre</td><td>16 (en fin de feuille, décision « ignorer » par défaut)</td></tr></table>
+  <h1>Mode d'emploi</h1>
+  <p>1. Dans la feuille <b>arbitrage_initiatives</b>, repérez les cellules <span class="leg"></span>surlignées : c'est là qu'il y a un problème, décrit dans la colonne <b>probleme</b>.</p>
+  <p>2. Pour chaque ligne, choisissez dans la colonne <b>decision</b> : <b>appliquer</b> (avec la valeur ou l'identifiant corrigé dans la ligne) ou <b>ignorer</b>.</p>
+  <p>3. Une ligne sans décision n'est pas appliquée. Une ligne sans objet peut être reprise : saisissez un identifiant dans la colonne <b>id</b> et choisissez <b>appliquer</b>.</p>
+  <p>4. N'ajoutez pas de colonne et ne changez pas les clés de la ligne 1. Enregistrez, puis redéposez le fichier dans l'assistant.</p>
+  <p>Les valeurs sont déjà au format Cadre : priorités en codes (p1, p2, p3), montants en euros entiers, trimestres au format AAAA-Tn.</p></div>`;
+}
+const F={a:feuilleA(),l:feuilleL(),m:feuilleM()};
+function aff(){const h=location.hash.slice(1);const k=h==='listes'?'l':h==='lisez-moi'?'m':'a';document.getElementById('grille').innerHTML=F[k];document.querySelectorAll('#onglets a').forEach(a=>a.classList.toggle('on',a.dataset.f===k))}
+window.addEventListener('hashchange',aff);aff();
+</script></body></html>

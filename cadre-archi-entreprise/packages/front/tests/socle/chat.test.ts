@@ -27,7 +27,7 @@ import { cleErreurChat, codeDeReponse, creerSessionChat, type OutilsChat } from 
 
 const ID = 'CNV-0123456789ab'
 const conversation = (messages: ConversationVueApi['messages'] = [], extra: Partial<ConversationVueApi> = {}): ConversationVueApi => ({
-  id: ID, titre: 'Mes ADR', creeLe: '2026-11-30T10:00:00.000Z', modifieLe: '2026-11-30T10:00:00.000Z', enCours: false, messages, fichiers: [], propositions: [], correspondances: [], ...extra,
+  id: ID, titre: 'Mes ADR', creeLe: '2026-11-30T10:00:00.000Z', modifieLe: '2026-11-30T10:00:00.000Z', enCours: false, messages, fichiers: [], propositions: [], correspondances: [], questions: [], ...extra,
 })
 const ETAT_ACTIF = { actif: true, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }
 
@@ -149,7 +149,7 @@ describe('session du chat', () => {
       expect(chemin).toBe('chat/messages')
       expect(corps).toEqual({ conversation: ID, texte: 'Quelles ADR ?', contexte: { page: 'autre' } })
       d.definir(conversation([
-        { role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles ADR ?', fichiers: [] },
+        { role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles ADR ?', fichiers: [], tableauMasque: false },
         { role: 'assistant', date: '2026-11-30T10:00:01.000Z', texte: 'ADR-004 attend.', outils: ['adr_en_attente'], blocs: [], coupee: false },
       ]))
       const e1 = evt({ type: 'debut', conversation: ID }) + evt({ type: 'outil', nom: 'adr_en_attente', statut: 'en_cours' })
@@ -207,7 +207,7 @@ describe('session du chat', () => {
     d.outils.flux = async () => { throw new TypeError('network error') }
     const s = creerSessionChat(d.outils)
     await s.ouvrir()
-    d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'x', fichiers: [] }, { role: 'assistant', date: '2026-11-30T10:00:05.000Z', texte: 'Fait.', outils: [], blocs: [], coupee: false }]))
+    d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'x', fichiers: [], tableauMasque: false }, { role: 'assistant', date: '2026-11-30T10:00:05.000Z', texte: 'Fait.', outils: [], blocs: [], coupee: false }]))
     await s.envoyer('x')
     expect(s.erreur.value).toBe('connexion_perdue')
     expect(s.messages.value.at(-1)).toMatchObject({ role: 'assistant', texte: 'Fait.' })
@@ -304,7 +304,7 @@ describe('MessageChat', () => {
     expect(w.text()).toContain('Consulté : ADR en attente, fiche')
   })
   it('affiche le texte de l\'utilisateur tel quel (jamais interprété) avec ses ID cliquables', () => {
-    const w = mount(MessageChat, { props: { message: { role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: '**gras** <b>x</b> INI-009', fichiers: [] } }, global: global() })
+    const w = mount(MessageChat, { props: { message: { role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: '**gras** <b>x</b> INI-009', fichiers: [], tableauMasque: false } }, global: global() })
     expect(w.text()).toContain('**gras** <b>x</b>')
     expect(w.find('b').exists()).toBe(false)
     expect(w.find('a[href="/fiches/INI-009"]').exists()).toBe(true)
@@ -333,10 +333,10 @@ describe('SaisieChat', () => {
       expect(w.find('button[type=submit]').attributes('disabled')).toBeDefined()
     }
   })
-  it('a un libellé, plafonne la longueur et pose l\'aide', () => {
+  it('a un libellé, ne tronque pas au-delà de la limite (dépôt comme fichier, UX-E13-L5) et pose l\'aide', () => {
     const w = monter()
     expect(w.find('label[for="chat-saisie"]').text()).toBe('Votre message à l\'assistant')
-    expect(w.find('textarea').attributes('maxlength')).toBe('4000')
+    expect(w.find('textarea').attributes('maxlength')).toBeUndefined()
     expect(w.find('textarea').attributes('aria-describedby')).toBe('chat-saisie-aide')
     expect(w.text()).toContain('Maj+Entrée')
   })
@@ -416,7 +416,7 @@ describe('PanneauChat', () => {
 
   it('une suggestion envoie un message ; le fil montre le message de l\'utilisateur puis la réponse', async () => {
     d.outils.flux = async () => {
-      d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles ADR attendent une décision ?', fichiers: [] }, { role: 'assistant', date: '2026-11-30T10:00:02.000Z', texte: 'Voir **ADR-004**.', outils: ['adr_en_attente'], blocs: [], coupee: false }]))
+      d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles ADR attendent une décision ?', fichiers: [], tableauMasque: false }, { role: 'assistant', date: '2026-11-30T10:00:02.000Z', texte: 'Voir **ADR-004**.', outils: ['adr_en_attente'], blocs: [], coupee: false }]))
       return flux([evt({ type: 'texte', fragment: 'Voir **ADR-004**.' }), evt({ type: 'fin', degrade: false })])
     }
     const w = await monter()
@@ -508,14 +508,14 @@ describe('CarteQuestion', () => {
 })
 
 describe('FichiersChat', () => {
-  it('liste les fichiers et propose ZoneDepot (pptx, docx, pdf, md, xlsx, txt), jamais l\'input natif seul', async () => {
+  it('liste les fichiers et propose ZoneDepot (pptx, docx, pdf, md, xlsx, csv, txt), jamais l\'input natif seul', async () => {
     const w = mount(FichiersChat, { props: { fichiers: [{ id: 'F1', nom: 'etude<b>.pdf', format: 'pdf', taille: 1000, caracteres: 1200, deposeLe: '2026-11-30T10:00:00.000Z' }], occupe: false, max: 3 }, global: global() })
     expect(w.text()).toContain('etude<b>.pdf')
     expect(w.find('b').exists()).toBe(false)
     expect(w.find('label.depot').exists()).toBe(false)
     await w.find('button.bascule').trigger('click')
     expect(w.find('label.depot').exists()).toBe(true)
-    expect(w.find('input[type=file]').attributes('accept')).toBe('.pptx,.docx,.pdf,.md,.xlsx,.txt')
+    expect(w.find('input[type=file]').attributes('accept')).toBe('.pptx,.docx,.pdf,.md,.xlsx,.csv,.txt')
     expect(w.find('input[type=file]').attributes('multiple')).toBeDefined()
   })
   it('émet les fichiers déposés et les refus de type', async () => {
@@ -658,7 +658,7 @@ describe('session : fichiers et propositions', () => {
 describe('PanneauChat : questions, synthèse, fichiers', () => {
   const T = '2026-11-30T10:00:00.000Z'
   const prete = (blocs: object[], propositions: object[] = [], suite: object[] = []) => conversation([
-    { role: 'utilisateur', date: T, texte: 'Crée un gap', fichiers: [] },
+    { role: 'utilisateur', date: T, texte: 'Crée un gap', fichiers: [], tableauMasque: false },
     { role: 'assistant', date: T, texte: 'Voici.', outils: [], blocs: blocs as never, coupee: false },
     ...(suite as never[]),
   ], { propositions: propositions as never })
@@ -720,7 +720,7 @@ describe('PanneauChat : questions, synthèse, fichiers', () => {
 describe('UX-E13-L1 : contexte, « oui », résultat', () => {
   const T = '2026-12-08T10:00:00.000Z'
   const avecModification = (propositions: PropositionVueApi[], blocs: object[] = [{ type: 'proposition', proposition: 'PRO-1' }]) => conversation([
-    { role: 'utilisateur', date: T, texte: 'la priorité est 1', fichiers: [] },
+    { role: 'utilisateur', date: T, texte: 'la priorité est 1', fichiers: [], tableauMasque: false },
     { role: 'assistant', date: T, texte: 'Je passe INI-007 en P1. Je confirme ?', outils: [], blocs: blocs as never, coupee: false },
   ], { propositions })
   beforeEach(() => {

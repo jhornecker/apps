@@ -20,7 +20,12 @@ export type BlocProposition = { type: 'proposition'; proposition: string }
 export type BlocResultat = { type: 'resultat'; proposition: string }
 /** Question de correspondance posée par le serveur pour une valeur inconnue (UX-E13-L2, F04) : `correspondance` est un `COR-n` de `ConversationVueApi.correspondances`. */
 export type BlocCorrespondance = { type: 'correspondance'; correspondance: string }
-export type BlocChat = BlocQuestion | BlocAction | BlocProposition | BlocResultat | BlocCorrespondance
+/**
+ * Question directe posée par le serveur sur un tableau (UX-E13-L5) : `question` est un `QST-n` de `ConversationVueApi.questions`, `lecture` le `TAB-n` qui la porte.
+ * Le texte vient de `chat.question.*` (code et choix neutres), jamais du serveur.
+ */
+export type BlocQuestionTableau = { type: 'question_tableau'; lecture: string; question: string }
+export type BlocChat = BlocQuestion | BlocAction | BlocProposition | BlocResultat | BlocCorrespondance | BlocQuestionTableau
 
 /**
  * Contexte de la page envoyé avec un message (UX-E13-L1, F01) : miroir de `ContextePageEntree`. Le serveur le revalide ; rien d'autre n'est
@@ -135,7 +140,8 @@ export type ObjetCreeApi = {
 export type CreationVueApi = { objets: readonly ObjetCreeApi[]; bilan: readonly BilanEtapeApi[] }
 
 export type MessageVueApi =
-  | { role: 'utilisateur'; date: string; texte: string; fichiers: readonly string[] }
+  /** `tableauMasque` : le message porte un tableau collé, lu par le serveur et non transmis au modèle (mention « tableau lu par Cadre, non transmis à l'assistant »). */
+  | { role: 'utilisateur'; date: string; texte: string; fichiers: readonly string[]; tableauMasque: boolean }
   | { role: 'assistant'; date: string; texte: string; outils: readonly string[]; blocs: readonly BlocChat[]; coupee: boolean }
 
 export type FichierVueApi = { id: string; nom: string; format: string; taille: number; caracteres: number; deposeLe: string }
@@ -167,8 +173,87 @@ export type ConsigneChampApi = { champ: string; regle: RegleMasseApi; valeur: Va
 /** Le segment tel que le serveur l'a résolu : d'où il vient (page, filtre, liste), le type, le statut et les filtres (codes). */
 export type SegmentMasseApi = { origine: 'page' | 'filtre' | 'liste'; type: string; statut: string | null; filtres: Readonly<Record<string, string>> }
 
-/** D'où vient la masse. L4 ne rend que le genre `segment` ; L5 ajoutera `source`. */
-export type OrigineMasseApi = { genre: 'segment'; segment: SegmentMasseApi; consigne: readonly ConsigneChampApi[] }
+// --- Mise à jour en masse depuis une source libre (UX-E13-L5) : miroir de `SourceMasseVue` et des questions ---------------------
+
+export type RoleColonneApi = 'identifiant' | 'titre' | 'champ' | 'ignoree'
+export type EtatColonneApi = 'sure' | 'incertaine' | 'refusee'
+/** Pourquoi une colonne est incertaine (une question directe) ou non utilisée (dite en détail) ; le texte est `chat.masse.source.colonne.<raison>`. */
+export type RaisonColonneApi =
+  | 'unite_contradictoire' | 'jour_mois_indecidable' | 'sous_enveloppes_a_preciser' | 'entete_incertain' | 'type_a_confirmer'
+  | 'champ_inconnu' | 'champ_en_double' | 'trop_de_champs' | 'valeurs_illisibles' | 'colonne_sensible' | 'colonne_masquee' | 'sans_champ' | 'trop_de_colonnes_douteuses'
+/** Une colonne de la source : un en-tête (donnée de l'utilisateur, affichée échappée), jamais une cellule ni un profil. */
+export type ColonneSourceApi = {
+  rang: number
+  entete: string
+  role: RoleColonneApi
+  champ: string | null
+  etat: EtatColonneApi
+  raison: RaisonColonneApi | null
+  unite: 'euros' | 'milliers_euros' | 'millions_euros' | null
+  format: 'jour_mois' | 'mois_jour' | 'iso' | 'trimestre' | null
+}
+/** Comptes **servis** : `lues = sures + problemes + nonModifiables + inchangees + sansCorrespondance` ; le front ne somme jamais. */
+export type ComptesSourceApi = {
+  lues: number
+  sures: number
+  problemes: number
+  decisions: number
+  nonModifiables: number
+  inchangees: number
+  sansCorrespondance: number
+  /** Lignes que l'utilisateur a choisi d'ignorer (comptées à part de « sans objet dans Cadre »). */
+  ignorees: number
+  /** Lignes du fichier d'arbitrage (à arbitrer et sans correspondance) : le n de « Télécharger le fichier (n lignes) ». */
+  lignesFichier: number
+  colonnesUtilisees: number
+  colonnesIncertainesIgnorees: number
+}
+/** La source d'une masse telle que le client la lit : **sans** les lignes à arbitrer (elles ne sortent que dans le fichier d'arbitrage). */
+export type SourceMasseApi = {
+  lecture: string
+  genre: 'texte_colle' | 'document'
+  fichier: string | null
+  nom: string | null
+  feuille: string | null
+  type: string
+  colonnes: readonly ColonneSourceApi[]
+  comptes: ComptesSourceApi
+  /** « En-tête → champ » des colonnes utilisées (l'accord a été vérifié par le serveur). */
+  associations: readonly { rang: number; entete: string; champ: string }[]
+  /** `fichier` : plus de 5 décisions, le fichier à modifier est proposé (`gestes.telecharger`) ; `chat` : des questions directes ; `aucun` sinon, ou pour un fichier d'arbitrage redéposé. */
+  arbitrage: 'aucun' | 'chat' | 'fichier'
+  depuisArbitrage: boolean
+}
+
+/** Un choix d'une question directe : une clé neutre dont le front tire le libellé ; un candidat porte son objet et son titre (objets visibles seulement). */
+export type ChoixQuestionApi = { cle: string; objet: string | null; titre: string | null }
+/**
+ * Question directe posée par le serveur (D-L5-9) : une phrase en clair (`chat.question.<code>`), des boutons (`chat.question.<code>.choix.<cle>`), une à la fois.
+ * `colonne` : une colonne douteuse (code parmi les raisons incertaines) ; `ligne` : un problème de ligne. Réponse : `ReponseQuestionApi`.
+ */
+export type QuestionTableauApi = {
+  id: string
+  lecture: string
+  nature: 'colonne' | 'ligne'
+  code: 'unite_contradictoire' | 'jour_mois_indecidable' | 'sous_enveloppes_a_preciser' | 'entete_incertain' | 'type_a_confirmer' | 'nom_ambigu' | 'nom_proche' | 'id_nom_incoherents' | 'valeur_illisible' | 'double_dans_source'
+  colonne: number | null
+  entete: string | null
+  ligne: number | null
+  champ: string | null
+  brut: string | null
+  /** Type d'objet des lignes (problème d'identité), nul pour une colonne : pour dire « quelle initiative ? ». */
+  type: string | null
+  choix: readonly ChoixQuestionApi[]
+  /** La clé retenue ; nulle tant que la question attend. */
+  reponse: string | null
+}
+/** Réponse cliquée à une question directe : `choix` est une clé de `QuestionTableauApi.choix`. Part avec `POST chat/messages` (champ `reponseQuestion`). */
+export type ReponseQuestionApi = { lecture: string; question: string; choix: string }
+
+/** D'où vient la masse : un segment (L4) ou un tableau lu par le serveur (L5). */
+export type OrigineMasseApi =
+  | { genre: 'segment'; segment: SegmentMasseApi; consigne: readonly ConsigneChampApi[] }
+  | { genre: 'source'; source: SourceMasseApi }
 
 export type RaisonLigneMasseApi =
   | 'non_autorise' | 'pas_sur_cet_objet' | 'statut_final' | 'etat_incompatible' | 'exercice_clos' | 'champ_non_modifiable' | 'transition_interdite'
@@ -209,7 +294,7 @@ export type MasseVueApi = {
   /** L'arrêt a été demandé (`arreterMasse`) : l'application s'arrête à la fin du paquet en cours. */
   arretDemande: boolean
   /** Gestes servis : `arreter` permis seulement quand la proposition est `en_cours` et que l'arrêt n'est pas déjà demandé ; `reprendre` quand le serveur accepterait « Reprendre » (interrompue ou arrêtée reprenable, ou orpheline). Le front ne les déduit pas. */
-  gestes: { arreter: boolean; reprendre: boolean }
+  gestes: { arreter: boolean; reprendre: boolean; /** Le fichier d'arbitrage est prêt (`GET chat/conversations/:id/propositions/:p/arbitrage.xlsx`) ; jamais vrai pour un segment. */ telecharger: boolean }
   lignes: readonly LigneMasseApi[]
   pages: number
   effectifs: EffectifsMasseApi
@@ -254,6 +339,8 @@ export type ConversationVueApi = {
   fichiers: readonly FichierVueApi[]
   propositions: readonly PropositionVueApi[]
   correspondances: readonly CorrespondanceVueApi[]
+  /** Questions directes en attente et réglées (UX-E13-L5), avec la lecture qui les porte ; un bloc `question_tableau` du fil y renvoie. */
+  questions: readonly QuestionTableauApi[]
 }
 export type ResumeConversationApi = { id: string; titre: string; modifieLe: string; messages: number }
 export type EtatChatApi = { actif: boolean; limites: { messageCaracteres: number; messagesUtilisateur: number; fichiers: number; conversations: number } }
@@ -267,6 +354,8 @@ export type EvenementFlux =
   | { type: 'proposition'; proposition: string }
   | { type: 'resultat'; proposition: string }
   | { type: 'correspondance'; correspondance: string }
+  /** Une question directe a été posée sur un tableau (UX-E13-L5) : le bloc est rangé, le tour s'arrête. */
+  | { type: 'question_tableau'; lecture: string; question: string }
   | { type: 'action'; code: 'ouvrir_qualification'; objet: string }
   | { type: 'fin'; degrade: boolean }
   /** `parametres` : les nombres ou textes que le message de l'erreur cite (ex. `segment_trop_grand { nombre, plafond }`), servis par le serveur. */
@@ -325,6 +414,8 @@ export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
       return estChaine(e['proposition']) ? { type: 'resultat', proposition: e['proposition'] } : undefined
     case 'correspondance':
       return estChaine(e['correspondance']) ? { type: 'correspondance', correspondance: e['correspondance'] } : undefined
+    case 'question_tableau':
+      return estChaine(e['lecture']) && estChaine(e['question']) ? { type: 'question_tableau', lecture: e['lecture'], question: e['question'] } : undefined
     case 'fin':
       return { type: 'fin', degrade: e['degrade'] === true }
     case 'erreur': {

@@ -3,11 +3,13 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CarteCreation from '~/components/chat/CarteCreation.vue'
 import CarteMasse from '~/components/chat/CarteMasse.vue'
+import CarteQuestionTableau from '~/components/chat/CarteQuestionTableau.vue'
 import CarteCorrespondance from '~/components/chat/CarteCorrespondance.vue'
 import CarteModification from '~/components/chat/CarteModification.vue'
 import ResultatSaisie from '~/components/chat/ResultatSaisie.vue'
 import { lienFiche } from '~/utils/ids'
-import type { CorrespondanceVueApi, PropositionVueApi } from '~/utils/chat'
+import type { CorrespondanceVueApi, PropositionVueApi, QuestionTableauApi } from '~/utils/chat'
+import { questionDuBloc } from '~/utils/source-tableau'
 
 /**
  * Le fil de la conversation : messages, cartes (question, synthèse d'une création, modification proposée, mise à jour en masse, résultat d'une saisie), attente et
@@ -21,6 +23,10 @@ const journal = ref<HTMLElement | null>(null)
 const SUGGESTIONS = ['adr', 'initiatives', 'time'] as const
 const propositionDe = (id: string): PropositionVueApi[] => chat.courante.value?.propositions.filter((p) => p.id === id) ?? []
 const correspondanceDe = (id: string): CorrespondanceVueApi[] => chat.courante.value?.correspondances.filter((x) => x.id === id) ?? []
+const questionDe = (lecture: string, id: string): QuestionTableauApi[] => {
+  const q = questionDuBloc(chat.courante.value?.questions ?? [], lecture, id)
+  return q === undefined ? [] : [q]
+}
 const dernier = computed(() => chat.messages.value.length - 1)
 
 const defiler = async (): Promise<void> => {
@@ -102,6 +108,15 @@ defineExpose({ journal })
                 :correspondance="x"
                 :desactive="chat.enCours.value || props.nonConfigure"
                 @choisir="(choix, texte) => chat.repondre(x.id, choix, texte)"
+              />
+            </template>
+            <template v-else-if="b.type === 'question_tableau'">
+              <CarteQuestionTableau
+                v-for="q in questionDe(b.lecture, b.question)"
+                :key="q.id"
+                :question="q"
+                :desactive="chat.enCours.value || props.nonConfigure"
+                @choisir="(cle, texte) => chat.repondreQuestion({ lecture: q.lecture, question: q.id, choix: cle }, texte)"
               />
             </template>
             <template v-else>

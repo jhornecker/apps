@@ -1,3 +1,4 @@
+import { masquerTableau } from './tableau/texte.ts'
 import type { Conversation, DateIso, FichierChat, MessageChat } from '@cadre/domaine'
 import type { DonneeAssistant } from '../ports/assistant.ts'
 import type { MessageModele } from '../ports/conversation.ts'
@@ -19,9 +20,16 @@ export const estimerJetons = (caracteres: number): number => Math.ceil(caractere
 const MARQUE_TRONQUE = '\n[… texte tronqué]'
 const coupe = (s: string, max: number): string => (s.length > max ? `${s.slice(0, Math.max(0, max - MARQUE_TRONQUE.length))}${MARQUE_TRONQUE}` : s)
 
-/** Un fichier déposé : `[repere] texte` par passage, plafonné. Le contenu est une donnée non fiable, délimitée par l'appelant. */
-export const texteFichier = (f: FichierChat, max: number): string =>
-  coupe(f.passages.map((p) => `[${p.repere}] ${p.texte}`).join('\n\n'), max)
+/**
+ * Un fichier déposé : `[repere] texte` par passage, plafonné. Le contenu est une donnée non fiable, délimitée par l'appelant.
+ * Un document texte (txt, md, docx…) qui contient un **tableau** (un grand collage déposé comme fichier) n'est jamais envoyé en clair (A9) : le modèle reçoit le texte sans
+ * ses lignes de tableau, remplacées par un repère, et une phrase du code qui dit comment le lire. Le tableau se lit par l'outil, jamais par le modèle.
+ */
+export const texteFichier = (f: FichierChat, max: number): string => {
+  const masque = masquerTableau(f.passages.map((p) => p.texte).join('\n\n'))
+  if (masque === null) return coupe(f.passages.map((p) => `[${p.repere}] ${p.texte}`).join('\n\n'), max)
+  return coupe(`[tableau lu par Cadre, non transmis à l'assistant : outil preparer_masse_source avec source { genre: "document", fichier: "${f.id}" }]\n${masque}`, max)
+}
 
 /** Message de résultat d'outil tel que le modèle le voit : dans un bloc de données délimité. */
 export const resultatDelimite = (nom: string, contenu: string): string => delimiter([{ nom: `resultat_${nom}`, contenu }])
@@ -31,6 +39,12 @@ const OMIS = '[résultat ancien omis]'
 /** Une masse en une ligne pour le modèle : des **comptes** seulement (jamais un identifiant, un titre ou une valeur de ligne) ; l'issue après le « oui » (le bilan). */
 const resumeMasse = (m: NonNullable<Conversation['propositions'][number]['masse']>): string => {
   const c = m.comptes
+  if (m.origine.genre === 'source') {
+    // Des comptes seulement : jamais une ligne, un titre ni une valeur du tableau.
+    const k = m.origine.source.comptes
+    const fin = m.bilan === null ? '' : ` ; appliquées : ${String(m.bilan.appliquees)}, en conflit : ${String(m.bilan.conflits)}, en échec : ${String(m.bilan.echecs)}, non tentées : ${String(m.bilan.nonTentees)}`
+    return `mise à jour depuis un tableau de ${String(k.lues)} lignes : ${String(k.sures)} sûres, ${String(k.problemes)} à décider, ${String(k.sansCorrespondance)} sans correspondance, ${String(k.nonModifiables)} non modifiables, ${String(k.inchangees)} inchangées${fin}`
+  }
   const apercu = `mise à jour en masse de ${String(c.lignes)} lignes : ${String(c.modifiees)} modifiées, ${String(c.inchangees)} inchangées, ${String(c.refusees)} refusées`
   const b = m.bilan
   return b === null ? apercu : `${apercu} ; appliquées : ${String(b.appliquees)}, en conflit : ${String(b.conflits)}, en échec : ${String(b.echecs)}, non tentées : ${String(b.nonTentees)}`
@@ -59,7 +73,7 @@ const tailleMessage = (m: MessageChat): number => {
 }
 
 const versModele = (m: MessageChat, resultatsOmis: boolean, budgetResultat?: Set<string>): MessageModele => {
-  if (m.role === 'utilisateur') return { role: 'utilisateur', contenu: m.texte }
+  if (m.role === 'utilisateur') return { role: 'utilisateur', contenu: masquerTableau(m.texte) ?? m.texte }
   if (m.role === 'assistant') return { role: 'assistant', contenu: m.texte, appels: m.appels.map((a) => ({ id: a.id, nom: a.nom, entree: a.entree })) }
   return {
           role: 'outils',
@@ -105,7 +119,7 @@ export const construireContexte = (entree: {
   const parFichier = c.fichiers.length === 0 ? 0 : Math.min(LIMITES_CHAT.fichierContexte, Math.floor((budgetCaracteres * LIMITES_CHAT.partFichiers) / c.fichiers.length))
   const blocsFichiers: DonneeAssistant[] = c.fichiers.map((f, i) => ({ nom: `fichier_${String(i + 1)}`, contenu: `${f.id} · ${f.nom}\n${texteFichier(f, parFichier)}` }))
 
-  const correspondances = resumeCorrespondances(c)
+  const correspondances = resumeCorrespondances(c, masquerTableau)
   const lectures = resumeLectures(c)
   const parEchange = echanges(c.messages)
   const blocPage: DonneeAssistant[] = entree.page === undefined || entree.page === null ? [] : [{ nom: 'page', contenu: entree.page }]

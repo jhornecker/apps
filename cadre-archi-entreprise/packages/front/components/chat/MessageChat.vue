@@ -36,11 +36,18 @@ const libelleOutils = computed(() => outils.value.map((o) => t(`chat.outils.${o}
         </p>
         <slot name="blocs" />
       </template>
-      <TexteAvecIds
-        v-else
-        class="brut"
-        :texte="message.texte"
-      />
+      <template v-else>
+        <TexteAvecIds
+          class="brut"
+          :texte="message.texte"
+        />
+        <p
+          v-if="message.tableauMasque"
+          class="masque"
+        >
+          {{ t('chat.saisie_tableau_masque') }}
+        </p>
+      </template>
     </div>
     <p
       v-if="outils.length > 0"
@@ -63,6 +70,7 @@ const libelleOutils = computed(() => outils.value.map((o) => t(`chat.outils.${o}
 .bulle :deep(.markdown > :last-child) { margin-bottom: 0; }
 .bulle :deep(table) { display: block; overflow-x: auto; max-width: 100%; }
 .bulle :deep(a) { white-space: nowrap; }
+.masque { margin: 0.35rem 0 0; font-size: 0.75rem; color: var(--texte-secondaire); }
 .coupee { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .consulte { margin: 0; font-size: 0.75rem; color: var(--texte-secondaire); }
 </style>

@@ -112,12 +112,14 @@ import { creerConversation, envoyerMessage, supprimerConversation, type Confirme
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
 import { arreterMasse, confirmerMasse, reprendreMasse } from './commandes/chat-masse.ts'
 import { lireLignesMasse } from './requetes/chat.ts'
+import { telechargerArbitrage } from './requetes/chat-arbitrage.ts'
 import { annulerProposition, confirmerModification, confirmerProposition, modifierProposition } from './commandes/chat-proposition.ts'
 import { tracerSaisie, type TraceSaisie } from './chat/modification/trace.ts'
 import type { CasPrealables } from './chat/modification/cas-saisie.ts'
 import { OUTILS_CREATION } from './chat/outils-creation.ts'
 import { OUTILS_SOURCE } from './chat/source/outil-remplir.ts'
 import { OUTILS_MASSE } from './chat/outils-masse.ts'
+import { OUTILS_MASSE_SOURCE } from './chat/outils-masse-source.ts'
 import { OUTILS_MODIFICATION } from './chat/outils-modification.ts'
 import { lireConversation, lireEtatChat, listerConversations } from './requetes/chat.ts'
 import { consulterConnaissance } from './requetes/connaissance.ts'
@@ -197,7 +199,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerConversations: listerConversations(deps),
     lireConversation: lireConversation(deps),
     supprimerConversation: supprimerConversation(deps),
-    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...OUTILS_SOURCE, ...OUTILS_MASSE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...OUTILS_SOURCE, ...OUTILS_MASSE, ...OUTILS_MASSE_SOURCE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
     deposerFichierChat: deposerFichierChat(deps),
     confirmerProposition: confirmerCreation,
     confirmerModification: confirmerEdition,
@@ -205,6 +207,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     reprendreMasse: reprendreMasse(deps, casTraces),
     arreterMasse: arreterMasse(deps),
     lireLignesMasse: lireLignesMasse(deps),
+    telechargerArbitrage: telechargerArbitrage(deps),
     annulerProposition: annulerProposition(deps),
     modifierProposition: modifierProposition(deps),
   }

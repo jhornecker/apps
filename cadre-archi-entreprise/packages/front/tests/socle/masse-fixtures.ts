@@ -64,7 +64,8 @@ export const enAttente: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -434,7 +435,8 @@ export const avecAlertePlafond: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -798,7 +800,8 @@ export const executee: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -1204,7 +1207,8 @@ export const porteur: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -1564,7 +1568,8 @@ export const pourcentage: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -1920,7 +1925,8 @@ export const decalage: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -2091,7 +2097,8 @@ export const grande: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -5715,7 +5722,8 @@ export const enCours: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": true,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -8250,7 +8258,8 @@ export const interrompue: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": true
+      "reprendre": true,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -11009,7 +11018,8 @@ export const arretee: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": true
+      "reprendre": true,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -13758,7 +13768,8 @@ export const arretDemandee: PropositionVueApi = {
     "arretDemande": true,
     "gestes": {
       "arreter": false,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -16283,7 +16294,8 @@ export const orpheline: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": true
+      "reprendre": true,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -18809,7 +18821,8 @@ export const annulee: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -19151,7 +19164,8 @@ export const expiree: PropositionVueApi = {
     "arretDemande": false,
     "gestes": {
       "arreter": false,
-      "reprendre": false
+      "reprendre": false,
+      "telecharger": false
     },
     "lignes": [
       {
@@ -19504,7 +19518,8 @@ export const conversationMasse: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-12-08T10:00:00.000Z",
       "texte": "Passe toutes les priorités du portefeuille Digital à P2.",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -19523,7 +19538,8 @@ export const conversationMasse: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-12-08T10:00:00.000Z",
       "texte": "oui",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -19607,7 +19623,8 @@ export const conversationMasse: ConversationVueApi = {
         "arretDemande": false,
         "gestes": {
           "arreter": false,
-          "reprendre": false
+          "reprendre": false,
+          "telecharger": false
         },
         "lignes": [
           {
@@ -19950,7 +19967,8 @@ export const conversationMasse: ConversationVueApi = {
       "modification": null
     }
   ],
-  "correspondances": []
+  "correspondances": [],
+  "questions": []
 }
 
 /** Ce que les fixtures émettent : chaque code doit avoir son texte (états, raisons, motifs, statuts de ligne, règles, signaux, erreurs). */

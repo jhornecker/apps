@@ -8,7 +8,8 @@ import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useLignesMasse, type FiltreLignes } from '~/composables/useLignesMasse'
 import type { LigneMasseApi, PropositionVueApi } from '~/utils/chat'
-import { choixFiltre, pastilleLigne, phaseMasse } from '~/utils/masse'
+import { choixFiltre, pastilleLigne, phaseMasse, segmentDeMasse } from '~/utils/masse'
+import { champsDeSource, sourceDeMasse } from '~/utils/source-tableau'
 import { libelleChampSaisie, type FormateurSaisie } from '~/utils/saisie'
 
 /**
@@ -22,9 +23,11 @@ const { t, te, n, d } = useI18n()
 const { libelle } = useParametrage()
 const f = computed<FormateurSaisie>(() => ({ t: (c, p) => t(c, p ?? {}), te, n, d, portefeuille: libelle }))
 const m = computed(() => props.proposition.masse)
-const type = computed(() => m.value?.origine.segment.type ?? '')
+const segment = computed(() => (m.value === null ? null : segmentDeMasse(m.value)))
+const source = computed(() => (m.value === null ? null : sourceDeMasse(m.value)))
+const type = computed(() => segment.value?.segment.type ?? source.value?.type ?? '')
 const phase = computed(() => phaseMasse(props.proposition))
-const champs = computed(() => (m.value?.origine.consigne ?? []).map((c) => c.champ))
+const champs = computed(() => (source.value === null ? (segment.value?.consigne ?? []).map((c) => c.champ) : champsDeSource(source.value)))
 
 const sel = useLignesMasse({
   conversation: () => props.conversation,

@@ -267,7 +267,7 @@ describe('données des tests front de L4 (mise à jour en masse par segment)', (
       exporter('MOTIFS_EMIS', 'readonly string[]', unique(lignesToutes.flatMap((l) => (l.motif === null ? [] : [l.motif])))),
       exporter('ISSUES_EMISES', 'readonly string[]', unique(lignesToutes.map((l) => l.issue))),
       exporter('BILANS_LIGNE_EMIS', 'readonly string[]', unique(lignesToutes.flatMap((l) => (l.bilan === null ? [] : [l.bilan.statut])))),
-      exporter('REGLES_EMISES', 'readonly string[]', unique(toutes.flatMap((x) => (x.masse?.origine.consigne ?? []).map((c) => c.regle.genre)))),
+      exporter('REGLES_EMISES', 'readonly string[]', unique(toutes.flatMap((x) => (x.masse?.origine.genre === 'segment' ? x.masse.origine.consigne : []).map((c) => c.regle.genre)))),
       exporter('SIGNAUX_EMIS', 'readonly string[]', unique(toutes.flatMap(signauxDe))),
       exporter('ERREURS_EMISES', 'readonly string[]', unique(toutes.flatMap((x) => (x.erreur === null ? [] : [x.erreur.code])))),
     ].join('\n')

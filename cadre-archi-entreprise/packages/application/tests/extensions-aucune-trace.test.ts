@@ -172,6 +172,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   listerConversations: 'conversations de l\'utilisateur : le chat masque lui-même les sorties d\'outils (registre)',
   lireConversation: 'idem listerConversations',
   lireLignesMasse: 'lignes d\'une masse de conversation (UX-E13-L4) : titres et valeurs lus à l\'aperçu, rangés dans la conversation ; aucune donnée des extensions',
+  telechargerArbitrage: 'fichier d\'arbitrage (octets xlsx) de la conversation de l\'utilisateur (UX-E13-L5) : non JSON ; lignes à problème de la masse seulement',
   telechargerPieceJointe: 'octets d\'un fichier joint : aucun objet JSON',
   exporterReferentiel: 'archive d\'export (octets) via un port d\'export : non JSON',
   exporterRoadmap: 'classeur xlsx (octets) : non JSON ; ses données viennent de lireRoadmapVues, couvert',

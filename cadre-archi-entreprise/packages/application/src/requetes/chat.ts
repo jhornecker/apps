@@ -1,4 +1,4 @@
-import { ConvId, err, IdProposition, LIGNES_PAGE_MASSE, ok, type BlocChat, type CorrespondanceValeur, type CreationProposee, type FichierChat, type Instant, type LigneMasse, type MasseProposee, type ModificationProposee, type Proposition, type Result, type ResumeConversation } from '@cadre/domaine'
+import { ConvId, err, IdProposition, LIGNES_PAGE_MASSE, ok, type BlocChat, type CorrespondanceValeur, type CreationProposee, type FichierChat, type Instant, type LigneMasse, type MasseProposee, type ModificationProposee, type OrigineMasse, type OrigineMasseVue, type Proposition, type QuestionTableauVue, type Result, type ResumeConversation } from '@cadre/domaine'
 import { z } from 'zod'
 import { LIMITES_CHAT, SEUIL_RESUME_MASSE } from '../chat/limites.ts'
 import { tourEnCours } from '../commandes/chat.ts'
@@ -40,7 +40,7 @@ export const listerConversations =
 
 /** Message tel que le client l'affiche : ni arguments d'appel ni résultats d'outils, seulement le nom des outils consultés. */
 export type MessageVue =
-  | { readonly role: 'utilisateur'; readonly date: Instant; readonly texte: string; readonly fichiers: readonly string[] }
+  | { readonly role: 'utilisateur'; readonly date: Instant; readonly texte: string; readonly fichiers: readonly string[]; /** UX-E13-L5 (A9) : le message porte un tableau collé, lu par le code et **non transmis au modèle** (mention « tableau lu par Cadre, non transmis à l'assistant »). */ readonly tableauMasque: boolean }
   | { readonly role: 'assistant'; readonly date: Instant; readonly texte: string; readonly outils: readonly string[]; readonly blocs: readonly BlocChat[]; readonly coupee: boolean }
 
 /** Modification telle que le client la lit : sans l'empreinte ni les changements normalisés (ce que la confirmation rejoue reste au serveur). */
@@ -94,9 +94,11 @@ export const vueLigneMasse = (l: LigneMasse): LigneMasseVue => ({
  * Masse telle que le client la lit : la **première page** (100 lignes, dans l'ordre servi), le nombre de pages et les effectifs par classe ; le reste par
  * `lireLignesMasse`. Ni empreintes ni `cibles`.
  */
-export type MasseVue = Omit<MasseProposee, 'lignes' | 'progresLe'> & {
+export type MasseVue = Omit<MasseProposee, 'lignes' | 'progresLe' | 'origine'> & {
+  /** UX-E13-L5 : pour une source, **sans** les lignes à arbitrer (`aProbleme` reste au serveur : fichier d'arbitrage et redépôt). */
+  readonly origine: OrigineMasseVue
   /** Gestes servis (le client ne les déduit pas de l'état) : `arreter` seulement quand l'application tourne et que l'arrêt n'est pas déjà demandé ; `reprendre` quand `reprendreMasse` serait accepté (même décision, `masseReprenable` : interrompue ou arrêtée reprenable, ou orpheline). */
-  readonly gestes: { readonly arreter: boolean; readonly reprendre: boolean }
+  readonly gestes: { readonly arreter: boolean; readonly reprendre: boolean; /** UX-E13-L5 : le fichier d'arbitrage est prêt à télécharger (`arbitrage = fichier` et au moins une ligne à arbitrer) ; jamais vrai pour un segment. */ readonly telecharger: boolean }
   readonly lignes: readonly LigneMasseVue[]
   readonly pages: number
   readonly effectifs: EffectifsMasse
@@ -123,9 +125,21 @@ export const pageLignesMasse = (m: Pick<MasseProposee, 'lignes'>, page: number, 
   return { page, pages: Math.max(1, Math.ceil(servies.length / LIGNES_PAGE_MASSE)), total: servies.length, lignes: servies.slice(debut, debut + LIGNES_PAGE_MASSE).map(vueLigneMasse) }
 }
 
+/** L'origine rendue au client : la source **sans** `aProbleme` (le seul endroit où une ligne à arbitrer pourrait sortir). */
+export const vueOrigineMasse = (o: OrigineMasse): OrigineMasseVue => {
+  if (o.genre === 'segment') return o
+  const { aProbleme, ...source } = o.source
+  void aProbleme
+  return { genre: 'source', source }
+}
+
+/** Le fichier d'arbitrage est téléchargeable : un arbitrage par fichier, tant que la proposition n'est ni annulée ni expirée (le fichier se lit avant ou après le « oui », § 3). */
+export const fichierDisponible = (m: MasseProposee, statut: Proposition['statut']): boolean =>
+  m.origine.genre === 'source' && m.origine.source.arbitrage === 'fichier' && m.origine.source.aProbleme.length > 0 && statut !== 'annulee' && statut !== 'remplacee' && statut !== 'expiree'
+
 export const vueMasse = (m: MasseProposee, statut: Proposition['statut'], reprenable: boolean): MasseVue => {
   const { lignes, pages } = pageLignesMasse(m, 1)
-  return { origine: m.origine, comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, arretDemande: m.arretDemande, gestes: { arreter: statut === 'en_cours' && !m.arretDemande && !reprenable, reprendre: reprenable }, lignes, pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
+  return { origine: vueOrigineMasse(m.origine), comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, arretDemande: m.arretDemande, gestes: { arreter: statut === 'en_cours' && !m.arretDemande && !reprenable, reprendre: reprenable, telecharger: fichierDisponible(m, statut) }, lignes, pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
 }
 
 /**
@@ -153,6 +167,8 @@ export type ConversationVue = {
   readonly propositions: readonly PropositionVue[]
   /** Questions de valeur inconnue et choix retenus (UX-E13-L2). */
   readonly correspondances: readonly CorrespondanceValeur[]
+  /** Questions directes posées par le code sur les tableaux lus (UX-E13-L5), avec leur lecture ; jamais un profil ni une cellule. */
+  readonly questions: readonly QuestionTableauVue[]
 }
 
 /** Proposition telle que le client l'affiche : sans les objets bruts ; le jeton n'est rendu que tant qu'elle peut être confirmée. */
@@ -174,7 +190,7 @@ export const lireConversation =
     if (c === undefined) return err({ code: 'objet_introuvable', id: entree.id })
     const messages: MessageVue[] = []
     for (const m of c.messages) {
-      if (m.role === 'utilisateur') messages.push({ role: 'utilisateur', date: m.date, texte: m.texte, fichiers: m.fichiers })
+      if (m.role === 'utilisateur') messages.push({ role: 'utilisateur', date: m.date, texte: m.texte, fichiers: m.fichiers, tableauMasque: m.tableau !== null })
       else if (m.role === 'assistant') messages.push({ role: 'assistant', date: m.date, texte: m.texte, outils: [...new Set(m.appels.map((a) => a.nom))], blocs: m.blocs, coupee: m.coupee })
     }
     return ok({
@@ -183,6 +199,7 @@ export const lireConversation =
       // Le jeton n'est rendu qu'à son propriétaire et seulement tant que la proposition peut encore être confirmée.
       propositions: c.propositions.map((p) => vueProposition(p, deps.horloge.maintenant())),
       correspondances: c.correspondances,
+      questions: c.tableaux.flatMap((t) => t.questions.map((q) => ({ ...q, lecture: t.id }))),
     })
   }
 

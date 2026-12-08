@@ -168,10 +168,10 @@ describe('gestes.reprendre : servi par la vue, même décision que reprendreMass
 
   it('en cours : faux à 4 min 59 s sans progrès, vrai à 5 min, et la reprise est acceptée exactement quand le geste est servi ; « Arrêter » n\'est plus servi sur une orpheline', async () => {
     const juste = await orphelineDe(MASSE_SANS_PROGRES_MIN * 60 - 1)
-    expect(await geste(juste.e, juste.r.id)).toEqual({ arreter: true, reprendre: false })
+    expect(await geste(juste.e, juste.r.id)).toEqual({ arreter: true, reprendre: false, telecharger: false })
     expect(await accord(juste.e, juste.r.id)).toBe(false)
     const auDelai = await orphelineDe(MASSE_SANS_PROGRES_MIN * 60)
-    expect(await geste(auDelai.e, auDelai.r.id)).toEqual({ arreter: false, reprendre: true })
+    expect(await geste(auDelai.e, auDelai.r.id)).toEqual({ arreter: false, reprendre: true, telecharger: false })
     expect(await accord(auDelai.e, auDelai.r.id)).toBe(true)
   })
 
@@ -191,7 +191,7 @@ describe('gestes.reprendre : servi par la vue, même décision que reprendreMass
       e.m.horloge.avancer()
       const maintenant = e.m.horloge.maintenant()
       await poserEtat(e, r.id, (p) => ({ ...p, statut: 'echec', erreur: { code }, expireLe: new Date(Date.parse(maintenant) + 30 * 60_000).toISOString() }))
-      expect(await geste(e, r.id)).toEqual({ arreter: false, reprendre: true })
+      expect(await geste(e, r.id)).toEqual({ arreter: false, reprendre: true, telecharger: false })
       e.m.horloge.avancer(30 * 60 - 1)
       expect((await geste(e, r.id))?.reprendre).toBe(true)
       e.m.horloge.avancer(1)
@@ -203,7 +203,7 @@ describe('gestes.reprendre : servi par la vue, même décision que reprendreMass
     const r = await proposer(e)
     e.m.horloge.avancer()
     await confirmer(e, r.id, r.jeton)
-    expect(await geste(e, r.id)).toEqual({ arreter: false, reprendre: false })
+    expect(await geste(e, r.id)).toEqual({ arreter: false, reprendre: false, telecharger: false })
   })
 
   it('un échec d\'une autre cause n\'est pas reprenable', async () => {

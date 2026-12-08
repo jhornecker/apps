@@ -278,6 +278,12 @@ export const PERMISSIONS = {
   /** `arreterMasse` : le propriétaire de la conversation demande l'arrêt de l'application en cours (comme `reprendreMasse`). */
   arreterMasse: SAUF_LECTEUR,
   lireLignesMasse: TOUS,
+  /**
+   * UX-E13-L5 : mise à jour en masse depuis un tableau (outil `preparer_masse_source`) : même droit que `proposerMasse` ; le droit de chaque champ est revérifié ligne par
+   * ligne par les commandes. `telechargerArbitrage` : le fichier d'arbitrage de **sa propre** conversation seulement (`objet_introuvable` sinon, comme `lireLignesMasse`).
+   */
+  preparerMasseSource: SAUF_LECTEUR,
+  telechargerArbitrage: TOUS,
   // Collecte en masse par l'assistant (UX-E11-F01) : aperçu et application d'un classeur, architecte seulement
   importerCollecte: ARCHITECTE,
   // Notifications : réglages et envoi à l'architecte ; le choix personnel est ouvert à tout rôle reconnu

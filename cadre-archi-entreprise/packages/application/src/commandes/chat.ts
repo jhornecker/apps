@@ -5,6 +5,7 @@ import { blocPage, pageCourante, revaliderContexte, type ContextePageEntree } fr
 import { resumeTypesCreables } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { LIMITES_CHAT } from '../chat/limites.ts'
+import type { ReponseQuestion } from '../chat/tableau/schemas.ts'
 import { correspondancePosee, retenirReponse, reponseTapee, type ReponseCorrespondance } from '../chat/correspondance.ts'
 import { carteModele, decrireModele, lireParametre, visibiliteModele } from '../chat/modele/decrire-modele.ts'
 import { libelleValeur } from '../chat/modele/libelles-modele.ts'
@@ -13,6 +14,7 @@ import type { OutilChat, SortieOutilChat } from '../chat/outils-chat.ts'
 import type { ResultatOutilModele } from '../ports/conversation.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
+import { tableauDepuisTexte } from '../chat/tableau/texte.ts'
 import { ouvreDegrade, suffixeHttp } from './appel-assistant.ts'
 import { appelerTour } from './appel-conversation.ts'
 import { validation, type ErreurCommande } from './commun.ts'
@@ -23,6 +25,9 @@ export type { DepsChat } from '../chat/deps.ts'
 const indisponible = (): ErreurCommande => validation('chat', 'non_configure')
 
 const cleVerrou = (id: string): string => `chat:${id}`
+
+/** Un message qui porte un tableau est marqué (`tableau` non nul) : il est masqué dans la copie du modèle (A9) et le client affiche « non transmis à l'assistant ». La lecture (`TAB-n`) n'existe pas encore : `TAB-0` dit seulement « un tableau collé ». */
+const TABLEAU_COLLE = 'TAB-0'
 
 /** Relit la conversation sous le verrou de conversation, applique `f`, écrit : aucune écriture ne se perd entre le tour en cours, un dépôt ou une confirmation. */
 export const majConversation = async (
@@ -90,6 +95,8 @@ export type EvenementChat =
   | { readonly type: 'correspondance'; readonly correspondance: string }
   /** Un geste proposé par le code (UX-E13-L3) : `ouvrir_qualification` sur l'initiative `objet`. */
   | { readonly type: 'action'; readonly code: CodeActionChat; readonly objet: string }
+  /** Une question directe a été posée sur un tableau (UX-E13-L5) : `question` est un `QST-n` de `ConversationVue.questions`, le bloc est rangé, le tour s'arrête. */
+  | { readonly type: 'question_tableau'; readonly lecture: string; readonly question: string }
   | { readonly type: 'fin'; readonly degrade: boolean }
   /** `parametres` : paramètres du texte de l'erreur (ex. `segment_trop_grand { nombre, plafond }`), absents le plus souvent. */
   | { readonly type: 'erreur'; readonly code: string; readonly parametres?: Readonly<Record<string, string | number>> }
@@ -156,7 +163,7 @@ const erreurOutil = (code: string): SortieOutilChat => ({ contenu: JSON.stringif
  */
 export const envoyerMessage =
   (deps: DepsChat, ressources: RessourcesChat) =>
-  async (entree: { conversation: string; texte: string; contexte?: ContextePageEntree | undefined; reponse?: ReponseCorrespondance | undefined }): Promise<Result<TourPret, ErreurCommande>> => {
+  async (entree: { conversation: string; texte: string; contexte?: ContextePageEntree | undefined; reponse?: ReponseCorrespondance | undefined; reponseQuestion?: ReponseQuestion | undefined }): Promise<Result<TourPret, ErreurCommande>> => {
     const acces = autoriser(deps, 'envoyerMessage', entree.conversation)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur
@@ -167,6 +174,9 @@ export const envoyerMessage =
     const texte = entree.texte.trim()
     if (texte === '') return err(validation('texte', 'vide'))
     if (texte.length > LIMITES_CHAT.messageCaracteres) return err(validation('texte', 'trop_long'))
+    // UX-E13-L5 : la réponse à une question de tableau (`reponseQuestion`) est exclusive de la réponse de correspondance (`reponse`). Elle est
+    // retenue avec le message, sous le verrou (comme `retenirReponse`), et toute clé qui n'est pas un choix de la question est refusée (`choix_invalide`).
+    if (entree.reponseQuestion !== undefined && entree.reponse !== undefined) return err(validation('reponseQuestion', 'reponse_exclusive'))
     const lue = await depot.lire(utilisateur.id, id.data)
     if (lue === undefined) return err({ code: 'objet_introuvable', id: entree.conversation })
 
@@ -195,9 +205,20 @@ export const envoyerMessage =
           retenue = { famille: r.valeur.famille, statut: r.valeur.statut }
         } else if (cliquee) return r
       }
+      // UX-E13-L5 : la réponse à une question de tableau est une **clé** posée par le code ; retenue sous le verrou, une seule fois.
+      let tableaux = c.tableaux
+      if (entree.reponseQuestion !== undefined) {
+        const { lecture, question, choix } = entree.reponseQuestion
+        const t = c.tableaux.find((x) => x.id === lecture)
+        const q = t?.questions.find((x) => x.id === question)
+        if (t === undefined || q === undefined) return err(validation('reponseQuestion', 'question_inconnue'))
+        if (q.reponse !== null) return err(validation('reponseQuestion', 'deja_repondue'))
+        if (!q.choix.some((x) => x.cle === choix)) return err(validation('reponseQuestion', 'choix_invalide'))
+        tableaux = c.tableaux.map((x) => (x.id === t.id ? { ...x, questions: x.questions.map((y) => (y.id === q.id ? { ...y, reponse: choix } : y)) } : x))
+      }
       return ok({
-        ...c, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre, correspondances,
-        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte }],
+        ...c, tableaux, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre, correspondances,
+        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte, tableau: tableauDepuisTexte(texte) === null ? null : TABLEAU_COLLE }],
       })
     })
     if (!posee.ok) return posee
@@ -212,6 +233,8 @@ export const envoyerMessage =
             // Le client est parti : le tour continue, son résultat est enregistré.
           }
         }
+        // Réponse cliquée à une question de tableau : le code relance lui-même la préparation (aucun appel au modèle).
+        if (entree.reponseQuestion !== undefined) return relancerTableau(deps, ressources, utilisateur, posee.valeur, entree.reponseQuestion.lecture, dire)
         // Un mot qui répond à la question posée n'est pas un « oui » à une proposition.
         const aConfirmer = ressources.confirmer !== undefined && retenue === undefined && estAcquiescement(texte) ? propositionAConfirmer(posee.valeur) : undefined
         if (aConfirmer !== undefined && ressources.confirmer !== undefined) return confirmerParLeCode(deps, ressources.confirmer, utilisateur, posee.valeur, aConfirmer, dire)
@@ -244,10 +267,43 @@ const confirmerParLeCode = async (
   return { degrade: false }
 }
 
+/** Relance `preparer_masse_source` sur la lecture dont une question vient d'être répondue : même calcul, réponses retenues, sans modèle. */
+const relancerTableau = async (
+  deps: DepsChat, ressources: RessourcesChat, utilisateur: { id: string; roles: readonly Role[] }, conv: Conversation, lecture: string, dire: Emetteur,
+): Promise<{ degrade: boolean }> => {
+  dire({ type: 'debut', conversation: conv.id })
+  try {
+    const outil = (ressources.extras ?? []).find((o) => o.nom === 'preparer_masse_source' && PERMISSIONS[o.action].some((r) => utilisateur.roles.includes(r)))
+    if (outil === undefined) {
+      dire({ type: 'erreur', code: 'outil_indisponible' })
+      return { degrade: false }
+    }
+    const sortie = await outil.executer({ deps, utilisateur: utilisateur as never, conversation: conv, donneesLues: conv.fichiers.length > 0 }, { source: { genre: 'texte_colle', message: 0 }, lecture })
+    const date = deps.horloge.maintenant()
+    const blocs = sortie.blocs ?? []
+    await majConversation(deps, utilisateur.id, conv.id, (c) => ok({
+      ...(sortie.transformer === undefined ? c : sortie.transformer(c)),
+      messages: [...(sortie.transformer === undefined ? c : sortie.transformer(c)).messages, { role: 'assistant', date, texte: '', appels: [], blocs: [...blocs], coupee: false }],
+    }))
+    for (const b of blocs) dire(evenementDeBloc(b))
+    if (sortie.erreur) {
+      const code = (JSON.parse(sortie.contenu) as { erreur?: { code?: string } }).erreur?.code ?? 'erreur_interne'
+      dire({ type: 'erreur', code })
+    }
+  } catch {
+    dire({ type: 'erreur', code: 'erreur_interne' })
+  } finally {
+    await majConversation(deps, utilisateur.id, conv.id, (c) => ok({ ...c, enCours: null, modifieLe: deps.horloge.maintenant() }))
+    dire({ type: 'fin', degrade: false })
+  }
+  return { degrade: false }
+}
+
 const evenementDeBloc = (b: BlocChat): EvenementChat => {
   if (b.type === 'question') return { type: 'question', question: b.question, choix: b.choix, extrait: b.extrait, groupes: b.groupes }
   if (b.type === 'action') return { type: 'action', code: b.code, objet: b.objet }
   if (b.type === 'correspondance') return { type: 'correspondance', correspondance: b.correspondance }
+  if (b.type === 'question_tableau') return { type: 'question_tableau', lecture: b.lecture, question: b.question }
   return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
 }
 

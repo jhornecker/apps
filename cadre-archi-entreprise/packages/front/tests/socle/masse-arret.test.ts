@@ -154,7 +154,7 @@ describe('point 3 : un délai dépassé se dit comme tel', () => {
 
 describe('point 4 : « Arrêter » est un geste servi', () => {
   it('application en cours : « Arrêter » seulement si `gestes.arreter`, et il émet', async () => {
-    expect(f.enCours.masse?.gestes).toEqual({ arreter: true, reprendre: false })
+    expect(f.enCours.masse?.gestes).toEqual({ arreter: true, reprendre: false, telecharger: false })
     const w = carte(f.enCours)
     expect(bouton(w, 'Arrêter')).toBeDefined()
     expect(bouton(w, 'Reprendre')).toBeUndefined()
@@ -165,7 +165,7 @@ describe('point 4 : « Arrêter » est un geste servi', () => {
 
   it('le bouton suit le geste servi, pas l\'état : `gestes.arreter` faux, pas de bouton, même en cours', () => {
     if (f.enCours.masse === null) throw new Error('masse absente')
-    const sans = { ...f.enCours, masse: { ...f.enCours.masse, gestes: { arreter: false, reprendre: false } } }
+    const sans = { ...f.enCours, masse: { ...f.enCours.masse, gestes: { arreter: false, reprendre: false, telecharger: false } } }
     const w = carte(sans)
     expect(bouton(w, 'Arrêter')).toBeUndefined()
     w.unmount()
@@ -253,7 +253,7 @@ describe('point 6 : « Reprendre » si et seulement si `gestes.reprendre` (servi
 
   it('application orpheline : état « Application… », message dit, « Reprendre » émet, pas d\'« Arrêter »', async () => {
     const w = carte(f.orpheline)
-    expect(f.orpheline.masse?.gestes).toEqual({ arreter: false, reprendre: true })
+    expect(f.orpheline.masse?.gestes).toEqual({ arreter: false, reprendre: true, telecharger: false })
     expect(bouton(w, 'Arrêter')).toBeUndefined()
     expect(w.find('.etat').text()).toBe('Application…')
     expect(w.find('.orpheline').text()).toContain('ne progresse plus depuis plusieurs minutes')
@@ -273,7 +273,7 @@ describe('point 6 : « Reprendre » si et seulement si `gestes.reprendre` (servi
 
   it('le bouton suit le geste, pas l\'erreur : une application interrompue dont la reprise a expiré (`gestes.reprendre` faux) n\'a pas de bouton', () => {
     if (f.interrompue.masse === null) throw new Error('masse absente')
-    const w = carte({ ...f.interrompue, masse: { ...f.interrompue.masse, gestes: { arreter: false, reprendre: false } } })
+    const w = carte({ ...f.interrompue, masse: { ...f.interrompue.masse, gestes: { arreter: false, reprendre: false, telecharger: false } } })
     expect(w.find('.interrompue p').exists()).toBe(true)
     expect(bouton(w, 'Reprendre')).toBeUndefined()
     w.unmount()

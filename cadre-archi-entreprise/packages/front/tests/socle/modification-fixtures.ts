@@ -650,7 +650,8 @@ export const conversationAvecResultat: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-12-08T10:00:00.000Z",
       "texte": "la priorité est 1",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -669,7 +670,8 @@ export const conversationAvecResultat: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-12-08T10:00:00.000Z",
       "texte": "oui",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -788,7 +790,8 @@ export const conversationAvecResultat: ConversationVueApi = {
       }
     }
   ],
-  "correspondances": []
+  "correspondances": [],
+  "questions": []
 }
 
 /** Entrée d'historique d'une écriture de l'assistant (`canal`, `saisie`). */

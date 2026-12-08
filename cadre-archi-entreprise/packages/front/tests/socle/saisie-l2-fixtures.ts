@@ -1581,7 +1581,8 @@ export const conversationCreation: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-12-08T10:00:00.000Z",
       "texte": "crée une initiative Portail revendeurs au portefeuille Digital",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -1600,7 +1601,8 @@ export const conversationCreation: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-12-08T10:00:00.000Z",
       "texte": "Créer le portefeuille « Digital »",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -1619,7 +1621,8 @@ export const conversationCreation: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-12-08T10:00:00.000Z",
       "texte": "oui",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -1816,7 +1819,8 @@ export const conversationCreation: ConversationVueApi = {
       },
       "creeLe": "2026-12-08T10:00:00.000Z"
     }
-  ]
+  ],
+  "questions": []
 }
 
 /** Codes de signal émis par les fixtures : chacun doit avoir son texte (`chat.modification.signal`). */

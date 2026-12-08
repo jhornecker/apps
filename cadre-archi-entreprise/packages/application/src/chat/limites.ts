@@ -46,6 +46,14 @@ export const LIMITES_CHAT = {
   champsMasse: 3,
   pageMasse: 100,
   paquetMasse: 100,
+  /**
+   * Masse depuis une source libre (UX-E13-L5) : au-delà de `problemesChat` décisions, le fichier d'arbitrage remplace les questions du chat (compte du domaine :
+   * `SEUIL_PROBLEMES_CHAT`) ; lectures de tableau par conversation ; en-têtes envoyés au modèle d'analyse ; champs que la feuille peut viser.
+   */
+  problemesChat: 5,
+  lecturesTableau: 10,
+  entetesEnvoyes: 60,
+  champsSourceTableau: 12,
   /** Conservation des conversations (jours) ; surchargeable par `CADRE_CHAT_CONSERVATION_JOURS`. */
   conservationJours: 30,
   /** Un tour « en cours » plus vieux que cela est considéré comme mort (reprise). */

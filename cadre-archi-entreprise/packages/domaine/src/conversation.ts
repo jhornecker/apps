@@ -9,6 +9,10 @@ import { QUESTIONS_QUALIFICATION } from './objets/initiative.ts'
 import { GenreSource } from './historique.ts'
 import { ConsigneChamp, TypeMasse } from './masse.ts'
 import { ValeurNormalisee } from './valeur-normalisee.ts'
+import {
+  CHAMPS_SOURCE_MAX, CodeProbleme, CodeQuestionLigne, COLONNES_SOURCE_MAX, CorrespondanceColonne, DecisionArbitrage, LIGNES_SOURCE_MAX, LONGUEUR_BRUT_MAX, LONGUEUR_ENTETE_MAX,
+  ProfilColonne, RaisonColonneIncertaine, RANG_SOURCE_MAX, SEUIL_PROBLEMES_CHAT,
+} from './source-tableau.ts'
 
 /**
  * Conversation de l'assistant (L3-E01) : contrat de **stockage** par utilisateur, hors du référentiel des objets. Ce n'est
@@ -27,10 +31,10 @@ export const FichierId = z.string().regex(/^F[1-9]$/)
 export type FichierId = z.infer<typeof FichierId>
 
 /**
- * `xlsx` : classeur de collecte en masse (UX-E11), lu par le code, jamais par le modèle. `txt` : texte brut, source de remplissage (UX-E13-L3) ;
- * `csv` viendra avec les tableaux (L5).
+ * `xlsx` : classeur de collecte en masse (UX-E11) ou source libre (UX-E13-L5), lu par le code, jamais par le modèle. `txt` : texte brut, source de
+ * remplissage (UX-E13-L3). `csv` (UX-E13-L5) : tableau lu comme du texte par le code (UTF-8, sinon Windows-1252), source libre seulement.
  */
-export const FORMATS_FICHIER_CHAT = ['pptx', 'docx', 'pdf', 'md', 'xlsx', 'txt'] as const
+export const FORMATS_FICHIER_CHAT = ['pptx', 'docx', 'pdf', 'md', 'xlsx', 'txt', 'csv'] as const
 export const MAX_FICHIERS_CHAT = 3
 
 export const FichierChat = z.strictObject({
@@ -53,6 +57,12 @@ export const IdProposition = z.string().regex(/^PRO-\d{1,3}$/)
 
 /** Identifiant d'une question de correspondance dans la conversation (UX-E13-L2). */
 export const IdCorrespondance = z.string().regex(/^COR-\d{1,3}$/)
+
+/** Identifiant d'un tableau lu (UX-E13-L5) et d'une question directe posée par le code sur ce tableau (`QST-n`, unique dans la conversation). */
+export const IdTableau = z.string().regex(/^TAB-\d{1,2}$/)
+export type IdTableau = z.infer<typeof IdTableau>
+export const IdQuestion = z.string().regex(/^QST-\d{1,3}$/)
+export type IdQuestion = z.infer<typeof IdQuestion>
 
 /** Où l'extrait a été retrouvé : posé **par le code** (le passage, la question), jamais repris du modèle. */
 export const RepereSource = z.discriminatedUnion('genre', [
@@ -87,6 +97,11 @@ export const BlocChat = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('correspondance'), correspondance: IdCorrespondance }),
   /** Un geste proposé par le code (UX-E13-L3) : `ouvrir_qualification` + l'initiative ; le texte du bouton est celui du front. */
   z.strictObject({ type: z.literal('action'), code: CodeActionChat, objet: z.string().max(60) }),
+  /**
+   * Question directe posée par le code sur un tableau (UX-E13-L5, D-L5-9) : colonne douteuse, nom ambigu, cellule illisible… Le bloc ne porte **que** le renvoi ;
+   * la question, ses choix codés et sa réponse sont dans `ConversationVue.questions`. Le texte vient du front (`chat.question.*`), jamais du modèle.
+   */
+  z.strictObject({ type: z.literal('question_tableau'), lecture: IdTableau, question: IdQuestion }),
 ])
 export type BlocChat = z.infer<typeof BlocChat>
 
@@ -106,7 +121,11 @@ export const ContextePage = z.discriminatedUnion('page', [
 export type ContextePage = z.infer<typeof ContextePage>
 
 export const MessageChat = z.discriminatedUnion('role', [
-  z.strictObject({ role: z.literal('utilisateur'), date: Instant, texte: z.string().max(4000), fichiers: z.array(FichierId).default([]), contexte: ContextePage.nullable().default(null) }),
+  z.strictObject({
+    role: z.literal('utilisateur'), date: Instant, texte: z.string().max(4000), fichiers: z.array(FichierId).default([]), contexte: ContextePage.nullable().default(null),
+    /** UX-E13-L5 (A9) : le message porte un tableau collé, lu par le code et **masqué** dans la copie que reçoit le modèle ; nul sinon. */
+    tableau: IdTableau.nullable().default(null),
+  }),
   z.strictObject({ role: z.literal('assistant'), date: Instant, texte: z.string().max(20_000), appels: z.array(AppelOutil).default([]), blocs: z.array(BlocChat).default([]), coupee: z.boolean().default(false) }),
   z.strictObject({ role: z.literal('outils'), date: Instant, resultats: z.array(ResultatOutilChat).max(20) }),
 ])
@@ -463,11 +482,111 @@ export const SegmentMasse = z.strictObject({
 })
 export type SegmentMasse = z.infer<typeof SegmentMasse>
 
-/** D1 (L5) : d'où vient la masse. L4 pose l'union avec le seul genre `segment` ; le contrat de L5 ajoute `{ genre: 'source', source: SourceMasse }`. */
+// --- Mise à jour en masse depuis une source libre (UX-E13-L5, F09) ------------------------------------------------------------
+
+/** Une source de tableau est un texte collé ou un fichier déposé ; la Qualification n'est jamais un tableau. */
+export const GenreSourceTableau = z.enum(['texte_colle', 'document'])
+export type GenreSourceTableau = z.infer<typeof GenreSourceTableau>
+
+/**
+ * Une ligne **à arbitrer** (§ 2, § 6) : un problème que seul l'utilisateur peut régler, ou une ligne sans objet dans Cadre (`probleme` nul). Rangée dans
+ * la proposition ; elle ne contient **que** les colonnes retenues (valeurs déjà converties) et, pour la cellule à problème, sa valeur brute (120 caractères
+ * au plus). Jamais une colonne non utilisée, jamais un objet invisible : `cible` et `candidats` ne portent que des objets que l'utilisateur voit.
+ * **Jamais rendue au client** (`SourceMasseVue`) : elle ne sert qu'à produire le fichier d'arbitrage, à la demande, et à relire un redépôt.
+ */
+export const LigneAProbleme = z.strictObject({
+  /** Rang de la ligne dans la source (pour la dire et pour le fichier d'arbitrage). */
+  rang: z.number().int().min(1).max(RANG_SOURCE_MAX),
+  /** Objet **visible** rapproché ; nul si le nom est ambigu ou sans correspondance. */
+  cible: ObjetId.nullable(),
+  /** Nom ou ID tel qu'écrit dans la source : une donnée de l'utilisateur, jamais le titre d'un objet invisible. */
+  libelle: z.string().max(120),
+  /** Nul : ligne sans correspondance (D-L5-2), listée mais pas arbitrable dans le chat ; reprise dans le fichier pour y saisir un `id`. */
+  probleme: CodeProbleme.nullable(),
+  champ: z.string().max(60).nullable(),
+  brut: z.string().max(LONGUEUR_BRUT_MAX).nullable(),
+  /** Objets **visibles** seulement, 3 au plus (nom ambigu, nom proche, ID et nom incohérents). */
+  candidats: z.array(z.strictObject({ id: ObjetId, titre: z.string().max(200) })).max(3),
+  valeurs: z.array(z.strictObject({ champ: z.string().max(60), valeur: ValeurNormalisee.nullable() })).max(CHAMPS_SOURCE_MAX),
+  /** Valeur inconnue : la question groupée de correspondance (L2) qui la règle. */
+  correspondance: IdCorrespondance.nullable().default(null),
+  /** Décision lue dans un fichier d'arbitrage redéposé ; nulle sinon (« non arbitrée » si le fichier ne la donne pas). */
+  decision: DecisionArbitrage.nullable().default(null),
+})
+export type LigneAProbleme = z.infer<typeof LigneAProbleme>
+
+/** `chat` : problèmes réglés par des questions directes ; `fichier` : arbitrage par le fichier (décisions au-delà de `SEUIL_PROBLEMES_CHAT`) ; `aucun` : rien à arbitrer, ou source qui est elle-même un fichier d'arbitrage. */
+export const MODES_ARBITRAGE = ['aucun', 'chat', 'fichier'] as const
+export const ModeArbitrage = z.enum(MODES_ARBITRAGE)
+export type ModeArbitrage = z.infer<typeof ModeArbitrage>
+
+/**
+ * Comptes d'une source, **servis** par le code (le client ne somme pas). Chaque ligne lue est dans **une seule** classe :
+ * `lues = sures + problemes + nonModifiables + inchangees + sansCorrespondance`. `sures`, `nonModifiables` et `inchangees` sont les lignes de
+ * `MasseProposee.lignes` (issues `modifiee`, `refusee`, `inchangee`) ; `problemes` et `sansCorrespondance` sont celles de `aProbleme`. `decisions` :
+ * les décisions de l'utilisateur au sens du § 2 (une valeur inconnue sur 12 lignes compte 1, une colonne douteuse compte 1), comparées à `SEUIL_PROBLEMES_CHAT`.
+ */
+export const ComptesSource = z.strictObject({
+  lues: z.number().int().min(0).max(LIGNES_SOURCE_MAX),
+  sures: z.number().int().min(0),
+  problemes: z.number().int().min(0),
+  decisions: z.number().int().min(0),
+  nonModifiables: z.number().int().min(0),
+  inchangees: z.number().int().min(0),
+  sansCorrespondance: z.number().int().min(0),
+  /** Lignes que l'utilisateur a choisi d'ignorer (réponse « ignorer la ligne », ou décision `ignorer` d'un fichier redéposé) : comptées à part, jamais « sans objet dans Cadre ». */
+  ignorees: z.number().int().min(0).default(0),
+  /** Lignes du fichier d'arbitrage (à arbitrer **et** sans correspondance) : le nombre que dit « Télécharger le fichier (n lignes) ». Nul sans fichier. */
+  lignesFichier: z.number().int().min(0).default(0),
+  /** Colonnes retenues (sûres, ou incertaines réglées) et colonnes incertaines **ignorées** parce qu'il y en avait plus de 5 (« 7 colonnes non utilisées, car incertaines »). */
+  colonnesUtilisees: z.number().int().min(0).max(CHAMPS_SOURCE_MAX),
+  colonnesIncertainesIgnorees: z.number().int().min(0),
+})
+export type ComptesSource = z.infer<typeof ComptesSource>
+
+/**
+ * Origine d'une masse qui vient d'un tableau (D1 de L5). Les lignes sûres sont les `LigneMasse` de la proposition ; les lignes à problème et sans
+ * correspondance sont ici (`aProbleme`). Le client ne reçoit **jamais** `aProbleme` (`SourceMasseVue`).
+ */
+export const SourceMasse = z.strictObject({
+  lecture: IdTableau,
+  genre: GenreSourceTableau,
+  fichier: FichierId.nullable(),
+  /** Nom assaini du fichier (affichage et trace de l'historique) ; nul pour un texte collé. */
+  nom: z.string().max(120).nullable(),
+  feuille: z.string().max(64).nullable(),
+  type: TypeMasse,
+  colonnes: z.array(CorrespondanceColonne).max(100),
+  aProbleme: z.array(LigneAProbleme).max(LIGNES_SOURCE_MAX),
+  comptes: ComptesSource,
+  /** « En-tête → champ » des colonnes utilisées (servi pour que le client le montre : le modèle propose, le code a vérifié l'accord). */
+  associations: z.array(z.strictObject({ rang: z.number().int().min(1).max(COLONNES_SOURCE_MAX), entete: z.string().max(LONGUEUR_ENTETE_MAX), champ: z.string().max(60) })).max(CHAMPS_SOURCE_MAX).default([]),
+  arbitrage: ModeArbitrage,
+  /** Vrai pour une source qui **est** un fichier d'arbitrage redéposé (§ 6.3) : lue sans appel au modèle, correspondance fixe. */
+  depuisArbitrage: z.boolean(),
+})
+export type SourceMasse = z.infer<typeof SourceMasse>
+
+/** D1 (L5) : d'où vient la masse. L4 posait l'union avec le seul genre `segment` ; L5 ajoute `source` (un tableau lu par le code). */
 export const OrigineMasse = z.discriminatedUnion('genre', [
   z.strictObject({ genre: z.literal('segment'), segment: SegmentMasse, consigne: z.array(ConsigneChamp).min(1).max(CHAMPS_CONSIGNE_SEGMENT) }),
+  z.strictObject({ genre: z.literal('source'), source: SourceMasse }),
 ])
 export type OrigineMasse = z.infer<typeof OrigineMasse>
+
+/**
+ * Ce que le **client** reçoit d'une source : tout sauf `aProbleme` (les lignes à arbitrer ne servent qu'à produire le fichier d'arbitrage, à la demande,
+ * et à relire un redépôt : ni libellé de source, ni valeur brute, ni candidat ne sort). Les colonnes sont des en-têtes et des codes, jamais un profil.
+ */
+export const SourceMasseVue = SourceMasse.omit({ aProbleme: true })
+export type SourceMasseVue = z.infer<typeof SourceMasseVue>
+
+/** L'origine telle que le client la lit : le segment tel quel, la source sans ses lignes à arbitrer. */
+export const OrigineMasseVue = z.discriminatedUnion('genre', [
+  z.strictObject({ genre: z.literal('segment'), segment: SegmentMasse, consigne: z.array(ConsigneChamp).min(1).max(CHAMPS_CONSIGNE_SEGMENT) }),
+  z.strictObject({ genre: z.literal('source'), source: SourceMasseVue }),
+])
+export type OrigineMasseVue = z.infer<typeof OrigineMasseVue>
 
 /** Comptes de l'aperçu. D4 (L5) : `lignes` peut valoir 0 pour une source (tout est à problème ou non modifiable) ; pour un segment, 1 au moins (règle croisée). */
 export const ComptesMasse = z.strictObject({
@@ -513,6 +632,22 @@ export const MasseProposee = z.strictObject({
       if (l.rang !== null) mal(['lignes', i, 'rang'], 'rang_hors_source')
       if (l.raison === 'valeur_refusee' || l.raison === 'valeur_illisible') mal(['lignes', i, 'raison'], 'raison_hors_segment')
     })
+  }
+  // Invariants d'une source (L5) : un rang par ligne, et les comptes de la source sont ceux des lignes et des lignes à arbitrer (le client ne somme jamais).
+  if (m.origine.genre === 'source') {
+    const { comptes, aProbleme, arbitrage, depuisArbitrage } = m.origine.source
+    m.lignes.forEach((l, i) => { if (l.rang === null) mal(['lignes', i, 'rang'], 'rang_requis_source') })
+    const sansObjet = aProbleme.filter((l) => l.probleme === null).length
+    if (comptes.sures !== compte('modifiee') || comptes.inchangees !== compte('inchangee') || comptes.nonModifiables !== compte('refusee')) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
+    // Un fichier d'arbitrage redéposé : les lignes non arbitrées sont des `problemes` sans ligne rangée (rien à reproduire).
+    if ((!depuisArbitrage && comptes.problemes !== aProbleme.length - sansObjet) || comptes.sansCorrespondance !== sansObjet) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
+    if (comptes.lignesFichier !== (arbitrage === 'fichier' ? aProbleme.length : 0)) mal(['origine', 'source', 'comptes', 'lignesFichier'], 'comptes_source_incoherents')
+    if (comptes.lues !== comptes.sures + comptes.problemes + comptes.nonModifiables + comptes.inchangees + comptes.sansCorrespondance + comptes.ignorees) mal(['origine', 'source', 'comptes', 'lues'], 'comptes_source_incoherents')
+    // Le fichier n'existe que pour un arbitrage trop gros pour le chat ; un fichier redéposé n'en produit pas un second (§ 3 étape 7).
+    if (arbitrage === 'fichier' && comptes.decisions <= SEUIL_PROBLEMES_CHAT) mal(['origine', 'source', 'arbitrage'], 'arbitrage_fichier_sous_le_seuil')
+    if (arbitrage === 'chat' && comptes.decisions > SEUIL_PROBLEMES_CHAT) mal(['origine', 'source', 'arbitrage'], 'arbitrage_chat_au_dessus_du_seuil')
+    if (arbitrage === 'fichier' && depuisArbitrage) mal(['origine', 'source', 'arbitrage'], 'second_fichier_interdit')
+    if (arbitrage === 'fichier' && comptes.problemes + comptes.sansCorrespondance === 0) mal(['origine', 'source', 'arbitrage'], 'fichier_sans_ligne')
   }
 })
 export type MasseProposee = z.infer<typeof MasseProposee>
@@ -589,6 +724,92 @@ export const LectureSource = z.strictObject({
 })
 export type LectureSource = z.infer<typeof LectureSource>
 
+// --- Tableaux lus et questions directes (UX-E13-L5, F09) ---------------------------------------------------------------------
+
+/**
+ * Un choix d'une question directe : une **clé** neutre (`euros`, `milliers_euros`, `ne_pas_utiliser`, `jour_mois`, `ignorer_ligne`, ou l'ID d'un candidat),
+ * dont le front tire le libellé (`chat.question.<code>.<cle>`). Un candidat porte son `objet` et son `titre` : **objets visibles seulement**, jamais un objet
+ * que l'utilisateur ne voit pas. La réponse (`ReponseQuestion.choix`) est une de ces clés, posées par le code : rien d'autre n'est accepté.
+ */
+export const ChoixQuestion = z.strictObject({
+  cle: z.string().regex(/^[A-Za-z0-9_.-]{1,40}$/),
+  objet: ObjetId.nullable().default(null),
+  titre: z.string().max(200).nullable().default(null),
+}).superRefine((c, ctx) => {
+  if ((c.objet === null) !== (c.titre === null)) ctx.addIssue({ code: 'custom', path: ['titre'], message: 'candidat_incomplet' })
+})
+export type ChoixQuestion = z.infer<typeof ChoixQuestion>
+
+/**
+ * Question directe posée **par le code** (D-L5-9) : une phrase en clair, des boutons, une à la fois, jamais un tableau à lire. `colonne` : une colonne douteuse
+ * (`code` parmi `RaisonColonneIncertaine`, posée **en premier** car toute conversion en dépend) ; `ligne` : un problème de ligne (`code` parmi
+ * `CodeQuestionLigne`, une valeur inconnue passe par la correspondance de L2). Elle porte l'en-tête, le champ et la valeur brute (120 caractères) qui la
+ * motivent : des données de l'utilisateur, affichées échappées. `reponse` : la clé retenue (nulle tant qu'en attente).
+ */
+export const QuestionTableau = z.strictObject({
+  id: IdQuestion,
+  nature: z.enum(['colonne', 'ligne']),
+  code: z.union([RaisonColonneIncertaine, CodeQuestionLigne]),
+  colonne: z.number().int().min(1).max(COLONNES_SOURCE_MAX).nullable(),
+  entete: z.string().max(LONGUEUR_ENTETE_MAX).nullable(),
+  ligne: z.number().int().min(1).max(RANG_SOURCE_MAX).nullable(),
+  champ: z.string().max(60).nullable(),
+  brut: z.string().max(LONGUEUR_BRUT_MAX).nullable(),
+  /** Type d'objet des lignes (problème d'identité : « quelle initiative ? ») ; nul pour une colonne. */
+  type: TypeMasse.nullable().default(null),
+  /** 2 à 8 choix (le bloc `question` existant en admet 8). */
+  choix: z.array(ChoixQuestion).min(2).max(8),
+  reponse: z.string().max(40).nullable().default(null),
+}).superRefine((q, ctx) => {
+  const mal = (path: string, message: string): void => ctx.addIssue({ code: 'custom', path: [path], message })
+  const colonne = RaisonColonneIncertaine.safeParse(q.code).success
+  if (q.nature === 'colonne' && !colonne) mal('code', 'code_hors_nature')
+  if (q.nature === 'ligne' && colonne) mal('code', 'code_hors_nature')
+  // La question du type des lignes ne vise aucune colonne ; toute autre question de colonne en vise une.
+  if (q.nature === 'colonne' && q.code !== 'type_a_confirmer' && q.colonne === null) mal('colonne', 'colonne_requise')
+  if (q.nature === 'ligne' && q.ligne === null) mal('ligne', 'ligne_requise')
+  const cles = q.choix.map((c) => c.cle)
+  if (new Set(cles).size !== cles.length) mal('choix', 'choix_en_double')
+  if (q.reponse !== null && !cles.includes(q.reponse)) mal('reponse', 'reponse_hors_choix')
+})
+export type QuestionTableau = z.infer<typeof QuestionTableau>
+
+/**
+ * Lecture d'un tableau par le code (`TAB-n`), rangée dans la conversation pour être réutilisée sans nouvel appel au modèle (réponse à une question,
+ * redépôt). **Aucune cellule** : les en-têtes (60 caractères), les profils, la correspondance vérifiée et les questions. Les lignes se relisent de la
+ * source (fichier `F<n>`, message). Jamais dans le référentiel, jamais rendue au client (seules les questions le sont, `ConversationVue.questions`).
+ * `modele` et `versionPrompt` : nuls pour un fichier d'arbitrage (aucun appel au modèle, correspondance fixe).
+ */
+export const LectureTableau = z.strictObject({
+  id: IdTableau,
+  genre: GenreSourceTableau,
+  fichier: FichierId.nullable(),
+  /** Rang absolu du message de l'utilisateur lu (tableau collé) ; nul sinon. */
+  message: z.number().int().min(0).max(499).nullable(),
+  nom: z.string().max(120).nullable(),
+  feuille: z.string().max(64).nullable(),
+  /** Nul tant que le type des lignes n'est pas décidé (une question `type_a_confirmer` est alors en attente). */
+  type: TypeMasse.nullable(),
+  /** Empreinte du contenu lu (`empreinteTexte`) : une source changée n'est pas réutilisée. */
+  empreinte: z.string().min(1).max(64),
+  /** Lignes de données lues (hors en-têtes et lignes « Total »). */
+  lignes: z.number().int().min(0).max(LIGNES_SOURCE_MAX),
+  profils: z.array(ProfilColonne).max(COLONNES_SOURCE_MAX),
+  colonnes: z.array(CorrespondanceColonne).max(COLONNES_SOURCE_MAX),
+  questions: z.array(QuestionTableau).max(30),
+  depuisArbitrage: z.boolean(),
+  modele: z.string().max(120).nullable(),
+  versionPrompt: z.string().max(20).nullable(),
+  creeLe: Instant,
+}).superRefine((t, ctx) => {
+  if (t.questions.filter((q) => q.reponse === null).length > SEUIL_PROBLEMES_CHAT) ctx.addIssue({ code: 'custom', path: ['questions'], message: 'trop_de_questions_en_attente' })
+  if (t.depuisArbitrage && (t.modele !== null || t.versionPrompt !== null)) ctx.addIssue({ code: 'custom', path: ['modele'], message: 'arbitrage_sans_modele' })
+})
+export type LectureTableau = z.infer<typeof LectureTableau>
+
+/** Question rendue au client : celle de la conversation, avec la lecture qui la porte. Jamais un profil, jamais une cellule. */
+export type QuestionTableauVue = QuestionTableau & { readonly lecture: IdTableau }
+
 export const Conversation = z.strictObject({
   id: ConvId,
   proprietaire: z.string().min(1).max(200),
@@ -604,6 +825,8 @@ export const Conversation = z.strictObject({
   correspondances: z.array(CorrespondanceValeur).max(50).default([]),
   /** Lectures de sources (UX-E13-L3), réutilisées sans nouvel appel au modèle ; jamais rendues au client, jamais dans le référentiel. */
   lectures: z.array(LectureSource).max(20).default([]),
+  /** Tableaux lus (UX-E13-L5), 10 au plus, réutilisés sans nouvel appel au modèle ; jamais rendus au client (seulement leurs questions), jamais dans le référentiel. */
+  tableaux: z.array(LectureTableau).max(10).default([]),
 })
 export type Conversation = z.infer<typeof Conversation>
 
