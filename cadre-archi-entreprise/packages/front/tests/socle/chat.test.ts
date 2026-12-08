@@ -261,6 +261,19 @@ describe('session du chat', () => {
     expect(s.enCours.value).toBe(false)
   })
 
+  it('UX-E13-L3 : preparer ouvre le panneau, place le texte dans la saisie, demande le focus et n\'envoie rien', async () => {
+    const d = outilsDeTest()
+    const s = creerSessionChat(d.outils)
+    expect(s.ouvert.value).toBe(false)
+    await s.preparer('Remplis la valeur d\'après la qualification.')
+    expect(s.ouvert.value).toBe(true)
+    expect(s.brouillon.value).toBe('Remplis la valeur d\'après la qualification.')
+    expect(s.preparee.value).toBe(true)
+    expect(s.demandeFocus.value).toBe(1)
+    expect(s.enCours.value).toBe(false)
+    expect(d.appels.filter((a) => a.includes('chat/messages'))).toEqual([])
+  })
+
   it('crée, choisit et supprime des conversations', async () => {
     const d = outilsDeTest({ resume: [] })
     const s = creerSessionChat(d.outils)
@@ -494,14 +507,14 @@ describe('CarteQuestion', () => {
 })
 
 describe('FichiersChat', () => {
-  it('liste les fichiers et propose ZoneDepot (pptx, docx, pdf, md, xlsx), jamais l\'input natif seul', async () => {
+  it('liste les fichiers et propose ZoneDepot (pptx, docx, pdf, md, xlsx, txt), jamais l\'input natif seul', async () => {
     const w = mount(FichiersChat, { props: { fichiers: [{ id: 'F1', nom: 'etude<b>.pdf', format: 'pdf', taille: 1000, caracteres: 1200, deposeLe: '2026-11-30T10:00:00.000Z' }], occupe: false, max: 3 }, global: global() })
     expect(w.text()).toContain('etude<b>.pdf')
     expect(w.find('b').exists()).toBe(false)
     expect(w.find('label.depot').exists()).toBe(false)
     await w.find('button.bascule').trigger('click')
     expect(w.find('label.depot').exists()).toBe(true)
-    expect(w.find('input[type=file]').attributes('accept')).toBe('.pptx,.docx,.pdf,.md,.xlsx')
+    expect(w.find('input[type=file]').attributes('accept')).toBe('.pptx,.docx,.pdf,.md,.xlsx,.txt')
     expect(w.find('input[type=file]').attributes('multiple')).toBeDefined()
   })
   it('émet les fichiers déposés et les refus de type', async () => {

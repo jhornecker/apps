@@ -30,6 +30,7 @@ beforeEach(() => {
   ecrire.mockImplementation(async () => ({}))
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
+  vi.stubGlobal('useChat', () => ({ preparer: vi.fn() }))
   vi.stubGlobal('useParametrage', () => ({ charger: async () => undefined, libelle: (c: string) => (c === 'dig' ? 'Digital' : c) }))
 })
 afterEach(() => {

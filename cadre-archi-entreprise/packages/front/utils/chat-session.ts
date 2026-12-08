@@ -299,6 +299,22 @@ export const creerSessionChat = (outils: OutilsChat) => {
   }
   const basculer = async (): Promise<void> => (ouvert.value ? fermer() : ouvrir())
 
+  /** Texte de la saisie du panneau (partagé : un bouton de page peut le préparer) et demande de focus (compteur, lu par le panneau). */
+  const brouillon = ref('')
+  const preparee = ref(false)
+  const demandeFocus = ref(0)
+  /**
+   * Prépare une demande **sans l'envoyer** (UX-E13-L3, F07) : ouvre le panneau, place le texte dans la saisie et demande le focus. L'utilisateur relit,
+   * modifie, puis envoie : aucun appel au modèle ne part d'ici.
+   */
+  const preparer = async (texte: string): Promise<void> => {
+    brouillon.value = texte
+    preparee.value = true
+    if (!ouvert.value) await ouvrir()
+    vue.value = 'conversation'
+    demandeFocus.value += 1
+  }
+
   /** À appeler une fois côté navigateur : relit l'état mémorisé (ouvert, dernière conversation) et le serveur. */
   const initialiser = async (): Promise<void> => {
     const memo = lireEtatPanneau(outils.stockage)
@@ -315,7 +331,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
   return {
     etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, degrade, chargement,
     deposant, deposer, occupees, confirmer, confirmerModification, annulerProposition,
-    initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, annuler, recharger, reprendre, listerConversations,
+    brouillon, preparee, demandeFocus, preparer, initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, annuler, recharger, reprendre, listerConversations,
   }
 }
 

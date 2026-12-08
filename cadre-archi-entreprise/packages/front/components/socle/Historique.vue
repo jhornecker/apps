@@ -4,7 +4,7 @@ import Auteur from '~/components/socle/Auteur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { useFormatHistorique } from '~/composables/useFormatHistorique'
-import type { EntreeHistoriqueApi } from '~/utils/historique'
+import type { EntreeHistoriqueApi, NoteSourceApi } from '~/utils/historique'
 
 /**
  * Historique d'un objet (UX-E04-F03) : une entrée par écriture, de la plus récente à la plus ancienne (l'API les range ainsi) : quand,
@@ -21,10 +21,12 @@ const f = useFormatHistorique()
 const cle = (code: string): string => props.libelleCle?.(code) ?? code
 const champ = (c: { champ: string; cle: string | null }): string => (c.cle === null ? f.champ(c.champ) : `${f.champ(c.champ)} · ${cle(c.cle)}`)
 /** « Saisie de a.durand, via l'assistant » (UX-E13-F03), suivie du repère de la saisie (`PRO-2`) : l'écriture est celle de l'utilisateur, faite par le canal de l'assistant. */
-const saisie = (auteur: string, repere: string | null): string => {
+const saisie = (auteur: string, repere: string | null, source: NoteSourceApi | null): string => {
   const texte = t('historique.saisie_canal', { saisie: t('historique.saisie_de', { auteur }), canal: t('historique.canal.assistant') })
   const proposition = repere?.split('.').at(-1)
-  return proposition === undefined || proposition === '' ? texte : `${texte} ${t('budget.symbole.point')} ${t('historique.repere', { repere: proposition })}`
+  const avecRepere = proposition === undefined || proposition === '' ? texte : `${texte} ${t('budget.symbole.point')} ${t('historique.repere', { repere: proposition })}`
+  // UX-E13-L3 : la source de la saisie (genre et nom du fichier, jamais son texte), rendue en texte échappé.
+  return source === null ? avecRepere : `${avecRepere} ${t('budget.symbole.point')} ${t(`historique.source.${source.genre}`, { nom: source.nom ?? '' })}`
 }
 /** Instant de l'écriture, date et heure selon la langue (format nommé `heure`). */
 const quand = (instant: string): string => d(new Date(instant), 'heure')
@@ -57,7 +59,7 @@ const quand = (instant: string): string => d(new Date(instant), 'heure')
           v-if="e.note?.canal === 'assistant'"
           class="canal"
           data-testid="canal-assistant"
-        >{{ saisie(e.auteur, e.note.saisie) }}</span>
+        >{{ saisie(e.auteur, e.note.saisie, e.note.source) }}</span>
         <span
           v-if="e.note !== null"
           class="source"

@@ -158,7 +158,7 @@ F03 trace ─────┼─► F02 modifier ─┬─► F04 valeurs inconnu
 | --- | --- | --- | --- |
 | L1 | F01, F03, F02 | fusionné le 8 décembre 2026 | Le socle : le contexte, la trace, et la première écriture (une consigne, un objet). Utilisable seul : la valeur est déjà là. |
 | L2 | F04, F05 | LLD écrit ([UX-E13-L2-LLD](UX-E13-L2-LLD.md)) ; fusionné le 8 décembre 2026 | Les valeurs inconnues et la création alignée : on enlève les impasses de L1 et on met la création au même niveau. |
-| L3 | F06, F07 | LLD écrit ([UX-E13-L3-LLD](UX-E13-L3-LLD.md)) ; maquette F07 (et variantes F06 : document, écartés, contradiction, à préciser) à valider avant les écrans | Les sources : texte, document, puis le cas Qualification vers Valeur. |
+| L3 | F06, F07 | LLD écrit ([UX-E13-L3-LLD](UX-E13-L3-LLD.md)) ; maquette validée par le porteur (scénarios 12 à 16 : document, écartés et contradiction, à préciser, F07 et Qualification vide) ; écrans développés (branche `lot/UX-E13-L3-front`) | Les sources : texte, document, puis le cas Qualification vers Valeur. |
 | L4 | F08 | à écrire | La masse par segment. |
 | L5 | F09 | à écrire | La masse depuis une source libre. Dernière, car la plus risquée (volume, formats, rapprochement par nom). |
 
