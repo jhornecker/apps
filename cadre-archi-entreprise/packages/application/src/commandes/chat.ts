@@ -246,7 +246,7 @@ const evenementDeBloc = (b: BlocChat): EvenementChat => {
 const complementContexte = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }, extras: readonly OutilChat[]): Promise<string | undefined> => {
   const parties: string[] = []
   if (extras.some((o) => o.nom === 'proposer_creation')) parties.push(resumeTypesCreables())
-  if (extras.some((o) => o.nom === 'proposer_modification')) {
+  if (extras.some((o) => o.nom === 'proposer_modification' || o.nom === 'remplir_depuis_source')) {
     parties.push(carteModele(await decrireModele({ ...deps, visibilite: visibiliteModele(deps, utilisateur) }, { niveau: 'carte' })))
   }
   return parties.length === 0 ? undefined : parties.join('\n').slice(0, 6000)

@@ -1,4 +1,4 @@
-import { err, fusionnerWsjf, IniId, NiveauValeur, niveauValeur, ok, scoreWsjf, statutValeurDeclaree, StatutAttendu, type Result } from '@cadre/domaine'
+import { err, fusionnerWsjf, QUESTIONS_QUALIFICATION, IniId, NiveauValeur, niveauValeur, ok, scoreWsjf, statutValeurDeclaree, StatutAttendu, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { peutModifierPriorisation } from '../commandes/priorite.ts'
@@ -31,9 +31,18 @@ export type EntreeApercuValeur = {
   taille?: number | null | undefined
 }
 
+type DepsApercuValeur = DepsRequete & { assistant?: { readonly actif: boolean } | undefined }
+
+/** « Remplir avec l'assistant » : l'assistant actif d'abord, puis le droit d'enregistrer, puis au moins une réponse de Qualification non vide. */
+const gesteRemplir = (actif: boolean, modifiable: boolean, aDesReponses: boolean): Geste =>
+  !actif ? { permis: false, raison: 'assistant_inactif' }
+    : !modifiable ? { permis: false, raison: 'role' }
+      : !aDesReponses ? { permis: false, raison: 'qualification_vide' }
+        : { permis: true, raison: null }
+
 /** Aperçu sans écriture : valeur (moyenne au dixième), coût du retard et score WSJF, statut de la valeur déclarée. Tout rôle reconnu. */
 export const apercuValeur =
-  (deps: DepsRequete) =>
+  (deps: DepsApercuValeur) =>
   async (entree: EntreeApercuValeur): Promise<Result<ApercuValeur, ErreurCommande>> => {
     const acces = autoriser(deps, 'apercuValeur', entree.id)
     if (!acces.ok) return acces
@@ -45,5 +54,5 @@ export const apercuValeur =
     if (ini?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const wsjf = fusionnerWsjf(ini.wsjf, saisie.valeur.notes)
     const modifiable = peutModifierPriorisation(ini, acces.valeur, 'noterValeur')
-    return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ wsjf }), modifiable, remplirAssistant: { permis: false, raison: 'a_venir' } })
+    return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ wsjf }), modifiable, remplirAssistant: gesteRemplir(deps.assistant?.actif === true, modifiable, QUESTIONS_QUALIFICATION.some((q) => (ini.qualification[q].reponse?.trim() ?? '') !== '')) })
   }

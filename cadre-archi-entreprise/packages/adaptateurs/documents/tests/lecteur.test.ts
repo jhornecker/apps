@@ -23,6 +23,41 @@ const para = (texte: string, style?: string) => `<w:p>${style === undefined ? ''
 const docx = (corps: string, parties: Record<string, string> = {}) =>
   zipSync(Object.fromEntries(Object.entries({ '[Content_Types].xml': TYPES, 'word/document.xml': `<w:document xmlns:w="w"><w:body>${corps}</w:body></w:document>`, ...parties }).map(([k, v]) => [k, strToU8(v)])))
 
+describe('txt (UX-E13-L3)', () => {
+  it('un passage par paragraphe non vide, repère « § n », texte nettoyé', () => {
+    const r = lire('courriel.txt', strToU8('Bonjour,\n\nLe projet démarrera au T3 2027.\r\n\n\n\nBudget : 300 k.\nPorteur : m.martin\n'))
+    expect(r).toEqual({ ok: true, valeur: { format: 'txt', passages: [
+      { repere: '§ 1', texte: 'Bonjour,' },
+      { repere: '§ 2', texte: 'Le projet démarrera au T3 2027.' },
+      { repere: '§ 3', texte: 'Budget : 300 k.\nPorteur : m.martin' },
+    ] } })
+  })
+
+  it('retire les caractères de direction et de largeur nulle qui cachent du texte', () => {
+    const r = lire('piege.txt', strToU8('Démarrage\u202e au T3\u200b 2027\u0007'))
+    expect(r).toMatchObject({ ok: true, valeur: { passages: [{ repere: '§ 1', texte: 'Démarrage au T3 2027' }] } })
+  })
+
+  it('refuse un octet nul, du latin-1, un fichier vide, et déclare illisible un fichier blanc', () => {
+    expect(lire('a.txt', new Uint8Array([0x61, 0, 0x62]))).toMatchObject({ ok: false, erreur: { raison: 'format' } })
+    expect(lire('a.txt', new Uint8Array([0x63, 0x61, 0x66, 0xe9]))).toMatchObject({ ok: false, erreur: { raison: 'format' } })
+    expect(lire('a.txt', new Uint8Array())).toMatchObject({ ok: false, erreur: { raison: 'format' } })
+    expect(lire('a.txt', strToU8(' \n\n \n'))).toMatchObject({ ok: false, erreur: { raison: 'illisible' } })
+  })
+
+  it('un paragraphe très long est coupé en passages du même repère ; un document d\'un million de caractères est refusé', () => {
+    const r = lire('long.txt', strToU8('mot '.repeat(10_000)))
+    expect(r.ok && r.valeur.passages.length).toBe(2)
+    expect(r.ok && r.valeur.passages.every((p) => p.repere === '§ 1' && p.texte.length <= 20_000)).toBe(true)
+    expect(lire('enorme.txt', strToU8(`${'a'.repeat(900)}\n\n`.repeat(1200)))).toMatchObject({ ok: false, erreur: { raison: 'trop_long' } })
+  })
+
+  it('l\'extension est insensible à la casse et ne se laisse pas contourner', () => {
+    expect(lire('NOTES.TXT', strToU8('un mot'))).toMatchObject({ ok: true, valeur: { format: 'txt' } })
+    expect(lire('x.txt.exe', strToU8('un mot'))).toMatchObject({ ok: false, erreur: { raison: 'format' } })
+  })
+})
+
 describe('pptx', () => {
   it('extrait le texte par diapositive, dans l\'ordre numérique, entités décodées, notes ignorées', () => {
     const r = lire('plan.pptx', pptx())

@@ -295,7 +295,7 @@ export const confirmerModification =
         bilan = [...avant.bilan, ...etapes.map((e): BilanEtape => (e === refusee ? { commande: e.commande, statut: 'echec', erreur: avant.erreur } : { commande: e.commande, statut: 'non_tentee', erreur: null }))]
         erreur = avant.erreur
       } else {
-        const fait = await executerEtapes(deps, casTraces, repereSaisie(id, p.id), chargee.objet.id, etapes)
+        const fait = await executerEtapes(deps, casTraces, repereSaisie(id, p.id), chargee.objet.id, etapes, m.source === null ? null : { genre: m.source.genre, nom: m.source.nom })
         bilan = [...avant.bilan, ...fait.bilan]
         erreur = fait.erreur
       }

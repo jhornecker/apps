@@ -62,6 +62,13 @@ const versModele = (m: MessageChat, resultatsOmis: boolean, budgetResultat?: Set
         }
 }
 
+/** Les lectures de source de la conversation, une ligne chacune (identifiant, objet, source, nombres) ; jamais un extrait ni le texte de la source. */
+export const resumeLectures = (c: Conversation): string | null =>
+  c.lectures.length === 0
+    ? null
+    : `Lectures de source de cette conversation (le code les garde, ne les recopie pas) : ${c.lectures.slice(-8).map((l) =>
+      `${l.id} (${l.objet}, ${l.genre === 'document' ? (l.fichier ?? 'document') : l.genre === 'texte_colle' ? `message ${String(l.message ?? 0)}` : 'qualification'}, ${String(l.retenues.length)} retenue(s), ${String(l.ecartees.length)} écartée(s))`).join(' ; ')}.`
+
 export type ContexteModele = {
   readonly donnees: readonly DonneeAssistant[]
   readonly messages: readonly MessageModele[]
@@ -91,9 +98,10 @@ export const construireContexte = (entree: {
   const blocsFichiers: DonneeAssistant[] = c.fichiers.map((f, i) => ({ nom: `fichier_${String(i + 1)}`, contenu: `${f.id} · ${f.nom}\n${texteFichier(f, parFichier)}` }))
 
   const correspondances = resumeCorrespondances(c)
+  const lectures = resumeLectures(c)
   const parEchange = echanges(c.messages)
   const blocPage: DonneeAssistant[] = entree.page === undefined || entree.page === null ? [] : [{ nom: 'page', contenu: entree.page }]
-  const fixe = entree.outilsCaracteres + blocsFichiers.reduce((n, b) => n + b.contenu.length, 0) + 600 + (entree.complement?.length ?? 0) + c.propositions.length * 80 + (entree.page?.length ?? 0) + (correspondances?.length ?? 0)
+  const fixe = entree.outilsCaracteres + blocsFichiers.reduce((n, b) => n + b.contenu.length, 0) + 600 + (entree.complement?.length ?? 0) + c.propositions.length * 80 + (entree.page?.length ?? 0) + (correspondances?.length ?? 0) + (lectures?.length ?? 0)
   let utilise = fixe
   const gardes: Echange[] = []
   for (let i = parEchange.length - 1; i >= 0; i--) {
@@ -133,6 +141,7 @@ export const construireContexte = (entree: {
     ...(omis > 0 ? [`${String(omis)} échange(s) plus anciens de la conversation ont été omis pour tenir dans le contexte : si besoin, demande à l'utilisateur de rappeler ce qui manque.`] : []),
     ...(c.propositions.length === 0 ? [] : [`Propositions de cette conversation (le code les gère ; tu ne confirmes jamais) : ${c.propositions.slice(-8).map(resumeProposition).join(' ; ')}.`]),
     ...(correspondances === null ? [] : [correspondances]),
+    ...(lectures === null ? [] : [lectures]),
     ...(entree.complement === undefined ? [] : [entree.complement]),
   ].join('\n')
   return { donnees: [{ nom: 'contexte', contenu: contexte }, ...blocPage, ...blocsFichiers], messages, omis }

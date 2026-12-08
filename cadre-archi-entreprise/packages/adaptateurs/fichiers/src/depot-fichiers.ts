@@ -26,6 +26,13 @@ const existe = async (chemin: string): Promise<boolean> => lstat(chemin).then(()
 /** Fichier ordinaire : un lien symbolique n'en est pas un (il n'est jamais suivi ni copié). */
 const estFichier = async (chemin: string): Promise<boolean> => lstat(chemin).then((i) => i.isFile(), () => false)
 
+/** `nom` de la source est omis du compagnon quand il est nul : il se relit `null` (le schéma du domaine l'exige). */
+const avecNomDeSource = (brut: unknown): unknown => {
+  if (typeof brut !== 'object' || brut === null || !('source' in brut)) return brut
+  const source = brut.source
+  return typeof source === 'object' && source !== null && !('nom' in source) ? { ...brut, source: { ...source, nom: null } } : brut
+}
+
 export class DepotFichiers implements DepotObjets {
   /** Verrou par ID : écritures de l'outil et prise en compte des modifications externes ne s'entremêlent jamais. */
   readonly #verrous = new Map<string, Promise<unknown>>()
@@ -215,7 +222,7 @@ export class DepotFichiers implements DepotObjets {
       const info = await lstat(chemin)
       if (!info.isFile() || info.size > TAILLE_NOTE_MAX) return null
       const brut: unknown = parse(await readFile(chemin, 'utf8'), { schema: 'core' })
-      const lue = SchemaNote.safeParse(versCamelCase(brut))
+      const lue = SchemaNote.safeParse(avecNomDeSource(versCamelCase(brut)))
       return lue.success ? lue.data : null
     } catch {
       return null
@@ -227,9 +234,13 @@ export class DepotFichiers implements DepotObjets {
     const chemin = sousRacine(dossier, `${nom.slice(0, -3)}${SUFFIXE_NOTE}`)
     const valide = SchemaNote.safeParse(note)
     if (chemin === null || !valide.success) return
-    const { action, motif, snapshot, canal, saisie } = valide.data
-    // Clés nulles omises : un compagnon d'avant UX-E13 reste identique, une saisie de l'assistant porte `canal` et `saisie` (F03).
-    const champs = { action, ...(motif === null ? {} : { motif }), ...(snapshot === null ? {} : { snapshot }), ...(canal === null ? {} : { canal }), ...(saisie === null ? {} : { saisie }) }
+    const { action, motif, snapshot, canal, saisie, source } = valide.data
+    // Clés nulles omises : un compagnon d'avant UX-E13 reste identique, une saisie de l'assistant porte `canal` et `saisie` (F03), et le genre et le nom
+    // de sa source s'il y en a une (UX-E13-L3 : jamais le texte de la source ; `nom` omis s'il est nul).
+    const champs = {
+      action, ...(motif === null ? {} : { motif }), ...(snapshot === null ? {} : { snapshot }), ...(canal === null ? {} : { canal }), ...(saisie === null ? {} : { saisie }),
+      ...(source === null ? {} : { source: { genre: source.genre, ...(source.nom === null ? {} : { nom: source.nom }) } }),
+    }
     try {
       await writeFile(chemin, stringify(versSnakeCase(champs), { schema: 'core', lineWidth: 0 }), { encoding: 'utf8', flag: 'wx' })
     } catch (e) {

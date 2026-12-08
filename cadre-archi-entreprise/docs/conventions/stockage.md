@@ -150,3 +150,9 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Aucune migration. Les correspondances, les préalables et la carte de création vivent dans la conversation (hors référentiel, hors export) : une conversation d'avant se relit (`correspondances: []`, `prealables: []`, `creation: null`). Une correspondance n'écrit **rien** dans le référentiel ni dans le paramétrage.
 - Un portefeuille créé par l'assistant l'est, à la confirmation, par `creerPortefeuille` dans `parametrage/portefeuilles.yaml`, comme à la main (le paramétrage n'a pas d'historique de version) ; aucune origine ne se crée par le chat. Les objets créés et complétés (priorité, démarrage) portent la note `canal: assistant` et le repère de la saisie dans chacune de leurs versions.
 
+## Remplir depuis une source (UX-E13-L3)
+
+- Aucune migration. La note d'écriture (fichier compagnon `.note.yaml`) gagne une clé **facultative**, **omise tant qu'elle est nulle** : `source` (`{ genre, nom }`, `nom` omis s'il est nul). Elle ne contient jamais le texte de la source. Une note d'avant se relit `source: null`.
+- Les lectures (`SRC-n`), leurs extraits et la source des propositions vivent dans la conversation (hors référentiel, hors export). Le texte d'une source n'est jamais écrit dans le référentiel : seul un document déposé reste avec la conversation (`F<n>`), comme tout fichier du chat.
+- Lecteur `txt` : UTF-8 strict, octet nul refusé, un passage par paragraphe (repère `§ n`). Un fichier d'un autre encodage est refusé (`illisible`), jamais deviné.
+
