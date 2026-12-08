@@ -1,5 +1,5 @@
 import {
-  CHAMPS_SOURCE_MAX, LONGUEUR_BRUT_MAX, type CodeProbleme, type ConsigneChamp, type Conversation, type FamilleListe, type LigneAProbleme, type LigneMasse, type TypeMasse, type ValeurNormalisee,
+  CHAMPS_SOURCE_MAX, LONGUEUR_BRUT_MAX, type CodeProbleme, type ConsigneChamp, type Conversation, type PrealableSaisie, type FamilleListe, type LigneAProbleme, type LigneMasse, type TypeMasse, type ValeurNormalisee,
 } from '@cadre/domaine'
 import type { Utilisateur } from '../../ports/identite.ts'
 import { tousVisibles } from '../../requetes/commun.ts'
@@ -44,6 +44,7 @@ export type ResultatClassement = {
   /** Problèmes de ligne (répondus ou non) : stables d'un appel à l'autre, ils décident du mode. */
   readonly problemesLigne: number
   readonly disparus: number
+  readonly prealables: readonly PrealableSaisie[]
 }
 
 export type EntreeClassement = {
@@ -157,6 +158,7 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
   const aPoser: ProblemeAPoser[] = []
   const inconnues = new Map<string, { champ: string; brut: string; famille: FamilleListe; nombre: number; resolue: boolean }>()
   let problemesLigne = 0
+  const prealables = new Map<string, PrealableSaisie>()
   let disparus = 0
   const doublesVus = new Set<number>()
   for (const l of tableau.lignes) {
@@ -194,6 +196,7 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
       inconnues.set(cle, { champ: c.champ, brut: brutDe(r.brut), famille: r.famille, nombre: (connue?.nombre ?? 0) + 1, resolue: resolu !== undefined })
       if (resolu === 'refusee') continue
       if (resolu === undefined) { valeurProbleme ??= { code: 'valeur_inconnue', champ: c.champ, brut: brutDe(r.brut), famille: r.famille }; continue }
+      if (resolu.prealable !== null) prealables.set(resolu.prealable.code, resolu.prealable)
       const n = convertirCellule(champ.champ, resolu.code, { ...ctx, parametre: [...ctx.parametre, ...(resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }])] })
       if (n.genre === 'ok') { consigne.push({ champ: c.champ, regle: { genre: 'valeur' }, valeur: n.valeur }); valeurs.push({ champ: c.champ, valeur: n.valeur }) }
       else valeurProbleme ??= { code: 'valeur_illisible', champ: c.champ, brut: brutDe(r.brut) }
@@ -231,5 +234,5 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
     }
     lignes.push({ ...ligne, rang: l.rang })
   }
-  return { lignes, aProbleme, inconnues: [...inconnues.values()], aPoser, problemesLigne, disparus }
+  return { lignes, aProbleme, inconnues: [...inconnues.values()], aPoser, problemesLigne, disparus, prealables: [...prealables.values()] }
 }

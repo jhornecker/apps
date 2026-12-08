@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import { AssistantFactice, AleatoireFixe, composerUseCases, DepotConversationsMemoire, ParametragePortefeuillesMemoire } from '../src/index.ts'
+import { initiative, jouer, PARAMETRAGE, type Env } from './chat-masse-outils.ts'
+import { monde } from './outils.ts'
+
+// UX-E13-L5 : `preparer_masse_source` de bout en bout (adaptateurs en mémoire, assistant factice scripté).
+
+const COLONNES = JSON.stringify({ colonnes: [{ rang: 1, role: 'identifiant', champ: null }, { rang: 2, role: 'champ', champ: 'priorite' }, { rang: 3, role: 'champ', champ: 'valeurMetier' }] })
+const appel = (entree: unknown = { source: { genre: 'texte_colle', message: 0 } }) => ({ appels: [{ nom: 'preparer_masse_source', entree }] })
+
+const demarrerSource = (reponses: string[], tours = [appel()]): Env => {
+  const m = monde(['architecte'], 'a.durand')
+  const assistant = new AssistantFactice(reponses, true, tours)
+  const conversations = new DepotConversationsMemoire()
+  const portefeuilles = new ParametragePortefeuillesMemoire(PARAMETRAGE)
+  const diagnostics: Record<string, unknown>[] = []
+  const deps = { ...m.deps, portefeuilles, ecrivainPortefeuilles: portefeuilles, assistant, conversationnel: assistant, conversations, aleatoire: new AleatoireFixe(), diagnostic: (e: Record<string, unknown>) => { diagnostics.push(e) } }
+  return { m, assistant, conversations, portefeuilles, diagnostics, cas: composerUseCases(deps as never), utilisateur: 'a.durand' } as unknown as Env
+}
+
+const TABLEAU = 'Mets à jour :\nID;Priorité;Valeur métier\nINI-101;p1;4\nINI-102;p2;5\nINI-103;p3;3\nINI-999;p1;2'
+
+describe('preparer_masse_source', () => {
+  it('lit un tableau collé, classe les lignes et range une proposition de source', async () => {
+    const e = demarrerSource([COLONNES])
+    for (const n of [101, 102, 103]) await e.m.poser(initiative(n))
+    const r = await jouer(e, TABLEAU)
+    expect(r.retour.ok).toBe(true)
+    const p = r.stocke?.propositions.at(-1)
+    expect(p?.masse?.origine.genre).toBe('source')
+    if (p?.masse?.origine.genre !== 'source') return
+    const s = p.masse.origine.source
+    expect(s.comptes.lues).toBe(4)
+    expect(s.comptes.sures).toBe(3)
+    expect(s.comptes.sansCorrespondance).toBe(1)
+    expect(s.arbitrage).toBe('aucun')
+    // Le modèle n'a reçu que des comptes et des codes : ni titre ni identifiant.
+    const brut = JSON.stringify(r.retour)
+    expect(brut).not.toContain('INI-101')
+    expect(brut).not.toContain('Initiative fictive')
+  })
+
+  it('l’appel au modèle d’analyse ne porte aucune cellule', async () => {
+    const e = demarrerSource([COLONNES])
+    for (const n of [101, 102, 103]) await e.m.poser(initiative(n))
+    await jouer(e, TABLEAU)
+    const envoye = JSON.stringify(e.assistant.demandes)
+    expect(envoye).not.toContain('INI-101')
+    expect(envoye).not.toContain('p1;4')
+  })
+
+  it('un objet invisible est sans correspondance, jamais refusé', async () => {
+    const e = demarrerSource([COLONNES])
+    await e.m.poser(initiative(101))
+    const r = await jouer(e, 'ID;Priorité;Valeur métier\nINI-101;p1;4\nINI-777;p1;4\nINI-778;p2;3')
+    const p = r.stocke?.propositions.at(-1)
+    if (p?.masse?.origine.genre !== 'source') throw new Error('source attendue')
+    expect(p.masse.origine.source.comptes.sansCorrespondance).toBe(2)
+    expect(p.masse.lignes.some((l) => l.issue === 'refusee')).toBe(false)
+  })
+
+  const gros = (mauvaises: number): string => {
+    const l = ['ID;Priorité;Valeur métier']
+    for (let i = 0; i < 40; i++) l.push(`INI-${String(101 + i)};p1;${i < mauvaises ? 'bof' : '4'}`)
+    return l.join('\n')
+  }
+  const poserSerie = async (e: Env): Promise<void> => { for (let i = 0; i < 40; i++) await e.m.poser(initiative(101 + i)) }
+
+  it('seuil : 5 décisions se règlent dans le chat, une question à la fois', async () => {
+    const e = demarrerSource([COLONNES])
+    await poserSerie(e)
+    const r = await jouer(e, gros(5))
+    expect(r.stocke?.tableaux.at(-1)?.questions).toHaveLength(1)
+    expect(r.stocke?.propositions).toHaveLength(0)
+    expect(r.bruts.some((b) => b.type === 'question_tableau' || JSON.stringify(b).includes('question_tableau'))).toBe(true)
+  })
+
+  it('seuil : 6 décisions donnent un fichier à compléter, sans question de ligne', async () => {
+    const e = demarrerSource([COLONNES])
+    await poserSerie(e)
+    const r = await jouer(e, gros(6))
+    expect(r.stocke?.tableaux.at(-1)?.questions).toHaveLength(0)
+    const p = r.stocke?.propositions.at(-1)
+    if (p?.masse?.origine.genre !== 'source') throw new Error('source attendue')
+    expect(p.masse.origine.source.arbitrage).toBe('fichier')
+    expect(p.masse.origine.source.comptes.problemes).toBe(6)
+    expect(p.masse.origine.source.comptes.sures).toBe(34)
+  })
+})

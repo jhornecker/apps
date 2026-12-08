@@ -1,5 +1,5 @@
-import { erreur } from './modification/construire.ts'
 import type { OutilChat } from './outils-chat.ts'
+import { preparerSource } from './tableau/preparer.ts'
 import { EntreePreparerMasseSource } from './tableau/schemas.ts'
 
 /**
@@ -18,8 +18,8 @@ export const preparerMasseSource: OutilChat = {
     "Prépare la mise à jour de plusieurs objets depuis un TABLEAU : texte collé dans un message, classeur xlsx ou csv déposé. N'écrit RIEN. Désigne la source, ne la recopie JAMAIS : source = { genre: \"texte_colle\", message: 0 } ou { genre: \"document\", fichier: \"F1\" }. type : seulement si l'utilisateur l'a nommé. champs : seulement si l'utilisateur a nommé des champs. lecture : l'identifiant TAB-n d'une lecture déjà faite (réponse à une question, fichier d'arbitrage redéposé). Le système lit le tableau, associe les colonnes aux champs, vérifie chaque ligne avec les droits de l'utilisateur, pose lui-même les questions et montre une carte ; l'utilisateur confirme. Une seule demande à la fois ; ne rappelle pas l'outil après la carte.",
   entree: EntreePreparerMasseSource,
   action: 'preparerMasseSource',
-  async executer() {
-    return erreur({ code: 'non_implemente' })
+  async executer(ctx, brut) {
+    return preparerSource(ctx, brut as EntreePreparerMasseSource)
   },
 }
 
