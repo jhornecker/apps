@@ -158,7 +158,7 @@ F03 trace ─────┼─► F02 modifier ─┬─► F04 valeurs inconnu
 | --- | --- | --- | --- |
 | L1 | F01, F03, F02 | fusionné le 8 décembre 2026 | Le socle : le contexte, la trace, et la première écriture (une consigne, un objet). Utilisable seul : la valeur est déjà là. |
 | L2 | F04, F05 | LLD écrit ([UX-E13-L2-LLD](UX-E13-L2-LLD.md)) ; fusionné le 8 décembre 2026 | Les valeurs inconnues et la création alignée : on enlève les impasses de L1 et on met la création au même niveau. |
-| L3 | F06, F07 | à écrire | Les sources : texte, document, puis le cas Qualification vers Valeur. |
+| L3 | F06, F07 | LLD écrit ([UX-E13-L3-LLD](UX-E13-L3-LLD.md)) ; maquette F07 (et variantes F06 : document, écartés, contradiction, à préciser) à valider avant les écrans | Les sources : texte, document, puis le cas Qualification vers Valeur. |
 | L4 | F08 | à écrire | La masse par segment. |
 | L5 | F09 | à écrire | La masse depuis une source libre. Dernière, car la plus risquée (volume, formats, rapprochement par nom). |
 
@@ -180,6 +180,7 @@ Aucune réponse du porteur n'est encore enregistrée. Les propositions sont **pa
 10. **Coût** : une masse de 2 000 lignes passe-t-elle par le modèle (rapprochement des colonnes et des valeurs seulement, jamais les lignes) ? Proposition : oui, **seulement la correspondance colonnes et valeurs**, ligne par ligne par le code (RG-ASS-11).
 11. ~~**Classeur de préparation 3YP du porteur**~~ Tranché le 8 décembre 2026 : ce n'est **pas** une source de seeds, c'est un **cas de test** de l'assistant (F06, F09). Sa forme change d'une année à l'autre (onglets, colonnes, formats de date, unités) : **aucune correspondance figée** dans le code pour ce fichier ; l'assistant doit s'adapter à chaque version (RG-ASS-11 : le modèle propose la correspondance, le code vérifie). Données client : jamais dans le dépôt ; le jeu de calibrage en est une version **anonymisée**, gardée hors CI (`tests.md`).
 12. ~~**Valeur « la plus proche » et phrase d'introduction (L2)**~~ Décisions par défaut du 8 décembre 2026, à confirmer : la valeur proche d'une liste paramétrable est calculée **par l'écriture seulement** (mot commun ou distance d'édition), jamais par le modèle (RG-ASS-11) : « Infra » ne propose donc pas « Socle technique » (écart accepté à la maquette, scénario 11). La phrase d'introduction de la carte de correspondance est **posée par le code** (clé de traduction), jamais rédigée par le modèle. Liste fixe : ordre naturel de la liste, valeur proche en tête ; liste paramétrable : ordre alphabétique.
+13. **Décisions par défaut du lot 3 (LLD, à confirmer)** : deux usages `remplir_source` et `valeur_qualification`, niveau `analyse`, appelés par l'outil `remplir_depuis_source` ; la source est désignée par le modèle et lue par le code ; chaque valeur cite un extrait retrouvé littéralement, sinon écartée ; un champ texte n'est rempli que par un passage recopié ; statut, priorité et statut budget jamais remplis depuis une source ; `txt` ajouté au dépôt (`csv`, `xlsx` comme source en L5) ; source refusée au-delà de 30 000 caractères ; F07 sans grille, réponse de moins de 15 caractères sans appui, natures proposées, bouton qui prépare la demande sans l'envoyer ; l'historique garde le nom de la source, jamais son texte.
 
 ## Ce que l'epic ne prend pas
 
