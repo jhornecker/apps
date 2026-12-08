@@ -119,6 +119,25 @@ table.avap .sans{color:var(--texte-secondaire);font-weight:400}
 .actions button.principal{background:var(--couleur-accent);border-color:var(--couleur-accent);color:var(--couleur-sur-accent);font-weight:600}
 .actions .note{align-self:center;font-size:.76rem;color:var(--texte-secondaire)}
 .crees{font-size:.84rem;margin:0}
+/* Carte de correspondance (F04) */
+.corr{display:grid;gap:.6rem}
+.corr .q{margin:0;font-size:.88rem}
+.corr .bloc{display:grid;gap:.4rem}
+.corr .t2{margin:0;font-size:.8rem;color:var(--texte-secondaire)}
+.corr .btn{padding:.4rem .95rem;border-radius:var(--rayon-petit);border:1px solid var(--bordure);background:var(--surface);cursor:pointer;font-size:.88rem;text-align:left}
+.corr .btn.principal{background:var(--couleur-accent);border-color:var(--couleur-accent);color:var(--couleur-sur-accent);font-weight:600}
+.filtre{display:grid;gap:.15rem;font-size:.78rem;color:var(--texte-secondaire)}
+.filtre .champ{border:1px solid var(--bordure-forte);border-radius:var(--rayon-petit);padding:.35rem .55rem;font-size:.86rem;color:var(--texte-secondaire);background:var(--fond)}
+.vals{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
+.vals.borne{max-height:11.5rem;overflow-y:auto;padding-right:.2rem}
+.vals button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:.5rem;text-align:left;padding:.4rem .65rem;border:1px solid var(--bordure);border-radius:var(--rayon-petit);background:var(--surface);cursor:pointer;font-size:.86rem}
+.vals button:hover{border-color:var(--couleur-accent);color:var(--couleur-accent)}
+.vals .n{white-space:nowrap;font-size:.76rem;color:var(--texte-secondaire)}
+.retenu{margin:0;font-size:.86rem}
+.prealable{margin:0;padding:.3rem .55rem;border-radius:var(--rayon-petit);background:var(--surface-douce);font-size:.8rem}
+.msg:not(:last-child) .corr .btn,.msg:not(:last-child) .vals button{pointer-events:none;opacity:.55}
+.msg:not(:last-child) .corr .filtre{display:none}
+td.pose .src{font-style:italic}
 /* Pied du panneau */
 .pied{padding:.6rem .9rem .8rem;background:var(--surface);border-top:1px solid var(--bordure);display:grid;gap:.4rem}
 .pied .zone{display:flex;gap:.5rem;align-items:flex-end}
@@ -171,6 +190,7 @@ const PF=[['finance','Finance',3],['socle','Socle technique',4],['data','Data',3
 const BASE={
  'INI-007':{t:"Entrepôt de données cloud",pf:'Finance',pr:'P2',st:'En instruction',cat:'Nouveau produit',por:'l.petit',spo:'Direction financière',ech:'T3 2027',dem:'T3 2027'},
  'INI-011':{t:"Observabilité de la plateforme",pf:'Socle technique',pr:'P2',st:'En instruction',cat:'Évolution',por:'k.leroy',spo:'DSI',ech:'T2 2027',dem:'T1 2027'},
+ 'INI-008':{t:"Application mobile terrain v2",pf:'Logistique',pr:'P2',st:'Brouillon',cat:'Évolution',por:'a.roux',spo:null,ech:null,dem:'T4 2027'},
  'INI-006':{t:"Référentiel client unique",pf:'Data',pr:'P1',st:'En qualification',cat:'Nouveau produit',por:'m.martin',spo:null,ech:null,dem:'T1 2028'},
 };
 const LISTE=[ // id, titre, portefeuille, prio, statut, capexInterne(k), capexExterne(k), run(k)
@@ -199,23 +219,24 @@ function fiche(id,e,onglet='Synthèse'){
   const maj=(k)=>e.maj&&e.maj.includes(k)?' class="maj"':'';
   const dem=e.dem||d.dem, spo=e.spo||d.spo, ech=e.ech||d.ech;
   return `<p class="fil-ariane">Initiatives › ${id}</p><section class="carte"><header><span class="idl">${id}</span><h2>${d.t}</h2>
-   <span class="pastille">${d.pf}</span><span class="pastille ${pr==='P1'?'p1':''}${e.maj&&e.maj.includes('pr')?' maj':''}">${pr}</span><span class="pastille">${d.st}</span></header>
+   <span class="pastille${e.maj&&e.maj.includes('pf')?' maj':''}">${e.pf||d.pf}</span><span class="pastille ${pr==='P1'?'p1':''}${e.maj&&e.maj.includes('pr')?' maj':''}">${pr}</span><span class="pastille${e.maj&&e.maj.includes('st')?' maj':''}">${e.st||d.st}</span></header>
    <div class="onglets">${on.map(o=>`<span class="${o===onglet?'on':''}">${o}</span>`).join('')}</div>
    <div class="corps">${e.bandeau?`<div class="bandeau" role="status"><b>Plafond de P1 dépassé.</b> ${e.bandeau}</div>`:''}
    <dl class="champs"><dt>Catégorie</dt><dd>${d.cat}</dd><dt>Porteur</dt><dd>${d.por}</dd>
     <dt>Sponsor</dt><dd${maj('spo')}>${spo||'<span class="m">Non renseigné</span>'}</dd>
     <dt>Échéance</dt><dd${maj('ech')}>${ech||'<span class="m">Non renseignée</span>'}</dd>
     <dt>Démarrage</dt><dd${maj('dem')}>${dem}</dd>
-    <dt>Portefeuille</dt><dd>${d.pf}</dd><dt>Priorité</dt><dd${maj('pr')}>${pr}</dd></dl>
+    <dt>Portefeuille</dt><dd${maj('pf')}>${e.pf||d.pf}</dd><dt>Priorité</dt><dd${maj('pr')}>${pr}</dd></dl>
    ${e.trace?`<p class="trace">${e.trace}</p>`:''}</div></section>`;
 }
 function liste(e){
-  const lignes=LISTE.map(l=>{const [id,t,pf,pr,st,ci,ce,run]=l; const o=(e.lig||{})[id]||{};
+  const tous=LISTE.concat(e.sup||[]);
+  const lignes=tous.map(l=>{const [id,t,pf,pr,st,ci,ce,run]=l; const o=(e.lig||{})[id]||{};
     const P=o.pr??pr, CI=o.ci!==undefined?o.ci:ci, CE=o.ce!==undefined?o.ce:ce, R=o.run!==undefined?o.run:run;
     const parts=[]; if(CI!=null)parts.push('capex interne '+k(CI)); if(CE!=null)parts.push('capex externe '+k(CE)); if(R!=null)parts.push('run '+k(R)+'/an');
     const m=o.pr!==undefined&&o.pr!==pr||o.b; 
-    return `<tr><td><span class="idl">${id}</span></td><td>${t}</td><td>${pf}</td><td${o.pr!==undefined&&o.pr!==pr?' class="maj"':''}>${P}</td><td>${st}</td><td${o.b?' class="maj"':''}>${parts.length?parts.join(' · '):'<span class="m">—</span>'}</td></tr>`}).join('');
-  return `<p class="fil-ariane">Initiatives</p><section class="carte"><header><h2>Initiatives</h2><span class="pastille">11 affichées</span></header>
+    return `<tr><td${o.nv?' class="maj"':''}><span class="idl">${id}</span></td><td>${t}</td><td>${pf}</td><td${o.pr!==undefined&&o.pr!==pr?' class="maj"':''}>${P}</td><td>${st}</td><td${o.b?' class="maj"':''}>${parts.length?parts.join(' · '):'<span class="m">—</span>'}</td></tr>`}).join('');
+  return `<p class="fil-ariane">Initiatives</p><section class="carte"><header><h2>Initiatives</h2><span class="pastille">${tous.length} affichées</span></header>
    <div class="barre-liste"><span>Portefeuille : <b>Tous</b></span><span>Statut : <b>Tous</b></span><span class="m">Colonne Budget : sous-enveloppes et run</span></div>
    <div class="defile"><table><thead><tr><th>ID</th><th>Initiative</th><th>Portefeuille</th><th>Prio</th><th>Statut</th><th>Budget</th></tr></thead><tbody>${lignes}</tbody></table></div></section>`;
 }
@@ -232,13 +253,41 @@ const A=(h)=>({r:'a',h});
 const chips=(l,groupes)=>`<div class="choix">${l?`<div class="chips">${l.map(c=>`<button class="chip" data-go>${c}</button>`).join('')}</div>`:''}${(groupes||[]).map(g=>`<p class="t">${g[0]}</p><div class="chips">${g[1].map(c=>`<button class="chip" data-go>${c}</button>`).join('')}</div>`).join('')}</div>`;
 function carte(o,ctx){ // o: titre, type, id, nom, lignes[[champ,av,ap]], alertes, infos, bouton, cle
   const ok=ctx.valides.has(o.cle);
-  const tab=o.lignes?`<table class="avap"><thead><tr><th>Champ</th><th>Avant</th><th>Après</th></tr></thead><tbody>${o.lignes.map(([c,a,b,s])=>`<tr><td>${c}</td><td class="av">${a?a:'<span class="sans">vide</span>'}</td><td class="ap">${b}${s?`<span class="src">${s}</span>`:''}</td></tr>`).join('')}</tbody></table>`:'';
-  return `<section class="synthese${ok?' ok':''}" aria-label="${o.titre}"><div class="tete"><h4>${o.titre}</h4><span class="etat">${ok?'Enregistrée':'En attente de votre « oui »'}</span></div>
+  const tab=o.creation?`<table class="avap"><thead><tr><th>Champ</th><th>Valeur</th></tr></thead><tbody>${o.lignes.map(([c,v,m])=>`<tr><td>${c}</td><td class="ap${m?' pose':''}">${v}${m?`<span class="src">${m}</span>`:''}</td></tr>`).join('')}</tbody></table>`:o.lignes?`<table class="avap"><thead><tr><th>Champ</th><th>Avant</th><th>Après</th></tr></thead><tbody>${o.lignes.map(([c,a,b,s])=>`<tr><td>${c}</td><td class="av">${a?a:'<span class="sans">vide</span>'}</td><td class="ap">${b}${s?`<span class="src">${s}</span>`:''}</td></tr>`).join('')}</tbody></table>`:'';
+  return `<section class="synthese${ok?' ok':''}" aria-label="${o.titre}"><div class="tete"><h4>${o.titre}</h4><span class="etat">${ok?(o.etatOk||'Enregistrée'):'En attente de votre « oui »'}</span></div>
    ${o.id?`<p class="nom"><span class="type">${o.type}</span><span class="idl">${o.id}</span> ${o.nom}</p>`:''}
    ${o.libre||''}${tab}
    ${o.alertes&&o.alertes.length?`<ul class="alertes" aria-label="Alertes">${o.alertes.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
    ${o.infos&&o.infos.length?`<ul class="infos">${o.infos.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
    ${ok?'':`<div class="actions"><button class="principal" data-go>${o.bouton||'Oui, enregistrer'}</button><button>Corriger</button>${o.note?`<span class="note">${o.note}</span>`:''}</div>`}</section>`;
+}
+
+/* Carte de correspondance (CarteCorrespondance, F04) : une valeur inconnue, un seul objet */
+function corr(o,ctx){ // cle, champ, brut, objet(html), genre, creer:{ok,libelle,raison}|null (liste fixe), proche, valeurs[[nom,info]], filtre, choisi
+  const ok=ctx.valides.has(o.cle);
+  const li=(v)=>`<li><button type="button" data-go><span>${v[0]}${v[0]===o.proche&&o.creer?' <span class="pastille">la plus proche</span>':''}</span>${v[1]?`<span class="n">${v[1]}</span>`:''}</button></li>`;
+  const autres=o.valeurs.filter(v=>v[0]!==o.proche);
+  let corps;
+  if(ok){corps=`<p class="retenu">${o.choisi}</p>`}
+  else{
+    const creer=o.creer?(o.creer.ok
+      ?`<button type="button" class="btn principal" data-go>Créer le ${o.genre} « ${o.brut} »</button>${o.creer.note?`<p class="t2">${o.creer.note}</p>`:''}`
+      :`<ul class="refus" aria-label="Création impossible"><li>${o.creer.raison}</li></ul>`):'';
+    const filtre=o.filtre?`<div class="filtre"><span>Filtrer les valeurs</span><div class="champ" role="searchbox" aria-label="Filtrer les valeurs">Tapez pour réduire la liste…</div><span aria-live="polite">${o.valeurs.length} valeurs affichées</span></div>`:'';
+    if(o.creer){
+      corps=`<div class="bloc">${creer}</div>
+       <div class="bloc"><p class="t2">Ou choisir une valeur existante :</p>${filtre}<ul class="vals${o.filtre?' borne':''}">${(o.proche?[o.valeurs.find(v=>v[0]===o.proche),...autres]:o.valeurs).map(li).join('')}</ul>
+       ${o.proche?'':'<p class="t2">Aucune valeur n\'est proche : la liste est par ordre alphabétique.</p>'}</div>`;
+    }else{
+      corps=`<div class="bloc"><p class="q"><b>C'est bien ${o.proche} ?</b></p><button type="button" class="btn principal" data-go>Oui, ${o.proche}</button></div>
+       <div class="bloc"><p class="t2">Ou une autre valeur :</p><ul class="vals">${autres.map(li).join('')}</ul>
+       <p class="t2">La liste des ${o.pluriel} est fixe : on ne peut pas en ajouter.</p></div>`;
+    }
+    corps+=`<div class="actions"><button type="button" data-go>Ne rien changer</button></div>`;
+  }
+  return `<section class="synthese corr${ok?' ok':''}" aria-label="Valeur inconnue"><div class="tete"><h4>Valeur inconnue</h4><span class="etat">${ok?'Réglée':'En attente de votre choix'}</span></div>
+   <p class="nom">${o.objet}</p>
+   <p class="q">${o.champ} <b>« ${o.brut} »</b> : cette valeur n'existe pas dans Cadre.</p>${corps}</section>`;
 }
 /* ---------- Scénarios ---------- */
 const S=[];
@@ -319,10 +368,75 @@ S.push({nom:'6 · Remplir depuis un texte collé',menu:'Initiatives',ctx:'Fiche 
   {m:U("oui")},
   {m:A(`<p>C'est enregistré pour <b>INI-006</b> : démarrage, sponsor et échéance sont à jour.</p><p class="crees">Historique : saisie à votre nom, via l'assistant, source « compte rendu collé dans le chat ».</p>`),valide:'c6',maj:(e)=>{e.dem='T3 2027';e.spo='Direction commerciale';e.ech='T2 2028';e.maj=['dem','spo','ech'];e.trace="Dernière modification : à l'instant, par vous, via l'assistant (compte rendu collé)."}},
  ]});
+
+/* ===== Lot 2 : valeur sans correspondance (F04) et création par consigne (F05) ===== */
+const PF10=[['Achats','2 initiatives'],['Commerce','6 initiatives'],['Data','4 initiatives'],['Finance','4 initiatives'],['Industrie','3 initiatives'],['Juridique','1 initiative'],['Logistique','3 initiatives'],['Marketing','2 initiatives'],['Ressources humaines','2 initiatives'],['Socle technique','5 initiatives']];
+const PF4=[['Data','4 initiatives'],['Finance','4 initiatives'],['Logistique','3 initiatives'],['Socle technique','5 initiatives']];
+const STATUTS=[['Brouillon'],['En qualification'],['En instruction'],['En arbitrage'],['Décidée'],['En réalisation'],['Clôturée'],['Abandonnée']];
+const objet7=(t,id,nom)=>`<span class="type">${t}</span>${id?`<span class="idl">${id}</span> `:''}${nom}`;
+/* 7 · une valeur inconnue, un seul objet, création possible */
+S.push({nom:'7 · Valeur inconnue, un objet',menu:'Initiatives',ctx:'Fiche <b>INI-007</b> · onglet Synthèse',
+ legende:"« Mets-la dans le portefeuille Data & IA » : ce portefeuille n'existe pas. La carte propose de le créer (l'utilisateur en a le droit), ou de choisir un portefeuille existant (le plus proche en tête, champ Filtrer dès 9 valeurs), ou de ne rien changer. Rien n'est écrit avant le « oui » de la carte suivante.",
+ page:(e)=>fiche('INI-007',e),
+ pas:[
+  {m:U("mets-la dans le portefeuille Data & IA")},
+  {m:(c)=>A(`<p>Je n'ai pas trouvé ce portefeuille. Dites-moi ce que vous préférez.</p>${corr({cle:'k7',champ:'Portefeuille',brut:'Data & IA',genre:'portefeuille',objet:objet7('Initiative','INI-007','Entrepôt de données cloud'),creer:{ok:true,note:"Le portefeuille serait créé avec votre « oui », en même temps que le rattachement."},proche:'Data',valeurs:PF10,filtre:true,choisi:'Choix retenu : créer « Data & IA »'},c)}`)},
+  {m:U("Créer le portefeuille « Data & IA »")},
+  {m:(c)=>A(`<p>Je crée le portefeuille <b>Data & IA</b>, puis je rattache <b>INI-007 Entrepôt de données cloud</b> (aujourd'hui à Finance). Je confirme ?</p>${carte({cle:'c7',titre:'Modification proposée',type:'Initiative',id:'INI-007',nom:'Entrepôt de données cloud',lignes:[['Portefeuille','Finance','Data & IA','nouveau portefeuille']],libre:'<p class="prealable">Le portefeuille « Data & IA » sera créé (code data-ia).</p>',infos:['Propriétaire, instance et plafond de P1 du nouveau portefeuille sont à compléter dans Paramétrage.','Plafond de P1 : non concerné, l\'initiative est en P2.'],bouton:'Oui, enregistrer'},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>C'est enregistré : le portefeuille <b>Data & IA</b> est créé et <b>INI-007</b> y est rattachée.</p><p class="crees">Dans l'historique de la fiche : « Saisie de vous, via l'assistant ».</p>`),valide:['k7','c7'],maj:(e)=>{e.pf='Data & IA';e.maj=['pf'];e.trace="Dernière modification : à l'instant, par vous, via l'assistant."}},
+ ]});
+/* 8 · même question sans droit de création, puis « Ne rien changer » */
+S.push({nom:'8 · Sans droit de création',menu:'Initiatives',ctx:'Fiche <b>INI-008</b> · onglet Synthèse',
+ legende:"L'utilisateur n'a pas le droit de créer un portefeuille : la carte n'a pas de bouton « Créer », seulement la raison. Aucune valeur n'est proche de « Digital » : la liste est alphabétique et le dit. Ici, l'utilisateur choisit « Ne rien changer » : la fiche reste telle quelle.",
+ page:(e)=>fiche('INI-008',e),
+ pas:[
+  {m:U("mets-la dans le portefeuille Digital")},
+  {m:(c)=>A(`<p>Je n'ai pas trouvé ce portefeuille. Dites-moi ce que vous préférez.</p>${corr({cle:'k8',champ:'Portefeuille',brut:'Digital',genre:'portefeuille',objet:objet7('Initiative','INI-008','Application mobile terrain v2'),creer:{ok:false,raison:"Vous ne pouvez pas créer cette valeur : choisissez-en une existante."},proche:null,valeurs:PF4,choisi:'Choix retenu : ne rien changer'},c)}`)},
+  {m:U("Ne rien changer")},
+  {m:A(`<p>D'accord, je ne change rien : <b>INI-008 Application mobile terrain v2</b> reste dans le portefeuille <b>Logistique</b>.</p>`),valide:'k8'},
+ ]});
+/* 9 · liste fixe : un statut */
+S.push({nom:'9 · Liste fixe (statut)',menu:'Initiatives',ctx:'Fiche <b>INI-008</b> · onglet Synthèse',
+ legende:"Pour une liste fixe (ici le statut), pas de création : Cadre propose la valeur la plus proche (« C'est bien En instruction ? ») puis les autres valeurs. Un clic sur la valeur proche mène à la carte de modification habituelle.",
+ page:(e)=>fiche('INI-008',e),
+ pas:[
+  {m:U("mets-la en cours d'instruction")},
+  {m:(c)=>A(`<p>Je ne connais pas ce statut tel quel. Voyons si j'ai bien compris.</p>${corr({cle:'k9',champ:'Statut',brut:"cours d'instruction",pluriel:'statuts',objet:objet7('Initiative','INI-008','Application mobile terrain v2'),creer:null,proche:'En instruction',valeurs:STATUTS,choisi:'Choix retenu : En instruction'},c)}`)},
+  {m:U("Oui, En instruction")},
+  {m:(c)=>A(`<p>Je passe <b>INI-008 Application mobile terrain v2</b> en <b>En instruction</b> (elle est en brouillon). Je confirme ?</p>${carte({cle:'c9',titre:'Modification proposée',type:'Initiative',id:'INI-008',nom:'Application mobile terrain v2',lignes:[['Statut','Brouillon','En instruction','« cours d\'instruction » lu comme « En instruction »']]},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>C'est enregistré : <b>INI-008</b> est maintenant <b>En instruction</b>.</p><p class="crees">Dans l'historique de la fiche : « Saisie de vous, via l'assistant ».</p>`),valide:['k9','c9'],maj:(e)=>{e.st='En instruction';e.maj=['st'];e.trace="Dernière modification : à l'instant, par vous, via l'assistant."}},
+ ]});
+/* 10 · création par consigne */
+const INI012=['INI-012',"Data platform",'Data','P2','Brouillon',null,null,null];
+S.push({nom:'10 · Créer une initiative',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 12 affichées',
+ legende:"« Crée une initiative… » : même allure que la carte de modification, avec deux colonnes Champ / Valeur (pas de colonne Avant). Le titre existe déjà et le plafond de P1 serait dépassé : deux alertes qui ne bloquent pas. Pas de formulaire, pas de bouton « Modifier » : « Corriger » rend la main à la saisie.",
+ page:(e)=>liste({...e,sup:[INI012,...(e.nouv?[['INI-013',"Data platform",'Socle technique','P1','Brouillon',null,null,null]]:[])],lig:e.nouv?{'INI-013':{nv:1}}:{}}),
+ pas:[
+  {m:U("crée une initiative Data platform, portefeuille Socle technique, P1, démarrage T2 2027")},
+  {m:(c)=>A(`<p>Je prépare la création de l'initiative <b>Data platform</b> dans <b>Socle technique</b>, en <b>P1</b>, démarrage au <b>T2 2027</b>. Attention aux alertes ci-dessous. Je crée quand même ?</p>${carte({cle:'c10',creation:true,etatOk:'Créée',titre:'Création proposée',libre:`<p class="nom"><span class="type">Initiative</span><span class="pastille maj">nouveau</span> Data platform</p>`,lignes:[['Titre','Data platform'],['Portefeuille','Socle technique'],['Priorité','P1'],['Démarrage','T2 2027'],['Statut','Brouillon','posé par Cadre'],['Porteur','vous','posé par Cadre']],
+    alertes:["Une initiative s'appelle déjà « Data platform » : <b>INI-012</b> (portefeuille Data, brouillon).","Le plafond de P1 du portefeuille <b>Socle technique</b> (4) serait dépassé : 5 P1 actives après cette création."],infos:["L'identifiant est attribué à la création.","Comme à l'écran, ces alertes ne bloquent pas la création.","Les autres champs restent vides ; vous les complétez ensuite sur la fiche."],bouton:'Oui, créer quand même'},c)}`)},
+  {m:U("oui, quand même")},
+  {m:A(`<p>C'est créé : <b>INI-013 Data platform</b>, en brouillon dans Socle technique, en P1. Le plafond de P1 de Socle technique est dépassé (5 pour 4) ; l'alerte apparaît dans le Flash.</p><p class="crees">Dans l'historique de la fiche : « Créée par vous, via l'assistant ».</p>`),valide:'c10',maj:(e)=>{e.nouv=1}},
+ ]});
+/* 11 · création qui attend une correspondance */
+S.push({nom:'11 · Créer avec valeur inconnue',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',
+ legende:"Création avec un portefeuille inconnu (« Infra ») : l'assistant ne prépare pas la carte tout de suite, il pose d'abord la question de correspondance. Une fois le choix fait, la carte de création le reprend (ligne Portefeuille, avec ce qui a été lu).",
+ page:(e)=>liste({...e,sup:e.nouv?[['INI-012',"Passerelle objets connectés",'Socle technique','P2','Brouillon',null,null,null]]:[],lig:e.nouv?{'INI-012':{nv:1}}:{}}),
+ pas:[
+  {m:U("crée une initiative Passerelle objets connectés, portefeuille Infra, P2, démarrage T2 2027")},
+  {m:(c)=>A(`<p>Avant de préparer la création, il me manque une précision sur le portefeuille.</p>${corr({cle:'k11',champ:'Portefeuille',brut:'Infra',genre:'portefeuille',objet:objet7('Initiative à créer','', 'Passerelle objets connectés'),creer:{ok:true,note:"Le portefeuille serait créé avec votre « oui », en même temps que l'initiative."},proche:'Socle technique',valeurs:PF4,choisi:'Choix retenu : Socle technique'},c)}`)},
+  {m:U("Socle technique")},
+  {m:(c)=>A(`<p>Je prépare la création de l'initiative <b>Passerelle objets connectés</b> dans <b>Socle technique</b> (à la place de « Infra »), en <b>P2</b>, démarrage au <b>T2 2027</b>. Je crée ?</p>${carte({cle:'c11',creation:true,etatOk:'Créée',titre:'Création proposée',libre:`<p class="nom"><span class="type">Initiative</span><span class="pastille maj">nouveau</span> Passerelle objets connectés</p>`,lignes:[['Titre','Passerelle objets connectés'],['Portefeuille','Socle technique','« Infra » lu comme Socle technique, à votre choix'],['Priorité','P2'],['Démarrage','T2 2027'],['Statut','Brouillon','posé par Cadre'],['Porteur','vous','posé par Cadre']],
+    infos:["L'identifiant est attribué à la création.","Plafond de P1 : non concerné, l'initiative est en P2.","Les autres champs restent vides ; vous les complétez ensuite sur la fiche."],bouton:'Oui, créer'},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>C'est créé : <b>INI-012 Passerelle objets connectés</b>, en brouillon dans Socle technique.</p><p class="crees">Dans l'historique de la fiche : « Créée par vous, via l'assistant ».</p>`),valide:['k11','c11'],maj:(e)=>{e.nouv=1}},
+ ]});
 /* ---------- Moteur ---------- */
 let sc=0,n=0;
 function etat(sI,nb){const e={};const valides=new Set();const msgs=[];
- S[sI].pas.forEach((p,i)=>{ if(i<nb){ if(p.valide)valides.add(p.valide); if(p.maj)p.maj(e) } });
+ S[sI].pas.forEach((p,i)=>{ if(i<nb){ if(p.valide)[].concat(p.valide).forEach(v=>valides.add(v)); if(p.maj)p.maj(e) } });
  const c={valides};
  S[sI].pas.forEach((p,i)=>{ if(i<nb){ msgs.push(typeof p.m==='function'?p.m(c):p.m) } });
  return {e,msgs}}
@@ -348,6 +462,6 @@ document.getElementById('suiv').addEventListener('click',avance);
 document.getElementById('prec').addEventListener('click',()=>{ if(n>0){ n--; while(n>0&&S[sc].pas[n-1].m.r!=='u')n--; if(n>0&&S[sc].pas[n-1].m.r==='u')n--; rendre() } });
 document.getElementById('rej').addEventListener('click',()=>aller(sc,0));
 document.addEventListener('click',(ev)=>{const b=ev.target.closest('[data-go]'); if(!b)return; const m=b.closest('.msg'); if(m&&m===document.getElementById('fil').lastElementChild)avance()});
-const h=location.hash.match(/s(\d)e(\d+)/); if(h)aller(+h[1]-1,+h[2]); else aller(0,0);
+const h=location.hash.match(/s(\d+)e(\d+)/); if(h)aller(+h[1]-1,+h[2]); else aller(0,0);
 </script>
 </body></html>
