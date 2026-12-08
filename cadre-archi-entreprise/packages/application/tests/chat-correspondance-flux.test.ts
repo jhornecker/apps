@@ -177,16 +177,18 @@ describe('valeurs existantes : nombre d\'initiatives visibles, tri, valeur proch
 })
 
 describe('écriture voisine : rapprochée sans question, dite sur la carte (RG-COR-07)', () => {
-  it('« Finances » → finance, info valeur_rapprochee ; « Socle technique » exact : sans info', async () => {
+  it('« Finances » → finance, note « lu comme » sur la ligne ; « Socle technique » exact : sans note', async () => {
     const e = demarrer(['architecte'], [portefeuille('Finances', 'INI-001'), portefeuille('Socle technique', 'INI-002')])
     await e.m.poser(initiative({ portefeuille: 'data' }), initiative({ id: 'INI-002', portefeuille: 'data' }))
     const a = await jouer(e, 'portefeuille finances')
     expect(a.stocke?.correspondances).toHaveLength(0)
     expect(a.stocke?.propositions[0]?.modification).toMatchObject({
-      changements: [{ champ: 'portefeuille', valeur: 'finance' }], infos: [{ code: 'valeur_rapprochee', parametres: { champ: 'portefeuille', brut: 'Finances', code: 'finance' } }],
+      changements: [{ champ: 'portefeuille', valeur: 'finance' }], infos: [],
+      lignes: [{ champ: 'portefeuille', note: { code: 'lu_comme', parametres: { brut: 'Finances', code: 'finance' } } }],
     })
     const b = await jouer(e, 'et INI-002 dans le socle', a.id)
     expect(b.stocke?.propositions[1]?.modification?.infos).toEqual([])
+    expect(b.stocke?.propositions[1]?.modification?.lignes[0]?.note).toBeNull()
   })
 })
 
@@ -208,8 +210,8 @@ describe('la réponse est retenue par le code, jamais par le modèle (RG-COR-04)
       statut: 'en_attente', prealables: [{ genre: 'creer_portefeuille', code: 'digital', libelle: 'Digital', correspondance: 'COR-1' }],
       modification: { changements: [{ champ: 'portefeuille', valeur: 'digital' }] },
     })
-    expect(p?.modification?.infos.map((i) => i.code)).toEqual(['valeur_creee', 'portefeuille_a_completer'])
-    expect(p?.modification?.infos[0]).toEqual({ code: 'valeur_creee', parametres: { champ: 'portefeuille', libelle: 'Digital' } })
+    expect(p?.modification?.infos.map((i) => i.code)).toEqual(['portefeuille_a_completer'])
+    expect(p?.modification?.lignes[0]?.note).toEqual({ code: 'nouveau_portefeuille', parametres: { code: 'digital', libelle: 'Digital' } })
     expect(r.retour).toMatchObject({ ok: true, donnee: { valeurs_creees: ['Digital'] } })
     expect(JSON.stringify(r.retour)).not.toContain(p?.jeton ?? 'x')
     expect(JSON.stringify(await lire(e, 'INI-001'))).toBe(avant)
@@ -232,7 +234,7 @@ describe('la réponse est retenue par le code, jamais par le modèle (RG-COR-04)
     const q = await ouvrir(e)
     const r = await jouer(e, 'Socle technique', q.id)
     expect(r.stocke?.correspondances[0]).toMatchObject({ statut: 'retenue', choix: { genre: 'existante', code: 'socle' } })
-    expect(r.stocke?.propositions[0]).toMatchObject({ prealables: [], modification: { changements: [{ champ: 'portefeuille', valeur: 'socle' }], infos: [] } })
+    expect(r.stocke?.propositions[0]).toMatchObject({ prealables: [], modification: { changements: [{ champ: 'portefeuille', valeur: 'socle' }], infos: [], lignes: [{ champ: 'portefeuille', note: { code: 'lu_comme_choix', parametres: { brut: 'Digital', code: 'socle' } } }] } })
   })
 
   it('« mets-le plutôt dans Data » : non reconnu, le message part au modèle, la question reste posée ; Data est une valeur connue', async () => {

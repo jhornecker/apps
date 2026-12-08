@@ -260,7 +260,7 @@
       "lot_avant_demarrage": "Le lot {lot} commencerait avant le démarrage de l'initiative.",
       "valeur_par_defaut": "{champ} a pris sa valeur par défaut ; dites-le pour en changer.",
       "fondee_sur_donnees": "Proposition fondée sur des données lues (fiche, document) : relisez-la.",
-      "titre_existant": "Un objet du même type porte déjà ce titre : {id}.",
+      "titre_existant": "Un objet du même type porte déjà ce titre : {id} (portefeuille {portefeuille}, {statut}).",
       "objet_a_valider": "L'enjeu sera créé « proposé » : il reste à valider.",
       "fichier_indisponible": "Le fichier {fichier} n'est plus disponible : il ne sera pas joint.",
       "valeur_du_contexte": "{champ} vient de la page affichée ; dites-le pour en changer.",
@@ -268,7 +268,16 @@
       "valeur_creee": "{champ} : nouvelle valeur « {libelle} », créée avec la saisie.",
       "valeur_ecartee": "{champ} « {brut} » : laissé tel quel, à votre demande.",
       "portefeuille_a_completer": "Propriétaire, instance et plafond de P1 du nouveau portefeuille sont à compléter dans Paramétrage.",
-      "identifiant_a_la_creation": "L'identifiant est attribué à la création."
+      "identifiant_a_la_creation": "L'identifiant est attribué à la création.",
+      "titre_existant_sans_portefeuille": "Un objet du même type porte déjà ce titre : {id} ({statut}).",
+      "plafond_p1_depasse_creation": "Le plafond de P1 du portefeuille {portefeuille} ({plafond}) serait dépassé : {nombre} P1 actives après cette création.",
+      "plafond_p1_non_concerne": "Plafond de P1 : non concerné, l'initiative est en {priorite}.",
+      "alerte_non_bloquante_creation": "Comme à l'écran, les alertes ne bloquent pas la création.",
+      "autres_champs_vides": "Les autres champs restent vides ; vous les complétez ensuite sur la fiche.",
+      "fichier_refuse": "Un fichier n'a pas pu être joint à l'objet créé : ajoutez-le depuis la fiche.",
+      "lu_comme": "« {brut} » lu comme {code}",
+      "lu_comme_choix": "« {brut} » lu comme {code}, à votre choix",
+      "nouveau_portefeuille": "nouveau portefeuille"
     },
     "bilan": {
       "appliquee": "Enregistré",
@@ -305,7 +314,8 @@
     "timeJustification": "Justification TIME",
     "urgence": "Urgence",
     "valeurAttendue": "Valeur attendue",
-    "valeurMetier": "Valeur métier"
+    "valeurMetier": "Valeur métier",
+    "pieces_jointes": "Pièces jointes"
   },
   "correspondance": {
     "titre": "Valeur inconnue",

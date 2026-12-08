@@ -13,7 +13,7 @@ import { lireParametre, visibiliteModele } from './modele/decrire-modele.ts'
 import { alertesSaisie } from './modification/alertes.ts'
 import { obstacleSaisie } from './modification/gardes.ts'
 import { candidatsCodes, candidatsParametre, normaliserValeur, type Normalisee, type RefusValeur } from './modification/normaliser.ts'
-import { resoudreValeur } from './correspondance.ts'
+import { noteDeChoix, noteDeNormalisation, resoudreValeur } from './correspondance.ts'
 import { questionCorrespondance } from './question-correspondance.ts'
 import { estInchange, lignesSaisie, planifierSaisie, type CibleChargee } from './modification/planifier.ts'
 import type { OutilChat, SortieOutilChat } from './outils-chat.ts'
@@ -85,6 +85,7 @@ export const proposerModification: OutilChat = {
     const changements: ChangementNormalise[] = []
     const infos: SignalSaisie[] = []
     const prealables: PrealableSaisie[] = []
+    const notes = new Map<string, SignalSaisie>()
     let ecartes = 0
     const initiative: Initiative | null = cible.objet.type === 'initiative' ? cible.objet : null
     for (const c of entree.changements) {
@@ -119,11 +120,13 @@ export const proposerModification: OutilChat = {
         normalisee = normaliserValeur(champ, resolu.code, { ...options, valeursParametre: [...parametre, ...creee] })
         if (normalisee.ok && resolu.prealable !== null) {
           if (!prealables.some((x) => x.code === resolu.prealable?.code)) prealables.push(resolu.prealable)
-          infos.push({ code: 'valeur_creee', parametres: { champ: c.champ, libelle: resolu.prealable.libelle } })
         }
+        if (normalisee.ok) notes.set(c.champ, noteDeChoix(dit, resolu))
       }
       if (!normalisee.ok) return refus(c.champ, normalisee.erreur)
-      infos.push(...normalisee.valeur.infos)
+      const lue = noteDeNormalisation(normalisee.valeur.infos)
+      if (lue.note !== null) notes.set(c.champ, lue.note)
+      infos.push(...lue.infos)
       changements.push({ champ: c.champ, valeur: normalisee.valeur.valeur })
     }
     if (prealables.length > 0) infos.push({ code: 'portefeuille_a_completer', parametres: {} })
@@ -144,7 +147,7 @@ export const proposerModification: OutilChat = {
     }
     const maintenant = deps.horloge.maintenant()
     const taux = initiative !== null && budgetActif(deps) ? ([...(await tousVisibles(deps, 'exercice'))].sort((a, b) => b.annee - a.annee)[0]?.accompagnementExternePct ?? null) : null
-    const lignes: readonly LigneSaisie[] = lignesSaisie(cible, utiles, taux)
+    const lignes: readonly LigneSaisie[] = lignesSaisie(cible, utiles, taux, notes)
     const { alertes, infos: infosCalcul } = await alertesSaisie(deps, cible, utiles, ctx.donneesLues)
     const n = conversation.propositions.reduce((m, p) => Math.max(m, Number(/(\d+)$/.exec(p.id)?.[1] ?? 0)), 0) + 1
     const titre = cible.lot?.titre ?? cible.objet.titre

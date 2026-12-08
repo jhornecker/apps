@@ -36,14 +36,21 @@ const apresCalendrier = (i: Initiative, cible: CibleChargee, changements: readon
  */
 export const alertePlafondP1 = async (
   deps: DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined }, apres: InitiativeClassable & { readonly portefeuille: string },
+  contexte: 'modification' | 'creation' = 'modification',
 ): Promise<{ alerte: SignalSaisie | null; info: SignalSaisie | null }> => {
   if (!budgetActif(deps)) return { alerte: null, info: null }
   const parametrage = (await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))).parametrage
   const toutes = await tousVisibles(deps, 'initiative')
   const etat = etatPlafond([...toutes.filter((x) => x.id !== apres.id), apres], apres.portefeuille, parametrage)
   const signal = { parametres: { portefeuille: etat.portefeuille, plafond: etat.plafond, nombre: etat.nombre } }
-  return etat.depasse ? { alerte: { code: 'plafond_p1_depasse', ...signal }, info: null } : { alerte: null, info: { code: 'plafond_p1_respecte', ...signal } }
+  // Création : le texte dit « après cette création » (code propre), jamais « après cette modification ».
+  const depasse = contexte === 'creation' ? 'plafond_p1_depasse_creation' : 'plafond_p1_depasse'
+  return etat.depasse ? { alerte: { code: depasse, ...signal }, info: null } : { alerte: null, info: { code: 'plafond_p1_respecte', ...signal } }
 }
+
+/** « Plafond de P1 : non concerné » : une initiative en P2 ou P3 ne compte pas dans le plafond de P1. Sans l'extension Budget : aucune trace. */
+export const infoPlafondNonConcerne = (deps: DepsEcriture, priorite: string | null | undefined): SignalSaisie | null =>
+  budgetActif(deps) && (priorite === 'p2' || priorite === 'p3') ? { code: 'plafond_p1_non_concerne', parametres: { priorite: priorite.toUpperCase() } } : null
 
 export const alertesSaisie = async (
   deps: DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined },
@@ -59,6 +66,10 @@ export const alertesSaisie = async (
       if (plafond.alerte !== null) alertes.push(plafond.alerte)
       if (plafond.info !== null) infos.push(plafond.info)
     }
+    // Le rattachement ou la priorité change et l'initiative n'est pas en P1 : le plafond de P1 n'est pas concerné.
+    const prioriteApres = valeur(changements, 'priorite') ?? i.priorite
+    const nonConcerne = valeur(changements, 'portefeuille') !== undefined || valeur(changements, 'priorite') !== undefined ? infoPlafondNonConcerne(deps, typeof prioriteApres === 'string' ? prioriteApres : null) : null
+    if (nonConcerne !== null) infos.push(nonConcerne)
     const statutBudget = valeur(changements, 'statutBudget')
     if (typeof statutBudget === 'string' && !statutBudgetCoherent({ ...i, statutBudget: statutBudget as StatutBudget })) {
       alertes.push({ code: 'statut_budget_incoherent', parametres: { statut: statutBudget } })

@@ -1,5 +1,5 @@
 import { champSaisie, type ChampSaisie, type ObjetPropose, type PrealableSaisie, type SignalSaisie, type TypeObjet, type TypeSaisie } from '@cadre/domaine'
-import { resoudreValeur } from '../correspondance.ts'
+import { noteDeChoix, noteDeNormalisation, resoudreValeur } from '../correspondance.ts'
 import { lireParametre, visibiliteModele } from '../modele/decrire-modele.ts'
 import { candidatsCodes, candidatsParametre, normaliserValeur, type RefusValeur } from '../modification/normaliser.ts'
 import type { ContexteOutilChat, SortieOutilChat } from '../outils-chat.ts'
@@ -20,6 +20,8 @@ export type CreationNormalisee = {
   readonly ok: true
   readonly champs: Record<string, ObjetPropose['champs'][string]>
   readonly infos: SignalSaisie[]
+  /** Ce que le code a fait d'une valeur dite, par champ : dit sur la ligne de la carte. */
+  readonly notes: ReadonlyMap<string, SignalSaisie>
   readonly prealables: PrealableSaisie[]
 }
 export type RefusCreation = { readonly ok: false; readonly sortie: SortieOutilChat }
@@ -41,6 +43,7 @@ export const normaliserCreation = async (ctx: ContexteOutilChat, objet: ObjetPro
   const champs: CreationNormalisee['champs'] = {}
   const infos: SignalSaisie[] = []
   const prealables: PrealableSaisie[] = []
+  const notes = new Map<string, SignalSaisie>()
   for (const [nom, brut] of Object.entries(objet.champs)) {
     const catalogue = champSaisie(objet.type as TypeSaisie, nom)
     if (catalogue !== undefined && !visibilite.champVisible(objet.type as TypeSaisie, catalogue)) return erreur({ code: 'champ_inconnu', cle: objet.cle, champ: nom })
@@ -71,13 +74,15 @@ export const normaliserCreation = async (ctx: ContexteOutilChat, objet: ObjetPro
       normalisee = normaliserValeur(champ, resolu.code, options)
       if (normalisee.ok && resolu.prealable !== null) {
         if (!prealables.some((x) => x.code === resolu.prealable?.code)) prealables.push(resolu.prealable)
-        infos.push({ code: 'valeur_creee', parametres: { champ: nom, libelle: resolu.prealable.libelle } })
       }
+      if (normalisee.ok) notes.set(nom, noteDeChoix(dit, resolu))
     }
     if (!normalisee.ok) return refus(objet.cle, nom, normalisee.erreur)
-    infos.push(...normalisee.valeur.infos)
+    const lue = noteDeNormalisation(normalisee.valeur.infos)
+    if (lue.note !== null) notes.set(nom, lue.note)
+    infos.push(...lue.infos)
     champs[nom] = normalisee.valeur.valeur as ObjetPropose['champs'][string]
   }
   if (prealables.length > 0) infos.push({ code: 'portefeuille_a_completer', parametres: {} })
-  return { ok: true, champs, infos, prealables }
+  return { ok: true, champs, infos, notes, prealables }
 }

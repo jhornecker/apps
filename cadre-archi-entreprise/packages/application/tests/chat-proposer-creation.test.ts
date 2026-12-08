@@ -50,7 +50,7 @@ describe('la page sert de défaut, jamais de remplaçant (RG-CRE-02)', () => {
     expect(r.proposition?.objets[0]?.champs['concerne']).toBe('INI-001')
     expect(carte?.infos).toContainEqual({ code: 'valeur_du_contexte', parametres: { champ: 'concerne' } })
     expect(carte?.liens).toEqual(expect.arrayContaining([{ type: 'concerne', cible: 'INI-001', titre: 'Portail distributeur' }, { type: 'regle', cible: 'REG-SAAS-02', titre: 'Réversibilité SaaS' }]))
-    expect(carte?.lignes.filter((l) => !l.derive).map((l) => l.champ)).toEqual(['gravite', 'source'])
+    expect(carte?.lignes.filter((l) => !l.derive).map((l) => l.champ)).toEqual(['titre', 'gravite', 'source'])
     expect(await e.m.depot.lister('nc')).toEqual([])
     expect(r.proposition).toMatchObject({ synthese: [], prealables: [], statut: 'en_attente' })
     // Le modèle ne reçoit jamais le jeton.
@@ -110,7 +110,8 @@ describe('les valeurs passent par le code, comme à la modification (RG-CRE-06)'
     const p = stocke?.propositions[0]
     expect(p?.prealables).toEqual([{ genre: 'creer_portefeuille', code: 'digital', libelle: 'Digital', correspondance: 'COR-1' }])
     expect(p?.objets[0]?.champs['portefeuille']).toBe('digital')
-    expect(p?.creation?.objets[0]?.infos.map((i) => i.code)).toEqual(expect.arrayContaining(['valeur_creee', 'portefeuille_a_completer']))
+    expect(p?.creation?.objets[0]?.infos.map((i) => i.code)).toContain('portefeuille_a_completer')
+    expect(p?.creation?.objets[0]?.lignes.find((l) => l.champ === 'portefeuille')?.note).toEqual({ code: 'nouveau_portefeuille', parametres: { code: 'digital', libelle: 'Digital' } })
     expect((await e.portefeuilles.lire()).parametrage.portefeuilles.map((x) => x.code)).not.toContain('digital')
   })
 })
@@ -120,8 +121,8 @@ describe('alertes de l\'écran (RG-CRE-05)', () => {
     const e = demarrer(['architecte'], [creer({ cle: 'o1', type: 'initiative', champs: { titre: 'Portail distributeur', categorie: 'evolution' } })])
     await e.m.poser(objets.initiative())
     const r = await jouer(e, 'Crée Portail distributeur')
-    expect(r.proposition?.creation?.objets[0]?.alertes).toEqual([{ code: 'titre_existant', parametres: { id: 'INI-001' } }])
-    expect(r.proposition?.creation?.objets[0]?.infos.map((i) => i.code)).toContain('alerte_non_bloquante')
+    expect(r.proposition?.creation?.objets[0]?.alertes).toEqual([{ code: 'titre_existant_sans_portefeuille', parametres: { id: 'INI-001', statut: 'brouillon' } }])
+    expect(r.proposition?.creation?.objets[0]?.infos.map((i) => i.code)).toContain('alerte_non_bloquante_creation')
     expect(r.proposition?.statut).toBe('en_attente')
   })
 
@@ -134,7 +135,14 @@ describe('alertes de l\'écran (RG-CRE-05)', () => {
     expect(JSON.stringify(r.retour)).not.toContain('ADR-001')
     const avec = demarrer(['architecte'], [decision])
     await avec.m.poser(objets.adr())
-    expect((await jouer(avec, 'Crée une décision Choix du SaaS')).proposition?.creation?.objets[0]?.alertes).toEqual([{ code: 'titre_existant', parametres: { id: 'ADR-001' } }])
+    expect((await jouer(avec, 'Crée une décision Choix du SaaS')).proposition?.creation?.objets[0]?.alertes).toEqual([{ code: 'titre_existant_sans_portefeuille', parametres: { id: 'ADR-001', statut: 'brouillon' } }])
+  })
+
+  it('titre déjà pris par une initiative visible : l\'alerte dit son portefeuille (libellé) et son statut', async () => {
+    const e = demarrer(['architecte'], [creer({ cle: 'o1', type: 'initiative', champs: { titre: 'Data platform', categorie: 'evolution', portefeuille: 'finance' } })])
+    await e.m.poser(objets.initiative({ id: 'INI-012', titre: 'Data platform', portefeuille: 'socle', statut: 'brouillon' }))
+    const r = await jouer(e, 'Crée Data platform')
+    expect(r.proposition?.creation?.objets[0]?.alertes).toEqual([{ code: 'titre_existant', parametres: { id: 'INI-012', statut: 'brouillon', portefeuille: 'Socle technique' } }])
   })
 
   it('lien vers un objet masqué : cible inconnue, aucun titre rendu', async () => {
@@ -151,7 +159,7 @@ describe('alertes de l\'écran (RG-CRE-05)', () => {
     expect(r.proposition?.objets[0]?.champs['priorite']).toBeUndefined()
     expect(r.proposition?.creation?.complements).toEqual([{ cle: 'o1', changements: [{ champ: 'priorite', valeur: 'p1' }] }])
     expect(r.proposition?.creation?.objets[0]?.lignes.map((l) => l.champ)).toContain('priorite')
-    expect(r.proposition?.creation?.objets[0]?.alertes).toEqual([{ code: 'plafond_p1_depasse', parametres: { portefeuille: 'finance', plafond: 1, nombre: 2 } }])
+    expect(r.proposition?.creation?.objets[0]?.alertes).toEqual([{ code: 'plafond_p1_depasse_creation', parametres: { portefeuille: 'finance', plafond: 1, nombre: 2 } }])
     // La vue rendue au client ne porte pas les compléments normalisés.
     expect(JSON.stringify(r.vue?.propositions[0])).not.toContain('complements')
     const sans = demarrer(['architecte'], [creer(ini)], { extensions: ['architecture'] })
@@ -173,7 +181,44 @@ describe('alertes de l\'écran (RG-CRE-05)', () => {
     const r = await jouer(e, 'Crée un enjeu')
     const carte = r.proposition?.creation?.objets[0]
     expect(carte?.infos.map((i) => i.code)).toEqual(expect.arrayContaining(['objet_a_valider', 'identifiant_a_la_creation']))
-    expect(carte?.lignes.filter((l) => l.derive).map((l) => [l.champ, l.avant])).toEqual([['statut', { genre: 'vide' }], ['createur', { genre: 'vide' }], ['etiquette', { genre: 'vide' }]])
+    expect(carte?.lignes.filter((l) => l.derive).map((l) => [l.champ, l.avant])).toEqual([['statut', { genre: 'vide' }]])
+  })
+})
+
+describe('la carte de création dit ce que le code a lu et posé (audit L2)', () => {
+  const INI = { cle: 'o1', type: 'initiative', champs: { titre: 'Passerelle objets connectés', categorie: 'evolution', portefeuille: 'Finances', priorite: 'p2' } }
+
+  it('titre en première ligne ; porteur posé par la commande ; ni créateur ni étiquette ; note « lu comme » sur la ligne rapprochée', async () => {
+    const e = demarrer(['architecte'], [creer(INI)])
+    const r = await jouer(e, 'Crée Passerelle objets connectés en finances')
+    const carte = r.proposition?.creation?.objets[0]
+    expect(carte?.lignes.map((l) => l.champ)).toEqual(['titre', 'categorie', 'portefeuille', 'priorite', 'statut', 'porteur'])
+    expect(carte?.lignes[0]).toMatchObject({ champ: 'titre', apres: { genre: 'texte', texte: 'Passerelle objets connectés' }, derive: false, note: null })
+    expect(carte?.lignes.filter((l) => l.derive).map((l) => l.champ)).toEqual(['statut', 'porteur'])
+    expect(carte?.lignes.find((l) => l.champ === 'portefeuille')?.note).toEqual({ code: 'lu_comme', parametres: { brut: 'Finances', code: 'finance' } })
+    expect(carte?.infos.map((i) => i.code)).not.toContain('valeur_rapprochee')
+  })
+
+  it('un porteur dit par l\'utilisateur est une ligne demandée, pas une ligne posée', async () => {
+    const e = demarrer(['architecte'], [creer({ ...INI, champs: { ...INI.champs, portefeuille: 'finance', porteur: 'Claire Martin' } })])
+    const carte = (await jouer(e, 'Crée avec Claire Martin')).proposition?.creation?.objets[0]
+    expect(carte?.lignes.filter((l) => l.derive).map((l) => l.champ)).toEqual(['statut'])
+  })
+
+  it('infos : identifiant à la création, « les autres champs restent vides » ; priorité P2 avec Budget : plafond de P1 non concerné', async () => {
+    const e = demarrer(['architecte'], [creer({ ...INI, champs: { ...INI.champs, portefeuille: 'finance' } })], { extensions: ['architecture', 'budget'] })
+    const infos = (await jouer(e, 'Crée en P2')).proposition?.creation?.objets[0]?.infos
+    expect(infos).toEqual([{ code: 'plafond_p1_non_concerne', parametres: { priorite: 'P2' } }, { code: 'identifiant_a_la_creation', parametres: {} }, { code: 'autres_champs_vides', parametres: {} }])
+    const sans = demarrer(['architecte'], [creer({ ...INI, champs: { ...INI.champs, portefeuille: 'finance' } })], { extensions: ['architecture'] })
+    expect(JSON.stringify((await jouer(sans, 'Crée en P2')).proposition?.creation)).not.toContain('plafond_p1')
+  })
+
+  it('plafond dépassé : le code propre à la création, pas « après cette modification »', async () => {
+    const e = demarrer(['architecte'], [creer({ ...INI, champs: { ...INI.champs, portefeuille: 'finance', priorite: 'p1' } })], { extensions: ['architecture', 'budget'] })
+    await e.m.poser(objets.initiative({ id: 'INI-002', titre: 'Autre', portefeuille: 'finance', priorite: 'p1', statut: 'en_instruction' }))
+    const carte = (await jouer(e, 'Crée en P1')).proposition?.creation?.objets[0]
+    expect(carte?.alertes.map((a) => a.code)).toEqual(['plafond_p1_depasse_creation'])
+    expect(carte?.infos.map((i) => i.code)).toEqual(['identifiant_a_la_creation', 'alerte_non_bloquante_creation', 'autres_champs_vides'])
   })
 })
 

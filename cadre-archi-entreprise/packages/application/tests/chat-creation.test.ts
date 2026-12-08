@@ -60,7 +60,9 @@ describe('création par conversation : un test par type, le code pose ID, statut
       // UX-E13-L2 : la carte de création remplace la synthèse ; les valeurs posées par le code sont des lignes dérivées ; plus de formulaire.
       expect(r.proposition?.synthese).toEqual([])
       expect(r.proposition?.creation?.objets[0]).toMatchObject({ cle: 'o1', type })
-      expect(r.proposition?.creation?.objets[0]?.lignes.filter((l) => l.derive).map((l) => l.champ)).toEqual(['statut', 'createur', 'etiquette'])
+      // Posé d'après la commande : le statut, et le porteur d'une initiative ; ni créateur ni étiquette. Le titre est la première ligne.
+      expect(r.proposition?.creation?.objets[0]?.lignes.filter((l) => l.derive).map((l) => l.champ)).toEqual(type === 'initiative' ? ['statut', 'porteur'] : ['statut'])
+      if (type !== 'instance') expect(r.proposition?.creation?.objets[0]?.lignes[0]).toMatchObject({ champ: 'titre', derive: false, note: null, avant: { genre: 'vide' }, apres: { genre: 'texte' } })
       expect(r.proposition?.modifiable).toBe(false)
       expect(JSON.stringify(await e.m.depot.lister(type as never))).toBe(avant)
       // Le modèle n'a jamais vu le jeton.
@@ -251,8 +253,8 @@ describe('plusieurs objets liés : une synthèse, un ordre contrôlé par le cod
     const e = demarrer(['architecte'], [tour([{ cle: 'o1', type: 'initiative', champs: { titre: 'Portail distributeur', categorie: 'evolution' } }])])
     await e.m.poser(objets.initiative())
     const r = await proposer(e, [])
-    expect(r.proposition?.creation?.objets[0]?.alertes).toEqual([{ code: 'titre_existant', parametres: { id: 'INI-001' } }])
-    expect(r.proposition?.creation?.objets[0]?.infos.map((i) => i.code)).toContain('alerte_non_bloquante')
+    expect(r.proposition?.creation?.objets[0]?.alertes).toEqual([{ code: 'titre_existant_sans_portefeuille', parametres: { id: 'INI-001', statut: 'brouillon' } }])
+    expect(r.proposition?.creation?.objets[0]?.infos.map((i) => i.code)).toEqual(['identifiant_a_la_creation', 'alerte_non_bloquante_creation', 'autres_champs_vides'])
   })
 })
 

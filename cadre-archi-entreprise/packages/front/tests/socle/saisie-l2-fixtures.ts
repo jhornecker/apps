@@ -482,6 +482,18 @@ export const creationContexte: PropositionVueApi = {
         "titre": "Chiffrement des sauvegardes",
         "lignes": [
           {
+            "champ": "titre",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "Chiffrement des sauvegardes"
+            },
+            "derive": false,
+            "note": null
+          },
+          {
             "champ": "gravite",
             "avant": {
               "genre": "vide"
@@ -490,7 +502,8 @@ export const creationContexte: PropositionVueApi = {
               "genre": "code",
               "code": "majeure"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "concerne",
@@ -502,7 +515,8 @@ export const creationContexte: PropositionVueApi = {
               "id": "INI-004",
               "titre": "Facturation électronique"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "source",
@@ -513,7 +527,8 @@ export const creationContexte: PropositionVueApi = {
               "genre": "code",
               "code": "revue"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "statut",
@@ -524,29 +539,8 @@ export const creationContexte: PropositionVueApi = {
               "genre": "code",
               "code": "ouverte"
             },
-            "derive": true
-          },
-          {
-            "champ": "createur",
-            "avant": {
-              "genre": "vide"
-            },
-            "apres": {
-              "genre": "texte",
-              "texte": "a.durand"
-            },
-            "derive": true
-          },
-          {
-            "champ": "etiquette",
-            "avant": {
-              "genre": "vide"
-            },
-            "apres": {
-              "genre": "texte",
-              "texte": "chat-ia"
-            },
-            "derive": true
+            "derive": true,
+            "note": null
           }
         ],
         "liens": [
@@ -566,6 +560,10 @@ export const creationContexte: PropositionVueApi = {
           },
           {
             "code": "identifiant_a_la_creation",
+            "parametres": {}
+          },
+          {
+            "code": "autres_champs_vides",
             "parametres": {}
           }
         ]
@@ -598,6 +596,18 @@ export const creationDoublon: PropositionVueApi = {
         "titre": "Portail revendeurs",
         "lignes": [
           {
+            "champ": "titre",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "Portail revendeurs"
+            },
+            "derive": false,
+            "note": null
+          },
+          {
             "champ": "categorie",
             "avant": {
               "genre": "vide"
@@ -606,7 +616,8 @@ export const creationDoublon: PropositionVueApi = {
               "genre": "code",
               "code": "evolution"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "portefeuille",
@@ -617,7 +628,8 @@ export const creationDoublon: PropositionVueApi = {
               "genre": "code",
               "code": "finance"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "statut",
@@ -628,10 +640,11 @@ export const creationDoublon: PropositionVueApi = {
               "genre": "code",
               "code": "brouillon"
             },
-            "derive": true
+            "derive": true,
+            "note": null
           },
           {
-            "champ": "createur",
+            "champ": "porteur",
             "avant": {
               "genre": "vide"
             },
@@ -639,18 +652,8 @@ export const creationDoublon: PropositionVueApi = {
               "genre": "texte",
               "texte": "a.durand"
             },
-            "derive": true
-          },
-          {
-            "champ": "etiquette",
-            "avant": {
-              "genre": "vide"
-            },
-            "apres": {
-              "genre": "texte",
-              "texte": "chat-ia"
-            },
-            "derive": true
+            "derive": true,
+            "note": null
           }
         ],
         "liens": [],
@@ -658,17 +661,23 @@ export const creationDoublon: PropositionVueApi = {
           {
             "code": "titre_existant",
             "parametres": {
-              "id": "INI-002"
+              "id": "INI-002",
+              "statut": "brouillon",
+              "portefeuille": "Data"
             }
           }
         ],
         "infos": [
           {
-            "code": "alerte_non_bloquante",
+            "code": "identifiant_a_la_creation",
             "parametres": {}
           },
           {
-            "code": "identifiant_a_la_creation",
+            "code": "alerte_non_bloquante_creation",
+            "parametres": {}
+          },
+          {
+            "code": "autres_champs_vides",
             "parametres": {}
           }
         ]
@@ -701,6 +710,18 @@ export const creationComplement: PropositionVueApi = {
         "titre": "Portail revendeurs",
         "lignes": [
           {
+            "champ": "titre",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "Portail revendeurs"
+            },
+            "derive": false,
+            "note": null
+          },
+          {
             "champ": "categorie",
             "avant": {
               "genre": "vide"
@@ -709,7 +730,8 @@ export const creationComplement: PropositionVueApi = {
               "genre": "code",
               "code": "evolution"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "portefeuille",
@@ -720,7 +742,8 @@ export const creationComplement: PropositionVueApi = {
               "genre": "code",
               "code": "socle"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "priorite",
@@ -731,7 +754,8 @@ export const creationComplement: PropositionVueApi = {
               "genre": "code",
               "code": "p1"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "statut",
@@ -742,10 +766,11 @@ export const creationComplement: PropositionVueApi = {
               "genre": "code",
               "code": "brouillon"
             },
-            "derive": true
+            "derive": true,
+            "note": null
           },
           {
-            "champ": "createur",
+            "champ": "porteur",
             "avant": {
               "genre": "vide"
             },
@@ -753,36 +778,22 @@ export const creationComplement: PropositionVueApi = {
               "genre": "texte",
               "texte": "a.durand"
             },
-            "derive": true
-          },
-          {
-            "champ": "etiquette",
-            "avant": {
-              "genre": "vide"
-            },
-            "apres": {
-              "genre": "texte",
-              "texte": "chat-ia"
-            },
-            "derive": true
+            "derive": true,
+            "note": null
           }
         ],
         "liens": [],
         "alertes": [
           {
-            "code": "plafond_p1_depasse",
+            "code": "plafond_p1_depasse_creation",
             "parametres": {
-              "portefeuille": "socle",
+              "portefeuille": "Socle technique",
               "plafond": 4,
               "nombre": 5
             }
           }
         ],
         "infos": [
-          {
-            "code": "alerte_non_bloquante",
-            "parametres": {}
-          },
           {
             "code": "valeur_du_contexte",
             "parametres": {
@@ -791,6 +802,14 @@ export const creationComplement: PropositionVueApi = {
           },
           {
             "code": "identifiant_a_la_creation",
+            "parametres": {}
+          },
+          {
+            "code": "alerte_non_bloquante_creation",
+            "parametres": {}
+          },
+          {
+            "code": "autres_champs_vides",
             "parametres": {}
           }
         ]
@@ -830,6 +849,18 @@ export const creationPrealable: PropositionVueApi = {
         "titre": "Portail revendeurs",
         "lignes": [
           {
+            "champ": "titre",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "Portail revendeurs"
+            },
+            "derive": false,
+            "note": null
+          },
+          {
             "champ": "categorie",
             "avant": {
               "genre": "vide"
@@ -838,7 +869,8 @@ export const creationPrealable: PropositionVueApi = {
               "genre": "code",
               "code": "evolution"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "portefeuille",
@@ -849,7 +881,14 @@ export const creationPrealable: PropositionVueApi = {
               "genre": "code",
               "code": "digital"
             },
-            "derive": false
+            "derive": false,
+            "note": {
+              "code": "nouveau_portefeuille",
+              "parametres": {
+                "code": "digital",
+                "libelle": "Digital"
+              }
+            }
           },
           {
             "champ": "statut",
@@ -860,10 +899,11 @@ export const creationPrealable: PropositionVueApi = {
               "genre": "code",
               "code": "brouillon"
             },
-            "derive": true
+            "derive": true,
+            "note": null
           },
           {
-            "champ": "createur",
+            "champ": "porteur",
             "avant": {
               "genre": "vide"
             },
@@ -871,36 +911,23 @@ export const creationPrealable: PropositionVueApi = {
               "genre": "texte",
               "texte": "a.durand"
             },
-            "derive": true
-          },
-          {
-            "champ": "etiquette",
-            "avant": {
-              "genre": "vide"
-            },
-            "apres": {
-              "genre": "texte",
-              "texte": "chat-ia"
-            },
-            "derive": true
+            "derive": true,
+            "note": null
           }
         ],
         "liens": [],
         "alertes": [],
         "infos": [
           {
-            "code": "valeur_creee",
-            "parametres": {
-              "champ": "portefeuille",
-              "libelle": "Digital"
-            }
-          },
-          {
             "code": "portefeuille_a_completer",
             "parametres": {}
           },
           {
             "code": "identifiant_a_la_creation",
+            "parametres": {}
+          },
+          {
+            "code": "autres_champs_vides",
             "parametres": {}
           }
         ]
@@ -944,6 +971,18 @@ export const creationExecutee: PropositionVueApi = {
         "titre": "Portail revendeurs",
         "lignes": [
           {
+            "champ": "titre",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "Portail revendeurs"
+            },
+            "derive": false,
+            "note": null
+          },
+          {
             "champ": "categorie",
             "avant": {
               "genre": "vide"
@@ -952,7 +991,8 @@ export const creationExecutee: PropositionVueApi = {
               "genre": "code",
               "code": "evolution"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "portefeuille",
@@ -963,7 +1003,14 @@ export const creationExecutee: PropositionVueApi = {
               "genre": "code",
               "code": "digital"
             },
-            "derive": false
+            "derive": false,
+            "note": {
+              "code": "nouveau_portefeuille",
+              "parametres": {
+                "code": "digital",
+                "libelle": "Digital"
+              }
+            }
           },
           {
             "champ": "statut",
@@ -974,10 +1021,11 @@ export const creationExecutee: PropositionVueApi = {
               "genre": "code",
               "code": "brouillon"
             },
-            "derive": true
+            "derive": true,
+            "note": null
           },
           {
-            "champ": "createur",
+            "champ": "porteur",
             "avant": {
               "genre": "vide"
             },
@@ -985,36 +1033,23 @@ export const creationExecutee: PropositionVueApi = {
               "genre": "texte",
               "texte": "a.durand"
             },
-            "derive": true
-          },
-          {
-            "champ": "etiquette",
-            "avant": {
-              "genre": "vide"
-            },
-            "apres": {
-              "genre": "texte",
-              "texte": "chat-ia"
-            },
-            "derive": true
+            "derive": true,
+            "note": null
           }
         ],
         "liens": [],
         "alertes": [],
         "infos": [
           {
-            "code": "valeur_creee",
-            "parametres": {
-              "champ": "portefeuille",
-              "libelle": "Digital"
-            }
-          },
-          {
             "code": "portefeuille_a_completer",
             "parametres": {}
           },
           {
             "code": "identifiant_a_la_creation",
+            "parametres": {}
+          },
+          {
+            "code": "autres_champs_vides",
             "parametres": {}
           }
         ]
@@ -1060,6 +1095,18 @@ export const creationEchecPartiel: PropositionVueApi = {
         "titre": "Portail revendeurs",
         "lignes": [
           {
+            "champ": "titre",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "Portail revendeurs"
+            },
+            "derive": false,
+            "note": null
+          },
+          {
             "champ": "categorie",
             "avant": {
               "genre": "vide"
@@ -1068,7 +1115,8 @@ export const creationEchecPartiel: PropositionVueApi = {
               "genre": "code",
               "code": "evolution"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "portefeuille",
@@ -1079,7 +1127,8 @@ export const creationEchecPartiel: PropositionVueApi = {
               "genre": "code",
               "code": "socle"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "priorite",
@@ -1090,7 +1139,8 @@ export const creationEchecPartiel: PropositionVueApi = {
               "genre": "code",
               "code": "p1"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "statut",
@@ -1101,10 +1151,11 @@ export const creationEchecPartiel: PropositionVueApi = {
               "genre": "code",
               "code": "brouillon"
             },
-            "derive": true
+            "derive": true,
+            "note": null
           },
           {
-            "champ": "createur",
+            "champ": "porteur",
             "avant": {
               "genre": "vide"
             },
@@ -1112,36 +1163,22 @@ export const creationEchecPartiel: PropositionVueApi = {
               "genre": "texte",
               "texte": "a.durand"
             },
-            "derive": true
-          },
-          {
-            "champ": "etiquette",
-            "avant": {
-              "genre": "vide"
-            },
-            "apres": {
-              "genre": "texte",
-              "texte": "chat-ia"
-            },
-            "derive": true
+            "derive": true,
+            "note": null
           }
         ],
         "liens": [],
         "alertes": [
           {
-            "code": "plafond_p1_depasse",
+            "code": "plafond_p1_depasse_creation",
             "parametres": {
-              "portefeuille": "socle",
+              "portefeuille": "Socle technique",
               "plafond": 4,
               "nombre": 5
             }
           }
         ],
         "infos": [
-          {
-            "code": "alerte_non_bloquante",
-            "parametres": {}
-          },
           {
             "code": "valeur_du_contexte",
             "parametres": {
@@ -1150,6 +1187,14 @@ export const creationEchecPartiel: PropositionVueApi = {
           },
           {
             "code": "identifiant_a_la_creation",
+            "parametres": {}
+          },
+          {
+            "code": "alerte_non_bloquante_creation",
+            "parametres": {}
+          },
+          {
+            "code": "autres_champs_vides",
             "parametres": {}
           }
         ]
@@ -1189,6 +1234,18 @@ export const creationExpiree: PropositionVueApi = {
         "titre": "Chiffrement des sauvegardes",
         "lignes": [
           {
+            "champ": "titre",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "Chiffrement des sauvegardes"
+            },
+            "derive": false,
+            "note": null
+          },
+          {
             "champ": "gravite",
             "avant": {
               "genre": "vide"
@@ -1197,7 +1254,8 @@ export const creationExpiree: PropositionVueApi = {
               "genre": "code",
               "code": "majeure"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "concerne",
@@ -1209,7 +1267,8 @@ export const creationExpiree: PropositionVueApi = {
               "id": "INI-004",
               "titre": "Facturation électronique"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "source",
@@ -1220,7 +1279,8 @@ export const creationExpiree: PropositionVueApi = {
               "genre": "code",
               "code": "revue"
             },
-            "derive": false
+            "derive": false,
+            "note": null
           },
           {
             "champ": "statut",
@@ -1231,29 +1291,8 @@ export const creationExpiree: PropositionVueApi = {
               "genre": "code",
               "code": "ouverte"
             },
-            "derive": true
-          },
-          {
-            "champ": "createur",
-            "avant": {
-              "genre": "vide"
-            },
-            "apres": {
-              "genre": "texte",
-              "texte": "a.durand"
-            },
-            "derive": true
-          },
-          {
-            "champ": "etiquette",
-            "avant": {
-              "genre": "vide"
-            },
-            "apres": {
-              "genre": "texte",
-              "texte": "chat-ia"
-            },
-            "derive": true
+            "derive": true,
+            "note": null
           }
         ],
         "liens": [
@@ -1273,6 +1312,135 @@ export const creationExpiree: PropositionVueApi = {
           },
           {
             "code": "identifiant_a_la_creation",
+            "parametres": {}
+          },
+          {
+            "code": "autres_champs_vides",
+            "parametres": {}
+          }
+        ]
+      }
+    ],
+    "bilan": []
+  },
+  "modification": null
+}
+
+/** F05 : création avec un choix retenu (« Infra » lu comme Socle technique, à votre choix), priorité P2 : plafond de P1 non concerné. */
+export const creationChoix: PropositionVueApi = {
+  "id": "PRO-9",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "expireLe": "2026-12-08T10:30:00.000Z",
+  "statut": "en_attente",
+  "fondeeSurDonnees": false,
+  "synthese": [],
+  "resultat": [],
+  "erreur": null,
+  "collecte": null,
+  "modifiable": false,
+  "jeton": "999999999999999999999999999999999999999999999999",
+  "prealables": [],
+  "creation": {
+    "objets": [
+      {
+        "cle": "o1",
+        "type": "initiative",
+        "titre": "Portail revendeurs",
+        "lignes": [
+          {
+            "champ": "titre",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "Portail revendeurs"
+            },
+            "derive": false,
+            "note": null
+          },
+          {
+            "champ": "categorie",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "evolution"
+            },
+            "derive": false,
+            "note": null
+          },
+          {
+            "champ": "portefeuille",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "socle"
+            },
+            "derive": false,
+            "note": {
+              "code": "lu_comme_choix",
+              "parametres": {
+                "brut": "Infra",
+                "code": "socle"
+              }
+            }
+          },
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            },
+            "derive": false,
+            "note": null
+          },
+          {
+            "champ": "statut",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "brouillon"
+            },
+            "derive": true,
+            "note": null
+          },
+          {
+            "champ": "porteur",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "a.durand"
+            },
+            "derive": true,
+            "note": null
+          }
+        ],
+        "liens": [],
+        "alertes": [],
+        "infos": [
+          {
+            "code": "plafond_p1_non_concerne",
+            "parametres": {
+              "priorite": "P2"
+            }
+          },
+          {
+            "code": "identifiant_a_la_creation",
+            "parametres": {}
+          },
+          {
+            "code": "autres_champs_vides",
             "parametres": {}
           }
         ]
@@ -1320,21 +1488,27 @@ export const modificationPrealable: PropositionVueApi = {
           "genre": "code",
           "code": "digital"
         },
-        "derive": false
+        "derive": false,
+        "note": {
+          "code": "nouveau_portefeuille",
+          "parametres": {
+            "code": "digital",
+            "libelle": "Digital"
+          }
+        }
       }
     ],
     "alertes": [],
     "infos": [
       {
-        "code": "valeur_creee",
-        "parametres": {
-          "champ": "portefeuille",
-          "libelle": "Digital"
-        }
-      },
-      {
         "code": "portefeuille_a_completer",
         "parametres": {}
+      },
+      {
+        "code": "plafond_p1_non_concerne",
+        "parametres": {
+          "priorite": "P2"
+        }
       }
     ],
     "bilan": []
@@ -1442,6 +1616,18 @@ export const conversationCreation: ConversationVueApi = {
             "titre": "Portail revendeurs",
             "lignes": [
               {
+                "champ": "titre",
+                "avant": {
+                  "genre": "vide"
+                },
+                "apres": {
+                  "genre": "texte",
+                  "texte": "Portail revendeurs"
+                },
+                "derive": false,
+                "note": null
+              },
+              {
                 "champ": "categorie",
                 "avant": {
                   "genre": "vide"
@@ -1450,7 +1636,8 @@ export const conversationCreation: ConversationVueApi = {
                   "genre": "code",
                   "code": "evolution"
                 },
-                "derive": false
+                "derive": false,
+                "note": null
               },
               {
                 "champ": "portefeuille",
@@ -1461,7 +1648,14 @@ export const conversationCreation: ConversationVueApi = {
                   "genre": "code",
                   "code": "digital"
                 },
-                "derive": false
+                "derive": false,
+                "note": {
+                  "code": "nouveau_portefeuille",
+                  "parametres": {
+                    "code": "digital",
+                    "libelle": "Digital"
+                  }
+                }
               },
               {
                 "champ": "statut",
@@ -1472,10 +1666,11 @@ export const conversationCreation: ConversationVueApi = {
                   "genre": "code",
                   "code": "brouillon"
                 },
-                "derive": true
+                "derive": true,
+                "note": null
               },
               {
-                "champ": "createur",
+                "champ": "porteur",
                 "avant": {
                   "genre": "vide"
                 },
@@ -1483,36 +1678,23 @@ export const conversationCreation: ConversationVueApi = {
                   "genre": "texte",
                   "texte": "a.durand"
                 },
-                "derive": true
-              },
-              {
-                "champ": "etiquette",
-                "avant": {
-                  "genre": "vide"
-                },
-                "apres": {
-                  "genre": "texte",
-                  "texte": "chat-ia"
-                },
-                "derive": true
+                "derive": true,
+                "note": null
               }
             ],
             "liens": [],
             "alertes": [],
             "infos": [
               {
-                "code": "valeur_creee",
-                "parametres": {
-                  "champ": "portefeuille",
-                  "libelle": "Digital"
-                }
-              },
-              {
                 "code": "portefeuille_a_completer",
                 "parametres": {}
               },
               {
                 "code": "identifiant_a_la_creation",
+                "parametres": {}
+              },
+              {
+                "code": "autres_champs_vides",
                 "parametres": {}
               }
             ]
@@ -1579,11 +1761,14 @@ export const conversationCreation: ConversationVueApi = {
 
 /** Codes de signal émis par les fixtures : chacun doit avoir son texte (`chat.modification.signal`). */
 export const SIGNAUX_EMIS: readonly string[] = [
-  "alerte_non_bloquante",
+  "alerte_non_bloquante_creation",
+  "autres_champs_vides",
   "identifiant_a_la_creation",
-  "plafond_p1_depasse",
+  "lu_comme_choix",
+  "nouveau_portefeuille",
+  "plafond_p1_depasse_creation",
+  "plafond_p1_non_concerne",
   "portefeuille_a_completer",
   "titre_existant",
-  "valeur_creee",
   "valeur_du_contexte"
 ]

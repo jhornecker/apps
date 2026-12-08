@@ -98,7 +98,18 @@
     "mettreAJourApplication": "mise à jour de l'application",
     "changerStatut": "statut",
     "modifierLot": "modification du lot",
-    "changerStatutLot": "statut du lot"
+    "changerStatutLot": "statut du lot",
+    "creerInitiative": "création de l'initiative",
+    "creerApplication": "création de l'application",
+    "creerRegle": "création de la règle",
+    "creerEnjeu": "création de l'enjeu",
+    "creerGap": "création du gap",
+    "creerCapacite": "création de la capacité",
+    "redigerBrouillonDecision": "brouillon de la décision",
+    "planifierRevue": "planification de la revue",
+    "ouvrirNc": "ouverture de la non-conformité",
+    "gererLien": "lien ajouté",
+    "joindreDocument": "pièce jointe"
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",

@@ -1,4 +1,4 @@
-import { ChoixCorrespondance, codeDepuisLibelle, distanceEdition, err, IdCorrespondance, ok, type Conversation, type CorrespondanceValeur, type Instant, type PrealableSaisie, type Result } from '@cadre/domaine'
+import { ChoixCorrespondance, codeDepuisLibelle, distanceEdition, err, IdCorrespondance, ok, type Conversation, type CorrespondanceValeur, type Instant, type PrealableSaisie, type Result, type SignalSaisie } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -95,6 +95,23 @@ export const procheLexical = (brut: string, candidats: readonly CandidatValeur[]
   const retenus = notes.filter((x) => x.score === meilleur)
   return retenus.length === 1 ? (retenus[0]?.code ?? null) : null
 }
+
+// --- Notes de ligne ----------------------------------------------------------------------------------------------------
+
+/** Note de la ligne (UX-E13-L2) : l'écriture voisine rapprochée (`valeur_rapprochee`) devient « lu comme », dite sur la ligne et non plus en information. */
+export const noteDeNormalisation = (infos: readonly SignalSaisie[]): { readonly note: SignalSaisie | null; readonly infos: SignalSaisie[] } => {
+  const lu = infos.find((i) => i.code === 'valeur_rapprochee')
+  return {
+    note: lu === undefined ? null : { code: 'lu_comme', parametres: { brut: lu.parametres['brut'] ?? '', code: lu.parametres['code'] ?? '' } },
+    infos: infos.filter((i) => i.code !== 'valeur_rapprochee'),
+  }
+}
+
+/** Note d'une valeur retenue par l'utilisateur : `lu_comme_choix` (une valeur existante, « à votre choix ») ou `nouveau_portefeuille` (créée avec la saisie). */
+export const noteDeChoix = (brut: string, resolu: { code: string; prealable: PrealableSaisie | null }): SignalSaisie =>
+  resolu.prealable === null
+    ? { code: 'lu_comme_choix', parametres: { brut: brut.trim().slice(0, 200), code: resolu.code } }
+    : { code: 'nouveau_portefeuille', parametres: { code: resolu.prealable.code, libelle: resolu.prealable.libelle } }
 
 // --- Ouvrir la question ------------------------------------------------------------------------------------------------
 

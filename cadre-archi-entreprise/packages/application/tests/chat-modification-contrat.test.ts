@@ -73,7 +73,7 @@ describe('vue d\'une modification proposée', () => {
     const v = vueProposition(propositionModif)
     expect(v.modifiable).toBe(false)
     expect(v.jeton).toBe(JETON)
-    expect(v.modification).toEqual({ cible: 'INI-011', type: 'initiative', titre: 'Observabilité de la plateforme', lignes: modification.lignes, alertes: [], infos: [], bilan: [] })
+    expect(v.modification).toEqual({ cible: 'INI-011', type: 'initiative', titre: 'Observabilité de la plateforme', lignes: modification.lignes.map((l) => ({ ...l, note: null })), alertes: [], infos: [], bilan: [] })
     expect(JSON.stringify(v)).not.toContain('empreinte')
     expect(vueProposition({ ...propositionModif, statut: 'executee' }).jeton).toBeNull()
   })

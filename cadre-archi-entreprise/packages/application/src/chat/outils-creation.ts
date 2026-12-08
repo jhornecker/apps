@@ -1,14 +1,14 @@
 import { champSaisie, ObjetPropose, Proposition as PropositionSchema, TypeSaisie, type ChangementNormalise, type Conversation, type PrealableSaisie, type Proposition, type SignalSaisie } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
-import { decrireModele, visibiliteModele } from './modele/decrire-modele.ts'
+import { decrireModele, lireParametre, visibiliteModele } from './modele/decrire-modele.ts'
 import { ACTION_CREATION, lireVisible, STATUT_POSE, ordreExecution, synthetiser, verifierProposition, type ErreurProposition } from './creation.ts'
 import { objetsCrees } from './creation/carte-creation.ts'
 import { separerComplements } from './creation/complements.ts'
 import { defautsContexte } from './creation/defauts-contexte.ts'
 import { normaliserCreation } from './creation/normaliser-creation.ts'
 import { pageCourante } from './contexte-page.ts'
-import { alertePlafondP1 } from './modification/alertes.ts'
+import { alertePlafondP1, infoPlafondNonConcerne } from './modification/alertes.ts'
 import { LIMITES_CHAT } from './limites.ts'
 import { apercuCollecte } from './collecte.ts'
 import type { DepsChat } from './deps.ts'
@@ -29,6 +29,8 @@ export type OptionsProposition = {
   readonly forme?: 'carte' | 'synthese'
   readonly complements?: ReadonlyMap<string, readonly ChangementNormalise[]>
   readonly infos?: ReadonlyMap<string, readonly SignalSaisie[]>
+  /** Notes de ligne par objet puis par champ (lu comme, nouveau portefeuille, à votre choix). */
+  readonly notes?: ReadonlyMap<string, ReadonlyMap<string, SignalSaisie>>
   readonly prealables?: readonly PrealableSaisie[]
 }
 
@@ -72,12 +74,18 @@ export const construireProposition = async (
   }
   const plafonds = new Map<string, { alerte: SignalSaisie | null; info: SignalSaisie | null }>()
   for (const o of objets) {
+    if (o.type !== 'initiative') continue
+    const priorite = complements.get(o.cle)?.find((x) => x.champ === 'priorite')?.valeur
     const portefeuille = o.champs['portefeuille']
-    if (o.type === 'initiative' && typeof portefeuille === 'string' && complements.get(o.cle)?.some((x) => x.champ === 'priorite' && x.valeur === 'p1') === true) {
-      plafonds.set(o.cle, await alertePlafondP1(c.deps, { id: `#${o.cle}`, statut: STATUT_POSE.initiative, priorite: 'p1', portefeuille }))
+    if (priorite === 'p1' && typeof portefeuille === 'string') {
+      plafonds.set(o.cle, await alertePlafondP1(c.deps, { id: `#${o.cle}`, statut: STATUT_POSE.initiative, priorite: 'p1', portefeuille }, 'creation'))
+    } else if (typeof priorite === 'string') {
+      const info = infoPlafondNonConcerne(c.deps, priorite)
+      if (info !== null) plafonds.set(o.cle, { alerte: null, info })
     }
   }
-  const carte = await objetsCrees({ deps: c.deps, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus, objets, complements, verification: v, infos: options.infos ?? new Map(), plafonds })
+  const portefeuilles = new Map((await lireParametre({ ...c.deps, visibilite: visibiliteModele(c.deps, c.utilisateur) }, 'portefeuilles')).map((p) => [p.code, p.libelle]))
+  const carte = await objetsCrees({ deps: c.deps, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus, objets, complements, verification: v, infos: options.infos ?? new Map(), notes: options.notes ?? new Map(), plafonds, libellePortefeuille: (code) => portefeuilles.get(code) ?? code })
   const proposition = {
     ...commun, synthese: [],
     creation: { objets: carte, complements: [...complements].map(([cle, changements]) => ({ cle, changements: [...changements] })).filter((x) => x.changements.length > 0), bilan: [] },
@@ -105,6 +113,7 @@ export const proposerCreation: OutilChat = {
     const objets: ObjetPropose[] = []
     const complements = new Map<string, readonly ChangementNormalise[]>()
     const infos = new Map<string, readonly SignalSaisie[]>()
+    const notes = new Map<string, ReadonlyMap<string, SignalSaisie>>()
     const prealables: PrealableSaisie[] = []
     for (const o of entree.objets) {
       const brut = ObjetPropose.parse({ ...o, liens: o.liens ?? [], fichiers: o.fichiers ?? [] })
@@ -117,9 +126,10 @@ export const proposerCreation: OutilChat = {
       objets.push(ObjetPropose.parse({ ...brut, champs: separes.champs }))
       if (separes.complements.length > 0) complements.set(brut.cle, separes.complements)
       infos.set(brut.cle, [...defauts.infos, ...normalisee.infos])
+      notes.set(brut.cle, normalisee.notes)
       for (const p of normalisee.prealables) if (!prealables.some((x) => x.code === p.code)) prealables.push(p)
     }
-    const r = await construireProposition(ctx, objets, { id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), fondee: ctx.donneesLues }, { forme: 'carte', complements, infos, prealables })
+    const r = await construireProposition(ctx, objets, { id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), fondee: ctx.donneesLues }, { forme: 'carte', complements, infos, notes, prealables })
     if ('erreur' in r) return erreur(r.erreur)
     const p = r.proposition
     const cartes = p.creation?.objets ?? []

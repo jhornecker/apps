@@ -38,8 +38,8 @@ export type ValeurAfficheeApi =
   | { genre: 'reference'; id: string; titre: string | null }
 
 /** Une ligne « avant → après » ; `derive` : ligne calculée par le serveur (ex. coût total demandé), pas demandée. */
-export type LigneSaisieApi = { champ: string; avant: ValeurAfficheeApi; apres: ValeurAfficheeApi; derive: boolean }
-/** Alerte ou information de la carte : code neutre et paramètres ; le texte est dans `locales/fr` (`chat.modification.signal.<code>`). */
+export type LigneSaisieApi = { champ: string; avant: ValeurAfficheeApi; apres: ValeurAfficheeApi; derive: boolean; note: SignalSaisieApi | null }
+/** Alerte, information ou note de ligne : code neutre et paramètres ; le texte est dans `locales/fr` (`chat.modification.signal.<code>`). */
 export type SignalSaisieApi = { code: string; parametres: Readonly<Record<string, string | number>> }
 export type BilanEtapeApi = { commande: string; statut: 'appliquee' | 'inchangee' | 'echec' | 'non_tentee'; erreur: { code: string; chemin?: string; detail?: string } | null }
 /** Modification proposée telle que le front la lit (sans l'empreinte ni les changements normalisés, qui restent au serveur). */

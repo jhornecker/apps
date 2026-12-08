@@ -15,7 +15,7 @@ const jeton = (n: number): string => String(n % 10).repeat(48)
 const code = (c: string) => ({ genre: 'code', code: c })
 const vide = { genre: 'vide' }
 const texte = (t: string) => ({ genre: 'texte', texte: t })
-const ligne = (champ: string, apres: object, derive = false) => ({ champ, avant: vide, apres, derive })
+const ligne = (champ: string, apres: object, derive = false, note: object | null = null) => ({ champ, avant: vide, apres, derive, note })
 const ref = (id: string, titre: string | null) => ({ genre: 'reference', id, titre })
 const signal = (c: string, parametres: Record<string, string | number> = {}) => ({ code: c, parametres })
 
@@ -55,32 +55,37 @@ const propositionCreation = (n: number, o: object, surcharge: object = {}) =>
     objets: [o],
   })
 const statut = ligne('statut', code('ouverte'), true)
-const createur = ligne('createur', texte('a.durand'), true)
-const etiquette = ligne('etiquette', texte('chat-ia'), true)
+const titre = (t: string) => ligne('titre', texte(t))
 const identifiant = signal('identifiant_a_la_creation')
+const vides = signal('autres_champs_vides')
+const nonBloquante = signal('alerte_non_bloquante_creation')
 
 const nc = {
   objet: objet('o1', 'nc', { titre: 'Chiffrement des sauvegardes', regle: 'REG-INT-03', concerne: 'INI-004', gravite: 'majeure', source: 'revue' }),
   carte: {
     cle: 'o1', type: 'nc', titre: 'Chiffrement des sauvegardes',
-    lignes: [ligne('gravite', code('majeure')), ligne('concerne', ref('INI-004', 'Facturation électronique')), ligne('source', code('revue')), statut, createur, etiquette],
-    liens: [{ type: 'regle', cible: 'REG-INT-03', titre: 'Chiffrement au repos' }], alertes: [], infos: [signal('valeur_du_contexte', { champ: 'concerne' }), identifiant],
+    lignes: [titre('Chiffrement des sauvegardes'), ligne('gravite', code('majeure')), ligne('concerne', ref('INI-004', 'Facturation électronique')), ligne('source', code('revue')), statut],
+    liens: [{ type: 'regle', cible: 'REG-INT-03', titre: 'Chiffrement au repos' }], alertes: [], infos: [signal('valeur_du_contexte', { champ: 'concerne' }), identifiant, vides],
   },
 }
 const portail = (champs: object, carte: object) => ({
   objet: objet('o1', 'initiative', { titre: 'Portail revendeurs', categorie: 'evolution', ...champs }),
-  carte: { cle: 'o1', type: 'initiative', titre: 'Portail revendeurs', liens: [], alertes: [], infos: [identifiant], ...carte },
+  carte: { cle: 'o1', type: 'initiative', titre: 'Portail revendeurs', liens: [], alertes: [], infos: [identifiant, vides], ...carte },
 })
-const brouillon = [ligne('statut', code('brouillon'), true), ligne('createur', texte('a.durand'), true), ligne('etiquette', texte('chat-ia'), true)]
-const doublon = portail({ portefeuille: 'finance' }, { lignes: [ligne('categorie', code('evolution')), ligne('portefeuille', code('finance')), ...brouillon], alertes: [signal('titre_existant', { id: 'INI-002' })], infos: [signal('alerte_non_bloquante'), identifiant] })
+const brouillon = [ligne('statut', code('brouillon'), true), ligne('porteur', texte('a.durand'), true)]
+const doublon = portail({ portefeuille: 'finance' }, { lignes: [titre('Portail revendeurs'), ligne('categorie', code('evolution')), ligne('portefeuille', code('finance')), ...brouillon], alertes: [signal('titre_existant', { id: 'INI-002', statut: 'brouillon', portefeuille: 'Data' })], infos: [identifiant, nonBloquante, vides] })
 const complement = portail({ portefeuille: 'socle', priorite: 'p1' }, {
-  lignes: [ligne('categorie', code('evolution')), ligne('portefeuille', code('socle')), ligne('priorite', code('p1')), ...brouillon],
-  alertes: [signal('plafond_p1_depasse', { portefeuille: 'socle', plafond: 4, nombre: 5 })], infos: [signal('alerte_non_bloquante'), signal('valeur_du_contexte', { champ: 'portefeuille' }), identifiant],
+  lignes: [titre('Portail revendeurs'), ligne('categorie', code('evolution')), ligne('portefeuille', code('socle')), ligne('priorite', code('p1')), ...brouillon],
+  alertes: [signal('plafond_p1_depasse_creation', { portefeuille: 'Socle technique', plafond: 4, nombre: 5 })], infos: [signal('valeur_du_contexte', { champ: 'portefeuille' }), identifiant, nonBloquante, vides],
 })
 const withComplement = { ...complement, complements: [{ cle: 'o1', changements: [{ champ: 'priorite', valeur: 'p1' }] }] }
 const avecPrealable = portail({ portefeuille: 'digital' }, {
-  lignes: [ligne('categorie', code('evolution')), ligne('portefeuille', code('digital')), ...brouillon],
-  infos: [signal('valeur_creee', { champ: 'portefeuille', libelle: 'Digital' }), signal('portefeuille_a_completer'), identifiant],
+  lignes: [titre('Portail revendeurs'), ligne('categorie', code('evolution')), ligne('portefeuille', code('digital'), false, signal('nouveau_portefeuille', { code: 'digital', libelle: 'Digital' })), ...brouillon],
+  infos: [signal('portefeuille_a_completer'), identifiant, vides],
+})
+const choix = portail({ portefeuille: 'socle', priorite: 'p2' }, {
+  lignes: [titre('Portail revendeurs'), ligne('categorie', code('evolution')), ligne('portefeuille', code('socle'), false, signal('lu_comme_choix', { brut: 'Infra', code: 'socle' })), ligne('priorite', code('p2')), ...brouillon],
+  infos: [signal('plafond_p1_non_concerne', { priorite: 'P2' }), identifiant, vides],
 })
 const prealable = { genre: 'creer_portefeuille', code: 'digital', libelle: 'Digital', correspondance: 'COR-1' }
 
@@ -98,6 +103,7 @@ const creations = [
     resultat: [{ cle: 'o1', id: 'INI-123' }], erreur: { code: 'non_autorise', cle: 'o1' },
   }),
   propositionCreation(7, nc.objet, { creation: carte(nc), statut: 'expiree' }),
+  propositionCreation(9, choix.objet, { creation: carte(choix) }),
 ]
 
 // Modification avec préalable (F04) : INI-001 rattachée au portefeuille Digital, créé avec la saisie.
@@ -105,8 +111,8 @@ const modificationPrealable = Proposition.parse({
   id: 'PRO-8', jeton: jeton(8), creeLe: T, expireLe: EXPIRE, statut: 'en_attente', fondeeSurDonnees: false, objets: [], synthese: [], resultat: [], erreur: null, prealables: [prealable],
   modification: {
     cible: 'INI-001', type: 'initiative', titre: 'Portail self-service distributeurs', empreinte: 'emp-8', changements: [{ champ: 'portefeuille', valeur: 'digital' }],
-    lignes: [{ champ: 'portefeuille', avant: code('finance'), apres: code('digital'), derive: false }],
-    alertes: [], infos: [signal('valeur_creee', { champ: 'portefeuille', libelle: 'Digital' }), signal('portefeuille_a_completer')], bilan: [],
+    lignes: [{ champ: 'portefeuille', avant: code('finance'), apres: code('digital'), derive: false, note: signal('nouveau_portefeuille', { code: 'digital', libelle: 'Digital' }) }],
+    alertes: [], infos: [signal('portefeuille_a_completer'), signal('plafond_p1_non_concerne', { priorite: 'P2' })], bilan: [],
   },
 })
 
@@ -148,7 +154,7 @@ describe('données des tests front de L2 (valeurs sans correspondance, création
     const lecture = await lire(conversation)
     const c = questions?.correspondances ?? []
     const p = vues?.propositions ?? []
-    const signaux = [...new Set(p.flatMap((x) => [...(x.creation?.objets ?? []), ...(x.modification === null ? [] : [x.modification])].flatMap((o) => [...o.alertes, ...o.infos].map((s) => s.code))))].sort()
+    const signaux = [...new Set(p.flatMap((x) => [...(x.creation?.objets ?? []), ...(x.modification === null ? [] : [x.modification])].flatMap((o) => [...o.alertes, ...o.infos, ...o.lignes.flatMap((l) => (l.note === null ? [] : [l.note]))].map((s) => s.code))))].sort()
     const exporter = (nom: string, type: string, valeur: unknown): string => `export const ${nom}: ${type} = ${JSON.stringify(valeur, null, 2)}\n`
     const module = [
       '// Généré par packages/application/tests/chat-saisie-l2-fixtures.test.ts (valeurs sans correspondance et création alignée, UX-E13-L2) : ne pas modifier à la main.',
@@ -182,8 +188,10 @@ describe('données des tests front de L2 (valeurs sans correspondance, création
       exporter('creationExecutee', 'PropositionVueApi', p[4]),
       exporter('creationEchecPartiel', 'PropositionVueApi', p[5]),
       exporter('creationExpiree', 'PropositionVueApi', p[6]),
+      '/** F05 : création avec un choix retenu (« Infra » lu comme Socle technique, à votre choix), priorité P2 : plafond de P1 non concerné. */',
+      exporter('creationChoix', 'PropositionVueApi', p[7]),
       '/** F04 : une modification qui crée aussi un portefeuille (préalable sur la carte de modification). */',
-      exporter('modificationPrealable', 'PropositionVueApi', p[7]),
+      exporter('modificationPrealable', 'PropositionVueApi', p[8]),
       '/** Conversation relue : message avec la liste, question de correspondance, réponse, carte, « oui », bloc `resultat` d\'une création. */',
       exporter('conversationCreation', 'ConversationVueApi', lecture),
       '/** Codes de signal émis par les fixtures : chacun doit avoir son texte (`chat.modification.signal`). */',

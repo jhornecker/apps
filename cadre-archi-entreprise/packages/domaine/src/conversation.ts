@@ -103,13 +103,19 @@ export const ValeurAffichee = z.discriminatedUnion('genre', [
 ])
 export type ValeurAffichee = z.infer<typeof ValeurAffichee>
 
-/** Une ligne « avant → après » ; `derive` : ligne calculée par le code (ex. coût total demandé), pas demandée. */
-export const LigneSaisie = z.strictObject({ champ: z.string().max(60), avant: ValeurAffichee, apres: ValeurAffichee, derive: z.boolean() })
-export type LigneSaisie = z.infer<typeof LigneSaisie>
-
 /** Alerte (RG-MOD-08) ou information de la carte : code neutre et paramètres ; le texte est dans `locales/fr`. */
 export const SignalSaisie = z.strictObject({ code: z.string().regex(/^[a-z][a-z0-9_]{1,59}$/), parametres: z.record(z.string().max(30), z.union([z.string().max(200), z.number()])) })
 export type SignalSaisie = z.infer<typeof SignalSaisie>
+
+/**
+ * Une ligne « avant → après » ; `derive` : ligne calculée par le code (ex. coût total demandé), pas demandée. `note` : ce que le code a fait de la
+ * valeur dite, dit sur la ligne (`lu_comme` {brut, code}, `lu_comme_choix` {brut, code} « à votre choix », `nouveau_portefeuille` {code, libelle}) ;
+ * nulle sinon. Une proposition d'avant la note se relit avec `null`.
+ */
+export const LigneSaisie = z.strictObject({
+  champ: z.string().max(60), avant: ValeurAffichee, apres: ValeurAffichee, derive: z.boolean(), note: SignalSaisie.nullable().default(null),
+})
+export type LigneSaisie = z.infer<typeof LigneSaisie>
 
 export const BilanEtape = z.strictObject({
   commande: z.union([CommandeSaisie, CommandePrealable]),
