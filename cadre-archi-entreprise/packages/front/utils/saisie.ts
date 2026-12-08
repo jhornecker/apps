@@ -28,6 +28,8 @@ const ESPACES: Readonly<Record<string, (type: string) => readonly string[]>> = {
   statut: (type) => [`statut.${type}`],
   origine: () => ['code.origine'],
   criticite: () => ['code.criticite'],
+  gravite: () => ['code.gravite'],
+  source: () => ['code.source'],
   categorie: () => ['choix.categorie', 'code.categorie'],
   confiance: () => ['code.confiance'],
   taille: () => ['code.taille'],

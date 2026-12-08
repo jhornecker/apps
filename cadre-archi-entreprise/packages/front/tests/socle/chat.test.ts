@@ -22,6 +22,7 @@ import {
   type ContextePageApi, type ConversationVueApi, type PropositionVueApi,
 } from '~/utils/chat'
 import { conflit, partielle, prioriteEnAttente, prioriteExecutee } from './modification-fixtures'
+import { creationContexte, creationEchecPartiel, creationExecutee } from './saisie-l2-fixtures'
 import { cleErreurChat, codeDeReponse, creerSessionChat, type OutilsChat } from '~/utils/chat-session'
 
 const ID = 'CNV-0123456789ab'
@@ -820,6 +821,35 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
     d.definir(avecModification([partielle]))
     await s.recharger()
     expect(signales).toEqual(['INI-006'])
+  })
+
+  it('une création confirmée signale les objets créés (la liste ouverte se relit), une seule fois ; une création partielle aussi', async () => {
+    const d = outilsDeTest({ conv: conversation([], { propositions: [creationContexte] }) })
+    const signales: string[] = []
+    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    await s.ouvrir()
+    d.definir(conversation([], { propositions: [creationExecutee] }))
+    await s.recharger()
+    await s.recharger()
+    expect(signales).toEqual(['INI-123'])
+    d.definir(conversation([], { propositions: [creationEchecPartiel] }))
+    await s.recharger()
+    expect(signales).toEqual(['INI-123', 'INI-123'])
+  })
+
+  it('le fil choisit la carte : création → CarteCreation (sans mode d\'édition), modification → CarteModification', async () => {
+    const blocs = [{ type: 'proposition' as const, proposition: 'PRO-1' }, { type: 'resultat' as const, proposition: 'PRO-5' }]
+    const d = outilsDeTest({ conv: conversation([{ role: 'assistant', date: '2026-11-30T10:00:00.000Z', texte: 'Voici.', outils: [], blocs, coupee: false }], { propositions: [creationContexte, creationExecutee] }) })
+    const s = creerSessionChat(d.outils)
+    vi.stubGlobal('useChat', () => s)
+    const w = mount(PanneauChat, { global: global(), attachTo: document.body })
+    await flushPromises()
+    await w.find('button.barre').trigger('click')
+    await flushPromises()
+    expect(w.find('section.creation').exists()).toBe(true)
+    expect(w.find('section.synthese').exists()).toBe(false)
+    expect(w.find('[data-testid=resultat-saisie]').text()).toContain('C\'est créé : INI-123')
+    w.unmount()
   })
 
   it('« Corriger » rend le focus à la saisie sans rien appeler ; la carte du résultat suit dans le fil', async () => {

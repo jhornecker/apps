@@ -284,7 +284,8 @@
     "expiree": "La proposition a expiré : redites votre demande.",
     "historique": "Dans l'historique de la fiche : « Saisie de vous, via l'assistant ».",
     "cree": "C'est créé : {objets}.",
-    "cree_partiel": "Créé, mais une étape a échoué : voir le détail sur la carte."
+    "cree_partiel": "Créé, mais une étape a échoué : voir le détail sur la carte.",
+    "separateur": ", "
   },
   "champ": {
     "corps": "Description",

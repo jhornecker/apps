@@ -93,15 +93,19 @@ export const creerSessionChat = (outils: OutilsChat) => {
       conversations.value = []
     }
   }
-  /** Propositions de modification dont l'enregistrement a déjà été signalé (une fois chacune ; celles d'une conversation qu'on ouvre sont connues d'avance). */
+  /** Propositions saisies dont l'enregistrement a déjà été signalé (une fois chacune ; celles d'une conversation qu'on ouvre sont connues d'avance). */
   const signalees = new Set<string>()
-  const aEnregistre = (p: PropositionVueApi): boolean =>
-    p.modification !== null && (p.statut === 'executee' || (p.statut === 'echec' && p.modification.bilan.some((b) => b.statut === 'appliquee')))
+  /** Objets écrits par une proposition : la cible d'une modification enregistrée (au moins une étape appliquée), les objets créés d'une création (même partielle). */
+  const objetsEcrits = (p: PropositionVueApi): readonly string[] => {
+    if (p.modification !== null) return p.statut === 'executee' || (p.statut === 'echec' && p.modification.bilan.some((b) => b.statut === 'appliquee')) ? [p.modification.cible] : []
+    return p.creation !== null ? p.resultat.map((r) => r.id) : []
+  }
   const suivreEnregistrements = (signaler: boolean): void => {
     for (const p of courante.value?.propositions ?? []) {
-      if (!aEnregistre(p) || signalees.has(p.id)) continue
+      const objets = objetsEcrits(p)
+      if (objets.length === 0 || signalees.has(p.id)) continue
       signalees.add(p.id)
-      if (signaler && p.modification !== null) outils.signaler?.(p.modification.cible)
+      if (signaler) for (const o of objets) outils.signaler?.(o)
     }
   }
   const recharger = async (): Promise<void> => {

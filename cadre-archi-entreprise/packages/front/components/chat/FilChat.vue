@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CarteCreation from '~/components/chat/CarteCreation.vue'
 import CarteCorrespondance from '~/components/chat/CarteCorrespondance.vue'
 import CarteModification from '~/components/chat/CarteModification.vue'
 import ResultatSaisie from '~/components/chat/ResultatSaisie.vue'
@@ -102,6 +103,13 @@ defineExpose({ journal })
                 <ResultatSaisie
                   v-if="b.type === 'resultat'"
                   :proposition="p"
+                />
+                <CarteCreation
+                  v-else-if="p.creation !== null"
+                  :proposition="p"
+                  :occupe="chat.occupees.value.includes(p.id)"
+                  @confirmer="chat.confirmer(p.id, p.jeton ?? '')"
+                  @corriger="emit('corriger')"
                 />
                 <CarteModification
                   v-else-if="p.modification !== null"
