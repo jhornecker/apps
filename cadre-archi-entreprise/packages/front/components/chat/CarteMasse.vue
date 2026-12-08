@@ -133,7 +133,7 @@ onMounted(() => {
         v-if="m.gestes.telecharger"
         :conversation="conversation"
         :proposition="proposition.id"
-        :lignes="source.comptes.problemes"
+        :lignes="source.comptes.lignesFichier"
       />
       <details
         v-if="m.affichage === 'resume'"

@@ -117,7 +117,8 @@ describe('fichier d’arbitrage redéposé, avec les lecteurs et l’écrivain x
     const versionsAvant = (await a.depot.versions('INI-001' as never)).length
 
     // L'utilisateur tranche.
-    const lignes = feuille?.lignes ?? []
+    // Copie modifiable : les lignes lues sont en lecture seule.
+    const lignes: (string | number | boolean | null)[][] = (feuille?.lignes ?? []).map((l) => [...l])
     const rangDe = (n: number): number => lignes.findIndex((l, i) => i >= 2 && l[1] === `INI-00${String(n)}`)
     const decision = lignes[0]?.indexOf('decision') ?? -1
     const iValeur = lignes[0]?.indexOf('valeurMetier') ?? -1

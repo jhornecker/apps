@@ -27,7 +27,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const blocQuestion: MessageVueApi = { role: 'assistant', date: '2026-12-08T10:00:01.000Z', texte: '', outils: [], blocs: [{ type: 'question_tableau', lecture: 'TAB-1', question: 'QST-1' }], coupee: false }
-const avecQuestion = (conv: ConversationVueApi): ConversationVueApi => ({ ...conv, messages: [...conv.messages, blocQuestion] })
+const avecQuestion = (conv: ConversationVueApi, question = 'QST-1'): ConversationVueApi => ({
+  ...conv, messages: [...conv.messages, { ...blocQuestion, blocs: [{ type: 'question_tableau', lecture: 'TAB-1', question }] }],
+})
 
 const monterFil = (conv: ConversationVueApi) => {
   const session = {
@@ -82,6 +84,27 @@ describe('question directe', () => {
     expect(w.find('button.retenu').text()).toBe('Euros')
     w.unmount()
   })
+  it('une question de ligne dit le type des lignes servi ; « ligne N » est un libellé, jamais la clé brute', () => {
+    const ambigu = monterFil(avecQuestion(f.conversationChat, 'QST-2'))
+    expect(texte(ambigu.w)).toContain('Ligne 37 « Passerelle API » : quel objet de type initiative ?')
+    expect(ambigu.w.findAll('.choix button').map((b) => b.text())).toEqual(['INI-021 Passerelle API', 'INI-034 Passerelle API v2', 'Ignorer la ligne'])
+    ambigu.w.unmount()
+    const double = monterFil(avecQuestion(f.conversationChat, 'QST-3'))
+    expect(texte(double.w)).toContain('« Facturation électronique » (initiative) figure deux fois dans le tableau.')
+    const boutons = double.w.findAll('.choix button').map((b) => b.text())
+    expect(boutons).toEqual(['Garder la ligne 58', 'Garder la ligne 143', 'Ignorer la ligne'])
+    expect(boutons.join(' ')).not.toMatch(/ligne_\d+/)
+    double.w.unmount()
+  })
+  it('une question réglée porte la pastille « Réglée »', () => {
+    const conv = avecQuestion(f.conversationChat)
+    const sans = monterFil(conv)
+    expect(sans.w.find('.question .pill').exists()).toBe(false)
+    sans.w.unmount()
+    const { w } = monterFil({ ...conv, questions: conv.questions.map((q) => ({ ...q, reponse: 'euros' })) })
+    expect(w.find('.question .pill').text()).toBe('Réglée')
+    w.unmount()
+  })
   it('un en-tête qui ressemble à du HTML reste du texte', () => {
     const conv = avecQuestion(f.conversationChat)
     const piege = { ...conv, questions: conv.questions.map((q) => ({ ...q, entete: '<img src=x onerror=alert(1)>' })) }
@@ -101,11 +124,11 @@ describe('carte de masse depuis une source', () => {
   it('dit les comptes en une phrase servie, sans segment ni consigne, et propose le fichier avec son nombre de lignes', () => {
     const w = carte(fichier, f.conversationFichier.id)
     const t = texte(w)
-    expect(t).toContain('4 lignes lues : 2 à appliquer, 1 à arbitrer dans le fichier, 0 non modifiables, 1 sans objet dans Cadre.')
+    expect(t).toContain('6 lignes lues : 2 à appliquer, 1 à arbitrer dans le fichier, 0 non modifiables, 1 sans objet dans Cadre, 1 ignorée, 1 inchangée.')
     expect(w.find('.segment').exists()).toBe(false)
     expect(w.find('.consigne').exists()).toBe(false)
     const lien = w.find('a.telecharger')
-    expect(lien.text()).toBe('Télécharger le fichier à modifier (1 lignes)')
+    expect(lien.text()).toBe('Télécharger le fichier à modifier (2 lignes)')
     expect(lien.attributes('href')).toBe(`/api/chat/conversations/${f.conversationFichier.id}/propositions/${fichier.id}/arbitrage.xlsx`)
     expect(lien.attributes('download')).toBeDefined()
   })
@@ -129,6 +152,21 @@ describe('carte de masse depuis une source', () => {
     expect(d.attributes('open')).toBeUndefined()
     expect(d.text()).toContain('1 colonne utilisée')
     expect(d.text()).toContain('Feuille « Projets » du fichier « suivi.xlsx »')
+  })
+  it('dit l\'association « en-tête → champ » servie, dans le résumé et dans le détail, et les lignes ignorées', () => {
+    const w = carte(fichier, f.conversationFichier.id)
+    expect(w.find('.associations').text()).toBe('Colonnes lues : Montant → Run annuel')
+    const detail = w.findComponent({ name: 'SourceDetail' })
+    expect(detail.find('ul.associations').text()).toBe('Montant → Run annuel')
+    expect(detail.text()).toContain('1 ligne ignorée à votre demande')
+  })
+  it('« colonnes non envoyées à l\'assistant » dans le détail quand une colonne n\'est pas utilisée', () => {
+    const m = fichier.masse as NonNullable<PropositionVueApi['masse']>
+    const o = m.origine as Extract<typeof m.origine, { genre: 'source' }>
+    const colonnes = [...o.source.colonnes, { rang: 3, entete: 'Commentaire', role: 'ignoree' as const, champ: null, etat: 'refusee' as const, raison: 'sans_champ' as const, unite: null, format: null }]
+    const w = carte({ ...fichier, masse: { ...m, origine: { ...o, source: { ...o.source, colonnes } } } }, f.conversationFichier.id)
+    expect(texte(w)).toContain('1 colonne non utilisée, non envoyée à l\'assistant')
+    expect(texte(w)).toContain('« Commentaire » ne correspond à rien dans Cadre.')
   })
   it('aucune ligne à arbitrer, aucun libellé caché ne sort dans la carte', () => {
     expect(carte(fichier, f.conversationFichier.id).html()).not.toMatch(/Passerelle-confidentielle|valeur-brute-secrete|Titre-candidat/)

@@ -98,7 +98,11 @@
     "segment_trop_grand": "Ce segment compte {nombre} lignes, au-delà de {plafond} : affinez le filtre.",
     "segment_incertain": "Un filtre de la liste n'est pas reconnu : la mise à jour en masse n'est pas possible sur cette liste.",
     "masse_interrompue": "L'application a été interrompue : les lignes enregistrées le restent.",
-    "masse_arretee": "L'application a été arrêtée : les lignes enregistrées le restent."
+    "masse_arretee": "L'application a été arrêtée : les lignes enregistrées le restent.",
+    "reponse_exclusive": "Une réponse à une question du tableau ne se joint pas à une réponse de correspondance : répondez à l'une, puis à l'autre.",
+    "question_inconnue": "Cette question n'existe plus : redites votre demande.",
+    "deja_repondue": "Cette question a déjà reçu une réponse.",
+    "choix_invalide": "Ce choix n'est pas proposé pour cette question : redites votre demande."
   },
   "depot": {
     "titre": "Fichiers de la conversation",
@@ -119,6 +123,7 @@
     "titre": "L'assistant demande une précision",
     "autre": "Répondre autrement : écrivez votre réponse ci-dessous.",
     "repondue": "Répondu",
+    "reglee": "Réglée",
     "candidat": "{id} {titre}",
     "colonne": {
       "unite_contradictoire": "La colonne « {entete} » est-elle en euros ou en milliers d'euros ?",
@@ -644,13 +649,15 @@
     "lecture_echec": "Les lignes n'ont pas pu être lues. Réessayez.",
     "progression_nom": "Progression de la mise à jour",
     "source": {
-      "resume": "{lues} lignes lues : {sures} à appliquer, {arbitrer} à arbitrer, {nonModifiables} non modifiables, {sansCorrespondance} sans objet dans Cadre.",
-      "resume_fichier": "{lues} lignes lues : {sures} à appliquer, {arbitrer} à arbitrer dans le fichier, {nonModifiables} non modifiables, {sansCorrespondance} sans objet dans Cadre.",
+      "resume": "{lues} lignes lues : {sures} à appliquer, {arbitrer} à arbitrer, {nonModifiables} non modifiables, {sansCorrespondance} sans objet dans Cadre{ignorees}{inchangees}.",
+      "resume_fichier": "{lues} lignes lues : {sures} à appliquer, {arbitrer} à arbitrer dans le fichier, {nonModifiables} non modifiables, {sansCorrespondance} sans objet dans Cadre{ignorees}{inchangees}.",
       "oui_appliquer": "Oui, appliquer les {n} lignes",
       "oui_quand_meme": "Oui, appliquer les {n} lignes quand même",
-      "inchangees": "{n} inchangée. | {n} inchangées.",
+      "inchangees": ", {n} inchangée | , {n} inchangées",
+      "ignorees": ", {n} ignorée | , {n} ignorées",
+      "ignorees_detail": "{n} ligne ignorée à votre demande : rien n'y est écrit | {n} lignes ignorées à votre demande : rien n'y est écrit",
       "a_arbitrer": "{n} ligne à arbitrer | {n} lignes à arbitrer",
-      "telecharger": "Télécharger le fichier à modifier ({n} lignes)",
+      "telecharger": "Télécharger le fichier à modifier ({n} ligne) | Télécharger le fichier à modifier ({n} lignes)",
       "non_arbitrees": "{n} ligne non arbitrée, laissée de côté | {n} lignes non arbitrées, laissées de côté",
       "depuis_arbitrage": "Fichier arbitré reconnu : aucune question.",
       "detail": "Voir le détail",
@@ -658,7 +665,12 @@
       "colonnes_incertaines_ignorees": "{n} colonne non utilisée, car incertaine | {n} colonnes non utilisées, car incertaines",
       "lignes_non_modifiables": "Lignes non modifiables",
       "colonne_refusee": "Colonne « {entete} » non utilisée",
-      "feuille": "Feuille « {feuille} » du fichier « {nom} »"
+      "feuille": "Feuille « {feuille} » du fichier « {nom} »",
+      "association": "{entete} → {champ}",
+      "associations": "Colonnes lues : {liste}",
+      "associations_nom": "Colonnes lues et champs mis à jour",
+      "associations_separateur": " · ",
+      "non_envoyees": "{n} colonne non utilisée, non envoyée à l'assistant | {n} colonnes non utilisées, non envoyées à l'assistant"
     }
   },
   "saisie_deposer_fichier": "Déposer comme fichier",

@@ -1,4 +1,4 @@
-import { CODES_PROBLEME, CODES_QUESTION_LIGNE, Conversation, DECISIONS_ARBITRAGE, RAISONS_COLONNE, RAISONS_COLONNE_INCERTAINE, REFUS_SOURCE_TABLEAU } from '@cadre/domaine'
+import { CATALOGUE_SAISIE, champMassable, CODES_PROBLEME, CODES_QUESTION_LIGNE, Conversation, DECISIONS_ARBITRAGE, RAISONS_COLONNE, RAISONS_COLONNE_INCERTAINE, REFUS_SOURCE_TABLEAU } from '@cadre/domaine'
 import { expect, it } from 'vitest'
 import { proposition, T, tableau } from './chat-source-l5-donnees.ts'
 import { demarrer } from './chat-masse-outils.ts'
@@ -20,6 +20,7 @@ it('génère `front/tests/socle/source-l5-fixtures.ts` (`-u` régénère)', asyn
   }
   const fichier = await lire('fichier')
   const chat = await lire('chat')
+  const champsMassables = [...new Set(Object.values(CATALOGUE_SAISIE).flatMap((champs) => champs.filter((c) => champMassable(c).length > 0 && c.genre !== 'reference').map((c) => c.champ)))].sort()
   const exporter = (nom: string, type: string, valeur: unknown): string => `export const ${nom}: ${type} = ${JSON.stringify(valeur, null, 2)}\n`
   const module = [
     '// Généré par packages/application/tests/chat-source-l5-fixtures.test.ts (masse depuis une source libre, UX-E13-L5) : ne pas modifier à la main.',
@@ -36,6 +37,8 @@ it('génère `front/tests/socle/source-l5-fixtures.ts` (`-u` régénère)', asyn
     exporter('CODES_QUESTION_LIGNE_EMIS', 'readonly string[]', [...CODES_QUESTION_LIGNE]),
     exporter('DECISIONS_EMISES', 'readonly string[]', [...DECISIONS_ARBITRAGE]),
     exporter('REFUS_EMIS', 'readonly string[]', [...REFUS_SOURCE_TABLEAU]),
+    '/** Champs qu\'une source peut mettre à jour (massables, hors référence) pour au moins un type : chacun doit avoir son libellé (`chat.champ.*` ou `fiche.champ.*`). */',
+    exporter('CHAMPS_MASSABLES_EMIS', 'readonly string[]', champsMassables),
   ].join('\n')
   await expect(module).toMatchFileSnapshot('../../front/tests/socle/source-l5-fixtures.ts')
 })

@@ -174,8 +174,8 @@ export const envoyerMessage =
     const texte = entree.texte.trim()
     if (texte === '') return err(validation('texte', 'vide'))
     if (texte.length > LIMITES_CHAT.messageCaracteres) return err(validation('texte', 'trop_long'))
-    // UX-E13-L5 : la réponse à une question de tableau (`reponseQuestion`) est exclusive de la réponse de correspondance (`reponse`). Bouchon du contrat : dev-back
-    // la retient avec le message, sous le verrou (comme `retenirReponse`), en refusant toute clé qui n'est pas un choix de la question (`choix_invalide`).
+    // UX-E13-L5 : la réponse à une question de tableau (`reponseQuestion`) est exclusive de la réponse de correspondance (`reponse`). Elle est
+    // retenue avec le message, sous le verrou (comme `retenirReponse`), et toute clé qui n'est pas un choix de la question est refusée (`choix_invalide`).
     if (entree.reponseQuestion !== undefined && entree.reponse !== undefined) return err(validation('reponseQuestion', 'reponse_exclusive'))
     const lue = await depot.lire(utilisateur.id, id.data)
     if (lue === undefined) return err({ code: 'objet_introuvable', id: entree.conversation })
