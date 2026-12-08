@@ -145,7 +145,8 @@ export const planifierSaisie = (cible: CibleChargee, changements: readonly Chang
       case 'mettreAJourApplication': etapes.push({ commande, entree: { id, ...champs } as EntreeEtape<'mettreAJourApplication'> }); break
       case 'definirPriorite': {
         const v = texte(liste[0]?.valeur ?? null)
-        etapes.push({ commande, entree: { id: id as EntreeEtape<'definirPriorite'>['id'], priorite: (v ?? 'p3') as EntreeEtape<'definirPriorite'>['priorite'] } })
+        if (v === null) break // `normaliser` refuse `null` pour la priorité : jamais d'écriture sans valeur.
+        etapes.push({ commande, entree: { id: id as EntreeEtape<'definirPriorite'>['id'], priorite: v as EntreeEtape<'definirPriorite'>['priorite'] } })
         break
       }
       case 'noterValeur': {

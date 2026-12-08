@@ -214,4 +214,11 @@ describe('extension inactive : l\'objet masqué n\'existe pas pour la modificati
     expect(JSON.stringify(await e.m.depot.lire('ADR-001' as ObjetId))).toBe(avant)
   })
 
+  it('la priorité ne s\'efface pas : null → valeur_invalide, jamais de repli sur p3', async () => {
+    const e = demarrer(['architecte'], [proposer({ objet: 'INI-001', changements: [{ champ: 'priorite', valeur: null }] })])
+    await e.m.poser(initiative())
+    const r = await jouer(e, 'Efface la priorité')
+    expect(r.retour.erreur).toMatchObject({ code: 'valeur_invalide', champ: 'priorite' })
+    expect(r.stocke?.propositions).toHaveLength(0)
+  })
 })

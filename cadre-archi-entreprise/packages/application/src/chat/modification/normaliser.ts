@@ -183,7 +183,7 @@ const liste = (brut: ValeurSaisie): Result<string[], RefusValeur> => {
 }
 
 /** Champs dont la valeur ne s'efface pas (elle est obligatoire dans le schéma de l'objet). */
-const REQUIS: ReadonlySet<string> = new Set(['titre'])
+const REQUIS: ReadonlySet<string> = new Set(['titre', 'priorite'])
 
 /**
  * Normalise la valeur dite par l'utilisateur pour un champ du catalogue. `null` efface (sauf champ requis). Le résultat est ce que la
