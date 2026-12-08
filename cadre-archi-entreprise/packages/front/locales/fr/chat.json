@@ -98,7 +98,11 @@
     "segment_trop_grand": "Ce segment compte {nombre} lignes, au-delà de {plafond} : affinez le filtre.",
     "segment_incertain": "Un filtre de la liste n'est pas reconnu : la mise à jour en masse n'est pas possible sur cette liste.",
     "masse_interrompue": "L'application a été interrompue : les lignes enregistrées le restent.",
-    "masse_arretee": "L'application a été arrêtée : les lignes enregistrées le restent."
+    "masse_arretee": "L'application a été arrêtée : les lignes enregistrées le restent.",
+    "reponse_exclusive": "Une réponse à une question du tableau ne se joint pas à une réponse de correspondance : répondez à l'une, puis à l'autre.",
+    "question_inconnue": "Cette question n'existe plus : redites votre demande.",
+    "deja_repondue": "Cette question a déjà reçu une réponse.",
+    "choix_invalide": "Ce choix n'est pas proposé pour cette question : redites votre demande."
   },
   "depot": {
     "titre": "Fichiers de la conversation",
@@ -119,6 +123,7 @@
     "titre": "L'assistant demande une précision",
     "autre": "Répondre autrement : écrivez votre réponse ci-dessous.",
     "repondue": "Répondu",
+    "reglee": "Réglée",
     "candidat": "{id} {titre}",
     "colonne": {
       "unite_contradictoire": "La colonne « {entete} » est-elle en euros ou en milliers d'euros ?",

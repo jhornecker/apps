@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import chat from '~/locales/fr/chat.json'
+import fiche from '~/locales/fr/fiche.json'
+import { cleErreurChat } from '~/utils/chat-session'
 import * as f from './source-l5-fixtures'
 
 // UX-E13-L5, contrat : les données générées par le serveur (`source-l5-fixtures.ts`) sont lues par les types du front et chaque code qu'elles
@@ -9,7 +11,10 @@ const textes = chat as unknown as {
   masse: { source: Record<string, string> }
   question: { colonne: Record<string, string>; refus_colonne: Record<string, string>; probleme: Record<string, string>; choix: Record<string, string>; refus_source: Record<string, string> }
   outils: Record<string, string>
+  champ: Record<string, string>
+  erreur: Record<string, string>
 }
+const libellesFiche = (fiche as unknown as { champ: Record<string, string> }).champ
 
 describe('fixtures de L5', () => {
   it('la source rendue au client n\'a ni ligne à arbitrer, ni libellé, ni valeur brute', () => {
@@ -42,5 +47,27 @@ describe('textes de L5', () => {
   })
   it('le résumé chiffré et le geste de téléchargement ont leur texte', () => {
     for (const k of ['resume', 'resume_fichier', 'oui_appliquer', 'a_arbitrer', 'telecharger', 'non_arbitrees', 'detail', 'colonnes_incertaines_ignorees']) expect(textes.masse.source[k], k).toBeTruthy()
+  })
+})
+
+describe('libellés et refus de L5', () => {
+  it('tout champ qu\'une source peut mettre à jour a son libellé (`chat.champ.*` ou `fiche.champ.*`), jamais la clé brute', () => {
+    expect(f.CHAMPS_MASSABLES_EMIS.length).toBeGreaterThan(0)
+    const sans = f.CHAMPS_MASSABLES_EMIS.filter((c) => !textes.champ[c] && !libellesFiche[c])
+    expect(sans).toEqual([])
+  })
+  it('chaque champ cité par les fixtures (colonnes, associations, valeurs) est un champ du catalogue, donc libellé', () => {
+    for (const conv of [f.conversationFichier, f.conversationChat]) {
+      const o = conv.propositions[0]?.masse?.origine
+      if (o === undefined || o.genre !== 'source') continue
+      for (const c of o.source.colonnes) if (c.champ !== null) expect(f.CHAMPS_MASSABLES_EMIS, c.champ).toContain(c.champ)
+      for (const a of o.source.associations) expect(f.CHAMPS_MASSABLES_EMIS, a.champ).toContain(a.champ)
+    }
+  })
+  it('chaque refus de la réponse à une question a son texte', () => {
+    for (const code of ['reponse_exclusive', 'question_inconnue', 'deja_repondue', 'choix_invalide']) {
+      expect(cleErreurChat(code), code).toBe(`chat.erreur.${code}`)
+      expect(textes.erreur[code], code).toBeTruthy()
+    }
   })
 })

@@ -27,7 +27,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const blocQuestion: MessageVueApi = { role: 'assistant', date: '2026-12-08T10:00:01.000Z', texte: '', outils: [], blocs: [{ type: 'question_tableau', lecture: 'TAB-1', question: 'QST-1' }], coupee: false }
-const avecQuestion = (conv: ConversationVueApi): ConversationVueApi => ({ ...conv, messages: [...conv.messages, blocQuestion] })
+const avecQuestion = (conv: ConversationVueApi, question = 'QST-1'): ConversationVueApi => ({
+  ...conv, messages: [...conv.messages, { ...blocQuestion, blocs: [{ type: 'question_tableau', lecture: 'TAB-1', question }] }],
+})
 
 const monterFil = (conv: ConversationVueApi) => {
   const session = {
@@ -80,6 +82,27 @@ describe('question directe', () => {
     const { w } = monterFil(reglee)
     expect(w.findAll('.choix button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
     expect(w.find('button.retenu').text()).toBe('Euros')
+    w.unmount()
+  })
+  it('une question de ligne dit le type des lignes servi ; « ligne N » est un libellé, jamais la clé brute', () => {
+    const ambigu = monterFil(avecQuestion(f.conversationChat, 'QST-2'))
+    expect(texte(ambigu.w)).toContain('Ligne 37 « Passerelle API » : quel objet de type initiative ?')
+    expect(ambigu.w.findAll('.choix button').map((b) => b.text())).toEqual(['INI-021 Passerelle API', 'INI-034 Passerelle API v2', 'Ignorer la ligne'])
+    ambigu.w.unmount()
+    const double = monterFil(avecQuestion(f.conversationChat, 'QST-3'))
+    expect(texte(double.w)).toContain('« Facturation électronique » (initiative) figure deux fois dans le tableau.')
+    const boutons = double.w.findAll('.choix button').map((b) => b.text())
+    expect(boutons).toEqual(['Garder la ligne 58', 'Garder la ligne 143', 'Ignorer la ligne'])
+    expect(boutons.join(' ')).not.toMatch(/ligne_\d+/)
+    double.w.unmount()
+  })
+  it('une question réglée porte la pastille « Réglée »', () => {
+    const conv = avecQuestion(f.conversationChat)
+    const sans = monterFil(conv)
+    expect(sans.w.find('.question .pill').exists()).toBe(false)
+    sans.w.unmount()
+    const { w } = monterFil({ ...conv, questions: conv.questions.map((q) => ({ ...q, reponse: 'euros' })) })
+    expect(w.find('.question .pill').text()).toBe('Réglée')
     w.unmount()
   })
   it('un en-tête qui ressemble à du HTML reste du texte', () => {

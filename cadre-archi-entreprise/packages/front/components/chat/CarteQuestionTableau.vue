@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import Pill from '~/components/socle/Pill.vue'
 import { useI18n } from 'vue-i18n'
 import type { QuestionTableauApi } from '~/utils/chat'
 import { libelleChoix, phraseQuestion } from '~/utils/source-tableau'
@@ -50,17 +51,21 @@ const reglee = computed(() => props.question.reponse !== null)
       v-if="reglee"
       class="etat"
     >
-      {{ t('chat.question.repondue') }}
+      <Pill
+        :libelle="t('chat.question.reglee')"
+        couleur="conforme"
+      />
     </p>
   </section>
 </template>
 
 <style scoped>
-.question { margin-top: 0.6rem; padding: 0.6rem 0.75rem; border-radius: var(--rayon-petit); background: var(--surface-douce); border: 1px solid var(--bordure); }
+.question { min-width: 0; overflow-wrap: anywhere; margin-top: 0.6rem; padding: 0.6rem 0.75rem; border-radius: var(--rayon-petit); background: var(--surface-douce); border: 1px solid var(--bordure); }
 .question.reglee { opacity: 0.85; }
 .enonce { margin: 0 0 0.5rem; font-weight: 600; }
 .choix { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.choix button { font: inherit; font-size: 0.875rem; padding: 0.4rem 0.9rem; border-radius: 999px; border: 1px solid var(--couleur-accent); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
+.choix { min-width: 0; }
+.choix button { max-width: 100%; text-align: left; font: inherit; font-size: 0.875rem; padding: 0.4rem 0.9rem; border-radius: 999px; border: 1px solid var(--couleur-accent); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .choix button:hover:not(:disabled) { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .choix button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .choix button:disabled { cursor: default; border-color: var(--bordure); color: var(--texte-secondaire); }
