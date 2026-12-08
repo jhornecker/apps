@@ -1,7 +1,7 @@
 import type { Result } from '@cadre/domaine'
 
 /** Les usages de l'IA : deux au MVP (conventions/ia.md), l'extraction d'objets depuis des documents et la structure des schémas C1 et C2 au lot 2, la conversation (chat avec outils) au lot 3. Le prompt de chaque usage est un fichier versionné de l'adaptateur. */
-export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'rediger_arbitrage', 'complexite', 'dossier_porte', 'extraction', 'schema', 'dossier', 'transcription', 'jurisprudence', 'conversation', 'qualifier_adherence', 'lissage_campagne', 'noter_application', 'evaluer_regles'] as const
+export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'rediger_arbitrage', 'complexite', 'dossier_porte', 'extraction', 'schema', 'dossier', 'transcription', 'jurisprudence', 'conversation', 'qualifier_adherence', 'lissage_campagne', 'noter_application', 'evaluer_regles', 'remplir_source', 'valeur_qualification'] as const
 export type UsageAssistant = (typeof USAGES_ASSISTANT)[number]
 
 /** Niveaux de modèle de l'assistant (UX-E10-F16) : valeur jamais stockée ni échangée par l'API. */
@@ -15,6 +15,8 @@ export const NIVEAU_USAGE = {
   qualifier_adherence: 'simple',
   conversation: 'orchestration', extraction: 'orchestration', transcription: 'orchestration',
   qualification: 'analyse', noter_application: 'analyse', evaluer_regles: 'analyse', schema: 'analyse',
+  // Remplir depuis une source (UX-E13-L3) : le chat désigne la source, un modèle d'analyse la lit (la conversation ne la lit pas elle-même).
+  remplir_source: 'analyse', valeur_qualification: 'analyse',
 } as const satisfies Readonly<Record<UsageAssistant, NiveauModele>>
 
 /** Une donnée fournie au modèle : toujours délimitée, jamais une instruction. */

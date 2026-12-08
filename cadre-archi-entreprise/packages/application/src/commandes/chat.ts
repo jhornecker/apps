@@ -1,4 +1,4 @@
-import { ConvId, err, ok, type AppelOutil, type BlocChat, type ContextePage, type Conversation, type Instant, type MessageChat, type Proposition, type Result, type Role } from '@cadre/domaine'
+import { ConvId, err, ok, type AppelOutil, type BlocChat, type CodeActionChat, type ContextePage, type Conversation, type ExtraitAppui, type Instant, type MessageChat, type Proposition, type Result, type Role } from '@cadre/domaine'
 import { estAcquiescement, propositionAConfirmer } from '../chat/acquiescement.ts'
 import { construireContexte } from '../chat/contexte.ts'
 import { blocPage, pageCourante, revaliderContexte, type ContextePageEntree } from '../chat/contexte-page.ts'
@@ -81,12 +81,15 @@ export type EvenementChat =
   | { readonly type: 'debut'; readonly conversation: string }
   | { readonly type: 'outil'; readonly nom: string; readonly statut: 'en_cours' | 'ok' | 'erreur' | 'refuse' }
   | { readonly type: 'texte'; readonly fragment: string }
-  | { readonly type: 'question'; readonly question: string; readonly choix: readonly string[] }
+  /** `extrait` et `groupes` (UX-E13-L3) : l'extrait de la source qui motive la question, les choix regroupés ; nuls ou vides sans source. */
+  | { readonly type: 'question'; readonly question: string; readonly choix: readonly string[]; readonly extrait: ExtraitAppui | null; readonly groupes: readonly { readonly libelle: string; readonly choix: readonly string[] }[] }
   | { readonly type: 'proposition'; readonly proposition: string }
   /** Une saisie confirmée a été exécutée : le bloc `resultat` est rangé, la fiche ouverte sur l'objet se relit (UX-E13-L1). */
   | { readonly type: 'resultat'; readonly proposition: string }
   /** Une valeur inconnue a ouvert une question de correspondance (`COR-n`) : le bloc est rangé, le tour s'arrête (UX-E13-L2). */
   | { readonly type: 'correspondance'; readonly correspondance: string }
+  /** Un geste proposé par le code (UX-E13-L3) : `ouvrir_qualification` sur l'initiative `objet`. */
+  | { readonly type: 'action'; readonly code: CodeActionChat; readonly objet: string }
   | { readonly type: 'fin'; readonly degrade: boolean }
   | { readonly type: 'erreur'; readonly code: string }
 export type Emetteur = (evenement: EvenementChat) => void
@@ -237,7 +240,8 @@ const confirmerParLeCode = async (
 }
 
 const evenementDeBloc = (b: BlocChat): EvenementChat => {
-  if (b.type === 'question') return { type: 'question', question: b.question, choix: b.choix }
+  if (b.type === 'question') return { type: 'question', question: b.question, choix: b.choix, extrait: b.extrait, groupes: b.groupes }
+  if (b.type === 'action') return { type: 'action', code: b.code, objet: b.objet }
   if (b.type === 'correspondance') return { type: 'correspondance', correspondance: b.correspondance }
   return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
 }
@@ -246,7 +250,7 @@ const evenementDeBloc = (b: BlocChat): EvenementChat => {
 const complementContexte = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }, extras: readonly OutilChat[]): Promise<string | undefined> => {
   const parties: string[] = []
   if (extras.some((o) => o.nom === 'proposer_creation')) parties.push(resumeTypesCreables())
-  if (extras.some((o) => o.nom === 'proposer_modification')) {
+  if (extras.some((o) => o.nom === 'proposer_modification' || o.nom === 'remplir_depuis_source')) {
     parties.push(carteModele(await decrireModele({ ...deps, visibilite: visibiliteModele(deps, utilisateur) }, { niveau: 'carte' })))
   }
   return parties.length === 0 ? undefined : parties.join('\n').slice(0, 6000)

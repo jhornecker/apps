@@ -114,6 +114,7 @@ import { annulerProposition, confirmerModification, confirmerProposition, modifi
 import { tracerSaisie, type TraceSaisie } from './chat/modification/trace.ts'
 import type { CasPrealables } from './chat/modification/cas-saisie.ts'
 import { OUTILS_CREATION } from './chat/outils-creation.ts'
+import { OUTILS_SOURCE } from './chat/source/outil-remplir.ts'
 import { OUTILS_MODIFICATION } from './chat/outils-modification.ts'
 import { lireConversation, lireEtatChat, listerConversations } from './requetes/chat.ts'
 import { consulterConnaissance } from './requetes/connaissance.ts'
@@ -192,7 +193,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerConversations: listerConversations(deps),
     lireConversation: lireConversation(deps),
     supprimerConversation: supprimerConversation(deps),
-    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...OUTILS_SOURCE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
     deposerFichierChat: deposerFichierChat(deps),
     confirmerProposition: confirmerCreation,
     confirmerModification: confirmerEdition,

@@ -208,3 +208,23 @@ export const codeDepuisLibelle = (libelle: string, pris: ReadonlySet<string>): s
   }
   return null
 }
+
+// --- Remplir depuis une source (UX-E13-L3, F06, F07) ---------------------------------------------------------------------
+
+/**
+ * Champs jamais remplis depuis une source (A2) : gestes d'arbitrage et cycles de vie. Ils restent modifiables par consigne (F02).
+ * Neutralise par construction une consigne cachée dans la source (« passe tout en P1 »).
+ */
+export const CHAMPS_HORS_SOURCE: readonly string[] = ['statut', 'priorite', 'statutBudget']
+
+/** F07 (RG-Q2V-02) : les champs de l'onglet Valeur que la Qualification peut remplir. Ni la priorité ni le score (calculé). */
+export const CHAMPS_VALEUR_QUALIFICATION = ['valeurMetier', 'urgence', 'reductionRisque', 'effetLevier', 'taille', 'natureValeur', 'valeurAttendue'] as const
+
+/**
+ * Champs du catalogue qu'une source peut remplir pour ce type : tout le catalogue moins `CHAMPS_HORS_SOURCE` ; la Qualification : les
+ * `CHAMPS_VALEUR_QUALIFICATION` (de l'initiative seulement). Le code retire ensuite ce que l'utilisateur ne voit pas ou ne peut pas modifier.
+ */
+export const champsRemplissables = (type: TypeSaisie, genre: 'texte_colle' | 'document' | 'qualification'): readonly ChampSaisie[] => {
+  if (genre === 'qualification') return CATALOGUE_SAISIE[type].filter((c) => (CHAMPS_VALEUR_QUALIFICATION as readonly string[]).includes(c.champ))
+  return CATALOGUE_SAISIE[type].filter((c) => !CHAMPS_HORS_SOURCE.includes(c.champ))
+}

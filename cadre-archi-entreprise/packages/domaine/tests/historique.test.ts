@@ -15,9 +15,23 @@ const PORTEFEUILLES = (data: number, digital: number) => [
   { portefeuille: 'digital', enveloppe: digital, tj: 700, capaciteEtp: null },
 ]
 
+describe('NoteModification : source (UX-E13-L3)', () => {
+  it('une note d\'avant se relit avec une source nulle', () => {
+    expect(NoteModification.parse({ action: 'noterValeur', canal: 'assistant', saisie: 'CNV-0123456789ab.PRO-4' }).source).toBeNull()
+  })
+  it('une note porte le genre et le nom de la source, jamais son texte', () => {
+    const doc = NoteModification.parse({ action: 'noterValeur', canal: 'assistant', saisie: 'CNV-0123456789ab.PRO-4', source: { genre: 'document', nom: 'CR comité.docx' } })
+    expect(doc.source).toEqual({ genre: 'document', nom: 'CR comité.docx' })
+    expect(NoteModification.parse({ action: 'noterValeur', source: { genre: 'qualification', nom: null } }).source).toEqual({ genre: 'qualification', nom: null })
+    expect(NoteModification.safeParse({ action: 'noterValeur', source: { genre: 'qualification', nom: null, texte: 'x' } }).success).toBe(false)
+    expect(NoteModification.safeParse({ action: 'noterValeur', source: { genre: 'mail', nom: null } }).success).toBe(false)
+    expect(NoteModification.safeParse({ action: 'noterValeur', source: { genre: 'document', nom: 'x'.repeat(121) } }).success).toBe(false)
+  })
+})
+
 describe('NoteModification : canal et saisie (UX-E13-L1)', () => {
   it('une note d\'avant se relit avec canal et saisie nuls', () => {
-    expect(NoteModification.parse({ action: 'definirPriorite' })).toMatchObject({ canal: null, saisie: null })
+    expect(NoteModification.parse({ action: 'definirPriorite' })).toMatchObject({ canal: null, saisie: null, source: null })
   })
   it('une note de l\'assistant porte le canal et le repère de la saisie', () => {
     expect(NoteModification.parse({ action: 'definirPriorite', canal: 'assistant', saisie: 'CNV-0123456789ab.PRO-3' })).toMatchObject({ canal: 'assistant', saisie: 'CNV-0123456789ab.PRO-3' })
@@ -30,7 +44,7 @@ describe('NoteModification : canal et saisie (UX-E13-L1)', () => {
 
 describe('NoteModification', () => {
   it('accepte une action en camelCase, un motif borné et un snapshot CLI-AAAA-NN', () => {
-    expect(NoteModification.parse({ action: 'restaurerSnapshot', snapshot: 'CLI-2027-03' })).toEqual({ action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03', canal: null, saisie: null })
+    expect(NoteModification.parse({ action: 'restaurerSnapshot', snapshot: 'CLI-2027-03' })).toEqual({ action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03', canal: null, saisie: null, source: null })
     expect(NoteModification.parse({ action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028' }).snapshot).toBeNull()
   })
   it('refuse une action invalide, un motif trop long ou vide et un snapshot hors motif', () => {
@@ -48,7 +62,7 @@ describe('RG-HIS-01 : transition', () => {
   it('prend l\'instant, l\'auteur et la note de la version archivée ; une version hors application n\'a jamais de note', () => {
     const a = ini()
     const b = ini({ priorite: 'p1' })
-    const note = { action: 'definirPriorite', motif: null, snapshot: null, canal: null, saisie: null }
+    const note = { action: 'definirPriorite', motif: null, snapshot: null, canal: null, saisie: null, source: null }
     expect(transitionDe({ date: '2027-01-09T11:04:00.000Z', auteur: 'c.lemaire', horsApplication: false, note }, a, b)).toEqual({
       instant: '2027-01-09T11:04:00.000Z', auteur: 'c.lemaire', horsApplication: false, note, avant: a, apres: b,
     })
@@ -126,7 +140,7 @@ describe('RG-HIS-02 et RG-HIS-03 : changements suivis', () => {
 })
 
 describe('RG-HIS-04 : lignes de la campagne', () => {
-  const note = { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null }
+  const note = { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null, source: null }
   it('réduction avec note : une ligne, motif porté ; hors application : note nulle', () => {
     const l = lignesHistorique([transition(ini({ coutTotalAlloue: 1_000_000 }), ini({ coutTotalAlloue: 800_000 }), { note })])
     expect(l).toHaveLength(1)

@@ -104,6 +104,7 @@ export const noteAction = (action: string, complement: Partial<Pick<NoteModifica
   snapshot: complement.snapshot ?? null,
   canal: null,
   saisie: null,
+  source: null,
 })
 
 /** Écrit un objet déjà préparé (avec la note facultative de l'écriture), puis met l'index à jour. */

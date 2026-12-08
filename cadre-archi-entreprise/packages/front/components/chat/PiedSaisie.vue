@@ -13,6 +13,8 @@ const props = defineProps<{
   alertes: readonly SignalSaisieApi[]
   infos: readonly SignalSaisieApi[]
   prealables: readonly PrealableApi[]
+  /** Informations déjà traduites que la carte ajoute à celles du serveur (ce que la source ne dit pas). */
+  notes?: readonly string[]
   bilan: readonly BilanEtapeApi[]
   enAttente: boolean
   occupe: boolean
@@ -59,7 +61,7 @@ onMounted(() => {
     </li>
   </ul>
   <ul
-    v-if="infos.length > 0 || prealables.length > 0"
+    v-if="infos.length > 0 || prealables.length > 0 || (notes?.length ?? 0) > 0"
     class="infos"
     :aria-label="t('chat.modification.infos')"
   >
@@ -75,6 +77,12 @@ onMounted(() => {
       :key="`i${i}`"
     >
       {{ texteSignal(s) }}
+    </li>
+    <li
+      v-for="(x, i) in notes ?? []"
+      :key="`n${i}`"
+    >
+      {{ x }}
     </li>
   </ul>
   <ul

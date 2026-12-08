@@ -47,7 +47,7 @@ describe('tracerSaisie (RG-TRC-02, F03)', () => {
     const trace = tracerSaisie(depot, { saisie: saisie as never, action: 'modifierObjet' })
     horloge.avancer()
     await trace.ecrire(gap('Second'), 'a.durand')
-    expect((await depot.versions(gap().id)).at(-1)?.note).toEqual({ action: 'modifierObjet', motif: null, snapshot: null, canal: 'assistant', saisie })
+    expect((await depot.versions(gap().id)).at(-1)?.note).toEqual({ action: 'modifierObjet', motif: null, snapshot: null, canal: 'assistant', saisie, source: null })
   })
   it('garde le motif d\'une commande qui en pose un ; les autres méthodes passent telles quelles', async () => {
     const horloge = new HorlogeFixe()
@@ -73,7 +73,7 @@ describe('vue d\'une modification proposée', () => {
     const v = vueProposition(propositionModif)
     expect(v.modifiable).toBe(false)
     expect(v.jeton).toBe(JETON)
-    expect(v.modification).toEqual({ cible: 'INI-011', type: 'initiative', titre: 'Observabilité de la plateforme', lignes: modification.lignes.map((l) => ({ ...l, note: null })), alertes: [], infos: [], bilan: [] })
+    expect(v.modification).toEqual({ cible: 'INI-011', type: 'initiative', titre: 'Observabilité de la plateforme', lignes: modification.lignes.map((l) => ({ ...l, note: null, appui: null })), alertes: [], infos: [], bilan: [], source: null })
     expect(JSON.stringify(v)).not.toContain('empreinte')
     expect(vueProposition({ ...propositionModif, statut: 'executee' }).jeton).toBeNull()
   })

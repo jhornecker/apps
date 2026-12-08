@@ -42,7 +42,11 @@ export const apercu: ApercuValeurApi = {
   "coutDuRetard": 9,
   "score": 3,
   "valeurDeclaree": "fourni",
-  "modifiable": true
+  "modifiable": true,
+  "remplirAssistant": {
+    "permis": false,
+    "raison": "assistant_inactif"
+  }
 }
 
 export const apercuModifie: ApercuValeurApi = {
@@ -60,7 +64,11 @@ export const apercuModifie: ApercuValeurApi = {
   "coutDuRetard": null,
   "score": null,
   "valeurDeclaree": "partiel",
-  "modifiable": true
+  "modifiable": true,
+  "remplirAssistant": {
+    "permis": false,
+    "raison": "assistant_inactif"
+  }
 }
 
 export const apercuLecteur: ApercuValeurApi = {
@@ -78,7 +86,11 @@ export const apercuLecteur: ApercuValeurApi = {
   "coutDuRetard": 9,
   "score": 3,
   "valeurDeclaree": "fourni",
-  "modifiable": false
+  "modifiable": false,
+  "remplirAssistant": {
+    "permis": false,
+    "raison": "assistant_inactif"
+  }
 }
 
 export const valeurDeclaree: ValeurDeclareeApi = {

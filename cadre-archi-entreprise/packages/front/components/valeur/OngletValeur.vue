@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import AttenduValeur from '~/components/valeur/AttenduValeur.vue'
 import AxesValeur from '~/components/valeur/AxesValeur.vue'
 import CalculValeur from '~/components/valeur/CalculValeur.vue'
+import RemplirValeurAssistant from '~/components/valeur/RemplirValeurAssistant.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useValeurBrouillon } from '~/composables/useValeurBrouillon'
 import type { AxeValeur, InitiativeValeur } from '~/utils/valeur'
@@ -46,6 +47,10 @@ const valider = async (): Promise<void> => {
           :libelle="libelle(portefeuille)"
         />
         <span class="facultatives">{{ t('valeur.onglet.facultatives') }}</span>
+        <RemplirValeurAssistant
+          v-if="apercu?.remplirAssistant"
+          :geste="apercu.remplirAssistant"
+        />
       </header>
       <div class="corps">
         <span class="k">{{ t('valeur.onglet.niveau') }}</span>

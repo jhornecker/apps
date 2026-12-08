@@ -28,7 +28,7 @@ const afficherLibre = (nom: string, brut: Brut, choix: boolean): ValeurAffichee 
   return LONGS.has(nom) ? { genre: 'texte_long', extrait: coupe(brut, 300), longueur: brut.length } : { genre: 'texte', texte: coupe(brut, 500) }
 }
 
-const ligne = (champ: string, apres: ValeurAffichee, derive = false, note: SignalSaisie | null = null): LigneSaisie => ({ champ, avant: VIDE, apres, derive, note })
+const ligne = (champ: string, apres: ValeurAffichee, derive = false, note: SignalSaisie | null = null): LigneSaisie => ({ champ, avant: VIDE, apres, derive, note, appui: null })
 
 export type EntreeCarte = {
   readonly deps: DepsExtensions & { readonly depot: DepotObjets }

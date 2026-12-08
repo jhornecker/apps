@@ -463,7 +463,7 @@ const avecProposition = Object.assign(
   async (i: Identite, j: JournalAccesMemoire, modification = false) => {
     const conversations = new DepotConversationsMemoire()
     const c = await conversations.creer(i.utilisateur()?.id ?? 'u', '2026-11-29T10:00:00.000Z')
-    const edition = { cible: 'INI-011' as never, type: 'initiative' as const, titre: 'Portail', empreinte: 'e1', changements: [{ champ: 'priorite', valeur: 'p1' }], lignes: [], alertes: [], infos: [], bilan: [] }
+    const edition = { cible: 'INI-011' as never, type: 'initiative' as const, titre: 'Portail', empreinte: 'e1', changements: [{ champ: 'priorite', valeur: 'p1' }], lignes: [], alertes: [], infos: [], bilan: [], source: null }
     const objet = { cle: 'o1', type: 'initiative' as const, champs: { titre: 'Portail', categorie: 'evolution' }, liens: [], fichiers: [] }
     await conversations.ecrire({
       ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false, objets: modification ? [] : [objet], synthese: [], resultat: [], erreur: null, collecte: null, modification: modification ? edition : null, creation: null, prealables: [] }],

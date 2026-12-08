@@ -33,7 +33,8 @@ export const prioriteEnAttente: PropositionVueApi = {
           "code": "p1"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       }
     ],
     "alertes": [],
@@ -47,7 +48,8 @@ export const prioriteEnAttente: PropositionVueApi = {
         }
       }
     ],
-    "bilan": []
+    "bilan": [],
+    "source": null
   }
 }
 
@@ -81,7 +83,8 @@ export const prioriteExecutee: PropositionVueApi = {
           "code": "p1"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       }
     ],
     "alertes": [],
@@ -95,7 +98,8 @@ export const prioriteExecutee: PropositionVueApi = {
         }
       }
     ],
-    "bilan": []
+    "bilan": [],
+    "source": null
   }
 }
 
@@ -137,7 +141,8 @@ export const budgetEnAttente: PropositionVueApi = {
           "total": 500000
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       },
       {
         "champ": "run",
@@ -151,7 +156,8 @@ export const budgetEnAttente: PropositionVueApi = {
           "debut": "livraison"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       },
       {
         "champ": "coutTotalDemande",
@@ -164,7 +170,8 @@ export const budgetEnAttente: PropositionVueApi = {
           "euros": 500000
         },
         "derive": true,
-        "note": null
+        "note": null,
+        "appui": null
       }
     ],
     "alertes": [],
@@ -176,7 +183,8 @@ export const budgetEnAttente: PropositionVueApi = {
         }
       }
     ],
-    "bilan": []
+    "bilan": [],
+    "source": null
   }
 }
 
@@ -217,7 +225,8 @@ export const budgetExecutee: PropositionVueApi = {
           "total": 500000
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       },
       {
         "champ": "run",
@@ -231,7 +240,8 @@ export const budgetExecutee: PropositionVueApi = {
           "debut": "livraison"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       },
       {
         "champ": "coutTotalDemande",
@@ -244,7 +254,8 @@ export const budgetExecutee: PropositionVueApi = {
           "euros": 500000
         },
         "derive": true,
-        "note": null
+        "note": null,
+        "appui": null
       }
     ],
     "alertes": [],
@@ -267,7 +278,8 @@ export const budgetExecutee: PropositionVueApi = {
         "statut": "appliquee",
         "erreur": null
       }
-    ]
+    ],
+    "source": null
   }
 }
 
@@ -302,7 +314,8 @@ export const plafondEnAttente: PropositionVueApi = {
           "code": "p1"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       }
     ],
     "alertes": [
@@ -321,7 +334,8 @@ export const plafondEnAttente: PropositionVueApi = {
         "parametres": {}
       }
     ],
-    "bilan": []
+    "bilan": [],
+    "source": null
   }
 }
 
@@ -355,7 +369,8 @@ export const plafondExecutee: PropositionVueApi = {
           "code": "p1"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       }
     ],
     "alertes": [
@@ -380,7 +395,8 @@ export const plafondExecutee: PropositionVueApi = {
         "statut": "appliquee",
         "erreur": null
       }
-    ]
+    ],
+    "source": null
   }
 }
 
@@ -415,7 +431,8 @@ export const partielle: PropositionVueApi = {
           "code": "p1"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       },
       {
         "champ": "statutBudget",
@@ -428,7 +445,8 @@ export const partielle: PropositionVueApi = {
           "code": "engagee"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       },
       {
         "champ": "statut",
@@ -441,7 +459,8 @@ export const partielle: PropositionVueApi = {
           "code": "en_instruction"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       }
     ],
     "alertes": [],
@@ -464,7 +483,8 @@ export const partielle: PropositionVueApi = {
         "statut": "non_tentee",
         "erreur": null
       }
-    ]
+    ],
+    "source": null
   }
 }
 
@@ -500,12 +520,14 @@ export const conflit: PropositionVueApi = {
           "code": "p1"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       }
     ],
     "alertes": [],
     "infos": [],
-    "bilan": []
+    "bilan": [],
+    "source": null
   }
 }
 
@@ -539,12 +561,14 @@ export const expiree: PropositionVueApi = {
           "code": "p1"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       }
     ],
     "alertes": [],
     "infos": [],
-    "bilan": []
+    "bilan": [],
+    "source": null
   }
 }
 
@@ -580,7 +604,8 @@ export const lot: PropositionVueApi = {
           "longueur": 36
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       },
       {
         "champ": "demarrage",
@@ -592,12 +617,14 @@ export const lot: PropositionVueApi = {
           "trimestre": "2027-T3"
         },
         "derive": false,
-        "note": null
+        "note": null,
+        "appui": null
       }
     ],
     "alertes": [],
     "infos": [],
-    "bilan": []
+    "bilan": [],
+    "source": null
   }
 }
 
@@ -680,7 +707,8 @@ export const conversationAvecResultat: ConversationVueApi = {
               "code": "p1"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           }
         ],
         "alertes": [],
@@ -694,7 +722,8 @@ export const conversationAvecResultat: ConversationVueApi = {
             }
           }
         ],
-        "bilan": []
+        "bilan": [],
+        "source": null
       }
     },
     {
@@ -727,7 +756,8 @@ export const conversationAvecResultat: ConversationVueApi = {
               "code": "p1"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           }
         ],
         "alertes": [],
@@ -741,7 +771,8 @@ export const conversationAvecResultat: ConversationVueApi = {
             }
           }
         ],
-        "bilan": []
+        "bilan": [],
+        "source": null
       }
     }
   ],
@@ -758,7 +789,8 @@ export const historiqueAssistant: EntreeHistoriqueApi = {
     "motif": null,
     "snapshot": null,
     "canal": "assistant",
-    "saisie": "CNV-0123456789ab.PRO-2"
+    "saisie": "CNV-0123456789ab.PRO-2",
+    "source": null
   },
   "changements": [
     {

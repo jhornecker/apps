@@ -491,7 +491,8 @@ export const creationContexte: PropositionVueApi = {
               "texte": "Chiffrement des sauvegardes"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "gravite",
@@ -503,7 +504,8 @@ export const creationContexte: PropositionVueApi = {
               "code": "majeure"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "concerne",
@@ -516,7 +518,8 @@ export const creationContexte: PropositionVueApi = {
               "titre": "Facturation électronique"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "source",
@@ -528,7 +531,8 @@ export const creationContexte: PropositionVueApi = {
               "code": "revue"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "statut",
@@ -540,7 +544,8 @@ export const creationContexte: PropositionVueApi = {
               "code": "ouverte"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           }
         ],
         "liens": [
@@ -605,7 +610,8 @@ export const creationDoublon: PropositionVueApi = {
               "texte": "Portail revendeurs"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "categorie",
@@ -617,7 +623,8 @@ export const creationDoublon: PropositionVueApi = {
               "code": "evolution"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "portefeuille",
@@ -629,7 +636,8 @@ export const creationDoublon: PropositionVueApi = {
               "code": "finance"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "statut",
@@ -641,7 +649,8 @@ export const creationDoublon: PropositionVueApi = {
               "code": "brouillon"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "porteur",
@@ -653,7 +662,8 @@ export const creationDoublon: PropositionVueApi = {
               "texte": "a.durand"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           }
         ],
         "liens": [],
@@ -719,7 +729,8 @@ export const creationComplement: PropositionVueApi = {
               "texte": "Portail revendeurs"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "categorie",
@@ -731,7 +742,8 @@ export const creationComplement: PropositionVueApi = {
               "code": "evolution"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "portefeuille",
@@ -743,7 +755,8 @@ export const creationComplement: PropositionVueApi = {
               "code": "socle"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "priorite",
@@ -755,7 +768,8 @@ export const creationComplement: PropositionVueApi = {
               "code": "p1"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "statut",
@@ -767,7 +781,8 @@ export const creationComplement: PropositionVueApi = {
               "code": "brouillon"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "porteur",
@@ -779,7 +794,8 @@ export const creationComplement: PropositionVueApi = {
               "texte": "a.durand"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           }
         ],
         "liens": [],
@@ -858,7 +874,8 @@ export const creationPrealable: PropositionVueApi = {
               "texte": "Portail revendeurs"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "categorie",
@@ -870,7 +887,8 @@ export const creationPrealable: PropositionVueApi = {
               "code": "evolution"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "portefeuille",
@@ -888,7 +906,8 @@ export const creationPrealable: PropositionVueApi = {
                 "code": "digital",
                 "libelle": "Digital"
               }
-            }
+            },
+            "appui": null
           },
           {
             "champ": "statut",
@@ -900,7 +919,8 @@ export const creationPrealable: PropositionVueApi = {
               "code": "brouillon"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "porteur",
@@ -912,7 +932,8 @@ export const creationPrealable: PropositionVueApi = {
               "texte": "a.durand"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           }
         ],
         "liens": [],
@@ -980,7 +1001,8 @@ export const creationExecutee: PropositionVueApi = {
               "texte": "Portail revendeurs"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "categorie",
@@ -992,7 +1014,8 @@ export const creationExecutee: PropositionVueApi = {
               "code": "evolution"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "portefeuille",
@@ -1010,7 +1033,8 @@ export const creationExecutee: PropositionVueApi = {
                 "code": "digital",
                 "libelle": "Digital"
               }
-            }
+            },
+            "appui": null
           },
           {
             "champ": "statut",
@@ -1022,7 +1046,8 @@ export const creationExecutee: PropositionVueApi = {
               "code": "brouillon"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "porteur",
@@ -1034,7 +1059,8 @@ export const creationExecutee: PropositionVueApi = {
               "texte": "a.durand"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           }
         ],
         "liens": [],
@@ -1104,7 +1130,8 @@ export const creationEchecPartiel: PropositionVueApi = {
               "texte": "Portail revendeurs"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "categorie",
@@ -1116,7 +1143,8 @@ export const creationEchecPartiel: PropositionVueApi = {
               "code": "evolution"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "portefeuille",
@@ -1128,7 +1156,8 @@ export const creationEchecPartiel: PropositionVueApi = {
               "code": "socle"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "priorite",
@@ -1140,7 +1169,8 @@ export const creationEchecPartiel: PropositionVueApi = {
               "code": "p1"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "statut",
@@ -1152,7 +1182,8 @@ export const creationEchecPartiel: PropositionVueApi = {
               "code": "brouillon"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "porteur",
@@ -1164,7 +1195,8 @@ export const creationEchecPartiel: PropositionVueApi = {
               "texte": "a.durand"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           }
         ],
         "liens": [],
@@ -1243,7 +1275,8 @@ export const creationExpiree: PropositionVueApi = {
               "texte": "Chiffrement des sauvegardes"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "gravite",
@@ -1255,7 +1288,8 @@ export const creationExpiree: PropositionVueApi = {
               "code": "majeure"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "concerne",
@@ -1268,7 +1302,8 @@ export const creationExpiree: PropositionVueApi = {
               "titre": "Facturation électronique"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "source",
@@ -1280,7 +1315,8 @@ export const creationExpiree: PropositionVueApi = {
               "code": "revue"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "statut",
@@ -1292,7 +1328,8 @@ export const creationExpiree: PropositionVueApi = {
               "code": "ouverte"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           }
         ],
         "liens": [
@@ -1357,7 +1394,8 @@ export const creationChoix: PropositionVueApi = {
               "texte": "Portail revendeurs"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "categorie",
@@ -1369,7 +1407,8 @@ export const creationChoix: PropositionVueApi = {
               "code": "evolution"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "portefeuille",
@@ -1387,7 +1426,8 @@ export const creationChoix: PropositionVueApi = {
                 "brut": "Infra",
                 "code": "socle"
               }
-            }
+            },
+            "appui": null
           },
           {
             "champ": "priorite",
@@ -1399,7 +1439,8 @@ export const creationChoix: PropositionVueApi = {
               "code": "p2"
             },
             "derive": false,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "statut",
@@ -1411,7 +1452,8 @@ export const creationChoix: PropositionVueApi = {
               "code": "brouillon"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           },
           {
             "champ": "porteur",
@@ -1423,7 +1465,8 @@ export const creationChoix: PropositionVueApi = {
               "texte": "a.durand"
             },
             "derive": true,
-            "note": null
+            "note": null,
+            "appui": null
           }
         ],
         "liens": [],
@@ -1495,7 +1538,8 @@ export const modificationPrealable: PropositionVueApi = {
             "code": "digital",
             "libelle": "Digital"
           }
-        }
+        },
+        "appui": null
       }
     ],
     "alertes": [],
@@ -1511,7 +1555,8 @@ export const modificationPrealable: PropositionVueApi = {
         }
       }
     ],
-    "bilan": []
+    "bilan": [],
+    "source": null
   }
 }
 
@@ -1625,7 +1670,8 @@ export const conversationCreation: ConversationVueApi = {
                   "texte": "Portail revendeurs"
                 },
                 "derive": false,
-                "note": null
+                "note": null,
+                "appui": null
               },
               {
                 "champ": "categorie",
@@ -1637,7 +1683,8 @@ export const conversationCreation: ConversationVueApi = {
                   "code": "evolution"
                 },
                 "derive": false,
-                "note": null
+                "note": null,
+                "appui": null
               },
               {
                 "champ": "portefeuille",
@@ -1655,7 +1702,8 @@ export const conversationCreation: ConversationVueApi = {
                     "code": "digital",
                     "libelle": "Digital"
                   }
-                }
+                },
+                "appui": null
               },
               {
                 "champ": "statut",
@@ -1667,7 +1715,8 @@ export const conversationCreation: ConversationVueApi = {
                   "code": "brouillon"
                 },
                 "derive": true,
-                "note": null
+                "note": null,
+                "appui": null
               },
               {
                 "champ": "porteur",
@@ -1679,7 +1728,8 @@ export const conversationCreation: ConversationVueApi = {
                   "texte": "a.durand"
                 },
                 "derive": true,
-                "note": null
+                "note": null,
+                "appui": null
               }
             ],
             "liens": [],

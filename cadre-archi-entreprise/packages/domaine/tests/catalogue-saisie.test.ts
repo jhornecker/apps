@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CATALOGUE_SAISIE, champSaisie, CHAMPS_CAPACITE, CHAMPS_MODIFIABLES, codeDepuisLibelle, COMMANDE_CREATION_PARAMETRE, COMMANDES_PREALABLES, COMMANDES_SAISIE, COMPLEMENTS_CREATION, ChampSaisie, CodeParametre,
+  CATALOGUE_SAISIE, champSaisie, champsRemplissables, CHAMPS_HORS_SOURCE, CHAMPS_VALEUR_QUALIFICATION, CHAMPS_CAPACITE, CHAMPS_MODIFIABLES, codeDepuisLibelle, COMMANDE_CREATION_PARAMETRE, COMMANDES_PREALABLES, COMMANDES_SAISIE, COMPLEMENTS_CREATION, ChampSaisie, CodeParametre,
   familleListe, ORDRE_COMMANDES, TYPES_SAISIE,
 } from '../src/index.ts'
 
@@ -80,5 +80,29 @@ describe('valeurs sans correspondance (UX-E13-L2, F04)', () => {
     const long = codeDepuisLibelle('a'.repeat(80), new Set(['a'.repeat(40)]))
     expect(long?.length).toBeLessThanOrEqual(40)
     expect(CodeParametre.safeParse(long).success).toBe(true)
+  })
+})
+
+describe('champs remplissables depuis une source (UX-E13-L3, A2)', () => {
+  const genres = ['texte_colle', 'document'] as const
+  it('jamais le statut, la priorité ni le statut budget, pour aucun type ni aucun genre', () => {
+    expect([...CHAMPS_HORS_SOURCE].sort()).toEqual(['priorite', 'statut', 'statutBudget'])
+    for (const type of TYPES_SAISIE) for (const g of genres) for (const c of champsRemplissables(type, g)) expect(CHAMPS_HORS_SOURCE, `${type}.${c.champ}`).not.toContain(c.champ)
+  })
+  it('texte collé et document : tout le catalogue moins les champs hors source', () => {
+    for (const type of TYPES_SAISIE) {
+      const attendus = CATALOGUE_SAISIE[type].filter((c) => !CHAMPS_HORS_SOURCE.includes(c.champ)).map((c) => c.champ)
+      for (const g of genres) expect(champsRemplissables(type, g).map((c) => c.champ)).toEqual(attendus)
+    }
+    expect(champsRemplissables('initiative', 'document').map((c) => c.champ)).toContain('demarrage')
+  })
+  it('la Qualification : exactement les champs de l\'onglet Valeur, tous au catalogue de l\'initiative', () => {
+    expect(champsRemplissables('initiative', 'qualification').map((c) => c.champ).sort()).toEqual([...CHAMPS_VALEUR_QUALIFICATION].sort())
+    for (const nom of CHAMPS_VALEUR_QUALIFICATION) expect(champSaisie('initiative', nom), nom).toBeDefined()
+    for (const nom of CHAMPS_VALEUR_QUALIFICATION) expect(champSaisie('initiative', nom)?.commande).toBe('noterValeur')
+    for (const nom of ['priorite', 'score', 'statut']) expect(CHAMPS_VALEUR_QUALIFICATION as readonly string[]).not.toContain(nom)
+  })
+  it('la Qualification n\'est une source que pour l\'initiative', () => {
+    for (const type of TYPES_SAISIE.filter((t) => t !== 'initiative')) expect(champsRemplissables(type, 'qualification')).toEqual([])
   })
 })

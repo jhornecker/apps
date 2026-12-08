@@ -77,7 +77,7 @@ export const vueProposition = (p: Proposition): PropositionVue => ({
   id: p.id, creeLe: p.creeLe, expireLe: p.expireLe, statut: p.statut, fondeeSurDonnees: p.fondeeSurDonnees, synthese: p.synthese, resultat: p.resultat, erreur: p.erreur,
   collecte: p.collecte, modifiable: p.collecte === null && p.modification === null && p.creation === null, jeton: p.statut === 'en_attente' ? p.jeton : null,
   prealables: p.prealables, creation: p.creation === null ? null : { objets: p.creation.objets, bilan: p.creation.bilan },
-  modification: p.modification === null ? null : { cible: p.modification.cible, type: p.modification.type, titre: p.modification.titre, lignes: p.modification.lignes, alertes: p.modification.alertes, infos: p.modification.infos, bilan: p.modification.bilan },
+  modification: p.modification === null ? null : { cible: p.modification.cible, type: p.modification.type, titre: p.modification.titre, lignes: p.modification.lignes, alertes: p.modification.alertes, infos: p.modification.infos, bilan: p.modification.bilan, source: p.modification.source },
 })
 
 export const lireConversation =

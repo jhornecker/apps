@@ -161,7 +161,7 @@ export const poserQuestion: OutilChat = {
   action: 'envoyerMessage',
   async executer(_ctx, brut) {
     const e = brut as { question: string; choix?: string[] }
-    return { contenu: JSON.stringify({ ok: true, donnee: { question_posee: true } }), erreur: false, blocs: [{ type: 'question', question: e.question, choix: e.choix ?? [] }], arreter: true }
+    return { contenu: JSON.stringify({ ok: true, donnee: { question_posee: true } }), erreur: false, blocs: [{ type: 'question', question: e.question, choix: e.choix ?? [], extrait: null, groupes: [] }], arreter: true }
   },
 }
 

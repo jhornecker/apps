@@ -9,6 +9,7 @@ import Historique from '~/components/socle/Historique.vue'
 import { creerI18n } from '~/i18n/options'
 import type { Formateur } from '~/utils/budget'
 import { historiqueAssistant } from './modification-fixtures'
+import { noteDocument, noteQualification, noteTexteColle } from './source-l3-fixtures'
 import { estChampCampagne, libelleAction, libelleChamp, nomCampagneCourt, sourceModification, valeurHistorique, type EntreeHistoriqueApi, type FormateurHistorique } from '~/utils/historique'
 
 const i18n = creerI18n()
@@ -54,10 +55,10 @@ describe('utils historique : valeurs, champs et sources', () => {
     expect(libelleAction('definirPriorite', f)).toBe('priorité')
     expect(libelleAction('unAutreUseCase', f)).toBe('unAutreUseCase')
     expect(sourceModification(null, f)).toBe('—')
-    expect(sourceModification({ action: 'definirSousEnveloppes', motif: null, snapshot: null, canal: null, saisie: null }, f)).toBe('sous-enveloppes')
-    expect(sourceModification({ action: 'definirSousEnveloppes', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null }, f)).toBe('« Lot 3 décalé en 2028 » · sous-enveloppes')
-    expect(sourceModification({ action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03', canal: null, saisie: null }, f, () => 'Avant council')).toBe('restauration de « Avant council »')
-    expect(sourceModification({ action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03', canal: null, saisie: null }, f)).toBe('restauration de « CLI-2027-03 »')
+    expect(sourceModification({ action: 'definirSousEnveloppes', motif: null, snapshot: null, canal: null, saisie: null, source: null }, f)).toBe('sous-enveloppes')
+    expect(sourceModification({ action: 'definirSousEnveloppes', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null, source: null }, f)).toBe('« Lot 3 décalé en 2028 » · sous-enveloppes')
+    expect(sourceModification({ action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03', canal: null, saisie: null, source: null }, f, () => 'Avant council')).toBe('restauration de « Avant council »')
+    expect(sourceModification({ action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03', canal: null, saisie: null, source: null }, f)).toBe('restauration de « CLI-2027-03 »')
   })
   it('formateur : aucun type en dur, le même que celui des montants', () => {
     expect(ff.n(1, 'entier')).toBe('1')
@@ -67,12 +68,12 @@ describe('utils historique : valeurs, champs et sources', () => {
 const ENTREES: readonly EntreeHistoriqueApi[] = [
   {
     instant: '2027-01-10T09:12:00.000Z', auteur: 'c.lemaire', horsApplication: false,
-    note: { action: 'definirParametresPortefeuilleExercice', motif: null, snapshot: null, canal: null, saisie: null },
+    note: { action: 'definirParametresPortefeuilleExercice', motif: null, snapshot: null, canal: null, saisie: null, source: null },
     changements: [{ champ: 'enveloppe', cle: 'data', avant: 600_000, apres: 550_000 }], corpsModifie: false,
   },
   {
     instant: '2027-01-09T17:30:00.000Z', auteur: 'c.lemaire', horsApplication: false,
-    note: { action: 'definirSousEnveloppes', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null },
+    note: { action: 'definirSousEnveloppes', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null, source: null },
     changements: [{ champ: 'coutTotalAlloue', cle: null, avant: 1_000_000, apres: 800_000 }], corpsModifie: true,
   },
   { instant: '2027-01-08T08:00:00.000Z', auteur: 'inconnu', horsApplication: true, note: null, changements: [], corpsModifie: false },
@@ -139,6 +140,16 @@ describe('Onglet Historique d\'une fiche : GET /objets/:id/historique', () => {
     expect(texte(canal[0] as never)).toBe('Saisie de a.durand, via l\'assistant · repère PRO-2')
     expect(w.findAll('[data-testid="entree-historique"]')[1]?.find('[data-testid="canal-assistant"]').exists()).toBe(false)
     expect(texte(w)).toContain('priorité')
+  })
+  it('UX-E13-L3 : « source : … » par genre, le nom du fichier en texte ; rien sans source', async () => {
+    const avec = (note: typeof noteDocument) => ({ ...historiqueAssistant, note })
+    installer([avec(noteTexteColle), avec(noteDocument), avec({ ...noteQualification, source: noteQualification.source }), historiqueAssistant])
+    const w = await monterOnglet()
+    const canal = w.findAll('[data-testid="canal-assistant"]').map((c) => texte(c as never))
+    expect(canal[0]).toContain('source : texte collé dans le chat')
+    expect(canal[1]).toContain('source : document « CR comité 3 décembre.docx »')
+    expect(canal[2]).toContain('source : réponses de la Qualification')
+    expect(canal[3]).not.toContain('source :')
   })
   it('UX-E13-F03 : le filtre « Via l\'assistant seulement » relit l\'historique avec ?canal=assistant', async () => {
     const lire = installer([historiqueAssistant])

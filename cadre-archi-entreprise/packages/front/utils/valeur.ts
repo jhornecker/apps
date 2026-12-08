@@ -3,6 +3,8 @@
  * Aucune règle : la valeur, le coût du retard, le score, le statut de la porte B et le droit d'écrire viennent du serveur ; ici on range et on sérialise.
  */
 
+import type { Geste } from '~/utils/notation'
+
 export const AXES_VALEUR = ['valeurMetier', 'urgence', 'reductionRisque', 'effetLevier'] as const
 export type AxeValeur = (typeof AXES_VALEUR)[number]
 /** Natures de la valeur (codes neutres de `valeur.nature`), dans l'ordre de la maquette. */
@@ -11,7 +13,8 @@ export const NATURES_VALEUR = ['gain_financier', 'cout_evite', 'risque_reduit', 
 export type NotesValeurApi = Record<AxeValeur, number | null>
 export type NiveauValeurApi = { valeur: number | null; notes: NotesValeurApi; comptees: number; total: number }
 export type StatutAttenduApi = 'fourni' | 'partiel' | 'non_demarre'
-export type ApercuValeurApi = { niveau: NiveauValeurApi; coutDuRetard: number | null; score: number | null; valeurDeclaree: StatutAttenduApi; modifiable: boolean }
+/** `remplirAssistant` (UX-E13-F07) : « Remplir avec l'assistant », permis ou refusé avec sa raison (`assistant_inactif`, `role`, `qualification_vide`) ; libellés `notation.geste.raison.<code>`. */
+export type ApercuValeurApi = { niveau: NiveauValeurApi; coutDuRetard: number | null; score: number | null; valeurDeclaree: StatutAttenduApi; modifiable: boolean; remplirAssistant: Geste }
 /** Détail de la ligne « Valeur déclarée » de la porte B (`ValidationVue.valeurDeclaree`, RG-VPB-05). */
 export type ValeurDeclareeApi = { valeur: number | null; comptees: number; total: number; decrite: boolean }
 

@@ -92,7 +92,7 @@ describe('apercuValeur (RG-VAL-07)', () => {
     const m = monde(['lecteur']); await m.poser(ini({ wsjf: { taille: 3 }, valeur: { valeurAttendue: 'Gain' } }))
     const avant = (await versions(m)).length
     const r = await apercuValeur(m.deps)({ id: INI, valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 })
-    expect(r).toEqual({ ok: true, valeur: { niveau: { valeur: 3.5, notes: { valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 }, comptees: 4, total: 4 }, coutDuRetard: 9, score: 3, valeurDeclaree: 'fourni', modifiable: false } })
+    expect(r).toEqual({ ok: true, valeur: { niveau: { valeur: 3.5, notes: { valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 }, comptees: 4, total: 4 }, coutDuRetard: 9, score: 3, valeurDeclaree: 'fourni', modifiable: false, remplirAssistant: { permis: false, raison: 'assistant_inactif' } } })
     expect(await versions(m)).toHaveLength(avant)
   })
   it('note absente : celle de l\'initiative ; null : effacée ; deux notes : 4,5, pas de WSJF', async () => {

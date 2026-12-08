@@ -2,7 +2,7 @@ import type { Diagnostic } from '../commandes/appel-assistant.ts'
 import type { DepsCollecte } from '../commandes/importer-collecte.ts'
 import type { Aleatoire, DepotConversations } from '../ports/depot-conversations.ts'
 import type { AssistantConversationnel } from '../ports/conversation.ts'
-import type { JournalIa } from '../ports/assistant.ts'
+import type { Assistant, JournalIa } from '../ports/assistant.ts'
 import type { LecteurDocuments } from '../ports/documents.ts'
 
 /**
@@ -11,6 +11,8 @@ import type { LecteurDocuments } from '../ports/documents.ts'
  */
 export type DepsChat = DepsCollecte & {
   conversationnel?: AssistantConversationnel | undefined
+  /** Appel ponctuel d'un usage d'analyse (`remplir_source`, `valeur_qualification`, UX-E13-L3), à côté du port conversationnel. */
+  assistant?: Assistant | undefined
   conversations?: DepotConversations | undefined
   traces?: JournalIa | undefined
   diagnostic?: Diagnostic | undefined

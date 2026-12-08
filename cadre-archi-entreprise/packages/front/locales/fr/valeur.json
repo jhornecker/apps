@@ -120,5 +120,9 @@
       "non_placee": "non placée",
       "notes_valeur": "{valeurMetier} · {urgence} · {reductionRisque} · {effetLevier}"
     }
+  },
+  "assistant": {
+    "bouton": "Remplir avec l'assistant",
+    "demande": "Remplis la valeur d'après la qualification."
   }
 }

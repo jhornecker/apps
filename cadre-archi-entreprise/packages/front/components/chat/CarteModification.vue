@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppuiLigne from '~/components/chat/AppuiLigne.vue'
 import PiedSaisie from '~/components/chat/PiedSaisie.vue'
+import SourceCarte from '~/components/chat/SourceCarte.vue'
+import SourceEntete from '~/components/chat/SourceEntete.vue'
 import ValeurSaisie from '~/components/chat/ValeurSaisie.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
-import type { PropositionVueApi } from '~/utils/chat'
+import type { AppuiSaisieApi, PropositionVueApi } from '~/utils/chat'
 import { cleOui, libelleChampSaisie, texteSignal, type FormateurSaisie } from '~/utils/saisie'
+import { texteNonTrouves } from '~/utils/source'
 
 /**
  * Carte de reformulation d'une modification (RG-MOD-06, maquette « assistant-saisie ») : l'objet nommé, le tableau champ / avant / après,
@@ -20,15 +24,23 @@ const { libelle, charger: chargerParametrage } = useParametrage()
 
 const m = computed(() => props.proposition.modification)
 const f = computed<FormateurSaisie>(() => ({ t: (c, p) => t(c, p ?? {}), te, n, d, portefeuille: libelle }))
-const enAttente = computed(() => props.proposition.statut === 'en_attente' && props.proposition.jeton !== null)
+/** Une contradiction attend la réponse de l'utilisateur dans le fil : le serveur la pose avant la carte, mais une carte qui en porte une ne se confirme pas (« oui » et « corriger » masqués). */
+const contradictionEnAttente = computed(() => props.proposition.statut === 'en_attente' && (m.value?.source?.contradictions.length ?? 0) > 0)
+const enAttente = computed(() => props.proposition.statut === 'en_attente' && props.proposition.jeton !== null && !contradictionEnAttente.value)
 const terminee = computed(() => props.proposition.statut === 'executee')
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'champ', libelle: t('chat.modification.colonne.champ'), tri: false, entete: true },
   { cle: 'avant', libelle: t('chat.modification.colonne.avant'), tri: false },
   { cle: 'apres', libelle: t('chat.modification.colonne.apres'), tri: false },
 ])
-const lignes = computed(() => (m.value?.lignes ?? []).map((l) => ({ cle: l.champ, champ: libelleChampSaisie(l.champ, f.value), avant: l.avant, apres: l.apres, derive: l.derive, note: l.note === null ? null : texteSignal(l.note, m.value?.type ?? '', f.value, l.champ) })))
+const lignes = computed(() => (m.value?.lignes ?? []).map((l) => ({ cle: l.champ, champ: libelleChampSaisie(l.champ, f.value), avant: l.avant, apres: l.apres, derive: l.derive, appui: l.appui, note: l.note === null ? null : texteSignal(l.note, m.value?.type ?? '', f.value, l.champ) })))
 const infos = computed(() => [...(m.value?.infos ?? []), ...(props.proposition.fondeeSurDonnees ? [{ code: 'fondee_sur_donnees', parametres: {} }] : [])])
+const source = computed(() => m.value?.source ?? null)
+/** Titre selon la source (texte collé, document, Qualification) ; sans source, celui de la modification par consigne. */
+const titre = computed(() => (source.value === null ? t('chat.modification.titre') : t(`chat.source.titre.${source.value.genre}`, { nom: source.value.nom ?? '' })))
+/** Une contradiction attend la réponse de l'utilisateur dans le fil : l'état le dit à la place de « votre oui ». */
+const etat = computed(() => (contradictionEnAttente.value ? t('chat.source.etat_reponse') : t(`chat.modification.etat.${props.proposition.statut}`)))
+const notes = computed(() => (source.value === null ? [] : [texteNonTrouves(source.value, f.value)].filter((x): x is string => x !== null)))
 onMounted(() => {
   const params = [...(m.value?.lignes ?? []).map((l) => l.champ), ...(m.value?.alertes ?? []).concat(m.value?.infos ?? []).flatMap((s) => Object.keys(s.parametres))]
   if (params.includes('portefeuille')) void chargerParametrage()
@@ -40,11 +52,11 @@ onMounted(() => {
     v-if="m !== null"
     class="modification"
     :class="[proposition.statut, { ok: terminee }]"
-    :aria-label="t('chat.modification.titre')"
+    :aria-label="titre"
   >
     <div class="tete">
-      <h4>{{ t('chat.modification.titre') }}</h4>
-      <span class="etat">{{ t(`chat.modification.etat.${proposition.statut}`) }}</span>
+      <h4>{{ titre }}</h4>
+      <span class="etat">{{ etat }}</span>
     </div>
     <p class="nom">
       <span class="type">{{ t(`fiche.type.${m.type}`) }}</span>
@@ -54,11 +66,16 @@ onMounted(() => {
         en-ligne
       />
     </p>
+    <SourceEntete
+      v-if="source !== null"
+      :source="source"
+    />
     <Tableau
       class="avap"
       :colonnes="colonnes"
       :lignes="lignes"
       cle-ligne="cle"
+      :classe-ligne="(l) => (l['appui'] !== null && (l['appui'] as AppuiSaisieApi | null)?.remplace === true ? 'remplace' : undefined)"
       dense
     >
       <template #cell-champ="{ ligne }">
@@ -85,15 +102,24 @@ onMounted(() => {
             :type="m.type"
           />
         </strong>
+        <AppuiLigne
+          v-if="ligne['appui']"
+          :appui="ligne['appui'] as never"
+        />
         <small
           v-if="ligne['note']"
           class="note-ligne"
         >{{ ligne['note'] }}</small>
       </template>
     </Tableau>
+    <SourceCarte
+      v-if="source !== null"
+      :source="source"
+    />
     <PiedSaisie
       :alertes="m.alertes"
       :infos="infos"
+      :notes="notes"
       :prealables="proposition.prealables"
       :bilan="m.bilan"
       :en-attente="enAttente"
@@ -121,6 +147,8 @@ h4 { margin: 0; font-size: 0.92rem; }
 .type { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); margin-right: 0.35rem; }
 .avap { width: 100%; }
 .avap :deep(th) { white-space: nowrap; }
+.avap :deep(tr.remplace > *) { background: var(--appui-remplace-fond); }
+.avap :deep(tr.remplace > :first-child) { box-shadow: inset 3px 0 0 var(--appui-remplace-trait); }
 .avap .av { color: var(--texte-secondaire); }
 .avap .ap { font-weight: 600; }
 .note-ligne { display: block; color: var(--texte-secondaire); font-style: italic; font-size: 0.74rem; }

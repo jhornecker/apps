@@ -3,13 +3,24 @@
  * l'état du panneau. Logique pure : testée sans navigateur.
  */
 
-export type BlocQuestion = { type: 'question'; question: string; choix: readonly string[] }
+/** Choix regroupés d'une question (ex. « capex » → « Capex · interne », « Capex · externe ») ; chaque choix du groupe figure aussi dans `choix`. */
+export type GroupeChoixApi = { libelle: string; choix: readonly string[] }
+/**
+ * `extrait` : le passage de la source qui motive la question (retrouvé littéralement par le serveur, à afficher échappé) ; `groupes` : les choix regroupés
+ * (UX-E13-L3). Absents d'une conversation d'avant : sans extrait, sans groupe.
+ */
+export type BlocQuestion = { type: 'question'; question: string; choix: readonly string[]; extrait?: ExtraitAppuiApi | null; groupes?: readonly GroupeChoixApi[] }
+/**
+ * Un geste proposé par le serveur (UX-E13-L3) : code neutre (`ouvrir_qualification`) et initiative concernée ; le texte du bouton est dans `locales/fr`.
+ * `FilChat` le rend en lien vers l'onglet Qualification de la fiche.
+ */
+export type BlocAction = { type: 'action'; code: 'ouvrir_qualification'; objet: string }
 export type BlocProposition = { type: 'proposition'; proposition: string }
 /** Résultat d'une saisie confirmée (« C'est enregistré … ») : posé par le serveur, jamais par le modèle (UX-E13-L1). */
 export type BlocResultat = { type: 'resultat'; proposition: string }
 /** Question de correspondance posée par le serveur pour une valeur inconnue (UX-E13-L2, F04) : `correspondance` est un `COR-n` de `ConversationVueApi.correspondances`. */
 export type BlocCorrespondance = { type: 'correspondance'; correspondance: string }
-export type BlocChat = BlocQuestion | BlocProposition | BlocResultat | BlocCorrespondance
+export type BlocChat = BlocQuestion | BlocAction | BlocProposition | BlocResultat | BlocCorrespondance
 
 /**
  * Contexte de la page envoyé avec un message (UX-E13-L1, F01) : miroir de `ContextePageEntree`. Le serveur le revalide ; rien d'autre n'est
@@ -37,8 +48,35 @@ export type ValeurAfficheeApi =
   | { genre: 'run'; annuel: number; nature: 'licences' | 'tma' | 'hebergement' | 'autre'; debut: 'livraison' | 'demarrage' }
   | { genre: 'reference'; id: string; titre: string | null }
 
-/** Une ligne « avant → après » ; `derive` : ligne calculée par le serveur (ex. coût total demandé), pas demandée. */
-export type LigneSaisieApi = { champ: string; avant: ValeurAfficheeApi; apres: ValeurAfficheeApi; derive: boolean; note: SignalSaisieApi | null }
+/** Remplir depuis une source (UX-E13-L3) : le genre de la source (texte collé, document déposé, réponses de la Qualification). */
+export type GenreSourceApi = 'texte_colle' | 'document' | 'qualification'
+/** Les questions de la Qualification (serveur : `QUESTIONS_QUALIFICATION`) ; libellé `qualification.question.<q>`. */
+export type QuestionQualificationApi = 'enjeu' | 'sponsor' | 'nature' | 'perimetre' | 'donnees' | 'utilisateurs' | 'realisation' | 'integrations' | 'contraintes' | 'dureeDeVie'
+/** Où le serveur a retrouvé l'extrait : le message, un passage du document (« diapositive 3 », « § Budget »), ou une réponse de la Qualification (`validee` : réponse validée par un humain). */
+export type RepereSourceApi = { genre: 'message' } | { genre: 'passage'; repere: string } | { genre: 'question'; question: QuestionQualificationApi; validee: boolean }
+/** Un extrait **retrouvé littéralement** dans la source par le serveur : une donnée, à afficher échappée (jamais `v-html`). */
+export type ExtraitAppuiApi = { extrait: string; repere: RepereSourceApi }
+/** Ce qui fonde une ligne remplie depuis une source ; `motif` (F07 : pourquoi cette note) nul pour F06 ; `remplace` : la ligne remplace une valeur déjà saisie. */
+export type AppuiSaisieApi = { extraits: readonly ExtraitAppuiApi[]; motif: string | null; remplace: boolean }
+/** Pourquoi le serveur a écarté un champ lu dans la source ; libellé `chat.source.ecartee.<raison>`. */
+export type RaisonEcartSourceApi = 'extrait_introuvable' | 'champ_hors_cible' | 'valeur_illisible' | 'appui_insuffisant' | 'a_preciser' | 'contradiction' | 'deja_a_cette_valeur'
+/** Source d'une modification : posée par le serveur, sans le texte de la source. `nonTrouves`, `ecartees` et `contradictions` sont déjà triés et bornés. */
+export type SourceSaisieApi = {
+  lecture: string
+  genre: GenreSourceApi
+  fichier: string | null
+  nom: string | null
+  nonTrouves: readonly string[]
+  ecartees: readonly { champ: string; raison: RaisonEcartSourceApi }[]
+  contradictions: readonly { champ: string; extraits: readonly ExtraitAppuiApi[] }[]
+  /** Ce qui a été lu, en nombres (diapositives, paragraphes, réponses) : « 8 diapositives lues » ; jamais un texte de la source. */
+  lus: number
+  /** Dont réponses de la Qualification non validées (0 hors Qualification) : « 10 réponses lues, dont 1 non validée ». */
+  nonValidees: number
+}
+
+/** Une ligne « avant → après » ; `derive` : ligne calculée par le serveur (ex. coût total demandé), pas demandée. `appui` : les extraits de la source (UX-E13-L3), nul hors source. */
+export type LigneSaisieApi = { champ: string; avant: ValeurAfficheeApi; apres: ValeurAfficheeApi; derive: boolean; note: SignalSaisieApi | null; appui: AppuiSaisieApi | null }
 /** Alerte, information ou note de ligne : code neutre et paramètres ; le texte est dans `locales/fr` (`chat.modification.signal.<code>`). */
 export type SignalSaisieApi = { code: string; parametres: Readonly<Record<string, string | number>> }
 export type BilanEtapeApi = { commande: string; statut: 'appliquee' | 'inchangee' | 'echec' | 'non_tentee'; erreur: { code: string; chemin?: string; detail?: string } | null }
@@ -51,6 +89,8 @@ export type ModificationVueApi = {
   alertes: readonly SignalSaisieApi[]
   infos: readonly SignalSaisieApi[]
   bilan: readonly BilanEtapeApi[]
+  /** Source de la modification (UX-E13-L3) ; nulle pour une saisie par consigne. */
+  source: SourceSaisieApi | null
 }
 
 /** Choix de l'utilisateur à une question de correspondance (UX-E13-L2) : une valeur existante, la création de la valeur dite, ou rien. */
@@ -151,14 +191,34 @@ export type EvenementFlux =
   | { type: 'debut'; conversation: string }
   | { type: 'outil'; nom: string; statut: 'en_cours' | 'ok' | 'erreur' | 'refuse' }
   | { type: 'texte'; fragment: string }
-  | { type: 'question'; question: string; choix: readonly string[] }
+  | { type: 'question'; question: string; choix: readonly string[]; extrait?: ExtraitAppuiApi; groupes?: readonly GroupeChoixApi[] }
   | { type: 'proposition'; proposition: string }
   | { type: 'resultat'; proposition: string }
   | { type: 'correspondance'; correspondance: string }
+  | { type: 'action'; code: 'ouvrir_qualification'; objet: string }
   | { type: 'fin'; degrade: boolean }
   | { type: 'erreur'; code: string }
 
 const estChaine = (v: unknown): v is string => typeof v === 'string'
+
+/** Extrait de source d'une question (UX-E13-L3) : une forme inattendue est ignorée (la question reste posée, sans extrait). */
+const lireExtrait = (brut: unknown): ExtraitAppuiApi | undefined => {
+  if (typeof brut !== 'object' || brut === null) return undefined
+  const { extrait, repere } = brut as Record<string, unknown>
+  if (!estChaine(extrait) || typeof repere !== 'object' || repere === null) return undefined
+  const r = repere as Record<string, unknown>
+  if (r['genre'] === 'message') return { extrait, repere: { genre: 'message' } }
+  if (r['genre'] === 'passage' && estChaine(r['repere'])) return { extrait, repere: { genre: 'passage', repere: r['repere'] } }
+  if (r['genre'] === 'question' && estChaine(r['question']) && typeof r['validee'] === 'boolean') return { extrait, repere: { genre: 'question', question: r['question'] as QuestionQualificationApi, validee: r['validee'] } }
+  return undefined
+}
+
+const lireGroupes = (brut: unknown): GroupeChoixApi[] =>
+  (Array.isArray(brut) ? brut : []).flatMap((g: unknown) => {
+    if (typeof g !== 'object' || g === null) return []
+    const { libelle, choix } = g as Record<string, unknown>
+    return estChaine(libelle) && Array.isArray(choix) ? [{ libelle, choix: choix.filter(estChaine) }] : []
+  })
 
 /** Valide un événement lu dans le flux : une forme inattendue est ignorée, jamais interprétée. */
 export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
@@ -171,8 +231,14 @@ export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
       return estChaine(e['nom']) && ['en_cours', 'ok', 'erreur', 'refuse'].includes(String(e['statut'])) ? { type: 'outil', nom: e['nom'], statut: e['statut'] as 'ok' } : undefined
     case 'texte':
       return estChaine(e['fragment']) ? { type: 'texte', fragment: e['fragment'] } : undefined
-    case 'question':
-      return estChaine(e['question']) && Array.isArray(e['choix']) ? { type: 'question', question: e['question'], choix: e['choix'].filter(estChaine) } : undefined
+    case 'question': {
+      if (!estChaine(e['question']) || !Array.isArray(e['choix'])) return undefined
+      const extrait = lireExtrait(e['extrait'])
+      const groupes = lireGroupes(e['groupes'])
+      return { type: 'question', question: e['question'], choix: e['choix'].filter(estChaine), ...(extrait === undefined ? {} : { extrait }), ...(groupes.length === 0 ? {} : { groupes }) }
+    }
+    case 'action':
+      return e['code'] === 'ouvrir_qualification' && estChaine(e['objet']) ? { type: 'action', code: 'ouvrir_qualification', objet: e['objet'] } : undefined
     case 'proposition':
       return estChaine(e['proposition']) ? { type: 'proposition', proposition: e['proposition'] } : undefined
     case 'resultat':

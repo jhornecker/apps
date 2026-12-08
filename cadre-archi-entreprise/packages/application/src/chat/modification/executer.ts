@@ -1,4 +1,4 @@
-import { type BilanEtape, type RepereSaisie, type Result } from '@cadre/domaine'
+import { type BilanEtape, type RepereSaisie, type Result, type SourceNote } from '@cadre/domaine'
 import type { DepsEcriture, ErreurCommande } from '../../commandes/commun.ts'
 import { empreinteObjet } from '../../commandes/empreinte.ts'
 import type { CasSaisie } from './cas-saisie.ts'
@@ -37,10 +37,11 @@ const objetRendu = (valeur: unknown): Parameters<typeof empreinteObjet>[0] | und
 /**
  * Exécute les étapes dans l'ordre (RG-MOD-09), chacune par la commande existante avec l'identité de l'utilisateur et la trace de la saisie.
  * S'arrête au premier échec : les suivantes sont `non_tentee`. Une étape qui ne change rien est `inchangee` (aucune version d'historique :
- * les commandes n'écrivent pas sans changement réel).
+ * les commandes n'écrivent pas sans changement réel). `source` (UX-E13-L3) : le genre et le nom de la source de la saisie, posés sur la note de chaque écriture.
  */
 export const executerEtapes = async (
   deps: Pick<DepsEcriture, 'depot'>, casTraces: (trace: TraceSaisie) => CasSaisie, saisie: RepereSaisie, idObjet: string, etapes: readonly EtapeSaisie[],
+  source: SourceNote | null = null,
 ): Promise<{ readonly bilan: BilanEtape[]; readonly erreur: NonNullable<BilanEtape['erreur']> | null }> => {
   const bilan: BilanEtape[] = []
   let erreur: NonNullable<BilanEtape['erreur']> | null = null
@@ -50,7 +51,7 @@ export const executerEtapes = async (
       continue
     }
     const avant = await deps.depot.lire(idObjet as never)
-    const r = await appeler(casTraces({ saisie, action: etape.commande }), etape)
+    const r = await appeler(casTraces({ saisie, action: etape.commande, source }), etape)
     if (!r.ok) {
       erreur = erreurDe(r.erreur)
       bilan.push({ commande: etape.commande, statut: 'echec', erreur })
