@@ -1,7 +1,11 @@
-import { ConvId, err, ok, ObjetPropose, typeDepuisId, type Conversation, type Lien, type NoteModification, type ObjetId, type Proposition, type RepereSaisie, type Result } from '@cadre/domaine'
+import { ConvId, err, ok, ObjetPropose, typeDepuisId, type BilanEtape, type Conversation, type Lien, type NoteModification, type ObjetId, type Proposition, type RepereSaisie, type Result } from '@cadre/domaine'
 import { ACTION_CREATION, creerObjet, estRef, ordreExecution, resoudre, type CasCreation } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { construireProposition } from '../chat/outils-creation.ts'
+import { chargerCible } from '../chat/outils-modification.ts'
+import { executerEtapes } from '../chat/modification/executer.ts'
+import { planifierSaisie } from '../chat/modification/planifier.ts'
+import { empreinteObjet } from './empreinte.ts'
 import { executerCollecte, resultatCollecte, syntheseCollecte } from '../chat/collecte.ts'
 import { vueProposition, type PropositionVue } from '../requetes/chat.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -181,16 +185,41 @@ export const confirmerProposition =
   }
 
 /**
- * **BOUCHON du contrat (dev-back).** Confirme une modification : `prendreProposition` (jeton, `en_attente` → `en_cours`, expiration), relecture
- * de l'objet et empreinte (`conflit_modification`), `planifierSaisie`, puis chaque commande de `ORDRE_COMMANDES` par `casTraces` avec la trace
- * de la saisie (`<conversation>.<PRO-n>`), bilan par étape. Rôle : `confirmerModification` (union des rôles des commandes), puis chaque commande.
+ * Confirme une modification (UX-E13-L1) : **le second chemin qui écrit**. `prendreProposition` (jeton à usage unique, `en_attente` → `en_cours`,
+ * expiration), relecture de l'objet et empreinte (`conflit_modification` : rien n'est écrit), `planifierSaisie`, puis chaque commande dans
+ * `ORDRE_COMMANDES` avec l'identité de l'utilisateur et la trace de la saisie (`<conversation>.<PRO-n>`). Bilan par étape ; arrêt au premier échec,
+ * sans retour arrière (le bilan dit ce qui est fait). `executee` seulement si toutes les étapes sont `appliquee` ou `inchangee`.
  */
 export const confirmerModification =
   (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasSaisie) =>
-  (entree: { conversation: string; proposition: string; jeton: string }): Promise<Result<PropositionVue, ErreurCommande>> => {
-    void casTraces
+  async (entree: { conversation: string; proposition: string; jeton: string; canal?: 'bouton' | 'saisie' }): Promise<Result<PropositionVue, ErreurCommande>> => {
     const acces = autoriser(deps, 'confirmerModification', entree.conversation)
-    return Promise.resolve(acces.ok ? err(validation('', 'non_implemente')) : acces)
+    if (!acces.ok) return acces
+    const utilisateur = acces.valeur.id
+    const prise = await prendreProposition(deps, utilisateur, entree, 'modification')
+    if (!prise.ok) return prise
+    const { id, proposition: p } = prise.valeur
+    const m = p.modification
+    if (m === null) return err(validation('proposition', 'proposition_incoherente'))
+    let bilan: BilanEtape[] = []
+    let erreur: Proposition['erreur'] = null
+    const chargee = await chargerCible(deps.depot, m.cible)
+    if (typeof chargee === 'string') erreur = { code: 'objet_introuvable' }
+    else if (empreinteObjet(chargee.objet) !== m.empreinte) erreur = { code: 'conflit_modification' }
+    else {
+      const etapes = planifierSaisie(chargee.cible, m.changements)
+      const fait = await executerEtapes(deps, casTraces, repereSaisie(id, p.id), chargee.objet.id, etapes)
+      bilan = fait.bilan
+      erreur = fait.erreur === null ? null : { code: fait.erreur.code, ...(fait.erreur.chemin === undefined ? {} : { chemin: fait.erreur.chemin }), ...(fait.erreur.detail === undefined ? {} : { detail: fait.erreur.detail }) }
+    }
+    const r2 = await majConversation(deps, utilisateur, id, (c) => {
+      const courante = trouver(c, p.id) ?? p
+      return ok(remplacer(c, { ...courante, statut: erreur === null ? 'executee' : 'echec', erreur, modification: courante.modification === null ? null : { ...courante.modification, bilan } }))
+    })
+    if (!r2.ok) return r2
+    const finale = trouver(r2.valeur, p.id)
+    journaliserConfirmation(deps, entree.canal ?? 'bouton', erreur === null ? 'executee' : 'echec', bilan.length)
+    return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
   }
 
 /** Annule une proposition en attente (rien n'a été écrit). */

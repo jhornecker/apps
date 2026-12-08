@@ -2,7 +2,7 @@ import { champSaisie, COMMANDES_SAISIE, Conversation, NoteModification, Proposit
 import { describe, expect, it } from 'vitest'
 import {
   AleatoireFixe, AssistantFactice, composerUseCases, DepotConversationsMemoire, DepotObjetsMemoire, HorlogeFixe, PERMISSIONS,
-  carteModele, decrireModele, revaliderContexte, tracerSaisie, visibiliteModele, vueProposition, EntreeProposerModification, OUTILS_MODIFICATION,
+  revaliderContexte, tracerSaisie, visibiliteModele, vueProposition, EntreeProposerModification, OUTILS_MODIFICATION,
 } from '../src/index.ts'
 import { gap } from '../src/contrats/index.ts'
 import { monde } from './outils.ts'
@@ -91,7 +91,7 @@ describe('entrée de proposer_modification', () => {
   })
 })
 
-describe('bouchons du contrat', () => {
+describe('contrat de la saisie', () => {
   const demarrer = (roles: readonly Role[], id = 'a.durand') => {
     const m = monde(roles, id)
     const assistant = new AssistantFactice([], true, [{ texte: 'ok' }])
@@ -105,10 +105,7 @@ describe('bouchons du contrat', () => {
     return c.id
   }
 
-  it('confirmerModification : contrôle le rôle puis rend non_implemente (bouchon pour dev-back)', async () => {
-    const e = demarrer(['architecte'])
-    const conversation = await avecModification(e)
-    expect(await e.cas.confirmerModification({ conversation, proposition: 'PRO-1', jeton: JETON })).toEqual({ ok: false, erreur: { code: 'validation', chemin: '', detail: 'non_implemente' } })
+  it('confirmerModification : contrôle le rôle avant toute lecture', async () => {
     const l = demarrer(['lecteur'])
     expect(await l.cas.confirmerModification({ conversation: await avecModification(l), proposition: 'PRO-1', jeton: JETON })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
   })
@@ -158,9 +155,7 @@ describe('bouchons du contrat', () => {
     const cu = composerUseCases({ ...m.deps })
     expect((await cu.lireHistoriqueObjet({ id: gap().id, canal: 'assistant' })).ok).toBe(true)
   })
-  it('decrireModele et carteModele (bouchons) : aucun type, jamais de fausse description ; visibilité : un champ d\'extension inactive disparaît', async () => {
-    expect(await decrireModele({ visibilite: visibiliteModele({}, { id: 'u', roles: ['architecte'] }) }, { niveau: 'carte' })).toEqual({ types: [] })
-    expect(carteModele({ types: [] })).toBe('')
+  it('visibilité : un champ d\'extension inactive disparaît', () => {
     const sans = visibiliteModele({ extensions: ['architecture'] }, { id: 'u', roles: ['architecte'] })
     const avec = visibiliteModele({ extensions: ['architecture', 'budget'] }, { id: 'u', roles: ['architecte'] })
     const run = champSaisie('initiative', 'run')

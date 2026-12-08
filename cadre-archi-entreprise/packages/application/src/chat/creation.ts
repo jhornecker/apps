@@ -133,7 +133,7 @@ export const creerObjet = (cas: CasCreation, type: TypeObjet, champs: Valeurs): 
 
 // --- Description des champs (pour le modèle et pour la carte) ---------------------------------------------------
 
-type ChampDecrit = { nom: string; genre: SyntheseObjet['champs'][number]['genre']; obligatoire: boolean; choix?: string[] }
+export type ChampDecrit = { nom: string; genre: SyntheseObjet['champs'][number]['genre']; obligatoire: boolean; choix?: string[] }
 const LONGS = new Set(['corps', 'critere', 'etatActuel', 'etatCible'])
 
 export const decrireType = (type: TypeObjet): ChampDecrit[] => {

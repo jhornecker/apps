@@ -27,6 +27,10 @@ export const resultatDelimite = (nom: string, contenu: string): string => delimi
 
 const OMIS = '[résultat ancien omis]'
 
+/** Une proposition en une ligne pour le modèle : identifiant, genre, cible et état. Jamais le jeton, jamais une valeur. */
+const resumeProposition = (p: Conversation['propositions'][number]): string =>
+  `${p.id} (${p.modification !== null ? `modification de ${p.modification.cible}` : p.collecte !== null ? 'collecte' : 'création'}, ${p.statut})`
+
 type Echange = { messages: readonly MessageChat[] }
 
 /** Découpe l'historique en échanges : chacun commence par un message de l'utilisateur. */
@@ -87,7 +91,7 @@ export const construireContexte = (entree: {
 
   const parEchange = echanges(c.messages)
   const blocPage: DonneeAssistant[] = entree.page === undefined || entree.page === null ? [] : [{ nom: 'page', contenu: entree.page }]
-  const fixe = entree.outilsCaracteres + blocsFichiers.reduce((n, b) => n + b.contenu.length, 0) + 600 + (entree.complement?.length ?? 0) + (entree.page?.length ?? 0)
+  const fixe = entree.outilsCaracteres + blocsFichiers.reduce((n, b) => n + b.contenu.length, 0) + 600 + (entree.complement?.length ?? 0) + c.propositions.length * 80 + (entree.page?.length ?? 0)
   let utilise = fixe
   const gardes: Echange[] = []
   for (let i = parEchange.length - 1; i >= 0; i--) {
@@ -125,6 +129,7 @@ export const construireContexte = (entree: {
     `Date du jour : ${entree.date}.`,
     `Rôle(s) de l'utilisateur : ${entree.roles.join(', ')}.`,
     ...(omis > 0 ? [`${String(omis)} échange(s) plus anciens de la conversation ont été omis pour tenir dans le contexte : si besoin, demande à l'utilisateur de rappeler ce qui manque.`] : []),
+    ...(c.propositions.length === 0 ? [] : [`Propositions de cette conversation (le code les gère ; tu ne confirmes jamais) : ${c.propositions.slice(-8).map(resumeProposition).join(' ; ')}.`]),
     ...(entree.complement === undefined ? [] : [entree.complement]),
   ].join('\n')
   return { donnees: [{ nom: 'contexte', contenu: contexte }, ...blocPage, ...blocsFichiers], messages, omis }
