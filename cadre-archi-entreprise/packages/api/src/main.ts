@@ -11,7 +11,7 @@ import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessu
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
-import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { horlogeSysteme } from './horloge.ts'
@@ -70,6 +70,7 @@ try {
     tailleMaxDocument: configuration.tailleMaxDocument,
     preparation: new ZonePreparationFichiers(configuration.dossierPreparation),
     lecteur: new LecteurXlsx(),
+    lecteurCsv: new LecteurCsv(),
     lecteurDocuments: new LecteurDocumentsFichiers(),
     gabarits: new FabriqueGabaritsXlsx(),
     ecrivain: new EcrivainXlsx(),

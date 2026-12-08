@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { DepsChat } from '../chat/deps.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { construireArbitrage } from '../chat/tableau/arbitrage.ts'
 import { TEXTES_ARBITRAGE_FR } from '../chat/tableau/textes-arbitrage.ts'
 
 export const EntreeTelechargerArbitrage = z.strictObject({ id: ConvId, proposition: IdProposition })
@@ -33,6 +34,11 @@ export const telechargerArbitrage =
     if (!lue.success) return err(validation(lue.error.issues[0]?.path.join('.') ?? '', 'entree_invalide'))
     // Propriétaire seulement : une conversation d'un autre utilisateur n'est jamais lue (introuvable, sans autre indice), comme `lireLignesMasse`.
     const conversation = await deps.conversations?.lire(acces.valeur.id, lue.data.id)
-    if (conversation?.propositions.find((p) => p.id === lue.data.proposition) === undefined) return err({ code: 'objet_introuvable', id: lue.data.proposition })
-    return ok({ nom: `${TEXTES_ARBITRAGE_FR.nomFichier}.xlsx`, octets: new Uint8Array(0) })
+    const proposition = conversation?.propositions.find((p) => p.id === lue.data.proposition)
+    if (proposition === undefined) return err({ code: 'objet_introuvable', id: lue.data.proposition })
+    const origine = proposition.masse?.origine
+    if (origine?.genre !== 'source' || origine.source.arbitrage !== 'fichier' || deps.ecrivain === undefined) return err(validation('proposition', 'proposition_incoherente'))
+    const { classeur, mise } = construireArbitrage(origine.source)
+    const nomSource = (origine.source.nom ?? 'tableau').replace(/\.[A-Za-z0-9]+$/, '').replaceAll(/[^\w\- ]/g, '_').slice(0, 60)
+    return ok({ nom: `${TEXTES_ARBITRAGE_FR.nomFichier}-${nomSource}.xlsx`, octets: deps.ecrivain.ecrire(classeur, mise) })
   }
