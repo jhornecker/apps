@@ -51,6 +51,7 @@
   "saisie": "Votre message à l'assistant",
   "saisie_aide": "Entrée pour envoyer, Maj+Entrée pour un saut de ligne, Échap pour réduire.",
   "saisie_placeholder": "Écrivez votre message…",
+  "saisie_preparee": "Demande préparée par le bouton, pas encore envoyée : relisez-la, modifiez-la si vous voulez, puis envoyez.",
   "envoyer": "Envoyer",
   "en_cours": "Réponse en cours…",
   "annuler_attente": "Arrêter d'attendre",
@@ -95,7 +96,7 @@
   },
   "depot": {
     "titre": "Fichiers de la conversation",
-    "aide": "Déposez un pptx, docx, pdf ou md : l'assistant s'en sert comme source, sans l'ajouter au référentiel. Il n'est joint à un objet que si vous confirmez sa création.",
+    "aide": "Déposez un pptx, docx, pdf, md ou txt : l'assistant s'en sert comme source, sans l'ajouter au référentiel. Il n'est joint à un objet que si vous confirmez sa création.",
     "ajouter": "Joindre un fichier",
     "envoi": "Envoi du fichier…",
     "un": "1 fichier",
@@ -433,6 +434,13 @@
       "document": "Modification proposée à partir du document « {nom} »",
       "qualification": "Modification proposée à partir des réponses de la Qualification"
     },
+    "ligne": {
+      "texte_colle": "Source : texte collé dans ce chat",
+      "document": "Source : document déposé dans ce chat",
+      "qualification": "Source : onglet Qualification"
+    },
+    "etat_reponse": "En attente de votre réponse",
+    "contradictions": "Contradiction dans la source",
     "extrait": "« {extrait} »",
     "repere": {
       "passage": "{repere}",
