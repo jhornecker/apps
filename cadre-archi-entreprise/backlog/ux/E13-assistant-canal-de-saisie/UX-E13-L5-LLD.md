@@ -348,3 +348,42 @@ Les décisions par défaut A1 à A10 du § 15 sont validées avec le LLD (A3 cor
 | R5 | L4 livré sous une autre forme | Contrat rebasé ; demandes D1 à D7. |
 
 Idée notée, non développée : un fichier d'arbitrage pour une masse par segment (export de la liste, arbitrage dans Excel).
+
+## 18. Ajouts du contrat (agent dev-back, 8 décembre 2026)
+
+Le contrat est posé sur la branche `lot/UX-E13-L5` (commits « UX-E13-L5 : Fixe … »). Ce qui suit est ce que le LLD ne disait pas, ou disait autrement, une fois relu contre le code fusionné de L4. Tout écart a été tranché au plus près du LLD et du code existant.
+
+### 18.1 Écarts LLD ↔ code fusionné
+
+| # | Écart | Décision |
+| --- | --- | --- |
+| E1 | L4 avait déjà anticipé D1 à D7 (`OrigineMasse` en union, 12 champs, `rang`, comptes à 0, raisons `valeur_refusee` et `valeur_illisible`). | Rien à rouvrir : L5 ajoute la branche `source`. |
+| E2 | Le bloc `question` existant ne porte que du texte libre ; D-L5-9 veut des textes dans l'i18n du front. | Nouveau bloc `question_tableau { lecture, question }` : phrase et boutons sont des **codes**, le texte est dans `chat.question.*`. Le bloc `question` existant ne change pas. |
+| E3 | Le LLD ne dit pas où vivent les questions posées. | `Conversation.tableaux[]` (10 au plus) porte les questions ; `ConversationVue.questions` les aplatit avec leur `lecture`. |
+| E4 | Le LLD nomme `cleNom`, `motifCellule`, `uniteEntete` (fonctions pures de la version 1, absentes du dépôt). | **Non écrites** : ce sont des règles, pas un contrat. Reste pour le back. |
+| E5 | `SourceMasseVue` : le LLD parle de « ne jamais sortir `aProbleme` » sans type. | `SourceMasseVue = SourceMasse.omit({ aProbleme })` et une seule fonction, `vueOrigineMasse`. |
+| E6 | Le LLD fixe `D-L5-9` (5 questions au plus) sans dire comment une décision se compte. | `ComptesSource.decisions` ; règle croisée : chat si `decisions ≤ 5`, fichier si `> 5`. |
+| E7 | Le fichier d'arbitrage n'a pas de route dans L4. | `GET /chat/conversations/:id/propositions/:proposition/arbitrage.xlsx` (`attachment`, `no-store`) ; le proxy du front est déjà générique. |
+| E8 | Les bouchons de lecteurs : le LLD ne dit pas comment un bouchon se comporte. | `LecteurCsv` refuse (`import_refuse`, `format`) ; `LecteurXlsx` ignore l'option `formules` (une formule reste refusée) ; `EcrivainXlsx` ignore la mise en forme ; `telechargerArbitrage` rend un classeur **vide** après les contrôles de droit et de propriétaire ; l'outil rend `non_implemente`. |
+| E9 | `reponseQuestion` : le LLD parle de « réponse aux boutons » sans entrée. | Champ facultatif de `POST /chat/messages`, exclusif de `reponse` (L2) ; le contrat refuse la double réponse (`reponse_exclusive`) et la clé hors forme (400). |
+
+### 18.2 Ajouts de types et de constantes
+
+- Domaine : `source-tableau.ts` (voir `docs/conventions/typage.md`, « Source libre »), `IdTableau`, `IdQuestion`, `SourceMasse`, `SourceMasseVue`, `OrigineMasseVue`, `ChoixQuestion`, `QuestionTableau`, `LectureTableau`, `GenreSourceTableau`, `LigneAProbleme`, `ModeArbitrage`, `ComptesSource`.
+- `FORMATS_FICHIER_CHAT` gagne `csv`.
+- Application : `LIMITES_CHAT.problemesChat` (= `SEUIL_PROBLEMES_CHAT`), `lecturesTableau` (10), `entetesEnvoyes` (60), `champsSourceTableau` (12) ; `chat/tableau/schemas.ts` ; `chat/tableau/textes-arbitrage.ts` ; usage `colonnes_source` (niveau `analyse`) ; prompt `colonnes_source.md` (bouchon v1).
+- Droits : `preparerMasseSource` = `SAUF_LECTEUR` (comme `proposerMasse`), `telechargerArbitrage` = `TOUS`, limité à sa conversation.
+- Ports : `OptionsLecture`, `Feuille.masquee | colonnesMasquees | formulesSansValeur`, `MiseEnForme`.
+
+### 18.3 Sécurité : ce que le contrat rend visible
+
+- **Droits dans les use cases** : `autoriser(deps, 'preparerMasseSource' | 'telechargerArbitrage', …)` est posé ; le droit de chaque champ, ligne par ligne, reste à écrire (commentaire de l'outil).
+- **Aucune fuite** : `vueOrigineMasse` est testé (`chat-source-l5-vue.test.ts`, `source-l5-contrat.test.ts`) ; `telechargerArbitrage` rend `objet_introuvable` pour une conversation d'un autre utilisateur ; un objet invisible est « sans correspondance », jamais « refusé » (commentaire de l'outil et § 2).
+- **Jamais le modèle exposé directement** : l'outil et les entrées du modèle d'analyse sont des schémas stricts ; la sortie du modèle est rejetée entière si elle porte autre chose qu'un rôle par colonne.
+- **Colonnes non utilisées** : `EntreeColonnesSource` n'a pas de champ pour une cellule ni pour une colonne sensible ou masquée ; un test le vérifie.
+- **Formules** : `OptionsLecture.formules = 'valeur_en_cache'`, `formulesSansValeur` compté.
+
+### 18.4 Reste à faire (hors contrat)
+
+Back : lecteurs xlsx (`valeur_en_cache`) et csv, profil de colonne et étape A (appel du modèle), `cleNom`, `motifCellule`, `uniteEntete`, conversion, rapprochement, classement, comptes, questions du chat, écrivain du fichier (mise en forme, listes, injection de formule), route (contenu), relecture du redépôt, accueil du csv par `deposerFichierChat`, masquage du tableau collé dans `contexte.ts`, prompts `colonnes_source` et `conversation` v7, calibrage.
+Front : `lireEvenement` pour `question_tableau`, rendu des questions, `CarteMasse` en mode source, `TelechargerArbitrage`, « Déposer comme fichier » au-delà de 4 000 caractères, message au tableau masqué, nouveaux codes d'erreur de refus de source.
