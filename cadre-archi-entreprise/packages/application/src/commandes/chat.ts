@@ -14,6 +14,7 @@ import type { OutilChat, SortieOutilChat } from '../chat/outils-chat.ts'
 import type { ResultatOutilModele } from '../ports/conversation.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
+import { tableauDepuisTexte } from '../chat/tableau/texte.ts'
 import { ouvreDegrade, suffixeHttp } from './appel-assistant.ts'
 import { appelerTour } from './appel-conversation.ts'
 import { validation, type ErreurCommande } from './commun.ts'
@@ -24,6 +25,9 @@ export type { DepsChat } from '../chat/deps.ts'
 const indisponible = (): ErreurCommande => validation('chat', 'non_configure')
 
 const cleVerrou = (id: string): string => `chat:${id}`
+
+/** Un message qui porte un tableau est marqué (`tableau` non nul) : il est masqué dans la copie du modèle (A9) et le client affiche « non transmis à l'assistant ». La lecture (`TAB-n`) n'existe pas encore : `TAB-0` dit seulement « un tableau collé ». */
+const TABLEAU_COLLE = 'TAB-0'
 
 /** Relit la conversation sous le verrou de conversation, applique `f`, écrit : aucune écriture ne se perd entre le tour en cours, un dépôt ou une confirmation. */
 export const majConversation = async (
@@ -214,7 +218,7 @@ export const envoyerMessage =
       }
       return ok({
         ...c, tableaux, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre, correspondances,
-        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte, tableau: null }],
+        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte, tableau: tableauDepuisTexte(texte) === null ? null : TABLEAU_COLLE }],
       })
     })
     if (!posee.ok) return posee
