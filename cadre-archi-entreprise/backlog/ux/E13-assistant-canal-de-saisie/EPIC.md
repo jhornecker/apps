@@ -24,6 +24,8 @@ L'assistant est le **prolongement de l'utilisateur** dans l'outil, comme un coll
 - **Question 2 et P5 (le « oui »)** : le bouton et le mot tapé, les deux.
 - **Question 5 (brouillon et validation)** : la confirmation de l'utilisateur **vaut validation humaine** ; la modification est écrite directement, tracée « via l'assistant ». `ia.md` sera mis à jour au premier lot.
 
+- **Accès au modèle de données (8 décembre 2026)** : l'assistant a accès à **tous les modèles de données** (tous les types d'objets et leurs champs). Une **fonction explicite** les expose : c'est le seul chemin par lequel il découvre le modèle (extension de `decrire_type`, F02). Les droits se poseront **ensuite** sur cette fonction, comme sur les données, selon le principe du besoin d'en connaître : **on ne connaît que les données auxquelles on a accès**. Les droits ne sont pas dans le lot 1 ; la fonction est écrite pour qu'on puisse les y poser sans la refaire.
+
 ## Capacités visées
 
 | N° | Capacité | Feature(s) |
@@ -169,7 +171,7 @@ Aucune réponse du porteur n'est encore enregistrée. Les propositions sont **pa
 6. **Origines** : une origine paramétrée ne se crée que dans le fichier de paramétrage, sans commande (seul `creerPortefeuille` existe, architecte). Faut-il une commande, ou l'assistant propose-t-il seulement de choisir une origine existante ? (F04)
 7. **Taille d'un lot de masse** : plafond par défaut 2 000 lignes (celui de la collecte) ; 10 objets au plus par proposition de création aujourd'hui. À fixer par type d'opération.
 8. **Annuler une saisie** : « annule ce que tu viens de faire » est une idée, **notée ici sans être développée**. Aujourd'hui l'architecte restaure une version par l'historique (`restaurerVersion`).
-9. **Formats de la source** (F09) : csv, texte brut et courriel ne sont pas des formats de dépôt aujourd'hui. Ajouter `csv` et `txt`, ou passer par « coller le texte dans le chat » ? Un tableau de plus de 4 000 caractères ne tient pas dans un message.
+9. ~~**Formats de la source**~~ Tranché le 8 décembre 2026 : **l'assistant interprète tout**, quel que soit le format et la mise en forme : classeur Excel, csv, texte collé, courriel, document, et même **une diapositive avec des informations jetées dessus**. Le gabarit Cadre n'est plus requis. On ajoute `csv` et `txt` aux formats de dépôt ; pptx, docx, pdf, md et xlsx sont déjà lus. Le modèle propose ce qu'il comprend (objets, champs, valeurs) ; le code rapproche, vérifie et reformule (RG-ASS-11). Idée notée sans être développée : une image (capture ou photo d'une diapositive).
 10. **Coût** : une masse de 2 000 lignes passe-t-elle par le modèle (rapprochement des colonnes et des valeurs seulement, jamais les lignes) ? Proposition : oui, **seulement la correspondance colonnes et valeurs**, ligne par ligne par le code (RG-ASS-11).
 
 ## Ce que l'epic ne prend pas
