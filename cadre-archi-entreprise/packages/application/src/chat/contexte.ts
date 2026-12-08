@@ -20,9 +20,16 @@ export const estimerJetons = (caracteres: number): number => Math.ceil(caractere
 const MARQUE_TRONQUE = '\n[… texte tronqué]'
 const coupe = (s: string, max: number): string => (s.length > max ? `${s.slice(0, Math.max(0, max - MARQUE_TRONQUE.length))}${MARQUE_TRONQUE}` : s)
 
-/** Un fichier déposé : `[repere] texte` par passage, plafonné. Le contenu est une donnée non fiable, délimitée par l'appelant. */
-export const texteFichier = (f: FichierChat, max: number): string =>
-  coupe(f.passages.map((p) => `[${p.repere}] ${p.texte}`).join('\n\n'), max)
+/**
+ * Un fichier déposé : `[repere] texte` par passage, plafonné. Le contenu est une donnée non fiable, délimitée par l'appelant.
+ * Un document texte (txt, md, docx…) qui contient un **tableau** (un grand collage déposé comme fichier) n'est jamais envoyé en clair (A9) : le modèle reçoit le texte sans
+ * ses lignes de tableau, remplacées par un repère, et une phrase du code qui dit comment le lire. Le tableau se lit par l'outil, jamais par le modèle.
+ */
+export const texteFichier = (f: FichierChat, max: number): string => {
+  const masque = masquerTableau(f.passages.map((p) => p.texte).join('\n\n'))
+  if (masque === null) return coupe(f.passages.map((p) => `[${p.repere}] ${p.texte}`).join('\n\n'), max)
+  return coupe(`[tableau lu par Cadre, non transmis à l'assistant : outil preparer_masse_source avec source { genre: "document", fichier: "${f.id}" }]\n${masque}`, max)
+}
 
 /** Message de résultat d'outil tel que le modèle le voit : dans un bloc de données délimité. */
 export const resultatDelimite = (nom: string, contenu: string): string => delimiter([{ nom: `resultat_${nom}`, contenu }])
@@ -112,7 +119,7 @@ export const construireContexte = (entree: {
   const parFichier = c.fichiers.length === 0 ? 0 : Math.min(LIMITES_CHAT.fichierContexte, Math.floor((budgetCaracteres * LIMITES_CHAT.partFichiers) / c.fichiers.length))
   const blocsFichiers: DonneeAssistant[] = c.fichiers.map((f, i) => ({ nom: `fichier_${String(i + 1)}`, contenu: `${f.id} · ${f.nom}\n${texteFichier(f, parFichier)}` }))
 
-  const correspondances = resumeCorrespondances(c)
+  const correspondances = resumeCorrespondances(c, masquerTableau)
   const lectures = resumeLectures(c)
   const parEchange = echanges(c.messages)
   const blocPage: DonneeAssistant[] = entree.page === undefined || entree.page === null ? [] : [{ nom: 'page', contenu: entree.page }]

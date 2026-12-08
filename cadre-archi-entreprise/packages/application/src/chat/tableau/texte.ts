@@ -74,16 +74,24 @@ export const nombreDepuisTexte = (brut: string): number | undefined => {
 // --- Tableau tiré d'un texte collé ---------------------------------------------------------------------------------------------
 
 export type TableauTexte = {
-  /** Lignes du bloc tableau, déjà découpées en cellules ; la première est celle des en-têtes si `avecEntetes`. */
+  /** Lignes du bloc tableau lu (le plus long), déjà découpées en cellules ; la première est celle des en-têtes si `avecEntetes`. */
   readonly lignes: readonly { readonly rang: number; readonly cellules: readonly string[] }[]
   readonly avecEntetes: boolean
-  /** Étendue du bloc dans le texte (indices de lignes, fin exclue) : le reste est de la prose. */
+  /** Étendue du bloc lu dans le texte (indices de lignes, fin exclue). */
   readonly debut: number
   readonly fin: number
+  /**
+   * Indices (à partir de 0) de **toutes** les lignes reconnues comme tableau : tous les blocs, les lignes de largeur voisine qui les prolongent, toute la liste
+   * « ID : valeur » (rangs réels, même séparée par des lignes vides). C'est ce que `masquerTableau` retire pour le modèle (A9).
+   */
+  readonly rangsMasques: readonly number[]
+  /** Nombre de cellules de chaque ligne masquée (indice de ligne → largeur), pour écrire le repère. */
+  readonly largeurs: ReadonlyMap<number, number>
 }
 
-const SEPARATEURS_TEXTE = ['\t', ';', '|'] as const
+const SEPARATEURS_TEXTE = ['\t', ';', '|', ','] as const
 const LISTE_ID = /^\s*([A-Z]{1,4}(?:-[A-Z]{1,4})?-\d{1,4}(?:-L\d{1,3})?)\s*[:\-–—=]\s*(.+?)\s*$/
+const LIGNE_TRAIT = /^[\s|:-]{3,}$/
 
 const decouperLigne = (ligne: string, sep: string): string[] => {
   const brut = ligne.split(sep).map((c) => c.trim())
@@ -97,18 +105,23 @@ const estEntete = (cellules: readonly string[]): boolean =>
   cellules.filter((c) => c !== '').length >= 2 && cellules.every((c) => c === '' || (motifCellule(c) === null && nombreDepuisTexte(c) === undefined && !/^\d/.test(c)))
 
 /**
- * Cherche **le plus long bloc de lignes consécutives** de même largeur (2 colonnes au moins) séparées par une tabulation, un point-virgule ou une barre verticale, ou, à
- * défaut, une liste « ID : valeur » (3 lignes au moins). Les lignes de séparation markdown (`---|---`) sont sautées. Rend `null` si le texte n'est pas un tableau : c'est
- * ce qui décide qu'un message est masqué pour le modèle (A9). Le reste du texte est de la prose, jamais lue comme tableau.
+ * Cherche le tableau d'un texte : **le plus long bloc de lignes consécutives** de même largeur (2 colonnes au moins) séparées par une tabulation, un point-virgule, une
+ * barre verticale ou une virgule (trois colonnes et trois lignes au moins pour la virgule, qui est aussi de la prose), ou, à défaut, une liste « ID : valeur » (3 lignes au
+ * moins). Ce bloc est celui qu'on lit. Pour le masquage, `rangsMasques` couvre **toutes** les lignes reconnues, pas seulement ce bloc. Les lignes de séparation markdown
+ * (`---|---`) sont sautées. Rend `null` si le texte n'est pas un tableau : c'est ce qui décide qu'un message est masqué pour le modèle (A9).
  */
 export const tableauDepuisTexte = (texte: string): TableauTexte | null => {
   const lignes = texte.split(/\r?\n/)
-  let meilleur: TableauTexte | null = null
+  const masques = new Set<number>()
+  const largeurs = new Map<number, number>()
+  let meilleur: Omit<TableauTexte, 'rangsMasques' | 'largeurs'> | null = null
   for (const sep of SEPARATEURS_TEXTE) {
+    const minLargeur = sep === ',' ? 3 : 2
+    const minLignes = sep === ',' ? 3 : 2
     let i = 0
     while (i < lignes.length) {
       const l = lignes[i] ?? ''
-      if (!l.includes(sep) || /^[\s|:-]+$/.test(l)) {
+      if (!l.includes(sep) || LIGNE_TRAIT.test(l)) {
         i++
         continue
       }
@@ -117,7 +130,7 @@ export const tableauDepuisTexte = (texte: string): TableauTexte | null => {
       const bloc: { rang: number; cellules: string[] }[] = []
       while (j < lignes.length) {
         const lj = lignes[j] ?? ''
-        if (/^[\s|:-]{3,}$/.test(lj) && lj.includes('-')) {
+        if (LIGNE_TRAIT.test(lj) && lj.includes('-')) {
           j++
           continue
         }
@@ -126,32 +139,72 @@ export const tableauDepuisTexte = (texte: string): TableauTexte | null => {
         bloc.push({ rang: j + 1, cellules: c })
         j++
       }
-      if (largeur >= 2 && bloc.length >= 2 && (meilleur === null || bloc.length > meilleur.lignes.length)) {
+      if (largeur >= minLargeur && bloc.length >= minLignes) {
         const avecEntetes = estEntete(bloc[0]?.cellules ?? [])
-        if (bloc.length - (avecEntetes ? 1 : 0) >= 1) meilleur = { lignes: bloc, avecEntetes, debut: i, fin: j }
+        if (bloc.length - (avecEntetes ? 1 : 0) >= 1) {
+          if (meilleur === null || bloc.length > meilleur.lignes.length) meilleur = { lignes: bloc, avecEntetes, debut: i, fin: j }
+          // Le bloc est masqué, avec les lignes de largeur voisine qui le prolongent (une cellule en moins ou en trop reste une ligne du tableau).
+          let k = j
+          while (k < lignes.length && (lignes[k] ?? '').includes(sep) && !LIGNE_TRAIT.test(lignes[k] ?? '') && decouperLigne(lignes[k] ?? '', sep).length >= 2) k++
+          for (let m = i; m < k; m++) {
+            masques.add(m)
+            largeurs.set(m, decouperLigne(lignes[m] ?? '', sep).length)
+          }
+          j = k
+        }
       }
       i = Math.max(j, i + 1)
     }
   }
-  if (meilleur !== null) return meilleur
+  // Liste « ID : valeur » : toutes les lignes qui ont cette forme, à leur rang réel.
   const liste: { rang: number; cellules: string[] }[] = []
-  let debut = -1
   lignes.forEach((l, i) => {
     const m = LISTE_ID.exec(l)
     if (m === null) return
-    if (debut === -1) debut = i
     liste.push({ rang: i + 1, cellules: [m[1] ?? '', m[2] ?? ''] })
   })
-  return liste.length >= 3 ? { lignes: liste, avecEntetes: false, debut, fin: debut + liste.length } : null
+  if (liste.length >= 3) {
+    for (const l of liste) {
+      masques.add(l.rang - 1)
+      largeurs.set(l.rang - 1, 2)
+    }
+    meilleur ??= { lignes: liste, avecEntetes: false, debut: (liste[0]?.rang ?? 1) - 1, fin: liste.at(-1)?.rang ?? 1 }
+  }
+  if (meilleur === null) return null
+  const rangsMasques = [...masques].sort((a, b) => a - b)
+  return { ...meilleur, rangsMasques, largeurs }
 }
 
-/** Le texte du message sans son tableau : de la prose et le repère `[tableau collé : n lignes × m colonnes]`, ce que le modèle voit à la place (A9). */
+/**
+ * Le texte du message sans son tableau : de la prose et, à la place de chaque groupe de lignes de tableau, le repère `[tableau collé : n lignes × m colonnes]`, ce que le
+ * modèle voit (A9). Toutes les lignes reconnues partent, pas seulement le bloc lu ; des lignes vides entre deux lignes de tableau ne séparent pas deux groupes.
+ */
 export const masquerTableau = (texte: string): string | null => {
   const t = tableauDepuisTexte(texte)
   if (t === null) return null
   const lignes = texte.split(/\r?\n/)
-  const donnees = t.lignes.length - (t.avecEntetes ? 1 : 0)
-  const largeur = t.lignes[0]?.cellules.length ?? 0
-  const repere = `[tableau collé : ${String(donnees)} lignes × ${String(largeur)} colonnes]`
-  return [...lignes.slice(0, t.debut), repere, ...lignes.slice(t.fin)].filter((l, i, a) => l.trim() !== '' || (i > 0 && a[i - 1]?.trim() !== '')).join('\n').trim()
+  const masque = new Set(t.rangsMasques)
+  const sortie: string[] = []
+  let i = 0
+  while (i < lignes.length) {
+    if (!masque.has(i)) {
+      sortie.push(lignes[i] ?? '')
+      i++
+      continue
+    }
+    // Un groupe : les lignes masquées, avec les lignes vides ou de trait qui les séparent.
+    let fin = i
+    let dernier = i
+    while (fin < lignes.length && (masque.has(fin) || (lignes[fin] ?? '').trim() === '' || LIGNE_TRAIT.test(lignes[fin] ?? ''))) {
+      if (masque.has(fin)) dernier = fin
+      fin++
+    }
+    const groupe = t.rangsMasques.filter((m) => m >= i && m <= dernier)
+    const estLu = i <= t.debut && t.debut <= dernier
+    const donnees = groupe.filter((m) => !LIGNE_TRAIT.test(lignes[m] ?? '')).length - (estLu && t.avecEntetes ? 1 : 0)
+    const largeur = estLu ? (t.lignes[0]?.cellules.length ?? 0) : Math.max(0, ...groupe.map((m) => t.largeurs.get(m) ?? 0))
+    sortie.push(`[tableau collé : ${String(donnees)} lignes × ${String(largeur)} colonnes]`)
+    i = dernier + 1
+  }
+  return sortie.filter((l, k, a) => l.trim() !== '' || (k > 0 && a[k - 1]?.trim() !== '')).join('\n').trim()
 }

@@ -233,19 +233,26 @@ export const resoudreValeur = (
  * Résumé des correspondances pour le bloc `contexte` du modèle : les dix plus récentes (les remplacées sont omises), brut cité et tronqué à
  * 60 caractères, jamais la liste des valeurs existantes. Le brut et le libellé sont des données de l'utilisateur : citées par `JSON.stringify`
  * (une seule ligne, guillemets échappés). `null` sans correspondance.
+ *
+ * Une correspondance **née d'un tableau** (A9 : jamais une cellule vers le modèle) ne rend que `COR-n`, le champ et le statut : ni le brut, ni le libellé de création.
+ * Elle l'est quand sa valeur est portée par plusieurs lignes, ou, dans une conversation où un tableau a été lu, quand le modèle ne l'a lue dans aucun message de l'utilisateur tel qu'il le voit (tableaux masqués, que `masquer` retire comme pour le modèle).
  */
-export const resumeCorrespondances = (conversation: Conversation): string | null => {
+export const resumeCorrespondances = (conversation: Conversation, masquer: (texte: string) => string | null = () => null): string | null => {
   const retenues = conversation.correspondances.filter((c) => c.statut !== 'remplacee').slice(-10)
   if (retenues.length === 0) return null
   const cite = (t: string): string => JSON.stringify(t.replaceAll(/\s+/g, ' ').trim().slice(0, 60))
+  const vu = comparable(conversation.messages.flatMap((m) => (m.role === 'utilisateur' ? [masquer(m.texte) ?? m.texte] : [])).join('\n'))
+  const duTableau = (c: CorrespondanceValeur): boolean => c.occurrences > 1 || (conversation.tableaux.length > 0 && !vu.includes(comparable(c.brut)))
   const choix = (c: CorrespondanceValeur): string => {
     if (c.statut === 'en_attente') return 'question posée à l\'utilisateur, sans réponse pour l\'instant (n\'en pose pas une autre)'
     if (c.choix?.genre === 'creer') return `créer la valeur ${cite(c.creation?.libelle ?? c.brut)}${c.creation?.code === null || c.creation === null ? '' : ` (code ${c.creation.code})`}`
     if (c.choix?.genre === 'existante') return `utiliser la valeur existante ${cite(c.choix.code)}`
     return 'ne rien changer'
   }
+  const statutSeul = (c: CorrespondanceValeur): string =>
+    c.statut === 'en_attente' ? 'question posée à l\'utilisateur, sans réponse pour l\'instant (n\'en pose pas une autre)' : c.statut === 'refusee' ? 'ne rien changer' : 'réponse retenue par le système'
   return [
-    'Valeurs que Cadre ne connaissait pas, déjà soumises à l\'utilisateur (rappelle l\'outil avec la valeur telle qu\'il l\'avait dite : le système applique son choix) :',
-    ...retenues.map((c) => `- ${cite(c.brut)} (${c.type}, ${c.champ}) : ${choix(c)}`),
+    'Valeurs que Cadre ne connaissait pas, déjà soumises à l\'utilisateur (rappelle l\'outil avec la valeur telle qu\'il l\'avait dite : le système applique son choix ; pour celles qui viennent d\'un tableau, la valeur n\'est pas montrée et le système gère seul) :',
+    ...retenues.map((c) => (duTableau(c) ? `- ${c.id} (${c.champ}) : ${statutSeul(c)}` : `- ${cite(c.brut)} (${c.type}, ${c.champ}) : ${choix(c)}`)),
   ].join('\n')
 }

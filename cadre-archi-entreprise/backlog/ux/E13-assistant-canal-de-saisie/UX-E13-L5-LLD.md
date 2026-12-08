@@ -387,3 +387,11 @@ Le contrat est posé sur la branche `lot/UX-E13-L5` (commits « UX-E13-L5 : Fixe
 
 Back : lecteurs xlsx (`valeur_en_cache`) et csv, profil de colonne et étape A (appel du modèle), `cleNom`, `motifCellule`, `uniteEntete`, conversion, rapprochement, classement, comptes, questions du chat, écrivain du fichier (mise en forme, listes, injection de formule), route (contenu), relecture du redépôt, accueil du csv par `deposerFichierChat`, masquage du tableau collé dans `contexte.ts`, prompts `colonnes_source` et `conversation` v7, calibrage.
 Front : `lireEvenement` pour `question_tableau`, rendu des questions, `CarteMasse` en mode source, `TelechargerArbitrage`, « Déposer comme fichier » au-delà de 4 000 caractères, message au tableau masqué, nouveaux codes d'erreur de refus de source.
+
+## 19. Ajouts : fuites de cellules vers le modèle (agent dev-back, 8 décembre 2026)
+
+- Un document texte (txt, md, docx…) qui contient un tableau part au modèle sans ses lignes de tableau (repère `[tableau collé : n lignes × m colonnes]` et une phrase du code qui renvoie à l'outil) ; le texte complet reste dans la conversation pour la lecture par le code.
+- `tableauDepuisTexte` rend `rangsMasques` : toutes les lignes reconnues (tous les blocs, lignes de largeur voisine, liste « ID : valeur » à ses rangs réels, csv à virgules à partir de 3 colonnes et 3 lignes) ; `masquerTableau` les retire toutes.
+- `message.tableau` vaut `TAB-0` quand le message porte un tableau (la lecture `TAB-n` n'existe pas encore à ce moment) ; le client lit seulement `tableauMasque`.
+- `resumeCorrespondances` ne rend que `COR-n`, le champ et le statut pour une valeur portée par plusieurs lignes ou, une fois un tableau lu, absente des messages tels que le modèle les voit.
+- En-tête : la première ligne qui ressemble à des en-têtes ne l'est que si 60 % au moins de ses cellules sont absentes des lignes suivantes ; sinon lecture sans en-têtes. Un en-tête égal à une valeur des lignes suivantes est vidé.
