@@ -8,6 +8,7 @@ import { LIMITES_CHAT } from './limites.ts'
 import { visibiliteModele } from './modele/decrire-modele.ts'
 import { avecProposition, erreur } from './modification/construire.ts'
 import type { ContexteOutilChat, OutilChat } from './outils-chat.ts'
+import { chargerCible, type ChargerCible } from './outils-modification.ts'
 
 /** Entrée de `proposer_masse` : le **segment** et la **consigne** tels que l'utilisateur les a dits ; le code résout, calcule chaque ligne et vérifie les droits. */
 export const EntreeProposerMasse = z.strictObject({ segment: EntreeSegment, ...EntreeConsigne.shape })
@@ -30,13 +31,26 @@ export const proposerMasse: OutilChat = {
     if (deps.aleatoire === undefined) return erreur({ code: 'non_configure' })
     if (conversation.propositions.length >= 100) return erreur({ code: 'trop_de_propositions' })
     const segment = await resoudreSegment(ctx, entree.segment)
+    if (!segment.ok && segment.erreur.code === 'segment_trop_grand') {
+      const { nombre, plafond } = segment.erreur
+      if (typeof nombre === 'number' && typeof plafond === 'number') return { ...erreur(segment.erreur), erreurClient: { code: 'segment_trop_grand', parametres: { nombre, plafond } } }
+    }
     if (!segment.ok) return erreur(QUESTIONS_SEGMENT.has(segment.erreur.code) ? { ...segment.erreur, consigne: CONSIGNE_QUESTION } : segment.erreur)
     const { ids } = segment.valeur
     const type = segment.valeur.segment.type
     if (!visibiliteModele(deps, utilisateur).typeVisible(type)) return erreur({ code: 'type_hors_masse' })
-    const normalisee = await normaliserConsigne(ctx, type, { changements: entree.changements, mode: entree.mode }, ids.length, ids)
+    // Un aperçu lit chaque objet **une fois** : la consigne (chiffrage existant) et les lignes partagent le même lecteur ; rien n'est écrit entre les deux.
+    const lus = new Map<string, ReturnType<typeof chargerCible>>()
+    const charger: ChargerCible = (d, id) => {
+      const deja = lus.get(id)
+      if (deja !== undefined) return deja
+      const lecture = chargerCible(d, id)
+      lus.set(id, lecture)
+      return lecture
+    }
+    const normalisee = await normaliserConsigne(ctx, type, { changements: entree.changements, mode: entree.mode }, ids.length, ids, charger)
     if ('sortie' in normalisee) return normalisee.sortie
-    const { lignes, disparus } = await lignesMasse(deps, utilisateur, ids, normalisee.consigne)
+    const { lignes, disparus } = await lignesMasse(deps, utilisateur, ids, normalisee.consigne, charger)
     if (lignes.length === 0) return erreur({ code: 'segment_vide' })
     const comptes = {
       lignes: lignes.length,

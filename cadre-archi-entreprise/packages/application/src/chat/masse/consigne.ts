@@ -8,7 +8,7 @@ import { lireParametre, visibiliteModele } from '../modele/decrire-modele.ts'
 import { erreur, refus } from '../modification/construire.ts'
 import { candidatsCodes, candidatsParametre, normaliserValeur } from '../modification/normaliser.ts'
 import type { ContexteOutilChat, SortieOutilChat } from '../outils-chat.ts'
-import { chargerCible } from '../outils-modification.ts'
+import { chargerCible, type ChargerCible } from '../outils-modification.ts'
 import { questionCorrespondance } from '../question-correspondance.ts'
 
 /**
@@ -36,9 +36,9 @@ export const EntreeConsigne = z.strictObject({
 export type EntreeConsigne = z.infer<typeof EntreeConsigne>
 
 /** Le segment compte-t-il une initiative qui a déjà des sous-enveloppes ? Alors « ajouter ou remplacer » est une question (L1, appliquée une fois pour tout le segment). */
-const segmentChiffre = async (ctx: ContexteOutilChat, ids: readonly string[]): Promise<boolean> => {
+const segmentChiffre = async (ctx: ContexteOutilChat, ids: readonly string[], charger: ChargerCible): Promise<boolean> => {
   for (const id of ids) {
-    const c = await chargerCible(ctx.deps, id)
+    const c = await charger(ctx.deps, id)
     if (typeof c !== 'string' && c.objet.type === 'initiative' && c.objet.sousEnveloppes.length > 0) return true
   }
   return false
@@ -52,10 +52,10 @@ const CHOIX_NATURE = [...AMBIGUITES.nature_sous_enveloppe.choix, { code: 'toutes
  * `champ_hors_masse`, `champ_en_double`, `regle_hors_champ`) ; valeur fixe normalisée par `normaliserValeur` ; mots génériques (`CHAMPS_GENERIQUES` : « les budgets »)
  * et ambiguïtés connues : `precision_requise` (une pour le segment, `nature_sous_enveloppe` avec le choix `toutes` pour un pourcentage) ; valeur inconnue :
  * `resoudreValeur`, sinon `questionCorrespondance` avec `occurrences = nombreLignes` (« « Digital » : 12 lignes »). Rend la consigne, les préalables
- * (`creer_portefeuille`) et les infos, ou la sortie d'outil qui arrête le tour. `ids` (les lignes du segment) ne sert qu'à savoir si l'une a déjà un chiffrage.
+ * (`creer_portefeuille`) et les infos, ou la sortie d'outil qui arrête le tour. `ids` (les lignes du segment) ne sert qu'à savoir si l'une a déjà un chiffrage, `charger` à relire les objets par le même lecteur que `lignesMasse` (un objet n'est lu qu'une fois par aperçu).
  */
 export const normaliserConsigne = async (
-  ctx: ContexteOutilChat, type: TypeMasse, entree: EntreeConsigne, nombreLignes: number, ids: readonly string[] = [],
+  ctx: ContexteOutilChat, type: TypeMasse, entree: EntreeConsigne, nombreLignes: number, ids: readonly string[] = [], charger: ChargerCible = chargerCible,
 ): Promise<{ readonly consigne: ConsigneChamp[]; readonly prealables: PrealableSaisie[]; readonly infos: SignalSaisie[] } | { readonly sortie: SortieOutilChat }> => {
   const { deps, utilisateur, conversation } = ctx
   const visibilite = visibiliteModele(deps, utilisateur)
@@ -97,7 +97,7 @@ export const normaliserConsigne = async (
       valeursParametre: parametre,
       valeursStatut: champ.genre === 'statut' || champ.champ === 'statut' ? statutsDuType(type as TypeObjet) : undefined,
       mode: entree.mode,
-      sousEnveloppesExistantes: champ.genre === 'sous_enveloppes' ? await segmentChiffre(ctx, ids) : false,
+      sousEnveloppesExistantes: champ.genre === 'sous_enveloppes' ? await segmentChiffre(ctx, ids, charger) : false,
     }
     const valeur = c.valeur ?? null
     let normalisee = normaliserValeur(champ, valeur, options)

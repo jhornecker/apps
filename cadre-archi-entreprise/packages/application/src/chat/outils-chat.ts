@@ -14,6 +14,8 @@ export type SortieOutilChat = {
   readonly transformer?: (c: Conversation) => Conversation
   /** Arrête le tour après cet outil : le modèle n'est pas rappelé (question posée, proposition à confirmer). */
   readonly arreter?: boolean
+  /** Erreur à dire au client (événement `erreur` du flux) avec ses paramètres, en plus du résultat rendu au modèle (ex. `segment_trop_grand { nombre, plafond }`). */
+  readonly erreurClient?: { readonly code: string; readonly parametres: Readonly<Record<string, string | number>> }
 }
 
 export type ContexteOutilChat = {

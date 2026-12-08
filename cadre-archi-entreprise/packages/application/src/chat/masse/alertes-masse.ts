@@ -8,6 +8,20 @@ import { tousVisibles } from '../../requetes/commun.ts'
 import type { DepsChat } from '../deps.ts'
 
 const MAX_SIGNAUX = 10
+const MAX_LISTE = 200
+
+/** Codes joints par « , » sans jamais en couper un : ceux qui ne tiennent pas dans `MAX_LISTE` caractères sont remplacés par « … ». */
+export const listeCourte = (codes: readonly string[]): string => {
+  const gardes: string[] = []
+  let taille = 0
+  for (const c of codes) {
+    const suivante = taille + (gardes.length === 0 ? 0 : 2) + c.length
+    if (suivante > MAX_LISTE - 2) break
+    gardes.push(c)
+    taille = suivante
+  }
+  return gardes.length === codes.length ? gardes.join(', ') : `${gardes.join(', ')}…`
+}
 
 /** Valeur cible d'un champ pour une ligne `modifiee`, ou `undefined` si la consigne ne le touche pas. */
 const cibleDe = (l: LigneMasse, champ: string): unknown => l.cibles.find((c) => c.champ === champ)?.valeur
@@ -60,7 +74,7 @@ export const alertesMasse = async (
         const b = etatPlafond(apresClassable, p, parametrage)
         if (b.depasse && b.nombre > a.nombre) alertes.push({ code: 'plafond_p1_depasse_masse', parametres: { portefeuille: p, plafond: b.plafond, nombre: b.nombre, ajoutees: b.nombre - a.nombre } })
       }
-      if (alertes.length === 0 && portefeuilles.length > 0) infos.push({ code: 'plafond_p1_respecte_masse', parametres: { portefeuilles: portefeuilles.join(', ').slice(0, 200) } })
+      if (alertes.length === 0 && portefeuilles.length > 0) infos.push({ code: 'plafond_p1_respecte_masse', parametres: { portefeuilles: listeCourte(portefeuilles) } })
     }
     const apresParId = new Map(apres.map((i) => [i.id as string, i]))
     const incoherentes = modifiees.filter((l) => {

@@ -19,6 +19,9 @@ export type EntreeProposerModification = z.infer<typeof EntreeProposerModificati
 
 const initiativeDuLot = (lot: string): string => lot.slice(0, lot.lastIndexOf('-L'))
 
+/** Lecteur d'objet d'une saisie : `chargerCible`, ou un lecteur qui garde ce qu'il a lu (un aperçu de masse lit chaque objet une fois). */
+export type ChargerCible = (deps: Parameters<typeof chargerCible>[0], id: string) => ReturnType<typeof chargerCible>
+
 /**
  * Charge la cible (l'initiative pour un lot) ; `objet_introuvable` si absente **ou masquée par une extension inactive** (comme `lireFiche` :
  * aucun écho), `type_hors_saisie` si ce n'est pas un type de la saisie.

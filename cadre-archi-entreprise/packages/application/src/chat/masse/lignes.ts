@@ -7,7 +7,7 @@ import type { Utilisateur } from '../../ports/identite.ts'
 import type { DepsChat } from '../deps.ts'
 import { obstacleSaisie } from '../modification/gardes.ts'
 import { afficher, estInchange, sousEnveloppesApres, valeurActuelle, valeurApres, type CibleChargee } from '../modification/planifier.ts'
-import { chargerCible } from '../outils-modification.ts'
+import { chargerCible, type ChargerCible } from '../outils-modification.ts'
 
 type Entree = LigneMasse['valeurs'][number]
 
@@ -54,14 +54,14 @@ const calculer = (cible: CibleChargee, c: ConsigneChamp, champ: ChampSaisie): Ca
  * son empreinte (RG-SEG-11) et un `rang` nul.
  */
 export const lignesMasse = async (
-  deps: DepsChat, utilisateur: Utilisateur, ids: readonly ObjetId[], consigne: readonly ConsigneChamp[],
+  deps: DepsChat, utilisateur: Utilisateur, ids: readonly ObjetId[], consigne: readonly ConsigneChamp[], charger: ChargerCible = chargerCible,
 ): Promise<{ readonly lignes: LigneMasse[]; readonly disparus: number }> => {
   const lignes: LigneMasse[] = []
   let disparus = 0
   // Le rôle ne dépend pas de l'objet : un refus de rôle pour une commande vaut pour toutes les lignes (un seul refus journalisé, pas deux mille).
   const sansDroit = new Set<CommandeSaisie>()
   for (const id of ids) {
-    const chargee = await chargerCible(deps, id)
+    const chargee = await charger(deps, id)
     if (typeof chargee === 'string') {
       disparus++
       continue
