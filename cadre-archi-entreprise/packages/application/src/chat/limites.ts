@@ -1,4 +1,7 @@
 /** Plafonds du chat (L3-E01) : coût, surface d'injection et abus. Chaque dépassement est une erreur explicite, jamais une coupure silencieuse. */
+/** Décision du porteur (8 décembre 2026) : au-delà de ce nombre de lignes, la carte de masse montre un résumé et le tableau replié (`MasseVue.affichage`, servi par le code). */
+export const SEUIL_RESUME_MASSE = 20
+
 export const LIMITES_CHAT = {
   /** Longueur d'un message de l'utilisateur. */
   messageCaracteres: 4000,
@@ -34,6 +37,15 @@ export const LIMITES_CHAT = {
   extraitSource: 200,
   reponseAppuiMin: 15,
   champsSource: 40,
+  /**
+   * Mise à jour en masse par segment (UX-E13-L4) : lignes d'un segment (refus au-delà, avec le nombre : jamais tronqué ; égal à `LIGNES_MASSE_MAX` du domaine),
+   * identifiants dits dans la phrase, champs d'une consigne, lignes rendues par page et lignes enregistrées par paquet pendant l'application.
+   */
+  lignesMasse: 2000,
+  idsMasse: 50,
+  champsMasse: 3,
+  pageMasse: 100,
+  paquetMasse: 100,
   /** Conservation des conversations (jours) ; surchargeable par `CADRE_CHAT_CONSERVATION_JOURS`. */
   conservationJours: 30,
   /** Un tour « en cours » plus vieux que cela est considéré comme mort (reprise). */

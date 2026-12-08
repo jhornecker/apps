@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import IdLink from '~/components/socle/IdLink.vue'
 import type { PropositionVueApi } from '~/utils/chat'
 import { cleErreurChat } from '~/utils/chat-session'
+import { estArretee, estInterrompue, texteResultatMasse } from '~/utils/masse'
 import { raisonEchec } from '~/utils/saisie'
 
 /**
@@ -12,17 +13,21 @@ import { raisonEchec } from '~/utils/saisie'
  * trace dans l'historique. Une création partielle dit qu'une étape a échoué (le détail est sur la carte).
  */
 const props = defineProps<{ proposition: PropositionVueApi }>()
-const { t, te } = useI18n()
+const { t, te, n } = useI18n()
 const m = computed(() => props.proposition.modification)
 const creation = computed(() => props.proposition.creation)
+const masse = computed(() => props.proposition.masse)
 /** Objets créés (INI-123 et son titre, lu sur la carte de création). */
 const crees = computed(() => props.proposition.resultat.map((r) => ({ id: r.id, titre: creation.value?.objets.find((o) => o.cle === r.cle)?.titre ?? '' })))
 const f = computed(() => ({ t: (c: string, p?: Record<string, unknown>) => t(c, p ?? {}), te }))
+/** Mise à jour en masse : « Terminé : 24 modifiées… » ; interrompue : renvoie à la carte ; l'historique dit le repère de la proposition. */
+const texteMasse = computed(() => (masse.value === null ? null : texteResultatMasse(masse.value, { ...f.value, n, d: () => '', portefeuille: (c: string) => c })))
 const partielle = computed(() => props.proposition.statut === 'echec' && (m.value?.bilan.some((b) => b.statut === 'appliquee') ?? false))
 const conflit = computed(() => props.proposition.erreur?.code === 'conflit_modification')
 /** Clé de la phrase ; `executee` et `partielle` nomment l'objet, `echec` dit la raison (la première étape refusée, sinon l'erreur de la proposition). */
 const cle = computed<'executee' | 'partielle' | 'echec' | 'expiree' | 'conflit' | 'cree' | 'cree_partiel'>(() => {
   if (props.proposition.statut === 'expiree') return 'expiree'
+  if (masse.value !== null) return props.proposition.statut === 'executee' ? 'executee' : 'echec'
   if (creation.value !== null) return props.proposition.statut === 'executee' ? 'cree' : crees.value.length > 0 ? 'cree_partiel' : 'echec'
   if (props.proposition.statut === 'executee') return 'executee'
   if (conflit.value) return 'conflit'
@@ -36,7 +41,7 @@ const raison = computed(() => {
 
 <template>
   <div
-    v-if="m !== null || creation !== null"
+    v-if="m !== null || creation !== null || masse !== null"
     class="resultat"
     :class="cle"
     data-testid="resultat-saisie"
@@ -74,6 +79,15 @@ const raison = computed(() => {
     <p v-else-if="cle === 'cree_partiel'">
       {{ t('chat.resultat.cree_partiel') }}
     </p>
+    <p v-else-if="masse !== null && cle === 'executee'">
+      {{ texteMasse }}
+    </p>
+    <p
+      v-else-if="masse !== null"
+      role="alert"
+    >
+      {{ estInterrompue(proposition) ? t('chat.resultat.masse_interrompue') : estArretee(proposition) ? t('chat.resultat.masse_arretee') : raison }}
+    </p>
     <p
       v-else-if="creation !== null"
       role="alert"
@@ -97,7 +111,13 @@ const raison = computed(() => {
       </template>
     </i18n-t>
     <p
-      v-if="cle === 'executee' || cle === 'cree'"
+      v-if="masse !== null && cle === 'executee'"
+      class="historique"
+    >
+      {{ t('chat.resultat.historique_masse', { repere: proposition.id }) }}
+    </p>
+    <p
+      v-else-if="cle === 'executee' || cle === 'cree'"
       class="historique"
     >
       {{ t(cle === 'cree' ? 'chat.resultat.historique_creation' : 'chat.resultat.historique') }}

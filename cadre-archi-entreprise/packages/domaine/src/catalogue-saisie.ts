@@ -50,6 +50,7 @@ export const AMBIGUITES_SAISIE = [
   'nature_sous_enveloppe', // capex ou opex ?
   'ajout_ou_remplacement', // l'initiative a déjà des sous-enveloppes : ajouter cette ligne ou remplacer le chiffrage ?
   'opex_projet_ou_run', // « opex » : sous-enveloppe opex du projet, ou run annuel après livraison ? (portée par les deux champs)
+  'perimetre_budget', // UX-E13-L4 : « les budgets » = sous-enveloppes capex, sous-enveloppes opex, ou run annuel ? (RG-SEG-09, masse seulement)
 ] as const
 export const AmbiguiteSaisie = z.enum(AMBIGUITES_SAISIE)
 export type AmbiguiteSaisie = z.infer<typeof AmbiguiteSaisie>
@@ -227,4 +228,28 @@ export const CHAMPS_VALEUR_QUALIFICATION = ['valeurMetier', 'urgence', 'reductio
 export const champsRemplissables = (type: TypeSaisie, genre: 'texte_colle' | 'document' | 'qualification'): readonly ChampSaisie[] => {
   if (genre === 'qualification') return CATALOGUE_SAISIE[type].filter((c) => (CHAMPS_VALEUR_QUALIFICATION as readonly string[]).includes(c.champ))
   return CATALOGUE_SAISIE[type].filter((c) => !CHAMPS_HORS_SOURCE.includes(c.champ))
+}
+
+// --- Mise à jour en masse par segment (UX-E13-L4, F08) -----------------------------------------------------------------------
+
+/**
+ * Mots génériques admis par `proposer_masse` **seulement pour poser la question** : jamais une écriture (RG-SEG-09). `budget` d'une initiative :
+ * « les budgets » ne dit ni les sous-enveloppes capex, ni les opex, ni le run annuel.
+ */
+export const CHAMPS_GENERIQUES: Readonly<Partial<Record<TypeSaisie, Readonly<Record<string, AmbiguiteSaisie>>>>> = { initiative: { budget: 'perimetre_budget' } }
+
+/** Champs jamais modifiés en masse (A4) : l'identité d'un objet. */
+export const CHAMPS_HORS_MASSE: readonly string[] = ['titre']
+
+/** Règles de calcul d'une masse (`RegleMasse.genre`), reprises ici sans importer `masse.ts` (qui dépend de ce module). */
+export type GenreRegleMasse = 'valeur' | 'pourcentage' | 'decalage'
+
+/**
+ * Un champ du catalogue est-il saisissable en masse, et avec quelles règles : `[]` hors masse (`CHAMPS_HORS_MASSE`) ; sinon `valeur` toujours, plus
+ * `pourcentage` pour les genres `montant`, `run` et `sous_enveloppes`, `decalage` pour le genre `trimestre`.
+ */
+export const champMassable = (champ: ChampSaisie): readonly GenreRegleMasse[] => {
+  if (CHAMPS_HORS_MASSE.includes(champ.champ)) return []
+  if (champ.genre === 'montant' || champ.genre === 'run' || champ.genre === 'sous_enveloppes') return ['valeur', 'pourcentage']
+  return champ.genre === 'trimestre' ? ['valeur', 'decalage'] : ['valeur']
 }

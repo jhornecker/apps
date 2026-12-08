@@ -417,6 +417,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   },
   confirmerProposition: async (i, j) => (await avecProposition(i, j)).cas.confirmerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
   confirmerModification: async (i, j) => (await avecProposition(i, j, true)).cas.confirmerModification({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
+  confirmerMasse: async (i, j) => (await avecProposition(i, j, 'masse')).cas.confirmerMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
+  reprendreMasse: async (i, j) => (await avecProposition(i, j, 'interrompue')).cas.reprendreMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
+  arreterMasse: async (i, j) => (await avecProposition(i, j, 'en_cours')).cas.arreterMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
+  lireLignesMasse: async (i, j) => (await avecProposition(i, j, 'masse')).cas.lireLignesMasse({ id: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   annulerProposition: async (i, j) => (await avecProposition(i, j)).cas.annulerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   modifierProposition: async (i, j) => (await avecProposition(i, j)).cas.modifierProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON, modifications: [] }),
   consulterConnaissance: async (i, j) => consulterConnaissance({ ...(await base(i, j)), connaissance: new ConnaissanceMemoire() })({ question: 'initiative' }),
@@ -460,13 +464,21 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
 const JETON = 'a'.repeat(48)
 /** Une conversation du propriétaire avec une proposition d'initiative en attente. */
 const avecProposition = Object.assign(
-  async (i: Identite, j: JournalAccesMemoire, modification = false) => {
+  async (i: Identite, j: JournalAccesMemoire, mode: boolean | 'masse' | 'interrompue' | 'en_cours' = false) => {
+    const modification = mode === true
+    const masse = mode === 'masse' || mode === 'interrompue' || mode === 'en_cours'
     const conversations = new DepotConversationsMemoire()
     const c = await conversations.creer(i.utilisateur()?.id ?? 'u', '2026-11-29T10:00:00.000Z')
     const edition = { cible: 'INI-011' as never, type: 'initiative' as const, titre: 'Portail', empreinte: 'e1', changements: [{ champ: 'priorite', valeur: 'p1' }], lignes: [], alertes: [], infos: [], bilan: [], source: null }
     const objet = { cle: 'o1', type: 'initiative' as const, champs: { titre: 'Portail', categorie: 'evolution' }, liens: [], fichiers: [] }
+    // Une masse d'une ligne sur un objet absent : la confirmation l'essaie et la dit en échec ; la reprise repart de la ligne non tentée.
+    const ligne = (bilan: unknown) => ({ cible: 'INI-011', rang: null, titre: 'Portail', empreinte: 'e1', issue: 'modifiee', raison: null, motif: null, champ: null, valeurs: [], cibles: [{ champ: 'priorite', valeur: 'p1' }], bilan })
+    const exemple = {
+      origine: { genre: 'segment', segment: { origine: 'liste', type: 'initiative', statut: null, filtres: {} }, consigne: [{ champ: 'priorite', regle: { genre: 'valeur' }, valeur: 'p1' }] },
+      lignes: [ligne(mode === 'interrompue' ? { statut: 'non_tentee', etapes: [], erreur: null } : null)], comptes: { lignes: 1, modifiees: 1, inchangees: 0, refusees: 0 }, alertes: [], infos: [], traitees: 0, bilan: null,
+    }
     await conversations.ecrire({
-      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false, objets: modification ? [] : [objet], synthese: [], resultat: [], erreur: null, collecte: null, modification: modification ? edition : null, creation: null, prealables: [] }],
+      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: mode === 'interrompue' ? 'echec' : mode === 'en_cours' ? 'en_cours' : 'en_attente', fondeeSurDonnees: false, objets: modification || masse ? [] : [objet], synthese: [], resultat: [], erreur: mode === 'interrompue' ? { code: 'masse_interrompue' } : null, collecte: null, modification: modification ? edition : null, creation: null, masse: masse ? (exemple as never) : null, prealables: [] }],
     })
     ultime = c.id
     const d = await base(i, j)

@@ -90,6 +90,8 @@ export const parametresSignal = (parametres: Readonly<Record<string, string | nu
   const traduire = (k: string, v: string | number): string | number => {
     if (typeof v !== 'string') return v
     if (k === 'portefeuille') return f.portefeuille(v)
+    // Plusieurs portefeuilles (masse, UX-E13-L4) : codes séparés par une virgule, chacun traduit par le paramétrage.
+    if (k === 'portefeuilles') return v.split(',').map((x) => f.portefeuille(x.trim())).join(f.t('chat.resultat.separateur'))
     if (k === 'champ') return libelleChampSaisie(v, f)
     if (k === 'statut') return texteCode('statut', type, v, f)
     if (k === 'code') return texteCode(champ, type, v, f)

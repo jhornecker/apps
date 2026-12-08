@@ -28,9 +28,17 @@ export const resultatDelimite = (nom: string, contenu: string): string => delimi
 
 const OMIS = '[résultat ancien omis]'
 
+/** Une masse en une ligne pour le modèle : des **comptes** seulement (jamais un identifiant, un titre ou une valeur de ligne) ; l'issue après le « oui » (le bilan). */
+const resumeMasse = (m: NonNullable<Conversation['propositions'][number]['masse']>): string => {
+  const c = m.comptes
+  const apercu = `mise à jour en masse de ${String(c.lignes)} lignes : ${String(c.modifiees)} modifiées, ${String(c.inchangees)} inchangées, ${String(c.refusees)} refusées`
+  const b = m.bilan
+  return b === null ? apercu : `${apercu} ; appliquées : ${String(b.appliquees)}, en conflit : ${String(b.conflits)}, en échec : ${String(b.echecs)}, non tentées : ${String(b.nonTentees)}`
+}
+
 /** Une proposition en une ligne pour le modèle : identifiant, genre, cible et état. Jamais le jeton, jamais une valeur. */
 const resumeProposition = (p: Conversation['propositions'][number]): string =>
-  `${p.id} (${p.modification !== null ? `modification de ${p.modification.cible}` : p.collecte !== null ? 'collecte' : 'création'}, ${p.statut})`
+  `${p.id} (${p.masse !== null ? resumeMasse(p.masse) : p.modification !== null ? `modification de ${p.modification.cible}` : p.collecte !== null ? 'collecte' : 'création'}, ${p.statut})`
 
 type Echange = { messages: readonly MessageChat[] }
 

@@ -73,7 +73,7 @@ type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, u
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel|NotationParc)$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
-const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer|lancer|trancher|ecarter)/
+const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -171,6 +171,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireEtatChat: 'état du chat (fournisseur, limites) : aucune donnée du référentiel',
   listerConversations: 'conversations de l\'utilisateur : le chat masque lui-même les sorties d\'outils (registre)',
   lireConversation: 'idem listerConversations',
+  lireLignesMasse: 'lignes d\'une masse de conversation (UX-E13-L4) : titres et valeurs lus à l\'aperçu, rangés dans la conversation ; aucune donnée des extensions',
   telechargerPieceJointe: 'octets d\'un fichier joint : aucun objet JSON',
   exporterReferentiel: 'archive d\'export (octets) via un port d\'export : non JSON',
   exporterRoadmap: 'classeur xlsx (octets) : non JSON ; ses données viennent de lireRoadmapVues, couvert',

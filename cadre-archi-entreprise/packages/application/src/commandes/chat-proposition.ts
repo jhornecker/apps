@@ -14,7 +14,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import type { Action } from '../securite/permissions.ts'
 import type { CasPrealables, CasSaisie } from '../chat/modification/cas-saisie.ts'
 import { tracerSaisie, type TraceSaisie } from '../chat/modification/trace.ts'
-import { majConversation } from './chat.ts'
+import { genreDe, majConversation, type GenreProposition } from './chat.ts'
 import { modifier, validation, type ErreurCommande } from './commun.ts'
 import type { BilanLigne } from './importer-collecte.ts'
 
@@ -26,8 +26,8 @@ const egal = (a: string, b: string): boolean => {
   return d === 0
 }
 
-const trouver = (c: Conversation, id: string): Proposition | undefined => c.propositions.find((p) => p.id === id)
-const remplacer = (c: Conversation, p: Proposition): Conversation => ({ ...c, propositions: c.propositions.map((x) => (x.id === p.id ? p : x)) })
+export const trouver = (c: Conversation, id: string): Proposition | undefined => c.propositions.find((p) => p.id === id)
+export const remplacer = (c: Conversation, p: Proposition): Conversation => ({ ...c, propositions: c.propositions.map((x) => (x.id === p.id ? p : x)) })
 
 /** Étiquette `chat-ia` et commentaire d'auteur `assistant` : l'objet vient d'être créé par l'utilisateur lui-même. */
 const marquer = async (deps: DepsChat, id: string, utilisateur: string, note?: NoteModification): Promise<Result<unknown, ErreurCommande>> => {
@@ -108,7 +108,7 @@ const confirmerCollecte = async (deps: DepsChat, utilisateur: string, conv: Conv
     : { ...q, statut: 'executee', synthese: syntheseCollecte(fait.bilan.lignes), resultat: resultatCollecte(fait.bilan.lignes), collecte: q.collecte === null ? null : { ...q.collecte, comptes: { ...fait.bilan.comptes } }, erreur: null }))
   if (!r.ok) return r
   const finale = trouver(r.valeur, p.id)
-  return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
+  return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale, deps.horloge.maintenant()))
 }
 
 /** Commandes des compléments d'un objet, dans l'ordre du code : `non_tentee` quand la création ou un complément précédent a échoué. */
@@ -156,9 +156,9 @@ const prealablesNonTentes = (p: Proposition): BilanEtape[] => p.prealables.map((
  * Premier refus de rôle parmi les commandes à venir, **avant** toute écriture (journalisé comme tout refus) ; `undefined` si tout est permis.
  * Les commandes refont le contrôle à l'exécution : celui-ci évite seulement d'écrire un préalable qu'une étape ferait échouer.
  */
-const premierRefus = (deps: DepsChat, actions: readonly Action[]): Action | undefined => actions.find((a) => !autoriser(deps, a).ok)
+export const premierRefus = (deps: DepsChat, actions: readonly Action[]): Action | undefined => actions.find((a) => !autoriser(deps, a).ok)
 
-const dejaFait = (p: Proposition): ErreurCommande => ({ code: 'etat_incompatible', id: p.id, statut: p.statut })
+export const dejaFait = (p: Proposition): ErreurCommande => ({ code: 'etat_incompatible', id: p.id, statut: p.statut })
 
 type Prise = { readonly conversation: Conversation; readonly proposition: Proposition; readonly utilisateur: string; readonly id: ConvId }
 
@@ -168,7 +168,7 @@ type Prise = { readonly conversation: Conversation; readonly proposition: Propos
  * `confirmerModification` : `genre` dit ce que la proposition doit être, sinon `proposition_incoherente`.
  */
 export const prendreProposition = async (
-  deps: DepsChat, utilisateur: string, entree: { conversation: string; proposition: string; jeton: string }, genre: 'creation' | 'modification',
+  deps: DepsChat, utilisateur: string, entree: { conversation: string; proposition: string; jeton: string }, genre: GenreProposition,
 ): Promise<Result<Prise, ErreurCommande>> => {
   const id = ConvId.safeParse(entree.conversation)
   if (!id.success) return err(validation('conversation', 'id_invalide'))
@@ -177,7 +177,7 @@ export const prendreProposition = async (
   const r1 = await majConversation(deps, utilisateur, id.data, (c) => {
     const p = trouver(c, entree.proposition)
     if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
-    if ((p.modification !== null) !== (genre === 'modification')) return err(validation('proposition', 'proposition_incoherente'))
+    if (genreDe(p) !== genre) return err(validation('proposition', 'proposition_incoherente'))
     if (p.statut !== 'en_attente') return err(dejaFait(p))
     if (Date.parse(p.expireLe) <= Date.parse(deps.horloge.maintenant())) {
       refus = dejaFait({ ...p, statut: 'expiree' })
@@ -194,9 +194,11 @@ export const prendreProposition = async (
 }
 
 /** Journal d'exploitation d'une confirmation : des faits, jamais un texte ni une valeur (RG-ASS, sécurité). */
-export const journaliserConfirmation = (deps: DepsChat, canal: 'bouton' | 'saisie', statut: string, etapes: number, prealables = 0): void => {
+export const journaliserConfirmation = (
+  deps: DepsChat, canal: 'bouton' | 'saisie', statut: string, etapes: number, prealables = 0, comptes: Readonly<Record<string, number>> = {},
+): void => {
   try {
-    deps.diagnostic?.({ evenement: 'chat_confirmation', canal, statut, etapes, prealables })
+    deps.diagnostic?.({ evenement: 'chat_confirmation', canal, statut, etapes, prealables, ...comptes })
   } catch {
     // Le diagnostic ne coupe jamais une confirmation.
   }
@@ -239,7 +241,7 @@ export const confirmerProposition =
       if (!r3.ok) return r3
       journaliserConfirmation(deps, entree.canal ?? 'bouton', 'echec', 0, prealablesFaits.bilan.length)
       const ratee = trouver(r3.valeur, p.id)
-      return ratee === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(ratee))
+      return ratee === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(ratee, deps.horloge.maintenant()))
     }
     const faitCreation = await executer(deps, casTraces, repereSaisie(id, p.id), utilisateur, prise.valeur.conversation, p)
     const complementsFaits = await executerComplements(deps, casTraces, repereSaisie(id, p.id), p, faitCreation.resultat, faitCreation.erreur)
@@ -256,7 +258,7 @@ export const confirmerProposition =
     if (!r2.ok) return r2
     const finale = trouver(r2.valeur, p.id)
     journaliserConfirmation(deps, entree.canal ?? 'bouton', fait.erreur === null ? 'executee' : 'echec', fait.resultat.length + complementsFaits.bilan.length, prealablesFaits.bilan.length)
-    return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
+    return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale, deps.horloge.maintenant()))
   }
 
 /**
@@ -307,7 +309,7 @@ export const confirmerModification =
     if (!r2.ok) return r2
     const finale = trouver(r2.valeur, p.id)
     journaliserConfirmation(deps, entree.canal ?? 'bouton', erreur === null ? 'executee' : 'echec', bilan.length - nbPrealables, nbPrealables)
-    return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
+    return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale, deps.horloge.maintenant()))
   }
 
 /** Annule une proposition en attente (rien n'a été écrit). */
@@ -325,7 +327,7 @@ export const annulerProposition =
     })
     if (!r.ok) return r
     const p = trouver(r.valeur, entree.proposition)
-    return p === undefined ? err({ code: 'objet_introuvable', id: entree.proposition }) : ok(vueProposition(p))
+    return p === undefined ? err({ code: 'objet_introuvable', id: entree.proposition }) : ok(vueProposition(p, deps.horloge.maintenant()))
   }
 
 /**
@@ -351,6 +353,7 @@ export const modifierProposition =
     if (courante.collecte !== null) return err(validation('proposition', 'collecte_non_modifiable'))
     if (courante.modification !== null) return err(validation('proposition', 'modification_non_modifiable'))
     if (courante.creation !== null) return err(validation('proposition', 'creation_non_modifiable'))
+    if (courante.masse !== null) return err(validation('proposition', 'masse_non_modifiable'))
     const objets: ObjetPropose[] = []
     for (const o of courante.objets) {
       let champs: Record<string, unknown> = { ...o.champs }
@@ -370,5 +373,5 @@ export const modifierProposition =
       if (p?.statut === 'en_attente' && egal(p.jeton, entree.jeton)) return ok(remplacer(c, nouvelle.proposition))
       return err(p === undefined ? { code: 'objet_introuvable', id: courante.id } : dejaFait(p))
     })
-    return ecrit.ok ? ok(vueProposition(nouvelle.proposition)) : ecrit
+    return ecrit.ok ? ok(vueProposition(nouvelle.proposition, deps.horloge.maintenant())) : ecrit
   }

@@ -70,12 +70,12 @@ describe('tracerSaisie (RG-TRC-02, F03)', () => {
 
 describe('vue d\'une modification proposée', () => {
   it('ne rend ni l\'empreinte ni les changements normalisés ; non modifiable ; jeton tant qu\'en attente', () => {
-    const v = vueProposition(propositionModif)
+    const v = vueProposition(propositionModif, '2026-12-01T10:00:00.000Z')
     expect(v.modifiable).toBe(false)
     expect(v.jeton).toBe(JETON)
     expect(v.modification).toEqual({ cible: 'INI-011', type: 'initiative', titre: 'Observabilité de la plateforme', lignes: modification.lignes.map((l) => ({ ...l, note: null, appui: null })), alertes: [], infos: [], bilan: [], source: null })
     expect(JSON.stringify(v)).not.toContain('empreinte')
-    expect(vueProposition({ ...propositionModif, statut: 'executee' }).jeton).toBeNull()
+    expect(vueProposition({ ...propositionModif, statut: 'executee' }, '2026-12-01T10:00:00.000Z').jeton).toBeNull()
   })
 })
 

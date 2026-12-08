@@ -150,6 +150,76 @@ export type ObjetSynthese = {
   defauts: readonly { nom: string; valeur: string }[]
   avertissements: readonly { code: string; detail?: string }[]
 }
+// --- Mise à jour en masse par segment (UX-E13-L4) : miroir de `MasseVue` côté serveur ---------------------------------------
+
+/** Règle de la consigne : une valeur fixe, un pourcentage (montant, run, sous-enveloppes), ou un décalage en trimestres. Calculée par le serveur, jamais par le front. */
+export type RegleMasseApi =
+  | { genre: 'valeur' }
+  | { genre: 'pourcentage'; pct: number; nature: 'capex' | 'opex' | 'toutes' | null }
+  | { genre: 'decalage'; trimestres: number }
+
+/** Valeur normalisée d'une consigne : code, nombre, euros, trimestre `AAAA-Tn`, liste, sous-enveloppes ou run. Sa mise en forme suit `ValeurSaisie`. */
+export type ValeurNormaliseeApi = string | number | boolean | null | readonly string[] | Readonly<Record<string, unknown>> | readonly Readonly<Record<string, unknown>>[]
+
+/** Un champ de la consigne ; `valeur` est nulle pour une règle (et pour effacer le champ). */
+export type ConsigneChampApi = { champ: string; regle: RegleMasseApi; valeur: ValeurNormaliseeApi }
+
+/** Le segment tel que le serveur l'a résolu : d'où il vient (page, filtre, liste), le type, le statut et les filtres (codes). */
+export type SegmentMasseApi = { origine: 'page' | 'filtre' | 'liste'; type: string; statut: string | null; filtres: Readonly<Record<string, string>> }
+
+/** D'où vient la masse. L4 ne rend que le genre `segment` ; L5 ajoutera `source`. */
+export type OrigineMasseApi = { genre: 'segment'; segment: SegmentMasseApi; consigne: readonly ConsigneChampApi[] }
+
+export type RaisonLigneMasseApi =
+  | 'non_autorise' | 'pas_sur_cet_objet' | 'statut_final' | 'etat_incompatible' | 'exercice_clos' | 'champ_non_modifiable' | 'transition_interdite'
+  | 'regle_inapplicable' | 'valeur_refusee' | 'valeur_illisible'
+export type MotifInchangeApi = 'deja_a_cette_valeur' | 'sans_valeur'
+
+/** Ce que devient une ligne à la confirmation ; nul à l'aperçu. */
+export type BilanLigneMasseApi = { statut: 'appliquee' | 'inchangee' | 'conflit' | 'echec' | 'non_tentee'; etapes: readonly BilanEtapeApi[]; erreur: { code: string; chemin?: string; detail?: string } | null }
+
+/** Une ligne de la masse, sans l'empreinte ni les valeurs cibles (qui restent au serveur). `rang` : nul pour un segment. */
+export type LigneMasseApi = {
+  cible: string
+  rang: number | null
+  titre: string
+  issue: 'modifiee' | 'inchangee' | 'refusee'
+  raison: RaisonLigneMasseApi | null
+  motif: MotifInchangeApi | null
+  champ: string | null
+  valeurs: readonly { champ: string; avant: ValeurAfficheeApi; apres: ValeurAfficheeApi }[]
+  bilan: BilanLigneMasseApi | null
+}
+
+export type ComptesMasseApi = { lignes: number; modifiees: number; inchangees: number; refusees: number }
+export type BilanMasseApi = { appliquees: number; inchangees: number; conflits: number; echecs: number; nonTentees: number; refusees: number; /** Servi : conflits + échecs + non tentées ; le client ne somme pas. */ nonAppliquees: number }
+
+/** Classe d'une ligne pour le filtre : celle que l'écran montre (échec ou conflit, refusée, non tentée, modifiée, inchangée). */
+export type ClasseLigneMasseApi = 'echec' | 'refusee' | 'non_tentee' | 'modifiee' | 'inchangee'
+export type EffectifsMasseApi = Readonly<Record<ClasseLigneMasseApi | 'toutes', number>>
+
+/** Masse telle que le front la lit : première page de lignes (100, dans l'ordre servi), nombre de pages, effectifs par classe. */
+export type MasseVueApi = {
+  origine: OrigineMasseApi
+  comptes: ComptesMasseApi
+  alertes: readonly SignalSaisieApi[]
+  infos: readonly SignalSaisieApi[]
+  traitees: number
+  bilan: BilanMasseApi | null
+  /** L'arrêt a été demandé (`arreterMasse`) : l'application s'arrête à la fin du paquet en cours. */
+  arretDemande: boolean
+  /** Gestes servis : `arreter` permis seulement quand la proposition est `en_cours` et que l'arrêt n'est pas déjà demandé ; `reprendre` quand le serveur accepterait « Reprendre » (interrompue ou arrêtée reprenable, ou orpheline). Le front ne les déduit pas. */
+  gestes: { arreter: boolean; reprendre: boolean }
+  lignes: readonly LigneMasseApi[]
+  pages: number
+  effectifs: EffectifsMasseApi
+  /** Servi : `resume` au-delà de 20 lignes (tableau replié sous « Voir le détail »), sinon `complet`. Le front ne décide pas. */
+  affichage: 'resume' | 'complet'
+}
+
+/** Une page de lignes (`GET /chat/conversations/:id/propositions/:proposition/lignes?page=&issue=`). `total` : lignes du filtre ; `pages` : 1 au moins. */
+export type PageLignesMasseApi = { page: number; pages: number; total: number; lignes: readonly LigneMasseApi[] }
+
 export type PropositionVueApi = {
   id: string
   creeLe: string
@@ -168,6 +238,8 @@ export type PropositionVueApi = {
   modification: ModificationVueApi | null
   /** Carte de création alignée sur la modification (UX-E13-L2) ; nulle pour une collecte, une modification et une création d'avant (alors `synthese` et `modifiable`). */
   creation: CreationVueApi | null
+  /** Mise à jour en masse par segment (UX-E13-L4) ; nulle pour une création, une collecte et une modification. Jamais modifiable à la main. */
+  masse: MasseVueApi | null
   /** Écritures faites avant les commandes de la saisie, dites sur la carte. */
   prealables: readonly PrealableApi[]
 }
@@ -197,7 +269,8 @@ export type EvenementFlux =
   | { type: 'correspondance'; correspondance: string }
   | { type: 'action'; code: 'ouvrir_qualification'; objet: string }
   | { type: 'fin'; degrade: boolean }
-  | { type: 'erreur'; code: string }
+  /** `parametres` : les nombres ou textes que le message de l'erreur cite (ex. `segment_trop_grand { nombre, plafond }`), servis par le serveur. */
+  | { type: 'erreur'; code: string; parametres?: Readonly<Record<string, string | number>> }
 
 const estChaine = (v: unknown): v is string => typeof v === 'string'
 
@@ -219,6 +292,13 @@ const lireGroupes = (brut: unknown): GroupeChoixApi[] =>
     const { libelle, choix } = g as Record<string, unknown>
     return estChaine(libelle) && Array.isArray(choix) ? [{ libelle, choix: choix.filter(estChaine) }] : []
   })
+
+/** Paramètres d'une erreur du flux : seuls les textes et les nombres finis sont gardés ; une autre forme est ignorée. */
+const lireParametres = (brut: unknown): Record<string, string | number> | undefined => {
+  if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return undefined
+  const gardes = Object.entries(brut).filter((e): e is [string, string | number] => estChaine(e[1]) || (typeof e[1] === 'number' && Number.isFinite(e[1])))
+  return gardes.length === 0 ? undefined : Object.fromEntries(gardes)
+}
 
 /** Valide un événement lu dans le flux : une forme inattendue est ignorée, jamais interprétée. */
 export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
@@ -247,8 +327,11 @@ export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
       return estChaine(e['correspondance']) ? { type: 'correspondance', correspondance: e['correspondance'] } : undefined
     case 'fin':
       return { type: 'fin', degrade: e['degrade'] === true }
-    case 'erreur':
-      return estChaine(e['code']) ? { type: 'erreur', code: e['code'] } : undefined
+    case 'erreur': {
+      if (!estChaine(e['code'])) return undefined
+      const parametres = lireParametres(e['parametres'])
+      return { type: 'erreur', code: e['code'], ...(parametres === undefined ? {} : { parametres }) }
+    }
     default:
       return undefined
   }

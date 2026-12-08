@@ -91,7 +91,8 @@ export type EvenementChat =
   /** Un geste proposé par le code (UX-E13-L3) : `ouvrir_qualification` sur l'initiative `objet`. */
   | { readonly type: 'action'; readonly code: CodeActionChat; readonly objet: string }
   | { readonly type: 'fin'; readonly degrade: boolean }
-  | { readonly type: 'erreur'; readonly code: string }
+  /** `parametres` : paramètres du texte de l'erreur (ex. `segment_trop_grand { nombre, plafond }`), absents le plus souvent. */
+  | { readonly type: 'erreur'; readonly code: string; readonly parametres?: Readonly<Record<string, string | number>> }
 export type Emetteur = (evenement: EvenementChat) => void
 
 /** Journal d'exploitation d'une réponse de correspondance : des faits, jamais le brut, le code ni le libellé (sécurité). */
@@ -111,11 +112,15 @@ const reponseTapeeDe = async (deps: DepsChat, utilisateur: { id: string; roles: 
   return reponseTapee(texte, conversation, (_champ, code) => liste.find((v) => v.code === code)?.libelle ?? libelleValeur(code))
 }
 
+/** Genre d'une proposition (la collecte et la création alignée suivent la création, comme avant L4). */
+export type GenreProposition = 'creation' | 'modification' | 'masse'
+export const genreDe = (p: Pick<Proposition, 'modification' | 'masse'>): GenreProposition => (p.masse !== null ? 'masse' : p.modification !== null ? 'modification' : 'creation')
+
 /**
  * Confirmation d'une proposition en attente par le **code** (le « oui » tapé, `estAcquiescement`) : le modèle n'est pas appelé. La
  * composition fournit la confirmation de la création ou de la modification, selon le genre de la proposition.
  */
-export type ConfirmerEnAttente = (entree: { conversation: string; proposition: string; jeton: string; genre: 'creation' | 'modification' }) => Promise<Result<{ readonly statut: Proposition['statut'] }, ErreurCommande>>
+export type ConfirmerEnAttente = (entree: { conversation: string; proposition: string; jeton: string; genre: GenreProposition }) => Promise<Result<{ readonly statut: Proposition['statut'] }, ErreurCommande>>
 
 /** Ressources d'un tour : registre d'outils de lecture, outils propres au chat (`extras`) et confirmation par le « oui » tapé. */
 export type RessourcesChat = {
@@ -224,7 +229,7 @@ const confirmerParLeCode = async (
 ): Promise<{ degrade: boolean }> => {
   dire({ type: 'debut', conversation: conv.id })
   try {
-    const r = await confirmer({ conversation: conv.id, proposition: p.id, jeton: p.jeton, genre: p.modification === null ? 'creation' : 'modification' })
+    const r = await confirmer({ conversation: conv.id, proposition: p.id, jeton: p.jeton, genre: genreDe(p) })
     if (r.ok) {
       const date = deps.horloge.maintenant()
       await majConversation(deps, utilisateur.id, conv.id, (c) => ok({ ...c, messages: [...c.messages, { role: 'assistant', date, texte: '', appels: [], blocs: [{ type: 'resultat', proposition: p.id }], coupee: false }] }))
@@ -342,6 +347,7 @@ const mener = async (
           // Le diagnostic ne coupe jamais un tour.
         }
         dire({ type: 'outil', nom: appel.nom, statut })
+        if (sortie.erreurClient !== undefined) dire({ type: 'erreur', code: sortie.erreurClient.code, parametres: sortie.erreurClient.parametres })
         for (const b of sortie.blocs ?? []) blocs.push(b)
         if (sortie.transformer !== undefined) transformations.push(sortie.transformer)
         if (sortie.arreter === true) arreter = true

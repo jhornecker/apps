@@ -26,16 +26,16 @@ describe('limites de L2', () => {
 
 describe('vue d\'une création proposée', () => {
   it('rend la carte sans les compléments, les préalables, ni les objets bruts ; non modifiable ; jeton tant qu\'en attente', () => {
-    const v = vueProposition(creation)
+    const v = vueProposition(creation, '2026-12-01T10:00:00.000Z')
     expect(v.modifiable).toBe(false)
     expect(v.jeton).toBe(JETON)
     expect(v.creation).toEqual({ objets: [carte], bilan: [] })
     expect(v.prealables).toHaveLength(1)
     expect(JSON.stringify(v)).not.toContain('complements')
-    expect(vueProposition({ ...creation, statut: 'executee' }).jeton).toBeNull()
+    expect(vueProposition({ ...creation, statut: 'executee' }, '2026-12-01T10:00:00.000Z').jeton).toBeNull()
   })
   it('une création d\'avant L2 (sans carte) reste modifiable', () => {
-    const v = vueProposition(Proposition.parse(brute))
+    const v = vueProposition(Proposition.parse(brute), '2026-12-01T10:00:00.000Z')
     expect(v).toMatchObject({ modifiable: true, creation: null, prealables: [] })
   })
   it('lireConversation rend les correspondances et les propositions avec création', async () => {

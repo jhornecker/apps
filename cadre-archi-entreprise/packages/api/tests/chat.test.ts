@@ -230,7 +230,7 @@ describe('réponse à une question de correspondance (UX-E13-L2, contrat)', () =
       correspondances: [{ id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', objet: { type: 'initiative', id: null, titre: null }, proche: null, existantes: [{ code: 'finance', nombre: 4 }], creation: { possible: false, raison: 'non_autorise', code: null, libelle: null }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: '2026-12-08T10:00:00.000Z' }],
       propositions: [{
         id: 'PRO-1', jeton: 'a'.repeat(48), creeLe: '2026-12-08T10:00:00.000Z', expireLe: '2099-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false,
-        objets: [{ cle: 'o1', type: 'nc', champs: { titre: 'T' }, liens: [], fichiers: [] }], synthese: [], resultat: [], erreur: null, collecte: null, modification: null,
+        objets: [{ cle: 'o1', type: 'nc', champs: { titre: 'T' }, liens: [], fichiers: [] }], synthese: [], resultat: [], erreur: null, collecte: null, modification: null, masse: null,
         creation: { objets: [carte], complements: [{ cle: 'o1', changements: [{ champ: 'priorite', valeur: 'p1' }] }], bilan: [] },
         prealables: [{ genre: 'creer_portefeuille', code: 'digital', libelle: 'Digital', correspondance: 'COR-1' }],
       }],

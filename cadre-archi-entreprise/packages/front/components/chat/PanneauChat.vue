@@ -12,7 +12,7 @@ import { estRaccourciOuverture } from '~/utils/chat'
  * clavier (bouton, Ctrl/Cmd+J), état ouvert ou réduit mémorisé. Il connaît la page affichée (bandeau « Contexte utilisé »). Échap réduit
  * et rend le focus au bouton. Le fil (`FilChat`) est un `role="log"` annoncé poliment ; à 390 px le panneau prend tout l'écran.
  */
-const { t } = useI18n()
+const { t, n } = useI18n()
 const chat = useChat()
 const brouillon = chat.brouillon
 const saisie = ref<{ focus: () => void } | null>(null)
@@ -27,6 +27,8 @@ const titre = computed(() => {
 })
 const { aRole } = useSession()
 const peutDeposer = computed(() => aRole('architecte', 'decideur', 'porteur'))
+/** Le message de l'erreur du flux cite des nombres du serveur (« 340 lignes, au-delà de 300 ») : mis en forme par `Intl`, jamais recalculés. */
+const parametresErreur = computed(() => Object.fromEntries(Object.entries(chat.parametresErreur.value).map(([k, v]) => [k, typeof v === 'number' ? n(v, 'entier') : v])))
 const refusDepot = (noms: string[]): void => {
   chat.erreur.value = noms.length > 0 ? 'format' : null
 }
@@ -113,7 +115,7 @@ onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche
         role="alert"
       >
         <strong>{{ t('chat.erreur_titre') }}</strong>
-        {{ t(cleErreurChat(chat.erreur.value)) }}
+        {{ t(cleErreurChat(chat.erreur.value), parametresErreur) }}
       </p>
       <div
         v-if="nonConfigure"

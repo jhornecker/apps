@@ -472,6 +472,7 @@ export const creationContexte: PropositionVueApi = {
   "erreur": null,
   "collecte": null,
   "modifiable": false,
+  "masse": null,
   "jeton": "111111111111111111111111111111111111111111111111",
   "prealables": [],
   "creation": {
@@ -591,6 +592,7 @@ export const creationDoublon: PropositionVueApi = {
   "erreur": null,
   "collecte": null,
   "modifiable": false,
+  "masse": null,
   "jeton": "222222222222222222222222222222222222222222222222",
   "prealables": [],
   "creation": {
@@ -710,6 +712,7 @@ export const creationComplement: PropositionVueApi = {
   "erreur": null,
   "collecte": null,
   "modifiable": false,
+  "masse": null,
   "jeton": "333333333333333333333333333333333333333333333333",
   "prealables": [],
   "creation": {
@@ -848,6 +851,7 @@ export const creationPrealable: PropositionVueApi = {
   "erreur": null,
   "collecte": null,
   "modifiable": false,
+  "masse": null,
   "jeton": "444444444444444444444444444444444444444444444444",
   "prealables": [
     {
@@ -975,6 +979,7 @@ export const creationExecutee: PropositionVueApi = {
   "erreur": null,
   "collecte": null,
   "modifiable": false,
+  "masse": null,
   "jeton": null,
   "prealables": [
     {
@@ -1111,6 +1116,7 @@ export const creationEchecPartiel: PropositionVueApi = {
   },
   "collecte": null,
   "modifiable": false,
+  "masse": null,
   "jeton": null,
   "prealables": [],
   "creation": {
@@ -1256,6 +1262,7 @@ export const creationExpiree: PropositionVueApi = {
   "erreur": null,
   "collecte": null,
   "modifiable": false,
+  "masse": null,
   "jeton": null,
   "prealables": [],
   "creation": {
@@ -1375,6 +1382,7 @@ export const creationChoix: PropositionVueApi = {
   "erreur": null,
   "collecte": null,
   "modifiable": false,
+  "masse": null,
   "jeton": "999999999999999999999999999999999999999999999999",
   "prealables": [],
   "creation": {
@@ -1506,6 +1514,7 @@ export const modificationPrealable: PropositionVueApi = {
   "erreur": null,
   "collecte": null,
   "modifiable": false,
+  "masse": null,
   "jeton": "888888888888888888888888888888888888888888888888",
   "prealables": [
     {
@@ -1644,6 +1653,7 @@ export const conversationCreation: ConversationVueApi = {
       "erreur": null,
       "collecte": null,
       "modifiable": false,
+      "masse": null,
       "jeton": null,
       "prealables": [
         {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CATALOGUE_SAISIE, champSaisie, champsRemplissables, CHAMPS_HORS_SOURCE, CHAMPS_VALEUR_QUALIFICATION, CHAMPS_CAPACITE, CHAMPS_MODIFIABLES, codeDepuisLibelle, COMMANDE_CREATION_PARAMETRE, COMMANDES_PREALABLES, COMMANDES_SAISIE, COMPLEMENTS_CREATION, ChampSaisie, CodeParametre,
+  AMBIGUITES_SAISIE, CATALOGUE_SAISIE, champMassable, CHAMPS_GENERIQUES, CHAMPS_HORS_MASSE, champSaisie, champsRemplissables, CHAMPS_HORS_SOURCE, CHAMPS_VALEUR_QUALIFICATION, CHAMPS_CAPACITE, CHAMPS_MODIFIABLES, codeDepuisLibelle, COMMANDE_CREATION_PARAMETRE, COMMANDES_PREALABLES, COMMANDES_SAISIE, COMPLEMENTS_CREATION, ChampSaisie, CodeParametre,
   familleListe, ORDRE_COMMANDES, TYPES_SAISIE,
 } from '../src/index.ts'
 
@@ -104,5 +104,38 @@ describe('champs remplissables depuis une source (UX-E13-L3, A2)', () => {
   })
   it('la Qualification n\'est une source que pour l\'initiative', () => {
     for (const type of TYPES_SAISIE.filter((t) => t !== 'initiative')) expect(champsRemplissables(type, 'qualification')).toEqual([])
+  })
+})
+
+describe('masse par segment (UX-E13-L4)', () => {
+  const champDe = (type: Parameters<typeof champSaisie>[0], nom: string) => {
+    const c = champSaisie(type, nom)
+    if (c === undefined) throw new Error(nom)
+    return c
+  }
+  it('le titre n\'est jamais modifié en masse ; tout le reste du catalogue l\'est, au moins par valeur', () => {
+    expect(CHAMPS_HORS_MASSE).toEqual(['titre'])
+    for (const type of TYPES_SAISIE.filter((t) => t !== 'lot')) {
+      for (const c of CATALOGUE_SAISIE[type]) {
+        const genres = champMassable(c)
+        if (c.champ === 'titre') expect(genres, `${type}.${c.champ}`).toEqual([])
+        else expect(genres, `${type}.${c.champ}`).toContain('valeur')
+      }
+    }
+  })
+  it('sous-enveloppes : valeur et pourcentage ; run : valeur et pourcentage ; démarrage : valeur et décalage ; priorité : valeur seule', () => {
+    expect(champMassable(champDe('initiative', 'sousEnveloppes'))).toEqual(['valeur', 'pourcentage'])
+    expect(champMassable(champDe('initiative', 'run'))).toEqual(['valeur', 'pourcentage'])
+    expect(champMassable(champDe('initiative', 'demarrage'))).toEqual(['valeur', 'decalage'])
+    expect(champMassable(champDe('initiative', 'priorite'))).toEqual(['valeur'])
+  })
+  it('CHAMPS_GENERIQUES ne cite que des ambiguïtés connues, et jamais un champ du catalogue', () => {
+    for (const [type, champs] of Object.entries(CHAMPS_GENERIQUES)) {
+      for (const [nom, ambiguite] of Object.entries(champs)) {
+        expect(AMBIGUITES_SAISIE).toContain(ambiguite)
+        expect(CATALOGUE_SAISIE[type as keyof typeof CATALOGUE_SAISIE].some((c) => c.champ === nom), `${type}.${nom}`).toBe(false)
+      }
+    }
+    expect(CHAMPS_GENERIQUES.initiative).toEqual({ budget: 'perimetre_budget' })
   })
 })

@@ -249,6 +249,7 @@ export const apercu: PropositionVueApi = {
     }
   },
   "modifiable": false,
+  "masse": null,
   "jeton": "000000000000000000000000000000000000000000000001",
   "prealables": [],
   "creation": null,
@@ -512,6 +513,7 @@ export const appliquee: PropositionVueApi = {
     }
   },
   "modifiable": false,
+  "masse": null,
   "jeton": null,
   "prealables": [],
   "creation": null,

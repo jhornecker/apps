@@ -1,5 +1,5 @@
-import { composerUseCases, ContextePageEntree, LIMITES_CHAT, ReponseCorrespondance, type ConversationVue, type EvenementChat } from '@cadre/application'
-import { assainirChampsJournal, BlocChat, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, Instant, ModificationProposee, PropositionBase, ResumeConversation, ok } from '@cadre/domaine'
+import { composerUseCases, ContextePageEntree, EntreeLignesMasse, LIMITES_CHAT, ReponseCorrespondance, type ConversationVue, type EvenementChat } from '@cadre/application'
+import { assainirChampsJournal, BilanMasse, BlocChat, ComptesMasse, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, Instant, LigneMasse, ModificationProposee, OrigineMasse, PropositionBase, ResumeConversation, SignalSaisie, ok } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
@@ -15,11 +15,33 @@ const strict = z.strictObject
  * Proposition rendue au front : ni jeton (sauf en attente), ni objets bruts, ni empreinte, ni changements normalisés d'une modification,
  * ni compléments normalisés d'une création (UX-E13-L2).
  */
-const SortieProposition = PropositionBase.omit({ jeton: true, objets: true, modification: true, creation: true }).extend({
+const LigneMasseSortie = LigneMasse.omit({ empreinte: true, cibles: true })
+
+/** Masse rendue au client (UX-E13-L4) : la première page de lignes dans l'ordre servi, les pages, les effectifs par classe ; ni empreinte ni valeurs cibles. */
+const SortieMasse = z.strictObject({
+  origine: OrigineMasse,
+  comptes: ComptesMasse,
+  alertes: z.array(SignalSaisie),
+  infos: z.array(SignalSaisie),
+  traitees: z.number().int(),
+  bilan: BilanMasse.nullable(),
+  arretDemande: z.boolean(),
+  gestes: z.strictObject({ arreter: z.boolean(), reprendre: z.boolean() }),
+  lignes: z.array(LigneMasseSortie),
+  pages: z.number().int().min(1),
+  effectifs: z.strictObject({ toutes: z.number().int(), echec: z.number().int(), refusee: z.number().int(), non_tentee: z.number().int(), modifiee: z.number().int(), inchangee: z.number().int() }),
+  affichage: z.enum(['resume', 'complet']),
+})
+
+/** Une page de lignes d'une masse (`GET /chat/conversations/:id/propositions/:proposition/lignes`). */
+const SortiePageLignesMasse = z.strictObject({ page: z.number().int().min(1), pages: z.number().int().min(1), total: z.number().int().min(0), lignes: z.array(LigneMasseSortie) })
+
+const SortieProposition = PropositionBase.omit({ jeton: true, objets: true, modification: true, creation: true, masse: true }).extend({
   jeton: z.string().nullable(),
   modifiable: z.boolean(),
   modification: ModificationProposee.omit({ empreinte: true, changements: true }).nullable(),
   creation: CreationProposee.omit({ complements: true }).nullable(),
+  masse: SortieMasse.nullable(),
 })
 
 const SortieConversation = z.object({
@@ -57,6 +79,7 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
   lecture(serveur, deps, '/chat/etat', strict({}), SortieEtat, (c) => c.lireEtatChat())
   lecture(serveur, deps, '/chat/conversations', strict({}), z.array(ResumeConversation), (c) => c.listerConversations())
   lecture(serveur, deps, '/chat/conversations/:id', strict({ id: ConvId }), SortieConversation, (c, e) => c.lireConversation(e))
+  lecture(serveur, deps, '/chat/conversations/:id/propositions/:proposition/lignes', EntreeLignesMasse, SortiePageLignesMasse, (c, e) => c.lireLignesMasse(e))
   commande(
     serveur, deps, 'creerConversation', strict({}),
     z.object({ id: ConvId, titre: z.string(), creeLe: Instant, modifieLe: Instant }),
@@ -88,6 +111,19 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
   commande(
     serveur, deps, 'confirmerModification', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
     (c, e) => c.confirmerModification(e), { config: limiteStricte(30, 60_000) },
+  )
+  // Mise à jour en masse (UX-E13-L4) : seul ce clic, ou le « oui » tapé reconnu par le code, écrit ; « Reprendre » rejoue les lignes non tentées.
+  commande(
+    serveur, deps, 'confirmerMasse', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
+    (c, e) => c.confirmerMasse(e), { config: limiteStricte(10, 60_000) },
+  )
+  commande(
+    serveur, deps, 'reprendreMasse', strict({ conversation: ConvId, proposition: z.string().max(10) }), SortieProposition,
+    (c, e) => c.reprendreMasse(e), { config: limiteStricte(10, 60_000) },
+  )
+  commande(
+    serveur, deps, 'arreterMasse', strict({ conversation: ConvId, proposition: z.string().max(10) }), SortieProposition,
+    (c, e) => c.arreterMasse(e), { config: limiteStricte(10, 60_000) },
   )
   commande(serveur, deps, 'annulerProposition', strict({ conversation: ConvId, proposition: z.string().max(10) }), SortieProposition, (c, e) => c.annulerProposition(e))
   commande(

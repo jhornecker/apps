@@ -16,6 +16,8 @@ export type EntreeQuestion = {
   readonly objet: CorrespondanceValeur['objet']
   /** Les valeurs de la liste : paramétrage, énumération du domaine ou statuts atteignables, dans leur ordre. */
   readonly candidats: readonly CandidatValeur[]
+  /** Lignes que la question concerne : 1 par défaut ; le nombre de lignes du segment pour une masse (UX-E13-L4 : une question pour toutes). */
+  readonly occurrences?: number | undefined
 }
 
 /** Comptes par code (initiatives **visibles** par portefeuille ou origine) : une seule lecture ; `null` pour une liste fixe et pour un type autre qu'initiative. */
@@ -59,7 +61,7 @@ export const questionCorrespondance = async (ctx: ContexteOutilChat, e: EntreeQu
   const c = nouvelleCorrespondance({
     type: e.type, champ: e.champ, brut, famille: e.famille, parametre: e.parametre, objet: e.objet, proche,
     existantes: ordonnerValeurs(e.candidats, proche, e.famille).map((code) => ({ code, nombre: nombres === null ? null : (nombres.get(code) ?? 0) })), creation,
-  }, ctx.conversation, ctx.deps.horloge.maintenant())
+  }, ctx.conversation, ctx.deps.horloge.maintenant(), e.occurrences ?? 1)
   if (!CorrespondanceValeur.safeParse(c).success) return refus('correspondance_invalide')
   return {
     contenu: JSON.stringify({

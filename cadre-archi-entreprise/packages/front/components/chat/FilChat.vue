@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CarteCreation from '~/components/chat/CarteCreation.vue'
+import CarteMasse from '~/components/chat/CarteMasse.vue'
 import CarteCorrespondance from '~/components/chat/CarteCorrespondance.vue'
 import CarteModification from '~/components/chat/CarteModification.vue'
 import ResultatSaisie from '~/components/chat/ResultatSaisie.vue'
@@ -9,7 +10,7 @@ import { lienFiche } from '~/utils/ids'
 import type { CorrespondanceVueApi, PropositionVueApi } from '~/utils/chat'
 
 /**
- * Le fil de la conversation : messages, cartes (question, synthèse d'une création, modification proposée, résultat d'une saisie), attente et
+ * Le fil de la conversation : messages, cartes (question, synthèse d'une création, modification proposée, mise à jour en masse, résultat d'une saisie), attente et
  * erreurs. `role="log"` annoncé poliment ; défile jusqu'au dernier ajout. Toute action passe par la session (`useChat`).
  */
 const props = defineProps<{ nonConfigure: boolean }>()
@@ -111,6 +112,16 @@ defineExpose({ journal })
                 <ResultatSaisie
                   v-if="b.type === 'resultat'"
                   :proposition="p"
+                />
+                <CarteMasse
+                  v-else-if="p.masse !== null"
+                  :proposition="p"
+                  :conversation="chat.courante.value?.id ?? ''"
+                  :occupe="chat.occupees.value.includes(p.id)"
+                  @confirmer="chat.confirmerMasse(p.id, p.jeton ?? '')"
+                  @reprendre="chat.reprendreMasse(p.id)"
+                  @arreter="chat.arreterMasse(p.id)"
+                  @corriger="emit('corriger')"
                 />
                 <CarteCreation
                   v-else-if="p.creation !== null"

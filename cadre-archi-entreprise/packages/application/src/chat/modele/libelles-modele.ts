@@ -114,4 +114,9 @@ export const AMBIGUITES: Readonly<Record<AmbiguiteSaisie, { readonly question: s
     question: 'Parle-t-on d\'une sous-enveloppe opex du projet (champ « sousEnveloppes ») ou du run annuel après livraison (champ « run ») ?',
     choix: [{ code: 'sousEnveloppes', libelle: 'opex du projet' }, { code: 'run', libelle: 'run annuel après livraison' }],
   },
+  // Masse (UX-E13-L4, RG-SEG-09) : « les budgets ». Le choix `toutes` est celui de la maquette (scénario 19) ; le LLD n'en nomme que trois.
+  perimetre_budget: {
+    question: 'Quel budget : sous-enveloppes capex, sous-enveloppes opex, ou run annuel ?',
+    choix: [{ code: 'capex', libelle: 'sous-enveloppes capex' }, { code: 'opex', libelle: 'sous-enveloppes opex' }, { code: 'run', libelle: 'run annuel' }, { code: 'toutes', libelle: 'tous les budgets' }],
+  },
 }

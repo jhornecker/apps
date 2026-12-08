@@ -19,9 +19,13 @@ export type OutilsChat = {
   pause?: (ms: number) => Promise<void>
 }
 
+/** Relecture d'une application en cours : toutes les 2 s, au plus 30 minutes (la durée de validité d'une proposition). */
+const INTERVALLE_MASSE_MS = 2000
+const PASSAGES_MASSE_MAX = 900
+
 const CODES_CONNUS = new Set([
   'plafond_atteint', 'connexion_perdue', 'erreur_interne', 'tour_en_cours', 'trop_de_messages', 'trop_de_conversations', 'vide', 'trop_long', 'non_autorise', 'non_authentifie',
-  'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai', 'conflit_modification', 'correspondance_invalide', 'creation_non_modifiable',
+  'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai', 'conflit_modification', 'correspondance_invalide', 'creation_non_modifiable', 'masse_interrompue', 'masse_arretee', 'segment_incertain', 'segment_trop_grand',
 ])
 
 /** Clé de traduction d'un code d'erreur du serveur ou du flux (`assistant_erreur_http_401` devient `assistant_erreur`). */
@@ -30,27 +34,43 @@ export const cleErreurChat = (code: string): string => {
   return `chat.erreur.${CODES_CONNUS.has(base) ? base : 'inconnue'}`
 }
 
+/** Code d'erreur d'un statut HTTP sans corps lisible : un délai dépassé ou un serveur arrêté se disent comme tels, jamais « erreur interne ». */
+const codeDeStatut = (statut: unknown): string => {
+  if (statut === 429) return 'trop_de_requetes'
+  if (statut === 504) return 'api_delai'
+  return statut === 502 || statut === 503 ? 'api_indisponible' : 'erreur_interne'
+}
+
+/** Délai dépassé côté navigateur (`TimeoutError`) : le nom est sur l'erreur ou sur sa cause. */
+const estDelaiDepasse = (e: unknown): boolean => {
+  const nom = (x: unknown): unknown => (typeof x === 'object' && x !== null ? (x as { name?: unknown }).name : undefined)
+  const cause = typeof e === 'object' && e !== null ? (e as { cause?: unknown }).cause : undefined
+  return nom(e) === 'TimeoutError' || nom(cause) === 'TimeoutError'
+}
+
 /** Code lisible d'une erreur de `$fetch` (corps JSON de l'API dans `data`) : la raison d'un fichier refusé, le détail d'une validation, sinon le code. */
 export const codeDeErreurFetch = (e: unknown): string => {
   const corps = (e as { data?: { erreur?: unknown } } | null)?.data?.erreur
-  if (typeof corps === 'string') return corps === 'trop_de_requetes' ? 'trop_de_requetes' : 'erreur_interne'
+  const statut = (e as { statusCode?: unknown; status?: unknown } | null)?.statusCode ?? (e as { status?: unknown } | null)?.status
+  if (typeof corps === 'string') return corps === 'trop_de_requetes' ? 'trop_de_requetes' : codeDeStatut(statut)
   const x = (corps ?? {}) as { code?: unknown; raison?: unknown; detail?: unknown }
   if (x.code === 'import_refuse' && typeof x.raison === 'string') return x.raison === 'trop_long' ? 'trop_long_fichier' : x.raison
   if (x.code === 'validation' && typeof x.detail === 'string') return x.detail
-  return typeof x.code === 'string' ? x.code : 'erreur_interne'
+  if (typeof x.code === 'string') return x.code
+  return estDelaiDepasse(e) ? 'api_delai' : codeDeStatut(statut)
 }
 
 /** Code lisible d'une réponse d'erreur de l'API (corps JSON `{ erreur: … }`) ; `erreur_interne` si le corps est illisible. */
 export const codeDeReponse = async (r: Response): Promise<string> => {
   try {
     const c = (await r.json()) as { erreur?: unknown }
-    if (typeof c.erreur === 'string') return c.erreur === 'trop_de_requetes' ? 'trop_de_requetes' : 'erreur_interne'
+    if (typeof c.erreur === 'string') return c.erreur === 'trop_de_requetes' ? 'trop_de_requetes' : codeDeStatut(r.status)
     const e = (c.erreur ?? {}) as { code?: unknown; detail?: unknown; statut?: unknown }
     if (e.code === 'etat_incompatible' && e.statut === 'tour_en_cours') return 'tour_en_cours'
     if (e.code === 'validation' && typeof e.detail === 'string') return e.detail
-    return typeof e.code === 'string' ? e.code : 'erreur_interne'
+    return typeof e.code === 'string' ? e.code : codeDeStatut(r.status)
   } catch {
-    return r.status === 429 ? 'trop_de_requetes' : 'erreur_interne'
+    return codeDeStatut(r.status)
   }
 }
 
@@ -70,6 +90,9 @@ export const creerSessionChat = (outils: OutilsChat) => {
   const enCours = ref(false)
   const outil = ref<string | null>(null)
   const erreur = ref<string | null>(null)
+  /** Paramètres du texte de l'erreur du flux (ex. `segment_trop_grand { nombre, plafond }`), tels que le serveur les rend : valables pour le code qu'ils accompagnent. */
+  const detailErreur = ref<{ code: string; parametres: Readonly<Record<string, string | number>> } | null>(null)
+  const parametresErreur = computed<Readonly<Record<string, string | number>>>(() => (detailErreur.value !== null && detailErreur.value.code === erreur.value ? detailErreur.value.parametres : {}))
   const degrade = ref(false)
   const chargement = ref(false)
   let controleur: AbortController | undefined
@@ -100,8 +123,23 @@ export const creerSessionChat = (outils: OutilsChat) => {
     if (p.modification !== null) return p.statut === 'executee' || (p.statut === 'echec' && p.modification.bilan.some((b) => b.statut === 'appliquee')) ? [p.modification.cible] : []
     return p.creation !== null ? p.resultat.map((r) => r.id) : []
   }
+  /**
+   * Une mise à jour en masse signale la liste à chaque paquet traité (`traitees`) et à la fin : la liste ouverte se relit sur place, quel que soit l'objet
+   * signalé (un seul suffit). Rien tant qu'aucune ligne n'est traitée.
+   */
+  const signalMasse = (p: PropositionVueApi): { cle: string; objet: string } | null => {
+    const m = p.masse
+    if (m === null || (m.traitees === 0 && p.statut !== 'executee')) return null
+    const objet = m.lignes.find((l) => l.bilan?.statut === 'appliquee')?.cible ?? m.lignes[0]?.cible
+    return objet === undefined ? null : { cle: `${p.id}:${p.statut}:${m.traitees}`, objet }
+  }
   const suivreEnregistrements = (signaler: boolean): void => {
     for (const p of courante.value?.propositions ?? []) {
+      const masse = signalMasse(p)
+      if (masse !== null && !signalees.has(masse.cle)) {
+        signalees.add(masse.cle)
+        if (signaler) outils.signaler?.(masse.objet)
+      }
       const objets = objetsEcrits(p)
       if (objets.length === 0 || signalees.has(p.id)) continue
       signalees.add(p.id)
@@ -113,8 +151,26 @@ export const creerSessionChat = (outils: OutilsChat) => {
     try {
       courante.value = await outils.lire<ConversationVueApi>(`chat/conversations/${courante.value.id}`)
       suivreEnregistrements(true)
-    } catch {
-      erreur.value = 'erreur_interne'
+    } catch (e) {
+      erreur.value = codeDeErreurFetch(e)
+    }
+  }
+
+  /** Une proposition en cours de traitement côté client (confirmation, annulation, enregistrement), pour désactiver ses boutons. */
+  const occupees = ref<readonly string[]>([])
+  /** Une mise à jour en masse tourne côté serveur : la conversation est relue toutes les 2 s tant que sa proposition est `en_cours` (progression, bilan). */
+  const masseEnCours = (): boolean => courante.value?.propositions.some((p) => p.masse !== null && p.statut === 'en_cours') ?? false
+  let suivi = false
+  const suivreMasse = async (jusquA: () => boolean = () => false): Promise<void> => {
+    if (suivi) return
+    suivi = true
+    try {
+      for (let i = 0; i < PASSAGES_MASSE_MAX && (masseEnCours() || jusquA()); i++) {
+        await pause(INTERVALLE_MASSE_MS)
+        await recharger()
+      }
+    } finally {
+      suivi = false
     }
   }
 
@@ -127,9 +183,12 @@ export const creerSessionChat = (outils: OutilsChat) => {
       courante.value = await outils.lire<ConversationVueApi>(`chat/conversations/${id}`)
       suivreEnregistrements(false)
       vue.value = 'conversation'
-    } catch {
+      if (masseEnCours()) void suivreMasse()
+    } catch (e) {
       courante.value = null
-      erreur.value = 'objet_introuvable'
+      // Un délai dépassé ou un serveur arrêté se disent comme tels ; toute autre raison de ne pas ouvrir : la conversation est introuvable.
+      const code = codeDeErreurFetch(e)
+      erreur.value = code === 'api_delai' || code === 'api_indisponible' ? code : 'objet_introuvable'
     } finally {
       chargement.value = false
       memoriser()
@@ -144,8 +203,8 @@ export const creerSessionChat = (outils: OutilsChat) => {
       const c = await outils.ecrire<{ id: string }>('commandes/creerConversation', 'POST', {})
       await choisir(c.id)
       await listerConversations()
-    } catch {
-      erreur.value = 'erreur_interne'
+    } catch (e) {
+      erreur.value = codeDeErreurFetch(e)
     }
   }
 
@@ -157,8 +216,8 @@ export const creerSessionChat = (outils: OutilsChat) => {
         memoriser()
       }
       await listerConversations()
-    } catch {
-      erreur.value = 'erreur_interne'
+    } catch (e) {
+      erreur.value = codeDeErreurFetch(e)
     }
   }
 
@@ -188,7 +247,10 @@ export const creerSessionChat = (outils: OutilsChat) => {
       const dernier = locaux.value.at(-1)
       if (dernier?.role === 'assistant') locaux.value = [...locaux.value.slice(0, -1), { ...dernier, blocs: [...dernier.blocs, bloc] }]
       else locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: '', outils: [...vus], blocs: [bloc], coupee: false }]
-    } else if (e.type === 'erreur') erreur.value = e.code
+    } else if (e.type === 'erreur') {
+      erreur.value = e.code
+      detailErreur.value = e.parametres === undefined ? null : { code: e.code, parametres: e.parametres }
+    }
     else if (e.type === 'fin') degrade.value = e.degrade
   }
 
@@ -196,6 +258,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     const t = texte.trim()
     if (t === '' || enCours.value || !actif.value) return
     erreur.value = null
+    detailErreur.value = null
     degrade.value = false
     if (courante.value === null) await nouvelle()
     const conversation = courante.value
@@ -222,9 +285,9 @@ export const creerSessionChat = (outils: OutilsChat) => {
           for (const e of analyse(decodeur.decode(lu.value, { stream: true }))) appliquer(e, vus)
         }
       }
-    } catch {
+    } catch (e) {
       if (controleur.signal.aborted) return
-      erreur.value = 'connexion_perdue'
+      erreur.value = estDelaiDepasse(e) ? 'api_delai' : 'connexion_perdue'
       enCours.value = false
       await reprendre()
     } finally {
@@ -265,12 +328,11 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
-  /** Une proposition en cours de traitement côté client (confirmation, annulation, enregistrement), pour désactiver ses boutons. */
-  const occupees = ref<readonly string[]>([])
-  const agirSurProposition = async (id: string, commande: string, corps: Record<string, unknown>): Promise<boolean> => {
+  const agirSurProposition = async (id: string, commande: string, corps: Record<string, unknown>, suivre = false): Promise<boolean> => {
     if (courante.value === null || occupees.value.includes(id)) return false
     erreur.value = null
     occupees.value = [...occupees.value, id]
+    if (suivre) void suivreMasse(() => occupees.value.includes(id))
     try {
       await outils.ecrire(`commandes/${commande}`, 'POST', { conversation: courante.value.id, proposition: id, ...corps })
       return true
@@ -285,6 +347,12 @@ export const creerSessionChat = (outils: OutilsChat) => {
   const confirmer = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerProposition', { jeton })
   /** « Oui, enregistrer » d'une modification : même jeton, même route que le « oui » tapé (le serveur reconnaît le mot ; le front ne l'interprète pas). */
   const confirmerModification = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerModification', { jeton })
+  /** « Oui, appliquer les n lignes » : même jeton que le « oui » tapé ; le serveur applique par paquets, la session relit la progression. */
+  const confirmerMasse = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerMasse', { jeton }, true)
+  /** « Reprendre » une application interrompue : le serveur rejoue les lignes non tentées (les mêmes lignes, les mêmes valeurs). */
+  const reprendreMasse = (id: string): Promise<boolean> => agirSurProposition(id, 'reprendreMasse', {}, true)
+  /** « Arrêter » une application en cours : le serveur s'arrête à la fin du paquet en cours (`arretDemande`), les lignes faites restent faites. Le geste est servi (`gestes.arreter`). */
+  const arreterMasse = (id: string): Promise<boolean> => agirSurProposition(id, 'arreterMasse', {}, true)
   const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, 'annulerProposition', {})
 
   const ouvrir = async (): Promise<void> => {
@@ -330,8 +398,8 @@ export const creerSessionChat = (outils: OutilsChat) => {
   }
 
   return {
-    etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, degrade, chargement,
-    deposant, deposer, occupees, confirmer, confirmerModification, annulerProposition,
+    etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, parametresErreur, degrade, chargement,
+    deposant, deposer, occupees, confirmer, confirmerModification, confirmerMasse, reprendreMasse, arreterMasse, annulerProposition,
     brouillon, preparee, demandeFocus, preparer, initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, annuler, recharger, reprendre, listerConversations,
   }
 }
