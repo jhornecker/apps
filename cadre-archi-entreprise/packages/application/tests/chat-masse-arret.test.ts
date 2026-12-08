@@ -143,3 +143,75 @@ describe('reprendreMasse : application orpheline (en_cours sans progrès depuis 
     expect(await reprendre(e, r.id)).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
   })
 })
+
+describe('gestes.reprendre : servi par la vue, même décision que reprendreMasse', () => {
+  const geste = async (e: Env, conv: string) => {
+    const v = await e.cas.lireConversation({ id: conv })
+    return v.ok ? v.valeur.propositions[0]?.masse?.gestes : undefined
+  }
+  /** `reprendre` servi avant l'appel, puis la réponse réelle de `reprendreMasse` : les deux doivent s'accorder (une seule source de vérité). */
+  const accord = async (e: Env, conv: string): Promise<boolean> => {
+    const servi = (await geste(e, conv))?.reprendre
+    const reponse = await reprendre(e, conv)
+    expect(reponse.ok).toBe(servi)
+    return servi === true
+  }
+  const orphelineDe = async (secondes: number) => {
+    const e = demarrer(['architecte'], [P2])
+    await serie(e, 150)
+    const r = await proposer(e)
+    e.m.horloge.avancer()
+    await poserEtat(e, r.id, (p) => ({ ...p, statut: 'en_cours', erreur: null, masse: p.masse === null ? null : { ...p.masse, progresLe: e.m.horloge.maintenant() } }))
+    e.m.horloge.avancer(secondes)
+    return { e, r }
+  }
+
+  it('en cours : faux à 4 min 59 s sans progrès, vrai à 5 min, et la reprise est acceptée exactement quand le geste est servi', async () => {
+    const juste = await orphelineDe(MASSE_SANS_PROGRES_MIN * 60 - 1)
+    expect(await geste(juste.e, juste.r.id)).toEqual({ arreter: true, reprendre: false })
+    expect(await accord(juste.e, juste.r.id)).toBe(false)
+    const auDelai = await orphelineDe(MASSE_SANS_PROGRES_MIN * 60)
+    expect(await geste(auDelai.e, auDelai.r.id)).toEqual({ arreter: true, reprendre: true })
+    expect(await accord(auDelai.e, auDelai.r.id)).toBe(true)
+  })
+
+  it('un paquet enregistré date le progrès : le délai repart de là, le geste redevient faux', async () => {
+    const { e, r } = await orphelineDe(MASSE_SANS_PROGRES_MIN * 60)
+    expect((await geste(e, r.id))?.reprendre).toBe(true)
+    await poserEtat(e, r.id, (p) => ({ ...p, masse: p.masse === null ? null : { ...p.masse, progresLe: e.m.horloge.maintenant() } }))
+    expect((await geste(e, r.id))?.reprendre).toBe(false)
+  })
+
+  it('arrêtée ou interrompue : vrai dans les 30 minutes de reprise, faux ensuite ; jamais pour une masse en attente ou exécutée', async () => {
+    for (const code of ['masse_arretee', 'masse_interrompue']) {
+      const e = demarrer(['architecte'], [P2])
+      await serie(e, 150)
+      const r = await proposer(e)
+      expect((await geste(e, r.id))?.reprendre).toBe(false)
+      e.m.horloge.avancer()
+      const maintenant = e.m.horloge.maintenant()
+      await poserEtat(e, r.id, (p) => ({ ...p, statut: 'echec', erreur: { code }, expireLe: new Date(Date.parse(maintenant) + 30 * 60_000).toISOString() }))
+      expect(await geste(e, r.id)).toEqual({ arreter: false, reprendre: true })
+      e.m.horloge.avancer(30 * 60 - 1)
+      expect((await geste(e, r.id))?.reprendre).toBe(true)
+      e.m.horloge.avancer(1)
+      expect((await geste(e, r.id))?.reprendre).toBe(false)
+      expect(await accord(e, r.id)).toBe(false)
+    }
+    const e = demarrer(['architecte'], [P2])
+    await serie(e, 3)
+    const r = await proposer(e)
+    e.m.horloge.avancer()
+    await confirmer(e, r.id, r.jeton)
+    expect(await geste(e, r.id)).toEqual({ arreter: false, reprendre: false })
+  })
+
+  it('un échec d\'une autre cause n\'est pas reprenable', async () => {
+    const e = demarrer(['architecte'], [P2])
+    await serie(e, 3)
+    const r = await proposer(e)
+    e.m.horloge.avancer()
+    await poserEtat(e, r.id, (p) => ({ ...p, statut: 'echec', erreur: { code: 'autre' } }))
+    expect((await geste(e, r.id))?.reprendre).toBe(false)
+  })
+})

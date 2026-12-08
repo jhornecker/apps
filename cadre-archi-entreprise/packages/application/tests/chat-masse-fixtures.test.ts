@@ -142,6 +142,9 @@ const interrompue = proposition(6, masse(origine150, lignes150.map((l, i) => {
 const arretee = proposition(6, interrompue.masse as NonNullable<typeof interrompue.masse>, { statut: 'echec', erreur: { code: 'masse_arretee' } })
 const arretDemandee = proposition(6, { ...(enCours.masse as NonNullable<typeof enCours.masse>), arretDemande: true }, { statut: 'en_cours' })
 
+// Application orpheline : `en_cours`, aucun progrès depuis 10 minutes (l'horloge des tests est au 29 novembre 2026, 10:00) ; `gestes.reprendre` est servi vrai.
+const orpheline = proposition(6, { ...(enCours.masse as NonNullable<typeof enCours.masse>), progresLe: '2026-11-29T09:50:00.000Z' }, { statut: 'en_cours' })
+
 const annulee = proposition(1, masse(origineP2, lignesP2), { statut: 'annulee' })
 const expiree = proposition(1, masse(origineP2, lignesP2), { statut: 'expiree' })
 
@@ -168,7 +171,7 @@ const conversation = Conversation.parse({
 
 // --- Les valeurs émises : chaque code doit avoir son texte -------------------------------------------------------------------------------
 
-const toutes = [enAttenteP2, avecAlertePlafond, executeeP2, porteur, pourcentage, decalage, grande, enCours, interrompue, annulee, expiree, arretee, arretDemandee]
+const toutes = [enAttenteP2, avecAlertePlafond, executeeP2, porteur, pourcentage, decalage, grande, enCours, interrompue, annulee, expiree, arretee, arretDemandee, orpheline]
 const lignesToutes = toutes.flatMap((p) => p.masse?.lignes ?? [])
 
 describe('données des tests front de L4 (mise à jour en masse par segment)', () => {
@@ -192,8 +195,8 @@ describe('données des tests front de L4 (mise à jour en masse par segment)', (
   it('150 lignes : première page de 100, deux pages, filtre par classe', () => {
     const m = grande.masse
     if (m === null) throw new Error('masse absente')
-    expect(vueMasse(m, 'en_attente').lignes).toHaveLength(100)
-    expect(vueMasse(m, 'en_attente').pages).toBe(2)
+    expect(vueMasse(m, 'en_attente', false).lignes).toHaveLength(100)
+    expect(vueMasse(m, 'en_attente', false).pages).toBe(2)
     expect(pageLignesMasse(m, 2).lignes).toHaveLength(50)
     expect(pageLignesMasse(m, 1, 'refusee')).toMatchObject({ total: 4, pages: 1 })
   })
@@ -250,6 +253,8 @@ describe('données des tests front de L4 (mise à jour en masse par segment)', (
       exporter('arretee', 'PropositionVueApi', p[11]),
       '/** Application en cours, arrêt demandé : `gestes.arreter` est faux, le texte dit que l\'arrêt aura lieu à la fin du paquet. */',
       exporter('arretDemandee', 'PropositionVueApi', p[12]),
+      '/** Application orpheline : `en_cours` sans progrès depuis plus de 5 minutes ; le serveur sert `gestes.reprendre` vrai (le front ne mesure aucun délai). */',
+      exporter('orpheline', 'PropositionVueApi', p[13]),
       exporter('annulee', 'PropositionVueApi', p[9]),
       exporter('expiree', 'PropositionVueApi', p[10]),
       '/** Scénario 23 : « Digital » n\'existe pas, dit sur 12 lignes (`occurrences` 12, objet sans identifiant) ; la création est offerte avec le « oui ». */',

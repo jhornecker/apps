@@ -108,7 +108,7 @@ const confirmerCollecte = async (deps: DepsChat, utilisateur: string, conv: Conv
     : { ...q, statut: 'executee', synthese: syntheseCollecte(fait.bilan.lignes), resultat: resultatCollecte(fait.bilan.lignes), collecte: q.collecte === null ? null : { ...q.collecte, comptes: { ...fait.bilan.comptes } }, erreur: null }))
   if (!r.ok) return r
   const finale = trouver(r.valeur, p.id)
-  return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
+  return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale, deps.horloge.maintenant()))
 }
 
 /** Commandes des compléments d'un objet, dans l'ordre du code : `non_tentee` quand la création ou un complément précédent a échoué. */
@@ -241,7 +241,7 @@ export const confirmerProposition =
       if (!r3.ok) return r3
       journaliserConfirmation(deps, entree.canal ?? 'bouton', 'echec', 0, prealablesFaits.bilan.length)
       const ratee = trouver(r3.valeur, p.id)
-      return ratee === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(ratee))
+      return ratee === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(ratee, deps.horloge.maintenant()))
     }
     const faitCreation = await executer(deps, casTraces, repereSaisie(id, p.id), utilisateur, prise.valeur.conversation, p)
     const complementsFaits = await executerComplements(deps, casTraces, repereSaisie(id, p.id), p, faitCreation.resultat, faitCreation.erreur)
@@ -258,7 +258,7 @@ export const confirmerProposition =
     if (!r2.ok) return r2
     const finale = trouver(r2.valeur, p.id)
     journaliserConfirmation(deps, entree.canal ?? 'bouton', fait.erreur === null ? 'executee' : 'echec', fait.resultat.length + complementsFaits.bilan.length, prealablesFaits.bilan.length)
-    return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
+    return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale, deps.horloge.maintenant()))
   }
 
 /**
@@ -309,7 +309,7 @@ export const confirmerModification =
     if (!r2.ok) return r2
     const finale = trouver(r2.valeur, p.id)
     journaliserConfirmation(deps, entree.canal ?? 'bouton', erreur === null ? 'executee' : 'echec', bilan.length - nbPrealables, nbPrealables)
-    return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
+    return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale, deps.horloge.maintenant()))
   }
 
 /** Annule une proposition en attente (rien n'a été écrit). */
@@ -327,7 +327,7 @@ export const annulerProposition =
     })
     if (!r.ok) return r
     const p = trouver(r.valeur, entree.proposition)
-    return p === undefined ? err({ code: 'objet_introuvable', id: entree.proposition }) : ok(vueProposition(p))
+    return p === undefined ? err({ code: 'objet_introuvable', id: entree.proposition }) : ok(vueProposition(p, deps.horloge.maintenant()))
   }
 
 /**
@@ -373,5 +373,5 @@ export const modifierProposition =
       if (p?.statut === 'en_attente' && egal(p.jeton, entree.jeton)) return ok(remplacer(c, nouvelle.proposition))
       return err(p === undefined ? { code: 'objet_introuvable', id: courante.id } : dejaFait(p))
     })
-    return ecrit.ok ? ok(vueProposition(nouvelle.proposition)) : ecrit
+    return ecrit.ok ? ok(vueProposition(nouvelle.proposition, deps.horloge.maintenant())) : ecrit
   }

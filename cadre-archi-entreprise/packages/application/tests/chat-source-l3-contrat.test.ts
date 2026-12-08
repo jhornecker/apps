@@ -61,7 +61,7 @@ describe('entrée de l\'outil et sortie du modèle', () => {
 
 describe('vue d\'une modification depuis une source', () => {
   it('rend la source et l\'appui de chaque ligne, jamais l\'empreinte ni les changements normalisés', () => {
-    const v = vueProposition(proposition)
+    const v = vueProposition(proposition, '2026-12-01T10:00:00.000Z')
     expect(v.modification?.source).toMatchObject({ lecture: 'SRC-1', genre: 'document', nom: 'CR.docx' })
     expect(v.modification?.lignes[0]?.appui?.extraits).toEqual([extrait])
     expect(JSON.stringify(v)).not.toContain('empreinte')

@@ -26,7 +26,7 @@ const SortieMasse = z.strictObject({
   traitees: z.number().int(),
   bilan: BilanMasse.nullable(),
   arretDemande: z.boolean(),
-  gestes: z.strictObject({ arreter: z.boolean() }),
+  gestes: z.strictObject({ arreter: z.boolean(), reprendre: z.boolean() }),
   lignes: z.array(LigneMasseSortie),
   pages: z.number().int().min(1),
   effectifs: z.strictObject({ toutes: z.number().int(), echec: z.number().int(), refusee: z.number().int(), non_tentee: z.number().int(), modifiee: z.number().int(), inchangee: z.number().int() }),

@@ -4,6 +4,7 @@ import { LIMITES_CHAT, SEUIL_RESUME_MASSE } from '../chat/limites.ts'
 import { tourEnCours } from '../commandes/chat.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { DepsChat } from '../chat/deps.ts'
+import { masseReprenable } from '../chat/masse/reprise.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
 /** État du chat pour le panneau : l'assistant est-il utilisable, et dans quelles limites. Tout rôle (le panneau explique le mode dégradé). */
@@ -94,8 +95,8 @@ export const vueLigneMasse = (l: LigneMasse): LigneMasseVue => ({
  * `lireLignesMasse`. Ni empreintes ni `cibles`.
  */
 export type MasseVue = Omit<MasseProposee, 'lignes' | 'progresLe'> & {
-  /** Gestes servis (le client ne les déduit pas de l'état) : `arreter` seulement quand l'application tourne et que l'arrêt n'est pas déjà demandé. */
-  readonly gestes: { readonly arreter: boolean }
+  /** Gestes servis (le client ne les déduit pas de l'état) : `arreter` seulement quand l'application tourne et que l'arrêt n'est pas déjà demandé ; `reprendre` quand `reprendreMasse` serait accepté (même décision, `masseReprenable` : interrompue ou arrêtée reprenable, ou orpheline). */
+  readonly gestes: { readonly arreter: boolean; readonly reprendre: boolean }
   readonly lignes: readonly LigneMasseVue[]
   readonly pages: number
   readonly effectifs: EffectifsMasse
@@ -122,9 +123,9 @@ export const pageLignesMasse = (m: Pick<MasseProposee, 'lignes'>, page: number, 
   return { page, pages: Math.max(1, Math.ceil(servies.length / LIGNES_PAGE_MASSE)), total: servies.length, lignes: servies.slice(debut, debut + LIGNES_PAGE_MASSE).map(vueLigneMasse) }
 }
 
-export const vueMasse = (m: MasseProposee, statut: Proposition['statut']): MasseVue => {
+export const vueMasse = (m: MasseProposee, statut: Proposition['statut'], reprenable: boolean): MasseVue => {
   const { lignes, pages } = pageLignesMasse(m, 1)
-  return { origine: m.origine, comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, arretDemande: m.arretDemande, gestes: { arreter: statut === 'en_cours' && !m.arretDemande }, lignes, pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
+  return { origine: m.origine, comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, arretDemande: m.arretDemande, gestes: { arreter: statut === 'en_cours' && !m.arretDemande, reprendre: reprenable }, lignes, pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
 }
 
 /**
@@ -155,9 +156,9 @@ export type ConversationVue = {
 }
 
 /** Proposition telle que le client l'affiche : sans les objets bruts ; le jeton n'est rendu que tant qu'elle peut être confirmée. */
-export const vueProposition = (p: Proposition): PropositionVue => ({
+export const vueProposition = (p: Proposition, maintenant: Instant): PropositionVue => ({
   id: p.id, creeLe: p.creeLe, expireLe: p.expireLe, statut: p.statut, fondeeSurDonnees: p.fondeeSurDonnees, synthese: p.synthese, resultat: p.resultat, erreur: p.erreur,
-  collecte: p.collecte, modifiable: p.collecte === null && p.modification === null && p.creation === null && p.masse === null, masse: p.masse === null ? null : vueMasse(p.masse, p.statut), jeton: p.statut === 'en_attente' ? p.jeton : null,
+  collecte: p.collecte, modifiable: p.collecte === null && p.modification === null && p.creation === null && p.masse === null, masse: p.masse === null ? null : vueMasse(p.masse, p.statut, masseReprenable(p, maintenant)), jeton: p.statut === 'en_attente' ? p.jeton : null,
   prealables: p.prealables, creation: p.creation === null ? null : { objets: p.creation.objets, bilan: p.creation.bilan },
   modification: p.modification === null ? null : { cible: p.modification.cible, type: p.modification.type, titre: p.modification.titre, lignes: p.modification.lignes, alertes: p.modification.alertes, infos: p.modification.infos, bilan: p.modification.bilan, source: p.modification.source },
 })
@@ -180,7 +181,7 @@ export const lireConversation =
       id: c.id, titre: c.titre, creeLe: c.creeLe, modifieLe: c.modifieLe, enCours: tourEnCours(c, deps.horloge.maintenant()), messages,
       fichiers: c.fichiers.map((f) => ({ id: f.id, nom: f.nom, format: f.format, taille: f.taille, caracteres: f.caracteres, deposeLe: f.deposeLe })),
       // Le jeton n'est rendu qu'à son propriétaire et seulement tant que la proposition peut encore être confirmée.
-      propositions: c.propositions.map(vueProposition),
+      propositions: c.propositions.map((p) => vueProposition(p, deps.horloge.maintenant())),
       correspondances: c.correspondances,
     })
   }

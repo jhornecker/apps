@@ -63,7 +63,8 @@ export const enAttente: PropositionVueApi = {
     "bilan": null,
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": false
     },
     "lignes": [
       {
@@ -432,7 +433,8 @@ export const avecAlertePlafond: PropositionVueApi = {
     "bilan": null,
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": false
     },
     "lignes": [
       {
@@ -795,7 +797,8 @@ export const executee: PropositionVueApi = {
     },
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": false
     },
     "lignes": [
       {
@@ -1200,7 +1203,8 @@ export const porteur: PropositionVueApi = {
     "bilan": null,
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": false
     },
     "lignes": [
       {
@@ -1559,7 +1563,8 @@ export const pourcentage: PropositionVueApi = {
     "bilan": null,
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": false
     },
     "lignes": [
       {
@@ -1914,7 +1919,8 @@ export const decalage: PropositionVueApi = {
     "bilan": null,
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": false
     },
     "lignes": [
       {
@@ -2084,7 +2090,8 @@ export const grande: PropositionVueApi = {
     "bilan": null,
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": false
     },
     "lignes": [
       {
@@ -5707,7 +5714,8 @@ export const enCours: PropositionVueApi = {
     "bilan": null,
     "arretDemande": false,
     "gestes": {
-      "arreter": true
+      "arreter": true,
+      "reprendre": false
     },
     "lignes": [
       {
@@ -8241,7 +8249,8 @@ export const interrompue: PropositionVueApi = {
     },
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": true
     },
     "lignes": [
       {
@@ -10999,7 +11008,8 @@ export const arretee: PropositionVueApi = {
     },
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": true
     },
     "lignes": [
       {
@@ -13747,7 +13757,2533 @@ export const arretDemandee: PropositionVueApi = {
     "bilan": null,
     "arretDemande": true,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": false
+    },
+    "lignes": [
+      {
+        "cible": "INI-500",
+        "rang": null,
+        "titre": "Portail partenaires",
+        "issue": "refusee",
+        "raison": "statut_final",
+        "motif": null,
+        "champ": "priorite",
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-501",
+        "rang": null,
+        "titre": "Référentiel client unique",
+        "issue": "refusee",
+        "raison": "statut_final",
+        "motif": null,
+        "champ": "priorite",
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-502",
+        "rang": null,
+        "titre": "Entrepôt de données cloud",
+        "issue": "refusee",
+        "raison": "statut_final",
+        "motif": null,
+        "champ": "priorite",
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-503",
+        "rang": null,
+        "titre": "SSO sur les applications SaaS",
+        "issue": "refusee",
+        "raison": "statut_final",
+        "motif": null,
+        "champ": "priorite",
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-200",
+        "rang": null,
+        "titre": "Portail partenaires",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-201",
+        "rang": null,
+        "titre": "Référentiel client unique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-202",
+        "rang": null,
+        "titre": "Entrepôt de données cloud",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-203",
+        "rang": null,
+        "titre": "SSO sur les applications SaaS",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-204",
+        "rang": null,
+        "titre": "Application mobile terrain v2",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-205",
+        "rang": null,
+        "titre": "Facturation électronique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-206",
+        "rang": null,
+        "titre": "Supervision applicative",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-207",
+        "rang": null,
+        "titre": "Catalogue produits",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-208",
+        "rang": null,
+        "titre": "Gestion des contrats",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-209",
+        "rang": null,
+        "titre": "Portail RH",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-210",
+        "rang": null,
+        "titre": "Rationalisation des API",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-211",
+        "rang": null,
+        "titre": "Migration de la messagerie",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-212",
+        "rang": null,
+        "titre": "Portail partenaires",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-213",
+        "rang": null,
+        "titre": "Référentiel client unique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-214",
+        "rang": null,
+        "titre": "Entrepôt de données cloud",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-215",
+        "rang": null,
+        "titre": "SSO sur les applications SaaS",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-216",
+        "rang": null,
+        "titre": "Application mobile terrain v2",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-217",
+        "rang": null,
+        "titre": "Facturation électronique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-218",
+        "rang": null,
+        "titre": "Supervision applicative",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-219",
+        "rang": null,
+        "titre": "Catalogue produits",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-220",
+        "rang": null,
+        "titre": "Gestion des contrats",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-221",
+        "rang": null,
+        "titre": "Portail RH",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-222",
+        "rang": null,
+        "titre": "Rationalisation des API",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-223",
+        "rang": null,
+        "titre": "Migration de la messagerie",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-224",
+        "rang": null,
+        "titre": "Portail partenaires",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-225",
+        "rang": null,
+        "titre": "Référentiel client unique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-226",
+        "rang": null,
+        "titre": "Entrepôt de données cloud",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-227",
+        "rang": null,
+        "titre": "SSO sur les applications SaaS",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-228",
+        "rang": null,
+        "titre": "Application mobile terrain v2",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-229",
+        "rang": null,
+        "titre": "Facturation électronique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-230",
+        "rang": null,
+        "titre": "Supervision applicative",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-231",
+        "rang": null,
+        "titre": "Catalogue produits",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-232",
+        "rang": null,
+        "titre": "Gestion des contrats",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-233",
+        "rang": null,
+        "titre": "Portail RH",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-234",
+        "rang": null,
+        "titre": "Rationalisation des API",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-235",
+        "rang": null,
+        "titre": "Migration de la messagerie",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-236",
+        "rang": null,
+        "titre": "Portail partenaires",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-237",
+        "rang": null,
+        "titre": "Référentiel client unique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-238",
+        "rang": null,
+        "titre": "Entrepôt de données cloud",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-239",
+        "rang": null,
+        "titre": "SSO sur les applications SaaS",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": {
+          "statut": "appliquee",
+          "etapes": [],
+          "erreur": null
+        }
+      },
+      {
+        "cible": "INI-240",
+        "rang": null,
+        "titre": "Application mobile terrain v2",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-241",
+        "rang": null,
+        "titre": "Facturation électronique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-242",
+        "rang": null,
+        "titre": "Supervision applicative",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-243",
+        "rang": null,
+        "titre": "Catalogue produits",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-244",
+        "rang": null,
+        "titre": "Gestion des contrats",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-245",
+        "rang": null,
+        "titre": "Portail RH",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-246",
+        "rang": null,
+        "titre": "Rationalisation des API",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-247",
+        "rang": null,
+        "titre": "Migration de la messagerie",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-248",
+        "rang": null,
+        "titre": "Portail partenaires",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-249",
+        "rang": null,
+        "titre": "Référentiel client unique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-250",
+        "rang": null,
+        "titre": "Entrepôt de données cloud",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-251",
+        "rang": null,
+        "titre": "SSO sur les applications SaaS",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-252",
+        "rang": null,
+        "titre": "Application mobile terrain v2",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-253",
+        "rang": null,
+        "titre": "Facturation électronique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-254",
+        "rang": null,
+        "titre": "Supervision applicative",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-255",
+        "rang": null,
+        "titre": "Catalogue produits",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-256",
+        "rang": null,
+        "titre": "Gestion des contrats",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-257",
+        "rang": null,
+        "titre": "Portail RH",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-258",
+        "rang": null,
+        "titre": "Rationalisation des API",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-259",
+        "rang": null,
+        "titre": "Migration de la messagerie",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-260",
+        "rang": null,
+        "titre": "Portail partenaires",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-261",
+        "rang": null,
+        "titre": "Référentiel client unique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-262",
+        "rang": null,
+        "titre": "Entrepôt de données cloud",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-263",
+        "rang": null,
+        "titre": "SSO sur les applications SaaS",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-264",
+        "rang": null,
+        "titre": "Application mobile terrain v2",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-265",
+        "rang": null,
+        "titre": "Facturation électronique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-266",
+        "rang": null,
+        "titre": "Supervision applicative",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-267",
+        "rang": null,
+        "titre": "Catalogue produits",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-268",
+        "rang": null,
+        "titre": "Gestion des contrats",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-269",
+        "rang": null,
+        "titre": "Portail RH",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-270",
+        "rang": null,
+        "titre": "Rationalisation des API",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-271",
+        "rang": null,
+        "titre": "Migration de la messagerie",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-272",
+        "rang": null,
+        "titre": "Portail partenaires",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-273",
+        "rang": null,
+        "titre": "Référentiel client unique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-274",
+        "rang": null,
+        "titre": "Entrepôt de données cloud",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-275",
+        "rang": null,
+        "titre": "SSO sur les applications SaaS",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-276",
+        "rang": null,
+        "titre": "Application mobile terrain v2",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-277",
+        "rang": null,
+        "titre": "Facturation électronique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-278",
+        "rang": null,
+        "titre": "Supervision applicative",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-279",
+        "rang": null,
+        "titre": "Catalogue produits",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-280",
+        "rang": null,
+        "titre": "Gestion des contrats",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-281",
+        "rang": null,
+        "titre": "Portail RH",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-282",
+        "rang": null,
+        "titre": "Rationalisation des API",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-283",
+        "rang": null,
+        "titre": "Migration de la messagerie",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-284",
+        "rang": null,
+        "titre": "Portail partenaires",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-285",
+        "rang": null,
+        "titre": "Référentiel client unique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-286",
+        "rang": null,
+        "titre": "Entrepôt de données cloud",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-287",
+        "rang": null,
+        "titre": "SSO sur les applications SaaS",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-288",
+        "rang": null,
+        "titre": "Application mobile terrain v2",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-289",
+        "rang": null,
+        "titre": "Facturation électronique",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-290",
+        "rang": null,
+        "titre": "Supervision applicative",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-291",
+        "rang": null,
+        "titre": "Catalogue produits",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-292",
+        "rang": null,
+        "titre": "Gestion des contrats",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-293",
+        "rang": null,
+        "titre": "Portail RH",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-294",
+        "rang": null,
+        "titre": "Rationalisation des API",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p3"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      },
+      {
+        "cible": "INI-295",
+        "rang": null,
+        "titre": "Migration de la messagerie",
+        "issue": "modifiee",
+        "raison": null,
+        "motif": null,
+        "champ": null,
+        "valeurs": [
+          {
+            "champ": "priorite",
+            "avant": {
+              "genre": "code",
+              "code": "p1"
+            },
+            "apres": {
+              "genre": "code",
+              "code": "p2"
+            }
+          }
+        ],
+        "bilan": null
+      }
+    ],
+    "pages": 2,
+    "effectifs": {
+      "toutes": 150,
+      "echec": 0,
+      "refusee": 4,
+      "non_tentee": 0,
+      "modifiee": 140,
+      "inchangee": 6
+    },
+    "affichage": "resume"
+  },
+  "jeton": null,
+  "prealables": [],
+  "creation": null,
+  "modification": null
+}
+
+/** Application orpheline : `en_cours` sans progrès depuis plus de 5 minutes ; le serveur sert `gestes.reprendre` vrai (le front ne mesure aucun délai). */
+export const orpheline: PropositionVueApi = {
+  "id": "PRO-6",
+  "creeLe": "2026-12-08T10:00:00.000Z",
+  "expireLe": "2026-12-08T10:30:00.000Z",
+  "statut": "en_cours",
+  "fondeeSurDonnees": true,
+  "synthese": [],
+  "resultat": [],
+  "erreur": null,
+  "collecte": null,
+  "modifiable": false,
+  "masse": {
+    "origine": {
+      "genre": "segment",
+      "segment": {
+        "origine": "liste",
+        "type": "initiative",
+        "statut": null,
+        "filtres": {}
+      },
+      "consigne": [
+        {
+          "champ": "priorite",
+          "regle": {
+            "genre": "valeur"
+          },
+          "valeur": "p2"
+        }
+      ]
+    },
+    "comptes": {
+      "lignes": 150,
+      "modifiees": 140,
+      "inchangees": 6,
+      "refusees": 4
+    },
+    "alertes": [],
+    "infos": [],
+    "traitees": 40,
+    "bilan": null,
+    "arretDemande": false,
+    "gestes": {
+      "arreter": true,
+      "reprendre": true
     },
     "lignes": [
       {
@@ -16272,7 +18808,8 @@ export const annulee: PropositionVueApi = {
     "bilan": null,
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": false
     },
     "lignes": [
       {
@@ -16613,7 +19150,8 @@ export const expiree: PropositionVueApi = {
     "bilan": null,
     "arretDemande": false,
     "gestes": {
-      "arreter": false
+      "arreter": false,
+      "reprendre": false
     },
     "lignes": [
       {
@@ -17068,7 +19606,8 @@ export const conversationMasse: ConversationVueApi = {
         },
         "arretDemande": false,
         "gestes": {
-          "arreter": false
+          "arreter": false,
+          "reprendre": false
         },
         "lignes": [
           {

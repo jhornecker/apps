@@ -2,6 +2,7 @@ import { champSaisie, ConvId, err, ok, typeDepuisId, type BilanEtape, type Conve
 import type { DepsChat } from '../chat/deps.ts'
 import { bilanDeMasse, executerMasse, lignesTraitees } from '../chat/masse/executer-masse.ts'
 import type { CasPrealables, CasSaisie } from '../chat/modification/cas-saisie.ts'
+import { masseReprenable, MASSE_SANS_PROGRES_MIN, REPRISE_MIN } from '../chat/masse/reprise.ts'
 import { executerPrealables } from '../chat/modification/prealables.ts'
 import type { TraceSaisie } from '../chat/modification/trace.ts'
 import { vueProposition, type PropositionVue } from '../requetes/chat.ts'
@@ -26,11 +27,7 @@ export const sourceDeMasse = (origine: OrigineMasse): SourceNote | null => {
 const REFUS_ROLE: NonNullable<BilanEtape['erreur']> = { code: 'non_autorise' }
 const plusMinutes = (instant: string, minutes: number): string => new Date(Date.parse(instant) + minutes * 60_000).toISOString()
 
-/** Délai de la reprise après une interruption : la proposition expire 30 minutes après (`expireLe` repart à l'interruption). */
-const REPRISE_MIN = 30
-
-/** Une masse `en_cours` sans progrès depuis ce délai (minutes) est orpheline (le serveur s'est arrêté) : `reprendreMasse` l'accepte. Le progrès est daté au début, puis à chaque paquet. */
-export const MASSE_SANS_PROGRES_MIN = 5
+export { MASSE_SANS_PROGRES_MIN }
 
 /** Commandes que les lignes à écrire vont appeler (une par commande, dans l'ordre d'apparition) : leurs rôles sont vérifiés avant tout préalable. */
 const commandesDeMasse = (p: Proposition): Action[] => {
@@ -87,7 +84,7 @@ const appliquer = async (
   journaliserConfirmation(deps, canal, fait.interrompue || fait.arretee ? 'echec' : 'executee', lignesTraitees(fait.lignes), prealables, {
     lignes: fait.lignes.length, appliquees: fait.bilan.appliquees, conflits: fait.bilan.conflits, echecs: fait.bilan.echecs,
   })
-  return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
+  return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale, deps.horloge.maintenant()))
 }
 
 /**
@@ -122,7 +119,7 @@ export const confirmerMasse =
       if (!r.ok) return r
       journaliserConfirmation(deps, canal, 'echec', 0, faits.bilan.length)
       const ratee = trouver(r.valeur, p.id)
-      return ratee === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(ratee))
+      return ratee === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(ratee, deps.horloge.maintenant()))
     }
     return appliquer(deps, casTraces, utilisateur, id, p, canal, faits.bilan.length)
   }
@@ -145,11 +142,8 @@ export const reprendreMasse =
       const p = trouver(c, entree.proposition)
       if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
       if (p.masse === null) return err(validation('proposition', 'proposition_incoherente'))
-      const maintenant = Date.parse(deps.horloge.maintenant())
-      // Reprenable : une application interrompue ou arrêtée dans les 30 minutes, ou une application orpheline (`en_cours` sans progrès depuis `MASSE_SANS_PROGRES_MIN`).
-      const repriseDeLArret = p.statut === 'echec' && (p.erreur?.code === 'masse_interrompue' || p.erreur?.code === 'masse_arretee') && Date.parse(p.expireLe) > maintenant
-      const orpheline = p.statut === 'en_cours' && maintenant - Date.parse(p.masse.progresLe ?? p.creeLe) >= MASSE_SANS_PROGRES_MIN * 60_000
-      if (!repriseDeLArret && !orpheline) return err(dejaFait(p))
+      // Reprenable : même décision que `gestes.reprendre` de la vue (`masseReprenable`).
+      if (!masseReprenable(p, deps.horloge.maintenant())) return err(dejaFait(p))
       reprise = { ...p, statut: 'en_cours', erreur: null, masse: { ...p.masse, arretDemande: false } }
       return ok(remplacer(c, reprise))
     })
@@ -179,5 +173,5 @@ export const arreterMasse =
     })
     if (!r.ok) return r
     const arretee = trouver(r.valeur, entree.proposition)
-    return arretee === undefined ? err({ code: 'objet_introuvable', id: entree.proposition }) : ok(vueProposition(arretee))
+    return arretee === undefined ? err({ code: 'objet_introuvable', id: entree.proposition }) : ok(vueProposition(arretee, deps.horloge.maintenant()))
   }
