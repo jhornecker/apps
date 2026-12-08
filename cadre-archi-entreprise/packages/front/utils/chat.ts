@@ -192,7 +192,7 @@ export type LigneMasseApi = {
 }
 
 export type ComptesMasseApi = { lignes: number; modifiees: number; inchangees: number; refusees: number }
-export type BilanMasseApi = { appliquees: number; inchangees: number; conflits: number; echecs: number; nonTentees: number; refusees: number }
+export type BilanMasseApi = { appliquees: number; inchangees: number; conflits: number; echecs: number; nonTentees: number; refusees: number; /** Servi : conflits + échecs + non tentées ; le client ne somme pas. */ nonAppliquees: number }
 
 /** Classe d'une ligne pour le filtre : celle que l'écran montre (échec ou conflit, refusée, non tentée, modifiée, inchangée). */
 export type ClasseLigneMasseApi = 'echec' | 'refusee' | 'non_tentee' | 'modifiee' | 'inchangee'
@@ -209,6 +209,8 @@ export type MasseVueApi = {
   lignes: readonly LigneMasseApi[]
   pages: number
   effectifs: EffectifsMasseApi
+  /** Servi : `resume` au-delà de 20 lignes (tableau replié sous « Voir le détail »), sinon `complet`. Le front ne décide pas. */
+  affichage: 'resume' | 'complet'
 }
 
 /** Une page de lignes (`GET /chat/conversations/:id/propositions/:proposition/lignes?page=&issue=`). `total` : lignes du filtre ; `pages` : 1 au moins. */

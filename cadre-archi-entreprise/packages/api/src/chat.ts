@@ -28,6 +28,7 @@ const SortieMasse = z.strictObject({
   lignes: z.array(LigneMasseSortie),
   pages: z.number().int().min(1),
   effectifs: z.strictObject({ toutes: z.number().int(), echec: z.number().int(), refusee: z.number().int(), non_tentee: z.number().int(), modifiee: z.number().int(), inchangee: z.number().int() }),
+  affichage: z.enum(['resume', 'complet']),
 })
 
 /** Une page de lignes d'une masse (`GET /chat/conversations/:id/propositions/:proposition/lignes`). */

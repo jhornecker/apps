@@ -69,7 +69,7 @@ describe('fixtures de L4', () => {
   })
   it('après le « oui » : plus de jeton, un bilan par ligne et le bilan total', () => {
     expect(f.executee.jeton).toBeNull()
-    expect(f.executee.masse?.bilan).toEqual({ appliquees: 8, inchangees: 2, conflits: 1, echecs: 0, nonTentees: 0, refusees: 1 })
+    expect(f.executee.masse?.bilan).toEqual({ appliquees: 8, inchangees: 2, conflits: 1, echecs: 0, nonTentees: 0, refusees: 1, nonAppliquees: 1 })
     for (const l of f.executee.masse?.lignes ?? []) if (l.issue !== 'refusee') expect(l.bilan, l.cible).not.toBeNull()
   })
   it('la correspondance d\'une masse est dite sur plusieurs lignes, sans objet identifié', () => {

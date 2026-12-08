@@ -1,6 +1,6 @@
 import { ConvId, err, IdProposition, LIGNES_PAGE_MASSE, ok, type BlocChat, type CorrespondanceValeur, type CreationProposee, type FichierChat, type Instant, type LigneMasse, type MasseProposee, type ModificationProposee, type Proposition, type Result, type ResumeConversation } from '@cadre/domaine'
 import { z } from 'zod'
-import { LIMITES_CHAT } from '../chat/limites.ts'
+import { LIMITES_CHAT, SEUIL_RESUME_MASSE } from '../chat/limites.ts'
 import { tourEnCours } from '../commandes/chat.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { DepsChat } from '../chat/deps.ts'
@@ -97,6 +97,8 @@ export type MasseVue = Omit<MasseProposee, 'lignes'> & {
   readonly lignes: readonly LigneMasseVue[]
   readonly pages: number
   readonly effectifs: EffectifsMasse
+  /** Servi par le code (`SEUIL_RESUME_MASSE`) : `resume` au-delà de 20 lignes (tableau replié sous « Voir le détail »), sinon `complet`. Le client ne décide pas. */
+  readonly affichage: 'resume' | 'complet'
 }
 
 /** Filtre par classe de ligne (`issue` : une des cinq classes) puis page de 1 à 20. */
@@ -120,7 +122,7 @@ export const pageLignesMasse = (m: Pick<MasseProposee, 'lignes'>, page: number, 
 
 export const vueMasse = (m: MasseProposee): MasseVue => {
   const { lignes, pages } = pageLignesMasse(m, 1)
-  return { origine: m.origine, comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, lignes, pages, effectifs: effectifsMasse(m.lignes) }
+  return { origine: m.origine, comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, lignes, pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
 }
 
 /**
@@ -184,12 +186,18 @@ export const lireConversation =
 /**
  * Une page des lignes d'une masse (UX-E13-L4) : la conversation du propriétaire seulement (`objet_introuvable` sinon, `proposition_incoherente` si la
  * proposition n'est pas une masse), page de 1 à 20, filtre par classe de ligne, dans l'ordre servi ; jamais l'empreinte ni les `cibles`. Tout rôle.
- * **Bouchon du contrat** : le rôle est contrôlé, le corps est écrit par dev-back (`pageLignesMasse` fait la page).
  */
 export const lireLignesMasse =
   (deps: DepsChat) =>
   async (entree: EntreeLignesMasse): Promise<Result<PageLignesMasse, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireLignesMasse', entree.id)
     if (!acces.ok) return acces
-    return err(validation('', 'non_implemente'))
+    const lue = EntreeLignesMasse.safeParse(entree)
+    if (!lue.success) return err(validation(lue.error.issues[0]?.path.join('.') ?? '', 'entree_invalide'))
+    const conversation = await deps.conversations?.lire(acces.valeur.id, lue.data.id)
+    // Une conversation d'un autre utilisateur n'est jamais lue : introuvable, sans autre indice.
+    const proposition = conversation?.propositions.find((p) => p.id === lue.data.proposition)
+    if (proposition === undefined) return err({ code: 'objet_introuvable', id: lue.data.proposition })
+    if (proposition.masse === null) return err(validation('proposition', 'proposition_incoherente'))
+    return ok(pageLignesMasse(proposition.masse, lue.data.page, lue.data.issue))
   }
