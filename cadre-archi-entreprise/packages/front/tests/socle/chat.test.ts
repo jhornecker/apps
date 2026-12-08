@@ -22,6 +22,7 @@ import {
   type ContextePageApi, type ConversationVueApi, type PropositionVueApi,
 } from '~/utils/chat'
 import { conflit, partielle, prioriteEnAttente, prioriteExecutee } from './modification-fixtures'
+import { creationContexte, creationEchecPartiel, creationExecutee } from './saisie-l2-fixtures'
 import { cleErreurChat, codeDeReponse, creerSessionChat, type OutilsChat } from '~/utils/chat-session'
 
 const ID = 'CNV-0123456789ab'
@@ -170,6 +171,23 @@ describe('session du chat', () => {
     expect(s.messages.value[1]).toMatchObject({ texte: 'ADR-004 attend.', outils: ['adr_en_attente'] })
     // La conversation est relue après le tour (le serveur est la source de vérité).
     expect(d.appels.filter((a) => a === `GET chat/conversations/${ID}`).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('repondre envoie `texte` et `reponse` avec le message ; l\'événement correspondance devient un bloc du fil', async () => {
+    const d = outilsDeTest()
+    let corps: unknown
+    d.outils.flux = async (_chemin, c) => {
+      corps = c
+      return flux([evt({ type: 'correspondance', correspondance: 'COR-2' }), evt({ type: 'fin', degrade: false })])
+    }
+    const s = creerSessionChat(d.outils)
+    await s.initialiser()
+    await s.ouvrir()
+    const p = s.repondre('COR-1', { genre: 'existante', code: 'socle' }, 'Socle technique')
+    await nextTick()
+    await p
+    expect(corps).toEqual({ conversation: ID, texte: 'Socle technique', contexte: { page: 'autre' }, reponse: { correspondance: 'COR-1', choix: { genre: 'existante', code: 'socle' } } })
+    expect(cleErreurChat('correspondance_invalide')).toBe('chat.erreur.correspondance_invalide')
   })
 
   it('une réponse d\'erreur avant le flux (409, 400…) est signalée sans message fantôme', async () => {
@@ -540,38 +558,23 @@ describe('CarteSynthese', () => {
     for (const m of ['Statut initial', 'ouvert', 'Étiquette', 'chat-ia', 'Créateur', 'a.durand', 'alloué à la création']) expect(w.text()).toContain(m)
     expect(w.text()).toContain('Un objet de même titre existe déjà : G-03')
   })
-  it('Confirmer, Modifier et Annuler sont proposés tant que la proposition est en attente', async () => {
+  it('Confirmer et Annuler sont proposés tant que la proposition est en attente ; aucun « Modifier » (UX-E13-L2)', async () => {
     const w = monter(PROPOSITION())
-    expect(w.findAll('footer button').map((b) => b.text())).toEqual(['Confirmer la création', 'Modifier', 'Annuler'])
+    expect(w.findAll('footer button').map((b) => b.text())).toEqual(['Confirmer la création', 'Annuler'])
     await w.find('button.principal').trigger('click')
-    await w.findAll('footer button')[2]?.trigger('click')
+    await w.findAll('footer button')[1]?.trigger('click')
     expect(w.emitted('confirmer')).toHaveLength(1)
     expect(w.emitted('annuler')).toHaveLength(1)
+    expect(w.emitted('modifier')).toBeUndefined()
   })
   it('pendant la confirmation les boutons sont désactivés', () => {
     const w = monter(PROPOSITION(), true)
     expect(w.findAll('footer button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
     expect(w.text()).toContain('Création en cours')
   })
-  it('Modifier : champs éditables, seules les valeurs changées sont émises, vide = retrait', async () => {
-    const w = monter(PROPOSITION())
-    await w.findAll('footer button')[1]?.trigger('click')
-    expect(w.find('select').exists()).toBe(true)
-    expect(w.find('textarea').exists()).toBe(true)
-    await w.find('select').setValue('basse')
-    await w.find('input').setValue('')
-    await w.find('button.principal').trigger('click')
-    expect(w.emitted('modifier')).toEqual([[[{ cle: 'o1', champs: { priorite: 'basse', titre: null } }]]])
-    expect(w.find('select').exists()).toBe(false)
-  })
-  it('sans changement, Enregistrer n\'émet rien ; Annuler les modifications ferme l\'édition', async () => {
-    const w = monter(PROPOSITION())
-    await w.findAll('footer button')[1]?.trigger('click')
-    await w.find('button.principal').trigger('click')
-    expect(w.emitted('modifier')).toBeUndefined()
-    await w.findAll('footer button')[1]?.trigger('click')
-    await w.findAll('footer button')[1]?.trigger('click')
-    expect(w.find('select').exists()).toBe(false)
+  it('sans formulaire : aucun champ de saisie, même pour une création d\'avant L2 modifiable', () => {
+    const w = monter(PROPOSITION({ modifiable: true }))
+    expect(w.find('input, select, textarea').exists()).toBe(false)
   })
   it('exécutée : ID créés cliquables, plus de boutons ; échec : alerte et ce qui existe ; expirée : sans boutons', () => {
     const faite = monter(PROPOSITION({ statut: 'executee', jeton: null, resultat: [{ cle: 'o1', id: 'G-04' }] }))
@@ -803,6 +806,35 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
     d.definir(avecModification([partielle]))
     await s.recharger()
     expect(signales).toEqual(['INI-006'])
+  })
+
+  it('une création confirmée signale les objets créés (la liste ouverte se relit), une seule fois ; une création partielle aussi', async () => {
+    const d = outilsDeTest({ conv: conversation([], { propositions: [creationContexte] }) })
+    const signales: string[] = []
+    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    await s.ouvrir()
+    d.definir(conversation([], { propositions: [creationExecutee] }))
+    await s.recharger()
+    await s.recharger()
+    expect(signales).toEqual(['INI-123'])
+    d.definir(conversation([], { propositions: [creationEchecPartiel] }))
+    await s.recharger()
+    expect(signales).toEqual(['INI-123', 'INI-123'])
+  })
+
+  it('le fil choisit la carte : création → CarteCreation (sans mode d\'édition), modification → CarteModification', async () => {
+    const blocs = [{ type: 'proposition' as const, proposition: 'PRO-1' }, { type: 'resultat' as const, proposition: 'PRO-5' }]
+    const d = outilsDeTest({ conv: conversation([{ role: 'assistant', date: '2026-11-30T10:00:00.000Z', texte: 'Voici.', outils: [], blocs, coupee: false }], { propositions: [creationContexte, creationExecutee] }) })
+    const s = creerSessionChat(d.outils)
+    vi.stubGlobal('useChat', () => s)
+    const w = mount(PanneauChat, { global: global(), attachTo: document.body })
+    await flushPromises()
+    await w.find('button.barre').trigger('click')
+    await flushPromises()
+    expect(w.find('section.creation').exists()).toBe(true)
+    expect(w.find('section.synthese').exists()).toBe(false)
+    expect(w.find('[data-testid=resultat-saisie]').text()).toContain('C\'est créé : INI-123')
+    w.unmount()
   })
 
   it('« Corriger » rend le focus à la saisie sans rien appeler ; la carte du résultat suit dans le fil', async () => {
