@@ -46,7 +46,7 @@ export const chargerCible = async (deps: DepsExtensions & { readonly depot: { li
 export const proposerModification: OutilChat = {
   nom: 'proposer_modification',
   description:
-    "Propose la modification d'un objet existant (initiative, lot, application, décision, NC, capacité, règle, enjeu, gap, instance). N'écrit RIEN : l'utilisateur voit une carte « avant → après » et confirme lui-même. objet : identifiant ; changements : champ du catalogue (voir decrire_type) et valeur telle que l'utilisateur l'a dite (texte, code, montant, trimestre) ; le système traduit et vérifie, et refuse ce qui est ambigu (pose alors la question). Une seule cible par appel : pour plusieurs objets, refuse et demande de procéder un objet à la fois (jamais en masse). Ne rappelle pas l'outil après : attends la confirmation de l'utilisateur.",
+    "Propose la modification d'un objet existant (initiative, lot, application, décision, NC, capacité, règle, enjeu, gap, instance). N'écrit RIEN : l'utilisateur voit une carte « avant → après » et confirme lui-même. objet : identifiant ; changements : champ du catalogue (voir decrire_type) et valeur telle que l'utilisateur l'a dite (texte, code, montant, trimestre) ; le système traduit et vérifie, et refuse ce qui est ambigu (pose alors la question). Une seule cible par appel : pour plusieurs objets (« toutes ces initiatives »), n'appelle pas cet outil : utilise proposer_masse. Ne rappelle pas l'outil après : attends la confirmation de l'utilisateur.",
   entree: EntreeProposerModification,
   action: 'proposerModification',
   async executer(ctx, brut) {
