@@ -26,8 +26,8 @@ const egal = (a: string, b: string): boolean => {
   return d === 0
 }
 
-const trouver = (c: Conversation, id: string): Proposition | undefined => c.propositions.find((p) => p.id === id)
-const remplacer = (c: Conversation, p: Proposition): Conversation => ({ ...c, propositions: c.propositions.map((x) => (x.id === p.id ? p : x)) })
+export const trouver = (c: Conversation, id: string): Proposition | undefined => c.propositions.find((p) => p.id === id)
+export const remplacer = (c: Conversation, p: Proposition): Conversation => ({ ...c, propositions: c.propositions.map((x) => (x.id === p.id ? p : x)) })
 
 /** Étiquette `chat-ia` et commentaire d'auteur `assistant` : l'objet vient d'être créé par l'utilisateur lui-même. */
 const marquer = async (deps: DepsChat, id: string, utilisateur: string, note?: NoteModification): Promise<Result<unknown, ErreurCommande>> => {
@@ -156,9 +156,9 @@ const prealablesNonTentes = (p: Proposition): BilanEtape[] => p.prealables.map((
  * Premier refus de rôle parmi les commandes à venir, **avant** toute écriture (journalisé comme tout refus) ; `undefined` si tout est permis.
  * Les commandes refont le contrôle à l'exécution : celui-ci évite seulement d'écrire un préalable qu'une étape ferait échouer.
  */
-const premierRefus = (deps: DepsChat, actions: readonly Action[]): Action | undefined => actions.find((a) => !autoriser(deps, a).ok)
+export const premierRefus = (deps: DepsChat, actions: readonly Action[]): Action | undefined => actions.find((a) => !autoriser(deps, a).ok)
 
-const dejaFait = (p: Proposition): ErreurCommande => ({ code: 'etat_incompatible', id: p.id, statut: p.statut })
+export const dejaFait = (p: Proposition): ErreurCommande => ({ code: 'etat_incompatible', id: p.id, statut: p.statut })
 
 type Prise = { readonly conversation: Conversation; readonly proposition: Proposition; readonly utilisateur: string; readonly id: ConvId }
 
@@ -194,9 +194,11 @@ export const prendreProposition = async (
 }
 
 /** Journal d'exploitation d'une confirmation : des faits, jamais un texte ni une valeur (RG-ASS, sécurité). */
-export const journaliserConfirmation = (deps: DepsChat, canal: 'bouton' | 'saisie', statut: string, etapes: number, prealables = 0): void => {
+export const journaliserConfirmation = (
+  deps: DepsChat, canal: 'bouton' | 'saisie', statut: string, etapes: number, prealables = 0, comptes: Readonly<Record<string, number>> = {},
+): void => {
   try {
-    deps.diagnostic?.({ evenement: 'chat_confirmation', canal, statut, etapes, prealables })
+    deps.diagnostic?.({ evenement: 'chat_confirmation', canal, statut, etapes, prealables, ...comptes })
   } catch {
     // Le diagnostic ne coupe jamais une confirmation.
   }

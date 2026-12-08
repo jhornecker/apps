@@ -347,7 +347,8 @@ export const enAttente: PropositionVueApi = {
       "non_tentee": 0,
       "modifiee": 9,
       "inchangee": 2
-    }
+    },
+    "affichage": "complet"
   },
   "jeton": "111111111111111111111111111111111111111111111111",
   "prealables": [],
@@ -711,7 +712,8 @@ export const avecAlertePlafond: PropositionVueApi = {
       "non_tentee": 0,
       "modifiee": 9,
       "inchangee": 2
-    }
+    },
+    "affichage": "complet"
   },
   "jeton": "222222222222222222222222222222222222222222222222",
   "prealables": [],
@@ -780,7 +782,8 @@ export const executee: PropositionVueApi = {
       "conflits": 1,
       "echecs": 0,
       "nonTentees": 0,
-      "refusees": 1
+      "refusees": 1,
+      "nonAppliquees": 1
     },
     "lignes": [
       {
@@ -1114,7 +1117,8 @@ export const executee: PropositionVueApi = {
       "non_tentee": 0,
       "modifiee": 8,
       "inchangee": 2
-    }
+    },
+    "affichage": "complet"
   },
   "jeton": null,
   "prealables": [],
@@ -1468,7 +1472,8 @@ export const porteur: PropositionVueApi = {
       "non_tentee": 0,
       "modifiee": 2,
       "inchangee": 0
-    }
+    },
+    "affichage": "complet"
   },
   "jeton": "333333333333333333333333333333333333333333333333",
   "prealables": [],
@@ -1820,7 +1825,8 @@ export const pourcentage: PropositionVueApi = {
       "non_tentee": 0,
       "modifiee": 10,
       "inchangee": 1
-    }
+    },
+    "affichage": "complet"
   },
   "jeton": "444444444444444444444444444444444444444444444444",
   "prealables": [],
@@ -1985,7 +1991,8 @@ export const decalage: PropositionVueApi = {
       "non_tentee": 0,
       "modifiee": 2,
       "inchangee": 1
-    }
+    },
+    "affichage": "complet"
   },
   "jeton": "555555555555555555555555555555555555555555555555",
   "prealables": [],
@@ -4361,7 +4368,8 @@ export const grande: PropositionVueApi = {
       "non_tentee": 0,
       "modifiee": 140,
       "inchangee": 6
-    }
+    },
+    "affichage": "resume"
   },
   "jeton": "666666666666666666666666666666666666666666666666",
   "prealables": [],
@@ -8139,7 +8147,8 @@ export const enCours: PropositionVueApi = {
       "non_tentee": 0,
       "modifiee": 140,
       "inchangee": 6
-    }
+    },
+    "affichage": "resume"
   },
   "jeton": null,
   "prealables": [],
@@ -8195,7 +8204,8 @@ export const interrompue: PropositionVueApi = {
       "conflits": 0,
       "echecs": 0,
       "nonTentees": 40,
-      "refusees": 4
+      "refusees": 4,
+      "nonAppliquees": 40
     },
     "lignes": [
       {
@@ -10891,7 +10901,8 @@ export const interrompue: PropositionVueApi = {
       "non_tentee": 40,
       "modifiee": 100,
       "inchangee": 6
-    }
+    },
+    "affichage": "resume"
   },
   "jeton": null,
   "prealables": [],
@@ -11227,7 +11238,8 @@ export const annulee: PropositionVueApi = {
       "non_tentee": 0,
       "modifiee": 9,
       "inchangee": 2
-    }
+    },
+    "affichage": "complet"
   },
   "jeton": null,
   "prealables": [],
@@ -11563,7 +11575,8 @@ export const expiree: PropositionVueApi = {
       "non_tentee": 0,
       "modifiee": 9,
       "inchangee": 2
-    }
+    },
+    "affichage": "complet"
   },
   "jeton": null,
   "prealables": [],
@@ -11724,7 +11737,8 @@ export const conversationMasse: ConversationVueApi = {
           "conflits": 1,
           "echecs": 0,
           "nonTentees": 0,
-          "refusees": 1
+          "refusees": 1,
+          "nonAppliquees": 1
         },
         "lignes": [
           {
@@ -12058,7 +12072,8 @@ export const conversationMasse: ConversationVueApi = {
           "non_tentee": 0,
           "modifiee": 8,
           "inchangee": 2
-        }
+        },
+        "affichage": "complet"
       },
       "jeton": null,
       "prealables": [],

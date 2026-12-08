@@ -39,7 +39,7 @@ const fiche = async (cas: Pick<CasOutils, 'lireFiche'>, objet: string, onglet: s
 }
 
 /** Statuts du schéma de chaque type d'objet (source unique : le schéma de l'objet). */
-const statutsDuType = (type: TypeObjet): readonly string[] => {
+export const statutsDuType = (type: TypeObjet): readonly string[] => {
   const forme = Objet.options.find((o) => o.shape.type.value === type)?.shape.statut as { options?: readonly string[] } | undefined
   return forme?.options ?? []
 }

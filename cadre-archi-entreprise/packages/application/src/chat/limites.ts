@@ -1,4 +1,7 @@
 /** Plafonds du chat (L3-E01) : coût, surface d'injection et abus. Chaque dépassement est une erreur explicite, jamais une coupure silencieuse. */
+/** Décision du porteur (8 décembre 2026) : au-delà de ce nombre de lignes, la carte de masse montre un résumé et le tableau replié (`MasseVue.affichage`, servi par le code). */
+export const SEUIL_RESUME_MASSE = 20
+
 export const LIMITES_CHAT = {
   /** Longueur d'un message de l'utilisateur. */
   messageCaracteres: 4000,
