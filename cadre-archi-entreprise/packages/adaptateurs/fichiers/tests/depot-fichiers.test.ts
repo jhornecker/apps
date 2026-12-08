@@ -413,6 +413,30 @@ describe('notes d\'historique (UX-E04-F03) : compagnons .note.yaml', () => {
     expect(versions[0]).toMatchObject({ auteur: 'b.martin', note: { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null } })
   })
 
+  it('la source d\'une saisie de l\'assistant (UX-E13-L3) : écrite puis relue à l\'identique, nom omis s\'il est nul, clé absente sans source', async () => {
+    const racine = await nouvelleRacine()
+    const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
+    const depot = new DepotFichiers(racine, horloge)
+    const saisie = 'CNV-0123456789ab.PRO-4' as never
+    await depot.ecrire(gap('A'), 'a.durand')
+    horloge.avancer()
+    await depot.ecrire(gap('B'), 'a.durand', { ...NOTE, canal: 'assistant', saisie, source: { genre: 'document', nom: 'CR comité.docx' } })
+    horloge.avancer()
+    await depot.ecrire(gap('C'), 'a.durand', { ...NOTE, canal: 'assistant', saisie, source: { genre: 'qualification', nom: null } })
+    horloge.avancer()
+    await depot.ecrire(gap('D'), 'a.durand', { ...NOTE, canal: 'assistant', saisie })
+    const dossier = dossierHistorique(racine)
+    const fichiers = (await readdir(dossier)).filter((n) => n.endsWith('.note.yaml')).sort()
+    const contenus = await Promise.all(fichiers.map((f) => readFile(join(dossier, f), 'utf8')))
+    expect(contenus[0]).toContain('source:\n  genre: document\n  nom: CR comité.docx\n')
+    expect(contenus[1]).toContain('source:\n  genre: qualification\n')
+    expect(contenus[1]).not.toContain('nom')
+    expect(contenus[2]).not.toContain('source')
+    expect((await depot.versions(gap().id)).map((v) => v.note?.source ?? null)).toEqual([
+      { genre: 'document', nom: 'CR comité.docx' }, { genre: 'qualification', nom: null }, null,
+    ])
+  })
+
   it('snapshot restauré en YAML ; une écriture sans note n\'écrit aucun compagnon', async () => {
     const racine = await nouvelleRacine()
     const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
