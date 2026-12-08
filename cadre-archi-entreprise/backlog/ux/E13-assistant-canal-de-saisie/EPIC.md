@@ -157,7 +157,7 @@ F03 trace ─────┼─► F02 modifier ─┬─► F04 valeurs inconnu
 | Lot | Features | LLD | Contenu et pourquoi ensemble |
 | --- | --- | --- | --- |
 | L1 | F01, F03, F02 | fusionné le 8 décembre 2026 | Le socle : le contexte, la trace, et la première écriture (une consigne, un objet). Utilisable seul : la valeur est déjà là. |
-| L2 | F04, F05 | LLD écrit ([UX-E13-L2-LLD](UX-E13-L2-LLD.md)) ; serveur livré le 8 décembre 2026 (branche `lot/UX-E13-L2-back`), front et jonction à venir | Les valeurs inconnues et la création alignée : on enlève les impasses de L1 et on met la création au même niveau. |
+| L2 | F04, F05 | LLD écrit ([UX-E13-L2-LLD](UX-E13-L2-LLD.md)) ; fusionné le 8 décembre 2026 | Les valeurs inconnues et la création alignée : on enlève les impasses de L1 et on met la création au même niveau. |
 | L3 | F06, F07 | à écrire | Les sources : texte, document, puis le cas Qualification vers Valeur. |
 | L4 | F08 | à écrire | La masse par segment. |
 | L5 | F09 | à écrire | La masse depuis une source libre. Dernière, car la plus risquée (volume, formats, rapprochement par nom). |
@@ -179,6 +179,7 @@ Aucune réponse du porteur n'est encore enregistrée. Les propositions sont **pa
 9. ~~**Formats de la source**~~ Tranché le 8 décembre 2026 : **l'assistant interprète tout**, quel que soit le format et la mise en forme : classeur Excel, csv, texte collé, courriel, document, et même **une diapositive avec des informations jetées dessus**. Le gabarit Cadre n'est plus requis. On ajoute `csv` et `txt` aux formats de dépôt ; pptx, docx, pdf, md et xlsx sont déjà lus. Le modèle propose ce qu'il comprend (objets, champs, valeurs) ; le code rapproche, vérifie et reformule (RG-ASS-11). Idée notée sans être développée : une image (capture ou photo d'une diapositive).
 10. **Coût** : une masse de 2 000 lignes passe-t-elle par le modèle (rapprochement des colonnes et des valeurs seulement, jamais les lignes) ? Proposition : oui, **seulement la correspondance colonnes et valeurs**, ligne par ligne par le code (RG-ASS-11).
 11. ~~**Classeur de préparation 3YP du porteur**~~ Tranché le 8 décembre 2026 : ce n'est **pas** une source de seeds, c'est un **cas de test** de l'assistant (F06, F09). Sa forme change d'une année à l'autre (onglets, colonnes, formats de date, unités) : **aucune correspondance figée** dans le code pour ce fichier ; l'assistant doit s'adapter à chaque version (RG-ASS-11 : le modèle propose la correspondance, le code vérifie). Données client : jamais dans le dépôt ; le jeu de calibrage en est une version **anonymisée**, gardée hors CI (`tests.md`).
+12. ~~**Valeur « la plus proche » et phrase d'introduction (L2)**~~ Décisions par défaut du 8 décembre 2026, à confirmer : la valeur proche d'une liste paramétrable est calculée **par l'écriture seulement** (mot commun ou distance d'édition), jamais par le modèle (RG-ASS-11) : « Infra » ne propose donc pas « Socle technique » (écart accepté à la maquette, scénario 11). La phrase d'introduction de la carte de correspondance est **posée par le code** (clé de traduction), jamais rédigée par le modèle. Liste fixe : ordre naturel de la liste, valeur proche en tête ; liste paramétrable : ordre alphabétique.
 
 ## Ce que l'epic ne prend pas
 
