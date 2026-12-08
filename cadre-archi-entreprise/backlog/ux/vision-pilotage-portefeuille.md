@@ -159,3 +159,10 @@ Trois niveaux complémentaires :
 
 **Ce que ça dit de Cadre.** Avec le portefeuille, la campagne budgétaire, la capacité, la qualification du parc et la conformité d'architecture, Cadre devient presque **un logiciel de pilotage de la DSI**, et plus seulement un outil d'animation de la démarche d'architecture. Question ouverte n° 12 : l'assumer (et le dire dans la spec), ou borner Cadre à l'architecture et laisser le reste à d'autres outils ?
 
+
+## 8. Idées notées le 8 décembre 2026 (une ligne chacune, non développées)
+
+- **Revex** : troisième nature de montant à côté du capex et de l'opex (`NatureMontant`) ; à trancher : compte-t-il dans l'enveloppe ?
+- **Autre devise** : tout reste stocké en euros ; saisie possible en £ (ou autre) avec un taux fixé par exercice, montant, devise et taux d'origine gardés pour information. Pas de stockage multidevise.
+- **Applications imposées** : un attribut de « maîtrise » (nom à choisir) ; elles restent sur la carte, dans les liens et les initiatives, mais sont exclues de la notation (TIME, priorité de refonte, « à revoir », propositions de l'assistant). À trancher : une initiative peut-elle les toucher ?
+- **Arrivée espérée, sans casser le modèle** (accord du porteur : « on pilote le démarrage, on voit ce que ça donne dans l'autre sens ») : le démarrage reste la seule date pilotée ; on ajoute une arrivée espérée, on affiche le démarrage conseillé (arrivée − durée) et l'écart entre l'arrivée prévue (démarrage + durée) et l'espérée ; une case « impérative » rend le retard bloquant à l'arbitrage. À trancher : la « date souhaitée » actuelle (lue comme un démarrage) et l'« échéance » (affichage seul) font double emploi.
