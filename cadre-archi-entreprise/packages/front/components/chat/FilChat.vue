@@ -124,7 +124,6 @@ defineExpose({ journal })
                   :occupe="chat.occupees.value.includes(p.id)"
                   @confirmer="chat.confirmer(p.id, p.jeton ?? '')"
                   @annuler="chat.annulerProposition(p.id)"
-                  @modifier="chat.modifierProposition(p.id, p.jeton ?? '', $event)"
                 />
               </template>
             </template>

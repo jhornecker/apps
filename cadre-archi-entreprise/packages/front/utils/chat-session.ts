@@ -285,8 +285,6 @@ export const creerSessionChat = (outils: OutilsChat) => {
   /** « Oui, enregistrer » d'une modification : même jeton, même route que le « oui » tapé (le serveur reconnaît le mot ; le front ne l'interprète pas). */
   const confirmerModification = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerModification', { jeton })
   const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, 'annulerProposition', {})
-  const modifierProposition = (id: string, jeton: string, modifications: readonly { cle: string; champs: Record<string, string | number | null> }[]): Promise<boolean> =>
-    agirSurProposition(id, 'modifierProposition', { jeton, modifications })
 
   const ouvrir = async (): Promise<void> => {
     ouvert.value = true
@@ -316,7 +314,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   return {
     etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, degrade, chargement,
-    deposant, deposer, occupees, confirmer, confirmerModification, annulerProposition, modifierProposition,
+    deposant, deposer, occupees, confirmer, confirmerModification, annulerProposition,
     initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, annuler, recharger, reprendre, listerConversations,
   }
 }
