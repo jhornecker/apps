@@ -1,5 +1,5 @@
 // Généré par packages/application/tests/chat-source-l3-fixtures.test.ts (remplir depuis une source, Qualification vers Valeur, UX-E13-L3) : ne pas modifier à la main.
-import type { ConversationVueApi, PropositionVueApi } from '~/utils/chat'
+import type { BlocAction, ConversationVueApi, PropositionVueApi } from '~/utils/chat'
 import type { NoteApi } from '~/utils/historique'
 import type { ApercuValeurApi } from '~/utils/valeur'
 
@@ -95,12 +95,14 @@ export const texteColle: PropositionVueApi = {
           "raison": "champ_hors_cible"
         }
       ],
-      "contradictions": []
+      "contradictions": [],
+      "lus": 1,
+      "nonValidees": 0
     }
   }
 }
 
-/** F06, champ à préciser : le budget « 300 k » est écarté (`a_preciser`) ; la question est posée après la carte, qui sera remplacée. */
+/** Ancienne forme, relue telle quelle (avant la décision du 8 décembre : la question vient AVANT la carte, voir `conversationPrecision`) : carte partielle, budget écarté (`a_preciser`). */
 export const texteCollePrecisionDemandee: PropositionVueApi = {
   "id": "PRO-2",
   "creeLe": "2026-12-08T10:00:00.000Z",
@@ -166,12 +168,14 @@ export const texteCollePrecisionDemandee: PropositionVueApi = {
           "raison": "a_preciser"
         }
       ],
-      "contradictions": []
+      "contradictions": [],
+      "lus": 1,
+      "nonValidees": 0
     }
   }
 }
 
-/** F06, après la réponse : la carte complète, la ligne du budget porte la note « précisé par vous ». */
+/** F06, après la réponse : la carte complète, la ligne du budget porte la note « précisé par vous » (voir aussi `conversationPrecision`). */
 export const texteCollePrecise: PropositionVueApi = {
   "id": "PRO-3",
   "creeLe": "2026-12-08T10:00:00.000Z",
@@ -267,7 +271,9 @@ export const texteCollePrecise: PropositionVueApi = {
       "nom": null,
       "nonTrouves": [],
       "ecartees": [],
-      "contradictions": []
+      "contradictions": [],
+      "lus": 1,
+      "nonValidees": 0
     }
   }
 }
@@ -410,7 +416,9 @@ export const document: PropositionVueApi = {
             }
           ]
         }
-      ]
+      ],
+      "lus": 8,
+      "nonValidees": 0
     }
   }
 }
@@ -578,7 +586,9 @@ export const qualification: PropositionVueApi = {
             }
           ]
         }
-      ]
+      ],
+      "lus": 10,
+      "nonValidees": 1
     }
   }
 }
@@ -745,12 +755,14 @@ export const qualificationExpiree: PropositionVueApi = {
             }
           ]
         }
-      ]
+      ],
+      "lus": 10,
+      "nonValidees": 1
     }
   }
 }
 
-/** Conversation relue : document déposé, carte, question d'un champ à préciser, « oui », résultat. Les lectures n'y figurent jamais. */
+/** Conversation relue (ancienne forme : la question suit la carte) : document déposé, carte, question, « oui », résultat. Les lectures n'y figurent jamais. */
 export const conversationDocument: ConversationVueApi = {
   "id": "CNV-0123456789ab",
   "titre": "Remplit la fiche depuis un compte rendu",
@@ -793,7 +805,9 @@ export const conversationDocument: ConversationVueApi = {
             "capex interne",
             "opex externe",
             "opex interne"
-          ]
+          ],
+          "extrait": null,
+          "groupes": []
         }
       ],
       "coupee": false
@@ -896,12 +910,401 @@ export const conversationDocument: ConversationVueApi = {
           "nom": "CR comité 3 décembre.docx",
           "nonTrouves": [],
           "ecartees": [],
-          "contradictions": []
+          "contradictions": [],
+          "lus": 8,
+          "nonValidees": 0
         }
       }
     }
   ],
   "correspondances": []
+}
+
+/** F06, champ à préciser, parcours réel : le texte collé, la question posée AVANT la carte (extrait, quatre choix en deux groupes), la réponse, puis la carte complète (note « précisé par vous »). */
+export const conversationPrecision: ConversationVueApi = {
+  "id": "CNV-000000000001",
+  "titre": "Remplis la fiche avec ce texte : Point du 5 décembre. Budget",
+  "creeLe": "2026-11-29T10:00:00.000Z",
+  "modifieLe": "2026-11-29T10:00:00.000Z",
+  "enCours": false,
+  "messages": [
+    {
+      "role": "utilisateur",
+      "date": "2026-11-29T10:00:00.000Z",
+      "texte": "Remplis la fiche avec ce texte : Point du 5 décembre. Budget de 300 k€ pour l'entrepôt. Démarrage au quatrième trimestre 2027.",
+      "fichiers": []
+    },
+    {
+      "role": "assistant",
+      "date": "2026-11-29T10:00:00.000Z",
+      "texte": "",
+      "outils": [
+        "remplir_depuis_source"
+      ],
+      "blocs": [
+        {
+          "type": "question",
+          "question": "Sous-enveloppes du chiffrage : de quelle sorte est ce montant ? Interne : réalisé par vos équipes ; externe : par un prestataire.",
+          "choix": [
+            "Capex · interne",
+            "Capex · externe",
+            "Opex · interne",
+            "Opex · externe"
+          ],
+          "extrait": {
+            "extrait": "Budget de 300 k€ pour l'entrepôt",
+            "repere": {
+              "genre": "message"
+            }
+          },
+          "groupes": [
+            {
+              "libelle": "capex (investissement)",
+              "choix": [
+                "Capex · interne",
+                "Capex · externe"
+              ]
+            },
+            {
+              "libelle": "opex (fonctionnement)",
+              "choix": [
+                "Opex · interne",
+                "Opex · externe"
+              ]
+            }
+          ]
+        }
+      ],
+      "coupee": false
+    },
+    {
+      "role": "utilisateur",
+      "date": "2026-11-29T10:00:00.000Z",
+      "texte": "Capex · externe",
+      "fichiers": []
+    },
+    {
+      "role": "assistant",
+      "date": "2026-11-29T10:00:00.000Z",
+      "texte": "",
+      "outils": [
+        "remplir_depuis_source"
+      ],
+      "blocs": [
+        {
+          "type": "proposition",
+          "proposition": "PRO-1"
+        }
+      ],
+      "coupee": false
+    }
+  ],
+  "fichiers": [],
+  "propositions": [
+    {
+      "id": "PRO-1",
+      "creeLe": "2026-11-29T10:00:00.000Z",
+      "expireLe": "2026-11-29T10:30:00.000Z",
+      "statut": "en_attente",
+      "fondeeSurDonnees": false,
+      "synthese": [],
+      "resultat": [],
+      "erreur": null,
+      "collecte": null,
+      "modifiable": false,
+      "jeton": "000000000000000000000000000000000000000000000001",
+      "prealables": [],
+      "creation": null,
+      "modification": {
+        "cible": "INI-007",
+        "type": "initiative",
+        "titre": "Entrepôt de données cloud",
+        "lignes": [
+          {
+            "champ": "sousEnveloppes",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "sous_enveloppes",
+              "lignes": [
+                {
+                  "montant": 300000,
+                  "nature": "capex",
+                  "source": "externe",
+                  "libelle": null
+                }
+              ],
+              "total": 300000
+            },
+            "derive": false,
+            "note": {
+              "code": "precise_par_vous",
+              "parametres": {}
+            },
+            "appui": {
+              "extraits": [
+                {
+                  "extrait": "Budget de 300 k€ pour l'entrepôt",
+                  "repere": {
+                    "genre": "message"
+                  }
+                }
+              ],
+              "motif": null,
+              "remplace": false
+            }
+          },
+          {
+            "champ": "demarrage",
+            "avant": {
+              "genre": "trimestre",
+              "trimestre": "2027-T3"
+            },
+            "apres": {
+              "genre": "trimestre",
+              "trimestre": "2027-T4"
+            },
+            "derive": false,
+            "note": null,
+            "appui": {
+              "extraits": [
+                {
+                  "extrait": "Démarrage au quatrième trimestre 2027",
+                  "repere": {
+                    "genre": "message"
+                  }
+                }
+              ],
+              "motif": null,
+              "remplace": true
+            }
+          }
+        ],
+        "alertes": [],
+        "infos": [],
+        "bilan": [],
+        "source": {
+          "lecture": "SRC-1",
+          "genre": "texte_colle",
+          "fichier": null,
+          "nom": null,
+          "nonTrouves": [
+            "tags",
+            "sponsor",
+            "porteur",
+            "echeance",
+            "origine",
+            "dateSouhaitee",
+            "dureeTrimestres",
+            "corps",
+            "valeurMetier",
+            "urgence",
+            "reductionRisque",
+            "effetLevier"
+          ],
+          "ecartees": [],
+          "contradictions": [],
+          "lus": 1,
+          "nonValidees": 0
+        }
+      }
+    }
+  ],
+  "correspondances": []
+}
+
+/** F06, contradiction, parcours réel : le document (11 paragraphes lus), la question (un choix par passage cité, « Aucune des deux »), la réponse, puis la carte où le passage choisi appuie la ligne. */
+export const conversationContradiction: ConversationVueApi = {
+  "id": "CNV-000000000001",
+  "titre": "Remplis la fiche avec ce compte rendu.",
+  "creeLe": "2026-11-29T10:00:00.000Z",
+  "modifieLe": "2026-11-29T10:00:00.000Z",
+  "enCours": false,
+  "messages": [
+    {
+      "role": "utilisateur",
+      "date": "2026-11-29T10:00:00.000Z",
+      "texte": "Remplis la fiche avec ce compte rendu.",
+      "fichiers": []
+    },
+    {
+      "role": "assistant",
+      "date": "2026-11-29T10:00:00.000Z",
+      "texte": "",
+      "outils": [
+        "remplir_depuis_source"
+      ],
+      "blocs": [
+        {
+          "type": "question",
+          "question": "Démarrage (trimestre) : la source dit deux choses. Laquelle retenir ?",
+          "choix": [
+            "Le démarrage est prévu au deuxième trimestre 2028. (paragraphe 5)",
+            "Le démarrage est repoussé au quatrième trimestre 2028. (paragraphe 9)",
+            "Aucune des deux"
+          ],
+          "extrait": null,
+          "groupes": []
+        }
+      ],
+      "coupee": false
+    },
+    {
+      "role": "utilisateur",
+      "date": "2026-11-29T10:00:00.000Z",
+      "texte": "Le démarrage est repoussé au quatrième trimestre 2028. (paragraphe 9)",
+      "fichiers": []
+    },
+    {
+      "role": "assistant",
+      "date": "2026-11-29T10:00:00.000Z",
+      "texte": "",
+      "outils": [
+        "remplir_depuis_source"
+      ],
+      "blocs": [
+        {
+          "type": "proposition",
+          "proposition": "PRO-1"
+        }
+      ],
+      "coupee": false
+    }
+  ],
+  "fichiers": [
+    {
+      "id": "F1",
+      "nom": "Compte rendu comité 3 décembre.docx",
+      "format": "docx",
+      "taille": 344,
+      "caracteres": 344,
+      "deposeLe": "2026-11-29T10:00:00.000Z"
+    }
+  ],
+  "propositions": [
+    {
+      "id": "PRO-1",
+      "creeLe": "2026-11-29T10:00:00.000Z",
+      "expireLe": "2026-11-29T10:30:00.000Z",
+      "statut": "en_attente",
+      "fondeeSurDonnees": true,
+      "synthese": [],
+      "resultat": [],
+      "erreur": null,
+      "collecte": null,
+      "modifiable": false,
+      "jeton": "000000000000000000000000000000000000000000000001",
+      "prealables": [],
+      "creation": null,
+      "modification": {
+        "cible": "INI-006",
+        "type": "initiative",
+        "titre": "Référentiel client unique",
+        "lignes": [
+          {
+            "champ": "sponsor",
+            "avant": {
+              "genre": "vide"
+            },
+            "apres": {
+              "genre": "texte",
+              "texte": "Direction commerciale"
+            },
+            "derive": false,
+            "note": null,
+            "appui": {
+              "extraits": [
+                {
+                  "extrait": "Le sponsor du référentiel client est la direction commerciale.",
+                  "repere": {
+                    "genre": "passage",
+                    "repere": "paragraphe 2"
+                  }
+                }
+              ],
+              "motif": null,
+              "remplace": false
+            }
+          },
+          {
+            "champ": "demarrage",
+            "avant": {
+              "genre": "trimestre",
+              "trimestre": "2028-T1"
+            },
+            "apres": {
+              "genre": "trimestre",
+              "trimestre": "2028-T4"
+            },
+            "derive": false,
+            "note": {
+              "code": "precise_par_vous",
+              "parametres": {}
+            },
+            "appui": {
+              "extraits": [
+                {
+                  "extrait": "Le démarrage est repoussé au quatrième trimestre 2028.",
+                  "repere": {
+                    "genre": "passage",
+                    "repere": "paragraphe 9"
+                  }
+                }
+              ],
+              "motif": null,
+              "remplace": true
+            }
+          }
+        ],
+        "alertes": [
+          {
+            "code": "fondee_sur_donnees",
+            "parametres": {}
+          }
+        ],
+        "infos": [
+          {
+            "code": "alerte_non_bloquante",
+            "parametres": {}
+          }
+        ],
+        "bilan": [],
+        "source": {
+          "lecture": "SRC-1",
+          "genre": "document",
+          "fichier": "F1",
+          "nom": "Compte rendu comité 3 décembre.docx",
+          "nonTrouves": [
+            "tags",
+            "porteur",
+            "echeance",
+            "origine",
+            "dateSouhaitee",
+            "dureeTrimestres",
+            "corps",
+            "valeurMetier",
+            "urgence",
+            "reductionRisque",
+            "effetLevier",
+            "taille"
+          ],
+          "ecartees": [],
+          "contradictions": [],
+          "lus": 11,
+          "nonValidees": 0
+        }
+      }
+    }
+  ],
+  "correspondances": []
+}
+
+/** F07, Qualification vide : le geste que le serveur propose (code neutre et initiative) ; le texte du bouton est celui du front. */
+export const blocActionQualification: BlocAction = {
+  "type": "action",
+  "code": "ouvrir_qualification",
+  "objet": "INI-008"
 }
 
 /** F07 : les quatre états du geste « Remplir avec l'assistant » dans l'aperçu de la Valeur. */
@@ -1063,6 +1466,12 @@ export const QUESTIONS_EMISES: readonly string[] = [
 ]
 
 export const SIGNAUX_EMIS: readonly string[] = [
+  "alerte_non_bloquante",
   "fondee_sur_donnees",
   "precise_par_vous"
+]
+
+/** Codes de geste émis (blocs `action`) : chacun doit avoir son texte de bouton. */
+export const ACTIONS_EMISES: readonly string[] = [
+  "ouvrir_qualification"
 ]
