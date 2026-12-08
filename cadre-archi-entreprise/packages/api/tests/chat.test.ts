@@ -181,12 +181,12 @@ describe('création par conversation (routes)', () => {
     expect((await a.post('/commandes/confirmerProposition', { ...c, extra: 1 })).statusCode).toBe(400)
     expect(await a.depot.lister('initiative')).toEqual([])
   })
-  it('annule, et modifie avec un nouveau jeton', async () => {
+  it('annule ; la correction par formulaire est refusée pour une création alignée', async () => {
     const { a, id, p } = await proposer()
+    // Une création alignée (L2) n'a plus de formulaire : « Corriger » passe par le chat (RG-CRE-04).
     const m = await a.post('/commandes/modifierProposition', { conversation: id, proposition: 'PRO-1', jeton: p?.jeton, modifications: [{ cle: 'o1', champs: { titre: 'Autre titre' } }] })
-    expect(m.statusCode).toBe(200)
-    expect(m.json<{ jeton: string }>().jeton).not.toBe(p?.jeton)
-    expect((await a.post('/commandes/confirmerProposition', { conversation: id, proposition: 'PRO-1', jeton: p?.jeton })).statusCode).toBe(400)
+    expect(m.statusCode).toBe(400)
+    expect(m.json()).toMatchObject({ erreur: { detail: 'creation_non_modifiable' } })
     const x = await a.post('/commandes/annulerProposition', { conversation: id, proposition: 'PRO-1' })
     expect(x.json()).toMatchObject({ statut: 'annulee', jeton: null })
   })
@@ -203,6 +203,16 @@ describe('réponse à une question de correspondance (UX-E13-L2, contrat)', () =
   it('`reponse` est facultative et stricte ; une forme invalide est refusée avant le flux', async () => {
     const a = await demarrer([{ texte: 'ok' }])
     const id = await a.creer()
+    // Une réponse à une question inconnue est refusée avant le flux ; celle d'une question réelle est acceptée.
+    const inconnue = await a.post('/chat/messages', { conversation: id, texte: 'Créer Digital', reponse: { correspondance: 'COR-1', choix: { genre: 'creer' } } })
+    expect(inconnue.statusCode).toBe(400)
+    expect(inconnue.json()).toMatchObject({ erreur: { detail: 'correspondance_invalide' } })
+    const c = await a.conversations.lire('a.durand', id as never)
+    if (c === undefined) throw new Error('conversation absente')
+    await a.conversations.ecrire({
+      ...c,
+      correspondances: [{ id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', proche: null, existantes: ['finance'], creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: '2026-12-08T10:00:00.000Z' }],
+    })
     const bonne = await a.post('/chat/messages', { conversation: id, texte: 'Créer le portefeuille « Digital »', reponse: { correspondance: 'COR-1', choix: { genre: 'creer' } } })
     expect(bonne.statusCode).toBe(200)
     for (const reponse of [{ correspondance: 'x', choix: { genre: 'creer' } }, { correspondance: 'COR-1' }, { correspondance: 'COR-1', choix: { genre: 'autre' } }, { correspondance: 'COR-1', choix: { genre: 'creer' }, extra: 1 }]) {
