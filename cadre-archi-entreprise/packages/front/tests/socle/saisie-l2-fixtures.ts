@@ -9,12 +9,29 @@ export const correspondanceCreer: CorrespondanceVueApi = {
   "brut": "Digital",
   "famille": "parametrable",
   "parametre": "portefeuilles",
+  "objet": {
+    "type": "initiative",
+    "id": null,
+    "titre": "Portail revendeurs"
+  },
   "proche": null,
   "existantes": [
-    "finance",
-    "socle",
-    "data",
-    "logistique"
+    {
+      "code": "data",
+      "nombre": 4
+    },
+    {
+      "code": "finance",
+      "nombre": 4
+    },
+    {
+      "code": "logistique",
+      "nombre": 3
+    },
+    {
+      "code": "socle",
+      "nombre": 5
+    }
   ],
   "creation": {
     "possible": true,
@@ -36,12 +53,29 @@ export const correspondancePorteur: CorrespondanceVueApi = {
   "brut": "Digital",
   "famille": "parametrable",
   "parametre": "portefeuilles",
+  "objet": {
+    "type": "initiative",
+    "id": "INI-007",
+    "titre": "Entrepôt de données cloud"
+  },
   "proche": null,
   "existantes": [
-    "finance",
-    "socle",
-    "data",
-    "logistique"
+    {
+      "code": "data",
+      "nombre": 4
+    },
+    {
+      "code": "finance",
+      "nombre": 4
+    },
+    {
+      "code": "logistique",
+      "nombre": 3
+    },
+    {
+      "code": "socle",
+      "nombre": 5
+    }
   ],
   "creation": {
     "possible": false,
@@ -63,10 +97,21 @@ export const correspondanceOrigine: CorrespondanceVueApi = {
   "brut": "Comité de direction",
   "famille": "parametrable",
   "parametre": "origines",
+  "objet": {
+    "type": "initiative",
+    "id": "INI-007",
+    "titre": "Entrepôt de données cloud"
+  },
   "proche": null,
   "existantes": [
-    "revue_strategique",
-    "demande_metier"
+    {
+      "code": "demande_metier",
+      "nombre": 3
+    },
+    {
+      "code": "revue_strategique",
+      "nombre": 2
+    }
   ],
   "creation": {
     "possible": false,
@@ -88,11 +133,25 @@ export const correspondanceFixe: CorrespondanceVueApi = {
   "brut": "très haute",
   "famille": "fixe",
   "parametre": null,
+  "objet": {
+    "type": "application",
+    "id": "APP-004",
+    "titre": "Gestion des contrats"
+  },
   "proche": "haute",
   "existantes": [
-    "basse",
-    "moyenne",
-    "haute"
+    {
+      "code": "haute",
+      "nombre": null
+    },
+    {
+      "code": "basse",
+      "nombre": null
+    },
+    {
+      "code": "moyenne",
+      "nombre": null
+    }
   ],
   "creation": null,
   "occurrences": 1,
@@ -109,12 +168,29 @@ export const correspondanceRetenueExistante: CorrespondanceVueApi = {
   "brut": "Digital",
   "famille": "parametrable",
   "parametre": "portefeuilles",
+  "objet": {
+    "type": "initiative",
+    "id": null,
+    "titre": "Portail revendeurs"
+  },
   "proche": null,
   "existantes": [
-    "finance",
-    "socle",
-    "data",
-    "logistique"
+    {
+      "code": "data",
+      "nombre": 4
+    },
+    {
+      "code": "finance",
+      "nombre": 4
+    },
+    {
+      "code": "logistique",
+      "nombre": 3
+    },
+    {
+      "code": "socle",
+      "nombre": 5
+    }
   ],
   "creation": {
     "possible": true,
@@ -138,12 +214,29 @@ export const correspondanceRetenueCreer: CorrespondanceVueApi = {
   "brut": "Digital",
   "famille": "parametrable",
   "parametre": "portefeuilles",
+  "objet": {
+    "type": "initiative",
+    "id": null,
+    "titre": "Portail revendeurs"
+  },
   "proche": null,
   "existantes": [
-    "finance",
-    "socle",
-    "data",
-    "logistique"
+    {
+      "code": "data",
+      "nombre": 4
+    },
+    {
+      "code": "finance",
+      "nombre": 4
+    },
+    {
+      "code": "logistique",
+      "nombre": 3
+    },
+    {
+      "code": "socle",
+      "nombre": 5
+    }
   ],
   "creation": {
     "possible": true,
@@ -166,12 +259,29 @@ export const correspondanceRefusee: CorrespondanceVueApi = {
   "brut": "RH",
   "famille": "parametrable",
   "parametre": "portefeuilles",
+  "objet": {
+    "type": "initiative",
+    "id": null,
+    "titre": "Portail revendeurs"
+  },
   "proche": null,
   "existantes": [
-    "finance",
-    "socle",
-    "data",
-    "logistique"
+    {
+      "code": "data",
+      "nombre": 4
+    },
+    {
+      "code": "finance",
+      "nombre": 4
+    },
+    {
+      "code": "logistique",
+      "nombre": 3
+    },
+    {
+      "code": "socle",
+      "nombre": 5
+    }
   ],
   "creation": {
     "possible": true,
@@ -194,12 +304,29 @@ export const correspondanceRemplacee: CorrespondanceVueApi = {
   "brut": "Digital",
   "famille": "parametrable",
   "parametre": "portefeuilles",
+  "objet": {
+    "type": "initiative",
+    "id": null,
+    "titre": "Portail revendeurs"
+  },
   "proche": null,
   "existantes": [
-    "finance",
-    "socle",
-    "data",
-    "logistique"
+    {
+      "code": "data",
+      "nombre": 4
+    },
+    {
+      "code": "finance",
+      "nombre": 4
+    },
+    {
+      "code": "logistique",
+      "nombre": 3
+    },
+    {
+      "code": "socle",
+      "nombre": 5
+    }
   ],
   "creation": {
     "possible": true,
@@ -221,20 +348,105 @@ export const correspondanceDouze: CorrespondanceVueApi = {
   "brut": "Digital",
   "famille": "parametrable",
   "parametre": "portefeuilles",
+  "objet": {
+    "type": "initiative",
+    "id": null,
+    "titre": "Portail revendeurs"
+  },
   "proche": null,
   "existantes": [
-    "finance",
-    "socle",
-    "data",
-    "logistique",
-    "rh",
-    "achats",
-    "juridique",
-    "commerce",
-    "production",
-    "qualite",
-    "securite",
-    "support"
+    {
+      "code": "achats",
+      "nombre": 2
+    },
+    {
+      "code": "commerce",
+      "nombre": 6
+    },
+    {
+      "code": "data",
+      "nombre": 4
+    },
+    {
+      "code": "finance",
+      "nombre": 4
+    },
+    {
+      "code": "juridique",
+      "nombre": 1
+    },
+    {
+      "code": "logistique",
+      "nombre": 3
+    },
+    {
+      "code": "production",
+      "nombre": 3
+    },
+    {
+      "code": "qualite",
+      "nombre": 1
+    },
+    {
+      "code": "rh",
+      "nombre": 2
+    },
+    {
+      "code": "securite",
+      "nombre": 0
+    },
+    {
+      "code": "socle",
+      "nombre": 5
+    },
+    {
+      "code": "support",
+      "nombre": 2
+    }
+  ],
+  "creation": {
+    "possible": true,
+    "raison": null,
+    "code": "digital",
+    "libelle": "Digital"
+  },
+  "occurrences": 1,
+  "statut": "en_attente",
+  "choix": null,
+  "creeLe": "2026-12-08T10:00:00.000Z"
+}
+
+/** F04 : liste paramétrable avec une valeur proche lexicale (D1) : « Data platform » → Data, jamais confirmée par un « oui » tapé. */
+export const correspondanceProcheParametrable: CorrespondanceVueApi = {
+  "id": "COR-10",
+  "type": "initiative",
+  "champ": "portefeuille",
+  "brut": "Data platform",
+  "famille": "parametrable",
+  "parametre": "portefeuilles",
+  "objet": {
+    "type": "initiative",
+    "id": "INI-007",
+    "titre": "Entrepôt de données cloud"
+  },
+  "proche": "data",
+  "existantes": [
+    {
+      "code": "data",
+      "nombre": 4
+    },
+    {
+      "code": "finance",
+      "nombre": 4
+    },
+    {
+      "code": "logistique",
+      "nombre": 3
+    },
+    {
+      "code": "socle",
+      "nombre": 5
+    }
   ],
   "creation": {
     "possible": true,
@@ -1325,12 +1537,29 @@ export const conversationCreation: ConversationVueApi = {
       "brut": "Digital",
       "famille": "parametrable",
       "parametre": "portefeuilles",
+      "objet": {
+        "type": "initiative",
+        "id": null,
+        "titre": "Portail revendeurs"
+      },
       "proche": null,
       "existantes": [
-        "finance",
-        "socle",
-        "data",
-        "logistique"
+        {
+          "code": "data",
+          "nombre": 4
+        },
+        {
+          "code": "finance",
+          "nombre": 4
+        },
+        {
+          "code": "logistique",
+          "nombre": 3
+        },
+        {
+          "code": "socle",
+          "nombre": 5
+        }
       ],
       "creation": {
         "possible": true,

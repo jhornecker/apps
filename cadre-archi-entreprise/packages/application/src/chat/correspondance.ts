@@ -68,6 +68,34 @@ export const plusProche = (brut: string, candidats: readonly CandidatValeur[]): 
   return meilleur?.code ?? null
 }
 
+/** Mots d'un texte, comparable. */
+const mots = (texte: string): string[] => comparable(texte).split(' ').filter((m) => m !== '')
+
+/** Proximité lexicale d'une valeur dite et d'un nom : 0 si tous les mots du plus court (dont un de trois lettres) sont des mots entiers de l'autre ; sinon la distance d'édition si elle tient dans le quart de la longueur ; sinon rien. */
+const proximiteLexicale = (voulu: string, nom: string): number => {
+  const cn = comparable(nom)
+  if (cn === '') return Number.POSITIVE_INFINITY
+  const mv = mots(voulu)
+  const mn = mots(nom)
+  const [court, long] = mv.length <= mn.length ? [mv, mn] : [mn, mv]
+  if (court.some((m) => m.length >= 3) && court.every((m) => long.includes(m))) return 0
+  const d = distanceEdition(comparable(voulu), cn)
+  return d <= Math.floor(Math.min(comparable(voulu).length, cn.length) / 4) ? d : Number.POSITIVE_INFINITY
+}
+
+/**
+ * D1 : la valeur la plus proche d'une liste **paramétrable** : rapprochement lexical seulement (mots entiers communs, ou petite distance d'édition),
+ * rien si rien n'est proche et rien si deux valeurs sont à égalité. Jamais un sens deviné (« Infra » ne donne pas « Socle technique ») : jamais un
+ * choix du modèle (RG-ASS-11).
+ */
+export const procheLexical = (brut: string, candidats: readonly CandidatValeur[]): string | null => {
+  if (comparable(brut) === '') return null
+  const notes = candidats.map((c) => ({ code: c.code, score: Math.min(...c.noms.map((n) => proximiteLexicale(brut, n))) })).filter((x) => Number.isFinite(x.score))
+  const meilleur = Math.min(...notes.map((x) => x.score))
+  const retenus = notes.filter((x) => x.score === meilleur)
+  return retenus.length === 1 ? (retenus[0]?.code ?? null) : null
+}
+
 // --- Ouvrir la question ------------------------------------------------------------------------------------------------
 
 /**
@@ -117,7 +145,7 @@ const invalide = (): ErreurCommande => validation('reponse', 'correspondance_inv
 export const retenirReponse = (c: CorrespondanceValeur, choix: ChoixCorrespondance): Result<CorrespondanceValeur, ErreurCommande> => {
   if (c.statut !== 'en_attente') return err(invalide())
   switch (choix.genre) {
-    case 'existante': return c.existantes.includes(choix.code) ? ok({ ...c, statut: 'retenue', choix }) : err(invalide())
+    case 'existante': return c.existantes.some((e) => e.code === choix.code) ? ok({ ...c, statut: 'retenue', choix }) : err(invalide())
     case 'creer': return c.creation?.possible === true ? ok({ ...c, statut: 'retenue', choix }) : err(invalide())
     case 'aucune': return ok({ ...c, statut: 'refusee', choix })
   }
@@ -144,7 +172,7 @@ const OUI_PROCHE: ReadonlySet<string> = new Set(['oui', 'c est bien ca', 'oui c 
  * Réponse tapée reconnue par le **code** : liste fermée, message entier comparé (`comparable`), et seulement si le dernier message de l'assistant
  * porte la question (la conversation reçue ne contient pas encore le message tapé). Un nom ou libellé d'une valeur existante → `existante` (deux
  * valeurs qui le portent : aucune réponse) ; « crée-le » et la phrase du bouton → `creer` (si offert) ; « oui » → la valeur proche d'une liste
- * fixe ; « aucune »… → `aucune`. Sinon `undefined` : le message part au modèle et la question reste posée.
+ * fixe seulement (jamais pour une liste paramétrable : la valeur doit être nommée) ; « aucune »… → `aucune`. Sinon `undefined` : le message part au modèle et la question reste posée.
  */
 export const reponseTapee = (
   texte: string, conversation: Conversation, libelles: (champ: string, code: string) => string,
@@ -156,8 +184,8 @@ export const reponseTapee = (
   const reponse = (choix: ChoixCorrespondance): ReponseCorrespondance => ({ correspondance: c.id, choix })
   if (AUCUNE_TAPEE.has(t)) return reponse({ genre: 'aucune' })
   if (c.creation?.possible === true && c.creation.libelle !== null && (CREER_TAPE.has(t) || t === comparable(`Créer le portefeuille ${c.creation.libelle}`))) return reponse({ genre: 'creer' })
-  if (c.proche !== null && (OUI_PROCHE.has(t) || t === comparable(`oui ${libelles(c.champ, c.proche)}`))) return reponse({ genre: 'existante', code: c.proche })
-  const trouvees = c.existantes.filter((code) => comparable(code) === t || comparable(libelles(c.champ, code)) === t)
+  if (c.proche !== null && ((c.famille === 'fixe' && OUI_PROCHE.has(t)) || t === comparable(`oui ${libelles(c.champ, c.proche)}`))) return reponse({ genre: 'existante', code: c.proche })
+  const trouvees = c.existantes.map((e) => e.code).filter((code) => comparable(code) === t || comparable(libelles(c.champ, code)) === t)
   return trouvees.length === 1 && trouvees[0] !== undefined ? reponse({ genre: 'existante', code: trouvees[0] }) : undefined
 }
 

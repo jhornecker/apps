@@ -1,9 +1,10 @@
 import { champSaisie, Conversation, CorrespondanceValeur } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
-  avecCorrespondance, correspondancePosee, creationOfferte, ParametragePortefeuillesMemoire, nouvelleCorrespondance, plusProche, rapprocher, reponseTapee, resoudreValeur,
+  avecCorrespondance, correspondancePosee, creationOfferte, ParametragePortefeuillesMemoire, nouvelleCorrespondance, plusProche, procheLexical, rapprocher, reponseTapee, resoudreValeur,
   resumeCorrespondances, retenirReponse,
 } from '../src/index.ts'
+import { ordonnerValeurs } from '../src/chat/question-correspondance.ts'
 import { normaliserValeur } from '../src/chat/modification/normaliser.ts'
 import { monde } from './outils.ts'
 
@@ -12,11 +13,13 @@ import { monde } from './outils.ts'
 const T = '2026-12-08T10:00:00.000Z'
 const base = { id: 'CNV-0123456789ab', proprietaire: 'a.durand', titre: 'Essai', creeLe: T, modifieLe: T, enCours: null, messages: [], fichiers: [] }
 
+const existantes = (...codes: string[]) => codes.map((code) => ({ code, nombre: null }))
+const OBJET = { type: 'initiative' as const, id: 'INI-001', titre: 'Portail self-service' }
 const corr = (surcharge: object = {}) => CorrespondanceValeur.parse({
-  id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', proche: null,
-  existantes: ['finance', 'socle', 'data'], creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: T, ...surcharge,
+  id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', objet: OBJET, proche: null,
+  existantes: existantes('finance', 'socle', 'data'), creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: T, ...surcharge,
 })
-const fixe = (surcharge: object = {}) => corr({ type: 'application', champ: 'criticite', brut: 'très haute', famille: 'fixe', parametre: null, proche: 'haute', existantes: ['basse', 'moyenne', 'haute'], creation: null, ...surcharge })
+const fixe = (surcharge: object = {}) => corr({ type: 'application', champ: 'criticite', brut: 'très haute', famille: 'fixe', parametre: null, proche: 'haute', existantes: existantes('haute', 'basse', 'moyenne'), creation: null, ...surcharge })
 
 /** Une conversation dont le dernier message de l'assistant porte la question `c`. */
 const conversationQuestion = (c: ReturnType<typeof corr>, apres: object[] = []) => Conversation.parse({
@@ -86,10 +89,53 @@ describe('normaliserValeur : écriture voisine rapprochée et refus avec famille
   })
 })
 
+describe('procheLexical : la valeur proche d\'une liste paramétrable, par les mots seulement (D1)', () => {
+  const liste = [
+    { code: 'finance', noms: ['finance', 'Finance'] },
+    { code: 'socle', noms: ['socle', 'Socle technique'] },
+    { code: 'data', noms: ['data', 'Data & IA'] },
+    { code: 'digital_banking', noms: ['digital_banking', 'Digital Banking'] },
+    { code: 'digital_factory', noms: ['digital_factory', 'Digital Factory'] },
+  ]
+  it('un mot entier commun ou une petite faute de frappe', () => {
+    expect(procheLexical('Data', liste)).toBe('data')
+    expect(procheLexical('socle', liste)).toBe('socle')
+    expect(procheLexical('Finnance', liste)).toBe('finance')
+    expect(procheLexical('Socle technique cloud', liste)).toBe('socle')
+  })
+  it('rien si rien n\'est proche : « Infra » ne donne pas « Socle technique », « RH » rien ; rien non plus à égalité', () => {
+    expect(procheLexical('Infra', liste)).toBeNull()
+    expect(procheLexical('RH', liste)).toBeNull()
+    expect(procheLexical('Digital', liste)).toBeNull()
+    expect(procheLexical('  ', liste)).toBeNull()
+    expect(procheLexical('Digital', [])).toBeNull()
+  })
+})
+
+describe('ordonnerValeurs : tri, valeur proche en tête, 100 au plus', () => {
+  const noms = (code: string, libelle: string) => ({ code, noms: [code, libelle] })
+  it('liste paramétrable : alphabétique des libellés, la valeur proche en tête', () => {
+    const l = [noms('socle', 'Socle technique'), noms('achats', 'Achats'), noms('data', 'Data'), noms('ecart', 'Écart')]
+    expect(ordonnerValeurs(l, null, 'parametrable')).toEqual(['achats', 'data', 'ecart', 'socle'])
+    expect(ordonnerValeurs(l, 'socle', 'parametrable')).toEqual(['socle', 'achats', 'data', 'ecart'])
+  })
+  it('liste fixe : ordre de l\'énumération, la valeur proche en tête', () => {
+    const l = ['basse', 'moyenne', 'haute'].map((c) => noms(c, c))
+    expect(ordonnerValeurs(l, 'haute', 'fixe')).toEqual(['haute', 'basse', 'moyenne'])
+  })
+  it('au-delà de 100 : tronquée, la valeur proche (même la dernière) reste dedans', () => {
+    const l = Array.from({ length: 150 }, (_, i) => noms(`pf${String(i).padStart(3, '0')}`, `Portefeuille ${String(i).padStart(3, '0')}`))
+    const r = ordonnerValeurs(l, 'pf149', 'parametrable')
+    expect(r).toHaveLength(100)
+    expect(r[0]).toBe('pf149')
+    expect(new Set(r).size).toBe(100)
+  })
+})
+
 describe('nouvelleCorrespondance et avecCorrespondance : une question à la fois', () => {
   it('numérote à la suite et range la nouvelle ; l\'ancienne question en attente est remplacée, les retenues restent', () => {
     const conv = Conversation.parse({ ...base, correspondances: [corr({ id: 'COR-1', statut: 'retenue', choix: { genre: 'creer' } }), corr({ id: 'COR-2', brut: 'RH' })] })
-    const n = nouvelleCorrespondance({ type: 'initiative', champ: 'portefeuille', brut: 'Paie', famille: 'parametrable', parametre: 'portefeuilles', proche: null, existantes: [], creation: null }, conv, T)
+    const n = nouvelleCorrespondance({ type: 'initiative', champ: 'portefeuille', brut: 'Paie', famille: 'parametrable', parametre: 'portefeuilles', proche: null, objet: OBJET, existantes: [], creation: null }, conv, T)
     expect(n).toMatchObject({ id: 'COR-3', statut: 'en_attente', occurrences: 1, choix: null })
     const apres = avecCorrespondance(conv, n)
     expect(apres.correspondances.map((c) => [c.id, c.statut])).toEqual([['COR-1', 'retenue'], ['COR-2', 'remplacee'], ['COR-3', 'en_attente']])
@@ -150,6 +196,12 @@ describe('reponseTapee : une liste fermée, sur la dernière question seulement'
     const interdit = corr({ creation: { possible: false, raison: 'non_autorise', code: null, libelle: null } })
     expect(reponseTapee('crée-le', conversationQuestion(interdit), libelles)).toBeUndefined()
   })
+  it('liste paramétrable avec une valeur proche : « oui » seul n\'a aucun effet, la valeur nommée oui', () => {
+    const q = corr({ proche: 'data', brut: 'Data platform' })
+    expect(reponseTapee('oui', conversationQuestion(q), libelles)).toBeUndefined()
+    expect(reponseTapee('c\'est bien ça', conversationQuestion(q), libelles)).toBeUndefined()
+    expect(reponseTapee('Oui, Data', conversationQuestion(q), libelles)).toMatchObject({ choix: { genre: 'existante', code: 'data' } })
+  })
   it('liste fixe : « oui » et « oui, haute » → la valeur proche ; « oui » sans valeur proche : rien', () => {
     expect(reponseTapee('oui', conversationQuestion(fixe()), libelles)).toEqual({ correspondance: 'COR-1', choix: { genre: 'existante', code: 'haute' } })
     expect(reponseTapee('Oui, haute', conversationQuestion(fixe()), libelles)).toMatchObject({ choix: { genre: 'existante', code: 'haute' } })
@@ -198,7 +250,7 @@ describe('resumeCorrespondances : ce que voit le modèle', () => {
   })
   it('cite le brut et le choix, jamais la liste des existantes ; les remplacées sont omises ; 10 au plus', () => {
     const conv = Conversation.parse({ ...base, correspondances: [
-      corr({ statut: 'retenue', choix: { genre: 'creer' }, existantes: ['secret_interne'] }),
+      corr({ statut: 'retenue', choix: { genre: 'creer' }, existantes: existantes('secret_interne') }),
       corr({ id: 'COR-2', brut: 'RH', statut: 'refusee', choix: { genre: 'aucune' } }),
       corr({ id: 'COR-3', brut: 'ancienne', statut: 'remplacee' }),
       corr({ id: 'COR-4', brut: 'Paie', statut: 'retenue', choix: { genre: 'existante', code: 'socle' } }),

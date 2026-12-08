@@ -211,7 +211,7 @@ describe('réponse à une question de correspondance (UX-E13-L2, contrat)', () =
     if (c === undefined) throw new Error('conversation absente')
     await a.conversations.ecrire({
       ...c,
-      correspondances: [{ id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', proche: null, existantes: ['finance'], creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: '2026-12-08T10:00:00.000Z' }],
+      correspondances: [{ id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', objet: { type: 'initiative', id: null, titre: null }, proche: null, existantes: [{ code: 'finance', nombre: 4 }], creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: '2026-12-08T10:00:00.000Z' }],
     })
     const bonne = await a.post('/chat/messages', { conversation: id, texte: 'Créer le portefeuille « Digital »', reponse: { correspondance: 'COR-1', choix: { genre: 'creer' } } })
     expect(bonne.statusCode).toBe(200)
@@ -227,7 +227,7 @@ describe('réponse à une question de correspondance (UX-E13-L2, contrat)', () =
     const carte = { cle: 'o1', type: 'nc' as const, titre: 'T', lignes: [], liens: [], alertes: [], infos: [] }
     await a.conversations.ecrire({
       ...c,
-      correspondances: [{ id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', proche: null, existantes: ['finance'], creation: { possible: false, raison: 'non_autorise', code: null, libelle: null }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: '2026-12-08T10:00:00.000Z' }],
+      correspondances: [{ id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', objet: { type: 'initiative', id: null, titre: null }, proche: null, existantes: [{ code: 'finance', nombre: 4 }], creation: { possible: false, raison: 'non_autorise', code: null, libelle: null }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: '2026-12-08T10:00:00.000Z' }],
       propositions: [{
         id: 'PRO-1', jeton: 'a'.repeat(48), creeLe: '2026-12-08T10:00:00.000Z', expireLe: '2099-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false,
         objets: [{ cle: 'o1', type: 'nc', champs: { titre: 'T' }, liens: [], fichiers: [] }], synthese: [], resultat: [], erreur: null, collecte: null, modification: null,

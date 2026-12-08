@@ -21,23 +21,27 @@ const signal = (c: string, parametres: Record<string, string | number> = {}) => 
 
 // --- Correspondances (F04) ----------------------------------------------------------------------------------------
 
-const PORTEFEUILLES = ['finance', 'socle', 'data', 'logistique']
+const exist = (...codes: [string, number | null][]) => codes.map(([code, nombre]) => ({ code, nombre }))
+const PORTEFEUILLES = exist(['data', 4], ['finance', 4], ['logistique', 3], ['socle', 5])
+const CREATION = { type: 'initiative', id: null, titre: 'Portail revendeurs' }
+const MODIFICATION = { type: 'initiative', id: 'INI-007', titre: 'Entrepôt de données cloud' }
 const corr = (n: number, surcharge: object) =>
   CorrespondanceValeur.parse({
-    id: `COR-${String(n)}`, type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', proche: null, existantes: PORTEFEUILLES,
+    id: `COR-${String(n)}`, type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', objet: CREATION, proche: null, existantes: PORTEFEUILLES,
     creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: T, ...surcharge,
   })
-const douze = ['finance', 'socle', 'data', 'logistique', 'rh', 'achats', 'juridique', 'commerce', 'production', 'qualite', 'securite', 'support']
+const douze = exist(['achats', 2], ['commerce', 6], ['data', 4], ['finance', 4], ['juridique', 1], ['logistique', 3], ['production', 3], ['qualite', 1], ['rh', 2], ['securite', 0], ['socle', 5], ['support', 2])
 const correspondances = [
   corr(1, {}),
-  corr(2, { creation: { possible: false, raison: 'non_autorise', code: null, libelle: null } }),
-  corr(3, { champ: 'origine', parametre: 'origines', brut: 'Comité de direction', existantes: ['revue_strategique', 'demande_metier'], creation: { possible: false, raison: 'sans_commande', code: null, libelle: null } }),
-  corr(4, { type: 'application', champ: 'criticite', brut: 'très haute', famille: 'fixe', parametre: null, proche: 'haute', existantes: ['basse', 'moyenne', 'haute'], creation: null }),
+  corr(2, { objet: MODIFICATION, creation: { possible: false, raison: 'non_autorise', code: null, libelle: null } }),
+  corr(3, { champ: 'origine', parametre: 'origines', brut: 'Comité de direction', objet: MODIFICATION, existantes: exist(['demande_metier', 3], ['revue_strategique', 2]), creation: { possible: false, raison: 'sans_commande', code: null, libelle: null } }),
+  corr(4, { type: 'application', champ: 'criticite', brut: 'très haute', famille: 'fixe', parametre: null, objet: { type: 'application', id: 'APP-004', titre: 'Gestion des contrats' }, proche: 'haute', existantes: exist(['haute', null], ['basse', null], ['moyenne', null]), creation: null }),
   corr(5, { statut: 'retenue', choix: { genre: 'existante', code: 'socle' } }),
   corr(6, { statut: 'retenue', choix: { genre: 'creer' } }),
   corr(7, { brut: 'RH', statut: 'refusee', choix: { genre: 'aucune' } }),
   corr(8, { statut: 'remplacee' }),
   corr(9, { existantes: douze }),
+  corr(10, { brut: 'Data platform', objet: MODIFICATION, proche: 'data', existantes: exist(['data', 4], ['finance', 4], ['logistique', 3], ['socle', 5]) }),
 ]
 
 // --- Créations (F05) ------------------------------------------------------------------------------------------------
@@ -122,7 +126,7 @@ const conversation = Conversation.parse({
 
 describe('données des tests front de L2 (valeurs sans correspondance, création alignée)', () => {
   it('chaque donnée est valide ; une création porte sa carte, une collecte et une modification ne la portent pas', () => {
-    expect(correspondances).toHaveLength(9)
+    expect(correspondances).toHaveLength(10)
     for (const p of creations) expect(p.creation?.objets).toHaveLength(1)
     expect(modificationPrealable.creation).toBeNull()
   })
@@ -165,6 +169,8 @@ describe('données des tests front de L2 (valeurs sans correspondance, création
       exporter('correspondanceRemplacee', 'CorrespondanceVueApi', c[7]),
       '/** F04, cas limite : douze valeurs existantes, le filtre apparaît au-delà de huit. */',
       exporter('correspondanceDouze', 'CorrespondanceVueApi', c[8]),
+      '/** F04 : liste paramétrable avec une valeur proche lexicale (D1) : « Data platform » → Data, jamais confirmée par un « oui » tapé. */',
+      exporter('correspondanceProcheParametrable', 'CorrespondanceVueApi', c[9]),
       '/** F05 : création d\'une NC sur la fiche INI-004 (défaut du contexte, lien montré). */',
       exporter('creationContexte', 'PropositionVueApi', p[0]),
       '/** F05 : titre déjà pris (alerte `titre_existant`), « Oui, créer quand même ». */',

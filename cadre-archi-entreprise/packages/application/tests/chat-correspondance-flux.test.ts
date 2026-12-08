@@ -14,14 +14,14 @@ const PARAMETRAGE = {
   origines: ['metier', 'architecture'],
 }
 
-const demarrer = (roles: readonly Role[], tours: readonly TourScripte[], id = 'a.durand', options: { ecrivain?: boolean } = {}) => {
+const demarrer = (roles: readonly Role[], tours: readonly TourScripte[], id = 'a.durand', options: { ecrivain?: boolean; extensions?: readonly string[] } = {}) => {
   const m = monde(roles, id)
   const assistant = new AssistantFactice([], true, tours)
   const conversations = new DepotConversationsMemoire()
   const portefeuilles = new ParametragePortefeuillesMemoire(PARAMETRAGE)
   const diagnostics: Record<string, unknown>[] = []
   const deps = {
-    ...m.deps, portefeuilles, ...(options.ecrivain === false ? {} : { ecrivainPortefeuilles: portefeuilles }), assistant, conversationnel: assistant, conversations,
+    ...m.deps, ...(options.extensions === undefined ? {} : { extensions: options.extensions }), portefeuilles, ...(options.ecrivain === false ? {} : { ecrivainPortefeuilles: portefeuilles }), assistant, conversationnel: assistant, conversations,
     aleatoire: new AleatoireFixe(), diagnostic: (e: Record<string, unknown>) => { diagnostics.push(e) },
   }
   return { m, assistant, conversations, portefeuilles, diagnostics, cas: composerUseCases(deps as never), utilisateur: id }
@@ -58,7 +58,8 @@ describe('une valeur inconnue ouvre une question posée par le code (RG-COR-02, 
     expect(e.assistant.demandesTours).toHaveLength(1)
     expect(r.stocke?.correspondances).toEqual([expect.objectContaining({
       id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', proche: null, occurrences: 1, statut: 'en_attente', choix: null,
-      existantes: ['finance', 'socle', 'data'], creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' },
+      objet: { type: 'initiative', id: 'INI-001', titre: expect.any(String) },
+      existantes: [{ code: 'data', nombre: 0 }, { code: 'finance', nombre: 1 }, { code: 'socle', nombre: 0 }], creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' },
     })])
     const dernier = r.stocke?.messages.filter((m) => m.role === 'assistant').at(-1)
     expect(dernier?.role === 'assistant' && dernier.blocs).toEqual([{ type: 'correspondance', correspondance: 'COR-1' }])
@@ -73,7 +74,7 @@ describe('une valeur inconnue ouvre une question posée par le code (RG-COR-02, 
     const e = demarrer(['porteur'], [portefeuille('Digital')], 'm.martin')
     await e.m.poser(initiative({ porteur: 'm.martin' }))
     const r = await jouer(e, 'Mets INI-001 dans Digital')
-    expect(r.stocke?.correspondances[0]).toMatchObject({ famille: 'parametrable', creation: { possible: false, raison: 'non_autorise', code: null, libelle: null }, existantes: ['finance', 'socle', 'data'] })
+    expect(r.stocke?.correspondances[0]).toMatchObject({ famille: 'parametrable', creation: { possible: false, raison: 'non_autorise', code: null, libelle: null }, existantes: [{ code: 'data', nombre: 0 }, { code: 'finance', nombre: 1 }, { code: 'socle', nombre: 0 }] })
   })
 
   it('sans écrivain de paramétrage : parametrage_non_modifiable', async () => {
@@ -87,7 +88,7 @@ describe('une valeur inconnue ouvre une question posée par le code (RG-COR-02, 
     const e = demarrer(['architecte'], [proposer({ objet: 'INI-001', changements: [{ champ: 'origine', valeur: 'Comité de direction' }] })])
     await e.m.poser(initiative())
     const r = await jouer(e, 'Origine : comité de direction')
-    expect(r.stocke?.correspondances[0]).toMatchObject({ champ: 'origine', parametre: 'origines', creation: { possible: false, raison: 'sans_commande' }, existantes: ['metier', 'architecture'] })
+    expect(r.stocke?.correspondances[0]).toMatchObject({ champ: 'origine', parametre: 'origines', creation: { possible: false, raison: 'sans_commande' }, existantes: [{ code: 'architecture', nombre: 0 }, { code: 'metier', nombre: 1 }] })
   })
 
   it('criticité « très haute » (liste fixe) : la plus proche est proposée, rien n\'est appliqué ni retenu', async () => {
@@ -95,7 +96,7 @@ describe('une valeur inconnue ouvre une question posée par le code (RG-COR-02, 
     await e.m.poser(objets.application())
     const r = await jouer(e, 'APP-001 est très critique')
     expect(r.stocke?.propositions).toHaveLength(0)
-    expect(r.stocke?.correspondances[0]).toMatchObject({ type: 'application', champ: 'criticite', famille: 'fixe', parametre: null, proche: 'haute', existantes: ['basse', 'moyenne', 'haute'], creation: null, statut: 'en_attente', choix: null })
+    expect(r.stocke?.correspondances[0]).toMatchObject({ type: 'application', champ: 'criticite', famille: 'fixe', parametre: null, proche: 'haute', existantes: [{ code: 'haute', nombre: null }, { code: 'basse', nombre: null }, { code: 'moyenne', nombre: null }], creation: null, statut: 'en_attente', choix: null })
     expect((await lire(e, 'APP-001'))['criticite']).toBe('haute')
   })
 
@@ -106,8 +107,8 @@ describe('une valeur inconnue ouvre une question posée par le code (RG-COR-02, 
     const c = r.stocke?.correspondances[0]
     expect(c).toMatchObject({ champ: 'statut', famille: 'fixe', creation: null })
     expect(c?.existantes.length).toBeGreaterThan(0)
-    expect(c?.existantes).not.toContain('en_instruction')
-    expect(c?.existantes).toContain('en_arbitrage')
+    expect(c?.existantes.map((x) => x.code)).not.toContain('en_instruction')
+    expect(c?.existantes.map((x) => x.code)).toContain('en_arbitrage')
   })
 
   it('une nouvelle question remplace l\'ancienne, qui n\'est plus offerte', async () => {
@@ -123,13 +124,55 @@ describe('une valeur inconnue ouvre une question posée par le code (RG-COR-02, 
     await e.m.poser(initiative())
     const c = await e.conversations.creer('a.durand', '2026-12-08T10:00:00.000Z')
     const pleine = Array.from({ length: 50 }, (_, i) => ({
-      id: `COR-${String(i + 1)}`, type: 'initiative' as const, champ: 'portefeuille', brut: `v${String(i)}`, famille: 'parametrable' as const, parametre: 'portefeuilles' as const, proche: null,
+      id: `COR-${String(i + 1)}`, type: 'initiative' as const, champ: 'portefeuille', brut: `v${String(i)}`, famille: 'parametrable' as const, parametre: 'portefeuilles' as const, objet: { type: 'initiative' as const, id: null, titre: null }, proche: null,
       existantes: [], creation: null, occurrences: 1, statut: 'refusee' as const, choix: { genre: 'aucune' as const }, creeLe: '2026-12-08T10:00:00.000Z',
     }))
     await e.conversations.ecrire({ ...c, correspondances: pleine })
     const r = await jouer(e, 'Digital', c.id)
     expect(r.retour.erreur?.['code']).toBe('trop_de_correspondances')
     expect(r.stocke?.correspondances).toHaveLength(50)
+  })
+})
+
+describe('valeurs existantes : nombre d\'initiatives visibles, tri, valeur proche, objet visé (F04, audit)', () => {
+  it('le nombre compte les initiatives par portefeuille, tous statuts ; une liste fixe et un autre type : nul', async () => {
+    const e = demarrer(['architecte'], [portefeuille('Digital')])
+    await e.m.poser(initiative(), initiative({ id: 'INI-002' }), initiative({ id: 'INI-003', portefeuille: 'socle', statut: 'abandonnee' }), initiative({ id: 'INI-004', portefeuille: null }))
+    const r = await jouer(e, 'Mets INI-001 dans Digital')
+    expect(r.stocke?.correspondances[0]?.existantes).toEqual([{ code: 'data', nombre: 0 }, { code: 'finance', nombre: 2 }, { code: 'socle', nombre: 1 }])
+    expect(r.stocke?.correspondances[0]?.objet).toEqual({ type: 'initiative', id: 'INI-001', titre: expect.any(String) })
+    const f = demarrer(['architecte'], [proposer({ objet: 'APP-001', changements: [{ champ: 'criticite', valeur: 'très haute' }] })])
+    await f.m.poser(objets.application())
+    const r2 = await jouer(f, 'APP-001 est très critique')
+    expect(r2.stocke?.correspondances[0]?.existantes.every((x) => x.nombre === null)).toBe(true)
+    expect(r2.stocke?.correspondances[0]?.objet).toMatchObject({ type: 'application', id: 'APP-001' })
+  })
+
+  it('le nombre ne dit rien d\'un objet masqué : un objet d\'extension inactive n\'ouvre aucune question et n\'est jamais cité', async () => {
+    const e = demarrer(['architecte'], [proposer({ objet: 'ADR-001', changements: [{ champ: 'statut', valeur: 'perdu' }] })], 'a.durand', { extensions: ['budget'] })
+    await e.m.poser(objets.adr())
+    const r = await jouer(e, 'ADR-001 est perdu')
+    expect(r.stocke?.correspondances).toHaveLength(0)
+    expect(r.retour.erreur?.['code']).toBe('objet_introuvable')
+    expect(JSON.stringify(r.stocke)).not.toContain('Choix du SaaS')
+  })
+
+  it('valeur proche d\'une liste paramétrable : lexicale, en tête, toujours dans la liste rendue ; « oui » tapé sans effet', async () => {
+    const e = demarrer(['architecte'], [portefeuille('Technique')])
+    await e.m.poser(initiative())
+    const r = await jouer(e, 'Mets INI-001 dans technique')
+    const c = r.stocke?.correspondances[0]
+    expect(c).toMatchObject({ brut: 'Technique', proche: 'socle' })
+    expect(c?.existantes[0]).toMatchObject({ code: 'socle' })
+    const oui = await jouer(e, 'oui', r.id)
+    expect(oui.stocke?.correspondances[0]).toMatchObject({ statut: 'en_attente', choix: null })
+  })
+
+  it('rien de lexical : aucune valeur proche (« Infra » ne donne pas « Socle technique »)', async () => {
+    const e = demarrer(['architecte'], [portefeuille('Infra')])
+    await e.m.poser(initiative())
+    const r = await jouer(e, 'Mets INI-001 dans Infra')
+    expect(r.stocke?.correspondances[0]).toMatchObject({ proche: null })
   })
 })
 

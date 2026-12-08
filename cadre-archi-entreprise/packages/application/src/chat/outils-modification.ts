@@ -113,7 +113,7 @@ export const proposerModification: OutilChat = {
         }
         if (resolu === undefined) {
           const candidats = champ.genre === 'code_parametre' ? candidatsParametre(parametre) : candidatsCodes(champ.genre === 'statut' ? 'statut' : champ.champ, champ.genre === 'statut' ? (options.valeursStatut ?? []) : (champ.valeurs ?? []))
-          return questionCorrespondance(ctx, { type: cible.type, champ: c.champ, brut: dit, famille, parametre: champ.parametre, candidats })
+          return questionCorrespondance(ctx, { type: cible.type, champ: c.champ, brut: dit, famille, parametre: champ.parametre, objet: { type: cible.type, id: entree.objet, titre: (cible.lot?.titre ?? cible.objet.titre).slice(0, 500) }, candidats })
         }
         const creee = resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }]
         normalisee = normaliserValeur(champ, resolu.code, { ...options, valeursParametre: [...parametre, ...creee] })

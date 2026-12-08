@@ -63,7 +63,8 @@ export const normaliserCreation = async (ctx: ContexteOutilChat, objet: ObjetPro
       }
       if (resolu === undefined) {
         const candidats = champ.genre === 'code_parametre' ? candidatsParametre(parametre) : candidatsCodes(champ.champ, champ.valeurs ?? [])
-        return { ok: false, sortie: questionCorrespondance(ctx, { type: objet.type, champ: nom, brut: dit, famille, parametre: champ.parametre, candidats }) }
+        const titre = typeof objet.champs['titre'] === 'string' ? objet.champs['titre'].slice(0, 500) : null
+        return { ok: false, sortie: await questionCorrespondance(ctx, { type: objet.type, champ: nom, brut: dit, famille, parametre: champ.parametre, objet: { type: objet.type, id: null, titre }, candidats }) }
       }
       const creee = resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }]
       options = { valeursParametre: [...parametre, ...creee] }

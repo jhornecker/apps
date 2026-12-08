@@ -28,7 +28,7 @@ const libelleCreer = computed(() => {
     : null
 })
 const proche = computed(() => (c.value.famille === 'fixe' && c.value.proche !== null ? option(c.value.proche) : null))
-const autres = computed(() => c.value.existantes.filter((code) => code !== proche.value?.code).map(option))
+const autres = computed(() => c.value.existantes.filter((e) => e.code !== proche.value?.code).map((e) => option(e.code)))
 const choisirExistante = (o: OptionChoix): void => emit('choisir', { genre: 'existante', code: o.code }, o.libelle)
 const retenu = computed(() => {
   const x = c.value

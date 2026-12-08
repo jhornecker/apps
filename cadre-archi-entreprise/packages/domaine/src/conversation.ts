@@ -227,10 +227,22 @@ export const CorrespondanceValeur = z.strictObject({
   brut: z.string().min(1).max(200),
   famille: FamilleListe,
   parametre: z.enum(['portefeuilles', 'origines']).nullable(),
-  /** Liste fixe : la valeur la plus proche, calculée par le code (RG-COR-03, 04). Paramétrable : nulle. */
+  /**
+   * Objet visé par la saisie : un objet **visible** (`id` et `titre` lus), ou, pour une création, l'objet proposé (`id` nul, `titre` de la proposition).
+   * Un `id` nul dit à l'écran que la question vient d'une création.
+   */
+  objet: z.strictObject({ type: z.union([TypeObjet, z.literal('lot')]), id: z.string().max(40).nullable(), titre: z.string().max(500).nullable() }),
+  /**
+   * La valeur la plus proche, calculée par le code, toujours parmi `existantes` (en tête). Liste fixe : proximité du code (RG-COR-03, 04) ;
+   * liste paramétrable : rapprochement lexical avec seuil (D1), nulle si rien n'est proche : jamais choisie par le modèle (RG-ASS-11).
+   */
   proche: z.string().max(60).nullable(),
-  /** Codes existants proposés au choix (paramétrage ou énumération du domaine), dans l'ordre du paramétrage. */
-  existantes: z.array(z.string().max(60)).max(100),
+  /**
+   * Codes existants proposés au choix, 100 au plus. Liste paramétrable : ordre alphabétique des libellés ; liste fixe : ordre de l'énumération ;
+   * la valeur proche en tête. `nombre` : initiatives **visibles** de l'utilisateur qui portent la valeur (portefeuille, origine) ; nul pour une
+   * liste fixe et pour un type autre qu'initiative.
+   */
+  existantes: z.array(z.strictObject({ code: z.string().max(60), nombre: z.number().int().min(0).nullable() })).max(100),
   /** Paramétrable seulement : la création est-elle offerte, avec quel code et quel libellé, sinon pourquoi. Liste fixe : nulle. */
   creation: z.strictObject({
     possible: z.boolean(),

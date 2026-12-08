@@ -9,7 +9,7 @@ const T = '2026-12-08T10:00:00.000Z'
 const EXPIRE = '2026-12-08T10:30:00.000Z'
 const JETON = 'a'.repeat(48)
 const correspondance = CorrespondanceValeur.parse({
-  id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', proche: null, existantes: ['finance'],
+  id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', objet: { type: 'initiative', id: null, titre: 'Portail' }, proche: null, existantes: [{ code: 'finance', nombre: 4 }],
   creation: { possible: true, raison: null, code: 'digital', libelle: 'Digital' }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: T,
 })
 const objet = { cle: 'o1', type: 'nc', champs: { titre: 'T' }, liens: [], fichiers: [] }

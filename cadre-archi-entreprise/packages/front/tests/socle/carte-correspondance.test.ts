@@ -28,7 +28,7 @@ describe('CarteCorrespondance : paramétrable (scénario 7)', () => {
     expect(texte(w)).toContain('Portefeuille « Digital » : cette valeur n\'existe pas dans Cadre.')
     expect(w.find('button.principal').text()).toBe('Créer le portefeuille « Digital »')
     expect(texte(w)).toContain('Ou choisir une valeur existante :')
-    expect(w.findAll('.liste button').map((b) => b.text())).toEqual(['Finance', 'Socle technique', 'Data', 'Logistique'])
+    expect(w.findAll('.liste button').map((b) => b.text())).toEqual(['Data', 'Finance', 'Logistique', 'Socle technique'])
     expect(w.findAll('.actions button').map((b) => b.text())).toEqual(['Ne rien changer'])
     expect(w.find('input').exists()).toBe(false)
     w.unmount()

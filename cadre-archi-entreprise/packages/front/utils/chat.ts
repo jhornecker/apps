@@ -66,9 +66,12 @@ export type CorrespondanceVueApi = {
   brut: string
   famille: 'parametrable' | 'fixe'
   parametre: 'portefeuilles' | 'origines' | null
-  /** Liste fixe : la valeur la plus proche, calculée par le serveur. Paramétrable : nulle. */
+  /** Objet visé : visible et chargé, ou, pour une création, l'objet proposé (`id` nul : la question vient d'une création). */
+  objet: { type: string; id: string | null; titre: string | null }
+  /** La valeur la plus proche calculée par le serveur (liste fixe : proximité ; paramétrable : rapprochement lexical, sinon nulle), toujours dans `existantes`, en tête. */
   proche: string | null
-  existantes: readonly string[]
+  /** Valeurs au choix, 100 au plus (alphabétique pour une liste paramétrable, énumération pour une liste fixe, la proche en tête) ; `nombre` : initiatives visibles qui la portent, nul pour une liste fixe ou un autre type. */
+  existantes: readonly { code: string; nombre: number | null }[]
   /** Paramétrable seulement : création offerte (`code`, `libelle`) ou raison (`chat.correspondance.raison.<raison>`). Liste fixe : nulle. */
   creation: { possible: boolean; raison: 'non_autorise' | 'sans_commande' | 'parametrage_non_modifiable' | 'libelle_invalide' | null; code: string | null; libelle: string | null } | null
   occurrences: number
