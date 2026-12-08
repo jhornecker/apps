@@ -162,9 +162,9 @@ Un lot à la fois sur la branche d'épique ; chaque commit passe seul `pnpm lint
 Aucune réponse du porteur n'est encore enregistrée. Les propositions sont **par défaut, à confirmer**.
 
 1. ~~**Place du panneau**~~ Tranché le 8 décembre 2026 : à droite (voir « Principe »). Rappel : la spec dit « s'ouvre à droite sur les fiches », le code l'ancre en bas. Proposition : passer en **panneau latéral à droite**, qui ne cache plus la page (la maquette le montre ainsi).
-2. ~~**« Oui » tapé ou cliqué**~~ Tranché : les deux (voir P5). Le le mot « oui » soit reconnu par le code et non par le modèle.
-3. **Lots d'une initiative** : modifier un lot (titre, trimestre, équipe, statut) entre dans F02 (« n'importe quel champ »). À confirmer, ou à renvoyer à une feature à part.
-4. **Décideur** : aujourd'hui il n'a aucun outil de création dans le chat. Pour la modification, il doit pouvoir faire par l'assistant ce qu'il fait à la main (statut budget, retenue). Cela change la matrice des droits du chat (action propre à la modification, droits vérifiés par commande). À confirmer.
+2. ~~**« Oui » tapé ou cliqué**~~ Tranché : les deux (voir P5). Le mot « oui » est reconnu par le code, pas par le modèle.
+3. ~~**Lots d'une initiative**~~ Tranché par le principe « n'importe quel champ que l'utilisateur saisit à la main » : modifier un lot (titre, trimestre, équipe, statut) entre dans F02.
+4. ~~**Décideur**~~ Tranché par RG « au nom de l'utilisateur, avec ses droits » : le décideur fait par l'assistant ce qu'il fait à la main (statut budget, retenue…). Les droits du chat sont vérifiés **par commande**, plus par une liste propre au chat.
 5. ~~**Brouillon et validation**~~ Tranché le 8 décembre 2026 : la confirmation vaut validation. Rappel : `ia.md` dit « tout ce que l'IA produit est un brouillon ». Une modification confirmée est écrite sans passer par un statut « proposé ». Proposition : la **confirmation de l'humain vaut validation**, la trace dit « via l'assistant ». À noter dans `ia.md` au premier lot.
 6. **Origines** : une origine paramétrée ne se crée que dans le fichier de paramétrage, sans commande (seul `creerPortefeuille` existe, architecte). Faut-il une commande, ou l'assistant propose-t-il seulement de choisir une origine existante ? (F04)
 7. **Taille d'un lot de masse** : plafond par défaut 2 000 lignes (celui de la collecte) ; 10 objets au plus par proposition de création aujourd'hui. À fixer par type d'opération.
