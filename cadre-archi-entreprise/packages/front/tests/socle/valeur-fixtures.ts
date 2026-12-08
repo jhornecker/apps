@@ -45,7 +45,7 @@ export const apercu: ApercuValeurApi = {
   "modifiable": true,
   "remplirAssistant": {
     "permis": false,
-    "raison": "a_venir"
+    "raison": "assistant_inactif"
   }
 }
 
@@ -67,7 +67,7 @@ export const apercuModifie: ApercuValeurApi = {
   "modifiable": true,
   "remplirAssistant": {
     "permis": false,
-    "raison": "a_venir"
+    "raison": "assistant_inactif"
   }
 }
 
@@ -89,7 +89,7 @@ export const apercuLecteur: ApercuValeurApi = {
   "modifiable": false,
   "remplirAssistant": {
     "permis": false,
-    "raison": "a_venir"
+    "raison": "assistant_inactif"
   }
 }
 

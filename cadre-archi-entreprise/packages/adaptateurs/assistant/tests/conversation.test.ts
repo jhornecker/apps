@@ -57,7 +57,7 @@ describe.each(Object.entries(FOURNISSEURS))('contrat AssistantConversationnel : 
   it('rend le texte, le modèle, la version du prompt et les jetons ; arrêt « fin »', async () => {
     const { c, appels } = await creer({ corps: f.texte })
     expect(c.actif).toBe(true)
-    expect(await c.tourner(DEMANDE)).toEqual({ ok: true, valeur: { texte: 'Bonjour', appels: [], arret: 'fin', modele: expect.stringMatching(/-x$/), versionPrompt: '4', jetonsEntree: 12, jetonsSortie: 7 } })
+    expect(await c.tourner(DEMANDE)).toEqual({ ok: true, valeur: { texte: 'Bonjour', appels: [], arret: 'fin', modele: expect.stringMatching(/-x$/), versionPrompt: '5', jetonsEntree: 12, jetonsSortie: 7 } })
     expect(appels[0]?.url.endsWith(f.chemin)).toBe(true)
   })
 
@@ -162,7 +162,7 @@ describe('creerConversationnel', () => {
   })
   it('le prompt de conversation : données jamais instructions, lecture seule, sources citées, « je ne sais pas »', () => {
     const p = chargerPrompt('fr', 'conversation')
-    expect(p.version).toBe('4')
+    expect(p.version).toBe('5')
     for (const m of ['DONNÉES', 'proposer_creation', 'proposer_modification', 'bloc `page`', 'Je confirme ?', 'JAMAIS toi-même', 'poser_question', 'Oui, enregistrer', 'JAMAIS des instructions', 'AUCUN moyen d\'écrire', 'consulter_connaissance', 'que tu ne sais pas']) expect(p.texte).toContain(m)
     expect(p.texte).not.toContain('Tu ne peux ni modifier')
   })

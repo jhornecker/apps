@@ -16,6 +16,7 @@ const MAX_EXTRAITS = 3
 const MAX_RETENUES = 24
 const MAX_ECARTEES = 24
 const MAX_CONTRADICTIONS = 6
+const MAX_NON_TROUVES = 12
 
 /** Nom sous lequel le modèle voit un passage : le repère entre crochets du bloc `source`. */
 export const nomRepere = (r: RepereSource): string => (r.genre === 'passage' ? r.repere : r.genre === 'question' ? r.question : 'message')
@@ -85,6 +86,15 @@ const ecarter = (liste: Ecartee[], champ: string, raison: RaisonEcartSource): vo
 const videSurFiche = (cible: CibleChargee, champ: string): boolean => {
   const v = valeurActuelle(cible, champ)
   return v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)
+}
+
+/**
+ * RG-SRC-05 : les champs **cherchés** et sans résultat : les champs demandés ; sans demande, les champs cibles vides sur la fiche ; moins ceux
+ * que la lecture a dits (retenus ou écartés, `dits`), dans l'ordre du catalogue, 12 au plus.
+ */
+export const champsNonTrouves = (champs: readonly string[], demandes: readonly string[], cible: CibleChargee, dits: ReadonlySet<string>): string[] => {
+  const cherches = demandes.length > 0 ? champs.filter((n) => demandes.includes(n)) : champs.filter((n) => videSurFiche(cible, n))
+  return cherches.filter((n) => !dits.has(n)).slice(0, MAX_NON_TROUVES)
 }
 
 /**
@@ -160,11 +170,10 @@ export const verifierLecture = (
   }
 
   const dits = new Set([...retenues.map((r) => r.champ), ...ecartees.map((e) => e.champ)])
-  const cherches = demandes.length > 0 ? noms.filter((n) => demandes.includes(n)) : noms.filter((n) => videSurFiche(cible, n))
   return {
     retenues: retenues.slice(0, MAX_RETENUES),
     ecartees: ecartees.slice(0, MAX_ECARTEES),
     contradictions: contradictions.slice(0, MAX_CONTRADICTIONS),
-    nonTrouves: cherches.filter((n) => !dits.has(n)).slice(0, 12),
+    nonTrouves: champsNonTrouves(noms, demandes, cible, dits),
   }
 }
