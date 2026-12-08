@@ -5,7 +5,7 @@ import BilanMasse from '~/components/chat/BilanMasse.vue'
 import PiedSaisie from '~/components/chat/PiedSaisie.vue'
 import TableauMasse from '~/components/chat/TableauMasse.vue'
 import type { PropositionVueApi } from '~/utils/chat'
-import { cleEtatMasse, infosMasse, phaseMasse, texteConsigne, texteSegment, texteTotal, type FormateurMasse } from '~/utils/masse'
+import { cleEtatMasse, infosMasse, phaseMasse, segmentDeMasse, texteConsigne, texteSegment, texteTotal, type FormateurMasse } from '~/utils/masse'
 import { texteSignal } from '~/utils/saisie'
 
 /**
@@ -22,14 +22,15 @@ const { libelle, charger } = useParametrage()
 const m = computed(() => props.proposition.masse)
 const f = computed<FormateurMasse>(() => ({ t: (c, p) => t(c, p ?? {}), tp: (c, p, k) => t(c, p, k), te, n, d, portefeuille: libelle }))
 const phase = computed(() => phaseMasse(props.proposition))
-const type = computed(() => m.value?.origine.segment.type ?? '')
+const segment = computed(() => (m.value === null ? null : segmentDeMasse(m.value)))
+const type = computed(() => segment.value?.segment.type ?? '')
 const termine = computed(() => props.proposition.statut === 'executee')
 const enAttente = computed(() => phase.value === 'apercu' && props.proposition.jeton !== null && (m.value?.comptes.modifiees ?? 0) > 0)
 const alertes = computed(() => (phase.value === 'apercu' ? (m.value?.alertes ?? []) : []))
-const consigne = computed(() => (m.value?.origine.consigne ?? []).map((c) => ({ champ: c.champ, texte: texteConsigne(c, type.value, f.value) })))
+const consigne = computed(() => (segment.value?.consigne ?? []).map((c) => ({ champ: c.champ, texte: texteConsigne(c, type.value, f.value) })))
 const libelleOui = computed(() => ((m.value?.alertes.length ?? 0) > 0 ? t('chat.masse.oui_quand_meme') : t('chat.masse.oui', { n: n(m.value?.comptes.modifiees ?? 0, 'entier') })))
 onMounted(() => {
-  if (m.value !== null && 'portefeuille' in m.value.origine.segment.filtres) void charger()
+  if (segment.value !== null && 'portefeuille' in segment.value.segment.filtres) void charger()
 })
 </script>
 

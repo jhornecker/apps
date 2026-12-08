@@ -782,7 +782,8 @@ export const conversationDocument: ConversationVueApi = {
       "texte": "Remplis la fiche avec le document F1.",
       "fichiers": [
         "F1"
-      ]
+      ],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -822,7 +823,8 @@ export const conversationDocument: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-12-08T10:00:00.000Z",
       "texte": "oui",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -924,7 +926,8 @@ export const conversationDocument: ConversationVueApi = {
       }
     }
   ],
-  "correspondances": []
+  "correspondances": [],
+  "questions": []
 }
 
 /** F06, champ à préciser, parcours réel : le texte collé, la question posée AVANT la carte (extrait, quatre choix en deux groupes), la réponse, puis la carte complète (note « précisé par vous »). */
@@ -939,7 +942,8 @@ export const conversationPrecision: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-11-29T10:00:00.000Z",
       "texte": "Remplis la fiche avec ce texte : Point du 5 décembre. Budget de 300 k€ pour l'entrepôt. Démarrage au quatrième trimestre 2027.",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -988,7 +992,8 @@ export const conversationPrecision: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-11-29T10:00:00.000Z",
       "texte": "Capex · externe",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -1119,7 +1124,8 @@ export const conversationPrecision: ConversationVueApi = {
       }
     }
   ],
-  "correspondances": []
+  "correspondances": [],
+  "questions": []
 }
 
 /** F06, contradiction, parcours réel : le document (11 paragraphes lus), la question (un choix par passage cité, « Aucune des deux »), la réponse, puis la carte où le passage choisi appuie la ligne. */
@@ -1134,7 +1140,8 @@ export const conversationContradiction: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-11-29T10:00:00.000Z",
       "texte": "Remplis la fiche avec ce compte rendu.",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -1162,7 +1169,8 @@ export const conversationContradiction: ConversationVueApi = {
       "role": "utilisateur",
       "date": "2026-11-29T10:00:00.000Z",
       "texte": "Le démarrage est repoussé au quatrième trimestre 2028. (paragraphe 9)",
-      "fichiers": []
+      "fichiers": [],
+      "tableauMasque": false
     },
     {
       "role": "assistant",
@@ -1306,7 +1314,8 @@ export const conversationContradiction: ConversationVueApi = {
       }
     }
   ],
-  "correspondances": []
+  "correspondances": [],
+  "questions": []
 }
 
 /** F07, Qualification vide : le geste que le serveur propose (code neutre et initiative) ; le texte du bouton est celui du front. */

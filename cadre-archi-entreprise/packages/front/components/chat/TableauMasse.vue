@@ -8,7 +8,7 @@ import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useLignesMasse, type FiltreLignes } from '~/composables/useLignesMasse'
 import type { LigneMasseApi, PropositionVueApi } from '~/utils/chat'
-import { choixFiltre, pastilleLigne, phaseMasse } from '~/utils/masse'
+import { choixFiltre, pastilleLigne, phaseMasse, segmentDeMasse } from '~/utils/masse'
 import { libelleChampSaisie, type FormateurSaisie } from '~/utils/saisie'
 
 /**
@@ -22,9 +22,10 @@ const { t, te, n, d } = useI18n()
 const { libelle } = useParametrage()
 const f = computed<FormateurSaisie>(() => ({ t: (c, p) => t(c, p ?? {}), te, n, d, portefeuille: libelle }))
 const m = computed(() => props.proposition.masse)
-const type = computed(() => m.value?.origine.segment.type ?? '')
+const segment = computed(() => (m.value === null ? null : segmentDeMasse(m.value)))
+const type = computed(() => segment.value?.segment.type ?? '')
 const phase = computed(() => phaseMasse(props.proposition))
-const champs = computed(() => (m.value?.origine.consigne ?? []).map((c) => c.champ))
+const champs = computed(() => (segment.value?.consigne ?? []).map((c) => c.champ))
 
 const sel = useLignesMasse({
   conversation: () => props.conversation,

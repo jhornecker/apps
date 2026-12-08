@@ -104,6 +104,8 @@ defineExpose({ journal })
                 @choisir="(choix, texte) => chat.repondre(x.id, choix, texte)"
               />
             </template>
+            <!-- UX-E13-L5 : `question_tableau` est rendu par la branche front de L5 (CarteQuestion du serveur : `ConversationVueApi.questions`). -->
+            <template v-else-if="b.type === 'question_tableau'" />
             <template v-else>
               <template
                 v-for="p in propositionDe(b.proposition)"

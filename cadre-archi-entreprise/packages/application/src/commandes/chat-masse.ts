@@ -17,10 +17,14 @@ import { validation, type ErreurCommande } from './commun.ts'
  * commande contrôle le sien**, ligne par ligne, avec l'identité de l'utilisateur.
  */
 
-/** Source d'une masse posée sur la trace et la note d'écriture : le genre et le nom de la source ; **nulle** pour un segment (D3, `OrigineMasse.genre = 'segment'`). */
+/**
+ * Source d'une masse posée sur la trace et la note d'écriture : le genre et le nom de la source (D3) ; **nulle** pour un segment. Pour un tableau (UX-E13-L5) :
+ * le genre (`texte_colle` ou `document`) et le **nom** du fichier (le nom du fichier d'arbitrage pour un redépôt), jamais une cellule ni le texte de la source.
+ */
 export const sourceDeMasse = (origine: OrigineMasse): SourceNote | null => {
   switch (origine.genre) {
     case 'segment': return null
+    case 'source': return { genre: origine.source.genre, nom: origine.source.nom }
   }
 }
 

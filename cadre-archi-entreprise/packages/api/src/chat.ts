@@ -1,5 +1,5 @@
 import { composerUseCases, ContextePageEntree, EntreeLignesMasse, LIMITES_CHAT, ReponseCorrespondance, type ConversationVue, type EvenementChat } from '@cadre/application'
-import { assainirChampsJournal, BilanMasse, BlocChat, ComptesMasse, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, Instant, LigneMasse, ModificationProposee, OrigineMasse, PropositionBase, ResumeConversation, SignalSaisie, ok } from '@cadre/domaine'
+import { assainirChampsJournal, BilanMasse, BlocChat, ComptesMasse, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, IdTableau, Instant, LigneMasse, ModificationProposee, OrigineMasseVue, PropositionBase, QuestionTableau, ResumeConversation, SignalSaisie, ok } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
@@ -19,14 +19,15 @@ const LigneMasseSortie = LigneMasse.omit({ empreinte: true, cibles: true })
 
 /** Masse rendue au client (UX-E13-L4) : la première page de lignes dans l'ordre servi, les pages, les effectifs par classe ; ni empreinte ni valeurs cibles. */
 const SortieMasse = z.strictObject({
-  origine: OrigineMasse,
+  /** Source sans ses lignes à arbitrer (`aProbleme` reste au serveur). */
+  origine: OrigineMasseVue,
   comptes: ComptesMasse,
   alertes: z.array(SignalSaisie),
   infos: z.array(SignalSaisie),
   traitees: z.number().int(),
   bilan: BilanMasse.nullable(),
   arretDemande: z.boolean(),
-  gestes: z.strictObject({ arreter: z.boolean(), reprendre: z.boolean() }),
+  gestes: z.strictObject({ arreter: z.boolean(), reprendre: z.boolean(), telecharger: z.boolean() }),
   lignes: z.array(LigneMasseSortie),
   pages: z.number().int().min(1),
   effectifs: z.strictObject({ toutes: z.number().int(), echec: z.number().int(), refusee: z.number().int(), non_tentee: z.number().int(), modifiee: z.number().int(), inchangee: z.number().int() }),
@@ -51,12 +52,13 @@ const SortieConversation = z.object({
   modifieLe: Instant,
   enCours: z.boolean(),
   messages: z.array(z.discriminatedUnion('role', [
-    z.object({ role: z.literal('utilisateur'), date: Instant, texte: z.string(), fichiers: z.array(z.string()) }),
+    z.object({ role: z.literal('utilisateur'), date: Instant, texte: z.string(), fichiers: z.array(z.string()), tableauMasque: z.boolean() }),
     z.object({ role: z.literal('assistant'), date: Instant, texte: z.string(), outils: z.array(z.string()), blocs: z.array(BlocChat), coupee: z.boolean() }),
   ])),
   fichiers: z.array(FichierChat.omit({ passages: true })),
   propositions: z.array(SortieProposition),
   correspondances: z.array(CorrespondanceValeur),
+  questions: z.array(QuestionTableau.extend({ lecture: IdTableau })),
 }) satisfies z.ZodType<ConversationVue>
 
 const SortieEtat = z.object({

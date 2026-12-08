@@ -32,7 +32,7 @@ export const monterCas = (cas: CasCalibrageSource): { initiative: Initiative; co
     ? Object.fromEntries(Object.entries(s.reponses).map(([q, r]) => [q, { reponse: r.reponse, valide: r.valide }]))
     : {}
   const initiative = Objet.parse({ ...COMMUNS, ...cas.initiative, type: 'initiative', statut: 'en_instruction', categorie: 'evolution', qualification }) as Initiative
-  const messages = s.genre === 'texte_colle' ? [{ role: 'utilisateur', date: T, texte: s.texte, fichiers: [], contexte: null }] : []
+  const messages = s.genre === 'texte_colle' ? [{ role: 'utilisateur', date: T, texte: s.texte, fichiers: [], contexte: null, tableau: null }] : []
   const fichiers = s.genre === 'document'
     ? [{ id: 'F1', nom: s.nom, format: s.nom.endsWith('.txt') ? 'txt' : 'pptx', taille: 1000, caracteres: s.passages.reduce((n, p) => n + p.texte.length, 0), deposeLe: T, passages: s.passages }]
     : []

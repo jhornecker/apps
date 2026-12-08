@@ -264,7 +264,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     const conversation = courante.value
     if (conversation === null) return
     enCours.value = true
-    locaux.value = [{ role: 'utilisateur', date: new Date().toISOString(), texte: t, fichiers: [] }]
+    locaux.value = [{ role: 'utilisateur', date: new Date().toISOString(), texte: t, fichiers: [], tableauMasque: false }]
     controleur = new AbortController()
     const vus: string[] = []
     try {

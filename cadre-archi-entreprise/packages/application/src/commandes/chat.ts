@@ -90,6 +90,8 @@ export type EvenementChat =
   | { readonly type: 'correspondance'; readonly correspondance: string }
   /** Un geste proposé par le code (UX-E13-L3) : `ouvrir_qualification` sur l'initiative `objet`. */
   | { readonly type: 'action'; readonly code: CodeActionChat; readonly objet: string }
+  /** Une question directe a été posée sur un tableau (UX-E13-L5) : `question` est un `QST-n` de `ConversationVue.questions`, le bloc est rangé, le tour s'arrête. */
+  | { readonly type: 'question_tableau'; readonly lecture: string; readonly question: string }
   | { readonly type: 'fin'; readonly degrade: boolean }
   /** `parametres` : paramètres du texte de l'erreur (ex. `segment_trop_grand { nombre, plafond }`), absents le plus souvent. */
   | { readonly type: 'erreur'; readonly code: string; readonly parametres?: Readonly<Record<string, string | number>> }
@@ -197,7 +199,7 @@ export const envoyerMessage =
       }
       return ok({
         ...c, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre, correspondances,
-        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte }],
+        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte, tableau: null }],
       })
     })
     if (!posee.ok) return posee
@@ -248,6 +250,7 @@ const evenementDeBloc = (b: BlocChat): EvenementChat => {
   if (b.type === 'question') return { type: 'question', question: b.question, choix: b.choix, extrait: b.extrait, groupes: b.groupes }
   if (b.type === 'action') return { type: 'action', code: b.code, objet: b.objet }
   if (b.type === 'correspondance') return { type: 'correspondance', correspondance: b.correspondance }
+  if (b.type === 'question_tableau') return { type: 'question_tableau', lecture: b.lecture, question: b.question }
   return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
 }
 

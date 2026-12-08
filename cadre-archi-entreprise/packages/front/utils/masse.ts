@@ -68,9 +68,13 @@ export const texteConsigne = (c: ConsigneChampApi, type: string, f: FormateurMas
   return nature === null ? f.t('chat.masse.consigne.pourcentage', { champ, pct }) : f.t('chat.masse.consigne.pourcentage_nature', { champ, nature, pct })
 }
 
+/** L'origine d'un segment (UX-E13-L4) ; nulle pour une masse depuis une source (UX-E13-L5), que la branche front de L5 rend par son propre résumé. */
+export const segmentDeMasse = (m: MasseVueApi): Extract<MasseVueApi['origine'], { genre: 'segment' }> | null => (m.origine.genre === 'segment' ? m.origine : null)
+
 /** Le segment dit en clair : « Initiatives · portefeuille Omnicanal, statut En instruction · 37 lignes ». */
 export const texteSegment = (m: MasseVueApi, f: FormateurMasse): string => {
-  const s = m.origine.segment
+  const s = segmentDeMasse(m)?.segment
+  if (s === undefined) return ''
   const type = f.te(`fiche.type_pluriel.${s.type}`) ? f.t(`fiche.type_pluriel.${s.type}`) : f.t(`fiche.type.${s.type}`)
   const dits: readonly (readonly [string, string])[] = [...Object.entries(s.filtres), ...(s.statut === null ? [] : [['statut', s.statut] as const])]
   const filtres = dits.map(([k, v]) => f.t('chat.masse.filtre_segment', { champ: libelleChampSaisie(k, f).toLocaleLowerCase('fr'), valeur: texteCode(k, s.type, v, f) })).join(f.t('chat.masse.filtres_separateur'))
