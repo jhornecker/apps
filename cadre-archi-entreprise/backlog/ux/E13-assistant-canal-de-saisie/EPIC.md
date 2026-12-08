@@ -1,6 +1,6 @@
 # UX-E13 · L'assistant, canal de saisie de données
 
-> **Cadrage demandé par le porteur le 8 décembre 2026**, raffiné en L0 (branche `lot/UX-E13-L0`, à partir de `epic/UX-E05-refonte-adherences`). **Brouillon à valider** : ni la maquette ni les décisions « par défaut » ne sont encore validées. **Rien n'est développé** (0 feature sur 9).
+> **Cadrage demandé par le porteur le 8 décembre 2026**, raffiné en L0 (branche `lot/UX-E13-L0`, à partir de `epic/UX-E05-refonte-adherences`). **Maquette validée par le porteur le 8 décembre 2026.** Les décisions « par défaut » P1 à P5 restent corrigeables. **Rien n'est développé** (0 feature sur 9).
 
 **Méthode** : pas d'ADR, les décisions sont écrites ici et dans les features ; maquette HTML validée avant tout écran ; une idée nouvelle se note en une ligne ; un lot à la fois sur la branche d'épique.
 **Maquette** : `docs/maquettes/assistant-saisie/index.html` (6 scénarios), captures dans `docs/maquettes/assistant-saisie/captures/`.
@@ -13,6 +13,16 @@ Aujourd'hui, l'assistant sert à poser des questions et à **créer** des objets
 Demain, l'assistant est **un canal de saisie** : l'utilisateur dit ce qu'il veut en langage courant, l'assistant comprend l'objet, l'action et les champs, reformule, attend un « oui », puis enregistre. Le canal agit **au nom de l'utilisateur et avec ses droits** : il n'ouvre aucun droit de plus que la saisie à la main, et n'en ferme aucun.
 
 Les exemples du porteur (« la priorité est 1 », « l'initiative 101, 500 k de capex et 50 d'opex », « tous les budgets du portefeuille Dépôts ») sont des **exemples** : l'epic généralise à tous les objets et à tous les champs que l'utilisateur peut déjà saisir à la main.
+
+### Principe posé par le porteur (8 décembre 2026)
+
+> « L'assistant doit être le prolongement… on interagit en langage naturel, plutôt que de saisir 25 fois la même chose dans 25 fiches. »
+
+L'assistant est le **prolongement de l'utilisateur** dans l'outil, comme un collègue à qui l'on dit ce qu'il faut faire. Tout geste répétitif doit pouvoir se dire une fois. Ce principe tranche :
+
+- **Question 1 (place du panneau)** : panneau latéral à droite, comme dans la maquette validée.
+- **Question 2 et P5 (le « oui »)** : le bouton et le mot tapé, les deux.
+- **Question 5 (brouillon et validation)** : la confirmation de l'utilisateur **vaut validation humaine** ; la modification est écrite directement, tracée « via l'assistant ». `ia.md` sera mis à jour au premier lot.
 
 ## Capacités visées
 
@@ -151,11 +161,11 @@ Un lot à la fois sur la branche d'épique ; chaque commit passe seul `pnpm lint
 
 Aucune réponse du porteur n'est encore enregistrée. Les propositions sont **par défaut, à confirmer**.
 
-1. **Place du panneau** (par défaut, à confirmer) : la spec dit « s'ouvre à droite sur les fiches », le code l'ancre en bas. Proposition : passer en **panneau latéral à droite**, qui ne cache plus la page (la maquette le montre ainsi). À décider avant F01.
-2. **« Oui » tapé ou cliqué** : voir P5. À confirmer, en particulier que le mot « oui » soit reconnu par le code et non par le modèle.
+1. ~~**Place du panneau**~~ Tranché le 8 décembre 2026 : à droite (voir « Principe »). Rappel : la spec dit « s'ouvre à droite sur les fiches », le code l'ancre en bas. Proposition : passer en **panneau latéral à droite**, qui ne cache plus la page (la maquette le montre ainsi).
+2. ~~**« Oui » tapé ou cliqué**~~ Tranché : les deux (voir P5). Le le mot « oui » soit reconnu par le code et non par le modèle.
 3. **Lots d'une initiative** : modifier un lot (titre, trimestre, équipe, statut) entre dans F02 (« n'importe quel champ »). À confirmer, ou à renvoyer à une feature à part.
 4. **Décideur** : aujourd'hui il n'a aucun outil de création dans le chat. Pour la modification, il doit pouvoir faire par l'assistant ce qu'il fait à la main (statut budget, retenue). Cela change la matrice des droits du chat (action propre à la modification, droits vérifiés par commande). À confirmer.
-5. **Brouillon et validation** : `ia.md` dit « tout ce que l'IA produit est un brouillon ». Une modification confirmée est écrite sans passer par un statut « proposé ». Proposition : la **confirmation de l'humain vaut validation**, la trace dit « via l'assistant ». À confirmer, et à noter dans `ia.md`.
+5. ~~**Brouillon et validation**~~ Tranché le 8 décembre 2026 : la confirmation vaut validation. Rappel : `ia.md` dit « tout ce que l'IA produit est un brouillon ». Une modification confirmée est écrite sans passer par un statut « proposé ». Proposition : la **confirmation de l'humain vaut validation**, la trace dit « via l'assistant ». À noter dans `ia.md` au premier lot.
 6. **Origines** : une origine paramétrée ne se crée que dans le fichier de paramétrage, sans commande (seul `creerPortefeuille` existe, architecte). Faut-il une commande, ou l'assistant propose-t-il seulement de choisir une origine existante ? (F04)
 7. **Taille d'un lot de masse** : plafond par défaut 2 000 lignes (celui de la collecte) ; 10 objets au plus par proposition de création aujourd'hui. À fixer par type d'opération.
 8. **Annuler une saisie** : « annule ce que tu viens de faire » est une idée, **notée ici sans être développée**. Aujourd'hui l'architecte restaure une version par l'historique (`restaurerVersion`).
