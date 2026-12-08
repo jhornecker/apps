@@ -1,9 +1,12 @@
+import { Conversation } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { AleatoireFixe, AssistantFactice, composerUseCases, DepotConversationsMemoire, LecteurDocumentsMemoire } from '../src/index.ts'
+import { AleatoireFixe, AssistantFactice, composerUseCases, DepotConversationsMemoire, LecteurDocumentsMemoire, resumeCorrespondances } from '../src/index.ts'
+import { masquerTableau } from '../src/chat/tableau/texte.ts'
 import { monde } from './outils.ts'
 
 // UX-E13-L5, non-fuite (A9) : jamais une cellule d'un tableau vers le modèle de conversation. Données fictives.
 
+const T = '2026-12-08T10:00:00.000Z'
 const CELLULES = ['Jean Dupont', 'Marie Curie', 'Paul Secret', 'INI-001', 'INI-004', '100 k€', '400 k€']
 const TABLEAU = 'ID;Budget;Porteur\nINI-001;100 k€;Jean Dupont\nINI-002;200 k€;Marie Curie\nINI-003;300 k€\nINI-004;400 k€;Paul Secret'
 
@@ -66,6 +69,36 @@ describe('un message qui colle un tableau', () => {
     const tour = e.assistant.demandesTours.at(-1)
     aucuneCellule(JSON.stringify(tour?.messages))
     expect(JSON.stringify(tour?.messages)).toContain('[tableau collé')
+  })
+})
+
+describe('resumeCorrespondances : jamais une cellule', () => {
+  const base = { id: 'CNV-0123456789ab', proprietaire: 'a.durand', titre: 't', creeLe: T, modifieLe: T, enCours: null, fichiers: [] }
+  const corr = (surcharge: object) => ({
+    id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digitalisation-Secrete', famille: 'parametrable', parametre: 'portefeuilles',
+    objet: { type: 'initiative', id: 'INI-001', titre: 'Portail' }, proche: null, existantes: [{ code: 'finance', nombre: null }],
+    creation: { possible: true, raison: null, code: 'digit', libelle: 'Libelle-Secret' }, occurrences: 1, statut: 'retenue', choix: { genre: 'creer' }, creeLe: T, ...surcharge,
+  })
+  it('une correspondance portée par plusieurs lignes ne rend ni brut ni libellé de création', () => {
+    const r = resumeCorrespondances(Conversation.parse({ ...base, messages: [], correspondances: [corr({ occurrences: 3 })] })) ?? ''
+    expect(r).toContain('COR-1 (portefeuille)')
+    expect(r).not.toMatch(/Secret/)
+  })
+  it('dans une conversation où un tableau a été lu, une valeur absente des messages visibles est masquée', () => {
+    const tableaux = [{ id: 'TAB-1', genre: 'texte_colle', fichier: null, message: 0, nom: null, feuille: null, type: 'initiative', empreinte: 'e', lignes: 1, profils: [], colonnes: [], questions: [], depuisArbitrage: false, modele: null, versionPrompt: null, creeLe: T }]
+    const r = resumeCorrespondances(Conversation.parse({
+      ...base, tableaux, correspondances: [corr({ statut: 'en_attente', choix: null })],
+      messages: [{ role: 'utilisateur', date: T, texte: `Mets à jour :\nID;Portefeuille\nINI-001;Digitalisation-Secrete\nINI-002;Finance`, fichiers: [], contexte: null, tableau: 'TAB-0' }],
+    }), masquerTableau) ?? ''
+    expect(r).toContain('COR-1 (portefeuille) : question posée')
+    expect(r).not.toMatch(/Secret/)
+  })
+  it('une valeur que l\'utilisateur a écrite lui-même reste citée', () => {
+    const r = resumeCorrespondances(Conversation.parse({
+      ...base, correspondances: [corr({ brut: 'Digital' })],
+      messages: [{ role: 'utilisateur', date: T, texte: 'Mets INI-001 dans Digital', fichiers: [], contexte: null, tableau: null }],
+    })) ?? ''
+    expect(r).toContain('"Digital" (initiative, portefeuille)')
   })
 })
 
