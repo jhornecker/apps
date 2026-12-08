@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BandeauContexte from '~/components/chat/BandeauContexte.vue'
 import EnteteChat from '~/components/chat/EnteteChat.vue'
@@ -14,7 +14,7 @@ import { estRaccourciOuverture } from '~/utils/chat'
  */
 const { t } = useI18n()
 const chat = useChat()
-const brouillon = ref('')
+const brouillon = chat.brouillon
 const saisie = ref<{ focus: () => void } | null>(null)
 const barre = ref<HTMLButtonElement | null>(null)
 const racine = ref<HTMLElement | null>(null)
@@ -33,8 +33,17 @@ const refusDepot = (noms: string[]): void => {
 
 const envoyer = async (texte: string): Promise<void> => {
   brouillon.value = ''
+  chat.preparee.value = false
   await chat.envoyer(texte)
 }
+// Une demande préparée par un bouton de page : le panneau s'ouvre, le focus va à la saisie (rien n'est envoyé).
+watch(chat.demandeFocus, async () => {
+  await nextTick()
+  saisie.value?.focus()
+})
+watch(brouillon, (v) => {
+  if (v === '') chat.preparee.value = false
+})
 const basculer = async (): Promise<void> => {
   const etaitOuvert = chat.ouvert.value
   await chat.basculer()
@@ -133,6 +142,12 @@ onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche
           :max="limite"
           @envoyer="envoyer(brouillon)"
         />
+        <p
+          v-if="chat.preparee.value"
+          class="preparee"
+        >
+          {{ t('chat.saisie_preparee') }}
+        </p>
       </footer>
     </template>
   </section>
@@ -183,6 +198,7 @@ onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche
 .non-configure { margin: 0 0.9rem 0.5rem; padding: 0.6rem 0.8rem; border-radius: var(--rayon-petit); font-size: 0.875rem; background: color-mix(in srgb, var(--statut-attente) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-attente) 45%, var(--bordure)); }
 .non-configure p { margin: 0; }
 .nc-titre { font-weight: 600; margin-bottom: 0.2rem !important; }
+.preparee { margin: 0.4rem 0 0; font-size: 0.78rem; color: var(--texte); }
 .pied { padding: 0.7rem 0.9rem 0.9rem; background: var(--surface); border-top: 1px solid var(--bordure); }
 /* Bouton flottant (panneau réduit) : en bas à droite, jamais sur le contenu au point de le masquer (la page garde son défilement). */
 .barre {

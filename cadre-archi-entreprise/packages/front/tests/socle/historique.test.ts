@@ -9,6 +9,7 @@ import Historique from '~/components/socle/Historique.vue'
 import { creerI18n } from '~/i18n/options'
 import type { Formateur } from '~/utils/budget'
 import { historiqueAssistant } from './modification-fixtures'
+import { noteDocument, noteQualification, noteTexteColle } from './source-l3-fixtures'
 import { estChampCampagne, libelleAction, libelleChamp, nomCampagneCourt, sourceModification, valeurHistorique, type EntreeHistoriqueApi, type FormateurHistorique } from '~/utils/historique'
 
 const i18n = creerI18n()
@@ -139,6 +140,16 @@ describe('Onglet Historique d\'une fiche : GET /objets/:id/historique', () => {
     expect(texte(canal[0] as never)).toBe('Saisie de a.durand, via l\'assistant · repère PRO-2')
     expect(w.findAll('[data-testid="entree-historique"]')[1]?.find('[data-testid="canal-assistant"]').exists()).toBe(false)
     expect(texte(w)).toContain('priorité')
+  })
+  it('UX-E13-L3 : « source : … » par genre, le nom du fichier en texte ; rien sans source', async () => {
+    const avec = (note: typeof noteDocument) => ({ ...historiqueAssistant, note })
+    installer([avec(noteTexteColle), avec(noteDocument), avec({ ...noteQualification, source: noteQualification.source }), historiqueAssistant])
+    const w = await monterOnglet()
+    const canal = w.findAll('[data-testid="canal-assistant"]').map((c) => texte(c as never))
+    expect(canal[0]).toContain('source : texte collé dans le chat')
+    expect(canal[1]).toContain('source : document « CR comité 3 décembre.docx »')
+    expect(canal[2]).toContain('source : réponses de la Qualification')
+    expect(canal[3]).not.toContain('source :')
   })
   it('UX-E13-F03 : le filtre « Via l\'assistant seulement » relit l\'historique avec ?canal=assistant', async () => {
     const lire = installer([historiqueAssistant])
