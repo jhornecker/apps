@@ -160,4 +160,4 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 - Aucune migration, aucun nouveau fichier du référentiel. La masse (lignes figées, empreintes, valeurs cibles, bilan par ligne) vit dans la conversation, hors référentiel et hors export ; elle y est enregistrée par paquets de 100 lignes pendant l'application.
 - Chaque objet écrit porte, dans sa note d'écriture, `canal: assistant` et `saisie: <conversation>.<PRO-n>` (le même repère pour tout le lot) ; pas de `source` pour un segment. Une version par objet et par application.
-- Une application interrompue passe en `echec` (`masse_interrompue`) et peut être reprise 30 minutes, sur les mêmes valeurs cibles : un objet déjà à sa valeur cible est `inchangee`.
+- Une application interrompue passe en `echec` (`masse_interrompue`) et peut être reprise 30 minutes, sur les mêmes valeurs cibles : un objet déjà à sa valeur cible est `inchangee`. Arrêtée par l'utilisateur (`arreterMasse`), elle passe en `echec` (`masse_arretee`), même reprise ; une masse `en_cours` sans progrès depuis 5 minutes (`progresLe` de la masse, daté à chaque paquet) est reprenable aussi.
