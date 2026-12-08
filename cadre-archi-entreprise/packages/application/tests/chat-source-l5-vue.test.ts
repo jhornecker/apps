@@ -13,7 +13,7 @@ describe('vue d\'une masse depuis une source (UX-E13-L5)', () => {
     const vue = vueOrigineMasse(p.masse?.origine ?? (() => { throw new Error('masse') })())
     expect(vue.genre).toBe('source')
     expect(JSON.stringify(vue)).not.toMatch(/aProbleme|Passerelle|valeur-brute|Titre-candidat/)
-    if (vue.genre === 'source') expect(vue.source.comptes).toMatchObject({ lues: 4, sures: 2, problemes: 1, sansCorrespondance: 1 })
+    if (vue.genre === 'source') expect(vue.source.comptes).toMatchObject({ lues: 6, sures: 2, problemes: 1, sansCorrespondance: 1 })
   })
   it('un segment est rendu tel quel', () => {
     const segment = OrigineMasse.parse({ genre: 'segment', segment: { origine: 'page', type: 'initiative', statut: null, filtres: {} }, consigne: [{ champ: 'priorite', regle: { genre: 'valeur' }, valeur: 'p2' }] })

@@ -33,5 +33,9 @@ export const texteColonneRefusee = (c: ColonneSourceApi, f: TraducteurSource): s
   return f.te(cle) ? f.t(cle, { entete: c.entete }) : f.t('chat.masse.source.colonne_refusee', { entete: c.entete })
 }
 
+/** « En-tête → champ » des colonnes utilisées, tel que le serveur le sert (`associations`) ; le champ est dit par son libellé. */
+export const associationsDeSource = (s: SourceMasseApi, f: TraducteurSource & { readonly champ: (c: string) => string }): readonly string[] =>
+  s.associations.map((a) => f.t('chat.masse.source.association', { entete: a.entete, champ: f.champ(a.champ) }))
+
 /** Les champs que la masse modifie, dans l'ordre des colonnes servies (un champ une fois). */
 export const champsDeSource = (s: SourceMasseApi): readonly string[] => [...new Set(s.colonnes.filter((c) => c.role === 'champ' && c.champ !== null).map((c) => c.champ as string))]

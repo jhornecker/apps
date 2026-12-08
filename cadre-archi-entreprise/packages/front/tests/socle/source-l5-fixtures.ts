@@ -45,7 +45,7 @@ export const conversationFichier: ConversationVueApi = {
                 "rang": 2,
                 "entete": "Montant",
                 "role": "champ",
-                "champ": "coutBuild",
+                "champ": "run",
                 "etat": "sure",
                 "raison": null,
                 "unite": null,
@@ -53,14 +53,14 @@ export const conversationFichier: ConversationVueApi = {
               }
             ],
             "comptes": {
-              "lues": 4,
+              "lues": 6,
               "sures": 2,
               "problemes": 1,
               "decisions": 6,
               "nonModifiables": 0,
-              "inchangees": 0,
+              "inchangees": 1,
               "sansCorrespondance": 1,
-              "ignorees": 0,
+              "ignorees": 1,
               "lignesFichier": 2,
               "colonnesUtilisees": 1,
               "colonnesIncertainesIgnorees": 0
@@ -69,7 +69,7 @@ export const conversationFichier: ConversationVueApi = {
               {
                 "rang": 2,
                 "entete": "Montant",
-                "champ": "coutBuild"
+                "champ": "run"
               }
             ],
             "arbitrage": "fichier",
@@ -77,9 +77,9 @@ export const conversationFichier: ConversationVueApi = {
           }
         },
         "comptes": {
-          "lignes": 2,
+          "lignes": 3,
           "modifiees": 2,
-          "inchangees": 0,
+          "inchangees": 1,
           "refusees": 0
         },
         "alertes": [],
@@ -103,7 +103,7 @@ export const conversationFichier: ConversationVueApi = {
             "champ": null,
             "valeurs": [
               {
-                "champ": "coutBuild",
+                "champ": "run",
                 "avant": {
                   "genre": "montant",
                   "euros": 1000
@@ -126,7 +126,30 @@ export const conversationFichier: ConversationVueApi = {
             "champ": null,
             "valeurs": [
               {
-                "champ": "coutBuild",
+                "champ": "run",
+                "avant": {
+                  "genre": "montant",
+                  "euros": 1000
+                },
+                "apres": {
+                  "genre": "montant",
+                  "euros": 2000
+                }
+              }
+            ],
+            "bilan": null
+          },
+          {
+            "cible": "INI-103",
+            "rang": 13,
+            "titre": "Initiative 3",
+            "issue": "inchangee",
+            "raison": null,
+            "motif": null,
+            "champ": null,
+            "valeurs": [
+              {
+                "champ": "run",
                 "avant": {
                   "genre": "montant",
                   "euros": 1000
@@ -142,12 +165,12 @@ export const conversationFichier: ConversationVueApi = {
         ],
         "pages": 1,
         "effectifs": {
-          "toutes": 2,
+          "toutes": 3,
           "echec": 0,
           "refusee": 0,
           "non_tentee": 0,
           "modifiee": 2,
-          "inchangee": 0
+          "inchangee": 1
         },
         "affichage": "complet"
       },
@@ -166,7 +189,7 @@ export const conversationFichier: ConversationVueApi = {
       "colonne": 2,
       "entete": "Montant",
       "ligne": null,
-      "champ": "coutBuild",
+      "champ": "run",
       "brut": null,
       "type": null,
       "choix": [
@@ -296,7 +319,7 @@ export const conversationChat: ConversationVueApi = {
                 "rang": 2,
                 "entete": "Montant",
                 "role": "champ",
-                "champ": "coutBuild",
+                "champ": "run",
                 "etat": "sure",
                 "raison": null,
                 "unite": null,
@@ -304,14 +327,14 @@ export const conversationChat: ConversationVueApi = {
               }
             ],
             "comptes": {
-              "lues": 4,
+              "lues": 6,
               "sures": 2,
               "problemes": 1,
               "decisions": 1,
               "nonModifiables": 0,
-              "inchangees": 0,
+              "inchangees": 1,
               "sansCorrespondance": 1,
-              "ignorees": 0,
+              "ignorees": 1,
               "lignesFichier": 0,
               "colonnesUtilisees": 1,
               "colonnesIncertainesIgnorees": 0
@@ -320,7 +343,7 @@ export const conversationChat: ConversationVueApi = {
               {
                 "rang": 2,
                 "entete": "Montant",
-                "champ": "coutBuild"
+                "champ": "run"
               }
             ],
             "arbitrage": "chat",
@@ -328,9 +351,9 @@ export const conversationChat: ConversationVueApi = {
           }
         },
         "comptes": {
-          "lignes": 2,
+          "lignes": 3,
           "modifiees": 2,
-          "inchangees": 0,
+          "inchangees": 1,
           "refusees": 0
         },
         "alertes": [],
@@ -354,7 +377,7 @@ export const conversationChat: ConversationVueApi = {
             "champ": null,
             "valeurs": [
               {
-                "champ": "coutBuild",
+                "champ": "run",
                 "avant": {
                   "genre": "montant",
                   "euros": 1000
@@ -377,7 +400,30 @@ export const conversationChat: ConversationVueApi = {
             "champ": null,
             "valeurs": [
               {
-                "champ": "coutBuild",
+                "champ": "run",
+                "avant": {
+                  "genre": "montant",
+                  "euros": 1000
+                },
+                "apres": {
+                  "genre": "montant",
+                  "euros": 2000
+                }
+              }
+            ],
+            "bilan": null
+          },
+          {
+            "cible": "INI-103",
+            "rang": 13,
+            "titre": "Initiative 3",
+            "issue": "inchangee",
+            "raison": null,
+            "motif": null,
+            "champ": null,
+            "valeurs": [
+              {
+                "champ": "run",
                 "avant": {
                   "genre": "montant",
                   "euros": 1000
@@ -393,12 +439,12 @@ export const conversationChat: ConversationVueApi = {
         ],
         "pages": 1,
         "effectifs": {
-          "toutes": 2,
+          "toutes": 3,
           "echec": 0,
           "refusee": 0,
           "non_tentee": 0,
           "modifiee": 2,
-          "inchangee": 0
+          "inchangee": 1
         },
         "affichage": "complet"
       },
@@ -417,7 +463,7 @@ export const conversationChat: ConversationVueApi = {
       "colonne": 2,
       "entete": "Montant",
       "ligne": null,
-      "champ": "coutBuild",
+      "champ": "run",
       "brut": null,
       "type": null,
       "choix": [
@@ -560,4 +606,68 @@ export const REFUS_EMIS: readonly string[] = [
   "type_inconnu",
   "en_tetes_introuvables",
   "trop_de_lectures"
+]
+
+/** Champs qu'une source peut mettre à jour (massables, hors référence) pour au moins un type : chacun doit avoir son libellé (`chat.champ.*` ou `fiche.champ.*`). */
+export const CHAMPS_MASSABLES_EMIS: readonly string[] = [
+  "accompagnementPct",
+  "applicabilite",
+  "categorie",
+  "chargeJh",
+  "confiance",
+  "corps",
+  "critere",
+  "criticite",
+  "date",
+  "dateSouhaitee",
+  "decideur",
+  "demarrage",
+  "domaine",
+  "dureeMin",
+  "dureeTrimestres",
+  "echeance",
+  "editeur",
+  "effetLevier",
+  "equipe",
+  "etatActuel",
+  "etatCible",
+  "finSupport",
+  "force",
+  "gravite",
+  "hebergement",
+  "horizon",
+  "indicateur",
+  "livrables",
+  "maturiteActuelle",
+  "maturiteCible",
+  "membres",
+  "nature",
+  "natureValeur",
+  "niveau",
+  "organe",
+  "origine",
+  "portefeuille",
+  "porteur",
+  "priorite",
+  "reductionRisque",
+  "responsable",
+  "responsableIt",
+  "responsableMetier",
+  "run",
+  "source",
+  "sousEnveloppes",
+  "sponsor",
+  "stack",
+  "statut",
+  "statutBudget",
+  "tags",
+  "taille",
+  "time",
+  "timeJustification",
+  "typeInstance",
+  "urgence",
+  "valeurAttendue",
+  "valeurMetier",
+  "verification",
+  "version"
 ]

@@ -101,11 +101,11 @@ describe('carte de masse depuis une source', () => {
   it('dit les comptes en une phrase servie, sans segment ni consigne, et propose le fichier avec son nombre de lignes', () => {
     const w = carte(fichier, f.conversationFichier.id)
     const t = texte(w)
-    expect(t).toContain('4 lignes lues : 2 à appliquer, 1 à arbitrer dans le fichier, 0 non modifiables, 1 sans objet dans Cadre.')
+    expect(t).toContain('6 lignes lues : 2 à appliquer, 1 à arbitrer dans le fichier, 0 non modifiables, 1 sans objet dans Cadre, 1 ignorée, 1 inchangée.')
     expect(w.find('.segment').exists()).toBe(false)
     expect(w.find('.consigne').exists()).toBe(false)
     const lien = w.find('a.telecharger')
-    expect(lien.text()).toBe('Télécharger le fichier à modifier (1 lignes)')
+    expect(lien.text()).toBe('Télécharger le fichier à modifier (2 lignes)')
     expect(lien.attributes('href')).toBe(`/api/chat/conversations/${f.conversationFichier.id}/propositions/${fichier.id}/arbitrage.xlsx`)
     expect(lien.attributes('download')).toBeDefined()
   })
@@ -129,6 +129,21 @@ describe('carte de masse depuis une source', () => {
     expect(d.attributes('open')).toBeUndefined()
     expect(d.text()).toContain('1 colonne utilisée')
     expect(d.text()).toContain('Feuille « Projets » du fichier « suivi.xlsx »')
+  })
+  it('dit l\'association « en-tête → champ » servie, dans le résumé et dans le détail, et les lignes ignorées', () => {
+    const w = carte(fichier, f.conversationFichier.id)
+    expect(w.find('.associations').text()).toBe('Colonnes lues : Montant → Run annuel')
+    const detail = w.findComponent({ name: 'SourceDetail' })
+    expect(detail.find('ul.associations').text()).toBe('Montant → Run annuel')
+    expect(detail.text()).toContain('1 ligne ignorée à votre demande')
+  })
+  it('« colonnes non envoyées à l\'assistant » dans le détail quand une colonne n\'est pas utilisée', () => {
+    const m = fichier.masse as NonNullable<PropositionVueApi['masse']>
+    const o = m.origine as Extract<typeof m.origine, { genre: 'source' }>
+    const colonnes = [...o.source.colonnes, { rang: 3, entete: 'Commentaire', role: 'ignoree' as const, champ: null, etat: 'refusee' as const, raison: 'sans_champ' as const, unite: null, format: null }]
+    const w = carte({ ...fichier, masse: { ...m, origine: { ...o, source: { ...o.source, colonnes } } } }, f.conversationFichier.id)
+    expect(texte(w)).toContain('1 colonne non utilisée, non envoyée à l\'assistant')
+    expect(texte(w)).toContain('« Commentaire » ne correspond à rien dans Cadre.')
   })
   it('aucune ligne à arbitrer, aucun libellé caché ne sort dans la carte', () => {
     expect(carte(fichier, f.conversationFichier.id).html()).not.toMatch(/Passerelle-confidentielle|valeur-brute-secrete|Titre-candidat/)

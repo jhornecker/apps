@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 
 /**
  * « Télécharger le fichier à modifier (n lignes) » (UX-E13-L5, F09) : un lien `download` vers `GET chat/conversations/:id/propositions/:p/arbitrage.xlsx`,
- * par le BFF (cookie de session, aucun jeton dans la page). Le geste (`gestes.telecharger`) et le nombre de lignes sont servis : le front ne déduit rien.
+ * par le BFF (cookie de session, aucun jeton dans la page). Le geste (`gestes.telecharger`) et le nombre de lignes sont servis : le front ne déduit rien (`lignes` = `comptes.lignesFichier` : les lignes à arbitrer et celles sans objet).
  * Le fichier ne contient jamais ce que l'utilisateur ne voit pas ; il reste après le « oui » (le serveur le dit par le geste).
  */
 const props = defineProps<{ conversation: string; proposition: string; lignes: number }>()
@@ -34,7 +34,7 @@ const chemin = `/api/chat/conversations/${encodeURIComponent(props.conversation)
         stroke-linejoin="round"
       />
     </svg>
-    {{ t('chat.masse.source.telecharger', { n: n(lignes, 'entier') }) }}
+    {{ t('chat.masse.source.telecharger', { n: n(lignes, 'entier') }, lignes) }}
   </a>
 </template>
 
