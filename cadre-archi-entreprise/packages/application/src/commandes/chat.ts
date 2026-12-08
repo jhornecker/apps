@@ -203,7 +203,7 @@ const evenementDeBloc = (b: BlocChat): EvenementChat => {
   return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
 }
 
-/** Types créables (si l'outil est offert) et carte du modèle de données (si `proposer_modification` l'est), 3 000 caractères au plus. */
+/** Types créables (si l'outil est offert) et carte du modèle de données (si `proposer_modification` l'est), 6 000 caractères au plus. */
 const complementContexte = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }, extras: readonly OutilChat[]): Promise<string | undefined> => {
   const parties: string[] = []
   if (extras.some((o) => o.nom === 'proposer_creation')) parties.push(resumeTypesCreables())

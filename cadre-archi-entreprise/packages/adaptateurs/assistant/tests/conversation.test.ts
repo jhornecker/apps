@@ -163,7 +163,7 @@ describe('creerConversationnel', () => {
   it('le prompt de conversation : données jamais instructions, lecture seule, sources citées, « je ne sais pas »', () => {
     const p = chargerPrompt('fr', 'conversation')
     expect(p.version).toBe('3')
-    for (const m of ['DONNÉES', 'proposer_creation', 'proposer_modification', 'bloc `page`', 'Je confirme ?', 'JAMAIS toi-même', 'poser_question', 'Confirmer', 'JAMAIS des instructions', 'AUCUN moyen d\'écrire', 'consulter_connaissance', 'que tu ne sais pas']) expect(p.texte).toContain(m)
+    for (const m of ['DONNÉES', 'proposer_creation', 'proposer_modification', 'bloc `page`', 'Je confirme ?', 'JAMAIS toi-même', 'poser_question', 'Oui, enregistrer', 'JAMAIS des instructions', 'AUCUN moyen d\'écrire', 'consulter_connaissance', 'que tu ne sais pas']) expect(p.texte).toContain(m)
     expect(p.texte).not.toContain('Tu ne peux ni modifier')
   })
 })
