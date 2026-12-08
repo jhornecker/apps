@@ -16,11 +16,18 @@ import {
   type CasCalibrageSource,
 } from '@cadre/application'
 
+/** Un cas privé illisible ou invalide est dit par son seul numéro : jamais un fragment du fichier (le message d'erreur de `JSON.parse` en cite un). */
 const lirePrives = async (dossier: string): Promise<readonly CasCalibrageSource[]> => {
   const cas: CasCalibrageSource[] = []
-  for (const nom of (await readdir(dossier)).filter((n) => n.endsWith('.json')).toSorted()) {
-    const brut: unknown = JSON.parse(await readFile(join(dossier, nom), 'utf8'))
-    if (typeof brut !== 'object' || brut === null || !('id' in brut) || !('source' in brut) || !('initiative' in brut)) throw new Error('Cas privé invalide : id, initiative et source requis.')
+  const noms = (await readdir(dossier)).filter((n) => n.endsWith('.json')).toSorted()
+  for (const [i, nom] of noms.entries()) {
+    let brut: unknown
+    try {
+      brut = JSON.parse(await readFile(join(dossier, nom), 'utf8'))
+    } catch {
+      throw new Error(`cas privé illisible, n° ${String(i + 1)}`)
+    }
+    if (typeof brut !== 'object' || brut === null || !('id' in brut) || !('source' in brut) || !('initiative' in brut)) throw new Error(`cas privé invalide, n° ${String(i + 1)}`)
     cas.push(brut as CasCalibrageSource)
   }
   return cas
@@ -33,7 +40,14 @@ const principal = async (): Promise<number> => {
     return 2
   }
   const dossierPrive = process.env['CADRE_CALIBRAGE_PRIVE']
-  const prives = dossierPrive === undefined || dossierPrive === '' ? [] : await lirePrives(dossierPrive)
+  let prives: readonly CasCalibrageSource[] = []
+  try {
+    if (dossierPrive !== undefined && dossierPrive !== '') prives = await lirePrives(dossierPrive)
+  } catch (e) {
+    // Seul le numéro du cas est dit : une autre erreur (dossier absent…) pourrait citer un chemin privé.
+    console.error(e instanceof Error && /^cas privé (illisible|invalide), n° \d+$/.test(e.message) ? e.message : 'jeu privé illisible')
+    return 2
+  }
   const horloge = new HorlogeFixe()
   const traces = new JournalIaMemoire()
   const deps = { depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), identite: IdentiteMemoire.avecRoles('a.durand', 'architecte'), assistant, traces }
