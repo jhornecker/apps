@@ -256,7 +256,7 @@ describe('masse par segment (UX-E13-L4, F08, D1 à D7 de L5)', () => {
   it('le bilan d\'une ligne dit son statut (conflit, non tentée…) ; le bilan de la masse ses six comptes', () => {
     for (const statut of ['appliquee', 'inchangee', 'conflit', 'echec', 'non_tentee']) expect(BilanLigneMasse.safeParse({ statut, etapes: [], erreur: null }).success).toBe(true)
     expect(BilanLigneMasse.safeParse({ statut: 'annulee', etapes: [], erreur: null }).success).toBe(false)
-    const bilan = { appliquees: 8, inchangees: 0, conflits: 1, echecs: 0, nonTentees: 0, refusees: 1 }
+    const bilan = { appliquees: 8, inchangees: 0, conflits: 1, echecs: 0, nonTentees: 0, refusees: 1, nonAppliquees: 1 }
     expect(MasseProposee.parse(masse({ bilan })).bilan).toEqual(bilan)
     expect(MasseProposee.safeParse(masse({ bilan: { ...bilan, extra: 1 } })).success).toBe(false)
   })

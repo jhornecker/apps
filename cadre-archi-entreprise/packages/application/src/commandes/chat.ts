@@ -91,7 +91,20 @@ export type EvenementChat =
   /** Un geste proposé par le code (UX-E13-L3) : `ouvrir_qualification` sur l'initiative `objet`. */
   | { readonly type: 'action'; readonly code: CodeActionChat; readonly objet: string }
   | { readonly type: 'fin'; readonly degrade: boolean }
-  | { readonly type: 'erreur'; readonly code: string }
+  /** `parametres` : paramètres du texte de l'erreur (ex. `segment_trop_grand { nombre, plafond }`), absents le plus souvent. */
+  | { readonly type: 'erreur'; readonly code: string; readonly parametres?: Readonly<Record<string, string | number>> }
+/** Un segment de plus de 2 000 lignes : l'événement `erreur` porte `nombre` et `plafond` pour le texte du client (le modèle, lui, reçoit le résultat d'outil). */
+const erreurSegmentTropGrand = (sortie: SortieOutilChat): EvenementChat | null => {
+  if (!sortie.erreur) return null
+  try {
+    const e = (JSON.parse(sortie.contenu) as { erreur?: { code?: unknown; nombre?: unknown; plafond?: unknown } }).erreur
+    return e?.code === 'segment_trop_grand' && typeof e.nombre === 'number' && typeof e.plafond === 'number'
+      ? { type: 'erreur', code: 'segment_trop_grand', parametres: { nombre: e.nombre, plafond: e.plafond } }
+      : null
+  } catch {
+    return null
+  }
+}
 export type Emetteur = (evenement: EvenementChat) => void
 
 /** Journal d'exploitation d'une réponse de correspondance : des faits, jamais le brut, le code ni le libellé (sécurité). */
@@ -346,6 +359,8 @@ const mener = async (
           // Le diagnostic ne coupe jamais un tour.
         }
         dire({ type: 'outil', nom: appel.nom, statut })
+        const trop = erreurSegmentTropGrand(sortie)
+        if (trop !== null) dire(trop)
         for (const b of sortie.blocs ?? []) blocs.push(b)
         if (sortie.transformer !== undefined) transformations.push(sortie.transformer)
         if (sortie.arreter === true) arreter = true

@@ -133,13 +133,6 @@ const notifs = async (i: Identite, j: JournalAccesMemoire) => ({
   courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
 })
 
-/**
- * Bouchons du contrat de UX-E13-L4 : une commande dont le corps n'est pas encore écrit rend `non_implemente` **après** son contrôle de rôle. Ce lanceur
- * la tient pour acceptée (le rôle a passé) ; refusé, le résultat reste un refus. **À retirer par dev-back** quand le corps de la commande est écrit.
- */
-const apresControleDuRole = <E extends { readonly code: string }>(r: Result<unknown, E>): Result<unknown, E> =>
-  !r.ok && r.erreur.code === 'validation' && JSON.stringify(r.erreur).includes('non_implemente') ? { ok: true, valeur: null } : r
-
 const USECASES: Readonly<Record<string, Lanceur>> = {
   envoyerAlertes: async (i, j) => envoyerAlertes(await notifs(i, j))(),
   lireReglagesNotifications: async (i, j) => lireReglagesNotifications(await notifs(i, j))(),
@@ -424,9 +417,9 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   },
   confirmerProposition: async (i, j) => (await avecProposition(i, j)).cas.confirmerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
   confirmerModification: async (i, j) => (await avecProposition(i, j, true)).cas.confirmerModification({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
-  confirmerMasse: async (i, j) => apresControleDuRole(await (await avecProposition(i, j)).cas.confirmerMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON })),
-  reprendreMasse: async (i, j) => apresControleDuRole(await (await avecProposition(i, j)).cas.reprendreMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' })),
-  lireLignesMasse: async (i, j) => apresControleDuRole(await (await avecProposition(i, j)).cas.lireLignesMasse({ id: (await avecProposition.derniere()).conv, proposition: 'PRO-1' })),
+  confirmerMasse: async (i, j) => (await avecProposition(i, j, 'masse')).cas.confirmerMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
+  reprendreMasse: async (i, j) => (await avecProposition(i, j, 'interrompue')).cas.reprendreMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
+  lireLignesMasse: async (i, j) => (await avecProposition(i, j, 'masse')).cas.lireLignesMasse({ id: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   annulerProposition: async (i, j) => (await avecProposition(i, j)).cas.annulerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   modifierProposition: async (i, j) => (await avecProposition(i, j)).cas.modifierProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON, modifications: [] }),
   consulterConnaissance: async (i, j) => consulterConnaissance({ ...(await base(i, j)), connaissance: new ConnaissanceMemoire() })({ question: 'initiative' }),
@@ -470,13 +463,21 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
 const JETON = 'a'.repeat(48)
 /** Une conversation du propriétaire avec une proposition d'initiative en attente. */
 const avecProposition = Object.assign(
-  async (i: Identite, j: JournalAccesMemoire, modification = false) => {
+  async (i: Identite, j: JournalAccesMemoire, mode: boolean | 'masse' | 'interrompue' = false) => {
+    const modification = mode === true
+    const masse = mode === 'masse' || mode === 'interrompue'
     const conversations = new DepotConversationsMemoire()
     const c = await conversations.creer(i.utilisateur()?.id ?? 'u', '2026-11-29T10:00:00.000Z')
     const edition = { cible: 'INI-011' as never, type: 'initiative' as const, titre: 'Portail', empreinte: 'e1', changements: [{ champ: 'priorite', valeur: 'p1' }], lignes: [], alertes: [], infos: [], bilan: [], source: null }
     const objet = { cle: 'o1', type: 'initiative' as const, champs: { titre: 'Portail', categorie: 'evolution' }, liens: [], fichiers: [] }
+    // Une masse d'une ligne sur un objet absent : la confirmation l'essaie et la dit en échec ; la reprise repart de la ligne non tentée.
+    const ligne = (bilan: unknown) => ({ cible: 'INI-011', rang: null, titre: 'Portail', empreinte: 'e1', issue: 'modifiee', raison: null, motif: null, champ: null, valeurs: [], cibles: [{ champ: 'priorite', valeur: 'p1' }], bilan })
+    const exemple = {
+      origine: { genre: 'segment', segment: { origine: 'liste', type: 'initiative', statut: null, filtres: {} }, consigne: [{ champ: 'priorite', regle: { genre: 'valeur' }, valeur: 'p1' }] },
+      lignes: [ligne(mode === 'interrompue' ? { statut: 'non_tentee', etapes: [], erreur: null } : null)], comptes: { lignes: 1, modifiees: 1, inchangees: 0, refusees: 0 }, alertes: [], infos: [], traitees: 0, bilan: null,
+    }
     await conversations.ecrire({
-      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false, objets: modification ? [] : [objet], synthese: [], resultat: [], erreur: null, collecte: null, modification: modification ? edition : null, creation: null, masse: null, prealables: [] }],
+      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: mode === 'interrompue' ? 'echec' : 'en_attente', fondeeSurDonnees: false, objets: modification || masse ? [] : [objet], synthese: [], resultat: [], erreur: mode === 'interrompue' ? { code: 'masse_interrompue' } : null, collecte: null, modification: modification ? edition : null, creation: null, masse: masse ? (exemple as never) : null, prealables: [] }],
     })
     ultime = c.id
     const d = await base(i, j)

@@ -84,7 +84,7 @@ const appliquees = lignesP2.map((l, i) => {
   return l['issue'] === 'inchangee' ? avec(l, 'inchangee') : l
 })
 const executeeP2 = proposition(1, masse(origineP2, appliquees, {
-  traitees: 9, bilan: { appliquees: 8, inchangees: 2, conflits: 1, echecs: 0, nonTentees: 0, refusees: 1 },
+  traitees: 9, bilan: { appliquees: 8, inchangees: 2, conflits: 1, echecs: 0, nonTentees: 0, refusees: 1, nonAppliquees: 1 },
   infos: INFOS(12, signal('consigne_valeur', { champ: 'priorite' })),
 }), { statut: 'executee' })
 
@@ -136,7 +136,7 @@ const enCours = proposition(6, masse(origine150, lignes150.map((l, i) => (l['iss
 const interrompue = proposition(6, masse(origine150, lignes150.map((l, i) => {
   if (l['issue'] !== 'modifiee') return l['issue'] === 'inchangee' ? avec(l, 'inchangee') : l
   return i < 100 ? avec(l, 'appliquee') : avec(l, 'non_tentee')
-}), { traitees: 100, bilan: { appliquees: 100, inchangees: 6, conflits: 0, echecs: 0, nonTentees: 40, refusees: 4 } }), { statut: 'echec', erreur: { code: 'masse_interrompue' } })
+}), { traitees: 100, bilan: { appliquees: 100, inchangees: 6, conflits: 0, echecs: 0, nonTentees: 40, refusees: 4, nonAppliquees: 40 } }), { statut: 'echec', erreur: { code: 'masse_interrompue' } })
 
 const annulee = proposition(1, masse(origineP2, lignesP2), { statut: 'annulee' })
 const expiree = proposition(1, masse(origineP2, lignesP2), { statut: 'expiree' })

@@ -479,6 +479,8 @@ export type ComptesMasse = z.infer<typeof ComptesMasse>
 export const BilanMasse = z.strictObject({
   appliquees: z.number().int().min(0), inchangees: z.number().int().min(0), conflits: z.number().int().min(0),
   echecs: z.number().int().min(0), nonTentees: z.number().int().min(0), refusees: z.number().int().min(0),
+  /** Servi par le code : conflits + échecs + non tentées (les refusées de l'aperçu n'en font pas partie) ; le client ne somme jamais lui-même. */
+  nonAppliquees: z.number().int().min(0).default(0),
 })
 export type BilanMasse = z.infer<typeof BilanMasse>
 
