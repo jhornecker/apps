@@ -81,7 +81,7 @@
     "api_delai": "Le serveur met trop de temps à répondre. Réessayez dans un instant.",
     "erreur_interne": "Une erreur est survenue. Réessayez dans un instant.",
     "inconnue": "Une erreur est survenue. Réessayez dans un instant.",
-    "format": "Ce type de fichier n'est pas accepté (pptx, docx, pdf ou md seulement).",
+    "format": "Ce type de fichier n'est pas accepté (pptx, docx, pdf, md, txt, xlsx ou csv seulement).",
     "taille": "Le fichier est trop volumineux.",
     "illisible": "Le fichier est illisible ou ne contient pas de texte.",
     "trop_de_documents": "Trois fichiers au plus par conversation.",
@@ -102,7 +102,7 @@
   },
   "depot": {
     "titre": "Fichiers de la conversation",
-    "aide": "Déposez un pptx, docx, pdf, md ou txt : l'assistant s'en sert comme source, sans l'ajouter au référentiel. Il n'est joint à un objet que si vous confirmez sa création.",
+    "aide": "Déposez un pptx, docx, pdf, md, txt, xlsx ou csv : l'assistant s'en sert comme source, sans l'ajouter au référentiel. Il n'est joint à un objet que si vous confirmez sa création.",
     "ajouter": "Joindre un fichier",
     "envoi": "Envoi du fichier…",
     "un": "1 fichier",
@@ -119,6 +119,7 @@
     "titre": "L'assistant demande une précision",
     "autre": "Répondre autrement : écrivez votre réponse ci-dessous.",
     "repondue": "Répondu",
+    "candidat": "{id} {titre}",
     "colonne": {
       "unite_contradictoire": "La colonne « {entete} » est-elle en euros ou en milliers d'euros ?",
       "jour_mois_indecidable": "« {brut} » : jour puis mois, ou mois puis jour ?",
@@ -645,6 +646,8 @@
       "resume": "{lues} lignes lues : {sures} à appliquer, {arbitrer} à arbitrer, {nonModifiables} non modifiables, {sansCorrespondance} sans objet dans Cadre.",
       "resume_fichier": "{lues} lignes lues : {sures} à appliquer, {arbitrer} à arbitrer dans le fichier, {nonModifiables} non modifiables, {sansCorrespondance} sans objet dans Cadre.",
       "oui_appliquer": "Oui, appliquer les {n} lignes",
+      "oui_quand_meme": "Oui, appliquer les {n} lignes quand même",
+      "inchangees": "{n} inchangée. | {n} inchangées.",
       "a_arbitrer": "{n} ligne à arbitrer | {n} lignes à arbitrer",
       "telecharger": "Télécharger le fichier à modifier ({n} lignes)",
       "non_arbitrees": "{n} ligne non arbitrée, laissée de côté | {n} lignes non arbitrées, laissées de côté",
@@ -658,5 +661,6 @@
     }
   },
   "saisie_deposer_fichier": "Déposer comme fichier",
+  "trop_long_collage": "Ce texte dépasse la longueur d'un message : déposez-le comme fichier pour que Cadre le lise.",
   "saisie_tableau_masque": "Tableau lu par Cadre, non transmis à l'assistant."
 }
