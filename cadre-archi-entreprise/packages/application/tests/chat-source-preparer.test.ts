@@ -148,4 +148,16 @@ describe('preparer_masse_source', () => {
     expect(p.masse.origine.source.comptes.sures).toBe(34)
     expect(p.masse.origine.source.comptes.sansCorrespondance).toBe(6)
   })
+
+  it('une colonne sensible n’est jamais envoyée au modèle ni utilisée', async () => {
+    const e = demarrerSource([COLONNES])
+    for (const n of [101, 102, 103]) await e.m.poser(initiative(n))
+    const r = await jouer(e, 'ID;Priorité;Valeur métier;Contact\nINI-101;p1;4;jean.dupont@exemple.fr\nINI-102;p2;5;marie.martin@exemple.fr\nINI-103;p3;3;paul.durand@exemple.fr')
+    const envoye = JSON.stringify(e.assistant.demandes)
+    expect(envoye).not.toContain('Contact')
+    expect(envoye).not.toContain('exemple.fr')
+    const t = r.stocke?.tableaux.at(-1)
+    expect(t?.colonnes.find((c) => c.rang === 4)?.raison).toBe('colonne_sensible')
+    expect(JSON.stringify(r.stocke?.tableaux)).not.toContain('exemple.fr')
+  })
 })

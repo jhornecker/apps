@@ -1,3 +1,4 @@
+import { masquerTableau } from './tableau/texte.ts'
 import type { Conversation, DateIso, FichierChat, MessageChat } from '@cadre/domaine'
 import type { DonneeAssistant } from '../ports/assistant.ts'
 import type { MessageModele } from '../ports/conversation.ts'
@@ -31,6 +32,12 @@ const OMIS = '[résultat ancien omis]'
 /** Une masse en une ligne pour le modèle : des **comptes** seulement (jamais un identifiant, un titre ou une valeur de ligne) ; l'issue après le « oui » (le bilan). */
 const resumeMasse = (m: NonNullable<Conversation['propositions'][number]['masse']>): string => {
   const c = m.comptes
+  if (m.origine.genre === 'source') {
+    // Des comptes seulement : jamais une ligne, un titre ni une valeur du tableau.
+    const k = m.origine.source.comptes
+    const fin = m.bilan === null ? '' : ` ; appliquées : ${String(m.bilan.appliquees)}, en conflit : ${String(m.bilan.conflits)}, en échec : ${String(m.bilan.echecs)}, non tentées : ${String(m.bilan.nonTentees)}`
+    return `mise à jour depuis un tableau de ${String(k.lues)} lignes : ${String(k.sures)} sûres, ${String(k.problemes)} à décider, ${String(k.sansCorrespondance)} sans correspondance, ${String(k.nonModifiables)} non modifiables, ${String(k.inchangees)} inchangées${fin}`
+  }
   const apercu = `mise à jour en masse de ${String(c.lignes)} lignes : ${String(c.modifiees)} modifiées, ${String(c.inchangees)} inchangées, ${String(c.refusees)} refusées`
   const b = m.bilan
   return b === null ? apercu : `${apercu} ; appliquées : ${String(b.appliquees)}, en conflit : ${String(b.conflits)}, en échec : ${String(b.echecs)}, non tentées : ${String(b.nonTentees)}`
@@ -59,7 +66,7 @@ const tailleMessage = (m: MessageChat): number => {
 }
 
 const versModele = (m: MessageChat, resultatsOmis: boolean, budgetResultat?: Set<string>): MessageModele => {
-  if (m.role === 'utilisateur') return { role: 'utilisateur', contenu: m.texte }
+  if (m.role === 'utilisateur') return { role: 'utilisateur', contenu: masquerTableau(m.texte) ?? m.texte }
   if (m.role === 'assistant') return { role: 'assistant', contenu: m.texte, appels: m.appels.map((a) => ({ id: a.id, nom: a.nom, entree: a.entree })) }
   return {
           role: 'outils',
