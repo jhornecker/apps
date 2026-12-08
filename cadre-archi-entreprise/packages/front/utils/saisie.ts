@@ -2,7 +2,7 @@
  * Affichage d'une saisie proposée par l'assistant (UX-E13-L1) : une `ValeurAfficheeApi` typée par le serveur devient un texte (Intl, i18n),
  * jamais un libellé du serveur. Aucune règle : droits, gestes, alertes et valeurs viennent du serveur.
  */
-import type { ModificationVueApi, ValeurAfficheeApi } from '~/utils/chat'
+import type { CorrespondanceVueApi, ModificationVueApi, ValeurAfficheeApi } from '~/utils/chat'
 import { messageErreur } from '~/utils/erreurs'
 import { lireTrimestre } from '~/utils/trimestres'
 
@@ -27,6 +27,7 @@ const ESPACES: Readonly<Record<string, (type: string) => readonly string[]>> = {
   statutBudget: () => ['budget.statut'],
   statut: (type) => [`statut.${type}`],
   origine: () => ['code.origine'],
+  criticite: () => ['code.criticite'],
   categorie: () => ['choix.categorie', 'code.categorie'],
   confiance: () => ['code.confiance'],
   taille: () => ['code.taille'],
@@ -75,3 +76,6 @@ export const parametresSignal = (parametres: Readonly<Record<string, string | nu
 /** Raison d'un refus (étape du bilan, échec d'une proposition) : le détail ou le code connu, sinon le message générique ; jamais le texte brut du serveur. */
 export const raisonEchec = (erreur: { code: string; chemin?: string | undefined; detail?: string | undefined } | null, f: Pick<FormateurSaisie, 't' | 'te'>): string =>
   messageErreur({ data: { erreur: erreur ?? {} } }, f.t, f.te)
+
+/** Libellé d'une valeur existante offerte par une question de correspondance : le même texte que sur la carte (`texteCode`), jamais un libellé du serveur. */
+export const libelleExistante = (c: Pick<CorrespondanceVueApi, 'champ' | 'type'>, code: string, f: FormateurSaisie): string => texteCode(c.champ, c.type, code, f)

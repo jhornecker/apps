@@ -172,6 +172,23 @@ describe('session du chat', () => {
     expect(d.appels.filter((a) => a === `GET chat/conversations/${ID}`).length).toBeGreaterThanOrEqual(2)
   })
 
+  it('repondre envoie `texte` et `reponse` avec le message ; l\'événement correspondance devient un bloc du fil', async () => {
+    const d = outilsDeTest()
+    let corps: unknown
+    d.outils.flux = async (_chemin, c) => {
+      corps = c
+      return flux([evt({ type: 'correspondance', correspondance: 'COR-2' }), evt({ type: 'fin', degrade: false })])
+    }
+    const s = creerSessionChat(d.outils)
+    await s.initialiser()
+    await s.ouvrir()
+    const p = s.repondre('COR-1', { genre: 'existante', code: 'socle' }, 'Socle technique')
+    await nextTick()
+    await p
+    expect(corps).toEqual({ conversation: ID, texte: 'Socle technique', contexte: { page: 'autre' }, reponse: { correspondance: 'COR-1', choix: { genre: 'existante', code: 'socle' } } })
+    expect(cleErreurChat('correspondance_invalide')).toBe('chat.erreur.correspondance_invalide')
+  })
+
   it('une réponse d\'erreur avant le flux (409, 400…) est signalée sans message fantôme', async () => {
     const d = outilsDeTest()
     d.outils.flux = async () => new Response(JSON.stringify({ erreur: { code: 'etat_incompatible', id: ID, statut: 'tour_en_cours' } }), { status: 409 })

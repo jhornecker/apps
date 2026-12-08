@@ -323,6 +323,9 @@
     "retenue_creer": "Choix retenu : créer « {libelle} »",
     "refusee": "Choix retenu : ne rien changer",
     "remplacee": "Question remplacée par une autre",
+    "etat_attente": "En attente de votre choix",
+    "creer_aide": "La valeur serait créée avec votre « oui », en même temps que la saisie.",
+    "liste_fixe": "Cette liste est fixe : on ne peut pas y ajouter de valeur.",
     "raison": {
       "non_autorise": "Vous ne pouvez pas créer cette valeur : choisissez-en une existante.",
       "sans_commande": "Cette liste se complète dans le paramétrage : choisissez une valeur existante.",

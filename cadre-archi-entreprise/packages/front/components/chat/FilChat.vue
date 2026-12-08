@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CarteCorrespondance from '~/components/chat/CarteCorrespondance.vue'
 import CarteModification from '~/components/chat/CarteModification.vue'
 import ResultatSaisie from '~/components/chat/ResultatSaisie.vue'
-import type { PropositionVueApi } from '~/utils/chat'
+import type { CorrespondanceVueApi, PropositionVueApi } from '~/utils/chat'
 
 /**
  * Le fil de la conversation : messages, cartes (question, synthèse d'une création, modification proposée, résultat d'une saisie), attente et
@@ -16,6 +17,7 @@ const chat = useChat()
 const journal = ref<HTMLElement | null>(null)
 const SUGGESTIONS = ['adr', 'initiatives', 'time'] as const
 const propositionDe = (id: string): PropositionVueApi[] => chat.courante.value?.propositions.filter((p) => p.id === id) ?? []
+const correspondanceDe = (id: string): CorrespondanceVueApi[] => chat.courante.value?.correspondances.filter((x) => x.id === id) ?? []
 const dernier = computed(() => chat.messages.value.length - 1)
 
 const defiler = async (): Promise<void> => {
@@ -83,7 +85,16 @@ defineExpose({ journal })
               :desactive="chat.enCours.value || props.nonConfigure"
               @choisir="emit('envoyer', $event)"
             />
-            <template v-else-if="b.type !== 'correspondance'">
+            <template v-else-if="b.type === 'correspondance'">
+              <CarteCorrespondance
+                v-for="x in correspondanceDe(b.correspondance)"
+                :key="x.id"
+                :correspondance="x"
+                :desactive="chat.enCours.value || props.nonConfigure"
+                @choisir="(choix, texte) => chat.repondre(x.id, choix, texte)"
+              />
+            </template>
+            <template v-else>
               <template
                 v-for="p in propositionDe(b.proposition)"
                 :key="p.id"
