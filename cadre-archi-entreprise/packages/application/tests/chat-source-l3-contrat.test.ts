@@ -1,13 +1,9 @@
-import { champsRemplissables, Conversation, ModificationProposee, Proposition } from '@cadre/domaine'
+import { Conversation, ModificationProposee, Proposition } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   AleatoireFixe, ApercuValeur, AssistantFactice, composerUseCases, DepotConversationsMemoire, DesignationSource, EntreeRemplirDepuisSource, LIMITES_CHAT, NIVEAU_USAGE, PERMISSIONS, SortieLectureSource,
   USAGES_ASSISTANT, vueProposition,
 } from '../src/index.ts'
-import { champsCibles } from '../src/chat/source/champs-cibles.ts'
-import { lireSource } from '../src/chat/source/lire-source.ts'
-import { verifierLecture } from '../src/chat/source/verifier.ts'
-import { gap } from '../src/contrats/index.ts'
 import { monde } from './outils.ts'
 
 // UX-E13-L3, commit de contrat : schémas, limites, droits, vue et bouchons. Le comportement (RG-SRC, RG-Q2V) est testé par `chat-source-*.test.ts` de la branche back.
@@ -100,16 +96,5 @@ describe('aperçu de la Valeur', () => {
     expect(ApercuValeur.safeParse({ ...base, remplirAssistant: { permis: true, raison: null } }).success).toBe(true)
     expect(ApercuValeur.safeParse({ ...base, remplirAssistant: { permis: false, raison: 'inconnue' } }).success).toBe(false)
     expect(ApercuValeur.safeParse(base).success).toBe(false)
-  })
-})
-
-describe('bouchons du contrat (à remplacer par dev-back)', () => {
-  it('lireSource, champsCibles et verifierLecture ont leur signature et ne font rien', async () => {
-    expect(lireSource(Conversation.parse({ id: 'CNV-0123456789ab', proprietaire: 'a.durand', titre: 'x', creeLe: T, modifieLe: T, enCours: null, messages: [], fichiers: [] }), null, { genre: 'texte_colle', message: 0 })).toEqual({ ok: false, erreur: { code: 'source_vide' } })
-    const m = monde(['architecte'])
-    const cible = { type: 'gap' as const, objet: gap(), lot: null }
-    expect(await champsCibles({ ...m.deps }, { id: 'a.durand', roles: ['architecte'] } as never, cible, 'texte_colle')).toEqual({ ok: true, valeur: [] })
-    const source = { genre: 'texte_colle' as const, fichier: null, message: 0, nom: null, texte: '', passages: [], empreinte: 'x' }
-    expect(verifierLecture({ propositions: [], contradictions: [] }, source, champsRemplissables('gap', 'texte_colle'), [], cible)).toEqual({ retenues: [], ecartees: [], contradictions: [], nonTrouves: [] })
   })
 })
