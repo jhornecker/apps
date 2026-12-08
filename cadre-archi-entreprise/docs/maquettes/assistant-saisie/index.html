@@ -146,10 +146,44 @@ td.pose .src{font-style:italic}
 .pied .aide{margin:0;font-size:.72rem;color:var(--texte-secondaire)}
 @media (max-width:1100px){.app{grid-template-columns:var(--menu-largeur) minmax(0,1fr)}.panneau{grid-column:1/-1;min-height:34rem}body{height:auto}.app{overflow:visible}}
 @media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.menu{display:none}.pilote{margin-left:0}}
+/* ===== Lot 3 : sources (F06) et Qualification vers Valeur (F07) ===== */
+.m{color:var(--texte-secondaire)}
+.src.ex{color:var(--texte);font-style:italic}
+.src.rep{font-weight:600}
+.srcnom{margin:0;display:flex;flex-wrap:wrap;gap:.3rem .6rem;align-items:center;font-size:.82rem;color:var(--texte-secondaire)}
+.srcnom .fichier{margin:0}
+.bloc-src{display:grid;gap:.25rem}
+.alertes li .src{margin-top:.2rem}
+td.ap.fort{background:color-mix(in srgb,var(--couleur-accent) 12%,var(--surface));box-shadow:inset 3px 0 0 var(--couleur-accent)}
+.question{display:grid;gap:.4rem;margin-top:.55rem;padding:.65rem .8rem;border-radius:var(--rayon);border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure));background:color-mix(in srgb,var(--statut-attente) 8%,var(--surface))}
+.question .q{margin:0;font-size:.9rem}
+.question .choix{margin-top:0}
+.ent-onglet{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.6rem 1rem}
+.ent-onglet h3{margin:0;font-size:1rem}
+.ass{display:grid;gap:.25rem;justify-items:start}
+.btn-ass{display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .9rem;border-radius:var(--rayon-petit);border:1px solid var(--couleur-accent);background:var(--surface);color:var(--couleur-accent);font-weight:600;font-size:.88rem;cursor:pointer}
+.btn-ass:disabled{border-color:var(--bordure-forte);color:var(--texte-secondaire);background:var(--surface-douce);cursor:not-allowed;font-weight:400}
+.btn-ass.clic{background:var(--surface-douce);box-shadow:0 0 0 3px color-mix(in srgb,var(--couleur-accent) 25%,transparent)}
+.raison{font-size:.78rem;color:var(--texte-secondaire);max-width:26rem;margin:0}
+.etats{border:1px dashed var(--bordure-forte);border-radius:var(--rayon);padding:.7rem .9rem;display:grid;gap:.6rem}
+.etats>p{margin:0;font-size:.8rem;color:var(--texte-secondaire)}
+.etats .grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.8rem}
+.etats .cas{display:grid;gap:.25rem;justify-items:start;align-content:start}
+.etats .cas b{font-size:.76rem;color:var(--texte-secondaire);font-weight:600}
+.pied .saisie.prepare{color:var(--texte)}
+.pied .saisie.prepare::after{content:"";display:inline-block;width:1px;height:1em;margin-left:2px;background:var(--texte);vertical-align:text-bottom}
+.pied .prepnote{margin:0;font-size:.78rem;color:var(--texte)}
+.app.ferme{grid-template-columns:var(--menu-largeur) minmax(0,1fr) 3.4rem}
+.app.ferme .panneau>:not(.entete){display:none}
+.app.ferme .entete{flex-direction:column;padding:.6rem .3rem}
+.app.ferme .entete .acts{display:none}
+.app.ferme .entete h3{font-size:0}
+@media (max-width:1100px){.app.ferme{grid-template-columns:var(--menu-largeur) minmax(0,1fr)}.app.ferme .panneau{min-height:0}.app.ferme .entete{flex-direction:row}.app.ferme .entete h3{font-size:1rem}}
+@media (max-width:760px){.app.ferme{grid-template-columns:minmax(0,1fr)}}
 </style></head>
 <body>
 <div class="maq">
- <div class="ligne"><h1>Maquette UX-E13 · l'assistant, canal de saisie</h1>
+ <div class="ligne"><h1>Maquette UX-E13 · l'assistant, canal de saisie (lots 1 à 3)</h1>
   <span class="m">Données fictives (entreprise imaginaire Distrinova) · à valider par le porteur · panneau à droite : proposition de F01</span></div>
  <div class="ligne">
   <div class="seg" role="group" aria-label="Scénarios" id="seg"></div>
@@ -226,7 +260,7 @@ function fiche(id,e,onglet='Synthèse'){
     <dt>Sponsor</dt><dd${maj('spo')}>${spo||'<span class="m">Non renseigné</span>'}</dd>
     <dt>Échéance</dt><dd${maj('ech')}>${ech||'<span class="m">Non renseignée</span>'}</dd>
     <dt>Démarrage</dt><dd${maj('dem')}>${dem}</dd>
-    <dt>Portefeuille</dt><dd${maj('pf')}>${e.pf||d.pf}</dd><dt>Priorité</dt><dd${maj('pr')}>${pr}</dd></dl>
+    <dt>Portefeuille</dt><dd${maj('pf')}>${e.pf||d.pf}</dd><dt>Priorité</dt><dd${maj('pr')}>${pr}</dd>${e.bud?`<dt>Budget</dt><dd${maj('bud')}>${e.bud}</dd>`:''}</dl>
    ${e.trace?`<p class="trace">${e.trace}</p>`:''}</div></section>`;
 }
 function liste(e){
@@ -253,13 +287,13 @@ const A=(h)=>({r:'a',h});
 const chips=(l,groupes)=>`<div class="choix">${l?`<div class="chips">${l.map(c=>`<button class="chip" data-go>${c}</button>`).join('')}</div>`:''}${(groupes||[]).map(g=>`<p class="t">${g[0]}</p><div class="chips">${g[1].map(c=>`<button class="chip" data-go>${c}</button>`).join('')}</div>`).join('')}</div>`;
 function carte(o,ctx){ // o: titre, type, id, nom, lignes[[champ,av,ap]], alertes, infos, bouton, cle
   const ok=ctx.valides.has(o.cle);
-  const tab=o.creation?`<table class="avap"><thead><tr><th>Champ</th><th>Valeur</th></tr></thead><tbody>${o.lignes.map(([c,v,m])=>`<tr><td>${c}</td><td class="ap${m?' pose':''}">${v}${m?`<span class="src">${m}</span>`:''}</td></tr>`).join('')}</tbody></table>`:o.lignes?`<table class="avap"><thead><tr><th>Champ</th><th>Avant</th><th>Après</th></tr></thead><tbody>${o.lignes.map(([c,a,b,s])=>`<tr><td>${c}</td><td class="av">${a?a:'<span class="sans">vide</span>'}</td><td class="ap">${b}${s?`<span class="src">${s}</span>`:''}</td></tr>`).join('')}</tbody></table>`:'';
-  return `<section class="synthese${ok?' ok':''}" aria-label="${o.titre}"><div class="tete"><h4>${o.titre}</h4><span class="etat">${ok?(o.etatOk||'Enregistrée'):'En attente de votre « oui »'}</span></div>
+  const tab=o.creation?`<table class="avap"><thead><tr><th>Champ</th><th>Valeur</th></tr></thead><tbody>${o.lignes.map(([c,v,m])=>`<tr><td>${c}</td><td class="ap${m?' pose':''}">${v}${m?`<span class="src">${m}</span>`:''}</td></tr>`).join('')}</tbody></table>`:o.lignes?`<table class="avap"><thead><tr><th>Champ</th><th>Avant</th><th>Après</th></tr></thead><tbody>${o.lignes.map(([c,a,b,s,f])=>`<tr><td>${c}</td><td class="av">${a?a:'<span class="sans">vide</span>'}</td><td class="ap${f?' fort':''}">${b}${s?(s.startsWith('<')?s:`<span class="src">${s}</span>`):''}</td></tr>`).join('')}</tbody></table>`:'';
+  return `<section class="synthese${ok?' ok':''}" aria-label="${o.titre}"><div class="tete"><h4>${o.titre}</h4><span class="etat">${ok?(o.etatOk||'Enregistrée'):(o.etatAttente||'En attente de votre « oui »')}</span></div>
    ${o.id?`<p class="nom"><span class="type">${o.type}</span><span class="idl">${o.id}</span> ${o.nom}</p>`:''}
-   ${o.libre||''}${tab}
+   ${o.libre||''}${tab}${o.apres||''}
    ${o.alertes&&o.alertes.length?`<ul class="alertes" aria-label="Alertes">${o.alertes.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
    ${o.infos&&o.infos.length?`<ul class="infos">${o.infos.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
-   ${ok?'':`<div class="actions"><button class="principal" data-go>${o.bouton||'Oui, enregistrer'}</button><button>Corriger</button>${o.note?`<span class="note">${o.note}</span>`:''}</div>`}</section>`;
+   ${ok||o.sansBoutons?'':`<div class="actions"><button class="principal" data-go>${o.bouton||'Oui, enregistrer'}</button><button>Corriger</button>${o.note?`<span class="note">${o.note}</span>`:''}</div>`}</section>`;
 }
 
 /* Carte de correspondance (CarteCorrespondance, F04) : une valeur inconnue, un seul objet */
@@ -433,15 +467,157 @@ S.push({nom:'11 · Créer avec valeur inconnue',menu:'Initiatives',ctx:'Liste <b
   {m:U("oui")},
   {m:A(`<p>C'est créé : <b>INI-012 Passerelle objets connectés</b>, en brouillon dans Socle technique.</p><p class="crees">Dans l'historique de la fiche : « Créée par vous, via l'assistant ».</p>`),valide:['k11','c11'],maj:(e)=>{e.nouv=1}},
  ]});
+/* ===== Lot 3 : remplir depuis une source (F06) et Qualification vers Valeur (F07) ===== */
+/* Appui d'une valeur : extrait cité, repère, mentions, motif (F07) */
+const ap=(ex,rep,o={})=>`<span class="src ex">« ${ex} »</span>`+((rep||o.nv||o.rem)?`<span class="src rep">${[rep,o.nv?'réponse non validée':null,o.rem?'remplace une valeur déjà saisie':null].filter(Boolean).join(' · ')}</span>`:'')+(o.mot?`<span class="src">Pourquoi : ${o.mot}</span>`:'');
+const ecartes=(l)=>`<div class="bloc-src"><p class="sous">Écarté par Cadre</p><ul class="refus" aria-label="Valeurs écartées">${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+const contra=(champ,l)=>`<div class="bloc-src"><p class="sous">Contradiction dans la source</p><ul class="alertes" aria-label="Contradiction"><li><b>${champ}</b> : la source dit deux choses ; dites laquelle retenir.${l.map(x=>`<span class="src ex">« ${x[0]} » · ${x[1]}</span>`).join('')}</li></ul></div>`;
+const srcl=(h)=>`<p class="srcnom">${h}</p>`;
+const AL_SRC="Ces valeurs viennent de la source, pas de vous : relisez les extraits avant d'enregistrer.";
+
+/* ---- Onglets Valeur et Qualification (fiche) ---- */
+const VAL={'INI-007':{vm:3,ur:5,ta:5},'INI-008':{}};
+const QUEST=["Quel enjeu l'initiative sert-elle ?","Qui la sponsorise ?","Quelle est la nature du besoin ?","Quel est le périmètre ?","Quelles données sont manipulées ?","Qui sont les utilisateurs ?","Comment sera-t-elle réalisée (build, achat, SaaS) ?","Avec quels systèmes s'intègre-t-elle ?","Quelles contraintes (sécurité, réglementaire, délais) ?","Quelle durée de vie attendue ?"];
+function fichePage(id,e,onglet,corps){
+  const d=BASE[id]; const on=['Synthèse','Qualification','Valeur','Lots','Planning','Budget','Historique'];
+  return `<p class="fil-ariane">Initiatives › ${id}</p><section class="carte"><header><span class="idl">${id}</span><h2>${d.t}</h2><span class="pastille">${d.pf}</span><span class="pastille">${d.pr}</span><span class="pastille">${d.st}</span></header>
+   <div class="onglets">${on.map(o=>`<span class="${o===onglet?'on':''}">${o}</span>`).join('')}</div><div class="corps">${corps}</div></section>`;
+}
+const RAISON={vide:"Répondez d'abord à la Qualification.",inactif:"L'assistant n'est pas activé sur cet espace.",role:"Vous ne pouvez pas modifier la valeur de cette initiative (droit insuffisant, ou initiative terminée)."};
+const btnAss=(etat,clic)=>etat==='actif'?`<div class="ass"><button type="button" class="btn-ass${clic?' clic':''}"><span aria-hidden="true">✦</span> Remplir avec l'assistant</button></div>`
+ :`<div class="ass"><button type="button" class="btn-ass" disabled aria-describedby="raison-ass-${etat}"><span aria-hidden="true">✦</span> Remplir avec l'assistant</button><p class="raison" id="raison-ass-${etat}">${RAISON[etat]}</p></div>`;
+function valeur(id,e){
+  const v=Object.assign({vm:null,ur:null,rr:null,el:null,ta:null,nat:null,att:null,score:null},VAL[id],e.v||{});
+  const mj=(k)=>e.maj&&e.maj.includes(k)?' class="maj"':'';
+  const n=(x,k)=>`<dd${mj(k)}>${x==null?'<span class="m">Non renseignée</span>':x+' sur 5'}</dd>`;
+  const t=(x,k)=>`<dd${mj(k)}>${x==null?'<span class="m">Non renseignée</span>':x}</dd>`;
+  const etat=e.bouton||'actif';
+  const strip=(e.ouvert||id!=='INI-007')?'':`<div class="etats"><p><b>Pour la maquette seulement : les quatre états du bouton, côte à côte.</b> Sur une vraie fiche, un seul est affiché, selon la situation.</p>
+   <div class="grille"><div class="cas"><b>Actif</b>${btnAss('actif')}</div><div class="cas"><b>Assistant inactif</b>${btnAss('inactif')}</div><div class="cas"><b>Pas le droit</b>${btnAss('role')}</div><div class="cas"><b>Qualification vide</b>${btnAss('vide')}</div></div></div>`;
+  return fichePage(id,e,'Valeur',`<div class="ent-onglet"><h3>Valeur</h3>${(e.ouvert||id!=='INI-007')?btnAss(etat,e.clic):btnAss('actif')}</div>
+   <dl class="champs"><dt>Valeur métier</dt>${n(v.vm,'vm')}<dt>Urgence</dt>${n(v.ur,'ur')}<dt>Réduction du risque</dt>${n(v.rr,'rr')}<dt>Effet de levier</dt>${n(v.el,'el')}<dt>Taille</dt>${t(v.ta,'ta')}<dt>Nature de la valeur</dt>${t(v.nat,'nat')}<dt>Valeur attendue</dt>${t(v.att,'att')}<dt>Score calculé</dt><dd${mj('score')}>${v.score||'<span class="m">Non calculable : des notes manquent</span>'}</dd></dl>
+   ${e.trace?`<p class="trace">${e.trace}</p>`:''}${strip}`);
+}
+function qualif(id,e){
+  return fichePage(id,e,'Qualification',`<div class="ent-onglet"><h3>Qualification (0/10 validées)</h3></div><dl class="champs">${QUEST.map(q=>`<dt>${q}</dt><dd><span class="m">Pas de réponse.</span></dd>`).join('')}</dl>`);
+}
+
+/* 12 · F06 depuis un document */
+S.push({nom:'12 · F06 depuis un document',menu:'Initiatives',ctx:'Fiche <b>INI-008</b> · onglet Synthèse',
+ legende:"Un diaporama déposé sur la fiche INI-008. La source est nommée en tête de la carte. Sous chaque valeur : l'extrait du document et son repère (« diapositive 3 »). Une valeur qui en remplace une autre le dit. Rien n'est enregistré avant le « oui ».",
+ page:(e)=>fiche('INI-008',e),
+ pas:[
+  {m:U(`<span class="fichier">📎 Point terrain mobile.pptx · 8 diapositives</span><br>Remplis l'initiative depuis ce document.`)},
+  {m:(c)=>A(`<p>J'ai lu le document (8 diapositives). Voici ce que j'y trouve pour <b>INI-008 Application mobile terrain v2</b>. Je n'ai rien trouvé sur le budget ni sur la catégorie : je n'y touche pas.</p>
+   <p>Je mets à jour <b>INI-008</b> : démarrage au T1 2028 (au lieu du T4 2027), sponsor Direction logistique, échéance T3 2028. Je confirme ?</p>
+   ${carte({cle:'c12',titre:'Modification proposée à partir du document « Point terrain mobile.pptx »',type:'Initiative',id:'INI-008',nom:'Application mobile terrain v2',
+    libre:srcl('<span class="fichier">📎 Point terrain mobile.pptx</span> Source : document déposé dans ce chat · 8 diapositives lues'),
+    lignes:[['Démarrage','T4 2027','T1 2028',ap('Démarrage reporté au premier trimestre 2028','diapositive 3',{rem:1})],
+     ['Sponsor',null,'Direction logistique',ap('Sponsor : direction logistique','diapositive 3')],
+     ['Échéance',null,'T3 2028',ap('Mise en service généralisée : troisième trimestre 2028','diapositive 5')]],
+    alertes:[AL_SRC],infos:['Non trouvé dans la source : budget, catégorie. Ces champs ne changent pas.',"Les lots datés de l'initiative suivent le nouveau démarrage."]},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>C'est enregistré pour <b>INI-008</b> : démarrage, sponsor et échéance sont à jour.</p><p class="crees">Historique : saisie à votre nom, via l'assistant, repère PRO-5, source : document « Point terrain mobile.pptx ». Le texte du document n'est pas gardé.</p>`),valide:'c12',maj:(e)=>{e.dem='T1 2028';e.spo='Direction logistique';e.ech='T3 2028';e.maj=['dem','spo','ech'];e.trace="Dernière modification : à l'instant, par vous, via l'assistant (document « Point terrain mobile.pptx »)."}},
+ ]});
+
+/* 13 · F06 valeurs écartées et contradiction */
+const ECART13=["Porteur : l'extrait cité est introuvable dans la source.","Priorité : ne se remplit pas depuis une source ; dites-le dans le chat."];
+S.push({nom:'13 · F06 écartées et contradiction',menu:'Initiatives',ctx:'Fiche <b>INI-006</b> · onglet Synthèse',
+ legende:"Deux cas : des valeurs écartées par Cadre, dites sur la carte avec la raison (extrait introuvable ; champ qui ne se remplit pas depuis une source). Et deux passages qui se contredisent : la carte ne choisit pas, elle pose la question et attend la réponse.",
+ page:(e)=>fiche('INI-006',e),
+ pas:[
+  {m:U(`<span class="fichier">📎 Compte rendu comité 3 décembre.docx</span><br>Remplis la fiche avec ce compte rendu.`)},
+  {m:(c)=>A(`<p>J'ai lu le compte rendu. Je peux proposer le sponsor. Cadre a écarté deux valeurs (détail sur la carte). Et le document dit deux choses sur l'échéance : <b>c'est à vous de trancher</b>.</p>
+   ${carte({cle:'c13a',titre:'Modification proposée à partir du document « Compte rendu comité 3 décembre.docx »',type:'Initiative',id:'INI-006',nom:'Référentiel client unique',sansBoutons:1,etatAttente:'En attente de votre réponse',
+    libre:srcl('<span class="fichier">📎 Compte rendu comité 3 décembre.docx</span> Source : document déposé dans ce chat · 11 paragraphes lus'),
+    lignes:[['Sponsor',null,'Direction commerciale',ap('Le sponsor du référentiel client est la direction commerciale.','paragraphe 2')]],
+    apres:contra('Échéance',[['Livraison prévue au deuxième trimestre 2028','paragraphe 5'],['La livraison est repoussée au quatrième trimestre 2028','paragraphe 9']])+ecartes(ECART13),
+    alertes:[AL_SRC]},c)}
+   <div class="question"><p class="q"><b>Quelle échéance retenir pour INI-006 ?</b></p>${chips(['T2 2028 (paragraphe 5)','T4 2028 (paragraphe 9)','Aucune des deux : je la saisirai moi-même'])}</div>`)},
+  {m:U("T4 2028 (paragraphe 9)")},
+  {m:(c)=>A(`<p>Merci, je retiens le T4 2028. Je mets à jour <b>INI-006 Référentiel client unique</b> : sponsor Direction commerciale, échéance T4 2028. Je confirme ?</p>
+   ${carte({cle:'c13',titre:'Modification proposée à partir du document « Compte rendu comité 3 décembre.docx »',type:'Initiative',id:'INI-006',nom:'Référentiel client unique',
+    libre:srcl('<span class="fichier">📎 Compte rendu comité 3 décembre.docx</span> Source : document déposé dans ce chat · 11 paragraphes lus'),
+    lignes:[['Sponsor',null,'Direction commerciale',ap('Le sponsor du référentiel client est la direction commerciale.','paragraphe 2')],
+     ['Échéance',null,'T4 2028',ap('La livraison est repoussée au quatrième trimestre 2028','paragraphe 9 · précisé par vous')]],
+    apres:ecartes(ECART13),alertes:[AL_SRC]},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>C'est enregistré pour <b>INI-006</b> : sponsor et échéance sont à jour. Le porteur et la priorité n'ont pas changé.</p><p class="crees">Historique : saisie à votre nom, via l'assistant, source : document « Compte rendu comité 3 décembre.docx ».</p>`),valide:'c13',maj:(e)=>{e.spo='Direction commerciale';e.ech='T4 2028';e.maj=['spo','ech'];e.trace="Dernière modification : à l'instant, par vous, via l'assistant (document « Compte rendu comité 3 décembre.docx »)."}},
+ ]});
+
+/* 14 · F06 champ à préciser (budget) */
+const TXT14=`Point du 5 décembre. Budget de 300 k€ pour l'entrepôt. Démarrage au quatrième trimestre 2027. Échéance : fin du premier trimestre 2028.`;
+S.push({nom:'14 · F06 champ à préciser',menu:'Initiatives',ctx:'Fiche <b>INI-007</b> · onglet Synthèse',
+ legende:"« 300 k€ » ne dit pas si c'est de l'investissement (capex) ou du fonctionnement (opex), fait en interne ou par un prestataire. L'assistant pose une seule question, avant la carte. Une fois la réponse donnée, la carte arrive complète, avec la mention « précisé par vous ». Variante par rapport au LLD (§ 5.1, point 6) : ici pas de carte partielle avant la question.",
+ page:(e)=>fiche('INI-007',e),
+ pas:[
+  {m:U(`Remplis la fiche avec ce texte :<div class="collee">« ${TXT14} »</div>`)},
+  {m:A(`<p>J'ai lu le texte. J'y trouve le budget, le démarrage et l'échéance de <b>INI-007 Entrepôt de données cloud</b>. Avant de préparer la carte, il me manque une précision sur le budget.</p>
+   <div class="question"><p class="q"><b>Les 300 k€ sont de quelle sorte ?</b></p><span class="src ex">« Budget de 300 k€ pour l'entrepôt »</span>${chips(null,[['Investissement (capex)',['Capex · interne','Capex · externe']],['Fonctionnement (opex)',['Opex · interne','Opex · externe']]])}
+   <p class="m" style="margin:0;font-size:.78rem">Interne : réalisé par vos équipes. Externe : réalisé par un prestataire. Le démarrage et l'échéance trouvés sont gardés pour la carte.</p></div>`)},
+  {m:U("Capex · externe")},
+  {m:(c)=>A(`<p>Merci. Je mets à jour <b>INI-007 Entrepôt de données cloud</b> : démarrage au T4 2027 (au lieu du T3 2027), échéance au T1 2028 (au lieu du T3 2027), budget de 300 k€ en investissement externe. Je confirme ?</p>
+   ${carte({cle:'c14',titre:'Modification proposée à partir du texte collé',type:'Initiative',id:'INI-007',nom:'Entrepôt de données cloud',
+    libre:srcl('Source : texte collé dans ce chat'),
+    lignes:[['Démarrage','T3 2027','T4 2027',ap('Démarrage au quatrième trimestre 2027','',{rem:1})],
+     ['Échéance','T3 2027','T1 2028',ap('Échéance : fin du premier trimestre 2028','',{rem:1})],
+     ['Budget · capex externe',null,'300 k€',ap("Budget de 300 k€ pour l'entrepôt",'précisé par vous : investissement, externe')]],
+    alertes:[AL_SRC]},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>C'est enregistré pour <b>INI-007</b> : démarrage, échéance et budget (capex externe, 300 k€) sont à jour.</p><p class="crees">Historique : saisie à votre nom, via l'assistant, source : texte collé dans le chat.</p>`),valide:'c14',maj:(e)=>{e.dem='T4 2027';e.ech='T1 2028';e.bud='Capex externe : 300 k€';e.maj=['dem','ech','bud'];e.trace="Dernière modification : à l'instant, par vous, via l'assistant (texte collé)."}},
+ ]});
+
+/* 15 · F07 Qualification vers Valeur */
+const DEM15="Remplis la valeur d'après la qualification.";
+const Q=(i)=>`Qualification · ${QUEST[i]}`;
+S.push({nom:'15 · F07 Qualification → Valeur',menu:'Initiatives',ctx:'Fiche <b>INI-007</b> · onglet Valeur',ferme0:1,
+ legende:"Onglet Valeur : le bouton « Remplir avec l'assistant » (en haut à droite de l'onglet) et ses états désactivés avec la raison. Un clic ouvre le panneau et PRÉPARE la demande, sans l'envoyer. Après l'envoi, la carte montre chaque note « avant → après » avec la question de la Qualification, l'extrait et le motif.",
+ page:(e)=>valeur('INI-007',e),
+ pas:[
+  {m:{r:'x',h:''},maj:(e)=>{e.ferme=0;e.ouvert=1;e.clic=1},saisie:DEM15},
+  {m:U(DEM15),saisie:''},
+  {m:(c)=>A(`<p>J'ai lu les réponses de la Qualification de <b>INI-007 Entrepôt de données cloud</b>. Je propose 4 notes de valeur, 2 natures de valeur et la valeur attendue. Je n'ai pas pu noter la taille.</p>
+   <p>Je mets à jour la valeur de <b>INI-007</b>, notamment l'urgence qui passe de 5 à 3. Je confirme ?</p>
+   ${carte({cle:'c15',titre:'Modification proposée à partir des réponses de la Qualification',type:'Initiative',id:'INI-007',nom:'Entrepôt de données cloud',
+    libre:srcl('Source : onglet Qualification · 10 réponses lues, dont 1 non validée'),
+    lignes:[
+     ['Valeur métier','3 sur 5','4 sur 5',ap('Réduire à moins de cinq jours la clôture mensuelle, aujourd\'hui faite à la main.',Q(0),{rem:1,mot:'un gain direct sur un travail que la Finance refait chaque mois.'})],
+     ['Urgence','5 sur 5','3 sur 5',ap('Les serveurs actuels ne sont plus supportés à partir de juin 2027.',Q(8),{rem:1,mot:'la fin de support est dans plus de six mois : à traiter vite, mais pas dans l\'urgence.'}),1],
+     ['Réduction du risque',null,'4 sur 5',ap('Données financières confidentielles ; la sauvegarde actuelle n\'a jamais été testée.',Q(4),{nv:1,mot:'données sensibles et sauvegarde jamais vérifiée.'})],
+     ['Effet de levier',null,'4 sur 5',ap('Alimentera les tableaux de bord de la Finance, des Ventes et de la Logistique.',Q(7),{mot:'trois directions s\'appuient sur la même source.'})],
+     ['Nature de la valeur',null,'<b>Coût évité</b>, <b>Risque réduit</b>',`<span class="src ex">Coût évité : « Réduire à moins de cinq jours la clôture mensuelle »</span><span class="src ex">Risque réduit : « la sauvegarde actuelle n'a jamais été testée »</span><span class="src rep">${Q(0)} ; ${Q(4)}</span>`],
+     ['Valeur attendue',null,'Réduire à moins de cinq jours la clôture mensuelle',`<span class="src rep">passage recopié tel quel · ${Q(0)}</span>`]],
+    apres:ecartes(["Taille : réponse trop courte pour fonder une note.","Priorité : ne se remplit pas depuis une source ; dites-le dans le chat."]),
+    alertes:["Une note (réduction du risque) repose sur une réponse non validée : relisez-la avant d'enregistrer.",AL_SRC.replace('de la source','de la Qualification')],
+    infos:["Le score sera recalculé par Cadre après l'enregistrement.","Rien n'est changé pour la taille."]},c)}`)},
+  {m:U("oui")},
+  {m:A(`<p>C'est enregistré : la valeur de <b>INI-007</b> est à jour, et son score a été recalculé (3,0).</p><p class="crees">Historique : saisie à votre nom, via l'assistant, source : réponses de la Qualification.</p>`),valide:'c15',maj:(e)=>{e.v={vm:4,ur:3,rr:4,el:4,nat:'Coût évité, Risque réduit',att:'Réduire à moins de cinq jours la clôture mensuelle',score:'3,0 (recalculé)'};e.maj=['vm','ur','rr','el','nat','att','score'];e.clic=0;e.trace="Dernière modification : à l'instant, par vous, via l'assistant (réponses de la Qualification)."}},
+ ]});
+
+/* 16 · F07 Qualification vide */
+S.push({nom:'16 · F07 Qualification vide',menu:'Initiatives',ctx:'Fiche <b>INI-008</b> · onglet Valeur',
+ legende:"La Qualification de INI-008 est vide. Le bouton est désactivé et dit pourquoi. Si la demande est tapée dans le chat quand même, l'assistant répond qu'il n'a rien à lire, ne change rien, et propose d'ouvrir l'onglet Qualification.",
+ page:(e)=>e.onglet==='Qualification'?qualif('INI-008',e):valeur('INI-008',{...e,bouton:'vide'}),
+ pas:[
+  {m:U(DEM15)},
+  {m:A(`<p>La Qualification de <b>INI-008 Application mobile terrain v2</b> est vide : je n'ai aucune réponse à lire, donc rien à proposer. Je n'ai rien changé.</p><p>Répondez d'abord aux questions de la Qualification, puis redemandez-moi.</p>
+   <div class="actions"><button class="principal" data-go>Ouvrir l'onglet Qualification</button></div>`)},
+  {m:{r:'x',h:''},maj:(e)=>{e.onglet='Qualification'}},
+ ]});
 /* ---------- Moteur ---------- */
 let sc=0,n=0;
-function etat(sI,nb){const e={};const valides=new Set();const msgs=[];
- S[sI].pas.forEach((p,i)=>{ if(i<nb){ if(p.valide)[].concat(p.valide).forEach(v=>valides.add(v)); if(p.maj)p.maj(e) } });
+function etat(sI,nb){const e={};const valides=new Set();const msgs=[];let saisie='';
+ if(S[sI].ferme0)e.ferme=1;
+ S[sI].pas.forEach((p,i)=>{ if(i<nb){ if(p.valide)[].concat(p.valide).forEach(v=>valides.add(v)); if(p.maj)p.maj(e); if(p.saisie!==undefined)saisie=p.saisie } });
  const c={valides};
  S[sI].pas.forEach((p,i)=>{ if(i<nb){ msgs.push(typeof p.m==='function'?p.m(c):p.m) } });
- return {e,msgs}}
+ return {e,msgs:msgs.filter(m=>m.r!=='x'),saisie}}
 function rendre(){
-  const s=S[sc]; const {e,msgs}=etat(sc,n);
+  const s=S[sc]; const {e,msgs,saisie}=etat(sc,n);
+  document.querySelector('.app').classList.toggle('ferme',!!e.ferme);
+  document.querySelector('.pied .zone').innerHTML=`<div class="saisie${saisie?' prepare':''}">${saisie||'Écrivez votre message…'}</div><span class="env">Envoyer</span>`;
+  document.querySelector('.pied .prepnote')?.remove();
+  if(saisie)document.querySelector('.pied .zone').insertAdjacentHTML('afterend','<p class="prepnote">Demande préparée par le bouton, pas encore envoyée : relisez-la, modifiez-la si vous voulez, puis envoyez.</p>');
   document.getElementById('menu').innerHTML=menu(s.menu);
   document.getElementById('page').innerHTML=s.page(e);
   document.getElementById('ctx').innerHTML=`<span>Contexte utilisé :</span> ${s.ctx}`;
@@ -454,12 +630,12 @@ function rendre(){
   document.getElementById('suiv').disabled=n>=s.pas.length;
 }
 function aller(a,b){sc=a;n=b===undefined?0:b;rendre()}
-window.aller=aller; window.fin=(a)=>aller(a,S[a].pas.length); window.nbPas=()=>S.map(s=>s.pas.length);
+window.aller=aller; window.fin=(a)=>aller(a,S[a].pas.length); window.nbPas=()=>S.map(s=>s.pas.length); window.roles=(i)=>S[i].pas.map(p=>p.m.r);
 document.getElementById('seg').innerHTML=S.map((s,i)=>`<button type="button" aria-pressed="${i===0}">${s.nom}</button>`).join('');
 document.querySelectorAll('#seg button').forEach((b,i)=>b.addEventListener('click',()=>aller(i,0)));
 const avance=()=>{ if(n<S[sc].pas.length){ n=Math.min(S[sc].pas.length,n+1); /* une réponse de l'utilisateur est suivie de la réponse de l'assistant */ if(S[sc].pas[n-1].m.r==='u'&&n<S[sc].pas.length)n++; rendre() } };
 document.getElementById('suiv').addEventListener('click',avance);
-document.getElementById('prec').addEventListener('click',()=>{ if(n>0){ n--; while(n>0&&S[sc].pas[n-1].m.r!=='u')n--; if(n>0&&S[sc].pas[n-1].m.r==='u')n--; rendre() } });
+document.getElementById('prec').addEventListener('click',()=>{ if(n>0){ n--; while(n>0&&S[sc].pas[n-1].m.r==='a')n--; if(n>0&&S[sc].pas[n-1].m.r==='u')n--; rendre() } });
 document.getElementById('rej').addEventListener('click',()=>aller(sc,0));
 document.addEventListener('click',(ev)=>{const b=ev.target.closest('[data-go]'); if(!b)return; const m=b.closest('.msg'); if(m&&m===document.getElementById('fil').lastElementChild)avance()});
 const h=location.hash.match(/s(\d+)e(\d+)/); if(h)aller(+h[1]-1,+h[2]); else aller(0,0);
