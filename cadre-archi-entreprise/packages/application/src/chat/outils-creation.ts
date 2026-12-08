@@ -61,7 +61,7 @@ export const construireProposition = async (
   }
   if (options.forme !== 'carte') {
     const synthese = await synthetiser(objets, v, { depot: c.deps.depot, extensions: c.deps.extensions, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
-    return { proposition: { ...commun, synthese, creation: null, prealables: [] } }
+    return { proposition: { ...commun, synthese, creation: null, masse: null, prealables: [] } }
   }
   // Les compléments (priorité, démarrage) passent par leurs commandes après la création : le rôle est vérifié dès maintenant, la commande le refait.
   const complements = options.complements ?? new Map<string, readonly ChangementNormalise[]>()

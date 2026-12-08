@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AppuiSaisie, BilanEtape, BlocChat, ChoixCorrespondance, Conversation, CorrespondanceValeur, ConvId, FichierChat, FORMATS_FICHIER_CHAT, LectureSource, LigneSaisie, MessageChat, ModificationProposee, ObjetPropose, Proposition, RepereSource, SourceSaisie, ValeurAffichee, ValeurSaisie } from '../src/index.ts'
+import { AppuiSaisie, BilanEtape, BilanLigneMasse, BlocChat, ChoixCorrespondance, ComptesMasse, Conversation, LigneMasse, MasseProposee, OrigineMasse, CorrespondanceValeur, ConvId, FichierChat, FORMATS_FICHIER_CHAT, LectureSource, LigneSaisie, MessageChat, ModificationProposee, ObjetPropose, Proposition, RepereSource, SourceSaisie, ValeurAffichee, ValeurSaisie } from '../src/index.ts'
 
 const base = { id: 'CNV-0123456789ab', proprietaire: 'a.durand', titre: 'Essai', creeLe: '2026-11-30T10:00:00.000Z', modifieLe: '2026-11-30T10:00:00.000Z', enCours: null, messages: [], fichiers: [] }
 
@@ -174,5 +174,95 @@ describe('Remplir depuis une source (UX-E13-L3, F06, F07)', () => {
   it('ValeurSaisie descend dans le domaine : texte, liste, sous-enveloppes, run', () => {
     for (const v of ['2027-T3', 4, true, null, ['a', 'b'], [{ montant: '300 k', nature: 'capex' }], { annuel: 50_000 }]) expect(ValeurSaisie.safeParse(v).success).toBe(true)
     expect(ValeurSaisie.safeParse({ inconnu: 1 }).success).toBe(false)
+  })
+})
+
+describe('masse par segment (UX-E13-L4, F08, D1 à D7 de L5)', () => {
+  const T = '2026-12-08T10:00:00.000Z'
+  const valeur = (champ: string) => ({ champ, avant: { genre: 'code', code: 'p3' }, apres: { genre: 'code', code: 'p2' } })
+  const ligneMasse = (cible: string, surcharge: object = {}) => ({
+    cible, rang: null, titre: `Initiative ${cible}`, empreinte: 'emp', issue: 'modifiee', raison: null, motif: null, champ: null,
+    valeurs: [valeur('priorite')], cibles: [{ champ: 'priorite', valeur: 'p2' }], bilan: null, ...surcharge,
+  })
+  const consigne = { champ: 'priorite', regle: { genre: 'valeur' }, valeur: 'p2' }
+  const origine = { genre: 'segment', segment: { origine: 'page', type: 'initiative', statut: null, filtres: { portefeuille: 'digital' } }, consigne: [consigne] }
+  const masse = (surcharge: object = {}) => ({
+    origine, lignes: [ligneMasse('INI-101'), ligneMasse('INI-102', { issue: 'inchangee', motif: 'deja_a_cette_valeur', valeurs: [], cibles: [] })],
+    comptes: { lignes: 2, modifiees: 1, inchangees: 1, refusees: 0 }, alertes: [], infos: [], ...surcharge,
+  })
+  const proposition = (surcharge: object = {}) => ({ id: 'PRO-1', jeton: 'a'.repeat(48), creeLe: T, expireLe: T, statut: 'en_attente', fondeeSurDonnees: false, objets: [], synthese: [], masse: masse(), ...surcharge })
+
+  it('une proposition d\'avant se relit : `masse` vaut null', () => {
+    const p = Proposition.parse({ ...proposition(), masse: undefined, objets: [{ cle: 'o1', type: 'gap', champs: { titre: 'T' }, liens: [], fichiers: [] }] })
+    expect(p.masse).toBeNull()
+  })
+  it('une proposition porte exactement un des quatre : la masse refuse des objets, une collecte et une modification', () => {
+    expect(Proposition.safeParse(proposition()).success).toBe(true)
+    expect(Proposition.parse(proposition()).masse?.traitees).toBe(0)
+    expect(Proposition.parse(proposition()).masse?.bilan).toBeNull()
+    expect(Proposition.safeParse(proposition({ objets: [{ cle: 'o1', type: 'gap', champs: { titre: 'T' }, liens: [], fichiers: [] }] })).success).toBe(false)
+    expect(Proposition.safeParse(proposition({ collecte: { fichier: 'F1', comptes: { cree: 1, mis_a_jour: 0, inchange: 0, erreur: 0 } } })).success).toBe(false)
+    expect(Proposition.safeParse(proposition({ masse: null })).success).toBe(false)
+  })
+  it('des préalables sont admis avec une masse (valeur créée pour tout un segment), refusés avec une collecte', () => {
+    const prealable = { genre: 'creer_portefeuille', code: 'digital', libelle: 'Digital', correspondance: 'COR-1' }
+    expect(Proposition.safeParse(proposition({ prealables: [prealable] })).success).toBe(true)
+    expect(Proposition.safeParse(proposition({ masse: null, objets: [], collecte: { fichier: 'F1', comptes: { cree: 1, mis_a_jour: 0, inchange: 0, erreur: 0 } }, prealables: [prealable] })).success).toBe(false)
+  })
+  it('D2 : une ligne porte 12 valeurs, pas 13', () => {
+    const douze = Array.from({ length: 12 }, (_, i) => valeur(`champ${String(i)}`))
+    const cibles = Array.from({ length: 12 }, (_, i) => ({ champ: `champ${String(i)}`, valeur: 'x' }))
+    expect(LigneMasse.safeParse(ligneMasse('INI-101', { valeurs: douze, cibles })).success).toBe(true)
+    expect(LigneMasse.safeParse(ligneMasse('INI-101', { valeurs: [...douze, valeur('de_trop')], cibles })).success).toBe(false)
+    expect(LigneMasse.safeParse(ligneMasse('INI-101', { valeurs: douze, cibles: [...cibles, { champ: 'de_trop', valeur: 'x' }] })).success).toBe(false)
+  })
+  it('D6 : `rang` absent vaut null, borné de 1 à 5 100', () => {
+    const sansRang = Object.fromEntries(Object.entries(ligneMasse('INI-101')).filter(([k]) => k !== 'rang'))
+    expect(LigneMasse.parse(sansRang).rang).toBeNull()
+    expect(LigneMasse.safeParse(ligneMasse('INI-101', { rang: 0 })).success).toBe(false)
+    expect(LigneMasse.safeParse(ligneMasse('INI-101', { rang: 5101 })).success).toBe(false)
+    expect(LigneMasse.safeParse(ligneMasse('INI-101', { rang: 12 })).success).toBe(true)
+  })
+  it('D7 : les raisons `valeur_refusee` et `valeur_illisible` existent, mais un segment ne les produit pas', () => {
+    for (const raison of ['valeur_refusee', 'valeur_illisible']) {
+      const refusee = ligneMasse('INI-103', { issue: 'refusee', raison, champ: 'priorite', valeurs: [], cibles: [] })
+      expect(LigneMasse.safeParse(refusee).success).toBe(true)
+      expect(MasseProposee.safeParse(masse({ lignes: [refusee], comptes: { lignes: 1, modifiees: 0, inchangees: 0, refusees: 1 } })).success).toBe(false)
+    }
+    const refus = ligneMasse('INI-103', { issue: 'refusee', raison: 'statut_final', champ: 'priorite', valeurs: [], cibles: [] })
+    expect(MasseProposee.safeParse(masse({ lignes: [refus], comptes: { lignes: 1, modifiees: 0, inchangees: 0, refusees: 1 } })).success).toBe(true)
+    expect(LigneMasse.safeParse(ligneMasse('INI-103', { issue: 'refusee', raison: 'inconnue' })).success).toBe(false)
+  })
+  it('D4 : `ComptesMasse.lignes` vaut 0 pour le schéma ; un segment vide est refusé par la règle croisée', () => {
+    expect(ComptesMasse.safeParse({ lignes: 0, modifiees: 0, inchangees: 0, refusees: 0 }).success).toBe(true)
+    expect(ComptesMasse.safeParse({ lignes: 2001, modifiees: 0, inchangees: 0, refusees: 0 }).success).toBe(false)
+    expect(MasseProposee.safeParse(masse({ lignes: [], comptes: { lignes: 0, modifiees: 0, inchangees: 0, refusees: 0 } })).success).toBe(false)
+  })
+  it('un segment : 3 champs au plus par ligne, aucun rang ; les comptes sont ceux des lignes', () => {
+    const quatre = ['a', 'b', 'c', 'd'].map(valeur)
+    expect(MasseProposee.safeParse(masse({ lignes: [ligneMasse('INI-101', { valeurs: quatre })], comptes: { lignes: 1, modifiees: 1, inchangees: 0, refusees: 0 } })).success).toBe(false)
+    expect(MasseProposee.safeParse(masse({ lignes: [ligneMasse('INI-101', { rang: 3 })], comptes: { lignes: 1, modifiees: 1, inchangees: 0, refusees: 0 } })).success).toBe(false)
+    expect(MasseProposee.safeParse(masse({ comptes: { lignes: 3, modifiees: 1, inchangees: 1, refusees: 0 } })).success).toBe(false)
+    expect(MasseProposee.safeParse(masse({ comptes: { lignes: 2, modifiees: 2, inchangees: 0, refusees: 0 } })).success).toBe(false)
+  })
+  it('D1 : l\'origine est une union ; un genre inconnu, une consigne vide ou de quatre champs sont refusés', () => {
+    expect(OrigineMasse.safeParse(origine).success).toBe(true)
+    expect(OrigineMasse.safeParse({ ...origine, genre: 'source' }).success).toBe(false)
+    expect(OrigineMasse.safeParse({ ...origine, consigne: [] }).success).toBe(false)
+    expect(OrigineMasse.safeParse({ ...origine, consigne: [consigne, consigne, consigne, consigne] }).success).toBe(false)
+    expect(OrigineMasse.safeParse({ ...origine, segment: { ...origine.segment, type: 'lot' } }).success).toBe(false)
+    expect(OrigineMasse.safeParse({ ...origine, segment: { ...origine.segment, origine: 'tableau' } }).success).toBe(false)
+  })
+  it('le bilan d\'une ligne dit son statut (conflit, non tentée…) ; le bilan de la masse ses six comptes', () => {
+    for (const statut of ['appliquee', 'inchangee', 'conflit', 'echec', 'non_tentee']) expect(BilanLigneMasse.safeParse({ statut, etapes: [], erreur: null }).success).toBe(true)
+    expect(BilanLigneMasse.safeParse({ statut: 'annulee', etapes: [], erreur: null }).success).toBe(false)
+    const bilan = { appliquees: 8, inchangees: 0, conflits: 1, echecs: 0, nonTentees: 0, refusees: 1 }
+    expect(MasseProposee.parse(masse({ bilan })).bilan).toEqual(bilan)
+    expect(MasseProposee.safeParse(masse({ bilan: { ...bilan, extra: 1 } })).success).toBe(false)
+  })
+  it('une masse de 2 000 lignes est admise, 2 001 refusée', () => {
+    const lignes = (n: number) => Array.from({ length: n }, (_, i) => ligneMasse(`INI-${String(i + 1).padStart(4, '0')}`))
+    expect(MasseProposee.safeParse(masse({ lignes: lignes(2000), comptes: { lignes: 2000, modifiees: 2000, inchangees: 0, refusees: 0 } })).success).toBe(true)
+    expect(MasseProposee.safeParse(masse({ lignes: lignes(2001), comptes: { lignes: 2000, modifiees: 2000, inchangees: 0, refusees: 0 } })).success).toBe(false)
   })
 })

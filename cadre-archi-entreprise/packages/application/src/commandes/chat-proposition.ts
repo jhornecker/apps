@@ -14,7 +14,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import type { Action } from '../securite/permissions.ts'
 import type { CasPrealables, CasSaisie } from '../chat/modification/cas-saisie.ts'
 import { tracerSaisie, type TraceSaisie } from '../chat/modification/trace.ts'
-import { majConversation } from './chat.ts'
+import { genreDe, majConversation, type GenreProposition } from './chat.ts'
 import { modifier, validation, type ErreurCommande } from './commun.ts'
 import type { BilanLigne } from './importer-collecte.ts'
 
@@ -168,7 +168,7 @@ type Prise = { readonly conversation: Conversation; readonly proposition: Propos
  * `confirmerModification` : `genre` dit ce que la proposition doit être, sinon `proposition_incoherente`.
  */
 export const prendreProposition = async (
-  deps: DepsChat, utilisateur: string, entree: { conversation: string; proposition: string; jeton: string }, genre: 'creation' | 'modification',
+  deps: DepsChat, utilisateur: string, entree: { conversation: string; proposition: string; jeton: string }, genre: GenreProposition,
 ): Promise<Result<Prise, ErreurCommande>> => {
   const id = ConvId.safeParse(entree.conversation)
   if (!id.success) return err(validation('conversation', 'id_invalide'))
@@ -177,7 +177,7 @@ export const prendreProposition = async (
   const r1 = await majConversation(deps, utilisateur, id.data, (c) => {
     const p = trouver(c, entree.proposition)
     if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
-    if ((p.modification !== null) !== (genre === 'modification')) return err(validation('proposition', 'proposition_incoherente'))
+    if (genreDe(p) !== genre) return err(validation('proposition', 'proposition_incoherente'))
     if (p.statut !== 'en_attente') return err(dejaFait(p))
     if (Date.parse(p.expireLe) <= Date.parse(deps.horloge.maintenant())) {
       refus = dejaFait({ ...p, statut: 'expiree' })
@@ -351,6 +351,7 @@ export const modifierProposition =
     if (courante.collecte !== null) return err(validation('proposition', 'collecte_non_modifiable'))
     if (courante.modification !== null) return err(validation('proposition', 'modification_non_modifiable'))
     if (courante.creation !== null) return err(validation('proposition', 'creation_non_modifiable'))
+    if (courante.masse !== null) return err(validation('proposition', 'masse_non_modifiable'))
     const objets: ObjetPropose[] = []
     for (const o of courante.objets) {
       let champs: Record<string, unknown> = { ...o.champs }

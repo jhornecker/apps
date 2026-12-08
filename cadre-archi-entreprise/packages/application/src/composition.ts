@@ -110,11 +110,14 @@ import { extensionsActives } from './extensions.ts'
 import type { DepsChat } from './chat/deps.ts'
 import { creerConversation, envoyerMessage, supprimerConversation, type ConfirmerEnAttente } from './commandes/chat.ts'
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
+import { confirmerMasse, reprendreMasse } from './commandes/chat-masse.ts'
+import { lireLignesMasse } from './requetes/chat.ts'
 import { annulerProposition, confirmerModification, confirmerProposition, modifierProposition } from './commandes/chat-proposition.ts'
 import { tracerSaisie, type TraceSaisie } from './chat/modification/trace.ts'
 import type { CasPrealables } from './chat/modification/cas-saisie.ts'
 import { OUTILS_CREATION } from './chat/outils-creation.ts'
 import { OUTILS_SOURCE } from './chat/source/outil-remplir.ts'
+import { OUTILS_MASSE } from './chat/outils-masse.ts'
 import { OUTILS_MODIFICATION } from './chat/outils-modification.ts'
 import { lireConversation, lireEtatChat, listerConversations } from './requetes/chat.ts'
 import { consulterConnaissance } from './requetes/connaissance.ts'
@@ -181,8 +184,9 @@ export const composerUseCases = (deps: DepsApplication) => {
   const casPrealables: CasPrealables = { creerPortefeuille: base.creerPortefeuille }
   const confirmerCreation = confirmerProposition(deps, casTraces, casPrealables)
   const confirmerEdition = confirmerModification(deps, casTraces, casPrealables)
+  const confirmationMasse = confirmerMasse(deps, casTraces, casPrealables)
   const confirmer: ConfirmerEnAttente = async ({ genre, ...entree }) => {
-    const r = await (genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
+    const r = await (genre === 'masse' ? confirmationMasse : genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
     return r.ok ? ok({ statut: r.valeur.statut }) : r
   }
   return {
@@ -193,10 +197,13 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerConversations: listerConversations(deps),
     lireConversation: lireConversation(deps),
     supprimerConversation: supprimerConversation(deps),
-    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...OUTILS_SOURCE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...OUTILS_SOURCE, ...OUTILS_MASSE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
     deposerFichierChat: deposerFichierChat(deps),
     confirmerProposition: confirmerCreation,
     confirmerModification: confirmerEdition,
+    confirmerMasse: confirmationMasse,
+    reprendreMasse: reprendreMasse(deps, casTraces),
+    lireLignesMasse: lireLignesMasse(deps),
     annulerProposition: annulerProposition(deps),
     modifierProposition: modifierProposition(deps),
   }

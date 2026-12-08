@@ -45,7 +45,8 @@
     "apercu_collecte": "aperçu du classeur de collecte",
     "poser_question": "question",
     "proposer_modification": "préparation de la modification",
-    "remplir_depuis_source": "lecture de la source"
+    "remplir_depuis_source": "lecture de la source",
+    "proposer_masse": "préparation de la mise à jour en masse"
   },
   "coupee": "Réponse coupée par la limite de longueur : demandez à l'assistant de poursuivre.",
   "saisie": "Votre message à l'assistant",
@@ -92,7 +93,10 @@
     "correspondance_invalide": "Ce choix n'est plus possible : redites votre demande.",
     "creation_non_modifiable": "Dites dans le chat ce qui change.",
     "source_trop_longue": "La source dépasse 30 000 caractères : découpez-la.",
-    "format_source": "Un classeur ne sert pas à remplir une fiche."
+    "format_source": "Un classeur ne sert pas à remplir une fiche.",
+    "segment_trop_grand": "Ce segment compte {nombre} lignes, au-delà de {plafond} : affinez le filtre.",
+    "segment_incertain": "Un filtre de la liste n'est pas reconnu : la mise à jour en masse n'est pas possible sur cette liste.",
+    "masse_interrompue": "L'application a été interrompue : les lignes enregistrées le restent."
   },
   "depot": {
     "titre": "Fichiers de la conversation",
@@ -285,7 +289,17 @@
       "lu_comme": "« {brut} » lu comme {code}",
       "lu_comme_choix": "« {brut} » lu comme {code}, à votre choix",
       "nouveau_portefeuille": "nouveau portefeuille",
-      "precise_par_vous": "précisé par vous"
+      "precise_par_vous": "précisé par vous",
+      "plafond_p1_depasse_masse": "Le plafond de P1 du portefeuille {portefeuille} ({plafond}) serait dépassé : {nombre} P1 actives après cette mise à jour ({ajoutees} de plus).",
+      "plafond_p1_respecte_masse": "Plafond de P1 respecté pour {portefeuilles} après cette mise à jour.",
+      "statut_budget_incoherent_masse": "{nombre} initiative(s) auraient un statut budget qui ne correspond pas à leurs portes.",
+      "lots_avant_demarrage_masse": "{nombre} initiative(s) auraient un lot qui commence avant leur démarrage.",
+      "segment_fige": "Le « oui » s'applique à ces {nombre} lignes, même si la liste change d'ici là.",
+      "consigne_valeur": "Consigne : la même valeur pour {champ} sur toutes les lignes.",
+      "consigne_pourcentage": "Consigne : {champ}, variation de {pct} % calculée par Cadre pour chaque ligne.",
+      "consigne_decalage": "Consigne : {champ} décalé de {trimestres} trimestre | Consigne : {champ} décalé de {trimestres} trimestres",
+      "lignes_refusees_non_tentees": "Les lignes refusées ne seront pas tentées.",
+      "objets_disparus": "{nombre} objet(s) de la liste ne sont plus visibles : ils sont retirés."
     },
     "bilan": {
       "appliquee": "Enregistré",
@@ -303,7 +317,10 @@
     "cree": "C'est créé : {objets}.",
     "cree_partiel": "Créé, mais une étape a échoué : voir le détail sur la carte.",
     "separateur": ", ",
-    "historique_creation": "Dans l'historique de la fiche : « Créée par vous, via l'assistant »."
+    "historique_creation": "Dans l'historique de la fiche : « Créée par vous, via l'assistant ».",
+    "masse": "Terminé : {appliquees} modifiées, {inchangees} inchangées, {nonAppliquees} non appliquées.",
+    "masse_interrompue": "Application interrompue : voir le détail sur la carte.",
+    "historique_masse": "Chaque modification est dans l'historique de l'objet : saisie à votre nom, via l'assistant, repère {repere}."
   },
   "champ": {
     "corps": "Description",
@@ -408,7 +425,9 @@
       "typeDecision": "types de décision",
       "typeInstance": "types d'instance",
       "organe": "organes"
-    }
+    },
+    "lignes": "« {brut} » : {n} ligne | « {brut} » : {n} lignes",
+    "aide_creation_masse": "Le portefeuille serait créé avec votre « oui », en même temps que la mise à jour."
   },
   "creation": {
     "titre": "Création proposée",
@@ -478,5 +497,73 @@
     "commande": {
       "creerPortefeuille": "Création du portefeuille"
     }
+  },
+  "masse": {
+    "titre": "Mise à jour en masse",
+    "etat": {
+      "en_attente": "En attente de votre « oui »",
+      "en_cours": "Application…",
+      "executee": "Appliquée",
+      "echec": "Non appliquée",
+      "interrompue": "Interrompue",
+      "annulee": "Annulée",
+      "remplacee": "Remplacée par une autre demande",
+      "expiree": "Expirée"
+    },
+    "segment": "{type} · {filtres} · {n} ligne | {type} · {filtres} · {n} lignes",
+    "segment_tous": "{type} · tous · {n} lignes",
+    "total": "{lignes} lignes · {modifiees} modifiées · {inchangees} inchangées · {refusees} refusées",
+    "consigne": {
+      "valeur": "{champ} → {valeur}",
+      "pourcentage": "{champ} : {pct}",
+      "pourcentage_nature": "{champ} ({nature}) : {pct}",
+      "decalage": "{champ} : décalé de {n} trimestre | {champ} : décalé de {n} trimestres"
+    },
+    "issue": {
+      "modifiee": "Modifiée",
+      "inchangee": "Inchangée",
+      "refusee": "Refusée"
+    },
+    "raison": {
+      "non_autorise": "Vous n'avez pas ce droit",
+      "pas_sur_cet_objet": "Initiative d'un autre porteur",
+      "statut_final": "Statut final, non modifiable",
+      "etat_incompatible": "État incompatible",
+      "exercice_clos": "Exercice clos",
+      "champ_non_modifiable": "Champ non modifiable dans cet état",
+      "transition_interdite": "Transition de statut interdite",
+      "regle_inapplicable": "La règle ne s'applique pas à cette valeur"
+    },
+    "motif": {
+      "deja_a_cette_valeur": "Déjà à cette valeur",
+      "sans_valeur": "Rien à calculer (valeur vide)"
+    },
+    "filtre": {
+      "toutes": "Toutes",
+      "modifiee": "Modifiées",
+      "inchangee": "Inchangées",
+      "refusee": "Refusées",
+      "echec": "En échec ou en conflit",
+      "non_tentee": "Non tentées"
+    },
+    "filtre_effectif": "{libelle} ({n})",
+    "filtre_nom": "Filtrer les lignes par issue",
+    "page": "Page {page} sur {pages}",
+    "page_precedente": "Page précédente",
+    "page_suivante": "Page suivante",
+    "oui": "Oui, appliquer les {n} lignes",
+    "oui_quand_meme": "Oui, appliquer quand même",
+    "progression": "Application… {traitees} sur {total}",
+    "bilan": "{appliquees} modifiées · {inchangees} inchangées · {conflits} en conflit · {echecs} en échec · {refusees} refusées à l'aperçu",
+    "bilan_ligne": {
+      "appliquee": "Enregistrée",
+      "inchangee": "Déjà à cette valeur",
+      "conflit": "Modifiée entre-temps : non appliquée",
+      "echec": "Refusée : {raison}",
+      "non_tentee": "Non tentée"
+    },
+    "interrompue": "Application interrompue après {traitees} lignes. Les lignes enregistrées le restent.",
+    "reprendre": "Reprendre",
+    "lignes_affichees": "{n} ligne affichée | {n} lignes affichées"
   }
 }

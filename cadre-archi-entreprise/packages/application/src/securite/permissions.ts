@@ -270,6 +270,12 @@ export const PERMISSIONS = {
   /** Offre de l'outil `remplir_depuis_source` (UX-E13-L3) ; chaque valeur est ensuite gardée par la commande qui l'écrit. */
   remplirDepuisSource: SAUF_LECTEUR,
   confirmerModification: SAUF_LECTEUR,
+  // Mise à jour en masse par segment (UX-E13-L4) : l'union des rôles des commandes du catalogue (test d'égalité) ; chaque commande contrôle ensuite le sien, ligne par ligne.
+  // `reprendreMasse` : le propriétaire de la conversation reprend une application interrompue. `lireLignesMasse` : sa propre conversation seulement.
+  proposerMasse: SAUF_LECTEUR,
+  confirmerMasse: SAUF_LECTEUR,
+  reprendreMasse: SAUF_LECTEUR,
+  lireLignesMasse: TOUS,
   // Collecte en masse par l'assistant (UX-E11-F01) : aperçu et application d'un classeur, architecte seulement
   importerCollecte: ARCHITECTE,
   // Notifications : réglages et envoi à l'architecte ; le choix personnel est ouvert à tout rôle reconnu

@@ -116,13 +116,13 @@ export const noteDeChoix = (brut: string, resolu: { code: string; prealable: Pre
 // --- Ouvrir la question ------------------------------------------------------------------------------------------------
 
 /**
- * RG-COR-02, 03 : une correspondance `en_attente` (`occurrences: 1`), numérotée à la suite de la conversation. Pure : elle ne touche pas à la
+ * RG-COR-02, 03 : une correspondance `en_attente` (`occurrences` : 1 pour une saisie, le nombre de lignes pour une masse, UX-E13-L4), numérotée à la suite de la conversation. Pure : elle ne touche pas à la
  * conversation ; `avecCorrespondance` la range et passe les autres questions en attente à `remplacee` (une seule question à la fois).
  */
 export const nouvelleCorrespondance = (
-  entree: EntreeCorrespondance, conversation: Conversation, maintenant: Instant,
+  entree: EntreeCorrespondance, conversation: Conversation, maintenant: Instant, occurrences = 1,
 ): CorrespondanceValeur => ({
-  ...entree, id: `COR-${String(numeroSuivant(conversation))}`, statut: 'en_attente', choix: null, creeLe: maintenant, occurrences: 1,
+  ...entree, id: `COR-${String(numeroSuivant(conversation))}`, statut: 'en_attente', choix: null, creeLe: maintenant, occurrences,
 })
 
 /** La conversation avec la nouvelle question rangée ; toute autre question en attente passe `remplacee`. */
