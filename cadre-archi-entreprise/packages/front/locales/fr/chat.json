@@ -294,7 +294,8 @@
     "historique": "Dans l'historique de la fiche : « Saisie de vous, via l'assistant ».",
     "cree": "C'est créé : {objets}.",
     "cree_partiel": "Créé, mais une étape a échoué : voir le détail sur la carte.",
-    "separateur": ", "
+    "separateur": ", ",
+    "historique_creation": "Dans l'historique de la fiche : « Créée par vous, via l'assistant »."
   },
   "champ": {
     "corps": "Description",
@@ -335,13 +336,70 @@
     "refusee": "Choix retenu : ne rien changer",
     "remplacee": "Question remplacée par une autre",
     "etat_attente": "En attente de votre choix",
-    "creer_aide": "La valeur serait créée avec votre « oui », en même temps que la saisie.",
-    "liste_fixe": "Cette liste est fixe : on ne peut pas y ajouter de valeur.",
+    "liste_fixe": "La liste des {liste} est fixe : on ne peut pas en ajouter.",
     "raison": {
       "non_autorise": "Vous ne pouvez pas créer cette valeur : choisissez-en une existante.",
       "sans_commande": "Cette liste se complète dans le paramétrage : choisissez une valeur existante.",
       "parametrage_non_modifiable": "Le paramétrage n'est pas modifiable ici : choisissez une valeur existante.",
       "libelle_invalide": "Ce libellé ne peut pas devenir une valeur : choisissez une valeur existante."
+    },
+    "etat_reglee": "Réglée",
+    "la_plus_proche": "la plus proche",
+    "initiatives": "{n} initiative | {n} initiatives",
+    "aucune_proche": "Aucune valeur n'est proche : la liste est par ordre alphabétique.",
+    "a_creer": "{type} à créer",
+    "titre_objet": "« {titre} »",
+    "liste_fixe_generique": "Cette liste est fixe : on ne peut pas y ajouter de valeur.",
+    "creer_aide": {
+      "portefeuilles": {
+        "modification": "Le portefeuille serait créé avec votre « oui », en même temps que le rattachement.",
+        "creation": "Le portefeuille serait créé avec votre « oui », en même temps que {objet}."
+      },
+      "defaut": {
+        "modification": "La valeur serait créée avec votre « oui », en même temps que la saisie.",
+        "creation": "La valeur serait créée avec votre « oui », en même temps que {objet}."
+      }
+    },
+    "avec": {
+      "initiative": "l'initiative",
+      "decision": "la décision",
+      "instance": "l'instance",
+      "defaut": "la création"
+    },
+    "intro": {
+      "portefeuille": "Je n'ai pas trouvé ce portefeuille. Dites-moi ce que vous préférez.",
+      "origine": "Je n'ai pas trouvé cette origine. Dites-moi ce que vous préférez.",
+      "parametrable": "Je n'ai pas trouvé cette valeur. Dites-moi ce que vous préférez.",
+      "fixe": "Je ne connais pas cette valeur telle quelle. Voyons si j'ai bien compris.",
+      "statut": "Je ne connais pas ce statut tel quel. Voyons si j'ai bien compris.",
+      "priorite": "Je ne connais pas cette priorité telle quelle. Voyons si j'ai bien compris."
+    },
+    "intro_creation": {
+      "portefeuille": "Avant de préparer la création, il me manque une précision sur le portefeuille.",
+      "origine": "Avant de préparer la création, il me manque une précision sur l'origine.",
+      "statut": "Avant de préparer la création, il me manque une précision sur le statut.",
+      "priorite": "Avant de préparer la création, il me manque une précision sur la priorité.",
+      "parametrable": "Avant de préparer la création, il me manque une précision sur une valeur.",
+      "fixe": "Avant de préparer la création, il me manque une précision sur une valeur."
+    },
+    "liste": {
+      "statut": "statuts",
+      "priorite": "priorités",
+      "gravite": "gravités",
+      "criticite": "criticités",
+      "source": "sources",
+      "categorie": "catégories",
+      "confiance": "niveaux de confiance",
+      "taille": "tailles",
+      "nature": "natures",
+      "hebergement": "hébergements",
+      "famille": "familles",
+      "niveau": "niveaux",
+      "force": "forces",
+      "verification": "vérifications",
+      "typeDecision": "types de décision",
+      "typeInstance": "types d'instance",
+      "organe": "organes"
     }
   },
   "creation": {
@@ -361,6 +419,7 @@
       "valeur": "Valeur"
     },
     "pose": "posé par Cadre",
+    "vous": "vous",
     "oui": "Oui, créer",
     "oui_quand_meme": "Oui, créer quand même"
   },

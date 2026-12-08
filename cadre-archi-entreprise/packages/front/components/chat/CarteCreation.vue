@@ -7,7 +7,7 @@ import IdLink from '~/components/socle/IdLink.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import type { ObjetCreeApi, PropositionVueApi } from '~/utils/chat'
 import { estId } from '~/utils/ids'
-import { libelleChampSaisie, type FormateurSaisie } from '~/utils/saisie'
+import { libelleChampSaisie, texteSignal, type FormateurSaisie } from '~/utils/saisie'
 
 /**
  * Carte de création alignée sur la modification (UX-E13-L2, F05, maquette scénarios 10 et 11) : pour chaque objet, un tableau Champ / Valeur (pas
@@ -29,7 +29,12 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'champ', libelle: t('chat.creation.colonne.champ'), tri: false, entete: true },
   { cle: 'valeur', libelle: t('chat.creation.colonne.valeur'), tri: false },
 ])
-const lignes = (o: ObjetCreeApi) => o.lignes.map((l) => ({ cle: l.champ, champ: libelleChampSaisie(l.champ, f.value), valeur: l.apres, derive: l.derive }))
+const lignes = (o: ObjetCreeApi) => o.lignes.map((l) => ({
+  cle: l.champ, champ: libelleChampSaisie(l.champ, f.value), valeur: l.apres, derive: l.derive,
+  note: l.note === null ? null : texteSignal(l.note, o.type, f.value, l.champ),
+  // Le porteur posé par Cadre est l'utilisateur qui crée : on le dit « vous » (le serveur n'envoie que son identifiant).
+  vous: l.derive && l.champ === 'porteur',
+}))
 const libelleLien = (type: string): string => (te(`chat.synthese.lien.${type}`) ? t(`chat.synthese.lien.${type}`) : type)
 const libelleOui = computed(() => t(alertes.value.length > 0 ? 'chat.creation.oui_quand_meme' : 'chat.creation.oui'))
 onMounted(() => {
@@ -70,7 +75,9 @@ onMounted(() => {
         </template>
         <template #cell-valeur="{ ligne }">
           <strong class="valeur">
+            <template v-if="ligne['vous']">{{ t('chat.creation.vous') }}</template>
             <ValeurSaisie
+              v-else
               :valeur="ligne['valeur'] as never"
               :champ="String(ligne['cle'])"
               :type="o.type"
@@ -80,6 +87,10 @@ onMounted(() => {
             v-if="ligne['derive']"
             class="pose"
           >{{ t('chat.creation.pose') }}</small>
+          <small
+            v-if="ligne['note']"
+            class="pose"
+          >{{ ligne['note'] }}</small>
         </template>
       </Tableau>
       <ul
@@ -102,6 +113,8 @@ onMounted(() => {
       </ul>
     </article>
     <PiedSaisie
+      :type="objets[0]?.type ?? ''"
+      :identifiant="proposition.id"
       :alertes="alertes"
       :infos="infos"
       :prealables="proposition.prealables"

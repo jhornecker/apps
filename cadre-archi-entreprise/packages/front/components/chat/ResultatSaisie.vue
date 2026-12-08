@@ -100,7 +100,7 @@ const raison = computed(() => {
       v-if="cle === 'executee' || cle === 'cree'"
       class="historique"
     >
-      {{ t('chat.resultat.historique') }}
+      {{ t(cle === 'cree' ? 'chat.resultat.historique_creation' : 'chat.resultat.historique') }}
     </p>
   </div>
 </template>

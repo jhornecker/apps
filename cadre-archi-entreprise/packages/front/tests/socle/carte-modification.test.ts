@@ -24,6 +24,19 @@ afterEach(() => vi.unstubAllGlobals())
 const monter = (proposition: typeof prioriteEnAttente, occupe = false) =>
   mount(CarteModification, { props: { proposition, occupe }, global: global(), attachTo: document.body })
 
+describe('CarteModification : note de ligne (scénario 9)', () => {
+  it('« lu comme » est dit sous la valeur, avec le code traduit par l\'espace du champ', () => {
+    const base = prioriteEnAttente
+    const modification = base.modification
+    if (modification === null) throw new Error('fixture sans modification')
+    const lignes = modification.lignes.map((l) => ({ ...l, note: { code: 'lu_comme', parametres: { brut: 'la plus haute', code: 'p1' } } }))
+    const w = monter({ ...base, modification: { ...modification, lignes } })
+    expect(w.find('.note-ligne').text()).toBe('« la plus haute » lu comme P1')
+    expect(w.find('button[aria-describedby]').exists()).toBe(false)
+    w.unmount()
+  })
+})
+
 describe('CarteModification : scénario 1 (priorité)', () => {
   it('nomme l\'objet, montre la ligne P2 → P1 en tableau champ / avant / après et attend le « oui »', () => {
     const w = monter(prioriteEnAttente)

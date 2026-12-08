@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BilanEtapeApi, PrealableApi, SignalSaisieApi } from '~/utils/chat'
-import { parametresSignal, raisonEchec, type FormateurSaisie } from '~/utils/saisie'
+import { raisonEchec, texteSignal as texteDuSignal, type FormateurSaisie } from '~/utils/saisie'
 
 /**
  * Pied commun des cartes de saisie (UX-E13-L1 et L2) : alertes (elles ne bloquent pas), informations, écritures préalables, bilan par étape, puis
@@ -17,6 +17,9 @@ const props = defineProps<{
   enAttente: boolean
   occupe: boolean
   libelleOui: string
+  /** Type de l'objet de la carte (espace des statuts et des codes des paramètres) et identifiant de la proposition (id d'aide unique par carte). */
+  type: string
+  identifiant: string
 }>()
 const emit = defineEmits<{ confirmer: []; corriger: [] }>()
 const { t, te, n, d } = useI18n()
@@ -24,7 +27,8 @@ const { libelle, charger } = useParametrage()
 const aide = ref(false)
 const f = computed<FormateurSaisie>(() => ({ t: (c, p) => t(c, p ?? {}), te, n, d, portefeuille: libelle }))
 
-const texteSignal = (s: SignalSaisieApi): string => t(`chat.modification.signal.${s.code}`, parametresSignal(s.parametres, f.value))
+const texteSignal = (s: SignalSaisieApi): string => texteDuSignal(s, props.type, f.value)
+const idAide = computed(() => `aide-corriger-${props.identifiant}`)
 const textePrealable = (p: PrealableApi): string => t(`chat.prealable.${p.genre}`, { libelle: p.libelle, code: p.code })
 const lignesBilan = computed(() => props.bilan.map((b) => ({
   commande: te(`chat.bilan.commande.${b.commande}`) ? t(`chat.bilan.commande.${b.commande}`) : te(`historique.action.${b.commande}`) ? t(`historique.action.${b.commande}`) : b.commande,
@@ -100,14 +104,14 @@ onMounted(() => {
     <button
       type="button"
       :disabled="occupe"
-      aria-describedby="aide-corriger"
+      :aria-describedby="aide ? idAide : undefined"
       @click="corriger"
     >
       {{ t('chat.modification.corriger') }}
     </button>
     <span
       v-if="aide"
-      id="aide-corriger"
+      :id="idAide"
       class="note"
     >{{ t('chat.modification.corriger_aide') }}</span>
   </div>

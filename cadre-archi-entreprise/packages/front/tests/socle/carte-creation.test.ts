@@ -5,7 +5,7 @@ import ResultatSaisie from '~/components/chat/ResultatSaisie.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import { creerI18n } from '~/i18n/options'
 import type { PropositionVueApi } from '~/utils/chat'
-import { creationComplement, creationContexte, creationDoublon, creationEchecPartiel, creationExecutee, creationExpiree, creationPrealable, modificationPrealable } from './saisie-l2-fixtures'
+import { creationChoix, creationComplement, creationContexte, creationDoublon, creationEchecPartiel, creationExecutee, creationExpiree, creationPrealable, modificationPrealable } from './saisie-l2-fixtures'
 import CarteModification from '~/components/chat/CarteModification.vue'
 
 // UX-E13-F05 : la carte de création (scénarios 10 et 11 de la maquette) et son résultat, montés sur les données générées par le serveur.
@@ -103,6 +103,52 @@ describe('CarteCreation (scénario 10)', () => {
   })
 })
 
+describe('CarteCreation : lignes, notes et signaux traduits (UX-E13-L2)', () => {
+  it('la note de la ligne est dite sous la valeur : « à votre choix » (valeur traduite), « nouveau portefeuille »', () => {
+    const choix = monter(creationChoix)
+    expect(choix.findAll('.pose').map((x) => x.text())).toContain('« Infra » lu comme Socle technique, à votre choix')
+    choix.unmount()
+    const nouveau = monter(creationPrealable)
+    expect(nouveau.findAll('.pose').map((x) => x.text())).toContain('nouveau portefeuille')
+    nouveau.unmount()
+  })
+
+  it('la ligne Titre ouvre le tableau ; « Porteur » est « vous · posé par Cadre » (jamais l\'identifiant) ; le statut posé est traduit', () => {
+    const w = monter(creationContexte)
+    const cellules = (x: ReturnType<typeof monter>) => x.findAll('tbody tr').map((r) => r.findAll('th, td').map((c) => c.text().replace(/\s+/g, '')))
+    expect(cellules(w)[0]).toEqual(['Titre', 'Chiffrementdessauvegardes'])
+    const doublon = monter(creationDoublon)
+    const l = cellules(doublon)
+    expect(l.find((x) => x[0] === 'Porteur')).toEqual(['Porteur', 'vousposéparCadre'])
+    expect(l.find((x) => x[0] === 'Statut')).toEqual(['Statut', 'BrouillonposéparCadre'])
+    expect(texte(doublon)).not.toContain('a.durand')
+    w.unmount()
+    doublon.unmount()
+  })
+
+  it('le titre existant dit son statut (traduit) et son portefeuille ; le plafond dépassé, le portefeuille', () => {
+    const w = monter(creationDoublon)
+    expect(texte(w.find('ul.alertes'))).toContain('INI-002 (portefeuille Data, Brouillon)')
+    w.unmount()
+    const p = monter(creationComplement)
+    expect(texte(p)).toContain('Le plafond de P1 du portefeuille Socle technique (4) serait dépassé : 5 P1 actives après cette création.')
+    expect(texte(p)).toContain('Comme à l\'écran, les alertes ne bloquent pas la création.')
+    p.unmount()
+  })
+
+  it('les ids d\'aide de « Corriger » sont uniques par proposition', async () => {
+    const a = monter(creationContexte)
+    const b = monter(creationDoublon)
+    await a.findAll('.actions button')[1]?.trigger('click')
+    await b.findAll('.actions button')[1]?.trigger('click')
+    const ids = [a.find('.note').attributes('id'), b.find('.note').attributes('id')]
+    expect(ids[0]).not.toBe(ids[1])
+    expect(a.findAll('.actions button')[1]?.attributes('aria-describedby')).toBe(ids[0])
+    a.unmount()
+    b.unmount()
+  })
+})
+
 describe('CarteModification avec préalable', () => {
   it('montre le préalable avant le bilan, par le pied commun', () => {
     const w = mount(CarteModification, { props: { proposition: modificationPrealable, occupe: false }, global: global(), attachTo: document.body })
@@ -118,7 +164,7 @@ describe('ResultatSaisie : création', () => {
     const w = monterResultat(creationExecutee)
     expect(texte(w)).toContain('C\'est créé : INI-123 Portail revendeurs.')
     expect(w.find('a[href="/fiches/INI-123"]').exists()).toBe(true)
-    expect(texte(w)).toContain('via l\'assistant')
+    expect(texte(w)).toContain('Dans l\'historique de la fiche : « Créée par vous, via l\'assistant ».')
     w.unmount()
   })
   it('création partielle : dit qu\'une étape a échoué ; expirée : redire la demande', () => {

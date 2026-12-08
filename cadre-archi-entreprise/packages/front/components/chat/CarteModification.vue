@@ -6,7 +6,7 @@ import ValeurSaisie from '~/components/chat/ValeurSaisie.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import type { PropositionVueApi } from '~/utils/chat'
-import { cleOui, libelleChampSaisie, type FormateurSaisie } from '~/utils/saisie'
+import { cleOui, libelleChampSaisie, texteSignal, type FormateurSaisie } from '~/utils/saisie'
 
 /**
  * Carte de reformulation d'une modification (RG-MOD-06, maquette « assistant-saisie ») : l'objet nommé, le tableau champ / avant / après,
@@ -27,7 +27,7 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'avant', libelle: t('chat.modification.colonne.avant'), tri: false },
   { cle: 'apres', libelle: t('chat.modification.colonne.apres'), tri: false },
 ])
-const lignes = computed(() => (m.value?.lignes ?? []).map((l) => ({ cle: l.champ, champ: libelleChampSaisie(l.champ, f.value), avant: l.avant, apres: l.apres, derive: l.derive })))
+const lignes = computed(() => (m.value?.lignes ?? []).map((l) => ({ cle: l.champ, champ: libelleChampSaisie(l.champ, f.value), avant: l.avant, apres: l.apres, derive: l.derive, note: l.note === null ? null : texteSignal(l.note, m.value?.type ?? '', f.value, l.champ) })))
 const infos = computed(() => [...(m.value?.infos ?? []), ...(props.proposition.fondeeSurDonnees ? [{ code: 'fondee_sur_donnees', parametres: {} }] : [])])
 onMounted(() => {
   const params = [...(m.value?.lignes ?? []).map((l) => l.champ), ...(m.value?.alertes ?? []).concat(m.value?.infos ?? []).flatMap((s) => Object.keys(s.parametres))]
@@ -85,6 +85,10 @@ onMounted(() => {
             :type="m.type"
           />
         </strong>
+        <small
+          v-if="ligne['note']"
+          class="note-ligne"
+        >{{ ligne['note'] }}</small>
       </template>
     </Tableau>
     <PiedSaisie
@@ -95,6 +99,8 @@ onMounted(() => {
       :en-attente="enAttente"
       :occupe="occupe"
       :libelle-oui="t(cleOui(m))"
+      :type="m.type"
+      :identifiant="proposition.id"
       @confirmer="emit('confirmer')"
       @corriger="emit('corriger')"
     />
@@ -117,5 +123,6 @@ h4 { margin: 0; font-size: 0.92rem; }
 .avap :deep(th) { white-space: nowrap; }
 .avap .av { color: var(--texte-secondaire); }
 .avap .ap { font-weight: 600; }
+.note-ligne { display: block; color: var(--texte-secondaire); font-style: italic; font-size: 0.74rem; }
 .derive { margin-left: 0.35rem; color: var(--texte-secondaire); font-weight: 400; font-size: 0.74rem; }
 </style>
