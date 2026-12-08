@@ -36,4 +36,42 @@ describe('tableau : fonctions pures (UX-E13-L5)', () => {
     expect(m).not.toContain('PRJ-2')
     expect(masquerTableau('bonjour')).toBeNull()
   })
+
+  describe('masquage de tout le tableau (A9)', () => {
+    const SECRETS = ['Secret', 'Jean', 'Marie', 'Paul', 'Curie', 'Dupont']
+    const aucune = (m: string | null): void => {
+      expect(m).not.toBeNull()
+      for (const s of SECRETS) expect(m).not.toContain(s)
+      expect(m).not.toMatch(/INI-\d/)
+    }
+
+    it('une rupture de largeur ne laisse rien en clair', () => {
+      const m = masquerTableau('Mets à jour :\nID;Budget;Porteur\nINI-001;100 k€;Jean Dupont\nINI-002;200 k€;Marie Curie\nINI-003;300 k€\nINI-004;400 k€;Paul Secret')
+      aucune(m)
+      expect(m).toContain('Mets à jour')
+      expect(m).toContain('[tableau collé')
+    })
+
+    it('une liste « ID : valeur » non contiguë est masquée à ses rangs réels', () => {
+      const m = masquerTableau('Voici :\nINI-001 : 100 k€ Jean\n\nINI-002 : 200 k€ Marie\n\nINI-003 : 300 k€ Paul\nINI-004 : 400 k€ Secret\nMerci')
+      aucune(m)
+      expect(m).toContain('Voici')
+      expect(m).toContain('Merci')
+    })
+
+    it('un tableau à virgules est reconnu et masqué', () => {
+      aucune(masquerTableau('ID,Budget,Porteur\nINI-001,100,Jean Dupont\nINI-002,200,Marie Curie'))
+    })
+
+    it('une phrase avec des virgules reste de la prose', () => {
+      expect(masquerTableau('Bonjour, voici ma demande, merci\nEt une autre, avec des virgules, ici')).toBeNull()
+    })
+
+    it('tous les blocs sont masqués, pas seulement le plus long', () => {
+      const m = masquerTableau('ID;Budget\nINI-001;100 Jean\nINI-002;200 Marie\n\nEt ensuite\n\nID;Budget\nINI-003;300 Paul\nINI-004;400 Secret\nINI-005;500')
+      aucune(m)
+      expect(m).toContain('Et ensuite')
+      expect(m?.match(/\[tableau collé/g)).toHaveLength(2)
+    })
+  })
 })
