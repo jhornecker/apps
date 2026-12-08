@@ -26,6 +26,11 @@ L'assistant est le **prolongement de l'utilisateur** dans l'outil, comme un coll
 
 - **Accès au modèle de données (8 décembre 2026)** : l'assistant a accès à **tous les modèles de données** (tous les types d'objets et leurs champs). Une **fonction explicite** les expose : c'est le seul chemin par lequel il découvre le modèle (extension de `decrire_type`, F02). Les droits se poseront **ensuite** sur cette fonction, comme sur les données, selon le principe du besoin d'en connaître : **on ne connaît que les données auxquelles on a accès**. Les droits ne sont pas dans le lot 1 ; la fonction est écrite pour qu'on puisse les y poser sans la refaire.
 
+- **Faire ce que fait un assistant de développement, mais de façon sûre (8 décembre 2026)** : le porteur a essayé de charger ses données dans l'outil, c'était compliqué, et il a fini par demander à un assistant de développement de lui générer des fichiers de seeds. L'assistant de Cadre doit rendre ce service **dans l'outil**, avec des garanties qu'un accès direct aux fichiers n'a pas :
+  - **Droits de l'utilisateur appliqués** à chaque lecture et à chaque écriture, par les commandes et requêtes existantes (le contrôle est dans le use case, jamais dans le prompt).
+  - **Aucune fuite de données** : le modèle ne reçoit que les données que l'utilisateur a le droit de voir, et seulement celles utiles à la demande ; rien ne part ailleurs que vers le fournisseur configuré ; les journaux ne gardent pas le contenu ; les documents déposés restent des données, jamais des instructions.
+  - **Aucune exposition directe du modèle de données ni du stockage** : le modèle ne lit ni n'écrit de fichier, de YAML ni d'index. Il ne voit que ce que la fonction explicite lui décrit (types, champs, valeurs permises, en libellés métier) et n'agit que par les outils, qui passent par les commandes du domaine (validation zod, règles de gestion, historique).
+
 ## Capacités visées
 
 | N° | Capacité | Feature(s) |
