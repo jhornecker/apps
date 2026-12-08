@@ -115,7 +115,7 @@ const EntreeHistorique = z.strictObject({ id: SchemaObjetId, limite: z.number().
  */
 export const lireHistoriqueObjet =
   (deps: { depot: DepotObjets } & DepsSecurite & DepsExtensions) =>
-  /** `canal: 'assistant'` : ne garder que les écritures de l'assistant (UX-E13-L1) ; **bouchon du contrat**, ignoré jusqu'à dev-back. */
+  /** `canal: 'assistant'` : ne garder que les écritures de l'assistant (UX-E13-L1, F03) ; le filtre précède la limite. */
   async (entree: { id: ObjetId; limite?: number | undefined; canal?: CanalSaisie | undefined }): Promise<Result<readonly EntreeHistoriqueObjet[], ErreurStockage | ErreurMetier>> => {
     const acces = autoriser(deps, 'lireHistoriqueObjet', entree.id)
     if (!acces.ok) return acces
@@ -132,6 +132,7 @@ export const lireHistoriqueObjet =
       const visibles = budget ? changements : changements.filter((c) => !cles.includes(c.champ))
       // Extension inactive : une écriture qui n'a touché que des clés budget ne laisse aucune trace.
       if (!budget && visibles.length === 0 && !corpsModifie && changements.length > 0) continue
+      if (entree.canal !== undefined && t.note?.canal !== entree.canal) continue
       entrees.push({ instant: t.instant, auteur: t.auteur, horsApplication: t.horsApplication, note: budget || !noteBudget(t.note) ? t.note : null, changements: visibles, corpsModifie })
     }
     return ok(entrees.slice(0, lu.data.limite ?? 100))

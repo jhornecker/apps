@@ -64,6 +64,17 @@ export const contratDepotObjets = (nom: string, creer: FabriqueDepot): void => {
       expect(ancienne.ok && ancienne.valeur.titre).toBe('Premier titre')
     })
 
+    it('une note avec canal et saisie se relit à l\'identique ; sans canal, canal nul (UX-E13, F03)', async () => {
+      await depot.ecrire(gap('Premier titre'), 'a.durand')
+      horloge.avancer()
+      await depot.ecrire(gap('Second titre'), 'a.durand', { action: 'definirPriorite', motif: null, snapshot: null, canal: 'assistant', saisie: 'CNV-0123456789ab.PRO-3' })
+      horloge.avancer()
+      await depot.ecrire(gap('Troisième titre'), 'a.durand', { action: 'modifierObjet', motif: null, snapshot: null, canal: null, saisie: null })
+      const versions = await depot.versions(gap().id)
+      expect(versions[0]?.note).toEqual({ action: 'definirPriorite', motif: null, snapshot: null, canal: 'assistant', saisie: 'CNV-0123456789ab.PRO-3' })
+      expect(versions[1]?.note).toEqual({ action: 'modifierObjet', motif: null, snapshot: null, canal: null, saisie: null })
+    })
+
     it('chaque version a une référence unique, même à l\'instant identique', async () => {
       await depot.ecrire(gap('A'), 'a.durand')
       await depot.ecrire(gap('B'), 'a.durand')

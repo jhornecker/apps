@@ -51,3 +51,13 @@ Les documents et transcriptions sont passés comme **données délimitées**. Le
 - Un seul fournisseur, une seule clé et une seule URL pour les trois niveaux ; délai, jetons et réflexion communs. Le nom de modèle n'est pas validé : un nom inconnu échoue à l'appel (`assistant_erreur`, statut HTTP journalisé).
 - Le chat (`creerConversationnel`) utilise le niveau `orchestration`. Le journal de démarrage `assistant_actif` porte `modeles` (les trois), jamais la clé ni l'URL. La trace d'un appel garde le modèle réellement servi, sans champ `niveau`.
 - Le jeu de calibrage (`calibrer:notation`) s'exécute sur le niveau `analyse`.
+
+## Saisie par l'assistant (UX-E13-L1)
+
+- L'assistant **modifie** un objet existant par proposition : `proposer_modification` n'écrit rien ; il valide, traduit le langage courant en valeurs de Cadre (codes, euros, trimestres) par le code, vérifie les droits de l'utilisateur par les prédicats des commandes et montre une carte « avant → après » avec les alertes de l'écran.
+- **La confirmation de l'humain vaut validation** (décision du porteur du 8 décembre 2026) : une modification confirmée est écrite directement, sans statut « proposé ». Elle passe **toujours par les commandes existantes**, avec l'identité et les droits de l'utilisateur ; le contrôle reste dans chaque use case. La règle « tout ce que l'IA produit est un brouillon » vaut pour les textes et les propositions de l'assistant, pas pour une saisie que l'utilisateur a confirmée.
+- Le « oui » : bouton de la carte, ou mot tapé, **reconnu par le code** (`estAcquiescement`) ; le modèle n'est alors pas appelé. Le jeton de la proposition n'est jamais rendu au modèle ; 30 minutes de validité ; une nouvelle proposition remplace celle en attente.
+- **Modèle de données** : le modèle ne le découvre que par `decrireModele` (carte courte du bloc de contexte, outil `decrire_type`) : types, champs, valeurs permises, ambiguïtés connues, en libellés métier ; jamais un fichier, une clé YAML, l'index ou un schéma brut. Les droits sur le modèle se poseront sur `VisibiliteModele`.
+- **Contexte de page** : le front envoie la page, l'objet et les filtres affichés ; le serveur les revalide (existence, droits de lecture, filtres connus) et les passe au modèle comme **données délimitées** (bloc `page`). Un objet nommé dans la phrase l'emporte.
+- **Trace** : chaque écriture porte la note `canal: assistant` et le repère de la saisie (`saisie`), posés par le code (`tracerSaisie`) ; l'auteur est l'utilisateur. Une création par le chat les porte aussi (version qui suit la création).
+- Aucun nouvel usage, aucun nouveau niveau : la conversation reste `conversation` (`orchestration`, prompt v3).

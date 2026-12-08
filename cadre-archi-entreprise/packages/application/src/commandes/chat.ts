@@ -1,10 +1,12 @@
-import { ConvId, err, ok, type AppelOutil, type BlocChat, type Conversation, type Instant, type MessageChat, type Proposition, type Result, type Role } from '@cadre/domaine'
+import { ConvId, err, ok, type AppelOutil, type BlocChat, type ContextePage, type Conversation, type Instant, type MessageChat, type Proposition, type Result, type Role } from '@cadre/domaine'
+import { estAcquiescement, propositionAConfirmer } from '../chat/acquiescement.ts'
 import { construireContexte } from '../chat/contexte.ts'
-import type { ContextePageEntree } from '../chat/contexte-page.ts'
+import { blocPage, pageCourante, revaliderContexte, type ContextePageEntree } from '../chat/contexte-page.ts'
 import { resumeTypesCreables } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { LIMITES_CHAT } from '../chat/limites.ts'
-import { definitionModele, plafonnerResultat, type Registre } from '../chat/registre.ts'
+import { carteModele, decrireModele, visibiliteModele } from '../chat/modele/decrire-modele.ts'
+import { definitionModele, plafonnerResultat, type CasOutils, type Registre } from '../chat/registre.ts'
 import type { OutilChat, SortieOutilChat } from '../chat/outils-chat.ts'
 import type { ResultatOutilModele } from '../ports/conversation.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -92,7 +94,13 @@ export type Emetteur = (evenement: EvenementChat) => void
 export type ConfirmerEnAttente = (entree: { conversation: string; proposition: string; jeton: string; genre: 'creation' | 'modification' }) => Promise<Result<{ readonly statut: Proposition['statut'] }, ErreurCommande>>
 
 /** Ressources d'un tour : registre d'outils de lecture, outils propres au chat (`extras`) et confirmation par le « oui » tapé. */
-export type RessourcesChat = { registre: Registre; extras?: readonly OutilChat[]; confirmer?: ConfirmerEnAttente }
+export type RessourcesChat = {
+  registre: Registre
+  extras?: readonly OutilChat[]
+  confirmer?: ConfirmerEnAttente
+  /** Use cases de lecture composés pour l'identité de la requête : revalidation du contexte de page (F01). Sans eux, tout contexte envoyé est ignoré. */
+  contexte?: Pick<CasOutils, 'lireFiche' | 'listerObjets'>
+}
 
 export type TourPret = { executer(emettre: Emetteur): Promise<{ degrade: boolean }> }
 
@@ -136,13 +144,16 @@ export const envoyerMessage =
       return ok({ executer: async (emettre) => { emettre({ type: 'fin', degrade: true }); return { degrade: true } } })
     }
     const maintenant = deps.horloge.maintenant()
+    // Le contexte envoyé par la page est revalidé par le serveur avec l'identité de l'utilisateur ; un contexte invalide n'est jamais une erreur.
+    const contexte: ContextePage | null = ressources.contexte === undefined
+      ? (entree.contexte === undefined ? null : { page: 'ignore' })
+      : await revaliderContexte(ressources.contexte, deps, entree.contexte)
     const posee = await majConversation(deps, utilisateur.id, id.data, (c) => {
       if (tourEnCours(c, maintenant)) return err({ code: 'etat_incompatible', id: c.id, statut: 'tour_en_cours' })
       if (c.messages.filter((m) => m.role === 'utilisateur').length >= LIMITES_CHAT.messagesUtilisateur) return err(validation('conversation', 'trop_de_messages'))
       return ok({
         ...c, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre,
-        // Bouchon du contrat : le contexte envoyé n'est pas encore revalidé (`revaliderContexte`, dev-back), donc jamais gardé.
-        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte: entree.contexte === undefined ? null : { page: 'ignore' } }],
+        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte }],
       })
     })
     if (!posee.ok) return posee
@@ -156,14 +167,50 @@ export const envoyerMessage =
             // Le client est parti : le tour continue, son résultat est enregistré.
           }
         }
+        const aConfirmer = ressources.confirmer !== undefined && estAcquiescement(texte) ? propositionAConfirmer(posee.valeur) : undefined
+        if (aConfirmer !== undefined && ressources.confirmer !== undefined) return confirmerParLeCode(deps, ressources.confirmer, utilisateur, posee.valeur, aConfirmer, dire)
         return mener(deps, ressources, utilisateur, posee.valeur, dire)
       },
     })
   }
 
+/**
+ * Le « oui » tapé confirme la proposition par le **code** : le modèle n'est pas appelé. Le résultat est un bloc `resultat` posé par le code
+ * (RG-CNF-02) ; une confirmation refusée sans changer l'état de la proposition (jeton, rôle, expiration) est une erreur du flux.
+ */
+const confirmerParLeCode = async (
+  deps: DepsChat, confirmer: ConfirmerEnAttente, utilisateur: { id: string }, conv: Conversation, p: Proposition, dire: Emetteur,
+): Promise<{ degrade: boolean }> => {
+  dire({ type: 'debut', conversation: conv.id })
+  try {
+    const r = await confirmer({ conversation: conv.id, proposition: p.id, jeton: p.jeton, genre: p.modification === null ? 'creation' : 'modification' })
+    if (r.ok) {
+      const date = deps.horloge.maintenant()
+      await majConversation(deps, utilisateur.id, conv.id, (c) => ok({ ...c, messages: [...c.messages, { role: 'assistant', date, texte: '', appels: [], blocs: [{ type: 'resultat', proposition: p.id }], coupee: false }] }))
+      dire({ type: 'resultat', proposition: p.id })
+    } else dire({ type: 'erreur', code: r.erreur.code })
+  } catch {
+    dire({ type: 'erreur', code: 'erreur_interne' })
+  } finally {
+    await majConversation(deps, utilisateur.id, conv.id, (c) => ok({ ...c, enCours: null, modifieLe: deps.horloge.maintenant() }))
+    dire({ type: 'fin', degrade: false })
+  }
+  return { degrade: false }
+}
+
 const evenementDeBloc = (b: BlocChat): EvenementChat => {
   if (b.type === 'question') return { type: 'question', question: b.question, choix: b.choix }
   return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
+}
+
+/** Types créables (si l'outil est offert) et carte du modèle de données (si `proposer_modification` l'est), 3 000 caractères au plus. */
+const complementContexte = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }, extras: readonly OutilChat[]): Promise<string | undefined> => {
+  const parties: string[] = []
+  if (extras.some((o) => o.nom === 'proposer_creation')) parties.push(resumeTypesCreables())
+  if (extras.some((o) => o.nom === 'proposer_modification')) {
+    parties.push(carteModele(await decrireModele({ ...deps, visibilite: visibiliteModele(deps, utilisateur) }, { niveau: 'carte' })))
+  }
+  return parties.length === 0 ? undefined : parties.join('\n').slice(0, 6000)
 }
 
 const mener = async (
@@ -191,7 +238,8 @@ const mener = async (
       const contexte = construireContexte({
         conversation: conv, date: deps.horloge.aujourdhui(), roles: utilisateur.roles,
         outilsCaracteres: JSON.stringify(definitions).length, limiteJetons: deps.chat?.contexteJetons,
-        complement: extras.some((o) => o.nom === 'proposer_creation') ? resumeTypesCreables() : undefined,
+        complement: await complementContexte(deps, utilisateur, extras),
+        page: blocPage(pageCourante(conv.messages)),
       })
       const r = await appelerTour(deps, utilisateur.id, { objet: conv.id, donnees: contexte.donnees, messages: contexte.messages, outils: definitions })
       if (!r.ok) {

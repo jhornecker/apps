@@ -156,7 +156,7 @@ F03 trace ─────┼─► F02 modifier ─┬─► F04 valeurs inconnu
 
 | Lot | Features | LLD | Contenu et pourquoi ensemble |
 | --- | --- | --- | --- |
-| L1 | F01, F03, F02 | à écrire | Le socle : le contexte, la trace, et la première écriture (une consigne, un objet). Utilisable seul : la valeur est déjà là. |
+| L1 | F01, F03, F02 | LLD écrit | Le socle : le contexte, la trace, et la première écriture (une consigne, un objet). Utilisable seul : la valeur est déjà là. |
 | L2 | F04, F05 | à écrire | Les valeurs inconnues et la création alignée : on enlève les impasses de L1 et on met la création au même niveau. |
 | L3 | F06, F07 | à écrire | Les sources : texte, document, puis le cas Qualification vers Valeur. |
 | L4 | F08 | à écrire | La masse par segment. |

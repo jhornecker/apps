@@ -139,3 +139,8 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 - Aucune migration : un fichier existant se relit sans changement. `demarrage` de l'initiative, `demarrage` et `equipe` d'un lot sont **omis du fichier tant qu'ils sont nuls** (`sansDatesVides`, comme `sansBudgetVide`) ; `demarrage` de l'initiative sort de la liste des clés Budget et s'écrit en tête de ses champs de planning.
 - Note d'écriture `definirDemarrage` inchangée ; les lots décalés avec l'initiative sont écrits dans la même version.
+
+## Saisie par l'assistant (UX-E13-L1 : F03)
+
+- Aucune migration. La note d'écriture (fichier compagnon `.note.yaml`) gagne deux clés **facultatives**, **omises tant qu'elles sont nulles** : `canal` (`assistant`) et `saisie` (repère `<conversation>.<PRO-n>` de la proposition confirmée). Une note d'avant se relit sans changement (`canal` et `saisie` nuls). Posées par le code à chaque écriture d'une saisie confirmée (modification : chaque commande ; création : la version qui suit la création) ; l'auteur reste l'utilisateur.
+- Les conversations et leurs propositions (dont `modification`) restent hors du référentiel et hors de l'export.
