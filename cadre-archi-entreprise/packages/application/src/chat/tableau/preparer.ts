@@ -1,17 +1,19 @@
 import {
-  Proposition, TypeMasse as SchemaTypeMasse, type ChoixQuestion, type ComptesSource, type Conversation, type CorrespondanceColonne, type LectureTableau, type ModeArbitrage, type ObjetId, type QuestionTableau,
+  FichierId, IdTableau, RaisonColonneIncertaine, TypeMasse as SchemaTypeMasse, type ChoixQuestion, type Conversation, type CorrespondanceColonne, type LectureTableau, type ModeArbitrage, type ObjetId, type QuestionTableau,
   type TypeMasse,
 } from '@cadre/domaine'
-import { alertesMasse } from '../masse/alertes-masse.ts'
 import { LIMITES_CHAT } from '../limites.ts'
-import { avecProposition, erreur } from '../modification/construire.ts'
+import { erreur } from '../modification/construire.ts'
 import type { ContexteOutilChat, SortieOutilChat } from '../outils-chat.ts'
 import { questionCorrespondance } from '../question-correspondance.ts'
 import { candidatsCodes, candidatsParametre } from '../modification/normaliser.ts'
+import type { Classeur } from '../../ports/import.ts'
 import { classerLignes, type ProblemeAPoser, type ReponseLigne } from './classer.ts'
 import { analyserColonnes, candidatsDe, champsDuType, detecterType, verifierColonnes, type ReponsesColonnes } from './colonnes.ts'
 import { lireArbitrage } from './arbitrage.ts'
 import { lireTableau, ouvrirClasseur, positionMessage, type RefSource, type TableauLu } from './lire-tableau.ts'
+import { numero, proposerSource } from './proposition-source.ts'
+import { redeposerArbitrage } from './redepot.ts'
 import { profilerColonnes } from './profiler.ts'
 import type { EntreePreparerMasseSource } from './schemas.ts'
 
@@ -21,8 +23,6 @@ import type { EntreePreparerMasseSource } from './schemas.ts'
  * sinon range un fichier d'arbitrage. Le calcul est **refait en entier** à chaque appel, avec les réponses retenues dans la lecture : il est donc stable et sans modèle au 2e appel.
  * Le résultat rendu au modèle ne porte que des comptes et des codes.
  */
-
-const numero = (ids: readonly string[]): number => ids.reduce((m, id) => Math.max(m, Number(/(\d+)$/.exec(id)?.[1] ?? 0)), 0) + 1
 
 const CHOIX_COLONNE: Readonly<Record<string, readonly string[]>> = {
   unite_contradictoire: ['euros', 'milliers_euros', 'millions_euros', 'ne_pas_utiliser'],
@@ -47,21 +47,21 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
   const { deps, utilisateur, conversation } = ctx
   if (deps.aleatoire === undefined) return erreur({ code: 'non_configure' })
   if (conversation.propositions.length >= 100) return erreur({ code: 'trop_de_propositions' })
-  let existante = entree.lecture === undefined ? undefined : conversation.tableaux.find((t) => t.id === entree.lecture)
+  const existante = entree.lecture === undefined ? undefined : conversation.tableaux.find((t) => t.id === entree.lecture)
   if (entree.lecture !== undefined && existante === undefined) return erreur({ code: 'lecture_inconnue' })
-  // Redépôt d'un fichier d'arbitrage : reconnu par son contenu, lu sans modèle ; les décisions deviennent des réponses, les droits sont revérifiés ligne par ligne.
-  let externes: Map<number, ReponseLigne> | undefined
-  if (existante === undefined && entree.source.genre === 'document') {
-    const ouvert = await ouvrirClasseur(deps, utilisateur.id, conversation, entree.source.fichier as never)
-    const arb = ouvert.ok ? lireArbitrage(ouvert.valeur) : null
-    if (arb !== null) {
-      existante = conversation.tableaux.find((t) => t.id === arb.lecture)
-      if (existante === undefined) return erreur({ code: 'lecture_inconnue' })
-      externes = new Map()
-      for (const [rang, d] of arb.decisions) {
-        if (d.decision === 'ignorer') externes.set(rang, { code: 'arbitrage', choix: 'ignorer_ligne' })
-        else if (d.decision === 'appliquer' && d.id !== null) externes.set(rang, { code: 'arbitrage', choix: d.id })
-      }
+  // Un document est **toujours** essayé comme fichier d'arbitrage redéposé (même avec `lecture`), reconnu par son contenu : lu sans modèle, sans relire le tableau d'origine. Le classeur n'est
+  // ouvert qu'une fois par appel (il sert aussi à lire le tableau).
+  let ouvert: Classeur | undefined
+  let fichierId: FichierId | undefined
+  if (entree.source.genre === 'document') {
+    const id = FichierId.safeParse(entree.source.fichier)
+    if (!id.success) return erreur({ code: 'source_illisible' })
+    fichierId = id.data
+    const o = await ouvrirClasseur(deps, utilisateur.id, conversation, fichierId)
+    if (o.ok) {
+      ouvert = o.valeur
+      const arb = lireArbitrage(o.valeur)
+      if (arb !== null) return redeposerArbitrage(ctx, entree, arb, fichierId)
     }
   }
   if (existante === undefined && conversation.tableaux.length >= 10) return erreur({ code: 'trop_de_lectures' })
@@ -76,10 +76,12 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
     const pos = positionMessage(conversation, entree.source.message)
     if (pos === undefined) return erreur({ code: 'source_vide' })
     ref = { genre: 'texte_colle', message: pos }
+  } else if (fichierId !== undefined) {
+    ref = { genre: 'document', fichier: fichierId }
   } else {
-    ref = { genre: 'document', fichier: entree.source.fichier as never }
+    return erreur({ code: 'source_illisible' })
   }
-  const lu = await lireTableau(deps, utilisateur.id, conversation, ref, existante?.feuille)
+  const lu = await lireTableau(deps, utilisateur.id, conversation, ref, existante?.feuille, ref.genre === 'document' && ref.fichier === fichierId ? ouvert : undefined)
   if (!lu.ok) {
     const { code, nombre, plafond } = lu.erreur
     return { ...erreur({ code, ...(nombre === undefined ? {} : { nombre, plafond }) }), ...(nombre !== undefined && plafond !== undefined ? { erreurClient: { code, parametres: { nombre, plafond } } } : {}) }
@@ -104,7 +106,7 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
   const nomFichier = fichier === null ? null : (conversation.fichiers.find((f) => f.id === fichier)?.nom ?? null)
 
   const lecture = (colonnes: readonly CorrespondanceColonne[], modele: string | null, versionPrompt: string | null): LectureTableau => ({
-    id: idLecture as never, genre: ref.genre, fichier, message, nom: nomFichier, feuille: tableau.feuille, type, empreinte: tableau.empreinte, lignes: tableau.lignes.length,
+    id: IdTableau.parse(idLecture), genre: ref.genre, fichier, message, nom: nomFichier, feuille: tableau.feuille, type, empreinte: tableau.empreinte, lignes: tableau.lignes.length,
     profils, colonnes: [...colonnes], questions, depuisArbitrage: false, modele: existante?.modele ?? modele, versionPrompt: existante?.versionPrompt ?? versionPrompt,
     creeLe: existante?.creeLe ?? deps.horloge.maintenant(),
   })
@@ -135,7 +137,7 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
   const reponsesCol = new Map<number, Map<string, string>>()
   for (const q of questions) if (q.nature === 'colonne' && q.colonne !== null && q.reponse !== null) reponsesCol.set(q.colonne, new Map([...(reponsesCol.get(q.colonne) ?? []), [q.code, q.reponse]]))
   const demandes = new Set(entree.champs ?? [])
-  const verif = verifierColonnes({ tableau, profils, champs, propose: propose as never, reponses: reponsesCol as ReponsesColonnes, demandes })
+  const verif = verifierColonnes({ tableau, profils, champs, propose, reponses: reponsesCol as ReponsesColonnes, demandes })
   const colonnes = verif.colonnes.map((c) => c.correspondance)
   if (detecte.genre === 'a_confirmer' && !questions.some((q) => q.code === 'type_a_confirmer')) {
     const q: QuestionTableau = { id: `QST-${String(numero(toutesQuestions()))}`, nature: 'colonne', code: 'type_a_confirmer', colonne: null, entete: null, ligne: null, champ: type, brut: null, type: null, choix: simples(CHOIX_COLONNE.type_a_confirmer ?? []), reponse: null }
@@ -146,9 +148,9 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
   const attente = verif.colonnes.find((c) => c.correspondance.etat === 'incertaine')
   if (attente !== undefined) {
     const c = attente.correspondance
-    const code = c.raison ?? 'entete_incertain'
+    const code = RaisonColonneIncertaine.safeParse(c.raison).data ?? 'entete_incertain'
     const q: QuestionTableau = {
-      id: `QST-${String(numero(toutesQuestions()))}`, nature: 'colonne', code: code as never, colonne: c.rang, entete: c.entete, ligne: null, champ: c.champ,
+      id: `QST-${String(numero(toutesQuestions()))}`, nature: 'colonne', code, colonne: c.rang, entete: c.entete, ligne: null, champ: c.champ,
       brut: attente.brut, type: null, choix: simples(CHOIX_COLONNE[code] ?? ['oui', 'non']), reponse: null,
     }
     return poser(lecture(colonnes, modele, versionPrompt), q)
@@ -161,11 +163,10 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
   for (const [rang, r] of reponsesCol) { const m = r.get('sous_enveloppes_a_preciser'); if (m === 'ajouter' || m === 'remplacer') modesSous.set(rang, m) }
   const reponsesLigne = new Map<number, ReponseLigne>()
   for (const q of questions) if (q.nature === 'ligne' && q.ligne !== null && q.reponse !== null) reponsesLigne.set(q.ligne, { code: q.code, choix: q.reponse })
-  if (externes !== undefined) for (const [r, v] of externes) reponsesLigne.set(r, v)
   const cl = await classerLignes({ deps, utilisateur, conversation, type, tableau, colonnes, champs, modesSous, reponses: reponsesLigne })
   // Des colonnes douteuses ignorées parce qu'il y en a trop ne posent aucune question : elles ne comptent pas parmi les décisions.
   const decisions = (verif.ignoreesParExces > 0 ? 0 : verif.douteuses) + cl.inconnues.filter((i) => i.compte).length + cl.problemesLigne
-  const mode: ModeArbitrage = externes !== undefined || cl.aProbleme.length === 0 || decisions === 0 ? 'aucun' : decisions > LIMITES_CHAT.problemesChat ? 'fichier' : 'chat'
+  const mode: ModeArbitrage = cl.aProbleme.length === 0 || decisions === 0 ? 'aucun' : decisions > LIMITES_CHAT.problemesChat ? 'fichier' : 'chat'
 
   // --- Questions de ligne et de valeur, une à la fois, au plus 5 décisions ---
   if (mode === 'chat') {
@@ -185,50 +186,8 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
   }
 
   // --- Proposition ---
-  const comptes: ComptesSource = {
-    lues: tableau.lignes.length,
-    sures: cl.lignes.filter((x) => x.issue === 'modifiee').length,
-    problemes: cl.aProbleme.filter((x) => x.probleme !== null).length,
-    decisions,
-    nonModifiables: cl.lignes.filter((x) => x.issue === 'refusee').length,
-    inchangees: cl.lignes.filter((x) => x.issue === 'inchangee').length,
-    sansCorrespondance: cl.aProbleme.filter((x) => x.probleme === null).length,
-    colonnesUtilisees: utilisees.length, ignorees: 0, lignesFichier: mode === 'fichier' ? cl.aProbleme.length : 0,
-    colonnesIncertainesIgnorees: verif.ignoreesParExces,
-  }
-  if (cl.lignes.length === 0 && cl.aProbleme.length === 0) return erreur({ code: 'rien_a_modifier', ...comptes })
-  if (comptes.sures === 0 && mode !== 'fichier') return erreur({ code: 'rien_a_modifier', ...comptes })
-  const calcul = await alertesMasse(deps, type, cl.lignes, ctx.donneesLues)
-  const maintenant = deps.horloge.maintenant()
-  const n = numero(conversation.propositions.map((p) => p.id))
-  const lignesComptes = { lignes: cl.lignes.length, modifiees: comptes.sures, inchangees: comptes.inchangees, refusees: comptes.nonModifiables }
   const l = lecture(colonnes, modele, versionPrompt)
-  const valide = Proposition.safeParse({
-    id: `PRO-${String(n)}`, jeton: deps.aleatoire.jeton(24), creeLe: maintenant, expireLe: new Date(Date.parse(maintenant) + LIMITES_CHAT.propositionValiditeMin * 60_000).toISOString(),
-    statut: 'en_attente', fondeeSurDonnees: ctx.donneesLues, objets: [], synthese: [], resultat: [], erreur: null, collecte: null, modification: null, creation: null, prealables: cl.prealables,
-    masse: {
-      origine: { genre: 'source', source: { lecture: l.id, genre: l.genre, fichier, nom: nomFichier, feuille: tableau.feuille, type, colonnes, aProbleme: cl.aProbleme, comptes, associations: utilisees.slice(0, 12).map((c) => ({ rang: c.rang, entete: c.entete, champ: c.champ ?? '' })), arbitrage: mode, depuisArbitrage: externes !== undefined } },
-      lignes: cl.lignes, comptes: lignesComptes, alertes: calcul.alertes, infos: calcul.infos.slice(0, 10), traitees: 0, bilan: null,
-    },
+  return proposerSource({
+    ctx, lecture: l, lignesLues: tableau.lignes.length, type, colonnes, utilisees, cl, mode, decisions, colonnesIncertainesIgnorees: verif.ignoreesParExces, depuisArbitrage: false, ranger: ranger(l),
   })
-  if (!valide.success) return erreur({ code: 'proposition_invalide' })
-  const p = valide.data
-  try {
-    deps.diagnostic?.({ evenement: 'chat_masse_source', ...comptes, arbitrage: mode })
-  } catch {
-    // Le diagnostic ne coupe jamais un tour.
-  }
-  return {
-    contenu: JSON.stringify({
-      ok: true,
-      donnee: {
-        proposition: p.id, type, comptes, arbitrage: mode, alertes: calcul.alertes.map((a) => a.code),
-        consigne: mode === 'fichier'
-          ? "La carte est affichée avec un fichier à compléter : dis en une phrase combien de lignes sont sûres et combien demandent une décision, puis termine par « J'applique les lignes sûres ? » et attends."
-          : "La carte est affichée à l'utilisateur ; rien n'est modifié tant qu'il n'a pas confirmé. Résume en une phrase les comptes (sûres, à décider, sans correspondance, non modifiables) et termine par « J'applique les lignes sûres ? » puis attends.",
-      },
-    }),
-    erreur: false, blocs: [{ type: 'proposition', proposition: p.id }], arreter: true,
-    transformer: (c) => avecProposition(ranger(l)(c), p),
-  }
 }

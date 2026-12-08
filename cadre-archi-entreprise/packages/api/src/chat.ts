@@ -6,6 +6,16 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { limiteStricte } from './limite.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 
+/**
+ * `Content-Disposition` d'un fichier téléchargé : un nom de repli en ASCII (sans accent, sans guillemet) et le nom exact en `filename*` (RFC 5987, UTF-8 encodé en pourcentage), pour que
+ * les accents du nom d'un fichier de l'utilisateur survivent au téléchargement.
+ */
+export const dispositionPiece = (nom: string): string => {
+  const repli = nom.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').replaceAll(/[^ -~]|["\\;]/g, '_')
+  const encode = encodeURIComponent(nom).replaceAll(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+  return `attachment; filename="${repli}"; filename*=UTF-8''${encode}`
+}
+
 /** Cadence des commentaires `: ping` qui gardent la connexion vivante entre deux tours du modèle (proxies, délais d'inactivité). */
 export const PING_MS = 15_000
 
@@ -93,7 +103,7 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
       return reponse.send(corpsErreur(r.erreur))
     }
     return reponse
-      .header('content-disposition', `attachment; filename="${r.valeur.nom}"`)
+      .header('content-disposition', dispositionPiece(r.valeur.nom))
       .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
       .header('cache-control', 'no-store')
       .header('x-content-type-options', 'nosniff')

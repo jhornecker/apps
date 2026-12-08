@@ -129,11 +129,20 @@ describe('preparer_masse_source', () => {
     if (!fichier.ok) return
     const classeur = JSON.parse(String.fromCharCode(...fichier.valeur.octets)) as { feuilles: { nom: string; lignes: unknown[][] }[] }
     expect(classeur.feuilles.map((f) => f.nom)).toEqual(['arbitrage_initiative', 'listes', 'lisez-moi'])
-    expect(classeur.feuilles[0]?.lignes).toHaveLength(7)
-    // L'utilisateur tranche : ignorer les six lignes.
     const feuille = classeur.feuilles[0]
+    // Clés (ligne 1), libellés (ligne 2), puis une ligne par problème.
+    expect(feuille?.lignes).toHaveLength(8)
+    expect(feuille?.lignes[0]).toEqual(['ligne', 'id', 'titre', 'priorite', 'valeurMetier', 'probleme', 'decision'])
+    expect(feuille?.lignes[2]?.[4]).toBe('bof')
+    expect(feuille?.lignes[2]?.[5]).toBe('Valeur illisible : « bof »')
+    expect(classeur.feuilles[2]?.lignes.at(-1)).toEqual(['lecture', r1.stocke?.tableaux.at(-1)?.id])
+    // L'utilisateur tranche : corrige trois valeurs et ignore les trois autres.
     const iDecision = (feuille?.lignes[0] ?? []).indexOf('decision')
-    for (const l of feuille?.lignes.slice(1) ?? []) l[iDecision] = 'ignorer'
+    const iValeur = (feuille?.lignes[0] ?? []).indexOf('valeurMetier')
+    for (const [i, l] of (feuille?.lignes ?? []).slice(2).entries()) {
+      l[iDecision] = i < 3 ? 'appliquer' : 'ignorer'
+      if (i < 3) l[iValeur] = 4
+    }
     const depose = await e.cas.deposerFichierChat({ conversation: r1.id, nom: 'arbitre.xlsx', contenu: enOctets(classeur) })
     expect(depose.ok).toBe(true)
     const toursAvant = e.assistant.demandesTours.length
@@ -143,10 +152,16 @@ describe('preparer_masse_source', () => {
     expect(e.assistant.demandes.length).toBe(demandesAvant)
     const p = r2.stocke?.propositions.at(-1)
     if (p?.masse?.origine.genre !== 'source') throw new Error('source attendue')
-    expect(p.masse.origine.source.depuisArbitrage).toBe(true)
-    expect(p.masse.origine.source.arbitrage).toBe('aucun')
-    expect(p.masse.origine.source.comptes.sures).toBe(34)
-    expect(p.masse.origine.source.comptes.sansCorrespondance).toBe(6)
+    const s = p.masse.origine.source
+    expect(s.depuisArbitrage).toBe(true)
+    expect(s.arbitrage).toBe('aucun')
+    // Seules les lignes du fichier sont reprises : les 34 lignes sûres ne sont ni relues ni réécrites.
+    expect(s.comptes).toMatchObject({ lues: 6, sures: 3, ignorees: 3, problemes: 0, sansCorrespondance: 0 })
+    expect(p.masse.lignes.map((l) => l.cible)).toEqual(['INI-101', 'INI-102', 'INI-103'])
+    // Une nouvelle lecture, sans modèle, rangée à côté de l'ancienne.
+    const lectures = r2.stocke?.tableaux ?? []
+    expect(lectures).toHaveLength(2)
+    expect(lectures.at(-1)).toMatchObject({ depuisArbitrage: true, modele: null, versionPrompt: null, fichier: 'F1' })
   })
 
   it('une colonne sensible n’est jamais envoyée au modèle ni utilisée', async () => {
