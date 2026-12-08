@@ -19,8 +19,9 @@ import { creerI18n } from '~/i18n/options'
 import { apercu as apercuCollecte, appliquee as collecteAppliquee } from './collecte-fixtures'
 import {
   CLE_STOCKAGE_CHAT, creerAnalyseurSse, ecrireEtatPanneau, estRaccourciOuverture, lireEtatPanneau, lireEvenement, touchePourEnvoyer,
-  type ConversationVueApi,
+  type ContextePageApi, type ConversationVueApi, type PropositionVueApi,
 } from '~/utils/chat'
+import { conflit, partielle, prioriteEnAttente, prioriteExecutee } from './modification-fixtures'
 import { cleErreurChat, codeDeReponse, creerSessionChat, type OutilsChat } from '~/utils/chat-session'
 
 const ID = 'CNV-0123456789ab'
@@ -47,6 +48,12 @@ describe('analyse du flux SSE', () => {
   })
   it('accepte les fins de ligne CRLF', () => {
     expect(creerAnalyseurSse()('event: x\r\ndata: {"type":"erreur","code":"plafond_atteint"}\r\n\r\n')).toEqual([{ type: 'erreur', code: 'plafond_atteint' }])
+  })
+  it('UX-E13 : lit l\'événement resultat, refuse celui qui n\'a pas de proposition', () => {
+    expect(lireEvenement({ type: 'resultat', proposition: 'PRO-2' })).toEqual({ type: 'resultat', proposition: 'PRO-2' })
+    expect(lireEvenement({ type: 'resultat' })).toBeUndefined()
+    expect(lireEvenement({ type: 'resultat', proposition: 2 })).toBeUndefined()
+    expect(creerAnalyseurSse()(evt({ type: 'resultat', proposition: 'PRO-2' }))).toEqual([{ type: 'resultat', proposition: 'PRO-2' }])
   })
   it('ne retient que des événements de forme valide', () => {
     expect(lireEvenement({ type: 'outil', nom: 'flash', statut: 'ok' })).toEqual({ type: 'outil', nom: 'flash', statut: 'ok' })
@@ -138,7 +145,7 @@ describe('session du chat', () => {
     const vus: string[] = []
     d.outils.flux = async (chemin, corps) => {
       expect(chemin).toBe('chat/messages')
-      expect(corps).toEqual({ conversation: ID, texte: 'Quelles ADR ?' })
+      expect(corps).toEqual({ conversation: ID, texte: 'Quelles ADR ?', contexte: { page: 'autre' } })
       d.definir(conversation([
         { role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles ADR ?', fichiers: [] },
         { role: 'assistant', date: '2026-11-30T10:00:01.000Z', texte: 'ADR-004 attend.', outils: ['adr_en_attente'], blocs: [], coupee: false },
@@ -432,7 +439,7 @@ describe('PanneauChat', () => {
 })
 
 const PROPOSITION = (extra: Record<string, unknown> = {}) => ({
-  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, jeton: 'a'.repeat(48), modifiable: true, collecte: null,
+  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, jeton: 'a'.repeat(48), modifiable: true, collecte: null, modification: null,
   synthese: [{
     cle: 'o1', type: 'gap', titre: 'Pas de <b>réversibilité</b>',
     champs: [
@@ -658,7 +665,7 @@ describe('PanneauChat : questions, synthèse, fichiers', () => {
     expect(w.text()).toContain('Quelle priorité ?')
     await w.findAll('.choix button')[1]?.trigger('click')
     await flushPromises()
-    expect(envoyes).toEqual([{ conversation: ID, texte: 'basse' }])
+    expect(envoyes).toEqual([{ conversation: ID, texte: 'basse', contexte: { page: 'autre' } }])
     w.unmount()
   })
 
@@ -690,5 +697,141 @@ describe('PanneauChat : questions, synthèse, fichiers', () => {
     const { w: w2 } = await monter(outilsDeTest({ conv: conversation() }))
     expect(w2.find('button.bascule').exists()).toBe(false)
     w2.unmount()
+  })
+})
+
+describe('UX-E13-L1 : contexte, « oui », résultat', () => {
+  const T = '2026-12-08T10:00:00.000Z'
+  const avecModification = (propositions: PropositionVueApi[], blocs: object[] = [{ type: 'proposition', proposition: 'PRO-1' }]) => conversation([
+    { role: 'utilisateur', date: T, texte: 'la priorité est 1', fichiers: [] },
+    { role: 'assistant', date: T, texte: 'Je passe INI-007 en P1. Je confirme ?', outils: [], blocs: blocs as never, coupee: false },
+  ], { propositions })
+  beforeEach(() => {
+    vi.stubGlobal('useSession', () => ({ aRole: () => false }))
+    vi.stubGlobal('useParametrage', () => ({ libelle: (c: string) => c, charger: async () => undefined }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('le contexte de la page part avec le message, tel que la page l\'a déclaré', async () => {
+    const d = outilsDeTest()
+    const envoyes: unknown[] = []
+    d.outils.flux = async (_c, corps) => { envoyes.push(corps); return flux([evt({ type: 'fin', degrade: false })]) }
+    let contexte: ContextePageApi = { page: 'fiche', objet: 'INI-007', onglet: 'synthese' }
+    const s = creerSessionChat({ ...d.outils, contexte: () => contexte })
+    await s.ouvrir()
+    await s.envoyer('la priorité est 1')
+    contexte = { page: 'liste', type: 'initiative' }
+    await s.envoyer('oui')
+    expect(envoyes).toEqual([
+      { conversation: ID, texte: 'la priorité est 1', contexte: { page: 'fiche', objet: 'INI-007', onglet: 'synthese' } },
+      { conversation: ID, texte: 'oui', contexte: { page: 'liste', type: 'initiative' } },
+    ])
+  })
+
+  it('un « oui » tapé part tel quel : le front ne le reconnaît pas, le serveur oui', async () => {
+    const d = outilsDeTest({ conv: avecModification([prioriteEnAttente]) })
+    const envoyes: { texte: string }[] = []
+    d.outils.flux = async (_c, corps) => { envoyes.push(corps as { texte: string }); return flux([evt({ type: 'resultat', proposition: 'PRO-1' }), evt({ type: 'fin', degrade: false })]) }
+    const s = creerSessionChat(d.outils)
+    await s.ouvrir()
+    await s.envoyer('oui')
+    expect(envoyes.map((e) => e.texte)).toEqual(['oui'])
+    expect(d.appels.filter((a) => a.startsWith('POST'))).toEqual([])
+  })
+
+  it('l\'événement resultat devient un bloc du fil pendant le tour', async () => {
+    const d = outilsDeTest()
+    const enc = new TextEncoder()
+    let flux_: ReadableStreamDefaultController<Uint8Array> | undefined
+    d.outils.flux = async () => new Response(new ReadableStream<Uint8Array>({ start(c) { flux_ = c } }), { status: 200 })
+    const s = creerSessionChat(d.outils)
+    await s.ouvrir()
+    const p = s.envoyer('oui')
+    await flushPromises()
+    flux_?.enqueue(enc.encode(evt({ type: 'resultat', proposition: 'PRO-2' })))
+    await flushPromises()
+    expect(s.messages.value.at(-1)).toMatchObject({ role: 'assistant', blocs: [{ type: 'resultat', proposition: 'PRO-2' }] })
+    flux_?.enqueue(enc.encode(evt({ type: 'fin', degrade: false })))
+    flux_?.close()
+    await p
+  })
+
+  it('« Oui, enregistrer » appelle confirmerModification avec le jeton, puis signale l\'objet enregistré (une seule fois)', async () => {
+    const d = outilsDeTest({ conv: avecModification([prioriteEnAttente]) })
+    const signales: string[] = []
+    const appels: { chemin: string; corps: unknown }[] = []
+    d.outils.ecrire = (async (chemin: string, _m: string, corps: unknown) => {
+      appels.push({ chemin, corps })
+      d.definir(avecModification([prioriteExecutee], [{ type: 'proposition', proposition: 'PRO-2' }]))
+      return {}
+    }) as never
+    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    vi.stubGlobal('useChat', () => s)
+    const w = mount(PanneauChat, { global: global(), attachTo: document.body })
+    await flushPromises()
+    await w.find('button.barre').trigger('click')
+    await flushPromises()
+    expect(w.find('section.modification').exists()).toBe(true)
+    expect(w.find('section.synthese').exists()).toBe(false)
+    await w.find('section.modification button.principal').trigger('click')
+    await flushPromises()
+    expect(appels).toEqual([{ chemin: 'commandes/confirmerModification', corps: { conversation: ID, proposition: 'PRO-1', jeton: prioriteEnAttente.jeton } }])
+    expect(signales).toEqual(['INI-007'])
+    expect(w.find('section.modification').text()).toContain('Enregistrée')
+    await s.recharger()
+    expect(signales).toEqual(['INI-007'])
+    w.unmount()
+  })
+
+  it('une conversation déjà enregistrée qu\'on ouvre ne relit rien', async () => {
+    const d = outilsDeTest({ conv: avecModification([prioriteExecutee]) })
+    const signales: string[] = []
+    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    await s.ouvrir()
+    await s.recharger()
+    expect(signales).toEqual([])
+  })
+
+  it('un enregistrement partiel signale l\'objet ; un échec sans étape appliquée, non', async () => {
+    const d = outilsDeTest({ conv: avecModification([]) })
+    const signales: string[] = []
+    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    await s.ouvrir()
+    d.definir(avecModification([conflit]))
+    await s.recharger()
+    expect(signales).toEqual([])
+    d.definir(avecModification([partielle]))
+    await s.recharger()
+    expect(signales).toEqual(['INI-006'])
+  })
+
+  it('« Corriger » rend le focus à la saisie sans rien appeler ; la carte du résultat suit dans le fil', async () => {
+    const d = outilsDeTest({ conv: avecModification([prioriteEnAttente, prioriteExecutee], [{ type: 'proposition', proposition: 'PRO-1' }, { type: 'resultat', proposition: 'PRO-2' }]) })
+    const s = creerSessionChat(d.outils)
+    vi.stubGlobal('useChat', () => s)
+    const w = mount(PanneauChat, { global: global(), attachTo: document.body })
+    await flushPromises()
+    await w.find('button.barre').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="resultat-saisie"]').text()).toContain('C\'est enregistré pour INI-007')
+    const appelsAvant = d.appels.length
+    const corriger = w.findAll('section.modification button').find((b) => b.text() === 'Corriger')
+    await corriger?.trigger('click')
+    expect(document.activeElement).toBe(w.find('textarea').element)
+    expect(d.appels).toHaveLength(appelsAvant)
+    w.unmount()
+  })
+
+  it('un message du bandeau : le panneau montre « Contexte utilisé » au-dessus du fil', async () => {
+    const d = outilsDeTest()
+    const s = creerSessionChat(d.outils)
+    vi.stubGlobal('useChat', () => s)
+    const w = mount(PanneauChat, { global: global(), attachTo: document.body })
+    await flushPromises()
+    await w.find('button.barre').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="bandeau-contexte"]').text()).toContain('Aucun objet ouvert')
+    expect(w.find('#panneau-chat').classes()).toContain('panneau')
+    w.unmount()
   })
 })

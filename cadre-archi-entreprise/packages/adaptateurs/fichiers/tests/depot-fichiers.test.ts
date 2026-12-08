@@ -397,7 +397,7 @@ describe('concurrence et historique piégé', () => {
 })
 
 describe('notes d\'historique (UX-E04-F03) : compagnons .note.yaml', () => {
-  const NOTE = { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null } as const
+  const NOTE = { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null } as const
   const dossierHistorique = (racine: string) => join(racine, '_historique', 'G-03')
 
   it('écrit le compagnon à côté de la version archivée (snake_case, vides omis) et le relit par versions', async () => {
@@ -410,7 +410,7 @@ describe('notes d\'historique (UX-E04-F03) : compagnons .note.yaml', () => {
     expect(await readFile(join(dossierHistorique(racine), '2026-11-29T10-00-00.000Z-b.martin.note.yaml'), 'utf8')).toBe('action: reduireCoutTotal\nmotif: Lot 3 décalé en 2028\n')
     const versions = await depot.versions(gap().id)
     expect(versions).toHaveLength(1)
-    expect(versions[0]).toMatchObject({ auteur: 'b.martin', note: { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null } })
+    expect(versions[0]).toMatchObject({ auteur: 'b.martin', note: { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null } })
   })
 
   it('snapshot restauré en YAML ; une écriture sans note n\'écrit aucun compagnon', async () => {
@@ -419,7 +419,7 @@ describe('notes d\'historique (UX-E04-F03) : compagnons .note.yaml', () => {
     const depot = new DepotFichiers(racine, horloge)
     await depot.ecrire(gap('A'), 'a.durand')
     horloge.avancer()
-    await depot.ecrire(gap('B'), 'a.durand', { action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03' as never })
+    await depot.ecrire(gap('B'), 'a.durand', { action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03' as never, canal: null, saisie: null })
     horloge.avancer()
     await depot.ecrire(gap('C'), 'c.roux')
     const noms = (await readdir(dossierHistorique(racine))).filter((n) => n.endsWith('.note.yaml'))

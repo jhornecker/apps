@@ -6,8 +6,11 @@
 import { formaterK, formaterMontantK, formaterNombre, type Formateur } from '~/utils/budget'
 
 export type ValeurHistoriqueApi = number | string | boolean | null
-/** Note d'une écriture : use case (code neutre), motif saisi, snapshot restauré. Jamais fournie par le client. */
-export type NoteApi = { action: string; motif: string | null; snapshot: string | null }
+/**
+ * Note d'une écriture : use case (code neutre), motif saisi, snapshot restauré. Jamais fournie par le client.
+ * `canal` (`assistant`) et `saisie` (repère `CNV-….PRO-n`) : écriture faite par l'assistant au nom de l'utilisateur (UX-E13-L1) ; nuls à la main.
+ */
+export type NoteApi = { action: string; motif: string | null; snapshot: string | null; canal: 'assistant' | null; saisie: string | null }
 /** Une valeur modifiée ; `cle` : ligne d'un tableau à code (portefeuille, fonction transverse), nulle pour un champ simple. */
 export type ChangementChampApi = { champ: string; cle: string | null; avant: ValeurHistoriqueApi; apres: ValeurHistoriqueApi }
 /** Une écriture d'un objet (`GET /objets/:id/historique`), de la plus récente à la plus ancienne. */

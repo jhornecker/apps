@@ -19,7 +19,7 @@ import type { ExportReferentiel } from './ports/export-referentiel.ts'
 import type { JournalExport } from './ports/journal-export.ts'
 import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
 import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
-import type { Cliche, FournisseurTranscription } from '@cadre/domaine'
+import { ok, type Cliche, type FournisseurTranscription } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
 import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
@@ -108,10 +108,12 @@ import { lireSchema } from './requetes/schema.ts'
 import { creerRegistre } from './chat/registre.ts'
 import { extensionsActives } from './extensions.ts'
 import type { DepsChat } from './chat/deps.ts'
-import { creerConversation, envoyerMessage, supprimerConversation } from './commandes/chat.ts'
+import { creerConversation, envoyerMessage, supprimerConversation, type ConfirmerEnAttente } from './commandes/chat.ts'
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
-import { annulerProposition, confirmerProposition, modifierProposition } from './commandes/chat-proposition.ts'
+import { annulerProposition, confirmerModification, confirmerProposition, modifierProposition } from './commandes/chat-proposition.ts'
+import { tracerSaisie, type TraceSaisie } from './chat/modification/trace.ts'
 import { OUTILS_CREATION } from './chat/outils-creation.ts'
+import { OUTILS_MODIFICATION } from './chat/outils-modification.ts'
 import { lireConversation, lireEtatChat, listerConversations } from './requetes/chat.ts'
 import { consulterConnaissance } from './requetes/connaissance.ts'
 import type { BaseConnaissance } from './ports/connaissance.ts'
@@ -170,6 +172,15 @@ export const composerUseCases = (deps: DepsApplication) => {
   const base = composerBase(deps)
   // Le registre d'outils du chat s'appuie sur les use cases composés pour **cette** identité : même rôle, même contrôle d'accès.
   const registre = creerRegistre(base, extensionsActives(deps))
+  // Cas d'usage appelés à la confirmation : chaque écriture porte la trace de la saisie de l'assistant (`canal`, `saisie`, UX-E13-L1).
+  const casTraces = (trace: TraceSaisie) => composerBase({ ...deps, depot: tracerSaisie(deps.depot, trace) })
+  // Le « oui » tapé : le code confirme la proposition en attente (création ou modification), canal `saisie`, sans appeler le modèle.
+  const confirmerCreation = confirmerProposition(deps, casTraces)
+  const confirmerEdition = confirmerModification(deps, casTraces)
+  const confirmer: ConfirmerEnAttente = async ({ genre, ...entree }) => {
+    const r = await (genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
+    return r.ok ? ok({ statut: r.valeur.statut }) : r
+  }
   return {
     ...base,
     // Chat assistant (L3-E01)
@@ -178,9 +189,10 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerConversations: listerConversations(deps),
     lireConversation: lireConversation(deps),
     supprimerConversation: supprimerConversation(deps),
-    envoyerMessage: envoyerMessage(deps, { registre, extras: OUTILS_CREATION }),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
     deposerFichierChat: deposerFichierChat(deps),
-    confirmerProposition: confirmerProposition(deps, base),
+    confirmerProposition: confirmerProposition(deps, casTraces),
+    confirmerModification: confirmerModification(deps, casTraces),
     annulerProposition: annulerProposition(deps),
     modifierProposition: modifierProposition(deps),
   }

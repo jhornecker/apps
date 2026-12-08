@@ -1,10 +1,16 @@
-import { ConvId, err, ok, ObjetPropose, typeDepuisId, type Conversation, type Lien, type ObjetId, type Proposition, type Result } from '@cadre/domaine'
-import { creerObjet, estRef, ordreExecution, resoudre, type CasCreation } from '../chat/creation.ts'
+import { ConvId, err, ok, ObjetPropose, typeDepuisId, type BilanEtape, type Conversation, type Lien, type NoteModification, type ObjetId, type Proposition, type RepereSaisie, type Result } from '@cadre/domaine'
+import { ACTION_CREATION, creerObjet, estRef, ordreExecution, resoudre, type CasCreation } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { construireProposition } from '../chat/outils-creation.ts'
+import { chargerCible } from '../chat/outils-modification.ts'
+import { executerEtapes } from '../chat/modification/executer.ts'
+import { planifierSaisie } from '../chat/modification/planifier.ts'
+import { empreinteObjet } from './empreinte.ts'
 import { executerCollecte, resultatCollecte, syntheseCollecte } from '../chat/collecte.ts'
 import { vueProposition, type PropositionVue } from '../requetes/chat.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import type { CasSaisie } from '../chat/modification/cas-saisie.ts'
+import { tracerSaisie, type TraceSaisie } from '../chat/modification/trace.ts'
 import { majConversation } from './chat.ts'
 import { modifier, validation, type ErreurCommande } from './commun.ts'
 import type { BilanLigne } from './importer-collecte.ts'
@@ -21,30 +27,37 @@ const trouver = (c: Conversation, id: string): Proposition | undefined => c.prop
 const remplacer = (c: Conversation, p: Proposition): Conversation => ({ ...c, propositions: c.propositions.map((x) => (x.id === p.id ? p : x)) })
 
 /** Étiquette `chat-ia` et commentaire d'auteur `assistant` : l'objet vient d'être créé par l'utilisateur lui-même. */
-const marquer = async (deps: DepsChat, id: string, utilisateur: string): Promise<Result<unknown, ErreurCommande>> => {
+const marquer = async (deps: DepsChat, id: string, utilisateur: string, note?: NoteModification): Promise<Result<unknown, ErreurCommande>> => {
   const type = typeDepuisId(id)
   if (type === null) return err(validation('id', 'id_invalide'))
   return modifier(deps, type, id, utilisateur, (o) =>
     ok({
       ...o, tags: o.tags.includes('chat-ia') ? o.tags : [...o.tags, 'chat-ia'],
       commentaires: [...o.commentaires, { auteur: 'assistant', date: deps.horloge.aujourdhui(), source: 'manuel' as const, texte: `Créé depuis le chat, sur confirmation de ${utilisateur}.` }],
-    }))
+    }), note)
 }
 
 type Execution = { resultat: { cle: string; id: string }[]; erreur: Proposition['erreur']; avertissements: Map<string, string[]> }
 
-/** Exécute une proposition : commandes de création dans l'ordre du code, marquage, pièces jointes, puis liens. S'arrête au premier échec. */
-const executer = async (deps: DepsChat, cas: CasCreation, utilisateur: string, conv: Conversation, p: Proposition): Promise<Execution> => {
+/**
+ * Exécute une proposition : commandes de création dans l'ordre du code, marquage, pièces jointes, puis liens. S'arrête au premier échec.
+ * Chaque écriture porte `canal: assistant` et le repère de la saisie (RG-TRC-06) : la création elle-même n'a pas de version précédente à
+ * archiver, c'est la version qui la suit (le marquage `chat-ia`, puis les liens) qui porte la note.
+ */
+const executer = async (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasCreation, saisie: RepereSaisie, utilisateur: string, conv: Conversation, p: Proposition): Promise<Execution> => {
+  const trace = (action: string): TraceSaisie => ({ saisie, action })
+  const cas = casTraces(trace('gererLien'))
   const ids = new Map<string, string>()
   const resultat: Execution['resultat'] = []
   const avertissements = new Map<string, string[]>()
   const echec = (e: ErreurCommande, cle: string): Execution => ({ resultat, erreur: { code: e.code, ...('chemin' in e ? { chemin: e.chemin } : {}), ...('detail' in e ? { detail: e.detail } : {}), cle }, avertissements })
   for (const obj of ordreExecution(p.objets) ?? []) {
-    const cree = await creerObjet(cas, obj.type, resoudre(obj, ids))
+    const action = ACTION_CREATION[obj.type] ?? 'creerObjet'
+    const cree = await creerObjet(casTraces(trace(action)), obj.type, resoudre(obj, ids))
     if (!cree.ok) return echec(cree.erreur, obj.cle)
     ids.set(obj.cle, cree.valeur.id)
     resultat.push({ cle: obj.cle, id: cree.valeur.id })
-    const marque = await marquer(deps, cree.valeur.id, utilisateur)
+    const marque = await marquer({ ...deps, depot: tracerSaisie(deps.depot, trace(action)) }, cree.valeur.id, utilisateur)
     if (!marque.ok) return echec(marque.erreur, obj.cle)
     for (const f of obj.fichiers) {
       const meta = conv.fichiers.find((x) => x.id === f)
@@ -53,7 +66,7 @@ const executer = async (deps: DepsChat, cas: CasCreation, utilisateur: string, c
         avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), 'fichier_indisponible'])
         continue
       }
-      const joint = await cas.joindreDocument({ id: cree.valeur.id, nom: meta.nom, contenu: octets })
+      const joint = await casTraces(trace('joindreDocument')).joindreDocument({ id: cree.valeur.id, nom: meta.nom, contenu: octets })
       if (!joint.ok) avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), 'fichier_refuse'])
     }
   }
@@ -97,47 +110,115 @@ const confirmerCollecte = async (deps: DepsChat, utilisateur: string, conv: Conv
 
 const dejaFait = (p: Proposition): ErreurCommande => ({ code: 'etat_incompatible', id: p.id, statut: p.statut })
 
+type Prise = { readonly conversation: Conversation; readonly proposition: Proposition; readonly utilisateur: string; readonly id: ConvId }
+
 /**
- * Confirme une proposition : **le seul chemin qui écrit**. Jeton à usage unique (la proposition passe `en_cours` avant l'exécution,
- * sous le verrou de conversation : un second clic ou une rejouée est refusé), expirant, vérifié à temps constant. Les commandes
- * de création s'exécutent avec l'identité et le rôle de l'utilisateur ; le contrôle d'accès reste dans chacune.
+ * Prend une proposition pour la confirmer (création ou modification) : jeton à usage unique vérifié à temps constant, `en_attente` →
+ * `en_cours` sous le verrou de conversation (un second clic ou une rejouée est refusé), expiration. Partagé par `confirmerProposition` et
+ * `confirmerModification` : `genre` dit ce que la proposition doit être, sinon `proposition_incoherente`.
+ */
+export const prendreProposition = async (
+  deps: DepsChat, utilisateur: string, entree: { conversation: string; proposition: string; jeton: string }, genre: 'creation' | 'modification',
+): Promise<Result<Prise, ErreurCommande>> => {
+  const id = ConvId.safeParse(entree.conversation)
+  if (!id.success) return err(validation('conversation', 'id_invalide'))
+  let refus: ErreurCommande | undefined
+  let prise: Conversation | undefined
+  const r1 = await majConversation(deps, utilisateur, id.data, (c) => {
+    const p = trouver(c, entree.proposition)
+    if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
+    if ((p.modification !== null) !== (genre === 'modification')) return err(validation('proposition', 'proposition_incoherente'))
+    if (p.statut !== 'en_attente') return err(dejaFait(p))
+    if (Date.parse(p.expireLe) <= Date.parse(deps.horloge.maintenant())) {
+      refus = dejaFait({ ...p, statut: 'expiree' })
+      return ok(remplacer(c, { ...p, statut: 'expiree' }))
+    }
+    if (!egal(p.jeton, entree.jeton)) return err(validation('jeton', 'jeton_invalide'))
+    prise = remplacer(c, { ...p, statut: 'en_cours' })
+    return ok(prise)
+  })
+  if (!r1.ok) return r1
+  if (refus !== undefined || prise === undefined) return err(refus ?? validation('proposition', 'indisponible'))
+  const p = trouver(prise, entree.proposition)
+  return p === undefined ? err({ code: 'objet_introuvable', id: entree.proposition }) : ok({ conversation: prise, proposition: p, utilisateur, id: id.data })
+}
+
+/** Journal d'exploitation d'une confirmation : des faits, jamais un texte ni une valeur (RG-ASS, sécurité). */
+export const journaliserConfirmation = (deps: DepsChat, canal: 'bouton' | 'saisie', statut: string, etapes: number): void => {
+  try {
+    deps.diagnostic?.({ evenement: 'chat_confirmation', canal, statut, etapes })
+  } catch {
+    // Le diagnostic ne coupe jamais une confirmation.
+  }
+}
+
+/** Repère de la saisie : la conversation et sa proposition (RG-TRC-05). */
+export const repereSaisie = (conversation: string, proposition: string): RepereSaisie => `${conversation}.${proposition}`
+
+/**
+ * Confirme une proposition de création : **un des deux chemins qui écrivent** (avec `confirmerModification`). Jeton à usage unique (la
+ * proposition passe `en_cours` avant l'exécution, sous le verrou de conversation), expirant, vérifié à temps constant. Les commandes
+ * de création s'exécutent avec l'identité et le rôle de l'utilisateur ; le contrôle d'accès reste dans chacune. Les écritures portent
+ * la trace de l'assistant (RG-TRC-06).
  */
 export const confirmerProposition =
-  (deps: DepsChat, cas: CasCreation) =>
-  async (entree: { conversation: string; proposition: string; jeton: string }): Promise<Result<PropositionVue, ErreurCommande>> => {
+  (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasCreation) =>
+  async (entree: { conversation: string; proposition: string; jeton: string; canal?: 'bouton' | 'saisie' }): Promise<Result<PropositionVue, ErreurCommande>> => {
     const acces = autoriser(deps, 'confirmerProposition', entree.conversation)
     if (!acces.ok) return acces
-    const id = ConvId.safeParse(entree.conversation)
-    if (!id.success) return err(validation('conversation', 'id_invalide'))
     const utilisateur = acces.valeur.id
-    let refus: ErreurCommande | undefined
-    let prise: Conversation | undefined
-    const r1 = await majConversation(deps, utilisateur, id.data, (c) => {
-      const p = trouver(c, entree.proposition)
-      if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
-      if (p.statut !== 'en_attente') return err(dejaFait(p))
-      if (Date.parse(p.expireLe) <= Date.parse(deps.horloge.maintenant())) {
-        refus = dejaFait({ ...p, statut: 'expiree' })
-        return ok(remplacer(c, { ...p, statut: 'expiree' }))
-      }
-      if (!egal(p.jeton, entree.jeton)) return err(validation('jeton', 'jeton_invalide'))
-      prise = remplacer(c, { ...p, statut: 'en_cours' })
-      return ok(prise)
-    })
-    if (!r1.ok) return r1
-    if (refus !== undefined || prise === undefined) return err(refus ?? validation('proposition', 'indisponible'))
-    const p = trouver(prise, entree.proposition)
-    if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
-    if (p.collecte !== null) return confirmerCollecte(deps, utilisateur, id.data, prise, p)
-    const fait = await executer(deps, cas, utilisateur, prise, p)
+    const prise = await prendreProposition(deps, utilisateur, entree, 'creation')
+    if (!prise.ok) return prise
+    const { id, proposition: p } = prise.valeur
+    if (p.collecte !== null) return confirmerCollecte(deps, utilisateur, id, prise.valeur.conversation, p)
+    const fait = await executer(deps, casTraces, repereSaisie(id, p.id), utilisateur, prise.valeur.conversation, p)
     const avertissementsDe = (cle: string): { code: string }[] => (fait.avertissements.get(cle) ?? []).map((code) => ({ code }))
-    const r2 = await majConversation(deps, utilisateur, id.data, (c) => {
+    const r2 = await majConversation(deps, utilisateur, id, (c) => {
       const courante = trouver(c, p.id) ?? p
       const synthese = courante.synthese.map((s) => ({ ...s, avertissements: [...s.avertissements, ...avertissementsDe(s.cle)] }))
       return ok(remplacer(c, { ...courante, synthese, statut: fait.erreur === null ? 'executee' : 'echec', resultat: fait.resultat, erreur: fait.erreur }))
     })
     if (!r2.ok) return r2
     const finale = trouver(r2.valeur, p.id)
+    journaliserConfirmation(deps, entree.canal ?? 'bouton', fait.erreur === null ? 'executee' : 'echec', fait.resultat.length)
+    return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
+  }
+
+/**
+ * Confirme une modification (UX-E13-L1) : **le second chemin qui écrit**. `prendreProposition` (jeton à usage unique, `en_attente` → `en_cours`,
+ * expiration), relecture de l'objet et empreinte (`conflit_modification` : rien n'est écrit), `planifierSaisie`, puis chaque commande dans
+ * `ORDRE_COMMANDES` avec l'identité de l'utilisateur et la trace de la saisie (`<conversation>.<PRO-n>`). Bilan par étape ; arrêt au premier échec,
+ * sans retour arrière (le bilan dit ce qui est fait). `executee` seulement si toutes les étapes sont `appliquee` ou `inchangee`.
+ */
+export const confirmerModification =
+  (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasSaisie) =>
+  async (entree: { conversation: string; proposition: string; jeton: string; canal?: 'bouton' | 'saisie' }): Promise<Result<PropositionVue, ErreurCommande>> => {
+    const acces = autoriser(deps, 'confirmerModification', entree.conversation)
+    if (!acces.ok) return acces
+    const utilisateur = acces.valeur.id
+    const prise = await prendreProposition(deps, utilisateur, entree, 'modification')
+    if (!prise.ok) return prise
+    const { id, proposition: p } = prise.valeur
+    const m = p.modification
+    if (m === null) return err(validation('proposition', 'proposition_incoherente'))
+    let bilan: BilanEtape[] = []
+    let erreur: Proposition['erreur'] = null
+    const chargee = await chargerCible(deps, m.cible)
+    if (typeof chargee === 'string') erreur = { code: 'objet_introuvable' }
+    else if (empreinteObjet(chargee.objet) !== m.empreinte) erreur = { code: 'conflit_modification' }
+    else {
+      const etapes = planifierSaisie(chargee.cible, m.changements)
+      const fait = await executerEtapes(deps, casTraces, repereSaisie(id, p.id), chargee.objet.id, etapes)
+      bilan = fait.bilan
+      erreur = fait.erreur === null ? null : { code: fait.erreur.code, ...(fait.erreur.chemin === undefined ? {} : { chemin: fait.erreur.chemin }), ...(fait.erreur.detail === undefined ? {} : { detail: fait.erreur.detail }) }
+    }
+    const r2 = await majConversation(deps, utilisateur, id, (c) => {
+      const courante = trouver(c, p.id) ?? p
+      return ok(remplacer(c, { ...courante, statut: erreur === null ? 'executee' : 'echec', erreur, modification: courante.modification === null ? null : { ...courante.modification, bilan } }))
+    })
+    if (!r2.ok) return r2
+    const finale = trouver(r2.valeur, p.id)
+    journaliserConfirmation(deps, entree.canal ?? 'bouton', erreur === null ? 'executee' : 'echec', bilan.length)
     return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
   }
 
@@ -180,6 +261,7 @@ export const modifierProposition =
     if (courante.statut !== 'en_attente') return err(dejaFait(courante))
     if (!egal(courante.jeton, entree.jeton)) return err(validation('jeton', 'jeton_invalide'))
     if (courante.collecte !== null) return err(validation('proposition', 'collecte_non_modifiable'))
+    if (courante.modification !== null) return err(validation('proposition', 'modification_non_modifiable'))
     const objets: ObjetPropose[] = []
     for (const o of courante.objets) {
       let champs: Record<string, unknown> = { ...o.champs }

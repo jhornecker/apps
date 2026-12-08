@@ -1,7 +1,8 @@
-import { ObjetPropose, TypeObjet, type Conversation, type Proposition, type TYPES_OBJET } from '@cadre/domaine'
+import { ObjetPropose, TypeSaisie, type Conversation, type Proposition } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
-import { ACTION_CREATION, decrireType, ordreExecution, synthetiser, verifierProposition, type ErreurProposition } from './creation.ts'
+import { decrireModele, visibiliteModele } from './modele/decrire-modele.ts'
+import { ACTION_CREATION, ordreExecution, synthetiser, verifierProposition, type ErreurProposition } from './creation.ts'
 import { LIMITES_CHAT } from './limites.ts'
 import { apercuCollecte } from './collecte.ts'
 import type { DepsChat } from './deps.ts'
@@ -40,7 +41,7 @@ export const construireProposition = async (
   const synthese = await synthetiser(objets, v, { depot: c.deps.depot, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
   const proposition = {
     id: base.id, jeton: base.jeton, creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),
-    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], synthese, resultat: [], erreur: null, collecte: null,
+    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], synthese, resultat: [], erreur: null, collecte: null, modification: null,
   }
   return ordreExecution(objets) === undefined ? { erreur: { code: 'reference_circulaire' } } : { proposition }
 }
@@ -50,7 +51,7 @@ const EntreeObjet = ObjetPropose.partial({ liens: true, fichiers: true })
 /** `proposer_creation` : valide et enregistre une proposition dans la conversation ; n'écrit jamais dans le référentiel. */
 export const proposerCreation: OutilChat = {
   nom: 'proposer_creation',
-  description: "Propose la création d'un ou plusieurs objets (règle, enjeu, capacite, gap, application, initiative, adr, revue, nc). N'écrit RIEN : l'utilisateur voit une synthèse et confirme lui-même. À n'appeler que lorsque toutes les colonnes obligatoires sont connues (sinon pose une question avec poser_question). champs : texte, codes d'énumération et références ; jamais id ni statut. Plusieurs objets liés : cle o1, o2… et références #o1 dans les champs.",
+  description: "Propose la création d'un ou plusieurs objets (règle, enjeu, capacite, gap, application, initiative, decision (dont l'ADR : typeDecision adr), instance (revue, comité), nc). N'écrit RIEN : l'utilisateur voit une synthèse et confirme lui-même. À n'appeler que lorsque toutes les colonnes obligatoires sont connues (sinon pose une question avec poser_question). champs : texte, codes d'énumération et références ; jamais id ni statut. Plusieurs objets liés : cle o1, o2… et références #o1 dans les champs.",
   entree: z.strictObject({ objets: z.array(EntreeObjet).min(1).max(LIMITES_CHAT.propositionObjets) }),
   action: 'confirmerProposition',
   async executer(ctx, brut) {
@@ -86,16 +87,22 @@ export const poserQuestion: OutilChat = {
   },
 }
 
-/** `decrire_type` : les champs d'un type créable (nom, genre, obligatoire, valeurs permises). */
+/**
+ * `decrire_type` : le **seul chemin** par lequel le modèle découvre le modèle de données (`decrireModele`) : champs modifiables et de
+ * création d'un type, en libellés métier, avec codes permis, ambiguïtés connues et unités. Aucune donnée d'objet.
+ */
 export const decrireTypeOutil: OutilChat = {
   nom: 'decrire_type',
-  description: "Décrit les champs d'un type d'objet créable : nom, genre, obligatoire ou non, valeurs permises. À utiliser avant de proposer ou de poser une question.",
-  entree: z.strictObject({ type: TypeObjet }),
+  description: "Décrit un type d'objet (initiative, lot, application, decision, nc, capacite, regle, enjeu, gap, instance) : champs que l'on peut modifier ou renseigner à la création (nom, libellé, genre, obligatoire ou non), valeurs permises avec leurs libellés, unités et ambiguïtés à lever par une question. À utiliser avant de proposer ou de poser une question, en cas de doute sur un champ.",
+  entree: z.strictObject({ type: z.string().max(40) }),
   action: 'envoyerMessage',
-  async executer(_ctx, brut) {
-    const { type } = brut as { type: (typeof TYPES_OBJET)[number] }
-    if (ACTION_CREATION[type] === null) return { contenu: JSON.stringify({ ok: false, erreur: { code: 'type_non_creable' } }), erreur: true }
-    return { contenu: JSON.stringify({ ok: true, donnee: { type, champs: decrireType(type) } }), erreur: false }
+  async executer(ctx, brut) {
+    const { type } = brut as { type: string }
+    const lu = TypeSaisie.safeParse(type)
+    if (!lu.success) return erreur({ code: 'type_hors_saisie' })
+    const d = await decrireModele({ ...ctx.deps, visibilite: visibiliteModele(ctx.deps, ctx.utilisateur) }, { niveau: 'type', type: lu.data })
+    const description = d.types[0]
+    return description === undefined ? erreur({ code: 'type_hors_saisie' }) : { contenu: JSON.stringify({ ok: true, donnee: description }), erreur: false }
   },
 }
 

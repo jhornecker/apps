@@ -1,4 +1,4 @@
-import { ConvId, err, ok, type BlocChat, type FichierChat, type Instant, type Proposition, type Result, type ResumeConversation } from '@cadre/domaine'
+import { ConvId, err, ok, type BlocChat, type FichierChat, type Instant, type ModificationProposee, type Proposition, type Result, type ResumeConversation } from '@cadre/domaine'
 import { LIMITES_CHAT } from '../chat/limites.ts'
 import { tourEnCours } from '../commandes/chat.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -41,8 +41,15 @@ export type MessageVue =
   | { readonly role: 'utilisateur'; readonly date: Instant; readonly texte: string; readonly fichiers: readonly string[] }
   | { readonly role: 'assistant'; readonly date: Instant; readonly texte: string; readonly outils: readonly string[]; readonly blocs: readonly BlocChat[]; readonly coupee: boolean }
 
-/** `modifiable` : faux pour une collecte (le classeur fait foi ; on corrige le fichier et on le redépose). */
-export type PropositionVue = Omit<Proposition, 'jeton' | 'objets'> & { readonly jeton: string | null; readonly modifiable: boolean }
+/** Modification telle que le client la lit : sans l'empreinte ni les changements normalisés (ce que la confirmation rejoue reste au serveur). */
+export type ModificationVue = Omit<ModificationProposee, 'empreinte' | 'changements'>
+
+/** `modifiable` : faux pour une collecte (le classeur fait foi) ET pour une modification (« Corriger » passe par le chat). */
+export type PropositionVue = Omit<Proposition, 'jeton' | 'objets' | 'modification'> & {
+  readonly jeton: string | null
+  readonly modifiable: boolean
+  readonly modification: ModificationVue | null
+}
 
 export type ConversationVue = {
   readonly id: string
@@ -59,7 +66,8 @@ export type ConversationVue = {
 /** Proposition telle que le client l'affiche : sans les objets bruts ; le jeton n'est rendu que tant qu'elle peut être confirmée. */
 export const vueProposition = (p: Proposition): PropositionVue => ({
   id: p.id, creeLe: p.creeLe, expireLe: p.expireLe, statut: p.statut, fondeeSurDonnees: p.fondeeSurDonnees, synthese: p.synthese, resultat: p.resultat, erreur: p.erreur,
-  collecte: p.collecte, modifiable: p.collecte === null, jeton: p.statut === 'en_attente' ? p.jeton : null,
+  collecte: p.collecte, modifiable: p.collecte === null && p.modification === null, jeton: p.statut === 'en_attente' ? p.jeton : null,
+  modification: p.modification === null ? null : { cible: p.modification.cible, type: p.modification.type, titre: p.modification.titre, lignes: p.modification.lignes, alertes: p.modification.alertes, infos: p.modification.infos, bilan: p.modification.bilan },
 })
 
 export const lireConversation =

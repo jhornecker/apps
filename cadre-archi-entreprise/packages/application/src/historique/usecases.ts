@@ -1,4 +1,4 @@
-import { ACTIONS_BUDGET, changementsEntete, CHAMPS_BUDGET, CLES_BUDGET_INITIATIVE, err, ok, objetVisible, Objet, ObjetId as SchemaObjetId, type ChangementChamp, type ErreurMetier, type NoteModification, type ObjetId, type Result } from '@cadre/domaine'
+import { ACTIONS_BUDGET, changementsEntete, CHAMPS_BUDGET, CLES_BUDGET_INITIATIVE, err, ok, objetVisible, Objet, ObjetId as SchemaObjetId, type CanalSaisie, type ChangementChamp, type ErreurMetier, type NoteModification, type ObjetId, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { noteAction, validation } from '../commandes/commun.ts'
 import { budgetActif, extensionsActives, initiativeSansBudget, type DepsExtensions } from '../extensions.ts'
@@ -115,7 +115,8 @@ const EntreeHistorique = z.strictObject({ id: SchemaObjetId, limite: z.number().
  */
 export const lireHistoriqueObjet =
   (deps: { depot: DepotObjets } & DepsSecurite & DepsExtensions) =>
-  async (entree: { id: ObjetId; limite?: number | undefined }): Promise<Result<readonly EntreeHistoriqueObjet[], ErreurStockage | ErreurMetier>> => {
+  /** `canal: 'assistant'` : ne garder que les écritures de l'assistant (UX-E13-L1, F03) ; le filtre précède la limite. */
+  async (entree: { id: ObjetId; limite?: number | undefined; canal?: CanalSaisie | undefined }): Promise<Result<readonly EntreeHistoriqueObjet[], ErreurStockage | ErreurMetier>> => {
     const acces = autoriser(deps, 'lireHistoriqueObjet', entree.id)
     if (!acces.ok) return acces
     const lu = EntreeHistorique.safeParse({ id: entree.id, ...(entree.limite === undefined ? {} : { limite: entree.limite }) })
@@ -131,6 +132,7 @@ export const lireHistoriqueObjet =
       const visibles = budget ? changements : changements.filter((c) => !cles.includes(c.champ))
       // Extension inactive : une écriture qui n'a touché que des clés budget ne laisse aucune trace.
       if (!budget && visibles.length === 0 && !corpsModifie && changements.length > 0) continue
+      if (entree.canal !== undefined && t.note?.canal !== entree.canal) continue
       entrees.push({ instant: t.instant, auteur: t.auteur, horsApplication: t.horsApplication, note: budget || !noteBudget(t.note) ? t.note : null, changements: visibles, corpsModifie })
     }
     return ok(entrees.slice(0, lu.data.limite ?? 100))

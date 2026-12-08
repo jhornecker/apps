@@ -1,4 +1,5 @@
 import { inject, provide } from 'vue'
+import { fournirContextePage } from '~/composables/useContextePage'
 import { creerSessionChat, type SessionChat } from '~/utils/chat-session'
 
 const CLE = Symbol('chat')
@@ -18,7 +19,10 @@ const stockageSur = (): Storage | undefined => {
  */
 export const fournirChat = (): SessionChat => {
   const api = useApi()
+  const page = fournirContextePage()
   const session = creerSessionChat({
+    contexte: () => page.courant.value?.declaration.contexte ?? { page: 'autre' },
+    signaler: (objet) => { page.enregistre.value = { objet, n: page.enregistre.value.n + 1 } },
     lire: api.lire,
     ecrire: (chemin, methode, corps) => api.ecrire(chemin, methode, corps),
     flux: (chemin, corps, signal) => api.flux(chemin, corps, signal),

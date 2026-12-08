@@ -229,7 +229,7 @@ describe('Historique de la campagne (maquette 33)', () => {
   })
 
   it('une ligne de campagne nomme la campagne (« T1 »), pas la clé brute, et traduit son état (UX-E04-F11)', async () => {
-    const ligne = { instant: '2027-01-11T09:00:00.000Z', auteur: 'c.lemaire', horsApplication: false, objet: 'EXE-2027', typeObjet: 'exercice', champ: 'etat', cle: 't1', avant: 'cloturee', apres: 'en_cours', note: { action: 'rouvrirCampagne', motif: 'Oubli', snapshot: null } } as const
+    const ligne = { instant: '2027-01-11T09:00:00.000Z', auteur: 'c.lemaire', horsApplication: false, objet: 'EXE-2027', typeObjet: 'exercice', champ: 'etat', cle: 't1', avant: 'cloturee', apres: 'en_cours', note: { action: 'rouvrirCampagne', motif: 'Oubli', snapshot: null, canal: null, saisie: null } } as const
     installerApi({ historique: { ...HISTORIQUE_EXERCICE, lignes: [ligne], total: 1, depuisDernierSnapshot: 1, reperes: [] } })
     const w = await monterHistorique()
     const l = texte(w.get('[data-testid="ligne-historique"]'))

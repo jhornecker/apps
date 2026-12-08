@@ -50,10 +50,10 @@ export const contratDepotObjets = (nom: string, creer: FabriqueDepot): void => {
     })
 
     it('range la note d\'une écriture avec la version qu\'elle remplace ; sans note, note nulle', async () => {
-      await depot.ecrire(gap('Premier titre'), 'a.durand', { action: 'creerGap', motif: null, snapshot: null })
+      await depot.ecrire(gap('Premier titre'), 'a.durand', { action: 'creerGap', motif: null, snapshot: null, canal: null, saisie: null })
       expect(await depot.versions(gap().id)).toEqual([])
       horloge.avancer()
-      await depot.ecrire(gap('Second titre'), 'b.martin', { action: 'definirPriorite', motif: 'Réduction décidée', snapshot: 'CLI-2027-03' as never })
+      await depot.ecrire(gap('Second titre'), 'b.martin', { action: 'definirPriorite', motif: 'Réduction décidée', snapshot: 'CLI-2027-03' as never, canal: null, saisie: null })
       horloge.avancer()
       await depot.ecrire(gap('Troisième titre'), 'b.martin')
       const versions = await depot.versions(gap().id)
@@ -62,6 +62,17 @@ export const contratDepotObjets = (nom: string, creer: FabriqueDepot): void => {
       expect(versions[1]).toMatchObject({ auteur: 'b.martin', note: null })
       const ancienne = await depot.lireVersion(gap().id, versions[0]?.ref ?? '')
       expect(ancienne.ok && ancienne.valeur.titre).toBe('Premier titre')
+    })
+
+    it('une note avec canal et saisie se relit à l\'identique ; sans canal, canal nul (UX-E13, F03)', async () => {
+      await depot.ecrire(gap('Premier titre'), 'a.durand')
+      horloge.avancer()
+      await depot.ecrire(gap('Second titre'), 'a.durand', { action: 'definirPriorite', motif: null, snapshot: null, canal: 'assistant', saisie: 'CNV-0123456789ab.PRO-3' })
+      horloge.avancer()
+      await depot.ecrire(gap('Troisième titre'), 'a.durand', { action: 'modifierObjet', motif: null, snapshot: null, canal: null, saisie: null })
+      const versions = await depot.versions(gap().id)
+      expect(versions[0]?.note).toEqual({ action: 'definirPriorite', motif: null, snapshot: null, canal: 'assistant', saisie: 'CNV-0123456789ab.PRO-3' })
+      expect(versions[1]?.note).toEqual({ action: 'modifierObjet', motif: null, snapshot: null, canal: null, saisie: null })
     })
 
     it('chaque version a une référence unique, même à l\'instant identique', async () => {

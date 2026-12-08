@@ -1,0 +1,147 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import CarteModification from '~/components/chat/CarteModification.vue'
+import ResultatSaisie from '~/components/chat/ResultatSaisie.vue'
+import type { PropositionVueApi } from '~/utils/chat'
+
+/**
+ * Le fil de la conversation : messages, cartes (question, synthèse d'une création, modification proposée, résultat d'une saisie), attente et
+ * erreurs. `role="log"` annoncé poliment ; défile jusqu'au dernier ajout. Toute action passe par la session (`useChat`).
+ */
+const props = defineProps<{ nonConfigure: boolean }>()
+const emit = defineEmits<{ envoyer: [texte: string]; corriger: [] }>()
+const { t } = useI18n()
+const chat = useChat()
+const journal = ref<HTMLElement | null>(null)
+const SUGGESTIONS = ['adr', 'initiatives', 'time'] as const
+const propositionDe = (id: string): PropositionVueApi[] => chat.courante.value?.propositions.filter((p) => p.id === id) ?? []
+const dernier = computed(() => chat.messages.value.length - 1)
+
+const defiler = async (): Promise<void> => {
+  await nextTick()
+  const j = journal.value
+  if (j !== null) j.scrollTop = j.scrollHeight
+}
+watch([() => chat.messages.value.length, () => chat.outil.value, () => chat.enCours.value, chat.ouvert, chat.vue], defiler)
+defineExpose({ journal })
+</script>
+
+<template>
+  <div
+    ref="journal"
+    class="fil"
+    role="log"
+    :aria-label="t('chat.journal')"
+    aria-live="polite"
+    aria-relevant="additions"
+    :aria-busy="chat.enCours.value"
+  >
+    <Chargement v-if="chat.chargement.value" />
+    <EtatVide
+      v-else-if="chat.messages.value.length === 0 && !chat.enCours.value"
+      :titre="t('chat.vide_titre')"
+      :texte="t('chat.vide_texte')"
+    >
+      <template
+        v-if="!props.nonConfigure"
+        #action
+      >
+        <ul class="suggestions">
+          <li
+            v-for="s in SUGGESTIONS"
+            :key="s"
+          >
+            <button
+              type="button"
+              @click="emit('envoyer', t(`chat.suggestions.${s}`))"
+            >
+              {{ t(`chat.suggestions.${s}`) }}
+            </button>
+          </li>
+        </ul>
+      </template>
+    </EtatVide>
+    <template v-else>
+      <MessageChat
+        v-for="(m, i) in chat.messages.value"
+        :key="`${i}-${m.role}-${m.date}`"
+        :message="m"
+      >
+        <template
+          v-if="m.role === 'assistant' && m.blocs.length > 0"
+          #blocs
+        >
+          <template
+            v-for="(b, k) in m.blocs"
+            :key="k"
+          >
+            <CarteQuestion
+              v-if="b.type === 'question'"
+              :bloc="b"
+              :repondue="i < dernier"
+              :desactive="chat.enCours.value || props.nonConfigure"
+              @choisir="emit('envoyer', $event)"
+            />
+            <template v-else>
+              <template
+                v-for="p in propositionDe(b.proposition)"
+                :key="p.id"
+              >
+                <ResultatSaisie
+                  v-if="b.type === 'resultat'"
+                  :proposition="p"
+                />
+                <CarteModification
+                  v-else-if="p.modification !== null"
+                  :proposition="p"
+                  :occupe="chat.occupees.value.includes(p.id)"
+                  @confirmer="chat.confirmerModification(p.id, p.jeton ?? '')"
+                  @corriger="emit('corriger')"
+                />
+                <CarteSynthese
+                  v-else
+                  :proposition="p"
+                  :occupe="chat.occupees.value.includes(p.id)"
+                  @confirmer="chat.confirmer(p.id, p.jeton ?? '')"
+                  @annuler="chat.annulerProposition(p.id)"
+                  @modifier="chat.modifierProposition(p.id, p.jeton ?? '', $event)"
+                />
+              </template>
+            </template>
+          </template>
+        </template>
+      </MessageChat>
+      <p
+        v-if="chat.enCours.value"
+        class="attente"
+        role="status"
+      >
+        <span
+          class="rond"
+          aria-hidden="true"
+        />
+        {{ chat.outil.value === null ? t('chat.reflexion') : t('chat.outil_en_cours', { outil: t(`chat.outils.${chat.outil.value}`, chat.outil.value) }) }}
+      </p>
+    </template>
+    <p
+      v-if="chat.degrade.value"
+      class="degrade-message"
+      role="status"
+    >
+      {{ t('chat.degrade_message') }}
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.fil { flex: 1; min-height: 0; overflow-y: auto; padding: 0.9rem; display: grid; align-content: start; gap: 0.75rem; }
+.suggestions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.suggestions button { font: inherit; font-size: 0.875rem; padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); cursor: pointer; }
+.suggestions button:hover { border-color: var(--couleur-accent); color: var(--couleur-accent); }
+.attente { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
+.rond { width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 2px solid var(--bordure); border-top-color: var(--couleur-accent); animation: tour 0.9s linear infinite; }
+@keyframes tour { to { transform: rotate(360deg); } }
+.degrade-message { margin: 0; font-size: 0.875rem; color: var(--texte-secondaire); }
+@media (prefers-reduced-motion: reduce) { .rond { animation: none; } }
+</style>

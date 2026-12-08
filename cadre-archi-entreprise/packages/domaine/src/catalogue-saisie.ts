@@ -1,0 +1,163 @@
+import { z } from 'zod'
+import { LotIniId, ObjetId, type TypeObjet } from './id.ts'
+import { CHAMPS_CAPACITE, CHAMPS_MODIFIABLES } from './modifiable.ts'
+import { NatureValeur, schemaJsonDuType } from './objets/index.ts'
+import { PRIORITES } from './priorisation.ts'
+import { StatutBudget } from './budget.ts'
+import { STATUTS_LOT } from './lots.ts'
+
+/**
+ * Catalogue des champs que l'assistant saisit (UX-E13-L1, RG-MOD-01) : la **seule** description de ce que le chat peut modifier, par type.
+ * Donnée partagée par le chat, l'API et les fixtures du front. Les champs de `modifierObjet` sont dérivés de `CHAMPS_MODIFIABLES` et des
+ * schémas zod des types : aucune liste n'est recopiée.
+ */
+
+/** Types que l'assistant saisit en L1 (EPIC : objets concernés) ; `lot` = lot d'une initiative. Exercice, technologie, évaluation : hors périmètre. */
+export const TYPES_SAISIE = ['initiative', 'lot', 'application', 'decision', 'nc', 'capacite', 'regle', 'enjeu', 'gap', 'instance'] as const
+export const TypeSaisie = z.enum(TYPES_SAISIE)
+export type TypeSaisie = z.infer<typeof TypeSaisie>
+
+/** Un objet du référentiel ou un lot d'initiative (`INI-009-L1`). */
+export const CibleSaisie = z.union([ObjetId, LotIniId])
+export type CibleSaisie = z.infer<typeof CibleSaisie>
+
+/** Commandes existantes par lesquelles passe toute saisie de l'assistant : code = nom de l'action de la matrice et du use case. */
+export const COMMANDES_SAISIE = [
+  'modifierObjet', 'modifierRegle', 'mettreAJourApplication',
+  'definirPriorite', 'noterValeur',
+  'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget',
+  'changerStatut', 'modifierLot', 'changerStatutLot',
+] as const
+export const CommandeSaisie = z.enum(COMMANDES_SAISIE)
+export type CommandeSaisie = z.infer<typeof CommandeSaisie>
+
+/** Ordre d'application d'une consigne à plusieurs commandes (RG-MOD-09) : statut en dernier, budget avant le statut budget. */
+export const ORDRE_COMMANDES: readonly CommandeSaisie[] = [
+  'modifierObjet', 'modifierRegle', 'mettreAJourApplication', 'modifierLot', 'definirDemarrage', 'definirPriorite', 'noterValeur',
+  'definirSousEnveloppes', 'definirRunInitiative', 'definirStatutBudget', 'changerStatutLot', 'changerStatut',
+]
+
+/** Forme de la valeur attendue : décide de la normalisation et de l'affichage (`ValeurAffichee`). */
+export const GenreSaisie = z.enum([
+  'texte', 'texte_long', 'code', 'code_parametre', 'nombre', 'montant', 'trimestre', 'date', 'liste_textes',
+  'sous_enveloppes', 'run', 'note_valeur', 'note_taille', 'statut', 'reference',
+])
+export type GenreSaisie = z.infer<typeof GenreSaisie>
+
+/** Ambiguïtés connues (RG-MOD-05) : le code refuse la proposition tant qu'elles ne sont pas levées (`precision_requise`). */
+export const AMBIGUITES_SAISIE = [
+  'source_sous_enveloppe', // capex ou opex de projet : interne (régie) ou externe (forfait, centre de services) ?
+  'nature_sous_enveloppe', // capex ou opex ?
+  'ajout_ou_remplacement', // l'initiative a déjà des sous-enveloppes : ajouter cette ligne ou remplacer le chiffrage ?
+  'opex_projet_ou_run', // « opex » : sous-enveloppe opex du projet, ou run annuel après livraison ? (portée par les deux champs)
+] as const
+export const AmbiguiteSaisie = z.enum(AMBIGUITES_SAISIE)
+export type AmbiguiteSaisie = z.infer<typeof AmbiguiteSaisie>
+
+export const ChampSaisie = z.strictObject({
+  champ: z.string().regex(/^[a-z][A-Za-z]{1,40}$/),
+  commande: CommandeSaisie,
+  genre: GenreSaisie,
+  /** Codes permis d'un genre `code` ; `null` pour les autres genres. */
+  valeurs: z.array(z.string()).nullable(),
+  /** Liste paramétrable (`code_parametre`) : lue au paramétrage, jamais figée ici. */
+  parametre: z.enum(['portefeuilles', 'origines']).nullable(),
+  /** Extension qui fait exister le champ ; sans elle, le champ n'existe pas pour le modèle (« aucune trace »). */
+  extension: z.enum(['budget', 'capacite']).nullable(),
+  ambiguites: z.array(AmbiguiteSaisie),
+})
+export type ChampSaisie = z.infer<typeof ChampSaisie>
+
+// --- Construction ------------------------------------------------------------------------------------------------
+
+const champ = (c: Pick<ChampSaisie, 'champ' | 'commande' | 'genre'> & Partial<Omit<ChampSaisie, 'champ' | 'commande' | 'genre'>>): ChampSaisie => ({
+  valeurs: null, parametre: null, extension: null, ambiguites: [], ...c,
+})
+
+const TEXTES_LONGS: ReadonlySet<string> = new Set(['corps', 'critere', 'etatActuel', 'etatCible', 'timeJustification'])
+const LISTES_TEXTES: ReadonlySet<string> = new Set(['tags', 'membres', 'stack', 'applicabilite'])
+const CHAMPS_CAPACITE_SET: ReadonlySet<string> = new Set(CHAMPS_CAPACITE)
+
+type PropJson = { type?: string; enum?: string[]; pattern?: string; anyOf?: PropJson[]; items?: unknown }
+
+/** Propriété du schéma JSON sans son `null` (`anyOf: [x, null]`). */
+const sansNull = (p: PropJson): PropJson => (p.anyOf === undefined ? p : (p.anyOf.find((x) => x.type !== 'null') ?? p))
+
+/** Genre, valeurs et paramètre d'un champ de `modifierObjet`, lus dans le schéma zod du type (comme `decrireType`). */
+const depuisSchema = (type: TypeObjet, nom: string, commande: CommandeSaisie): ChampSaisie => {
+  const proprietes = (schemaJsonDuType(type) as { properties?: Record<string, PropJson> }).properties ?? {}
+  const p = sansNull(proprietes[nom] ?? {})
+  const extension = CHAMPS_CAPACITE_SET.has(nom) ? 'capacite' : null
+  if (TEXTES_LONGS.has(nom)) return champ({ champ: nom, commande, genre: 'texte_long', extension })
+  if (LISTES_TEXTES.has(nom) || p.type === 'array') return champ({ champ: nom, commande, genre: 'liste_textes', extension })
+  if (p.enum !== undefined) return champ({ champ: nom, commande, genre: 'code', valeurs: [...p.enum], extension })
+  if (p.type === 'integer' || p.type === 'number') return champ({ champ: nom, commande, genre: 'nombre', extension })
+  if (p.pattern === '^\\d{4}-T[1-4]$') return champ({ champ: nom, commande, genre: 'trimestre', extension })
+  if (p.pattern === '^\\d{4}-\\d{2}-\\d{2}$') return champ({ champ: nom, commande, genre: 'date', extension })
+  if (p.pattern === '^[a-z][a-z0-9_]{0,39}$' && (nom === 'portefeuille' || nom === 'origine')) {
+    return champ({ champ: nom, commande, genre: 'code_parametre', parametre: nom === 'portefeuille' ? 'portefeuilles' : 'origines', extension })
+  }
+  return champ({ champ: nom, commande, genre: 'texte', extension })
+}
+
+const COMMANDE_PAR_TYPE: Readonly<Record<Exclude<TypeSaisie, 'lot'>, CommandeSaisie>> = {
+  initiative: 'modifierObjet', decision: 'modifierObjet', gap: 'modifierObjet', enjeu: 'modifierObjet', capacite: 'modifierObjet', nc: 'modifierObjet', instance: 'modifierObjet',
+  regle: 'modifierRegle', application: 'mettreAJourApplication',
+}
+
+const statut = champ({ champ: 'statut', commande: 'changerStatut', genre: 'statut' })
+
+/** Champs dédiés de l'initiative : priorité, valeur, budget, démarrage, statut budget. */
+const CHAMPS_DEDIES_INITIATIVE: readonly ChampSaisie[] = [
+  champ({ champ: 'priorite', commande: 'definirPriorite', genre: 'code', valeurs: [...PRIORITES] }),
+  champ({ champ: 'valeurMetier', commande: 'noterValeur', genre: 'note_valeur' }),
+  champ({ champ: 'urgence', commande: 'noterValeur', genre: 'note_valeur' }),
+  champ({ champ: 'reductionRisque', commande: 'noterValeur', genre: 'note_valeur' }),
+  champ({ champ: 'effetLevier', commande: 'noterValeur', genre: 'note_valeur' }),
+  champ({ champ: 'taille', commande: 'noterValeur', genre: 'note_taille' }),
+  champ({ champ: 'natureValeur', commande: 'noterValeur', genre: 'code', valeurs: [...NatureValeur.options] }),
+  champ({ champ: 'valeurAttendue', commande: 'noterValeur', genre: 'texte_long' }),
+  champ({
+    champ: 'sousEnveloppes', commande: 'definirSousEnveloppes', genre: 'sous_enveloppes', extension: 'budget',
+    ambiguites: ['source_sous_enveloppe', 'nature_sous_enveloppe', 'ajout_ou_remplacement', 'opex_projet_ou_run'],
+  }),
+  champ({ champ: 'run', commande: 'definirRunInitiative', genre: 'run', extension: 'budget', ambiguites: ['opex_projet_ou_run'] }),
+  champ({ champ: 'demarrage', commande: 'definirDemarrage', genre: 'trimestre' }),
+  champ({ champ: 'statutBudget', commande: 'definirStatutBudget', genre: 'code', valeurs: [...StatutBudget.options], extension: 'budget' }),
+]
+
+const CHAMPS_LOT: readonly ChampSaisie[] = [
+  champ({ champ: 'titre', commande: 'modifierLot', genre: 'texte' }),
+  champ({ champ: 'livrables', commande: 'modifierLot', genre: 'texte_long' }),
+  champ({ champ: 'dureeTrimestres', commande: 'modifierLot', genre: 'nombre' }),
+  champ({ champ: 'demarrage', commande: 'modifierLot', genre: 'trimestre' }),
+  champ({ champ: 'equipe', commande: 'modifierLot', genre: 'texte' }),
+  champ({ champ: 'statut', commande: 'changerStatutLot', genre: 'code', valeurs: [...STATUTS_LOT] }),
+]
+
+const champsObjet = (type: Exclude<TypeSaisie, 'lot'>): readonly ChampSaisie[] => {
+  const commande = COMMANDE_PAR_TYPE[type]
+  // `valeur` de l'initiative est routée par `noterValeur` (champs dédiés) : elle n'est pas saisissable telle quelle.
+  const noms = CHAMPS_MODIFIABLES[type].filter((n) => !(type === 'initiative' && n === 'valeur'))
+  const tires = noms.map((n) => depuisSchema(type, n, commande))
+  // `taille` de l'extension Capacité (modifierObjet) et `taille` de la valeur (noterValeur) ne coexistent pas : le champ de valeur l'emporte.
+  const dedies = type === 'initiative' ? CHAMPS_DEDIES_INITIATIVE : []
+  const noms_dedies = new Set(dedies.map((c) => c.champ))
+  return [...tires.filter((c) => !noms_dedies.has(c.champ)), ...dedies, statut]
+}
+
+/** La seule description des champs que l'assistant peut saisir, par type. */
+export const CATALOGUE_SAISIE: Readonly<Record<TypeSaisie, readonly ChampSaisie[]>> = {
+  initiative: champsObjet('initiative'),
+  lot: CHAMPS_LOT,
+  application: champsObjet('application'),
+  decision: champsObjet('decision'),
+  nc: champsObjet('nc'),
+  capacite: champsObjet('capacite'),
+  regle: champsObjet('regle'),
+  enjeu: champsObjet('enjeu'),
+  gap: champsObjet('gap'),
+  instance: champsObjet('instance'),
+}
+
+export const champSaisie = (type: TypeSaisie, nom: string): ChampSaisie | undefined => CATALOGUE_SAISIE[type].find((c) => c.champ === nom)

@@ -249,7 +249,8 @@ export const apercu: PropositionVueApi = {
     }
   },
   "modifiable": false,
-  "jeton": "000000000000000000000000000000000000000000000001"
+  "jeton": "000000000000000000000000000000000000000000000001",
+  "modification": null
 }
 
 export const appliquee: PropositionVueApi = {
@@ -509,5 +510,6 @@ export const appliquee: PropositionVueApi = {
     }
   },
   "modifiable": false,
-  "jeton": null
+  "jeton": null,
+  "modification": null
 }

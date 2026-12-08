@@ -5,7 +5,51 @@
 
 export type BlocQuestion = { type: 'question'; question: string; choix: readonly string[] }
 export type BlocProposition = { type: 'proposition'; proposition: string }
-export type BlocChat = BlocQuestion | BlocProposition
+/** Résultat d'une saisie confirmée (« C'est enregistré … ») : posé par le serveur, jamais par le modèle (UX-E13-L1). */
+export type BlocResultat = { type: 'resultat'; proposition: string }
+export type BlocChat = BlocQuestion | BlocProposition | BlocResultat
+
+/**
+ * Contexte de la page envoyé avec un message (UX-E13-L1, F01) : miroir de `ContextePageEntree`. Le serveur le revalide ; rien d'autre n'est
+ * envoyé (aucun texte libre de la page).
+ */
+export type ContextePageApi =
+  | { page: 'fiche'; objet: string; onglet?: string }
+  | { page: 'liste'; type: string; statut?: string; filtres?: Record<string, string> }
+  | { page: 'campagne'; campagne: string }
+  | { page: 'autre' }
+
+/** Valeur montrée sur une carte de modification : typée, mise en forme par le front (Intl, i18n), jamais un libellé du serveur. */
+export type ValeurAfficheeApi =
+  | { genre: 'vide' }
+  | { genre: 'texte'; texte: string }
+  | { genre: 'texte_long'; extrait: string; longueur: number }
+  | { genre: 'code'; code: string }
+  | { genre: 'codes'; codes: readonly string[] }
+  | { genre: 'nombre'; nombre: number }
+  | { genre: 'montant'; euros: number }
+  | { genre: 'trimestre'; trimestre: string }
+  | { genre: 'date'; date: string }
+  | { genre: 'liste'; elements: readonly string[] }
+  | { genre: 'sous_enveloppes'; lignes: readonly { montant: number; nature: 'capex' | 'opex'; source: 'interne' | 'externe'; libelle: string | null }[]; total: number }
+  | { genre: 'run'; annuel: number; nature: 'licences' | 'tma' | 'hebergement' | 'autre'; debut: 'livraison' | 'demarrage' }
+  | { genre: 'reference'; id: string; titre: string | null }
+
+/** Une ligne « avant → après » ; `derive` : ligne calculée par le serveur (ex. coût total demandé), pas demandée. */
+export type LigneSaisieApi = { champ: string; avant: ValeurAfficheeApi; apres: ValeurAfficheeApi; derive: boolean }
+/** Alerte ou information de la carte : code neutre et paramètres ; le texte est dans `locales/fr` (`chat.modification.signal.<code>`). */
+export type SignalSaisieApi = { code: string; parametres: Readonly<Record<string, string | number>> }
+export type BilanEtapeApi = { commande: string; statut: 'appliquee' | 'inchangee' | 'echec' | 'non_tentee'; erreur: { code: string; chemin?: string; detail?: string } | null }
+/** Modification proposée telle que le front la lit (sans l'empreinte ni les changements normalisés, qui restent au serveur). */
+export type ModificationVueApi = {
+  cible: string
+  type: string
+  titre: string
+  lignes: readonly LigneSaisieApi[]
+  alertes: readonly SignalSaisieApi[]
+  infos: readonly SignalSaisieApi[]
+  bilan: readonly BilanEtapeApi[]
+}
 
 export type MessageVueApi =
   | { role: 'utilisateur'; date: string; texte: string; fichiers: readonly string[] }
@@ -37,6 +81,8 @@ export type PropositionVueApi = {
   modifiable: boolean
   /** Collecte en masse (UX-E11) : classeur déposé et lignes par issue ; nulle pour une création proposée. */
   collecte: { fichier: string; comptes: { cree: number; mis_a_jour: number; inchange: number; erreur: number } } | null
+  /** Modification d'un objet existant par consigne (UX-E13-L1) ; nulle pour une création et une collecte. Jamais modifiable à la main : « Corriger » passe par le chat. */
+  modification: ModificationVueApi | null
 }
 
 export type ConversationVueApi = {
@@ -59,6 +105,7 @@ export type EvenementFlux =
   | { type: 'texte'; fragment: string }
   | { type: 'question'; question: string; choix: readonly string[] }
   | { type: 'proposition'; proposition: string }
+  | { type: 'resultat'; proposition: string }
   | { type: 'fin'; degrade: boolean }
   | { type: 'erreur'; code: string }
 
@@ -79,6 +126,8 @@ export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
       return estChaine(e['question']) && Array.isArray(e['choix']) ? { type: 'question', question: e['question'], choix: e['choix'].filter(estChaine) } : undefined
     case 'proposition':
       return estChaine(e['proposition']) ? { type: 'proposition', proposition: e['proposition'] } : undefined
+    case 'resultat':
+      return estChaine(e['proposition']) ? { type: 'resultat', proposition: e['proposition'] } : undefined
     case 'fin':
       return { type: 'fin', degrade: e['degrade'] === true }
     case 'erreur':

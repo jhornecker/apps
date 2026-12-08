@@ -37,7 +37,7 @@ describe('note d’écriture posée par les use cases', () => {
     // la dernière écriture est la note de la version qu'elle remplace : la suivante la rendra
     m.horloge.avancer()
     await definirParametresPortefeuilleExercice(avec(m))({ id: EXE, portefeuille: 'data', enveloppe: 500_000 })
-    expect((await m.depot.versions(EXE)).at(-1)?.note).toEqual({ action: 'definirParametresPortefeuilleExercice', motif: null, snapshot: null })
+    expect((await m.depot.versions(EXE)).at(-1)?.note).toEqual({ action: 'definirParametresPortefeuilleExercice', motif: null, snapshot: null, canal: null, saisie: null })
   })
 
   it('les autres commandes écrivent sans note ; restaurerVersion pose la sienne', async () => {
@@ -50,7 +50,7 @@ describe('note d’écriture posée par les use cases', () => {
     const ref = (await m.depot.versions(INI))[0]?.ref ?? ''
     m.horloge.avancer()
     await restaurerVersion(avec(m))({ id: INI as ObjetId, ref })
-    expect((await m.depot.versions(INI)).at(-1)?.note).toEqual({ action: 'restaurerVersion', motif: null, snapshot: null })
+    expect((await m.depot.versions(INI)).at(-1)?.note).toEqual({ action: 'restaurerVersion', motif: null, snapshot: null, canal: null, saisie: null })
   })
 })
 

@@ -262,8 +262,12 @@ export const PERMISSIONS = {
   deposerFichierChat: SAUF_LECTEUR,
   // Création par conversation (F03) : le modèle propose, l'humain confirme ; les commandes de création appliquent leurs propres rôles
   confirmerProposition: ARCHITECTE_PORTEUR,
-  annulerProposition: ARCHITECTE_PORTEUR,
+  // Annuler n'écrit que dans la conversation de l'utilisateur (UX-E13-L1)
+  annulerProposition: TOUS,
   modifierProposition: ARCHITECTE_PORTEUR,
+  // Modification d'un objet par consigne (UX-E13-L1) : l'union des rôles des commandes de `COMMANDES_SAISIE` (test d'égalité) ; chaque commande contrôle ensuite le sien
+  proposerModification: SAUF_LECTEUR,
+  confirmerModification: SAUF_LECTEUR,
   // Collecte en masse par l'assistant (UX-E11-F01) : aperçu et application d'un classeur, architecte seulement
   importerCollecte: ARCHITECTE,
   // Notifications : réglages et envoi à l'architecte ; le choix personnel est ouvert à tout rôle reconnu
