@@ -33,6 +33,8 @@ services:
     environment:
       CADRE_REFERENTIEL: /data/referentiel
       CADRE_PREPARATION: /data/preparation
+      # Index SQLite : dérivé et reconstruit à chaque démarrage, donc dans /tmp (seul dossier inscriptible du conteneur en lecture seule).
+      CADRE_INDEX: /tmp/index.db
       CADRE_OIDC_ISSUER: ${CADRE_OIDC_ISSUER:?à renseigner dans .env}
       CADRE_OIDC_AUDIENCE: ${CADRE_OIDC_AUDIENCE:?à renseigner dans .env}
       CADRE_OIDC_CLAIM_GROUPES: ${CADRE_OIDC_CLAIM_GROUPES:-groups}

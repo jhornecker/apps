@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { posterJson, DELAI_DEFAUT_MS, type Fetch } from './http.ts'
 import { MAX_JETONS_DEFAUT } from './anthropic.ts'
 import { delimiter, type Prompt } from './prompts.ts'
+import { Reflexion } from './reflexion.ts'
 
 const Reponse = z.object({
   model: z.string().optional(),
@@ -42,23 +43,26 @@ export const messagesAnthropic = (demande: DemandeTour): { role: 'user' | 'assis
 /** Conversation avec Anthropic : `POST <url>/v1/messages` avec `tools`. Un tour = un appel ; l'enchaînement est celui de l'orchestrateur. */
 export class ConversationAnthropic implements AssistantConversationnel {
   readonly actif = true
-  constructor(private readonly o: OptionsConversationAnthropic) {}
+  private readonly reflexion: Reflexion
+  constructor(private readonly o: OptionsConversationAnthropic) {
+    this.reflexion = new Reflexion(o.sansReflexion === true)
+  }
 
   async tourner(demande: DemandeTour): Promise<Result<TourModele, ErreurAssistant>> {
-    const r = await posterJson(
+    const r = await this.reflexion.appeler(this.o.modele, (thinking) => posterJson(
       this.o.fetch,
       `${this.o.url.replace(/\/+$/, '')}/v1/messages`,
       { 'x-api-key': this.o.cle, 'anthropic-version': '2023-06-01' },
       {
         model: this.o.modele,
         max_tokens: this.o.maxJetons ?? MAX_JETONS_DEFAUT,
-        ...(this.o.sansReflexion === true ? { thinking: { type: 'disabled' } } : {}),
+        ...thinking,
         system: this.o.prompt.texte,
         ...(demande.outils.length === 0 ? {} : { tools: demande.outils.map((t) => ({ name: t.nom, description: t.description, input_schema: t.schemaEntree })) }),
         messages: messagesAnthropic(demande),
       },
       this.o.delaiMs ?? DELAI_DEFAUT_MS,
-    )
+    ))
     if (!r.ok) return r
     const lu = Reponse.safeParse(r.valeur)
     if (!lu.success) return err({ code: 'assistant_erreur', raison: 'reponse_illisible' })

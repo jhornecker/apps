@@ -270,4 +270,25 @@ describe('réflexion du modèle', () => {
     await (await creerAssistant(new ConfigurationMemoire({ ...base, CADRE_ASSISTANT_REFLEXION: 'desactivee' }), { fetch: b.f })).completer(DEMANDE)
     expect(b.appels[0]?.corps['thinking']).toEqual({ type: 'disabled' })
   })
+
+  it('modèle qui refuse `disabled` : un seul réessai avec `between_tools`, retenu pour les appels suivants ; un autre refus n\'est pas rejoué', async () => {
+    const appels: Appel[] = []
+    const refus = { error: { type: 'invalid_request_error', message: 'To turn thinking off on this model, send "thinking": {"type": "between_tools"} instead.' } }
+    const f: Fetch = async (url, init) => {
+      const corps = JSON.parse(init.body) as Appel['corps']
+      appels.push({ url, headers: init.headers, corps })
+      const refuse = (corps['thinking'] as { type?: string } | undefined)?.type === 'disabled'
+      return { status: refuse ? 400 : 200, ok: !refuse, json: async () => (refuse ? refus : ANTHROPIC_OK) }
+    }
+    const a = await creerAssistant(new ConfigurationMemoire({ CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'm', CADRE_ASSISTANT_REFLEXION: 'desactivee' }), { fetch: f })
+    expect((await a.completer(DEMANDE)).ok).toBe(true)
+    expect(appels.map((x) => (x.corps['thinking'] as { type: string }).type)).toEqual(['disabled', 'between_tools'])
+    expect((await a.completer(DEMANDE)).ok).toBe(true)
+    expect(appels).toHaveLength(3)
+    expect((appels[2]?.corps['thinking'] as { type: string }).type).toBe('between_tools')
+    const autre = simule({ status: 400, corps: { error: { type: 'invalid_request_error', message: 'max_tokens trop grand' } } })
+    const c = await creerAssistant(new ConfigurationMemoire({ CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'm', CADRE_ASSISTANT_REFLEXION: 'desactivee' }), { fetch: autre.f })
+    expect((await c.completer(DEMANDE)).ok).toBe(false)
+    expect(autre.appels).toHaveLength(1)
+  })
 })
