@@ -19,9 +19,13 @@ export type OutilsChat = {
   pause?: (ms: number) => Promise<void>
 }
 
+/** Relecture d'une application en cours : toutes les 2 s, au plus 30 minutes (la durée de validité d'une proposition). */
+const INTERVALLE_MASSE_MS = 2000
+const PASSAGES_MASSE_MAX = 900
+
 const CODES_CONNUS = new Set([
   'plafond_atteint', 'connexion_perdue', 'erreur_interne', 'tour_en_cours', 'trop_de_messages', 'trop_de_conversations', 'vide', 'trop_long', 'non_autorise', 'non_authentifie',
-  'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai', 'conflit_modification', 'correspondance_invalide', 'creation_non_modifiable',
+  'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai', 'conflit_modification', 'correspondance_invalide', 'creation_non_modifiable', 'masse_interrompue', 'segment_incertain',
 ])
 
 /** Clé de traduction d'un code d'erreur du serveur ou du flux (`assistant_erreur_http_401` devient `assistant_erreur`). */
@@ -100,8 +104,23 @@ export const creerSessionChat = (outils: OutilsChat) => {
     if (p.modification !== null) return p.statut === 'executee' || (p.statut === 'echec' && p.modification.bilan.some((b) => b.statut === 'appliquee')) ? [p.modification.cible] : []
     return p.creation !== null ? p.resultat.map((r) => r.id) : []
   }
+  /**
+   * Une mise à jour en masse signale la liste à chaque paquet traité (`traitees`) et à la fin : la liste ouverte se relit sur place, quel que soit l'objet
+   * signalé (un seul suffit). Rien tant qu'aucune ligne n'est traitée.
+   */
+  const signalMasse = (p: PropositionVueApi): { cle: string; objet: string } | null => {
+    const m = p.masse
+    if (m === null || (m.traitees === 0 && p.statut !== 'executee')) return null
+    const objet = m.lignes.find((l) => l.bilan?.statut === 'appliquee')?.cible ?? m.lignes[0]?.cible
+    return objet === undefined ? null : { cle: `${p.id}:${p.statut}:${m.traitees}`, objet }
+  }
   const suivreEnregistrements = (signaler: boolean): void => {
     for (const p of courante.value?.propositions ?? []) {
+      const masse = signalMasse(p)
+      if (masse !== null && !signalees.has(masse.cle)) {
+        signalees.add(masse.cle)
+        if (signaler) outils.signaler?.(masse.objet)
+      }
       const objets = objetsEcrits(p)
       if (objets.length === 0 || signalees.has(p.id)) continue
       signalees.add(p.id)
@@ -118,6 +137,24 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
+  /** Une proposition en cours de traitement côté client (confirmation, annulation, enregistrement), pour désactiver ses boutons. */
+  const occupees = ref<readonly string[]>([])
+  /** Une mise à jour en masse tourne côté serveur : la conversation est relue toutes les 2 s tant que sa proposition est `en_cours` (progression, bilan). */
+  const masseEnCours = (): boolean => courante.value?.propositions.some((p) => p.masse !== null && p.statut === 'en_cours') ?? false
+  let suivi = false
+  const suivreMasse = async (jusquA: () => boolean = () => false): Promise<void> => {
+    if (suivi) return
+    suivi = true
+    try {
+      for (let i = 0; i < PASSAGES_MASSE_MAX && (masseEnCours() || jusquA()); i++) {
+        await pause(INTERVALLE_MASSE_MS)
+        await recharger()
+      }
+    } finally {
+      suivi = false
+    }
+  }
+
   const choisir = async (id: string): Promise<void> => {
     chargement.value = true
     erreur.value = null
@@ -127,6 +164,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
       courante.value = await outils.lire<ConversationVueApi>(`chat/conversations/${id}`)
       suivreEnregistrements(false)
       vue.value = 'conversation'
+      if (masseEnCours()) void suivreMasse()
     } catch {
       courante.value = null
       erreur.value = 'objet_introuvable'
@@ -265,12 +303,11 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
-  /** Une proposition en cours de traitement côté client (confirmation, annulation, enregistrement), pour désactiver ses boutons. */
-  const occupees = ref<readonly string[]>([])
-  const agirSurProposition = async (id: string, commande: string, corps: Record<string, unknown>): Promise<boolean> => {
+  const agirSurProposition = async (id: string, commande: string, corps: Record<string, unknown>, suivre = false): Promise<boolean> => {
     if (courante.value === null || occupees.value.includes(id)) return false
     erreur.value = null
     occupees.value = [...occupees.value, id]
+    if (suivre) void suivreMasse(() => occupees.value.includes(id))
     try {
       await outils.ecrire(`commandes/${commande}`, 'POST', { conversation: courante.value.id, proposition: id, ...corps })
       return true
@@ -285,6 +322,10 @@ export const creerSessionChat = (outils: OutilsChat) => {
   const confirmer = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerProposition', { jeton })
   /** « Oui, enregistrer » d'une modification : même jeton, même route que le « oui » tapé (le serveur reconnaît le mot ; le front ne l'interprète pas). */
   const confirmerModification = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerModification', { jeton })
+  /** « Oui, appliquer les n lignes » : même jeton que le « oui » tapé ; le serveur applique par paquets, la session relit la progression. */
+  const confirmerMasse = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerMasse', { jeton }, true)
+  /** « Reprendre » une application interrompue : le serveur rejoue les lignes non tentées (les mêmes lignes, les mêmes valeurs). */
+  const reprendreMasse = (id: string): Promise<boolean> => agirSurProposition(id, 'reprendreMasse', {}, true)
   const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, 'annulerProposition', {})
 
   const ouvrir = async (): Promise<void> => {
@@ -331,7 +372,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   return {
     etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, degrade, chargement,
-    deposant, deposer, occupees, confirmer, confirmerModification, annulerProposition,
+    deposant, deposer, occupees, confirmer, confirmerModification, confirmerMasse, reprendreMasse, annulerProposition,
     brouillon, preparee, demandeFocus, preparer, initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, repondre, annuler, recharger, reprendre, listerConversations,
   }
 }
