@@ -1,4 +1,4 @@
-import { CampagneId, CibleSaisie, ExerciceId, IniId, LotIniId, ObjetId, TypeObjet, type ContextePage, type MessageChat } from '@cadre/domaine'
+import { CampagneId, CibleSaisie, ExerciceId, IniId, LotIniId, Objet, ObjetId, TypeObjet, type ContextePage, type MessageChat } from '@cadre/domaine'
 import { z } from 'zod'
 import { budgetActif, type DepsExtensions } from '../extensions.ts'
 import { COLONNES_LISTE } from '../requetes/lister.ts'
@@ -38,6 +38,12 @@ const fiche = async (cas: Pick<CasOutils, 'lireFiche'>, objet: string, onglet: s
   return { page: 'fiche', objet: id.data, type: lue.valeur.objet.type, titre: lue.valeur.objet.titre.slice(0, 500), statut: lue.valeur.objet.statut.slice(0, 40), onglet: nomOnglet }
 }
 
+/** Statuts du schéma de chaque type d'objet (source unique : le schéma de l'objet). */
+const statutsDuType = (type: TypeObjet): readonly string[] => {
+  const forme = Objet.options.find((o) => o.shape.type.value === type)?.shape.statut as { options?: readonly string[] } | undefined
+  return forme?.options ?? []
+}
+
 /** Liste : les filtres hors des colonnes du type sont retirés et nommés dans `ignores` ; le nombre est celui que l'écran affiche. */
 const liste = async (cas: Pick<CasOutils, 'listerObjets'>, entree: Extract<ContextePageEntree, { page: 'liste' }>): Promise<ContextePage> => {
   const colonnes: readonly string[] = COLONNES_LISTE[entree.type]
@@ -47,9 +53,12 @@ const liste = async (cas: Pick<CasOutils, 'listerObjets'>, entree: Extract<Conte
     if (colonnes.includes(cle)) filtres[cle] = valeur
     else if (ignores.length < 10) ignores.push(cle)
   }
-  const lue = await cas.listerObjets({ type: entree.type, ...(entree.statut === undefined ? {} : { statut: entree.statut }), filtres })
+  // Un statut hors de ceux du type n'est ni recopié ni appliqué : il est nommé dans `ignores`.
+  const statut = entree.statut !== undefined && statutsDuType(entree.type).includes(entree.statut) ? entree.statut : null
+  if (entree.statut !== undefined && statut === null && ignores.length < 10) ignores.push('statut')
+  const lue = await cas.listerObjets({ type: entree.type, ...(statut === null ? {} : { statut }), filtres })
   if (!lue.ok) return { page: 'ignore' }
-  return { page: 'liste', type: entree.type, statut: entree.statut ?? null, filtres, nombre: lue.valeur.length, ignores }
+  return { page: 'liste', type: entree.type, statut, filtres, nombre: lue.valeur.length, ignores }
 }
 
 /** Campagne : `CampagneId` parsé, extension Budget active, exercice existant (lu avec l'identité) ; sinon `ignore`. */
@@ -86,13 +95,16 @@ export const revaliderContexte = async (
   }
 }
 
+/** Une valeur sur une seule ligne : retours à la ligne et espaces multiples ramenés à un espace (une donnée ne fabrique pas de ligne de consigne). */
+const uneLigne = (v: string): string => v.replace(/\s+/g, ' ').trim()
+
 /** Lignes de données décrivant la page, pour le bloc `page` du tour : valeurs revalidées, délimitées par l'appelant (un titre est une donnée). */
 export const blocPage = (page: ContextePage | null): string | null => {
   if (page === null || page.page === 'ignore') return null
   switch (page.page) {
-    case 'fiche': return [`page : fiche`, `objet : ${page.objet}`, `type : ${page.type}`, `titre : ${page.titre}`, `statut : ${page.statut}`, ...(page.onglet === null ? [] : [`onglet : ${page.onglet}`])].join('\n')
-    case 'liste': return [`page : liste`, `type : ${page.type}`, `statut : ${page.statut ?? 'tous'}`, `affichees : ${String(page.nombre)}`, ...Object.entries(page.filtres).map(([c, v]) => `filtre ${c} : ${v}`), ...(page.ignores.length === 0 ? [] : [`filtres non reconnus : ${page.ignores.join(', ')}`])].join('\n')
-    case 'campagne': return [`page : campagne`, `campagne : ${page.campagne}`].join('\n')
+    case 'fiche': return [`page : fiche`, `objet : ${uneLigne(page.objet)}`, `type : ${page.type}`, `titre : ${uneLigne(page.titre)}`, `statut : ${uneLigne(page.statut)}`, ...(page.onglet === null ? [] : [`onglet : ${uneLigne(page.onglet)}`])].join('\n')
+    case 'liste': return [`page : liste`, `type : ${page.type}`, `statut : ${page.statut === null ? 'tous' : uneLigne(page.statut)}`, `affichees : ${String(page.nombre)}`, ...Object.entries(page.filtres).map(([c, v]) => `filtre ${uneLigne(c)} : ${uneLigne(v)}`), ...(page.ignores.length === 0 ? [] : [`filtres non reconnus : ${page.ignores.map(uneLigne).join(', ')}`])].join('\n')
+    case 'campagne': return [`page : campagne`, `campagne : ${uneLigne(page.campagne)}`].join('\n')
     case 'autre': return 'page : autre (aucun objet ouvert)'
   }
 }
