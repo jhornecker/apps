@@ -125,7 +125,7 @@ export const pageLignesMasse = (m: Pick<MasseProposee, 'lignes'>, page: number, 
 
 export const vueMasse = (m: MasseProposee, statut: Proposition['statut'], reprenable: boolean): MasseVue => {
   const { lignes, pages } = pageLignesMasse(m, 1)
-  return { origine: m.origine, comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, arretDemande: m.arretDemande, gestes: { arreter: statut === 'en_cours' && !m.arretDemande, reprendre: reprenable }, lignes, pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
+  return { origine: m.origine, comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, arretDemande: m.arretDemande, gestes: { arreter: statut === 'en_cours' && !m.arretDemande && !reprenable, reprendre: reprenable }, lignes, pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
 }
 
 /**

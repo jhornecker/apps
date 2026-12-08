@@ -166,12 +166,12 @@ describe('gestes.reprendre : servi par la vue, même décision que reprendreMass
     return { e, r }
   }
 
-  it('en cours : faux à 4 min 59 s sans progrès, vrai à 5 min, et la reprise est acceptée exactement quand le geste est servi', async () => {
+  it('en cours : faux à 4 min 59 s sans progrès, vrai à 5 min, et la reprise est acceptée exactement quand le geste est servi ; « Arrêter » n\'est plus servi sur une orpheline', async () => {
     const juste = await orphelineDe(MASSE_SANS_PROGRES_MIN * 60 - 1)
     expect(await geste(juste.e, juste.r.id)).toEqual({ arreter: true, reprendre: false })
     expect(await accord(juste.e, juste.r.id)).toBe(false)
     const auDelai = await orphelineDe(MASSE_SANS_PROGRES_MIN * 60)
-    expect(await geste(auDelai.e, auDelai.r.id)).toEqual({ arreter: true, reprendre: true })
+    expect(await geste(auDelai.e, auDelai.r.id)).toEqual({ arreter: false, reprendre: true })
     expect(await accord(auDelai.e, auDelai.r.id)).toBe(true)
   })
 

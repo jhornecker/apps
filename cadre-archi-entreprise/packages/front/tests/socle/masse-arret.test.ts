@@ -251,8 +251,10 @@ describe('point 6 : « Reprendre » si et seulement si `gestes.reprendre` (servi
     }
   })
 
-  it('application orpheline : état « Application… », message dit, « Reprendre » émet', async () => {
+  it('application orpheline : état « Application… », message dit, « Reprendre » émet, pas d\'« Arrêter »', async () => {
     const w = carte(f.orpheline)
+    expect(f.orpheline.masse?.gestes).toEqual({ arreter: false, reprendre: true })
+    expect(bouton(w, 'Arrêter')).toBeUndefined()
     expect(w.find('.etat').text()).toBe('Application…')
     expect(w.find('.orpheline').text()).toContain('ne progresse plus depuis plusieurs minutes')
     await bouton(w, 'Reprendre')?.trigger('click')

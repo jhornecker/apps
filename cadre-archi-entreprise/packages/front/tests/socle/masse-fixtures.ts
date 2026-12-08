@@ -16282,7 +16282,7 @@ export const orpheline: PropositionVueApi = {
     "bilan": null,
     "arretDemande": false,
     "gestes": {
-      "arreter": true,
+      "arreter": false,
       "reprendre": true
     },
     "lignes": [
