@@ -534,6 +534,10 @@ export const ComptesSource = z.strictObject({
   nonModifiables: z.number().int().min(0),
   inchangees: z.number().int().min(0),
   sansCorrespondance: z.number().int().min(0),
+  /** Lignes que l'utilisateur a choisi d'ignorer (réponse « ignorer la ligne », ou décision `ignorer` d'un fichier redéposé) : comptées à part, jamais « sans objet dans Cadre ». */
+  ignorees: z.number().int().min(0).default(0),
+  /** Lignes du fichier d'arbitrage (à arbitrer **et** sans correspondance) : le nombre que dit « Télécharger le fichier (n lignes) ». Nul sans fichier. */
+  lignesFichier: z.number().int().min(0).default(0),
   /** Colonnes retenues (sûres, ou incertaines réglées) et colonnes incertaines **ignorées** parce qu'il y en avait plus de 5 (« 7 colonnes non utilisées, car incertaines »). */
   colonnesUtilisees: z.number().int().min(0).max(CHAMPS_SOURCE_MAX),
   colonnesIncertainesIgnorees: z.number().int().min(0),
@@ -555,6 +559,8 @@ export const SourceMasse = z.strictObject({
   colonnes: z.array(CorrespondanceColonne).max(100),
   aProbleme: z.array(LigneAProbleme).max(LIGNES_SOURCE_MAX),
   comptes: ComptesSource,
+  /** « En-tête → champ » des colonnes utilisées (servi pour que le client le montre : le modèle propose, le code a vérifié l'accord). */
+  associations: z.array(z.strictObject({ rang: z.number().int().min(1).max(COLONNES_SOURCE_MAX), entete: z.string().max(LONGUEUR_ENTETE_MAX), champ: z.string().max(60) })).max(CHAMPS_SOURCE_MAX).default([]),
   arbitrage: ModeArbitrage,
   /** Vrai pour une source qui **est** un fichier d'arbitrage redéposé (§ 6.3) : lue sans appel au modèle, correspondance fixe. */
   depuisArbitrage: z.boolean(),
@@ -633,8 +639,10 @@ export const MasseProposee = z.strictObject({
     m.lignes.forEach((l, i) => { if (l.rang === null) mal(['lignes', i, 'rang'], 'rang_requis_source') })
     const sansObjet = aProbleme.filter((l) => l.probleme === null).length
     if (comptes.sures !== compte('modifiee') || comptes.inchangees !== compte('inchangee') || comptes.nonModifiables !== compte('refusee')) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
-    if (comptes.problemes !== aProbleme.length - sansObjet || comptes.sansCorrespondance !== sansObjet) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
-    if (comptes.lues !== comptes.sures + comptes.problemes + comptes.nonModifiables + comptes.inchangees + comptes.sansCorrespondance) mal(['origine', 'source', 'comptes', 'lues'], 'comptes_source_incoherents')
+    // Un fichier d'arbitrage redéposé : les lignes non arbitrées sont des `problemes` sans ligne rangée (rien à reproduire).
+    if ((!depuisArbitrage && comptes.problemes !== aProbleme.length - sansObjet) || comptes.sansCorrespondance !== sansObjet) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
+    if (comptes.lignesFichier !== (arbitrage === 'fichier' ? aProbleme.length : 0)) mal(['origine', 'source', 'comptes', 'lignesFichier'], 'comptes_source_incoherents')
+    if (comptes.lues !== comptes.sures + comptes.problemes + comptes.nonModifiables + comptes.inchangees + comptes.sansCorrespondance + comptes.ignorees) mal(['origine', 'source', 'comptes', 'lues'], 'comptes_source_incoherents')
     // Le fichier n'existe que pour un arbitrage trop gros pour le chat ; un fichier redéposé n'en produit pas un second (§ 3 étape 7).
     if (arbitrage === 'fichier' && comptes.decisions <= SEUIL_PROBLEMES_CHAT) mal(['origine', 'source', 'arbitrage'], 'arbitrage_fichier_sous_le_seuil')
     if (arbitrage === 'chat' && comptes.decisions > SEUIL_PROBLEMES_CHAT) mal(['origine', 'source', 'arbitrage'], 'arbitrage_chat_au_dessus_du_seuil')
@@ -747,6 +755,8 @@ export const QuestionTableau = z.strictObject({
   ligne: z.number().int().min(1).max(RANG_SOURCE_MAX).nullable(),
   champ: z.string().max(60).nullable(),
   brut: z.string().max(LONGUEUR_BRUT_MAX).nullable(),
+  /** Type d'objet des lignes (problème d'identité : « quelle initiative ? ») ; nul pour une colonne. */
+  type: TypeMasse.nullable().default(null),
   /** 2 à 8 choix (le bloc `question` existant en admet 8). */
   choix: z.array(ChoixQuestion).min(2).max(8),
   reponse: z.string().max(40).nullable().default(null),

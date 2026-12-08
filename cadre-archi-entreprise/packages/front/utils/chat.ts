@@ -201,6 +201,10 @@ export type ComptesSourceApi = {
   nonModifiables: number
   inchangees: number
   sansCorrespondance: number
+  /** Lignes que l'utilisateur a choisi d'ignorer (comptées à part de « sans objet dans Cadre »). */
+  ignorees: number
+  /** Lignes du fichier d'arbitrage (à arbitrer et sans correspondance) : le n de « Télécharger le fichier (n lignes) ». */
+  lignesFichier: number
   colonnesUtilisees: number
   colonnesIncertainesIgnorees: number
 }
@@ -214,6 +218,8 @@ export type SourceMasseApi = {
   type: string
   colonnes: readonly ColonneSourceApi[]
   comptes: ComptesSourceApi
+  /** « En-tête → champ » des colonnes utilisées (l'accord a été vérifié par le serveur). */
+  associations: readonly { rang: number; entete: string; champ: string }[]
   /** `fichier` : plus de 5 décisions, le fichier à modifier est proposé (`gestes.telecharger`) ; `chat` : des questions directes ; `aucun` sinon, ou pour un fichier d'arbitrage redéposé. */
   arbitrage: 'aucun' | 'chat' | 'fichier'
   depuisArbitrage: boolean
@@ -235,6 +241,8 @@ export type QuestionTableauApi = {
   ligne: number | null
   champ: string | null
   brut: string | null
+  /** Type d'objet des lignes (problème d'identité), nul pour une colonne : pour dire « quelle initiative ? ». */
+  type: string | null
   choix: readonly ChoixQuestionApi[]
   /** La clé retenue ; nulle tant que la question attend. */
   reponse: string | null

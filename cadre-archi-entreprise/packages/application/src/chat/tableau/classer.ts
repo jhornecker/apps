@@ -23,7 +23,11 @@ import { convertirCellule, type ContexteConversion } from './valeurs.ts'
 /** Réponse donnée à la question d'une ligne : la clé choisie (un identifiant de candidat, `ignorer_ligne`, `ignorer_champ`, `ligne_<rang>`). */
 export type ReponseLigne = { readonly code: string; readonly choix: string }
 
-export type Inconnue = { readonly champ: string; readonly brut: string; readonly famille: FamilleListe; readonly nombre: number; readonly resolue: boolean }
+export type Inconnue = {
+  readonly champ: string; readonly brut: string; readonly famille: FamilleListe; readonly nombre: number; readonly resolue: boolean
+  /** Vrai si la valeur compte comme une décision : au moins une ligne **modifiable** la porte (une ligne refusée pour droit ne pose aucune question). */
+  readonly compte: boolean
+}
 
 /** Un problème de ligne à poser comme question directe (jamais pour une valeur inconnue : sa carte est celle de L2). */
 export type ProblemeAPoser = {
@@ -159,7 +163,8 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
   const lignes: LigneMasse[] = []
   const aProbleme: LigneAProbleme[] = []
   const aPoser: ProblemeAPoser[] = []
-  const inconnues = new Map<string, { champ: string; brut: string; famille: FamilleListe; nombre: number; resolue: boolean }>()
+  const inconnues = new Map<string, { champ: string; brut: string; famille: FamilleListe; nombre: number; resolue: boolean; compte: boolean }>()
+  const inconnuesDeLigne: string[] = []
   let problemesLigne = 0
   const prealables = new Map<string, PrealableSaisie>()
   let disparus = 0
@@ -173,6 +178,7 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
     if (identite.genre === 'sans') { aProbleme.push(ligneProbleme({ probleme: null })); continue }
     // Valeurs de la ligne (colonnes retenues seulement).
     const consigne: ConsigneChamp[] = []
+    inconnuesDeLigne.length = 0
     const valeurs: { champ: string; valeur: ValeurNormalisee | null }[] = []
     let valeurProbleme: { code: CodeProbleme; champ: string; brut: string; famille?: FamilleListe } | null = null
     for (const c of utilisees) {
@@ -196,7 +202,8 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
       const cle = `${c.champ}\u0000${cleNom(r.brut)}`
       const resolu = resoudreValeur(e.conversation, { type: e.type, champ: c.champ, brut: r.brut })
       const connue = inconnues.get(cle)
-      inconnues.set(cle, { champ: c.champ, brut: brutDe(r.brut), famille: r.famille, nombre: (connue?.nombre ?? 0) + 1, resolue: resolu !== undefined })
+      inconnues.set(cle, { champ: c.champ, brut: brutDe(r.brut), famille: r.famille, nombre: (connue?.nombre ?? 0) + 1, resolue: resolu !== undefined, compte: connue?.compte ?? false })
+      inconnuesDeLigne.push(cle)
       if (resolu === 'refusee') continue
       if (resolu === undefined) { valeurProbleme ??= { code: 'valeur_inconnue', champ: c.champ, brut: brutDe(r.brut), famille: r.famille }; continue }
       if (resolu.prealable !== null) prealables.set(resolu.prealable.code, resolu.prealable)
@@ -205,7 +212,9 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
       else valeurProbleme ??= { code: 'valeur_illisible', champ: c.champ, brut: brutDe(r.brut) }
     }
     const valeursRangees = valeurs.slice(0, CHAMPS_SOURCE_MAX)
+    const marquerInconnues = (): void => { for (const k of inconnuesDeLigne) { const i = inconnues.get(k); if (i !== undefined) inconnues.set(k, { ...i, compte: true }) } }
     if (identite.genre === 'probleme') {
+      marquerInconnues()
       problemesLigne++
       aPoser.push({ rang: l.rang, code: identite.code, champ: null, brut: identite.brut, candidats: identite.candidats, rangs: [] })
       aProbleme.push(ligneProbleme({ probleme: identite.code, brut: identite.brut, candidats: identite.candidats.map((o) => ({ id: o.id as never, titre: o.titre.slice(0, 200) })), valeurs: valeursRangees }))
@@ -218,12 +227,14 @@ export const classerLignes = async (e: EntreeClassement): Promise<ResultatClasse
     const ligne = calcul.lignes[0]
     if (ligne === undefined) { aProbleme.push(ligneProbleme({ probleme: null })); continue }
     if (ligne.issue === 'refusee') { lignes.push({ ...ligne, rang: l.rang }); continue }
+    marquerInconnues()
     if (rangsDouble !== undefined) {
       if (!doublesVus.has(rangsDouble[0] ?? 0)) {
         doublesVus.add(rangsDouble[0] ?? 0)
-        aPoser.push({ rang: rangsDouble[0] ?? l.rang, code: 'double_dans_source', champ: null, brut: null, candidats: [], rangs: rangsDouble })
+        // Une décision par objet (D-L5-4), pas une par ligne ; la question porte le nom de la source tel qu'écrit (jamais vide).
+        problemesLigne++
+        aPoser.push({ rang: rangsDouble[0] ?? l.rang, code: 'double_dans_source', champ: null, brut: libelle === '' ? null : libelle, candidats: [], rangs: rangsDouble })
       }
-      problemesLigne++
       aProbleme.push(ligneProbleme({ probleme: 'double_dans_source', cible: identite.id as never, valeurs: valeursRangees }))
       continue
     }

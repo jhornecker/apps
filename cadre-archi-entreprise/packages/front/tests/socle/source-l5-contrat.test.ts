@@ -37,7 +37,7 @@ describe('textes de L5', () => {
     for (const c of f.REFUS_EMIS) expect(textes.question.refus_source[c], c).toBeTruthy()
   })
   it('chaque clé de choix des fixtures a son texte, et l\'outil son libellé de progression', () => {
-    for (const q of [...f.conversationFichier.questions, ...f.conversationChat.questions]) for (const c of q.choix) if (c.objet === null) expect(textes.question.choix[c.cle], c.cle).toBeTruthy()
+    for (const q of [...f.conversationFichier.questions, ...f.conversationChat.questions]) for (const c of q.choix) if (c.objet === null) expect(textes.question.choix[/^ligne_\d+$/.test(c.cle) ? 'ligne' : c.cle], c.cle).toBeTruthy()
     expect(textes.outils['preparer_masse_source']).toBeTruthy()
   })
   it('le résumé chiffré et le geste de téléchargement ont leur texte', () => {

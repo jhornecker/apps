@@ -161,12 +161,14 @@ describe('masse depuis une source (D1, D2, D4, D6, D7 de L5)', () => {
   })
   it('le fichier d\'arbitrage n\'existe qu\'au-delà de 5 décisions, jamais deux fois, et jamais vide', () => {
     expect(SEUIL_PROBLEMES_CHAT).toBe(5)
-    const fichier = (surcharge: object = {}) => source({ arbitrage: 'fichier', comptes: comptes({ decisions: 6 }), ...surcharge })
+    const fichier = (surcharge: object = {}) => source({ arbitrage: 'fichier', comptes: comptes({ decisions: 6, lignesFichier: 2 }), ...surcharge })
     expect(MasseProposee.safeParse(masse(fichier())).success).toBe(true)
-    expect(MasseProposee.safeParse(masse(fichier({ comptes: comptes({ decisions: 5 }) }))).success).toBe(false)
+    // Le nombre de lignes du fichier est servi et vérifié : c'est celui des lignes à arbitrer, jamais une somme du client.
+    expect(MasseProposee.safeParse(masse(fichier({ comptes: comptes({ decisions: 6, lignesFichier: 1 }) }))).success).toBe(false)
+    expect(MasseProposee.safeParse(masse(fichier({ comptes: comptes({ decisions: 5, lignesFichier: 2 }) }))).success).toBe(false)
     expect(MasseProposee.safeParse(masse(source({ arbitrage: 'chat', comptes: comptes({ decisions: 6 }) }))).success).toBe(false)
     expect(MasseProposee.safeParse(masse(fichier({ depuisArbitrage: true }))).success).toBe(false)
-    expect(MasseProposee.safeParse(masse(fichier({ aProbleme: [], comptes: comptes({ decisions: 6, problemes: 0, sansCorrespondance: 0, lues: 2 }) }))).success).toBe(false)
+    expect(MasseProposee.safeParse(masse(fichier({ aProbleme: [], comptes: comptes({ decisions: 6, problemes: 0, sansCorrespondance: 0, lues: 2, lignesFichier: 0 }) }))).success).toBe(false)
   })
   it('une proposition porte une masse de source comme tout autre masse : rien d\'autre', () => {
     const p = { id: 'PRO-1', jeton: 'a'.repeat(48), creeLe: T, expireLe: T, statut: 'en_attente', fondeeSurDonnees: true, objets: [], synthese: [], masse: masse() }

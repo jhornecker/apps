@@ -101,7 +101,7 @@ describe('carte de masse depuis une source', () => {
   it('dit les comptes en une phrase servie, sans segment ni consigne, et propose le fichier avec son nombre de lignes', () => {
     const w = carte(fichier, f.conversationFichier.id)
     const t = texte(w)
-    expect(t).toContain('3 lignes lues : 2 à appliquer, 1 à arbitrer dans le fichier, 0 non modifiables, 0 sans objet dans Cadre.')
+    expect(t).toContain('4 lignes lues : 2 à appliquer, 1 à arbitrer dans le fichier, 0 non modifiables, 1 sans objet dans Cadre.')
     expect(w.find('.segment').exists()).toBe(false)
     expect(w.find('.consigne').exists()).toBe(false)
     const lien = w.find('a.telecharger')

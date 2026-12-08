@@ -33,12 +33,12 @@ const CHOIX_COLONNE: Readonly<Record<string, readonly string[]>> = {
 }
 const simples = (cles: readonly string[]): ChoixQuestion[] => cles.map((cle) => ({ cle, objet: null, titre: null }))
 
-const questionDeLigne = (id: string, p: ProblemeAPoser): QuestionTableau => {
+const questionDeLigne = (id: string, p: ProblemeAPoser, type: TypeMasse): QuestionTableau => {
   const candidats: ChoixQuestion[] = p.candidats.slice(0, 3).map((c) => ({ cle: c.id.slice(0, 40), objet: c.id as ObjetId, titre: c.titre.slice(0, 200) }))
   const choix = p.code === 'valeur_illisible' ? simples(['ignorer_champ', 'ignorer_ligne'])
     : p.code === 'double_dans_source' ? simples([...p.rangs.slice(0, 6).map((r) => `ligne_${String(r)}`), 'ignorer_ligne'])
       : [...candidats, ...simples(['ignorer_ligne'])]
-  return { id, nature: 'ligne', code: p.code, colonne: null, entete: null, ligne: p.rang, champ: p.champ, brut: p.brut, choix, reponse: null }
+  return { id, nature: 'ligne', code: p.code, colonne: null, entete: null, ligne: p.rang, champ: p.champ, brut: p.brut, type, choix, reponse: null }
 }
 
 const sansDouble = <T,>(l: readonly T[]): T[] => [...l]
@@ -132,24 +132,24 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
   }
 
   // --- Vérification des colonnes avec les réponses déjà données ---
-  const reponsesCol = new Map<number, { code: string; choix: string }>()
-  for (const q of questions) if (q.nature === 'colonne' && q.colonne !== null && q.reponse !== null) reponsesCol.set(q.colonne, { code: q.code, choix: q.reponse })
+  const reponsesCol = new Map<number, Map<string, string>>()
+  for (const q of questions) if (q.nature === 'colonne' && q.colonne !== null && q.reponse !== null) reponsesCol.set(q.colonne, new Map([...(reponsesCol.get(q.colonne) ?? []), [q.code, q.reponse]]))
   const demandes = new Set(entree.champs ?? [])
   const verif = verifierColonnes({ tableau, profils, champs, propose: propose as never, reponses: reponsesCol as ReponsesColonnes, demandes })
   const colonnes = verif.colonnes.map((c) => c.correspondance)
   if (detecte.genre === 'a_confirmer' && !questions.some((q) => q.code === 'type_a_confirmer')) {
-    const q: QuestionTableau = { id: `QST-${String(numero(toutesQuestions()))}`, nature: 'colonne', code: 'type_a_confirmer', colonne: null, entete: null, ligne: null, champ: type, brut: null, choix: simples(CHOIX_COLONNE.type_a_confirmer ?? []), reponse: null }
+    const q: QuestionTableau = { id: `QST-${String(numero(toutesQuestions()))}`, nature: 'colonne', code: 'type_a_confirmer', colonne: null, entete: null, ligne: null, champ: type, brut: null, type: null, choix: simples(CHOIX_COLONNE.type_a_confirmer ?? []), reponse: null }
     return poser(lecture(colonnes, modele, versionPrompt), q)
   }
   if (questions.some((q) => q.code === 'type_a_confirmer' && q.reponse === 'non')) return erreur({ code: 'type_inconnu' })
   // Première colonne incertaine sans réponse : question (toute conversion en dépend).
-  const attente = verif.colonnes.find((c) => c.correspondance.etat === 'incertaine' && !reponsesCol.has(c.correspondance.rang))
+  const attente = verif.colonnes.find((c) => c.correspondance.etat === 'incertaine')
   if (attente !== undefined) {
     const c = attente.correspondance
     const code = c.raison ?? 'entete_incertain'
     const q: QuestionTableau = {
       id: `QST-${String(numero(toutesQuestions()))}`, nature: 'colonne', code: code as never, colonne: c.rang, entete: c.entete, ligne: null, champ: c.champ,
-      brut: attente.brut, choix: simples(CHOIX_COLONNE[code] ?? ['oui', 'non']), reponse: null,
+      brut: attente.brut, type: null, choix: simples(CHOIX_COLONNE[code] ?? ['oui', 'non']), reponse: null,
     }
     return poser(lecture(colonnes, modele, versionPrompt), q)
   }
@@ -158,12 +158,13 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
 
   // --- Classement des lignes ---
   const modesSous = new Map<number, 'ajouter' | 'remplacer'>()
-  for (const [rang, r] of reponsesCol) if (r.code === 'sous_enveloppes_a_preciser' && (r.choix === 'ajouter' || r.choix === 'remplacer')) modesSous.set(rang, r.choix)
+  for (const [rang, r] of reponsesCol) { const m = r.get('sous_enveloppes_a_preciser'); if (m === 'ajouter' || m === 'remplacer') modesSous.set(rang, m) }
   const reponsesLigne = new Map<number, ReponseLigne>()
   for (const q of questions) if (q.nature === 'ligne' && q.ligne !== null && q.reponse !== null) reponsesLigne.set(q.ligne, { code: q.code, choix: q.reponse })
   if (externes !== undefined) for (const [r, v] of externes) reponsesLigne.set(r, v)
   const cl = await classerLignes({ deps, utilisateur, conversation, type, tableau, colonnes, champs, modesSous, reponses: reponsesLigne })
-  const decisions = verif.douteuses + cl.inconnues.length + cl.problemesLigne
+  // Des colonnes douteuses ignorées parce qu'il y en a trop ne posent aucune question : elles ne comptent pas parmi les décisions.
+  const decisions = (verif.ignoreesParExces > 0 ? 0 : verif.douteuses) + cl.inconnues.filter((i) => i.compte).length + cl.problemesLigne
   const mode: ModeArbitrage = externes !== undefined || cl.aProbleme.length === 0 || decisions === 0 ? 'aucun' : decisions > LIMITES_CHAT.problemesChat ? 'fichier' : 'chat'
 
   // --- Questions de ligne et de valeur, une à la fois, au plus 5 décisions ---
@@ -180,7 +181,7 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
       }
     }
     const aPoser = cl.aPoser.find((p) => !questions.some((q) => q.nature === 'ligne' && q.ligne === p.rang && q.reponse !== null))
-    if (aPoser !== undefined) return poser(l, questionDeLigne(`QST-${String(numero(toutesQuestions()))}`, aPoser))
+    if (aPoser !== undefined) return poser(l, questionDeLigne(`QST-${String(numero(toutesQuestions()))}`, aPoser, type))
   }
 
   // --- Proposition ---
@@ -192,7 +193,7 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
     nonModifiables: cl.lignes.filter((x) => x.issue === 'refusee').length,
     inchangees: cl.lignes.filter((x) => x.issue === 'inchangee').length,
     sansCorrespondance: cl.aProbleme.filter((x) => x.probleme === null).length,
-    colonnesUtilisees: utilisees.length,
+    colonnesUtilisees: utilisees.length, ignorees: 0, lignesFichier: mode === 'fichier' ? cl.aProbleme.length : 0,
     colonnesIncertainesIgnorees: verif.ignoreesParExces,
   }
   if (cl.lignes.length === 0 && cl.aProbleme.length === 0) return erreur({ code: 'rien_a_modifier', ...comptes })
@@ -206,7 +207,7 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
     id: `PRO-${String(n)}`, jeton: deps.aleatoire.jeton(24), creeLe: maintenant, expireLe: new Date(Date.parse(maintenant) + LIMITES_CHAT.propositionValiditeMin * 60_000).toISOString(),
     statut: 'en_attente', fondeeSurDonnees: ctx.donneesLues, objets: [], synthese: [], resultat: [], erreur: null, collecte: null, modification: null, creation: null, prealables: cl.prealables,
     masse: {
-      origine: { genre: 'source', source: { lecture: l.id, genre: l.genre, fichier, nom: nomFichier, feuille: tableau.feuille, type, colonnes, aProbleme: cl.aProbleme, comptes, arbitrage: mode, depuisArbitrage: externes !== undefined } },
+      origine: { genre: 'source', source: { lecture: l.id, genre: l.genre, fichier, nom: nomFichier, feuille: tableau.feuille, type, colonnes, aProbleme: cl.aProbleme, comptes, associations: utilisees.slice(0, 12).map((c) => ({ rang: c.rang, entete: c.entete, champ: c.champ ?? '' })), arbitrage: mode, depuisArbitrage: externes !== undefined } },
       lignes: cl.lignes, comptes: lignesComptes, alertes: calcul.alertes, infos: calcul.infos.slice(0, 10), traitees: 0, bilan: null,
     },
   })

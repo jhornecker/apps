@@ -138,11 +138,11 @@
       "trop_de_colonnes_douteuses": "« {entete} » est incertaine, et il y en a trop pour poser des questions."
     },
     "probleme": {
-      "nom_ambigu": "Ligne {ligne} « {brut} » : quelle initiative ?",
-      "nom_proche": "Ligne {ligne} « {brut} » : est-ce bien celle-ci ?",
+      "nom_ambigu": "Ligne {ligne} « {brut} » : quel objet de type {type} ?",
+      "nom_proche": "Ligne {ligne} « {brut} » : est-ce bien cet objet de type {type} ?",
       "id_nom_incoherents": "Ligne {ligne} : l'identifiant et le nom ne désignent pas le même objet. Lequel garder ?",
       "valeur_illisible": "Ligne {ligne}, champ « {champ} » : « {brut} » n'est pas lisible. Que faire ?",
-      "double_dans_source": "Ligne {ligne} « {brut} » : cet objet figure deux fois. Quelle ligne garder ?"
+      "double_dans_source": "« {brut} » ({type}) figure deux fois dans le tableau. Quelle ligne garder ?"
     },
     "choix": {
       "euros": "Euros",
@@ -155,6 +155,7 @@
       "remplacer": "Remplacer",
       "oui": "Oui",
       "non": "Non",
+      "ligne": "Garder la ligne {ligne}",
       "ignorer_ligne": "Ignorer la ligne",
       "ignorer_champ": "Ignorer ce champ",
       "ignorer": "Ignorer"
