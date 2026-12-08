@@ -40,6 +40,9 @@
   /* Bloc retenu de la frise de campagne (UX-E04-F18) : teinte du portefeuille en plein sous un voile sombre (--bloc-retenu-voile), texte lisible dessus. */
   --bloc-retenu-texte: #12151c;
   --bloc-retenu-voile: #00000000;
+  /* Ligne qui remplace une valeur déjà saisie (UX-E13-L3) : fond et trait de la ligne « avant → après » d'une carte depuis une source. */
+  --appui-remplace-fond: #3a3020;
+  --appui-remplace-trait: #e8a04c;
   color-scheme: dark;
   /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
   --grille-flottaison: #f08a8a;

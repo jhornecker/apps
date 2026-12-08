@@ -55,7 +55,7 @@ describe('CarteModification : titre et source', () => {
     w.unmount()
   })
 
-  it('une carte depuis un document : repère de passage, non trouvés dans les informations, écartés, contradiction ; « oui » reste donné par le serveur', () => {
+  it('une carte depuis un document : repère de passage, non trouvés dans les informations, écartés, contradiction ; « Oui » est masqué tant que la contradiction attend', () => {
     const w = monter(f.document)
     const t = texte(w)
     expect(t).toContain('Contradiction dans la source')
@@ -66,7 +66,7 @@ describe('CarteModification : titre et source', () => {
     expect(t).toContain('Non trouvé dans la source :')
     expect(t).toContain('Ces champs ne changent pas.')
     expect(w.find('.etat').text()).toBe('En attente de votre réponse')
-    expect(w.find('button.principal').exists()).toBe(true)
+    expect(w.find('button.principal').exists()).toBe(false)
     w.unmount()
   })
 

@@ -28,3 +28,14 @@ export const ecarteesAffichees = (source: SourceSaisieApi): SourceSaisieApi['eca
 /** « Non trouvé dans la source : budget, catégorie. Ces champs ne changent pas. » ; nul si tout est trouvé. */
 export const texteNonTrouves = (source: SourceSaisieApi, f: Traducteur): string | null =>
   source.nonTrouves.length === 0 ? null : f.t('chat.source.non_trouves', { champs: source.nonTrouves.map((c) => libelleChampSaisie(c, f)).join(', ') })
+
+/** Ce que la source donne à lire : l'unité (diapositives d'un .pptx, réponses de la Qualification, sinon paragraphes) selon le genre et le nom du fichier. */
+const uniteLue = (source: SourceSaisieApi): 'diapositives' | 'reponses' | 'paragraphes' =>
+  source.genre === 'qualification' ? 'reponses' : source.genre === 'document' && /\.pptx?$/i.test(source.nom ?? '') ? 'diapositives' : 'paragraphes'
+
+/** « 8 diapositives lues », « 10 réponses lues, dont 1 non validée », « 11 paragraphes lus » ; nul quand rien n'est compté. */
+export const texteLus = (source: SourceSaisieApi, f: { t: (cle: string, parametres: Record<string, unknown>, pluriel: number) => string }): string | null => {
+  if (source.lus <= 0) return null
+  const lu = f.t(`chat.source.lus.${uniteLue(source)}`, { n: source.lus }, source.lus)
+  return source.nonValidees > 0 ? `${lu}, ${f.t('chat.source.dont_non_validees', { n: source.nonValidees }, source.nonValidees)}` : lu
+}

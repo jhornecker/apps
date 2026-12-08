@@ -9,7 +9,7 @@ import * as f from './source-l3-fixtures'
 // UX-E13-L3, contrat : les données générées par le serveur (`source-l3-fixtures.ts`) sont lues par les types du front et chaque code qu'elles
 // portent a son texte dans `locales/fr` (aucun texte en dur côté front). Les composants viennent de la branche front.
 
-const cartes = [f.texteColle, f.texteCollePrecisionDemandee, f.texteCollePrecise, f.document, f.qualification, f.qualificationExpiree]
+const cartes = [f.texteColle, f.texteCollePrecise, f.document, f.qualification, f.qualificationExpiree]
 const textes = chat as unknown as {
   source: { titre: Record<string, string>; ecartee: Record<string, string>; repere: Record<string, string> } & Record<string, unknown>
   modification: { signal: Record<string, string> }
@@ -35,8 +35,13 @@ describe('fixtures de L3', () => {
   it('le texte collé n\'a ni fichier ni nom ; la Qualification non plus ; les lectures ne sortent jamais', () => {
     expect(f.texteColle.modification?.source).toMatchObject({ genre: 'texte_colle', fichier: null, nom: null })
     expect(f.qualification.modification?.source).toMatchObject({ genre: 'qualification', fichier: null, nom: null })
-    expect(JSON.stringify(f.conversationDocument)).not.toContain('lectures')
-    expect(f.conversationDocument.messages.map((m) => m.role)).toEqual(['utilisateur', 'assistant', 'assistant', 'utilisateur', 'assistant'])
+    for (const c of [f.conversationPrecision, f.conversationContradiction]) expect(JSON.stringify(c)).not.toContain('lectures')
+    // La question arrive seule, avant la carte : question, réponse, puis la carte.
+    for (const c of [f.conversationPrecision, f.conversationContradiction]) {
+      expect(c.messages.map((m) => m.role)).toEqual(['utilisateur', 'assistant', 'utilisateur', 'assistant'])
+      expect(c.messages[1]?.role === 'assistant' && c.messages[1].blocs.map((b) => b.type)).toEqual(['question'])
+      expect(c.messages[3]?.role === 'assistant' && c.messages[3].blocs.map((b) => b.type)).toEqual(['proposition'])
+    }
   })
   it('l\'aperçu de la Valeur donne les quatre états du geste', () => {
     expect([f.apercuPermis, f.apercuAssistantInactif, f.apercuRole, f.apercuQualificationVide].map((a) => a.remplirAssistant)).toEqual([
@@ -48,6 +53,12 @@ describe('fixtures de L3', () => {
       { genre: 'texte_colle', nom: null }, { genre: 'document', nom: 'CR comité 3 décembre.docx' }, { genre: 'qualification', nom: null },
     ])
     expect(f.noteSansSource.source).toBeNull()
+  })
+})
+
+describe('comptes lus des fixtures', () => {
+  it('chaque source porte ses comptes en nombres', () => {
+    expect(cartes.map((p) => [p.modification?.source?.lus, p.modification?.source?.nonValidees])).toEqual([[1, 0], [1, 0], [8, 0], [10, 1], [10, 1]])
   })
 })
 

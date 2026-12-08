@@ -12,7 +12,7 @@ export type GroupeChoixApi = { libelle: string; choix: readonly string[] }
 export type BlocQuestion = { type: 'question'; question: string; choix: readonly string[]; extrait?: ExtraitAppuiApi | null; groupes?: readonly GroupeChoixApi[] }
 /**
  * Un geste proposé par le serveur (UX-E13-L3) : code neutre (`ouvrir_qualification`) et initiative concernée ; le texte du bouton est dans `locales/fr`.
- * Pas encore dans `BlocChat` : les composants du fil ne le rendent pas avant la branche front.
+ * `FilChat` le rend en lien vers l'onglet Qualification de la fiche.
  */
 export type BlocAction = { type: 'action'; code: 'ouvrir_qualification'; objet: string }
 export type BlocProposition = { type: 'proposition'; proposition: string }
@@ -20,7 +20,7 @@ export type BlocProposition = { type: 'proposition'; proposition: string }
 export type BlocResultat = { type: 'resultat'; proposition: string }
 /** Question de correspondance posée par le serveur pour une valeur inconnue (UX-E13-L2, F04) : `correspondance` est un `COR-n` de `ConversationVueApi.correspondances`. */
 export type BlocCorrespondance = { type: 'correspondance'; correspondance: string }
-export type BlocChat = BlocQuestion | BlocProposition | BlocResultat | BlocCorrespondance
+export type BlocChat = BlocQuestion | BlocAction | BlocProposition | BlocResultat | BlocCorrespondance
 
 /**
  * Contexte de la page envoyé avec un message (UX-E13-L1, F01) : miroir de `ContextePageEntree`. Le serveur le revalide ; rien d'autre n'est

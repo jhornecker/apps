@@ -181,8 +181,9 @@ export const creerSessionChat = (outils: OutilsChat) => {
     } else if (e.type === 'texte') {
       locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: e.fragment, outils: [...vus], blocs: [], coupee: false }]
       vus.length = 0
-    } else if (e.type === 'question' || e.type === 'proposition' || e.type === 'resultat' || e.type === 'correspondance') {
+    } else if (e.type === 'question' || e.type === 'action' || e.type === 'proposition' || e.type === 'resultat' || e.type === 'correspondance') {
       const bloc: BlocChat = e.type === 'question' ? { type: 'question', question: e.question, choix: e.choix, ...(e.extrait === undefined ? {} : { extrait: e.extrait }), ...(e.groupes === undefined ? {} : { groupes: e.groupes }) }
+        : e.type === 'action' ? { type: 'action', code: e.code, objet: e.objet }
         : e.type === 'correspondance' ? { type: 'correspondance', correspondance: e.correspondance } : { type: e.type, proposition: e.proposition }
       const dernier = locaux.value.at(-1)
       if (dernier?.role === 'assistant') locaux.value = [...locaux.value.slice(0, -1), { ...dernier, blocs: [...dernier.blocs, bloc] }]

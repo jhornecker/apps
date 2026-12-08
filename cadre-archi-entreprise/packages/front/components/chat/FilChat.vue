@@ -5,6 +5,7 @@ import CarteCreation from '~/components/chat/CarteCreation.vue'
 import CarteCorrespondance from '~/components/chat/CarteCorrespondance.vue'
 import CarteModification from '~/components/chat/CarteModification.vue'
 import ResultatSaisie from '~/components/chat/ResultatSaisie.vue'
+import { lienFiche } from '~/utils/ids'
 import type { CorrespondanceVueApi, PropositionVueApi } from '~/utils/chat'
 
 /**
@@ -86,6 +87,13 @@ defineExpose({ journal })
               :desactive="chat.enCours.value || props.nonConfigure"
               @choisir="emit('envoyer', $event)"
             />
+            <NuxtLink
+              v-else-if="b.type === 'action'"
+              class="geste"
+              :to="`${lienFiche(b.objet)}?onglet=qualification`"
+            >
+              {{ t(`chat.action.${b.code}`) }}
+            </NuxtLink>
             <template v-else-if="b.type === 'correspondance'">
               <CarteCorrespondance
                 v-for="x in correspondanceDe(b.correspondance)"
@@ -157,6 +165,9 @@ defineExpose({ journal })
 .suggestions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
 .suggestions button { font: inherit; font-size: 0.875rem; padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); cursor: pointer; }
 .suggestions button:hover { border-color: var(--couleur-accent); color: var(--couleur-accent); }
+.geste { justify-self: start; margin-top: 0.6rem; font-size: 0.875rem; padding: 0.4rem 0.9rem; border-radius: 999px; border: 1px solid var(--couleur-accent); background: var(--surface); color: var(--couleur-accent); text-decoration: none; }
+.geste:hover { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.geste:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .attente { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .rond { width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 2px solid var(--bordure); border-top-color: var(--couleur-accent); animation: tour 0.9s linear infinite; }
 @keyframes tour { to { transform: rotate(360deg); } }

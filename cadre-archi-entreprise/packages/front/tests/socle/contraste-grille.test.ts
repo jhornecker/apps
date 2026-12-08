@@ -119,3 +119,19 @@ describe.each(THEMES)('vue Coût × valeur, thème %s', (theme) => {
     expect(rapport(val('--cout-valeur-quick-wins'), val('--surface'))).toBeGreaterThanOrEqual(1.1)
   })
 })
+
+/** Ligne qui remplace une valeur déjà saisie (UX-E13-L3) : le texte et le texte discret restent lisibles sur le fond ; le trait se voit sur la surface (élément graphique). */
+describe.each(THEMES)('ligne qui remplace une valeur, thème %s', (theme) => {
+  const v = lire(theme)
+  const val = (nom: string): string => v.get(nom) ?? ''
+  it('le fond et le trait sont des couleurs hexadécimales', () => {
+    for (const n of ['fond', 'trait']) expect(val(`--appui-remplace-${n}`)).toMatch(/^#[0-9a-f]{6}$/i)
+  })
+  it.each(['--texte', '--texte-secondaire'])('%s lisible sur le fond (au moins 4,5:1)', (n) => {
+    expect(rapport(val(n), val('--appui-remplace-fond'))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('le trait se voit sur le fond et sur la surface (au moins 3:1)', () => {
+    expect(rapport(val('--appui-remplace-trait'), val('--appui-remplace-fond'))).toBeGreaterThanOrEqual(3)
+    expect(rapport(val('--appui-remplace-trait'), val('--surface'))).toBeGreaterThanOrEqual(3)
+  })
+})

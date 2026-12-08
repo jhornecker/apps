@@ -106,6 +106,9 @@
     "masquer": "Masquer",
     "afficher": "Fichiers"
   },
+  "action": {
+    "ouvrir_qualification": "Ouvrir l'onglet Qualification"
+  },
   "question": {
     "titre": "L'assistant demande une précision",
     "autre": "Répondre autrement : écrivez votre réponse ci-dessous.",
@@ -440,6 +443,12 @@
       "qualification": "Source : onglet Qualification"
     },
     "etat_reponse": "En attente de votre réponse",
+    "lus": {
+      "diapositives": "{n} diapositive lue | {n} diapositives lues",
+      "paragraphes": "{n} paragraphe lu | {n} paragraphes lus",
+      "reponses": "{n} réponse lue | {n} réponses lues"
+    },
+    "dont_non_validees": "dont {n} non validée | dont {n} non validées",
     "contradictions": "Contradiction dans la source",
     "extrait": "« {extrait} »",
     "repere": {

@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SourceSaisieApi } from '~/utils/chat'
+import { texteLus } from '~/utils/source'
 
-/** Ligne « Source : … » sous le nom de l'objet : le genre de la source et, pour un document, son nom (donnée, affichée échappée). */
-defineProps<{ source: SourceSaisieApi }>()
+/** Ligne « Source : … » sous le nom de l'objet : le genre de la source, pour un document son nom (donnée, affichée échappée), et ce qui a été lu (nombres du serveur, rien si 0). */
+const props = defineProps<{ source: SourceSaisieApi }>()
 const { t } = useI18n()
+const lus = computed(() => texteLus(props.source, { t: (c, p, n) => t(c, p, n) }))
 </script>
 
 <template>
@@ -14,6 +17,10 @@ const { t } = useI18n()
       class="fichier"
     >{{ source.nom }}</span>
     <span>{{ t(`chat.source.ligne.${source.genre}`) }}</span>
+    <span
+      v-if="lus !== null"
+      class="lus"
+    >{{ lus }}</span>
   </p>
 </template>
 
