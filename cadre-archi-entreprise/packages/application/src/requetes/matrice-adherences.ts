@@ -77,7 +77,16 @@ export type MatriceAdherences = {
   readonly bandeau: Bandeau
 }
 
+/**
+ * Portée de la matrice : `toutes` rend tout (défaut de l'API) ; `adherentes` ne garde que les initiatives qui ont au moins une adhérence ou une
+ * dépendance déclarée ; `non_qualifiees` celles qui ont une adhérence à traiter ou à requalifier ; `en_difficulte` celles qui ont une dépendance non
+ * tenue, un conflit de priorité ou un conflit d'arbitrage ouvert. La matrice reste carrée : une initiative écartée disparaît des lignes et des colonnes.
+ */
+export const PORTEES_MATRICE_ADHERENCES = ['toutes', 'adherentes', 'non_qualifiees', 'en_difficulte'] as const
+export type PorteeMatriceAdherences = (typeof PORTEES_MATRICE_ADHERENCES)[number]
+
 const Entree = z.strictObject({
+  portee: z.enum(PORTEES_MATRICE_ADHERENCES).optional(),
   portefeuilles: z.array(CodeParametre).max(100).optional(),
   origines: z.array(CodeParametre).max(100).optional(),
   statuts: z.array(StatutInitiative).max(10).optional(),
@@ -87,6 +96,26 @@ const Entree = z.strictObject({
 export type EntreeMatriceAdherences = z.input<typeof Entree>
 
 const VIDE: Bandeau = { nonQualifiees: 0, dependancesNonTenues: 0, conflitsOuverts: 0, plusAdherentes: [] }
+
+/** Initiatives qui restent dans la matrice selon la portée (toutes les retenues pour `toutes`). */
+const garderSelonPortee = (
+  portee: PorteeMatriceAdherences, retenues: ReadonlySet<string>, vues: readonly AdherenceMatrice[], dependances: readonly DependanceMatrice[], conflits: readonly ConflitPriorite[],
+): ReadonlySet<string> => {
+  if (portee === 'toutes') return retenues
+  const gardees = new Set<string>()
+  const ajouter = (...ids: string[]): void => ids.forEach((id) => gardees.add(id))
+  if (portee === 'adherentes') {
+    vues.forEach((r) => ajouter(r.a, r.b))
+    dependances.forEach((d) => ajouter(d.sourceInitiative, d.cibleInitiative))
+  } else if (portee === 'non_qualifiees') {
+    vues.filter((r) => r.etat !== 'qualifiee').forEach((r) => ajouter(r.a, r.b))
+  } else {
+    vues.filter((r) => r.conflitOuvert).forEach((r) => ajouter(r.a, r.b))
+    dependances.filter((d) => d.nonTenue).forEach((d) => ajouter(d.sourceInitiative, d.cibleInitiative))
+    conflits.forEach((c) => ajouter(c.source, c.cible))
+  }
+  return gardees
+}
 
 /**
  * Matrice des adhérences (L4-E03-F03) : initiatives groupées par portefeuille, adhérences proposées et qualifiées, dépendances déclarées
@@ -158,9 +187,14 @@ export const lireMatriceAdherences =
         : [],
     )
     const titres = new Map(retenues.map((i) => [i.id as string, i.titre]))
+    const conflits = conflitsDePriorite(retenues.map((i) => ({ id: i.id, priorite: i.priorite })), dependancesAffichees)
+    const gardees = garderSelonPortee(filtres.portee ?? 'toutes', ids, vues, dependancesAffichees, conflits)
     return ok({
-      ...base, filtreObligatoire: false, initiatives: lignes, adherences: vues, dependances: dependancesAffichees,
-      conflitsPriorite: conflitsDePriorite(retenues.map((i) => ({ id: i.id, priorite: i.priorite })), dependancesAffichees),
+      ...base, filtreObligatoire: false, initiatives: lignes.filter((l) => gardees.has(l.id)),
+      adherences: vues.filter((r) => gardees.has(r.a) && gardees.has(r.b)),
+      dependances: dependancesAffichees.filter((d) => gardees.has(d.sourceInitiative) && gardees.has(d.cibleInitiative)),
+      conflitsPriorite: conflits.filter((c) => gardees.has(c.source) && gardees.has(c.cible)),
+      // Le bandeau dit toute la situation des initiatives retenues, quelle que soit la portée affichée.
       bandeau: {
         nonQualifiees: vues.filter((r) => r.etat !== 'qualifiee').length,
         dependancesNonTenues: dependancesAffichees.filter((d) => d.nonTenue).length,

@@ -10,8 +10,9 @@ import LegendeAdherences from '~/components/adherences/LegendeAdherences.vue'
 import MatriceAdherences from '~/components/adherences/MatriceAdherences.vue'
 import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
+import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { nomPortefeuille, adherencesATraiter, affichageCellule, cellule, celluleVide, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, positionnerPopup, prochaineAdherence, unites } from '~/utils/adherences'
+import { nomPortefeuille, adherencesATraiter, affichageCellule, cellule, celluleVide, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, positionnerPopup, listeDeUrl, modeDeUrl, porteeDeUrl, prochaineAdherence, unites } from '~/utils/adherences'
 import { RUBRIQUES } from '~/utils/menu'
 import PageAdherences from '~/pages/adherences.vue'
 import { adh, i18n, matrice, monter, stubs, unite } from './adherences-donnees'
@@ -19,6 +20,15 @@ import { adh, i18n, matrice, monter, stubs, unite } from './adherences-donnees'
 enableAutoUnmount(afterEach)
 
 describe('utilitaires de la matrice', () => {
+  it('critères de l\'URL : une valeur inconnue retombe sur le défaut (adhérentes, initiatives)', () => {
+    expect(porteeDeUrl(undefined)).toBe('adherentes')
+    expect(porteeDeUrl('nimporte')).toBe('adherentes')
+    expect(porteeDeUrl('toutes')).toBe('toutes')
+    expect(modeDeUrl('lots')).toBe('lots')
+    expect(modeDeUrl('x')).toBe('initiatives')
+    expect(listeDeUrl('p1,,p9', ['p1', 'p2'])).toEqual(['p1'])
+    expect(listeDeUrl(['a'])).toEqual([])
+  })
   it('le menu a la rubrique Adhérences', () => {
     expect(RUBRIQUES.some((r) => r.cle === 'adherences' && r.route === '/adherences' && r.extension === undefined)).toBe(true)
   })
@@ -236,7 +246,7 @@ describe('BandeauAdherences et FiltresAdherences', () => {
     expect(w.text()).toContain('chaque conflit se traite par un arbitrage de priorité ou en relevant la priorité du prérequis')
     expect(monter(ConflitsPriorite, { conflits: [] }).find('[data-test="conflits"]').exists()).toBe(false)
   })
-  it('les filtres émettent portefeuilles, mode, seuil (jamais sous le seuil paramétré) et non qualifiées', async () => {
+  it('les filtres émettent portefeuilles, mode, seuil (jamais sous le seuil paramétré) ', async () => {
     const props = { portefeuilles: [], origines: [], statuts: [], priorites: [], choixPortefeuilles: ['digital', 'finance'], choixOrigines: ['metier'], choixStatuts: ['brouillon'], filtres: FILTRES_VIDES, mode: 'initiatives', seuil: 4 }
     const w = monter(FiltresAdherences, props)
     await w.findAll('input[type="checkbox"]')[0]?.setValue(true)
@@ -254,20 +264,26 @@ describe('BandeauAdherences et FiltresAdherences', () => {
 
 describe('page Adhérences', () => {
   const lire = vi.fn()
+  const naviguer = vi.fn()
+  let requeteUrl: Record<string, string> = {}
   beforeEach(() => {
     lire.mockReset()
+    naviguer.mockReset()
+    requeteUrl = {}
+    vi.stubGlobal('useRoute', () => ({ query: requeteUrl }))
+    vi.stubGlobal('navigateTo', naviguer)
     vi.stubGlobal('useApi', () => ({ lire, ecrire: vi.fn() }))
     vi.stubGlobal('useSession', () => ({ aRole: () => true }))
     for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
   })
   afterEach(() => { vi.unstubAllGlobals() })
-  const page = () => mount(PageAdherences, { global: { plugins: [i18n], components: { Carte, Pill, EtatVide }, stubs: { ...stubs, MatriceAdherences: false } } })
+  const page = () => mount(PageAdherences, { global: { plugins: [i18n], components: { Carte, Pill, EtatVide, InterrupteurChoix }, stubs: { ...stubs, MatriceAdherences: false } } })
 
   it('une seule carte « Adhérences et dépendances » avec bandeau, matrice, légende ; plus de cartes Lecture ni Assistant', async () => {
     lire.mockResolvedValue(matrice())
     const w = page()
     await flushPromises()
-    expect(lire).toHaveBeenCalledWith('adherences/matrice')
+    expect(lire).toHaveBeenCalledWith('adherences/matrice?portee=adherentes')
     expect(w.findAll('section.carte')).toHaveLength(1)
     expect(w.find('.carte-titre').text()).toBe('Adhérences et dépendances')
     expect(w.findAll('[data-test="bandeau"]')).toHaveLength(1)
@@ -299,7 +315,7 @@ describe('page Adhérences', () => {
   })
   it('« à traiter » parcourt la liste même quand la souris fait pointerdown avant click (la popup ne se ferme pas entre les deux)', async () => {
     lire.mockResolvedValue(matrice({ adherences: [adh({ score: 5 }), adh({ a: 'INI-001', b: 'INI-003', score: 9 })] }))
-    const w = mount(PageAdherences, { attachTo: document.body, global: { plugins: [i18n], components: { Carte, Pill, EtatVide }, stubs: { ...stubs, MatriceAdherences: false } } })
+    const w = mount(PageAdherences, { attachTo: document.body, global: { plugins: [i18n], components: { Carte, Pill, EtatVide, InterrupteurChoix }, stubs: { ...stubs, MatriceAdherences: false } } })
     await flushPromises()
     const cliquer = async () => {
       const b = w.find('button.aller').element
@@ -319,7 +335,61 @@ describe('page Adhérences', () => {
     await flushPromises()
     await w.findAll('input[type="checkbox"]')[0]?.setValue(true)
     await flushPromises()
-    expect(lire).toHaveBeenLastCalledWith('adherences/matrice?portefeuilles=digital')
+    expect(lire).toHaveBeenLastCalledWith('adherences/matrice?portee=adherentes&portefeuilles=digital')
+  })
+  it('par défaut la matrice ne montre que ce qui a une adhérence ; les quatre portées sont des segments radio au clavier', async () => {
+    lire.mockResolvedValue(matrice())
+    const w = page()
+    await flushPromises()
+    const groupe = w.find('[role="radiogroup"][aria-label="Ce que la matrice montre"]')
+    expect(groupe.findAll('[role="radio"]').map((b) => b.text())).toEqual(['Avec adhérences', 'Non qualifiées', 'En difficulté', 'Tout voir'])
+    expect(groupe.find('[aria-checked="true"]').text()).toBe('Avec adhérences')
+    expect(groupe.findAll('button').every((b) => b.element.tagName === 'BUTTON')).toBe(true)
+    // La portée par défaut ne figure pas dans l'URL
+    expect(naviguer).not.toHaveBeenCalled()
+  })
+  it('« Tout voir », « Non qualifiées » et « En difficulté » relisent le serveur et se reportent dans l\'URL', async () => {
+    lire.mockResolvedValue(matrice())
+    const w = page()
+    await flushPromises()
+    const segment = (libelle: string) => w.find('[role="radiogroup"]').findAll('[role="radio"]').find((b) => b.text() === libelle)
+    await segment('Tout voir')?.trigger('click')
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('adherences/matrice?portee=toutes')
+    expect(naviguer).toHaveBeenLastCalledWith({ query: expect.objectContaining({ portee: 'toutes' }) }, { replace: true })
+    await segment('Non qualifiées')?.trigger('click')
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('adherences/matrice?portee=non_qualifiees')
+    await segment('En difficulté')?.trigger('click')
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('adherences/matrice?portee=en_difficulte')
+    await segment('Avec adhérences')?.trigger('click')
+    await flushPromises()
+    expect(naviguer).toHaveBeenLastCalledWith({ query: expect.objectContaining({ portee: undefined }) }, { replace: true })
+  })
+  it('« Non qualifiées » ne dessine plus les adhérences qualifiées ni les flèches', async () => {
+    lire.mockResolvedValue(matrice({ adherences: [adh({ etat: 'qualifiee', qualification: 'doublon' })] }))
+    requeteUrl = { portee: 'non_qualifiees' }
+    const w = page()
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('adherences/matrice?portee=non_qualifiees')
+    expect(w.find('button[aria-label*="INI-001 vers INI-002"]').attributes('aria-label')).toContain('aucun lien')
+  })
+  it('les critères viennent de l\'URL : portée, mode, portefeuilles et priorités', async () => {
+    lire.mockResolvedValue(matrice())
+    requeteUrl = { portee: 'toutes', mode: 'lots', portefeuilles: 'digital,finance', priorites: 'p1,zz' }
+    page()
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('adherences/matrice?portee=toutes&portefeuilles=digital%2Cfinance&priorites=p1')
+  })
+  it('sans rien à montrer pour la portée, la page le dit et propose « Tout voir »', async () => {
+    lire.mockResolvedValue(matrice({ initiatives: [], adherences: [], dependances: [] }))
+    const w = page()
+    await flushPromises()
+    expect(w.text()).toContain('Aucune adhérence à afficher')
+    await w.findAll('button.bouton').find((b) => b.text() === 'Tout voir')?.trigger('click')
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('adherences/matrice?portee=toutes')
   })
   it('au-delà de 150 initiatives sans filtre : aucune matrice, le filtre est obligatoire', async () => {
     lire.mockResolvedValue(matrice({ filtreObligatoire: true, total: 200, initiatives: [], adherences: [], dependances: [] }))
@@ -331,6 +401,7 @@ describe('page Adhérences', () => {
   })
   it('aucune initiative : état vide ; lecture en échec : état d\'erreur', async () => {
     lire.mockResolvedValue(matrice({ initiatives: [], total: 0, adherences: [], dependances: [] }))
+    requeteUrl = { portee: 'toutes' }
     const w = page()
     await flushPromises()
     expect(w.text()).toContain('Aucune initiative à afficher')

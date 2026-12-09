@@ -7,7 +7,8 @@ import FiltresAdherences from '~/components/adherences/FiltresAdherences.vue'
 import LegendeAdherences from '~/components/adherences/LegendeAdherences.vue'
 import MatriceAdherences from '~/components/adherences/MatriceAdherences.vue'
 import PanneauAdherence from '~/components/adherences/PanneauAdherence.vue'
-import { adherenceEntre, adherencesATraiter, FILTRES_VIDES, matriceAffichable, prochaineAdherence, unites, type Filtres, type MatriceAdherencesApi, type Mode, type Unite } from '~/utils/adherences'
+import { adherenceEntre, adherencesATraiter, FILTRES_VIDES, listeDeUrl, matriceAffichable, modeDeUrl, PORTEE_DEFAUT, PORTEES, porteeDeUrl, prochaineAdherence, unites, type Filtres, type MatriceAdherencesApi, type Portee, type Unite } from '~/utils/adherences'
+import { PRIORITES } from '~/utils/priorisation'
 
 /**
  * Matrice des adhérences (spec-roadmap › Écran : matrice des adhérences) : le pendant de la matrice des gaps. Initiatives en lignes et
@@ -18,21 +19,25 @@ const { t } = useI18n()
 const api = useApi()
 const matrice = ref<MatriceAdherencesApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
-const mode = ref<Mode>('initiatives')
+const route = useRoute()
+const STATUTS = ['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrage', 'decidee', 'en_realisation', 'cloturee', 'abandonnee'] as const
+// Les critères sont dans l'URL (`?portee=`, `?mode=`, `?portefeuilles=`…) : le même lien rouvre la même matrice.
+const portee = ref<Portee>(porteeDeUrl(route.query['portee']))
+const mode = ref(modeDeUrl(route.query['mode']))
 const filtres = ref<Filtres>({ ...FILTRES_VIDES })
-const portefeuilles = ref<string[]>([])
-const origines = ref<string[]>([])
-const statuts = ref<string[]>([])
-const priorites = ref<string[]>([])
+const portefeuilles = ref<string[]>(listeDeUrl(route.query['portefeuilles']))
+const origines = ref<string[]>(listeDeUrl(route.query['origines']))
+const statuts = ref<string[]>(listeDeUrl(route.query['statuts'], STATUTS))
+const priorites = ref<string[]>(listeDeUrl(route.query['priorites'], PRIORITES))
 const choix = ref<{ portefeuilles: readonly string[]; origines: readonly string[] }>({ portefeuilles: [], origines: [] })
 const selection = ref<{ ligne: string; colonne: string; a: string; b: string; ancre: HTMLElement | null } | null>(null)
 const filtresOuverts = ref(false)
 const idFiltres = useId()
 const matriceVue = ref<InstanceType<typeof MatriceAdherences> | null>(null)
-const STATUTS = ['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrage', 'decidee', 'en_realisation', 'cloturee', 'abandonnee'] as const
 
 const requete = (): string => {
   const p = new URLSearchParams()
+  p.set('portee', portee.value)
   if (portefeuilles.value.length > 0) p.set('portefeuilles', portefeuilles.value.join(','))
   if (origines.value.length > 0) p.set('origines', origines.value.join(','))
   if (statuts.value.length > 0) p.set('statuts', statuts.value.join(','))
@@ -54,16 +59,30 @@ const charger = async (): Promise<void> => {
   }
 }
 onMounted(charger)
-watch([portefeuilles, origines, statuts, priorites], () => {
+watch([portee, portefeuilles, origines, statuts, priorites], () => {
   selection.value = null
   void charger()
 })
+/** Les critères posés sont reportés dans l'URL (sans historique) ; le défaut n'y figure pas. */
+watch([portee, mode, portefeuilles, origines, statuts, priorites], () => {
+  const liste = (l: readonly string[]): string | undefined => (l.length === 0 ? undefined : l.join(','))
+  void navigateTo({
+    query: {
+      ...route.query,
+      portee: portee.value === PORTEE_DEFAUT ? undefined : portee.value, mode: mode.value === 'lots' ? 'lots' : undefined,
+      portefeuilles: liste(portefeuilles.value), origines: liste(origines.value), statuts: liste(statuts.value), priorites: liste(priorites.value),
+    },
+  }, { replace: true })
+})
+const options = computed(() => PORTEES.map((cle) => ({ cle, libelle: t(`adherences.portee.${cle}`) })))
+/** « Non qualifiées » ne dessine que les adhérences à traiter (les lignes et colonnes, elles, sont réduites par le serveur). */
+const filtresEffectifs = computed<Filtres>(() => ({ ...filtres.value, nonQualifieesSeulement: portee.value === 'non_qualifiees' }))
 
 /** Filtres actifs (ce que dit le compteur de l'accordéon) : chaque case cochée et chaque réglage d'affichage posé. */
 const nbFiltres = computed(
-  () => portefeuilles.value.length + origines.value.length + statuts.value.length + priorites.value.length + (filtres.value.de === '' ? 0 : 1) + (filtres.value.a === '' ? 0 : 1) + (filtres.value.seuil > (matrice.value?.seuil ?? 0) ? 1 : 0) + (filtres.value.nonQualifieesSeulement ? 1 : 0),
+  () => portefeuilles.value.length + origines.value.length + statuts.value.length + priorites.value.length + (filtres.value.de === '' ? 0 : 1) + (filtres.value.a === '' ? 0 : 1) + (filtres.value.seuil > (matrice.value?.seuil ?? 0) ? 1 : 0),
 )
-const lignes = computed(() => (matrice.value === undefined ? [] : unites(matrice.value, mode.value, filtres.value)))
+const lignes = computed(() => (matrice.value === undefined ? [] : unites(matrice.value, mode.value, filtresEffectifs.value)))
 const conflits = computed(() => (matrice.value?.conflitsPriorite ?? []))
 const affichable = computed(() => matrice.value !== undefined && matriceAffichable(matrice.value))
 const paire = computed(() => (selection.value === null || matrice.value === undefined ? undefined : adherenceEntre(matrice.value, selection.value.a, selection.value.b)))
@@ -78,7 +97,7 @@ const choisir = (ligne: { id: string; initiative: string }, colonne: { id: strin
 /** Pastille « à traiter » : ouvre l'adhérence qui suit, par score décroissant. */
 const aller = async (): Promise<void> => {
   if (matrice.value === undefined) return
-  const liste = adherencesATraiter(matrice.value, lignes.value, mode.value, filtres.value)
+  const liste = adherencesATraiter(matrice.value, lignes.value, mode.value, filtresEffectifs.value)
   const suivante = prochaineAdherence(liste, selection.value)
   const ligne: Unite | undefined = lignes.value.find((u) => u.id === suivante?.ligne)
   const colonne: Unite | undefined = lignes.value.find((u) => u.id === suivante?.colonne)
@@ -117,6 +136,13 @@ const apresChangement = async (): Promise<void> => {
         :id-filtres="idFiltres"
         @aller="aller"
       />
+      <InterrupteurChoix
+        v-model="portee"
+        class="portee"
+        :options="options"
+        :etiquette="t('adherences.portee.etiquette')"
+        pastilles
+      />
       <div
         v-show="filtresOuverts"
         :id="idFiltres"
@@ -151,6 +177,21 @@ const apresChangement = async (): Promise<void> => {
         </template>
       </EtatVide>
       <EtatVide
+        v-else-if="portee !== 'toutes' && matrice.initiatives.length === 0"
+        :titre="t(`adherences.portee_vide_titre.${portee}`)"
+        :texte="t(`adherences.portee_vide_texte.${portee}`)"
+      >
+        <template #action>
+          <button
+            type="button"
+            class="bouton"
+            @click="portee = 'toutes'"
+          >
+            {{ t('adherences.portee.toutes') }}
+          </button>
+        </template>
+      </EtatVide>
+      <EtatVide
         v-else-if="!affichable || lignes.length === 0"
         :titre="t('adherences.vide_titre')"
         :texte="t('adherences.vide_texte')"
@@ -161,7 +202,7 @@ const apresChangement = async (): Promise<void> => {
           :matrice="matrice"
           :unites="lignes"
           :mode="mode"
-          :filtres="filtres"
+          :filtres="filtresEffectifs"
           :selection="selection"
           @choisir="choisir"
         />
@@ -186,5 +227,6 @@ const apresChangement = async (): Promise<void> => {
 .page { display: grid; gap: 1.25rem; }
 .entete h1 { margin: 0; font-size: 1.4rem; }
 .entete p { margin: 0.2rem 0 0; color: var(--texte-secondaire); }
+.portee { margin-bottom: 1rem; }
 .volet-filtres { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
 </style>

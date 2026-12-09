@@ -6,6 +6,23 @@
   "chargement_erreur": "La matrice n'a pas pu être chargée.",
   "vide_titre": "Aucune initiative à afficher",
   "vide_texte": "Aucune initiative ne correspond aux filtres. Élargissez les filtres ou créez une initiative.",
+  "portee": {
+    "etiquette": "Ce que la matrice montre",
+    "adherentes": "Avec adhérences",
+    "non_qualifiees": "Non qualifiées",
+    "en_difficulte": "En difficulté",
+    "toutes": "Tout voir"
+  },
+  "portee_vide_titre": {
+    "adherentes": "Aucune adhérence à afficher",
+    "non_qualifiees": "Aucune adhérence non qualifiée",
+    "en_difficulte": "Rien ne coince"
+  },
+  "portee_vide_texte": {
+    "adherentes": "Aucune initiative n'a d'adhérence ni de dépendance avec les filtres choisis. « Tout voir » rend la matrice complète.",
+    "non_qualifiees": "Toutes les adhérences sont qualifiées. « Tout voir » rend la matrice complète.",
+    "en_difficulte": "Aucune dépendance non tenue, aucun conflit de priorité ni conflit d'arbitrage ouvert. « Tout voir » rend la matrice complète."
+  },
   "filtre_obligatoire_titre": "Choisissez un portefeuille",
   "filtre_obligatoire_texte": "Le référentiel compte {total} initiatives, au-delà de {limite} : le filtre par portefeuille est obligatoire pour afficher la matrice.",
   "reduction_p1": "La matrice peut être réduite aux initiatives P0.",
@@ -19,7 +36,6 @@
   "filtre_periode_de": "Période : à partir de",
   "filtre_periode_a": "jusqu'à",
   "filtre_seuil": "Score minimum",
-  "filtre_non_qualifiees": "Seulement les adhérences non qualifiées",
   "filtre_reinitialiser": "Réinitialiser",
   "toutes": "Toutes",
   "sans_portefeuille": "À rattacher",

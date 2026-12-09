@@ -32,6 +32,16 @@ export type MatriceAdherencesApi = {
 
 export type Mode = 'initiatives' | 'lots'
 
+/** Ce que la matrice montre (le serveur filtre) : par défaut, ce qui présente une adhérence ; « toutes » rend la matrice complète. */
+export const PORTEES = ['adherentes', 'non_qualifiees', 'en_difficulte', 'toutes'] as const
+export type Portee = (typeof PORTEES)[number]
+export const PORTEE_DEFAUT: Portee = 'adherentes'
+/** Critères de l'URL (`?portee=`, `?mode=`, listes séparées par des virgules) : une valeur inconnue retombe sur le défaut. */
+export const porteeDeUrl = (v: unknown): Portee => PORTEES.find((p) => p === v) ?? PORTEE_DEFAUT
+export const modeDeUrl = (v: unknown): Mode => (v === 'lots' ? 'lots' : 'initiatives')
+export const listeDeUrl = (v: unknown, admis?: readonly string[]): string[] =>
+  typeof v !== 'string' ? [] : v.split(',').filter((x) => x !== '' && (admis === undefined || admis.includes(x)))
+
 /** Ligne ou colonne : une initiative, ou un lot (le lot implicite d'une initiative sans lot est l'initiative elle-même). */
 export type Unite = { id: string; initiative: string; titre: string; lot: boolean; portefeuille: string | null }
 
