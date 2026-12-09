@@ -70,6 +70,10 @@ describe('adhérences (L4-E03)', () => {
     expect((await get('/adherences/matrice?statuts=brouillon,en_instruction')).statusCode).toBe(200)
     expect((await get('/adherences/matrice?portefeuilles=../x')).statusCode).toBe(400)
     expect((await get('/adherences/matrice?statuts=inconnu')).statusCode).toBe(400)
+    // Portée : « adhérentes » garde les deux initiatives liées, « en difficulté » aucune ; portée inconnue : 400
+    expect((await get('/adherences/matrice?portee=adherentes')).json().initiatives.map((i: { id: string }) => i.id)).toEqual(['INI-001', 'INI-002'])
+    expect((await get('/adherences/matrice?portee=en_difficulte')).json().initiatives).toEqual([])
+    expect((await get('/adherences/matrice?portee=nimporte')).statusCode).toBe(400)
   })
 
   it('GET /adherences/parametrage rend le seuil et les poids appliqués', async () => {

@@ -4,8 +4,8 @@ import { FILTRES_VIDES, nomPortefeuille, type Filtres, type Mode } from '~/utils
 import { PRIORITES } from '~/utils/priorisation'
 
 /**
- * Filtres de la matrice. Portefeuilles, origines et statuts sont envoyés au serveur (la matrice reste carrée) ; le seuil de score, la
- * période et « non qualifiées seulement » ne changent que l'affichage. Les priorités (L4-E05) sont envoyées au serveur : cocher P1 seul réduit la matrice aux P1.
+ * Filtres de la matrice. Portefeuilles, origines et statuts sont envoyés au serveur (la matrice reste carrée) ; le seuil de score et la
+ * période ne changent que l'affichage. Les priorités (L4-E05) sont envoyées au serveur : cocher P1 seul réduit la matrice aux P1.
  */
 const props = defineProps<{
   portefeuilles: readonly string[]
@@ -132,11 +132,6 @@ const reinitialiser = (): void => {
           :value="filtres.seuil"
           @input="changer({ seuil: Math.max(seuil, Number(($event.target as HTMLInputElement).value) || 0) })"
         ></label>
-      <label><input
-        type="checkbox"
-        :checked="filtres.nonQualifieesSeulement"
-        @change="changer({ nonQualifieesSeulement: ($event.target as HTMLInputElement).checked })"
-      > {{ t('adherences.filtre_non_qualifiees') }}</label>
       <button
         type="button"
         class="lien"
@@ -158,7 +153,6 @@ label { display: inline-flex; gap: 0.5rem; align-items: center; font-size: 0.9re
 .mode legend { width: 100%; }
 fieldset.ligne { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.5rem; padding-top: 1rem; border-top: 1px solid var(--bordure); }
 fieldset.ligne label { display: grid; gap: 0.3rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); }
-fieldset.ligne label:has(input[type='checkbox']) { display: inline-flex; font-size: 0.9rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--texte); }
 input[type='text'], input[type='number'] { width: 7rem; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.9rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input[type='number'] { width: 5rem; }
 .lien { margin-left: auto; }

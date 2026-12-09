@@ -7,6 +7,7 @@ import {
   MAX_CARACTERES,
   MAX_DOCUMENTS,
   NATURES_DOCUMENT,
+  PORTEES_MATRICE_ADHERENCES,
 } from '@cadre/application'
 import {
   ActionRevue, ExerciceId, DecisionId, AppId, CapId, NiveauCapacite, Commentaire, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, OrganeInstance, IniId,
@@ -143,7 +144,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
       }
       return lu.data
     })
-  lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
+  lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)), portee: optionnel(z.enum(PORTEES_MATRICE_ADHERENCES)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
   lecture(serveur, deps, '/adherences', z.object({ parmi: optionnel(IniId) }), SortieAdherences, (c, e) => c.lireAdherences(e))
   lecture(serveur, deps, '/adherences/parametrage', z.object({}), SortieParametrageAdherences, (c) => c.lireParametrageAdherences())
   // Roadmap en lecture seule (UX-E12-F03) : les dates des initiatives, sans composition ni sélection

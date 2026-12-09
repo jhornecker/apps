@@ -45,9 +45,18 @@ const LECTURES = [
   '/api/agenda',
   '/api/agenda/echeances',
   '/api/objets?type=instance',
+  // Adhérences : la matrice (chaque portée), la liste et le paramétrage
+  '/api/adherences/matrice?portee=adherentes',
+  '/api/adherences/matrice?portee=non_qualifiees',
+  '/api/adherences/matrice?portee=en_difficulte',
+  '/api/adherences/matrice?portee=toutes',
+  '/api/adherences/matrice?portee=adherentes&portefeuilles=finance&priorites=p1,p2',
+  '/api/adherences',
+  '/api/adherences/parametrage',
+  '/api/adherences/ordre',
 ]
 
-describe('lectures des écrans Portefeuilles, Applications, Initiatives et Lots', () => {
+describe('lectures des écrans Portefeuilles, Applications, Initiatives et Lots, Instances, Adhérences', () => {
   it.each(LECTURES)('%s ne tombe pas dans le repli « non disponible »', async (url) => {
     const s = creerFauxServeur()
     const reponse = await s.fetcher(url).then(

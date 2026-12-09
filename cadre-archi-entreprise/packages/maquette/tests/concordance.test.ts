@@ -146,6 +146,16 @@ const scenarioInitiatives = async (jouer: Joueur): Promise<Record<string, Repons
   return reponses
 }
 
+/** Matrice des adhérences : la portée est validée par le vrai code des deux côtés ; seuls les refus sont comparés (les données diffèrent par le scénario de la maquette). */
+const scenarioAdherences = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const reponses: Record<string, Reponse> = {}
+  reponses['portee_inconnue'] = await jouer('GET', '/adherences/matrice?portee=nimporte')
+  reponses['portee_vide'] = await jouer('GET', '/adherences/matrice?portee=')
+  reponses['qualifier_inconnue'] = await jouer('POST', '/commandes/qualifierAdherence', { a: 'INI-998', b: 'INI-999', qualification: 'voisinage', justification: null })
+  reponses['matrice_lecteur'] = await jouer('GET', '/adherences/matrice?portee=adherentes', undefined, 'lecteur')
+  return reponses
+}
+
 /** Les horloges diffèrent (fixe d'un côté, réglable de l'autre) : les instants ISO sont neutralisés, tout le reste est comparé tel quel. */
 const normaliser = (x: unknown): unknown => {
   if (typeof x === 'string') return x.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, '<instant>')
@@ -171,6 +181,17 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(vrai['dependance_sur_soi_initiative']?.statut).toBe(422)
     expect(vrai['relire_fiche']?.statut).toBe(200)
     expect((vrai['relire_lots']?.corps as { lots: unknown[] }).lots).toHaveLength(2)
+  })
+
+  it('mêmes refus et mêmes droits pour la portée de la matrice des adhérences', async () => {
+    const faux = await scenarioAdherences(fauxServeur())
+    const vrai = await scenarioAdherences(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    // La lecture réussie rend des données propres à chaque jeu : seul son statut se compare.
+    for (const etape of Object.keys(vrai)) expect(normaliser(etape === 'matrice_lecteur' ? faux[etape]?.statut : faux[etape]), etape).toEqual(normaliser(etape === 'matrice_lecteur' ? vrai[etape]?.statut : vrai[etape]))
+    expect(vrai['portee_inconnue']?.statut).toBe(400)
+    expect(vrai['qualifier_inconnue']?.statut).toBe(404)
+    expect(vrai['matrice_lecteur']?.statut).toBe(200)
   })
 
   it('même statut, même code d\'erreur, même corps pour le scénario des portefeuilles et des applications', async () => {
@@ -231,10 +252,18 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative']
 
-/** Routes manuelles sans couverture : ni validées comme socle. */
-const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r))
+/**
+ * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer. Leur réponse statique est
+ * vérifiée contre le schéma de sortie de `@cadre/application` (tests/adherences.test.ts). À retirer d'ici quand le calcul serveur existera.
+ */
+const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
+  'GET /api/adherences/ordre': 'ordre de construction : exemple statique, le calcul serveur est à écrire (le contrat OrdreConstruction existe déjà)',
+}
+
+/** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
+const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r) && !(r in ROUTES_PREVUES_SANS_VRAI_SERVEUR))
 
 /**
  * Comment la couverture s'applique à ce faux serveur : il n'a presque plus de route à lui. Toute route `/api/*` est enregistrée par le vrai code de
@@ -245,6 +274,15 @@ const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => 
 describe('couverture des routes du faux serveur', () => {
   it('chaque route manuelle est validée contre le vrai serveur ou son contrat', async () => {
     expect(nonCouvertes((await creerFauxServeur().routes()).manuelles)).toEqual([])
+  })
+
+  it('une route prévue exclue n\'existe vraiment pas encore sur le vrai serveur (sinon, la comparer)', async () => {
+    const vrai = await creerVraiServeur()
+    for (const r of Object.keys(ROUTES_PREVUES_SANS_VRAI_SERVEUR)) {
+      const [methode = '', chemin = ''] = r.split(' ')
+      expect(vrai.hasRoute({ method: methode as 'GET' | 'POST', url: chemin.slice('/api'.length) }), r).toBe(false)
+      expect(Object.values(ROUTES_PREVUES_SANS_VRAI_SERVEUR).every((raison) => raison.length > 10)).toBe(true)
+    }
   })
 
   it('une route manuelle ajoutée sans couverture est détectée', () => {

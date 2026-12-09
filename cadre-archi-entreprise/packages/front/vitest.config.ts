@@ -4,6 +4,8 @@ import { defineProject } from 'vitest/config'
 
 export default defineProject({
   plugins: [vue()],
+  // Les tests jouent la construction maquette : la vue « ordre de construction » (réservée à la maquette) y existe.
+  define: { __MAQUETTE__: 'true' },
   resolve: { alias: { '~': fileURLToPath(new URL('./', import.meta.url)), '#porte': fileURLToPath(new URL('./utils/porte-reelle.ts', import.meta.url)) } },
   test: { name: 'front', environment: 'happy-dom', include: ['tests/**/*.test.ts'], setupFiles: ['./tests/setup.ts'] },
 })

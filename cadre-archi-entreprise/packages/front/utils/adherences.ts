@@ -32,12 +32,21 @@ export type MatriceAdherencesApi = {
 
 export type Mode = 'initiatives' | 'lots'
 
+/** Ce que la matrice montre (le serveur filtre) : par défaut, ce qui présente une adhérence ; « toutes » rend la matrice complète. */
+export const PORTEES = ['adherentes', 'non_qualifiees', 'en_difficulte', 'toutes'] as const
+export type Portee = (typeof PORTEES)[number]
+export const PORTEE_DEFAUT: Portee = 'adherentes'
+/** Critères de l'URL (`?portee=`, `?mode=`, listes séparées par des virgules) : une valeur inconnue retombe sur le défaut. */
+export const porteeDeUrl = (v: unknown): Portee => PORTEES.find((p) => p === v) ?? PORTEE_DEFAUT
+export const modeDeUrl = (v: unknown): Mode => (v === 'lots' ? 'lots' : 'initiatives')
+export const listeDeUrl = (v: unknown, admis?: readonly string[]): string[] =>
+  typeof v !== 'string' ? [] : v.split(',').filter((x) => x !== '' && (admis === undefined || admis.includes(x)))
+
 /** Ligne ou colonne : une initiative, ou un lot (le lot implicite d'une initiative sans lot est l'initiative elle-même). */
 export type Unite = { id: string; initiative: string; titre: string; lot: boolean; portefeuille: string | null }
 
 export type Filtres = {
   seuil: number
-  nonQualifieesSeulement: boolean
   /** Trimestres `AAAA-Tn` (ou vide) : une initiative sans période, ou qui ne recouvre pas l'intervalle, est masquée. */
   de: string
   a: string
@@ -45,7 +54,7 @@ export type Filtres = {
 /** Nom de portefeuille tel qu'on l'affiche : majuscule initiale (le code reste intact côté données). */
 export const nomPortefeuille = (nom: string): string => nom.charAt(0).toLocaleUpperCase('fr') + nom.slice(1)
 
-export const FILTRES_VIDES: Filtres = { seuil: 0, nonQualifieesSeulement: false, de: '', a: '' }
+export const FILTRES_VIDES: Filtres = { seuil: 0, de: '', a: '' }
 
 
 /** Une initiative passe le filtre de période quand elle se recouvre avec l'intervalle choisi ; sans filtre, toutes passent. */
@@ -126,12 +135,11 @@ export const cellule = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, m
     const x = adherenceDe(r, ligne, colonne, mode)
     if (x === null) continue
     const nonQualifiee = r.etat !== 'qualifiee'
-    if (f.nonQualifieesSeulement && !nonQualifiee) continue
     if (nonQualifiee && x.score < f.seuil) continue
     adherence = x
     break
   }
-  return { fleche: f.nonQualifieesSeulement ? null : flecheDe(m, ligne, colonne, mode), adherence }
+  return { fleche: flecheDe(m, ligne, colonne, mode), adherence }
 }
 
 /** Ce que la case dessine (maquette 17) : le disque ou l'anneau d'une dépendance, la puce d'une adhérence à traiter, le cercle gris d'une adhérence qualifiée. */
@@ -213,4 +221,14 @@ export const positionnerPopup = (ancre: Rectangle, popup: { largeur: number; hau
   const dessous = ancre.bottom + ECART_FLECHE
   if (dessous + popup.hauteur <= fenetre.hauteur - MARGE_ECRAN) return { cote: 'dessous', left, top: dessous, fleche }
   return { cote: 'dessus', left, top: bornes(ancre.top - ECART_FLECHE - popup.hauteur, MARGE_ECRAN, hautMax), fleche }
+}
+
+/** Forme de `GET /adherences/ordre` (contrat `OrdreConstruction` de l'API) : niveaux et groupes déjà ordonnés par le serveur, le front ne fait que les dessiner. */
+export type InitiativeOrdonneeApi = { id: string; titre: string; priorite: 'p1' | 'p2' | 'p3'; demarrage: string | null; attend: readonly string[] }
+export type ElementNiveauApi =
+  | { type: 'initiative'; initiative: InitiativeOrdonneeApi }
+  | { type: 'ensemble'; motif: 'adherence'; initiatives: readonly InitiativeOrdonneeApi[] }
+export type OrdreConstructionApi = {
+  niveaux: readonly { rang: number; elements: readonly ElementNiveauApi[] }[]
+  bloques: readonly { motif: 'cycle_dependances'; initiatives: readonly InitiativeOrdonneeApi[] }[]
 }
