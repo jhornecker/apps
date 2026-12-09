@@ -224,4 +224,10 @@ const roleLibelle = computed(() => {
 }
 .plein-ecran { flex: none; width: 2.4rem; height: 2.4rem; font: inherit; font-size: 1.1rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; }
 .plein-ecran:hover { background: var(--surface-douce); }
+/* Téléphone : la barre passe à la ligne et le nom du compte (porté par le nom accessible du bouton) cède la place à l'avatar. */
+@media (max-width: 40rem) {
+  .barre { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.6rem 1rem; }
+  .titres { flex-basis: 100%; }
+  .qui { display: none; }
+}
 </style>

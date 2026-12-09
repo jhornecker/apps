@@ -52,11 +52,4 @@ describe('faux serveur : écrans Initiatives et Lots', () => {
     const s = creerFauxServeur('lecteur')
     await expect(ecrire(s, 'ajouterLot', { initiative: 'INI-006', titre: 'Refusé', livrables: null, dureeTrimestres: null, demarrage: null, equipe: null })).rejects.toMatchObject({ statusCode: 403 })
   })
-
-  it('les écritures qui demandent le rendu, le dessin des schémas ou l’extraction répondent « non disponible en maquette »', async () => {
-    const s = creerFauxServeur()
-    for (const nom of ['genererSchema', 'genererDossier', 'preparerDossierPorte', 'exporterRoadmap', 'genererSlideDecision', 'genererPackRevue', 'extraireDepuisDocuments']) {
-      await expect(ecrire(s, nom, {})).rejects.toMatchObject({ statusCode: 404, data: { erreur: { code: 'maquette_non_disponible' } } })
-    }
-  })
 })

@@ -43,7 +43,8 @@
     "choisir": "Passer à {statut}"
   },
   "pastille": {
-    "changer": "Modifier la valeur",
+    "changer_champ": "Modifier la valeur — {champ} : {valeur}",
+    "changer_valeur": "Modifier la valeur : {valeur}",
     "menu": "Valeurs disponibles"
   },
   "cellule": {
