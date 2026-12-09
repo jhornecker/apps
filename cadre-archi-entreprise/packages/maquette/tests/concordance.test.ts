@@ -462,19 +462,13 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle']
 
 /**
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.
- * Les écritures et la lecture de l'écran Enjeux en OKR (maquette 08) sont simulées en mémoire : à remonter côté serveur.
+ * Aucune aujourd'hui : l'écran Enjeux en OKR est porté par le vrai serveur (`creerEnjeu`, `ajouterResultatCle`, `GET /enjeux/arbre`).
  */
-const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
-  'GET /api/enjeux/arbre': 'enjeux en OKR : hiérarchie, résultats clés simulés en maquette (maquette 08), À REMONTER CÔTÉ SERVEUR',
-  'POST /api/enjeux/strategique': 'ajout d\'un enjeu stratégique simulé en mémoire (maquette 08), À REMONTER CÔTÉ SERVEUR',
-  'POST /api/enjeux/resultat-cle': 'création d\'un résultat clé simulée en mémoire (maquette 08), À REMONTER CÔTÉ SERVEUR',
-  'POST /api/enjeux/resultat-cle/modifier': 'modification d\'un résultat clé simulée en mémoire (maquette 08), À REMONTER CÔTÉ SERVEUR',
-  'POST /api/enjeux/operationnel': 'ajout d\'un enjeu opérationnel sous un enjeu stratégique simulé (maquette 08), À REMONTER CÔTÉ SERVEUR',
-}
+const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {}
 
 /** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
 const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r) && !(r in ROUTES_PREVUES_SANS_VRAI_SERVEUR))

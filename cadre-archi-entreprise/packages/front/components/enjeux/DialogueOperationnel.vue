@@ -13,7 +13,7 @@ const { envoi, erreur, executer } = useEnvoi()
 const titre = ref('')
 const porteur = ref('')
 const creer = async (): Promise<void> => {
-  const ok = await executer(() => api.ecrire('enjeux/operationnel', 'POST', { strategique: props.strategique.code, titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: porteur.value.trim() }) }))
+  const ok = await executer(() => api.ecrire('commandes/creerEnjeu', 'POST', { niveau: 'operationnel', strategique: props.strategique.id, titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: porteur.value.trim() }), ...(props.strategique.horizon === null ? {} : { horizon: props.strategique.horizon }) }))
   if (ok) emit('cree')
 }
 </script>

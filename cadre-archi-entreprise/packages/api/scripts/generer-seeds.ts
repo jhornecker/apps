@@ -249,6 +249,8 @@ const UTILISE: Record<string, [string, string[]][]> = {
 APPS.forEach(([id, titre, statut, nature, hebergement, domaine, editeur, version, criticite, time, finSupport, stack], i) => {
   ajouter({
     ...commun('2026-01-12', ARCHI, '2026-10-02'), id, type: 'application', titre, statut, nature, hebergement, domaine, editeur, version, criticite, time,
+    // Étiquettes de démonstration (mode « calculé par Cadre » des résultats clés) : socle groupe, exposition en API.
+    tags: [...(['APP-001', 'APP-003', 'APP-007', 'APP-009'].includes(id) ? ['socle groupe'] : []), ...(['APP-001', 'APP-002', 'APP-006', 'APP-007'].includes(id) ? ['api'] : [])],
     liens: [
       ...Object.entries(SERVIE_PAR).flatMap(([cap, apps]) => apps.filter(([a]) => a === id).map(([, couverture]) => ({ type: 'sert', cible: cap, couverture }))),
       ...(UTILISE[id] ?? []).map(([cible, versions]) => ({ type: 'utilise', cible, versions })),

@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
-import { largeurProgression, type ArbreEnjeuxApi, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type CibleResultat } from '~/utils/enjeux-okr'
+import { largeurProgression, valeurActuelle, valeurCibleFormatee, type ArbreEnjeuxApi, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type CibleResultat } from '~/utils/enjeux-okr'
 import { lienFiche } from '~/utils/ids'
 
 /**
@@ -114,7 +114,7 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
                 </span>
               </div>
               <div class="kr-valeur">
-                <b>{{ r.actuel }}</b> <span>{{ t('enjeux.cible', { cible: r.cible }) }}</span>
+                <b>{{ valeurActuelle(r) ?? t('enjeux.a_mesurer') }}</b> <span v-if="valeurCibleFormatee(r) !== null">{{ t('enjeux.cible', { cible: valeurCibleFormatee(r) }) }}</span>
               </div>
               <div
                 class="barre"
