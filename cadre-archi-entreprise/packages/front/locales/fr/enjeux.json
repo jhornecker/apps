@@ -18,6 +18,7 @@
     "jalon": "Jalon"
   },
   "gap_bouton": "gap",
+  "gap_pour": "Créer un gap sur l'enjeu {titre}",
   "gap_depuis": "Créer un gap depuis le résultat clé {libelle}",
   "non_rattaches": {
     "titre": "Enjeux non rattachés ({n})",
@@ -33,6 +34,9 @@
   },
   "gap": {
     "titre": "Créer un gap",
+    "contexte_enjeu": "Sur l'enjeu {enjeu}. Décrivez l'écart : état actuel et état cible.",
+    "actuel_exemple": "Ex. : précision du stock magasin à 91 %",
+    "cible_exemple": "Ex. : précision du stock magasin à 97 %",
     "contexte": "Depuis le résultat clé {resultat} de l'enjeu {enjeu}.",
     "enjeu": "Enjeu opérationnel rattaché",
     "actuel": "État actuel",
@@ -98,6 +102,7 @@
     "deja": "Déjà rattaché à {enjeu}",
     "valider": "Rattacher",
     "annuler": "Annuler",
+    "creer": "Créer un nouveau gap",
     "gap_rattache": "Gap rattaché à l'enjeu."
   },
   "message_strategique_cree": "Enjeu stratégique créé.",

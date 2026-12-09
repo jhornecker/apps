@@ -53,13 +53,10 @@ describe('arbre des enjeux', () => {
     expect(bouton.attributes('aria-expanded')).toBe('false')
     expect(w.find('#ops-S1').attributes('style')).toContain('display: none')
   })
-  it('« + » et « + gap » n\'apparaissent que pour qui peut ajouter ; « + gap » annonce l\'enjeu et le résultat clé', async () => {
-    expect(monter(false).findAll('.gap-bouton')).toHaveLength(0)
+  it('« + » n\'apparaît que pour qui peut ajouter ; il ajoute un enjeu opérationnel sous son enjeu stratégique', async () => {
+    expect(monter(false).findAll('.plus')).toHaveLength(0)
     const w = monter(true)
-    expect(w.findAll('.gap-bouton:not(.rattacher)')).toHaveLength(3)
-    await w.findAll('.gap-bouton:not(.rattacher)')[0]?.trigger('click')
-    const evenement = w.emitted('gap')?.[0]?.[0] as { enjeu: { id: string }; resultat: { libelle: string }; horizon: number }
-    expect([evenement.enjeu.id, evenement.resultat.libelle, evenement.horizon]).toEqual(['ENJ-11', 'Coût du SI par magasin', 2027])
+    expect(w.findAll('.kr .gap-bouton')).toHaveLength(0)
     await w.find('[data-strategique="S2"] .entete .plus').trigger('click')
     expect((w.emitted('operationnel')?.[0]?.[0] as { code: string }).code).toBe('S2')
   })

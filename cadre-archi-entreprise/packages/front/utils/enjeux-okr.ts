@@ -25,7 +25,8 @@ export type ArbreEnjeuxApi = {
 /** Résultat clé à créer (`resultat` absent) ou à modifier, sur un enjeu opérationnel. */
 export type CibleResultat = { enjeu: EnjeuOperationnelApi; resultat?: ResultatCleApi }
 /** Gap à créer depuis un résultat clé : l'enjeu et le résultat qui pré-remplissent le panneau. */
-export type OrigineGap = { enjeu: EnjeuOperationnelApi; resultat: ResultatCleApi; horizon: number | null }
+/** `resultat` absent : gap créé depuis l'enjeu seul, l'état actuel et l'état cible se saisissent. */
+export type OrigineGap = { enjeu: EnjeuOperationnelApi; resultat?: ResultatCleApi; horizon: number | null }
 
 export const nbOperationnels = (a: ArbreEnjeuxApi): number => a.strategiques.reduce((n, s) => n + s.operationnels.length, 0)
 export const nbAValider = (a: ArbreEnjeuxApi): number => a.strategiques.reduce((n, s) => n + s.operationnels.filter((o) => o.statut === 'propose').length, 0)

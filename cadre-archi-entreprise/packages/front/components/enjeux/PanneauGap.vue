@@ -19,10 +19,13 @@ const PRIORITES = ['basse', 'moyenne', 'haute'] as const
 const titre = ref('')
 const description = ref('')
 const priorite = ref<(typeof PRIORITES)[number] | ''>('')
-const etatActuel = computed(() => etatDepuisValeur(props.origine.resultat.libelle, props.origine.resultat.actuel))
-const etatCible = computed(() => etatDepuisValeur(props.origine.resultat.libelle, valeurCible(props.origine.resultat.cible)))
+const resultat = props.origine.resultat
+const saisiActuel = ref('')
+const saisiCible = ref('')
+const etatActuel = computed(() => (resultat === undefined ? saisiActuel.value.trim() : etatDepuisValeur(resultat.libelle, resultat.actuel)))
+const etatCible = computed(() => (resultat === undefined ? saisiCible.value.trim() : etatDepuisValeur(resultat.libelle, valeurCible(resultat.cible))))
 const echeance = computed(() => (props.origine.horizon === null ? '' : t('enjeux.gap.echeance_valeur', { annee: props.origine.horizon })))
-const pret = computed(() => titre.value.trim() !== '' && priorite.value !== '')
+const pret = computed(() => titre.value.trim() !== '' && priorite.value !== '' && etatActuel.value !== '' && etatCible.value !== '')
 const creer = async (): Promise<void> => {
   if (priorite.value === '') return
   const corps = [echeance.value === '' ? '' : `${t('enjeux.gap.echeance')} : ${echeance.value}`, description.value.trim()].filter((x) => x !== '').join('\n\n')
@@ -48,13 +51,39 @@ const creer = async (): Promise<void> => {
         {{ t('enjeux.gap.titre') }}
       </h2>
       <p class="contexte">
-        {{ t('enjeux.gap.contexte', { resultat: origine.resultat.libelle, enjeu: `${origine.enjeu.code} · ${origine.enjeu.titre}` }) }}
+        {{ resultat === undefined ? t('enjeux.gap.contexte_enjeu', { enjeu: `${origine.enjeu.code} · ${origine.enjeu.titre}` }) : t('enjeux.gap.contexte', { resultat: resultat.libelle, enjeu: `${origine.enjeu.code} · ${origine.enjeu.titre}` }) }}
       </p>
       <div class="champ">
         <span class="etiquette">{{ t('enjeux.gap.enjeu') }}<i>{{ t('enjeux.gap.repris_okr') }}</i></span>
         <output class="repris">{{ origine.enjeu.code }} · {{ origine.enjeu.titre }}</output>
       </div>
-      <div class="deux">
+      <div
+        v-if="resultat === undefined"
+        class="deux"
+      >
+        <label class="champ">
+          <span class="etiquette">{{ t('enjeux.gap.actuel') }}</span>
+          <input
+            v-model="saisiActuel"
+            maxlength="300"
+            required
+            :placeholder="t('enjeux.gap.actuel_exemple')"
+          >
+        </label>
+        <label class="champ">
+          <span class="etiquette">{{ t('enjeux.gap.cible') }}</span>
+          <input
+            v-model="saisiCible"
+            maxlength="300"
+            required
+            :placeholder="t('enjeux.gap.cible_exemple')"
+          >
+        </label>
+      </div>
+      <div
+        v-else
+        class="deux"
+      >
         <div class="champ">
           <span class="etiquette">{{ t('enjeux.gap.actuel') }}<i>{{ t('enjeux.gap.mesure_actuelle') }}</i></span>
           <output class="repris">{{ etatActuel }}</output>

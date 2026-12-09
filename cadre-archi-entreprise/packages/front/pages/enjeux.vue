@@ -63,6 +63,12 @@ const apresRattachement = async (): Promise<void> => {
   message.value = t('enjeux.rattacher.gap_rattache')
   await charger()
 }
+const creerDepuisRattacher = (): void => {
+  const e = rattacher.value
+  if (e === undefined) return
+  rattacher.value = undefined
+  gap.value = { enjeu: e, horizon: e.horizon ?? arbre.value?.strategiques.find((s) => s.operationnels.some((o) => o.id === e.id))?.horizon ?? null }
+}
 const apresGap = async (): Promise<void> => {
   gap.value = undefined
   message.value = t('enjeux.gap_cree')
@@ -106,7 +112,6 @@ const apresGap = async (): Promise<void> => {
       :arbre="arbre"
       :peut-ajouter="peutAjouter"
       @operationnel="(s) => (operationnel = s)"
-      @gap="(o) => (gap = o)"
       @resultat="(c) => (resultat = c)"
       @rattacher="(e) => (rattacher = e)"
     />
@@ -150,6 +155,7 @@ const apresGap = async (): Promise<void> => {
       :enjeu="rattacher"
       @ferme="rattacher = undefined"
       @rattache="apresRattachement"
+      @creer="creerDepuisRattacher"
     />
     <PanneauGap
       v-if="gap !== undefined"

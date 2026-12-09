@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
+import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import type { EnjeuOperationnelApi } from '~/utils/enjeux-okr'
 import type { MatriceGapsApi } from '~/utils/matrice-gaps'
 
@@ -10,7 +11,7 @@ import type { MatriceGapsApi } from '~/utils/matrice-gaps'
  * la vraie commande `gererLien` (lien « sert »). Un gap déjà rattaché à cet enjeu n'est pas proposé.
  */
 const props = defineProps<{ enjeu: EnjeuOperationnelApi }>()
-const emit = defineEmits<{ ferme: []; rattache: [] }>()
+const emit = defineEmits<{ ferme: []; rattache: []; creer: [] }>()
 const { t } = useI18n()
 const api = useApi()
 const { envoi, erreur, executer } = useEnvoi()
@@ -44,9 +45,15 @@ const rattacher = async (): Promise<void> => {
     @ferme="emit('ferme')"
     @soumet="rattacher"
   >
-    <p class="sous">
-      {{ t('enjeux.rattacher.sous', { enjeu: `${enjeu.code} · ${enjeu.titre}` }) }}
-    </p>
+    <div class="entete">
+      <p class="sous">
+        {{ t('enjeux.rattacher.sous', { enjeu: `${enjeu.code} · ${enjeu.titre}` }) }}
+      </p>
+      <BoutonPlus
+        :libelle="t('enjeux.rattacher.creer')"
+        @click="emit('creer')"
+      />
+    </div>
     <Chargement v-if="etat === 'chargement'" />
     <p
       v-else-if="etat === 'erreur'"
@@ -101,7 +108,8 @@ const rattacher = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.sous { margin: 0 0 1rem; color: var(--texte-secondaire); font-size: 0.88rem; }
+.entete { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+.sous { margin: 0; color: var(--texte-secondaire); font-size: 0.88rem; }
 .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; max-height: 22rem; overflow: auto; }
 .ligne { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); cursor: pointer; font-size: 0.9rem; }
 .ligne:hover { background: var(--surface-douce); }
