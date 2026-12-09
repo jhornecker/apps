@@ -28,7 +28,7 @@ const ecrire = (valeur: string): Promise<unknown> => api.ecrire('commandes/gerer
     :libelle="libelle"
     couleur="brouillon"
     :options="options"
-    :etiquette="`${t('socle.pastille.changer')} : ${libelle}`"
+    :etiquette="t('socle.pastille.changer_valeur', { valeur: libelle })"
     :menu="t('socle.pastille.menu')"
     :ecrire="ecrire"
     @change="emit('change')"

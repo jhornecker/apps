@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { creerClientApi } from '~/composables/useApi'
 import Erreur from '~/components/socle/Erreur.vue'
 import { creerI18n } from '~/i18n/options'
+import { messageErreur } from '~/utils/erreurs'
 import { CODE_MAQUETTE_NON_DISPONIBLE, ecranIndisponible, oublierIndisponibilite } from '~/utils/indisponible'
 
 describe('écran non simulé en maquette', () => {
@@ -28,5 +29,12 @@ describe('écran non simulé en maquette', () => {
     expect(w.text()).not.toContain('Impossible de lire.')
     oublierIndisponibilite()
     expect(monter().text()).toContain('Impossible de lire.')
+  })
+  it('une écriture non simulée dit « pas encore disponible en maquette », au lieu du message générique', () => {
+    const i18n = creerI18n()
+    const { t, te } = i18n.global
+    const e = { statusCode: 404, data: { erreur: { code: CODE_MAQUETTE_NON_DISPONIBLE } } }
+    expect(messageErreur(e, t, te)).toBe('Cette action n\'est pas encore disponible en maquette.')
+    expect(messageErreur({ statusCode: 500, data: { erreur: { code: 'inconnu' } } }, t, te)).toBe(t('erreur.generique'))
   })
 })

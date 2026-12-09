@@ -82,7 +82,7 @@ const numero = (id: string): string => id.slice(id.lastIndexOf('-') + 1)
 </template>
 
 <style scoped>
-.chronologie { display: grid; gap: 0.4rem; }
+.chronologie { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; overflow-x: auto; }
 .titre { font-size: 0.8125rem; }
 .barre { display: flex; align-items: center; padding: 0 0.5rem; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 0.75rem; border-radius: var(--rayon-petit); background: var(--portefeuille-0); color: var(--couleur-sur-accent); }
 .barre.suite { background: transparent; color: var(--texte); border: 1.5px dashed var(--portefeuille-0); }

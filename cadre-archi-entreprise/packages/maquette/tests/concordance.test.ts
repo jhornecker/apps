@@ -16,6 +16,7 @@ import { ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
 import jeu from '../src/jeu.json'
+import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
 import { creerFauxServeur } from '../src/serveur.ts'
 
 type Reponse = { statut: number; corps: unknown }
@@ -67,7 +68,7 @@ const creerVraiServeur = async () => {
       depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      portefeuilles, ecrivainPortefeuilles: portefeuilles,
+      portefeuilles, ecrivainPortefeuilles: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
     },
   })
   return serveur
@@ -116,6 +117,34 @@ const scenario = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
   return reponses
 }
 
+/** Refus des écrans Initiatives et Lots, indépendants des données : la même entrée donne le même statut, le même code et le même corps sur les deux serveurs. */
+const scenarioInitiatives = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const cmd = (nom: string, corps: unknown, role?: RoleJoue) => jouer('POST', `/commandes/${nom}`, corps, role)
+  const reponses: Record<string, Reponse> = {}
+  reponses['creer_categorie_inconnue'] = await cmd('creerInitiative', { titre: 'Essai', categorie: 'nimporte' })
+  reponses['creer_titre_vide'] = await cmd('creerInitiative', { titre: '', categorie: 'evolution' })
+  reponses['lot_initiative_inconnue'] = await cmd('ajouterLot', { initiative: 'INI-999', titre: 'Lot', livrables: null, dureeTrimestres: null, demarrage: null, equipe: null })
+  reponses['lot_entree_inconnue'] = await cmd('ajouterLot', { initiative: 'INI-999', titre: 'Lot', autre: 1 })
+  reponses['dependance_sur_soi'] = await cmd('declarerDependance', { source: 'INI-999-L1', cible: 'INI-999-L1' })
+  reponses['valeur_hors_echelle'] = await cmd('noterValeur', { id: 'INI-999', valeurMetier: 9, urgence: null, reductionRisque: null, effetLevier: null, taille: null })
+  reponses['rattacher_inconnue'] = await cmd('rattacherInitiative', { id: 'INI-999', portefeuille: 'digital', origine: null, dateSouhaitee: null })
+  reponses['fiche_inconnue'] = await jouer('GET', '/objets/INI-999')
+  // Un rôle sans droit est refusé avant toute absence d'adaptateur (le faux serveur n'a pas de rendu, le vrai en a un factice).
+  reponses['lecteur_refuse_generer_dossier'] = await cmd('genererDossier', { initiative: 'INI-001', format: 'pptx' }, 'lecteur')
+  // Parcours réussi : créer une initiative, y ajouter deux lots, les lier, relire la fiche et les lots, puis refuser une dépendance sur soi.
+  const creee = await cmd('creerInitiative', { titre: 'Initiative d\'essai', categorie: 'evolution' })
+  reponses['creer_initiative'] = creee
+  const id = (creee.corps as { id?: string }).id ?? 'INI-ABSENTE'
+  reponses['ajouter_lot_1'] = await cmd('ajouterLot', { initiative: id, titre: 'Premier lot', livrables: 'Un livrable', dureeTrimestres: 2, demarrage: '2028-T1', equipe: 'Équipe essai' })
+  reponses['ajouter_lot_2'] = await cmd('ajouterLot', { initiative: id, titre: 'Second lot', livrables: null, dureeTrimestres: null, demarrage: null, equipe: null })
+  reponses['declarer_dependance'] = await cmd('declarerDependance', { source: `${id}-L2`, cible: `${id}-L1` })
+  reponses['dependance_sur_soi_lot'] = await cmd('declarerDependance', { source: `${id}-L1`, cible: `${id}-L1` })
+  reponses['dependance_sur_soi_initiative'] = await cmd('declarerDependance', { source: id, cible: id })
+  reponses['relire_fiche'] = await jouer('GET', `/objets/${id}`)
+  reponses['relire_lots'] = await jouer('GET', `/objets/${id}/lots`)
+  return reponses
+}
+
 /** Les horloges diffèrent (fixe d'un côté, réglable de l'autre) : les instants ISO sont neutralisés, tout le reste est comparé tel quel. */
 const normaliser = (x: unknown): unknown => {
   if (typeof x === 'string') return x.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, '<instant>')
@@ -125,6 +154,24 @@ const normaliser = (x: unknown): unknown => {
 }
 
 describe('concordance du faux serveur de la maquette et du vrai serveur', () => {
+  it('mêmes refus pour les écritures des écrans Initiatives et Lots', async () => {
+    const faux = await scenarioInitiatives(fauxServeur())
+    const vrai = await scenarioInitiatives(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    expect(vrai['creer_categorie_inconnue']?.statut).toBe(400)
+    expect(vrai['lot_initiative_inconnue']?.statut).toBe(404)
+    expect(vrai['lecteur_refuse_generer_dossier']).toMatchObject({ statut: 403, corps: { erreur: { code: 'non_autorise', usecase: 'genererDossier' } } })
+    expect(vrai['creer_initiative']?.statut).toBe(200)
+    expect(vrai['ajouter_lot_1']?.statut).toBe(200)
+    expect(vrai['ajouter_lot_2']?.statut).toBe(200)
+    expect(vrai['declarer_dependance']?.statut).toBe(200)
+    expect(vrai['dependance_sur_soi_lot']?.statut).toBe(422)
+    expect(vrai['dependance_sur_soi_initiative']?.statut).toBe(422)
+    expect(vrai['relire_fiche']?.statut).toBe(200)
+    expect((vrai['relire_lots']?.corps as { lots: unknown[] }).lots).toHaveLength(2)
+  })
+
   it('même statut, même code d\'erreur, même corps pour le scénario des portefeuilles et des applications', async () => {
     const faux = await scenario(fauxServeur())
     const vrai = await scenario(await vraiServeur())
@@ -161,7 +208,7 @@ const ROUTES_SOCLE: Socle[] = [
   { methode: 'POST', chemin: '/auth/deconnexion', schema: () => z.object({ redirection: z.string() }).strict() },
 ]
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative']
 
 /** Routes manuelles sans couverture : ni validées comme socle. */
 const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r))

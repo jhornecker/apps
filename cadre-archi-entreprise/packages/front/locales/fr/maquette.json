@@ -10,6 +10,7 @@
   },
   "indisponible": {
     "titre": "Écran pas encore disponible en maquette",
+    "ecriture": "Cette action n'est pas encore disponible en maquette.",
     "texte": "Cette partie de l'application n'est pas encore simulée. Les écrans jouables sont ceux déjà validés avec vous."
   }
 }

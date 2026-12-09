@@ -1,14 +1,15 @@
 import {
-  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageNotationMemoire, RenduFactice,
+  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageNotationMemoire,
   StockageDocumentsMemoire, ZonePreparationMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
 } from '@cadre/application'
-import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments } from '@cadre/application'
+import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
 import type { Extension, Objet } from '@cadre/domaine'
 import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
 import jeu from './jeu.json'
 import { HorlogeMaquette } from './horloge.ts'
 import { creerRouteur } from './routeur.ts'
 import { jouerScenario } from './scenario.ts'
+import { jouerScenarioInitiatives } from './scenario-initiatives.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture et les capacités (les applications servent des capacités). */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite']
@@ -22,11 +23,16 @@ export class AdaptateurAbsent extends Error {
 const absent = (nom: string): never => {
   throw new AdaptateurAbsent(nom)
 }
-/** Les trois adaptateurs que les routes exigent et que le navigateur n'a pas : déclarés explicitement, jamais omis par un cast. */
+/** Les quatre adaptateurs que les routes exigent et que le navigateur n'a pas : déclarés explicitement, jamais omis par un cast. */
 const ADAPTATEURS_ABSENTS = {
   lecteur: { lire: () => absent('lecteur') } satisfies LecteurClasseur,
   lecteurDocuments: { lire: () => absent('lecteurDocuments') } satisfies LecteurDocuments,
   gabarits: { produire: () => absent('gabarits'), remplir: () => absent('gabarits') } satisfies FabriqueGabarits,
+  /** Rendu pptx / Word et dessin des schémas (service Python absent) : le rôle et l'entrée sont contrôlés d'abord, l'absence ne se révèle qu'au rendu. */
+  rendu: {
+    schema: () => absent('rendu'), dossier: () => absent('rendu'), dossierPorte: () => absent('rendu'), noteArbitrage: () => absent('rendu'),
+    roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'),
+  } satisfies RenduDocuments,
 }
 
 /** Tout l'état de la maquette : les adaptateurs en mémoire du vrai back, chargés du jeu fictif (seeds de Distrinova). */
@@ -41,7 +47,7 @@ export const composer = async () => {
   const portefeuilles = new ParametragePortefeuillesMemoire(jeu.portefeuilles)
   const deps = {
     ...ADAPTATEURS_ABSENTS,
-    depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 5 * 1024 * 1024,
+    depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), tailleMaxDocument: 5 * 1024 * 1024,
     preparation: new ZonePreparationMemoire(),
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(),
@@ -50,6 +56,7 @@ export const composer = async () => {
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
   await jouerScenario(routeur, horloge)
+  await jouerScenarioInitiatives(routeur, horloge)
   horloge.regler('2026-11-29T10:00:00.000Z')
   return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

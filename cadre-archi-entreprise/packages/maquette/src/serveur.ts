@@ -12,12 +12,15 @@ const erreurHttp = (statusCode: number, erreur: unknown): Error =>
   Object.assign(new Error(`maquette_${statusCode}`), { statusCode, data: { erreur } })
 
 /**
- * Commandes dont le travail repose sur un adaptateur absent du navigateur (classeur xlsx, rendu pptx, source endoflife.date) : elles répondent
- * « non disponible en maquette » au lieu d'inventer un résultat.
+ * Écritures dont l'adaptateur est facultatif dans les use cases (export du référentiel, synchronisation endoflife.date, transcriptions) : sans lui, le vrai use case répond
+ * lui-même « indisponible » au lieu de lever, après avoir contrôlé le rôle et l'entrée. Seule cette réponse, reconnue par commande, est annoncée « non disponible en maquette » ;
+ * une autre réponse (403, 400 de validation...) passe telle quelle. Les autres écritures sans adaptateur passent par `AdaptateurAbsent` (composition).
  */
-const NON_SIMULEES: ReadonlySet<string> = new Set([
-  'exporterNotationParc', 'previsualiserImportNotation', 'appliquerImportNotation', 'telechargerSchemaEvaluation', 'synchroniserTechnologies', 'exporterReferentiel',
-])
+const REPONSES_PORT_ABSENT: Readonly<Record<string, (erreur: { code?: string; raison?: string; detail?: string }) => boolean>> = {
+  exporterReferentiel: (e) => e.code === 'export_refuse' && e.raison === 'indisponible',
+  synchroniserTechnologies: (e) => e.code === 'validation' && e.detail === 'desactive',
+  importerTranscription: (e) => e.code === 'transcription_indisponible',
+}
 
 /**
  * Faux serveur du navigateur : les chemins du BFF (`/auth/*`) et de l'API (`/api/*`). L'API est le vrai code de `@cadre/api` (routes, entrées strictes,
@@ -51,11 +54,15 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
     const manuelle = manuelles[`${methode} ${chemin}`]
     if (manuelle !== undefined) return manuelle() as T
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
-    if (methode === 'POST' && NON_SIMULEES.has(chemin.slice('/api/commandes/'.length))) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     const { routeur } = await etat
     try {
       const r = await routeur.appeler(methode, url.slice('/api'.length), options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)), { utilisateur }, options.headers)
       if (r === undefined) throw erreurHttp(404, { code: 'maquette_non_disponible' })
+      if (r.statut >= 400) {
+        const erreur = (r.corps as { erreur?: { code?: string; raison?: string; detail?: string } } | undefined)?.erreur
+        const nom = methode === 'POST' && chemin.startsWith('/api/commandes/') ? chemin.slice('/api/commandes/'.length) : ''
+        if (erreur !== undefined && REPONSES_PORT_ABSENT[nom]?.(erreur) === true) throw erreurHttp(404, { code: 'maquette_non_disponible' })
+      }
       if (r.statut >= 400) throw erreurHttp(r.statut, (r.corps as { erreur?: unknown } | undefined)?.erreur ?? r.corps)
       return (r.corps === undefined ? undefined : JSON.parse(JSON.stringify(r.corps))) as T
     } catch (e) {
