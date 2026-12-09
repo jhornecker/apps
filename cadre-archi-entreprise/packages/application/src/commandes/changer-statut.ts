@@ -46,6 +46,11 @@ export const changerStatut =
           : verifierTransition(type, objet.statut, entree.vers)
       if (!passage.ok) return passage
       // Une décision n'est soumise qu'avec un texte (même règle que `soumettreDecision`).
+      // RG-ENJ-06 : un enjeu stratégique ne s'abandonne pas tant que des opérationnels actifs lui répondent.
+      if (objet.type === 'enjeu' && objet.niveau === 'strategique' && entree.vers === 'abandonne') {
+        const encore = (await deps.depot.lister('enjeu')).filter((o) => o.type === 'enjeu' && o.statut !== 'abandonne' && o.liens.some((l) => l.type === 'repond_a' && l.cible === objet.id))
+        if (encore.length > 0) return err({ code: 'strategique_avec_operationnels', id: objet.id, operationnels: encore.map((o) => o.id) })
+      }
       if (objet.type === 'decision' && entree.vers === 'soumise' && objet.corps.trim() === '') return err(validation('corps', 'decision_sans_texte'))
       if (objet.type === 'decision' && entree.vers === 'depreciee') {
         // Déprécier un ADR qui accepte une NC la laisserait « acceptée » sans ADR acceptant : on le refuse tant qu'elle en dépend.

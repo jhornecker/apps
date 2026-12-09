@@ -1,6 +1,6 @@
-import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
+import type { ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
 import { ChoixEquipeVue, EquipeLue, Geste, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
-import { CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe } from '@cadre/domaine'
+import { CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -293,3 +293,23 @@ export const SortieMatriceAdherences = z.object({
     plusAdherentes: z.array(z.object({ id: IniId, titre: z.string(), score: z.number().int() })),
   }),
 }) satisfies z.ZodType<MatriceAdherences>
+
+const ResultatCleApi = z.object({
+  id: z.string(), code: z.string(), libelle: z.string(), mode: ModeMesure, unite: UniteResultat,
+  depart: z.number().nullable(), actuel: z.number().nullable(), cible: z.number().nullable(), echeance: DateIso.nullable(),
+  calcul: CodeCalcul.nullable(), progression: z.number().int().min(0).max(100).nullable(), misAJourLe: DateIso.nullable(),
+})
+const AlerteEnjeu = z.enum(['non_rattache', 'sans_resultat_cle', 'resultat_sans_valeur', 'sans_gap'])
+const EnjeuOperationnel = z.object({
+  id: EnjId, titre: z.string(), porteur: z.string().nullable(), horizon: z.number().int().nullable(), statut: z.string(), nbGaps: z.number().int(),
+  resultatsCles: z.array(ResultatCleApi), alertes: z.array(AlerteEnjeu),
+})
+/** Arbre des enjeux en OKR (LLD enjeux-okr § 2.6) : codes d'affichage, progression et valeurs calculées par le serveur. */
+export const SortieArbreEnjeux = z.object({
+  maxStrategiques: z.number().int(),
+  strategiques: z.array(z.object({
+    code: z.string(), id: EnjId, titre: z.string(), porteur: z.string().nullable(), horizon: z.number().int().nullable(), statut: z.string(),
+    operationnels: z.array(EnjeuOperationnel.extend({ code: z.string() })),
+  })),
+  nonRattaches: z.array(EnjeuOperationnel),
+}) satisfies z.ZodType<ArbreEnjeuxApi>

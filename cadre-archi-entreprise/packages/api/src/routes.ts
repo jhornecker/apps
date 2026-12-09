@@ -15,6 +15,7 @@ import {
 } from '@cadre/application'
 import {
   ActionRevue, ExerciceId, DecisionId, AppId, CapId, NiveauCapacite, Commentaire, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, OrganeInstance, IniId,
+  CodeCalcul, ModeMesure, NiveauEnjeu, UniteResultat,
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, InstanceId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
@@ -34,7 +35,7 @@ import { enregistrerRoutesNotation } from './routes-notation.ts'
 import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
-import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -293,13 +294,22 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     critere: optionnel(champsRegle.critere), applicabilite: optionnel(champsRegle.applicabilite), source: optionnel(champsRegle.source), corps: optionnel(champsRegle.corps),
   }), sortieObjet, (c, e) => c.modifierRegle(e))
   commande(serveur, deps, 'creerGap', strict({
-    titre: z.string(), priorite: PrioriteGap, etatActuel: z.string(), etatCible: z.string(),
+    titre: z.string(), priorite: PrioriteGap, etatActuel: z.string(), etatCible: z.string(), echeance: optionnel(DateIso.nullable()),
     enjeu: optionnel(EnjId), applications: optionnel(z.array(AppId)), corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.creerGap(e))
   commande(serveur, deps, 'creerEnjeu', strict({
-    titre: z.string(), origine: OrigineEnjeu, porteur: optionnel(z.string()), indicateur: optionnel(z.string()),
+    titre: z.string(), origine: optionnel(OrigineEnjeu), niveau: optionnel(NiveauEnjeu), strategique: optionnel(EnjId), porteur: optionnel(z.string()),
     horizon: optionnel(z.number().int()), corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.creerEnjeu(e))
+  // Résultats clés d'un enjeu opérationnel (LLD enjeux-okr § 2.6) : l'ID `KR-n` et la date de mise à jour sont posés par le serveur
+  const valeursResultat = {
+    unite: optionnel(UniteResultat), depart: optionnel(z.number().nullable()), actuel: optionnel(z.number().nullable()),
+    cible: optionnel(z.number().nullable()), echeance: optionnel(DateIso.nullable()), calcul: optionnel(CodeCalcul.nullable()),
+  }
+  const idResultat = z.string().regex(/^KR-\d{1,2}$/)
+  commande(serveur, deps, 'ajouterResultatCle', strict({ enjeu: EnjId, libelle: z.string(), mode: ModeMesure, ...valeursResultat }), sortieObjet, (c, e) => c.ajouterResultatCle(e))
+  commande(serveur, deps, 'modifierResultatCle', strict({ enjeu: EnjId, resultat: idResultat, libelle: optionnel(z.string()), mode: optionnel(ModeMesure), ...valeursResultat }), sortieObjet, (c, e) => c.modifierResultatCle(e))
+  commande(serveur, deps, 'retirerResultatCle', strict({ enjeu: EnjId, resultat: idResultat }), sortieObjet, (c, e) => c.retirerResultatCle(e))
   commande(serveur, deps, 'creerCapacite', strict({
     titre: z.string(), niveau: NiveauCapacite, parent: optionnel(CapId), responsableMetier: optionnel(z.string()),
     maturiteActuelle: optionnel(z.number().int()), maturiteCible: optionnel(z.number().int()), criticite: optionnel(Criticite), corps: optionnel(z.string()),
@@ -324,6 +334,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     const { type, statut, enjeu, ...filtres } = e
     return c.listerObjets({ type, statut, enjeu, filtres })
   })
+  lecture(serveur, deps, '/enjeux/arbre', z.strictObject({}), SortieArbreEnjeux, (c) => c.lireArbreEnjeux())
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
   lecture(serveur, deps, '/carte-capacites', z.object({}), SortieCarteCapacites, (c) => c.carteCapacites())
   lecture(serveur, deps, '/matrice-time', z.object({}), SortieMatriceTime, (c) => c.matriceTime())
