@@ -466,9 +466,15 @@ const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPor
 
 /**
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.
- * Aucune aujourd'hui (l'ordre de construction est calculé par le vrai serveur depuis ce lot).
+ * Les écritures et la lecture de l'écran Enjeux en OKR (maquette 08) sont simulées en mémoire : à remonter côté serveur.
  */
-const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {}
+const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
+  'GET /api/enjeux/arbre': 'enjeux en OKR : hiérarchie, résultats clés simulés en maquette (maquette 08), À REMONTER CÔTÉ SERVEUR',
+  'POST /api/enjeux/strategique': 'ajout d\'un enjeu stratégique simulé en mémoire (maquette 08), À REMONTER CÔTÉ SERVEUR',
+  'POST /api/enjeux/resultat-cle': 'création d\'un résultat clé simulée en mémoire (maquette 08), À REMONTER CÔTÉ SERVEUR',
+  'POST /api/enjeux/resultat-cle/modifier': 'modification d\'un résultat clé simulée en mémoire (maquette 08), À REMONTER CÔTÉ SERVEUR',
+  'POST /api/enjeux/operationnel': 'ajout d\'un enjeu opérationnel sous un enjeu stratégique simulé (maquette 08), À REMONTER CÔTÉ SERVEUR',
+}
 
 /** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
 const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r) && !(r in ROUTES_PREVUES_SANS_VRAI_SERVEUR))
