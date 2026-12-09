@@ -47,7 +47,10 @@ export const ChangementEcran = z.strictObject({
 })
 export type ChangementEcran = z.infer<typeof ChangementEcran>
 
-/** Filtre de position du catalogue : une position, `aucune` (non positionnées) ou `classee` (toute ligne qui a une position). */
+/**
+ * Filtre de position du catalogue : une position, `aucune` (non positionnées) ou `classee` (les versions positionnées des technologies actives :
+ * les technologies affichées sont exactement celles que compte `compteurs.classees`).
+ */
 export const FiltrePosition = z.union([PositionTechnologie, z.enum(['aucune', 'classee'])])
 export type FiltrePosition = z.infer<typeof FiltrePosition>
 
@@ -224,7 +227,7 @@ export const lireEcranTechnologies =
     const liste = aProposer ? await listeProduits(deps)() : null
     const retenues = catalogue.lignes.filter((l) =>
       (!categorie.success || l.categorie === categorie.data)
-      && (!position.success || (position.data === 'aucune' ? l.position === null : position.data === 'classee' ? l.position !== null : l.position === position.data))
+      && (!position.success || (position.data === 'aucune' ? l.position === null : position.data === 'classee' ? l.statut === 'active' && l.position !== null : l.position === position.data))
       && (!fin.success || filtreFin(l) === fin.data)
       && (!rattachement.success || rattachement.data !== 'non_rattachee' || (l.statut === 'active' && l.rattachement === 'non_rattachee'))
       && (recherche === '' || normaliser(`${l.titre} ${l.cycle ?? ''} ${l.produitEndoflife ?? ''}`).includes(recherche)))

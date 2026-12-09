@@ -3,6 +3,7 @@ import {
   apercuSeuilsNotation, IdentiteMemoire, lireEcranSeuils, lireEcranTechnologies, lireEvaluation, lireOngletEvaluations, modifierSeuilsNotation,
 } from '../src/index.ts'
 import { mondeL5 } from './l5-fictif.ts'
+import { objets } from './outils.ts'
 
 // Requêtes des écrans du lot UX-E10-L5 (F10, F11, maquette 08), sur le monde fictif des maquettes. Aujourd'hui : 2026-12-06.
 
@@ -41,6 +42,16 @@ describe('lireEcranTechnologies (F10)', () => {
     expect(classees.valeur.lignesFiltrees).toBeGreaterThan(0)
     expect(toutes.valeur.compteurs.classees).toBeGreaterThan(0)
     expect(toutes.valeur.compteurs.classees).toBeLessThanOrEqual(toutes.valeur.compteurs.technologies)
+    // Les technologies affichées sous `classee` sont exactement celles que la case compte.
+    const technologiesDe = (e: Awaited<ReturnType<ReturnType<typeof lireEcranTechnologies>>>) => (e.ok ? new Set(e.valeur.groupes.flatMap((g) => g.lignes.map((l) => l.technologie))).size : -1)
+    expect(technologiesDe(classees)).toBe(toutes.valeur.compteurs.classees)
+    // Une technologie retirée qui garde une version positionnée n'est ni comptée ni listée sous `classee` (elle reste dans la liste complète).
+    await m.poser(objets.technologie({ id: 'TEC-099', titre: 'Ancien bus', statut: 'retiree', produitEndoflife: null, categorie: 'autre', versions: [{ cycle: '2', finSecurite: '2024-01-31', source: 'manuelle', motif: 'Fin annoncée', position: 'decommission' }] }))
+    const avecRetiree = await lireEcranTechnologies(m.deps)({ position: 'classee' })
+    expect(avecRetiree.ok && avecRetiree.valeur.compteurs.classees).toBe(toutes.valeur.compteurs.classees)
+    expect(technologiesDe(avecRetiree)).toBe(toutes.valeur.compteurs.classees)
+    const tout = await lireEcranTechnologies(m.deps)({ q: 'ancien bus' })
+    expect(tout.ok && tout.valeur.lignesFiltrees).toBe(1)
     const trie = await lireEcranTechnologies(m.deps)({ categorie: 'socle_execution', tri: 'fin', sens: 'desc' })
     expect(trie.ok && trie.valeur.groupes[0]?.lignes.map((l) => `${l.titre} ${l.cycle ?? ''}`)).toEqual(['Java 21', 'Node.js 24', 'Java 11', 'Node.js 22', 'Java 8', 'Node.js 20'])
     expect(trie.ok && trie.valeur.tri).toEqual({ cle: 'fin', sens: 'desc' })

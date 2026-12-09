@@ -248,6 +248,30 @@ const scenarioGaps = async (jouer: Joueur): Promise<Record<string, Reponse>> => 
   return reponses
 }
 
+/**
+ * Écran Technologies : critères stricts (`position=classee` compris), case « classées » et refus des écritures de version sans droit, joués par le vrai code
+ * des deux côtés. Les lectures réussies se comparent par ce qui ne dépend ni de l'horloge ni de la source : filtre, compteur, technologies retenues, geste.
+ */
+const scenarioTechnologies = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const cmd = (nom: string, corps: unknown, role?: RoleJoue) => jouer('POST', `/commandes/${nom}`, corps, role)
+  type Ecran = { filtres: { position: string | null }; compteurs: { technologies: number; classees: number }; groupes: { lignes: { technologie: string; position: string | null }[] }[]; gestes: { modifier: unknown } }
+  const resume = (r: Reponse): Reponse => {
+    if (r.statut !== 200) return r
+    const e = r.corps as Ecran
+    const lignes = e.groupes.flatMap((g) => g.lignes)
+    return { statut: r.statut, corps: { position: e.filtres.position, compteurs: [e.compteurs.technologies, e.compteurs.classees], technologies: [...new Set(lignes.map((l) => l.technologie))].sort(), positionnees: lignes.every((l) => l.position !== null), modifier: e.gestes.modifier } }
+  }
+  const reponses: Record<string, Reponse> = {}
+  reponses['ecran_classee'] = resume(await jouer('GET', '/technologies/ecran?position=classee'))
+  reponses['ecran_classee_lecteur'] = resume(await jouer('GET', '/technologies/ecran?position=classee', undefined, 'lecteur'))
+  reponses['position_inconnue'] = await jouer('GET', '/technologies/ecran?position=hold')
+  reponses['parametre_inconnu'] = await jouer('GET', '/technologies/ecran?ordre=titre')
+  reponses['lecteur_refuse_corriger'] = await cmd('enregistrerVersion', { id: 'TEC-001', cycle: '22', dates: { finSecurite: '2030-12-31' }, motif: 'Essai' }, 'lecteur')
+  reponses['lecteur_refuse_revenir'] = await cmd('enregistrerVersion', { id: 'TEC-001', cycle: '22', suivreSource: true }, 'lecteur')
+  reponses['lecteur_refuse_positionner'] = await cmd('positionnerVersion', { id: 'TEC-001', cycle: '22', position: 'invest' }, 'lecteur')
+  return reponses
+}
+
 /** Les horloges diffèrent (fixe d'un côté, réglable de l'autre) : les instants ISO sont neutralisés, tout le reste est comparé tel quel. */
 const normaliser = (x: unknown): unknown => {
   if (typeof x === 'string') return x.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, '<instant>')
@@ -359,6 +383,21 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
       expect(m.initiatives[0]).toHaveProperty('priorite')
       expect(m.portefeuilles.length).toBeGreaterThan(0)
     }
+  })
+
+  it('mêmes critères, même case « classées » et mêmes refus pour l\'écran Technologies', async () => {
+    const faux = await scenarioTechnologies(fauxServeur())
+    const vrai = await scenarioTechnologies(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    const classee = vrai['ecran_classee']?.corps as { position: string; compteurs: number[]; technologies: string[]; positionnees: boolean; modifier: unknown }
+    expect(classee.position).toBe('classee')
+    expect(classee.technologies).toHaveLength(classee.compteurs[1] ?? -1)
+    expect(classee.positionnees).toBe(true)
+    expect(classee.modifier).toEqual({ permis: true, raison: null })
+    expect((vrai['ecran_classee_lecteur']?.corps as { modifier: unknown }).modifier).toEqual({ permis: false, raison: 'role' })
+    for (const etape of ['position_inconnue', 'parametre_inconnu']) expect(vrai[etape]?.statut, etape).toBe(400)
+    for (const etape of ['lecteur_refuse_corriger', 'lecteur_refuse_revenir', 'lecteur_refuse_positionner']) expect(vrai[etape]).toMatchObject({ statut: 403, corps: { erreur: { code: 'non_autorise' } } })
   })
 
   it('même statut, même code d\'erreur, même corps pour le scénario des portefeuilles et des applications', async () => {
