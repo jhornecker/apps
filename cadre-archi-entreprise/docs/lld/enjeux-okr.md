@@ -9,9 +9,9 @@ Pas d'ADR projet (décision du porteur du 3 décembre 2026) : les décisions son
 - **Un seul type `enjeu`**, avec un champ `niveau` (`strategique`, `operationnel`) et un nouveau lien `repond_a` (opérationnel → stratégique, un seul). Pas de nouveau type : un enjeu stratégique a les mêmes champs (titre, porteur, horizon, statut) et un nouveau type dupliquerait la plomberie de 64 fichiers source.
 - **Les résultats clés vivent dans l'enjeu opérationnel** (`resultatsCles`, tableau embarqué), comme les commentaires. Pas d'objet à part : un résultat clé n'a pas de cycle de vie propre, n'est la cible d'aucun lien (la maquette validée a retiré le « + gap » par résultat clé) et son historique est celui de l'enjeu.
 - **Plafond des enjeux stratégiques** dans un nouveau fichier de paramétrage par client `parametrage/enjeux.yaml` (`maxStrategiques`, 4 par défaut), contrôlé par le serveur.
-- **La progression est calculée par le serveur**, jamais saisie (sous réserve de Q2). Le mode « calculé par Cadre » lit le référentiel à la lecture, par un catalogue fermé de calculs (Q3).
+- **La progression est calculée par le serveur**, jamais saisie (Q2 tranchée). Le mode « calculé par Cadre » lit le référentiel à la lecture, par un catalogue fermé de calculs (Q3).
 - **Conversion** : les enjeux existants deviennent `operationnel`, sans parent (« non rattachés », comme dans la maquette), leurs liens gap → enjeu ne bougent pas ; l'ancien `indicateur` devient un résultat clé `saisi` à compléter.
-- **Questions au porteur** (§ 6) : Q1 échéance du gap, Q2 valeurs chiffrées ou texte, Q3 calculs de Cadre en V1. Elles sont posées une à une. Q1 tranchée : (a), champ échéance sur le gap (§ 2.8).
+- **Questions au porteur** (§ 6) : Q1 échéance du gap, Q2 valeurs chiffrées ou texte, Q3 calculs de Cadre en V1. Elles sont posées une à une. Q1 tranchée : (a), champ échéance sur le gap (§ 2.8). Q2 tranchée : (a), nombres avec unité et progression calculée par le serveur (§ 2.3).
 
 ## 1. Inventaire de l'existant
 
@@ -103,7 +103,7 @@ export const ResultatCle = z.strictObject({
 })
 ```
 
-Si Q2 retient le texte libre (comme la maquette), `depart`, `actuel` et `cible` restent des textes courts, `unite` disparaît et la progression reste saisie (champ `progression` entier 0 à 100). Le reste du LLD ne change pas.
+Q2 tranchée (a) : nombres avec unité. Le curseur de progression de la maquette disparaît (la progression est rendue par le serveur, RG-ENJ-07) ; le dialogue gagne l'unité et des champs numériques ; le front formate les valeurs (`Intl.NumberFormat`, libellés d'unité dans `locales/fr/enjeux.json`).
 
 ### 2.4 Paramétrage par client
 
@@ -214,5 +214,5 @@ E1 → E2 → E3 → E4 en séquence (domaine et ports d'abord) ; E5 et E6 en pa
 ## 6. Questions ouvertes au porteur
 
 - **Q1 — Échéance du gap. Tranchée le 9 décembre 2026 : (a).** (a) Ajouter un champ `echeance` (date, facultatif) au gap, pré-rempli depuis l'enjeu dans le panneau, affiché dans la matrice ; (b) ne rien ajouter et afficher en lecture l'horizon de l'enjeu. Recommandation : (a), parce que deux gaps d'un même enjeu n'ont pas forcément la même échéance et que la maquette écrit aujourd'hui l'échéance dans la description, ce qu'on ne veut pas garder.
-- **Q2 — Valeurs des résultats clés.** (a) Nombres avec une unité (départ, actuel, cible) et progression calculée par le serveur ; (b) textes libres et progression saisie à la main, comme la maquette. Recommandation : (a), seule façon d'avoir une progression juste et un mode « calculé par Cadre ». Le dialogue de la maquette change un peu (unité, champs numériques, plus de curseur de progression).
+- **Q2 — Valeurs des résultats clés. Tranchée le 9 décembre 2026 : (a).** (a) Nombres avec une unité (départ, actuel, cible) et progression calculée par le serveur ; (b) textes libres et progression saisie à la main, comme la maquette. Recommandation : (a), seule façon d'avoir une progression juste et un mode « calculé par Cadre ». Le dialogue de la maquette change un peu (unité, champs numériques, plus de curseur de progression).
 - **Q3 — Calculs de Cadre en V1.** (a) Les trois calculs du § 2.7 ; (b) aucun calcul en V1, le mode « calculé » est affiché mais la valeur se saisit en attendant. Recommandation : (a), les trois exemples de la maquette s'appuient sur des données déjà dans Cadre (étiquettes, technologies, évaluations sur règle).
