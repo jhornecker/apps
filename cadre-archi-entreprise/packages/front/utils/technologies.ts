@@ -123,7 +123,7 @@ export const ligneApres = (ligne: LigneRattachementApi, choix: ChoixProduit | nu
 }
 
 export type EcranTechnologiesApi = {
-  filtres: { categorie: CategorieTechnologie | null; position: PositionTechnologie | 'aucune' | null; fin: FiltreFin | null; q: string; rattachement: 'rattachee' | 'non_rattachee' | null }
+  filtres: { categorie: CategorieTechnologie | null; position: PositionTechnologie | 'aucune' | 'classee' | null; fin: FiltreFin | null; q: string; rattachement: 'rattachee' | 'non_rattachee' | null }
   tri: { cle: CleTriCatalogue; sens: 'asc' | 'desc' } | null
   groupes: { categorie: CategorieTechnologie; lignes: LigneCatalogue[] }[]
   lignesFiltrees: number
@@ -132,6 +132,7 @@ export type EcranTechnologiesApi = {
     versions: number
     parPosition: Record<PositionTechnologie, number>
     nonPositionnees: number
+    classees: number
     dates: { endoflife: number; manuelle: number }
   }
   alerte: { avant: string; versions: number; applications: number; criticiteHaute: number }

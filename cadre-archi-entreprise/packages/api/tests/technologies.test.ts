@@ -74,6 +74,42 @@ describe('routes des technologies (UX-E10-F04)', () => {
   })
 })
 
+describe('écran du référentiel : critères stricts, case « classées », refus sans droit (UX-E10-F10)', () => {
+  it('position=classee garde les versions positionnées ; compteurs.classees compte les technologies ; valeurs et paramètres inconnus refusés', async () => {
+    await post('creerTechnologie', { titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs' })
+    await post('creerTechnologie', { titre: 'Kafka', categorie: 'integration_plateforme' })
+    await post('enregistrerVersion', { id: 'TEC-001', cycle: '20', dates: { finSecurite: '2026-04-30' } })
+    await post('enregistrerVersion', { id: 'TEC-001', cycle: '22', dates: { finSecurite: '2027-04-30' } })
+    await post('enregistrerVersion', { id: 'TEC-002', cycle: '3', dates: { sansCalendrier: true } })
+    expect((await post('positionnerVersion', { id: 'TEC-001', cycle: '22', position: 'invest' })).statusCode).toBe(200)
+    const toutes = (await get('/technologies/ecran', 'lecteur')).json()
+    expect(toutes.compteurs).toMatchObject({ technologies: 2, classees: 1, nonPositionnees: 2 })
+    const r = await get('/technologies/ecran?position=classee', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    const e = r.json()
+    expect(e.filtres.position).toBe('classee')
+    expect(e.groupes.flatMap((g: { lignes: { technologie: string; cycle: string }[] }) => g.lignes.map((l) => `${l.technologie}:${l.cycle}`))).toEqual(['TEC-001:22'])
+    expect((await get('/technologies/ecran?position=aucune')).json().lignesFiltrees).toBe(2)
+    for (const q of ['position=hold', 'position=', 'categorie=mainframe', 'fin=bientot', 'tri=couleur', 'sens=haut', 'rattachement=toutes', 'inconnu=1', `q=${'a'.repeat(81)}`]) {
+      expect((await get(`/technologies/ecran?${q}`)).statusCode, q).toBe(400)
+    }
+    expect((await serveur.inject({ method: 'GET', url: '/technologies/ecran?position=classee' })).statusCode).toBe(401)
+  })
+
+  it('un lecteur voit le geste « modifier » refusé (role) et le serveur refuse ses écritures de version', async () => {
+    await post('creerTechnologie', { titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs' })
+    await post('enregistrerVersion', { id: 'TEC-001', cycle: '22', dates: { finSecurite: '2027-04-30' } })
+    expect((await get('/technologies/ecran', 'lecteur')).json().gestes.modifier).toEqual({ permis: false, raison: 'role' })
+    expect((await get('/technologies/ecran')).json().gestes.modifier).toEqual({ permis: true, raison: null })
+    const corriger = await post('enregistrerVersion', { id: 'TEC-001', cycle: '22', dates: { finSecurite: '2028-04-30' }, motif: 'Essai' }, 'lecteur')
+    expect(corriger.statusCode).toBe(403)
+    expect(corriger.json()).toMatchObject({ erreur: { code: 'non_autorise' } })
+    expect((await post('enregistrerVersion', { id: 'TEC-001', cycle: '22', suivreSource: true }, 'lecteur')).statusCode).toBe(403)
+    expect((await post('positionnerVersion', { id: 'TEC-001', cycle: '22', position: 'invest' }, 'lecteur')).statusCode).toBe(403)
+    expect((await get('/technologies/TEC-001')).json().technologie.versions).toMatchObject([{ cycle: '22', finSecurite: '2027-04-30', position: null }])
+  })
+})
+
 describe('synchronisation endoflife.date (UX-E10-F05)', () => {
   it('passage à la demande : journal rendu et lu ; lecteur refusé ; corps strict', async () => {
     await post('creerTechnologie', { titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs' })

@@ -70,16 +70,15 @@ const cree = (id: string): void => {
   aller({ tec: id })
   void charger()
 }
+const POSITION_CLASSEE = 'classee'
+// Deux cases : « technologies » (aucun filtre de position) et « classées » (filtre `position=classee`, appliqué par le serveur) ; un second clic retire le filtre.
 const kpis = computed(() => {
   const c = ecran.value?.compteurs
   if (!c) return []
+  const classees = criteres.value['position'] === POSITION_CLASSEE
   return [
-    { cle: 'technologies', valeur: c.technologies, libelle: t('technologie.ecran.kpi.technologies'), ton: '' },
-    ...(['invest', 'strategic', 'tolerate', 'decommission'] as const).map((p) => ({ cle: p, valeur: c.parPosition[p], libelle: t(`technologie.position.${p}`), ton: p })),
-    { cle: 'non', valeur: c.nonPositionnees, libelle: t('technologie.ecran.kpi.non_positionnees'), ton: '' },
-    { cle: 'eol', valeur: c.dates.endoflife, libelle: t('technologie.ecran.kpi.endoflife'), ton: '' },
-    { cle: 'main', valeur: c.dates.manuelle, libelle: t('technologie.ecran.kpi.manuelle'), ton: 'tolerate' },
-    { cle: 'rattachement', valeur: ecran.value?.rattachement.compteurs.nonRattachees ?? 0, libelle: t('technologie.ecran.kpi.non_rattachees'), ton: ecran.value?.rattachement.liste.etat === 'libre' ? '' : 'tolerate' },
+    { cle: 'technologies', valeur: c.technologies, libelle: t('technologie.ecran.kpi.technologies', c.technologies), actif: criteres.value['position'] === undefined, filtre: undefined },
+    { cle: 'classees', valeur: c.classees, libelle: t('technologie.ecran.kpi.classees', c.classees), actif: classees, filtre: classees ? undefined : POSITION_CLASSEE },
   ]
 })
 </script>
@@ -94,11 +93,23 @@ const kpis = computed(() => {
     v-else
     class="technologies"
   >
-    <div class="outils">
-      <FiltresTechnologies
-        :filtres="ecran.filtres"
-        @critere="(cle, valeur) => aller({ [cle]: valeur === '' ? undefined : valeur })"
-      />
+    <div class="bandeau">
+      <ul class="kpis">
+        <li
+          v-for="k in kpis"
+          :key="k.cle"
+        >
+          <button
+            type="button"
+            class="kpi"
+            :class="{ actif: k.actif }"
+            :aria-pressed="k.actif"
+            @click="aller({ position: k.filtre })"
+          >
+            <b>{{ k.valeur }}</b> {{ k.libelle }}
+          </button>
+        </li>
+      </ul>
       <span class="gestes">
         <BoutonGeste
           :geste="ecran.gestes.synchroniser"
@@ -122,27 +133,6 @@ const kpis = computed(() => {
     >
       {{ message }}
     </p>
-    <ul class="kpis">
-      <li
-        v-for="k in kpis"
-        :key="k.cle"
-        :class="k.ton"
-      >
-        <button
-          v-if="k.cle === 'rattachement' && k.valeur > 0"
-          type="button"
-          class="kpi-lien"
-          :aria-label="t('technologie.ecran.rattachement.filtrer', { n: k.valeur }, k.valeur)"
-          :aria-pressed="criteres['rattachement'] === 'non_rattachee'"
-          @click="aller({ rattachement: criteres['rattachement'] === 'non_rattachee' ? undefined : 'non_rattachee' })"
-        >
-          <b>{{ k.valeur }}</b> {{ k.libelle }}
-        </button>
-        <template v-else>
-          <b>{{ k.valeur }}</b> {{ k.libelle }}
-        </template>
-      </li>
-    </ul>
     <SourceDates :ecran="ecran" />
     <BlocRattachement
       :bloc="ecran.rattachement"
@@ -167,6 +157,11 @@ const kpis = computed(() => {
         <template #action>
           <span class="discret">{{ t('technologie.ecran.catalogue.aide') }}</span>
         </template>
+        <FiltresTechnologies
+          class="filtres-catalogue"
+          :filtres="ecran.filtres"
+          @critere="(cle, valeur) => aller({ [cle]: valeur === '' ? undefined : valeur })"
+        />
         <EtatVide
           v-if="ecran.lignesFiltrees === 0"
           :titre="t('technologie.ecran.catalogue.vide')"
@@ -208,18 +203,16 @@ const kpis = computed(() => {
 
 <style scoped>
 .technologies { display: grid; gap: 1rem; min-width: 0; }
-.outils { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+.bandeau { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; justify-content: space-between; }
+.filtres-catalogue { margin-bottom: 0.75rem; }
 .gestes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .message { margin: 0; color: var(--texte-secondaire); font-size: 0.86rem; }
 .kpis { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
-.kpis li { padding: 0.5rem 0.9rem; font-size: 0.86rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.kpi-lien[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
-.kpi-lien { padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline dotted; }
-.kpis b { font-size: 1.15rem; margin-right: 0.25rem; }
-.kpis .invest { color: color-mix(in srgb, var(--statut-conforme) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
-.kpis .strategic { color: color-mix(in srgb, var(--couleur-accent) 70%, var(--texte)); }
-.kpis .tolerate { color: color-mix(in srgb, var(--statut-attente) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-attente) 10%, var(--surface)); }
-.kpis .decommission { color: color-mix(in srgb, var(--statut-ecart) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); }
+.kpi { padding: 0.5rem 0.9rem; font: inherit; font-size: 0.86rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; }
+.kpi:hover { background: var(--surface-douce); }
+.kpi:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+.kpi.actif { border-color: var(--couleur-accent); box-shadow: inset 0 0 0 1px var(--couleur-accent); background: var(--surface-douce); font-weight: 600; }
+.kpi b { font-size: 1.15rem; margin-right: 0.25rem; }
 .alerte { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; justify-content: space-between; padding: 0.65rem 1rem; font-size: 0.88rem; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-ecart) 35%, var(--bordure)); border-radius: var(--rayon); }
 .alerte .bouton { text-decoration: none; }
 .grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: 1rem; align-items: start; }

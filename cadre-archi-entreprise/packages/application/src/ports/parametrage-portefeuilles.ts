@@ -41,7 +41,7 @@ export type NouvelleEquipe = {
 }
 
 /**
- * Écrit le référentiel des équipes du paramétrage. Port à part : l'adaptateur fichiers (section `equipes:` du YAML) reste à écrire ; sans lui,
+ * Écrit le référentiel des équipes du paramétrage. Port à part, implémenté par l'adaptateur fichiers (section `equipes:` du YAML) ; sans écrivain câblé,
  * les commandes répondent `parametrage_non_modifiable`.
  */
 export interface EcrivainEquipes {

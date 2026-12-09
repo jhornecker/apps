@@ -1,4 +1,6 @@
-import { EcranTechnologies, LectureTechnologie, SortieRechercheProduits } from '@cadre/application'
+import {
+  CleTriCatalogue, EcranTechnologies, FiltreFinCatalogue, FiltrePosition, FiltreRattachement, LectureTechnologie, SortieRechercheProduits,
+} from '@cadre/application'
 import {
   AppId, CatalogueTechnologies, CategorieTechnologie, CorrespondanceStack, CycleTechnologie, DateIso, DerniereVersion, EtatSynchronisation,
   JournalSynchronisation, Objet, PositionTechnologie, ProduitEndoflife, SuiviEndoflife, TecId,
@@ -31,7 +33,11 @@ export const enregistrerRoutesTechnologies = (serveur: FastifyInstance, deps: De
   // Route statique avant la route paramétrée : Fastify la préfère quel que soit l'ordre, l'ordre la rend lisible.
   // Écran du référentiel (UX-E10-F10) : filtres, tri, groupes, changements et gestes rendus par le serveur.
   const court = (max: number) => z.string().max(max).optional()
-  lecture(serveur, deps, '/technologies/ecran', z.object({ categorie: court(40), position: court(20), fin: court(20), q: court(80), tri: court(20), sens: court(4), rattachement: court(20) }), EcranTechnologies, (c, e) => c.lireEcranTechnologies(e))
+  // Critères stricts, comme la matrice des gaps : une valeur ou un paramètre inconnu est refusé (400) ; `position` accepte aussi `aucune` et `classee`.
+  lecture(serveur, deps, '/technologies/ecran', strict({
+    categorie: CategorieTechnologie.optional(), position: FiltrePosition.optional(), fin: FiltreFinCatalogue.optional(), q: court(80),
+    tri: CleTriCatalogue.optional(), sens: z.enum(['asc', 'desc']).optional(), rattachement: FiltreRattachement.optional(),
+  }), EcranTechnologies, (c, e) => c.lireEcranTechnologies(e))
   // Recherche d'un produit endoflife.date (UX-E10-F15, N15-7) : nom et saisie bornés à 80 caractères, tout rôle reconnu.
   lecture(serveur, deps, '/technologies/produits', z.object({ nom: court(80), q: court(80) }), SortieRechercheProduits, (c, e) => c.rechercherProduitsEndoflife(e))
   lecture(serveur, deps, '/technologies/synchronisation', z.object({}), EtatSynchronisation, (c) => c.lireSynchronisationTechnologies())
