@@ -83,7 +83,7 @@ LIBELLES: dict[str, dict[str, str]] = {
     },
     "qualification_adherence": {"dependance": "Dépendance", "conflit": "Conflit", "doublon": "Doublon", "voisinage": "Voisinage"},
     "etat_adherence": {"proposee": "Proposée, non qualifiée", "a_requalifier": "À requalifier (nouveau signal)", "qualifiee": "Qualifiée"},
-    "option_arbitrage": {"decaler": "Décaler", "avancer": "Avancer", "decouper": "Découper", "abandonner": "Abandonner", "deroger": "Déroger"},
+    "option_arbitrage": {"decaler": "Décaler", "avancer": "Avancer", "decouper": "Découper", "abandonner": "Abandonner", "assumer": "Assumer l'écart"},
     "alerte_validation": {
         "porte_b_sans_avis": "Porte B sans avis de la design authority (alerte rouge)",
         "chiffrage_non_ferme": "Chiffrage non fermé après la porte B",

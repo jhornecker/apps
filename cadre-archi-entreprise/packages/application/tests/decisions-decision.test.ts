@@ -135,8 +135,8 @@ describe('ordre du jour : un ADR reporté revient avec ses tâches ouvertes', ()
 
 describe('revue de l\'epic : garde-fous', () => {
   const INI = 'INI-001'
-  it('une dérogation ne s\'accepte pas avec une date de revue déjà passée (lien préparé)', async () => {
-    const m = monde(['decideur']); await m.poser(objets.adr({ statut: 'soumise', corps: 'x', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }, { type: 'accepte', cible: 'NC-001', dateRevue: '2020-01-01' }] }), objets.nc(), objets.regle(), objets.initiative())
+  it('un écart ne s\'accepte pas avec une date de revue déjà passée (lien préparé)', async () => {
+    const m = monde(['decideur']); await m.poser(objets.adr({ statut: 'soumise', corps: 'x', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }, { type: 'accepte', cible: 'NC-001', dateRevue: '2020-01-01' }] }), objets.nc(), objets.regle(), objets.initiative())
     expect(await deciderAdr(m.deps)({ id: ADR, issue: 'accepte', motif: 'x' })).toMatchObject({ ok: false, erreur: { detail: 'date_revue_passee' } })
     const g = monde(); await g.poser(objets.adr({ statut: 'soumise' }), objets.nc())
     expect(await gererTacheAdr(g.deps)({ adr: ADR, operation: 'ajouter', tache: TACHE })).toMatchObject({ ok: true })

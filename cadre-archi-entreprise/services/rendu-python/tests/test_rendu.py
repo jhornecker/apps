@@ -346,7 +346,7 @@ NOTE = {
     "signaux": [{"code": "meme_application", "poids": 4, "elements": ["APP-001"]}, {"code": "decommission_croisee", "poids": 5, "elements": ["APP-001"]}],
     "dependances": [{"source": "INI-002", "cible": "INI-001", "nature": "fin_debut", "criticite": "bloquante", "etat": "non_tenue"}],
     "decision": {"id": "DEC-020", "statut": "brouillon"},
-    "options": [{"code": "decaler", "initiative": "INI-001"}, {"code": "deroger"}],
+    "options": [{"code": "decaler", "initiative": "INI-001"}, {"code": "assumer"}],
 }
 
 
@@ -355,7 +355,7 @@ def test_note_arbitrage_contient_les_deux_initiatives_le_score_les_signaux_et_le
     assert r.status_code == 200
     assert r.headers["content-type"] == PPTX
     tout = "\n".join(textes(r.content))
-    for attendu in ("Note d'arbitrage · INI-001 / INI-002", "Portail distributeur", "Nouvel ERP", "Score : 9", "Conflit", "DEC-020", "Même application", "Décommissionnement croisé", "APP-001", "Décaler", "Déroger"):
+    for attendu in ("Note d'arbitrage · INI-001 / INI-002", "Portail distributeur", "Nouvel ERP", "Score : 9", "Conflit", "DEC-020", "Même application", "Décommissionnement croisé", "APP-001", "Décaler", "Assumer l'écart"):
         assert attendu in tout
     assert "Faits calculés par le code" in tout
 

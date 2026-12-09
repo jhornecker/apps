@@ -239,7 +239,7 @@ describe('Flash', () => {
     expect(f?.indicateurs).toEqual({
       initiativesEnInstruction: 1,
       decisionsAArbitrer: { total: 2, plusDe30Jours: 1 },
-      revuesDerogationEchues: 1,
+      revuesEcartsEchues: 1,
       ncOuvertes: { total: 1, majeures: 1 },
       couvertureGaps: { couverts: 1, total: 2 },
     })
@@ -300,7 +300,7 @@ describe('audit L3', () => {
     expect(r.ok && r.valeur.map((g) => g.cle)).toEqual(['REV-2026-11'])
   })
 
-  it('Flash : dette en NC (une dérogation sur deux NC compte deux), gap résorbé = résorption', async () => {
+  it('Flash : dette en NC (un ADR sur deux NC compte deux), gap résorbé = résorption', async () => {
     const m = monde(['lecteur'])
     await m.poser(
       objets.regle(), objets.initiative(), gapDe('G-05', [], { statut: 'resorbe' }),

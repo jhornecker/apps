@@ -74,7 +74,7 @@ describe('RenduDocumentsHttp', () => {
     const r = await rendu.noteArbitrage({
       a: ini('INI-001'), b: ini('INI-002'), photographie: { date: '2026-12-01', version: 1 }, score: 9, seuil: 4, etat: 'qualifiee', qualification: 'conflit',
       signaux: [{ code: 'meme_application', poids: 4, elements: Array.from({ length: 40 }, (_, k) => `APP-${String(k)}`) }],
-      dependances: [], decision: { id: 'DEC-001', statut: 'brouillon' }, options: [{ code: 'deroger', initiative: null }],
+      dependances: [], decision: { id: 'DEC-001', statut: 'brouillon' }, options: [{ code: 'assumer', initiative: null }],
     })
     expect(r).toEqual({ ok: true, valeur: zip })
     expect(vu?.url).toBe('http://rendu:8000/rendu/note-arbitrage')

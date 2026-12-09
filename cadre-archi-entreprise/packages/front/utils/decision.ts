@@ -3,7 +3,7 @@ import type { Geste } from '~/utils/notation'
 
 /**
  * Formulaire de décision sur un ADR (`deciderAdr`), le même en séance et hors séance. Le motif est toujours demandé ; une
- * dérogation demande une date de revue ; un report ou un complément demandé demande la première tâche d'instruction
+ * acceptation d'un écart demande une date de revue ; un report ou un complément demandé demande la première tâche d'instruction
  * (d'autres s'ajoutent ensuite depuis l'onglet « Décisions »). `revue` fixée : décision en séance ; sinon hors séance.
  */
 const A_REPORTER = ['reporte', 'complement_demande'] as const

@@ -82,13 +82,12 @@ export type ValidationVue = {
 
 /**
  * Alerte de l'onglet : une alerte de validation (RG-GAT-01 à 03), ou une alerte de dépendance de l'initiative (L4-E02 ; `cible` : la
- * cible déclarée, `classeePar` : la décision de dérogation acceptée qui la classe).
+ * cible déclarée).
  */
 export type AlerteValidationVue = {
   readonly code: AlerteValidation | AlerteDependance
   readonly niveau: NiveauAlerteValidation
   readonly cible?: string | undefined
-  readonly classeePar?: DecisionId | undefined
 }
 
 const ORDRE_PARCOURS = ['idee', 'porte_a', 'avant_projet', 'porte_b', 'construction', 'livree'] as const
@@ -194,7 +193,7 @@ export const lireValidation =
       ...alertes.map((code): AlerteValidationVue => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code] })),
       ...dependances.flatMap((d): AlerteValidationVue[] => {
         if (d.alerte === null) return []
-        return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible, ...(d.classeePar === null ? {} : { classeePar: d.classeePar }) }]
+        return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible }]
       }),
     ]
     return ok({

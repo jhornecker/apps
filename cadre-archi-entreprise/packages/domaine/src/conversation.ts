@@ -281,7 +281,7 @@ export type ModificationProposee = z.infer<typeof ModificationProposee>
 
 const ValeurChamp = z.union([
   z.string().max(20_000), z.number(), z.boolean(), z.null(),
-  z.array(z.union([z.string().max(2000), z.strictObject({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) })])).max(50),
+  z.array(z.union([z.string().max(2000), z.strictObject({ regle: RegId, action: z.enum(['cree', 'modifie']) })])).max(50),
 ])
 
 export const ObjetPropose = z.strictObject({

@@ -22,7 +22,6 @@ describe('texteCode', () => {
     ['niveau', 'regle', 'urbanisme', 'Urbanisme'],
     ['force', 'regle', 'recommandee', 'Recommandée'],
     ['verification', 'regle', 'flux', 'Flux'],
-    ['typeDecision', 'decision', 'derogation', 'Dérogation'],
     ['typeInstance', 'instance', 'comite_dsi', 'Comité DSI'],
     ['organe', 'instance', 'design_authority', 'Design authority'],
     ['priorite', 'initiative', 'p1', 'P1'],

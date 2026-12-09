@@ -229,12 +229,15 @@ describe('NC et référentiel par l\'API', () => {
     expect((await post('modifierRegle', { id: 'REG-SAAS-01', critere: 'Autre' })).json().version).toBe(2)
   })
 
-  it('dérogation : réservée au décideur', async () => {
+  it('acceptation d\'un écart par un ADR : réservée au décideur ; l\'ancienne route n\'existe plus', async () => {
     await post('creerRegle', regle)
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
     await post('ouvrirNc', { titre: 'x', regle: 'REG-SAAS-01', concerne: 'INI-001', gravite: 'mineure', source: 'audit' })
-    expect((await post('accepterNcParDerogation', { nc: 'NC-001', adr: 'DEC-001', dateRevue: '2027-01-01' })).statusCode).toBe(403)
+    expect((await post('accepterNcParAdr', { nc: 'NC-001', adr: 'DEC-001', dateRevue: '2027-01-01' })).statusCode).toBe(403)
+    expect((await post('accepterNcParAdr', { nc: 'NC-001', adr: 'DEC-001', dateRevue: '2027-01-01' }, 'decideur')).statusCode).toBe(404)
+    expect((await post('accepterNcParAdr', { nc: 'NC-001', adr: 'DEC-001', dateRevue: '2027-01-01', autre: 1 }, 'decideur')).statusCode).toBe(400)
     expect((await post('accepterNcParDerogation', { nc: 'NC-001', adr: 'DEC-001', dateRevue: '2027-01-01' }, 'decideur')).statusCode).toBe(404)
+    expect((await post('proposerDerogationDependance', { source: 'INI-001', motif: 'x' })).statusCode).toBe(404)
   })
 
   it('met à jour une application et refuse les champs inconnus ou hors bornes', async () => {

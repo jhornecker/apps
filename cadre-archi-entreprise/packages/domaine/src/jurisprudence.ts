@@ -12,7 +12,7 @@ export const MAX_COMPARABLES_PROPOSES = 5
 /** Statuts d'un ADR qui compte comme décision rendue (ni brouillon ni soumise). */
 export const STATUTS_DECISION = ['acceptee', 'rejetee', 'remplacee', 'depreciee'] as const
 
-export const RelationJurisprudence = z.enum(['cree', 'modifie', 'deroge', 'applique'])
+export const RelationJurisprudence = z.enum(['cree', 'modifie', 'accepte_ecart', 'applique'])
 export type RelationJurisprudence = z.infer<typeof RelationJurisprudence>
 
 export const DecisionJurisprudence = z.strictObject({

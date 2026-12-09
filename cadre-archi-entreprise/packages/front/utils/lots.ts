@@ -14,7 +14,7 @@ export type LotInitApi = {
   /** Équipe propre du lot (déclarée ou ancien texte non reconnu) et équipe qui le porte (la sienne, sinon celle de l'initiative). */
   equipePropre?: EquipeLueApi | null; equipeEffective?: EquipeLueApi | null
   taille?: string | null; chargeJh?: number | null; confiance?: string | null
-  alertesDependances?: readonly { code: string; niveau: 'rouge' | 'orange'; cible: string; classeePar: string | null }[]
+  alertesDependances?: readonly { code: string; niveau: 'rouge' | 'orange'; cible: string }[]
 }
 export type ConsolidationApi = {
   lots: readonly { id: string | null; statut: string; implicite: boolean; periode: PeriodeApi | null; alerte: string | null }[]
@@ -28,7 +28,7 @@ export type LotsInitiativeApi = { initiative: string; etape: string; modifiable:
   estimationJours?: boolean
 }
 
-const COULEURS_LOT: Readonly<Record<string, CouleurStatut>> = { a_planifier: 'brouillon', planifie: 'attente', en_cours: 'derogation', livre: 'conforme', abandonne: 'brouillon' }
+const COULEURS_LOT: Readonly<Record<string, CouleurStatut>> = { a_planifier: 'brouillon', planifie: 'attente', en_cours: 'nuance', livre: 'conforme', abandonne: 'brouillon' }
 const COULEURS_ETAT: Readonly<Record<string, CouleurStatut>> = { non_demarree: 'brouillon', en_cours: 'attente', livree: 'conforme' }
 
 export const couleurStatutLot = (statut: string): CouleurStatut => COULEURS_LOT[statut] ?? 'brouillon'

@@ -421,7 +421,7 @@ const bilan = computed(() => ({
               >
                 <Pill
                   :libelle="t(`import.statut.${String(ligne['statut'])}`)"
-                  :couleur="ligne['statut'] === 'rejete' ? 'brouillon' : ligne['statut'] === 'arbitre' ? 'derogation' : 'conforme'"
+                  :couleur="ligne['statut'] === 'rejete' ? 'brouillon' : ligne['statut'] === 'arbitre' ? 'nuance' : 'conforme'"
                 />
                 <IdLink
                   v-if="objetDe(ligne['cle'])?.integreAvec"

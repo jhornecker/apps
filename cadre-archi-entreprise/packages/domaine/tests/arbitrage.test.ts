@@ -4,13 +4,13 @@ import { IniId, optionsArbitrage, type InitiativeArbitrage } from '../src/index.
 const ini = (n: number, statut = 'en_instruction', nombreLots = 0): InitiativeArbitrage => ({ id: IniId.parse(`INI-00${String(n)}`), statut, nombreLots })
 
 describe('options d’arbitrage', () => {
-  it('dépendance non tenue avec écart : décaler la dépendante de l’écart, avancer la prérequise, déroger', () => {
+  it('dépendance non tenue avec écart : décaler la dépendante de l’écart, avancer la prérequise, assumer', () => {
     expect(optionsArbitrage('dependance_non_tenue', [ini(1), ini(2)], 30)).toEqual([
       { code: 'decaler', initiative: 'INI-001', jours: 30 },
       { code: 'avancer', initiative: 'INI-002', jours: 30 },
       { code: 'abandonner', initiative: 'INI-001', jours: null },
       { code: 'abandonner', initiative: 'INI-002', jours: null },
-      { code: 'deroger', initiative: null, jours: null },
+      { code: 'assumer', initiative: null, jours: null },
     ])
   })
   it('écart inconnu ou nul : options sans durée', () => {
@@ -33,7 +33,7 @@ describe('options d’arbitrage', () => {
   })
   it('une initiative terminée ou abandonnée n’est ni décalée, ni avancée, ni abandonnée, ni découpée', () => {
     const o = optionsArbitrage('dependance_non_tenue', [ini(1, 'cloturee', 4), ini(2, 'abandonnee', 4)], 10)
-    expect(o).toEqual([{ code: 'deroger', initiative: null, jours: null }])
+    expect(o).toEqual([{ code: 'assumer', initiative: null, jours: null }])
   })
   it('est déterministe et sans doublon', () => {
     const a = optionsArbitrage('adherence_conflit', [ini(1, 'decidee', 2), ini(2, 'brouillon', 2)], 5)

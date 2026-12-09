@@ -11,7 +11,7 @@ const estFinale = (i: InitiativeArbitrage): boolean => FINALES.has(i.statut)
  * Options d'un arbitrage proposé depuis une alerte (L4-E07-F02), **calculées par du code**, déterministes, sans doublon, dans un
  * ordre stable. `initiatives` : la première est la **dépendante** (ou la première des deux en conflit), la seconde la prérequise
  * (ou la seconde). Une initiative terminée ou abandonnée n'est jamais décalée ni abandonnée ; une initiative à un lot ou moins ne
- * se découpe pas ; la dérogation assume l'écart et ne vise aucune initiative.
+ * se découpe pas ; l'option « assumer » accepte l'écart et ne vise aucune initiative.
  */
 export const optionsArbitrage = (
   nature: NatureEcart,
@@ -30,6 +30,6 @@ export const optionsArbitrage = (
   }
   for (const i of initiatives) if (!estFinale(i) && i.nombreLots > 1) options.push({ code: 'decouper', initiative: i.id, jours: null })
   for (const i of initiatives) if (!estFinale(i)) options.push({ code: 'abandonner', initiative: i.id, jours: null })
-  options.push({ code: 'deroger', initiative: null, jours: null })
+  options.push({ code: 'assumer', initiative: null, jours: null })
   return options
 }

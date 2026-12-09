@@ -76,7 +76,7 @@ export type ActionConfig = {
 
 const ARCH: readonly Role[] = ['architecte']
 /** Types de décision et d'instance (codes du domaine) ; ceux de l'extension Architecture sont retirés tant qu'elle est inactive. */
-const TYPES_DECISION = ['arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr'] as const
+const TYPES_DECISION = ['arbitrage', 'porte', 'avis_architecture', 'adr'] as const
 const TYPES_DECISION_ARCHITECTURE = ['adr'] as const
 // `arbitrage_budgetaire` (extension Budget) n'est volontairement pas proposé ici : une décision de ce type n'est créée que par l'acte d'un snapshot (F04).
 const TYPES_INSTANCE = ['comite_portefeuille', 'comite_dsi', 'revue_architecture'] as const
@@ -111,7 +111,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   ],
   nc: [
     { cle: 'rattacher_gap', commande: 'rattacherNcAGap', roles: ARCH, champId: 'nc', champs: [requis({ cle: 'gap', kind: 'reference', types: ['gap'] })], visible: (o) => o.statut !== 'levee' },
-    { cle: 'deroger', commande: 'accepterNcParDerogation', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'reference', types: ['decision'] }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
+    { cle: 'accepter_par_adr', commande: 'accepterNcParAdr', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'reference', types: ['decision'] }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
   ],
   regle: [
   ],

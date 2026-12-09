@@ -150,10 +150,9 @@ export const PERMISSIONS = {
   supprimerLot: ARCHITECTE_PORTEUR,
   listerLots: TOUS,
   lireLotsInitiative: TOUS,
-  // Dépendances (L4-E02) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) déclarent, retirent et proposent une dérogation ; le décideur l'accepte (`deciderAdr`)
+  // Dépendances (L4-E02) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) déclarent, retirent et requalifient une dépendance (criticité, justification)
   declarerDependance: ARCHITECTE_PORTEUR,
   retirerDependance: ARCHITECTE_PORTEUR,
-  proposerDerogationDependance: ARCHITECTE_PORTEUR,
   lireDependancesInitiative: TOUS,
   lireDependancesNonTenues: TOUS,
   // Adhérences (L4-E03) : lecture ouverte ; l'architecte et le porteur d'une des deux initiatives qualifient et demandent la proposition de l'assistant
@@ -306,7 +305,7 @@ export const PERMISSIONS = {
   modifierObjet: ARCHITECTE_PORTEUR,
   // Listes de liens d'une fiche : mêmes rôles que la modification (le porteur, sur ses initiatives seulement)
   gererLien: ARCHITECTE_PORTEUR,
-  // Changement de statut d'un clic sur la fiche (statuts directs seulement ; décisions, dérogations et séance ont leurs commandes)
+  // Changement de statut d'un clic sur la fiche (statuts directs seulement ; décisions et séance ont leurs commandes)
   changerStatut: ARCHITECTE,
   // Tâches d'instruction complémentaire d'un ADR (hors séance comme après un report)
   gererTacheAdr: ARCHITECTE_DECIDEUR,
@@ -331,7 +330,7 @@ export const PERMISSIONS = {
   importerCommentaires: ARCHITECTE,
   // Non-conformités
   ouvrirNc: ARCHITECTE,
-  accepterNcParDerogation: DECIDEUR,
+  accepterNcParAdr: DECIDEUR,
   rattacherNcAGap: ARCHITECTE,
   leverNc: ARCHITECTE,
   // Note d'architecture et évaluation datée (UX-E10-L3) : l'architecte écrit, tout rôle lit

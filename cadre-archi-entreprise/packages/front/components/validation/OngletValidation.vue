@@ -111,7 +111,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       />
       <Pill
         v-if="donnees.complexite.valeur"
-        couleur="derogation"
+        couleur="nuance"
         :libelle="t('validation.complexite.valeur', { valeur: libelleComplexite(donnees.complexite.valeur) })"
       />
       <span

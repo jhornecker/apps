@@ -12,8 +12,8 @@ export type Flash = {
   indicateurs: {
     initiativesEnInstruction: number
     decisionsAArbitrer: { total: number; plusDe30Jours: number }
-    /** Dérogations dont la date de revue est passée et dont la NC n'est pas levée. */
-    revuesDerogationEchues: number
+    /** Écarts acceptés (ADR) dont la date de revue est passée et dont la NC n'est pas levée. */
+    revuesEcartsEchues: number
     ncOuvertes: { total: number; majeures: number }
     /** Gaps ouverts ou couverts réduits par au moins une initiative active, sur l'ensemble de ces gaps. */
     couvertureGaps: { couverts: number; total: number }
@@ -29,7 +29,7 @@ export type Flash = {
     reports: number
   }[]
   initiativesIncompletes: readonly { id: IniId; titre: string; completude: number; questionsManquantes: readonly QuestionQualification[] }[]
-  /** Dette d'architecture, en NC : assumée (acceptées par dérogation), subie (ouvertes), en résorption (rattachées à un gap couvert ou résorbé). */
+  /** Dette d'architecture, en NC : assumée (acceptées par ADR), subie (ouvertes), en résorption (rattachées à un gap couvert ou résorbé). */
   dette: { assumee: number; subie: number; enResorption: number }
   /** ADR reportés au moins deux fois, avec le nombre de séances passées sans décision. */
   sujetsReportes: readonly { adr: DecisionId; titre: string; reports: number }[]
@@ -68,8 +68,8 @@ export const flash =
     }
     aArbitrer.sort((a, b) => b.attenteJours - a.attenteJours || a.adr.localeCompare(b.adr))
 
-    const derogations = adrs.filter((a) => a.statut === 'acceptee' && a.liens.some((l) => l.type === 'accepte'))
-    const echues = derogations.filter((a) => a.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, jour) < 0 && statutNc.get(l.cible) !== 'levee'))
+    const ecartsAcceptes = adrs.filter((a) => a.statut === 'acceptee' && a.liens.some((l) => l.type === 'accepte'))
+    const echues = ecartsAcceptes.filter((a) => a.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, jour) < 0 && statutNc.get(l.cible) !== 'levee'))
     const ouvertes = ncs.filter((n) => n.statut === 'ouverte')
 
     const actives = new Set(initiatives.filter((i) => i.statut !== ABANDONNEE).map((i) => i.id as string))
@@ -84,7 +84,7 @@ export const flash =
       indicateurs: {
         initiativesEnInstruction: initiatives.filter((i) => i.statut === 'en_instruction').length,
         decisionsAArbitrer: { total: aArbitrer.length, plusDe30Jours: aArbitrer.filter((a) => a.attenteJours > SEUIL_ATTENTE_JOURS).length },
-        revuesDerogationEchues: echues.length,
+        revuesEcartsEchues: echues.length,
         ncOuvertes: { total: ouvertes.length, majeures: ouvertes.filter((n) => n.gravite === 'majeure').length },
         couvertureGaps: { couverts: suivis.filter((g) => reduits.has(g.id)).length, total: suivis.length },
       },

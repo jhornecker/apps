@@ -58,7 +58,7 @@ export const jouerScenarioInstances = async (routeur: Routeur, horloge: HorlogeM
   jour('2026-11-26')
   await soumettre({ typeDecision: 'arbitrage', portefeuille: 'finance', titre: 'Arbitrer le plafond de projets P1 du portefeuille Finance', corps: 'Le plafond de deux projets P1 est dépassé par la facturation électronique.' })
   await soumettre({ typeDecision: 'arbitrage', portefeuille: 'finance', titre: 'Séquencer émission et réception des factures', corps: 'La réception dépend de la plateforme agréée, dont le calendrier a glissé.' })
-  await soumettre({ typeDecision: 'derogation', portefeuille: 'data', titre: 'Dérogation au référentiel client unique pour l\'entrepôt', corps: 'L\'alimentation de l\'entrepôt démarre avant le référentiel client.' })
+  await soumettre({ typeDecision: 'arbitrage', portefeuille: 'data', titre: 'Assumer le démarrage de l\'entrepôt avant le référentiel client', corps: 'L\'alimentation de l\'entrepôt démarre avant le référentiel client.' })
   await soumettre({ typeDecision: 'adr', titre: 'Normaliser les identifiants d\'événements du bus', corps: 'Un format d\'identifiant commun à tous les producteurs d\'événements.' })
   await soumettre({ typeDecision: 'arbitrage', typeInstance: 'comite_dsi', titre: 'Valider la trajectoire budgétaire 2027', corps: 'Trajectoire des investissements et du run pour l\'exercice 2027.' })
 }

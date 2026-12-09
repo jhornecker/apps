@@ -45,7 +45,7 @@ export type DependanceMatrice = {
   readonly criticite: 'bloquante' | 'souhaitable'
   readonly nature: string
   readonly etat: string
-  /** Fond rouge pâle : la dépendance n'est pas tenue dans les périodes actuelles (non tenue ou en retard), non classée par une dérogation. */
+  /** Fond rouge pâle : la dépendance n'est pas tenue dans les périodes actuelles (non tenue ou en retard). */
   readonly nonTenue: boolean
   /** Dépendance obligatoire dont le prérequis est moins prioritaire que le projet (calculé, jamais stocké). */
   readonly conflitPriorite: boolean
@@ -181,7 +181,7 @@ export const lireMatriceAdherences =
       d.cibleInitiative !== null && d.cibleInitiative !== d.sourceInitiative && ids.has(d.sourceInitiative) && ids.has(d.cibleInitiative)
         ? [{
             source: d.source, sourceInitiative: d.sourceInitiative, cible: d.cible, cibleResolue: d.cibleResolue, cibleInitiative: d.cibleInitiative, criticite: d.criticite, nature: d.nature,
-            etat: d.etat, nonTenue: (d.etat === 'non_tenue' || d.etat === 'en_retard') && d.classeePar === null,
+            etat: d.etat, nonTenue: (d.etat === 'non_tenue' || d.etat === 'en_retard'),
             conflitPriorite: d.criticite === 'bloquante' && conflitDePriorite(priorites, d.sourceInitiative, d.cibleInitiative),
           }]
         : [],

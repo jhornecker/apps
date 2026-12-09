@@ -50,9 +50,9 @@ export type HierarchieApi = { ancetres: ResumeCapacite[]; enfants: ResumeCapacit
 export const MODES: readonly ModeCouleur[] = ['couverture', 'time', 'gaps']
 
 const COULEUR_COUVERTURE: Readonly<Record<Couverture, CouleurStatut>> = {
-  couverte: 'conforme', partielle: 'attente', sans_application: 'ecart', redondante: 'derogation',
+  couverte: 'conforme', partielle: 'attente', sans_application: 'ecart', redondante: 'nuance',
 }
-const COULEUR_TIME: Readonly<Record<CodeTime, CouleurStatut>> = { invest: 'conforme', tolerate: 'derogation', migrate: 'attente', eliminate: 'ecart' }
+const COULEUR_TIME: Readonly<Record<CodeTime, CouleurStatut>> = { invest: 'conforme', tolerate: 'nuance', migrate: 'attente', eliminate: 'ecart' }
 
 /** Gaps ouverts : aucun, un, deux ou plus. */
 export const niveauGaps = (n: number): 'aucun' | 'un' | 'plusieurs' => {
@@ -73,10 +73,10 @@ export const couleurCellule = (mode: ModeCouleur, c: Pick<CelluleCarte, 'couvert
 export const LEGENDES: Readonly<Record<ModeCouleur, readonly { cle: string; couleur: CouleurStatut }[]>> = {
   couverture: [
     { cle: 'couverte', couleur: 'conforme' }, { cle: 'partielle', couleur: 'attente' },
-    { cle: 'sans_application', couleur: 'ecart' }, { cle: 'redondante', couleur: 'derogation' },
+    { cle: 'sans_application', couleur: 'ecart' }, { cle: 'redondante', couleur: 'nuance' },
   ],
   time: [
-    { cle: 'invest', couleur: 'conforme' }, { cle: 'tolerate', couleur: 'derogation' }, { cle: 'migrate', couleur: 'attente' },
+    { cle: 'invest', couleur: 'conforme' }, { cle: 'tolerate', couleur: 'nuance' }, { cle: 'migrate', couleur: 'attente' },
     { cle: 'eliminate', couleur: 'ecart' }, { cle: 'aucun', couleur: 'brouillon' },
   ],
   gaps: [{ cle: 'aucun', couleur: 'conforme' }, { cle: 'un', couleur: 'attente' }, { cle: 'plusieurs', couleur: 'ecart' }],

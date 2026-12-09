@@ -52,7 +52,7 @@ describe('extension Architecture : actions, créations, filtres', () => {
   })
   it('inactive : ni ADR ni revue d\'architecture à la création ; les autres types restent', () => {
     const decision = creationVisible('decision', ['architecte'], [])
-    expect(decision?.champs.find((c) => c.cle === 'typeDecision')?.options).toEqual(['arbitrage', 'derogation', 'porte', 'avis_architecture'])
+    expect(decision?.champs.find((c) => c.cle === 'typeDecision')?.options).toEqual(['arbitrage', 'porte', 'avis_architecture'])
     expect(creationVisible('instance', ['architecte'], [])?.champs.find((c) => c.cle === 'typeInstance')?.options).toEqual(['comite_portefeuille', 'comite_dsi'])
     // La configuration d'origine n'est pas modifiée.
     expect(CREATIONS['decision']?.champs.find((c) => c.cle === 'typeDecision')?.options).toContain('adr')
@@ -75,7 +75,7 @@ describe('extension Architecture : actions, créations, filtres', () => {
   it('les codes de type de décision et d\'instance ont un libellé de code (colonnes) et de choix (formulaires)', () => {
     const code = fr['code'] as Record<string, Record<string, string>>
     const choix = fr['choix'] as Record<string, Record<string, string>>
-    for (const o of ['arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr']) {
+    for (const o of ['arbitrage', 'porte', 'avis_architecture', 'adr']) {
       expect(code['type_decision']?.[o], o).toBeTruthy()
       expect(choix['type_decision']?.[o], o).toBeTruthy()
     }
@@ -255,7 +255,7 @@ describe('« Proposer un arbitrage » (F02)', () => {
   })
   it('le bloc de la fiche affiche l\'écart et les options calculées, avec un lien par initiative', () => {
     const w = mount(BlocArbitrage, {
-      props: { arbitrage: { nature: 'dependance_non_tenue', ecartJours: 45, options: [{ code: 'decaler', initiative: 'INI-001', jours: 45 }, { code: 'deroger', initiative: null, jours: null }] } },
+      props: { arbitrage: { nature: 'dependance_non_tenue', ecartJours: 45, options: [{ code: 'decaler', initiative: 'INI-001', jours: 45 }, { code: 'assumer', initiative: null, jours: null }] } },
       global,
     })
     expect(w.text()).toContain('Dépendance non tenue')

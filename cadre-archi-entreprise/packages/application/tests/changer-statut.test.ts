@@ -7,7 +7,7 @@ const aller = (m: ReturnType<typeof monde>, id: string, vers: string, empreinte?
 const statut = async (m: ReturnType<typeof monde>, id: string) => ((await m.depot.lire(id as ObjetId)) as unknown as { valeur: { statut: string } }).valeur.statut
 
 describe('statuts directs (domaine)', () => {
-  it('les flux avec décideur, dérogation ou séance ne se choisissent pas d\'un clic', () => {
+  it('les flux avec décideur ou séance ne se choisissent pas d\'un clic', () => {
     expect(statutsDirects('decision', 'soumise')).toEqual(['brouillon'])
     expect(statutsDirects('decision', 'acceptee')).toEqual(['depreciee'])
     expect(statutsDirects('nc', 'ouverte')).toEqual(['en_remediation', 'levee'])

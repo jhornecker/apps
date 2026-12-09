@@ -35,3 +35,5 @@ Lotissement : **L1** = F01 + F02 (front, en séquence) ; **L2** = F03.
 2. « Dépendance non tenue dans les périodes » : **gardée**, en pastille du bandeau et en case rosée, comme 15.
 3. Puce de score : **deux intensités**, pâle sous le seuil « élevé », foncée au-dessus (15).
 4. « Autre suggestion » de l'assistant : **gardée** (F03).
+
+> Note du 9 décembre 2026 : la notion de dérogation (type de décision, lien `deroge`, dépendance « classée ») est supprimée ; les mentions ci-dessus sont historiques. Voir `docs/lld/suppression-derogations.md`.

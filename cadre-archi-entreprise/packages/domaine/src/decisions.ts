@@ -19,7 +19,7 @@ export const TYPES_INSTANCE_ARCHITECTURE: readonly TypeInstance[] = ['revue_arch
 /** Types de décision qui n'existent qu'avec l'extension Budget (UX-E04-F04) : créés par `acterSnapshot` seulement. */
 export const TYPES_DECISION_BUDGET: readonly TypeDecision[] = ['arbitrage_budgetaire']
 
-const TOUS_TYPES_DECISION: readonly TypeDecision[] = ['arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire']
+const TOUS_TYPES_DECISION: readonly TypeDecision[] = ['arbitrage', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire']
 const TOUS_TYPES_INSTANCE: readonly TypeInstance[] = ['comite_portefeuille', 'comite_dsi', 'revue_architecture']
 
 export const typesDecisionDisponibles = (extensions: readonly Extension[]): readonly TypeDecision[] =>
@@ -46,7 +46,6 @@ export const objetVisible = (objet: { readonly type: string; readonly typeDecisi
 export const instanceParDefaut = (type: TypeDecision): TypeInstance => {
   switch (type) {
     case 'arbitrage':
-    case 'derogation':
     case 'arbitrage_budgetaire':
       return 'comite_portefeuille'
     case 'porte':
@@ -101,7 +100,7 @@ export const prochaineSeance = <T extends SeanceAgenda>(
   )[0] ?? null
 
 /** Alertes d'une décision, calculées à la lecture, jamais stockées ni bloquantes. */
-export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu', 'porte_sans_effet', 'avis_sans_effet', 'derogation_sans_effet'] as const
+export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu', 'porte_sans_effet', 'avis_sans_effet'] as const
 export type AlerteDecision = (typeof ALERTES_DECISION)[number]
 
 /** Initiative vue par les alertes de porte et d'avis : ses portes (L4-E10). */
@@ -112,8 +111,6 @@ type ContexteAlertes = {
   readonly aujourdhui: DateIso
   /** Initiatives désignées par les liens `franchit` et `avis_sur` (L4-E10) ; absent : ces alertes ne sont pas calculées. */
   readonly initiatives?: readonly InitiativePortes[]
-  /** Dépendances déclarées (source et cible telles que déclarées, L4-E02) ; absent : l'alerte `derogation_sans_effet` n'est pas calculée. */
-  readonly dependances?: readonly { readonly source: string; readonly cible: string }[]
 }
 
 export const alertesDecision = (
@@ -143,11 +140,6 @@ export const alertesDecision = (
         if ((cible?.portes.b.avisArchi ?? null) === null) alertes.push('avis_sans_effet')
       }
     }
-  }
-  // Dérogation de dépendance acceptée dont la dépendance (ou, sans précision, toute dépendance de la source) n'existe plus.
-  if (decision.statut === 'acceptee' && decision.typeDecision === 'derogation' && contexte.dependances !== undefined) {
-    const lien = decision.liens.find((l) => l.type === 'deroge')
-    if (lien?.type === 'deroge' && !contexte.dependances.some((d) => d.source === lien.cible && (lien.dependance === null || d.cible === lien.dependance))) alertes.push('derogation_sans_effet')
   }
   return alertes
 }

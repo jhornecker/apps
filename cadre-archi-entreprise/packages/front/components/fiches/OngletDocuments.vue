@@ -146,7 +146,7 @@ const masquer = (cle: number): void => {
 }
 .type--tableur { background: color-mix(in srgb, var(--statut-conforme) 16%, var(--surface)); color: color-mix(in srgb, var(--statut-conforme) 75%, var(--texte)); }
 .type--presentation { background: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
-.type--image { background: color-mix(in srgb, var(--statut-derogation) 16%, var(--surface)); color: color-mix(in srgb, var(--statut-derogation) 75%, var(--texte)); }
+.type--image { background: color-mix(in srgb, var(--statut-nuance) 16%, var(--surface)); color: color-mix(in srgb, var(--statut-nuance) 75%, var(--texte)); }
 .type--texte { background: var(--surface-douce); color: var(--texte-secondaire); }
 .texte { display: grid; min-width: 0; }
 .texte a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }

@@ -17,7 +17,7 @@ export type CriticiteDependance = z.infer<typeof CriticiteDependance>
 export const CibleDependance = z.union([LotIniId, IniId, DecisionId])
 export type CibleDependance = z.infer<typeof CibleDependance>
 
-/** Source d'une dépendance ou d'une dérogation : un lot, ou une initiative (son lot implicite, ou l'initiative agrégée). */
+/** Source d'une dépendance : un lot, ou une initiative (son lot implicite, ou l'initiative agrégée). */
 export const SourceDependance = z.union([LotIniId, IniId])
 export type SourceDependance = z.infer<typeof SourceDependance>
 
