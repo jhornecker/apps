@@ -1,4 +1,4 @@
-import { Portefeuille } from '@cadre/domaine'
+import { CodeParametre } from '@cadre/domaine'
 import { z } from 'zod'
 // Les schémas de sortie du vrai serveur : le garde-fou contre l'écart entre la maquette et l'API.
 import { SortiePortefeuilles } from '../../api/src/sorties.ts'
@@ -9,8 +9,6 @@ type Options = { method?: string; body?: unknown; headers?: Record<string, strin
 /** Erreur au format de `$fetch` : le front lit `statusCode` et `data.erreur`. */
 const erreurHttp = (statusCode: number, erreur: Record<string, unknown>): Error =>
   Object.assign(new Error(`maquette_${statusCode}`), { statusCode, data: { erreur } })
-
-const sortiePortefeuille = Portefeuille.pick({ code: true, libelle: true, proprietaire: true, instance: true, plafondP1: true })
 
 /** Réponse validée par le schéma partagé : une réponse hors contrat échoue bruyamment, jamais en silence. */
 const valider = <T>(schema: z.ZodType<T>, valeur: unknown): T => {
@@ -32,12 +30,18 @@ export const creerFauxServeur = () => {
 
   const sortieCommande = z.object({ code: z.string(), libelle: z.string(), proprietaire: z.string().nullable(), instance: z.string().nullable(), plafondP1: z.number().nullable() })
 
-  /** Validation commune à la création et à la modification (mêmes règles que le vrai serveur : code neutre, libellé borné, plafond entier). */
+  /** Même schéma d'entrée que les routes `creerPortefeuille` et `modifierPortefeuille` du vrai serveur ; le test de concordance le garde. */
+  const nul = <T extends z.ZodType>(x: T) => x.nullable().optional()
+  const entree = z.strictObject({ code: CodeParametre, libelle: z.string().max(120), proprietaire: nul(z.string().max(120)), instance: nul(z.string().max(40)), plafondP1: nul(z.number().int().min(0)) })
+
+  /** Validation commune à la création et à la modification : le premier écart, au format du vrai serveur (chemin et message du schéma). */
   const lireCorps = (corps: unknown): PortefeuilleMaquette => {
-    const lu = z.object({ code: z.string(), libelle: z.string() }).loose().safeParse(corps)
-    const p = sortiePortefeuille.safeParse(corps)
-    if (!lu.success || !p.success) throw erreurHttp(400, { code: 'validation', chemin: lu.success ? (p.success ? '' : p.error.issues[0]?.path.join('.') ?? '') : 'code', detail: 'valeur_invalide' })
-    return { code: p.data.code, libelle: p.data.libelle, proprietaire: p.data.proprietaire, instance: p.data.instance, plafondP1: p.data.plafondP1 }
+    const lu = entree.safeParse(corps)
+    if (!lu.success) {
+      const p = lu.error.issues[0]
+      throw erreurHttp(400, { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' })
+    }
+    return { code: lu.data.code, libelle: lu.data.libelle, proprietaire: lu.data.proprietaire ?? null, instance: lu.data.instance ?? null, plafondP1: lu.data.plafondP1 ?? null }
   }
 
   const creerPortefeuille = (corps: unknown) => {
@@ -47,10 +51,10 @@ export const creerFauxServeur = () => {
     return valider(sortieCommande, cree)
   }
 
-  /** Modification d'un portefeuille existant (le code est son identité) : commande que le vrai serveur n'a pas encore. */
+  /** Modification d'un portefeuille existant (le code est son identité) : miroir de la commande du vrai serveur. */
   const modifierPortefeuille = (corps: unknown) => {
     const modifie = lireCorps(corps)
-    if (!portefeuilles.some((x) => x.code === modifie.code)) throw erreurHttp(404, { code: 'objet_introuvable' })
+    if (!portefeuilles.some((x) => x.code === modifie.code)) throw erreurHttp(404, { code: 'objet_introuvable', id: modifie.code })
     portefeuilles = portefeuilles.map((x) => (x.code === modifie.code ? modifie : x))
     return valider(sortieCommande, modifie)
   }
