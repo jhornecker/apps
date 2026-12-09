@@ -9,7 +9,7 @@ Pas d'ADR projet (décision du porteur du 3 décembre 2026) : la décision est n
 - Le mot « dérogation » recouvre aujourd'hui **deux mécanismes** différents (§ 1.2). Le premier (accepter un écart à une règle) est **déjà** fait d'un ADR et d'une NC : on le garde tel quel et on retire seulement le doublon `agit_sur { action: deroge }` et le vocabulaire. Le second (la décision de type `derogation` qui « classe » l'alerte d'une dépendance) disparaît.
 - **Aucun type, aucun lien, aucun champ ajouté.** On **retire** : la valeur `derogation` de `TypeDecision`, le lien `deroge`, la valeur `deroge` de `agit_sur.action`, l'alerte `derogation_sans_effet`, la commande `proposerDerogationDependance`, le champ calculé `classeePar` des dépendances. On **renomme** : `accepterNcParDerogation` → `accepterNcParAdr`, l'option d'arbitrage `deroger` → `assumer`, la relation de jurisprudence `deroge` → `accepte_ecart` (devenue calculée), la raison d'ordre du jour `derogation_echue` → `ecart_a_revoir`, l'indicateur `revuesDerogationEchues` → `revuesEcartsEchues`, le jeton de couleur `derogation` → `nuance`. On **ajoute une règle** de cohérence : seul un ADR porte le lien `accepte` vers une NC.
 - Une étape de migration `sans_derogation` (idempotente, à blanc possible) convertit les référentiels ; la lecture tolérante garde l'historique lisible.
-- **Une question au porteur** (§ 6) : que devient l'écart de dépendance « assumé » ? Recommandation : il ne se « classe » plus ; on l'arbitre (option « assumer l'écart ») puis on requalifie la dépendance en `souhaitable`.
+- **Question au porteur tranchée** (§ 6, Q1) : option (a) retenue. L'écart de dépendance « assumé » ne se « classe » plus ; on l'arbitre (option « assumer l'écart ») puis on requalifie la dépendance en `souhaitable`.
 
 ## 1. Inventaire de l'existant
 
@@ -20,7 +20,7 @@ Pas d'ADR projet (décision du porteur du 3 décembre 2026) : la décision est n
 | Zone | Fichiers | Traitement |
 | --- | ---: | --- |
 | `docs/site-statique/` | 140 | **Ne pas toucher** (§ 1.4) |
-| `packages/front` (37 sources, 9 tests) | 46 | modifié |
+| `packages/front` (36 sources, 10 tests) | 46 | modifié |
 | `packages/application` | 34 | modifié |
 | `packages/domaine` | 18 | modifié |
 | `packages/api` | 7 | modifié |
@@ -290,11 +290,13 @@ Restent verts à chaque étape où ils s'appliquent : `pnpm depcruise` (`domaine
 - Accepter l'ADR pourrait passer d'office en `acceptee` les NC qu'il porte en `accepte` (une étape de moins pour le décideur). Pas fait : changement de comportement non demandé.
 - Régénérer `docs/site-statique/`.
 
-## 6. Point ouvert pour le porteur
+## 6. Points ouverts
+
+**Aucun point ouvert.** Q1 est tranchée par le porteur (9 décembre 2026) : **option (a) retenue**, plus de « classement » d'une alerte de dépendance ; un écart assumé passe par l'arbitrage (`assumer`) puis la dépendance est requalifiée `souhaitable` avec une justification (rouge → orange) ; la migration fait de même (R2). Rappel de la question :
 
 **Q1. L'écart de dépendance « assumé » : que devient-il sans la décision de dérogation ?** Aujourd'hui (cœur, sans extension), une décision de type `derogation` acceptée « classe » l'alerte rouge d'une dépendance non tenue : elle sort du bloc Flash et s'affiche « classée par DEC-… ». Une dépendance n'est pas une règle : « ADR + NC » ne la couvre pas (et la NC comme l'ADR n'existent qu'avec l'extension Architecture).
 
-- **(a) Recommandé** : plus de « classement ». L'écart se traite par l'arbitrage existant (options décaler, avancer, découper, abandonner, **assumer**). Si le comité l'assume, on requalifie la dépendance en `souhaitable` avec une justification (commande existante `declarerDependance`) : l'alerte passe de rouge à orange et reste visible tant que l'écart dure. Aucun lien, aucun champ ; la migration fait cette requalification pour les dérogations déjà acceptées (R2). Le front n'appelait pas la commande de dérogation : seul l'affichage « classée par » disparaît.
+- **(a) Retenu** : plus de « classement ». L'écart se traite par l'arbitrage existant (options décaler, avancer, découper, abandonner, **assumer**). Si le comité l'assume, on requalifie la dépendance en `souhaitable` avec une justification (commande existante `declarerDependance`) : l'alerte passe de rouge à orange et reste visible tant que l'écart dure. Aucun lien, aucun champ ; la migration fait cette requalification pour les dérogations déjà acceptées (R2). Le front n'appelait pas la commande de dérogation : seul l'affichage « classée par » disparaît.
 - (b) Garder le classement, en déplaçant le lien `deroge` sur la décision `arbitrage` (renommé, par exemple `assume`). Même service rendu qu'aujourd'hui, mais c'est la dérogation sous un autre nom.
 
 Si (b) est retenu : E1, E2 et E3 gardent `classeePar` et le lien renommé, R2 devient une simple réécriture du lien, et le § 2.4 « Dépendance non tenue » est à reprendre.
