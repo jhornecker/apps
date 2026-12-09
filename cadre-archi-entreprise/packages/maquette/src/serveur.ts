@@ -1,5 +1,5 @@
 import { ROLES, type Role } from '@cadre/domaine'
-import { composer } from './composition.ts'
+import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, UTILISATEURS_MAQUETTE } from './donnees.ts'
 import { installerTampon } from './tampon.ts'
 
@@ -62,9 +62,10 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
       return (r.corps === undefined ? undefined : JSON.parse(JSON.stringify(r.corps))) as T
     } catch (e) {
       if ((e as { statusCode?: number }).statusCode !== undefined) throw e
-      // Une écriture dont un adaptateur (fichiers, rendu, IA, source externe) n'existe pas dans le navigateur : annoncée comme non disponible, jamais inventée.
-      console.warn('maquette_non_disponible', url, e)
-      throw erreurHttp(404, { code: 'maquette_non_disponible' })
+      // Seul un adaptateur délibérément absent du navigateur (liste explicite de la composition) est annoncé « non disponible » ; toute autre panne reste visible.
+      if (e instanceof AdaptateurAbsent) throw erreurHttp(404, { code: 'maquette_non_disponible' })
+      console.error('maquette_erreur_interne', url, e)
+      throw erreurHttp(500, { code: 'maquette_erreur_interne', detail: e instanceof Error ? e.message : String(e) })
     }
   }
 

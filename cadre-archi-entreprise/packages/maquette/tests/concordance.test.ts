@@ -19,24 +19,33 @@ import jeu from '../src/jeu.json'
 import { creerFauxServeur } from '../src/serveur.ts'
 
 type Reponse = { statut: number; corps: unknown }
-type Joueur = (methode: 'GET' | 'POST', chemin: string, corps?: unknown) => Promise<Reponse>
+type RoleJoue = 'architecte' | 'lecteur'
+type Joueur = (methode: 'GET' | 'POST', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
 
 /** Le paramétrage des portefeuilles de la maquette est le fichier des seeds : le vrai serveur le lit tel quel. */
 const FICHIER_PORTEFEUILLES = fileURLToPath(new URL('../../../seeds/referentiel/parametrage/portefeuilles.yaml', import.meta.url))
 const NB_PORTEFEUILLES = (jeu.portefeuilles as { portefeuilles: unknown[] }).portefeuilles.length
 
 const fauxServeur = (s = creerFauxServeur()): Joueur => {
-  return async (methode, chemin, corps) => {
+  return async (methode, chemin, corps, role = 'architecte') => {
+    s.definirRole(role)
     try {
       return { statut: 200, corps: await s.fetcher(`/api${chemin}`, { method: methode, ...(corps === undefined ? {} : { body: corps }) }) }
     } catch (e) {
       const { statusCode, data } = e as { statusCode: number; data: unknown }
       return { statut: statusCode, corps: data }
+    } finally {
+      s.definirRole('architecte')
     }
   }
 }
 
 const racines: string[] = []
+/** Le vrai serveur lit le rôle de l'appelant dans l'en-tête `authorization` (jeton fictif) ; le jeu fictif de la maquette est chargé dans ses adaptateurs en mémoire. */
+const JETONS: Record<RoleJoue, Utilisateur & { jeton: string }> = {
+  architecte: { jeton: 'arch', id: 'a.durand', roles: ['architecte'] },
+  lecteur: { jeton: 'lec', id: 'l.lecteur', roles: ['lecteur'] },
+}
 const creerVraiServeur = async () => {
   const racine = await mkdtemp(join(tmpdir(), 'cadre-concordance-'))
   racines.push(racine)
@@ -46,12 +55,16 @@ const creerVraiServeur = async () => {
   const horloge = new HorlogeFixe()
   const index = new IndexMemoire()
   // Les instances que les portefeuilles désignent (`instanceLien`) : les objets du jeu fictif, comme dans la maquette.
-  for (const o of jeu.objets as unknown as Objet[]) if (o.type === 'instance') await index.indexer(o)
-  const architecte: Utilisateur = { id: 'a.durand', roles: ['architecte'] }
+  const depot = new DepotObjetsMemoire(horloge)
+  // Le jeu fictif entier, comme le faux serveur (sans le scénario d'initialisation, qui ne concerne que le faux) : les applications existent des deux côtés.
+  for (const o of jeu.objets as unknown as Objet[]) {
+    await depot.ecrire(o, 'seeds')
+    await index.indexer(o)
+  }
   const serveur = await creerServeur({
-    authentifier: async () => architecte,
+    authentifier: async (jeton) => Object.values(JETONS).find((u) => u.jeton === jeton),
     application: {
-      depot: new DepotObjetsMemoire(horloge), index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
+      depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
       portefeuilles, ecrivainPortefeuilles: portefeuilles,
@@ -61,8 +74,8 @@ const creerVraiServeur = async () => {
 }
 const vraiServeur = async (): Promise<Joueur> => {
   const serveur = await creerVraiServeur()
-  return async (methode, chemin, corps) => {
-    const r = await serveur.inject({ method: methode, url: chemin, headers: { authorization: 'Bearer arch' }, ...(corps === undefined ? {} : { payload: corps as object }) })
+  return async (methode, chemin, corps, role = 'architecte') => {
+    const r = await serveur.inject({ method: methode, url: chemin, headers: { authorization: `Bearer ${JETONS[role].jeton}` }, ...(corps === undefined ? {} : { payload: corps as object }) })
     return { statut: r.statusCode, corps: r.json() }
   }
 }
@@ -74,7 +87,7 @@ afterEach(async () => {
 
 /** Le même scénario, joué sur chaque serveur : lire, créer, créer un doublon, modifier, modifier un code inconnu, relire. */
 const scenario = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
-  const cmd = (nom: string, corps: unknown) => jouer('POST', `/commandes/${nom}`, corps)
+  const cmd = (nom: string, corps: unknown, role?: RoleJoue) => jouer('POST', `/commandes/${nom}`, corps, role)
   const essai = { code: 'essai', libelle: 'Essai', proprietaire: 'Responsable fictif', instance: 'INS-01', plafondP1: 2 }
   const reponses: Record<string, Reponse> = {}
   reponses['lire'] = await jouer('GET', '/portefeuilles')
@@ -85,6 +98,21 @@ const scenario = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
   reponses['modifier_inconnu'] = await cmd('modifierPortefeuille', { ...essai, code: 'inconnu' })
   reponses['modifier_plafond_negatif'] = await cmd('modifierPortefeuille', { ...essai, plafondP1: -1 })
   reponses['relire'] = await jouer('GET', '/portefeuilles')
+  // Applications. APP-006 n'est touchée par aucun scénario d'initialisation de la maquette (qui ne joue que sur le faux serveur) : son état de départ est le même des deux côtés.
+  const nouvelle = { id: 'APP-900', titre: 'Nouvelle appli', statut: 'actuelle', nature: 'saas', hebergement: 'cloud', criticite: 'haute' }
+  reponses['app_lire_liste'] = await jouer('GET', '/objets?type=application')
+  reponses['app_lire_fiche'] = await jouer('GET', '/objets/APP-006')
+  reponses['app_lire_fiche_inconnue'] = await jouer('GET', '/objets/APP-999')
+  reponses['app_creer'] = await cmd('mettreAJourApplication', nouvelle)
+  reponses['app_modifier'] = await cmd('mettreAJourApplication', { id: 'APP-900', titre: 'Autre titre', version: '2.0', stack: ['Node'] })
+  reponses['app_modifier_note_refusee'] = await cmd('mettreAJourApplication', { id: 'APP-006', santeTechnique: 2 })
+  reponses['app_modifier_champ_inconnu'] = await cmd('mettreAJourApplication', { id: 'APP-006', inconnu: 1 })
+  reponses['app_relire_fiche'] = await jouer('GET', '/objets/APP-900')
+  reponses['app_historique'] = await jouer('GET', '/objets/APP-900/historique')
+  reponses['app_lecteur_lit_fiche'] = await jouer('GET', '/objets/APP-006', undefined, 'lecteur')
+  reponses['app_lecteur_refuse_modifier'] = await cmd('mettreAJourApplication', { id: 'APP-006', titre: 'Interdit' }, 'lecteur')
+  reponses['app_lecteur_refuse_creer'] = await cmd('mettreAJourApplication', { ...nouvelle, id: 'APP-901' }, 'lecteur')
+  reponses['app_lecteur_refuse_portefeuille'] = await cmd('creerPortefeuille', { ...essai, code: 'lecteur' }, 'lecteur')
   return reponses
 }
 
@@ -103,26 +131,41 @@ const scenarioInitiatives = async (jouer: Joueur): Promise<Record<string, Repons
   return reponses
 }
 
+/** Les horloges diffèrent (fixe d'un côté, réglable de l'autre) : les instants ISO sont neutralisés, tout le reste est comparé tel quel. */
+const normaliser = (x: unknown): unknown => {
+  if (typeof x === 'string') return x.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, '<instant>')
+  if (Array.isArray(x)) return x.map(normaliser)
+  if (x !== null && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, normaliser(v)]))
+  return x
+}
+
 describe('concordance du faux serveur de la maquette et du vrai serveur', () => {
   it('mêmes refus pour les écritures des écrans Initiatives et Lots', async () => {
     const faux = await scenarioInitiatives(fauxServeur())
     const vrai = await scenarioInitiatives(await vraiServeur())
     expect(Object.keys(faux)).toEqual(Object.keys(vrai))
-    for (const etape of Object.keys(vrai)) expect(faux[etape], etape).toEqual(vrai[etape])
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
     expect(vrai['creer_categorie_inconnue']?.statut).toBe(400)
     expect(vrai['lot_initiative_inconnue']?.statut).toBe(404)
   })
 
-  it('même statut, même code d\'erreur, même corps pour le scénario des portefeuilles', async () => {
+  it('même statut, même code d\'erreur, même corps pour le scénario des portefeuilles et des applications', async () => {
     const faux = await scenario(fauxServeur())
     const vrai = await scenario(await vraiServeur())
     expect(Object.keys(faux)).toEqual(Object.keys(vrai))
-    for (const etape of Object.keys(vrai)) expect(faux[etape], etape).toEqual(vrai[etape])
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
     // Garde-fou du garde-fou : le scénario joue bien les cas voulus sur le vrai serveur.
     expect(vrai['creer']?.statut).toBe(200)
     expect(vrai['creer_doublon']).toMatchObject({ statut: 400, corps: { erreur: { code: 'validation', chemin: 'code', detail: 'code_en_double' } } })
     expect(vrai['modifier_inconnu']).toMatchObject({ statut: 404, corps: { erreur: { code: 'objet_introuvable' } } })
     expect((vrai['relire']?.corps as { portefeuilles: unknown[] }).portefeuilles).toHaveLength(NB_PORTEFEUILLES + 1)
+    expect(vrai['app_lire_fiche']).toMatchObject({ statut: 200, corps: { objet: { id: 'APP-006' } } })
+    expect(vrai['app_creer']?.statut).toBe(200)
+    expect(vrai['app_modifier']?.statut).toBe(200)
+    expect(vrai['app_modifier_note_refusee']).toMatchObject({ statut: 400, corps: { erreur: { detail: 'modifier_par_retenir_notes' } } })
+    expect(vrai['app_lecteur_lit_fiche']?.statut).toBe(200)
+    expect(vrai['app_lecteur_refuse_modifier']?.statut).toBe(403)
+    expect(vrai['app_lecteur_refuse_creer']?.statut).toBe(403)
   })
 })
 
