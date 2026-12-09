@@ -21,6 +21,14 @@ describe('Accordeon (socle, L6)', () => {
     expect(w.get('.resume').text()).toBe('trimestres')
   })
 
+  it('slot `icone` facultatif : rendu dans le bouton, après le chevron et avant le titre ; rien sans lui', () => {
+    expect(monter().get('button.entete').findAll('svg')).toHaveLength(1)
+    const w = mount(Accordeon, { props: { titre: 'Source' }, slots: { icone: '<svg class="info" aria-hidden="true"></svg>' } })
+    const enfants = [...w.get('button.entete').element.children].map((e) => e.getAttribute('class'))
+    expect(enfants.slice(0, 3)).toEqual(['chevron', 'info', 'titre'])
+    expect(w.get('button.entete').text()).toBe('Source')
+  })
+
   it('le clic (ou Entrée sur le bouton) bascule, le ton alerte se pose en classe', async () => {
     const w = monter({ ton: 'alerte', compteur: '1' })
     expect(w.classes()).toContain('alerte')

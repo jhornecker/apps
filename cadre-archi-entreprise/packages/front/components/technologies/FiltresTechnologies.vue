@@ -23,49 +23,52 @@ const choisir = (cle: 'categorie' | 'position' | 'fin', e: Event): void => emit(
     role="group"
     :aria-label="t('technologie.ecran.filtres')"
   >
-    <label>
-      {{ t('technologie.ecran.categorie') }}
-      <select
-        :value="filtres.categorie ?? ''"
-        @change="choisir('categorie', $event)"
-      >
-        <option value="">{{ t('technologie.ecran.toutes') }}</option>
-        <option
-          v-for="c in CATEGORIES_TECHNOLOGIE"
-          :key="c"
-          :value="c"
-        >{{ t(`technologie.categorie.${c}`) }}</option>
-      </select>
-    </label>
-    <label>
-      {{ t('technologie.ecran.position') }}
-      <select
-        :value="filtres.position ?? ''"
-        @change="choisir('position', $event)"
-      >
-        <option value="">{{ t('technologie.ecran.toutes') }}</option>
-        <option
-          v-for="p in POSITIONS_TECHNOLOGIE"
-          :key="p"
-          :value="p"
-        >{{ t(`technologie.position.${p}`) }}</option>
-        <option value="aucune">{{ t('technologie.position.aucune') }}</option>
-      </select>
-    </label>
-    <label>
-      {{ t('technologie.ecran.fin') }}
-      <select
-        :value="filtres.fin ?? ''"
-        @change="choisir('fin', $event)"
-      >
-        <option value="">{{ t('technologie.ecran.toutes') }}</option>
-        <option
-          v-for="f in FILTRES_FIN"
-          :key="f"
-          :value="f"
-        >{{ t(`technologie.filtre_fin.${f}`) }}</option>
-      </select>
-    </label>
+    <div class="listes">
+      <label>
+        {{ t('technologie.ecran.categorie') }}
+        <select
+          :value="filtres.categorie ?? ''"
+          @change="choisir('categorie', $event)"
+        >
+          <option value="">{{ t('technologie.ecran.toutes') }}</option>
+          <option
+            v-for="c in CATEGORIES_TECHNOLOGIE"
+            :key="c"
+            :value="c"
+          >{{ t(`technologie.categorie.${c}`) }}</option>
+        </select>
+      </label>
+      <label>
+        {{ t('technologie.ecran.position') }}
+        <select
+          :value="filtres.position ?? ''"
+          @change="choisir('position', $event)"
+        >
+          <option value="">{{ t('technologie.ecran.toutes') }}</option>
+          <option
+            v-for="p in POSITIONS_TECHNOLOGIE"
+            :key="p"
+            :value="p"
+          >{{ t(`technologie.position.${p}`) }}</option>
+          <option value="aucune">{{ t('technologie.position.aucune') }}</option>
+          <option value="classee">{{ t('technologie.position.classee') }}</option>
+        </select>
+      </label>
+      <label>
+        {{ t('technologie.ecran.fin') }}
+        <select
+          :value="filtres.fin ?? ''"
+          @change="choisir('fin', $event)"
+        >
+          <option value="">{{ t('technologie.ecran.toutes') }}</option>
+          <option
+            v-for="f in FILTRES_FIN"
+            :key="f"
+            :value="f"
+          >{{ t(`technologie.filtre_fin.${f}`) }}</option>
+        </select>
+      </label>
+    </div>
     <input
       v-model="q"
       type="search"
@@ -79,9 +82,10 @@ const choisir = (cle: 'categorie' | 'position' | 'fin', e: Event): void => emit(
 </template>
 
 <style scoped>
-.filtres { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.filtres { display: grid; gap: 0.5rem; }
+.listes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 label { display: inline-flex; gap: 0.35rem; align-items: center; font-size: 0.85rem; color: var(--texte-secondaire); }
 select, .recherche { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
-.recherche { min-width: 12rem; }
-@media (max-width: 640px) { .filtres { display: grid; } label { justify-content: space-between; } .recherche { min-width: 0; } }
+.recherche { width: 100%; max-width: 28rem; box-sizing: border-box; }
+@media (max-width: 640px) { .listes { display: grid; } label { justify-content: space-between; } .recherche { max-width: none; } }
 </style>

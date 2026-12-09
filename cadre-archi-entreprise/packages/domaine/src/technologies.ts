@@ -249,6 +249,8 @@ export const CatalogueTechnologies = z.strictObject({
     versions: z.number().int().min(0),
     parPosition: z.strictObject({ invest: z.number().int(), strategic: z.number().int(), tolerate: z.number().int(), decommission: z.number().int() }),
     nonPositionnees: z.number().int().min(0),
+    /** Technologies actives dont au moins une version a une position (« classées »). */
+    classees: z.number().int().min(0),
     dates: z.strictObject({ endoflife: z.number().int().min(0), manuelle: z.number().int().min(0) }),
   }),
   /** LLD N4-10 : versions utilisées en fin de support avant `avant` (aujourd'hui + 24 mois), applications touchées. */
@@ -269,12 +271,14 @@ export const catalogueTechnologies = (technologies: readonly Technologie[], appl
   const parPosition = { invest: 0, strategic: 0, tolerate: 0, decommission: 0 }
   let versions = 0
   let nonPositionnees = 0
+  let classees = 0
   const dates = { endoflife: 0, manuelle: 0 }
   const avant = ajouterMois(aujourdhui, MOIS_ALERTE_CATALOGUE)
   const enAlerte = new Set<string>()
   const appsEnAlerte = new Set<string>()
   for (const t of triees) {
     const base = { technologie: t.id, titre: t.titre, categorie: t.categorie, statut: t.statut, produitEndoflife: t.produitEndoflife, rattachement: etatRattachement(t) }
+    if (t.statut === 'active' && t.versions.some((v) => v.position !== null)) classees += 1
     if (t.versions.length === 0) lignes.push({ ...base, cycle: null, position: null, finRetenue: null, finAtteinte: false, niveau: null, source: null, sansCalendrier: false, applications: 0 })
     for (const v of t.versions) {
       const apps = applicationsDeVersion(applications, t.id, v.cycle)
@@ -295,7 +299,7 @@ export const catalogueTechnologies = (technologies: readonly Technologie[], appl
   const criticiteHaute = applications.filter((a) => appsEnAlerte.has(a.id) && a.criticite === 'haute').length
   return {
     lignes,
-    compteurs: { technologies: technologies.filter((t) => t.statut === 'active').length, versions, parPosition, nonPositionnees, dates },
+    compteurs: { technologies: technologies.filter((t) => t.statut === 'active').length, versions, parPosition, nonPositionnees, classees, dates },
     alerte: { avant, versions: enAlerte.size, applications: appsEnAlerte.size, criticiteHaute },
   }
 }

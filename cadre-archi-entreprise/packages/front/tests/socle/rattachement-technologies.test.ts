@@ -7,7 +7,7 @@ import PageTechnologies from '~/pages/technologies.vue'
 import { corpsRattacher, ligneApres, requeteProduits, type RechercheProduitsApi } from '~/utils/technologies'
 import * as F from './l5-fixtures'
 import * as L from './l7-fixtures'
-import { api, ecrire, global, navigateTo, preparer, refus } from './l5-commun'
+import { api, ecrire, global, preparer, refus } from './l5-commun'
 
 // UX-E10-F15 : recherche de produit, dialogue de création, carte de rattachement (maquette « rattachement endoflife.date »).
 beforeEach(() => {
@@ -285,30 +285,14 @@ describe('BlocRattachement', () => {
   })
 })
 
-describe('page Technologies : compteur « non rattachées »', () => {
-  it('le compteur est un bouton bascule de filtre : il pose puis retire `rattachement=non_rattachee` ; le sous-titre le dit', async () => {
+describe('page Technologies : le sous-titre garde les non rattachées', () => {
+  it('le sous-titre de l\'écran dit le nombre de non rattachées', async () => {
     const lu = api(async (c) => (c.startsWith('technologies/ecran') ? L.ecranRattachement : F.technologieNode))
-    const w = mount(PageTechnologies, { global: global() })
+    mount(PageTechnologies, { global: global() })
     await flushPromises()
-    const compteur = w.find('.kpi-lien')
-    expect(compteur.text()).toContain('5 non rattachées')
-    expect(compteur.attributes('aria-pressed')).toBe('false')
-    expect(compteur.attributes('aria-label')).toBe('Filtrer le catalogue sur les 5 technologies non rattachées')
-    await compteur.trigger('click')
-    expect(navigateTo).toHaveBeenCalledWith({ query: expect.objectContaining({ rattachement: 'non_rattachee' }) }, { replace: true })
     const [[{ sousTitre }]] = vi.mocked(definirEcran).mock.calls.slice(-1) as [[{ sousTitre: string }]]
     expect(sousTitre).toMatch(/ · 5 non rattachées$/)
     expect(lu).toHaveBeenCalledWith('technologies/ecran')
-  })
-  it('filtre posé dans l\'URL : lu avec l\'écran, bouton pressé, un second clic le retire', async () => {
-    preparer({ rattachement: 'non_rattachee' })
-    const lu = api(async (c) => (c.startsWith('technologies/ecran') ? L.ecranNonRattachees : F.technologieNode))
-    const w = mount(PageTechnologies, { global: global() })
-    await flushPromises()
-    expect(lu).toHaveBeenCalledWith('technologies/ecran?rattachement=non_rattachee')
-    expect(w.find('.kpi-lien').attributes('aria-pressed')).toBe('true')
-    await w.find('.kpi-lien').trigger('click')
-    expect(navigateTo).toHaveBeenCalledWith({ query: expect.not.objectContaining({ rattachement: expect.anything() }) }, { replace: true })
   })
   it('un rattachement relit l’écran', async () => {
     const lu = api(async (c) => (c.startsWith('technologies/ecran') ? L.ecranRattachement : F.technologieNode))

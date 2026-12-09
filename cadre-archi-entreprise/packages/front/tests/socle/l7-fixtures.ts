@@ -362,6 +362,7 @@ export const ecranRattachement: EcranTechnologiesApi = {
       "decommission": 3
     },
     "nonPositionnees": 2,
+    "classees": 8,
     "dates": {
       "endoflife": 12,
       "manuelle": 3
@@ -1054,6 +1055,7 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
       "decommission": 3
     },
     "nonPositionnees": 2,
+    "classees": 8,
     "dates": {
       "endoflife": 12,
       "manuelle": 3
@@ -1844,6 +1846,7 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
       "decommission": 3
     },
     "nonPositionnees": 2,
+    "classees": 8,
     "dates": {
       "endoflife": 12,
       "manuelle": 3
@@ -2536,6 +2539,7 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
       "decommission": 3
     },
     "nonPositionnees": 2,
+    "classees": 8,
     "dates": {
       "endoflife": 12,
       "manuelle": 3
@@ -3243,6 +3247,7 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
       "decommission": 3
     },
     "nonPositionnees": 2,
+    "classees": 8,
     "dates": {
       "endoflife": 12,
       "manuelle": 3
@@ -3711,6 +3716,7 @@ export const ecranNonRattachees: EcranTechnologiesApi = {
       "decommission": 3
     },
     "nonPositionnees": 2,
+    "classees": 8,
     "dates": {
       "endoflife": 12,
       "manuelle": 3
