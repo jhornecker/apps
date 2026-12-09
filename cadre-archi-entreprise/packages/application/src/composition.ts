@@ -78,7 +78,6 @@ import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
 import { carteCapacites } from './requetes/carte-capacites.ts'
 import { matriceTime } from './requetes/matrice-time.ts'
-import { technologies } from './requetes/technologies.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
 import { rechercher } from './requetes/rechercher.ts'
 import { chercherReferences } from './requetes/references.ts'
@@ -451,7 +450,6 @@ const composerBase = (deps: DepsApplication) => {
     matriceGaps: matriceGaps(deps),
     carteCapacites: carteCapacites(deps),
     matriceTime: matriceTime(deps),
-    technologies: technologies(deps),
     decisionsEnAttente: decisionsEnAttente(deps),
     rechercher: rechercher(deps),
     chercherReferences: chercherReferences(deps),

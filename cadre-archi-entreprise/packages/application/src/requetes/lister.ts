@@ -22,14 +22,6 @@ export const COLONNES_LISTE = {
   evaluation: ['valideeLe'],
 } as const satisfies Record<TypeObjet, readonly string[]>
 
-/** Filtres hors colonnes : `stack` retient les applications qui utilisent la technologie (égalité sans casse sur un élément de la pile). */
-const FILTRES_SUPPLEMENTAIRES = { application: ['stack'] } as const satisfies Partial<Record<TypeObjet, readonly string[]>>
-const supplementaires = (type: TypeObjet): readonly string[] => (FILTRES_SUPPLEMENTAIRES as Partial<Record<TypeObjet, readonly string[]>>)[type] ?? []
-const correspond = (o: Objet, extrait: LigneListe['extrait'], cle: string, valeur: string): boolean => {
-  if (cle === 'stack' && o.type === 'application') return o.stack.some((t) => t.trim().toLowerCase() === valeur.trim().toLowerCase())
-  return extrait[cle] !== null && String(extrait[cle]) === valeur
-}
-
 /** `modifiable` : champs que cet utilisateur peut modifier sur place (cellule de la liste), dans l'état actuel de l'objet. */
 export type LigneListe = ResumeModifiable & { modifiable: readonly string[] } & { extrait: Readonly<Record<string, string | number | null>> }
 
@@ -63,7 +55,7 @@ export const listerObjets =
     const acces = autoriser(deps, 'listerObjets')
     if (!acces.ok) return acces
     if (!estType(entree.type)) return err(validation('type', 'type_inconnu'))
-    const autorises: readonly string[] = [...COLONNES_LISTE[entree.type], ...supplementaires(entree.type)]
+    const autorises: readonly string[] = COLONNES_LISTE[entree.type]
     for (const cle of Object.keys(entree.filtres ?? {})) if (!autorises.includes(cle)) return err(validation(`filtres.${cle}`, 'filtre_inconnu'))
     if (entree.enjeu !== undefined && entree.type !== 'gap' && entree.type !== 'initiative') return err(validation('enjeu', 'filtre_inconnu'))
 

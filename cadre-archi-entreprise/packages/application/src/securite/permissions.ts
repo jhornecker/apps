@@ -28,7 +28,6 @@ export const PERMISSIONS = {
   matriceGaps: TOUS,
   carteCapacites: TOUS,
   matriceTime: TOUS,
-  technologies: TOUS,
   decisionsEnAttente: TOUS,
   // Jurisprudence (L2-E06) : lecture ouverte ; la proposition de l'assistant (appel LLM) est réservée à l'architecte
   lireJurisprudence: TOUS,

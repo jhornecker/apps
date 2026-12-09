@@ -99,11 +99,6 @@ export const SortieMatriceTime = z.object({
   nonClassees: z.array(PointTime),
 }) satisfies z.ZodType<MatriceTime>
 
-export const SortieTechnologies = z.object({
-  distinctes: z.number(),
-  principales: z.array(z.object({ nom: z.string(), nombre: z.number() })),
-}) satisfies z.ZodType<Technologies>
-
 export const SortieDecisionsEnAttente = z.array(z.object({
   cle: z.string().nullable(),
   adrs: z.array(z.object({
