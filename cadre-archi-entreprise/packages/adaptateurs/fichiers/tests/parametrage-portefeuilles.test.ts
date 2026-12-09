@@ -235,3 +235,24 @@ describe('ajout d\'un portefeuille', () => {
     expect((await pf.lire()).parametrage.portefeuilles.map((x) => x.code)).toEqual(['digital', 'rh'])
   })
 })
+
+describe('remplacement d\'un portefeuille', () => {
+  it('remplace l\'entrée visée sans toucher le reste du fichier, retire les champs devenus vides, refuse un code inconnu', async () => {
+    const r = await racine('portefeuilles:\n  - { code: a, libelle: A, proprietaire: Dir, plafond_p1: 3, enveloppe_squads: 2 }\n  - { code: b, libelle: B }\nparametres_caf:\n  dev_nominal: 5\n')
+    const pf = new ParametragePortefeuillesFichiers(r)
+    expect(await pf.remplacer({ code: 'a', libelle: 'A2', proprietaire: null, instance: 'INS-01', plafondP1: 4 })).toBe(true)
+    expect(await pf.remplacer({ code: 'zzz', libelle: 'Z', proprietaire: null, instance: null, plafondP1: null })).toBe(false)
+    const { readFile, readdir } = await import('node:fs/promises')
+    const texte = await readFile(join(r, 'parametrage', 'portefeuilles.yaml'), 'utf8')
+    expect(texte).toContain('parametres_caf')
+    expect(texte).toContain('enveloppe_squads')
+    expect(texte).not.toContain('Dir')
+    expect((await pf.lire()).parametrage.portefeuilles.map((x) => [x.code, x.libelle, x.proprietaire, x.instance, x.plafondP1])).toEqual([['a', 'A2', null, 'INS-01', 4], ['b', 'B', null, null, null]])
+    expect((await readdir(join(r, 'parametrage'))).filter((f) => f.endsWith('.tmp'))).toEqual([])
+  })
+
+  it('sans fichier : code inconnu, rien n\'est créé', async () => {
+    const pf = new ParametragePortefeuillesFichiers(await racine())
+    expect(await pf.remplacer({ code: 'a', libelle: 'A', proprietaire: null, instance: null, plafondP1: null })).toBe(false)
+  })
+})

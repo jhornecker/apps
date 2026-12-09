@@ -22,6 +22,13 @@ export class ParametragePortefeuillesMemoire implements LecteurParametragePortef
     return true
   }
 
+  async remplacer(portefeuille: NouveauPortefeuille): Promise<boolean> {
+    const courant = this.#etat.parametrage
+    if (!courant.portefeuilles.some((x) => x.code === portefeuille.code)) return false
+    this.#etat = { parametrage: ParametragePortefeuilles.parse({ ...courant, portefeuilles: courant.portefeuilles.map((x) => (x.code === portefeuille.code ? { ...x, ...portefeuille } : x)) }), erreur: null, source: 'fichier' }
+    return true
+  }
+
   /** Simule un fichier invalide : le dernier paramétrage valide reste servi. */
   invalider(erreur: string): void {
     this.#etat = { ...this.#etat, erreur }

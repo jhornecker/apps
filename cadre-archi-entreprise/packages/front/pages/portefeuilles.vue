@@ -1,34 +1,33 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PARAMETRAGE_VIDE, type ParametrageApi, type PortefeuilleApi } from '~/utils/parametrage'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
-import { useEnvoi } from '~/composables/useEnvoi'
+import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import FenetrePortefeuille from '~/components/parametrage/FenetrePortefeuille.vue'
 
 /**
- * Portefeuilles (L4-E01-F01) : liste du paramétrage et création d'un portefeuille (architecte). Le serveur valide (code neutre,
- * code unique) et écrit `parametrage/portefeuilles.yaml` ; cette page ne fait que présenter et envoyer.
+ * Portefeuilles (L4-E01-F01) : liste du paramétrage ; création (« + » du tableau) et modification (crayon de chaque ligne) d'un portefeuille par l'architecte, dans une fenêtre.
+ * Le serveur valide (code neutre, code unique) et écrit `parametrage/portefeuilles.yaml` ; cette page ne fait que présenter et envoyer.
  */
 const { t, te, n } = useI18n()
-const colonnes: readonly Colonne[] = [
+const api = useApi()
+const { aRole } = useSession()
+const modifiable = computed(() => aRole('architecte'))
+const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'code', libelle: t('portefeuilles.page.col.code'), tri: false },
   { cle: 'libelle', libelle: t('portefeuilles.page.col.libelle'), tri: false },
   { cle: 'proprietaire', libelle: t('portefeuilles.page.col.proprietaire'), tri: false },
   { cle: 'instance', libelle: t('portefeuilles.page.col.instance'), tri: false },
   { cle: 'plafondP1', libelle: t('portefeuilles.page.col.plafond'), tri: false },
-]
-const api = useApi()
-const { aRole } = useSession()
+  ...(modifiable.value ? [{ cle: 'actions', libelle: t('portefeuilles.page.col.actions'), tri: false, filtre: false }] : []),
+])
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const parametrage = ref<ParametrageApi>(PARAMETRAGE_VIDE)
 const cache = useState<ParametrageApi | null>('parametrage-portefeuilles', () => null)
 
-const code = ref('')
-const libelle = ref('')
-const proprietaire = ref('')
-const instance = ref('')
-const plafond = ref('')
-const { envoi, erreur, executer } = useEnvoi()
+/** Fenêtre ouverte : `null` fermée, `'creation'`, ou le portefeuille à modifier. */
+const fenetre = ref<'creation' | PortefeuilleApi | null>(null)
 const confirmation = ref('')
 
 const charger = async (): Promise<void> => {
@@ -41,29 +40,13 @@ const charger = async (): Promise<void> => {
   }
 }
 
-const texte = (v: string): string | null => (v.trim() === '' ? null : v.trim())
-
-const creer = async (): Promise<void> => {
-  if (envoi.value) return
-  erreur.value = ''
+const ouvrir = (ouverte: 'creation' | PortefeuilleApi): void => {
   confirmation.value = ''
-  if (code.value.trim() === '' || libelle.value.trim() === '') {
-    erreur.value = t('edition.erreur.requis')
-    return
-  }
-  const borne = texte(plafond.value)
-  if (borne !== null && !/^\d{1,6}$/.test(borne)) {
-    erreur.value = t('erreur.validation', { champ: 'plafondP1' })
-    return
-  }
-  await executer(async () => {
-    const cree = await api.ecrire<PortefeuilleApi>('commandes/creerPortefeuille', 'POST', {
-      code: code.value.trim(), libelle: libelle.value.trim(), proprietaire: texte(proprietaire.value), instance: texte(instance.value), plafondP1: borne === null ? null : Number(borne),
-    })
-    confirmation.value = t('portefeuilles.page.cree', { libelle: cree.libelle })
-    code.value = libelle.value = proprietaire.value = instance.value = plafond.value = ''
-    await charger()
-  })
+  fenetre.value = ouverte
+}
+const fait = async (r: { libelle: string; modifie: boolean }): Promise<void> => {
+  confirmation.value = t(r.modifie ? 'portefeuilles.page.modifie' : 'portefeuilles.page.cree', { libelle: r.libelle })
+  await charger()
 }
 
 onMounted(charger)
@@ -73,6 +56,16 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
 <template>
   <div class="portefeuilles">
     <Carte :titre="t('portefeuilles.page.titre')">
+      <template
+        v-if="modifiable && etat === 'pret'"
+        #action
+      >
+        <BoutonPlus
+          petit
+          :libelle="t('portefeuilles.page.nouveau')"
+          @click="ouvrir('creation')"
+        />
+      </template>
       <p class="aide">
         {{ t('portefeuilles.page.aide') }}
       </p>
@@ -83,6 +76,13 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
         @reessayer="charger"
       />
       <template v-else>
+        <p
+          v-if="confirmation"
+          role="status"
+          class="confirmation"
+        >
+          {{ confirmation }}
+        </p>
         <p
           v-if="parametrage.erreur"
           role="alert"
@@ -124,90 +124,31 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
               {{ ligne['instance'] ?? '' }}
             </template>
           </template>
+          <template #cell-actions="{ ligne }">
+            <button
+              type="button"
+              class="crayon"
+              :aria-label="t('portefeuilles.page.modifier', { libelle: ligne['libelle'] })"
+              :title="t('portefeuilles.page.modifier', { libelle: ligne['libelle'] })"
+              @click="ouvrir(ligne as unknown as PortefeuilleApi)"
+            >
+              <span aria-hidden="true">{{ t('portefeuilles.page.glyphe_modifier') }}</span>
+            </button>
+          </template>
           <template #cell-plafondP1="{ ligne }">
             {{ ligne['plafondP1'] === null ? '' : n(ligne['plafondP1'] as number) }}
           </template>
         </Tableau>
       </template>
     </Carte>
-
-    <Carte
-      v-if="aRole('architecte')"
-      :titre="t('portefeuilles.page.nouveau')"
-    >
-      <form
-        class="formulaire"
-        :aria-label="t('portefeuilles.page.nouveau')"
-        @submit.prevent="creer"
-      >
-        <label>
-          {{ t('portefeuilles.page.champ.code') }}
-          <input
-            v-model="code"
-            type="text"
-            maxlength="64"
-            autocomplete="off"
-            spellcheck="false"
-          >
-        </label>
-        <label>
-          {{ t('portefeuilles.page.champ.libelle') }}
-          <input
-            v-model="libelle"
-            type="text"
-            maxlength="120"
-          >
-        </label>
-        <label>
-          {{ t('portefeuilles.page.champ.proprietaire') }}
-          <input
-            v-model="proprietaire"
-            type="text"
-            maxlength="120"
-          >
-        </label>
-        <label>
-          {{ t('portefeuilles.page.champ.instance') }}
-          <input
-            v-model="instance"
-            type="text"
-            maxlength="40"
-          >
-        </label>
-        <label>
-          {{ t('portefeuilles.page.champ.plafond') }}
-          <input
-            v-model="plafond"
-            type="text"
-            inputmode="numeric"
-          >
-        </label>
-        <div class="actions">
-          <button
-            type="submit"
-            class="bouton principal"
-            :disabled="envoi"
-          >
-            {{ envoi ? t('portefeuilles.page.en_cours') : t('portefeuilles.page.creer') }}
-          </button>
-        </div>
-        <p
-          v-if="confirmation"
-          role="status"
-        >
-          {{ confirmation }}
-        </p>
-        <p
-          v-if="erreur"
-          role="alert"
-          class="alerte"
-        >
-          {{ erreur }}
-        </p>
-      </form>
-    </Carte>
+    <FenetrePortefeuille
+      v-if="fenetre !== null"
+      :portefeuille="fenetre === 'creation' ? undefined : fenetre"
+      @fait="fait"
+      @ferme="fenetre = null"
+    />
     <p
-      v-else
+      v-if="!modifiable"
       class="aide"
     >
       {{ t('portefeuilles.page.lecture_seule') }}
@@ -219,8 +160,8 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
 .portefeuilles { display: grid; gap: 1.25rem; max-width: 56rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .alerte { margin: 0.75rem 0 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
-.formulaire { display: grid; gap: 0.75rem; max-width: 28rem; }
-.formulaire label { display: grid; gap: 0.25rem; }
-.formulaire input { font: inherit; padding: 0.4rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon); }
-.actions { display: flex; gap: 0.75rem; }
+.confirmation { margin: 0 0 0.75rem; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }
+.crayon { display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; font: inherit; color: var(--couleur-accent); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); cursor: pointer; }
+.crayon:hover { border-color: var(--couleur-accent); background: var(--surface-douce); }
+.crayon:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 </style>

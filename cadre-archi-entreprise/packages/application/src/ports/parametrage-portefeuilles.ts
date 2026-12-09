@@ -27,4 +27,6 @@ export type NouveauPortefeuille = {
 /** Ajoute un portefeuille au paramétrage sans toucher au reste du fichier. `false` : le code existe déjà (rien n'est écrit). */
 export interface EcrivainParametragePortefeuilles {
   ajouter(portefeuille: NouveauPortefeuille): Promise<boolean>
+  /** Remplace les champs du portefeuille de même code sans toucher au reste du fichier. `false` : le code n'existe pas (rien n'est écrit). */
+  remplacer(portefeuille: NouveauPortefeuille): Promise<boolean>
 }

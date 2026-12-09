@@ -1,0 +1,11 @@
+{
+  "bandeau": {
+    "texte": "Maquette : données fictives, conservées dans ce navigateur seulement. Rien n'est enregistré sur un serveur.",
+    "reinitialiser": "Réinitialiser",
+    "reinitialise": "Données remises à l'état initial."
+  },
+  "indisponible": {
+    "titre": "Écran pas encore disponible en maquette",
+    "texte": "Cette partie de l'application n'est pas encore simulée. Les écrans jouables sont ceux déjà validés avec vous."
+  }
+}
