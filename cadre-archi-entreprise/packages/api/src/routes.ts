@@ -9,6 +9,7 @@ import {
   MAX_DOCUMENTS,
   NATURES_DOCUMENT,
   PORTEES_MATRICE_ADHERENCES,
+  OrdreConstruction,
   COLONNES_MATRICE_GAPS,
   PORTEES_MATRICE_GAPS,
 } from '@cadre/application'
@@ -154,6 +155,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
       return lu.data
     })
   lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)), portee: optionnel(z.enum(PORTEES_MATRICE_ADHERENCES)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
+  lecture(serveur, deps, '/adherences/ordre', z.object({}), OrdreConstruction, (c) => c.lireOrdreConstruction())
   lecture(serveur, deps, '/adherences', z.object({ parmi: optionnel(IniId) }), SortieAdherences, (c, e) => c.lireAdherences(e))
   lecture(serveur, deps, '/adherences/parametrage', z.object({}), SortieParametrageAdherences, (c) => c.lireParametrageAdherences())
   // Roadmap en lecture seule (UX-E12-F03) : les dates des initiatives, sans composition ni sélection

@@ -25,8 +25,8 @@ const STATUTS = ['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrag
 // Les critères sont dans l'URL (`?portee=`, `?mode=`, `?portefeuilles=`…) : le même lien rouvre la même matrice.
 const portee = ref<Portee>(porteeDeUrl(route.query['portee']))
 const mode = ref(modeDeUrl(route.query['mode']))
-// Vue « ordre de construction » (`?vue=ordre`). Le serveur ne sert pas encore `GET /adherences/ordre` : le bouton n'existe qu'en maquette (`__MAQUETTE__` vaut `false` en production,
-// le composant et ses textes quittent alors le paquet) et l'URL seule ne suffit pas à ouvrir la vue. À retirer quand le calcul serveur existera.
+// Vue « ordre de construction » (`?vue=ordre`). Le vrai serveur sert `GET /adherences/ordre`, mais l'écran n'est pas encore validé : le bouton n'existe qu'en maquette
+// (`__MAQUETTE__` vaut `false` en production, le composant et ses textes quittent alors le paquet) et l'URL seule ne suffit pas à ouvrir la vue. À retirer à la validation de l'écran.
 const ordreDisponible = __MAQUETTE__
 // Toute la vue (sa carte, son titre, son rendu arbre ou liste et l'URL `?rendu=`) vit dans `CarteOrdreConstruction` : rien d'autre ne lui est propre ici.
 const CarteOrdre = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/adherences/CarteOrdreConstruction.vue')) : null

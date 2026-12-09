@@ -65,6 +65,7 @@ import { lireAdherences, lireParametrageAdherences } from './requetes/adherences
 import { abandonnerInitiative, reactiverInitiative } from './commandes/abandon-initiative.ts'
 import { proposerQualificationAdherence, qualifierAdherence } from './commandes/qualifier-adherence.ts'
 import { lireMatriceAdherences } from './requetes/matrice-adherences.ts'
+import { lireOrdreConstruction } from './requetes/lire-ordre-construction.ts'
 import { genererNoteArbitrage } from './commandes/note-arbitrage.ts'
 import { definirPriorite, noterWsjf } from './commandes/priorite.ts'
 import { noterValeur } from './commandes/valeur.ts'
@@ -330,6 +331,7 @@ const composerBase = (deps: DepsApplication) => {
     lireAdherences: lireAdherences(deps),
     lireParametrageAdherences: lireParametrageAdherences(deps),
     lireMatriceAdherences: lireMatriceAdherences(deps),
+    lireOrdreConstruction: lireOrdreConstruction(deps),
     qualifierAdherence: qualifierAdherence(deps),
     abandonnerInitiative: abandonnerInitiative(deps),
     reactiverInitiative: reactiverInitiative(deps),
