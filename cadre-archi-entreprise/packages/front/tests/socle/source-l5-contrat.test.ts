@@ -18,7 +18,7 @@ const libellesFiche = (fiche as unknown as { champ: Record<string, string> }).ch
 
 describe('fixtures de L5', () => {
   it('la source rendue au client n\'a ni ligne à arbitrer, ni libellé, ni valeur brute', () => {
-    expect(JSON.stringify(f.conversationFichier)).not.toMatch(/aProbleme|Passerelle-confidentielle|valeur-brute-secrete|Titre-candidat|profils/)
+    expect(JSON.stringify(f.conversationFichier)).not.toMatch(/aProbleme|Passerelle-confidentielle|valeur-brute-secrete|Titre-candidat|"profils":/)
   })
   it('le fichier est un geste servi, le chat n\'en a pas ; le message au tableau est marqué', () => {
     const masse = (c: typeof f.conversationFichier) => c.propositions[0]?.masse

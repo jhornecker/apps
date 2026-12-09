@@ -12,6 +12,7 @@ export const enAttente: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -38,8 +39,10 @@ export const enAttente: PropositionVueApi = {
       "lignes": 12,
       "modifiees": 9,
       "inchangees": 2,
-      "refusees": 1
+      "refusees": 1,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [
       {
@@ -70,6 +73,7 @@ export const enAttente: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-005",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -93,6 +97,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-101",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -116,6 +121,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-102",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -139,6 +145,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-103",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -162,6 +169,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-104",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -185,6 +193,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-105",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -208,6 +217,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-106",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -231,6 +241,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-107",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -254,6 +265,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-108",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -277,6 +289,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-109",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -300,6 +313,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-110",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "inchangee",
@@ -323,6 +337,7 @@ export const enAttente: PropositionVueApi = {
       },
       {
         "cible": "INI-111",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "inchangee",
@@ -345,6 +360,8 @@ export const enAttente: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 1,
     "effectifs": {
       "toutes": 12,
@@ -373,6 +390,7 @@ export const avecAlertePlafond: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -399,8 +417,10 @@ export const avecAlertePlafond: PropositionVueApi = {
       "lignes": 12,
       "modifiees": 9,
       "inchangees": 2,
-      "refusees": 1
+      "refusees": 1,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [
       {
         "code": "plafond_p1_depasse_masse",
@@ -441,6 +461,7 @@ export const avecAlertePlafond: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-005",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -464,6 +485,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-101",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -487,6 +509,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-102",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -510,6 +533,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-103",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -533,6 +557,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-104",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -556,6 +581,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-105",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -579,6 +605,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-106",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -602,6 +629,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-107",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -625,6 +653,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-108",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -648,6 +677,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-109",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -671,6 +701,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-110",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "inchangee",
@@ -694,6 +725,7 @@ export const avecAlertePlafond: PropositionVueApi = {
       },
       {
         "cible": "INI-111",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "inchangee",
@@ -716,6 +748,8 @@ export const avecAlertePlafond: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 1,
     "effectifs": {
       "toutes": 12,
@@ -744,6 +778,7 @@ export const executee: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -770,8 +805,10 @@ export const executee: PropositionVueApi = {
       "lignes": 12,
       "modifiees": 9,
       "inchangees": 2,
-      "refusees": 1
+      "refusees": 1,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [
       {
@@ -795,7 +832,9 @@ export const executee: PropositionVueApi = {
       "echecs": 0,
       "nonTentees": 0,
       "refusees": 1,
-      "nonAppliquees": 1
+      "nonAppliquees": 1,
+      "creees": 0,
+      "liensCrees": 0
     },
     "arretDemande": false,
     "gestes": {
@@ -806,6 +845,7 @@ export const executee: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-103",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -835,6 +875,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-005",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -858,6 +899,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-101",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -885,6 +927,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-102",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -912,6 +955,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-104",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -939,6 +983,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-105",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -966,6 +1011,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-106",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -993,6 +1039,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-107",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -1020,6 +1067,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-108",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -1047,6 +1095,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-109",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -1074,6 +1123,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-110",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "inchangee",
@@ -1101,6 +1151,7 @@ export const executee: PropositionVueApi = {
       },
       {
         "cible": "INI-111",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "inchangee",
@@ -1127,6 +1178,8 @@ export const executee: PropositionVueApi = {
         }
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 1,
     "effectifs": {
       "toutes": 12,
@@ -1155,6 +1208,7 @@ export const porteur: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -1181,8 +1235,10 @@ export const porteur: PropositionVueApi = {
       "lignes": 12,
       "modifiees": 2,
       "inchangees": 0,
-      "refusees": 10
+      "refusees": 10,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [
       {
@@ -1213,6 +1269,7 @@ export const porteur: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-110",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "refusee",
@@ -1236,6 +1293,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-111",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -1259,6 +1317,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-112",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "refusee",
@@ -1282,6 +1341,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-113",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "refusee",
@@ -1305,6 +1365,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-114",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "refusee",
@@ -1328,6 +1389,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-115",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "refusee",
@@ -1351,6 +1413,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-116",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "refusee",
@@ -1374,6 +1437,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-117",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "refusee",
@@ -1397,6 +1461,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-118",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "refusee",
@@ -1420,6 +1485,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-119",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "refusee",
@@ -1443,6 +1509,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-101",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -1466,6 +1533,7 @@ export const porteur: PropositionVueApi = {
       },
       {
         "cible": "INI-102",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -1488,6 +1556,8 @@ export const porteur: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 1,
     "effectifs": {
       "toutes": 12,
@@ -1516,6 +1586,7 @@ export const pourcentage: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -1544,8 +1615,10 @@ export const pourcentage: PropositionVueApi = {
       "lignes": 12,
       "modifiees": 10,
       "inchangees": 1,
-      "refusees": 1
+      "refusees": 1,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [
       {
@@ -1574,6 +1647,7 @@ export const pourcentage: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-112",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "refusee",
@@ -1597,6 +1671,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-101",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -1620,6 +1695,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-102",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -1643,6 +1719,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-103",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -1666,6 +1743,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-104",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -1689,6 +1767,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-105",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -1712,6 +1791,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-106",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -1735,6 +1815,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-107",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -1758,6 +1839,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-108",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -1781,6 +1863,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-109",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -1804,6 +1887,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-110",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -1827,6 +1911,7 @@ export const pourcentage: PropositionVueApi = {
       },
       {
         "cible": "INI-111",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "inchangee",
@@ -1847,6 +1932,8 @@ export const pourcentage: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 1,
     "effectifs": {
       "toutes": 12,
@@ -1875,6 +1962,7 @@ export const decalage: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -1902,8 +1990,10 @@ export const decalage: PropositionVueApi = {
       "lignes": 4,
       "modifiees": 2,
       "inchangees": 1,
-      "refusees": 1
+      "refusees": 1,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [
       {
@@ -1931,6 +2021,7 @@ export const decalage: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-104",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "refusee",
@@ -1953,6 +2044,7 @@ export const decalage: PropositionVueApi = {
       },
       {
         "cible": "INI-101",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -1976,6 +2068,7 @@ export const decalage: PropositionVueApi = {
       },
       {
         "cible": "INI-102",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -1999,6 +2092,7 @@ export const decalage: PropositionVueApi = {
       },
       {
         "cible": "INI-103",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "inchangee",
@@ -2019,6 +2113,8 @@ export const decalage: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 1,
     "effectifs": {
       "toutes": 4,
@@ -2047,6 +2143,7 @@ export const grande: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -2071,8 +2168,10 @@ export const grande: PropositionVueApi = {
       "lignes": 150,
       "modifiees": 140,
       "inchangees": 6,
-      "refusees": 4
+      "refusees": 4,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [
       {
@@ -2103,6 +2202,7 @@ export const grande: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-500",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "refusee",
@@ -2126,6 +2226,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-501",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "refusee",
@@ -2149,6 +2250,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-502",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "refusee",
@@ -2172,6 +2274,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-503",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -2195,6 +2298,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-200",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -2218,6 +2322,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-201",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -2241,6 +2346,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-202",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -2264,6 +2370,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-203",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -2287,6 +2394,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-204",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -2310,6 +2418,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-205",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -2333,6 +2442,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-206",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -2356,6 +2466,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-207",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -2379,6 +2490,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-208",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -2402,6 +2514,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-209",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -2425,6 +2538,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-210",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -2448,6 +2562,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-211",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -2471,6 +2586,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-212",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -2494,6 +2610,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-213",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -2517,6 +2634,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-214",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -2540,6 +2658,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-215",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -2563,6 +2682,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-216",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -2586,6 +2706,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-217",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -2609,6 +2730,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-218",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -2632,6 +2754,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-219",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -2655,6 +2778,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-220",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -2678,6 +2802,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-221",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -2701,6 +2826,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-222",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -2724,6 +2850,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-223",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -2747,6 +2874,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-224",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -2770,6 +2898,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-225",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -2793,6 +2922,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-226",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -2816,6 +2946,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-227",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -2839,6 +2970,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-228",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -2862,6 +2994,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-229",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -2885,6 +3018,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-230",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -2908,6 +3042,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-231",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -2931,6 +3066,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-232",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -2954,6 +3090,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-233",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -2977,6 +3114,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-234",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -3000,6 +3138,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-235",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -3023,6 +3162,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-236",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -3046,6 +3186,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-237",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -3069,6 +3210,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-238",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -3092,6 +3234,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-239",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -3115,6 +3258,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-240",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -3138,6 +3282,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-241",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -3161,6 +3306,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-242",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -3184,6 +3330,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-243",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -3207,6 +3354,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-244",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -3230,6 +3378,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-245",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -3253,6 +3402,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-246",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -3276,6 +3426,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-247",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -3299,6 +3450,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-248",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -3322,6 +3474,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-249",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -3345,6 +3498,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-250",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -3368,6 +3522,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-251",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -3391,6 +3546,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-252",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -3414,6 +3570,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-253",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -3437,6 +3594,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-254",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -3460,6 +3618,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-255",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -3483,6 +3642,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-256",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -3506,6 +3666,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-257",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -3529,6 +3690,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-258",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -3552,6 +3714,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-259",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -3575,6 +3738,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-260",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -3598,6 +3762,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-261",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -3621,6 +3786,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-262",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -3644,6 +3810,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-263",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -3667,6 +3834,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-264",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -3690,6 +3858,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-265",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -3713,6 +3882,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-266",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -3736,6 +3906,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-267",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -3759,6 +3930,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-268",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -3782,6 +3954,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-269",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -3805,6 +3978,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-270",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -3828,6 +4002,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-271",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -3851,6 +4026,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-272",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -3874,6 +4050,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-273",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -3897,6 +4074,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-274",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -3920,6 +4098,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-275",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -3943,6 +4122,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-276",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -3966,6 +4146,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-277",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -3989,6 +4170,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-278",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -4012,6 +4194,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-279",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -4035,6 +4218,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-280",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -4058,6 +4242,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-281",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -4081,6 +4266,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-282",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -4104,6 +4290,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-283",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -4127,6 +4314,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-284",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -4150,6 +4338,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-285",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -4173,6 +4362,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-286",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -4196,6 +4386,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-287",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -4219,6 +4410,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-288",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -4242,6 +4434,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-289",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -4265,6 +4458,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-290",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -4288,6 +4482,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-291",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -4311,6 +4506,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-292",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -4334,6 +4530,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-293",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -4357,6 +4554,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-294",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -4380,6 +4578,7 @@ export const grande: PropositionVueApi = {
       },
       {
         "cible": "INI-295",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -4402,6 +4601,8 @@ export const grande: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 2,
     "effectifs": {
       "toutes": 150,
@@ -4427,6 +4628,7 @@ export const grandePage2: PageLignesMasseApi = {
   "lignes": [
     {
       "cible": "INI-296",
+      "type": null,
       "rang": null,
       "titre": "Portail partenaires",
       "issue": "modifiee",
@@ -4450,6 +4652,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-297",
+      "type": null,
       "rang": null,
       "titre": "Référentiel client unique",
       "issue": "modifiee",
@@ -4473,6 +4676,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-298",
+      "type": null,
       "rang": null,
       "titre": "Entrepôt de données cloud",
       "issue": "modifiee",
@@ -4496,6 +4700,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-299",
+      "type": null,
       "rang": null,
       "titre": "SSO sur les applications SaaS",
       "issue": "modifiee",
@@ -4519,6 +4724,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-300",
+      "type": null,
       "rang": null,
       "titre": "Application mobile terrain v2",
       "issue": "modifiee",
@@ -4542,6 +4748,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-301",
+      "type": null,
       "rang": null,
       "titre": "Facturation électronique",
       "issue": "modifiee",
@@ -4565,6 +4772,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-302",
+      "type": null,
       "rang": null,
       "titre": "Supervision applicative",
       "issue": "modifiee",
@@ -4588,6 +4796,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-303",
+      "type": null,
       "rang": null,
       "titre": "Catalogue produits",
       "issue": "modifiee",
@@ -4611,6 +4820,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-304",
+      "type": null,
       "rang": null,
       "titre": "Gestion des contrats",
       "issue": "modifiee",
@@ -4634,6 +4844,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-305",
+      "type": null,
       "rang": null,
       "titre": "Portail RH",
       "issue": "modifiee",
@@ -4657,6 +4868,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-306",
+      "type": null,
       "rang": null,
       "titre": "Rationalisation des API",
       "issue": "modifiee",
@@ -4680,6 +4892,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-307",
+      "type": null,
       "rang": null,
       "titre": "Migration de la messagerie",
       "issue": "modifiee",
@@ -4703,6 +4916,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-308",
+      "type": null,
       "rang": null,
       "titre": "Portail partenaires",
       "issue": "modifiee",
@@ -4726,6 +4940,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-309",
+      "type": null,
       "rang": null,
       "titre": "Référentiel client unique",
       "issue": "modifiee",
@@ -4749,6 +4964,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-310",
+      "type": null,
       "rang": null,
       "titre": "Entrepôt de données cloud",
       "issue": "modifiee",
@@ -4772,6 +4988,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-311",
+      "type": null,
       "rang": null,
       "titre": "SSO sur les applications SaaS",
       "issue": "modifiee",
@@ -4795,6 +5012,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-312",
+      "type": null,
       "rang": null,
       "titre": "Application mobile terrain v2",
       "issue": "modifiee",
@@ -4818,6 +5036,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-313",
+      "type": null,
       "rang": null,
       "titre": "Facturation électronique",
       "issue": "modifiee",
@@ -4841,6 +5060,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-314",
+      "type": null,
       "rang": null,
       "titre": "Supervision applicative",
       "issue": "modifiee",
@@ -4864,6 +5084,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-315",
+      "type": null,
       "rang": null,
       "titre": "Catalogue produits",
       "issue": "modifiee",
@@ -4887,6 +5108,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-316",
+      "type": null,
       "rang": null,
       "titre": "Gestion des contrats",
       "issue": "modifiee",
@@ -4910,6 +5132,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-317",
+      "type": null,
       "rang": null,
       "titre": "Portail RH",
       "issue": "modifiee",
@@ -4933,6 +5156,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-318",
+      "type": null,
       "rang": null,
       "titre": "Rationalisation des API",
       "issue": "modifiee",
@@ -4956,6 +5180,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-319",
+      "type": null,
       "rang": null,
       "titre": "Migration de la messagerie",
       "issue": "modifiee",
@@ -4979,6 +5204,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-320",
+      "type": null,
       "rang": null,
       "titre": "Portail partenaires",
       "issue": "modifiee",
@@ -5002,6 +5228,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-321",
+      "type": null,
       "rang": null,
       "titre": "Référentiel client unique",
       "issue": "modifiee",
@@ -5025,6 +5252,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-322",
+      "type": null,
       "rang": null,
       "titre": "Entrepôt de données cloud",
       "issue": "modifiee",
@@ -5048,6 +5276,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-323",
+      "type": null,
       "rang": null,
       "titre": "SSO sur les applications SaaS",
       "issue": "modifiee",
@@ -5071,6 +5300,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-324",
+      "type": null,
       "rang": null,
       "titre": "Application mobile terrain v2",
       "issue": "modifiee",
@@ -5094,6 +5324,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-325",
+      "type": null,
       "rang": null,
       "titre": "Facturation électronique",
       "issue": "modifiee",
@@ -5117,6 +5348,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-326",
+      "type": null,
       "rang": null,
       "titre": "Supervision applicative",
       "issue": "modifiee",
@@ -5140,6 +5372,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-327",
+      "type": null,
       "rang": null,
       "titre": "Catalogue produits",
       "issue": "modifiee",
@@ -5163,6 +5396,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-328",
+      "type": null,
       "rang": null,
       "titre": "Gestion des contrats",
       "issue": "modifiee",
@@ -5186,6 +5420,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-329",
+      "type": null,
       "rang": null,
       "titre": "Portail RH",
       "issue": "modifiee",
@@ -5209,6 +5444,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-330",
+      "type": null,
       "rang": null,
       "titre": "Rationalisation des API",
       "issue": "modifiee",
@@ -5232,6 +5468,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-331",
+      "type": null,
       "rang": null,
       "titre": "Migration de la messagerie",
       "issue": "modifiee",
@@ -5255,6 +5492,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-332",
+      "type": null,
       "rang": null,
       "titre": "Portail partenaires",
       "issue": "modifiee",
@@ -5278,6 +5516,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-333",
+      "type": null,
       "rang": null,
       "titre": "Référentiel client unique",
       "issue": "modifiee",
@@ -5301,6 +5540,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-334",
+      "type": null,
       "rang": null,
       "titre": "Entrepôt de données cloud",
       "issue": "modifiee",
@@ -5324,6 +5564,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-335",
+      "type": null,
       "rang": null,
       "titre": "SSO sur les applications SaaS",
       "issue": "modifiee",
@@ -5347,6 +5588,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-336",
+      "type": null,
       "rang": null,
       "titre": "Application mobile terrain v2",
       "issue": "modifiee",
@@ -5370,6 +5612,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-337",
+      "type": null,
       "rang": null,
       "titre": "Facturation électronique",
       "issue": "modifiee",
@@ -5393,6 +5636,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-338",
+      "type": null,
       "rang": null,
       "titre": "Supervision applicative",
       "issue": "modifiee",
@@ -5416,6 +5660,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-339",
+      "type": null,
       "rang": null,
       "titre": "Catalogue produits",
       "issue": "modifiee",
@@ -5439,6 +5684,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-400",
+      "type": null,
       "rang": null,
       "titre": "Portail partenaires",
       "issue": "inchangee",
@@ -5462,6 +5708,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-401",
+      "type": null,
       "rang": null,
       "titre": "Référentiel client unique",
       "issue": "inchangee",
@@ -5485,6 +5732,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-402",
+      "type": null,
       "rang": null,
       "titre": "Entrepôt de données cloud",
       "issue": "inchangee",
@@ -5508,6 +5756,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-403",
+      "type": null,
       "rang": null,
       "titre": "SSO sur les applications SaaS",
       "issue": "inchangee",
@@ -5531,6 +5780,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-404",
+      "type": null,
       "rang": null,
       "titre": "Application mobile terrain v2",
       "issue": "inchangee",
@@ -5554,6 +5804,7 @@ export const grandePage2: PageLignesMasseApi = {
     },
     {
       "cible": "INI-405",
+      "type": null,
       "rang": null,
       "titre": "Facturation électronique",
       "issue": "inchangee",
@@ -5575,7 +5826,8 @@ export const grandePage2: PageLignesMasseApi = {
       ],
       "bilan": null
     }
-  ]
+  ],
+  "creations": []
 }
 
 export const grandeRefusees: PageLignesMasseApi = {
@@ -5585,6 +5837,7 @@ export const grandeRefusees: PageLignesMasseApi = {
   "lignes": [
     {
       "cible": "INI-500",
+      "type": null,
       "rang": null,
       "titre": "Portail partenaires",
       "issue": "refusee",
@@ -5608,6 +5861,7 @@ export const grandeRefusees: PageLignesMasseApi = {
     },
     {
       "cible": "INI-501",
+      "type": null,
       "rang": null,
       "titre": "Référentiel client unique",
       "issue": "refusee",
@@ -5631,6 +5885,7 @@ export const grandeRefusees: PageLignesMasseApi = {
     },
     {
       "cible": "INI-502",
+      "type": null,
       "rang": null,
       "titre": "Entrepôt de données cloud",
       "issue": "refusee",
@@ -5654,6 +5909,7 @@ export const grandeRefusees: PageLignesMasseApi = {
     },
     {
       "cible": "INI-503",
+      "type": null,
       "rang": null,
       "titre": "SSO sur les applications SaaS",
       "issue": "refusee",
@@ -5675,7 +5931,8 @@ export const grandeRefusees: PageLignesMasseApi = {
       ],
       "bilan": null
     }
-  ]
+  ],
+  "creations": []
 }
 
 /** Application en cours : 40 lignes traitées sur 140 (la session relit toutes les 2 s). */
@@ -5689,6 +5946,7 @@ export const enCours: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -5713,8 +5971,10 @@ export const enCours: PropositionVueApi = {
       "lignes": 150,
       "modifiees": 140,
       "inchangees": 6,
-      "refusees": 4
+      "refusees": 4,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [],
     "traitees": 40,
@@ -5728,6 +5988,7 @@ export const enCours: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-500",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "refusee",
@@ -5751,6 +6012,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-501",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "refusee",
@@ -5774,6 +6036,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-502",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "refusee",
@@ -5797,6 +6060,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-503",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -5820,6 +6084,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-200",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -5847,6 +6112,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-201",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -5874,6 +6140,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-202",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -5901,6 +6168,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-203",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -5928,6 +6196,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-204",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -5955,6 +6224,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-205",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -5982,6 +6252,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-206",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -6009,6 +6280,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-207",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -6036,6 +6308,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-208",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -6063,6 +6336,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-209",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -6090,6 +6364,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-210",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -6117,6 +6392,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-211",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -6144,6 +6420,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-212",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -6171,6 +6448,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-213",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -6198,6 +6476,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-214",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -6225,6 +6504,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-215",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -6252,6 +6532,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-216",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -6279,6 +6560,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-217",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -6306,6 +6588,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-218",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -6333,6 +6616,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-219",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -6360,6 +6644,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-220",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -6387,6 +6672,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-221",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -6414,6 +6700,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-222",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -6441,6 +6728,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-223",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -6468,6 +6756,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-224",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -6495,6 +6784,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-225",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -6522,6 +6812,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-226",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -6549,6 +6840,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-227",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -6576,6 +6868,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-228",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -6603,6 +6896,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-229",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -6630,6 +6924,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-230",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -6657,6 +6952,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-231",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -6684,6 +6980,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-232",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -6711,6 +7008,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-233",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -6738,6 +7036,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-234",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -6765,6 +7064,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-235",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -6792,6 +7092,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-236",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -6819,6 +7120,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-237",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -6846,6 +7148,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-238",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -6873,6 +7176,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-239",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -6900,6 +7204,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-240",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -6923,6 +7228,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-241",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -6946,6 +7252,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-242",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -6969,6 +7276,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-243",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -6992,6 +7300,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-244",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -7015,6 +7324,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-245",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -7038,6 +7348,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-246",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -7061,6 +7372,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-247",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -7084,6 +7396,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-248",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -7107,6 +7420,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-249",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -7130,6 +7444,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-250",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -7153,6 +7468,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-251",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -7176,6 +7492,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-252",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -7199,6 +7516,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-253",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -7222,6 +7540,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-254",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -7245,6 +7564,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-255",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -7268,6 +7588,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-256",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -7291,6 +7612,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-257",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -7314,6 +7636,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-258",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -7337,6 +7660,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-259",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -7360,6 +7684,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-260",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -7383,6 +7708,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-261",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -7406,6 +7732,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-262",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -7429,6 +7756,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-263",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -7452,6 +7780,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-264",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -7475,6 +7804,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-265",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -7498,6 +7828,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-266",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -7521,6 +7852,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-267",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -7544,6 +7876,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-268",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -7567,6 +7900,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-269",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -7590,6 +7924,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-270",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -7613,6 +7948,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-271",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -7636,6 +7972,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-272",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -7659,6 +7996,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-273",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -7682,6 +8020,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-274",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -7705,6 +8044,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-275",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -7728,6 +8068,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-276",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -7751,6 +8092,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-277",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -7774,6 +8116,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-278",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -7797,6 +8140,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-279",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -7820,6 +8164,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-280",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -7843,6 +8188,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-281",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -7866,6 +8212,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-282",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -7889,6 +8236,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-283",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -7912,6 +8260,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-284",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -7935,6 +8284,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-285",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -7958,6 +8308,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-286",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -7981,6 +8332,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-287",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -8004,6 +8356,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-288",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -8027,6 +8380,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-289",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -8050,6 +8404,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-290",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -8073,6 +8428,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-291",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -8096,6 +8452,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-292",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -8119,6 +8476,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-293",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -8142,6 +8500,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-294",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -8165,6 +8524,7 @@ export const enCours: PropositionVueApi = {
       },
       {
         "cible": "INI-295",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -8187,6 +8547,8 @@ export const enCours: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 2,
     "effectifs": {
       "toutes": 150,
@@ -8217,6 +8579,7 @@ export const interrompue: PropositionVueApi = {
     "code": "masse_interrompue"
   },
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -8241,8 +8604,10 @@ export const interrompue: PropositionVueApi = {
       "lignes": 150,
       "modifiees": 140,
       "inchangees": 6,
-      "refusees": 4
+      "refusees": 4,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [],
     "traitees": 100,
@@ -8253,7 +8618,9 @@ export const interrompue: PropositionVueApi = {
       "echecs": 0,
       "nonTentees": 40,
       "refusees": 4,
-      "nonAppliquees": 40
+      "nonAppliquees": 40,
+      "creees": 0,
+      "liensCrees": 0
     },
     "arretDemande": false,
     "gestes": {
@@ -8264,6 +8631,7 @@ export const interrompue: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-500",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "refusee",
@@ -8287,6 +8655,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-501",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "refusee",
@@ -8310,6 +8679,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-502",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "refusee",
@@ -8333,6 +8703,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-503",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -8356,6 +8727,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-300",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -8383,6 +8755,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-301",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -8410,6 +8783,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-302",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -8437,6 +8811,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-303",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -8464,6 +8839,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-304",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -8491,6 +8867,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-305",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -8518,6 +8895,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-306",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -8545,6 +8923,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-307",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -8572,6 +8951,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-308",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -8599,6 +8979,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-309",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -8626,6 +9007,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-310",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -8653,6 +9035,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-311",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -8680,6 +9063,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-312",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -8707,6 +9091,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-313",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -8734,6 +9119,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-314",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -8761,6 +9147,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-315",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -8788,6 +9175,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-316",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -8815,6 +9203,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-317",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -8842,6 +9231,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-318",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -8869,6 +9259,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-319",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -8896,6 +9287,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-320",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -8923,6 +9315,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-321",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -8950,6 +9343,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-322",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -8977,6 +9371,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-323",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -9004,6 +9399,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-324",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -9031,6 +9427,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-325",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -9058,6 +9455,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-326",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -9085,6 +9483,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-327",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -9112,6 +9511,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-328",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -9139,6 +9539,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-329",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -9166,6 +9567,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-330",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -9193,6 +9595,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-331",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -9220,6 +9623,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-332",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -9247,6 +9651,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-333",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -9274,6 +9679,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-334",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -9301,6 +9707,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-335",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -9328,6 +9735,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-336",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -9355,6 +9763,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-337",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -9382,6 +9791,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-338",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -9409,6 +9819,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-339",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -9436,6 +9847,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-200",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -9463,6 +9875,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-201",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -9490,6 +9903,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-202",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -9517,6 +9931,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-203",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -9544,6 +9959,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-204",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -9571,6 +9987,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-205",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -9598,6 +10015,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-206",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -9625,6 +10043,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-207",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -9652,6 +10071,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-208",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -9679,6 +10099,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-209",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -9706,6 +10127,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-210",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -9733,6 +10155,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-211",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -9760,6 +10183,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-212",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -9787,6 +10211,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-213",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -9814,6 +10239,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-214",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -9841,6 +10267,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-215",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -9868,6 +10295,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-216",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -9895,6 +10323,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-217",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -9922,6 +10351,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-218",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -9949,6 +10379,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-219",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -9976,6 +10407,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-220",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -10003,6 +10435,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-221",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -10030,6 +10463,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-222",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -10057,6 +10491,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-223",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -10084,6 +10519,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-224",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -10111,6 +10547,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-225",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -10138,6 +10575,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-226",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -10165,6 +10603,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-227",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -10192,6 +10631,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-228",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -10219,6 +10659,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-229",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -10246,6 +10687,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-230",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -10273,6 +10715,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-231",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -10300,6 +10743,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-232",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -10327,6 +10771,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-233",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -10354,6 +10799,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-234",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -10381,6 +10827,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-235",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -10408,6 +10855,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-236",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -10435,6 +10883,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-237",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -10462,6 +10911,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-238",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -10489,6 +10939,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-239",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -10516,6 +10967,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-240",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -10543,6 +10995,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-241",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -10570,6 +11023,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-242",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -10597,6 +11051,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-243",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -10624,6 +11079,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-244",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -10651,6 +11107,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-245",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -10678,6 +11135,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-246",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -10705,6 +11163,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-247",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -10732,6 +11191,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-248",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -10759,6 +11219,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-249",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -10786,6 +11247,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-250",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -10813,6 +11275,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-251",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -10840,6 +11303,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-252",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -10867,6 +11331,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-253",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -10894,6 +11359,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-254",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -10921,6 +11387,7 @@ export const interrompue: PropositionVueApi = {
       },
       {
         "cible": "INI-255",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -10947,6 +11414,8 @@ export const interrompue: PropositionVueApi = {
         }
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 2,
     "effectifs": {
       "toutes": 150,
@@ -10977,6 +11446,7 @@ export const arretee: PropositionVueApi = {
     "code": "masse_arretee"
   },
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -11001,8 +11471,10 @@ export const arretee: PropositionVueApi = {
       "lignes": 150,
       "modifiees": 140,
       "inchangees": 6,
-      "refusees": 4
+      "refusees": 4,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [],
     "traitees": 100,
@@ -11013,7 +11485,9 @@ export const arretee: PropositionVueApi = {
       "echecs": 0,
       "nonTentees": 40,
       "refusees": 4,
-      "nonAppliquees": 40
+      "nonAppliquees": 40,
+      "creees": 0,
+      "liensCrees": 0
     },
     "arretDemande": false,
     "gestes": {
@@ -11024,6 +11498,7 @@ export const arretee: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-500",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "refusee",
@@ -11047,6 +11522,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-501",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "refusee",
@@ -11070,6 +11546,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-502",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "refusee",
@@ -11093,6 +11570,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-503",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -11116,6 +11594,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-300",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -11143,6 +11622,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-301",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -11170,6 +11650,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-302",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -11197,6 +11678,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-303",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -11224,6 +11706,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-304",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -11251,6 +11734,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-305",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -11278,6 +11762,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-306",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -11305,6 +11790,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-307",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -11332,6 +11818,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-308",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -11359,6 +11846,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-309",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -11386,6 +11874,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-310",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -11413,6 +11902,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-311",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -11440,6 +11930,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-312",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -11467,6 +11958,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-313",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -11494,6 +11986,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-314",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -11521,6 +12014,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-315",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -11548,6 +12042,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-316",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -11575,6 +12070,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-317",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -11602,6 +12098,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-318",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -11629,6 +12126,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-319",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -11656,6 +12154,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-320",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -11683,6 +12182,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-321",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -11710,6 +12210,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-322",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -11737,6 +12238,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-323",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -11764,6 +12266,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-324",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -11791,6 +12294,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-325",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -11818,6 +12322,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-326",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -11845,6 +12350,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-327",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -11872,6 +12378,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-328",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -11899,6 +12406,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-329",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -11926,6 +12434,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-330",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -11953,6 +12462,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-331",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -11980,6 +12490,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-332",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -12007,6 +12518,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-333",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -12034,6 +12546,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-334",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -12061,6 +12574,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-335",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -12088,6 +12602,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-336",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -12115,6 +12630,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-337",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -12142,6 +12658,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-338",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -12169,6 +12686,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-339",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -12196,6 +12714,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-200",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -12223,6 +12742,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-201",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -12250,6 +12770,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-202",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -12277,6 +12798,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-203",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -12304,6 +12826,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-204",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -12331,6 +12854,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-205",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -12358,6 +12882,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-206",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -12385,6 +12910,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-207",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -12412,6 +12938,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-208",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -12439,6 +12966,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-209",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -12466,6 +12994,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-210",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -12493,6 +13022,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-211",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -12520,6 +13050,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-212",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -12547,6 +13078,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-213",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -12574,6 +13106,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-214",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -12601,6 +13134,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-215",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -12628,6 +13162,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-216",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -12655,6 +13190,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-217",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -12682,6 +13218,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-218",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -12709,6 +13246,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-219",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -12736,6 +13274,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-220",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -12763,6 +13302,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-221",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -12790,6 +13330,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-222",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -12817,6 +13358,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-223",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -12844,6 +13386,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-224",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -12871,6 +13414,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-225",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -12898,6 +13442,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-226",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -12925,6 +13470,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-227",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -12952,6 +13498,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-228",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -12979,6 +13526,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-229",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -13006,6 +13554,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-230",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -13033,6 +13582,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-231",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -13060,6 +13610,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-232",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -13087,6 +13638,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-233",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -13114,6 +13666,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-234",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -13141,6 +13694,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-235",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -13168,6 +13722,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-236",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -13195,6 +13750,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-237",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -13222,6 +13778,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-238",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -13249,6 +13806,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-239",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -13276,6 +13834,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-240",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -13303,6 +13862,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-241",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -13330,6 +13890,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-242",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -13357,6 +13918,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-243",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -13384,6 +13946,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-244",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -13411,6 +13974,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-245",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -13438,6 +14002,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-246",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -13465,6 +14030,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-247",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -13492,6 +14058,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-248",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -13519,6 +14086,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-249",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -13546,6 +14114,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-250",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -13573,6 +14142,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-251",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -13600,6 +14170,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-252",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -13627,6 +14198,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-253",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -13654,6 +14226,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-254",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -13681,6 +14254,7 @@ export const arretee: PropositionVueApi = {
       },
       {
         "cible": "INI-255",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -13707,6 +14281,8 @@ export const arretee: PropositionVueApi = {
         }
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 2,
     "effectifs": {
       "toutes": 150,
@@ -13735,6 +14311,7 @@ export const arretDemandee: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -13759,8 +14336,10 @@ export const arretDemandee: PropositionVueApi = {
       "lignes": 150,
       "modifiees": 140,
       "inchangees": 6,
-      "refusees": 4
+      "refusees": 4,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [],
     "traitees": 40,
@@ -13774,6 +14353,7 @@ export const arretDemandee: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-500",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "refusee",
@@ -13797,6 +14377,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-501",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "refusee",
@@ -13820,6 +14401,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-502",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "refusee",
@@ -13843,6 +14425,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-503",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -13866,6 +14449,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-200",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -13893,6 +14477,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-201",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -13920,6 +14505,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-202",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -13947,6 +14533,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-203",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -13974,6 +14561,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-204",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -14001,6 +14589,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-205",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -14028,6 +14617,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-206",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -14055,6 +14645,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-207",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -14082,6 +14673,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-208",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -14109,6 +14701,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-209",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -14136,6 +14729,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-210",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -14163,6 +14757,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-211",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -14190,6 +14785,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-212",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -14217,6 +14813,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-213",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -14244,6 +14841,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-214",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -14271,6 +14869,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-215",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -14298,6 +14897,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-216",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -14325,6 +14925,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-217",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -14352,6 +14953,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-218",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -14379,6 +14981,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-219",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -14406,6 +15009,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-220",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -14433,6 +15037,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-221",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -14460,6 +15065,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-222",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -14487,6 +15093,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-223",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -14514,6 +15121,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-224",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -14541,6 +15149,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-225",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -14568,6 +15177,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-226",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -14595,6 +15205,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-227",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -14622,6 +15233,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-228",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -14649,6 +15261,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-229",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -14676,6 +15289,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-230",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -14703,6 +15317,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-231",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -14730,6 +15345,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-232",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -14757,6 +15373,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-233",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -14784,6 +15401,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-234",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -14811,6 +15429,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-235",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -14838,6 +15457,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-236",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -14865,6 +15485,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-237",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -14892,6 +15513,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-238",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -14919,6 +15541,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-239",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -14946,6 +15569,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-240",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -14969,6 +15593,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-241",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -14992,6 +15617,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-242",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -15015,6 +15641,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-243",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -15038,6 +15665,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-244",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -15061,6 +15689,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-245",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -15084,6 +15713,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-246",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -15107,6 +15737,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-247",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -15130,6 +15761,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-248",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -15153,6 +15785,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-249",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -15176,6 +15809,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-250",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -15199,6 +15833,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-251",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -15222,6 +15857,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-252",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -15245,6 +15881,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-253",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -15268,6 +15905,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-254",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -15291,6 +15929,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-255",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -15314,6 +15953,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-256",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -15337,6 +15977,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-257",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -15360,6 +16001,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-258",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -15383,6 +16025,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-259",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -15406,6 +16049,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-260",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -15429,6 +16073,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-261",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -15452,6 +16097,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-262",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -15475,6 +16121,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-263",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -15498,6 +16145,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-264",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -15521,6 +16169,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-265",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -15544,6 +16193,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-266",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -15567,6 +16217,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-267",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -15590,6 +16241,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-268",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -15613,6 +16265,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-269",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -15636,6 +16289,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-270",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -15659,6 +16313,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-271",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -15682,6 +16337,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-272",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -15705,6 +16361,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-273",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -15728,6 +16385,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-274",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -15751,6 +16409,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-275",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -15774,6 +16433,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-276",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -15797,6 +16457,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-277",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -15820,6 +16481,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-278",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -15843,6 +16505,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-279",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -15866,6 +16529,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-280",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -15889,6 +16553,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-281",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -15912,6 +16577,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-282",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -15935,6 +16601,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-283",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -15958,6 +16625,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-284",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -15981,6 +16649,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-285",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -16004,6 +16673,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-286",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -16027,6 +16697,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-287",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -16050,6 +16721,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-288",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -16073,6 +16745,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-289",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -16096,6 +16769,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-290",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -16119,6 +16793,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-291",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -16142,6 +16817,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-292",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -16165,6 +16841,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-293",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -16188,6 +16865,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-294",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -16211,6 +16889,7 @@ export const arretDemandee: PropositionVueApi = {
       },
       {
         "cible": "INI-295",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -16233,6 +16912,8 @@ export const arretDemandee: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 2,
     "effectifs": {
       "toutes": 150,
@@ -16261,6 +16942,7 @@ export const orpheline: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -16285,8 +16967,10 @@ export const orpheline: PropositionVueApi = {
       "lignes": 150,
       "modifiees": 140,
       "inchangees": 6,
-      "refusees": 4
+      "refusees": 4,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [],
     "traitees": 40,
@@ -16300,6 +16984,7 @@ export const orpheline: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-500",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "refusee",
@@ -16323,6 +17008,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-501",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "refusee",
@@ -16346,6 +17032,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-502",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "refusee",
@@ -16369,6 +17056,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-503",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -16392,6 +17080,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-200",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -16419,6 +17108,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-201",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -16446,6 +17136,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-202",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -16473,6 +17164,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-203",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -16500,6 +17192,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-204",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -16527,6 +17220,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-205",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -16554,6 +17248,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-206",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -16581,6 +17276,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-207",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -16608,6 +17304,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-208",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -16635,6 +17332,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-209",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -16662,6 +17360,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-210",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -16689,6 +17388,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-211",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -16716,6 +17416,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-212",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -16743,6 +17444,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-213",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -16770,6 +17472,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-214",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -16797,6 +17500,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-215",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -16824,6 +17528,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-216",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -16851,6 +17556,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-217",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -16878,6 +17584,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-218",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -16905,6 +17612,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-219",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -16932,6 +17640,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-220",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -16959,6 +17668,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-221",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -16986,6 +17696,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-222",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -17013,6 +17724,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-223",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -17040,6 +17752,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-224",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -17067,6 +17780,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-225",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -17094,6 +17808,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-226",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -17121,6 +17836,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-227",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -17148,6 +17864,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-228",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -17175,6 +17892,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-229",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -17202,6 +17920,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-230",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -17229,6 +17948,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-231",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -17256,6 +17976,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-232",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -17283,6 +18004,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-233",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -17310,6 +18032,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-234",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -17337,6 +18060,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-235",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -17364,6 +18088,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-236",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -17391,6 +18116,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-237",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -17418,6 +18144,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-238",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -17445,6 +18172,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-239",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -17472,6 +18200,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-240",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -17495,6 +18224,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-241",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -17518,6 +18248,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-242",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -17541,6 +18272,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-243",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -17564,6 +18296,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-244",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -17587,6 +18320,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-245",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -17610,6 +18344,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-246",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -17633,6 +18368,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-247",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -17656,6 +18392,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-248",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -17679,6 +18416,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-249",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -17702,6 +18440,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-250",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -17725,6 +18464,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-251",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -17748,6 +18488,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-252",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -17771,6 +18512,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-253",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -17794,6 +18536,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-254",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -17817,6 +18560,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-255",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -17840,6 +18584,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-256",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -17863,6 +18608,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-257",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -17886,6 +18632,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-258",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -17909,6 +18656,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-259",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -17932,6 +18680,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-260",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -17955,6 +18704,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-261",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -17978,6 +18728,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-262",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -18001,6 +18752,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-263",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -18024,6 +18776,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-264",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -18047,6 +18800,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-265",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -18070,6 +18824,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-266",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -18093,6 +18848,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-267",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -18116,6 +18872,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-268",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -18139,6 +18896,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-269",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -18162,6 +18920,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-270",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -18185,6 +18944,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-271",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -18208,6 +18968,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-272",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -18231,6 +18992,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-273",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -18254,6 +19016,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-274",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -18277,6 +19040,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-275",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -18300,6 +19064,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-276",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -18323,6 +19088,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-277",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -18346,6 +19112,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-278",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -18369,6 +19136,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-279",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -18392,6 +19160,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-280",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -18415,6 +19184,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-281",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -18438,6 +19208,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-282",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -18461,6 +19232,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-283",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -18484,6 +19256,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-284",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -18507,6 +19280,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-285",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -18530,6 +19304,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-286",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -18553,6 +19328,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-287",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -18576,6 +19352,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-288",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -18599,6 +19376,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-289",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -18622,6 +19400,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-290",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -18645,6 +19424,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-291",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -18668,6 +19448,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-292",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -18691,6 +19472,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-293",
+        "type": null,
         "rang": null,
         "titre": "Portail RH",
         "issue": "modifiee",
@@ -18714,6 +19496,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-294",
+        "type": null,
         "rang": null,
         "titre": "Rationalisation des API",
         "issue": "modifiee",
@@ -18737,6 +19520,7 @@ export const orpheline: PropositionVueApi = {
       },
       {
         "cible": "INI-295",
+        "type": null,
         "rang": null,
         "titre": "Migration de la messagerie",
         "issue": "modifiee",
@@ -18759,6 +19543,8 @@ export const orpheline: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 2,
     "effectifs": {
       "toutes": 150,
@@ -18786,6 +19572,7 @@ export const annulee: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -18812,8 +19599,10 @@ export const annulee: PropositionVueApi = {
       "lignes": 12,
       "modifiees": 9,
       "inchangees": 2,
-      "refusees": 1
+      "refusees": 1,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [],
     "traitees": 0,
@@ -18827,6 +19616,7 @@ export const annulee: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-005",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -18850,6 +19640,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-101",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -18873,6 +19664,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-102",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -18896,6 +19688,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-103",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -18919,6 +19712,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-104",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -18942,6 +19736,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-105",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -18965,6 +19760,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-106",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -18988,6 +19784,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-107",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -19011,6 +19808,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-108",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -19034,6 +19832,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-109",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -19057,6 +19856,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-110",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "inchangee",
@@ -19080,6 +19880,7 @@ export const annulee: PropositionVueApi = {
       },
       {
         "cible": "INI-111",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "inchangee",
@@ -19102,6 +19903,8 @@ export const annulee: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 1,
     "effectifs": {
       "toutes": 12,
@@ -19129,6 +19932,7 @@ export const expiree: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": {
     "origine": {
@@ -19155,8 +19959,10 @@ export const expiree: PropositionVueApi = {
       "lignes": 12,
       "modifiees": 9,
       "inchangees": 2,
-      "refusees": 1
+      "refusees": 1,
+      "creations": 0
     },
+    "liens": [],
     "alertes": [],
     "infos": [],
     "traitees": 0,
@@ -19170,6 +19976,7 @@ export const expiree: PropositionVueApi = {
     "lignes": [
       {
         "cible": "INI-005",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "refusee",
@@ -19193,6 +20000,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-101",
+        "type": null,
         "rang": null,
         "titre": "Portail partenaires",
         "issue": "modifiee",
@@ -19216,6 +20024,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-102",
+        "type": null,
         "rang": null,
         "titre": "Référentiel client unique",
         "issue": "modifiee",
@@ -19239,6 +20048,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-103",
+        "type": null,
         "rang": null,
         "titre": "Entrepôt de données cloud",
         "issue": "modifiee",
@@ -19262,6 +20072,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-104",
+        "type": null,
         "rang": null,
         "titre": "SSO sur les applications SaaS",
         "issue": "modifiee",
@@ -19285,6 +20096,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-105",
+        "type": null,
         "rang": null,
         "titre": "Application mobile terrain v2",
         "issue": "modifiee",
@@ -19308,6 +20120,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-106",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "modifiee",
@@ -19331,6 +20144,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-107",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "modifiee",
@@ -19354,6 +20168,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-108",
+        "type": null,
         "rang": null,
         "titre": "Catalogue produits",
         "issue": "modifiee",
@@ -19377,6 +20192,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-109",
+        "type": null,
         "rang": null,
         "titre": "Gestion des contrats",
         "issue": "modifiee",
@@ -19400,6 +20216,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-110",
+        "type": null,
         "rang": null,
         "titre": "Facturation électronique",
         "issue": "inchangee",
@@ -19423,6 +20240,7 @@ export const expiree: PropositionVueApi = {
       },
       {
         "cible": "INI-111",
+        "type": null,
         "rang": null,
         "titre": "Supervision applicative",
         "issue": "inchangee",
@@ -19445,6 +20263,8 @@ export const expiree: PropositionVueApi = {
         "bilan": null
       }
     ],
+    "creations": [],
+    "pagesCreations": 1,
     "pages": 1,
     "effectifs": {
       "toutes": 12,
@@ -19567,6 +20387,7 @@ export const conversationMasse: ConversationVueApi = {
       "resultat": [],
       "erreur": null,
       "collecte": null,
+      "raisonAnnulation": null,
       "modifiable": false,
       "masse": {
         "origine": {
@@ -19593,8 +20414,10 @@ export const conversationMasse: ConversationVueApi = {
           "lignes": 12,
           "modifiees": 9,
           "inchangees": 2,
-          "refusees": 1
+          "refusees": 1,
+          "creations": 0
         },
+        "liens": [],
         "alertes": [],
         "infos": [
           {
@@ -19618,7 +20441,9 @@ export const conversationMasse: ConversationVueApi = {
           "echecs": 0,
           "nonTentees": 0,
           "refusees": 1,
-          "nonAppliquees": 1
+          "nonAppliquees": 1,
+          "creees": 0,
+          "liensCrees": 0
         },
         "arretDemande": false,
         "gestes": {
@@ -19629,6 +20454,7 @@ export const conversationMasse: ConversationVueApi = {
         "lignes": [
           {
             "cible": "INI-103",
+            "type": null,
             "rang": null,
             "titre": "Entrepôt de données cloud",
             "issue": "modifiee",
@@ -19658,6 +20484,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-005",
+            "type": null,
             "rang": null,
             "titre": "SSO sur les applications SaaS",
             "issue": "refusee",
@@ -19681,6 +20508,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-101",
+            "type": null,
             "rang": null,
             "titre": "Portail partenaires",
             "issue": "modifiee",
@@ -19708,6 +20536,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-102",
+            "type": null,
             "rang": null,
             "titre": "Référentiel client unique",
             "issue": "modifiee",
@@ -19735,6 +20564,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-104",
+            "type": null,
             "rang": null,
             "titre": "SSO sur les applications SaaS",
             "issue": "modifiee",
@@ -19762,6 +20592,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-105",
+            "type": null,
             "rang": null,
             "titre": "Application mobile terrain v2",
             "issue": "modifiee",
@@ -19789,6 +20620,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-106",
+            "type": null,
             "rang": null,
             "titre": "Facturation électronique",
             "issue": "modifiee",
@@ -19816,6 +20648,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-107",
+            "type": null,
             "rang": null,
             "titre": "Supervision applicative",
             "issue": "modifiee",
@@ -19843,6 +20676,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-108",
+            "type": null,
             "rang": null,
             "titre": "Catalogue produits",
             "issue": "modifiee",
@@ -19870,6 +20704,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-109",
+            "type": null,
             "rang": null,
             "titre": "Gestion des contrats",
             "issue": "modifiee",
@@ -19897,6 +20732,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-110",
+            "type": null,
             "rang": null,
             "titre": "Facturation électronique",
             "issue": "inchangee",
@@ -19924,6 +20760,7 @@ export const conversationMasse: ConversationVueApi = {
           },
           {
             "cible": "INI-111",
+            "type": null,
             "rang": null,
             "titre": "Supervision applicative",
             "issue": "inchangee",
@@ -19950,6 +20787,8 @@ export const conversationMasse: ConversationVueApi = {
             }
           }
         ],
+        "creations": [],
+        "pagesCreations": 1,
         "pages": 1,
         "effectifs": {
           "toutes": 12,

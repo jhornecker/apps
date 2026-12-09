@@ -29,6 +29,7 @@ export const conversationFichier: ConversationVueApi = {
       "resultat": [],
       "erreur": null,
       "collecte": null,
+      "raisonAnnulation": null,
       "modifiable": false,
       "masse": {
         "origine": {
@@ -55,6 +56,10 @@ export const conversationFichier: ConversationVueApi = {
             "comptes": {
               "lues": 6,
               "sures": 2,
+              "aCreer": 0,
+              "ecartees": 0,
+              "nonReprises": 0,
+              "lignesFeuille": 0,
               "problemes": 1,
               "decisions": 6,
               "nonModifiables": 0,
@@ -63,7 +68,14 @@ export const conversationFichier: ConversationVueApi = {
               "ignorees": 1,
               "lignesFichier": 2,
               "colonnesUtilisees": 1,
-              "colonnesIncertainesIgnorees": 0
+              "colonnesIncertainesIgnorees": 0,
+              "parType": [],
+              "liens": {
+                "aCreer": 0,
+                "existants": 0,
+                "ecartes": 0,
+                "nonTentes": 0
+              }
             },
             "associations": [
               {
@@ -73,15 +85,22 @@ export const conversationFichier: ConversationVueApi = {
               }
             ],
             "arbitrage": "fichier",
-            "depuisArbitrage": false
+            "depuisArbitrage": false,
+            "methode": "profils",
+            "ecartees": [],
+            "nonReprises": [],
+            "feuillesIgnorees": [],
+            "types": []
           }
         },
         "comptes": {
           "lignes": 3,
           "modifiees": 2,
           "inchangees": 1,
-          "refusees": 0
+          "refusees": 0,
+          "creations": 0
         },
+        "liens": [],
         "alertes": [],
         "infos": [],
         "traitees": 0,
@@ -95,6 +114,7 @@ export const conversationFichier: ConversationVueApi = {
         "lignes": [
           {
             "cible": "INI-101",
+            "type": null,
             "rang": 11,
             "titre": "Initiative 1",
             "issue": "modifiee",
@@ -118,6 +138,7 @@ export const conversationFichier: ConversationVueApi = {
           },
           {
             "cible": "INI-102",
+            "type": null,
             "rang": 12,
             "titre": "Initiative 2",
             "issue": "modifiee",
@@ -141,6 +162,7 @@ export const conversationFichier: ConversationVueApi = {
           },
           {
             "cible": "INI-103",
+            "type": null,
             "rang": 13,
             "titre": "Initiative 3",
             "issue": "inchangee",
@@ -163,6 +185,8 @@ export const conversationFichier: ConversationVueApi = {
             "bilan": null
           }
         ],
+        "creations": [],
+        "pagesCreations": 1,
         "pages": 1,
         "effectifs": {
           "toutes": 3,
@@ -210,6 +234,8 @@ export const conversationFichier: ConversationVueApi = {
         }
       ],
       "reponse": null,
+      "progression": null,
+      "parType": [],
       "lecture": "TAB-1"
     },
     {
@@ -240,6 +266,8 @@ export const conversationFichier: ConversationVueApi = {
         }
       ],
       "reponse": null,
+      "progression": null,
+      "parType": [],
       "lecture": "TAB-1"
     },
     {
@@ -270,6 +298,8 @@ export const conversationFichier: ConversationVueApi = {
         }
       ],
       "reponse": null,
+      "progression": null,
+      "parType": [],
       "lecture": "TAB-1"
     }
   ]
@@ -303,6 +333,7 @@ export const conversationChat: ConversationVueApi = {
       "resultat": [],
       "erreur": null,
       "collecte": null,
+      "raisonAnnulation": null,
       "modifiable": false,
       "masse": {
         "origine": {
@@ -329,6 +360,10 @@ export const conversationChat: ConversationVueApi = {
             "comptes": {
               "lues": 6,
               "sures": 2,
+              "aCreer": 0,
+              "ecartees": 0,
+              "nonReprises": 0,
+              "lignesFeuille": 0,
               "problemes": 1,
               "decisions": 1,
               "nonModifiables": 0,
@@ -337,7 +372,14 @@ export const conversationChat: ConversationVueApi = {
               "ignorees": 1,
               "lignesFichier": 0,
               "colonnesUtilisees": 1,
-              "colonnesIncertainesIgnorees": 0
+              "colonnesIncertainesIgnorees": 0,
+              "parType": [],
+              "liens": {
+                "aCreer": 0,
+                "existants": 0,
+                "ecartes": 0,
+                "nonTentes": 0
+              }
             },
             "associations": [
               {
@@ -347,15 +389,22 @@ export const conversationChat: ConversationVueApi = {
               }
             ],
             "arbitrage": "chat",
-            "depuisArbitrage": false
+            "depuisArbitrage": false,
+            "methode": "profils",
+            "ecartees": [],
+            "nonReprises": [],
+            "feuillesIgnorees": [],
+            "types": []
           }
         },
         "comptes": {
           "lignes": 3,
           "modifiees": 2,
           "inchangees": 1,
-          "refusees": 0
+          "refusees": 0,
+          "creations": 0
         },
+        "liens": [],
         "alertes": [],
         "infos": [],
         "traitees": 0,
@@ -369,6 +418,7 @@ export const conversationChat: ConversationVueApi = {
         "lignes": [
           {
             "cible": "INI-101",
+            "type": null,
             "rang": 11,
             "titre": "Initiative 1",
             "issue": "modifiee",
@@ -392,6 +442,7 @@ export const conversationChat: ConversationVueApi = {
           },
           {
             "cible": "INI-102",
+            "type": null,
             "rang": 12,
             "titre": "Initiative 2",
             "issue": "modifiee",
@@ -415,6 +466,7 @@ export const conversationChat: ConversationVueApi = {
           },
           {
             "cible": "INI-103",
+            "type": null,
             "rang": 13,
             "titre": "Initiative 3",
             "issue": "inchangee",
@@ -437,6 +489,8 @@ export const conversationChat: ConversationVueApi = {
             "bilan": null
           }
         ],
+        "creations": [],
+        "pagesCreations": 1,
         "pages": 1,
         "effectifs": {
           "toutes": 3,
@@ -484,6 +538,8 @@ export const conversationChat: ConversationVueApi = {
         }
       ],
       "reponse": null,
+      "progression": null,
+      "parType": [],
       "lecture": "TAB-1"
     },
     {
@@ -514,6 +570,8 @@ export const conversationChat: ConversationVueApi = {
         }
       ],
       "reponse": null,
+      "progression": null,
+      "parType": [],
       "lecture": "TAB-1"
     },
     {
@@ -544,6 +602,8 @@ export const conversationChat: ConversationVueApi = {
         }
       ],
       "reponse": null,
+      "progression": null,
+      "parType": [],
       "lecture": "TAB-1"
     }
   ]

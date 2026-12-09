@@ -78,11 +78,11 @@ export const deposerFichierChat =
       const utilises = new Set(c.fichiers.map((f) => f.id))
       const libre = (['F1', 'F2', 'F3'] as const).find((f) => !utilises.has(f))
       if (libre === undefined) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
-      ajoute = { id: libre, nom, format, taille: entree.contenu.byteLength, caracteres, passages: lu.valeur.passages.map((p) => ({ repere: p.repere.slice(0, 120), texte: p.texte })), deposeLe: maintenant }
+      ajoute = { id: libre, nom, format, taille: entree.contenu.byteLength, caracteres, passages: lu.valeur.passages.map((p) => ({ repere: p.repere.slice(0, 120), texte: p.texte })), deposeLe: maintenant, retireLe: null }
       return ok({ ...c, modifieLe: maintenant, fichiers: [...c.fichiers, ajoute] })
     })
     if (!r.ok || ajoute === undefined) return r.ok ? err(validation('fichier', 'echec')) : r
     // L'original d'abord n'est pas possible (l'ID est choisi sous verrou) : un échec ici laisse un fichier listé sans original, joint à rien.
     await depot.ecrireFichier(proprietaire, id.data, ajoute.id, entree.contenu)
-    return ok({ id: ajoute.id, nom: ajoute.nom, format: ajoute.format, taille: ajoute.taille, caracteres: ajoute.caracteres, deposeLe: ajoute.deposeLe })
+    return ok({ id: ajoute.id, nom: ajoute.nom, format: ajoute.format, taille: ajoute.taille, caracteres: ajoute.caracteres, deposeLe: ajoute.deposeLe, retireLe: null })
   }

@@ -67,7 +67,7 @@ export const lignesMasse = async (
       continue
     }
     const { cible } = chargee
-    const base = { cible: id, rang: null, titre: chargee.objet.titre.slice(0, 200), empreinte: empreinteObjet(chargee.objet), motif: null, champ: null, raison: null, bilan: null } as const
+    const base = { cible: id, type: null, rang: null, titre: chargee.objet.titre.slice(0, 200), empreinte: empreinteObjet(chargee.objet), motif: null, champ: null, raison: null, bilan: null } as const
     const calculs: Calcul[] = []
     let refus: { readonly raison: RaisonLigneMasse; readonly champ: string } | null = null
     for (const c of consigne) {

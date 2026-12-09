@@ -99,7 +99,7 @@ describe('remplir_depuis_source : la source est lue par le code, chaque valeur a
     const id = creee.ok ? creee.valeur.id : ''
     const conv = await e.conversations.lire('a.durand', id)
     if (conv === undefined) throw new Error('absente')
-    await e.conversations.ecrire({ ...conv, fichiers: [{ id: 'F1', nom: 'CR comité.txt', format: 'txt', taille: 100, caracteres: 48, deposeLe: conv.creeLe, passages: [{ repere: '§ 1', texte: 'Le projet démarrera au troisième trimestre 2027.' }] }] })
+    await e.conversations.ecrire({ ...conv, fichiers: [{ id: 'F1', nom: 'CR comité.txt', format: 'txt', taille: 100, caracteres: 48, deposeLe: conv.creeLe, retireLe: null, passages: [{ repere: '§ 1', texte: 'Le projet démarrera au troisième trimestre 2027.' }] }] })
     const r = await jouer(e, 'Remplis INI-001 depuis F1', id)
     const p = r.stocke?.propositions[0]
     expect(p?.modification?.source).toMatchObject({ genre: 'document', fichier: 'F1', nom: 'CR comité.txt' })

@@ -26,7 +26,7 @@ describe('confirmerMasse : un seul « oui », commandes existantes, trace commun
     e.m.horloge.avancer()
     const fait = await confirmer(e, r.id, r.jeton)
     expect(fait).toMatchObject({ ok: true, valeur: { statut: 'executee', erreur: null, jeton: null } })
-    expect(fait.ok && fait.valeur.masse?.bilan).toEqual({ appliquees: 4, inchangees: 1, conflits: 0, echecs: 0, nonTentees: 0, refusees: 0, nonAppliquees: 0 })
+    expect(fait.ok && fait.valeur.masse?.bilan).toEqual({ appliquees: 4, inchangees: 1, conflits: 0, echecs: 0, nonTentees: 0, refusees: 0, nonAppliquees: 0, creees: 0, liensCrees: 0 })
     expect((await lire(e, ini(102)))['priorite']).toBe('p2')
     const versions = await e.m.depot.versions(ini(102) as ObjetId)
     const tracees = versions.filter((v) => v.note?.canal === 'assistant')

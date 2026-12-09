@@ -100,7 +100,7 @@ export const redeposerArbitrage = async (ctx: ContexteOutilChat, entree: EntreeP
   const meta = conversation.fichiers.find((f) => f.id === fichier)
   const lecture: LectureTableau = {
     id: IdTableau.parse(dejaLue?.id ?? `TAB-${String(numero(conversation.tableaux.map((t) => t.id)))}`), genre: 'document', fichier, message: null, nom: meta?.nom.slice(0, 120) ?? null, feuille: tableau.feuille,
-    type: type, empreinte: tableau.empreinte, lignes: tableau.lignes.length, profils: [], colonnes, questions: [], depuisArbitrage: true, modele: null, versionPrompt: null,
+    type: type, empreinte: tableau.empreinte, lignes: tableau.lignes.length, methode: 'profils', plan: null, paquets: [], operation: null, arreteeLe: null, profils: [], colonnes, questions: [], depuisArbitrage: true, modele: null, versionPrompt: null,
     creeLe: dejaLue?.creeLe ?? maintenant,
   }
   const ranger = (c: Conversation): Conversation => ({

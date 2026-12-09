@@ -1,4 +1,4 @@
-import { ConvId, err, IdProposition, LIGNES_PAGE_MASSE, ok, type BlocChat, type CorrespondanceValeur, type CreationProposee, type FichierChat, type Instant, type LigneMasse, type MasseProposee, type ModificationProposee, type OrigineMasse, type OrigineMasseVue, type Proposition, type QuestionTableauVue, type Result, type ResumeConversation } from '@cadre/domaine'
+import { ConvId, err, IdProposition, LIGNES_PAGE_MASSE, ok, type BlocChat, type CorrespondanceValeur, type CreationProposee, type FichierChat, type Instant, type LigneCreation, type LigneMasse, type MasseProposee, type ModificationProposee, type OrigineMasse, type OrigineMasseVue, type Proposition, type QuestionTableauVue, type Result, type ResumeConversation } from '@cadre/domaine'
 import { z } from 'zod'
 import { LIMITES_CHAT, SEUIL_RESUME_MASSE } from '../chat/limites.ts'
 import { tourEnCours } from '../commandes/chat.ts'
@@ -86,20 +86,30 @@ export const effectifsMasse = (lignes: readonly Pick<LigneMasse, 'issue' | 'bila
 /** Ligne telle que le client la lit : sans l'empreinte ni les valeurs cibles normalisées (ce que la confirmation écrit reste au serveur). */
 export type LigneMasseVue = Omit<LigneMasse, 'empreinte' | 'cibles'>
 
+/** UX-E13-L6 : ligne à créer telle que le client la lit : sans les valeurs cibles normalisées (`cibles` reste au serveur). */
+export type LigneCreationVue = Omit<LigneCreation, 'cibles'>
+
+export const vueLigneCreation = (l: LigneCreation): LigneCreationVue => ({
+  type: l.type, feuille: l.feuille, rang: l.rang, titre: l.titre, valeurs: l.valeurs, alertes: l.alertes, cree: l.cree, bilan: l.bilan,
+})
+
 export const vueLigneMasse = (l: LigneMasse): LigneMasseVue => ({
-  cible: l.cible, rang: l.rang, titre: l.titre, issue: l.issue, raison: l.raison, motif: l.motif, champ: l.champ, valeurs: l.valeurs, bilan: l.bilan,
+  cible: l.cible, type: l.type, rang: l.rang, titre: l.titre, issue: l.issue, raison: l.raison, motif: l.motif, champ: l.champ, valeurs: l.valeurs, bilan: l.bilan,
 })
 
 /**
  * Masse telle que le client la lit : la **première page** (100 lignes, dans l'ordre servi), le nombre de pages et les effectifs par classe ; le reste par
  * `lireLignesMasse`. Ni empreintes ni `cibles`.
  */
-export type MasseVue = Omit<MasseProposee, 'lignes' | 'progresLe' | 'origine'> & {
+export type MasseVue = Omit<MasseProposee, 'lignes' | 'progresLe' | 'origine' | 'creations' | 'resolues'> & {
   /** UX-E13-L5 : pour une source, **sans** les lignes à arbitrer (`aProbleme` reste au serveur : fichier d'arbitrage et redépôt). */
   readonly origine: OrigineMasseVue
   /** Gestes servis (le client ne les déduit pas de l'état) : `arreter` seulement quand l'application tourne et que l'arrêt n'est pas déjà demandé ; `reprendre` quand `reprendreMasse` serait accepté (même décision, `masseReprenable` : interrompue ou arrêtée reprenable, ou orpheline). */
   readonly gestes: { readonly arreter: boolean; readonly reprendre: boolean; /** UX-E13-L5 : le fichier d'arbitrage est prêt à télécharger (`arbitrage = fichier` et au moins une ligne à arbitrer) ; jamais vrai pour un segment. */ readonly telecharger: boolean }
   readonly lignes: readonly LigneMasseVue[]
+  /** UX-E13-L6 : première page des objets à créer (même ordre que la proposition : une section par type, dans l'ordre des dépendances), sans `cibles` ; le reste par `lireLignesMasse` (filtre `a_creer`). Les liens (`liens`) sont servis entiers. */
+  readonly creations: readonly LigneCreationVue[]
+  readonly pagesCreations: number
   readonly pages: number
   readonly effectifs: EffectifsMasse
   /** Servi par le code (`SEUIL_RESUME_MASSE`) : `resume` au-delà de 20 lignes (tableau replié sous « Voir le détail »), sinon `complet`. Le client ne décide pas. */
@@ -111,18 +121,24 @@ export const EntreeLignesMasse = z.strictObject({
   id: ConvId,
   proposition: IdProposition,
   page: z.coerce.number().int().min(1).max(20).default(1),
-  issue: z.enum(['modifiee', 'inchangee', 'refusee', 'echec', 'non_tentee']).optional(),
+  /** UX-E13-L6 : `a_creer` pagine les objets à créer (`creations`) ; les autres valeurs, les lignes à mettre à jour (`lignes`). */
+  issue: z.enum(['modifiee', 'inchangee', 'refusee', 'echec', 'non_tentee', 'a_creer']).optional(),
 })
 export type EntreeLignesMasse = z.input<typeof EntreeLignesMasse>
 
 /** Une page de lignes ; `total` : lignes du filtre (toutes sans filtre), `pages` : pages du filtre (1 au moins). */
-export type PageLignesMasse = { readonly page: number; readonly pages: number; readonly total: number; readonly lignes: readonly LigneMasseVue[] }
+export type PageLignesMasse = { readonly page: number; readonly pages: number; readonly total: number; readonly lignes: readonly LigneMasseVue[]; /** UX-E13-L6 : les objets à créer de la page (filtre `a_creer`), vide pour les autres filtres. */ readonly creations: readonly LigneCreationVue[] }
 
 /** La page `page` (à partir de 1) des lignes d'une masse, dans l'ordre servi, filtrée par classe ; hors des bornes : page vide. */
-export const pageLignesMasse = (m: Pick<MasseProposee, 'lignes'>, page: number, issue?: ClasseLigneMasse): PageLignesMasse => {
+export const pageLignesMasse = (m: Pick<MasseProposee, 'lignes' | 'creations'>, page: number, issue?: ClasseLigneMasse | 'a_creer'): PageLignesMasse => {
+  // UX-E13-L6 : le filtre `a_creer` pagine les objets à créer, dans l'ordre de la proposition (une section par type, dans l'ordre des dépendances).
+  if (issue === 'a_creer') {
+    const debutCreations = (page - 1) * LIGNES_PAGE_MASSE
+    return { page, pages: Math.max(1, Math.ceil(m.creations.length / LIGNES_PAGE_MASSE)), total: m.creations.length, lignes: [], creations: m.creations.slice(debutCreations, debutCreations + LIGNES_PAGE_MASSE).map(vueLigneCreation) }
+  }
   const servies = ordonnerLignesMasse(m.lignes).filter((l) => issue === undefined || classeLigneMasse(l) === issue)
   const debut = (page - 1) * LIGNES_PAGE_MASSE
-  return { page, pages: Math.max(1, Math.ceil(servies.length / LIGNES_PAGE_MASSE)), total: servies.length, lignes: servies.slice(debut, debut + LIGNES_PAGE_MASSE).map(vueLigneMasse) }
+  return { page, pages: Math.max(1, Math.ceil(servies.length / LIGNES_PAGE_MASSE)), total: servies.length, lignes: servies.slice(debut, debut + LIGNES_PAGE_MASSE).map(vueLigneMasse), creations: [] }
 }
 
 /** L'origine rendue au client : la source **sans** `aProbleme` (le seul endroit où une ligne à arbitrer pourrait sortir). */
@@ -139,7 +155,7 @@ export const fichierDisponible = (m: MasseProposee, statut: Proposition['statut'
 
 export const vueMasse = (m: MasseProposee, statut: Proposition['statut'], reprenable: boolean): MasseVue => {
   const { lignes, pages } = pageLignesMasse(m, 1)
-  return { origine: vueOrigineMasse(m.origine), comptes: m.comptes, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, arretDemande: m.arretDemande, gestes: { arreter: statut === 'en_cours' && !m.arretDemande && !reprenable, reprendre: reprenable, telecharger: fichierDisponible(m, statut) }, lignes, pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
+  return { origine: vueOrigineMasse(m.origine), comptes: m.comptes, liens: m.liens, alertes: m.alertes, infos: m.infos, traitees: m.traitees, bilan: m.bilan, arretDemande: m.arretDemande, gestes: { arreter: statut === 'en_cours' && !m.arretDemande && !reprenable, reprendre: reprenable, telecharger: fichierDisponible(m, statut) }, lignes, creations: m.creations.slice(0, LIGNES_PAGE_MASSE).map(vueLigneCreation), pagesCreations: Math.max(1, Math.ceil(m.creations.length / LIGNES_PAGE_MASSE)), pages, effectifs: effectifsMasse(m.lignes), affichage: m.lignes.length > SEUIL_RESUME_MASSE ? 'resume' : 'complet' }
 }
 
 /**
@@ -163,6 +179,7 @@ export type ConversationVue = {
   /** Un tour tourne encore (le navigateur s'est peut-être déconnecté) : relire dans quelques secondes. */
   readonly enCours: boolean
   readonly messages: readonly MessageVue[]
+  /** § 22 : un fichier retiré garde son rang et son nom ; `retireLe` non nul : le client affiche « fichier retiré » et plus aucun geste. */
   readonly fichiers: readonly Omit<FichierChat, 'passages'>[]
   readonly propositions: readonly PropositionVue[]
   /** Questions de valeur inconnue et choix retenus (UX-E13-L2). */
@@ -174,7 +191,7 @@ export type ConversationVue = {
 /** Proposition telle que le client l'affiche : sans les objets bruts ; le jeton n'est rendu que tant qu'elle peut être confirmée. */
 export const vueProposition = (p: Proposition, maintenant: Instant): PropositionVue => ({
   id: p.id, creeLe: p.creeLe, expireLe: p.expireLe, statut: p.statut, fondeeSurDonnees: p.fondeeSurDonnees, synthese: p.synthese, resultat: p.resultat, erreur: p.erreur,
-  collecte: p.collecte, modifiable: p.collecte === null && p.modification === null && p.creation === null && p.masse === null, masse: p.masse === null ? null : vueMasse(p.masse, p.statut, masseReprenable(p, maintenant)), jeton: p.statut === 'en_attente' ? p.jeton : null,
+  collecte: p.collecte, raisonAnnulation: p.raisonAnnulation, modifiable: p.collecte === null && p.modification === null && p.creation === null && p.masse === null, masse: p.masse === null ? null : vueMasse(p.masse, p.statut, masseReprenable(p, maintenant)), jeton: p.statut === 'en_attente' ? p.jeton : null,
   prealables: p.prealables, creation: p.creation === null ? null : { objets: p.creation.objets, bilan: p.creation.bilan },
   modification: p.modification === null ? null : { cible: p.modification.cible, type: p.modification.type, titre: p.modification.titre, lignes: p.modification.lignes, alertes: p.modification.alertes, infos: p.modification.infos, bilan: p.modification.bilan, source: p.modification.source },
 })
@@ -195,7 +212,7 @@ export const lireConversation =
     }
     return ok({
       id: c.id, titre: c.titre, creeLe: c.creeLe, modifieLe: c.modifieLe, enCours: tourEnCours(c, deps.horloge.maintenant()), messages,
-      fichiers: c.fichiers.map((f) => ({ id: f.id, nom: f.nom, format: f.format, taille: f.taille, caracteres: f.caracteres, deposeLe: f.deposeLe })),
+      fichiers: c.fichiers.map((f) => ({ id: f.id, nom: f.nom, format: f.format, taille: f.taille, caracteres: f.caracteres, deposeLe: f.deposeLe, retireLe: f.retireLe })),
       // Le jeton n'est rendu qu'à son propriétaire et seulement tant que la proposition peut encore être confirmée.
       propositions: c.propositions.map((p) => vueProposition(p, deps.horloge.maintenant())),
       correspondances: c.correspondances,

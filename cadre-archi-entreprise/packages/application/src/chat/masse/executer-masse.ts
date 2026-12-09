@@ -28,6 +28,7 @@ export const bilanDeMasse = (lignes: readonly LigneMasse[]): BilanMasse => {
     conflits, echecs, nonTentees,
     refusees: n((l) => l.issue === 'refusee'),
     nonAppliquees: conflits + echecs + nonTentees,
+    creees: 0, liensCrees: 0,
   }
 }
 

@@ -36,6 +36,7 @@ export const proposerSource = async (e: EntreeProposition): Promise<SortieOutilC
   const comptes: ComptesSource = {
     lues: e.lignesLues,
     sures: cl.lignes.filter((x) => x.issue === 'modifiee').length,
+    aCreer: 0, ecartees: 0, nonReprises: 0, lignesFeuille: 0,
     // Une ligne du fichier sans décision lisible reste à arbitrer : elle compte parmi les problèmes sans ligne rangée.
     problemes: cl.aProbleme.filter((x) => x.probleme !== null).length + cl.nonArbitrees,
     decisions: e.decisions,
@@ -46,13 +47,14 @@ export const proposerSource = async (e: EntreeProposition): Promise<SortieOutilC
     lignesFichier: mode === 'fichier' ? cl.aProbleme.length : 0,
     colonnesUtilisees: e.utilisees.length,
     colonnesIncertainesIgnorees: e.colonnesIncertainesIgnorees,
+    parType: [], liens: { aCreer: 0, existants: 0, ecartes: 0, nonTentes: 0 },
   }
   if (cl.lignes.length === 0 && cl.aProbleme.length === 0 && cl.nonArbitrees === 0) return erreur({ code: 'rien_a_modifier', ...comptes })
   if (comptes.sures === 0 && mode !== 'fichier') return erreur({ code: 'rien_a_modifier', ...comptes })
   const calcul = await alertesMasse(deps, type, cl.lignes, ctx.donneesLues)
   const maintenant = deps.horloge.maintenant()
   const n = numero(conversation.propositions.map((p) => p.id))
-  const lignesComptes = { lignes: cl.lignes.length, modifiees: comptes.sures, inchangees: comptes.inchangees, refusees: comptes.nonModifiables }
+  const lignesComptes = { lignes: cl.lignes.length, modifiees: comptes.sures, inchangees: comptes.inchangees, refusees: comptes.nonModifiables, creations: 0 }
   const valide = Proposition.safeParse({
     id: `PRO-${String(n)}`, jeton: deps.aleatoire.jeton(24), creeLe: maintenant, expireLe: new Date(Date.parse(maintenant) + LIMITES_CHAT.propositionValiditeMin * 60_000).toISOString(),
     statut: 'en_attente', fondeeSurDonnees: ctx.donneesLues, objets: [], synthese: [], resultat: [], erreur: null, collecte: null, modification: null, creation: null, prealables: cl.prealables,
@@ -70,7 +72,10 @@ export const proposerSource = async (e: EntreeProposition): Promise<SortieOutilC
   if (!valide.success) return erreur({ code: 'proposition_invalide' })
   const p = valide.data
   try {
-    deps.diagnostic?.({ evenement: 'chat_masse_source', ...comptes, arbitrage: mode })
+    const { parType, liens, ...nombres } = comptes
+    void parType
+    void liens
+    deps.diagnostic?.({ evenement: 'chat_masse_source', ...nombres, arbitrage: mode })
   } catch {
     // Le diagnostic ne coupe jamais un tour.
   }

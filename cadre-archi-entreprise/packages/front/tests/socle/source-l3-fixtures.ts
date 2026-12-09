@@ -14,6 +14,7 @@ export const texteColle: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": null,
   "jeton": "111111111111111111111111111111111111111111111111",
@@ -114,6 +115,7 @@ export const texteCollePrecisionDemandee: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": null,
   "jeton": null,
@@ -188,6 +190,7 @@ export const texteCollePrecise: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": null,
   "jeton": "333333333333333333333333333333333333333333333333",
@@ -292,6 +295,7 @@ export const document: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": null,
   "jeton": "444444444444444444444444444444444444444444444444",
@@ -438,6 +442,7 @@ export const qualification: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": null,
   "jeton": "666666666666666666666666666666666666666666666666",
@@ -608,6 +613,7 @@ export const qualificationExpiree: PropositionVueApi = {
   "resultat": [],
   "erreur": null,
   "collecte": null,
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": null,
   "jeton": null,
@@ -847,7 +853,8 @@ export const conversationDocument: ConversationVueApi = {
       "format": "docx",
       "taille": 20480,
       "caracteres": 3200,
-      "deposeLe": "2026-12-08T10:00:00.000Z"
+      "deposeLe": "2026-12-08T10:00:00.000Z",
+      "retireLe": null
     }
   ],
   "propositions": [
@@ -861,6 +868,7 @@ export const conversationDocument: ConversationVueApi = {
       "resultat": [],
       "erreur": null,
       "collecte": null,
+      "raisonAnnulation": null,
       "modifiable": false,
       "masse": null,
       "jeton": null,
@@ -1023,6 +1031,7 @@ export const conversationPrecision: ConversationVueApi = {
       "resultat": [],
       "erreur": null,
       "collecte": null,
+      "raisonAnnulation": null,
       "modifiable": false,
       "masse": null,
       "jeton": "000000000000000000000000000000000000000000000001",
@@ -1195,7 +1204,8 @@ export const conversationContradiction: ConversationVueApi = {
       "format": "docx",
       "taille": 344,
       "caracteres": 344,
-      "deposeLe": "2026-11-29T10:00:00.000Z"
+      "deposeLe": "2026-11-29T10:00:00.000Z",
+      "retireLe": null
     }
   ],
   "propositions": [
@@ -1209,6 +1219,7 @@ export const conversationContradiction: ConversationVueApi = {
       "resultat": [],
       "erreur": null,
       "collecte": null,
+      "raisonAnnulation": null,
       "modifiable": false,
       "masse": null,
       "jeton": "000000000000000000000000000000000000000000000001",

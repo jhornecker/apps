@@ -248,6 +248,7 @@ export const apercu: PropositionVueApi = {
       "erreur": 2
     }
   },
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": null,
   "jeton": "000000000000000000000000000000000000000000000001",
@@ -512,6 +513,7 @@ export const appliquee: PropositionVueApi = {
       "erreur": 2
     }
   },
+  "raisonAnnulation": null,
   "modifiable": false,
   "masse": null,
   "jeton": null,

@@ -97,6 +97,10 @@ export type EvenementChat =
   | { readonly type: 'action'; readonly code: CodeActionChat; readonly objet: string }
   /** Une question directe a été posée sur un tableau (UX-E13-L5) : `question` est un `QST-n` de `ConversationVue.questions`, le bloc est rangé, le tour s'arrête. */
   | { readonly type: 'question_tableau'; readonly lecture: string; readonly question: string }
+  /** UX-E13-L6 : progression de la lecture d'un tableau (« Lecture du tableau : 300 / 2 000 lignes ») ; le flux reste vivant, la conversation se relit si le BFF coupe. */
+  | { readonly type: 'progression'; readonly lecture: string; readonly lues: number; readonly total: number }
+  /** UX-E13-L6 (§ 22) : le fichier d'une lecture en cours a été retiré ; la lecture est arrêtée, plus aucun paquet n'est lancé et aucune proposition n'est rangée. */
+  | { readonly type: 'fichier_retire'; readonly fichier: string }
   | { readonly type: 'fin'; readonly degrade: boolean }
   /** `parametres` : paramètres du texte de l'erreur (ex. `segment_trop_grand { nombre, plafond }`), absents le plus souvent. */
   | { readonly type: 'erreur'; readonly code: string; readonly parametres?: Readonly<Record<string, string | number>> }

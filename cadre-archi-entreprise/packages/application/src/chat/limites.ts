@@ -54,6 +54,17 @@ export const LIMITES_CHAT = {
   lecturesTableau: 10,
   entetesEnvoyes: 150,
   champsSourceTableau: 12,
+  /**
+   * Tableau lu cellule par cellule (UX-E13-L6, LLD § 5.2) : paquets lus en parallèle, appels `tableau_lignes` par lecture, délai après lequel aucun paquet n'est
+   * **lancé** (150 s, puis les paquets en vol finissent : 240 s d'appel au plus, sous les 600 s du flux du chat), lignes et caractères de l'aperçu du plan,
+   * caractères d'une cellule transcrite.
+   */
+  paquetsParalleles: 4,
+  paquetsLecture: 60,
+  lectureLancementMs: 150_000,
+  apercuLignes: 40,
+  apercuCaracteres: 60_000,
+  celluleTranscrite: 200,
   /** Conservation des conversations (jours) ; surchargeable par `CADRE_CHAT_CONSERVATION_JOURS`. */
   conservationJours: 30,
   /** Un tour « en cours » plus vieux que cela est considéré comme mort (reprise). */
