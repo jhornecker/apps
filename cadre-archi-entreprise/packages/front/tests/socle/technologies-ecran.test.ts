@@ -127,6 +127,20 @@ describe('source des dates : accordéon', () => {
   })
 })
 
+describe('source des dates : erreur de synchronisation', () => {
+  it('reste visible au-dessus de l\'accordéon fermé (hors du volet inerte)', async () => {
+    preparer({})
+    const ecran = { ...F.ecranTechnologies, synchronisation: { ...F.ecranTechnologies.synchronisation, erreur: 'indisponible' as const } }
+    api(async (c) => (c.startsWith('technologies/ecran') ? ecran : F.technologieNode))
+    const w = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    const alerte = w.get('.source-dates > [role="alert"]')
+    expect(alerte.text()).toBe('Source indisponible')
+    expect(w.get('.source-dates button.entete').attributes('aria-expanded')).toBe('false')
+    expect(w.find('.source-dates .volet [role="alert"]').exists()).toBe(false)
+  })
+})
+
 describe('détail d’une technologie et écritures', () => {
   it('change une position sans décision (positionnerVersion), puis relit', async () => {
     const lire = api(async () => F.technologieNode)
@@ -159,6 +173,20 @@ describe('détail d’une technologie et écritures', () => {
     const l = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: { permis: false, raison: 'role' } }, global: global() })
     await flushPromises()
     expect(l.find('button.crayon').exists()).toBe(false)
+  })
+  it('la fenêtre de correction : focus sur le premier champ de date (pas sur le lien externe), Annuler la ferme sans écrire', async () => {
+    api(async () => F.technologieNode)
+    const w = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: permis }, global: global() })
+    await flushPromises()
+    await w.get('button.crayon').trigger('click')
+    const d = w.getComponent(DialogueVersion)
+    const dates = d.findAll('input[type="date"]')
+    expect(dates[0]?.attributes('autofocus')).toBeDefined()
+    expect(dates.slice(1).every((i) => i.attributes('autofocus') === undefined)).toBe(true)
+    expect(d.find('a[autofocus]').exists()).toBe(false)
+    await d.findAll('button').find((b) => b.text() === 'Annuler')?.trigger('click')
+    expect(w.findComponent(DialogueVersion).exists()).toBe(false)
+    expect(ecrire).not.toHaveBeenCalled()
   })
   it('corrige les dates d’une version à la main avec un motif ; le refus du serveur reste affiché', async () => {
     const w = mount(DialogueVersion, { props: { technologie: 'TEC-001', titre: 'Node.js', version: versionNode }, global: global() })

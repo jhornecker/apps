@@ -7,7 +7,8 @@ import { lienSource, type VersionApi } from '~/utils/technologies'
 
 /**
  * Saisie à la main des dates d'une version (`enregistrerVersion`) : la valeur de la source reste affichée à côté ; corriger une version
- * synchronisée exige un motif (le serveur le revalide). « Revenir à la source » rend la version à endoflife.date.
+ * synchronisée exige un motif (le serveur le revalide). « Revenir à la source » rend la version à endoflife.date. La source des dates est rappelée en tête ;
+ * le focus va pourtant au premier champ de date (`autofocus`), pas au lien externe « Voir la source ».
  */
 const props = withDefaults(defineProps<{ technologie: string; titre: string; version: VersionApi; produitEndoflife?: string | null; produitPropose?: string | null; synchroniseeLe?: string | null }>(), { produitEndoflife: null, produitPropose: null, synchroniseeLe: null })
 const emit = defineEmits<{ ferme: []; enregistre: [] }>()
@@ -80,6 +81,7 @@ const revenir = async (): Promise<void> => {
         <input
           v-model="saisie[c]"
           type="date"
+          :autofocus="c === CHAMPS[0]"
         >
         <small v-if="source">{{ t('technologie.ecran.version.source', { valeur: source[c] ? date(source[c]) : t('technologie.ecran.source.vide') }) }}</small>
       </label>
