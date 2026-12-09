@@ -1,5 +1,6 @@
 import { Objet, type Cliche, type Role } from '@cadre/domaine'
 import {
+  ParametragePortefeuillesMemoire,
   DepotDocumentsFigesMemoire,
   DepotObjetsMemoire,
   HorlogeFixe,
@@ -84,4 +85,10 @@ export const monde = (roles: readonly Role[] = ['architecte'], id = 'a.durand') 
     }
   }
   return { deps, depot, index, journal, horloge, documents, identite, poser, preparation, rendu, notification, parametrage, envois }
+}
+
+/** Équipes déclarées pour les tests : les deps du monde et le paramétrage en mémoire (lecture et écriture). */
+export const avecEquipes = (m: Monde, equipes: readonly { code: string, libelle: string, portefeuille?: string | null, personnes?: number, active?: boolean }[], portefeuilles: readonly { code: string, libelle: string }[] = [{ code: 'digital', libelle: 'Digital' }, { code: 'data', libelle: 'Data' }]) => {
+  const pf = new ParametragePortefeuillesMemoire({ portefeuilles, origines: [], equipes })
+  return { ...m.deps, portefeuilles: pf, ecrivainEquipes: pf, ecrivainPortefeuilles: pf }
 }

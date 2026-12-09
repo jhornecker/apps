@@ -65,6 +65,12 @@ export const PERMISSIONS = {
   creerPortefeuille: ARCHITECTE,
   modifierPortefeuille: ARCHITECTE,
   alertesInitiative: TOUS,
+  // Référentiel des équipes : l'architecte déclare (comme les portefeuilles), l'architecte et le porteur (sur ses initiatives) affectent (comme les lots) ; lecture ouverte
+  lireEquipes: TOUS,
+  creerEquipe: ARCHITECTE,
+  modifierEquipe: ARCHITECTE,
+  rattacherEquipe: ARCHITECTE,
+  affecterEquipeInitiative: ARCHITECTE_PORTEUR,
   // Registre des décisions et instances (L4-E07) : lecture ouverte
   lireAlertesDecision: TOUS,
   lireAgenda: TOUS,

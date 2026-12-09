@@ -1,9 +1,9 @@
 import {
-  anneeDeDepart, barreInitiative, comparerIds, campagneDe, CampagneId, contexteMontants, CRITICITES_DEPENDANCE, DateSouhaitee, err, ETATS_DEPENDANCE, ExerciceId, fenetreDe, idCampagne,
-  initiativesADater, IniId, LotIniId, lotsDeLaRoadmap, lotsParEquipe, montantsInitiative, NATURES_DEPENDANCE, NIVEAUX_ALERTE, noeudDeSource, noeudsMetro, ok,
+  anneeDeDepart, barreInitiative, resoudreEquipe, chargeDesEquipes, niveauDeCharge, NIVEAUX_CHARGE, tauxDeCharge, comparerIds, campagneDe, CampagneId, contexteMontants, CRITICITES_DEPENDANCE, DateSouhaitee, err, ETATS_DEPENDANCE, ExerciceId, fenetreDe, idCampagne,
+  initiativesADater, IniId, LotIniId, lotsDeLaRoadmap, montantsInitiative, NATURES_DEPENDANCE, NIVEAUX_ALERTE, noeudDeSource, noeudsMetro, ok,
   PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, pireNiveauDependances, placementsDeInitiative, Priorite, rangerParPortefeuille, rangerParPriorite, rangsDansLeTrimestre,
   SituationRoadmap, situationDansExercice, StatutLot, teinteDeRang, trimestresDeLHorizon, Trimestre, indexDe,
-  type Initiative, type LotLu, type NoeudMetro, type Placement, type Result,
+  type Equipe, type Initiative, type InitiativeACharger, type NoeudMetro, type Placement, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -62,6 +62,18 @@ export const LienMetro = z.object({
 })
 export type LienMetro = z.infer<typeof LienMetro>
 
+/**
+ * Un trimestre d'une équipe : charge et capacité en ETP, taux en pour cent entier et niveau (orange au-delà de 85 %, rouge au-delà de 100 %) calculés
+ * ici. Sans capacité (lignes « sans équipe » et « non reconnue »), `capacite`, `pourcentage` et `niveau` sont nuls.
+ */
+export const CelluleCharge = z.object({ charge: z.number().min(0), capacite: z.number().min(0).nullable(), pourcentage: z.number().int().nullable(), niveau: z.enum(NIVEAUX_CHARGE).nullable() })
+export type CelluleCharge = z.infer<typeof CelluleCharge>
+const Trimestres8 = z.array(CelluleCharge).length(8)
+export const LigneEquipeRoadmap = z.object({
+  equipe: z.string(), libelle: z.string(), portefeuille: z.string().nullable(), personnes: z.number().int().min(0), active: z.boolean(), trimestres: Trimestres8,
+})
+export type LigneEquipeRoadmap = z.infer<typeof LigneEquipeRoadmap>
+
 export const LectureRoadmap = z.object({
   fenetre: z.object({ annee: z.number().int(), trimestres: z.array(Trimestre).length(8), annees: z.array(z.number().int()) }), // `annees` vide avec Budget
   budget: z.object({
@@ -78,7 +90,12 @@ export const LectureRoadmap = z.object({
   }),
   capacitaire: z.object({
     etp: z.object({ exercice: ExerciceId, campagne: CampagneId.nullable() }).nullable(),
-    equipes: z.array(z.object({ equipe: z.string().nullable(), trimestres: z.array(z.number().int().min(0)).length(8) })),
+    /** Une ligne par équipe déclarée, groupées par portefeuille (ordre de la page) puis `portefeuille: null` pour les transverses ; `capacite` : somme des personnes de ses équipes actives. */
+    groupes: z.array(z.object({ portefeuille: z.string().nullable(), libelle: z.string().nullable(), capacite: z.number().int().min(0), trimestres: Trimestres8, equipes: z.array(LigneEquipeRoadmap) })),
+    /** Charge des lots sans équipe (ni la leur ni celle de leur initiative) ; `null` si aucune. */
+    sansEquipe: Trimestres8.nullable(),
+    /** Charge des lots dont l'équipe est un ancien texte libre non reconnu (à rattacher dans Paramétrage › Équipes). */
+    nonReconnues: z.array(z.object({ texte: z.string(), trimestres: Trimestres8 })),
   }),
 }) satisfies z.ZodType
 export type LectureRoadmap = z.infer<typeof LectureRoadmap>
@@ -139,13 +156,20 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
     return niveau === null ? null : { nombre: siennes.length, niveau }
   }
 
+  /** Ce que la barre d'un lot dit de son équipe : le libellé de l'équipe déclarée (la sienne, sinon celle de l'initiative), ou l'ancien texte tel quel. */
+  const etiquetteEquipe = (lot: string | null, initiative: string | null): string | null => {
+    const r = resoudreEquipe(lot ?? initiative, parametrage.equipes)
+    return r === null ? null : r.genre === 'declaree' ? r.equipe.libelle : r.texte
+  }
+  const equipeIni = new Map(initiatives.map((i) => [i.id, i.equipe]))
+
   const lignesBrutes = dansLePerimetre.flatMap(({ i, situation }): LigneRoadmap[] => {
     const barre = barreInitiative(i)
     if (barre === null) return []
     return [{
       initiative: i.id, titre: i.titre, portefeuille: i.portefeuille, priorite: i.priorite, teinte: teinteDeRang(ordre, i.portefeuille),
       debut: barre.debut, duree: barre.duree, fin: barre.fin, horsFenetre: horsDe(barre.debut, barre.fin, trimestres), situation, dependances: badge(i.id),
-      lots: lotsDeLaRoadmap(i).map((l) => ({ ...l, horsFenetre: horsDe(l.debut, l.fin, trimestres) })),
+      lots: lotsDeLaRoadmap(i).map((l) => ({ ...l, equipe: etiquetteEquipe(l.equipe, i.equipe), horsFenetre: horsDe(l.debut, l.fin, trimestres) })),
     }]
   })
   const bandes: BandeRoadmap[] = exercice === undefined
@@ -172,7 +196,7 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   const nonTenuDe = (noeud: string): z.infer<typeof Niveau> | null =>
     pireNiveauDependances(liensBruts.filter((l) => l.attend === noeud && l.d.alerte !== null && l.d.classeePar === null).map((l) => l.d))
   const noeudsMetroVue: readonly (NoeudMetroVue & { readonly portefeuille: string | null })[] = brutsMetro.map((n) => ({
-    noeud: n.noeud, initiative: n.initiative, lot: n.lot, titre: n.titre, equipe: n.equipe, debut: n.debut, duree: n.duree, fin: n.fin, avantDemarrage: n.avantDemarrage,
+    noeud: n.noeud, initiative: n.initiative, lot: n.lot, titre: n.titre, equipe: etiquetteEquipe(n.equipe, equipeIni.get(n.initiative) ?? null), debut: n.debut, duree: n.duree, fin: n.fin, avantDemarrage: n.avantDemarrage,
     horsFenetre: horsDe(n.debut, n.fin, trimestres), rang: rangs.get(n.noeud) ?? 0, nonTenu: nonTenuDe(n.noeud), portefeuille: n.portefeuille,
   }))
   const codesMetro = [...new Set(noeudsMetroVue.flatMap((n) => (n.portefeuille === null ? [] : [n.portefeuille])))]
@@ -186,10 +210,37 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
     niveau: d.alerte?.niveau ?? null, classee: d.classeePar !== null, ecartTrimestres: d.ecartTrimestres, dateTenable: d.dateTenable,
   }))
 
-  const lots: readonly LotLu[] = lignesBrutes.flatMap((l) => l.lots)
   const etp = exercice !== undefined && capaciteActive(deps)
     ? { exercice: exercice.id, campagne: campagneDe(exercice, 'annuelle') === undefined ? null : idCampagne(exercice.id, 'annuelle') }
     : null
+
+  // Charge des équipes (équipes déclarées, capacité déclarative en ETP). Sans Budget la charge vient des lots ; avec Budget, la charge ETP de l'initiative
+  // (`chargeBudgetEtp`) reste à brancher au serveur réel : ici toujours les lots (voir `chargeDesEquipes`).
+  const aCharger: readonly InitiativeACharger[] = dansLePerimetre.filter(({ i }) => barreInitiative(i) !== null).map(({ i }) => ({
+    id: i.id, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, equipe: i.equipe, chargeJh: i.chargeJh,
+    lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, chargeJh: l.chargeJh })),
+  }))
+  const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres)
+  const cellules = (charge: readonly number[], capacite: number | null): CelluleCharge[] =>
+    trimestres.map((_, k) => {
+      const c = charge[k] ?? 0
+      return capacite === null ? { charge: c, capacite: null, pourcentage: null, niveau: null } : { charge: c, capacite, pourcentage: tauxDeCharge(c, capacite), niveau: niveauDeCharge(c, capacite) }
+    })
+  const nul = trimestres.map(() => 0)
+  const ligneEquipe = (e: Equipe): LigneEquipeRoadmap => ({ equipe: e.code, libelle: e.libelle, portefeuille: e.portefeuille, personnes: e.personnes, active: e.active, trimestres: cellules(charges.parEquipe[e.code] ?? nul, e.personnes) })
+  const codesGroupes: readonly (string | null)[] = [
+    ...new Set([...ordre, ...parametrage.equipes.flatMap((e) => (e.portefeuille === null ? [] : [e.portefeuille])).toSorted(), null]),
+  ]
+  const groupes = codesGroupes.flatMap((code) => {
+    const lignes = parametrage.equipes.filter((e) => e.portefeuille === code && (e.active || (charges.parEquipe[e.code] ?? nul).some((c) => c > 0))).toSorted((a, b) => a.libelle.localeCompare(b.libelle, 'fr')).map(ligneEquipe)
+    if (lignes.length === 0) return []
+    const actives = lignes.filter((l) => l.active)
+    const capacite = actives.reduce((somme, l) => somme + l.personnes, 0)
+    const total = trimestres.map((_, k) => lignes.reduce((somme, l) => somme + (l.trimestres[k]?.charge ?? 0), 0))
+    return [{ portefeuille: code, libelle: code === null ? null : (parametrage.portefeuilles.find((p) => p.code === code)?.libelle ?? code), capacite, trimestres: cellules(total, capacite), equipes: lignes }]
+  })
+  const sansEquipe = charges.sansEquipe.some((c) => c > 0) ? cellules(charges.sansEquipe, null) : null
+  const nonReconnues = Object.values(charges.nonReconnues).filter((e) => e.charge.some((c) => c > 0)).map((e) => ({ texte: e.texte, trimestres: cellules(e.charge, null) })).toSorted((a, b) => a.texte.localeCompare(b.texte, 'fr'))
 
   return ok({
     fenetre: { annee, trimestres: [...trimestres], annees },
@@ -199,7 +250,7 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
     },
     bandes, aDater,
     metro: { bandes: bandesMetro, liens },
-    capacitaire: { etp, equipes: lotsParEquipe(lots, trimestres).map((e) => ({ equipe: e.equipe, trimestres: [...e.trimestres] })) },
+    capacitaire: { etp, groupes, sansEquipe, nonReconnues },
   })
 }
 

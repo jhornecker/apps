@@ -64,7 +64,7 @@ describe('exporterRoadmap : vision simple par le port RenduDocuments', () => {
   it('donneesRoadmap : fonction pure', () => {
     const f = donneesRoadmap({
       fenetre: { annee: 2027, trimestres: ['2027-T1'] as never, annees: [] }, budget: null, aDater: [], bandes: [],
-      metro: { bandes: [], liens: [] }, capacitaire: { etp: null, equipes: [] },
+      metro: { bandes: [], liens: [] }, capacitaire: { etp: null, groupes: [], sansEquipe: null, nonReconnues: [] },
     }, '2027-01-01', new Map())
     expect(f).toEqual({ photographie: { date: '2027-01-01' }, exercice: null, fenetre: { trimestres: ['2027-T1'] }, bandes: [], aDater: [] })
   })

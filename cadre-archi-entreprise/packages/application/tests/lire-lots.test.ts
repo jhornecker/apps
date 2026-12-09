@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { IniId } from '@cadre/domaine'
 import { changerStatutLot, lireLotsInitiative } from '../src/index.ts'
-import { monde, objets } from './outils.ts'
+import { avecEquipes, monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
 const lot = (n: number, statut = 'a_planifier', surcharge: object = {}) => ({ id: `INI-001-L${String(n)}`, titre: `Lot ${String(n)}`, statut, ...surcharge })
@@ -81,27 +81,29 @@ describe('lireLotsInitiative : démarrage, taille, minimum et reste à découper
 })
 
 describe('lireLotsInitiative : dates et équipes (UX-E12-F02)', () => {
-  it('alerte lot_avant_demarrage ; équipes suggérées limitées au portefeuille', async () => {
+  it('alerte lot_avant_demarrage ; choix d\'équipes : celles du portefeuille d\'abord, puis les transverses', async () => {
     const m = monde()
-    await m.poser(
-      objets.initiative({ portefeuille: 'digital', demarrage: '2027-T3', lots: [lot(1, 'a_planifier', { demarrage: '2027-T1', equipe: 'Alpha' })], compteurLots: 1 }),
-      objets.initiative({ id: 'INI-002', portefeuille: 'digital', lots: [{ ...lot(1), id: 'INI-002-L1', equipe: 'alpha ' }, { ...lot(2), id: 'INI-002-L2', equipe: 'Beta' }], compteurLots: 2 }),
-      objets.initiative({ id: 'INI-003', portefeuille: 'data', lots: [{ ...lot(1), id: 'INI-003-L1', equipe: 'Gamma' }], compteurLots: 1 }),
-    )
-    const r = await lireLotsInitiative(m.deps)({ id: INI })
+    const deps = avecEquipes(m, [
+      { code: 'alpha', libelle: 'Alpha', portefeuille: 'digital', personnes: 3 },
+      { code: 'gamma', libelle: 'Gamma', portefeuille: 'data', personnes: 2 },
+      { code: 'securite', libelle: 'Sécurité', portefeuille: null, personnes: 1 },
+    ])
+    await m.poser(objets.initiative({ portefeuille: 'digital', demarrage: '2027-T3', equipe: 'alpha', lots: [lot(1, 'a_planifier', { demarrage: '2027-T1', equipe: 'securite' }), lot(2), lot(3, 'a_planifier', { equipe: 'Texte libre' })], compteurLots: 3 }))
+    const r = await lireLotsInitiative(deps)({ id: INI })
     if (!r.ok) throw new Error('lecture attendue')
     expect(r.valeur.lots[0]?.alertes).toContain('lot_avant_demarrage')
-    expect(r.valeur.equipes).toContain('Beta')
-    expect(r.valeur.equipes).not.toContain('Gamma')
+    expect(r.valeur.choixEquipes.map((c) => [c.code, c.groupe])).toEqual([['alpha', 'portefeuille'], ['securite', 'transverse'], ['gamma', 'autre']])
+    expect(r.valeur.equipeInitiative).toMatchObject({ genre: 'declaree', code: 'alpha' })
+    expect(r.valeur.lots[0]).toMatchObject({ equipePropre: { genre: 'declaree', code: 'securite' }, equipeEffective: { genre: 'declaree', code: 'securite' } })
+    expect(r.valeur.lots[1]).toMatchObject({ equipePropre: null, equipeEffective: { genre: 'declaree', code: 'alpha' } })
+    expect(r.valeur.lots[2]).toMatchObject({ equipePropre: { genre: 'non_reconnue', texte: 'Texte libre' } })
   })
-  it('les équipes sont visibles de tout rôle (aucune règle de lecture par rôle ; la sortie ne rend que des noms)', async () => {
+  it('un ancien texte libre est reconnu par son libellé normalisé', async () => {
     const m = monde(['lecteur'])
-    await m.poser(
-      objets.initiative({ portefeuille: 'digital', lots: [lot(1, 'a_planifier', { equipe: 'Alpha' })], compteurLots: 1 }),
-      objets.initiative({ id: 'INI-002', portefeuille: 'digital', lots: [{ ...lot(1), id: 'INI-002-L1', equipe: 'Beta' }], compteurLots: 1 }),
-    )
-    const r = await lireLotsInitiative(m.deps)({ id: INI })
-    expect(r.ok && r.valeur.equipes).toEqual(expect.arrayContaining(['Alpha', 'Beta']))
+    const deps = avecEquipes(m, [{ code: 'portail', libelle: 'Équipe Portail', portefeuille: 'digital', personnes: 3 }])
+    await m.poser(objets.initiative({ portefeuille: 'digital', lots: [lot(1, 'a_planifier', { equipe: 'equipe portail' })], compteurLots: 1 }))
+    const r = await lireLotsInitiative(deps)({ id: INI })
+    expect(r.ok && r.valeur.lots[0]?.equipePropre).toMatchObject({ genre: 'declaree', code: 'portail' })
   })
 })
 

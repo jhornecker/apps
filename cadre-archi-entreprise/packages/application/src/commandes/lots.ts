@@ -1,5 +1,5 @@
 import {
-  tailleApresChangementDeLots, DureeTrimestres, EquipeLot, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, Trimestre, typeDepuisId, verifierTransitionLot,
+  tailleApresChangementDeLots, ChargeJh, DureeTrimestres, EquipeLot, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, Trimestre, typeDepuisId, verifierTransitionLot,
   type IniId, type Initiative, type LotInitiative, type NoteModification, type ObjetId, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -7,6 +7,8 @@ import type { Utilisateur } from '../ports/identite.ts'
 import type { Action } from '../securite/permissions.ts'
 import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
+import { verifierEquipeDeclaree } from './equipes.ts'
+import { exigerCapacite } from '../extensions.ts'
 
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
 
@@ -85,8 +87,8 @@ const verifierCibles = async (deps: DepsEcriture, avant: Initiative, initiative:
 
 const lotEntree = LienLot.array().max(50)
 
-type DatesEntree = { readonly demarrage?: string | null | undefined; readonly equipe?: string | null | undefined }
-type DatesLues = { demarrage?: Trimestre | null; equipe?: string | null }
+type DatesEntree = { readonly demarrage?: string | null | undefined; readonly equipe?: string | null | undefined; readonly chargeJh?: number | null | undefined }
+type DatesLues = { demarrage?: Trimestre | null; equipe?: string | null; chargeJh?: number | null }
 
 /** Une chaîne vide ou blanche vaut « aucune valeur » (`null`) avant validation. */
 const videSiBlanc = (v: string | null | undefined): string | null | undefined => (typeof v === 'string' && v.trim() === '' ? null : v)
@@ -104,7 +106,28 @@ const lireDates = (entree: DatesEntree): Result<DatesLues, ErreurCommande> => {
     if (!e.success) return err(validation('equipe', 'valeur_invalide'))
     lues.equipe = e.data
   }
+  if (entree.chargeJh !== undefined) {
+    const c = ChargeJh.nullable().safeParse(entree.chargeJh)
+    if (!c.success) return err(validation('chargeJh', 'valeur_invalide'))
+    lues.chargeJh = c.data
+  }
   return ok(lues)
+}
+
+/**
+ * L'équipe d'un lot est une équipe **déclarée et active** (`equipe_inconnue` sinon : un texte libre n'est plus écrit) ; les jours estimés
+ * (`chargeJh`) sont ceux de l'extension Capacité.
+ */
+const verifierSaisieLot = async (deps: DepsEcriture, dates: DatesLues): Promise<Result<null, ErreurCommande>> => {
+  if (dates.equipe !== undefined && dates.equipe !== null) {
+    const declaree = await verifierEquipeDeclaree(deps, dates.equipe)
+    if (!declaree.ok) return declaree
+  }
+  if (dates.chargeJh !== undefined && dates.chargeJh !== null) {
+    const actif = exigerCapacite(deps)
+    if (!actif.ok) return actif
+  }
+  return ok(null)
 }
 
 /** Saisie d'un lot nouveau : le statut n'est fourni que par l'import (reprise d'un projet en cours) ; sinon il vient de l'initiative. */
@@ -130,7 +153,7 @@ export const ajouterLotSousVerrou = async (
   return ok({ initiative: ecrit.valeur, lot: attribue })
 }
 
-export type EntreeAjouterLot = { initiative: IniId; titre: string; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined; demarrage?: string | null | undefined; equipe?: string | null | undefined }
+export type EntreeAjouterLot = { initiative: IniId; titre: string; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined; demarrage?: string | null | undefined; equipe?: string | null | undefined; chargeJh?: number | null | undefined }
 
 /**
  * Ajoute un lot : l'ID `<initiative>-L<n>` vient du compteur de l'initiative (jamais réutilisé). Le premier lot transforme le lot
@@ -145,26 +168,30 @@ export const ajouterLot =
     if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
     const dates = lireDates(entree)
     if (!dates.ok) return dates
+    const verifiee = await verifierSaisieLot(deps, dates.valeur)
+    if (!verifiee.ok) return verifiee
     return modifierLots(deps, 'ajouterLot', entree.initiative, (i) => {
       // Le premier lot reprend la taille de l'initiative (elle ne change donc pas tant que l'on n'en ajoute pas d'autre).
       const dureeLot = duree.data ?? (i.lots.length === 0 ? i.dureeTrimestres : null)
-      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: dureeLot, liens: liens.data, demarrage: dates.valeur.demarrage ?? null, equipe: dates.valeur.equipe ?? null }
+      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: dureeLot, liens: liens.data, demarrage: dates.valeur.demarrage ?? null, equipe: dates.valeur.equipe ?? null, chargeJh: dates.valeur.chargeJh ?? null }
       return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 } as Initiative)
     })
   }
 
-export type EntreeModifierLot = { lot: LotIniId; titre?: string | undefined; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined; demarrage?: string | null | undefined; equipe?: string | null | undefined }
+export type EntreeModifierLot = { lot: LotIniId; titre?: string | undefined; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined; demarrage?: string | null | undefined; equipe?: string | null | undefined; chargeJh?: number | null | undefined }
 
 /** Modifie titre, livrables, taille, liens, démarrage et équipe d'un lot (un champ absent reste inchangé ; `null` ou blanc efface démarrage et équipe). Le statut passe par `changerStatutLot`. */
 export const modifierLot =
   (deps: DepsEcriture) =>
   async (entree: EntreeModifierLot): Promise<Result<Initiative, ErreurCommande>> => {
     if (!LotIniId.safeParse(entree.lot).success) return err(validation('lot', 'id_invalide'))
-    if (entree.titre === undefined && entree.livrables === undefined && entree.dureeTrimestres === undefined && entree.liens === undefined && entree.demarrage === undefined && entree.equipe === undefined) return err(validation('', 'aucun_champ'))
+    if (entree.titre === undefined && entree.livrables === undefined && entree.dureeTrimestres === undefined && entree.liens === undefined && entree.demarrage === undefined && entree.equipe === undefined && entree.chargeJh === undefined) return err(validation('', 'aucun_champ'))
     const duree = DureeTrimestres.nullable().safeParse(entree.dureeTrimestres ?? null)
     if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
     const dates = lireDates(entree)
     if (!dates.ok) return dates
+    const verifiee = await verifierSaisieLot(deps, dates.valeur)
+    if (!verifiee.ok) return verifiee
     let liens: LienLot[] | undefined
     if (entree.liens !== undefined) {
       const l = lotEntree.safeParse(entree.liens)

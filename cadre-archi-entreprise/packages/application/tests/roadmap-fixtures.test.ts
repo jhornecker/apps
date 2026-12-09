@@ -8,7 +8,7 @@ import { monde, objets, type Monde } from './outils.ts'
 // le régénère. Chaque sortie est déclarée avec le type que le front en attend : le typecheck du front vérifie que ses types suivent le serveur.
 
 const T1 = 'EXE-2027-T1' as CampagneId
-const PARAM = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data' }] })
+const PARAM = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data' }], equipes: [{ code: 'socle', libelle: 'Socle', portefeuille: 'digital', personnes: 2 }, { code: 'paiement', libelle: 'Paiement', portefeuille: 'finance', personnes: 1 }, { code: 'securite', libelle: 'Sécurité', portefeuille: null, personnes: 1 }] })
 const sous = (montant: number) => [{ libelle: null, montant, nature: 'capex' as const, source: 'interne' as const }]
 const ini = (id: string, portefeuille: string | null, surcharge: object = {}) =>
   objets.initiative({ id, titre: `Initiative ${id}`, portefeuille, origine: 'metier', statut: 'en_instruction', statutBudget: 'qualifiee', ...surcharge })
@@ -24,10 +24,10 @@ const monter = async (): Promise<Monde> => {
     }),
     ini('INI-004', 'digital', {
       demarrage: '2027-T3', dureeTrimestres: 4, priorite: 'p1', sousEnveloppes: sous(600_000), campagneRetenue: T1, liens: [{ type: 'depend_de', cible: 'INI-041' }],
-      lots: [lot('INI-004', 1, { demarrage: '2027-T2', equipe: 'Socle' }), lot('INI-004', 2, { dureeTrimestres: 2, equipe: 'Paiement' }), lot('INI-004', 3)],
+      lots: [lot('INI-004', 1, { demarrage: '2027-T2', equipe: 'socle' }), lot('INI-004', 2, { dureeTrimestres: 2, equipe: 'Facturation' }), lot('INI-004', 3)],
     }),
     ini('INI-012', 'digital', { demarrage: '2027-T1', dureeTrimestres: 3, priorite: 'p2', sousEnveloppes: sous(450_000) }),
-    ini('INI-041', 'finance', { demarrage: '2027-T2', dureeTrimestres: 5, priorite: 'p1', sousEnveloppes: sous(300_000), lots: [lot('INI-041', 1, { equipe: 'Socle' })] }),
+    ini('INI-041', 'finance', { demarrage: '2027-T2', dureeTrimestres: 5, priorite: 'p1', sousEnveloppes: sous(300_000), lots: [lot('INI-041', 1, { equipe: 'paiement' })] }),
     ini('INI-043', 'finance', { demarrage: '2027-T1', dureeTrimestres: 4, priorite: 'p3', statutBudget: 'non_retenue', sousEnveloppes: sous(120_000) }),
     ini('INI-050', 'data', { dateSouhaitee: '2028-T1', priorite: 'p2', sousEnveloppes: sous(200_000), lots: [lot('INI-050', 1, { demarrage: '2027-T4' })] }),
     ini('INI-060', null, { demarrage: '2027-T4', priorite: 'p3' }),

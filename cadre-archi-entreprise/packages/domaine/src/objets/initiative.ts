@@ -103,6 +103,8 @@ export const Initiative = z.strictObject({
   echeance: Echeance.nullable().default(null),
   /** Portefeuille (code du paramétrage) : un seul. Nul tant que l'initiative est « à rattacher » (jamais bloquant). */
   portefeuille: CodeParametre.nullable().default(null),
+  /** Équipe affectée (code du référentiel des équipes) ; ses lots en héritent, un lot peut la remplacer. Omise du fichier tant que nulle. */
+  equipe: CodeParametre.nullable().default(null),
   /** Origine (code du paramétrage) : une seule. */
   origine: CodeParametre.nullable().default(null),
   /** Trimestre demandé (`2027-T3`), avant tout arbitrage. */

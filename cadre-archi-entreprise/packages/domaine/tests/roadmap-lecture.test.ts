@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  barreInitiative, CampagneId, ExerciceId, IniId, initiativesADater, lotsDeLaRoadmap, lotsParEquipe, noeudDeSource, noeudsMetro, rangerParPortefeuille, rangerParPriorite, rangsDansLeTrimestre, situationDansExercice,
-  type IniRoadmap, type LotLu,
+  barreInitiative, CampagneId, ExerciceId, IniId, initiativesADater, lotsDeLaRoadmap, noeudDeSource, noeudsMetro, rangerParPortefeuille, rangerParPriorite, rangsDansLeTrimestre, situationDansExercice,
+  type IniRoadmap,
 } from '../src/index.ts'
 
 // UX-E12-F03 : lecture de la Roadmap (fonctions pures).
@@ -61,18 +61,6 @@ describe('rangement (RG-RMP-07, RG-RMP-08)', () => {
   it('par portefeuille : ordre donné, inconnus triés, sans portefeuille en dernier', () => {
     const lignes = [l('INI-001', '2027-T1', { portefeuille: null }), l('INI-002', '2027-T1', { portefeuille: 'zeta' }), l('INI-003', '2027-T1', { portefeuille: 'finance' }), l('INI-004', '2027-T1', { portefeuille: 'alpha' }), l('INI-005', '2027-T1', { portefeuille: 'digital' })]
     expect(rangerParPortefeuille(lignes as never, ['digital', 'finance', 'data']).map((b) => b.code)).toEqual(['digital', 'finance', 'alpha', 'zeta', null])
-  })
-})
-
-describe('lotsParEquipe (RG-RMP-06)', () => {
-  const T = ['2027-T1', '2027-T2', '2027-T3', '2027-T4']
-  const lu = (equipe: string | null, debut: string, duree: number): Pick<LotLu, 'equipe' | 'debut' | 'duree'> => ({ equipe, debut, duree })
-  it('compte les lots dont la période couvre chaque trimestre ; deux graphies fusionnées ; sans équipe en dernier', () => {
-    const r = lotsParEquipe([lu('Socle', '2027-T1', 2), lu('socle', '2027-T2', 1), lu('Données', '2027-T3', 1), lu(null, '2027-T1', 1)], T)
-    expect(r).toEqual([{ equipe: 'Données', trimestres: [0, 0, 1, 0] }, { equipe: 'Socle', trimestres: [1, 2, 0, 0] }, { equipe: null, trimestres: [1, 0, 0, 0] }])
-  })
-  it('un lot hors fenêtre n\'est pas compté, son équipe n\'a pas de ligne', () => {
-    expect(lotsParEquipe([lu('Socle', '2030-T1', 2)], T)).toEqual([])
   })
 })
 

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { estProjetee, estRetenueSurExercice } from './budget-campagnes.ts'
 import type { ExerciceId, IniId, LotIniId } from './id.ts'
 import { comparerIds } from './ordre-ids.ts'
-import { precedentsDesLots, lotsAvantDemarrage, placementsDeInitiative, normaliserEquipe, type InitiativeDatee, type LotDate } from './lots-dates.ts'
+import { precedentsDesLots, lotsAvantDemarrage, placementsDeInitiative, type InitiativeDatee, type LotDate } from './lots-dates.ts'
 import type { Initiative } from './objets/initiative.ts'
 import type { MontantsInitiative } from './budget-montants.ts'
 import { dureeReference } from './budget-montants.ts'
@@ -92,30 +92,6 @@ export const rangerParPortefeuille = <T extends Ligne & { readonly portefeuille:
     const siennes = lignes.filter((l) => l.portefeuille === code)
     return siennes.length === 0 ? [] : [{ code, lignes: parDebutPuisId(siennes) }]
   })
-}
-
-/**
- * RG-RMP-06 : nombre de lots dont la période couvre chaque trimestre, par équipe ; une ligne par équipe saisie (graphie de
- * `equipesSuggerees` : casse et accents ignorés, première graphie gagnante), triée, puis `equipe: null` (« sans équipe ») en dernier ;
- * une équipe sans aucun lot dans la fenêtre n'a pas de ligne. Ne compte que des lots, jamais une charge.
- */
-export const lotsParEquipe = (lots: readonly Pick<LotLu, 'equipe' | 'debut' | 'duree'>[], trimestres: readonly Trimestre[]): readonly { readonly equipe: string | null; readonly trimestres: readonly number[] }[] => {
-  const graphies = new Map<string, string>()
-  const lignes = new Map<string | null, number[]>()
-  for (const l of lots) {
-    const cle = l.equipe === null ? null : normaliserEquipe(l.equipe)
-    if (cle !== null && l.equipe !== null && !graphies.has(cle)) graphies.set(cle, l.equipe)
-    const debut = indexDe(l.debut)
-    const fin = debut + l.duree - 1
-    const comptes = trimestres.map((t) => (indexDe(t) >= debut && indexDe(t) <= fin ? 1 : 0))
-    if (!comptes.includes(1)) continue
-    const existant = lignes.get(cle) ?? trimestres.map(() => 0)
-    lignes.set(cle, existant.map((n, k) => n + (comptes[k] ?? 0)))
-  }
-  const nommees = [...lignes.entries()].flatMap(([cle, ts]) => (cle === null ? [] : [{ equipe: graphies.get(cle) ?? cle, trimestres: ts }]))
-    .toSorted((a, b) => a.equipe.localeCompare(b.equipe, 'fr'))
-  const sans = lignes.get(null)
-  return sans === undefined ? nommees : [...nommees, { equipe: null, trimestres: sans }]
 }
 
 /** RG-RMP-07 : situation dans l'exercice (extension Budget) : retenue sur l'exercice, sinon projetée, sinon non retenue. */

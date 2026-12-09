@@ -9,7 +9,10 @@ import type { HorlogeMaquette } from './horloge.ts'
  */
 type Routeur = ReturnType<typeof creerRouteur>
 
-export const jouerScenarioRoadmap = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<void> => {
+/** Ce que le scénario Équipes retrouve pour affecter ses équipes : les initiatives et les lots créés ici. */
+export type ReperesRoadmap = { readonly pilotage: string; readonly indicateurs: string; readonly tableaux: string; readonly site: string; readonly cadrage: string; readonly catalogue: string; readonly nuage: string; readonly zone: string; readonly bascule: string; readonly consolidation: string; readonly fournisseurs: string }
+
+export const jouerScenarioRoadmap = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<ReperesRoadmap> => {
   const architecte = { utilisateur: () => ({ id: 'a.durand', roles: ['architecte'] as const }) }
   const appeler = async (nom: string, corps: unknown): Promise<unknown> => {
     const r = await routeur.appeler('POST', `/commandes/${nom}`, corps, architecte)
@@ -36,27 +39,28 @@ export const jouerScenarioRoadmap = async (routeur: Routeur, horloge: HorlogeMaq
 
   // Data : la plateforme de pilotage (le portefeuille n'avait encore aucune initiative datée), ses deux lots s'enchaînent
   const pilotage = await initiative({ titre: 'Plateforme de pilotage des données', categorie: 'nouveau_produit', sponsor: 'Direction de la donnée', porteur: 'k.leroy', portefeuille: 'data', origine: 'metier', dateSouhaitee: '2027-T1' }, 'p1', '2027-T1', 3)
-  const indicateurs = await lot({ initiative: pilotage, titre: 'Socle d\'indicateurs', livrables: 'Catalogue d\'indicateurs, premiers entrepôts thématiques', dureeTrimestres: 2, demarrage: '2027-T1', equipe: 'Équipe Data' })
-  const tableaux = await lot({ initiative: pilotage, titre: 'Tableaux de bord de direction', livrables: 'Tableaux de bord mensuels', equipe: 'Équipe Data' })
+  const indicateurs = await lot({ initiative: pilotage, titre: 'Socle d\'indicateurs', livrables: 'Catalogue d\'indicateurs, premiers entrepôts thématiques', dureeTrimestres: 2, demarrage: '2027-T1' })
+  const tableaux = await lot({ initiative: pilotage, titre: 'Tableaux de bord de direction', livrables: 'Tableaux de bord mensuels' })
   await dependance(tableaux, indicateurs, 'Les tableaux lisent le catalogue d\'indicateurs')
 
   // Digital : la refonte du site marchand, dont un lot est placé avant le démarrage de l'initiative (alerte visible dans la vue Détaillée)
   const site = await initiative({ titre: 'Refonte du site marchand', categorie: 'evolution', sponsor: 'Direction du digital', porteur: 'm.martin', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T1' }, 'p2', '2027-T1', 2)
-  await lot({ initiative: site, titre: 'Cadrage des parcours', livrables: 'Parcours cibles, maquettes', demarrage: '2026-T4', equipe: 'Équipe Portail' })
-  await lot({ initiative: site, titre: 'Catalogue et panier', livrables: 'Nouveau catalogue, panier unifié', dureeTrimestres: 2, demarrage: '2027-T1', equipe: 'Équipe Portail' })
+  const cadrage = await lot({ initiative: site, titre: 'Cadrage des parcours', livrables: 'Parcours cibles, maquettes', demarrage: '2026-T4' })
+  const catalogue = await lot({ initiative: site, titre: 'Catalogue et panier', livrables: 'Nouveau catalogue, panier unifié', dureeTrimestres: 2, demarrage: '2027-T1' })
 
   // Socle technique : la migration vers le cloud souverain, sur 2028, deux lots enchaînés
   const nuage = await initiative({ titre: 'Migration vers le cloud souverain', categorie: 'remplacement', sponsor: 'DSI', porteur: 'k.leroy', portefeuille: 'socle', origine: 'technique', dateSouhaitee: '2028-T1' }, 'p2', '2028-T1', 4)
-  const zone = await lot({ initiative: nuage, titre: 'Zone d\'accueil et sécurité', livrables: 'Zone d\'accueil, politique de sécurité', dureeTrimestres: 2, demarrage: '2028-T1', equipe: 'Équipe Plateforme' })
-  const bascule = await lot({ initiative: nuage, titre: 'Migration des applications', livrables: 'Applications migrées, ancien hébergement fermé', dureeTrimestres: 2, equipe: 'Équipe Socle' })
+  const zone = await lot({ initiative: nuage, titre: 'Zone d\'accueil et sécurité', livrables: 'Zone d\'accueil, politique de sécurité', dureeTrimestres: 2, demarrage: '2028-T1' })
+  const bascule = await lot({ initiative: nuage, titre: 'Migration des applications', livrables: 'Applications migrées, ancien hébergement fermé', dureeTrimestres: 2 })
   await dependance(bascule, zone, 'On migre vers une zone d\'accueil prête')
 
   // Finance : une consolidation comptable lointaine, peu prioritaire
   const consolidation = await initiative({ titre: 'Consolidation comptable du groupe', categorie: 'evolution', sponsor: 'Direction financière', porteur: 'l.petit', portefeuille: 'finance', origine: 'reglementaire', dateSouhaitee: '2028-T2' }, 'p3', '2028-T2', 2)
-  await lot({ initiative: consolidation, titre: 'Plan de comptes unique', livrables: 'Plan de comptes du groupe', dureeTrimestres: 2, demarrage: '2028-T2', equipe: 'Facturation' })
+  await lot({ initiative: consolidation, titre: 'Plan de comptes unique', livrables: 'Plan de comptes du groupe', dureeTrimestres: 2, demarrage: '2028-T2' })
 
   // À dater : un souhait sans trimestre de démarrage
-  await initiative({ titre: 'Portail fournisseurs', categorie: 'nouveau_produit', sponsor: 'Direction des achats', porteur: 'm.martin', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T4' }, 'p3', null, null)
+  const fournisseurs = await initiative({ titre: 'Portail fournisseurs', categorie: 'nouveau_produit', sponsor: 'Direction des achats', porteur: 'm.martin', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T4' }, 'p3', null, null)
 
   horloge.regler('2026-11-29T09:45:00.000Z')
+  return { pilotage, indicateurs, tableaux, site, cadrage, catalogue, nuage, zone, bascule, consolidation, fournisseurs }
 }

@@ -28,11 +28,12 @@ import type { Index } from '../ports/index-objets.ts'
 import type { DepsSecurite } from '../securite/autoriser.ts'
 import { enEcriture } from './verrou.ts'
 import type { DepsExtensions } from '../extensions.ts'
+import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 
 export type ErreurCommande = ErreurMetier | ErreurStockage
 
 /** Dépendances d'une commande : écrit dans le dépôt, met l'index à jour, contrôle l'accès. */
-export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge } & DepsSecurite & DepsExtensions
+export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; portefeuilles?: LecteurParametragePortefeuilles | undefined } & DepsSecurite & DepsExtensions
 
 export const validation = (chemin: string, detail: string): ErreurMetier => ({ code: 'validation', chemin, detail })
 

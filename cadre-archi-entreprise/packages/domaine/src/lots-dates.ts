@@ -2,7 +2,6 @@ import type { IniId, LotIniId } from './id.ts'
 import type { Placement } from './consolidation.ts'
 import { indexDe, trimestreDe, DateSouhaitee, type DateIso, type Trimestre } from './temps.ts'
 import { trimestreDeDate, type Periode } from './consolidation.ts'
-import type { LotInitiative } from './lots.ts'
 
 // Dates de l'initiative et de ses lots (UX-E12-F01, F02) : fonctions pures, rien n'est stocké au-delà de `demarrage` (initiative et lot).
 
@@ -88,24 +87,8 @@ export const decalerDemarrage = <T extends InitiativeDatee>(i: T, nouveau: Trime
   return { ...i, demarrage: nouveau, lots }
 }
 
-const MAX_EQUIPES_SUGGEREES = 50
 /** Graphie comparable d'une équipe : casse et accents ignorés (RG-LOT-05, RG-RMP-06). */
 export const normaliserEquipe = (e: string): string => e.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr')
-
-/**
- * RG-LOT-05 : équipes déjà saisies sur les lots des initiatives du portefeuille, sans doublon (casse et accents ignorés, la première
- * graphie rencontrée gagne), triées, 50 au plus. L'appelant ne passe que l'initiative elle-même pour une initiative « à rattacher ».
- */
-export const equipesSuggerees = (initiatives: readonly { readonly portefeuille: string | null; readonly lots: readonly LotInitiative[] }[], portefeuille: string | null): readonly string[] => {
-  const vues = new Map<string, string>()
-  for (const ini of initiatives) {
-    if (ini.portefeuille !== portefeuille) continue
-    for (const lot of ini.lots) {
-      if (lot.equipe !== null && !vues.has(normaliserEquipe(lot.equipe))) vues.set(normaliserEquipe(lot.equipe), lot.equipe)
-    }
-  }
-  return [...vues.values()].toSorted((a, b) => a.localeCompare(b, 'fr')).slice(0, MAX_EQUIPES_SUGGEREES)
-}
 
 /**
  * Placements datés de toutes les initiatives, par ID de lot (ID d'initiative pour le lot implicite) : réunion des `placementsDeInitiative`.
@@ -121,7 +104,7 @@ export const placementsDeToutes = (initiatives: readonly InitiativeDatee[]): Rea
  */
 export const sansDatesVides = (entete: Record<string, unknown>): Record<string, unknown> => {
   if (entete['type'] !== 'initiative') return entete
-  const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !(k === 'demarrage' && v === null)))
+  const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !((k === 'demarrage' || k === 'equipe') && v === null)))
   if (Array.isArray(garde['lots'])) {
     garde['lots'] = garde['lots'].map((l: unknown) =>
       l !== null && typeof l === 'object' ? Object.fromEntries(Object.entries(l).filter(([k, v]) => !((k === 'demarrage' || k === 'equipe') && v === null))) : l,

@@ -8,6 +8,10 @@ import { monde, objets, type Monde } from './outils.ts'
 const EXE = 'EXE-2027' as ExerciceId
 const T1 = 'EXE-2027-T1' as CampagneId
 const PARAM = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data' }] })
+const PARAM_EQ = new ParametragePortefeuillesMemoire({
+  portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data' }],
+  equipes: [{ code: 'socle', libelle: 'Socle', portefeuille: 'digital', personnes: 2 }, { code: 'securite', libelle: 'Sécurité', portefeuille: null, personnes: 1 }],
+})
 const sous = (montant: number) => [{ libelle: null, montant, nature: 'capex' as const, source: 'interne' as const }]
 const ini = (id: string, portefeuille: string | null, surcharge: object = {}) => objets.initiative({ id, titre: `Initiative ${id}`, portefeuille, origine: 'metier', ...surcharge })
 const lot = (initiative: string, n: number, surcharge: object = {}) => ({ id: `${initiative}-L${String(n)}`, titre: `Lot ${String(n)}`, statut: 'a_planifier', ...surcharge })
@@ -113,10 +117,32 @@ describe('lireRoadmapVues sans Budget : par priorité', () => {
     expect(noeuds.map((n) => [n.noeud, n.rang])).toEqual([['INI-012', 0], ['INI-082', 1]])
   })
 
-  it('lots par équipe : deux graphies fusionnées, lots comptés par trimestre', async () => {
+  it('capacitaire par équipe : texte libre reconnu par son libellé, charge et capacité en ETP, niveau servi', async () => {
     const m = monde(); await jeuSimple(m)
-    const e = (await lire(m)).capacitaire.equipes
-    expect(e).toEqual([{ equipe: 'Socle', trimestres: [0, 1, 1, 0, 0, 0, 0, 0] }])
+    const r = await lireRoadmapVues({ ...avec(m), portefeuilles: PARAM_EQ })({})
+    if (!r.ok) throw new Error('lecture attendue')
+    const c = r.valeur.capacitaire
+    const digital = c.groupes.find((g) => g.portefeuille === 'digital')
+    expect(digital?.capacite).toBe(2)
+    const socle = digital?.equipes.find((e) => e.equipe === 'socle')
+    expect(socle).toMatchObject({ libelle: 'Socle', personnes: 2 })
+    expect(socle?.trimestres).toHaveLength(8)
+    expect(socle?.trimestres.some((t) => t.charge > 0)).toBe(true)
+    expect(socle?.trimestres.every((t) => t.capacite === 2)).toBe(true)
+    expect(c.groupes.at(-1)).toMatchObject({ portefeuille: null })
+    expect(c.nonReconnues).toEqual([])
+  })
+
+  it('capacitaire : un texte libre inconnu est « non reconnu » ; une initiative sans équipe va dans « sans équipe »', async () => {
+    const m = monde()
+    await m.poser(
+      ini('INI-020', 'digital', { demarrage: '2027-T1', dureeTrimestres: 2, lots: [lot('INI-020', 1, { equipe: 'Facturation' })] }),
+      ini('INI-021', 'digital', { demarrage: '2027-T2', dureeTrimestres: 1, lots: [lot('INI-021', 1)] }),
+    )
+    const r = await lireRoadmapVues({ ...avec(m), portefeuilles: PARAM_EQ })({})
+    if (!r.ok) throw new Error('lecture attendue')
+    expect(r.valeur.capacitaire.nonReconnues.map((n) => n.texte)).toEqual(['Facturation'])
+    expect(r.valeur.capacitaire.sansEquipe?.some((t) => t.charge > 0)).toBe(true)
   })
 
   it('initiative sans portefeuille : dans sa bande de priorité', async () => {
@@ -224,7 +250,6 @@ describe('lireRoadmapVues avec Budget : un exercice', () => {
     expect((await lire(m, {}, ['budget'])).capacitaire.etp).toBeNull()
     const m2 = monde(); await jeuBudget(m2, { campagnes: [] })
     expect((await lire(m2, {}, ['budget', 'capacite'])).capacitaire.etp).toEqual({ exercice: EXE, campagne: null })
-    expect((await lire(m, {}, ['budget', 'capacite'])).capacitaire.equipes).toEqual([{ equipe: 'Socle', trimestres: [1, 0, 0, 0, 0, 0, 0, 0] }])
   })
 
   it('exercice demandé sans l\'extension Budget : ignoré, aucune trace', async () => {

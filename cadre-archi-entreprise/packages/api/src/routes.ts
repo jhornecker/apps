@@ -1,5 +1,6 @@
 import {
   composerUseCases,
+  EntreeAffecterEquipeInitiative, EntreeCreerEquipe, EntreeModifierEquipe, EntreeRattacherEquipe,
   SENS_DEPENDANCE,
   MAX_EXCLUSIONS,
   FICHIER_TRANSCRIPTION_MAX,
@@ -30,7 +31,7 @@ import { enregistrerRoutesNotation } from './routes-notation.ts'
 import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
-import { SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -75,8 +76,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   // Portefeuilles, origines et lots (L4-E01)
   const nul = <T extends z.ZodType>(x: T) => x.nullable().optional()
   commande(serveur, deps, 'rattacherInitiative', strict({ id: IniId, portefeuille: nul(CodeParametre), origine: nul(CodeParametre), dateSouhaitee: nul(DateSouhaitee) }), sortieObjet, (c, e) => c.rattacherInitiative(e))
-  commande(serveur, deps, 'ajouterLot', strict({ initiative: IniId, titre: z.string().max(200), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)), demarrage: nul(z.string().max(20)), equipe: nul(z.string().max(200)) }), sortieObjet, (c, e) => c.ajouterLot(e))
-  commande(serveur, deps, 'modifierLot', strict({ lot: LotIniId, titre: optionnel(z.string().max(200)), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)), demarrage: nul(z.string().max(20)), equipe: nul(z.string().max(200)) }), sortieObjet, (c, e) => c.modifierLot(e))
+  commande(serveur, deps, 'ajouterLot', strict({ initiative: IniId, titre: z.string().max(200), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)), demarrage: nul(z.string().max(20)), equipe: nul(z.string().max(200)), chargeJh: nul(z.number().int().min(0).max(1_000_000)) }), sortieObjet, (c, e) => c.ajouterLot(e))
+  commande(serveur, deps, 'modifierLot', strict({ lot: LotIniId, titre: optionnel(z.string().max(200)), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)), demarrage: nul(z.string().max(20)), equipe: nul(z.string().max(200)), chargeJh: nul(z.number().int().min(0).max(1_000_000)) }), sortieObjet, (c, e) => c.modifierLot(e))
   commande(serveur, deps, 'changerStatutLot', strict({ lot: LotIniId, vers: StatutLot }), sortieObjet, (c, e) => c.changerStatutLot(e))
   commande(serveur, deps, 'supprimerLot', strict({ lot: LotIniId }), sortieObjet, (c, e) => c.supprimerLot(e))
   commande(serveur, deps, 'creerPortefeuille', strict({ code: CodeParametre, libelle: z.string().max(120), proprietaire: nul(z.string().max(120)), instance: nul(z.string().max(40)), plafondP1: nul(z.number().int().min(0)) }), z.object({ code: CodeParametre, libelle: z.string(), proprietaire: z.string().nullable(), instance: z.string().nullable(), plafondP1: z.number().nullable() }), async (c, e) => {
@@ -87,6 +88,13 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     const r = await c.modifierPortefeuille(e)
     return r.ok ? ok({ code: r.valeur.code, libelle: r.valeur.libelle, proprietaire: r.valeur.proprietaire, instance: r.valeur.instance, plafondP1: r.valeur.plafondP1 }) : r
   })
+  // Référentiel des équipes : déclaration (architecte), affectation à une initiative (architecte, porteur), reprise des anciens textes libres des lots
+  const sortieEquipe = z.object({ code: CodeParametre, libelle: z.string(), portefeuille: z.string().nullable(), personnes: z.number().int(), active: z.boolean() })
+  commande(serveur, deps, 'creerEquipe', EntreeCreerEquipe, sortieEquipe, (c, e) => c.creerEquipe(e))
+  commande(serveur, deps, 'modifierEquipe', EntreeModifierEquipe, sortieEquipe, (c, e) => c.modifierEquipe(e))
+  commande(serveur, deps, 'affecterEquipeInitiative', EntreeAffecterEquipeInitiative, sortieObjet, (c, e) => c.affecterEquipeInitiative(e))
+  commande(serveur, deps, 'rattacherEquipe', EntreeRattacherEquipe, z.object({ lots: z.number().int(), initiatives: z.number().int() }), (c, e) => c.rattacherEquipe(e))
+  lecture(serveur, deps, '/equipes', z.object({}), SortieEquipes, (c) => c.lireEquipes())
   lecture(serveur, deps, '/portefeuilles', z.object({}), SortiePortefeuilles, (c) => c.lirePortefeuilles())
   lecture(serveur, deps, '/objets/:id/alertes', z.object({ id: IniId }), z.object({ alertes: z.array(z.enum(ALERTES_RATTACHEMENT)) }), (c, e) => c.alertesInitiative(e))
   lecture(serveur, deps, '/objets/:id/lots', z.object({ id: IniId }), SortieLotsInitiative, (c, e) => c.lireLotsInitiative(e))

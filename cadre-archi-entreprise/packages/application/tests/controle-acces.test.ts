@@ -24,7 +24,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, lireEquipes, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParDerogation, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
@@ -302,6 +302,23 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     return modifierPortefeuille({ ...(await base(i, j)), portefeuilles: pf, ecrivainPortefeuilles: pf })({ code: 'finance', libelle: 'Finance et achats' })
   },
   lirePortefeuilles: async (i, j) => lirePortefeuilles(await base(i, j))(),
+  lireEquipes: async (i, j) => lireEquipes({ ...(await base(i, j)), portefeuilles: new ParametragePortefeuillesMemoire() })(),
+  creerEquipe: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire()
+    return creerEquipe({ ...(await base(i, j)), portefeuilles: pf, ecrivainEquipes: pf })({ libelle: 'Équipe X', portefeuille: null })
+  },
+  modifierEquipe: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [], origines: [], equipes: [{ code: 'eq_x', libelle: 'Équipe X', portefeuille: null, personnes: 2, active: true }] })
+    return modifierEquipe({ ...(await base(i, j)), portefeuilles: pf, ecrivainEquipes: pf })({ code: 'eq_x', personnes: 3 })
+  },
+  affecterEquipeInitiative: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [], origines: [], equipes: [{ code: 'eq_x', libelle: 'Équipe X', portefeuille: null, personnes: 2, active: true }] })
+    return affecterEquipeInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), portefeuilles: pf })({ initiative: INI, equipe: 'eq_x' })
+  },
+  rattacherEquipe: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [], origines: [], equipes: [{ code: 'eq_x', libelle: 'Équipe X', portefeuille: null, personnes: 2, active: true }] })
+    return rattacherEquipe({ ...(await avec(i, j, objets.initiative({ lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier', equipe: 'Autre' }], compteurLots: 1 }))), portefeuilles: pf })({ texte: 'Autre', equipe: 'eq_x' })
+  },
   alertesInitiative: async (i, j) => alertesInitiative(await base(i, j))({ id: INI }),
   lireAgenda: async (i, j) => lireAgenda(await base(i, j))(),
   lireEcheancesInstances: async (i, j) => lireEcheancesInstances(await base(i, j))(),

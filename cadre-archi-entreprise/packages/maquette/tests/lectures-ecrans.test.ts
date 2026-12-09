@@ -109,7 +109,7 @@ describe('écran Roadmap : le jeu fictif montre de quoi remplir chaque vue, jou�
     bandes: { genre: string; code: string | null; lignes: Ligne[] }[]
     aDater: { initiative: string; dateSouhaitee: string | null }[]
     metro: { liens: { etat: string; niveau: string | null }[] }
-    capacitaire: { equipes: { equipe: string | null; trimestres: number[] }[] }
+    capacitaire: { groupes: { portefeuille: string | null; capacite: number; equipes: { equipe: string; libelle: string; trimestres: { charge: number; capacite: number | null; pourcentage: number | null; niveau: string | null }[] }[] }[]; nonReconnues: { texte: string }[] }
   }
   it('les quatre portefeuilles, plusieurs années, des lots datés, enchaînés et avant démarrage, des dépendances tenues ou non, des initiatives à dater', async () => {
     const s = creerFauxServeur()
@@ -127,7 +127,7 @@ describe('écran Roadmap : le jeu fictif montre de quoi remplir chaque vue, jou�
     expect(new Set(v.metro.liens.map((l) => l.etat)).size).toBeGreaterThanOrEqual(2)
     expect(v.aDater.length).toBeGreaterThanOrEqual(3)
     expect(v.aDater.some((a) => a.dateSouhaitee !== null)).toBe(true)
-    expect(v.capacitaire.equipes.length).toBeGreaterThanOrEqual(4)
+    expect(v.capacitaire.groupes.flatMap((g) => g.equipes).length).toBeGreaterThanOrEqual(7)
     expect(v.fenetre.annees).toContain(2028)
     // Une autre année déplace la fenêtre : des initiatives sortent, d'autres entrent.
     const plus = (await s.fetcher('/api/roadmap/vues?annee=2028')) as Vue
@@ -138,5 +138,40 @@ describe('écran Roadmap : le jeu fictif montre de quoi remplir chaque vue, jou�
   it('une année hors bornes est refusée par la validation du vrai serveur', async () => {
     const s = creerFauxServeur()
     await expect(s.fetcher('/api/roadmap/vues?annee=1999')).rejects.toMatchObject({ statusCode: 400 })
+  })
+})
+
+describe('écrans Équipes : le jeu fictif montre le registre, des équipes chargées et un ancien texte à rattacher, joué par les vraies commandes', () => {
+  type Groupe = { portefeuille: string | null; capacite: number; equipes: { code: string; personnes: number }[] }
+  type Equipes = { groupes: Groupe[]; nonReconnues: { texte: string; lots: number }[]; droits: { declarer: boolean; rattacher: boolean } }
+  type Capa = { capacitaire: { groupes: { portefeuille: string | null; equipes: { equipe: string; trimestres: { niveau: string | null }[] }[] }[] } }
+
+  it('une à trois équipes par portefeuille, deux transverses, la capacité d\'un portefeuille est la somme de ses équipes', async () => {
+    const s = creerFauxServeur()
+    const e = (await s.fetcher('/api/equipes')) as Equipes
+    for (const g of e.groupes.filter((x) => x.portefeuille !== null)) {
+      expect(g.equipes.length, String(g.portefeuille)).toBeGreaterThanOrEqual(1)
+      expect(g.equipes.length).toBeLessThanOrEqual(3)
+      expect(g.capacite).toBe(g.equipes.reduce((somme, x) => somme + x.personnes, 0))
+    }
+    expect(e.groupes.find((g) => g.portefeuille === null)?.equipes.map((x) => x.code).sort()).toEqual(['architecture', 'securite'])
+    expect(e.droits).toEqual({ declarer: true, rattacher: true })
+  })
+
+  it('un ancien texte libre non reconnu attend son rattachement ; « Équipe Portail » des seeds est reconnue', async () => {
+    const s = creerFauxServeur()
+    const e = (await s.fetcher('/api/equipes')) as Equipes
+    expect(e.nonReconnues.map((n) => n.texte)).toEqual(['Facturation'])
+    await s.fetcher('/api/commandes/rattacherEquipe', { method: 'POST', body: { texte: 'Facturation', equipe: 'comptabilite' } })
+    expect(((await s.fetcher('/api/equipes')) as Equipes).nonReconnues).toEqual([])
+  })
+
+  it('la Roadmap montre des équipes en orange et en rouge sur un trimestre', async () => {
+    const s = creerFauxServeur()
+    const v = (await s.fetcher('/api/roadmap/vues')) as Capa
+    const niveaux = v.capacitaire.groupes.flatMap((g) => g.equipes.map((x) => [x.equipe, x.trimestres.map((t) => t.niveau)] as const))
+    expect(niveaux.find(([code]) => code === 'data')?.[1]).toContain('orange')
+    expect(niveaux.find(([code]) => code === 'architecture')?.[1]).toContain('rouge')
+    expect(niveaux.find(([code]) => code === 'securite')?.[1]).toContain('orange')
   })
 })

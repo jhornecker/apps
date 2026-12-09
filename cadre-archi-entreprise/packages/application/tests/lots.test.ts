@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { IniId, LotIniId } from '@cadre/domaine'
 import { ajouterLot, changerStatutLot, listerLots, modifierLot, supprimerLot } from '../src/index.ts'
-import { monde, objets } from './outils.ts'
+import { avecEquipes, monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
 const L = (n: number) => `INI-001-L${n}` as LotIniId
@@ -177,21 +177,25 @@ describe('ListerLots et index', () => {
 })
 
 describe('Lots datés et équipe (UX-E12-F02)', () => {
-  it('date un lot et nomme son équipe ; équipe blanche : nulle', async () => {
+  it('date un lot et nomme son équipe déclarée ; équipe nulle : celle de l\'initiative', async () => {
     const m = monde()
+    const deps = avecEquipes(m, [{ code: 'equipe_a', libelle: 'Équipe A', portefeuille: 'digital', personnes: 4 }])
     await m.poser(objets.initiative({ lots: [lot(1)], compteurLots: 1 }))
-    const a = await modifierLot(m.deps)({ lot: L(1), demarrage: '2027-T2', equipe: '  Équipe A ' })
-    expect(a.ok && a.valeur.lots[0]).toMatchObject({ demarrage: '2027-T2', equipe: 'Équipe A' })
-    const b = await modifierLot(m.deps)({ lot: L(1), equipe: '   ' })
+    const a = await modifierLot(deps)({ lot: L(1), demarrage: '2027-T2', equipe: 'equipe_a' })
+    expect(a.ok && a.valeur.lots[0]).toMatchObject({ demarrage: '2027-T2', equipe: 'equipe_a' })
+    const b = await modifierLot(deps)({ lot: L(1), equipe: null })
     expect(b.ok && b.valeur.lots[0]?.equipe).toBeNull()
-    const c = await modifierLot(m.deps)({ lot: L(1), demarrage: null })
+    const c = await modifierLot(deps)({ lot: L(1), demarrage: null })
     expect(c.ok && c.valeur.lots[0]?.demarrage).toBeNull()
   })
-  it('équipe de 61 caractères ou trimestre invalide : refusés', async () => {
+  it('équipe inconnue ou désactivée : refusée (equipe_inconnue) ; trimestre invalide : refusé', async () => {
     const m = monde()
+    const deps = avecEquipes(m, [{ code: 'ancienne', libelle: 'Ancienne', active: false }])
     await m.poser(objets.initiative({ lots: [lot(1)], compteurLots: 1 }))
-    expect(await modifierLot(m.deps)({ lot: L(1), equipe: 'x'.repeat(61) })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
-    expect(await modifierLot(m.deps)({ lot: L(1), demarrage: '2027-T5' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await modifierLot(deps)({ lot: L(1), equipe: 'inconnue' })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'equipe_inconnue' } })
+    expect(await modifierLot(deps)({ lot: L(1), equipe: 'ancienne' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await ajouterLot(deps)({ initiative: INI, titre: 'x', equipe: 'inconnue' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await modifierLot(deps)({ lot: L(1), demarrage: '2027-T5' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
   it('un lot daté avant le démarrage de l\'initiative est enregistré (alerte non bloquante)', async () => {
     const m = monde()
