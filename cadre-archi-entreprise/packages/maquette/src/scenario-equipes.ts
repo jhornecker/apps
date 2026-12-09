@@ -4,8 +4,8 @@ import type { ReperesRoadmap } from './scenario-roadmap.ts'
 
 /**
  * Ce que les seeds ne portent pas et que les écrans Équipes montrent : le registre des équipes (une à trois par portefeuille avec leurs effectifs, plus deux
- * transverses, Sécurité et Architecture), des initiatives affectées, des lots qui remplacent l'équipe de leur initiative, une charge estimée qui met une équipe en
- * orange (plus de 85 %) et une autre en rouge (plus de 100 %) sur un trimestre. Les anciens textes libres des seeds restent tels quels : « Équipe Portail » et
+ * transverses, Sécurité et Architecture), des initiatives affectées, des lots qui remplacent l'équipe de leur initiative, une charge estimée qui met des équipes en
+ * orange (sous 50 % : sous-occupation) et une autre en rouge (plus de 100 % : surcharge) dans la fenêtre 2026-2027. Les anciens textes libres des seeds restent tels quels : « Équipe Portail » et
  * « équipe portail » (INI-001) sont reconnus par leur libellé, « Facturation » (INI-004) reste « non reconnu » et attend son rattachement.
  * Rejoué à l'initialisation par les vraies commandes du back (mêmes validations), jamais écrit à la main dans les données.
  */
@@ -52,8 +52,8 @@ export const jouerScenarioEquipes = async (routeur: Routeur, horloge: HorlogeMaq
   await lot(r.zone, { equipe: 'securite' })
   await lot(r.bascule, { equipe: 'socle' })
 
-  // Des jours estimés : l'équipe Data passe en orange sur 2027-T1 et 2027-T2 (90 %), Architecture en rouge sur 2026-T4 (110 %), la Sécurité en orange sur 2027-T1
-  // et 2027-T2 (90 %) puis en rouge sur 2028-T1 et 2028-T2 (150 %, hors fenêtre par défaut)
+  // Des jours estimés : Data et Sécurité restent neutres à 90 % (2027-T1 et 2027-T2), Architecture passe en rouge sur 2026-T4 (110 %), la Sécurité en rouge sur
+  // 2028-T1 et 2028-T2 (150 %, hors fenêtre par défaut) ; les équipes à 1 ETP de charge sur 3 à 5 personnes (Portail, Plateforme, Comptabilité) sont en orange
   await lot(r.cadrage, { chargeJh: 110 })
   await lot(r.catalogue, { chargeJh: 90 })
   await lot(r.indicateurs, { chargeJh: 270 })

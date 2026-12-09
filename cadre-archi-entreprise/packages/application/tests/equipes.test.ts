@@ -73,17 +73,17 @@ describe('rattacherEquipe', () => {
 })
 
 describe('Roadmap capacitaire : charge et niveaux', () => {
-  it('jours estimés ÷ 50 par ETP-trimestre ; au-delà de la capacité : rouge', async () => {
+  it('jours estimés ÷ 50 par ETP-trimestre ; sous 50 % : orange, au-delà de la capacité : rouge', async () => {
     const m = monde()
     await m.poser(
-      objets.initiative({ id: 'INI-001', portefeuille: 'digital', demarrage: '2027-T1', dureeTrimestres: 1, equipe: 'portail', lots: [lot(1, { demarrage: '2027-T1', dureeTrimestres: 1, chargeJh: 40 })], compteurLots: 1 }),
+      objets.initiative({ id: 'INI-001', portefeuille: 'digital', demarrage: '2027-T1', dureeTrimestres: 1, equipe: 'portail', lots: [lot(1, { demarrage: '2027-T1', dureeTrimestres: 1, chargeJh: 120 })], compteurLots: 1 }),
       objets.initiative({ id: 'INI-002', portefeuille: 'digital', demarrage: '2027-T2', dureeTrimestres: 1, equipe: 'portail', lots: [{ ...lot(1, { demarrage: '2027-T2', dureeTrimestres: 1, chargeJh: 300 }), id: 'INI-002-L1' }], compteurLots: 1 }),
     )
     const deps = { ...avecEquipes(m, [{ code: 'portail', libelle: 'Portail', portefeuille: 'digital', personnes: 4 }]), extensions: ['architecture', 'capacite'] as never }
     const r = await lireRoadmapVues(deps)({})
     if (!r.ok) throw new Error(JSON.stringify(r.erreur))
     const ligne = r.valeur.capacitaire.groupes.find((g) => g.portefeuille === 'digital')?.equipes.find((e) => e.equipe === 'portail')
-    expect(ligne?.trimestres[0]).toMatchObject({ charge: 0.8, capacite: 4, niveau: 'normal' })
+    expect(ligne?.trimestres[0]).toMatchObject({ charge: 2.4, capacite: 4, niveau: 'normal' })
     expect(ligne?.trimestres[1]).toMatchObject({ charge: 6, capacite: 4, niveau: 'rouge' })
   })
 })

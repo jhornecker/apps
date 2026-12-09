@@ -5,8 +5,8 @@ import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import type { CapacitaireApi, CelluleChargeApi } from '~/utils/roadmap'
 
 /**
- * Charge par équipe et par trimestre (Roadmap, vue Capacitaire) : « charge / capacité » en ETP et taux, coloré par le niveau que le serveur rend (orange au-delà
- * de 85 %, rouge au-delà de 100 %) ; le niveau est aussi dit en texte, jamais par la seule couleur. Une rangée d'en-tête par portefeuille (sa capacité est la
+ * Charge par équipe et par trimestre (Roadmap, vue Capacitaire) : « charge / capacité » en ETP et taux, coloré par le niveau que le serveur rend (orange sous 50 %, équipe
+ * sous-occupée ; rouge au-delà de 100 %, surcharge) ; le niveau est aussi dit en texte, jamais par la seule couleur. Une rangée d'en-tête par portefeuille (sa capacité est la
  * somme de ses équipes) puis ses équipes, les transverses, « sans équipe » et les anciens textes non reconnus. Rien n'est calculé ici.
  */
 const props = defineProps<{ capacitaire: Pick<CapacitaireApi, 'groupes' | 'sansEquipe' | 'nonReconnues'>; trimestres: readonly string[]; libelleTrimestre: (t: string) => string }>()

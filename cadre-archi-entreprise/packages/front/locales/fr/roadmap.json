@@ -88,7 +88,13 @@
     "etp_aide": "repris de l'étape Planifier de la campagne, sans recalcul",
     "equipe": "Équipe",
     "equipes_titre": "Charge par équipe",
-    "equipes_aide": "Charge sur capacité, en ETP, par trimestre ; le taux est calculé par le serveur : orange au-delà de 85 %, rouge au-delà de 100 %.",
+    "notice_bouton": "Comment lire ce tableau",
+    "notice": {
+      "case": "Chaque case : charge du trimestre en ETP / capacité de l'équipe (nombre de personnes). Le pourcentage est le taux d'occupation.",
+      "portefeuille": "La ligne d'un portefeuille additionne ses équipes.",
+      "orange": "Orange : équipe sous-occupée (moins de 50 %).",
+      "rouge": "Rouge : surcharge (plus de 100 %)."
+    },
     "portefeuille_capacite": "{libelle} : capacité {capacite} ETP",
     "transverses": "Équipes transverses",
     "sans_portefeuille": "Sans portefeuille",
@@ -101,7 +107,7 @@
     "zero": "·",
     "niveau": {
       "normal": "charge normale",
-      "orange": "charge élevée",
+      "orange": "sous-occupation",
       "rouge": "surcharge"
     },
     "equipes_desactivee": "{libelle} (désactivée)",

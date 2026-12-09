@@ -4,6 +4,7 @@ import EquipeInitiative from '~/components/fiches/EquipeInitiative.vue'
 import FenetreEquipe from '~/components/parametrage/FenetreEquipe.vue'
 import OngletEquipes from '~/components/parametrage/OngletEquipes.vue'
 import ChargeEquipes from '~/components/roadmap/ChargeEquipes.vue'
+import RoadmapCapacitaire from '~/components/roadmap/RoadmapCapacitaire.vue'
 import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
@@ -155,7 +156,7 @@ describe('charge par équipe (Roadmap › Capacitaire)', () => {
   const trimestres = ['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4']
   const capacitaire = {
     groupes: [
-      { portefeuille: 'data', libelle: 'Data', capacite: 3, trimestres: huit(cel(2.7, 3, 90, 'orange')), equipes: [{ equipe: 'data', libelle: 'Équipe Data', portefeuille: 'data', personnes: 3, active: true, trimestres: [cel(2.7, 3, 90, 'orange'), cel(3.5, 3, 117, 'rouge'), ...Array.from({ length: 6 }, () => cel(0, 3, 0, null))] }] },
+      { portefeuille: 'data', libelle: 'Data', capacite: 3, trimestres: huit(cel(1.2, 3, 40, 'orange')), equipes: [{ equipe: 'data', libelle: 'Équipe Data', portefeuille: 'data', personnes: 3, active: true, trimestres: [cel(1.2, 3, 40, 'orange'), cel(3.5, 3, 117, 'rouge'), ...Array.from({ length: 6 }, () => cel(0, 3, 0, null))] }] },
       { portefeuille: null, libelle: null, capacite: 1, trimestres: huit(cel(0, 1, 0, null)), equipes: [{ equipe: 'securite', libelle: 'Sécurité', portefeuille: null, personnes: 1, active: true, trimestres: huit(cel(0.5, 1, 50, 'normal')) }] },
     ],
     sansEquipe: huit(cel(1, null, null, null)),
@@ -167,10 +168,10 @@ describe('charge par équipe (Roadmap › Capacitaire)', () => {
     const w = monter()
     const ligne = w.findAll('tbody tr').find((tr) => tr.text().includes('Équipe Data'))
     const cellules = ligne?.findAll('.cellule') ?? []
-    expect(cellules[0]?.text()).toContain('2,7 / 3')
-    expect(cellules[0]?.text()).toContain('90 %')
+    expect(cellules[0]?.text()).toContain('1,2 / 3')
+    expect(cellules[0]?.text()).toContain('40 %')
     expect(cellules[0]?.attributes('data-niveau')).toBe('orange')
-    expect(cellules[0]?.text()).toContain('charge élevée')
+    expect(cellules[0]?.text()).toContain('sous-occupation')
     expect(cellules[1]?.attributes('data-niveau')).toBe('rouge')
     expect(cellules[1]?.text()).toContain('surcharge')
     expect(cellules[2]?.text()).toBe('·')
@@ -183,6 +184,20 @@ describe('charge par équipe (Roadmap › Capacitaire)', () => {
     expect(t).toContain('Équipes transverses')
     expect(t).toContain('Sans équipe')
     expect(t).toContain('Équipe non reconnue : Facturation')
+  })
+  it('une notice discrète (bouton « i » et infobulle) explique la case, le taux et les couleurs ; plus de phrase longue sous le titre', async () => {
+    const w = mount(RoadmapCapacitaire, { props: { capacitaire: { etp: null, ...capacitaire }, trimestres, libellePortefeuille: (c: string) => c, libelleTrimestre: (q: string) => q }, global: { plugins: [i18n] } })
+    const bouton = w.get('[data-testid="notice-charge"]')
+    expect(bouton.element.tagName).toBe('BUTTON')
+    expect(w.find('[role="tooltip"]').exists()).toBe(false)
+    await bouton.trigger('focusin')
+    const bulle = w.get('[role="tooltip"]').text()
+    expect(bulle).toContain('charge du trimestre en ETP / capacité de l\'équipe')
+    expect(bulle).toContain('Orange : équipe sous-occupée (moins de 50 %)')
+    expect(bulle).toContain('Rouge : surcharge (plus de 100 %)')
+    await bouton.trigger('keydown.esc')
+    expect(w.find('[role="tooltip"]').exists()).toBe(false)
+    expect(w.find('.aide').exists()).toBe(false)
   })
   it('sans équipe déclarée ni charge : message d\'état vide', () => {
     const w = monter({ groupes: [{ portefeuille: 'data', libelle: 'Data', capacite: 0, trimestres: huit(cel(0, 0, null, null)), equipes: [] }], sansEquipe: null, nonReconnues: [] })

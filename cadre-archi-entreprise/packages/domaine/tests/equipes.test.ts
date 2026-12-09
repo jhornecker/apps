@@ -61,11 +61,12 @@ describe('chargeDesEquipes', () => {
 })
 
 describe('seuils', () => {
-  it('orange au-delà de 85 %, rouge au-delà de 100 %', () => {
+  it('orange sous 50 % (sous-occupation), rouge au-delà de 100 % (surcharge), neutre entre les deux', () => {
     expect(niveauDeCharge(0, 4)).toBeNull()
-    expect(niveauDeCharge(3.4, 4)).toBe('normal')
-    expect(niveauDeCharge(3.5, 4)).toBe('orange')
-    expect(niveauDeCharge(4, 4)).toBe('orange')
+    expect(niveauDeCharge(1.9, 4)).toBe('orange')
+    expect(niveauDeCharge(2, 4)).toBe('normal')
+    expect(niveauDeCharge(3.5, 4)).toBe('normal')
+    expect(niveauDeCharge(4, 4)).toBe('normal')
     expect(niveauDeCharge(4.1, 4)).toBe('rouge')
     expect(niveauDeCharge(1, 0)).toBe('rouge')
     expect(tauxDeCharge(3, 4)).toBe(75)

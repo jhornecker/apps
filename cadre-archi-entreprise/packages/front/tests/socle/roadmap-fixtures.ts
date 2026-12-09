@@ -388,7 +388,7 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
             "charge": 1,
             "capacite": 1,
             "pourcentage": 100,
-            "niveau": "orange"
+            "niveau": "normal"
           },
           {
             "charge": 0,
@@ -445,7 +445,7 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
                 "charge": 1,
                 "capacite": 1,
                 "pourcentage": 100,
-                "niveau": "orange"
+                "niveau": "normal"
               },
               {
                 "charge": 0,
@@ -1164,7 +1164,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
             "charge": 1,
             "capacite": 1,
             "pourcentage": 100,
-            "niveau": "orange"
+            "niveau": "normal"
           },
           {
             "charge": 0,
@@ -1221,7 +1221,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
                 "charge": 1,
                 "capacite": 1,
                 "pourcentage": 100,
-                "niveau": "orange"
+                "niveau": "normal"
               },
               {
                 "charge": 0,
@@ -1930,7 +1930,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
             "charge": 1,
             "capacite": 1,
             "pourcentage": 100,
-            "niveau": "orange"
+            "niveau": "normal"
           },
           {
             "charge": 0,
@@ -1987,7 +1987,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
                 "charge": 1,
                 "capacite": 1,
                 "pourcentage": 100,
-                "niveau": "orange"
+                "niveau": "normal"
               },
               {
                 "charge": 0,
@@ -2636,7 +2636,7 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
             "charge": 1,
             "capacite": 1,
             "pourcentage": 100,
-            "niveau": "orange"
+            "niveau": "normal"
           },
           {
             "charge": 0,
@@ -2693,7 +2693,7 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
                 "charge": 1,
                 "capacite": 1,
                 "pourcentage": 100,
-                "niveau": "orange"
+                "niveau": "normal"
               },
               {
                 "charge": 0,

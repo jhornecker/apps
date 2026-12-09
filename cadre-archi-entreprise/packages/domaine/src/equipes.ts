@@ -31,9 +31,9 @@ export type Equipe = z.infer<typeof Equipe>
 export const JOURS_PRODUCTIFS_TRIMESTRE = 50
 /** Un lot sans estimation occupe, faute de mieux, une personne à plein temps (1 ETP) pendant sa durée. */
 export const ETP_LOT_SANS_ESTIMATION = 1
-/** Seuils de charge, en part de la capacité : orange au-delà de 85 %, rouge au-delà de 100 % (spec Roadmap, RG-RMP). */
-export const SEUIL_CHARGE_ORANGE = 0.85
-export const SEUIL_CHARGE_ROUGE = 1
+/** Seuils du taux d'occupation, en part de la capacité : orange sous 50 % (équipe sous-occupée), rouge au-delà de 100 % (surcharge) ; entre les deux, neutre. */
+export const SEUIL_SOUS_OCCUPATION = 0.5
+export const SEUIL_SURCHARGE = 1
 
 /** Capacité d'un portefeuille : la somme des personnes de ses équipes actives (jamais saisie à part). */
 export const capaciteEquipesPortefeuille = (equipes: readonly Pick<Equipe, 'portefeuille' | 'personnes' | 'active'>[], portefeuille: string | null): number =>
@@ -177,15 +177,15 @@ export const NIVEAUX_CHARGE = ['normal', 'orange', 'rouge'] as const
 export type NiveauCharge = (typeof NIVEAUX_CHARGE)[number]
 
 /**
- * Niveau d'une charge face à une capacité (ETP) : `rouge` au-delà de 100 %, `orange` au-delà de 85 %, sinon `normal` ; `null` sans charge.
- * Une charge sur une capacité nulle est rouge (rien ne la porte).
+ * Niveau d'une charge face à une capacité (ETP) : `rouge` au-delà de 100 % (surcharge), `orange` sous 50 % (sous-occupation), sinon `normal` ; `null` sans
+ * charge (une case sans charge reste neutre). Une charge sur une capacité nulle est rouge (rien ne la porte).
  */
 export const niveauDeCharge = (charge: number, capacite: number): NiveauCharge | null => {
   if (charge <= 0) return null
   if (capacite <= 0) return 'rouge'
   const taux = charge / capacite
-  if (taux > SEUIL_CHARGE_ROUGE) return 'rouge'
-  return taux > SEUIL_CHARGE_ORANGE ? 'orange' : 'normal'
+  if (taux > SEUIL_SURCHARGE) return 'rouge'
+  return taux < SEUIL_SOUS_OCCUPATION ? 'orange' : 'normal'
 }
 
 /** Taux de charge en pour cent entier ; `null` si la capacité est nulle. */

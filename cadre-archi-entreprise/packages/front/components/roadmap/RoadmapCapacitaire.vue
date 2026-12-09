@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import CampagneCapacitaire from '~/components/budget/roadmap/CampagneCapacitaire.vue'
 import ChargeEquipes from '~/components/roadmap/ChargeEquipes.vue'
+import Infobulle from '~/components/socle/Infobulle.vue'
 import Carte from '~/components/socle/Carte.vue'
 import type { LectureRoadmapApi } from '~/utils/roadmap'
 
@@ -12,6 +13,8 @@ import type { LectureRoadmapApi } from '~/utils/roadmap'
  */
 defineProps<{ capacitaire: LectureRoadmapApi['capacitaire']; trimestres: readonly string[]; libellePortefeuille: (code: string) => string; libelleTrimestre: (t: string) => string }>()
 const { t } = useI18n()
+const lettreInfo = 'i'
+const notice = (): string[] => [t('roadmap.capacitaire.notice.case'), t('roadmap.capacitaire.notice.portefeuille'), t('roadmap.capacitaire.notice.orange'), t('roadmap.capacitaire.notice.rouge')]
 </script>
 
 <template>
@@ -31,10 +34,25 @@ const { t } = useI18n()
         lecture-seule
       />
     </Carte>
-    <Carte :titre="t('roadmap.capacitaire.equipes_titre')">
-      <p class="aide">
-        {{ t('roadmap.capacitaire.equipes_aide') }}
-      </p>
+    <Carte>
+      <div class="entete">
+        <h2 class="titre">
+          {{ t('roadmap.capacitaire.equipes_titre') }}
+        </h2>
+        <Infobulle
+          :liste="notice()"
+          :focalisable="false"
+        >
+          <button
+            type="button"
+            class="info"
+            :aria-label="`${t('roadmap.capacitaire.notice_bouton')} : ${notice().join(' ')}`"
+            data-testid="notice-charge"
+          >
+            <span aria-hidden="true">{{ lettreInfo }}</span>
+          </button>
+        </Infobulle>
+      </div>
       <ChargeEquipes
         :capacitaire="capacitaire"
         :trimestres="trimestres"
@@ -46,5 +64,13 @@ const { t } = useI18n()
 
 <style scoped>
 .capacitaire { display: grid; gap: 1rem; min-width: 0; }
+.entete { position: relative; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+/* La bulle s'aligne sur l'en-tête (et non sur le bouton) : elle ne dépasse jamais de la carte, même sur un écran étroit. */
+.entete :deep(.infobulle) { position: static; }
+.entete :deep(.bulle) { max-width: min(22rem, 100%); }
+.titre { margin: 0; font-size: 1.0625rem; }
+.info { display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; padding: 0; border: 1px solid var(--bordure-forte); border-radius: 50%; background: var(--surface); color: var(--texte-secondaire); font: italic 700 0.75rem/1 serif; cursor: help; }
+.info:hover, .info:focus-visible { color: var(--texte); border-color: var(--texte-secondaire); }
+.info:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .aide { margin: 0 0 0.6rem; color: var(--texte-secondaire); font-size: 0.82rem; }
 </style>

@@ -63,7 +63,7 @@ export const LienMetro = z.object({
 export type LienMetro = z.infer<typeof LienMetro>
 
 /**
- * Un trimestre d'une équipe : charge et capacité en ETP, taux en pour cent entier et niveau (orange au-delà de 85 %, rouge au-delà de 100 %) calculés
+ * Un trimestre d'une équipe : charge et capacité en ETP, taux en pour cent entier et niveau (orange sous 50 % : sous-occupation, rouge au-delà de 100 % : surcharge) calculés
  * ici. Sans capacité (lignes « sans équipe » et « non reconnue »), `capacite`, `pourcentage` et `niveau` sont nuls.
  */
 export const CelluleCharge = z.object({ charge: z.number().min(0), capacite: z.number().min(0).nullable(), pourcentage: z.number().int().nullable(), niveau: z.enum(NIVEAUX_CHARGE).nullable() })

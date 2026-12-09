@@ -166,12 +166,13 @@ describe('écrans Équipes : le jeu fictif montre le registre, des équipes char
     expect(((await s.fetcher('/api/equipes')) as Equipes).nonReconnues).toEqual([])
   })
 
-  it('la Roadmap montre des équipes en orange et en rouge sur un trimestre', async () => {
+  it('la Roadmap montre une équipe sous-occupée (orange) et une équipe en surcharge (rouge) dans la fenêtre par défaut', async () => {
     const s = creerFauxServeur()
     const v = (await s.fetcher('/api/roadmap/vues')) as Capa
     const niveaux = v.capacitaire.groupes.flatMap((g) => g.equipes.map((x) => [x.equipe, x.trimestres.map((t) => t.niveau)] as const))
-    expect(niveaux.find(([code]) => code === 'data')?.[1]).toContain('orange')
-    expect(niveaux.find(([code]) => code === 'architecture')?.[1]).toContain('rouge')
-    expect(niveaux.find(([code]) => code === 'securite')?.[1]).toContain('orange')
+    expect(niveaux.find(([code]) => code === 'plateforme')?.[1]).toContain('orange') // sous-occupée : 25 %
+    expect(niveaux.find(([code]) => code === 'data')?.[1]).toContain('normal') // 90 % : neutre, plus d'orange
+    expect(niveaux.find(([code]) => code === 'data')?.[1]).not.toContain('rouge')
+    expect(niveaux.find(([code]) => code === 'architecture')?.[1]).toContain('rouge') // surcharge : 110 %
   })
 })
