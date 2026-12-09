@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ajouterJours } from './licence.ts'
 import { compareDatesIso, type DateIso } from './temps.ts'
 import type { Decision, TypeDecision } from './objets/decision.ts'
 import type { Instance, TypeInstance } from './objets/instance.ts'
@@ -71,6 +72,20 @@ export const agendaInstance = <T extends SeanceAgenda>(seances: readonly T[], fi
   seances
     .filter((s) => s.typeInstance === filtre.typeInstance && (filtre.portefeuille == null || s.portefeuille === null || s.portefeuille === filtre.portefeuille))
     .toSorted((a, b) => compareDatesIso(a.date, b.date) || Number(a.id > b.id) - Number(a.id < b.id))
+
+/** Horizon des échéances d'instances affichées à côté du calendrier : les 30 jours qui suivent aujourd'hui (jours calendaires). */
+export const HORIZON_ECHEANCES_JOURS = 30
+
+/**
+ * Échéances des instances : les séances encore à tenir (planifiée ou ordre du jour validé), datées d'aujourd'hui jusqu'à `horizonJours` jours plus tard
+ * (bornes comprises), dans l'ordre chronologique puis par ID.
+ */
+export const echeancesInstances = <T extends SeanceAgenda>(seances: readonly T[], aujourdhui: DateIso, horizonJours: number = HORIZON_ECHEANCES_JOURS): readonly T[] => {
+  const limite = ajouterJours(aujourdhui, horizonJours)
+  return seances
+    .filter((s) => (s.statut === 'planifiee' || s.statut === 'ordre_du_jour_valide') && compareDatesIso(s.date, aujourdhui) >= 0 && compareDatesIso(s.date, limite) <= 0)
+    .toSorted((a, b) => compareDatesIso(a.date, b.date) || Number(a.id > b.id) - Number(a.id < b.id))
+}
 
 /**
  * Prochaine séance d'une décision soumise : la première séance **planifiée** (l'ordre du jour n'est pas encore validé), datée

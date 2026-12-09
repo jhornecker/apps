@@ -13,6 +13,11 @@ export const datetimeFormats = {
     heure: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' },
     /** Jour et mois seuls (nom d'un snapshot automatique : « avant restauration du 06/01 »). */
     jourMois: { day: '2-digit', month: '2-digit' },
+    /** Calendrier des instances : « lundi 30 novembre », « lun. », « 30 », « 30 novembre ». */
+    jourSemaine: { weekday: 'long', day: 'numeric', month: 'long' },
+    jourSemaineCourt: { weekday: 'short' },
+    jourNumero: { day: 'numeric' },
+    jourMoisLong: { day: 'numeric', month: 'long' },
     /** Jour, mois et heure sans l'année (historique de la campagne : « 10/01 09:12 »). */
     jourHeure: { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' },
   },

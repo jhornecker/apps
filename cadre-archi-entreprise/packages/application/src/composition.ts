@@ -48,7 +48,7 @@ import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, ouvrirCampagne,
 import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsualiserActe } from './requetes/snapshots.ts'
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
-import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
+import { lireAgenda, lireAlertesDecision, lireEcheancesInstances } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
 import { demanderAvisArchitecture, marquerInitiativeLivree, planifierPorte, proposerComplexite, proposerPorte, renseignerAttendu, validerComplexite } from './commandes/validation.ts'
@@ -347,6 +347,7 @@ const composerBase = (deps: DepsApplication) => {
     // Décisions et instances (L4-E07)
     lireAlertesDecision: lireAlertesDecision(deps),
     lireAgenda: lireAgenda(deps),
+    lireEcheancesInstances: lireEcheancesInstances(deps),
     lireExtensions: lireExtensions(deps),
     // ADR
     redigerBrouillonDecision: redigerBrouillonDecision(deps),

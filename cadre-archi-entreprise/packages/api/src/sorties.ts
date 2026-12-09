@@ -126,6 +126,16 @@ export const SortieAgenda = z.array(z.object({
   prochaine: InstanceId.nullable(),
 }))
 
+export const SortieEcheancesInstances = z.object({
+  aujourdhui: DateIso,
+  jusquau: DateIso,
+  horizonJours: z.number().int(),
+  seances: z.array(z.object({
+    id: InstanceId, titre: z.string(), date: DateIso, statut: z.string(), dureeMin: z.number().int(), typeInstance: TypeInstance, portefeuille: CodeParametre.nullable(),
+    decisions: z.array(z.object({ id: DecisionId, titre: z.string(), statut: z.string() })),
+  })),
+})
+
 export const SortieLots = z.array(z.object({ id: LotIniId, parent: IniId, titre: z.string(), statut: StatutLot }))
 
 const PeriodeSortie = z.object({ debut: Trimestre, fin: Trimestre })

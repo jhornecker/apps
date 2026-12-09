@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  agendaInstance, alertesDecision, Decision, DecisionId, EXTENSIONS_PAR_DEFAUT, Instance, InstanceId, instanceDeDecision, instanceParDefaut, objetVisible,
+  agendaInstance, ajouterJours, alertesDecision, echeancesInstances, Decision, DecisionId, EXTENSIONS_PAR_DEFAUT, Instance, InstanceId, instanceDeDecision, instanceParDefaut, objetVisible,
   prochaineSeance, seanceConvient, schemaIdDuType, typeDepuisId, TypeDecision, typesDecisionDisponibles, typesInstanceDisponibles,
 } from '../src/index.ts'
 import { ADR, REVUE } from './fixtures/exemples.ts'
@@ -136,5 +136,21 @@ describe('alertes de décision', () => {
   })
   it('portefeuille inconnu : signalé', () => {
     expect(alertesDecision(decision({ portefeuille: 'fantome' }), ctx([]))).toEqual(['portefeuille_inconnu'])
+  })
+})
+
+describe('échéances des instances', () => {
+  it('ajouterJours franchit les fins de mois et d\'année', () => {
+    expect(ajouterJours('2026-11-29', 30)).toBe('2026-12-29')
+    expect(ajouterJours('2026-12-20', 30)).toBe('2027-01-19')
+    expect(ajouterJours('2028-02-28', 1)).toBe('2028-02-29')
+  })
+  it('garde les séances à tenir de la fenêtre [aujourd\'hui, +30 j], triées', () => {
+    const toutes = [
+      seance('INS-05', '2026-12-29'), seance('INS-04', '2026-12-30'), seance('INS-03', '2026-11-28'), seance('INS-02', '2026-11-29', { statut: 'ordre_du_jour_valide' }),
+      seance('INS-01', '2026-12-01', { statut: 'close' }), seance('INS-06', '2026-12-01', { statut: 'tenue' }), seance('INS-07', '2026-12-03'),
+    ]
+    expect(echeancesInstances(toutes, '2026-11-29').map((s) => s.id)).toEqual(['INS-02', 'INS-07', 'INS-05'])
+    expect(echeancesInstances(toutes, '2026-11-29', 7).map((s) => s.id)).toEqual(['INS-02', 'INS-07'])
   })
 })

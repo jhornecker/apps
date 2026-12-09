@@ -15,6 +15,7 @@ import {
 import { ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
+import { SortieAgenda, SortieEcheancesInstances } from '../../api/src/sorties.ts'
 import jeu from '../src/jeu.json'
 import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
 import { creerFauxServeur } from '../src/serveur.ts'
@@ -219,6 +220,23 @@ const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => 
  * et que le scénario des portefeuilles soit identique sur les deux. Seules les routes manuelles (BFF, identité, assistant absent) peuvent dériver :
  * chacune doit être validée contre le vrai serveur ou son contrat.
  */
+describe('lectures de l\'écran Instances sur les deux serveurs', () => {
+  it('l\'agenda et les échéances ont la forme de leur schéma de sortie, et le même refus pour un rôle inconnu des deux', async () => {
+    const faux = fauxServeur()
+    const vrai = await vraiServeur()
+    for (const [chemin, schema] of [['/agenda', SortieAgenda], ['/agenda/echeances', SortieEcheancesInstances]] as const) {
+      for (const [nom, joueur] of [['faux', faux], ['vrai', vrai]] as const) {
+        const r = await joueur('GET', chemin, undefined, 'lecteur')
+        expect(r.statut, `${nom} ${chemin}`).toBe(200)
+        expect(schema.safeParse(r.corps).success, `${nom} ${chemin}`).toBe(true)
+      }
+    }
+    const f = (await faux('GET', '/agenda/echeances')).corps as { horizonJours: number; seances: unknown[] }
+    const v = (await vrai('GET', '/agenda/echeances')).corps as { horizonJours: number; seances: unknown[] }
+    expect(f.horizonJours).toBe(v.horizonJours)
+  })
+})
+
 describe('couverture des routes du faux serveur', () => {
   it('chaque route manuelle est validée contre le vrai serveur ou son contrat', async () => {
     expect(nonCouvertes((await creerFauxServeur().routes()).manuelles)).toEqual([])

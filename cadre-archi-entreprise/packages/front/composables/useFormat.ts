@@ -1,7 +1,7 @@
 import { useI18n } from 'vue-i18n'
 import { dateIsoVersDate, lireEcheance } from '~/utils/dates'
 
-export type FormatDate = 'court' | 'long' | 'mois'
+export type FormatDate = 'court' | 'long' | 'mois' | 'jourSemaine' | 'jourSemaineCourt' | 'jourNumero' | 'jourMoisLong'
 export type FormatNombre = 'entier' | 'decimal' | 'montant' | 'pourcentage'
 
 /** Formatage des dates et nombres par Intl, selon la langue courante. Valeur illisible : rendue telle quelle. */

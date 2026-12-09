@@ -113,4 +113,11 @@
   --cout-valeur-5: #3fc4c4;
   --cout-valeur-6: #b8c2d6;
   --cout-valeur-quick-wins: #16301f;
+  /* Calendrier des instances : jour du jour, jours des mois voisins, fond d'une séance, trait de gauche par type d'instance (≥ 3:1 sur la surface). */
+  --calendrier-aujourdhui: #243556;
+  --calendrier-hors-mois: #161a22;
+  --calendrier-seance-fond: #222a38;
+  --calendrier-comite-portefeuille: #7da2ff;
+  --calendrier-comite-dsi: #b39df0;
+  --calendrier-revue-architecture: #4fc59a;
 }
