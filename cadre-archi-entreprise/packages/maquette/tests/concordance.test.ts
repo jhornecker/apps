@@ -465,6 +465,8 @@ const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPor
  * vérifiée contre le schéma de sortie de `@cadre/application` (tests/adherences.test.ts). À retirer d'ici quand le calcul serveur existera.
  */
 const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
+  'GET /api/enjeux/arbre': 'enjeux en OKR : hiérarchie, résultats clés simulés en maquette (maquette 08), À REMONTER CÔTÉ SERVEUR',
+  'POST /api/enjeux/operationnel': 'ajout d\'un enjeu opérationnel sous un enjeu stratégique simulé (maquette 08), À REMONTER CÔTÉ SERVEUR',
   'GET /api/adherences/ordre': 'ordre de construction : exemple statique, le calcul serveur est à écrire (le contrat OrdreConstruction existe déjà)',
 }
 

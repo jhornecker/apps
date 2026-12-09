@@ -1,0 +1,175 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import { largeurProgression, type ArbreEnjeuxApi, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type OrigineGap, type ResultatCleApi } from '~/utils/enjeux-okr'
+import { lienFiche } from '~/utils/ids'
+
+/**
+ * Arbre des enjeux (maquette 08) : un enjeu stratégique par carte repliable, ses enjeux opérationnels dessous avec leurs résultats clés (valeur
+ * actuelle, cible, progression, mode de mesure). « + » ajoute un enjeu opérationnel, « + gap » ouvre la création d'un gap depuis un résultat clé.
+ * Les boutons n'apparaissent que si `peutAjouter` (le serveur décide des droits, le front ne fait que masquer). Présentation seulement.
+ */
+defineProps<{ arbre: ArbreEnjeuxApi; peutAjouter: boolean }>()
+const emit = defineEmits<{ operationnel: [EnjeuStrategiqueApi]; gap: [OrigineGap] }>()
+const { t } = useI18n()
+const replies = ref<Set<string>>(new Set())
+const basculer = (code: string): void => {
+  const suite = new Set(replies.value)
+  if (!suite.delete(code)) suite.add(code)
+  replies.value = suite
+}
+const ouvert = (code: string): boolean => !replies.value.has(code)
+const ouvrirGap = (s: EnjeuStrategiqueApi, enjeu: EnjeuOperationnelApi, resultat: ResultatCleApi): void => emit('gap', { enjeu, resultat, horizon: enjeu.horizon ?? s.horizon })
+</script>
+
+<template>
+  <div class="arbre">
+    <section
+      v-for="s in arbre.strategiques"
+      :key="s.code"
+      class="strat"
+      :data-strategique="s.code"
+    >
+      <header class="entete">
+        <button
+          type="button"
+          class="chevron"
+          :aria-expanded="ouvert(s.code)"
+          :aria-controls="`ops-${s.code}`"
+          :aria-label="ouvert(s.code) ? t('enjeux.plier', { titre: s.titre }) : t('enjeux.deplier', { titre: s.titre })"
+          @click="basculer(s.code)"
+        >
+          {{ ouvert(s.code) ? '▾' : '▸' }}
+        </button>
+        <span class="code code--strat">{{ s.code }}</span>
+        <h2 class="titre-strat">
+          {{ s.titre }}
+        </h2>
+        <span class="etiquette-strat">{{ t('enjeux.strategique') }}</span>
+        <span class="muted">{{ t('enjeux.porteur', { porteur: s.porteur, horizon: s.horizon }) }}</span>
+        <span class="espace" />
+        <span class="muted">{{ t('enjeux.nb_operationnels', { n: s.operationnels.length }, s.operationnels.length) }}</span>
+        <BoutonPlus
+          v-if="peutAjouter"
+          :libelle="t('enjeux.ajouter_operationnel', { titre: s.titre })"
+          @click="emit('operationnel', s)"
+        />
+      </header>
+      <div
+        v-show="ouvert(s.code)"
+        :id="`ops-${s.code}`"
+      >
+        <div
+          v-for="o in s.operationnels"
+          :key="o.id"
+          class="op"
+          :data-operationnel="o.code"
+        >
+          <div class="op-titre">
+            <NuxtLink
+              :to="lienFiche(o.id)"
+              class="code"
+            >
+              {{ o.code }}
+            </NuxtLink>
+            <span class="intitule">{{ o.titre }}</span>
+          </div>
+          <div class="krs">
+            <div
+              v-for="r in o.resultatsCles"
+              :key="r.libelle"
+              class="kr"
+            >
+              <div class="kr-ligne">
+                <span class="kr-libelle">{{ r.libelle }}</span>
+                <span class="kr-droite">
+                  <span
+                    class="mode"
+                    :class="`mode--${r.mode}`"
+                  >{{ t(`enjeux.mode.${r.mode}`) }}</span>
+                  <button
+                    v-if="peutAjouter"
+                    type="button"
+                    class="gap-bouton"
+                    :aria-label="t('enjeux.gap_depuis', { libelle: r.libelle })"
+                    @click="ouvrirGap(s, o, r)"
+                  >
+                    <b aria-hidden="true">+</b> {{ t('enjeux.gap_bouton') }}
+                  </button>
+                </span>
+              </div>
+              <div class="kr-valeur">
+                <b>{{ r.actuel }}</b> <span>{{ t('enjeux.cible', { cible: r.cible }) }}</span>
+              </div>
+              <div
+                class="barre"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                :aria-valuenow="largeurProgression(r.progression)"
+                :aria-label="r.libelle"
+              >
+                <progress
+                  :value="largeurProgression(r.progression)"
+                  max="100"
+                />
+              </div>
+            </div>
+          </div>
+          <span class="muted">{{ o.porteur ?? '' }}{{ o.horizon === null ? '' : ` · ${o.horizon}` }}</span>
+          <span class="gaps">
+            <template v-if="o.nbGaps > 0"><b>{{ o.nbGaps }}</b> {{ t('enjeux.nb_gaps', { n: o.nbGaps }, o.nbGaps).replace(/^\d+\s/, '') }}</template>
+            <span
+              v-else
+              class="sans-gap"
+            >{{ t('enjeux.sans_gap') }}</span>
+          </span>
+          <Pill
+            type="enjeu"
+            :code="o.statut"
+          />
+        </div>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.arbre { display: grid; gap: 1rem; }
+.strat { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; }
+.entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.7rem; padding: 0.9rem 1.1rem; background: var(--surface-douce); }
+.titre-strat { margin: 0; font-size: 1.1rem; }
+.espace { flex: 1; }
+.muted { color: var(--texte-secondaire); font-size: 0.85rem; }
+.chevron { border: 0; background: none; color: var(--texte-secondaire); font: inherit; width: 1.5rem; height: 1.5rem; cursor: pointer; padding: 0; }
+.chevron:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+.code { font-family: var(--police-mono); font-size: 0.78rem; padding: 0.1rem 0.4rem; border-radius: 4px; background: var(--surface-douce); color: var(--texte); text-decoration: none; white-space: nowrap; }
+.code--strat { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.etiquette-strat { font-size: 0.72rem; color: var(--couleur-accent); border: 1px solid var(--couleur-accent); border-radius: 999px; padding: 0.05rem 0.5rem; }
+.op { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 3.4fr) 9rem 5rem 5.5rem; align-items: center; gap: 1rem; padding: 0.8rem 1.1rem 0.8rem 2.6rem; border-top: 1px solid var(--bordure); }
+.op-titre { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.intitule { font-weight: 600; }
+.krs { display: grid; gap: 0.7rem; min-width: 0; }
+.kr-ligne { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.kr-libelle { font-size: 0.8rem; color: var(--texte-secondaire); }
+.kr-droite { display: inline-flex; align-items: center; gap: 0.5rem; }
+.kr-valeur b { font-size: 1.05rem; }
+.kr-valeur span { color: var(--texte-secondaire); font-size: 0.8rem; }
+.mode { font-size: 0.68rem; border: 1px solid; border-radius: 4px; padding: 0 0.4rem; white-space: nowrap; }
+.mode--calcule { color: var(--couleur-accent); border-color: var(--couleur-accent); background: var(--surface-douce); }
+.mode--saisi { color: var(--texte-secondaire); border-color: var(--bordure); }
+.mode--jalon { color: var(--origine-2); border-color: var(--origine-2); }
+.gap-bouton { font: inherit; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.02rem 0.55rem 0.02rem 0.35rem; border: 1px solid var(--couleur-accent); border-radius: 999px; background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
+.gap-bouton b { font-size: 0.95rem; line-height: 1; }
+.gap-bouton:hover { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.gap-bouton:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+.barre { margin-top: 0.3rem; }
+progress { display: block; width: 100%; height: 5px; border: 0; border-radius: 3px; background: var(--bordure); accent-color: var(--couleur-accent); }
+progress::-webkit-progress-bar { background: var(--bordure); border-radius: 3px; }
+progress::-webkit-progress-value { background: var(--couleur-accent); border-radius: 3px; }
+progress::-moz-progress-bar { background: var(--couleur-accent); border-radius: 3px; }
+.gaps { font-size: 0.9rem; }
+.sans-gap { color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); font-weight: 600; font-size: 0.85rem; }
+@media (max-width: 62rem) { .op { grid-template-columns: minmax(0, 1fr); padding-left: 1.1rem; } }
+</style>
