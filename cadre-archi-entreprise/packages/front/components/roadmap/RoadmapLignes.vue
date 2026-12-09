@@ -34,6 +34,7 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
 
 <template>
   <PisteTrimestres
+    class="piste-roadmap"
     :annee="annee"
     :trimestres="trimestres"
     :bandes="bandesPiste"
@@ -131,8 +132,13 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
 </template>
 
 <style scoped>
-.ligne-etiquette { display: flex; align-items: center; gap: 0.4rem; align-self: center; min-width: 0; overflow: hidden; font-size: 0.8125rem; }
+.ligne-etiquette { display: flex; align-items: center; gap: 0.4rem; align-self: center; justify-self: stretch; min-width: 0; overflow: hidden; font-size: 0.8125rem; }
 .ligne-etiquette.sous { padding-left: 1rem; color: var(--texte-secondaire); }
+/* Colonne des étiquettes plus large que celle du socle : l'identifiant et un titre lisible tiennent sur la rangée. */
+.piste-roadmap.avec-etiquettes.serree { --etiquettes: 16rem; }
+/* Une rangée = une ligne : l'identifiant, puis le titre tronqué (le titre entier est dans l'infobulle et dans le tableau équivalent). */
+.ligne-etiquette :deep(.ref.en-ligne) { flex-wrap: nowrap; align-items: center; min-width: 0; overflow: hidden; }
+.ligne-etiquette :deep(.ref.en-ligne .id-libelle) { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .nom-bande { --c: var(--portefeuille-0); font-size: 0.875rem; }
 .teinte-1 { --c: var(--portefeuille-1); }
 .teinte-2 { --c: var(--portefeuille-2); }

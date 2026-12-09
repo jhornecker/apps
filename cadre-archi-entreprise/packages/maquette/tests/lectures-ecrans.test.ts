@@ -54,9 +54,16 @@ const LECTURES = [
   '/api/adherences',
   '/api/adherences/parametrage',
   '/api/adherences/ordre',
+  // Roadmap : la fenêtre par défaut, chaque année proposée, avec les non retenues (sans effet sans Budget) ; le paramétrage des portefeuilles (libellés des bandes) est lu plus haut
+  '/api/roadmap/vues',
+  '/api/roadmap/vues?annee=2026',
+  '/api/roadmap/vues?annee=2027',
+  '/api/roadmap/vues?annee=2028',
+  '/api/roadmap/vues?annee=2029',
+  '/api/roadmap/vues?annee=2027&nonRetenues=1',
 ]
 
-describe('lectures des écrans Portefeuilles, Applications, Initiatives et Lots, Instances, Adhérences', () => {
+describe('lectures des écrans Portefeuilles, Applications, Initiatives et Lots, Instances, Adhérences, Roadmap', () => {
   it.each(LECTURES)('%s ne tombe pas dans le repli « non disponible »', async (url) => {
     const s = creerFauxServeur()
     const reponse = await s.fetcher(url).then(
@@ -92,5 +99,44 @@ describe('écran Instances : le jeu fictif montre des séances utiles, jouées p
     const novembre = agenda.flatMap((a) => a.seances).filter((x) => x.date.startsWith('2026-11'))
     expect(novembre.length).toBeGreaterThanOrEqual(4)
     expect(novembre.every((x) => x.statut === 'close')).toBe(true)
+  })
+})
+
+describe('écran Roadmap : le jeu fictif montre de quoi remplir chaque vue, joué par les vraies commandes', () => {
+  type Ligne = { initiative: string; portefeuille: string | null; debut: string; fin: string; horsFenetre: boolean; dependances: unknown; lots: { avantDemarrage: boolean; aLaSuite: boolean; equipe: string | null }[] }
+  type Vue = {
+    fenetre: { annee: number; annees: number[] }
+    bandes: { genre: string; code: string | null; lignes: Ligne[] }[]
+    aDater: { initiative: string; dateSouhaitee: string | null }[]
+    metro: { liens: { etat: string; niveau: string | null }[] }
+    capacitaire: { equipes: { equipe: string | null; trimestres: number[] }[] }
+  }
+  it('les quatre portefeuilles, plusieurs années, des lots datés, enchaînés et avant démarrage, des dépendances tenues ou non, des initiatives à dater', async () => {
+    const s = creerFauxServeur()
+    const v = (await s.fetcher('/api/roadmap/vues')) as Vue
+    const lignes = v.bandes.flatMap((b) => b.lignes)
+    expect(v.bandes.map((b) => b.code)).toEqual(['p1', 'p2', 'p3'])
+    expect(new Set(lignes.map((l) => l.portefeuille))).toEqual(new Set(['digital', 'finance', 'socle', 'data']))
+    expect(new Set(lignes.flatMap((l) => [l.debut.slice(0, 4), l.fin.slice(0, 4)])).size).toBeGreaterThanOrEqual(4)
+    expect(lignes.length).toBeGreaterThanOrEqual(10)
+    const lots = lignes.flatMap((l) => l.lots)
+    expect(lots.length).toBeGreaterThanOrEqual(15)
+    expect(lots.some((l) => l.aLaSuite)).toBe(true)
+    expect(lots.some((l) => l.avantDemarrage)).toBe(true)
+    expect(lignes.some((l) => l.dependances !== null)).toBe(true)
+    expect(new Set(v.metro.liens.map((l) => l.etat)).size).toBeGreaterThanOrEqual(2)
+    expect(v.aDater.length).toBeGreaterThanOrEqual(3)
+    expect(v.aDater.some((a) => a.dateSouhaitee !== null)).toBe(true)
+    expect(v.capacitaire.equipes.length).toBeGreaterThanOrEqual(4)
+    expect(v.fenetre.annees).toContain(2028)
+    // Une autre année déplace la fenêtre : des initiatives sortent, d'autres entrent.
+    const plus = (await s.fetcher('/api/roadmap/vues?annee=2028')) as Vue
+    expect(plus.fenetre.annee).toBe(2028)
+    expect(plus.bandes.flatMap((b) => b.lignes).some((l) => l.horsFenetre)).toBe(true)
+  })
+
+  it('une année hors bornes est refusée par la validation du vrai serveur', async () => {
+    const s = creerFauxServeur()
+    await expect(s.fetcher('/api/roadmap/vues?annee=1999')).rejects.toMatchObject({ statusCode: 400 })
   })
 })

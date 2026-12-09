@@ -39,6 +39,12 @@ describe('écritures sans adaptateur dans le navigateur', () => {
     expect(await jouer(nom, entree, 'lecteur')).toEqual(lecteur === 403 ? { statut: 403, erreur: 'non_autorise' } : { statut: 404, erreur: 'maquette_non_disponible' })
   })
 
+  it('l\'export de la Roadmap : une entrée invalide est refusée (400) avant l\'absence du rendu, un lecteur le demande comme sur le vrai serveur', async () => {
+    expect((await jouer('exporterRoadmap', { annee: 1999 }, 'architecte')).statut).toBe(400)
+    expect((await jouer('exporterRoadmap', { annee: 1999 }, 'lecteur')).statut).toBe(400)
+    expect(await jouer('exporterRoadmap', { annee: 2027 }, 'architecte')).toEqual({ statut: 404, erreur: 'maquette_non_disponible' })
+  })
+
   it('une entrée invalide est refusée avant l\'absence de l\'adaptateur', async () => {
     expect((await jouer('genererDossier', { initiative: 'INI-001', format: 'rtf' }, 'architecte')).statut).toBe(400)
     expect(await jouer('genererSchema', { initiative: 'INI-999', niveau: 'c1' }, 'architecte')).toEqual({ statut: 404, erreur: 'objet_introuvable' })

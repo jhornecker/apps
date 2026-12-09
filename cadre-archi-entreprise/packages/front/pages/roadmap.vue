@@ -11,6 +11,7 @@ import TableauRoadmap from '~/components/roadmap/TableauRoadmap.vue'
 import Carte from '~/components/socle/Carte.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { lireErreurApi } from '~/utils/actions'
+import { messageErreur } from '~/utils/erreurs'
 import { estVueRoadmap, teintesDesBandes, type LectureRoadmapApi, type VueRoadmapEcran } from '~/utils/roadmap'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import { partiesTrimestre } from '~/utils/trimestres'
@@ -38,8 +39,7 @@ const occupe = ref(false)
 
 const libelleTrimestre = (q: string): string => t('planning.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
 const dire = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  erreur.value = te(`erreur.${err.code}`) ? t(`erreur.${err.code}`, { champ: err.chemin ?? '' }) : t('erreur.generique')
+  erreur.value = messageErreur(e, t, te)
 }
 const parametres = (): URLSearchParams => {
   const p = new URLSearchParams()

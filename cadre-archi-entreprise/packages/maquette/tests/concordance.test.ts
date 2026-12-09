@@ -143,7 +143,8 @@ const scenarioInitiatives = async (jouer: Joueur): Promise<Record<string, Repons
   reponses['dependance_sur_soi_initiative'] = await cmd('declarerDependance', { source: id, cible: id })
   reponses['relire_fiche'] = await jouer('GET', `/objets/${id}`)
   reponses['relire_lots'] = await jouer('GET', `/objets/${id}/lots`)
-  return reponses
+  // Le faux serveur a déjà ses initiatives du scénario : la nouvelle n'y a pas le même numéro que sur le vrai, et l'empreinte du contenu en dépend. On compare à numéro et empreinte neutralisés.
+  return JSON.parse(JSON.stringify(reponses).replaceAll(id, 'INI-NOUVELLE').replace(/"empreinte":"[0-9a-f]+"/g, '"empreinte":"<empreinte>"')) as Record<string, Reponse>
 }
 
 /** Matrice des adhérences : la portée est validée par le vrai code des deux côtés ; seuls les refus sont comparés (les données diffèrent par le scénario de la maquette). */
@@ -153,6 +154,27 @@ const scenarioAdherences = async (jouer: Joueur): Promise<Record<string, Reponse
   reponses['portee_vide'] = await jouer('GET', '/adherences/matrice?portee=')
   reponses['qualifier_inconnue'] = await jouer('POST', '/commandes/qualifierAdherence', { a: 'INI-998', b: 'INI-999', qualification: 'voisinage', justification: null })
   reponses['matrice_lecteur'] = await jouer('GET', '/adherences/matrice?portee=adherentes', undefined, 'lecteur')
+  return reponses
+}
+
+/**
+ * Roadmap : les lectures validées par le vrai code des deux côtés (année hors bornes, paramètre inconnu, exercice absent sans Budget, droit d'un lecteur) et l'export
+ * (entrée invalide refusée avant le rendu). Les lectures réussies rendent des données propres à chaque jeu : seul leur statut se compare. Le démarrage d'une initiative
+ * (`definirDemarrage`, jouée par le scénario de la maquette) est comparé sur ses refus.
+ */
+const scenarioRoadmap = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const reponses: Record<string, Reponse> = {}
+  reponses['annee_hors_bornes'] = await jouer('GET', '/roadmap/vues?annee=1999')
+  reponses['annee_illisible'] = await jouer('GET', '/roadmap/vues?annee=abc')
+  reponses['non_retenues_invalide'] = await jouer('GET', '/roadmap/vues?nonRetenues=peut-etre')
+  reponses['parametre_inconnu'] = await jouer('GET', '/roadmap/vues?tri=titre')
+  reponses['lecture'] = await jouer('GET', '/roadmap/vues?annee=2027')
+  reponses['lecture_lecteur'] = await jouer('GET', '/roadmap/vues', undefined, 'lecteur')
+  reponses['export_annee_hors_bornes'] = await jouer('POST', '/commandes/exporterRoadmap', { annee: 1999 })
+  reponses['export_champ_inconnu'] = await jouer('POST', '/commandes/exporterRoadmap', { tri: 'titre' })
+  reponses['demarrage_initiative_inconnue'] = await jouer('POST', '/commandes/definirDemarrage', { id: 'INI-999', demarrage: '2027-T1' })
+  reponses['demarrage_invalide'] = await jouer('POST', '/commandes/definirDemarrage', { id: 'INI-001', demarrage: '2027-T9' })
+  reponses['demarrage_lecteur'] = await jouer('POST', '/commandes/definirDemarrage', { id: 'INI-001', demarrage: '2027-T1' }, 'lecteur')
   return reponses
 }
 
@@ -181,6 +203,23 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(vrai['dependance_sur_soi_initiative']?.statut).toBe(422)
     expect(vrai['relire_fiche']?.statut).toBe(200)
     expect((vrai['relire_lots']?.corps as { lots: unknown[] }).lots).toHaveLength(2)
+  })
+
+  it('mêmes refus et mêmes droits pour les lectures et l\'export de la Roadmap', async () => {
+    const faux = await scenarioRoadmap(fauxServeur())
+    const vrai = await scenarioRoadmap(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(etape === 'lecture' || etape === 'lecture_lecteur' ? faux[etape]?.statut : faux[etape]), etape).toEqual(normaliser(etape === 'lecture' || etape === 'lecture_lecteur' ? vrai[etape]?.statut : vrai[etape]))
+    expect(vrai['annee_hors_bornes']?.statut).toBe(400)
+    expect(vrai['annee_illisible']?.statut).toBe(400)
+    expect(vrai['non_retenues_invalide']?.statut).toBe(400)
+    expect(vrai['parametre_inconnu']?.statut).toBe(400)
+    expect(vrai['lecture']?.statut).toBe(200)
+    expect(vrai['lecture_lecteur']?.statut).toBe(200)
+    expect(vrai['export_annee_hors_bornes']?.statut).toBe(400)
+    expect(vrai['demarrage_initiative_inconnue']?.statut).toBe(404)
+    expect(vrai['demarrage_invalide']?.statut).toBe(400)
+    expect(vrai['demarrage_lecteur']?.statut).toBe(403)
   })
 
   it('mêmes refus et mêmes droits pour la portée de la matrice des adhérences', async () => {
@@ -252,7 +291,7 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite']
 
 /**
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer. Leur réponse statique est

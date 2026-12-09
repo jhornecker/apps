@@ -34,7 +34,6 @@ const lignes = computed(() => props.equipes.map((e) => ({
     :lignes="lignes"
     cle-ligne="cle"
     lisible
-    deborde
     :classe-ligne="(l) => (l['sans'] === true ? 'discrete' : undefined)"
     data-testid="lots-par-equipe"
   >
