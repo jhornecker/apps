@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ArbreOrdreConstruction from '~/components/adherences/ArbreOrdreConstruction.vue'
+import AttendOrdre from '~/components/adherences/AttendOrdre.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import type { InitiativeOrdonneeApi, OrdreConstructionApi } from '~/utils/adherences'
 
@@ -33,7 +34,15 @@ const charger = async (): Promise<void> => {
   }
 }
 onMounted(charger)
-const attend = (i: InitiativeOrdonneeApi): string => i.attend.join(', ')
+/** Les titres connus de la vue, pour nommer les prérequis. */
+const titres = computed(() => {
+  const o = ordre.value
+  const toutes: InitiativeOrdonneeApi[] = o === undefined ? [] : [
+    ...o.niveaux.flatMap((n) => n.elements.flatMap((e) => (e.type === 'ensemble' ? e.initiatives : [e.initiative]))),
+    ...o.bloques.flatMap((b) => b.initiatives),
+  ]
+  return new Map(toutes.map((i) => [i.id, i.titre]))
+})
 </script>
 
 <template>
@@ -99,10 +108,11 @@ const attend = (i: InitiativeOrdonneeApi): string => i.attend.join(', ')
                   :id="i.id"
                   :titre="i.titre"
                 />
-                <span
+                <AttendOrdre
                   v-if="i.attend.length > 0"
-                  class="attend"
-                >{{ t('maquette.ordre.attend', { ids: attend(i) }) }}</span>
+                  :ids="i.attend"
+                  :titres="titres"
+                />
               </li>
             </ul>
             <div
@@ -115,10 +125,11 @@ const attend = (i: InitiativeOrdonneeApi): string => i.attend.join(', ')
                   :id="e.initiative.id"
                   :titre="e.initiative.titre"
                 />
-                <span
+                <AttendOrdre
                   v-if="e.initiative.attend.length > 0"
-                  class="attend"
-                >{{ t('maquette.ordre.attend', { ids: attend(e.initiative) }) }}</span>
+                  :ids="e.initiative.attend"
+                  :titres="titres"
+                />
               </div>
             </div>
           </li>
@@ -144,10 +155,11 @@ const attend = (i: InitiativeOrdonneeApi): string => i.attend.join(', ')
             :id="i.id"
             :titre="i.titre"
           />
-          <span
+          <AttendOrdre
             v-if="i.attend.length > 0"
-            class="attend"
-          >{{ t('maquette.ordre.attend', { ids: attend(i) }) }}</span>
+            :ids="i.attend"
+            :titres="titres"
+          />
         </li>
       </ul>
     </section>

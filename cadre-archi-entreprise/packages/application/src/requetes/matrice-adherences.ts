@@ -188,11 +188,14 @@ export const lireMatriceAdherences =
     )
     const titres = new Map(retenues.map((i) => [i.id as string, i.titre]))
     const conflits = conflitsDePriorite(retenues.map((i) => ({ id: i.id, priorite: i.priorite })), dependancesAffichees)
-    const gardees = garderSelonPortee(filtres.portee ?? 'toutes', ids, vues, dependancesAffichees, conflits)
+    const portee = filtres.portee ?? 'toutes'
+    const gardees = garderSelonPortee(portee, ids, vues, dependancesAffichees, conflits)
+    // « Non qualifiées » ne dessine que les adhérences à traiter, sans flèche de dépendance : les qualifiées entre deux initiatives gardées ne sont pas servies.
+    const nonQualifiees = portee === 'non_qualifiees'
     return ok({
       ...base, filtreObligatoire: false, initiatives: lignes.filter((l) => gardees.has(l.id)),
-      adherences: vues.filter((r) => gardees.has(r.a) && gardees.has(r.b)),
-      dependances: dependancesAffichees.filter((d) => gardees.has(d.sourceInitiative) && gardees.has(d.cibleInitiative)),
+      adherences: vues.filter((r) => gardees.has(r.a) && gardees.has(r.b) && (!nonQualifiees || r.etat !== 'qualifiee')),
+      dependances: nonQualifiees ? [] : dependancesAffichees.filter((d) => gardees.has(d.sourceInitiative) && gardees.has(d.cibleInitiative)),
       conflitsPriorite: conflits.filter((c) => gardees.has(c.source) && gardees.has(c.cible)),
       // Le bandeau dit toute la situation des initiatives retenues, quelle que soit la portée affichée.
       bandeau: {

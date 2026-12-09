@@ -47,7 +47,6 @@ export type Unite = { id: string; initiative: string; titre: string; lot: boolea
 
 export type Filtres = {
   seuil: number
-  nonQualifieesSeulement: boolean
   /** Trimestres `AAAA-Tn` (ou vide) : une initiative sans période, ou qui ne recouvre pas l'intervalle, est masquée. */
   de: string
   a: string
@@ -55,7 +54,7 @@ export type Filtres = {
 /** Nom de portefeuille tel qu'on l'affiche : majuscule initiale (le code reste intact côté données). */
 export const nomPortefeuille = (nom: string): string => nom.charAt(0).toLocaleUpperCase('fr') + nom.slice(1)
 
-export const FILTRES_VIDES: Filtres = { seuil: 0, nonQualifieesSeulement: false, de: '', a: '' }
+export const FILTRES_VIDES: Filtres = { seuil: 0, de: '', a: '' }
 
 
 /** Une initiative passe le filtre de période quand elle se recouvre avec l'intervalle choisi ; sans filtre, toutes passent. */
@@ -136,12 +135,11 @@ export const cellule = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, m
     const x = adherenceDe(r, ligne, colonne, mode)
     if (x === null) continue
     const nonQualifiee = r.etat !== 'qualifiee'
-    if (f.nonQualifieesSeulement && !nonQualifiee) continue
     if (nonQualifiee && x.score < f.seuil) continue
     adherence = x
     break
   }
-  return { fleche: f.nonQualifieesSeulement ? null : flecheDe(m, ligne, colonne, mode), adherence }
+  return { fleche: flecheDe(m, ligne, colonne, mode), adherence }
 }
 
 /** Ce que la case dessine (maquette 17) : le disque ou l'anneau d'une dépendance, la puce d'une adhérence à traiter, le cercle gris d'une adhérence qualifiée. */

@@ -28,11 +28,10 @@ const mode = ref(modeDeUrl(route.query['mode']))
 // Vue « ordre de construction » (`?vue=ordre`). Le serveur ne sert pas encore `GET /adherences/ordre` : le bouton n'existe qu'en maquette (`__MAQUETTE__` vaut `false` en production,
 // le composant et ses textes quittent alors le paquet) et l'URL seule ne suffit pas à ouvrir la vue. À retirer quand le calcul serveur existera.
 const ordreDisponible = __MAQUETTE__
-const OrdreConstruction = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/adherences/OrdreConstruction.vue')) : null
+// Toute la vue (sa carte, son titre, son rendu arbre ou liste et l'URL `?rendu=`) vit dans `CarteOrdreConstruction` : rien d'autre ne lui est propre ici.
+const CarteOrdre = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/adherences/CarteOrdreConstruction.vue')) : null
 const BoutonOrdre = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/adherences/BoutonOrdreConstruction.vue')) : null
 const ordreOuvert = ref(ordreDisponible && route.query['vue'] === 'ordre')
-const rendu = ref<'arbre' | 'liste'>(route.query['rendu'] === 'liste' ? 'liste' : 'arbre')
-const titreCarte = computed(() => (__MAQUETTE__ && ordreOuvert.value ? t('maquette.ordre.titre') : t('adherences.carte_titre')))
 watch(ordreOuvert, () => {
   selection.value = null
 })
@@ -76,27 +75,25 @@ watch([portee, portefeuilles, origines, statuts, priorites], () => {
   void charger()
 })
 /** Les critères posés sont reportés dans l'URL (sans historique) ; le défaut n'y figure pas. */
-watch([portee, mode, portefeuilles, origines, statuts, priorites, ordreOuvert, rendu], () => {
+watch([portee, mode, portefeuilles, origines, statuts, priorites, ordreOuvert], () => {
   const liste = (l: readonly string[]): string | undefined => (l.length === 0 ? undefined : l.join(','))
   void navigateTo({
     query: {
       ...route.query,
       vue: ordreOuvert.value ? 'ordre' : undefined,
-      rendu: ordreOuvert.value && rendu.value === 'liste' ? 'liste' : undefined,
+      ...(ordreOuvert.value ? {} : { rendu: undefined }),
       portee: portee.value === PORTEE_DEFAUT ? undefined : portee.value, mode: mode.value === 'lots' ? 'lots' : undefined,
       portefeuilles: liste(portefeuilles.value), origines: liste(origines.value), statuts: liste(statuts.value), priorites: liste(priorites.value),
     },
   }, { replace: true })
 })
 const options = computed(() => PORTEES.map((cle) => ({ cle, libelle: t(`adherences.portee.${cle}`) })))
-/** « Non qualifiées » ne dessine que les adhérences à traiter (les lignes et colonnes, elles, sont réduites par le serveur). */
-const filtresEffectifs = computed<Filtres>(() => ({ ...filtres.value, nonQualifieesSeulement: portee.value === 'non_qualifiees' }))
 
 /** Filtres actifs (ce que dit le compteur de l'accordéon) : chaque case cochée et chaque réglage d'affichage posé. */
 const nbFiltres = computed(
   () => portefeuilles.value.length + origines.value.length + statuts.value.length + priorites.value.length + (filtres.value.de === '' ? 0 : 1) + (filtres.value.a === '' ? 0 : 1) + (filtres.value.seuil > (matrice.value?.seuil ?? 0) ? 1 : 0),
 )
-const lignes = computed(() => (matrice.value === undefined ? [] : unites(matrice.value, mode.value, filtresEffectifs.value)))
+const lignes = computed(() => (matrice.value === undefined ? [] : unites(matrice.value, mode.value, filtres.value)))
 const conflits = computed(() => (matrice.value?.conflitsPriorite ?? []))
 const affichable = computed(() => matrice.value !== undefined && matriceAffichable(matrice.value))
 const paire = computed(() => (selection.value === null || matrice.value === undefined ? undefined : adherenceEntre(matrice.value, selection.value.a, selection.value.b)))
@@ -111,7 +108,13 @@ const choisir = (ligne: { id: string; initiative: string }, colonne: { id: strin
 /** Pastille « à traiter » : ouvre l'adhérence qui suit, par score décroissant. */
 const aller = async (): Promise<void> => {
   if (matrice.value === undefined) return
-  const liste = adherencesATraiter(matrice.value, lignes.value, mode.value, filtresEffectifs.value)
+  // En portée « En difficulté » (ou « Adhérentes »), aucune adhérence à traiter n'est forcément affichée : on passe en « Non qualifiées », où elles le sont.
+  if (adherencesATraiter(matrice.value, lignes.value, mode.value, filtres.value).length === 0 && portee.value !== 'non_qualifiees') {
+    portee.value = 'non_qualifiees'
+    await charger()
+  }
+  if (matrice.value === undefined) return
+  const liste = adherencesATraiter(matrice.value, lignes.value, mode.value, filtres.value)
   const suivante = prochaineAdherence(liste, selection.value)
   const ligne: Unite | undefined = lignes.value.find((u) => u.id === suivante?.ligne)
   const colonne: Unite | undefined = lignes.value.find((u) => u.id === suivante?.colonne)
@@ -124,6 +127,9 @@ const aller = async (): Promise<void> => {
 }
 const apresChangement = async (): Promise<void> => {
   await charger()
+  // Une qualification peut sortir la paire de la portée affichée : le panneau d'une paire absente se ferme.
+  const ids = new Set(matrice.value?.initiatives.map((i) => i.id))
+  if (selection.value !== null && !(ids.has(selection.value.a) && ids.has(selection.value.b))) selection.value = null
 }
 </script>
 
@@ -141,104 +147,105 @@ const apresChangement = async (): Promise<void> => {
       <h1>{{ t('adherences.titre') }}</h1>
       <p>{{ t('adherences.sous_titre') }}</p>
     </header>
-    <Carte :titre="titreCarte">
+    <component
+      :is="CarteOrdre"
+      v-if="ordreOuvert && CarteOrdre"
+      @retour="ordreOuvert = false"
+    />
+    <Carte
+      v-else
+      :titre="t('adherences.carte_titre')"
+    >
       <template
         v-if="BoutonOrdre"
         #action
       >
         <component
           :is="BoutonOrdre"
-          :ouvert="ordreOuvert"
-          @bascule="ordreOuvert = !ordreOuvert"
+          :ouvert="false"
+          @bascule="ordreOuvert = true"
         />
       </template>
-      <component
-        :is="OrdreConstruction"
-        v-if="ordreOuvert && OrdreConstruction"
-        v-model:rendu="rendu"
+      <BandeauAdherences
+        v-model:filtres-ouverts="filtresOuverts"
+        :bandeau="matrice.bandeau"
+        :conflits="conflits.length"
+        :nb-filtres="nbFiltres"
+        :id-filtres="idFiltres"
+        @aller="aller"
+      />
+      <InterrupteurChoix
+        v-model="portee"
+        class="portee"
+        :options="options"
+        :etiquette="t('adherences.portee.etiquette')"
+        pastilles
+      />
+      <div
+        v-show="filtresOuverts"
+        :id="idFiltres"
+        class="volet-filtres"
+      >
+        <FiltresAdherences
+          v-model:portefeuilles="portefeuilles"
+          v-model:origines="origines"
+          v-model:statuts="statuts"
+          v-model:priorites="priorites"
+          v-model:filtres="filtres"
+          v-model:mode="mode"
+          :choix-portefeuilles="choix.portefeuilles"
+          :choix-origines="choix.origines"
+          :choix-statuts="STATUTS"
+          :seuil="matrice.seuil"
+        />
+      </div>
+      <EtatVide
+        v-if="matrice.filtreObligatoire"
+        :titre="t('adherences.filtre_obligatoire_titre')"
+        :texte="t('adherences.filtre_obligatoire_texte', { total: matrice.total, limite: matrice.limite }) + ' ' + t('adherences.reduction_p1')"
+      >
+        <template #action>
+          <button
+            type="button"
+            class="bouton"
+            @click="priorites = ['p1']"
+          >
+            {{ t('adherences.reduire_p1') }}
+          </button>
+        </template>
+      </EtatVide>
+      <EtatVide
+        v-else-if="portee !== 'toutes' && matrice.initiatives.length === 0"
+        :titre="t(`adherences.portee_vide_titre.${portee}`)"
+        :texte="t(`adherences.portee_vide_texte.${portee}`)"
+      >
+        <template #action>
+          <button
+            type="button"
+            class="bouton"
+            @click="portee = 'toutes'"
+          >
+            {{ t('adherences.portee.toutes') }}
+          </button>
+        </template>
+      </EtatVide>
+      <EtatVide
+        v-else-if="!affichable || lignes.length === 0"
+        :titre="t('adherences.vide_titre')"
+        :texte="t('adherences.vide_texte')"
       />
       <template v-else>
-        <BandeauAdherences
-          v-model:filtres-ouverts="filtresOuverts"
-          :bandeau="matrice.bandeau"
-          :conflits="conflits.length"
-          :nb-filtres="nbFiltres"
-          :id-filtres="idFiltres"
-          @aller="aller"
+        <MatriceAdherences
+          ref="matriceVue"
+          :matrice="matrice"
+          :unites="lignes"
+          :mode="mode"
+          :filtres="filtres"
+          :selection="selection"
+          @choisir="choisir"
         />
-        <InterrupteurChoix
-          v-model="portee"
-          class="portee"
-          :options="options"
-          :etiquette="t('adherences.portee.etiquette')"
-          pastilles
-        />
-        <div
-          v-show="filtresOuverts"
-          :id="idFiltres"
-          class="volet-filtres"
-        >
-          <FiltresAdherences
-            v-model:portefeuilles="portefeuilles"
-            v-model:origines="origines"
-            v-model:statuts="statuts"
-            v-model:priorites="priorites"
-            v-model:filtres="filtres"
-            v-model:mode="mode"
-            :choix-portefeuilles="choix.portefeuilles"
-            :choix-origines="choix.origines"
-            :choix-statuts="STATUTS"
-            :seuil="matrice.seuil"
-          />
-        </div>
-        <EtatVide
-          v-if="matrice.filtreObligatoire"
-          :titre="t('adherences.filtre_obligatoire_titre')"
-          :texte="t('adherences.filtre_obligatoire_texte', { total: matrice.total, limite: matrice.limite }) + ' ' + t('adherences.reduction_p1')"
-        >
-          <template #action>
-            <button
-              type="button"
-              class="bouton"
-              @click="priorites = ['p1']"
-            >
-              {{ t('adherences.reduire_p1') }}
-            </button>
-          </template>
-        </EtatVide>
-        <EtatVide
-          v-else-if="portee !== 'toutes' && matrice.initiatives.length === 0"
-          :titre="t(`adherences.portee_vide_titre.${portee}`)"
-          :texte="t(`adherences.portee_vide_texte.${portee}`)"
-        >
-          <template #action>
-            <button
-              type="button"
-              class="bouton"
-              @click="portee = 'toutes'"
-            >
-              {{ t('adherences.portee.toutes') }}
-            </button>
-          </template>
-        </EtatVide>
-        <EtatVide
-          v-else-if="!affichable || lignes.length === 0"
-          :titre="t('adherences.vide_titre')"
-          :texte="t('adherences.vide_texte')"
-        />
-        <template v-else>
-          <MatriceAdherences
-            ref="matriceVue"
-            :matrice="matrice"
-            :unites="lignes"
-            :mode="mode"
-            :filtres="filtresEffectifs"
-            :selection="selection"
-            @choisir="choisir"
-          />
-          <LegendeAdherences />
-          <ConflitsPriorite :conflits="conflits" />
-        </template>
+        <LegendeAdherences />
+        <ConflitsPriorite :conflits="conflits" />
       </template>
     </Carte>
     <PanneauAdherence

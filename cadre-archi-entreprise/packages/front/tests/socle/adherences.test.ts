@@ -76,15 +76,11 @@ describe('utilitaires de la matrice', () => {
     expect(cellule(m, i2, l1, 'lots', FILTRES_VIDES).adherence).toMatchObject({ score: 4 })
     expect(cellule(m, i3, l1, 'lots', FILTRES_VIDES).fleche).toMatchObject({ nonTenue: true })
   })
-  it('filtres d\'affichage : seuil de score, non qualifiées seulement', () => {
+  it('filtres d\'affichage : seuil de score (la portée « non qualifiées » est filtrée par le serveur)', () => {
     const m = matrice({ adherences: [adh(), adh({ a: 'INI-001', b: 'INI-003', score: 6, etat: 'qualifiee', qualification: 'doublon' })] })
     const [i1, i2, i3] = [unite(m, 'INI-001'), unite(m, 'INI-002'), unite(m, 'INI-003')]
     expect(cellule(m, i1, i2, 'initiatives', { ...FILTRES_VIDES, seuil: 5 }).adherence).toBeNull()
     expect(cellule(m, i1, i3, 'initiatives', { ...FILTRES_VIDES, seuil: 5 }).adherence).toMatchObject({ symbole: 'doublon' })
-    const seules = { ...FILTRES_VIDES, nonQualifieesSeulement: true }
-    expect(cellule(m, i1, i3, 'initiatives', seules).adherence).toBeNull()
-    expect(cellule(m, i1, i2, 'initiatives', seules).adherence).not.toBeNull()
-    expect(cellule(m, unite(m, 'INI-003'), i1, 'initiatives', seules).fleche).toBeNull()
   })
   it('affichable : ni sous filtre obligatoire ni vide', () => {
     expect(matriceAffichable(matrice())).toBe(true)
@@ -313,6 +309,18 @@ describe('page Adhérences', () => {
     await w.findAll('button.bouton').find((b) => b.text().startsWith('Filtres'))?.trigger('click')
     expect(w.find('.volet-filtres').attributes('style') ?? '').not.toContain('display: none')
   })
+  it('après une qualification qui sort la paire de la portée affichée, le panneau se ferme', async () => {
+    lire.mockResolvedValue(matrice())
+    const w = page()
+    await flushPromises()
+    await w.find('button.aller').trigger('click')
+    await flushPromises()
+    expect(w.find('[role="dialog"]').exists()).toBe(true)
+    lire.mockResolvedValue(matrice({ initiatives: [], adherences: [], dependances: [] }))
+    w.findComponent({ name: 'PanneauAdherence' }).vm.$emit('change')
+    await flushPromises()
+    expect(w.find('[role="dialog"]').exists()).toBe(false)
+  })
   it('« à traiter » parcourt la liste même quand la souris fait pointerdown avant click (la popup ne se ferme pas entre les deux)', async () => {
     lire.mockResolvedValue(matrice({ adherences: [adh({ score: 5 }), adh({ a: 'INI-001', b: 'INI-003', score: 9 })] }))
     const w = mount(PageAdherences, { attachTo: document.body, global: { plugins: [i18n], components: { Carte, Pill, EtatVide, InterrupteurChoix }, stubs: { ...stubs, MatriceAdherences: false } } })
@@ -367,13 +375,23 @@ describe('page Adhérences', () => {
     await flushPromises()
     expect(naviguer).toHaveBeenLastCalledWith({ query: expect.objectContaining({ portee: undefined }) }, { replace: true })
   })
-  it('« Non qualifiées » ne dessine plus les adhérences qualifiées ni les flèches', async () => {
+  it('« Non qualifiées » dessine ce que le serveur sert, sans filtre côté front', async () => {
     lire.mockResolvedValue(matrice({ adherences: [adh({ etat: 'qualifiee', qualification: 'doublon' })] }))
     requeteUrl = { portee: 'non_qualifiees' }
     const w = page()
     await flushPromises()
     expect(lire).toHaveBeenCalledWith('adherences/matrice?portee=non_qualifiees')
-    expect(w.find('button[aria-label*="INI-001 vers INI-002"]').attributes('aria-label')).toContain('aucun lien')
+    expect(w.find('button[aria-label*="INI-001 vers INI-002"]').attributes('aria-label')).not.toContain('aucun lien')
+  })
+  it('en « En difficulté », la pastille « à traiter » bascule sur « Non qualifiées » quand aucune adhérence à traiter n\'est affichée', async () => {
+    lire.mockImplementation((chemin: string) => Promise.resolve(chemin.includes('non_qualifiees') ? matrice() : matrice({ adherences: [] })))
+    requeteUrl = { portee: 'en_difficulte' }
+    const w = page()
+    await flushPromises()
+    await w.find('button.aller').trigger('click')
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('adherences/matrice?portee=non_qualifiees')
+    expect(w.find('[role="dialog"]').exists()).toBe(true)
   })
   it('les critères viennent de l\'URL : portée, mode, portefeuilles et priorités', async () => {
     lire.mockResolvedValue(matrice())
@@ -415,11 +433,19 @@ describe('page Adhérences', () => {
     expect(naviguer).toHaveBeenLastCalledWith({ query: expect.objectContaining({ vue: 'ordre' }) }, { replace: true })
     expect(w.find('table').exists()).toBe(false)
     expect(w.find('[data-test="ordre"]').exists()).toBe(true)
+    // L'arbre est le rendu par défaut ; la liste s'ouvre par « Vue liste ».
+    expect(w.find('[data-test="ordre-arbre"]').exists()).toBe(true)
+    expect(w.find('ol.niveaux').exists()).toBe(false)
+    await w.find('[data-test="ordre-vers-liste"]').trigger('click')
+    await vi.waitFor(() => expect(w.find('ol.niveaux').exists()).toBe(true))
+    expect(w.find('[data-test="ordre-arbre"]').exists()).toBe(false)
+    expect(naviguer).toHaveBeenLastCalledWith({ query: expect.objectContaining({ rendu: 'liste' }) }, { replace: true })
     expect(w.findAll('ol.niveaux > li').map((n) => n.find('h3').text())).toEqual(['Niveau 1', 'Niveau 2'])
     expect(w.find('ul.ensemble').text()).toContain('À construire ensemble')
     expect(w.find('ul.ensemble').findAll('li.initiative').map((i) => i.text())).toEqual([expect.stringContaining('INI-004'), expect.stringContaining('INI-003')])
     expect(w.find('section.bloque h3').text()).toBe('Bloqué, à trancher')
     expect(w.text()).toContain('après INI-003')
+    expect(w.find('a[href*="INI-003"]').exists() || w.text().includes('Bus')).toBe(true)
     await w.find('[data-test="retour-matrice"]').trigger('click')
     await flushPromises()
     expect(w.find('table').exists()).toBe(true)

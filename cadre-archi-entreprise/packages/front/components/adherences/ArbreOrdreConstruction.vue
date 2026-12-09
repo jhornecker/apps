@@ -28,12 +28,14 @@ const demarrage = (d: string | null): string =>
   d === null ? t('maquette.ordre.arbre.non_place') : t('maquette.ordre.arbre.demarrage', { t: t('budget.grille.trimestre', { n: partiesTrimestre(d).trimestre, annee: partiesTrimestre(d).annee }) })
 const resume = computed(() =>
   t('maquette.ordre.arbre.resume', {
-    etapes: props.ordre.niveaux.length,
-    initiatives: arbre.value.cartes.length,
-    ensembles: arbre.value.cadres.filter((c) => c.variante === 'ensemble').length,
-    bloques: props.ordre.bloques.length,
+    etapes: t('maquette.ordre.arbre.resume_etapes', props.ordre.niveaux.length),
+    initiatives: t('maquette.ordre.arbre.resume_initiatives', arbre.value.cartes.length),
+    ensembles: t('maquette.ordre.arbre.resume_ensembles', arbre.value.cadres.filter((c) => c.variante === 'ensemble').length),
+    bloques: t('maquette.ordre.arbre.resume_bloques', props.ordre.bloques.length),
   }),
 )
+const libelleCarte = (c: { id: string; titre: string; priorite: string; demarrage: string | null }): string =>
+  t('maquette.ordre.arbre.carte_aria', { id: c.id, titre: c.titre, priorite: t(`priorisation.court.${c.priorite}`), demarrage: demarrage(c.demarrage) })
 const annuler = (): void => {
   survol.value = null
   epingle.value = null
@@ -68,7 +70,7 @@ const touche = (e: KeyboardEvent, id: string): void => {
     </p>
     <div class="defile">
       <svg
-        role="img"
+        role="group"
         :aria-label="resume"
         :width="arbre.largeur"
         :height="arbre.hauteur"
@@ -126,7 +128,10 @@ const touche = (e: KeyboardEvent, id: string): void => {
           :key="c.id"
           class="carte"
           :class="{ grise: !carteEstPleine(c.id), actif: actif === c.id }"
+          role="button"
           tabindex="0"
+          :aria-label="libelleCarte(c)"
+          :aria-pressed="epingle === c.id"
           :data-id="c.id"
           :transform="`translate(${c.x} ${c.y})`"
           @pointerenter="(e: PointerEvent) => { if (e.pointerType === 'mouse') survol = c.id }"
@@ -136,7 +141,7 @@ const touche = (e: KeyboardEvent, id: string): void => {
           @click.stop="toucher(c.id)"
           @keydown="touche($event, c.id)"
         >
-          <title>{{ c.id }} · {{ c.titre }}</title>
+          <title>{{ t('maquette.ordre.arbre.titre_carte', { id: c.id, titre: c.titre }) }}</title>
           <rect
             class="fond"
             :width="DIM.carteL"
