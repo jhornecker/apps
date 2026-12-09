@@ -1,3 +1,4 @@
+import { computed } from 'vue'
 import { basculerMenu, COOKIE_MENU, ETAT_MENU_PAR_DEFAUT, etatMenuValide, type EtatMenu } from '~/utils/menu-lateral'
 
 /**
@@ -7,10 +8,14 @@ import { basculerMenu, COOKIE_MENU, ETAT_MENU_PAR_DEFAUT, etatMenuValide, type E
 export const useMenu = () => {
   const cookie = useCookie<string>(COOKIE_MENU, { default: () => ETAT_MENU_PAR_DEFAUT, maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', path: '/' })
   const survol = useState<boolean>('menu-survol', () => false)
+  // État partagé en mémoire entre la coque et le menu : chaque `useCookie` a sa propre copie, qui ne se resynchronise que si le
+  // navigateur accepte le cookie. Sans cookie (aperçu dans un cadre isolé), le menu se repliait sans que la colonne suive.
+  const partage = useState<EtatMenu>('menu-etat', () => etatMenuValide(cookie.value))
   const etat = computed<EtatMenu>({
-    get: () => etatMenuValide(cookie.value),
+    get: () => partage.value,
     set: (valeur) => {
-      cookie.value = etatMenuValide(valeur)
+      partage.value = etatMenuValide(valeur)
+      cookie.value = partage.value
     },
   })
   const epingle = computed(() => etat.value === 'epingle')
