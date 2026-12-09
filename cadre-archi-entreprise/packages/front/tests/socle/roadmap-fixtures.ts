@@ -81,7 +81,7 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
               "lot": "INI-004-L2",
               "titre": "Lot 2",
               "statut": "a_planifier",
-              "equipe": "Paiement",
+              "equipe": "Facturation",
               "debut": "2027-T3",
               "duree": 2,
               "fin": "2027-T4",
@@ -128,7 +128,7 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
               "lot": "INI-041-L1",
               "titre": "Lot 1",
               "statut": "a_planifier",
-              "equipe": "Socle",
+              "equipe": "Paiement",
               "debut": "2027-T2",
               "duree": 1,
               "fin": "2027-T2",
@@ -176,7 +176,7 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
             "initiative": "INI-004",
             "lot": "INI-004-L2",
             "titre": "Lot 2",
-            "equipe": "Paiement",
+            "equipe": "Facturation",
             "debut": "2027-T3",
             "duree": 2,
             "fin": "2027-T4",
@@ -223,7 +223,7 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
             "initiative": "INI-041",
             "lot": "INI-041-L1",
             "titre": "Lot 1",
-            "equipe": "Socle",
+            "equipe": "Paiement",
             "debut": "2027-T2",
             "duree": 1,
             "fin": "2027-T2",
@@ -258,44 +258,452 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
       "exercice": "EXE-2027",
       "campagne": "EXE-2027-A"
     },
-    "equipes": [
+    "groupes": [
       {
-        "equipe": "Paiement",
+        "portefeuille": "digital",
+        "libelle": "Digital",
+        "capacite": 2,
         "trimestres": [
-          0,
-          0,
-          1,
-          1,
-          0,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": 2,
+            "pourcentage": 50,
+            "niveau": "normal"
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "socle",
+            "libelle": "Socle",
+            "portefeuille": "digital",
+            "personnes": 2,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 1,
+                "capacite": 2,
+                "pourcentage": 50,
+                "niveau": "normal"
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
         ]
       },
       {
-        "equipe": "Socle",
+        "portefeuille": "finance",
+        "libelle": "Finance",
+        "capacite": 1,
         "trimestres": [
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": 1,
+            "pourcentage": 100,
+            "niveau": "orange"
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "paiement",
+            "libelle": "Paiement",
+            "portefeuille": "finance",
+            "personnes": 1,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 1,
+                "capacite": 1,
+                "pourcentage": 100,
+                "niveau": "orange"
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
         ]
       },
       {
-        "equipe": null,
+        "portefeuille": null,
+        "libelle": null,
+        "capacite": 1,
         "trimestres": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "securite",
+            "libelle": "Sécurité",
+            "portefeuille": null,
+            "personnes": 1,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "sansEquipe": [
+      {
+        "charge": 1,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 1,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 1,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 1,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      }
+    ],
+    "nonReconnues": [
+      {
+        "texte": "Facturation",
+        "trimestres": [
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          }
         ]
       }
     ]
@@ -382,7 +790,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
               "lot": "INI-004-L2",
               "titre": "Lot 2",
               "statut": "a_planifier",
-              "equipe": "Paiement",
+              "equipe": "Facturation",
               "debut": "2027-T3",
               "duree": 2,
               "fin": "2027-T4",
@@ -443,7 +851,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
               "lot": "INI-041-L1",
               "titre": "Lot 1",
               "statut": "a_planifier",
-              "equipe": "Socle",
+              "equipe": "Paiement",
               "debut": "2027-T2",
               "duree": 1,
               "fin": "2027-T2",
@@ -511,7 +919,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
             "initiative": "INI-004",
             "lot": "INI-004-L2",
             "titre": "Lot 2",
-            "equipe": "Paiement",
+            "equipe": "Facturation",
             "debut": "2027-T3",
             "duree": 2,
             "fin": "2027-T4",
@@ -558,7 +966,7 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
             "initiative": "INI-041",
             "lot": "INI-041-L1",
             "titre": "Lot 1",
-            "equipe": "Socle",
+            "equipe": "Paiement",
             "debut": "2027-T2",
             "duree": 1,
             "fin": "2027-T2",
@@ -626,44 +1034,452 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
       "exercice": "EXE-2027",
       "campagne": "EXE-2027-A"
     },
-    "equipes": [
+    "groupes": [
       {
-        "equipe": "Paiement",
+        "portefeuille": "digital",
+        "libelle": "Digital",
+        "capacite": 2,
         "trimestres": [
-          0,
-          0,
-          1,
-          1,
-          0,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": 2,
+            "pourcentage": 50,
+            "niveau": "normal"
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "socle",
+            "libelle": "Socle",
+            "portefeuille": "digital",
+            "personnes": 2,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 1,
+                "capacite": 2,
+                "pourcentage": 50,
+                "niveau": "normal"
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
         ]
       },
       {
-        "equipe": "Socle",
+        "portefeuille": "finance",
+        "libelle": "Finance",
+        "capacite": 1,
         "trimestres": [
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": 1,
+            "pourcentage": 100,
+            "niveau": "orange"
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "paiement",
+            "libelle": "Paiement",
+            "portefeuille": "finance",
+            "personnes": 1,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 1,
+                "capacite": 1,
+                "pourcentage": 100,
+                "niveau": "orange"
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
         ]
       },
       {
-        "equipe": null,
+        "portefeuille": null,
+        "libelle": null,
+        "capacite": 1,
         "trimestres": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "securite",
+            "libelle": "Sécurité",
+            "portefeuille": null,
+            "personnes": 1,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "sansEquipe": [
+      {
+        "charge": 2,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 2,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 2,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 2,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 1,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      }
+    ],
+    "nonReconnues": [
+      {
+        "texte": "Facturation",
+        "trimestres": [
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          }
         ]
       }
     ]
@@ -713,7 +1529,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
               "lot": "INI-041-L1",
               "titre": "Lot 1",
               "statut": "a_planifier",
-              "equipe": "Socle",
+              "equipe": "Paiement",
               "debut": "2027-T2",
               "duree": 1,
               "fin": "2027-T2",
@@ -757,7 +1573,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
               "lot": "INI-004-L2",
               "titre": "Lot 2",
               "statut": "a_planifier",
-              "equipe": "Paiement",
+              "equipe": "Facturation",
               "debut": "2027-T3",
               "duree": 2,
               "fin": "2027-T4",
@@ -872,7 +1688,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
             "initiative": "INI-004",
             "lot": "INI-004-L2",
             "titre": "Lot 2",
-            "equipe": "Paiement",
+            "equipe": "Facturation",
             "debut": "2027-T3",
             "duree": 2,
             "fin": "2027-T4",
@@ -919,7 +1735,7 @@ export const roadmapSansBudget: LectureRoadmapApi = {
             "initiative": "INI-041",
             "lot": "INI-041-L1",
             "titre": "Lot 1",
-            "equipe": "Socle",
+            "equipe": "Paiement",
             "debut": "2027-T2",
             "duree": 1,
             "fin": "2027-T2",
@@ -984,44 +1800,452 @@ export const roadmapSansBudget: LectureRoadmapApi = {
   },
   "capacitaire": {
     "etp": null,
-    "equipes": [
+    "groupes": [
       {
-        "equipe": "Paiement",
+        "portefeuille": "digital",
+        "libelle": "Digital",
+        "capacite": 2,
         "trimestres": [
-          0,
-          0,
-          1,
-          1,
-          0,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": 2,
+            "pourcentage": 50,
+            "niveau": "normal"
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "socle",
+            "libelle": "Socle",
+            "portefeuille": "digital",
+            "personnes": 2,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 1,
+                "capacite": 2,
+                "pourcentage": 50,
+                "niveau": "normal"
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
         ]
       },
       {
-        "equipe": "Socle",
+        "portefeuille": "finance",
+        "libelle": "Finance",
+        "capacite": 1,
         "trimestres": [
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": 1,
+            "pourcentage": 100,
+            "niveau": "orange"
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "paiement",
+            "libelle": "Paiement",
+            "portefeuille": "finance",
+            "personnes": 1,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 1,
+                "capacite": 1,
+                "pourcentage": 100,
+                "niveau": "orange"
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
         ]
       },
       {
-        "equipe": null,
+        "portefeuille": null,
+        "libelle": null,
+        "capacite": 1,
         "trimestres": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "securite",
+            "libelle": "Sécurité",
+            "portefeuille": null,
+            "personnes": 1,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "sansEquipe": [
+      {
+        "charge": 2,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 2,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 2,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 2,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 1,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      }
+    ],
+    "nonReconnues": [
+      {
+        "texte": "Facturation",
+        "trimestres": [
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          }
         ]
       }
     ]
@@ -1108,7 +2332,7 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
               "lot": "INI-004-L2",
               "titre": "Lot 2",
               "statut": "a_planifier",
-              "equipe": "Paiement",
+              "equipe": "Facturation",
               "debut": "2027-T3",
               "duree": 2,
               "fin": "2027-T4",
@@ -1155,7 +2379,7 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
               "lot": "INI-041-L1",
               "titre": "Lot 1",
               "statut": "a_planifier",
-              "equipe": "Socle",
+              "equipe": "Paiement",
               "debut": "2027-T2",
               "duree": 1,
               "fin": "2027-T2",
@@ -1203,7 +2427,7 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
             "initiative": "INI-004",
             "lot": "INI-004-L2",
             "titre": "Lot 2",
-            "equipe": "Paiement",
+            "equipe": "Facturation",
             "debut": "2027-T3",
             "duree": 2,
             "fin": "2027-T4",
@@ -1250,7 +2474,7 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
             "initiative": "INI-041",
             "lot": "INI-041-L1",
             "titre": "Lot 1",
-            "equipe": "Socle",
+            "equipe": "Paiement",
             "debut": "2027-T2",
             "duree": 1,
             "fin": "2027-T2",
@@ -1282,44 +2506,452 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
   },
   "capacitaire": {
     "etp": null,
-    "equipes": [
+    "groupes": [
       {
-        "equipe": "Paiement",
+        "portefeuille": "digital",
+        "libelle": "Digital",
+        "capacite": 2,
         "trimestres": [
-          0,
-          0,
-          1,
-          1,
-          0,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": 2,
+            "pourcentage": 50,
+            "niveau": "normal"
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 2,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "socle",
+            "libelle": "Socle",
+            "portefeuille": "digital",
+            "personnes": 2,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 1,
+                "capacite": 2,
+                "pourcentage": 50,
+                "niveau": "normal"
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 2,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
         ]
       },
       {
-        "equipe": "Socle",
+        "portefeuille": "finance",
+        "libelle": "Finance",
+        "capacite": 1,
         "trimestres": [
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": 1,
+            "pourcentage": 100,
+            "niveau": "orange"
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "paiement",
+            "libelle": "Paiement",
+            "portefeuille": "finance",
+            "personnes": 1,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 1,
+                "capacite": 1,
+                "pourcentage": 100,
+                "niveau": "orange"
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
         ]
       },
       {
-        "equipe": null,
+        "portefeuille": null,
+        "libelle": null,
+        "capacite": 1,
         "trimestres": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": 1,
+            "pourcentage": 0,
+            "niveau": null
+          }
+        ],
+        "equipes": [
+          {
+            "equipe": "securite",
+            "libelle": "Sécurité",
+            "portefeuille": null,
+            "personnes": 1,
+            "active": true,
+            "trimestres": [
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              },
+              {
+                "charge": 0,
+                "capacite": 1,
+                "pourcentage": 0,
+                "niveau": null
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "sansEquipe": [
+      {
+        "charge": 1,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 1,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 1,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 1,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      },
+      {
+        "charge": 0,
+        "capacite": null,
+        "pourcentage": null,
+        "niveau": null
+      }
+    ],
+    "nonReconnues": [
+      {
+        "texte": "Facturation",
+        "trimestres": [
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 1,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          },
+          {
+            "charge": 0,
+            "capacite": null,
+            "pourcentage": null,
+            "niveau": null
+          }
         ]
       }
     ]

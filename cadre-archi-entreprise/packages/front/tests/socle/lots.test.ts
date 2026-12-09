@@ -224,7 +224,7 @@ describe('FormulaireLot', () => {
     await w.find('textarea').setValue('Parcours')
     await w.find('form').trigger('submit')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours', dureeTrimestres: null, liens: [], demarrage: null, equipe: null })
+    expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours', dureeTrimestres: null, liens: [], demarrage: null })
     expect(w.emitted('fait')).toHaveLength(1)
   })
   it('ajoute une dépendance vers un lot d\'une autre initiative (le lot lui-même n\'est pas proposé)', async () => {
@@ -258,7 +258,7 @@ describe('FormulaireLot', () => {
 describe('datation des lots (UX-E12-L2)', () => {
   const lotDate = (surcharge: object = {}) => lot(2, 'a_planifier', { demarrage: null, equipe: null, suiteDe: null, periode: { debut: '2027-T2', fin: '2027-T3' }, dureeTrimestres: 2, ...surcharge }) as never
   const trimestres = ['2027-T1', '2027-T2', '2027-T3']
-  const monterDates = (props: object = {}) => mount(DatesLot, { props: { lot: lotDate(), modifiable: true, occupe: false, trimestres, equipes: ['Équipe Front'], demarrageInitiative: '2027-T1', reste: 0, dureeInitiative: 3, ...props }, global: { plugins: [i18n] } })
+  const monterDates = (props: object = {}) => mount(DatesLot, { props: { lot: lotDate(), modifiable: true, occupe: false, trimestres, choix: [{ code: 'front', libelle: 'Équipe Front', portefeuille: 'digital', groupe: 'portefeuille' }, { code: 'securite', libelle: 'Sécurité', portefeuille: null, groupe: 'transverse' }], equipeInitiative: { genre: 'declaree', code: 'back', libelle: 'Équipe Back', portefeuille: 'digital', active: true }, demarrageInitiative: '2027-T1', reste: 0, dureeInitiative: 3, ...props }, global: { plugins: [i18n] } })
 
   it('émet le trimestre choisi, ou null pour « à la suite », seulement s\'il change', async () => {
     const w = monterDates()
@@ -271,19 +271,37 @@ describe('datation des lots (UX-E12-L2)', () => {
     await inchange.findAll('select')[0]?.setValue('2027-T2')
     expect(inchange.emitted('modifier')).toBeUndefined()
   })
-  it('équipe : envoyée au changement validé, suggestions du serveur', async () => {
+  it('équipe : liste groupée par le serveur, « équipe de l\'initiative » par défaut, envoyée seulement si elle change', async () => {
     const w = monterDates()
-    expect(w.findAll('datalist option').map((o) => o.attributes('value'))).toEqual(['Équipe Front'])
-    await w.find('input').setValue('Équipe Back')
-    await w.find('input').trigger('change')
-    expect(w.emitted('modifier')?.[0]).toEqual([{ equipe: 'Équipe Back' }])
+    const equipe = w.findAll('select')[1]
+    expect(equipe?.findAll('optgroup').map((g) => g.attributes('label'))).toEqual(['Équipes du portefeuille', 'Équipes transverses'])
+    expect(equipe?.findAll('option').map((o) => o.text())).toEqual(['Équipe de l\'initiative (Équipe Back)', 'Équipe Front', 'Sécurité'])
+    await equipe?.setValue('securite')
+    expect(w.emitted('modifier')?.[0]).toEqual([{ equipe: 'securite' }])
+    const propre = monterDates({ lot: lotDate({ equipe: 'front', equipePropre: { genre: 'declaree', code: 'front', libelle: 'Équipe Front', portefeuille: 'digital', active: true } }) })
+    await propre.findAll('select')[1]?.setValue('')
+    expect(propre.emitted('modifier')?.[0]).toEqual([{ equipe: null }])
+    const inchange = monterDates({ lot: lotDate({ equipe: 'front', equipePropre: { genre: 'declaree', code: 'front', libelle: 'Équipe Front', portefeuille: 'digital', active: true } }) })
+    await inchange.findAll('select')[1]?.setValue('front')
+    expect(inchange.emitted('modifier')).toBeUndefined()
+  })
+  it('un ancien texte non reconnu : badge, choix conservé, rien d\'envoyé tant qu\'on n\'en change pas', async () => {
+    const w = monterDates({ lot: lotDate({ equipe: 'Facturation', equipePropre: { genre: 'non_reconnue', texte: 'Facturation' } }) })
+    expect(w.text()).toContain('Équipe non reconnue')
+    expect(w.text()).toContain('Facturation')
+    const equipe = w.findAll('select')[1]
+    expect((equipe?.element as HTMLSelectElement).value).toBe('__texte__')
+    await equipe?.trigger('change')
+    expect(w.emitted('modifier')).toBeUndefined()
+    await equipe?.setValue('front')
+    expect(w.emitted('modifier')?.[0]).toEqual([{ equipe: 'front' }])
   })
   it('durée sur place : l\'avertissement de croissance précède l\'envoi, refus = rien d\'envoyé', async () => {
     const confirmer = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)
     vi.stubGlobal('confirm', confirmer)
     window.confirm = confirmer
     const w = monterDates()
-    const duree = w.findAll('select')[1]
+    const duree = w.findAll('select')[2]
     await duree?.setValue('4')
     expect(confirmer).toHaveBeenCalledOnce()
     expect(w.emitted('modifier')).toBeUndefined()

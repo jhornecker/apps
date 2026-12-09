@@ -1,0 +1,32 @@
+/** Référentiel des équipes tel que `GET /equipes` le rend, et ce que les écrans en lisent (le serveur calcule capacités, usages et niveaux). */
+export type EquipeApi = { code: string; libelle: string; portefeuille: string | null; personnes: number; active: boolean; initiatives: number; lots: number }
+export type GroupeEquipesApi = { portefeuille: string | null; libelle: string | null; capacite: number; equipes: readonly EquipeApi[] }
+export type TexteNonReconnuApi = { texte: string; lots: number; initiatives: number }
+export type EquipesApi = {
+  groupes: readonly GroupeEquipesApi[]
+  nonReconnues: readonly TexteNonReconnuApi[]
+  droits: { declarer: boolean; rattacher: boolean }
+  erreur: string | null
+  source: 'fichier' | 'defaut'
+}
+
+/** Ce que dit la valeur d'équipe stockée sur une initiative ou un lot : une équipe déclarée, ou un ancien texte libre « non reconnu ». */
+export type EquipeLueApi =
+  | { genre: 'declaree'; code: string; libelle: string; portefeuille: string | null; active: boolean }
+  | { genre: 'non_reconnue'; texte: string }
+
+/** Équipe proposée à la saisie ; le serveur dit dans quel groupe elle tombe. */
+export type ChoixEquipeApi = { code: string; libelle: string; portefeuille: string | null; groupe: 'portefeuille' | 'transverse' | 'autre' }
+export const GROUPES_CHOIX: readonly ChoixEquipeApi['groupe'][] = ['portefeuille', 'transverse', 'autre']
+
+/** Valeur du choix « ancien texte non reconnu » dans une liste d'équipes : il se garde tel quel tant qu'on n'en change pas. */
+export const TEXTE_NON_RECONNU = '__texte__'
+
+/** Code d'équipe à mettre dans un champ de saisie : celui de l'équipe déclarée, le repère du texte non reconnu, ou vide (hérité ou aucune). */
+export const valeurDeChamp = (e: EquipeLueApi | null | undefined): string => (e === null || e === undefined ? '' : e.genre === 'declaree' ? e.code : TEXTE_NON_RECONNU)
+
+/** Texte lisible d'une équipe lue (libellé ou ancien texte). */
+export const texteEquipe = (e: EquipeLueApi | null | undefined): string => (e === null || e === undefined ? '' : e.genre === 'declaree' ? e.libelle : e.texte)
+
+/** Classe de couleur d'un niveau de charge servi par le serveur (`orange`, `rouge`) ; rien d'autre n'est calculé ici. */
+export type NiveauChargeApi = 'normal' | 'orange' | 'rouge'

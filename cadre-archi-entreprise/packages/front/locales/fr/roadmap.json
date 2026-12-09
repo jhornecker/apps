@@ -86,11 +86,27 @@
   "capacitaire": {
     "etp_titre": "ETP par trimestre",
     "etp_aide": "repris de l'étape Planifier de la campagne, sans recalcul",
-    "equipes_titre": "Lots par équipe",
-    "equipes_aide": "nombre de lots en cours, sans charge",
     "equipe": "Équipe",
-    "vide": "Aucun lot par équipe.",
-    "zero": "·"
+    "equipes_titre": "Charge par équipe",
+    "equipes_aide": "Charge sur capacité, en ETP, par trimestre ; le taux est calculé par le serveur : orange au-delà de 85 %, rouge au-delà de 100 %.",
+    "portefeuille_capacite": "{libelle} : capacité {capacite} ETP",
+    "transverses": "Équipes transverses",
+    "sans_portefeuille": "Sans portefeuille",
+    "cellule": "{charge} / {capacite}",
+    "cellule_sans_capacite": "{charge}",
+    "sans_equipe": "Sans équipe",
+    "non_reconnue": "Équipe non reconnue : {texte}",
+    "non_reconnues_aide": "Anciens textes libres : un architecte les rattache dans Paramétrage, onglet Équipes.",
+    "vide": "Aucune équipe déclarée. Un architecte les déclare dans Paramétrage, onglet Équipes.",
+    "zero": "·",
+    "niveau": {
+      "normal": "charge normale",
+      "orange": "charge élevée",
+      "rouge": "surcharge"
+    },
+    "equipes_desactivee": "{libelle} (désactivée)",
+    "tableau_aide": "Tableau équivalent : charge sur capacité, en ETP, par trimestre.",
+    "taux": "{pct} %"
   },
   "erreur": {
     "export": "L'export a échoué."

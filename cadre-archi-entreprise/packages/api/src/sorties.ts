@@ -160,6 +160,7 @@ export const SortieLotsInitiative = z.object({
   /** Équipe affectée à l'initiative et équipes proposées à la saisie (référentiel des équipes). */
   equipeInitiative: EquipeLue.nullable(),
   choixEquipes: z.array(ChoixEquipeVue),
+  estimationJours: z.boolean(),
 })
 
 /** Référentiel des équipes : le schéma zod est celui de l'application, une seule source. */

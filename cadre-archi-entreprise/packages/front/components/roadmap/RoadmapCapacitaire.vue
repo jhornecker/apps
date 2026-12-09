@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import CampagneCapacitaire from '~/components/budget/roadmap/CampagneCapacitaire.vue'
-import LotsParEquipe from '~/components/roadmap/LotsParEquipe.vue'
+import ChargeEquipes from '~/components/roadmap/ChargeEquipes.vue'
 import Carte from '~/components/socle/Carte.vue'
 import type { LectureRoadmapApi } from '~/utils/roadmap'
 
 /**
  * Vue Capacitaire de la Roadmap (UX-E12-L2, C5) : les ETP de l'étape Planifier, repris tels quels par la lecture existante (`CampagneCapacitaire`, en
- * lecture seule : ni lissage, ni ouverture de fiche), puis les lots par équipe. Sans Budget ni Capacité (`etp` nul), seul le tableau des lots s'affiche.
+ * lecture seule : ni lissage, ni ouverture de fiche), puis la charge par équipe (ETP par trimestre, niveaux servis par le serveur). Sans Budget ni Capacité
+ * (`etp` nul), seul le tableau des équipes s'affiche.
  */
 defineProps<{ capacitaire: LectureRoadmapApi['capacitaire']; trimestres: readonly string[]; libellePortefeuille: (code: string) => string; libelleTrimestre: (t: string) => string }>()
 const { t } = useI18n()
@@ -34,8 +35,8 @@ const { t } = useI18n()
       <p class="aide">
         {{ t('roadmap.capacitaire.equipes_aide') }}
       </p>
-      <LotsParEquipe
-        :equipes="capacitaire.equipes"
+      <ChargeEquipes
+        :capacitaire="capacitaire"
         :trimestres="trimestres"
         :libelle-trimestre="libelleTrimestre"
       />

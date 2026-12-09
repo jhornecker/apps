@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PisteTrimestres, { type BandePiste } from '~/components/roadmap/PisteTrimestres.vue'
 import { placeDansFenetre } from '~/utils/piste'
+import { texteEquipe } from '~/utils/equipes'
 import { avantDemarrage, type LotInitApi } from '~/utils/lots'
 import { fenetreDepuisAnnee, indexTrimestre } from '~/utils/trimestres'
 
@@ -51,7 +52,7 @@ const numero = (id: string): string => id.slice(id.lastIndexOf('-') + 1)
             :aria-label="t('lots.chronologie.periode', { lot: l.id, debut: l.periode?.debut ?? '', fin: l.periode?.fin ?? '' })"
             :style="{ gridColumn: `${String(place(l)?.colonne ?? 1)} / span ${String(place(l)?.etendue ?? 1)}`, gridRow: String(rangee + 1 + k) }"
           >
-            {{ numero(l.id) }}{{ l.equipe ? ` · ${l.equipe}` : '' }}
+            {{ numero(l.id) }}{{ l.equipeEffective ? ` · ${texteEquipe(l.equipeEffective)}` : '' }}
           </div>
         </template>
       </template>

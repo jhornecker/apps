@@ -194,7 +194,7 @@ describe('page de la roadmap', () => {
     requete = { vue: 'capacitaire' }
     w = monter(Page, {})
     await flushPromises()
-    expect(w.find('[data-testid="lots-par-equipe"]').exists()).toBe(true)
+    expect(w.find('[data-testid="charge-equipes"]').exists()).toBe(true)
     requete = { vue: 'inconnue' }
     w = monter(Page, {})
     await flushPromises()
@@ -209,7 +209,7 @@ describe('page de la roadmap', () => {
     w = monter(Page, {})
     await flushPromises()
     expect(w.find('.etp-stub').exists()).toBe(false)
-    expect(w.find('[data-testid="lots-par-equipe"]').exists()).toBe(true)
+    expect(w.find('[data-testid="charge-equipes"]').exists()).toBe(true)
   })
   it('exporter : le seul appel d\'écriture, avec l\'exercice affiché ; le fichier est téléchargé', async () => {
     const telecharge = vi.fn()

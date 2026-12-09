@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ExportReferentiel from '~/components/parametrage/ExportReferentiel.vue'
+import OngletEquipes from '~/components/parametrage/OngletEquipes.vue'
 import LicenceContributeurs from '~/components/parametrage/LicenceContributeurs.vue'
 import SeuilsNotation from '~/components/parametrage/SeuilsNotation.vue'
 import { THEMES } from '~/utils/themes'
@@ -14,10 +15,10 @@ const { t } = useI18n()
 const { theme } = useTheme()
 const { aRole } = useSession()
 const route = useRoute()
-// Onglets (maquette 08) : Général, puis Qualification (seuils de la notation, UX-E10-F08) ; l'onglet ouvert est dans l'URL (`?onglet=`).
+// Onglets (maquette 08) : Général, Équipes (registre des équipes), puis Qualification (seuils de la notation, UX-E10-F08) ; l'onglet ouvert est dans l'URL (`?onglet=`).
 // Libellés traduits à l'affichage (changement de langue) ; l'URL fait foi : retour arrière, lien direct.
-const ONGLETS = computed(() => [{ cle: 'general', libelle: t('parametrage.onglet.general') }, { cle: 'qualification', libelle: t('parametrage.onglet.qualification') }])
-const depuisUrl = (q: unknown): string => (q === 'qualification' ? 'qualification' : 'general')
+const ONGLETS = computed(() => [{ cle: 'general', libelle: t('parametrage.onglet.general') }, { cle: 'equipes', libelle: t('parametrage.onglet.equipes') }, { cle: 'qualification', libelle: t('parametrage.onglet.qualification') }])
+const depuisUrl = (q: unknown): string => (q === 'qualification' || q === 'equipes' ? q : 'general')
 const onglet = ref(depuisUrl(route.query['onglet']))
 watch(() => route.query['onglet'], (q) => { onglet.value = depuisUrl(q) })
 watch(onglet, (o) => {
@@ -32,7 +33,8 @@ const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'con
     :onglets="ONGLETS"
     :etiquette="t('parametrage.onglet.etiquette')"
   >
-    <SeuilsNotation v-if="onglet === 'qualification'" />
+    <OngletEquipes v-if="onglet === 'equipes'" />
+    <SeuilsNotation v-else-if="onglet === 'qualification'" />
     <div
       v-else
       class="parametrage"

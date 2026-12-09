@@ -6,6 +6,7 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { versEquipeLue, type ChoixEquipeVue, type EquipeLue } from './equipes.ts'
+import { capaciteActive } from '../extensions.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
 import { chargerDependances } from './dependances.ts'
 
@@ -61,6 +62,8 @@ export type LotsInitiative = {
   readonly equipeInitiative: EquipeLue | null
   /** Équipes actives proposées à la saisie : celles du portefeuille de l'initiative, puis les transverses, puis les autres. */
   readonly choixEquipes: readonly ChoixEquipeVue[]
+  /** L'extension Capacité est active : un lot peut porter des jours estimés (`chargeJh`). */
+  readonly estimationJours: boolean
 }
 
 const FINALS: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
@@ -122,5 +125,6 @@ export const lireLotsInitiative =
       consolidation,
       equipeInitiative: versEquipeLue(resoudreEquipe(objet.equipe, declarees)),
       choixEquipes: choixEquipes(declarees, objet.portefeuille).map((c) => ({ code: c.equipe.code, libelle: c.equipe.libelle, portefeuille: c.equipe.portefeuille, groupe: c.groupe })),
+      estimationJours: capaciteActive(deps),
     })
   }

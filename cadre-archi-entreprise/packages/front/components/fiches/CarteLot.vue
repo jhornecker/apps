@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import PastilleEditable from '~/components/socle/PastilleEditable.vue'
 import DatesLot from './DatesLot.vue'
+import type { ChoixEquipeApi, EquipeLueApi } from '~/utils/equipes'
 import { couleurStatutLot, dependances, LIVRABLES_VISIBLES, livrablesDe, type LotInitApi } from '~/utils/lots'
 
 /**
@@ -11,7 +12,7 @@ import { couleurStatutLot, dependances, LIVRABLES_VISIBLES, livrablesDe, type Lo
  * (« + N autres » ouvre la liste complète), puis deux colonnes de dépendances : « dépend de » (flèche verte) et « requis par »
  * (flèche rouge). Modifier, supprimer et ajouter une dépendance se font depuis la carte.
  */
-const props = defineProps<{ lot: LotInitApi; modifiable: boolean; occupe: boolean; requisPar: readonly string[]; trimestres: readonly string[]; equipes: readonly string[]; demarrageInitiative: string | null; reste?: number | undefined; dureeInitiative?: number | null | undefined }>()
+const props = defineProps<{ lot: LotInitApi; modifiable: boolean; occupe: boolean; requisPar: readonly string[]; trimestres: readonly string[]; choix: readonly ChoixEquipeApi[]; equipeInitiative: EquipeLueApi | null; demarrageInitiative: string | null; reste?: number | undefined; dureeInitiative?: number | null | undefined }>()
 const emit = defineEmits<{
   statut: [vers: string]
   modifier: []
@@ -93,7 +94,8 @@ const numero = (id: string): string => id.slice(id.lastIndexOf('-') + 1)
       :modifiable="modifiable"
       :occupe="occupe"
       :trimestres="trimestres"
-      :equipes="equipes"
+      :choix="choix"
+      :equipe-initiative="equipeInitiative"
       :demarrage-initiative="demarrageInitiative"
       :reste="reste"
       :duree-initiative="dureeInitiative"
