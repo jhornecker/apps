@@ -25,7 +25,7 @@ const PASSAGES_MASSE_MAX = 900
 
 const CODES_CONNUS = new Set([
   'plafond_atteint', 'connexion_perdue', 'erreur_interne', 'tour_en_cours', 'trop_de_messages', 'trop_de_conversations', 'vide', 'trop_long', 'non_autorise', 'non_authentifie',
-  'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai', 'conflit_modification', 'correspondance_invalide', 'creation_non_modifiable', 'masse_interrompue', 'masse_arretee', 'segment_incertain', 'segment_trop_grand', 'reponse_exclusive', 'question_inconnue', 'deja_repondue', 'choix_invalide',
+  'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai', 'conflit_modification', 'correspondance_invalide', 'creation_non_modifiable', 'masse_interrompue', 'masse_arretee', 'segment_incertain', 'segment_trop_grand', 'reponse_exclusive', 'question_inconnue', 'deja_repondue', 'choix_invalide', 'fichier_retire', 'non_implemente',
 ])
 
 /** Refus d'une source tableau (UX-E13-L5) : le texte est `chat.question.refus_source.<code>` (les nombres du refus viennent en `parametres`). */

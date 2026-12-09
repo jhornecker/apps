@@ -144,7 +144,8 @@ export type MessageVueApi =
   | { role: 'utilisateur'; date: string; texte: string; fichiers: readonly string[]; tableauMasque: boolean }
   | { role: 'assistant'; date: string; texte: string; outils: readonly string[]; blocs: readonly BlocChat[]; coupee: boolean }
 
-export type FichierVueApi = { id: string; nom: string; format: string; taille: number; caracteres: number; deposeLe: string }
+/** `retireLe` (UX-E13-L6, § 22) : non nul, le fichier est retiré : il garde son rang et son nom, son contenu n'est plus lu ; la puce dit « fichier retiré » et n'offre plus de geste. */
+export type FichierVueApi = { id: string; nom: string; format: string; taille: number; caracteres: number; deposeLe: string; retireLe: string | null }
 
 export type ChampSynthese = { nom: string; valeur: string; genre: 'texte' | 'texte_long' | 'choix' | 'nombre' | 'liste'; choix?: readonly string[]; obligatoire: boolean }
 export type ObjetSynthese = {
@@ -203,6 +204,14 @@ export type ComptesSourceApi = {
   sansCorrespondance: number
   /** Lignes que l'utilisateur a choisi d'ignorer (comptées à part de « sans objet dans Cadre »). */
   ignorees: number
+  /** UX-E13-L6 : lignes à créer (`MasseVueApi.creations`) ; valeurs écartées faute de preuve ; lignes non reprises ; lignes de données des feuilles retenues (servis par le code). */
+  aCreer: number
+  ecartees: number
+  nonReprises: number
+  lignesFeuille: number
+  /** UX-E13-L6 (§ 6.6) : les comptes **par type**, dans l'ordre des dépendances (vide pour une source d'avant) ; les liens sont comptés à part. Le front ne somme rien. */
+  parType: readonly { type: TypeTableauApi; comptes: Omit<ComptesSourceApi, 'parType' | 'liens'> }[]
+  liens: { aCreer: number; existants: number; ecartes: number; nonTentes: number }
   /** Lignes du fichier d'arbitrage (à arbitrer et sans correspondance) : le n de « Télécharger le fichier (n lignes) ». */
   lignesFichier: number
   colonnesUtilisees: number
@@ -223,7 +232,25 @@ export type SourceMasseApi = {
   /** `fichier` : plus de 5 décisions, le fichier à modifier est proposé (`gestes.telecharger`) ; `chat` : des questions directes ; `aucun` sinon, ou pour un fichier d'arbitrage redéposé. */
   arbitrage: 'aucun' | 'chat' | 'fichier'
   depuisArbitrage: boolean
+  /** UX-E13-L6 : `cellules` (preuve par cellule) ; `profils` (L5). Une source `cellules` n'a ni colonnes ni profils : ses associations viennent du plan prouvé. */
+  methode: 'profils' | 'cellules'
+  /** Valeurs écartées faute de preuve : cellule, champ, raison (jamais le texte du modèle ni celui de la cellule). */
+  ecartees: readonly ValeurEcarteeApi[]
+  /** Plages de lignes non reprises, avec leur raison ; `selonAssistant` : non vérifiée par le code. */
+  nonReprises: readonly PlageNonRepriseApi[]
+  /** Feuilles vues et non utilisées, avec leur nombre de lignes. */
+  feuillesIgnorees: readonly { nom: string; lignes: number }[]
+  /** Types traités, dans l'ordre des dépendances (la carte a une section par type) ; vide pour une source d'avant. */
+  types: readonly TypeTableauApi[]
 }
+
+/** Types qu'un tableau peut porter (UX-E13-L6, § 6.1) ; le texte est `fiche.type.<type>`. */
+export type TypeTableauApi = 'initiative' | 'application' | 'decision' | 'nc' | 'capacite' | 'regle' | 'enjeu' | 'gap' | 'instance' | 'lot' | 'portefeuille'
+export type CelluleRefApi = { feuille: string; colonne: number; ligne: number }
+export type RaisonEcartCelluleApi = 'cellule_hors_source' | 'cellule_vide' | 'brut_different' | 'hors_ligne' | 'calcul_non_permis' | 'champ_inconnu' | 'sans_identite'
+export type RaisonNonRepriseApi = 'total' | 'titre' | 'vide' | 'type_non_pris' | 'hors_sujet' | 'non_lue' | 'sans_objet' | 'deja_dans_cadre' | 'dependance_non_creee'
+export type ValeurEcarteeApi = { cellule: CelluleRefApi | null; champ: string | null; raison: RaisonEcartCelluleApi }
+export type PlageNonRepriseApi = { feuille: string; de: number; a: number; raison: RaisonNonRepriseApi | null; selonAssistant: boolean }
 
 /** Un choix d'une question directe : une clé neutre dont le front tire le libellé ; un candidat porte son objet et son titre (objets visibles seulement). */
 export type ChoixQuestionApi = { cle: string; objet: string | null; titre: string | null }
@@ -234,8 +261,9 @@ export type ChoixQuestionApi = { cle: string; objet: string | null; titre: strin
 export type QuestionTableauApi = {
   id: string
   lecture: string
-  nature: 'colonne' | 'ligne'
-  code: 'unite_contradictoire' | 'jour_mois_indecidable' | 'sous_enveloppes_a_preciser' | 'entete_incertain' | 'type_a_confirmer' | 'nom_ambigu' | 'nom_proche' | 'id_nom_incoherents' | 'valeur_illisible' | 'double_dans_source'
+  /** `lecture` (UX-E13-L6) : une question sur la lecture elle-même, ni colonne ni ligne. */
+  nature: 'colonne' | 'ligne' | 'lecture'
+  code: 'lecture_partielle' | 'sans_objet' | 'unite_contradictoire' | 'jour_mois_indecidable' | 'sous_enveloppes_a_preciser' | 'entete_incertain' | 'type_a_confirmer' | 'nom_ambigu' | 'nom_proche' | 'id_nom_incoherents' | 'valeur_illisible' | 'double_dans_source'
   colonne: number | null
   entete: string | null
   ligne: number | null
@@ -246,6 +274,10 @@ export type QuestionTableauApi = {
   choix: readonly ChoixQuestionApi[]
   /** La clé retenue ; nulle tant que la question attend. */
   reponse: string | null
+  /** `lecture_partielle` : « 800 lignes lues sur 2 000. » (servi) ; nul sinon. */
+  progression: { lues: number; total: number } | null
+  /** `sans_objet` : lignes sans objet dans Cadre, par type, dans l'ordre des dépendances (servi : le front ne somme rien) ; vide sinon. */
+  parType: readonly { type: TypeTableauApi; nombre: number }[]
 }
 /** Réponse cliquée à une question directe : `choix` est une clé de `QuestionTableauApi.choix`. Part avec `POST chat/messages` (champ `reponseQuestion`). */
 export type ReponseQuestionApi = { lecture: string; question: string; choix: string }
@@ -266,6 +298,8 @@ export type BilanLigneMasseApi = { statut: 'appliquee' | 'inchangee' | 'conflit'
 /** Une ligne de la masse, sans l'empreinte ni les valeurs cibles (qui restent au serveur). `rang` : nul pour un segment. */
 export type LigneMasseApi = {
   cible: string
+  /** UX-E13-L6 : type de l'objet de la ligne ; nul pour une ligne d'avant (le préfixe de `cible` le dit). */
+  type: TypeTableauApi | null
   rang: number | null
   titre: string
   issue: 'modifiee' | 'inchangee' | 'refusee'
@@ -276,8 +310,8 @@ export type LigneMasseApi = {
   bilan: BilanLigneMasseApi | null
 }
 
-export type ComptesMasseApi = { lignes: number; modifiees: number; inchangees: number; refusees: number }
-export type BilanMasseApi = { appliquees: number; inchangees: number; conflits: number; echecs: number; nonTentees: number; refusees: number; /** Servi : conflits + échecs + non tentées ; le client ne somme pas. */ nonAppliquees: number }
+export type ComptesMasseApi = { lignes: number; modifiees: number; inchangees: number; refusees: number; /** UX-E13-L6 : objets à créer (`MasseVueApi.creations`). */ creations: number }
+export type BilanMasseApi = { appliquees: number; inchangees: number; conflits: number; echecs: number; nonTentees: number; refusees: number; /** Servi : conflits + échecs + non tentées ; le client ne somme pas. */ nonAppliquees: number; /** UX-E13-L6 : objets créés et liens ajoutés à l'application. */ creees: number; liensCrees: number }
 
 /** Classe d'une ligne pour le filtre : celle que l'écran montre (échec ou conflit, refusée, non tentée, modifiée, inchangée). */
 export type ClasseLigneMasseApi = 'echec' | 'refusee' | 'non_tentee' | 'modifiee' | 'inchangee'
@@ -296,6 +330,11 @@ export type MasseVueApi = {
   /** Gestes servis : `arreter` permis seulement quand la proposition est `en_cours` et que l'arrêt n'est pas déjà demandé ; `reprendre` quand le serveur accepterait « Reprendre » (interrompue ou arrêtée reprenable, ou orpheline). Le front ne les déduit pas. */
   gestes: { arreter: boolean; reprendre: boolean; /** Le fichier d'arbitrage est prêt (`GET chat/conversations/:id/propositions/:p/arbitrage.xlsx`) ; jamais vrai pour un segment. */ telecharger: boolean }
   lignes: readonly LigneMasseApi[]
+  /** UX-E13-L6 : première page des objets à créer (100, dans l'ordre servi : une section par type, dans l'ordre des dépendances) ; le reste par `GET …/lignes?issue=a_creer`. */
+  creations: readonly LigneCreationApi[]
+  pagesCreations: number
+  /** UX-E13-L6 : liens à ajouter (section « Liens », en dernier) ; jamais retirés. */
+  liens: readonly LigneLienApi[]
   pages: number
   effectifs: EffectifsMasseApi
   /** Servi : `resume` au-delà de 20 lignes (tableau replié sous « Voir le détail »), sinon `complet`. Le front ne décide pas. */
@@ -303,7 +342,23 @@ export type MasseVueApi = {
 }
 
 /** Une page de lignes (`GET /chat/conversations/:id/propositions/:proposition/lignes?page=&issue=`). `total` : lignes du filtre ; `pages` : 1 au moins. */
-export type PageLignesMasseApi = { page: number; pages: number; total: number; lignes: readonly LigneMasseApi[] }
+export type PageLignesMasseApi = { page: number; pages: number; total: number; lignes: readonly LigneMasseApi[]; /** UX-E13-L6 : les objets à créer de la page (filtre `issue=a_creer`) ; vide pour les autres filtres. */ creations: readonly LigneCreationApi[] }
+
+/** UX-E13-L6 (§ 7.3) : une ligne à créer, sans ses valeurs cibles. `cree` : ID de l'objet créé (nul tant qu'elle n'est pas appliquée). */
+export type LigneCreationApi = {
+  type: TypeTableauApi
+  feuille: string
+  rang: number
+  titre: string
+  valeurs: readonly { champ: string; apres: ValeurAfficheeApi }[]
+  alertes: readonly SignalSaisieApi[]
+  cree: string | null
+  bilan: BilanLigneMasseApi | null
+}
+/** Extrémité d'un lien : un objet de Cadre (ID) ou un objet à créer par le même fichier. */
+export type ExtremiteLienApi = string | { type: TypeTableauApi; feuille: string; rang: number }
+/** UX-E13-L6 (§ 6.4) : un lien à ajouter ; `bilan` dit `non_tentee` (`dependance_non_creee`) si une extrémité n'est pas créée. */
+export type LigneLienApi = { source: ExtremiteLienApi; lien: string; cible: ExtremiteLienApi; attributs: Readonly<Record<string, string | number | null>>; rang: number; bilan: BilanLigneMasseApi | null }
 
 export type PropositionVueApi = {
   id: string
@@ -327,6 +382,8 @@ export type PropositionVueApi = {
   masse: MasseVueApi | null
   /** Écritures faites avant les commandes de la saisie, dites sur la carte. */
   prealables: readonly PrealableApi[]
+  /** UX-E13-L6 (§ 22) : posée par le code quand il annule la proposition (`fichier_retire`) ; nulle sinon. */
+  raisonAnnulation: 'fichier_retire' | null
 }
 
 export type ConversationVueApi = {
@@ -357,6 +414,10 @@ export type EvenementFlux =
   /** Une question directe a été posée sur un tableau (UX-E13-L5) : le bloc est rangé, le tour s'arrête. */
   | { type: 'question_tableau'; lecture: string; question: string }
   | { type: 'action'; code: 'ouvrir_qualification'; objet: string }
+  /** Progression de la lecture d'un tableau (UX-E13-L6) : « Lecture du tableau : 300 / 2 000 lignes ». */
+  | { type: 'progression'; lecture: string; lues: number; total: number }
+  /** Le fichier d'une lecture en cours a été retiré (UX-E13-L6, § 22) : la lecture est arrêtée. */
+  | { type: 'fichier_retire'; fichier: string }
   | { type: 'fin'; degrade: boolean }
   /** `parametres` : les nombres ou textes que le message de l'erreur cite (ex. `segment_trop_grand { nombre, plafond }`), servis par le serveur. */
   | { type: 'erreur'; code: string; parametres?: Readonly<Record<string, string | number>> }
@@ -416,6 +477,10 @@ export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
       return estChaine(e['correspondance']) ? { type: 'correspondance', correspondance: e['correspondance'] } : undefined
     case 'question_tableau':
       return estChaine(e['lecture']) && estChaine(e['question']) ? { type: 'question_tableau', lecture: e['lecture'], question: e['question'] } : undefined
+    case 'progression':
+      return estChaine(e['lecture']) && typeof e['lues'] === 'number' && typeof e['total'] === 'number' ? { type: 'progression', lecture: e['lecture'], lues: e['lues'], total: e['total'] } : undefined
+    case 'fichier_retire':
+      return estChaine(e['fichier']) ? { type: 'fichier_retire', fichier: e['fichier'] } : undefined
     case 'fin':
       return { type: 'fin', degrade: e['degrade'] === true }
     case 'erreur': {

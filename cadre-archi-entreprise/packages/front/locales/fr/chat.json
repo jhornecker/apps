@@ -105,7 +105,9 @@
     "reponse_exclusive": "Une réponse à une question du tableau ne se joint pas à une réponse de correspondance : répondez à l'une, puis à l'autre.",
     "question_inconnue": "Cette question n'existe plus : redites votre demande.",
     "deja_repondue": "Cette question a déjà reçu une réponse.",
-    "choix_invalide": "Ce choix n'est pas proposé pour cette question : redites votre demande."
+    "choix_invalide": "Ce choix n'est pas proposé pour cette question : redites votre demande.",
+    "fichier_retire": "Ce fichier a été retiré de la conversation.",
+    "non_implemente": "Cette fonction n'est pas encore disponible."
   },
   "depot": {
     "titre": "Fichiers de la conversation",
@@ -117,7 +119,14 @@
     "caracteres": "{n} caractères",
     "retirer": "Masquer la zone de dépôt",
     "masquer": "Masquer",
-    "afficher": "Fichiers"
+    "afficher": "Fichiers",
+    "avertissement": "Le contenu des fichiers et des tableaux collés, cellules comprises, est lu par l'assistant. Ne déposez que des données que vous pouvez lui confier.",
+    "retirer_fichier": "Retirer",
+    "retire": "fichier retiré",
+    "retirer_titre": "Retirer ce fichier ?",
+    "retirer_texte": "Le fichier est supprimé de Cadre et l'assistant ne le lira plus. Les propositions qui en viennent et ne sont pas encore validées sont annulées ; ce qui est déjà validé reste.",
+    "retirer_confirmer": "Retirer le fichier",
+    "retirer_annuler": "Garder le fichier"
   },
   "action": {
     "ouvrir_qualification": "Ouvrir l'onglet Qualification"
@@ -166,7 +175,10 @@
       "ligne": "Garder la ligne {ligne}",
       "ignorer_ligne": "Ignorer la ligne",
       "ignorer_champ": "Ignorer ce champ",
-      "ignorer": "Ignorer"
+      "ignorer": "Ignorer",
+      "continuer": "Continuer la lecture",
+      "proposer": "Proposer ce qui est lu",
+      "creer": "Les créer"
     },
     "refus_source": {
       "types_melanges": "Le tableau parle de plusieurs types d'objets : une mise à jour ne porte que sur un type à la fois.",
@@ -177,6 +189,10 @@
       "type_inconnu": "Le type d'objet du tableau n'a pas pu être déterminé : dites-le dans votre message.",
       "en_tetes_introuvables": "Aucune ligne d'en-têtes n'a été trouvée dans les premières lignes.",
       "trop_de_lectures": "Trop de tableaux lus dans cette conversation : ouvrez-en une nouvelle."
+    },
+    "lecture": {
+      "lecture_partielle": "Le tableau est long : {lues} lignes sur {total} sont lues. Continuer la lecture ?",
+      "sans_objet": "{nombre} lignes ne correspondent à aucun objet de Cadre ({comptes}). Les créer ou les ignorer ?"
     }
   },
   "synthese": {
@@ -550,7 +566,28 @@
       "contradiction": "{champ} : la source dit deux choses.",
       "deja_a_cette_valeur": "{champ} : déjà à cette valeur."
     },
-    "contradiction": "{champ} : la source dit deux choses ; dites laquelle retenir."
+    "contradiction": "{champ} : la source dit deux choses ; dites laquelle retenir.",
+    "ecart_cellule": {
+      "cellule_hors_source": "La cellule {cellule} n'existe pas dans le fichier.",
+      "cellule_vide": "La cellule {cellule} est vide.",
+      "brut_different": "Le texte cité ne correspond pas à la cellule {cellule}.",
+      "hors_ligne": "La cellule {cellule} n'est pas sur la ligne de l'objet.",
+      "calcul_non_permis": "Ce calcul n'est pas permis : seule une somme est admise.",
+      "champ_inconnu": "Le champ « {champ} » n'est pas connu.",
+      "sans_identite": "La ligne n'a pas d'identité reconnaissable."
+    },
+    "non_reprise": {
+      "total": "Ligne de total",
+      "titre": "Ligne de titre",
+      "vide": "Lignes vides",
+      "type_non_pris": "Type non repris",
+      "hors_sujet": "Hors sujet",
+      "non_lue": "Non lue",
+      "sans_objet": "Sans objet dans Cadre",
+      "deja_dans_cadre": "Déjà dans Cadre",
+      "dependance_non_creee": "L'objet visé n'est pas créé",
+      "selon_assistant": "selon l'assistant"
+    }
   },
   "prealable": {
     "creer_portefeuille": "Le portefeuille « {libelle} » sera créé (code {code})."
@@ -673,10 +710,21 @@
       "associations": "Colonnes lues : {liste}",
       "associations_nom": "Colonnes lues et champs mis à jour",
       "associations_separateur": " · ",
-      "non_envoyees": "{n} colonne non utilisée, non envoyée à l'assistant | {n} colonnes non utilisées, non envoyées à l'assistant"
+      "non_envoyees": "{n} colonne non utilisée, non envoyée à l'assistant | {n} colonnes non utilisées, non envoyées à l'assistant",
+      "a_creer": "{n} à créer",
+      "non_reprises": "{n} lignes non reprises",
+      "ecartees_preuve": "{n} valeurs écartées faute de preuve",
+      "creees": "{n} créées",
+      "liens_crees": "{n} liens ajoutés"
     }
   },
   "saisie_deposer_fichier": "Déposer comme fichier",
   "trop_long_collage": "Ce texte dépasse la longueur d'un message : déposez-le comme fichier pour que Cadre le lise.",
-  "saisie_tableau_masque": "Tableau lu par Cadre, non transmis à l'assistant."
+  "saisie_tableau_masque": "Tableau lu par Cadre, non transmis à l'assistant.",
+  "annulation": {
+    "fichier_retire": "Annulée : le fichier a été retiré de la conversation."
+  },
+  "progression": {
+    "lecture": "Lecture du tableau : {lues} / {total} lignes"
+  }
 }
