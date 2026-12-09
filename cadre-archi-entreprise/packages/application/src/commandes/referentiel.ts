@@ -1,5 +1,6 @@
 import {
   erreurParent,
+  MAX_STRATEGIQUES_DEFAUT,
   err,
   ok,
   typeDepuisId,
@@ -118,6 +119,8 @@ export type EntreeCreerGap = {
   priorite: Gap['priorite']
   etatActuel: string
   etatCible: string
+  /** Échéance facultative (LLD enjeux-okr, Q1). */
+  echeance?: string | null | undefined
   enjeu?: EnjId | undefined
   applications?: readonly AppId[] | undefined
   corps?: string | undefined
@@ -135,6 +138,7 @@ export const creerGap =
       'gap',
       (id) => ({
         id, type: 'gap', statut: 'ouvert', titre: entree.titre, priorite: entree.priorite, etatActuel: entree.etatActuel, etatCible: entree.etatCible,
+        echeance: entree.echeance ?? null,
         corps: entree.corps ?? '',
         liens: [
           ...(entree.enjeu === undefined ? [] : [{ type: 'sert', cible: entree.enjeu }]),
@@ -149,26 +153,43 @@ export const creerGap =
 
 export type EntreeCreerEnjeu = {
   titre: string
-  origine: Enjeu['origine']
+  origine?: Enjeu['origine'] | undefined
+  /** `strategique` : validé d'emblée, origine SDSI, plafonné par le paramétrage (RG-ENJ-01, 05). Défaut : `operationnel`. */
+  niveau?: Enjeu['niveau'] | undefined
+  /** Enjeu stratégique auquel répond un enjeu opérationnel (lien `repond_a`). */
+  strategique?: EnjId | undefined
   porteur?: string | undefined
-  indicateur?: string | undefined
   horizon?: number | undefined
   corps?: string | undefined
 }
 
-/** Crée un enjeu : validé d'emblée s'il vient du SDSI, proposé s'il est remonté par une initiative. */
+/**
+ * Crée un enjeu. Opérationnel : validé d'emblée s'il vient du SDSI, proposé s'il est remonté par une initiative ; rattaché à un stratégique
+ * si demandé. Stratégique : toujours validé et d'origine SDSI, refusé au-delà du plafond du client (`maximum_strategiques_atteint`).
+ */
 export const creerEnjeu =
   (deps: DepsEcriture) =>
   async (entree: EntreeCreerEnjeu): Promise<Result<Enjeu, ErreurCommande>> => {
     const acces = autoriser(deps, 'creerEnjeu')
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
+    const niveau = entree.niveau ?? 'operationnel'
+    const strategique = niveau === 'strategique'
+    if (strategique && entree.strategique !== undefined) return err(validation('strategique', 'repond_a_hors_strategique'))
+    const origine = strategique ? 'sdsi' : (entree.origine ?? 'sdsi')
+    // Le plafond est lu avant la création (`creer` prend déjà le verrou d'écriture, non réentrant).
+    if (strategique) {
+      const max = (await deps.parametrageEnjeux?.lire())?.parametrage.maxStrategiques ?? MAX_STRATEGIQUES_DEFAUT
+      const actifs = (await deps.depot.lister('enjeu')).filter((o) => o.type === 'enjeu' && o.niveau === 'strategique' && o.statut !== 'abandonne')
+      if (actifs.length >= max) return err({ code: 'maximum_strategiques_atteint', max })
+    }
     const ecrit = await creer(
       deps,
       'enjeu',
       (id) => ({
-        id, type: 'enjeu', statut: entree.origine === 'sdsi' ? 'valide' : 'propose', origine: entree.origine, titre: entree.titre,
-        porteur: entree.porteur ?? null, indicateur: entree.indicateur ?? null, horizon: entree.horizon ?? null, corps: entree.corps ?? '',
+        id, type: 'enjeu', niveau, statut: origine === 'sdsi' ? 'valide' : 'propose', origine, titre: entree.titre,
+        porteur: entree.porteur ?? null, horizon: entree.horizon ?? null, corps: entree.corps ?? '',
+        liens: entree.strategique === undefined ? [] : [{ type: 'repond_a', cible: entree.strategique }],
         creeLe: deps.horloge.aujourdhui(), creePar: auteur,
       }),
       auteur,

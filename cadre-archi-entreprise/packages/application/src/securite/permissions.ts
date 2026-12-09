@@ -205,6 +205,11 @@ export const PERMISSIONS = {
   modifierRegle: ARCHITECTE,
   creerGap: ARCHITECTE,
   creerEnjeu: ARCHITECTE,
+  // Enjeux en OKR : écriture réservée à l'architecte, lecture de l'arbre ouverte (LLD enjeux-okr § 2.9)
+  ajouterResultatCle: ARCHITECTE,
+  modifierResultatCle: ARCHITECTE,
+  retirerResultatCle: ARCHITECTE,
+  lireArbreEnjeux: TOUS,
   creerCapacite: ARCHITECTE,
   // Capacités orphelines (ADR projet) : suppression sans cascade, rattachement d'une orpheline
   supprimerCapacite: ARCHITECTE,
