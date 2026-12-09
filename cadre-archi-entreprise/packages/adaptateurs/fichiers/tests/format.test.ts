@@ -85,6 +85,10 @@ describe('analyser : décisions d\'avant la suppression de la dérogation', () =
     const lue = decisionLue(decisionAncienne('arbitrage', '  - type: decide_pour\n    cible: INI-001\n    bloquant: false\n    requis_avant: null\n', '\n  nature: dependance_non_tenue\n  ecart_jours: 30\n  options:\n    - code: deroger\n      initiative: null\n      jours: null\n'))
     expect(typeof lue === 'object' && lue.options).toEqual(['assumer'])
   })
+  it('un ADR du MVP (type adr) qui « déroge » à une règle reste lisible : l\'agit_sur deroge est retiré', () => {
+    const mvp = decisionAncienne('adr', '  - type: agit_sur\n    cible: REG-SAAS-02\n    action: deroge\n').replace('type: decision\ntype_decision: adr\n', 'type: adr\n').replace('statut: acceptee', 'statut: accepte')
+    expect(decisionLue(mvp)).toEqual({ typeDecision: 'adr', liens: [], options: [] })
+  })
   it('une décision au modèle courant est lue sans changement', () => {
     const lue = decisionLue(decisionAncienne('adr', '  - type: accepte\n    cible: NC-001\n    date_revue: 2027-06-30\n'))
     expect(lue).toEqual({ typeDecision: 'adr', liens: [{ type: 'accepte', cible: 'NC-001', dateRevue: '2027-06-30' }], options: [] })

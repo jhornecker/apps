@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, dependancesDeclarees, erreursDependances, IniId, InstanceId, porteFranchie, resoudreCible, validationDepuisStatut, type Initiative } from '@cadre/domaine'
+import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, dependancesDeclarees, erreursDependances, IniId, InstanceId, porteFranchie, resoudreCible, validationDepuisStatut, type Initiative, type Nc } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
@@ -172,7 +172,7 @@ export const etapeDecisionsEtInstances: EtapeMigration = {
         }
         entrees.push({ etape, id, action: 'renomme', detail: d.detail })
         // À blanc, le fichier n'est pas déplacé : on dit tout de suite ce que la réécriture ferait.
-        if (aBlanc) entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) })
+        if (aBlanc) entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) }, ...entreesAgitDeroge(etape, id, brutLiens(brut), await ncsDuDepot(depot)))
       }
       // 2. Réécriture au nouveau format des fichiers du nouveau dossier encore au format du MVP.
       for (const nom of await noms(nouveau)) {
@@ -194,7 +194,7 @@ export const etapeDecisionsEtInstances: EtapeMigration = {
             continue
           }
         }
-        entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) })
+        entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) }, ...entreesAgitDeroge(etape, id, brutLiens(brut), await ncsDuDepot(depot)))
       }
       // 3. L'ancien dossier, devenu vide, disparaît (jamais s'il reste quelque chose).
       if (!aBlanc) await rmdir(ancien).catch(() => undefined)
@@ -441,7 +441,7 @@ export const etapeSansDerogation: EtapeMigration = {
     const dossier = sousRacine(racine, 'decisions')
     if (dossier === null) throw new Error('chemin_refuse')
     const entrees: EntreeJournal[] = []
-    const ncs = (await depot.lister('nc')).flatMap((o) => (o.type === 'nc' ? [o] : []))
+    const ncs = await ncsDuDepot(depot)
     for (const nom of await noms(dossier)) {
       const id = NOM_DECISION.exec(nom)?.[1]
       if (id === undefined) continue
@@ -488,21 +488,34 @@ export const etapeSansDerogation: EtapeMigration = {
         entrees.push({ etape, id, action: 'modifie', detail: 'derogation>arbitrage' })
         if (brut['statut'] === 'brouillon' || brut['statut'] === 'soumise') entrees.push({ etape, id, action: 'a_saisir', detail: 'requalifier_si_accepte' })
       }
-      const acceptees = new Set(liens.filter((l) => l['type'] === 'accepte').map((l) => String(l['cible'])))
-      for (const l of agitDeroge) {
-        const regle = String(l['cible'])
-        const doublon = ncs.some((nc) => acceptees.has(nc.id) && nc.liens.some((x) => x.type === 'viole' && x.cible === regle))
-        entrees.push({ etape, id, action: 'modifie', detail: `agit_sur_deroge_retire:${regle}` })
-        if (doublon) continue
-        const initiatives = new Set(liens.filter((x) => x['type'] === 'decide_pour').map((x) => String(x['cible'])))
-        const candidates = ncs.filter((nc) => nc.statut !== 'levee' && nc.liens.some((x) => x.type === 'viole' && x.cible === regle) && nc.liens.some((x) => x.type === 'concerne' && initiatives.has(x.cible)))
-        entrees.push({ etape, id, action: 'a_saisir', detail: `ecart_a_relier:${regle}${candidates.length === 1 && candidates[0] !== undefined ? `:${candidates[0].id}` : ''}` })
-      }
-      if (brut['type_decision'] !== 'adr' && acceptees.size > 0) entrees.push({ etape, id, action: 'a_saisir', detail: 'accepte_hors_adr' })
+      entrees.push(...entreesAgitDeroge(etape, id, liens, ncs))
+      const acceptees = liens.filter((l) => l['type'] === 'accepte')
+      if (brut['type_decision'] !== 'adr' && acceptees.length > 0) entrees.push({ etape, id, action: 'a_saisir', detail: 'accepte_hors_adr' })
     }
     return entrees
   },
 }
+
+/**
+ * R4 et R5 : chaque `agit_sur { action: deroge }` d'un en-tête brut est retiré (`modifie`) ; sans NC acceptée par la décision qui viole
+ * cette règle, rien n'est inventé et l'écart est à relier (`a_saisir`, avec la NC candidate si une seule convient). Aussi appelé par
+ * `decisions_et_instances` pour un ADR du MVP, que la lecture tolérante réécrit déjà sans ce lien.
+ */
+const entreesAgitDeroge = (etape: string, id: string, liens: readonly Record<string, unknown>[], ncs: readonly Nc[]): EntreeJournal[] => {
+  const entrees: EntreeJournal[] = []
+  const acceptees = new Set(liens.filter((l) => l['type'] === 'accepte').map((l) => String(l['cible'])))
+  const initiatives = new Set(liens.filter((x) => x['type'] === 'decide_pour').map((x) => String(x['cible'])))
+  for (const l of liens.filter((x) => x['type'] === 'agit_sur' && x['action'] === 'deroge')) {
+    const regle = String(l['cible'])
+    entrees.push({ etape, id, action: 'modifie', detail: `agit_sur_deroge_retire:${regle}` })
+    if (ncs.some((nc) => acceptees.has(nc.id) && nc.liens.some((x) => x.type === 'viole' && x.cible === regle))) continue
+    const candidates = ncs.filter((nc) => nc.statut !== 'levee' && nc.liens.some((x) => x.type === 'viole' && x.cible === regle) && nc.liens.some((x) => x.type === 'concerne' && initiatives.has(x.cible)))
+    entrees.push({ etape, id, action: 'a_saisir', detail: `ecart_a_relier:${regle}${candidates.length === 1 && candidates[0] !== undefined ? `:${candidates[0].id}` : ''}` })
+  }
+  return entrees
+}
+
+const ncsDuDepot = async (depot: DepotFichiers): Promise<readonly Nc[]> => (await depot.lister('nc')).flatMap((o) => (o.type === 'nc' ? [o] : []))
 
 /** R2 : requalifie `souhaitable` les dépendances bloquantes de la source d'une dérogation acceptée (initiative ou lot), une écriture par initiative. */
 const requalifierDependances = async (

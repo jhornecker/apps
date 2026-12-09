@@ -125,7 +125,8 @@ export const sansDerogation = (entete: Record<string, unknown>): Record<string, 
 
 const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
-  if (courant !== entete) return courant
+  // Un ADR du MVP peut porter un `agit_sur` d'action `deroge` : il passe aussi par la suppression de la dérogation.
+  if (courant !== entete) return courant['type'] === 'decision' ? sansDerogation(courant) : courant
   if (entete['type'] === 'decision') return sansDerogation(entete)
   if (entete['type'] === 'exercice') return sansCadence(entete)
   if (entete['type'] !== 'initiative') return entete

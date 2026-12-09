@@ -262,6 +262,22 @@ describe('migration : étape decisions_et_instances (L4-E07)', () => {
     expect(revue).toContain('Compte rendu de REV-2026-09')
   })
 
+  it('un ADR du MVP qui « dérogeait » à une règle est migré, et le retrait de l\'agit_sur deroge est journalisé (rien d\'inventé)', async () => {
+    const racine = await referentielMvp()
+    await writeFile(join(racine, 'adr', 'ADR-003.md'), ADR_MVP('ADR-003', 'accepte', '  - type: agit_sur\n    cible: REG-SAAS-02\n    action: deroge\n'))
+    const seule = { etapes: ETAPES_MIGRATION.filter((e) => e.code === 'decisions_et_instances') }
+    const blanc = await migrer(racine, horloge(), { ...seule, aBlanc: true })
+    expect(blanc.entrees.filter((e) => e.id === 'ADR-003').map((e) => `${e.action}:${e.detail}`)).toEqual(['renomme:adr_vers_decision', 'modifie:type:adr>decision statut:accepte', 'modifie:agit_sur_deroge_retire:REG-SAAS-02', 'a_saisir:ecart_a_relier:REG-SAAS-02'])
+    const r = await migrer(racine, horloge())
+    expect(r.entrees.filter((e) => e.action === 'erreur')).toEqual([])
+    expect(r.entrees.filter((e) => e.id === 'ADR-003' && e.detail.includes('REG-SAAS-02')).map((e) => `${e.etape}:${e.action}:${e.detail}`)).toEqual([
+      'decisions_et_instances:modifie:agit_sur_deroge_retire:REG-SAAS-02', 'decisions_et_instances:a_saisir:ecart_a_relier:REG-SAAS-02',
+    ])
+    const texte = await readFile(join(racine, 'decisions', 'ADR-003.md'), 'utf8')
+    expect(texte).toContain('type_decision: adr')
+    expect(texte).not.toMatch(/deroge/)
+  })
+
   it('l\'objet migré est lu par le dépôt, son historique garde l\'état d\'avant, le journal est écrit', async () => {
     const racine = await referentielMvp()
     const r = await migrer(racine, horloge())
