@@ -1,3 +1,5 @@
+import { porteBrut, porteFetch } from '#porte'
+
 type Fetcher = <T>(url: string, options?: { method?: string; body?: unknown; headers?: Record<string, string> }) => Promise<T>
 
 /** Client de l'API via le BFF : ajoute le jeton CSRF aux écritures. Le navigateur ne manipule aucun jeton OIDC. */
@@ -27,4 +29,5 @@ export const creerClientApi = (fetcher: Fetcher, brut: Brut = (url, init) => fet
   }
 }
 
-export const useApi = () => creerClientApi($fetch as unknown as Fetcher)
+/** Porte vers le serveur : le BFF, ou le faux serveur du navigateur en mode maquette (choisi à la construction, voir `#porte`). */
+export const useApi = () => creerClientApi(porteFetch, porteBrut)

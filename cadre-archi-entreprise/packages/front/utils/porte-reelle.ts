@@ -1,0 +1,8 @@
+/**
+ * Porte vers le serveur en production : le `$fetch` de Nuxt (BFF) et le `fetch` du navigateur pour les flux. `#porte` pointe ici sauf
+ * en construction maquette, où elle pointe vers `porte-maquette.ts` (faux serveur du navigateur).
+ */
+export const porteFetch = <T>(url: string, options?: { method?: string; body?: unknown; headers?: Record<string, string> }): Promise<T> => $fetch<T>(url, options as never) as Promise<T>
+export const porteBrut = (url: string, init: RequestInit): Promise<Response> => fetch(url, init)
+/** Aucune réinitialisation en production : le bandeau Maquette n'existe pas. */
+export const reinitialiser: (() => void) | undefined = undefined
