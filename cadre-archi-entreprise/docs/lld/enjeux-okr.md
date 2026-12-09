@@ -11,7 +11,7 @@ Pas d'ADR projet (décision du porteur du 3 décembre 2026) : les décisions son
 - **Plafond des enjeux stratégiques** dans un nouveau fichier de paramétrage par client `parametrage/enjeux.yaml` (`maxStrategiques`, 4 par défaut), contrôlé par le serveur.
 - **La progression est calculée par le serveur**, jamais saisie (sous réserve de Q2). Le mode « calculé par Cadre » lit le référentiel à la lecture, par un catalogue fermé de calculs (Q3).
 - **Conversion** : les enjeux existants deviennent `operationnel`, sans parent (« non rattachés », comme dans la maquette), leurs liens gap → enjeu ne bougent pas ; l'ancien `indicateur` devient un résultat clé `saisi` à compléter.
-- **Questions au porteur** (§ 6) : Q1 échéance du gap, Q2 valeurs chiffrées ou texte, Q3 calculs de Cadre en V1. Elles sont posées une à une.
+- **Questions au porteur** (§ 6) : Q1 échéance du gap, Q2 valeurs chiffrées ou texte, Q3 calculs de Cadre en V1. Elles sont posées une à une. Q1 tranchée : (a), champ échéance sur le gap (§ 2.8).
 
 ## 1. Inventaire de l'existant
 
@@ -153,7 +153,13 @@ Un calcul est un **code d'un catalogue fermé** dans le domaine, avec ses param�
 | `part_applications_hors_support` | `critiques: boolean` | % d'applications (critiques) dont une technologie est hors support (règles de l'écran Technologies) |
 | `part_applications_conformes` | `regle: RegId` | % d'applications évaluées conformes à la règle (ex. SSO) |
 
-### 2.8 Sécurité
+### 2.8 Échéance du gap (Q1, option a)
+
+- `Gap.echeance` : `DateIso` nullable, nulle par défaut, **omise du fichier tant qu'elle est nulle** (aucune migration). Ajoutée à `modifiable.ts` (`gap`), au catalogue de saisie, à l'import (colonne `echeance` de la feuille Gaps) et à l'export.
+- `creerGap` accepte `echeance` ; le panneau de la maquette la pré-remplit avec le 31 décembre de l'horizon de l'enjeu (ou l'échéance du résultat clé d'origine), modifiable. Elle n'est plus écrite dans la description.
+- Matrice des gaps : colonne « Échéance » ; alerte `gap_echu` (gap `ouvert` ou `couvert` dont l'échéance est passée), calculée à la lecture, jamais bloquante.
+
+### 2.9 Sécurité
 
 - Lectures : `arbreEnjeux` ouverte à tout rôle reconnu, comme la liste des enjeux aujourd'hui. Les calculs lisent l'index par les mêmes ports que les autres requêtes ; aucun objet hors du périmètre de lecture n'est compté.
 - Écritures : architecte seul (comme la maquette validée). Idée notée, pas lancée : laisser le porteur d'un enjeu mettre à jour la valeur actuelle de ses résultats clés saisis.
@@ -207,6 +213,6 @@ E1 → E2 → E3 → E4 en séquence (domaine et ports d'abord) ; E5 et E6 en pa
 
 ## 6. Questions ouvertes au porteur
 
-- **Q1 — Échéance du gap.** (a) Ajouter un champ `echeance` (date, facultatif) au gap, pré-rempli depuis l'enjeu dans le panneau, affiché dans la matrice ; (b) ne rien ajouter et afficher en lecture l'horizon de l'enjeu. Recommandation : (a), parce que deux gaps d'un même enjeu n'ont pas forcément la même échéance et que la maquette écrit aujourd'hui l'échéance dans la description, ce qu'on ne veut pas garder.
+- **Q1 — Échéance du gap. Tranchée le 9 décembre 2026 : (a).** (a) Ajouter un champ `echeance` (date, facultatif) au gap, pré-rempli depuis l'enjeu dans le panneau, affiché dans la matrice ; (b) ne rien ajouter et afficher en lecture l'horizon de l'enjeu. Recommandation : (a), parce que deux gaps d'un même enjeu n'ont pas forcément la même échéance et que la maquette écrit aujourd'hui l'échéance dans la description, ce qu'on ne veut pas garder.
 - **Q2 — Valeurs des résultats clés.** (a) Nombres avec une unité (départ, actuel, cible) et progression calculée par le serveur ; (b) textes libres et progression saisie à la main, comme la maquette. Recommandation : (a), seule façon d'avoir une progression juste et un mode « calculé par Cadre ». Le dialogue de la maquette change un peu (unité, champs numériques, plus de curseur de progression).
 - **Q3 — Calculs de Cadre en V1.** (a) Les trois calculs du § 2.7 ; (b) aucun calcul en V1, le mode « calculé » est affiché mais la valeur se saisit en attendant. Recommandation : (a), les trois exemples de la maquette s'appuient sur des données déjà dans Cadre (étiquettes, technologies, évaluations sur règle).
