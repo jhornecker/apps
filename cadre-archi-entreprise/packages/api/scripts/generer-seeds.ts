@@ -140,11 +140,42 @@ const ENJEUX: [string, string, 'sdsi' | 'initiative', 'valide' | 'propose', stri
   ['ENJ-09', 'Améliorer l\'expérience des commerciaux terrain', 'initiative', 'propose', PORTEUR.commerce, 'Note de satisfaction des utilisateurs', 2027],
   ['ENJ-10', 'Préparer l\'adoption de l\'IA générative', 'initiative', 'propose', PORTEUR.si, 'Cas d\'usage cadrés et approuvés', 2028],
 ]
+// Enjeux en OKR (LLD enjeux-okr) : 3 enjeux stratégiques, chaque enjeu opérationnel répond à un seul ; ENJ-10 reste non rattaché.
+const STRATEGIQUES: [string, string, string, number][] = [
+  ['ENJ-11', 'Une chaîne de valeur fiable et ouverte', PORTEUR.ops, 2028],
+  ['ENJ-12', 'Un SI modernisé et sobre', PORTEUR.si, 2028],
+  ['ENJ-13', 'Conformité et confiance', PORTEUR.finance, 2027],
+]
+const REPOND_A: Record<string, string> = {
+  'ENJ-01': 'ENJ-11', 'ENJ-03': 'ENJ-11', 'ENJ-04': 'ENJ-11', 'ENJ-02': 'ENJ-12', 'ENJ-05': 'ENJ-12', 'ENJ-07': 'ENJ-12', 'ENJ-06': 'ENJ-13', 'ENJ-08': 'ENJ-13', 'ENJ-09': 'ENJ-13',
+}
+type ModeSeed = 'saisi' | 'jalon'
+const RESULTATS: Record<string, [string, ModeSeed, string, number | null, number, number]> = {
+  'ENJ-01': ['Commandes livrées à l\'heure', 'saisi', 'pourcentage', 88, 91, 95],
+  'ENJ-02': ['Part des applications on-premise', 'saisi', 'pourcentage', 55, 48, 30],
+  'ENJ-03': ['Commandes passées en libre-service', 'saisi', 'pourcentage', 5, 12, 60],
+  'ENJ-04': ['Systèmes sur l\'identifiant client unique', 'jalon', 'nombre', null, 1, 4],
+  'ENJ-05': ['Coût de run annuel (M€)', 'saisi', 'nombre', 9.5, 9.1, 8.1],
+  'ENJ-06': ['Applications derrière le SSO', 'saisi', 'pourcentage', 40, 62, 100],
+  'ENJ-07': ['Flux point à point recensés', 'saisi', 'nombre', 32, 27, 10],
+  'ENJ-08': ['Factures émises au format réglementaire', 'saisi', 'pourcentage', 0, 0, 100],
+  'ENJ-09': ['Note de satisfaction des utilisateurs', 'saisi', 'nombre', 3.1, 3.4, 4.2],
+  'ENJ-10': ['Cas d\'usage cadrés et approuvés', 'jalon', 'nombre', null, 0, 5],
+}
 for (const [id, titre, origine, statut, porteur, indicateur, horizon] of ENJEUX) {
+  const [libelle, mode, unite, depart, actuel, cible] = RESULTATS[id] ?? ['', 'saisi', 'nombre', null, 0, 0]
+  const parent = REPOND_A[id]
   ajouter({
-    ...commun('2026-02-02', ARCHI, '2026-09-14'), id, type: 'enjeu', titre, origine, statut, porteur, indicateur, horizon,
-    liens: (ENJEUX_VISANT[id] ?? []).map((cible) => ({ type: 'vise', cible })),
+    ...commun('2026-02-02', ARCHI, '2026-09-14'), id, type: 'enjeu', niveau: 'operationnel', titre, origine, statut, porteur, indicateur: null, horizon,
+    resultatsCles: [{ id: 'KR-1', libelle, mode, unite, depart, actuel, cible, echeance: null, calcul: null, misAJourLe: '2026-09-14' }],
+    liens: [...(parent === undefined ? [] : [{ type: 'repond_a', cible: parent }]), ...(ENJEUX_VISANT[id] ?? []).map((cible) => ({ type: 'vise', cible }))],
     corps: `## Pourquoi\n\n${titre}. Enjeu repris du schéma directeur et suivi par ${porteur}.\n\n## Indicateur\n\n${indicateur}.\n`,
+  })
+}
+for (const [id, titre, porteur, horizon] of STRATEGIQUES) {
+  ajouter({
+    ...commun('2026-02-02', ARCHI, '2026-09-14'), id, type: 'enjeu', niveau: 'strategique', titre, origine: 'sdsi', statut: 'valide', porteur, indicateur: null, horizon, liens: [],
+    corps: `## Ambition\n\n${titre}. Enjeu stratégique du schéma directeur, décliné en enjeux opérationnels.\n`,
   })
 }
 
@@ -265,9 +296,11 @@ const GAPS: [string, string, 'ouvert' | 'couvert' | 'resorbe', 'basse' | 'moyenn
   ['G-09', 'Données de pilotage dispersées', 'ouvert', 'moyenne', 'Tableaux de bord construits dans des tableurs', 'Un entrepôt unique alimente le pilotage', 'ENJ-04', ['APP-005']],
   ['G-10', 'Aucun cadre d\'usage de l\'IA', 'ouvert', 'basse', 'Usages individuels non encadrés', 'Charte et cas d\'usage approuvés', 'ENJ-10', []],
 ]
+const ECHEANCES_GAP: Record<string, string> = { 'G-01': '2027-12-31', 'G-03': '2027-06-30', 'G-04': '2028-06-30' }
 for (const [id, titre, statut, priorite, etatActuel, etatCible, enjeu, apps] of GAPS) {
   ajouter({
     ...commun('2026-02-10', ARCHI, '2026-10-05'), id, type: 'gap', titre, statut, priorite, etatActuel, etatCible,
+    ...(ECHEANCES_GAP[id] === undefined ? {} : { echeance: ECHEANCES_GAP[id] }),
     liens: [{ type: 'sert', cible: enjeu }, ...apps.map((a) => ({ type: 'porte_sur', cible: a })), ...(GAPS_SUR_CAPACITE[id] ?? []).map((c) => ({ type: 'porte_sur', cible: c }))],
     corps: `## Constat\n\n${etatActuel}.\n\n## Cible\n\n${etatCible}.\n`,
   })
