@@ -59,19 +59,25 @@ export const creerFauxServeur = () => {
     return valider(sortieCommande, modifie)
   }
 
+  /** Table des routes simulées : l'unique source du dispatch et de la liste `ROUTES_SIMULEES` que le test de concordance exige couverte. */
+  const routes: Record<string, (corps: unknown) => unknown> = {
+    'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: UTILISATEUR_MAQUETTE.nom } }),
+    'POST /auth/deconnexion': () => ({ redirection: '/' }),
+    'GET /api/moi': () => ({ roles: UTILISATEUR_MAQUETTE.roles }),
+    'GET /api/extensions': () => ({ actives: [] }),
+    'GET /api/chat/etat': () => ({ actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }),
+    'GET /api/portefeuilles': () => lirePortefeuilles(),
+    'POST /api/commandes/creerPortefeuille': (corps) => creerPortefeuille(corps),
+    'POST /api/commandes/modifierPortefeuille': (corps) => modifierPortefeuille(corps),
+  }
+
   /** Équivalent de `$fetch` : les chemins `/auth/*` sont ceux du BFF, `/api/*` ceux de l'API. */
   const fetcher = async <T>(url: string, options: Options = {}): Promise<T> => {
     const methode = (options.method ?? 'GET').toUpperCase()
     const chemin = url.split('?')[0] ?? url
     await Promise.resolve()
-    if (chemin === '/auth/session') return { connecte: true, csrf: 'maquette', utilisateur: { nom: UTILISATEUR_MAQUETTE.nom } } as T
-    if (chemin === '/auth/deconnexion') return { redirection: '/' } as T
-    if (chemin === '/api/moi') return { roles: UTILISATEUR_MAQUETTE.roles } as T
-    if (chemin === '/api/extensions') return { actives: [] } as T
-    if (chemin === '/api/chat/etat') return { actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } } as T
-    if (chemin === '/api/portefeuilles' && methode === 'GET') return lirePortefeuilles() as T
-    if (chemin === '/api/commandes/creerPortefeuille' && methode === 'POST') return creerPortefeuille(options.body) as T
-    if (chemin === '/api/commandes/modifierPortefeuille' && methode === 'POST') return modifierPortefeuille(options.body) as T
+    const route = routes[`${methode} ${chemin}`]
+    if (route !== undefined) return route(options.body) as T
     throw erreurHttp(404, { code: 'maquette_non_disponible' })
   }
 
@@ -81,5 +87,5 @@ export const creerFauxServeur = () => {
   const reinitialiser = (): void => {
     portefeuilles = PORTEFEUILLES_INITIAUX.map((p) => ({ ...p }))
   }
-  return { fetcher, brut, reinitialiser }
+  return { fetcher, brut, reinitialiser, routes: Object.keys(routes) }
 }

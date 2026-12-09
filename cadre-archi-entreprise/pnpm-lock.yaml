@@ -329,12 +329,28 @@ importers:
 
   packages/maquette:
     dependencies:
+      '@cadre/api':
+        specifier: workspace:*
+        version: link:../api
       '@cadre/domaine':
         specifier: workspace:*
         version: link:../domaine
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      '@cadre/adaptateur-documents':
+        specifier: workspace:*
+        version: link:../adaptateurs/documents
+      '@cadre/adaptateur-fichiers':
+        specifier: workspace:*
+        version: link:../adaptateurs/fichiers
+      '@cadre/adaptateur-xlsx':
+        specifier: workspace:*
+        version: link:../adaptateurs/xlsx
+      '@cadre/application':
+        specifier: workspace:*
+        version: link:../application
 
   packages/mcp:
     dependencies:
