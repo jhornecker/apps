@@ -93,7 +93,7 @@ export type EcheancesInstances = {
 }
 
 /**
- * Échéances des instances : les séances à tenir dans les 30 jours qui suivent aujourd'hui (jour du serveur), chacune avec les décisions qui y sont inscrites.
+ * Échéances des instances : les séances à tenir dans l'horizon (30 jours) qui suit aujourd'hui (jour du serveur), chacune avec les décisions qui y sont inscrites.
  * C'est le serveur qui borne la fenêtre : l'écran ne calcule ni date limite ni filtre. Une extension inactive ne laisse aucune trace (séances et décisions réservées).
  */
 export const lireEcheancesInstances =
@@ -103,7 +103,8 @@ export const lireEcheancesInstances =
     if (!acces.ok) return acces
     const aujourdhui = deps.horloge.aujourdhui()
     const seances = echeancesInstances(await tousVisibles(deps, 'instance'), aujourdhui, HORIZON_ECHEANCES_JOURS)
-    const decisions = await tousVisibles(deps, 'decision')
+    // Une décision repassée en brouillon garde son lien `inscrit_a` mais ne figure plus à l'ordre du jour : seules les décisions inscriptibles (soumises, puis décidées) sont listées.
+    const decisions = (await tousVisibles(deps, 'decision')).filter((d) => d.statut !== 'brouillon')
     return ok({
       aujourdhui,
       jusquau: ajouterJours(aujourdhui, HORIZON_ECHEANCES_JOURS),

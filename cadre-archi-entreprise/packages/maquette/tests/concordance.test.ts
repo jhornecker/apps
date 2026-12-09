@@ -208,20 +208,8 @@ const ROUTES_SOCLE: Socle[] = [
   { methode: 'GET', chemin: '/auth/session', schema: () => z.object({ connecte: z.boolean(), csrf: z.string(), utilisateur: z.object({ nom: z.string() }) }).strict() },
   { methode: 'POST', chemin: '/auth/deconnexion', schema: () => z.object({ redirection: z.string() }).strict() },
 ]
-/** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative']
-
-/** Routes manuelles sans couverture : ni validées comme socle. */
-const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r))
-
-/**
- * Comment la couverture s'applique à ce faux serveur : il n'a presque plus de route à lui. Toute route `/api/*` est enregistrée par le vrai code de
- * `@cadre/api` (mêmes entrées, mêmes sorties, mêmes use cases), donc elle ne peut pas s'écarter ; le test exige qu'elle existe bien sur le vrai serveur
- * et que le scénario des portefeuilles soit identique sur les deux. Seules les routes manuelles (BFF, identité, assistant absent) peuvent dériver :
- * chacune doit être validée contre le vrai serveur ou son contrat.
- */
 describe('lectures de l\'écran Instances sur les deux serveurs', () => {
-  it('l\'agenda et les échéances ont la forme de leur schéma de sortie, et le même refus pour un rôle inconnu des deux', async () => {
+  it('l\'agenda et les échéances ont la forme de leur schéma de sortie, et le même refus pour un type d\'instance inconnu sur les deux', async () => {
     const faux = fauxServeur()
     const vrai = await vraiServeur()
     for (const [chemin, schema] of [['/agenda', SortieAgenda], ['/agenda/echeances', SortieEcheancesInstances]] as const) {
@@ -234,9 +222,26 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
     const f = (await faux('GET', '/agenda/echeances')).corps as { horizonJours: number; seances: unknown[] }
     const v = (await vrai('GET', '/agenda/echeances')).corps as { horizonJours: number; seances: unknown[] }
     expect(f.horizonJours).toBe(v.horizonJours)
+    const refusFaux = await faux('GET', '/agenda?typeInstance=inconnu', undefined, 'lecteur')
+    const refusVrai = await vrai('GET', '/agenda?typeInstance=inconnu', undefined, 'lecteur')
+    expect(refusVrai.statut).toBeGreaterThanOrEqual(400)
+    expect(refusFaux.statut).toBe(refusVrai.statut)
+    expect(refusFaux.corps).toEqual(refusVrai.corps)
   })
 })
 
+/** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative']
+
+/** Routes manuelles sans couverture : ni validées comme socle. */
+const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r))
+
+/**
+ * Comment la couverture s'applique à ce faux serveur : il n'a presque plus de route à lui. Toute route `/api/*` est enregistrée par le vrai code de
+ * `@cadre/api` (mêmes entrées, mêmes sorties, mêmes use cases), donc elle ne peut pas s'écarter ; le test exige qu'elle existe bien sur le vrai serveur
+ * et que le scénario des portefeuilles soit identique sur les deux. Seules les routes manuelles (BFF, identité, assistant absent) peuvent dériver :
+ * chacune doit être validée contre le vrai serveur ou son contrat.
+ */
 describe('couverture des routes du faux serveur', () => {
   it('chaque route manuelle est validée contre le vrai serveur ou son contrat', async () => {
     expect(nonCouvertes((await creerFauxServeur().routes()).manuelles)).toEqual([])

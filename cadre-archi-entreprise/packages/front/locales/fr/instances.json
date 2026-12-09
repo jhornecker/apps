@@ -22,6 +22,7 @@
   "calendrier": {
     "titre": "Calendrier des instances",
     "vue_etiquette": "Période affichée",
+    "navigation_etiquette": "Naviguer dans le calendrier",
     "semaine": "Semaine",
     "mois": "Mois",
     "precedent_semaine": "Semaine précédente",
@@ -33,15 +34,13 @@
     "jour_aujourdhui": "{jour} (aujourd'hui)",
     "aucune_seance": "Aucune séance",
     "duree": "{n} min",
-    "planifier": "Planifier une séance",
-    "jour_semaine": "Jours de la semaine",
-    "nombre_seances": "aucune séance | 1 séance | {n} séances"
+    "planifier": "Planifier une séance"
   },
   "echeances": {
-    "titre": "Échéances des 30 prochains jours",
+    "titre": "Échéances des {n} prochains jours",
     "periode": "Du {debut} au {fin}",
     "vide_titre": "Aucune séance à venir",
-    "vide_texte": "Aucune séance n'est planifiée dans les 30 prochains jours.",
+    "vide_texte": "Aucune séance n'est planifiée dans les {n} prochains jours.",
     "inscrit": "Inscrit à l'ordre du jour",
     "aucune_decision": "Aucune décision inscrite",
     "liste_etiquette": "Séances à venir"

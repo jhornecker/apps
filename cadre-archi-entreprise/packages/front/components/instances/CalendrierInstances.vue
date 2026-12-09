@@ -31,6 +31,8 @@ const aller = (sens: -1 | 1): void => emit('update:date', decalerPeriode(props.v
 const libelleType = (code: string): string => (te(`code.type_instance.${code}`) ? t(`code.type_instance.${code}`) : code)
 const enTete = (s: SeanceCalendrier): string => (s.portefeuille === null ? libelleType(s.typeInstance) : `${libelleType(s.typeInstance)} · ${libellePortefeuille(s.portefeuille)}`)
 const nombreSeances = (iso: string): number => parDate.value.get(iso)?.length ?? 0
+/** Mois affiché sans aucune séance : le message se dit une fois pour la période (étroit, les jours vides sont masqués). */
+const moisSansSeance = computed(() => props.vue === 'mois' && !mois.value.some((sem) => sem.some((c) => c.dansMois && nombreSeances(c.iso) > 0)))
 const seancesDe = (iso: string): readonly SeanceCalendrier[] => parDate.value.get(iso) ?? []
 const etiquetteJour = (iso: string): string => (iso === props.aujourdhui ? t('instances.calendrier.jour_aujourdhui', { jour: formaterDate(iso, 'jourSemaine') }) : formaterDate(iso, 'jourSemaine'))
 const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterDate(c.iso, 'jourSemaineCourt')))
@@ -42,7 +44,7 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
       <div
         class="navigation"
         role="group"
-        :aria-label="t('instances.calendrier.vue_etiquette')"
+        :aria-label="t('instances.calendrier.navigation_etiquette')"
       >
         <button
           type="button"
@@ -141,6 +143,12 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
           :key="i"
         >{{ n }}</span>
       </div>
+      <p
+        v-if="moisSansSeance"
+        class="vide vide-periode"
+      >
+        {{ t('instances.calendrier.aucune_seance') }}
+      </p>
       <ol class="jours">
         <template
           v-for="(sem, r) in mois"
@@ -217,6 +225,7 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 .meta { font-size: 0.75rem; color: var(--texte-secondaire); }
 .vide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .entetes { display: none; }
+.vide-periode { margin-bottom: 0.5rem; }
 
 /* Étroit : un jour par ligne ; le mois ne garde que les jours du mois qui ont des séances. */
 .mois .jour.sans-seance, .mois .jour.hors-mois { display: none; }
@@ -224,6 +233,7 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 .mois .jour-long { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 
 @media (min-width: 56rem) {
+  .vide-periode { display: none; }
   .semaine .jours { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
   .mois .entetes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.35rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); text-align: center; }
   .mois .jours { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35rem; }

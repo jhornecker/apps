@@ -1,5 +1,6 @@
 import { decrireErreurConfiguration, lireParametres, type Configuration } from '@cadre/application'
 import { urlSourceValide } from '@cadre/adaptateur-cycle-de-vie'
+import { fuseauValide, FUSEAU_PAR_DEFAUT } from './horloge.ts'
 import { EXTENSIONS, EXTENSIONS_PAR_DEFAUT, lirePaliers, PALIERS_LICENCE_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
 
 export type ConfigurationApi = {
@@ -30,6 +31,8 @@ export type ConfigurationApi = {
   readonly debit: { readonly max: number; readonly fenetreMs: number }
   /** Extensions actives (RG-DEC-02) : `architecture` par défaut. Une extension inactive ne laisse aucune trace à l'écran. */
   readonly extensions: readonly Extension[]
+  /** Fuseau de l'organisation (nom IANA) : il fixe le « jour » du serveur (échéances, dates d'écriture). `Europe/Paris` par défaut. */
+  readonly fuseauHoraire: string
   /** Niveau minimal des journaux structurés (L5-E02) : `info` par défaut. */
   readonly niveauJournal: 'erreur' | 'avertissement' | 'info'
   /** Plafonds des paliers de licence (L6-E01), croissants. */
@@ -102,6 +105,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
       defaut: EXTENSIONS_PAR_DEFAUT.join(','),
       valider: (v: string) => (liste(v).every((e) => e === 'aucune' || (EXTENSIONS as readonly string[]).includes(e)) ? undefined : `extensions connues : ${EXTENSIONS.join(', ')} ; aucune : le cœur seul`),
     },
+    { nom: 'CADRE_FUSEAU_HORAIRE', defaut: FUSEAU_PAR_DEFAUT, valider: (v: string) => (fuseauValide(v) ? undefined : 'fuseau IANA attendu (ex. Europe/Paris)') },
     { nom: 'CADRE_JOURNAL_NIVEAU', defaut: 'info', valider: (v: string) => (['erreur', 'avertissement', 'info'].includes(v) ? undefined : 'erreur, avertissement ou info attendu') },
     // Licence (L6-E01) : plafonds des paliers, croissants (la spec ne donne pas les bornes)
     { nom: 'CADRE_LICENCE_PALIERS', defaut: PALIERS_LICENCE_PAR_DEFAUT.join(','), valider: (v: string) => (lirePaliers(v).ok ? undefined : 'plafonds entiers strictement croissants (1 à 100 000, 10 au plus), séparés par des virgules') },
@@ -145,6 +149,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
       lecteur: liste(p.optionnel('CADRE_GROUPES_LECTEUR')),
     },
     debit: { max: Number(p.texte('CADRE_DEBIT_MAX')), fenetreMs: Number(p.texte('CADRE_DEBIT_FENETRE_S')) * 1000 },
+    fuseauHoraire: p.texte('CADRE_FUSEAU_HORAIRE'),
     niveauJournal: niveau === 'erreur' || niveau === 'avertissement' ? niveau : 'info',
     paliersLicence: paliers.ok ? paliers.valeur : PALIERS_LICENCE_PAR_DEFAUT,
     extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => e !== 'aucune'),

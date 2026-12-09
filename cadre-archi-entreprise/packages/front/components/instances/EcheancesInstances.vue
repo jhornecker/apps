@@ -3,8 +3,8 @@ import { useI18n } from 'vue-i18n'
 import type { EcheancesApi } from '~/utils/agenda'
 
 /**
- * Échéances des 30 prochains jours (`GET /agenda/echeances`) : les séances à venir et, pour chacune, les décisions inscrites à son ordre du jour.
- * La fenêtre (de la date du jour du serveur à trente jours plus tard) est bornée par le serveur ; l'écran ne fait que l'afficher.
+ * Échéances de l'horizon (30 jours aujourd'hui, `horizonJours` du serveur) (`GET /agenda/echeances`) : les séances à venir et, pour chacune, les décisions inscrites à son ordre du jour.
+ * La fenêtre (de la date du jour du serveur à l'horizon) est bornée par le serveur ; l'écran ne fait que l'afficher.
  */
 const props = defineProps<{ echeances: EcheancesApi }>()
 const { t, te } = useI18n()
@@ -15,14 +15,14 @@ const enTete = (typeInstance: string, portefeuille: string | null): string => (p
 </script>
 
 <template>
-  <Carte :titre="t('instances.echeances.titre')">
+  <Carte :titre="t('instances.echeances.titre', { n: props.echeances.horizonJours })">
     <p class="periode">
       {{ t('instances.echeances.periode', { debut: date(props.echeances.aujourdhui, 'long'), fin: date(props.echeances.jusquau, 'long') }) }}
     </p>
     <EtatVide
       v-if="props.echeances.seances.length === 0"
       :titre="t('instances.echeances.vide_titre')"
-      :texte="t('instances.echeances.vide_texte')"
+      :texte="t('instances.echeances.vide_texte', { n: props.echeances.horizonJours })"
     />
     <ol
       v-else

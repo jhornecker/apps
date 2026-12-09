@@ -58,9 +58,12 @@ export const decalerPeriode = (vue: VueCalendrier, iso: string, sens: -1 | 1): s
 /** Les jours que montre la vue pour ce jour de référence, à plat (cadrage d'une période : première et dernière date affichées). */
 export const joursAffiches = (vue: VueCalendrier, iso: string): readonly string[] => (vue === 'semaine' ? semaineTravail(iso) : grilleMois(iso).flat().map((c) => c.iso))
 
-/** Range des séances par jour, dans l'ordre où elles arrivent (le serveur les rend triées par date puis ID). */
-export const parJour = <T extends { readonly date: string }>(seances: readonly T[]): ReadonlyMap<string, readonly T[]> => {
+/**
+ * Range des séances par jour. Les agendas arrivent instance par instance : on trie ici par date puis par ID (ordre stable, comme le serveur),
+ * ce qui donne dans chaque jour les séances par ID.
+ */
+export const parJour = <T extends { readonly id: string; readonly date: string }>(seances: readonly T[]): ReadonlyMap<string, readonly T[]> => {
   const m = new Map<string, T[]>()
-  for (const s of seances) m.set(s.date, [...(m.get(s.date) ?? []), s])
+  for (const s of seances.toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) m.set(s.date, [...(m.get(s.date) ?? []), s])
   return m
 }

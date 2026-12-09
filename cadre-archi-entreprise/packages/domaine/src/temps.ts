@@ -46,3 +46,9 @@ export type Trimestre = z.infer<typeof Trimestre>
 
 export const indexDe = (t: Trimestre): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
 export const trimestreDe = (i: number): Trimestre => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
+
+const JOUR_MS = 86_400_000
+const enMs = (jour: string): number => Date.UTC(Number(jour.slice(0, 4)), Number(jour.slice(5, 7)) - 1, Number(jour.slice(8, 10)))
+
+/** Ajoute `n` jours (négatif : retire) à un jour ISO, en calendrier UTC. */
+export const ajouterJours = (jour: DateIso, n: number): DateIso => new Date(enMs(jour) + n * JOUR_MS).toISOString().slice(0, 10)

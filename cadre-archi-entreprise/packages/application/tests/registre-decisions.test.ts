@@ -222,6 +222,17 @@ describe('lecture : agenda des instances et alertes d\'une décision', () => {
     expect(r.ok && r.valeur.seances[1]?.decisions).toEqual([])
     expect(await lireEcheancesInstances(monde(['lecteur']).deps)()).toMatchObject({ ok: true })
   })
+  it('échéances : une décision repassée en brouillon (lien inscrit_a conservé) n\'est plus listée sous la séance', async () => {
+    const m = monde()
+    const lien = { type: 'inscrit_a' as const, cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: null }
+    await m.poser(
+      objets.revue({ id: 'REV-2026-12', date: m.deps.horloge.aujourdhui() }),
+      objets.adr({ id: 'DEC-001', typeDecision: 'arbitrage', statut: 'brouillon', titre: 'Retiré', corps: 'x', liens: [lien] }),
+      objets.adr({ id: 'DEC-002', typeDecision: 'arbitrage', statut: 'soumise', titre: 'Resté', corps: 'x', liens: [{ ...lien, ordre: 2 }] }),
+    )
+    const r = await lireEcheancesInstances(m.deps)()
+    expect(r.ok && r.valeur.seances[0]?.decisions.map((d) => d.id)).toEqual(['DEC-002'])
+  })
   it('échéances, extension inactive : la revue d\'architecture n\'y figure pas', async () => {
     const m = monde()
     await m.poser(objets.revue({ id: 'REV-2026-12', date: m.deps.horloge.aujourdhui() }))

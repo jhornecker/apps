@@ -57,6 +57,12 @@ describe('géométrie du calendrier', () => {
     expect(decalerPeriode('mois', '2026-12-31', -1)).toBe('2026-11-30')
     expect(decalerPeriode('mois', '2027-01-31', 1)).toBe('2027-02-28')
   })
+  it('parJour trie par date puis par ID, quel que soit l\'ordre des agendas concaténés', () => {
+    const base = { titre: 't', statut: 'planifiee', dureeMin: 60, decisions: 0, typeInstance: 'comite_dsi', portefeuille: null }
+    const m = parJour([{ ...base, id: 'INS-20', date: '2026-12-05' }, { ...base, id: 'INS-12', date: '2026-12-05' }, { ...base, id: 'INS-30', date: '2026-12-01' }])
+    expect([...m.keys()]).toEqual(['2026-12-01', '2026-12-05'])
+    expect(m.get('2026-12-05')?.map((s) => s.id)).toEqual(['INS-12', 'INS-20'])
+  })
   it('critères d\'URL : vue et date, avec repli', () => {
     expect(vueDeUrl('mois')).toBe('mois')
     expect(vueDeUrl('autre')).toBe('semaine')
@@ -96,6 +102,17 @@ describe('CalendrierInstances', () => {
     await w.find('button[data-cle="semaine"]').trigger('click')
     expect(w.emitted('update:vue')?.[0]).toEqual(['semaine'])
   })
+  it('mois sans séance : le message est dit une fois pour la période ; la navigation a son propre nom accessible', () => {
+    stubs()
+    const w = mount(CalendrierInstances, { props: { seances: SEANCES, aujourdhui: '2026-12-01', vue: 'mois', date: '2027-02-10' }, global })
+    expect(w.findAll('.vide-periode')).toHaveLength(1)
+    expect(w.find('.vide-periode').text()).toBe('Aucune séance')
+    const noms = w.findAll('[role="group"]').map((g) => g.attributes('aria-label'))
+    expect(noms).toContain('Naviguer dans le calendrier')
+    expect(new Set(noms).size).toBe(noms.length)
+    const avec = mount(CalendrierInstances, { props: { seances: SEANCES, aujourdhui: '2026-12-01', vue: 'mois', date: '2026-12-01' }, global })
+    expect(avec.find('.vide-periode').exists()).toBe(false)
+  })
   it('les textes viennent des fichiers de langue', () => {
     const fr = messages['fr'] as Record<string, Record<string, unknown>>
     const c = fr['instances']?.['calendrier'] as Record<string, string>
@@ -114,6 +131,13 @@ describe('EcheancesInstances', () => {
     expect(w.findAll('a').map((a) => a.attributes('href'))).toEqual(['/fiches/INS-09', '/fiches/DEC-018'])
     expect(w.text()).toContain('Arbitrer le plafond')
     expect(w.text()).toContain('29 novembre 2026')
+    expect(w.text()).toContain('Échéances des 30 prochains jours')
+  })
+  it('le nombre de jours vient de l\'horizon du serveur', () => {
+    stubs()
+    const w = mount(EcheancesInstances, { props: { echeances: { ...E, horizonJours: 14, seances: [] } }, global })
+    expect(w.text()).toContain('Échéances des 14 prochains jours')
+    expect(w.text()).toContain('dans les 14 prochains jours')
   })
   it('sans séance : état vide', () => {
     stubs()
