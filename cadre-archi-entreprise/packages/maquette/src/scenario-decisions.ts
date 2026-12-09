@@ -2,7 +2,7 @@ import type { creerRouteur } from './routeur.ts'
 import type { HorlogeMaquette } from './horloge.ts'
 
 /**
- * Ce que les seeds et les scénarios précédents ne portent pas et que l'écran Décisions montre : chaque type de décision (arbitrage, dérogation, porte, avis
+ * Ce que les seeds et les scénarios précédents ne portent pas et que l'écran Décisions montre : chaque type de décision (arbitrage, porte, avis
  * d'architecture, ADR) à chaque statut du cycle (brouillon, soumise, acceptée, rejetée, remplacée, dépréciée), des portefeuilles variés, une décision soumise
  * et inscrite à une séance dont l'ordre du jour est validé (avec une décision reportée et ses tâches), une décision soumise retirée de l'ordre du jour (inscrite à aucune séance). Le type « arbitrage budgétaire » n'existe qu'avec l'extension Budget, absente de la maquette. Rejoué à
  * l'initialisation par les vraies commandes du back (mêmes validations), jamais écrit à la main dans les données. Les données sont génériques.
@@ -35,15 +35,15 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
   jour('2026-10-12')
   await decider(refus, 'refuse', 'Sans moyens supplémentaires, l\'avance n\'est pas tenable.')
   jour('2026-10-14')
-  const derogAcceptee = await brouillon({ typeDecision: 'derogation', portefeuille: 'finance', titre: 'Dérogation au calendrier de la consolidation comptable', corps: 'La consolidation démarre avant la fin du référentiel comptable.' })
-  await soumettre(derogAcceptee)
+  const ecartAssume = await brouillon({ typeDecision: 'arbitrage', portefeuille: 'finance', titre: 'Assumer l\'écart de calendrier de la consolidation comptable', corps: 'La consolidation démarre avant la fin du référentiel comptable.' })
+  await soumettre(ecartAssume)
   jour('2026-10-19')
-  await decider(derogAcceptee, 'accepte', 'Écart assumé jusqu\'à la fin de l\'exercice.')
+  await decider(ecartAssume, 'accepte', 'Écart assumé jusqu\'à la fin de l\'exercice.')
   jour('2026-10-20')
-  const derogRefusee = await brouillon({ typeDecision: 'derogation', portefeuille: 'socle', titre: 'Dérogation au référentiel de sécurité pour le socle', corps: 'Demande de reporter la mise en conformité de la zone d\'hébergement.' })
-  await soumettre(derogRefusee)
+  const reportRefuse = await brouillon({ typeDecision: 'arbitrage', portefeuille: 'socle', titre: 'Arbitrer le report de la mise en conformité de la zone d\'hébergement', corps: 'Demande de reporter la mise en conformité de la zone d\'hébergement.' })
+  await soumettre(reportRefuse)
   jour('2026-10-26')
-  await decider(derogRefusee, 'refuse', 'La mise en conformité ne peut pas attendre.')
+  await decider(reportRefuse, 'refuse', 'La mise en conformité ne peut pas attendre.')
   jour('2026-10-27')
   const porteRefusee = await brouillon({ typeDecision: 'porte', typeInstance: 'comite_dsi', portefeuille: 'data', titre: 'Porte B · Lancement · plateforme de pilotage', corps: 'Dossier de lancement présenté sans chiffrage du run.' })
   await soumettre(porteRefusee)
@@ -74,7 +74,7 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
   await soumettre(inscrite)
   await appeler(architecte, 'desinscrireAdr', { revue: 'INS-03', adr: inscrite })
   await appeler(architecte, 'inscrireAdrARevue', { id: inscrite, revue: 'INS-03', ordre: 1, dureeMin: 20 })
-  const retiree = await brouillon({ typeDecision: 'derogation', portefeuille: 'socle', titre: 'Dérogation à la rotation des clés pour l\'annuaire', corps: 'La rotation annuelle des clés est repoussée le temps de la migration.' })
+  const retiree = await brouillon({ typeDecision: 'arbitrage', portefeuille: 'socle', titre: 'Assumer le report de la rotation des clés de l\'annuaire', corps: 'La rotation annuelle des clés est repoussée le temps de la migration.' })
   await soumettre(retiree)
   await appeler(architecte, 'desinscrireAdr', { revue: 'INS-03', adr: retiree })
 

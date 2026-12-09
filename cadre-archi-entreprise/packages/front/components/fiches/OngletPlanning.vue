@@ -883,7 +883,7 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
 .planning { display: grid; gap: 1.1rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; }
 .aide { margin: 0 0 0.9rem; padding: 0.6rem 0.9rem; border-radius: var(--rayon); background: var(--surface-douce); color: var(--texte); font-size: 0.9rem; }
-.aide.mode-lien { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; background: color-mix(in srgb, var(--statut-derogation) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-derogation) 45%, var(--surface)); }
+.aide.mode-lien { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; background: color-mix(in srgb, var(--statut-nuance) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-nuance) 45%, var(--surface)); }
 .aide.mode-lien span { flex: 1 1 24rem; }
 .legende { display: flex; flex-wrap: wrap; gap: 0.4rem 1.3rem; list-style: none; margin: 0 0 1rem; padding: 0 0 0.9rem; border-bottom: 1px solid var(--bordure); font-size: 0.85rem; color: var(--texte-secondaire); }
 .legende li { display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -907,7 +907,7 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
 .etiquette-ligne > span:not(.section) { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .externe-ligne.premiere { border-top: 2px solid var(--bordure-forte); }
 .externe-ligne.cible { cursor: pointer; }
-.externe-ligne.cible:hover { background: color-mix(in srgb, var(--statut-derogation) 10%, transparent); }
+.externe-ligne.cible:hover { background: color-mix(in srgb, var(--statut-nuance) 10%, transparent); }
 .section { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .lien-lot { justify-self: start; padding: 0; font: inherit; font-weight: 600; color: var(--couleur-accent); background: none; border: 0; cursor: pointer; }
 .bloc { position: relative; z-index: 1; display: flex; align-items: center; min-width: 0; margin: 0.35rem 0.1rem; padding: 0 0.7rem; overflow: hidden; font: inherit; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; border-radius: var(--rayon-petit); }
@@ -921,13 +921,13 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
 .bloc.lot { padding-right: 1.1rem; color: var(--texte); background: color-mix(in srgb, var(--couleur-accent) 16%, var(--surface)); border: 1.5px solid var(--couleur-accent); cursor: pointer; transition: box-shadow var(--duree-effet) ease; }
 .bloc.lot:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--couleur-accent) 28%, transparent); }
 .bloc.lot.choisi { outline: 3px solid var(--couleur-accent); outline-offset: 2px; }
-.bloc.lot.source { outline: 3px solid var(--statut-derogation); outline-offset: 2px; }
+.bloc.lot.source { outline: 3px solid var(--statut-nuance); outline-offset: 2px; }
 .bloc.fantome { color: var(--couleur-accent); background: transparent; border: 1.5px dashed var(--couleur-accent); cursor: pointer; justify-content: center; }
 .bloc.fantome:hover { background: color-mix(in srgb, var(--couleur-accent) 8%, transparent); }
 .bloc.externe { color: var(--texte-secondaire); background: var(--surface-douce); border: 1.5px dashed var(--bordure-controle); }
 .bloc.externe.estimee { background: repeating-linear-gradient(135deg, var(--surface-douce) 0 4px, var(--surface) 4px 8px); }
-.bloc.externe.cible { cursor: pointer; border-color: var(--statut-derogation); color: var(--texte); outline: 2px dashed var(--statut-derogation); outline-offset: 2px; }
-.bloc.externe.cible:hover { background: color-mix(in srgb, var(--statut-derogation) 14%, var(--surface)); }
+.bloc.externe.cible { cursor: pointer; border-color: var(--statut-nuance); color: var(--texte); outline: 2px dashed var(--statut-nuance); outline-offset: 2px; }
+.bloc.externe.cible:hover { background: color-mix(in srgb, var(--statut-nuance) 14%, var(--surface)); }
 /* Poignée : bande au bord droit du lot, que l'on tire pour changer la durée (un cran = un trimestre) ou que l'on règle aux flèches. */
 .poignee { z-index: 2; justify-self: end; align-self: stretch; width: 0.9rem; margin: 0.35rem 0.1rem; border-radius: 0 var(--rayon-petit) var(--rayon-petit) 0; cursor: ew-resize; touch-action: none; background: repeating-linear-gradient(to right, transparent 0 2px, color-mix(in srgb, var(--couleur-accent) 70%, transparent) 2px 3px) center / 6px 40% no-repeat; }
 .poignee:hover, .poignee:focus-visible { background-color: color-mix(in srgb, var(--couleur-accent) 22%, transparent); }

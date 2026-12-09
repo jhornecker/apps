@@ -84,6 +84,25 @@ describe('DepotConversationsFichiers', () => {
   })
 })
 
+describe('lecture tolérante : règles de dérogation d\'une ancienne proposition', () => {
+  it('retire les entrées regles[] d\'action deroge d\'une proposition de création, garde les autres, et relit le reste', async () => {
+    const d = await racine()
+    const depot = new DepotConversationsFichiers(d)
+    const c = await depot.creer('a.durand', T)
+    const proposition = {
+      id: 'PRO-1', jeton: 'a'.repeat(48), creeLe: T, expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente', fondeeSurDonnees: false,
+      objets: [{ cle: 'o1', type: 'decision', champs: { titre: 'Choix', regles: [{ regle: 'REG-SAAS-02', action: 'deroge' }, { regle: 'REG-DON-01', action: 'cree' }] }, liens: [], fichiers: [] }],
+      synthese: [], resultat: [], erreur: null, collecte: null, modification: null, creation: null, prealables: [], masse: null,
+    }
+    const dossier = join(d, (await readdir(d))[0] ?? '')
+    await writeFile(join(dossier, `${c.id}.json`), JSON.stringify({ ...c, propositions: [proposition] }))
+    const relue = await depot.lire('a.durand', c.id)
+    expect(relue?.propositions).toHaveLength(1)
+    expect(relue?.propositions[0]?.objets[0]?.champs['regles']).toEqual([{ regle: 'REG-DON-01', action: 'cree' }])
+    expect(relue?.propositions[0]?.objets[0]?.champs['titre']).toBe('Choix')
+  })
+})
+
 describe('AleatoireSysteme', () => {
   it('rend un jeton hexadécimal de la bonne longueur, différent à chaque appel', () => {
     const a = new AleatoireSysteme()

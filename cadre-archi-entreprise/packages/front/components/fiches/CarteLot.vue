@@ -202,7 +202,7 @@ const numero = (id: string): string => id.slice(id.lastIndexOf('-') + 1)
 .carte--conforme { --carte-couleur: var(--statut-conforme); }
 .carte--attente { --carte-couleur: var(--statut-attente); }
 .carte--ecart { --carte-couleur: var(--statut-ecart); }
-.carte--derogation { --carte-couleur: var(--statut-derogation); }
+.carte--nuance { --carte-couleur: var(--statut-nuance); }
 header { display: flex; gap: 0.5rem; align-items: center; }
 .gestes { margin-left: auto; display: flex; gap: 0.25rem; }
 .geste { font: inherit; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; padding: 0.1rem 0.4rem; }

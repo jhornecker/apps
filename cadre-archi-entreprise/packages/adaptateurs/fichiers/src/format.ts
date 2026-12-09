@@ -88,9 +88,46 @@ const sansAncienneEchelle = (entete: Record<string, unknown>): Record<string, un
   return surCinq === null ? entete : { ...entete, wsjf: surCinq }
 }
 
+/** Initiative d'un lot (`INI-009-L1` → `INI-009`) ou initiative elle-même. */
+const initiativeDeSource = (source: unknown): string | null => (typeof source === 'string' ? (/^(INI-\d{3,})(?:-L\d+)?$/.exec(source)?.[1] ?? null) : null)
+
+/**
+ * Suppression de la notion de dérogation (lot « suppression des dérogations ») : une décision d'avant la lecture est lue au modèle courant.
+ * Type `derogation` → `arbitrage` ; lien `deroge` → `decide_pour` (initiative de la source, sans doublon) ; `agit_sur` d'action `deroge`
+ * retiré (la règle se lit dans la NC) ; option d'arbitrage `deroger` → `assumer`. Aucune requalification de dépendance ici : elle est
+ * faite par la migration (`sans_derogation`), l'API doit tourner sur un référentiel migré.
+ */
+export const sansDerogation = (entete: Record<string, unknown>): Record<string, unknown> => {
+  if (entete['type'] !== 'decision') return entete
+  const liens = Array.isArray(entete['liens']) ? (entete['liens'] as unknown[]) : []
+  const estLien = (l: unknown, type: string): l is Record<string, unknown> => l !== null && typeof l === 'object' && (l as Record<string, unknown>)['type'] === type
+  const options = (entete['arbitrage'] as { options?: unknown } | null | undefined)?.options
+  const aOptionAncienne = Array.isArray(options) && options.some((o: unknown) => o !== null && typeof o === 'object' && (o as Record<string, unknown>)['code'] === 'deroger')
+  const aLienAncien = liens.some((l) => estLien(l, 'deroge') || (estLien(l, 'agit_sur') && l['action'] === 'deroge'))
+  if (entete['typeDecision'] !== 'derogation' && !aOptionAncienne && !aLienAncien) return entete
+  const deja = new Set(liens.filter((l) => estLien(l, 'decide_pour')).map((l) => (l as Record<string, unknown>)['cible']))
+  const nouveaux: unknown[] = []
+  const convertis = liens.flatMap((l) => {
+    if (estLien(l, 'agit_sur') && l['action'] === 'deroge') return []
+    if (!estLien(l, 'deroge')) return [l]
+    const ini = initiativeDeSource(l['cible'])
+    if (ini !== null && !deja.has(ini)) {
+      deja.add(ini)
+      nouveaux.push({ type: 'decide_pour', cible: ini, bloquant: false, requisAvant: null })
+    }
+    return []
+  })
+  const arbitrage = aOptionAncienne
+    ? { ...(entete['arbitrage'] as Record<string, unknown>), options: (options as Record<string, unknown>[]).map((o) => (o['code'] === 'deroger' ? { ...o, code: 'assumer' } : o)) }
+    : entete['arbitrage']
+  return { ...entete, typeDecision: entete['typeDecision'] === 'derogation' ? 'arbitrage' : entete['typeDecision'], liens: [...convertis, ...nouveaux], ...(arbitrage === undefined ? {} : { arbitrage }) }
+}
+
 const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
-  if (courant !== entete) return courant
+  // Un ADR du MVP peut porter un `agit_sur` d'action `deroge` : il passe aussi par la suppression de la dérogation.
+  if (courant !== entete) return courant['type'] === 'decision' ? sansDerogation(courant) : courant
+  if (entete['type'] === 'decision') return sansDerogation(entete)
   if (entete['type'] === 'exercice') return sansCadence(entete)
   if (entete['type'] !== 'initiative') return entete
   const surCinq = sansAncienneEchelle(entete)

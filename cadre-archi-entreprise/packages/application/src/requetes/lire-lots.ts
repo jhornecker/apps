@@ -1,6 +1,6 @@
 import {
   alertesLot, choixEquipes, dureeDesLots, equipeEffective, lotsAvantDemarrage, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, placementsDeInitiative, porteBAtteinte, precedentsDesLots, resteADecouper, consoliderInitiative, err, pireAlerte, ok, statutsLotAtteignables, suppressionLotPermise,
-  pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type DecisionId, type IniId, type LienLot, type TailleMacro, type Confiance, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot, type Trimestre,
+  pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type IniId, type LienLot, type TailleMacro, type Confiance, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot, type Trimestre,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
@@ -36,13 +36,13 @@ export type LotVue = {
   readonly alertes: readonly AlerteLot[]
   /** RG-OLO-03 : lot précédent d'un lot « à la suite » (`null` : premier, il suit le démarrage de l'initiative, ou lot daté ou à dater). */
   readonly suiteDe: LotIniId | null
-  /** Alertes de dépendances du lot (L4-E02) : code, niveau (criticité), cible déclarée, décision de dérogation qui la classe. */
+  /** Alertes de dépendances du lot (L4-E02) : code, niveau (criticité), cible déclarée. */
   readonly alertesDependances: readonly AlerteDependanceLot[]
   /** Période effective du lot (`placementsDeInitiative`) ; `null` : « à dater ». */
   readonly periode: Periode | null
 }
 
-export type AlerteDependanceLot = { readonly code: AlerteDependance; readonly niveau: NiveauAlerte; readonly cible: string; readonly classeePar: DecisionId | null }
+export type AlerteDependanceLot = { readonly code: AlerteDependance; readonly niveau: NiveauAlerte; readonly cible: string }
 
 export type LotsInitiative = {
   readonly initiative: IniId
@@ -82,11 +82,11 @@ export const lireLotsInitiative =
     const avantDemarrage = lotsAvantDemarrage(objet)
     const precedents = precedentsDesLots(objet)
     const alertesParLot = new Map(objet.lots.map((l) => [l.id, alertesLot(l, { porteBFranchie: porteBAtteinte(objet), avantDemarrage: avantDemarrage.has(l.id) })]))
-    // Dépendances de l'initiative : alertes par lot (ou lot implicite), non classées par une dérogation, dans la pire alerte (RG-LOT-04).
+    // Dépendances de l'initiative : alertes par lot (ou lot implicite), dans la pire alerte (RG-LOT-04).
     const donnees = await chargerDependances(deps)
     const siennes = (donnees.ok ? donnees.valeur.resultat.dependances : []).filter((d) => d.sourceInitiative === objet.id)
     const alertesDependances = (cle: string): readonly AlerteDependanceLot[] =>
-      siennes.flatMap((d) => (d.source === cle && d.alerte !== null ? [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible, classeePar: d.classeePar }] : []))
+      siennes.flatMap((d) => (d.source === cle && d.alerte !== null ? [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible }] : []))
     const cles = objet.lots.length === 0 ? [objet.id as string] : objet.lots.map((l) => l.id as string)
     const niveaux: Record<string, NiveauAlerte> = {}
     for (const cle of cles) {

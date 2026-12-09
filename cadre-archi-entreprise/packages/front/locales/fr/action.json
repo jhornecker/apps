@@ -28,7 +28,7 @@
     "remplacer": "Remplacer",
     "lever": "Lever la non-conformité",
     "rattacher_gap": "Transformer en gap (rattacher)",
-    "deroger": "Accepter par dérogation",
+    "accepter_par_adr": "Accepter par un ADR",
     "modifier": "Modifier la règle",
     "mettre_a_jour": "Mettre à jour",
     "creer_initiative": "Nouvelle initiative",
@@ -200,7 +200,7 @@
     },
     "decider": {
       "revue": "Revue (vide : décision hors séance)",
-      "dateRevue": "Nouvelle date de revue de la dérogation",
+      "dateRevue": "Nouvelle date de revue de l'écart",
       "motif": "Motif de la décision"
     },
     "motif_statut": {
@@ -211,7 +211,7 @@
     },
     "lier_accepte": {
       "lien_cible": "Non-conformité acceptée",
-      "lien_dateRevue": "Date de revue de la dérogation"
+      "lien_dateRevue": "Date de revue de l'écart"
     },
     "prendre_snapshot": {
       "nom": "Nom du snapshot"

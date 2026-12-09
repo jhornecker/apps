@@ -5,7 +5,7 @@ import type { TypeObjet } from './id.ts'
  * Statuts qu'on peut **choisir directement** (un clic sur le statut de la fiche), par type : les transitions du cycle de vie,
  * moins celles qui appartiennent à un flux avec décideur, ordre du jour ou effet de bord :
  * - décision : `acceptee` et `rejetee` se décident en séance (décideur), `remplacee` passe par le remplacement d'une décision ;
- * - NC : `acceptee` est une dérogation (ADR accepté) ;
+ * - NC : `acceptee` passe par un ADR accepté ;
  * - instance (séance) : tout passe par la séance (ordre du jour, tenue, clôture).
  */
 const INTERDITS_DIRECTS: Readonly<Record<TypeObjet, readonly string[] | 'tous'>> = {

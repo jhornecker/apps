@@ -42,7 +42,7 @@ export type EntreeRedigerBrouillonDecision = {
   portefeuille?: CodeParametre | null | undefined
   /** Initiative qui a déclenché la décision (absent : décision transverse). `bloquant` et `requisAvant` sont portés par le lien. */
   initiative?: { id: IniId; bloquant: boolean; requisAvant?: RequisAvant | undefined } | undefined
-  regles?: readonly { regle: RegId; action: 'cree' | 'modifie' | 'deroge' }[] | undefined
+  regles?: readonly { regle: RegId; action: 'cree' | 'modifie' }[] | undefined
 }
 
 /** Crée une décision en brouillon, rédigée à la main (le brouillon généré par l'assistant est dans `assistant.ts`). */
@@ -172,7 +172,7 @@ export type EntreeDeciderAdr = {
   issue: IssueDecision
   /** Pourquoi : obligatoire pour toute issue, tracé avec l'auteur, la date et la revue. */
   motif: string
-  /** Nouvelle date de revue d'une dérogation maintenue (obligatoire pour la maintenir, postérieure à la séance). */
+  /** Nouvelle date de revue d'un écart maintenu (obligatoire pour la maintenir, postérieure à la séance). */
   dateRevue?: DateIso | undefined
   /** Tâches d'instruction complémentaire : **au moins une** quand la décision est reportée ou qu'un complément est demandé. */
   taches?: readonly NouvelleTache[] | undefined
@@ -186,8 +186,8 @@ export type EntreeDeciderAdr = {
  * Pose l'issue d'un ADR, en séance (revue à l'ordre du jour validé) ou hors séance. `accepte` et `refuse` changent le statut
  * et renseignent `validePar` ; `reporte` et `complement_demande` le laissent en l'état et **exigent des tâches** d'instruction.
  * Le motif est obligatoire ; l'issue, l'auteur, la date, la revue (ou « hors séance ») et le motif sont tracés dans l'ADR.
- * Seuls les ADR décidables (proposés, ou acceptés en dérogation) reçoivent une issue. Accepter une dérogation exige une date de
- * revue ; la maintenir en exige une nouvelle. Un ADR accepté qui agit sur une règle (création ou modification) en fait naître
+ * Seuls les ADR décidables (proposés, ou acceptés avec un écart à revoir) reçoivent une issue. Accepter un écart (lien `accepte`) exige une date de
+ * revue ; le maintenir en exige une nouvelle. Un ADR accepté qui agit sur une règle (création ou modification) en fait naître
  * une nouvelle version. Tout est validé avant la première écriture ; réservé au décideur.
  */
 export const deciderAdr =
@@ -225,12 +225,10 @@ export const deciderAdr =
       const aujourdhui = deps.horloge.aujourdhui()
       const dateSeance = revue?.ok ? revue.valeur.date : aujourdhui
 
-      // Dérogation : l'ADR qui déroge doit porter la date de revue (lien `accepte`) ; la maintenir demande une nouvelle date.
+      // Écart accepté : l'ADR porte la date de revue (lien `accepte`) ; le maintenir demande une nouvelle date.
       let liens = adr.valeur.liens.map((l) => (inscription !== undefined && l === inscription ? { ...inscription, issue } : l))
-      const derogue = adr.valeur.liens.some((l) => l.type === 'agit_sur' && l.action === 'deroge')
       const porteDateRevue = adr.valeur.liens.some((l) => l.type === 'accepte')
-      if (issue === 'accepte' && (derogue || porteDateRevue)) {
-        if (!porteDateRevue) return err(validation('liens', 'derogation_sans_date_revue'))
+      if (issue === 'accepte' && porteDateRevue) {
         if (adr.valeur.statut === 'acceptee' && entree.dateRevue === undefined) return err(validation('dateRevue', 'date_revue_requise'))
         if (entree.dateRevue !== undefined) {
           const nouvelle = entree.dateRevue
@@ -239,14 +237,14 @@ export const deciderAdr =
         }
       }
 
-      // Une dérogation acceptée doit avoir une date de revue dans le futur (comme `accepterNcParDerogation`), même quand elle vient du lien préparé.
+      // Un écart accepté doit avoir une date de revue dans le futur (comme `accepterNcParAdr`), même quand elle vient du lien préparé.
       if (issue === 'accepte' && liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, dateSeance) <= 0)) return err(validation('dateRevue', 'date_revue_passee'))
 
       // Règles à faire évoluer : toutes lues et validées avant la première écriture.
       const regles: Regle[] = []
       if (issue === 'accepte' && adr.valeur.statut === 'soumise') {
         for (const l of adr.valeur.liens) {
-          if (l.type !== 'agit_sur' || l.action === 'deroge') continue
+          if (l.type !== 'agit_sur') continue
           const regle = await charger(deps.depot, l.cible, 'regle')
           if (!regle.ok) return regle
           if (regle.valeur.statut === 'retiree') return err({ code: 'etat_incompatible', id: regle.valeur.id, statut: regle.valeur.statut })

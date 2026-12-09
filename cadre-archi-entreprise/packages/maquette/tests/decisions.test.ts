@@ -9,7 +9,7 @@ const liste = (s: ReturnType<typeof creerFauxServeur>, filtre = '') => s.fetcher
 describe('faux serveur : écran Décisions', () => {
   it('chaque type disponible (sans Budget) et chaque statut du cycle de vie sont représentés', async () => {
     const l = await liste(creerFauxServeur())
-    for (const type of ['arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr']) expect(l.some((d) => d.extrait.typeDecision === type), type).toBe(true)
+    for (const type of ['arbitrage', 'porte', 'avis_architecture', 'adr']) expect(l.some((d) => d.extrait.typeDecision === type), type).toBe(true)
     for (const statut of ['brouillon', 'soumise', 'acceptee', 'rejetee', 'remplacee', 'depreciee']) expect(l.some((d) => d.statut === statut), statut).toBe(true)
     // L'arbitrage budgétaire n'existe qu'avec l'extension Budget, absente de la maquette
     expect(l.some((d) => d.extrait.typeDecision === 'arbitrage_budgetaire')).toBe(false)
@@ -18,7 +18,7 @@ describe('faux serveur : écran Décisions', () => {
   it('chaque filtre rend un sous-ensemble non vide : type, statut, portefeuille', async () => {
     const s = creerFauxServeur()
     const tout = await liste(s)
-    for (const filtre of ['&typeDecision=derogation', '&typeDecision=porte', '&statut=rejetee', '&statut=depreciee', '&portefeuille=socle', '&portefeuille=data', '&portefeuille=finance&statut=soumise']) {
+    for (const filtre of ['&typeDecision=arbitrage', '&typeDecision=avis_architecture', '&typeDecision=porte', '&statut=rejetee', '&statut=depreciee', '&portefeuille=socle', '&portefeuille=data', '&portefeuille=finance&statut=soumise']) {
       const l = await liste(s, filtre)
       expect(l.length, filtre).toBeGreaterThan(0)
       expect(l.length, filtre).toBeLessThan(tout.length)

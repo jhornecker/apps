@@ -10,7 +10,7 @@ const IdLink = defineComponent({ props: { id: { type: String, required: true } }
 const lot = (id: string, duree: number | null) => ({ id, titre: `Lot ${id}`, statut: 'a_planifier', dureeTrimestres: duree })
 const dep = (extra: Partial<DependanceApi> = {}): DependanceApi => ({
   id: 'd', source: 'INI-001-L1', sourceInitiative: 'INI-001', sourceGenre: 'lot', sourceTitre: 'Lot L1', cible: 'INI-004', cibleType: 'noeud', cibleResolue: 'INI-004', cibleInitiative: 'INI-004', cibleTitre: 'Facturation',
-  nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null, aConfirmer: false, etat: 'tenue', alerte: null, classeePar: null, cycle: null, entrePortefeuilles: false,
+  nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null, aConfirmer: false, etat: 'tenue', alerte: null, cycle: null, entrePortefeuilles: false,
   ecartTrimestres: null, ecartJours: null, dateTenable: null, periodeSource: null, periodeCible: { debut: '2026-T3', fin: '2026-T4' }, sourcePortefeuille: null, sourceOrigine: null, ...extra,
 })
 
@@ -71,7 +71,7 @@ describe('fenêtre du planning avec des projets liés', () => {
 describe('OngletPlanning', () => {
   const dependance = (extra: object = {}) => ({
     id: 'd1', source: 'INI-001-L1', sourceInitiative: 'INI-001', sourceGenre: 'lot', sourceTitre: 'L1', cible: 'INI-004', cibleType: 'noeud', cibleResolue: 'INI-004', cibleInitiative: 'INI-004', cibleTitre: 'Facturation',
-    nature: 'fin_debut', criticite: 'souhaitable', justification: null, livrableAttendu: null, aConfirmer: false, etat: 'tenue', alerte: null, classeePar: null, cycle: null, entrePortefeuilles: true, ecartTrimestres: null, ecartJours: null,
+    nature: 'fin_debut', criticite: 'souhaitable', justification: null, livrableAttendu: null, aConfirmer: false, etat: 'tenue', alerte: null, cycle: null, entrePortefeuilles: true, ecartTrimestres: null, ecartJours: null,
     dateTenable: null, periodeSource: null, periodeCible: { debut: '2027-T1', fin: '2027-T1' }, sourcePortefeuille: null, sourceOrigine: null, ...extra,
   })
   const lotApi = (id: string, titre: string, d: number | null) => ({ id, titre, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: id.endsWith('L1') ? { debut: '2027-T1', fin: '2027-T1' } : { debut: '2027-T2', fin: '2027-T3' }, alertesDependances: [] })

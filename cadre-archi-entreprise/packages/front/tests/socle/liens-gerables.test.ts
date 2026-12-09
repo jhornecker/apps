@@ -16,7 +16,7 @@ const fr = messages['fr'] as Record<string, Record<string, unknown>>
 const adr = (liensGerables: FicheApi['liensGerables']): FicheApi => ({
   objet: { id: 'ADR-001', type: 'decision', titre: 'Choix du SaaS', statut: 'soumise' },
   sortants: [
-    { lien: { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }, cible: { id: 'REG-SAAS-02', type: 'regle', titre: 'Réversibilité', statut: 'active' } },
+    { lien: { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }, cible: { id: 'REG-SAAS-02', type: 'regle', titre: 'Réversibilité', statut: 'active' } },
     { lien: { type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: null }, cible: { id: 'REV-2026-12', type: 'instance', titre: 'DA décembre', statut: 'planifiee' } },
   ],
   entrants: [],

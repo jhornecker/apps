@@ -253,7 +253,7 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 .cellule--conforme { --cellule-couleur: var(--statut-conforme); }
 .cellule--attente { --cellule-couleur: var(--statut-attente); }
 .cellule--ecart { --cellule-couleur: var(--statut-ecart); }
-.cellule--derogation { --cellule-couleur: var(--statut-derogation); }
+.cellule--nuance { --cellule-couleur: var(--statut-nuance); }
 .cellule--brouillon { --cellule-couleur: var(--statut-brouillon); }
 .cellule-mention { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
 .metiers { list-style: none; margin: 0; padding: 0 0 0 0.5rem; display: grid; gap: 0.25rem; }

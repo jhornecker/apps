@@ -18,11 +18,11 @@ describe('RedigerBrouillonDecision', () => {
     const r = await redigerBrouillonDecision(m.deps)({
       titre: 'Choix du SaaS', decideur: 'DSI', corps: '## Contexte',
       initiative: { id: INI, bloquant: true, requisAvant: REV },
-      regles: [{ regle: 'REG-SAAS-02' as never, action: 'deroge' }],
+      regles: [{ regle: 'REG-SAAS-02' as never, action: 'modifie' }],
     })
     expect(r.ok && r.valeur).toMatchObject({
       id: 'DEC-001', typeDecision: 'adr', statut: 'brouillon', creePar: 'a.durand',
-      liens: [{ type: 'decide_pour', cible: INI, bloquant: true, requisAvant: REV }, { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }],
+      liens: [{ type: 'decide_pour', cible: INI, bloquant: true, requisAvant: REV }, { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }],
     })
   })
   it('refuse une initiative inconnue et une date de requis avant invalide', async () => {
@@ -156,17 +156,12 @@ describe('DeciderAdr', () => {
     expect(regle.ok && regle.valeur).toMatchObject({ version: 2, origine: 'adr' })
     expect(await m.depot.versions('REG-SAAS-02' as never)).toHaveLength(1)
   })
-  it('création : une règle brouillon devient active ; dérogation : la règle ne change pas ; refus : pas de nouvelle version', async () => {
+  it('création : une règle brouillon devient active ; refus : pas de nouvelle version', async () => {
     const m = monde(['decideur'])
     await m.poser(objets.regle({ statut: 'brouillon' }))
     await seance(m, { liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'cree' }] })
     await deciderAdr(m.deps)({ id: ADR, revue: REV, motif: 'Décision en séance', issue: 'accepte' })
     expect(await regleDe(m)).toMatchObject({ statut: 'active', version: 2 })
-
-    const d = monde(['decideur'])
-    await seance(d, { liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })
-    await deciderAdr(d.deps)({ id: ADR, revue: REV, motif: 'Décision en séance', issue: 'accepte' })
-    expect(await regleDe(d)).toMatchObject({ version: 1, origine: 'architecte' })
 
     const r = monde(['decideur'])
     await seance(r, { liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }] })
@@ -195,7 +190,7 @@ describe('RemplacerAdr', () => {
 })
 
 describe('ProposerOrdreDuJour', () => {
-  it('propose ADR requis avant (même brouillon), ADR proposés anciens d\'abord, dérogations échues, NC majeures', async () => {
+  it('propose ADR requis avant (même brouillon), ADR proposés anciens d\'abord, écarts acceptés à revoir, NC majeures', async () => {
     const m = monde()
     await m.poser(
       objets.initiative(), objets.regle(), objets.revue(),
@@ -214,7 +209,7 @@ describe('ProposerOrdreDuJour', () => {
       ['ADR-002', ['propose_ancien']],
       ['ADR-003', ['propose_ancien']],
       ['ADR-001', ['requis_avant']],
-      ['ADR-004', ['derogation_echue']],
+      ['ADR-004', ['ecart_a_revoir']],
       ['INI-001', ['nc_majeure']],
     ])
     expect(sujets.find((s) => s.id === 'INI-001')?.references).toEqual(['NC-001'])
@@ -338,11 +333,7 @@ describe('DeciderAdr : audit', () => {
     }
   })
 
-  it('une dérogation exige une date de revue à l\'acceptation, et une nouvelle date pour être maintenue', async () => {
-    const sans = monde(['decideur'])
-    await seance(sans, { liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })
-    expect(await deciderAdr(sans.deps)({ id: ADR, revue: REV, motif: 'Décision en séance', issue: 'accepte' })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'derogation_sans_date_revue' } })
-
+  it('un écart accepté exige une nouvelle date de revue pour être maintenu', async () => {
     const maintenue = monde(['decideur'])
     await maintenue.poser(objets.nc())
     await maintenue.poser(objets.adr({
@@ -397,7 +388,7 @@ describe('Revues : audit', () => {
     expect((r.ok ? r.valeur.sujets : []).map((s) => s.id)).toEqual(['ADR-001', 'ADR-002', 'ADR-003'])
   })
 
-  it('ne remonte pas une NC acceptée, une initiative terminée ni une dérogation dont la NC est levée', async () => {
+  it('ne remonte pas une NC acceptée, une initiative terminée ni un écart dont la NC est levée', async () => {
     const m = monde()
     await m.poser(
       objets.initiative({ id: 'INI-001' }), objets.initiative({ id: 'INI-002', statut: 'abandonnee' }), objets.regle(), objets.revue(),

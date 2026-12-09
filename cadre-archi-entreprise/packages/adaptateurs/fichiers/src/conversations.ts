@@ -10,6 +10,23 @@ const absentOuErreur = (e: unknown): undefined => {
   throw e
 }
 
+/**
+ * Lecture tolérante (suppression des dérogations) : dans une proposition de création de décision d'une conversation d'avant, une entrée
+ * `regles[]` d'action `deroge` est retirée avant validation. La proposition reste un brouillon, revérifié à la confirmation.
+ */
+const sansReglesDerogees = (valeur: unknown): unknown => {
+  if (Array.isArray(valeur)) return valeur.map(sansReglesDerogees)
+  if (valeur === null || typeof valeur !== 'object') return valeur
+  return Object.fromEntries(
+    Object.entries(valeur).map(([cle, v]) => [
+      cle,
+      cle === 'regles' && Array.isArray(v)
+        ? v.filter((r: unknown) => !(r !== null && typeof r === 'object' && (r as Record<string, unknown>)['action'] === 'deroge')).map(sansReglesDerogees)
+        : sansReglesDerogees(v),
+    ]),
+  )
+}
+
 const FICHIER_CONVERSATION = /^(CNV-[0-9a-f]{12})\.json$/
 
 /**
@@ -59,7 +76,7 @@ export class DepotConversationsFichiers implements DepotConversations {
     const texte = await readFile(chemin, 'utf8').catch(absentOuErreur)
     if (texte === undefined) return undefined
     try {
-      const lu = Conversation.safeParse(JSON.parse(texte))
+      const lu = Conversation.safeParse(sansReglesDerogees(JSON.parse(texte)))
       // Un fichier posé dans le dossier d'un autre ne lui appartient pas : le propriétaire écrit dans le fichier doit être le bon.
       return lu.success && lu.data.proprietaire === proprietaire && lu.data.id === id ? lu.data : undefined
     } catch {

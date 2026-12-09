@@ -58,6 +58,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'extension_inactive':
     case 'adr_bloquant_non_tranche':
     case 'nc_acceptee_sans_adr':
+    case 'accepte_hors_adr':
     case 'nc_remediation_sans_gap':
     case 'initiative_transitoire_sans_echeance':
       return 422

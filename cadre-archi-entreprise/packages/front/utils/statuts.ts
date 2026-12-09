@@ -1,7 +1,7 @@
 import type { TypeObjet } from '~/composables/useI18nStatut'
 
 /** Les cinq couleurs de statut de la spec (identiques dans tous les thèmes) et `accent`, la couleur d'accent du thème (pastille « officiel » d'un snapshot). */
-export type CouleurStatut = 'conforme' | 'attente' | 'ecart' | 'derogation' | 'brouillon' | 'accent'
+export type CouleurStatut = 'conforme' | 'attente' | 'ecart' | 'nuance' | 'brouillon' | 'accent'
 
 /**
  * Couleur d'un niveau d'alerte ou de gravité, la même partout : rouge ou critique → écart, orange ou avertissement → attente, le reste
@@ -16,7 +16,7 @@ const COULEURS: Record<TypeObjet, Record<string, CouleurStatut>> = {
   capacite: { active: 'conforme', retiree: 'brouillon' },
   enjeu: { propose: 'attente', valide: 'conforme', abandonne: 'brouillon' },
   gap: { ouvert: 'ecart', couvert: 'conforme', resorbe: 'conforme', abandonne: 'brouillon' },
-  application: { actuelle: 'conforme', cible: 'attente', a_decommissionner: 'derogation', decommissionnee: 'brouillon' },
+  application: { actuelle: 'conforme', cible: 'attente', a_decommissionner: 'nuance', decommissionnee: 'brouillon' },
   initiative: {
     brouillon: 'brouillon',
     en_qualification: 'attente',
@@ -32,7 +32,7 @@ const COULEURS: Record<TypeObjet, Record<string, CouleurStatut>> = {
   exercice: { ouvert: 'attente', clos: 'conforme' },
   technologie: { active: 'conforme', retiree: 'brouillon' },
   evaluation: { brouillon: 'brouillon', validee: 'conforme' },
-  nc: { ouverte: 'ecart', acceptee: 'derogation', en_remediation: 'attente', levee: 'conforme' },
+  nc: { ouverte: 'ecart', acceptee: 'nuance', en_remediation: 'attente', levee: 'conforme' },
 }
 
 export const couleurStatut = (type: TypeObjet, code: string): CouleurStatut => COULEURS[type]?.[code] ?? 'brouillon'

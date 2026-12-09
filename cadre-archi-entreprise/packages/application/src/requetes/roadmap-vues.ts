@@ -58,7 +58,7 @@ export type NoeudMetroVue = z.infer<typeof NoeudMetroVue>
 export const LienMetro = z.object({
   id: z.string(), attend: z.string(), attendTitre: z.string(), fournit: z.string().nullable(), cible: z.string(), cibleTitre: z.string().nullable(),
   nature: z.enum(NATURES_DEPENDANCE), criticite: z.enum(CRITICITES_DEPENDANCE), etat: z.enum(ETATS_DEPENDANCE),
-  niveau: Niveau.nullable(), classee: z.boolean(), ecartTrimestres: z.number().int().nullable(), dateTenable: Trimestre.nullable(),
+  niveau: Niveau.nullable(), ecartTrimestres: z.number().int().nullable(), dateTenable: Trimestre.nullable(),
 })
 export type LienMetro = z.infer<typeof LienMetro>
 
@@ -151,7 +151,7 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   for (const i of donnees.valeur.initiatives) Object.assign(placements, placementsDeInitiative(i))
   const { dependances } = await dependancesSurPlacements(deps, donnees.valeur.initiatives, placements)
   const badge = (id: string): LigneRoadmap['dependances'] => {
-    const siennes = dependances.filter((d) => d.sourceInitiative === id && d.alerte !== null && d.classeePar === null)
+    const siennes = dependances.filter((d) => d.sourceInitiative === id && d.alerte !== null)
     const niveau = pireNiveauDependances(siennes)
     return niveau === null ? null : { nombre: siennes.length, niveau }
   }
@@ -194,7 +194,7 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   })
   const present = new Set(brutsMetro.map((n) => n.noeud))
   const nonTenuDe = (noeud: string): z.infer<typeof Niveau> | null =>
-    pireNiveauDependances(liensBruts.filter((l) => l.attend === noeud && l.d.alerte !== null && l.d.classeePar === null).map((l) => l.d))
+    pireNiveauDependances(liensBruts.filter((l) => l.attend === noeud && l.d.alerte !== null).map((l) => l.d))
   const noeudsMetroVue: readonly (NoeudMetroVue & { readonly portefeuille: string | null })[] = brutsMetro.map((n) => ({
     noeud: n.noeud, initiative: n.initiative, lot: n.lot, titre: n.titre, equipe: etiquetteEquipe(n.equipe, equipeIni.get(n.initiative) ?? null), debut: n.debut, duree: n.duree, fin: n.fin, avantDemarrage: n.avantDemarrage,
     horsFenetre: horsDe(n.debut, n.fin, trimestres), rang: rangs.get(n.noeud) ?? 0, nonTenu: nonTenuDe(n.noeud), portefeuille: n.portefeuille,
@@ -207,7 +207,7 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   const liens: LienMetro[] = liensBruts.map(({ d, attend }) => ({
     id: d.id, attend, attendTitre: titresDep.get(d.source) ?? '', fournit: d.cibleResolue !== null && present.has(d.cibleResolue) ? d.cibleResolue : null,
     cible: d.cible, cibleTitre: titresDep.get(d.cible) ?? null, nature: d.nature, criticite: d.criticite, etat: d.etat,
-    niveau: d.alerte?.niveau ?? null, classee: d.classeePar !== null, ecartTrimestres: d.ecartTrimestres, dateTenable: d.dateTenable,
+    niveau: d.alerte?.niveau ?? null, ecartTrimestres: d.ecartTrimestres, dateTenable: d.dateTenable,
   }))
 
   const etp = exercice !== undefined && capaciteActive(deps)

@@ -25,7 +25,7 @@ export const motifRequisPourAdr = (de: string, vers: string): boolean => (de ===
 /**
  * Change le statut d'un objet vers l'un de ses statuts directs (`statutsDirects`) : transition du cycle de vie, règles de
  * cohérence du domaine (initiative décidée sans ADR bloquant non tranché, NC en remédiation avec un gap…), historique conservé.
- * Les statuts qui relèvent d'une décision, d'une dérogation ou de la séance gardent leurs commandes dédiées.
+ * Les statuts qui relèvent d'une décision, ou de la séance gardent leurs commandes dédiées.
  */
 export const changerStatut =
   (deps: DepsEcriture) =>

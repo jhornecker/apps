@@ -75,7 +75,7 @@ const LECTURES = [
   // Décisions : la liste, chaque filtre, l'attente des soumises, la fiche d'une décision (trace, tâches, inscription) et ses alertes
   '/api/objets?type=decision',
   '/api/objets?type=decision&statut=rejetee',
-  '/api/objets?type=decision&typeDecision=derogation',
+  '/api/objets?type=decision&typeDecision=arbitrage',
   '/api/objets?type=decision&portefeuille=finance',
   '/api/decisions-en-attente?groupe=enjeu',
   '/api/objets/DEC-018',

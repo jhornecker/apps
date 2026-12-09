@@ -115,7 +115,7 @@ describe('OngletLots', () => {
     expect(w.find('dialog').text()).toContain('G')
   })
   it('alertes : avertissement cliquable qui ouvre le détail', async () => {
-    lire.mockResolvedValue(donnees({ lots: [lot(1, 'en_cours', { alertes: ['lot_en_cours_avant_porte_b'], alertesDependances: [{ code: 'prerequis_non_tenu', niveau: 'rouge', cible: 'INI-006-L1', classeePar: null }] })] }))
+    lire.mockResolvedValue(donnees({ lots: [lot(1, 'en_cours', { alertes: ['lot_en_cours_avant_porte_b'], alertesDependances: [{ code: 'prerequis_non_tenu', niveau: 'rouge', cible: 'INI-006-L1' }] })] }))
     const w = monter()
     await flushPromises()
     const bouton = w.find('li.carte .alerte')

@@ -11,7 +11,7 @@ import { TypeInstance } from './instance.ts'
  * Types de décision du registre (spec-roadmap › Registre des décisions et instances). Le champ s'appelle `typeDecision` : `type`
  * est le discriminant de l'union des objets (ADR projet « ID, statuts et séances »). `adr` n'existe qu'avec l'extension Architecture.
  */
-export const TypeDecision = z.enum(['arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire'])
+export const TypeDecision = z.enum(['arbitrage', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire'])
 export type TypeDecision = z.infer<typeof TypeDecision>
 
 /** Cycle : brouillon → soumise → acceptee | rejetee ; remplacee ; `depreciee` est héritée du MVP (ADR projet). */
@@ -69,12 +69,12 @@ export const NatureEcart = z.enum(['dependance_non_tenue', 'adherence_conflit'])
 export type NatureEcart = z.infer<typeof NatureEcart>
 
 /** Options d'arbitrage, **calculées par du code** (`optionsArbitrage`), jamais par l'IA. */
-export const CodeOptionArbitrage = z.enum(['decaler', 'avancer', 'decouper', 'abandonner', 'deroger'])
+export const CodeOptionArbitrage = z.enum(['decaler', 'avancer', 'decouper', 'abandonner', 'assumer'])
 export type CodeOptionArbitrage = z.infer<typeof CodeOptionArbitrage>
 
 export const OptionArbitrage = z.strictObject({
   code: CodeOptionArbitrage,
-  /** Initiative concernée (nulle pour une dérogation, qui assume l'écart). */
+  /** Initiative concernée (nulle pour « assumer », qui accepte l'écart). */
   initiative: IniId.nullable().default(null),
   /** Durée du décalage, en jours, quand l'écart est connu. */
   jours: z.number().int().min(1).nullable().default(null),

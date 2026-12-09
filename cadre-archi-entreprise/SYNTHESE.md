@@ -21,7 +21,7 @@ Le positionnement retenu : **une logique d'animation, pas de cartographie**. L'o
 - Une initiative doit montrer un **ROI, quelle qu'en soit la forme**, et peut viser **n'importe quel gap**.
 - Le score de complétude est **indicatif** : l'architecte décide du passage en instruction.
 - Les **ADR** sont liés à une initiative et à une revue, avec `requis_avant` et `bloquant` : sans décision, l'initiative n'avance pas, et ça se voit.
-- Les **non-conformités** sont un objet ; une dérogation est une NC acceptée par un ADR, avec une date de revue.
+- Les **non-conformités** sont un objet ; un écart accepté est une NC acceptée par un ADR, avec une date de revue.
 - Les règles sont créées **par un ADR ou directement par un architecte**.
 - Les applications sont une **simple liste enrichie** (TIME, technique, fin de support) ; les flux ne sont pas des objets ; C1 et C2 sont générés au cas par cas.
 - **Tout le monde accède à l'outil**, selon son rôle.

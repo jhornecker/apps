@@ -78,7 +78,7 @@ describe('couleurs de la carte', () => {
     expect(couleurCellule('couverture', { ...base, couverture: 'couverte' })).toBe('conforme')
     expect(couleurCellule('couverture', { ...base, couverture: 'partielle' })).toBe('attente')
     expect(couleurCellule('couverture', { ...base, couverture: 'sans_application' })).toBe('ecart')
-    expect(couleurCellule('couverture', { ...base, couverture: 'redondante' })).toBe('derogation')
+    expect(couleurCellule('couverture', { ...base, couverture: 'redondante' })).toBe('nuance')
   })
   it('par classement TIME : le classement le plus sévère donne la couleur, l’absence de classement est neutre', () => {
     const base = { couverture: 'couverte', gapsOuverts: 0 } as const
@@ -137,8 +137,8 @@ describe('CarteCapacites', () => {
   })
   it('colore par couverture, sans couleur en dur, et dit la mention (applis, nombre, classement du risque)', () => {
     const w = monter()
-    expect(couleurs(w, 'a.cellule--ilot')).toEqual(['cellule--derogation', 'cellule--ecart', 'cellule--attente', 'cellule--ecart'])
-    expect(couleurs(w, 'a.cellule--metier')).toEqual(['cellule--derogation', 'cellule--attente', 'cellule--ecart', 'cellule--attente', 'cellule--ecart', 'cellule--ecart', 'cellule--ecart'])
+    expect(couleurs(w, 'a.cellule--ilot')).toEqual(['cellule--nuance', 'cellule--ecart', 'cellule--attente', 'cellule--ecart'])
+    expect(couleurs(w, 'a.cellule--metier')).toEqual(['cellule--nuance', 'cellule--attente', 'cellule--ecart', 'cellule--attente', 'cellule--ecart', 'cellule--ecart', 'cellule--ecart'])
     const metiers = w.findAll('a.cellule--metier')
     expect(metiers[0]?.text()).toContain('3 applis')
     expect(metiers[1]?.text()).toContain('1')

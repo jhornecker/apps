@@ -70,7 +70,7 @@ const modifierDependances = async (
     if (soi !== undefined) return err(soi)
     const ecrit = await ecrireObjet(deps, ecrite, utilisateur.id)
     if (!ecrit.ok) return ecrit
-    const calcul = calculerDependances(apres.map((i) => (i.id === ecrite.id ? (ecrit.valeur as Initiative) : i)), { aujourdhui: deps.horloge.aujourdhui(), placements: {}, decisions: [], derogations: [] })
+    const calcul = calculerDependances(apres.map((i) => (i.id === ecrite.id ? (ecrit.valeur as Initiative) : i)), { aujourdhui: deps.horloge.aujourdhui(), placements: {}, decisions: [] })
     const cycle = calcul.dependances.find((d) => d.id === modifiee.valeur.cle)?.cycle ?? null
     return ok({ initiative: ecrit.valeur as Initiative, cycle })
   })

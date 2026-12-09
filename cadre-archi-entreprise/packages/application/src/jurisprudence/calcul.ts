@@ -1,6 +1,6 @@
 import {
   err, MAX_COMPARABLES, MAX_COMPARABLES_PROPOSES, MAX_DECISIONS_REGLE, ok, STATUTS_DECISION,
-  type Decision, type DecisionComparable, type DecisionJurisprudence, type ErreurMetier, type Initiative, type RaisonComparable, type Result,
+  type Decision, type DecisionComparable, type DecisionJurisprudence, type ErreurMetier, type Initiative, type Nc, type RaisonComparable, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { DonneeAssistant } from '../ports/assistant.ts'
@@ -29,11 +29,21 @@ const initiativeDe = (adr: Decision, initiatives: ReadonlyMap<string, Initiative
   return l === undefined ? { id: null, objet: undefined } : { id: l.cible, objet: initiatives.get(l.cible) }
 }
 
+/** NC lues par l'appelant, par ID : seulement celles que l'utilisateur voit (extension Architecture active). Vide sans l'extension. */
+export type NcVisibles = ReadonlyMap<string, Nc>
+
+/** Règles dont l'ADR accepte l'écart : celles que violent les NC qu'il porte en `accepte`. Aucune sans NC visible. */
+export const reglesAcceptees = (adr: Decision, ncs: NcVisibles): string[] => {
+  const regles = adr.liens.flatMap((l) => (l.type === 'accepte' ? (ncs.get(l.cible)?.liens ?? []).flatMap((x) => (x.type === 'viole' ? [x.cible as string] : [])) : []))
+  return [...new Set(regles)]
+}
+
 /**
- * Décisions rendues sur une règle : l'ADR agit sur elle (`cree`, `modifie`, `deroge`) ou tranche une initiative évaluée sur
- * elle (`applique`). Une ligne par ADR, `agit_sur` l'emporte. Tri : date de décision décroissante (nulle en dernier), ID.
+ * Décisions rendues sur une règle : l'ADR agit sur elle (`cree`, `modifie`), accepte l'écart d'une NC qui la viole
+ * (`accepte_ecart`, déduit) ou tranche une initiative évaluée sur elle (`applique`). Une ligne par ADR ; priorité
+ * `agit_sur` > `accepte_ecart` > `applique`. Tri : date de décision décroissante (nulle en dernier), ID.
  */
-export const decisionsDeRegle = (regle: string, adrs: readonly Decision[], initiatives: ReadonlyMap<string, Initiative>, exclure: ReadonlySet<string> = new Set()): DecisionJurisprudence[] => {
+export const decisionsDeRegle = (regle: string, adrs: readonly Decision[], initiatives: ReadonlyMap<string, Initiative>, exclure: ReadonlySet<string> = new Set(), ncs: NcVisibles = new Map()): DecisionJurisprudence[] => {
   const lignes: DecisionJurisprudence[] = []
   for (const adr of adrs) {
     if (!estDecision(adr) || exclure.has(adr.id)) continue
@@ -41,7 +51,8 @@ export const decisionsDeRegle = (regle: string, adrs: readonly Decision[], initi
     const evalLien = objet?.liens.find((l) => l.type === 'evaluee_sur' && l.cible === regle)
     const agit = adr.liens.find((l) => l.type === 'agit_sur' && l.cible === regle)
     const relationEvaluee = evalLien === undefined ? undefined : 'applique'
-    const relation = agit?.type === 'agit_sur' ? agit.action : relationEvaluee
+    const relationEcart = reglesAcceptees(adr, ncs).includes(regle) ? 'accepte_ecart' : relationEvaluee
+    const relation = agit?.type === 'agit_sur' ? agit.action : relationEcart
     if (relation === undefined) continue
     lignes.push({
       adr: adr.id, titre: adr.titre, statut: adr.statut, dateDecision: adr.dateDecision, relation,
@@ -64,7 +75,7 @@ export const reglesEnEcart = (ini: Initiative): string[] =>
  * Exclut les ADR qui décident pour l'initiative. `seuil` : score minimal retenu ; `max` : plafond.
  */
 export const comparablesPour = (
-  ini: Initiative, adrs: readonly Decision[], initiatives: ReadonlyMap<string, Initiative>, seuil = SEUIL_COMPARABLE, max = MAX_COMPARABLES,
+  ini: Initiative, adrs: readonly Decision[], initiatives: ReadonlyMap<string, Initiative>, seuil = SEUIL_COMPARABLE, max = MAX_COMPARABLES, ncs: NcVisibles = new Map(),
 ): DecisionComparable[] => {
   const regles = new Set(reglesEnEcart(ini))
   const cibles = (o: { liens: readonly { type: string; cible: string }[] }, type: string): string[] => o.liens.filter((l) => l.type === type).map((l) => l.cible)
@@ -79,7 +90,7 @@ export const comparablesPour = (
     const ajouter = (code: RaisonComparable['code'], ref: string): void => {
       raisons.set(`${code}:${ref}`, { code, ref })
     }
-    for (const r of cibles(adr, 'agit_sur')) if (regles.has(r)) ajouter('regle_ecart', r)
+    for (const r of [...cibles(adr, 'agit_sur'), ...reglesAcceptees(adr, ncs)]) if (regles.has(r)) ajouter('regle_ecart', r)
     for (const l of objet?.liens ?? []) if (l.type === 'evaluee_sur' && l.evaluation === 'ecart' && regles.has(l.cible)) ajouter('regle_ecart', l.cible)
     for (const a of [...cibles(adr, 'modifie'), ...(objet === undefined ? [] : cibles(objet, 'touche'))]) if (apps.has(a)) ajouter('application', a)
     for (const g of objet === undefined ? [] : cibles(objet, 'vise')) if (gaps.has(g)) ajouter('gap', g)
@@ -93,8 +104,8 @@ export const comparablesPour = (
 }
 
 /** Candidats soumis à l'assistant : les mieux notés, sans seuil, puis les plus récents. */
-export const candidats = (ini: Initiative, adrs: readonly Decision[], initiatives: ReadonlyMap<string, Initiative>): DecisionComparable[] =>
-  comparablesPour(ini, adrs, initiatives, 0, MAX_CANDIDATS)
+export const candidats = (ini: Initiative, adrs: readonly Decision[], initiatives: ReadonlyMap<string, Initiative>, ncs: NcVisibles = new Map()): DecisionComparable[] =>
+  comparablesPour(ini, adrs, initiatives, 0, MAX_CANDIDATS, ncs)
 
 /** Sortie du modèle : au plus 5 ADR avec un motif. */
 export const SortieJurisprudence = z.strictObject({

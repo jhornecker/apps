@@ -8,7 +8,7 @@ import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
  * Une dépendance : l'autre extrémité (cible pour « dépend de », source pour « requis par ») cliquable, nature, criticité, état calculé par
- * le serveur, écart et date tenable, dérogation qui classe l'alerte. « Proposer un arbitrage » n'apparaît que sur une alerte non classée.
+ * le serveur, écart et date tenable. « Proposer un arbitrage » n'apparaît que sur une alerte arbitrable.
  */
 const props = defineProps<{ dependance: DependanceApi; sens: 'depend_de' | 'requis_par'; modifiable?: boolean | undefined; avecSource?: boolean | undefined }>()
 const emit = defineEmits<{ retirer: [dependance: DependanceApi]; confirmer: [dependance: DependanceApi] }>()
@@ -65,12 +65,6 @@ const arbitrage = (): readonly [string, string] | null => (arbitrable(props.depe
       v-if="dependance.cycle"
       class="meta"
     >{{ t('dependances.cycle', { chemin: dependance.cycle.join(' → ') }) }}</span>
-    <span
-      v-if="dependance.classeePar"
-      class="meta"
-    >
-      {{ t('dependances.classee') }} <IdLink :id="dependance.classeePar" />
-    </span>
     <span
       v-if="dependance.justification"
       class="meta"
