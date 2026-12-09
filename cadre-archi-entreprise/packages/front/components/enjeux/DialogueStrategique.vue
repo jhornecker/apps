@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useEnvoi } from '~/composables/useEnvoi'
+
+/** « + » du haut : un enjeu stratégique (intitulé, porteur facultatif, horizon). Le serveur valide, borne leur nombre et rend le code créé. */
+const emit = defineEmits<{ ferme: []; cree: [] }>()
+const { t } = useI18n()
+const api = useApi()
+const { envoi, erreur, executer } = useEnvoi()
+const titre = ref('')
+const porteur = ref('')
+const horizon = ref(new Date().getFullYear() + 2)
+const creer = async (): Promise<void> => {
+  const ok = await executer(() => api.ecrire('enjeux/strategique', 'POST', { titre: titre.value.trim(), porteur: porteur.value.trim(), horizon: horizon.value }))
+  if (ok) emit('cree')
+}
+</script>
+
+<template>
+  <Dialogue
+    :titre="t('enjeux.strategique_dialogue.titre')"
+    soumettre
+    @ferme="emit('ferme')"
+    @soumet="creer"
+  >
+    <div class="champs">
+      <label>{{ t('enjeux.strategique_dialogue.libelle') }}
+        <input
+          v-model="titre"
+          maxlength="200"
+          required
+        >
+      </label>
+      <label>{{ t('enjeux.strategique_dialogue.porteur') }}
+        <input
+          v-model="porteur"
+          maxlength="80"
+        >
+      </label>
+      <label>{{ t('enjeux.strategique_dialogue.horizon') }}
+        <input
+          v-model.number="horizon"
+          type="number"
+          min="2000"
+          max="2100"
+          required
+        >
+      </label>
+      <p class="note">
+        {{ t('enjeux.strategique_dialogue.note') }}
+      </p>
+    </div>
+    <MessageErreur :message="erreur" />
+    <template #pied>
+      <button
+        type="button"
+        class="bouton"
+        @click="emit('ferme')"
+      >
+        {{ t('enjeux.strategique_dialogue.annuler') }}
+      </button>
+      <button
+        type="submit"
+        class="bouton principal"
+        :disabled="envoi || titre.trim() === ''"
+      >
+        {{ t('enjeux.strategique_dialogue.valider') }}
+      </button>
+    </template>
+  </Dialogue>
+</template>
+
+<style scoped>
+.champs { display: grid; gap: 1rem; }
+label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
+input { font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+.note { margin: 0; color: var(--texte-secondaire); font-size: 0.78rem; }
+</style>
