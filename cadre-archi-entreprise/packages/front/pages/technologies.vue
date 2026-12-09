@@ -125,12 +125,6 @@ const kpis = computed(() => {
         />
       </span>
     </div>
-    <div class="outils">
-      <FiltresTechnologies
-        :filtres="ecran.filtres"
-        @critere="(cle, valeur) => aller({ [cle]: valeur === '' ? undefined : valeur })"
-      />
-    </div>
     <MessageErreur :message="erreur" />
     <p
       v-if="message"
@@ -163,6 +157,11 @@ const kpis = computed(() => {
         <template #action>
           <span class="discret">{{ t('technologie.ecran.catalogue.aide') }}</span>
         </template>
+        <FiltresTechnologies
+          class="filtres-catalogue"
+          :filtres="ecran.filtres"
+          @critere="(cle, valeur) => aller({ [cle]: valeur === '' ? undefined : valeur })"
+        />
         <EtatVide
           v-if="ecran.lignesFiltrees === 0"
           :titre="t('technologie.ecran.catalogue.vide')"
@@ -205,7 +204,7 @@ const kpis = computed(() => {
 <style scoped>
 .technologies { display: grid; gap: 1rem; min-width: 0; }
 .bandeau { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; justify-content: space-between; }
-.outils { min-width: 0; }
+.filtres-catalogue { margin-bottom: 0.75rem; }
 .gestes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .message { margin: 0; color: var(--texte-secondaire); font-size: 0.86rem; }
 .kpis { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
