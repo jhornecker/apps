@@ -145,7 +145,7 @@ export const ADR = {
   liens: [
     { type: 'decide_pour', cible: 'INI-009', bloquant: true, requisAvant: 'REV-2026-12' },
     { type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: 20, issue: null },
-    { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' },
+    { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' },
     { type: 'accepte', cible: 'NC-014', dateRevue: '2027-06-01' },
   ],
   corps: '## Contexte\n\n## Options\n\n## Décision\n\n## Conséquences\n',
