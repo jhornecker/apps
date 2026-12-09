@@ -54,6 +54,12 @@ const LECTURES = [
   '/api/adherences',
   '/api/adherences/parametrage',
   '/api/adherences/ordre',
+  // Capacités métier : la carte, ses alertes, la fiche d'une capacité (hiérarchie et liens), une orpheline
+  '/api/carte-capacites',
+  '/api/objets/CAP-26',
+  '/api/objets/CAP-12',
+  '/api/objets/CAP-47',
+  '/api/objets/CAP-26/historique',
 ]
 
 describe('lectures des écrans Portefeuilles, Applications, Initiatives et Lots, Instances, Adhérences', () => {
@@ -92,5 +98,34 @@ describe('écran Instances : le jeu fictif montre des séances utiles, jouées p
     const novembre = agenda.flatMap((a) => a.seances).filter((x) => x.date.startsWith('2026-11'))
     expect(novembre.length).toBeGreaterThanOrEqual(4)
     expect(novembre.every((x) => x.statut === 'close')).toBe(true)
+  })
+})
+
+describe('écran Capacités métier : la fiche donne la chaîne des capacités englobantes, la carte se rejoue par les vraies commandes', () => {
+  type Fiche = { hierarchie: { ancetres: { id: string; titre: string }[]; enfants: { id: string }[]; orpheline: boolean } | null }
+  type Carte = { zones: { quartiers: { ilots: { id: string; capacitesMetier: { id: string }[] }[] }[] }[]; orphelines?: { id: string }[] }
+  const ecrire = (s: { fetcher: ReturnType<typeof creerFauxServeur>['fetcher'] }, nom: string, corps: unknown) => s.fetcher(`/api/commandes/${nom}`, { method: 'POST', body: corps })
+
+  it('la chaîne d’ancêtres de « Ouvrir un espace client » vient du serveur, de la zone à l’îlot', async () => {
+    const s = creerFauxServeur()
+    const f = await s.fetcher<Fiche>('/api/objets/CAP-26')
+    expect(f.hierarchie?.ancetres.map((a) => a.titre)).toEqual(['Frontaux et distribution', 'Distribution multicanale', 'Libre-service et espaces en ligne'])
+    expect((await s.fetcher<Fiche>('/api/objets/CAP-47')).hierarchie).toMatchObject({ ancetres: [], orpheline: true })
+    expect((await s.fetcher<Fiche>('/api/objets/CAP-26')).hierarchie?.orpheline).toBe(false)
+  })
+
+  it('supprime une capacité sans lien, refuse celle qui est encore référencée, rattache une orpheline', async () => {
+    const s = creerFauxServeur()
+    await expect(ecrire(s, 'supprimerCapacite', { id: 'CAP-25' })).rejects.toMatchObject({ statusCode: 409 })
+    const nouvelle = (await ecrire(s, 'creerCapacite', { titre: 'Piloter la fidélité', niveau: 'capacite_metier', parent: 'CAP-11' })) as { id: string }
+    expect((await s.fetcher<Fiche>(`/api/objets/${nouvelle.id}`)).hierarchie?.ancetres.map((a) => a.id)).toEqual(['CAP-01', 'CAP-04', 'CAP-11'])
+    await ecrire(s, 'supprimerCapacite', { id: 'CAP-42' })
+    const carte = await s.fetcher<Carte>('/api/carte-capacites')
+    const metiers = carte.zones.flatMap((z) => z.quartiers.flatMap((q) => q.ilots.flatMap((i) => i.capacitesMetier.map((m) => m.id))))
+    expect(metiers).not.toContain('CAP-42')
+    await ecrire(s, 'rattacherCapacite', { id: 'CAP-47', parent: 'CAP-01' })
+    const f = await s.fetcher<Fiche>('/api/objets/CAP-47')
+    expect(f.hierarchie?.ancetres.map((a) => a.id)).toEqual(['CAP-01'])
+    expect(f.hierarchie?.orpheline).toBe(false)
   })
 })

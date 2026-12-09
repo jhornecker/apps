@@ -28,7 +28,7 @@ export const SortieFiche = z.object({
   modifiable: z.array(z.string()),
   statutsAtteignables: z.array(z.string()),
   liensGerables: z.array(z.object({ lien: z.enum(TYPES_LIEN), cibles: z.array(TypeObjet) })),
-  hierarchie: z.object({ ancetres: z.array(ResumeCapacite), enfants: z.array(ResumeCapacite) }).nullable(),
+  hierarchie: z.object({ ancetres: z.array(ResumeCapacite), enfants: z.array(ResumeCapacite), orpheline: z.boolean() }).nullable(),
   empreinte: z.string(),
 }) satisfies z.ZodType<Fiche>
 

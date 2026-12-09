@@ -35,6 +35,16 @@ describe('LireFiche', () => {
     const g = await lireFiche(m.deps)({ id: 'G-03' as ObjetId })
     expect(g.ok && g.valeur.hierarchie).toBeNull()
   })
+  it('une capacité hors zone sans parent est dite orpheline par le serveur ; une zone, une rattachée jamais', async () => {
+    const m = monde(['lecteur'])
+    const c = (id: string, niveau: string, parent: string | null) => objets.capacite({ id, niveau, parent, titre: id })
+    await m.poser(c('CAP-01', 'zone', null), c('CAP-02', 'quartier', 'CAP-01'), c('CAP-03', 'quartier', null), c('CAP-04', 'ilot', null))
+    const orpheline = async (id: string) => { const f = await lireFiche(m.deps)({ id: id as ObjetId }); return f.ok ? f.valeur.hierarchie?.orpheline : undefined }
+    expect(await orpheline('CAP-01')).toBe(false)
+    expect(await orpheline('CAP-02')).toBe(false)
+    expect(await orpheline('CAP-03')).toBe(true)
+    expect(await orpheline('CAP-04')).toBe(true)
+  })
   it('introuvable', async () => {
     expect(await lireFiche(monde(['lecteur']).deps)({ id: 'G-99' as ObjetId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })

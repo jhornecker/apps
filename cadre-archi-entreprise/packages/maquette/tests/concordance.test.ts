@@ -183,6 +183,23 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect((vrai['relire_lots']?.corps as { lots: unknown[] }).lots).toHaveLength(2)
   })
 
+  it('même statut d\'orpheline fourni par le serveur sur la fiche d\'une capacité, avant et après rattachement', async () => {
+    const lireHierarchie = async (jouer: Joueur, id: string, role?: RoleJoue) => (await jouer('GET', `/objets/${id}`, undefined, role)).corps as { hierarchie: { orpheline: boolean; ancetres: unknown[] } }
+    const jouerSur = async (jouer: Joueur) => {
+      const avant = { orpheline: await lireHierarchie(jouer, 'CAP-47'), rattachee: await lireHierarchie(jouer, 'CAP-26'), zone: await lireHierarchie(jouer, 'CAP-01'), lecteur: await lireHierarchie(jouer, 'CAP-47', 'lecteur') }
+      await jouer('POST', '/commandes/rattacherCapacite', { id: 'CAP-47', parent: 'CAP-01' })
+      return { avant, apres: await lireHierarchie(jouer, 'CAP-47') }
+    }
+    const faux = await jouerSur(fauxServeur())
+    const vrai = await jouerSur(await vraiServeur())
+    expect(normaliser(faux)).toEqual(normaliser(vrai))
+    expect(vrai.avant.orpheline.hierarchie.orpheline).toBe(true)
+    expect(vrai.avant.rattachee.hierarchie.orpheline).toBe(false)
+    expect(vrai.avant.zone.hierarchie.orpheline).toBe(false)
+    expect(vrai.avant.lecteur.hierarchie.orpheline).toBe(true)
+    expect(vrai.apres.hierarchie.orpheline).toBe(false)
+  })
+
   it('mêmes refus et mêmes droits pour la portée de la matrice des adhérences', async () => {
     const faux = await scenarioAdherences(fauxServeur())
     const vrai = await scenarioAdherences(await vraiServeur())

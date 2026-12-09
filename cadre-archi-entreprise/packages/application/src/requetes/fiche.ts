@@ -1,4 +1,4 @@
-import { err, objetVisible, ok, objetCible, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import { err, estOrpheline, objetVisible, ok, objetCible, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { Utilisateur } from '../ports/identite.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
@@ -14,7 +14,12 @@ import { resume, tous, type DepsRequete } from './commun.ts'
 export type ResumeCapacite = { id: CapId; titre: string; niveau: Capacite['niveau']; statut: Capacite['statut'] }
 
 /** Place d'une capacité dans l'arborescence POS : ses ancêtres (de la zone au parent direct) et ses enfants directs. */
-export type HierarchieCapacite = { ancetres: readonly ResumeCapacite[]; enfants: readonly ResumeCapacite[] }
+export type HierarchieCapacite = {
+  ancetres: readonly ResumeCapacite[]
+  enfants: readonly ResumeCapacite[]
+  /** Capacité hors zone sans parent (état dérivé, `estOrpheline` du domaine) : le front la lit, il ne la déduit pas. */
+  orpheline: boolean
+}
 
 const resumeCapacite = (c: Capacite): ResumeCapacite => ({ id: c.id, titre: c.titre, niveau: c.niveau, statut: c.statut })
 
@@ -51,7 +56,7 @@ const hierarchieDe = async (deps: DepsRequete, capacite: Capacite): Promise<Hier
     courant = lu.parent
   }
   const enfants = (await tous(deps.index, 'capacite')).filter((c) => c.parent === capacite.id).sort((a, b) => a.id.localeCompare(b.id)).map(resumeCapacite)
-  return { ancetres, enfants }
+  return { ancetres, enfants, orpheline: estOrpheline(capacite) }
 }
 
 /**
