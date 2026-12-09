@@ -10,6 +10,7 @@ import { HorlogeMaquette } from './horloge.ts'
 import { creerRouteur } from './routeur.ts'
 import { jouerScenario } from './scenario.ts'
 import { jouerScenarioAdherences } from './scenario-adherences.ts'
+import { jouerScenarioGaps } from './scenario-gaps.ts'
 import { jouerScenarioInitiatives } from './scenario-initiatives.ts'
 import { jouerScenarioInstances } from './scenario-instances.ts'
 import { jouerScenarioEquipes } from './scenario-equipes.ts'
@@ -63,6 +64,7 @@ export const composer = async () => {
   await jouerScenarioInitiatives(routeur, horloge)
   await jouerScenarioInstances(routeur, horloge)
   await jouerScenarioAdherences(routeur, horloge)
+  await jouerScenarioGaps(routeur, horloge)
   const reperesRoadmap = await jouerScenarioRoadmap(routeur, horloge)
   await jouerScenarioEquipes(routeur, horloge, reperesRoadmap)
   horloge.regler('2026-11-29T10:00:00.000Z')

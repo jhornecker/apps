@@ -9,6 +9,8 @@ import {
   MAX_DOCUMENTS,
   NATURES_DOCUMENT,
   PORTEES_MATRICE_ADHERENCES,
+  COLONNES_MATRICE_GAPS,
+  PORTEES_MATRICE_GAPS,
 } from '@cadre/application'
 import {
   ActionRevue, ExerciceId, DecisionId, AppId, CapId, NiveauCapacite, Commentaire, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, OrganeInstance, IniId,
@@ -324,7 +326,11 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
   lecture(serveur, deps, '/carte-capacites', z.object({}), SortieCarteCapacites, (c) => c.carteCapacites())
   lecture(serveur, deps, '/matrice-time', z.object({}), SortieMatriceTime, (c) => c.matriceTime())
-  lecture(serveur, deps, '/matrice-gaps', z.object({}), SortieMatrice, (c) => c.matriceGaps())
+  // Matrice des gaps : colonnes, gaps et filtres (listes séparées par des virgules) calculés par le serveur ; un paramètre inconnu est refusé
+  lecture(serveur, deps, '/matrice-gaps', z.strictObject({
+    colonnes: optionnel(z.enum(COLONNES_MATRICE_GAPS)), portee: optionnel(z.enum(PORTEES_MATRICE_GAPS)),
+    portefeuilles: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)),
+  }), SortieMatrice, (c, e) => c.matriceGaps(e))
   lecture(serveur, deps, '/decisions-en-attente', z.object({ groupe: z.enum(['enjeu', 'instance']) }), SortieDecisionsEnAttente, (c, e) => c.decisionsEnAttente(e))
   // Suggestions d'un champ de recherche d'objet lié : types obligatoires (`types=regle,gap`), statuts facultatifs, 20 résultats au plus.
   const liste = (max: number) => z.string().max(200).transform((v) => v.split(',').map((x) => x.trim()).filter((x) => x !== '')).pipe(z.array(z.string()).max(max))

@@ -232,6 +232,22 @@ const scenarioEquipes = async (jouer: Joueur): Promise<Record<string, Reponse>> 
   return reponses
 }
 
+/** Matrice des gaps : colonnes, portée et filtres sont validés par le vrai code des deux côtés ; les refus se comparent tels quels, les lectures réussies par leur statut seul (les jeux diffèrent). */
+const scenarioGaps = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const reponses: Record<string, Reponse> = {}
+  reponses['colonnes_inconnues'] = await jouer('GET', '/matrice-gaps?colonnes=nimporte')
+  reponses['portee_inconnue'] = await jouer('GET', '/matrice-gaps?portee=nimporte')
+  reponses['parametre_inconnu'] = await jouer('GET', '/matrice-gaps?tri=titre')
+  reponses['statut_inconnu'] = await jouer('GET', '/matrice-gaps?statuts=brouillon,nimporte')
+  reponses['priorite_inconnue'] = await jouer('GET', '/matrice-gaps?priorites=p9')
+  reponses['portefeuille_invalide'] = await jouer('GET', '/matrice-gaps?portefeuilles=Mauvais%20Code')
+  reponses['tout_voir'] = await jouer('GET', '/matrice-gaps?colonnes=toutes')
+  reponses['non_traites'] = await jouer('GET', '/matrice-gaps?portee=non_traites&colonnes=toutes')
+  reponses['filtres'] = await jouer('GET', '/matrice-gaps?portefeuilles=digital,finance&statuts=en_instruction,brouillon&priorites=p1,p2')
+  reponses['lecteur_filtre'] = await jouer('GET', '/matrice-gaps?portee=non_traites', undefined, 'lecteur')
+  return reponses
+}
+
 /** Les horloges diffèrent (fixe d'un côté, réglable de l'autre) : les instants ISO sont neutralisés, tout le reste est comparé tel quel. */
 const normaliser = (x: unknown): unknown => {
   if (typeof x === 'string') return x.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, '<instant>')
@@ -325,6 +341,24 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(vrai['portee_inconnue']?.statut).toBe(400)
     expect(vrai['qualifier_inconnue']?.statut).toBe(404)
     expect(vrai['matrice_lecteur']?.statut).toBe(200)
+  })
+
+  it('mêmes refus et mêmes statuts pour les colonnes, la portée et les filtres de la matrice des gaps', async () => {
+    const faux = await scenarioGaps(fauxServeur())
+    const vrai = await scenarioGaps(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    const lectures = ['tout_voir', 'non_traites', 'filtres', 'lecteur_filtre']
+    for (const etape of Object.keys(vrai)) expect(normaliser(lectures.includes(etape) ? faux[etape]?.statut : faux[etape]), etape).toEqual(normaliser(lectures.includes(etape) ? vrai[etape]?.statut : vrai[etape]))
+    for (const etape of ['colonnes_inconnues', 'portee_inconnue', 'parametre_inconnu', 'statut_inconnu', 'priorite_inconnue', 'portefeuille_invalide']) expect(vrai[etape]?.statut, etape).toBe(400)
+    for (const etape of lectures) expect(vrai[etape]?.statut, etape).toBe(200)
+    // Les deux serveurs servent la même forme enrichie (sans initiative, portefeuille et priorité des colonnes, choix de portefeuille, total)
+    for (const r of [faux, vrai]) {
+      const m = r['tout_voir']?.corps as { groupes: { gaps: { sansInitiative: boolean }[] }[]; initiatives: { portefeuille: unknown; priorite: unknown }[]; portefeuilles: unknown[]; totalInitiatives: number }
+      expect(typeof m.groupes[0]?.gaps[0]?.sansInitiative).toBe('boolean')
+      expect(m.initiatives.length).toBe(m.totalInitiatives)
+      expect(m.initiatives[0]).toHaveProperty('priorite')
+      expect(m.portefeuilles.length).toBeGreaterThan(0)
+    }
   })
 
   it('même statut, même code d\'erreur, même corps pour le scénario des portefeuilles et des applications', async () => {
