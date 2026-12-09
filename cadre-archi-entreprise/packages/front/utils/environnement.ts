@@ -56,3 +56,6 @@ export const brouillonRapide = (type: 'gap' | 'application', titre: string, aCom
 
 /** Un arbre vaut le coup à partir de ce nombre de listes de liens (en deçà, le tableau suffit). */
 export const SEUIL_ARBRE = 4
+
+/** Les liens d'une fiche s'affichent en arbre : toujours pour une capacité (applications, enjeux, gaps), sinon à partir du seuil. */
+export const afficheEnArbre = (type: string, nbSections: number): boolean => type === 'capacite' || nbSections >= SEUIL_ARBRE

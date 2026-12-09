@@ -7,6 +7,7 @@ import BoutonRattacher from '~/components/capacites/BoutonRattacher.vue'
 import BoutonSupprimerCapacite from '~/components/capacites/BoutonSupprimerCapacite.vue'
 import CarteCapacites from '~/components/capacites/CarteCapacites.vue'
 import DialogueSuppression from '~/components/capacites/DialogueSuppression.vue'
+import FilCapacite from '~/components/fiches/FilCapacite.vue'
 import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
 import FicheBandeau from '~/components/fiches/FicheBandeau.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
@@ -18,6 +19,7 @@ import Pill from '~/components/socle/Pill.vue'
 import Tableau from '~/components/socle/Tableau.vue'
 import { creerI18n } from '~/i18n/options'
 import { lireErreurApi } from '~/utils/actions'
+import { afficheEnArbre } from '~/utils/environnement'
 import { estOrphelineBrute, niveauParentAttendu, peutGererCapacites, type CarteApi, type NoeudOrphelinApi } from '~/utils/capacites'
 import type { FicheVue } from '~/utils/fiches/types'
 
@@ -225,18 +227,19 @@ describe('gestes dans la carte, la liste des enfants et la fiche', () => {
       id: 'CAP-01', titre: 'Zone', criticite: null, nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 0,
       quartiers: [{
         id: 'CAP-02', titre: 'Quartier', criticite: null, nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 0,
-        ilots: [{ id: 'CAP-03', titre: 'Îlot', criticite: null, nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 0, capacitesMetier: [] }],
+        ilots: [{ id: 'CAP-03', titre: 'Îlot', criticite: null, nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 0, capacitesMetier: [{ id: 'CAP-04', titre: 'Métier', criticite: null, nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 0 }] }],
       }],
     }],
     alertes: { orphelines: [], sansApplication: [], redondances: [], criticiteARisque: [] },
   }
-  it('carte : un « Supprimer » par zone, quartier et îlot pour qui peut supprimer ; aucun sinon ; l’annonce remonte', async () => {
+  it('carte : une petite croix « Supprimer » dans le coin de chaque case (zone, quartier, îlot, capacité métier) pour qui peut supprimer ; aucun sinon ; l’annonce remonte', async () => {
     vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire: async () => ({}) }))
     const lecteur = mount(CarteCapacites, { props: { carte: CARTE_MIN, mode: 'couverture' }, global: global() })
-    expect(lecteur.findAll('button.supprimer')).toHaveLength(0)
+    expect(lecteur.findAll('button.croix')).toHaveLength(0)
     const w = mount(CarteCapacites, { props: { carte: CARTE_MIN, mode: 'couverture', peutSupprimer: true }, global: global(), attachTo: document.body })
-    expect(w.findAll('button.supprimer').map((b) => b.attributes('aria-label'))).toEqual(['Supprimer Zone', 'Supprimer Quartier', 'Supprimer Îlot'])
-    await w.find('section.quartier button.supprimer').trigger('click')
+    expect(w.findAll('button.croix').map((b) => b.attributes('aria-label'))).toEqual(['Supprimer Zone', 'Supprimer Quartier', 'Supprimer Îlot', 'Supprimer Métier'])
+    expect(w.findAll('button.supprimer')).toHaveLength(0)
+    await w.find('section.quartier button.croix').trigger('click')
     expect(w.find('[data-test="consequence"]').text()).toContain('1 enfant direct deviendra orphelin')
     await w.find('button.danger').trigger('click')
     await flushPromises()
@@ -350,5 +353,27 @@ describe('page Capacités : bloc des orphelines', () => {
     await flushPromises()
     expect(lire).toHaveBeenCalledTimes(2)
     w.unmount()
+  })
+})
+
+describe('fil d’Ariane d’une capacité et arbre des liens', () => {
+  const stubLien = { NuxtLink: { props: ['to'], template: `<a :href="to"><slot /></a>` } }
+  it('liste les capacités englobantes en liens vers leur fiche, puis la capacité courante', () => {
+    const w = mount(FilCapacite, {
+      props: { ancetres: [{ id: 'CAP-01', titre: 'Zone', niveau: 'zone', statut: 'active' }, { id: 'CAP-02', titre: 'Quartier', niveau: 'quartier', statut: 'active' }], orpheline: false, titre: 'Métier' },
+      global: global(stubLien),
+    })
+    expect(w.get('nav').attributes('aria-label')).toBe('Capacités englobantes')
+    expect(w.findAll('a').map((a) => a.text())).toEqual(['Zone', 'Quartier'])
+    expect(w.get('[aria-current="page"]').text()).toBe('Métier')
+  })
+  it('une orpheline renvoie vers le bloc des capacités orphelines', () => {
+    const w = mount(FilCapacite, { props: { ancetres: [], orpheline: true, titre: 'Quartier' }, global: global(stubLien) })
+    expect(w.findAll('a').map((a) => a.attributes('href'))).toEqual(['/capacites#orphelines'])
+  })
+  it('une capacité affiche toujours ses liens en arbre ; les autres types à partir du seuil', () => {
+    expect(afficheEnArbre('capacite', 1)).toBe(true)
+    expect(afficheEnArbre('regle', 3)).toBe(false)
+    expect(afficheEnArbre('regle', 4)).toBe(true)
   })
 })

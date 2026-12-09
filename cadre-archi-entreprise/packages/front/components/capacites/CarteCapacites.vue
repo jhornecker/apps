@@ -13,7 +13,7 @@ import { lienFiche } from '~/utils/ids'
  * quelques-unes. Un îlot et une capacité métier sont des liens vers leur fiche ; la couleur n'est jamais seule : le
  * texte dit la couverture, le classement ou les gaps, et le nom accessible aussi.
  */
-const props = defineProps<{ carte: CarteApi; mode: ModeCouleur; /** L'utilisateur peut créer une capacité : un « + » par zone, quartier et îlot. */ peutCreer?: boolean; /** L'utilisateur peut supprimer une capacité : un « Supprimer » par zone, quartier et îlot. */ peutSupprimer?: boolean }>()
+const props = defineProps<{ carte: CarteApi; mode: ModeCouleur; /** L'utilisateur peut créer une capacité : un « + » par zone, quartier et îlot. */ peutCreer?: boolean; /** L'utilisateur peut supprimer une capacité : une petite croix dans le coin de chaque case. */ peutSupprimer?: boolean }>()
 /** `ajouter` : le « + » d'un bloc, avec le bloc pour parent (le niveau enfant se déduit de son niveau). */
 const emit = defineEmits<{ ajouter: [parent: ParentCapacite]; /** Une capacité vient d'être supprimée : la carte est à recharger. */ supprimee: [] }>()
 const { t } = useI18n()
@@ -69,6 +69,7 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
           />
           <BoutonSupprimerCapacite
             v-if="peutSupprimer"
+            croix
             :cible="{ id: z.id, titre: z.titre, niveau: 'zone', nbEnfants: z.quartiers.length }"
             @supprimee="emit('supprimee')"
           />
@@ -97,6 +98,7 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
               />
               <BoutonSupprimerCapacite
                 v-if="peutSupprimer"
+                croix
                 :cible="{ id: q.id, titre: q.titre, niveau: 'quartier', nbEnfants: q.ilots.length }"
                 @supprimee="emit('supprimee')"
               />
@@ -109,16 +111,28 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
               class="ilot"
             >
               <div class="entete entete--ilot">
-                <NuxtLink
-                  :to="lienFiche(i.id)"
-                  class="cellule cellule--ilot"
-                  :class="classe(i)"
-                  :title="description(i)"
-                  :aria-label="description(i)"
-                >
-                  <span class="cellule-titre">{{ i.titre }}</span>
-                  <span class="cellule-mention">{{ mention(i) }}</span>
-                </NuxtLink>
+                <div class="case">
+                  <NuxtLink
+                    :to="lienFiche(i.id)"
+                    class="cellule cellule--ilot"
+                    :class="[classe(i), { 'cellule--croix': peutSupprimer }]"
+                    :title="description(i)"
+                    :aria-label="description(i)"
+                  >
+                    <span class="cellule-titre">{{ i.titre }}</span>
+                    <span class="cellule-mention">{{ mention(i) }}</span>
+                  </NuxtLink>
+                  <span
+                    v-if="peutSupprimer"
+                    class="coin"
+                  >
+                    <BoutonSupprimerCapacite
+                      croix
+                      :cible="{ id: i.id, titre: i.titre, niveau: 'ilot', nbEnfants: i.capacitesMetier.length }"
+                      @supprimee="emit('supprimee')"
+                    />
+                  </span>
+                </div>
                 <span class="gestes gestes--ilot">
                   <BoutonPlus
                     v-if="plus('ilot', i)"
@@ -126,11 +140,6 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
                     :libelle="plus('ilot', i)?.libelle"
                     :infobulle="plus('ilot', i)?.infobulle"
                     @click="emit('ajouter', { id: i.id, titre: i.titre, niveau: 'ilot' })"
-                  />
-                  <BoutonSupprimerCapacite
-                    v-if="peutSupprimer"
-                    :cible="{ id: i.id, titre: i.titre, niveau: 'ilot', nbEnfants: i.capacitesMetier.length }"
-                    @supprimee="emit('supprimee')"
                   />
                 </span>
               </div>
@@ -158,17 +167,28 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
                   <li
                     v-for="m in i.capacitesMetier"
                     :key="m.id"
+                    class="case"
                   >
                     <NuxtLink
                       :to="lienFiche(m.id)"
                       class="cellule cellule--metier"
-                      :class="classe(m)"
+                      :class="[classe(m), { 'cellule--croix': peutSupprimer }]"
                       :title="description(m)"
                       :aria-label="description(m)"
                     >
                       <span class="cellule-titre">{{ m.titre }}</span>
                       <span class="cellule-mention">{{ mention(m) }}</span>
                     </NuxtLink>
+                    <span
+                      v-if="peutSupprimer"
+                      class="coin coin--metier"
+                    >
+                      <BoutonSupprimerCapacite
+                        croix
+                        :cible="{ id: m.id, titre: m.titre, niveau: 'capacite_metier', nbEnfants: 0 }"
+                        @supprimee="emit('supprimee')"
+                      />
+                    </span>
                   </li>
                 </ul>
               </component>
@@ -200,8 +220,13 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
 .entete { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.625rem; }
 .entete--ilot { align-items: flex-start; flex-wrap: wrap; margin-bottom: 0; }
 .gestes { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem; }
-.gestes--ilot { flex-direction: column; align-items: flex-end; }
-.entete--ilot .cellule { flex: 1; min-width: 0; }
+.entete--ilot { flex-wrap: nowrap; }
+.entete--ilot .case { flex: 1; min-width: 0; }
+.case { position: relative; }
+.case .cellule { height: 100%; box-sizing: border-box; }
+.cellule.cellule--croix { padding-right: 1.85rem; }
+.coin { position: absolute; top: 0.1rem; right: 0.1rem; display: inline-flex; }
+.coin--metier { top: 50%; transform: translateY(-50%); }
 .zone-titre { margin: 0; font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .zone-titre a, .quartier-titre a { color: inherit; text-decoration: none; }
 .zone-titre a:hover, .quartier-titre a:hover { text-decoration: underline; }

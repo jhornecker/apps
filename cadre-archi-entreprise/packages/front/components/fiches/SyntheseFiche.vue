@@ -7,7 +7,7 @@ import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
 import ScoreCardInitiative from '~/components/fiches/ScoreCardInitiative.vue'
 import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 import type { ParentCapacite } from '~/utils/capacites-ajout'
-import { SEUIL_ARBRE } from '~/utils/environnement'
+import { afficheEnArbre } from '~/utils/environnement'
 import type { FicheVue } from '~/utils/fiches/types'
 import { useI18n } from 'vue-i18n'
 
@@ -104,13 +104,13 @@ const formater = useFormatChamp()
       @change="emit('change')"
     />
     <ArbreLiens
-      v-if="!edition && fiche.sections.length >= SEUIL_ARBRE"
+      v-if="!edition && afficheEnArbre(fiche.type, fiche.sections.length)"
       :fiche="fiche"
       @change="emit('change')"
       @ouvrir="emit('ouvrir', $event)"
     />
     <SectionLiens
-      v-for="s in fiche.sections.length >= SEUIL_ARBRE ? [] : fiche.sections"
+      v-for="s in afficheEnArbre(fiche.type, fiche.sections.length) ? [] : fiche.sections"
       :key="s.cle"
       :section="s"
       :id-objet="fiche.id"

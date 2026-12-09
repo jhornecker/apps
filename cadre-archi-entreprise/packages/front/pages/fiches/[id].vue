@@ -7,10 +7,11 @@ import OngletBudget from '~/components/budget/OngletBudget.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
+import FilCapacite from '~/components/fiches/FilCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import { estOrphelineBrute } from '~/utils/capacites'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
-import { estId, lienFiche, typeDeId } from '~/utils/ids'
+import { estId, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
 import OngletsApplication from '~/components/fiches/OngletsApplication.vue'
 import OngletValeur from '~/components/valeur/OngletValeur.vue'
@@ -51,10 +52,6 @@ const charger = async (): Promise<void> => {
       titre: `${fiche.value.id} · ${fiche.value.titre}`,
       fil: [
         ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
-        // Capacité : zone > quartier > îlot, chacun menant à sa fiche.
-        // Orpheline : pas d'ancêtre, le fil passe par le bloc « Capacités orphelines » de la carte.
-        ...(fiche.value.type === 'capacite' && estOrphelineBrute(fiche.value.brut) ? [{ libelle: t('capacites.orphelines.fil'), to: '/capacites#orphelines' }] : []),
-        ...(fiche.value.hierarchie?.ancetres ?? []).map((a) => ({ libelle: a.titre, to: lienFiche(a.id) })),
         { libelle: fiche.value.id },
       ],
     })
@@ -108,6 +105,12 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
     class="fiche"
     :data-type="type"
   >
+    <FilCapacite
+      v-if="fiche.type === 'capacite'"
+      :ancetres="fiche.hierarchie?.ancetres ?? []"
+      :orpheline="estOrphelineBrute(fiche.brut)"
+      :titre="fiche.titre"
+    />
     <FicheBandeau
       :fiche="fiche"
       :figee="edition"
