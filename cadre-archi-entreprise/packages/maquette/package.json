@@ -11,12 +11,16 @@
     "jeu:generer": "tsx scripts/generer-jeu.ts"
   },
   "dependencies": {
+    "@cadre/api": "workspace:*",
+    "@cadre/application": "workspace:*",
     "@cadre/domaine": "workspace:*",
-    "zod": "^4.6.7",
-    "@cadre/application": "workspace:*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "yaml": "2.9.1",
-    "tsx": "^4.23.15"
+    "@cadre/adaptateur-documents": "workspace:*",
+    "@cadre/adaptateur-fichiers": "workspace:*",
+    "@cadre/adaptateur-xlsx": "workspace:*",
+    "tsx": "^4.23.15",
+    "yaml": "2.9.1"
   }
 }

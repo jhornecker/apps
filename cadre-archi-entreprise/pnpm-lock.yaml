@@ -329,6 +329,9 @@ importers:
 
   packages/maquette:
     dependencies:
+      '@cadre/api':
+        specifier: workspace:*
+        version: link:../api
       '@cadre/application':
         specifier: workspace:*
         version: link:../application
@@ -339,6 +342,15 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@cadre/adaptateur-documents':
+        specifier: workspace:*
+        version: link:../adaptateurs/documents
+      '@cadre/adaptateur-fichiers':
+        specifier: workspace:*
+        version: link:../adaptateurs/fichiers
+      '@cadre/adaptateur-xlsx':
+        specifier: workspace:*
+        version: link:../adaptateurs/xlsx
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

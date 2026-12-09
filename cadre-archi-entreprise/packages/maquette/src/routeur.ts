@@ -59,5 +59,7 @@ export const creerRouteur = () => {
     await trouve.route.gestionnaire({ body: corps, query, params: trouve.params, identite, url, ip: '127.0.0.1', headers: entetes }, reponse)
     return rep
   }
-  return { serveur: faux, appeler }
+  /** Les routes enregistrées, au format `METHODE /gabarit` (par exemple `GET /objets/:id`). */
+  const liste = (): string[] => routes.map((r) => `${r.methode} ${r.gabarit}`)
+  return { serveur: faux, appeler, liste }
 }

@@ -1,6 +1,4 @@
-import { autoriser, type DepsSecurite } from '@cadre/application'
-import { Portefeuille, ROLES, type Role } from '@cadre/domaine'
-import { z } from 'zod'
+import { ROLES, type Role } from '@cadre/domaine'
 import { composer } from './composition.ts'
 import { NOMS_PAR_ROLE, UTILISATEURS_MAQUETTE } from './donnees.ts'
 import { installerTampon } from './tampon.ts'
@@ -12,9 +10,6 @@ type Options = { method?: string; body?: unknown; headers?: Record<string, strin
 /** Erreur au format de `$fetch` : le front lit `statusCode` et `data.erreur`. */
 const erreurHttp = (statusCode: number, erreur: unknown): Error =>
   Object.assign(new Error(`maquette_${statusCode}`), { statusCode, data: { erreur } })
-
-const sortieCommande = z.object({ code: z.string(), libelle: z.string(), proprietaire: z.string().nullable(), instance: z.string().nullable(), plafondP1: z.number().nullable() })
-const sortiePortefeuille = Portefeuille.pick({ code: true, libelle: true, proprietaire: true, instance: true, plafondP1: true })
 
 /**
  * Commandes dont le travail repose sur un adaptateur absent du navigateur (classeur xlsx, rendu pptx, source endoflife.date) : elles répondent
@@ -32,31 +27,29 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
   let etat = composer()
   let role: Role = roleInitial
   const utilisateur = () => ({ id: UTILISATEURS_MAQUETTE[role], roles: [role] as const })
-  const securite = async (): Promise<DepsSecurite> => ({ identite: { utilisateur }, journal: (await etat).deps.journal })
-
-  /** Modification d'un portefeuille existant (le code est son identité) : commande que le vrai serveur n'a pas encore ; mêmes droits que la création. */
-  const modifierPortefeuille = async (corps: unknown) => {
-    const acces = autoriser(await securite(), 'creerPortefeuille')
-    if (!acces.ok) throw erreurHttp(403, acces.erreur)
-    const p = sortiePortefeuille.safeParse(corps)
-    if (!p.success) throw erreurHttp(400, { code: 'validation', chemin: p.error.issues[0]?.path.join('.') ?? '', detail: 'valeur_invalide' })
-    const { portefeuilles } = await etat
-    const courant = (await portefeuilles.lire()).parametrage
-    if (!courant.portefeuilles.some((x) => x.code === p.data.code)) throw erreurHttp(404, { code: 'objet_introuvable' })
-    portefeuilles.definir({ ...courant, portefeuilles: courant.portefeuilles.map((x) => (x.code === p.data.code ? { ...x, ...p.data } : x)) })
-    return sortieCommande.parse(p.data)
+  /**
+   * Routes que le vrai serveur de l'API ne porte pas (BFF du front : session, déconnexion) ou que la maquette court-circuite (identité, assistant absent).
+   * Toutes les autres routes `/api/*` sont celles de `@cadre/api`, enregistrées telles quelles : le test de concordance valide celles-ci contre le vrai serveur.
+   */
+  const manuelles: Record<string, () => unknown> = {
+    'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: NOMS_PAR_ROLE[role] } }),
+    'POST /auth/deconnexion': () => ({ redirection: '/' }),
+    'GET /api/moi': () => ({ roles: [role] }),
+    'GET /api/chat/etat': () => ({ actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }),
   }
+  /** Toutes les routes servies : les routes manuelles, puis celles du vrai serveur. */
+  const routes = async (): Promise<{ manuelles: string[]; reelles: string[] }> => ({
+    manuelles: Object.keys(manuelles),
+    reelles: (await etat).routeur.liste().map((r) => r.replace(' /', ' /api/')),
+  })
 
   /** Équivalent de `$fetch` : les chemins `/auth/*` sont ceux du BFF, `/api/*` ceux de l'API. */
   const fetcher = async <T>(url: string, options: Options = {}): Promise<T> => {
     const methode = (options.method ?? 'GET').toUpperCase()
     const chemin = url.split('?')[0] ?? url
     await Promise.resolve()
-    if (chemin === '/auth/session') return { connecte: true, csrf: 'maquette', utilisateur: { nom: NOMS_PAR_ROLE[role] } } as T
-    if (chemin === '/auth/deconnexion') return { redirection: '/' } as T
-    if (chemin === '/api/moi') return { roles: [role] } as T
-    if (chemin === '/api/chat/etat') return { actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } } as T
-    if (chemin === '/api/commandes/modifierPortefeuille' && methode === 'POST') return (await modifierPortefeuille(options.body)) as T
+    const manuelle = manuelles[`${methode} ${chemin}`]
+    if (manuelle !== undefined) return manuelle() as T
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     if (methode === 'POST' && NON_SIMULEES.has(chemin.slice('/api/commandes/'.length))) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     const { routeur } = await etat
@@ -97,5 +90,5 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
     if ((ROLES as readonly string[]).includes(r)) role = r as Role
   }
   const roleCourant = (): Role => role
-  return { fetcher, brut, reinitialiser, definirRole, roleCourant }
+  return { fetcher, brut, reinitialiser, definirRole, roleCourant, routes }
 }

@@ -8,7 +8,8 @@ import { peutRedirigerVersConnexion } from '~/utils/session'
  * écrans quand il est ouvert (UX-E13) ; sa session et le contexte de la page vivent avec ce layout. La page fournit titre et fil d'Ariane par `definirEcran`.
  */
 declare const __MAQUETTE__: boolean
-const maquette = __MAQUETTE__
+// Chargement conditionnel : hors maquette, `__MAQUETTE__` vaut `false` à la construction et le bandeau (composant, styles, textes) quitte le bundle.
+const BandeauMaquette = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/BandeauMaquette.vue')) : null
 const { t } = useI18n()
 const route = useRoute()
 const { charger, etat } = useSession()
@@ -75,7 +76,10 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 </script>
 
 <template>
-  <BandeauMaquette v-if="maquette" />
+  <component
+    :is="BandeauMaquette"
+    v-if="BandeauMaquette"
+  />
   <div
     class="coque"
     :class="{ rail: !epingle, plein, 'chat-ouvert': chat.ouvert.value && etat.connecte }"
