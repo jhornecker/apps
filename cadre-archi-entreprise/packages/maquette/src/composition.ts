@@ -1,6 +1,6 @@
 import {
   composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageNotationMemoire,
-  StockageDocumentsMemoire, DepotDocumentsFigesMemoire, ZonePreparationMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
+  StockageDocumentsMemoire, DepotDocumentsFigesMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
 import type { Cliche, Extension, Objet } from '@cadre/domaine'
@@ -17,6 +17,7 @@ import { jouerScenarioEquipes } from './scenario-equipes.ts'
 import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
 import { jouerScenarioDecisions } from './scenario-decisions.ts'
 import { jouerScenarioBudget } from './scenario-budget.ts'
+import { LOTS_IMPORT_MAQUETTE, MESURES_SANTE_MAQUETTE } from './donnees-import-sante.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
@@ -52,10 +53,15 @@ export const composer = async () => {
     await index.indexer(o)
   }
   const portefeuilles = new ParametragePortefeuillesMemoire(jeu.portefeuilles)
+  // Exception maquette : lots d'import et mesures de santé préparés (voir `donnees-import-sante.ts`).
+  const preparation = new ZonePreparationMemoire()
+  for (const lot of LOTS_IMPORT_MAQUETTE) await preparation.creer(lot)
+  const observabilite = new ObservatoireMemoire('2026-11-29T08:00:00.000Z')
+  for (const e of MESURES_SANTE_MAQUETTE) observabilite.enregistrer(e)
   const deps = {
     ...ADAPTATEURS_ABSENTS,
     depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), tailleMaxDocument: 5 * 1024 * 1024,
-    preparation: new ZonePreparationMemoire(),
+    preparation, observabilite,
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
     portefeuilles, ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
