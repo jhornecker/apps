@@ -63,6 +63,7 @@ export const PERMISSIONS = {
   apercuValeur: TOUS,
   lirePortefeuilles: TOUS,
   creerPortefeuille: ARCHITECTE,
+  modifierPortefeuille: ARCHITECTE,
   alertesInitiative: TOUS,
   // Registre des décisions et instances (L4-E07) : lecture ouverte
   lireAlertesDecision: TOUS,

@@ -12,6 +12,7 @@ import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mett
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
+import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
 import { exporterReferentiel } from './commandes/exporter-referentiel.ts'
@@ -242,6 +243,7 @@ const composerBase = (deps: DepsApplication) => {
     rattacherInitiative: rattacherInitiative(deps),
     lirePortefeuilles: lirePortefeuilles(deps),
     creerPortefeuille: creerPortefeuille(deps),
+    modifierPortefeuille: modifierPortefeuille(deps),
     // Extension Budget (UX-E04) : chaque use case exige l'extension active
     listerExercices: listerExercices(deps),
     lireExercice: lireExercice(deps),
