@@ -153,6 +153,21 @@ describe('POST /commandes/deposerFichierChat', () => {
   })
 })
 
+describe('POST /commandes/retirerFichierChat (UX-E13-L6, § 22, contrat)', () => {
+  it('la route existe et valide son entrée ; le lecteur est refusé (403) ; le corps est un bouchon (non_implemente)', async () => {
+    const a = await demarrer()
+    const id = await a.creer()
+    const corps = { conversation: id, fichier: 'F1' }
+    expect((await a.post('/commandes/retirerFichierChat', corps, 'lecteur')).statusCode).toBe(403)
+    expect((await a.post('/commandes/retirerFichierChat', { conversation: '../x', fichier: 'F1' })).statusCode).toBe(400)
+    expect((await a.post('/commandes/retirerFichierChat', { conversation: id, fichier: 'cible.md' })).statusCode).toBe(400)
+    expect((await a.post('/commandes/retirerFichierChat', { ...corps, nom: 'x' })).statusCode).toBe(400)
+    const bouchon = await a.post('/commandes/retirerFichierChat', corps)
+    expect(bouchon.statusCode).toBe(400)
+    expect(JSON.stringify(bouchon.json())).toContain('non_implemente')
+  })
+})
+
 describe('création par conversation (routes)', () => {
   const proposer = async () => {
     const a = await demarrer([{ appels: [{ nom: 'proposer_creation', entree: PROPOSE }] }])
@@ -230,7 +245,7 @@ describe('réponse à une question de correspondance (UX-E13-L2, contrat)', () =
       correspondances: [{ id: 'COR-1', type: 'initiative', champ: 'portefeuille', brut: 'Digital', famille: 'parametrable', parametre: 'portefeuilles', objet: { type: 'initiative', id: null, titre: null }, proche: null, existantes: [{ code: 'finance', nombre: 4 }], creation: { possible: false, raison: 'non_autorise', code: null, libelle: null }, occurrences: 1, statut: 'en_attente', choix: null, creeLe: '2026-12-08T10:00:00.000Z' }],
       propositions: [{
         id: 'PRO-1', jeton: 'a'.repeat(48), creeLe: '2026-12-08T10:00:00.000Z', expireLe: '2099-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false,
-        objets: [{ cle: 'o1', type: 'nc', champs: { titre: 'T' }, liens: [], fichiers: [] }], synthese: [], resultat: [], erreur: null, collecte: null, modification: null, masse: null,
+        objets: [{ cle: 'o1', type: 'nc', champs: { titre: 'T' }, liens: [], fichiers: [] }], synthese: [], resultat: [], erreur: null, collecte: null, modification: null, masse: null, raisonAnnulation: null,
         creation: { objets: [carte], complements: [{ cle: 'o1', changements: [{ champ: 'priorite', valeur: 'p1' }] }], bilan: [] },
         prealables: [{ genre: 'creer_portefeuille', code: 'digital', libelle: 'Digital', correspondance: 'COR-1' }],
       }],

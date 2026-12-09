@@ -1,5 +1,5 @@
 import { composerUseCases, ContextePageEntree, EntreeLignesMasse, EntreeTelechargerArbitrage, LIMITES_CHAT, ReponseCorrespondance, ReponseQuestion, type ConversationVue, type EvenementChat } from '@cadre/application'
-import { assainirChampsJournal, BilanMasse, BlocChat, ComptesMasse, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, IdTableau, Instant, LigneMasse, ModificationProposee, OrigineMasseVue, PropositionBase, QuestionTableau, ResumeConversation, SignalSaisie, ok } from '@cadre/domaine'
+import { assainirChampsJournal, BilanMasse, BlocChat, ComptesMasse, ConvId, CorrespondanceValeur, CreationProposee, FichierChat, FichierId, IdTableau, Instant, LigneCreation, LigneLien, LigneMasse, ModificationProposee, OrigineMasseVue, PropositionBase, QuestionTableau, ResumeConversation, SignalSaisie, ok } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
@@ -26,6 +26,8 @@ const strict = z.strictObject
  * ni compléments normalisés d'une création (UX-E13-L2).
  */
 const LigneMasseSortie = LigneMasse.omit({ empreinte: true, cibles: true })
+/** UX-E13-L6 : ligne à créer rendue au client, sans ses valeurs cibles normalisées. */
+const LigneCreationSortie = LigneCreation.omit({ cibles: true })
 
 /** Masse rendue au client (UX-E13-L4) : la première page de lignes dans l'ordre servi, les pages, les effectifs par classe ; ni empreinte ni valeurs cibles. */
 const SortieMasse = z.strictObject({
@@ -39,13 +41,17 @@ const SortieMasse = z.strictObject({
   arretDemande: z.boolean(),
   gestes: z.strictObject({ arreter: z.boolean(), reprendre: z.boolean(), telecharger: z.boolean() }),
   lignes: z.array(LigneMasseSortie),
+  /** UX-E13-L6 : première page des objets à créer, et les liens à ajouter (entiers). */
+  creations: z.array(LigneCreationSortie),
+  pagesCreations: z.number().int().min(1),
+  liens: z.array(LigneLien),
   pages: z.number().int().min(1),
   effectifs: z.strictObject({ toutes: z.number().int(), echec: z.number().int(), refusee: z.number().int(), non_tentee: z.number().int(), modifiee: z.number().int(), inchangee: z.number().int() }),
   affichage: z.enum(['resume', 'complet']),
 })
 
 /** Une page de lignes d'une masse (`GET /chat/conversations/:id/propositions/:proposition/lignes`). */
-const SortiePageLignesMasse = z.strictObject({ page: z.number().int().min(1), pages: z.number().int().min(1), total: z.number().int().min(0), lignes: z.array(LigneMasseSortie) })
+const SortiePageLignesMasse = z.strictObject({ page: z.number().int().min(1), pages: z.number().int().min(1), total: z.number().int().min(0), lignes: z.array(LigneMasseSortie), creations: z.array(LigneCreationSortie) })
 
 const SortieProposition = PropositionBase.omit({ jeton: true, objets: true, modification: true, creation: true, masse: true }).extend({
   jeton: z.string().nullable(),
@@ -133,6 +139,11 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
     { bodyLimit: Math.ceil(tailleImport * 1.4) + 4096, config: limiteStricte(10, 60_000) },
   )
   // Création par conversation (F03) : seul ce clic exécute les commandes de création
+  // § 22 (UX-E13-L6) : retirer un fichier de la conversation ; la sortie est le fichier tel que le client le lit (`retireLe` posé).
+  commande(
+    serveur, deps, 'retirerFichierChat', strict({ conversation: ConvId, fichier: FichierId }), FichierChat.omit({ passages: true }),
+    (c, e) => c.retirerFichierChat(e), { config: limiteStricte(20, 60_000) },
+  )
   commande(
     serveur, deps, 'confirmerProposition', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
     (c, e) => c.confirmerProposition(e), { config: limiteStricte(20, 60_000) },
