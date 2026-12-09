@@ -1,0 +1,53 @@
+import type { creerRouteur } from './routeur.ts'
+import type { HorlogeMaquette } from './horloge.ts'
+
+/**
+ * Ce que les seeds ne portent pas et que les onglets d'une application montrent : critères et notes retenues, commentaires, documents, modifications
+ * datées. Rejoué à l'initialisation par les vraies commandes du back (mêmes validations), jamais écrit à la main dans les données.
+ */
+type Routeur = ReturnType<typeof creerRouteur>
+
+const base64 = (texte: string): string => btoa(String.fromCharCode(...new TextEncoder().encode(texte)))
+
+export const jouerScenario = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<void> => {
+  const identite = { utilisateur: () => ({ id: 'a.durand', roles: ['architecte'] as const }) }
+  const commande = async (nom: string, corps: unknown): Promise<void> => {
+    const r = await routeur.appeler('POST', `/commandes/${nom}`, corps, identite)
+    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
+  }
+  const jour = (iso: string): void => horloge.regler(`${iso}T09:00:00.000Z`)
+
+  jour('2026-11-03')
+  await commande('mettreAJourApplication', { id: 'APP-001', version: '9.1' })
+  jour('2026-11-10')
+  await commande('mettreAJourApplication', { id: 'APP-001', version: '9.2' })
+  await commande('renseignerCriteres', { id: 'APP-001', criteres: { dette: 'forte', stabilite: 'moyenne', completude: 'partielle', satisfaction: 'mauvaise', contournements: 'nombreux' }, nombreUtilisateurs: 1400 })
+  await commande('retenirNotes', { id: 'APP-001', sante: { mode: 'proposee' }, adequation: { mode: 'proposee' } })
+  await commande('ajouterCommentaire', { id: 'APP-001', texte: 'Les distributeurs saisissent encore les commandes à la main : à traiter avant la bascule du portail.' })
+  await commande('joindreDocument', { id: 'APP-001', nom: 'Fiche-de-cadrage-ERP.md', contenuBase64: base64('# Fiche de cadrage ERP\n\nDocument fictif de la maquette : périmètre, interfaces et échéances de la migration.\n') })
+
+  jour('2026-11-12')
+  await commande('renseignerCriteres', { id: 'APP-002', criteres: { dette: 'moyenne', stabilite: 'bonne', completude: 'complete', satisfaction: 'moyenne', contournements: 'quelques_uns' }, nombreUtilisateurs: 800 })
+  await commande('retenirNotes', { id: 'APP-002', sante: { mode: 'proposee' }, adequation: { mode: 'proposee' } })
+  await commande('ajouterCommentaire', { id: 'APP-002', texte: 'Écarts connus sur l\'intégration à l\'ERP, voir la note d\'architecture.' })
+  await commande('joindreDocument', { id: 'APP-002', nom: 'Cartographie-flux-portail.md', contenuBase64: base64('Cartographie des flux du portail distributeurs (document fictif de la maquette).\n') })
+  await commande('mettreAJourApplication', { id: 'APP-002', version: '3.2' })
+
+  jour('2026-11-16')
+  await commande('renseignerCriteres', { id: 'APP-003', criteres: { dette: 'faible', stabilite: 'bonne', completude: 'complete', satisfaction: 'bonne', contournements: 'aucun' }, nombreUtilisateurs: 120 })
+  await commande('retenirNotes', { id: 'APP-003', sante: { mode: 'proposee' }, adequation: { mode: 'proposee' } })
+  await commande('renseignerCriteres', { id: 'APP-004', criteres: { dette: 'moyenne', stabilite: 'moyenne', completude: 'partielle', satisfaction: 'moyenne', contournements: 'quelques_uns' }, nombreUtilisateurs: 2500 })
+  await commande('retenirNotes', { id: 'APP-004', sante: { mode: 'forcee', note: 3, motif: 'Socle modernisé en cours, la dette sera résorbée au prochain trimestre.' }, adequation: { mode: 'proposee' } })
+  await commande('ajouterCommentaire', { id: 'APP-004', texte: 'Plateforme d\'échanges : trois flux restent à migrer.' })
+
+  jour('2026-11-19')
+  await commande('renseignerCriteres', { id: 'APP-005', criteres: { dette: 'moyenne' }, nombreUtilisateurs: 60 })
+  await commande('renseignerCriteres', { id: 'APP-007', criteres: { dette: 'faible', stabilite: 'moyenne', completude: 'complete', satisfaction: 'moyenne', contournements: 'aucun' }, nombreUtilisateurs: 350 })
+  await commande('retenirNotes', { id: 'APP-007', sante: { mode: 'proposee' }, adequation: { mode: 'forcee', note: 5, motif: 'Usage restreint à la logistique, besoin couvert.' } })
+  await commande('renseignerCriteres', { id: 'APP-008', criteres: { dette: 'faible', stabilite: 'bonne', completude: 'complete', satisfaction: 'bonne', contournements: 'aucun' }, nombreUtilisateurs: 40 })
+  await commande('retenirNotes', { id: 'APP-008', sante: { mode: 'proposee' }, adequation: { mode: 'proposee' } })
+  await commande('renseignerCriteres', { id: 'APP-009', criteres: { dette: 'forte', stabilite: 'mauvaise', completude: 'insuffisante', satisfaction: 'mauvaise', contournements: 'nombreux' }, nombreUtilisateurs: 950 })
+  await commande('retenirNotes', { id: 'APP-009', sante: { mode: 'proposee' }, adequation: { mode: 'proposee' } })
+
+  jour('2026-11-29')
+}
