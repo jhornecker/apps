@@ -1,4 +1,4 @@
-import { agendaInstance, alertesDecision, dependancesDeclarees, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, TypeInstance, type AlerteDecision, type CodeParametre, type Decision, type DecisionId, type InstanceId, type Result } from '@cadre/domaine'
+import { agendaInstance, alertesDecision, echeancesInstances, ajouterJours, HORIZON_ECHEANCES_JOURS, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, TypeInstance, type AlerteDecision, type CodeParametre, type DateIso, type DecisionId, type InstanceId, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { validation } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -15,22 +15,10 @@ export const lireAlertesDecision =
     if (objet?.type !== 'decision') return err({ code: 'objet_introuvable', id: entree.id })
     const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
     const seances = await tousVisibles(deps, 'instance')
-    const scenarios = await tousVisibles(deps, 'scenario')
     const initiatives = await tousVisibles(deps, 'initiative')
-    const dependances = dependancesDeclarees(initiatives).map((d) => ({ source: d.source, cible: d.lien.cible }))
-    // La décision de priorisation acceptée la plus récente de chaque portefeuille : seule elle doit être portée par les initiatives (L4-E05).
-    const decisions = await tousVisibles(deps, 'decision')
-    const dernieres = new Map<string, Decision>()
-    for (const d of decisions) {
-      if (d.typeDecision !== 'priorisation' || d.statut !== 'acceptee') continue
-      const cle = d.portefeuille ?? ''
-      const courante = dernieres.get(cle)
-      if (courante === undefined || (d.dateDecision ?? '') > (courante.dateDecision ?? '') || ((d.dateDecision ?? '') === (courante.dateDecision ?? '') && d.id > courante.id)) dernieres.set(cle, d)
-    }
     return ok({
       alertes: alertesDecision(objet, {
-        seances, scenarios, initiatives, dependances, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui(),
-        priorites: initiatives.map((i) => ({ id: i.id, priorite: i.priorite, rang: i.rang })), dernieresPriorisations: new Set([...dernieres.values()].map((d) => d.id)),
+        seances, initiatives, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui(),
       }),
     })
   }
@@ -83,4 +71,49 @@ export const lireAgenda =
       })
     }
     return ok(agendas)
+  }
+
+export type EcheanceInstance = {
+  readonly id: InstanceId
+  readonly titre: string
+  readonly date: string
+  readonly statut: string
+  readonly dureeMin: number
+  readonly typeInstance: TypeInstance
+  readonly portefeuille: CodeParametre | null
+  /** Décisions inscrites à cette séance (lien `inscrit_a`), dans l'ordre de l'ordre du jour. */
+  readonly decisions: readonly { readonly id: DecisionId; readonly titre: string; readonly statut: string }[]
+}
+export type EcheancesInstances = {
+  readonly aujourdhui: DateIso
+  readonly jusquau: DateIso
+  readonly horizonJours: number
+  readonly seances: readonly EcheanceInstance[]
+}
+
+/**
+ * Échéances des instances : les séances à tenir dans l'horizon (30 jours) qui suit aujourd'hui (jour du serveur), chacune avec les décisions qui y sont inscrites.
+ * C'est le serveur qui borne la fenêtre : l'écran ne calcule ni date limite ni filtre. Une extension inactive ne laisse aucune trace (séances et décisions réservées).
+ */
+export const lireEcheancesInstances =
+  (deps: DepsPortefeuilles) =>
+  async (): Promise<Result<EcheancesInstances, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireEcheancesInstances')
+    if (!acces.ok) return acces
+    const aujourdhui = deps.horloge.aujourdhui()
+    const seances = echeancesInstances(await tousVisibles(deps, 'instance'), aujourdhui, HORIZON_ECHEANCES_JOURS)
+    // Une décision repassée en brouillon garde son lien `inscrit_a` mais ne figure plus à l'ordre du jour : seules les décisions inscriptibles (soumises, puis décidées) sont listées.
+    const decisions = (await tousVisibles(deps, 'decision')).filter((d) => d.statut !== 'brouillon')
+    return ok({
+      aujourdhui,
+      jusquau: ajouterJours(aujourdhui, HORIZON_ECHEANCES_JOURS),
+      horizonJours: HORIZON_ECHEANCES_JOURS,
+      seances: seances.map((s) => ({
+        id: s.id, titre: s.titre, date: s.date, statut: s.statut, dureeMin: s.dureeMin, typeInstance: s.typeInstance, portefeuille: s.portefeuille,
+        decisions: decisions
+          .flatMap((d) => d.liens.flatMap((l) => (l.type === 'inscrit_a' && l.cible === s.id ? [{ d, ordre: l.ordre ?? Number.MAX_SAFE_INTEGER }] : [])))
+          .toSorted((a, b) => a.ordre - b.ordre || Number(a.d.id > b.d.id) - Number(a.d.id < b.d.id))
+          .map(({ d }) => ({ id: d.id, titre: d.titre, statut: d.statut })),
+      })),
+    })
   }

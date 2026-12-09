@@ -64,16 +64,15 @@
     "audit": "Audit",
     "edb": "Expression de besoin",
     "etude_opportunite": "Étude d'opportunité",
-    "saisie": "Saisie"
+    "saisie": "Saisie",
+    "evaluation": "Évaluation d'architecture"
   },
   "type_decision": {
-    "priorisation": "Priorisation",
     "arbitrage": "Arbitrage",
-    "derogation": "Dérogation",
-    "planification": "Planification",
     "porte": "Porte",
     "avis_architecture": "Avis d'architecture",
-    "adr": "ADR"
+    "adr": "ADR",
+    "arbitrage_budgetaire": "Arbitrage budgétaire"
   },
   "type_instance": {
     "comite_portefeuille": "Comité de portefeuille",
@@ -124,7 +123,6 @@
   "lien_action": {
     "cree": "Crée",
     "modifie": "Modifie",
-    "deroge": "Déroge",
     "applique": "Applique"
   },
   "lien_champ": {

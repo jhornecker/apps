@@ -3,18 +3,18 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonRattacher from '~/components/capacites/BoutonRattacher.vue'
 import BoutonSupprimerCapacite from '~/components/capacites/BoutonSupprimerCapacite.vue'
-import { estOrphelineBrute, niveauParentAttendu, peutGererCapacites, type NiveauCapacite } from '~/utils/capacites'
+import { niveauParentAttendu, peutGererCapacites, type NiveauCapacite } from '~/utils/capacites'
 
 /**
  * Gestes « Rattacher à… » (orpheline seulement) et « Supprimer » du haut d'une fiche de capacité, pour l'architecte. « Retirer »
  * (statut `retiree`) reste la pastille de statut : un autre geste. `supprimee` : la capacité n'existe plus, la page retourne à la carte.
  */
-const props = defineProps<{ capacite: { id: string; titre: string; niveau: NiveauCapacite; parent: unknown }; nbEnfants: number }>()
+const props = defineProps<{ capacite: { id: string; titre: string; niveau: NiveauCapacite }; /** Statut d'orpheline fourni par le serveur (`hierarchie.orpheline`). */ orpheline: boolean; nbEnfants: number }>()
 const emit = defineEmits<{ change: []; supprimee: [] }>()
 const { t } = useI18n()
 const { etat } = useSession()
 const visible = computed(() => peutGererCapacites(etat.value.roles))
-const orpheline = computed(() => estOrphelineBrute({ niveau: props.capacite.niveau, parent: props.capacite.parent }) && niveauParentAttendu(props.capacite.niveau) !== null)
+const rattachable = computed(() => props.orpheline && niveauParentAttendu(props.capacite.niveau) !== null)
 </script>
 
 <template>
@@ -26,13 +26,13 @@ const orpheline = computed(() => estOrphelineBrute({ niveau: props.capacite.nive
     data-test="gestes-capacite"
   >
     <p
-      v-if="orpheline"
+      v-if="rattachable"
       class="aide"
     >
       {{ t('capacites.orphelines.fiche_aide') }}
     </p>
     <BoutonRattacher
-      v-if="orpheline"
+      v-if="rattachable"
       :cible="{ id: capacite.id, titre: capacite.titre, niveau: capacite.niveau }"
       @rattachee="emit('change')"
     />

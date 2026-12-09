@@ -1,12 +1,11 @@
 import {
   type TypeInstance,
-  CHAMPS_CAPACITE, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
+  CHAMPS_CAPACITE, dureeDesLots, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
-import { exigerCapacite, typeInstancePermis } from '../extensions.ts'
+import { exigerBudget, exigerCapacite, typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { contenuStable, empreinteObjet } from './empreinte.ts'
-import { synchroniserPortefeuille } from './scenarios-sync.ts'
 import { charger, enEcriture, enregistrer, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 /** Plafond du corps markdown d'un objet, en caractères. */
@@ -21,8 +20,6 @@ const ETATS_PORTEUR: ReadonlySet<string> = new Set(['brouillon', 'en_qualificati
 
 export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
   if (utilisateur.roles.includes('architecte')) return true
-  // Un scénario n'a pas de propriétaire individuel (le propriétaire d'un portefeuille est un libellé) : le porteur modifie le texte des brouillons et des soumis.
-  if (utilisateur.roles.includes('porteur') && objet.type === 'scenario') return objet.statut === 'brouillon' || objet.statut === 'soumis'
   return (
     utilisateur.roles.includes('porteur') &&
     objet.type === 'initiative' &&
@@ -69,6 +66,11 @@ export const modifierObjet =
       const active = exigerCapacite(deps)
       if (!active.ok) return active
     }
+    // L'exercice n'existe pas tant que l'extension Budget est inactive (UX-E04-F01).
+    if (type === 'exercice') {
+      const budget = exigerBudget(deps)
+      if (!budget.ok) return budget
+    }
     const corps = entree.champs['corps']
     if (typeof corps === 'string' && corps.length > CORPS_MAX) return err(validation('corps', 'trop_long'))
 
@@ -84,6 +86,12 @@ export const modifierObjet =
       // Un ADR décidé : le texte seulement. Un champ interdit dans cet état est refusé comme un champ hors liste blanche.
       const permisIci = new Set(champsModifiablesDansEtat(type, objet.statut))
       for (const nom of noms) if (!permisIci.has(nom)) return err(validation(nom, 'champ_non_modifiable'))
+      // La taille d'une initiative à lots ne descend pas sous la somme de leurs durées (elle peut la dépasser : reste à découper).
+      if (objet.type === 'initiative' && noms.includes('dureeTrimestres')) {
+        const minimum = dureeDesLots(objet.lots)
+        const voulu = entree.champs['dureeTrimestres']
+        if (minimum !== null && (typeof voulu !== 'number' || voulu < minimum)) return err(validation('dureeTrimestres', 'inferieure_aux_lots'))
+      }
       if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
 
       const fusion = { ...objet, ...entree.champs }
@@ -99,11 +107,6 @@ export const modifierObjet =
       if (!prepare.ok) return prepare
       // Sans changement réel (comparaison après normalisation par le schéma) : rien n'est écrit, pas même une version d'historique.
       if (contenuStable(prepare.valeur) === contenuStable(objet)) return ok(objet)
-      const ecrit = await enregistrer(deps, fusion, utilisateur.id)
-      // L4-E08 : une initiative qui change de portefeuille sort des scénarios de l'ancien.
-      if (ecrit.ok && objet.type === 'initiative' && objet.portefeuille !== null && ecrit.valeur.type === 'initiative' && ecrit.valeur.portefeuille !== objet.portefeuille) {
-        await synchroniserPortefeuille(deps, utilisateur.id, objet.id, objet.portefeuille)
-      }
-      return ecrit
+      return enregistrer(deps, fusion, utilisateur.id)
     })
   }

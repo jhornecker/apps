@@ -2,6 +2,8 @@
 
 > **Numérotation du dépôt** : ce document est la spec 2 du 30 novembre 2026. Ses epics ont été renumérotés pour ne pas entrer en collision avec le dépôt : E12 à E21 → L4-E01 à L4-E10 (E12 → L4-E01, E13 → L4-E02… E21 → L4-E10), L2-E07 → L5-E01, L2-E08 → L5-E02, L3-E01 → L6-E01. Elle complète `docs/spec.md` et l'emporte en cas d'écart.
 
+> **Note du 9 décembre 2026 : la notion de dérogation est supprimée.** Les mentions de « dérogation » ci-dessous (type de décision, lien, dépendance « classée ») sont historiques : un écart à une règle est une NC acceptée par un ADR, et un écart de dépendance assumé passe par l'arbitrage (option `assumer`) puis la requalification en `souhaitable`. Voir `docs/conventions/typage.md` et `docs/conventions/stockage.md`.
+
 Nov 30, 2026 · @JEAN
 
 ## Objet et périmètre
@@ -712,7 +714,7 @@ Chaque règle porte un identifiant pour être citée dans les user stories et da
 | RG-CAP-02 | Une squad est engagée au moins 12 mois et coûtée sur toute cette durée ; elle n'est libérable qu'ensuite.                                                                  | Capacité      |
 | RG-CAP-03 | Une nouvelle squad n'est proposée que si le besoin excédentaire occupe au moins 70 % de sa capacité nominale sur la durée d'engagement.                                    | Capacité      |
 | RG-CAP-04 | Les squads d'un portefeuille non arbitré sont « proposées » et ne deviennent un engagement qu'avec une décision de planification.                                          | Capacité      |
-| RG-CAP-05 | Sans l'extension Capacité, aucune notion de capacité n'est affichée.                                                                                                       | Capacité      |
+| RG-CAP-05 | Sans l'extension Capacité, aucune notion de capacité n'est affichée (estimations en jours, tailles, CAF). Exception : le référentiel des équipes (personnes, capacité déclarative en ETP) appartient au cœur, hors extension Capacité, et nourrit la Roadmap capacitaire sans Budget ; sans l'extension, `chargeJh` est masqué et ne pèse pas sur la charge (tout lot actif vaut 1 ETP). | Capacité      |
 | RG-CAP-06 | Un lot sans taille ni charge est exclu des calculs et compté comme non chiffré.                                                                                            | Capacité      |
 | RG-CAP-07 | Lissage et dimensionnement sont déterministes et faits par du code.                                                                                                        | Capacité      |
 | RG-TRV-01 | Un contributeur actif a créé ou modifié au moins un objet sur 90 jours glissants.                                                                                          | Licence       |

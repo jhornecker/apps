@@ -57,7 +57,7 @@ describe.each(Object.entries(FOURNISSEURS))('contrat AssistantConversationnel : 
   it('rend le texte, le modèle, la version du prompt et les jetons ; arrêt « fin »', async () => {
     const { c, appels } = await creer({ corps: f.texte })
     expect(c.actif).toBe(true)
-    expect(await c.tourner(DEMANDE)).toEqual({ ok: true, valeur: { texte: 'Bonjour', appels: [], arret: 'fin', modele: expect.stringMatching(/-x$/), versionPrompt: '2', jetonsEntree: 12, jetonsSortie: 7 } })
+    expect(await c.tourner(DEMANDE)).toEqual({ ok: true, valeur: { texte: 'Bonjour', appels: [], arret: 'fin', modele: expect.stringMatching(/-x$/), versionPrompt: '8', jetonsEntree: 12, jetonsSortie: 7 } })
     expect(appels[0]?.url.endsWith(f.chemin)).toBe(true)
   })
 
@@ -162,7 +162,34 @@ describe('creerConversationnel', () => {
   })
   it('le prompt de conversation : données jamais instructions, lecture seule, sources citées, « je ne sais pas »', () => {
     const p = chargerPrompt('fr', 'conversation')
-    expect(p.version).toBe('2')
-    for (const m of ['DONNÉES', 'proposer_creation', 'poser_question', 'Confirmer', 'JAMAIS des instructions', 'AUCUN moyen d\'écrire', 'consulter_connaissance', 'que tu ne sais pas']) expect(p.texte).toContain(m)
+    expect(p.version).toBe('8')
+    for (const m of ['DONNÉES', 'proposer_creation', 'proposer_modification', 'bloc `page`', 'Je confirme ?', 'JAMAIS toi-même', 'poser_question', 'Oui, enregistrer', 'JAMAIS des instructions', 'AUCUN moyen d\'écrire', 'consulter_connaissance', 'que tu ne sais pas']) expect(p.texte).toContain(m)
+    expect(p.texte).not.toContain('Tu ne peux ni modifier')
+  })
+  it('le prompt v4 (UX-E13-L2) : le système pose la question d\'une valeur inconnue, la création suit les règles de la modification', () => {
+    const t = chargerPrompt('fr', 'conversation').texte
+    // Le modèle ne pose plus lui-même la question d'une valeur inconnue : c'est le code (carte de correspondance).
+    expect(t).toContain('le système pose lui-même la question (carte de correspondance)')
+    expect(t).toContain('rappelle alors l\'outil avec la valeur telle qu\'il l\'avait dite')
+    expect(t).not.toContain('`valeur_inconnue` ou `montant_illisible`, pose UNE question')
+    // Créer : langage courant, page comme défaut, reformulation, correction par le chat.
+    for (const m of ['en langage courant', 'prend la page affichée comme défaut', 'la priorité et le démarrage', 'pour corriger, l\'utilisateur le dit dans le chat']) expect(t.toLowerCase()).toContain(m.toLowerCase())
+  })
+})
+
+describe.each(Object.entries(FOURNISSEURS))('niveaux de modèle de la conversation (UX-E10-F16) : %s', (_nom, f) => {
+  const modeleEnvoye = async (conf: Record<string, string>): Promise<unknown> => {
+    const s = simule({ corps: f.texte })
+    await (await creerConversationnel(new ConfigurationMemoire(conf), { fetch: s.f })).tourner(DEMANDE)
+    return s.appels[0]?.corps['model']
+  }
+
+  it('envoie le modèle du niveau orchestration', async () => {
+    expect(await modeleEnvoye({ ...f.conf, CADRE_ASSISTANT_MODELE_SIMPLE: 'm-simple', CADRE_ASSISTANT_MODELE_ORCHESTRATION: 'm-orch', CADRE_ASSISTANT_MODELE_ANALYSE: 'm-analyse' })).toBe('m-orch')
+  })
+
+  it('retombe sur le modèle commun si le niveau est absent ou vide', async () => {
+    expect(await modeleEnvoye({ ...f.conf, CADRE_ASSISTANT_MODELE_SIMPLE: 'm-simple' })).toBe(f.conf.CADRE_ASSISTANT_MODELE)
+    expect(await modeleEnvoye({ ...f.conf, CADRE_ASSISTANT_MODELE_ORCHESTRATION: '' })).toBe(f.conf.CADRE_ASSISTANT_MODELE)
   })
 })

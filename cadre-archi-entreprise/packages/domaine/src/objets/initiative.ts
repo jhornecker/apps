@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import { IniId } from '../id.ts'
-import { DateSouhaitee, DureeTrimestres, Echeance } from '../temps.ts'
+import { DateIso, DateSouhaitee, DureeTrimestres, Echeance, Trimestre } from '../temps.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
 import { champsValidation } from '../validation.ts'
 import { champsCapaciteInitiative } from '../capacite.ts'
-import { Priorite, Rang, Wsjf } from '../priorisation.ts'
+import { champsBudgetInitiative } from '../budget.ts'
+import { Priorite, Wsjf } from '../priorisation.ts'
 import { champsCommuns, Personne } from './commun.ts'
 
 export const StatutInitiative = z.enum([
@@ -102,25 +103,34 @@ export const Initiative = z.strictObject({
   echeance: Echeance.nullable().default(null),
   /** Portefeuille (code du paramétrage) : un seul. Nul tant que l'initiative est « à rattacher » (jamais bloquant). */
   portefeuille: CodeParametre.nullable().default(null),
+  /** Équipe affectée (code du référentiel des équipes) ; ses lots en héritent, un lot peut la remplacer. Omise du fichier tant que nulle. */
+  equipe: CodeParametre.nullable().default(null),
   /** Origine (code du paramétrage) : une seule. */
   origine: CodeParametre.nullable().default(null),
   /** Trimestre demandé (`2027-T3`), avant tout arbitrage. */
   dateSouhaitee: DateSouhaitee.nullable().default(null),
   /** Taille en trimestres : durée proposée quand l'initiative (ou un de ses lots sans taille propre) est placée. Nulle : un trimestre. */
   dureeTrimestres: DureeTrimestres.nullable().default(null),
+  /** Trimestre de démarrage (`2027-T2`) : la seule date de l'initiative (UX-E12-F01). Nul : « à dater ». Omis du fichier tant que nul. */
+  demarrage: Trimestre.nullable().default(null),
   /**
-   * Priorité (L4-E05, ADR projet « priorisation ») : `p3` par défaut (un fichier d'avant n'invente aucune P1). Le rang n'existe que pour
-   * une P1, unique dans son portefeuille, et ne se fixe que par une décision de priorisation acceptée (RG-PRI-01) : aucune commande ne l'écrit.
+   * Priorité P1 à P3 : `p3` par défaut (un fichier d'avant n'invente aucune P1), modifiée dans la fiche (`definirPriorite`). Le rang des P1
+   * est retiré par UX-E12-L4 : un fichier qui porte encore `rang` est refusé (strictObject, aucune lecture tolérante).
    */
   priorite: Priorite.default('p3'),
-  rang: Rang.nullable().default(null),
   /** Notes du score WSJF (coût du retard et taille), saisies ; le score est calculé par le code (`scoreWsjf`). */
   wsjf: Wsjf.nullable().default(null),
   qualification: Qualification,
+  /** Abandon (UX-E01-F06) : motif, date et statut d'avant, pour pouvoir réactiver l'initiative dans l'état où elle était. Nuls tant qu'elle n'est pas abandonnée. */
+  motifAbandon: z.string().trim().min(1).max(1000).nullable().default(null),
+  dateAbandon: DateIso.nullable().default(null),
+  statutAvantAbandon: StatutInitiative.exclude(['abandonnee', 'cloturee']).nullable().default(null),
+  /** Date de livraison (UX-E10-F03) : posée par le code quand l'initiative passe clôturée ou livrée ; omise du fichier tant que nulle. */
+  livreeLe: DateIso.nullable().default(null),
   /** Calculé (réponses validées sur 10), indicatif : ne bloque jamais un passage d'étape. */
   completude: z.number().int().min(0).max(10).default(0),
   valeur: Valeur.prefault({}),
-  /** Lots adressables (`INI-009-L1`), sans fichier propre. Aucune période : le placement vit dans le scénario. */
+  /** Lots adressables (`INI-009-L1`), sans fichier propre. Période calculée : `placementsDeInitiative`. */
   lots: z.array(LotInitiative).max(100).default([]),
   /** Dernier numéro de lot attribué : jamais décrémenté, donc un ID supprimé n'est jamais réutilisé. */
   compteurLots: z.number().int().min(0).default(0),
@@ -128,6 +138,8 @@ export const Initiative = z.strictObject({
   ...champsValidation,
   /** Taille, charge, confiance, % d'accompagnement et surcharges transverses (extension Capacité, L5-E01, ADR projet « Capacité »). */
   ...champsCapaciteInitiative,
+  /** Sous-enveloppes, coût alloué, run, démarrage, statut budget (extension Budget, UX-E04-F02) : omis du fichier tant que vides. */
+  ...champsBudgetInitiative,
   ...champsCommuns,
 })
 export type Initiative = z.infer<typeof Initiative>

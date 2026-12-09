@@ -11,12 +11,12 @@ import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { creerI18n } from '~/i18n/options'
 import Page from '~/pages/import.vue'
 import {
-  arbitrable, circuitDuDepot, compter, filtrer, repartition, sansAlerte, validable, type LotApi, type ObjetImporteApi,
+  circuitDuDepot, compter, filtrer, objetArbitrable, repartition, sansAlerte, validable, type LotApi, type ObjetImporteApi,
 } from '~/utils/import'
 
 const objet = (cle: string, type: string, titre: string, extra: Partial<ObjetImporteApi> = {}): ObjetImporteApi => ({
   cle, type, feuille: 'ia', ligne: Number(cle.split(':')[1]), id: '', statut: 'a_revoir', brut: { titre }, erreurs: [], doublons: [], integreAvec: null,
-  origine: 'assistant', source: { document: 'sdsi.pptx', repere: 'diapositive 6', extrait: 'extrait source' }, signaux: [], adr: null, ...extra,
+  origine: 'assistant', source: { document: 'sdsi.pptx', repere: 'diapositive 6', extrait: 'extrait source' }, signaux: [], avertissements: [], adr: null, ...extra,
 })
 const LOT: LotApi = {
   id: 'IMP-2026-001', fichier: 'sdsi.pptx', auteur: 'a.durand', deposeLe: '2026-11-29', modele: 'modele-test', versionPrompt: '1',
@@ -43,8 +43,8 @@ describe('vues du lot (utils/import)', () => {
     expect(LOT.objets.filter(sansAlerte).map((o) => o.cle)).toEqual(['ia:4'])
     expect(validable(LOT.objets[5] as ObjetImporteApi)).toBe(false)
     expect(validable(LOT.objets[0] as ObjetImporteApi)).toBe(true)
-    expect(arbitrable(LOT.objets[1] as ObjetImporteApi)).toBe(true)
-    expect(arbitrable(LOT.objets[3] as ObjetImporteApi)).toBe(false)
+    expect(objetArbitrable(LOT.objets[1] as ObjetImporteApi)).toBe(true)
+    expect(objetArbitrable(LOT.objets[3] as ObjetImporteApi)).toBe(false)
   })
   it('choisit le circuit du dépôt : documents, gabarit xlsx seul, ou refus', () => {
     expect(circuitDuDepot(['a.pptx', 'b.PDF'])).toBe('documents')
@@ -74,6 +74,10 @@ describe('SignalAgent', () => {
     expect(w.findAll('a').map((a) => a.attributes('href'))).toEqual(['/fiches/REG-DON-04', '/fiches/G-03'])
     expect(w.find('img').exists()).toBe(false)
     expect(w.text()).toContain('<img src=x onerror=alert(1)>')
+  })
+  it('UX-E11 : une colonne Budget ignorée (extension inactive) est signalée', () => {
+    const w = mount(SignalAgent, { props: { objet: objet('initiatives:3', 'initiative', 'x', { avertissements: [{ colonne: 'coutBuild', code: 'extension_inactive' }] }) }, global: global() })
+    expect(w.text()).toContain('coutBuild : ignorée, l\'extension Budget est inactive')
   })
   it('montre un tiret sans signal, et les erreurs de cellules', () => {
     expect(mount(SignalAgent, { props: { objet: objet('ia:1', 'gap', 'x') }, global: global() }).text()).toBe('—')

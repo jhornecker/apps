@@ -7,12 +7,12 @@ import Pill from '~/components/socle/Pill.vue'
 import Tableau from '~/components/socle/Tableau.vue'
 import { creerI18n } from '~/i18n/options'
 
-const DECISION = { adr: 'ADR-010', titre: 'Dérogation <img src=x onerror=alert(1)>', statut: 'acceptee', dateDecision: '2026-06-01', relation: 'deroge', initiative: 'INI-002', evaluation: 'ecart' }
+const DECISION = { adr: 'ADR-010', titre: 'Écart accepté <img src=x onerror=alert(1)>', statut: 'acceptee', dateDecision: '2026-06-01', relation: 'accepte_ecart', initiative: 'INI-002', evaluation: 'ecart' }
 const REGLE = { cible: { type: 'regle', id: 'REG-SAAS-02' }, regles: [{ regle: 'REG-SAAS-02', titre: 'Réversibilité', decisions: [DECISION], total: 1 }], comparables: [] }
 const INI = {
   cible: { type: 'initiative', id: 'INI-001' },
   regles: [{ regle: 'REG-SAAS-02', titre: 'Réversibilité', decisions: [], total: 0 }],
-  comparables: [{ adr: 'ADR-010', titre: 'Dérogation', statut: 'acceptee', dateDecision: '2026-06-01', initiative: 'INI-002', score: 6, raisons: [{ code: 'regle_ecart', ref: 'REG-SAAS-02' }, { code: 'categorie', ref: 'evolution' }] }],
+  comparables: [{ adr: 'ADR-010', titre: 'Écart accepté', statut: 'acceptee', dateDecision: '2026-06-01', initiative: 'INI-002', score: 6, raisons: [{ code: 'regle_ecart', ref: 'REG-SAAS-02' }, { code: 'categorie', ref: 'evolution' }] }],
 }
 const appels: string[] = []
 let reponses: Record<string, unknown> = {}
@@ -45,7 +45,7 @@ describe('BlocJurisprudence', () => {
     reponses['jurisprudence/REG-SAAS-02'] = REGLE
     const w = monter('REG-SAAS-02')
     await flushPromises()
-    expect(w.text()).toContain('Déroge')
+    expect(w.text()).toContain('Accepte un écart')
     expect(w.text()).toContain('2026-06-01')
     expect(w.text()).toContain('Écart')
     expect(w.find('img').exists()).toBe(false)
@@ -64,14 +64,14 @@ describe('BlocJurisprudence', () => {
 
   it('initiative : comparables avec raisons ; l\'architecte propose, suggestion non enregistrée', async () => {
     reponses['jurisprudence/INI-001'] = INI
-    reponses['commandes/proposerDecisionsComparables'] = { degrade: false, propositions: [{ adr: 'ADR-010', titre: 'Dérogation', statut: 'acceptee', dateDecision: '2026-06-01', motif: 'Même dérogation <b>SaaS</b>.' }] }
+    reponses['commandes/proposerDecisionsComparables'] = { degrade: false, propositions: [{ adr: 'ADR-010', titre: 'Écart accepté', statut: 'acceptee', dateDecision: '2026-06-01', motif: 'Même écart <b>SaaS</b>.' }] }
     const w = monter('INI-001')
     await flushPromises()
     expect(w.text()).toContain('Règle en écart commune (REG-SAAS-02) · Même catégorie')
     await w.find('button.proposer').trigger('click')
     await flushPromises()
     expect(appels).toEqual(['commandes/proposerDecisionsComparables'])
-    expect(w.text()).toContain('Même dérogation <b>SaaS</b>.')
+    expect(w.text()).toContain('Même écart <b>SaaS</b>.')
     expect(w.find('b').exists()).toBe(false)
   })
 

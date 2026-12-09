@@ -1,6 +1,6 @@
 # Cadre — règles du projet
 
-Cadre est un outil d'animation de la démarche d'architecture : instruire les initiatives, faire trancher les décisions (ADR) en revue d'architecture, tracer la trajectoire vers la cible. La spécification fait foi : `docs/spec.md`. Les maquettes de référence sont dans `docs/maquettes/`.
+Cadre est un outil d'animation de la démarche d'architecture : instruire les initiatives, faire trancher les décisions (ADR) en revue d'architecture, tracer la trajectoire vers la cible. La spécification du MVP est `docs/spec.md` ; pour ce qui a été ajouté depuis (roadmap, budget, adhérences), les specs d'epic et les conventions font foi. Les maquettes de référence sont dans `docs/maquettes/`.
 
 ## Stack
 
@@ -25,19 +25,21 @@ Cadre est un outil d'animation de la démarche d'architecture : instruire les in
 
 ## Méthode de travail
 
-- Une feature = un fichier dans `backlog/` ; chaque epic a sa spec d'epic (`docs/epics/<EPIC>.md`) qui lotit les features par 2 ou 3. Le LLD (`docs/lld/<FEATURE>.md`) est exigé pour le domaine, les ports et la sécurité, sauf si la spec d'epic en tient lieu.
-- Branches : `develop-cadre` ← `epic/<EPIC>-<slug>` ← `lot/<EPIC>-L<n>`. On ne pousse qu'à la fin d'un epic. Détails : @docs/conventions/branches.md
+- Une feature = un fichier dans `backlog/` ; chaque epic a sa spec d'epic qui lotit les features par 2 ou 3 : `docs/epics/<EPIC>.md` pour les lots MVP à 6, `backlog/ux/<EPIC>/EPIC.md` pour les epics UX. Le LLD (`docs/lld/<FEATURE>.md`) est exigé pour le domaine, les ports et la sécurité, sauf si la spec d'epic en tient lieu.
+- Branches : `develop-cadre` ← `epic/<EPIC>-<slug>` ← `lot/<EPIC>-L<n>`. Les branches de lot et d'epic se poussent au fil de l'eau ; rien n'est fusionné dans `develop-cadre` sans validation du porteur. Un seul agent écrit sur une branche à la fois. Détails : @docs/conventions/branches.md
 - Chaîne d'agents : `refinement` → `architecte-lld` → `dev-back` / `dev-front` → `audit`. Voir @docs/conventions/workflow.md
 - Le domaine et les ports se font en séquence ; seuls les adaptateurs et les écrans se parallélisent (worktrees).
 - Avant de terminer une tâche : `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` doivent passer.
-- Ne pas modifier `docs/spec.md` ni les schémas d'un type sans ADR projet (`docs/adr/`).
+- **Écrans** : une maquette HTML (`docs/maquettes/`) est validée par le porteur avant tout développement d'écran.
+- **Décisions structurantes** (changement de schéma d'un type, règle de gestion) : depuis le 3 décembre 2026, plus d'ADR projet (décision du porteur). La décision s'écrit dans la feature ou l'`EPIC.md` du backlog, et dans la convention concernée (`typage.md`, `stockage.md`). Les ADR de `docs/adr/` restent valables pour ce qu'ils décrivent. `docs/spec.md` décrit le MVP et n'est plus tenu à jour : pour le modèle courant, les schémas zod et les conventions font foi ; à régulariser avant la mise en production.
 - Réponses et commits concis ; commits en français, au présent (« Ajoute la commande DeciderADR »).
 
 ## Commandes
 
 ```bash
 pnpm install
-pnpm dev            # api + front en local
+pnpm dev            # api + front en local (sans le service de rendu pptx/docx)
+pnpm dev:rendu      # service Python de rendu sur 127.0.0.1:8000 (pip install -r services/rendu-python/requirements.txt au préalable)
 pnpm test           # vitest sur tous les packages
 pnpm typecheck
 pnpm lint

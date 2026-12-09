@@ -4,10 +4,10 @@ import { attributsDependance, CibleDependance, livrableAttenduManquant } from '.
 import { err, ok, type Result } from './result.ts'
 import { champsChargeLot } from './capacite.ts'
 import type { ErreurMetier } from './erreur.ts'
-import { DureeTrimestres } from './temps.ts'
+import { DateIso, DureeTrimestres, Trimestre } from './temps.ts'
 
 // Lot d'initiative : tranche livrable adressable (`INI-009-L1`, `LotIniId`), rangée dans le fichier de l'initiative (aucun fichier propre).
-// Aucune période : elle vient du placement dans un scénario (L4-E08).
+// Période calculée de l'initiative et de ses dates (`placementsDeInitiative`, `lots-dates.ts`, UX-E12-F02) : jamais stockée.
 
 export const STATUTS_LOT = ['a_planifier', 'planifie', 'en_cours', 'livre', 'abandonne'] as const
 export const StatutLot = z.enum(STATUTS_LOT)
@@ -25,6 +25,10 @@ export const LienLot = z.discriminatedUnion('type', [
 ])
 export type LienLot = z.infer<typeof LienLot>
 
+/** Équipe d'un lot : texte libre court, sans référentiel d'équipes (UX-E12-F02, RG-LOT-05). */
+export const EquipeLot = z.string().trim().min(1).max(60)
+export type EquipeLot = z.infer<typeof EquipeLot>
+
 export const LotInitiative = z.strictObject({
   id: LotIniId,
   titre: z.string().trim().min(1).max(200),
@@ -33,10 +37,50 @@ export const LotInitiative = z.strictObject({
   liens: z.array(LienLot).max(50).default([]),
   /** Taille en trimestres du lot ; nulle, il prend celle de l'initiative, à défaut un trimestre. */
   dureeTrimestres: DureeTrimestres.nullable().default(null),
+  /** Trimestre de démarrage du lot (UX-E12-F02) ; nul : à la suite du lot précédent. Omis du fichier tant que nul. */
+  demarrage: Trimestre.nullable().default(null),
+  /** Équipe (texte court, facultatif) ; nulle : aucune. Omise du fichier tant que nulle. */
+  equipe: EquipeLot.nullable().default(null),
+  /** Date de livraison (UX-E10-F03) : posée par le code au passage à `livre` ; omise du fichier tant que nulle. */
+  livreLe: DateIso.nullable().default(null),
   /** Taille, charge et confiance (extension Capacité, L5-E01). */
   ...champsChargeLot,
 })
 export type LotInitiative = z.infer<typeof LotInitiative>
+
+/**
+ * Taille d'une initiative qui a des lots : la somme de leurs durées en trimestres (un lot sans taille compte un trimestre, un lot abandonné
+ * ne compte plus). `null` sans lot : l'initiative garde alors sa propre taille (lot implicite).
+ */
+export const dureeDesLots = (lots: readonly Pick<LotInitiative, 'statut' | 'dureeTrimestres'>[]): number | null => {
+  if (lots.length === 0) return null
+  const actifs = lots.filter((l) => l.statut !== 'abandonne')
+  return actifs.length === 0 ? null : actifs.reduce((somme, l) => somme + (l.dureeTrimestres ?? 1), 0)
+}
+
+/**
+ * Taille de l'initiative après un changement de ses lots. Elle ne descend jamais sous la somme des lots, et peut la dépasser (le surplus est
+ * un « reste à découper » que l'on remplira de lots complémentaires). Quand la somme grandit (lot ajouté ou allongé), le reste se consomme :
+ * la taille ne bouge que si la somme la dépasse. Quand elle diminue, le reste est conservé : la taille suit les lots, pas davantage.
+ * `null` : rien à recalculer (aucun lot actif, la taille reste celle de l'initiative).
+ */
+export const tailleApresChangementDeLots = (
+  avant: { readonly lots: readonly Pick<LotInitiative, 'statut' | 'dureeTrimestres'>[]; readonly dureeTrimestres: number | null },
+  apres: { readonly lots: readonly Pick<LotInitiative, 'statut' | 'dureeTrimestres'>[] },
+): number | null => {
+  const sommeAvant = dureeDesLots(avant.lots)
+  const sommeApres = dureeDesLots(apres.lots)
+  if (sommeApres === null) return null
+  const tailleAvant = avant.dureeTrimestres ?? sommeAvant ?? sommeApres
+  if (sommeAvant === null || sommeApres >= sommeAvant) return Math.max(tailleAvant, sommeApres)
+  return sommeApres + Math.max(0, tailleAvant - sommeAvant)
+}
+
+/** Reste à découper : ce que la taille de l'initiative compte au-delà de la somme de ses lots (0 sans lot : le lot implicite fait toute la taille). */
+export const resteADecouper = (taille: number | null, lots: readonly Pick<LotInitiative, 'statut' | 'dureeTrimestres'>[]): number => {
+  const somme = dureeDesLots(lots)
+  return somme === null || taille === null ? 0 : Math.max(0, taille - somme)
+}
 
 /** Initiative d'où l'on lit les lots : seuls ces champs comptent (type structurel : `Initiative` importe ce module). */
 type PorteuseDeLots = { readonly id: IniId; readonly lots: readonly LotInitiative[]; readonly compteurLots: number }
@@ -115,12 +159,18 @@ export const erreursLots = (initiative: PorteuseDeLots): readonly ErreurMetier[]
 
 // --- Alerte RG-LOT-03 (jamais bloquante) ---
 
-export const ALERTES_LOT = ['lot_en_cours_avant_porte_b'] as const
+export const ALERTES_LOT = ['lot_en_cours_avant_porte_b', 'lot_avant_demarrage'] as const
 export type AlerteLot = (typeof ALERTES_LOT)[number]
 
 /**
- * RG-LOT-03 : un lot passe `en_cours` alors que son initiative n'a pas franchi la porte B. `porteBFranchie` vient du cycle de validation
- * (L4-E10, `porteBAtteinte`) ; `null` : non évalué, l'alerte est inactive.
+ * RG-LOT-03 : un lot passe `en_cours` alors que son initiative n'a pas franchi la porte B (`porteBFranchie` vient du cycle de validation,
+ * L4-E10 ; `null` : non évalué, l'alerte est inactive) ; UX-E12-F02 : un lot daté démarre avant son initiative (`avantDemarrage`,
+ * `lotsAvantDemarrage`). Jamais bloquantes : aucune commande ne les consulte.
  */
-export const alertesLot = (lot: Pick<LotInitiative, 'statut'>, contexte: { readonly porteBFranchie: boolean | null }): readonly AlerteLot[] =>
-  lot.statut === 'en_cours' && contexte.porteBFranchie === false ? ['lot_en_cours_avant_porte_b'] : []
+export const alertesLot = (
+  lot: Pick<LotInitiative, 'statut'>,
+  contexte: { readonly porteBFranchie: boolean | null; readonly avantDemarrage?: boolean },
+): readonly AlerteLot[] => [
+  ...(lot.statut === 'en_cours' && contexte.porteBFranchie === false ? (['lot_en_cours_avant_porte_b'] as const) : []),
+  ...(contexte.avantDemarrage === true ? (['lot_avant_demarrage'] as const) : []),
+]

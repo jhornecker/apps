@@ -190,7 +190,7 @@ export type ResultatApplication = {
 
 /**
  * Le décideur applique les issues retenues par l'architecte : une décision `deciderAdr` par ADR, en séance, avec le motif
- * composé par le code (revue, segment, extrait vérifié, note de l'architecte). Un refus (état, date de revue de dérogation…)
+ * composé par le code (revue, segment, extrait vérifié, note de l'architecte). Un refus (état, date de revue d'un écart…)
  * n'empêche pas les autres ; les issues appliquées sont marquées et ne se rejouent pas.
  */
 export const appliquerIssuesRetenues =

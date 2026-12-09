@@ -43,7 +43,8 @@
     "choisir": "Passer à {statut}"
   },
   "pastille": {
-    "changer": "Modifier la valeur",
+    "changer_champ": "Modifier la valeur — {champ} : {valeur}",
+    "changer_valeur": "Modifier la valeur : {valeur}",
     "menu": "Valeurs disponibles"
   },
   "cellule": {
@@ -53,8 +54,28 @@
   "recherche": {
     "champ": "Rechercher",
     "ajoute": "Ajouté",
+    "retenu": "Retenu",
     "ajouter": "Ajouter",
     "aucun": "Aucun objet ne correspond.",
     "fermer": "Fermer"
+  },
+  "dialogue": {
+    "fermer": "Fermer",
+    "croix": "×"
+  },
+  "plein_ecran": {
+    "entrer": "Passer en plein écran",
+    "quitter": "Quitter le plein écran"
+  },
+  "filtres": {
+    "titre": "Filtres",
+    "aucun": "Aucun filtre actif",
+    "actifs": "aucun filtre actif | {n} filtre actif | {n} filtres actifs"
+  },
+  "avatar": "Avatar de {auteur}",
+  "barres": {
+    "periode": "Période",
+    "total": "Total",
+    "sans_valeur": "—"
   }
 }

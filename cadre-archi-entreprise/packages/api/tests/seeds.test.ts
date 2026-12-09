@@ -37,7 +37,13 @@ describe('jeu de données de démonstration (seeds)', () => {
       const [genere, versionne] = [await lireTout(sortie), await lireTout(SEEDS)]
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(151)
+      expect(Object.keys(versionne)).toHaveLength(153)
+      // UX-E12-L4 : ni décision de priorisation (DEC-011), ni lien `priorise`, ni `rang` dans une initiative ou un cliché.
+      expect(Object.keys(versionne)).not.toContain('decisions/DEC-011.md')
+      for (const [chemin, texte] of Object.entries(versionne)) {
+        expect(texte, chemin).not.toMatch(/type: priorise|type_decision: priorisation/)
+        if (chemin.startsWith('initiatives/') || chemin.startsWith('cliches/')) expect(texte, chemin).not.toMatch(/^\s*rang:/m)
+      }
     } finally {
       await rm(sortie, { recursive: true, force: true })
     }
@@ -68,14 +74,14 @@ describe('jeu de données de démonstration (seeds)', () => {
       for (const type of TYPES_OBJET) {
         const r = await get(`/objets?type=${type}`)
         expect(r.statusCode, type).toBe(200)
-        expect(r.json(), type).toHaveLength(type === 'capacite' ? 49 : type === 'decision' ? 17 : type === 'instance' ? 14 : 10)
+        expect(r.json(), type).toHaveLength(type === 'exercice' ? 0 : type === 'capacite' ? 49 : type === 'decision' ? 15 : type === 'instance' ? 14 : type === 'nc' ? 11 : type === 'evaluation' ? 1 : 10)
       }
       const fiche = await get('/objets/ADR-002')
       expect(fiche.statusCode).toBe(200)
       expect(JSON.stringify(fiche.json())).toContain('Remplacer l\'ERP par un progiciel SaaS')
       // Portefeuilles, origines et lots (L4-E01) : paramétrage servi, rattachements et alertes « à rattacher », lots indexés
       const pf = (await get('/portefeuilles')).json() as { origines: string[]; portefeuilles: { code: string }[]; erreur: string | null }
-      expect(pf.portefeuilles.map((p) => p.code)).toEqual(['digital', 'finance', 'socle'])
+      expect(pf.portefeuilles.map((p) => p.code)).toEqual(['digital', 'finance', 'socle', 'data'])
       expect(pf.origines).toHaveLength(5)
       expect(pf.erreur).toBeNull()
       expect((await get('/objets/INI-008/alertes')).json()).toEqual({ alertes: ['portefeuille_manquant', 'origine_manquante'] })
@@ -109,13 +115,53 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect(new Set(metiers.map((m) => m.couverture))).toEqual(new Set(['couverte', 'partielle', 'sans_application', 'redondante']))
       expect(new Set(metiers.map((m) => m.time))).toEqual(new Set(['invest', 'tolerate', 'migrate', 'eliminate', null]))
       expect(new Set(metiers.map((m) => Math.min(m.gapsOuverts, 2)))).toEqual(new Set([0, 1, 2]))
-      const ficheCap = (await get('/objets/CAP-33')).json() as { hierarchie: { ancetres: { id: string }[]; enfants: unknown[] } }
+      const ficheCap = (await get('/objets/CAP-33')).json() as { hierarchie: { ancetres: { id: string }[]; enfants: unknown[]; orpheline: boolean } }
       expect(ficheCap.hierarchie.ancetres.map((a) => a.id)).toEqual(['CAP-02', 'CAP-07', 'CAP-16'])
       expect(ficheCap.hierarchie.enfants).toEqual([])
+      expect(ficheCap.hierarchie.orpheline).toBe(false)
+      expect(((await get('/objets/CAP-47')).json() as { hierarchie: { orpheline: boolean } }).hierarchie.orpheline).toBe(true)
       const time = await get('/matrice-time')
       expect(time.statusCode).toBe(200)
       expect(time.json().total).toBeGreaterThan(0)
       expect((await get('/decisions-en-attente?groupe=enjeu')).statusCode).toBe(200)
+    } finally {
+      await rm(racine, { recursive: true, force: true })
+    }
+  }, 30_000)
+
+  it('le cas de référence du budget 2027 est reproduit par les seeds : disponible 2 205 000, réserve 305 000, reliquats 895 000', async () => {
+    const racine = await mkdtemp(join(tmpdir(), 'cadre-seeds-budget-'))
+    try {
+      await cp(SEEDS, racine, { recursive: true })
+      const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
+      const depot = new DepotFichiers(racine, horloge)
+      const index = new IndexSqlite({ base: ':memory:' })
+      const objets: Objet[] = []
+      for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
+      await index.reconstruire(objets)
+      const serveur = await creerServeur({
+        authentifier: async () => ({ id: 'a.durand', roles: ['architecte'] }),
+        application: {
+          depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsFichiers(racine),
+          preparation: new ZonePreparationFichiers(join(racine, '..', 'prep-seeds-budget')), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
+          rendu: new RenduFactice(), notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(),
+          envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple', langue: 'fr' },
+          portefeuilles: new ParametragePortefeuillesFichiers(racine), extensions: ['architecture', 'budget'],
+        },
+      })
+      const get = (url: string) => serveur.inject({ method: 'GET', url, headers: { authorization: 'Bearer arch' } })
+      const lu = await get('/budget/exercices/EXE-2027')
+      expect(lu.statusCode).toBe(200)
+      const { synthese } = lu.json() as { synthese: { detail: Record<string, number>; reserve: number; sommeEnveloppes: number } }
+      expect(synthese.detail).toEqual({ enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000, reliquatsEngages: 895_000, disponible: 2_205_000 })
+      expect(synthese.sommeEnveloppes).toBe(1_900_000)
+      expect(synthese.reserve).toBe(305_000)
+      // Les deux reliquats : 445 000 et 450 000 ; aucune alerte de statut budget incohérent avec les portes.
+      const m = await get('/budget/exercices/EXE-2027/montants')
+      expect(m.statusCode).toBe(200)
+      const lignes = (m.json() as { lignes: { id: string; reliquatEngage: boolean; totalExercice: number; alertes: { code: string }[] }[] }).lignes
+      expect(lignes.filter((l) => l.reliquatEngage).map((l) => [l.id, Math.round(l.totalExercice)])).toEqual([['INI-003', 450_000], ['INI-004', 445_000]])
+      expect(lignes.flatMap((l) => l.alertes.map((a) => a.code))).not.toContain('statut_budget_incoherent')
     } finally {
       await rm(racine, { recursive: true, force: true })
     }

@@ -2,6 +2,7 @@ import { compareDatesIso, etatsPlafond, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { budgetActif } from '../extensions.ts'
 import { joursEntre, tous, tousVisibles } from './commun.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
 
@@ -11,8 +12,8 @@ export type Flash = {
   indicateurs: {
     initiativesEnInstruction: number
     decisionsAArbitrer: { total: number; plusDe30Jours: number }
-    /** Dérogations dont la date de revue est passée et dont la NC n'est pas levée. */
-    revuesDerogationEchues: number
+    /** Écarts acceptés (ADR) dont la date de revue est passée et dont la NC n'est pas levée. */
+    revuesEcartsEchues: number
     ncOuvertes: { total: number; majeures: number }
     /** Gaps ouverts ou couverts réduits par au moins une initiative active, sur l'ensemble de ces gaps. */
     couvertureGaps: { couverts: number; total: number }
@@ -28,11 +29,11 @@ export type Flash = {
     reports: number
   }[]
   initiativesIncompletes: readonly { id: IniId; titre: string; completude: number; questionsManquantes: readonly QuestionQualification[] }[]
-  /** Dette d'architecture, en NC : assumée (acceptées par dérogation), subie (ouvertes), en résorption (rattachées à un gap couvert ou résorbé). */
+  /** Dette d'architecture, en NC : assumée (acceptées par ADR), subie (ouvertes), en résorption (rattachées à un gap couvert ou résorbé). */
   dette: { assumee: number; subie: number; enResorption: number }
   /** ADR reportés au moins deux fois, avec le nombre de séances passées sans décision. */
   sujetsReportes: readonly { adr: DecisionId; titre: string; reports: number }[]
-  /** Portefeuilles dont le nombre de P1 dépasse le plafond (L4-E05) : alerte permanente, jamais bloquante. */
+  /** Portefeuilles dont le nombre de P1 dépasse le plafond : alerte permanente, jamais bloquante ; vide sans l'extension Budget (UX-E12-L4). */
   plafondsP1: readonly EtatPlafond[]
 }
 
@@ -67,8 +68,8 @@ export const flash =
     }
     aArbitrer.sort((a, b) => b.attenteJours - a.attenteJours || a.adr.localeCompare(b.adr))
 
-    const derogations = adrs.filter((a) => a.statut === 'acceptee' && a.liens.some((l) => l.type === 'accepte'))
-    const echues = derogations.filter((a) => a.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, jour) < 0 && statutNc.get(l.cible) !== 'levee'))
+    const ecartsAcceptes = adrs.filter((a) => a.statut === 'acceptee' && a.liens.some((l) => l.type === 'accepte'))
+    const echues = ecartsAcceptes.filter((a) => a.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, jour) < 0 && statutNc.get(l.cible) !== 'levee'))
     const ouvertes = ncs.filter((n) => n.statut === 'ouverte')
 
     const actives = new Set(initiatives.filter((i) => i.statut !== ABANDONNEE).map((i) => i.id as string))
@@ -83,7 +84,7 @@ export const flash =
       indicateurs: {
         initiativesEnInstruction: initiatives.filter((i) => i.statut === 'en_instruction').length,
         decisionsAArbitrer: { total: aArbitrer.length, plusDe30Jours: aArbitrer.filter((a) => a.attenteJours > SEUIL_ATTENTE_JOURS).length },
-        revuesDerogationEchues: echues.length,
+        revuesEcartsEchues: echues.length,
         ncOuvertes: { total: ouvertes.length, majeures: ouvertes.filter((n) => n.gravite === 'majeure').length },
         couvertureGaps: { couverts: suivis.filter((g) => reduits.has(g.id)).length, total: suivis.length },
       },
@@ -102,7 +103,8 @@ export const flash =
         enResorption: ncs.filter((n) => n.statut === 'en_remediation' && n.liens.some((l) => l.type === 'remediee_par' && (statutGap.get(l.cible) === 'couvert' || statutGap.get(l.cible) === 'resorbe'))).length,
       },
       sujetsReportes: aArbitrer.filter((a) => a.reports >= 2).map((a) => ({ adr: a.adr, titre: a.titre, reports: a.reports })),
-      plafondsP1: etatsPlafond(initiatives, parametrage.parametrage).filter((e) => e.depasse),
+      // UX-E12-L4 (A4) : sans l'extension Budget, aucune alerte P1 (« on le voit sur la Roadmap ») ; avec, inchangé.
+      plafondsP1: budgetActif(deps) ? etatsPlafond(initiatives, parametrage.parametrage).filter((e) => e.depasse) : [],
     })
   }
 

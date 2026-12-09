@@ -1,7 +1,7 @@
 import { err, erreurParent, NiveauCapacite, ok, type Capacite, type ErreurMetier, type ObjetPrepare, type ParametragePortefeuilles, type Result, type TypeObjet, type TypePrepare } from '@cadre/domaine'
 import type { DepotObjets } from '../ports/depot-objets.ts'
 import type { Cellule, Classeur } from '../ports/import.ts'
-import { FEUILLES, FEUILLES_XLSX, type FeuilleGabarit } from './gabarits.ts'
+import { FEUILLES_XLSX, feuilleDeType, type FeuilleGabarit } from './gabarits.ts'
 import { interpreter } from './interpreter.ts'
 
 export const MAX_LIGNES = 5000
@@ -62,7 +62,12 @@ export const evaluer = (
   existants: Existants,
   origine: ObjetPrepare['origine'] = 'gabarit',
   parametrage?: ParametragePortefeuilles,
-): Pick<ObjetPrepare, 'id' | 'erreurs' | 'doublons'> => {
+  budget = true,
+): Pick<ObjetPrepare, 'id' | 'erreurs' | 'doublons' | 'avertissements'> => {
+  // Colonnes d'une extension inactive (UX-E11-F02, RG-COL-12) : lues, ignorées à l'intégration, signalées sans bloquer.
+  const avertissements: ObjetPrepare['avertissements'] = budget
+    ? []
+    : feuilleDeType(type).colonnes.filter((c) => c.extension === 'budget' && (brut[c.cle] ?? '').trim() !== '').map((c) => ({ colonne: c.cle, code: 'extension_inactive' as const }))
   const lu = interpreter(type, brut, { idAttribue: origine === 'assistant' })
   const erreurs = [...lu.erreurs]
   // Référence interne : l'objet visé doit exister dans le lot (et ne pas être l'objet lui-même).
@@ -87,35 +92,38 @@ export const evaluer = (
     erreurs.push({ colonne: 'parent', code: 'lien_cible_inconnue' })
   }
   for (const lien of lu.liens) {
-    const colonne = FEUILLES.find((f) => f.type === type)?.colonnes.find((c) => c.lien?.type === lien.type)?.cle ?? ''
+    const attributs: Readonly<Record<string, unknown>> = lien
+    const colonne = feuilleDeType(type).colonnes.find((c) => c.lien?.type === lien.type && Object.entries(c.lien.attributs).every(([k, v]) => attributs[k] === v))?.cle ?? ''
     if (!existants.has(lien.cible) && !lot.parId.has(lien.cible) && !erreurs.some((e) => e.colonne === colonne)) {
       erreurs.push({ colonne, code: 'lien_cible_inconnue' })
     }
   }
   // Portefeuille et origine : un code absent du paramétrage est signalé à la revue (cette ligne seulement), jamais ignoré en silence.
   if (parametrage !== undefined) {
-    for (const c of FEUILLES.find((f) => f.type === type)?.colonnes ?? []) {
+    for (const c of feuilleDeType(type).colonnes) {
       const valeur = lu.champs[c.cle]
       if (c.genre !== 'param' || typeof valeur !== 'string' || erreurs.some((e) => e.colonne === c.cle)) continue
       const connus = c.parametre === 'portefeuilles' ? parametrage.portefeuilles.map((p) => p.code) : parametrage.origines
       if (!connus.includes(valeur)) erreurs.push({ colonne: c.cle, code: 'code_inconnu' })
     }
   }
-  // Lot : son initiative, les initiatives dont il dépend et les applications qu'il touche existent (référentiel, ou initiatives du fichier).
+  // Lot : son initiative, les initiatives dont il dépend et les applications qu'il touche existent (référentiel, ou feuilles du fichier :
+  // une application du même fichier est acceptée comme une initiative, UX-E11-F01 RG-COL-06).
   if (type === 'lot') {
-    const dansLeFichier = (id: string): boolean => (lot.parId.get(id) ?? []).some((k) => k.startsWith('initiatives:'))
-    const controle = (colonne: string, ids: readonly string[], dansFichier: boolean, type: TypeObjet): void => {
-      const connue = (id: string): boolean => existants.get(id)?.type === type || (dansFichier && dansLeFichier(id))
+    const feuilles: Partial<Record<TypeObjet, string>> = { initiative: 'initiatives:', application: 'applications:' }
+    const controle = (colonne: string, ids: readonly string[], type: TypeObjet): void => {
+      const dansLeFichier = (id: string): boolean => (lot.parId.get(id) ?? []).some((k) => k.startsWith(feuilles[type] ?? '#'))
+      const connue = (id: string): boolean => existants.get(id)?.type === type || dansLeFichier(id)
       if (ids.some((id) => !connue(id)) && !erreurs.some((e) => e.colonne === colonne)) erreurs.push({ colonne, code: 'lien_cible_inconnue' })
     }
     const ini = lu.champs['initiative']
-    if (typeof ini === 'string') controle('initiative', [ini], true, 'initiative')
-    controle('dependDe', Array.isArray(lu.champs['dependDe']) ? (lu.champs['dependDe'] as string[]) : [], true, 'initiative')
-    controle('applications', Array.isArray(lu.champs['applications']) ? (lu.champs['applications'] as string[]) : [], false, 'application')
+    if (typeof ini === 'string') controle('initiative', [ini], 'initiative')
+    controle('dependDe', Array.isArray(lu.champs['dependDe']) ? (lu.champs['dependDe'] as string[]) : [], 'initiative')
+    controle('applications', Array.isArray(lu.champs['applications']) ? (lu.champs['applications'] as string[]) : [], 'application')
     if (typeof ini === 'string' && Array.isArray(lu.champs['dependDe']) && (lu.champs['dependDe'] as string[]).includes(ini) && !erreurs.some((e) => e.colonne === 'dependDe')) {
       erreurs.push({ colonne: 'dependDe', code: 'valeur_invalide' })
     }
-    return { id: '', erreurs, doublons: [] }
+    return { id: '', erreurs, doublons: [], avertissements }
   }
   const doublons: ObjetPrepare['doublons'] = []
   if (lu.id !== '') {
@@ -127,11 +135,11 @@ export const evaluer = (
     for (const a of lot.parTitre.get(titre) ?? []) if (a.cle !== cle && a.type === type && (a.id !== lu.id || lu.id === '')) doublons.push({ nature: 'titre_proche', avec: a.cle })
     for (const [id, o] of existants) if (o.type === type && id !== lu.id && o.norme === titre) doublons.push({ nature: 'titre_proche', avec: id })
   }
-  return { id: lu.id, erreurs, doublons }
+  return { id: lu.id, erreurs, doublons, avertissements }
 }
 
 /** Lignes de données d'une feuille : en-têtes (ligne 1), libellés (ligne 2, ignorés), données dès la ligne 3. */
-const lireFeuille = (
+export const lireFeuille = (
   feuille: FeuilleGabarit,
   lignes: ReadonlyArray<readonly Cellule[]>,
   nom: string,
@@ -158,7 +166,7 @@ const lireFeuille = (
 }
 
 /** Prépare les objets d'un classeur : rien n'est écrit, tout est évalué (erreurs, doublons, liens). */
-export const preparerObjets = (classeur: Classeur, existants: Existants, parametrage?: ParametragePortefeuilles): Result<ObjetPrepare[], ErreurMetier> => {
+export const preparerObjets = (classeur: Classeur, existants: Existants, parametrage?: ParametragePortefeuilles, budget = true): Result<ObjetPrepare[], ErreurMetier> => {
   const objets: ObjetPrepare[] = []
   let connue = false
   for (const feuille of FEUILLES_XLSX) {
@@ -170,12 +178,12 @@ export const preparerObjets = (classeur: Classeur, existants: Existants, paramet
     for (const { ligne, brut } of lues.valeur) {
       objets.push({
         cle: `${feuille.nom}:${String(ligne)}`, type: feuille.type, feuille: feuille.nom, ligne, id: (brut['id'] ?? '').trim(),
-        statut: 'a_revoir', brut, erreurs: [], doublons: [], integreAvec: null,
+        statut: 'a_revoir', brut, erreurs: [], doublons: [], avertissements: [], integreAvec: null,
         origine: 'gabarit', source: null, signaux: [], adr: null,
       })
     }
   }
   if (!connue) return err({ code: 'import_refuse', raison: 'gabarit_inconnu' })
   const lot = contexteLot(objets)
-  return ok(objets.map((o) => ({ ...o, ...evaluer(o.cle, o.type, o.brut, lot, existants, 'gabarit', parametrage) })))
+  return ok(objets.map((o) => ({ ...o, ...evaluer(o.cle, o.type, o.brut, lot, existants, 'gabarit', parametrage, budget) })))
 }

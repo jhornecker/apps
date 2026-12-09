@@ -2,11 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, dependancesDeclarees, erreursDependances, IniId, idScenarioReference, InstanceId, placementsSouhaites, porteFranchie, resoudreCible, Scenario, validationDepuisStatut, type Initiative, type InitiativeScenario } from '@cadre/domaine'
+import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, dependancesDeclarees, erreursDependances, IniId, InstanceId, porteFranchie, resoudreCible, validationDepuisStatut, type Initiative, type Nc } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
-import { ParametragePortefeuillesFichiers } from './parametrage-portefeuilles.ts'
 
 /** Ce que la migration a fait d'un objet : codes neutres, jamais de contenu. */
 export const ACTIONS_JOURNAL = ['modifie', 'renomme', 'ignore', 'erreur', 'a_saisir'] as const
@@ -173,7 +172,7 @@ export const etapeDecisionsEtInstances: EtapeMigration = {
         }
         entrees.push({ etape, id, action: 'renomme', detail: d.detail })
         // À blanc, le fichier n'est pas déplacé : on dit tout de suite ce que la réécriture ferait.
-        if (aBlanc) entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) })
+        if (aBlanc) entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) }, ...entreesAgitDeroge(etape, id, brutLiens(brut), await ncsDuDepot(depot)))
       }
       // 2. Réécriture au nouveau format des fichiers du nouveau dossier encore au format du MVP.
       for (const nom of await noms(nouveau)) {
@@ -195,7 +194,7 @@ export const etapeDecisionsEtInstances: EtapeMigration = {
             continue
           }
         }
-        entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) })
+        entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) }, ...entreesAgitDeroge(etape, id, brutLiens(brut), await ncsDuDepot(depot)))
       }
       // 3. L'ancien dossier, devenu vide, disparaît (jamais s'il reste quelque chose).
       if (!aBlanc) await rmdir(ancien).catch(() => undefined)
@@ -223,62 +222,6 @@ export const dossiersAMigrer = async (racine: string): Promise<readonly string[]
     if (dossier !== null && (await noms(dossier)).length > 0) restants.push(d.ancien)
   }
   return restants
-}
-
-const versInitiativeScenario = (i: Initiative): InitiativeScenario => ({
-  id: i.id, statut: i.statut, portefeuille: i.portefeuille, dateSouhaitee: i.dateSouhaitee, lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, titre: l.titre })),
-})
-
-/**
- * L4-E08 : un scénario « référence » **élu** par portefeuille connu (portefeuille d'une initiative ou du paramétrage), `SCN-<CODE>-REF`.
- * Les seules périodes qui existaient avant les scénarios sont les dates souhaitées : chaque lot à placer est posé à la date souhaitée de
- * son initiative, pour un trimestre ; sans date, il reste au bac (`a_saisir`). Élu sans décision (`elu_par` nul) : c'est l'état de
- * départ du portefeuille, pas un arbitrage. Idempotente : un portefeuille qui a déjà un scénario élu, ou dont la référence existe,
- * est ignoré ; rien n'est jamais écrasé. À blanc, rien n'est écrit.
- */
-export const etapeScenariosReference: EtapeMigration = {
-  code: 'scenarios_reference',
-  appliquer: async ({ racine, depot, aBlanc, auteur, horloge }) => {
-    const etape = 'scenarios_reference'
-    const entrees: EntreeJournal[] = []
-    const initiatives = (await depot.lister('initiative')).filter((o): o is Initiative => o.type === 'initiative')
-    const scenarios = (await depot.lister('scenario')).filter((o): o is Scenario => o.type === 'scenario')
-    const parametre = (await new ParametragePortefeuillesFichiers(racine).lire()).parametrage.portefeuilles.map((p) => p.code)
-    const codes = [...new Set([...parametre, ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille]))])].sort((x, y) => Number(x > y) - Number(x < y))
-    for (const code of codes) {
-      const id = idScenarioReference(code)
-      if (scenarios.some((s) => s.portefeuille === code && s.statut === 'elu')) {
-        entrees.push({ etape, id, action: 'ignore', detail: 'deja_un_elu' })
-        continue
-      }
-      if (scenarios.some((s) => s.id === id)) {
-        entrees.push({ etape, id, action: 'ignore', detail: 'reference_existante' })
-        continue
-      }
-      const vues = initiatives.map(versInitiativeScenario)
-      const placements = placementsSouhaites(vues, code)
-      const sansDate = initiatives.filter((i) => i.portefeuille === code && !placements.some((p) => p.lot === i.id || p.lot.startsWith(`${i.id}-L`)) && i.statut !== 'cloturee' && i.statut !== 'abandonnee')
-      for (const i of sansDate) entrees.push({ etape, id: i.id, action: 'a_saisir', detail: 'date_souhaitee' })
-      const aujourdhui = horloge.aujourdhui()
-      const lu = Scenario.safeParse({
-        id, type: 'scenario', statut: 'elu', portefeuille: code, titre: `Référence ${code}`, placements, eluPar: null, corps: '',
-        creeLe: aujourdhui, creePar: auteur, modifieLe: aujourdhui, modifiePar: auteur,
-      })
-      if (!lu.success) {
-        entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
-        continue
-      }
-      if (!aBlanc) {
-        const ecrit = await depot.ecrire(lu.data, auteur)
-        if (!ecrit.ok) {
-          entrees.push({ etape, id, action: 'erreur', detail: ecrit.erreur.code })
-          continue
-        }
-      }
-      entrees.push({ etape, id, action: 'modifie', detail: `scenario_reference_cree placements:${String(placements.length)}` })
-    }
-    return entrees
-  },
 }
 
 /** Clés ajoutées à l'initiative par L4-E10 : un fichier qui en manque une est réécrit une fois. */
@@ -400,20 +343,19 @@ export const etapeDependances: EtapeMigration = {
   },
 }
 
-/** Clés ajoutées à l'initiative par L4-E05 : un fichier qui en manque une est réécrit une fois. */
-const CLES_PRIORISATION = ['priorite', 'rang', 'wsjf'] as const
+/** Clés YAML des trois notes du coût du retard, sur l'ancienne échelle 1, 2, 3, 5, 8 (la taille n'est pas touchée). */
+const AXES_ANCIENNE_ECHELLE = ['valeur_metier', 'urgence', 'reduction_risque'] as const
 
 /**
- * L4-E05 : l'initiative reçoit sa priorité (`p3` : un fichier d'avant n'invente aucune P1, donc aucune inflation du plafond), son rang
- * (nul) et ses notes WSJF (nulles), rendus explicites. Rien n'est supprimé ni corrigé : un rang jamais écrit par une décision n'est pas
- * inventé (une P1 sans rang est un état normal : « P1 non classée »), un rang porté par une non-P1 est signalé `a_saisir` (`rang_hors_p1`)
- * et l'écran d'arbitrage le montre. Idempotente (un fichier qui a toutes les clés est ignoré), jamais d'écrasement d'une priorité ou d'un rang
- * déjà saisis, à blanc rien n'est écrit.
+ * UX-E08-F01 (RG-VAL-08 à 10) : les notes valeur métier, urgence et réduction de risque passent de 1, 2, 3, 5, 8 à 1..5 (5 → 4, 8 → 5) et
+ * `wsjf` reçoit `effet_levier: null`. La décision et le journal se font sur l'**en-tête brut** (un 8 n'est plus valide pour le schéma) ;
+ * l'objet est lu par `analyser` (lecture tolérante de l'ancienne échelle) et écrit par le dépôt. Idempotente : un `wsjf` qui porte
+ * `effet_levier` est déjà sur 5 et n'est jamais remappé. Une initiative sans `wsjf` n'est pas réécrite. À blanc, rien n'est écrit.
  */
-export const etapePriorisation: EtapeMigration = {
-  code: 'priorisation',
+export const etapeValeurSur5: EtapeMigration = {
+  code: 'valeur_sur_5',
   appliquer: async ({ racine, depot, aBlanc, auteur }) => {
-    const etape = 'priorisation'
+    const etape = 'valeur_sur_5'
     const dossier = sousRacine(racine, 'initiatives')
     if (dossier === null) throw new Error('chemin_refuse')
     const entrees: EntreeJournal[] = []
@@ -428,33 +370,189 @@ export const etapePriorisation: EtapeMigration = {
       }
       const texte = await readFile(chemin, 'utf8')
       const brut = entete(texte)
-      const lu = analyser(texte)
-      if (brut === null || !lu.ok || lu.valeur.type !== 'initiative') {
-        entrees.push({ etape, id: id.data, action: 'erreur', detail: brut === null ? 'en_tete_illisible' : 'schema_invalide' })
+      if (brut === null) {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'en_tete_illisible' })
         continue
       }
-      const ini = lu.valeur
-      if (ini.priorite !== 'p1' && ini.rang !== null) entrees.push({ etape, id: id.data, action: 'a_saisir', detail: 'rang_hors_p1' })
-      const manquantes = CLES_PRIORISATION.filter((c) => !(c in brut))
-      if (manquantes.length === 0) {
+      const wsjf = brut['wsjf']
+      if (wsjf === null || wsjf === undefined || typeof wsjf !== 'object' || Array.isArray(wsjf)) {
+        entrees.push({ etape, id: id.data, action: 'ignore', detail: 'sans_wsjf' })
+        continue
+      }
+      const notes = wsjf as Record<string, unknown>
+      if ('effet_levier' in notes) {
         entrees.push({ etape, id: id.data, action: 'ignore', detail: 'deja_migree' })
         continue
       }
+      const changements: string[] = []
+      let horsEchelle = false
+      for (const axe of AXES_ANCIENNE_ECHELLE) {
+        const avant = notes[axe]
+        if (avant === null || avant === undefined) continue
+        const apres = typeof avant === 'number' ? CORRESPONDANCE_ECHELLE_WSJF[avant] : undefined
+        if (apres === undefined) horsEchelle = true
+        else changements.push(`${axe}:${String(avant)}>${String(apres)}`)
+      }
+      if (horsEchelle) {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'note_hors_echelle' })
+        continue
+      }
+      const lu = analyser(texte)
+      if (!lu.ok || lu.valeur.type !== 'initiative') {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'schema_invalide' })
+        continue
+      }
       if (!aBlanc) {
-        const ecrit = await depot.ecrire(ini, auteur)
+        const ecrit = await depot.ecrire(lu.valeur, auteur)
         if (!ecrit.ok) {
           entrees.push({ etape, id: id.data, action: 'erreur', detail: ecrit.erreur.code })
           continue
         }
       }
-      entrees.push({ etape, id: id.data, action: 'modifie', detail: `priorite:${ini.priorite} cles_ajoutees:${manquantes.join(',')}` })
+      entrees.push({ etape, id: id.data, action: 'modifie', detail: [...changements, 'effet_levier:ajoute'].join(' ') })
     }
     return entrees
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E08 `scenarios_reference`, L4-E10 `validation`, L4-E02 `dependances`, L4-E05 `priorisation`. */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeScenariosReference, etapeValidation, etapeDependances, etapePriorisation]
+
+/** Fichier de décision d'un dossier : `DEC-001.md` ou `ADR-001.md`. */
+const NOM_DECISION = /^((?:DEC|ADR)-\d{3,})\.md$/
+const brutLiens = (brut: Record<string, unknown>): Record<string, unknown>[] =>
+  (Array.isArray(brut['liens']) ? (brut['liens'] as unknown[]) : []).filter((l): l is Record<string, unknown> => l !== null && typeof l === 'object')
+
+/**
+ * Suppression de la notion de dérogation. Pour chaque décision, sur l'**en-tête brut** (l'ancien contenu n'est plus valide pour le schéma) :
+ * - R1 option d'arbitrage `deroger` → `assumer` ;
+ * - R2 décision `derogation` acceptée : les dépendances bloquantes de sa source (la dépendance visée, ou toutes) passent `souhaitable`
+ *   avec une justification posée par le code (« Écart assumé par <ID>. ») si elle est vide, **avant** R3 (reprise sûre après une panne) ;
+ * - R3 type `derogation` → `arbitrage` (le lien `deroge` devient `decide_pour` vers l'initiative de la source) ; `a_saisir`
+ *   `requalifier_si_accepte` si la décision n'est ni acceptée ni refusée ;
+ * - R4 `agit_sur { action: deroge }` retiré quand l'ADR accepte déjà une NC qui viole cette règle (doublon) ;
+ * - R5 idem sans NC : retiré, rien n'est inventé, `a_saisir` `ecart_a_relier:<règle>` (+ la NC candidate si une seule convient) ;
+ * - R6 lien `accepte` dans une décision qui n'est pas un ADR : laissé, `a_saisir` `accepte_hors_adr`.
+ * Écriture par le dépôt (atomique, historique, auteur `migration`) ; la lecture tolérante (`format.ts`) fait la conversion. Idempotente :
+ * un fichier qui ne porte plus `derogation`, `deroge` ni `deroger` n'est ni écrit ni journalisé (sauf `a_saisir`). À blanc, rien n'est écrit. Journal : codes et ID seulement.
+ */
+export const etapeSansDerogation: EtapeMigration = {
+  code: 'sans_derogation',
+  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
+    const etape = 'sans_derogation'
+    const dossier = sousRacine(racine, 'decisions')
+    if (dossier === null) throw new Error('chemin_refuse')
+    const entrees: EntreeJournal[] = []
+    const ncs = await ncsDuDepot(depot)
+    for (const nom of await noms(dossier)) {
+      const id = NOM_DECISION.exec(nom)?.[1]
+      if (id === undefined) continue
+      const chemin = sousRacine(racine, 'decisions', nom)
+      if (chemin === null || !(await lstat(chemin)).isFile()) {
+        entrees.push({ etape, id, action: 'erreur', detail: 'lien_symbolique' })
+        continue
+      }
+      const texte = await readFile(chemin, 'utf8')
+      const brut = entete(texte)
+      if (brut === null) {
+        entrees.push({ etape, id, action: 'erreur', detail: 'en_tete_illisible' })
+        continue
+      }
+      const liens = brutLiens(brut)
+      const options = (brut['arbitrage'] as { options?: unknown } | null | undefined)?.options
+      const optionAncienne = Array.isArray(options) && options.some((o: unknown) => o !== null && typeof o === 'object' && (o as Record<string, unknown>)['code'] === 'deroger')
+      const derogation = brut['type_decision'] === 'derogation'
+      const liensDeroge = liens.filter((l) => l['type'] === 'deroge')
+      const agitDeroge = liens.filter((l) => l['type'] === 'agit_sur' && l['action'] === 'deroge')
+      if (!optionAncienne && !derogation && liensDeroge.length === 0 && agitDeroge.length === 0) {
+        // Déjà au modèle courant : rien à écrire, et pas d'entrée de journal (un référentiel migré ne bruite pas le journal).
+        if (brut['type_decision'] !== 'adr' && liens.some((l) => l['type'] === 'accepte')) entrees.push({ etape, id, action: 'a_saisir', detail: 'accepte_hors_adr' })
+        continue
+      }
+      // R2 : les initiatives d'abord (reprise sûre) ; seule une dérogation acceptée classait des alertes.
+      if (derogation && brut['statut'] === 'acceptee') {
+        for (const lien of liensDeroge) entrees.push(...(await requalifierDependances(depot, { etape, auteur, aBlanc, decision: id, source: String(lien['cible']), dependance: typeof lien['dependance'] === 'string' ? lien['dependance'] : null })))
+      }
+      const lu = analyser(texte)
+      if (!lu.ok || lu.valeur.type !== 'decision') {
+        entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
+        continue
+      }
+      if (!aBlanc) {
+        const ecrit = await depot.ecrire(lu.valeur, auteur)
+        if (!ecrit.ok) {
+          entrees.push({ etape, id, action: 'erreur', detail: ecrit.erreur.code })
+          continue
+        }
+      }
+      if (optionAncienne) entrees.push({ etape, id, action: 'modifie', detail: 'option_deroger>assumer' })
+      if (derogation) {
+        entrees.push({ etape, id, action: 'modifie', detail: 'derogation>arbitrage' })
+        if (brut['statut'] === 'brouillon' || brut['statut'] === 'soumise') entrees.push({ etape, id, action: 'a_saisir', detail: 'requalifier_si_accepte' })
+      }
+      entrees.push(...entreesAgitDeroge(etape, id, liens, ncs))
+      const acceptees = liens.filter((l) => l['type'] === 'accepte')
+      if (brut['type_decision'] !== 'adr' && acceptees.length > 0) entrees.push({ etape, id, action: 'a_saisir', detail: 'accepte_hors_adr' })
+    }
+    return entrees
+  },
+}
+
+/**
+ * R4 et R5 : chaque `agit_sur { action: deroge }` d'un en-tête brut est retiré (`modifie`) ; sans NC acceptée par la décision qui viole
+ * cette règle, rien n'est inventé et l'écart est à relier (`a_saisir`, avec la NC candidate si une seule convient). Aussi appelé par
+ * `decisions_et_instances` pour un ADR du MVP, que la lecture tolérante réécrit déjà sans ce lien.
+ */
+const entreesAgitDeroge = (etape: string, id: string, liens: readonly Record<string, unknown>[], ncs: readonly Nc[]): EntreeJournal[] => {
+  const entrees: EntreeJournal[] = []
+  const acceptees = new Set(liens.filter((l) => l['type'] === 'accepte').map((l) => String(l['cible'])))
+  const initiatives = new Set(liens.filter((x) => x['type'] === 'decide_pour').map((x) => String(x['cible'])))
+  for (const l of liens.filter((x) => x['type'] === 'agit_sur' && x['action'] === 'deroge')) {
+    const regle = String(l['cible'])
+    entrees.push({ etape, id, action: 'modifie', detail: `agit_sur_deroge_retire:${regle}` })
+    if (ncs.some((nc) => acceptees.has(nc.id) && nc.liens.some((x) => x.type === 'viole' && x.cible === regle))) continue
+    const candidates = ncs.filter((nc) => nc.statut !== 'levee' && nc.liens.some((x) => x.type === 'viole' && x.cible === regle) && nc.liens.some((x) => x.type === 'concerne' && initiatives.has(x.cible)))
+    entrees.push({ etape, id, action: 'a_saisir', detail: `ecart_a_relier:${regle}${candidates.length === 1 && candidates[0] !== undefined ? `:${candidates[0].id}` : ''}` })
+  }
+  return entrees
+}
+
+const ncsDuDepot = async (depot: DepotFichiers): Promise<readonly Nc[]> => (await depot.lister('nc')).flatMap((o) => (o.type === 'nc' ? [o] : []))
+
+/** R2 : requalifie `souhaitable` les dépendances bloquantes de la source d'une dérogation acceptée (initiative ou lot), une écriture par initiative. */
+const requalifierDependances = async (
+  depot: DepotFichiers,
+  p: { readonly etape: string; readonly auteur: string; readonly aBlanc: boolean; readonly decision: string; readonly source: string; readonly dependance: string | null },
+): Promise<EntreeJournal[]> => {
+  const iniId = IniId.safeParse(/^(INI-\d{3,})/.exec(p.source)?.[1])
+  if (!iniId.success) return []
+  const lue = await depot.lire(iniId.data)
+  if (!lue.ok || lue.valeur.type !== 'initiative') return []
+  const ini = lue.valeur
+  const justification = `Écart assumé par ${p.decision}.`
+  const entrees: EntreeJournal[] = []
+  const vise = (cible: string): boolean => p.dependance === null || p.dependance === cible
+  let change = false
+  const requalifier = <L extends { readonly type: string; readonly cible: string; readonly criticite?: string; readonly justification?: string | null }>(l: L): L => {
+    if (l.type !== 'depend_de' || !vise(l.cible)) return l
+    if (l.criticite !== 'bloquante') {
+      entrees.push({ etape: p.etape, id: ini.id, action: 'ignore', detail: 'deja_souhaitable' })
+      return l
+    }
+    change = true
+    entrees.push({ etape: p.etape, id: ini.id, action: 'modifie', detail: `dependance_requalifiee:${p.source}>${l.cible}` })
+    return { ...l, criticite: 'souhaitable', justification: l.justification ?? justification }
+  }
+  const apres: Initiative = p.source === ini.id
+    ? { ...ini, liens: ini.liens.map(requalifier) }
+    : { ...ini, lots: ini.lots.map((lot) => (lot.id === p.source ? { ...lot, liens: lot.liens.map(requalifier) } : lot)) }
+  if (change && !p.aBlanc) {
+    const ecrit = await depot.ecrire(apres, p.auteur)
+    if (!ecrit.ok) return [{ etape: p.etape, id: ini.id, action: 'erreur', detail: ecrit.erreur.code }]
+  }
+  return entrees
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation` (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

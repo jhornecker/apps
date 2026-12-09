@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Les dix questions de qualification : réponse, source (document ou saisie), validation humaine. Ne bloque aucun passage d'étape. */
 type Reponse = { reponse: string | null; source?: string; valide: boolean }
@@ -12,6 +14,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
 const api = useApi()
+const { traduire } = useEnvoi()
 const peutRepondre = computed(() => aRole('architecte', 'porteur'))
 const brouillons = ref<Record<string, { reponse: string; source: string; valide: boolean }>>({})
 const erreur = ref('')
@@ -34,9 +37,7 @@ const proposer = async (): Promise<void> => {
     resultat.value = await api.ecrire<Resultat>('commandes/qualifierDepuisEdb', 'POST', { id: props.id, documents: [{ nom, nature: doc.value.nature, texte: doc.value.texte }] })
     if (!resultat.value.degrade) emit('change')
   } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreurAssistant.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
+    erreurAssistant.value = traduire(e)
   } finally {
     proposition.value = false
   }
@@ -71,13 +72,9 @@ const enregistrer = async (q: string): Promise<void> => {
     <p class="aide">
       {{ t('qualification.aide') }}
     </p>
-    <p
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <section
       v-if="peutRepondre"
       class="assistant"
@@ -90,7 +87,10 @@ const enregistrer = async (q: string): Promise<void> => {
       <div class="ligne">
         <label>
           {{ t('qualification.assistant.nature') }}
-          <select v-model="doc.nature">
+          <select
+            v-model="doc.nature"
+            class="selecteur"
+          >
             <option
               v-for="n in NATURES"
               :key="n"
@@ -104,6 +104,7 @@ const enregistrer = async (q: string): Promise<void> => {
           {{ t('qualification.assistant.nom') }}
           <input
             v-model="doc.nom"
+            class="champ"
             type="text"
             maxlength="255"
           >
@@ -120,18 +121,15 @@ const enregistrer = async (q: string): Promise<void> => {
       </label>
       <button
         type="button"
+        class="bouton principal proposer"
         :disabled="proposition || doc.texte.trim() === ''"
         @click="proposer"
       >
         {{ proposition ? t('action.envoi') : t('qualification.assistant.proposer') }}
       </button>
-      <p
-        v-if="erreurAssistant"
-        role="alert"
-        class="erreur"
-      >
-        {{ erreurAssistant }}
-      </p>
+      <MessageErreur
+        :message="erreurAssistant"
+      />
       <div
         v-if="resultat"
         role="status"
@@ -169,10 +167,20 @@ const enregistrer = async (q: string): Promise<void> => {
     </section>
     <ol class="questions">
       <li
-        v-for="q in QUESTIONS"
+        v-for="(q, i) in QUESTIONS"
         :key="q"
+        class="question"
+        :class="{ 'question--validee': qualification[q]?.valide }"
       >
-        <h3>{{ t(`qualification.question.${q}`) }}</h3>
+        <header class="question-tete">
+          <span class="numero">{{ i + 1 }}</span>
+          <h3>{{ t(`qualification.question.${q}`) }}</h3>
+          <Pill
+            v-if="qualification[q]?.valide"
+            :libelle="t('qualification.valide')"
+            couleur="conforme"
+          />
+        </header>
         <template v-if="peutRepondre">
           <label>
             <span class="visuel-cache">{{ t('qualification.reponse') }}</span>
@@ -181,10 +189,13 @@ const enregistrer = async (q: string): Promise<void> => {
               rows="2"
             />
           </label>
-          <div class="ligne">
+          <div class="ligne pied">
             <label>
-              {{ t('qualification.source') }}
-              <select v-model="courant(q).source">
+              <span class="legende">{{ t('qualification.source') }}</span>
+              <select
+                v-model="courant(q).source"
+                class="selecteur"
+              >
                 <option
                   v-for="s in SOURCES"
                   :key="s"
@@ -203,6 +214,7 @@ const enregistrer = async (q: string): Promise<void> => {
             </label>
             <button
               type="button"
+              class="bouton"
               :disabled="enCours === q"
               @click="enregistrer(q)"
             >
@@ -211,12 +223,9 @@ const enregistrer = async (q: string): Promise<void> => {
           </div>
         </template>
         <template v-else>
-          <p>{{ qualification[q]?.reponse ?? t('qualification.sans_reponse') }}</p>
-          <Pill
-            v-if="qualification[q]?.valide"
-            :libelle="t('qualification.valide')"
-            couleur="conforme"
-          />
+          <p class="lecture">
+            {{ qualification[q]?.reponse ?? t('qualification.sans_reponse') }}
+          </p>
         </template>
       </li>
     </ol>
@@ -224,16 +233,27 @@ const enregistrer = async (q: string): Promise<void> => {
 </template>
 
 <style scoped>
-.aide { margin: 0 0 1rem; color: var(--texte-secondaire); }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
-.assistant { display: grid; gap: 0.6rem; margin: 0 0 1.5rem; padding: 1rem; border: 1px dashed var(--bordure); border-radius: var(--rayon-petit); }
-.assistant h3 { margin: 0; }
-input[type='text'] { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.questions { margin: 0; padding-left: 1.2rem; display: grid; gap: 1.1rem; }
-h3 { margin: 0 0 0.4rem; font-size: 0.95rem; }
-textarea { font: inherit; width: 100%; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.4rem; }
-select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
+.aide { margin: 0 0 1.25rem; color: var(--texte-secondaire); }
+.assistant { display: grid; gap: 0.9rem; margin: 0 0 2rem; padding: 1.25rem 1.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
+.assistant h3 { margin: 0; font-size: 1rem; }
+.assistant .aide { margin: 0; }
+.assistant .ligne { align-items: end; margin: 0; }
+.assistant .ligne > label { display: grid; gap: 0.3rem; font-size: 0.8125rem; font-weight: 600; color: var(--texte-secondaire); }
+.proposer { justify-self: start; }
+.champ { font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.65rem; min-width: 16rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
+.questions { margin: 0; padding: 0; list-style: none; display: grid; gap: 1rem; }
+.question { padding: 1rem 1.25rem 1.1rem; border: 1px solid var(--bordure); border-left: 4px solid var(--bordure-forte); border-radius: var(--rayon); background: var(--surface); display: grid; gap: 0.7rem; }
+.question--validee { border-left-color: var(--statut-conforme); }
+.question-tete { display: flex; align-items: center; gap: 0.75rem; }
+.question-tete h3 { margin: 0; flex: 1; font-size: 1rem; }
+.numero { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: var(--surface-douce); border: 1px solid var(--bordure-controle); font-size: 0.8125rem; font-weight: 700; color: var(--texte-secondaire); }
+.lecture { margin: 0; }
+textarea { font: inherit; font-size: 0.9375rem; width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon); background: var(--surface); color: var(--texte); resize: vertical; }
+.ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.pied { padding-top: 0.7rem; border-top: 1px solid var(--bordure); }
+.pied label { display: flex; align-items: center; gap: 0.5rem; }
+.pied .valide { margin-left: auto; }
+.pied .bouton { margin-left: 0; }
+.legende { font-size: 0.8125rem; font-weight: 600; color: var(--texte-secondaire); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

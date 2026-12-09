@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import Chiffre from '~/components/sante/Chiffre.vue'
 import Duree from '~/components/sante/Duree.vue'
 import { lireErreurApi } from '~/utils/actions'
-import { couleurGravite, couleurSante, FENETRES, part, type VueSanteApi } from '~/utils/sante'
+import { couleurSante, FENETRES, part, type VueSanteApi } from '~/utils/sante'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
  * Santé de l'outil (L5-E02) : page réservée à l'administrateur (l'architecte). Tout chiffre vient du serveur
@@ -100,7 +101,7 @@ definirEcran({ titre: t('sante.titre') })
           >
             <Pill
               :libelle="t(`sante.gravite.${a.gravite}`)"
-              :couleur="couleurGravite(a.gravite)"
+              :couleur="couleurNiveauAlerte(a.gravite)"
             />
             <span>{{ libelleAlerte(a) }}</span>
           </li>
@@ -327,8 +328,6 @@ definirEcran({ titre: t('sante.titre') })
 .sous-titre { margin: 1rem 0 0.5rem; font-size: 1rem; }
 .fenetre { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .fenetre select { font: inherit; padding: 0.3rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.bouton { font: inherit; font-size: 0.9375rem; font-weight: 500; padding: 0.4rem 0.75rem; cursor: pointer; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.bouton:disabled { opacity: 0.55; cursor: default; }
 code { font-size: 0.8125rem; white-space: nowrap; }
 /* Les tableaux défilent dans leur carte plutôt que de déborder de la page (390 px). */
 .sante :deep(.tableau) { overflow-x: auto; }

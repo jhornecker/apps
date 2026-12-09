@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · Noter APP-002</title>
+<link rel="stylesheet" href="qe.css">
+<style>
+.champ{padding:.9rem 1.1rem;border-top:1px solid var(--bordure);display:grid;grid-template-columns:13rem minmax(0,1fr);gap:.4rem 1.2rem;align-items:start}
+.champ:first-of-type{border-top:0}
+.champ>label,.champ>.lib{font-weight:600}.champ .aide{display:block;font-weight:400;color:var(--texte2);font-size:.8rem;margin-top:.15rem}
+.oblig:after{content:" *";color:var(--ecart)}
+.choix-cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.45rem}
+.choix-cartes label{border:1px solid var(--bordure-forte);border-radius:9px;padding:.45rem .6rem;cursor:pointer;font-size:.84rem;display:flex;flex-direction:column;gap:.1rem;background:#fff}
+.choix-cartes label b{font-size:.9rem}.choix-cartes label span{color:var(--texte2);font-size:.78rem}
+.choix-cartes input{position:absolute;opacity:0;pointer-events:none}
+.choix-cartes label:has(input:checked){border-color:var(--accent);background:var(--surface-douce);box-shadow:0 0 0 1px var(--accent)}
+.choix-cartes label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.echelle5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}
+.echelle5 label{text-align:center;padding:.5rem .3rem}.echelle5 label b{font-size:1.15rem}
+.propose{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-top:.45rem;font-size:.82rem;background:#faf8ff;border:1px solid #e6defa;border-radius:8px;padding:.35rem .6rem}
+.propose .prov{flex:none}
+textarea,input.saisie{font:inherit;font-size:.88rem;width:100%;border:1px solid var(--bordure-forte);border-radius:8px;padding:.45rem .6rem;background:#fff;color:var(--texte)}
+textarea{min-height:3.2rem;resize:vertical}input.saisie{max-width:12rem}
+.puces{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.techno{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--bordure-forte);border-radius:99px;padding:.18rem .3rem .18rem .65rem;font-size:.82rem;background:#fff}
+.techno small{color:var(--texte2)}.techno.alerte{border-color:#f0c4c4;background:#fdf6f6}.techno.alerte small{color:#9e2a2a;font-weight:600}
+.techno button{border:0;background:none;color:var(--texte2);cursor:pointer;font-size:.9rem;padding:0 .2rem}
+.ajout-techno{border:1px dashed var(--bordure-forte);border-radius:99px;padding:.2rem .75rem;font-size:.82rem;color:var(--texte2);background:#fff}
+.connu{list-style:none;margin:0;padding:0}.connu li{display:flex;justify-content:space-between;gap:.8rem;padding:.5rem 1.1rem;border-top:1px solid var(--bordure);font-size:.86rem}.connu li:first-child{border-top:0}
+.connu li span:last-child{text-align:right}
+.resultat .grand{font-size:1.5rem;font-weight:700}
+.resultat .ligne{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.35rem 0;border-bottom:1px solid var(--bordure);font-size:.88rem}
+.resultat .ligne:last-child{border-bottom:0}
+.pied-form{position:sticky;bottom:0;z-index:5;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;padding:.7rem 1.1rem;background:#fff;border:1px solid var(--bordure);border-radius:12px;box-shadow:0 -4px 14px rgb(16 24 40/8%)}
+/* Vue parc */
+#vue-parc{display:none}
+.grille-parc td{white-space:nowrap}.grille-parc td.nom-app{white-space:normal;min-width:12rem}
+.cel{display:inline-flex;align-items:center;gap:.3rem;border:1px solid var(--bordure-forte);border-radius:7px;padding:.15rem .5rem;background:#fff;font-size:.84rem;min-width:3.4rem;cursor:pointer}
+.cel:after{content:"▾";font-size:.6rem;color:var(--texte2)}
+.cel.vide{border-style:dashed;border-color:#e3a3a3;color:#9e2a2a;background:#fdf6f6}
+.cel.ia{border-color:#c9bdf0;background:#faf8ff;color:#5a37a8;font-style:italic}
+.ok-mini{border:0;background:#5a37a8;color:#fff;border-radius:5px;font-size:.7rem;padding:.05rem .35rem;cursor:pointer;font-style:normal}
+.vieux{color:#8a5600;font-weight:600}
+@media (max-width:760px){.champ{grid-template-columns:1fr}.echelle5{grid-template-columns:repeat(5,minmax(2.6rem,1fr))}.echelle5 label span{display:none}}
+</style></head>
+<body>
+<nav class="parcours" aria-label="Parcours de la maquette"><b>Maquette</b><a href="index.html">Sommaire</a><a href="01_fiche_qualification.html">1 · Fiche qualification</a><a href="02_carte_time.html">2 · Carte TIME</a><a href="03_evaluation_sources_graphe.html">3 · Sources et graphe</a><a href="04_evaluation.html">4 · Évaluation</a><a href="05_regles_import.html">5 · Import de règles</a><a href="06_saisie_criteres.html" class=on aria-current=page>6 · Notation</a><a href="07_referentiel_techno.html">7 · Référentiel techno</a></nav>
+<div class="app">
+<nav class="menu">
+ <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
+ <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
+ <a href="#">Décisions / ADR <em>4</em></a><a href="04_evaluation.html">Non-conformités <em>5</em></a><a href="05_regles_import.html">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
+ <a href="02_carte_time.html" class="actif">Applications <em>10</em></a><a href="07_referentiel_techno.html">Technologies <em>24</em></a>
+ <hr><div class="groupe">Configuration</div><a href="05_regles_import.html">Import et revue</a><a href="#">Paramétrage</a>
+ <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
+</nav>
+<div class="main">
+<header class="barre"><span class="fil">Applications /</span><h1 id="titre">Qualifier APP-002 · Portail distributeurs</h1><span class="recherche">Rechercher…</span><span class="avatar">AD</span></header>
+<div class="page">
+
+<div class="outils">
+ <div class="seg" id="vue"><button class="on" data-v="fiche">Une application</button><button data-v="parc">Tout le parc (tableau)</button></div>
+ <span class="espace"></span>
+ <span class="pill att" id="etat-revoir" title="Signal, jamais un blocage">À revoir : INI-014 livrée le 28/11/2026, elle touche l'application</span>
+</div>
+
+<!-- ===================== Vue : une application ===================== -->
+<div id="vue-fiche" class="grille2">
+<div class="col">
+
+ <section class="carte assistant"><header>3 propositions de l'assistant <small>depuis les documents de l'application (fiche, revue du 03/12/2026, transcription) · elles ne comptent qu'une fois retenues</small><span class="espace"></span><button class="btn p" id="tout">Tout retenir (3)</button></header></section>
+
+ <section class="carte"><header>Criticité et poids <small>ne font pas la note</small></header>
+  <div class="champ"><span class="lib">Criticité<span class="aide">Ce que coûte un arrêt. Colore la carte, sert au risque.</span></span>
+   <div class="choix-cartes" role="radiogroup" aria-label="Criticité">
+    <label><input type="radio" name="crit" value="basse"><b>Basse</b><span>arrêt toléré plusieurs jours</span></label>
+    <label><input type="radio" name="crit" value="moyenne"><b>Moyenne</b><span>arrêt toléré moins d'un jour</span></label>
+    <label><input type="radio" name="crit" value="haute" checked><b>Haute</b><span>un arrêt bloque les ventes ou la production</span></label>
+   </div></div>
+  <div class="champ"><label for="users">Nombre d'utilisateurs<span class="aide">Un poids, pas un critère : il n'entre pas dans la note. Il fait remonter une refonte (très utilisée et peu adaptée) et donne la taille de la bulle sur la carte TIME.</span></label>
+   <div class="outils"><input id="users" class="saisie" inputmode="numeric" value="1400"><span class="m petit">distributeurs et commerciaux</span></div></div>
+ </section>
+
+ <section class="carte"><header>Santé technique <small>abscisse de la carte TIME · 4 critères, tous facultatifs</small><span class="espace"></span><span class="m petit">proposée <b id="s-prop-h">–</b></span></header>
+
+  <div class="champ"><span class="lib">Fin de support<span class="aide">Calculée depuis la stack et le <a href="07_referentiel_techno.html">référentiel des technologies</a> : rien à saisir.</span></span>
+   <div><div class="puces">
+    <span class="techno alerte">Node.js 22 <small>fin avril 2027</small><button aria-label="Retirer Node.js 22">✕</button></span>
+    <span class="techno">PostgreSQL 15 <small>fin nov. 2027</small><button aria-label="Retirer PostgreSQL 15">✕</button></span>
+    <span class="techno">Vue 3 <small>non positionnée</small><button aria-label="Retirer Vue 3">✕</button></span>
+    <span class="ajout-techno">+ Ajouter une technologie</span>
+   </div>
+   <div class="propose" style="background:#f4f6f9;border-color:var(--bordure)"><span class="prov calc">Calculé</span><span>niveau <b>moins de 2 ans</b> (Node.js 22, avril 2027) → <b>3</b></span></div></div></div>
+
+  <div class="champ"><span class="lib">Dette et vulnérabilités<span class="aide">Ce qu'on sait : dette connue, failles ouvertes.</span></span>
+   <div><div class="choix-cartes" role="radiogroup" aria-label="Dette et vulnérabilités">
+    <label><input type="radio" name="dette" value=""><b>—</b><span>non renseigné</span></label>
+    <label><input type="radio" name="dette" value="5"><b>Faible</b><span>rien qui freine</span></label>
+    <label><input type="radio" name="dette" value="3" checked><b>Moyenne</b><span>maîtrisée</span></label>
+    <label><input type="radio" name="dette" value="1"><b>Forte</b><span>freine, ou faille ouverte</span></label>
+   </div>
+   <div class="propose" id="prop-dette"><span class="prov ia">Assistant</span><span>propose <b>Forte</b> : module de tarification sans tests, deux incidents de prix en novembre.</span><span class="preuve" tabindex="0">Preuve<span class="bulle"><b>Transcription · 03/12/2026</b> <small>00:21:40 · k.leroy</small><q>Le calcul des remises vient encore du vieil extranet, il n'y a aucun test dessus et on a eu deux incidents de prix le mois dernier.</q></span></span><span class="espace"></span><button class="btn petit p" data-retenir="dette" data-val="1">Retenir</button><button class="btn petit lien" data-rejeter>Rejeter</button></div></div></div>
+
+  <div class="champ"><span class="lib">Stabilité en production<span class="aide">Incidents, disponibilité. Importable plus tard depuis l'outil d'incidents.</span></span>
+   <div class="choix-cartes" role="radiogroup" aria-label="Stabilité en production">
+    <label><input type="radio" name="stab" value=""><b>—</b><span>non renseigné</span></label>
+    <label><input type="radio" name="stab" value="5" checked><b>Bonne</b><span>rares incidents</span></label>
+    <label><input type="radio" name="stab" value="3"><b>Moyenne</b><span>incidents récurrents</span></label>
+    <label><input type="radio" name="stab" value="1"><b>Mauvaise</b><span>indisponibilités</span></label>
+   </div></div>
+
+  <div class="champ"><span class="lib">Évaluation de l'architecture<span class="aide">Trois façons, toutes facultatives ; chacune nourrit l'analyse de l'assistant.</span></span>
+   <div><div class="seg" id="arch-mode" style="margin-bottom:.5rem">
+     <button data-m="globale">Note de l'architecte</button><button class="on" data-m="famille">Par principe ou famille</button><button data-m="regle">Règle par règle</button></div>
+    <div id="arch-globale" hidden><div class="choix-cartes echelle5" role="radiogroup" aria-label="Note de l'architecte">
+     <label><input type="radio" name="archg" value="1"><b>1</b><span>hors cadre</span></label>
+     <label><input type="radio" name="archg" value="2"><b>2</b><span>écarts lourds</span></label>
+     <label><input type="radio" name="archg" value="3"><b>3</b><span>écarts connus</span></label>
+     <label><input type="radio" name="archg" value="4"><b>4</b><span>écarts mineurs</span></label>
+     <label><input type="radio" name="archg" value="5"><b>5</b><span>conforme</span></label></div></div>
+    <div id="arch-famille"><table class="t" style="font-size:.84rem"><thead><tr><th>Principe ou famille</th><th>Évaluation</th></tr></thead><tbody>
+     <tr><td>Intégration</td><td><select class="fam"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>API</td><td><select class="fam"><option value="">—</option><option value="5" selected>conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Événements</td><td><select class="fam"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Données</td><td><select class="fam"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Sécurité</td><td><select class="fam"><option value="">—</option><option value="5" selected>conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Code et build</td><td><select class="fam"><option value="" selected>—</option><option value="5">conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+    </tbody></table></div>
+    <div id="arch-regle" hidden><p class="m petit" style="margin:.2rem 0">11 règles tranchées sur 16 applicables : 8 conformes, 3 NC proposées (5 indéterminées ne comptent pas) → <b>4</b>. <a href="04_evaluation.html">Ouvrir l'évaluation</a></p></div>
+    <div class="propose"><span class="prov ia">Assistant</span><span id="arch-txt">analyse sur 5 familles évaluées, la revue du 03/12/2026 et 3 NC proposées : note <b>3</b>.</span><a class="petit" href="03_evaluation_sources_graphe.html">Sources</a></div>
+   </div></div>
+
+  <div class="champ"><span class="lib">Note proposée</span><div class="petit" id="s-calc"></div></div>
+ </section>
+
+ <section class="carte"><header>Adéquation fonctionnelle <small>ordonnée de la carte TIME · 3 critères, tous facultatifs</small><span class="espace"></span><span class="m petit">proposée <b id="a-prop-h">–</b></span></header>
+  <div class="champ"><span class="lib">Complétude fonctionnelle<span class="aide">Ce que l'application couvre du besoin.</span></span>
+   <div><div class="choix-cartes" role="radiogroup" aria-label="Complétude fonctionnelle">
+    <label><input type="radio" name="comp" value=""><b>—</b><span>non renseigné</span></label>
+    <label><input type="radio" name="comp" value="5"><b>Complète</b><span>tout le besoin</span></label>
+    <label><input type="radio" name="comp" value="3" checked><b>Partielle</b><span>manques connus</span></label>
+    <label><input type="radio" name="comp" value="1"><b>Insuffisante</b><span>ne couvre plus</span></label>
+   </div>
+   <div class="propose"><span class="prov ia">Assistant</span><span>propose <b>Partielle</b>, déjà retenue.</span><span class="preuve" tabindex="0">Preuve<span class="bulle"><b>Design authority du 03/12/2026</b> <small>00:12:10 · m.martin</small><q>Les distributeurs passent leurs commandes seuls ; il reste les avoirs, qu'on traite encore par courriel.</q></span></span></div></div></div>
+  <div class="champ"><span class="lib">Satisfaction<span class="aide">Utilisateurs et métier.</span></span>
+   <div class="choix-cartes" role="radiogroup" aria-label="Satisfaction">
+    <label><input type="radio" name="satis" value=""><b>—</b><span>non renseigné</span></label>
+    <label><input type="radio" name="satis" value="5"><b>Bonne</b><span></span></label>
+    <label><input type="radio" name="satis" value="3" checked><b>Moyenne</b><span></span></label>
+    <label><input type="radio" name="satis" value="1"><b>Mauvaise</b><span></span></label>
+   </div></div>
+  <div class="champ"><span class="lib">Contournements manuels<span class="aide">Courriels, tableurs, doubles saisies.</span></span>
+   <div><div class="choix-cartes" role="radiogroup" aria-label="Contournements manuels">
+    <label><input type="radio" name="cont" value="" checked><b>—</b><span>non renseigné</span></label>
+    <label><input type="radio" name="cont" value="5"><b>Aucun</b><span></span></label>
+    <label><input type="radio" name="cont" value="3"><b>Quelques-uns</b><span></span></label>
+    <label><input type="radio" name="cont" value="1"><b>Nombreux</b><span></span></label>
+   </div>
+   <div class="propose" id="prop-cont"><span class="prov ia">Assistant</span><span>propose <b>Quelques-uns</b> : les avoirs se traitent par courriel.</span><span class="espace"></span><button class="btn petit p" data-retenir="cont" data-val="3">Retenir</button><button class="btn petit lien" data-rejeter>Rejeter</button></div></div></div>
+  <div class="champ"><span class="lib">Note proposée</span><div class="petit" id="a-calc"></div></div>
+ </section>
+
+ <div class="pied-form"><button class="btn p">Enregistrer</button><a class="btn" href="01_fiche_qualification.html" style="text-decoration:none">Annuler</a><span class="espace"></span><span class="petit m">Chaque valeur porte son auteur, sa date et sa provenance (saisi, calculé, importé, assistant retenu).</span></div>
+</div>
+
+<div class="col">
+ <section class="carte resultat"><header>Résultat, en direct</header><div class="corps">
+  <div class="ligne"><span>Santé technique proposée</span><b id="r-sante">–</b></div>
+  <div class="ligne"><span>Santé retenue</span><span><select id="ret-s" class="saisie" style="max-width:9rem"></select></span></div>
+  <div class="ligne"><span>Adéquation proposée</span><b id="r-adeq">–</b></div>
+  <div class="ligne"><span>Adéquation retenue</span><span><select id="ret-a" class="saisie" style="max-width:9rem"></select></span></div>
+  <div id="motif-box" hidden style="padding:.4rem 0"><label class="k" for="motif">Pourquoi tu forces la note ? <span class="m">(fortement conseillé)</span></label><textarea id="motif" placeholder="Ex. : la refonte du module de remises est livrée, les incidents de novembre ne sont plus d'actualité."></textarea></div>
+  <div class="ligne"><span>TIME<br><span class="m petit" id="r-time-src">depuis les notes retenues</span></span><span class="pill" id="r-time">–</span></div>
+  <div class="ligne"><span>Priorité de refonte<br><span class="m petit">utilisateurs × manque d'adéquation</span></span><b id="r-prio">–</b></div>
+  <div class="ligne"><span>Risque</span><b id="r-risque">–</b></div>
+ </div></section>
+
+ <section class="carte"><header>À revoir <small>un signal, jamais un blocage</small></header><div class="corps petit">
+  <p style="margin:0 0 .4rem"><b>Sur événement</b> : INI-014 (refonte du module de remises) livrée le 28/11/2026 touche l'application. Une nouvelle proposition de l'assistant est prête.</p>
+  <p style="margin:0 0 .6rem"><b>Revue planifiée</b> : annuelle ; dernière revue le 03/12/2026, prochaine le 03/12/2027.</p>
+  <p class="m" style="margin:0 0 .6rem">Autres événements qui marquent « à revoir » : fin de support qui approche (6 mois), revue d'architecture.</p>
+  <button class="btn petit" id="revu">Marquer comme revue</button></div></section>
+
+ <div class="avalider"><b>À valider</b><ul>
+  <li>Niveaux en 3 crans ramenés sur 1 à 5 : bon = 5, moyen = 3, mauvais = 1. Note proposée = moyenne des critères renseignés, arrondie ; un critère au plus bas la <b>plafonne à 2</b> (N8).</li>
+  <li>Évaluation de l'architecture : si plusieurs façons sont remplies, laquelle compte ? Proposé : la plus fine (règle par règle, puis famille, puis note de l'architecte).</li>
+  <li>Priorité de refonte : haute dès 1 000 utilisateurs avec une adéquation de 3 ou moins, moyenne dès 300. Seuils au paramétrage.</li>
+  <li>Une note forcée garde son motif ; le TIME suit les notes retenues, ou se choisit à la main.</li>
+ </ul></div>
+</div>
+</div>
+
+<!-- ===================== Vue : tout le parc ===================== -->
+<div id="vue-parc" class="col">
+ <div class="kpis">
+  <span class="kpi on"><b>10</b>applications</span><span class="kpi ok"><b>9</b>placées sur la carte TIME</span><span class="kpi ko"><b>1</b>sans note ni TIME</span>
+  <span class="kpi att"><b>4</b>à revoir</span><span class="kpi" style="color:#5a37a8"><b>3</b>propositions à retenir</span>
+ </div>
+ <section class="carte"><header>Notation du parc <small>clic sur un en-tête : trier ; clic sur une case : la changer ; ✓ retient la proposition de l'assistant</small><span class="espace"></span>
+  <button class="btn">Exporter en xlsx</button><button class="btn">Importer un xlsx rempli</button><button class="btn">Demander à l'assistant (applications sans note)</button></header>
+ <div class="defile"><table class="t grille-parc" id="tparc">
+  <thead><tr><th data-k="app">Application</th><th data-k="crit">Criticité</th><th data-k="users">Utilisateurs</th><th data-k="sante">Santé</th><th data-k="adeq">Adéquation</th><th data-k="time">TIME</th><th data-k="prio">Priorité refonte</th><th data-k="etat">État</th></tr></thead>
+  <tbody></tbody></table></div>
+ </section>
+ <div class="avalider"><b>À valider</b><ul>
+  <li>La saisie directe (deux axes ou critères dans la fiche) et l'import xlsx sont là dès le départ ; l'assistant propose des notes au fil des documents récupérés (N7).</li>
+  <li>« M » : TIME ou note saisis à la main, sans critères (N6). « ✎ » : note forcée, avec son motif.</li>
+  <li>Par défaut, tri par priorité de refonte.</li>
+ </ul></div>
+</div>
+
+</div></div></div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
+const val=n=>{const e=$(`input[name=${n}]:checked`);return e&&e.value!==''?+e.value:null}
+const FIN=3
+const virg=x=>x.toFixed(1).replace('.',',')
+function noteProposee(crit){
+ const v=crit.filter(c=>c.v!=null); if(!v.length) return {n:null,txt:'aucun critère renseigné : la note se saisit à la main.'}
+ const moy=v.reduce((s,c)=>s+c.v,0)/v.length; let n=Math.round(moy); const bas=v.filter(c=>c.v===1)
+ let txt=`moyenne de ${v.length} critère${v.length>1?'s':''} (${v.map(c=>c.lib+' '+c.v).join(', ')}) = ${virg(moy)} → <b>${n}</b>`
+ if(bas.length&&n>2){n=2;txt+=` ; <b style="color:var(--ecart)">plafonnée à 2</b> : ${bas.map(c=>c.lib).join(', ')} au plus bas`}
+ return {n,txt}}
+function archNote(){
+ const m=$('#arch-mode .on').dataset.m
+ if(m==='globale') return val('archg')
+ if(m==='regle') return 4
+ const f=$$('.fam').map(s=>s.value).filter(x=>x!=='').map(Number); return f.length?Math.round(f.reduce((a,b)=>a+b,0)/f.length):null}
+function remplir(sel,prop){const cur=sel.value
+ sel.innerHTML=`<option value="p">= proposée${prop?' ('+prop+')':''}</option>`+[1,2,3,4,5].map(i=>`<option value="${i}">forcée à ${i}</option>`).join('')
+ sel.value=cur&&[...sel.options].some(o=>o.value===cur)?cur:'p'}
+const quad=(s,a)=>s==null||a==null?null:a>=3?(s>=3?'Invest':'Migrate'):(s>=3?'Tolerate':'Eliminate')
+const prio=(u,a)=>a==null||a>3?'—':u>=1000?'Haute':u>=300?'Moyenne':'Basse'
+function calculer(){
+ const S=noteProposee([{lib:'fin de support',v:FIN},{lib:'dette',v:val('dette')},{lib:'stabilité',v:val('stab')},{lib:'architecture',v:archNote()}])
+ const A=noteProposee([{lib:'complétude',v:val('comp')},{lib:'satisfaction',v:val('satis')},{lib:'contournements',v:val('cont')}])
+ $('#s-calc').innerHTML=S.txt; $('#a-calc').innerHTML=A.txt
+ $('#s-prop-h').textContent=$('#r-sante').textContent=S.n??'–'; $('#a-prop-h').textContent=$('#r-adeq').textContent=A.n??'–'
+ remplir($('#ret-s'),S.n); remplir($('#ret-a'),A.n)
+ const rs=$('#ret-s').value==='p'?S.n:+$('#ret-s').value, ra=$('#ret-a').value==='p'?A.n:+$('#ret-a').value
+ $('#motif-box').hidden=!($('#ret-s').value!=='p'&&S.n!=null&&+$('#ret-s').value!==S.n || $('#ret-a').value!=='p'&&A.n!=null&&+$('#ret-a').value!==A.n)
+ const t=quad(rs,ra), p=$('#r-time'); p.textContent=t??'à saisir'; p.className='pill '+(t?t.toLowerCase():'ko')
+ $('#r-prio').textContent=prio(+$('#users').value.replace(/\D/g,''),ra)
+ const c=$('input[name=crit]:checked').value; $('#r-risque').textContent=c==='haute'?'Élevé':c==='moyenne'?'Moyen':'Faible'
+ $('#arch-txt').innerHTML=`analyse sur ${$$('.fam').filter(s=>s.value).length} familles évaluées, la revue du 03/12/2026 et 3 NC proposées : note <b>${archNote()??'–'}</b>.`}
+$$('input,select').forEach(e=>e.addEventListener('input',calculer))
+$('#ret-s').addEventListener('change',calculer); $('#ret-a').addEventListener('change',calculer)
+$$('#arch-mode button').forEach(b=>b.onclick=()=>{$$('#arch-mode button').forEach(o=>o.classList.toggle('on',o===b))
+ ;['globale','famille','regle'].forEach(m=>$('#arch-'+m).hidden=m!==b.dataset.m); calculer()})
+function retenir(b){const k=b.dataset.retenir,v=b.dataset.val; $(`input[name=${k}][value="${v}"]`).checked=true
+ b.closest('.propose').innerHTML='<span class="prov ia">Assistant</span>proposition retenue.'; majTout(); calculer()}
+const majTout=()=>{const n=$$('[data-retenir]').length; $('#tout').textContent=`Tout retenir (${n})`; $('#tout').disabled=!n}
+$$('[data-retenir]').forEach(b=>b.onclick=()=>retenir(b))
+$$('[data-rejeter]').forEach(b=>b.onclick=()=>{b.closest('.propose').innerHTML='<span class="prov ia">Assistant</span>proposition rejetée.';majTout()})
+$('#tout').onclick=()=>$$('[data-retenir]').forEach(retenir)
+$('#revu').onclick=()=>{$('#etat-revoir').className='pill ok';$('#etat-revoir').textContent='Revue le 06/12/2026';$('#revu').disabled=true}
+$$('#vue button').forEach(b=>b.onclick=()=>{
+ $$('#vue button').forEach(o=>o.classList.toggle('on',o===b))
+ const parc=b.dataset.v==='parc'; $('#vue-fiche').style.display=parc?'none':''; $('#vue-parc').style.display=parc?'flex':'none'; $('#etat-revoir').style.display=parc?'none':''
+ $('#titre').textContent=parc?'Noter le parc':'Qualifier APP-002 · Portail distributeurs'})
+
+// ---- Vue parc ----
+const PARC=[
+ {id:'APP-001',nom:'ERP gestion commerciale',crit:'Haute',users:850,sante:1,adeq:2,time:'Migrate',forceTime:'Eliminate proposé : remplacement par le futur ERP',etat:'plus de 12 mois (14/09/2025)'},
+ {id:'APP-002',nom:'Portail distributeurs',crit:'Haute',users:1400,sante:3,santeIa:2,adeq:3,etat:'INI-014 livrée'},
+ {id:'APP-003',nom:'CRM ventes',crit:'Moyenne',users:320,sante:4,adeq:4},
+ {id:'APP-004',nom:"Plateforme d'échanges",crit:'Haute',users:null,sante:3,adeq:5},
+ {id:'APP-005',nom:'Entrepôt de données',crit:'Moyenne',users:210,sante:4,adeq:2,etat:'plus de 12 mois (21/10/2025)'},
+ {id:'APP-006',nom:'Facturation clients',crit:'Haute',users:2100,sante:2,adeq:2,santeForcee:'1 proposé, forcé à 2 : correctifs de sécurité passés'},
+ {id:'APP-007',nom:'Gestion des contrats',crit:'Moyenne',users:140,sante:2,adeq:4,etat:'fin de support Java 11 dans 10 mois'},
+ {id:'APP-008',nom:'Annuaire et SSO',crit:'Haute',users:3800,sante:5,adeq:5,etat:'plus de 12 mois (05/11/2025)'},
+ {id:'APP-009',nom:'Application mobile terrain',crit:'Moyenne',users:600,sante:null,adeq:4,adeqIa:true},
+ {id:'APP-010',nom:'GED documentaire',crit:'Basse',users:90,sante:null,adeq:null,timeMain:'Tolerate'}]
+const ordre={Haute:3,Moyenne:2,Basse:1,'—':0}
+const tq=r=>r.timeMain||r.time||quad(r.sante,r.adeq)
+let tri={k:'prio',d:-1}
+function cle(r,k){switch(k){case 'app':return r.id;case 'crit':return ordre[r.crit];case 'users':return r.users??-1;case 'sante':return r.sante??-1;case 'adeq':return r.adeq??-1
+ case 'time':return tq(r)??'';case 'prio':return ordre[prio(r.users??0,r.adeq)]*1e5+(r.users??0);case 'etat':return r.etat?1:0}}
+function cel(v,extra=''){return v==null?'<span class="cel vide">à saisir</span>':`<span class="cel">${v}${extra}</span>`}
+function rendreParc(){
+ const rows=[...PARC].sort((a,b)=>{const x=cle(a,tri.k),y=cle(b,tri.k);return (x>y?1:x<y?-1:0)*tri.d})
+ $('#tparc tbody').innerHTML=rows.map(r=>{const t=tq(r)
+  const s=r.santeIa?`<span class="cel">${r.sante}</span> <span class="cel ia">${r.santeIa} ? <button class="ok-mini" aria-label="Retenir">✓</button></span>`:r.santeForcee?`<span class="cel" title="${r.santeForcee}">${r.sante} ✎</span>`:cel(r.sante)
+  const a=r.adeqIa?`<span class="cel ia">${r.adeq} ? <button class="ok-mini" aria-label="Retenir">✓</button></span>`:cel(r.adeq)
+  const time=t?`<span class="pill ${t.toLowerCase()}" title="${r.forceTime||''}">${t}${r.timeMain?' · M':''}${r.forceTime?' ✎':''}</span>`:'<span class="pill ko">non placée</span>'
+  return `<tr><td class="nom-app"><span class="id">${r.id}</span> ${r.nom}</td><td>${cel(r.crit)}</td><td style="text-align:right">${r.users?r.users.toLocaleString('fr-FR'):'<span class="m">s.o.</span>'}</td><td>${s}</td><td>${a}</td><td>${time}</td><td>${prio(r.users??0,r.adeq)}</td><td>${r.etat?`<span class="pill att">à revoir</span> <span class="m petit">${r.etat}</span>`:'<span class="m petit">à jour</span>'}</td></tr>`}).join('')
+ $$('#tparc th').forEach(th=>th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(th.dataset.k===tri.k?(tri.d>0?' ▲':' ▼'):''))
+ $$('.ok-mini').forEach(b=>b.onclick=()=>{const c=b.parentElement;c.classList.remove('ia');c.textContent=c.textContent.replace(' ?','').trim();c.previousElementSibling?.classList.contains('cel')&&c.previousElementSibling.remove()})}
+$$('#tparc th').forEach(th=>{th.style.cursor='pointer';th.onclick=()=>{tri=tri.k===th.dataset.k?{k:tri.k,d:-tri.d}:{k:th.dataset.k,d:1};rendreParc()}})
+rendreParc()
+if(location.hash==='#parc')$('#vue button[data-v=parc]').click()
+calculer()
+</script>
+</body></html>

@@ -90,7 +90,7 @@ const { t } = useI18n()
         </h3>
         <Pill
           :libelle="String(alertes.redondances.length)"
-          :couleur="alertes.redondances.length > 0 ? 'derogation' : 'conforme'"
+          :couleur="alertes.redondances.length > 0 ? 'nuance' : 'conforme'"
         />
       </div>
       <p

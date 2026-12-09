@@ -21,6 +21,13 @@ describe('pastilles de bandeau modifiables', () => {
     expect(pastilleModifiable('initiative', 'classement', ['categorie'], false)).toBeUndefined()
     expect(pastilleModifiable('initiative', 'classement', [], true)).toBeUndefined()
   })
+  it('priorité : commande dédiée, seulement quand le serveur annonce `priorite` modifiable (sans contrôle de rôle côté front)', () => {
+    const p = pastilleModifiable('initiative', 'priorite', ['categorie', 'priorite'], false)
+    expect(p?.options).toEqual(['p1', 'p2', 'p3'])
+    expect(p?.ecrire(objet, 'p2', null)).toEqual({ commande: 'definirPriorite', corps: { id: 'INI-007', priorite: 'p2' } })
+    expect(pastilleModifiable('initiative', 'priorite', ['categorie'], true)).toBeUndefined()
+    expect(pastilleModifiable('initiative', 'priorite', [], true)).toBeUndefined()
+  })
   it('règle : niveau et force par la commande dédiée (champs à plat)', () => {
     const p = pastilleModifiable('regle', 'force', ['force'], true)
     expect(p?.ecrire({ id: 'REG-SAAS-02', type: 'regle' } as never, 'recommandee', null)).toEqual({ commande: 'modifierRegle', corps: { id: 'REG-SAAS-02', force: 'recommandee' } })
@@ -28,7 +35,7 @@ describe('pastilles de bandeau modifiables', () => {
   it('les lignes de liens portent les statuts atteignables de leur cible', () => {
     const f = construireFiche({
       objet: { id: 'ADR-001', type: 'decision', titre: 'x', statut: 'soumise' },
-      sortants: [{ lien: { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }, cible: { id: 'REG-SAAS-02', type: 'regle', titre: 'R', statut: 'brouillon', statutsAtteignables: ['active', 'retiree'] } }],
+      sortants: [{ lien: { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }, cible: { id: 'REG-SAAS-02', type: 'regle', titre: 'R', statut: 'brouillon', statutsAtteignables: ['active', 'retiree'] } }],
       entrants: [],
     })
     expect(f.sections.find((s) => s.cle === 'sortant_agit_sur')?.lignes[0]?.atteignables).toEqual(['active', 'retiree'])

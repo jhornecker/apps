@@ -8,7 +8,7 @@ import { ZonePreparationFichiers } from '../src/index.ts'
 
 const lot = (id: string): LotImport => ({
   id: LotId.parse(id), fichier: 'x.xlsx', auteur: 'a.durand', deposeLe: '2026-11-29',
-  objets: [{ cle: 'regles:3', type: 'regle', feuille: 'regles', ligne: 3, id: 'REG-DON-01', statut: 'a_revoir', brut: { id: 'REG-DON-01', titre: 'é' }, erreurs: [], doublons: [], integreAvec: null, origine: 'gabarit', source: null, signaux: [], adr: null }],
+  objets: [{ cle: 'regles:3', type: 'regle', feuille: 'regles', ligne: 3, id: 'REG-DON-01', statut: 'a_revoir', brut: { id: 'REG-DON-01', titre: 'é' }, erreurs: [], doublons: [], integreAvec: null, origine: 'gabarit', source: null, signaux: [], avertissements: [], adr: null }],
   documents: [], modele: null, versionPrompt: null,
 })
 
@@ -18,7 +18,7 @@ const lotIa = (id: string): LotImport => ({
   objets: [{
     cle: 'ia:1', type: 'regle', feuille: 'ia', ligne: 1, id: '', statut: 'arbitre', brut: { titre: 'Accès direct autorisé' }, erreurs: [], doublons: [], integreAvec: null,
     origine: 'assistant', source: { document: 'sdsi.pptx', repere: 'diapositive 6', extrait: 'é' },
-    signaux: [{ nature: 'contradiction', avec: ['REG-DON-04'], detail: 'inverse' }], adr: DecisionId.parse('ADR-004'),
+    signaux: [{ nature: 'contradiction', avec: ['REG-DON-04'], detail: 'inverse' }], avertissements: [], adr: DecisionId.parse('ADR-004'),
   }],
 })
 

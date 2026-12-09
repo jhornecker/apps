@@ -1,56 +1,37 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ObjetSynthese, PropositionVueApi } from '~/utils/chat'
+import type { PropositionVueApi } from '~/utils/chat'
 import { estId } from '~/utils/ids'
 
 /**
  * Synthèse d'une création proposée par l'assistant : tous les champs, les liens, ce que le système pose par défaut et les
- * avertissements, calculés par le serveur. Confirmer / Modifier / Annuler : seul le clic de l'humain exécute la création.
- * Tout texte (titres, valeurs) est interpolé, donc échappé ; aucun HTML n'est interprété.
+ * avertissements, calculés par le serveur. Confirmer / Annuler : seul le clic de l'humain exécute la création. **Sans formulaire** (UX-E13-L2 :
+ * une création nouvelle passe par `CarteCreation`, une correction se dit dans le chat) : elle ne rend plus que la collecte en masse et les
+ * créations d'avant L2. Tout texte (titres, valeurs) est interpolé, donc échappé ; aucun HTML n'est interprété.
  */
-type ValeurChamp = string | number | null
 const props = defineProps<{ proposition: PropositionVueApi; occupe: boolean }>()
-const emit = defineEmits<{
-  confirmer: []
-  annuler: []
-  modifier: [modifications: { cle: string; champs: Record<string, ValeurChamp> }[]]
-}>()
+const emit = defineEmits<{ confirmer: []; annuler: [] }>()
 const { t, te } = useI18n()
-const edition = ref(false)
-const saisies = reactive<Record<string, Record<string, string>>>({})
 
 const enAttente = computed(() => props.proposition.statut === 'en_attente' && props.proposition.jeton !== null)
 const libelleChamp = (nom: string): string => (te(`fiche.champ.${nom}`) ? t(`fiche.champ.${nom}`) : nom)
 const libelleDefaut = (nom: string): string => (te(`chat.synthese.defaut.${nom}`) ? t(`chat.synthese.defaut.${nom}`) : nom)
+// Collecte (UX-E11) : l'issue d'une ligne est un code, un identifiant vide sera généré par le code.
+const valeurDefaut = (d: { nom: string; valeur: string }): string => {
+  if (d.nom === 'issue') return t(`chat.synthese.issue.${d.valeur}`)
+  return d.nom === 'identifiant' && d.valeur === '' ? t('chat.synthese.identifiant_genere') : d.valeur
+}
 const libelleLien = (type: string): string => (te(`chat.synthese.lien.${type}`) ? t(`chat.synthese.lien.${type}`) : type)
-const avertissement = (code: string, detail?: string): string => (te(`chat.synthese.avertissement.${code}`) ? t(`chat.synthese.avertissement.${code}`, { detail: detail ?? '' }) : code)
+const avertissement = (code: string, detail?: string): string => {
+  if (te(`chat.synthese.avertissement.${code}`)) return t(`chat.synthese.avertissement.${code}`, { detail: detail ?? '' })
+  return code.startsWith('collecte_') ? t('chat.synthese.avertissement.collecte_autre', { detail: detail ?? '' }) : code
+}
 const erreurLibelle = computed(() => {
   const c = props.proposition.erreur?.code ?? ''
   return te(`chat.synthese.erreur_code.${c}`) ? t(`chat.synthese.erreur_code.${c}`) : t('chat.synthese.erreur_code.inconnue')
 })
 
-const demarrerEdition = (): void => {
-  for (const o of props.proposition.synthese) saisies[o.cle] = Object.fromEntries(o.champs.filter((c) => c.genre !== 'liste').map((c) => [c.nom, c.valeur]))
-  edition.value = true
-}
-const enregistrer = (): void => {
-  const modifs: { cle: string; champs: Record<string, string | number | null> }[] = []
-  for (const o of props.proposition.synthese) {
-    const champs: Record<string, string | number | null> = {}
-    for (const c of o.champs) {
-      if (c.genre === 'liste') continue
-      const v = saisies[o.cle]?.[c.nom] ?? c.valeur
-      if (v === c.valeur) continue
-      if (v.trim() === '') champs[c.nom] = null
-      else champs[c.nom] = c.genre === 'nombre' ? Number(v) : v
-    }
-    if (Object.keys(champs).length > 0) modifs.push({ cle: o.cle, champs })
-  }
-  edition.value = false
-  if (modifs.length > 0) emit('modifier', modifs)
-}
-const modifiable = (o: ObjetSynthese, genre: string): boolean => edition.value && genre !== 'liste' && o.cle !== ''
 const idDe = (cle: string): string | undefined => props.proposition.resultat.find((r) => r.cle === cle)?.id
 </script>
 
@@ -69,6 +50,12 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
       class="aide"
     >
       {{ t('chat.synthese.aide') }}
+    </p>
+    <p
+      v-if="proposition.collecte !== null"
+      class="aide"
+    >
+      {{ t(proposition.statut === 'executee' ? 'chat.synthese.collecte.comptes_appliques' : 'chat.synthese.collecte.comptes', proposition.collecte.comptes) }}
     </p>
     <p
       v-if="proposition.fondeeSurDonnees && enAttente"
@@ -103,44 +90,11 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
             > ({{ t('chat.synthese.obligatoire') }})</span>
           </dt>
           <dd>
-            <template v-if="modifiable(o, c.genre)">
-              <label
-                class="visuel-cache"
-                :for="`s-${o.cle}-${c.nom}`"
-              >{{ t('chat.synthese.modifier_libelle', { champ: libelleChamp(c.nom) }) }}</label>
-              <select
-                v-if="c.genre === 'choix'"
-                :id="`s-${o.cle}-${c.nom}`"
-                v-model="saisies[o.cle]![c.nom]"
-              >
-                <option
-                  v-for="v in c.choix"
-                  :key="v"
-                  :value="v"
-                >
-                  {{ v }}
-                </option>
-              </select>
-              <textarea
-                v-else-if="c.genre === 'texte_long'"
-                :id="`s-${o.cle}-${c.nom}`"
-                v-model="saisies[o.cle]![c.nom]"
-                rows="3"
-              />
-              <input
-                v-else
-                :id="`s-${o.cle}-${c.nom}`"
-                v-model="saisies[o.cle]![c.nom]"
-                :type="c.genre === 'nombre' ? 'number' : 'text'"
-              >
-            </template>
-            <template v-else>
-              <span v-if="c.valeur !== ''">{{ c.valeur }}</span>
-              <span
-                v-else
-                class="vide"
-              >{{ t('chat.synthese.vide') }}</span>
-            </template>
+            <span v-if="c.valeur !== ''">{{ c.valeur }}</span>
+            <span
+              v-else
+              class="vide"
+            >{{ t('chat.synthese.vide') }}</span>
           </dd>
         </template>
       </dl>
@@ -175,12 +129,12 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
             v-for="d in o.defauts"
             :key="d.nom"
           >
-            <span class="lien-type">{{ libelleDefaut(d.nom) }}</span>{{ d.valeur }}
+            <span class="lien-type">{{ libelleDefaut(d.nom) }}</span>{{ valeurDefaut(d) }}
           </li>
         </ul>
       </div>
       <ul
-        v-if="o.avertissements.length > 0 && enAttente"
+        v-if="o.avertissements.length > 0 && (enAttente || proposition.collecte !== null)"
         class="avertissements"
         :aria-label="t('chat.synthese.avertissements')"
       >
@@ -218,45 +172,21 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
       v-if="enAttente"
       class="actions"
     >
-      <template v-if="!edition">
-        <button
-          type="button"
-          class="principal"
-          :disabled="occupe"
-          @click="emit('confirmer')"
-        >
-          {{ occupe ? t('chat.synthese.en_cours') : t('chat.synthese.confirmer') }}
-        </button>
-        <button
-          type="button"
-          :disabled="occupe"
-          @click="demarrerEdition"
-        >
-          {{ t('chat.synthese.modifier') }}
-        </button>
-        <button
-          type="button"
-          :disabled="occupe"
-          @click="emit('annuler')"
-        >
-          {{ t('chat.synthese.annuler') }}
-        </button>
-      </template>
-      <template v-else>
-        <button
-          type="button"
-          class="principal"
-          @click="enregistrer"
-        >
-          {{ t('chat.synthese.enregistrer') }}
-        </button>
-        <button
-          type="button"
-          @click="edition = false"
-        >
-          {{ t('chat.synthese.abandonner') }}
-        </button>
-      </template>
+      <button
+        type="button"
+        class="principal"
+        :disabled="occupe"
+        @click="emit('confirmer')"
+      >
+        {{ occupe ? t('chat.synthese.en_cours') : t(proposition.collecte === null ? 'chat.synthese.confirmer' : 'chat.synthese.confirmer_collecte') }}
+      </button>
+      <button
+        type="button"
+        :disabled="occupe"
+        @click="emit('annuler')"
+      >
+        {{ t('chat.synthese.annuler') }}
+      </button>
     </footer>
   </section>
 </template>
@@ -281,7 +211,6 @@ h4 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4r
 .champs dt { color: var(--texte-secondaire); }
 .champs dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .vide { color: var(--texte-secondaire); font-style: italic; }
-input, select, textarea { width: 100%; font: inherit; padding: 0.3rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
 .sous-titre { margin: 0 0 0.2rem; font-size: 0.75rem; font-weight: 600; color: var(--texte-secondaire); }
 .liens, .defauts, .avertissements { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.8125rem; }
 .lien-type { color: var(--texte-secondaire); margin-right: 0.4rem; }

@@ -146,3 +146,24 @@ describe('création d\'un portefeuille', () => {
     expect(((await get('/portefeuilles')).json() as { portefeuilles: unknown[] }).portefeuilles).toHaveLength(1)
   })
 })
+
+describe('modification d\'un portefeuille', () => {
+  it('l\'architecte modifie un portefeuille, relu ensuite par GET /portefeuilles ; le code reste son identité', async () => {
+    const r = await post('modifierPortefeuille', { code: 'digital', libelle: 'Digital et data', proprietaire: 'A. Martin', instance: null, plafondP1: 7 })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toEqual({ code: 'digital', libelle: 'Digital et data', proprietaire: 'A. Martin', instance: null, plafondP1: 7 })
+    expect(((await get('/portefeuilles')).json() as { portefeuilles: unknown[] }).portefeuilles).toEqual([
+      { code: 'digital', libelle: 'Digital et data', proprietaire: 'A. Martin', instance: null, plafondP1: 7, instanceLien: null },
+    ])
+  })
+
+  it('refuse un code inconnu (404), une valeur invalide, un champ en trop, et tout rôle autre que l\'architecte', async () => {
+    const r = await post('modifierPortefeuille', { code: 'inconnu', libelle: 'X' })
+    expect(r.statusCode).toBe(404)
+    expect(r.json()).toMatchObject({ erreur: { code: 'objet_introuvable' } })
+    expect((await post('modifierPortefeuille', { code: 'digital', libelle: 'X', plafondP1: -1 })).statusCode).toBe(400)
+    expect((await post('modifierPortefeuille', { code: 'digital', libelle: 'X', autre: 1 })).statusCode).toBe(400)
+    for (const qui of ['porteur', 'lecteur'] as const) expect((await post('modifierPortefeuille', { code: 'digital', libelle: 'X' }, qui)).statusCode).toBe(403)
+    expect(((await get('/portefeuilles')).json() as { portefeuilles: { libelle: string }[] }).portefeuilles[0]?.libelle).toBe('Digital')
+  })
+})

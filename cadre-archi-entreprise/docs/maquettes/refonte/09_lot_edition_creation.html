@@ -1,0 +1,147 @@
+<!doctype html><meta charset=utf-8><style>
+:root{--fond:#f4f6fa;--surface:#fff;--surface-douce:#eef1fb;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--forte:#c5ccd9;--ctrl:#7d8798;--ecart:#c93c3c;--conforme:#1f9d55;--attente:#e08a00;--violet:#7c4dce}
+*{box-sizing:border-box}body{margin:0;padding:1.5rem 2rem 2.5rem;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;width:1700px}
+h2{font-size:1.05rem;margin:0 0 .15rem}.sous{color:var(--texte2);font-size:.88rem;margin:0 0 .9rem}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start}
+.scene{background:#cfd5e2;border-radius:14px;padding:1rem 0 1rem 1.6rem;display:flex;justify-content:flex-end;overflow:hidden}
+.ombre{flex:1;opacity:.55;font-size:.8rem;color:#475069;padding:.2rem 1rem 0 0;display:grid;gap:.5rem;align-content:start}
+.ombre i{display:block;height:3.2rem;border-radius:8px;background:rgb(255 255 255/55%)}
+.tiroir{width:37rem;background:#fff;border-radius:12px 0 0 12px;box-shadow:-8px 0 24px rgb(16 24 40/18%);display:flex;flex-direction:column}
+.tiroir>header{display:flex;align-items:center;gap:.7rem;padding:1rem 1.3rem;border-bottom:1px solid var(--bordure)}
+.tiroir>header b{font-size:1.1rem}.x{margin-left:auto;color:var(--texte2);font-size:1.1rem}
+.corps{padding:1.1rem 1.3rem;display:grid;gap:1.15rem}
+.pied{display:flex;align-items:center;gap:.7rem;padding:.9rem 1.3rem;border-top:1px solid var(--bordure);background:#fafbfd;border-radius:0 0 0 12px}
+.btn{font:inherit;font-size:.9rem;font-weight:500;padding:.42rem .9rem;background:#fff;border:1px solid var(--ctrl);border-radius:10px;color:var(--texte)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}.btn.d{color:var(--ecart);border-color:#e3a9a9}
+.esp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .6rem;border-radius:99px;font-size:.78rem;font-weight:600}
+.pill.att{background:#fdf0d8;color:#8a5600}.pill.ok{background:#dcf3e5;color:#176f3d}.pill.ko{background:#fbe1e1;color:#9e2a2a}.pill.vio{background:#ece6fa;color:#5a37a8}.pill.neutre{background:#eceff4;color:var(--texte2)}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;background:#eceff4;padding:.05rem .4rem;border-radius:5px}
+label,.lab{display:grid;gap:.35rem;font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2)}
+.lab .aide{text-transform:none;letter-spacing:0;font-weight:400;font-size:.8rem}
+.champ{font:inherit;font-size:.95rem;text-transform:none;letter-spacing:0;font-weight:400;color:var(--texte);padding:.5rem .7rem;border:1px solid var(--ctrl);border-radius:10px;background:#fff;display:flex;align-items:center;gap:.5rem}
+.champ.vide{color:#8a93a3}.champ.foc{outline:3px solid #bcd0ff;border-color:var(--accent)}
+.sel:after{content:"▾";margin-left:auto;color:var(--texte2);font-size:.75rem}
+/* aperçu de la somme */
+.apercu{border:1px solid var(--bordure);border-radius:12px;padding:.8rem 1rem;background:var(--surface-douce);display:grid;gap:.55rem}
+.barre{display:flex;gap:3px;height:1.7rem}
+.barre span{border-radius:6px;display:grid;place-items:center;font-size:.72rem;font-weight:700;color:#fff;background:#aab3c5}
+.barre .moi{background:var(--accent);outline:2px solid #fff;box-shadow:0 0 0 3px var(--accent)}
+.barre .reste{background:repeating-linear-gradient(135deg,#fff 0 5px,#e3e8f7 5px 10px);color:var(--texte2);border:1.5px dashed var(--ctrl)}
+.chiffres{display:flex;gap:1.4rem;font-size:.84rem;color:var(--texte2)}.chiffres b{color:var(--texte)}
+.alerte{font-size:.84rem;color:#7a4b00;background:#fdf3e0;border:1px solid #f0d9a8;border-radius:8px;padding:.35rem .6rem}
+.info{font-size:.84rem;color:#176f3d;background:#e9f7ef;border:1px solid #bfe3cd;border-radius:8px;padding:.35rem .6rem}
+/* stepper */
+.taille{display:flex;align-items:center;gap:.7rem;text-transform:none;letter-spacing:0;font-weight:400;color:var(--texte)}
+.step{display:inline-flex;border:1px solid var(--ctrl);border-radius:10px;overflow:hidden}.step b{padding:.4rem .9rem;font-size:1.05rem;min-width:3rem;text-align:center;border-left:1px solid var(--forte);border-right:1px solid var(--forte)}.step span{padding:.4rem .8rem;font-size:1.05rem;color:var(--texte2);background:#fafbfd}
+.chip{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .7rem;border:1px solid var(--accent);color:var(--accent);border-radius:99px;font-size:.82rem;font-weight:600;background:#fff}
+.chip.n{border-color:var(--forte);color:var(--texte2)}
+/* livrables */
+.livs{display:grid;gap:.4rem}.liv{display:flex;align-items:center;gap:.5rem}.liv .poig{color:var(--forte);letter-spacing:-2px;font-size:1rem;cursor:grab}.liv .champ{flex:1;padding:.35rem .6rem;font-size:.9rem}
+.liv .moins{color:var(--texte2);width:1.7rem;height:1.7rem;display:grid;place-items:center;border-radius:6px;border:1px solid var(--bordure)}
+.sepc{font-size:.78rem;color:var(--texte2);border-top:1px dashed var(--forte);padding-top:.35rem;text-transform:none;letter-spacing:0;font-weight:400}
+.plusl{justify-self:start;font-size:.85rem;font-weight:600;color:var(--accent);padding:.15rem 0}
+/* dépendances */
+.deps{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--bordure);border-radius:12px;overflow:hidden}
+.deps>div{padding:.8rem .9rem;display:grid;gap:.5rem;align-content:start}.deps .in{background:#f3fbf6}.deps .out{background:#fdf5f5;border-left:1px solid var(--bordure)}
+.fl{display:flex;align-items:center;gap:.35rem;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.in .fl{color:var(--conforme)}.out .fl{color:var(--ecart)}
+.fl svg{width:1.05rem;height:1.05rem;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dep{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--bordure);border-radius:8px;padding:.35rem .5rem;font-size:.84rem}
+.dep .moins{margin-left:auto;color:var(--texte2)}
+.ajoutdep{grid-column:1 / -1;border-top:1px solid var(--bordure);background:#fff;padding:.8rem .9rem;display:grid;gap:.6rem}
+.ligne{display:grid;grid-template-columns:1.4fr 1fr;gap:.6rem}.ligne3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem}
+.seg{display:inline-flex;border:1px solid var(--ctrl);border-radius:10px;overflow:hidden;text-transform:none;letter-spacing:0;font-weight:400}.seg span{padding:.4rem .8rem;font-size:.88rem}.seg .on{background:var(--surface-douce);color:var(--accent);font-weight:600}
+.aucune{color:var(--texte2);font-size:.82rem}
+.apps{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.note{background:#fffbea;border:1px solid #f0e2a1;border-radius:10px;padding:.7rem 1rem;font-size:.85rem;color:#6b5a10;margin-top:1.5rem}
+.deps,.apps,.alerte,.info,.plusl,.livs,.sepc,.chip{text-transform:none;letter-spacing:0;font-weight:400}
+.fl{text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.plusl,.chip{font-weight:600}.dep .pill,.pill{font-weight:600}
+.ajoutdep label{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.ligne3{grid-template-columns:1fr 1.45fr 1fr}.seg span{padding:.4rem .6rem}
+</style>
+<h2 style="font-size:1.2rem">Onglet Lots : édition et création d'un lot</h2>
+<p class=sous>Un seul panneau latéral pour les deux gestes : le crayon d'une carte l'ouvre en modification, « + Ajouter un lot » ou la tuile « Découper un lot » l'ouvrent en création. La frise reste visible derrière (grisée).</p>
+<div class=duo>
+
+<!-- ============ MODIFICATION ============ -->
+<div><h2>A · Modifier le lot L1</h2><p class=sous>Crayon sur la carte L1</p>
+<div class=scene><div class=ombre><i></i><i></i><i style="height:9rem"></i><i></i></div>
+<aside class=tiroir>
+ <header><span class=id>INI-001-L1</span><b>Modifier le lot</b><span class="pill vio">En cours</span><span class=x>✕</span></header>
+ <div class=corps>
+  <div class=apercu>
+   <div class=barre><span class=moi style="flex:3">L1 · 3</span><span style="flex:3">L2 · 3</span><span style="flex:4">L3 · 4</span></div>
+   <div class=chiffres><span>Somme des lots <b>10 trim.</b></span><span>Initiative <b>10 trim.</b></span><span>Reste à découper <b>0</b></span></div>
+  </div>
+  <label>Titre<div class=champ>lot1</div></label>
+  <div class=lab>Taille
+   <div class=taille><span class=step><span>−</span><b>3</b><span>+</span></span>trimestres<span class="aide" style="margin-left:.4rem;color:var(--texte2)">vide : la taille de l'initiative</span></div>
+   <div class=alerte>Passer à 5 trimestres porte la somme à 12 : l'initiative passera de 10 à 12 trimestres.</div>
+  </div>
+  <div class=lab>Livrables <span class=aide>Un par ligne. Les 5 premiers s'affichent sur la carte, le reste dans « + N autres ».</span>
+   <div class=livs>
+    <div class=liv><span class=poig>⋮⋮</span><div class=champ>Parcours de commande distributeur</div><span class=moins>✕</span></div>
+    <div class=liv><span class=poig>⋮⋮</span><div class=champ>API de suivi des livraisons</div><span class=moins>✕</span></div>
+    <div class=liv><span class=poig>⋮⋮</span><div class=champ>Connecteur ERP facturation</div><span class=moins>✕</span></div>
+    <div class=liv><span class=poig>⋮⋮</span><div class=champ>Tableau de bord ADV</div><span class=moins>✕</span></div>
+    <div class=liv><span class=poig>⋮⋮</span><div class=champ>Guide d'exploitation</div><span class=moins>✕</span></div>
+    <div class=sepc>Ligne 6 et suivantes : dans la fenêtre « + 3 autres »</div>
+    <div class=liv><span class=poig>⋮⋮</span><div class=champ>Jeu de données de recette</div><span class=moins>✕</span></div>
+    <div class=liv><span class=poig>⋮⋮</span><div class=champ>Procédure de bascule</div><span class=moins>✕</span></div>
+    <div class=liv><span class=poig>⋮⋮</span><div class=champ>Plan de formation ADV</div><span class=moins>✕</span></div>
+   </div>
+   <span class=plusl>+ Ajouter un livrable</span>
+  </div>
+  <div class=lab>Dépendances
+   <div class=deps>
+    <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</div>
+     <div class=dep><span class=id>INI-006-L1</span><span class="pill neutre">Bloquante</span><span class=moins>✕</span></div>
+     <span class=plusl>+ Ajouter une dépendance</span></div>
+    <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</div>
+     <span class=aucune>Personne n'en dépend.<br>Ces liens se créent depuis le lot qui dépend de celui-ci.</span></div>
+   </div>
+  </div>
+  <div class=lab>Applications touchées
+   <div class=apps><span class=chip>APP-002 · Modifie ✕</span><span class="chip n">+ Application</span></div></div>
+ </div>
+ <div class=pied><span class="aide" style="font-size:.82rem;color:var(--texte2)">Le statut se change depuis la carte.</span><span class=esp></span><button class=btn>Annuler</button><button class="btn p">Enregistrer</button></div>
+</aside></div></div>
+
+<!-- ============ CRÉATION ============ -->
+<div><h2>B · Nouveau lot</h2><p class=sous>« + Ajouter un lot » ou la tuile « Découper un lot »</p>
+<div class=scene><div class=ombre><i></i><i></i><i style="height:9rem"></i><i></i></div>
+<aside class=tiroir>
+ <header><b>Nouveau lot</b><span class="pill neutre">À planifier</span><span class=x>✕</span></header>
+ <div class=corps>
+  <div class=apercu>
+   <div class=barre><span style="flex:3">L1 · 3</span><span style="flex:3">L2 · 3</span><span style="flex:4">L3 · 4</span><span class=moi style="flex:3">Nouveau · 3</span><span class=reste style="flex:2">reste 2</span></div>
+   <div class=chiffres><span>Somme des lots <b>13 trim.</b></span><span>Initiative <b>15 trim.</b></span><span>Reste à découper <b>2</b></span></div>
+   <div class=info>Le reste à découper est de 5 trimestres : le nouveau lot en prend 3, il en restera 2.</div>
+  </div>
+  <label>Titre<div class="champ foc">Recette utilisateurs<span style="border-left:2px solid var(--accent);height:1.1rem"></span></div></label>
+  <div class=lab>Taille
+   <div class=taille><span class=step><span>−</span><b>3</b><span>+</span></span>trimestres<span class=chip style="margin-left:.4rem">Prendre le reste (5)</span></div>
+  </div>
+  <div class=lab>Livrables <span class=aide>Un par ligne. Les 5 premiers s'affichent sur la carte.</span>
+   <div class=livs><div class=liv><span class=poig>⋮⋮</span><div class="champ vide">Un livrable…</div><span class=moins>✕</span></div></div>
+   <span class=plusl>+ Ajouter un livrable</span></div>
+  <div class=lab>Dépendances
+   <div class=deps>
+    <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</div>
+     <div class=dep><span class=id>INI-001-L3</span><span class="pill neutre">Bloquante</span><span class=moins>✕</span></div>
+     <span class=aucune style="font-size:.78rem">Le lot précédent est proposé par défaut : les lots d'une initiative se succèdent.</span></div>
+    <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</div><span class=aucune>Personne pour l'instant.</span></div>
+    <div class=ajoutdep>
+     <div class=ligne><label>Initiative<div class="champ"><span style="color:#8a93a3">Rechercher un ID ou un titre…</span></div></label><label>Lot cible<div class="champ sel">L'initiative entière</div></label></div>
+     <div class=ligne3><label>Nature<div class="champ sel">Fin → début</div></label><label>Criticité<div class=seg><span class=on>Bloquante</span><span>Souhaitable</span></div></label><label>Justification<div class="champ vide">Facultatif</div></label></div>
+     <div style="display:flex;justify-content:flex-end;gap:.5rem"><button class=btn>Annuler</button><button class="btn p">Ajouter la dépendance</button></div>
+    </div>
+   </div>
+  </div>
+  <div class=lab>Applications touchées <div class=apps><span class="chip n">+ Application</span></div></div>
+ </div>
+ <div class=pied><span class=esp></span><button class=btn>Annuler</button><button class="btn p">Créer le lot</button></div>
+</aside></div></div>
+</div>
+<div class=note>Maquette : le panneau remplace le formulaire actuel (une longue page de champs). Nouveautés : aperçu en barre de la somme des lots avec le « reste à découper », prévenance quand la taille fait grandir l'initiative, livrables saisis ligne par ligne (réordonnables), dépendances en deux colonnes comme sur les cartes (entre lots ou initiatives, plus de décision ; les liens s'ajoutent aussi d'un clic sur le « + » de la carte), premier lien du nouveau lot proposé vers le lot précédent, « Prendre le reste » pour combler le reste à découper en un geste.</div>

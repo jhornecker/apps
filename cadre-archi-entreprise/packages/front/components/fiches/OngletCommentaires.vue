@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CommentaireApi } from '~/utils/fiches/types'
 import { hauteurAuto, initiales } from '~/utils/personnes'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Fil de commentaires de la fiche. Ajouter est permis à tout rôle sauf lecteur ; le contrôle reste dans le use case.
@@ -126,14 +127,10 @@ const clavier = (e: KeyboardEvent): void => {
             {{ envoi ? t('fiche.commentaires.envoi') : t('fiche.commentaires.ajouter') }}
           </button>
         </div>
-        <p
-          v-if="erreur"
+        <MessageErreur
           id="commentaire-erreur"
-          role="alert"
-          class="erreur"
-        >
-          {{ t('fiche.commentaires.erreur') }}
-        </p>
+          :message="erreur ? t('fiche.commentaires.erreur') : ''"
+        />
       </div>
     </form>
   </div>

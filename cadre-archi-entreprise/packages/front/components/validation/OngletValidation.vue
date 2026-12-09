@@ -5,23 +5,24 @@ import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import AlertesValidation from './AlertesValidation.vue'
 import CartePorte from './CartePorte.vue'
+import MeteoGouvernance from './MeteoGouvernance.vue'
 import ParcoursValidation from './ParcoursValidation.vue'
-import { lireErreurApi } from '~/utils/actions'
 import type { ValidationApi } from '~/utils/validation'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
- * Onglet « Validation » de la fiche d'une initiative (maquette 10) : parcours, une carte par porte (attendus, score indicatif,
+ * Onglet « Gouvernance » de la fiche d'une initiative (maquette 10) : parcours, une carte par porte (attendus, score indicatif,
  * décision, avis de la design authority), alertes et complexité. Tout est calculé par le serveur ; rien ne bloque. Sans l'extension
  * Capacité, aucune notion de charge n'est affichée. Les gestes ne sont proposés que si le serveur annonce l'initiative modifiable.
  */
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
 const api = useApi()
-const session = useSession()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<ValidationApi | undefined>(undefined)
-const erreur = ref('')
+const { erreur, dire } = useEnvoi()
 const message = ref('')
 const occupe = ref(false)
 const choix = ref('')
@@ -39,7 +40,7 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
 
-const architecte = computed(() => session.aRole('architecte'))
+const gouvernance = computed(() => donnees.value?.gouvernance)
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<unknown> => {
   if (occupe.value) return undefined
@@ -51,9 +52,7 @@ const ecrire = async (commande: string, corps: Record<string, unknown>): Promise
     await charger()
     return r
   } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
+    dire(e)
     return undefined
   } finally {
     occupe.value = false
@@ -101,6 +100,10 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
     v-else
     class="validation"
   >
+    <MeteoGouvernance
+      v-if="gouvernance"
+      :synthese="gouvernance"
+    />
     <div class="entete">
       <Pill
         :libelle="t(`validation.cycle.${donnees.validation}`)"
@@ -108,7 +111,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       />
       <Pill
         v-if="donnees.complexite.valeur"
-        couleur="derogation"
+        couleur="nuance"
         :libelle="t('validation.complexite.valeur', { valeur: libelleComplexite(donnees.complexite.valeur) })"
       />
       <span
@@ -137,13 +140,9 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       </span>
     </div>
 
-    <p
-      v-if="erreur"
-      class="erreur"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <p
       v-if="message"
       class="message"
@@ -166,8 +165,8 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
         :key="p.code"
         :porte="p"
         :modifiable="donnees.modifiable"
-        :architecte="architecte"
         :occupe="occupe"
+        :valeur-declaree="p.code === 'b' ? donnees.valeurDeclaree : null"
         @planifier="planifier"
         @attendu="attendu"
         @proposer="proposer"
@@ -250,8 +249,8 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
 .colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
 .droite { display: grid; gap: 1.25rem; }
 .meta { margin: 0 0 0.5rem; color: var(--texte-secondaire); font-size: 0.875rem; }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); margin: 0; }
-.message { color: color-mix(in srgb, var(--statut-conforme) 70%, var(--texte)); margin: 0; }
+.erreur, .message { margin: 0; }
+.message { color: color-mix(in srgb, var(--statut-conforme) 70%, var(--texte)); }
 .complexite { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
 .complexite label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }

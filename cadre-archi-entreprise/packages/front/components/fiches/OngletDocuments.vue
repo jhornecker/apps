@@ -5,6 +5,7 @@ import GenererDossier from '~/components/fiches/GenererDossier.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { EXTENSIONS_ACCEPTEES, extensionDe, familleDe } from '~/utils/depot'
 import type { PieceJointeApi } from '~/utils/fiches/types'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /** Documents joints : liste, téléchargement (en pièce jointe, via le proxy du BFF) et dépôt (glisser-déposer) pour l'architecte et le porteur. */
 const props = defineProps<{ id: string; pieces: readonly PieceJointeApi[] }>()
@@ -106,13 +107,7 @@ const masquer = (cle: number): void => {
         @fichiers="deposer"
         @refus="refus = $event"
       />
-      <p
-        v-if="refus.length > 0"
-        role="alert"
-        class="erreur"
-      >
-        {{ t('depot.refuses', { noms: refus.join(', ') }) }}
-      </p>
+      <MessageErreur :message="refus.length > 0 ? t('depot.refuses', { noms: refus.join(', ') }) : ''" />
       <ul
         v-if="envois.length > 0"
         class="envois"
@@ -151,7 +146,7 @@ const masquer = (cle: number): void => {
 }
 .type--tableur { background: color-mix(in srgb, var(--statut-conforme) 16%, var(--surface)); color: color-mix(in srgb, var(--statut-conforme) 75%, var(--texte)); }
 .type--presentation { background: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
-.type--image { background: color-mix(in srgb, var(--statut-derogation) 16%, var(--surface)); color: color-mix(in srgb, var(--statut-derogation) 75%, var(--texte)); }
+.type--image { background: color-mix(in srgb, var(--statut-nuance) 16%, var(--surface)); color: color-mix(in srgb, var(--statut-nuance) 75%, var(--texte)); }
 .type--texte { background: var(--surface-douce); color: var(--texte-secondaire); }
 .texte { display: grid; min-width: 0; }
 .texte a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -162,6 +157,5 @@ const masquer = (cle: number): void => {
 .envois .nom { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .envois .etat { color: var(--texte-secondaire); }
 .envoi--erreur .etat { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
-.lien { font: inherit; background: none; border: 0; padding: 0; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
 </style>

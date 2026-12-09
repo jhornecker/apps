@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { lireErreurApi } from '~/utils/actions'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Dossier d'architecture complet d'une initiative : une photographie datée et versionnée, jointe aux documents. */
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const FORMATS = ['pptx', 'docx'] as const
 type Format = (typeof FORMATS)[number]
 const occupe = ref<Format | ''>('')
-const erreur = ref('')
+const { erreur, dire } = useEnvoi()
 const resultat = ref<{ degrade: boolean; version: number; nom: string; format: Format } | undefined>(undefined)
 
 const generer = async (format: Format): Promise<void> => {
@@ -24,9 +25,7 @@ const generer = async (format: Format): Promise<void> => {
     resultat.value = { degrade: r.degrade, version: r.version, nom: r.piece.nom, format }
     emit('change')
   } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
+    dire(e)
   } finally {
     occupe.value = ''
   }
@@ -43,19 +42,16 @@ const generer = async (format: Format): Promise<void> => {
         v-for="f in FORMATS"
         :key="f"
         type="button"
+        class="bouton"
         :disabled="occupe !== ''"
         @click="generer(f)"
       >
         {{ occupe === f ? t('action.envoi') : t(`schemas.dossier.generer_${f}`) }}
       </button>
     </div>
-    <p
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <div
       v-if="resultat"
       role="status"
@@ -72,7 +68,7 @@ const generer = async (format: Format): Promise<void> => {
 <style scoped>
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .boutons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.erreur { margin: 0.75rem 0 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0.75rem 0 0; }
 .resultat { margin-top: 0.75rem; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); }
 .resultat p { margin: 0; }
 </style>

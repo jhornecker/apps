@@ -1,7 +1,8 @@
 {
   "titre": "Jurisprudence",
-  "aide_regle": "Décisions rendues sur cette règle : les ADR qui l'appliquent ou y dérogent.",
-  "aide_adr": "Autres décisions rendues sur les règles où cette décision agit.",
+  "aide_regle": "Décisions rendues sur cette règle : les ADR qui l'appliquent ou acceptent un écart.",
+  "aide_decision": "Autres décisions rendues sur les règles où cette décision agit ou dont elle accepte un écart.",
+  "aide_adr": "Autres décisions rendues sur les règles où cette décision agit ou dont elle accepte un écart.",
   "aide_initiative": "Décisions rendues sur les règles où l'initiative est en écart, et décisions comparables.",
   "erreur_chargement": "La jurisprudence n'a pas pu être chargée.",
   "chargement": "Chargement de la jurisprudence…",
@@ -23,7 +24,7 @@
   "relation": {
     "cree": "Crée la règle",
     "modifie": "Modifie la règle",
-    "deroge": "Déroge",
+    "accepte_ecart": "Accepte un écart",
     "applique": "Applique"
   },
   "comparables_titre": "Décisions comparables",

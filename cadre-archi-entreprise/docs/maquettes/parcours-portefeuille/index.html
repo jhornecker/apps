@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parcours portefeuille</title>
+<style>
+:root{--fond:#f4f6fa;--surface:#fff;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--doux:#eef1fb;
+ --ok:#176f3d;--ok-f:#dcf3e5;--att:#8a5600;--att-f:#fdf0d8;--ko:#b42318;--ko-f:#fde4e1;--grille:#e8ebf1;
+ --p-dig:#2f5bea;--p-fin:#b9770e;--p-dat:#1f8a63;--retire:#b42318;--ajout:#176f3d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fond:#12161f;--surface:#1b212d;--texte:#e6e9f0;--texte2:#a3adbf;--accent:#7d9bff;--bordure:#2c3444;--doux:#222a3a;
+ --ok:#7ddc9f;--ok-f:#16301f;--att:#f2c26b;--att-f:#33280f;--ko:#ff9b8f;--ko-f:#3a1915;--grille:#262d3b;--p-dig:#338ced;--p-fin:#c98a1e;--p-dat:#1fa37a;--retire:#ff9b8f;--ajout:#7ddc9f}}
+:root[data-theme="dark"]{--fond:#12161f;--surface:#1b212d;--texte:#e6e9f0;--texte2:#a3adbf;--accent:#7d9bff;--bordure:#2c3444;--doux:#222a3a;
+ --ok:#7ddc9f;--ok-f:#16301f;--att:#f2c26b;--att-f:#33280f;--ko:#ff9b8f;--ko-f:#3a1915;--grille:#262d3b;--p-dig:#338ced;--p-fin:#c98a1e;--p-dat:#1fa37a;--retire:#ff9b8f;--ajout:#7ddc9f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:72rem;margin:0 auto;padding:1rem 16px 3rem;display:grid;gap:1rem;min-width:0}
+h1{font-size:1.3rem;margin:.2rem 0}h2{font-size:1rem;margin:0}h3{font-size:.92rem;margin:0}
+.m{color:var(--texte2)}.petit{font-size:.84rem}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--bordure);border-radius:9px;overflow:hidden;background:var(--surface);max-width:100%}
+.seg button{font:inherit;font-size:.88rem;border:0;background:none;color:var(--texte);padding:.45rem .85rem;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--doux);color:var(--accent);font-weight:600}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:12px;min-width:0}
+.carte>header{padding:.75rem 1.1rem;border-bottom:1px solid var(--bordure);display:flex;gap:.4rem 1rem;align-items:center;flex-wrap:wrap}
+.corps{padding:1rem 1.1rem;min-width:0}
+.k{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;background:var(--doux);padding:.05rem .4rem;border-radius:5px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .55rem;border-radius:99px;font-size:.76rem;font-weight:600;background:var(--doux);color:var(--texte2);white-space:nowrap}
+.pill.ok{background:var(--ok-f);color:var(--ok)}.pill.att{background:var(--att-f);color:var(--att)}.pill.ko{background:var(--ko-f);color:var(--ko)}
+.change{border:1px dashed #d9a441;background:#fffaf0;color:#5c4510;border-radius:10px;padding:.7rem .95rem;font-size:.86rem}
+.change ul{margin:.3rem 0 0;padding-left:1.1rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .change{background:#2a2412;color:#f2d79b;border-color:#8a6a1f}}
+:root[data-theme="dark"] .change{background:#2a2412;color:#f2d79b;border-color:#8a6a1f}
+table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:.45rem .6rem;border-bottom:1px solid var(--bordure);text-align:left}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--texte2);font-weight:700}
+.defile{overflow-x:auto;max-width:100%}
+.corps>*,.ecran>*{min-width:0}
+.ecran{display:none}.ecran.on{display:grid;gap:1rem;min-width:0}
+.barre-outils{display:flex;gap:.6rem 1rem;align-items:center;flex-wrap:wrap}
+.lecture{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;color:var(--texte2);border:1px solid var(--bordure);border-radius:99px;padding:.15rem .6rem}
+a.lien{color:var(--accent);text-decoration:none;font-size:.88rem}
+label.case{display:inline-flex;gap:.4rem;align-items:center;font-size:.88rem}
+/* Menu */
+.menus{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
+.menu{list-style:none;margin:0;padding:.4rem 0}.menu li{padding:.38rem 1.1rem;display:flex;align-items:center;gap:.5rem;font-size:.9rem}
+.menu li.titre{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);padding-top:.8rem}
+.menu li.retire{color:var(--retire);text-decoration:line-through}
+.menu li.change2{font-weight:600}
+/* Piste */
+.piste{display:grid;grid-template-columns:minmax(13rem,16rem) repeat(8,minmax(4.2rem,1fr));min-width:50rem;font-size:.84rem}
+.piste .rg{grid-column:1/-1;display:grid;grid-template-columns:subgrid;border-bottom:1px solid var(--grille)}
+.piste .rg>div,.piste>.bande{min-height:2.3rem;display:flex;align-items:center}
+.piste .tete{font-size:.72rem;font-weight:700;color:var(--texte2);text-transform:uppercase;letter-spacing:.05em;justify-content:center}
+.piste .rg.entete{border-bottom:1px solid var(--bordure)}
+.piste .tete.an{border-left:1px solid var(--bordure)}
+.piste .bande{grid-column:1/-1;background:var(--doux);font-weight:700;font-size:.8rem;padding:0 .6rem;gap:.45rem;min-height:1.9rem}
+.piste .lib{padding:0 .6rem;gap:.4rem;min-width:0}
+.piste .lib span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.piste .lib.sous{padding-left:1.6rem;color:var(--texte2)}
+.piste .bar{margin:.35rem .15rem;min-height:1.6rem;border-radius:6px;padding:0 .45rem;color:#fff;font-size:.76rem;font-weight:600;display:flex;align-items:center;gap:.3rem;white-space:nowrap;overflow:hidden}
+.piste .bar.projetee{background-image:repeating-linear-gradient(135deg,rgb(255 255 255/.32) 0 6px,transparent 6px 12px)}
+.piste .bar.lot{opacity:.85;min-height:1.3rem;font-weight:500}
+.piste .bar.suite{outline:2px dashed rgb(255 255 255/.75);outline-offset:-3px}
+.piste .bar.alerte{box-shadow:0 0 0 2px var(--ko)}
+.point{width:.7rem;height:.7rem;border-radius:99px;display:inline-block;flex:none}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.15rem;height:1.15rem;border-radius:99px;background:var(--ko);color:#fff;font-size:.7rem;font-weight:700}
+.legende{display:flex;gap:.5rem 1rem;flex-wrap:wrap;font-size:.82rem;color:var(--texte2)}
+.legende span{display:inline-flex;align-items:center;gap:.35rem}
+.ech{width:1.3rem;height:.8rem;border-radius:3px;display:inline-block}
+/* Métro */
+svg text{font-family:inherit}
+/* Capacitaire */
+.histo{display:grid;grid-template-columns:repeat(8,minmax(3.4rem,1fr));gap:.4rem;align-items:end;height:13rem;min-width:30rem;border-bottom:1px solid var(--bordure);position:relative;padding-top:.5rem}
+.col{display:flex;flex-direction:column-reverse;height:100%;justify-content:flex-start;position:relative}
+.col i{display:block;width:100%}
+.col .cap{position:absolute;left:-.2rem;right:-.2rem;border-top:2px dashed var(--texte2)}
+.col .total{position:absolute;left:0;right:0;text-align:center;font-size:.72rem;font-weight:700}
+.axe-t{display:grid;grid-template-columns:repeat(8,minmax(3.4rem,1fr));gap:.4rem;min-width:30rem;font-size:.72rem;color:var(--texte2);text-align:center;padding-top:.3rem}
+/* Lots */
+.lots{display:grid;gap:.6rem}
+.lotl{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(8rem,1fr) 5rem minmax(9rem,1fr);gap:.5rem .8rem;align-items:center;padding:.7rem .8rem;border:1px solid var(--bordure);border-radius:10px}
+.lotl.alerte{border-color:var(--ko);background:color-mix(in srgb,var(--ko-f) 55%,var(--surface))}
+.lotl .aide{grid-column:1/-1;font-size:.8rem}
+@media (max-width:44rem){.lotl{grid-template-columns:1fr 1fr}.lotl>div:first-child{grid-column:1/-1}}
+select,input[type=text]{font:inherit;font-size:.88rem;padding:.35rem .5rem;border:1px solid var(--bordure);border-radius:7px;background:var(--surface);color:var(--texte);width:100%;min-width:0}
+.ch{display:grid;gap:.2rem;min-width:0}.ch>span{font-size:.72rem;color:var(--texte2);font-weight:600}
+.onglets{display:flex;gap:.2rem;flex-wrap:wrap;border-bottom:1px solid var(--bordure);padding:0 .6rem}
+.onglets span{padding:.55rem .75rem;font-size:.88rem;color:var(--texte2)}.onglets span.on{color:var(--accent);font-weight:600;border-bottom:2px solid var(--accent)}
+.adater{display:flex;flex-wrap:wrap;gap:.5rem}
+.prio{font-weight:700;font-size:.78rem;border-radius:5px;padding:.05rem .4rem;color:#fff}
+</style></head>
+<body>
+<main>
+<div><span class="m petit">Maquette UX-E12 · données fictives · validée par le porteur le 7 décembre 2026</span>
+<h1>Parcours portefeuille simplifié</h1>
+<p class="m" style="margin:.2rem 0 0">Une seule date par initiative, des lots datés dans la fiche, une Roadmap en lecture seule. La campagne reste Arbitrer → Planifier → Clôturer.</p></div>
+
+<div class="seg" role="group" aria-label="Écrans de la maquette">
+ <button data-e="menu" aria-pressed="true">1 · Menu</button>
+ <button data-e="simple" aria-pressed="false">2 · Roadmap simple</button>
+ <button data-e="detail" aria-pressed="false">3 · Détaillée</button>
+ <button data-e="dep" aria-pressed="false">3b · Dépendances</button>
+ <button data-e="capa" aria-pressed="false">3c · Capacitaire</button>
+ <button data-e="lots" aria-pressed="false">4 · Fiche, onglet Lots</button>
+ <button data-e="sansbudget" aria-pressed="false">5 · Sans Budget</button>
+</div>
+
+<!-- 1. Menu -->
+<section class="ecran on" id="e-menu">
+<div class="menus">
+ <section class="carte"><header><h2>Avant</h2></header><ul class="menu" id="menu-avant"></ul></section>
+ <section class="carte"><header><h2>Après</h2></header><ul class="menu" id="menu-apres"></ul></section>
+</div>
+<div class="change"><b>Ce qui change.</b><ul>
+ <li>Priorisation, Planification, Scénarios et Capacité disparaissent du menu. Leurs anciennes adresses sont supprimées, sans redirection.</li>
+ <li>La priorité se règle dans l'Arbitrage (ou dans la fiche sans Budget) ; les lots se datent dans la fiche de l'initiative.</li>
+ <li>La Roadmap reste, en lecture seule.</li></ul></div>
+</section>
+
+<!-- Roadmap : en-tête commun -->
+<template id="t-entete">
+<section class="carte"><header>
+ <h2>Roadmap · exercice 2027</h2><span class="lecture">👁 Lecture seule</span>
+ <div class="seg vues" role="group" aria-label="Vue" style="margin-left:auto"></div>
+</header><div class="corps barre-outils">
+ <label class="case"><input type="checkbox"> Afficher les non retenues</label>
+ <span class="m petit">Exporter : <a class="lien" href="#">PowerPoint (vision simple)</a></span>
+ <a class="lien" href="#" style="margin-left:auto">Modifier dans la campagne →</a>
+</div></section>
+</template>
+
+<!-- 2. Simple -->
+<section class="ecran" id="e-simple">
+<div class="ent" data-vue="simple"></div>
+<section class="carte"><div class="corps" style="display:grid;gap:.7rem">
+ <div class="legende" id="leg-simple"></div>
+ <div class="defile"><div class="piste" id="piste-simple"></div></div>
+</div></section>
+<section class="carte"><header><h2>À dater</h2><span class="m petit">initiatives sans date de démarrage</span></header><div class="corps adater" id="adater"></div></section>
+<div class="change"><b>Ce qui change.</b><ul>
+ <li>Plus de choix de scénario, plus de placement, plus de cliché : la Roadmap est la photo du travail fait dans la campagne et dans les fiches.</li>
+ <li>Une barre par initiative, depuis <b>sa seule date de démarrage</b> (celle de la campagne), groupée par portefeuille ; retenues en plein, projetées en hachuré.</li>
+ <li>Un badge signale une dépendance non tenue. Les initiatives sans date sont listées « À dater ».</li>
+ <li>Export PowerPoint : vision simple seulement.</li></ul></div>
+</section>
+
+<!-- 3. Détaillée -->
+<section class="ecran" id="e-detail">
+<div class="ent" data-vue="detail"></div>
+<section class="carte"><div class="corps" style="display:grid;gap:.7rem">
+ <div class="legende"><span><i class="ech" style="background:var(--p-dig)"></i>Lot daté</span><span><i class="ech" style="background:var(--p-dig);outline:2px dashed var(--texte2);outline-offset:-3px"></i>Lot « à la suite »</span><span><i class="ech" style="background:var(--p-dig);box-shadow:0 0 0 2px var(--ko)"></i>Lot avant le démarrage</span></div>
+ <div class="defile"><div class="piste" id="piste-detail"></div></div>
+</div></section>
+<div class="change"><b>Ce qui change.</b><ul>
+ <li>Sous chaque initiative, ses lots à leur trimestre, avec l'équipe quand elle est saisie : ce que faisait la Planification, désormais lu dans la fiche.</li>
+ <li>Un lot sans trimestre se place juste après le précédent ; un lot avant le démarrage est signalé, sans blocage.</li></ul></div>
+</section>
+
+<!-- 3b. Dépendances -->
+<section class="ecran" id="e-dep">
+<div class="ent" data-vue="dep"></div>
+<section class="carte"><div class="corps" style="display:grid;gap:.7rem">
+ <div class="defile"><svg id="metro" viewBox="0 0 860 320" role="img" aria-labelledby="metro-t" style="width:100%;min-width:44rem;height:auto"><title id="metro-t">Plan de métro des dépendances entre lots, par portefeuille et par trimestre</title></svg></div>
+ <details><summary class="m petit" style="cursor:pointer">Tableau des dépendances</summary><div class="defile"><table><thead><tr><th>Lot</th><th>Dépend de</th><th>Nature</th><th>État</th></tr></thead><tbody id="t-dep"></tbody></table></div></details>
+</div></section>
+<div class="change"><b>Ce qui change.</b><ul>
+ <li>La vue métro est gardée, <b>en lecture seule</b> : elle lit les dates des initiatives et des lots, plus le scénario élu.</li>
+ <li>Une dépendance non tenue se corrige dans la fiche (dater ou décaler), jamais ici.</li></ul></div>
+</section>
+
+<!-- 3c. Capacitaire -->
+<section class="ecran" id="e-capa">
+<div class="ent" data-vue="capa"></div>
+<section class="carte"><header><h2>ETP par trimestre</h2><span class="m petit">repris de l'étape Planifier de la campagne annuelle 2027, sans recalcul</span></header>
+<div class="corps" style="display:grid;gap:.6rem">
+ <div class="legende" id="leg-capa"></div>
+ <div class="defile"><div class="histo" id="histo"></div><div class="axe-t" id="axe-capa"></div></div>
+ <p class="m petit" style="margin:0">Trait pointillé : capacité interne de l'exercice. Les arrondis sont ceux de Planifier.</p>
+</div></section>
+<section class="carte"><header><h2>Lots par équipe</h2><span class="m petit">nombre de lots en cours, sans charge</span></header>
+<div class="defile"><table><thead id="h-eq"></thead><tbody id="t-eq"></tbody></table></div></section>
+<div class="change"><b>Ce qui change.</b><ul>
+ <li>Le Capacitaire est gardé, <b>en lecture seule</b> : il montre les ETP de Planifier, sans refaire de calcul, et plus la charge des squads en jours-homme sur un scénario.</li>
+ <li>Dessous, le nombre de lots par équipe et par trimestre. Sans Budget ou sans extension Capacité, seul ce tableau s'affiche.</li></ul></div>
+</section>
+
+<!-- 4. Fiche, onglet Lots -->
+<section class="ecran" id="e-lots">
+<section class="carte">
+ <header><span class="id">INI-004</span><h2>Portail client unifié</h2><span class="pill">Digital</span><span class="pill">P2</span><span class="pill att">Projetée · campagne 2027</span></header>
+ <div class="onglets"><span>Synthèse</span><span>Qualification</span><span>Valeur</span><span class="on">Lots (3)</span><span>Planning</span><span>Budget</span><span>Gouvernance</span></div>
+ <div class="corps" style="display:grid;gap:.9rem">
+  <div class="barre-outils"><span><span class="k">Démarrage de l'initiative</span><select style="width:auto" aria-label="Démarrage de l'initiative"><option>T3 2027</option></select></span>
+   <span class="m petit" style="max-width:30rem">Même date que dans la campagne. La décaler décale aussi les lots datés.</span>
+   <button class="seg" style="margin-left:auto;padding:.45rem .85rem;font:inherit;font-size:.88rem;color:var(--accent);cursor:pointer">+ Lot</button></div>
+  <div class="lots" id="lots"></div>
+  <div><span class="k">Frise des lots</span><div class="defile"><div class="piste" id="frise" style="min-width:42rem"></div></div></div>
+ </div>
+</section>
+<div class="change"><b>Ce qui change.</b><ul>
+ <li>Chaque lot a un <b>trimestre</b> (ou « à la suite » du précédent) et une <b>équipe facultative</b> : texte court, avec en suggestion les équipes déjà saisies dans le portefeuille.</li>
+ <li>Un lot avant le démarrage de l'initiative déclenche une alerte, sans bloquer l'enregistrement.</li>
+ <li>Le placement des lots ne se fait plus dans la Planification ni dans un scénario.</li></ul></div>
+</section>
+
+<!-- 5. Sans Budget -->
+<section class="ecran" id="e-sansbudget">
+<section class="carte"><header><h2>Roadmap</h2><span class="lecture">👁 Lecture seule</span><span class="m petit">extension Budget désactivée</span>
+ <div class="seg" role="group" aria-label="Vue" style="margin-left:auto"><button aria-pressed="true">Simple</button><button aria-pressed="false">Détaillée</button><button aria-pressed="false">Dépendances</button><button aria-pressed="false">Capacitaire</button></div></header>
+<div class="corps" style="display:grid;gap:.7rem">
+ <div class="defile"><div class="piste" id="piste-prio"></div></div>
+</div></section>
+<div class="change"><b>Ce qui change.</b><ul>
+ <li>Sans Budget, les initiatives sont rangées <b>par priorité</b>, puis par démarrage. La priorité et la date se saisissent dans la fiche de l'initiative.</li>
+ <li>Aucune trace de l'extension : ni retenue, ni projetée, ni lien vers la campagne. Le Capacitaire n'y montre que les lots par équipe.</li></ul></div>
+</section>
+</main>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const TRIM=['2027-T1','2027-T2','2027-T3','2027-T4','2028-T1','2028-T2','2028-T3','2028-T4'];
+const libT=t=>'T'+t.slice(6)+' '+t.slice(0,4);
+const PTF={DIG:{l:'Digital',c:'var(--p-dig)'},FIN:{l:'Finance',c:'var(--p-fin)'},DAT:{l:'Data',c:'var(--p-dat)'}};
+const PRIO={p1:'#b42318',p2:'#2f5bea',p3:'#8a5600',p4:'#5b6475'};
+const INI=[
+ {id:'INI-006',t:'Référentiel client unique',p:'DAT',pr:'p1',dem:'2027-T1',d:4,s:'retenue',lots:[{id:'L1',t:'Modèle et MDM',dem:'2027-T1',d:2,eq:'Squad Data'},{id:'L2',t:'Diffusion aux applications',dem:null,d:2,eq:'Squad Data'}]},
+ {id:'INI-001',t:'Portail self-service distributeurs',p:'DIG',pr:'p1',dem:'2027-T2',d:3,s:'retenue',lots:[{id:'L1',t:'Commande en ligne',dem:'2027-T2',d:2,eq:'Squad Commerce'},{id:'L2',t:'Suivi et facturation',dem:null,d:1,eq:'Squad Commerce'}]},
+ {id:'INI-004',t:'Portail client unifié',p:'DIG',pr:'p2',dem:'2027-T3',d:4,s:'projetee',dep:1,lots:[{id:'L1',t:'Socle d’identité',dem:'2027-T2',d:1,eq:'Plateforme'},{id:'L2',t:'Espace client',dem:null,d:2,eq:'Squad Commerce'},{id:'L3',t:'Migration des comptes',dem:'2028-T2',d:1,eq:null}]},
+ {id:'INI-008',t:'Refonte comptabilité fournisseurs',p:'FIN',pr:'p2',dem:'2027-T4',d:3,s:'retenue',lots:[{id:'L1',t:'Rapprochement automatique',dem:'2027-T4',d:2,eq:'Finance SI'},{id:'L2',t:'Dématérialisation',dem:'2028-T2',d:1,eq:'Finance SI'}]},
+ {id:'INI-011',t:'Tableau de bord trésorerie',p:'FIN',pr:'p3',dem:'2028-T1',d:2,s:'projetee',lots:[]},
+];
+const ADATER=[{id:'INI-012',t:'Archivage légal',p:'DAT',pr:'p3',souhait:'2028-T1'},{id:'INI-014',t:'Assistant RH',p:'DIG',pr:'p4',souhait:null}];
+const idx=t=>TRIM.indexOf(t);
+// trimestre effectif des lots : daté, sinon à la suite du précédent (premier : démarrage de l'initiative)
+INI.forEach(i=>{let fin=idx(i.dem);i.lots.forEach(l=>{l.eff=l.dem?idx(l.dem):fin;l.suite=!l.dem;l.avant=l.eff<idx(i.dem);fin=l.eff+l.d;});});
+
+document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>montrer(b.dataset.e));
+function montrer(e){document.querySelectorAll('[data-e]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.e===e));document.querySelectorAll('.ecran').forEach(s=>s.classList.toggle('on',s.id==='e-'+e));}
+// en-têtes Roadmap
+const VUES=[['simple','Simple'],['detail','Détaillée'],['dep','Dépendances'],['capa','Capacitaire']];
+document.querySelectorAll('.ent').forEach(d=>{d.appendChild($('#t-entete').content.cloneNode(true));
+ $('.vues',d).innerHTML=VUES.map(([k,l])=>`<button aria-pressed="${k===d.dataset.vue}" data-v="${k}">${l}</button>`).join('');
+ $('.vues',d).querySelectorAll('button').forEach(b=>b.onclick=()=>montrer(b.dataset.v));});
+
+// 1. Menu
+const AV=[['Flash'],['Roadmap','c'],['Planification','r'],['Priorisation','r'],['Initiatives'],['Adhérences'],['Décisions'],['Instances'],['Scénarios','r'],['Applications'],['Technologies'],['Capacité','t'],['Capacité','r'],['Budget','t'],['Budget'],['Arbitrage'],['Configuration','t'],['Portefeuilles'],['Import'],['Paramétrage']];
+$('#menu-avant').innerHTML=AV.map(([l,f])=>`<li class="${f==='t'?'titre':f==='r'?'retire':''}">${l}${f==='r'?' <span class="pill ko">retirée</span>':''}</li>`).join('');
+$('#menu-apres').innerHTML=AV.filter(([,f])=>f!=='r').filter(([l,f])=>!(l==='Capacité'&&f==='t')).map(([l,f])=>`<li class="${f==='t'?'titre':f==='c'?'change2':''}">${l}${f==='c'?' <span class="pill">lecture seule</span>':''}</li>`).join('');
+
+// pistes
+function tetes(){return '<div class="rg entete"><div class="tete"></div>'+TRIM.map((t,k)=>`<div class="tete${k===4?' an':''}">${libT(t)}</div>`).join('')+'</div>';}
+const rg=s=>`<div class="rg">${s}</div>`;
+function barre(i,cls,deb,dur,txt,extra=''){return `<div class="bar ${cls}" style="grid-column:${deb+2}/span ${Math.min(dur,8-deb)};background:${PTF[i.p].c}"${extra}>${txt}</div>`;}
+function ligneIni(i){const badge=i.dep?' <span class="badge" title="Dépendance non tenue" aria-label="1 dépendance non tenue">1</span>':'';
+ return rg(`<div class="lib"><span class="id">${i.id}</span><span class="t">${i.t}</span>${badge}</div>`+barre(i,i.s==='projetee'?'projetee':'',idx(i.dem),i.d,i.s==='projetee'?'projetée':'retenue'));}
+function bande(p){return `<div class="bande"><i class="point" style="background:${PTF[p].c}"></i>${PTF[p].l}</div>`;}
+function rendrePiste(el,detail){let h=tetes();['DIG','FIN','DAT'].forEach(p=>{const l=INI.filter(i=>i.p===p);if(!l.length)return;h+=bande(p);
+ l.forEach(i=>{h+=ligneIni(i);if(detail)i.lots.forEach(lt=>{h+=rg(`<div class="lib sous"><span class="id">${i.id}-${lt.id}</span><span class="t">${lt.t}</span></div>`+barre(i,'lot'+(lt.suite?' suite':'')+(lt.avant?' alerte':''),lt.eff,lt.d,(lt.eq??'')+(lt.avant?' ⚠':''),lt.avant?' title="Avant le démarrage de l’initiative"':''));});});});
+ el.innerHTML=h;}
+rendrePiste($('#piste-simple'),false);rendrePiste($('#piste-detail'),true);
+$('#leg-simple').innerHTML=Object.values(PTF).map(p=>`<span><i class="point" style="background:${p.c}"></i>${p.l}</span>`).join('')+`<span><i class="ech" style="background:var(--texte2)"></i>Retenue</span><span><i class="ech" style="background:var(--texte2);background-image:repeating-linear-gradient(135deg,rgb(255 255 255/.45) 0 4px,transparent 4px 8px)"></i>Projetée</span><span><span class="badge">1</span>Dépendance non tenue</span>`;
+$('#adater').innerHTML=ADATER.map(a=>`<span class="pill"><span class="id">${a.id}</span>${a.t} · ${PTF[a.p].l} · ${a.souhait?'souhaitée '+libT(a.souhait):'sans date souhaitée'}</span>`).join('');
+
+// 5. Sans Budget : par priorité
+(function(){let h=tetes();['p1','p2','p3'].forEach(pr=>{const l=INI.filter(i=>i.pr===pr).sort((a,b)=>idx(a.dem)-idx(b.dem));if(!l.length)return;
+ h+=`<div class="bande"><span class="prio" style="background:${PRIO[pr]}">${pr.toUpperCase()}</span>Priorité ${pr.slice(1)}</div>`;
+ l.forEach(i=>{h+=rg(`<div class="lib"><span class="id">${i.id}</span><span class="t">${i.t}</span>${i.dep?' <span class="badge">1</span>':''}</div>`+barre(i,'',idx(i.dem),i.d,PTF[i.p].l));});});
+ h+=`<div class="bande"><span class="prio" style="background:${PRIO.p4}">P4</span>Priorité 4 · à dater : INI-014 Assistant RH</div>`;
+ $('#piste-prio').innerHTML=h;})();
+
+// 3b. Métro
+(function(){const s=$('#metro');const X=k=>150+k*88;const Y={DIG:80,FIN:170,DAT:260};let g='';
+ TRIM.forEach((t,k)=>{g+=`<line x1="${X(k)}" y1="20" x2="${X(k)}" y2="305" stroke="var(--grille)"/><text x="${X(k)}" y="16" font-size="11" text-anchor="middle" fill="var(--texte2)">${libT(t)}</text>`;});
+ Object.entries(Y).forEach(([p,y])=>{g+=`<text x="10" y="${y+4}" font-size="12" font-weight="700" fill="${PTF[p].c}">${PTF[p].l}</text><line x1="${X(0)-20}" y1="${y}" x2="${X(7)+20}" y2="${y}" stroke="${PTF[p].c}" stroke-width="6" stroke-linecap="round" opacity=".35"/>`;});
+ const st={},occ={};const OFF=[-14,14,-36,36];INI.forEach(i=>i.lots.forEach((l,n)=>{const c=i.p+l.eff;occ[c]=(occ[c]??0)+1;const off=OFF[(occ[c]-1)%4];const x=X(l.eff),y=Y[i.p]+off;st[i.id+'-'+l.id]=[x,y];
+  g+=`<circle cx="${x}" cy="${y}" r="7" fill="var(--surface)" stroke="${l.avant?'var(--ko)':PTF[i.p].c}" stroke-width="3"/><text x="${x+10}" y="${y+(off<0?-8:16)}" font-size="10" fill="var(--texte)">${i.id}-${l.id}</text>`;}));
+ const DEP=[['INI-004-L2','INI-006-L2','fin_debut',false],['INI-001-L1','INI-006-L1','fin_debut',true],['INI-008-L2','INI-008-L1','fin_debut',true]];
+ DEP.forEach(([a,b,,ok])=>{const [x1,y1]=st[b],[x2,y2]=st[a];g+=`<path d="M${x1} ${y1} C${x1+40} ${y1} ${x2-40} ${y2} ${x2} ${y2}" fill="none" stroke="${ok?'var(--texte2)':'var(--ko)'}" stroke-width="2" ${ok?'':'stroke-dasharray="5 4"'} marker-end="url(#fl)"/>`;});
+ s.innerHTML+=`<defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--texte2)"/></marker></defs>`+g;
+ $('#t-dep').innerHTML=DEP.map(([a,b,n,ok])=>`<tr><td><span class="id">${a}</span></td><td><span class="id">${b}</span></td><td>fin → début</td><td>${ok?'<span class="pill ok">tenue</span>':'<span class="pill ko">non tenue : démarre avant la fin</span>'}</td></tr>`).join('');})();
+
+// 3c. Capacitaire
+(function(){const E={DIG:[3,6,8.5,9,7,6,3,0],FIN:[0,0,0,4,5,6,3,1],DAT:[5,5,5,5,0,0,0,0]};const CAP=[14,14,14,14,16,16,16,16];const MAX=20;
+ $('#leg-capa').innerHTML=Object.entries(PTF).map(([k,p])=>`<span><i class="ech" style="background:${p.c}"></i>${p.l}</span>`).join('')+'<span><i class="ech" style="border-top:2px dashed var(--texte2);height:0"></i>Capacité</span>';
+ $('#histo').innerHTML=TRIM.map((t,k)=>{const tot=E.DIG[k]+E.FIN[k]+E.DAT[k];const seg=['DAT','FIN','DIG'].map(p=>`<i style="height:${E[p][k]/MAX*100}%;background:${PTF[p].c}"></i>`).join('');
+  return `<div class="col" aria-label="${libT(t)} : ${tot.toLocaleString('fr-FR')} ETP">${seg}<span class="cap" style="bottom:${CAP[k]/MAX*100}%"></span><span class="total" style="bottom:calc(${tot/MAX*100}% + .1rem)">${tot.toLocaleString('fr-FR')}</span></div>`;}).join('');
+ $('#axe-capa').innerHTML=TRIM.map(libT).map(x=>`<span>${x}</span>`).join('');
+ const eqs={};INI.forEach(i=>i.lots.forEach(l=>{const e=l.eq??'Sans équipe';eqs[e]??=Array(8).fill(0);for(let k=l.eff;k<Math.min(8,l.eff+l.d);k++)eqs[e][k]++;}));
+ $('#h-eq').innerHTML='<tr><th>Équipe</th>'+TRIM.map(t=>`<th class="n">${libT(t)}</th>`).join('')+'</tr>';
+ $('#t-eq').innerHTML=Object.entries(eqs).sort(([a],[b])=>a==='Sans équipe'?1:b==='Sans équipe'?-1:a.localeCompare(b)).map(([e,v])=>`<tr><td>${e==='Sans équipe'?'<span class="m">'+e+'</span>':e}</td>${v.map(n=>`<td class="n">${n||'<span class="m">·</span>'}</td>`).join('')}</tr>`).join('');})();
+
+// 4. Onglet Lots
+(function(){const i=INI.find(x=>x.id==='INI-004');const opts=sel=>['<option'+(sel==null?' selected':'')+'>À la suite du précédent</option>'].concat(TRIM.map(t=>`<option${sel===t?' selected':''}>${libT(t)}</option>`)).join('');
+ $('#lots').innerHTML=`<datalist id="equipes"><option value="Plateforme"><option value="Squad Commerce"><option value="Squad Data"></datalist>`+i.lots.map((l,n)=>`<div class="lotl${l.avant?' alerte':''}">
+  <div><span class="id">${i.id}-${l.id}</span> <b>${l.t}</b> <span class="pill">${n===2?'à planifier':'planifié'}</span>${l.avant?' <span class="pill ko">Avant le démarrage de l’initiative</span>':''}</div>
+  <label class="ch"><span>Trimestre</span><select>${opts(l.dem)}</select></label>
+  <label class="ch"><span>Durée</span><select><option>${l.d} trim.</option></select></label>
+  <label class="ch"><span>Équipe (facultative)</span><input type="text" list="equipes" value="${l.eq??''}" placeholder="ex. Squad Commerce" maxlength="60"></label>
+  ${l.suite?`<span class="aide m">À la suite de ${i.id}-${i.lots[n-1].id} : ${libT(TRIM[l.eff])}.</span>`:''}
+  ${l.avant?`<span class="aide" style="color:var(--ko)">Ce lot démarre (${libT(TRIM[l.eff])}) avant l’initiative (${libT(i.dem)}). Vous pouvez enregistrer : l’alerte reste visible dans la fiche et sur la Roadmap.</span>`:''}
+ </div>`).join('');
+ let h=tetes();i.lots.forEach(l=>{h+=rg(`<div class="lib"><span class="id">${l.id}</span><span class="t">${l.t}</span></div>`+barre(i,'lot'+(l.suite?' suite':'')+(l.avant?' alerte':''),l.eff,l.d,l.eq??''));});
+ $('#frise').innerHTML=h;})();
+</script>
+</body></html>

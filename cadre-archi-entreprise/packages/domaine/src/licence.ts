@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { err, ok, type Result } from './result.ts'
-import { DateIso } from './temps.ts'
+import { ajouterJours, DateIso } from './temps.ts'
 
 /**
  * Comptage des contributeurs actifs pour la licence (L6-E01-F01, RG-TRV-01).
@@ -24,11 +24,7 @@ export const AUTEURS_TECHNIQUES: readonly string[] = ['migration']
 // Dates (jours ISO, calendrier UTC)
 // ---------------------------------------------------------------------------------------------------------------------
 
-const enMs = (jour: string): number => Date.UTC(Number(jour.slice(0, 4)), Number(jour.slice(5, 7)) - 1, Number(jour.slice(8, 10)))
 const depuisMs = (ms: number): DateIso => new Date(ms).toISOString().slice(0, 10)
-const JOUR_MS = 86_400_000
-
-export const ajouterJours = (jour: DateIso, n: number): DateIso => depuisMs(enMs(jour) + n * JOUR_MS)
 
 /** Premier jour de la fenêtre de 90 jours qui se termine au `jour` (inclus) : `jour - 89`. */
 export const debutFenetre = (jour: DateIso): DateIso => ajouterJours(jour, -(FENETRE_CONTRIBUTEUR_JOURS - 1))

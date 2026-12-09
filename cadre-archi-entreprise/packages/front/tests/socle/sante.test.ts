@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { datetimeFormats, numberFormats } from '~/i18n/options'
 import { messages } from '~/i18n/messages'
 import { rubriquesVisibles } from '~/utils/menu'
-import { couleurGravite, couleurSante, decomposerDuree, part, type VueSanteApi } from '~/utils/sante'
+import { couleurSante, decomposerDuree, part, type VueSanteApi } from '~/utils/sante'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const fr = messages['fr'] as Record<string, Record<string, unknown>>
 
@@ -20,7 +21,7 @@ describe('utilitaires de santé', () => {
     expect(couleurSante('ok')).toBe('conforme')
     expect(couleurSante('degrade')).toBe('attente')
     expect(couleurSante('critique')).toBe('ecart')
-    expect(couleurGravite('information')).toBe('brouillon')
+    expect(couleurNiveauAlerte('information')).toBe('brouillon')
   })
 })
 

@@ -22,8 +22,8 @@ const texte = (a: AlerteValidationApi, partie: 'titre' | 'detail'): string => {
   }
   return t(k, { cible: a.cible ?? '' })
 }
-/** L'arbitrage se propose sur une alerte de dépendance non classée dont la cible est une initiative ou un lot (pas une décision). */
-const arbitrable = (a: AlerteValidationApi): boolean => props.initiative !== undefined && a.cible !== undefined && a.classeePar === undefined && /^INI-\d+/.test(a.cible) && idFicheDe(a.cible) !== props.initiative && te(`dependances.alerte_validation.${a.code}.titre`)
+/** L'arbitrage se propose sur une alerte de dépendance dont la cible est une initiative ou un lot (pas une décision). */
+const arbitrable = (a: AlerteValidationApi): boolean => props.initiative !== undefined && a.cible !== undefined && /^INI-\d+/.test(a.cible) && idFicheDe(a.cible) !== props.initiative && te(`dependances.alerte_validation.${a.code}.titre`)
 </script>
 
 <template>
@@ -47,7 +47,6 @@ const arbitrable = (a: AlerteValidationApi): boolean => props.initiative !== und
         <strong>{{ texte(a, 'titre') }}</strong>
         <span class="niveau">{{ t(`validation.alerte.niveau.${a.niveau}`) }}</span>
         <span>{{ texte(a, 'detail') }}</span>
-        <span v-if="a.classeePar">{{ t('dependances.classee_par', { decision: a.classeePar }) }}</span>
         <BoutonProposerArbitrage
           v-if="initiative !== undefined && a.cible !== undefined && arbitrable(a)"
           nature="dependance_non_tenue"

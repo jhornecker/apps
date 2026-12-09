@@ -34,5 +34,5 @@ p { margin: 0; }
 .c-conforme { color: color-mix(in srgb, var(--statut-conforme) 75%, var(--texte)); }
 .c-attente { color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); }
 .c-ecart { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
-.c-derogation { color: color-mix(in srgb, var(--statut-derogation) 75%, var(--texte)); }
+.c-nuance { color: color-mix(in srgb, var(--statut-nuance) 75%, var(--texte)); }
 </style>

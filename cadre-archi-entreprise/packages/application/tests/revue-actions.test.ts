@@ -32,7 +32,7 @@ describe('GererActionRevue', () => {
 })
 
 describe('ChercherReferences › pour l\'ordre du jour', () => {
-  it('ne propose que les ADR décidables (proposés, ou acceptés par dérogation) et les initiatives non closes', async () => {
+  it('ne propose que les ADR décidables (proposés, ou acceptés avec un écart à revoir) et les initiatives non closes', async () => {
     const m = monde()
     await m.poser(
       objets.adr({ id: 'ADR-001', statut: 'acceptee' }), objets.adr({ id: 'ADR-002', statut: 'soumise' }), objets.adr({ id: 'ADR-003', statut: 'brouillon' }),

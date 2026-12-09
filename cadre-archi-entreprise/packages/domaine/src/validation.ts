@@ -5,6 +5,7 @@ import { DateIso, compareDatesIso } from './temps.ts'
 import { AvisArchitecture, CODES_PORTE, IssuePorte, type CodePorte, type ParametragePorte, type ParametrageValidation } from './parametrage-validation.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
+import { niveauValeur, type Wsjf } from './priorisation.ts'
 
 /**
  * Cycle de validation de l'initiative (spec-roadmap › Validation des initiatives : portes A et B), distinct de son état d'exécution
@@ -15,7 +16,10 @@ export const VALIDATIONS = ['idee', 'avant_projet', 'en_realisation', 'livree', 
 export const ValidationInitiative = z.enum(VALIDATIONS)
 export type ValidationInitiative = z.infer<typeof ValidationInitiative>
 
-/** État d'un attendu d'une porte : fourni (compte dans le score), partiel, non démarré. Jamais bloquant (RG-GAT-04). */
+/**
+ * État d'un attendu d'une porte : fourni (compte dans le score), partiel, non démarré. Jamais bloquant (RG-GAT-04), à une exception près :
+ * la porte B ne se franchit pas sans valeur déclarée (`refusFranchissement`, UX-E08-F02 RG-VPB-06, décision du porteur du 7 décembre 2026).
+ */
 export const StatutAttendu = z.enum(['fourni', 'partiel', 'non_demarre'])
 export type StatutAttendu = z.infer<typeof StatutAttendu>
 
@@ -149,7 +153,7 @@ export type ScoreAttendus = { readonly fournis: number; readonly total: number; 
 
 /**
  * Score de complétude d'une porte : attendus fournis sur attendus du paramétrage, en pourcentage entier (`4 / 7 · 57 %`). Indicatif :
- * la décision reste celle de l'instance (RG-GAT-04), rien ne bloque.
+ * la décision reste celle de l'instance (RG-GAT-04), rien ne bloque (seule exception : `refusFranchissement`, RG-VPB-06).
  */
 export const scoreAttendus = (attendus: readonly string[], saisis: readonly AttenduPorte[], derives: Readonly<Record<string, StatutAttendu>> = {}): ScoreAttendus => {
   const statut = (code: string): StatutAttendu => derives[code] ?? saisis.find((a) => a.code === code)?.statut ?? 'non_demarre'
@@ -167,11 +171,40 @@ const statutDonnee = (fournie: boolean, partielle: boolean): StatutAttendu => {
   return partielle ? 'partiel' : 'non_demarre'
 }
 
+/**
+ * Valeur déclarée (UX-E08-F02, RG-VPB-02, révisée le 7 décembre 2026) : fournie dès que les quatre axes sont notés (la valeur attendue
+ * décrite est conseillée, sans effet sur le statut) ; partielle dès une note ; non démarrée sinon.
+ */
+export const statutValeurDeclaree = (initiative: { readonly wsjf: Wsjf | null }): StatutAttendu => {
+  const { comptees, total } = niveauValeur(initiative.wsjf)
+  return statutDonnee(comptees === total, comptees > 0)
+}
+
+/** Raison pour laquelle une issue de porte ne peut pas être retenue (UX-E08-F02, RG-VPB-06). */
+export const REFUS_FRANCHISSEMENT = ['valeur_non_declaree'] as const
+export type RefusFranchissement = (typeof REFUS_FRANCHISSEMENT)[number]
+
+/**
+ * « On n'engage pas sans valeur » (UX-E08-F02, RG-VPB-06, décision du porteur du 7 décembre 2026) : la porte B ne se **franchit** pas (go,
+ * go avec réserves) tant que la valeur n'est pas déclarée (quatre notes). Exception explicite à RG-GAT-04, limitée à l'issue franchie de la
+ * porte B : les autres issues et la porte A restent libres. Règle métier, indépendante du paramétrage des attendus. `null` : permis.
+ */
+export const refusFranchissement = (initiative: { readonly wsjf: Wsjf | null }, porte: CodePorte, issue: IssuePorte): RefusFranchissement | null =>
+  porte === 'b' && porteFranchie({ issue }) && statutValeurDeclaree(initiative) !== 'fourni' ? 'valeur_non_declaree' : null
+
+/**
+ * Accepter une décision de porte (RG-VPB-06), annoncé à l'écran de décision : refusé quand l'issue du lien `franchit` fait franchir la porte B
+ * à une initiative sans valeur déclarée. Issue non fixée dans le lien : rien à annoncer (l'acceptation la demande, puis la contrôle).
+ */
+export const refusAcceptationPorte = (lien: { readonly porte: CodePorte; readonly issue: IssuePorte | null }, initiative: { readonly wsjf: Wsjf | null }): RefusFranchissement | null =>
+  lien.issue === null ? null : refusFranchissement(initiative, lien.porte, lien.issue)
+
 /** Attendus qui se déduisent des données de l'initiative (calculés par du code, non déclarables à la main). */
 export const attendusDerives = (
-  initiative: { readonly valeur: { readonly valeurAttendue: string | null; readonly cout: unknown }; readonly complexite: string | null; readonly complexiteProposee: string | null; readonly portefeuille: string | null; readonly origine: string | null; readonly lots: readonly unknown[] },
+  initiative: { readonly valeur: { readonly valeurAttendue: string | null; readonly cout: unknown }; readonly wsjf: Wsjf | null; readonly complexite: string | null; readonly complexiteProposee: string | null; readonly portefeuille: string | null; readonly origine: string | null; readonly lots: readonly unknown[] },
 ): Readonly<Record<string, StatutAttendu>> => ({
   valeur: statutDonnee(initiative.valeur.valeurAttendue !== null, initiative.valeur.cout !== null),
+  valeur_declaree: statutValeurDeclaree(initiative),
   complexite: statutDonnee(initiative.complexite !== null, initiative.complexiteProposee !== null),
   portefeuille_origine: statutDonnee(initiative.portefeuille !== null && initiative.origine !== null, initiative.portefeuille !== null || initiative.origine !== null),
   lots: initiative.lots.length > 0 ? 'fourni' : 'non_demarre',
@@ -210,6 +243,7 @@ type InitiativeAlertable = SurValidation & {
   readonly complexite: string | null
   readonly complexiteProposee: string | null
   readonly valeur: { readonly valeurAttendue: string | null; readonly cout: unknown }
+  readonly wsjf: Wsjf | null
   readonly portefeuille: string | null
   readonly origine: string | null
   readonly lots: readonly { readonly id: string; readonly statut: string }[]
@@ -218,7 +252,7 @@ type InitiativeAlertable = SurValidation & {
 export type ContexteAlertesValidation = {
   readonly aujourdhui: DateIso
   readonly parametrage: ParametrageValidation
-  /** Trimestre de début des lots dans le scénario élu (`AAAA-Tn`), par lot (ou initiative pour le lot implicite) ; absent : non évalué. */
+  /** Trimestre de début des lots d'après les dates de l'initiative et de ses lots (`AAAA-Tn`), par lot (ou initiative pour le lot implicite) ; absent : non évalué. */
   readonly debutsLots?: Readonly<Record<string, string>>
 }
 
@@ -298,14 +332,3 @@ export const maturiteChiffrage = (initiative: Pick<SurValidation, 'portes'>): Ma
   if (porteFranchie(initiative.portes.a)) return 'macro'
   return 'indicative'
 }
-
-/** Marqueur de porte pour la roadmap : losange plein si franchie, vide si prévue (consommé par L4-E09-F01). */
-export type LosangePorte = { readonly porte: CodePorte; readonly etat: 'franchie' | 'prevue'; readonly date: DateIso }
-
-export const losangesDePorte = (initiative: Pick<SurValidation, 'portes'>): readonly LosangePorte[] =>
-  CODES_PORTE.flatMap((code): LosangePorte[] => {
-    const p = initiative.portes[code]
-    if (porteFranchie(p) && p.franchieLe !== null) return [{ porte: code, etat: 'franchie', date: p.franchieLe }]
-    if (p.issue === null && p.prevue !== null) return [{ porte: code, etat: 'prevue', date: p.prevue }]
-    return []
-  })

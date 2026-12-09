@@ -17,7 +17,7 @@ export type CriticiteDependance = z.infer<typeof CriticiteDependance>
 export const CibleDependance = z.union([LotIniId, IniId, DecisionId])
 export type CibleDependance = z.infer<typeof CibleDependance>
 
-/** Source d'une dépendance ou d'une dérogation : un lot, ou une initiative (son lot implicite, ou l'initiative agrégée). */
+/** Source d'une dépendance : un lot, ou une initiative (son lot implicite, ou l'initiative agrégée). */
 export const SourceDependance = z.union([LotIniId, IniId])
 export type SourceDependance = z.infer<typeof SourceDependance>
 
@@ -28,6 +28,8 @@ export const attributsDependance = {
   justification: z.string().trim().min(1).max(1000).nullable().default(null),
   /** Nom du livrable attendu de la cible : requis pour la nature `livrable`. */
   livrableAttendu: z.string().trim().min(1).max(500).nullable().default(null),
+  /** Proposée (par l'assistant) et pas encore confirmée par un humain : se confirme en redéclarant la dépendance. */
+  aConfirmer: z.boolean().default(false),
 }
 
 export const DependanceDeclaree = z.strictObject({ type: z.literal('depend_de'), cible: CibleDependance, ...attributsDependance })

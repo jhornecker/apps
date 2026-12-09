@@ -2,12 +2,14 @@ import type { DecisionId, IniId, InstanceId, ObjetId } from '@cadre/domaine'
 import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
-  AssistantFactice, deciderAdr, demanderAvisArchitecture, IdentiteMemoire, JournalIaMemoire, lireAlertesDecision, lireLotsInitiative, lireValidation, marquerInitiativeLivree, planifierPorte,
+  AssistantFactice, deciderAdr, lireGestesDecision, demanderAvisArchitecture, IdentiteMemoire, JournalIaMemoire, lireAlertesDecision, lireLotsInitiative, lireValidation, marquerInitiativeLivree, planifierPorte,
   proposerComplexite, proposerPorte, renseignerAttendu, soumettreDecision, validerComplexite, type LecteurParametragePortefeuilles,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 const INI = 'INI-001' as IniId
+/** Valeur déclarée (quatre notes) : la porte B peut être franchie (UX-E08-F02, RG-VPB-06). */
+const NOTEE = { wsjf: { valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5, taille: null } }
 const decideur = (m: Monde) => ({ ...m.deps, identite: IdentiteMemoire.avecRoles('d.dsi', 'decideur') })
 const lire = async (m: Monde, id: string) => {
   const r = await m.depot.lire(id as ObjetId)
@@ -26,11 +28,11 @@ const trancher = async (m: Monde, porte: 'a' | 'b', issue: 'go' | 'go_reserves' 
 
 describe('proposerPorte (F01) : décision de type porte en brouillon, rien n\'avance', () => {
   it('crée un brouillon relié à l\'initiative (porte, issue proposée), instance du paramétrage, corps de faits ; le cycle ne bouge pas', async () => {
-    const m = monde(); await m.poser(objets.initiative({ portefeuille: 'digital', titre: 'Portail' }))
+    const m = monde(); await m.poser(objets.initiative({ portefeuille: 'digital', titre: 'Portail', ...NOTEE }))
     const r = await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'go_reserves' })
     expect(r).toMatchObject({ ok: true, valeur: { id: 'DEC-001', typeDecision: 'porte', statut: 'brouillon', typeInstance: 'comite_dsi', portefeuille: 'digital', liens: [{ type: 'franchit', cible: INI, porte: 'b', issue: 'go_reserves' }] } })
     expect(r.ok && r.valeur.corps).toContain('Issue proposée : go_reserves')
-    expect(r.ok && r.valeur.corps).toContain('Attendus fournis : 0 / 6')
+    expect(r.ok && r.valeur.corps).toContain('Attendus fournis : 1 / 7')
     expect((await lire(m, INI)).validation).toBe('idee')
   })
   it('porte A : instance par défaut le comité du portefeuille ; instance paramétrable', async () => {
@@ -66,7 +68,7 @@ describe('deciderAdr : l\'acceptation d\'une porte fait avancer le cycle (RG-GAT
     expect(await lire(m, INI)).toMatchObject({ validation: 'avant_projet', portes: { a: { decision: 'DEC-001', issue: 'go', franchieLe: '2026-11-29' } } })
   })
   it('porte B go avec réserves : avant-projet → réalisation ; l\'issue choisie à la décision l\'emporte sur la proposition, et est tracée dans le lien', async () => {
-    const m = monde(); await m.poser(objets.initiative({ validation: 'avant_projet' }))
+    const m = monde(); await m.poser(objets.initiative({ validation: 'avant_projet', ...NOTEE }))
     const r = await trancher(m, 'b', 'go', { issuePorte: 'go_reserves' })
     expect(r.ok && r.valeur.liens.find((l) => l.type === 'franchit')).toMatchObject({ issue: 'go_reserves' })
     expect(await lire(m, INI)).toMatchObject({ validation: 'en_realisation', portes: { b: { issue: 'go_reserves' } } })
@@ -81,7 +83,7 @@ describe('deciderAdr : l\'acceptation d\'une porte fait avancer le cycle (RG-GAT
     expect((await lire(m, INI)).validation).toBe('abandonnee')
   })
   it('ordre non respecté : la porte B sur une idée est acceptée (jamais refusée), l\'alerte le dit', async () => {
-    const m = monde(); await m.poser(objets.initiative())
+    const m = monde(); await m.poser(objets.initiative(NOTEE))
     expect((await trancher(m, 'b', 'go')).ok).toBe(true)
     const v = await lireValidation(m.deps)({ id: INI })
     expect(v.ok && v.valeur.validation).toBe('en_realisation')
@@ -114,6 +116,102 @@ describe('deciderAdr : l\'acceptation d\'une porte fait avancer le cycle (RG-GAT
     await trancher(m, 'a', 'go')
     const r = await lireAlertesDecision(m.deps)({ id: 'DEC-001' as DecisionId })
     expect(r.ok && r.valeur.alertes).not.toContain('porte_sans_effet')
+  })
+})
+
+describe('on n\'engage pas sans valeur : porte B franchie seulement avec la valeur déclarée (UX-E08-F02, RG-VPB-06)', () => {
+  it('proposerPorte refuse go et go avec réserves de la porte B sans les quatre notes ; ajourné, no-go, issue à fixer et porte A restent libres', async () => {
+    const m = monde(); await m.poser(objets.initiative({ wsjf: { ...NOTEE.wsjf, effetLevier: null }, valeur: { valeurAttendue: 'Gain' } }))
+    expect(await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'go' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'issue', detail: 'valeur_non_declaree' } })
+    expect(await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'go_reserves' })).toMatchObject({ ok: false, erreur: { detail: 'valeur_non_declaree' } })
+    expect(await m.depot.lister('decision')).toHaveLength(0)
+    expect((await proposerPorte(m.deps)({ id: INI, porte: 'a', issue: 'go' })).ok).toBe(true)
+    expect((await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'ajourne' })).ok).toBe(true)
+    const n = monde(); await n.poser(objets.initiative())
+    expect((await proposerPorte(n.deps)({ id: INI, porte: 'b', issue: 'no_go' })).ok).toBe(true)
+    const o = monde(); await o.poser(objets.initiative())
+    expect((await proposerPorte(o.deps)({ id: INI, porte: 'b' })).ok).toBe(true)
+  })
+  it('la règle s\'applique même quand le paramétrage de la porte B ne liste pas l\'attendu « valeur déclarée »', async () => {
+    const m = monde(); await m.poser(objets.initiative())
+    const deps = { ...m.deps, portefeuilles: parametrage({ portes: { B: { attendus: ['hld'] } } }) }
+    expect(await proposerPorte(deps)({ id: INI, porte: 'b', issue: 'go' })).toMatchObject({ ok: false, erreur: { detail: 'valeur_non_declaree' } })
+  })
+  it('deciderAdr : une porte B « franchie » sans valeur au moment de la validation est refusée, la décision reste non validée, rien n\'est écrit', async () => {
+    const m = monde(); await m.poser(objets.initiative({ validation: 'avant_projet' }))
+    const p = await proposerPorte(m.deps)({ id: INI, porte: 'b' })
+    if (!p.ok) throw new Error(JSON.stringify(p.erreur))
+    await soumettreDecision(m.deps)({ id: p.valeur.id })
+    const r = await deciderAdr(decideur(m))({ id: p.valeur.id, issue: 'accepte', motif: 'Go', issuePorte: 'go' })
+    expect(r).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'issuePorte', detail: 'valeur_non_declaree' } })
+    expect((await lire(m, p.valeur.id)).statut).toBe('soumise')
+    expect(await lire(m, INI)).toMatchObject({ validation: 'avant_projet', portes: { b: { issue: null, decision: null } } })
+    // Ajournée : libre.
+    expect((await deciderAdr(decideur(m))({ id: p.valeur.id, issue: 'accepte', motif: 'Ajourné', issuePorte: 'ajourne' })).ok).toBe(true)
+    expect((await lire(m, INI)).validation).toBe('ajournee')
+  })
+  it('deciderAdr relit la valeur : une note effacée entre la proposition et la validation bloque le franchissement', async () => {
+    const m = monde(); await m.poser(objets.initiative({ validation: 'avant_projet', ...NOTEE }))
+    const p = await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'go' })
+    if (!p.ok) throw new Error(JSON.stringify(p.erreur))
+    await soumettreDecision(m.deps)({ id: p.valeur.id })
+    await m.poser(objets.initiative({ validation: 'avant_projet', wsjf: { ...NOTEE.wsjf, urgence: null } }))
+    expect(await deciderAdr(decideur(m))({ id: p.valeur.id, issue: 'accepte', motif: 'Go' })).toMatchObject({ ok: false, erreur: { detail: 'valeur_non_declaree' } })
+    expect((await lire(m, p.valeur.id)).statut).toBe('soumise')
+  })
+  it('lireValidation annonce les issues : go de la porte B désactivé avec sa raison, les autres permises ; un lecteur n\'a pas le geste (rôle)', async () => {
+    const m = monde(); await m.poser(objets.initiative())
+    const r = await lireValidation(m.deps)({ id: INI })
+    const b = r.ok ? r.valeur.portes.find((p) => p.code === 'b') : undefined
+    expect(b?.proposer).toEqual({ permis: true, raison: null })
+    expect(b?.issuesProposables).toEqual([
+      { issue: 'go', geste: { permis: false, raison: 'valeur_non_declaree' } },
+      { issue: 'go_reserves', geste: { permis: false, raison: 'valeur_non_declaree' } },
+      { issue: 'ajourne', geste: { permis: true, raison: null } },
+      { issue: 'no_go', geste: { permis: true, raison: null } },
+    ])
+    expect(r.ok && r.valeur.portes.find((p) => p.code === 'a')?.issuesProposables.every((i) => i.geste.permis)).toBe(true)
+    const n = monde(); await n.poser(objets.initiative(NOTEE))
+    const notee = await lireValidation(n.deps)({ id: INI })
+    expect(notee.ok && notee.valeur.portes.find((p) => p.code === 'b')?.issuesProposables.every((i) => i.geste.permis)).toBe(true)
+    const l = monde(['lecteur']); await l.poser(objets.initiative(NOTEE))
+    const lu = await lireValidation(l.deps)({ id: INI })
+    expect(lu.ok && lu.valeur.portes[1]?.proposer).toEqual({ permis: false, raison: 'role' })
+    expect(lu.ok && lu.valeur.portes[1]?.issuesProposables[0]?.geste).toEqual({ permis: false, raison: 'role' })
+  })
+  it('lireValidation : sans le rôle, la raison role passe avant valeur_non_declaree', async () => {
+    const l = monde(['lecteur']); await l.poser(objets.initiative())
+    const r = await lireValidation(l.deps)({ id: INI })
+    const b = r.ok ? r.valeur.portes.find((p) => p.code === 'b') : undefined
+    expect(b?.issuesProposables.find((i) => i.issue === 'go')?.geste).toEqual({ permis: false, raison: 'role' })
+    expect(b?.issuesProposables.every((i) => i.geste.raison === 'role')).toBe(true)
+  })
+})
+
+describe('lireGestesDecision : l\'écran de décision annonce l\'acceptation refusée (UX-E08-F02, RG-VPB-06)', () => {
+  const gestes = async (m: Monde, id: string, roles: readonly string[] = ['decideur']) => {
+    const r = await lireGestesDecision({ ...m.deps, identite: IdentiteMemoire.avecRoles('d.dsi', ...(roles as ['decideur'])) })({ id: id as ObjetId })
+    if (!r.ok) throw new Error(JSON.stringify(r.erreur))
+    return Object.fromEntries(r.valeur.issues.map((i) => [i.issue, i.geste]))
+  }
+  it('porte B proposée en go, valeur effacée depuis : accepter refusé (valeur_non_declaree), les autres issues permises ; valeur déclarée : tout permis', async () => {
+    const m = monde(); await m.poser(objets.initiative({ validation: 'avant_projet', ...NOTEE }))
+    const p = await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'go' })
+    if (!p.ok) throw new Error(JSON.stringify(p.erreur))
+    expect(Object.values(await gestes(m, p.valeur.id)).every((g) => g.permis)).toBe(true)
+    await m.poser(objets.initiative({ validation: 'avant_projet', wsjf: { ...NOTEE.wsjf, urgence: null } }))
+    expect(await gestes(m, p.valeur.id)).toEqual({
+      accepte: { permis: false, raison: 'valeur_non_declaree' }, refuse: { permis: true, raison: null }, reporte: { permis: true, raison: null }, complement_demande: { permis: true, raison: null },
+    })
+  })
+  it('porte B ajournée, porte A, issue non fixée et autre décision : rien à annoncer ; hors rôle : refusé (rôle) ; introuvable', async () => {
+    const m = monde(); await m.poser(objets.initiative(), objets.adr())
+    const ajourne = await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'ajourne' })
+    const a = await proposerPorte(m.deps)({ id: INI, porte: 'a', issue: 'go' })
+    for (const d of [ajourne, a]) expect(d.ok && (await gestes(m, d.valeur.id)).accepte).toEqual({ permis: true, raison: null })
+    expect((await gestes(m, 'ADR-001')).accepte).toEqual({ permis: true, raison: null })
+    expect((await gestes(m, 'ADR-001', ['lecteur'])).accepte).toEqual({ permis: false, raison: 'role' })
+    expect(await lireGestesDecision(decideur(m))({ id: 'DEC-099' as ObjetId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 })
 
@@ -286,10 +384,13 @@ describe('lireValidation (F02) : parcours, cartes de porte, score, alertes', () 
     expect(a?.score).toEqual({ fournis: 3, total: 5, pourcent: 60 })
     expect(a?.attendus.find((x) => x.code === 'valeur')).toMatchObject({ statut: 'fourni', calcule: true })
     expect(b).toMatchObject({ code: 'b', etat: 'prevue', prevue: '2027-06-10', instance: 'comite_dsi', avis: { requis: true, decision: null, demande: null, prochaineSeance: null } })
-    expect(b?.score).toEqual({ fournis: 1, total: 6, pourcent: 17 })
+    expect(b?.score).toEqual({ fournis: 1, total: 7, pourcent: 14 })
     expect(b?.attendus.find((x) => x.code === 'hld')).toEqual({ code: 'hld', statut: 'partiel', calcule: false, note: 'v0.6' })
     expect(v.alertes).toEqual([{ code: 'porte_b_sans_avis', niveau: 'rouge' }])
     expect(v.modifiable).toBe(true)
+    // Météo calculée par le serveur à la date de l'horloge (alerte rouge, échéance de la porte B lointaine).
+    expect(v.gouvernance).toMatchObject({ etape: 'avant_projet', meteo: 'orage', raison: 'alerte_rouge', prochaine: { porte: 'b', date: '2027-06-10', pourcent: 14 } })
+    expect(v.gouvernance.prochaine?.jours).toBe(Math.round((Date.parse('2027-06-10T00:00:00Z') - Date.parse(`${m.horloge.aujourdhui()}T00:00:00Z`)) / 86_400_000))
   })
   it('l\'avis demandé et la prochaine séance de l\'instance d\'architecture sont rendus ; l\'avis accepté lève l\'alerte rouge', async () => {
     const m = monde(); await m.poser(complet(), objets.revue({ id: 'REV-2027-01', date: '2027-01-12' }))
@@ -319,11 +420,10 @@ describe('lireValidation (F02) : parcours, cartes de porte, score, alertes', () 
     const r = await lireValidation({ ...m.deps, extensions: [] })({ id: INI })
     expect(r.ok && r.valeur.portes[1]?.avis?.prochaineSeance).toEqual({ id: 'INS-04', date: '2027-01-21' })
   })
-  it('lot en construction avant la porte B et lot placé avant elle : alerte orange (scénario élu)', async () => {
+  it('lot en construction avant la porte B et lot placé avant elle : alerte orange (dates de l\'initiative, aucun scénario)', async () => {
     const m = monde()
     await m.poser(
-      objets.initiative({ ...JSON.parse(JSON.stringify({ portefeuille: 'digital' })), portes: { b: { prevue: '2027-06-10' } }, lots: [{ id: 'INI-001-L1', titre: 'L1', statut: 'planifie' }], compteurLots: 1 }),
-      objets.scenario({ id: 'SCN-001', statut: 'elu', placements: [{ lot: 'INI-001-L1', debut: '2027-T1', duree: 2 }] }),
+      objets.initiative({ portefeuille: 'digital', demarrage: '2027-T1', portes: { b: { prevue: '2027-06-10' } }, lots: [{ id: 'INI-001-L1', titre: 'L1', statut: 'planifie', dureeTrimestres: 2 }], compteurLots: 1 }),
     )
     const r = await lireValidation(m.deps)({ id: INI })
     expect(r.ok && r.valeur.alertes.map((x) => x.code)).toContain('lot_avant_porte_b')

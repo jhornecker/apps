@@ -21,6 +21,8 @@ export type EntreeDeclarerDependance = {
   criticite?: string | undefined
   justification?: string | null | undefined
   livrableAttendu?: string | null | undefined
+  /** Proposée par l'assistant : à confirmer par un humain (le lien porte alors `aConfirmer`). */
+  aConfirmer?: boolean | undefined
 }
 
 export type ResultatDependance = {
@@ -68,7 +70,7 @@ const modifierDependances = async (
     if (soi !== undefined) return err(soi)
     const ecrit = await ecrireObjet(deps, ecrite, utilisateur.id)
     if (!ecrit.ok) return ecrit
-    const calcul = calculerDependances(apres.map((i) => (i.id === ecrite.id ? (ecrit.valeur as Initiative) : i)), { aujourdhui: deps.horloge.aujourdhui(), placements: {}, decisions: [], derogations: [] })
+    const calcul = calculerDependances(apres.map((i) => (i.id === ecrite.id ? (ecrit.valeur as Initiative) : i)), { aujourdhui: deps.horloge.aujourdhui(), placements: {}, decisions: [] })
     const cycle = calcul.dependances.find((d) => d.id === modifiee.valeur.cle)?.cycle ?? null
     return ok({ initiative: ecrit.valeur as Initiative, cycle })
   })
@@ -96,6 +98,7 @@ export const declarerDependance =
       ...(entree.criticite === undefined ? {} : { criticite: entree.criticite }),
       ...(entree.justification === undefined ? {} : { justification: entree.justification }),
       ...(entree.livrableAttendu === undefined ? {} : { livrableAttendu: entree.livrableAttendu }),
+      ...(entree.aConfirmer === undefined ? {} : { aConfirmer: entree.aConfirmer }),
     })
     if (!lien.success) return err(validation(lien.error.issues[0]?.path.join('.') ?? 'lien', 'invalide'))
     if (lien.data.nature === 'livrable' && lien.data.livrableAttendu === null) return err(validation('livrableAttendu', 'requis'))

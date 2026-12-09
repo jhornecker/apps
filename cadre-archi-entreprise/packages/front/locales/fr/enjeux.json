@@ -1,0 +1,63 @@
+{
+  "intro": "Stratégique > opérationnel. Les OKR se posent sur les enjeux opérationnels ; les gaps s'y rattachent.",
+  "compteur": "{n} stratégiques · {o} opérationnels · {v} à valider",
+  "max": "Enjeux stratégiques : {n} / {max} (maximum paramétré)",
+  "strategique": "Stratégique",
+  "porteur": "Porteur : {porteur} · horizon {horizon}",
+  "nb_operationnels": "{n} enjeu opérationnel | {n} enjeux opérationnels",
+  "nb_gaps": "{n} gap | {n} gaps",
+  "sans_gap": "Sans gap",
+  "plier": "Replier {titre}",
+  "deplier": "Déplier {titre}",
+  "ajouter_operationnel": "Ajouter un enjeu opérationnel sous {titre}",
+  "ajouter_strategique": "Ajouter un enjeu stratégique",
+  "strategique_indisponible": "L'ajout d'un enjeu stratégique n'est pas encore disponible dans cette maquette.",
+  "cible": "→ {cible}",
+  "mode": {
+    "calcule": "Calculé par Cadre",
+    "saisi": "Saisi",
+    "jalon": "Jalon"
+  },
+  "gap_bouton": "gap",
+  "gap_depuis": "Créer un gap depuis le résultat clé {libelle}",
+  "non_rattaches": {
+    "titre": "Enjeux non rattachés ({n})",
+    "texte": "Enjeux existants à rattacher à un enjeu stratégique."
+  },
+  "operationnel": {
+    "titre": "Nouvel enjeu opérationnel",
+    "sous": "Sous l'enjeu stratégique {titre}",
+    "libelle": "Intitulé de l'enjeu",
+    "porteur": "Porteur (facultatif)",
+    "valider": "Créer l'enjeu",
+    "annuler": "Annuler"
+  },
+  "gap": {
+    "titre": "Créer un gap",
+    "contexte": "Depuis le résultat clé {resultat} de l'enjeu {enjeu}.",
+    "enjeu": "Enjeu opérationnel rattaché",
+    "actuel": "État actuel",
+    "cible": "État cible",
+    "echeance": "Échéance",
+    "echeance_valeur": "Fin {annee}",
+    "repris_okr": "repris de l'OKR",
+    "mesure_actuelle": "mesure actuelle",
+    "cible_okr": "cible de l'OKR",
+    "horizon": "horizon de l'enjeu",
+    "libelle": "Libellé du gap",
+    "libelle_exemple": "Ex. : un écart à combler pour atteindre la cible",
+    "description": "Description",
+    "description_exemple": "Cause de l'écart, capacités et applications concernées…",
+    "priorite": "Priorité",
+    "priorites": {
+      "basse": "Basse",
+      "moyenne": "Moyenne",
+      "haute": "Haute"
+    },
+    "valider": "Créer le gap",
+    "annuler": "Annuler",
+    "echeance_note": "Échéance simulée en maquette : le gap n'a pas encore ce champ côté serveur."
+  },
+  "indisponible": "La hiérarchie des enjeux n'est pas encore disponible : liste simple.",
+  "gap_cree": "Gap créé et rattaché à l'enjeu."
+}

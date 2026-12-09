@@ -16,13 +16,18 @@ export const CHAMPS_MODIFIABLES = {
   enjeu: ['titre', 'origine', 'porteur', 'indicateur', 'horizon', 'tags', 'corps'],
   capacite: ['titre', 'responsableMetier', 'maturiteActuelle', 'maturiteCible', 'criticite', 'tags', 'corps'],
   nc: ['titre', 'gravite', 'source', 'responsable', 'echeance', 'tags', 'corps'],
-  scenario: ['titre', 'tags', 'corps'],
+  exercice: ['titre', 'tags', 'corps'],
+  // UX-E10-F04 : les versions passent par leurs commandes (`enregistrerVersion`, `positionnerVersion`, `retirerVersion`).
+  technologie: ['titre', 'tags', 'categorie', 'produitEndoflife', 'corps'],
+  // UX-E10-F07 : graphe et verdicts passent par leurs commandes ; une évaluation validée n'est plus modifiable.
+  evaluation: ['titre', 'tags', 'corps'],
   instance: ['titre', 'typeInstance', 'organe', 'portefeuille', 'date', 'dureeMin', 'membres', 'tags', 'corps'],
   // Commandes dédiées (`modifierRegle`, `mettreAJourApplication`) ; listés ici pour que le formulaire ait une seule source.
   regle: ['titre', 'niveau', 'force', 'verification', 'critere', 'applicabilite', 'source', 'corps'],
   application: [
     'titre', 'domaine', 'responsableMetier', 'responsableIt', 'nature', 'editeur', 'version', 'stack', 'hebergement', 'finSupport',
-    'time', 'timeJustification', 'criticite', 'adequationFonctionnelle', 'santeTechnique', 'corps',
+    // UX-E10-F02 (RG-NRE-12) : les notes `adequationFonctionnelle` et `santeTechnique` passent par `retenirNotes`.
+    'time', 'timeJustification', 'criticite', 'corps',
   ],
 } as const satisfies Record<TypeObjet, readonly string[]>
 
@@ -36,7 +41,9 @@ export const STATUTS_MODIFIABLES = {
   capacite: ['active'],
   nc: ['ouverte', 'en_remediation'],
   instance: ['planifiee', 'ordre_du_jour_valide'],
-  scenario: ['brouillon', 'soumis'],
+  exercice: ['ouvert'],
+  technologie: ['active'],
+  evaluation: ['brouillon'],
   regle: ['brouillon', 'active'],
   application: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'],
 } as const satisfies Record<TypeObjet, readonly string[]>

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AppId } from '../id.ts'
 import { champsCommuns } from './commun.ts'
+import { champsNotationApplication } from '../notation-champs.ts'
 
 export const StatutApplication = z.enum(['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'])
 export const NatureApplication = z.enum(['developpement', 'progiciel', 'saas'])
@@ -30,6 +31,8 @@ export const Application = z.strictObject({
   criticite: Criticite,
   adequationFonctionnelle: noteSurCinq,
   santeTechnique: noteSurCinq,
+  /** Notation (UX-E10-L1) : critères, nombre d'utilisateurs, notes retenues, date de revue ; omis du fichier tant que vides. */
+  ...champsNotationApplication,
   ...champsCommuns,
 })
 export type Application = z.infer<typeof Application>

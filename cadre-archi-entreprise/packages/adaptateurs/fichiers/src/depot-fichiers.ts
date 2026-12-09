@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto'
 import { lstat, mkdir, open, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { err, ok, ObjetId as SchemaObjetId, TYPES_OBJET, type Objet, type ObjetId, type Result, type TypeObjet } from '@cadre/domaine'
+import { err, NoteModification as SchemaNote, ok, ObjetId as SchemaObjetId, TYPES_OBJET, type NoteModification, type Objet, type ObjetId, type Result, type TypeObjet } from '@cadre/domaine'
 import type { DepotObjets, ErreurStockage, Horloge, Version } from '@cadre/application'
 import { cheminCorbeille, cheminHistorique, cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
+import { parse, stringify } from 'yaml'
+import { versCamelCase, versSnakeCase } from './casse.ts'
 import { analyser, serialiser } from './format.ts'
 
 export type Anomalie = { readonly fichier: string; readonly id: string; readonly detail: string }
@@ -11,6 +13,9 @@ export type Anomalie = { readonly fichier: string; readonly id: string; readonly
 /** Opérations disque remplaçables en test (simulation de panne). */
 export type OperationsDisque = { rename: typeof rename }
 
+const SUFFIXE_NOTE = '.note.yaml'
+/** Une note est courte (action, motif de 500 caractères au plus, snapshot) : au-delà, le compagnon n'est pas lu. */
+const TAILLE_NOTE_MAX = 16 * 1024
 const SUFFIXE_HORS_APPLICATION = '-hors-application'
 const COURANTE = '_courante'
 const INCONNU = 'inconnu'
@@ -20,6 +25,13 @@ const assainir = (auteur: string): string => auteur.replaceAll(/[^A-Za-z0-9._-]/
 const existe = async (chemin: string): Promise<boolean> => lstat(chemin).then(() => true, () => false)
 /** Fichier ordinaire : un lien symbolique n'en est pas un (il n'est jamais suivi ni copié). */
 const estFichier = async (chemin: string): Promise<boolean> => lstat(chemin).then((i) => i.isFile(), () => false)
+
+/** `nom` de la source est omis du compagnon quand il est nul : il se relit `null` (le schéma du domaine l'exige). */
+const avecNomDeSource = (brut: unknown): unknown => {
+  if (typeof brut !== 'object' || brut === null || !('source' in brut)) return brut
+  const source = brut.source
+  return typeof source === 'object' && source !== null && !('nom' in source) ? { ...brut, source: { ...source, nom: null } } : brut
+}
 
 export class DepotFichiers implements DepotObjets {
   /** Verrou par ID : écritures de l'outil et prise en compte des modifications externes ne s'entremêlent jamais. */
@@ -74,16 +86,16 @@ export class DepotFichiers implements DepotObjets {
     return { objets, anomalies }
   }
 
-  ecrire(objet: Objet, auteur: string): Promise<Result<Objet, ErreurStockage>> {
-    return this.#verrouille(objet.id, () => this.#ecrire(objet, auteur))
+  ecrire(objet: Objet, auteur: string, note?: NoteModification): Promise<Result<Objet, ErreurStockage>> {
+    return this.#verrouille(objet.id, () => this.#ecrire(objet, auteur, note))
   }
 
-  async #ecrire(objet: Objet, auteur: string): Promise<Result<Objet, ErreurStockage>> {
+  async #ecrire(objet: Objet, auteur: string, note?: NoteModification): Promise<Result<Objet, ErreurStockage>> {
     const chemin = cheminObjet(this.#racine, objet.id)
     if (chemin === null) return err({ code: 'chemin_hors_racine', id: objet.id })
     const texte = serialiser(objet)
     await this.#reconcilier(objet.id)
-    await this.#archiver(objet.id, chemin, auteur)
+    await this.#archiver(objet.id, chemin, auteur, note)
     await this.#ecrireAtomique(objet.id, chemin, texte)
     return ok(objet)
   }
@@ -153,14 +165,17 @@ export class DepotFichiers implements DepotObjets {
       if (!m) continue
       const [, date, auteur, n, hors] = m
       if (date === undefined || auteur === undefined) continue
-      versions.push({ id, ref, date: date.replace(/T(\d{2})-(\d{2})-(\d{2})/, 'T$1:$2:$3'), auteur, horsApplication: hors !== undefined, n: Number(n ?? 1) })
+      versions.push({
+        id, ref, date: date.replace(/T(\d{2})-(\d{2})-(\d{2})/, 'T$1:$2:$3'), auteur, horsApplication: hors !== undefined,
+        note: hors === undefined && dossier !== null ? await this.#lireNote(dossier, ref) : null, n: Number(n ?? 1),
+      })
     }
     versions.sort((a, b) => {
       if (a.date === b.date) return a.n - b.n
       if (a.date < b.date) return -1
       return 1
     })
-    return versions.map((v) => ({ id: v.id, ref: v.ref, date: v.date, auteur: v.auteur, horsApplication: v.horsApplication }))
+    return versions.map((v) => ({ id: v.id, ref: v.ref, date: v.date, auteur: v.auteur, horsApplication: v.horsApplication, note: v.note }))
   }
 
   async lireVersion(id: ObjetId, ref: string): Promise<Result<Objet, ErreurStockage>> {
@@ -194,12 +209,46 @@ export class DepotFichiers implements DepotObjets {
   }
 
   /** Copie la version courante dans l'historique, sauf si l'entrée la plus récente a déjà ce contenu. */
-  async #archiver(id: string, chemin: string, auteur: string): Promise<void> {
+  async #archiver(id: string, chemin: string, auteur: string, note?: NoteModification): Promise<void> {
     if (!(await estFichier(chemin))) return
-    await this.#copier(id, await readFile(chemin, 'utf8'), auteur, false, true)
+    await this.#copier(id, await readFile(chemin, 'utf8'), auteur, false, true, note)
   }
 
-  async #copier(id: string, contenu: string, auteur: string, horsApplication: boolean, sansDoublon = false): Promise<void> {
+  /** Note de l'écriture qui a remplacé la version `ref` : jamais une erreur (absente, illisible, invalide ou lien symbolique : `null`). */
+  async #lireNote(dossier: string, ref: string): Promise<NoteModification | null> {
+    const chemin = sousRacine(dossier, `${ref}${SUFFIXE_NOTE}`)
+    if (chemin === null) return null
+    try {
+      const info = await lstat(chemin)
+      if (!info.isFile() || info.size > TAILLE_NOTE_MAX) return null
+      const brut: unknown = parse(await readFile(chemin, 'utf8'), { schema: 'core' })
+      const lue = SchemaNote.safeParse(avecNomDeSource(versCamelCase(brut)))
+      return lue.success ? lue.data : null
+    } catch {
+      return null
+    }
+  }
+
+  /** Écrit le compagnon de la version `nom` (création exclusive) ; un compagnon déjà là (ou posé en lien symbolique) n'est ni suivi ni remplacé. */
+  async #ecrireNote(dossier: string, nom: string, note: NoteModification): Promise<void> {
+    const chemin = sousRacine(dossier, `${nom.slice(0, -3)}${SUFFIXE_NOTE}`)
+    const valide = SchemaNote.safeParse(note)
+    if (chemin === null || !valide.success) return
+    const { action, motif, snapshot, canal, saisie, source } = valide.data
+    // Clés nulles omises : un compagnon d'avant UX-E13 reste identique, une saisie de l'assistant porte `canal` et `saisie` (F03), et le genre et le nom
+    // de sa source s'il y en a une (UX-E13-L3 : jamais le texte de la source ; `nom` omis s'il est nul).
+    const champs = {
+      action, ...(motif === null ? {} : { motif }), ...(snapshot === null ? {} : { snapshot }), ...(canal === null ? {} : { canal }), ...(saisie === null ? {} : { saisie }),
+      ...(source === null ? {} : { source: { genre: source.genre, ...(source.nom === null ? {} : { nom: source.nom }) } }),
+    }
+    try {
+      await writeFile(chemin, stringify(versSnakeCase(champs), { schema: 'core', lineWidth: 0 }), { encoding: 'utf8', flag: 'wx' })
+    } catch (e) {
+      if ((e as { code?: string }).code !== 'EEXIST') throw e
+    }
+  }
+
+  async #copier(id: string, contenu: string, auteur: string, horsApplication: boolean, sansDoublon = false, note?: NoteModification): Promise<void> {
     const dossier = cheminHistorique(this.#racine, id)
     if (dossier === null) return
     for (const d of [dirname(dossier), dossier]) {
@@ -220,6 +269,7 @@ export class DepotFichiers implements DepotObjets {
       n += 1
     }
     await writeFile(join(dossier, nom), contenu, { encoding: 'utf8', flag: 'wx' })
+    if (note !== undefined && !horsApplication) await this.#ecrireNote(dossier, nom, note)
   }
 
   async #ecrireAtomique(id: string, chemin: string, texte: string): Promise<void> {

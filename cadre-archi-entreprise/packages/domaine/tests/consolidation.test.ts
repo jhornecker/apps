@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  consoliderInitiative, ETATS_EXECUTION, LotInitiative, periodeDe, pireAlerte, Placement, type StatutLot,
+  consoliderInitiative, ETATS_EXECUTION, trimestreDeDate, trimestresDepuis, LotInitiative, periodeDe, pireAlerte, Placement, type StatutLot,
 } from '../src/index.ts'
 
 const INI = 'INI-009' as never
@@ -128,5 +128,16 @@ describe('déterminisme', () => {
     const copie = JSON.stringify(entree)
     expect(consoliderInitiative(entree)).toEqual(consoliderInitiative(entree))
     expect(JSON.stringify(entree)).toBe(copie)
+  })
+})
+
+describe('trimestreDeDate et trimestresDepuis (déplacées, UX-E12-L3)', () => {
+  it('trimestre d\'une date ISO', () => {
+    expect(trimestreDeDate('2026-11-30')).toBe('2026-T4')
+    expect(trimestreDeDate('2027-01-01')).toBe('2027-T1')
+  })
+  it('trimestres consécutifs, à cheval sur deux années', () => {
+    expect(trimestresDepuis('2026-T4', 3)).toEqual(['2026-T4', '2027-T1', '2027-T2'])
+    expect(trimestresDepuis('2026-T4', 0)).toEqual([])
   })
 })

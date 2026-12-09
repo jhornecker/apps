@@ -11,7 +11,9 @@ import { StatutInitiative } from './objets/initiative.ts'
 import { StatutNc } from './objets/nc.ts'
 import { StatutRegle } from './objets/regle.ts'
 import { StatutInstance } from './objets/instance.ts'
-import { StatutScenario } from './objets/scenario.ts'
+import { StatutExercice } from './objets/exercice.ts'
+import { StatutTechnologie } from './objets/technologie.ts'
+import { StatutEvaluation } from './objets/evaluation.ts'
 
 type Statut<T extends TypeObjet> = z.infer<(typeof SCHEMA_STATUT)[T]>
 
@@ -25,7 +27,9 @@ const SCHEMA_STATUT = {
   decision: StatutDecision,
   instance: StatutInstance,
   nc: StatutNc,
-  scenario: StatutScenario,
+  exercice: StatutExercice,
+  technologie: StatutTechnologie,
+  evaluation: StatutEvaluation,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 export type StatutDe<T extends TypeObjet> = Statut<T>
@@ -88,11 +92,19 @@ export const TRANSITIONS = {
     tenue: ['close'],
     close: [],
   },
-  scenario: {
-    brouillon: ['soumis', 'archive'],
-    soumis: ['brouillon', 'elu', 'archive'],
-    elu: ['archive'],
-    archive: [],
+  exercice: {
+    ouvert: ['clos'],
+    clos: [],
+  },
+  // UX-E10-F04 : une technologie retirée reste lisible (historique, calcul) et peut revenir.
+  // UX-E10-F07 : une évaluation validée est figée ; on en lance une nouvelle.
+  evaluation: {
+    brouillon: ['validee'],
+    validee: [],
+  },
+  technologie: {
+    active: ['retiree'],
+    retiree: ['active'],
   },
   nc: {
     ouverte: ['acceptee', 'en_remediation', 'levee'],

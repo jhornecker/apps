@@ -5,13 +5,14 @@ import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 import { estId, typeDeId } from '~/utils/ids'
 import type { FicheVue } from '~/utils/fiches/types'
 import type { Reference } from '~/utils/references'
-import { configDecision } from '~/utils/decision'
+import { avecGestesDecision, configDecision, type GestesDecisionApi } from '~/utils/decision'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
 import PropositionsTranscription from '~/components/fiches/PropositionsTranscription.vue'
 import CarteTranscription from '~/components/fiches/CarteTranscription.vue'
 import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Fiche séance : ordre du jour (proposé automatiquement, l'architecte retient et valide), ADR inscrits avec leur issue,
@@ -185,20 +186,22 @@ const clore = async (): Promise<void> => {
     occupe.value = false
   }
 }
-const decider = (adr: string): void => {
-  decision.value = { idObjet: adr, config: configDecision(props.fiche.id) }
+/** Décider : le formulaire porte les gestes annoncés par le serveur (UX-E08-F02, RG-VPB-06) ; s'ils manquent, le serveur refusera à l'envoi. */
+const decider = async (adr: string): Promise<void> => {
+  const config = configDecision(props.fiche.id)
+  try {
+    decision.value = { idObjet: adr, config: avecGestesDecision(config, await api.lire<GestesDecisionApi>(`objets/${encodeURIComponent(adr)}/decision/gestes`)) }
+  } catch {
+    decision.value = { idObjet: adr, config }
+  }
 }
 </script>
 
 <template>
   <div class="seance">
-    <p
-      v-if="message"
-      role="alert"
-      class="erreur"
-    >
-      {{ message }}
-    </p>
+    <MessageErreur
+      :message="message"
+    />
     <ListeGeree
       :titre="t('seance.odj')"
       :colonnes="colonnesInscrits"

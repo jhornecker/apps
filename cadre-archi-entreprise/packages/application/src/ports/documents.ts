@@ -1,6 +1,7 @@
 import type { ErreurMetier, Result } from '@cadre/domaine'
 
-export const FORMATS_LISIBLES = ['pptx', 'docx', 'pdf', 'md'] as const
+/** `txt` (UX-E13-L3) : texte brut, un passage par paragraphe. */
+export const FORMATS_LISIBLES = ['pptx', 'docx', 'pdf', 'md', 'txt'] as const
 export type FormatDocument = (typeof FORMATS_LISIBLES)[number]
 
 /** Un passage du document : `repere` (« diapositive 6 », « § Cible », « p. 12 ») situe le texte pour la revue. */

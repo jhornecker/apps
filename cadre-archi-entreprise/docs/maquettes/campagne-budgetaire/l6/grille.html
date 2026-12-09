@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>L6 · Grille par portefeuille (R1)</title>
+<link rel="stylesheet" href="commun.css">
+<style>
+.themes { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+table { width:100%; border-collapse: collapse; background: var(--surface); font-size: 13px; }
+th { text-align:left; font-weight:600; color: var(--texte-secondaire); background: var(--tableau-entete); padding:6px 8px; border-bottom:1px solid var(--bordure-forte); }
+td { padding:6px 8px; border-bottom:1px solid var(--bordure); }
+tr.reliquat td { background: var(--grille-reliquat); }
+tr.entete td { background: var(--grille-entete-fond); color: var(--grille-entete-texte); border-bottom: 2px solid var(--grille-entete-bordure); box-shadow: inset 4px 0 0 var(--t); padding: 8px 10px 8px 14px; }
+tr.entete:not(:first-child) td { border-top: 0.9rem solid var(--fond); }
+.e1, .e2 { display:flex; flex-wrap:wrap; gap: 2px 18px; align-items: baseline; }
+.nom { font-size: 1.05em; font-weight: 700; } .discret { color: var(--grille-entete-discret); }
+.ko { color: var(--grille-entete-ko); font-weight:600; } .ok { color: var(--grille-entete-ok); font-weight:600; }
+tr.flottaison td { border-top: 2px dashed var(--grille-flottaison); color: var(--grille-flottaison); font-weight:700; background: none; }
+.id { color: var(--couleur-accent); font-weight:600; white-space: nowrap; }
+.rel { font-size: 11px; color: var(--texte-secondaire); }
+</style></head>
+<body><main>
+<h1>R1 · Grille d'arbitrage, affichage « Par portefeuille »</h1>
+<p class="note">En-tête de bloc sur un fond propre (distinct des lignes de reliquat), filet à la couleur du portefeuille, texte AA (≥ 4,5:1), écart de 0,9 rem entre les blocs. Mêmes données qu'aujourd'hui. Quatre thèmes.</p>
+<div class="themes" id="themes"></div>
+<template id="grille">
+<div class="panneau"><h2 class="titre"></h2>
+<table>
+<thead><tr><th>ID</th><th>Initiative</th><th>Prio.</th><th class="num">Coût total</th><th class="num">Build 2027</th><th class="num">Report</th></tr></thead>
+<tbody>
+<tr class="entete t-1"><td colspan="6"><div class="e1"><span class="nom">Digital</span><span>Enveloppe <b>900</b></span><span>Total <b>818</b> <span class="ok">(+82)</span></span><span>Report <b>—</b></span></div>
+<div class="e2"><span class="discret">Charge 2027</span><span>Interne <b>620</b> ≈ 886 j/h</span><span>Externe <b>150</b></span><span>Run <b>48</b></span><span>Capacité T1 <b>6,1</b> / 9 · T2 <b>7,4</b> / 9</span></div></td></tr>
+<tr><td class="id">INI-001</td><td>Portail self-service distributeurs</td><td>P1</td><td class="num">515</td><td class="num">515</td><td class="num">—</td></tr>
+<tr><td class="id">INI-006</td><td>Référentiel client unique</td><td>P2</td><td class="num">180</td><td class="num">180</td><td class="num">—</td></tr>
+<tr class="flottaison"><td colspan="6">Flottaison : cumul 818 ≤ enveloppe 900</td></tr>
+<tr class="entete t-2"><td colspan="6"><div class="e1"><span class="nom">Finance</span><span>Enveloppe <b>400</b></span><span>Total <b>432</b> <span class="ko">(−32 ⚠)</span></span><span>Report <b>120</b></span><span class="discret">dont provisoire 90</span></div>
+<div class="e2"><span class="discret">Charge 2027</span><span>Interne <b>310</b> ≈ 443 j/h</span><span>Externe <b>200</b></span><span>Run <b>30</b></span><span class="ko">Capacité T3 4,6 / 4 ⚠</span></div></td></tr>
+<tr class="reliquat"><td class="id">INI-004</td><td>Facturation électronique <span class="rel">reliquat engagé</span></td><td>P1</td><td class="num">830</td><td class="num">212</td><td class="num">—</td></tr>
+<tr><td class="id">INI-007</td><td>Entrepôt de données cloud</td><td>P2</td><td class="num">350</td><td class="num">220</td><td class="num">120</td></tr>
+</tbody></table></div>
+</template>
+<script>
+const t = document.getElementById('grille'), z = document.getElementById('themes')
+for (const th of ['clair','sombre','ardoise','chaud']) { const n = t.content.cloneNode(true); n.querySelector('.panneau').classList.add('theme-'+th); n.querySelector('.titre').textContent = 'Thème ' + th; z.appendChild(n) }
+</script>
+</main></body></html>

@@ -5,7 +5,7 @@ import { construireContexte, delimiter, estimerJetons, LIMITES_CHAT } from '../s
 const T = '2026-11-30T10:00:00.000Z'
 const conversation = (messages: MessageChat[], fichiers: object[] = []) =>
   Conversation.parse({ id: 'CNV-0123456789ab', proprietaire: 'a.durand', titre: 't', creeLe: T, modifieLe: T, enCours: null, messages, fichiers })
-const u = (texte: string): MessageChat => ({ role: 'utilisateur', date: T, texte, fichiers: [] })
+const u = (texte: string): MessageChat => ({ role: 'utilisateur', date: T, texte, fichiers: [], contexte: null, tableau: null })
 const a = (texte: string, appels: { id: string; nom: string }[] = []): MessageChat => ({ role: 'assistant', date: T, texte, appels: appels.map((x) => ({ ...x, entree: {} })), blocs: [], coupee: false })
 const o = (appel: string, contenu: string): MessageChat => ({ role: 'outils', date: T, resultats: [{ appel, nom: 'flash', contenu, erreur: false }] })
 const base = { date: '2026-11-30' as never, roles: ['architecte'], outilsCaracteres: 1000 }

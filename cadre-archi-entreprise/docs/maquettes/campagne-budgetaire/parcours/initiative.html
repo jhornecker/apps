@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiche initiative</title>
+<link rel="stylesheet" href="commun.css"><script src="donnees.js"></script></head>
+<body>
+<main style="max-width:56rem">
+<p class="petit m">Initiatives › <span id="fil"></span></p>
+<h1 id="titre"></h1>
+<p id="sous" class="m"></p>
+<section class="carte" id="sans"></section>
+<section class="carte"><header><h2>Sous-enveloppes</h2><span class="m petit">en K€ · RV6</span></header>
+ <div class="defile"><table><thead><tr><th>Ligne</th><th class="n">Total</th><th class="n" id="col-ante">dont années précédentes</th><th class="n">dont 2027</th><th class="n">dont années suivantes (report)</th></tr></thead><tbody id="sous-env"></tbody></table></div>
+ <p class="corps m petit" style="margin:0">Deux découpages du même coût : par nature (capex, opex) et par réalisation (interne, externe) ; chacun retombe sur le coût total. L'accompagnement vaut 15 % de l'externe, affiché à part.</p>
+</section>
+<div class="avalider"><b>Maquette</b><ul>
+ <li>Le clic sur l'ID dans la fiche latérale ouvre la fiche de l'initiative <b>dans un nouvel onglet</b> : on garde la grille ou la Roadmap ouverte.</li>
+ <li><b>RV6</b> : les totaux « 158 · 0 » sans libellé de la carte Sous-enveloppes deviennent un tableau : lignes capex, opex, interne, externe, accompagnement ; colonnes total, années précédentes (si non nulles), 2027, années suivantes (report ; F20 Q3). Plus aucun chiffre sans libellé.</li>
+ <li><b>RV5</b> : une initiative sans budget l'annonce en tête de sa fiche, avec le geste pour la chiffrer ; la page Arbitrer la signale aussi.</li>
+ <li>Cette page n'est qu'un repère : la fiche réelle est la page Initiative existante (onglets Synthèse, Budget, Historique…), inchangée.</li>
+</ul></div>
+</main>
+<script>
+barreParcours('')
+const i = initiative(new URLSearchParams(location.search).get('id') ?? INITIATIVES[0].id)
+document.title = `${i.id} · ${i.titre}`
+document.getElementById('fil').textContent = i.id
+document.getElementById('titre').innerHTML = `<span class="id">${i.id}</span> ${i.titre}`
+document.getElementById('sous').innerHTML = `<span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span> · ${i.prio} · ${i.retenue ? 'retenue' : i.projetee ? 'projetée' : 'ni retenue ni projetée'}`
+const report = reportDe(i), ante = i.anterieur ?? 0, part = (x) => [x * i.cout, x * ante, x * i.build, x * report]
+if (!ante) document.getElementById('col-ante').remove()
+const L = [['Capex', part(0.7)], ['Opex', part(0.3)], ['Total par nature', part(1), 'tot'], ['Interne', part(0.4)], ['Externe', part(0.6)], ['Total par réalisation', part(1), 'tot'], ['dont accompagnement (15 % de l\'externe)', part(0.6 * 0.15), 'fixe']]
+document.getElementById('sous-env').innerHTML = i.sansBudget
+  ? `<tr><td colspan="${ante ? 5 : 4}" class="m">Aucun montant saisi.</td></tr>`
+  : L.map(([n, [t, p, a, r], cl]) => `<tr${cl ? ` class="${cl}"` : ''}><td>${n}</td><td class="n">${fmt(t)}</td>${ante ? `<td class="n">${fmt(p)}</td>` : ''}<td class="n">${fmt(a)}</td><td class="n">${fmt(r)}</td></tr>`).join('')
+const sans = document.getElementById('sans')
+if (i.sansBudget) sans.innerHTML = '<div class="corps alerte"><span>⚠ <b>Sans budget</b> : cette initiative n\'entre dans aucune campagne tant qu\'elle n\'a pas de montant (RV5). <button class="btn petit p" type="button">Chiffrer</button></span></div>'
+else sans.remove()
+</script>
+</body></html>

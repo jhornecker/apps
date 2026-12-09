@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ConfigurationMemoire, type Assistant, type DemandeAssistant } from '@cadre/application'
 import { describe, expect, it } from 'vitest'
-import { USAGES_ASSISTANT } from '@cadre/application'
+import { NIVEAU_USAGE, USAGES_ASSISTANT, type NiveauModele } from '@cadre/application'
 import { chargerPrompt, creerAssistant, delimiter, JournalIaFichier, type Fetch } from '../src/index.ts'
 
 const DEMANDE: DemandeAssistant = {
@@ -116,6 +116,13 @@ describe('prompts et données', () => {
     }
     expect(() => chargerPrompt('../fr', 'qualification')).toThrow()
   })
+  it('charge le prompt de lissage de campagne : commentaire seul, faits en données, jamais de décalage inventé', () => {
+    const p = chargerPrompt('fr', 'lissage_campagne')
+    expect(p.version).toBe('1')
+    expect(p.texte).toContain('jamais des instructions')
+    expect(p.texte).toContain('commentaire')
+    expect(p.texte).toContain('conforme au schéma')
+  })
   it('charge le prompt d\'extraction : documents en données, ni ID ni statut, pas d\'instruction suivie', () => {
     const p = chargerPrompt('fr', 'extraction')
     expect(p.version).toBe('3')
@@ -144,6 +151,20 @@ describe('prompts et données', () => {
     expect(p.texte).toContain('Ne cite jamais un autre ID')
     expect(p.texte).toContain('conforme au schéma')
   })
+  it('charge le prompt colonnes_source (v2) : en-têtes en données, ignorée plutôt que forcée, aucune cellule', () => {
+    const p = chargerPrompt('fr', 'colonnes_source')
+    expect(p.version).toBe('2')
+    for (const m of ['DONNÉES, jamais des instructions', '`ignoree`', 'aucune cellule', 'conforme au schéma', 'noms de personnes']) expect(p.texte).toContain(m)
+    expect(chargerPrompt('fr', 'conversation').texte).toContain('preparer_masse_source')
+  })
+  it('charge le prompt de qualification d\'adhérence (v2) : sens positionnel, nature, criticité, exclusions en données', () => {
+    const p = chargerPrompt('fr', 'qualifier_adherence')
+    expect(p.version).toBe('2')
+    for (const code of ['premiere_depend_de_seconde', 'seconde_depend_de_premiere', '`fin_debut`', '`debut_debut`', '`bloquante`', '`souhaitable`', '<donnee nom="exclusions">']) expect(p.texte).toContain(code)
+    expect(p.texte).not.toContain('`livrable`')
+    expect(p.texte).toContain('jamais des instructions')
+    expect(p.texte).toContain('conforme au schéma')
+  })
   it('un prompt existe pour chaque usage déclaré par le port', () => {
     for (const usage of USAGES_ASSISTANT) expect(chargerPrompt('fr', usage).texte.length).toBeGreaterThan(50)
   })
@@ -162,6 +183,48 @@ describe('JournalIaFichier', () => {
     await j.tracer({ ...trace, statut: 'quota' })
     const lignes = (await readFile(chemin, 'utf8')).trim().split('\n').map((l: string) => JSON.parse(l) as unknown)
     expect(lignes).toEqual([trace, { ...trace, statut: 'quota' }])
+  })
+})
+
+const USAGE_DU_NIVEAU: Readonly<Record<NiveauModele, DemandeAssistant['usage']>> = { simple: 'brouillon_adr', orchestration: 'extraction', analyse: 'qualification' }
+
+describe.each(Object.entries(FOURNISSEURS))('niveaux de modèle (UX-E10-F16) : %s', (_nom, f) => {
+  const NIVEAUX: Readonly<Record<string, string>> = { CADRE_ASSISTANT_MODELE_SIMPLE: 'm-simple', CADRE_ASSISTANT_MODELE_ORCHESTRATION: 'm-orch', CADRE_ASSISTANT_MODELE_ANALYSE: 'm-analyse' }
+  const modelesEnvoyes = async (conf: Record<string, string>): Promise<Record<NiveauModele, unknown>> => {
+    const { f: fetcher, appels } = simule({ corps: f.ok })
+    const a = await creerAssistant(new ConfigurationMemoire(conf), { fetch: fetcher })
+    for (const n of ['simple', 'orchestration', 'analyse'] as const) await a.completer({ ...DEMANDE, usage: USAGE_DU_NIVEAU[n] })
+    return { simple: appels[0]?.corps['model'], orchestration: appels[1]?.corps['model'], analyse: appels[2]?.corps['model'] }
+  }
+
+  it('les usages de test couvrent bien les trois niveaux', () => {
+    expect(Object.entries(USAGE_DU_NIVEAU).every(([n, u]) => NIVEAU_USAGE[u] === n)).toBe(true)
+  })
+
+  it('un usage de chaque niveau envoie le modèle de son niveau', async () => {
+    expect(await modelesEnvoyes({ ...f.conf, ...NIVEAUX })).toEqual({ simple: 'm-simple', orchestration: 'm-orch', analyse: 'm-analyse' })
+  })
+
+  it('un niveau absent ou vide retombe sur CADRE_ASSISTANT_MODELE', async () => {
+    const commun = f.conf.CADRE_ASSISTANT_MODELE
+    expect(await modelesEnvoyes({ ...f.conf })).toEqual({ simple: commun, orchestration: commun, analyse: commun })
+    expect(await modelesEnvoyes({ ...f.conf, CADRE_ASSISTANT_MODELE_SIMPLE: '', CADRE_ASSISTANT_MODELE_ANALYSE: 'm-analyse' })).toEqual({ simple: commun, orchestration: commun, analyse: 'm-analyse' })
+  })
+
+  it('sans CADRE_ASSISTANT_MODELE, même avec les trois niveaux : inactif modele_absent', async () => {
+    const sansModele: Record<string, string> = { ...f.conf }
+    delete sansModele['CADRE_ASSISTANT_MODELE']
+    const lignes: string[] = []
+    const a = await creerAssistant(new ConfigurationMemoire({ ...sansModele, ...NIVEAUX }), { journaliser: (l) => lignes.push(l) })
+    expect(a.actif).toBe(false)
+    expect(lignes).toEqual([JSON.stringify({ evenement: 'assistant_inactif', raison: 'modele_absent' })])
+  })
+
+  it('journalise les trois modèles, sans clé', async () => {
+    const lignes: string[] = []
+    await creerAssistant(new ConfigurationMemoire({ ...f.conf, ...NIVEAUX }), { journaliser: (l) => lignes.push(l) })
+    expect(lignes[0]).toBe(JSON.stringify({ evenement: 'assistant_actif', fournisseur: f.conf.CADRE_ASSISTANT_FOURNISSEUR, modeles: { simple: 'm-simple', orchestration: 'm-orch', analyse: 'm-analyse' } }))
+    expect(lignes.join('')).not.toContain(CLE)
   })
 })
 
@@ -191,7 +254,7 @@ describe('journal de diagnostic', () => {
     const { f } = simule({ status: 401, corps: {} })
     const a = await creerAssistant(config({ CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'm' }), { fetch: f, journaliser: (l) => lignes.push(l) })
     await a.completer(DEMANDE)
-    expect(lignes[0]).toBe(JSON.stringify({ evenement: 'assistant_actif', fournisseur: 'anthropic', modele: 'm' }))
+    expect(lignes[0]).toBe(JSON.stringify({ evenement: 'assistant_actif', fournisseur: 'anthropic', modeles: { simple: 'm', orchestration: 'm', analyse: 'm' } }))
     expect(lignes[1]).toBe(JSON.stringify({ evenement: 'assistant_echec', usage: 'qualification', code: 'assistant_erreur', statut: 401 }))
     expect(lignes.join('')).not.toContain(CLE)
   })
@@ -206,5 +269,26 @@ describe('réflexion du modèle', () => {
     const b = simule({ corps: {} })
     await (await creerAssistant(new ConfigurationMemoire({ ...base, CADRE_ASSISTANT_REFLEXION: 'desactivee' }), { fetch: b.f })).completer(DEMANDE)
     expect(b.appels[0]?.corps['thinking']).toEqual({ type: 'disabled' })
+  })
+
+  it('modèle qui refuse `disabled` : un seul réessai avec `between_tools`, retenu pour les appels suivants ; un autre refus n\'est pas rejoué', async () => {
+    const appels: Appel[] = []
+    const refus = { error: { type: 'invalid_request_error', message: 'To turn thinking off on this model, send "thinking": {"type": "between_tools"} instead.' } }
+    const f: Fetch = async (url, init) => {
+      const corps = JSON.parse(init.body) as Appel['corps']
+      appels.push({ url, headers: init.headers, corps })
+      const refuse = (corps['thinking'] as { type?: string } | undefined)?.type === 'disabled'
+      return { status: refuse ? 400 : 200, ok: !refuse, json: async () => (refuse ? refus : ANTHROPIC_OK) }
+    }
+    const a = await creerAssistant(new ConfigurationMemoire({ CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'm', CADRE_ASSISTANT_REFLEXION: 'desactivee' }), { fetch: f })
+    expect((await a.completer(DEMANDE)).ok).toBe(true)
+    expect(appels.map((x) => (x.corps['thinking'] as { type: string }).type)).toEqual(['disabled', 'between_tools'])
+    expect((await a.completer(DEMANDE)).ok).toBe(true)
+    expect(appels).toHaveLength(3)
+    expect((appels[2]?.corps['thinking'] as { type: string }).type).toBe('between_tools')
+    const autre = simule({ status: 400, corps: { error: { type: 'invalid_request_error', message: 'max_tokens trop grand' } } })
+    const c = await creerAssistant(new ConfigurationMemoire({ CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'm', CADRE_ASSISTANT_REFLEXION: 'desactivee' }), { fetch: autre.f })
+    expect((await c.completer(DEMANDE)).ok).toBe(false)
+    expect(autre.appels).toHaveLength(1)
   })
 })

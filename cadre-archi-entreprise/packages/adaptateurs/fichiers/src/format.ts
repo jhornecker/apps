@@ -1,14 +1,37 @@
-import { err, ok, Objet, origineDepuisRoadmaps, sansCapaciteVide, validationDepuisStatut, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansNotationVide, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 
 const DELIMITEUR = '---\n'
 
+const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(o).filter(([k, v]) => !omettre(k, v)))
+
+/**
+ * Champs facultatifs de l'exercice omis tant qu'ils sont vides (aucune migration) : `reprise` nulle (UX-E04-F10), `campagnes` vide, `portefeuilles` vide
+ * d'une campagne (UX-E04-F11 : l'annuelle n'en porte jamais) et `cloture` nulle (UX-E04-F15). Décision : `campagne` et `ecart_atterrissage` de
+ * `arbitrage_budgetaire` omis tant qu'ils sont nuls (F15 V15-5 : une décision d'avant reste identique).
+ */
+const entete = (objet: Objet): Record<string, unknown> => {
+  // UX-E10-L1 : champs de notation (application) et dates de livraison (initiative, lot) omis tant que vides.
+  const sansCorps = sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))
+  if (objet.type === 'decision') {
+    if (objet.arbitrageBudgetaire === null) return sansCorps
+    return { ...sansCorps, arbitrageBudgetaire: sans(objet.arbitrageBudgetaire, (k, v) => (k === 'campagne' || k === 'ecartAtterrissage') && v === null) }
+  }
+  if (objet.type !== 'exercice') return sansCorps
+  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0))
+  if (objet.campagnes.length > 0) {
+    compact['campagnes'] = objet.campagnes.map((c) => sans(c, (k, v) => (k === 'portefeuilles' && Array.isArray(v) && v.length === 0) || (k === 'cloture' && v === null)))
+  }
+  return compact
+}
+
 /** Texte du fichier : en-tête YAML (clés snake_case, ordre du schéma) puis corps markdown. */
 export const serialiser = (objet: Objet): string => {
-  const { corps, ...entete } = Objet.parse(objet)
-  const yaml = stringify(versSnakeCase(sansCapaciteVide(entete)), { schema: 'core', lineWidth: 0 })
-  return `${DELIMITEUR}${yaml}${DELIMITEUR}${corps}`
+  const valide = Objet.parse(objet)
+  const yaml = stringify(versSnakeCase(sansBudgetVide(sansCapaciteVide(entete(valide)))), { schema: 'core', lineWidth: 0 })
+  return `${DELIMITEUR}${yaml}${DELIMITEUR}${valide.corps}`
 }
 
 /**
@@ -37,12 +60,79 @@ export const decisionOuInstanceDuMvp = (entete: Record<string, unknown>): Record
   return entete
 }
 
+/**
+ * UX-E04-L9 (F16 Q1) : la cadence d'un portefeuille est retirée du modèle. Une clé `cadence` écrite par le lot L7 est **ignorée** à la lecture (aucune migration) ;
+ * la prochaine écriture de l'exercice ne l'écrit plus.
+ */
+const sansCadence = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const portefeuilles = entete['portefeuilles']
+  if (entete['type'] !== 'exercice' || !Array.isArray(portefeuilles)) return entete
+  return { ...entete, portefeuilles: portefeuilles.map((p: unknown) => (p !== null && typeof p === 'object' && 'cadence' in p ? sans(p, (k) => k === 'cadence') : p)) }
+}
+
+/** `wsjf` d'une initiative d'avant l'échelle sur 5 (sans `effet_levier`), ou `null`. */
+const wsjfAncien = (entete: Record<string, unknown>): Record<string, unknown> | null => {
+  const wsjf = entete['wsjf']
+  if (entete['type'] !== 'initiative' || wsjf === null || typeof wsjf !== 'object' || Array.isArray(wsjf) || 'effetLevier' in wsjf) return null
+  return wsjf as Record<string, unknown>
+}
+
+/**
+ * UX-E08-F01 (LLD V1-4) : un `wsjf` sans `effet_levier` est d'avant l'échelle sur 5 ; ses trois notes du coût du retard sont lues sur 5
+ * (5 → 4, 8 → 5). Une version archivée reste lisible ; le fichier est réécrit par la migration (`valeur_sur_5`) ou par toute écriture
+ * suivante. Une note hors de l'ancienne échelle est refusée par `analyser`, comme par la migration.
+ */
+const sansAncienneEchelle = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const ancien = wsjfAncien(entete)
+  const surCinq = ancien === null ? null : wsjfDepuisAncienneEchelle(ancien)
+  return surCinq === null ? entete : { ...entete, wsjf: surCinq }
+}
+
+/** Initiative d'un lot (`INI-009-L1` → `INI-009`) ou initiative elle-même. */
+const initiativeDeSource = (source: unknown): string | null => (typeof source === 'string' ? (/^(INI-\d{3,})(?:-L\d+)?$/.exec(source)?.[1] ?? null) : null)
+
+/**
+ * Suppression de la notion de dérogation (lot « suppression des dérogations ») : une décision d'avant la lecture est lue au modèle courant.
+ * Type `derogation` → `arbitrage` ; lien `deroge` → `decide_pour` (initiative de la source, sans doublon) ; `agit_sur` d'action `deroge`
+ * retiré (la règle se lit dans la NC) ; option d'arbitrage `deroger` → `assumer`. Aucune requalification de dépendance ici : elle est
+ * faite par la migration (`sans_derogation`), l'API doit tourner sur un référentiel migré.
+ */
+export const sansDerogation = (entete: Record<string, unknown>): Record<string, unknown> => {
+  if (entete['type'] !== 'decision') return entete
+  const liens = Array.isArray(entete['liens']) ? (entete['liens'] as unknown[]) : []
+  const estLien = (l: unknown, type: string): l is Record<string, unknown> => l !== null && typeof l === 'object' && (l as Record<string, unknown>)['type'] === type
+  const options = (entete['arbitrage'] as { options?: unknown } | null | undefined)?.options
+  const aOptionAncienne = Array.isArray(options) && options.some((o: unknown) => o !== null && typeof o === 'object' && (o as Record<string, unknown>)['code'] === 'deroger')
+  const aLienAncien = liens.some((l) => estLien(l, 'deroge') || (estLien(l, 'agit_sur') && l['action'] === 'deroge'))
+  if (entete['typeDecision'] !== 'derogation' && !aOptionAncienne && !aLienAncien) return entete
+  const deja = new Set(liens.filter((l) => estLien(l, 'decide_pour')).map((l) => (l as Record<string, unknown>)['cible']))
+  const nouveaux: unknown[] = []
+  const convertis = liens.flatMap((l) => {
+    if (estLien(l, 'agit_sur') && l['action'] === 'deroge') return []
+    if (!estLien(l, 'deroge')) return [l]
+    const ini = initiativeDeSource(l['cible'])
+    if (ini !== null && !deja.has(ini)) {
+      deja.add(ini)
+      nouveaux.push({ type: 'decide_pour', cible: ini, bloquant: false, requisAvant: null })
+    }
+    return []
+  })
+  const arbitrage = aOptionAncienne
+    ? { ...(entete['arbitrage'] as Record<string, unknown>), options: (options as Record<string, unknown>[]).map((o) => (o['code'] === 'deroger' ? { ...o, code: 'assumer' } : o)) }
+    : entete['arbitrage']
+  return { ...entete, typeDecision: entete['typeDecision'] === 'derogation' ? 'arbitrage' : entete['typeDecision'], liens: [...convertis, ...nouveaux], ...(arbitrage === undefined ? {} : { arbitrage }) }
+}
+
 const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
-  if (courant !== entete) return courant
+  // Un ADR du MVP peut porter un `agit_sur` d'action `deroge` : il passe aussi par la suppression de la dérogation.
+  if (courant !== entete) return courant['type'] === 'decision' ? sansDerogation(courant) : courant
+  if (entete['type'] === 'decision') return sansDerogation(entete)
+  if (entete['type'] === 'exercice') return sansCadence(entete)
   if (entete['type'] !== 'initiative') return entete
+  const surCinq = sansAncienneEchelle(entete)
   // L4-E10 : une initiative d'avant le cycle de validation en reçoit un d'après son étape d'instruction (la migration le journalise).
-  const avecValidation = entete['validation'] === undefined && typeof entete['statut'] === 'string' ? { ...entete, validation: validationDepuisStatut(entete['statut']) } : entete
+  const avecValidation = surCinq['validation'] === undefined && typeof surCinq['statut'] === 'string' ? { ...surCinq, validation: validationDepuisStatut(surCinq['statut']) } : surCinq
   if (!('roadmaps' in avecValidation)) return avecValidation
   const { roadmaps, ...reste } = avecValidation
   const origine = origineDepuisRoadmaps(roadmaps)
@@ -65,7 +155,10 @@ export const analyser = (texte: string): Result<Objet, string> => {
     return err(`YAML invalide : ${e instanceof Error ? e.message : String(e)}`)
   }
   if (entete === null || typeof entete !== 'object' || Array.isArray(entete)) return err('en-tête vide ou invalide')
-  const r = Objet.safeParse({ ...tolerer(versCamelCase(entete) as Record<string, unknown>), corps })
+  const camel = versCamelCase(entete) as Record<string, unknown>
+  const ancien = wsjfAncien(camel)
+  if (ancien !== null && wsjfDepuisAncienneEchelle(ancien) === null) return err('wsjf : note hors de l\'ancienne échelle (1, 2, 3, 5, 8)')
+  const r = Objet.safeParse({ ...tolerer(camel), corps })
   if (!r.success) {
     const p = r.error.issues[0]
     return err(`${p?.path.join('.') ?? ''} : ${p?.message ?? 'invalide'}`)

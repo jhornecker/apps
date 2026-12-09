@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assistant, mise à jour en masse depuis une source libre</title>
+<style>
+:root{--fond:#f7f8fa;--surface:#fff;--surface-douce:#eef1fb;--texte:#1d2433;--texte-secondaire:#5b6475;--couleur-accent:#2f5bea;--couleur-sur-accent:#fff;
+ --bordure:#e3e6ec;--bordure-forte:#c5ccd9;--ombre:0 1px 2px rgb(16 24 40/6%);--ombre-panneau:0 8px 24px rgb(16 24 40/14%);
+ --statut-conforme:#1f9d55;--statut-attente:#e08a00;--statut-ecart:#c93c3c;--rayon:10px;--rayon-petit:6px;
+ --police:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--police-mono:ui-monospace,'SF Mono',Consolas,monospace;--menu-largeur:15rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fond:#12161f;--surface:#1b212d;--surface-douce:#222a3a;--texte:#e6e9f0;--texte-secondaire:#a3adbf;--couleur-accent:#7d9bff;--couleur-sur-accent:#10151f;--bordure:#2c3444;--bordure-forte:#3c4660}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 var(--police);display:flex;flex-direction:column;min-width:0}
+button{font:inherit;color:inherit}
+/* Barre de la maquette */
+.maq{padding:.6rem 1rem .5rem;border-bottom:1px dashed var(--bordure-forte);background:var(--surface);display:grid;gap:.4rem}
+.maq .ligne{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center}
+.maq h1{font-size:1rem;margin:0}
+.maq .m{font-size:.8rem;color:var(--texte-secondaire)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--bordure);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:.35rem .7rem;font-size:.85rem;cursor:pointer;border-right:1px solid var(--bordure)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--surface-douce);color:var(--couleur-accent);font-weight:600}
+.pilote{display:inline-flex;gap:.4rem;align-items:center;margin-left:auto}
+.pilote button{border:1px solid var(--bordure);background:var(--surface);border-radius:var(--rayon-petit);padding:.3rem .7rem;font-size:.85rem;cursor:pointer}
+.pilote button.p{background:var(--couleur-accent);border-color:var(--couleur-accent);color:var(--couleur-sur-accent);font-weight:600}
+.pilote button:disabled{opacity:.45;cursor:not-allowed}
+.legende{margin:0;font-size:.84rem;color:var(--texte)}
+/* Coque */
+.app{flex:1;min-height:0;display:grid;grid-template-columns:var(--menu-largeur) minmax(0,1fr) 38rem}
+/* Menu latéral (AppMenu) */
+.menu{background:var(--surface);border-right:1px solid var(--bordure);padding:1rem .6rem;overflow-y:auto;display:flex;flex-direction:column;gap:.1rem}
+.marque{padding:.2rem .6rem 1rem;font-weight:700;font-size:1.15rem;display:grid;gap:.1rem}
+.marque small{font-weight:400;font-size:.78rem;color:var(--texte-secondaire)}
+.entree{display:flex;align-items:center;gap:.7rem;padding:.4rem .6rem;border-radius:var(--rayon);color:var(--texte);font-size:.9rem}
+.entree::before{content:attr(data-i);flex:none;display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:var(--rayon-petit);font-size:.8rem;font-weight:700;color:var(--couleur-accent);background:var(--surface-douce)}
+.entree.actif{background:var(--surface-douce);color:var(--couleur-accent);font-weight:600}
+.entree.actif::before{background:var(--couleur-accent);color:var(--couleur-sur-accent)}
+.entree .l{flex:1;min-width:0}
+.entree .b{min-width:1.5rem;padding:0 .4rem;border-radius:999px;text-align:center;font-size:.78rem;color:var(--texte-secondaire);background:var(--fond)}
+.groupe{margin:.9rem 0 .3rem;padding:.8rem .6rem 0;border-top:1px solid var(--bordure);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--texte-secondaire)}
+/* Page */
+.contenu{overflow-y:auto;padding:1rem 1.2rem 2rem;min-width:0}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:var(--rayon);box-shadow:var(--ombre);min-width:0}
+.carte>header{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;padding:.8rem 1rem;border-bottom:1px solid var(--bordure)}
+.carte h2{margin:0;font-size:1.05rem}
+.fil-ariane{font-size:.8rem;color:var(--texte-secondaire);margin:0 0 .5rem}
+.idl{font-family:var(--police-mono);font-size:.78rem;background:var(--surface-douce);padding:.05rem .4rem;border-radius:5px;white-space:nowrap}
+.pastille{display:inline-flex;align-items:center;padding:.1rem .55rem;border-radius:999px;font-size:.76rem;border:1px solid var(--bordure);background:var(--surface-douce);white-space:nowrap}
+.pastille.p1{border-color:var(--statut-ecart);font-weight:700}
+.pastille.maj{outline:2px solid color-mix(in srgb,var(--statut-conforme) 55%,transparent)}
+.onglets{display:flex;flex-wrap:wrap;gap:.1rem;border-bottom:1px solid var(--bordure);padding:0 .6rem}
+.onglets span{padding:.5rem .7rem;font-size:.86rem;color:var(--texte-secondaire)}
+.onglets span.on{color:var(--couleur-accent);font-weight:600;border-bottom:2px solid var(--couleur-accent)}
+.corps{padding:1rem;display:grid;gap:.9rem;min-width:0}
+dl.champs{margin:0;display:grid;grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);gap:.45rem .8rem;font-size:.9rem}
+dl.champs dt{color:var(--texte-secondaire)}dl.champs dd{margin:0;overflow-wrap:anywhere}
+dd.maj,td.maj{background:color-mix(in srgb,var(--statut-conforme) 14%,var(--surface));border-radius:5px;padding:0 .35rem}
+.bandeau{padding:.55rem .8rem;border-radius:var(--rayon-petit);font-size:.86rem;background:color-mix(in srgb,var(--statut-attente) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure))}
+.trace{font-size:.8rem;color:var(--texte-secondaire);margin:0}
+.barre-liste{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;padding:.7rem 1rem;border-bottom:1px solid var(--bordure);font-size:.86rem}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{padding:.42rem .6rem;border-bottom:1px solid var(--bordure);text-align:left;vertical-align:top}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--texte-secondaire);background:var(--surface-douce)}
+.defile{overflow-x:auto}
+.cartes-pf{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.8rem}
+.cartes-pf .carte{padding:.8rem 1rem;display:grid;gap:.25rem}
+.cartes-pf .nouveau{border-color:var(--statut-conforme)}
+/* Panneau assistant */
+.panneau{background:var(--fond);border-left:1px solid var(--bordure);box-shadow:var(--ombre-panneau);display:flex;flex-direction:column;min-height:0;min-width:0}
+.entete{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .9rem;background:var(--surface);border-bottom:1px solid var(--bordure)}
+.entete h3{margin:0;font-size:1rem;display:flex;align-items:center;gap:.45rem}
+.entete .acts{display:flex;gap:.35rem}
+.entete .acts span{font-size:.8rem;padding:.25rem .6rem;border-radius:var(--rayon-petit);border:1px solid var(--bordure);background:var(--surface)}
+.ctx{display:flex;flex-wrap:wrap;gap:.3rem .5rem;align-items:center;padding:.4rem .9rem;background:var(--surface-douce);border-bottom:1px solid var(--bordure);font-size:.8rem;color:var(--texte-secondaire)}
+.ctx b{color:var(--texte)}
+.fil{position:relative;flex:1;min-height:0;overflow-y:auto;padding:.9rem;display:grid;align-content:start;gap:.75rem}
+.msg{display:grid;gap:.2rem;min-width:0}
+.msg .aut{margin:0;font-size:.75rem;color:var(--texte-secondaire)}
+.msg.u{justify-items:end}
+.bulle{max-width:100%;padding:.55rem .85rem;border-radius:var(--rayon);border:1px solid var(--bordure);background:var(--surface);overflow-wrap:anywhere;min-width:0;font-size:.9rem}
+.bulle p{margin:0 0 .45rem}.bulle p:last-child{margin-bottom:0}
+.u .bulle{background:color-mix(in srgb,var(--couleur-accent) 12%,var(--surface));border-color:color-mix(in srgb,var(--couleur-accent) 30%,var(--bordure))}
+.fichier{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;border:1px solid var(--bordure);border-radius:var(--rayon-petit);padding:.15rem .5rem;background:var(--surface);margin-bottom:.35rem}
+.collee{margin:.35rem 0 0;padding:.5rem .7rem;border-left:3px solid var(--bordure-forte);font-size:.82rem;color:var(--texte-secondaire);background:var(--surface);border-radius:0 var(--rayon-petit) var(--rayon-petit) 0}
+.choix{display:grid;gap:.4rem;margin-top:.5rem}
+.choix .t{font-size:.76rem;color:var(--texte-secondaire);margin:.2rem 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{font-size:.86rem;padding:.35rem .75rem;border-radius:999px;border:1px solid var(--bordure-forte);background:var(--surface);cursor:pointer}
+.chip:hover{border-color:var(--couleur-accent);color:var(--couleur-accent)}
+.msg:not(:last-child) .chip,.msg:not(:last-child) .actions button{pointer-events:none;opacity:.55}
+.msg:not(:last-child) .actions{display:none}
+/* Carte de synthèse (CarteSynthese) */
+.synthese{margin-top:.55rem;padding:.75rem .9rem;border-radius:var(--rayon);border:1px solid color-mix(in srgb,var(--couleur-accent) 40%,var(--bordure));background:var(--surface);display:grid;gap:.55rem;min-width:0}
+.synthese.ok{border-color:color-mix(in srgb,var(--statut-conforme) 55%,var(--bordure))}
+.tete{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.tete h4{margin:0;font-size:.92rem}
+.etat{font-size:.74rem;padding:.1rem .55rem;border-radius:999px;border:1px solid var(--bordure);background:var(--surface-douce)}
+.ok .etat{border-color:var(--statut-conforme)}
+.type{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--texte-secondaire);margin-right:.35rem}
+.nom{font-size:.9rem;margin:0}
+table.avap th,table.avap td{padding:.3rem .45rem;font-size:.82rem}
+.petit-tab table.avap td:nth-child(n+2){white-space:nowrap}
+table.avap th,table.avap td:first-child{white-space:nowrap}
+table.avap td.av{color:var(--texte-secondaire)}
+table.avap td.ap{font-weight:600}
+table.avap .sans{color:var(--texte-secondaire);font-weight:400}
+.petit-tab{max-height:17rem;overflow-y:auto;border:1px solid var(--bordure);border-radius:var(--rayon-petit)}
+.petit-tab table{border:0}
+.petit-tab th{position:sticky;top:0}
+.alertes,.infos,.refus{list-style:none;margin:0;padding:0;display:grid;gap:.25rem;font-size:.8rem}
+.alertes li{padding:.3rem .55rem;border-radius:var(--rayon-petit);background:color-mix(in srgb,var(--statut-attente) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure))}
+.infos li{color:var(--texte-secondaire)}
+.refus li{padding:.3rem .55rem;border-radius:var(--rayon-petit);background:color-mix(in srgb,var(--statut-ecart) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--statut-ecart) 35%,var(--bordure))}
+.sous{margin:0 0 .2rem;font-size:.72rem;font-weight:600;color:var(--texte-secondaire)}
+.total{font-size:.84rem;font-weight:600;margin:0}
+.src{display:block;font-size:.74rem;font-weight:400;color:var(--texte-secondaire);margin-top:.1rem}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem;padding-top:.45rem;border-top:1px solid var(--bordure)}
+.actions button{padding:.4rem .95rem;border-radius:var(--rayon-petit);border:1px solid var(--bordure);background:var(--surface);cursor:pointer;font-size:.88rem}
+.actions button.principal{background:var(--couleur-accent);border-color:var(--couleur-accent);color:var(--couleur-sur-accent);font-weight:600}
+.actions .note{align-self:center;font-size:.76rem;color:var(--texte-secondaire)}
+.crees{font-size:.84rem;margin:0}
+/* Carte de correspondance (F04) */
+.corr{display:grid;gap:.6rem}
+.corr .q{margin:0;font-size:.88rem}
+.corr .bloc{display:grid;gap:.4rem}
+.corr .t2{margin:0;font-size:.8rem;color:var(--texte-secondaire)}
+.corr .btn{padding:.4rem .95rem;border-radius:var(--rayon-petit);border:1px solid var(--bordure);background:var(--surface);cursor:pointer;font-size:.88rem;text-align:left}
+.corr .btn.principal{background:var(--couleur-accent);border-color:var(--couleur-accent);color:var(--couleur-sur-accent);font-weight:600}
+.filtre{display:grid;gap:.15rem;font-size:.78rem;color:var(--texte-secondaire)}
+.filtre .champ{border:1px solid var(--bordure-forte);border-radius:var(--rayon-petit);padding:.35rem .55rem;font-size:.86rem;color:var(--texte-secondaire);background:var(--fond)}
+.vals{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
+.vals.borne{max-height:11.5rem;overflow-y:auto;padding-right:.2rem}
+.vals button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:.5rem;text-align:left;padding:.4rem .65rem;border:1px solid var(--bordure);border-radius:var(--rayon-petit);background:var(--surface);cursor:pointer;font-size:.86rem}
+.vals button:hover{border-color:var(--couleur-accent);color:var(--couleur-accent)}
+.vals .n{white-space:nowrap;font-size:.76rem;color:var(--texte-secondaire)}
+.retenu{margin:0;font-size:.86rem}
+.prealable{margin:0;padding:.3rem .55rem;border-radius:var(--rayon-petit);background:var(--surface-douce);font-size:.8rem}
+.msg:not(:last-child) .corr .btn,.msg:not(:last-child) .vals button{pointer-events:none;opacity:.55}
+.msg:not(:last-child) .corr .filtre{display:none}
+td.pose .src{font-style:italic}
+/* Pied du panneau */
+.pied{padding:.6rem .9rem .8rem;background:var(--surface);border-top:1px solid var(--bordure);display:grid;gap:.4rem}
+.pied .zone{display:flex;gap:.5rem;align-items:flex-end}
+.pied .saisie{flex:1;min-height:2.6rem;border:1px solid var(--bordure-forte);border-radius:var(--rayon-petit);padding:.45rem .6rem;color:var(--texte-secondaire);font-size:.88rem;background:var(--fond)}
+.pied .env{border:1px solid var(--couleur-accent);background:var(--couleur-accent);color:var(--couleur-sur-accent);border-radius:var(--rayon-petit);padding:.45rem .8rem;font-size:.86rem}
+.pied .aide{margin:0;font-size:.72rem;color:var(--texte-secondaire)}
+@media (max-width:1100px){.app{grid-template-columns:var(--menu-largeur) minmax(0,1fr)}.panneau{grid-column:1/-1;min-height:34rem}body{height:auto}.app{overflow:visible}}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.menu{display:none}.pilote{margin-left:0}}
+/* ===== Lot 3 : sources (F06) et Qualification vers Valeur (F07) ===== */
+.m{color:var(--texte-secondaire)}
+.src.ex{color:var(--texte);font-style:italic}
+.src.rep{font-weight:600}
+.srcnom{margin:0;display:flex;flex-wrap:wrap;gap:.3rem .6rem;align-items:center;font-size:.82rem;color:var(--texte-secondaire)}
+.srcnom .fichier{margin:0}
+.bloc-src{display:grid;gap:.25rem}
+.alertes li .src{margin-top:.2rem}
+td.ap.fort{background:color-mix(in srgb,var(--couleur-accent) 12%,var(--surface));box-shadow:inset 3px 0 0 var(--couleur-accent)}
+.question{display:grid;gap:.4rem;margin-top:.55rem;padding:.65rem .8rem;border-radius:var(--rayon);border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure));background:color-mix(in srgb,var(--statut-attente) 8%,var(--surface))}
+.question .q{margin:0;font-size:.9rem}
+.question .choix{margin-top:0}
+.ent-onglet{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.6rem 1rem}
+.ent-onglet h3{margin:0;font-size:1rem}
+.ass{display:grid;gap:.25rem;justify-items:start}
+.btn-ass{display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .9rem;border-radius:var(--rayon-petit);border:1px solid var(--couleur-accent);background:var(--surface);color:var(--couleur-accent);font-weight:600;font-size:.88rem;cursor:pointer}
+.btn-ass:disabled{border-color:var(--bordure-forte);color:var(--texte-secondaire);background:var(--surface-douce);cursor:not-allowed;font-weight:400}
+.btn-ass.clic{background:var(--surface-douce);box-shadow:0 0 0 3px color-mix(in srgb,var(--couleur-accent) 25%,transparent)}
+.raison{font-size:.78rem;color:var(--texte-secondaire);max-width:26rem;margin:0}
+.etats{border:1px dashed var(--bordure-forte);border-radius:var(--rayon);padding:.7rem .9rem;display:grid;gap:.6rem}
+.etats>p{margin:0;font-size:.8rem;color:var(--texte-secondaire)}
+.etats .grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.8rem}
+.etats .cas{display:grid;gap:.25rem;justify-items:start;align-content:start}
+.etats .cas b{font-size:.76rem;color:var(--texte-secondaire);font-weight:600}
+.pied .saisie.prepare{color:var(--texte)}
+.pied .saisie.prepare::after{content:"";display:inline-block;width:1px;height:1em;margin-left:2px;background:var(--texte);vertical-align:text-bottom}
+.pied .prepnote{margin:0;font-size:.78rem;color:var(--texte)}
+.app.ferme{grid-template-columns:var(--menu-largeur) minmax(0,1fr) 3.4rem}
+.app.ferme .panneau>:not(.entete){display:none}
+.app.ferme .entete{flex-direction:column;padding:.6rem .3rem}
+.app.ferme .entete .acts{display:none}
+.app.ferme .entete h3{font-size:0}
+@media (max-width:1100px){.app.ferme{grid-template-columns:var(--menu-largeur) minmax(0,1fr)}.app.ferme .panneau{min-height:0}.app.ferme .entete{flex-direction:row}.app.ferme .entete h3{font-size:1rem}}
+@media (max-width:760px){.app.ferme{grid-template-columns:minmax(0,1fr)}}
+/* ===== Lot 4 : mise à jour en masse par segment (F08) ===== */
+.masse .segment{margin:0;font-size:.86rem}
+.masse .consigne{margin:0;font-size:.95rem;font-weight:600}
+.masse.rempl{opacity:.8}
+.filtres-m{display:flex;flex-wrap:wrap;gap:.3rem}
+.filtres-m button{border:1px solid var(--bordure-forte);background:var(--surface);border-radius:999px;padding:.2rem .65rem;font-size:.78rem;cursor:pointer}
+.filtres-m button[aria-pressed=true]{background:var(--surface-douce);color:var(--couleur-accent);border-color:var(--couleur-accent);font-weight:600}
+.statut-lignes{margin:0;font-size:.78rem;color:var(--texte-secondaire)}
+.petit-tab.tm{max-height:22rem}
+table.tm th,table.tm td{padding:.35rem .5rem;font-size:.8rem}
+table.tm th{white-space:nowrap;font-size:.66rem}
+table.tm td.vv{white-space:nowrap}
+.pil{display:inline-block;padding:.05rem .5rem;border-radius:999px;font-size:.72rem;border:1px solid var(--bordure);white-space:nowrap;background:var(--surface-douce)}
+.pil.mod,.pil.enr{background:color-mix(in srgb,var(--statut-conforme) 14%,var(--surface));border-color:color-mix(in srgb,var(--statut-conforme) 50%,var(--bordure))}
+.pil.ref{background:color-mix(in srgb,var(--statut-ecart) 10%,var(--surface));border-color:color-mix(in srgb,var(--statut-ecart) 45%,var(--bordure))}
+.pil.conf,.pil.nt{background:color-mix(in srgb,var(--statut-attente) 14%,var(--surface));border-color:color-mix(in srgb,var(--statut-attente) 55%,var(--bordure))}
+.pagin{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;font-size:.8rem}
+.pagin button{padding:.25rem .7rem;border-radius:var(--rayon-petit);border:1px solid var(--bordure-forte);background:var(--surface);font-size:.8rem;cursor:pointer}
+.pagin button:disabled{opacity:.45;cursor:not-allowed}
+.prog{height:.6rem;border-radius:999px;background:var(--surface-douce);border:1px solid var(--bordure);overflow:hidden}
+.prog span{display:block;height:100%;background:var(--couleur-accent)}
+.masse .bilan-l{margin:0;font-size:.86rem;font-weight:600}
+.masse .reperes{margin:0;font-size:.78rem;color:var(--texte-secondaire)}
+.msg:not(:last-child) .actions.garde{display:flex}
+.msg:not(:last-child) .actions.garde button{pointer-events:auto;opacity:1}
+.pied-liste{margin:0;padding:.6rem 1rem;font-size:.8rem;color:var(--texte-secondaire);border-top:1px solid var(--bordure)}
+@media (max-width:760px){
+ table.lm th:nth-child(3),table.lm td:nth-child(3),table.lm th:nth-child(5),table.lm td:nth-child(5){display:none}
+ table.tm thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ table.tm,table.tm tbody{display:block}
+ table.tm tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .6rem;padding:.45rem .5rem;border-bottom:1px solid var(--bordure)}
+ table.tm td{display:block;border:0;padding:0}
+ table.tm td.o{grid-column:1;grid-row:1}
+ table.tm td.is{grid-column:2;grid-row:1}
+ table.tm td.vv{grid-column:1/-1;grid-row:2}
+ table.tm td.ra{grid-column:1/-1;grid-row:3;color:var(--texte-secondaire)}
+ table.tm td.ra:empty{display:none}
+}
+/* ===== Lot 5 : mise à jour en masse depuis une source libre (F09) ===== */
+.masque{display:flex;gap:.35rem;align-items:center;margin:.4rem 0 0;font-size:.74rem;color:var(--texte-secondaire)}
+.masque::before{content:"";flex:none;width:.5rem;height:.5rem;border-radius:50%;border:1.5px solid var(--texte-secondaire)}
+.collee{white-space:pre-line;font-family:var(--police-mono);font-size:.78rem}
+/* Carte des colonnes */
+.cartecol .nom .pastille{margin-left:.3rem}
+table.cc{table-layout:auto}
+table.cc th,table.cc td{padding:.35rem .5rem;font-size:.8rem}
+table.cc th{white-space:nowrap;font-size:.66rem}
+table.cc td.c3{white-space:nowrap}
+table.cc .src{margin-top:.15rem}
+.btn-ch{display:inline-block;margin-top:.3rem;padding:.15rem .65rem;border:1px solid var(--bordure-forte);border-radius:var(--rayon-petit);background:var(--surface);font-size:.76rem;cursor:pointer}
+.btn-ch:hover{border-color:var(--couleur-accent);color:var(--couleur-accent)}
+.msg:not(:last-child) .btn-ch{pointer-events:none;opacity:.55}
+.msg:not(:last-child) .choix-col{display:none}
+.pil.nenv{background:var(--fond);border-style:dashed;color:var(--texte-secondaire)}
+.nonutil{list-style:none;margin:0;padding:0;display:grid;gap:.3rem;font-size:.82rem}
+.nonutil li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.15rem .55rem;align-items:start;padding:.4rem .55rem;border:1px dashed var(--bordure-forte);border-radius:var(--rayon-petit);background:var(--fond)}
+.nonutil .nu{display:grid;gap:.2rem;justify-items:start;min-width:0}
+.nonutil .nu .src{margin:0}
+.nonutil .btn-ch{margin:0}
+.choix-col{display:grid;gap:.45rem;padding:.65rem .8rem;border-radius:var(--rayon);border:1px solid color-mix(in srgb,var(--couleur-accent) 45%,var(--bordure));background:var(--surface-douce)}
+.choix-col .q{margin:0;font-size:.88rem}
+.choix-col .t2{margin:0;font-size:.78rem;color:var(--texte-secondaire)}
+.choix-col .actions{border-top:0;padding-top:0}
+.cartecol.ok .choix-col{display:none}
+.lisible{font-weight:600}
+/* Origine « source » de la carte de masse */
+.origine{display:grid;gap:.35rem;padding:.5rem .65rem;border-radius:var(--rayon-petit);background:var(--surface-douce);border:1px solid var(--bordure)}
+.origine .segment{margin:0}
+.colsrc{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem .35rem;font-size:.78rem}
+.colsrc li{display:inline-flex;align-items:center;gap:.3rem;padding:.1rem .5rem;border-radius:999px;background:var(--surface);border:1px solid var(--bordure)}
+.origine .t2{margin:0;font-size:.76rem;color:var(--texte-secondaire)}
+/* Tableau de masse : colonne « ligne » et changements multiples */
+table.tm td.li,table.tm th.li{white-space:nowrap;color:var(--texte-secondaire);font-variant-numeric:tabular-nums}
+table.tm td.vv .chg{white-space:normal;margin:0 0 .15rem}
+table.tm td.vv .chg:last-child{margin:0}
+.chl{font-size:.7rem;color:var(--texte-secondaire);margin-right:.2rem}
+.pil.prox{background:color-mix(in srgb,var(--couleur-accent) 10%,var(--surface));border-color:color-mix(in srgb,var(--couleur-accent) 45%,var(--bordure))}
+.pil.nr{background:var(--surface-douce)}
+/* Non rapprochées */
+.nrg{display:grid;gap:.3rem}
+.nrl{list-style:none;margin:0;padding:0;display:grid;gap:.25rem;font-size:.8rem}
+.nrl li{padding:.3rem .55rem;border-radius:var(--rayon-petit);background:var(--surface-douce);border:1px solid var(--bordure);overflow-wrap:anywhere}
+.nrl .m{margin-right:.3rem;font-size:.74rem}
+.nrl .plus{background:none;border-style:dashed;color:var(--texte-secondaire)}
+.nr-act{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.btn-acc{padding:.4rem .95rem;border-radius:var(--rayon-petit);border:1px solid var(--couleur-accent);background:var(--surface);color:var(--couleur-accent);font-weight:600;font-size:.86rem;cursor:pointer;text-align:left}
+.msg:not(:last-child) .btn-acc{pointer-events:none;opacity:.55}
+.msg:not(:last-child) .nr-act{display:none}
+.nr-note{margin:0;font-size:.76rem;color:var(--texte-secondaire)}
+/* Dépôt d'un texte long */
+.depot-long{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;padding:.5rem .65rem;border-radius:var(--rayon-petit);background:color-mix(in srgb,var(--statut-attente) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure));font-size:.82rem}
+.depot-long p{margin:0;flex:1 1 12rem}
+.depot-long button{padding:.3rem .8rem;border-radius:var(--rayon-petit);border:1px solid var(--couleur-accent);background:var(--surface);color:var(--couleur-accent);font-weight:600;font-size:.82rem;cursor:pointer}
+.pied .saisie.long{max-height:4.2rem;overflow:hidden;font-family:var(--police-mono);font-size:.76rem}
+/* Aperçu de lecture (questions) */
+.apercu{font-size:.76rem}
+.apercu table{font-size:.76rem}
+.apercu td,.apercu th{padding:.2rem .45rem;white-space:nowrap}
+.apercu .defile{border:1px solid var(--bordure);border-radius:var(--rayon-petit)}
+.apercu .lg{color:var(--texte-secondaire)}
+.apercu tr.sel td{background:color-mix(in srgb,var(--statut-attente) 14%,var(--surface))}
+.q-note{margin:0;font-size:.78rem;color:var(--texte-secondaire)}
+@media (max-width:760px){
+ table.cc thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ table.cc,table.cc tbody{display:block}
+ table.cc tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .6rem;padding:.45rem .5rem;border-bottom:1px solid var(--bordure)}
+ table.cc td{display:block;border:0;padding:0}
+ table.cc td.c1{grid-column:1;grid-row:1}
+ table.cc td.c2{grid-column:1/-1;grid-row:2}
+ table.cc td.c3{grid-column:1;grid-row:3;color:var(--texte-secondaire)}
+ table.cc td.c3::after{content:" lisibles"}
+ table.cc td.c3:empty{display:none}
+ table.cc td.c4{grid-column:1/-1;grid-row:4}
+ table.tm td.li{grid-column:1/-1;grid-row:4;font-size:.74rem}
+ table.tm td.li::before{content:"Ligne du fichier : "}
+ table.tm th.li{display:none}
+ .nonutil li{grid-template-columns:auto minmax(0,1fr)}
+ .nonutil li .btn-ch{grid-column:2;justify-self:start}
+}
+
+.petit-tab.cc{max-height:none;overflow-y:visible;overflow-x:auto}
+.question>*{min-width:0}
+.apercu{min-width:0;max-width:100%}
+table.cc td.c1{min-width:7.5rem}
+table.tm td.vv{white-space:normal}
+/* ===== Version 2 : résumé, problèmes, fichier d'arbitrage ===== */
+.colsl{margin:0;font-size:.84rem}
+.synthese .petit{margin:0;font-size:.76rem}
+.bandeau-arb{display:grid;gap:.45rem;padding:.6rem .75rem;border-radius:var(--rayon-petit);background:color-mix(in srgb,var(--statut-attente) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure))}
+.bandeau-arb p{margin:0;font-size:.84rem}
+.btn-dl{justify-self:start;display:inline-block;padding:.4rem .9rem;border-radius:var(--rayon-petit);border:1px solid var(--couleur-accent);background:var(--surface);color:var(--couleur-accent);font-weight:600;font-size:.86rem;text-decoration:none}
+.sans-objet{font-size:.82rem}
+.sans-objet summary{cursor:pointer;color:var(--texte-secondaire)}
+.sans-objet .nrl{margin-top:.4rem}
+.incert{display:grid;gap:.35rem;padding:.55rem .7rem;border-radius:var(--rayon);border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure));background:color-mix(in srgb,var(--statut-attente) 7%,var(--surface))}
+.incert .q{margin:0;font-size:.86rem}
+.chip.sel{border-color:var(--couleur-accent);color:var(--couleur-accent);font-weight:600}
+.pil.na{background:color-mix(in srgb,var(--statut-attente) 14%,var(--surface));border-color:color-mix(in srgb,var(--statut-attente) 55%,var(--bordure))}
+.pil.ign{background:var(--fond);border-style:dashed}
+.actions button:disabled{opacity:.45;cursor:not-allowed}
+.msg:not(:last-child) .incert .chip{pointer-events:none;opacity:.55}
+.msg:not(:last-child) .btn-dl{pointer-events:auto}
+
+/* D-L5-9 : résumé court, détail replié, question directe */
+.voir-detail{border-top:1px solid var(--bordure);padding-top:.4rem;font-size:.84rem}
+.voir-detail>summary{cursor:pointer;color:var(--couleur-accent);font-weight:600}
+.voir-detail .dt{display:grid;gap:.5rem;margin-top:.5rem}
+.masse .actions{flex-wrap:wrap;align-items:center}
+.msg:not(:last-child) .question .chips{opacity:.55;pointer-events:none}
+.dlrow{display:flex}
+/* ===== Lot 6 : un tableau est lu par l'assistant (scénarios 29 à 34) ===== */
+.zone-depot{display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:center;justify-content:center;padding:.45rem .6rem;border:1.5px dashed var(--bordure-forte);border-radius:var(--rayon-petit);font-size:.82rem;color:var(--texte-secondaire);background:var(--fond)}
+.zone-depot u{color:var(--couleur-accent)}
+.avert-depot{margin:0;padding:.4rem .6rem;border-radius:var(--rayon-petit);font-size:.78rem;color:var(--texte);background:color-mix(in srgb,var(--statut-attente) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure))}
+.bulle ul{margin:.2rem 0 .5rem;padding-left:1.1rem}
+.bulle .petit-tab{max-height:none;margin:.3rem 0 .5rem}
+.bulle .prog{margin:.2rem 0}
+.non-prouve{margin:0;font-size:.84rem;display:flex;flex-wrap:wrap;gap:.2rem .9rem}
+.types-t{list-style:none;margin:0;padding:.5rem .65rem;display:grid;gap:.25rem;font-size:.82rem;border-radius:var(--rayon-petit);background:var(--surface-douce);border:1px solid var(--bordure)}
+.types-t li{display:grid;grid-template-columns:minmax(5.8rem,auto) minmax(0,1fr);gap:.05rem .6rem}
+@media (max-width:480px){.types-t li{grid-template-columns:minmax(0,1fr)}}
+.types-t span{min-width:0;overflow-wrap:anywhere}
+details.sect{border:1px solid var(--bordure);border-radius:var(--rayon-petit);background:var(--surface);min-width:0}
+details.sect>summary{cursor:pointer;padding:.45rem .65rem;font-weight:600;font-size:.86rem;display:flex;flex-wrap:wrap;gap:.1rem .6rem;align-items:baseline}
+details.sect>summary .m{font-weight:400;font-size:.78rem}
+details.sect .corps-s{padding:.1rem .65rem .65rem;display:grid;gap:.6rem;min-width:0}
+.bloc-t{display:grid;gap:.3rem;min-width:0}
+.bloc-t .sous{margin:0;font-size:.8rem}
+.pil.cre,.pil.crea{background:color-mix(in srgb,var(--statut-conforme) 14%,var(--surface));border-color:color-mix(in srgb,var(--statut-conforme) 50%,var(--bordure))}
+.pil.refc,.pil.ecart{background:color-mix(in srgb,var(--statut-ecart) 10%,var(--surface));border-color:color-mix(in srgb,var(--statut-ecart) 45%,var(--bordure))}
+.pil.sans{background:var(--fond);border-style:dashed}
+.synthese .nrl .m{display:inline}
+</style></head>
+<body>
+<div class="maq">
+ <div class="ligne"><h1>Maquette UX-E13 · l'assistant, mise à jour en masse depuis une source libre (lots 5 et 6, scénarios 24 à 34)</h1>
+  <span class="m">Données fictives (entreprise imaginaire Distrinova) · version 4 : le tableau est lu par l'assistant, chaque valeur est prouvée par sa cellule, plusieurs types par classeur</span></div>
+ <div class="ligne">
+  <div class="seg" role="group" aria-label="Scénarios" id="seg"></div>
+  <div class="pilote"><button id="prec">◂ Précédent</button><button id="suiv" class="p">Étape suivante ▸</button><button id="rej">Rejouer</button></div>
+ </div>
+ <p class="legende" id="legende"></p>
+</div>
+<div class="app">
+ <nav class="menu" aria-label="Menu principal" id="menu"></nav>
+ <main class="contenu" id="page"></main>
+ <aside class="panneau" aria-label="Assistant">
+  <div class="entete"><h3><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="var(--couleur-accent)" stroke-width="1.8" stroke-linejoin="round"/></svg>Assistant</h3>
+   <div class="acts"><span>Nouvelle</span><span>Conversations</span><span>Réduire</span></div></div>
+  <div class="ctx" id="ctx"></div>
+  <div class="fil" id="fil" role="log" aria-live="polite" aria-label="Conversation avec l'assistant"></div>
+  <div class="pied"><div class="zone"><div class="saisie">Écrivez votre message…</div><span class="env">Envoyer</span></div>
+   <p class="aide">Entrée pour envoyer, Maj+Entrée pour un saut de ligne. Déposer un fichier : xlsx, csv, docx, pdf, pptx, md.</p></div>
+ </aside>
+</div>
+<script>
+'use strict';
+/* ---------- Menu (sans l'entrée Priorisation, retirée par UX-E12) ---------- */
+const MENU=[['F','Flash'],['R','Roadmap'],['I','Initiatives','7'],['A','Adhérences'],['D','Décisions','3'],['I','Instances'],['A','Applications'],['T','Technologies'],
+ 'Extension Architecture',['M','Matrice des gaps'],['N','Non-conformités'],['R','Règles'],['E','Enjeux'],['C','Capacités métier'],
+ 'Extension Budget',['B','Budget'],['A','Arbitrage'],
+ 'Configuration',['P','Portefeuilles'],['I','Import et revue'],['P','Paramétrage']];
+function menu(actif){
+  let h='<div class="marque">Cadre<small>Distrinova</small></div>';
+  for(const x of MENU){
+    if(typeof x==='string'){h+=`<div class="groupe">${x}</div>`;continue}
+    const [i,l,b]=x;
+    h+=`<div class="entree${l===actif?' actif':''}" data-i="${i}"><span class="l">${l}</span>${b?`<span class="b">${b}</span>`:''}</div>`;
+  }
+  return h;
+}
+/* ---------- Données fictives ---------- */
+const PF=[['finance','Finance',3],['socle','Socle technique',4],['data','Data',3],['logistique','Logistique',5]];
+const BASE={
+ 'INI-007':{t:"Entrepôt de données cloud",pf:'Finance',pr:'P2',st:'En instruction',cat:'Nouveau produit',por:'l.petit',spo:'Direction financière',ech:'T3 2027',dem:'T3 2027'},
+ 'INI-011':{t:"Observabilité de la plateforme",pf:'Socle technique',pr:'P2',st:'En instruction',cat:'Évolution',por:'k.leroy',spo:'DSI',ech:'T2 2027',dem:'T1 2027'},
+ 'INI-008':{t:"Application mobile terrain v2",pf:'Logistique',pr:'P2',st:'Brouillon',cat:'Évolution',por:'a.roux',spo:null,ech:null,dem:'T4 2027'},
+ 'INI-006':{t:"Référentiel client unique",pf:'Data',pr:'P1',st:'En qualification',cat:'Nouveau produit',por:'m.martin',spo:null,ech:null,dem:'T1 2028'},
+};
+const LISTE=[ // id, titre, portefeuille, prio, statut, capexInterne(k), capexExterne(k), run(k)
+ ['INI-001',"Portail self-service distributeurs",'Logistique','P1','En instruction',null,null,null],
+ ['INI-002',"Remplacement de l'ERP commercial",'Socle technique','P1','En arbitrage',2400,null,null],
+ ['INI-003',"Bus d'événements d'entreprise",'Socle technique','P1','Décidée',800,null,null],
+ ['INI-004',"Facturation électronique",'Finance','P1','En réalisation',1200,null,null],
+ ['INI-005',"SSO sur les applications SaaS",'Socle technique','P3','Clôturée',null,null,null],
+ ['INI-006',"Référentiel client unique",'Data','P2','En qualification',600,null,null],
+ ['INI-007',"Entrepôt de données cloud",'Finance','P2','En instruction',900,null,null],
+ ['INI-008',"Application mobile terrain v2",'Logistique','P2','Brouillon',null,null,null],
+ ['INI-009',"Optimisation des licences CRM",'Finance','P3','Abandonnée',null,null,null],
+ ['INI-010',"Assistant IA pour le support",'Data','P3','Brouillon',null,null,null],
+ ['INI-011',"Observabilité de la plateforme",'Socle technique','P2','En instruction',700,null,null],
+];
+const MASSE=[ // [id, prio avant→après, capex avant→après]
+ ['INI-001','P1','P1',null,500],['INI-002','P1','P2',2400,2400],['INI-003','P1','P1',800,950],['INI-004','P1','P1',1200,1350],
+ ['INI-006','P2','P1',600,600],['INI-007','P2','P2',900,1100],['INI-008','P2','P3',null,300],['INI-010','P3','P2',null,150],['INI-011','P2','P2',700,700]];
+const k=n=>n==null?'—':n.toLocaleString('fr-FR')+' k€';
+const eur=n=>n.toLocaleString('fr-FR').replace(/ /g,' ')+' €';
+const T=(id)=>LISTE.find(l=>l[0]===id)[1];
+/* ---------- Pages ---------- */
+function fiche(id,e,onglet='Synthèse'){
+  const d=BASE[id]; const pr=e.pr||d.pr;
+  const on=['Synthèse','Qualification','Valeur','Lots','Planning','Budget','Historique'];
+  const maj=(k)=>e.maj&&e.maj.includes(k)?' class="maj"':'';
+  const dem=e.dem||d.dem, spo=e.spo||d.spo, ech=e.ech||d.ech;
+  return `<p class="fil-ariane">Initiatives › ${id}</p><section class="carte"><header><span class="idl">${id}</span><h2>${d.t}</h2>
+   <span class="pastille${e.maj&&e.maj.includes('pf')?' maj':''}">${e.pf||d.pf}</span><span class="pastille ${pr==='P1'?'p1':''}${e.maj&&e.maj.includes('pr')?' maj':''}">${pr}</span><span class="pastille${e.maj&&e.maj.includes('st')?' maj':''}">${e.st||d.st}</span></header>
+   <div class="onglets">${on.map(o=>`<span class="${o===onglet?'on':''}">${o}</span>`).join('')}</div>
+   <div class="corps">${e.bandeau?`<div class="bandeau" role="status"><b>Plafond de P1 dépassé.</b> ${e.bandeau}</div>`:''}
+   <dl class="champs"><dt>Catégorie</dt><dd>${d.cat}</dd><dt>Porteur</dt><dd>${d.por}</dd>
+    <dt>Sponsor</dt><dd${maj('spo')}>${spo||'<span class="m">Non renseigné</span>'}</dd>
+    <dt>Échéance</dt><dd${maj('ech')}>${ech||'<span class="m">Non renseignée</span>'}</dd>
+    <dt>Démarrage</dt><dd${maj('dem')}>${dem}</dd>
+    <dt>Portefeuille</dt><dd${maj('pf')}>${e.pf||d.pf}</dd><dt>Priorité</dt><dd${maj('pr')}>${pr}</dd>${e.bud?`<dt>Budget</dt><dd${maj('bud')}>${e.bud}</dd>`:''}</dl>
+   ${e.trace?`<p class="trace">${e.trace}</p>`:''}</div></section>`;
+}
+function liste(e){
+  const tous=LISTE.concat(e.sup||[]);
+  const lignes=tous.map(l=>{const [id,t,pf,pr,st,ci,ce,run]=l; const o=(e.lig||{})[id]||{};
+    const P=o.pr??pr, CI=o.ci!==undefined?o.ci:ci, CE=o.ce!==undefined?o.ce:ce, R=o.run!==undefined?o.run:run;
+    const parts=[]; if(CI!=null)parts.push('capex interne '+k(CI)); if(CE!=null)parts.push('capex externe '+k(CE)); if(R!=null)parts.push('run '+k(R)+'/an');
+    const m=o.pr!==undefined&&o.pr!==pr||o.b; 
+    return `<tr><td${o.nv?' class="maj"':''}><span class="idl">${id}</span></td><td>${t}</td><td>${pf}</td><td${o.pr!==undefined&&o.pr!==pr?' class="maj"':''}>${P}</td><td>${st}</td><td${o.b?' class="maj"':''}>${parts.length?parts.join(' · '):'<span class="m">—</span>'}</td></tr>`}).join('');
+  return `<p class="fil-ariane">Initiatives</p><section class="carte"><header><h2>Initiatives</h2><span class="pastille">${tous.length} affichées</span></header>
+   <div class="barre-liste"><span>Portefeuille : <b>Tous</b></span><span>Statut : <b>Tous</b></span><span class="m">Colonne Budget : sous-enveloppes et run</span></div>
+   <div class="defile"><table><thead><tr><th>ID</th><th>Initiative</th><th>Portefeuille</th><th>Prio</th><th>Statut</th><th>Budget</th></tr></thead><tbody>${lignes}</tbody></table></div></section>`;
+}
+function portefeuilles(e){
+  const base=[['Finance',3,4],['Socle technique',4,5],['Data',3,4],['Logistique',5,3]];
+  const cartes=base.map(([n,p,c])=>{const plus=(e.plus&&e.plus[n])||0;return `<div class="carte"><b>${n}</b><span class="m">Plafond de P1 : ${p}</span><span>${c+plus} initiatives${plus?` <span class="pastille maj">+${plus}</span>`:''}</span></div>`}).join('');
+  const nouveau=(e.nouveaux||[]).map(n=>`<div class="carte nouveau"><b>${n}</b><span class="m">Plafond de P1 : à définir (10 par défaut)</span><span>${e.nbNouveau} initiatives <span class="pastille maj">nouveau</span></span></div>`).join('');
+  return `<p class="fil-ariane">Configuration › Portefeuilles</p><section class="carte"><header><h2>Portefeuilles</h2></header><div class="corps"><div class="cartes-pf">${cartes}${nouveau}</div>
+   ${(e.nouveaux||[]).length?'<p class="trace">Propriétaire, instance et plafond de P1 du nouveau portefeuille sont à compléter dans Paramétrage.</p>':''}</div></section>`;
+}
+/* ---------- Briques de conversation ---------- */
+const U=(h,extra='')=>({r:'u',h,extra});
+const A=(h)=>({r:'a',h});
+const chips=(l,groupes)=>`<div class="choix">${l?`<div class="chips">${l.map(c=>`<button class="chip" data-go>${c}</button>`).join('')}</div>`:''}${(groupes||[]).map(g=>`<p class="t">${g[0]}</p><div class="chips">${g[1].map(c=>`<button class="chip" data-go>${c}</button>`).join('')}</div>`).join('')}</div>`;
+function carte(o,ctx){ // o: titre, type, id, nom, lignes[[champ,av,ap]], alertes, infos, bouton, cle
+  const ok=ctx.valides.has(o.cle);
+  const tab=o.creation?`<table class="avap"><thead><tr><th>Champ</th><th>Valeur</th></tr></thead><tbody>${o.lignes.map(([c,v,m])=>`<tr><td>${c}</td><td class="ap${m?' pose':''}">${v}${m?`<span class="src">${m}</span>`:''}</td></tr>`).join('')}</tbody></table>`:o.lignes?`<table class="avap"><thead><tr><th>Champ</th><th>Avant</th><th>Après</th></tr></thead><tbody>${o.lignes.map(([c,a,b,s,f])=>`<tr><td>${c}</td><td class="av">${a?a:'<span class="sans">vide</span>'}</td><td class="ap${f?' fort':''}">${b}${s?(s.startsWith('<')?s:`<span class="src">${s}</span>`):''}</td></tr>`).join('')}</tbody></table>`:'';
+  return `<section class="synthese${ok?' ok':''}" aria-label="${o.titre}"><div class="tete"><h4>${o.titre}</h4><span class="etat">${ok?(o.etatOk||'Enregistrée'):(o.etatAttente||'En attente de votre « oui »')}</span></div>
+   ${o.id?`<p class="nom"><span class="type">${o.type}</span><span class="idl">${o.id}</span> ${o.nom}</p>`:''}
+   ${o.libre||''}${tab}${o.apres||''}
+   ${o.alertes&&o.alertes.length?`<ul class="alertes" aria-label="Alertes">${o.alertes.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
+   ${o.infos&&o.infos.length?`<ul class="infos">${o.infos.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
+   ${ok||o.sansBoutons?'':`<div class="actions"><button class="principal" data-go>${o.bouton||'Oui, enregistrer'}</button><button>Corriger</button>${o.note?`<span class="note">${o.note}</span>`:''}</div>`}</section>`;
+}
+
+/* Carte de correspondance (CarteCorrespondance, F04) : une valeur inconnue, un seul objet */
+function corr(o,ctx){ // cle, champ, brut, objet(html), genre, creer:{ok,libelle,raison}|null (liste fixe), proche, valeurs[[nom,info]], filtre, choisi
+  const ok=ctx.valides.has(o.cle);
+  const li=(v)=>`<li><button type="button" data-go><span>${v[0]}${v[0]===o.proche&&o.creer?' <span class="pastille">la plus proche</span>':''}</span>${v[1]?`<span class="n">${v[1]}</span>`:''}</button></li>`;
+  const autres=o.valeurs.filter(v=>v[0]!==o.proche);
+  let corps;
+  if(ok){corps=`<p class="retenu">${o.choisi}</p>`}
+  else{
+    const creer=o.creer?(o.creer.ok
+      ?`<button type="button" class="btn principal" data-go>Créer le ${o.genre} « ${o.brut} »</button>${o.creer.note?`<p class="t2">${o.creer.note}</p>`:''}`
+      :`<ul class="refus" aria-label="Création impossible"><li>${o.creer.raison}</li></ul>`):'';
+    const filtre=o.filtre?`<div class="filtre"><span>Filtrer les valeurs</span><div class="champ" role="searchbox" aria-label="Filtrer les valeurs">Tapez pour réduire la liste…</div><span aria-live="polite">${o.valeurs.length} valeurs affichées</span></div>`:'';
+    if(o.creer){
+      corps=`<div class="bloc">${creer}</div>
+       <div class="bloc"><p class="t2">Ou choisir une valeur existante :</p>${filtre}<ul class="vals${o.filtre?' borne':''}">${(o.proche?[o.valeurs.find(v=>v[0]===o.proche),...autres]:o.valeurs).map(li).join('')}</ul>
+       ${o.proche?'':'<p class="t2">Aucune valeur n\'est proche : la liste est par ordre alphabétique.</p>'}</div>`;
+    }else{
+      corps=`<div class="bloc"><p class="q"><b>C'est bien ${o.proche} ?</b></p><button type="button" class="btn principal" data-go>Oui, ${o.proche}</button></div>
+       <div class="bloc"><p class="t2">Ou une autre valeur :</p><ul class="vals">${autres.map(li).join('')}</ul>
+       <p class="t2">La liste des ${o.pluriel} est fixe : on ne peut pas en ajouter.</p></div>`;
+    }
+    corps+=`<div class="actions"><button type="button" data-go>Ne rien changer</button></div>`;
+  }
+  return `<section class="synthese corr${ok?' ok':''}" aria-label="Valeur inconnue"><div class="tete"><h4>Valeur inconnue</h4><span class="etat">${ok?'Réglée':'En attente de votre choix'}</span></div>
+   <p class="nom">${o.objet}</p>
+   <p class="q">${o.champ} <b>« ${o.brut} »</b> : cette valeur n'existe pas dans Cadre.</p>${corps}</section>`;
+}
+/* ===== Lot 4 : mise à jour en masse par segment (F08), scénarios 17 à 23 ===== */
+const fr=n=>n.toLocaleString('fr-FR');
+const pl=(n,s,p)=>`${fr(n)} ${n>1?p:s}`;
+const m4=v=>v==null?'—':fr(v)+' €';
+const BASES4=["Portail distributeurs","Suivi des livraisons","Prévision de la demande","Gestion des retours","Catalogue produits","Application des commerciaux","Lecteur de codes-barres","Tableau de bord des ventes","Plateforme de paiement","Planification des tournées","Gestion des stocks","Commande en ligne","Facturation client","Programme de fidélité","Recherche de produits","Messagerie clients","Étiquetage des colis","Contrôle à la réception","Gestion des litiges","Appels d'offres transporteurs","Reprise des anciens articles","Tarifs par distributeur","Click and collect","Signature électronique"];
+const SITES4=['','Nord','Sud','Est','Ouest','Île-de-France','Rhône-Alpes'];
+const PFS4=['Finance','Socle technique','Data','Logistique','Omnicanal'];
+const tit4=i=>BASES4[i%BASES4.length]+(i>=BASES4.length?' · '+SITES4[Math.floor(i/BASES4.length)%SITES4.length]:'');
+const cap4=i=>(250+((i*131)%1750))*1000;
+const fmtP=v=>v==null?'—':v, fmtM=m4;
+/* Jeu de lignes : une consigne « priorité → valeur » */
+function jeuPrio(o){
+  const lignes=[...Array(o.n)].map((_,i)=>{const av=o.avant(i);
+    const l={id:'INI-'+(o.id0+i),t:tit4(i+(o.off||0)),pf:o.pf||PFS4[i%5],st:o.st||'En instruction',pr:av,cx:i%3===0?null:cap4(i),av,ap:o.cible};
+    if(o.refus&&o.refus[i]){l.iss='ref';l.raison=o.refus[i]}
+    else if(av===o.cible){l.iss='inc';l.motif='Déjà à cette valeur'}else l.iss='mod';
+    return l});
+  return {lignes,col:'Priorité',cle:'pr',fmt:fmtP,seg:o.seg,consigne:'Priorité → '+o.cible,conf:o.conf,k:o.k,cible:o.cible,stTxt:o.st};
+}
+/* Jeu de lignes : une règle de calcul « +x % sur le capex » */
+function jeuCapex(o){
+  const lignes=[...Array(o.n)].map((_,i)=>{const av=o.sans.has(i)?null:cap4(i+1);
+    const l={id:'INI-'+(o.id0+i),t:tit4(i+(o.off||0)),pf:o.pf,st:o.st,pr:['P1','P2','P3'][i%3],cx:av,av,ap:av==null?null:Math.round(av*(1+o.pct/100))};
+    if(o.refus[i]){l.iss='ref';l.raison=o.refus[i]}
+    else if(av==null){l.iss='inc';l.motif='Rien à calculer (valeur vide)'}else l.iss='mod';
+    return l});
+  return {lignes,col:'Capex',cle:'cx',fmt:fmtM,seg:o.seg,consigne:`Sous-enveloppes capex : +${o.pct} %`,k:o.k,stTxt:o.st};
+}
+/* Ce que devient chaque ligne selon l'étape (aperçu, bilan, interruption) */
+const vue=(j,ph)=>{const res=j.lignes.map(l=>({...l}));
+  if(ph==='bilan'||ph==='interrompue'){let m=0;for(const l of res)if(l.iss==='mod'){m++;l.iss=(ph==='interrompue'&&m>j.k)?'nt':(j.conf||[]).includes(l.id)?'conf':'enr'}}
+  return res};
+const cnt=(rows)=>rows.reduce((a,l)=>(a[l.iss]=(a[l.iss]||0)+1,a),{});
+const PIL={mod:'Modifiée',inc:'Inchangée',ref:'Refusée',enr:'Enregistrée',conf:'En conflit',nt:'Non tentée'};
+const RANG={conf:0,ref:1,nt:2,mod:3,enr:3,inc:4};
+const filtreOk={all:()=>true,mod:l=>['mod','enr'].includes(l.iss),inc:l=>l.iss==='inc',ref:l=>l.iss==='ref',pb:l=>['conf','echec'].includes(l.iss),nt:l=>l.iss==='nt'};
+const vcell=(j,l)=>l.iss==='inc'?`${j.fmt(l.av)} <span class="m">inchangé</span>`:l.iss==='ref'?`<span class="m">${j.fmt(l.av)}</span>`:`<span class="m">${j.fmt(l.av)}</span> → <b>${j.fmt(l.ap)}</b>`;
+const rais=l=>l.iss==='ref'?l.raison:l.iss==='inc'?l.motif:l.iss==='conf'?'Modifiée entre-temps : non appliquée':l.iss==='nt'?'À faire à la reprise':'';
+/* CarteMasse + TableauMasse + BilanMasse */
+function carteMasse(j,o={}){
+  const ph=o.phase||'attente', PAGE=100;
+  const rows=vue(j,ph).map((l,i)=>({l,i})).sort((a,b)=>RANG[a.l.iss]-RANG[b.l.iss]||a.i-b.i).map(x=>x.l);
+  const c=cnt(rows), n=rows.length, bil=ph==='bilan'||ph==='interrompue', court=ph==='prog'||ph==='reprise'||ph==='rempl';
+  const etat={attente:'En attente de votre « oui »',prog:'Application…',reprise:'Application…',bilan:'Appliquée',interrompue:'Interrompue',rempl:'Remplacée par une autre demande'}[ph];
+  const total=bil?[pl(c.enr||0,'modifiée','modifiées'),pl(c.inc||0,'inchangée','inchangées'),`${c.conf||0} en conflit`,'0 en échec',`${pl(c.ref||0,'refusée','refusées')} à l'aperçu`].concat(c.nt?[pl(c.nt,'non tentée','non tentées')]:[]).join(' · ')
+    :[pl(n,'ligne','lignes'),pl(c.mod||0,'modifiée','modifiées'),pl(c.inc||0,'inchangée','inchangées'),pl(c.ref||0,'refusée','refusées')].join(' · ');
+  const F=[['all','Toutes',n],['mod','Modifiées',(c.mod||0)+(c.enr||0)],['inc','Inchangées',c.inc||0],['ref','Refusées',c.ref||0]];
+  if(bil)F.push(['pb','En échec ou en conflit',c.conf||0]); if(ph==='interrompue')F.push(['nt','Non tentées',c.nt||0]);
+  const fk=o.filtre||'all', fl=rows.filter(filtreOk[fk]), nbp=Math.max(1,Math.ceil(fl.length/PAGE)), pg=Math.min(o.page||1,nbp), vis=fl.slice((pg-1)*PAGE,pg*PAGE);
+  const lignes=vis.map(l=>`<tr><td class="o"><span class="idl">${l.id}</span> ${l.t}</td><td class="vv">${vcell(j,l)}</td><td class="is"><span class="pil ${l.iss}">${PIL[l.iss]}</span></td><td class="ra">${rais(l)}</td></tr>`).join('');
+  const tableau=`<div class="filtres-m" role="group" aria-label="Filtrer par issue">${F.map(f=>`<button type="button" aria-pressed="${f[0]===fk}">${f[1]} (${fr(f[2])})</button>`).join('')}</div>
+   <p class="statut-lignes" role="status">${pl(vis.length,'ligne affichée','lignes affichées')}${nbp>1?' sur '+fr(fl.length):''}</p>
+   <div class="petit-tab tm"><table class="tm"><thead><tr><th>Initiative</th><th>${j.col}</th><th>Issue</th><th>Raison</th></tr></thead><tbody>${lignes}</tbody></table></div>
+   ${nbp>1?`<div class="pagin"><button type="button"${pg===1?' disabled':''}>Page précédente</button><span>Page ${pg} sur ${nbp} · ${PAGE} lignes par page</span><button type="button"${pg===nbp?' disabled':''}>Page suivante</button></div>`:''}`;
+  const prog=o.prog?`<div class="prog" role="progressbar" aria-label="Application" aria-valuemin="0" aria-valuemax="${o.prog[1]}" aria-valuenow="${o.prog[0]}"><span style="width:${Math.round(100*o.prog[0]/o.prog[1])}%"></span></div><p class="total" role="status">Application… ${fr(o.prog[0])} sur ${fr(o.prog[1])}</p>`:'';
+  const act=ph==='attente'?`<div class="actions"><button class="principal" data-go>${o.bouton}</button><button>Corriger</button>${o.note?`<span class="note">${o.note}</span>`:''}</div>`
+    :ph==='interrompue'?`<div class="actions garde"><button class="principal" data-go>Reprendre</button><span class="note">Reprise possible pendant 30 minutes, sur les mêmes lignes et les mêmes valeurs. Rien n'est appliqué deux fois.</span></div>`:'';
+  return `<section class="synthese masse${ph==='rempl'?' rempl':''}" aria-label="Mise à jour en masse"><div class="tete"><h4>Mise à jour en masse</h4><span class="etat">${etat}</span></div>
+   ${o.alertes&&o.alertes.length&&ph==='attente'?`<ul class="alertes" aria-label="Alertes">${o.alertes.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
+   <p class="segment">${j.seg}</p><p class="consigne">${j.consigne}</p>
+   <p class="${bil?'bilan-l':'total'}">${total}</p>${ph==='interrompue'?`<p class="alerte-int"><b>Application interrompue après ${fr(j.k)} lignes.</b> Les lignes enregistrées le restent.</p>`:''}
+   ${prog}${court?'':tableau}
+   ${o.infos&&ph==='attente'?`<ul class="infos">${o.infos.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}${act}</section>`;
+}
+/* Page : liste Initiatives filtrée (12 premières lignes, comme une page de la liste) */
+function listeM(j,e,o){
+  const ph=e.phase==='interrompue'||e.phase==='bilan'?e.phase:'attente';
+  const rows=vue(j,ph).slice(0,12).map(l=>{const ok=l.iss==='enr';const pr=ok&&j.cle==='pr'?l.ap:l.pr, cx=ok&&j.cle==='cx'?l.ap:l.cx;
+    return `<tr><td><span class="idl">${l.id}</span></td><td>${l.t}</td><td>${l.pf}</td><td${ok&&j.cle==='pr'?' class="maj"':''}>${pr}</td><td>${l.st}</td><td${ok&&j.cle==='cx'?' class="maj"':''}>${cx==null?'<span class="m">—</span>':m4(cx)}</td></tr>`}).join('');
+  return `<p class="fil-ariane">Initiatives</p><section class="carte"><header><h2>Initiatives</h2><span class="pastille">${fr(o.n)} affichées</span></header>
+   <div class="barre-liste">${o.filtres.map(f=>`<span>${f[0]} : <b>${f[1]}</b></span>`).join('')}</div>
+   <div class="defile"><table class="lm"><thead><tr><th>ID</th><th>Initiative</th><th>Portefeuille</th><th>Prio</th><th>Statut</th><th>Capex</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="pied-liste">Page 1 sur ${Math.ceil(o.n/100)} · 100 lignes par page${o.n>12?' · la maquette n\'en montre que 12':''}</p></section>`;
+}
+const FIL_OMNI=[['Portefeuille','Omnicanal'],['Statut','En instruction']];
+const SEG_OMNI="Initiatives · portefeuille Omnicanal, statut En instruction · 37 lignes";
+const REFUS37={14:'Exercice clos',19:'Champ non modifiable dans cet état',26:"Initiative d'un autre porteur",33:'Exercice clos'};
+const mkOmni=(cible,x={})=>jeuPrio({n:37,id0:201,off:3,pf:'Omnicanal',st:'En instruction',cible,avant:i=>i<4?'P1':i<12?'P2':'P3',refus:REFUS37,seg:SEG_OMNI,...x});
+const INFO_FIGE=n=>`Le « oui » s'applique à ces ${n} lignes, même si la liste change d'ici là.`;
+const INFO_REFUS="Les lignes refusées ne seront pas tentées.";
+const DEM_P2="passe toutes ces initiatives en P2";
+/* Jeu fictif partagé : les 23 lignes à arbitrer et les 16 lignes sans objet du classeur de préparation 2027 */
+const TITRES5=["Portail distributeurs","Suivi des livraisons","Prévision de la demande","Gestion des retours","Catalogue produits","Application des commerciaux","Lecteur de codes-barres","Tableau de bord des ventes","Plateforme de paiement","Planification des tournées","Gestion des stocks","Commande en ligne","Facturation client","Programme de fidélité","Recherche de produits","Messagerie clients","Étiquetage des colis","Contrôle à la réception","Gestion des litiges","Appels d'offres transporteurs","Reprise des anciens articles","Tarifs par distributeur","Click and collect","Signature électronique"];
+const t5=i=>TITRES5[i%TITRES5.length];
+const c5=i=>(250+((i*131)%1750))*1000;
+const SRC_NOM='Classeur de préparation 2027.xlsx', ARB_NOM='arbitrage-Classeur-de-preparation-2027.xlsx';
+const PB=[];
+[10,15,22,31,38,45,53,60,71].forEach((r,i)=>PB.push({rang:r,id:'INI-'+(301+i),titre:t5(i+2),prio:'Très haute',capex:c5(i+2),hl:'prio',cas:'valeur_inconnue',probleme:'Valeur inconnue « Très haute » (9 lignes)',dec:'appliquer',ch:[['Priorité','P2','P1']]}));
+[[41,'Portail distributeurs',['INI-018','INI-063'],'appliquer'],[99,'Tableau de bord des ventes',['INI-052','INI-117'],'appliquer'],[121,'Planification des tournées',['INI-089','INI-142'],'appliquer'],[150,'Suivi des livraisons',['INI-029','INI-155'],'ignorer']]
+ .forEach(([r,l,c,d],i)=>PB.push({rang:r,id:'',libelle:l,titre:l,cand:c,prio:'p2',capex:c5(i+7),hl:'id',cas:'nom_ambigu',probleme:'Deux initiatives de ce nom : '+c.join(', '),dec:d,ch:[['Priorité','P3','P2']],idChoisi:c[0]}));
+[[19,'Passerelle APIs','INI-021','Passerelle API','appliquer'],[33,'Catalogue produit en ligne','INI-036','Catalogue produits en ligne','appliquer'],[85,'Suivi des livraison','INI-029','Suivi des livraisons','appliquer'],[140,'Gestion des retour','INI-047','Gestion des retours','appliquer'],[188,'Plateforme de paiements','INI-072','Plateforme de paiement','ignorer']]
+ .forEach(([r,l,id,t,d],i)=>PB.push({rang:r,id,libelle:l,titre:l,cand:[id,t],prio:['p1','p3','p2','p3','p1'][i],capex:c5(i+11),hl:'id',cas:'nom_proche',probleme:'Nom proche : « '+l+' » → '+id+' '+t,dec:d,ch:[['Priorité','P2',['P1','P3','P2','P3','P1'][i]]]}));
+[[67,'1 234,56','appliquer'],[112,'12,5 mille','appliquer'],[166,'4 5OO',null]]
+ .forEach(([r,b,d],i)=>PB.push({rang:r,id:'INI-'+(321+i),titre:t5(i+14),prio:'p2',capex:b,hl:'capex',cas:'valeur_illisible',probleme:'Montant illisible : '+b,dec:d,ch:[['Capex interne',(c5(i)).toLocaleString('fr-FR')+' €',d?'450 000 €':'« '+b+' » (illisible)']]}));
+[[58,'p1','appliquer'],[143,'p2','ignorer']]
+ .forEach(([r,p,d],i)=>PB.push({rang:r,id:'INI-044',titre:'Facturation électronique',prio:p,capex:1200000,hl:'prio',cas:'double',probleme:'Deux fois dans le fichier, valeurs différentes (lignes 58 et 143)',dec:d,ch:[['Priorité','P1',p==='p1'?'P1':'P2']]}));
+PB.sort((a,b)=>a.rang-b.rang);
+const SANS=[[12,'Portail RH interne'],[27,"Refonte de l'intranet"],[64,'INI-998'],[71+1,'Outil de paie'],[90,'Suivi des astreintes'],[133,'Carte de visite numérique'],[176,'INI-0407'],[181,'Veille réglementaire'],[190,'Portail fournisseurs v0'],[197,'Audit des accès'],[204,'Catalogue interne'],[210,'Annuaire des sites'],[219,'Passerelle ERP interne'],[226,'Outil de pointage'],[233,'Refonte du wifi'],[241,'INI-1120']].map(([rang,lib],i)=>({rang,lib,prio:['p2','p3','p1','p2'][i%4],capex:c5(i+3)}));
+
+/* ===== Lot 5 (version 2) : mise à jour en masse depuis une source libre (F09), scénarios 24 à 28 ===== */
+const S=[];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const NOM_CL=SRC_NOM, FEUILLE='Initiatives 2027';
+const puce=(nom,detail)=>`<span class="fichier">📎 ${esc(nom)} · ${detail}</span>`;
+const DEM_FICHIER="Mets à jour les initiatives avec ce fichier.";
+const NON_ENV="non envoyées à l'assistant";
+const idc=(c)=>`<span class="idl">${c[0]}</span> ${esc(c[1])}`;
+
+/* ---------- Jeu de lignes (L4 : sûres, inchangées, non modifiables) ---------- */
+const chgs=(ch)=>ch.map(([lib,av,ap])=>`<div class="chg"><span class="chl">${lib}</span> ${av===ap?`${av} <span class="m">inchangé</span>`:`<span class="m">${av??'—'}</span> → <b>${ap}</b>`}</div>`).join('');
+const REFUS5=["Initiative d'un autre porteur","Statut final : initiative clôturée","Exercice clos","Champ non modifiable dans cet état"];
+function jeuS(o){
+  const used=new Set([...(o.refs||[]),...(o.modsFirst||[]),...(o.sans||[])].filter(x=>x.rang).map(x=>x.rang));
+  let rg=1; const next=()=>{do{rg++}while(used.has(rg));used.add(rg);return rg};
+  const refs=(o.refs||[]).map(x=>({...x,rang:x.rang||next(),iss:'ref'}));
+  const mods=(o.modsFirst||[]).map(x=>({...x,rang:x.rang||next(),iss:x.iss||'mod'}));
+  for(let i=0;mods.length<o.nMod;i++){const g=o.gen(i);mods.push({rang:next(),id:g.id||'INI-'+(501+i),t:g.t||tit4(i+5),ch:g.ch,iss:'mod'})}
+  const incs=[...Array(o.nInc)].map((_,i)=>({rang:next(),id:'INI-'+(701+i),t:tit4(i+9),ch:[['Priorité',['P1','P2','P3'][i%3],['P1','P2','P3'][i%3]]],iss:'inc',motif:'Déjà à cette valeur'}));
+  const rows=[...refs,...mods,...incs];
+  return {rows,sans:o.sans||[],arb:o.arb||0,cols:o.cols,nonUt:o.nonUt,texte:o.texte,nom:o.nom||NOM_CL,feuille:o.feuille===undefined?FEUILLE:o.feuille,lues:rows.length+(o.sans||[]).length+(o.arb||0)};
+}
+const genPC=(i)=>{const avP=['P3','P2','P3','P1'][i%4], apP=['P2','P1','P2','P2'][i%4], av=cap4(i), ap=Math.round(av*1.1/1000)*1000, ch=[];
+  if(i%2===0)ch.push(['Priorité',avP,apP]); if(i%2===1||i%3===0)ch.push(['Capex interne',m4(av),m4(ap)]); return {ch}};
+const genP=(i)=>({ch:[['Priorité',['P3','P2','P3','P1'][i%4],['P2','P1','P2','P2'][i%4]]]});
+const refsN=(n,reasons)=>[...Array(n)].map((_,i)=>({id:'INI-'+(801+i),t:tit4(i+2),ch:[['Priorité',['P3','P2','P1'][i%3],['P2','P1','P2'][i%3]]],raison:reasons[i%reasons.length]}));
+const SANS_TXT=(n)=>`${pl(n,'ligne sans objet','lignes sans objet')} dans Cadre`;
+
+const RANG2={na:0,ref:1,mod:2,enr:2,ign:3,inc:4};
+const PIL2={mod:'Modifiée',enr:'Enregistrée',inc:'Inchangée',ref:'Non modifiable',ign:'Ignorée',na:'Non arbitrée'};
+const filtreS={all:()=>true,mod:l=>['mod','enr'].includes(l.iss),inc:l=>l.iss==='inc',ref:l=>l.iss==='ref',ign:l=>l.iss==='ign',na:l=>l.iss==='na'};
+const origineS=(j)=>`<p class="colsl">${j.texte?`Depuis <b>votre message collé</b>`:`Depuis <b>${esc(j.nom)}</b>${j.feuille?` · feuille ${esc(j.feuille)}`:''}`} · ${j.cols.map(([l,e,c])=>`${esc(e)} <span class="m">→</span> <b>${c}</b>`).join(' · ')}${j.nonUt?` <span class="m">· ${j.nonUt}</span>`:''}</p>`;
+
+/* CarteMasse d'origine source, mode résumé (D-L5-9) : phrase de comptes, alertes, « oui », téléchargement ; détail replié */
+function carteMasseS(j,o={}){
+  const ph=o.phase||'attente', PAGE=100, bil=ph==='bilan';
+  const rows=j.rows.map(l=>({...l,iss:bil&&l.iss==='mod'?'enr':l.iss})).map((l,i)=>({l,i}))
+    .sort((a,b)=>RANG2[a.l.iss]-RANG2[b.l.iss]||a.i-b.i).map(x=>x.l);
+  const c=cnt(rows), mot=o.mot||'à appliquer';
+  const etat={attente:'En attente de votre « oui »',bilan:'Appliquée'}[ph];
+  const parts=bil?[pl(c.enr||0,'modifiée','modifiées'),pl(c.inc||0,'inchangée','inchangées'),'0 en conflit','0 en échec']
+    :[pl(j.lues,'ligne lue','lignes lues'),`${fr(c.mod||0)} ${mot}`];
+  if(j.arb)parts.push(`<b>${fr(j.arb)} à arbitrer dans le fichier</b>`);
+  if(c.ref)parts.push(pl(c.ref,'non modifiable','non modifiables'));
+  if(c.ign)parts.push(pl(c.ign,'ignorée','ignorées'));
+  if(c.na)parts.push(`${c.na} non arbitrée`);
+  if(j.sans.length)parts.push(`${fr(j.sans.length)} sans objet dans Cadre`);
+  if(!bil&&c.inc)parts.push(pl(c.inc,'inchangée','inchangées'));
+  const F=[['all','Toutes'],['mod',bil?'Modifiées':(o.libMod||'À appliquer')],['inc','Inchangées'],['ref','Non modifiables'],['ign','Ignorées'],['na','Non arbitrées']].map(([k,t])=>[k,t,rows.filter(filtreS[k]).length]).filter(f=>f[0]==='all'||f[0]==='mod'||f[2]>0);
+  const fk=o.filtre||'all', fl=rows.filter(filtreS[fk]||filtreS.all), nbp=Math.max(1,Math.ceil(fl.length/PAGE)), pg=Math.min(o.page||1,nbp), vis=fl.slice((pg-1)*PAGE,pg*PAGE);
+  const lg=vis.map(l=>`<tr><td class="li">${l.rang}</td><td class="o"><span class="idl">${l.id}</span> ${l.t}</td><td class="vv">${chgs(l.ch)}</td><td class="is"><span class="pil ${l.iss}">${PIL2[l.iss]}</span></td><td class="ra">${l.raison||l.motif||''}</td></tr>`).join('');
+  const tableau=`<div class="filtres-m" role="group" aria-label="Filtrer par issue">${F.map(f=>`<button type="button" aria-pressed="${f[0]===fk}">${f[1]} (${fr(f[2])})</button>`).join('')}</div>
+   <p class="statut-lignes" role="status">${pl(vis.length,'ligne affichée','lignes affichées')}${nbp>1?' sur '+fr(fl.length):''}</p>
+   <div class="petit-tab tm"><table class="tm"><thead><tr><th class="li">Ligne</th><th>Initiative</th><th>Changements</th><th>Issue</th><th>Raison</th></tr></thead><tbody>${lg}</tbody></table></div>
+   ${nbp>1?`<div class="pagin"><button type="button"${pg===1?' disabled':''}>Page précédente</button><span>Page ${pg} sur ${nbp} · ${PAGE} lignes par page</span><button type="button"${pg===nbp?' disabled':''}>Page suivante</button></div>`:''}`;
+  const sans=j.sans.length?`<details class="sans-objet"${o.sansOuvert?' open':''}><summary>${SANS_TXT(j.sans.length)} : ignorées, rien n'est créé</summary><ul class="nrl">${j.sans.slice(0,o.sansOuvert?12:4).map(x=>`<li><span class="m">ligne ${x.rang}</span>« ${esc(x.lib)} »</li>`).join('')}${j.sans.length>(o.sansOuvert?12:4)?`<li class="plus">et ${j.sans.length-(o.sansOuvert?12:4)} autres</li>`:''}</ul></details>`:'';
+  const alertes=o.alertes&&o.alertes.length&&ph==='attente'?`<ul class="alertes" aria-label="Alertes">${o.alertes.map(a=>`<li>${a}</li>`).join('')}</ul>`:'';
+  const nbMod=c.mod||0, qm=o.alertes&&o.alertes.length?' quand même':'';
+  const dl=j.arb?`<a class="btn-dl" href="arbitrage.html" target="_blank" rel="noopener">⬇ Télécharger le fichier à modifier (${j.arb} lignes)</a>`:'';
+  const act=ph!=='attente'?(dl?`<div class="dlrow">${dl}</div>`:''):nbMod>0?`<div class="actions"><button class="principal" data-go>${o.bouton||`Oui, appliquer les ${fr(nbMod)} lignes${qm}`}</button>${dl}<button>Corriger</button></div>`
+    :`<div class="actions"><span class="note">Rien à appliquer pour l'instant.</span>${dl}</div>`;
+  const detail=`<details class="voir-detail"${o.det?' open':''}><summary>Voir le détail</summary><div class="dt">${origineS(j)}${tableau}${sans}${o.infos&&ph==='attente'?`<ul class="infos">${o.infos.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}</div></details>`;
+  return `<section class="synthese masse" aria-label="Mise à jour en masse"><div class="tete"><h4>Mise à jour en masse</h4><span class="etat">${etat}</span></div>
+   <p class="${bil?'bilan-l':'total'}">${parts.join(' · ')}</p>${alertes}${act}${detail}</section>`;
+}
+
+/* ---------- Question directe : une phrase, des boutons, une à la fois ---------- */
+function questionD(o,c){ // cle, texte, chips[], choisi
+  const ok=c.valides.has(o.cle);
+  return `<section class="question" aria-label="Question"><p class="q">${o.texte}</p>${ok?`<p class="retenu"><span class="pil mod">Retenue</span> ${o.choisi}</p>`:`<div class="chips">${o.chips.map(t=>`<button type="button" class="chip" data-go>${t}</button>`).join('')}</div>`}</section>`;
+}
+const NOTE_ASSIST="L'assistant ne voit que les titres des colonnes, jamais les cellules.";
+
+/* ===== Données ===== */
+const C24=[['A','Réf','identifiant'],['B','Portefeuille','portefeuille'],['C','Prio','priorité']];
+const C25=[['A','Réf','identifiant'],['B','Prio','priorité'],['C','Capex (k€)','capex interne']];
+const AL_INFO=(n)=>[`Le « oui » s'applique à ces ${fr(n)} lignes, même si le fichier change d'ici là.`,"Les lignes non modifiables ne seront pas tentées."];
+const PRO24=jeuS({nMod:183,nInc:21,refs:[{id:'INI-005',t:'SSO sur les applications SaaS',ch:[['Priorité','P3','P2']],raison:'Statut final : initiative clôturée'},{id:'INI-009',t:'Optimisation des licences CRM',ch:[['Priorité','P3','P2']],raison:'Statut final : initiative abandonnée'},{id:'INI-146',t:'Reprise des anciens articles',ch:[['Priorité','P2','P1']],raison:'Exercice clos'},{id:'INI-152',t:'Étiquetage des colis',ch:[['Priorité','P2','P1']],raison:'Champ non modifiable dans cet état'},{id:'INI-163',t:'Gestion des litiges',ch:[['Priorité','P3','P2']],raison:'Exercice clos'},{id:'INI-171',t:'Click and collect',ch:[['Priorité','P3','P2']],raison:"Initiative d'un autre porteur"}],
+  sans:[{rang:12,lib:'Portail RH interne'},{rang:27,lib:"Refonte de l'intranet"},{rang:64,lib:'INI-998'},{rang:90,lib:'Suivi des astreintes'}],
+  modsFirst:[...[...Array(12)].map((_,i)=>({id:'INI-'+(901+i),t:t5(i+3),ch:[['Portefeuille','Logistique','Digital <span class="pastille">nouveau</span>']],raison:'Portefeuille « Digital » créé avant'})),{rang:41,id:'INI-018',t:'Portail distributeurs',ch:[['Priorité','P2','P1']],raison:'Nom ambigu : vous avez choisi INI-018'}],
+  gen:genP,cols:C24,nonUt:'2 colonnes non utilisées, '+NON_ENV});
+/* ===== 24 · Peu de questions (au plus 5) ===== */
+const AL24=["Le plafond de P1 du portefeuille <b>Logistique</b> (6) serait dépassé : 8 P1 actives après cette mise à jour."];
+S.push({nom:'24 · Peu de questions',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',
+ legende:"Au plus 5 questions en tout (ici 2) : chacune est une phrase et des boutons, posée seule. Étape 1 : « Digital » (12 lignes = 1 question), avec la carte de correspondance du lot 2. Étape 2 : un nom ambigu, en trois boutons. Étape 3 : le résumé court : une phrase de comptes, l'alerte de plafond de P1 avant le « oui », « Oui, appliquer quand même ». Le détail (colonnes, tableau, non modifiables) est replié sous « Voir le détail ». Étape 4 : bilan.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM_CL,'214 lignes')}<br>${DEM_FICHIER}`)},
+  {m:(c)=>A(`<p>J'ai lu <b>214 lignes</b>. Tout est sûr sauf 2 points. Question 1 sur 2.</p>${corr({cle:'d24',champ:'Portefeuille',brut:'Digital',genre:'portefeuille',objet:`<span class="type">Colonne</span><b>Portefeuille</b> · <b>12 lignes</b> contiennent cette valeur<span class="src">Votre réponse vaut pour les 12 lignes.</span>`,creer:{ok:true},proche:null,valeurs:[['Data','4 initiatives'],['Finance','4 initiatives'],['Logistique','3 initiatives'],['Socle technique','5 initiatives']],choisi:'Le portefeuille « Digital » sera créé pour les 12 lignes.'},c)}`)},
+  {m:U("Créer le portefeuille « Digital »"),valide:'d24'},
+  {m:(c)=>A(`<p>Question 2 sur 2.</p>${questionD({cle:'p24',texte:'Ligne 41, « Portail distributeurs » : quelle initiative ?',chips:['INI-018 Portail distributeurs (Logistique)','INI-063 Portail distributeurs (Omnicanal)','Ignorer cette ligne'],choisi:'INI-018 Portail distributeurs (Logistique).'},c)}`)},
+  {m:U("INI-018 Portail distributeurs (Logistique)"),valide:'p24'},
+  {m:(c)=>A(`<p>Tout est réglé. Voici le résumé.</p>${carteMasseS(PRO24,{phase:c.e.phase||'attente',filtre:c.e.f1,det:c.e.det,alertes:AL24,infos:AL_INFO(183)})}`)},
+  {m:U("oui, quand même"),maj:e=>{e.phase='bilan'}},
+  {m:A(`<p>Terminé : <b>183 modifiées</b>, 21 inchangées, 6 non modifiables, 4 sans objet dans Cadre (rien n'est créé). Logistique compte 8 P1 pour un plafond de 6 ; l'alerte reste visible dans le Flash.</p><p class="crees">Chaque modification est dans l'historique de l'initiative : saisie à votre nom, via l'assistant, repère PRO-7, source : « ${NOM_CL} ».</p>`)},
+ ]});
+
+/* ===== 25 · Beaucoup de questions (plus de 5) : fichier à modifier ===== */
+const PRO25=jeuS({nMod:180,nInc:11,refs:refsN(30,REFUS5),sans:SANS,arb:23,gen:genPC,cols:C25,nonUt:'3 colonnes non utilisées, '+NON_ENV});
+const AL25=["Le plafond de P1 du portefeuille <b>Logistique</b> (6) serait dépassé : 9 P1 actives après l'application des 180 lignes sûres. Le fichier à modifier n'est pas compté : l'alerte sera recalculée à son redépôt."];
+const INFO25=[...AL_INFO(180),"Les 23 lignes à arbitrer ne sont pas appliquées avec les autres."];
+S.push({nom:'25 · Beaucoup de questions',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',
+ legende:"Plus de 5 questions (ici 14 décisions sur 23 lignes) : aucune question dans le chat. Étape 1 : le résumé court : « 180 à appliquer, 23 à arbitrer dans le fichier », l'alerte de plafond de P1 avant le « oui », « Oui, appliquer les 180 lignes quand même » et « Télécharger le fichier à modifier (23 lignes) » (il ouvre l'imitation du fichier, arbitrage.html, 3 feuilles). Étape 2 : « Voir le détail » ouvert, filtre « Non modifiables » (30, rien à décider, absents du fichier). Étape 3 : bilan.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM_CL,'260 lignes')}<br>${DEM_FICHIER}`)},
+  {m:(c)=>A(`<p>Il y a plus de 5 points à régler : je ne vous les pose pas un par un. Les lignes sûres s'appliquent tout de suite ; les autres sont dans un fichier à modifier.</p>${carteMasseS(PRO25,{phase:c.e.phase||'attente',filtre:c.e.f1,det:c.e.det,alertes:AL25,infos:INFO25})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1;e.f1='ref'}},
+  {m:U("oui, quand même"),maj:e=>{e.f1=null;e.det=0}},
+  {m:A(`<p>Terminé : <b>180 lignes appliquées</b> (2 paquets), 11 inchangées, 30 non modifiables.</p><p>Il reste <b>23 lignes à arbitrer</b>. Le fichier à modifier est toujours sur la carte. Remplissez-le, puis redéposez-le ici : je ne vous poserai pas de question.</p><p class="crees">Repère PRO-8, source : « ${NOM_CL} ».</p>`),maj:e=>{e.phase='bilan'}},
+ ]});
+
+/* ===== 26 · Fichier arbitré redéposé ===== */
+const MAP26={'appliquer':'mod','ignorer':'ign',null:'na'};
+const J26=(()=>{const rows=PB.map(p=>({rang:p.rang,id:p.idChoisi||p.id||'—',t:p.titre,ch:p.ch,iss:MAP26[p.dec],raison:p.dec==='appliquer'?(p.cas==='valeur_inconnue'?'Décision : appliquer, priorité P1':p.cas==='nom_ambigu'?`Décision : appliquer, ${p.idChoisi}`:p.cas==='valeur_illisible'?'Décision : appliquer, valeur corrigée':'Décision : appliquer'):p.dec==='ignorer'?'Décision : ignorer':'Aucune décision valide : non appliquée'}));
+  return {rows,sans:[],arb:0,cols:[['','clés de la ligne 1','champs de Cadre']],nom:ARB_NOM,feuille:'arbitrage_initiatives',texte:false,lues:rows.length,nonUt:''}})();
+const AL26=["Le plafond de P1 du portefeuille <b>Omnicanal</b> (5) serait dépassé : 7 P1 actives après l'application de ces 19 lignes (état du moment)."];
+S.push({nom:'26 · Fichier arbitré redéposé',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',
+ legende:"L'utilisateur redépose le fichier rempli. Cadre le reconnaît (format Cadre), le lit sans appel à l'assistant et ne pose aucune question. Étape 1 : le résumé court : 19 à appliquer, 3 ignorées, 1 non arbitrée ; l'alerte de plafond de P1, recalculée à ce moment ; « Oui, appliquer les 19 lignes quand même ». Étape 2 : « Voir le détail » ouvert, filtre sur la ligne non arbitrée. Étape 3 : bilan ; pas de second fichier automatique, le décompte est dit.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(ARB_NOM,'39 lignes')}<br>Voici le fichier arbitré.`)},
+  {m:(c)=>A(`<p>J'ai reconnu <b>le fichier à modifier</b> de Cadre et je l'ai lu sans l'assistant. La ligne 166 n'a pas de décision : elle ne sera pas appliquée.</p>${carteMasseS(J26,{phase:c.e.phase||'attente',filtre:c.e.f1,det:c.e.det,alertes:AL26,infos:["Les droits de chaque ligne sont revérifiés à l'application.",INFO_REFUS]})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1;e.f1='na'}},
+  {m:U("oui, quand même"),maj:e=>{e.f1=null;e.det=0}},
+  {m:A(`<p>Terminé : <b>19 modifiées</b>, 3 ignorées, <b>1 non arbitrée</b>.</p><p>Pour la ligne 166, corrigez la colonne « decision » dans votre fichier et redéposez-le : je ne produis pas de second fichier.</p><p class="crees">Repère PRO-9, source : « ${ARB_NOM} ».</p>`),maj:e=>{e.phase='bilan'}},
+ ]});
+
+/* ===== 27 · Colonne douteuse : une question directe par colonne ===== */
+const J27=jeuS({nMod:190,nInc:12,refs:refsN(8,REFUS5),sans:SANS.slice(0,4),gen:genPC,cols:[['A','Réf','identifiant'],['B','Prio','priorité'],['C','Montant','capex interne, milliers d\'€'],['D','Démarrage prévu','démarrage']],nonUt:'3 colonnes non utilisées, '+NON_ENV});
+S.push({nom:'27 · Colonne douteuse',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',
+ legende:"Une colonne douteuse devient une question directe, posée en premier (toute la conversion en dépend) et comptée dans les 5. Une colonne sûre n'est jamais demandée. Étape 1 : « Montant » (unité ?) avec 3 boutons. Étape 2 : « Démarrage prévu » (3 avril ou 4 mars ?). Étape 3 : le résumé court ; les colonnes retenues sont dans « Voir le détail ». Étape 4 : bilan.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM_CL,'214 lignes')}<br>${DEM_FICHIER}`)},
+  {m:(c)=>A(`<p>J'ai lu 214 lignes. Deux colonnes sont à préciser avant de continuer. Question 1 sur 2.</p>${questionD({cle:'u27',texte:"La colonne <b>C « Montant »</b> contient des nombres à 3 chiffres (par exemple 450), sans unité. Euros ou milliers d'euros ?",chips:['Euros',"Milliers d'euros",'Ne pas utiliser cette colonne'],choisi:"Milliers d'euros."},c)}`)},
+  {m:U("Milliers d'euros"),valide:'u27'},
+  {m:(c)=>A(`<p>Question 2 sur 2.</p>${questionD({cle:'d27',texte:'La colonne <b>D « Démarrage prévu »</b> : « 03/04/2027 », est-ce le 3 avril ou le 4 mars ?',chips:['3 avril (jour puis mois)','4 mars (mois puis jour)','Ne pas utiliser cette colonne'],choisi:'3 avril (jour puis mois).'},c)}`)},
+  {m:U("3 avril (jour puis mois)"),valide:'d27'},
+  {m:(c)=>A(`<p>Merci. Voici le résumé.</p>${carteMasseS(J27,{phase:c.e.phase||'attente',filtre:c.e.f1,det:c.e.det,infos:AL_INFO(190)})}`)},
+  {m:U("oui"),maj:e=>{e.phase='bilan'}},
+  {m:A(`<p>Terminé : <b>190 modifiées</b>, 12 inchangées, 8 non modifiables, 4 sans objet dans Cadre.</p><p class="crees">Repère PRO-10, source : « ${NOM_CL} ».</p>`)},
+ ]});
+
+const TXT27="INI-001 : P2\nINI-002 : P2\nINI-004 : P1\nINI-006 : P1\nINI-008 : P3\nINI-010 : P2\nINI-998 : P1";
+const J27b=(()=>{const mods=[['INI-001','P1','P2',1],['INI-002','P1','P2',2],['INI-006','P2','P1',4],['INI-008','P2','P3',5],['INI-010','P3','P2',6]].map(([id,a,b,r])=>({id,t:T(id),ch:[['Priorité',a,b]],rang:r}));
+  const j=jeuS({nMod:5,nInc:1,modsFirst:mods,sans:[{rang:7,lib:'INI-998'}],gen:()=>({ch:[]}),cols:[['1','colonne 1','identifiant'],['2','colonne 2','priorité']],nom:'texte collé',feuille:null,texte:true});
+  const i=j.rows.find(x=>x.iss==='inc');i.rang=3;i.id='INI-004';i.t=T('INI-004');i.ch=[['Priorité','P1','P1']];return j})();
+const LIG27={'INI-001':{pr:'P2'},'INI-002':{pr:'P2'},'INI-006':{pr:'P1'},'INI-008':{pr:'P3'},'INI-010':{pr:'P2'}};
+const LONG27="INI-004 : P1\nINI-007 : P2\nINI-011 : P1\nINI-012 : P3\nINI-013 : P2\n… (5 200 caractères collés)";
+S.push({nom:'27 bis · Liste collée d\'un mail',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',
+ legende:"Variante : une liste copiée d'un mail, sans en-têtes. Le message montre « tableau lu par Cadre, non transmis à l'assistant ». Les deux colonnes sont sûres : aucune question. Étape 1 : le résumé court (phrase de comptes et « Oui, appliquer les 5 lignes »). Étape 2 : bilan. Étape 3 : un texte de plus de 4 000 caractères n'est pas envoyé comme message ; Cadre propose de le déposer comme fichier.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`Voici la liste reçue par mail, mets à jour les priorités.<div class="collee">${esc(TXT27)}</div><p class="masque">Tableau lu par Cadre, non transmis à l'assistant</p>`)},
+  {m:(c)=>A(`<p>Les deux colonnes sont sûres : aucune question. Voici le résumé.</p>${carteMasseS(J27b,{phase:c.e.phase||'attente',det:c.e.det,infos:AL_INFO(5)})}`)},
+  {m:U("oui")},
+  {m:A(`<p>Terminé : <b>5 modifiées</b>, 1 inchangée, 1 sans objet dans Cadre.</p><p class="crees">Saisie à votre nom, via l'assistant, repère PRO-10, source : « texte collé ».</p>`),maj:e=>{e.phase='bilan';e.lig=LIG27}},
+  {m:{r:'x',h:''},saisie:esc(LONG27).replace(/\n/g,' '),maj:e=>{e.pied=`<div class="depot-long" role="status"><p><b>Ce texte est long</b> (5 200 caractères) : déposez-le comme fichier plutôt que de l'envoyer en message.</p><button type="button">Déposer comme fichier (collage.txt)</button></div>`}},
+ ]});
+
+/* ===== 28 · Non modifiables, invisibles, refus, gabarit ===== */
+const REF28=Array.from({length:30},(_,i)=>({id:'INI-'+(801+i),t:tit4(i+2),ch:[['Priorité',['P3','P2','P1'][i%3],['P2','P1','P2'][i%3]]],raison:"Initiative d'un autre porteur"}));
+const SANS28=['Refonte du portail RH','Passerelle ERP interne','Suivi des astreintes','Outil de paie','INI-998','Carte de visite numérique',"Refonte de l'intranet",'Veille réglementaire','INI-0407','Portail fournisseurs v0','Audit des accès','Catalogue interne'].map((lib,i)=>({rang:[11,37,44,52,59,66,73,81,88,92,97,101][i],lib}));
+const J28=jeuS({nMod:4,nInc:2,refs:REF28,sans:SANS28,gen:genPC,cols:C25,nonUt:'3 colonnes non utilisées, '+NON_ENV});
+const REF=(t,l)=>`<p>Je n'ai rien préparé et rien changé.</p><ul class="refus" aria-label="Mise à jour impossible"><li>${t}</li></ul><p>${l}</p>`;
+S.push({nom:'28 · Non modifiables et refus',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',
+ legende:"Étape 1 : le résumé court. Étape 2 : « Voir le détail » ouvert, filtre « Non modifiables ». Un porteur ne modifie que ses initiatives. Les 30 autres sont « non modifiables » : comptées dans la phrase du résumé et dans le détail replié (filtre), mais ni arbitrables ni dans le fichier. Les 12 lignes « sans objet dans Cadre » mélangent des objets absents et un objet invisible pour lui (ligne 37, « Passerelle ERP interne », d'une extension non activée) : Cadre les présente exactement pareil. Cette annotation n'est pas à l'écran de l'utilisateur. Étapes 3 à 7 : refus (2 500 lignes ; deux types ; csv illisible ; aucun tableau dans le texte), une conversation neuve à chaque fois. Étape 8 : un classeur au gabarit de collecte Cadre garde la collecte habituelle.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM_CL,'48 lignes')}<br>${DEM_FICHIER}`)},
+  {m:(c)=>A(`<p>Rien à régler : 30 lignes sont d'autres porteurs (non modifiables), 12 n'existent pas pour vous dans Cadre. Voici le résumé.</p>${carteMasseS(J28,{phase:c.e.phase||'attente',filtre:c.e.f1,det:c.e.det,sansOuvert:true,infos:AL_INFO(4)})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1;e.f1='ref'}},
+  {m:U(`${puce('Tous les projets 2027.xlsx','2 500 lignes')}<br>${DEM_FICHIER}`),nouv:1},
+  {m:A(REF("Cette feuille compte 2 500 lignes, au-delà de 2 000 par mise à jour.","Coupez le fichier en plusieurs parties, ou gardez les lignes à modifier, puis redéposez-le."))},
+  {m:U(`${puce('Suivi mixte.xlsx','80 lignes')}<br>${DEM_FICHIER}`),nouv:1},
+  {m:A(REF("Les références mélangent deux types : 52 initiatives (INI-…) et 28 applications (APP-…).","Une mise à jour en masse ne traite qu'un type à la fois. Mettez chaque type dans sa propre feuille, puis demandez-moi une feuille après l'autre."))},
+  {m:U(`${puce('export-priorites.csv','48 Ko')}<br>${DEM_FICHIER}`),nouv:1},
+  {m:A(REF("Je n'arrive pas à lire ce fichier csv : le séparateur de colonnes n'est pas clair.","Enregistrez-le de nouveau avec des points-virgules, ou déposez-le au format xlsx."))},
+  {m:U(`Voici le compte rendu de la réunion, mets à jour les priorités.<div class="collee">${esc("Bonjour à tous, la réunion de pilotage s'est bien passée. Nous avons décidé de revoir les priorités du portefeuille Finance au prochain comité.")}</div><p class="masque">Texte lu par Cadre, non transmis à l'assistant</p>`),nouv:1},
+  {m:A(REF("Je n'ai trouvé ni tableau ni liste de mises à jour dans ce texte.","Collez une liste du type « INI-004 : P1 » (une ligne par initiative), ou déposez un classeur ou un csv."))},
+  {m:U(`${puce('Gabarit collecte initiatives.xlsx','8 lignes')}<br>${DEM_FICHIER}`),nouv:1},
+  {m:A(`<p>Ce classeur suit le <b>gabarit de collecte de Cadre</b>. Il garde son parcours habituel : l'aperçu de collecte, dans « Import et revue ». Ce n'est pas une mise à jour en masse depuis une source libre.</p><div class="actions"><button type="button" class="principal">Ouvrir l'aperçu de collecte</button></div>`)},
+ ]});
+
+/* ===== Lot 6 (UX-E13-L6) : un tableau est lu par l'assistant, chaque valeur est prouvée par sa cellule ; scénarios 29 à 34 ===== */
+const NOM6='Budgets 2027.xlsx';
+const AVERT6="Le contenu des fichiers et des tableaux collés, cellules comprises, est lu par l'assistant. Ne déposez que des données que vous pouvez lui confier.";
+const progres=(a,b,txt)=>`<p>${txt||'Je lis le tableau.'}</p><div class="prog" role="progressbar" aria-label="Lecture du tableau" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${a}"><span style="width:${Math.round(100*a/b)}%"></span></div><p class="total" role="status">Lecture du tableau : ${fr(a)} / ${fr(b)} lignes</p>`;
+const nr6=()=>{const u=new Set();return r=>{while(u.has(r))r++;u.add(r);return r}};
+const R6=(rang,id,t,ch,iss,raison,cr)=>({rang,id,t,ch,iss,raison:raison||'',cr:!!cr});
+const cht=(ch)=>ch.map(([l,v])=>`<div class="chg"><span class="chl">${l}</span> <b>${v}</b></div>`).join('');
+const PIL6={mod:'Modifiée',enr:'Enregistrée',cre:'À créer',crea:'Créée',inc:'Inchangée',ref:'Non modifiable',refc:'Création refusée',nt:'Non tenté',sans:'Sans objet',ecart:'Écarté'};
+const RAIS_E={brut_different:'le texte cité ne correspond pas à la cellule',cellule_vide:'la cellule est vide',calcul_non_permis:"calcul autre qu'une somme",hors_ligne:"cellule d'une autre ligne",cellule_hors_source:'cellule hors du tableau'};
+const RAIS_N={total:'ligne de total',titre:'titre ou en-tête',vide:'ligne vide',type_non_pris:"type d'objet non pris en charge",hors_sujet:'hors sujet',non_lue:'non lues'};
+const APPS6=["Gestionnaire de contrats","Portail fournisseurs","Outil de pilotage budgétaire","Suivi des incidents","Annuaire des sites","Planning des équipes","Gestion documentaire","Moteur de tarification","Passerelle de paiement","Entrepôt de données","Console d'observabilité","Gestion des accès","Agenda des livraisons","Référentiel articles","Tableau de bord qualité","Messagerie interne","Outil d'inventaire","Suivi des garanties","Back-office des retours","Calcul des commissions","Portail clients","Gestion des habilitations","Suivi des audits","Plateforme d'échanges EDI","Cartographie des flux","Base des fournisseurs","Gestion des licences","Pilotage des projets","Portail d'accueil","Planificateur de maintenance","Suivi des astreintes","Moteur de recommandation","Gestion des promotions","Contrôle des marges","Suivi des devis","Outil de réconciliation","Registre des traitements","Gestion des tournées","Application de pointage","Extranet partenaires"];
+const NEW6=["Portail self-service distributeurs","Gestion des contrats cadres","Suivi carbone des transports","Tableau de bord des achats","Planification des quais","Reconnaissance des colis","Moteur de règles tarifaires","Portail des transporteurs","Archivage des bons de livraison","Évaluation des fournisseurs","Application de chargement","Suivi des emballages consignés"];
+const LOTS6=["Cadrage","Conception","Développement","Recette","Déploiement","Conduite du changement","Formation","Migration des données","Tests de charge","Mise en production"];
+const TR6=['T1 2027','T2 2027','T3 2027','T4 2027'];
+const PF4=['Finance','Socle technique','Data','Logistique'];
+const BR='Brouillon <span class="m">(posé par Cadre)</span>';
+const genB=i=>{const av=cap4(i+2),ap=Math.round(av*(1+[.05,.1,.08,.12][i%4])/1000)*1000,ch=[['Capex interne',m4(av),m4(ap)]];if(i%3===0){const r=60000+(i*7000)%90000;ch.push(['Run annuel',m4(r),m4(r+10000)])}return ch};
+const incB=i=>{const v=cap4(i+7);return [['Capex interne',m4(v),m4(v)]]};
+const lig6=(n,nx,start,f)=>[...Array(n)].map((_,i)=>f(i,nx(start+3*i)));
+
+/* Comptes en phrase : g = 'l' (lignes), 'f' ou 'm' (genre du type) */
+function txtC(rows,o={}){const c=cnt(rows),g=o.g==='m'?'':'e',bil=o.bil,p=[];
+  const e=(n,b)=>`${fr(n)} ${b}${g}${n>1?'s':''}`;
+  const maj=(c.mod||0)+(c.enr||0); if(maj)p.push(bil?e(maj,'modifié'):`${fr(maj)} à mettre à jour`);
+  const cr=(c.cre||0)+(c.crea||0); if(cr)p.push(bil?e(cr,'créé'):`${fr(cr)} à créer`);
+  if(c.inc)p.push(o.incLbl?`${fr(c.inc)} ${o.incLbl}`:e(c.inc,'inchangé'));
+  if(c.ref)p.push(`${fr(c.ref)} non modifiable${c.ref>1?'s':''}`);
+  if(c.refc)p.push(e(c.refc,'refusé'));
+  if(c.ecart)p.push(e(c.ecart,'écarté'));
+  if(c.nt)p.push(e(c.nt,'non tenté'));
+  if(c.sans)p.push(`${fr(c.sans)} sans objet dans Cadre`);
+  return p}
+function tableT(rows,lien){const PAGE=100,nbp=Math.max(1,Math.ceil(rows.length/PAGE)),vis=rows.slice(0,PAGE);
+  const lg=vis.map(l=>`<tr><td class="li">${l.rang}</td><td class="o">${l.id?`<span class="idl">${l.id}</span> `:''}${l.t}</td><td class="vv">${l.cr?cht(l.ch):chgs(l.ch)}</td><td class="is"><span class="pil ${l.iss}">${PIL6[l.iss]}</span></td><td class="ra">${l.raison}</td></tr>`).join('');
+  return `<div class="petit-tab tm"><table class="tm"><thead><tr><th class="li">Ligne</th><th>${lien?'Lien':'Objet'}</th><th>${lien?'Attributs':'Changements'}</th><th>Issue</th><th>Raison</th></tr></thead><tbody>${lg}</tbody></table></div>
+   ${nbp>1?`<div class="pagin"><button type="button" disabled>Page précédente</button><span>Page 1 sur ${nbp} · ${PAGE} lignes par page</span><button type="button">Page suivante</button></div>`:''}`}
+const bloc6=(titre,rows,lien)=>rows.length?`<div class="bloc-t"><p class="sous">${titre} (${fr(rows.length)})</p>${tableT(rows,lien)}</div>`:'';
+
+/* Carte de masse d'origine « tableau lu » : comptes (par type), non reprises, écartées, sections, un seul « oui » */
+function carteT(j,o={}){
+  const bil=o.phase==='bilan';
+  const mp=r=>bil?{...r,iss:r.iss==='mod'?'enr':r.iss==='cre'?'crea':r.iss}:r;
+  const secs=j.sections.map(s=>({...s,maj:s.maj.map(mp),cre:s.cre.map(mp),autres:s.autres.map(mp)}));
+  const rowsOf=s=>[...s.maj,...s.cre,...s.autres];
+  const lien=secs.find(s=>s.lien), objs=secs.filter(s=>!s.lien), all=objs.flatMap(rowsOf);
+  const nMaj=all.filter(r=>r.iss==='mod'||r.iss==='enr').length, nCre=all.filter(r=>r.iss==='cre'||r.iss==='crea').length, nLien=lien?lien.cre.length:0;
+  const tot=(bil?[]:[pl(all.length,'ligne lue','lignes lues')]).concat(txtC(all,{g:'l',bil}));
+  if(bil)tot.push('0 en conflit','0 en échec');
+  if(lien)tot.push(bil?pl(nLien,'lien ajouté','liens ajoutés'):pl(nLien,'lien à ajouter','liens à ajouter'));
+  const nr=(j.nonRep||[]).reduce((a,x)=>a+x.a-x.de+1,0), ec=(j.ecart||[]).length, np=[];
+  if(nr)np.push(`<b>${pl(nr,'ligne non reprise','lignes non reprises')}</b>${j.nonRepSuffixe||''}`);
+  if(ec)np.push(`<b>${pl(ec,'valeur écartée faute de preuve','valeurs écartées faute de preuve')}</b>`);
+  const lt=s=>txtC(rowsOf(s),{g:s.g,bil,incLbl:s.incLbl}).join(' · ');
+  const types=j.multi?`<ul class="types-t" aria-label="Comptes par type">${secs.map(s=>`<li><b>${s.lib}</b><span>${lt(s)}</span></li>`).join('')}</ul>`:'';
+  const alertes=o.alertes&&o.alertes.length&&!bil?`<ul class="alertes" aria-label="Alertes">${o.alertes.map(a=>`<li>${a}</li>`).join('')}</ul>`:'';
+  const notes=o.notes&&o.notes.length&&!bil?`<ul class="infos">${o.notes.map(a=>`<li>${a}</li>`).join('')}</ul>`:'';
+  const qm=o.alertes&&o.alertes.length?' quand même':'';
+  const liste=[nMaj?pl(nMaj,'mise à jour','mises à jour'):'',nCre?pl(nCre,'création','créations'):'',nLien?pl(nLien,'lien','liens'):''].filter(Boolean);
+  const bouton=o.bouton||(nCre||nLien?`Oui, appliquer : ${liste.length>1?liste.slice(0,-1).join(', ')+' et '+liste[liste.length-1]:liste[0]}${qm}`:`Oui, appliquer les ${fr(nMaj)} lignes${qm}`);
+  const act=bil?'':`<div class="actions"><button class="principal" data-go>${bouton}</button><button>Corriger</button></div>`;
+  const feu=(j.ignorees||[]).length?`<div class="bloc-t"><p class="sous">Feuilles non utilisées</p><ul class="nrl">${j.ignorees.map(([n,l])=>`<li><b>${esc(n)}</b> <span class="m">· ${pl(l,'ligne','lignes')}, rien n'en est repris</span></li>`).join('')}</ul></div>`:'';
+  const nrl=nr?`<div class="bloc-t"><p class="sous">Lignes non reprises (${fr(nr)})</p><ul class="nrl">${j.nonRep.map(x=>`<li><span class="m">${esc(x.feuille)}, ${x.a===x.de?'ligne '+fr(x.de):'lignes '+fr(x.de)+' à '+fr(x.a)} :</span> ${RAIS_N[x.raison]}${x.selon?' <span class="m">· selon l\'assistant</span>':''}</li>`).join('')}</ul></div>`:'';
+  const ecl=ec?`<div class="bloc-t"><p class="sous">Valeurs écartées faute de preuve (${ec})</p><ul class="nrl">${j.ecart.map(x=>`<li><span class="idl">${esc(x.cell)}</span> ${x.champ} <span class="m">· ${RAIS_E[x.raison]}</span></li>`).join('')}</ul></div>`:'';
+  const corpsS=s=>bloc6('À mettre à jour',s.maj,s.lien)+bloc6(s.lien?'À ajouter':'À créer',s.cre,s.lien)+bloc6(s.autresLib||'Sans changement ni création',s.autres,s.lien);
+  const sect=j.multi?secs.map(s=>`<details class="sect"${(o.ouv||[]).includes(s.key)?' open':''}><summary><span>${s.lib}</span><span class="m">${lt(s)}</span></summary><div class="corps-s">${corpsS(s)}</div></details>`).join(''):secs.map(corpsS).join('');
+  const detail=`<details class="voir-detail"${o.det?' open':''}><summary>Voir le détail</summary><div class="dt"><p class="colsl">${j.orig}</p>${feu}${nrl}${ecl}${sect}${o.infos&&!bil?`<ul class="infos">${o.infos.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}</div></details>`;
+  return `<section class="synthese masse" aria-label="Mise à jour en masse"><div class="tete"><h4>Mise à jour en masse</h4><span class="etat">${bil?'Appliquée':'En attente de votre « oui »'}</span></div>
+   <p class="${bil?'bilan-l':'total'}">${tot.join(' · ')}</p>${types}${np.length?`<p class="non-prouve">${np.join(' · ')}</p>`:''}${alertes}${notes}${act}${detail}</section>`;
+}
+const ajoutNP=(html,txt)=>html.replace(/(<p class="total">.*?<\/p>)/,`$1<p class="non-prouve">${txt}</p>`);
+
+/* ===== 29 · Dépôt et avertissement ===== */
+S.push({nom:'29 · Dépôt et avertissement',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"Lot 6 : l'assistant lit le contenu du tableau. Sous la zone de dépôt, un avertissement fixe dit que le contenu des fichiers et des tableaux collés, cellules comprises, est lu par l'assistant (étape 0, avant tout dépôt). Étape 1 : un classeur de 3 feuilles est déposé, l'utilisateur demande « Que contient ce fichier ? ». La réponse est un simple texte : les feuilles, le nombre de lignes, un petit tableau, un total calculé par Cadre. Rien n'est modifié, aucune carte, aucun « oui ». La mention « Tableau lu par Cadre, non transmis à l'assistant » a disparu.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM6,'3 feuilles · 241 lignes')}<br>Que contient ce fichier ?`)},
+  {m:A(`<p>Ce classeur a <b>3 feuilles</b> :</p><ul><li><b>Budgets</b> : 214 lignes, colonnes A à N. Une ligne par initiative, avec le capex interne, le run annuel et les budgets par trimestre.</li><li><b>Hypothèses</b> : 18 lignes, des taux et des unités.</li><li><b>Synthèse</b> : 9 lignes, un récapitulatif et un graphique.</li></ul><p>Les 4 premières initiatives de la feuille « Budgets » :</p><div class="petit-tab"><table class="avap"><thead><tr><th>Réf</th><th>Projet</th><th>Capex interne (k€)</th><th>Run (k€/an)</th></tr></thead><tbody><tr><td>INI-004</td><td>Facturation électronique</td><td>1 200</td><td>50</td></tr><tr><td>INI-006</td><td>Référentiel client unique</td><td>600</td><td>40</td></tr><tr><td>INI-007</td><td>Entrepôt de données cloud</td><td>900</td><td>120</td></tr><tr><td>INI-011</td><td>Observabilité de la plateforme</td><td>700</td><td>80</td></tr></tbody></table></div><p>Le total de la colonne « Capex interne (k€) » est de <b>12 480 k€</b>. Cadre l'a calculé sur 206 cellules numériques (2 cellules non numériques ignorées) : ce n'est pas un calcul de l'assistant.</p><p class="m">Je n'ai rien modifié dans Cadre. Pour mettre à jour les budgets avec ce fichier, dites-le-moi.</p>`)},
+ ]});
+
+/* ===== 30 · Mise à jour prouvée ===== */
+const J30=(()=>{const nx=nr6();
+  const REAL=[['INI-004','Facturation électronique',1200000,1350000],['INI-006','Référentiel client unique',600000,650000],['INI-007','Entrepôt de données cloud',900000,1100000]];
+  const maj=[...REAL.map(([id,t,a,b],i)=>R6(nx(4+3*i),id,t,[['Capex interne',m4(a),m4(b)]],'mod')),...lig6(177,nx,13,(i,r)=>R6(r,'INI-'+(501+i),tit4(i+5),genB(i),'mod'))];
+  const inc=lig6(22,nx,14,(i,r)=>R6(r,'INI-'+(701+i),tit4(i+9),incB(i),'inc','Déjà à cette valeur'));
+  const ref=REFUS5.map((x,i)=>R6(nx(29+29*i),'INI-'+(751+i),tit4(i+31),[['Capex interne',m4(cap4(i+4)),m4(cap4(i+4)+50000)]],'ref',x));
+  const sans=[['Portail RH interne',41],['Outil de paie',99]].map(([l,r])=>R6(nx(r),'','« '+l+' »',[],'sans','Aucune initiative de ce nom dans Cadre'));
+  return {sections:[{key:'initiative',lib:'Initiatives',g:'f',maj,cre:[],autres:[...inc,...ref,...sans]}],
+   orig:`Depuis <b>${NOM6}</b> · feuille Budgets · Réf <span class="m">→</span> <b>identifiant</b> · Capex interne (k€) <span class="m">→</span> <b>capex interne</b> · Run (k€/an) <span class="m">→</span> <b>run annuel</b>`,
+   ignorees:[['Synthèse',9]],
+   nonRep:[{feuille:'Budgets',de:210,a:214,raison:'total',selon:true},{feuille:'Budgets',de:101,a:101,raison:'titre',selon:true}],
+   ecart:[{cell:'Budgets!D12',champ:'Capex interne',raison:'brut_different'},{cell:'Budgets!E57',champ:'Run annuel',raison:'cellule_vide'},{cell:'Budgets!D88',champ:'Capex interne',raison:'calcul_non_permis'}]}})();
+S.push({nom:'30 · Mise à jour prouvée',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"Étape 1 : « Mets à jour les budgets avec ce fichier ». Étape 2 : progression de la lecture (message passager, remplacé par le suivant). Étape 3 : la carte ; en tête, les comptes, « 6 lignes non reprises » et « 3 valeurs écartées faute de preuve » (chiffres calculés par Cadre, jamais par l'assistant). Étape 4 : « Voir le détail » ouvert : les feuilles non utilisées, les plages non reprises avec leur raison (« selon l'assistant » : non vérifiée), les cellules écartées (feuille, cellule, champ, raison : jamais le texte cité), puis le tableau. Étape 5 : « oui », bilan ; chaque valeur écrite est celle de sa cellule. Aucune question : l'utilisateur a dit « mets à jour », les 2 lignes sans objet sont seulement comptées.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM6,'3 feuilles · 241 lignes')}<br>Mets à jour les budgets avec ce fichier.`)},
+  {m:A(progres(120,214)),trans:1},
+  {m:(c)=>A(`<p>Voici le résumé. Chaque valeur vient d'une cellule du fichier, que Cadre a relue avant de la retenir.</p>${carteT(J30,{phase:c.e.phase||'attente',det:c.e.det,infos:["Les droits de chaque ligne sont revérifiés à l'application.","Le « oui » s'applique à ces lignes, même si le fichier change d'ici là."]})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1}},
+  {m:U('oui'),maj:e=>{e.phase='bilan';e.lig={'INI-004':{ci:1350,b:1},'INI-006':{ci:650,b:1},'INI-007':{ci:1100,b:1}}}},
+  {m:A(`<p>Terminé : <b>180 modifiées</b>, 22 inchangées, 4 non modifiables, 2 sans objet dans Cadre. Les 6 lignes non reprises et les 3 valeurs écartées n'ont rien changé.</p><p class="crees">Chaque valeur écrite est celle de sa cellule. Repère PRO-11, source : « ${NOM6} ».</p>`)},
+ ]});
+
+/* ===== 31 · Création et mise à jour ===== */
+const NOM31='Suivi des projets 2027.xlsx';
+const J31=(()=>{const nx=nr6();
+  const maj=lig6(40,nx,4,(i,r)=>R6(r,'INI-'+(501+i),tit4(i+5),genPC(i).ch,'mod'));
+  const cre=lig6(12,nx,5,(i,r)=>R6(r,'',esc(NEW6[i]),[['Portefeuille',PF4[i%4]],['Priorité',['P2','P3','P3'][i%3]],['Capex interne',m4(cap4(i+3))],['Statut',BR]],'cre','',true));
+  const inc=lig6(3,nx,6,(i,r)=>R6(r,'INI-'+(701+i),tit4(i+9),[['Priorité',['P1','P2','P3'][i],['P1','P2','P3'][i]]],'inc','Déjà à cette valeur'));
+  return {sections:[{key:'initiative',lib:'Initiatives',g:'f',maj,cre,autres:inc}],
+   orig:`Depuis <b>${NOM31}</b> · feuille Suivi · Réf <span class="m">→</span> <b>identifiant</b> · Projet <span class="m">→</span> <b>titre</b> · Portefeuille <span class="m">→</span> <b>portefeuille</b> · Prio <span class="m">→</span> <b>priorité</b> · Capex (k€) <span class="m">→</span> <b>capex interne</b>`,
+   nonRep:[{feuille:'Suivi',de:30,a:30,raison:'titre',selon:true},{feuille:'Suivi',de:58,a:58,raison:'total',selon:true}]}})();
+const AL31=[`Le titre « ${esc(NEW6[0])} » est déjà pris par <span class="idl">INI-001</span> : il y aurait deux initiatives de ce titre. La création reste possible.`];
+S.push({nom:'31 · Création et mise à jour',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"L'utilisateur n'a pas dit « crée » : 12 lignes n'ont pas d'objet dans Cadre, Cadre pose une seule question directe (étape 1), comptée dans les 5. Étape 2 : la carte a deux sections, « À mettre à jour (40) » et « À créer (12) » ; les créations montrent la valeur après seulement, le statut est posé par Cadre. Alerte « titre déjà pris » (ne bloque pas : « Oui, appliquer quand même »). Étape 3 : détail ouvert. Étape 4 : « oui », bilan « 40 modifiées, 12 créées » ; les trois premières créées apparaissent dans la liste, en brouillon.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM31,'55 lignes')}<br>Voici le suivi des projets : mets Cadre à jour.`)},
+  {m:(c)=>A(`<p>J'ai lu 55 lignes.</p>${questionD({cle:'q31',texte:"<b>12 lignes n'ont pas d'objet dans Cadre : 12 initiatives.</b> Voulez-vous les créer ?",chips:['Les créer','Les ignorer'],choisi:'Créer les 12 initiatives.'},c)}`)},
+  {m:U('Les créer'),valide:'q31'},
+  {m:(c)=>A(`<p>Voici le résumé. Les initiatives créées seront en brouillon.</p>${carteT(J31,{phase:c.e.phase||'attente',det:c.e.det,alertes:AL31,infos:["Le « oui » s'applique à ces lignes, même si le fichier change d'ici là.","Le droit de créer est revérifié à l'application."]})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1}},
+  {m:U('oui'),maj:e=>{e.phase='bilan';e.sup=[0,1,2].map(i=>['INI-'+(12+i),NEW6[i],PF4[i],['P2','P3','P3'][i],'Brouillon',cap4(i+3)/1000,null,null]);e.lig={'INI-012':{nv:1},'INI-013':{nv:1},'INI-014':{nv:1}}}},
+  {m:A(`<p>Terminé : <b>40 modifiées</b>, <b>12 créées</b>, 3 inchangées. Les initiatives créées sont en brouillon : INI-012 à INI-023.</p><p class="crees">Saisie à votre nom, via l'assistant, repère PRO-12, source : « ${NOM31} ».</p>`)},
+ ]});
+
+/* ===== 32 · Plusieurs types dans un classeur ===== */
+const NOM32='Préparation 2027.xlsx';
+const CRE32=[1,2,3,4,6,7,8].map(i=>NEW6[i]), REF32=NEW6[5];
+const DIG='Digital <span class="m">(à créer)</span>';
+const J32=(()=>{
+  const pf=(()=>{const nx=nr6();return {key:'portefeuille',lib:'Portefeuilles',g:'m',
+    maj:[],cre:[R6(nx(3),'','Digital',[['Plafond de P1','à définir (10 par défaut)']],'cre','Nouveau portefeuille : propriétaire et plafond à compléter dans Paramétrage',true)],
+    autres:['Finance','Socle technique','Data'].map((n,i)=>R6(nx(4+i),'',n,[],'inc','Portefeuille existant : jamais modifié',true))}})();
+  const ap=(()=>{const nx=nr6();const CR=[['Faible','Moyenne'],['Moyenne','Haute'],['Moyenne','Faible']];return {key:'application',lib:'Applications',g:'f',
+    maj:lig6(28,nx,3,(i,r)=>R6(r,'APP-'+(101+i),APPS6[i],[['Criticité',CR[i%3][0],CR[i%3][1]]].concat(i%4===0?[['Hébergement','Sur site','Cloud']]:[]),'mod')),
+    cre:lig6(4,nx,4,(i,r)=>R6(r,'',APPS6[28+i],[['Criticité','Moyenne'],['Hébergement','Cloud'],['Statut',BR]],'cre','',true)),
+    autres:lig6(4,nx,5,(i,r)=>R6(r,'APP-'+(141+i),APPS6[32+i],[['Criticité','Haute','Haute']],'inc','Déjà à cette valeur'))}})();
+  const ini=(()=>{const nx=nr6();return {key:'initiative',lib:'Initiatives',g:'f',
+    maj:lig6(30,nx,4,(i,r)=>R6(r,'INI-'+(501+i),tit4(i+5),genPC(i).ch,'mod')),
+    cre:lig6(7,nx,5,(i,r)=>R6(r,'',esc(CRE32[i]),[['Portefeuille',i<3?DIG:PF4[i%4]],['Priorité',['P2','P3','P3'][i%3]],['Capex interne',m4(cap4(i+3))],['Statut',BR]],'cre','',true)),
+    autres:[...lig6(12,nx,6,(i,r)=>R6(r,'INI-'+(701+i),tit4(i+9),[['Priorité',['P1','P2','P3'][i%3],['P1','P2','P3'][i%3]]],'inc','Déjà à cette valeur')),
+      ...REFUS5.slice(0,2).map((x,i)=>R6(nx(120+i),'INI-'+(751+i),tit4(i+31),[['Priorité','P3','P2']],'ref',x)),
+      R6(nx(135),'',esc(REF32),[['Portefeuille','Data'],['Priorité','P2']],'refc','Droit de création absent pour cette ligne',true)]}})();
+  const lot=(()=>{const nx=nr6();return {key:'lot',lib:'Lots',g:'m',
+    maj:lig6(22,nx,5,(i,r)=>R6(r,`INI-${501+i}-L1`,LOTS6[i%10],[['Démarrage',TR6[i%3],TR6[i%3+1]]],'mod')),
+    cre:lig6(5,nx,6,(i,r)=>R6(r,'',`${LOTS6[i]} <span class="m">· initiative « ${esc(CRE32[i])} » (à créer)</span>`,[['Démarrage',TR6[(i+1)%4]],['Statut',BR]],'cre','',true)),
+    autres:[...lig6(12,nx,7,(i,r)=>R6(r,`INI-${701+i}-L1`,LOTS6[(i+3)%10],[['Démarrage',TR6[i%4],TR6[i%4]]],'inc','Déjà à cette valeur')),
+      R6(nx(140),'',`${LOTS6[0]} <span class="m">· initiative « ${esc(REF32)} » (création refusée)</span>`,[['Démarrage','T3 2027']],'nt',"Non tenté : son initiative n'est pas créée",true)]}})();
+  const li=(()=>{const nx=nr6();
+    const ex=i=>`<span class="idl">INI-${501+i}</span> ${esc(tit4(i+5))}`, cr=i=>`« ${esc(CRE32[i])} » <span class="m">(à créer)</span>`;
+    const L=(src,cib)=>`${src} <span class="m">touche</span> ${cib}`;
+    const cre=lig6(18,nx,4,(i,r)=>R6(r,'',L(i<6?cr(i%7):ex(i),i%9===0?`« ${esc(APPS6[28+i%4])} » <span class="m">(à créer)</span>`:esc(APPS6[i%28])),[],'cre','',true));
+    const inc=lig6(7,nx,5,(i,r)=>R6(r,'',L(ex(i+10),esc(APPS6[(i+3)%28])),[],'inc','Lien déjà présent',true));
+    const ec=[R6(nx(150),'',L(ex(40),'« Outil Zeta »'),[],'ecart','Cible sans correspondance : valeur écartée',true)];
+    const nt=[0,1].map(i=>R6(nx(160+i),'',L(`« ${esc(REF32)} » <span class="m">(création refusée)</span>`,esc(APPS6[10+i])),[],'nt',"Non tenté : son initiative n'est pas créée",true));
+    return {key:'lien',lib:'Liens',g:'m',lien:true,incLbl:'déjà présents',maj:[],cre,autres:[...inc,...ec,...nt],autresLib:'Déjà présents, écartés ou non tentés'}})();
+  return {multi:true,sections:[pf,ap,ini,lot,li],
+   orig:`Depuis <b>${NOM32}</b> · Portefeuilles <span class="m">→</span> <b>portefeuille</b> · Applications <span class="m">→</span> <b>application</b> · Plan 2027 <span class="m">→</span> <b>initiative</b> (colonnes A à F) et <b>lot</b> (colonnes G à J), colonne « Applications touchées » <span class="m">→</span> <b>liens</b> · Budgets <span class="m">→</span> compléments des initiatives`,
+   ignorees:[['Synthèse',9]],
+   nonRep:[{feuille:'Applications',de:51,a:51,raison:'total',selon:true},{feuille:'Plan 2027',de:141,a:141,raison:'titre',selon:true},{feuille:'Plan 2027',de:142,a:142,raison:'total',selon:true},{feuille:'Budgets',de:60,a:60,raison:'vide',selon:true}],
+   ecart:[{cell:"'Plan 2027'!H31",champ:'Démarrage du lot',raison:'brut_different'},{cell:'Applications!E9',champ:'Criticité',raison:'cellule_vide'}]}})();
+S.push({nom:'32 · Plusieurs types dans un classeur',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"Un classeur de 5 feuilles : Portefeuilles, Applications, « Plan 2027 » (colonnes d'initiative et de lot, colonne « Applications touchées »), Budgets en complément, Synthèse non utilisée. Cadre traite tous les types, sans demander lequel. Étape 1 : une seule question « sans objet » pour tout le fichier, avec les comptes par type. Étape 2 : UNE carte ; en tête, une ligne de comptes par type (Portefeuilles, Applications, Initiatives, Lots, puis Liens) ; le détail replié. Étape 3 : détail ouvert, une section repliable par type dans l'ordre des dépendances (ici Initiatives et Lots ouvertes) ; un lot est « non tenté : son initiative n'est pas créée » (sa création est refusée). Étape 4 : un seul « oui » ; l'application suit l'ordre des types. Bilan par type.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM32,'5 feuilles · 180 lignes')}<br>Mets Cadre à jour avec ce fichier.`)},
+  {m:(c)=>A(`<p>J'ai lu les 5 feuilles : Portefeuilles, Applications, Plan 2027 (des initiatives et des lots), Budgets (des compléments pour les initiatives). La feuille « Synthèse » n'est pas utilisée.</p>${questionD({cle:'q32',texte:"<b>19 lignes n'ont pas d'objet dans Cadre : 1 portefeuille, 4 applications, 8 initiatives, 6 lots.</b> Voulez-vous les créer ?",chips:['Les créer','Les ignorer'],choisi:'Créer ces 19 objets.'},c)}`)},
+  {m:U('Les créer'),valide:'q32'},
+  {m:(c)=>A(`<p>Voici le résumé, en une seule carte. Les objets seront écrits dans l'ordre : portefeuilles, applications, initiatives, lots, puis liens.</p>${carteT(J32,{phase:c.e.phase||'attente',det:c.e.det,ouv:c.e.ouv,notes:["1 initiative n'est pas créée (droit de création absent) : son lot et ses 2 liens ne sont pas tentés."],infos:["Le « oui » s'applique à tout le fichier, même si le fichier change d'ici là.","Les droits de chaque ligne et de chaque type sont revérifiés à l'application."]})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1;e.ouv=['initiative','lot']}},
+  {m:U('oui'),maj:e=>{e.phase='bilan'}},
+  {m:A(`<p>Terminé : <b>80 modifiés</b>, <b>17 créés</b> (1 portefeuille, 4 applications, 7 initiatives, 5 lots), <b>18 liens ajoutés</b>. 1 lot et 2 liens n'ont pas été tentés : leur initiative n'est pas créée.</p><p class="crees">Écrit dans l'ordre des types. Repère PRO-13, source : « ${NOM32} ».</p>`)},
+ ]});
+
+/* ===== 33 · Gros tableau ===== */
+const NOM33='Projets 2027.xlsx';
+const J33=(()=>{const maj=[],inc=[],ref=[];
+  for(let i=0;i<800;i++){const r=4+i,id='INI-'+(1001+i),t=tit4(i+5);
+    if(i%80===7)ref.push(R6(r,id,t,[['Capex interne',m4(cap4(i)),m4(cap4(i)+50000)]],'ref',REFUS5[(i/80|0)%4]));
+    else if(i%16===3)inc.push(R6(r,id,t,incB(i),'inc','Déjà à cette valeur'));
+    else maj.push(R6(r,id,t,genB(i),'mod'))}
+  return {sections:[{key:'initiative',lib:'Initiatives',g:'f',maj,cre:[],autres:[...inc,...ref]}],
+   orig:`Depuis <b>${NOM33}</b> · feuille Projets · Réf <span class="m">→</span> <b>identifiant</b> · Capex (k€) <span class="m">→</span> <b>capex interne</b> · Run (k€/an) <span class="m">→</span> <b>run annuel</b> · lignes 4 à 803 lues`,
+   nonRep:[{feuille:'Projets',de:804,a:2003,raison:'non_lue',selon:false}],nonRepSuffixe:' (non lues)'}})();
+S.push({nom:'33 · Gros tableau',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"Un tableau de 2 000 lignes se lit par paquets, en plusieurs minutes. Étape 1 : la progression (messages passagers). Étape 2 : le délai d'un tour est atteint, 800 lignes sont lues : une question directe, [Continuer la lecture] (reprend là où la lecture s'est arrêtée, sans refaire les lignes lues) ou [Proposer avec les 800 lignes lues] ; elle ne compte pas dans les 5. Étape 3 : l'utilisateur propose avec les 800 lignes ; la carte dit « 1 200 lignes non reprises (non lues) ». Étape 4 : détail ouvert (la plage non lue, sans « selon l'assistant » : c'est Cadre qui le dit). Étape 5 : « oui », bilan.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM33,'2 000 lignes')}<br>Mets à jour les budgets avec ce fichier.`)},
+  {m:A(progres(300,2000)),trans:1},
+  {m:A(progres(800,2000)),trans:1},
+  {m:(c)=>A(`<p>La lecture a atteint le délai prévu pour ce tour.</p>${questionD({cle:'l33',texte:'<b>800 lignes lues sur 2 000.</b> Que voulez-vous faire ?',chips:['Continuer la lecture','Proposer avec les 800 lignes lues'],choisi:'Proposer avec les 800 lignes lues.'},c)}<p class="q-note">« Continuer » reprend la lecture là où elle s'est arrêtée : environ 20 minutes pour tout le fichier, en plusieurs fois.</p>`)},
+  {m:U('Proposer avec les 800 lignes lues'),valide:'l33'},
+  {m:(c)=>A(`<p>Voici le résumé des 800 lignes lues. Les autres ne sont pas reprises.</p>${carteT(J33,{phase:c.e.phase||'attente',det:c.e.det,infos:["Le « oui » s'applique à ces lignes, même si le fichier change d'ici là.","Les lignes non lues ne sont pas appliquées."]})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1}},
+  {m:U('oui'),maj:e=>{e.phase='bilan'}},
+  {m:A(`<p>Terminé : <b>740 modifiées</b> (8 paquets), 50 inchangées, 10 non modifiables. <b>1 200 lignes n'ont pas été lues</b> : pour les traiter, redéposez le fichier ou redites-le-moi, la lecture reprendra à la ligne 804.</p><p class="crees">Repère PRO-14, source : « ${NOM33} ».</p>`)},
+ ]});
+
+/* ===== 34 · Seuil et fichier d'arbitrage : inchangé ===== */
+const NOM34='Plan budgétaire 2027.xlsx';
+const PRO34=jeuS({nMod:140,nInc:9,refs:refsN(6,REFUS5),arb:8,gen:genPC,cols:C25,nonUt:''});
+const INFO34=[...AL_INFO(140),"Les 8 lignes à arbitrer ne sont pas appliquées avec les autres."];
+const NP34="<b>2 lignes non reprises</b> · <b>1 valeur écartée faute de preuve</b>";
+S.push({nom:'34 · Seuil et fichier',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"Plus de 5 décisions à prendre : Cadre ne pose aucune question dans le chat et propose, comme au scénario 25, le fichier à modifier (une feuille par type à arbitrer, ici une seule) ; il s'ouvre ici sur l'imitation arbitrage.html, inchangée. Seule différence avec le scénario 25 : la ligne « n lignes non reprises, n valeurs écartées faute de preuve » que porte toute carte d'un tableau lu. Le « oui », le téléchargement et le redépôt sont inchangés : rien ne change de ce côté.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM34,'163 lignes')}<br>Mets à jour les budgets avec ce fichier.`)},
+  {m:A(progres(120,163)),trans:1},
+  {m:(c)=>A(`<p>Il y a plus de 5 points à régler : je ne vous les pose pas un par un. Les lignes sûres s'appliquent tout de suite ; les autres sont dans un fichier à modifier.</p>${ajoutNP(carteMasseS(PRO34,{phase:c.e.phase||'attente',det:c.e.det,infos:INFO34}),NP34)}`)},
+  {m:U('oui'),maj:e=>{e.phase='bilan'}},
+  {m:A(`<p>Terminé : <b>140 lignes appliquées</b> (2 paquets), 9 inchangées, 6 non modifiables.</p><p>Il reste <b>8 lignes à arbitrer</b>. Le fichier à modifier est toujours sur la carte. Remplissez-le, puis redéposez-le ici : je ne vous poserai pas de question.</p><p class="crees">Repère PRO-15, source : « ${NOM34} ».</p>`)},
+ ]});
+
+/* ---------- Moteur ---------- */
+/* ---------- Moteur ---------- */
+let sc=0,n=0;
+function etat(sI,nb){const e={};const valides=new Set();const msgs=[];let saisie='';
+ if(S[sI].ferme0)e.ferme=1;
+ S[sI].pas.forEach((p,i)=>{ if(i<nb){ if(p.valide)[].concat(p.valide).forEach(v=>valides.add(v)); if(p.maj)p.maj(e); if(p.saisie!==undefined)saisie=p.saisie } });
+ const c={valides,e};
+ S[sI].pas.forEach((p,i)=>{ if(i<nb){ { if(p.nouv)msgs.length=0; if(msgs.length&&msgs[msgs.length-1].trans)msgs.pop(); const mm=typeof p.m==='function'?p.m(c):p.m; msgs.push(p.trans?{...mm,trans:1}:mm) } } });
+ return {e,msgs:msgs.filter(m=>m.r!=='x'),saisie}}
+function rendre(){
+  const s=S[sc]; const {e,msgs,saisie}=etat(sc,n);
+  document.querySelector('.app').classList.toggle('ferme',!!e.ferme);
+  document.querySelector('.pied .zone').innerHTML=`<div class="saisie${saisie?' prepare':''}${e.pied?' long':''}">${saisie||'Écrivez votre message…'}</div><span class="env">Envoyer</span>`;
+  document.querySelector('.pied .prepnote')?.remove();
+  document.querySelector('.pied .depot-long')?.remove();
+  document.querySelector('.pied .zone-depot')?.remove(); document.querySelector('.pied .avert-depot')?.remove();
+  if(s.avert)document.querySelector('.pied .aide').insertAdjacentHTML('beforebegin',`<div class="zone-depot"><span>📎 Déposer un fichier ici ou <u>parcourir</u></span></div><p class="avert-depot" role="note">${AVERT6}</p>`);
+  if(e.pied)document.querySelector('.pied .zone').insertAdjacentHTML('afterend',e.pied);
+  if(saisie&&!e.pied)document.querySelector('.pied .zone').insertAdjacentHTML('afterend','<p class="prepnote">Demande préparée par le bouton, pas encore envoyée : relisez-la, modifiez-la si vous voulez, puis envoyez.</p>');
+  document.getElementById('menu').innerHTML=menu(s.menu);
+  document.getElementById('page').innerHTML=s.page(e);
+  document.getElementById('ctx').innerHTML=`<span>Contexte utilisé :</span> ${typeof s.ctx==='function'?s.ctx(e):s.ctx}`;
+  document.getElementById('legende').textContent=s.legende;
+  const fil=document.getElementById('fil');
+  fil.innerHTML=msgs.length?msgs.map(m=>`<article class="msg ${m.r}"><p class="aut">${m.r==='u'?'Vous':'Assistant'}</p><div class="bulle">${m.h}</div></article>`).join(''):`<article class="msg a"><p class="aut">Assistant</p><div class="bulle"><p><b>Comment puis-je vous aider ?</b></p><p>Dites-moi ce que vous voulez saisir ou changer. Je reformule avant d'enregistrer.</p></div></article>`;
+  const dern=fil.lastElementChild; fil.scrollTop=(dern.offsetHeight>fil.clientHeight-20)?dern.offsetTop-12:fil.scrollHeight;
+  document.querySelectorAll('#seg button').forEach((b,i)=>b.setAttribute('aria-pressed',i===sc));
+  document.getElementById('prec').disabled=n===0;
+  document.getElementById('suiv').disabled=n>=s.pas.length;
+}
+function aller(a,b){sc=a;n=b===undefined?0:b;rendre()}
+window.aller=aller; window.fin=(a)=>aller(a,S[a].pas.length); window.nbPas=()=>S.map(s=>s.pas.length); window.roles=(i)=>S[i].pas.map(p=>p.m.r);
+document.getElementById('seg').innerHTML=S.map((s,i)=>`<button type="button" aria-pressed="${i===0}">${s.nom}</button>`).join('');
+document.querySelectorAll('#seg button').forEach((b,i)=>b.addEventListener('click',()=>aller(i,0)));
+const avance=()=>{ if(n<S[sc].pas.length){ n=Math.min(S[sc].pas.length,n+1); /* une réponse de l'utilisateur est suivie de la réponse de l'assistant */ if(S[sc].pas[n-1].m.r==='u'&&n<S[sc].pas.length)n++; rendre() } };
+document.getElementById('suiv').addEventListener('click',avance);
+document.getElementById('prec').addEventListener('click',()=>{ if(n>0){ n--; while(n>0&&S[sc].pas[n-1].m.r==='a')n--; if(n>0&&S[sc].pas[n-1].m.r==='u')n--; rendre() } });
+document.getElementById('rej').addEventListener('click',()=>aller(sc,0));
+document.addEventListener('click',(ev)=>{const b=ev.target.closest('[data-go]'); if(!b)return; const m=b.closest('.msg'); if(m&&(m===document.getElementById('fil').lastElementChild||b.closest('.garde')))avance()});
+const h=location.hash.match(/s(\d+)e(\d+)/); if(h)aller(+h[1]-1,+h[2]); else aller(0,0);
+</script>
+</body></html>

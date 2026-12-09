@@ -20,6 +20,16 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'etat_incompatible':
     case 'capacite_referencee':
     case 'conflit_modification':
+    case 'snapshot_sans_budget':
+    case 'annuelle_existante':
+    case 'campagne_existante':
+    case 'chevauchement_campagne':
+    case 'campagne_non_vide':
+    case 'campagne_incompatible':
+    case 'retenue_dans_une_campagne':
+    case 'campagnes_de_periode_ouvertes':
+    case 'snapshot_non_actable':
+    case 'snapshot_deja_acte':
       return 409
     case 'fichier_invalide':
       return 500
@@ -48,6 +58,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'extension_inactive':
     case 'adr_bloquant_non_tranche':
     case 'nc_acceptee_sans_adr':
+    case 'accepte_hors_adr':
     case 'nc_remediation_sans_gap':
     case 'initiative_transitoire_sans_echeance':
       return 422

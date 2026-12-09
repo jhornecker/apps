@@ -1,0 +1,23 @@
+{
+  "titre": "Synthèse de l'initiative",
+  "completude": "Complétude",
+  "gaps": "Gaps visés",
+  "gaps_ouverts": "{n} encore ouvert(s)",
+  "applications": "Applications impactées",
+  "applications_detail": "touchées par l'initiative",
+  "decisions": "Décisions en attente",
+  "decisions_bloquantes": "{n} bloquante(s)",
+  "gouvernance": "Étape de gouvernance",
+  "gouvernance_indisponible": "La gouvernance n'a pas pu être lue.",
+  "etape_inconnue": "Étape non déterminée",
+  "valeur": {
+    "titre": "Valeur et coût",
+    "build": "Coût de réalisation",
+    "run": "Coût de run annuel",
+    "nature": "Nature de la valeur",
+    "attendue": "Valeur attendue",
+    "horizon": "Horizon",
+    "horizon_mois": "{n} mois"
+  },
+  "sur_dix": "/10"
+}

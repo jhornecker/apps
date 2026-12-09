@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import BoutonPlus from '~/components/socle/BoutonPlus.vue'
-import PastilleEditable from '~/components/socle/PastilleEditable.vue'
-import Pill from '~/components/socle/Pill.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
+import AjoutDependanceRapide from './AjoutDependanceRapide.vue'
+import CarteLot from './CarteLot.vue'
+import ConsolidationLots from './ConsolidationLots.vue'
+import DemarrageLots from './DemarrageLots.vue'
+import EquipeInitiative from './EquipeInitiative.vue'
 import FormulaireLot from './FormulaireLot.vue'
 import FriseLots from './FriseLots.vue'
-import SectionDependances from '~/components/dependances/SectionDependances.vue'
-import { lireErreurApi } from '~/utils/actions'
-import { couleurAlerte, couleurEtat, couleurStatutLot, dependances, estCibleLot, pourcentage, touches, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
+import PopupsLots from './PopupsLots.vue'
+import type { DependancesInitiativeApi } from '~/utils/dependances'
+import { alertesAffichees, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
+import { trimestreCourant, trimestresProposes } from '~/utils/trimestres'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Onglet « Lots » de la fiche d'une initiative : consolidation calculée par le serveur (période, avancement, état d'exécution, pire
@@ -16,14 +22,16 @@ import { couleurAlerte, couleurEtat, couleurStatutLot, dependances, estCibleLot,
  * affichés séparément. Aucune notion de charge : l'extension Capacité n'est pas active. Le serveur annonce ce qui est modifiable.
  */
 const props = defineProps<{ id: string }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<LotsInitiativeApi | undefined>(undefined)
 const formulaire = ref<{ lot?: LotInitApi } | undefined>(undefined)
-const erreur = ref('')
-const occupe = ref(false)
+const popup = ref<{ genre: 'livrables' | 'alertes'; lot?: LotInitApi } | undefined>(undefined)
+const ajoutRapide = ref<{ lot: string; sens: 'depend_de' | 'requis_par' } | undefined>(undefined)
+const liensEntrants = ref<DependancesInitiativeApi | undefined>(undefined)
+const { erreur, envoi: occupe, executer } = useEnvoi()
 
 const charger = async (): Promise<void> => {
   try {
@@ -31,30 +39,35 @@ const charger = async (): Promise<void> => {
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
+    return
+  }
+  try {
+    liensEntrants.value = await api.lire<DependancesInitiativeApi>(`objets/${encodeURIComponent(props.id)}/dependances`)
+  } catch {
+    liensEntrants.value = undefined
   }
 }
 onMounted(charger)
 watch(() => props.id, () => { etat.value = 'chargement'; formulaire.value = undefined; void charger() })
 
 const conso = computed(() => donnees.value?.consolidation)
-const periodeTexte = (p: { debut: string; fin: string } | null): string => (p === null ? '' : t('lots.periode_valeur', { debut: p.debut, fin: p.fin }))
+/** Trimestres proposés à la saisie (aide de saisie, le serveur valide) : douze à partir du démarrage de l'initiative ou du trimestre courant, plus ceux déjà saisis. */
+const trimestres = computed(() => {
+  const d = donnees.value?.demarrage
+  const depart = d ? { annee: Number(d.slice(0, 4)), trimestre: Number(d.slice(6)) } : trimestreCourant()
+  return trimestresProposes(depart, 12, [...(d ? [d] : []), ...(donnees.value?.lots ?? []).flatMap((l) => (l.demarrage ? [l.demarrage] : []))])
+})
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<void> => {
   if (occupe.value) return
-  occupe.value = true
-  erreur.value = ''
-  try {
-    await api.ecrire(`commandes/${commande}`, 'POST', corps)
-    await charger()
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    occupe.value = false
-  }
+  await executer(() => api.ecrire(`commandes/${commande}`, 'POST', corps))
+  // Relire aussi après un refus : l'écran reprend l'état du serveur (un champ édité sur place ne doit pas garder la valeur refusée).
+  await charger()
 }
 const changerStatut = (lot: LotInitApi, vers: string): Promise<void> => ecrire('changerStatutLot', { lot: lot.id, vers })
+const modifierDates = (lot: LotInitApi, champs: Record<string, unknown>): Promise<void> => ecrire('modifierLot', { lot: lot.id, ...champs })
+const definirDemarrage = (demarrage: string | null): Promise<void> => ecrire('definirDemarrage', { id: props.id, demarrage })
+const affecterEquipe = (equipe: string | null): Promise<void> => ecrire('affecterEquipeInitiative', { initiative: props.id, equipe })
 const supprimer = async (lot: LotInitApi): Promise<void> => {
   if (globalThis.window !== undefined && !globalThis.window.confirm(t('lots.action.confirmer_suppression', { id: lot.id }))) return
   await ecrire('supprimerLot', { lot: lot.id })
@@ -63,7 +76,16 @@ const fait = async (): Promise<void> => {
   formulaire.value = undefined
   await charger()
 }
-const options = (lot: LotInitApi) => lot.statutsAtteignables.map((s) => ({ valeur: s, libelle: t(`lots.statut.${s}`), couleur: couleurStatutLot(s) }))
+const requisPar = (lot: string): readonly string[] => {
+  const noeuds = liensEntrants.value?.noeuds ?? []
+  return (noeuds.find((n) => n.noeud === lot)?.requisPar ?? []).map((d) => d.source)
+}
+const alertes = computed(() => alertesAffichees(donnees.value?.lots ?? []))
+const rouges = computed(() => alertes.value.filter((a) => a.niveau === 'rouge').length)
+const ajoutFait = async (): Promise<void> => {
+  ajoutRapide.value = undefined
+  await charger()
+}
 </script>
 
 <template>
@@ -76,219 +98,140 @@ const options = (lot: LotInitApi) => lot.statutsAtteignables.map((s) => ({ valeu
     v-else
     class="lots"
   >
-    <Carte :titre="t('lots.consolidation.titre')">
-      <dl class="conso">
-        <dt>{{ t('lots.consolidation.etape') }}</dt>
-        <dd>
-          <Pill
-            type="initiative"
-            :code="donnees.etape"
-          />
-        </dd>
-        <dt>{{ t('lots.consolidation.etat') }}</dt>
-        <dd>
-          <Pill
-            :couleur="couleurEtat(conso.etat)"
-            :libelle="t(`lots.etat.${conso.etat}`)"
-          />
-        </dd>
-        <dt>{{ t('lots.consolidation.avancement') }}</dt>
-        <dd>
-          <template v-if="conso.avancement.total > 0">
-            {{ t('lots.avancement', { livres: conso.avancement.livres, total: conso.avancement.total }) }}
-            <progress
-              :value="conso.avancement.livres"
-              :max="conso.avancement.total"
-              :aria-label="t('lots.consolidation.avancement')"
-            >
-              {{ pourcentage(conso.avancement) }} %
-            </progress>
-          </template>
-          <template v-else>
-            {{ t('lots.avancement_vide') }}
-          </template>
-        </dd>
-        <dt>{{ t('lots.consolidation.periode') }}</dt>
-        <dd>{{ conso.periode ? periodeTexte(conso.periode) : t('lots.consolidation.periode_vide') }}</dd>
-        <dt>{{ t('lots.consolidation.alerte') }}</dt>
-        <dd>
-          <Pill
-            v-if="conso.alerte"
-            :couleur="couleurAlerte(conso.alerte)"
-            :libelle="t(`lots.alerte.${conso.alerte}`)"
-          />
-          <template v-else>
-            {{ t('lots.consolidation.alerte_aucune') }}
-          </template>
-        </dd>
-      </dl>
-      <p
-        v-if="conso.implicite"
-        class="note"
-      >
-        {{ t('lots.implicite_note') }}
-      </p>
-    </Carte>
+    <ConsolidationLots
+      :conso="conso"
+      :etape="donnees.etape"
+    />
 
     <Carte :titre="t('lots.frise.titre')">
-      <FriseLots :lots="donnees.lots" />
-    </Carte>
-
-    <Carte :titre="t('lots.titre')">
       <template #action>
-        <BoutonPlus
-          v-if="donnees.modifiable"
-          :libelle="t('lots.action.ajouter')"
-          @click="formulaire = {}"
-        />
+        <button
+          v-if="alertes.length > 0"
+          type="button"
+          class="synthese"
+          @click="popup = { genre: 'alertes' }"
+        >
+          {{ t('lots.glyphe.alerte') }} {{ t('lots.alertes.synthese', { n: alertes.length }) }}<template v-if="rouges > 0">
+            · {{ t('lots.alertes.rouges', { n: rouges }) }}
+          </template>
+        </button>
       </template>
-      <FormulaireLot
-        v-if="formulaire"
-        :initiative="id"
-        :lot="formulaire.lot"
-        @fait="fait"
-        @annule="formulaire = undefined"
+      <DemarrageLots
+        :demarrage="donnees.demarrage"
+        :modifiable="donnees.modifiable"
+        :occupe="occupe"
+        :trimestres="trimestres"
+        @definir="definirDemarrage"
+        @ajouter="formulaire = {}"
       />
-      <p
-        v-if="erreur"
-        class="erreur"
-        role="alert"
-      >
-        {{ erreur }}
-      </p>
+      <EquipeInitiative
+        :equipe="donnees.equipeInitiative ?? null"
+        :choix="donnees.choixEquipes ?? []"
+        :modifiable="donnees.modifiable"
+        :occupe="occupe"
+        @definir="affecterEquipe"
+      />
+      <MessageErreur
+        :message="erreur"
+      />
       <p
         v-if="donnees.lots.length === 0"
         class="vide"
       >
         {{ t('lots.vide') }}
       </p>
-      <div
+      <ol
         v-else
-        class="defile"
+        class="frise-cartes"
+        :aria-label="t('lots.frise.titre')"
       >
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">
-                {{ t('lots.colonne.id') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.titre') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.statut') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.livrables') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.duree') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.dependances') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.periode') }}
-              </th>
-              <th
-                v-if="donnees.modifiable"
-                scope="col"
-              >
-                {{ t('lots.colonne.actions') }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="l in donnees.lots"
-              :key="l.id"
-            >
-              <th scope="row">
-                <code>{{ l.id }}</code>
-              </th>
-              <td>{{ l.titre }}</td>
-              <td>
-                <PastilleEditable
-                  :couleur="couleurStatutLot(l.statut)"
-                  :libelle="t(`lots.statut.${l.statut}`)"
-                  :options="donnees.modifiable ? options(l) : []"
-                  :etiquette="`${t('lots.action.changer_statut')} : ${t(`lots.statut.${l.statut}`)}`"
-                  :menu="t('lots.action.menu')"
-                  :occupe="occupe"
-                  @choisi="changerStatut(l, $event)"
-                />
-                <Pill
-                  v-for="a in l.alertes"
-                  :key="a"
-                  couleur="attente"
-                  :libelle="t(`lots.alerte.${a}`)"
-                />
-              </td>
-              <td>{{ l.livrables ?? '' }}</td>
-              <td>{{ l.dureeTrimestres === null ? '' : t('lots.duree_valeur', { n: l.dureeTrimestres }) }}</td>
-              <td>
-                <ul class="liens">
-                  <li
-                    v-for="d in dependances(l)"
-                    :key="d.cible"
-                  >
-                    <code v-if="estCibleLot(d.cible)">{{ d.cible }}</code>
-                    <IdLink
-                      v-else
-                      :id="d.cible"
-                    />
-                    <span class="meta">{{ te(`lots.criticite.${d.criticite}`) ? t(`lots.criticite.${d.criticite}`) : d.criticite }}</span>
-                  </li>
-                  <li
-                    v-for="a in touches(l)"
-                    :key="a.cible"
-                  >
-                    <IdLink :id="a.cible" />
-                    <span class="meta">{{ te(`lots.nature.${a.nature}`) ? t(`lots.nature.${a.nature}`) : a.nature }}</span>
-                  </li>
-                </ul>
-              </td>
-              <td>{{ periodeTexte(l.periode) }}</td>
-              <td v-if="donnees.modifiable">
-                <button
-                  type="button"
-                  @click="formulaire = { lot: l }"
-                >
-                  {{ t('lots.action.modifier') }}
-                </button>
-                <button
-                  v-if="l.supprimable"
-                  type="button"
-                  :disabled="occupe"
-                  @click="supprimer(l)"
-                >
-                  {{ t('lots.action.supprimer') }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <CarteLot
+          v-for="l in donnees.lots"
+          :key="l.id"
+          :lot="l"
+          :modifiable="donnees.modifiable"
+          :occupe="occupe"
+          :requis-par="requisPar(l.id)"
+          :trimestres="trimestres"
+          :choix="donnees.choixEquipes ?? []"
+          :equipe-initiative="donnees.equipeInitiative ?? null"
+          :demarrage-initiative="donnees.demarrage"
+          :reste="donnees.reste"
+          :duree-initiative="donnees.dureeTrimestres"
+          @statut="changerStatut(l, $event)"
+          @modifier="formulaire = { lot: l }"
+          @supprimer="supprimer(l)"
+          @livrables="popup = { genre: 'livrables', lot: l }"
+          @alertes="popup = { genre: 'alertes', lot: l }"
+          @ajouter="ajoutRapide = { lot: l.id, sens: $event }"
+          @dates="modifierDates(l, $event)"
+        />
+        <li
+          v-if="donnees.modifiable"
+          class="decouper"
+        >
+          <button
+            type="button"
+            @click="formulaire = {}"
+          >
+            {{ t('lots.frise.ajouter') }}
+          </button>
+        </li>
+      </ol>
+      <FriseLots
+        v-if="donnees.lots.length > 0"
+        :lots="donnees.lots"
+      />
     </Carte>
 
-    <SectionDependances :id="id" />
+    <Dialogue
+      v-if="formulaire"
+      variante="tiroir"
+      :titre="formulaire.lot ? t('lots.formulaire.titre_modif', { id: formulaire.lot.id }) : t('lots.formulaire.titre_ajout')"
+      @ferme="formulaire = undefined"
+    >
+      <p class="somme">
+        {{ t('lots.panneau.somme', { somme: donnees.minimum, total: donnees.dureeTrimestres ?? donnees.minimum }) }}
+        <strong v-if="donnees.reste > 0">{{ t('lots.panneau.reste', { n: donnees.reste }) }}</strong>
+      </p>
+      <FormulaireLot
+        :initiative="id"
+        :lot="formulaire.lot"
+        :reste="donnees.reste"
+        :duree-initiative="donnees.dureeTrimestres"
+        :choix="donnees.choixEquipes ?? []"
+        :equipe-initiative="donnees.equipeInitiative ?? null"
+        :estimation-jours="donnees.estimationJours"
+        :demarrage-initiative="donnees.demarrage"
+        @fait="fait"
+        @annule="formulaire = undefined"
+      />
+    </Dialogue>
+
+    <PopupsLots
+      v-if="popup"
+      :popup="popup"
+      :lots="donnees.lots"
+      @ferme="popup = undefined"
+    />
+    <AjoutDependanceRapide
+      v-if="ajoutRapide"
+      :lot="ajoutRapide.lot"
+      :sens="ajoutRapide.sens"
+      :initiative="id"
+      @fait="ajoutFait"
+      @annule="ajoutRapide = undefined"
+    />
   </div>
 </template>
 
 <style scoped>
 .lots { display: grid; gap: 1.25rem; }
-.conso { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 0.5rem 1.5rem; margin: 0; }
-dt { color: var(--texte-secondaire); }
-dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-progress { width: 8rem; accent-color: var(--couleur-accent); }
-.note, .vide { margin: 0.75rem 0 0; color: var(--texte-secondaire); }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
-.defile { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
-thead th { color: var(--texte-secondaire); font-weight: 600; }
-tbody th { font-weight: 400; }
-.liens { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
-.meta { margin-left: 0.4rem; color: var(--texte-secondaire); font-size: 0.8125rem; }
-button { font: inherit; padding: 0.2rem 0.6rem; margin-right: 0.3rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
+
+.vide { margin: 0.75rem 0 0; color: var(--texte-secondaire); }
+.frise-cartes { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
+.decouper { display: grid; place-items: center; min-height: 6rem; border: 2px dashed var(--bordure); border-radius: var(--rayon); }
+.decouper button, .synthese { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
+.synthese { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); border-color: var(--statut-ecart); margin-right: 0.5rem; }
+.somme { margin: 0; display: flex; gap: 1rem; flex-wrap: wrap; color: var(--texte-secondaire); }
 </style>

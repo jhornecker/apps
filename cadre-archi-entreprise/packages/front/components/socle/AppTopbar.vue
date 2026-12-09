@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n'
 import type { ElementFil } from '~/utils/menu'
 
 /** Barre haute : fil d'Ariane et titre, recherche globale, thème, utilisateur et rôle. */
-defineProps<{ titre: string; fil?: readonly ElementFil[] }>()
+defineProps<{ titre: string; fil?: readonly ElementFil[]; sousTitre?: string | undefined }>()
 const { t } = useI18n()
 const { etat, deconnecter } = useSession()
+const { basculer: pleinEcran } = usePleinEcran()
 const ouvert = ref(false)
 const conteneur = ref<HTMLElement | null>(null)
 const occupe = ref(false)
@@ -83,8 +84,33 @@ const roleLibelle = computed(() => {
       <h1 class="titre">
         {{ titre }}
       </h1>
+      <span
+        v-if="sousTitre"
+        class="sous-titre"
+      >{{ sousTitre }}</span>
     </div>
     <RechercheGlobale />
+    <button
+      type="button"
+      class="plein-ecran"
+      :title="t('socle.plein_ecran.entrer')"
+      :aria-label="t('socle.plein_ecran.entrer')"
+      @click="pleinEcran"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+      </svg>
+    </button>
     <BasculeTheme />
     <div
       ref="conteneur"
@@ -167,6 +193,7 @@ const roleLibelle = computed(() => {
 .fil { color: var(--texte-secondaire); white-space: nowrap; }
 .fil a { color: inherit; text-decoration: none; }
 .titre { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sous-titre { min-width: 0; overflow: hidden; color: var(--texte-secondaire); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
 .utilisateur { position: relative; display: flex; align-items: center; gap: 0.6rem; }
 .compte { display: flex; align-items: center; gap: 0.6rem; background: none; border: 0; padding: 0.25rem; border-radius: 0.5rem; cursor: pointer; color: inherit; font: inherit; }
 .compte:focus-visible, .connexion:focus-visible, .deconnexion:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
@@ -194,5 +221,13 @@ const roleLibelle = computed(() => {
   color: var(--couleur-sur-accent);
   font-weight: 600;
   font-size: 0.875rem;
+}
+.plein-ecran { flex: none; width: 2.4rem; height: 2.4rem; font: inherit; font-size: 1.1rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; }
+.plein-ecran:hover { background: var(--surface-douce); }
+/* Téléphone : la barre passe à la ligne et le nom du compte (porté par le nom accessible du bouton) cède la place à l'avatar. */
+@media (max-width: 40rem) {
+  .barre { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.6rem 1rem; }
+  .titres { flex-basis: 100%; }
+  .qui { display: none; }
 }
 </style>

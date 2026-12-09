@@ -1,7 +1,7 @@
 import { TypeDecision, type DecisionId, type InstanceId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
-  changerStatut, decisionsEnAttente, deciderAdr, flash, lireAgenda, lireAlertesDecision, lireExtensions, listerObjets, modifierObjet, planifierRevue, redigerBrouillonDecision,
+  changerStatut, decisionsEnAttente, deciderAdr, flash, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, listerObjets, modifierObjet, planifierRevue, redigerBrouillonDecision,
   rechercher, chercherReferences, soumettreDecision,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
@@ -9,7 +9,7 @@ import { monde, objets } from './outils.ts'
 const PAS_D_EXTENSION = { extensions: [] as const }
 
 describe('RedigerBrouillonDecision : types de décision et instance', () => {
-  it.each(TypeDecision.options.filter((t) => t !== 'adr'))('crée une décision de type %s en brouillon, ID DEC-NNN', async (typeDecision) => {
+  it.each(TypeDecision.options.filter((t) => t !== 'adr' && t !== 'arbitrage_budgetaire'))('crée une décision de type %s en brouillon, ID DEC-NNN', async (typeDecision) => {
     const m = monde()
     const r = await redigerBrouillonDecision(m.deps)({ typeDecision, titre: 'Classer les P1', decideur: 'DSI', corps: 'Contexte', portefeuille: 'digital' })
     expect(r).toMatchObject({ ok: true, valeur: { id: 'DEC-001', type: 'decision', typeDecision, statut: 'brouillon', typeInstance: null, portefeuille: 'digital' } })
@@ -40,7 +40,7 @@ describe('extension Architecture (RG-DEC-02)', () => {
     const deps = { ...m.deps, ...PAS_D_EXTENSION }
     expect(await redigerBrouillonDecision(deps)({ typeDecision: 'adr', titre: 'x', decideur: 'DSI' })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
     expect(await planifierRevue(deps)({ date: '2026-12-03', dureeMin: 60 })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
-    expect((await redigerBrouillonDecision(deps)({ typeDecision: 'priorisation', titre: 'x', decideur: 'DSI' })).ok).toBe(true)
+    expect((await redigerBrouillonDecision(deps)({ typeDecision: 'arbitrage', titre: 'x', decideur: 'DSI' })).ok).toBe(true)
     expect((await planifierRevue(deps)({ typeInstance: 'comite_dsi', date: '2026-12-03', dureeMin: 60 })).ok).toBe(true)
   })
   it('inactive : les objets réservés disparaissent des listes, de la recherche et du Flash ; les données restent', async () => {
@@ -162,8 +162,8 @@ describe('soumission et agenda de l\'instance', () => {
   })
   it('une issue posée hors séance sur une décision d\'un autre type que l\'ADR change le statut ; le nouveau cycle est complet', async () => {
     const m = monde(['architecte', 'decideur'])
-    await m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'planification', statut: 'soumise', corps: 'Texte' }))
-    expect((await deciderAdr(m.deps)({ id: 'DEC-001' as DecisionId, issue: 'accepte', motif: 'Scénario retenu' })).ok).toBe(true)
+    await m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'arbitrage', statut: 'soumise', corps: 'Texte' }))
+    expect((await deciderAdr(m.deps)({ id: 'DEC-001' as DecisionId, issue: 'accepte', motif: 'Retenu' })).ok).toBe(true)
     expect((await relire(m)).statut).toBe('acceptee')
   })
   it('planifier une séance sans type : revue d\'architecture ; le type d\'instance se choisit', async () => {
@@ -201,6 +201,42 @@ describe('lecture : agenda des instances et alertes d\'une décision', () => {
     const filtre = await lireAgenda(m.deps)({ typeInstance: 'comite_dsi' })
     expect(filtre).toEqual({ ok: true, valeur: [] })
     expect(await lireAgenda(m.deps)({ typeInstance: 'inconnue' as never })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+  it('échéances : les séances à tenir dans les 30 jours (bornes comprises), avec les décisions inscrites dans l\'ordre du jour', async () => {
+    const m = monde()
+    const aujourdhui = m.deps.horloge.aujourdhui()
+    const dans = (n: number): string => new Date(Date.parse(aujourdhui) + n * 86_400_000).toISOString().slice(0, 10)
+    await m.poser(
+      objets.revue({ id: 'INS-01', typeInstance: 'comite_portefeuille', organe: null, portefeuille: 'digital', date: dans(30) }),
+      objets.revue({ id: 'INS-02', typeInstance: 'comite_portefeuille', organe: null, portefeuille: 'digital', date: dans(31) }),
+      objets.revue({ id: 'INS-03', typeInstance: 'comite_dsi', organe: null, date: dans(-1) }),
+      objets.revue({ id: 'INS-04', typeInstance: 'comite_dsi', organe: null, date: dans(5), statut: 'close' }),
+      objets.revue({ id: 'REV-2026-12', date: aujourdhui, statut: 'ordre_du_jour_valide' }),
+      objets.adr({ id: 'DEC-002', typeDecision: 'arbitrage', statut: 'soumise', titre: 'Second sujet', corps: 'x', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: 2, dureeMin: null, issue: null }] }),
+      objets.adr({ id: 'DEC-001', typeDecision: 'arbitrage', statut: 'soumise', titre: 'Premier sujet', corps: 'x', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: null }] }),
+    )
+    const r = await lireEcheancesInstances(m.deps)()
+    expect(r.ok && r.valeur).toMatchObject({ aujourdhui, jusquau: dans(30), horizonJours: 30 })
+    expect(r.ok && r.valeur.seances.map((s) => s.id)).toEqual(['REV-2026-12', 'INS-01'])
+    expect(r.ok && r.valeur.seances[0]?.decisions.map((d) => d.id)).toEqual(['DEC-001', 'DEC-002'])
+    expect(r.ok && r.valeur.seances[1]?.decisions).toEqual([])
+    expect(await lireEcheancesInstances(monde(['lecteur']).deps)()).toMatchObject({ ok: true })
+  })
+  it('échéances : une décision repassée en brouillon (lien inscrit_a conservé) n\'est plus listée sous la séance', async () => {
+    const m = monde()
+    const lien = { type: 'inscrit_a' as const, cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: null }
+    await m.poser(
+      objets.revue({ id: 'REV-2026-12', date: m.deps.horloge.aujourdhui() }),
+      objets.adr({ id: 'DEC-001', typeDecision: 'arbitrage', statut: 'brouillon', titre: 'Retiré', corps: 'x', liens: [lien] }),
+      objets.adr({ id: 'DEC-002', typeDecision: 'arbitrage', statut: 'soumise', titre: 'Resté', corps: 'x', liens: [{ ...lien, ordre: 2 }] }),
+    )
+    const r = await lireEcheancesInstances(m.deps)()
+    expect(r.ok && r.valeur.seances[0]?.decisions.map((d) => d.id)).toEqual(['DEC-002'])
+  })
+  it('échéances, extension inactive : la revue d\'architecture n\'y figure pas', async () => {
+    const m = monde()
+    await m.poser(objets.revue({ id: 'REV-2026-12', date: m.deps.horloge.aujourdhui() }))
+    expect(await lireEcheancesInstances({ ...m.deps, ...PAS_D_EXTENSION })()).toMatchObject({ ok: true, valeur: { seances: [] } })
   })
   it('extension inactive : la revue d\'architecture n\'est pas dans l\'agenda', async () => {
     const m = monde()

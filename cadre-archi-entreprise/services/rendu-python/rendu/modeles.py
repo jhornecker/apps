@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 Code = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_-]{1,32}$")]
 Id = Annotated[str, StringConstraints(pattern=r"^[A-Z]{1,5}-[A-Za-z0-9-]{1,20}$")]
@@ -332,209 +332,48 @@ class DemandeNoteArbitrage(Gabarit):
     options: list[OptionNote] = Field(default_factory=list, max_length=20)
 
 
-# --- Roadmap (L4-E09-F04) : faits calculés par le code, aucune narration -------------------------------------------------------
+# --- Roadmap (UX-E12-F03) : vision simple, faits calculés par le code, aucune narration ---------------------------------------
 
 Trimestre = Annotated[str, StringConstraints(pattern=r"^\d{4}-T[1-4]$")]
-ParamInsight = str | int | list[str]
 
 
 class PhotoRoadmap(Strict):
     date: Date
 
 
-class CompositionRoadmap(Strict):
-    code: Code
-    libelle: Titre
-    source: Literal["scenario", "souhaite"]
-    scenario: Titre | None = None
-    statut: Code | None = None
-
-
 class FenetreRoadmap(Strict):
-    annee: int = Field(ge=2000, le=2100)
     trimestres: list[Trimestre] = Field(min_length=1, max_length=8)
 
 
-class FiltresRoadmap(Strict):
-    origine: Code | None = None
-    maturite: Code | None = None
-
-
-class LosangeRoadmap(Strict):
-    porte: Literal["a", "b"]
-    etat: Literal["franchie", "prevue"]
-    mois: float | None = Field(default=None, ge=0, le=24)
-
-
-class BarreRoadmap(Strict):
+class LigneRoadmap(Strict):
     initiative: Id
     titre: Titre
-    origine: Code | None = None
-    rang_origine: int = Field(ge=0, le=6)
-    maturite: Code
+    teinte: int = Field(ge=0, le=6)
     debut: Trimestre
     duree: int = Field(ge=1, le=40)
-    ligne: int = Field(ge=-1, le=500)
-    ligne_metro: int = Field(ge=-1, le=500)
-    pointille: bool = False
-    non_tenu: Literal["rouge", "orange"] | None = None
-    adherences: int = Field(default=0, ge=0, le=500)
-    en_relation: bool = False
-    losanges: list[LosangeRoadmap] = Field(default_factory=list, max_length=4)
+    situation: Literal["retenue", "projetee", "non_retenue"] | None = None
+    dependances_non_tenues: int = Field(default=0, ge=0)
 
 
 class BandeRoadmap(Strict):
-    code: Code
-    libelle: Titre
-    source: Literal["scenario", "souhaite"]
-    scenario: Titre | None = None
-    statut: Code | None = None
-    lignes: int = Field(ge=0, le=500)
-    lignes_metro: int = Field(ge=0, le=500)
-    barres: list[BarreRoadmap] = Field(default_factory=list, max_length=300)
+    genre: Literal["portefeuille", "priorite"]
+    code: Code | None = None
+    libelle: Titre | None = None
+    lignes: list[LigneRoadmap] = Field(default_factory=list, max_length=300)
 
 
-class CorrespondanceRoadmap(Strict):
-    fournit: Id
-    fournit_titre: Titre
-    fournit_portefeuille: Code
-    attend: Id
-    attend_titre: Titre
-    attend_portefeuille: Code
-    nature: Code
-    criticite: Code
-    etat: Code
-    ecart_mois: int | None = Field(default=None, ge=0, le=1200)
-    marge_mois: int | None = Field(default=None, ge=0, le=1200)
-    date_tenable: Trimestre | None = None
-    fin_fournit: Trimestre | None = None
-    debut_attend: Trimestre | None = None
-
-
-class CelluleFlux(Strict):
-    fournit: Code
-    attend: Code
-    n: int = Field(ge=0, le=10000)
-    non_tenues: int = Field(ge=0, le=10000)
-    tenues: int = Field(ge=0, le=10000)
-
-
-class InsightRoadmap(Strict):
-    code: Code
-    ton: Code
-    params: dict[Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_]{1,40}$")], ParamInsight] = Field(default_factory=dict, max_length=20)
-
-
-class InsightsRoadmap(Strict):
-    bandeau: list[InsightRoadmap] = Field(default_factory=list, max_length=20)
-    lecture: list[InsightRoadmap] = Field(default_factory=list, max_length=20)
-
-
-Mois = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}$")]
-CodeSquad = Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,19}$")]
-
-
-class CapaTrimestre(Strict):
-    trimestre: Trimestre
-    besoin: float = Field(ge=0, le=1_000_000)
-    nominal: float = Field(ge=0, le=1_000_000)
-    etendue: float = Field(ge=0, le=1_000_000)
-    excedent: float = Field(ge=0, le=1_000_000)
-
-
-class CapaSquad(Strict):
-    code: CodeSquad
-    debut: Mois
-    fin: Mois
-    fin_effective: Mois
-    etat: Literal["engagee", "proposee"]
-
-
-class CapaNouvelle(Strict):
-    debut: Trimestre
-    nombre: int = Field(ge=1, le=1000)
-
-
-class CapaBande(Strict):
-    code: Code
-    libelle: Titre
-    source: Literal["scenario", "souhaite"]
-    scenario: Titre | None = None
-    statut: Code | None = None
-    enveloppe: int | None = Field(default=None, ge=0, le=10000)
-    verdict: Literal["nominal", "etendu", "ne_rentre_pas"]
-    trimestres: list[CapaTrimestre] = Field(default_factory=list, max_length=8)
-    squads: list[CapaSquad] = Field(default_factory=list, max_length=50)
-    nouvelles: list[CapaNouvelle] = Field(default_factory=list, max_length=20)
-    insights: list[InsightRoadmap] = Field(default_factory=list, max_length=20)
-
-
-class CapaParametres(Strict):
-    dev_nominal: int = Field(ge=1, le=100)
-    dev_max: int = Field(ge=1, le=100)
-    engagement_min_mois: int = Field(ge=1, le=120)
-
-
-class CapaResume(Strict):
-    squads: int = Field(ge=0, le=100000)
-    squads_an: float = Field(ge=0, le=100000)
-    cout_total: float = Field(ge=0, le=1e13)
-
-
-class CapaTransverseTrimestre(Strict):
-    trimestre: Trimestre
-    occupation: float | None = Field(default=None, ge=0, le=1000)
-    niveau: Literal["vert", "orange", "rouge"]
-
-
-class CapaEquipe(Strict):
-    code: Code
-    libelle: Titre
-    trimestres: list[CapaTransverseTrimestre] = Field(default_factory=list, max_length=8)
-
-
-class CapaInsightTransverse(Strict):
-    equipe: Code
-    trimestre: Trimestre
-    pourcentage: int = Field(ge=0, le=100000)
-    niveau: Literal["orange", "rouge"]
-    demarrent: int = Field(ge=0, le=10000)
-
-
-class CapaTransverse(Strict):
-    equipes: list[CapaEquipe] = Field(default_factory=list, max_length=20)
-    insights: list[CapaInsightTransverse] = Field(default_factory=list, max_length=40)
-
-
-class CapaciteRoadmap(Strict):
-    """Faits de la diapositive capacitaire (extension Capacité) : ceux de l'écran, calculés par le code ; le service ne calcule rien."""
-
-    parametres: CapaParametres
-    resume: CapaResume
-    bandes: list[CapaBande] = Field(default_factory=list, max_length=100)
-    transverse: CapaTransverse = Field(default_factory=CapaTransverse)
+class ADaterRoadmap(Strict):
+    initiative: Id
+    titre: Titre
+    portefeuille: Titre | None = None
+    date_souhaitee: Date | None = None
 
 
 class DemandeRoadmap(Gabarit):
-    """Roadmap : une diapositive paysage par vue demandée (simplifiée, dépendances, capacitaire). Les faits viennent de la lecture de l'écran."""
+    """Roadmap, vision simple : une diapositive paysage, les lignes de l'écran. Les faits viennent de la lecture de l'écran."""
 
     photographie: PhotoRoadmap
-    etat: Literal["officielle", "simulee", "non_arbitree"]
-    composition: list[CompositionRoadmap] = Field(default_factory=list, max_length=100)
+    exercice: int | None = Field(default=None, ge=2000, le=2100)
     fenetre: FenetreRoadmap
-    filtres: FiltresRoadmap = Field(default_factory=FiltresRoadmap)
-    origines: list[Code] = Field(default_factory=list, max_length=20)
-    vues: list[Literal["simplifiee", "dependances", "capacitaire"]] = Field(min_length=1, max_length=3)
     bandes: list[BandeRoadmap] = Field(default_factory=list, max_length=100)
-    correspondances: list[CorrespondanceRoadmap] = Field(default_factory=list, max_length=200)
-    flux: list[CelluleFlux] = Field(default_factory=list, max_length=400)
-    insights_simplifiee: InsightsRoadmap = Field(default_factory=InsightsRoadmap)
-    insights_dependances: InsightsRoadmap = Field(default_factory=InsightsRoadmap)
-    capacite: CapaciteRoadmap | None = None
-
-    @model_validator(mode="after")
-    def _capacite_si_vue(self) -> "DemandeRoadmap":
-        """La vue capacitaire exige ses faits ; sans la vue, aucune donnée de capacité n'est acceptée (une extension inactive ne laisse aucune trace)."""
-        if ("capacitaire" in self.vues) != (self.capacite is not None):
-            raise ValueError("capacite et vue capacitaire vont ensemble")
-        return self
+    a_dater: list[ADaterRoadmap] = Field(default_factory=list, max_length=200)

@@ -7,7 +7,7 @@ import { estId, lienFiche } from '~/utils/ids'
  * `titre` : le libellé de l'objet, quand l'écran le connaît (on n'affiche pas un ID seul s'il a un libellé) ; il passe sur
  * deux lignes au plus, et l'infobulle le donne en entier.
  */
-const props = defineProps<{ id: string; titre?: string | undefined }>()
+const props = defineProps<{ id: string; titre?: string | undefined; enLigne?: boolean }>()
 const valide = computed(() => estId(props.id))
 </script>
 
@@ -15,6 +15,7 @@ const valide = computed(() => estId(props.id))
   <span
     v-if="titre"
     class="ref"
+    :class="{ 'en-ligne': enLigne }"
     :title="`${id} · ${titre}`"
   >
     <NuxtLink
@@ -40,6 +41,8 @@ const valide = computed(() => estId(props.id))
 </template>
 
 <style scoped>
+.ref.en-ligne { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.5rem; max-width: none; }
+.ref.en-ligne .id-libelle { display: inline; font-size: inherit; line-clamp: unset; }
 .ref { display: inline-grid; gap: 0.2rem; justify-items: start; max-width: 11rem; }
 .id-libelle {
   display: -webkit-box;
@@ -57,6 +60,9 @@ const valide = computed(() => estId(props.id))
 .id-texte {
   font-family: var(--police-mono);
   font-size: 0.875em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
   padding: 0.05rem 0.4rem;
   border-radius: var(--rayon-petit);
   background: var(--surface-douce);

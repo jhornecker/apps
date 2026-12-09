@@ -1,0 +1,19 @@
+.aide[data-v-926f7468] { margin: 0px 0px 1rem; color: var(--texte-secondaire); }
+.erreur[data-v-926f7468] { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.colonnes[data-v-926f7468] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem; align-items: start; }
+.colonne[data-v-926f7468] { display: grid; gap: 0.7rem; align-content: start; min-height: 12rem; padding: 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); transition: border-color var(--duree-effet) ease, background-color var(--duree-effet) ease; }
+.colonne--libre[data-v-926f7468] { border-style: dashed; }
+.colonne--survol[data-v-926f7468] { border-color: var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface-douce)); }
+.colonne-tete[data-v-926f7468] { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.colonne-tete h3[data-v-926f7468] { margin: 0px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
+.compte[data-v-926f7468] { min-width: 1.5rem; padding: 0px 0.45rem; text-align: center; border-radius: 999px; border: 1px solid var(--bordure-controle); background: var(--surface); font-size: 0.8125rem; font-weight: 600; }
+.vide[data-v-926f7468] { margin: 0px; padding: 1rem 0px; text-align: center; font-size: 0.875rem; color: var(--texte-secondaire); }
+.carte-ini[data-v-926f7468] { display: grid; gap: 0.5rem; padding: 0.75rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.carte-ini[draggable="true"][data-v-926f7468] { cursor: grab; }
+.carte-ini[draggable="true"][data-v-926f7468]:hover { border-color: var(--couleur-accent); }
+.carte-ini--glissee[data-v-926f7468] { opacity: 0.45; }
+.ligne[data-v-926f7468] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.titre[data-v-926f7468] { margin: 0px; font-weight: 600; }
+.date[data-v-926f7468] { font-size: 0.8125rem; color: var(--texte-secondaire); }
+.deplacer .selecteur[data-v-926f7468] { width: 100%; font-size: 0.8125rem; padding: 0.25rem 0.5rem; }
+.visuel-cache[data-v-926f7468] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

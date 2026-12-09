@@ -15,16 +15,17 @@
     "vide": "Aucun portefeuille n'est encore créé.",
     "nouveau": "Nouveau portefeuille",
     "creer": "Créer le portefeuille",
-    "en_cours": "Création…",
+    "en_cours": "Enregistrement…",
     "cree": "Portefeuille « {libelle} » créé.",
     "chargement_erreur": "Impossible de lire les portefeuilles.",
-    "lecture_seule": "Seul un architecte peut créer un portefeuille.",
+    "lecture_seule": "Seul un architecte peut créer ou modifier un portefeuille.",
     "col": {
       "code": "Code",
       "libelle": "Libellé",
       "proprietaire": "Propriétaire",
       "instance": "Instance",
-      "plafond": "Plafond de P1"
+      "plafond": "Plafond de P1",
+      "actions": "Actions"
     },
     "champ": {
       "code": "Code (minuscules, chiffres et _)",
@@ -33,6 +34,22 @@
       "instance": "Instance (ID ou texte)",
       "plafond": "Plafond de P1"
     },
-    "defaut": "défaut"
+    "defaut": "défaut",
+    "enregistrer": "Enregistrer",
+    "modifier_titre": "Modifier le portefeuille",
+    "modifier": "Modifier le portefeuille « {libelle} »",
+    "glyphe_modifier": "✎",
+    "modifie": "Portefeuille « {libelle} » modifié."
+  },
+  "vue": {
+    "etiquette": "Mode d'affichage",
+    "liste": "Liste",
+    "portefeuilles": "Portefeuilles",
+    "non_affectees": "Non affectées",
+    "vide": "Aucune initiative.",
+    "aide": "Glissez une carte dans une colonne pour la rattacher à ce portefeuille, ou utilisez le menu de la carte.",
+    "lecture_seule": "Seul un architecte ou un porteur peut rattacher une initiative.",
+    "deplacer": "Déplacer {id} vers",
+    "deplacee": "{id} rattachée à « {portefeuille} »."
   }
 }

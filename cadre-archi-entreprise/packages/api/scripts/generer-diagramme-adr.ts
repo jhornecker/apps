@@ -75,7 +75,7 @@ for (const [de, cibles] of Object.entries(TRANSITIONS.decision) as [string, read
   }
 }
 
-/** Boucle sur un statut : l'issue ne change pas l'état (report, complément demandé, dérogation maintenue). */
+/** Boucle sur un statut : l'issue ne change pas l'état (report, complément demandé, écart maintenu). */
 const boucle = (e: string, lignes: string[], couleur: string, haut: boolean): string => {
   const n = noeud(e)
   const x = n.x + L / 2
@@ -106,7 +106,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${LARGEUR}" height="
 <text x="50" y="56" font-size="28" font-weight="700" fill="#1d2433">Statuts d'un ADR</text>
 ${aretes.join('\n')}
 ${boucle('propose', ['Reporté / complément demandé', 'reste proposé · tâches obligatoires'], COULEUR.decision, false)}
-${boucle('accepte', ['Dérogation maintenue', 'nouvelle date de revue'], COULEUR.decision, true)}
+${boucle('accepte', ['Écart maintenu', 'nouvelle date de revue'], COULEUR.decision, true)}
 ${noeuds.join('\n')}
 ${etiquettes.join('\n')}
 ${legende}

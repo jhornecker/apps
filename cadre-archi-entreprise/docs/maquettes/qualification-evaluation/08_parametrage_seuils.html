@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · Paramétrage des seuils</title>
+<link rel="stylesheet" href="qe.css">
+<style>
+.grille{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1rem;align-items:start}
+@media (max-width:60rem){.grille{grid-template-columns:1fr}}
+.carte header{display:flex;align-items:center;gap:.6rem;padding:.85rem 1.1rem;border-bottom:1px solid var(--bordure);flex-wrap:wrap}
+.carte header h2{font-size:1rem;margin:0}
+.ligne{display:grid;grid-template-columns:minmax(0,1fr) 9rem 7.5rem;gap:.8rem;align-items:center;padding:.75rem 1.1rem;border-top:1px solid var(--bordure)}
+.ligne:first-of-type{border-top:0}
+.ligne b{display:block;font-size:.92rem}.ligne small{color:var(--texte2);font-size:.8rem}
+.champ{display:flex;align-items:center;gap:.35rem}
+.champ input{font:inherit;width:5.2rem;padding:.35rem .5rem;border:1px solid var(--bordure-forte);border-radius:8px;text-align:right}
+.champ input.modifie{border-color:var(--accent);background:var(--surface-douce)}
+.defaut{font-size:.78rem;color:var(--texte2);text-align:right}
+.inter{display:inline-flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.88rem}
+.inter input{width:2.4rem;height:1.3rem;accent-color:var(--accent)}
+.apercu{list-style:none;margin:0;padding:0}
+.apercu li{display:flex;justify-content:space-between;padding:.45rem 1.1rem;border-top:1px solid var(--bordure);font-size:.88rem}
+.apercu li:first-child{border-top:0}
+.apercu b{font-variant-numeric:tabular-nums}
+.delta{font-size:.76rem;color:var(--accent);margin-left:.35rem}
+.pied-actions{display:flex;gap:.6rem;align-items:center;padding:.85rem 1.1rem;border-top:1px solid var(--bordure);flex-wrap:wrap}
+.erreur{color:#9e2a2a;font-size:.8rem;padding:0 1.1rem .6rem;display:none}
+</style></head>
+<body>
+<nav class="parcours" aria-label="Parcours de la maquette"><b>Maquette</b><a href="index.html">Sommaire</a><a href="01_fiche_qualification.html">1 · Fiche qualification</a><a href="02_carte_time.html">2 · Carte TIME</a><a href="03_evaluation_sources_graphe.html">3 · Sources et graphe</a><a href="04_evaluation.html">4 · Évaluation</a><a href="05_regles_import.html">5 · Import de règles</a><a href="06_saisie_criteres.html">6 · Notation</a><a href="07_referentiel_techno.html">7 · Référentiel techno</a><a href="08_parametrage_seuils.html" class=on aria-current=page>8 · Seuils</a></nav>
+<div class="app">
+<nav class="menu">
+ <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
+ <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
+ <a href="#">Décisions / ADR <em>4</em></a><a href="04_evaluation.html">Non-conformités <em>5</em></a><a href="05_regles_import.html">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
+ <a href="02_carte_time.html">Applications <em>10</em></a><a href="07_referentiel_techno.html">Technologies <em>24</em></a>
+ <hr><div class="groupe">Configuration</div><a href="05_regles_import.html">Import et revue</a><a href="08_parametrage_seuils.html" class="actif">Paramétrage</a>
+ <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
+</nav>
+<div class="main">
+<header class="barre"><h1>Paramétrage</h1><span class="sous">Architecte</span><span class="recherche">Rechercher…</span><span class="avatar">AD</span></header>
+<div class="page">
+
+<nav class="onglets" aria-label="Rubriques du paramétrage"><a href="#">Général</a><a href="#" class="on" aria-current="page">Qualification</a><a href="#">Liens</a><a href="#">Notifications</a><a href="#">Thèmes</a><a href="#">LLM</a><a href="#">Connecteurs</a><a href="#">Utilisateurs</a></nav>
+
+<div class="grille">
+<div style="display:grid;gap:1rem">
+
+<section class="carte" aria-labelledby="t-prio">
+ <header><h2 id="t-prio">Priorité de refonte</h2><span class="m petit">Indicateur affiché sur la fiche et dans le parc ; il ne change aucune note.</span></header>
+ <div class="ligne"><div><b>Adéquation métier à partir de laquelle on parle de refonte</b><small>Une application dont l'adéquation retenue est à ce niveau ou en dessous reçoit une priorité.</small></div>
+  <div class="champ"><input id="s-adeq" type="number" min="1" max="5" step="1" value="3" aria-label="Adéquation maximale"><span class="m">/ 5</span></div><div class="defaut">défaut : 3</div></div>
+ <div class="ligne"><div><b>Priorité haute dès</b><small>Nombre d'utilisateurs de l'application.</small></div>
+  <div class="champ"><input id="s-haute" type="number" min="1" step="1" value="1000" aria-label="Utilisateurs pour une priorité haute"><span class="m">util.</span></div><div class="defaut">défaut : 1 000</div></div>
+ <div class="ligne"><div><b>Priorité moyenne dès</b><small>En dessous : priorité basse ; nombre d'utilisateurs inconnu : basse.</small></div>
+  <div class="champ"><input id="s-moy" type="number" min="1" step="1" value="300" aria-label="Utilisateurs pour une priorité moyenne"><span class="m">util.</span></div><div class="defaut">défaut : 300</div></div>
+ <p class="erreur" id="err-prio" role="alert">Le seuil « moyenne » doit être inférieur au seuil « haute ».</p>
+</section>
+
+<section class="carte" aria-labelledby="t-revue">
+ <header><h2 id="t-revue">Revue et fin de support</h2></header>
+ <div class="ligne"><div><b>Délai de revue</b><small>Une application notée passe « à revoir » quand sa dernière revue est plus ancienne. Pour une application notée avant cet écran : date de dernière modification de sa fiche.</small></div>
+  <div class="champ"><input id="s-delai" type="number" min="1" max="60" step="1" value="12" aria-label="Délai de revue en mois"><span class="m">mois</span></div><div class="defaut">défaut : 12</div></div>
+ <div class="ligne"><div><b>Horizon de fin de support</b><small>Une technologie qui arrive en fin de support dans ce délai est signalée « proche » et fait passer ses applications « à revoir ».</small></div>
+  <div class="champ"><input id="s-horizon" type="number" min="0" max="36" step="1" value="6" aria-label="Horizon de fin de support en mois"><span class="m">mois</span></div><div class="defaut">défaut : 6</div></div>
+</section>
+
+<section class="carte" aria-labelledby="t-eol">
+ <header><h2 id="t-eol">Dates de fin de support (endoflife.date)</h2><span class="prov import">endoflife.date</span></header>
+ <div class="ligne"><div><b>Mise à jour automatique, chaque semaine</b><small>Activée à l'installation. Sans accès Internet, désactivez-la : les dates se saisissent à la main dans chaque technologie. Une nouvelle version publiée est seulement signalée ; on l'ajoute au catalogue quand on l'utilise.</small></div>
+  <label class="inter"><input id="s-eol" type="checkbox" checked> <span id="eol-etat">activée</span></label><div class="defaut">dernière : 06/12/2026 06:00</div></div>
+</section>
+
+<div class="carte"><div class="pied-actions">
+ <button class="btn p" id="enregistrer" disabled>Enregistrer</button>
+ <button class="btn" id="annuler" disabled>Annuler</button>
+ <button class="btn lien" id="defauts">Rétablir les valeurs par défaut</button>
+ <span class="espace"></span><span class="m petit" id="etat">Aucune modification.</span>
+</div></div>
+
+</div>
+
+<aside style="display:grid;gap:1rem">
+<section class="carte" aria-labelledby="t-apercu" aria-live="polite">
+ <header><h2 id="t-apercu">Effet sur le parc</h2><span class="m petit">avant d'enregistrer</span></header>
+ <ul class="apercu">
+  <li><span><span class="pill ko">Haute</span></span><b id="n-haute"></b></li>
+  <li><span><span class="pill att">Moyenne</span></span><b id="n-moy"></b></li>
+  <li><span><span class="pill">Basse</span></span><b id="n-basse"></b></li>
+  <li><span>Sans priorité (adéquation au-dessus)</span><b id="n-sans"></b></li>
+  <li><span>À revoir (revue dépassée)</span><b id="n-revoir"></b></li>
+  <li><span>Fin de support proche</span><b id="n-fin"></b></li>
+ </ul>
+</section>
+<section class="carte"><div class="corps petit">
+ <span class="k">Historique</span>
+ <p style="margin:.2rem 0" class="m">Chaque enregistrement est tracé (qui, quand, ancienne et nouvelle valeur), comme une fiche.</p>
+ <p style="margin:.2rem 0">06/12/2026 · <b>A. Dupont</b> : délai de revue 18 → 12 mois</p>
+</div></section>
+<div class="avalider"><b>À valider</b> : réservé à l'architecte (l'administrateur garde LLM, thèmes, connecteurs). Les seuils sont les mêmes pour tout le parc, sans valeur par portefeuille.</div>
+</aside>
+</div>
+
+</div></div></div>
+<script>
+// Parc fictif : adéquation retenue, utilisateurs, mois depuis la dernière revue, mois avant la fin de support la plus proche
+const parc=[[2,1500,14,4],[3,800,3,20],[1,250,13,2],[4,5000,8,30],[3,null,2,9],[2,320,15,5],[5,120,1,40],[3,1200,11,7],[4,40,25,3],[2,90,6,18]];
+const D={adeq:3,haute:1000,moy:300,delai:12,horizon:6,eol:true};
+const ids={adeq:'s-adeq',haute:'s-haute',moy:'s-moy',delai:'s-delai',horizon:'s-horizon'};
+const $=i=>document.getElementById(i);
+let enregistre={...D};
+const lire=()=>{const v={};for(const k in ids)v[k]=Number($(ids[k]).value);v.eol=$('s-eol').checked;return v};
+const compter=v=>{const r={haute:0,moy:0,basse:0,sans:0,revoir:0,fin:0};
+ for(const[a,u,rev,fin]of parc){if(a>v.adeq)r.sans++;else if(u!=null&&u>=v.haute)r.haute++;else if(u!=null&&u>=v.moy)r.moy++;else r.basse++;
+  if(rev>v.delai)r.revoir++;if(fin<=v.horizon)r.fin++}return r};
+function maj(){const v=lire(),n=compter(v),a=compter(enregistre);
+ for(const k of['haute','moy','basse','sans','revoir','fin']){const d=n[k]-a[k];$('n-'+k).innerHTML=n[k]+(d?`<span class="delta">(${d>0?'+':''}${d})</span>`:'')}
+ const ko=v.moy>=v.haute;$('err-prio').style.display=ko?'block':'none';
+ let modif=0;for(const k in ids){const m=v[k]!==enregistre[k];$(ids[k]).classList.toggle('modifie',m);if(m)modif++}if(v.eol!==enregistre.eol)modif++;
+ $('eol-etat').textContent=v.eol?'activée':'désactivée';
+ $('enregistrer').disabled=!modif||ko;$('annuler').disabled=!modif;
+ $('etat').textContent=ko?'Corrigez l’erreur avant d’enregistrer.':modif?modif+' modification'+(modif>1?'s':'')+' non enregistrée'+(modif>1?'s':'')+'.':'Aucune modification.'}
+function poser(v){for(const k in ids)$(ids[k]).value=v[k];$('s-eol').checked=v.eol;maj()}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',maj));
+$('annuler').onclick=()=>poser(enregistre);
+$('defauts').onclick=()=>poser(D);
+$('enregistrer').onclick=()=>{enregistre=lire();maj();$('etat').textContent='Enregistré, tracé dans l’historique.'};
+maj();
+</script>
+</body></html>

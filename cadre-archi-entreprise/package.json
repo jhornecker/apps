@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @cadre/api --filter @cadre/front dev",
+    "dev:rendu": "cd services/rendu-python && python3 -m uvicorn rendu.app:app --host 127.0.0.1 --port 8000 --reload",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "pnpm -r --workspace-concurrency=1 typecheck",
     "test": "vitest run",

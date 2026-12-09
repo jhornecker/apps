@@ -1,6 +1,6 @@
 /** Contrats de l'API des schémas C1 et C2 (L2-E04) telle que le front la lit : le contrat complet est côté API. */
-export const NIVEAUX = ['c1', 'c2'] as const
-export type Niveau = (typeof NIVEAUX)[number]
+export const NIVEAUX_SCHEMA = ['c1', 'c2'] as const
+export type Niveau = (typeof NIVEAUX_SCHEMA)[number]
 
 export type ElementApi = { cle: string; nom: string; type: string; description: string; application: string | null }
 export type RelationApi = { de: string; vers: string; libelle: string; technologie: string }

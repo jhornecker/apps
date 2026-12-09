@@ -1,9 +1,22 @@
+import { porteBrut, porteFetch } from '#porte'
+import { lireErreurApi } from '~/utils/actions'
+import { noterIndisponibilite } from '~/utils/indisponible'
+
 type Fetcher = <T>(url: string, options?: { method?: string; body?: unknown; headers?: Record<string, string> }) => Promise<T>
 
 /** Client de l'API via le BFF : ajoute le jeton CSRF aux écritures. Le navigateur ne manipule aucun jeton OIDC. */
 type Brut = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<Response>
 
-export const creerClientApi = (fetcher: Fetcher, brut: Brut = (url, init) => fetch(url, init)) => {
+export const creerClientApi = (fetcherBrut: Fetcher, brut: Brut = (url, init) => fetch(url, init)) => {
+  // Une route que le faux serveur de la maquette ne simule pas est retenue pour l'écran (voir `utils/indisponible.ts`) ; l'erreur est relancée telle quelle.
+  const fetcher: Fetcher = async <T>(url: string, options?: Parameters<Fetcher>[1]): Promise<T> => {
+    try {
+      return await fetcherBrut<T>(url, options)
+    } catch (e) {
+      noterIndisponibilite(lireErreurApi(e).code)
+      throw e
+    }
+  }
   let csrf: string | undefined
   const jetonCsrf = async (): Promise<string> => {
     if (csrf === undefined) {
@@ -27,4 +40,5 @@ export const creerClientApi = (fetcher: Fetcher, brut: Brut = (url, init) => fet
   }
 }
 
-export const useApi = () => creerClientApi($fetch as unknown as Fetcher)
+/** Porte vers le serveur : le BFF, ou le faux serveur du navigateur en mode maquette (choisi à la construction, voir `#porte`). */
+export const useApi = () => creerClientApi(porteFetch, porteBrut)

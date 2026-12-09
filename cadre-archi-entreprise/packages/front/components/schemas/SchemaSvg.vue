@@ -7,7 +7,16 @@ import { couper, points, type DispositionApi } from '~/utils/schemas'
  * Aperçu d'un schéma C1 ou C2 : la géométrie vient du serveur (même disposition que le pptx), dessinée en SVG par
  * des éléments Vue. Les textes sont interpolés (échappés), jamais injectés en HTML. Couleurs par variables CSS.
  */
-const props = defineProps<{ disposition: DispositionApi; titre: string }>()
+const props = defineProps<{
+  disposition: DispositionApi
+  titre: string
+  /** Évaluation d'architecture (UX-E10-F11) : trait de chaque lien, dans l'ordre des liens (mode d'échange, échange laissé en question : pointillé). */
+  traits?: readonly { mode: string | null; enQuestion: boolean }[] | null
+}>()
+const classesLien = (i: number): string[] => {
+  const tr = props.traits?.[i]
+  return tr ? [tr.mode === null ? '' : `mode--${tr.mode}`, tr.enQuestion ? 'en-question' : ''].filter((c) => c !== '') : []
+}
 const { t } = useI18n()
 const fleche = `fleche-${useId()}`
 const vue = computed(() => `0 0 ${String(props.disposition.largeur)} ${String(props.disposition.hauteur)}`)
@@ -91,7 +100,7 @@ const vue = computed(() => `0 0 ${String(props.disposition.largeur)} ${String(pr
     <g
       v-for="(l, i) in disposition.liens"
       :key="`${l.de}-${l.vers}-${String(i)}`"
-      class="relation"
+      :class="['relation', ...classesLien(i)]"
     >
       <polyline
         :points="points(l)"
@@ -122,4 +131,11 @@ const vue = computed(() => `0 0 ${String(props.disposition.largeur)} ${String(pr
 .relation polyline { fill: none; stroke: var(--texte); stroke-width: 1.5; }
 .relation text { fill: var(--texte); font-size: 12px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .fleche { fill: var(--texte); }
+/* Modes d'échange (UX-E10-F11) : le motif du trait distingue le mode, sans couleur nouvelle ; l'échange en question est rouge et pointillé. */
+.relation.mode--api_asynchrone polyline { stroke-dasharray: 8 4; }
+.relation.mode--evenement polyline { stroke-dasharray: 2 4; stroke-linecap: round; }
+.relation.mode--commande polyline { stroke-width: 2.5; }
+.relation.mode--batch polyline { stroke-dasharray: 10 3 2 3; }
+.relation.en-question polyline { stroke: var(--statut-ecart); stroke-dasharray: 5 5; }
+.relation.en-question text { fill: var(--statut-ecart); }
 </style>

@@ -1,0 +1,90 @@
+<!doctype html><meta charset=utf-8><style>
+:root{--fond:#f4f6fa;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--ctrl:#7d8798;--ecart:#c93c3c;--conforme:#1f9d55;--attente:#e08a00;--doux:#eef1fb}
+*{box-sizing:border-box}body{margin:0;padding:1.5rem 2rem 2.5rem;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;width:1600px}
+.page{display:grid;gap:1.1rem}
+.bandeau{display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--texte2)}
+.pill{display:inline-flex;align-items:center;padding:.12rem .6rem;border-radius:99px;font-size:.78rem;font-weight:600;background:#eceff4;color:var(--texte2)}
+.pill.att{background:#fdf0d8;color:#8a5600}.pill.ok{background:#dcf3e5;color:#176f3d}.pill.ko{background:#fbe1e1;color:#9e2a2a}.pill.bleu{background:#e3eafd;color:#2a45b0}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;background:#eceff4;padding:.05rem .4rem;border-radius:5px}
+.onglets{display:flex;gap:1.6rem;border-bottom:1px solid var(--bordure);color:var(--texte2)}.onglets span{padding:.55rem 0}.onglets .on{color:var(--texte);font-weight:700;border-bottom:3px solid var(--accent)}
+.carte{background:#fff;border:1px solid var(--bordure);border-radius:12px;box-shadow:0 1px 2px rgb(16 24 40/6%)}
+.carte>header{padding:.85rem 1.2rem;border-bottom:1px solid var(--bordure);font-weight:700;display:flex;gap:1rem;align-items:center}
+.corps{padding:1.1rem 1.2rem}
+.k{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+/* cartouche */
+.cartouche{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.7fr;gap:0}
+.cartouche>div{padding:1rem 1.2rem;border-left:1px solid var(--bordure)}.cartouche>div:first-child{border-left:0}
+.big{font-size:1.9rem;font-weight:700;line-height:1}.big small{font-size:.95rem;color:var(--texte2);font-weight:500}
+.sub{color:var(--texte2);font-size:.82rem;margin-top:.3rem}
+.jauge{height:.5rem;border-radius:99px;background:var(--doux);margin-top:.6rem;overflow:hidden}.jauge i{display:block;height:100%;width:100%;background:var(--accent)}
+.meteo{display:flex;gap:.7rem;align-items:flex-start;padding:.55rem .75rem;margin-top:.35rem;border-radius:10px;background:#fbe9e9;border:1px solid #efc3c3}
+.meteo svg{width:1.9rem;height:1.9rem;stroke:var(--ecart);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.meteo b{display:block;color:#8d2323}.meteo span{font-size:.82rem;color:#6e2a2a}
+/* description + 2 colonnes */
+.deuxcol{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}
+dl{display:grid;grid-template-columns:11rem 1fr;gap:.35rem 1rem;margin:0;font-size:.92rem}dt{color:var(--texte2)}dd{margin:0}
+/* arbre */
+.arbre{position:relative;height:456px}
+.arbre svg.liens{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.arbre svg.liens path{fill:none;stroke:#c5ccd9;stroke-width:2}
+.arbre svg.liens path.on{stroke:var(--accent)}
+.racine{position:absolute;left:0;top:176px;width:230px;padding:.8rem 1rem;border:2px solid var(--accent);border-radius:12px;background:#f4f7ff}
+.racine b{display:block;font-size:1.05rem;margin-top:.25rem}
+.branche{position:absolute;left:300px;height:56px;display:flex;align-items:center;gap:.7rem;padding:.35rem .9rem .35rem .45rem;border:1px solid var(--bordure);border-radius:99px;background:#fff;width:290px;font-weight:600;white-space:nowrap}
+.branche.on{border-color:var(--accent);box-shadow:0 0 0 3px #dfe7fd}
+.pastille{width:2.4rem;height:2.4rem;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+.pastille svg{width:1.3rem;height:1.3rem;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.p-ok{background:var(--conforme)}.p-warn{background:var(--attente)}.p-risk{background:var(--ecart)}
+.branche .n{margin-left:auto;color:var(--texte2);font-weight:500;font-size:.9rem}
+.branche .chev{color:var(--texte2);font-size:1rem}
+.feuilles{position:absolute;left:610px;right:0;display:flex;gap:.8rem;align-items:center;height:56px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.defile{position:absolute;right:0;top:0;height:56px;width:2.2rem;display:grid;place-items:center;color:var(--accent);font-size:1.4rem;font-weight:700}
+.feuille{display:flex;align-items:center;gap:.6rem;padding:.35rem .9rem .35rem .4rem;border:1px solid var(--bordure);border-radius:99px;background:#fff;font-size:.88rem;white-space:nowrap}
+.feuille .pastille{width:1.9rem;height:1.9rem}.feuille .pastille svg{width:1rem;height:1rem}
+.feuille small{color:var(--texte2)}
+.legende{display:flex;gap:1.2rem;color:var(--texte2);font-size:.82rem;margin-left:auto;font-weight:500}.legende span{display:inline-flex;align-items:center;gap:.35rem}.legende i{width:.8rem;height:.8rem;border-radius:50%;display:inline-block}
+
+.inter{display:inline-flex;border:1px solid var(--ctrl);border-radius:10px;overflow:hidden;font-size:.85rem;font-weight:600;margin-left:auto}.inter span{padding:.3rem .9rem;color:var(--texte2)}.inter .on{background:var(--accent);color:#fff}
+.plusr{display:grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);background:#fff;font-weight:600;font-size:1rem;line-height:1;flex:none}
+.branche.vide{background:#f6f7fa;color:var(--texte2)}.p-neutre{background:#b9c0cc}
+.dedie{margin-left:auto;font-size:.76rem;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:.05rem .55rem;background:#fff;white-space:nowrap}
+.arbre{height:392px}
+.feuille.sel{border-color:var(--accent);box-shadow:0 0 0 3px #dfe7fd}
+.insets{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}
+.insets h4{margin:0 0 .5rem;font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2)}
+.pop{background:#fff;border:1px solid var(--bordure);border-radius:12px;box-shadow:0 8px 24px rgb(16 24 40/14%);padding:1rem 1.2rem;display:grid;gap:.7rem}
+.pop h3{margin:0;font-size:1.05rem;display:flex}.pop h3 span{margin-left:auto;color:var(--texte2);font-weight:400}
+.champ{border:1px solid var(--ctrl);border-radius:10px;padding:.45rem .7rem;font-size:.92rem;color:var(--texte2);background:#fff}
+.res{display:grid;gap:.3rem}.res div{display:flex;gap:.6rem;align-items:center;padding:.4rem .6rem;border-radius:8px;font-size:.9rem}.res .on{background:var(--doux)}.res small{color:var(--texte2);margin-left:auto}
+.seg{display:inline-flex;border:1px solid var(--ctrl);border-radius:10px;overflow:hidden;font-size:.85rem}.seg span{padding:.25rem .8rem}.seg .on{background:var(--accent);color:#fff}
+.act{display:flex;gap:.5rem;justify-content:flex-end}.btn{font:inherit;font-size:.88rem;font-weight:500;padding:.38rem .8rem;background:#fff;border:1px solid var(--ctrl);border-radius:10px}.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}.btn.d{color:var(--ecart);border-color:#e3a9a9}
+.ligne{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;gap:1rem}.ligne>span:first-child{color:var(--texte2)}
+</style><div class=page>
+<div class=carte><header>Environnement de l'initiative<span class=inter><span class=on>Arbre</span><span>Tableau</span></span></header><div class=corps><div class=arbre>
+<svg class=liens viewBox="0 0 1500 392" preserveAspectRatio="none"><path class=on d="M230 176 C265 176 265 28 300 28"/><path d="M230 176 C265 176 265 92 300 92"/><path d="M230 176 C265 176 265 156 300 156"/><path d="M230 176 C265 176 265 220 300 220"/><path d="M230 176 C265 176 265 284 300 284"/><path d="M230 176 C265 176 265 348 300 348"/><path class=on d="M590 28 L610 28"/></svg>
+<div class=racine style="top:148px"><span class=id>INI-001</span><b>Portail distributeurs : commande et facturation</b></div>
+<div class="branche on" style="top:0px"><span class="pastille p-warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span>Gaps visés<span class=n>3</span><span class=plusr>+</span></div>
+<div class="branche " style="top:64px"><span class="pastille p-risk"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span>Non-conformités<span class=n>1</span><span class=dedie>Ouvrir une NC</span></div>
+<div class="branche " style="top:128px"><span class="pastille p-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Applications<span class=n>2</span><span class=plusr>+</span></div>
+<div class="branche vide" style="top:192px"><span class="pastille p-neutre"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span>Règles évaluées<span class=n>0</span><span class=plusr>+</span></div>
+<div class="branche " style="top:256px"><span class="pastille p-warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span>Décisions<span class=n>2</span><span class=dedie>Rédiger un ADR</span></div>
+<div class="branche " style="top:320px"><span class="pastille p-risk"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span>Dépendances<span class=n>3</span><span class=dedie>Onglet Lots</span></div>
+<div class=feuilles style="top:0">
+<div class="feuille sel"><span class="pastille p-warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span><span><span class=id>G-05</span> Aucun portail self-service <small>· Ouvert</small></span></div>
+<div class=feuille><span class="pastille p-warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span><span><span class=id>G-01</span> Pas de référentiel client unique <small>· Ouvert</small></span></div>
+<div class=feuille><span class="pastille p-risk"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span><span><span class=id>G-04</span> ERP proche de la fin de support <small>· Ouvert</small></span></div>
+<div class=feuille style="border-style:dashed;color:var(--accent);font-weight:600">+ Ajouter</div></div><div class=defile>›</div>
+</div></div></div>
+<div class=insets>
+ <div><h4>① Clic sur « + » d'une branche : recherche d'un gap</h4><div class=pop>
+  <h3>Ajouter un gap visé<span>INI-001</span></h3>
+  <div class=champ>référentiel</div>
+  <div class=res><div class=on><span class=id>G-02</span>Référentiel produit incomplet<small>Ouvert</small></div><div><span class=id>G-09</span>Référentiel tiers non gouverné<small>Ouvert</small></div><div><span class=id>G-11</span>Référentiel de prix éclaté<small>Clos</small></div></div>
+  <div class=ligne><span>Niveau du lien</span><span class=seg><span class=on>Réduit</span><span>Contribue</span></span></div>
+  <div class=act><span class=btn>Annuler</span><span class="btn p">Ajouter</span></div></div></div>
+ <div><h4>② Clic sur un élément : volet de l'élément</h4><div class=pop>
+  <h3><span class=id style="margin-right:.5rem">G-05</span>Aucun portail self-service</h3>
+  <div class=ligne><span>Statut</span><span class="pill att">Ouvert ⌄</span></div>
+  <div class=ligne><span>Niveau du lien</span><span class=seg><span class=on>Réduit</span><span>Contribue</span></span></div>
+  <div class=ligne><span>Visé par</span><span>INI-001, INI-008</span></div>
+  <div class=act><span class="btn d">Retirer de l'initiative</span><span class="btn p">Ouvrir la fiche</span></div></div></div>
+</div></div>

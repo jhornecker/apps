@@ -1,4 +1,4 @@
-import { EXTENSIONS_PAR_DEFAUT, masquerCapacite, NiveauSchema, ObjetId, TypeObjet, IniId, type Extension, type Result, type Role } from '@cadre/domaine'
+import { EXTENSIONS_PAR_DEFAUT, NiveauSchema, ObjetId, TypeObjet, IniId, type Extension, type Result, type Role } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { OutilModele } from '../ports/conversation.ts'
@@ -16,6 +16,7 @@ import type { matriceTime } from '../requetes/matrice-time.ts'
 import type { chercherReferences } from '../requetes/references.ts'
 import type { rechercher } from '../requetes/rechercher.ts'
 import type { lireSchema } from '../requetes/schema.ts'
+import { masquerExtensions } from '../extensions.ts'
 import { LIMITES_CHAT } from './limites.ts'
 
 /**
@@ -144,7 +145,7 @@ const OUTILS: readonly OutilRegistre[] = [
   }),
   outil({
     nom: 'flash',
-    description: "Le Flash de l'accueil : initiatives en instruction, décisions à arbitrer, dérogations échues, non-conformités ouvertes, couverture des gaps, dette d'architecture, sujets reportés.",
+    description: "Le Flash de l'accueil : initiatives en instruction, décisions à arbitrer, écarts acceptés à revoir, non-conformités ouvertes, couverture des gaps, dette d'architecture, sujets reportés.",
     entree: vide,
     action: 'flash',
     perimetres: ['vues', 'initiatives', 'decisions'],
@@ -283,6 +284,7 @@ export const creerRegistre = (cas: CasOutils, extensions: readonly Extension[] =
       return erreur('erreur_interne')
     }
     if (!r.ok) return { ok: false, contenu: plafonnerResultat(JSON.stringify({ ok: false, erreur: erreurVisible(r.erreur) })), code: r.erreur.code }
-    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: extensions.includes('capacite') ? o.projeter(r.valeur) : masquerCapacite(o.projeter(r.valeur)) })), code: null }
+    const projete = o.projeter(r.valeur)
+    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: masquerExtensions(projete, extensions) })), code: null }
   },
 })

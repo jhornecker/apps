@@ -8,7 +8,116 @@
   --couleur-accent: #7da2ff;
   --couleur-sur-accent: #0e1320;
   --bordure: #2c3443;
+  --tableau-entete: #232a37;
+  --tableau-zebre: #1f2530;
+  --tableau-survol: #2a3447;
+  --bordure-forte: #3d4759;
+  --bordure-controle: #6b778c;
   --ombre: 0 1px 2px rgb(0 0 0 / 40%);
   --ombre-panneau: 0 8px 24px rgb(0 0 0 / 50%);
+  --marine: #2a3a5a;
+  --sur-marine: #f1f4fb;
+  --symbole: #c7d3ee;
+  --matrice-p0: #e8ebf2;
+  --matrice-p1: #ee7b7b;
+  --matrice-p2: #7fb2e6;
+  --surface-secondaire: #1b2029;
+  /* Teintes d'origine et de portefeuille : mêmes familles que le thème clair (même rang, même teinte), ajustées au fond du thème. */
+  --origine-0: #8f99ab;
+  --origine-1: #7da2ff;
+  --origine-2: #b39df0;
+  --origine-3: #b8c2d6;
+  --origine-4: #e8a04c;
+  --origine-5: #4fc59a;
+  --origine-6: #3fc4c4;
+  --portefeuille-0: #8f99ab;
+  --portefeuille-1: #7da2ff;
+  --portefeuille-2: #b8c2d6;
+  --portefeuille-3: #dba646;
+  --portefeuille-4: #4fc59a;
+  --portefeuille-5: #b39df0;
+  --portefeuille-6: #3fc4c4;
+  /* Bloc retenu de la frise de campagne (UX-E04-F18) : teinte du portefeuille en plein sous un voile sombre (--bloc-retenu-voile), texte lisible dessus. */
+  --bloc-retenu-texte: #12151c;
+  --bloc-retenu-voile: #00000000;
+  /* Ligne qui remplace une valeur déjà saisie (UX-E13-L3) : fond et trait de la ligne « avant → après » d'une carte depuis une source. */
+  --appui-remplace-fond: #3a3020;
+  --appui-remplace-trait: #e8a04c;
   color-scheme: dark;
+  /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
+  --grille-flottaison: #f08a8a;
+  --grille-reliquat: #252c3a;
+  /* Ligne d'en-tête de portefeuille de la grille (UX-E04-L6, R1) : fond soutenu, textes ≥ 4,5:1 dessus. */
+  --grille-entete-fond: #33405a;
+  --grille-entete-texte: #e8ebf2;
+  --grille-entete-discret: #c3cbda;
+  --grille-entete-ko: #ffa3a3;
+  --grille-entete-ok: #7fdcaa;
+  --grille-entete-bordure: #6a7894;
+  --grille-provisoire: #3a3220;
+  --grille-modifiee: #22314d;
+  --grille-selection: #2a3d63;
+  --bandeau-fond: #1b2029;
+  --bandeau-alerte: #4a2626;
+  /* Étape Arbitrer (UX-E04-F17) : ligne de base, lignes au-delà, atterrissage ; bandeau de la campagne (dépassement, dans le disponible). */
+  --grille-base: #7d9bff;
+  --grille-au-dela: #33280f;
+  --grille-au-dela-trait: #f2c26b;
+  --grille-atterrissage: #f29b9b;
+  --grille-dedans: #7ddc9f;
+  --grille-depasse: #f0b45c;
+  --bandeau-depasse-fond: #33280f;
+  --bandeau-dedans-fond: #16301f;
+  --grille-groupe-id: #222b3d;
+  --grille-groupe-id-fort: #33405a;
+  --grille-groupe-plan: #1d3029;
+  --grille-groupe-plan-fort: #2a4a3d;
+  --grille-groupe-budget: #33291a;
+  --grille-groupe-budget-fort: #4d3d22;
+  --grille-groupe-texte: #eef1f7;
+  --grille-groupe-filet: #8f9bb3;
+  /* Graphiques de la Roadmap de campagne (UX-E04-F09) : run induit, reliquats, capacité, moyenne, repère budgétaire, dépassement, axes. */
+  --graphe-run: #a68be0;
+  --graphe-reliquat: #3a4458;
+  --graphe-hachure: #12151c8c;
+  --graphe-capacite: #e06a6a;
+  --graphe-moyenne: #4cc79a;
+  --graphe-repere: #aab4c5;
+  --graphe-alerte: #e06a6a;
+  /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de la couleur de statut « écart » du thème clair, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
+  --texte-ecart: #ff8585;
+  /* Texte en attente (hausse tracée, UX-E04-F19). */
+  --texte-attente: #f3b35c;
+  --graphe-axe: #3a4352;
+  /* Notation (UX-E10-L4) : pastilles de provenance (saisi, importé, assistant, calcul), fonds des quadrants de la carte TIME, criticité basse, fin de support sans objet. */
+  --provenance-saisi-fond: #2a3140;
+  --provenance-saisi-texte: #cfd5e1;
+  --provenance-importe-fond: #1f2c52;
+  --provenance-importe-texte: #a9bcf5;
+  --provenance-assistant-fond: #2e2648;
+  --provenance-assistant-texte: #c6b3f2;
+  --provenance-calcul-fond: #173a3a;
+  --provenance-calcul-texte: #8fd9d9;
+  --carte-time-migrate: #3a2f1a;
+  --carte-time-invest: #1b3327;
+  --carte-time-eliminate: #3d2121;
+  --carte-time-tolerate: #262c37;
+  --carte-time-basse: #9aa3b4;
+  --carte-time-sans-objet: #7f899b;
+  /* Vue Coût × valeur (UX-E08-F04) : teinte par rang du portefeuille dans l'exercice (`teintePortefeuille`), sur la palette des portefeuilles
+     (rangs 1, 3, 4, 5, 6 puis 2 : le gris en dernier, comme la maquette) ; ≥ 3:1 sur la surface et la zone Quick wins. */
+  --cout-valeur-1: #338ced;
+  --cout-valeur-2: #c98a1e;
+  --cout-valeur-3: #1fa37a;
+  --cout-valeur-4: #b39df0;
+  --cout-valeur-5: #3fc4c4;
+  --cout-valeur-6: #b8c2d6;
+  --cout-valeur-quick-wins: #16301f;
+  /* Calendrier des instances : jour du jour, jours des mois voisins, fond d'une séance, trait de gauche par type d'instance (≥ 3:1 sur la surface). */
+  --calendrier-aujourdhui: #243556;
+  --calendrier-hors-mois: #161a22;
+  --calendrier-seance-fond: #222a38;
+  --calendrier-comite-portefeuille: #7da2ff;
+  --calendrier-comite-dsi: #b39df0;
+  --calendrier-revue-architecture: #4fc59a;
 }

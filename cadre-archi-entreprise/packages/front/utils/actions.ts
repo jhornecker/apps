@@ -2,6 +2,7 @@ import type { ObjetApi } from '~/utils/fiches/types'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import { NIVEAUX, NIVEAU_PARENT, type NiveauCapacite } from '~/utils/capacites'
 import { configDecision } from '~/utils/decision'
+import type { Geste } from '~/utils/notation'
 
 /**
  * Actions de fiche et créations de liste, décrites par configuration : quelle commande, quels champs, quelles valeurs
@@ -42,6 +43,8 @@ export type ChampForm = {
   niveauParent?: { cle: string; parNiveau: Readonly<Record<string, string>> }
   /** Valeur initiale (correction d'un import : la valeur actuelle). */
   defaut?: string
+  /** `choix` dont les codes sont des nombres (mois de début) : la valeur retenue part en nombre dans le corps. */
+  numerique?: boolean
   /** Champ préréglé par l'écran qui ouvre le formulaire : affiché en lecture seule, valeur = `defaut`. */
   verrouille?: boolean
   /** `reference` verrouillée : libellé de l'objet désigné par `defaut` (affiché « ID · libellé »). */
@@ -57,17 +60,25 @@ export type ActionConfig = {
   constantes?: Readonly<Record<string, unknown>>
   /** Chemin qui reçoit l'ID de l'objet de la fiche (défaut `id`). */
   champId?: string
+  /** Message propre à un code d'erreur du serveur : code → clé i18n (p. ex. `objet_deja_existant` pour un exercice dont l'année est prise). */
+  erreurs?: Readonly<Record<string, string>>
   /** Action réservée à une extension : masquée tant qu'elle est inactive. */
   extension?: 'architecture'
   visible?: (objet: ObjetApi) => boolean
   /** Dernière mise en forme du corps avant l'envoi (p. ex. une tâche saisie en un bloc devient une liste). */
   transformer?: (corps: Record<string, unknown>) => Record<string, unknown>
+  /**
+   * Gestes annoncés par le serveur selon la valeur d'un champ (`cle`) : une valeur refusée rend l'envoi désactivé avec sa raison
+   * (`BoutonGeste`) ; p. ex. accepter une porte B franchie sans valeur déclarée (UX-E08-F02, RG-VPB-06). Le serveur revalide.
+   */
+  gestes?: { cle: string; parValeur: Readonly<Record<string, Geste>> }
 }
 
 const ARCH: readonly Role[] = ['architecte']
 /** Types de décision et d'instance (codes du domaine) ; ceux de l'extension Architecture sont retirés tant qu'elle est inactive. */
-const TYPES_DECISION = ['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr'] as const
+const TYPES_DECISION = ['arbitrage', 'porte', 'avis_architecture', 'adr'] as const
 const TYPES_DECISION_ARCHITECTURE = ['adr'] as const
+// `arbitrage_budgetaire` (extension Budget) n'est volontairement pas proposé ici : une décision de ce type n'est créée que par l'acte d'un snapshot (F04).
 const TYPES_INSTANCE = ['comite_portefeuille', 'comite_dsi', 'revue_architecture'] as const
 const TYPES_INSTANCE_ARCHITECTURE = ['revue_architecture'] as const
 export const EXTENSIONS_TOUTES: readonly string[] = ['architecture']
@@ -87,6 +98,7 @@ const PARENT_PAR_NIVEAU: Readonly<Record<string, string>> = Object.fromEntries(
 
 export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   initiative: [
+    { cle: 'reactiver', commande: 'reactiverInitiative', roles: ARCH, champs: [], visible: (o) => o.statut === 'abandonnee' },
     { cle: 'rediger_adr', commande: 'redigerBrouillonDecision', roles: ARCH, extension: 'architecture', constantes: { typeDecision: 'adr' }, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
     { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, extension: 'architecture', champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
     { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
@@ -99,7 +111,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   ],
   nc: [
     { cle: 'rattacher_gap', commande: 'rattacherNcAGap', roles: ARCH, champId: 'nc', champs: [requis({ cle: 'gap', kind: 'reference', types: ['gap'] })], visible: (o) => o.statut !== 'levee' },
-    { cle: 'deroger', commande: 'accepterNcParDerogation', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'reference', types: ['decision'] }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
+    { cle: 'accepter_par_adr', commande: 'accepterNcParAdr', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'reference', types: ['decision'] }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
   ],
   regle: [
   ],
@@ -108,8 +120,10 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   enjeu: [],
   capacite: [],
   gap: [],
-  // Les actions d'un scénario (proposer l'élection, soumettre, dupliquer) sont dans le panneau des placements (`components/scenarios/`).
-  scenario: [],
+  // Aucune action en L1 : les écrans de l'exercice viennent après la maquette (UX-E04).
+  exercice: [],
+  technologie: [],
+  evaluation: [],
   instance: [
     // L'inscription d'une décision se fait par le « + » de la liste « Décisions inscrites » (`utils/liens.ts`), plus par un bouton en tête de fiche.
     { cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] },
@@ -125,7 +139,7 @@ export const CREATIONS: Readonly<Record<string, ActionConfig>> = {
   enjeu: { cle: 'creer_enjeu', commande: 'creerEnjeu', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), { cle: 'porteur', kind: 'texte' }, { cle: 'indicateur', kind: 'texte' }, { cle: 'horizon', kind: 'nombre' }] },
   capacite: { cle: 'creer_capacite', commande: 'creerCapacite', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau_capacite', NIVEAUX), { cle: 'parent', kind: 'reference', requis: true, types: ['capacite'], statuts: ['active'], visibleSi: { cle: 'niveau', valeurs: NIVEAUX_AVEC_PARENT }, niveauParent: { cle: 'niveau', parNiveau: PARENT_PAR_NIVEAU } }, { cle: 'responsableMetier', kind: 'texte' }] },
   gap: { cle: 'creer_gap', commande: 'creerGap', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), requis({ cle: 'etatActuel', kind: 'long' }), requis({ cle: 'etatCible', kind: 'long' }), { cle: 'enjeu', kind: 'reference', types: ['enjeu'] }] },
-  application: { cle: 'creer_application', commande: 'mettreAJourApplication', roles: ARCH, champs: [requis({ cle: 'id', kind: 'id', exemple: 'APP-001' }), requis({ cle: 'titre', kind: 'texte' }), { cle: 'domaine', kind: 'texte' }] },
+  application: { cle: 'creer_application', commande: 'mettreAJourApplication', roles: ARCH, champs: [requis({ cle: 'id', kind: 'id', exemple: 'APP-001' }), requis({ cle: 'titre', kind: 'texte' }), { cle: 'domaine', kind: 'texte' }, choix('statut', 'statut_application', ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee']), choix('nature', 'nature_application', ['developpement', 'progiciel', 'saas']), choix('hebergement', 'hebergement', ['on_premise', 'cloud', 'saas']), choix('criticite', 'criticite', ['basse', 'moyenne', 'haute'])] },
   instance: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [{ ...choix('typeInstance', 'type_instance', TYPES_INSTANCE), reservees: TYPES_INSTANCE_ARCHITECTURE }, choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false), requis({ cle: 'date', kind: 'date' }), requis({ cle: 'dureeMin', kind: 'nombre' })] },
 }
 
@@ -167,7 +181,7 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
       if (c.requis) erreurs.push({ cle: c.cle, code: 'requis' })
       continue
     }
-    if (c.kind === 'nombre') {
+    if (c.kind === 'nombre' || (c.kind === 'choix' && c.numerique)) {
       const n = Number(texte)
       if (Number.isFinite(n)) poser(corps, c.cle, n)
       else erreurs.push({ cle: c.cle, code: 'nombre_invalide' })

@@ -3,14 +3,15 @@ import { useI18n } from 'vue-i18n'
 import BoutonProposerArbitrage from '~/components/fiches/BoutonProposerArbitrage.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { arbitrable, couleurNiveauDependance, idFicheDe, initiativesArbitrage, type DependanceApi } from '~/utils/dependances'
+import { arbitrable, idFicheDe, initiativesArbitrage, type DependanceApi } from '~/utils/dependances'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
  * Une dépendance : l'autre extrémité (cible pour « dépend de », source pour « requis par ») cliquable, nature, criticité, état calculé par
- * le serveur, écart et date tenable, dérogation qui classe l'alerte. « Proposer un arbitrage » n'apparaît que sur une alerte non classée.
+ * le serveur, écart et date tenable. « Proposer un arbitrage » n'apparaît que sur une alerte arbitrable.
  */
 const props = defineProps<{ dependance: DependanceApi; sens: 'depend_de' | 'requis_par'; modifiable?: boolean | undefined; avecSource?: boolean | undefined }>()
-const emit = defineEmits<{ retirer: [dependance: DependanceApi] }>()
+const emit = defineEmits<{ retirer: [dependance: DependanceApi]; confirmer: [dependance: DependanceApi] }>()
 const { t, te } = useI18n()
 const autre = (): { id: string; titre: string | null } => (props.sens === 'depend_de' ? { id: props.dependance.cible, titre: props.dependance.cibleTitre } : { id: props.dependance.source, titre: props.dependance.sourceTitre })
 const etat = (): string => (te(`dependances.etat.${props.dependance.etat}`) ? t(`dependances.etat.${props.dependance.etat}`) : props.dependance.etat)
@@ -40,13 +41,18 @@ const arbitrage = (): readonly [string, string] | null => (arbitrable(props.depe
     <span class="meta">{{ t(`lots.nature.${dependance.nature}`) }} · {{ t(`lots.criticite.${dependance.criticite}`) }}</span>
     <Pill
       v-if="dependance.alerte"
-      :couleur="couleurNiveauDependance(dependance.alerte.niveau)"
+      :couleur="couleurNiveauAlerte(dependance.alerte.niveau)"
       :libelle="t(`dependances.alerte.${dependance.alerte.code}`)"
     />
     <span
       v-else
       class="meta"
     >{{ etat() }}</span>
+    <Pill
+      v-if="dependance.aConfirmer"
+      couleur="attente"
+      :libelle="t('dependances.a_confirmer')"
+    />
     <span
       v-if="dependance.entrePortefeuilles"
       class="meta"
@@ -60,12 +66,6 @@ const arbitrage = (): readonly [string, string] | null => (arbitrable(props.depe
       class="meta"
     >{{ t('dependances.cycle', { chemin: dependance.cycle.join(' → ') }) }}</span>
     <span
-      v-if="dependance.classeePar"
-      class="meta"
-    >
-      {{ t('dependances.classee') }} <IdLink :id="dependance.classeePar" />
-    </span>
-    <span
       v-if="dependance.justification"
       class="meta"
     >{{ dependance.justification }}</span>
@@ -75,6 +75,15 @@ const arbitrage = (): readonly [string, string] | null => (arbitrable(props.depe
       :initiatives="arbitrage() as readonly [string, string]"
       :ecart-jours="dependance.ecartJours"
     />
+    <button
+      v-if="modifiable && sens === 'depend_de' && dependance.aConfirmer"
+      type="button"
+      class="retirer"
+      :aria-label="t('dependances.confirmer_cible', { cible: dependance.cible })"
+      @click="emit('confirmer', dependance)"
+    >
+      {{ t('dependances.confirmer') }}
+    </button>
     <button
       v-if="modifiable && sens === 'depend_de'"
       type="button"

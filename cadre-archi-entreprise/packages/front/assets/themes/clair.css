@@ -3,6 +3,8 @@
   --fond: #f7f8fa;
   --surface: #ffffff;
   --surface-douce: #eef1fb;
+  /* Fond des blocs de texte brut posés sur une surface (transcription) : celui de la surface, dans tous les thèmes. */
+  --surface-secondaire: #ffffff;
   --texte: #1d2433;
   --texte-secondaire: #5b6475;
   --couleur-accent: #2f5bea;
@@ -15,13 +17,31 @@
   --rayon-petit: 6px;
   --police: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --police-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Consolas, monospace;
+  --menu-largeur-ouvert: 15rem;
   --menu-largeur: 15rem;
+  --menu-largeur-rail: 4.25rem;
+  /* Tableaux : en-tête marqué, lignes alternées, survol ; transitions courtes (coupées par prefers-reduced-motion). */
+  --tableau-entete: #eef1f7;
+  --tableau-zebre: #fafbfd;
+  --tableau-survol: #eef3ff;
+  --bordure-forte: #c5ccd9;
+  /* Matrice des adhérences (maquette 17) : en-têtes marine, texte sur marine, disques et anneaux de dépendance. */
+  --marine: #10233f;
+  --sur-marine: #ffffff;
+  --symbole: #10233f;
+  /* Pastilles de priorité de la matrice des adhérences (maquette 17) : P0 noir, P1 rouge, P2 bleu. Propres à la matrice : `--priorite-*` reste celui des autres écrans. */
+  --matrice-p0: #111111;
+  --matrice-p1: #b80f0f;
+  --matrice-p2: #2a6fb0;
+  /* Contour des contrôles (boutons, sélecteurs, champs) : au moins 3:1 sur la surface (WCAG 1.4.11), vérifié thème par thème. */
+  --bordure-controle: #7d8798;
+  --duree-effet: 150ms;
   --barre-hauteur: 4rem;
   /* Couleurs de statut : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
   --statut-conforme: #1f9d55;
   --statut-attente: #e08a00;
   --statut-ecart: #c93c3c;
-  --statut-derogation: #7c4dce;
+  --statut-nuance: #7c4dce;
   --statut-brouillon: #8a93a3;
   /* Pastilles de priorité (L4-E05) : P1 rouge, P2 orange, P3 gris, comme les maquettes de la roadmap. */
   --priorite-1: #b83232;
@@ -44,7 +64,110 @@
   --portefeuille-4: #1f8a63;
   --portefeuille-5: #7a5acf;
   --portefeuille-6: #0e8f8f;
+  /* Bloc retenu de la frise de campagne (UX-E04-F18) : teinte du portefeuille en plein sous un voile sombre (--bloc-retenu-voile), texte lisible dessus. */
+  --bloc-retenu-texte: #ffffff;
+  --bloc-retenu-voile: #00000040;
+  /* Ligne qui remplace une valeur déjà saisie (UX-E13-L3) : fond et trait de la ligne « avant → après » d'une carte depuis une source. */
+  --appui-remplace-fond: #fff4dc;
+  --appui-remplace-trait: #b45f00;
+  /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
+  --grille-flottaison: #b83232;
+  --grille-reliquat: #eef1f7;
+  /* Ligne d'en-tête de portefeuille de la grille (UX-E04-L6, R1) : fond soutenu, textes ≥ 4,5:1 dessus. */
+  --grille-entete-fond: #d5ddeb;
+  --grille-entete-texte: #1d2433;
+  --grille-entete-discret: #434c5e;
+  --grille-entete-ko: #a02828;
+  --grille-entete-ok: #156a39;
+  --grille-entete-bordure: #7f8ba3;
+  --grille-provisoire: #fff6e0;
+  --grille-modifiee: #e9f1ff;
+  --grille-selection: #dfe9ff;
+  --bandeau-fond: #f4f7fc;
+  --bandeau-alerte: #fdeaea;
+  /* Étape Arbitrer (UX-E04-F17) : ligne de base, lignes au-delà, atterrissage ; bandeau de la campagne (dépassement, dans le disponible). */
+  --grille-base: #2f5bea;
+  --grille-au-dela: #fdf0d8;
+  --grille-au-dela-trait: #8a5600;
+  --grille-atterrissage: #9e2a2a;
+  --grille-dedans: #176f3d;
+  --grille-depasse: #8a5600;
+  --bandeau-depasse-fond: #fdf0d8;
+  --bandeau-dedans-fond: #dcf3e5;
+  --grille-groupe-id: #e4e9f5;
+  --grille-groupe-id-fort: #c9d3ea;
+  --grille-groupe-plan: #e6f1ec;
+  --grille-groupe-plan-fort: #c5e0d2;
+  --grille-groupe-budget: #f6ecdc;
+  --grille-groupe-budget-fort: #ecd3ad;
+  --grille-groupe-texte: #17202f;
+  --grille-groupe-filet: #7f8ba3;
+  /* Graphiques de la Roadmap de campagne (UX-E04-F09) : run induit, reliquats, capacité, moyenne, repère budgétaire, dépassement, axes. */
+  --graphe-run: #6b4fa3;
+  --graphe-reliquat: #c9d1e0;
+  --graphe-hachure: #ffffff8c;
+  --graphe-capacite: #b83232;
+  --graphe-moyenne: #1f8a63;
+  --graphe-repere: #4a5568;
+  --graphe-alerte: #b83232;
+  /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de `--statut-ecart`, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
+  --texte-ecart: #b02a2a;
+  /* Texte en attente (hausse tracée, UX-E04-F19) : orange foncé, contraste AA sur la surface. */
+  --texte-attente: #8a4b00;
+  --graphe-axe: #d5dae4;
+  /* Notation (UX-E10-L4) : pastilles de provenance (saisi, importé, assistant, calcul), fonds des quadrants de la carte TIME, criticité basse, fin de support sans objet. */
+  --provenance-saisi-fond: #eceff4;
+  --provenance-saisi-texte: #434c5e;
+  --provenance-importe-fond: #e3eafd;
+  --provenance-importe-texte: #2a45b0;
+  --provenance-assistant-fond: #ece6fa;
+  --provenance-assistant-texte: #5a37a8;
+  --provenance-calcul-fond: #dcf1f1;
+  --provenance-calcul-texte: #0d6464;
+  --carte-time-migrate: #fcf3e3;
+  --carte-time-invest: #e7f5ee;
+  --carte-time-eliminate: #fbe9e9;
+  --carte-time-tolerate: #f0f2f6;
+  --carte-time-basse: #5d6678;
+  --carte-time-sans-objet: #7d8798;
+  /* Vue Coût × valeur (UX-E08-F04) : teinte par rang du portefeuille dans l'exercice (`teintePortefeuille`), sur la palette des portefeuilles
+     (rangs 1, 3, 4, 5, 6 puis 2 : le gris en dernier, comme la maquette) ; ≥ 3:1 sur la surface et la zone Quick wins. */
+  --cout-valeur-1: #2f5bea;
+  --cout-valeur-2: #b9770e;
+  --cout-valeur-3: #1f8a63;
+  --cout-valeur-4: #7a5acf;
+  --cout-valeur-5: #0e8f8f;
+  --cout-valeur-6: #5d6678;
+  --cout-valeur-quick-wins: #e6f4ec;
+  /* Calendrier des instances : jour du jour, jours des mois voisins, fond d'une séance, trait de gauche par type d'instance (≥ 3:1 sur la surface). */
+  --calendrier-aujourdhui: #e3ecff;
+  --calendrier-hors-mois: #eff1f5;
+  --calendrier-seance-fond: #f5f8ff;
+  --calendrier-comite-portefeuille: #2f5bea;
+  --calendrier-comite-dsi: #7a5acf;
+  --calendrier-revue-architecture: #1f8a63;
 }
+/* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */
+.bouton,
+.selecteur {
+  font: inherit;
+  font-size: 0.9375rem;
+  padding: 0.45rem 0.85rem;
+  color: var(--texte);
+  background: var(--surface);
+  border: 1px solid var(--bordure-controle);
+  border-radius: var(--rayon);
+}
+.bouton { font-weight: 500; cursor: pointer; transition: background-color var(--duree-effet) ease, border-color var(--duree-effet) ease, transform var(--duree-effet) ease; }
+.bouton:hover:not(:disabled) { background: var(--surface-douce); border-color: var(--couleur-accent); }
+.bouton:active:not(:disabled) { transform: translateY(1px); }
+.bouton:disabled { opacity: 0.55; cursor: default; }
+.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
+.bouton.principal:hover:not(:disabled) { background: var(--couleur-accent); filter: brightness(1.1); }
+.bouton.petit { padding: 0.15rem 0.55rem; font-size: 0.8125rem; border-radius: var(--rayon-petit); }
+.selecteur { cursor: pointer; }
+.selecteur:hover { border-color: var(--couleur-accent); }
+.lien { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }
 *,
 *::before,
 *::after {
@@ -63,4 +186,9 @@ a {
 :focus-visible {
   outline: 2px solid var(--couleur-accent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duree-effet: 0ms; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }

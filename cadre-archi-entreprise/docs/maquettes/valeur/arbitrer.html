@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arbitrer coût valeur</title>
+<!-- Écran 4 de la maquette UX-E08 : l'étape « 1 · Arbitrer » livrée en L10 d'UX-E04, avec l'interrupteur « Grille / Coût × valeur ».
+     Style, données, en-tête, étapes, sélecteur, bandeau et fiche latérale repris tels quels de la maquette de campagne figée
+     (../campagne-budgetaire/parcours/), sans la modifier. Données fictives, montants en K€. -->
+<link rel="stylesheet" href="../campagne-budgetaire/parcours/commun.css">
+<script src="../campagne-budgetaire/parcours/donnees.js"></script>
+<script src="../campagne-budgetaire/parcours/fiche.js"></script>
+<style>
+.vue-choix{display:flex;gap:.5rem 1rem;align-items:center;flex-wrap:wrap}
+.vue-choix .nouveau{font-size:.72rem;font-weight:700;color:var(--accent);background:var(--doux);border-radius:99px;padding:.05rem .5rem}
+.nuage{width:100%;height:auto;display:block;min-width:34rem}
+.nuage text{font-family:inherit}
+.nuage .pt{cursor:pointer;outline:none}
+.nuage .pt:focus-visible .halo{stroke:var(--accent);stroke-width:2}
+.legende-cv{display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;font-size:.82rem;color:var(--texte2);align-items:center}
+.legende-cv span{display:inline-flex;align-items:center;gap:.35rem}
+.bulle{position:fixed;pointer-events:none;background:var(--surface);color:var(--texte);border:1px solid var(--bordure);border-radius:8px;padding:.45rem .65rem;font-size:.82rem;box-shadow:0 4px 14px rgb(16 24 40/15%);display:none;max-width:17rem;z-index:5}
+.nonplacees{font-size:.86rem;color:var(--texte2);margin:0}
+.nonplacees .id{margin:0 .15rem}
+details.carte>summary{padding:.75rem 1.1rem;cursor:pointer;font-weight:600}
+.cache{display:none !important}
+</style></head>
+<body>
+<nav class="parcours" aria-label="Maquette UX-E08"><b>Maquette UX-E08</b><a href="index.html">1 à 3 · Fiche, porte B, portefeuille</a><a href="arbitrer.html" class="on" aria-current="page">4 · Arbitrer : Grille / Coût × valeur</a><a href="../campagne-budgetaire/parcours/grille.html">Étape Arbitrer figée (UX-E04)</a><button class="raz" type="button" id="raz">Réinitialiser</button></nav>
+<main id="page">
+<div class="tete">
+ <div><div class="fil"><a href="../campagne-budgetaire/parcours/budget.html">Budget 2027</a> › <b id="fil-c"></b></div>
+ <h1 id="titre"></h1></div>
+ <div class="droite">
+  <span class="seg" role="group" aria-label="Mode"><button id="lecture">Lecture</button><button id="edition">✎ Édition</button></span>
+ </div>
+</div>
+<div id="etapes"></div>
+<div class="tete"><span class="m petit">Campagne :</span><span class="seg" role="group" aria-label="Campagne" id="choix-campagne"></span></div>
+
+<section class="carte" id="bandeau"></section>
+<div id="sans-budget"></div>
+
+<div class="vue-choix">
+ <span class="m petit">Vue :</span>
+ <span class="seg" role="group" aria-label="Vue de l'étape Arbitrer"><button id="p-grille" aria-pressed="true">Grille</button><button id="p-cv" aria-pressed="false">Coût × valeur</button></span>
+ <span class="nouveau">UX-E08</span>
+ <span class="m petit" id="vue-aide"></span>
+</div>
+
+<!-- Vue Grille : celle de L10, inchangée -->
+<section class="carte" id="vue-grille">
+ <header><h2>Initiatives</h2><span class="m petit" id="aide"></span>
+  <span class="d seg" role="group" aria-label="Affichage"><button aria-pressed="true" id="aff-classique">Classique</button><button aria-pressed="false" id="aff-ptf">Par portefeuille</button></span></header>
+ <div class="defile"><table data-tri="page">
+  <thead class="entete2">
+   <tr class="g"><th colspan="5" class="g-id">Identité</th><th class="g-plan">Planification</th><th colspan="2" class="g-bud">Budget de l'exercice 2027</th></tr>
+   <tr class="s"><th class="g-id" id="col-choix">Retenue</th><th class="g-id">ID</th><th class="g-id">Initiative</th><th class="g-id">Ptf</th><th class="g-id">Prio</th><th class="g-plan">Démarrage</th><th class="n g-bud">Build 2027 (K€)</th><th class="n g-bud">Cumul (K€)</th></tr></thead>
+  <tbody id="lignes"></tbody>
+ </table></div>
+</section>
+
+<!-- Vue Coût × valeur -->
+<div id="vue-cv" class="cache" style="display:grid;gap:1rem">
+<section class="carte">
+ <header><h2>Coût × valeur</h2><span class="m petit" id="cv-aide"></span>
+  <span class="d seg" role="group" aria-label="Portefeuille" id="cv-filtre"></span></header>
+ <div class="corps" style="display:grid;gap:.7rem">
+  <div class="legende-cv" id="cv-legende"></div>
+  <div class="defile"><svg class="nuage" id="cv-nuage" viewBox="0 0 760 400" role="img" aria-labelledby="cv-titre"><title id="cv-titre">Initiatives de la campagne placées par coût total (abscisse) et valeur sur 5 (ordonnée)</title></svg></div>
+  <p class="nonplacees" id="cv-nonplacees"></p>
+ </div>
+</section>
+<details class="carte"><summary>Tableau des données du graphique</summary>
+ <div class="defile"><table><thead><tr><th>Initiative</th><th>Ptf</th><th class="n">Coût total (K€)</th><th class="n">Valeur</th><th>Quadrant</th><th class="n">Métier · urgence · risque · levier</th><th>Dans la campagne</th></tr></thead><tbody id="cv-tableau"></tbody></table></div>
+</details>
+</div>
+
+<div class="avalider"><b>À valider (écran 4)</b><ul>
+ <li>L'en-tête, les étapes, le sélecteur de campagne, le bandeau et la fiche latérale sont ceux de l'étape Arbitrer livrée en L10 ; seul l'interrupteur <b>Vue : Grille / Coût × valeur</b> s'ajoute, au-dessus de la vue. La grille est inchangée.</li>
+ <li>Même campagne, même fiche : un <b>clic sur un point</b> ouvre la fiche à droite (son onglet 🔍 Détail montre la valeur). Points <b>pleins</b> : retenues (dans l'annuelle, retenues ou projetées) ; <b>creux</b> : les autres. Passe en ✎ Édition, retiens une initiative dans la fiche : son point se remplit.</li>
+ <li>Quadrants : valeur ≥ 3 sur 5, coût ≤ <b>coût médian</b> des initiatives affichées (médiane basse : le coût d'une initiative affichée). Le filtre portefeuille, propre à cette vue, déplace la médiane.</li>
+ <li>Défauts proposés : abscisse = <b>coût total</b> de l'initiative (pas le build de la période) ; pas de colonne « Valeur » dans la grille ; les initiatives sans note sont listées sous le graphique, celles sans budget restent signalées au-dessus.</li>
+</ul></div>
+</main>
+<div class="bulle" id="bulle" role="tooltip"></div>
+
+<script>
+/* --- Valeur fictive : quatre notes sur 5 (métier, urgence, risque, levier) ; null = non notée --- */
+const NOTES = {
+  'INI-001': [4, 3, 2, 5], 'INI-009': [4, 5, 4, 2], 'INI-006': [4, 3, 3, 4], 'INI-012': [2, 3, 2, 2],
+  'INI-015': [4, 3, 3, 2], 'INI-018': [3, 2, 1, 2], 'INI-020': [3, 4, 3, 4], 'INI-022': [3, 2, 2, 1], 'INI-024': [null, null, null, null],
+}
+const AXES = ['métier', 'urgence', 'risque', 'levier']
+/* Valeur = moyenne des notes saisies, arrondie au dixième (UX-E08-F01) ; c'est elle qui sert au quadrant. */
+const valeurDe = (id) => { const v = (NOTES[id] || []).filter((x) => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null }
+const decimal = (x) => x.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const FORMES = { dig: 'rond', fin: 'triangle', dat: 'carre' }
+const COUL = { dig: '--p1', fin: '--p3', dat: '--p4' }
+
+const q = new URLSearchParams(location.search)
+let presentation = q.get('presentation') === 'cout_valeur' ? 'cout_valeur' : 'grille'
+let filtre = 'tous'
+let affichage = 'classique'
+const page = document.getElementById('page')
+
+/* Fiche latérale de la maquette figée ; on ne fait que corriger ses liens (autre dossier) et ajouter la ligne Valeur à l'onglet Détail. */
+installerFiche(() => rendre())
+const rendreFicheFigee = rendreFiche
+rendreFiche = function () {
+  rendreFicheFigee()
+  const base = '../campagne-budgetaire/parcours/'
+  document.querySelectorAll('#tiroir a[href^="initiative.html"]').forEach((a) => a.setAttribute('href', base + a.getAttribute('href')))
+  if (onglet === 'detail') {
+    const v = valeurDe(fiche), n = NOTES[fiche] || [], nb = n.filter((x) => x != null).length
+    const calc = document.querySelector('#t-contenu .calc')
+    if (calc) calc.insertAdjacentHTML('beforeend', `<span class="eg">Valeur</span><span class="eg">${v == null ? 'non notée' : `${decimal(v)} / 5 (${nb} notes sur 4)`}</span>${v == null ? '' : `<span class="m petit" style="grid-column:1/-1;text-align:left">${n.map((x, k) => `${AXES[k]} ${x ?? '—'}`).join(' · ')}</span>`}`)
+  }
+}
+document.getElementById('raz').onclick = reinitialiser
+
+/* --- Grille : reprise de la maquette figée (grille.html), sans changement --- */
+const rang = { P1: 1, P2: 2, P3: 3, P4: 4 }
+const triDefaut = (a, b) => rang[a.prio] - rang[b.prio] || (a.demarrage ?? 9) - (b.demarrage ?? 9)
+let triCol = null, triSens = null
+const CLES = [null, (i) => i.id, (i) => i.titre, (i) => nomPtf(i.ptf), (i) => rang[i.prio], (i) => i.demarrage ?? 9, (i) => i.build, null]
+const tri = (a, b) => { const k = triSens && CLES[triCol]; if (!k) return triDefaut(a, b); const x = k(a), y = k(b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'fr')) * (triSens === 'desc' ? -1 : 1) || triDefaut(a, b) }
+window.trierPage = (col, sens) => { triCol = col; triSens = sens; rendre() }
+
+function rendreGrille(c, ann, dis) {
+  document.getElementById('col-choix').textContent = ann ? 'Projetée' : 'Retenue'
+  document.getElementById('aide').textContent = ann ? 'projeter une initiative la compte dans la projection de l\'année, sans la retenir · ' + portee(c) : 'retenir une ligne l\'impute à la campagne : le build qui tombe dans la période consomme la base · ' + portee(c)
+  const base = baseCampagne(c), lignes = initiativesDe(c)
+  const groupes = affichage === 'classique'
+    ? [{ titre: null, lignes, base }]
+    : c.ptfs.map((p) => ({ titre: nomPtf(p), id: p, lignes: lignes.filter((i) => i.ptf === p), base: ann ? ptf(p).enveloppe : baseAffichee(p, c) }))
+  let html = ''
+  const poids = (i) => (ann ? i.build : buildPeriode(i, c))
+  for (const g of groupes) {
+    const ici = (i) => (ann ? i.retenue || i.projetee : i.retenue && i.dans === c.id)
+    const avant = ann ? [] : g.lignes.filter((i) => i.retenue && i.dans !== c.id && poids(i) > 0).sort(tri)
+    const ret = g.lignes.filter(ici).sort(tri), non = g.lignes.filter((i) => !i.retenue && !ici(i)).sort(tri)
+    const r = [...avant, ...ret].reduce((s, i) => s + poids(i), 0)
+    if (g.titre) html += `<tr class="sep"><td colspan="8"><span class="ptf t-${g.id}">${g.titre}</span> · ${ann ? 'enveloppe' : 'base ' + c.court} ${fmt(g.base)} · ${ann ? 'retenu + projeté' : 'retenu sur ' + c.court} ${fmt(r)} · <span style="color:${couleur(r - g.base)}">${signe(r - g.base)}</span></td></tr>`
+    let cumul = 0, place = false
+    const libBase = ann ? `Disponible ${g.titre ? 'du portefeuille' : 'de l\'exercice'} : ${fmt(g.base)} K€` : `Base de travail ${g.titre ?? c.court} : ${fmt(g.base)} K€ (indicative, on peut dépasser)`
+    const poser = (i, engagee) => {
+      const av = cumul; cumul += poids(i)
+      if (!place && cumul > g.base) { html += `<tr class="base"><td colspan="8">${libBase}</td></tr>`; place = true }
+      html += ligne(i, cumul, av >= g.base || cumul > g.base, ann, dis, c, engagee)
+    }
+    if (avant.length) { html += `<tr class="sep"><td colspan="8">Engagées dans une campagne précédente, en cours sur ${c.court} (${avant.length})</td></tr>`; avant.forEach((i) => poser(i, true)) }
+    if (avant.length && ret.length) html += `<tr class="sep"><td colspan="8">Retenues dans ${c.court} (${ret.length})</td></tr>`
+    ret.forEach((i) => poser(i, false))
+    if (!place) html += `<tr class="base"><td colspan="8">${libBase} · reste ${fmt(g.base - cumul)} K€</td></tr>`
+    const fin = Math.max(...trimestresDe(c)), prevue = (i) => !ann && i.projetee && (i.demarrage ?? i.souhait ?? 9) <= fin
+    const tete = non.filter(prevue), reste = non.filter((i) => !prevue(i))
+    if (tete.length) { html += `<tr class="sep"><td colspan="8">À arbitrer d'abord : projetées pour ${c.court} ou restées des campagnes précédentes (${tete.length})</td></tr>`; for (const i of tete) html += ligne(i, null, false, ann, dis, c, false) }
+    if (reste.length) { html += `<tr class="sep"><td colspan="8">${ann ? 'Ni retenues ni projetées' : tete.length ? 'Autres non retenues' : 'Non retenues'} (${reste.length})</td></tr>`; for (const i of reste) html += ligne(i, null, false, ann, dis, c, false) }
+  }
+  if (!ann && affichage === 'classique') html += `<tr><td colspan="8" style="border-top:2px solid var(--ko);color:var(--ko);font-weight:700">Disponible de l'exercice : ${fmt(disponible())} K€ · atterrissage projeté ${fmt(atterrissage().total)} K€</td></tr>`
+  const tb = document.getElementById('lignes')
+  tb.innerHTML = html
+  tb.querySelectorAll('[data-choix]').forEach((x) => x.onchange = () => { changer(x.dataset.choix, ann ? 'projetee' : 'retenue', x.checked); rendre() })
+  tb.querySelectorAll('[data-build]').forEach((x) => x.onchange = () => { changer(x.dataset.build, 'build', x.value); rendre() })
+  brancherChamps(tb, rendre)
+  tb.querySelectorAll('[data-fiche]').forEach((x) => x.onclick = () => ouvrirFiche(x.dataset.fiche))
+}
+function ligne(i, cumul, auDela, ann, dis, c, engagee) {
+  const choix = ann && i.retenue ? `<span class="pill ok" title="Retenue dans ${campagne(i.dans)?.court ?? '—'}">retenue ${campagne(i.dans)?.court ?? ''}</span>`
+    : engagee ? `<span class="pill" title="Retenue dans ${campagne(i.dans)?.nom ?? '—'} ; se modifie depuis cette campagne ou la fiche">${campagne(i.dans)?.court ?? ''}</span>`
+    : `<input type="checkbox" aria-label="${ann ? 'Projeter' : 'Retenir'} ${i.id}" data-choix="${i.id}"${(ann ? i.projetee : i.retenue) ? ' checked' : ''}${dis}>`
+  const dedans = ann ? i.retenue || i.projetee : i.retenue
+  const part = ann || !i.retenue && cumul === null ? '' : `<br><small class="m">dont ${c.court} ${fmt(buildPeriode(i, c))}</small>`
+  return `<tr class="${!dedans ? 'ecartee' : auDela && !ann ? 'au-dela' : ''}">
+   <td>${choix}</td>
+   <td><button class="id" data-fiche="${i.id}">${i.id}</button></td><td><span class="titre">${i.titre}</span></td>
+   <td><span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span></td><td>${champPrio(i, dis)}</td><td>${champDemarrage(i, dis)}</td>
+   <td class="n"><input class="champ" type="number" step="10" min="0" aria-label="Build 2027 de ${i.id}" data-build="${i.id}" value="${i.build}"${dis}>${part}</td>
+   <td class="n">${cumul === null ? '—' : fmt(cumul)}</td></tr>`
+}
+
+/* --- Coût × valeur (UX-E08-F04) : dans l'application, valeur, médiane, quadrants et effectifs viennent du serveur --- */
+const forme = (f, x, y, coul, plein) => {
+  const remp = plein ? `var(${coul})` : 'var(--surface)', trait = `stroke="var(${coul})" stroke-width="${plein ? 0 : 2.5}"`
+  if (f === 'rond') return `<circle cx="${x}" cy="${y}" r="7" fill="${remp}" ${trait}/>`
+  if (f === 'carre') return `<rect x="${x - 6.5}" y="${y - 6.5}" width="13" height="13" rx="2" fill="${remp}" ${trait}/>`
+  return `<path d="M${x} ${y - 8}L${x + 8} ${y + 6}L${x - 8} ${y + 6}Z" fill="${remp}" ${trait} stroke-linejoin="round"/>`
+}
+const medianeBasse = (couts) => { const c = [...couts].sort((a, b) => a - b); return c.length ? c[Math.floor((c.length - 1) / 2)] : null }
+const quadrant = (v, cout, med) => (v >= 3 ? (cout <= med ? 'Quick wins' : 'Projets majeurs') : (cout <= med ? 'Petits gains' : 'À questionner'))
+
+function rendreCoutValeur(c, ann) {
+  if (filtre !== 'tous' && !c.ptfs.includes(filtre)) filtre = 'tous'
+  const f = document.getElementById('cv-filtre')
+  f.innerHTML = ['tous', ...c.ptfs].map((k) => `<button data-f="${k}" aria-pressed="${k === filtre}">${k === 'tous' ? 'Tous' : nomPtf(k)}</button>`).join('')
+  f.querySelectorAll('button').forEach((b) => b.onclick = () => { filtre = b.dataset.f; rendre() })
+  document.getElementById('cv-aide').textContent = `${c.nom} · ${portee(c)} · valeur = moyenne des notes saisies, sur 5 · coût total en K€`
+  const vis = initiativesDe(c).filter((i) => filtre === 'tous' || i.ptf === filtre)
+  const dedans = (i) => (ann ? i.retenue || i.projetee : i.retenue)
+  const pl = vis.filter((i) => valeurDe(i.id) != null), np = vis.filter((i) => valeurDe(i.id) == null)
+  const med = medianeBasse(pl.map((i) => i.cout))
+  document.getElementById('cv-legende').innerHTML = c.ptfs.map((p) => `<span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${forme(FORMES[p], 9, 10, COUL[p], true)}</svg>${nomPtf(p)}</span>`).join('')
+    + `<span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${forme('rond', 9, 9, '--texte2', true)}</svg>plein : ${ann ? 'retenue ou projetée' : 'retenue'}</span><span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${forme('rond', 9, 9, '--texte2', false)}</svg>creux : ${ann ? 'ni retenue ni projetée' : 'non retenue'}</span>`
+  const W = 760, H = 400, g = 58, d = 22, h = 20, b = 46, xmax = Math.max(1000, Math.ceil(Math.max(0, ...pl.map((i) => i.cout)) * 1.12 / 500) * 500)
+  const X = (v) => g + (v / xmax) * (W - g - d), Y = (v) => H - b - ((v - 1) / 4) * (H - b - h)
+  let s = '<title id="cv-titre">Initiatives de la campagne placées par coût total (abscisse) et valeur sur 5 (ordonnée)</title>'
+  for (let v = 1; v <= 5; v++) s += `<line x1="${g}" x2="${W - d}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bordure)"/><text x="${g - 10}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--texte2)">${v}</text>`
+  const pas = xmax > 3000 ? 1000 : 500
+  for (let v = 0; v <= xmax; v += pas) s += `<text x="${X(v)}" y="${H - b + 18}" text-anchor="middle" font-size="12" fill="var(--texte2)">${v.toLocaleString('fr-FR')}</text>`
+  s += `<line x1="${g}" x2="${W - d}" y1="${H - b}" y2="${H - b}" stroke="var(--texte2)" stroke-opacity=".5"/>`
+  s += `<text x="${(g + W - d) / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--texte2)">Coût total (K€)</text><text transform="translate(15 ${(h + H - b) / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--texte2)">Valeur (sur 5)</text>`
+  const comptes = { 'Quick wins': 0, 'Projets majeurs': 0, 'Petits gains': 0, 'À questionner': 0 }
+  if (med != null) {
+    const xm = X(med), ym = Y(3)
+    pl.forEach((i) => comptes[quadrant(valeurDe(i.id), i.cout, med)]++)
+    s += `<rect x="${g}" y="${h}" width="${xm - g}" height="${ym - h}" fill="var(--ok-f)" opacity=".6"/>`
+    s += `<line x1="${xm}" x2="${xm}" y1="${h}" y2="${H - b}" stroke="var(--texte2)" stroke-dasharray="4 4" stroke-opacity=".7"/><line x1="${g}" x2="${W - d}" y1="${ym}" y2="${ym}" stroke="var(--texte2)" stroke-dasharray="4 4" stroke-opacity=".7"/>`
+    const Q = [[g + 8, h + 16, 'start', 'Quick wins'], [W - d - 8, h + 16, 'end', 'Projets majeurs'], [g + 8, H - b - 8, 'start', 'Petits gains'], [W - d - 8, H - b - 8, 'end', 'À questionner']]
+    for (const [x, y, a, t] of Q) s += `<text x="${x}" y="${y}" text-anchor="${a}" font-size="12.5" font-weight="700" fill="var(--texte2)">${t} (${comptes[t]})</text>`
+    s += `<text x="${xm + 5}" y="${H - b - 26}" font-size="11" fill="var(--texte2)">coût médian ${fmt(med)} K€</text><text x="${W - d - 8}" y="${ym - 6}" text-anchor="end" font-size="11" fill="var(--texte2)">valeur 3</text>`
+  }
+  for (const i of pl) {
+    const v = valeurDe(i.id), x = X(i.cout), y = Y(v), plein = dedans(i)
+    s += `<g class="pt" tabindex="0" role="button" data-id="${i.id}" aria-label="${i.id} ${i.titre}, ${nomPtf(i.ptf)}, ${fmt(i.cout)} K€, valeur ${decimal(v)} sur 5, ${quadrant(v, i.cout, med)}, ${plein ? 'retenue' : 'non retenue'}"><circle class="halo" cx="${x}" cy="${y}" r="15" fill="transparent"/>${forme(FORMES[i.ptf], x, y, COUL[i.ptf], plein)}<text x="${x + 11}" y="${y - 9}" font-size="11.5" fill="var(--texte)">${i.id.slice(4)}</text></g>`
+  }
+  const svg = document.getElementById('cv-nuage')
+  svg.innerHTML = s
+  const bulle = document.getElementById('bulle')
+  svg.querySelectorAll('.pt').forEach((el) => {
+    const i = initiative(el.dataset.id), v = valeurDe(i.id), n = NOTES[i.id]
+    const montrer = () => {
+      const r = el.getBoundingClientRect()
+      bulle.innerHTML = `<b>${i.id} · ${i.titre}</b><br>${quadrant(v, i.cout, med)} · ${dedans(i) ? (ann && !i.retenue ? 'projetée' : 'retenue') : 'non retenue'}<br>${nomPtf(i.ptf)} · ${fmt(i.cout)} K€<br>Valeur ${decimal(v)} / 5<br><span class="m">${n.map((x, k) => `${AXES[k]} ${x ?? '—'}`).join(' · ')}</span>`
+      bulle.style.display = 'block'
+      bulle.style.left = Math.max(8, Math.min(innerWidth - bulle.offsetWidth - 8, r.right + 8)) + 'px'
+      bulle.style.top = Math.max(8, r.top - 8) + 'px'
+    }
+    const cacher = () => { bulle.style.display = 'none' }
+    el.addEventListener('mouseenter', montrer); el.addEventListener('focus', montrer)
+    el.addEventListener('mouseleave', cacher); el.addEventListener('blur', cacher)
+    el.addEventListener('click', () => { cacher(); ouvrirFiche(i.id) })
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cacher(); ouvrirFiche(i.id) } })
+  })
+  const npEl = document.getElementById('cv-nonplacees')
+  npEl.innerHTML = np.length ? `Non placée${np.length > 1 ? 's' : ''} (aucune note de valeur) : ${np.map((i) => `<button class="id" data-fiche="${i.id}">${i.id}</button> ${i.titre}`).join(', ')}.` : 'Toutes les initiatives affichées ont au moins une note de valeur.'
+  npEl.querySelectorAll('[data-fiche]').forEach((x) => x.onclick = () => ouvrirFiche(x.dataset.fiche))
+  document.getElementById('cv-tableau').innerHTML = vis.map((i) => { const v = valeurDe(i.id); return `<tr><td><button class="id" data-fiche="${i.id}">${i.id}</button> ${i.titre}</td><td><span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span></td><td class="n">${fmt(i.cout)}</td><td class="n">${v == null ? '—' : decimal(v)}</td><td>${v == null ? 'non placée' : quadrant(v, i.cout, med)}</td><td class="n">${NOTES[i.id].map((x) => x ?? '—').join(' · ')}</td><td>${dedans(i) ? 'oui' : 'non'}</td></tr>` }).join('')
+  document.querySelectorAll('#cv-tableau [data-fiche]').forEach((x) => x.onclick = () => ouvrirFiche(x.dataset.fiche))
+}
+
+/* --- Page : en-tête, étapes, sélecteur et bandeau de la maquette figée --- */
+function rendre() {
+  const c = campagneCourante(), ann = c.nature === 'annuelle', dis = etat.edition ? '' : ' disabled'
+  page.classList.toggle('mode-lecture', !etat.edition)
+  document.getElementById('lecture').setAttribute('aria-pressed', String(!etat.edition))
+  document.getElementById('edition').setAttribute('aria-pressed', String(etat.edition))
+  document.getElementById('fil-c').textContent = `${c.nom} · ${periode(c)}`
+  document.getElementById('titre').innerHTML = `${ann ? 'Projection' : 'Arbitrage'} : ${c.nom} <span class="pill bleu">${LIBELLE_ETAT[etatCampagne(c)]}</span>`
+  etapesCampagne(document.getElementById('etapes'), 'grille.html')
+  document.querySelectorAll('#etapes a').forEach((a) => a.setAttribute('href', a.getAttribute('href') === 'grille.html' ? 'arbitrer.html' : '../campagne-budgetaire/parcours/' + a.getAttribute('href')))
+  selecteurCampagne(document.getElementById('choix-campagne'), rendre)
+  bandeauCampagne(document.getElementById('bandeau'))
+  const sb = sansBudget(c.ptfs)
+  document.getElementById('sans-budget').innerHTML = sb.length ? `<div class="alerte"><span>⚠ <b>${sb.length} initiative${sb.length > 1 ? 's' : ''} sans budget</b> dans ${portee(c)} : elles n'entrent dans aucune campagne tant qu'elles ne sont pas chiffrées (RV5). ${sb.map((i) => `<a href="../campagne-budgetaire/parcours/initiative.html?id=${i.id}" target="_blank" rel="noopener">${i.id} ${i.titre} · chiffrer ↗</a>`).join(' · ')}</span></div>` : ''
+  const cv = presentation === 'cout_valeur'
+  document.getElementById('p-grille').setAttribute('aria-pressed', String(!cv))
+  document.getElementById('p-cv').setAttribute('aria-pressed', String(cv))
+  document.getElementById('vue-grille').classList.toggle('cache', cv)
+  document.getElementById('vue-cv').classList.toggle('cache', !cv)
+  document.getElementById('vue-aide').textContent = cv ? 'même campagne, même fiche ; cliquer un point ouvre la fiche' : 'la grille de la campagne, inchangée'
+  if (cv) rendreCoutValeur(c, ann)
+  else rendreGrille(c, ann, dis)
+  if (fiche) rendreFiche()
+}
+const presenter = (p) => {
+  presentation = p
+  const u = new URL(location.href)
+  if (p === 'cout_valeur') u.searchParams.set('presentation', 'cout_valeur'); else u.searchParams.delete('presentation')
+  history.replaceState(null, '', u)
+  rendre()
+}
+document.getElementById('p-grille').onclick = () => presenter('grille')
+document.getElementById('p-cv').onclick = () => presenter('cout_valeur')
+document.getElementById('lecture').onclick = () => { etat.edition = false; sauver(); rendre() }
+document.getElementById('edition').onclick = () => { etat.edition = true; sauver(); rendre() }
+const bascule = (v) => { affichage = v; document.getElementById('aff-classique').setAttribute('aria-pressed', String(v === 'classique')); document.getElementById('aff-ptf').setAttribute('aria-pressed', String(v !== 'classique')); rendre() }
+document.getElementById('aff-classique').onclick = () => bascule('classique')
+document.getElementById('aff-ptf').onclick = () => bascule('portefeuille')
+if (q.get('campagne') && campagne(q.get('campagne'))) { etat.campagne = q.get('campagne'); sauver() }
+rendre()
+if (q.get('fiche')) setTimeout(() => { ouvrirFiche(q.get('fiche')); if (q.get('onglet')) { onglet = q.get('onglet'); rendreFiche() } })
+</script>
+</body></html>

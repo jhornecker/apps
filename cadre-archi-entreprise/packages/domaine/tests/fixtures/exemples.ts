@@ -145,7 +145,7 @@ export const ADR = {
   liens: [
     { type: 'decide_pour', cible: 'INI-009', bloquant: true, requisAvant: 'REV-2026-12' },
     { type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: 20, issue: null },
-    { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' },
+    { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' },
     { type: 'accepte', cible: 'NC-014', dateRevue: '2027-06-01' },
   ],
   corps: '## Contexte\n\n## Options\n\n## Décision\n\n## Conséquences\n',
@@ -187,19 +187,59 @@ export const NC = {
   ],
 }
 
-export const SCENARIO = {
+export const EXERCICE = {
   ...communs,
-  id: 'SCN-DIG-B',
-  type: 'scenario',
-  titre: 'Scénario B, portail décalé',
-  statut: 'brouillon',
-  portefeuille: 'digital',
-  placements: [
-    { lot: 'INI-009-L1', debut: '2027-T3', duree: 2 },
-    { lot: 'INI-009-L2', debut: '2028-T1', duree: 1 },
-    { lot: 'INI-012', debut: '2027-T1', duree: 4 },
+  id: 'EXE-2027',
+  type: 'exercice',
+  titre: 'Budget 2027',
+  statut: 'ouvert',
+  annee: 2027,
+  enveloppe: 7_200_000,
+  fraisStructure: 1_500_000,
+  runExistant: 2_600_000,
+}
+
+/** Technologie fictive (UX-E10-F04) : Node.js, une version synchronisée, une corrigée à la main. */
+export const TECHNOLOGIE = {
+  ...communs,
+  id: 'TEC-001',
+  type: 'technologie',
+  titre: 'Node.js',
+  statut: 'active',
+  categorie: 'socle_execution',
+  produitEndoflife: 'nodejs',
+  versions: [
+    { cycle: '22', sortie: '2024-04-24', finSupportActif: '2025-10-21', finSecurite: '2027-04-30', lts: true, source: 'endoflife', position: 'strategic' },
+    { cycle: '20', finSecurite: '2026-04-30', source: 'manuelle', motif: 'contrat de support étendu', valeurSource: { finSecurite: '2026-04-30' } },
   ],
-  eluPar: null,
+}
+
+/** Évaluation d'architecture fictive (UX-E10-F07) : APP-002, graphe validé, deux verdicts. */
+export const EVALUATION = {
+  ...communs,
+  id: 'EVA-001',
+  type: 'evaluation',
+  titre: 'Portail distributeurs · 2026-12-06',
+  statut: 'brouillon',
+  graphe: {
+    elements: [
+      { cle: 'distributeur', type: 'acteur', nom: 'Distributeur', preuve: { source: 'architecture.pptx', repere: 'diapositive 2' }, confiance: 'haute' },
+      { cle: 'api', type: 'conteneur', nom: 'API commandes' },
+      { cle: 'erp', type: 'systeme_externe', nom: 'ERP', application: 'APP-001' },
+    ],
+    echanges: [
+      { cle: 'e1', de: 'distributeur', vers: 'api', mode: 'utilisation', libelle: 'Passe ses commandes' },
+      { cle: 'e2', de: 'api', vers: 'erp', mode: 'api_synchrone', libelle: 'Lire les tarifs' },
+    ],
+    contradictions: [{ cle: 'c1', sujet: 'Création de la commande', porteSur: 'e2', versions: [{ source: 'architecture.pptx' }, { source: 'transcription' }], issue: 'retenue', retenue: 1 }],
+  },
+  grapheValideLe: '2026-12-06',
+  grapheValidePar: 'a.durand',
+  verdicts: [
+    { regle: 'REG-INT-01', statut: 'ecart', gravite: 'moyenne', appui: 'e2', par: 'a.durand', le: '2026-12-06' },
+    { regle: 'REG-SEC-01', statut: 'conforme', par: 'a.durand', le: '2026-12-06' },
+  ],
+  liens: [{ type: 'porte_sur', cible: 'APP-002' }],
 }
 
 export const EXEMPLES = {
@@ -212,5 +252,7 @@ export const EXEMPLES = {
   decision: ADR,
   instance: REVUE,
   nc: NC,
-  scenario: SCENARIO,
+  exercice: EXERCICE,
+  technologie: TECHNOLOGIE,
+  evaluation: EVALUATION,
 } as const

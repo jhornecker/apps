@@ -28,7 +28,9 @@ const NOEUDS: Record<TypeObjet, Noeud> = {
   application: { x: 1180, y: 70, couleur: '#2f7d6d', famille: 'Référentiel', id: 'APP-nnn' },
   regle: { x: 1180, y: 430, couleur: '#7c4dce', famille: 'Référentiel', id: 'REG-FAM-nn' },
   nc: { x: 1180, y: 840, couleur: '#c93c3c', famille: 'Démarche', id: 'NC-nnn' },
-  scenario: { x: 640, y: 1090, couleur: '#2f5bea', famille: 'Démarche', id: 'SCN-nnn' },
+  exercice: { x: 1180, y: 1090, couleur: '#b9770e', famille: 'Budget', id: 'EXE-aaaa' },
+  technologie: { x: 1720, y: 70, couleur: '#2f7d6d', famille: 'Référentiel', id: 'TEC-nnn' },
+  evaluation: { x: 1720, y: 400, couleur: '#6b4fbb', famille: 'Démarche', id: 'EVA-nnn' },
 }
 const echapper = (s: string): string => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const hauteurDe = (t: TypeObjet): number => 120 + Math.ceil(Object.keys(TRANSITIONS[t]).length / 3) * 24
@@ -118,7 +120,7 @@ for (const [t, n] of Object.entries(NOEUDS) as [TypeObjet, Noeud][]) {
 </g>`)
 }
 
-const LARGEUR = 1550
+const LARGEUR = 2090
 const HAUTEUR = 1330
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${LARGEUR}" height="${HAUTEUR}" viewBox="0 0 ${LARGEUR} ${HAUTEUR}" font-family="Inter, system-ui, 'Segoe UI', sans-serif">
 <defs><marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5b6475"/></marker></defs>

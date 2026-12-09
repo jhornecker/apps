@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { FILTRES_VIDES, type Filtres, type Mode } from '~/utils/adherences'
+import { FILTRES_VIDES, nomPortefeuille, type Filtres, type Mode } from '~/utils/adherences'
 import { PRIORITES } from '~/utils/priorisation'
 
 /**
- * Filtres de la matrice. Portefeuilles, origines et statuts sont envoyés au serveur (la matrice reste carrée) ; le seuil de score, la
- * période et « non qualifiées seulement » ne changent que l'affichage. Les priorités (L4-E05) sont envoyées au serveur : cocher P1 seul réduit la matrice aux P1.
+ * Filtres de la matrice. Portefeuilles, origines et statuts sont envoyés au serveur (la matrice reste carrée) ; le seuil de score et la
+ * période ne changent que l'affichage. Les priorités (L4-E05) sont envoyées au serveur : cocher P1 seul réduit la matrice aux P1.
  */
 const props = defineProps<{
   portefeuilles: readonly string[]
@@ -73,7 +73,7 @@ const reinitialiser = (): void => {
         type="checkbox"
         :checked="portefeuilles.includes(p)"
         @change="emit('update:portefeuilles', basculer(portefeuilles, p))"
-      > {{ p }}</label>
+      > {{ nomPortefeuille(p) }}</label>
     </fieldset>
     <fieldset v-if="choixOrigines.length > 0">
       <legend>{{ t('adherences.filtre_origines') }}</legend>
@@ -95,7 +95,7 @@ const reinitialiser = (): void => {
         type="checkbox"
         :checked="priorites.includes(p)"
         @change="emit('update:priorites', basculer(priorites, p))"
-      > {{ t(`priorisation.court.${p}`) }}</label>
+      > {{ t(`adherences.priorite.${p}`) }}</label>
     </fieldset>
     <fieldset>
       <legend>{{ t('adherences.filtre_statuts') }}</legend>
@@ -132,11 +132,6 @@ const reinitialiser = (): void => {
           :value="filtres.seuil"
           @input="changer({ seuil: Math.max(seuil, Number(($event.target as HTMLInputElement).value) || 0) })"
         ></label>
-      <label><input
-        type="checkbox"
-        :checked="filtres.nonQualifieesSeulement"
-        @change="changer({ nonQualifieesSeulement: ($event.target as HTMLInputElement).checked })"
-      > {{ t('adherences.filtre_non_qualifiees') }}</label>
       <button
         type="button"
         class="lien"
@@ -149,11 +144,16 @@ const reinitialiser = (): void => {
 </template>
 
 <style scoped>
-.filtres { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: flex-start; }
-fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; align-items: center; }
-legend { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-secondaire); padding: 0; margin-bottom: 0.2rem; }
-label { display: inline-flex; gap: 0.35rem; align-items: center; font-size: 0.875rem; }
-input[type='text'], input[type='number'] { width: 6.5rem; padding: 0.25rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-input[type='number'] { width: 4rem; }
-.lien { background: none; border: 0; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; padding: 0; }
+/* Une colonne par catégorie, légendes au-dessus, cases en pile : on survole les filtres d'un coup d'œil. */
+.filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.4rem 2.25rem; align-items: start; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.45rem; align-content: start; min-width: 0; }
+legend { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); padding: 0; margin-bottom: 0.55rem; }
+label { display: inline-flex; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
+.mode { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.mode legend { width: 100%; }
+fieldset.ligne { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.5rem; padding-top: 1rem; border-top: 1px solid var(--bordure); }
+fieldset.ligne label { display: grid; gap: 0.3rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); }
+input[type='text'], input[type='number'] { width: 7rem; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.9rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+input[type='number'] { width: 5rem; }
+.lien { margin-left: auto; }
 </style>

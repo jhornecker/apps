@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { GABARITS, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit } from '@cadre/application'
+import { feuillesDuGabarit, type Cellule, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type MiseEnForme, type NomGabarit, type OptionsGabarit } from '@cadre/application'
 import { fr } from './langues/fr.ts'
 import type { LangueGabarit } from './langues/types.ts'
 import { echapper, lettres } from './xml.ts'
@@ -13,6 +13,10 @@ const S_LIBELLE = 2
 const S_TEXTE = 3
 const S_DONNEES = 4
 const S_TITRE = 5
+/** Le seul style de surlignage (fichier d'arbitrage) : fond jaune, texte. */
+const S_SURLIGNE = 6
+const S_DONNEES_PREFIXE = 7
+const S_SURLIGNE_PREFIXE = 8
 
 const cellule = (col: number, ligne: number, texte: string, style = 0): string =>
   `<c r="${lettres(col)}${String(ligne)}" t="inlineStr" s="${String(style)}"><is><t xml:space="preserve">${echapper(texte)}</t></is></c>`
@@ -21,7 +25,7 @@ const lignesXml = (lignes: ReadonlyArray<ReadonlyArray<readonly [string, number]
   lignes.map((cells, i) => `<row r="${String(i + 1)}">${cells.map(([t, s], j) => (t === '' ? '' : cellule(j, i + 1, t, s))).join('')}</row>`).join('')
 
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet ${NS}><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF666666"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE6F3"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`
+<styleSheet ${NS}><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF666666"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE6F3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE699"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" quotePrefix="1"/><xf numFmtId="49" fontId="0" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1" quotePrefix="1"/></cellXfs></styleSheet>`
 
 const libelleDe = (l: LangueGabarit, f: FeuilleGabarit, c: Colonne): readonly [string, string] => l.colonnes[`${f.nom}.${c.cle}`] ?? [c.cle, '']
 const codesDe = (l: LangueGabarit, c: Colonne): string =>
@@ -30,20 +34,36 @@ const codesDe = (l: LangueGabarit, c: Colonne): string =>
     return `${v} : ${libelle}`
   }).join(' ; ')
 
-const feuilleDonnees = (l: LangueGabarit, f: FeuilleGabarit): string => {
+/** Cellule de données (ligne 3 et suivantes) : nombre en valeur, texte en chaîne en ligne ; jamais de formule. */
+const celluleDonnee = (col: number, ligne: number, v: Cellule): string => {
+  if (v === null || v === '') return ''
+  if (typeof v === 'number') return `<c r="${lettres(col)}${String(ligne)}"><v>${String(v)}</v></c>`
+  const t = String(v)
+  return cellule(col, ligne, t, injectable(t) ? S_DONNEES_PREFIXE : S_DONNEES)
+}
+
+/** `presentes` : feuilles du classeur ; une liste tirée d'une autre feuille (`listeDepuis`, UX-E11) n'est posée que si elle y figure. */
+const feuilleDonnees = (l: LangueGabarit, f: FeuilleGabarit, donnees: ReadonlyArray<readonly Cellule[]> = [], presentes: ReadonlySet<string> = new Set()): string => {
   const cles = f.colonnes.map((c) => [c.cle, S_ENTETE] as const)
   const libelles = f.colonnes.map((c) => [`${libelleDe(l, f, c)[0]}${c.obligatoire ? ' *' : ''}`, S_LIBELLE] as const)
   const cols = f.colonnes
     .map((c, i) => `<col min="${String(i + 1)}" max="${String(i + 1)}" width="${c.genre === 'texte' && c.cle === 'corps' ? 40 : 22}" style="${String(S_DONNEES)}" customWidth="1"/>`)
     .join('')
   const validations = f.colonnes.flatMap((c, i) => {
+    const plage = `${lettres(i)}3:${lettres(i)}${String(LIGNES_VALIDEES)}`
+    if (c.listeDepuis !== undefined && presentes.has(c.listeDepuis)) {
+      const source = `'${c.listeDepuis}'!$A$3:$A$${String(LIGNES_VALIDEES)}`
+      return [`<dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="${plage}"><formula1>${echapper(source)}</formula1></dataValidation>`]
+    }
     const liste = c.genre === 'code' ? (c.valeurs ?? []).join(',') : ''
     return liste !== '' && liste.length <= 250
       ? [`<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${lettres(i)}3:${lettres(i)}${String(LIGNES_VALIDEES)}"><formula1>"${echapper(liste)}"</formula1></dataValidation>`]
       : []
   })
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${lignesXml([cles, libelles])}</sheetData>${
+<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${lignesXml([cles, libelles])}${donnees
+    .map((cells, i) => `<row r="${String(i + 3)}">${cells.map((v, j) => celluleDonnee(j, i + 3, v)).join('')}</row>`)
+    .join('')}</sheetData>${
     validations.length === 0 ? '' : `<dataValidations count="${String(validations.length)}">${validations.join('')}</dataValidations>`
   }</worksheet>`
 }
@@ -94,38 +114,77 @@ const empaqueter = (feuilles: ReadonlyArray<{ nom: string; xml: string }>): Uint
 
 /** Écrit les gabarits xlsx : une feuille d'aide puis les feuilles de données (clés en ligne 1, libellés en ligne 2). */
 export class FabriqueGabaritsXlsx implements FabriqueGabarits {
-  produire(nom: NomGabarit, langue: Langue): Uint8Array {
+  produire(nom: NomGabarit, langue: Langue, options: OptionsGabarit = {}): Uint8Array {
     const l = LANGUES[langue]
-    const feuilles = GABARITS[nom] as readonly FeuilleGabarit[]
-    return empaqueter([{ nom: l.aide.feuille, xml: feuilleAide(l, feuilles) }, ...feuilles.map((f) => ({ nom: f.nom, xml: feuilleDonnees(l, f) }))])
+    const feuilles = feuillesDuGabarit(nom, options)
+    const aide = { ...l, aide: { ...l.aide, ...(l.gabarits[nom] ?? {}) } }
+    const presentes = new Set(feuilles.map((f) => f.nom))
+    return empaqueter([{ nom: l.aide.feuille, xml: feuilleAide(aide, feuilles) }, ...feuilles.map((f) => ({ nom: f.nom, xml: feuilleDonnees(l, f, [], presentes) }))])
+  }
+
+  /** Classeur rempli (UX-E10-F14) : feuille d'aide propre à l'export, puis la feuille de données (clés, libellés, valeurs dès la ligne 3). */
+  remplir(feuille: FeuilleGabarit, lignes: ReadonlyArray<readonly Cellule[]>, langue: Langue): Uint8Array {
+    const l = LANGUES[langue]
+    const aide = { ...l, aide: { ...l.aide, ...(l.remplis[feuille.nom] ?? {}) } }
+    return empaqueter([{ nom: l.aide.feuille, xml: feuilleAide(aide, [feuille]) }, { nom: feuille.nom, xml: feuilleDonnees(l, feuille, lignes) }])
   }
 }
 
-/** Écrit un classeur quelconque (cellules texte, nombre ou booléen) : sert aux tests et aux exports futurs. */
-export const classeurVersXlsx = (classeur: Classeur): Uint8Array =>
-  empaqueter(
-    classeur.feuilles.map((f) => ({
-      nom: f.nom,
-      xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}><sheetData>${f.lignes
-        .map(
-          (cells, i) =>
-            `<row r="${String(i + 1)}">${cells
-              .map((v, j) => {
-                if (v === null) return ''
-                const ref = `${lettres(j)}${String(i + 1)}`
-                if (typeof v === 'number') return `<c r="${ref}"><v>${String(v)}</v></c>`
-                if (typeof v === 'boolean') return `<c r="${ref}" t="b"><v>${v ? '1' : '0'}</v></c>`
-                return cellule(j, i + 1, v)
-              })
-              .join('')}</row>`,
-        )
-        .join('')}</sheetData></worksheet>`,
-    })),
-  )
+/**
+ * Protège contre l'injection de formule : une cellule **texte** qui commence par `=`, `+`, `-` ou `@` (ou par une tabulation ou un retour chariot, que certains tableurs
+ * ignorent avant d'interpréter) reçoit le style `quotePrefix` : Excel la traite comme du texte, **sans que le texte change** (aucune apostrophe n'est écrite dans la cellule).
+ */
+export const injectable = (texte: string): boolean => /^[=+\-@\t\r]/.test(texte)
 
-/** Écrivain de classeurs xlsx (exports de lecture) : valeurs seulement, jamais de formule ni de macro. */
+const PLAGE = /^[A-Z]{1,3}[1-9]\d{0,5}(:[A-Z]{1,3}[1-9]\d{0,5})?$/
+const SOURCE_LISTE = /^('[^'\r\n]{1,31}'|[A-Za-z0-9_]{1,31})!\$[A-Z]{1,3}\$[1-9]\d{0,5}:\$[A-Z]{1,3}\$[1-9]\d{0,5}$/
+
+const validerMise = (mise: MiseEnForme): void => {
+  for (const l of mise.listes) if (!PLAGE.test(l.plage) || !SOURCE_LISTE.test(l.source)) throw new Error('mise_en_forme_invalide')
+  for (const h of mise.surlignees) if (h.ligne < 1 || h.colonne < 1 || h.ligne > 5100 || h.colonne > 100) throw new Error('mise_en_forme_invalide')
+}
+
+const feuilleClasseur = (f: Classeur['feuilles'][number], mise: MiseEnForme | undefined): string => {
+  const surlignees = new Set((mise?.surlignees ?? []).filter((h) => h.feuille === f.nom).map((h) => `${String(h.ligne)}:${String(h.colonne)}`))
+  const largeurs = (mise?.largeurs ?? []).filter((w) => w.feuille === f.nom && w.colonne >= 1 && w.largeur > 0)
+  const listes = (mise?.listes ?? []).filter((l) => l.feuille === f.nom)
+  const style = (ligne: number, col: number): number | undefined => (surlignees.has(`${String(ligne)}:${String(col + 1)}`) ? S_SURLIGNE : undefined)
+  const lignes = f.lignes.map((cells, i) => {
+    const n = i + 1
+    // Une cellule surlignée vide reste écrite (vide, avec son style) : l'utilisateur la voit et la remplit.
+    const longueur = Math.max(cells.length, ...[...surlignees].filter((k) => k.startsWith(`${String(n)}:`)).map((k) => Number(k.split(':')[1])))
+    const xml = Array.from({ length: longueur }, (_, j) => {
+      const v = cells[j] ?? null
+      const ref = `${lettres(j)}${String(n)}`
+      const st = style(n, j)
+      if (v === null || v === '') return st === undefined ? '' : `<c r="${ref}" s="${String(st)}"/>`
+      if (typeof v === 'number') return `<c r="${ref}"${st === undefined ? '' : ` s="${String(st)}"`}><v>${String(v)}</v></c>`
+      if (typeof v === 'boolean') return `<c r="${ref}" t="b"${st === undefined ? '' : ` s="${String(st)}"`}><v>${v ? '1' : '0'}</v></c>`
+      // Texte : format texte (`@`) pour qu'Excel ne transforme ni « P1 » ni « 2027-T3 », et préfixe contre l'injection de formule.
+      const prefixe = injectable(v)
+      return cellule(j, n, v, st === undefined ? (prefixe ? S_DONNEES_PREFIXE : S_DONNEES) : (prefixe ? S_SURLIGNE_PREFIXE : st))
+    }).join('')
+    return `<row r="${String(n)}">${xml}</row>`
+  })
+  const cols = largeurs.length === 0 ? '' : `<cols>${[...largeurs].sort((a, b) => a.colonne - b.colonne).map((w) => `<col min="${String(w.colonne)}" max="${String(w.colonne)}" width="${String(Math.min(w.largeur, 255))}" customWidth="1"/>`).join('')}</cols>`
+  const validations = listes.map((l) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${l.plage}"><formula1>${echapper(l.source)}</formula1></dataValidation>`)
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}>${cols}<sheetData>${lignes.join('')}</sheetData>${
+    validations.length === 0 ? '' : `<dataValidations count="${String(validations.length)}">${validations.join('')}</dataValidations>`
+  }</worksheet>`
+}
+
+/** Écrit un classeur quelconque (cellules texte, nombre ou booléen) : sert aux tests et aux exports futurs. Jamais de formule de cellule. */
+export const classeurVersXlsx = (classeur: Classeur, mise?: MiseEnForme): Uint8Array => {
+  if (mise !== undefined) validerMise(mise)
+  return empaqueter(classeur.feuilles.map((f) => ({ nom: f.nom, xml: feuilleClasseur(f, mise) })))
+}
+
+/**
+ * Écrivain de classeurs xlsx (exports de lecture, fichier d'arbitrage) : valeurs seulement, jamais de formule de cellule ni de macro. Le texte commençant par `=`, `+`,
+ * `-` ou `@` est préfixé. `mise` (UX-E13-L5) : cellules surlignées (un seul style), listes de validation par plage (la seule formule du fichier), largeurs.
+ */
 export class EcrivainXlsx implements EcrivainClasseur {
-  ecrire(classeur: Classeur): Uint8Array {
-    return classeurVersXlsx(classeur)
+  ecrire(classeur: Classeur, mise?: MiseEnForme): Uint8Array {
+    return classeurVersXlsx(classeur, mise)
   }
 }

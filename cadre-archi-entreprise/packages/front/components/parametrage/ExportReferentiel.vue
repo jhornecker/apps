@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Export complet du référentiel (L4-E06-F01, RG-TRV-02) : un clic produit une archive zip relisible sans l'outil. Le serveur la monte,
@@ -72,13 +73,9 @@ const exporter = async (): Promise<void> => {
       {{ t('export.fait', { nom: dernier.nom, objets: n(dernier.totalObjets), fichiers: n(dernier.fichiers), taille: n(Math.max(1, Math.round(dernier.taille / 1024))) }) }}
       <span v-if="dernier.ignores > 0">{{ t('export.ignores', { n: dernier.ignores }) }}</span>
     </p>
-    <p
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
   </Carte>
 </template>
 
@@ -88,7 +85,4 @@ const exporter = async (): Promise<void> => {
 .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 .resultat { margin: 0.75rem 0 0; }
 .erreur { margin: 0.75rem 0 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
-.bouton { font: inherit; font-size: 0.9375rem; font-weight: 500; padding: 0.45rem 0.75rem; cursor: pointer; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.bouton:disabled { opacity: 0.55; cursor: default; }
-.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
 </style>

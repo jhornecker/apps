@@ -1,6 +1,6 @@
 import { err, ok, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import { champsSansCapaciteInactive } from '../extensions.ts'
+import { champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -17,7 +17,9 @@ export const COLONNES_LISTE = {
   enjeu: ['origine', 'porteur', 'indicateur', 'horizon'],
   application: ['domaine', 'time', 'criticite'],
   instance: ['typeInstance', 'organe', 'portefeuille', 'date'],
-  scenario: ['portefeuille'],
+  exercice: ['annee', 'debutMois'],
+  technologie: ['categorie', 'produitEndoflife'],
+  evaluation: ['valideeLe'],
 } as const satisfies Record<TypeObjet, readonly string[]>
 
 /** Filtres hors colonnes : `stack` retient les applications qui utilisent la technologie (égalité sans casse sur un élément de la pile). */
@@ -80,8 +82,8 @@ export const listerObjets =
     for (const o of await tousVisibles(deps, entree.type, entree.statut)) {
       if (retenus !== undefined && !retenus.has(o.id)) continue
       const extrait = extraire(o)
-      if (Object.entries(entree.filtres ?? {}).some(([cle, valeur]) => !correspond(o, extrait, cle, valeur))) continue
-      lignes.push({ ...avecStatutsAtteignables(resume(o), acces.valeur), modifiable: champsSansCapaciteInactive(deps, champsModifiablesPour(o, acces.valeur)), extrait })
+      if (Object.entries(entree.filtres ?? {}).some(([cle, valeur]) => extrait[cle] === null || String(extrait[cle]) !== valeur)) continue
+      lignes.push({ ...avecStatutsAtteignables(resume(o), acces.valeur), modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(o, acces.valeur))), extrait })
     }
     return ok(lignes)
   }

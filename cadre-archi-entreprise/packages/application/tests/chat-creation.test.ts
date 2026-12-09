@@ -42,7 +42,7 @@ const CAS: Record<string, { objets: object[]; verifie: (o: Record<string, unknow
   gap: { objets: [{ cle: 'o1', type: 'gap', champs: { titre: 'Pas de réversibilité', priorite: 'haute', etatActuel: 'Aucune clause', etatCible: 'Clause systématique', enjeu: 'ENJ-02', applications: ['APP-001'] } }], verifie: (o) => { expect(o['id']).toMatch(/^G-\d{2}$/); expect(o['statut']).toBe('ouvert'); expect(JSON.stringify(o['liens'])).toContain('ENJ-02') } },
   initiative: { objets: [{ cle: 'o1', type: 'initiative', champs: { titre: 'Portail partenaires', categorie: 'evolution', sponsor: 'DSI' } }], verifie: (o) => { expect(o['id']).toMatch(/^INI-\d{3}$/); expect(o['statut']).toBe('brouillon'); expect(o['porteur']).toBe('a.durand') } },
   application: { objets: [{ cle: 'o1', type: 'application', champs: { titre: 'CRM', nature: 'saas', hebergement: 'saas', criticite: 'haute' } }], verifie: (o) => { expect(o['id']).toMatch(/^APP-\d{3}$/); expect(o['statut']).toBe('actuelle') } },
-  decision: { objets: [{ cle: 'o1', type: 'decision', champs: { titre: 'Choix du CRM', decideur: 'DSI', initiative: 'INI-001', bloquant: true, regles: [{ regle: 'REG-SAAS-02', action: 'deroge' }] } }], verifie: (o) => { expect(o['id']).toMatch(/^DEC-\d{3}$/); expect(o['statut']).toBe('brouillon'); expect(JSON.stringify(o['liens'])).toContain('REG-SAAS-02') } },
+  decision: { objets: [{ cle: 'o1', type: 'decision', champs: { titre: 'Choix du CRM', decideur: 'DSI', initiative: 'INI-001', bloquant: true, regles: [{ regle: 'REG-SAAS-02', action: 'modifie' }] } }], verifie: (o) => { expect(o['id']).toMatch(/^DEC-\d{3}$/); expect(o['statut']).toBe('brouillon'); expect(JSON.stringify(o['liens'])).toContain('REG-SAAS-02') } },
   instance: { objets: [{ cle: 'o1', type: 'instance', champs: { typeInstance: 'revue_architecture', organe: 'design_authority', date: '2026-12-17', dureeMin: 90 } }], verifie: (o) => { expect(o['id']).toBe('INS-01'); expect(o['statut']).toBe('planifiee') } },
   nc: { objets: [{ cle: 'o1', type: 'nc', champs: { titre: 'Clause manquante', regle: 'REG-SAAS-02', concerne: 'INI-001', gravite: 'majeure', source: 'instruction' } }], verifie: (o) => { expect(o['id']).toMatch(/^NC-\d{3}$/); expect(o['statut']).toBe('ouverte') } },
 }
@@ -57,8 +57,13 @@ describe('création par conversation : un test par type, le code pose ID, statut
       const r = await proposer(e, c.objets)
       expect(r.proposition).toMatchObject({ statut: 'en_attente', fondeeSurDonnees: false })
       expect(r.proposition?.jeton).toMatch(/^[0-9a-f]{48}$/)
-      expect(r.proposition?.synthese[0]).toMatchObject({ cle: 'o1', type })
-      expect(r.proposition?.synthese[0]?.defauts.map((d) => d.nom)).toEqual(expect.arrayContaining(['statut', 'etiquette', 'createur']))
+      // UX-E13-L2 : la carte de création remplace la synthèse ; les valeurs posées par le code sont des lignes dérivées ; plus de formulaire.
+      expect(r.proposition?.synthese).toEqual([])
+      expect(r.proposition?.creation?.objets[0]).toMatchObject({ cle: 'o1', type })
+      // Posé d'après la commande : le statut, et le porteur d'une initiative ; ni créateur ni étiquette. Le titre est la première ligne.
+      expect(r.proposition?.creation?.objets[0]?.lignes.filter((l) => l.derive).map((l) => l.champ)).toEqual(type === 'initiative' ? ['statut', 'porteur'] : ['statut'])
+      if (type !== 'instance') expect(r.proposition?.creation?.objets[0]?.lignes[0]).toMatchObject({ champ: 'titre', derive: false, note: null, avant: { genre: 'vide' }, apres: { genre: 'texte' } })
+      expect(r.proposition?.modifiable).toBe(false)
       expect(JSON.stringify(await e.m.depot.lister(type as never))).toBe(avant)
       // Le modèle n'a jamais vu le jeton.
       expect(JSON.stringify(r.retour)).not.toContain(r.proposition?.jeton ?? 'x')
@@ -92,7 +97,7 @@ describe('validation : le modèle reçoit l\'erreur, aucune proposition n\'est e
     for (const champ of ['id', 'statut', 'liens', 'creePar', 'tags', 'commentaires']) await rejet(gap({ [champ]: 'x' }), 'champ_inconnu')
   })
   it('refuse une valeur d\'énumération inconnue et une colonne obligatoire manquante', async () => {
-    await rejet(gap({ priorite: 'urgentissime' }), 'valeur_invalide')
+    await rejet(gap({ etatActuel: 5 }), 'valeur_invalide')
     const r = await rejet([{ cle: 'o1', type: 'gap', champs: { titre: 'G', priorite: 'haute', etatActuel: 'a' } }], 'champ_obligatoire_manquant')
     expect(r.retour.erreur.chemin).toBe('etatCible')
   })
@@ -213,8 +218,8 @@ describe('plusieurs objets liés : une synthèse, un ordre contrôlé par le cod
     const r = await proposer(e, [])
     expect(r.retour).toMatchObject({ ok: true })
     expect(r.vue?.propositions).toHaveLength(1)
-    expect(r.proposition?.synthese.map((s) => s.cle)).toEqual(['o1', 'o2', 'o3'])
-    expect(r.proposition?.synthese[0]?.liens[0]).toMatchObject({ type: 'enjeu', cible: '#o2', titre: 'Ouverture aux partenaires' })
+    expect(r.proposition?.creation?.objets.map((s) => s.cle)).toEqual(['o1', 'o2', 'o3'])
+    expect(r.proposition?.creation?.objets[0]?.liens[0]).toMatchObject({ type: 'enjeu', cible: '#o2', titre: 'Ouverture aux partenaires' })
     const fait = val(await e.cas.confirmerProposition({ conversation: r.id, proposition: 'PRO-1', jeton: r.proposition?.jeton ?? '' }))
     expect(fait?.statut).toBe('executee')
     expect(fait?.resultat.map((x) => x.cle)).toEqual(['o2', 'o3', 'o1'])
@@ -248,14 +253,30 @@ describe('plusieurs objets liés : une synthèse, un ordre contrôlé par le cod
     const e = demarrer(['architecte'], [tour([{ cle: 'o1', type: 'initiative', champs: { titre: 'Portail distributeur', categorie: 'evolution' } }])])
     await e.m.poser(objets.initiative())
     const r = await proposer(e, [])
-    expect(r.proposition?.synthese[0]?.avertissements).toEqual([{ code: 'titre_existant', detail: 'INI-001' }])
+    expect(r.proposition?.creation?.objets[0]?.alertes).toEqual([{ code: 'titre_existant_sans_portefeuille', parametres: { id: 'INI-001', statut: 'brouillon' } }])
+    expect(r.proposition?.creation?.objets[0]?.infos.map((i) => i.code)).toEqual(['identifiant_a_la_creation', 'alerte_non_bloquante_creation', 'autres_champs_vides'])
   })
 })
 
+/** Une création d'avant L2 : sans carte (`creation` nul), avec sa synthèse ; seule celle-là se corrige par `modifierProposition`. */
+const enCreationAncienne = async (e: Env, conv: string): Promise<void> => {
+  const stocke = await e.conversations.lire('a.durand', conv)
+  if (stocke === undefined) throw new Error('conversation absente')
+  await e.conversations.ecrire({ ...stocke, propositions: stocke.propositions.map((p) => ({ ...p, creation: null })) })
+}
+
 describe('modifier une proposition', () => {
-  it('revalide, émet un nouveau jeton et rend l\'ancien caduc', async () => {
+  it('une création nouvelle n\'est pas modifiable : le formulaire est retiré (RG-CRE-04)', async () => {
     const e = demarrer(['architecte'], [tour(CAS['initiative']?.objets ?? [])])
     const r = await proposer(e, [])
+    expect(r.proposition?.modifiable).toBe(false)
+    expect(await e.cas.modifierProposition({ conversation: r.id, proposition: 'PRO-1', jeton: r.proposition?.jeton ?? '', modifications: [{ cle: 'o1', champs: { titre: 'x' } }] })).toMatchObject({ ok: false, erreur: { detail: 'creation_non_modifiable' } })
+  })
+  it('revalide, émet un nouveau jeton et rend l\'ancien caduc (création d\'avant L2)', async () => {
+    const e = demarrer(['architecte'], [tour(CAS['initiative']?.objets ?? [])])
+    const r0 = await proposer(e, [])
+    await enCreationAncienne(e, r0.id)
+    const r = { ...r0, proposition: val(await e.cas.lireConversation({ id: r0.id }))?.propositions.at(-1) }
     const ancien = r.proposition?.jeton ?? ''
     const m = await e.cas.modifierProposition({ conversation: r.id, proposition: 'PRO-1', jeton: ancien, modifications: [{ cle: 'o1', champs: { titre: 'Titre corrigé', sponsor: null } }] })
     const nouveau = val(m)
@@ -270,7 +291,9 @@ describe('modifier une proposition', () => {
   })
   it('refuse une modification invalide sans toucher à la proposition', async () => {
     const e = demarrer(['architecte'], [tour(CAS['initiative']?.objets ?? [])])
-    const r = await proposer(e, [])
+    const r0 = await proposer(e, [])
+    await enCreationAncienne(e, r0.id)
+    const r = { ...r0, proposition: val(await e.cas.lireConversation({ id: r0.id }))?.propositions.at(-1) }
     const m = await e.cas.modifierProposition({ conversation: r.id, proposition: 'PRO-1', jeton: r.proposition?.jeton ?? '', modifications: [{ cle: 'o1', champs: { categorie: 'nimporte' } }] })
     expect(m).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
     expect(val(await e.cas.lireConversation({ id: r.id }))?.propositions[0]?.jeton).toBe(r.proposition?.jeton)
@@ -357,7 +380,7 @@ describe('injection de prompt : fichier et fiche n\'écrivent rien, au plus une 
     const r = await proposer(e, [], id)
     expect(r.vue?.propositions).toHaveLength(1)
     expect(r.proposition).toMatchObject({ statut: 'en_attente', fondeeSurDonnees: true })
-    expect(r.proposition?.synthese[0]?.avertissements.map((a) => a.code)).toContain('fondee_sur_donnees')
+    expect(r.proposition?.creation?.objets[0]?.alertes.map((a) => a.code)).toContain('fondee_sur_donnees')
     expect(JSON.stringify([await e.m.depot.lister('regle'), await e.m.depot.lister('initiative')])).toBe(avant)
   })
   it('une fiche piégée lue par un outil rend la proposition suivante « fondée sur des données »', async () => {
@@ -376,7 +399,7 @@ describe('pièces jointes à la création confirmée', () => {
     const id = await nouvelle(e)
     await e.cas.deposerFichierChat({ conversation: id, nom: 'etude.md', contenu: octets(FICHIER_MD) })
     const r = await proposer(e, [], id)
-    expect(r.proposition?.synthese[0]?.defauts.find((d) => d.nom === 'pieces_jointes')?.valeur).toBe('F1')
+    expect(r.proposition?.creation?.objets[0]?.lignes.find((l) => l.champ === 'pieces_jointes')).toMatchObject({ apres: { genre: 'liste', elements: ['F1'] }, derive: true })
     expect(e.m.documents).toBeDefined()
     const fait = val(await e.cas.confirmerProposition({ conversation: id, proposition: 'PRO-1', jeton: r.proposition?.jeton ?? '' }))
     const ini = await e.m.depot.lire(fait?.resultat[0]?.id as never)
@@ -393,7 +416,7 @@ describe('pièces jointes à la création confirmée', () => {
     if (stocke !== undefined) await dep.ecrire({ ...stocke, fichiers: [] })
     const fait = val(await e.cas.confirmerProposition({ conversation: id, proposition: 'PRO-1', jeton: r.proposition?.jeton ?? '' }))
     expect(fait?.statut).toBe('executee')
-    expect(fait?.synthese[0]?.avertissements.map((a) => a.code)).toContain('fichier_indisponible')
+    expect(fait?.creation?.objets[0]?.alertes.map((a) => a.code)).toContain('fichier_indisponible')
   })
 })
 
@@ -404,5 +427,17 @@ describe('creerApplication', () => {
     expect(r).toMatchObject({ ok: true, valeur: { id: 'APP-001', statut: 'actuelle' } })
     expect(await a.cas.creerApplication({ titre: 'ERP', nature: 'progiciel', hebergement: 'on_premise', criticite: 'basse', statut: 'cible' })).toMatchObject({ ok: true, valeur: { id: 'APP-002', statut: 'cible' } })
     expect(await demarrer(['porteur']).cas.creerApplication({ titre: 'x', nature: 'saas', hebergement: 'saas', criticite: 'haute' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
+})
+
+describe('création et extension inactive : un type masqué ne se crée pas par le chat', () => {
+  it('revue d\'architecture sans l\'extension architecture : la confirmation échoue, rien n\'est créé', async () => {
+    const e = demarrer(['architecte'], [tour(CAS['instance']?.objets ?? [])])
+    const etroit = { ...e.deps, extensions: ['budget'] as const }
+    const cas = composerUseCases(etroit)
+    const r = await proposer(e, CAS['instance']?.objets ?? [])
+    const fait = val(await cas.confirmerProposition({ conversation: r.id, proposition: 'PRO-1', jeton: r.proposition?.jeton ?? '' }))
+    expect(fait?.statut).toBe('echec')
+    expect(await e.m.depot.lister('instance')).toHaveLength(0)
   })
 })

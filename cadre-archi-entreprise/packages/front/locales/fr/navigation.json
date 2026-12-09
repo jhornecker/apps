@@ -1,13 +1,10 @@
 {
   "flash": "Flash",
   "roadmap": "Roadmap",
-  "planification": "Planification",
-  "priorisation": "Priorisation",
   "adherences": "Adhérences",
   "initiatives": "Initiatives",
   "decisions": "Décisions",
   "instances": "Instances",
-  "scenarios": "Scénarios",
   "matrice_gaps": "Matrice des gaps",
   "nc": "Non-conformités",
   "regles": "Règles",
@@ -34,8 +31,12 @@
   "connexion_impossible": "Connexion impossible",
   "connexion_impossible_texte": "Le service d'identité n'a pas répondu ou refuse la connexion. Vérifiez la configuration OIDC du serveur (émetteur, identifiant client, secret) puis réessayez.",
   "reessayer_connexion": "Réessayer la connexion",
-  "capacite": "Capacité",
-  "extension_capacite": "Capacité",
+  "budget": "Budget",
+  "arbitrage": "Arbitrage",
+  "extension_budget": "Budget",
   "sante": "Santé",
-  "portefeuilles": "Portefeuilles"
+  "portefeuilles": "Portefeuilles",
+  "replier": "Replier le menu",
+  "epingler": "Épingler le menu ouvert",
+  "technologies": "Technologies"
 }

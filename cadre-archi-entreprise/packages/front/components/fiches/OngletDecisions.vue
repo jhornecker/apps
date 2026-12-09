@@ -2,9 +2,11 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
-import { lireErreurApi, type ActionConfig } from '~/utils/actions'
+import { type ActionConfig } from '~/utils/actions'
 import { configTache, corpsStatutTache, type EvenementAdrApi, type TacheAdrApi } from '~/utils/taches'
 import type { FicheVue } from '~/utils/fiches/types'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Onglet « Décisions » d'un ADR : la **trace** de chaque issue et de chaque transition (qui, quand, de quoi à quoi, en séance ou
@@ -17,7 +19,7 @@ const { t, te } = useI18n()
 const { aRole } = useSession()
 const { date } = useFormat()
 const api = useApi()
-const message = ref('')
+const { erreur: message, dire } = useEnvoi()
 const formulaire = ref<ActionConfig | undefined>(undefined)
 
 const peutGerer = computed(() => aRole('architecte', 'decideur'))
@@ -76,11 +78,6 @@ const lignesTaches = computed(() =>
   })),
 )
 
-const erreur = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-  message.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-}
 /** Passer à « fait » ou « à faire » : sur place ; abandonner demande le motif (dialogue). */
 const changerStatut = async (x: TacheAdrApi, vers: string, champ: HTMLSelectElement): Promise<void> => {
   message.value = ''
@@ -98,20 +95,16 @@ const changerStatut = async (x: TacheAdrApi, vers: string, champ: HTMLSelectElem
     emit('change')
   } catch (e) {
     remettre()
-    erreur(e)
+    dire(e)
   }
 }
 </script>
 
 <template>
   <div class="decisions">
-    <p
-      v-if="message"
-      role="alert"
-      class="erreur"
-    >
-      {{ message }}
-    </p>
+    <MessageErreur
+      :message="message"
+    />
     <p
       v-if="fiche.brut['validePar']"
       class="info"
@@ -187,7 +180,7 @@ const changerStatut = async (x: TacheAdrApi, vers: string, champ: HTMLSelectElem
 
 <style scoped>
 .decisions { display: grid; gap: 1.25rem; }
-.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0; }
 .info { margin: 0; color: var(--texte-secondaire); }
 .termine { color: var(--texte-secondaire); text-decoration: line-through; }
 .suivi { display: block; color: var(--texte-secondaire); font-size: 0.8125rem; }

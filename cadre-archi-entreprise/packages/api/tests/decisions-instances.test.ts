@@ -49,9 +49,24 @@ describe('registre des décisions et instances (API)', () => {
     expect((await get('/decisions/DEC-001/alertes', 'lecteur')).json()).toEqual({ alertes: [] })
   })
 
+  it('échéances des instances : les séances des 30 jours après le jour du serveur, avec leurs décisions inscrites', async () => {
+    const { post, get } = await demarrer()
+    await post('planifierRevue', { typeInstance: 'comite_portefeuille', portefeuille: 'digital', date: '2026-12-10', dureeMin: 60 })
+    await post('planifierRevue', { typeInstance: 'comite_dsi', date: '2027-02-10', dureeMin: 60 })
+    await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', portefeuille: 'digital', titre: 'Arbitrer', decideur: 'DSI', corps: 'Contexte' })
+    await post('soumettreDecision', { id: 'DEC-001' })
+    const r = await get('/agenda/echeances', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toEqual({
+      aujourdhui: '2026-11-30', jusquau: '2026-12-30', horizonJours: 30,
+      seances: [{ id: 'INS-01', titre: 'comite_portefeuille 2026-12-10', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, typeInstance: 'comite_portefeuille', portefeuille: 'digital', decisions: [{ id: 'DEC-001', titre: 'Arbitrer', statut: 'soumise' }] }],
+    })
+    expect((await get('/agenda/echeances', 'inconnu' as never)).statusCode).toBe(401)
+  })
+
   it('une décision soumise sans séance prévue : succès et alerte, jamais de refus', async () => {
     const { post, get } = await demarrer()
-    await post('redigerBrouillonDecision', { typeDecision: 'priorisation', titre: 'Classer', decideur: 'DSI', corps: 'x' })
+    await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', titre: 'Classer', decideur: 'DSI', corps: 'x' })
     expect((await post('soumettreDecision', { id: 'DEC-001' })).statusCode).toBe(200)
     expect((await get('/decisions/DEC-001/alertes')).json()).toEqual({ alertes: ['aucune_seance_prevue'] })
   })
@@ -75,7 +90,7 @@ describe('registre des décisions et instances (API)', () => {
     expect(adr.statusCode).toBe(422)
     expect(adr.json()).toEqual({ erreur: { code: 'extension_inactive', extension: 'architecture' } })
     expect((await post('planifierRevue', { date: '2026-12-03', dureeMin: 60 })).statusCode).toBe(422)
-    expect((await post('redigerBrouillonDecision', { typeDecision: 'derogation', titre: 'x', decideur: 'DSI' })).statusCode).toBe(200)
+    expect((await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', titre: 'x', decideur: 'DSI' })).statusCode).toBe(200)
     expect((await post('planifierRevue', { typeInstance: 'comite_dsi', date: '2026-12-03', dureeMin: 60 })).statusCode).toBe(200)
     expect((await get('/objets?type=decision')).json().map((l: { id: string }) => l.id)).toEqual(['DEC-001'])
   })

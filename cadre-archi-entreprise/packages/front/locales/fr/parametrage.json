@@ -35,5 +35,93 @@
       "titre": "Notifications",
       "texte": "Règles d'alerte par mail, délais, destinataires par rôle et résumé hebdomadaire."
     }
+  },
+  "onglet": {
+    "general": "Général",
+    "qualification": "Qualification",
+    "etiquette": "Rubriques du paramétrage",
+    "equipes": "Équipes"
+  },
+  "seuils": {
+    "priorite": {
+      "titre": "Priorité de refonte",
+      "aide": "Indicateur affiché sur la fiche et dans le parc ; il ne change aucune note."
+    },
+    "revue": {
+      "titre": "Revue et fin de support"
+    },
+    "champ": {
+      "adequationMax": {
+        "libelle": "Adéquation métier à partir de laquelle on parle de refonte",
+        "aide": "Une application dont l'adéquation retenue est à ce niveau ou en dessous reçoit une priorité.",
+        "unite": "/ 5"
+      },
+      "utilisateursHaute": {
+        "libelle": "Priorité haute dès",
+        "aide": "Nombre d'utilisateurs de l'application.",
+        "unite": "util."
+      },
+      "utilisateursMoyenne": {
+        "libelle": "Priorité moyenne dès",
+        "aide": "En dessous : priorité basse ; nombre d'utilisateurs inconnu : basse.",
+        "unite": "util."
+      },
+      "delaiRevueMois": {
+        "libelle": "Délai de revue",
+        "aide": "Une application notée passe « à revoir » quand sa dernière revue est plus ancienne. Pour une application notée avant cet écran : date de dernière modification de sa fiche.",
+        "unite": "mois"
+      },
+      "horizonFinSupportMois": {
+        "libelle": "Horizon de fin de support",
+        "aide": "Une technologie qui arrive en fin de support dans ce délai est signalée « proche » et fait passer ses applications « à revoir ».",
+        "unite": "mois"
+      },
+      "synchronisationAuto": {
+        "libelle": "Mise à jour automatique, chaque semaine"
+      }
+    },
+    "defaut": "défaut : {valeur}",
+    "eol": {
+      "titre": "Dates de fin de support (endoflife.date)",
+      "aide": "Activée à l'installation. Sans accès Internet, désactivez-la : les dates se saisissent à la main dans chaque technologie. Une nouvelle version publiée est seulement signalée ; on l'ajoute au catalogue quand on l'utilise.",
+      "activee": "activée",
+      "desactivee": "désactivée",
+      "derniere": "dernière : {le}",
+      "jamais": "jamais synchronisée",
+      "verrouille": "Désactivée par le déploiement (pas d'accès Internet) : ce réglage ne peut pas l'activer."
+    },
+    "motif": "Motif",
+    "motif_aide": "facultatif, gardé dans l'historique",
+    "enregistrer": "Enregistrer",
+    "annuler": "Annuler",
+    "defauts": "Rétablir les valeurs par défaut",
+    "etat": {
+      "aucune": "Aucune modification.",
+      "modifs": "Aucune modification. | 1 modification non enregistrée. | {n} modifications non enregistrées.",
+      "erreur": "Corrigez l'erreur avant d'enregistrer.",
+      "enregistre": "Enregistré, tracé dans l'historique.",
+      "apercu": "Calcul de l'effet en cours…"
+    },
+    "fichier_invalide": "Le fichier de paramétrage est invalide : les valeurs par défaut s'appliquent.",
+    "effet": {
+      "titre": "Effet sur le parc avant d'enregistrer",
+      "haute": "Haute",
+      "moyenne": "Moyenne",
+      "basse": "Basse",
+      "sansPriorite": "Sans priorité (adéquation au-dessus)",
+      "aRevoir": "À revoir (revue dépassée)",
+      "finProche": "Fin de support proche",
+      "hausse": "{n} (+{d})",
+      "baisse": "{n} (−{d})",
+      "indisponible": "{n} (saisie refusée)"
+    },
+    "historique": {
+      "titre": "Historique",
+      "aide": "Chaque enregistrement est tracé (qui, quand, ancienne et nouvelle valeur), comme une fiche.",
+      "vide": "Aucune modification enregistrée.",
+      "ligne": "{le} · {par}",
+      "changement": "{cle} {avant} → {apres}"
+    },
+    "reserve": "Réservé à l'architecte. Les seuils sont les mêmes pour tout le parc, sans valeur par portefeuille."
   }
 }

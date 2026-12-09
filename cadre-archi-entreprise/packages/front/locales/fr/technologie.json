@@ -1,0 +1,259 @@
+{
+  "categorie": {
+    "socle_execution": "Socle d'exécution",
+    "base_de_donnees": "Base de données",
+    "systeme": "Système",
+    "integration_plateforme": "Intégration et plateforme",
+    "framework": "Framework",
+    "progiciel": "Progiciel",
+    "autre": "Autre"
+  },
+  "position": {
+    "invest": "Invest",
+    "strategic": "Strategic",
+    "tolerate": "Tolerate",
+    "decommission": "Decommission",
+    "aucune": "Non positionnée",
+    "classee": "Classée"
+  },
+  "source": {
+    "endoflife": "endoflife.date",
+    "manuelle": "Saisie manuelle"
+  },
+  "champ": {
+    "sortie": "Sortie",
+    "finSupportActif": "Fin du support actif",
+    "finSecurite": "Fin des correctifs de sécurité",
+    "supportEtendu": "Fin du support étendu",
+    "lts": "Support long terme",
+    "derniereVersion": "Dernière version",
+    "sansCalendrier": "Sans calendrier publié",
+    "finAtteinte": "Fin de support atteinte (date inconnue)",
+    "supportActifTermine": "Support actif terminé (date inconnue)",
+    "supportEtenduTermine": "Support étendu terminé (date inconnue)"
+  },
+  "synchronisation": {
+    "erreur": {
+      "indisponible": "Source indisponible",
+      "produit_inconnu": "Produit inconnu de la source",
+      "reponse_invalide": "Réponse invalide, ignorée",
+      "desactive": "Synchronisation désactivée",
+      "journal_invalide": "Journal des synchronisations illisible : corrigez le fichier de paramétrage.",
+      "synchronisation_desactivee": "Synchronisation désactivée dans le paramétrage"
+    }
+  },
+  "categorie_groupe": {
+    "socle_execution": "Socles d'exécution",
+    "base_de_donnees": "Bases de données",
+    "systeme": "Systèmes",
+    "integration_plateforme": "Intergiciels et plateformes",
+    "framework": "Frameworks",
+    "progiciel": "Progiciels",
+    "autre": "Autres"
+  },
+  "ecran": {
+    "titre": "Technologies",
+    "sous_titre": "{technologies} · {source} · {non}",
+    "technologies_n": "aucune technologie | 1 technologie | {n} technologies",
+    "non_positionnees_n": "aucune non positionnée | 1 non positionnée | {n} non positionnées",
+    "source_synchro": "dates de endoflife.date, synchronisées le {le}",
+    "source_jamais": "dates de endoflife.date, jamais synchronisées",
+    "source_inactive": "synchronisation avec endoflife.date désactivée",
+    "filtres": "Filtres du catalogue",
+    "categorie": "Catégorie",
+    "position": "Position",
+    "fin": "Fin de support",
+    "recherche": "Rechercher une technologie",
+    "produits": {
+      "libre": {
+        "desactivee": "Synchronisation désactivée : la liste d'endoflife.date n'est pas lue. Saisie libre, seul le format est contrôlé.",
+        "indisponible": "endoflife.date ne répond pas : sa liste n'est pas lue. Saisie libre, seul le format est contrôlé."
+      },
+      "ancienne": "La liste d'endoflife.date affichée est ancienne : le site ne répond plus.",
+      "propose": "Proposé d'après le nom : {produit}",
+      "verifie": "dans la liste",
+      "non_verifie": "non vérifié",
+      "retenir": "Retenir",
+      "champ": "Produit endoflife.date",
+      "resultats": "Produits de la liste",
+      "connu": "{produit} : les dates arriveront à la prochaine synchronisation.",
+      "connu_libre": "{produit} : format accepté, non vérifié auprès d'endoflife.date.",
+      "inconnu": "{produit} n'est pas un produit d'endoflife.date.",
+      "invalide": "{produit} n'est pas un identifiant de produit valide.",
+      "vouliez": "Vouliez-vous dire {produits} ?",
+      "ou": " ou ",
+      "manuel": "Pas suivi par endoflife.date (technologie interne ou rare) : dates saisies à la main",
+      "erreur": "La recherche dans la liste d'endoflife.date a échoué. Vous pouvez encore indiquer « pas suivi »."
+    },
+    "toutes": "toutes",
+    "synchroniser": "Synchroniser avec endoflife.date",
+    "synchronise": "Synchronisation terminée : aucun produit lu. | Synchronisation terminée : 1 produit lu. | Synchronisation terminée : {n} produits lus.",
+    "creer": "+ Technologie",
+    "kpi": {
+      "technologies": "technologie | technologies",
+      "classees": "classée | classées"
+    },
+    "source": {
+      "titre": "Source des dates de fin",
+      "detail": "site public, API gratuite · par produit et par version",
+      "etat_actif": "synchronisée le {le} · automatique tous les {n} jours",
+      "etat_jamais": "jamais synchronisée · automatique tous les {n} jours",
+      "etat_inactif": "synchronisation automatique désactivée : saisie à la main seulement",
+      "etat_verrouille": "désactivée par le déploiement : saisie à la main seulement",
+      "donne": "Ce que donne la source, par version",
+      "champs": "date de sortie · fin du support actif · fin des correctifs de sécurité (fin de support retenue) · support étendu · LTS · dernière version mineure.",
+      "changements": "Dernière synchronisation : aucun changement | Dernière synchronisation : 1 changement | Dernière synchronisation : {n} changements",
+      "changement": "{champ} : {avant} → {apres}",
+      "a_revoir": "{apps} à revoir",
+      "sans_effet": "aucun effet sur les notes",
+      "nouvelle": "Nouvelle version publiée : {titre} {cycle} (signalée, non ajoutée).",
+      "rappel": "Un changement de date marque « à revoir » les applications dont la stack contient la version ; leur note n'est jamais changée sans un humain.",
+      "oui": "oui",
+      "non": "non",
+      "vide": "—"
+    },
+    "alerte": {
+      "texte": "{versions} versions en fin de support avant le {avant} touchent {applications} applications, dont {haute} de criticité haute. Elles font baisser la santé technique proposée de ces applications.",
+      "carte": "Voir sur la carte TIME",
+      "symbole": "⚠"
+    },
+    "catalogue": {
+      "titre": "Catalogue",
+      "aide": "une ligne par technologie et version majeure ; clic pour le détail",
+      "vide": "Aucune technologie ne correspond aux filtres.",
+      "col": {
+        "technologie": "Technologie",
+        "version": "Version",
+        "position": "Position",
+        "fin": "Fin de support",
+        "source": "Source",
+        "applications": "Applis"
+      },
+      "sans_version": "—",
+      "sans_calendrier": "pas de calendrier publié",
+      "fin_atteinte": "fin atteinte (date inconnue)",
+      "sans_date": "—"
+    },
+    "detail": {
+      "positions": "Position par version",
+      "positions_aide": "Une position change sans décision ; elle est tracée dans l'historique de la technologie.",
+      "fin": "fin {date}",
+      "fin_depassee": "fin dépassée ({date})",
+      "aucune_application": "aucune application",
+      "changer_position": "Changer la position de {titre} {cycle}",
+      "menu_position": "Positions",
+      "dates": "Dates de fin de la version",
+      "produit": "produit « {produit} », synchronisé le {le}.",
+      "produit_jamais": "produit « {produit} », pas encore synchronisé.",
+      "produit_absent": "pas de produit endoflife.date : dates saisies à la main.",
+      "produit_propose": "Produit proposé : « {produit} ».",
+      "voir_source": "Voir la source ↗",
+      "resume": "{cycle} : {etat}",
+      "fermer": "Fermer le détail",
+      "fiche": "Ouvrir la fiche",
+      "aucune_version": "Aucune version au catalogue.",
+      "correction": "corrigée à la main : {motif}",
+      "corriger_version": "Corriger la date de la version {cycle} à la main"
+    },
+    "etat_version": {
+      "actif_termine": "support actif terminé",
+      "securite": "sécurité jusqu'au {date}",
+      "lts": "LTS",
+      "sans_calendrier": "sans calendrier publié",
+      "fin_atteinte": "fin atteinte"
+    },
+    "version": {
+      "titre": "Corriger les dates de {titre} {cycle}",
+      "titre_saisie": "Saisir les dates de {titre} {cycle}",
+      "source": "Valeur de la source : {valeur}",
+      "motif": "Motif",
+      "motif_requis": "obligatoire pour corriger une date de la source",
+      "valider": "Enregistrer",
+      "annuler": "Annuler",
+      "revenir": "Revenir à la source"
+    },
+    "manuelles": {
+      "titre": "Dates saisies à la main",
+      "aide": "absentes de la source, ou sans calendrier",
+      "vide": "Aucune date saisie à la main.",
+      "saisie": "{date}, {motif}.",
+      "saisie_sans_motif": "{date}.",
+      "sans_calendrier": "pas de calendrier publié.",
+      "a_saisir": "à saisir.",
+      "modifier": "Modifier",
+      "saisir": "Saisir",
+      "chercher": "Chercher dans la source",
+      "propose": "produit proposé « {produit} »"
+    },
+    "creation": {
+      "titre": "Nouvelle technologie",
+      "nom": "Nom",
+      "categorie": "Catégorie",
+      "valider": "Créer",
+      "annuler": "Annuler"
+    },
+    "effet": {
+      "titre": "Effet sur les applications",
+      "fin": "Fin de support d'une application = la date la plus proche de sa stack.",
+      "critere": "Critère « fin de support » de la santé technique : supportée, fin dans moins de 2 ans, hors support (au plus bas, plafonne la note).",
+      "catalogue": "Une technologie proposée par l'assistant entre « non positionnée » et ne pénalise rien."
+    },
+    "positions": {
+      "titre": "Positions",
+      "invest": "choix par défaut pour un nouveau développement.",
+      "strategic": "admis, sans nouvel usage encouragé.",
+      "tolerate": "plus de nouvel usage ; l'existant reste.",
+      "decommission": "à sortir : écart si présent dans une stack."
+    },
+    "ligne": "{version} : {detail}",
+    "symbole": {
+      "virgule": ", ",
+      "coche": "✓",
+      "croix": "✕"
+    },
+    "version_cycle": "{titre} {cycle}",
+    "rattachement": {
+      "titre": "Rattachement à endoflife.date",
+      "non_rattachees": "aucune non rattachée | 1 non rattachée | {n} non rattachées",
+      "vide": "Aucune technologie à rattacher.",
+      "col": {
+        "technologie": "Technologie",
+        "etat": "État",
+        "proposition": "Proposition",
+        "fin": "Fin",
+        "actions": "Actions"
+      },
+      "etat": {
+        "non_rattachee": "non rattachée",
+        "manuel": "suivie à la main",
+        "rattachee": "rattachée à {produit}"
+      },
+      "aucune_proposition": "aucune proposition",
+      "fin": {
+        "attente": "à la prochaine synchro",
+        "a_saisir": "à saisir"
+      },
+      "rattacher": "Rattacher à {produit}",
+      "rattacher_non_verifie": "Rattacher à {produit} (non vérifié)",
+      "choisir": "Choisir…",
+      "pas_suivi": "Pas suivi",
+      "annuler": "Annuler",
+      "fait_produit": "{titre} : rattachée à {produit}. Les dates arrivent à la prochaine synchronisation.",
+      "fait_manuel": "{titre} : suivie à la main.",
+      "fait_annule": "{titre} : de nouveau non rattachée.",
+      "dialogue": {
+        "titre": "Rattacher {titre} à endoflife.date",
+        "valider": "Rattacher",
+        "annuler": "Annuler"
+      },
+      "liste": "liste officielle lue le {le} · aucun produit | liste officielle lue le {le} · 1 produit | liste officielle lue le {le} · {n} produits"
+    },
+    "sous_titre_rattachement": "{base} · {non}"
+  },
+  "filtre_fin": {
+    "hors_support": "Hors support",
+    "moins_de_2_ans": "Fin dans moins de 2 ans",
+    "supportee": "Supportée",
+    "sans_date": "Sans date"
+  }
+}

@@ -16,7 +16,7 @@
   "raison": {
     "requis_avant": "ADR requis avant cette revue",
     "propose_ancien": "ADR proposé de longue date",
-    "derogation_echue": "dérogation échue",
+    "ecart_a_revoir": "écart accepté à revoir",
     "nc_majeure": "non-conformité majeure",
     "ajout_manuel": "ajouté à la main",
     "reporte_precedent": "reporté ou complément demandé en séance précédente"

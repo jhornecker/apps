@@ -1,47 +1,47 @@
 import {
-  calculerDependances, dependancesNonTenues, dependDe, err, JOURS_PAR_TRIMESTRE, noeudsDependances, ok, requisPar, SelectionPortefeuille,
-  type DependanceCalculee, type IniId, type Initiative, type NoeudDependance, type Placement, type ResultatDependances, type Result,
+  calculerDependances, dependancesNonTenues, dependDe, err, JOURS_PAR_TRIMESTRE, noeudsDependances, ok, periodeEstimee, placementsDeToutes, requisPar,
+  type DependanceCalculee, type IniId, type Initiative, type NoeudDependance, type Periode, type Placement, type ResultatDependances, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
-import { calculerRoadmap, type DepsCompositions } from './compositions.ts'
-
-/** Placements d'un scénario imposés à son portefeuille dans le calcul (écran de planification : le scénario affiché peut être archivé). */
-export type SurchargePlacements = { readonly portefeuille: string; readonly placements: readonly { readonly lot: string; readonly debut: Placement['debut']; readonly duree: number }[] }
+import type { DepsPortefeuilles } from './portefeuilles.ts'
 
 export type DonneesDependances = {
   readonly resultat: ResultatDependances
   readonly initiatives: readonly Initiative[]
   readonly titres: ReadonlyMap<string, string>
-  /** Placements de la composition affichée, par ID de lot (ID d'initiative pour le lot implicite) : réutilisés par les adhérences. */
+  /** Placements datés des initiatives (initiative et lots), par ID de lot (ID d'initiative pour le lot implicite) : réutilisés par les adhérences. */
   readonly placements: Readonly<Record<string, Placement>>
 }
 
 /**
- * Calcul commun des lectures de dépendances et des alertes d'autres écrans : initiatives, décisions (toutes : une cible `adr` masquée par
- * l'extension reste résolue, son titre n'est simplement pas rendu), dérogations et **composition affichée** (`calculerRoadmap`). Aucun
- * contrôle d'accès : l'appelant l'a fait. `selection` simule une autre composition (rien n'est écrit).
+ * Dépendances calculées sur des placements donnés (par ID de lot, ID d'initiative pour le lot implicite) : décisions (toutes) et
+ * calcul du domaine. Aucun contrôle d'accès : l'appelant l'a fait. La Roadmap (UX-E12-F03) l'appelle avec les **dates des initiatives et des lots**.
  */
-export const chargerDependances = async (deps: DepsCompositions, selection?: readonly SelectionPortefeuille[], surcharge?: SurchargePlacements): Promise<Result<DonneesDependances, ErreurCommande>> => {
-  const roadmap = await calculerRoadmap(deps, selection === undefined ? {} : { selection })
-  if (!roadmap.ok) return roadmap
-  const placements: Record<string, Placement> = {}
-  for (const vue of roadmap.valeur.vue.portefeuilles) {
-    // La planification d'un scénario (même archivé) impose ses propres placements à son portefeuille ; les autres gardent leur choix.
-    const retenus = surcharge?.portefeuille === vue.portefeuille ? surcharge.placements : vue.placements
-    for (const p of retenus) placements[p.lot] = { debut: p.debut, duree: p.duree }
-  }
+export const dependancesSurPlacements = async (deps: DepsPortefeuilles, initiatives: readonly Initiative[], placements: Readonly<Record<string, Placement>>): Promise<ResultatDependances> => {
   const decisions = await tous(deps.index, 'decision')
-  const derogations = decisions.flatMap((d) => d.liens.flatMap((l) => (l.type === 'deroge' && d.typeDecision === 'derogation' ? [{ decision: d.id, statut: d.statut, source: l.cible, dependance: l.dependance }] : [])))
-  const resultat = calculerDependances(roadmap.valeur.initiatives, {
+  return calculerDependances(initiatives, {
     aujourdhui: deps.horloge.aujourdhui(), placements,
-    decisions: decisions.map((d) => ({ id: d.id, statut: d.statut, titre: d.titre })), derogations,
+    decisions: decisions.map((d) => ({ id: d.id, statut: d.statut, titre: d.titre })),
   })
-  const titres = new Map<string, string>([...roadmap.valeur.initiatives.flatMap((i) => [[i.id as string, i.titre] as const, ...i.lots.map((l) => [l.id as string, l.titre] as const)]), ...decisions.map((d) => [d.id as string, d.titre] as const)])
-  return ok({ resultat, initiatives: roadmap.valeur.initiatives, titres, placements })
+}
+
+/**
+ * Calcul commun des lectures de dépendances et des alertes d'autres écrans : initiatives, décisions (toutes : une cible `adr` masquée par
+ * l'extension reste résolue, son titre n'est simplement pas rendu) et **dates des initiatives et des lots** (UX-E12-L3 : plus
+ * de composition ni de sélection, les placements sont ceux de toutes les initiatives, avec ou sans portefeuille). Aucun contrôle d'accès :
+ * l'appelant l'a fait.
+ */
+export const chargerDependances = async (deps: DepsPortefeuilles): Promise<Result<DonneesDependances, ErreurCommande>> => {
+  const initiatives = await tous(deps.index, 'initiative')
+  const placements = placementsDeToutes(initiatives)
+  const resultat = await dependancesSurPlacements(deps, initiatives, placements)
+  const decisions = await tous(deps.index, 'decision')
+  const titres = new Map<string, string>([...initiatives.flatMap((i) => [[i.id as string, i.titre] as const, ...i.lots.map((l) => [l.id as string, l.titre] as const)]), ...decisions.map((d) => [d.id as string, d.titre] as const)])
+  return ok({ resultat, initiatives, titres, placements })
 }
 
 /** Une dépendance prête à afficher : le calcul du domaine, plus les libellés (jamais une requête par cellule) et l'écart en jours. */
@@ -82,23 +82,28 @@ export type DependancesInitiative = {
   readonly modifiable: boolean
   /** L'initiative d'abord (ses propres dépendances, et ce qui dépend d'un de ses éléments), puis chaque lot. */
   readonly noeuds: readonly DependancesNoeud[]
+  /**
+   * Périodes estimées des projets liés (par ID de lot ou d'initiative) qu'aucune date ne place : date souhaitée et durées de leur propre
+   * initiative, calculées d'un coup côté serveur (jamais une lecture par voisin). Les projets datés n'y figurent pas.
+   */
+  readonly periodesEstimees: Readonly<Record<string, Periode>>
 }
 
-const EntreeInitiative = z.strictObject({ id: z.string(), selection: z.array(SelectionPortefeuille).max(100).optional() })
+const EntreeInitiative = z.strictObject({ id: z.string() })
 
 /**
  * « Dépend de » et « requis par » d'une initiative et de chacun de ses lots, avec l'état et l'alerte de chaque dépendance, calculés sur
- * la composition affichée (RG-DEP-01 à RG-DEP-06). Pour l'initiative, « requis par » rassemble ce qui dépend d'un de ses éléments depuis
+ * les dates des initiatives et des lots (RG-DEP-01 à RG-DEP-06). Pour l'initiative, « requis par » rassemble ce qui dépend d'un de ses éléments depuis
  * une autre initiative ; pour un lot, ce qui le vise après résolution (une dépendance sur l'initiative vise son dernier lot).
  */
 export const lireDependancesInitiative =
-  (deps: DepsCompositions) =>
-  async (entree: { id: IniId; selection?: readonly SelectionPortefeuille[] | undefined }): Promise<Result<DependancesInitiative, ErreurCommande>> => {
+  (deps: DepsPortefeuilles) =>
+  async (entree: { id: IniId }): Promise<Result<DependancesInitiative, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireDependancesInitiative', entree.id)
     if (!acces.ok) return acces
     const lu = EntreeInitiative.safeParse(entree)
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
-    const donnees = await chargerDependances(deps, lu.data.selection)
+    const donnees = await chargerDependances(deps)
     if (!donnees.ok) return donnees
     const ini = donnees.valeur.initiatives.find((i) => i.id === entree.id)
     if (ini === undefined) return err({ code: 'objet_introuvable', id: entree.id })
@@ -112,48 +117,53 @@ export const lireDependancesInitiative =
       dependDe: dependDe(r, [n.id]).map((d) => vue(d, donnees.valeur)),
       requisPar: (n.genre === 'initiative' ? requisPar(r, siens).filter((d) => d.sourceInitiative !== ini.id) : requisPar(r, [n.id])).map((d) => vue(d, donnees.valeur)),
     }))
-    return ok({ initiative: ini.id, modifiable: roleSurObjet(ini, acces.valeur) && ini.statut !== 'cloturee' && ini.statut !== 'abandonnee', noeuds })
+    const periodesEstimees: Record<string, Periode> = {}
+    for (const n of noeuds) {
+      const voisins = [...n.dependDe.map((d) => ({ cle: d.cibleResolue ?? d.cible, initiative: d.cibleInitiative, periode: d.periodeCible })), ...n.requisPar.map((d) => ({ cle: d.source, initiative: d.sourceInitiative, periode: d.periodeSource }))]
+      for (const v of voisins) {
+        if (v.periode !== null || v.initiative === null || v.initiative === ini.id || v.cle in periodesEstimees) continue
+        const voisine = donnees.valeur.initiatives.find((i) => i.id === v.initiative)
+        const p = voisine === undefined ? null : periodeEstimee(voisine, v.cle, deps.horloge.aujourdhui())
+        if (p !== null) periodesEstimees[v.cle] = p
+      }
+    }
+    return ok({ initiative: ini.id, modifiable: roleSurObjet(ini, acces.valeur) && ini.statut !== 'cloturee' && ini.statut !== 'abandonnee', noeuds, periodesEstimees })
   }
 
 export type EntreeDependancesNonTenues = {
   portefeuille?: string | undefined
   origine?: string | undefined
-  selection?: readonly SelectionPortefeuille[] | undefined
 }
 
 export type DependancesNonTenues = {
-  /** Alertes non classées, triées par criticité (rouge d'abord), début de la source, puis ID. */
+  /** Alertes, triées par criticité (rouge d'abord), début de la source, puis ID. */
   readonly dependances: readonly DependanceVue[]
   readonly rouges: number
   readonly oranges: number
-  /** Alertes classées par une décision de dérogation acceptée : hors du bloc, comptées à part. */
-  readonly classees: number
 }
 
-const Filtre = z.strictObject({ portefeuille: z.string().max(60).optional(), origine: z.string().max(60).optional(), selection: z.array(SelectionPortefeuille).max(100).optional() })
+const Filtre = z.strictObject({ portefeuille: z.string().max(60).optional(), origine: z.string().max(60).optional() })
 
 /**
- * Bloc « dépendances non tenues » du Flash : les dépendances qui portent une alerte, sans celles qu'une dérogation acceptée classe.
+ * Bloc « dépendances non tenues » du Flash : les dépendances qui portent une alerte.
  * Filtrable par portefeuille et origine **de la source** (l'initiative qui attend).
  */
 export const lireDependancesNonTenues =
-  (deps: DepsCompositions) =>
+  (deps: DepsPortefeuilles) =>
   async (entree: EntreeDependancesNonTenues = {}): Promise<Result<DependancesNonTenues, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireDependancesNonTenues')
     if (!acces.ok) return acces
     const lu = Filtre.safeParse(entree)
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
-    const donnees = await chargerDependances(deps, lu.data.selection)
+    const donnees = await chargerDependances(deps)
     if (!donnees.ok) return donnees
     const retenues = dependancesNonTenues(donnees.valeur.resultat)
       .map((d) => vue(d, donnees.valeur))
       .filter((d) => (lu.data.portefeuille === undefined || d.sourcePortefeuille === lu.data.portefeuille) && (lu.data.origine === undefined || d.sourceOrigine === lu.data.origine))
-    const ouvertes = retenues.filter((d) => d.classeePar === null)
     return ok({
-      dependances: ouvertes,
-      rouges: ouvertes.filter((d) => d.alerte?.niveau === 'rouge').length,
-      oranges: ouvertes.filter((d) => d.alerte?.niveau === 'orange').length,
-      classees: retenues.length - ouvertes.length,
+      dependances: retenues,
+      rouges: retenues.filter((d) => d.alerte?.niveau === 'rouge').length,
+      oranges: retenues.filter((d) => d.alerte?.niveau === 'orange').length,
     })
   }
 

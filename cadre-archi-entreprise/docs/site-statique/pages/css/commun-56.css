@@ -1,0 +1,20 @@
+.matrice[data-v-645f5027] { display: grid; gap: 1.25rem; }
+.alertes[data-v-645f5027] { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.defilement[data-v-645f5027] { overflow-x: auto; }
+table[data-v-645f5027] { border-collapse: separate; border-spacing: 3px; min-width: 100%; }
+th[data-v-645f5027], td[data-v-645f5027] { padding: 0.55rem 0.7rem; text-align: left; }
+thead th[data-v-645f5027] { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); background: var(--tableau-entete); border-radius: var(--rayon-petit); }
+thead th.colonne-initiative[data-v-645f5027] { text-transform: none; letter-spacing: 0px; color: var(--texte); vertical-align: bottom; min-width: 8rem; }
+.groupe th[data-v-645f5027] { background: var(--tableau-entete); color: var(--texte); font-weight: 700; border-left: 4px solid var(--couleur-accent); border-radius: var(--rayon-petit); padding: 0.6rem 0.9rem; }
+tbody th[scope="row"][data-v-645f5027] { font-weight: 400; background: var(--tableau-zebre); border-radius: var(--rayon-petit); }
+.cellule[data-v-645f5027] { text-align: center; background: var(--tableau-zebre); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); transition: background-color var(--duree-effet) ease; }
+.cellule[data-v-645f5027]:hover { background: var(--tableau-survol); }
+.case[data-v-645f5027] { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--bordure-forte); background: var(--surface); cursor: pointer; padding: 0px; transition: box-shadow var(--duree-effet) ease; }
+.case[data-v-645f5027]:not(:disabled):hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--couleur-accent) 35%, transparent); }
+.case[data-v-645f5027]::after { font-size: 1rem; line-height: 1; }
+.case[data-v-645f5027]:disabled { cursor: default; }
+.n-reduit[data-v-645f5027] { background: var(--statut-conforme); border-color: var(--statut-conforme); }
+.n-reduit[data-v-645f5027]::after { content: "●"; color: var(--couleur-sur-statut); }
+.n-contribue[data-v-645f5027]::after { content: "◐"; color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); }
+.n-contribue[data-v-645f5027] { background: color-mix(in srgb, var(--statut-attente) 35%, var(--surface)); border-color: var(--statut-attente); }
+.visuel-cache[data-v-645f5027] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

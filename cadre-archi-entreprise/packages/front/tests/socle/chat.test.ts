@@ -16,15 +16,18 @@ import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import TexteAvecIds from '~/components/socle/TexteAvecIds.vue'
 import { creerClientApi } from '~/composables/useApi'
 import { creerI18n } from '~/i18n/options'
+import { apercu as apercuCollecte, appliquee as collecteAppliquee } from './collecte-fixtures'
 import {
   CLE_STOCKAGE_CHAT, creerAnalyseurSse, ecrireEtatPanneau, estRaccourciOuverture, lireEtatPanneau, lireEvenement, touchePourEnvoyer,
-  type ConversationVueApi,
+  type ContextePageApi, type ConversationVueApi, type PropositionVueApi,
 } from '~/utils/chat'
+import { conflit, partielle, prioriteEnAttente, prioriteExecutee } from './modification-fixtures'
+import { creationContexte, creationEchecPartiel, creationExecutee } from './saisie-l2-fixtures'
 import { cleErreurChat, codeDeReponse, creerSessionChat, type OutilsChat } from '~/utils/chat-session'
 
 const ID = 'CNV-0123456789ab'
 const conversation = (messages: ConversationVueApi['messages'] = [], extra: Partial<ConversationVueApi> = {}): ConversationVueApi => ({
-  id: ID, titre: 'Mes ADR', creeLe: '2026-11-30T10:00:00.000Z', modifieLe: '2026-11-30T10:00:00.000Z', enCours: false, messages, fichiers: [], propositions: [], ...extra,
+  id: ID, titre: 'Mes ADR', creeLe: '2026-11-30T10:00:00.000Z', modifieLe: '2026-11-30T10:00:00.000Z', enCours: false, messages, fichiers: [], propositions: [], correspondances: [], questions: [], ...extra,
 })
 const ETAT_ACTIF = { actif: true, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }
 
@@ -46,6 +49,12 @@ describe('analyse du flux SSE', () => {
   })
   it('accepte les fins de ligne CRLF', () => {
     expect(creerAnalyseurSse()('event: x\r\ndata: {"type":"erreur","code":"plafond_atteint"}\r\n\r\n')).toEqual([{ type: 'erreur', code: 'plafond_atteint' }])
+  })
+  it('UX-E13 : lit l\'événement resultat, refuse celui qui n\'a pas de proposition', () => {
+    expect(lireEvenement({ type: 'resultat', proposition: 'PRO-2' })).toEqual({ type: 'resultat', proposition: 'PRO-2' })
+    expect(lireEvenement({ type: 'resultat' })).toBeUndefined()
+    expect(lireEvenement({ type: 'resultat', proposition: 2 })).toBeUndefined()
+    expect(creerAnalyseurSse()(evt({ type: 'resultat', proposition: 'PRO-2' }))).toEqual([{ type: 'resultat', proposition: 'PRO-2' }])
   })
   it('ne retient que des événements de forme valide', () => {
     expect(lireEvenement({ type: 'outil', nom: 'flash', statut: 'ok' })).toEqual({ type: 'outil', nom: 'flash', statut: 'ok' })
@@ -103,7 +112,8 @@ describe('codes d\'erreur', () => {
     expect(await codeDeReponse(r({ erreur: { code: 'validation', chemin: 'texte', detail: 'trop_long' } }))).toBe('trop_long')
     expect(await codeDeReponse(r({ erreur: 'trop_de_requetes' }, 429))).toBe('trop_de_requetes')
     expect(await codeDeReponse(r({ erreur: { code: 'non_autorise' } }, 403))).toBe('non_autorise')
-    expect(await codeDeReponse(new Response('pas du json', { status: 502 }))).toBe('erreur_interne')
+    expect(await codeDeReponse(new Response('pas du json', { status: 500 }))).toBe('erreur_interne')
+    expect(await codeDeReponse(new Response('pas du json', { status: 502 }))).toBe('api_indisponible')
     expect(cleErreurChat('assistant_erreur_http_401')).toBe('chat.erreur.assistant_erreur')
     expect(cleErreurChat('plafond_atteint')).toBe('chat.erreur.plafond_atteint')
     expect(cleErreurChat('<script>')).toBe('chat.erreur.inconnue')
@@ -137,9 +147,9 @@ describe('session du chat', () => {
     const vus: string[] = []
     d.outils.flux = async (chemin, corps) => {
       expect(chemin).toBe('chat/messages')
-      expect(corps).toEqual({ conversation: ID, texte: 'Quelles ADR ?' })
+      expect(corps).toEqual({ conversation: ID, texte: 'Quelles ADR ?', contexte: { page: 'autre' } })
       d.definir(conversation([
-        { role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles ADR ?', fichiers: [] },
+        { role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles ADR ?', fichiers: [], tableauMasque: false },
         { role: 'assistant', date: '2026-11-30T10:00:01.000Z', texte: 'ADR-004 attend.', outils: ['adr_en_attente'], blocs: [], coupee: false },
       ]))
       const e1 = evt({ type: 'debut', conversation: ID }) + evt({ type: 'outil', nom: 'adr_en_attente', statut: 'en_cours' })
@@ -164,6 +174,23 @@ describe('session du chat', () => {
     expect(d.appels.filter((a) => a === `GET chat/conversations/${ID}`).length).toBeGreaterThanOrEqual(2)
   })
 
+  it('repondre envoie `texte` et `reponse` avec le message ; l\'événement correspondance devient un bloc du fil', async () => {
+    const d = outilsDeTest()
+    let corps: unknown
+    d.outils.flux = async (_chemin, c) => {
+      corps = c
+      return flux([evt({ type: 'correspondance', correspondance: 'COR-2' }), evt({ type: 'fin', degrade: false })])
+    }
+    const s = creerSessionChat(d.outils)
+    await s.initialiser()
+    await s.ouvrir()
+    const p = s.repondre('COR-1', { genre: 'existante', code: 'socle' }, 'Socle technique')
+    await nextTick()
+    await p
+    expect(corps).toEqual({ conversation: ID, texte: 'Socle technique', contexte: { page: 'autre' }, reponse: { correspondance: 'COR-1', choix: { genre: 'existante', code: 'socle' } } })
+    expect(cleErreurChat('correspondance_invalide')).toBe('chat.erreur.correspondance_invalide')
+  })
+
   it('une réponse d\'erreur avant le flux (409, 400…) est signalée sans message fantôme', async () => {
     const d = outilsDeTest()
     d.outils.flux = async () => new Response(JSON.stringify({ erreur: { code: 'etat_incompatible', id: ID, statut: 'tour_en_cours' } }), { status: 409 })
@@ -180,7 +207,7 @@ describe('session du chat', () => {
     d.outils.flux = async () => { throw new TypeError('network error') }
     const s = creerSessionChat(d.outils)
     await s.ouvrir()
-    d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'x', fichiers: [] }, { role: 'assistant', date: '2026-11-30T10:00:05.000Z', texte: 'Fait.', outils: [], blocs: [], coupee: false }]))
+    d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'x', fichiers: [], tableauMasque: false }, { role: 'assistant', date: '2026-11-30T10:00:05.000Z', texte: 'Fait.', outils: [], blocs: [], coupee: false }]))
     await s.envoyer('x')
     expect(s.erreur.value).toBe('connexion_perdue')
     expect(s.messages.value.at(-1)).toMatchObject({ role: 'assistant', texte: 'Fait.' })
@@ -235,6 +262,19 @@ describe('session du chat', () => {
     expect(s.enCours.value).toBe(false)
   })
 
+  it('UX-E13-L3 : preparer ouvre le panneau, place le texte dans la saisie, demande le focus et n\'envoie rien', async () => {
+    const d = outilsDeTest()
+    const s = creerSessionChat(d.outils)
+    expect(s.ouvert.value).toBe(false)
+    await s.preparer('Remplis la valeur d\'après la qualification.')
+    expect(s.ouvert.value).toBe(true)
+    expect(s.brouillon.value).toBe('Remplis la valeur d\'après la qualification.')
+    expect(s.preparee.value).toBe(true)
+    expect(s.demandeFocus.value).toBe(1)
+    expect(s.enCours.value).toBe(false)
+    expect(d.appels.filter((a) => a.includes('chat/messages'))).toEqual([])
+  })
+
   it('crée, choisit et supprime des conversations', async () => {
     const d = outilsDeTest({ resume: [] })
     const s = creerSessionChat(d.outils)
@@ -264,7 +304,7 @@ describe('MessageChat', () => {
     expect(w.text()).toContain('Consulté : ADR en attente, fiche')
   })
   it('affiche le texte de l\'utilisateur tel quel (jamais interprété) avec ses ID cliquables', () => {
-    const w = mount(MessageChat, { props: { message: { role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: '**gras** <b>x</b> INI-009', fichiers: [] } }, global: global() })
+    const w = mount(MessageChat, { props: { message: { role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: '**gras** <b>x</b> INI-009', fichiers: [], tableauMasque: false } }, global: global() })
     expect(w.text()).toContain('**gras** <b>x</b>')
     expect(w.find('b').exists()).toBe(false)
     expect(w.find('a[href="/fiches/INI-009"]').exists()).toBe(true)
@@ -293,10 +333,10 @@ describe('SaisieChat', () => {
       expect(w.find('button[type=submit]').attributes('disabled')).toBeDefined()
     }
   })
-  it('a un libellé, plafonne la longueur et pose l\'aide', () => {
+  it('a un libellé, ne tronque pas au-delà de la limite (dépôt comme fichier, UX-E13-L5) et pose l\'aide', () => {
     const w = monter()
     expect(w.find('label[for="chat-saisie"]').text()).toBe('Votre message à l\'assistant')
-    expect(w.find('textarea').attributes('maxlength')).toBe('4000')
+    expect(w.find('textarea').attributes('maxlength')).toBeUndefined()
     expect(w.find('textarea').attributes('aria-describedby')).toBe('chat-saisie-aide')
     expect(w.text()).toContain('Maj+Entrée')
   })
@@ -376,7 +416,7 @@ describe('PanneauChat', () => {
 
   it('une suggestion envoie un message ; le fil montre le message de l\'utilisateur puis la réponse', async () => {
     d.outils.flux = async () => {
-      d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles ADR attendent une décision ?', fichiers: [] }, { role: 'assistant', date: '2026-11-30T10:00:02.000Z', texte: 'Voir **ADR-004**.', outils: ['adr_en_attente'], blocs: [], coupee: false }]))
+      d.definir(conversation([{ role: 'utilisateur', date: '2026-11-30T10:00:00.000Z', texte: 'Quelles ADR attendent une décision ?', fichiers: [], tableauMasque: false }, { role: 'assistant', date: '2026-11-30T10:00:02.000Z', texte: 'Voir **ADR-004**.', outils: ['adr_en_attente'], blocs: [], coupee: false }]))
       return flux([evt({ type: 'texte', fragment: 'Voir **ADR-004**.' }), evt({ type: 'fin', degrade: false })])
     }
     const w = await monter()
@@ -431,7 +471,7 @@ describe('PanneauChat', () => {
 })
 
 const PROPOSITION = (extra: Record<string, unknown> = {}) => ({
-  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, jeton: 'a'.repeat(48),
+  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, raisonAnnulation: null, jeton: 'a'.repeat(48), modifiable: true, collecte: null, modification: null, creation: null, masse: null, prealables: [],
   synthese: [{
     cle: 'o1', type: 'gap', titre: 'Pas de <b>réversibilité</b>',
     champs: [
@@ -468,14 +508,14 @@ describe('CarteQuestion', () => {
 })
 
 describe('FichiersChat', () => {
-  it('liste les fichiers et propose ZoneDepot (pptx, docx, pdf, md), jamais l\'input natif seul', async () => {
-    const w = mount(FichiersChat, { props: { fichiers: [{ id: 'F1', nom: 'etude<b>.pdf', format: 'pdf', taille: 1000, caracteres: 1200, deposeLe: '2026-11-30T10:00:00.000Z' }], occupe: false, max: 3 }, global: global() })
+  it('liste les fichiers et propose ZoneDepot (pptx, docx, pdf, md, xlsx, csv, txt), jamais l\'input natif seul', async () => {
+    const w = mount(FichiersChat, { props: { fichiers: [{ id: 'F1', nom: 'etude<b>.pdf', format: 'pdf', taille: 1000, caracteres: 1200, deposeLe: '2026-11-30T10:00:00.000Z', retireLe: null }], occupe: false, max: 3 }, global: global() })
     expect(w.text()).toContain('etude<b>.pdf')
     expect(w.find('b').exists()).toBe(false)
     expect(w.find('label.depot').exists()).toBe(false)
     await w.find('button.bascule').trigger('click')
     expect(w.find('label.depot').exists()).toBe(true)
-    expect(w.find('input[type=file]').attributes('accept')).toBe('.pptx,.docx,.pdf,.md')
+    expect(w.find('input[type=file]').attributes('accept')).toBe('.pptx,.docx,.pdf,.md,.xlsx,.csv,.txt')
     expect(w.find('input[type=file]').attributes('multiple')).toBeDefined()
   })
   it('émet les fichiers déposés et les refus de type', async () => {
@@ -492,6 +532,30 @@ describe('FichiersChat', () => {
 
 describe('CarteSynthese', () => {
   const monter = (p: ReturnType<typeof PROPOSITION>, occupe = false) => mount(CarteSynthese, { props: { proposition: p, occupe }, global: global() })
+  // UX-E11 : collecte d'un classeur déposé (données générées par le serveur) : rendu existant, sans « Modifier ».
+  it('collecte : comptes, issue et identifiant par ligne, erreurs par colonne ; Confirmer et Annuler seulement', () => {
+    const w = mount(CarteSynthese, { props: { proposition: apercuCollecte, occupe: false }, global: global() })
+    expect(w.text()).toContain('Classeur : 3 à créer, 0 à mettre à jour, 0 inchangé(s), 2 en erreur.')
+    // Le refus se propage : le lot cite l'initiative en erreur.
+    expect(w.text()).toContain('Colonne initiative : objet cité introuvable')
+    expect(w.text()).toContain('Portefeuille')
+    expect(w.text()).toContain('Issue')
+    expect(w.text()).toContain('En erreur')
+    expect(w.text()).toContain('généré par le code à l\'application')
+    expect(w.text()).toContain('Colonne taille : code inconnu.')
+    expect(w.findAll('footer button').map((b) => b.text())).toEqual(['Appliquer le classeur', 'Annuler'])
+  })
+  it('collecte appliquée : les erreurs restent visibles et les IDs créés sont des liens', () => {
+    const w = mount(CarteSynthese, { props: { proposition: collecteAppliquee, occupe: false }, global: global() })
+    expect(w.text()).toContain('Colonne taille : code inconnu.')
+    expect(w.find('a[href="/fiches/APP-102"]').exists()).toBe(true)
+    expect(w.find('footer').exists()).toBe(false)
+    expect(w.text()).toContain('Classeur appliqué : 3 créé(s)')
+  })
+  it('collecte interrompue : message clair, relancer le même fichier est sans risque', () => {
+    const w = mount(CarteSynthese, { props: { proposition: { ...collecteAppliquee, statut: 'echec', erreur: { code: 'collecte_interrompue' } }, occupe: false }, global: global() })
+    expect(w.text()).toContain('relancer le même fichier est sans risque')
+  })
   it('montre tous les champs, les liens avec leur titre, les défauts et les avertissements, en échappant le texte', () => {
     const w = monter(PROPOSITION())
     expect(w.text()).toContain('Synthèse avant création')
@@ -508,38 +572,23 @@ describe('CarteSynthese', () => {
     for (const m of ['Statut initial', 'ouvert', 'Étiquette', 'chat-ia', 'Créateur', 'a.durand', 'alloué à la création']) expect(w.text()).toContain(m)
     expect(w.text()).toContain('Un objet de même titre existe déjà : G-03')
   })
-  it('Confirmer, Modifier et Annuler sont proposés tant que la proposition est en attente', async () => {
+  it('Confirmer et Annuler sont proposés tant que la proposition est en attente ; aucun « Modifier » (UX-E13-L2)', async () => {
     const w = monter(PROPOSITION())
-    expect(w.findAll('footer button').map((b) => b.text())).toEqual(['Confirmer la création', 'Modifier', 'Annuler'])
+    expect(w.findAll('footer button').map((b) => b.text())).toEqual(['Confirmer la création', 'Annuler'])
     await w.find('button.principal').trigger('click')
-    await w.findAll('footer button')[2]?.trigger('click')
+    await w.findAll('footer button')[1]?.trigger('click')
     expect(w.emitted('confirmer')).toHaveLength(1)
     expect(w.emitted('annuler')).toHaveLength(1)
+    expect(w.emitted('modifier')).toBeUndefined()
   })
   it('pendant la confirmation les boutons sont désactivés', () => {
     const w = monter(PROPOSITION(), true)
     expect(w.findAll('footer button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
     expect(w.text()).toContain('Création en cours')
   })
-  it('Modifier : champs éditables, seules les valeurs changées sont émises, vide = retrait', async () => {
-    const w = monter(PROPOSITION())
-    await w.findAll('footer button')[1]?.trigger('click')
-    expect(w.find('select').exists()).toBe(true)
-    expect(w.find('textarea').exists()).toBe(true)
-    await w.find('select').setValue('basse')
-    await w.find('input').setValue('')
-    await w.find('button.principal').trigger('click')
-    expect(w.emitted('modifier')).toEqual([[[{ cle: 'o1', champs: { priorite: 'basse', titre: null } }]]])
-    expect(w.find('select').exists()).toBe(false)
-  })
-  it('sans changement, Enregistrer n\'émet rien ; Annuler les modifications ferme l\'édition', async () => {
-    const w = monter(PROPOSITION())
-    await w.findAll('footer button')[1]?.trigger('click')
-    await w.find('button.principal').trigger('click')
-    expect(w.emitted('modifier')).toBeUndefined()
-    await w.findAll('footer button')[1]?.trigger('click')
-    await w.findAll('footer button')[1]?.trigger('click')
-    expect(w.find('select').exists()).toBe(false)
+  it('sans formulaire : aucun champ de saisie, même pour une création d\'avant L2 modifiable', () => {
+    const w = monter(PROPOSITION({ modifiable: true }))
+    expect(w.find('input, select, textarea').exists()).toBe(false)
   })
   it('exécutée : ID créés cliquables, plus de boutons ; échec : alerte et ce qui existe ; expirée : sans boutons', () => {
     const faite = monter(PROPOSITION({ statut: 'executee', jeton: null, resultat: [{ cle: 'o1', id: 'G-04' }] }))
@@ -609,7 +658,7 @@ describe('session : fichiers et propositions', () => {
 describe('PanneauChat : questions, synthèse, fichiers', () => {
   const T = '2026-11-30T10:00:00.000Z'
   const prete = (blocs: object[], propositions: object[] = [], suite: object[] = []) => conversation([
-    { role: 'utilisateur', date: T, texte: 'Crée un gap', fichiers: [] },
+    { role: 'utilisateur', date: T, texte: 'Crée un gap', fichiers: [], tableauMasque: false },
     { role: 'assistant', date: T, texte: 'Voici.', outils: [], blocs: blocs as never, coupee: false },
     ...(suite as never[]),
   ], { propositions: propositions as never })
@@ -633,7 +682,7 @@ describe('PanneauChat : questions, synthèse, fichiers', () => {
     expect(w.text()).toContain('Quelle priorité ?')
     await w.findAll('.choix button')[1]?.trigger('click')
     await flushPromises()
-    expect(envoyes).toEqual([{ conversation: ID, texte: 'basse' }])
+    expect(envoyes).toEqual([{ conversation: ID, texte: 'basse', contexte: { page: 'autre' } }])
     w.unmount()
   })
 
@@ -665,5 +714,170 @@ describe('PanneauChat : questions, synthèse, fichiers', () => {
     const { w: w2 } = await monter(outilsDeTest({ conv: conversation() }))
     expect(w2.find('button.bascule').exists()).toBe(false)
     w2.unmount()
+  })
+})
+
+describe('UX-E13-L1 : contexte, « oui », résultat', () => {
+  const T = '2026-12-08T10:00:00.000Z'
+  const avecModification = (propositions: PropositionVueApi[], blocs: object[] = [{ type: 'proposition', proposition: 'PRO-1' }]) => conversation([
+    { role: 'utilisateur', date: T, texte: 'la priorité est 1', fichiers: [], tableauMasque: false },
+    { role: 'assistant', date: T, texte: 'Je passe INI-007 en P1. Je confirme ?', outils: [], blocs: blocs as never, coupee: false },
+  ], { propositions })
+  beforeEach(() => {
+    vi.stubGlobal('useSession', () => ({ aRole: () => false }))
+    vi.stubGlobal('useParametrage', () => ({ libelle: (c: string) => c, charger: async () => undefined }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('le contexte de la page part avec le message, tel que la page l\'a déclaré', async () => {
+    const d = outilsDeTest()
+    const envoyes: unknown[] = []
+    d.outils.flux = async (_c, corps) => { envoyes.push(corps); return flux([evt({ type: 'fin', degrade: false })]) }
+    let contexte: ContextePageApi = { page: 'fiche', objet: 'INI-007', onglet: 'synthese' }
+    const s = creerSessionChat({ ...d.outils, contexte: () => contexte })
+    await s.ouvrir()
+    await s.envoyer('la priorité est 1')
+    contexte = { page: 'liste', type: 'initiative' }
+    await s.envoyer('oui')
+    expect(envoyes).toEqual([
+      { conversation: ID, texte: 'la priorité est 1', contexte: { page: 'fiche', objet: 'INI-007', onglet: 'synthese' } },
+      { conversation: ID, texte: 'oui', contexte: { page: 'liste', type: 'initiative' } },
+    ])
+  })
+
+  it('un « oui » tapé part tel quel : le front ne le reconnaît pas, le serveur oui', async () => {
+    const d = outilsDeTest({ conv: avecModification([prioriteEnAttente]) })
+    const envoyes: { texte: string }[] = []
+    d.outils.flux = async (_c, corps) => { envoyes.push(corps as { texte: string }); return flux([evt({ type: 'resultat', proposition: 'PRO-1' }), evt({ type: 'fin', degrade: false })]) }
+    const s = creerSessionChat(d.outils)
+    await s.ouvrir()
+    await s.envoyer('oui')
+    expect(envoyes.map((e) => e.texte)).toEqual(['oui'])
+    expect(d.appels.filter((a) => a.startsWith('POST'))).toEqual([])
+  })
+
+  it('l\'événement resultat devient un bloc du fil pendant le tour', async () => {
+    const d = outilsDeTest()
+    const enc = new TextEncoder()
+    let flux_: ReadableStreamDefaultController<Uint8Array> | undefined
+    d.outils.flux = async () => new Response(new ReadableStream<Uint8Array>({ start(c) { flux_ = c } }), { status: 200 })
+    const s = creerSessionChat(d.outils)
+    await s.ouvrir()
+    const p = s.envoyer('oui')
+    await flushPromises()
+    flux_?.enqueue(enc.encode(evt({ type: 'resultat', proposition: 'PRO-2' })))
+    await flushPromises()
+    expect(s.messages.value.at(-1)).toMatchObject({ role: 'assistant', blocs: [{ type: 'resultat', proposition: 'PRO-2' }] })
+    flux_?.enqueue(enc.encode(evt({ type: 'fin', degrade: false })))
+    flux_?.close()
+    await p
+  })
+
+  it('« Oui, enregistrer » appelle confirmerModification avec le jeton, puis signale l\'objet enregistré (une seule fois)', async () => {
+    const d = outilsDeTest({ conv: avecModification([prioriteEnAttente]) })
+    const signales: string[] = []
+    const appels: { chemin: string; corps: unknown }[] = []
+    d.outils.ecrire = (async (chemin: string, _m: string, corps: unknown) => {
+      appels.push({ chemin, corps })
+      d.definir(avecModification([prioriteExecutee], [{ type: 'proposition', proposition: 'PRO-2' }]))
+      return {}
+    }) as never
+    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    vi.stubGlobal('useChat', () => s)
+    const w = mount(PanneauChat, { global: global(), attachTo: document.body })
+    await flushPromises()
+    await w.find('button.barre').trigger('click')
+    await flushPromises()
+    expect(w.find('section.modification').exists()).toBe(true)
+    expect(w.find('section.synthese').exists()).toBe(false)
+    await w.find('section.modification button.principal').trigger('click')
+    await flushPromises()
+    expect(appels).toEqual([{ chemin: 'commandes/confirmerModification', corps: { conversation: ID, proposition: 'PRO-1', jeton: prioriteEnAttente.jeton } }])
+    expect(signales).toEqual(['INI-007'])
+    expect(w.find('section.modification').text()).toContain('Enregistrée')
+    await s.recharger()
+    expect(signales).toEqual(['INI-007'])
+    w.unmount()
+  })
+
+  it('une conversation déjà enregistrée qu\'on ouvre ne relit rien', async () => {
+    const d = outilsDeTest({ conv: avecModification([prioriteExecutee]) })
+    const signales: string[] = []
+    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    await s.ouvrir()
+    await s.recharger()
+    expect(signales).toEqual([])
+  })
+
+  it('un enregistrement partiel signale l\'objet ; un échec sans étape appliquée, non', async () => {
+    const d = outilsDeTest({ conv: avecModification([]) })
+    const signales: string[] = []
+    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    await s.ouvrir()
+    d.definir(avecModification([conflit]))
+    await s.recharger()
+    expect(signales).toEqual([])
+    d.definir(avecModification([partielle]))
+    await s.recharger()
+    expect(signales).toEqual(['INI-006'])
+  })
+
+  it('une création confirmée signale les objets créés (la liste ouverte se relit), une seule fois ; une création partielle aussi', async () => {
+    const d = outilsDeTest({ conv: conversation([], { propositions: [creationContexte] }) })
+    const signales: string[] = []
+    const s = creerSessionChat({ ...d.outils, signaler: (o) => signales.push(o) })
+    await s.ouvrir()
+    d.definir(conversation([], { propositions: [creationExecutee] }))
+    await s.recharger()
+    await s.recharger()
+    expect(signales).toEqual(['INI-123'])
+    d.definir(conversation([], { propositions: [creationEchecPartiel] }))
+    await s.recharger()
+    expect(signales).toEqual(['INI-123', 'INI-123'])
+  })
+
+  it('le fil choisit la carte : création → CarteCreation (sans mode d\'édition), modification → CarteModification', async () => {
+    const blocs = [{ type: 'proposition' as const, proposition: 'PRO-1' }, { type: 'resultat' as const, proposition: 'PRO-5' }]
+    const d = outilsDeTest({ conv: conversation([{ role: 'assistant', date: '2026-11-30T10:00:00.000Z', texte: 'Voici.', outils: [], blocs, coupee: false }], { propositions: [creationContexte, creationExecutee] }) })
+    const s = creerSessionChat(d.outils)
+    vi.stubGlobal('useChat', () => s)
+    const w = mount(PanneauChat, { global: global(), attachTo: document.body })
+    await flushPromises()
+    await w.find('button.barre').trigger('click')
+    await flushPromises()
+    expect(w.find('section.creation').exists()).toBe(true)
+    expect(w.find('section.synthese').exists()).toBe(false)
+    expect(w.find('[data-testid=resultat-saisie]').text()).toContain('C\'est créé : INI-123')
+    w.unmount()
+  })
+
+  it('« Corriger » rend le focus à la saisie sans rien appeler ; la carte du résultat suit dans le fil', async () => {
+    const d = outilsDeTest({ conv: avecModification([prioriteEnAttente, prioriteExecutee], [{ type: 'proposition', proposition: 'PRO-1' }, { type: 'resultat', proposition: 'PRO-2' }]) })
+    const s = creerSessionChat(d.outils)
+    vi.stubGlobal('useChat', () => s)
+    const w = mount(PanneauChat, { global: global(), attachTo: document.body })
+    await flushPromises()
+    await w.find('button.barre').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="resultat-saisie"]').text()).toContain('C\'est enregistré pour INI-007')
+    const appelsAvant = d.appels.length
+    const corriger = w.findAll('section.modification button').find((b) => b.text() === 'Corriger')
+    await corriger?.trigger('click')
+    expect(document.activeElement).toBe(w.find('textarea').element)
+    expect(d.appels).toHaveLength(appelsAvant)
+    w.unmount()
+  })
+
+  it('un message du bandeau : le panneau montre « Contexte utilisé » au-dessus du fil', async () => {
+    const d = outilsDeTest()
+    const s = creerSessionChat(d.outils)
+    vi.stubGlobal('useChat', () => s)
+    const w = mount(PanneauChat, { global: global(), attachTo: document.body })
+    await flushPromises()
+    await w.find('button.barre').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="bandeau-contexte"]').text()).toContain('Aucun objet ouvert')
+    expect(w.find('#panneau-chat').classes()).toContain('panneau')
+    w.unmount()
   })
 })

@@ -4,7 +4,6 @@ import type { ErreurMetier } from './erreur.ts'
 import type { DecisionId } from './id.ts'
 import { erreursLiens } from './couples.ts'
 import { erreursLots } from './lots.ts'
-import { erreursScenario } from './scenarios.ts'
 import type { Decision } from './objets/decision.ts'
 import type { Objet } from './objets/index.ts'
 import type { Initiative, StatutInitiative } from './objets/initiative.ts'
@@ -26,7 +25,7 @@ export const adrBloquantsNonTranches = (initiative: Pick<Initiative, 'id'>, adrs
     .filter((adr) => adr.liens.some((l) => l.type === 'decide_pour' && l.cible === initiative.id && l.bloquant))
     .map((adr) => adr.id)
 
-/** ADR accepté qui accepte cette NC par dérogation. */
+/** ADR accepté qui accepte cet écart (la NC). */
 const adrAcceptantNc = (nc: Pick<Nc, 'id'>, adrs: readonly Decision[]): Decision | undefined =>
   adrs.find((adr) => adr.statut === 'acceptee' && adr.liens.some((l) => l.type === 'accepte' && l.cible === nc.id))
 
@@ -53,6 +52,10 @@ const erreursNc = (nc: Nc, contexte: ContexteCoherence): ErreurMetier[] => {
   return erreurs
 }
 
+/** Seul un ADR accepte un écart : tout autre type de décision qui porte `accepte` est incohérent. */
+const erreursDecision = (decision: Decision): ErreurMetier[] =>
+  decision.typeDecision !== 'adr' && decision.liens.some((l) => l.type === 'accepte') ? [{ code: 'accepte_hors_adr', decision: decision.id }] : []
+
 /**
  * Toutes les violations de cohérence d'un objet à l'enregistrement : liens (couples, doublons, soi-même),
  * initiative transitoire, initiative décidée avec ADR bloquant, NC acceptée ou en remédiation.
@@ -62,7 +65,7 @@ export const erreursCoherence = (objet: Objet, contexte: ContexteCoherence): rea
   const erreurs: ErreurMetier[] = [...erreursLiens(objet)]
   if (objet.type === 'initiative') erreurs.push(...erreursInitiative(objet, contexte))
   if (objet.type === 'nc') erreurs.push(...erreursNc(objet, contexte))
-  if (objet.type === 'scenario') erreurs.push(...erreursScenario(objet))
+  if (objet.type === 'decision') erreurs.push(...erreursDecision(objet))
   return erreurs
 }
 

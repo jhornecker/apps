@@ -1,0 +1,193 @@
+import { z } from 'zod'
+import { CodeParametre } from './codes.ts'
+import type { IniId } from './id.ts'
+import { normaliserEquipe, placementsDeInitiative, type LotDate } from './lots-dates.ts'
+import { statutLotImplicite } from './lots.ts'
+import { indexDe, type Trimestre } from './temps.ts'
+
+// Référentiel des équipes (maquette Équipes) : une équipe est déclarée une fois, dans le paramétrage à côté des portefeuilles ; la capacité est
+// **déclarative** (nombre de personnes, en ETP), la charge est calculée par le code (fonction pure ci-dessous). Rien n'est stocké au-delà de la
+// déclaration : ni charge, ni taux, ni capacité de portefeuille (la somme de ses équipes).
+
+const texteCourt = z.string().trim().min(1).max(120)
+
+/** Nombre de personnes d'une équipe (ETP, entier, zéro permis : équipe déclarée sans effectif). */
+export const PersonnesEquipe = z.number().int().min(0).max(10_000)
+
+/**
+ * Équipe déclarée. `portefeuille` nul : équipe transverse (sécurité, architecture…), au service de tous les portefeuilles ; son `%` du Budget
+ * reste sa règle de charge. Jamais supprimée : `active: false` la retire des choix, les lots qui la citent la gardent.
+ */
+export const Equipe = z.object({
+  code: CodeParametre,
+  libelle: texteCourt,
+  portefeuille: CodeParametre.nullable().default(null),
+  personnes: PersonnesEquipe.default(0),
+  active: z.boolean().default(true),
+})
+export type Equipe = z.infer<typeof Equipe>
+
+/** Jours productifs d'un ETP sur un trimestre (200 jours par an, comme le défaut de l'exercice Budget) : convertit des jours estimés en ETP. */
+export const JOURS_PRODUCTIFS_TRIMESTRE = 50
+/** Un lot sans estimation occupe, faute de mieux, une personne à plein temps (1 ETP) pendant sa durée. */
+export const ETP_LOT_SANS_ESTIMATION = 1
+/** Seuils du taux d'occupation, en part de la capacité : orange sous 50 % (équipe sous-occupée), rouge au-delà de 100 % (surcharge) ; entre les deux, neutre. */
+export const SEUIL_SOUS_OCCUPATION = 0.5
+export const SEUIL_SURCHARGE = 1
+
+/** Capacité d'un portefeuille : la somme des personnes de ses équipes actives (jamais saisie à part). */
+export const capaciteEquipesPortefeuille = (equipes: readonly Pick<Equipe, 'portefeuille' | 'personnes' | 'active'>[], portefeuille: string | null): number =>
+  equipes.filter((e) => e.active && e.portefeuille === portefeuille).reduce((s, e) => s + e.personnes, 0)
+
+/**
+ * Équipe d'une valeur stockée sur un lot : son code, ou (reprise d'un ancien texte libre) un libellé dont la graphie normalisée (casse et
+ * accents ignorés) est celle d'une équipe déclarée. Équipe inactive comprise : un lot ancien la cite encore.
+ */
+export const reconnaitreEquipe = (valeur: string, equipes: readonly Equipe[]): Equipe | undefined => {
+  const texte = valeur.trim()
+  const parCode = equipes.find((e) => e.code === texte)
+  if (parCode !== undefined) return parCode
+  const graphie = normaliserEquipe(texte)
+  return equipes.find((e) => normaliserEquipe(e.libelle) === graphie)
+}
+
+/** Ce que dit une valeur stockée d'équipe (lot ou initiative) : équipe déclarée, ancien texte non reconnu, ou rien. */
+export type EquipeResolue = { readonly genre: 'declaree'; readonly equipe: Equipe } | { readonly genre: 'non_reconnue'; readonly texte: string }
+
+export const resoudreEquipe = (valeur: string | null | undefined, equipes: readonly Equipe[]): EquipeResolue | null => {
+  if (valeur === null || valeur === undefined || valeur.trim() === '') return null
+  const equipe = reconnaitreEquipe(valeur, equipes)
+  return equipe === undefined ? { genre: 'non_reconnue', texte: valeur.trim() } : { genre: 'declaree', equipe }
+}
+
+/** Équipe effective d'un lot : la sienne si elle en a une, sinon celle de son initiative. */
+export const equipeEffective = (lot: { readonly equipe: string | null }, initiative: { readonly equipe: string | null }): string | null => lot.equipe ?? initiative.equipe
+
+export const GROUPES_CHOIX_EQUIPE = ['portefeuille', 'transverse', 'autre'] as const
+export type GroupeChoixEquipe = (typeof GROUPES_CHOIX_EQUIPE)[number]
+
+/**
+ * Équipes proposées à la saisie, actives seulement : celles du portefeuille d'abord, puis les transverses, puis celles des autres portefeuilles
+ * (un lot peut être confié à l'équipe d'un autre portefeuille). Chaque groupe est trié par libellé.
+ */
+export const choixEquipes = (equipes: readonly Equipe[], portefeuille: string | null): readonly { readonly equipe: Equipe; readonly groupe: GroupeChoixEquipe }[] => {
+  const tri = (a: Equipe, b: Equipe): number => a.libelle.localeCompare(b.libelle, 'fr')
+  const actives = equipes.filter((e) => e.active)
+  const siennes = portefeuille === null ? [] : actives.filter((e) => e.portefeuille === portefeuille).toSorted(tri)
+  const transverses = actives.filter((e) => e.portefeuille === null).toSorted(tri)
+  const autres = actives.filter((e) => e.portefeuille !== null && e.portefeuille !== portefeuille).toSorted((a, b) => (a.portefeuille ?? '').localeCompare(b.portefeuille ?? '') || tri(a, b))
+  return [
+    ...siennes.map((equipe) => ({ equipe, groupe: 'portefeuille' as const })),
+    ...transverses.map((equipe) => ({ equipe, groupe: 'transverse' as const })),
+    ...autres.map((equipe) => ({ equipe, groupe: 'autre' as const })),
+  ]
+}
+
+// --- Charge ---------------------------------------------------------------------------------------------------------------------
+
+export type LotACharger = LotDate & { readonly equipe: string | null; readonly chargeJh: number | null }
+export type InitiativeACharger = {
+  readonly id: IniId
+  readonly statut: string
+  readonly demarrage: Trimestre | null
+  readonly dureeTrimestres: number | null
+  /** Code de l'équipe affectée à l'initiative ; ses lots en héritent, sauf ceux qui la remplacent. */
+  readonly equipe: string | null
+  readonly chargeJh: number | null
+  readonly lots: readonly LotACharger[]
+  /**
+   * Avec Budget : la charge ETP de l'initiative par trimestre de la fenêtre (même ordre), répartie entre ses lots actifs. `null` ou absent :
+   * la charge vient des lots eux-mêmes (sans Budget).
+   */
+  readonly chargeBudgetEtp?: readonly number[] | null | undefined
+}
+
+/** Charge par trimestre de la fenêtre (ETP). `parEquipe` : par code d'équipe déclarée ; `nonReconnues` : par graphie normalisée d'un ancien texte. */
+export type ChargeDesEquipes = {
+  readonly parEquipe: Readonly<Record<string, readonly number[]>>
+  readonly sansEquipe: readonly number[]
+  readonly nonReconnues: Readonly<Record<string, { readonly texte: string; readonly charge: readonly number[] }>>
+}
+
+const STATUTS_SANS_CHARGE: ReadonlySet<string> = new Set(['abandonne', 'livre'])
+
+/** Charge d'un lot sans Budget, en ETP par trimestre de sa période : ses jours estimés répartis sur sa durée, à défaut 1 ETP (`ETP_LOT_SANS_ESTIMATION`). */
+const etpDuLot = (chargeJh: number | null, duree: number): number => (chargeJh === null ? ETP_LOT_SANS_ESTIMATION : chargeJh / (JOURS_PRODUCTIFS_TRIMESTRE * duree))
+
+const arrondir = (n: number): number => Math.round(n * 100) / 100
+
+/**
+ * Charge des équipes par trimestre (ETP), fonction pure. Les lots actifs d'un trimestre (ni abandonnés ni livrés, dont la période couvre le
+ * trimestre ; une initiative sans lot a son lot implicite) portent la charge, chaque part allant à l'équipe effective du lot (la sienne, sinon
+ * celle de l'initiative ; `sansEquipe` si aucune).
+ *
+ * - **Avec Budget** (`chargeBudgetEtp`) : la charge ETP de l'initiative au trimestre est répartie entre ses lots actifs au prorata de leurs
+ *   jours estimés (`chargeJh`) quand tous en ont, sinon à parts égales.
+ * - **Sans Budget** : la charge vient des lots. Un lot estimé en jours occupe `jours ÷ (50 jours × durée du lot en trimestres)` ETP par trimestre ;
+ *   un lot sans estimation occupe 1 ETP pendant sa durée.
+ */
+export const chargeDesEquipes = (initiatives: readonly InitiativeACharger[], equipes: readonly Equipe[], trimestres: readonly Trimestre[]): ChargeDesEquipes => {
+  const vide = (): number[] => trimestres.map(() => 0)
+  const parEquipe: Record<string, number[]> = {}
+  const sansEquipe = vide()
+  const nonReconnues: Record<string, { texte: string; charge: number[] }> = {}
+  const verser = (valeur: string | null, k: number, etp: number): void => {
+    const resolue = resoudreEquipe(valeur, equipes)
+    if (resolue === null) sansEquipe[k] = (sansEquipe[k] ?? 0) + etp
+    else if (resolue.genre === 'declaree') {
+      const ligne = (parEquipe[resolue.equipe.code] ??= vide())
+      ligne[k] = (ligne[k] ?? 0) + etp
+    } else {
+      const entree = (nonReconnues[normaliserEquipe(resolue.texte)] ??= { texte: resolue.texte, charge: vide() })
+      entree.charge[k] = (entree.charge[k] ?? 0) + etp
+    }
+  }
+  for (const i of initiatives) {
+    const placements = placementsDeInitiative({ ...i, lots: i.lots })
+    const explicites = i.lots.map((l) => ({ cle: l.id as string, statut: l.statut, equipe: l.equipe, chargeJh: l.chargeJh }))
+    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: i.chargeJh }]
+    trimestres.forEach((q, k) => {
+      const actifs = lots.flatMap((l) => {
+        const p = placements[l.cle]
+        if (p === undefined || STATUTS_SANS_CHARGE.has(l.statut)) return []
+        const debut = indexDe(p.debut)
+        return indexDe(q) >= debut && indexDe(q) < debut + p.duree ? [{ ...l, duree: p.duree }] : []
+      })
+      if (actifs.length === 0) return
+      const base = i.chargeBudgetEtp?.[k]
+      if (base === undefined || base === null) {
+        for (const l of actifs) verser(l.equipe ?? i.equipe, k, etpDuLot(l.chargeJh, l.duree))
+        return
+      }
+      const estimes = actifs.every((l) => l.chargeJh !== null && l.chargeJh > 0)
+      const poids = actifs.map((l) => (estimes ? (l.chargeJh ?? 1) : 1))
+      const total = poids.reduce((s, p) => s + p, 0)
+      actifs.forEach((l, n) => verser(l.equipe ?? i.equipe, k, (base * (poids[n] ?? 0)) / total))
+    })
+  }
+  const rond = (ligne: readonly number[]): readonly number[] => ligne.map(arrondir)
+  return {
+    parEquipe: Object.fromEntries(Object.entries(parEquipe).map(([code, ligne]) => [code, rond(ligne)])),
+    sansEquipe: rond(sansEquipe),
+    nonReconnues: Object.fromEntries(Object.entries(nonReconnues).map(([cle, e]) => [cle, { texte: e.texte, charge: rond(e.charge) }])),
+  }
+}
+
+export const NIVEAUX_CHARGE = ['normal', 'orange', 'rouge'] as const
+export type NiveauCharge = (typeof NIVEAUX_CHARGE)[number]
+
+/**
+ * Niveau d'une charge face à une capacité (ETP) : `rouge` au-delà de 100 % (surcharge), `orange` sous 50 % (sous-occupation), sinon `normal` ; `null` sans
+ * charge (une case sans charge reste neutre). Une charge sur une capacité nulle est rouge (rien ne la porte).
+ */
+export const niveauDeCharge = (charge: number, capacite: number): NiveauCharge | null => {
+  if (charge <= 0) return null
+  if (capacite <= 0) return 'rouge'
+  // Calculé sur le pourcentage entier affiché : couleur et chiffre ne se contredisent jamais (49,6 % s'affiche 50 % : neutre).
+  const pour100 = Math.round((charge / capacite) * 100)
+  if (pour100 > SEUIL_SURCHARGE * 100) return 'rouge'
+  return pour100 < SEUIL_SOUS_OCCUPATION * 100 ? 'orange' : 'normal'
+}
+
+/** Taux de charge en pour cent entier ; `null` si la capacité est nulle. */
+export const tauxDeCharge = (charge: number, capacite: number): number | null => (capacite > 0 ? Math.round((charge / capacite) * 100) : null)

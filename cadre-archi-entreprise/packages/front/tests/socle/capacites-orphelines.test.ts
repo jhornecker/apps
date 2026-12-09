@@ -7,6 +7,7 @@ import BoutonRattacher from '~/components/capacites/BoutonRattacher.vue'
 import BoutonSupprimerCapacite from '~/components/capacites/BoutonSupprimerCapacite.vue'
 import CarteCapacites from '~/components/capacites/CarteCapacites.vue'
 import DialogueSuppression from '~/components/capacites/DialogueSuppression.vue'
+import FilCapacite from '~/components/fiches/FilCapacite.vue'
 import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
 import FicheBandeau from '~/components/fiches/FicheBandeau.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
@@ -18,7 +19,8 @@ import Pill from '~/components/socle/Pill.vue'
 import Tableau from '~/components/socle/Tableau.vue'
 import { creerI18n } from '~/i18n/options'
 import { lireErreurApi } from '~/utils/actions'
-import { estOrphelineBrute, niveauParentAttendu, peutGererCapacites, type CarteApi, type NoeudOrphelinApi } from '~/utils/capacites'
+import { afficheEnArbre } from '~/utils/environnement'
+import { niveauParentAttendu, peutGererCapacites, type CarteApi, type NoeudOrphelinApi } from '~/utils/capacites'
 import type { FicheVue } from '~/utils/fiches/types'
 
 const stubs = { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }
@@ -44,13 +46,6 @@ afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
 const erreurApi = (statusCode: number, erreur: Record<string, unknown>) => Object.assign(new Error('api'), { statusCode, data: { erreur } })
 
 describe('utilitaires des orphelines', () => {
-  it('une orpheline est hors zone et sans parent ; une zone ne l’est jamais', () => {
-    expect(estOrphelineBrute({ niveau: 'quartier', parent: null })).toBe(true)
-    expect(estOrphelineBrute({ niveau: 'capacite_metier' })).toBe(true)
-    expect(estOrphelineBrute({ niveau: 'ilot', parent: 'CAP-02' })).toBe(false)
-    expect(estOrphelineBrute({ niveau: 'zone', parent: null })).toBe(false)
-    expect(estOrphelineBrute({ niveau: 'initiative' })).toBe(false)
-  })
   it('le parent attendu est le niveau immédiatement supérieur', () => {
     expect(niveauParentAttendu('quartier')).toBe('zone')
     expect(niveauParentAttendu('ilot')).toBe('quartier')
@@ -225,18 +220,19 @@ describe('gestes dans la carte, la liste des enfants et la fiche', () => {
       id: 'CAP-01', titre: 'Zone', criticite: null, nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 0,
       quartiers: [{
         id: 'CAP-02', titre: 'Quartier', criticite: null, nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 0,
-        ilots: [{ id: 'CAP-03', titre: 'Îlot', criticite: null, nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 0, capacitesMetier: [] }],
+        ilots: [{ id: 'CAP-03', titre: 'Îlot', criticite: null, nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 0, capacitesMetier: [{ id: 'CAP-04', titre: 'Métier', criticite: null, nbApplications: 0, couverture: 'sans_application', time: null, gapsOuverts: 0 }] }],
       }],
     }],
     alertes: { orphelines: [], sansApplication: [], redondances: [], criticiteARisque: [] },
   }
-  it('carte : un « Supprimer » par zone, quartier et îlot pour qui peut supprimer ; aucun sinon ; l’annonce remonte', async () => {
+  it('carte : une petite croix « Supprimer » dans le coin de chaque case (zone, quartier, îlot, capacité métier) pour qui peut supprimer ; aucun sinon ; l’annonce remonte', async () => {
     vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire: async () => ({}) }))
     const lecteur = mount(CarteCapacites, { props: { carte: CARTE_MIN, mode: 'couverture' }, global: global() })
-    expect(lecteur.findAll('button.supprimer')).toHaveLength(0)
+    expect(lecteur.findAll('button.croix')).toHaveLength(0)
     const w = mount(CarteCapacites, { props: { carte: CARTE_MIN, mode: 'couverture', peutSupprimer: true }, global: global(), attachTo: document.body })
-    expect(w.findAll('button.supprimer').map((b) => b.attributes('aria-label'))).toEqual(['Supprimer Zone', 'Supprimer Quartier', 'Supprimer Îlot'])
-    await w.find('section.quartier button.supprimer').trigger('click')
+    expect(w.findAll('button.croix').map((b) => b.attributes('aria-label'))).toEqual(['Supprimer Zone', 'Supprimer Quartier', 'Supprimer Îlot', 'Supprimer Métier'])
+    expect(w.findAll('button.supprimer')).toHaveLength(0)
+    await w.find('section.quartier button.croix').trigger('click')
     expect(w.find('[data-test="consequence"]').text()).toContain('1 enfant direct deviendra orphelin')
     await w.find('button.danger').trigger('click')
     await flushPromises()
@@ -264,34 +260,36 @@ describe('gestes dans la carte, la liste des enfants et la fiche', () => {
   })
   it('fiche : une orpheline propose « Rattacher à… » et « Supprimer » ; une capacité rattachée seulement « Supprimer » ; un lecteur rien', () => {
     vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire: async () => ({}) }))
-    const monter = (roles: string[], parent: unknown) => {
+    const monter = (roles: string[], orpheline: boolean) => {
       sessionAvec(roles)
-      return mount(GestesCapacite, { props: { capacite: { id: 'CAP-43', titre: 'Îlot orphelin', niveau: 'ilot', parent }, nbEnfants: 2 }, global: global(), attachTo: document.body })
+      return mount(GestesCapacite, { props: { capacite: { id: 'CAP-43', titre: 'Îlot orphelin', niveau: 'ilot' }, orpheline, nbEnfants: 2 }, global: global(), attachTo: document.body })
     }
-    const orpheline = monter(['architecte'], null)
+    const orpheline = monter(['architecte'], true)
     expect(orpheline.find('button.rattacher').exists()).toBe(true)
     expect(orpheline.find('button.supprimer').exists()).toBe(true)
     expect(orpheline.text()).toContain('n\'a pas de parent')
     orpheline.unmount()
-    const rattachee = monter(['architecte'], 'CAP-02')
+    const rattachee = monter(['architecte'], false)
     expect(rattachee.find('button.rattacher').exists()).toBe(false)
     expect(rattachee.find('button.supprimer').exists()).toBe(true)
     rattachee.unmount()
-    const lecteur = monter(['lecteur'], null)
+    const lecteur = monter(['lecteur'], true)
     expect(lecteur.find('button').exists()).toBe(false)
     lecteur.unmount()
   })
   it('fiche : la pastille « Orpheline » n’apparaît que pour une capacité hors zone sans parent', () => {
-    const fiche = (brut: Record<string, unknown>): FicheVue => ({
+    const fiche = (brut: Record<string, unknown>, orpheline?: boolean): FicheVue => ({
       id: 'CAP-43', type: 'capacite', titre: 'Îlot orphelin', statut: 'active', bandeau: [], attributs: [], corps: null, sections: [], citePar: [], commentaires: [], piecesJointes: [],
-      brut: { id: 'CAP-43', type: 'capacite', titre: 'Îlot orphelin', statut: 'active', ...brut }, modifiable: [], statutsAtteignables: [], empreinte: null, hierarchie: null,
+      brut: { id: 'CAP-43', type: 'capacite', titre: 'Îlot orphelin', statut: 'active', ...brut }, modifiable: [], statutsAtteignables: [], empreinte: null, hierarchie: orpheline === undefined ? null : { ancetres: [], enfants: [], orpheline },
     } as FicheVue)
     vi.stubGlobal('useFormatChamp', () => () => '')
     const stubsBandeau = { ...stubs, IdLink: true, MenuStatut: true, PastilleChamp: true }
-    const monter = (brut: Record<string, unknown>) => mount(FicheBandeau, { props: { fiche: fiche(brut) }, global: { ...global(), stubs: stubsBandeau } })
-    expect(monter({ niveau: 'ilot', parent: null }).find('[data-test="pastille-orpheline"]').text()).toBe('Orpheline')
-    expect(monter({ niveau: 'ilot', parent: 'CAP-02' }).find('[data-test="pastille-orpheline"]').exists()).toBe(false)
-    expect(monter({ niveau: 'zone', parent: null }).find('[data-test="pastille-orpheline"]').exists()).toBe(false)
+    const monter = (brut: Record<string, unknown>, orpheline?: boolean) => mount(FicheBandeau, { props: { fiche: fiche(brut, orpheline) }, global: { ...global(), stubs: stubsBandeau } })
+    // Le statut vient du serveur (`hierarchie.orpheline`) : la donnée brute (parent null) ne suffit pas à afficher la pastille.
+    expect(monter({ niveau: 'ilot', parent: null }, true).find('[data-test="pastille-orpheline"]').text()).toBe('Orpheline')
+    expect(monter({ niveau: 'ilot', parent: null }).find('[data-test="pastille-orpheline"]').exists()).toBe(false)
+    expect(monter({ niveau: 'ilot', parent: 'CAP-02' }, false).find('[data-test="pastille-orpheline"]').exists()).toBe(false)
+    expect(monter({ niveau: 'zone', parent: null }, false).find('[data-test="pastille-orpheline"]').exists()).toBe(false)
   })
 })
 
@@ -350,5 +348,27 @@ describe('page Capacités : bloc des orphelines', () => {
     await flushPromises()
     expect(lire).toHaveBeenCalledTimes(2)
     w.unmount()
+  })
+})
+
+describe('fil d’Ariane d’une capacité et arbre des liens', () => {
+  const stubLien = { NuxtLink: { props: ['to'], template: `<a :href="to"><slot /></a>` } }
+  it('liste les capacités englobantes en liens vers leur fiche, puis la capacité courante', () => {
+    const w = mount(FilCapacite, {
+      props: { ancetres: [{ id: 'CAP-01', titre: 'Zone', niveau: 'zone', statut: 'active' }, { id: 'CAP-02', titre: 'Quartier', niveau: 'quartier', statut: 'active' }], orpheline: false, titre: 'Métier' },
+      global: global(stubLien),
+    })
+    expect(w.get('nav').attributes('aria-label')).toBe('Capacités englobantes')
+    expect(w.findAll('a').map((a) => a.text())).toEqual(['Zone', 'Quartier'])
+    expect(w.get('[aria-current="page"]').text()).toBe('Métier')
+  })
+  it('une orpheline renvoie vers le bloc des capacités orphelines', () => {
+    const w = mount(FilCapacite, { props: { ancetres: [], orpheline: true, titre: 'Quartier' }, global: global(stubLien) })
+    expect(w.findAll('a').map((a) => a.attributes('href'))).toEqual(['/capacites#orphelines'])
+  })
+  it('une capacité affiche toujours ses liens en arbre ; les autres types à partir du seuil', () => {
+    expect(afficheEnArbre('capacite', 1)).toBe(true)
+    expect(afficheEnArbre('regle', 3)).toBe(false)
+    expect(afficheEnArbre('regle', 4)).toBe(true)
   })
 })

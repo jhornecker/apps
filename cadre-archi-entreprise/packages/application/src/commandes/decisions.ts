@@ -3,9 +3,6 @@ import {
   err,
   ok,
   verifierTransition,
-  elireScenario,
-  type Objet,
-  type Scenario,
   type Decision,
   type TypeDecision,
   type TypeInstance,
@@ -29,7 +26,6 @@ import { charger, creer, ecrireObjet, enEcriture, enregistrer, estDecidable, ins
 import { autoriser } from '../securite/autoriser.ts'
 import { typeDecisionPermis } from '../extensions.ts'
 import { effetValidation } from './validation.ts'
-import { effetPriorisation } from './priorisation-effet.ts'
 
 type LienInscription = Extract<Lien, { type: 'inscrit_a' }>
 
@@ -46,7 +42,7 @@ export type EntreeRedigerBrouillonDecision = {
   portefeuille?: CodeParametre | null | undefined
   /** Initiative qui a déclenché la décision (absent : décision transverse). `bloquant` et `requisAvant` sont portés par le lien. */
   initiative?: { id: IniId; bloquant: boolean; requisAvant?: RequisAvant | undefined } | undefined
-  regles?: readonly { regle: RegId; action: 'cree' | 'modifie' | 'deroge' }[] | undefined
+  regles?: readonly { regle: RegId; action: 'cree' | 'modifie' }[] | undefined
 }
 
 /** Crée une décision en brouillon, rédigée à la main (le brouillon généré par l'assistant est dans `assistant.ts`). */
@@ -59,6 +55,8 @@ export const redigerBrouillonDecision =
     const typeDecision = entree.typeDecision ?? 'adr'
     const permis = typeDecisionPermis(deps, typeDecision)
     if (!permis.ok) return permis
+    // Le type `arbitrage_budgetaire` n'est créé que par `acterSnapshot` (V4-11).
+    if (typeDecision === 'arbitrage_budgetaire') return err(validation('typeDecision', 'type_reserve'))
     const liens: Lien[] = []
     if (entree.initiative !== undefined) {
       // Un ADR bloquant non tranché ne peut viser une initiative déjà décidée (même règle que `gererLien`).
@@ -174,7 +172,7 @@ export type EntreeDeciderAdr = {
   issue: IssueDecision
   /** Pourquoi : obligatoire pour toute issue, tracé avec l'auteur, la date et la revue. */
   motif: string
-  /** Nouvelle date de revue d'une dérogation maintenue (obligatoire pour la maintenir, postérieure à la séance). */
+  /** Nouvelle date de revue d'un écart maintenu (obligatoire pour la maintenir, postérieure à la séance). */
   dateRevue?: DateIso | undefined
   /** Tâches d'instruction complémentaire : **au moins une** quand la décision est reportée ou qu'un complément est demandé. */
   taches?: readonly NouvelleTache[] | undefined
@@ -188,8 +186,8 @@ export type EntreeDeciderAdr = {
  * Pose l'issue d'un ADR, en séance (revue à l'ordre du jour validé) ou hors séance. `accepte` et `refuse` changent le statut
  * et renseignent `validePar` ; `reporte` et `complement_demande` le laissent en l'état et **exigent des tâches** d'instruction.
  * Le motif est obligatoire ; l'issue, l'auteur, la date, la revue (ou « hors séance ») et le motif sont tracés dans l'ADR.
- * Seuls les ADR décidables (proposés, ou acceptés en dérogation) reçoivent une issue. Accepter une dérogation exige une date de
- * revue ; la maintenir en exige une nouvelle. Un ADR accepté qui agit sur une règle (création ou modification) en fait naître
+ * Seuls les ADR décidables (proposés, ou acceptés avec un écart à revoir) reçoivent une issue. Accepter un écart (lien `accepte`) exige une date de
+ * revue ; le maintenir en exige une nouvelle. Un ADR accepté qui agit sur une règle (création ou modification) en fait naître
  * une nouvelle version. Tout est validé avant la première écriture ; réservé au décideur.
  */
 export const deciderAdr =
@@ -227,12 +225,10 @@ export const deciderAdr =
       const aujourdhui = deps.horloge.aujourdhui()
       const dateSeance = revue?.ok ? revue.valeur.date : aujourdhui
 
-      // Dérogation : l'ADR qui déroge doit porter la date de revue (lien `accepte`) ; la maintenir demande une nouvelle date.
+      // Écart accepté : l'ADR porte la date de revue (lien `accepte`) ; le maintenir demande une nouvelle date.
       let liens = adr.valeur.liens.map((l) => (inscription !== undefined && l === inscription ? { ...inscription, issue } : l))
-      const derogue = adr.valeur.liens.some((l) => l.type === 'agit_sur' && l.action === 'deroge')
       const porteDateRevue = adr.valeur.liens.some((l) => l.type === 'accepte')
-      if (issue === 'accepte' && (derogue || porteDateRevue)) {
-        if (!porteDateRevue) return err(validation('liens', 'derogation_sans_date_revue'))
+      if (issue === 'accepte' && porteDateRevue) {
         if (adr.valeur.statut === 'acceptee' && entree.dateRevue === undefined) return err(validation('dateRevue', 'date_revue_requise'))
         if (entree.dateRevue !== undefined) {
           const nouvelle = entree.dateRevue
@@ -241,14 +237,14 @@ export const deciderAdr =
         }
       }
 
-      // Une dérogation acceptée doit avoir une date de revue dans le futur (comme `accepterNcParDerogation`), même quand elle vient du lien préparé.
+      // Un écart accepté doit avoir une date de revue dans le futur (comme `accepterNcParAdr`), même quand elle vient du lien préparé.
       if (issue === 'accepte' && liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, dateSeance) <= 0)) return err(validation('dateRevue', 'date_revue_passee'))
 
       // Règles à faire évoluer : toutes lues et validées avant la première écriture.
       const regles: Regle[] = []
       if (issue === 'accepte' && adr.valeur.statut === 'soumise') {
         for (const l of adr.valeur.liens) {
-          if (l.type !== 'agit_sur' || l.action === 'deroge') continue
+          if (l.type !== 'agit_sur') continue
           const regle = await charger(deps.depot, l.cible, 'regle')
           if (!regle.ok) return regle
           if (regle.valeur.statut === 'retiree') return err({ code: 'etat_incompatible', id: regle.valeur.id, statut: regle.valeur.statut })
@@ -258,24 +254,6 @@ export const deciderAdr =
             origine: 'adr',
             statut: l.action === 'cree' && regle.valeur.statut === 'brouillon' ? 'active' : regle.valeur.statut,
           })
-        }
-      }
-      // L4-E08 : accepter une décision de planification élit son scénario (RG-SCN-01) ; l'ancien élu du portefeuille passe en archive.
-      // Un scénario devenu archivé ou déjà élu n'empêche pas la décision (rien ne bloque) : l'alerte `election_sans_effet` le dit.
-      const scenarios: Objet[] = []
-      if (issue === 'accepte' && adr.valeur.statut === 'soumise' && adr.valeur.typeDecision === 'planification') {
-        const cible = adr.valeur.liens.find((l) => l.type === 'elit')
-        const lu = cible === undefined ? undefined : await charger(deps.depot, cible.cible, 'scenario')
-        if (lu?.ok === true) {
-          const tous = (await deps.depot.lister('scenario')).filter((o): o is Scenario => o.type === 'scenario')
-          const effet = elireScenario(lu.valeur, tous, adr.valeur.id)
-          if (effet.ok) {
-            for (const s of [...effet.valeur.archives, effet.valeur.elu]) {
-              const p = await preparer(deps, s, decideur)
-              if (!p.ok) return p
-              scenarios.push(p.valeur)
-            }
-          }
         }
       }
       // L4-E10 : accepter une décision de porte fait avancer le cycle de validation de l'initiative ; accepter un avis d'architecture
@@ -291,13 +269,6 @@ export const deciderAdr =
           initiative = p.valeur as Initiative
           liens = liens.map((l) => (l.type === effet.valeur?.lien.type && l.cible === effet.valeur.lien.cible ? effet.valeur.lien : l))
         }
-      }
-      // L4-E05 : accepter une décision de priorisation fixe la priorité et le rang des initiatives citées (RG-PRI-01), lus et validés avant l'écriture.
-      let priorites: readonly Objet[] = []
-      if (issue === 'accepte' && adr.valeur.statut === 'soumise') {
-        const effet = await effetPriorisation(deps, adr.valeur, decideur)
-        if (!effet.ok) return effet
-        priorites = effet.valeur
       }
       const contexte = { date: aujourdhui, auteur: decideur }
       const nature = { nature: 'issue' as const, vers, issue, revue: entree.revue ?? null, motif: motif.valeur }
@@ -326,15 +297,6 @@ export const deciderAdr =
       if (initiative !== null) {
         const ecrite = await ecrireObjet(deps, initiative, decideur)
         if (!ecrite.ok) return ecrite
-      }
-      for (const o of priorites) {
-        const ecrite = await ecrireObjet(deps, o, decideur)
-        if (!ecrite.ok) return ecrite
-      }
-      // Anciens élus en archive d'abord, puis le nouvel élu : jamais deux élus à la fois, même si l'écriture s'interrompt.
-      for (const s of scenarios) {
-        const ecrit2 = await ecrireObjet(deps, s, decideur)
-        if (!ecrit2.ok) return ecrit2
       }
       return ok(ecrit.valeur as Decision)
     })

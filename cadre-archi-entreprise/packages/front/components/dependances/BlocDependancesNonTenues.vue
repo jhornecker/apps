@@ -7,7 +7,7 @@ import LigneDependance from './LigneDependance.vue'
 import type { DependancesNonTenuesApi } from '~/utils/dependances'
 
 /**
- * Bloc « dépendances non tenues » du Flash : alertes non classées par une dérogation, rouges d'abord puis par début de la source (tri du
+ * Bloc « dépendances non tenues » du Flash : alertes de dépendance, rouges d'abord puis par début de la source (tri du
  * serveur), filtrables par portefeuille et origine de la source. Un état vide s'affiche quand rien n'est à signaler.
  */
 const { t } = useI18n()
@@ -93,12 +93,6 @@ const origines = computed(() => parametrage.value.origines)
         avec-source
       />
     </ul>
-    <p
-      v-if="donnees && donnees.classees > 0"
-      class="note"
-    >
-      {{ t('dependances.flash.classees', { n: donnees.classees }) }}
-    </p>
   </Carte>
 </template>
 
@@ -107,5 +101,5 @@ const origines = computed(() => parametrage.value.origines)
 .filtres label { display: grid; gap: 0.15rem; font-size: 0.85rem; color: var(--texte-secondaire); }
 select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .liste { list-style: none; margin: 0; padding: 0; }
-.compte, .note { color: var(--texte-secondaire); font-size: 0.85rem; margin: 0; }
+.compte { color: var(--texte-secondaire); font-size: 0.85rem; margin: 0; }
 </style>

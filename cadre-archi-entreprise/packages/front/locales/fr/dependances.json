@@ -1,18 +1,10 @@
 {
-  "titre": "Dépendances",
-  "ajouter": "Ajouter une dépendance",
-  "vide": "Aucune dépendance déclarée ni reçue.",
-  "depend_de": "Dépend de",
-  "requis_par": "Requis par",
-  "aucune_depend_de": "Ne dépend de rien.",
-  "aucune_requis_par": "Personne n'en dépend.",
   "retirer": "Retirer",
   "retirer_cible": "Retirer la dépendance vers {cible}",
   "fleche": "→",
   "entre_portefeuilles": "entre portefeuilles",
   "ecart": "écart {n} trimestre, tenable dès {date} | écart {n} trimestres, tenable dès {date}",
   "cycle": "cycle : {chemin}",
-  "classee": "classée par",
   "etat": {
     "tenue": "tenue",
     "en_attente": "en attente",
@@ -52,7 +44,6 @@
       "detail": "Elle ferme un cycle : elle est exclue des calculs de dates."
     }
   },
-  "classee_par": "classée par {decision}",
   "formulaire": {
     "titre": "Déclarer une dépendance",
     "source": "Élément qui dépend",
@@ -67,7 +58,9 @@
     "origine": "Origine",
     "tous": "Tous",
     "toutes": "Toutes",
-    "aucune": "Aucune dépendance non tenue.",
-    "classees": "{n} classée(s) par une décision de dérogation (non listées)."
-  }
+    "aucune": "Aucune dépendance non tenue."
+  },
+  "a_confirmer": "Proposée par l'assistant : à confirmer",
+  "confirmer": "Confirmer",
+  "confirmer_cible": "Confirmer la dépendance vers {cible}"
 }

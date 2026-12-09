@@ -1,5 +1,5 @@
-import { composerUseCases, type DepsApplication, type ErreurCommande, type UseCases } from '@cadre/application'
-import { assainirChampsJournal, EXTENSIONS_PAR_DEFAUT, masquerCapacite, type Extension, type Result } from '@cadre/domaine'
+import { composerUseCases, masquerExtensions, type DepsApplication, type ErreurCommande, type UseCases } from '@cadre/application'
+import { assainirChampsJournal, EXTENSIONS_PAR_DEFAUT, type Extension, type Result } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
@@ -34,8 +34,8 @@ export const repondre = async <S>(
     journaliserRefus(reponse, 'sortie_invalide', { code: 'sortie_invalide' })
     return reponse.send({ erreur: { code: 'sortie_invalide' } })
   }
-  // Extension Capacité inactive : aucune notion de capacité ne sort de l'API (champs d'initiative, de lot et de scénario retirés).
-  return reponse.code(succes).send(extensions.includes('capacite') ? valide.data : masquerCapacite(valide.data))
+  // Extension inactive : aucune trace dans la sortie (point unique `masquerExtensions`, après validation du schéma).
+  return reponse.code(succes).send(masquerExtensions(valide.data, extensions))
 }
 
 export type Schema = z.ZodType<unknown>

@@ -1,10 +1,10 @@
 import { Unzip, UnzipInflate, strFromU8 } from 'fflate'
 import { err, ok, type ErreurMetier, type RaisonImportRefuse, type Result } from '@cadre/domaine'
-import type { Cellule, Classeur, LecteurClasseur } from '@cadre/application'
+import type { Cellule, Classeur, LecteurClasseur, OptionsLecture } from '@cadre/application'
 import { analyserXml, enfants, ErreurXml, lettres, premier, type Element } from './xml.ts'
 
 /** Limites : le fichier est lu en flux, jamais décompressé au-delà. */
-export const LIMITES = { octetsDecompresses: 50 * 1024 * 1024, octetsParPartie: 40 * 1024 * 1024, feuilles: 50, lignes: 5002, colonnes: 100 } as const
+export const LIMITES = { octetsDecompresses: 50 * 1024 * 1024, octetsParPartie: 40 * 1024 * 1024, feuilles: 50, lignes: 5002, colonnes: 150 } as const
 
 class Refus extends Error {
   constructor(readonly erreur: ErreurMetier) {
@@ -109,10 +109,30 @@ const dateDepuisSerie = (serie: number, base1904: boolean): string | undefined =
 
 const cheminFeuille = (cible: string): string => (cible.startsWith('/') ? cible.slice(1) : `xl/${cible.replace(/^\.\//, '')}`)
 
-const lireFeuille = (xml: string, nom: string, partages: readonly string[], dates: readonly boolean[], base1904: boolean): Cellule[][] => {
+type FeuilleLue = { lignes: Cellule[][]; colonnesMasquees: number[]; formulesSansValeur: number }
+
+/** Colonnes masquées d'une feuille (rang à partir de 1), bornées aux 150 colonnes lues. */
+const colonnesMasqueesDe = (racine: Element): number[] => {
+  const rangs = new Set<number>()
+  const cols = premier(racine, 'cols')
+  if (cols === undefined) return []
+  for (const c of enfants(cols, 'col')) {
+    if (c.attrs['hidden'] !== '1' && c.attrs['hidden'] !== 'true') continue
+    const min = Number(c.attrs['min'])
+    const max = Math.min(Number(c.attrs['max']), LIMITES.colonnes)
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1) continue
+    for (let r = min; r <= max; r++) rangs.add(r)
+  }
+  return [...rangs].sort((a, b) => a - b)
+}
+
+const lireFeuille = (xml: string, nom: string, partages: readonly string[], dates: readonly boolean[], base1904: boolean, enCache: boolean): FeuilleLue => {
   const lignes: Cellule[][] = []
-  const donnees = premier(analyserXml(xml), 'sheetData')
-  if (donnees === undefined) return lignes
+  const racine = analyserXml(xml)
+  const donnees = premier(racine, 'sheetData')
+  const colonnesMasquees = colonnesMasqueesDe(racine)
+  let formulesSansValeur = 0
+  if (donnees === undefined) return { lignes, colonnesMasquees, formulesSansValeur }
   let suivante = 0
   for (const r of enfants(donnees, 'row')) {
     const numero = r.attrs['r'] === undefined ? suivante + 1 : Number(r.attrs['r'])
@@ -121,7 +141,8 @@ const lireFeuille = (xml: string, nom: string, partages: readonly string[], date
     for (const c of enfants(r, 'c')) {
       const col = c.attrs['r'] === undefined ? suiviCol : colonneDe(c.attrs['r'])
       suiviCol = col + 1
-      if (premier(c, 'f') !== undefined) return refuser('formule', { feuille: nom, ligne: numero, colonne: lettres(col) })
+      const formule = premier(c, 'f') !== undefined
+      if (formule && !enCache) return refuser('formule', { feuille: nom, ligne: numero, colonne: lettres(col) })
       const v = premier(c, 'v')?.texte
       const inline = premier(c, 'is')
       const type = c.attrs['t'] ?? 'n'
@@ -133,13 +154,19 @@ const lireFeuille = (xml: string, nom: string, partages: readonly string[], date
       } else if (type === 'inlineStr') valeur = inline === undefined ? null : texteDe(inline)
       else if (type === 'str') valeur = v ?? null
       else if (type === 'b') valeur = v === '1'
-      else if (type === 'e') return refuser('formule', { feuille: nom, ligne: numero, colonne: lettres(col) })
+      else if (type === 'e') {
+        // Erreur d'une cellule (`#N/A`, `#REF!`) : refusée en mode strict ; en valeur en cache, `null` et comptée.
+        if (!enCache) return refuser('formule', { feuille: nom, ligne: numero, colonne: lettres(col) })
+        formulesSansValeur++
+      }
       else if (type === 'd') valeur = v === undefined ? null : v.slice(0, 10)
       else if (v !== undefined && v.trim() !== '') {
         const n = Number(v)
         if (!Number.isFinite(n)) return refuser('structure', { feuille: nom, ligne: numero, colonne: lettres(col) })
         valeur = dates[Number(c.attrs['s'] ?? 0)] === true ? (dateDepuisSerie(n, base1904) ?? n) : n
       }
+      // Une formule dont Excel n'a laissé aucune valeur en cache : jamais évaluée, lue `null` et comptée.
+      if (formule && type !== 'e' && (v === undefined || v.trim() === '') && inline === undefined) formulesSansValeur++
       if (valeur === null || valeur === '') continue
       if (numero > LIMITES.lignes || col >= LIMITES.colonnes) return refuser('taille', { feuille: nom })
       const ligne = (lignes[numero - 1] ??= [])
@@ -147,12 +174,18 @@ const lireFeuille = (xml: string, nom: string, partages: readonly string[], date
     }
   }
   // Les trous (cellules vides) deviennent `null` : jamais de tableau creux dans le classeur rendu.
-  return Array.from({ length: lignes.length }, (_, i) => Array.from(lignes[i] ?? [], (v) => v ?? null))
+  return { lignes: Array.from({ length: lignes.length }, (_, i) => Array.from(lignes[i] ?? [], (v) => v ?? null)), colonnesMasquees, formulesSansValeur }
 }
 
 /** Lecteur xlsx « données seules » : formules, macros, liens externes, DOCTYPE et archives démesurées sont refusés. */
 export class LecteurXlsx implements LecteurClasseur {
-  lire(octets: Uint8Array): Result<Classeur, ErreurMetier> {
+  /**
+   * `options.formules: 'valeur_en_cache'` (UX-E13-L5, D-L5-3) : seule la valeur calculée par Excel est lue, la formule n'est jamais évaluée ; une formule sans
+   * valeur ou en erreur donne `null` et est comptée (`formulesSansValeur`). Feuilles et colonnes masquées sont signalées (`masquee`, `colonnesMasquees`).
+   * Par défaut (`refuser`) : toute formule est refusée, comme pour la collecte.
+   */
+  lire(octets: Uint8Array, options?: OptionsLecture): Result<Classeur, ErreurMetier> {
+    const enCache = options?.formules === 'valeur_en_cache'
     try {
       if (!SIGNATURE_ZIP.every((o, i) => octets[i] === o)) return err({ code: 'import_refuse', raison: 'format' })
       const { noms, parties } = extraire(octets)
@@ -178,7 +211,14 @@ export class LecteurXlsx implements LecteurClasseur {
         const cible = cibles.get(s.attrs['id'] ?? '')
         const xml = cible === undefined ? undefined : parties.get(cheminFeuille(cible))
         if (xml === undefined) return refuser('structure', { feuille: nom })
-        return { nom, lignes: lireFeuille(xml, nom, partages, dates, base1904) }
+        const lue = lireFeuille(xml, nom, partages, dates, base1904, enCache)
+        const etat = s.attrs['state']
+        const masquee = etat === 'hidden' || etat === 'veryHidden'
+        return {
+          nom,
+          lignes: lue.lignes,
+          ...(enCache ? { masquee, colonnesMasquees: lue.colonnesMasquees, formulesSansValeur: lue.formulesSansValeur } : {}),
+        }
       })
       return ok({ feuilles: lues })
     } catch (e) {

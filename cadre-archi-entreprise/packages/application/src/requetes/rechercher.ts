@@ -18,10 +18,10 @@ export const rechercher =
     const trouves = await deps.index.rechercher(texte)
     const extensions = extensionsActives(deps)
     // Extension inactive : aucune trace des décisions `adr` et des instances `revue_architecture` (leurs données restent intactes).
-    if (extensions.includes('architecture')) return ok(trouves.slice(0, RESULTATS_MAX))
+    if (extensions.includes('architecture') && extensions.includes('budget')) return ok(trouves.slice(0, RESULTATS_MAX))
     const visibles = []
     for (const r of trouves) {
-      if (r.type === 'decision' || r.type === 'instance') {
+      if (r.type === 'decision' || r.type === 'instance' || r.type === 'exercice') {
         const o = await deps.index.lire(r.id)
         if (o !== null && !objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensions)) continue
       }

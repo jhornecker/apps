@@ -1,6 +1,9 @@
 import { err, ok, type Result } from '@cadre/domaine'
 import type { Assistant, DemandeAssistant, ErreurAssistant, JournalIa, ReponseAssistant, TraceAppelIa } from '../ports/assistant.ts'
 import type { AppelOutilModele, AssistantConversationnel, DemandeTour, TourModele } from '../ports/conversation.ts'
+import { CALIBRAGE_NOTATION } from './calibrage-notation.ts'
+import { CALIBRAGE_COLONNES } from './calibrage-colonnes.ts'
+import { CALIBRAGE_SOURCE } from './calibrage-source.ts'
 
 /** Tour scripté d'une conversation : un texte, des appels d'outil (arrêt `outils`), ou une erreur du fournisseur. */
 export type TourScripte = { readonly texte?: string; readonly appels?: readonly { readonly nom: string; readonly entree?: unknown; readonly illisible?: boolean }[]; readonly arret?: TourModele['arret'] }
@@ -23,6 +26,21 @@ export class AssistantFactice implements Assistant, AssistantConversationnel {
   ) {
     this.reponses = reponses.map((r) => (typeof r === 'string' ? ok(r) : err(r)))
     this.tours = tours.map((t) => ('code' in t ? err(t) : ok(t)))
+  }
+
+  /** Rejoue les sorties de référence du jeu de calibrage `noter_application` (UX-E10-F12), dans l'ordre des cas. */
+  static calibrage(): AssistantFactice {
+    return new AssistantFactice(CALIBRAGE_NOTATION.map((c) => JSON.stringify(c.sortie)))
+  }
+
+  /** Rejoue les sorties de référence du jeu de calibrage `remplir_source` et `valeur_qualification` (UX-E13-L3), dans l'ordre des cas. */
+  static calibrageSource(): AssistantFactice {
+    return new AssistantFactice(CALIBRAGE_SOURCE.map((c) => JSON.stringify(c.sortie)))
+  }
+
+  /** Rejoue les sorties de référence du jeu de calibrage `colonnes_source` (UX-E13-L5), dans l'ordre des cas. */
+  static calibrageColonnes(): AssistantFactice {
+    return new AssistantFactice(CALIBRAGE_COLONNES.map((c) => JSON.stringify(c.sortie)))
   }
 
   async completer(demande: DemandeAssistant): Promise<Result<ReponseAssistant, ErreurAssistant>> {

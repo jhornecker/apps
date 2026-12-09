@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   clePaire, comparerIds, detecterAdherences, ParametrageAdherences, ParametragePortefeuilles, PARAMETRAGE_ADHERENCES_PAR_DEFAUT, pairesRelieesParDependance,
-  conflitOuvert, evaluerPaireInitiatives, filtreObligatoire, optionsDoublon, ordreMatrice, plusAdherentes, plusPetitId, poidsDe, scoresCumules, signauxActifs, type ContexteAdherences, type InitiativeAdherence, type Placement,
+  conflitDePriorite, conflitOuvert, conflitsDePriorite, evaluerPaireInitiatives, FACTEUR_SCORE_ELEVE, scoreAdherenceEleve, filtreObligatoire, optionsDoublon, ordreMatrice, plusAdherentes, plusPetitId, poidsDe, scoresCumules, signauxActifs, type ContexteAdherences, type InitiativeAdherence, type Placement,
 } from '../src/index.ts'
 
 const touche = (cible: string, nature: 'cree' | 'modifie' | 'decommissionne' = 'modifie') => ({ type: 'touche', cible, nature }) as never
@@ -295,5 +295,28 @@ describe('aides de la matrice (L4-E03-F03)', () => {
   it('un conflit est ouvert tant que sa décision n\'est pas tranchée ; sans décision tracée, il l\'est aussi', () => {
     expect([conflitOuvert('conflit', 'brouillon'), conflitOuvert('conflit', 'soumise'), conflitOuvert('conflit', null)]).toEqual([true, true, true])
     expect([conflitOuvert('conflit', 'acceptee'), conflitOuvert('conflit', 'rejetee'), conflitOuvert('doublon', 'brouillon'), conflitOuvert(null, null)]).toEqual([false, false, false, false])
+  })
+})
+
+describe('intensité des scores et conflits de priorité (lecture de la matrice)', () => {
+  it('score « élevé » : à partir de 2,5 fois le seuil de proposition (au moins 1)', () => {
+    expect(FACTEUR_SCORE_ELEVE).toBe(2.5)
+    expect([4, 6, 9, 10, 14].map((x) => scoreAdherenceEleve(x, 4))).toEqual([false, false, false, true, true])
+    expect(scoreAdherenceEleve(0, 0)).toBe(false)
+    expect(scoreAdherenceEleve(3, 0)).toBe(true)
+  })
+  it('conflit : le projet plus prioritaire que son prérequis ; même priorité ou prérequis plus prioritaire : aucun', () => {
+    const p = new Map([['INI-003', 'p1'], ['INI-001', 'p3']] as const)
+    expect(conflitDePriorite(p, 'INI-003', 'INI-001')).toBe(true)
+    expect(conflitDePriorite(p, 'INI-001', 'INI-003')).toBe(false)
+    expect(conflitDePriorite(p, 'INI-001', 'INI-001')).toBe(false)
+    expect(conflitDePriorite(new Map(), 'INI-003', 'INI-001')).toBe(false)
+  })
+  it('conflits : une ligne par couple, dépendances souhaitables exclues', () => {
+    const initiatives = [{ id: 'INI-003', priorite: 'p1' as const }, { id: 'INI-001', priorite: 'p3' as const }, { id: 'INI-002', priorite: 'p3' as const }]
+    const dep = { sourceInitiative: 'INI-003', cibleInitiative: 'INI-001', criticite: 'bloquante' }
+    expect(conflitsDePriorite(initiatives, [dep, { ...dep }, { ...dep, cibleInitiative: 'INI-002', criticite: 'souhaitable' }]))
+      .toEqual([{ source: 'INI-003', cible: 'INI-001', prioriteSource: 'p1', prioriteCible: 'p3' }])
+    expect(conflitsDePriorite(initiatives, [])).toEqual([])
   })
 })

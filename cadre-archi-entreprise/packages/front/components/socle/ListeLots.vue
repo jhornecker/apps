@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { lienFiche } from '~/utils/ids'
 import { couleurStatutLot } from '~/utils/lots'
 
@@ -9,6 +10,12 @@ import { couleurStatutLot } from '~/utils/lots'
 type LigneLot = { id: string; parent: string; titre: string; statut: string }
 const { t } = useI18n()
 const api = useApi()
+const colonnes: readonly Colonne[] = [
+  { cle: 'id', libelle: t('lots.colonne.id'), tri: false, entete: true },
+  { cle: 'titre', libelle: t('lots.colonne.titre'), tri: false },
+  { cle: 'parent', libelle: t('lots.liste.parent'), tri: false },
+  { cle: 'statut', libelle: t('lots.colonne.statut'), tri: false },
+]
 const lots = ref<readonly LigneLot[]>([])
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const charger = async (): Promise<void> => {
@@ -36,49 +43,30 @@ onMounted(charger)
     >
       {{ t('lots.liste.vide') }}
     </p>
-    <table v-else>
-      <thead>
-        <tr>
-          <th scope="col">
-            {{ t('lots.colonne.id') }}
-          </th>
-          <th scope="col">
-            {{ t('lots.colonne.titre') }}
-          </th>
-          <th scope="col">
-            {{ t('lots.liste.parent') }}
-          </th>
-          <th scope="col">
-            {{ t('lots.colonne.statut') }}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="l in lots"
-          :key="l.id"
-        >
-          <th scope="row">
-            <a :href="`${lienFiche(l.parent)}`">{{ l.id }}</a>
-          </th>
-          <td>{{ l.titre }}</td>
-          <td><IdLink :id="l.parent" /></td>
-          <td>
-            <Pill
-              :couleur="couleurStatutLot(l.statut)"
-              :libelle="t(`lots.statut.${l.statut}`)"
-            />
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <Tableau
+      v-else
+      :colonnes="colonnes"
+      :lignes="lots"
+      cle-ligne="id"
+      lisible
+      deborde
+    >
+      <template #cell-id="{ ligne }">
+        <a :href="`${lienFiche(ligne['parent'] as string)}`">{{ ligne['id'] }}</a>
+      </template>
+      <template #cell-parent="{ ligne }">
+        <IdLink :id="ligne['parent'] as string" />
+      </template>
+      <template #cell-statut="{ ligne }">
+        <Pill
+          :couleur="couleurStatutLot(ligne['statut'] as string)"
+          :libelle="t(`lots.statut.${ligne['statut'] as string}`)"
+        />
+      </template>
+    </Tableau>
   </Carte>
 </template>
 
 <style scoped>
 .vide { margin: 0; color: var(--texte-secondaire); }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); }
-thead th { color: var(--texte-secondaire); font-weight: 600; }
-tbody th { font-weight: 400; }
 </style>

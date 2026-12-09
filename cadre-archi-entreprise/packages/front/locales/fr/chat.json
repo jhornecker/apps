@@ -41,13 +41,19 @@
     "lister_versions": "historique",
     "consulter_connaissance": "documentation",
     "decrire_type": "champs d'un type",
-    "proposer_creation": "proposition de création",
-    "poser_question": "question"
+    "proposer_creation": "préparation de la création",
+    "apercu_collecte": "aperçu du classeur de collecte",
+    "poser_question": "question",
+    "proposer_modification": "préparation de la modification",
+    "remplir_depuis_source": "lecture de la source",
+    "proposer_masse": "préparation de la mise à jour en masse",
+    "preparer_masse_source": "lecture du tableau"
   },
   "coupee": "Réponse coupée par la limite de longueur : demandez à l'assistant de poursuivre.",
   "saisie": "Votre message à l'assistant",
   "saisie_aide": "Entrée pour envoyer, Maj+Entrée pour un saut de ligne, Échap pour réduire.",
   "saisie_placeholder": "Écrivez votre message…",
+  "saisie_preparee": "Demande préparée par le bouton, pas encore envoyée : relisez-la, modifiez-la si vous voulez, puis envoyez.",
   "envoyer": "Envoyer",
   "en_cours": "Réponse en cours…",
   "annuler_attente": "Arrêter d'attendre",
@@ -75,19 +81,37 @@
     "api_delai": "Le serveur met trop de temps à répondre. Réessayez dans un instant.",
     "erreur_interne": "Une erreur est survenue. Réessayez dans un instant.",
     "inconnue": "Une erreur est survenue. Réessayez dans un instant.",
-    "format": "Ce type de fichier n'est pas accepté (pptx, docx, pdf ou md seulement).",
-    "taille": "Le fichier est trop volumineux.",
+    "format": "Ce type de fichier n'est pas accepté (pptx, docx, pdf, md, txt, xlsx ou csv seulement).",
+    "taille": "Le fichier est trop grand : 10 Mo, 5 000 lignes et 150 colonnes au plus.",
+    "formule": "Une cellule du classeur porte une formule sans valeur calculée : ouvrez-le dans Excel, enregistrez-le, puis redéposez-le.",
+    "liens_externes": "Le classeur est relié à d'autres fichiers : rompez les liaisons dans Excel (Données, Modifier les liens), puis redéposez-le.",
+    "macros": "Les classeurs avec macros ne sont pas acceptés : enregistrez-le en .xlsx sans macros.",
     "illisible": "Le fichier est illisible ou ne contient pas de texte.",
     "trop_de_documents": "Trois fichiers au plus par conversation.",
     "trop_long_fichier": "Le texte du fichier est trop long.",
     "jeton_invalide": "Cette proposition n'est plus valable : demandez-en une nouvelle.",
     "valeur_invalide": "Une valeur est refusée : vérifiez les champs.",
     "etat_incompatible": "Cette proposition n'est plus en attente (déjà traitée, remplacée ou expirée).",
-    "fichier_refuse": "Le fichier a été refusé."
+    "fichier_refuse": "Le fichier a été refusé.",
+    "conflit_modification": "L'objet a été modifié entre-temps : redites votre demande.",
+    "correspondance_invalide": "Ce choix n'est plus possible : redites votre demande.",
+    "creation_non_modifiable": "Dites dans le chat ce qui change.",
+    "source_trop_longue": "La source dépasse 30 000 caractères : découpez-la.",
+    "format_source": "Un classeur ne sert pas à remplir une fiche.",
+    "segment_trop_grand": "Ce segment compte {nombre} lignes, au-delà de {plafond} : affinez le filtre.",
+    "segment_incertain": "Un filtre de la liste n'est pas reconnu : la mise à jour en masse n'est pas possible sur cette liste.",
+    "masse_interrompue": "L'application a été interrompue : les lignes enregistrées le restent.",
+    "masse_arretee": "L'application a été arrêtée : les lignes enregistrées le restent.",
+    "reponse_exclusive": "Une réponse à une question du tableau ne se joint pas à une réponse de correspondance : répondez à l'une, puis à l'autre.",
+    "question_inconnue": "Cette question n'existe plus : redites votre demande.",
+    "deja_repondue": "Cette question a déjà reçu une réponse.",
+    "choix_invalide": "Ce choix n'est pas proposé pour cette question : redites votre demande.",
+    "fichier_retire": "Ce fichier a été retiré de la conversation.",
+    "non_implemente": "Cette fonction n'est pas encore disponible."
   },
   "depot": {
     "titre": "Fichiers de la conversation",
-    "aide": "Déposez un pptx, docx, pdf ou md : l'assistant s'en sert comme source, sans l'ajouter au référentiel. Il n'est joint à un objet que si vous confirmez sa création.",
+    "aide": "Déposez un pptx, docx, pdf, md, txt, xlsx ou csv : l'assistant s'en sert comme source, sans l'ajouter au référentiel. Il n'est joint à un objet que si vous confirmez sa création.",
     "ajouter": "Joindre un fichier",
     "envoi": "Envoi du fichier…",
     "un": "1 fichier",
@@ -95,12 +119,81 @@
     "caracteres": "{n} caractères",
     "retirer": "Masquer la zone de dépôt",
     "masquer": "Masquer",
-    "afficher": "Fichiers"
+    "afficher": "Fichiers",
+    "avertissement": "Le contenu des fichiers et des tableaux collés, cellules comprises, est lu par l'assistant. Ne déposez que des données que vous pouvez lui confier.",
+    "retirer_fichier": "Retirer",
+    "retire": "fichier retiré",
+    "retirer_titre": "Retirer ce fichier ?",
+    "retirer_texte": "Le fichier est supprimé de Cadre et l'assistant ne le lira plus. Les propositions qui en viennent et ne sont pas encore validées sont annulées ; ce qui est déjà validé reste.",
+    "retirer_confirmer": "Retirer le fichier",
+    "retirer_annuler": "Garder le fichier"
+  },
+  "action": {
+    "ouvrir_qualification": "Ouvrir l'onglet Qualification"
   },
   "question": {
     "titre": "L'assistant demande une précision",
     "autre": "Répondre autrement : écrivez votre réponse ci-dessous.",
-    "repondue": "Répondu"
+    "repondue": "Répondu",
+    "reglee": "Réglée",
+    "candidat": "{id} {titre}",
+    "colonne": {
+      "unite_contradictoire": "La colonne « {entete} » est-elle en euros ou en milliers d'euros ?",
+      "jour_mois_indecidable": "« {brut} » : jour puis mois, ou mois puis jour ?",
+      "sous_enveloppes_a_preciser": "La colonne « {entete} » : ajouter aux sous-enveloppes existantes ou les remplacer ?",
+      "entete_incertain": "La colonne « {entete} » correspond-elle bien au champ « {champ} » ?",
+      "type_a_confirmer": "Ce tableau parle-t-il bien d'initiatives ?"
+    },
+    "refus_colonne": {
+      "champ_inconnu": "« {entete} » ne correspond à aucun champ modifiable.",
+      "champ_en_double": "« {entete} » vise un champ déjà pris par une autre colonne.",
+      "trop_de_champs": "« {entete} » dépasse le nombre de champs mis à jour d'un coup.",
+      "valeurs_illisibles": "« {entete} » contient trop de valeurs illisibles.",
+      "colonne_sensible": "« {entete} » ressemble à une donnée personnelle : elle n'est pas utilisée.",
+      "colonne_masquee": "« {entete} » est masquée dans le classeur : elle n'est pas utilisée.",
+      "sans_champ": "« {entete} » ne correspond à rien dans Cadre.",
+      "trop_de_colonnes_douteuses": "« {entete} » est incertaine, et il y en a trop pour poser des questions."
+    },
+    "probleme": {
+      "nom_ambigu": "Ligne {ligne} « {brut} » : quel objet de type {type} ?",
+      "nom_proche": "Ligne {ligne} « {brut} » : est-ce bien cet objet de type {type} ?",
+      "id_nom_incoherents": "Ligne {ligne} : l'identifiant et le nom ne désignent pas le même objet. Lequel garder ?",
+      "valeur_illisible": "Ligne {ligne}, champ « {champ} » : « {brut} » n'est pas lisible. Que faire ?",
+      "double_dans_source": "« {brut} » ({type}) figure deux fois dans le tableau. Quelle ligne garder ?"
+    },
+    "choix": {
+      "euros": "Euros",
+      "milliers_euros": "Milliers d'euros",
+      "millions_euros": "Millions d'euros",
+      "ne_pas_utiliser": "Ne pas utiliser cette colonne",
+      "jour_mois": "Jour puis mois",
+      "mois_jour": "Mois puis jour",
+      "ajouter": "Ajouter",
+      "remplacer": "Remplacer",
+      "oui": "Oui",
+      "non": "Non",
+      "ligne": "Garder la ligne {ligne}",
+      "ignorer_ligne": "Ignorer la ligne",
+      "ignorer_champ": "Ignorer ce champ",
+      "ignorer": "Ignorer",
+      "continuer": "Continuer la lecture",
+      "proposer": "Proposer ce qui est lu",
+      "creer": "Les créer"
+    },
+    "refus_source": {
+      "types_melanges": "Le tableau parle de plusieurs types d'objets : une mise à jour ne porte que sur un type à la fois.",
+      "source_illisible": "Le tableau n'a pas pu être lu.",
+      "source_vide": "Le tableau ne contient aucune ligne.",
+      "trop_de_lignes": "Le tableau compte {nombre} lignes ; le plafond est de {plafond}.",
+      "aucune_colonne_utilisable": "Aucune colonne du tableau ne peut être utilisée.",
+      "type_inconnu": "Le type d'objet du tableau n'a pas pu être déterminé : dites-le dans votre message.",
+      "en_tetes_introuvables": "Aucune ligne d'en-têtes n'a été trouvée dans les premières lignes.",
+      "trop_de_lectures": "Trop de tableaux lus dans cette conversation : ouvrez-en une nouvelle."
+    },
+    "lecture": {
+      "lecture_partielle": "Le tableau est long : {lues} lignes sur {total} sont lues. Continuer la lecture ?",
+      "sans_objet": "{nombre} lignes ne correspondent à aucun objet de Cadre ({comptes}). Les créer ou les ignorer ?"
+    }
   },
   "synthese": {
     "titre": "Synthèse avant création",
@@ -111,6 +204,7 @@
     "defauts": "Posé par le système",
     "avertissements": "À vérifier",
     "confirmer": "Confirmer la création",
+    "confirmer_collecte": "Appliquer le classeur",
     "modifier": "Modifier",
     "annuler": "Annuler",
     "enregistrer": "Enregistrer les modifications",
@@ -137,20 +231,42 @@
       "etiquette": "Étiquette",
       "createur": "Créateur",
       "identifiant": "Identifiant",
-      "pieces_jointes": "Fichiers joints"
+      "pieces_jointes": "Fichiers joints",
+      "issue": "Issue"
     },
     "avertissement": {
       "titre_existant": "Un objet de même titre existe déjà : {detail}",
       "fondee_sur_donnees": "Proposition fondée sur des fichiers ou des données lues : relisez-la avec attention.",
       "objet_a_valider": "Un enjeu créé ici est « proposé » : il reste à valider.",
       "fichier_indisponible": "Fichier {detail} indisponible : il ne sera pas joint.",
-      "fichier_refuse": "Un fichier n'a pas pu être joint à l'objet."
+      "fichier_refuse": "Un fichier n'a pas pu être joint à l'objet.",
+      "collecte_requis": "Colonne {detail} obligatoire.",
+      "collecte_code_inconnu": "Colonne {detail} : code inconnu.",
+      "collecte_nombre_invalide": "Colonne {detail} : nombre attendu (entier, sans séparateur).",
+      "collecte_date_invalide": "Colonne {detail} : date invalide.",
+      "collecte_id_invalide": "Colonne {detail} : identifiant invalide.",
+      "collecte_valeur_invalide": "Colonne {detail} : valeur refusée.",
+      "collecte_id_famille_incoherente": "Colonne {detail} : l'identifiant ne correspond pas à la famille.",
+      "collecte_lien_cible_inconnue": "Colonne {detail} : objet cité introuvable (ni dans le fichier ni dans Cadre).",
+      "collecte_id_en_double": "Présent deux fois dans le fichier (même identifiant, ou même lot dans la même initiative).",
+      "collecte_titre_existant": "Un objet de même titre existe déjà ({detail}) : recopiez son ID dans la ligne pour le mettre à jour plutôt que d'en créer un second.",
+      "collecte_statut_final_hors_classeur": "Une initiative se clôt ou s'abandonne depuis sa fiche, jamais par le classeur.",
+      "collecte_etat_incompatible": "Exercice clos ou étalement figé : le chiffrage ou la durée ne se modifient plus.",
+      "collecte_parametrage_non_modifiable": "Le paramétrage des portefeuilles est en lecture seule : la ligne ne peut pas être créée.",
+      "collecte_objet_archive": "Objet décommissionné, clos ou abandonné : la ligne est refusée.",
+      "collecte_type_different": "Cet identifiant désigne un objet d'un autre type.",
+      "collecte_transition_interdite": "Colonne {detail} : ce changement de statut n'est pas permis.",
+      "collecte_portefeuille_different": "Portefeuille déjà paramétré avec d'autres valeurs : il n'est jamais modifié par l'import.",
+      "collecte_cout_decoupe": "Le coût est découpé en plusieurs enveloppes dans Cadre : modifiez-le dans la fiche.",
+      "collecte_extension_inactive": "Colonne {detail} ignorée : l'extension Budget est inactive.",
+      "collecte_autre": "Ligne refusée ({detail})."
     },
     "erreur_code": {
       "adr_bloquant_non_tranche": "Un ADR bloquant ne peut pas viser une initiative déjà décidée.",
       "non_autorise": "Votre rôle ne permet pas cette création.",
       "validation": "Une valeur est refusée par les règles de l'application.",
       "objet_introuvable": "Un objet référencé n'existe plus.",
+      "collecte_interrompue": "L'import s'est interrompu. Les lignes déjà traitées sont enregistrées ; relancer le même fichier est sans risque.",
       "inconnue": "La commande de création a refusé la demande."
     },
     "lien": {
@@ -166,12 +282,449 @@
       "viole": "viole",
       "concerne": "concerne",
       "traite": "traite",
+      "utilise": "utilise",
       "enjeu": "Enjeu",
       "applications": "Applications",
       "parent": "Parent",
       "initiative": "Initiative",
       "regle": "Règle",
-      "regles": "Règles"
+      "regles": "Règles",
+      "cite": "cite"
+    },
+    "issue": {
+      "cree": "Créé",
+      "mis_a_jour": "Mis à jour",
+      "inchange": "Inchangé",
+      "erreur": "En erreur"
+    },
+    "identifiant_genere": "généré par le code à l'application",
+    "collecte": {
+      "comptes": "Classeur : {cree} à créer, {mis_a_jour} à mettre à jour, {inchange} inchangé(s), {erreur} en erreur. Les lignes inchangées ne sont pas détaillées.",
+      "comptes_appliques": "Classeur appliqué : {cree} créé(s), {mis_a_jour} mis à jour, {inchange} inchangé(s), {erreur} en erreur. Les lignes inchangées ne sont pas détaillées."
     }
+  },
+  "contexte": {
+    "region": "Contexte utilisé par l'assistant",
+    "fiche": "Fiche {id} · onglet {onglet}",
+    "fiche_seule": "Fiche {id}",
+    "liste": "Liste {rubrique} · {nombre} affichée | Liste {rubrique} · {nombre} affichées",
+    "filtres": "{n} filtre | {n} filtres",
+    "campagne": "Campagne {campagne}",
+    "aucun": "Aucun objet ouvert : nommez l'objet dans votre demande.",
+    "utilise": "Contexte utilisé :"
+  },
+  "modification": {
+    "titre": "Modification proposée",
+    "etat": {
+      "en_attente": "En attente de votre « oui »",
+      "en_cours": "Enregistrement…",
+      "executee": "Enregistrée",
+      "echec": "Non enregistrée",
+      "annulee": "Annulée",
+      "remplacee": "Remplacée par une autre demande",
+      "expiree": "Expirée"
+    },
+    "colonne": {
+      "champ": "Champ",
+      "avant": "Avant",
+      "apres": "Après"
+    },
+    "vide": "vide",
+    "derive": "calculé",
+    "oui": "Oui, enregistrer",
+    "oui_quand_meme": "Oui, enregistrer quand même",
+    "corriger": "Corriger",
+    "corriger_aide": "Dites dans le chat ce qui change.",
+    "alertes": "Alertes",
+    "infos": "Informations",
+    "texte_long": "{extrait}… ({longueur} caractères)",
+    "sous_enveloppe": "{nature} · {source} · {montant}",
+    "run": "{montant} par an · {nature} · {debut}",
+    "signal": {
+      "plafond_p1_depasse": "Le plafond de P1 du portefeuille {portefeuille} ({plafond}) serait dépassé : {nombre} P1 actives après cette modification.",
+      "plafond_p1_respecte": "Plafond de P1 du portefeuille {portefeuille} : {nombre} sur {plafond}, respecté.",
+      "alerte_non_bloquante": "Comme à l'écran, cette alerte ne bloque pas l'enregistrement.",
+      "statut_budget_incoherent": "Le statut budget « {statut} » ne correspond pas aux portes franchies.",
+      "lot_avant_demarrage": "Le lot {lot} commencerait avant le démarrage de l'initiative.",
+      "valeur_par_defaut": "{champ} a pris sa valeur par défaut ; dites-le pour en changer.",
+      "fondee_sur_donnees": "Proposition fondée sur des données lues (fiche, document) : relisez-la.",
+      "titre_existant": "Un objet du même type porte déjà ce titre : {id} (portefeuille {portefeuille}, {statut}).",
+      "objet_a_valider": "L'enjeu sera créé « proposé » : il reste à valider.",
+      "fichier_indisponible": "Le fichier {fichier} n'est plus disponible : il ne sera pas joint.",
+      "valeur_du_contexte": "{champ} vient de la page affichée ; dites-le pour en changer.",
+      "valeur_rapprochee": "« {brut} » a été lu comme {code}.",
+      "valeur_creee": "{champ} : nouvelle valeur « {libelle} », créée avec la saisie.",
+      "valeur_ecartee": "{champ} « {brut} » : laissé tel quel, à votre demande.",
+      "portefeuille_a_completer": "Propriétaire, instance et plafond de P1 du nouveau portefeuille sont à compléter dans Paramétrage.",
+      "identifiant_a_la_creation": "L'identifiant est attribué à la création.",
+      "titre_existant_sans_portefeuille": "Un objet du même type porte déjà ce titre : {id} ({statut}).",
+      "plafond_p1_depasse_creation": "Le plafond de P1 du portefeuille {portefeuille} ({plafond}) serait dépassé : {nombre} P1 actives après cette création.",
+      "plafond_p1_non_concerne": "Plafond de P1 : non concerné, l'initiative est en {priorite}.",
+      "alerte_non_bloquante_creation": "Comme à l'écran, les alertes ne bloquent pas la création.",
+      "autres_champs_vides": "Les autres champs restent vides ; vous les complétez ensuite sur la fiche.",
+      "fichier_refuse": "Un fichier n'a pas pu être joint à l'objet créé : ajoutez-le depuis la fiche.",
+      "lu_comme": "« {brut} » lu comme {code}",
+      "lu_comme_choix": "« {brut} » lu comme {code}, à votre choix",
+      "nouveau_portefeuille": "nouveau portefeuille",
+      "precise_par_vous": "précisé par vous",
+      "plafond_p1_depasse_masse": "Le plafond de P1 du portefeuille {portefeuille} ({plafond}) serait dépassé : {nombre} P1 actives après cette mise à jour ({ajoutees} de plus).",
+      "plafond_p1_respecte_masse": "Plafond de P1 respecté pour {portefeuilles} après cette mise à jour.",
+      "statut_budget_incoherent_masse": "{nombre} initiative(s) auraient un statut budget qui ne correspond pas à leurs portes.",
+      "lots_avant_demarrage_masse": "{nombre} initiative(s) auraient un lot qui commence avant leur démarrage.",
+      "segment_fige": "Le « oui » s'applique à ces {nombre} lignes, même si la liste change d'ici là.",
+      "consigne_valeur": "Consigne : la même valeur pour {champ} sur toutes les lignes.",
+      "consigne_pourcentage": "Consigne : {champ}, variation de {pct} % calculée par Cadre pour chaque ligne.",
+      "consigne_decalage": "Consigne : {champ} décalé de {trimestres} trimestre | Consigne : {champ} décalé de {trimestres} trimestres",
+      "lignes_refusees_non_tentees": "Les lignes refusées ne seront pas tentées.",
+      "objets_disparus": "{nombre} objet(s) de la liste ne sont plus visibles : ils sont retirés."
+    },
+    "bilan": {
+      "appliquee": "Enregistré",
+      "inchangee": "Déjà à cette valeur",
+      "echec": "Refusé : {raison}",
+      "non_tentee": "Non tenté"
+    }
+  },
+  "resultat": {
+    "executee": "C'est enregistré pour {id} {titre}.",
+    "partielle": "Enregistré en partie pour {id} : voir le détail sur la carte.",
+    "echec": "Rien n'a été enregistré pour {id} : {raison}",
+    "expiree": "La proposition a expiré : redites votre demande.",
+    "historique": "Dans l'historique de la fiche : « Saisie de vous, via l'assistant ».",
+    "cree": "C'est créé : {objets}.",
+    "cree_partiel": "Créé, mais une étape a échoué : voir le détail sur la carte.",
+    "separateur": ", ",
+    "historique_creation": "Dans l'historique de la fiche : « Créée par vous, via l'assistant ».",
+    "masse": "Terminé : {appliquees} modifiées, {inchangees} inchangées, {nonAppliquees} non appliquées.",
+    "masse_interrompue": "Application interrompue : voir le détail sur la carte.",
+    "masse_arretee": "Application arrêtée : voir le détail sur la carte.",
+    "historique_masse": "Chaque modification est dans l'historique de l'objet : saisie à votre nom, via l'assistant, repère {repere}."
+  },
+  "champ": {
+    "corps": "Description",
+    "coutTotalDemande": "Coût total demandé",
+    "createur": "Créateur",
+    "demarrage": "Démarrage",
+    "effetLevier": "Effet de levier",
+    "equipe": "Équipe",
+    "etiquette": "Étiquette",
+    "livrables": "Livrables",
+    "natureValeur": "Nature de la valeur",
+    "reductionRisque": "Réduction du risque",
+    "run": "Run annuel",
+    "sousEnveloppes": "Sous-enveloppes",
+    "statutBudget": "Statut budget",
+    "tags": "Étiquettes",
+    "timeJustification": "Justification TIME",
+    "urgence": "Urgence",
+    "valeurAttendue": "Valeur attendue",
+    "valeurMetier": "Valeur métier",
+    "pieces_jointes": "Pièces jointes"
+  },
+  "correspondance": {
+    "titre": "Valeur inconnue",
+    "inconnue": "{champ} « {brut} » : cette valeur n'existe pas dans Cadre.",
+    "creer": {
+      "portefeuilles": "Créer le portefeuille « {libelle} »"
+    },
+    "choisir": "Ou choisir une valeur existante :",
+    "proche": "C'est bien {valeur} ?",
+    "oui_proche": "Oui, {valeur}",
+    "autres": "Ou une autre valeur :",
+    "aucune": "Ne rien changer",
+    "filtrer": "Filtrer les valeurs",
+    "nombre": "{n} valeur affichée | {n} valeurs affichées",
+    "retenue": "Choix retenu : {choix}",
+    "retenue_creer": "Choix retenu : créer « {libelle} »",
+    "refusee": "Choix retenu : ne rien changer",
+    "remplacee": "Question remplacée par une autre",
+    "etat_attente": "En attente de votre choix",
+    "liste_fixe": "La liste des {liste} est fixe : on ne peut pas en ajouter.",
+    "raison": {
+      "non_autorise": "Vous ne pouvez pas créer cette valeur : choisissez-en une existante.",
+      "sans_commande": "Cette liste se complète dans le paramétrage : choisissez une valeur existante.",
+      "parametrage_non_modifiable": "Le paramétrage n'est pas modifiable ici : choisissez une valeur existante.",
+      "libelle_invalide": "Ce libellé ne peut pas devenir une valeur : choisissez une valeur existante."
+    },
+    "etat_reglee": "Réglée",
+    "la_plus_proche": "la plus proche",
+    "initiatives": "{n} initiative | {n} initiatives",
+    "aucune_proche": "Aucune valeur n'est proche : la liste est par ordre alphabétique.",
+    "a_creer": "{type} à créer",
+    "titre_objet": "« {titre} »",
+    "liste_fixe_generique": "Cette liste est fixe : on ne peut pas y ajouter de valeur.",
+    "creer_aide": {
+      "portefeuilles": {
+        "modification": "Le portefeuille serait créé avec votre « oui », en même temps que le rattachement.",
+        "creation": "Le portefeuille serait créé avec votre « oui », en même temps que {objet}."
+      },
+      "defaut": {
+        "modification": "La valeur serait créée avec votre « oui », en même temps que la saisie.",
+        "creation": "La valeur serait créée avec votre « oui », en même temps que {objet}."
+      }
+    },
+    "avec": {
+      "initiative": "l'initiative",
+      "decision": "la décision",
+      "instance": "l'instance",
+      "defaut": "la création"
+    },
+    "intro": {
+      "portefeuille": "Je n'ai pas trouvé ce portefeuille. Dites-moi ce que vous préférez.",
+      "origine": "Je n'ai pas trouvé cette origine. Dites-moi ce que vous préférez.",
+      "parametrable": "Je n'ai pas trouvé cette valeur. Dites-moi ce que vous préférez.",
+      "fixe": "Je ne connais pas cette valeur telle quelle. Voyons si j'ai bien compris.",
+      "statut": "Je ne connais pas ce statut tel quel. Voyons si j'ai bien compris.",
+      "priorite": "Je ne connais pas cette priorité telle quelle. Voyons si j'ai bien compris."
+    },
+    "intro_creation": {
+      "portefeuille": "Avant de préparer la création, il me manque une précision sur le portefeuille.",
+      "origine": "Avant de préparer la création, il me manque une précision sur l'origine.",
+      "statut": "Avant de préparer la création, il me manque une précision sur le statut.",
+      "priorite": "Avant de préparer la création, il me manque une précision sur la priorité.",
+      "parametrable": "Avant de préparer la création, il me manque une précision sur une valeur.",
+      "fixe": "Avant de préparer la création, il me manque une précision sur une valeur."
+    },
+    "liste": {
+      "statut": "statuts",
+      "priorite": "priorités",
+      "gravite": "gravités",
+      "criticite": "criticités",
+      "source": "sources",
+      "categorie": "catégories",
+      "confiance": "niveaux de confiance",
+      "taille": "tailles",
+      "nature": "natures",
+      "hebergement": "hébergements",
+      "famille": "familles",
+      "niveau": "niveaux",
+      "force": "forces",
+      "verification": "vérifications",
+      "typeDecision": "types de décision",
+      "typeInstance": "types d'instance",
+      "organe": "organes"
+    },
+    "lignes": "« {brut} » : {n} ligne | « {brut} » : {n} lignes",
+    "aide_creation_masse": "Le portefeuille serait créé avec votre « oui », en même temps que la mise à jour."
+  },
+  "creation": {
+    "titre": "Création proposée",
+    "nouveau": "nouveau",
+    "etat": {
+      "en_attente": "En attente de votre « oui »",
+      "en_cours": "Création…",
+      "executee": "Créée",
+      "echec": "Non créée",
+      "annulee": "Annulée",
+      "remplacee": "Remplacée par une autre demande",
+      "expiree": "Expirée"
+    },
+    "colonne": {
+      "champ": "Champ",
+      "valeur": "Valeur"
+    },
+    "pose": "posé par Cadre",
+    "vous": "vous",
+    "oui": "Oui, créer",
+    "oui_quand_meme": "Oui, créer quand même"
+  },
+  "source": {
+    "titre": {
+      "texte_colle": "Modification proposée à partir du texte collé",
+      "document": "Modification proposée à partir du document « {nom} »",
+      "qualification": "Modification proposée à partir des réponses de la Qualification"
+    },
+    "ligne": {
+      "texte_colle": "Source : texte collé dans ce chat",
+      "document": "Source : document déposé dans ce chat",
+      "qualification": "Source : onglet Qualification"
+    },
+    "etat_reponse": "En attente de votre réponse",
+    "lus": {
+      "diapositives": "{n} diapositive lue | {n} diapositives lues",
+      "paragraphes": "{n} paragraphe lu | {n} paragraphes lus",
+      "reponses": "{n} réponse lue | {n} réponses lues"
+    },
+    "dont_non_validees": "dont {n} non validée | dont {n} non validées",
+    "contradictions": "Contradiction dans la source",
+    "extrait": "« {extrait} »",
+    "repere": {
+      "passage": "{repere}",
+      "question": "Qualification · {question}"
+    },
+    "non_validee": "réponse non validée",
+    "remplace": "remplace une valeur déjà saisie",
+    "motif": "Pourquoi : {motif}",
+    "non_trouves": "Non trouvé dans la source : {champs}. Ces champs ne changent pas.",
+    "ecartees": "Écarté par Cadre",
+    "ecartee": {
+      "extrait_introuvable": "{champ} : l'extrait cité est introuvable dans la source.",
+      "champ_hors_cible": "{champ} : ne se remplit pas depuis une source ; dites-le dans le chat.",
+      "valeur_illisible": "{champ} : valeur illisible dans la source.",
+      "appui_insuffisant": "{champ} : réponse trop courte pour fonder une note.",
+      "a_preciser": "{champ} : à préciser.",
+      "contradiction": "{champ} : la source dit deux choses.",
+      "deja_a_cette_valeur": "{champ} : déjà à cette valeur."
+    },
+    "contradiction": "{champ} : la source dit deux choses ; dites laquelle retenir.",
+    "ecart_cellule": {
+      "cellule_hors_source": "La cellule {cellule} n'existe pas dans le fichier.",
+      "cellule_vide": "La cellule {cellule} est vide.",
+      "brut_different": "Le texte cité ne correspond pas à la cellule {cellule}.",
+      "hors_ligne": "La cellule {cellule} n'est pas sur la ligne de l'objet.",
+      "calcul_non_permis": "Ce calcul n'est pas permis : seule une somme est admise.",
+      "champ_inconnu": "Le champ « {champ} » n'est pas connu.",
+      "sans_identite": "La ligne n'a pas d'identité reconnaissable."
+    },
+    "non_reprise": {
+      "total": "Ligne de total",
+      "titre": "Ligne de titre",
+      "vide": "Lignes vides",
+      "type_non_pris": "Type non repris",
+      "hors_sujet": "Hors sujet",
+      "non_lue": "Non lue",
+      "sans_objet": "Sans objet dans Cadre",
+      "deja_dans_cadre": "Déjà dans Cadre",
+      "dependance_non_creee": "L'objet visé n'est pas créé",
+      "selon_assistant": "selon l'assistant"
+    }
+  },
+  "prealable": {
+    "creer_portefeuille": "Le portefeuille « {libelle} » sera créé (code {code})."
+  },
+  "bilan": {
+    "commande": {
+      "creerPortefeuille": "Création du portefeuille"
+    }
+  },
+  "masse": {
+    "voir_detail": "Voir le détail",
+    "titre": "Mise à jour en masse",
+    "etat": {
+      "en_attente": "En attente de votre « oui »",
+      "en_cours": "Application…",
+      "executee": "Appliquée",
+      "echec": "Non appliquée",
+      "interrompue": "Interrompue",
+      "arretee": "Arrêtée",
+      "annulee": "Annulée",
+      "remplacee": "Remplacée par une autre demande",
+      "expiree": "Expirée"
+    },
+    "segment": "{type} · {filtres} · {n} ligne | {type} · {filtres} · {n} lignes",
+    "segment_tous": "{type} · tous · {n} lignes",
+    "total": "{lignes} lignes · {modifiees} modifiées · {inchangees} inchangées · {refusees} refusées",
+    "consigne": {
+      "valeur": "{champ} → {valeur}",
+      "pourcentage": "{champ} : {pct}",
+      "pourcentage_nature": "{champ} ({nature}) : {pct}",
+      "decalage": "{champ} : décalé de {n} trimestre | {champ} : décalé de {n} trimestres"
+    },
+    "issue": {
+      "modifiee": "Modifiée",
+      "inchangee": "Inchangée",
+      "refusee": "Refusée"
+    },
+    "raison": {
+      "non_autorise": "Vous n'avez pas ce droit",
+      "pas_sur_cet_objet": "Initiative d'un autre porteur",
+      "statut_final": "Statut final, non modifiable",
+      "etat_incompatible": "État incompatible",
+      "exercice_clos": "Exercice clos",
+      "champ_non_modifiable": "Champ non modifiable dans cet état",
+      "transition_interdite": "Transition de statut interdite",
+      "regle_inapplicable": "La règle ne s'applique pas à cette valeur"
+    },
+    "motif": {
+      "deja_a_cette_valeur": "Déjà à cette valeur",
+      "sans_valeur": "Rien à calculer (valeur vide)"
+    },
+    "filtre": {
+      "toutes": "Toutes",
+      "modifiee": "Modifiées",
+      "inchangee": "Inchangées",
+      "refusee": "Refusées",
+      "echec": "En échec ou en conflit",
+      "non_tentee": "Non tentées"
+    },
+    "filtre_effectif": "{libelle} ({n})",
+    "filtre_nom": "Filtrer les lignes par issue",
+    "page": "Page {page} sur {pages}",
+    "page_precedente": "Page précédente",
+    "page_suivante": "Page suivante",
+    "oui": "Oui, appliquer les {n} lignes",
+    "oui_quand_meme": "Oui, appliquer quand même",
+    "progression": "Application… {traitees} sur {total}",
+    "bilan": "{appliquees} modifiées · {inchangees} inchangées · {conflits} en conflit · {echecs} en échec · {refusees} refusées à l'aperçu",
+    "bilan_ligne": {
+      "appliquee": "Enregistrée",
+      "inchangee": "Déjà à cette valeur",
+      "conflit": "Modifiée entre-temps : non appliquée",
+      "echec": "Refusée : {raison}",
+      "non_tentee": "Non tentée"
+    },
+    "interrompue": "Application interrompue après {traitees} lignes. Les lignes enregistrées le restent.",
+    "arretee": "Application arrêtée après {traitees} lignes. Les lignes enregistrées le restent.",
+    "arreter": "Arrêter",
+    "arret_demande": "Arrêt demandé : l'application s'arrête à la fin du paquet en cours.",
+    "orpheline": "L'application ne progresse plus depuis plusieurs minutes : elle s'est sans doute arrêtée. Les lignes enregistrées le restent ; vous pouvez la reprendre.",
+    "reprendre": "Reprendre",
+    "lignes_affichees": "{n} ligne affichée | {n} lignes affichées",
+    "segment_liste": "{type} · liste citée · {n} ligne | {type} · liste citée · {n} lignes",
+    "filtre_segment": "{champ} {valeur}",
+    "filtres_separateur": ", ",
+    "fleche": "→",
+    "statut_ligne": {
+      "conflit": "En conflit",
+      "echec": "En échec"
+    },
+    "colonne": {
+      "issue": "Issue",
+      "raison": "Raison"
+    },
+    "lignes_affichees_sur": "{n} ligne affichée sur {total} | {n} lignes affichées sur {total}",
+    "tableau_nom": "Lignes de la mise à jour en masse",
+    "pagination": "Pagination des lignes",
+    "chargement": "Chargement des lignes…",
+    "lecture_echec": "Les lignes n'ont pas pu être lues. Réessayez.",
+    "progression_nom": "Progression de la mise à jour",
+    "source": {
+      "resume": "{lues} lignes lues : {sures} à appliquer, {arbitrer} à arbitrer, {nonModifiables} non modifiables, {sansCorrespondance} sans objet dans Cadre{ignorees}{inchangees}.",
+      "resume_fichier": "{lues} lignes lues : {sures} à appliquer, {arbitrer} à arbitrer dans le fichier, {nonModifiables} non modifiables, {sansCorrespondance} sans objet dans Cadre{ignorees}{inchangees}.",
+      "oui_appliquer": "Oui, appliquer les {n} lignes",
+      "oui_quand_meme": "Oui, appliquer les {n} lignes quand même",
+      "inchangees": ", {n} inchangée | , {n} inchangées",
+      "ignorees": ", {n} ignorée | , {n} ignorées",
+      "ignorees_detail": "{n} ligne ignorée à votre demande : rien n'y est écrit | {n} lignes ignorées à votre demande : rien n'y est écrit",
+      "a_arbitrer": "{n} ligne à arbitrer | {n} lignes à arbitrer",
+      "telecharger": "Télécharger le fichier à modifier ({n} ligne) | Télécharger le fichier à modifier ({n} lignes)",
+      "non_arbitrees": "{n} ligne non arbitrée, laissée de côté | {n} lignes non arbitrées, laissées de côté",
+      "depuis_arbitrage": "Fichier arbitré reconnu : aucune question.",
+      "detail": "Voir le détail",
+      "colonnes_utilisees": "{n} colonne utilisée | {n} colonnes utilisées",
+      "colonnes_incertaines_ignorees": "{n} colonne non utilisée, car incertaine | {n} colonnes non utilisées, car incertaines",
+      "lignes_non_modifiables": "Lignes non modifiables",
+      "colonne_refusee": "Colonne « {entete} » non utilisée",
+      "feuille": "Feuille « {feuille} » du fichier « {nom} »",
+      "association": "{entete} → {champ}",
+      "associations": "Colonnes lues : {liste}",
+      "associations_nom": "Colonnes lues et champs mis à jour",
+      "associations_separateur": " · ",
+      "non_envoyees": "{n} colonne non utilisée, non envoyée à l'assistant | {n} colonnes non utilisées, non envoyées à l'assistant",
+      "a_creer": "{n} à créer",
+      "non_reprises": "{n} lignes non reprises",
+      "ecartees_preuve": "{n} valeurs écartées faute de preuve",
+      "creees": "{n} créées",
+      "liens_crees": "{n} liens ajoutés"
+    }
+  },
+  "saisie_deposer_fichier": "Déposer comme fichier",
+  "trop_long_collage": "Ce texte dépasse la longueur d'un message : déposez-le comme fichier pour que Cadre le lise.",
+  "saisie_tableau_masque": "Tableau lu par Cadre, non transmis à l'assistant.",
+  "annulation": {
+    "fichier_retire": "Annulée : le fichier a été retiré de la conversation."
+  },
+  "progression": {
+    "lecture": "Lecture du tableau : {lues} / {total} lignes"
   }
 }

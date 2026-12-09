@@ -134,7 +134,7 @@ export const contratIndex = (nom: string, creer: FabriqueIndex): void => {
       it('rend les attributs du lien', async () => {
         await index.indexer(avecDependances())
         const [premiere] = await index.dependancesEntrantes('INI-041' as never)
-        expect(premiere?.lien).toEqual({ type: 'depend_de', cible: 'INI-041', nature: 'livrable', criticite: 'bloquante', livrableAttendu: 'API', justification: 'Lecture des factures' })
+        expect(premiere?.lien).toEqual({ type: 'depend_de', cible: 'INI-041', nature: 'livrable', criticite: 'bloquante', livrableAttendu: 'API', justification: 'Lecture des factures', aConfirmer: false })
       })
 
       it('réindexer l\'initiative remplace ses dépendances ; la retirer les retire', async () => {

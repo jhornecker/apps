@@ -1,7 +1,7 @@
 import {
   AppId, CapId, CategorieInitiative, CodeParametre, TypeDecision, TypeInstance, Criticite, DateIso, Echeance, EnjId, erreurParent, ForceRegle, FamilleRegle, GraviteNc, HebergementApplication, OrganeInstance,
   IniId, Lien, lienGerable, NatureApplication, NiveauCapacite, NiveauRegle, PrioriteGap, RegId, RequisAvant, SourceNc, TYPES_OBJET, typeDepuisId,
-  VerificationRegle, err,
+  VerificationRegle, err, objetVisible,
   type Objet, type ObjetPropose, type Result, type SyntheseObjet, type TypeObjet,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -10,7 +10,6 @@ import { validation } from '../commandes/commun.ts'
 import type { creerRegle, creerEnjeu, creerCapacite, creerGap, creerApplication } from '../commandes/referentiel.ts'
 import type { creerInitiative } from '../commandes/initiatives.ts'
 import type { redigerBrouillonDecision } from '../commandes/decisions.ts'
-import type { creerScenario } from '../commandes/scenarios.ts'
 import type { planifierRevue } from '../commandes/seances.ts'
 import type { ouvrirNc } from '../commandes/non-conformites.ts'
 import type { gererLien } from '../commandes/gerer-lien.ts'
@@ -18,6 +17,7 @@ import type { joindreDocument } from '../documents/pieces-jointes.ts'
 import type { DepotObjets } from '../ports/depot-objets.ts'
 import type { Index } from '../ports/index-objets.ts'
 import type { Action } from '../securite/permissions.ts'
+import { extensionsActives, type DepsExtensions } from '../extensions.ts'
 
 /**
  * Création d'objets par conversation (L3-E01-F03) : pour chacun des neuf types, la liste blanche de champs (schéma zod strict
@@ -35,7 +35,6 @@ export type CasCreation = {
   creerInitiative: ReturnType<typeof creerInitiative>
   redigerBrouillonDecision: ReturnType<typeof redigerBrouillonDecision>
   planifierRevue: ReturnType<typeof planifierRevue>
-  creerScenario: ReturnType<typeof creerScenario>
   ouvrirNc: ReturnType<typeof ouvrirNc>
   gererLien: ReturnType<typeof gererLien>
   joindreDocument: ReturnType<typeof joindreDocument>
@@ -62,7 +61,10 @@ const SCHEMAS = {
   gap: o({
     titre: court, priorite: PrioriteGap, etatActuel: texte, etatCible: texte, enjeu: z.union([EnjId, Ref]).optional(), applications: z.array(z.union([AppId, Ref])).max(20).optional(), corps: texte.optional(),
   }),
-  initiative: o({ titre: court, categorie: CategorieInitiative, sponsor: court.optional(), porteur: court.optional(), echeance: Echeance.optional(), corps: texte.optional() }),
+  initiative: o({
+    titre: court, categorie: CategorieInitiative, sponsor: court.optional(), porteur: court.optional(), echeance: Echeance.optional(),
+    portefeuille: CodeParametre.optional(), origine: CodeParametre.optional(), corps: texte.optional(),
+  }),
   application: o({
     titre: court, nature: NatureApplication, hebergement: HebergementApplication, criticite: Criticite, statut: z.enum(['actuelle', 'cible']).optional(),
     domaine: court.optional(), responsableMetier: court.optional(), responsableIt: court.optional(), editeur: court.optional(), version: court.optional(),
@@ -71,10 +73,15 @@ const SCHEMAS = {
   decision: o({
     typeDecision: TypeDecision.optional(), typeInstance: TypeInstance.optional(), portefeuille: CodeParametre.optional(),
     titre: court, decideur: court, corps: texte.optional(), initiative: z.union([IniId, Ref]).optional(), bloquant: z.boolean().optional(), requisAvant: RequisAvant.optional(),
-    regles: z.array(o({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) })).max(20).optional(),
+    regles: z.array(o({ regle: RegId, action: z.enum(['cree', 'modifie']) })).max(20).optional(),
   }),
   instance: o({ typeInstance: TypeInstance, organe: OrganeInstance.optional(), portefeuille: CodeParametre.optional(), date: DateIso, dureeMin: z.number().int().min(1).max(1440), membres: z.array(z.string().max(200)).max(50).optional(), titre: court.optional() }),
-  scenario: o({ portefeuille: CodeParametre, titre: court, corps: texte.optional() }),
+  // L'exercice (extension Budget) ne se crée pas par le chat : refusé en tête de `verifierProposition`.
+  exercice: o({}),
+  // La technologie (UX-E10-F04) se crée par `creerTechnologie`, pas par le chat (refusée comme l'exercice).
+  technologie: o({}),
+  // L'évaluation (UX-E10-F07) se lance depuis la fiche application (`lancerEvaluation`), pas par le chat.
+  evaluation: o({}),
   nc: o({
     titre: court, regle: z.union([RegId, Ref]), concerne: z.union([IniId, AppId, Ref]), gravite: GraviteNc, source: SourceNc,
     responsable: court.optional(), echeance: DateIso.optional(), corps: texte.optional(),
@@ -82,8 +89,8 @@ const SCHEMAS = {
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 /** Champs qui portent un lien vers un autre objet : leur type de cible. Un `#oN` y est accepté et résolu à la création. */
-const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly TypeObjet[]>>> = {
-  regle: {}, enjeu: {}, application: {}, initiative: {}, instance: {}, scenario: {},
+export const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly TypeObjet[]>>> = {
+  regle: {}, enjeu: {}, application: {}, initiative: {}, instance: {}, exercice: {}, technologie: {}, evaluation: {},
   capacite: { parent: ['capacite'] },
   gap: { enjeu: ['enjeu'], applications: ['application'] },
   decision: { initiative: ['initiative'] },
@@ -91,14 +98,15 @@ const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly TypeObjet[]
 }
 
 /** Rôles requis : l'action de la commande de création (la matrice reste la source). */
-export const ACTION_CREATION: Record<TypeObjet, Action> = {
+/** `null` : type que le chat ne crée pas (l'exercice budgétaire). */
+export const ACTION_CREATION: Record<TypeObjet, Action | null> = {
   regle: 'creerRegle', enjeu: 'creerEnjeu', capacite: 'creerCapacite', gap: 'creerGap', application: 'creerApplication',
-  initiative: 'creerInitiative', decision: 'redigerBrouillonDecision', instance: 'planifierRevue', nc: 'ouvrirNc', scenario: 'creerScenario',
+  initiative: 'creerInitiative', decision: 'redigerBrouillonDecision', instance: 'planifierRevue', nc: 'ouvrirNc', exercice: null, technologie: null, evaluation: null,
 }
 
 /** Statut que le code pose à la création (brouillon ou proposé quand le type en a un). */
 export const STATUT_POSE: Record<TypeObjet, string> = {
-  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte', scenario: 'brouillon',
+  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte', exercice: 'ouvert', technologie: 'active', evaluation: 'brouillon',
 }
 
 type Valeurs = Record<string, unknown>
@@ -120,15 +128,17 @@ export const creerObjet = (cas: CasCreation, type: TypeObjet, champs: Valeurs): 
     case 'application': return lancer(SCHEMAS.application, (c) => cas.creerApplication(c))(champs)
     case 'decision': return lancer(SCHEMAS.decision, ({ initiative, bloquant, requisAvant, ...c }) => cas.redigerBrouillonDecision({ ...c, ...(initiative === undefined ? {} : { initiative: { id: IniId.parse(initiative), bloquant: bloquant ?? false, requisAvant } }) }))(champs)
     case 'instance': return lancer(SCHEMAS.instance, (c) => cas.planifierRevue(c))(champs)
-    case 'scenario': return lancer(SCHEMAS.scenario, (c) => cas.creerScenario({ ...c, mode: 'vide' }))(champs)
+    case 'exercice':
+    case 'technologie':
+    case 'evaluation': return Promise.resolve(err(validation('type', 'type_non_creable')))
     case 'nc': return lancer(SCHEMAS.nc, (c) => cas.ouvrirNc({ ...c, regle: RegId.parse(c.regle), concerne: typeof c.concerne === 'string' && c.concerne.startsWith('INI') ? IniId.parse(c.concerne) : AppId.parse(c.concerne) }))(champs)
   }
 }
 
 // --- Description des champs (pour le modèle et pour la carte) ---------------------------------------------------
 
-type ChampDecrit = { nom: string; genre: SyntheseObjet['champs'][number]['genre']; obligatoire: boolean; choix?: string[] }
-const LONGS = new Set(['corps', 'critere', 'etatActuel', 'etatCible'])
+export type ChampDecrit = { nom: string; genre: SyntheseObjet['champs'][number]['genre']; obligatoire: boolean; choix?: string[] }
+export const LONGS = new Set(['corps', 'critere', 'etatActuel', 'etatCible'])
 
 export const decrireType = (type: TypeObjet): ChampDecrit[] => {
   const json = z.toJSONSchema(SCHEMAS[type], { io: 'input', unrepresentable: 'any' }) as { properties?: Record<string, Record<string, unknown>>; required?: string[] }
@@ -160,9 +170,15 @@ export const resumeTypesCreables = (): string =>
 // --- Vérification d'un objet proposé -------------------------------------------------------------------------------
 
 export type ErreurProposition = { code: string; chemin?: string; detail?: string; cle?: string }
-type DepsLecture = { depot: DepotObjets; index: Index }
+type DepsLecture = DepsExtensions & { depot: DepotObjets; index: Index }
 
-const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', decision: 'DEC-999', instance: 'INS-99', nc: 'NC-999', scenario: 'SCN-999' }
+/** Objet lu **seulement s'il est visible** : un objet d'extension inactive n'existe pas pour l'utilisateur (aucun écho, aucun lien, aucun doublon). */
+export const lireVisible = async (deps: DepsExtensions & { depot: DepotObjets }, id: string): Promise<Objet | undefined> => {
+  const r = await deps.depot.lire(id as never)
+  return r.ok && objetVisible(r.valeur as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps)) ? r.valeur : undefined
+}
+
+const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', decision: 'DEC-999', instance: 'INS-99', nc: 'NC-999', exercice: 'EXE-9999', technologie: 'TEC-999', evaluation: 'EVA-999' }
 const NIVEAUX = NiveauCapacite.options
 
 const valeurs = (v: unknown): string[] => {
@@ -192,6 +208,7 @@ export const verifierProposition = async (objets: readonly ObjetPropose[], deps:
   const avertissements = new Map<string, { code: string; detail?: string }[]>()
   const titres = new Map<string, string>()
   for (const obj of objets) {
+    if (ACTION_CREATION[obj.type] === null) return refus({ code: 'type_non_creable', cle: obj.cle, detail: obj.type })
     const pose = (code: string, detail?: string): void => { avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), { code, ...(detail === undefined ? {} : { detail }) }]) }
     const lu = SCHEMAS[obj.type].safeParse(obj.champs)
     if (!lu.success) {
@@ -210,15 +227,15 @@ export const verifierProposition = async (objets: readonly ObjetPropose[], deps:
       } else {
         const type = typeDepuisId(r.valeur)
         if (type === null || !r.types.includes(type)) return refus({ code: 'cible_type_invalide', chemin: r.chemin, cle: obj.cle })
-        const lue = await deps.depot.lire(r.valeur)
-        if (!lue.ok) return refus({ code: 'cible_inconnue', chemin: r.chemin, cle: obj.cle, detail: r.valeur })
+        const lue = await lireVisible(deps, r.valeur)
+        if (lue === undefined) return refus({ code: 'cible_inconnue', chemin: r.chemin, cle: obj.cle, detail: r.valeur })
       }
     }
     for (const [i, l] of obj.liens.entries()) {
       const typeCible = estRef(l.cible) ? parCle.get(l.cible.slice(1))?.type : typeDepuisId(l.cible) ?? undefined
       if (typeCible === undefined) return refus({ code: estRef(l.cible) ? 'reference_invalide' : 'cible_inconnue', chemin: `liens.${String(i)}`, cle: obj.cle })
       if (!lienGerable(obj.type, l.type, typeCible)) return refus({ code: 'lien_couple_interdit', chemin: `liens.${String(i)}`, cle: obj.cle, detail: `${obj.type} ${l.type} ${typeCible}` })
-      if (!estRef(l.cible) && !(await deps.depot.lire(l.cible)).ok) return refus({ code: 'cible_inconnue', chemin: `liens.${String(i)}`, cle: obj.cle, detail: l.cible })
+      if (!estRef(l.cible) && (await lireVisible(deps, l.cible)) === undefined) return refus({ code: 'cible_inconnue', chemin: `liens.${String(i)}`, cle: obj.cle, detail: l.cible })
       if (!Lien.safeParse({ type: l.type, cible: PLACEHOLDER[typeCible], ...l.attributs }).success) return refus({ code: 'lien_attributs_invalides', chemin: `liens.${String(i)}`, cle: obj.cle })
     }
     if (obj.type === 'capacite') {
@@ -232,8 +249,13 @@ export const verifierProposition = async (objets: readonly ObjetPropose[], deps:
     }
     const titre = typeof obj.champs['titre'] === 'string' ? obj.champs['titre'].trim().toLowerCase() : ''
     if (titre !== '') {
-      const meme = (await deps.index.rechercher(titre)).find((r) => r.type === obj.type && r.titre.trim().toLowerCase() === titre)
-      if (meme !== undefined) pose('titre_existant', meme.id)
+      // Doublon probable parmi les objets **visibles** seulement : le titre d'un objet masqué ne se devine pas (RG-CRE-05).
+      for (const r of (await deps.index.rechercher(titre)).filter((x) => x.type === obj.type && x.titre.trim().toLowerCase() === titre)) {
+        if ((await lireVisible(deps, r.id)) !== undefined) {
+          pose('titre_existant', r.id)
+          break
+        }
+      }
     }
     if (obj.type === 'enjeu') pose('objet_a_valider')
   }
@@ -280,7 +302,7 @@ const texteDeChamp = (brut: ObjetPropose['champs'][string] | undefined): string 
 }
 
 export const synthetiser = async (
-  objets: readonly ObjetPropose[], v: Extract<Verification, { ok: true }>, entrees: { depot: DepotObjets; utilisateur: string; fondee: boolean; fichiersConnus: ReadonlySet<string> },
+  objets: readonly ObjetPropose[], v: Extract<Verification, { ok: true }>, entrees: { depot: DepotObjets; extensions?: DepsExtensions['extensions']; utilisateur: string; fondee: boolean; fichiersConnus: ReadonlySet<string> },
 ): Promise<SyntheseObjet[]> =>
   Promise.all(objets.map(async (obj) => {
     const decrit = decrireType(obj.type)
@@ -291,7 +313,7 @@ export const synthetiser = async (
     const liensChamps = Object.keys(REFERENCES[obj.type]).flatMap((c) => valeurs(obj.champs[c]).map((cible) => ({ type: c, cible })))
     const tous = [...liensChamps, ...obj.liens.map((l) => ({ type: l.type, cible: l.cible }))]
     const liens = await Promise.all(tous.map(async (l) => {
-      const titre = estRef(l.cible) ? (v.titres.get(l.cible.slice(1)) ?? null) : await deps_titre(entrees.depot, l.cible)
+      const titre = estRef(l.cible) ? (v.titres.get(l.cible.slice(1)) ?? null) : await deps_titre({ depot: entrees.depot, extensions: entrees.extensions }, l.cible)
       return { type: l.type, cible: l.cible, titre }
     }))
     const avertissements = [...(v.avertissements.get(obj.cle) ?? [])]
@@ -307,7 +329,4 @@ export const synthetiser = async (
     return { cle: obj.cle, type: obj.type, titre: v.titres.get(obj.cle) ?? obj.cle, champs, liens, defauts, avertissements }
   }))
 
-const deps_titre = async (depot: DepotObjets, id: string): Promise<string | null> => {
-  const r = await depot.lire(id as never)
-  return r.ok ? r.valeur.titre : null
-}
+const deps_titre = async (deps: DepsExtensions & { depot: DepotObjets }, id: string): Promise<string | null> => (await lireVisible(deps, id))?.titre ?? null

@@ -1,0 +1,432 @@
+{
+  "critere": {
+    "fin_support": "fin de support",
+    "dette": "dette et vulnérabilités",
+    "stabilite": "stabilité en production",
+    "architecture": "évaluation de l'architecture",
+    "completude": "complétude fonctionnelle",
+    "satisfaction": "satisfaction utilisateurs et métier",
+    "contournements": "contournements manuels"
+  },
+  "niveau": {
+    "dette": {
+      "faible": "faible",
+      "moyenne": "moyenne",
+      "forte": "forte"
+    },
+    "stabilite": {
+      "bonne": "bonne",
+      "moyenne": "moyenne",
+      "mauvaise": "mauvaise"
+    },
+    "completude": {
+      "complete": "complète",
+      "partielle": "partielle",
+      "insuffisante": "insuffisante"
+    },
+    "satisfaction": {
+      "bonne": "bonne",
+      "moyenne": "moyenne",
+      "mauvaise": "mauvaise"
+    },
+    "contournements": {
+      "aucun": "aucun",
+      "quelques_uns": "quelques-uns",
+      "nombreux": "nombreux"
+    },
+    "fin_support": {
+      "supportee": "supportée",
+      "moins_de_2_ans": "fin dans moins de 2 ans",
+      "hors_support": "hors support"
+    }
+  },
+  "provenance": {
+    "saisi": "Saisi",
+    "importe": "Importé",
+    "assistant": "Assistant",
+    "calcul": "Calculé"
+  },
+  "axe": {
+    "sante": "Santé technique",
+    "adequation": "Adéquation fonctionnelle"
+  },
+  "mode": {
+    "proposee": "proposée",
+    "forcee": "forcée",
+    "manuelle": "manuelle"
+  },
+  "priorite": {
+    "haute": "Haute",
+    "moyenne": "Moyenne",
+    "basse": "Basse",
+    "aucune": "—"
+  },
+  "statut_revue": {
+    "a_noter": "à noter",
+    "a_jour": "à jour",
+    "a_revoir": "à revoir"
+  },
+  "motif_revue": {
+    "revue_planifiee": "revue planifiée dépassée",
+    "livraison": "livraison",
+    "fin_support": "fin de support qui approche",
+    "referentiel_techno": "référentiel des technologies",
+    "revue_architecture": "revue d'architecture"
+  },
+  "seuil": {
+    "adequation_max": "adéquation au plus",
+    "utilisateurs_haute": "priorité haute dès (utilisateurs)",
+    "utilisateurs_moyenne": "priorité moyenne dès (utilisateurs)",
+    "delai_revue_mois": "délai de revue (mois)",
+    "horizon_fin_support_mois": "horizon de fin de support (mois)",
+    "synchronisation_auto": "synchronisation automatique avec endoflife.date"
+  },
+  "time": {
+    "invest": "Invest",
+    "migrate": "Migrate",
+    "tolerate": "Tolerate",
+    "eliminate": "Eliminate"
+  },
+  "criticite_aide": {
+    "basse": "arrêt toléré plusieurs jours",
+    "moyenne": "arrêt toléré moins d'un jour",
+    "haute": "un arrêt bloque les ventes ou la production"
+  },
+  "aide_niveau": {
+    "dette": {
+      "faible": "rien qui freine",
+      "moyenne": "maîtrisée",
+      "forte": "freine, ou faille ouverte"
+    },
+    "stabilite": {
+      "bonne": "rares incidents",
+      "moyenne": "incidents récurrents",
+      "mauvaise": "indisponibilités"
+    },
+    "completude": {
+      "complete": "tout le besoin",
+      "partielle": "manques connus",
+      "insuffisante": "ne couvre plus"
+    }
+  },
+  "aide_critere": {
+    "fin_support": "Calculée depuis les technologies utilisées et le référentiel : rien à saisir.",
+    "dette": "Ce qu'on sait : dette connue, failles ouvertes.",
+    "stabilite": "Incidents, disponibilité.",
+    "architecture": "Trois façons, toutes facultatives ; la plus fine compte.",
+    "completude": "Ce que l'application couvre du besoin.",
+    "satisfaction": "Utilisateurs et métier.",
+    "contournements": "Courriels, tableurs, doubles saisies."
+  },
+  "non_renseigne": "non renseigné",
+  "tiret": "—",
+  "architecte_aide": {
+    "1": "hors cadre",
+    "2": "écarts lourds",
+    "3": "écarts connus",
+    "4": "écarts mineurs",
+    "5": "conforme"
+  },
+  "geste": {
+    "raison": {
+      "role": "Ton rôle ne permet pas ce geste.",
+      "a_venir": "Arrive avec un prochain lot.",
+      "desactivee": "La synchronisation avec endoflife.date est désactivée.",
+      "validee": "L'évaluation est validée : elle ne change plus.",
+      "contradictions": "Des contradictions restent à trancher.",
+      "graphe_vide": "Le graphe est vide.",
+      "graphe_valide": "Le graphe est validé : il ne change plus.",
+      "graphe_non_valide": "Validez d'abord le graphe.",
+      "extension_inactive": "L'extension Architecture n'est pas active.",
+      "aucune_nc": "Aucun écart sans NC.",
+      "aucun_point": "Aucun point à trancher en revue.",
+      "adr_deja_redige": "Une ADR cite déjà cette évaluation.",
+      "assistant_inactif": "L'assistant n'est pas configuré : la saisie manuelle reste entière.",
+      "valeur_non_declaree": "On n'engage pas sans valeur : notez les quatre axes de valeur pour franchir la porte B.",
+      "qualification_vide": "Répondez d'abord à la Qualification."
+    }
+  },
+  "onglet": {
+    "bascule": "Vue de la notation",
+    "une_application": "Une application",
+    "tout_le_parc": "Tout le parc (tableau)",
+    "revue_a_revoir": "À revoir : {motif}",
+    "revue_a_jour": "À jour",
+    "revue_a_noter": "À noter",
+    "assistant_titre": "Propositions de l'assistant",
+    "assistant_texte": "depuis les documents de l'application · elles ne comptent qu'une fois retenues",
+    "assistant_bouton": "Demander à l'assistant",
+    "criticite_titre": "Criticité et poids",
+    "criticite_sous": "ne font pas la note",
+    "criticite": "Criticité",
+    "criticite_aide": "Ce que coûte un arrêt. Colore la carte.",
+    "utilisateurs": "Nombre d'utilisateurs",
+    "utilisateurs_aide": "Un poids, pas un critère : il n'entre pas dans la note. Il fait remonter une refonte et donne la taille de la bulle sur la carte TIME.",
+    "sante_titre": "Santé technique",
+    "sante_sous": "abscisse de la carte TIME · 4 critères, tous facultatifs",
+    "adequation_titre": "Adéquation fonctionnelle",
+    "adequation_sous": "ordonnée de la carte TIME · 3 critères, tous facultatifs",
+    "proposee_entete": "proposée {note}",
+    "note_proposee": "Note proposée",
+    "enregistrer": "Enregistrer",
+    "annuler": "Annuler",
+    "pied_aide": "Chaque valeur porte son auteur, sa date et sa provenance (saisi, calculé, importé, assistant retenu).",
+    "enregistre": "Notation enregistrée.",
+    "lecture_seule": "Lecture seule : ton rôle ne permet pas de noter.",
+    "apercu_erreur": "Le calcul en direct n'a pas abouti : {erreur}"
+  },
+  "explication": {
+    "aucun": "aucun critère renseigné : la note se saisit à la main.",
+    "moyenne": "moyenne d'un critère ({detail}) = {moyenne} → {note} | moyenne de {n} critères ({detail}) = {moyenne} → {note}",
+    "detail": "{critere} {valeur}",
+    "plafond": " ; plafonnée à 2 : {criteres} au plus bas",
+    "separateur": ", "
+  },
+  "fin": {
+    "calcul": "niveau {niveau} ({ref}, {le}) → {note}",
+    "calcul_sans_date": "niveau {niveau} ({ref})",
+    "aucune": "Aucune technologie datée : le critère ne compte pas.",
+    "non_positionnee": "sans date de fin",
+    "fin_le": "fin {mois}",
+    "atteinte": "hors support"
+  },
+  "technologies": {
+    "etiquette": "Technologies utilisées",
+    "ajouter": "+ Ajouter une technologie",
+    "retirer": "Retirer {nom}",
+    "dialogue": "Ajouter une technologie",
+    "valider": "Ajouter",
+    "aucune": "Aucune technologie liée.",
+    "croix": "✕",
+    "aide": "Technologies actives du référentiel ; les versions se choisissent ici, sous la recherche.",
+    "versions_de": "Versions de {titre} utilisées",
+    "sans_version": "Aucune version au catalogue : à compléter dans le référentiel des technologies."
+  },
+  "architecture": {
+    "mode": "Façon d'évaluer l'architecture",
+    "architecte": "Note de l'architecte",
+    "familles": "Par principe ou famille",
+    "regles": "Règle par règle",
+    "cible": "Principe ou famille",
+    "avis": "Évaluation",
+    "regles_texte": "{regles} : {conformes}, {ecarts} → {note}.",
+    "regles_aucune": "Aucune évaluation validée : ouvrir une évaluation depuis l'onglet Évaluations.",
+    "ouvrir": "Ouvrir l'évaluation",
+    "compte": "Note d'architecture qui compte : {note} ({niveau}).",
+    "aucune_note": "Aucune note d'architecture.",
+    "regles_n": "{n} règle tranchée | {n} règles tranchées",
+    "conformes_n": "{n} conforme | {n} conformes",
+    "ecarts_n": "{n} écart | {n} écarts"
+  },
+  "resultat": {
+    "titre": "Résultat, en direct",
+    "sante_proposee": "Santé technique proposée",
+    "sante_retenue": "Santé retenue",
+    "adequation_proposee": "Adéquation proposée",
+    "adequation_retenue": "Adéquation retenue",
+    "option_proposee": "= proposée ({note})",
+    "option_forcee": "forcée à {note}",
+    "option_manuelle": "{note} (à la main)",
+    "option_aucune": "—",
+    "motif": "Pourquoi tu forces la note ?",
+    "motif_conseil": "(fortement conseillé)",
+    "motif_sante": "Motif de la santé forcée",
+    "motif_adequation": "Motif de l'adéquation forcée",
+    "time": "TIME",
+    "time_source": "depuis les notes retenues",
+    "time_a_saisir": "à saisir",
+    "time_decide": "décidé : {time}",
+    "priorite": "Priorité de refonte",
+    "priorite_aide": "utilisateurs × manque d'adéquation"
+  },
+  "revue": {
+    "titre": "À revoir",
+    "sous": "un signal, jamais un blocage",
+    "sur_evenement": "Sur événement",
+    "planifiee": "Revue planifiée",
+    "planifiee_texte": "dernière revue le {le}, prochaine le {prochaine}.",
+    "planifiee_jamais": "jamais revue.",
+    "autres": "Autres événements qui marquent « à revoir » : fin de support qui approche ({mois} mois), revue d'architecture, livraison d'une initiative.",
+    "marquer": "Marquer comme revue",
+    "marquee": "Revue enregistrée.",
+    "aucun": "Rien à revoir.",
+    "signal": {
+      "revue_planifiee": "revue planifiée dépassée ({le})",
+      "livraison": "{ref} livrée le {le}, elle touche l'application",
+      "fin_support": "fin de support {objet} dans moins d'un mois | fin de support {objet} dans 1 mois | fin de support {objet} dans {n} mois",
+      "referentiel_techno": "fin de support {objet} modifiée le {le}",
+      "revue_architecture": "évaluation {ref} validée le {le}",
+      "fin_support_passee": "fin de support {objet} atteinte le {fin}",
+      "fin_support_atteinte": "fin de support {objet} atteinte",
+      "objet_application": "de l'application"
+    }
+  },
+  "synthese": {
+    "poids": "Poids et état",
+    "utilisateurs": "utilisateurs · un poids, pas un critère",
+    "utilisateurs_inconnus": "Nombre d'utilisateurs non renseigné",
+    "priorite": "Priorité de refonte",
+    "priorite_texte": "adéquation {adequation} sur 5",
+    "revue_prochaine": "Revue planifiée · prochaine le {le}",
+    "notation": "Notation",
+    "noter": "Noter →",
+    "retenue": "retenue",
+    "retenue_forcee": "retenue ✎",
+    "retenue_egale": "retenue = proposée",
+    "retenue_main": "saisie à la main",
+    "sur_cinq": "/5",
+    "proposee": "Proposée {note} : {criteres}",
+    "proposee_aucune": "Aucune note proposée : aucun critère renseigné.",
+    "forcee_par": "Forcée par {par} : « {motif} »",
+    "forcee_sans_motif": "Forcée par {par}, sans motif.",
+    "non_notee": "non notée",
+    "renvoi": "On ne note pas ici : l'onglet Notation porte les critères, le calcul et les notes forcées.",
+    "classement": "Classement TIME",
+    "depuis_notes": "Depuis les notes",
+    "depuis_notes_texte": "santé {sante}, adéquation {adequation}",
+    "decide": "Décidé",
+    "decide_par": "du {le}",
+    "decide_main": "saisi sur la fiche",
+    "aucun": "—",
+    "ecart": "Le TIME décidé diffère de celui que donnent les notes.",
+    "voir_carte": "Voir sur la carte TIME →"
+  },
+  "parc": {
+    "titre": "Noter le parc",
+    "compteur": {
+      "applications": "applications",
+      "placees": "placées sur la carte TIME",
+      "sans_note": "sans note retenue",
+      "a_revoir": "à revoir",
+      "propositions": "propositions à retenir"
+    },
+    "tableau": "Notation du parc",
+    "aide": "clic sur un en-tête : trier ; clic sur une case : la changer ; ✓ retient la proposition de l'assistant",
+    "exporter": "Exporter en xlsx",
+    "importer": "Importer un xlsx rempli",
+    "assistant": "Demander à l'assistant (applications sans note)",
+    "colonne": {
+      "application": "Application",
+      "criticite": "Criticité",
+      "utilisateurs": "Utilisateurs",
+      "sante": "Santé",
+      "adequation": "Adéquation",
+      "time": "TIME",
+      "priorite": "Priorité refonte",
+      "etat": "État"
+    },
+    "a_saisir": "à saisir",
+    "sans_objet": "s.o.",
+    "non_placee": "non placée",
+    "a_jour": "à jour",
+    "a_revoir": "à revoir",
+    "changer": "Changer {axe} de {app} : {valeur}",
+    "changer_criticite": "Changer la criticité de {app} : {valeur}",
+    "menu": "Choisir une note",
+    "utilisateurs": "Nombre d'utilisateurs de {app}",
+    "marque_main": "M",
+    "marque_forcee": "✎",
+    "motif_titre": "Forcer {axe} de {app} à {note}",
+    "motif_valider": "Forcer la note",
+    "motif_annuler": "Annuler",
+    "vide": "Aucune application dans le parc.",
+    "proposee_info": "proposée {note}, forcée",
+    "marque_main_info": "TIME décidé à la main, sans note retenue"
+  },
+  "carte": {
+    "sous_titre": "{applications} · {placees} · {nonPlacees} · {ecarts} · {aRevoir}",
+    "vue": "Vue des applications",
+    "vue_carte": "Carte TIME",
+    "vue_liste": "Liste",
+    "domaine": "Domaine",
+    "domaine_tous": "Domaine : tous",
+    "criticite": "Criticité",
+    "criticite_toutes": "Criticité : toutes",
+    "couleur": "Couleur",
+    "couleur_criticite": "Criticité",
+    "couleur_fin": "Fin de support",
+    "exporter": "Exporter en pptx",
+    "titre": "Classement TIME",
+    "titre_aide": "santé technique (abscisse) × adéquation fonctionnelle (ordonnée) · notes retenues · clic sur une application : sa fiche",
+    "svg": "Carte TIME des applications ; le tableau qui suit en donne le même contenu.",
+    "axe_sante": "Santé technique →",
+    "axe_adequation": "Adéquation fonctionnelle →",
+    "quadrant": {
+      "migrate": "bonne adéquation, technique faible",
+      "invest": "bonne adéquation, technique saine",
+      "eliminate": "faible adéquation, technique faible",
+      "tolerate": "faible adéquation, technique saine"
+    },
+    "bulle": "{id} {titre} : ouvrir la fiche",
+    "bulle_detail": "{id} · {titre} · adéquation {adequation}, santé {sante} · {utilisateurs} · proposé {propose}{decide}",
+    "bulle_utilisateurs": "{n} utilisateurs",
+    "bulle_sans_utilisateurs": "utilisateurs sans objet",
+    "bulle_decide": ", décidé {time}",
+    "decide": "décidé : {time}",
+    "marque_main": "M · placée à la main",
+    "marque_forcee": "note forcée ✎",
+    "legende": {
+      "taille": "{n} utilisateurs",
+      "inconnus": "utilisateurs sans objet ou inconnus",
+      "ecart": "TIME décidé ≠ proposé",
+      "a_revoir": "à revoir",
+      "marques": "M : placée à la main · ✎ : note forcée",
+      "tranche": {
+        "proche": "Fin de support ≤ {a}",
+        "moyenne": "{de} à {a}",
+        "lointaine": "{de} et après",
+        "sans_objet": "Sans objet (aucune fin connue)"
+      }
+    },
+    "tableau": {
+      "titre": "Applications placées",
+      "application": "Application",
+      "sante": "Santé",
+      "adequation": "Adéquation",
+      "utilisateurs": "Utilisateurs",
+      "propose": "TIME proposé",
+      "decide": "TIME décidé",
+      "etat": "État",
+      "criticite": "Criticité",
+      "fin": "Fin de support",
+      "marques": "Marques",
+      "non_decide": "non décidé",
+      "aucune_marque": "—"
+    },
+    "vide": "Aucune application placée : il faut les deux notes retenues.",
+    "priorite_titre": "Priorité de refonte",
+    "priorite_sous": "très utilisées, peu adaptées",
+    "priorite_detail": "{utilisateurs} utilisateurs · adéquation {adequation}",
+    "priorite_vide": "Aucune refonte prioritaire.",
+    "non_placees": "Non placées",
+    "manque": "Manque : {axes}",
+    "manque_axe": "{axe} ({detail})",
+    "manque_proposee": "proposée {note}, à retenir",
+    "manque_aucune": "aucun critère, pas de saisie à la main",
+    "manque_assistant": "{axe} {note} proposée par l'assistant, à retenir.",
+    "decide_rappel": "TIME décidé : {time}",
+    "noter": "Noter",
+    "a_revoir_titre": "À revoir",
+    "a_revoir_sous": "un signal, pas un blocage",
+    "noter_parc": "Noter le parc",
+    "ecarts_titre": "Écart proposé / décidé",
+    "ecart_propose": "Proposé : {time}",
+    "ecart_decide": "Décidé : {time}",
+    "aucun": "Aucune.",
+    "sous_titre_n": {
+      "applications": "{n} application | {n} applications",
+      "placees": "{n} placée | {n} placées",
+      "nonPlacees": "aucune non placée | {n} non placée | {n} non placées",
+      "ecarts": "aucun écart TIME | {n} écart TIME | {n} écarts TIME",
+      "aRevoir": "rien à revoir | {n} à revoir | {n} à revoir"
+    },
+    "svg_defilement": "Carte TIME, défilable horizontalement",
+    "note_adr": "Un changement de classement TIME passe par un ADR."
+  },
+  "provenance_par": "Par",
+  "provenance_le": "Le",
+  "symbole": {
+    "point": " · ",
+    "espace": " "
+  }
+}

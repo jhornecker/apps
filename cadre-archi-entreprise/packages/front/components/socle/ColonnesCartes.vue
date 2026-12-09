@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import IdLink from '~/components/socle/IdLink.vue'
+import MenuStatut from '~/components/socle/MenuStatut.vue'
+import { lienFiche } from '~/utils/ids'
+
+/** Une liste rangée en colonnes de cartes (une colonne par valeur du champ de regroupement) : titre, identifiant, statut et quelques repères. */
+export type CarteListe = { id: string; titre: string; type: string; statut: string; atteignables: readonly string[]; reperes: readonly { libelle: string; valeur: string }[] }
+export type ColonneListe = { cle: string; libelle: string; cartes: readonly CarteListe[] }
+defineProps<{ colonnes: readonly ColonneListe[] }>()
+const emit = defineEmits<{ change: [] }>()
+const { t } = useI18n()
+</script>
+
+<template>
+  <div class="colonnes">
+    <section
+      v-for="c in colonnes"
+      :key="c.cle"
+      class="colonne"
+      :aria-label="c.libelle"
+    >
+      <h3>
+        {{ c.libelle }} <span class="nombre">{{ c.cartes.length }}</span>
+      </h3>
+      <p
+        v-if="c.cartes.length === 0"
+        class="vide"
+      >
+        {{ t('liste.colonne_vide') }}
+      </p>
+      <article
+        v-for="k in c.cartes"
+        :key="k.id"
+        class="carte"
+      >
+        <header>
+          <IdLink :id="k.id" />
+          <MenuStatut
+            :id="k.id"
+            :type="k.type as never"
+            :statut="k.statut"
+            :atteignables="k.atteignables"
+            @change="emit('change')"
+          />
+        </header>
+        <NuxtLink
+          :to="lienFiche(k.id)"
+          class="titre"
+        >
+          {{ k.titre }}
+        </NuxtLink>
+        <dl v-if="k.reperes.length > 0">
+          <template
+            v-for="r in k.reperes"
+            :key="r.libelle"
+          >
+            <dt>{{ r.libelle }}</dt>
+            <dd>{{ r.valeur }}</dd>
+          </template>
+        </dl>
+      </article>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.colonnes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 1rem; overflow-x: auto; align-items: start; padding-bottom: 0.5rem; }
+.colonne { display: grid; gap: 0.6rem; align-content: start; padding: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); min-width: 0; }
+h3 { margin: 0; font-size: 0.95rem; display: flex; justify-content: space-between; gap: 0.5rem; }
+.nombre { color: var(--texte-secondaire); font-weight: 400; }
+.vide { margin: 0; color: var(--texte-secondaire); }
+.carte { display: grid; gap: 0.35rem; padding: 0.6rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); }
+.carte header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.titre { color: var(--texte); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.titre:hover { color: var(--couleur-accent); text-decoration: underline; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.6rem; margin: 0; font-size: 0.85rem; }
+dt { color: var(--texte-secondaire); }
+dd { margin: 0; overflow-wrap: anywhere; }
+</style>

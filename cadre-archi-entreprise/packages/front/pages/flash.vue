@@ -9,7 +9,7 @@ type Flash = {
   indicateurs: {
     initiativesEnInstruction: number
     decisionsAArbitrer: { total: number; plusDe30Jours: number }
-    revuesDerogationEchues: number
+    revuesEcartsEchues: number
     ncOuvertes: { total: number; majeures: number }
     couvertureGaps: { couverts: number; total: number }
   }
@@ -74,9 +74,9 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
         couleur="attente"
       />
       <Indicateur
-        :libelle="t('flash.indicateur.echues')"
-        :valeur="nombre(flash.indicateurs.revuesDerogationEchues)"
-        :precision="t('flash.indicateur.echues_precision')"
+        :libelle="t('flash.indicateur.ecarts_a_revoir')"
+        :valeur="nombre(flash.indicateurs.revuesEcartsEchues)"
+        :precision="t('flash.indicateur.ecarts_a_revoir_precision')"
         couleur="ecart"
       />
       <Indicateur
@@ -104,7 +104,7 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
           :key="p.portefeuille"
         >
           {{ t('flash.plafond.ligne', { portefeuille: libellePortefeuille(p.portefeuille), nombre: p.nombre, plafond: p.plafond }) }}
-          <NuxtLink :to="`/priorisation?portefeuille=${p.portefeuille}`">
+          <NuxtLink to="/arbitrage">
             {{ t('flash.plafond.lien') }}
           </NuxtLink>
         </li>
@@ -208,7 +208,7 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
             <li>
               <Pill
                 :libelle="String(flash.dette.assumee)"
-                couleur="derogation"
+                couleur="nuance"
               /> {{ t('flash.dette_assumee') }}
             </li>
             <li>
@@ -244,7 +244,7 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
 .note { color: var(--texte-secondaire); }
 meter { width: 100%; }
 .barre { display: block; width: 100%; height: 0.8rem; border-radius: 999px; background: var(--bordure); }
-.assumee { fill: var(--statut-derogation); }
+.assumee { fill: var(--statut-nuance); }
 .subie { fill: var(--statut-ecart); }
 .resorption { fill: var(--statut-conforme); }
 .legende { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; gap: 0.4rem; }

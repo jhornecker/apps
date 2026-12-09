@@ -26,10 +26,11 @@ export const CONFIGURATION_PAR_DEFAUT: ConfigFiche = { bandeau: [], attributs: [
 
 export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   initiative: {
-    bandeau: [code('categorie'), code('classement'), { cle: 'completude', format: 'note10' }],
+    bandeau: [code('categorie'), code('classement'), code('priorite', 'priorite_initiative'), { cle: 'completude', format: 'note10' }],
     attributs: [
-      code('priorite', 'priorite_initiative'), nombre('rang'), { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' }, { cle: 'dateSouhaitee', format: 'echeance' }, nombre('dureeTrimestres'),
+      { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' }, { cle: 'dateSouhaitee', format: 'echeance' }, nombre('dureeTrimestres'),
       texte('sponsor'), texte('porteur'), { cle: 'echeance', format: 'echeance' }, { cle: 'classementEcheance', format: 'echeance' },
+      texte('motifAbandon'), date('dateAbandon'),
       // Extension Capacité (L5-E01) : absents de la réponse de l'API tant qu'elle est inactive, donc jamais affichés.
       code('taille'), nombre('chargeJh'), code('confiance'), nombre('accompagnementPct'),
     ],
@@ -38,7 +39,6 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
       sortant('touche', ['application'], [lien('nature', 'lien_nature')]),
       sortant('evaluee_sur', ['regle'], [lien('evaluation', 'lien_evaluation')]),
       entrant('decide_pour', ['decision'], [oui('bloquant'), texte('requisAvant')]),
-      entrant('priorise', ['decision'], [code('priorite', 'priorite_initiative'), nombre('rang')]),
       entrant('concerne', ['nc']),
       entrant('traite', ['instance']),
     ],
@@ -52,16 +52,23 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
       sortant('agit_sur', ['regle'], [lien('action', 'lien_action')]),
       sortant('modifie', ['application'], [{ cle: 'modification', format: 'modification' }]),
       sortant('accepte', ['nc'], [date('dateRevue')]),
-      sortant('priorise', ['initiative'], [code('priorite', 'priorite_initiative'), nombre('rang'), code('prioriteAvant', 'priorite_initiative'), nombre('rangAvant')]),
       sortant('remplace', ['decision']),
       entrant('remplace', ['decision']),
     ],
   },
-  scenario: {
+  exercice: {
     bandeau: [],
-    attributs: [{ cle: 'portefeuille', format: 'portefeuille' }, texte('eluPar')],
-    sections: [entrant('elit', ['decision'])],
+    attributs: [],
+    sections: [],
   },
+  // Référentiel des technologies (UX-E10-L2) : fiche de lecture, ouverte depuis les puces de l'onglet Notation (UX-E10-L4).
+  technologie: {
+    bandeau: [],
+    attributs: [texte('produitEndoflife')],
+    sections: [entrant('utilise', ['application'])],
+  },
+  // Évaluation d'architecture (UX-E10-F11) : son écran est /evaluations/:id (`lienFiche`) ; aucune fiche générique.
+  evaluation: { bandeau: [], attributs: [], sections: [] },
   regle: {
     bandeau: [code('famille'), code('niveau'), code('force')],
     attributs: [code('verification'), texte('critere'), { cle: 'applicabilite', format: 'liste' }, texte('source'), code('origine'), nombre('version')],

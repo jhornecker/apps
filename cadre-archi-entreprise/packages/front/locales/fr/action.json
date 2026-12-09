@@ -9,14 +9,17 @@
   "actions": "Actions",
   "succes": "Action effectuée.",
   "titre": {
+    "ajouter_fonction_transverse": "Ajouter une fonction transverse",
     "changer_etape": "Changer d'étape",
     "classer": "Classer l'initiative",
     "viser_gap": "Viser un gap",
     "toucher_application": "Toucher une application",
     "evaluer_regle": "Évaluer une règle",
+    "reactiver": "Réactiver l'initiative",
     "rediger_adr": "Rédiger un ADR",
     "rediger_adr_assistant": "Rédiger un ADR avec l'assistant",
     "ouvrir_nc": "Ouvrir une non-conformité",
+    "ouvrir_exercice": "Ouvrir un exercice",
     "proposer": "Soumettre la décision",
     "inscrire": "Inscrire à une séance",
     "generer_slide": "Générer la slide de décision",
@@ -25,7 +28,7 @@
     "remplacer": "Remplacer",
     "lever": "Lever la non-conformité",
     "rattacher_gap": "Transformer en gap (rattacher)",
-    "deroger": "Accepter par dérogation",
+    "accepter_par_adr": "Accepter par un ADR",
     "modifier": "Modifier la règle",
     "mettre_a_jour": "Mettre à jour",
     "creer_initiative": "Nouvelle initiative",
@@ -63,7 +66,8 @@
     "modifier_tache": "Modifier la tâche",
     "abandonner_tache": "Abandonner la tâche",
     "lier_accepte": "Ajouter une non-conformité acceptée",
-    "creer_capacite": "Nouvelle capacité"
+    "creer_capacite": "Nouvelle capacité",
+    "prendre_snapshot": "Prendre un snapshot"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -98,6 +102,8 @@
     "time": "Classement TIME",
     "timeJustification": "Justification du classement",
     "criticite": "Criticité",
+    "nature": "Nature",
+    "hebergement": "Hébergement",
     "domaine": "Domaine",
     "responsableMetier": "Responsable métier",
     "categorie": "Catégorie",
@@ -140,6 +146,16 @@
   "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",
   "adr_gabarit": "Assistant indisponible : ADR créé avec le gabarit, sections à écrire.",
   "libelle": {
+    "ouvrir_exercice": {
+      "annee": "Année",
+      "titre": "Titre de l'exercice",
+      "debutMois": "Mois de début"
+    },
+    "ajouter_fonction_transverse": {
+      "code": "Code (minuscules, chiffres et _)",
+      "libelle": "Libellé (facultatif)",
+      "pourcentage": "% du build"
+    },
     "inscrire_adr": {
       "id": "ADR à inscrire"
     },
@@ -184,7 +200,7 @@
     },
     "decider": {
       "revue": "Revue (vide : décision hors séance)",
-      "dateRevue": "Nouvelle date de revue de la dérogation",
+      "dateRevue": "Nouvelle date de revue de l'écart",
       "motif": "Motif de la décision"
     },
     "motif_statut": {
@@ -195,7 +211,10 @@
     },
     "lier_accepte": {
       "lien_cible": "Non-conformité acceptée",
-      "lien_dateRevue": "Date de revue de la dérogation"
+      "lien_dateRevue": "Date de revue de l'écart"
+    },
+    "prendre_snapshot": {
+      "nom": "Nom du snapshot"
     }
   },
   "lien": {

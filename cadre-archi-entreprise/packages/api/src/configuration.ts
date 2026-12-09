@@ -1,4 +1,6 @@
 import { decrireErreurConfiguration, lireParametres, type Configuration } from '@cadre/application'
+import { urlSourceValide } from '@cadre/adaptateur-cycle-de-vie'
+import { fuseauValide, FUSEAU_PAR_DEFAUT } from './horloge.ts'
 import { EXTENSIONS, EXTENSIONS_PAR_DEFAUT, lirePaliers, PALIERS_LICENCE_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
 
 export type ConfigurationApi = {
@@ -29,10 +31,14 @@ export type ConfigurationApi = {
   readonly debit: { readonly max: number; readonly fenetreMs: number }
   /** Extensions actives (RG-DEC-02) : `architecture` par défaut. Une extension inactive ne laisse aucune trace à l'écran. */
   readonly extensions: readonly Extension[]
+  /** Fuseau de l'organisation (nom IANA) : il fixe le « jour » du serveur (échéances, dates d'écriture). `Europe/Paris` par défaut. */
+  readonly fuseauHoraire: string
   /** Niveau minimal des journaux structurés (L5-E02) : `info` par défaut. */
   readonly niveauJournal: 'erreur' | 'avertissement' | 'info'
   /** Plafonds des paliers de licence (L6-E01), croissants. */
   readonly paliersLicence: readonly number[]
+  /** Synchronisation endoflife.date (UX-E10-F05) : active par défaut ; `inactif` quand l'outil ne sort pas sur Internet. API publique, aucun secret. */
+  readonly endoflife: { readonly etat: 'actif' | 'inactif'; readonly url: string; readonly delaiMs: number }
 }
 
 /** Erreur de démarrage : message lisible, aucune valeur de paramètre. */
@@ -99,11 +105,16 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
       defaut: EXTENSIONS_PAR_DEFAUT.join(','),
       valider: (v: string) => (liste(v).every((e) => e === 'aucune' || (EXTENSIONS as readonly string[]).includes(e)) ? undefined : `extensions connues : ${EXTENSIONS.join(', ')} ; aucune : le cœur seul`),
     },
+    { nom: 'CADRE_FUSEAU_HORAIRE', defaut: FUSEAU_PAR_DEFAUT, valider: (v: string) => (fuseauValide(v) ? undefined : 'fuseau IANA attendu (ex. Europe/Paris)') },
     { nom: 'CADRE_JOURNAL_NIVEAU', defaut: 'info', valider: (v: string) => (['erreur', 'avertissement', 'info'].includes(v) ? undefined : 'erreur, avertissement ou info attendu') },
     // Licence (L6-E01) : plafonds des paliers, croissants (la spec ne donne pas les bornes)
     { nom: 'CADRE_LICENCE_PALIERS', defaut: PALIERS_LICENCE_PAR_DEFAUT.join(','), valider: (v: string) => (lirePaliers(v).ok ? undefined : 'plafonds entiers strictement croissants (1 à 100 000, 10 au plus), séparés par des virgules') },
     { nom: 'CADRE_DEBIT_MAX', defaut: '300', valider: entierEntre(1, 100000) },
     { nom: 'CADRE_DEBIT_FENETRE_S', defaut: '60', valider: entierEntre(1, 3600) },
+    // endoflife.date (UX-E10-F05) : https, ou http sur localhost pour un miroir de test ; jamais d'identifiants dans l'URL.
+    { nom: 'CADRE_ENDOFLIFE', defaut: 'actif', valider: (v: string) => (v === 'actif' || v === 'inactif' ? undefined : 'actif ou inactif attendu') },
+    { nom: 'CADRE_ENDOFLIFE_URL', defaut: 'https://endoflife.date', valider: (v: string) => (urlSourceValide(v) ? undefined : 'URL https (ou http sur localhost) sans identifiants attendue') },
+    { nom: 'CADRE_ENDOFLIFE_DELAI_MS', defaut: '10000', valider: entierEntre(1000, 60000) },
   ])
   if (!r.ok) throw new ErreurDemarrage(decrireErreurConfiguration(r.erreur))
   const p = r.valeur
@@ -138,8 +149,10 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
       lecteur: liste(p.optionnel('CADRE_GROUPES_LECTEUR')),
     },
     debit: { max: Number(p.texte('CADRE_DEBIT_MAX')), fenetreMs: Number(p.texte('CADRE_DEBIT_FENETRE_S')) * 1000 },
+    fuseauHoraire: p.texte('CADRE_FUSEAU_HORAIRE'),
     niveauJournal: niveau === 'erreur' || niveau === 'avertissement' ? niveau : 'info',
     paliersLicence: paliers.ok ? paliers.valeur : PALIERS_LICENCE_PAR_DEFAUT,
     extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => e !== 'aucune'),
+    endoflife: { etat: p.texte('CADRE_ENDOFLIFE') === 'inactif' ? 'inactif' : 'actif', url: p.texte('CADRE_ENDOFLIFE_URL'), delaiMs: Number(p.texte('CADRE_ENDOFLIFE_DELAI_MS')) },
   }
 }

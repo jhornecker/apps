@@ -1,10 +1,12 @@
-import { err, ok, objetCible, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import { err, estOrpheline, objetVisible, ok, objetCible, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import type { Utilisateur } from '../ports/identite.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { avecStatutsAtteignables, statutsAtteignablesPour, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { liensGerablesPour } from '../commandes/gerer-lien.ts'
-import { champsSansCapaciteInactive } from '../extensions.ts'
+import { budgetActif, champsSansBudgetInactive, champsSansCapaciteInactive, extensionsActives, initiativeSansBudget } from '../extensions.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
+import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, type DepsRequete } from './commun.ts'
 
@@ -12,7 +14,12 @@ import { resume, tous, type DepsRequete } from './commun.ts'
 export type ResumeCapacite = { id: CapId; titre: string; niveau: Capacite['niveau']; statut: Capacite['statut'] }
 
 /** Place d'une capacité dans l'arborescence POS : ses ancêtres (de la zone au parent direct) et ses enfants directs. */
-export type HierarchieCapacite = { ancetres: readonly ResumeCapacite[]; enfants: readonly ResumeCapacite[] }
+export type HierarchieCapacite = {
+  ancetres: readonly ResumeCapacite[]
+  enfants: readonly ResumeCapacite[]
+  /** Capacité hors zone sans parent (état dérivé, `estOrpheline` du domaine) : le front la lit, il ne la déduit pas. */
+  orpheline: boolean
+}
 
 const resumeCapacite = (c: Capacite): ResumeCapacite => ({ id: c.id, titre: c.titre, niveau: c.niveau, statut: c.statut })
 
@@ -22,7 +29,7 @@ export type Fiche = {
   sortants: readonly { lien: Lien; cible: ResumeModifiable | null }[]
   /** Liens déclarés par d'autres objets vers celui-ci (sens inverse, déduit de l'index). */
   entrants: readonly { source: ResumeModifiable; lien: LienEntrant['lien'] }[]
-  /** Champs que **cet utilisateur** peut modifier **dans l'état actuel** de l'objet (vide : lecture seule). Le serveur revalide à l'écriture. */
+  /** Champs que **cet utilisateur** peut modifier **dans l'état actuel** de l'objet (vide : lecture seule) ; contient `'priorite'` pour une initiative dont il peut changer la priorité (UX-E12-L4). Le serveur revalide à l'écriture. */
   modifiable: readonly string[]
   /** Liens que **cet utilisateur** peut ajouter ou retirer **dans l'état actuel** (type de lien et types de cibles) ; vide : listes en lecture seule. */
   liensGerables: readonly LienGerable[]
@@ -33,6 +40,10 @@ export type Fiche = {
   /** Empreinte du contenu, à renvoyer à `ModifierObjet` pour détecter une modification concurrente. */
   empreinte: string
 }
+
+/** UX-E12-L4 (RG-RPR-04) : la priorité (P1 à P3) s'ajoute aux champs modifiables d'une initiative quand `definirPriorite` est permise, avec ou sans Budget. */
+const modifiableAvecPriorite = (objet: Objet, utilisateur: Utilisateur, champs: readonly string[]): readonly string[] =>
+  objet.type === 'initiative' && peutModifierPriorisation(objet, utilisateur, 'definirPriorite') && !champs.includes('priorite') ? [...champs, 'priorite'] : champs
 
 /** Ancêtres (remontés par `parent`, bornés contre un cycle de fichiers corrompus) et enfants directs, par ID. */
 const hierarchieDe = async (deps: DepsRequete, capacite: Capacite): Promise<HierarchieCapacite> => {
@@ -45,7 +56,7 @@ const hierarchieDe = async (deps: DepsRequete, capacite: Capacite): Promise<Hier
     courant = lu.parent
   }
   const enfants = (await tous(deps.index, 'capacite')).filter((c) => c.parent === capacite.id).sort((a, b) => a.id.localeCompare(b.id)).map(resumeCapacite)
-  return { ancetres, enfants }
+  return { ancetres, enfants, orpheline: estOrpheline(capacite) }
 }
 
 /**
@@ -59,17 +70,24 @@ export const lireFiche =
     if (!acces.ok) return acces
     const objet = await deps.index.lire(entree.id)
     if (objet === undefined) return err({ code: 'objet_introuvable', id: entree.id })
+    // Extension inactive : l'objet réservé à une extension (exercice, décision d'arbitrage budgétaire…) n'existe pas, et l'initiative ne porte aucune clé budget (aucune trace).
+    const extensions = extensionsActives(deps)
+    const visibleAvecExtensions = (o: Objet): boolean => objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensions)
+    if (!visibleAvecExtensions(objet)) return err({ code: 'objet_introuvable', id: entree.id })
     const sortants = []
     for (const lien of objet.liens) {
       const visee = objetCible(lien)
       const cible = visee === null ? undefined : await deps.index.lire(visee)
+      if (cible !== undefined && !visibleAvecExtensions(cible)) continue
       sortants.push({ lien, cible: cible === undefined ? null : avecStatutsAtteignables(resume(cible), acces.valeur) })
     }
     const entrants = []
     for (const e of await deps.index.liensEntrants(entree.id)) {
       const source = await deps.index.lire(e.source)
-      if (source !== undefined) entrants.push({ source: avecStatutsAtteignables(resume(source), acces.valeur), lien: e.lien })
+      if (source !== undefined && visibleAvecExtensions(source)) entrants.push({ source: avecStatutsAtteignables(resume(source), acces.valeur), lien: e.lien })
     }
     const hierarchie = objet.type === 'capacite' ? await hierarchieDe(deps, objet) : null
-    return ok({ objet, sortants, entrants, modifiable: champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur)), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte: empreinteObjet(objet) })
+    const empreinte = empreinteObjet(objet)
+    const visible = objet.type === 'initiative' && !budgetActif(deps) ? initiativeSansBudget(objet) : objet
+    return ok({ objet: visible, sortants, entrants, modifiable: modifiableAvecPriorite(objet, acces.valeur, champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur)))), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte })
   }

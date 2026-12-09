@@ -5,8 +5,9 @@ import { monde, objets, type Monde } from './outils.ts'
 const touche = { type: 'touche', cible: 'APP-001', nature: 'modifie' }
 const paire = async (m: Monde) =>
   m.poser(
-    objets.application(), objets.initiative({ id: 'INI-001', titre: 'Portail', liens: [touche] }), objets.initiative({ id: 'INI-002', titre: 'ERP', liens: [touche] }),
-    objets.scenario({ statut: 'elu', placements: [{ lot: 'INI-001', debut: '2027-T1', duree: 2 }, { lot: 'INI-002', debut: '2027-T2', duree: 1 }] }),
+    objets.application(),
+    objets.initiative({ id: 'INI-001', titre: 'Portail', portefeuille: 'digital', demarrage: '2027-T1', dureeTrimestres: 2, liens: [touche] }),
+    objets.initiative({ id: 'INI-002', titre: 'ERP', portefeuille: 'digital', demarrage: '2027-T2', dureeTrimestres: 1, liens: [touche] }),
   )
 
 describe('genererNoteArbitrage (L4-E03-F03)', () => {
@@ -20,7 +21,7 @@ describe('genererNoteArbitrage (L4-E03-F03)', () => {
       a: { id: 'INI-001', titre: 'Portail' }, b: { id: 'INI-002' }, score: 4, seuil: 4, etat: 'proposee', qualification: null, decision: null,
       signaux: [{ code: 'meme_application', poids: 4, elements: ['APP-001'] }], photographie: { version: 1 },
     })
-    expect(m.rendu.notes[0]?.options.map((o) => o.code)).toContain('deroger')
+    expect(m.rendu.notes[0]?.options.map((o) => o.code)).toContain('assumer')
     const ini = await m.depot.lire('INI-001' as never)
     expect(ini.ok && ini.valeur.type === 'initiative' && ini.valeur.piecesJointes.map((p) => p.nom)).toEqual(['note-arbitrage-INI-001-INI-002-v1.pptx'])
   })
