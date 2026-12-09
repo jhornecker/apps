@@ -39,7 +39,8 @@
   "onglet": {
     "general": "Général",
     "qualification": "Qualification",
-    "etiquette": "Rubriques du paramétrage"
+    "etiquette": "Rubriques du paramétrage",
+    "equipes": "Équipes"
   },
   "seuils": {
     "priorite": {

@@ -1,11 +1,12 @@
 import {
-  alertesLot, dureeDesLots, equipesSuggerees, lotsAvantDemarrage, placementsDeInitiative, porteBAtteinte, precedentsDesLots, resteADecouper, consoliderInitiative, err, pireAlerte, ok, statutsLotAtteignables, suppressionLotPermise,
+  alertesLot, choixEquipes, dureeDesLots, equipeEffective, lotsAvantDemarrage, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, placementsDeInitiative, porteBAtteinte, precedentsDesLots, resteADecouper, consoliderInitiative, err, pireAlerte, ok, statutsLotAtteignables, suppressionLotPermise,
   pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type DecisionId, type IniId, type LienLot, type TailleMacro, type Confiance, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot, type Trimestre,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { tous } from './commun.ts'
+import { versEquipeLue, type ChoixEquipeVue, type EquipeLue } from './equipes.ts'
+import { capaciteActive } from '../extensions.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
 import { chargerDependances } from './dependances.ts'
 
@@ -19,8 +20,12 @@ export type LotVue = {
   readonly liens: readonly LienLot[]
   /** Trimestre de démarrage saisi (UX-E12-F02) ; `null` : à la suite du lot précédent. */
   readonly demarrage: Trimestre | null
-  /** Équipe (texte court), `null` : aucune. */
+  /** Valeur stockée : le code d'une équipe déclarée, ou un ancien texte libre (`null` : aucune, le lot hérite de l'équipe de son initiative). */
   readonly equipe: string | null
+  /** La valeur stockée lue : équipe déclarée ou « non reconnue » (ancien texte à rattacher). */
+  readonly equipePropre: EquipeLue | null
+  /** Équipe qui porte le lot : la sienne, sinon celle de l'initiative. */
+  readonly equipeEffective: EquipeLue | null
   /** Taille, charge et confiance (extension Capacité) : retirées des réponses de l'API quand elle est inactive. */
   readonly taille: TailleMacro | null
   readonly chargeJh: number | null
@@ -53,8 +58,12 @@ export type LotsInitiative = {
   readonly reste: number
   readonly lots: readonly LotVue[]
   readonly consolidation: Consolidation
-  /** Équipes déjà saisies dans le portefeuille de l'initiative (RG-LOT-05), sans doublon, triées : suggestions de la saisie. */
-  readonly equipes: readonly string[]
+  /** Équipe affectée à l'initiative (ses lots en héritent). */
+  readonly equipeInitiative: EquipeLue | null
+  /** Équipes actives proposées à la saisie : celles du portefeuille de l'initiative, puis les transverses, puis les autres. */
+  readonly choixEquipes: readonly ChoixEquipeVue[]
+  /** L'extension Capacité est active : un lot peut porter des jours estimés (`chargeJh`). */
+  readonly estimationJours: boolean
 }
 
 const FINALS: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
@@ -87,8 +96,7 @@ export const lireLotsInitiative =
       else if (pire === 'orange') niveaux[cle] = 'orange'
     }
     const consolide = consoliderInitiative(objet, { alertes: niveaux, placements: placementsDeInitiative(objet) })
-    // Équipes déjà saisies dans le portefeuille ; une initiative « à rattacher » n'a que les siennes.
-    const equipes = equipesSuggerees(objet.portefeuille === null ? [objet] : await tous(deps.index, 'initiative'), objet.portefeuille)
+    const declarees = (await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))).parametrage.equipes
     // Une dépendance déclarée sur l'initiative entière (qui a des lots) compte dans sa pire alerte.
     const agregee = objet.lots.length === 0 ? null : pireNiveauDependances(siennes.filter((d) => d.source === objet.id))
     const consolidation = { ...consolide, alerte: pireAlerte([consolide.alerte, agregee]) }
@@ -96,7 +104,7 @@ export const lireLotsInitiative =
       id: l.id,
       titre: l.titre,
       statut: l.statut,
-      livrables: l.livrables, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance,
+      livrables: l.livrables, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, equipePropre: versEquipeLue(resoudreEquipe(l.equipe, declarees)), equipeEffective: versEquipeLue(resoudreEquipe(equipeEffective(l, objet), declarees)), taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance,
       liens: l.liens,
       statutsAtteignables: statutsLotAtteignables(l.statut),
       supprimable: suppressionLotPermise(l),
@@ -115,6 +123,8 @@ export const lireLotsInitiative =
       reste: resteADecouper(objet.dureeTrimestres, objet.lots),
       lots,
       consolidation,
-      equipes,
+      equipeInitiative: versEquipeLue(resoudreEquipe(objet.equipe, declarees)),
+      choixEquipes: choixEquipes(declarees, objet.portefeuille).map((c) => ({ code: c.equipe.code, libelle: c.equipe.libelle, portefeuille: c.equipe.portefeuille, groupe: c.groupe })),
+      estimationJours: capaciteActive(deps),
     })
   }

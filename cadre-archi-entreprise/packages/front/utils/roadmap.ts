@@ -38,13 +38,23 @@ export type MetroRoadmapApi = {
   bandes: readonly { portefeuille: string | null; noeuds: readonly NoeudMetroApi[] }[]
   liens: readonly LienMetroApi[]
 }
+/** Un trimestre d'une équipe : charge et capacité en ETP, taux entier et niveau, tous calculés par le serveur ; capacité, taux et niveau nuls sans équipe. */
+export type CelluleChargeApi = { charge: number; capacite: number | null; pourcentage: number | null; niveau: 'normal' | 'orange' | 'rouge' | null }
+export type LigneEquipeRoadmapApi = { equipe: string; libelle: string; portefeuille: string | null; personnes: number; active: boolean; trimestres: readonly CelluleChargeApi[] }
+export type GroupeCapaciteApi = { portefeuille: string | null; libelle: string | null; capacite: number; trimestres: readonly CelluleChargeApi[]; equipes: readonly LigneEquipeRoadmapApi[] }
+export type CapacitaireApi = {
+  etp: { exercice: string; campagne: string | null } | null
+  groupes: readonly GroupeCapaciteApi[]
+  sansEquipe: readonly CelluleChargeApi[] | null
+  nonReconnues: readonly { texte: string; trimestres: readonly CelluleChargeApi[] }[]
+}
 export type LectureRoadmapApi = {
   fenetre: { annee: number; trimestres: readonly string[]; annees: readonly number[] }
   budget: { exercice: string; annee: number; exercices: readonly { id: string; annee: number; statut: string }[]; nonRetenues: boolean; nonRetenuesMasquees: number } | null
   bandes: readonly BandeLectureApi[]
   aDater: readonly ADaterApi[]
   metro: MetroRoadmapApi
-  capacitaire: { etp: { exercice: string; campagne: string | null } | null; equipes: readonly { equipe: string | null; trimestres: readonly number[] }[] }
+  capacitaire: CapacitaireApi
 }
 
 export const VUES_ROADMAP = ['simple', 'detaillee', 'dependances', 'capacitaire'] as const

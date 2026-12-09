@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alertesLot, decalerDemarrage, DUREE_PAR_DEFAUT, periodeEstimee, equipesSuggerees, EquipeLot, IniId, LotInitiative, lotsAvantDemarrage, placementsDeInitiative, precedentsDesLots, placementsDeToutes, sansDatesVides,
+  alertesLot, decalerDemarrage, DUREE_PAR_DEFAUT, periodeEstimee, EquipeLot, IniId, LotInitiative, lotsAvantDemarrage, placementsDeInitiative, precedentsDesLots, placementsDeToutes, sansDatesVides,
   type InitiativeDatee,
 } from '../src/index.ts'
 
@@ -70,18 +70,6 @@ describe('decalerDemarrage (RG-DEM-04, RG-LOT-04)', () => {
   })
   it('idempotent : même date, même objet', () => {
     expect(decalerDemarrage(base, '2027-T2')).toBe(base)
-  })
-})
-
-describe('equipesSuggerees (RG-LOT-05)', () => {
-  const p = (portefeuille: string | null, ...equipes: (string | null)[]) => ({ portefeuille, lots: equipes.map((e, k) => lot(k + 1, { equipe: e })) })
-  it('limitées au portefeuille, sans doublon (casse, accents), première graphie gardée, triées', () => {
-    const r = equipesSuggerees([p('digital', 'Squad Paiement', null, 'équipe Data'), p('digital', 'squad paiement', 'Équipe data', 'Alpha'), p('autre', 'Hors portefeuille')], 'digital')
-    expect(r).toEqual(['Alpha', 'équipe Data', 'Squad Paiement'])
-  })
-  it('limite à 50', () => {
-    const r = equipesSuggerees([{ portefeuille: 'x', lots: Array.from({ length: 60 }, (_, k) => lot(k + 1, { equipe: `Équipe ${String(k).padStart(2, '0')}` })) }], 'x')
-    expect(r).toHaveLength(50)
   })
 })
 

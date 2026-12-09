@@ -23,6 +23,8 @@ const annees = computed(() => [props.annee, props.annee + 1])
 /** Ligne « vous êtes ici » : le jour (celui du système, ou `aujourdhui` en test) en fraction de la fenêtre ; rien quand il est hors fenêtre. */
 const ici = computed(() => fractionAujourdhui(props.annee, props.aujourdhui ?? new Date().toISOString().slice(0, 10)))
 const positionIci = computed(() => (ici.value === null ? undefined : pct(Math.round(ici.value * 10000) / 100)))
+/** Passé le premier cinquième de la fenêtre, l'étiquette se range à gauche du filet : au changement d'année, elle ne couvre pas le millésime qui suit. */
+const etiquetteAGauche = computed(() => ici.value !== null && ici.value >= 0.2)
 /** Élément de la zone des lignes : l'écran s'en sert pour convertir une abscisse de pointeur en trimestre (glisser-déposer). */
 const zone = ref<HTMLElement | null>(null)
 defineExpose({ zone })
@@ -40,6 +42,7 @@ defineExpose({ zone })
       <span
         v-if="positionIci"
         class="ici-etiquette"
+        :class="{ 'a-gauche': etiquetteAGauche }"
         :style="{ left: positionIci }"
       >{{ t('planning.ici') }}</span>
       <div class="annees">
@@ -131,6 +134,7 @@ defineExpose({ zone })
 /* « Vous êtes ici » : un filet rouge en pointillé, fin, sur toute la hauteur de la zone, et une étiquette discrète au-dessus des années. Jamais d'interaction. */
 .ici { position: absolute; top: 0; bottom: 0; width: 0; z-index: 3; pointer-events: none; border-left: 1px dashed var(--statut-ecart); }
 .ici::before { content: ''; position: absolute; top: -0.2rem; left: -0.25rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--statut-ecart); }
+.ici-etiquette.a-gauche { transform: translateX(-100%); }
 .ici-etiquette { position: absolute; top: 0.1rem; z-index: 3; transform: translateX(-50%); padding: 0 0.45rem; font-size: 0.6875rem; font-weight: 700; line-height: 1.25rem; white-space: nowrap; color: var(--couleur-sur-statut); background: var(--statut-ecart); border-radius: 999px; pointer-events: none; }
 .etiquettes { display: grid; padding: 0.25rem 0.75rem 0.25rem 0; border-top: 1px solid var(--bordure); }
 .gouttiere { min-height: 0.5rem; }

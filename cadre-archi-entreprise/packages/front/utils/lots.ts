@@ -1,3 +1,4 @@
+import type { ChoixEquipeApi, EquipeLueApi } from '~/utils/equipes'
 import type { CouleurStatut } from '~/utils/statuts'
 
 /** Forme de `GET /objets/:id/lots` telle que le front la lit (le contrat complet est côté API). */
@@ -10,6 +11,8 @@ export type LotInitApi = {
   statutsAtteignables: readonly string[]; supprimable: boolean; alertes: readonly string[]; periode: PeriodeApi | null
   /** UX-E12-L1 et L2 : trimestre saisi (`null` : à la suite), équipe, lot précédent d'un lot « à la suite » (`null` : il suit le démarrage de l'initiative). */
   demarrage?: string | null; equipe?: string | null; suiteDe?: string | null
+  /** Équipe propre du lot (déclarée ou ancien texte non reconnu) et équipe qui le porte (la sienne, sinon celle de l'initiative). */
+  equipePropre?: EquipeLueApi | null; equipeEffective?: EquipeLueApi | null
   taille?: string | null; chargeJh?: number | null; confiance?: string | null
   alertesDependances?: readonly { code: string; niveau: 'rouge' | 'orange'; cible: string; classeePar: string | null }[]
 }
@@ -19,8 +22,10 @@ export type ConsolidationApi = {
   etat: 'non_demarree' | 'en_cours' | 'livree'; alerte: 'orange' | 'rouge' | null
 }
 export type LotsInitiativeApi = { initiative: string; etape: string; modifiable: boolean; demarrage: string | null; dureeTrimestres: number | null; minimum: number; reste: number; lots: readonly LotInitApi[]; consolidation: ConsolidationApi
-  /** Équipes déjà saisies dans le portefeuille (suggestions de saisie). */
-  equipes?: readonly string[]
+  /** Équipe affectée à l'initiative (ses lots en héritent) et équipes proposées à la saisie, groupées par le serveur. */
+  equipeInitiative?: EquipeLueApi | null; choixEquipes?: readonly ChoixEquipeApi[]
+  /** Capacité active : un lot peut porter des jours estimés. */
+  estimationJours?: boolean
 }
 
 const COULEURS_LOT: Readonly<Record<string, CouleurStatut>> = { a_planifier: 'brouillon', planifie: 'attente', en_cours: 'derogation', livre: 'conforme', abandonne: 'brouillon' }

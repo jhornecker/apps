@@ -139,6 +139,8 @@ export * from './chat/masse/lignes.ts'
 export * from './chat/masse/alertes-masse.ts'
 export * from './chat/masse/executer-masse.ts'
 export * from './ports/parametrage-portefeuilles.ts'
+export * from './commandes/equipes.ts'
+export * from './requetes/equipes.ts'
 // Notation des applications (UX-E10-L1)
 export * from './ports/parametrage-notation.ts'
 export * from './memoire/parametrage-notation-memoire.ts'

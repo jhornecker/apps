@@ -12,6 +12,8 @@ import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mett
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
+import { affecterEquipeInitiative, creerEquipe, modifierEquipe, rattacherEquipe } from './commandes/equipes.ts'
+import { lireEquipes } from './requetes/equipes.ts'
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
@@ -55,7 +57,7 @@ import { demanderAvisArchitecture, marquerInitiativeLivree, planifierPorte, prop
 import { lireValidation } from './requetes/validation.ts'
 import { lireGestesDecision } from './requetes/gestes-decision.ts'
 import { preparerDossierPorte } from './commandes/dossier-porte.ts'
-import type { EcrivainParametragePortefeuilles, LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
+import type { EcrivainEquipes, EcrivainParametragePortefeuilles, LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
 import { declarerDependance, retirerDependance } from './commandes/dependances.ts'
 import { proposerDerogationDependance } from './commandes/derogation-dependance.ts'
@@ -170,7 +172,7 @@ import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
 import { apercuSeuilsNotation, lireEcranSeuils } from './requetes/ecran-seuils.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined; ecrivainEquipes?: EcrivainEquipes | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -244,6 +246,12 @@ const composerBase = (deps: DepsApplication) => {
     lirePortefeuilles: lirePortefeuilles(deps),
     creerPortefeuille: creerPortefeuille(deps),
     modifierPortefeuille: modifierPortefeuille(deps),
+    // Référentiel des équipes
+    lireEquipes: lireEquipes(deps),
+    creerEquipe: creerEquipe(deps),
+    modifierEquipe: modifierEquipe(deps),
+    affecterEquipeInitiative: affecterEquipeInitiative(deps),
+    rattacherEquipe: rattacherEquipe(deps),
     // Extension Budget (UX-E04) : chaque use case exige l'extension active
     listerExercices: listerExercices(deps),
     lireExercice: lireExercice(deps),

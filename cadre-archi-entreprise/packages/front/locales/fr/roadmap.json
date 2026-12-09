@@ -86,11 +86,31 @@
   "capacitaire": {
     "etp_titre": "ETP par trimestre",
     "etp_aide": "repris de l'étape Planifier de la campagne, sans recalcul",
-    "equipes_titre": "Lots par équipe",
-    "equipes_aide": "nombre de lots en cours, sans charge",
     "equipe": "Équipe",
-    "vide": "Aucun lot par équipe.",
-    "zero": "·"
+    "equipes_titre": "Charge par équipe",
+    "notice_bouton": "Comment lire ce tableau",
+    "notice": {
+      "case": "Chaque case : charge du trimestre en ETP / capacité de l'équipe (nombre de personnes). Le pourcentage est le taux d'occupation.",
+      "charge": "Charge estimée : 50 jours par personne et par trimestre ; un lot sans estimation compte pour 1 personne.",
+      "charge_sans_capacite": "Charge estimée : chaque lot en cours compte pour 1 personne.",
+      "portefeuille": "La ligne d'un portefeuille additionne ses équipes.",
+      "orange": "Orange : équipe sous-occupée (moins de 50 %).",
+      "rouge": "Rouge : surcharge (plus de 100 %)."
+    },
+    "portefeuille_capacite": "{libelle} : capacité {capacite} ETP",
+    "transverses": "Équipes transverses",
+    "cellule": "{charge} / {capacite}",
+    "cellule_sans_capacite": "{charge}",
+    "sans_equipe": "Sans équipe",
+    "non_reconnue": "Équipe non reconnue : {texte}",
+    "vide": "Aucune équipe déclarée. Un architecte les déclare dans Paramétrage, onglet Équipes.",
+    "zero": "·",
+    "niveau": {
+      "orange": "sous-occupation",
+      "rouge": "surcharge"
+    },
+    "equipes_desactivee": "{libelle} (désactivée)",
+    "taux": "{pct} %"
   },
   "erreur": {
     "export": "L'export a échoué."

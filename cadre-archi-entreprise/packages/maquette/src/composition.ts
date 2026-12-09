@@ -12,6 +12,8 @@ import { jouerScenario } from './scenario.ts'
 import { jouerScenarioAdherences } from './scenario-adherences.ts'
 import { jouerScenarioInitiatives } from './scenario-initiatives.ts'
 import { jouerScenarioInstances } from './scenario-instances.ts'
+import { jouerScenarioEquipes } from './scenario-equipes.ts'
+import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture et les capacités (les applications servent des capacités). */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite']
@@ -53,7 +55,7 @@ export const composer = async () => {
     preparation: new ZonePreparationMemoire(),
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(),
-    portefeuilles, ecrivainPortefeuilles: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
+    portefeuilles, ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
@@ -61,6 +63,8 @@ export const composer = async () => {
   await jouerScenarioInitiatives(routeur, horloge)
   await jouerScenarioInstances(routeur, horloge)
   await jouerScenarioAdherences(routeur, horloge)
+  const reperesRoadmap = await jouerScenarioRoadmap(routeur, horloge)
+  await jouerScenarioEquipes(routeur, horloge, reperesRoadmap)
   horloge.regler('2026-11-29T10:00:00.000Z')
   return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

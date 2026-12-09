@@ -17,7 +17,21 @@ export const lotsDates: LotsInitiativeApi = {
       "livrables": null,
       "dureeTrimestres": null,
       "demarrage": "2027-T4",
-      "equipe": "Socle",
+      "equipe": "paiement",
+      "equipePropre": {
+        "genre": "declaree",
+        "code": "paiement",
+        "libelle": "Paiement",
+        "portefeuille": "digital",
+        "active": true
+      },
+      "equipeEffective": {
+        "genre": "declaree",
+        "code": "paiement",
+        "libelle": "Paiement",
+        "portefeuille": "digital",
+        "active": true
+      },
       "taille": null,
       "chargeJh": null,
       "confiance": null,
@@ -42,7 +56,15 @@ export const lotsDates: LotsInitiativeApi = {
       "livrables": null,
       "dureeTrimestres": 2,
       "demarrage": null,
-      "equipe": "Paiement",
+      "equipe": "Facturation",
+      "equipePropre": {
+        "genre": "non_reconnue",
+        "texte": "Facturation"
+      },
+      "equipeEffective": {
+        "genre": "non_reconnue",
+        "texte": "Facturation"
+      },
       "taille": null,
       "chargeJh": null,
       "confiance": null,
@@ -68,6 +90,14 @@ export const lotsDates: LotsInitiativeApi = {
       "dureeTrimestres": null,
       "demarrage": "2027-T2",
       "equipe": null,
+      "equipePropre": null,
+      "equipeEffective": {
+        "genre": "declaree",
+        "code": "socle",
+        "libelle": "Socle",
+        "portefeuille": "digital",
+        "active": true
+      },
       "taille": null,
       "chargeJh": null,
       "confiance": null,
@@ -95,6 +125,14 @@ export const lotsDates: LotsInitiativeApi = {
       "dureeTrimestres": null,
       "demarrage": null,
       "equipe": null,
+      "equipePropre": null,
+      "equipeEffective": {
+        "genre": "declaree",
+        "code": "socle",
+        "libelle": "Socle",
+        "portefeuille": "digital",
+        "active": true
+      },
       "taille": null,
       "chargeJh": null,
       "confiance": null,
@@ -168,11 +206,40 @@ export const lotsDates: LotsInitiativeApi = {
     "etat": "non_demarree",
     "alerte": "orange"
   },
-  "equipes": [
-    "Données",
-    "Paiement",
-    "Socle"
-  ]
+  "equipeInitiative": {
+    "genre": "declaree",
+    "code": "socle",
+    "libelle": "Socle",
+    "portefeuille": "digital",
+    "active": true
+  },
+  "choixEquipes": [
+    {
+      "code": "paiement",
+      "libelle": "Paiement",
+      "portefeuille": "digital",
+      "groupe": "portefeuille"
+    },
+    {
+      "code": "socle",
+      "libelle": "Socle",
+      "portefeuille": "digital",
+      "groupe": "portefeuille"
+    },
+    {
+      "code": "securite",
+      "libelle": "Sécurité",
+      "portefeuille": null,
+      "groupe": "transverse"
+    },
+    {
+      "code": "donnees",
+      "libelle": "Données",
+      "portefeuille": "data",
+      "groupe": "autre"
+    }
+  ],
+  "estimationJours": false
 }
 
 export const lotsDatesLecteur: LotsInitiativeApi = {
@@ -191,7 +258,21 @@ export const lotsDatesLecteur: LotsInitiativeApi = {
       "livrables": null,
       "dureeTrimestres": null,
       "demarrage": "2027-T4",
-      "equipe": "Socle",
+      "equipe": "paiement",
+      "equipePropre": {
+        "genre": "declaree",
+        "code": "paiement",
+        "libelle": "Paiement",
+        "portefeuille": "digital",
+        "active": true
+      },
+      "equipeEffective": {
+        "genre": "declaree",
+        "code": "paiement",
+        "libelle": "Paiement",
+        "portefeuille": "digital",
+        "active": true
+      },
       "taille": null,
       "chargeJh": null,
       "confiance": null,
@@ -216,7 +297,15 @@ export const lotsDatesLecteur: LotsInitiativeApi = {
       "livrables": null,
       "dureeTrimestres": 2,
       "demarrage": null,
-      "equipe": "Paiement",
+      "equipe": "Facturation",
+      "equipePropre": {
+        "genre": "non_reconnue",
+        "texte": "Facturation"
+      },
+      "equipeEffective": {
+        "genre": "non_reconnue",
+        "texte": "Facturation"
+      },
       "taille": null,
       "chargeJh": null,
       "confiance": null,
@@ -242,6 +331,14 @@ export const lotsDatesLecteur: LotsInitiativeApi = {
       "dureeTrimestres": null,
       "demarrage": "2027-T2",
       "equipe": null,
+      "equipePropre": null,
+      "equipeEffective": {
+        "genre": "declaree",
+        "code": "socle",
+        "libelle": "Socle",
+        "portefeuille": "digital",
+        "active": true
+      },
       "taille": null,
       "chargeJh": null,
       "confiance": null,
@@ -269,6 +366,14 @@ export const lotsDatesLecteur: LotsInitiativeApi = {
       "dureeTrimestres": null,
       "demarrage": null,
       "equipe": null,
+      "equipePropre": null,
+      "equipeEffective": {
+        "genre": "declaree",
+        "code": "socle",
+        "libelle": "Socle",
+        "portefeuille": "digital",
+        "active": true
+      },
       "taille": null,
       "chargeJh": null,
       "confiance": null,
@@ -342,11 +447,40 @@ export const lotsDatesLecteur: LotsInitiativeApi = {
     "etat": "non_demarree",
     "alerte": "orange"
   },
-  "equipes": [
-    "Données",
-    "Paiement",
-    "Socle"
-  ]
+  "equipeInitiative": {
+    "genre": "declaree",
+    "code": "socle",
+    "libelle": "Socle",
+    "portefeuille": "digital",
+    "active": true
+  },
+  "choixEquipes": [
+    {
+      "code": "paiement",
+      "libelle": "Paiement",
+      "portefeuille": "digital",
+      "groupe": "portefeuille"
+    },
+    {
+      "code": "socle",
+      "libelle": "Socle",
+      "portefeuille": "digital",
+      "groupe": "portefeuille"
+    },
+    {
+      "code": "securite",
+      "libelle": "Sécurité",
+      "portefeuille": null,
+      "groupe": "transverse"
+    },
+    {
+      "code": "donnees",
+      "libelle": "Données",
+      "portefeuille": "data",
+      "groupe": "autre"
+    }
+  ],
+  "estimationJours": false
 }
 
 export const lotsInitiativeADater: LotsInitiativeApi = {
@@ -366,6 +500,8 @@ export const lotsInitiativeADater: LotsInitiativeApi = {
       "dureeTrimestres": null,
       "demarrage": null,
       "equipe": null,
+      "equipePropre": null,
+      "equipeEffective": null,
       "taille": null,
       "chargeJh": null,
       "confiance": null,
@@ -388,6 +524,8 @@ export const lotsInitiativeADater: LotsInitiativeApi = {
       "dureeTrimestres": null,
       "demarrage": null,
       "equipe": null,
+      "equipePropre": null,
+      "equipeEffective": null,
       "taille": null,
       "chargeJh": null,
       "confiance": null,
@@ -429,5 +567,32 @@ export const lotsInitiativeADater: LotsInitiativeApi = {
     "etat": "non_demarree",
     "alerte": null
   },
-  "equipes": []
+  "equipeInitiative": null,
+  "choixEquipes": [
+    {
+      "code": "securite",
+      "libelle": "Sécurité",
+      "portefeuille": null,
+      "groupe": "transverse"
+    },
+    {
+      "code": "donnees",
+      "libelle": "Données",
+      "portefeuille": "data",
+      "groupe": "autre"
+    },
+    {
+      "code": "paiement",
+      "libelle": "Paiement",
+      "portefeuille": "digital",
+      "groupe": "autre"
+    },
+    {
+      "code": "socle",
+      "libelle": "Socle",
+      "portefeuille": "digital",
+      "groupe": "autre"
+    }
+  ],
+  "estimationJours": false
 }

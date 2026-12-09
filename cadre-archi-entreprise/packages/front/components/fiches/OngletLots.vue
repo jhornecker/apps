@@ -6,6 +6,7 @@ import AjoutDependanceRapide from './AjoutDependanceRapide.vue'
 import CarteLot from './CarteLot.vue'
 import ConsolidationLots from './ConsolidationLots.vue'
 import DemarrageLots from './DemarrageLots.vue'
+import EquipeInitiative from './EquipeInitiative.vue'
 import FormulaireLot from './FormulaireLot.vue'
 import FriseLots from './FriseLots.vue'
 import PopupsLots from './PopupsLots.vue'
@@ -66,6 +67,7 @@ const ecrire = async (commande: string, corps: Record<string, unknown>): Promise
 const changerStatut = (lot: LotInitApi, vers: string): Promise<void> => ecrire('changerStatutLot', { lot: lot.id, vers })
 const modifierDates = (lot: LotInitApi, champs: Record<string, unknown>): Promise<void> => ecrire('modifierLot', { lot: lot.id, ...champs })
 const definirDemarrage = (demarrage: string | null): Promise<void> => ecrire('definirDemarrage', { id: props.id, demarrage })
+const affecterEquipe = (equipe: string | null): Promise<void> => ecrire('affecterEquipeInitiative', { initiative: props.id, equipe })
 const supprimer = async (lot: LotInitApi): Promise<void> => {
   if (globalThis.window !== undefined && !globalThis.window.confirm(t('lots.action.confirmer_suppression', { id: lot.id }))) return
   await ecrire('supprimerLot', { lot: lot.id })
@@ -122,6 +124,13 @@ const ajoutFait = async (): Promise<void> => {
         @definir="definirDemarrage"
         @ajouter="formulaire = {}"
       />
+      <EquipeInitiative
+        :equipe="donnees.equipeInitiative ?? null"
+        :choix="donnees.choixEquipes ?? []"
+        :modifiable="donnees.modifiable"
+        :occupe="occupe"
+        @definir="affecterEquipe"
+      />
       <MessageErreur
         :message="erreur"
       />
@@ -144,7 +153,8 @@ const ajoutFait = async (): Promise<void> => {
           :occupe="occupe"
           :requis-par="requisPar(l.id)"
           :trimestres="trimestres"
-          :equipes="donnees.equipes ?? []"
+          :choix="donnees.choixEquipes ?? []"
+          :equipe-initiative="donnees.equipeInitiative ?? null"
           :demarrage-initiative="donnees.demarrage"
           :reste="donnees.reste"
           :duree-initiative="donnees.dureeTrimestres"
@@ -189,7 +199,9 @@ const ajoutFait = async (): Promise<void> => {
         :lot="formulaire.lot"
         :reste="donnees.reste"
         :duree-initiative="donnees.dureeTrimestres"
-        :equipes="donnees.equipes ?? []"
+        :choix="donnees.choixEquipes ?? []"
+        :equipe-initiative="donnees.equipeInitiative ?? null"
+        :estimation-jours="donnees.estimationJours"
         :demarrage-initiative="donnees.demarrage"
         @fait="fait"
         @annule="formulaire = undefined"

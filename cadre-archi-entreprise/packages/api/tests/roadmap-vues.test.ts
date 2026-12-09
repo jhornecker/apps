@@ -47,7 +47,7 @@ describe('Roadmap en lecture seule (UX-E12-F03)', () => {
     const r = await get('/roadmap/vues', 'lecteur')
     expect(r.statusCode).toBe(200)
     const v = r.json()
-    expect(v).toMatchObject({ fenetre: { annee: 2027 }, budget: null, capacitaire: { etp: null, equipes: [] } })
+    expect(v).toMatchObject({ fenetre: { annee: 2027 }, budget: null, capacitaire: { etp: null, nonReconnues: [] } })
     expect(v.fenetre.trimestres).toHaveLength(8)
     expect(v.bandes.map((b: { genre: string; code: string; lignes: { initiative: string; situation: unknown }[] }) => [b.genre, b.code, b.lignes.map((l) => [l.initiative, l.situation])])).toEqual([['priorite', 'p3', [['INI-001', null]]]])
     expect(v.aDater).toMatchObject([{ initiative: 'INI-002', dateSouhaitee: '2027-T1', situation: null }])

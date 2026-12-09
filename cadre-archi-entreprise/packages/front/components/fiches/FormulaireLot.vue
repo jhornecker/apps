@@ -4,6 +4,7 @@ import { trimestreCourant, trimestresProposes } from '~/utils/trimestres'
 import { useI18n } from 'vue-i18n'
 import ChampsDatesLot from './ChampsDatesLot.vue'
 import DependancesFormulaireLot from './DependancesFormulaireLot.vue'
+import { TEXTE_NON_RECONNU, valeurDeChamp, type ChoixEquipeApi, type EquipeLueApi } from '~/utils/equipes'
 import type { LienLotApi, LotInitApi } from '~/utils/lots'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -13,7 +14,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * touchées. Les cibles se choisissent par recherche (jamais un ID tapé de mémoire). Le serveur valide et fait foi ; un refus
  * s'affiche dans le formulaire, rien n'est perdu.
  */
-const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined; reste?: number | undefined; dureeInitiative?: number | null | undefined; equipes?: readonly string[] | undefined; demarrageInitiative?: string | null | undefined }>()
+const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined; reste?: number | undefined; dureeInitiative?: number | null | undefined; choix?: readonly ChoixEquipeApi[] | undefined; equipeInitiative?: EquipeLueApi | null | undefined; estimationJours?: boolean | undefined; demarrageInitiative?: string | null | undefined }>()
 const emit = defineEmits<{ fait: []; annule: [] }>()
 const { t } = useI18n()
 const api = useApi()
@@ -23,7 +24,9 @@ const titre = ref(props.lot?.titre ?? '')
 const livrables = ref(props.lot?.livrables ?? '')
 const duree = ref(props.lot?.dureeTrimestres === null || props.lot?.dureeTrimestres === undefined ? '' : String(props.lot.dureeTrimestres))
 const demarrage = ref(props.lot?.demarrage ?? '')
-const equipe = ref(props.lot?.equipe ?? '')
+const equipe = ref(valeurDeChamp(props.lot?.equipePropre))
+const equipeDepart = valeurDeChamp(props.lot?.equipePropre)
+const jours = ref(props.lot?.chargeJh === null || props.lot?.chargeJh === undefined ? '' : String(props.lot.chargeJh))
 const trimestres = computed(() => {
   const d = props.demarrageInitiative
   return trimestresProposes(d ? { annee: Number(d.slice(0, 4)), trimestre: Number(d.slice(6)) } : trimestreCourant(), 12, [...(d ? [d] : []), ...(demarrage.value === '' ? [] : [demarrage.value])])
@@ -52,8 +55,15 @@ const enregistrer = async (): Promise<void> => {
     erreur.value = t('erreur.validation', { champ: 'dureeTrimestres' })
     return
   }
+  const joursSaisis = jours.value.trim()
+  if (joursSaisis !== '' && !/^\d{1,7}$/.test(joursSaisis)) {
+    erreur.value = t('erreur.validation', { champ: t('lots.formulaire.jours') })
+    return
+  }
   await executer(async () => {
-    const commun = { titre: titre.value.trim(), livrables: livrables.value.trim() === '' ? null : livrables.value.trim(), dureeTrimestres: borne === '' ? null : Number(borne), liens: liens.value, demarrage: demarrage.value === '' ? null : demarrage.value, equipe: equipe.value.trim() === '' ? null : equipe.value.trim() }
+    // L'équipe ne part que si elle a changé (un ancien texte non reconnu reste tel quel) ; les jours estimés que si le serveur les offre.
+    const equipeEnvoyee = equipe.value === equipeDepart || equipe.value === TEXTE_NON_RECONNU ? {} : { equipe: equipe.value === '' ? null : equipe.value }
+    const commun = { titre: titre.value.trim(), livrables: livrables.value.trim() === '' ? null : livrables.value.trim(), dureeTrimestres: borne === '' ? null : Number(borne), liens: liens.value, demarrage: demarrage.value === '' ? null : demarrage.value, ...equipeEnvoyee, ...(props.estimationJours === true ? { chargeJh: joursSaisis === '' ? null : Number(joursSaisis) } : {}) }
     if (props.lot === undefined) await api.ecrire('commandes/ajouterLot', 'POST', { initiative: props.initiative, ...commun })
     else await api.ecrire('commandes/modifierLot', 'POST', { lot: props.lot.id, ...commun })
     emit('fait')
@@ -112,8 +122,27 @@ const enregistrer = async (): Promise<void> => {
       v-model:demarrage="demarrage"
       v-model:equipe="equipe"
       :trimestres="trimestres"
-      :equipes="equipes ?? []"
+      :choix="choix ?? []"
+      :equipe-initiative="equipeInitiative ?? null"
+      :actuelle="lot?.equipePropre ?? null"
     />
+    <div
+      v-if="estimationJours"
+      class="jours"
+    >
+      <label :for="`${base}-jours`">{{ t('lots.formulaire.jours') }}</label>
+      <input
+        :id="`${base}-jours`"
+        v-model="jours"
+        type="text"
+        inputmode="numeric"
+        :aria-describedby="`${base}-jours-aide`"
+      >
+      <span
+        :id="`${base}-jours-aide`"
+        class="aide-champ"
+      >{{ t('lots.formulaire.jours_aide') }}</span>
+    </div>
 
     <DependancesFormulaireLot
       v-model="liens"
@@ -154,5 +183,7 @@ button.secondaire, .liens button { background: var(--surface); color: var(--coul
 button:disabled { opacity: 0.6; cursor: default; }
 .avertissement { margin: 0; color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
 .reste { justify-self: start; }
+.jours { display: grid; gap: 0.3rem; }
+.jours label, .aide-champ { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .erreur { margin: 0; }
 </style>

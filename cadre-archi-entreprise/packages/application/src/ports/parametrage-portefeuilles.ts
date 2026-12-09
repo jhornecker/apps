@@ -30,3 +30,23 @@ export interface EcrivainParametragePortefeuilles {
   /** Remplace les champs du portefeuille de même code sans toucher au reste du fichier. `false` : le code n'existe pas (rien n'est écrit). */
   remplacer(portefeuille: NouveauPortefeuille): Promise<boolean>
 }
+
+/** Équipe à déclarer ou à remplacer (référentiel des équipes, à côté des portefeuilles). */
+export type NouvelleEquipe = {
+  readonly code: string
+  readonly libelle: string
+  readonly portefeuille: string | null
+  readonly personnes: number
+  readonly active: boolean
+}
+
+/**
+ * Écrit le référentiel des équipes du paramétrage. Port à part : l'adaptateur fichiers (section `equipes:` du YAML) reste à écrire ; sans lui,
+ * les commandes répondent `parametrage_non_modifiable`.
+ */
+export interface EcrivainEquipes {
+  /** `false` : le code existe déjà (rien n'est écrit). */
+  ajouterEquipe(equipe: NouvelleEquipe): Promise<boolean>
+  /** `false` : le code n'existe pas (rien n'est écrit). */
+  remplacerEquipe(equipe: NouvelleEquipe): Promise<boolean>
+}

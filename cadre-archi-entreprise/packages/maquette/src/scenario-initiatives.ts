@@ -45,9 +45,9 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
 
   // Remplacement de l'ERP : trois lots enchaînés, dont la bascule qui attend le bus d'événements (INI-003)
   jour('2026-11-05')
-  await commande('ajouterLot', { initiative: 'INI-002', titre: 'Cadrage et sélection de la solution', livrables: 'Cahier des charges, grille de sélection, choix de la solution', dureeTrimestres: 2, demarrage: '2028-T1', equipe: 'Équipe Socle' })
-  await commande('ajouterLot', { initiative: 'INI-002', titre: 'Reprise des données et interfaces', livrables: 'Référentiels repris, interfaces portail et entrepôt', dureeTrimestres: 3, demarrage: null, equipe: 'Équipe Socle' })
-  await commande('ajouterLot', { initiative: 'INI-002', titre: 'Bascule et arrêt de l\'ancien ERP', livrables: 'Bascule comptable, décommissionnement', dureeTrimestres: 1, demarrage: null, equipe: 'Exploitation' })
+  await commande('ajouterLot', { initiative: 'INI-002', titre: 'Cadrage et sélection de la solution', livrables: 'Cahier des charges, grille de sélection, choix de la solution', dureeTrimestres: 2, demarrage: '2028-T1' })
+  await commande('ajouterLot', { initiative: 'INI-002', titre: 'Reprise des données et interfaces', livrables: 'Référentiels repris, interfaces portail et entrepôt', dureeTrimestres: 3, demarrage: null })
+  await commande('ajouterLot', { initiative: 'INI-002', titre: 'Bascule et arrêt de l\'ancien ERP', livrables: 'Bascule comptable, décommissionnement', dureeTrimestres: 1, demarrage: null })
   await dep('INI-002-L2', 'INI-002-L1', 'fin_debut', 'bloquante', 'La reprise suppose la solution choisie')
   await dep('INI-002-L3', 'INI-002-L2', 'fin_debut', 'bloquante', 'On ne bascule qu\'une fois les données reprises')
   await dep('INI-002-L2', 'INI-003-L1', 'livrable', 'bloquante', 'Les interfaces publient sur le bus d\'événements', 'Catalogue d\'événements publié')
@@ -59,12 +59,12 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
 
   // Bus d'événements et facturation électronique : durées et avancement
   jour('2026-11-06')
-  await commande('modifierLot', { lot: 'INI-003-L1', dureeTrimestres: 3, demarrage: '2026-T4', equipe: 'Équipe Plateforme' })
-  await commande('ajouterLot', { initiative: 'INI-003', titre: 'Raccordement des applications historiques', livrables: 'Connecteurs ERP, CRM et entrepôt', dureeTrimestres: 2, demarrage: null, equipe: 'Équipe Plateforme' })
+  await commande('modifierLot', { lot: 'INI-003-L1', dureeTrimestres: 3, demarrage: '2026-T4' })
+  await commande('ajouterLot', { initiative: 'INI-003', titre: 'Raccordement des applications historiques', livrables: 'Connecteurs ERP, CRM et entrepôt', dureeTrimestres: 2, demarrage: null })
   await dep('INI-003-L2', 'INI-003-L1', 'fin_debut', 'bloquante', 'Les connecteurs utilisent la plateforme livrée')
   await commande('modifierLot', { lot: 'INI-004-L1', dureeTrimestres: 2, livrables: 'Format Factur-X en émission, transmission à la plateforme agréée' })
-  await commande('modifierLot', { lot: 'INI-004-L2', dureeTrimestres: 2, equipe: 'Facturation' })
-  const archivage = await ajouterLot({ initiative: 'INI-004', titre: 'Archivage légal des factures', livrables: 'Coffre-fort numérique, restitution à 10 ans', dureeTrimestres: 1, demarrage: '2027-T1', equipe: 'Exploitation' })
+  await commande('modifierLot', { lot: 'INI-004-L2', dureeTrimestres: 2 })
+  const archivage = await ajouterLot({ initiative: 'INI-004', titre: 'Archivage légal des factures', livrables: 'Coffre-fort numérique, restitution à 10 ans', dureeTrimestres: 1, demarrage: '2027-T1' })
   await dep(archivage, 'INI-004-L1', 'fin_debut', 'bloquante', 'On archive ce qui a été émis')
   jour('2026-11-23')
   await commande('ajouterCommentaire', { id: 'INI-004', texte: 'Retard de la plateforme agréée : la réception des factures fournisseurs ne démarrera pas au T2 comme prévu.' })
@@ -74,8 +74,8 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   // Entrepôt de données (en instruction) : un lot qui attend le référentiel client, trop tard : dépendance non tenue
   jour('2026-11-10')
   await commande('noterWsjf', { id: 'INI-007', wsjf: { valeurMetier: 4, urgence: 2, reductionRisque: 3, effetLevier: 5, taille: 5 } })
-  await commande('ajouterLot', { initiative: 'INI-007', titre: 'Socle et alimentation depuis l\'ERP', livrables: 'Entrepôt cloud, flux de commandes et de factures', dureeTrimestres: 2, demarrage: '2027-T3', equipe: 'Équipe Data' })
-  await commande('ajouterLot', { initiative: 'INI-007', titre: 'Vue client à 360 degrés', livrables: 'Tableaux de bord clients', dureeTrimestres: 2, demarrage: null, equipe: 'Équipe Data' })
+  await commande('ajouterLot', { initiative: 'INI-007', titre: 'Socle et alimentation depuis l\'ERP', livrables: 'Entrepôt cloud, flux de commandes et de factures', dureeTrimestres: 2, demarrage: '2027-T3' })
+  await commande('ajouterLot', { initiative: 'INI-007', titre: 'Vue client à 360 degrés', livrables: 'Tableaux de bord clients', dureeTrimestres: 2, demarrage: null })
   await dep('INI-007-L1', 'INI-006', 'fin_debut', 'bloquante', 'L\'alimentation s\'appuie sur le référentiel client unique')
   await dep('INI-007-L2', 'INI-007-L1', 'fin_debut', 'souhaitable', 'La vue client lit l\'entrepôt alimenté')
   await commande('ajouterCommentaire', { id: 'INI-007', texte: 'Dépendance au référentiel client unique (INI-006) : le planning actuel ne la tient pas, à arbitrer en comité Finance.' })
@@ -84,7 +84,7 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
 
   // Référentiel client unique et chantiers à qualifier
   jour('2026-11-13')
-  await commande('ajouterLot', { initiative: 'INI-006', titre: 'Dédoublonnage et modèle de données', livrables: 'Modèle client cible, règles de dédoublonnage', dureeTrimestres: 2, demarrage: '2028-T1', equipe: 'Équipe Data' })
+  await commande('ajouterLot', { initiative: 'INI-006', titre: 'Dédoublonnage et modèle de données', livrables: 'Modèle client cible, règles de dédoublonnage', dureeTrimestres: 2, demarrage: '2028-T1' })
   await commande('noterWsjf', { id: 'INI-008', wsjf: { valeurMetier: 3, urgence: 2, taille: 3 } })
   await commande('ajouterCommentaire', { id: 'INI-008', texte: 'À rattacher à un portefeuille avant la prochaine campagne.' })
   await commande('ajouterCommentaire', { id: 'INI-010', texte: 'Idée issue du support : à instruire avec la sécurité (données clients envoyées à un modèle externe).' })
