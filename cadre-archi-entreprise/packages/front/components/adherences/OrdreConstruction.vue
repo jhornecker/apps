@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ArbreOrdreConstruction from '~/components/adherences/ArbreOrdreConstruction.vue'
+import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import type { InitiativeOrdonneeApi, OrdreConstructionApi } from '~/utils/adherences'
 
 /**
  * MAQUETTE SEULEMENT (route `GET /adherences/ordre` pas encore servie) : chargé par `__MAQUETTE__`, textes dans `locales/fr/maquette.json`.
- * Ordre de construction (vue en arbre, remplace la matrice) : une liste de niveaux successifs ; un niveau suit ceux dont il dépend. Les initiatives adhérentes
+ * Ordre de construction (remplace la matrice) : par défaut un arbre graphique (`ArbreOrdreConstruction`), ou, en « Vue liste » (`?rendu=liste`, équivalent accessible de l'arbre), une liste de niveaux successifs ; un niveau suit ceux dont il dépend. Les initiatives adhérentes
  * d'un même niveau forment un groupe « à construire ensemble » (une adhérence ne donne pas d'ordre) ; un cycle de dépendances est un groupe « bloqué, à trancher ».
  * Présentation seulement : niveaux, groupes et tris viennent du serveur.
  */
+const rendu = defineModel<'arbre' | 'liste'>('rendu', { default: 'arbre' })
+const optionsRendu = computed(() => [
+  { cle: 'arbre', libelle: t('maquette.ordre.rendu.arbre') },
+  { cle: 'liste', libelle: t('maquette.ordre.rendu.liste') },
+])
+const choisirRendu = (cle: string): void => {
+  rendu.value = cle === 'liste' ? 'liste' : 'arbre'
+}
 const { t } = useI18n()
 const api = useApi()
 const ordre = ref<OrdreConstructionApi | undefined>(undefined)
@@ -37,10 +47,28 @@ const attend = (i: InitiativeOrdonneeApi): string => i.attend.join(', ')
     class="ordre"
     data-test="ordre"
   >
-    <p class="intro">
+    <InterrupteurChoix
+      :model-value="rendu"
+      :options="optionsRendu"
+      :etiquette="t('maquette.ordre.rendu.etiquette')"
+      data-test="ordre-rendu"
+      @update:model-value="choisirRendu"
+    />
+    <ArbreOrdreConstruction
+      v-if="rendu === 'arbre'"
+      :ordre="ordre"
+      @liste="rendu = 'liste'"
+    />
+    <p
+      v-if="rendu === 'liste'"
+      class="intro"
+    >
       {{ t('maquette.ordre.intro') }}
     </p>
-    <ol class="niveaux">
+    <ol
+      v-if="rendu === 'liste'"
+      class="niveaux"
+    >
       <li
         v-for="n in ordre.niveaux"
         :key="n.rang"
@@ -98,7 +126,7 @@ const attend = (i: InitiativeOrdonneeApi): string => i.attend.join(', ')
       </li>
     </ol>
     <section
-      v-for="(b, k) in ordre.bloques"
+      v-for="(b, k) in (rendu === 'liste' ? ordre.bloques : [])"
       :key="k"
       class="bloque"
       :aria-label="t('maquette.ordre.bloque')"
@@ -128,6 +156,7 @@ const attend = (i: InitiativeOrdonneeApi): string => i.attend.join(', ')
 
 <style scoped>
 .ordre { display: grid; gap: 1rem; min-width: 0; }
+.ordre > :deep([role=radiogroup]) { justify-self: start; max-width: 100%; }
 .intro { margin: 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 ol, ul { list-style: none; margin: 0; padding: 0; }
 .niveaux { display: grid; gap: 0.75rem; }

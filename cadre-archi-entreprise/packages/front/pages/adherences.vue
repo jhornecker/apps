@@ -31,6 +31,7 @@ const ordreDisponible = __MAQUETTE__
 const OrdreConstruction = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/adherences/OrdreConstruction.vue')) : null
 const BoutonOrdre = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/adherences/BoutonOrdreConstruction.vue')) : null
 const ordreOuvert = ref(ordreDisponible && route.query['vue'] === 'ordre')
+const rendu = ref<'arbre' | 'liste'>(route.query['rendu'] === 'liste' ? 'liste' : 'arbre')
 const titreCarte = computed(() => (__MAQUETTE__ && ordreOuvert.value ? t('maquette.ordre.titre') : t('adherences.carte_titre')))
 watch(ordreOuvert, () => {
   selection.value = null
@@ -75,12 +76,13 @@ watch([portee, portefeuilles, origines, statuts, priorites], () => {
   void charger()
 })
 /** Les critères posés sont reportés dans l'URL (sans historique) ; le défaut n'y figure pas. */
-watch([portee, mode, portefeuilles, origines, statuts, priorites, ordreOuvert], () => {
+watch([portee, mode, portefeuilles, origines, statuts, priorites, ordreOuvert, rendu], () => {
   const liste = (l: readonly string[]): string | undefined => (l.length === 0 ? undefined : l.join(','))
   void navigateTo({
     query: {
       ...route.query,
       vue: ordreOuvert.value ? 'ordre' : undefined,
+      rendu: ordreOuvert.value && rendu.value === 'liste' ? 'liste' : undefined,
       portee: portee.value === PORTEE_DEFAUT ? undefined : portee.value, mode: mode.value === 'lots' ? 'lots' : undefined,
       portefeuilles: liste(portefeuilles.value), origines: liste(origines.value), statuts: liste(statuts.value), priorites: liste(priorites.value),
     },
@@ -153,6 +155,7 @@ const apresChangement = async (): Promise<void> => {
       <component
         :is="OrdreConstruction"
         v-if="ordreOuvert && OrdreConstruction"
+        v-model:rendu="rendu"
       />
       <template v-else>
         <BandeauAdherences

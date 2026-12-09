@@ -24,6 +24,22 @@
     "bloque": "Bloqué, à trancher",
     "motif": {
       "cycle_dependances": "Ces initiatives se bloquent mutuellement par leurs dépendances : aucun ordre n'est possible tant qu'une dépendance n'est pas revue."
+    },
+    "rendu": {
+      "arbre": "Arbre",
+      "liste": "Vue liste",
+      "etiquette": "Rendu de l'ordre de construction"
+    },
+    "arbre": {
+      "legende": "Une flèche grise veut dire « à construire avant », un cadre bleu pointillé « à construire ensemble » (adhérence), un cadre rouge une boucle à trancher.",
+      "vers_liste": "Lire en vue liste",
+      "etape": "Étape {n}",
+      "a_trancher": "À trancher",
+      "ensemble": "À construire ensemble · adhérence",
+      "bloque": "Bloqué · boucle de dépendances, à trancher",
+      "demarrage": "Démarrage {t}",
+      "non_place": "Non placée",
+      "resume": "Arbre de l'ordre de construction : {etapes} étape(s), {initiatives} initiatives, {ensembles} groupe(s) à construire ensemble, {bloques} groupe(s) bloqué(s) à trancher. Le détail est disponible en vue liste."
     }
   }
 }
