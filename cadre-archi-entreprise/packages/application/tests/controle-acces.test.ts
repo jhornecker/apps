@@ -19,7 +19,7 @@ import {
   type Action,
   type Identite,
   StockageDocumentsMemoire, RenduFactice,
-  AleatoireFixe, ConnaissanceMemoire, DepotConversationsMemoire, consulterConnaissance, creerApplication, deposerFichierChat, creerConversation, lireConversation, lireEtatChat, listerConversations, supprimerConversation,
+  AleatoireFixe, ConnaissanceMemoire, DepotConversationsMemoire, consulterConnaissance, creerApplication, deposerFichierChat, retirerFichierChat, creerConversation, lireConversation, lireEtatChat, listerConversations, supprimerConversation,
   FabriqueGabaritsMemoire, LecteurClasseurMemoire, LecteurDocumentsMemoire, ZonePreparationMemoire, AssistantFactice, extraireDepuisDocuments, arbitrerObjetImporteParAdr,
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
@@ -419,6 +419,13 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   confirmerModification: async (i, j) => (await avecProposition(i, j, true)).cas.confirmerModification({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
   confirmerMasse: async (i, j) => (await avecProposition(i, j, 'masse')).cas.confirmerMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
   reprendreMasse: async (i, j) => (await avecProposition(i, j, 'interrompue')).cas.reprendreMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
+  retirerFichierChat: async (i, j) => {
+    const conversations = new DepotConversationsMemoire()
+    const c = await conversations.creer(i.utilisateur()?.id ?? 'u', '2026-11-30T10:00:00.000Z')
+    const r = await retirerFichierChat({ ...(await base(i, j)), conversations })({ conversation: c.id, fichier: 'F1' })
+    // Bouchon du Contrat (UX-E13-L6) : le droit est passé quand l'erreur est `non_implemente` ; l'étape back retire ce détour.
+    return !r.ok && r.erreur.code === 'validation' && JSON.stringify(r.erreur).includes('non_implemente') ? { ok: true, valeur: null } : r
+  },
   arreterMasse: async (i, j) => (await avecProposition(i, j, 'en_cours')).cas.arreterMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   lireLignesMasse: async (i, j) => (await avecProposition(i, j, 'masse')).cas.lireLignesMasse({ id: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   telechargerArbitrage: async (i, j) => (await avecProposition(i, j, 'source')).cas.telechargerArbitrage({ id: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
@@ -482,7 +489,7 @@ const avecProposition = Object.assign(
     }
     const masseUtilisee = mode === 'source' ? proposeSource('fichier').masse : exemple
     await conversations.ecrire({
-      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: mode === 'interrompue' ? 'echec' : mode === 'en_cours' ? 'en_cours' : 'en_attente', fondeeSurDonnees: false, objets: modification || masse ? [] : [objet], synthese: [], resultat: [], erreur: mode === 'interrompue' ? { code: 'masse_interrompue' } : null, collecte: null, modification: modification ? edition : null, creation: null, masse: masse ? (masseUtilisee as never) : null, prealables: [] }],
+      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: mode === 'interrompue' ? 'echec' : mode === 'en_cours' ? 'en_cours' : 'en_attente', fondeeSurDonnees: false, objets: modification || masse ? [] : [objet], synthese: [], resultat: [], erreur: mode === 'interrompue' ? { code: 'masse_interrompue' } : null, collecte: null, modification: modification ? edition : null, creation: null, masse: masse ? (masseUtilisee as never) : null, prealables: [], raisonAnnulation: null }],
     })
     ultime = c.id
     const d = await base(i, j)

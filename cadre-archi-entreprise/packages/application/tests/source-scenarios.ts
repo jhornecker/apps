@@ -39,7 +39,7 @@ export const deposer = async (e: Env, id: string, nom: string, passages: readonl
   const conv = await e.conversations.lire('a.durand', id)
   if (conv === undefined) throw new Error('conversation absente')
   const caracteres = passages.reduce((n, p) => n + p.texte.length, 0)
-  await e.conversations.ecrire({ ...conv, fichiers: [...conv.fichiers, { id: 'F1', nom, format, taille: caracteres, caracteres, deposeLe: conv.creeLe, passages: [...passages] }] })
+  await e.conversations.ecrire({ ...conv, fichiers: [...conv.fichiers, { id: 'F1', nom, format, taille: caracteres, caracteres, deposeLe: conv.creeLe, retireLe: null, passages: [...passages] }] })
 }
 
 export const nouvelleConversation = async (e: Env): Promise<string> => {

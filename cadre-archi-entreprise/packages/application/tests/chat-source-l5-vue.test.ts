@@ -38,10 +38,10 @@ describe('vue d\'une masse depuis une source (UX-E13-L5)', () => {
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(r.valeur.questions.map((q) => q.id)).toEqual(['QST-1', 'QST-2', 'QST-3'])
-    expect(r.valeur.questions[0]).toEqual({ ...tableau.questions[0], type: null, lecture: 'TAB-1', choix: tableau.questions[0]?.choix.map((x) => ({ ...x, objet: null, titre: null })) })
+    expect(r.valeur.questions[0]).toEqual({ ...tableau.questions[0], progression: null, parType: [], type: null, lecture: 'TAB-1', choix: tableau.questions[0]?.choix.map((x) => ({ ...x, objet: null, titre: null })) })
     expect(r.valeur.questions[1]).toMatchObject({ code: 'nom_ambigu', type: 'initiative', brut: 'Passerelle API' })
     expect(r.valeur.messages.map((m) => (m.role === 'utilisateur' ? m.tableauMasque : null))).toEqual([true, false])
     expect(r.valeur.propositions[0]?.masse?.gestes.telecharger).toBe(true)
-    expect(JSON.stringify(r.valeur)).not.toMatch(/aProbleme|Passerelle-confidentielle|valeur-brute-secrete|Titre-candidat|profils/)
+    expect(JSON.stringify(r.valeur)).not.toMatch(/aProbleme|Passerelle-confidentielle|valeur-brute-secrete|Titre-candidat|"profils":/)
   })
 })

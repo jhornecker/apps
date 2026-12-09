@@ -110,6 +110,8 @@ import { extensionsActives } from './extensions.ts'
 import type { DepsChat } from './chat/deps.ts'
 import { creerConversation, envoyerMessage, supprimerConversation, type ConfirmerEnAttente } from './commandes/chat.ts'
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
+import { retirerFichierChat } from './commandes/chat-fichier-retrait.ts'
+import { OUTILS_TABLEAU_LECTURE } from './chat/outils-tableau-lecture.ts'
 import { arreterMasse, confirmerMasse, reprendreMasse } from './commandes/chat-masse.ts'
 import { lireLignesMasse } from './requetes/chat.ts'
 import { telechargerArbitrage } from './requetes/chat-arbitrage.ts'
@@ -199,8 +201,9 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerConversations: listerConversations(deps),
     lireConversation: lireConversation(deps),
     supprimerConversation: supprimerConversation(deps),
-    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...OUTILS_SOURCE, ...OUTILS_MASSE, ...OUTILS_MASSE_SOURCE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: [...OUTILS_CREATION, ...OUTILS_MODIFICATION, ...OUTILS_SOURCE, ...OUTILS_MASSE, ...OUTILS_MASSE_SOURCE, ...OUTILS_TABLEAU_LECTURE], contexte: { lireFiche: base.lireFiche, listerObjets: base.listerObjets }, confirmer }),
     deposerFichierChat: deposerFichierChat(deps),
+    retirerFichierChat: retirerFichierChat(deps),
     confirmerProposition: confirmerCreation,
     confirmerModification: confirmerEdition,
     confirmerMasse: confirmationMasse,
