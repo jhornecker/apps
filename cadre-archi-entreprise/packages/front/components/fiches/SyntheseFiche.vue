@@ -128,7 +128,7 @@ const formater = useFormatChamp()
 </template>
 
 <style scoped>
-.synthese { display: grid; gap: 1.25rem; }
+.synthese { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .bloc { display: grid; gap: 1.25rem; }
 .deuxcol { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
 .attributs { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 0.5rem 1.5rem; margin: 0; }

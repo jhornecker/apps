@@ -62,6 +62,7 @@ const toucher = (e: KeyboardEvent, indice: number): void => {
 </template>
 
 <style scoped>
+.onglets { min-width: 0; }
 .liste {
   display: flex;
   gap: 1.5rem;

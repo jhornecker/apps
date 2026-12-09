@@ -432,11 +432,11 @@ h2 { margin: 0; font-size: 1.05rem; }
 .racine .compte { margin: 0.25rem 0 0; color: var(--texte-secondaire); }
 .branches { list-style: none; margin: 0; padding: 0 0 0 1rem; border-left: 2px solid var(--bordure); display: grid; gap: 0.5rem; min-width: 0; }
 .groupe { display: grid; gap: 0.4rem; min-width: 0; }
-.branche { display: flex; align-items: center; gap: 0.5rem; }
+.branche { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
 .branche.vide .tete { opacity: 0.6; }
 .tete { display: flex; align-items: center; gap: 0.6rem; width: 18rem; max-width: 100%; padding: 0.4rem 0.6rem; font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; white-space: nowrap; text-align: left; }
 .ouvert > .branche .tete { border-color: var(--couleur-accent); }
-.libelle { flex: 1; font-weight: 600; }
+.libelle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .nombre { color: var(--texte-secondaire); }
 .chevron { color: var(--texte-secondaire); }
 .plus { width: 2rem; height: 2rem; border-radius: 50%; border: 1px dashed var(--couleur-accent); background: var(--surface); color: var(--couleur-accent); font: inherit; font-size: 1.2rem; cursor: pointer; }
@@ -452,5 +452,5 @@ h2 { margin: 0; font-size: 1.05rem; }
 .creation { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem; border: 1px dashed var(--couleur-accent); border-radius: var(--rayon-petit); }
 .creation input { flex: 1; }
 .tableaux { display: grid; gap: 1rem; }
-@media (max-width: 52rem) { .arbre { grid-template-columns: 1fr; } .tete { width: 100%; } }
+@media (max-width: 52rem) { .arbre { grid-template-columns: minmax(0, 1fr); } .tete { width: 100%; } }
 </style>

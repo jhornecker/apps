@@ -227,5 +227,5 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
 </template>
 
 <style scoped>
-.fiche { display: grid; gap: 1.25rem; }
+.fiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 </style>

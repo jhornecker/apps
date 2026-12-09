@@ -44,4 +44,6 @@ watch(() => [props.id, props.empreinte], charger)
 
 <style scoped>
 .alertes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.alertes li { min-width: 0; }
+.alertes :deep(.pill) { white-space: normal; }
 </style>
