@@ -64,7 +64,7 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   await dep('INI-003-L2', 'INI-003-L1', 'fin_debut', 'bloquante', 'Les connecteurs utilisent la plateforme livrée')
   await commande('modifierLot', { lot: 'INI-004-L1', dureeTrimestres: 2, livrables: 'Format Factur-X en émission, transmission à la plateforme agréée' })
   await commande('modifierLot', { lot: 'INI-004-L2', dureeTrimestres: 2, equipe: 'Facturation' })
-  const archivage = await ajouterLot({ initiative: 'INI-004', titre: 'Archivage légal des factures', livrables: 'Coffre-fort numérique, restitution à 10 ans', dureeTrimestres: 1, demarrage: null, equipe: 'Exploitation' })
+  const archivage = await ajouterLot({ initiative: 'INI-004', titre: 'Archivage légal des factures', livrables: 'Coffre-fort numérique, restitution à 10 ans', dureeTrimestres: 1, demarrage: '2027-T1', equipe: 'Exploitation' })
   await dep(archivage, 'INI-004-L1', 'fin_debut', 'bloquante', 'On archive ce qui a été émis')
   jour('2026-11-23')
   await commande('ajouterCommentaire', { id: 'INI-004', texte: 'Retard de la plateforme agréée : la réception des factures fournisseurs ne démarrera pas au T2 comme prévu.' })
