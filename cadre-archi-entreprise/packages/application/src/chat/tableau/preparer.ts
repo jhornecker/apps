@@ -38,7 +38,7 @@ const questionDeLigne = (id: string, p: ProblemeAPoser, type: TypeMasse): Questi
   const choix = p.code === 'valeur_illisible' ? simples(['ignorer_champ', 'ignorer_ligne'])
     : p.code === 'double_dans_source' ? simples([...p.rangs.slice(0, 6).map((r) => `ligne_${String(r)}`), 'ignorer_ligne'])
       : [...candidats, ...simples(['ignorer_ligne'])]
-  return { id, nature: 'ligne', code: p.code, colonne: null, entete: null, ligne: p.rang, champ: p.champ, brut: p.brut, type, choix, reponse: null }
+  return { id, nature: 'ligne', code: p.code, colonne: null, entete: null, ligne: p.rang, champ: p.champ, brut: p.brut, type, choix, reponse: null, progression: null, parType: [] }
 }
 
 const sansDouble = <T,>(l: readonly T[]): T[] => [...l]
@@ -107,6 +107,7 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
 
   const lecture = (colonnes: readonly CorrespondanceColonne[], modele: string | null, versionPrompt: string | null): LectureTableau => ({
     id: IdTableau.parse(idLecture), genre: ref.genre, fichier, message, nom: nomFichier, feuille: tableau.feuille, type, empreinte: tableau.empreinte, lignes: tableau.lignes.length,
+    methode: 'profils', plan: null, paquets: [], operation: null, arreteeLe: null,
     profils, colonnes: [...colonnes], questions, depuisArbitrage: false, modele: existante?.modele ?? modele, versionPrompt: existante?.versionPrompt ?? versionPrompt,
     creeLe: existante?.creeLe ?? deps.horloge.maintenant(),
   })
@@ -140,7 +141,7 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
   const verif = verifierColonnes({ tableau, profils, champs, propose, reponses: reponsesCol as ReponsesColonnes, demandes })
   const colonnes = verif.colonnes.map((c) => c.correspondance)
   if (detecte.genre === 'a_confirmer' && !questions.some((q) => q.code === 'type_a_confirmer')) {
-    const q: QuestionTableau = { id: `QST-${String(numero(toutesQuestions()))}`, nature: 'colonne', code: 'type_a_confirmer', colonne: null, entete: null, ligne: null, champ: type, brut: null, type: null, choix: simples(CHOIX_COLONNE.type_a_confirmer ?? []), reponse: null }
+    const q: QuestionTableau = { id: `QST-${String(numero(toutesQuestions()))}`, nature: 'colonne', code: 'type_a_confirmer', colonne: null, entete: null, ligne: null, champ: type, brut: null, type: null, choix: simples(CHOIX_COLONNE.type_a_confirmer ?? []), reponse: null, progression: null, parType: [] }
     return poser(lecture(colonnes, modele, versionPrompt), q)
   }
   if (questions.some((q) => q.code === 'type_a_confirmer' && q.reponse === 'non')) return erreur({ code: 'type_inconnu' })
@@ -151,7 +152,7 @@ export const preparerSource = async (ctx: ContexteOutilChat, entree: EntreePrepa
     const code = RaisonColonneIncertaine.safeParse(c.raison).data ?? 'entete_incertain'
     const q: QuestionTableau = {
       id: `QST-${String(numero(toutesQuestions()))}`, nature: 'colonne', code, colonne: c.rang, entete: c.entete, ligne: null, champ: c.champ,
-      brut: attente.brut, type: null, choix: simples(CHOIX_COLONNE[code] ?? ['oui', 'non']), reponse: null,
+      brut: attente.brut, type: null, choix: simples(CHOIX_COLONNE[code] ?? ['oui', 'non']), reponse: null, progression: null, parType: [],
     }
     return poser(lecture(colonnes, modele, versionPrompt), q)
   }

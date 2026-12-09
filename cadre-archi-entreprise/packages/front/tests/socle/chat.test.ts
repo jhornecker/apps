@@ -471,7 +471,7 @@ describe('PanneauChat', () => {
 })
 
 const PROPOSITION = (extra: Record<string, unknown> = {}) => ({
-  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, jeton: 'a'.repeat(48), modifiable: true, collecte: null, modification: null, creation: null, masse: null, prealables: [],
+  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, raisonAnnulation: null, jeton: 'a'.repeat(48), modifiable: true, collecte: null, modification: null, creation: null, masse: null, prealables: [],
   synthese: [{
     cle: 'o1', type: 'gap', titre: 'Pas de <b>réversibilité</b>',
     champs: [
@@ -509,7 +509,7 @@ describe('CarteQuestion', () => {
 
 describe('FichiersChat', () => {
   it('liste les fichiers et propose ZoneDepot (pptx, docx, pdf, md, xlsx, csv, txt), jamais l\'input natif seul', async () => {
-    const w = mount(FichiersChat, { props: { fichiers: [{ id: 'F1', nom: 'etude<b>.pdf', format: 'pdf', taille: 1000, caracteres: 1200, deposeLe: '2026-11-30T10:00:00.000Z' }], occupe: false, max: 3 }, global: global() })
+    const w = mount(FichiersChat, { props: { fichiers: [{ id: 'F1', nom: 'etude<b>.pdf', format: 'pdf', taille: 1000, caracteres: 1200, deposeLe: '2026-11-30T10:00:00.000Z', retireLe: null }], occupe: false, max: 3 }, global: global() })
     expect(w.text()).toContain('etude<b>.pdf')
     expect(w.find('b').exists()).toBe(false)
     expect(w.find('label.depot').exists()).toBe(false)

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CampagneId, ObjetId, RegId, TypeObjet } from './id.ts'
+import { CampagneId, ObjetId, RegId, TypeObjet, typeDepuisId } from './id.ts'
 import { TYPES_LIEN } from './liens.ts'
 import { DateIso, Instant, Trimestre } from './temps.ts'
 import { CibleSaisie, CommandePrealable, CommandeSaisie, FamilleListe, TypeSaisie } from './catalogue-saisie.ts'
@@ -10,8 +10,9 @@ import { GenreSource } from './historique.ts'
 import { ConsigneChamp, TypeMasse } from './masse.ts'
 import { ValeurNormalisee } from './valeur-normalisee.ts'
 import {
-  CHAMPS_SOURCE_MAX, CodeProbleme, CodeQuestionLigne, COLONNES_SOURCE_MAX, CorrespondanceColonne, DecisionArbitrage, LIGNES_SOURCE_MAX, LONGUEUR_BRUT_MAX, LONGUEUR_ENTETE_MAX,
-  ProfilColonne, RaisonColonneIncertaine, RANG_SOURCE_MAX, SEUIL_PROBLEMES_CHAT,
+  CHAMPS_SOURCE_MAX, CodeProbleme, CodeQuestionLecture, CodeQuestionLigne, COLONNES_SOURCE_MAX, CorrespondanceColonne, DecisionArbitrage, FEUILLES_TABLEAU_MAX, LIGNES_SOURCE_MAX,
+  LONGUEUR_BRUT_MAX, LONGUEUR_ENTETE_MAX, MethodeLecture, OperationTableau, PaquetLecture, PAQUETS_LECTURE_MAX, PlageNonReprise, PlanTableau, ProfilColonne, RaisonColonneIncertaine,
+  RANG_SOURCE_MAX, ReferenceLocale, SEUIL_PROBLEMES_CHAT, TypeTableau, ValeurEcartee,
 } from './source-tableau.ts'
 
 /**
@@ -35,7 +36,10 @@ export type FichierId = z.infer<typeof FichierId>
  * remplissage (UX-E13-L3). `csv` (UX-E13-L5) : tableau lu comme du texte par le code (UTF-8, sinon Windows-1252), source libre seulement.
  */
 export const FORMATS_FICHIER_CHAT = ['pptx', 'docx', 'pdf', 'md', 'xlsx', 'txt', 'csv'] as const
+/** Fichiers **actifs** (non retirés) d'une conversation. */
 export const MAX_FICHIERS_CHAT = 3
+/** Rangs `F1` à `F9` : un rang n'est jamais réutilisé, même après `retirerFichierChat` (§ 22) ; la conversation garde donc jusqu'à 9 fichiers, dont 3 actifs au plus. */
+export const MAX_RANGS_FICHIER_CHAT = 9
 
 export const FichierChat = z.strictObject({
   id: FichierId,
@@ -47,6 +51,11 @@ export const FichierChat = z.strictObject({
   /** Texte extrait par passage repéré : donnée non fiable, jamais une instruction. */
   passages: z.array(z.strictObject({ repere: z.string().max(120), texte: z.string() })),
   deposeLe: Instant,
+  /**
+   * § 22 : fichier **retiré** par la personne qui l'avait déposé (`retirerFichierChat`). Le rang reste (jamais réutilisé), les octets sont effacés, `passages` est
+   * vide (règle croisée de `Conversation`) : son contenu n'est plus jamais envoyé au modèle ni lisible par `lire_tableau`. Nul : fichier actif.
+   */
+  retireLe: Instant.nullable().default(null),
 })
 export type FichierChat = z.infer<typeof FichierChat>
 
@@ -308,6 +317,11 @@ export type SyntheseObjet = z.infer<typeof SyntheseObjet>
 
 export const STATUTS_PROPOSITION_CHAT = ['en_attente', 'en_cours', 'executee', 'echec', 'annulee', 'remplacee', 'expiree'] as const
 
+/** Pourquoi le **code** a annulé une proposition (statut `annulee`) ; nul quand l'utilisateur l'a annulée lui-même. `fichier_retire` : § 22. */
+export const RAISONS_ANNULATION = ['fichier_retire'] as const
+export const RaisonAnnulation = z.enum(RAISONS_ANNULATION)
+export type RaisonAnnulation = z.infer<typeof RaisonAnnulation>
+
 export const ISSUES_LIGNE_COLLECTE = ['cree', 'mis_a_jour', 'inchange', 'erreur'] as const
 
 /**
@@ -450,6 +464,8 @@ export const LIGNES_PAGE_MASSE = 100
 
 export const LigneMasse = z.strictObject({
   cible: ObjetId,
+  /** UX-E13-L6 : type de l'objet de la ligne (une source peut porter plusieurs types). Nul pour une ligne d'avant : `typeLigneMasse` le dérive de `cible`. */
+  type: TypeTableau.nullable().default(null),
   /** D6 (L5) : rang de la ligne dans la source (pour la dire et pour le fichier d'arbitrage). Toujours nul pour un segment. */
   rang: z.number().int().min(1).max(5100).nullable().default(null),
   titre: z.string().max(200),
@@ -472,6 +488,12 @@ export const LigneMasse = z.strictObject({
   bilan: BilanLigneMasse.nullable().default(null),
 })
 export type LigneMasse = z.infer<typeof LigneMasse>
+
+/** Type d'une ligne de masse : celui qu'elle porte, sinon celui que dit le préfixe de son identifiant (une ligne d'avant L6). */
+export const typeLigneMasse = (l: Pick<LigneMasse, 'cible' | 'type'>): TypeTableau => {
+  const derive = TypeTableau.safeParse(typeDepuisId(l.cible))
+  return l.type ?? (derive.success ? derive.data : 'initiative')
+}
 
 /** Le segment tel que le serveur l'a résolu (RG-SEG-01) : d'où il vient et ce qui le définit. Les IDs figés sont ceux des lignes. */
 export const SegmentMasse = z.strictObject({
@@ -526,9 +548,17 @@ export type ModeArbitrage = z.infer<typeof ModeArbitrage>
  * `MasseProposee.lignes` (issues `modifiee`, `refusee`, `inchangee`) ; `problemes` et `sansCorrespondance` sont celles de `aProbleme`. `decisions` :
  * les décisions de l'utilisateur au sens du § 2 (une valeur inconnue sur 12 lignes compte 1, une colonne douteuse compte 1), comparées à `SEUIL_PROBLEMES_CHAT`.
  */
-export const ComptesSource = z.strictObject({
+const ComptesSourceBase = z.strictObject({
   lues: z.number().int().min(0).max(LIGNES_SOURCE_MAX),
   sures: z.number().int().min(0),
+  /** UX-E13-L6 : lignes **à créer** (objets sans correspondance que l'utilisateur a choisi de créer, § 7.2) : ce sont les `LigneCreation` de la proposition. */
+  aCreer: z.number().int().min(0).default(0),
+  /** UX-E13-L6 : valeurs écartées faute de preuve (`SourceMasse.ecartees` en porte le détail, 400 au plus). */
+  ecartees: z.number().int().min(0).default(0),
+  /** UX-E13-L6 : lignes de données non reprises (plages dans `SourceMasse.nonReprises`), comptées **par le code** (§ 5.5). */
+  nonReprises: z.number().int().min(0).default(0),
+  /** UX-E13-L6 : lignes de données non vides de la zone des feuilles retenues. */
+  lignesFeuille: z.number().int().min(0).default(0),
   problemes: z.number().int().min(0),
   decisions: z.number().int().min(0),
   nonModifiables: z.number().int().min(0),
@@ -541,6 +571,20 @@ export const ComptesSource = z.strictObject({
   /** Colonnes retenues (sûres, ou incertaines réglées) et colonnes incertaines **ignorées** parce qu'il y en avait plus de 5 (« 7 colonnes non utilisées, car incertaines »). */
   colonnesUtilisees: z.number().int().min(0).max(CHAMPS_SOURCE_MAX),
   colonnesIncertainesIgnorees: z.number().int().min(0),
+})
+/** Comptes d'un type (les mêmes que ceux du fichier, sans le détail par type ni les liens). */
+export const ComptesSourceType = ComptesSourceBase
+export type ComptesSourceType = z.infer<typeof ComptesSourceType>
+
+/** Liens comptés à part (§ 6.6) : à ajouter, déjà présents, écartés (`champ_inconnu`, `attribut_requis`), non tentés (`dependance_non_creee`). */
+export const ComptesLiens = z.strictObject({ aCreer: z.number().int().min(0), existants: z.number().int().min(0), ecartes: z.number().int().min(0), nonTentes: z.number().int().min(0) })
+export type ComptesLiens = z.infer<typeof ComptesLiens>
+const AUCUN_LIEN = { aCreer: 0, existants: 0, ecartes: 0, nonTentes: 0 }
+
+export const ComptesSource = ComptesSourceBase.extend({
+  /** UX-E13-L6 (§ 6.6) : les comptes **par type**, dans l'ordre des dépendances ; vide pour une source d'avant. Les totaux sont les sommes (règle croisée de `MasseProposee`). */
+  parType: z.array(z.strictObject({ type: TypeTableau, comptes: ComptesSourceType })).max(11).default([]),
+  liens: ComptesLiens.default(AUCUN_LIEN),
 })
 export type ComptesSource = z.infer<typeof ComptesSource>
 
@@ -564,6 +608,16 @@ export const SourceMasse = z.strictObject({
   arbitrage: ModeArbitrage,
   /** Vrai pour une source qui **est** un fichier d'arbitrage redéposé (§ 6.3) : lue sans appel au modèle, correspondance fixe. */
   depuisArbitrage: z.boolean(),
+  /** UX-E13-L6 : `cellules` (preuve par cellule) ; `profils` (L5, défaut : une source d'avant se relit). `cellules` ⇒ `colonnes` vide, associations tirées du plan prouvé. */
+  methode: MethodeLecture.default('profils'),
+  /** Valeurs écartées faute de preuve : cellule, champ, raison (§ 4.4). Jamais le texte du modèle ni celui de la cellule. */
+  ecartees: z.array(ValeurEcartee).max(400).default([]),
+  /** Plages de lignes non reprises, avec leur raison (§ 5.5). */
+  nonReprises: z.array(PlageNonReprise).max(100).default([]),
+  /** Feuilles vues et non utilisées (synthèse, graphique, paramètres), avec leur nombre de lignes. */
+  feuillesIgnorees: z.array(z.strictObject({ nom: z.string().max(31), lignes: z.number().int().min(0) })).max(FEUILLES_TABLEAU_MAX).default([]),
+  /** Types traités, dans l'ordre des dépendances ; `type` (L5) reste le premier de ces types qui est un type de masse. Vide pour une source d'avant. */
+  types: z.array(TypeTableau).max(11).default([]),
 })
 export type SourceMasse = z.infer<typeof SourceMasse>
 
@@ -591,6 +645,8 @@ export type OrigineMasseVue = z.infer<typeof OrigineMasseVue>
 /** Comptes de l'aperçu. D4 (L5) : `lignes` peut valoir 0 pour une source (tout est à problème ou non modifiable) ; pour un segment, 1 au moins (règle croisée). */
 export const ComptesMasse = z.strictObject({
   lignes: z.number().int().min(0).max(LIGNES_MASSE_MAX), modifiees: z.number().int().min(0), inchangees: z.number().int().min(0), refusees: z.number().int().min(0),
+  /** UX-E13-L6 : égal à `MasseProposee.creations.length` (règle croisée). */
+  creations: z.number().int().min(0).max(LIGNES_MASSE_MAX).default(0),
 })
 export type ComptesMasse = z.infer<typeof ComptesMasse>
 
@@ -600,12 +656,56 @@ export const BilanMasse = z.strictObject({
   echecs: z.number().int().min(0), nonTentees: z.number().int().min(0), refusees: z.number().int().min(0),
   /** Servi par le code : conflits + échecs + non tentées (les refusées de l'aperçu n'en font pas partie) ; le client ne somme jamais lui-même. */
   nonAppliquees: z.number().int().min(0).default(0),
+  /** UX-E13-L6 : objets créés et liens ajoutés à l'application. */
+  creees: z.number().int().min(0).default(0),
+  liensCrees: z.number().int().min(0).default(0),
 })
 export type BilanMasse = z.infer<typeof BilanMasse>
+
+/**
+ * UX-E13-L6 (§ 7.3) : une ligne **à créer** depuis une source. Champs : liste blanche de création et compléments (`COMPLEMENTS_CREATION`) ; statut, ID, auteur et date sont
+ * posés par le code. `cibles` : valeurs normalisées **écrites à la confirmation**, jamais rendues au client (`vueLigneCreation`). `cree` : rempli à l'application.
+ */
+export const LigneCreation = z.strictObject({
+  type: TypeTableau,
+  feuille: z.string().max(31),
+  rang: z.number().int().min(1).max(RANG_SOURCE_MAX),
+  titre: z.string().max(200),
+  valeurs: z.array(z.strictObject({ champ: z.string().max(60), apres: ValeurAffichee })).max(CHAMPS_LIGNE_MASSE),
+  cibles: z.array(ChangementNormalise).max(CHAMPS_LIGNE_MASSE),
+  alertes: z.array(SignalSaisie).max(10),
+  /** ID de l'objet créé (un lot : son ID `INI-009-L1`) ; nul tant que la ligne n'est pas appliquée. Un portefeuille n'a pas d'ID d'objet : son code est dans `cibles`. */
+  cree: CibleSaisie.nullable().default(null),
+  bilan: BilanLigneMasse.nullable().default(null),
+})
+export type LigneCreation = z.infer<typeof LigneCreation>
+
+/** Extrémité d'un lien : un objet de Cadre, ou un objet à créer par le même fichier (§ 6.3). */
+export const ExtremiteLien = z.union([ObjetId, ReferenceLocale])
+export type ExtremiteLien = z.infer<typeof ExtremiteLien>
+/**
+ * UX-E13-L6 (§ 6.4) : un lien à **ajouter** (jamais retiré), écrit par `gererLien` en dernier. `attributs` : ceux que le type de lien exige (`niveau`, `couverture`…),
+ * relus de cellules prouvées, sinon le lien est écarté (`attribut_requis`).
+ */
+export const LigneLien = z.strictObject({
+  source: ExtremiteLien,
+  lien: z.enum(TYPES_LIEN),
+  cible: ExtremiteLien,
+  attributs: z.record(z.string().max(40), z.union([z.string().max(80), z.number(), z.null()])),
+  rang: z.number().int().min(1).max(RANG_SOURCE_MAX),
+  bilan: BilanLigneMasse.nullable().default(null),
+})
+export type LigneLien = z.infer<typeof LigneLien>
 
 export const MasseProposee = z.strictObject({
   origine: OrigineMasse,
   lignes: z.array(LigneMasse).max(LIGNES_MASSE_MAX),
+  /** UX-E13-L6 : objets à créer depuis une source, une section par type dans l'ordre des dépendances (§ 7.3) ; vide pour un segment et pour une source d'avant. */
+  creations: z.array(LigneCreation).max(LIGNES_MASSE_MAX).default([]),
+  /** UX-E13-L6 : liens à ajouter, en dernier (§ 6.4). */
+  liens: z.array(LigneLien).max(LIGNES_MASSE_MAX).default([]),
+  /** UX-E13-L6 : références locales résolues à l'application (`ReferenceLocale` → ID créé), rangées avec le bilan pour qu'une reprise retrouve les cibles des lots et des liens. */
+  resolues: z.array(z.strictObject({ ref: ReferenceLocale, id: CibleSaisie })).max(LIGNES_MASSE_MAX).default([]),
   comptes: ComptesMasse,
   /** Alertes et infos **agrégées**, calculées sur l'état après application complète (RG-SEG-06). */
   alertes: z.array(SignalSaisie).max(10),
@@ -623,6 +723,8 @@ export const MasseProposee = z.strictObject({
   const compte = (issue: LigneMasse['issue']): number => m.lignes.filter((l) => l.issue === issue).length
   // Pour toute origine : les comptes sont ceux des lignes.
   if (m.comptes.lignes !== m.lignes.length) mal(['comptes', 'lignes'], 'comptes_incoherents')
+  if (m.comptes.creations !== m.creations.length) mal(['comptes', 'creations'], 'comptes_incoherents')
+  if (m.origine.genre === 'segment' && (m.creations.length > 0 || m.liens.length > 0)) mal(['creations'], 'creation_hors_source')
   if (m.comptes.modifiees !== compte('modifiee') || m.comptes.inchangees !== compte('inchangee') || m.comptes.refusees !== compte('refusee')) mal(['comptes'], 'comptes_incoherents')
   // Invariants d'un segment : au moins une ligne, 3 champs au plus par ligne, aucun rang, jamais une raison propre à une source.
   if (m.origine.genre === 'segment') {
@@ -642,7 +744,18 @@ export const MasseProposee = z.strictObject({
     // Un fichier d'arbitrage redéposé : les lignes non arbitrées sont des `problemes` sans ligne rangée (rien à reproduire).
     if ((!depuisArbitrage && comptes.problemes !== aProbleme.length - sansObjet) || comptes.sansCorrespondance !== sansObjet) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
     if (comptes.lignesFichier !== (arbitrage === 'fichier' ? aProbleme.length : 0)) mal(['origine', 'source', 'comptes', 'lignesFichier'], 'comptes_source_incoherents')
-    if (comptes.lues !== comptes.sures + comptes.problemes + comptes.nonModifiables + comptes.inchangees + comptes.sansCorrespondance + comptes.ignorees) mal(['origine', 'source', 'comptes', 'lues'], 'comptes_source_incoherents')
+    if (comptes.lues !== comptes.sures + comptes.aCreer + comptes.problemes + comptes.nonModifiables + comptes.inchangees + comptes.sansCorrespondance + comptes.ignorees) mal(['origine', 'source', 'comptes', 'lues'], 'comptes_source_incoherents')
+    // UX-E13-L6 : les lignes à créer sont celles de `creations` ; les totaux sont les sommes des comptes par type ; le détail ne dépasse pas le compte.
+    if (comptes.aCreer !== m.creations.length) mal(['origine', 'source', 'comptes', 'aCreer'], 'comptes_source_incoherents')
+    if (comptes.parType.length > 0) {
+      const somme = (cle: keyof ComptesSourceType): number => comptes.parType.reduce((n, t) => n + t.comptes[cle], 0)
+      for (const cle of ['lues', 'sures', 'aCreer', 'problemes', 'nonModifiables', 'inchangees', 'sansCorrespondance', 'ignorees'] as const) {
+        if (somme(cle) !== comptes[cle]) mal(['origine', 'source', 'comptes', 'parType'], 'comptes_par_type_incoherents')
+      }
+    }
+    const nonReprises = m.origine.source.nonReprises.reduce((n, p) => n + (p.a - p.de + 1), 0)
+    if (nonReprises > comptes.nonReprises || m.origine.source.ecartees.length > comptes.ecartees) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
+    if (m.origine.source.methode === 'cellules' && m.origine.source.colonnes.length > 0) mal(['origine', 'source', 'colonnes'], 'colonnes_hors_cellules')
     // Le fichier n'existe que pour un arbitrage trop gros pour le chat ; un fichier redéposé n'en produit pas un second (§ 3 étape 7).
     if (arbitrage === 'fichier' && comptes.decisions <= SEUIL_PROBLEMES_CHAT) mal(['origine', 'source', 'arbitrage'], 'arbitrage_fichier_sous_le_seuil')
     if (arbitrage === 'chat' && comptes.decisions > SEUIL_PROBLEMES_CHAT) mal(['origine', 'source', 'arbitrage'], 'arbitrage_chat_au_dessus_du_seuil')
@@ -674,8 +787,10 @@ export const PropositionBase = z.strictObject({
   creation: CreationProposee.nullable().default(null),
   /** Écritures faites avant les commandes de la saisie (valeur paramétrée créée par une correspondance). */
   prealables: z.array(PrealableSaisie).max(5).default([]),
-  /** Mise à jour en masse par segment (UX-E13-L4) ; nulle pour une création, une collecte, une modification : une proposition d'avant se relit. */
+  /** Mise à jour en masse par segment (UX-E13-L4) ou depuis une source (L5, L6) ; nulle pour une création, une collecte, une modification : une proposition d'avant se relit. */
   masse: MasseProposee.nullable().default(null),
+  /** UX-E13-L6 (§ 22) : posée par le code quand il annule la proposition (fichier retiré) ; nulle sinon. Une raison suppose le statut `annulee`. */
+  raisonAnnulation: RaisonAnnulation.nullable().default(null),
 })
 /**
  * Une proposition porte **exactement un des quatre** : 1 à 10 objets (création), une collecte (le classeur fait foi, aucun objet), une
@@ -691,6 +806,7 @@ export const Proposition = PropositionBase.superRefine((p, ctx) => {
     if (p.objets.length === 0 || cles(p.creation.objets) !== cles(p.objets)) incoherent()
   }
   if (p.prealables.length > 0 && p.collecte !== null) incoherent()
+  if (p.raisonAnnulation !== null && p.statut !== 'annulee') ctx.addIssue({ code: 'custom', path: ['raisonAnnulation'], message: 'raison_sans_annulation' })
 })
 export type Proposition = z.infer<typeof Proposition>
 
@@ -748,8 +864,9 @@ export type ChoixQuestion = z.infer<typeof ChoixQuestion>
  */
 export const QuestionTableau = z.strictObject({
   id: IdQuestion,
-  nature: z.enum(['colonne', 'ligne']),
-  code: z.union([RaisonColonneIncertaine, CodeQuestionLigne]),
+  /** `lecture` (UX-E13-L6) : une question sur la lecture elle-même (`lecture_partielle`, `sans_objet`) ; ni colonne ni ligne. */
+  nature: z.enum(['colonne', 'ligne', 'lecture']),
+  code: z.union([RaisonColonneIncertaine, CodeQuestionLigne, CodeQuestionLecture]),
   colonne: z.number().int().min(1).max(COLONNES_SOURCE_MAX).nullable(),
   entete: z.string().max(LONGUEUR_ENTETE_MAX).nullable(),
   ligne: z.number().int().min(1).max(RANG_SOURCE_MAX).nullable(),
@@ -760,11 +877,22 @@ export const QuestionTableau = z.strictObject({
   /** 2 à 8 choix (le bloc `question` existant en admet 8). */
   choix: z.array(ChoixQuestion).min(2).max(8),
   reponse: z.string().max(40).nullable().default(null),
+  /** UX-E13-L6 : `lecture_partielle` — lignes lues et lignes à lire (« 800 lignes lues sur 2 000. »), servis par le code ; nul sinon. */
+  progression: z.strictObject({ lues: z.number().int().min(0).max(LIGNES_SOURCE_MAX), total: z.number().int().min(0).max(LIGNES_SOURCE_MAX) }).nullable().default(null),
+  /** UX-E13-L6 : `sans_objet` — lignes sans objet dans Cadre, par type, dans l'ordre des dépendances (« 12 initiatives, 4 applications ») ; vide sinon. Le client ne somme rien. */
+  parType: z.array(z.strictObject({ type: TypeTableau, nombre: z.number().int().min(1).max(LIGNES_SOURCE_MAX) })).max(11).default([]),
 }).superRefine((q, ctx) => {
   const mal = (path: string, message: string): void => ctx.addIssue({ code: 'custom', path: [path], message })
   const colonne = RaisonColonneIncertaine.safeParse(q.code).success
+  const lecture = CodeQuestionLecture.safeParse(q.code).success
   if (q.nature === 'colonne' && !colonne) mal('code', 'code_hors_nature')
-  if (q.nature === 'ligne' && colonne) mal('code', 'code_hors_nature')
+  if (q.nature === 'ligne' && (colonne || lecture)) mal('code', 'code_hors_nature')
+  // UX-E13-L6 : nature `lecture` ⇔ code de lecture ; ni colonne ni ligne ; chaque code porte le nombre qui le dit.
+  if (q.nature === 'lecture' && !lecture) mal('code', 'code_hors_nature')
+  if (q.nature !== 'lecture' && lecture) mal('code', 'code_hors_nature')
+  if (q.nature === 'lecture' && (q.colonne !== null || q.ligne !== null)) mal('colonne', 'lecture_sans_colonne_ni_ligne')
+  if (q.code === 'lecture_partielle' && q.progression === null) mal('progression', 'progression_requise')
+  if (q.code === 'sans_objet' && q.parType.length === 0) mal('parType', 'par_type_requis')
   // La question du type des lignes ne vise aucune colonne ; toute autre question de colonne en vise une.
   if (q.nature === 'colonne' && q.code !== 'type_a_confirmer' && q.colonne === null) mal('colonne', 'colonne_requise')
   if (q.nature === 'ligne' && q.ligne === null) mal('ligne', 'ligne_requise')
@@ -794,6 +922,19 @@ export const LectureTableau = z.strictObject({
   empreinte: z.string().min(1).max(64),
   /** Lignes de données lues (hors en-têtes et lignes « Total »). */
   lignes: z.number().int().min(0).max(LIGNES_SOURCE_MAX),
+  /**
+   * UX-E13-L6 : `cellules` (preuve par cellule : `plan` et `paquets`, ni `profils` ni `colonnes`) ou `profils` (L5, défaut). Une réponse à une question d'une lecture `profils`
+   * en attente rend `lecture_perimee` et le modèle relance l'outil : nouvelle lecture `cellules` (nouveau `TAB-n`).
+   */
+  methode: MethodeLecture.default('profils'),
+  /** Plan vérifié par le code (§ 4.1, § 4.5) ; nul tant que le plan n'est pas rendu, et pour une lecture `profils`. */
+  plan: PlanTableau.nullable().default(null),
+  /** Paquets de lecture (60 au plus) : des adresses, jamais une valeur recopiée. Un paquet `lu` n'est jamais relu. */
+  paquets: z.array(PaquetLecture).max(PAQUETS_LECTURE_MAX).default([]),
+  /** Opération dite par l'utilisateur (`operation` de l'outil) ; nulle : rien de dit. */
+  operation: OperationTableau.nullable().default(null),
+  /** § 22 : lecture arrêtée parce que son fichier a été retiré ; nulle sinon. Une lecture arrêtée n'est jamais reprise et ne donne plus de proposition. */
+  arreteeLe: Instant.nullable().default(null),
   profils: z.array(ProfilColonne).max(COLONNES_SOURCE_MAX),
   colonnes: z.array(CorrespondanceColonne).max(COLONNES_SOURCE_MAX),
   questions: z.array(QuestionTableau).max(30),
@@ -802,7 +943,10 @@ export const LectureTableau = z.strictObject({
   versionPrompt: z.string().max(20).nullable(),
   creeLe: Instant,
 }).superRefine((t, ctx) => {
-  if (t.questions.filter((q) => q.reponse === null).length > SEUIL_PROBLEMES_CHAT) ctx.addIssue({ code: 'custom', path: ['questions'], message: 'trop_de_questions_en_attente' })
+  // `lecture_partielle` ne compte pas dans le seuil de 5 décisions (§ 5.3) ; `sans_objet` y compte une fois.
+  if (t.questions.filter((q) => q.reponse === null && q.code !== 'lecture_partielle').length > SEUIL_PROBLEMES_CHAT) ctx.addIssue({ code: 'custom', path: ['questions'], message: 'trop_de_questions_en_attente' })
+  if (t.methode === 'cellules' && (t.profils.length > 0 || t.colonnes.length > 0)) ctx.addIssue({ code: 'custom', path: ['profils'], message: 'profils_hors_cellules' })
+  if (t.methode === 'profils' && (t.plan !== null || t.paquets.length > 0)) ctx.addIssue({ code: 'custom', path: ['plan'], message: 'plan_hors_profils' })
   if (t.depuisArbitrage && (t.modele !== null || t.versionPrompt !== null)) ctx.addIssue({ code: 'custom', path: ['modele'], message: 'arbitrage_sans_modele' })
 })
 export type LectureTableau = z.infer<typeof LectureTableau>
@@ -819,7 +963,7 @@ export const Conversation = z.strictObject({
   /** Début du tour en cours : verrou de reprise, considéré périmé au-delà de 10 minutes. */
   enCours: Instant.nullable(),
   messages: z.array(MessageChat).max(500),
-  fichiers: z.array(FichierChat).max(MAX_FICHIERS_CHAT),
+  fichiers: z.array(FichierChat).max(MAX_RANGS_FICHIER_CHAT),
   propositions: z.array(Proposition).max(100).default([]),
   /** Valeurs inconnues et choix de l'utilisateur (UX-E13-L2) : jamais dans le référentiel. */
   correspondances: z.array(CorrespondanceValeur).max(50).default([]),
@@ -827,6 +971,12 @@ export const Conversation = z.strictObject({
   lectures: z.array(LectureSource).max(20).default([]),
   /** Tableaux lus (UX-E13-L5), 10 au plus, réutilisés sans nouvel appel au modèle ; jamais rendus au client (seulement leurs questions), jamais dans le référentiel. */
   tableaux: z.array(LectureTableau).max(10).default([]),
+}).superRefine((c, ctx) => {
+  const mal = (path: (string | number)[], message: string): void => ctx.addIssue({ code: 'custom', path, message })
+  // § 22 : 3 fichiers actifs au plus ; un fichier retiré garde son rang (jamais réutilisé) mais plus aucun contenu ; un rang n'apparaît qu'une fois.
+  if (c.fichiers.filter((f) => f.retireLe === null).length > MAX_FICHIERS_CHAT) mal(['fichiers'], 'trop_de_fichiers_actifs')
+  if (new Set(c.fichiers.map((f) => f.id)).size !== c.fichiers.length) mal(['fichiers'], 'rang_en_double')
+  c.fichiers.forEach((f, i) => { if (f.retireLe !== null && f.passages.length > 0) mal(['fichiers', i, 'passages'], 'fichier_retire_avec_contenu') })
 })
 export type Conversation = z.infer<typeof Conversation>
 

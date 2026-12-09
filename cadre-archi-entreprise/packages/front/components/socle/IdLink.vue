@@ -60,6 +60,9 @@ const valide = computed(() => estId(props.id))
 .id-texte {
   font-family: var(--police-mono);
   font-size: 0.875em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
   padding: 0.05rem 0.4rem;
   border-radius: var(--rayon-petit);
   background: var(--surface-douce);

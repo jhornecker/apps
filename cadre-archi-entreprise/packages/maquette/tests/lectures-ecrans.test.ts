@@ -72,9 +72,18 @@ const LECTURES = [
   '/api/roadmap/vues?annee=2028',
   '/api/roadmap/vues?annee=2029',
   '/api/roadmap/vues?annee=2027&nonRetenues=1',
+  // Décisions : la liste, chaque filtre, l'attente des soumises, la fiche d'une décision (trace, tâches, inscription) et ses alertes
+  '/api/objets?type=decision',
+  '/api/objets?type=decision&statut=rejetee',
+  '/api/objets?type=decision&typeDecision=arbitrage',
+  '/api/objets?type=decision&portefeuille=finance',
+  '/api/decisions-en-attente?groupe=enjeu',
+  '/api/objets/DEC-018',
+  '/api/objets/DEC-035',
+  '/api/decisions/DEC-034/alertes',
 ]
 
-describe('lectures des écrans Portefeuilles, Applications, Initiatives et Lots, Instances, Adhérences, Roadmap', () => {
+describe('lectures des écrans Portefeuilles, Applications, Initiatives et Lots, Instances, Adhérences, Roadmap, Décisions', () => {
   it.each(LECTURES)('%s ne tombe pas dans le repli « non disponible »', async (url) => {
     const s = creerFauxServeur()
     const reponse = await s.fetcher(url).then(

@@ -13,6 +13,8 @@ export type Feuille = {
   readonly lignes: ReadonlyArray<readonly Cellule[]>
   readonly masquee?: boolean
   readonly colonnesMasquees?: readonly number[]
+  /** UX-E13-L6 : rangs (à partir de 1) des lignes masquées, jamais transcrites ; absent : aucune. Donné par le lecteur xlsx (attribut `hidden`). */
+  readonly lignesMasquees?: readonly number[]
   readonly formulesSansValeur?: number
 }
 export type Classeur = { readonly feuilles: readonly Feuille[] }

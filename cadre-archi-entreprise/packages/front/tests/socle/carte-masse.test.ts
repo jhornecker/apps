@@ -241,7 +241,7 @@ describe('scénario 21 : grand segment', () => {
     await filtres.find((b) => b.text().startsWith('Refusées'))?.trigger('click')
     attentes[1]?.(f.grandeRefusees)
     await flushPromises()
-    attentes[0]?.({ page: 1, pages: 1, total: 1, lignes: f.grandePage2.lignes.slice(0, 1) })
+    attentes[0]?.({ page: 1, pages: 1, total: 1, lignes: f.grandePage2.lignes.slice(0, 1), creations: [] })
     await flushPromises()
     expect(w.findAll('tbody tr')).toHaveLength(4)
     w.unmount()

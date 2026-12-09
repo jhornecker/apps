@@ -20,7 +20,7 @@ describe('masse de 2 000 lignes', () => {
     await serie(e, N, (i) => ({ priorite: i % 10 === 0 ? 'p2' : 'p3' }))
     const apercu = await mesure(() => jouer(e, 'Tout en P2', { contexte: LISTE_DIGITAL }))
     const p = apercu.valeur.stocke?.propositions[0]
-    expect(p?.masse?.comptes).toEqual({ lignes: N, modifiees: 1800, inchangees: 200, refusees: 0 })
+    expect(p?.masse?.comptes).toEqual({ lignes: N, modifiees: 1800, inchangees: 200, refusees: 0, creations: 0 })
     e.m.horloge.avancer()
     let ecritures = 0
     const brut = e.m.depot.ecrire.bind(e.m.depot)
@@ -29,7 +29,7 @@ describe('masse de 2 000 lignes', () => {
     ;(e.m.depot as unknown as { ecrire: unknown }).ecrire = brut
     loguer(`[volume 2000 lignes, priorité] aperçu ${String(apercu.ms)} ms, confirmation ${String(confirmation.ms)} ms`)
     expect(confirmation.valeur).toMatchObject({ ok: true, valeur: { statut: 'executee', erreur: null } })
-    expect(confirmation.valeur.ok && confirmation.valeur.valeur.masse?.bilan).toEqual({ appliquees: 1800, inchangees: 200, conflits: 0, echecs: 0, nonTentees: 0, refusees: 0, nonAppliquees: 0 })
+    expect(confirmation.valeur.ok && confirmation.valeur.valeur.masse?.bilan).toEqual({ appliquees: 1800, inchangees: 200, conflits: 0, echecs: 0, nonTentees: 0, refusees: 0, nonAppliquees: 0, creees: 0, liensCrees: 0 })
     expect(ecritures).toBe(1800)
     expect(confirmation.valeur.ok && confirmation.valeur.valeur.masse?.traitees).toBe(1800)
     for (const n of [101, 102, 1000, 2100]) {

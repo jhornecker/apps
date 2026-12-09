@@ -9,7 +9,7 @@ const T = '2026-12-08T10:00:00.000Z'
 const utilisateur = (texte: string) => ({ role: 'utilisateur' as const, date: T, texte, fichiers: [], contexte: null })
 const assistant = (texte: string) => ({ role: 'assistant' as const, date: T, texte, appels: [], blocs: [], coupee: false })
 const fichier = (surcharge: Partial<FichierChat> = {}): FichierChat => ({
-  id: 'F1', nom: 'CR comité.docx', format: 'docx', taille: 1000, caracteres: 60, deposeLe: T,
+  id: 'F1', nom: 'CR comité.docx', format: 'docx', taille: 1000, caracteres: 60, deposeLe: T, retireLe: null,
   passages: [{ repere: 'diapositive 1', texte: 'Sponsor : Direction commerciale' }, { repere: 'diapositive 3', texte: 'Lancement prévu au T3 2027' }], ...surcharge,
 })
 const conversation = (messages: object[] = [], fichiers: FichierChat[] = []) =>

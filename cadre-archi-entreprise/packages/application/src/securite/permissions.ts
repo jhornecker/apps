@@ -267,6 +267,8 @@ export const PERMISSIONS = {
   consulterConnaissance: TOUS,
   // Fichiers déposés dans le chat (F02) : contribuer, pas seulement lire
   deposerFichierChat: SAUF_LECTEUR,
+  /** UX-E13-L6 (§ 22) : retirer un fichier de sa conversation ; même droit que le dépôt, et seule la personne qui l'a déposé (sa propre conversation). */
+  retirerFichierChat: SAUF_LECTEUR,
   // Création par conversation (F03) : le modèle propose, l'humain confirme ; les commandes de création appliquent leurs propres rôles
   confirmerProposition: ARCHITECTE_PORTEUR,
   // Annuler n'écrit que dans la conversation de l'utilisateur (UX-E13-L1)

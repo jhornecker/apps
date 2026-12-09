@@ -261,7 +261,8 @@ th:first-child { border-top-left-radius: var(--rayon-petit); }
 th:last-child { border-top-right-radius: var(--rayon-petit); }
 .tri {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
+  min-height: 1.5rem;
   gap: 0.25rem;
   text-align: left;
   font: inherit;

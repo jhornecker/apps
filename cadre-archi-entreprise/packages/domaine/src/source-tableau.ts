@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TYPES_MASSE } from './masse.ts'
 
 /**
  * Mise à jour en masse depuis une source libre (UX-E13-L5, F09) : les types **sans cellule** d'un tableau lu par le code. Ce fichier ne dépend ni de
@@ -156,3 +157,161 @@ export const REFUS_SOURCE_TABLEAU = [
 ] as const
 export const RefusSourceTableau = z.enum(REFUS_SOURCE_TABLEAU)
 export type RefusSourceTableau = z.infer<typeof RefusSourceTableau>
+
+// --- Tableau lu cellule par cellule, avec preuve (UX-E13-L6, décision 18, LLD § 10.1) -------------------------------------------
+//
+// Le modèle d'analyse reçoit le tableau **comme un document** et rend, pour chaque valeur, l'**adresse de sa cellule** et son **texte brut** ; le code relit la
+// cellule et écarte toute valeur qu'il n'y retrouve pas. Ces types sont ceux de la **conversation** : des adresses et des codes, jamais une valeur recopiée,
+// sauf l'extrait vérifié d'une cellule texte (`LONGUEUR_BRUT_MAX`). Ce contrat est celui de L6 : il remplace le chemin « en-têtes et profils » de L5, dont
+// les types ci-dessus restent pour relire une conversation d'avant.
+
+export const FEUILLES_TABLEAU_MAX = 10
+export const BLOCS_TABLEAU_MAX = 30
+export const LIGNES_PAQUET_MAX = 100
+export const JETONS_SORTIE_PAQUET = 8000
+export const LONGUEUR_PREUVE_MAX = 200
+/** Paquets d'une lecture (60 appels `tableau_lignes` au plus, § 5.2). */
+export const PAQUETS_LECTURE_MAX = 60
+
+/** `D12` (feuille de la ligne) ou `Feuille!D12`, `'Budget 2027'!D12` (apostrophe doublée dans le nom). */
+export const AdresseCellule = z.string().max(80).regex(/^(?:(?:'(?:[^']|''){1,31}'|[^'!:\\/?*[\]]{1,31})!)?[A-Z]{1,3}[1-9]\d{0,4}$/)
+export type AdresseCellule = z.infer<typeof AdresseCellule>
+/** Une cellule désignée : feuille, colonne (1 = A) et ligne (1 = première ligne du classeur). */
+export const CelluleRef = z.strictObject({
+  feuille: z.string().max(31),
+  colonne: z.number().int().min(1).max(COLONNES_SOURCE_MAX),
+  ligne: z.number().int().min(1).max(RANG_SOURCE_MAX),
+})
+export type CelluleRef = z.infer<typeof CelluleRef>
+
+/** Pourquoi une valeur citée par le modèle est écartée (§ 4.3, § 4.4) : un code neutre, jamais le texte du modèle ni celui de la cellule. */
+export const RAISONS_ECART_CELLULE = ['cellule_hors_source', 'cellule_vide', 'brut_different', 'hors_ligne', 'calcul_non_permis', 'champ_inconnu', 'sans_identite'] as const
+export const RaisonEcartCellule = z.enum(RAISONS_ECART_CELLULE)
+export type RaisonEcartCellule = z.infer<typeof RaisonEcartCellule>
+/** Pourquoi une plage de lignes n'est pas reprise (§ 5.5) ; `non_lue` : paquet non lu ou rejeté ; `dependance_non_creee` : § 6.3. */
+export const RAISONS_NON_REPRISE = ['total', 'titre', 'vide', 'type_non_pris', 'hors_sujet', 'non_lue', 'sans_objet', 'deja_dans_cadre', 'dependance_non_creee'] as const
+export const RaisonNonReprise = z.enum(RAISONS_NON_REPRISE)
+export type RaisonNonReprise = z.infer<typeof RaisonNonReprise>
+
+export const ValeurEcartee = z.strictObject({ cellule: CelluleRef.nullable(), champ: z.string().max(60).nullable(), raison: RaisonEcartCellule })
+export type ValeurEcartee = z.infer<typeof ValeurEcartee>
+/** Lignes de données non reprises d'une feuille : de, à (rangs inclus), la raison (nulle : aucune) et si elle vient du modèle (« selon l'assistant », non vérifiée). */
+export const PlageNonReprise = z.strictObject({
+  feuille: z.string().max(31),
+  de: z.number().int().min(1).max(RANG_SOURCE_MAX),
+  a: z.number().int().min(1).max(RANG_SOURCE_MAX),
+  raison: RaisonNonReprise.nullable(),
+  selonAssistant: z.boolean(),
+}).refine((p) => p.de <= p.a, { message: 'plage_inversee', path: ['a'] })
+export type PlageNonReprise = z.infer<typeof PlageNonReprise>
+
+/** Types qu'un tableau peut porter : ceux de la masse, plus le lot et le portefeuille (création seulement). */
+export const TypeTableau = z.enum([...TYPES_MASSE, 'lot', 'portefeuille'])
+export type TypeTableau = z.infer<typeof TypeTableau>
+/** Ordre de traitement par dépendances (§ 6.2) : fusion, classement, sections de la carte, application. Les liens viennent après le dernier type. */
+export const ORDRE_TYPES_TABLEAU = ['portefeuille', 'capacite', 'application', 'regle', 'enjeu', 'gap', 'initiative', 'lot', 'decision', 'nc', 'instance'] as const satisfies readonly TypeTableau[]
+
+/** Objet à créer par le même fichier, cible d'une référence ; remplacé par l'ID créé à l'application (§ 6.3). */
+export const ReferenceLocale = z.strictObject({ type: TypeTableau, feuille: z.string().max(31), rang: z.number().int().min(1).max(RANG_SOURCE_MAX) })
+export type ReferenceLocale = z.infer<typeof ReferenceLocale>
+
+const RangColonne = z.number().int().min(1).max(COLONNES_SOURCE_MAX)
+const RangLigne = z.number().int().min(1).max(RANG_SOURCE_MAX)
+
+/** Plan **vérifié** par le code (colonnes en rangs, unités prouvées) : des blocs type × feuille × colonnes (§ 4.1, § 4.5). */
+export const PlanTableau = z.strictObject({
+  feuilles: z.array(z.strictObject({ nom: z.string().max(31), lignes: z.number().int().min(0), ignoree: z.boolean() })).max(FEUILLES_TABLEAU_MAX),
+  blocs: z.array(z.strictObject({
+    type: TypeTableau,
+    feuille: z.string().max(31),
+    role: z.enum(['objets', 'complement']),
+    entetes: z.array(RangLigne).max(5),
+    debut: RangLigne.nullable(),
+    fin: RangLigne.nullable(),
+    identite: z.strictObject({ id: RangColonne.nullable(), titre: RangColonne.nullable(), parent: RangColonne.nullable() }),
+    colonnes: z.array(RangColonne).max(40),
+    unites: z.array(z.strictObject({ colonnes: z.array(RangColonne).min(1).max(40), unite: UniteMontant, preuve: CelluleRef })).max(10),
+  })).max(BLOCS_TABLEAU_MAX),
+})
+export type PlanTableau = z.infer<typeof PlanTableau>
+
+/**
+ * Une ligne **prouvée** rangée : des adresses, jamais une valeur recopiée, sauf l'extrait vérifié d'une cellule texte (120 caractères). Relue à la source à
+ * chaque besoin. `rattachees` : rangs des lignes suivantes rattachées (colonne d'identité vide, § 4.3).
+ */
+export const LigneLue = z.strictObject({
+  type: TypeTableau,
+  /** Cellule de l'initiative d'un lot (parent) ; nulle sinon. */
+  parent: CelluleRef.nullable(),
+  feuille: z.string().max(31),
+  rang: RangLigne,
+  id: CelluleRef.nullable(),
+  titre: z.strictObject({ cellule: CelluleRef, extrait: z.string().max(LONGUEUR_BRUT_MAX).nullable() }).nullable(),
+  valeurs: z.array(z.strictObject({
+    champ: z.string().max(60),
+    cellules: z.array(CelluleRef).min(1).max(12),
+    entete: CelluleRef.nullable(),
+    /** Non nul : la valeur n'est qu'une partie de la cellule texte (extrait vérifié). */
+    extrait: z.string().max(LONGUEUR_BRUT_MAX).nullable(),
+  })).max(CHAMPS_SOURCE_MAX),
+  rattachees: z.array(z.number().int().min(1).max(RANG_SOURCE_MAX)).max(20),
+})
+export type LigneLue = z.infer<typeof LigneLue>
+
+export const ETATS_PAQUET = ['a_lire', 'lu', 'rejete', 'non_lu'] as const
+export const EtatPaquet = z.enum(ETATS_PAQUET)
+export type EtatPaquet = z.infer<typeof EtatPaquet>
+/** Un paquet de lecture (§ 5.1) : un paquet `lu` n'est jamais relu ; ses lignes sont déjà prouvées. */
+export const PaquetLecture = z.strictObject({
+  n: z.number().int().min(1).max(PAQUETS_LECTURE_MAX),
+  feuille: z.string().max(31),
+  de: RangLigne,
+  a: RangLigne,
+  etat: EtatPaquet,
+  lignes: z.array(LigneLue).max(LIGNES_PAQUET_MAX * 2),
+  ecartees: z.array(ValeurEcartee).max(400),
+  nonReprises: z.array(PlageNonReprise).max(50),
+  jetonsEntree: z.number().int().min(0),
+  jetonsSortie: z.number().int().min(0),
+}).refine((p) => p.de <= p.a, { message: 'plage_inversee', path: ['a'] })
+export type PaquetLecture = z.infer<typeof PaquetLecture>
+
+/** Questions directes propres à la lecture (§ 5.3, § 7.2) ; elles ne comptent pas dans le seuil de 5 décisions, sauf `sans_objet` (une fois). */
+export const CODES_QUESTION_LECTURE = ['lecture_partielle', 'sans_objet'] as const
+export const CodeQuestionLecture = z.enum(CODES_QUESTION_LECTURE)
+export type CodeQuestionLecture = z.infer<typeof CodeQuestionLecture>
+
+/** Opération dite par l'utilisateur (§ 7.2) ; nulle : rien de dit. */
+export const OPERATIONS_TABLEAU = ['mettre_a_jour', 'creer', 'les_deux'] as const
+export const OperationTableau = z.enum(OPERATIONS_TABLEAU)
+export type OperationTableau = z.infer<typeof OperationTableau>
+
+/** Comment le tableau a été lu : `profils` (L5, en-têtes et profils) ou `cellules` (L6, preuve par cellule). Une lecture d'avant est `profils`. */
+export const METHODES_LECTURE = ['profils', 'cellules'] as const
+export const MethodeLecture = z.enum(METHODES_LECTURE)
+export type MethodeLecture = z.infer<typeof MethodeLecture>
+
+const LETTRES_COLONNE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+/**
+ * Lit une adresse de cellule (`D12`, `Feuille!D12`, `'Budget 2027'!D12`, apostrophe doublée dans le nom). `feuilleDeLaLigne` est la feuille d'une adresse courte.
+ * Pure : ne vérifie ni l'existence de la feuille, ni qu'une colonne est masquée (c'est la preuve, § 4.3). Colonne `A` à `ZZZ`, plafonnée à `COLONNES_SOURCE_MAX`.
+ */
+export const lireAdresse = (adresse: string, feuilleDeLaLigne: string): CelluleRef | null => {
+  if (!AdresseCellule.safeParse(adresse).success) return null
+  let feuille = feuilleDeLaLigne
+  let reste = adresse
+  const coupe = adresse.lastIndexOf('!')
+  if (coupe >= 0) {
+    const nom = adresse.slice(0, coupe)
+    feuille = nom.startsWith("'") ? nom.slice(1, -1).replaceAll("''", "'") : nom
+    reste = adresse.slice(coupe + 1)
+  }
+  const m = /^([A-Z]{1,3})([1-9]\d{0,4})$/.exec(reste)
+  if (m === null) return null
+  const lettres = m[1] as string
+  let colonne = 0
+  for (const c of lettres) colonne = colonne * 26 + LETTRES_COLONNE.indexOf(c) + 1
+  const ligne = Number(m[2])
+  const r = CelluleRef.safeParse({ feuille, colonne, ligne })
+  return r.success ? r.data : null
+}
