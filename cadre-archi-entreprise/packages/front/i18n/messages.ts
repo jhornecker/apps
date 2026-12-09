@@ -4,7 +4,11 @@
  */
 type Arbre = { [cle: string]: string | Arbre }
 
-const fichiers = import.meta.glob<Arbre>('../locales/*/*.json', { eager: true, import: 'default' })
+declare const __MAQUETTE__: boolean | undefined
+const communs = import.meta.glob<Arbre>(['../locales/*/*.json', '!../locales/*/maquette.json'], { eager: true, import: 'default' })
+const propresMaquette = import.meta.glob<Arbre>('../locales/*/maquette.json', { eager: true, import: 'default' })
+/** Les textes de la rubrique `maquette` n'existent que dans la construction maquette (ou hors construction, sous test) : la production ne les embarque pas. */
+const fichiers = { ...communs, ...(typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__ ? propresMaquette : {}) }
 
 export const LANGUE_PAR_DEFAUT = 'fr' as const
 export type Langue = typeof LANGUE_PAR_DEFAUT

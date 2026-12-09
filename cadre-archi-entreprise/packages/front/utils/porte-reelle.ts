@@ -1,6 +1,6 @@
 /**
  * Porte vers le serveur en production : le `$fetch` de Nuxt (BFF) et le `fetch` du navigateur pour les flux. `#porte` pointe ici sauf
- * en construction maquette, où elle pointe vers `porte-maquette.ts` (faux serveur du navigateur).
+ * en construction maquette, où elle pointe vers `packages/maquette/src/index.ts` (faux serveur du navigateur).
  */
 export const porteFetch = <T>(url: string, options?: { method?: string; body?: unknown; headers?: Record<string, string> }): Promise<T> => $fetch<T>(url, options as never) as Promise<T>
 export const porteBrut = (url: string, init: RequestInit): Promise<Response> => fetch(url, init)

@@ -35,7 +35,7 @@ const valider = async (): Promise<void> => {
   }
   const borne = texte(plafond.value)
   if (borne !== null && !/^\d{1,6}$/.test(borne)) {
-    erreur.value = t('erreur.validation', { champ: 'plafondP1' })
+    erreur.value = t('erreur.validation', { champ: t('portefeuilles.page.champ.plafond') })
     return
   }
   const fait = await executer(async () => {
