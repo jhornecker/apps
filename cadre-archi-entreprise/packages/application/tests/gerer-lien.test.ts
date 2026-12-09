@@ -52,11 +52,11 @@ describe('GererLien', () => {
   it('ADR : liens gérables tant qu\'il n\'est pas décidé, plus ensuite', async () => {
     for (const statut of ['brouillon', 'soumise']) {
       const m = monde(); await m.poser(objets.adr({ statut }), objets.regle())
-      expect((await lien(m, 'ADR-001', 'ajouter', { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' })).ok, statut).toBe(true)
+      expect((await lien(m, 'ADR-001', 'ajouter', { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' })).ok, statut).toBe(true)
     }
     for (const statut of ['acceptee', 'rejetee', 'remplacee', 'depreciee']) {
       const m = monde(); await m.poser(objets.adr({ statut }), objets.regle())
-      expect(await lien(m, 'ADR-001', 'ajouter', { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }), statut).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+      expect(await lien(m, 'ADR-001', 'ajouter', { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }), statut).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
     }
   })
 
@@ -106,7 +106,7 @@ describe('GererLien', () => {
   })
 })
 
-describe('GererLien › accepte (non-conformités acceptées par dérogation)', () => {
+describe('GererLien › accepte (non-conformités écarts acceptés par un ADR)', () => {
   it('un ADR en préparation liste les NC qu\'il accepte, avec la date de revue ; une NC levée est refusée ; un ADR décidé ne le peut plus', async () => {
     const m = monde(); await m.poser(objets.adr({ statut: 'soumise' }), objets.nc(), objets.nc({ id: 'NC-002', statut: 'levee' }), objets.regle(), objets.initiative())
     expect((await lien(m, 'ADR-001', 'ajouter', { type: 'accepte', cible: 'NC-001', dateRevue: '2027-06-30' })).ok).toBe(true)

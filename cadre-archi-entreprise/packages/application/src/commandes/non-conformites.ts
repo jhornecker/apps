@@ -54,22 +54,23 @@ export const ouvrirNc =
     return ecrit.ok ? ok(ecrit.valeur as Nc) : ecrit
   }
 
-export type EntreeAccepterNcParDerogation = {
+export type EntreeAccepterNcParAdr = {
   nc: NcId
-  /** ADR de dérogation, déjà accepté par le décideur. */
+  /** ADR (décision de type `adr`) déjà accepté par le décideur. */
   adr: DecisionId
-  /** Date de revue de la dérogation : obligatoire si l'ADR ne la porte pas encore. */
+  /** Date de revue de l'écart : obligatoire si l'ADR ne la porte pas encore. */
   dateRevue?: DateIso | undefined
 }
 
 /**
- * Accepte une NC au titre d'un ADR de dérogation accepté : l'ADR porte le lien `accepte` (avec sa date de revue), la NC
- * passe à acceptée. Réservé au décideur.
+ * Accepte une NC au titre d'un ADR accepté : l'ADR porte le lien `accepte` (avec sa date de revue), la NC passe à acceptée.
+ * Seul un ADR (type `adr`) peut le faire (`accepte_hors_adr`), et il doit être en rapport avec la NC : il la porte déjà en `accepte`,
+ * ou décide pour une initiative qu'elle concerne, ou agit sur la règle qu'elle viole (`adr_sans_rapport_avec_nc`). Réservé au décideur.
  */
-export const accepterNcParDerogation =
+export const accepterNcParAdr =
   (deps: DepsEcriture) =>
-  async (entree: EntreeAccepterNcParDerogation): Promise<Result<Nc, ErreurCommande>> => {
-    const acces = autoriser(deps, 'accepterNcParDerogation', entree.nc)
+  async (entree: EntreeAccepterNcParAdr): Promise<Result<Nc, ErreurCommande>> => {
+    const acces = autoriser(deps, 'accepterNcParAdr', entree.nc)
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
     return enEcriture(async () => {
@@ -78,13 +79,19 @@ export const accepterNcParDerogation =
       const adr = await charger(deps.depot, entree.adr, 'decision')
       if (!adr.ok) return adr
       if (adr.valeur.statut !== 'acceptee') return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: adr.valeur.statut })
+      if (adr.valeur.typeDecision !== 'adr') return err({ code: 'accepte_hors_adr', decision: adr.valeur.id })
       const passage = verifierTransition('nc', nc.valeur.statut, 'acceptee')
       if (!passage.ok) return passage
-      // Une dérogation ne vaut que pour la règle qu'elle déroge : l'ADR doit agir sur la règle violée par la NC.
+      // L'ADR doit être en rapport avec la NC : sinon n'importe quel ADR accepté pourrait éteindre n'importe quelle NC.
       const violees = new Set(nc.valeur.liens.filter((l) => l.type === 'viole').map((l) => l.cible))
-      if (!adr.valeur.liens.some((l) => l.type === 'agit_sur' && l.action === 'deroge' && violees.has(l.cible))) {
-        return err(validation('decision', 'adr_ne_deroge_pas_a_la_regle'))
-      }
+      const concernees = new Set(nc.valeur.liens.filter((l) => l.type === 'concerne').map((l) => l.cible))
+      const enRapport = adr.valeur.liens.some(
+        (l) =>
+          (l.type === 'accepte' && l.cible === entree.nc) ||
+          (l.type === 'decide_pour' && concernees.has(l.cible)) ||
+          (l.type === 'agit_sur' && violees.has(l.cible)),
+      )
+      if (!enRapport) return err(validation('decision', 'adr_sans_rapport_avec_nc'))
       const existant = adr.valeur.liens.find((l) => l.type === 'accepte' && l.cible === entree.nc)
       const dateRevue = entree.dateRevue ?? (existant?.type === 'accepte' ? existant.dateRevue : undefined)
       if (dateRevue === undefined) return err(validation('dateRevue', 'date_revue_requise'))

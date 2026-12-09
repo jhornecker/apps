@@ -145,7 +145,7 @@ const OUTILS: readonly OutilRegistre[] = [
   }),
   outil({
     nom: 'flash',
-    description: "Le Flash de l'accueil : initiatives en instruction, décisions à arbitrer, dérogations échues, non-conformités ouvertes, couverture des gaps, dette d'architecture, sujets reportés.",
+    description: "Le Flash de l'accueil : initiatives en instruction, décisions à arbitrer, écarts acceptés à revoir, non-conformités ouvertes, couverture des gaps, dette d'architecture, sujets reportés.",
     entree: vide,
     action: 'flash',
     perimetres: ['vues', 'initiatives', 'decisions'],

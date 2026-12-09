@@ -84,7 +84,7 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
   const coherent = verifierCoherence(objet, { adrs: await adrsCourants(deps.depot) })
   if (!coherent.ok) return coherent
   for (const lien of objet.liens) {
-    // Une cible de lot (`depend_de`, `deroge`) n'a pas de fichier : son existence est vérifiée par la commande qui pose le lien.
+    // Une cible de lot (`depend_de`) n'a pas de fichier : son existence est vérifiée par la commande qui pose le lien.
     const visee = objetCible(lien)
     if (visee === null) continue
     const cible = await deps.depot.lire(visee)
@@ -122,7 +122,7 @@ export const enregistrer = async (deps: DepsEcriture, candidat: object, auteur: 
 }
 
 /**
- * Un ADR dont l'issue peut être posée en revue : proposé, ou accepté au titre d'une dérogation (lien `accepte`) dont la
+ * Un ADR dont l'issue peut être posée en revue : proposé, ou accepté avec un écart à revoir (lien `accepte`) dont la
  * date de revue est échue. Les autres (refusés, remplacés, dépréciés, brouillons) ne le sont jamais.
  */
 export const estDecidable = (adr: Decision): boolean =>

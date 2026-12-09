@@ -73,7 +73,7 @@ const SCHEMAS = {
   decision: o({
     typeDecision: TypeDecision.optional(), typeInstance: TypeInstance.optional(), portefeuille: CodeParametre.optional(),
     titre: court, decideur: court, corps: texte.optional(), initiative: z.union([IniId, Ref]).optional(), bloquant: z.boolean().optional(), requisAvant: RequisAvant.optional(),
-    regles: z.array(o({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) })).max(20).optional(),
+    regles: z.array(o({ regle: RegId, action: z.enum(['cree', 'modifie']) })).max(20).optional(),
   }),
   instance: o({ typeInstance: TypeInstance, organe: OrganeInstance.optional(), portefeuille: CodeParametre.optional(), date: DateIso, dureeMin: z.number().int().min(1).max(1440), membres: z.array(z.string().max(200)).max(50).optional(), titre: court.optional() }),
   // L'exercice (extension Budget) ne se crée pas par le chat : refusé en tête de `verifierProposition`.

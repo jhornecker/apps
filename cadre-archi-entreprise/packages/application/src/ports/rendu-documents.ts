@@ -117,7 +117,7 @@ export type DonneesNoteArbitrage = {
   readonly dependances: readonly { readonly source: string; readonly cible: string; readonly nature: string; readonly criticite: string; readonly etat: string }[]
   /** Décision d'arbitrage ouverte par un conflit qualifié. */
   readonly decision: { readonly id: string; readonly statut: string } | null
-  /** Options calculées par le code (décaler, découper, abandonner, déroger). */
+  /** Options calculées par le code (décaler, découper, abandonner, assumer). */
   readonly options: readonly { readonly code: string; readonly initiative: string | null }[]
 }
 

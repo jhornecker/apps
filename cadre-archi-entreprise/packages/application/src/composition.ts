@@ -5,7 +5,7 @@ import {
 } from './commandes/initiatives.ts'
 import { deciderAdr, desinscrireAdr, inscrireAdrARevue, soumettreDecision, redigerBrouillonDecision, remplacerAdr } from './commandes/decisions.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/seances.ts'
-import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
+import { accepterNcParAdr, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
 import { rattacherCapacite } from './commandes/rattacher-capacite.ts'
 import { supprimerCapacite } from './commandes/supprimer-capacite.ts'
 import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
@@ -60,7 +60,6 @@ import { preparerDossierPorte } from './commandes/dossier-porte.ts'
 import type { EcrivainEquipes, EcrivainParametragePortefeuilles, LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
 import { declarerDependance, retirerDependance } from './commandes/dependances.ts'
-import { proposerDerogationDependance } from './commandes/derogation-dependance.ts'
 import { lireDependancesInitiative, lireDependancesNonTenues } from './requetes/dependances.ts'
 import { lireAdherences, lireParametrageAdherences } from './requetes/adherences.ts'
 import { abandonnerInitiative, reactiverInitiative } from './commandes/abandon-initiative.ts'
@@ -322,7 +321,6 @@ const composerBase = (deps: DepsApplication) => {
     // Dépendances (L4-E02)
     declarerDependance: declarerDependance(deps),
     retirerDependance: retirerDependance(deps),
-    proposerDerogationDependance: proposerDerogationDependance(deps),
     lireDependancesInitiative: lireDependancesInitiative(deps),
     lireDependancesNonTenues: lireDependancesNonTenues(deps),
     // Adhérences (L4-E03)
@@ -374,7 +372,7 @@ const composerBase = (deps: DepsApplication) => {
     gererTacheAdr: gererTacheAdr(deps),
     // Non-conformités et référentiel
     ouvrirNc: ouvrirNc(deps),
-    accepterNcParDerogation: accepterNcParDerogation(deps),
+    accepterNcParAdr: accepterNcParAdr(deps),
     rattacherNcAGap: rattacherNcAGap(deps),
     leverNc: leverNc(deps),
     creerRegle: creerRegle(deps),

@@ -71,12 +71,10 @@ describe('lireRoadmapVues sans Budget : par priorité', () => {
     expect(l?.lots.every((x) => x.horsFenetre)).toBe(true)
   })
 
-  it('badge de dépendance : nombre et niveau de la dépendance non tenue ; classée par une dérogation, il disparaît', async () => {
+  it('badge de dépendance : nombre et niveau de la dépendance non tenue', async () => {
     const m = monde(); await jeuSimple(m)
     expect((await lire(m)).bandes[0]?.lignes.find((x) => x.initiative === 'INI-009')?.dependances).toEqual({ nombre: 1, niveau: 'rouge' })
     expect((await lire(m)).bandes[0]?.lignes.find((x) => x.initiative === 'INI-041')?.dependances).toBeNull()
-    await m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'derogation', statut: 'acceptee', decideur: 'comite_portefeuille', portefeuille: 'digital', liens: [{ type: 'deroge', cible: 'INI-009', dependance: 'INI-041' }] }))
-    expect((await lire(m)).bandes[0]?.lignes.find((x) => x.initiative === 'INI-009')?.dependances).toBeNull()
   })
 
   it('métro par lot : un point par lot (l\'initiative sans lot est son point), rang dans le trimestre, pire alerte où le point attend', async () => {
@@ -98,16 +96,14 @@ describe('lireRoadmapVues sans Budget : par priorité', () => {
     const m = monde(); await jeuSimple(m)
     const { metro } = await lire(m)
     expect(metro.liens).toHaveLength(1)
-    expect(metro.liens[0]).toMatchObject({ attend: 'INI-009-L1', fournit: 'INI-041', cible: 'INI-041', etat: 'non_tenue', niveau: 'rouge', classee: false, nature: 'fin_debut' })
+    expect(metro.liens[0]).toMatchObject({ attend: 'INI-009-L1', fournit: 'INI-041', cible: 'INI-041', etat: 'non_tenue', niveau: 'rouge', nature: 'fin_debut' })
   })
 
-  it('métro par lot : une cible sans point (initiative non datée) laisse le lien sans `fournit`, une dérogation le classe', async () => {
+  it('métro par lot : une cible sans point (initiative non datée) laisse le lien sans `fournit`', async () => {
     const m = monde(); await jeuSimple(m)
     await m.poser(ini('INI-081', 'digital', { demarrage: '2027-T1', liens: [{ type: 'depend_de', cible: 'INI-060' }] }))
     const l = (await lire(m)).metro.liens.find((x) => x.attend === 'INI-081')
     expect(l).toMatchObject({ fournit: null, cible: 'INI-060' })
-    await m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'derogation', statut: 'acceptee', decideur: 'comite_portefeuille', portefeuille: 'digital', liens: [{ type: 'deroge', cible: 'INI-009', dependance: 'INI-041' }] }))
-    expect((await lire(m)).metro.liens.find((x) => x.attend === 'INI-009-L1')).toMatchObject({ classee: true })
   })
 
   it('métro par lot : deux points du même portefeuille au même trimestre ont des rangs successifs', async () => {

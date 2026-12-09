@@ -1,4 +1,4 @@
-import { agendaInstance, alertesDecision, echeancesInstances, ajouterJours, HORIZON_ECHEANCES_JOURS, dependancesDeclarees, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, TypeInstance, type AlerteDecision, type CodeParametre, type DateIso, type DecisionId, type InstanceId, type Result } from '@cadre/domaine'
+import { agendaInstance, alertesDecision, echeancesInstances, ajouterJours, HORIZON_ECHEANCES_JOURS, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, TypeInstance, type AlerteDecision, type CodeParametre, type DateIso, type DecisionId, type InstanceId, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { validation } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -16,10 +16,9 @@ export const lireAlertesDecision =
     const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
     const seances = await tousVisibles(deps, 'instance')
     const initiatives = await tousVisibles(deps, 'initiative')
-    const dependances = dependancesDeclarees(initiatives).map((d) => ({ source: d.source, cible: d.lien.cible }))
     return ok({
       alertes: alertesDecision(objet, {
-        seances, initiatives, dependances, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui(),
+        seances, initiatives, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui(),
       }),
     })
   }
