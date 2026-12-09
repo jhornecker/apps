@@ -94,6 +94,7 @@ try {
     parametrage,
     portefeuilles,
     ecrivainPortefeuilles: portefeuilles,
+    ecrivainEquipes: portefeuilles,
     // Seuils de la notation des applications (UX-E10) : `parametrage/notation.yaml`, défauts du domaine si absent
     seuilsNotation: new ParametrageNotationFichiers(configuration.racineReferentiel),
     // endoflife.date (UX-E10-F05) : désactivable (`CADRE_ENDOFLIFE=inactif`, aucun appel ne part) ; journal `parametrage/synchronisation-technologies.yaml`

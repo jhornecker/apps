@@ -12,7 +12,7 @@ import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
   RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
 } from '../../application/src/index.ts'
-import { ParametragePortefeuillesMemoire } from '../../application/src/index.ts'
+import { OrdreConstruction, ParametragePortefeuillesMemoire } from '../../application/src/index.ts'
 import { ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
@@ -162,6 +162,7 @@ const scenarioAdherences = async (jouer: Joueur): Promise<Record<string, Reponse
   reponses['portee_vide'] = await jouer('GET', '/adherences/matrice?portee=')
   reponses['qualifier_inconnue'] = await jouer('POST', '/commandes/qualifierAdherence', { a: 'INI-998', b: 'INI-999', qualification: 'voisinage', justification: null })
   reponses['matrice_lecteur'] = await jouer('GET', '/adherences/matrice?portee=adherentes', undefined, 'lecteur')
+  reponses['ordre_lecteur'] = await jouer('GET', '/adherences/ordre', undefined, 'lecteur')
   return reponses
 }
 
@@ -360,11 +361,14 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     const faux = await scenarioAdherences(fauxServeur())
     const vrai = await scenarioAdherences(await vraiServeur())
     expect(Object.keys(faux)).toEqual(Object.keys(vrai))
-    // La lecture réussie rend des données propres à chaque jeu : seul son statut se compare.
-    for (const etape of Object.keys(vrai)) expect(normaliser(etape === 'matrice_lecteur' ? faux[etape]?.statut : faux[etape]), etape).toEqual(normaliser(etape === 'matrice_lecteur' ? vrai[etape]?.statut : vrai[etape]))
+    // Les lectures réussies rendent des données propres à chaque jeu : seul leur statut se compare (et la forme de l'ordre, contre son contrat).
+    const lectures = new Set(['matrice_lecteur', 'ordre_lecteur'])
+    for (const etape of Object.keys(vrai)) expect(normaliser(lectures.has(etape) ? faux[etape]?.statut : faux[etape]), etape).toEqual(normaliser(lectures.has(etape) ? vrai[etape]?.statut : vrai[etape]))
     expect(vrai['portee_inconnue']?.statut).toBe(400)
     expect(vrai['qualifier_inconnue']?.statut).toBe(404)
     expect(vrai['matrice_lecteur']?.statut).toBe(200)
+    expect(vrai['ordre_lecteur']?.statut).toBe(200)
+    for (const r of [faux['ordre_lecteur'], vrai['ordre_lecteur']]) expect(OrdreConstruction.safeParse(r?.corps).success).toBe(true)
   })
 
   it('mêmes refus et mêmes statuts pour les colonnes, la portée et les filtres de la matrice des gaps', async () => {
@@ -458,11 +462,11 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite']
 
 /**
- * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer. Leur réponse statique est
- * vérifiée contre le schéma de sortie de `@cadre/application` (tests/adherences.test.ts). À retirer d'ici quand le calcul serveur existera.
+ * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.
+ * Les écritures et la lecture de l'écran Enjeux en OKR (maquette 08) sont simulées en mémoire : à remonter côté serveur.
  */
 const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
   'GET /api/enjeux/arbre': 'enjeux en OKR : hiérarchie, résultats clés simulés en maquette (maquette 08), À REMONTER CÔTÉ SERVEUR',
@@ -470,7 +474,6 @@ const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
   'POST /api/enjeux/resultat-cle': 'création d\'un résultat clé simulée en mémoire (maquette 08), À REMONTER CÔTÉ SERVEUR',
   'POST /api/enjeux/resultat-cle/modifier': 'modification d\'un résultat clé simulée en mémoire (maquette 08), À REMONTER CÔTÉ SERVEUR',
   'POST /api/enjeux/operationnel': 'ajout d\'un enjeu opérationnel sous un enjeu stratégique simulé (maquette 08), À REMONTER CÔTÉ SERVEUR',
-  'GET /api/adherences/ordre': 'ordre de construction : exemple statique, le calcul serveur est à écrire (le contrat OrdreConstruction existe déjà)',
 }
 
 /** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
