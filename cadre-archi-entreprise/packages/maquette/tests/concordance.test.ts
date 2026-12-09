@@ -88,7 +88,31 @@ const scenario = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
   return reponses
 }
 
+/** Refus des écrans Initiatives et Lots, indépendants des données : la même entrée donne le même statut, le même code et le même corps sur les deux serveurs. */
+const scenarioInitiatives = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const cmd = (nom: string, corps: unknown) => jouer('POST', `/commandes/${nom}`, corps)
+  const reponses: Record<string, Reponse> = {}
+  reponses['creer_categorie_inconnue'] = await cmd('creerInitiative', { titre: 'Essai', categorie: 'nimporte' })
+  reponses['creer_titre_vide'] = await cmd('creerInitiative', { titre: '', categorie: 'evolution' })
+  reponses['lot_initiative_inconnue'] = await cmd('ajouterLot', { initiative: 'INI-999', titre: 'Lot', livrables: null, dureeTrimestres: null, demarrage: null, equipe: null })
+  reponses['lot_entree_inconnue'] = await cmd('ajouterLot', { initiative: 'INI-999', titre: 'Lot', autre: 1 })
+  reponses['dependance_sur_soi'] = await cmd('declarerDependance', { source: 'INI-999-L1', cible: 'INI-999-L1' })
+  reponses['valeur_hors_echelle'] = await cmd('noterValeur', { id: 'INI-999', valeurMetier: 9, urgence: null, reductionRisque: null, effetLevier: null, taille: null })
+  reponses['rattacher_inconnue'] = await cmd('rattacherInitiative', { id: 'INI-999', portefeuille: 'digital', origine: null, dateSouhaitee: null })
+  reponses['fiche_inconnue'] = await jouer('GET', '/objets/INI-999')
+  return reponses
+}
+
 describe('concordance du faux serveur de la maquette et du vrai serveur', () => {
+  it('mêmes refus pour les écritures des écrans Initiatives et Lots', async () => {
+    const faux = await scenarioInitiatives(fauxServeur())
+    const vrai = await scenarioInitiatives(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(faux[etape], etape).toEqual(vrai[etape])
+    expect(vrai['creer_categorie_inconnue']?.statut).toBe(400)
+    expect(vrai['lot_initiative_inconnue']?.statut).toBe(404)
+  })
+
   it('même statut, même code d\'erreur, même corps pour le scénario des portefeuilles', async () => {
     const faux = await scenario(fauxServeur())
     const vrai = await scenario(await vraiServeur())
@@ -118,7 +142,7 @@ const ROUTES_SOCLE: Socle[] = [
   { methode: 'POST', chemin: '/auth/deconnexion', schema: () => z.object({ redirection: z.string() }).strict() },
 ]
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative']
 
 /** Routes manuelles sans couverture : ni validées comme socle. */
 const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r))

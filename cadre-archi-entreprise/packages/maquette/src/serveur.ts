@@ -12,11 +12,13 @@ const erreurHttp = (statusCode: number, erreur: unknown): Error =>
   Object.assign(new Error(`maquette_${statusCode}`), { statusCode, data: { erreur } })
 
 /**
- * Commandes dont le travail repose sur un adaptateur absent du navigateur (classeur xlsx, rendu pptx, source endoflife.date) : elles répondent
+ * Commandes dont le travail repose sur un adaptateur absent du navigateur (classeur xlsx, rendu pptx et Word, schémas, transcriptions, source endoflife.date) : elles répondent
  * « non disponible en maquette » au lieu d'inventer un résultat.
  */
 const NON_SIMULEES: ReadonlySet<string> = new Set([
   'exporterNotationParc', 'previsualiserImportNotation', 'appliquerImportNotation', 'telechargerSchemaEvaluation', 'synchroniserTechnologies', 'exporterReferentiel',
+  // Rendu pptx / Word et dessin des schémas (service Python absent), transcriptions et extraction de documents (assistant et lecteurs de fichiers absents).
+  'genererSchema', 'regenererSchema', 'genererDossier', 'preparerDossierPorte', 'exporterRoadmap', 'genererSlideDecision', 'genererPackRevue', 'importerTranscription', 'extraireDepuisDocuments',
 ])
 
 /**
