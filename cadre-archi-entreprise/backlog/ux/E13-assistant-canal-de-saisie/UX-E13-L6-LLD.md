@@ -591,3 +591,5 @@ Le porteur peut vouloir retirer un fichier déposé par erreur, ou qui porte des
 - Le port `DepotConversations` n'a pas de méthode de suppression d'un fichier : ajouter `supprimerFichier` (octets et copies d'historique), avec ses contrats mémoire et fichiers.
 - Les notes d'écriture sont immuables : la mention « fichier supprimé » se **dérive à la lecture** (repère `saisie` → proposition → fichier retiré). Elle n'est plus disponible une fois la conversation purgée.
 - Écran : bouton « Retirer » sur la pastille du fichier, confirmé par le `Dialogue` commun, puis pastille « fichier retiré » (maquette, scénario 35).
+
+**Rangs (confirmé par le porteur le 9 décembre 2026)** : au plus 3 fichiers présents à la fois et 9 dépôts par conversation (F1 à F9, `MAX_RANGS_FICHIER_CHAT`) ; un rang retiré n'est jamais réutilisé ; au-delà de 9 dépôts, une nouvelle conversation.
