@@ -15,6 +15,7 @@ import {
 import { ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
+import { SortieAgenda, SortieEcheancesInstances } from '../../api/src/sorties.ts'
 import jeu from '../src/jeu.json'
 import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
 import { creerFauxServeur } from '../src/serveur.ts'
@@ -207,6 +208,28 @@ const ROUTES_SOCLE: Socle[] = [
   { methode: 'GET', chemin: '/auth/session', schema: () => z.object({ connecte: z.boolean(), csrf: z.string(), utilisateur: z.object({ nom: z.string() }) }).strict() },
   { methode: 'POST', chemin: '/auth/deconnexion', schema: () => z.object({ redirection: z.string() }).strict() },
 ]
+describe('lectures de l\'écran Instances sur les deux serveurs', () => {
+  it('l\'agenda et les échéances ont la forme de leur schéma de sortie, et le même refus pour un type d\'instance inconnu sur les deux', async () => {
+    const faux = fauxServeur()
+    const vrai = await vraiServeur()
+    for (const [chemin, schema] of [['/agenda', SortieAgenda], ['/agenda/echeances', SortieEcheancesInstances]] as const) {
+      for (const [nom, joueur] of [['faux', faux], ['vrai', vrai]] as const) {
+        const r = await joueur('GET', chemin, undefined, 'lecteur')
+        expect(r.statut, `${nom} ${chemin}`).toBe(200)
+        expect(schema.safeParse(r.corps).success, `${nom} ${chemin}`).toBe(true)
+      }
+    }
+    const f = (await faux('GET', '/agenda/echeances')).corps as { horizonJours: number; seances: unknown[] }
+    const v = (await vrai('GET', '/agenda/echeances')).corps as { horizonJours: number; seances: unknown[] }
+    expect(f.horizonJours).toBe(v.horizonJours)
+    const refusFaux = await faux('GET', '/agenda?typeInstance=inconnu', undefined, 'lecteur')
+    const refusVrai = await vrai('GET', '/agenda?typeInstance=inconnu', undefined, 'lecteur')
+    expect(refusVrai.statut).toBeGreaterThanOrEqual(400)
+    expect(refusFaux.statut).toBe(refusVrai.statut)
+    expect(refusFaux.corps).toEqual(refusVrai.corps)
+  })
+})
+
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
 const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative']
 

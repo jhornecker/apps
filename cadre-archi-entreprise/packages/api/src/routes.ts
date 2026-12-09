@@ -29,7 +29,7 @@ import { enregistrerRoutesNotation } from './routes-notation.ts'
 import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
-import { SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -228,6 +228,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   // Séances des instances (comité de portefeuille, comité DSI, revue d'architecture)
   lecture(serveur, deps, '/extensions', z.object({}), z.object({ actives: z.array(z.enum(EXTENSIONS)) }), (c) => c.lireExtensions())
   lecture(serveur, deps, '/agenda', z.object({ typeInstance: optionnel(TypeInstance), portefeuille: optionnel(CodeParametre) }), SortieAgenda, (c, e) => c.lireAgenda(e))
+  lecture(serveur, deps, '/agenda/echeances', z.object({}), SortieEcheancesInstances, (c) => c.lireEcheancesInstances())
   lecture(serveur, deps, '/decisions/:id/alertes', z.object({ id: DecisionId }), z.object({ alertes: z.array(z.enum(ALERTES_DECISION)) }), (c, e) => c.lireAlertesDecision(e))
   commande(serveur, deps, 'planifierRevue', strict({
     typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), membres: optionnel(z.array(z.string())), titre: optionnel(z.string()),

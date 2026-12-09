@@ -13,5 +13,36 @@
     "avis_sans_effet": "L'avis d'architecture est accepté, mais l'initiative n'en porte aucun.",
     "derogation_sans_effet": "La dérogation est acceptée, mais la dépendance qu'elle classait n'existe plus."
   },
-  "decisions_inscrites": "aucune décision | 1 décision | {n} décisions"
+  "decisions_inscrites": "aucune décision | 1 décision | {n} décisions",
+  "affichage": {
+    "etiquette": "Affichage des instances",
+    "calendrier": "Calendrier",
+    "liste": "Liste"
+  },
+  "calendrier": {
+    "titre": "Calendrier des instances",
+    "vue_etiquette": "Période affichée",
+    "navigation_etiquette": "Naviguer dans le calendrier",
+    "semaine": "Semaine",
+    "mois": "Mois",
+    "precedent_semaine": "Semaine précédente",
+    "suivant_semaine": "Semaine suivante",
+    "precedent_mois": "Mois précédent",
+    "suivant_mois": "Mois suivant",
+    "aujourdhui": "Aujourd'hui",
+    "periode_semaine": "Semaine du {debut} au {fin}",
+    "jour_aujourdhui": "{jour} (aujourd'hui)",
+    "aucune_seance": "Aucune séance",
+    "duree": "{n} min",
+    "planifier": "Planifier une séance"
+  },
+  "echeances": {
+    "titre": "Échéances des {n} prochains jours",
+    "periode": "Du {debut} au {fin}",
+    "vide_titre": "Aucune séance à venir",
+    "vide_texte": "Aucune séance n'est planifiée dans les {n} prochains jours.",
+    "inscrit": "Inscrit à l'ordre du jour",
+    "aucune_decision": "Aucune décision inscrite",
+    "liste_etiquette": "Séances à venir"
+  }
 }

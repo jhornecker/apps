@@ -10,6 +10,7 @@ import { HorlogeMaquette } from './horloge.ts'
 import { creerRouteur } from './routeur.ts'
 import { jouerScenario } from './scenario.ts'
 import { jouerScenarioInitiatives } from './scenario-initiatives.ts'
+import { jouerScenarioInstances } from './scenario-instances.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture et les capacités (les applications servent des capacités). */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite']
@@ -57,6 +58,7 @@ export const composer = async () => {
   enregistrerRoutes(routeur.serveur, deps)
   await jouerScenario(routeur, horloge)
   await jouerScenarioInitiatives(routeur, horloge)
+  await jouerScenarioInstances(routeur, horloge)
   horloge.regler('2026-11-29T10:00:00.000Z')
   return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

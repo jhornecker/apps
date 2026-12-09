@@ -139,6 +139,13 @@
   --cout-valeur-5: #0e8f8f;
   --cout-valeur-6: #5d6678;
   --cout-valeur-quick-wins: #e6f4ec;
+  /* Calendrier des instances : jour du jour, jours des mois voisins, fond d'une séance, trait de gauche par type d'instance (≥ 3:1 sur la surface). */
+  --calendrier-aujourdhui: #e3ecff;
+  --calendrier-hors-mois: #eff1f5;
+  --calendrier-seance-fond: #f5f8ff;
+  --calendrier-comite-portefeuille: #2f5bea;
+  --calendrier-comite-dsi: #7a5acf;
+  --calendrier-revue-architecture: #1f8a63;
 }
 /* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */
 .bouton,

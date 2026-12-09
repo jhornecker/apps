@@ -14,7 +14,7 @@ import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
-import { horlogeSysteme } from './horloge.ts'
+import { creerHorlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
 import { creerServeur, journalAccesStructure } from './serveur.ts'
 
@@ -24,6 +24,8 @@ const diagnosticJetonActif = (): boolean => process.env['CADRE_DEBUG_JETON'] ===
 try {
   const source = new ConfigurationComposee([new ConfigurationEnv(process.env)])
   const configuration = await lireConfiguration(source)
+
+  const horlogeSysteme = creerHorlogeSysteme(configuration.fuseauHoraire)
 
   // Composition des adaptateurs : c'est le seul endroit qui les connaît.
   // Observabilité (L5-E02) : journal JSON sur la sortie standard, mesures en mémoire du processus ; posés autour des adaptateurs par décoration.

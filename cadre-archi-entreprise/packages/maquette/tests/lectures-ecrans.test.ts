@@ -41,6 +41,10 @@ const LECTURES = [
   '/api/schemas/INI-001/c1',
   '/api/schemas/INI-001/c2',
   '/api/references?texte=ini&types=initiative&limite=8',
+  // Instances : agenda de toutes les séances (calendrier) et échéances des 30 prochains jours
+  '/api/agenda',
+  '/api/agenda/echeances',
+  '/api/objets?type=instance',
 ]
 
 describe('lectures des écrans Portefeuilles, Applications, Initiatives et Lots', () => {
@@ -60,5 +64,24 @@ describe('lectures des écrans Portefeuilles, Applications, Initiatives et Lots'
     // Écritures délibérément non simulées (rendu, schémas) : même réponse, par la liste explicite et non par une exception masquée.
     await expect(s.fetcher('/api/commandes/genererDossier', { method: 'POST', body: { initiative: 'INI-001', format: 'pptx' } })).rejects.toMatchObject({ statusCode: 404, data: { erreur: { code: 'maquette_non_disponible' } } })
     await expect(s.fetcher('/api/gabarits/collecte')).rejects.toMatchObject({ statusCode: 404, data: { erreur: { code: 'maquette_non_disponible' } } })
+  })
+})
+
+describe('écran Instances : le jeu fictif montre des séances utiles, jouées par les vraies commandes', () => {
+  type Echeances = { aujourdhui: string; jusquau: string; seances: { id: string; date: string; decisions: unknown[] }[] }
+  it('plusieurs séances la semaine du jour de la maquette, dans le mois et dans les 30 jours, avec des décisions inscrites', async () => {
+    const s = creerFauxServeur()
+    const e = (await s.fetcher('/api/agenda/echeances')) as Echeances
+    expect(e.aujourdhui).toBe('2026-11-29')
+    expect(e.jusquau).toBe('2026-12-29')
+    const semaine = e.seances.filter((x) => x.date >= '2026-11-30' && x.date <= '2026-12-04')
+    expect(semaine.length).toBeGreaterThanOrEqual(4)
+    expect(e.seances.length).toBeGreaterThanOrEqual(8)
+    expect(e.seances.filter((x) => x.decisions.length > 0).length).toBeGreaterThanOrEqual(5)
+    expect(e.seances.every((x) => x.date >= e.aujourdhui && x.date <= e.jusquau)).toBe(true)
+    const agenda = (await s.fetcher('/api/agenda')) as { seances: { date: string; statut: string }[] }[]
+    const novembre = agenda.flatMap((a) => a.seances).filter((x) => x.date.startsWith('2026-11'))
+    expect(novembre.length).toBeGreaterThanOrEqual(4)
+    expect(novembre.every((x) => x.statut === 'close')).toBe(true)
   })
 })

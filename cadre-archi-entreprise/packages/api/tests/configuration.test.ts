@@ -25,6 +25,14 @@ describe('configuration', () => {
     expect((e as Error).message).toContain('CADRE_EXTENSIONS')
   })
 
+  it('fuseau horaire : Europe/Paris par défaut, nom IANA inconnu refusé', async () => {
+    expect((await lireConfiguration(new ConfigurationMemoire(valide))).fuseauHoraire).toBe('Europe/Paris')
+    expect((await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_FUSEAU_HORAIRE: 'America/Montreal' }))).fuseauHoraire).toBe('America/Montreal')
+    const e = await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_FUSEAU_HORAIRE: 'Mars/Olympus' })).catch((x: unknown) => x)
+    expect(e).toBeInstanceOf(ErreurDemarrage)
+    expect((e as Error).message).toContain('CADRE_FUSEAU_HORAIRE')
+  })
+
   it('paliers de licence : défaut, liste paramétrable, liste non croissante refusée', async () => {
     expect((await lireConfiguration(new ConfigurationMemoire(valide))).paliersLicence).toEqual([25, 50, 100, 250, 500])
     expect((await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_LICENCE_PALIERS: '10, 20,40' }))).paliersLicence).toEqual([10, 20, 40])
