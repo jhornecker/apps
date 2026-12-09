@@ -43,7 +43,7 @@ Le compilateur refuse de passer un `DecisionId` là où un `IniId` est attendu. 
 
 ## Types de décision
 
-`decision.type` : `arbitrage`, `derogation`, `porte`, `avis_architecture`, `adr`, `arbitrage_budgetaire` (`planification` est retiré par UX-E12-L3 avec le lien `elit` et l'élection d'un scénario ; `priorisation` est retiré par UX-E12-L4 avec le lien `priorise`, le rang des P1 et la page Priorisation). … `arbitrage_budgetaire` est **réservé à l'extension Budget** et n'est créé que par les commandes `acterSnapshot`, `cloturerCampagne` et `cloturerExercice` (UX-E04-F15) (`redigerBrouillonDecision` le refuse, `type_reserve`). La décision porte `arbitrage_budgetaire` (`{ exercice, snapshot, depuis, comparaison, campagne, ecartAtterrissage }`, les deux derniers nuls pour un acte manuel), le différentiel depuis le snapshot de référence ; elle se rattache à une séance par le lien existant `inscrit_a` (facultatif pour une clôture, F15 Q2). Le motif de l'écart d'une clôture est écrit dans le corps markdown, sous le titre `## Motif de l'écart` (aucun champ).
+`decision.type` : `arbitrage`, `porte`, `avis_architecture`, `adr`, `arbitrage_budgetaire` (`planification` est retiré par UX-E12-L3 avec le lien `elit` et l'élection d'un scénario ; `priorisation` est retiré par UX-E12-L4 avec le lien `priorise`, le rang des P1 et la page Priorisation). … `arbitrage_budgetaire` est **réservé à l'extension Budget** et n'est créé que par les commandes `acterSnapshot`, `cloturerCampagne` et `cloturerExercice` (UX-E04-F15) (`redigerBrouillonDecision` le refuse, `type_reserve`). La décision porte `arbitrage_budgetaire` (`{ exercice, snapshot, depuis, comparaison, campagne, ecartAtterrissage }`, les deux derniers nuls pour un acte manuel), le différentiel depuis le snapshot de référence ; elle se rattache à une séance par le lien existant `inscrit_a` (facultatif pour une clôture, F15 Q2). Le motif de l'écart d'une clôture est écrit dans le corps markdown, sous le titre `## Motif de l'écart` (aucun champ).
 
 ## Liens typés
 
@@ -59,7 +59,7 @@ export const COUPLES = [
   ['initiative', 'evaluee_sur', 'regle'],
   ['decision', 'decide_pour', 'initiative'],
   ['decision', 'inscrit_a', 'instance'],
-  ['decision', 'agit_sur', 'regle'],
+  ['decision', 'agit_sur', 'regle'],   // action : cree | modifie
   ['decision', 'modifie', 'application'],
   ['decision', 'accepte', 'nc'],
   ['decision', 'remplace', 'decision'],
@@ -67,7 +67,6 @@ export const COUPLES = [
   ['decision', 'avis_sur', 'initiative'],   // L4-E10 : avis d'architecture
   ['initiative', 'depend_de', 'initiative'], // L4-E02 : cible initiative, lot (INI-009-L1) ou décision ; ADR projet « dépendances »
   ['initiative', 'depend_de', 'decision'],
-  ['decision', 'deroge', 'initiative'],     // L4-E02 : dérogation qui classe l'alerte d'une dépendance
   ['initiative', 'adherence', 'initiative'], // L4-E03 : qualification d'une adhérence, rangée dans l'initiative de plus petit ID ; ADR projet « adhérences »
   ['nc', 'viole', 'regle'],
   ['nc', 'concerne', 'initiative'],
@@ -239,3 +238,10 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - Une question directe (`QuestionTableau`, `QST-n`, rangée dans `Conversation.tableaux[]` avec sa lecture `TAB-n`) porte des **clés** de choix posées par le code ; la réponse (`ReponseQuestion`) n'accepte qu'une de ces clés. Un candidat (`ChoixQuestion.objet` + `titre`) n'est jamais un objet invisible. Le message de l'utilisateur gagne `tableau` ; le client lit `tableauMasque` (jamais l'identifiant de lecture).
 - Le modèle `colonnes_source` (usage d'assistant, niveau `analyse`) reçoit `EntreeColonnesSource` (en-têtes et profils, 150 colonnes au plus) et rend `SortieColonnesSource` (un rôle par colonne) : **aucune cellule**, et aucune colonne masquée, sensible ou non utilisée.
 - Formules d'un classeur : seule la valeur calculée par Excel est lue (`OptionsLecture.formules = 'valeur_en_cache'`) ; une formule sans valeur en cache est comptée (`Feuille.formulesSansValeur`), jamais évaluée.
+
+## Écart accepté, sans notion de dérogation (lot « suppression des dérogations »)
+
+- Il n'existe plus de type de décision `derogation`, de lien `deroge`, d'action `agit_sur` `deroge` ni d'alerte `derogation_sans_effet`. `COUPLES` compte 27 couples et 21 types de lien. Un écart à une règle est une **NC acceptée par un ADR** (lien `accepte`, date de revue) : c'est le seul mécanisme.
+- Règle de cohérence `accepte_hors_adr` : seule une décision de type `adr` peut porter un lien `accepte` vers une NC. La commande `accepterNcParAdr` (décideur) la refuse (`accepte_hors_adr`, 422) et refuse un ADR sans rapport avec la NC (`adr_sans_rapport_avec_nc`) : le lien `accepte` existe déjà, ou l'ADR décide pour une initiative que la NC concerne, ou agit sur une règle qu'elle viole.
+- Une dépendance non tenue n'est plus « classée » : l'écart assumé passe par l'arbitrage (option `assumer`), puis la dépendance est requalifiée `souhaitable` avec sa justification (alerte rouge → orange). Plus de champ `classeePar`.
+- La relation de jurisprudence `accepte_ecart` est **dérivée** (ADR qui accepte une NC dont la règle est violée) ; elle n'est lue qu'avec l'extension Architecture.

@@ -4,7 +4,7 @@ import { IniId, optionsArbitrage, type InitiativeArbitrage } from '../src/index.
 const ini = (n: number, statut = 'en_instruction', nombreLots = 0): InitiativeArbitrage => ({ id: IniId.parse(`INI-00${String(n)}`), statut, nombreLots })
 
 describe('options d’arbitrage', () => {
-  it('dépendance non tenue avec écart : décaler la dépendante de l’écart, avancer la prérequise, déroger', () => {
+  it('dépendance non tenue avec écart : décaler la dépendante de l’écart, avancer la prérequise, assumer', () => {
     expect(optionsArbitrage('dependance_non_tenue', [ini(1), ini(2)], 30)).toEqual([
       { code: 'decaler', initiative: 'INI-001', jours: 30 },
       { code: 'avancer', initiative: 'INI-002', jours: 30 },

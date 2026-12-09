@@ -2,6 +2,8 @@
 
 > **Numérotation du dépôt** : ce document est la spec 2 du 30 novembre 2026. Ses epics ont été renumérotés pour ne pas entrer en collision avec le dépôt : E12 à E21 → L4-E01 à L4-E10 (E12 → L4-E01, E13 → L4-E02… E21 → L4-E10), L2-E07 → L5-E01, L2-E08 → L5-E02, L3-E01 → L6-E01. Elle complète `docs/spec.md` et l'emporte en cas d'écart.
 
+> **Note du 9 décembre 2026 : la notion de dérogation est supprimée.** Les mentions de « dérogation » ci-dessous (type de décision, lien, dépendance « classée ») sont historiques : un écart à une règle est une NC acceptée par un ADR, et un écart de dépendance assumé passe par l'arbitrage (option `assumer`) puis la requalification en `souhaitable`. Voir `docs/conventions/typage.md` et `docs/conventions/stockage.md`.
+
 Nov 30, 2026 · @JEAN
 
 ## Objet et périmètre
