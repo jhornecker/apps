@@ -18,21 +18,20 @@ export type DonneesDependances = {
 }
 
 /**
- * Dépendances calculées sur des placements donnés (par ID de lot, ID d'initiative pour le lot implicite) : décisions (toutes), dérogations et
+ * Dépendances calculées sur des placements donnés (par ID de lot, ID d'initiative pour le lot implicite) : décisions (toutes) et
  * calcul du domaine. Aucun contrôle d'accès : l'appelant l'a fait. La Roadmap (UX-E12-F03) l'appelle avec les **dates des initiatives et des lots**.
  */
 export const dependancesSurPlacements = async (deps: DepsPortefeuilles, initiatives: readonly Initiative[], placements: Readonly<Record<string, Placement>>): Promise<ResultatDependances> => {
   const decisions = await tous(deps.index, 'decision')
-  const derogations = decisions.flatMap((d) => d.liens.flatMap((l) => (l.type === 'deroge' && d.typeDecision === 'derogation' ? [{ decision: d.id, statut: d.statut, source: l.cible, dependance: l.dependance }] : [])))
   return calculerDependances(initiatives, {
     aujourdhui: deps.horloge.aujourdhui(), placements,
-    decisions: decisions.map((d) => ({ id: d.id, statut: d.statut, titre: d.titre })), derogations,
+    decisions: decisions.map((d) => ({ id: d.id, statut: d.statut, titre: d.titre })),
   })
 }
 
 /**
  * Calcul commun des lectures de dépendances et des alertes d'autres écrans : initiatives, décisions (toutes : une cible `adr` masquée par
- * l'extension reste résolue, son titre n'est simplement pas rendu), dérogations et **dates des initiatives et des lots** (UX-E12-L3 : plus
+ * l'extension reste résolue, son titre n'est simplement pas rendu) et **dates des initiatives et des lots** (UX-E12-L3 : plus
  * de composition ni de sélection, les placements sont ceux de toutes les initiatives, avec ou sans portefeuille). Aucun contrôle d'accès :
  * l'appelant l'a fait.
  */
@@ -137,18 +136,16 @@ export type EntreeDependancesNonTenues = {
 }
 
 export type DependancesNonTenues = {
-  /** Alertes non classées, triées par criticité (rouge d'abord), début de la source, puis ID. */
+  /** Alertes, triées par criticité (rouge d'abord), début de la source, puis ID. */
   readonly dependances: readonly DependanceVue[]
   readonly rouges: number
   readonly oranges: number
-  /** Alertes classées par une décision de dérogation acceptée : hors du bloc, comptées à part. */
-  readonly classees: number
 }
 
 const Filtre = z.strictObject({ portefeuille: z.string().max(60).optional(), origine: z.string().max(60).optional() })
 
 /**
- * Bloc « dépendances non tenues » du Flash : les dépendances qui portent une alerte, sans celles qu'une dérogation acceptée classe.
+ * Bloc « dépendances non tenues » du Flash : les dépendances qui portent une alerte.
  * Filtrable par portefeuille et origine **de la source** (l'initiative qui attend).
  */
 export const lireDependancesNonTenues =
@@ -163,12 +160,10 @@ export const lireDependancesNonTenues =
     const retenues = dependancesNonTenues(donnees.valeur.resultat)
       .map((d) => vue(d, donnees.valeur))
       .filter((d) => (lu.data.portefeuille === undefined || d.sourcePortefeuille === lu.data.portefeuille) && (lu.data.origine === undefined || d.sourceOrigine === lu.data.origine))
-    const ouvertes = retenues.filter((d) => d.classeePar === null)
     return ok({
-      dependances: ouvertes,
-      rouges: ouvertes.filter((d) => d.alerte?.niveau === 'rouge').length,
-      oranges: ouvertes.filter((d) => d.alerte?.niveau === 'orange').length,
-      classees: retenues.length - ouvertes.length,
+      dependances: retenues,
+      rouges: retenues.filter((d) => d.alerte?.niveau === 'rouge').length,
+      oranges: retenues.filter((d) => d.alerte?.niveau === 'orange').length,
     })
   }
 

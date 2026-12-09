@@ -90,7 +90,7 @@ describe('registre des décisions et instances (API)', () => {
     expect(adr.statusCode).toBe(422)
     expect(adr.json()).toEqual({ erreur: { code: 'extension_inactive', extension: 'architecture' } })
     expect((await post('planifierRevue', { date: '2026-12-03', dureeMin: 60 })).statusCode).toBe(422)
-    expect((await post('redigerBrouillonDecision', { typeDecision: 'derogation', titre: 'x', decideur: 'DSI' })).statusCode).toBe(200)
+    expect((await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', titre: 'x', decideur: 'DSI' })).statusCode).toBe(200)
     expect((await post('planifierRevue', { typeInstance: 'comite_dsi', date: '2026-12-03', dureeMin: 60 })).statusCode).toBe(200)
     expect((await get('/objets?type=decision')).json().map((l: { id: string }) => l.id)).toEqual(['DEC-001'])
   })

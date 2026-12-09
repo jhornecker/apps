@@ -11,7 +11,7 @@ const lot = (id: string, surcharge: Record<string, unknown> = {}) => ({ id: id a
 const dep = (cible: string, surcharge: Record<string, unknown> = {}) => LienLot.parse({ type: 'depend_de', cible, ...surcharge })
 const place = (debut: string, duree = 1): Placement => ({ debut: debut as never, duree })
 const contexte = (placements: Record<string, Placement> = {}, surcharge: Partial<ContexteDependances> = {}): ContexteDependances => ({
-  aujourdhui: '2027-02-10' as never, placements, decisions: [], derogations: [], ...surcharge,
+  aujourdhui: '2027-02-10' as never, placements, decisions: [], ...surcharge,
 })
 
 describe('schéma du lien depend_de', () => {
@@ -26,11 +26,6 @@ describe('schéma du lien depend_de', () => {
   it('refuse une nature ou une criticité inconnue', () => {
     expect(Lien.safeParse({ type: 'depend_de', cible: 'INI-041', nature: 'fin_fin' }).success).toBe(false)
     expect(Lien.safeParse({ type: 'depend_de', cible: 'INI-041', criticite: 'rouge' }).success).toBe(false)
-  })
-  it('le lien deroge vise un lot ou une initiative et une dépendance facultative', () => {
-    expect(Lien.parse({ type: 'deroge', cible: 'INI-009-L2' })).toMatchObject({ dependance: null })
-    expect(Lien.parse({ type: 'deroge', cible: 'INI-009', dependance: 'INI-041' }).type).toBe('deroge')
-    expect(Lien.safeParse({ type: 'deroge', cible: 'DEC-001' }).success).toBe(false)
   })
 })
 
@@ -187,25 +182,23 @@ describe('orpheline, décision, initiative agrégée (RG-DEP-03, RG-DEP-05)', ()
   })
 })
 
-describe('dérogation (RG-DEP-04)', () => {
-  const base = () => [
-    ini('INI-001', { lots: [lot('INI-001-L1', { statut: 'planifie', liens: [dep('INI-002-L1')] }), lot('INI-001-L2', { statut: 'planifie', liens: [dep('INI-002-L1')] })] }),
+describe('alerte non classée (RG-DEP-04, option a)', () => {
+  const base = (criticite: 'bloquante' | 'souhaitable') => [
+    ini('INI-001', { lots: [lot('INI-001-L1', { statut: 'planifie', liens: [{ ...dep('INI-002-L1'), criticite }] })] }),
     ini('INI-002', { lots: [lot('INI-002-L1', { statut: 'planifie' })] }),
   ]
-  const placements = { 'INI-001-L1': place('2027-T3'), 'INI-001-L2': place('2027-T3'), 'INI-002-L1': place('2027-T3') }
-  const derog = (surcharge: Record<string, unknown>) => ({ decision: 'DEC-010' as never, statut: 'acceptee', source: 'INI-001-L1', dependance: null, ...surcharge })
-  it('une dérogation acceptée classe l\'alerte du lot cité seulement ; l\'alerte reste listée', () => {
-    const r = calculerDependances(base(), contexte(placements, { derogations: [derog({})] }))
-    expect(r.dependances.map((d) => [d.source, d.classeePar])).toEqual([['INI-001-L1', 'DEC-010'], ['INI-001-L2', null]])
-    expect(r.dependances[0]?.alerte).not.toBeNull()
-    expect(pireNiveauDependances([r.dependances[0] as never])).toBeNull()
+  const placements = { 'INI-001-L1': place('2027-T3'), 'INI-002-L1': place('2027-T3') }
+  it('une dépendance bloquante non tenue reste rouge et listée', () => {
+    const r = calculerDependances(base('bloquante'), contexte(placements))
+    expect(r.dependances[0]?.alerte?.niveau).toBe('rouge')
     expect(pireNiveauDependances(r.dependances)).toBe('rouge')
-    expect(dependancesNonTenues(r).map((d) => d.source)).toEqual(['INI-001-L1', 'INI-001-L2'])
+    expect(dependancesNonTenues(r).map((d) => d.source)).toEqual(['INI-001-L1'])
   })
-  it('une dérogation non acceptée, ou d\'une autre dépendance, ne classe rien', () => {
-    expect(calculerDependances(base(), contexte(placements, { derogations: [derog({ statut: 'brouillon' })] })).dependances[0]?.classeePar).toBeNull()
-    expect(calculerDependances(base(), contexte(placements, { derogations: [derog({ dependance: 'INI-003' })] })).dependances[0]?.classeePar).toBeNull()
-    expect(calculerDependances(base(), contexte(placements, { derogations: [derog({ dependance: 'INI-002-L1' })] })).dependances[0]?.classeePar).toBe('DEC-010')
+  it('requalifiée souhaitable (écart assumé), l\'alerte passe à orange et reste visible', () => {
+    const r = calculerDependances(base('souhaitable'), contexte(placements))
+    expect(r.dependances[0]?.alerte?.niveau).toBe('orange')
+    expect(pireNiveauDependances(r.dependances)).toBe('orange')
+    expect(dependancesNonTenues(r)).toHaveLength(1)
   })
 })
 

@@ -69,7 +69,6 @@
   },
   "type_decision": {
     "arbitrage": "Arbitrage",
-    "derogation": "Dérogation",
     "porte": "Porte",
     "avis_architecture": "Avis d'architecture",
     "adr": "ADR",
@@ -124,7 +123,6 @@
   "lien_action": {
     "cree": "Crée",
     "modifie": "Modifie",
-    "deroge": "Déroge",
     "applique": "Applique"
   },
   "lien_champ": {

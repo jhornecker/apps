@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ObjetId, InstanceId, IniId } from './id.ts'
-import { attributsDependance, CibleDependance, SourceDependance } from './dependances.ts'
+import { attributsDependance, CibleDependance } from './dependances.ts'
 import { DateIso } from './temps.ts'
 import { attributsAdherence } from './adherences.ts'
 import { AvisArchitecture, CodePorte, IssuePorte } from './parametrage-validation.ts'
@@ -34,7 +34,7 @@ export const Lien = z.discriminatedUnion('type', [
     dureeMin: z.number().int().min(1).nullable().default(null),
     issue: IssueDecision.nullable().default(null),
   }),
-  lien('agit_sur', { action: z.enum(['cree', 'modifie', 'deroge']) }),
+  lien('agit_sur', { action: z.enum(['cree', 'modifie']) }),
   // `valeur` : la valeur que l'ADR fixe pour ce champ de l'application (classement TIME ou statut). Nulle pour les fichiers antérieurs.
   lien('modifie', { champ: z.enum(['time', 'statut']), valeur: z.string().min(1).nullable().default(null) }),
   lien('accepte', { dateRevue: DateIso }),
@@ -50,8 +50,6 @@ export const Lien = z.discriminatedUnion('type', [
   // Dépendance d'une initiative (ou de son lot implicite) : cible initiative, lot ou décision (ADR projet « dépendances »). Posée par
   // `declarerDependance`, jamais à la main. Les liens d'un lot sont dans l'entrée de lot (`LienLot`), avec les mêmes attributs.
   z.strictObject({ type: z.literal('depend_de'), cible: CibleDependance, ...attributsDependance }),
-  // Une décision de dérogation classe l'alerte de la dépendance `dependance` (nulle : toutes) de la source citée (`cible` : lot ou initiative).
-  z.strictObject({ type: z.literal('deroge'), cible: SourceDependance, dependance: CibleDependance.nullable().default(null) }),
   // Qualification d'une adhérence détectée (L4-E03, ADR projet « adhérences ») : posée par `qualifierAdherence` dans l'initiative de plus petit ID.
   z.strictObject({ type: z.literal('adherence'), cible: IniId, ...attributsAdherence }),
   lien('traite', { sujet: z.literal('information') }),

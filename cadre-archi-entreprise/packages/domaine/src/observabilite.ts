@@ -100,7 +100,7 @@ const PREFIXES_ROUTES: Readonly<Record<Extension, readonly string[]>> = {
 }
 const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
   capacite: [],
-  architecture: ['ouvrirNc', 'creerNcDepuisEvaluation', 'accepterNcParDerogation', 'rattacherNcAGap', 'leverNc', 'creerRegle', 'modifierRegle', 'creerGap', 'creerEnjeu', 'creerCapacite', 'supprimerCapacite', 'rattacherCapacite'],
+  architecture: ['ouvrirNc', 'creerNcDepuisEvaluation', 'accepterNcParAdr', 'rattacherNcAGap', 'leverNc', 'creerRegle', 'modifierRegle', 'creerGap', 'creerEnjeu', 'creerCapacite', 'supprimerCapacite', 'rattacherCapacite'],
   budget: [
     'creerExercice', 'definirParametresExercice', 'definirParametresPortefeuilleExercice', 'definirFonctionTransverse',
     'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative', 'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterAjustement', 'definirAnnotationArbitrage', 'proposerLissageCampagne', 'appliquerLissageCampagne', 'ouvrirExerciceSuivant',

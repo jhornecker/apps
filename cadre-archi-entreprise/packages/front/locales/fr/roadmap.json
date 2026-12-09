@@ -77,7 +77,6 @@
     "nature_valeur": "{nature} · {criticite}",
     "etat_tenue": "tenue",
     "etat_non_tenue": "non tenue : démarre avant la fin",
-    "etat_classee": "classée par dérogation",
     "etat_autre": "à surveiller",
     "aria_point": "{noeud}, {titre}, du {debut} au {fin}",
     "avant_demarrage": "avant le démarrage de l'initiative",

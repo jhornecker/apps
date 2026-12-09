@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { DecisionId, IniId, Initiative } from '@cadre/domaine'
+import type { IniId, Initiative } from '@cadre/domaine'
 import {
-  declarerDependance, lireAlertesDecision, lireDependancesInitiative, lireDependancesNonTenues, lireLotsInitiative, lireValidation, modifierLot, proposerDerogationDependance,
-  retirerDependance, deciderAdr,
+  declarerDependance, lireDependancesInitiative, lireDependancesNonTenues, lireLotsInitiative, lireValidation, modifierLot,
+  retirerDependance,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
@@ -14,7 +14,6 @@ const lue = async (m: Monde, id = INI): Promise<Initiative> => {
   if (!r.ok || r.valeur.type !== 'initiative') throw new Error('initiative attendue')
   return r.valeur
 }
-const derogation = (id: string, surcharge: object = {}) => objets.adr({ id, typeDecision: 'derogation', statut: 'acceptee', decideur: 'comite_portefeuille', portefeuille: 'digital', liens: [{ type: 'deroge', cible: 'INI-001-L1', dependance: null }], ...surcharge })
 describe('declarerDependance (RG-DEP-01, RG-DEP-02)', () => {
   it('écrit le lien dans l\'initiative source avec nature fin_debut et criticité bloquante par défaut, et le rend dans « requis par »', async () => {
     const m = monde()
@@ -194,7 +193,7 @@ describe('lireDependancesInitiative (F03 : dépend de, requis par)', () => {
   })
 })
 
-describe('lireDependancesNonTenues (bloc du Flash) et dérogation (RG-DEP-04)', () => {
+describe('lireDependancesNonTenues (bloc du Flash) et écart assumé (RG-DEP-04)', () => {
   const declarer = async (m: Monde) => {
     await declarerDependance(m.deps)({ source: 'INI-001-L1', cible: 'INI-041' })
     await declarerDependance(m.deps)({ source: 'INI-001-L2', cible: 'INI-041', criticite: 'souhaitable' })
@@ -205,7 +204,7 @@ describe('lireDependancesNonTenues (bloc du Flash) et dérogation (RG-DEP-04)', 
     const m = await monde2(placements)
     await declarer(m)
     const tout = await lireDependancesNonTenues(m.deps)()
-    expect(tout.ok && [tout.valeur.rouges, tout.valeur.oranges, tout.valeur.classees]).toEqual([1, 1, 0])
+    expect(tout.ok && [tout.valeur.rouges, tout.valeur.oranges]).toEqual([1, 1])
     expect(tout.ok && tout.valeur.dependances.map((d) => [d.source, d.alerte?.niveau])).toEqual([['INI-001-L1', 'rouge'], ['INI-001-L2', 'orange']])
     expect((await lireDependancesNonTenues(m.deps)({ portefeuille: 'finance' }))).toMatchObject({ ok: true, valeur: { dependances: [] } })
     expect((await lireDependancesNonTenues(m.deps)({ portefeuille: 'digital', origine: 'metier' }))).toMatchObject({ ok: true, valeur: { rouges: 1 } })
@@ -213,62 +212,17 @@ describe('lireDependancesNonTenues (bloc du Flash) et dérogation (RG-DEP-04)', 
   })
   it('sans dépendance non tenue : liste vide (état vide à l\'écran)', async () => {
     const m = await monde2(placements)
-    expect(await lireDependancesNonTenues(m.deps)()).toMatchObject({ ok: true, valeur: { dependances: [], rouges: 0, oranges: 0, classees: 0 } })
+    expect(await lireDependancesNonTenues(m.deps)()).toMatchObject({ ok: true, valeur: { dependances: [], rouges: 0, oranges: 0 } })
   })
-  it('proposerDerogationDependance crée une décision de dérogation en brouillon qui ne classe rien tant qu\'elle n\'est pas acceptée', async () => {
+  it('requalifier la dépendance en souhaitable (écart assumé) fait passer l\'alerte de rouge à orange, sans la masquer', async () => {
     const m = await monde2(placements)
     await declarer(m)
-    const r = await proposerDerogationDependance(m.deps)({ source: 'INI-001-L1', dependance: 'INI-041', motif: 'Écart assumé jusqu\'au T3' })
-    expect(r.ok && r.valeur).toMatchObject({ typeDecision: 'derogation', statut: 'brouillon', portefeuille: 'digital', liens: [{ type: 'deroge', cible: 'INI-001-L1', dependance: 'INI-041' }] })
-    expect(r.ok && r.valeur.corps).toContain('Écart assumé jusqu\'au T3')
-    expect(await proposerDerogationDependance(m.deps)({ source: 'INI-001-L1', dependance: 'INI-041', motif: 'Encore' })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'derogation_deja_proposee' } })
-    expect(await lireDependancesNonTenues(m.deps)()).toMatchObject({ ok: true, valeur: { rouges: 1, classees: 0 } })
-  })
-  it('refuse une dérogation sans motif, d\'une dépendance inconnue, ou d\'une source sans dépendance', async () => {
-    const m = await monde2(placements)
-    await declarer(m)
-    expect(await proposerDerogationDependance(m.deps)({ source: 'INI-001-L1', motif: ' ' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'motif' } })
-    expect(await proposerDerogationDependance(m.deps)({ source: 'INI-001-L1', dependance: 'INI-099', motif: 'x' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
-    expect(await proposerDerogationDependance(m.deps)({ source: 'INI-041', motif: 'x' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
-  })
-  it('acceptée par le décideur, la dérogation classe l\'alerte du lot cité : hors du bloc, comptée à part ; l\'autre lot reste', async () => {
-    const m = await monde2(placements)
-    await declarer(m)
-    const proposee = await proposerDerogationDependance(m.deps)({ source: 'INI-001-L1', motif: 'Assumé' })
-    if (!proposee.ok) throw new Error('dérogation attendue')
-    const decideur = monde(['decideur'])
-    // La décision est soumise puis acceptée dans le dépôt commun.
-    const id = proposee.valeur.id as DecisionId
-    const soumise = { ...proposee.valeur, statut: 'soumise' as const }
-    await m.depot.ecrire(soumise, 'a.durand')
-    await m.index.indexer(soumise)
-    const accepte = await deciderAdr({ ...m.deps, identite: decideur.identite })({ id, issue: 'accepte', motif: 'Assumé par le comité' })
-    // Une dérogation de dépendance s'accepte sans écriture supplémentaire : l'effet est lu.
-    expect(accepte).toMatchObject({ ok: true, valeur: { statut: 'acceptee' } })
-    const r = await lireDependancesNonTenues(m.deps)()
-    expect(r.ok && [r.valeur.rouges, r.valeur.oranges, r.valeur.classees]).toEqual([0, 1, 1])
-    expect(r.ok && r.valeur.dependances.map((d) => d.source)).toEqual(['INI-001-L2'])
-  })
-  it('une dérogation acceptée citant le lot classe son alerte (décision lue), les autres alertes restent', async () => {
-    const m = await monde2(placements, [derogation('DEC-010')] as never)
-    await declarer(m)
-    const r = await lireDependancesNonTenues(m.deps)()
-    expect(r.ok && [r.valeur.rouges, r.valeur.oranges, r.valeur.classees]).toEqual([0, 1, 1])
-    const fiche = await lireDependancesInitiative(m.deps)({ id: INI })
-    expect(fiche.ok && fiche.valeur.noeuds[1]?.dependDe[0]).toMatchObject({ classeePar: 'DEC-010', alerte: { code: 'prerequis_non_tenu' } })
-  })
-  it('une dérogation brouillon ou refusée ne classe rien', async () => {
-    const m = await monde2(placements, [derogation('DEC-010', { statut: 'brouillon' }), derogation('DEC-011', { statut: 'rejetee' })] as never)
-    await declarer(m)
-    expect(await lireDependancesNonTenues(m.deps)()).toMatchObject({ ok: true, valeur: { rouges: 1, oranges: 1, classees: 0 } })
-  })
-  it('alerte derogation_sans_effet quand la dépendance visée n\'existe plus', async () => {
-    const m = await monde2(placements, [derogation('DEC-010', { portefeuille: null, liens: [{ type: 'deroge', cible: 'INI-001-L1', dependance: 'INI-099' }] })] as never)
-    await declarer(m)
-    expect(await lireAlertesDecision(m.deps)({ id: 'DEC-010' as DecisionId })).toEqual({ ok: true, valeur: { alertes: ['derogation_sans_effet'] } })
-    const ok = await monde2(placements, [derogation('DEC-010', { portefeuille: null })] as never)
-    await declarer(ok)
-    expect(await lireAlertesDecision(ok.deps)({ id: 'DEC-010' as DecisionId })).toEqual({ ok: true, valeur: { alertes: [] } })
+    expect(await lireDependancesNonTenues(m.deps)()).toMatchObject({ ok: true, valeur: { rouges: 1, oranges: 1 } })
+    const r = await declarerDependance(m.deps)({ source: 'INI-001-L1', cible: 'INI-041', criticite: 'souhaitable', justification: 'Écart assumé par le comité' })
+    expect(r.ok).toBe(true)
+    const apres = await lireDependancesNonTenues(m.deps)()
+    expect(apres.ok && [apres.valeur.rouges, apres.valeur.oranges]).toEqual([0, 2])
+    expect(apres.ok && apres.valeur.dependances.map((d) => d.alerte?.niveau)).toEqual(['orange', 'orange'])
   })
 })
 
@@ -286,23 +240,12 @@ describe('alertes de dépendances dans l\'onglet Validation et dans les lots (F0
     const autre = await lireValidation(m.deps)({ id: 'INI-041' as IniId })
     expect(autre.ok && autre.valeur.alertes.some((a) => a.code === 'prerequis_non_tenu')).toBe(false)
   })
-  it('une alerte classée par dérogation reste rendue, avec la décision', async () => {
-    const m = await monde2(placements, [derogation('DEC-010')] as never)
-    await declarerDependance(m.deps)({ source: 'INI-001-L1', cible: 'INI-041' })
-    const r = await lireValidation(m.deps)({ id: INI })
-    expect(r.ok && r.valeur.alertes.find((a) => a.code === 'prerequis_non_tenu')).toEqual({ code: 'prerequis_non_tenu', niveau: 'rouge', cible: 'INI-041', classeePar: 'DEC-010' })
-  })
-  it('lireLotsInitiative porte les alertes de dépendances par lot et la pire alerte non classée dans la consolidation', async () => {
+  it('lireLotsInitiative porte les alertes de dépendances par lot et la pire alerte dans la consolidation', async () => {
     const m = await monde2(placements)
     await declarerDependance(m.deps)({ source: 'INI-001-L1', cible: 'INI-041' })
     const r = await lireLotsInitiative(m.deps)({ id: INI })
     expect(r.ok && r.valeur.lots.map((l) => l.alertesDependances.map((a) => a.code))).toEqual([['prerequis_non_tenu'], []])
     expect(r.ok && r.valeur.consolidation.alerte).toBe('rouge')
-    const classe = await monde2(placements, [derogation('DEC-010')] as never)
-    await declarerDependance(classe.deps)({ source: 'INI-001-L1', cible: 'INI-041' })
-    const c = await lireLotsInitiative(classe.deps)({ id: INI })
-    expect(c.ok && c.valeur.consolidation.alerte).toBeNull()
-    expect(c.ok && c.valeur.lots[0]?.alertesDependances[0]?.classeePar).toBe('DEC-010')
   })
   it('sans dépendance, rien ne change : aucune alerte ajoutée', async () => {
     const m = await monde2(placements)

@@ -19,7 +19,7 @@ export const LIENS_GERABLES = {
     { lien: 'inscrit_a', cibles: ['instance'] },
     { lien: 'agit_sur', cibles: ['regle'] },
     { lien: 'modifie', cibles: ['application'] },
-    // Les non-conformités qu'il accepte par dérogation (avec la date de revue) : on les prépare tant que l'ADR n'est pas décidé.
+    // Les non-conformités dont il accepte l'écart (avec la date de revue) : on les prépare tant que l'ADR n'est pas décidé.
     { lien: 'accepte', cibles: ['nc'] },
   ],
   gap: [

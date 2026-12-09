@@ -24,8 +24,8 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, lireEquipes, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
-  accepterNcParDerogation, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
+  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, lirePortefeuilles, lireEquipes, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  accepterNcParAdr, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
@@ -154,8 +154,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     return fusionnerObjetImporte(d.deps)({ lot: d.lot, cle: 'regles:3', avec: 'REG-SAAS-02' })
   },
   ouvrirNc: async (i, j) => ouvrirNc(await base(i, j))({ titre: 'x', regle: 'REG-SAAS-02' as never, concerne: INI, gravite: 'mineure', source: 'audit' }),
-  accepterNcParDerogation: async (i, j) =>
-    accepterNcParDerogation(await avec(i, j, objets.nc(), objets.adr({ statut: 'acceptee', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),
+  accepterNcParAdr: async (i, j) =>
+    accepterNcParAdr(await avec(i, j, objets.nc(), objets.adr({ statut: 'acceptee', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }] })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),
   rattacherNcAGap: async (i, j) => rattacherNcAGap(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never, gap: 'G-03' as never }),
   leverNc: async (i, j) => leverNc(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never }),
   creerRegle: async (i, j) => creerRegle(await base(i, j))({ famille: 'saas', titre: 'x', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'x' }),
@@ -348,7 +348,6 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     proposerQualificationAdherence(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }), objets.initiative({ id: 'INI-002' })))({ a: INI, b: 'INI-002' }),
   declarerDependance: async (i, j) => declarerDependance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }), objets.initiative({ id: 'INI-002' })))({ source: INI, cible: 'INI-002' }),
   retirerDependance: async (i, j) => retirerDependance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', liens: [{ type: 'depend_de', cible: 'INI-002' }] }), objets.initiative({ id: 'INI-002' })))({ source: INI, cible: 'INI-002' }),
-  proposerDerogationDependance: async (i, j) => proposerDerogationDependance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', liens: [{ type: 'depend_de', cible: 'INI-002' }] }), objets.initiative({ id: 'INI-002' })))({ source: INI, motif: 'Écart assumé' }),
   lireValidation: async (i, j) => lireValidation(await base(i, j))({ id: INI }),
   lireGestesDecision: async (i, j) => application.lireGestesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as ObjetId }),
   planifierPorte: async (i, j) => planifierPorte(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, porte: 'b', prevue: '2027-06-10' }),

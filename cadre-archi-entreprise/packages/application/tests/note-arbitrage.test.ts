@@ -21,7 +21,7 @@ describe('genererNoteArbitrage (L4-E03-F03)', () => {
       a: { id: 'INI-001', titre: 'Portail' }, b: { id: 'INI-002' }, score: 4, seuil: 4, etat: 'proposee', qualification: null, decision: null,
       signaux: [{ code: 'meme_application', poids: 4, elements: ['APP-001'] }], photographie: { version: 1 },
     })
-    expect(m.rendu.notes[0]?.options.map((o) => o.code)).toContain('deroger')
+    expect(m.rendu.notes[0]?.options.map((o) => o.code)).toContain('assumer')
     const ini = await m.depot.lire('INI-001' as never)
     expect(ini.ok && ini.valeur.type === 'initiative' && ini.valeur.piecesJointes.map((p) => p.nom)).toEqual(['note-arbitrage-INI-001-INI-002-v1.pptx'])
   })

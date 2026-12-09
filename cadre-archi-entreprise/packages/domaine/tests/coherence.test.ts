@@ -150,3 +150,13 @@ describe('complétude : indicative, jamais bloquante', () => {
     expect(erreursCoherence(enInstruction, VIDE)).toEqual([])
   })
 })
+
+describe('accepte_hors_adr : seul un ADR accepte un écart', () => {
+  const decision = (typeDecision: string) => Decision.parse({ ...ADR, typeDecision, liens: [{ type: 'accepte', cible: 'NC-014', dateRevue: '2027-06-01' }] })
+  it('refuse le lien accepte sur un arbitrage', () => {
+    expect(erreursCoherence(decision('arbitrage'), VIDE)).toEqual([{ code: 'accepte_hors_adr', decision: 'ADR-034' }])
+  })
+  it('l\'admet sur un ADR', () => {
+    expect(erreursCoherence(decision('adr'), VIDE)).toEqual([])
+  })
+})

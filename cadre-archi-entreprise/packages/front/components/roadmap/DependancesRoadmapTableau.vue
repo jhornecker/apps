@@ -19,7 +19,6 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'etat', libelle: t('roadmap.metro.etat'), tri: false, filtre: false },
 ])
 const etat = (l: LienMetroApi): { libelle: string; couleur: CouleurStatut } => {
-  if (l.classee) return { libelle: t('roadmap.metro.etat_classee'), couleur: 'derogation' }
   if (l.etat === 'non_tenue') return { libelle: t('roadmap.metro.etat_non_tenue'), couleur: 'ecart' }
   return l.etat === 'tenue' ? { libelle: t('roadmap.metro.etat_tenue'), couleur: 'conforme' } : { libelle: t('roadmap.metro.etat_autre'), couleur: 'attente' }
 }

@@ -29,7 +29,7 @@ export const PARTICULARITES: Readonly<Record<string, ParticulariteBranche>> = {
 /** Branche virtuelle de l'initiative : ses dépendances viennent de leur propre lecture, et se gèrent dans l'onglet Lots. */
 export const CLE_DEPENDANCES = 'dependances'
 
-const NIVEAU_DE_COULEUR: Readonly<Record<CouleurStatut, NiveauEtat>> = { conforme: 'ok', attente: 'warn', derogation: 'warn', ecart: 'risk', brouillon: 'neutre', accent: 'neutre' }
+const NIVEAU_DE_COULEUR: Readonly<Record<CouleurStatut, NiveauEtat>> = { conforme: 'ok', attente: 'warn', nuance: 'warn', ecart: 'risk', brouillon: 'neutre', accent: 'neutre' }
 const GRAVITE: Readonly<Record<NiveauEtat, number>> = { neutre: 0, ok: 1, warn: 2, risk: 3 }
 
 /** Niveau d'une ligne de lien : celui du statut de l'objet lié (vert, orange, rouge) ; sans statut connu, sans objet. */

@@ -35,7 +35,7 @@ describe('pastilles de bandeau modifiables', () => {
   it('les lignes de liens portent les statuts atteignables de leur cible', () => {
     const f = construireFiche({
       objet: { id: 'ADR-001', type: 'decision', titre: 'x', statut: 'soumise' },
-      sortants: [{ lien: { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }, cible: { id: 'REG-SAAS-02', type: 'regle', titre: 'R', statut: 'brouillon', statutsAtteignables: ['active', 'retiree'] } }],
+      sortants: [{ lien: { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }, cible: { id: 'REG-SAAS-02', type: 'regle', titre: 'R', statut: 'brouillon', statutsAtteignables: ['active', 'retiree'] } }],
       entrants: [],
     })
     expect(f.sections.find((s) => s.cle === 'sortant_agit_sur')?.lignes[0]?.atteignables).toEqual(['active', 'retiree'])

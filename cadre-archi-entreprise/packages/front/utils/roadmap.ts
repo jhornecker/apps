@@ -32,7 +32,7 @@ export type NoeudMetroApi = {
 /** `attend` dépend de `fournit` (flèche de `fournit` vers `attend`) ; `fournit` nul : cible sans point (orpheline, décision, non datée). */
 export type LienMetroApi = {
   id: string; attend: string; attendTitre: string; fournit: string | null; cible: string; cibleTitre: string | null
-  nature: string; criticite: string; etat: string; niveau: NiveauApi | null; classee: boolean; ecartTrimestres: number | null; dateTenable: string | null
+  nature: string; criticite: string; etat: string; niveau: NiveauApi | null; ecartTrimestres: number | null; dateTenable: string | null
 }
 export type MetroRoadmapApi = {
   bandes: readonly { portefeuille: string | null; noeuds: readonly NoeudMetroApi[] }[]

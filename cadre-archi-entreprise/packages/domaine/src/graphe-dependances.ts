@@ -28,15 +28,11 @@ export type InitiativeDependance = {
 /** Décision vue en tant que cible de dépendance. */
 export type DecisionDependance = { readonly id: DecisionId; readonly statut: string; readonly titre: string }
 
-/** Dérogation acceptée (ou non : seule `acceptee` classe) : source citée (lot ou initiative) et dépendance visée (nulle : toutes). */
-export type DerogationDependance = { readonly decision: DecisionId; readonly statut: string; readonly source: string; readonly dependance: string | null }
-
 export type ContexteDependances = {
   readonly aujourdhui: DateIso
   /** Placements de la **composition affichée**, par ID de lot (ID d'initiative pour le lot implicite). */
   readonly placements: Readonly<Record<string, Placement>>
   readonly decisions: readonly DecisionDependance[]
-  readonly derogations: readonly DerogationDependance[]
 }
 
 export const ALERTES_DEPENDANCE = ['prerequis_non_tenu', 'prerequis_en_retard', 'dependance_orpheline', 'decision_non_tranchee', 'cycle'] as const
@@ -242,8 +238,6 @@ export type DependanceCalculee = {
   readonly aConfirmer: boolean
   readonly etat: EtatDependance
   readonly alerte: { readonly code: AlerteDependance; readonly niveau: NiveauAlerte } | null
-  /** Décision de dérogation acceptée qui classe l'alerte (RG-DEP-04). */
-  readonly classeePar: DecisionId | null
   /** Chemin du cycle (`A → B → … → A`), exclu des calculs de dates. */
   readonly cycle: readonly string[] | null
   readonly entrePortefeuilles: boolean
@@ -293,7 +287,7 @@ const dateTenableDepuis = (reference: number | null, debutSource: number): Trime
  * - en retard : la cible n'est pas livrée alors que sa fin (son début pour `debut_debut`) est passée ; son terme effectif est alors le
  *   trimestre courant, et l'alerte remplace « non tenu » ;
  * - source livrée ou abandonnée : aucune alerte de prérequis ; source sans période : seul le statut `en_cours` est contrôlé.
- * Niveau : `bloquante` rouge, `souhaitable` orange. Une dérogation acceptée **classe** l'alerte sans la supprimer.
+ * Niveau : `bloquante` rouge, `souhaitable` orange. Un écart assumé se traite par l'arbitrage puis par la requalification de la dépendance en `souhaitable`.
  */
 export const calculerDependances = (initiatives: readonly InitiativeDependance[], contexte: ContexteDependances): ResultatDependances => {
   const noeuds = noeudsDependances(initiatives)
@@ -353,7 +347,6 @@ export const calculerDependances = (initiatives: readonly InitiativeDependance[]
     else etat = periodeSource === null || periodeCible === null ? 'non_evaluee' : 'tenue'
 
     const code = ALERTE_PAR_ETAT[etat]
-    const classee = contexte.derogations.find((x) => x.statut === 'acceptee' && x.source === d.source && (x.dependance === null || x.dependance === d.lien.cible))
     const calculable = cheminDeCycle === null && cibleNoeud !== undefined && periodeSource !== null && periodeCible !== null
     const reference = cibleNoeud?.statut === 'livre' ? null : requis
     return {
@@ -372,7 +365,6 @@ export const calculerDependances = (initiatives: readonly InitiativeDependance[]
       aConfirmer: d.lien.aConfirmer,
       etat,
       alerte: code === undefined ? null : { code, niveau: niveauDependance(criticite) },
-      classeePar: code === undefined || classee === undefined ? null : classee.decision,
       cycle: cheminDeCycle,
       entrePortefeuilles,
       ecartTrimestres: !calculable || debutSource === null ? null : ecartDepuis(reference, debutSource),
@@ -387,11 +379,11 @@ export const calculerDependances = (initiatives: readonly InitiativeDependance[]
 
 // --- Lectures du résultat ---
 
-/** Pire niveau d'alerte non classée d'un ensemble de dépendances (`null` : aucune). */
+/** Pire niveau d'alerte d'un ensemble de dépendances (`null` : aucune). */
 export const pireNiveauDependances = (dependances: readonly DependanceCalculee[]): NiveauAlerte | null => {
   let pire: NiveauAlerte | null = null
   for (const d of dependances) {
-    if (d.alerte === null || d.classeePar !== null) continue
+    if (d.alerte === null) continue
     if (d.alerte.niveau === 'rouge') return 'rouge'
     pire = 'orange'
   }

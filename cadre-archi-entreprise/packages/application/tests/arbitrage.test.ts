@@ -28,7 +28,7 @@ describe('proposerArbitrage (L4-E07-F02)', () => {
       liens: [{ type: 'decide_pour', cible: A, bloquant: false }, { type: 'decide_pour', cible: B, bloquant: false }],
       arbitrage: { nature: 'dependance_non_tenue', ecartJours: 30 },
     })
-    expect(d?.arbitrage?.options).toEqual(expect.arrayContaining([{ code: 'decaler', initiative: A, jours: 30 }, { code: 'avancer', initiative: B, jours: 30 }, { code: 'decouper', initiative: A, jours: null }, { code: 'deroger', initiative: null, jours: null }]))
+    expect(d?.arbitrage?.options).toEqual(expect.arrayContaining([{ code: 'decaler', initiative: A, jours: 30 }, { code: 'avancer', initiative: B, jours: 30 }, { code: 'decouper', initiative: A, jours: null }, { code: 'assumer', initiative: null, jours: null }]))
     expect(d?.corps).toBe('## Contexte\nC\n\n## Analyse des options\nA\n\n## Proposition\nP\n')
     expect(d?.trace).toEqual([])
     expect(traces.traces[0]).toMatchObject({ usage: 'rediger_arbitrage', statut: 'ok' })

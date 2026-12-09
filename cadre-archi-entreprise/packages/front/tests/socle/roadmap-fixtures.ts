@@ -247,7 +247,6 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
         "criticite": "bloquante",
         "etat": "non_tenue",
         "niveau": "rouge",
-        "classee": false,
         "ecartTrimestres": 1,
         "dateTenable": "2027-T3"
       }
@@ -1023,7 +1022,6 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
         "criticite": "bloquante",
         "etat": "non_tenue",
         "niveau": "rouge",
-        "classee": false,
         "ecartTrimestres": 1,
         "dateTenable": "2027-T3"
       }
@@ -1792,7 +1790,6 @@ export const roadmapSansBudget: LectureRoadmapApi = {
         "criticite": "bloquante",
         "etat": "non_tenue",
         "niveau": "rouge",
-        "classee": false,
         "ecartTrimestres": 1,
         "dateTenable": "2027-T3"
       }
@@ -2498,7 +2495,6 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
         "criticite": "bloquante",
         "etat": "non_tenue",
         "niveau": "rouge",
-        "classee": false,
         "ecartTrimestres": 1,
         "dateTenable": "2027-T3"
       }

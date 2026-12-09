@@ -33,6 +33,8 @@ export type ErreurMetier =
   | { readonly code: 'lien_en_double'; readonly lien: string; readonly cible: string }
   | { readonly code: 'adr_bloquant_non_tranche'; readonly initiative: IniId; readonly adrs: readonly DecisionId[] }
   | { readonly code: 'nc_acceptee_sans_adr'; readonly nc: NcId }
+  /** Seul un ADR (décision de type `adr`) porte le lien `accepte` vers une NC. */
+  | { readonly code: 'accepte_hors_adr'; readonly decision: DecisionId }
   | { readonly code: 'nc_remediation_sans_gap'; readonly nc: NcId }
   | { readonly code: 'initiative_transitoire_sans_echeance'; readonly initiative: IniId }
   | { readonly code: 'objet_deja_existant'; readonly id: string }

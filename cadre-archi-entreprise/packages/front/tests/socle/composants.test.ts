@@ -22,7 +22,7 @@ describe('Pill', () => {
   })
   it('même couleur quel que soit le thème : aucune classe de thème, pas de couleur en ligne', () => {
     const w = mount(Pill, { props: { type: 'nc', code: 'acceptee' }, global })
-    expect(w.classes()).toContain('pill--derogation')
+    expect(w.classes()).toContain('pill--nuance')
     expect(w.attributes('style')).toBeUndefined()
   })
   it('pastille libre : libellé et couleur imposés ; code inconnu : le code, en gris', () => {

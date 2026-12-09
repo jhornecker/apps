@@ -59,7 +59,7 @@ export const planifierRevue =
     })
   }
 
-export type RaisonSujet = 'requis_avant' | 'propose_ancien' | 'derogation_echue' | 'nc_majeure' | 'reporte_precedent'
+export type RaisonSujet = 'requis_avant' | 'propose_ancien' | 'ecart_a_revoir' | 'nc_majeure' | 'reporte_precedent'
 
 /** Un sujet proposé pour l'ordre du jour. */
 export type SujetPropose = {
@@ -90,7 +90,7 @@ const joursEntre = (a: DateIso, b: DateIso): number => Math.max(0, Math.round((D
  * - ADR requis avant cette revue, avant une revue passée (donc dépassée sans décision), avant une date échue, ou avant
  *   la fin de l'instruction d'une initiative encore en instruction ou en arbitrage — même s'ils ne sont pas prêts ;
  * - ADR proposés, signalés (reportés au moins deux fois) d'abord, puis du plus ancien au plus récent ;
- * - dérogations échues dont la NC n'est pas levée ;
+ * - écarts acceptés à revoir dont la NC n'est pas levée ;
  * - initiatives actives portant une NC majeure ouverte.
  * L'architecte choisit ; un ADR déjà inscrit à une autre revue planifiée n'est pas écarté.
  */
@@ -140,7 +140,7 @@ export const proposerOrdreDuJour =
       if (enCours && (derniere?.issue === 'reporte' || derniere?.issue === 'complement_demande')) noter(base, 'reporte_precedent')
       if (adr.statut === 'soumise') noter({ ...base, attenteJours: joursEntre(await dateProposition(deps.depot, adr), jour) }, 'propose_ancien')
       const echue = adr.statut === 'acceptee' && adr.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, dateRevue) <= 0 && statutNc.get(l.cible) !== 'levee')
-      if (echue) noter(base, 'derogation_echue')
+      if (echue) noter(base, 'ecart_a_revoir')
     }
     for (const nc of await deps.depot.lister('nc')) {
       if (nc.type !== 'nc' || nc.gravite !== 'majeure' || nc.statut !== 'ouverte') continue
