@@ -2,12 +2,12 @@ import { IniId, Priorite } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
- * Futur contrat de `GET /adherences/ordre` (vue « ordre de construction » de l'écran Adhérences). Le calcul serveur n'existe pas encore : seul ce schéma
- * de sortie est posé, et la maquette sert un exemple statique conforme. Lecture attendue :
+ * Contrat de `GET /adherences/ordre` (vue « ordre de construction » de l'écran Adhérences), calculé par `lireOrdreConstruction` (règles détaillées :
+ * `calculerOrdreConstruction` du domaine). Lecture :
  * - les dépendances donnent l'ordre (A avant B si B dépend de A), en niveaux successifs (`niveaux`, rang 1 d'abord) ;
- * - les adhérences ne donnent pas d'ordre : des initiatives adhérentes sont au même niveau, dans un groupe `ensemble` (motif `adherence`) ;
+ * - les dépendances bloquantes seules donnent l'ordre ; les adhérences n'en donnent pas : des initiatives adhérentes tombées au même niveau forment un groupe `ensemble` (motif `adherence`) ;
  * - un cycle de dépendances est un groupe `bloques` (motif `cycle_dependances`) : il reste à trancher, rien n'est ordonné dedans ;
- * - dans un niveau, éléments et membres sont triés par priorité puis démarrage (le serveur rend l'ordre, le front ne trie pas).
+ * - dans un niveau, éléments et membres sont triés par priorité, puis démarrage, puis ID (décision du porteur, 9 décembre 2026 ; le front ne trie pas).
  */
 export const InitiativeOrdonnee = z.strictObject({
   id: IniId,

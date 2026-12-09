@@ -159,6 +159,7 @@ export const PERMISSIONS = {
   lireAdherences: TOUS,
   lireParametrageAdherences: TOUS,
   lireMatriceAdherences: TOUS,
+  lireOrdreConstruction: TOUS,
   qualifierAdherence: ARCHITECTE_PORTEUR,
   // Abandon d'une initiative en doublon et réactivation (UX-E01-F06) : l'architecte seulement
   abandonnerInitiative: ARCHITECTE,

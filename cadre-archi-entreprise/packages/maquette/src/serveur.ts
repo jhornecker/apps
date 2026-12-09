@@ -1,7 +1,6 @@
 import { ROLES, type Role } from '@cadre/domaine'
 import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, UTILISATEURS_MAQUETTE } from './donnees.ts'
-import { ORDRE_CONSTRUCTION_STATIQUE } from './ordre-construction-statique.ts'
 import { installerTampon } from './tampon.ts'
 
 installerTampon()
@@ -38,8 +37,6 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
   const manuelles: Record<string, () => unknown> = {
     'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: NOMS_PAR_ROLE[role] } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
-    // Vue « ordre de construction » : route prévue, pas encore servie par le vrai serveur ; exemple statique (voir le fichier), exclu de la concordance.
-    'GET /api/adherences/ordre': () => ORDRE_CONSTRUCTION_STATIQUE,
     'GET /api/moi': () => ({ roles: [role] }),
     'GET /api/chat/etat': () => ({ actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }),
   }
