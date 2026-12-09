@@ -309,7 +309,8 @@ const cree = async (resultat: unknown): Promise<void> => {
 .bascule { display: inline-flex; margin-left: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
 .bascule button { font: inherit; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .bascule button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
-.barre { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; }
+.barre { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; }
+.barre > :first-child { flex: 1 1 16rem; min-width: 0; }
 .legende { display: block; margin-bottom: 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 select, input[type='search'] { width: 100%; font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .alerte { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); }

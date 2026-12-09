@@ -158,7 +158,7 @@ const choisir = async (valeur: string): Promise<void> => {
 
 <style scoped>
 .menu-statut { position: relative; display: inline-flex; align-items: center; gap: 0.5rem; }
-.declencheur { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; border-radius: 999px; }
+.declencheur { display: inline-flex; align-items: center; min-height: 1.5rem; gap: 0.25rem; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; border-radius: 999px; }
 .declencheur::after { content: ''; width: 0.4rem; height: 0.4rem; margin-left: 0.1rem; border-right: 2px solid var(--texte-secondaire); border-bottom: 2px solid var(--texte-secondaire); transform: translateY(-2px) rotate(45deg); }
 .declencheur:hover { outline: 2px solid var(--bordure); outline-offset: 2px; }
 .declencheur:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }

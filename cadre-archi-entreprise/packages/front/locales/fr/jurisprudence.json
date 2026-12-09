@@ -1,6 +1,7 @@
 {
   "titre": "Jurisprudence",
   "aide_regle": "Décisions rendues sur cette règle : les ADR qui l'appliquent ou y dérogent.",
+  "aide_decision": "Autres décisions rendues sur les règles où cette décision agit.",
   "aide_adr": "Autres décisions rendues sur les règles où cette décision agit.",
   "aide_initiative": "Décisions rendues sur les règles où l'initiative est en écart, et décisions comparables.",
   "erreur_chargement": "La jurisprudence n'a pas pu être chargée.",
