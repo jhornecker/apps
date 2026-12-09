@@ -21,6 +21,11 @@ const libelleDe = (valeur: string): string => {
   const cle = `code.${props.code ?? props.cle}.${valeur}`
   return te(cle) ? t(cle) : valeur
 }
+/** Nom accessible : le champ puis la valeur (« Modifier la valeur — Priorité : P2 »), pour distinguer les pastilles du bandeau. */
+const etiquette = computed(() => {
+  const cle = `fiche.champ.${props.cle}`
+  return te(cle) ? `${t('socle.pastille.changer')} — ${t(cle)} : ${props.libelle}` : `${t('socle.pastille.changer')} : ${props.libelle}`
+})
 const options = computed(() => (modifiable.value?.options ?? []).map((o) => ({ valeur: o, libelle: libelleDe(o), couleur: 'brouillon' as const })))
 
 const ecrire = async (valeur: string): Promise<boolean> => {
@@ -37,7 +42,7 @@ const ecrire = async (valeur: string): Promise<boolean> => {
     :libelle="libelle"
     couleur="brouillon"
     :options="options"
-    :etiquette="`${t('socle.pastille.changer')} : ${libelle}`"
+    :etiquette="etiquette"
     :menu="t('socle.pastille.menu')"
     :ecrire="ecrire"
     @change="emit('change')"

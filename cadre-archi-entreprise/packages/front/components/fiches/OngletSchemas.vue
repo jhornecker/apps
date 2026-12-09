@@ -130,6 +130,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
           <div class="boutons">
             <button
               type="button"
+              class="bouton principal"
               :disabled="etats[n].occupe"
               @click="generer(n)"
             >
@@ -138,7 +139,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
             <button
               v-if="etats[n].vue"
               type="button"
-              class="secondaire"
+              class="bouton"
               :disabled="etats[n].occupe"
               @click="redessiner(n)"
             >
@@ -147,7 +148,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
             <button
               v-if="etats[n].vue"
               type="button"
-              class="secondaire"
+              class="bouton"
               :aria-expanded="etats[n].edition"
               @click="etats[n].edition = !etats[n].edition"
             >
@@ -173,6 +174,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
             </label>
             <button
               type="button"
+              class="bouton"
               :disabled="etats[n].occupe"
               @click="enregistrerSource(n)"
             >

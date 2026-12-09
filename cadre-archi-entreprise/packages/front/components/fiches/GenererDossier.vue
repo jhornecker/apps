@@ -42,6 +42,7 @@ const generer = async (format: Format): Promise<void> => {
         v-for="f in FORMATS"
         :key="f"
         type="button"
+        class="bouton"
         :disabled="occupe !== ''"
         @click="generer(f)"
       >
