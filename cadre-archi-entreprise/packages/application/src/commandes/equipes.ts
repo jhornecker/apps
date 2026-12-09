@@ -1,6 +1,6 @@
 import {
   CodeParametre, codeDepuisLibelle, Equipe, err, IniId, normaliserEquipe, ok, PersonnesEquipe, reconnaitreEquipe, resoudreEquipe,
-  type Initiative, type Result,
+  type Initiative, type Objet, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { EcrivainEquipes, LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
@@ -171,10 +171,15 @@ export const rattacherEquipe =
         aEcrire.push({ ...i, lots: i.lots.map((l) => (designe(l.equipe) ? { ...l, equipe: lu.data.equipe } : l)) })
       }
       if (lots === 0) return err(validation('texte', 'texte_inconnu'))
+      // Tout se prépare d'abord : une préparation en échec n'écrit rien.
+      const prepares: Objet[] = []
       for (const candidat of aEcrire) {
         const prepare = await preparer(deps, candidat, acces.valeur.id)
         if (!prepare.ok) return prepare
-        const ecrit = await ecrireObjet(deps, prepare.valeur, acces.valeur.id)
+        prepares.push(prepare.valeur)
+      }
+      for (const objet of prepares) {
+        const ecrit = await ecrireObjet(deps, objet, acces.valeur.id)
         if (!ecrit.ok) return ecrit
         initiatives += 1
       }

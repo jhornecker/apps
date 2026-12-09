@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed } from 'vue'
 import EquipeInitiative from '~/components/fiches/EquipeInitiative.vue'
 import FenetreEquipe from '~/components/parametrage/FenetreEquipe.vue'
 import OngletEquipes from '~/components/parametrage/OngletEquipes.vue'
@@ -186,6 +187,7 @@ describe('charge par équipe (Roadmap › Capacitaire)', () => {
     expect(t).toContain('Équipe non reconnue : Facturation')
   })
   it('une notice discrète (bouton « i » et infobulle) explique la case, le taux et les couleurs ; plus de phrase longue sous le titre', async () => {
+    vi.stubGlobal('useExtensions', () => ({ actives: computed(() => ['capacite']), charger: async () => undefined, active: () => true }))
     const w = mount(RoadmapCapacitaire, { props: { capacitaire: { etp: null, ...capacitaire }, trimestres, libellePortefeuille: (c: string) => c, libelleTrimestre: (q: string) => q }, global: { plugins: [i18n] } })
     const bouton = w.get('[data-testid="notice-charge"]')
     expect(bouton.element.tagName).toBe('BUTTON')
@@ -195,9 +197,18 @@ describe('charge par équipe (Roadmap › Capacitaire)', () => {
     expect(bulle).toContain('charge du trimestre en ETP / capacité de l\'équipe')
     expect(bulle).toContain('Orange : équipe sous-occupée (moins de 50 %)')
     expect(bulle).toContain('Rouge : surcharge (plus de 100 %)')
+    expect(bulle).toContain('Charge estimée : 50 jours par personne et par trimestre ; un lot sans estimation compte pour 1 personne.')
     await bouton.trigger('keydown.esc')
     expect(w.find('[role="tooltip"]').exists()).toBe(false)
     expect(w.find('.aide').exists()).toBe(false)
+  })
+  it('sans l\'extension Capacité, la notice dit seulement que chaque lot en cours compte pour 1 personne', async () => {
+    vi.stubGlobal('useExtensions', () => ({ actives: computed(() => []), charger: async () => undefined, active: () => false }))
+    const w = mount(RoadmapCapacitaire, { props: { capacitaire: { etp: null, ...capacitaire }, trimestres, libellePortefeuille: (c: string) => c, libelleTrimestre: (q: string) => q }, global: { plugins: [i18n] } })
+    await w.get('[data-testid="notice-charge"]').trigger('focusin')
+    const bulle = w.get('[role="tooltip"]').text()
+    expect(bulle).toContain('Charge estimée : chaque lot en cours compte pour 1 personne.')
+    expect(bulle).not.toContain('50 jours')
   })
   it('sans équipe déclarée ni charge : message d\'état vide', () => {
     const w = monter({ groupes: [{ portefeuille: 'data', libelle: 'Data', capacite: 0, trimestres: huit(cel(0, 0, null, null)), equipes: [] }], sansEquipe: null, nonReconnues: [] })

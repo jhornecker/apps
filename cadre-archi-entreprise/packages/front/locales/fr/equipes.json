@@ -1,5 +1,4 @@
 {
-  "titre": "Équipes",
   "aide": "Le registre des équipes : une équipe appartient à un portefeuille ou reste transverse. La capacité d'un portefeuille est la somme des personnes de ses équipes actives, en ETP ; elle n'est jamais saisie.",
   "vide_groupe": "Aucune équipe dans ce portefeuille.",
   "transverses": "Équipes transverses",
@@ -49,7 +48,6 @@
     "choix": "Équipe",
     "choisir": "Choisir une équipe",
     "confirmer": "Rattacher",
-    "fait": "« {texte} » rattaché : {lots} lot mis à jour. | « {texte} » rattaché : {lots} lots mis à jour.",
-    "aucune": "Aucun texte à rattacher."
+    "fait": "« {texte} » rattaché : {lots} lot mis à jour. | « {texte} » rattaché : {lots} lots mis à jour."
   }
 }

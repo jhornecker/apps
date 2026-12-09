@@ -183,9 +183,10 @@ export type NiveauCharge = (typeof NIVEAUX_CHARGE)[number]
 export const niveauDeCharge = (charge: number, capacite: number): NiveauCharge | null => {
   if (charge <= 0) return null
   if (capacite <= 0) return 'rouge'
-  const taux = charge / capacite
-  if (taux > SEUIL_SURCHARGE) return 'rouge'
-  return taux < SEUIL_SOUS_OCCUPATION ? 'orange' : 'normal'
+  // Calculé sur le pourcentage entier affiché : couleur et chiffre ne se contredisent jamais (49,6 % s'affiche 50 % : neutre).
+  const pour100 = Math.round((charge / capacite) * 100)
+  if (pour100 > SEUIL_SURCHARGE * 100) return 'rouge'
+  return pour100 < SEUIL_SOUS_OCCUPATION * 100 ? 'orange' : 'normal'
 }
 
 /** Taux de charge en pour cent entier ; `null` si la capacité est nulle. */

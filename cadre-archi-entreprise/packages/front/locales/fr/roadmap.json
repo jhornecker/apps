@@ -91,27 +91,25 @@
     "notice_bouton": "Comment lire ce tableau",
     "notice": {
       "case": "Chaque case : charge du trimestre en ETP / capacité de l'équipe (nombre de personnes). Le pourcentage est le taux d'occupation.",
+      "charge": "Charge estimée : 50 jours par personne et par trimestre ; un lot sans estimation compte pour 1 personne.",
+      "charge_sans_capacite": "Charge estimée : chaque lot en cours compte pour 1 personne.",
       "portefeuille": "La ligne d'un portefeuille additionne ses équipes.",
       "orange": "Orange : équipe sous-occupée (moins de 50 %).",
       "rouge": "Rouge : surcharge (plus de 100 %)."
     },
     "portefeuille_capacite": "{libelle} : capacité {capacite} ETP",
     "transverses": "Équipes transverses",
-    "sans_portefeuille": "Sans portefeuille",
     "cellule": "{charge} / {capacite}",
     "cellule_sans_capacite": "{charge}",
     "sans_equipe": "Sans équipe",
     "non_reconnue": "Équipe non reconnue : {texte}",
-    "non_reconnues_aide": "Anciens textes libres : un architecte les rattache dans Paramétrage, onglet Équipes.",
     "vide": "Aucune équipe déclarée. Un architecte les déclare dans Paramétrage, onglet Équipes.",
     "zero": "·",
     "niveau": {
-      "normal": "charge normale",
       "orange": "sous-occupation",
       "rouge": "surcharge"
     },
     "equipes_desactivee": "{libelle} (désactivée)",
-    "tableau_aide": "Tableau équivalent : charge sur capacité, en ETP, par trimestre.",
     "taux": "{pct} %"
   },
   "erreur": {

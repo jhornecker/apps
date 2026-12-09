@@ -72,4 +72,16 @@ describe('seuils', () => {
     expect(tauxDeCharge(3, 4)).toBe(75)
     expect(tauxDeCharge(3, 0)).toBeNull()
   })
+
+  it('le niveau se calcule sur le pourcentage entier affiché : couleur et chiffre ne se contredisent jamais', () => {
+    expect(niveauDeCharge(2.49, 5)).toBe('normal') // 49,8 % s'affiche 50 %
+    expect(tauxDeCharge(2.49, 5)).toBe(50)
+    expect(niveauDeCharge(5.02, 5)).toBe('normal') // 100,4 % s'affiche 100 %
+    expect(tauxDeCharge(5.02, 5)).toBe(100)
+    expect(niveauDeCharge(2.4, 5)).toBe('orange') // 48 %
+    expect(tauxDeCharge(2.4, 5)).toBe(48)
+    expect(niveauDeCharge(5.1, 5)).toBe('rouge') // 102 %
+    expect(tauxDeCharge(5.1, 5)).toBe(102)
+    expect(niveauDeCharge(0.5, 0)).toBe('rouge')
+  })
 })

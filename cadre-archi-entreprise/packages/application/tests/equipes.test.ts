@@ -56,6 +56,20 @@ describe('affecterEquipeInitiative', () => {
     await l.poser(objets.initiative())
     expect(await affecterEquipeInitiative(avecEquipes(l, EQ))({ initiative: INI, equipe: 'portail' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
   })
+
+  it('un porteur ne touche pas l\'initiative d\'un autre (rôle sur l\'objet) ; une initiative close est refusée même à l\'architecte', async () => {
+    const autre = monde(['porteur'], 'p.martin')
+    await autre.poser(objets.initiative({ porteur: 'a.durand', creePar: 'a.durand' }))
+    expect(await affecterEquipeInitiative(avecEquipes(autre, EQ))({ initiative: INI, equipe: 'portail' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    const sienne = monde(['porteur'], 'p.martin')
+    await sienne.poser(objets.initiative({ porteur: 'p.martin' }))
+    expect((await affecterEquipeInitiative(avecEquipes(sienne, EQ))({ initiative: INI, equipe: 'portail' })).ok).toBe(true)
+    const close = monde()
+    await close.poser(objets.initiative({ statut: 'abandonnee' }))
+    expect(await affecterEquipeInitiative(avecEquipes(close, EQ))({ initiative: INI, equipe: 'portail' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    const o = await close.depot.lire(INI)
+    expect(o.ok && o.valeur.type === 'initiative' && o.valeur.equipe).toBeNull()
+  })
 })
 
 describe('rattacherEquipe', () => {
@@ -72,6 +86,20 @@ describe('rattacherEquipe', () => {
   })
 })
 
+describe('rattacherEquipe : tout ou rien', () => {
+  it('une préparation en échec (3e initiative) n\'écrit aucune initiative', async () => {
+    const m = monde()
+    const avec = (id: string, extra: object = {}) => ({ ...objets.initiative({ id, lots: [{ ...lot(1, { equipe: 'Facturation' }), id: `${id}-L1` }], compteurLots: 1 }), ...extra })
+    await m.poser(avec('INI-001'), avec('INI-002'), avec('INI-003', { titre: '' }) as never)
+    const r = await rattacherEquipe(avecEquipes(m, EQ))({ texte: 'Facturation', equipe: 'portail' })
+    expect(r.ok).toBe(false)
+    for (const id of ['INI-001', 'INI-002']) {
+      const o = await m.depot.lire(id as IniId)
+      expect(o.ok && o.valeur.type === 'initiative' && o.valeur.lots.map((x) => x.equipe)).toEqual(['Facturation'])
+    }
+  })
+})
+
 describe('Roadmap capacitaire : charge et niveaux', () => {
   it('jours estimés ÷ 50 par ETP-trimestre ; sous 50 % : orange, au-delà de la capacité : rouge', async () => {
     const m = monde()
@@ -85,5 +113,32 @@ describe('Roadmap capacitaire : charge et niveaux', () => {
     const ligne = r.valeur.capacitaire.groupes.find((g) => g.portefeuille === 'digital')?.equipes.find((e) => e.equipe === 'portail')
     expect(ligne?.trimestres[0]).toMatchObject({ charge: 2.4, capacite: 4, niveau: 'normal' })
     expect(ligne?.trimestres[1]).toMatchObject({ charge: 6, capacite: 4, niveau: 'rouge' })
+  })
+
+  const lire = async (m: ReturnType<typeof monde>, extensions: string[], equipes: object[]) => {
+    const deps = { ...avecEquipes(m, equipes as never), extensions: extensions as never }
+    const r = await lireRoadmapVues(deps)({})
+    if (!r.ok) throw new Error(JSON.stringify(r.erreur))
+    return r.valeur.capacitaire.groupes.find((g) => g.portefeuille === 'digital')
+  }
+  const unLot = () => objets.initiative({ id: 'INI-001', portefeuille: 'digital', demarrage: '2027-T1', dureeTrimestres: 1, equipe: 'portail', lots: [lot(1, { demarrage: '2027-T1', dureeTrimestres: 1, chargeJh: 500 })], compteurLots: 1 })
+  const PORTAIL = { code: 'portail', libelle: 'Portail', portefeuille: 'digital', personnes: 4 }
+
+  it('extension Capacité inactive : `chargeJh` est ignoré (1 ETP) ; active : charge calculée', async () => {
+    const m = monde()
+    await m.poser(unLot())
+    const inactive = await lire(m, ['architecture'], [PORTAIL])
+    expect(inactive?.equipes[0]?.trimestres[0]).toMatchObject({ charge: 1, capacite: 4 })
+    const active = await lire(m, ['architecture', 'capacite'], [PORTAIL])
+    expect(active?.equipes[0]?.trimestres[0]).toMatchObject({ charge: 10, capacite: 4, niveau: 'rouge' })
+  })
+
+  it('une équipe désactivée a une capacité nulle : sa charge restante est rouge, comme la ligne du portefeuille', async () => {
+    const m = monde()
+    await m.poser(unLot())
+    const g = await lire(m, ['architecture'], [{ ...PORTAIL, active: false }])
+    expect(g?.capacite).toBe(0)
+    expect(g?.equipes[0]?.trimestres[0]).toMatchObject({ charge: 1, capacite: 0, niveau: 'rouge' })
+    expect(g?.trimestres[0]).toMatchObject({ charge: 1, capacite: 0, niveau: 'rouge' })
   })
 })

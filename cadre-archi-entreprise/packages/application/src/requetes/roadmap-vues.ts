@@ -214,11 +214,13 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
     ? { exercice: exercice.id, campagne: campagneDe(exercice, 'annuelle') === undefined ? null : idCampagne(exercice.id, 'annuelle') }
     : null
 
-  // Charge des équipes (équipes déclarées, capacité déclarative en ETP). Sans Budget la charge vient des lots ; avec Budget, la charge ETP de l'initiative
-  // (`chargeBudgetEtp`) reste à brancher au serveur réel : ici toujours les lots (voir `chargeDesEquipes`).
+  // Charge des équipes (équipes déclarées, capacité déclarative en ETP : référentiel du cœur, hors extension Capacité). La charge vient des lots ;
+  // `chargeJh` n'y compte que si l'extension Capacité est active (l'API le masque sinon : tout lot actif vaut alors 1 ETP). La charge ETP budgétaire de
+  // l'initiative (`chargeBudgetEtp`) n'est pas branchée : le lien avec le Budget est prévu plus tard.
+    const jh = capaciteActive(deps)
   const aCharger: readonly InitiativeACharger[] = dansLePerimetre.filter(({ i }) => barreInitiative(i) !== null).map(({ i }) => ({
-    id: i.id, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, equipe: i.equipe, chargeJh: i.chargeJh,
-    lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, chargeJh: l.chargeJh })),
+    id: i.id, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, equipe: i.equipe, chargeJh: jh ? i.chargeJh : null,
+    lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, chargeJh: jh ? l.chargeJh : null })),
   }))
   const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres)
   const cellules = (charge: readonly number[], capacite: number | null): CelluleCharge[] =>
@@ -227,7 +229,7 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
       return capacite === null ? { charge: c, capacite: null, pourcentage: null, niveau: null } : { charge: c, capacite, pourcentage: tauxDeCharge(c, capacite), niveau: niveauDeCharge(c, capacite) }
     })
   const nul = trimestres.map(() => 0)
-  const ligneEquipe = (e: Equipe): LigneEquipeRoadmap => ({ equipe: e.code, libelle: e.libelle, portefeuille: e.portefeuille, personnes: e.personnes, active: e.active, trimestres: cellules(charges.parEquipe[e.code] ?? nul, e.personnes) })
+  const ligneEquipe = (e: Equipe): LigneEquipeRoadmap => ({ equipe: e.code, libelle: e.libelle, portefeuille: e.portefeuille, personnes: e.personnes, active: e.active, trimestres: cellules(charges.parEquipe[e.code] ?? nul, e.active ? e.personnes : 0) })
   const codesGroupes: readonly (string | null)[] = [
     ...new Set([...ordre, ...parametrage.equipes.flatMap((e) => (e.portefeuille === null ? [] : [e.portefeuille])).toSorted(), null]),
   ]
