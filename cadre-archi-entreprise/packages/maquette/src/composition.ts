@@ -18,6 +18,7 @@ import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
 import { jouerScenarioDecisions } from './scenario-decisions.ts'
 import { jouerScenarioBudget } from './scenario-budget.ts'
 import { LOTS_IMPORT_MAQUETTE, MESURES_SANTE_MAQUETTE } from './donnees-import-sante.ts'
+import { jouerScenarioEnjeux } from './scenario-enjeux.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
@@ -77,6 +78,7 @@ export const composer = async () => {
   await jouerScenarioEquipes(routeur, horloge, reperesRoadmap)
   await jouerScenarioDecisions(routeur, horloge)
   await jouerScenarioBudget(routeur, horloge)
+  const enjeuxOkr = await jouerScenarioEnjeux(routeur, horloge)
   horloge.regler('2026-11-29T10:00:00.000Z')
-  return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
+  return { deps, routeur, portefeuilles, enjeuxOkr, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }
