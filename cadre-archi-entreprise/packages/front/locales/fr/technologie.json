@@ -13,7 +13,8 @@
     "strategic": "Strategic",
     "tolerate": "Tolerate",
     "decommission": "Decommission",
-    "aucune": "Non positionnée"
+    "aucune": "Non positionnée",
+    "classee": "Classée"
   },
   "source": {
     "endoflife": "endoflife.date",
@@ -32,10 +33,6 @@
     "supportEtenduTermine": "Support étendu terminé (date inconnue)"
   },
   "synchronisation": {
-    "etat": {
-      "actif": "Synchronisation active",
-      "inactif": "Synchronisation désactivée"
-    },
     "erreur": {
       "indisponible": "Source indisponible",
       "produit_inconnu": "Produit inconnu de la source",
@@ -43,9 +40,7 @@
       "desactive": "Synchronisation désactivée",
       "journal_invalide": "Journal des synchronisations illisible : corrigez le fichier de paramétrage.",
       "synchronisation_desactivee": "Synchronisation désactivée dans le paramétrage"
-    },
-    "verrouille": "Désactivée par le déploiement (pas d'accès Internet) : le réglage ne peut pas l'activer.",
-    "reglage": "Synchronisation automatique avec endoflife.date"
+    }
   },
   "categorie_groupe": {
     "socle_execution": "Socles d'exécution",
@@ -95,11 +90,8 @@
     "synchronise": "Synchronisation terminée : aucun produit lu. | Synchronisation terminée : 1 produit lu. | Synchronisation terminée : {n} produits lus.",
     "creer": "+ Technologie",
     "kpi": {
-      "technologies": "technologies",
-      "non_positionnees": "non positionnées",
-      "endoflife": "dates de endoflife.date",
-      "manuelle": "dates à la main",
-      "non_rattachees": "non rattachées"
+      "technologies": "technologie | technologies",
+      "classees": "classée | classées"
     },
     "source": {
       "titre": "Source des dates de fin",
@@ -129,7 +121,6 @@
       "titre": "Catalogue",
       "aide": "une ligne par technologie et version majeure ; clic pour le détail",
       "vide": "Aucune technologie ne correspond aux filtres.",
-      "lignes": "aucune ligne | 1 ligne | {n} lignes",
       "col": {
         "technologie": "Technologie",
         "version": "Version",
@@ -141,11 +132,9 @@
       "sans_version": "—",
       "sans_calendrier": "pas de calendrier publié",
       "fin_atteinte": "fin atteinte (date inconnue)",
-      "sans_date": "—",
-      "retiree": "retirée"
+      "sans_date": "—"
     },
     "detail": {
-      "choisir": "Choisissez une ligne du catalogue pour voir le détail d'une technologie.",
       "positions": "Position par version",
       "positions_aide": "Une position change sans décision ; elle est tracée dans l'historique de la technologie.",
       "fin": "fin {date}",
@@ -153,19 +142,18 @@
       "aucune_application": "aucune application",
       "changer_position": "Changer la position de {titre} {cycle}",
       "menu_position": "Positions",
-      "dates": "Dates de fin",
+      "dates": "Dates de fin de la version",
       "produit": "produit « {produit} », synchronisé le {le}.",
       "produit_jamais": "produit « {produit} », pas encore synchronisé.",
       "produit_absent": "pas de produit endoflife.date : dates saisies à la main.",
       "produit_propose": "Produit proposé : « {produit} ».",
       "voir_source": "Voir la source ↗",
-      "corriger": "Corriger à la main (la source reste affichée)",
       "resume": "{cycle} : {etat}",
       "fermer": "Fermer le détail",
       "fiche": "Ouvrir la fiche",
       "aucune_version": "Aucune version au catalogue.",
       "correction": "corrigée à la main : {motif}",
-      "corriger_version": "Corriger {cycle} à la main"
+      "corriger_version": "Corriger la date de la version {cycle} à la main"
     },
     "etat_version": {
       "actif_termine": "support actif terminé",
@@ -177,7 +165,6 @@
     "version": {
       "titre": "Corriger les dates de {titre} {cycle}",
       "titre_saisie": "Saisir les dates de {titre} {cycle}",
-      "cycle": "Version",
       "source": "Valeur de la source : {valeur}",
       "motif": "Motif",
       "motif_requis": "obligatoire pour corriger une date de la source",
@@ -202,7 +189,6 @@
       "titre": "Nouvelle technologie",
       "nom": "Nom",
       "categorie": "Catégorie",
-      "produit": "Produit endoflife.date",
       "valider": "Créer",
       "annuler": "Annuler"
     },
@@ -260,8 +246,7 @@
         "valider": "Rattacher",
         "annuler": "Annuler"
       },
-      "liste": "liste officielle lue le {le} · aucun produit | liste officielle lue le {le} · 1 produit | liste officielle lue le {le} · {n} produits",
-      "filtrer": "aucune technologie non rattachée | Filtrer le catalogue sur la technologie non rattachée | Filtrer le catalogue sur les {n} technologies non rattachées"
+      "liste": "liste officielle lue le {le} · aucun produit | liste officielle lue le {le} · 1 produit | liste officielle lue le {le} · {n} produits"
     },
     "sous_titre_rattachement": "{base} · {non}"
   },
