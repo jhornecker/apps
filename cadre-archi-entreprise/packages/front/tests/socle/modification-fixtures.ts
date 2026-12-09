@@ -930,7 +930,6 @@ export const CHAMPS_SAISIE: Record<string, readonly string[]> = {
     "titre",
     "origine",
     "porteur",
-    "indicateur",
     "horizon",
     "tags",
     "corps",
@@ -941,6 +940,7 @@ export const CHAMPS_SAISIE: Record<string, readonly string[]> = {
     "priorite",
     "etatActuel",
     "etatCible",
+    "echeance",
     "tags",
     "corps",
     "statut"

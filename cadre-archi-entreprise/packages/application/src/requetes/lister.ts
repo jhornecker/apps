@@ -14,7 +14,7 @@ export const COLONNES_LISTE = {
   regle: ['famille', 'niveau', 'force', 'verification', 'version'],
   gap: ['priorite'],
   capacite: ['niveau', 'parent', 'responsableMetier', 'criticite'],
-  enjeu: ['origine', 'porteur', 'indicateur', 'horizon'],
+  enjeu: ['niveau', 'origine', 'porteur', 'horizon'],
   application: ['domaine', 'time', 'criticite'],
   instance: ['typeInstance', 'organe', 'portefeuille', 'date'],
   exercice: ['annee', 'debutMois'],

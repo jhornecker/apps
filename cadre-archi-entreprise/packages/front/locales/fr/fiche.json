@@ -167,6 +167,8 @@
     "aucun": "Aucun lien.",
     "introuvable": "objet introuvable",
     "sortant_vise_capacite": "Capacités visées",
+    "sortant_repond_a_enjeu": "Répond à l'enjeu stratégique",
+    "entrant_repond_a_enjeu": "Enjeux opérationnels qui y répondent",
     "sortant_sert_capacite": "Capacités servies",
     "sortant_utilise": "Technologies utilisées",
     "entrant_sert_application": "Applications qui la servent",

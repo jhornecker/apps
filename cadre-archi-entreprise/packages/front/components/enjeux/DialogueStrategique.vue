@@ -12,7 +12,7 @@ const titre = ref('')
 const porteur = ref('')
 const horizon = ref(new Date().getFullYear() + 2)
 const creer = async (): Promise<void> => {
-  const ok = await executer(() => api.ecrire('enjeux/strategique', 'POST', { titre: titre.value.trim(), porteur: porteur.value.trim(), horizon: horizon.value }))
+  const ok = await executer(() => api.ecrire('commandes/creerEnjeu', 'POST', { niveau: 'strategique', titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: porteur.value.trim() }), horizon: horizon.value }))
   if (ok) emit('cree')
 }
 </script>
@@ -47,9 +47,6 @@ const creer = async (): Promise<void> => {
           required
         >
       </label>
-      <p class="note">
-        {{ t('enjeux.strategique_dialogue.note') }}
-      </p>
     </div>
     <MessageErreur :message="erreur" />
     <template #pied>

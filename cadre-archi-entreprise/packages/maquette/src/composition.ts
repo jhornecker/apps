@@ -1,5 +1,5 @@
 import {
-  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageNotationMemoire,
+  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageEnjeuxMemoire, ParametrageNotationMemoire,
   StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
@@ -67,7 +67,7 @@ export const composer = async () => {
     preparation, observabilite,
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
-    portefeuilles, ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
+    portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
@@ -80,7 +80,7 @@ export const composer = async () => {
   await jouerScenarioEquipes(routeur, horloge, reperesRoadmap)
   await jouerScenarioDecisions(routeur, horloge)
   await jouerScenarioBudget(routeur, horloge)
-  const enjeuxOkr = await jouerScenarioEnjeux(routeur, horloge)
+  await jouerScenarioEnjeux(routeur, horloge)
   horloge.regler('2026-11-29T10:00:00.000Z')
-  return { deps, routeur, portefeuilles, enjeuxOkr, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
+  return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

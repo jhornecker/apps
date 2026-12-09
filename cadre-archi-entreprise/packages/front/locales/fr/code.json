@@ -24,6 +24,10 @@
     "urbanisme": "Urbanisme",
     "standard_technique": "Standard technique"
   },
+  "niveau_enjeu": {
+    "strategique": "Stratégique",
+    "operationnel": "Opérationnel"
+  },
   "force": {
     "obligatoire": "Obligatoire",
     "recommandee": "Recommandée"

@@ -80,6 +80,8 @@ import { listerObjets } from './requetes/lister.ts'
 import { carteCapacites } from './requetes/carte-capacites.ts'
 import { matriceTime } from './requetes/matrice-time.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
+import { ajouterResultatCle, modifierResultatCle, retirerResultatCle } from './commandes/resultats-cles.ts'
+import { lireArbreEnjeux } from './requetes/arbre-enjeux.ts'
 import { rechercher } from './requetes/rechercher.ts'
 import { chercherReferences } from './requetes/references.ts'
 import { reindexer } from './commandes/reindexer.ts'
@@ -384,6 +386,9 @@ const composerBase = (deps: DepsApplication) => {
     modifierRegle: modifierRegle(deps),
     creerGap: creerGap(deps),
     creerEnjeu: creerEnjeu(deps),
+    ajouterResultatCle: ajouterResultatCle(deps),
+    modifierResultatCle: modifierResultatCle(deps),
+    retirerResultatCle: retirerResultatCle(deps),
     creerCapacite: creerCapacite(deps),
     supprimerCapacite: supprimerCapacite(deps),
     rattacherCapacite: rattacherCapacite(deps),
@@ -450,6 +455,7 @@ const composerBase = (deps: DepsApplication) => {
     listerObjets: listerObjets(deps),
     flash: flash(deps),
     matriceGaps: matriceGaps(deps),
+    lireArbreEnjeux: lireArbreEnjeux(deps),
     carteCapacites: carteCapacites(deps),
     matriceTime: matriceTime(deps),
     decisionsEnAttente: decisionsEnAttente(deps),

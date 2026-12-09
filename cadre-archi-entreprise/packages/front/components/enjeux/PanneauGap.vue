@@ -2,13 +2,12 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { etatDepuisValeur, valeurCible, type OrigineGap } from '~/utils/enjeux-okr'
+import { etatDepuisValeur, valeurActuelle, valeurCibleFormatee, type OrigineGap } from '~/utils/enjeux-okr'
 
 /**
  * Création d'un gap depuis un résultat clé (tiroir modal) : l'enjeu opérationnel, l'état actuel (valeur mesurée), l'état cible (cible de l'OKR) et
- * l'échéance (horizon de l'enjeu) sont repris et non modifiables ici ; le libellé, la description et la priorité se saisissent à la main.
- * Le gap est créé par la vraie commande `creerGap`, rattaché à l'enjeu. L'échéance n'existe pas encore sur le gap côté serveur : en maquette
- * elle est notée en tête de la description (à remonter côté serveur).
+ * l'échéance (31 décembre de l'horizon de l'enjeu, modifiable) sont repris ; le libellé, la description et la priorité se saisissent à la main.
+ * Le gap est créé par la vraie commande `creerGap` (échéance facultative portée par le gap), rattaché à l'enjeu.
  */
 const props = defineProps<{ origine: OrigineGap }>()
 const emit = defineEmits<{ ferme: []; cree: [] }>()
@@ -22,15 +21,15 @@ const priorite = ref<(typeof PRIORITES)[number] | ''>('')
 const resultat = props.origine.resultat
 const saisiActuel = ref('')
 const saisiCible = ref('')
-const etatActuel = computed(() => (resultat === undefined ? saisiActuel.value.trim() : etatDepuisValeur(resultat.libelle, resultat.actuel)))
-const etatCible = computed(() => (resultat === undefined ? saisiCible.value.trim() : etatDepuisValeur(resultat.libelle, valeurCible(resultat.cible))))
-const echeance = computed(() => (props.origine.horizon === null ? '' : t('enjeux.gap.echeance_valeur', { annee: props.origine.horizon })))
+const etatActuel = computed(() => (resultat === undefined ? saisiActuel.value.trim() : etatDepuisValeur(resultat.libelle, valeurActuelle(resultat) ?? t('enjeux.a_mesurer'))))
+const etatCible = computed(() => (resultat === undefined ? saisiCible.value.trim() : etatDepuisValeur(resultat.libelle, valeurCibleFormatee(resultat) ?? t('enjeux.a_mesurer'))))
+const echeance = ref(resultat?.echeance ?? (props.origine.horizon === null ? '' : `${String(props.origine.horizon)}-12-31`))
 const pret = computed(() => titre.value.trim() !== '' && priorite.value !== '' && etatActuel.value !== '' && etatCible.value !== '')
 const creer = async (): Promise<void> => {
   if (priorite.value === '') return
-  const corps = [echeance.value === '' ? '' : `${t('enjeux.gap.echeance')} : ${echeance.value}`, description.value.trim()].filter((x) => x !== '').join('\n\n')
+  const corps = description.value.trim()
   const ok = await executer(() => api.ecrire('commandes/creerGap', 'POST', {
-    titre: titre.value.trim(), priorite: priorite.value, etatActuel: etatActuel.value, etatCible: etatCible.value, enjeu: props.origine.enjeu.id, ...(corps === '' ? {} : { corps }),
+    titre: titre.value.trim(), priorite: priorite.value, etatActuel: etatActuel.value, etatCible: etatCible.value, enjeu: props.origine.enjeu.id, ...(echeance.value === '' ? {} : { echeance: echeance.value }), ...(corps === '' ? {} : { corps }),
   }))
   if (ok) emit('cree')
 }
@@ -93,14 +92,14 @@ const creer = async (): Promise<void> => {
           <output class="repris">{{ etatCible }}</output>
         </div>
       </div>
-      <div
-        v-if="echeance !== ''"
-        class="champ"
-      >
+      <label class="champ">
         <span class="etiquette">{{ t('enjeux.gap.echeance') }}<i>{{ t('enjeux.gap.horizon') }}</i></span>
-        <output class="repris">{{ echeance }}</output>
+        <input
+          v-model="echeance"
+          type="date"
+        >
         <small class="note">{{ t('enjeux.gap.echeance_note') }}</small>
-      </div>
+      </label>
       <label class="champ">
         <span class="etiquette">{{ t('enjeux.gap.libelle') }}</span>
         <input

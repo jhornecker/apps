@@ -15,6 +15,9 @@ const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Re
 const entete = (objet: Objet): Record<string, unknown> => {
   // UX-E10-L1 : champs de notation (application) et dates de livraison (initiative, lot) omis tant que vides.
   const sansCorps = sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))
+  // LLD enjeux-okr : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu tant qu'il est vide (aucune migration).
+  if (objet.type === 'gap') return sans(sansCorps, (k, v) => k === 'echeance' && v === null)
+  if (objet.type === 'enjeu') return sans(sansCorps, (k, v) => k === 'resultatsCles' && Array.isArray(v) && v.length === 0)
   if (objet.type === 'decision') {
     if (objet.arbitrageBudgetaire === null) return sansCorps
     return { ...sansCorps, arbitrageBudgetaire: sans(objet.arbitrageBudgetaire, (k, v) => (k === 'campagne' || k === 'ecartAtterrissage') && v === null) }

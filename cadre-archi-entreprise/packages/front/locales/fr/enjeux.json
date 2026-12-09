@@ -12,6 +12,7 @@
   "ajouter_operationnel": "Ajouter un enjeu opérationnel sous {titre}",
   "ajouter_strategique": "Ajouter un enjeu stratégique",
   "cible": "→ {cible}",
+  "a_mesurer": "À mesurer",
   "mode": {
     "calcule": "Calculé par Cadre",
     "saisi": "Saisi",
@@ -59,7 +60,7 @@
     },
     "valider": "Créer le gap",
     "annuler": "Annuler",
-    "echeance_note": "Échéance simulée en maquette : le gap n'a pas encore ce champ côté serveur."
+    "echeance_note": "Modifiable : par défaut le 31 décembre de l'horizon de l'enjeu."
   },
   "indisponible": "La hiérarchie des enjeux n'est pas encore disponible : liste simple.",
   "gap_cree": "Gap créé et rattaché à l'enjeu.",
@@ -76,8 +77,7 @@
     "porteur": "Porteur (facultatif)",
     "horizon": "Horizon (année)",
     "valider": "Créer l'enjeu",
-    "annuler": "Annuler",
-    "note": "Maquette : l'enjeu stratégique est simulé, il sera créé par le serveur."
+    "annuler": "Annuler"
   },
   "resultat": {
     "titre_creation": "Nouveau résultat clé",
@@ -87,12 +87,20 @@
     "mode": "Mode de mesure",
     "actuel": "Valeur actuelle",
     "cible": "Cible",
-    "cible_exemple": "Ex. : cible 95 % ou 40 % → 70 %",
-    "progression": "Progression (%)",
+    "depart": "Valeur de départ",
+    "unite": "Unité",
+    "unites": { "pourcentage": "Pourcentage", "nombre": "Nombre", "euros": "Euros", "heures": "Heures", "minutes": "Minutes" },
+    "jalon_cible": "Nombre d'étapes",
+    "jalon_actuel": "Étapes franchies",
+    "calcul": "Calcul par Cadre",
+    "calculs": { "part_applications_etiquette": "Part des applications portant une étiquette", "part_applications_hors_support": "Part des applications sur technologie hors support", "part_applications_conformes": "Part des applications conformes à une règle" },
+    "etiquette": "Étiquette",
+    "critiques": "Applications critiques seulement",
+    "regle": "Identifiant de la règle (REG-…)",
+    "note_calcule": "La valeur actuelle est calculée par Cadre à chaque lecture.",
     "valider_creation": "Créer le résultat clé",
     "valider_modification": "Enregistrer",
-    "annuler": "Annuler",
-    "note": "Maquette : les résultats clés sont simulés, ils seront portés par le serveur."
+    "annuler": "Annuler"
   },
   "rattacher": {
     "titre": "Rattacher des gaps",
