@@ -49,6 +49,7 @@ const LECTURES = [
   '/api/adherences/matrice?portee=adherentes&portefeuilles=finance&priorites=p1,p2',
   '/api/adherences',
   '/api/adherences/parametrage',
+  '/api/adherences/ordre',
 ]
 
 describe('lectures des écrans Portefeuilles, Applications, Initiatives et Lots, Adhérences', () => {

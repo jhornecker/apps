@@ -391,6 +391,46 @@ describe('page Adhérences', () => {
     await flushPromises()
     expect(lire).toHaveBeenLastCalledWith('adherences/matrice?portee=toutes')
   })
+  const ORDRE = {
+    niveaux: [
+      { rang: 1, elements: [{ type: 'ensemble', motif: 'adherence', initiatives: [
+        { id: 'INI-004', titre: 'Facturation', priorite: 'p1', demarrage: '2026-T3', attend: [] }, { id: 'INI-003', titre: 'Bus', priorite: 'p1', demarrage: '2026-T4', attend: [] },
+      ] }] },
+      { rang: 2, elements: [{ type: 'initiative', initiative: { id: 'INI-001', titre: 'Portail', priorite: 'p1', demarrage: '2027-T2', attend: ['INI-003'] } }] },
+    ],
+    bloques: [{ motif: 'cycle_dependances', initiatives: [
+      { id: 'INI-002', titre: 'ERP', priorite: 'p1', demarrage: null, attend: ['INI-006'] }, { id: 'INI-006', titre: 'Référentiel', priorite: 'p2', demarrage: null, attend: ['INI-002'] },
+    ] }],
+  }
+  const avecOrdre = (): void => { lire.mockImplementation((chemin: string) => Promise.resolve(chemin === 'adherences/ordre' ? ORDRE : matrice())) }
+  it('« Proposer un ordre de construction » remplace la matrice par l\'arbre ; « Retour à la matrice » la rend ; l\'URL suit', async () => {
+    avecOrdre()
+    const w = page()
+    await flushPromises()
+    expect(w.find('table').exists()).toBe(true)
+    await vi.waitFor(() => expect(w.find('[data-test="proposer-ordre"]').exists()).toBe(true))
+    await w.find('[data-test="proposer-ordre"]').trigger('click')
+    await vi.waitFor(() => expect(w.find('[data-test="ordre"]').exists()).toBe(true))
+    expect(lire).toHaveBeenCalledWith('adherences/ordre')
+    expect(naviguer).toHaveBeenLastCalledWith({ query: expect.objectContaining({ vue: 'ordre' }) }, { replace: true })
+    expect(w.find('table').exists()).toBe(false)
+    expect(w.find('[data-test="ordre"]').exists()).toBe(true)
+    expect(w.findAll('ol.niveaux > li').map((n) => n.find('h3').text())).toEqual(['Niveau 1', 'Niveau 2'])
+    expect(w.find('ul.ensemble').text()).toContain('À construire ensemble')
+    expect(w.find('ul.ensemble').findAll('li.initiative').map((i) => i.text())).toEqual([expect.stringContaining('INI-004'), expect.stringContaining('INI-003')])
+    expect(w.find('section.bloque h3').text()).toBe('Bloqué, à trancher')
+    expect(w.text()).toContain('après INI-003')
+    await w.find('[data-test="retour-matrice"]').trigger('click')
+    await flushPromises()
+    expect(w.find('table').exists()).toBe(true)
+    expect(naviguer).toHaveBeenLastCalledWith({ query: expect.objectContaining({ vue: undefined }) }, { replace: true })
+  })
+  it('l\'ordre s\'ouvre depuis l\'URL (`?vue=ordre`)', async () => {
+    avecOrdre()
+    requeteUrl = { vue: 'ordre' }
+    const w = page()
+    await vi.waitFor(() => expect(w.find('[data-test="ordre"]').exists()).toBe(true))
+  })
   it('au-delà de 150 initiatives sans filtre : aucune matrice, le filtre est obligatoire', async () => {
     lire.mockResolvedValue(matrice({ filtreObligatoire: true, total: 200, initiatives: [], adherences: [], dependances: [] }))
     const w = page()

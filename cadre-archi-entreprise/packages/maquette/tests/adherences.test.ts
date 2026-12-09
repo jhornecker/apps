@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { OrdreConstruction } from '@cadre/application'
 import { creerFauxServeur } from '../src/serveur.ts'
 
 type Matrice = {
@@ -54,5 +55,15 @@ describe('faux serveur : écran Adhérences', () => {
 
   it('une portée inconnue est refusée comme sur le vrai serveur', async () => {
     await expect(creerFauxServeur().fetcher('/api/adherences/matrice?portee=nimporte')).rejects.toMatchObject({ statusCode: 400 })
+  })
+
+  it('l\'ordre de construction statique est conforme au schéma de sortie et ne cite que des initiatives du jeu', async () => {
+    const s = creerFauxServeur()
+    const ordre = OrdreConstruction.parse(await s.fetcher('/api/adherences/ordre'))
+    const jeu = new Set((await s.fetcher<{ id: string }[]>('/api/objets?type=initiative')).map((o) => o.id))
+    const citees = [...ordre.niveaux.flatMap((n) => n.elements.flatMap((e) => (e.type === 'initiative' ? [e.initiative] : e.initiatives))), ...ordre.bloques.flatMap((b) => b.initiatives)]
+    expect(citees.length).toBeGreaterThan(3)
+    for (const c of citees) expect(jeu.has(c.id), c.id).toBe(true)
+    expect(ordre.niveaux.map((n) => n.rang)).toEqual([1, 2])
   })
 })

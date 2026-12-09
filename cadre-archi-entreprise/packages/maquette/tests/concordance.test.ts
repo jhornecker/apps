@@ -208,8 +208,16 @@ const ROUTES_SOCLE: Socle[] = [
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
 const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative']
 
-/** Routes manuelles sans couverture : ni validées comme socle. */
-const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r))
+/**
+ * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer. Leur réponse statique est
+ * vérifiée contre le schéma de sortie de `@cadre/application` (tests/adherences.test.ts). À retirer d'ici quand le calcul serveur existera.
+ */
+const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
+  'GET /api/adherences/ordre': 'ordre de construction : exemple statique, le calcul serveur est à écrire (le contrat OrdreConstruction existe déjà)',
+}
+
+/** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
+const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r) && !(r in ROUTES_PREVUES_SANS_VRAI_SERVEUR))
 
 /**
  * Comment la couverture s'applique à ce faux serveur : il n'a presque plus de route à lui. Toute route `/api/*` est enregistrée par le vrai code de
@@ -220,6 +228,15 @@ const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => 
 describe('couverture des routes du faux serveur', () => {
   it('chaque route manuelle est validée contre le vrai serveur ou son contrat', async () => {
     expect(nonCouvertes((await creerFauxServeur().routes()).manuelles)).toEqual([])
+  })
+
+  it('une route prévue exclue n\'existe vraiment pas encore sur le vrai serveur (sinon, la comparer)', async () => {
+    const vrai = await creerVraiServeur()
+    for (const r of Object.keys(ROUTES_PREVUES_SANS_VRAI_SERVEUR)) {
+      const [methode = '', chemin = ''] = r.split(' ')
+      expect(vrai.hasRoute({ method: methode as 'GET' | 'POST', url: chemin.slice('/api'.length) }), r).toBe(false)
+      expect(Object.values(ROUTES_PREVUES_SANS_VRAI_SERVEUR).every((raison) => raison.length > 10)).toBe(true)
+    }
   })
 
   it('une route manuelle ajoutée sans couverture est détectée', () => {

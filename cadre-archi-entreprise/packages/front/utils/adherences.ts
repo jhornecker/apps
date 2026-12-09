@@ -224,3 +224,13 @@ export const positionnerPopup = (ancre: Rectangle, popup: { largeur: number; hau
   if (dessous + popup.hauteur <= fenetre.hauteur - MARGE_ECRAN) return { cote: 'dessous', left, top: dessous, fleche }
   return { cote: 'dessus', left, top: bornes(ancre.top - ECART_FLECHE - popup.hauteur, MARGE_ECRAN, hautMax), fleche }
 }
+
+/** Forme de `GET /adherences/ordre` (contrat `OrdreConstruction` de l'API) : niveaux et groupes déjà ordonnés par le serveur, le front ne fait que les dessiner. */
+export type InitiativeOrdonneeApi = { id: string; titre: string; priorite: 'p1' | 'p2' | 'p3'; demarrage: string | null; attend: readonly string[] }
+export type ElementNiveauApi =
+  | { type: 'initiative'; initiative: InitiativeOrdonneeApi }
+  | { type: 'ensemble'; motif: 'adherence'; initiatives: readonly InitiativeOrdonneeApi[] }
+export type OrdreConstructionApi = {
+  niveaux: readonly { rang: number; elements: readonly ElementNiveauApi[] }[]
+  bloques: readonly { motif: 'cycle_dependances'; initiatives: readonly InitiativeOrdonneeApi[] }[]
+}

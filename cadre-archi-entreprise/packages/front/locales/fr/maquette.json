@@ -12,5 +12,18 @@
     "titre": "Écran pas encore disponible en maquette",
     "ecriture": "Cette action n'est pas encore disponible en maquette.",
     "texte": "Cette partie de l'application n'est pas encore simulée. Les écrans jouables sont ceux déjà validés avec vous."
+  },
+  "ordre": {
+    "titre": "Ordre de construction",
+    "proposer": "Proposer un ordre de construction",
+    "retour": "Retour à la matrice",
+    "intro": "Les dépendances donnent l'ordre : un niveau passe après ceux dont il dépend. Des adhérences ne donnent pas d'ordre : les initiatives adhérentes d'un même niveau se construisent ensemble. Dans un niveau, on suit la priorité puis le démarrage.",
+    "niveau": "Niveau {n}",
+    "ensemble": "À construire ensemble, à coordonner",
+    "attend": "après {ids}",
+    "bloque": "Bloqué, à trancher",
+    "motif": {
+      "cycle_dependances": "Ces initiatives se bloquent mutuellement par leurs dépendances : aucun ordre n'est possible tant qu'une dépendance n'est pas revue."
+    }
   }
 }
