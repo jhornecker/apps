@@ -1,6 +1,9 @@
 import type { ObjetId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { ajouterResultatCle, changerStatut, creerEnjeu, creerGap, gererLien, lireArbreEnjeux, modifierResultatCle, ParametrageEnjeuxMemoire, retirerResultatCle } from '../src/index.ts'
+import {
+  ajouterResultatCle, changerStatut, creerEnjeu, creerGap, fusionnerObjetImporte, gererLien, importerDocuments, LecteurClasseurMemoire, lireArbreEnjeux, modifierObjet, modifierResultatCle,
+  ParametrageEnjeuxMemoire, retirerResultatCle, validerObjetImporte,
+} from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const avec2 = (m: ReturnType<typeof monde>) => ({ ...m.deps, parametrageEnjeux: new ParametrageEnjeuxMemoire({ maxStrategiques: 2 }) })
@@ -133,5 +136,104 @@ describe('arbreEnjeux', () => {
   it('lecture ouverte à tout rôle reconnu', async () => {
     const m = monde(['lecteur'])
     expect((await lireArbreEnjeux(m.deps)()).ok).toBe(true)
+  })
+})
+
+describe('relecture : règles complémentaires', () => {
+  it('RG-ENJ-05 : le niveau ne se modifie pas après création (modifierObjet)', async () => {
+    const m = monde()
+    await stratege(m)
+    const r = await modifierObjet(m.deps)({ id: 'ENJ-01' as ObjetId, champs: { niveau: 'operationnel' } })
+    expect(r.ok).toBe(false)
+    const lu = await m.depot.lire('ENJ-01' as ObjetId)
+    expect(lu.ok && lu.valeur.type === 'enjeu' && lu.valeur.niveau).toBe('strategique')
+  })
+
+  it('RG-ENJ-02 et 03 par gererLien : un stratégique ne répond à rien et ne vise pas de capacité ; un gap existant ne passe pas sur un stratégique', async () => {
+    const m = monde()
+    await m.poser(objets.capacite({ id: 'CAP-001' }))
+    await stratege(m, 'A'); await stratege(m, 'B')
+    expect(await gererLien(m.deps)({ id: 'ENJ-01' as ObjetId, action: 'ajouter', lien: { type: 'repond_a', cible: 'ENJ-02' } } as never)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'repond_a_hors_strategique' } })
+    expect(await gererLien(m.deps)({ id: 'ENJ-01' as ObjetId, action: 'ajouter', lien: { type: 'vise', cible: 'CAP-001' } } as never)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'capacite_sur_strategique' } })
+    await creerEnjeu(m.deps)({ titre: 'O' })
+    await creerGap(m.deps)({ titre: 'g', priorite: 'haute', etatActuel: 'a', etatCible: 'b', enjeu: 'ENJ-03' as never })
+    expect(await gererLien(m.deps)({ id: 'G-01' as ObjetId, action: 'ajouter', lien: { type: 'sert', cible: 'ENJ-01' } } as never)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'gap_sur_strategique' } })
+  })
+
+  it('droits : un lecteur ne modifie ni ne retire un résultat clé, ne rattache pas', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.enjeu({ id: 'ENJ-05', resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 3 }] }))
+    expect(await modifierResultatCle(m.deps)({ enjeu: 'ENJ-05', resultat: 'KR-1', actuel: 2 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    expect(await retirerResultatCle(m.deps)({ enjeu: 'ENJ-05', resultat: 'KR-1' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    expect(await gererLien(m.deps)({ id: 'ENJ-05' as ObjetId, action: 'ajouter', lien: { type: 'repond_a', cible: 'ENJ-01' } } as never)).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
+
+  it('RG-ENJ-04 : une valeur calculée n’est jamais stockée, l’ID et la date ne viennent pas de l’appelant', async () => {
+    const m = monde()
+    await m.poser(objets.enjeu({ id: 'ENJ-05' }))
+    expect(await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-05', libelle: 'x', mode: 'calcule', actuel: 40, cible: 80, calcul: { code: 'part_applications_hors_support', critiques: false } })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-05', ...KR, id: 'KR-9', misAJourLe: '2020-01-01' } as never)).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-05', ...KR, actuel: Number.NaN })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+
+  it('RG-ENJ-08 et 09 : opérationnels d’un stratégique abandonné non rattachés, résultat sans valeur signalé, codes suivis', async () => {
+    const m = monde()
+    await stratege(m, 'A'); await stratege(m, 'B')
+    await creerEnjeu(m.deps)({ titre: 'O', strategique: 'ENJ-02' as never })
+    await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-03', libelle: 'À fixer', mode: 'saisi', cible: 10 })
+    const r = await lireArbreEnjeux(m.deps)()
+    if (!r.ok) throw new Error('attendu')
+    expect(r.valeur.strategiques.map((s) => s.code)).toEqual(['S1', 'S2'])
+    expect(r.valeur.strategiques[1]?.operationnels[0]).toMatchObject({ code: 'O2.1', alertes: ['resultat_sans_valeur', 'sans_gap'] })
+    expect(r.valeur.strategiques[1]?.operationnels[0]?.resultatsCles[0]).toMatchObject({ progression: null })
+    await changerStatut(m.deps)({ id: 'ENJ-01' as ObjetId, vers: 'abandonne' })
+    const apres = await lireArbreEnjeux(m.deps)()
+    expect(apres.ok && apres.valeur.strategiques.map((s) => [s.code, s.id])).toEqual([['S1', 'ENJ-02']])
+  })
+
+  it('calculs par Cadre : hors support et conformité, en lecture seule (rien n’est écrit)', async () => {
+    const m = monde()
+    await m.poser(
+      objets.application({ id: 'APP-001', criticite: 'haute', finSupport: 2020 }),
+      objets.application({ id: 'APP-002', titre: 'B', criticite: 'haute', finSupport: 2099 }),
+      objets.application({ id: 'APP-003', titre: 'C', criticite: 'basse', finSupport: 2020 }),
+      objets.enjeu({ id: 'ENJ-05', resultatsCles: [
+        { id: 'KR-1', libelle: 'Hors support critiques', mode: 'calcule', unite: 'pourcentage', depart: 100, cible: 0, calcul: { code: 'part_applications_hors_support', critiques: true } },
+        { id: 'KR-2', libelle: 'Conformes', mode: 'calcule', unite: 'pourcentage', cible: 100, calcul: { code: 'part_applications_conformes', regle: 'REG-SEC-01' } },
+      ] }),
+    )
+    const avant = await m.depot.lire('ENJ-05' as ObjetId)
+    const r = await lireArbreEnjeux(m.deps)()
+    if (!r.ok) throw new Error('attendu')
+    const [hs, conf] = r.valeur.nonRattaches[0]?.resultatsCles ?? []
+    expect(hs).toMatchObject({ actuel: 50, progression: 50, unite: 'pourcentage' })
+    expect(conf).toMatchObject({ actuel: null, progression: null })
+    expect(await m.depot.lire('ENJ-05' as ObjetId)).toEqual(avant)
+  })
+})
+
+describe('relecture : import xlsx', () => {
+  const ENJEUX = ['id', 'titre', 'origine', 'niveau']
+  const feuille = (...donnees: (string | null)[][]) => ({ nom: 'enjeux', lignes: [ENJEUX, ENJEUX.map(() => 'libellé'), ...donnees] })
+  const deposer = async (m: ReturnType<typeof monde>, ...donnees: (string | null)[][]) => {
+    const r = await importerDocuments(m.deps)({ nom: 'enjeux.xlsx', contenu: LecteurClasseurMemoire.octetsDe({ feuilles: [feuille(...donnees)] }) })
+    if (!r.ok) throw new Error(JSON.stringify(r.erreur))
+    return r.valeur
+  }
+
+  it('RG-ENJ-01 : l’import ne dépasse pas le plafond des stratégiques', async () => {
+    const m = monde()
+    const deps = avec2(m)
+    await stratege(m, 'A'); await stratege(m, 'B')
+    const lot = await deposer(m, ['ENJ-09', 'C', 'sdsi', 'strategique'])
+    expect(await validerObjetImporte(deps)({ lot: lot.id, cle: 'enjeux:3' })).toMatchObject({ ok: false, erreur: { code: 'maximum_strategiques_atteint', max: 2 } })
+    expect((await m.depot.lire('ENJ-09' as ObjetId)).ok).toBe(false)
+  })
+
+  it('RG-ENJ-05 : la fusion ne change pas le niveau d’un enjeu existant', async () => {
+    const m = monde()
+    await m.poser(objets.enjeu({ id: 'ENJ-05' }))
+    const lot = await deposer(m, ['ENJ-05', 'Titre', 'sdsi', 'strategique'])
+    expect(await fusionnerObjetImporte(m.deps)({ lot: lot.id, cle: 'enjeux:3', avec: 'ENJ-05' })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'niveau_non_modifiable' } })
   })
 })

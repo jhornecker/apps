@@ -64,6 +64,38 @@ describe('migration : étape enjeux_okr', () => {
   })
 })
 
+describe('migration enjeux_okr : cas limites', () => {
+  it('ne réutilise pas un ID de résultat clé déjà présent, signale un libellé tronqué, et l’annonce pareil à blanc', async () => {
+    const racine = await racineTemp()
+    await mkdir(join(racine, 'enjeux'), { recursive: true })
+    const long = 'Indicateur '.repeat(15).trim()
+    const kr = 'resultats_cles:\n  - id: KR-1\n    libelle: Existant\n    mode: saisi\n    cible: 3\n'
+    await writeFile(join(racine, 'enjeux', 'ENJ-04.md'), ENJEU('ENJ-04', `indicateur: ${long}\n${kr}`))
+    const blanc = await migrer(racine, new HorlogeFixe('2026-12-09T10:00:00.000Z'), { ...SEULEMENT, aBlanc: true })
+    const reel = await migrer(racine, new HorlogeFixe('2026-12-09T10:00:00.000Z'), SEULEMENT)
+    expect(reel.entrees).toEqual(blanc.entrees)
+    expect(reel.entrees.map((e) => `${e.action}:${e.detail}`)).toEqual(['modifie:niveau:operationnel indicateur>resultat_cle:KR-2', 'a_saisir:cible', 'a_saisir:libelle'])
+    const lu = analyser(await readFile(join(racine, 'enjeux', 'ENJ-04.md'), 'utf8'))
+    if (!lu.ok || lu.valeur.type !== 'enjeu') throw new Error('attendu')
+    expect(lu.valeur.resultatsCles.map((r) => [r.id, r.cible, r.actuel, r.depart])).toEqual([['KR-1', 3, null, null], ['KR-2', null, null, null]])
+    expect(lu.valeur.resultatsCles[1]?.libelle.length).toBeLessThanOrEqual(120)
+  })
+
+  it('refuse à blanc comme en réel un enjeu qui dépasserait cinq résultats clés, sans rien écrire', async () => {
+    const racine = await racineTemp()
+    await mkdir(join(racine, 'enjeux'), { recursive: true })
+    const krs = 'resultats_cles:\n' + [1, 2, 3, 4, 5].map((i) => `  - id: KR-${i}\n    libelle: R${i}\n    mode: saisi\n    cible: 3\n`).join('')
+    const chemin = join(racine, 'enjeux', 'ENJ-06.md')
+    await writeFile(chemin, ENJEU('ENJ-06', `indicateur: Taux\n${krs}`))
+    const avant = await readFile(chemin, 'utf8')
+    const blanc = await migrer(racine, new HorlogeFixe('2026-12-09T10:00:00.000Z'), { ...SEULEMENT, aBlanc: true })
+    expect(blanc.entrees.map((e) => `${e.action}:${e.detail}`)).toEqual(['erreur:schema_invalide'])
+    const reel = await migrer(racine, new HorlogeFixe('2026-12-09T10:00:00.000Z'), SEULEMENT)
+    expect(reel.entrees).toEqual(blanc.entrees)
+    expect(await readFile(chemin, 'utf8')).toBe(avant)
+  })
+})
+
 describe('sérialisation OKR', () => {
   it('omet echeance nulle du gap et resultats_cles vide de l’enjeu', () => {
     const lu = analyser(ENJEU('ENJ-03', ''))

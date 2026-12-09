@@ -151,6 +151,13 @@ export const creerGap =
     return ecrit.ok ? ok(ecrit.valeur as Gap) : ecrit
   }
 
+/** RG-ENJ-01 : refuse un nouvel enjeu stratégique quand le plafond du client (non abandonnés) est atteint. Création directe et import. */
+export const plafondStrategiques = async (deps: DepsEcriture): Promise<Result<null, ErreurCommande>> => {
+  const max = (await deps.parametrageEnjeux?.lire())?.parametrage.maxStrategiques ?? MAX_STRATEGIQUES_DEFAUT
+  const actifs = (await deps.depot.lister('enjeu')).filter((o) => o.type === 'enjeu' && o.niveau === 'strategique' && o.statut !== 'abandonne')
+  return actifs.length >= max ? err({ code: 'maximum_strategiques_atteint', max }) : ok(null)
+}
+
 export type EntreeCreerEnjeu = {
   titre: string
   origine?: Enjeu['origine'] | undefined
@@ -179,9 +186,8 @@ export const creerEnjeu =
     const origine = strategique ? 'sdsi' : (entree.origine ?? 'sdsi')
     // Le plafond est lu avant la création (`creer` prend déjà le verrou d'écriture, non réentrant).
     if (strategique) {
-      const max = (await deps.parametrageEnjeux?.lire())?.parametrage.maxStrategiques ?? MAX_STRATEGIQUES_DEFAUT
-      const actifs = (await deps.depot.lister('enjeu')).filter((o) => o.type === 'enjeu' && o.niveau === 'strategique' && o.statut !== 'abandonne')
-      if (actifs.length >= max) return err({ code: 'maximum_strategiques_atteint', max })
+      const plafond = await plafondStrategiques(deps)
+      if (!plafond.ok) return plafond
     }
     const ecrit = await creer(
       deps,

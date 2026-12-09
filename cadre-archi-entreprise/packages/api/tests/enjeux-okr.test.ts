@@ -51,4 +51,19 @@ describe('enjeux en OKR (API)', () => {
     expect((await post('creerEnjeu', { titre: 'C' }, 'lecteur')).statusCode).toBe(403)
     expect((await post('ajouterResultatCle', { enjeu: 'ENJ-01', libelle: 'x', mode: 'saisi', cible: 3 }, 'lecteur')).statusCode).toBe(403)
   })
+
+  it('refuse en entrée les codes d’affichage, l’ID, la date et la progression d’un résultat clé, et les valeurs non numériques (400)', async () => {
+    await post('creerEnjeu', { titre: 'A', niveau: 'strategique' })
+    await post('creerEnjeu', { titre: 'O', strategique: 'ENJ-01' })
+    expect((await post('creerEnjeu', { titre: 'X', code: 'S2' })).statusCode).toBe(400)
+    expect((await post('creerEnjeu', { titre: 'X', strategique: 'S1' })).statusCode).toBe(400)
+    const kr = { enjeu: 'ENJ-02', libelle: 'x', mode: 'saisi', cible: 3 }
+    for (const intrus of [{ id: 'KR-7' }, { code: 'KR-1' }, { misAJourLe: '2020-01-01' }, { progression: 80 }, { actuel: '12' }, { calcul: { code: 'formule_libre', expression: '1+1' } }]) {
+      expect((await post('ajouterResultatCle', { ...kr, ...intrus })).statusCode, JSON.stringify(intrus)).toBe(400)
+    }
+    expect((await post('ajouterResultatCle', { ...kr, calcul: { code: 'part_applications_etiquette', etiquette: 'x' } })).statusCode).toBe(400)
+    expect((await post('modifierResultatCle', { enjeu: 'ENJ-02', resultat: 'O1.1', actuel: 2 })).statusCode).toBe(400)
+    expect((await post('retirerResultatCle', { enjeu: 'ENJ-02', resultat: 'KR-1' }, 'lecteur')).statusCode).toBe(403)
+  })
 })
+

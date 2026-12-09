@@ -121,10 +121,12 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
                 role="progressbar"
                 aria-valuemin="0"
                 aria-valuemax="100"
-                :aria-valuenow="largeurProgression(r.progression)"
+                :aria-valuenow="r.progression === null ? undefined : largeurProgression(r.progression)"
+                :aria-valuetext="r.progression === null ? t('enjeux.a_mesurer') : undefined"
                 :aria-label="r.libelle"
               >
                 <progress
+                  aria-hidden="true"
                   :value="largeurProgression(r.progression)"
                   max="100"
                 />

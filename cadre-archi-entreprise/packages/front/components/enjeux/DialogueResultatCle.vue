@@ -27,7 +27,9 @@ const etiquette = ref(existant?.calcul?.code === 'part_applications_etiquette' ?
 const critiques = ref(existant?.calcul?.code === 'part_applications_hors_support' ? existant.calcul.critiques : false)
 const regle = ref(existant?.calcul?.code === 'part_applications_conformes' ? existant.calcul.regle : '')
 const modification = computed(() => existant !== undefined)
-const parNombre = (v: string): number | null => (v.trim() === '' ? null : Number(v.replace(',', '.')))
+// Champ vide : nul ; texte non numérique : NaN, que `pret` refuse (JSON.stringify changerait NaN en null sans le dire).
+const parNombre = (v: string): number | null => (v.trim() === '' ? null : Number(v.trim().replace(',', '.')))
+const valide = (v: string): boolean => { const n = parNombre(v); return n === null || Number.isFinite(n) }
 const calcul = computed((): CalculApi | null => {
   if (mode.value !== 'calcule') return null
   if (codeCalcul.value === 'part_applications_etiquette') return { code: 'part_applications_etiquette', etiquette: etiquette.value.trim() }
@@ -35,7 +37,7 @@ const calcul = computed((): CalculApi | null => {
   return { code: 'part_applications_conformes', regle: regle.value.trim() }
 })
 const calculComplet = computed(() => calcul.value === null || (calcul.value.code === 'part_applications_etiquette' ? calcul.value.etiquette !== '' : calcul.value.code === 'part_applications_conformes' ? calcul.value.regle !== '' : true))
-const pret = computed(() => libelle.value.trim() !== '' && parNombre(objectif.value) !== null && calculComplet.value)
+const pret = computed(() => libelle.value.trim() !== '' && parNombre(objectif.value) !== null && [depart.value, actuel.value, objectif.value].every(valide) && calculComplet.value)
 const enregistrer = async (): Promise<void> => {
   const valeurs = {
     libelle: libelle.value.trim(), mode: mode.value, unite: mode.value === 'jalon' ? 'nombre' : mode.value === 'calcule' ? 'pourcentage' : unite.value,

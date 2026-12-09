@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, dependancesDeclarees, erreursDependances, IniId, InstanceId, porteFranchie, resoudreCible, validationDepuisStatut, type Initiative, type Nc } from '@cadre/domaine'
+import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, porteFranchie, resoudreCible, validationDepuisStatut, type Initiative, type Nc } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
@@ -590,14 +590,24 @@ export const etapeEnjeuxOkr: EtapeMigration = {
       }
       const enjeu = lu.valeur
       const indicateur = enjeu.indicateur
-      const migre = {
+      // ID libre (un fichier retouché à la main peut déjà porter `KR-1`) ; le libellé garde le texte de l'indicateur, tronqué à 120 caractères.
+      const idKr = `KR-${enjeu.resultatsCles.reduce((m, r) => Math.max(m, Number(r.id.slice(3))), 0) + 1}`
+      const tronque = indicateur !== null && indicateur.length > 120
+      const candidat = {
         ...enjeu,
         niveau: 'operationnel' as const,
         indicateur: null,
         resultatsCles: indicateur === null
           ? enjeu.resultatsCles
-          : [{ id: 'KR-1', libelle: indicateur.slice(0, 120), mode: 'saisi' as const, unite: 'pourcentage' as const, depart: null, actuel: null, cible: null, echeance: null, calcul: null, misAJourLe: null }, ...enjeu.resultatsCles],
+          : [...enjeu.resultatsCles, { id: idKr, libelle: indicateur.slice(0, 120).trim(), mode: 'saisi' as const, unite: 'pourcentage' as const, depart: null, actuel: null, cible: null, echeance: null, calcul: null, misAJourLe: null }],
       }
+      // Contrôlé avant toute écriture, et aussi à blanc : le journal à blanc annonce exactement ce que fera la migration réelle.
+      const valide = Enjeu.safeParse(candidat)
+      if (!valide.success) {
+        entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
+        continue
+      }
+      const migre = valide.data
       if (!aBlanc) {
         const ecrit = await depot.ecrire(migre, auteur)
         if (!ecrit.ok) {
@@ -605,8 +615,9 @@ export const etapeEnjeuxOkr: EtapeMigration = {
           continue
         }
       }
-      entrees.push({ etape, id, action: 'modifie', detail: indicateur === null ? 'niveau:operationnel' : 'niveau:operationnel indicateur>resultat_cle:KR-1' })
+      entrees.push({ etape, id, action: 'modifie', detail: indicateur === null ? 'niveau:operationnel' : `niveau:operationnel indicateur>resultat_cle:${idKr}` })
       if (indicateur !== null) entrees.push({ etape, id, action: 'a_saisir', detail: 'cible' })
+      if (tronque) entrees.push({ etape, id, action: 'a_saisir', detail: 'libelle' })
     }
     return entrees
   },

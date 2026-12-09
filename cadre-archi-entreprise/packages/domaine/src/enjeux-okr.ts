@@ -36,6 +36,8 @@ export const erreursEnjeu = (enjeu: Enjeu, niveaux?: NiveauxEnjeux): ErreurMetie
   if (strategique && enjeu.liens.some((l) => l.type === 'vise')) erreurs.push(v('liens', 'capacite_sur_strategique'))
   if (strategique && (enjeu.resultatsCles.length > 0 || enjeu.indicateur !== null)) erreurs.push(v('resultatsCles', 'resultat_sur_strategique'))
   if (strategique && enjeu.origine !== 'sdsi') erreurs.push(v('origine', 'strategique_origine_sdsi'))
+  // RG-ENJ-05 : un stratégique n'est jamais « proposé » (import, assistant) : il naît validé.
+  if (strategique && enjeu.statut === 'propose') erreurs.push(v('statut', 'strategique_valide'))
   return erreurs
 }
 

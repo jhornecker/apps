@@ -63,4 +63,10 @@ describe('enjeu OKR', () => {
     expect(Gap.parse({ ...gap, echeance: '2027-06-30' }).echeance).toBe('2027-06-30')
     expect(gap.echeance).toBeNull()
   })
+
+  it('RG-ENJ-05 : un stratégique n’est jamais proposé ni d’origine initiative', () => {
+    expect(erreursCoherence(enjeu({ niveau: 'strategique', statut: 'propose' }), ctx)).toMatchObject([{ detail: 'strategique_valide' }])
+    expect(erreursCoherence(enjeu({ niveau: 'strategique', origine: 'initiative', statut: 'valide' }), ctx)).toMatchObject([{ detail: 'strategique_origine_sdsi' }])
+    expect(erreursCoherence(enjeu({ niveau: 'strategique', statut: 'abandonne' }), ctx)).toEqual([])
+  })
 })
