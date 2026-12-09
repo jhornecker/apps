@@ -139,18 +139,22 @@ describe('détail d’une technologie et écritures', () => {
     expect(lire).toHaveBeenCalledTimes(2)
     expect(w.emitted('change')).toHaveLength(1)
   })
-  it('un petit crayon par version, sur la ligne de sa date, ouvre la fenêtre de correction ; absent sans droit', async () => {
+  it('un petit crayon à droite de chaque numéro de version ouvre la fenêtre de correction ; absent sans droit', async () => {
     api(async () => F.technologieNode)
     const w = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: permis }, global: global() })
     await flushPromises()
-    const crayons = w.findAll('.def li button.crayon')
+    const crayons = w.findAll('.versions li .cycle button.crayon')
     expect(crayons).toHaveLength(F.technologieNode.technologie.versions.length)
     const premier = crayons[0]
     expect(premier?.attributes('aria-label')).toBe(`Corriger la date de la version ${versionNode.cycle} à la main`)
-    expect(premier?.element.closest('li')?.textContent).toContain(`${versionNode.cycle} :`)
+    expect(premier?.element.previousElementSibling?.textContent).toBe(versionNode.cycle)
+    expect(w.find('.def').exists()).toBe(false)
+    expect(w.text()).not.toContain('Voir la source')
     expect(w.findComponent(DialogueVersion).exists()).toBe(false)
     await premier?.trigger('click')
     expect(w.findComponent(DialogueVersion).exists()).toBe(true)
+    expect(w.findComponent(DialogueVersion).text()).toContain('Voir la source')
+    expect(w.findComponent(DialogueVersion).text()).toContain('sécurité jusqu')
 
     const l = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: { permis: false, raison: 'role' } }, global: global() })
     await flushPromises()

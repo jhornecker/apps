@@ -151,7 +151,7 @@
       "aucune_application": "aucune application",
       "changer_position": "Changer la position de {titre} {cycle}",
       "menu_position": "Positions",
-      "dates": "Dates de fin",
+      "dates": "Dates de fin de la version",
       "produit": "produit « {produit} », synchronisé le {le}.",
       "produit_jamais": "produit « {produit} », pas encore synchronisé.",
       "produit_absent": "pas de produit endoflife.date : dates saisies à la main.",

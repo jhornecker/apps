@@ -3,13 +3,13 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
-import type { VersionApi } from '~/utils/technologies'
+import { lienSource, type VersionApi } from '~/utils/technologies'
 
 /**
  * Saisie à la main des dates d'une version (`enregistrerVersion`) : la valeur de la source reste affichée à côté ; corriger une version
  * synchronisée exige un motif (le serveur le revalide). « Revenir à la source » rend la version à endoflife.date.
  */
-const props = defineProps<{ technologie: string; titre: string; version: VersionApi }>()
+const props = withDefaults(defineProps<{ technologie: string; titre: string; version: VersionApi; produitEndoflife?: string | null; produitPropose?: string | null; synchroniseeLe?: string | null }>(), { produitEndoflife: null, produitPropose: null, synchroniseeLe: null })
 const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
@@ -21,6 +21,13 @@ const sansCalendrier = ref(props.version.sansCalendrier)
 const lts = ref(props.version.lts)
 const motif = ref(props.version.motif ?? '')
 const source = computed(() => props.version.source === 'endoflife' ? props.version : props.version.valeurSource)
+const etat = computed(() => [
+  props.version.supportActifTermine ? t('technologie.ecran.etat_version.actif_termine') : null,
+  props.version.finAtteinte ? t('technologie.ecran.etat_version.fin_atteinte') : null,
+  props.version.sansCalendrier ? t('technologie.ecran.etat_version.sans_calendrier') : null,
+  props.version.finSecurite !== null ? t('technologie.ecran.etat_version.securite', { date: date(props.version.finSecurite) }) : null,
+  props.version.lts ? t('technologie.ecran.etat_version.lts') : null,
+].filter((x): x is string => x !== null).join(t('technologie.ecran.symbole.virgule')))
 const motifRequis = computed(() => source.value !== null)
 const enregistrer = async (): Promise<void> => {
   const dates = { ...Object.fromEntries(CHAMPS.map((c) => [c, saisie.value[c] === '' ? null : saisie.value[c]])), sansCalendrier: sansCalendrier.value, lts: lts.value }
@@ -39,6 +46,31 @@ const revenir = async (): Promise<void> => {
     @ferme="emit('ferme')"
     @soumet="enregistrer"
   >
+    <section
+      class="source"
+      :aria-label="t('technologie.ecran.detail.dates')"
+    >
+      <p v-if="produitEndoflife">
+        <span class="prov">{{ t('technologie.source.endoflife') }}</span>
+        {{ synchroniseeLe ? t('technologie.ecran.detail.produit', { produit: produitEndoflife, le: date(synchroniseeLe) }) : t('technologie.ecran.detail.produit_jamais', { produit: produitEndoflife }) }}
+        <a
+          :href="lienSource(produitEndoflife)"
+          target="_blank"
+          rel="noopener noreferrer"
+        >{{ t('technologie.ecran.detail.voir_source') }}</a>
+      </p>
+      <p v-else>
+        {{ t('technologie.ecran.detail.produit_absent') }}
+        <span v-if="produitPropose">{{ t('technologie.ecran.detail.produit_propose', { produit: produitPropose }) }}</span>
+      </p>
+      <p>
+        {{ t('technologie.ecran.detail.resume', { cycle: version.cycle, etat: etat || t('technologie.ecran.source.vide') }) }}
+        <span
+          v-if="version.source === 'manuelle' && version.motif"
+          class="discret"
+        >{{ t('technologie.ecran.detail.correction', { motif: version.motif }) }}</span>
+      </p>
+    </section>
     <div class="champs">
       <label
         v-for="c in CHAMPS"
@@ -98,6 +130,10 @@ const revenir = async (): Promise<void> => {
 </template>
 
 <style scoped>
+.source { margin: 0 0 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--bordure); }
+.source p { margin: 0 0 0.35rem; font-size: 0.86rem; }
+.discret { color: var(--texte-secondaire); font-size: 0.82rem; }
+.prov { padding: 0.05rem 0.45rem; border-radius: 99px; font-size: 0.75rem; background: var(--provenance-importe-fond); color: var(--provenance-importe-texte); }
 .champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
 label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
 label.case { display: flex; gap: 0.4rem; align-items: center; font-weight: 400; }
