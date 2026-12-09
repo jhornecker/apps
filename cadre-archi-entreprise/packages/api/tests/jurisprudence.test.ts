@@ -20,7 +20,7 @@ const demarrer = async (assistant?: AssistantFactice) => {
   const index = new IndexMemoire()
   const regle = Objet.parse({ ...communs, id: 'REG-SAAS-02', type: 'regle', statut: 'active', famille: 'saas', niveau: 'standard_technique', force: 'obligatoire', verification: 'entretien', critere: 'c', origine: 'architecte', titre: 'Réversibilité' })
   const ini = Objet.parse({ ...communs, id: 'INI-001', type: 'initiative', statut: 'brouillon', categorie: 'evolution', titre: 'Portail', liens: [{ type: 'evaluee_sur', cible: 'REG-SAAS-02', evaluation: 'ecart' }] })
-  const adr = Objet.parse({ ...communs, id: 'ADR-010', type: 'decision', typeDecision: 'adr', statut: 'acceptee', decideur: 'DSI', dateDecision: '2026-06-01', titre: 'Dérogation', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })
+  const adr = Objet.parse({ ...communs, id: 'ADR-010', type: 'decision', typeDecision: 'adr', statut: 'acceptee', decideur: 'DSI', dateDecision: '2026-06-01', titre: 'Réversibilité imposée', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }] })
   for (const o of [regle, ini, adr]) {
     await depot.ecrire(o, 'x')
     await index.indexer(o)
@@ -44,7 +44,7 @@ describe('jurisprudence (API)', () => {
     const d = await demarrer()
     const r = await d.get('/jurisprudence/REG-SAAS-02', 'lecteur')
     expect(r.statusCode).toBe(200)
-    expect(r.json()).toMatchObject({ cible: { type: 'regle' }, regles: [{ total: 1, decisions: [{ adr: 'ADR-010', relation: 'deroge', statut: 'acceptee' }] }] })
+    expect(r.json()).toMatchObject({ cible: { type: 'regle' }, regles: [{ total: 1, decisions: [{ adr: 'ADR-010', relation: 'modifie', statut: 'acceptee' }] }] })
     expect((await d.get('/jurisprudence/INI-001')).json().comparables).toMatchObject([{ adr: 'ADR-010', score: 4 }])
     expect((await d.get('/jurisprudence/n-importe-quoi')).statusCode).toBe(400)
     expect((await d.get('/jurisprudence/APP-001')).statusCode).toBe(400)

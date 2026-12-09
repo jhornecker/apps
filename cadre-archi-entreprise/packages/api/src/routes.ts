@@ -115,7 +115,6 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     ...dependance, nature: optionnel(z.enum(NATURES_DEPENDANCE)), criticite: optionnel(z.enum(CRITICITES_DEPENDANCE)), justification: nul(z.string().max(1000)), livrableAttendu: nul(z.string().max(500)), aConfirmer: optionnel(z.boolean()),
   }), SortieResultatDependance, (c, e) => c.declarerDependance(e))
   commande(serveur, deps, 'retirerDependance', strict(dependance), SortieResultatDependance, (c, e) => c.retirerDependance(e))
-  commande(serveur, deps, 'proposerDerogationDependance', strict({ source: z.union([LotIniId, IniId]), dependance: nul(z.union([LotIniId, IniId, DecisionId])), motif: z.string().max(4000) }), sortieObjet, (c, e) => c.proposerDerogationDependance(e))
   lecture(serveur, deps, '/objets/:id/dependances', z.object({ id: IniId }), SortieDependancesInitiative, (c, e) => c.lireDependancesInitiative(e))
   lecture(serveur, deps, '/dependances/non-tenues', z.object({ portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre) }), SortieDependancesNonTenues, (c, e) => c.lireDependancesNonTenues(e))
 
@@ -199,7 +198,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     typeDecision: optionnel(TypeDecision), typeInstance: optionnel(TypeInstance), portefeuille: optionnel(CodeParametre),
     titre: z.string(), decideur: z.string(), corps: optionnel(z.string()),
     initiative: optionnel(strict({ id: IniId, bloquant: z.boolean(), requisAvant: optionnel(RequisAvant) })),
-    regles: optionnel(z.array(strict({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) }))),
+    regles: optionnel(z.array(strict({ regle: RegId, action: z.enum(['cree', 'modifie']) }))),
   }), sortieObjet, (c, e) => c.redigerBrouillonDecision(e))
   commande(serveur, deps, 'proposerArbitrage', strict({
     nature: NatureEcart, initiatives: z.tuple([IniId, IniId]), ecartJours: z.number().int().min(1).max(100_000).nullable().optional(),
@@ -247,7 +246,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'proposerOrdreDuJour', strict({ revue: InstanceId }), z.object({
     revue: InstanceId,
     sujets: z.array(z.object({
-      type: z.enum(['decision', 'initiative']), id: z.string(), titre: z.string(), raisons: z.array(z.enum(['requis_avant', 'propose_ancien', 'derogation_echue', 'nc_majeure', 'reporte_precedent'])), tachesOuvertes: z.number(),
+      type: z.enum(['decision', 'initiative']), id: z.string(), titre: z.string(), raisons: z.array(z.enum(['requis_avant', 'propose_ancien', 'ecart_a_revoir', 'nc_majeure', 'reporte_precedent'])), tachesOuvertes: z.number(),
       statut: z.string().optional(), attenteJours: z.number().optional(), reports: z.number(), signale: z.boolean(), references: z.array(z.string()),
     })),
   }), (c, e) => c.proposerOrdreDuJour(e))
@@ -273,7 +272,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     titre: z.string(), regle: RegId, concerne: z.union([IniId, AppId]), gravite: GraviteNc, source: SourceNc,
     responsable: optionnel(z.string()), echeance: optionnel(DateIso), corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.ouvrirNc(e))
-  commande(serveur, deps, 'accepterNcParDerogation', strict({ nc: NcId, adr: DecisionId, dateRevue: optionnel(DateIso) }), sortieObjet, (c, e) => c.accepterNcParDerogation(e))
+  commande(serveur, deps, 'accepterNcParAdr', strict({ nc: NcId, adr: DecisionId, dateRevue: optionnel(DateIso) }), sortieObjet, (c, e) => c.accepterNcParAdr(e))
   commande(serveur, deps, 'rattacherNcAGap', strict({ nc: NcId, gap: GapId }), sortieObjet, (c, e) => c.rattacherNcAGap(e))
   commande(serveur, deps, 'leverNc', strict({ nc: NcId }), sortieObjet, (c, e) => c.leverNc(e))
 

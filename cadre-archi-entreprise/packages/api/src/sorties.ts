@@ -38,7 +38,7 @@ export const SortieFlash = z.object({
   indicateurs: z.object({
     initiativesEnInstruction: z.number(),
     decisionsAArbitrer: z.object({ total: z.number(), plusDe30Jours: z.number() }),
-    revuesDerogationEchues: z.number(),
+    revuesEcartsEchues: z.number(),
     ncOuvertes: z.object({ total: z.number(), majeures: z.number() }),
     couvertureGaps: z.object({ couverts: z.number(), total: z.number() }),
   }),
@@ -151,7 +151,7 @@ export const SortieLotsInitiative = z.object({
   lots: z.array(z.object({
     id: LotIniId, titre: z.string(), statut: StatutLot, livrables: z.string().nullable(), dureeTrimestres: z.number().nullable(), liens: z.array(LienLot), demarrage: Trimestre.nullable(), equipe: z.string().nullable(), equipePropre: EquipeLue.nullable(), equipeEffective: EquipeLue.nullable(), taille: TailleMacro.nullable(), chargeJh: z.number().nullable(), confiance: Confiance.nullable(),
     statutsAtteignables: z.array(StatutLot), supprimable: z.boolean(), alertes: z.array(z.enum(ALERTES_LOT)), suiteDe: LotIniId.nullable(), periode: PeriodeSortie.nullable(),
-    alertesDependances: z.array(z.object({ code: z.enum(ALERTES_DEPENDANCE), niveau: z.enum(NIVEAUX_ALERTE), cible: z.string(), classeePar: DecisionId.nullable() })),
+    alertesDependances: z.array(z.object({ code: z.enum(ALERTES_DEPENDANCE), niveau: z.enum(NIVEAUX_ALERTE), cible: z.string() })),
   })),
   consolidation: z.object({
     lots: z.array(z.object({ id: z.string().nullable(), statut: StatutLot, implicite: z.boolean(), periode: PeriodeSortie.nullable(), alerte: z.enum(NIVEAUX_ALERTE).nullable() })),
@@ -200,7 +200,7 @@ export const SortieValidation = z.object({
       prochaineSeance: z.object({ id: InstanceId, date: DateIso }).nullable(),
     }).nullable(),
   })),
-  alertes: z.array(z.object({ code: z.enum([...ALERTES_VALIDATION, ...ALERTES_DEPENDANCE]), niveau: z.enum(['rouge', 'orange']), cible: z.string().optional(), classeePar: DecisionId.optional() })),
+  alertes: z.array(z.object({ code: z.enum([...ALERTES_VALIDATION, ...ALERTES_DEPENDANCE]), niveau: z.enum(['rouge', 'orange']), cible: z.string().optional() })),
   gouvernance: z.object({
     etape: z.enum(CODES_ETAPE_PARCOURS).nullable(),
     prochaine: z.object({ porte: CodePorte, date: DateIso, jours: z.number().int(), pourcent: z.number().int() }).nullable(),
@@ -217,7 +217,7 @@ const DependanceVue = z.object({
   nature: z.enum(NATURES_DEPENDANCE), criticite: z.enum(CRITICITES_DEPENDANCE), justification: z.string().nullable(), livrableAttendu: z.string().nullable(), aConfirmer: z.boolean(),
   etat: z.enum(ETATS_DEPENDANCE),
   alerte: z.object({ code: z.enum(ALERTES_DEPENDANCE), niveau: z.enum(NIVEAUX_ALERTE) }).nullable(),
-  classeePar: DecisionId.nullable(), cycle: z.array(z.string()).nullable(), entrePortefeuilles: z.boolean(),
+  cycle: z.array(z.string()).nullable(), entrePortefeuilles: z.boolean(),
   ecartTrimestres: z.number().int().nullable(), ecartJours: z.number().int().nullable(), dateTenable: Trimestre.nullable(),
   periodeSource: PeriodeSortie.nullable(), periodeCible: PeriodeSortie.nullable(), sourcePortefeuille: z.string().nullable(), sourceOrigine: z.string().nullable(),
 })
@@ -231,7 +231,7 @@ export const SortieDependancesInitiative = z.object({
   periodesEstimees: z.record(z.string(), PeriodeSortie),
 })
 
-export const SortieDependancesNonTenues = z.object({ dependances: z.array(DependanceVue), rouges: z.number().int(), oranges: z.number().int(), classees: z.number().int() })
+export const SortieDependancesNonTenues = z.object({ dependances: z.array(DependanceVue), rouges: z.number().int(), oranges: z.number().int() })
 
 export const SortieResultatDependance = z.object({ initiative: Objet, cycle: z.array(z.string()).nullable() })
 
