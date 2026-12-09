@@ -168,6 +168,7 @@
     "introuvable": "objet introuvable",
     "sortant_vise_capacite": "Capacités visées",
     "sortant_sert_capacite": "Capacités servies",
+    "sortant_utilise": "Technologies utilisées",
     "entrant_sert_application": "Applications qui la servent",
     "entrant_vise_enjeu": "Enjeux qui la visent",
     "entrant_utilise_application": "Applications qui l'utilisent"

@@ -7,17 +7,20 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "jeu:generer": "tsx scripts/generer-jeu.ts"
   },
   "dependencies": {
     "@cadre/api": "workspace:*",
-    "@cadre/domaine": "workspace:*",
-    "zod": "^4.6.7"
+    "@cadre/application": "workspace:*",
+    "@cadre/domaine": "workspace:*"
   },
   "devDependencies": {
     "@cadre/adaptateur-documents": "workspace:*",
     "@cadre/adaptateur-fichiers": "workspace:*",
     "@cadre/adaptateur-xlsx": "workspace:*",
-    "@cadre/application": "workspace:*"
+    "tsx": "^4.23.15",
+    "yaml": "2.9.1",
+    "zod": "^4.6.7"
   }
 }

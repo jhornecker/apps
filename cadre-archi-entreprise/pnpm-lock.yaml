@@ -332,12 +332,12 @@ importers:
       '@cadre/api':
         specifier: workspace:*
         version: link:../api
+      '@cadre/application':
+        specifier: workspace:*
+        version: link:../application
       '@cadre/domaine':
         specifier: workspace:*
         version: link:../domaine
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
     devDependencies:
       '@cadre/adaptateur-documents':
         specifier: workspace:*
@@ -348,9 +348,15 @@ importers:
       '@cadre/adaptateur-xlsx':
         specifier: workspace:*
         version: link:../adaptateurs/xlsx
-      '@cadre/application':
-        specifier: workspace:*
-        version: link:../application
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/mcp:
     dependencies:

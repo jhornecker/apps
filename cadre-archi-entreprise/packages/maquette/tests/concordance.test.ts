@@ -1,7 +1,8 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Objet } from '@cadre/domaine'
+import { fileURLToPath } from 'node:url'
+import type { Objet } from '@cadre/domaine'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 // Ce test est le seul à connaître à la fois le faux serveur et le vrai : il joue le même scénario sur les deux (garde-fou du cycle maquette).
@@ -14,54 +15,67 @@ import {
 import { ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
-import { INSTANCES, ORIGINES, PORTEFEUILLES_INITIAUX } from '../src/donnees.ts'
+import jeu from '../src/jeu.json'
 import { creerFauxServeur } from '../src/serveur.ts'
 
 type Reponse = { statut: number; corps: unknown }
-type Joueur = (methode: 'GET' | 'POST', chemin: string, corps?: unknown) => Promise<Reponse>
+type RoleJoue = 'architecte' | 'lecteur'
+type Joueur = (methode: 'GET' | 'POST', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
 
-/** Le jeu fictif de la maquette, écrit tel quel dans le `portefeuilles.yaml` du vrai serveur. */
-const yamlDuJeu = (): string => {
-  const ligne = (p: (typeof PORTEFEUILLES_INITIAUX)[number]) =>
-    [`  - code: ${p.code}`, `    libelle: ${p.libelle}`, ...(p.proprietaire === null ? [] : [`    proprietaire: ${p.proprietaire}`]), ...(p.instance === null ? [] : [`    instance: ${p.instance}`]), ...(p.plafondP1 === null ? [] : [`    plafond_p1: ${p.plafondP1}`])].join('\n')
-  return `origines: [${ORIGINES.join(', ')}]\nunite_planification: trimestre\nhorizon_mois: 24\nportefeuilles:\n${PORTEFEUILLES_INITIAUX.map(ligne).join('\n')}\n`
-}
+/** Le paramétrage des portefeuilles de la maquette est le fichier des seeds : le vrai serveur le lit tel quel. */
+const FICHIER_PORTEFEUILLES = fileURLToPath(new URL('../../../seeds/referentiel/parametrage/portefeuilles.yaml', import.meta.url))
+const NB_PORTEFEUILLES = (jeu.portefeuilles as { portefeuilles: unknown[] }).portefeuilles.length
 
 const fauxServeur = (s = creerFauxServeur()): Joueur => {
-  return async (methode, chemin, corps) => {
+  return async (methode, chemin, corps, role = 'architecte') => {
+    s.definirRole(role)
     try {
       return { statut: 200, corps: await s.fetcher(`/api${chemin}`, { method: methode, ...(corps === undefined ? {} : { body: corps }) }) }
     } catch (e) {
       const { statusCode, data } = e as { statusCode: number; data: unknown }
       return { statut: statusCode, corps: data }
+    } finally {
+      s.definirRole('architecte')
     }
   }
 }
 
 const racines: string[] = []
-const vraiServeur = async (): Promise<Joueur> => {
+/** Le vrai serveur lit le rôle de l'appelant dans l'en-tête `authorization` (jeton fictif) ; le jeu fictif de la maquette est chargé dans ses adaptateurs en mémoire. */
+const JETONS: Record<RoleJoue, Utilisateur & { jeton: string }> = {
+  architecte: { jeton: 'arch', id: 'a.durand', roles: ['architecte'] },
+  lecteur: { jeton: 'lec', id: 'l.lecteur', roles: ['lecteur'] },
+}
+const creerVraiServeur = async () => {
   const racine = await mkdtemp(join(tmpdir(), 'cadre-concordance-'))
   racines.push(racine)
   await mkdir(join(racine, 'parametrage'), { recursive: true })
-  await writeFile(join(racine, 'parametrage', 'portefeuilles.yaml'), yamlDuJeu(), 'utf8')
+  await copyFile(FICHIER_PORTEFEUILLES, join(racine, 'parametrage', 'portefeuilles.yaml'))
   const portefeuilles = new ParametragePortefeuillesFichiers(racine)
   const horloge = new HorlogeFixe()
   const index = new IndexMemoire()
-  for (const [id, titre] of Object.entries(INSTANCES)) {
-    await index.indexer(Objet.parse({ id, type: 'instance', statut: 'planifiee', typeInstance: 'comite_portefeuille', organe: null, date: '2027-01-12', dureeMin: 60, titre, tags: [], creeLe: '2026-11-20', creePar: 'a.durand', modifieLe: '2026-11-28', modifiePar: 'a.durand' }))
+  // Les instances que les portefeuilles désignent (`instanceLien`) : les objets du jeu fictif, comme dans la maquette.
+  const depot = new DepotObjetsMemoire(horloge)
+  // Le jeu fictif entier, comme le faux serveur (sans le scénario d'initialisation, qui ne concerne que le faux) : les applications existent des deux côtés.
+  for (const o of jeu.objets as unknown as Objet[]) {
+    await depot.ecrire(o, 'seeds')
+    await index.indexer(o)
   }
-  const architecte: Utilisateur = { id: 'a.durand', roles: ['architecte'] }
   const serveur = await creerServeur({
-    authentifier: async () => architecte,
+    authentifier: async (jeton) => Object.values(JETONS).find((u) => u.jeton === jeton),
     application: {
-      depot: new DepotObjetsMemoire(horloge), index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
+      depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
       portefeuilles, ecrivainPortefeuilles: portefeuilles,
     },
   })
-  return async (methode, chemin, corps) => {
-    const r = await serveur.inject({ method: methode, url: chemin, headers: { authorization: 'Bearer arch' }, ...(corps === undefined ? {} : { payload: corps as object }) })
+  return serveur
+}
+const vraiServeur = async (): Promise<Joueur> => {
+  const serveur = await creerVraiServeur()
+  return async (methode, chemin, corps, role = 'architecte') => {
+    const r = await serveur.inject({ method: methode, url: chemin, headers: { authorization: `Bearer ${JETONS[role].jeton}` }, ...(corps === undefined ? {} : { payload: corps as object }) })
     return { statut: r.statusCode, corps: r.json() }
   }
 }
@@ -73,7 +87,7 @@ afterEach(async () => {
 
 /** Le même scénario, joué sur chaque serveur : lire, créer, créer un doublon, modifier, modifier un code inconnu, relire. */
 const scenario = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
-  const cmd = (nom: string, corps: unknown) => jouer('POST', `/commandes/${nom}`, corps)
+  const cmd = (nom: string, corps: unknown, role?: RoleJoue) => jouer('POST', `/commandes/${nom}`, corps, role)
   const essai = { code: 'essai', libelle: 'Essai', proprietaire: 'Responsable fictif', instance: 'INS-01', plafondP1: 2 }
   const reponses: Record<string, Reponse> = {}
   reponses['lire'] = await jouer('GET', '/portefeuilles')
@@ -84,24 +98,54 @@ const scenario = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
   reponses['modifier_inconnu'] = await cmd('modifierPortefeuille', { ...essai, code: 'inconnu' })
   reponses['modifier_plafond_negatif'] = await cmd('modifierPortefeuille', { ...essai, plafondP1: -1 })
   reponses['relire'] = await jouer('GET', '/portefeuilles')
+  // Applications. APP-006 n'est touchée par aucun scénario d'initialisation de la maquette (qui ne joue que sur le faux serveur) : son état de départ est le même des deux côtés.
+  const nouvelle = { id: 'APP-900', titre: 'Nouvelle appli', statut: 'actuelle', nature: 'saas', hebergement: 'cloud', criticite: 'haute' }
+  reponses['app_lire_liste'] = await jouer('GET', '/objets?type=application')
+  reponses['app_lire_fiche'] = await jouer('GET', '/objets/APP-006')
+  reponses['app_lire_fiche_inconnue'] = await jouer('GET', '/objets/APP-999')
+  reponses['app_creer'] = await cmd('mettreAJourApplication', nouvelle)
+  reponses['app_modifier'] = await cmd('mettreAJourApplication', { id: 'APP-900', titre: 'Autre titre', version: '2.0', stack: ['Node'] })
+  reponses['app_modifier_note_refusee'] = await cmd('mettreAJourApplication', { id: 'APP-006', santeTechnique: 2 })
+  reponses['app_modifier_champ_inconnu'] = await cmd('mettreAJourApplication', { id: 'APP-006', inconnu: 1 })
+  reponses['app_relire_fiche'] = await jouer('GET', '/objets/APP-900')
+  reponses['app_historique'] = await jouer('GET', '/objets/APP-900/historique')
+  reponses['app_lecteur_lit_fiche'] = await jouer('GET', '/objets/APP-006', undefined, 'lecteur')
+  reponses['app_lecteur_refuse_modifier'] = await cmd('mettreAJourApplication', { id: 'APP-006', titre: 'Interdit' }, 'lecteur')
+  reponses['app_lecteur_refuse_creer'] = await cmd('mettreAJourApplication', { ...nouvelle, id: 'APP-901' }, 'lecteur')
+  reponses['app_lecteur_refuse_portefeuille'] = await cmd('creerPortefeuille', { ...essai, code: 'lecteur' }, 'lecteur')
   return reponses
 }
 
+/** Les horloges diffèrent (fixe d'un côté, réglable de l'autre) : les instants ISO sont neutralisés, tout le reste est comparé tel quel. */
+const normaliser = (x: unknown): unknown => {
+  if (typeof x === 'string') return x.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, '<instant>')
+  if (Array.isArray(x)) return x.map(normaliser)
+  if (x !== null && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, normaliser(v)]))
+  return x
+}
+
 describe('concordance du faux serveur de la maquette et du vrai serveur', () => {
-  it('même statut, même code d\'erreur, même corps pour le scénario des portefeuilles', async () => {
+  it('même statut, même code d\'erreur, même corps pour le scénario des portefeuilles et des applications', async () => {
     const faux = await scenario(fauxServeur())
     const vrai = await scenario(await vraiServeur())
     expect(Object.keys(faux)).toEqual(Object.keys(vrai))
-    for (const etape of Object.keys(vrai)) expect(faux[etape], etape).toEqual(vrai[etape])
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
     // Garde-fou du garde-fou : le scénario joue bien les cas voulus sur le vrai serveur.
     expect(vrai['creer']?.statut).toBe(200)
     expect(vrai['creer_doublon']).toMatchObject({ statut: 400, corps: { erreur: { code: 'validation', chemin: 'code', detail: 'code_en_double' } } })
     expect(vrai['modifier_inconnu']).toMatchObject({ statut: 404, corps: { erreur: { code: 'objet_introuvable' } } })
-    expect((vrai['relire']?.corps as { portefeuilles: unknown[] }).portefeuilles).toHaveLength(PORTEFEUILLES_INITIAUX.length + 1)
+    expect((vrai['relire']?.corps as { portefeuilles: unknown[] }).portefeuilles).toHaveLength(NB_PORTEFEUILLES + 1)
+    expect(vrai['app_lire_fiche']).toMatchObject({ statut: 200, corps: { objet: { id: 'APP-006' } } })
+    expect(vrai['app_creer']?.statut).toBe(200)
+    expect(vrai['app_modifier']?.statut).toBe(200)
+    expect(vrai['app_modifier_note_refusee']).toMatchObject({ statut: 400, corps: { erreur: { detail: 'modifier_par_retenir_notes' } } })
+    expect(vrai['app_lecteur_lit_fiche']?.statut).toBe(200)
+    expect(vrai['app_lecteur_refuse_modifier']?.statut).toBe(403)
+    expect(vrai['app_lecteur_refuse_creer']?.statut).toBe(403)
   })
 })
 
-/** Routes de socle : non rejouées dans le scénario, leur réponse simulée est validée contre la forme du vrai serveur (ou, pour le BFF, son contrat). */
+/** Routes manuelles du faux serveur : réponse simulée validée contre la forme du vrai serveur (ou, pour le BFF, son contrat). */
 type Socle = { methode: 'GET' | 'POST'; chemin: string; schema: (vrai: unknown) => z.ZodType }
 /** Forme d'une réponse du vrai serveur : tout ce que la maquette renvoie doit exister chez lui, avec le même type ; les listes simulées vides sont admises. */
 const formeDe = (vrai: unknown): z.ZodType => {
@@ -111,34 +155,42 @@ const formeDe = (vrai: unknown): z.ZodType => {
 }
 const ROUTES_SOCLE: Socle[] = [
   { methode: 'GET', chemin: '/api/moi', schema: formeDe },
-  { methode: 'GET', chemin: '/api/extensions', schema: formeDe },
   { methode: 'GET', chemin: '/api/chat/etat', schema: formeDe },
   // BFF du front : le vrai serveur de l'API ne les porte pas ; leur contrat est celui que lit le front (`utils/session.ts`, `useSession`).
   { methode: 'GET', chemin: '/auth/session', schema: () => z.object({ connecte: z.boolean(), csrf: z.string(), utilisateur: z.object({ nom: z.string() }) }).strict() },
   { methode: 'POST', chemin: '/auth/deconnexion', schema: () => z.object({ redirection: z.string() }).strict() },
 ]
-const ROUTES_REJOUEES = new Set(['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille'])
+/** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille']
 
-/** Routes du faux serveur sans couverture : ni rejouées dans le scénario, ni validées comme socle. */
-const nonCouvertes = (routes: string[]): string[] =>
-  routes.filter((r) => !ROUTES_REJOUEES.has(r) && !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r))
+/** Routes manuelles sans couverture : ni validées comme socle. */
+const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r))
 
+/**
+ * Comment la couverture s'applique à ce faux serveur : il n'a presque plus de route à lui. Toute route `/api/*` est enregistrée par le vrai code de
+ * `@cadre/api` (mêmes entrées, mêmes sorties, mêmes use cases), donc elle ne peut pas s'écarter ; le test exige qu'elle existe bien sur le vrai serveur
+ * et que le scénario des portefeuilles soit identique sur les deux. Seules les routes manuelles (BFF, identité, assistant absent) peuvent dériver :
+ * chacune doit être validée contre le vrai serveur ou son contrat.
+ */
 describe('couverture des routes du faux serveur', () => {
-  it('chaque route simulée est rejouée dans le scénario ou validée contre le vrai serveur', () => {
-    expect(nonCouvertes(creerFauxServeur().routes)).toEqual([])
+  it('chaque route manuelle est validée contre le vrai serveur ou son contrat', async () => {
+    expect(nonCouvertes((await creerFauxServeur().routes()).manuelles)).toEqual([])
   })
 
-  it('une route ajoutée au faux serveur sans couverture est détectée', () => {
-    expect(nonCouvertes([...creerFauxServeur().routes, 'GET /api/nouvelle'])).toEqual(['GET /api/nouvelle'])
+  it('une route manuelle ajoutée sans couverture est détectée', () => {
+    expect(nonCouvertes(['GET /api/nouvelle'])).toEqual(['GET /api/nouvelle'])
   })
 
-  it('les routes de scénario sont bien celles que le scénario joue', async () => {
-    const vu = new Set<string>()
-    const s = creerFauxServeur()
-    const base = s.fetcher
-    const espion = { ...s, fetcher: (async (url: string, o?: { method?: string }) => { vu.add(`${(o?.method ?? 'GET').toUpperCase()} ${url.split('?')[0]}`); return base(url, o as never) }) as typeof base }
-    await scenario(fauxServeur(espion))
-    expect([...vu].sort()).toEqual([...ROUTES_REJOUEES].sort())
+  it('chaque route servie depuis l\'API existe sur le vrai serveur, et le scénario ne joue que des routes servies', async () => {
+    const { reelles } = await creerFauxServeur().routes()
+    expect(reelles.length).toBeGreaterThan(100)
+    const vrai = await creerVraiServeur()
+    const manquantes = reelles.filter((r) => {
+      const [methode = '', chemin = ''] = r.split(' ')
+      return !vrai.hasRoute({ method: methode as 'GET' | 'POST', url: chemin.slice('/api'.length) })
+    })
+    expect(manquantes).toEqual([])
+    for (const r of ROUTES_REJOUEES) expect(reelles, r).toContain(r)
   })
 
   it.each(ROUTES_SOCLE.map((r) => [`${r.methode} ${r.chemin}`, r] as const))('socle %s : réponse simulée conforme', async (_nom, r) => {

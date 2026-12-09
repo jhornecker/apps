@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { reinitialiser } from '#porte'
+import { definirRoleMaquette, reinitialiser, roleMaquette, rolesMaquette } from '#porte'
 
 /** Bandeau du mode maquette (construction `build:maquette` seulement) : rappelle que les données sont fictives et permet de tout remettre à zéro. */
 const { t } = useI18n()
 const message = ref('')
+const role = ref(roleMaquette?.() ?? '')
+/** Change la session fictive puis recharge la page : chaque écran relit ses droits et ses données avec le nouveau rôle. */
+const changerRole = (): void => {
+  definirRoleMaquette?.(role.value)
+  globalThis.location.reload()
+}
 const remettre = (): void => {
   reinitialiser?.()
+  // Le serveur repasse en architecte : la liste reflète le rôle réel.
+  role.value = roleMaquette?.() ?? ''
   message.value = t('maquette.bandeau.reinitialise')
   // Les pages relisent leurs données au montage : on recharge la page courante.
   setTimeout(() => globalThis.location.reload(), 300)
@@ -21,6 +29,22 @@ const remettre = (): void => {
     :aria-label="t('maquette.bandeau.texte')"
   >
     <span>{{ t('maquette.bandeau.texte') }}</span>
+    <label
+      v-if="rolesMaquette"
+      class="role"
+    >
+      {{ t('maquette.bandeau.role') }}
+      <select
+        v-model="role"
+        @change="changerRole"
+      >
+        <option
+          v-for="r in rolesMaquette"
+          :key="r"
+          :value="r"
+        >{{ t(`socle.role.${r}`) }}</option>
+      </select>
+    </label>
     <button
       type="button"
       class="bouton"
@@ -37,5 +61,7 @@ const remettre = (): void => {
 
 <style scoped>
 .bandeau-maquette { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.4rem 1rem; color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 18%, var(--surface)); border-bottom: 1px solid var(--bordure); font-size: 0.9rem; }
+.bandeau-maquette .role { display: inline-flex; align-items: center; gap: 0.4rem; }
+.bandeau-maquette select { font: inherit; padding: 0.15rem 0.4rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-forte); border-radius: var(--rayon); }
 .bandeau-maquette button { font: inherit; padding: 0.2rem 0.7rem; color: var(--couleur-accent); background: var(--surface); border: 1px solid var(--couleur-accent); border-radius: var(--rayon); cursor: pointer; }
 </style>

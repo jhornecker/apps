@@ -1,8 +1,12 @@
 {
   "bandeau": {
     "texte": "Maquette : données fictives, conservées dans ce navigateur seulement. Rien n'est enregistré sur un serveur.",
+    "role": "Rôle",
     "reinitialiser": "Réinitialiser",
     "reinitialise": "Données remises à l'état initial."
+  },
+  "telechargement": {
+    "echec": "Le téléchargement n'a pas pu être servi par la maquette."
   },
   "indisponible": {
     "titre": "Écran pas encore disponible en maquette",

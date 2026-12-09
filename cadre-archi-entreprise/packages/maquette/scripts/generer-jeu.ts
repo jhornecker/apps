@@ -1,0 +1,23 @@
+// Génère `src/jeu.json` : le jeu fictif de la maquette, lu depuis `seeds/referentiel/` par le vrai lecteur de fichiers (mêmes schémas, mêmes conversions).
+// Usage : `pnpm --filter @cadre/maquette jeu:generer` (à relancer quand les seeds changent ; un test compare le fichier aux seeds).
+import { readFile, writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { DepotFichiers, versCamelCase } from '../../adaptateurs/fichiers/src/index.ts'
+import { ParametragePortefeuilles, TYPES_OBJET, type Objet } from '@cadre/domaine'
+import { parse } from 'yaml'
+
+const racine = fileURLToPath(new URL('../../../seeds/referentiel', import.meta.url))
+
+export const lireJeu = async (): Promise<{ objets: Objet[]; portefeuilles: unknown }> => {
+  const depot = new DepotFichiers(racine, { maintenant: () => '2026-11-29T10:00:00.000Z', aujourdhui: () => '2026-11-29' })
+  const objets: Objet[] = []
+  for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
+  const portefeuilles = ParametragePortefeuilles.parse(versCamelCase(parse(await readFile(`${racine}/parametrage/portefeuilles.yaml`, 'utf8'))))
+  return { objets, portefeuilles }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const jeu = await lireJeu()
+  await writeFile(fileURLToPath(new URL('../src/jeu.json', import.meta.url)), `${JSON.stringify(jeu)}\n`)
+  console.info(`${String(jeu.objets.length)} objets écrits`)
+}
