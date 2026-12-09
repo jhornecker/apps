@@ -5,6 +5,7 @@ type Matrice = {
   groupes: { enjeu: { id: string } | null; gaps: { id: string; statut: string; priorite: string; couverture: string; sansInitiative: boolean; cellules: Record<string, string> }[] }[]
   initiatives: { id: string; statut: string; portefeuille: string | null; priorite: string }[]
   portefeuilles: string[]
+  statuts: string[]
   totalInitiatives: number
   alertes: { gapsSansInitiative: string[]; initiativesSansGap: string[]; gapsSurcharges: string[] }
 }
@@ -44,7 +45,8 @@ describe('faux serveur : écran Matrice des gaps', () => {
     expect(defaut.totalInitiatives).toBe(ids.length)
     // Les initiatives sans gap (dont les deux du scénario, dans deux portefeuilles) n'apparaissent qu'avec « Tout voir »
     const sansGap = ids.filter((i) => !defaut.initiatives.some((d) => d.id === i))
-    expect(sansGap).toEqual(['INI-001', 'INI-008'])
+    expect(sansGap).toEqual(expect.arrayContaining(['INI-001', 'INI-008']))
+    for (const i of sansGap) expect(toutes.groupes.some((g) => g.gaps.some((x) => x.cellules[i] !== undefined)), i).toBe(false)
     expect(new Set(toutes.initiatives.filter((i) => sansGap.includes(i.id)).map((i) => i.portefeuille)).size).toBeGreaterThanOrEqual(2)
     expect(defaut.initiatives.every((i) => defaut.groupes.some((g) => g.gaps.some((x) => x.cellules[i.id] !== undefined)))).toBe(true)
     // Plusieurs portefeuilles, statuts et priorités pour que les filtres aient du sens

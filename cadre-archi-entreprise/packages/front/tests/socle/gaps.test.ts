@@ -27,7 +27,7 @@ const matrice = (surcharge: Partial<MatriceGapsApi> = {}): MatriceGapsApi => ({
     { id: 'INI-002', titre: 'ERP', statut: 'brouillon', portefeuille: 'digital', priorite: 'p2' },
     { id: 'INI-003', titre: 'Data', statut: 'brouillon', portefeuille: null, priorite: 'p3' },
   ],
-  portefeuilles: ['digital', 'finance'], totalInitiatives: 5,
+  portefeuilles: ['digital', 'finance'], statuts: ['brouillon', 'en_instruction', 'decidee'], totalInitiatives: 5,
   alertes: { gapsSansInitiative: ['G-11', 'G-12'], initiativesSansGap: ['INI-003'], gapsSurcharges: [] },
   ...surcharge,
 })
@@ -35,7 +35,7 @@ const matrice = (surcharge: Partial<MatriceGapsApi> = {}): MatriceGapsApi => ({
 describe('utilitaires de la matrice des gaps', () => {
   it('critères de l\'URL : une valeur inconnue retombe sur le défaut ; le défaut ne s\'écrit pas dans la requête', () => {
     expect(criteresGapsDeUrl({})).toEqual({ colonnes: 'visees', portee: 'tous', portefeuilles: [], statuts: [], priorites: [] })
-    expect(criteresGapsDeUrl({ colonnes: 'x', portee: 'x', statuts: 'brouillon,nimporte', priorites: 'p1,p9' })).toEqual({ colonnes: 'visees', portee: 'tous', portefeuilles: [], statuts: ['brouillon'], priorites: ['p1'] })
+    expect(criteresGapsDeUrl({ colonnes: 'x', portee: 'x', statuts: 'brouillon,decidee', priorites: 'p1,p9' })).toEqual({ colonnes: 'visees', portee: 'tous', portefeuilles: [], statuts: ['brouillon', 'decidee'], priorites: ['p1'] })
     expect(requeteGaps(criteresGapsDeUrl({}))).toBe('matrice-gaps')
     expect(requeteGaps(criteresGapsDeUrl({ colonnes: 'toutes', portee: 'non_traites', portefeuilles: 'digital,finance', priorites: 'p1' }))).toBe('matrice-gaps?colonnes=toutes&portee=non_traites&portefeuilles=digital%2Cfinance&priorites=p1')
   })
@@ -116,7 +116,7 @@ describe('bandeau et filtres', () => {
     expect(w.find('.compteur').text()).toBe('2')
   })
   it('les filtres proposent portefeuille, priorité et statut de l\'initiative et les remontent', async () => {
-    const w = mount(FiltresGaps, { props: { portefeuilles: [], statuts: [], priorites: [], choixPortefeuilles: ['digital', 'finance'] }, global: { plugins: [i18n] } })
+    const w = mount(FiltresGaps, { props: { portefeuilles: [], statuts: [], priorites: [], choixPortefeuilles: ['digital', 'finance'], choixStatuts: ['brouillon', 'decidee'] }, global: { plugins: [i18n] } })
     expect(w.findAll('legend').map((l) => l.text())).toEqual(['Portefeuilles', 'Priorités de l\'initiative', 'Statuts de l\'initiative'])
     await w.findAll('input[type="checkbox"]')[1]?.setValue(true)
     expect(w.emitted('update:portefeuilles')?.[0]).toEqual([['finance']])
@@ -224,6 +224,23 @@ describe('page Matrice des gaps', () => {
     const w = page()
     await flushPromises()
     expect(w.findAll('button.case')).toHaveLength(0)
+  })
+  it('hors architecte, pas de « Tout voir » : état vide neutre sans invitation à lier', async () => {
+    architecte = false
+    lire.mockResolvedValue(matrice({ initiatives: [] }))
+    const w = page()
+    await flushPromises()
+    expect(w.find('[role="radiogroup"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('Tout voir')
+    const vide = w.find('[data-test="aucune-colonne"]')
+    expect(vide.text()).toContain('Aucune initiative ne vise les gaps affichés pour le moment.')
+    expect(vide.find('button').exists()).toBe(false)
+  })
+  it('les statuts proposés au filtre viennent du serveur', async () => {
+    lire.mockResolvedValue(matrice({ statuts: ['brouillon', 'decidee'] }))
+    const w = page()
+    await flushPromises()
+    expect(w.findAll('fieldset')[2]?.findAll('input')).toHaveLength(2)
   })
   it('le clic d\'une case vide ouvre l\'action « viser » ; d\'une case remplie, « retirer »', async () => {
     lire.mockResolvedValue(matrice())

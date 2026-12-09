@@ -47,6 +47,8 @@ export type MatriceGaps = {
   initiatives: readonly { id: IniId; titre: string; statut: string; portefeuille: string | null; priorite: Priorite }[]
   /** Portefeuilles des initiatives suivies, avant tout filtre : les choix du filtre ne rétrécissent pas quand on filtre. */
   portefeuilles: readonly string[]
+  /** Statuts proposables au filtre des colonnes : ceux d'une initiative suivie (hors abandonnée), dans l'ordre du cycle de vie. */
+  statuts: readonly z.infer<typeof StatutInitiative>[]
   /** Initiatives suivies (non abandonnées) avant filtre de colonnes. */
   totalInitiatives: number
   /** Les alertes portent sur tous les gaps et toutes les initiatives suivis, quels que soient les filtres. */
@@ -130,6 +132,7 @@ export const matriceGaps =
       groupes: groupes.map((g) => ({ ...g, gaps: g.gaps.map((x) => ({ ...x, cellules: Object.fromEntries(Object.entries(x.cellules).filter(([ini]) => idsColonnes.has(ini))) })) })),
       initiatives: ordonnees.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite })),
       portefeuilles,
+      statuts: StatutInitiative.options.filter((s) => s !== 'abandonnee'),
       totalInitiatives: colonnes.length,
       alertes: {
         gapsSansInitiative: sansInitiative,

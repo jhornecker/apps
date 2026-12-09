@@ -189,7 +189,7 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - Sortie `LectureRoadmap` (`GET /roadmap/vues`, schéma zod) : bandes par portefeuille (genre `portefeuille`) ou par priorité (genre `priorite`, sans Budget), lignes d'initiative avec `situation` (`SituationRoadmap` : nulle pour une retenue, sinon projetée ou non retenue), lots (`debut`, `fin`, `duree`, `equipe`, `aLaSuite`, `avantDemarrage`), badge de dépendances, liste « à dater », métro des dépendances par lot (points et liens) et capacité par équipe. Aucun champ calculé par le front.
 - `LotVue.suiteDe` : lot précédent d'un lot « à la suite » (`null` : il suit le démarrage de l'initiative). `periode`, `demarrage`, `equipe`, `equipes` et l'alerte `lot_avant_demarrage` sont servis par `GET /objets/:id/lots`.
 - Export pptx de la vision simple : port `DonneesRoadmap` (vision simple seule), corps `{ exercice, nonRetenues }` ou `{ annee }`.
-- `GET /roadmap/vues` est la seule lecture dont l'entrée est un `strictObject` : un paramètre inconnu est refusé (voulu, pas d'alignement sur les autres lectures).
+- `GET /roadmap/vues` et `GET /matrice-gaps` (paramètres `colonnes`, `portee`, `portefeuilles`, `statuts`, `priorites`) sont les seules lectures dont l'entrée est un `strictObject` : un paramètre inconnu est refusé (voulu, pas d'alignement sur les autres lectures).
 
 ## Retrait des scénarios, de la Planification et des clichés de roadmap (UX-E12-L3 : F05, F06)
 

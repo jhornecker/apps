@@ -35,6 +35,7 @@
   "colonne_gap": "Gap",
   "aucune_colonne_titre": "Aucune initiative ne vise ces gaps",
   "aucune_colonne_texte": "Aucune colonne à afficher avec ces critères. « Tout voir » affiche toutes les initiatives pour en lier une à un gap.",
+  "aucune_colonne_lecture": "Aucune initiative ne vise les gaps affichés pour le moment.",
   "aucune_colonne_filtres": "Aucune initiative ne correspond aux filtres. Élargissez les filtres ou réinitialisez-les.",
   "vide_non_traites_titre": "Aucun gap non traité",
   "vide_non_traites_texte": "Chaque gap a au moins une initiative, ou est déjà résorbé.",

@@ -138,6 +138,7 @@ describe('MatriceGaps : colonnes, portée, filtres et mise en avant', () => {
     const defaut = await lire(m)
     expect(ids(defaut.initiatives)).toEqual(['INI-001', 'INI-002'])
     expect(defaut.totalInitiatives).toBe(4)
+    expect(defaut.statuts).toEqual(['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrage', 'decidee', 'en_realisation', 'cloturee'])
     expect(defaut.portefeuilles).toEqual(['digital', 'finance'])
     const toutes = await lire(m, { colonnes: 'toutes' })
     // Colonnes dans l'ordre de la matrice des adhérences : portefeuille, puis priorité, puis identifiant ; sans portefeuille en dernier

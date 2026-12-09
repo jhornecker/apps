@@ -2,13 +2,12 @@
 import { useI18n } from 'vue-i18n'
 import { nomPortefeuille } from '~/utils/adherences'
 import { PRIORITES } from '~/utils/priorisation'
-import { STATUTS_INITIATIVE } from '~/utils/matrice-gaps'
 
 /**
  * Filtres des colonnes (mêmes catégories que ceux des adhérences) : portefeuille, statut et priorité de l'initiative. Ils sont envoyés au
  * serveur, qui rend les colonnes déjà filtrées ; ce composant ne fait aucun calcul.
  */
-const props = defineProps<{ portefeuilles: readonly string[]; statuts: readonly string[]; priorites: readonly string[]; choixPortefeuilles: readonly string[] }>()
+const props = defineProps<{ portefeuilles: readonly string[]; statuts: readonly string[]; priorites: readonly string[]; choixPortefeuilles: readonly string[]; choixStatuts: readonly string[] }>()
 const emit = defineEmits<{ 'update:portefeuilles': [string[]]; 'update:statuts': [string[]]; 'update:priorites': [string[]] }>()
 const { t, te } = useI18n()
 const basculer = (liste: readonly string[], valeur: string): string[] => (liste.includes(valeur) ? liste.filter((v) => v !== valeur) : [...liste, valeur])
@@ -52,7 +51,7 @@ const nb = (): number => props.portefeuilles.length + props.statuts.length + pro
     <fieldset>
       <legend>{{ t('matrice.filtre_statuts') }}</legend>
       <label
-        v-for="s in STATUTS_INITIATIVE"
+        v-for="s in choixStatuts"
         :key="s"
       ><input
         type="checkbox"

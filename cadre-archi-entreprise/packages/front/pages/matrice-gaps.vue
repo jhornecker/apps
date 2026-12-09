@@ -112,6 +112,7 @@ const nbGaps = computed(() => matrice.value?.groupes.reduce((n, g) => n + g.gaps
       </p>
       <div class="colonnes">
         <InterrupteurChoix
+          v-if="peutLier"
           v-model="colonnes"
           class="portee"
           :options="optionsColonnes"
@@ -133,6 +134,7 @@ const nbGaps = computed(() => matrice.value?.groupes.reduce((n, g) => n + g.gaps
           v-model:statuts="statuts"
           v-model:priorites="priorites"
           :choix-portefeuilles="matrice.portefeuilles"
+          :choix-statuts="matrice.statuts"
         />
       </div>
       <EtatVide
@@ -157,11 +159,11 @@ const nbGaps = computed(() => matrice.value?.groupes.reduce((n, g) => n + g.gaps
         <EtatVide
           v-if="matrice.initiatives.length === 0"
           :titre="t('matrice.aucune_colonne_titre')"
-          :texte="nbFiltres > 0 ? t('matrice.aucune_colonne_filtres') : t('matrice.aucune_colonne_texte')"
+          :texte="nbFiltres > 0 ? t('matrice.aucune_colonne_filtres') : peutLier ? t('matrice.aucune_colonne_texte') : t('matrice.aucune_colonne_lecture')"
           data-test="aucune-colonne"
         >
           <template
-            v-if="colonnes === 'visees'"
+            v-if="peutLier && colonnes === 'visees'"
             #action
           >
             <button

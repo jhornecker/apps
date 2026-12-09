@@ -14,6 +14,7 @@ export type MatriceGapsApi = {
   groupes: { enjeu: { id: string; titre: string } | null; gaps: GapMatrice[] }[]
   initiatives: InitiativeColonne[]
   portefeuilles: string[]
+  statuts: string[]
   totalInitiatives: number
   alertes: { gapsSansInitiative: string[]; initiativesSansGap: string[]; gapsSurcharges: string[] }
 }
@@ -22,7 +23,6 @@ export const COLONNES_GAPS = ['visees', 'toutes'] as const
 export type ColonnesGaps = (typeof COLONNES_GAPS)[number]
 export const PORTEES_GAPS = ['tous', 'non_traites'] as const
 export type PorteeGaps = (typeof PORTEES_GAPS)[number]
-export const STATUTS_INITIATIVE = ['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrage', 'decidee', 'en_realisation', 'cloturee'] as const
 
 export type CriteresGaps = { colonnes: ColonnesGaps; portee: PorteeGaps; portefeuilles: string[]; statuts: string[]; priorites: string[] }
 
@@ -31,7 +31,7 @@ export const criteresGapsDeUrl = (q: Record<string, unknown>): CriteresGaps => (
   colonnes: COLONNES_GAPS.find((c) => c === q['colonnes']) ?? 'visees',
   portee: PORTEES_GAPS.find((p) => p === q['portee']) ?? 'tous',
   portefeuilles: listeDeUrl(q['portefeuilles']),
-  statuts: listeDeUrl(q['statuts'], STATUTS_INITIATIVE),
+  statuts: listeDeUrl(q['statuts']),
   priorites: listeDeUrl(q['priorites'], PRIORITES),
 })
 
