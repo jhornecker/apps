@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { ErreurMetier } from './erreur.ts'
 import type { NiveauEnjeu, ResultatCle } from './objets/enjeu.ts'
 import type { Enjeu } from './objets/enjeu.ts'
@@ -41,3 +42,10 @@ export const erreursEnjeu = (enjeu: Enjeu, niveaux?: NiveauxEnjeux): ErreurMetie
 /** RG-ENJ-03 : un gap ne peut servir qu'un enjeu opérationnel. */
 export const erreurGapSurStrategique = (liensGap: readonly { type: string; cible: string }[], niveaux: NiveauxEnjeux): ErreurMetier[] =>
   liensGap.some((l) => l.type === 'sert' && niveaux.get(l.cible) === 'strategique') ? [{ code: 'validation', chemin: 'liens', detail: 'gap_sur_strategique' }] : []
+
+/** `parametrage/enjeux.yaml` : réglages des enjeux propres à un client. Fichier absent : le défaut. */
+export const ParametrageEnjeux = z.strictObject({
+  maxStrategiques: z.number().int().min(MAX_STRATEGIQUES_BORNES.min).max(MAX_STRATEGIQUES_BORNES.max).default(MAX_STRATEGIQUES_DEFAUT),
+})
+export type ParametrageEnjeux = z.infer<typeof ParametrageEnjeux>
+export const PARAMETRAGE_ENJEUX_PAR_DEFAUT: ParametrageEnjeux = { maxStrategiques: MAX_STRATEGIQUES_DEFAUT }

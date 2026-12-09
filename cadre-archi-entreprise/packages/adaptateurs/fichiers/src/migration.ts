@@ -551,8 +551,69 @@ const requalifierDependances = async (
   return entrees
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation` (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation]
+const NOM_ENJEU = /^(ENJ-\d{2,})\.md$/
+
+/**
+ * Enjeux en OKR (LLD enjeux-okr § 3). Sur l'en-tête brut : un enjeu sans `niveau` devient `operationnel`, sans lien `repond_a`
+ * (« non rattaché ») ; son ancien `indicateur`, s'il existe, devient un résultat clé `KR-1` en mode `saisi` sans valeur ni cible
+ * (`a_saisir` : `cible`), jamais un chiffre inventé. Idempotente : un enjeu qui porte déjà `niveau` est ignoré. À blanc, rien n'est écrit.
+ */
+export const etapeEnjeuxOkr: EtapeMigration = {
+  code: 'enjeux_okr',
+  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
+    const etape = 'enjeux_okr'
+    const dossier = sousRacine(racine, 'enjeux')
+    if (dossier === null) throw new Error('chemin_refuse')
+    const entrees: EntreeJournal[] = []
+    for (const nom of await noms(dossier)) {
+      const id = NOM_ENJEU.exec(nom)?.[1]
+      if (id === undefined) continue
+      const chemin = sousRacine(racine, 'enjeux', nom)
+      if (chemin === null || !(await lstat(chemin)).isFile()) {
+        entrees.push({ etape, id, action: 'erreur', detail: 'lien_symbolique' })
+        continue
+      }
+      const texte = await readFile(chemin, 'utf8')
+      const brut = entete(texte)
+      if (brut === null) {
+        entrees.push({ etape, id, action: 'erreur', detail: 'en_tete_illisible' })
+        continue
+      }
+      if ('niveau' in brut) {
+        entrees.push({ etape, id, action: 'ignore', detail: 'deja_migre' })
+        continue
+      }
+      const lu = analyser(texte)
+      if (!lu.ok || lu.valeur.type !== 'enjeu') {
+        entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
+        continue
+      }
+      const enjeu = lu.valeur
+      const indicateur = enjeu.indicateur
+      const migre = {
+        ...enjeu,
+        niveau: 'operationnel' as const,
+        indicateur: null,
+        resultatsCles: indicateur === null
+          ? enjeu.resultatsCles
+          : [{ id: 'KR-1', libelle: indicateur.slice(0, 120), mode: 'saisi' as const, unite: 'pourcentage' as const, depart: null, actuel: null, cible: null, echeance: null, calcul: null, misAJourLe: null }, ...enjeu.resultatsCles],
+      }
+      if (!aBlanc) {
+        const ecrit = await depot.ecrire(migre, auteur)
+        if (!ecrit.ok) {
+          entrees.push({ etape, id, action: 'erreur', detail: ecrit.erreur.code })
+          continue
+        }
+      }
+      entrees.push({ etape, id, action: 'modifie', detail: indicateur === null ? 'niveau:operationnel' : 'niveau:operationnel indicateur>resultat_cle:KR-1' })
+      if (indicateur !== null) entrees.push({ etape, id, action: 'a_saisir', detail: 'cible' })
+    }
+    return entrees
+  },
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr` (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>
