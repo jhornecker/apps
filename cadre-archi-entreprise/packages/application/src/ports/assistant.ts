@@ -1,7 +1,7 @@
 import type { Result } from '@cadre/domaine'
 
 /** Les usages de l'IA : deux au MVP (conventions/ia.md), l'extraction d'objets depuis des documents et la structure des schémas C1 et C2 au lot 2, la conversation (chat avec outils) au lot 3. Le prompt de chaque usage est un fichier versionné de l'adaptateur. */
-export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'rediger_arbitrage', 'complexite', 'dossier_porte', 'extraction', 'schema', 'dossier', 'transcription', 'jurisprudence', 'conversation', 'qualifier_adherence', 'lissage_campagne', 'noter_application', 'evaluer_regles', 'remplir_source', 'valeur_qualification', 'colonnes_source'] as const
+export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'rediger_arbitrage', 'complexite', 'dossier_porte', 'extraction', 'schema', 'dossier', 'transcription', 'jurisprudence', 'conversation', 'qualifier_adherence', 'lissage_campagne', 'noter_application', 'evaluer_regles', 'remplir_source', 'valeur_qualification', 'colonnes_source', 'tableau_plan', 'tableau_lignes'] as const
 export type UsageAssistant = (typeof USAGES_ASSISTANT)[number]
 
 /** Niveaux de modèle de l'assistant (UX-E10-F16) : valeur jamais stockée ni échangée par l'API. */
@@ -19,6 +19,8 @@ export const NIVEAU_USAGE = {
   remplir_source: 'analyse', valeur_qualification: 'analyse',
   // Mise à jour en masse depuis une source libre (UX-E13-L5) : le modèle d'analyse ne voit que les en-têtes et un profil par colonne (aucune cellule), un appel par source.
   colonnes_source: 'analyse',
+  // Tableau lu cellule par cellule, avec preuve (UX-E13-L6) : un appel de plan par lecture, un appel par paquet de lignes. `colonnes_source` n'est plus appelé (gardé pour les traces passées).
+  tableau_plan: 'analyse', tableau_lignes: 'analyse',
 } as const satisfies Readonly<Record<UsageAssistant, NiveauModele>>
 
 /** Une donnée fournie au modèle : toujours délimitée, jamais une instruction. */

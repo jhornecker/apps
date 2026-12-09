@@ -49,7 +49,7 @@ describe('proposer_masse : la carte, les comptes, rien d\'écrit', () => {
     await serie(e, 12, (i) => (i < 2 ? { porteur: 'm.martin' } : { porteur: 'a.durand' }))
     const r = await jouer(e, 'Tout en P2', { contexte: LISTE_DIGITAL })
     const m = r.stocke?.propositions[0]?.masse
-    expect(m?.comptes).toEqual({ lignes: 12, modifiees: 2, inchangees: 0, refusees: 10 })
+    expect(m?.comptes).toEqual({ lignes: 12, modifiees: 2, inchangees: 0, refusees: 10, creations: 0 })
     expect(m?.lignes.filter((l) => l.issue === 'refusee').every((l) => l.raison === 'pas_sur_cet_objet')).toBe(true)
   })
 

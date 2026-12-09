@@ -134,4 +134,8 @@ const formater = useFormatChamp()
 .attributs { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 0.5rem 1.5rem; margin: 0; }
 dt { color: var(--texte-secondaire); }
 dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 30rem) {
+  .attributs { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+  dd { margin-bottom: 0.6rem; }
+}
 </style>

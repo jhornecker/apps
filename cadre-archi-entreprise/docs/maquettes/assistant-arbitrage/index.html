@@ -330,11 +330,33 @@ table.tm td.vv{white-space:normal}
 .masse .actions{flex-wrap:wrap;align-items:center}
 .msg:not(:last-child) .question .chips{opacity:.55;pointer-events:none}
 .dlrow{display:flex}
+/* ===== Lot 6 : un tableau est lu par l'assistant (scénarios 29 à 34) ===== */
+.zone-depot{display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:center;justify-content:center;padding:.45rem .6rem;border:1.5px dashed var(--bordure-forte);border-radius:var(--rayon-petit);font-size:.82rem;color:var(--texte-secondaire);background:var(--fond)}
+.zone-depot u{color:var(--couleur-accent)}
+.avert-depot{margin:0;padding:.4rem .6rem;border-radius:var(--rayon-petit);font-size:.78rem;color:var(--texte);background:color-mix(in srgb,var(--statut-attente) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--statut-attente) 50%,var(--bordure))}
+.bulle ul{margin:.2rem 0 .5rem;padding-left:1.1rem}
+.bulle .petit-tab{max-height:none;margin:.3rem 0 .5rem}
+.bulle .prog{margin:.2rem 0}
+.non-prouve{margin:0;font-size:.84rem;display:flex;flex-wrap:wrap;gap:.2rem .9rem}
+.types-t{list-style:none;margin:0;padding:.5rem .65rem;display:grid;gap:.25rem;font-size:.82rem;border-radius:var(--rayon-petit);background:var(--surface-douce);border:1px solid var(--bordure)}
+.types-t li{display:grid;grid-template-columns:minmax(5.8rem,auto) minmax(0,1fr);gap:.05rem .6rem}
+@media (max-width:480px){.types-t li{grid-template-columns:minmax(0,1fr)}}
+.types-t span{min-width:0;overflow-wrap:anywhere}
+details.sect{border:1px solid var(--bordure);border-radius:var(--rayon-petit);background:var(--surface);min-width:0}
+details.sect>summary{cursor:pointer;padding:.45rem .65rem;font-weight:600;font-size:.86rem;display:flex;flex-wrap:wrap;gap:.1rem .6rem;align-items:baseline}
+details.sect>summary .m{font-weight:400;font-size:.78rem}
+details.sect .corps-s{padding:.1rem .65rem .65rem;display:grid;gap:.6rem;min-width:0}
+.bloc-t{display:grid;gap:.3rem;min-width:0}
+.bloc-t .sous{margin:0;font-size:.8rem}
+.pil.cre,.pil.crea{background:color-mix(in srgb,var(--statut-conforme) 14%,var(--surface));border-color:color-mix(in srgb,var(--statut-conforme) 50%,var(--bordure))}
+.pil.refc,.pil.ecart{background:color-mix(in srgb,var(--statut-ecart) 10%,var(--surface));border-color:color-mix(in srgb,var(--statut-ecart) 45%,var(--bordure))}
+.pil.sans{background:var(--fond);border-style:dashed}
+.synthese .nrl .m{display:inline}
 </style></head>
 <body>
 <div class="maq">
- <div class="ligne"><h1>Maquette UX-E13 · l'assistant, mise à jour en masse depuis une source libre (lot 5, scénarios 24 à 28)</h1>
-  <span class="m">Données fictives (entreprise imaginaire Distrinova) · version 3 : une question directe ou un fichier à modifier ; le résumé est court, le détail est replié</span></div>
+ <div class="ligne"><h1>Maquette UX-E13 · l'assistant, mise à jour en masse depuis une source libre (lots 5 et 6, scénarios 24 à 34)</h1>
+  <span class="m">Données fictives (entreprise imaginaire Distrinova) · version 4 : le tableau est lu par l'assistant, chaque valeur est prouvée par sa cellule, plusieurs types par classeur</span></div>
  <div class="ligne">
   <div class="seg" role="group" aria-label="Scénarios" id="seg"></div>
   <div class="pilote"><button id="prec">◂ Précédent</button><button id="suiv" class="p">Étape suivante ▸</button><button id="rej">Rejouer</button></div>
@@ -757,6 +779,223 @@ S.push({nom:'28 · Non modifiables et refus',menu:'Initiatives',ctx:'Liste <b>In
   {m:A(`<p>Ce classeur suit le <b>gabarit de collecte de Cadre</b>. Il garde son parcours habituel : l'aperçu de collecte, dans « Import et revue ». Ce n'est pas une mise à jour en masse depuis une source libre.</p><div class="actions"><button type="button" class="principal">Ouvrir l'aperçu de collecte</button></div>`)},
  ]});
 
+/* ===== Lot 6 (UX-E13-L6) : un tableau est lu par l'assistant, chaque valeur est prouvée par sa cellule ; scénarios 29 à 34 ===== */
+const NOM6='Budgets 2027.xlsx';
+const AVERT6="Le contenu des fichiers et des tableaux collés, cellules comprises, est lu par l'assistant. Ne déposez que des données que vous pouvez lui confier.";
+const progres=(a,b,txt)=>`<p>${txt||'Je lis le tableau.'}</p><div class="prog" role="progressbar" aria-label="Lecture du tableau" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${a}"><span style="width:${Math.round(100*a/b)}%"></span></div><p class="total" role="status">Lecture du tableau : ${fr(a)} / ${fr(b)} lignes</p>`;
+const nr6=()=>{const u=new Set();return r=>{while(u.has(r))r++;u.add(r);return r}};
+const R6=(rang,id,t,ch,iss,raison,cr)=>({rang,id,t,ch,iss,raison:raison||'',cr:!!cr});
+const cht=(ch)=>ch.map(([l,v])=>`<div class="chg"><span class="chl">${l}</span> <b>${v}</b></div>`).join('');
+const PIL6={mod:'Modifiée',enr:'Enregistrée',cre:'À créer',crea:'Créée',inc:'Inchangée',ref:'Non modifiable',refc:'Création refusée',nt:'Non tenté',sans:'Sans objet',ecart:'Écarté'};
+const RAIS_E={brut_different:'le texte cité ne correspond pas à la cellule',cellule_vide:'la cellule est vide',calcul_non_permis:"calcul autre qu'une somme",hors_ligne:"cellule d'une autre ligne",cellule_hors_source:'cellule hors du tableau'};
+const RAIS_N={total:'ligne de total',titre:'titre ou en-tête',vide:'ligne vide',type_non_pris:"type d'objet non pris en charge",hors_sujet:'hors sujet',non_lue:'non lues'};
+const APPS6=["Gestionnaire de contrats","Portail fournisseurs","Outil de pilotage budgétaire","Suivi des incidents","Annuaire des sites","Planning des équipes","Gestion documentaire","Moteur de tarification","Passerelle de paiement","Entrepôt de données","Console d'observabilité","Gestion des accès","Agenda des livraisons","Référentiel articles","Tableau de bord qualité","Messagerie interne","Outil d'inventaire","Suivi des garanties","Back-office des retours","Calcul des commissions","Portail clients","Gestion des habilitations","Suivi des audits","Plateforme d'échanges EDI","Cartographie des flux","Base des fournisseurs","Gestion des licences","Pilotage des projets","Portail d'accueil","Planificateur de maintenance","Suivi des astreintes","Moteur de recommandation","Gestion des promotions","Contrôle des marges","Suivi des devis","Outil de réconciliation","Registre des traitements","Gestion des tournées","Application de pointage","Extranet partenaires"];
+const NEW6=["Portail self-service distributeurs","Gestion des contrats cadres","Suivi carbone des transports","Tableau de bord des achats","Planification des quais","Reconnaissance des colis","Moteur de règles tarifaires","Portail des transporteurs","Archivage des bons de livraison","Évaluation des fournisseurs","Application de chargement","Suivi des emballages consignés"];
+const LOTS6=["Cadrage","Conception","Développement","Recette","Déploiement","Conduite du changement","Formation","Migration des données","Tests de charge","Mise en production"];
+const TR6=['T1 2027','T2 2027','T3 2027','T4 2027'];
+const PF4=['Finance','Socle technique','Data','Logistique'];
+const BR='Brouillon <span class="m">(posé par Cadre)</span>';
+const genB=i=>{const av=cap4(i+2),ap=Math.round(av*(1+[.05,.1,.08,.12][i%4])/1000)*1000,ch=[['Capex interne',m4(av),m4(ap)]];if(i%3===0){const r=60000+(i*7000)%90000;ch.push(['Run annuel',m4(r),m4(r+10000)])}return ch};
+const incB=i=>{const v=cap4(i+7);return [['Capex interne',m4(v),m4(v)]]};
+const lig6=(n,nx,start,f)=>[...Array(n)].map((_,i)=>f(i,nx(start+3*i)));
+
+/* Comptes en phrase : g = 'l' (lignes), 'f' ou 'm' (genre du type) */
+function txtC(rows,o={}){const c=cnt(rows),g=o.g==='m'?'':'e',bil=o.bil,p=[];
+  const e=(n,b)=>`${fr(n)} ${b}${g}${n>1?'s':''}`;
+  const maj=(c.mod||0)+(c.enr||0); if(maj)p.push(bil?e(maj,'modifié'):`${fr(maj)} à mettre à jour`);
+  const cr=(c.cre||0)+(c.crea||0); if(cr)p.push(bil?e(cr,'créé'):`${fr(cr)} à créer`);
+  if(c.inc)p.push(o.incLbl?`${fr(c.inc)} ${o.incLbl}`:e(c.inc,'inchangé'));
+  if(c.ref)p.push(`${fr(c.ref)} non modifiable${c.ref>1?'s':''}`);
+  if(c.refc)p.push(e(c.refc,'refusé'));
+  if(c.ecart)p.push(e(c.ecart,'écarté'));
+  if(c.nt)p.push(e(c.nt,'non tenté'));
+  if(c.sans)p.push(`${fr(c.sans)} sans objet dans Cadre`);
+  return p}
+function tableT(rows,lien){const PAGE=100,nbp=Math.max(1,Math.ceil(rows.length/PAGE)),vis=rows.slice(0,PAGE);
+  const lg=vis.map(l=>`<tr><td class="li">${l.rang}</td><td class="o">${l.id?`<span class="idl">${l.id}</span> `:''}${l.t}</td><td class="vv">${l.cr?cht(l.ch):chgs(l.ch)}</td><td class="is"><span class="pil ${l.iss}">${PIL6[l.iss]}</span></td><td class="ra">${l.raison}</td></tr>`).join('');
+  return `<div class="petit-tab tm"><table class="tm"><thead><tr><th class="li">Ligne</th><th>${lien?'Lien':'Objet'}</th><th>${lien?'Attributs':'Changements'}</th><th>Issue</th><th>Raison</th></tr></thead><tbody>${lg}</tbody></table></div>
+   ${nbp>1?`<div class="pagin"><button type="button" disabled>Page précédente</button><span>Page 1 sur ${nbp} · ${PAGE} lignes par page</span><button type="button">Page suivante</button></div>`:''}`}
+const bloc6=(titre,rows,lien)=>rows.length?`<div class="bloc-t"><p class="sous">${titre} (${fr(rows.length)})</p>${tableT(rows,lien)}</div>`:'';
+
+/* Carte de masse d'origine « tableau lu » : comptes (par type), non reprises, écartées, sections, un seul « oui » */
+function carteT(j,o={}){
+  const bil=o.phase==='bilan';
+  const mp=r=>bil?{...r,iss:r.iss==='mod'?'enr':r.iss==='cre'?'crea':r.iss}:r;
+  const secs=j.sections.map(s=>({...s,maj:s.maj.map(mp),cre:s.cre.map(mp),autres:s.autres.map(mp)}));
+  const rowsOf=s=>[...s.maj,...s.cre,...s.autres];
+  const lien=secs.find(s=>s.lien), objs=secs.filter(s=>!s.lien), all=objs.flatMap(rowsOf);
+  const nMaj=all.filter(r=>r.iss==='mod'||r.iss==='enr').length, nCre=all.filter(r=>r.iss==='cre'||r.iss==='crea').length, nLien=lien?lien.cre.length:0;
+  const tot=(bil?[]:[pl(all.length,'ligne lue','lignes lues')]).concat(txtC(all,{g:'l',bil}));
+  if(bil)tot.push('0 en conflit','0 en échec');
+  if(lien)tot.push(bil?pl(nLien,'lien ajouté','liens ajoutés'):pl(nLien,'lien à ajouter','liens à ajouter'));
+  const nr=(j.nonRep||[]).reduce((a,x)=>a+x.a-x.de+1,0), ec=(j.ecart||[]).length, np=[];
+  if(nr)np.push(`<b>${pl(nr,'ligne non reprise','lignes non reprises')}</b>${j.nonRepSuffixe||''}`);
+  if(ec)np.push(`<b>${pl(ec,'valeur écartée faute de preuve','valeurs écartées faute de preuve')}</b>`);
+  const lt=s=>txtC(rowsOf(s),{g:s.g,bil,incLbl:s.incLbl}).join(' · ');
+  const types=j.multi?`<ul class="types-t" aria-label="Comptes par type">${secs.map(s=>`<li><b>${s.lib}</b><span>${lt(s)}</span></li>`).join('')}</ul>`:'';
+  const alertes=o.alertes&&o.alertes.length&&!bil?`<ul class="alertes" aria-label="Alertes">${o.alertes.map(a=>`<li>${a}</li>`).join('')}</ul>`:'';
+  const notes=o.notes&&o.notes.length&&!bil?`<ul class="infos">${o.notes.map(a=>`<li>${a}</li>`).join('')}</ul>`:'';
+  const qm=o.alertes&&o.alertes.length?' quand même':'';
+  const liste=[nMaj?pl(nMaj,'mise à jour','mises à jour'):'',nCre?pl(nCre,'création','créations'):'',nLien?pl(nLien,'lien','liens'):''].filter(Boolean);
+  const bouton=o.bouton||(nCre||nLien?`Oui, appliquer : ${liste.length>1?liste.slice(0,-1).join(', ')+' et '+liste[liste.length-1]:liste[0]}${qm}`:`Oui, appliquer les ${fr(nMaj)} lignes${qm}`);
+  const act=bil?'':`<div class="actions"><button class="principal" data-go>${bouton}</button><button>Corriger</button></div>`;
+  const feu=(j.ignorees||[]).length?`<div class="bloc-t"><p class="sous">Feuilles non utilisées</p><ul class="nrl">${j.ignorees.map(([n,l])=>`<li><b>${esc(n)}</b> <span class="m">· ${pl(l,'ligne','lignes')}, rien n'en est repris</span></li>`).join('')}</ul></div>`:'';
+  const nrl=nr?`<div class="bloc-t"><p class="sous">Lignes non reprises (${fr(nr)})</p><ul class="nrl">${j.nonRep.map(x=>`<li><span class="m">${esc(x.feuille)}, ${x.a===x.de?'ligne '+fr(x.de):'lignes '+fr(x.de)+' à '+fr(x.a)} :</span> ${RAIS_N[x.raison]}${x.selon?' <span class="m">· selon l\'assistant</span>':''}</li>`).join('')}</ul></div>`:'';
+  const ecl=ec?`<div class="bloc-t"><p class="sous">Valeurs écartées faute de preuve (${ec})</p><ul class="nrl">${j.ecart.map(x=>`<li><span class="idl">${esc(x.cell)}</span> ${x.champ} <span class="m">· ${RAIS_E[x.raison]}</span></li>`).join('')}</ul></div>`:'';
+  const corpsS=s=>bloc6('À mettre à jour',s.maj,s.lien)+bloc6(s.lien?'À ajouter':'À créer',s.cre,s.lien)+bloc6(s.autresLib||'Sans changement ni création',s.autres,s.lien);
+  const sect=j.multi?secs.map(s=>`<details class="sect"${(o.ouv||[]).includes(s.key)?' open':''}><summary><span>${s.lib}</span><span class="m">${lt(s)}</span></summary><div class="corps-s">${corpsS(s)}</div></details>`).join(''):secs.map(corpsS).join('');
+  const detail=`<details class="voir-detail"${o.det?' open':''}><summary>Voir le détail</summary><div class="dt"><p class="colsl">${j.orig}</p>${feu}${nrl}${ecl}${sect}${o.infos&&!bil?`<ul class="infos">${o.infos.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}</div></details>`;
+  return `<section class="synthese masse" aria-label="Mise à jour en masse"><div class="tete"><h4>Mise à jour en masse</h4><span class="etat">${bil?'Appliquée':'En attente de votre « oui »'}</span></div>
+   <p class="${bil?'bilan-l':'total'}">${tot.join(' · ')}</p>${types}${np.length?`<p class="non-prouve">${np.join(' · ')}</p>`:''}${alertes}${notes}${act}${detail}</section>`;
+}
+const ajoutNP=(html,txt)=>html.replace(/(<p class="total">.*?<\/p>)/,`$1<p class="non-prouve">${txt}</p>`);
+
+/* ===== 29 · Dépôt et avertissement ===== */
+S.push({nom:'29 · Dépôt et avertissement',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"Lot 6 : l'assistant lit le contenu du tableau. Sous la zone de dépôt, un avertissement fixe dit que le contenu des fichiers et des tableaux collés, cellules comprises, est lu par l'assistant (étape 0, avant tout dépôt). Étape 1 : un classeur de 3 feuilles est déposé, l'utilisateur demande « Que contient ce fichier ? ». La réponse est un simple texte : les feuilles, le nombre de lignes, un petit tableau, un total calculé par Cadre. Rien n'est modifié, aucune carte, aucun « oui ». La mention « Tableau lu par Cadre, non transmis à l'assistant » a disparu.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM6,'3 feuilles · 241 lignes')}<br>Que contient ce fichier ?`)},
+  {m:A(`<p>Ce classeur a <b>3 feuilles</b> :</p><ul><li><b>Budgets</b> : 214 lignes, colonnes A à N. Une ligne par initiative, avec le capex interne, le run annuel et les budgets par trimestre.</li><li><b>Hypothèses</b> : 18 lignes, des taux et des unités.</li><li><b>Synthèse</b> : 9 lignes, un récapitulatif et un graphique.</li></ul><p>Les 4 premières initiatives de la feuille « Budgets » :</p><div class="petit-tab"><table class="avap"><thead><tr><th>Réf</th><th>Projet</th><th>Capex interne (k€)</th><th>Run (k€/an)</th></tr></thead><tbody><tr><td>INI-004</td><td>Facturation électronique</td><td>1 200</td><td>50</td></tr><tr><td>INI-006</td><td>Référentiel client unique</td><td>600</td><td>40</td></tr><tr><td>INI-007</td><td>Entrepôt de données cloud</td><td>900</td><td>120</td></tr><tr><td>INI-011</td><td>Observabilité de la plateforme</td><td>700</td><td>80</td></tr></tbody></table></div><p>Le total de la colonne « Capex interne (k€) » est de <b>12 480 k€</b>. Cadre l'a calculé sur 206 cellules numériques (2 cellules non numériques ignorées) : ce n'est pas un calcul de l'assistant.</p><p class="m">Je n'ai rien modifié dans Cadre. Pour mettre à jour les budgets avec ce fichier, dites-le-moi.</p>`)},
+ ]});
+
+/* ===== 30 · Mise à jour prouvée ===== */
+const J30=(()=>{const nx=nr6();
+  const REAL=[['INI-004','Facturation électronique',1200000,1350000],['INI-006','Référentiel client unique',600000,650000],['INI-007','Entrepôt de données cloud',900000,1100000]];
+  const maj=[...REAL.map(([id,t,a,b],i)=>R6(nx(4+3*i),id,t,[['Capex interne',m4(a),m4(b)]],'mod')),...lig6(177,nx,13,(i,r)=>R6(r,'INI-'+(501+i),tit4(i+5),genB(i),'mod'))];
+  const inc=lig6(22,nx,14,(i,r)=>R6(r,'INI-'+(701+i),tit4(i+9),incB(i),'inc','Déjà à cette valeur'));
+  const ref=REFUS5.map((x,i)=>R6(nx(29+29*i),'INI-'+(751+i),tit4(i+31),[['Capex interne',m4(cap4(i+4)),m4(cap4(i+4)+50000)]],'ref',x));
+  const sans=[['Portail RH interne',41],['Outil de paie',99]].map(([l,r])=>R6(nx(r),'','« '+l+' »',[],'sans','Aucune initiative de ce nom dans Cadre'));
+  return {sections:[{key:'initiative',lib:'Initiatives',g:'f',maj,cre:[],autres:[...inc,...ref,...sans]}],
+   orig:`Depuis <b>${NOM6}</b> · feuille Budgets · Réf <span class="m">→</span> <b>identifiant</b> · Capex interne (k€) <span class="m">→</span> <b>capex interne</b> · Run (k€/an) <span class="m">→</span> <b>run annuel</b>`,
+   ignorees:[['Synthèse',9]],
+   nonRep:[{feuille:'Budgets',de:210,a:214,raison:'total',selon:true},{feuille:'Budgets',de:101,a:101,raison:'titre',selon:true}],
+   ecart:[{cell:'Budgets!D12',champ:'Capex interne',raison:'brut_different'},{cell:'Budgets!E57',champ:'Run annuel',raison:'cellule_vide'},{cell:'Budgets!D88',champ:'Capex interne',raison:'calcul_non_permis'}]}})();
+S.push({nom:'30 · Mise à jour prouvée',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"Étape 1 : « Mets à jour les budgets avec ce fichier ». Étape 2 : progression de la lecture (message passager, remplacé par le suivant). Étape 3 : la carte ; en tête, les comptes, « 6 lignes non reprises » et « 3 valeurs écartées faute de preuve » (chiffres calculés par Cadre, jamais par l'assistant). Étape 4 : « Voir le détail » ouvert : les feuilles non utilisées, les plages non reprises avec leur raison (« selon l'assistant » : non vérifiée), les cellules écartées (feuille, cellule, champ, raison : jamais le texte cité), puis le tableau. Étape 5 : « oui », bilan ; chaque valeur écrite est celle de sa cellule. Aucune question : l'utilisateur a dit « mets à jour », les 2 lignes sans objet sont seulement comptées.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM6,'3 feuilles · 241 lignes')}<br>Mets à jour les budgets avec ce fichier.`)},
+  {m:A(progres(120,214)),trans:1},
+  {m:(c)=>A(`<p>Voici le résumé. Chaque valeur vient d'une cellule du fichier, que Cadre a relue avant de la retenir.</p>${carteT(J30,{phase:c.e.phase||'attente',det:c.e.det,infos:["Les droits de chaque ligne sont revérifiés à l'application.","Le « oui » s'applique à ces lignes, même si le fichier change d'ici là."]})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1}},
+  {m:U('oui'),maj:e=>{e.phase='bilan';e.lig={'INI-004':{ci:1350,b:1},'INI-006':{ci:650,b:1},'INI-007':{ci:1100,b:1}}}},
+  {m:A(`<p>Terminé : <b>180 modifiées</b>, 22 inchangées, 4 non modifiables, 2 sans objet dans Cadre. Les 6 lignes non reprises et les 3 valeurs écartées n'ont rien changé.</p><p class="crees">Chaque valeur écrite est celle de sa cellule. Repère PRO-11, source : « ${NOM6} ».</p>`)},
+ ]});
+
+/* ===== 31 · Création et mise à jour ===== */
+const NOM31='Suivi des projets 2027.xlsx';
+const J31=(()=>{const nx=nr6();
+  const maj=lig6(40,nx,4,(i,r)=>R6(r,'INI-'+(501+i),tit4(i+5),genPC(i).ch,'mod'));
+  const cre=lig6(12,nx,5,(i,r)=>R6(r,'',esc(NEW6[i]),[['Portefeuille',PF4[i%4]],['Priorité',['P2','P3','P3'][i%3]],['Capex interne',m4(cap4(i+3))],['Statut',BR]],'cre','',true));
+  const inc=lig6(3,nx,6,(i,r)=>R6(r,'INI-'+(701+i),tit4(i+9),[['Priorité',['P1','P2','P3'][i],['P1','P2','P3'][i]]],'inc','Déjà à cette valeur'));
+  return {sections:[{key:'initiative',lib:'Initiatives',g:'f',maj,cre,autres:inc}],
+   orig:`Depuis <b>${NOM31}</b> · feuille Suivi · Réf <span class="m">→</span> <b>identifiant</b> · Projet <span class="m">→</span> <b>titre</b> · Portefeuille <span class="m">→</span> <b>portefeuille</b> · Prio <span class="m">→</span> <b>priorité</b> · Capex (k€) <span class="m">→</span> <b>capex interne</b>`,
+   nonRep:[{feuille:'Suivi',de:30,a:30,raison:'titre',selon:true},{feuille:'Suivi',de:58,a:58,raison:'total',selon:true}]}})();
+const AL31=[`Le titre « ${esc(NEW6[0])} » est déjà pris par <span class="idl">INI-001</span> : il y aurait deux initiatives de ce titre. La création reste possible.`];
+S.push({nom:'31 · Création et mise à jour',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"L'utilisateur n'a pas dit « crée » : 12 lignes n'ont pas d'objet dans Cadre, Cadre pose une seule question directe (étape 1), comptée dans les 5. Étape 2 : la carte a deux sections, « À mettre à jour (40) » et « À créer (12) » ; les créations montrent la valeur après seulement, le statut est posé par Cadre. Alerte « titre déjà pris » (ne bloque pas : « Oui, appliquer quand même »). Étape 3 : détail ouvert. Étape 4 : « oui », bilan « 40 modifiées, 12 créées » ; les trois premières créées apparaissent dans la liste, en brouillon.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM31,'55 lignes')}<br>Voici le suivi des projets : mets Cadre à jour.`)},
+  {m:(c)=>A(`<p>J'ai lu 55 lignes.</p>${questionD({cle:'q31',texte:"<b>12 lignes n'ont pas d'objet dans Cadre : 12 initiatives.</b> Voulez-vous les créer ?",chips:['Les créer','Les ignorer'],choisi:'Créer les 12 initiatives.'},c)}`)},
+  {m:U('Les créer'),valide:'q31'},
+  {m:(c)=>A(`<p>Voici le résumé. Les initiatives créées seront en brouillon.</p>${carteT(J31,{phase:c.e.phase||'attente',det:c.e.det,alertes:AL31,infos:["Le « oui » s'applique à ces lignes, même si le fichier change d'ici là.","Le droit de créer est revérifié à l'application."]})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1}},
+  {m:U('oui'),maj:e=>{e.phase='bilan';e.sup=[0,1,2].map(i=>['INI-'+(12+i),NEW6[i],PF4[i],['P2','P3','P3'][i],'Brouillon',cap4(i+3)/1000,null,null]);e.lig={'INI-012':{nv:1},'INI-013':{nv:1},'INI-014':{nv:1}}}},
+  {m:A(`<p>Terminé : <b>40 modifiées</b>, <b>12 créées</b>, 3 inchangées. Les initiatives créées sont en brouillon : INI-012 à INI-023.</p><p class="crees">Saisie à votre nom, via l'assistant, repère PRO-12, source : « ${NOM31} ».</p>`)},
+ ]});
+
+/* ===== 32 · Plusieurs types dans un classeur ===== */
+const NOM32='Préparation 2027.xlsx';
+const CRE32=[1,2,3,4,6,7,8].map(i=>NEW6[i]), REF32=NEW6[5];
+const DIG='Digital <span class="m">(à créer)</span>';
+const J32=(()=>{
+  const pf=(()=>{const nx=nr6();return {key:'portefeuille',lib:'Portefeuilles',g:'m',
+    maj:[],cre:[R6(nx(3),'','Digital',[['Plafond de P1','à définir (10 par défaut)']],'cre','Nouveau portefeuille : propriétaire et plafond à compléter dans Paramétrage',true)],
+    autres:['Finance','Socle technique','Data'].map((n,i)=>R6(nx(4+i),'',n,[],'inc','Portefeuille existant : jamais modifié',true))}})();
+  const ap=(()=>{const nx=nr6();const CR=[['Faible','Moyenne'],['Moyenne','Haute'],['Moyenne','Faible']];return {key:'application',lib:'Applications',g:'f',
+    maj:lig6(28,nx,3,(i,r)=>R6(r,'APP-'+(101+i),APPS6[i],[['Criticité',CR[i%3][0],CR[i%3][1]]].concat(i%4===0?[['Hébergement','Sur site','Cloud']]:[]),'mod')),
+    cre:lig6(4,nx,4,(i,r)=>R6(r,'',APPS6[28+i],[['Criticité','Moyenne'],['Hébergement','Cloud'],['Statut',BR]],'cre','',true)),
+    autres:lig6(4,nx,5,(i,r)=>R6(r,'APP-'+(141+i),APPS6[32+i],[['Criticité','Haute','Haute']],'inc','Déjà à cette valeur'))}})();
+  const ini=(()=>{const nx=nr6();return {key:'initiative',lib:'Initiatives',g:'f',
+    maj:lig6(30,nx,4,(i,r)=>R6(r,'INI-'+(501+i),tit4(i+5),genPC(i).ch,'mod')),
+    cre:lig6(7,nx,5,(i,r)=>R6(r,'',esc(CRE32[i]),[['Portefeuille',i<3?DIG:PF4[i%4]],['Priorité',['P2','P3','P3'][i%3]],['Capex interne',m4(cap4(i+3))],['Statut',BR]],'cre','',true)),
+    autres:[...lig6(12,nx,6,(i,r)=>R6(r,'INI-'+(701+i),tit4(i+9),[['Priorité',['P1','P2','P3'][i%3],['P1','P2','P3'][i%3]]],'inc','Déjà à cette valeur')),
+      ...REFUS5.slice(0,2).map((x,i)=>R6(nx(120+i),'INI-'+(751+i),tit4(i+31),[['Priorité','P3','P2']],'ref',x)),
+      R6(nx(135),'',esc(REF32),[['Portefeuille','Data'],['Priorité','P2']],'refc','Droit de création absent pour cette ligne',true)]}})();
+  const lot=(()=>{const nx=nr6();return {key:'lot',lib:'Lots',g:'m',
+    maj:lig6(22,nx,5,(i,r)=>R6(r,`INI-${501+i}-L1`,LOTS6[i%10],[['Démarrage',TR6[i%3],TR6[i%3+1]]],'mod')),
+    cre:lig6(5,nx,6,(i,r)=>R6(r,'',`${LOTS6[i]} <span class="m">· initiative « ${esc(CRE32[i])} » (à créer)</span>`,[['Démarrage',TR6[(i+1)%4]],['Statut',BR]],'cre','',true)),
+    autres:[...lig6(12,nx,7,(i,r)=>R6(r,`INI-${701+i}-L1`,LOTS6[(i+3)%10],[['Démarrage',TR6[i%4],TR6[i%4]]],'inc','Déjà à cette valeur')),
+      R6(nx(140),'',`${LOTS6[0]} <span class="m">· initiative « ${esc(REF32)} » (création refusée)</span>`,[['Démarrage','T3 2027']],'nt',"Non tenté : son initiative n'est pas créée",true)]}})();
+  const li=(()=>{const nx=nr6();
+    const ex=i=>`<span class="idl">INI-${501+i}</span> ${esc(tit4(i+5))}`, cr=i=>`« ${esc(CRE32[i])} » <span class="m">(à créer)</span>`;
+    const L=(src,cib)=>`${src} <span class="m">touche</span> ${cib}`;
+    const cre=lig6(18,nx,4,(i,r)=>R6(r,'',L(i<6?cr(i%7):ex(i),i%9===0?`« ${esc(APPS6[28+i%4])} » <span class="m">(à créer)</span>`:esc(APPS6[i%28])),[],'cre','',true));
+    const inc=lig6(7,nx,5,(i,r)=>R6(r,'',L(ex(i+10),esc(APPS6[(i+3)%28])),[],'inc','Lien déjà présent',true));
+    const ec=[R6(nx(150),'',L(ex(40),'« Outil Zeta »'),[],'ecart','Cible sans correspondance : valeur écartée',true)];
+    const nt=[0,1].map(i=>R6(nx(160+i),'',L(`« ${esc(REF32)} » <span class="m">(création refusée)</span>`,esc(APPS6[10+i])),[],'nt',"Non tenté : son initiative n'est pas créée",true));
+    return {key:'lien',lib:'Liens',g:'m',lien:true,incLbl:'déjà présents',maj:[],cre,autres:[...inc,...ec,...nt],autresLib:'Déjà présents, écartés ou non tentés'}})();
+  return {multi:true,sections:[pf,ap,ini,lot,li],
+   orig:`Depuis <b>${NOM32}</b> · Portefeuilles <span class="m">→</span> <b>portefeuille</b> · Applications <span class="m">→</span> <b>application</b> · Plan 2027 <span class="m">→</span> <b>initiative</b> (colonnes A à F) et <b>lot</b> (colonnes G à J), colonne « Applications touchées » <span class="m">→</span> <b>liens</b> · Budgets <span class="m">→</span> compléments des initiatives`,
+   ignorees:[['Synthèse',9]],
+   nonRep:[{feuille:'Applications',de:51,a:51,raison:'total',selon:true},{feuille:'Plan 2027',de:141,a:141,raison:'titre',selon:true},{feuille:'Plan 2027',de:142,a:142,raison:'total',selon:true},{feuille:'Budgets',de:60,a:60,raison:'vide',selon:true}],
+   ecart:[{cell:"'Plan 2027'!H31",champ:'Démarrage du lot',raison:'brut_different'},{cell:'Applications!E9',champ:'Criticité',raison:'cellule_vide'}]}})();
+S.push({nom:'32 · Plusieurs types dans un classeur',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"Un classeur de 5 feuilles : Portefeuilles, Applications, « Plan 2027 » (colonnes d'initiative et de lot, colonne « Applications touchées »), Budgets en complément, Synthèse non utilisée. Cadre traite tous les types, sans demander lequel. Étape 1 : une seule question « sans objet » pour tout le fichier, avec les comptes par type. Étape 2 : UNE carte ; en tête, une ligne de comptes par type (Portefeuilles, Applications, Initiatives, Lots, puis Liens) ; le détail replié. Étape 3 : détail ouvert, une section repliable par type dans l'ordre des dépendances (ici Initiatives et Lots ouvertes) ; un lot est « non tenté : son initiative n'est pas créée » (sa création est refusée). Étape 4 : un seul « oui » ; l'application suit l'ordre des types. Bilan par type.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM32,'5 feuilles · 180 lignes')}<br>Mets Cadre à jour avec ce fichier.`)},
+  {m:(c)=>A(`<p>J'ai lu les 5 feuilles : Portefeuilles, Applications, Plan 2027 (des initiatives et des lots), Budgets (des compléments pour les initiatives). La feuille « Synthèse » n'est pas utilisée.</p>${questionD({cle:'q32',texte:"<b>19 lignes n'ont pas d'objet dans Cadre : 1 portefeuille, 4 applications, 8 initiatives, 6 lots.</b> Voulez-vous les créer ?",chips:['Les créer','Les ignorer'],choisi:'Créer ces 19 objets.'},c)}`)},
+  {m:U('Les créer'),valide:'q32'},
+  {m:(c)=>A(`<p>Voici le résumé, en une seule carte. Les objets seront écrits dans l'ordre : portefeuilles, applications, initiatives, lots, puis liens.</p>${carteT(J32,{phase:c.e.phase||'attente',det:c.e.det,ouv:c.e.ouv,notes:["1 initiative n'est pas créée (droit de création absent) : son lot et ses 2 liens ne sont pas tentés."],infos:["Le « oui » s'applique à tout le fichier, même si le fichier change d'ici là.","Les droits de chaque ligne et de chaque type sont revérifiés à l'application."]})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1;e.ouv=['initiative','lot']}},
+  {m:U('oui'),maj:e=>{e.phase='bilan'}},
+  {m:A(`<p>Terminé : <b>80 modifiés</b>, <b>17 créés</b> (1 portefeuille, 4 applications, 7 initiatives, 5 lots), <b>18 liens ajoutés</b>. 1 lot et 2 liens n'ont pas été tentés : leur initiative n'est pas créée.</p><p class="crees">Écrit dans l'ordre des types. Repère PRO-13, source : « ${NOM32} ».</p>`)},
+ ]});
+
+/* ===== 33 · Gros tableau ===== */
+const NOM33='Projets 2027.xlsx';
+const J33=(()=>{const maj=[],inc=[],ref=[];
+  for(let i=0;i<800;i++){const r=4+i,id='INI-'+(1001+i),t=tit4(i+5);
+    if(i%80===7)ref.push(R6(r,id,t,[['Capex interne',m4(cap4(i)),m4(cap4(i)+50000)]],'ref',REFUS5[(i/80|0)%4]));
+    else if(i%16===3)inc.push(R6(r,id,t,incB(i),'inc','Déjà à cette valeur'));
+    else maj.push(R6(r,id,t,genB(i),'mod'))}
+  return {sections:[{key:'initiative',lib:'Initiatives',g:'f',maj,cre:[],autres:[...inc,...ref]}],
+   orig:`Depuis <b>${NOM33}</b> · feuille Projets · Réf <span class="m">→</span> <b>identifiant</b> · Capex (k€) <span class="m">→</span> <b>capex interne</b> · Run (k€/an) <span class="m">→</span> <b>run annuel</b> · lignes 4 à 803 lues`,
+   nonRep:[{feuille:'Projets',de:804,a:2003,raison:'non_lue',selon:false}],nonRepSuffixe:' (non lues)'}})();
+S.push({nom:'33 · Gros tableau',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"Un tableau de 2 000 lignes se lit par paquets, en plusieurs minutes. Étape 1 : la progression (messages passagers). Étape 2 : le délai d'un tour est atteint, 800 lignes sont lues : une question directe, [Continuer la lecture] (reprend là où la lecture s'est arrêtée, sans refaire les lignes lues) ou [Proposer avec les 800 lignes lues] ; elle ne compte pas dans les 5. Étape 3 : l'utilisateur propose avec les 800 lignes ; la carte dit « 1 200 lignes non reprises (non lues) ». Étape 4 : détail ouvert (la plage non lue, sans « selon l'assistant » : c'est Cadre qui le dit). Étape 5 : « oui », bilan.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM33,'2 000 lignes')}<br>Mets à jour les budgets avec ce fichier.`)},
+  {m:A(progres(300,2000)),trans:1},
+  {m:A(progres(800,2000)),trans:1},
+  {m:(c)=>A(`<p>La lecture a atteint le délai prévu pour ce tour.</p>${questionD({cle:'l33',texte:'<b>800 lignes lues sur 2 000.</b> Que voulez-vous faire ?',chips:['Continuer la lecture','Proposer avec les 800 lignes lues'],choisi:'Proposer avec les 800 lignes lues.'},c)}<p class="q-note">« Continuer » reprend la lecture là où elle s'est arrêtée : environ 20 minutes pour tout le fichier, en plusieurs fois.</p>`)},
+  {m:U('Proposer avec les 800 lignes lues'),valide:'l33'},
+  {m:(c)=>A(`<p>Voici le résumé des 800 lignes lues. Les autres ne sont pas reprises.</p>${carteT(J33,{phase:c.e.phase||'attente',det:c.e.det,infos:["Le « oui » s'applique à ces lignes, même si le fichier change d'ici là.","Les lignes non lues ne sont pas appliquées."]})}`)},
+  {m:{r:'x',h:''},maj:e=>{e.det=1}},
+  {m:U('oui'),maj:e=>{e.phase='bilan'}},
+  {m:A(`<p>Terminé : <b>740 modifiées</b> (8 paquets), 50 inchangées, 10 non modifiables. <b>1 200 lignes n'ont pas été lues</b> : pour les traiter, redéposez le fichier ou redites-le-moi, la lecture reprendra à la ligne 804.</p><p class="crees">Repère PRO-14, source : « ${NOM33} ».</p>`)},
+ ]});
+
+/* ===== 34 · Seuil et fichier d'arbitrage : inchangé ===== */
+const NOM34='Plan budgétaire 2027.xlsx';
+const PRO34=jeuS({nMod:140,nInc:9,refs:refsN(6,REFUS5),arb:8,gen:genPC,cols:C25,nonUt:''});
+const INFO34=[...AL_INFO(140),"Les 8 lignes à arbitrer ne sont pas appliquées avec les autres."];
+const NP34="<b>2 lignes non reprises</b> · <b>1 valeur écartée faute de preuve</b>";
+S.push({nom:'34 · Seuil et fichier',menu:'Initiatives',ctx:'Liste <b>Initiatives</b> · 11 affichées',avert:1,
+ legende:"Plus de 5 décisions à prendre : Cadre ne pose aucune question dans le chat et propose, comme au scénario 25, le fichier à modifier (une feuille par type à arbitrer, ici une seule) ; il s'ouvre ici sur l'imitation arbitrage.html, inchangée. Seule différence avec le scénario 25 : la ligne « n lignes non reprises, n valeurs écartées faute de preuve » que porte toute carte d'un tableau lu. Le « oui », le téléchargement et le redépôt sont inchangés : rien ne change de ce côté.",
+ page:(e)=>liste(e),
+ pas:[
+  {m:U(`${puce(NOM34,'163 lignes')}<br>Mets à jour les budgets avec ce fichier.`)},
+  {m:A(progres(120,163)),trans:1},
+  {m:(c)=>A(`<p>Il y a plus de 5 points à régler : je ne vous les pose pas un par un. Les lignes sûres s'appliquent tout de suite ; les autres sont dans un fichier à modifier.</p>${ajoutNP(carteMasseS(PRO34,{phase:c.e.phase||'attente',det:c.e.det,infos:INFO34}),NP34)}`)},
+  {m:U('oui'),maj:e=>{e.phase='bilan'}},
+  {m:A(`<p>Terminé : <b>140 lignes appliquées</b> (2 paquets), 9 inchangées, 6 non modifiables.</p><p>Il reste <b>8 lignes à arbitrer</b>. Le fichier à modifier est toujours sur la carte. Remplissez-le, puis redéposez-le ici : je ne vous poserai pas de question.</p><p class="crees">Repère PRO-15, source : « ${NOM34} ».</p>`)},
+ ]});
+
 /* ---------- Moteur ---------- */
 /* ---------- Moteur ---------- */
 let sc=0,n=0;
@@ -764,7 +1003,7 @@ function etat(sI,nb){const e={};const valides=new Set();const msgs=[];let saisie
  if(S[sI].ferme0)e.ferme=1;
  S[sI].pas.forEach((p,i)=>{ if(i<nb){ if(p.valide)[].concat(p.valide).forEach(v=>valides.add(v)); if(p.maj)p.maj(e); if(p.saisie!==undefined)saisie=p.saisie } });
  const c={valides,e};
- S[sI].pas.forEach((p,i)=>{ if(i<nb){ { if(p.nouv)msgs.length=0; msgs.push(typeof p.m==='function'?p.m(c):p.m) } } });
+ S[sI].pas.forEach((p,i)=>{ if(i<nb){ { if(p.nouv)msgs.length=0; if(msgs.length&&msgs[msgs.length-1].trans)msgs.pop(); const mm=typeof p.m==='function'?p.m(c):p.m; msgs.push(p.trans?{...mm,trans:1}:mm) } } });
  return {e,msgs:msgs.filter(m=>m.r!=='x'),saisie}}
 function rendre(){
   const s=S[sc]; const {e,msgs,saisie}=etat(sc,n);
@@ -772,6 +1011,8 @@ function rendre(){
   document.querySelector('.pied .zone').innerHTML=`<div class="saisie${saisie?' prepare':''}${e.pied?' long':''}">${saisie||'Écrivez votre message…'}</div><span class="env">Envoyer</span>`;
   document.querySelector('.pied .prepnote')?.remove();
   document.querySelector('.pied .depot-long')?.remove();
+  document.querySelector('.pied .zone-depot')?.remove(); document.querySelector('.pied .avert-depot')?.remove();
+  if(s.avert)document.querySelector('.pied .aide').insertAdjacentHTML('beforebegin',`<div class="zone-depot"><span>📎 Déposer un fichier ici ou <u>parcourir</u></span></div><p class="avert-depot" role="note">${AVERT6}</p>`);
   if(e.pied)document.querySelector('.pied .zone').insertAdjacentHTML('afterend',e.pied);
   if(saisie&&!e.pied)document.querySelector('.pied .zone').insertAdjacentHTML('afterend','<p class="prepnote">Demande préparée par le bouton, pas encore envoyée : relisez-la, modifiez-la si vous voulez, puis envoyez.</p>');
   document.getElementById('menu').innerHTML=menu(s.menu);

@@ -57,7 +57,7 @@ export const construireProposition = async (
   const maintenant = c.deps.horloge.maintenant()
   const commun = {
     id: base.id, jeton: base.jeton, creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),
-    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], resultat: [], erreur: null, collecte: null, modification: null,
+    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], resultat: [], erreur: null, collecte: null, modification: null, raisonAnnulation: null,
   }
   if (options.forme !== 'carte') {
     const synthese = await synthetiser(objets, v, { depot: c.deps.depot, extensions: c.deps.extensions, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
