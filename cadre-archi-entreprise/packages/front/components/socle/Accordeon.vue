@@ -2,7 +2,7 @@
 import { ref, useId } from 'vue'
 
 /**
- * Accordéon du socle (UX-E04-L6) : un en-tête toujours visible (titre, compteur en pastille, résumé) qui ouvre un volet. Mécanique extraite de
+ * Accordéon du socle (UX-E04-L6) : un en-tête toujours visible (titre précédé d'une icône facultative en slot `icone`, compteur en pastille, résumé) qui ouvre un volet. Mécanique extraite de
  * `FiltresAccordeon` : bouton `aria-expanded`, volet `inert` tant qu'il est fermé, chevron. Ton `alerte` : pastille `--statut-ecart`, texte `--couleur-sur-statut`.
  * L'état est local au composant (jamais mémorisé) ; le parent choisit l'ouverture initiale.
  */
@@ -37,6 +37,7 @@ const volet = useId()
       >
         <path d="m9 6 6 6-6 6" />
       </svg>
+      <slot name="icone" />
       <span class="titre">{{ titre }}</span>
       <span
         v-if="compteur !== undefined"
@@ -81,7 +82,7 @@ const volet = useId()
 .titre { font-weight: 600; }
 .alerte .compteur { color: var(--couleur-sur-statut); background: var(--statut-ecart); }
 .compteur { min-width: 1.4rem; padding: 0 0.45rem; border-radius: 999px; text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--couleur-sur-accent); background: var(--couleur-accent); }
-.resume { color: var(--texte-secondaire); font-size: 0.875rem; }
+.resume { color: var(--texte-secondaire); font-size: 0.875rem; min-width: 0; }
 /* Ouverture par la hauteur de grille (0fr vers 1fr) : pas de hauteur à mesurer, et le contenu replié reste inerte. */
 .volet { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms ease; border-top: 1px solid transparent; }
 .ouvert .volet { grid-template-rows: 1fr; border-top-color: var(--bordure); }

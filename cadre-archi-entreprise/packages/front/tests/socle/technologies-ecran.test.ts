@@ -73,6 +73,60 @@ describe('page Technologies', () => {
   })
 })
 
+describe('bandeau de compteurs : deux cases qui filtrent', () => {
+  const cases = (w: ReturnType<typeof mount>) => w.findAll('.kpis button.kpi')
+  it('deux cases seulement : technologies et classées, comptées par le serveur ; « technologies » est active sans filtre', async () => {
+    preparer({})
+    api(async (c) => (c.startsWith('technologies/ecran') ? F.ecranTechnologies : F.technologieNode))
+    const w = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    const c = F.ecranTechnologies.compteurs
+    expect(cases(w).map((b) => b.text())).toEqual([`${c.technologies} technologies`, `${c.classees} classées`])
+    expect(cases(w).map((b) => b.attributes('aria-pressed'))).toEqual(['true', 'false'])
+  })
+  it('un clic sur « classées » pose position=classee dans l\'URL ; la case est active et un second clic retire le filtre', async () => {
+    preparer({})
+    const lire = api(async (c) => (c.startsWith('technologies/ecran') ? F.ecranTechnologies : F.technologieNode))
+    const w = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    await cases(w)[1]?.trigger('click')
+    expect(navigateTo).toHaveBeenCalledWith({ query: expect.objectContaining({ position: 'classee' }) }, { replace: true })
+    expect(lire).toHaveBeenCalledWith('technologies/ecran')
+
+    preparer({ position: 'classee' })
+    const lu = api(async (c) => (c.startsWith('technologies/ecran') ? F.ecranTechnologies : F.technologieNode))
+    const w2 = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    expect(lu).toHaveBeenCalledWith('technologies/ecran?position=classee')
+    expect(cases(w2).map((b) => b.attributes('aria-pressed'))).toEqual(['false', 'true'])
+    navigateTo.mockClear()
+    await cases(w2)[1]?.trigger('click')
+    expect(navigateTo).toHaveBeenCalledWith({ query: expect.objectContaining({ position: undefined }) }, { replace: true })
+    navigateTo.mockClear()
+    await cases(w2)[0]?.trigger('click')
+    expect(navigateTo).toHaveBeenCalledWith({ query: expect.objectContaining({ position: undefined }) }, { replace: true })
+  })
+})
+
+describe('source des dates : accordéon', () => {
+  it('fermé par défaut, état de la source sur la ligne du titre, détail inerte puis lisible à l\'ouverture', async () => {
+    preparer({})
+    api(async (c) => (c.startsWith('technologies/ecran') ? F.ecranTechnologies : F.technologieNode))
+    const w = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    const acc = w.findAll('section.accordeon').find((a) => a.text().includes('Source des dates de fin'))
+    if (acc === undefined) throw new Error('accordéon absent')
+    const entete = acc.find('button.entete')
+    expect(entete.attributes('aria-expanded')).toBe('false')
+    expect(entete.find('svg.info').exists()).toBe(true)
+    expect(entete.find('.resume').text()).not.toBe('')
+    expect(acc.find('.volet').attributes('inert')).toBeDefined()
+    await entete.trigger('click')
+    expect(entete.attributes('aria-expanded')).toBe('true')
+    expect(acc.find('.volet').attributes('inert')).toBeUndefined()
+  })
+})
+
 describe('détail d’une technologie et écritures', () => {
   it('change une position sans décision (positionnerVersion), puis relit', async () => {
     const lire = api(async () => F.technologieNode)
@@ -84,6 +138,23 @@ describe('détail d’une technologie et écritures', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/positionnerVersion', 'POST', { id: 'TEC-001', cycle: '22', position: 'tolerate' })
     expect(lire).toHaveBeenCalledTimes(2)
     expect(w.emitted('change')).toHaveLength(1)
+  })
+  it('un petit crayon par version, sur la ligne de sa date, ouvre la fenêtre de correction ; absent sans droit', async () => {
+    api(async () => F.technologieNode)
+    const w = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: permis }, global: global() })
+    await flushPromises()
+    const crayons = w.findAll('.def li button.crayon')
+    expect(crayons).toHaveLength(F.technologieNode.technologie.versions.length)
+    const premier = crayons[0]
+    expect(premier?.attributes('aria-label')).toBe(`Corriger la date de la version ${versionNode.cycle} à la main`)
+    expect(premier?.element.closest('li')?.textContent).toContain(`${versionNode.cycle} :`)
+    expect(w.findComponent(DialogueVersion).exists()).toBe(false)
+    await premier?.trigger('click')
+    expect(w.findComponent(DialogueVersion).exists()).toBe(true)
+
+    const l = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: { permis: false, raison: 'role' } }, global: global() })
+    await flushPromises()
+    expect(l.find('button.crayon').exists()).toBe(false)
   })
   it('corrige les dates d’une version à la main avec un motif ; le refus du serveur reste affiché', async () => {
     const w = mount(DialogueVersion, { props: { technologie: 'TEC-001', titre: 'Node.js', version: versionNode }, global: global() })

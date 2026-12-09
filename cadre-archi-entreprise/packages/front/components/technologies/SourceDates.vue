@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useFormat } from '~/composables/useFormat'
 import type { EcranTechnologiesApi } from '~/utils/technologies'
 
-/** Carte « Source des dates de fin » (maquette 07) : état de la synchronisation, champs lus, changements du dernier passage. */
+/** Accordéon « Source des dates de fin » (maquette 07), fermé par défaut, l'état de la source sur la ligne du titre : état de la synchronisation, champs lus, changements du dernier passage. */
 const props = defineProps<{ ecran: EcranTechnologiesApi }>()
 const { t, d } = useI18n()
 const { date } = useFormat()
@@ -25,78 +25,99 @@ const valeur = (v: string | boolean | null): string => {
 </script>
 
 <template>
-  <Carte :titre="t('technologie.ecran.source.titre')">
-    <template #action>
-      <span class="etat">{{ etat }}</span>
+  <Accordeon
+    :titre="t('technologie.ecran.source.titre')"
+    :resume="etat"
+  >
+    <template #icone>
+      <svg
+        class="info"
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      ><circle
+        cx="12"
+        cy="12"
+        r="9"
+      /><path d="M12 11v5" /><path d="M12 8h.01" /></svg>
     </template>
-    <p class="detail">
-      <span class="prov">{{ t('technologie.source.endoflife') }}</span> {{ t('technologie.ecran.source.detail') }}
-    </p>
-    <p
-      v-if="s.erreur"
-      class="erreur"
-      role="alert"
-    >
-      {{ t(`technologie.synchronisation.erreur.${s.erreur}`) }}
-    </p>
-    <h3>{{ t('technologie.ecran.source.donne') }}</h3>
-    <p>{{ t('technologie.ecran.source.champs') }}</p>
-    <h3>{{ t('technologie.ecran.source.changements', ecran.changements.length) }}</h3>
-    <ul class="def">
-      <li
-        v-for="c in ecran.changements"
-        :key="`${c.technologie}:${c.cycle}`"
+    <div class="corps">
+      <p class="detail">
+        <span class="prov">{{ t('technologie.source.endoflife') }}</span> {{ t('technologie.ecran.source.detail') }}
+      </p>
+      <p
+        v-if="s.erreur"
+        class="erreur"
+        role="alert"
       >
-        <i18n-t
-          keypath="technologie.ecran.ligne"
-          tag="span"
+        {{ t(`technologie.synchronisation.erreur.${s.erreur}`) }}
+      </p>
+      <h3>{{ t('technologie.ecran.source.donne') }}</h3>
+      <p>{{ t('technologie.ecran.source.champs') }}</p>
+      <h3>{{ t('technologie.ecran.source.changements', ecran.changements.length) }}</h3>
+      <ul class="def">
+        <li
+          v-for="c in ecran.changements"
+          :key="`${c.technologie}:${c.cycle}`"
         >
-          <template #version>
-            <b>{{ t('technologie.ecran.version_cycle', { titre: c.titre, cycle: c.cycle }) }}</b>
-          </template>
-          <template #detail>
-            {{ c.champs.map((ch) => t('technologie.ecran.source.changement', { champ: t(`technologie.champ.${ch.champ}`), avant: valeur(ch.avant), apres: valeur(ch.apres) })).join(t('notation.symbole.point')) }}
-          </template>
-        </i18n-t>
-        <i18n-t
-          v-if="c.aRevoir.length > 0"
-          keypath="technologie.ecran.source.a_revoir"
-          tag="span"
-          class="ecart a-revoir"
-        >
-          <template #apps>
-            <template
-              v-for="(a, i) in c.aRevoir"
-              :key="a.id"
-            >
-              {{ i > 0 ? t('technologie.ecran.symbole.virgule') : '' }}<IdLink
-                :id="a.id"
-                :titre="a.titre"
-                en-ligne
-              />
+          <i18n-t
+            keypath="technologie.ecran.ligne"
+            tag="span"
+          >
+            <template #version>
+              <b>{{ t('technologie.ecran.version_cycle', { titre: c.titre, cycle: c.cycle }) }}</b>
             </template>
-          </template>
-        </i18n-t>
-        <span
-          v-else
-          class="discret ecart"
-        >{{ t('technologie.ecran.source.sans_effet') }}</span>
-      </li>
-      <li
-        v-for="n in ecran.nouvellesVersions"
-        :key="`n:${n.technologie}:${n.cycle}`"
-      >
-        {{ t('technologie.ecran.source.nouvelle', { titre: n.titre, cycle: n.cycle }) }}
-      </li>
-    </ul>
-    <p class="discret">
-      {{ t('technologie.ecran.source.rappel') }}
-    </p>
-  </Carte>
+            <template #detail>
+              {{ c.champs.map((ch) => t('technologie.ecran.source.changement', { champ: t(`technologie.champ.${ch.champ}`), avant: valeur(ch.avant), apres: valeur(ch.apres) })).join(t('notation.symbole.point')) }}
+            </template>
+          </i18n-t>
+          <i18n-t
+            v-if="c.aRevoir.length > 0"
+            keypath="technologie.ecran.source.a_revoir"
+            tag="span"
+            class="ecart a-revoir"
+          >
+            <template #apps>
+              <template
+                v-for="(a, i) in c.aRevoir"
+                :key="a.id"
+              >
+                {{ i > 0 ? t('technologie.ecran.symbole.virgule') : '' }}<IdLink
+                  :id="a.id"
+                  :titre="a.titre"
+                  en-ligne
+                />
+              </template>
+            </template>
+          </i18n-t>
+          <span
+            v-else
+            class="discret ecart"
+          >{{ t('technologie.ecran.source.sans_effet') }}</span>
+        </li>
+        <li
+          v-for="n in ecran.nouvellesVersions"
+          :key="`n:${n.technologie}:${n.cycle}`"
+        >
+          {{ t('technologie.ecran.source.nouvelle', { titre: n.titre, cycle: n.cycle }) }}
+        </li>
+      </ul>
+      <p class="discret">
+        {{ t('technologie.ecran.source.rappel') }}
+      </p>
+    </div>
+  </Accordeon>
 </template>
 
 <style scoped>
-.etat { font-size: 0.82rem; color: var(--texte-secondaire); }
+.info { flex: none; color: var(--texte-secondaire); }
+.corps { padding: 0.25rem 1rem 0.75rem; }
 .detail, p { margin: 0 0 0.5rem; font-size: 0.86rem; }
 h3 { margin: 0.6rem 0 0.2rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--texte-secondaire); }
 .prov { padding: 0.05rem 0.45rem; border-radius: 99px; font-size: 0.75rem; background: var(--provenance-importe-fond); color: var(--provenance-importe-texte); }

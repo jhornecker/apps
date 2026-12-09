@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import DialogueVersion from '~/components/technologies/DialogueVersion.vue'
 import PastillePosition from '~/components/technologies/PastillePosition.vue'
 import { useFormat } from '~/composables/useFormat'
@@ -10,7 +9,7 @@ import { COULEUR_POSITION, lienSource, POSITIONS_TECHNOLOGIE, type LectureTechno
 
 /**
  * Détail d'une technologie (maquette 07, colonne de droite) : position par version (changée sans décision, `positionnerVersion`),
- * applications, dates de fin et leur source ; « Corriger à la main » ouvre la saisie des dates d'une version.
+ * applications, dates de fin et leur source ; le crayon d'une version ouvre la correction à la main de ses dates.
  */
 const props = defineProps<{ id: string; modifier: Geste }>()
 const emit = defineEmits<{ fermer: []; change: [] }>()
@@ -151,13 +150,26 @@ const synchro = computed(() => lu.value?.synchroniseeLe ?? null)
             v-if="v.source === 'manuelle' && v.motif"
             class="discret ecart"
           >{{ t('technologie.ecran.detail.correction', { motif: v.motif }) }}</span>
-          <BoutonGeste
-            :geste="modifier"
-            :libelle="t('technologie.ecran.detail.corriger_version', { cycle: v.cycle })"
-            petit
-            class="ecart"
-            @clic="correction = v"
-          />
+          <button
+            v-if="modifier.permis"
+            type="button"
+            class="crayon"
+            :aria-label="t('technologie.ecran.detail.corriger_version', { cycle: v.cycle })"
+            :title="t('technologie.ecran.detail.corriger_version', { cycle: v.cycle })"
+            @click="correction = v"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            ><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+          </button>
         </li>
       </ul>
       <NuxtLink
@@ -191,4 +203,9 @@ p { margin: 0 0 0.5rem; font-size: 0.86rem; }
 .fin.moins_de_2_ans { color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); font-weight: 600; }
 .prov { padding: 0.05rem 0.45rem; border-radius: 99px; font-size: 0.75rem; background: var(--provenance-importe-fond); color: var(--provenance-importe-texte); }
 .ecart { margin-left: 0.4rem; }
+.crayon { position: relative; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; width: 1.5rem; height: 1.5rem; margin-left: 0.35rem; padding: 0; color: var(--couleur-accent); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); cursor: pointer; }
+.crayon:hover { border-color: var(--couleur-accent); background: var(--surface-douce); }
+.crayon:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+/* Cible d'au moins 24 px ; 40 px au doigt, sans déplacer la mise en page. */
+@media (pointer: coarse) { .crayon::after { content: ''; position: absolute; top: 50%; left: 50%; width: 2.5rem; height: 2.5rem; transform: translate(-50%, -50%); } }
 </style>
