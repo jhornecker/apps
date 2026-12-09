@@ -26,7 +26,7 @@ const avecBalise = (balise: string): string[] => vues(racine)
 const TABLEAUX_NATIFS_ADMIS = [
   // Matrices : en-têtes sur les deux axes, cellules cliquables.
   'components/adherences/MatriceAdherences.vue',
-  'pages/matrice-gaps.vue',
+  'components/gaps/GrilleGaps.vue',
   // Tableaux à mise en page propre, chacun pour une raison précise :
   // - HistoriqueExercice : lignes repliables par snapshot (ligne de synthèse avec bouton Déplier, lignes de détail, repères en cellule pleine largeur) et colonnes avant/après alignées à droite ;
   'components/budget/HistoriqueExercice.vue',

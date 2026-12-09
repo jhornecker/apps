@@ -1,9 +1,28 @@
-import { ok, type EnjId, type GapId, type IniId, type Result } from '@cadre/domaine'
+import { err, ok, ordreMatrice, CodeParametre, Priorite, StatutInitiative, type EnjId, type GapId, type IniId, type Result } from '@cadre/domaine'
+import { z } from 'zod'
+import { validation } from '../commandes/commun.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
 
 export const SEUIL_RECOUVREMENT = 3
+
+/** Colonnes servies : `visees` (défaut) ne garde que les initiatives qui visent au moins un gap affiché ; `toutes` rend chaque initiative (liaison manuelle d'un gap non traité). */
+export const COLONNES_MATRICE_GAPS = ['visees', 'toutes'] as const
+/** Gaps servis : `tous` (défaut), ou `non_traites` : seulement ceux que l'alerte « sans initiative » compte. */
+export const PORTEES_MATRICE_GAPS = ['tous', 'non_traites'] as const
+
+const Entree = z.strictObject({
+  colonnes: z.enum(COLONNES_MATRICE_GAPS).optional(),
+  portee: z.enum(PORTEES_MATRICE_GAPS).optional(),
+  portefeuilles: z.array(CodeParametre).max(100).optional(),
+  statuts: z.array(StatutInitiative).max(10).optional(),
+  priorites: z.array(Priorite).max(3).optional(),
+})
+export type EntreeMatriceGaps = z.input<typeof Entree>
+
+/** Haute avant moyenne avant basse (tout autre libellé de priorité passe après). */
+const RANG_PRIORITE_GAP: Readonly<Record<string, number>> = { haute: 0, moyenne: 1, basse: 2 }
 
 export type CelluleMatrice = 'reduit' | 'contribue'
 export type CouvertureGap = 'couvert' | 'partiel' | 'aucune'
@@ -18,11 +37,19 @@ export type MatriceGaps = {
       statut: string
       priorite: string
       couverture: CouvertureGap
+      /** Gap qui attend encore une initiative (non traité et pas résorbé) : l'alerte du haut le compte, la ligne passe en tête de son groupe. */
+      sansInitiative: boolean
       /** Niveau de chaque initiative qui vise le gap ; une initiative absente = cellule vide. */
       cellules: Readonly<Record<string, CelluleMatrice>>
     }[]
   }[]
-  initiatives: readonly { id: IniId; titre: string; statut: string }[]
+  /** Colonnes, groupées par portefeuille puis par priorité (l'ordre de la matrice des adhérences). */
+  initiatives: readonly { id: IniId; titre: string; statut: string; portefeuille: string | null; priorite: Priorite }[]
+  /** Portefeuilles des initiatives suivies, avant tout filtre : les choix du filtre ne rétrécissent pas quand on filtre. */
+  portefeuilles: readonly string[]
+  /** Initiatives suivies (non abandonnées) avant filtre de colonnes. */
+  totalInitiatives: number
+  /** Les alertes portent sur tous les gaps et toutes les initiatives suivis, quels que soient les filtres. */
   alertes: {
     gapsSansInitiative: readonly GapId[]
     initiativesSansGap: readonly IniId[]
@@ -34,9 +61,12 @@ export type MatriceGaps = {
 /** Gaps en lignes (par enjeu), initiatives en colonnes ; calculée à la demande depuis l'index. */
 export const matriceGaps =
   (deps: DepsRequete) =>
-  async (): Promise<Result<MatriceGaps, ErreurCommande>> => {
+  async (entree: EntreeMatriceGaps = {}): Promise<Result<MatriceGaps, ErreurCommande>> => {
     const acces = autoriser(deps, 'matriceGaps')
     if (!acces.ok) return acces
+    const lu = Entree.safeParse(entree)
+    if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
+    const filtres = lu.data
     const [gaps, initiatives, enjeux] = await Promise.all([tous(deps.index, 'gap'), tous(deps.index, 'initiative'), tous(deps.index, 'enjeu')])
     const colonnes = initiatives.filter((i) => i.statut !== 'abandonnee')
     const gapsSuivis = gaps.filter((g) => g.statut !== 'abandonne')
@@ -51,6 +81,7 @@ export const matriceGaps =
     const parEnjeu = new Map<string | null, MatriceGaps['groupes'][number]['gaps'][number][]>()
     const sansInitiative: GapId[] = []
     const surcharges: GapId[] = []
+    const seulementNonTraites = filtres.portee === 'non_traites'
     for (const g of gapsSuivis) {
       const cellules = cellulesDe(g.id)
       const niveaux = Object.values(cellules)
@@ -59,11 +90,13 @@ export const matriceGaps =
       else if (niveaux.length > 0) couverture = 'partiel'
       else couverture = 'aucune'
       // Un gap résorbé n'attend plus d'initiative : il reste visible, sans alerte.
-      if (niveaux.length === 0 && g.statut !== 'resorbe') sansInitiative.push(g.id)
+      const attend = niveaux.length === 0 && g.statut !== 'resorbe'
+      if (attend) sansInitiative.push(g.id)
       if (niveaux.length > SEUIL_RECOUVREMENT) surcharges.push(g.id)
+      if (seulementNonTraites && !attend) continue
       const sert = g.liens.find((l) => l.type === 'sert')?.cible ?? null
       const cle = sert !== null && titreEnjeu.has(sert) ? sert : null
-      parEnjeu.set(cle, [...(parEnjeu.get(cle) ?? []), { id: g.id, titre: g.titre, statut: g.statut, priorite: g.priorite, couverture, cellules }])
+      parEnjeu.set(cle, [...(parEnjeu.get(cle) ?? []), { id: g.id, titre: g.titre, statut: g.statut, priorite: g.priorite, couverture, sansInitiative: attend, cellules }])
     }
 
     const groupes = [...parEnjeu.entries()]
@@ -72,13 +105,32 @@ export const matriceGaps =
         if (b === null) return -1
         return a.localeCompare(b)
       })
-      .map(([cle, lignes]) => ({ enjeu: cle === null ? null : { id: cle as EnjId, titre: titreEnjeu.get(cle) ?? cle }, gaps: lignes }))
+      .map(([cle, lignes]) => ({
+        enjeu: cle === null ? null : { id: cle as EnjId, titre: titreEnjeu.get(cle) ?? cle },
+        // En tête de leur groupe : les gaps qui attendent une initiative, puis par priorité décroissante, puis par identifiant.
+        gaps: lignes.toSorted((x, y) =>
+          Number(y.sansInitiative) - Number(x.sansInitiative) || (RANG_PRIORITE_GAP[x.priorite] ?? 3) - (RANG_PRIORITE_GAP[y.priorite] ?? 3) || x.id.localeCompare(y.id)),
+      }))
 
     const idsSuivis = new Set(gapsSuivis.map((g) => g.id as string))
     const visaitUnGapSuivi = (i: (typeof colonnes)[number]): boolean => i.liens.some((l) => l.type === 'vise' && idsSuivis.has(l.cible))
+    // Colonnes : les filtres de portefeuille, de statut et de priorité, puis (par défaut) seulement celles qui visent un gap affiché.
+    const idsAffiches = new Set(groupes.flatMap((g) => g.gaps.map((x) => x.id as string)))
+    const passe = <T>(choix: readonly T[] | undefined, v: T | null): boolean => choix === undefined || choix.length === 0 || (v !== null && choix.includes(v))
+    const retenues = colonnes.filter(
+      (i) =>
+        passe(filtres.portefeuilles, i.portefeuille) && passe(filtres.statuts, i.statut) && passe(filtres.priorites, i.priorite) &&
+        (filtres.colonnes === 'toutes' || i.liens.some((l) => l.type === 'vise' && l.niveau !== null && idsAffiches.has(l.cible))),
+    )
+    const ordonnees = ordreMatrice(retenues)
+    const idsColonnes = new Set(ordonnees.map((i) => i.id as string))
+    const portefeuilles = [...new Set(colonnes.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))].toSorted()
     return ok({
-      groupes,
-      initiatives: colonnes.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut })),
+      // Une case n'existe que sous une colonne affichée (la couverture, elle, compte toutes les initiatives suivies).
+      groupes: groupes.map((g) => ({ ...g, gaps: g.gaps.map((x) => ({ ...x, cellules: Object.fromEntries(Object.entries(x.cellules).filter(([ini]) => idsColonnes.has(ini))) })) })),
+      initiatives: ordonnees.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite })),
+      portefeuilles,
+      totalInitiatives: colonnes.length,
       alertes: {
         gapsSansInitiative: sansInitiative,
         initiativesSansGap: colonnes.filter((i) => i.statut !== 'cloturee' && !visaitUnGapSuivi(i)).map((i) => i.id),

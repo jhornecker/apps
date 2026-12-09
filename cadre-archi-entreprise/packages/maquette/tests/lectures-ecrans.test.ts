@@ -47,6 +47,9 @@ const LECTURES = [
   '/api/objets?type=instance',
   // Matrice des gaps
   '/api/matrice-gaps',
+  '/api/matrice-gaps?colonnes=toutes',
+  '/api/matrice-gaps?portee=non_traites&colonnes=toutes',
+  '/api/matrice-gaps?portefeuilles=digital,finance&statuts=en_instruction&priorites=p1,p2',
   // Adhérences : la matrice (chaque portée), la liste et le paramétrage
   '/api/adherences/matrice?portee=adherentes',
   '/api/adherences/matrice?portee=non_qualifiees',

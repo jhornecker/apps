@@ -58,10 +58,13 @@ export const SortieMatrice = z.object({
     gaps: z.array(z.object({
       id: GapId, titre: z.string(), statut: z.string(), priorite: z.string(),
       couverture: z.enum(['couvert', 'partiel', 'aucune']),
+      sansInitiative: z.boolean(),
       cellules: z.record(z.string(), z.enum(['reduit', 'contribue'])),
     })),
   })),
-  initiatives: z.array(z.object({ id: IniId, titre: z.string(), statut: z.string() })),
+  initiatives: z.array(z.object({ id: IniId, titre: z.string(), statut: z.string(), portefeuille: z.string().nullable(), priorite: Priorite })),
+  portefeuilles: z.array(z.string()),
+  totalInitiatives: z.number().int(),
   alertes: z.object({ gapsSansInitiative: z.array(GapId), initiativesSansGap: z.array(IniId), gapsSurcharges: z.array(GapId) }),
 }) satisfies z.ZodType<MatriceGaps>
 
