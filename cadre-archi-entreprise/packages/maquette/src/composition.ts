@@ -1,9 +1,11 @@
 import {
   composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageNotationMemoire,
-  StockageDocumentsMemoire, DepotDocumentsFigesMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
+  StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
 import type { Cliche, Extension, Objet } from '@cadre/domaine'
+// Le dépôt de clichés en mémoire n'est pas exporté par l'index de l'application : import direct, pour ne pas toucher au code serveur.
+import { DepotDocumentsFigesMemoire } from '../../application/src/memoire/depot-documents-figes-memoire.ts'
 import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
 import jeu from './jeu.json'
 import { HorlogeMaquette } from './horloge.ts'
