@@ -20,7 +20,7 @@ import Tableau from '~/components/socle/Tableau.vue'
 import { creerI18n } from '~/i18n/options'
 import { lireErreurApi } from '~/utils/actions'
 import { afficheEnArbre } from '~/utils/environnement'
-import { estOrphelineBrute, niveauParentAttendu, peutGererCapacites, type CarteApi, type NoeudOrphelinApi } from '~/utils/capacites'
+import { niveauParentAttendu, peutGererCapacites, type CarteApi, type NoeudOrphelinApi } from '~/utils/capacites'
 import type { FicheVue } from '~/utils/fiches/types'
 
 const stubs = { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }
@@ -46,13 +46,6 @@ afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
 const erreurApi = (statusCode: number, erreur: Record<string, unknown>) => Object.assign(new Error('api'), { statusCode, data: { erreur } })
 
 describe('utilitaires des orphelines', () => {
-  it('une orpheline est hors zone et sans parent ; une zone ne l’est jamais', () => {
-    expect(estOrphelineBrute({ niveau: 'quartier', parent: null })).toBe(true)
-    expect(estOrphelineBrute({ niveau: 'capacite_metier' })).toBe(true)
-    expect(estOrphelineBrute({ niveau: 'ilot', parent: 'CAP-02' })).toBe(false)
-    expect(estOrphelineBrute({ niveau: 'zone', parent: null })).toBe(false)
-    expect(estOrphelineBrute({ niveau: 'initiative' })).toBe(false)
-  })
   it('le parent attendu est le niveau immédiatement supérieur', () => {
     expect(niveauParentAttendu('quartier')).toBe('zone')
     expect(niveauParentAttendu('ilot')).toBe('quartier')
@@ -267,34 +260,36 @@ describe('gestes dans la carte, la liste des enfants et la fiche', () => {
   })
   it('fiche : une orpheline propose « Rattacher à… » et « Supprimer » ; une capacité rattachée seulement « Supprimer » ; un lecteur rien', () => {
     vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire: async () => ({}) }))
-    const monter = (roles: string[], parent: unknown) => {
+    const monter = (roles: string[], orpheline: boolean) => {
       sessionAvec(roles)
-      return mount(GestesCapacite, { props: { capacite: { id: 'CAP-43', titre: 'Îlot orphelin', niveau: 'ilot', parent }, nbEnfants: 2 }, global: global(), attachTo: document.body })
+      return mount(GestesCapacite, { props: { capacite: { id: 'CAP-43', titre: 'Îlot orphelin', niveau: 'ilot' }, orpheline, nbEnfants: 2 }, global: global(), attachTo: document.body })
     }
-    const orpheline = monter(['architecte'], null)
+    const orpheline = monter(['architecte'], true)
     expect(orpheline.find('button.rattacher').exists()).toBe(true)
     expect(orpheline.find('button.supprimer').exists()).toBe(true)
     expect(orpheline.text()).toContain('n\'a pas de parent')
     orpheline.unmount()
-    const rattachee = monter(['architecte'], 'CAP-02')
+    const rattachee = monter(['architecte'], false)
     expect(rattachee.find('button.rattacher').exists()).toBe(false)
     expect(rattachee.find('button.supprimer').exists()).toBe(true)
     rattachee.unmount()
-    const lecteur = monter(['lecteur'], null)
+    const lecteur = monter(['lecteur'], true)
     expect(lecteur.find('button').exists()).toBe(false)
     lecteur.unmount()
   })
   it('fiche : la pastille « Orpheline » n’apparaît que pour une capacité hors zone sans parent', () => {
-    const fiche = (brut: Record<string, unknown>): FicheVue => ({
+    const fiche = (brut: Record<string, unknown>, orpheline?: boolean): FicheVue => ({
       id: 'CAP-43', type: 'capacite', titre: 'Îlot orphelin', statut: 'active', bandeau: [], attributs: [], corps: null, sections: [], citePar: [], commentaires: [], piecesJointes: [],
-      brut: { id: 'CAP-43', type: 'capacite', titre: 'Îlot orphelin', statut: 'active', ...brut }, modifiable: [], statutsAtteignables: [], empreinte: null, hierarchie: null,
+      brut: { id: 'CAP-43', type: 'capacite', titre: 'Îlot orphelin', statut: 'active', ...brut }, modifiable: [], statutsAtteignables: [], empreinte: null, hierarchie: orpheline === undefined ? null : { ancetres: [], enfants: [], orpheline },
     } as FicheVue)
     vi.stubGlobal('useFormatChamp', () => () => '')
     const stubsBandeau = { ...stubs, IdLink: true, MenuStatut: true, PastilleChamp: true }
-    const monter = (brut: Record<string, unknown>) => mount(FicheBandeau, { props: { fiche: fiche(brut) }, global: { ...global(), stubs: stubsBandeau } })
-    expect(monter({ niveau: 'ilot', parent: null }).find('[data-test="pastille-orpheline"]').text()).toBe('Orpheline')
-    expect(monter({ niveau: 'ilot', parent: 'CAP-02' }).find('[data-test="pastille-orpheline"]').exists()).toBe(false)
-    expect(monter({ niveau: 'zone', parent: null }).find('[data-test="pastille-orpheline"]').exists()).toBe(false)
+    const monter = (brut: Record<string, unknown>, orpheline?: boolean) => mount(FicheBandeau, { props: { fiche: fiche(brut, orpheline) }, global: { ...global(), stubs: stubsBandeau } })
+    // Le statut vient du serveur (`hierarchie.orpheline`) : la donnée brute (parent null) ne suffit pas à afficher la pastille.
+    expect(monter({ niveau: 'ilot', parent: null }, true).find('[data-test="pastille-orpheline"]').text()).toBe('Orpheline')
+    expect(monter({ niveau: 'ilot', parent: null }).find('[data-test="pastille-orpheline"]').exists()).toBe(false)
+    expect(monter({ niveau: 'ilot', parent: 'CAP-02' }, false).find('[data-test="pastille-orpheline"]').exists()).toBe(false)
+    expect(monter({ niveau: 'zone', parent: null }, false).find('[data-test="pastille-orpheline"]').exists()).toBe(false)
   })
 })
 

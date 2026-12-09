@@ -102,7 +102,7 @@ describe('écran Instances : le jeu fictif montre des séances utiles, jouées p
 })
 
 describe('écran Capacités métier : la fiche donne la chaîne des capacités englobantes, la carte se rejoue par les vraies commandes', () => {
-  type Fiche = { hierarchie: { ancetres: { id: string; titre: string }[]; enfants: { id: string }[] } | null }
+  type Fiche = { hierarchie: { ancetres: { id: string; titre: string }[]; enfants: { id: string }[]; orpheline: boolean } | null }
   type Carte = { zones: { quartiers: { ilots: { id: string; capacitesMetier: { id: string }[] }[] }[] }[]; orphelines?: { id: string }[] }
   const ecrire = (s: { fetcher: ReturnType<typeof creerFauxServeur>['fetcher'] }, nom: string, corps: unknown) => s.fetcher(`/api/commandes/${nom}`, { method: 'POST', body: corps })
 
@@ -110,7 +110,8 @@ describe('écran Capacités métier : la fiche donne la chaîne des capacités e
     const s = creerFauxServeur()
     const f = await s.fetcher<Fiche>('/api/objets/CAP-26')
     expect(f.hierarchie?.ancetres.map((a) => a.titre)).toEqual(['Frontaux et distribution', 'Distribution multicanale', 'Libre-service et espaces en ligne'])
-    expect((await s.fetcher<Fiche>('/api/objets/CAP-47')).hierarchie?.ancetres).toEqual([])
+    expect((await s.fetcher<Fiche>('/api/objets/CAP-47')).hierarchie).toMatchObject({ ancetres: [], orpheline: true })
+    expect((await s.fetcher<Fiche>('/api/objets/CAP-26')).hierarchie?.orpheline).toBe(false)
   })
 
   it('supprime une capacité sans lien, refuse celle qui est encore référencée, rattache une orpheline', async () => {
@@ -125,5 +126,6 @@ describe('écran Capacités métier : la fiche donne la chaîne des capacités e
     await ecrire(s, 'rattacherCapacite', { id: 'CAP-47', parent: 'CAP-01' })
     const f = await s.fetcher<Fiche>('/api/objets/CAP-47')
     expect(f.hierarchie?.ancetres.map((a) => a.id)).toEqual(['CAP-01'])
+    expect(f.hierarchie?.orpheline).toBe(false)
   })
 })

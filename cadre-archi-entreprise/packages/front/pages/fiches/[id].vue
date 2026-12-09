@@ -9,7 +9,6 @@ import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
 import FilCapacite from '~/components/fiches/FilCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
-import { estOrphelineBrute } from '~/utils/capacites'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { estId, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
@@ -73,6 +72,10 @@ const parentCapacite = computed<ParentCapacite | undefined>(() => {
   const niveau = niveauCapacite(f?.brut['niveau'])
   return f?.type !== 'capacite' || niveau === undefined ? undefined : { id: f.id, titre: f.titre, niveau }
 })
+/** Capacité hors zone sans parent : statut fourni par le serveur (`hierarchie.orpheline`), le front ne fait que le lire. */
+const orpheline = computed(() => fiche.value?.type === 'capacite' && fiche.value.hierarchie?.orpheline === true)
+/** Le fil n'a de sens que pour une capacité située dans l'arbre : une zone (ni ancêtre ni orpheline) n'en a pas. */
+const filVisible = computed(() => fiche.value?.type === 'capacite' && (orpheline.value || (fiche.value.hierarchie?.ancetres.length ?? 0) > 0))
 /** Une capacité métier n'a pas d'enfants possibles : pas de section ; les autres niveaux ont toujours la leur, vide ou non. */
 const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niveauEnfant(parentCapacite.value.niveau) !== null)
 
@@ -106,9 +109,9 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
     :data-type="type"
   >
     <FilCapacite
-      v-if="fiche.type === 'capacite'"
+      v-if="filVisible"
       :ancetres="fiche.hierarchie?.ancetres ?? []"
-      :orpheline="estOrphelineBrute(fiche.brut)"
+      :orpheline="orpheline"
       :titre="fiche.titre"
     />
     <FicheBandeau
@@ -125,7 +128,8 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
     />
     <GestesCapacite
       v-if="!edition && parentCapacite"
-      :capacite="{ ...parentCapacite, parent: fiche.brut['parent'] }"
+      :capacite="parentCapacite"
+      :orpheline="orpheline"
       :nb-enfants="fiche.hierarchie?.enfants.length ?? 0"
       @change="charger"
       @supprimee="navigateTo('/capacites')"

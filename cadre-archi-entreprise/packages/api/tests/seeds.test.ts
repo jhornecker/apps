@@ -115,9 +115,11 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect(new Set(metiers.map((m) => m.couverture))).toEqual(new Set(['couverte', 'partielle', 'sans_application', 'redondante']))
       expect(new Set(metiers.map((m) => m.time))).toEqual(new Set(['invest', 'tolerate', 'migrate', 'eliminate', null]))
       expect(new Set(metiers.map((m) => Math.min(m.gapsOuverts, 2)))).toEqual(new Set([0, 1, 2]))
-      const ficheCap = (await get('/objets/CAP-33')).json() as { hierarchie: { ancetres: { id: string }[]; enfants: unknown[] } }
+      const ficheCap = (await get('/objets/CAP-33')).json() as { hierarchie: { ancetres: { id: string }[]; enfants: unknown[]; orpheline: boolean } }
       expect(ficheCap.hierarchie.ancetres.map((a) => a.id)).toEqual(['CAP-02', 'CAP-07', 'CAP-16'])
       expect(ficheCap.hierarchie.enfants).toEqual([])
+      expect(ficheCap.hierarchie.orpheline).toBe(false)
+      expect(((await get('/objets/CAP-47')).json() as { hierarchie: { orpheline: boolean } }).hierarchie.orpheline).toBe(true)
       const time = await get('/matrice-time')
       expect(time.statusCode).toBe(200)
       expect(time.json().total).toBeGreaterThan(0)

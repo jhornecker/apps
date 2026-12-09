@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted } from 'vue'
-import { estOrphelineBrute } from '~/utils/capacites'
 import type { FicheVue } from '~/utils/fiches/types'
 import PastilleChamp from './PastilleChamp.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
@@ -15,8 +14,8 @@ const { parametrage, charger: chargerParametrage } = useParametrage()
 onMounted(() => { void chargerParametrage() })
 /** Origine d'une initiative : sa pastille est colorée par le rang de l'origine dans le paramétrage. */
 const origine = computed(() => (props.fiche.type === 'initiative' && typeof props.fiche.brut['origine'] === 'string' ? props.fiche.brut['origine'] : null))
-/** Capacité hors zone sans parent : la pastille « Orpheline » la signale. */
-const orpheline = computed(() => props.fiche.type === 'capacite' && estOrphelineBrute(props.fiche.brut))
+/** Capacité hors zone sans parent (statut fourni par le serveur) : la pastille « Orpheline » la signale. */
+const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.hierarchie?.orpheline === true)
 </script>
 
 <template>

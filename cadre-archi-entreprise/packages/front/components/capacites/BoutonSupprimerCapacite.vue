@@ -66,5 +66,6 @@ const fait = (): void => {
   background: transparent; color: var(--texte-secondaire); cursor: pointer; font: inherit;
 }
 .croix:hover { background: color-mix(in srgb, var(--statut-ecart) 14%, var(--surface)); border-color: var(--statut-ecart); color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
-@media (pointer: coarse) { .croix { width: 2.5rem; height: 2.5rem; } }
+/* Tactile : zone cliquable de 2,5 rem dont 0,5 rem de marge transparente par côté ; la croix visible garde ses 1,5 rem. */
+@media (pointer: coarse) { .croix { box-sizing: border-box; width: 2.5rem; height: 2.5rem; border: 0.5rem solid transparent; background-clip: padding-box; } }
 </style>

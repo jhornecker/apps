@@ -218,15 +218,20 @@ const replie = (n: number): boolean => n > SEUIL_REPLI
   background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 0.75rem 1rem 1rem;
 }
 .entete { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.625rem; }
-.entete--ilot { align-items: flex-start; flex-wrap: wrap; margin-bottom: 0; }
+.entete--ilot { align-items: flex-start; flex-wrap: nowrap; margin-bottom: 0; }
 .gestes { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem; }
-.entete--ilot { flex-wrap: nowrap; }
 .entete--ilot .case { flex: 1; min-width: 0; }
 .case { position: relative; }
 .case .cellule { height: 100%; box-sizing: border-box; }
 .cellule.cellule--croix { padding-right: 1.85rem; }
 .coin { position: absolute; top: 0.1rem; right: 0.1rem; display: inline-flex; }
 .coin--metier { top: 50%; transform: translateY(-50%); }
+/* Tactile : la zone cliquable de la croix (2,5 rem) reste dans sa case, qui réserve la place à droite (pas de recouvrement des voisines ni de la mention). */
+@media (pointer: coarse) {
+  .cellule.cellule--croix { padding-right: 2.75rem; min-height: 2.5rem; }
+  .coin { top: 0; right: 0; }
+  .coin--metier { top: 50%; right: 0; }
+}
 .zone-titre { margin: 0; font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .zone-titre a, .quartier-titre a { color: inherit; text-decoration: none; }
 .zone-titre a:hover, .quartier-titre a:hover { text-decoration: underline; }
