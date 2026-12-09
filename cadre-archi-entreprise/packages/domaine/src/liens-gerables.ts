@@ -30,7 +30,7 @@ export const LIENS_GERABLES = {
     { lien: 'viole', cibles: ['regle'] },
     { lien: 'concerne', cibles: ['initiative', 'application'] },
   ],
-  enjeu: [{ lien: 'vise', cibles: ['capacite'] }],
+  enjeu: [{ lien: 'vise', cibles: ['capacite'] }, { lien: 'repond_a', cibles: ['enjeu'] }],
   capacite: [],
   regle: [],
   // UX-E10-F04 : versions de technologies utilisées (attribut `versions`).

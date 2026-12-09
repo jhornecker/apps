@@ -16,6 +16,7 @@ export const COUPLES = [
   ['gap', 'porte_sur', 'application'],
   ['gap', 'porte_sur', 'capacite'],
   ['enjeu', 'vise', 'capacite'],
+  ['enjeu', 'repond_a', 'enjeu'],
   ['application', 'sert', 'capacite'],
   ['initiative', 'vise', 'gap'],
   ['initiative', 'touche', 'application'],
