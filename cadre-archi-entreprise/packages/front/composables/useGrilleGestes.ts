@@ -15,7 +15,7 @@ import { kVersEuros } from '~/utils/budget'
  */
 /** Ce que les gestes lisent d'une ligne : la grille et la fiche commune (UX-E04-F07) les servent chacune de leur lecture. */
 export type LigneGeste = Pick<LigneGrilleApi, 'initiative' | 'empreinte' | 'retenue' | 'priorite' | 'demarrage' | 'souhaite' | 'modifiable'>
-export const COULEURS_PRIORITE: Readonly<Record<string, CouleurStatut>> = { p1: 'ecart', p2: 'attente', p3: 'brouillon', non_retenue: 'derogation', retenir_p1: 'ecart', retenir_p2: 'attente', retenir_p3: 'brouillon' }
+export const COULEURS_PRIORITE: Readonly<Record<string, CouleurStatut>> = { p1: 'ecart', p2: 'attente', p3: 'brouillon', non_retenue: 'nuance', retenir_p1: 'ecart', retenir_p2: 'attente', retenir_p3: 'brouillon' }
 
 export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>, exercice: () => string = () => '') => {
   const { t } = useI18n()

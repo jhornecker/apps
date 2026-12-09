@@ -89,7 +89,6 @@
   },
   "type_decision": {
     "arbitrage": "Arbitrage",
-    "derogation": "Dérogation",
     "porte": "Porte",
     "avis_architecture": "Avis d'architecture",
     "adr": "ADR (décision d'architecture)",
@@ -143,8 +142,7 @@
   },
   "lien_action": {
     "cree": "Crée",
-    "modifie": "Modifie",
-    "deroge": "Déroge"
+    "modifie": "Modifie"
   },
   "lien_champ": {
     "time": "Classement TIME",

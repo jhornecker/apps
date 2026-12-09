@@ -10,7 +10,7 @@ describe('ColonnesCartes', () => {
     const w = mount(ColonnesCartes, {
       props: { colonnes: [
         { cle: 'a', libelle: 'Arbitrage', cartes: [{ id: 'DEC-001', titre: 'Choix', type: 'decision', statut: 'soumise', atteignables: [], reperes: [{ libelle: 'Décideur', valeur: 'Marie' }] }] },
-        { cle: 'b', libelle: 'Dérogation', cartes: [] },
+        { cle: 'b', libelle: 'Nuance', cartes: [] },
       ] },
       global: { plugins: [i18n], stubs: { IdLink: true, MenuStatut: true, NuxtLink: { template: '<a><slot /></a>' } } },
     })

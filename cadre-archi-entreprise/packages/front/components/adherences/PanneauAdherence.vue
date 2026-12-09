@@ -468,8 +468,8 @@ h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; colo
 .consequences { margin-top: 0.7rem; padding: 0.55rem 0.75rem; font-size: 0.84rem; color: var(--texte-secondaire); border-radius: var(--rayon-petit); border: 1px solid color-mix(in srgb, var(--statut-ecart) 30%, var(--surface)); background: color-mix(in srgb, var(--statut-ecart) 6%, var(--surface)); }
 .consequences p { margin: 0; }
 .consequences ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
-.proposition { background: color-mix(in srgb, var(--statut-derogation) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-derogation) 30%, var(--surface)); border-radius: var(--rayon); padding: 0.6rem 0.9rem; margin-top: 0.8rem; }
-.proposition h3 { margin-top: 0; color: color-mix(in srgb, var(--statut-derogation) 75%, var(--texte)); }
+.proposition { background: color-mix(in srgb, var(--statut-nuance) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-nuance) 30%, var(--surface)); border-radius: var(--rayon); padding: 0.6rem 0.9rem; margin-top: 0.8rem; }
+.proposition h3 { margin-top: 0; color: color-mix(in srgb, var(--statut-nuance) 75%, var(--texte)); }
 .proposition p { margin: 0.25rem 0 0.5rem; font-size: 0.88rem; }
 .proposition .sens { display: block; margin-top: 0.15rem; color: var(--texte-secondaire); font-size: 0.78rem; }
 .proposition .sens :deep(.id-link) { font-size: inherit; padding: 0; background: none; }

@@ -62,11 +62,11 @@ describe('statuts', () => {
       expect([...codesStatut(type)].sort(), type).toEqual(traduits)
     }
   })
-  it('les couleurs de la spec : accepté vert, en attente orange, écart rouge, dérogation violet, brouillon gris', () => {
+  it('les couleurs de la spec : accepté vert, en attente orange, écart rouge, nuance violet, brouillon gris', () => {
     expect(couleurStatut('decision', 'acceptee')).toBe('conforme')
     expect(couleurStatut('decision', 'soumise')).toBe('attente')
     expect(couleurStatut('nc', 'ouverte')).toBe('ecart')
-    expect(couleurStatut('nc', 'acceptee')).toBe('derogation')
+    expect(couleurStatut('nc', 'acceptee')).toBe('nuance')
     expect(couleurStatut('decision', 'brouillon')).toBe('brouillon')
   })
   it('un code inconnu est gris', () => {

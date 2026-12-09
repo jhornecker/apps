@@ -12,7 +12,7 @@
   "lien_en_double": "Ce lien existe déjà.",
   "extension_inactive": "Cette fonction n'existe qu'avec une extension qui n'est pas active.",
   "adr_bloquant_non_tranche": "Un ADR bloquant n'est pas encore tranché.",
-  "nc_acceptee_sans_adr": "Une non-conformité acceptée exige un ADR de dérogation accepté.",
+  "nc_acceptee_sans_adr": "Une non-conformité acceptée exige un ADR accepté.",
   "nc_remediation_sans_gap": "Une remédiation exige un gap rattaché.",
   "initiative_transitoire_sans_echeance": "Une initiative transitoire exige une échéance.",
   "objet_deja_existant": "Un objet porte déjà cet ID.",
@@ -24,7 +24,7 @@
   "transcription_introuvable": "Aucune transcription n'a été trouvée pour cette réunion.",
   "transcription_refusee": "La source de transcription a refusé la demande (lien ou identifiant invalide).",
   "inconnue": "L'opération a été refusée par le serveur.",
-  "date_revue_requise": "Une dérogation maintenue exige une nouvelle date de revue.",
+  "date_revue_requise": "Un écart maintenu exige une nouvelle date de revue.",
   "date_revue_passee": "La date de revue doit être postérieure.",
   "adr_sans_issue": "Chaque ADR inscrit doit avoir une issue avant la clôture.",
   "version_introuvable": "Cette version n'existe pas.",
@@ -92,14 +92,13 @@
     "lien_vers_soi_meme": "Un objet ne peut pas être lié à lui-même.",
     "requis": "Ce champ est obligatoire.",
     "action_introuvable": "Cette action n'existe plus : rechargez la fiche.",
-    "statut_non_direct": "Ce statut ne se choisit pas ici : il passe par une décision, une dérogation ou la séance.",
+    "statut_non_direct": "Ce statut ne se choisit pas ici : il passe par une décision ou la séance.",
     "decision_sans_texte": "Rédigez le texte de la décision avant de la soumettre.",
     "motif_requis": "Le motif est obligatoire : dites pourquoi.",
     "taches_requises": "Un report ou un complément demandé exige au moins une tâche d'instruction.",
     "report_hors_seance": "Un report ne se décide qu'en séance ; hors séance, demandez un complément ou décidez.",
     "tache_introuvable": "Cette tâche n'existe plus : rechargez la fiche.",
-    "date_revue_requise": "Maintenir la dérogation exige une nouvelle date de revue.",
-    "derogation_sans_date_revue": "Cet ADR déroge à une règle : il doit d'abord porter la non-conformité acceptée avec sa date de revue (liste « Non-conformités acceptées »).",
+    "date_revue_requise": "Maintenir l'écart exige une nouvelle date de revue.",
     "date_revue_passee": "La date de revue doit être postérieure à la séance.",
     "transcription_absente": "Importez d'abord la transcription de la revue.",
     "transcription_trop_longue": "La transcription est trop longue pour l'assistant.",
@@ -187,7 +186,8 @@
     "validation_incoherente": "Les dates de validation sont incohérentes.",
     "application_absente": "L'évaluation ne porte sur aucune application.",
     "produit_inconnu_endoflife": "Ce produit n'existe pas sur endoflife.date.",
-    "suivi_incoherent": "Un produit et « pas suivi par endoflife.date » s'excluent."
+    "suivi_incoherent": "Un produit et « pas suivi par endoflife.date » s'excluent.",
+    "adr_sans_rapport_avec_nc": "Cet ADR ne concerne ni cette non-conformité, ni son initiative, ni sa règle."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",
@@ -197,5 +197,6 @@
     "indisponible": "L'export du référentiel n'est pas disponible sur ce déploiement.",
     "en_cours": "Un export est déjà en cours. Réessayez dans un instant.",
     "volume": "Le référentiel est trop volumineux pour une archive : copiez directement le répertoire du référentiel."
-  }
+  },
+  "accepte_hors_adr": "Seul un ADR peut accepter une non-conformité."
 }
