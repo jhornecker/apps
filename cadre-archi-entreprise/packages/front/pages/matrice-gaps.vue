@@ -59,18 +59,26 @@ const alertes = computed(() => matrice.value?.alertes)
       :aria-label="t('matrice.alertes')"
     >
       <Pill
-        :libelle="t('matrice.sans_initiative', { n: alertes?.gapsSansInitiative.length ?? 0 })"
+        :libelle="t('matrice.sans_initiative', { n: alertes?.gapsSansInitiative.length ?? 0 }, alertes?.gapsSansInitiative.length ?? 0)"
         :couleur="(alertes?.gapsSansInitiative.length ?? 0) > 0 ? 'ecart' : 'conforme'"
       />
       <Pill
-        :libelle="t('matrice.initiatives_sans_gap', { n: alertes?.initiativesSansGap.length ?? 0 })"
+        :libelle="t('matrice.initiatives_sans_gap', { n: alertes?.initiativesSansGap.length ?? 0 }, alertes?.initiativesSansGap.length ?? 0)"
         :couleur="(alertes?.initiativesSansGap.length ?? 0) > 0 ? 'attente' : 'conforme'"
       />
       <Pill
-        :libelle="t('matrice.surcharges', { n: alertes?.gapsSurcharges.length ?? 0 })"
+        :libelle="t('matrice.surcharges', { n: alertes?.gapsSurcharges.length ?? 0 }, alertes?.gapsSurcharges.length ?? 0)"
         :couleur="(alertes?.gapsSurcharges.length ?? 0) > 0 ? 'attente' : 'conforme'"
       />
     </div>
+    <ul
+      class="legende"
+      :aria-label="t('matrice.legende')"
+    >
+      <li><span class="case-legende n-reduit" />{{ t('matrice.legende_reduit') }}</li>
+      <li><span class="case-legende n-contribue" />{{ t('matrice.legende_contribue') }}</li>
+      <li><span class="case-legende n-vide" />{{ t('matrice.legende_vide') }}</li>
+    </ul>
     <Carte>
       <EtatVide
         v-if="matrice.groupes.length === 0"
@@ -116,19 +124,24 @@ const alertes = computed(() => matrice.value?.alertes)
                   :colspan="matrice.initiatives.length + 2"
                   scope="colgroup"
                 >
-                  <template v-if="g.enjeu">
-                    <IdLink :id="g.enjeu.id" /> {{ g.enjeu.titre }}
-                  </template>
-                  <template v-else>
-                    {{ t('matrice.sans_enjeu') }}
-                  </template>
+                  <span class="etiquette-groupe">
+                    <template v-if="g.enjeu">
+                      <IdLink :id="g.enjeu.id" /> {{ g.enjeu.titre }}
+                    </template>
+                    <template v-else>
+                      {{ t('matrice.sans_enjeu') }}
+                    </template>
+                  </span>
                 </th>
               </tr>
               <tr
                 v-for="gap in g.gaps"
                 :key="gap.id"
               >
-                <th scope="row">
+                <th
+                  scope="row"
+                  class="colonne-gap"
+                >
                   <IdLink :id="gap.id" /> {{ gap.titre }}
                 </th>
                 <td>
@@ -178,7 +191,7 @@ thead th { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; lett
 /* Colonne d'initiative : ID + libellé lisible (pas de majuscules forcées sur un libellé). */
 thead th.colonne-initiative { text-transform: none; letter-spacing: 0; color: var(--texte); vertical-align: bottom; min-width: 8rem; }
 .groupe th { background: var(--tableau-entete); color: var(--texte); font-weight: 700; border-left: 4px solid var(--couleur-accent); border-radius: var(--rayon-petit); padding: 0.6rem 0.9rem; }
-tbody th[scope='row'] { font-weight: 400; background: var(--tableau-zebre); border-radius: var(--rayon-petit); }
+tbody th[scope='row'] { font-weight: 400; background: var(--tableau-zebre); box-shadow: 4px 0 0 var(--surface); border-radius: var(--rayon-petit); }
 .cellule { text-align: center; background: var(--tableau-zebre); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); transition: background-color var(--duree-effet) ease; }
 .cellule:hover { background: var(--tableau-survol); }
 .case { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--bordure-forte); background: var(--surface); cursor: pointer; padding: 0; transition: box-shadow var(--duree-effet) ease; }
@@ -187,7 +200,13 @@ tbody th[scope='row'] { font-weight: 400; background: var(--tableau-zebre); bord
 .case:disabled { cursor: default; }
 .n-reduit { background: var(--statut-conforme); border-color: var(--statut-conforme); }
 .n-reduit::after { content: '●'; color: var(--couleur-sur-statut); }
-.n-contribue::after { content: '◐'; color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); }
-.n-contribue { background: color-mix(in srgb, var(--statut-attente) 35%, var(--surface)); border-color: var(--statut-attente); }
+/* Contribue : demi-disque dessiné (pas de glyphe, dont le rendu varie d'une police à l'autre). */
+.n-contribue { background: linear-gradient(90deg, var(--statut-attente) 50%, var(--surface) 50%); border-color: var(--statut-attente); }
+.legende { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; list-style: none; margin: 0; padding: 0; font-size: 0.85rem; color: var(--texte-secondaire); }
+.legende li { display: flex; align-items: center; gap: 0.45rem; }
+.case-legende { display: inline-block; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 1px solid var(--bordure-forte); background: var(--surface); }
+/* Étiquette d'enjeu et colonne du gap restent visibles quand on fait défiler les initiatives (écran étroit). */
+.etiquette-groupe { position: sticky; left: 0.9rem; display: inline-block; max-width: min(42rem, calc(100vw - 8rem)); }
+tbody th.colonne-gap { position: sticky; left: 0; z-index: 1; min-width: 9rem; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

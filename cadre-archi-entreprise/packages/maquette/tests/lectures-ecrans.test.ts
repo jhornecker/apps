@@ -45,6 +45,8 @@ const LECTURES = [
   '/api/agenda',
   '/api/agenda/echeances',
   '/api/objets?type=instance',
+  // Matrice des gaps
+  '/api/matrice-gaps',
   // Adhérences : la matrice (chaque portée), la liste et le paramétrage
   '/api/adherences/matrice?portee=adherentes',
   '/api/adherences/matrice?portee=non_qualifiees',
