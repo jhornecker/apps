@@ -50,6 +50,7 @@ const choisir = (cle: 'categorie' | 'position' | 'fin', e: Event): void => emit(
           :value="p"
         >{{ t(`technologie.position.${p}`) }}</option>
         <option value="aucune">{{ t('technologie.position.aucune') }}</option>
+        <option value="classee">{{ t('technologie.position.classee') }}</option>
       </select>
     </label>
     <label>

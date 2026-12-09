@@ -333,6 +333,7 @@ export const ecranTechnologies: EcranTechnologiesApi = {
       "decommission": 3
     },
     "nonPositionnees": 2,
+    "classees": 8,
     "dates": {
       "endoflife": 12,
       "manuelle": 3
@@ -954,6 +955,7 @@ export const ecranTechnologiesLecteur: EcranTechnologiesApi = {
       "decommission": 3
     },
     "nonPositionnees": 2,
+    "classees": 8,
     "dates": {
       "endoflife": 12,
       "manuelle": 3

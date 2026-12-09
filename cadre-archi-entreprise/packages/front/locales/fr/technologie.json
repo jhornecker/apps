@@ -13,7 +13,8 @@
     "strategic": "Strategic",
     "tolerate": "Tolerate",
     "decommission": "Decommission",
-    "aucune": "Non positionnée"
+    "aucune": "Non positionnée",
+    "classee": "Classée"
   },
   "source": {
     "endoflife": "endoflife.date",
@@ -95,11 +96,8 @@
     "synchronise": "Synchronisation terminée : aucun produit lu. | Synchronisation terminée : 1 produit lu. | Synchronisation terminée : {n} produits lus.",
     "creer": "+ Technologie",
     "kpi": {
-      "technologies": "technologies",
-      "non_positionnees": "non positionnées",
-      "endoflife": "dates de endoflife.date",
-      "manuelle": "dates à la main",
-      "non_rattachees": "non rattachées"
+      "technologies": "technologie | technologies",
+      "classees": "classée | classées"
     },
     "source": {
       "titre": "Source des dates de fin",
@@ -165,7 +163,7 @@
       "fiche": "Ouvrir la fiche",
       "aucune_version": "Aucune version au catalogue.",
       "correction": "corrigée à la main : {motif}",
-      "corriger_version": "Corriger {cycle} à la main"
+      "corriger_version": "Corriger la date de la version {cycle} à la main"
     },
     "etat_version": {
       "actif_termine": "support actif terminé",
@@ -260,8 +258,7 @@
         "valider": "Rattacher",
         "annuler": "Annuler"
       },
-      "liste": "liste officielle lue le {le} · aucun produit | liste officielle lue le {le} · 1 produit | liste officielle lue le {le} · {n} produits",
-      "filtrer": "aucune technologie non rattachée | Filtrer le catalogue sur la technologie non rattachée | Filtrer le catalogue sur les {n} technologies non rattachées"
+      "liste": "liste officielle lue le {le} · aucun produit | liste officielle lue le {le} · 1 produit | liste officielle lue le {le} · {n} produits"
     },
     "sous_titre_rattachement": "{base} · {non}"
   },
