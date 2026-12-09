@@ -520,6 +520,7 @@ La carte existante ne suffit pas : l'avertissement, la progression, deux questio
 3. **Puis en parallèle**, une branche chacun :
    - **Back** (Sonnet), dans cet ordre : transcription et adresse → preuve → plan → paquets, budget, progression → fusion, classement, création ou mise à jour → plusieurs types (ordre, références locales, liens, arbitrage à plusieurs feuilles) → `executerMasse` (créations par type, liens, reprise) → `lire_tableau` → dépôt (aperçu), contexte (fin du masquage), prompts → calibrage → conventions.
    - **Front** (Sonnet), après la maquette : avertissement, `ProgressionLecture`, questions, `ResumeSource` (comptes par type), sections par type et « Liens », `SourceDetail`, `TableauMasse`, `BilanMasse`, retrait de la mention de masquage pour les nouveaux messages.
+   - **Retrait d'un fichier (§ 22)** : back, `retirerFichierChat` (suppression des octets et copies d'historique, annulation des propositions et masses issues du fichier, arrêt d'une lecture en cours, rangs jamais réutilisés, mention « fichier supprimé » lue à l'affichage) ; front, bouton « Retirer » sur la pastille, confirmation par le `Dialogue` commun, pastille « fichier retiré ». Maquette : scénario 35, ajouté par le coordinateur.
 4. **Jonction** (fixtures régénérées par le serveur), quatre contrôles, **audit** (Opus).
 
 Après le contrat, aucun fichier commun entre back et front.
@@ -550,6 +551,8 @@ Défauts retenus, à confirmer par le porteur (sans bloquer le développement) :
 - b. **Dépendance absente** : lot et lien non tentés ; initiative créée sans le champ ou le lien (§ 6.3). **Confirmé par le porteur le 9 décembre 2026** : on respecte l'ordre logique (portefeuilles, puis applications, puis initiatives, puis lots) ; si l'objet visé n'existe toujours pas, on applique b.
 - c. **Portefeuilles** : créés par le fichier, jamais modifiés ; sans rôle architecte, question de correspondance L2 (§ 6.6).
 
+**Ajout du porteur du 9 décembre 2026** : on peut retirer un fichier de la conversation (§ 22).
+
 ## 21. Risques
 
 | # | Risque | Parade |
@@ -561,3 +564,30 @@ Défauts retenus, à confirmer par le porteur (sans bloquer le développement) :
 | R5 | Doublon de création à la reprise | Recherche par titre et repère de saisie avant de recréer (à vérifier au contrat). |
 | R6 | Feuilles très larges (150 colonnes) dans l'aperçu | Aperçu borné à 60 000 caractères, raccourci par feuille ; paquets limités aux colonnes du plan. |
 | R7 | Mauvais type détecté ou mauvaise référence entre objets du fichier | Type vérifié par bloc (§ 4.5), référence résolue par le code seulement (visible d'abord, nom exact), sections par type et liens montrés avant le « oui » ; calibrage (3 bis). |
+
+## 22. Retirer un fichier de la conversation (ajout du porteur du 9 décembre 2026)
+
+Le porteur peut vouloir retirer un fichier déposé par erreur, ou qui porte des données qu'il ne voulait pas confier à l'assistant (§ 15.1 point 1).
+
+### 22.1 Règles
+
+1. **Commande** `retirerFichierChat { conversation, fichier }` (`POST /commandes/retirerFichierChat`), **réservée à la personne qui a déposé le fichier** (propriétaire de la conversation, hors rôle lecteur : même droit que `deposerFichierChat`, matrice `SAUF_LECTEUR`). Entrée validée par zod (`EntreeRetirerFichierChat` : identifiant de conversation, rang `F<n>`).
+2. **Octets supprimés**, copies d'historique comprises. Le fichier reste dans la conversation, **marqué retiré** (`retireLe`, instant) : son nom et son rang restent lisibles, jamais son contenu. Un fichier retiré n'est plus jamais envoyé au modèle ni lisible par `lire_tableau` (refus `fichier_retire`).
+3. **Propositions et masses en attente** issues de ce fichier : annulées avec la raison `fichier_retire` (`RaisonAnnulation`, `Proposition.raisonAnnulation`). Une **lecture en cours** est arrêtée (`LectureTableau.arreteeLe`, événement `fichier_retire`). **Ce qui est déjà validé reste**, avec la mention « fichier supprimé » dans la trace.
+4. **Rang jamais réutilisé** : `F<n>` n'est pas rendu libre. Le plafond de 3 compte les fichiers **actifs** (`MAX_FICHIERS_CHAT`), le rang monte jusqu'à `MAX_RANGS_FICHIER_CHAT` (9) ; au-delà, plus de dépôt dans la conversation.
+5. **Idempotente** pour un fichier déjà retiré (même résultat, rien de changé) ; **refus** `objet_introuvable` pour un fichier inconnu.
+6. **Journal et trace ne portent que le rang** (`F2`), jamais le nom ni le contenu.
+
+### 22.2 Contrat posé à l'étape 1
+
+- Domaine : `FichierChat.retireLe` (nul par défaut ; une conversation d'avant se relit), règle croisée sur les rangs (uniques, 9 au plus, 3 actifs au plus), `RaisonAnnulation` (`fichier_retire`).
+- Application : `EntreeRetirerFichierChat`, `retirerFichierChat` (bouchon : droit et entrée validés, puis `non_implemente`), permission, `EvenementChat` `fichier_retire`, vue client (`FichierVue.retireLe`, `PropositionVue.raisonAnnulation`).
+- API : route `retirerFichierChat`, sortie `FichierChatVu`.
+- Front : types miroirs, textes `chat.fichiers.retirer*`, `chat.fichier.retire`, `chat.annulation.fichier_retire`, `chat.erreur.fichier_retire`.
+
+### 22.3 Écarts constatés avec le code existant (à traiter à l'étape back)
+
+- `deposerFichierChat` attribue aujourd'hui le plus petit rang libre et plafonne à 3 le nombre de fichiers **toutes lignes confondues** : il doit passer au rang monotone (règle 4) et au plafond de 3 fichiers actifs.
+- Le port `DepotConversations` n'a pas de méthode de suppression d'un fichier : ajouter `supprimerFichier` (octets et copies d'historique), avec ses contrats mémoire et fichiers.
+- Les notes d'écriture sont immuables : la mention « fichier supprimé » se **dérive à la lecture** (repère `saisie` → proposition → fichier retiré). Elle n'est plus disponible une fois la conversation purgée.
+- Écran : bouton « Retirer » sur la pastille du fichier, confirmé par le `Dialogue` commun, puis pastille « fichier retiré » (maquette, scénario 35).
