@@ -64,6 +64,19 @@ describe('AccepterNCParAdr', () => {
     const nc = await m.depot.lire(NC)
     expect(nc.ok && nc.valeur.statut).toBe('ouverte')
   })
+  it('sans l\'extension Architecture, la commande n\'existe pas (extension_inactive) et rien n\'est écrit', async () => {
+    const m = await scene()
+    expect(await accepterNcParAdr({ ...m.deps, extensions: [] })({ nc: NC, adr: 'ADR-001' as DecisionId, dateRevue: '2027-06-30' })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive', extension: 'architecture' } })
+    const nc = await m.depot.lire(NC)
+    expect(nc.ok && nc.valeur.statut).toBe('ouverte')
+    const adr = await m.depot.lire('ADR-001' as never)
+    expect(adr.ok && adr.valeur.liens).toEqual([AGIT])
+  })
+  it('refuse un rôle autre que décideur, même sur un ADR en rapport', async () => {
+    const m = monde(['architecte'])
+    await m.poser(objets.regle(), objets.initiative(), objets.nc(), objets.adr({ statut: 'acceptee', liens: [AGIT] }))
+    expect(await accepterNcParAdr(m.deps)({ nc: NC, adr: 'ADR-001' as DecisionId, dateRevue: '2027-06-30' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
   it('refuse une date de revue passée', async () => {
     const s = await scene()
     expect(await accepterNcParAdr(s.deps)({ nc: NC, adr: 'ADR-001' as DecisionId, dateRevue: '2026-11-29' })).toMatchObject({ ok: false, erreur: { detail: 'date_revue_passee' } })

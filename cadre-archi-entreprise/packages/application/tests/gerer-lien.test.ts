@@ -116,6 +116,11 @@ describe('GererLien › accepte (non-conformités écarts acceptés par un ADR)'
     const d = monde(); await d.poser(objets.adr({ statut: 'acceptee' }), objets.nc())
     expect(await lien(d, 'ADR-001', 'ajouter', { type: 'accepte', cible: 'NC-001', dateRevue: '2027-06-30' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
   })
+  it('seul un ADR accepte un écart : sur une autre décision (arbitrage), le lien est refusé (accepte_hors_adr) et rien n\'est écrit', async () => {
+    const m = monde(); await m.poser(objets.adr({ statut: 'soumise', typeDecision: 'arbitrage' }), objets.nc(), objets.regle(), objets.initiative())
+    expect(await lien(m, 'ADR-001', 'ajouter', { type: 'accepte', cible: 'NC-001', dateRevue: '2027-06-30' })).toMatchObject({ ok: false, erreur: { code: 'accepte_hors_adr', decision: 'ADR-001' } })
+    expect((await liens(m, 'ADR-001')).some((l) => (l as { type: string }).type === 'accepte')).toBe(false)
+  })
 })
 
 describe('GererLien › modifie', () => {

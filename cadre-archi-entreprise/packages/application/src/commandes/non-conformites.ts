@@ -17,6 +17,7 @@ import {
 } from '@cadre/domaine'
 import { charger, creer, enEcriture, enregistrer, modifier, preparer, ecrireObjet, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { typeDecisionPermis } from '../extensions.ts'
 
 export type EntreeOuvrirNc = {
   titre: string
@@ -65,13 +66,17 @@ export type EntreeAccepterNcParAdr = {
 /**
  * Accepte une NC au titre d'un ADR accepté : l'ADR porte le lien `accepte` (avec sa date de revue), la NC passe à acceptée.
  * Seul un ADR (type `adr`) peut le faire (`accepte_hors_adr`), et il doit être en rapport avec la NC : il la porte déjà en `accepte`,
- * ou décide pour une initiative qu'elle concerne, ou agit sur la règle qu'elle viole (`adr_sans_rapport_avec_nc`). Réservé au décideur.
+ * ou décide pour une initiative qu'elle concerne, ou agit sur la règle qu'elle viole (`adr_sans_rapport_avec_nc`). Réservé au décideur,
+ * avec l'extension Architecture (`extension_inactive` sinon).
  */
 export const accepterNcParAdr =
   (deps: DepsEcriture) =>
   async (entree: EntreeAccepterNcParAdr): Promise<Result<Nc, ErreurCommande>> => {
     const acces = autoriser(deps, 'accepterNcParAdr', entree.nc)
     if (!acces.ok) return acces
+    // L'ADR n'existe qu'avec l'extension Architecture : sans elle, la commande n'existe pas (aucune trace d'un ADR masqué).
+    const permis = typeDecisionPermis(deps, 'adr')
+    if (!permis.ok) return permis
     const auteur = acces.valeur.id
     return enEcriture(async () => {
       const nc = await charger(deps.depot, entree.nc, 'nc')

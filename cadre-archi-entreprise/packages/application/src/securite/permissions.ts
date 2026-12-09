@@ -150,7 +150,7 @@ export const PERMISSIONS = {
   supprimerLot: ARCHITECTE_PORTEUR,
   listerLots: TOUS,
   lireLotsInitiative: TOUS,
-  // Dépendances (L4-E02) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) déclarent, retirent et requalifient une dépendance ; le décideur l'accepte (`deciderAdr`)
+  // Dépendances (L4-E02) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) déclarent, retirent et requalifient une dépendance (criticité, justification)
   declarerDependance: ARCHITECTE_PORTEUR,
   retirerDependance: ARCHITECTE_PORTEUR,
   lireDependancesInitiative: TOUS,
