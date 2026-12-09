@@ -14,6 +14,8 @@ const changerRole = (): void => {
 }
 const remettre = (): void => {
   reinitialiser?.()
+  // Le serveur repasse en architecte : la liste reflète le rôle réel.
+  role.value = roleMaquette?.() ?? ''
   message.value = t('maquette.bandeau.reinitialise')
   // Les pages relisent leurs données au montage : on recharge la page courante.
   setTimeout(() => globalThis.location.reload(), 300)
