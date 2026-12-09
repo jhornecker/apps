@@ -102,6 +102,8 @@
     "time": "Classement TIME",
     "timeJustification": "Justification du classement",
     "criticite": "Criticité",
+    "nature": "Nature",
+    "hebergement": "Hébergement",
     "domaine": "Domaine",
     "responsableMetier": "Responsable métier",
     "categorie": "Catégorie",
