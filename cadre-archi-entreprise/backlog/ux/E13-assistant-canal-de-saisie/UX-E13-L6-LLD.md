@@ -542,6 +542,8 @@ Après le contrat, aucun fichier commun entre back et front.
 4. Gros tableau : garder 2 000 lignes et mesurer au calibrage. **Oui.**
 5. Tableau collé lu par le modèle (fin de A9). **Oui.**
 
+**Maquette (scénarios 29 à 34) validée par le porteur le 9 décembre 2026** ; le développement est lancé.
+
 Défauts retenus, à confirmer par le porteur (sans bloquer le développement) :
 
 - a. **Liens : ajout seulement** ; un lien absent du fichier n'est jamais retiré (§ 6.4).
