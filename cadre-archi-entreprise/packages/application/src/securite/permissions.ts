@@ -68,6 +68,7 @@ export const PERMISSIONS = {
   // Registre des décisions et instances (L4-E07) : lecture ouverte
   lireAlertesDecision: TOUS,
   lireAgenda: TOUS,
+  lireEcheancesInstances: TOUS,
   lireExtensions: TOUS,
   // Roadmap agrégée (L4-E09) : lecture calculée des vues simplifiée et dépendances, ouverte à tout rôle reconnu (rien n'est écrit)
   lireRoadmapVues: TOUS,

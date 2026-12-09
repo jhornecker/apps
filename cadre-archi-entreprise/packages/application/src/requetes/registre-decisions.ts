@@ -99,7 +99,7 @@ export type EcheancesInstances = {
 export const lireEcheancesInstances =
   (deps: DepsPortefeuilles) =>
   async (): Promise<Result<EcheancesInstances, ErreurCommande>> => {
-    const acces = autoriser(deps, 'lireAgenda')
+    const acces = autoriser(deps, 'lireEcheancesInstances')
     if (!acces.ok) return acces
     const aujourdhui = deps.horloge.aujourdhui()
     const seances = echeancesInstances(await tousVisibles(deps, 'instance'), aujourdhui, HORIZON_ECHEANCES_JOURS)
