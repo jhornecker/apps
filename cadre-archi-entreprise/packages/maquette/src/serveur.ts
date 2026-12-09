@@ -30,14 +30,29 @@ export const creerFauxServeur = () => {
       unitePlanification: 'trimestre', horizonMois: 24, erreur: null, source: 'fichier',
     })
 
-  const creerPortefeuille = (corps: unknown) => {
+  const sortieCommande = z.object({ code: z.string(), libelle: z.string(), proprietaire: z.string().nullable(), instance: z.string().nullable(), plafondP1: z.number().nullable() })
+
+  /** Validation commune à la création et à la modification (mêmes règles que le vrai serveur : code neutre, libellé borné, plafond entier). */
+  const lireCorps = (corps: unknown): PortefeuilleMaquette => {
     const lu = z.object({ code: z.string(), libelle: z.string() }).loose().safeParse(corps)
     const p = sortiePortefeuille.safeParse(corps)
     if (!lu.success || !p.success) throw erreurHttp(400, { code: 'validation', chemin: lu.success ? (p.success ? '' : p.error.issues[0]?.path.join('.') ?? '') : 'code', detail: 'valeur_invalide' })
-    if (portefeuilles.some((x) => x.code === p.data.code)) throw erreurHttp(400, { code: 'validation', chemin: 'code', detail: 'code_en_double' })
-    const cree = { code: p.data.code, libelle: p.data.libelle, proprietaire: p.data.proprietaire, instance: p.data.instance, plafondP1: p.data.plafondP1 }
+    return { code: p.data.code, libelle: p.data.libelle, proprietaire: p.data.proprietaire, instance: p.data.instance, plafondP1: p.data.plafondP1 }
+  }
+
+  const creerPortefeuille = (corps: unknown) => {
+    const cree = lireCorps(corps)
+    if (portefeuilles.some((x) => x.code === cree.code)) throw erreurHttp(400, { code: 'validation', chemin: 'code', detail: 'code_en_double' })
     portefeuilles = [...portefeuilles, cree]
-    return valider(z.object({ code: z.string(), libelle: z.string(), proprietaire: z.string().nullable(), instance: z.string().nullable(), plafondP1: z.number().nullable() }), cree)
+    return valider(sortieCommande, cree)
+  }
+
+  /** Modification d'un portefeuille existant (le code est son identité) : commande que le vrai serveur n'a pas encore. */
+  const modifierPortefeuille = (corps: unknown) => {
+    const modifie = lireCorps(corps)
+    if (!portefeuilles.some((x) => x.code === modifie.code)) throw erreurHttp(404, { code: 'objet_introuvable' })
+    portefeuilles = portefeuilles.map((x) => (x.code === modifie.code ? modifie : x))
+    return valider(sortieCommande, modifie)
   }
 
   /** Équivalent de `$fetch` : les chemins `/auth/*` sont ceux du BFF, `/api/*` ceux de l'API. */
@@ -52,6 +67,7 @@ export const creerFauxServeur = () => {
     if (chemin === '/api/chat/etat') return { actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } } as T
     if (chemin === '/api/portefeuilles' && methode === 'GET') return lirePortefeuilles() as T
     if (chemin === '/api/commandes/creerPortefeuille' && methode === 'POST') return creerPortefeuille(options.body) as T
+    if (chemin === '/api/commandes/modifierPortefeuille' && methode === 'POST') return modifierPortefeuille(options.body) as T
     throw erreurHttp(404, { code: 'maquette_non_disponible' })
   }
 
