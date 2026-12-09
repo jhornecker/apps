@@ -60,6 +60,13 @@ module.exports = {
       to: { path: ['^packages/(domaine|application|adaptateurs|api|mcp)/', '^@cadre/(domaine|application|adaptateur-|api|mcp)'] },
     },
     {
+      name: 'maquette-isolee',
+      comment: 'Le faux serveur du mode maquette n’est importé par aucun paquet de production : seule la construction maquette du front le référence, par l’alias `#porte` de nuxt.config.ts (une chaîne, jamais un import).',
+      severity: 'error',
+      from: { path: '^packages/', pathNot: '^packages/maquette/' },
+      to: { path: '^packages/maquette/' },
+    },
+    {
       name: 'module-introuvable',
       comment: 'Un import non résolu échappe aux règles : on le refuse (hors alias Nuxt ~/ et #).',
       severity: 'error',
@@ -75,7 +82,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: ['(^|/)\\.nuxt/', '(^|/)\\.output/', '(^|/)dist/', '^outillage/tests/fixtures/'] },
+    exclude: { path: ['(^|/)\\.nuxt(-maquette)?/', '(^|/)\\.output(-maquette)?/', '(^|/)dist/', '^outillage/tests/fixtures/'] },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       exportsFields: ['exports'],

@@ -327,6 +327,15 @@ importers:
         specifier: ^3.3.14
         version: 3.3.14(typescript@5.9.3)
 
+  packages/maquette:
+    dependencies:
+      '@cadre/domaine':
+        specifier: workspace:*
+        version: link:../domaine
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/mcp:
     dependencies:
       '@cadre/adaptateur-configuration':
