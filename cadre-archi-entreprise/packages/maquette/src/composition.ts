@@ -1,9 +1,9 @@
 import {
   composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageNotationMemoire,
-  StockageDocumentsMemoire, ZonePreparationMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
+  StockageDocumentsMemoire, DepotDocumentsFigesMemoire, ZonePreparationMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
-import type { Extension, Objet } from '@cadre/domaine'
+import type { Cliche, Extension, Objet } from '@cadre/domaine'
 import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
 import jeu from './jeu.json'
 import { HorlogeMaquette } from './horloge.ts'
@@ -16,9 +16,10 @@ import { jouerScenarioInstances } from './scenario-instances.ts'
 import { jouerScenarioEquipes } from './scenario-equipes.ts'
 import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
 import { jouerScenarioDecisions } from './scenario-decisions.ts'
+import { jouerScenarioBudget } from './scenario-budget.ts'
 
-/** Extensions actives dans la maquette : le cœur, l'architecture et les capacités (les applications servent des capacités). */
-export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite']
+/** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
+export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
 
 /** Levée par un adaptateur que le navigateur n'a pas (classeur xlsx, gabarits, lecture de documents) : le faux serveur répond alors « non disponible en maquette ». */
 export class AdaptateurAbsent extends Error {
@@ -56,7 +57,7 @@ export const composer = async () => {
     depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), tailleMaxDocument: 5 * 1024 * 1024,
     preparation: new ZonePreparationMemoire(),
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-    seuilsNotation: new ParametrageNotationMemoire(),
+    seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
     portefeuilles, ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
   } satisfies DepsRoutes
   const routeur = creerRouteur()
@@ -69,6 +70,7 @@ export const composer = async () => {
   const reperesRoadmap = await jouerScenarioRoadmap(routeur, horloge)
   await jouerScenarioEquipes(routeur, horloge, reperesRoadmap)
   await jouerScenarioDecisions(routeur, horloge)
+  await jouerScenarioBudget(routeur, horloge)
   horloge.regler('2026-11-29T10:00:00.000Z')
   return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }
