@@ -696,7 +696,6 @@ export const CHAMPS_MASSABLES_EMIS: readonly string[] = [
   "gravite",
   "hebergement",
   "horizon",
-  "indicateur",
   "livrables",
   "maturiteActuelle",
   "maturiteCible",

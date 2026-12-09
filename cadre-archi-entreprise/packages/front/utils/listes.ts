@@ -45,7 +45,7 @@ export const LISTES: Readonly<Record<string, ListeConfig>> = {
     colonnes: [code('famille'), code('niveau'), code('force'), code('verification')],
     filtres: [{ cle: 'famille', kind: 'code', espace: 'famille', options: ['donnees', 'integration', 'build', 'saas', 'code', 'securite'] }],
   },
-  enjeux: { type: 'enjeu', colonnes: [code('origine'), texte('porteur'), texte('indicateur'), { cle: 'horizon', format: 'annee' }], filtres: [] },
+  enjeux: { type: 'enjeu', colonnes: [code('niveau', 'niveau_enjeu'), code('origine'), texte('porteur'), { cle: 'horizon', format: 'annee' }], filtres: [] },
   applications: {
     type: 'application',
     colonnes: [texte('domaine'), code('time'), code('criticite')],

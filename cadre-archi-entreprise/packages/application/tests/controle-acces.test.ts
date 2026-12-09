@@ -165,6 +165,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   supprimerCapacite: async (i, j) => supprimerCapacite(await avec(i, j, objets.capacite()))({ id: 'CAP-01' as never }),
   rattacherCapacite: async (i, j) => rattacherCapacite(await avec(i, j, objets.capacite(), objets.capacite({ id: 'CAP-02', niveau: 'quartier' })))({ id: 'CAP-02' as never, parent: 'CAP-01' as never }),
   creerEnjeu: async (i, j) => creerEnjeu(await base(i, j))({ titre: 'x', origine: 'sdsi' }),
+  ajouterResultatCle: async (i, j) => application.ajouterResultatCle(await avec(i, j, objets.enjeu()))({ enjeu: 'ENJ-02', libelle: 'x', mode: 'saisi', cible: 5 }),
+  modifierResultatCle: async (i, j) => application.modifierResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }] })))({ enjeu: 'ENJ-02', resultat: 'KR-1', actuel: 2 }),
+  retirerResultatCle: async (i, j) => application.retirerResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }] })))({ enjeu: 'ENJ-02', resultat: 'KR-1' }),
+  lireArbreEnjeux: async (i, j) => application.lireArbreEnjeux(await base(i, j))(),
   mettreAJourApplication: async (i, j) =>
     mettreAJourApplication(await base(i, j))({ id: 'APP-009' as never, titre: 'x', statut: 'actuelle', nature: 'saas', hebergement: 'saas', criticite: 'basse' }),
   // Notation des applications (UX-E10-L1)
