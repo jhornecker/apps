@@ -42,6 +42,160 @@ describe('format', () => {
     expect(serialiser(Objet.parse(EXEMPLES.decision))).toBe(texte)
   })
 
+  it('exercice : clés snake_case dans l\'ordre du schéma, aller-retour sans perte', () => {
+    const e = Objet.parse({ ...EXEMPLES.exercice, debutMois: 4, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, capaciteEtp: 12.5 }] })
+    const texte = serialiser(e)
+    const cles = [...texte.matchAll(/^([a-z_]+):/gm)].map((m) => m[1])
+    expect(cles.indexOf('debut_mois')).toBeLessThan(cles.indexOf('frais_structure'))
+    expect(cles.indexOf('frais_structure')).toBeLessThan(cles.indexOf('run_existant'))
+    expect(cles.indexOf('tj_interne')).toBeLessThan(cles.indexOf('jours_productifs_etp_an'))
+    expect(cles.indexOf('accompagnement_externe_pct')).toBeLessThan(cles.indexOf('plafond_montee_charge_pct'))
+    expect(texte).toContain('capacite_etp: 12.5')
+    expect(texte).not.toMatch(/debutMois|fraisStructure|tjInterne/)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
+  it('exercice : `reprise` en snake_case (depuis, run_existant_reconduit, run_bascule), omise tant qu\'elle est nulle, aller-retour sans perte', () => {
+    const sans = Objet.parse({ ...EXEMPLES.exercice })
+    expect(serialiser(sans)).not.toMatch(/^reprise:/m)
+    expect(analyser(serialiser(sans))).toEqual({ ok: true, valeur: sans })
+    const e = Objet.parse({ ...EXEMPLES.exercice, reprise: { depuis: 'EXE-2026', runExistantReconduit: 2_600_000, runBascule: [{ initiative: 'INI-009', nature: 'hebergement', annuel: 120_000 }] } })
+    const texte = serialiser(e)
+    expect(texte).toMatch(/^reprise:/m)
+    expect(texte).toContain('run_existant_reconduit: 2600000')
+    expect(texte).toContain('run_bascule:')
+    expect(texte).not.toMatch(/runExistantReconduit|runBascule/)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
+  it('exercice (UX-E04-F11) : `campagnes` et `portefeuilles` d’une campagne omis tant qu’ils sont vides ; aller-retour sans perte', () => {
+    const sans = Objet.parse({ ...EXEMPLES.exercice, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }] })
+    const texteSans = serialiser(sans)
+    expect(texteSans).not.toMatch(/^campagnes:|cadence:/m)
+    expect(analyser(texteSans)).toEqual({ ok: true, valeur: sans })
+    const e = Objet.parse({
+      ...EXEMPLES.exercice,
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }, { portefeuille: 'digital', enveloppe: 900_000 }],
+      campagnes: [{ periode: 'annuelle' }, { periode: 't1', portefeuilles: ['digital'], etat: 'cloturee' }],
+    })
+    const texte = serialiser(e)
+    expect(texte).toMatch(/^campagnes:/m)
+    expect(texte).not.toContain('cadence')
+    expect(texte).toMatch(/- periode: annuelle\n {4}etat: en_cours/)
+    expect(texte).toContain('etat: cloturee')
+    expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
+  it('exercice (UX-E04-F15) : `cloture` d’une campagne omise tant qu’elle est nulle, écrite en snake_case sinon, relue identique', () => {
+    const bilan = {
+      base: 1_600_000, retenu: 1_750_000, ecart: 150_000, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, passe: 0, base: 1_000_000, retenu: 1_050_000, ecart: 50_000 }],
+      disponible: 10_000_000, atterrissage: 10_400_000, ecartAtterrissage: 400_000, projection: 7_920_000,
+    }
+    const e = Objet.parse({
+      ...EXEMPLES.exercice,
+      portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }],
+      campagnes: [
+        { periode: 't1', portefeuilles: ['digital'], etat: 'cloturee', cloture: { le: '2027-03-28T16:00:00.000Z', par: 'a.martin', snapshot: 'CLI-2027-04', projection: 'CLI-2027-05', decision: 'DEC-031', seance: null, bilan } },
+        { periode: 't2', portefeuilles: ['digital'] },
+      ],
+    })
+    const texte = serialiser(e)
+    expect(texte).toMatch(/^ {4}cloture:\n {6}le: 2027-03-28T16:00:00.000Z/m)
+    expect(texte).toContain('ecart_atterrissage: 400000')
+    expect(texte.match(/cloture:/g)).toHaveLength(1)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
+  it('exercice (L9, F16 Q1) : une clé `cadence` écrite par le lot L7 est ignorée à la lecture, puis n’est plus écrite', () => {
+    const e = Objet.parse({ ...EXEMPLES.exercice, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }] })
+    const ancien = serialiser(e).replace('enveloppe: 900000\n', 'enveloppe: 900000\n    cadence: trimestre\n')
+    expect(ancien).toContain('cadence: trimestre')
+    const lu = analyser(ancien)
+    expect(lu).toEqual({ ok: true, valeur: e })
+    expect(lu.ok && serialiser(lu.valeur)).not.toContain('cadence')
+  })
+
+  it('initiative (UX-E04-F12) : `campagne_retenue` omise tant qu’elle est nulle, écrite en snake_case sinon', () => {
+    const o = Objet.parse({ ...EXEMPLES.initiative, statutBudget: 'qualifiee', campagneRetenue: 'EXE-2027-T1' })
+    const texte = serialiser(o)
+    expect(texte).toContain('campagne_retenue: EXE-2027-T1')
+    expect(analyser(texte)).toEqual({ ok: true, valeur: o })
+    expect(serialiser(Objet.parse(EXEMPLES.initiative))).not.toContain('campagne_retenue')
+  })
+
+  it('initiative (UX-E04-F14) : `reste_a_faire` omis tant qu’il est nul, écrit en snake_case sinon, relu identique', () => {
+    const o = Objet.parse({
+      ...EXEMPLES.initiative, statutBudget: 'engagee', campagneRetenue: 'EXE-2027-S1',
+      resteAFaire: { exercice: 'EXE-2027', arrete: '2027-T2', passe: [{ trimestre: '2027-T1', montant: 400_000 }, { trimestre: '2027-T2', montant: 400_000 }], featuresLivreesPct: 40 },
+    })
+    const texte = serialiser(o)
+    expect(texte).toMatch(/^reste_a_faire:\n {2}exercice: EXE-2027\n {2}arrete: 2027-T2\n {2}passe:\n {4}- trimestre: 2027-T1\n {6}montant: 400000/m)
+    expect(texte).toContain('features_livrees_pct: 40')
+    expect(texte.indexOf('campagne_retenue')).toBeLessThan(texte.indexOf('reste_a_faire'))
+    expect(analyser(texte)).toEqual({ ok: true, valeur: o })
+    expect(serialiser(Objet.parse(EXEMPLES.initiative))).not.toContain('reste_a_faire')
+  })
+
+  it('initiative sans clé budget : aucune clé budget écrite, relue identique', () => {
+    const o = Objet.parse(EXEMPLES.initiative)
+    const texte = serialiser(o)
+    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|demarrage|etalement|statut_budget|transverses_pct|annotation_arbitrage|campagne_retenue|reste_a_faire):/m)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: o })
+  })
+
+  it('initiative avec clés budget : écrites en snake_case, codes de transverses conservés, aller-retour sans perte', () => {
+    const o = Objet.parse({
+      ...EXEMPLES.initiative,
+      sousEnveloppes: [{ libelle: null, montant: 415_000, nature: 'capex', source: 'interne' }, { libelle: 'Forfait', montant: 30_000, nature: 'opex', source: 'externe' }],
+      coutTotalAlloue: 400_000,
+      run: { annuel: 20_000, debut: 'demarrage', nature: 'licences' },
+      demarrage: '2027-T2',
+      etalement: { exercice: 'EXE-2027', build: 200_000 },
+      statutBudget: 'qualifiee',
+      transversesPct: { architecture: 4, securite_donnees: 2 },
+      annotationArbitrage: 'À revoir en comité',
+    })
+    const texte = serialiser(o)
+    for (const cle of ['sous_enveloppes', 'cout_total_alloue', 'run', 'demarrage', 'etalement', 'statut_budget', 'transverses_pct', 'annotation_arbitrage']) expect(texte).toMatch(new RegExp(`^${cle}:`, 'm'))
+    expect(texte).toContain('securite_donnees: 2')
+    expect(analyser(texte)).toEqual({ ok: true, valeur: o })
+  })
+
+  it('initiative dont seules certaines clés budget sont vides : les vides sont omises', () => {
+    const o = Objet.parse({ ...EXEMPLES.initiative, demarrage: '2027-T3' })
+    const texte = serialiser(o)
+    expect(texte).toMatch(/^demarrage: 2027-T3$/m)
+    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|etalement|statut_budget|transverses_pct|annotation_arbitrage|campagne_retenue|reste_a_faire):/m)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: o })
+  })
+
+  it('décision : arbitrage_budgetaire nul omis du fichier ; renseigné, écrit en snake_case et relu à l\'identique (UX-E04-F04)', () => {
+    const d = Objet.parse(EXEMPLES.decision)
+    expect(serialiser(d)).not.toMatch(/arbitrage_budgetaire|arbitrageBudgetaire/)
+    const arbitrage = {
+      exercice: 'EXE-2027', snapshot: 'CLI-2027-03', depuis: 'CLI-2026-01',
+      comparaison: {
+        ecarts: [{ portee: 'portefeuille', portefeuille: 'data', champ: 'enveloppe', avant: 600_000, apres: 550_000 }],
+        apresLaPhoto: [], sortiesDeLaCampagne: [], synthese: { enveloppesModifiees: 1, initiativesModifiees: 0, buildExerciceAvant: 100, buildExerciceApres: 100 },
+      },
+    }
+    const b = Objet.parse({ ...EXEMPLES.decision, typeDecision: 'arbitrage_budgetaire', arbitrageBudgetaire: arbitrage })
+    const texte = serialiser(b)
+    expect(texte).toContain('arbitrage_budgetaire:')
+    expect(texte).toContain('enveloppes_modifiees: 1')
+    expect(texte).toContain('apres_la_photo: []')
+    expect(texte).not.toMatch(/arbitrageBudgetaire|apresLaPhoto/)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: b })
+    const cles = [...texte.matchAll(/^([a-z_]+):/gm)].map((m) => m[1])
+    expect(cles.indexOf('arbitrage')).toBeLessThan(cles.indexOf('arbitrage_budgetaire'))
+    // UX-E04-F15 : `campagne` et `ecart_atterrissage` omis tant qu'ils sont nuls (une décision d'avant reste identique), écrits sinon.
+    expect(texte).not.toMatch(/^ {2}(campagne|ecart_atterrissage):/m)
+    const c = Objet.parse({ ...EXEMPLES.decision, typeDecision: 'arbitrage_budgetaire', arbitrageBudgetaire: { ...arbitrage, campagne: 'EXE-2027-T1', ecartAtterrissage: -20_000 } })
+    const texteC = serialiser(c)
+    expect(texteC).toMatch(/^ {2}campagne: EXE-2027-T1\n {2}ecart_atterrissage: -20000/m)
+    expect(analyser(texteC)).toEqual({ ok: true, valeur: c })
+  })
+
   it('sépare l\'en-tête et le corps, même vide', () => {
     const o = Objet.parse({ ...EXEMPLES.enjeu, corps: '' })
     const t = serialiser(o)
@@ -239,5 +393,120 @@ describe('concurrence et historique piégé', () => {
     const depot = new DepotFichiers(racine, new HorlogeFixe())
     await expect(depot.ecrire(gap(), 'a.durand')).rejects.toThrow('lien symbolique')
     expect(await readdir(dehors)).toEqual([])
+  })
+})
+
+describe('notes d\'historique (UX-E04-F03) : compagnons .note.yaml', () => {
+  const NOTE = { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null, source: null } as const
+  const dossierHistorique = (racine: string) => join(racine, '_historique', 'G-03')
+
+  it('écrit le compagnon à côté de la version archivée (snake_case, vides omis) et le relit par versions', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe('2026-11-29T10:00:00.000Z'))
+    await depot.ecrire(gap('A'), 'a.durand')
+    await depot.ecrire(gap('B'), 'b.martin', NOTE)
+    const noms = (await readdir(dossierHistorique(racine))).filter((n) => !n.startsWith('_')).sort()
+    expect(noms).toEqual(['2026-11-29T10-00-00.000Z-b.martin.md', '2026-11-29T10-00-00.000Z-b.martin.note.yaml'])
+    expect(await readFile(join(dossierHistorique(racine), '2026-11-29T10-00-00.000Z-b.martin.note.yaml'), 'utf8')).toBe('action: reduireCoutTotal\nmotif: Lot 3 décalé en 2028\n')
+    const versions = await depot.versions(gap().id)
+    expect(versions).toHaveLength(1)
+    expect(versions[0]).toMatchObject({ auteur: 'b.martin', note: { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null, canal: null, saisie: null } })
+  })
+
+  it('la source d\'une saisie de l\'assistant (UX-E13-L3) : écrite puis relue à l\'identique, nom omis s\'il est nul, clé absente sans source', async () => {
+    const racine = await nouvelleRacine()
+    const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
+    const depot = new DepotFichiers(racine, horloge)
+    const saisie = 'CNV-0123456789ab.PRO-4' as never
+    await depot.ecrire(gap('A'), 'a.durand')
+    horloge.avancer()
+    await depot.ecrire(gap('B'), 'a.durand', { ...NOTE, canal: 'assistant', saisie, source: { genre: 'document', nom: 'CR comité.docx' } })
+    horloge.avancer()
+    await depot.ecrire(gap('C'), 'a.durand', { ...NOTE, canal: 'assistant', saisie, source: { genre: 'qualification', nom: null } })
+    horloge.avancer()
+    await depot.ecrire(gap('D'), 'a.durand', { ...NOTE, canal: 'assistant', saisie })
+    const dossier = dossierHistorique(racine)
+    const fichiers = (await readdir(dossier)).filter((n) => n.endsWith('.note.yaml')).sort()
+    const contenus = await Promise.all(fichiers.map((f) => readFile(join(dossier, f), 'utf8')))
+    expect(contenus[0]).toContain('source:\n  genre: document\n  nom: CR comité.docx\n')
+    expect(contenus[1]).toContain('source:\n  genre: qualification\n')
+    expect(contenus[1]).not.toContain('nom')
+    expect(contenus[2]).not.toContain('source')
+    expect((await depot.versions(gap().id)).map((v) => v.note?.source ?? null)).toEqual([
+      { genre: 'document', nom: 'CR comité.docx' }, { genre: 'qualification', nom: null }, null,
+    ])
+  })
+
+  it('snapshot restauré en YAML ; une écriture sans note n\'écrit aucun compagnon', async () => {
+    const racine = await nouvelleRacine()
+    const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
+    const depot = new DepotFichiers(racine, horloge)
+    await depot.ecrire(gap('A'), 'a.durand')
+    horloge.avancer()
+    await depot.ecrire(gap('B'), 'a.durand', { action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03' as never, canal: null, saisie: null, source: null })
+    horloge.avancer()
+    await depot.ecrire(gap('C'), 'c.roux')
+    const noms = (await readdir(dossierHistorique(racine))).filter((n) => n.endsWith('.note.yaml'))
+    expect(noms).toHaveLength(1)
+    expect(await readFile(join(dossierHistorique(racine), noms[0] ?? ''), 'utf8')).toBe('action: restaurerSnapshot\nsnapshot: CLI-2027-03\n')
+    expect((await depot.versions(gap().id)).map((v) => v.note?.action ?? null)).toEqual(['restaurerSnapshot', null])
+  })
+
+  it('compagnon invalide, illisible ou lien symbolique : note nulle, jamais d\'erreur ; il n\'apparaît pas comme version', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe('2026-11-29T10:00:00.000Z'))
+    await depot.ecrire(gap('A'), 'a.durand')
+    await depot.ecrire(gap('B'), 'a.durand', NOTE)
+    const note = join(dossierHistorique(racine), '2026-11-29T10-00-00.000Z-a.durand.note.yaml')
+    await writeFile(note, 'action: "pas valide !"\nautre: 1\n')
+    expect((await depot.versions(gap().id))[0]?.note).toBeNull()
+    await writeFile(note, ':\n  - [\n')
+    expect((await depot.versions(gap().id))[0]?.note).toBeNull()
+    await rm(note)
+    const ailleurs = join(racine, 'ailleurs.yaml')
+    await writeFile(ailleurs, 'action: reduireCoutTotal\n')
+    await symlink(ailleurs, note)
+    const versions = await depot.versions(gap().id)
+    expect(versions).toHaveLength(1)
+    expect(versions[0]?.note).toBeNull()
+  })
+
+  it('doublon de contenu : ni archive ni note ; la création ignore la note', async () => {
+    const racine = await nouvelleRacine()
+    const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
+    const depot = new DepotFichiers(racine, horloge)
+    await depot.ecrire(gap('A'), 'a.durand', NOTE)
+    expect((await readdir(dossierHistorique(racine)).catch(() => [])).filter((n) => !n.startsWith('_'))).toEqual([])
+    for (const note of [undefined, undefined, NOTE]) {
+      horloge.avancer()
+      await depot.ecrire(gap('B'), 'a.durand', note)
+    }
+    expect((await readdir(dossierHistorique(racine))).filter((n) => n.endsWith('.note.yaml'))).toEqual([])
+    expect((await depot.versions(gap().id)).map((v) => v.note)).toEqual([null, null])
+  })
+
+  it('une version hors application n\'a jamais de note', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe('2026-11-29T10:00:00.000Z'))
+    await depot.ecrire(gap('A'), 'a.durand')
+    await writeFile(join(racine, 'gaps', 'G-03.md'), serialiser(gap('Modifié à la main')))
+    await depot.enregistrerModificationExterne(gap().id)
+    await depot.ecrire(gap('B'), 'a.durand', NOTE)
+    const versions = await depot.versions(gap().id)
+    expect(versions.some((v) => v.horsApplication)).toBe(true)
+    expect(versions.filter((v) => v.horsApplication).every((v) => v.note === null)).toBe(true)
+  })
+
+  it('un compagnon posé en lien symbolique avant l\'écriture n\'est ni suivi ni remplacé', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe('2026-11-29T10:00:00.000Z'))
+    await depot.ecrire(gap('A'), 'a.durand')
+    const dehors = join(racine, 'dehors.yaml')
+    await writeFile(dehors, 'intact\n')
+    await mkdir(dossierHistorique(racine), { recursive: true })
+    await symlink(dehors, join(dossierHistorique(racine), '2026-11-29T10-00-00.000Z-a.durand.note.yaml'))
+    await depot.ecrire(gap('B'), 'a.durand', NOTE)
+    expect(await readFile(dehors, 'utf8')).toBe('intact\n')
+    expect((await depot.versions(gap().id))[0]?.note).toBeNull()
   })
 })

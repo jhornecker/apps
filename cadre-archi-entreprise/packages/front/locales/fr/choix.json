@@ -1,4 +1,10 @@
 {
+  "mois_debut_exercice": {
+    "1": "Janvier",
+    "4": "Avril",
+    "7": "Juillet",
+    "10": "Octobre"
+  },
   "statut_initiative": {
     "brouillon": "Brouillon",
     "en_qualification": "En qualification",
@@ -46,7 +52,8 @@
     "audit": "Audit",
     "edb": "Expression de besoin",
     "etude_opportunite": "Étude d'opportunité",
-    "saisie": "Saisie"
+    "saisie": "Saisie",
+    "evaluation": "Évaluation d'architecture"
   },
   "famille": {
     "donnees": "Données",
@@ -81,13 +88,12 @@
     "haute": "Haute"
   },
   "type_decision": {
-    "priorisation": "Priorisation",
     "arbitrage": "Arbitrage",
     "derogation": "Dérogation",
-    "planification": "Planification",
     "porte": "Porte",
     "avis_architecture": "Avis d'architecture",
-    "adr": "ADR (décision d'architecture)"
+    "adr": "ADR (décision d'architecture)",
+    "arbitrage_budgetaire": "Arbitrage budgétaire"
   },
   "type_instance": {
     "comite_portefeuille": "Comité de portefeuille",

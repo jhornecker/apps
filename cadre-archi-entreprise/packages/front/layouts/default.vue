@@ -4,9 +4,12 @@ import { rubriqueDeRoute } from '~/utils/menu'
 import { peutRedirigerVersConnexion } from '~/utils/session'
 
 /**
- * Trois zones fixes (spec) : menu latéral, barre haute, contenu. Le panneau de chat assistant (L3-E01) est ancré en bas de
- * tous les écrans ; sa session vit avec ce layout. La page fournit titre et fil d'Ariane par `definirEcran`.
+ * Trois zones fixes (spec) : menu latéral, barre haute, contenu. Le panneau de l'assistant (L3-E01) est une colonne à droite de tous les
+ * écrans quand il est ouvert (UX-E13) ; sa session et le contexte de la page vivent avec ce layout. La page fournit titre et fil d'Ariane par `definirEcran`.
  */
+declare const __MAQUETTE__: boolean
+// Chargement conditionnel : hors maquette, `__MAQUETTE__` vaut `false` à la construction et le bandeau (composant, styles, textes) quitte le bundle.
+const BandeauMaquette = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/BandeauMaquette.vue')) : null
 const { t } = useI18n()
 const route = useRoute()
 const { charger, etat } = useSession()
@@ -22,12 +25,13 @@ const surEchap = (e: KeyboardEvent): void => {
 onMounted(() => document.addEventListener('keydown', surEchap))
 onBeforeUnmount(() => document.removeEventListener('keydown', surEchap))
 const nomApp = t('commun.application.nom')
-fournirChat()
+const chat = fournirChat()
 
 useHead({ htmlAttrs: { 'data-theme': theme } })
 const rubrique = computed(() => rubriqueDeRoute(route.path))
 const titre = computed(() => ecran.value.titre ?? (rubrique.value ? t(`navigation.${rubrique.value.cle}`) : t('commun.application.nom')))
 const fil = computed(() => ecran.value.fil ?? [])
+const sousTitre = computed(() => ecran.value.sousTitre ?? '')
 // Titre du document (WCAG 2.4.2) : écran puis nom de l'application.
 useHead({ title: titre, titleTemplate: (page) => (page && page !== nomApp ? `${page} · ${nomApp}` : nomApp) })
 
@@ -72,9 +76,13 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 </script>
 
 <template>
+  <component
+    :is="BandeauMaquette"
+    v-if="BandeauMaquette"
+  />
   <div
     class="coque"
-    :class="{ rail: !epingle, plein }"
+    :class="{ rail: !epingle, plein, 'chat-ouvert': chat.ouvert.value && etat.connecte }"
   >
     <a
       class="saut"
@@ -119,6 +127,7 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
         v-else
         :titre="titre"
         :fil="fil"
+        :sous-titre="sousTitre"
       />
       <div class="zone">
         <main
@@ -150,6 +159,10 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 .coque.rail { --menu-largeur: var(--menu-largeur-rail); }
 /* Plein écran : une seule colonne, le panneau de chat n'est plus décalé par le menu. */
 .coque.plein { grid-template-columns: minmax(0, 1fr); --menu-largeur: 0px; }
+/* Panneau de l'assistant ouvert : troisième colonne à droite (maquette : 38 rem, bornée à 40 % de la fenêtre). */
+.coque { --chat-largeur: min(38rem, 40vw); }
+.coque.chat-ouvert { grid-template-columns: var(--menu-largeur) minmax(0, 1fr) var(--chat-largeur); }
+.coque.plein.chat-ouvert { grid-template-columns: minmax(0, 1fr) var(--chat-largeur); }
 .barre-plein { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; padding: 0 2rem; background: var(--surface); border-bottom: 1px solid var(--bordure); }
 .titre-plein { margin: 0; font-size: 1.1rem; }
 .quitter-plein { display: inline-flex; align-items: center; gap: 0.5rem; font: inherit; font-size: 0.9rem; padding: 0.4rem 0.85rem; color: var(--couleur-accent); background: var(--surface-douce); border: 1px solid var(--couleur-accent); border-radius: var(--rayon); cursor: pointer; }
@@ -160,7 +173,7 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 .saut { position: absolute; left: -999px; }
 .saut:focus { left: 0.5rem; top: 0.5rem; z-index: 20; background: var(--surface); padding: 0.4rem 0.8rem; }
 @media (max-width: 900px) {
-  .coque { grid-template-columns: minmax(0, 1fr); }
+  .coque, .coque.chat-ouvert, .coque.plein.chat-ouvert { grid-template-columns: minmax(0, 1fr); }
   .cote { position: static; height: auto; }
 }
 </style>

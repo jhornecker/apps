@@ -2,6 +2,7 @@ from io import BytesIO
 
 from fastapi.testclient import TestClient
 from pptx import Presentation
+from pptx.enum.dml import MSO_FILL
 
 from rendu.app import PPTX, app
 
@@ -371,236 +372,92 @@ def test_note_arbitrage_refuse_une_entree_inconnue_un_score_negatif_une_langue_i
     assert client.post("/rendu/note-arbitrage", json={**NOTE, "langue": "xx"}).status_code == 422
 
 
-# --- Roadmap (L4-E09-F04) ---------------------------------------------------------------------------------------------------------
+# --- Roadmap, vision simple (UX-E12-F03) ------------------------------------------------------------------------------------------
 
 TRIMESTRES = ["2027-T1", "2027-T2", "2027-T3", "2027-T4", "2028-T1", "2028-T2", "2028-T3", "2028-T4"]
 
 
-def barre(ini: str, titre: str, debut: str, duree: int, ligne: int = 0, **extra: object) -> dict[str, object]:
-    return {"initiative": ini, "titre": titre, "origine": "metier", "rang_origine": 1, "maturite": "indicative", "debut": debut, "duree": duree, "ligne": ligne, "ligne_metro": -1, **extra}
+def ligne(ini: str, titre: str, debut: str, duree: int, **extra: object) -> dict[str, object]:
+    return {"initiative": ini, "titre": titre, "teinte": 1, "debut": debut, "duree": duree, "situation": None, "dependances_non_tenues": 0, **extra}
 
 
 ROADMAP = {
     "photographie": {"date": "2026-12-01"},
-    "etat": "simulee",
-    "composition": [
-        {"code": "digital", "libelle": "Digital", "source": "scenario", "scenario": "scénario B", "statut": "brouillon"},
-        {"code": "finance", "libelle": "Finance", "source": "scenario", "scenario": "référence", "statut": "elu"},
-        {"code": "data", "libelle": "Data", "source": "souhaite"},
-    ],
-    "fenetre": {"annee": 2027, "trimestres": TRIMESTRES},
-    "filtres": {},
-    "origines": ["metier", "architecture", "technique", "modernisation", "reglementaire"],
-    "vues": ["simplifiee", "dependances"],
+    "exercice": 2027,
+    "fenetre": {"trimestres": TRIMESTRES},
     "bandes": [
-        {
-            "code": "digital", "libelle": "Digital", "source": "scenario", "scenario": "scénario B", "statut": "brouillon", "lignes": 2, "lignes_metro": 2,
-            "barres": [
-                barre("INI-012", "Référentiel client", "2027-T1", 4, 0, rang_origine=4, adherences=1, en_relation=True, ligne_metro=0,
-                      losanges=[{"porte": "a", "etat": "franchie", "mois": 2.5}, {"porte": "b", "etat": "prevue", "mois": 8.0}]),
-                barre("INI-009", "Portail distributeur", "2027-T3", 3, 1, non_tenu="rouge", en_relation=True, ligne_metro=1),
-            ],
-        },
-        {
-            "code": "finance", "libelle": "Finance", "source": "scenario", "scenario": "référence", "statut": "elu", "lignes": 1, "lignes_metro": 1,
-            "barres": [barre("INI-041", "Migration ERP finance", "2027-T2", 5, 0, rang_origine=4, en_relation=True, ligne_metro=0)],
-        },
-        {
-            "code": "data", "libelle": "Data", "source": "souhaite", "lignes": 1, "lignes_metro": 1,
-            "barres": [barre("INI-019", "Data commerciale", "2027-T4", 1, 0, pointille=True, non_tenu="rouge", en_relation=True, ligne_metro=0)],
-        },
+        {"genre": "portefeuille", "code": "digital", "libelle": "Digital", "lignes": [
+            ligne("INI-012", "Référentiel client", "2027-T1", 4, situation="retenue"),
+            ligne("INI-009", "Portail distributeur", "2027-T3", 3, situation="projetee", dependances_non_tenues=2),
+        ]},
+        {"genre": "portefeuille", "code": None, "libelle": None, "lignes": [ligne("INI-041", "Migration ERP", "2027-T2", 5, situation="non_retenue")]},
     ],
-    "correspondances": [
-        {"fournit": "INI-041", "fournit_titre": "Migration ERP", "fournit_portefeuille": "finance", "attend": "INI-009", "attend_titre": "Portail", "attend_portefeuille": "digital",
-         "nature": "fin_debut", "criticite": "bloquante", "etat": "non_tenue", "ecart_mois": 12, "date_tenable": "2028-T3", "fin_fournit": "2028-T2", "debut_attend": "2027-T3"},
-        {"fournit": "INI-012", "fournit_titre": "Référentiel client", "fournit_portefeuille": "digital", "attend": "INI-019", "attend_titre": "Data commerciale", "attend_portefeuille": "data",
-         "nature": "livrable", "criticite": "souhaitable", "etat": "tenue", "marge_mois": 3, "fin_fournit": "2027-T4", "debut_attend": "2028-T1"},
+    "a_dater": [
+        {"initiative": "INI-050", "titre": "Chantier sans date", "portefeuille": "Digital", "date_souhaitee": "2027-09-01"},
+        {"initiative": "INI-051", "titre": "Autre chantier", "portefeuille": None, "date_souhaitee": None},
     ],
-    "flux": [
-        {"fournit": "finance", "attend": "digital", "n": 1, "non_tenues": 1, "tenues": 0},
-        {"fournit": "digital", "attend": "data", "n": 1, "non_tenues": 0, "tenues": 1},
-    ],
-    "insights_simplifiee": {
-        "bandeau": [
-            {"code": "roadmap_initiatives", "ton": "neutre", "params": {"n": 4, "portefeuilles": 3}},
-            {"code": "roadmap_non_tenues", "ton": "alerte", "params": {"n": 1}},
-            {"code": "roadmap_non_arbitres", "ton": "info", "params": {"portefeuilles": ["Data"]}},
-        ],
-        "lecture": [{"code": "roadmap_attend", "ton": "alerte", "params": {"attend": "INI-009", "attendTitre": "Portail", "attendPortefeuille": "Digital", "fournit": "INI-041", "fournitTitre": "Migration ERP", "fournitPortefeuille": "Finance", "fin": "2028-T2"}}],
-    },
-    "insights_dependances": {
-        "bandeau": [{"code": "correspondances", "ton": "neutre", "params": {"n": 2}}, {"code": "correspondances_non_tenues", "ton": "alerte", "params": {"n": 1, "mois": 12}}],
-        "lecture": [{"code": "flux_centre", "ton": "neutre", "params": {"portefeuille": "Digital", "attend": ["Finance"], "attendu": ["Data"]}}],
-    },
 }
 
 
-def formes(contenu: bytes) -> list[tuple[int, str]]:
+def noms_formes(contenu: bytes) -> dict[str, object]:
     prs = Presentation(BytesIO(contenu))
-    return [(i, f.name) for i, slide in enumerate(prs.slides) for f in slide.shapes]
+    return {f.name: f for f in prs.slides[0].shapes}
 
 
-def test_roadmap_une_diapositive_paysage_par_vue_avec_etat_legende_et_composition() -> None:
+def test_roadmap_une_diapositive_paysage_titre_exercice_et_barres() -> None:
     r = client.post("/rendu/roadmap", json=ROADMAP)
     assert r.status_code == 200
     assert r.headers["content-type"] == PPTX
     prs = Presentation(BytesIO(r.content))
-    assert len(prs.slides) == 2
+    assert len(prs.slides) == 1
     assert prs.slide_width > prs.slide_height
-    for i in (0, 1):
-        tout = "\n".join(f.text_frame.text for f in prs.slides[i].shapes if f.has_text_frame)
-        assert "Roadmap simulée" in tout
-        assert "Digital : scénario B (Brouillon)" in tout and "Finance : référence (Élu)" in tout and "Data : dates souhaitées" in tout
-        assert "Export du 2026-12-01" in tout
-    premiere = "\n".join(textes(r.content))
-    assert "vue simplifiée" in premiere and "vue dépendances" in premiere
-
-
-def test_roadmap_simplifiee_barres_pointille_badges_et_losanges() -> None:
-    r = client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["simplifiee"]})
-    assert r.status_code == 200
-    prs = Presentation(BytesIO(r.content))
-    assert len(prs.slides) == 1
-    noms = {f.name: f for f in prs.slides[0].shapes}
-    assert {"barre-INI-012", "barre-INI-009", "barre-INI-041", "barre-INI-019", "losange-INI-012-a", "losange-INI-012-b", "bande-digital", "etat-roadmap"} <= set(noms)
-    assert "⛓" in noms["barre-INI-009"].text_frame.text and "⚠" in noms["barre-INI-012"].text_frame.text
-    assert noms["barre-INI-019"].line.dash_style is not None
-    assert noms["barre-INI-009"].line.dash_style is None
     tout = "\n".join(textes(r.content))
-    for attendu in ("4 initiatives sur 3 portefeuilles", "1 dépendance entre portefeuilles non tenue", "Data non arbitré : dates souhaitées affichées",
-                    "INI-009 Portail (Digital) attend INI-041 Migration ERP (Finance), prévue jusqu'au T2 2028", "Lecture de la roadmap", "Pointillé : dates souhaitées"):
-        assert attendu in tout
-    assert "Digital" in tout and "Métier" in tout
+    assert "Roadmap · exercice 2027" in tout and "Export du 2026-12-01" in tout
+    noms = noms_formes(r.content)
+    barres = [n for n in noms if n.startswith("barre-")]
+    assert sorted(barres) == ["barre-INI-009", "barre-INI-012", "barre-INI-041"]
+    assert "⛓" in noms["barre-INI-009"].text_frame.text  # type: ignore[attr-defined]
+    assert noms["dependances-INI-009"].text_frame.text == "2"  # type: ignore[attr-defined]
 
 
-def test_roadmap_dependances_troncons_correspondances_ruban_fantome_et_matrice() -> None:
-    r = client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["dependances"]})
-    assert r.status_code == 200
-    prs = Presentation(BytesIO(r.content))
-    assert len(prs.slides) == 1
-    noms = [f.name for f in prs.slides[0].shapes]
-    for attendu in ("troncon-INI-009", "station-INI-009", "depart-INI-012", "correspondance-INI-041-INI-009", "ruban-INI-041-INI-009", "fantome-INI-041-INI-009", "marge-INI-012-INI-019"):
-        assert attendu in noms
-    tout = "\n".join(textes(r.content))
-    for attendu in ("−12 mois", "tenable : T3 2028", "marge +3 mois", "Correspondances", "Fin → début · Bloquante", "Livrable · Souhaitable", "Flux entre portefeuilles", "1 ✕", "1 ✓",
-                    "2 correspondances entre portefeuilles", "1 non tenue · cumul 12 mois d'écart", "Digital est au centre"):
-        assert attendu in tout
+def test_roadmap_projetee_hachuree_et_non_retenue_claire() -> None:
+    noms = noms_formes(client.post("/rendu/roadmap", json=ROADMAP).content)
+    assert noms["barre-INI-009"].fill.type == MSO_FILL.PATTERNED  # type: ignore[attr-defined]
+    assert noms["barre-INI-012"].fill.type == MSO_FILL.SOLID  # type: ignore[attr-defined]
+    assert noms["barre-INI-041"].line.dash_style is not None  # type: ignore[attr-defined]
 
 
-def test_roadmap_sans_barre_ni_correspondance_ne_plante_pas() -> None:
-    vide = {**ROADMAP, "bandes": [], "correspondances": [], "flux": [], "composition": [], "insights_simplifiee": {}, "insights_dependances": {}}
-    r = client.post("/rendu/roadmap", json=vide)
-    assert r.status_code == 200
-    tout = "\n".join(textes(r.content))
-    assert "Aucune initiative placée" in tout and "Aucune correspondance entre portefeuilles" in tout
-
-
-def test_roadmap_beaucoup_de_correspondances_sont_coupees_avec_un_decompte() -> None:
-    beaucoup = [{**ROADMAP["correspondances"][0], "attend": f"INI-{100 + i}"} for i in range(12)]  # type: ignore[index]
-    tout = "\n".join(textes(client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["dependances"], "correspondances": beaucoup}).content))
-    assert "… et 5 autres" in tout
-
-
-def test_roadmap_un_code_inconnu_est_affiche_tel_quel_et_le_filtre_est_dit() -> None:
-    demande = {**ROADMAP, "filtres": {"origine": "inconnue", "maturite": "macro"}, "insights_simplifiee": {"bandeau": [{"code": "code_nouveau", "ton": "neutre", "params": {}}], "lecture": []}}
+def test_roadmap_bandes_priorite_sans_budget_et_sans_portefeuille() -> None:
+    demande = {**ROADMAP, "exercice": None, "bandes": [
+        {"genre": "priorite", "code": "p1", "libelle": None, "lignes": [ligne("INI-001", "Un", "2027-T1", 2)]},
+        {"genre": "portefeuille", "code": None, "libelle": None, "lignes": [ligne("INI-002", "Deux", "2027-T2", 1)]},
+    ]}
     tout = "\n".join(textes(client.post("/rendu/roadmap", json=demande).content))
-    assert "Origine : inconnue" in tout and "Maturité du chiffrage : macro" in tout and "code_nouveau" in tout
+    assert "Priorité 1" in tout and "Sans portefeuille" in tout
+    assert "exercice" not in tout and "Roadmap" in tout
 
 
-def test_roadmap_insight_des_p1_est_compose_depuis_les_libelles() -> None:
-    demande = {**ROADMAP, "insights_simplifiee": {"bandeau": [{"code": "roadmap_p1", "ton": "neutre", "params": {"n": 9, "m": 5, "trimestre": "2027-T1"}}], "lecture": []}}
-    tout = "\n".join(textes(client.post("/rendu/roadmap", json=demande).content))
-    assert "9 P1 dont 5 démarrent au" in tout
+def test_roadmap_bloc_a_dater_avec_date_souhaitee() -> None:
+    tout = "\n".join(textes(client.post("/rendu/roadmap", json=ROADMAP).content))
+    assert "À dater (2)" in tout and "INI-050" in tout and "souhaité 2027-09-01" in tout and "sans date souhaitée" in tout
+    assert "(Digital)" in tout and "(Sans portefeuille)" in tout
+
+
+def test_roadmap_demande_vide_ne_plante_pas() -> None:
+    r = client.post("/rendu/roadmap", json={**ROADMAP, "bandes": [], "a_dater": []})
+    assert r.status_code == 200
+    assert "Aucune initiative placée." in "\n".join(textes(r.content))
 
 
 def test_roadmap_texte_hostile_ne_casse_pas_le_fichier() -> None:
-    demande = {**ROADMAP, "bandes": [{**ROADMAP["bandes"][0], "libelle": "Digi\x00tal"}]}  # type: ignore[index]
+    demande = {**ROADMAP, "bandes": [{"genre": "portefeuille", "code": "x", "libelle": "A\x00\x0bB", "lignes": [ligne("INI-001", "T\x00\x08itre", "2027-T1", 1)]}]}
     assert client.post("/rendu/roadmap", json=demande).status_code == 200
 
 
-def test_roadmap_refuse_une_entree_inconnue_une_vue_inconnue_une_langue_inconnue_un_etat_inconnu() -> None:
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "inconnu": 1}).status_code == 422
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["autre"]}).status_code == 422
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"]}).status_code == 422  # la vue exige ses faits
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "capacite": CAPACITE}).status_code == 422  # des faits sans la vue : aucune trace
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": []}).status_code == 422
+def test_roadmap_refuse_une_entree_inconnue_dont_l_ancien_champ_vues() -> None:
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["simplifiee"]}).status_code == 422
     assert client.post("/rendu/roadmap", json={**ROADMAP, "langue": "xx"}).status_code == 422
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "etat": "autre"}).status_code == 422
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "fenetre": {"annee": 2027, "trimestres": []}}).status_code == 422
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "bandes": [{**ROADMAP["bandes"][0], "barres": [barre("INI-1", "x", "2027-T9", 1)]}]}).status_code == 422  # type: ignore[index]
-
-
-def capa_trimestres(besoins: list[float], nominal: float = 5.0, etendue: float = 7.0) -> list[dict[str, object]]:
-    return [{"trimestre": q, "besoin": b, "nominal": nominal, "etendue": etendue, "excedent": max(0.0, b - etendue)} for q, b in zip(TRIMESTRES, besoins, strict=True)]
-
-
-CAPACITE = {
-    "parametres": {"dev_nominal": 3, "dev_max": 5, "engagement_min_mois": 12},
-    "resume": {"squads": 4, "squads_an": 7.5, "cout_total": 5760000},
-    "bandes": [
-        {
-            "code": "digital", "libelle": "Digital", "source": "scenario", "scenario": "scénario B", "statut": "brouillon", "enveloppe": 1, "verdict": "ne_rentre_pas",
-            "trimestres": capa_trimestres([3, 4, 6, 9, 5, 5, 2, 1]),
-            "squads": [{"code": "D3", "debut": "2027-07", "fin": "2028-06", "fin_effective": "2028-06", "etat": "proposee"}],
-            "nouvelles": [{"debut": "2027-T4", "nombre": 1}],
-            "insights": [
-                {"code": "capa_ne_rentre_pas", "ton": "alerte", "params": {"portefeuille": "Digital", "trimestres": ["2027-T4"], "pic": 9}},
-                {"code": "capa_ajouter_squad", "ton": "info", "params": {"portefeuille": "Digital", "nombre": 1, "debut": "2027-T4"}},
-            ],
-        },
-        {
-            "code": "data", "libelle": "Data", "source": "souhaite", "enveloppe": None, "verdict": "nominal", "trimestres": capa_trimestres([2, 2, 2, 2, 2, 2, 2, 2]), "squads": [], "nouvelles": [],
-            "insights": [{"code": "capa_non_arbitre", "ton": "info", "params": {"portefeuille": "Data"}}, {"code": "capa_enveloppe_manquante", "ton": "alerte", "params": {"portefeuille": "Data"}}],
-        },
-    ],
-    "transverse": {
-        "equipes": [{"code": "archi", "libelle": "Architecture", "trimestres": [{"trimestre": q, "occupation": o, "niveau": n} for q, o, n in zip(TRIMESTRES, [0.5, 0.9, 1.4, 0.2, None, 0.0, 0.1, 0.1], ["vert", "orange", "rouge", "vert", "vert", "vert", "vert", "vert"], strict=True)]}],
-        "insights": [{"equipe": "archi", "trimestre": "2027-T3", "pourcentage": 140, "niveau": "rouge", "demarrent": 4}],
-    },
-}
-
-
-def test_roadmap_capacitaire_une_diapositive_avec_courbe_squads_lecture_et_transverse() -> None:
-    r = client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"], "capacite": CAPACITE})
-    assert r.status_code == 200
-    prs = Presentation(BytesIO(r.content))
-    assert len(prs.slides) == 1
-    noms = {f.name: f for f in prs.slides[0].shapes}
-    # Une bande par portefeuille, les segments de chaque trimestre et le plafond sont des formes natives nommées
-    assert {"capa-bande-digital", "capa-bande-data", "capa-digital-2027-T4-hors-capacite", "capa-digital-2027-T4-extension", "capa-digital-2027-T1-inoccupe", "capa-digital-2027-T1-plafond", "etat-roadmap"} <= set(noms)
-    assert "capa-data-2027-T1-hors-capacite" not in noms
-    tout = "\n".join(textes(r.content))
-    for attendu in (
-        "vue capacitaire", "Roadmap simulée", "Règles de dimensionnement : squad nominale 3 dev · extension jusqu'à 5 dev", "engagement minimum 12 mois",
-        "4 squads · 7,5 squads-an sur 2 ans · coût projeté 5 760 000 €", "Enveloppe 1 squad(s)", "Enveloppe non renseignée", "Ne rentre pas",
-        "Digital : ne rentre pas (T4 2027), pic de 9 personnes", "Digital : ajouter 1 squad(s) pour un an dès T4 2027", "Data non arbitré : besoin estimé sur les dates souhaitées",
-        "D3 proposée 2027-07 → 2028-06", "1 squad(s) proposée(s) dès T4 2027", "Lecture du capacitaire", "Ressources transverses", "140 %",
-    ):
-        assert attendu in tout, attendu
-    assert "capacite" not in tout.lower().replace("capacité", "")
-
-
-def test_roadmap_capacitaire_s_ajoute_aux_autres_vues_dans_l_ordre_et_sans_equipe_transverse() -> None:
-    sans = {**CAPACITE, "transverse": {"equipes": [], "insights": []}, "bandes": []}
-    r = client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["simplifiee", "dependances", "capacitaire"], "capacite": sans})
-    assert r.status_code == 200
-    prs = Presentation(BytesIO(r.content))
-    assert len(prs.slides) == 3
-    dernier = "\n".join(f.text_frame.text for f in prs.slides[2].shapes if f.has_text_frame)
-    assert "Aucun portefeuille à afficher." in dernier and "Aucune équipe transverse paramétrée." in dernier
-
-
-def test_roadmap_sans_vue_capacitaire_aucune_diapositive_ni_texte_de_capacite() -> None:
-    r = client.post("/rendu/roadmap", json=ROADMAP)
-    assert len(Presentation(BytesIO(r.content)).slides) == 2
-    tout = "\n".join(textes(r.content)).lower()
-    assert "squad" not in tout and "capacitaire" not in tout and "ressources transverses" not in tout
-
-
-def test_roadmap_capacitaire_refuse_les_faits_hors_bornes() -> None:
-    mauvais = {**CAPACITE, "bandes": [{**CAPACITE["bandes"][0], "verdict": "autre"}]}  # type: ignore[index]
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"], "capacite": mauvais}).status_code == 422
-    inconnu = {**CAPACITE, "extra": 1}
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"], "capacite": inconnu}).status_code == 422
-    squad = {**CAPACITE, "bandes": [{**CAPACITE["bandes"][0], "squads": [{"code": "../x", "debut": "2027-07", "fin": "2028-06", "fin_effective": "2028-06", "etat": "proposee"}]}]}  # type: ignore[index]
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"], "capacite": squad}).status_code == 422
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "exercice": 1999}).status_code == 422
+    mauvaise = {**ROADMAP, "bandes": [{"genre": "portefeuille", "code": "x", "libelle": None, "lignes": [ligne("INI-001", "T", "2027-T1", 1, situation="autre")]}]}
+    assert client.post("/rendu/roadmap", json=mauvaise).status_code == 422
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "a_dater": [ROADMAP["a_dater"][0]] * 201}).status_code == 422  # type: ignore[index]

@@ -17,14 +17,16 @@ export const DOSSIER_EXPORT_PAR_TYPE = {
   application: 'applications',
   nc: 'nc',
   instance: 'instances',
-  scenario: 'scenarios',
+  exercice: 'exercices',
+  technologie: 'technologies',
+  evaluation: 'evaluations',
 } as const satisfies Record<(typeof TYPES_OBJET)[number], string>
 
 /** Documents écrits une fois, hors index (L4-E08) : comptés avec les objets. */
-export const DOSSIER_EXPORT_DOCUMENTS = { composition: 'compositions', cliche: 'cliches' } as const
+export const DOSSIER_EXPORT_DOCUMENTS = { cliche: 'cliches' } as const
 
-/** Catégories comptées dans le manifeste : les types indexés, puis les compositions et les clichés. */
-export const CATEGORIES_EXPORT = [...TYPES_OBJET, 'composition', 'cliche'] as const
+/** Catégories comptées dans le manifeste : les types indexés, puis les clichés (snapshots d'exercice). */
+export const CATEGORIES_EXPORT = [...TYPES_OBJET, 'cliche'] as const
 export type CategorieExport = (typeof CATEGORIES_EXPORT)[number]
 
 const DOSSIER_PAR_CATEGORIE: Readonly<Record<CategorieExport, string>> = { ...DOSSIER_EXPORT_PAR_TYPE, ...DOSSIER_EXPORT_DOCUMENTS }
@@ -71,7 +73,7 @@ export const Manifeste = z.object({
   versionFormat: z.literal(VERSION_FORMAT_EXPORT),
   genereLe: z.string().min(10).max(40),
   generePar: z.string().min(1).max(200),
-  /** Objets par type (les dix types indexés, les compositions et les clichés), zéro compris. */
+  /** Objets par type (les types indexés et les clichés), zéro compris. */
   objets: z.record(z.enum(CATEGORIES_EXPORT), z.number().int().min(0)),
   totalObjets: z.number().int().min(0),
   /** Fichiers de pièces jointes et versions d'historique, hors objets courants. */
@@ -119,7 +121,8 @@ export const construireManifeste = (entree: {
     objets,
     totalObjets: Object.values(objets).reduce((s, n) => s + n, 0),
     pieces: sous(chemins, 'documents'),
-    versionsHistorique: sous(chemins, '_historique'),
+    // Les compagnons de notes (`<version>.note.yaml`) accompagnent une version : ils ne sont pas des versions (UX-E04-F03).
+    versionsHistorique: chemins.filter((c) => c.startsWith('_historique/') && !c.endsWith('.note.yaml')).length,
     ignores: entree.ignores,
     fichiers,
   }

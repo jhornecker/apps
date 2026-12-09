@@ -1,0 +1,72 @@
+import {
+  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageNotationMemoire,
+  StockageDocumentsMemoire, ZonePreparationMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
+} from '@cadre/application'
+import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
+import type { Extension, Objet } from '@cadre/domaine'
+import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
+import jeu from './jeu.json'
+import { HorlogeMaquette } from './horloge.ts'
+import { creerRouteur } from './routeur.ts'
+import { jouerScenario } from './scenario.ts'
+import { jouerScenarioAdherences } from './scenario-adherences.ts'
+import { jouerScenarioGaps } from './scenario-gaps.ts'
+import { jouerScenarioInitiatives } from './scenario-initiatives.ts'
+import { jouerScenarioInstances } from './scenario-instances.ts'
+import { jouerScenarioEquipes } from './scenario-equipes.ts'
+import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
+
+/** Extensions actives dans la maquette : le cœur, l'architecture et les capacités (les applications servent des capacités). */
+export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite']
+
+/** Levée par un adaptateur que le navigateur n'a pas (classeur xlsx, gabarits, lecture de documents) : le faux serveur répond alors « non disponible en maquette ». */
+export class AdaptateurAbsent extends Error {
+  constructor(nom: string) {
+    super(`maquette_adaptateur_absent:${nom}`)
+  }
+}
+const absent = (nom: string): never => {
+  throw new AdaptateurAbsent(nom)
+}
+/** Les quatre adaptateurs que les routes exigent et que le navigateur n'a pas : déclarés explicitement, jamais omis par un cast. */
+const ADAPTATEURS_ABSENTS = {
+  lecteur: { lire: () => absent('lecteur') } satisfies LecteurClasseur,
+  lecteurDocuments: { lire: () => absent('lecteurDocuments') } satisfies LecteurDocuments,
+  gabarits: { produire: () => absent('gabarits'), remplir: () => absent('gabarits') } satisfies FabriqueGabarits,
+  /** Rendu pptx / Word et dessin des schémas (service Python absent) : le rôle et l'entrée sont contrôlés d'abord, l'absence ne se révèle qu'au rendu. */
+  rendu: {
+    schema: () => absent('rendu'), dossier: () => absent('rendu'), dossierPorte: () => absent('rendu'), noteArbitrage: () => absent('rendu'),
+    roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'),
+  } satisfies RenduDocuments,
+}
+
+/** Tout l'état de la maquette : les adaptateurs en mémoire du vrai back, chargés du jeu fictif (seeds de Distrinova). */
+export const composer = async () => {
+  const horloge = new HorlogeMaquette('2026-11-01T09:00:00.000Z')
+  const depot = new DepotObjetsMemoire(horloge)
+  const index = new IndexMemoire()
+  for (const o of jeu.objets as unknown as Objet[]) {
+    await depot.ecrire(o, 'seeds')
+    await index.indexer(o)
+  }
+  const portefeuilles = new ParametragePortefeuillesMemoire(jeu.portefeuilles)
+  const deps = {
+    ...ADAPTATEURS_ABSENTS,
+    depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), tailleMaxDocument: 5 * 1024 * 1024,
+    preparation: new ZonePreparationMemoire(),
+    notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
+    seuilsNotation: new ParametrageNotationMemoire(),
+    portefeuilles, ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
+  } satisfies DepsRoutes
+  const routeur = creerRouteur()
+  enregistrerRoutes(routeur.serveur, deps)
+  await jouerScenario(routeur, horloge)
+  await jouerScenarioInitiatives(routeur, horloge)
+  await jouerScenarioInstances(routeur, horloge)
+  await jouerScenarioAdherences(routeur, horloge)
+  await jouerScenarioGaps(routeur, horloge)
+  const reperesRoadmap = await jouerScenarioRoadmap(routeur, horloge)
+  await jouerScenarioEquipes(routeur, horloge, reperesRoadmap)
+  horloge.regler('2026-11-29T10:00:00.000Z')
+  return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
+}

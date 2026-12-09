@@ -1,5 +1,6 @@
 {
   "regle": { "brouillon": "Brouillon", "active": "Active", "retiree": "Retirée" },
+  "exercice": { "ouvert": "Ouvert", "clos": "Clos" },
   "capacite": { "active": "Active", "retiree": "Retirée" },
   "enjeu": { "propose": "Proposé", "valide": "Validé", "abandonne": "Abandonné" },
   "gap": { "ouvert": "Ouvert", "couvert": "Couvert", "resorbe": "Résorbé", "abandonne": "Abandonné" },
@@ -33,6 +34,7 @@
     "tenue": "Tenue",
     "close": "Close"
   },
-  "scenario": { "brouillon": "Brouillon", "soumis": "Soumis", "elu": "Élu", "archive": "Archivé" },
-  "nc": { "ouverte": "Ouverte", "acceptee": "Acceptée", "en_remediation": "En remédiation", "levee": "Levée" }
+  "nc": { "ouverte": "Ouverte", "acceptee": "Acceptée", "en_remediation": "En remédiation", "levee": "Levée" },
+  "technologie": { "active": "Active", "retiree": "Retirée" },
+  "evaluation": { "brouillon": "Brouillon", "validee": "Validée" }
 }

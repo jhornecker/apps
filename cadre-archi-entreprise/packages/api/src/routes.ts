@@ -1,21 +1,26 @@
 import {
   composerUseCases,
+  EntreeAffecterEquipeInitiative, EntreeCreerEquipe, EntreeModifierEquipe, EntreeRattacherEquipe,
   SENS_DEPENDANCE,
+  MAX_EXCLUSIONS,
   FICHIER_TRANSCRIPTION_MAX,
   FORMATS_DOSSIER,
   MAX_CARACTERES,
   MAX_DOCUMENTS,
   NATURES_DOCUMENT,
+  PORTEES_MATRICE_ADHERENCES,
+  COLONNES_MATRICE_GAPS,
+  PORTEES_MATRICE_GAPS,
 } from '@cadre/application'
 import {
-  ActionRevue, DecisionId, AppId, CapId, NiveauCapacite, Commentaire, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, OrganeInstance, IniId,
+  ActionRevue, ExerciceId, DecisionId, AppId, CapId, NiveauCapacite, Commentaire, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, OrganeInstance, IniId,
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, InstanceId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   ok, VueSante, VueLicence,
   TYPES_LIEN,
-  Priorite, Wsjf, CodeParametre, ClicheId, MATURITES_CHIFFRAGE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence, SquadScenario, TailleMacro, ChargeJh, Confiance, AccompagnementPct,
+  Priorite, SaisieWsjf, CodeParametre, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -23,7 +28,12 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieCapacitaireRoadmap, SortieCapacitaireSquads, SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { enregistrerRoutesBudget } from './routes-budget.ts'
+import { enregistrerRoutesNotation } from './routes-notation.ts'
+import { enregistrerRoutesValeur } from './routes-valeur.ts'
+import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
+import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
+import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -68,49 +78,36 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   // Portefeuilles, origines et lots (L4-E01)
   const nul = <T extends z.ZodType>(x: T) => x.nullable().optional()
   commande(serveur, deps, 'rattacherInitiative', strict({ id: IniId, portefeuille: nul(CodeParametre), origine: nul(CodeParametre), dateSouhaitee: nul(DateSouhaitee) }), sortieObjet, (c, e) => c.rattacherInitiative(e))
-  commande(serveur, deps, 'ajouterLot', strict({ initiative: IniId, titre: z.string().max(200), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)) }), sortieObjet, (c, e) => c.ajouterLot(e))
-  commande(serveur, deps, 'modifierLot', strict({ lot: LotIniId, titre: optionnel(z.string().max(200)), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)) }), sortieObjet, (c, e) => c.modifierLot(e))
+  commande(serveur, deps, 'ajouterLot', strict({ initiative: IniId, titre: z.string().max(200), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)), demarrage: nul(z.string().max(20)), equipe: nul(z.string().max(200)), chargeJh: nul(z.number().int().min(0).max(1_000_000)) }), sortieObjet, (c, e) => c.ajouterLot(e))
+  commande(serveur, deps, 'modifierLot', strict({ lot: LotIniId, titre: optionnel(z.string().max(200)), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)), demarrage: nul(z.string().max(20)), equipe: nul(z.string().max(200)), chargeJh: nul(z.number().int().min(0).max(1_000_000)) }), sortieObjet, (c, e) => c.modifierLot(e))
   commande(serveur, deps, 'changerStatutLot', strict({ lot: LotIniId, vers: StatutLot }), sortieObjet, (c, e) => c.changerStatutLot(e))
   commande(serveur, deps, 'supprimerLot', strict({ lot: LotIniId }), sortieObjet, (c, e) => c.supprimerLot(e))
   commande(serveur, deps, 'creerPortefeuille', strict({ code: CodeParametre, libelle: z.string().max(120), proprietaire: nul(z.string().max(120)), instance: nul(z.string().max(40)), plafondP1: nul(z.number().int().min(0)) }), z.object({ code: CodeParametre, libelle: z.string(), proprietaire: z.string().nullable(), instance: z.string().nullable(), plafondP1: z.number().nullable() }), async (c, e) => {
     const r = await c.creerPortefeuille(e)
     return r.ok ? ok({ code: r.valeur.code, libelle: r.valeur.libelle, proprietaire: r.valeur.proprietaire, instance: r.valeur.instance, plafondP1: r.valeur.plafondP1 }) : r
   })
+  commande(serveur, deps, 'modifierPortefeuille', strict({ code: CodeParametre, libelle: z.string().max(120), proprietaire: nul(z.string().max(120)), instance: nul(z.string().max(40)), plafondP1: nul(z.number().int().min(0)) }), z.object({ code: CodeParametre, libelle: z.string(), proprietaire: z.string().nullable(), instance: z.string().nullable(), plafondP1: z.number().nullable() }), async (c, e) => {
+    const r = await c.modifierPortefeuille(e)
+    return r.ok ? ok({ code: r.valeur.code, libelle: r.valeur.libelle, proprietaire: r.valeur.proprietaire, instance: r.valeur.instance, plafondP1: r.valeur.plafondP1 }) : r
+  })
+  // Référentiel des équipes : déclaration (architecte), affectation à une initiative (architecte, porteur), reprise des anciens textes libres des lots
+  const sortieEquipe = z.object({ code: CodeParametre, libelle: z.string(), portefeuille: z.string().nullable(), personnes: z.number().int(), active: z.boolean() })
+  commande(serveur, deps, 'creerEquipe', EntreeCreerEquipe, sortieEquipe, (c, e) => c.creerEquipe(e))
+  commande(serveur, deps, 'modifierEquipe', EntreeModifierEquipe, sortieEquipe, (c, e) => c.modifierEquipe(e))
+  commande(serveur, deps, 'affecterEquipeInitiative', EntreeAffecterEquipeInitiative, sortieObjet, (c, e) => c.affecterEquipeInitiative(e))
+  commande(serveur, deps, 'rattacherEquipe', EntreeRattacherEquipe, z.object({ lots: z.number().int(), initiatives: z.number().int() }), (c, e) => c.rattacherEquipe(e))
+  lecture(serveur, deps, '/equipes', z.object({}), SortieEquipes, (c) => c.lireEquipes())
   lecture(serveur, deps, '/portefeuilles', z.object({}), SortiePortefeuilles, (c) => c.lirePortefeuilles())
   lecture(serveur, deps, '/objets/:id/alertes', z.object({ id: IniId }), z.object({ alertes: z.array(z.enum(ALERTES_RATTACHEMENT)) }), (c, e) => c.alertesInitiative(e))
   lecture(serveur, deps, '/objets/:id/lots', z.object({ id: IniId }), SortieLotsInitiative, (c, e) => c.lireLotsInitiative(e))
   lecture(serveur, deps, '/lots', z.object({ initiative: optionnel(IniId), statut: optionnel(StatutLot) }), SortieLots, (c, e) => c.listerLots(e))
 
-  // Extension Capacité (L5-E01) : chaque use case exige l'extension active ; les lectures de l'initiative et du lot n'exposent rien sans elle (filtre de sortie)
-  const squad = SquadScenario
-  const charge = { taille: nul(TailleMacro), chargeJh: nul(ChargeJh), confiance: nul(Confiance) }
-  lecture(serveur, deps, '/capacite/parametres', z.object({}), SortieParametresCapacite, (c) => c.lireParametresCapacite())
-  commande(serveur, deps, 'definirChargeInitiative', strict({ id: IniId, ...charge, accompagnementPct: nul(AccompagnementPct) }), sortieObjet, (c, e) => c.definirChargeInitiative(e))
-  commande(serveur, deps, 'definirChargeLot', strict({ lot: LotIniId, ...charge }), sortieObjet, (c, e) => c.definirChargeLot(e))
-  commande(serveur, deps, 'ajouterSquadScenario', strict({ id: ScnId, squad }), sortieObjet, (c, e) => c.ajouterSquadScenario(e))
-  commande(serveur, deps, 'retirerSquadScenario', strict({ id: ScnId, code: z.string().max(20) }), sortieObjet, (c, e) => c.retirerSquadScenario(e))
-  // Bac à sable : les hypothèses (JSON) sont transitoires, validées par zod dans le use case, jamais écrites
-  commande(serveur, deps, 'lireCapacite', strict({ scenario: ScnId, annee: optionnel(z.number().int().min(2000).max(2100)), hypotheses: optionnel(z.record(z.string(), z.unknown())) }), SortieCapaciteScenario, (c, e) => c.lireCapacite(e))
-  lecture(serveur, deps, '/capacite/:scenario/lissage', z.object({ scenario: ScnId, squads: optionnel(z.coerce.number().int()), tolerance: optionnel(z.coerce.number().int()) }), SortieVueLissage, (c, e) => c.lireLissage(e))
-  commande(serveur, deps, 'proposerPlacementLisse', strict({ scenario: ScnId, squads: optionnel(z.number().int()), tolerance: optionnel(z.number().int()) }), SortiePlacementLisse, (c, e) => c.proposerPlacementLisse(e))
-  commande(serveur, deps, 'proposerDecisionLissage', strict({ scenario: ScnId }), SortieDecisionLissage, (c, e) => c.proposerDecisionLissage(e), { bodyLimit: 4096, config: limiteStricte(10, 60_000) })
-  lecture(serveur, deps, '/capacite/:scenario/transverse', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieVueTransverse, (c, e) => c.lireTransverse(e))
-  // Vues capacitaires de la planification (une ligne par squad) et de la roadmap (courbe par portefeuille) : lectures calculées du moteur, extension exigée
-  lecture(serveur, deps, '/capacite/:scenario/squads', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieCapacitaireSquads, (c, e) => c.lireCapacitaireSquads(e))
-  commande(serveur, deps, 'definirSurchargeTransverse', strict({ id: IniId, equipe: CodeParametre, pourcentage: nul(z.number()), jours: nul(z.number()), justification: optionnel(z.string().max(300)) }), sortieObjet, (c, e) => c.definirSurchargeTransverse(e))
-  commande(serveur, deps, 'retirerSurchargeTransverse', strict({ id: IniId, equipe: CodeParametre }), sortieObjet, (c, e) => c.retirerSurchargeTransverse(e))
-  // Export et import xlsx de la campagne budgétaire : fichier en base64 dans la réponse (rien n'est stocké) ; le dépôt est plafonné comme l'import par gabarits
-  const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  const tailleEchange = deps.tailleMaxImport ?? 10 * 1024 * 1024
-  commande(serveur, deps, 'exporterCapacite', strict({ portefeuille: CodeParametre, annee: optionnel(z.number().int()) }), SortieExportCapacite, async (c, e) => {
-    const r = await c.exporterCapacite(e)
-    return r.ok ? ok({ nom: r.valeur.nom, type: XLSX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64'), taille: r.valeur.contenu.length, feuilles: r.valeur.feuilles }) : r
-  }, { bodyLimit: 1024, config: limiteStricte(10, 60_000) })
-  commande(serveur, deps, 'previsualiserImportCapacite', strict({ nom: z.string().max(255), contenuBase64: z.string() }), SortieAnalyseImport,
-    (c, e) => c.previsualiserImportCapacite({ nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')) }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096, config: limiteStricte(5, 60_000) })
-  commande(serveur, deps, 'appliquerImportCapacite', strict({ nom: z.string().max(255), contenuBase64: z.string(), retenus: optionnel(z.array(z.string().max(200)).max(20000)) }), SortieApplicationImport,
-    (c, e) => c.appliquerImportCapacite({ nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')), retenus: e.retenus }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096 + 20000 * 210, config: limiteStricte(5, 60_000) })
-  lecture(serveur, deps, '/capacite/:scenario', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieCapaciteScenario, (c, e) => c.lireCapacite({ scenario: e.scenario, annee: e.annee }))
+  // Extension Budget (UX-E04)
+  enregistrerRoutesBudget(serveur, deps)
+  enregistrerRoutesNotation(serveur, deps)
+  enregistrerRoutesValeur(serveur, deps)
+  enregistrerRoutesTechnologies(serveur, deps)
+  enregistrerRoutesEvaluations(serveur, deps)
 
   // Dépendances (L4-E02) : déclarées par l'architecte ou le porteur ; les alertes sont calculées à la lecture, rien ne bloque (sauf l'auto-dépendance)
   const dependance = { source: z.union([LotIniId, IniId]), cible: z.union([LotIniId, IniId, DecisionId]) }
@@ -133,14 +130,9 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'preparerDossierPorte', strict({ initiative: IniId, porte: CodePorte }), z.object({ degrade: z.boolean(), version: z.number().int(), piece: PieceJointe }), (c, e) => c.preparerDossierPorte(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'marquerInitiativeLivree', strict({ id: IniId }), sortieObjet, (c, e) => c.marquerInitiativeLivree(e))
 
-  // Priorisation (L4-E05) : le rang n'a aucune route d'écriture (il ne change que par une décision acceptée)
+  // Priorité et notes du WSJF (la page Priorisation, le rang et le classement des P1 sont retirés par UX-E12-L4)
   commande(serveur, deps, 'definirPriorite', strict({ id: IniId, priorite: Priorite }), sortieObjet, (c, e) => c.definirPriorite(e))
-  commande(serveur, deps, 'noterWsjf', strict({ id: IniId, wsjf: Wsjf.nullable() }), sortieObjet, (c, e) => c.noterWsjf(e))
-  const classement = { portefeuille: CodeParametre, ordre: z.array(IniId).min(1).max(500), declasses: optionnel(z.array(z.strictObject({ id: IniId, priorite: z.enum(['p2', 'p3']) })).max(500)) }
-  commande(serveur, deps, 'enregistrerBrouillonPriorisation', strict(classement), sortieObjet, (c, e) => c.enregistrerBrouillonPriorisation(e))
-  commande(serveur, deps, 'validerBrouillonPriorisation', strict({ id: DecisionId, motif: optionnel(z.string().max(4000)) }), sortieObjet, (c, e) => c.validerBrouillonPriorisation(e))
-  commande(serveur, deps, 'proposerClassement', strict({ portefeuille: CodeParametre }), SortieResultatIaPriorisation, (c, e) => c.proposerClassement(e), { bodyLimit: 16 * 1024, config: limiteStricte(10, 60_000) })
-  commande(serveur, deps, 'redigerPriorisation', strict({ id: DecisionId }), SortieResultatIaPriorisation, (c, e) => c.redigerPriorisation(e), { bodyLimit: 16 * 1024, config: limiteStricte(10, 60_000) })
+  commande(serveur, deps, 'noterWsjf', strict({ id: IniId, wsjf: SaisieWsjf.nullable() }), sortieObjet, (c, e) => c.noterWsjf(e))
 
   // Adhérences (L4-E03)
   commande(serveur, deps, 'qualifierAdherence', strict({
@@ -148,7 +140,9 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   }), SortieQualificationAdherence, (c, e) => c.qualifierAdherence(e))
   commande(serveur, deps, 'abandonnerInitiative', strict({ initiative: IniId, autre: IniId, motif: z.string().max(1000) }), sortieAbandon, (c, e) => c.abandonnerInitiative(e))
   commande(serveur, deps, 'reactiverInitiative', strict({ initiative: IniId }), sortieReactivation, (c, e) => c.reactiverInitiative(e))
-  commande(serveur, deps, 'proposerQualificationAdherence', strict({ a: IniId, b: IniId }), SortiePropositionAdherence, (c, e) => c.proposerQualificationAdherence(e))
+  commande(serveur, deps, 'proposerQualificationAdherence', strict({
+    a: IniId, b: IniId, exclure: optionnel(z.array(strict({ qualification: QualificationAdherence, sens: optionnel(z.enum(SENS_DEPENDANCE)) })).max(MAX_EXCLUSIONS)),
+  }), SortiePropositionAdherence, (c, e) => c.proposerQualificationAdherence(e))
   commande(serveur, deps, 'genererNoteArbitrage', strict({ a: IniId, b: IniId }), SortieNoteArbitrage, (c, e) => c.genererNoteArbitrage(e))
   // Matrice (L4-E03-F03) : filtres en listes séparées par des virgules
   const listeCsv = <T extends z.ZodType>(x: T) =>
@@ -160,63 +154,21 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
       }
       return lu.data
     })
-  // Écran d'arbitrage (L4-E05) : le classement de travail (`ordre`, `declasses` sous la forme `INI-001:p2`) est évalué sans rien écrire
-  lecture(serveur, deps, '/priorisation', z.object({
-    portefeuille: CodeParametre, ordre: optionnel(listeCsv(IniId)), declasses: optionnel(listeCsv(z.string().regex(/^INI-\d{3,}:p[23]$/))),
-  }), SortieVuePriorisation, (c, e) => c.lirePriorisation({
-    portefeuille: e.portefeuille,
-    ...(e.ordre === undefined ? {} : { ordre: e.ordre }),
-    ...(e.declasses === undefined ? {} : { declasses: e.declasses.map((d) => ({ id: IniId.parse(d.split(':')[0]), priorite: d.endsWith(':p2') ? ('p2' as const) : ('p3' as const) })) }),
-  }))
-  lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
+  lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)), portee: optionnel(z.enum(PORTEES_MATRICE_ADHERENCES)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
   lecture(serveur, deps, '/adherences', z.object({ parmi: optionnel(IniId) }), SortieAdherences, (c, e) => c.lireAdherences(e))
   lecture(serveur, deps, '/adherences/parametrage', z.object({}), SortieParametrageAdherences, (c) => c.lireParametrageAdherences())
-  // Scénarios (L4-E08) : placements des lots d'un portefeuille, élection par une décision de planification
-  commande(serveur, deps, 'creerScenario', strict({
-    portefeuille: CodeParametre, titre: z.string().max(200), mode: optionnel(z.enum(['vide', 'souhaitees', 'copie'])), copieDe: optionnel(ScnId), corps: optionnel(z.string().max(100_000)),
-  }), sortieObjet, (c, e) => c.creerScenario(e))
-  commande(serveur, deps, 'placerLot', strict({ id: ScnId, lot: z.string().max(40), debut: Trimestre, duree: z.number().int().min(1).max(40) }), sortieObjet, (c, e) => c.placerLot(e))
-  commande(serveur, deps, 'retirerPlacement', strict({ id: ScnId, lot: z.string().max(40) }), sortieObjet, (c, e) => c.retirerPlacement(e))
-  commande(serveur, deps, 'changerStatutScenario', strict({ id: ScnId, vers: z.enum(['brouillon', 'soumis', 'archive']) }), sortieObjet, (c, e) => c.changerStatutScenario(e))
-  commande(serveur, deps, 'proposerElection', strict({ scenario: ScnId, decideur: optionnel(z.string().max(200)) }), sortieObjet, (c, e) => c.proposerElection(e))
-  lecture(serveur, deps, '/scenarios', z.object({ portefeuille: optionnel(CodeParametre), statut: optionnel(StatutScenario) }), SortieScenarios, (c, e) => c.listerScenarios(e))
-  lecture(serveur, deps, '/scenarios/:id', z.object({ id: ScnId }), SortieVueScenario, (c, e) => c.lireScenario(e))
-  // Planification (L4-E04) : lecture calculée de l'écran (blocs, bac, insights) ; les écritures sont les commandes de scénario ci-dessus
-  lecture(serveur, deps, '/planification/:id', z.object({ id: ScnId, annee: optionnel(z.coerce.number().int().min(2000).max(2100)) }), SortieVuePlanification, (c, e) => c.lirePlanification({ scenario: e.id, ...(e.annee === undefined ? {} : { annee: e.annee }) }))
-  lecture(serveur, deps, '/capacite/comparaison', z.object({ scenarios: listeCsv(ScnId), annee: optionnel(z.coerce.number().int()) }), SortieComparaisonCapacite, (c, e) => c.comparerCapacite({ scenarios: e.scenarios, annee: e.annee }))
-
-  // Roadmap composée (L4-E08-F02) : `selection` = `portefeuille:choix` séparés par des virgules (rien n'est écrit) ; état toujours calculé
-  const selectionDeRequete = z.string().max(4000).transform((texte, ctx) => {
-    const lignes = texte === '' ? [] : texte.split(',').map((x) => {
-      const [portefeuille, choix, ...reste] = x.split(':')
-      return reste.length === 0 ? { portefeuille, choix } : { portefeuille: '', choix: '' }
-    })
-    const lu = z.array(SelectionPortefeuille).max(100).safeParse(lignes)
-    if (!lu.success) ctx.addIssue({ code: 'custom', message: 'selection_invalide' })
-    return lu.success ? lu.data : z.NEVER
-  })
-  lecture(serveur, deps, '/roadmap', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId) }), SortieRoadmap, (c, e) => c.lireRoadmap(e))
-  // Vue capacitaire de la roadmap (extension Capacité) : même composition et même fenêtre que `/roadmap/vues`
-  lecture(serveur, deps, '/capacitaire/roadmap', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)) }), SortieCapacitaireRoadmap, (c, e) => c.lireCapacitaireRoadmap(e))
-  lecture(serveur, deps, '/roadmap/vues', z.object({
-    selection: optionnel(selectionDeRequete), composition: optionnel(CmpId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), origine: optionnel(CodeParametre), maturite: optionnel(z.enum(MATURITES_CHIFFRAGE)), priorite: optionnel(Priorite),
+  // Roadmap en lecture seule (UX-E12-F03) : les dates des initiatives, sans composition ni sélection
+  lecture(serveur, deps, '/roadmap/vues', z.strictObject({
+    exercice: optionnel(ExerciceId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.enum(['1', '0']).transform((v) => v === '1')),
   }), SortieVueRoadmap, (c, e) => c.lireRoadmapVues(e))
-  // Export pptx de la roadmap (L4-E09-F04) : rend la même lecture que l'écran en fichier, base64 dans la réponse ; rien n'est écrit ni stocké
+  // Export pptx de la Roadmap en vision simple : rend la même lecture que l'écran en fichier, base64 dans la réponse ; rien n'est écrit ni stocké
   commande(serveur, deps, 'exporterRoadmap', strict({
-    selection: optionnel(z.array(SelectionPortefeuille).max(100)), composition: optionnel(CmpId), annee: optionnel(z.number().int().min(2000).max(2100)), origine: optionnel(CodeParametre), maturite: optionnel(z.enum(MATURITES_CHIFFRAGE)), priorite: optionnel(Priorite),
-    vues: optionnel(z.array(z.enum(['simplifiee', 'dependances', 'capacitaire'])).min(1).max(3)),
+    exercice: optionnel(ExerciceId), annee: optionnel(z.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.boolean()),
   }), SortieExportRoadmap, async (c, e) => {
     const r = await c.exporterRoadmap(e)
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
-  }, { bodyLimit: 64 * 1024 })
-  lecture(serveur, deps, '/compositions', z.object({}), SortieCompositions, (c) => c.listerCompositions())
-  commande(serveur, deps, 'enregistrerComposition', strict({ titre: z.string().max(200), selection: z.array(SelectionPortefeuille).max(100) }), SortieComposition, (c, e) => c.enregistrerComposition(e))
+  }, { bodyLimit: 4 * 1024 })
 
-  // Clichés (L4-E08-F03) : écrits une fois, motif obligatoire, création manuelle ; comparaison à la roadmap d'aujourd'hui
-  commande(serveur, deps, 'creerCliche', strict({ motif: z.string().max(500), selection: optionnel(z.array(SelectionPortefeuille).max(100)), composition: optionnel(CmpId) }), SortieCliche, (c, e) => c.creerCliche(e), { bodyLimit: 64 * 1024 })
-  lecture(serveur, deps, '/cliches', z.object({}), SortieCliches, (c) => c.listerCliches())
-  lecture(serveur, deps, '/cliches/:id', z.object({ id: ClicheId }), SortieCliche, (c, e) => c.lireCliche(e))
-  lecture(serveur, deps, '/cliches/:id/comparaison', z.object({ id: ClicheId, selection: optionnel(selectionDeRequete), composition: optionnel(CmpId) }), SortieComparaison, (c, e) => c.comparerAvecCliche(e))
 
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))
@@ -287,6 +239,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   // Séances des instances (comité de portefeuille, comité DSI, revue d'architecture)
   lecture(serveur, deps, '/extensions', z.object({}), z.object({ actives: z.array(z.enum(EXTENSIONS)) }), (c) => c.lireExtensions())
   lecture(serveur, deps, '/agenda', z.object({ typeInstance: optionnel(TypeInstance), portefeuille: optionnel(CodeParametre) }), SortieAgenda, (c, e) => c.lireAgenda(e))
+  lecture(serveur, deps, '/agenda/echeances', z.object({}), SortieEcheancesInstances, (c) => c.lireEcheancesInstances())
   lecture(serveur, deps, '/decisions/:id/alertes', z.object({ id: DecisionId }), z.object({ alertes: z.array(z.enum(ALERTES_DECISION)) }), (c, e) => c.lireAlertesDecision(e))
   commande(serveur, deps, 'planifierRevue', strict({
     typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), membres: optionnel(z.array(z.string())), titre: optionnel(z.string()),
@@ -364,6 +317,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
 
   // Requêtes
   lecture(serveur, deps, '/objets/:id/versions', z.object({ id: Id }), SortieVersions, (c, e) => c.listerVersions(e))
+  lecture(serveur, deps, '/objets/:id/historique', z.object({ id: Id, limite: optionnel(z.coerce.number().int()), canal: optionnel(z.literal('assistant')) }), SortieHistoriqueObjet, (c, e) => c.lireHistoriqueObjet({ id: e.id, limite: e.limite, canal: e.canal }))
   lecture(serveur, deps, '/objets/:id', z.object({ id: Id }), SortieFiche, (c, e) => c.lireFiche(e))
   lecture(serveur, deps, '/objets', z.object({ type: TypeObjet, statut: optionnel(z.string()), enjeu: optionnel(EnjId) }).catchall(z.string()), SortieListe, (c, e) => {
     const { type, statut, enjeu, ...filtres } = e
@@ -372,7 +326,11 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
   lecture(serveur, deps, '/carte-capacites', z.object({}), SortieCarteCapacites, (c) => c.carteCapacites())
   lecture(serveur, deps, '/matrice-time', z.object({}), SortieMatriceTime, (c) => c.matriceTime())
-  lecture(serveur, deps, '/matrice-gaps', z.object({}), SortieMatrice, (c) => c.matriceGaps())
+  // Matrice des gaps : colonnes, gaps et filtres (listes séparées par des virgules) calculés par le serveur ; un paramètre inconnu est refusé
+  lecture(serveur, deps, '/matrice-gaps', z.strictObject({
+    colonnes: optionnel(z.enum(COLONNES_MATRICE_GAPS)), portee: optionnel(z.enum(PORTEES_MATRICE_GAPS)),
+    portefeuilles: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)),
+  }), SortieMatrice, (c, e) => c.matriceGaps(e))
   lecture(serveur, deps, '/decisions-en-attente', z.object({ groupe: z.enum(['enjeu', 'instance']) }), SortieDecisionsEnAttente, (c, e) => c.decisionsEnAttente(e))
   // Suggestions d'un champ de recherche d'objet lié : types obligatoires (`types=regle,gap`), statuts facultatifs, 20 résultats au plus.
   const liste = (max: number) => z.string().max(200).transform((v) => v.split(',').map((x) => x.trim()).filter((x) => x !== '')).pipe(z.array(z.string()).max(max))

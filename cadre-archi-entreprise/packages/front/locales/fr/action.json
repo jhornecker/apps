@@ -9,6 +9,7 @@
   "actions": "Actions",
   "succes": "Action effectuée.",
   "titre": {
+    "ajouter_fonction_transverse": "Ajouter une fonction transverse",
     "changer_etape": "Changer d'étape",
     "classer": "Classer l'initiative",
     "viser_gap": "Viser un gap",
@@ -18,6 +19,7 @@
     "rediger_adr": "Rédiger un ADR",
     "rediger_adr_assistant": "Rédiger un ADR avec l'assistant",
     "ouvrir_nc": "Ouvrir une non-conformité",
+    "ouvrir_exercice": "Ouvrir un exercice",
     "proposer": "Soumettre la décision",
     "inscrire": "Inscrire à une séance",
     "generer_slide": "Générer la slide de décision",
@@ -64,7 +66,8 @@
     "modifier_tache": "Modifier la tâche",
     "abandonner_tache": "Abandonner la tâche",
     "lier_accepte": "Ajouter une non-conformité acceptée",
-    "creer_capacite": "Nouvelle capacité"
+    "creer_capacite": "Nouvelle capacité",
+    "prendre_snapshot": "Prendre un snapshot"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -99,6 +102,8 @@
     "time": "Classement TIME",
     "timeJustification": "Justification du classement",
     "criticite": "Criticité",
+    "nature": "Nature",
+    "hebergement": "Hébergement",
     "domaine": "Domaine",
     "responsableMetier": "Responsable métier",
     "categorie": "Catégorie",
@@ -141,6 +146,16 @@
   "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",
   "adr_gabarit": "Assistant indisponible : ADR créé avec le gabarit, sections à écrire.",
   "libelle": {
+    "ouvrir_exercice": {
+      "annee": "Année",
+      "titre": "Titre de l'exercice",
+      "debutMois": "Mois de début"
+    },
+    "ajouter_fonction_transverse": {
+      "code": "Code (minuscules, chiffres et _)",
+      "libelle": "Libellé (facultatif)",
+      "pourcentage": "% du build"
+    },
     "inscrire_adr": {
       "id": "ADR à inscrire"
     },
@@ -197,6 +212,9 @@
     "lier_accepte": {
       "lien_cible": "Non-conformité acceptée",
       "lien_dateRevue": "Date de revue de la dérogation"
+    },
+    "prendre_snapshot": {
+      "nom": "Nom du snapshot"
     }
   },
   "lien": {

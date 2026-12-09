@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IdLink from '~/components/socle/IdLink.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
-import { construireCorps, lireErreurApi, type ActionConfig } from '~/utils/actions'
+import { construireCorps, type ActionConfig } from '~/utils/actions'
 import { CLE_DEPENDANCES, PARTICULARITES, attributDe, brouillonRapide, niveauBranche, niveauLigne, type NiveauEtat, type ParticulariteBranche } from '~/utils/environnement'
 import type { DependancesInitiativeApi } from '~/utils/dependances'
 import type { FicheVue, LigneLienVue, SectionVue } from '~/utils/fiches/types'
@@ -11,6 +11,8 @@ import { actionAjoutLien, avecCible, champCible, corpsRetraitLien } from '~/util
 import type { Reference } from '~/utils/references'
 import PastilleEtat from './PastilleEtat.vue'
 import SectionLiens from './SectionLiens.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Les listes de liens d'une fiche en arbre : l'objet se démultiplie en branches (une par section), qui déroulent leurs éléments
@@ -34,12 +36,11 @@ const PLUS = '+'
 const vue = ref<'arbre' | 'tableau'>('arbre')
 const ouverte = ref<string | undefined>(undefined)
 const ajout = ref(false)
-const erreur = ref('')
+const { erreur, dire, envoi: occupe, executer } = useEnvoi({ generique: 'environnement.erreur' })
 const filtre = ref('')
 const candidats = ref<readonly Reference[]>([])
 const recherche = ref(false)
 const creation = ref('')
-const occupe = ref(false)
 const formulaire = ref<ActionConfig | undefined>(undefined)
 const dependances = ref<DependancesInitiativeApi | undefined>(undefined)
 const estInitiative = computed(() => props.fiche.type === 'initiative')
@@ -78,11 +79,6 @@ const fermerAjout = (): void => { ajout.value = false; filtre.value = ''; creati
 const basculer = (cle: string): void => {
   fermerAjout()
   ouverte.value = ouverte.value === cle ? undefined : cle
-}
-const echec = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-  erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('environnement.erreur')
 }
 
 const chercher = async (): Promise<void> => {
@@ -131,7 +127,7 @@ const lier = async (b: Branche, cible: string, choix?: string): Promise<void> =>
       await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'ajouter', lien: { type: lien, cible, [b.particularite.attribut]: choix } })
       termine()
     } catch (e) {
-      echec(e)
+      dire(e)
     } finally {
       occupe.value = false
     }
@@ -143,29 +139,18 @@ const lier = async (b: Branche, cible: string, choix?: string): Promise<void> =>
     formulaire.value = reduite
     return
   }
-  occupe.value = true
-  try {
+  await executer(async () => {
     await api.ecrire(`commandes/${reduite.commande}`, 'POST', construireCorps(reduite, {}, props.fiche.id).corps)
     termine()
-  } catch (e) {
-    echec(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const retirer = async (b: Branche, cible: string): Promise<void> => {
   const lien = b.section?.gerable?.lien
   if (occupe.value || lien === undefined) return
-  occupe.value = true
-  erreur.value = ''
-  try {
+  await executer(async () => {
     await api.ecrire('commandes/gererLien', 'POST', corpsRetraitLien(props.fiche.id, lien, cible))
     emit('change')
-  } catch (e) {
-    echec(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 /** Création rapide : le libellé seul, le reste prend des valeurs neutres à compléter plus tard, puis le lien est posé avec le premier choix. */
 const creer = async (b: Branche): Promise<void> => {
@@ -173,9 +158,7 @@ const creer = async (b: Branche): Promise<void> => {
   const type = b.particularite.creation
   const lien = b.section?.gerable?.lien
   if (occupe.value || titre === '' || type === undefined || lien === undefined) return
-  occupe.value = true
-  erreur.value = ''
-  try {
+  await executer(async () => {
     const cree = await api.ecrire<{ id: string }>(`commandes/${type === 'gap' ? 'creerGap' : 'creerApplication'}`, 'POST', brouillonRapide(type, titre, t('environnement.creer.texte_a_completer')))
     const premier = b.particularite.choix?.[0]
     const attribut = b.particularite.attribut
@@ -183,11 +166,7 @@ const creer = async (b: Branche): Promise<void> => {
       await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'ajouter', lien: { type: lien, cible: cree.id, [attribut]: premier } })
     }
     termine()
-  } catch (e) {
-    echec(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const actionDediee = (d: 'adr' | 'lots'): void => emit('ouvrir', d === 'lots' ? 'lots' : 'decisions')
 </script>
@@ -229,13 +208,9 @@ const actionDediee = (d: 'adr' | 'lots'): void => emit('ouvrir', d === 'lots' ? 
         </button>
       </div>
     </header>
-    <p
-      v-if="erreur"
-      class="erreur"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
 
     <div
       v-if="vue === 'arbre'"
@@ -450,18 +425,18 @@ h2 { margin: 0; font-size: 1.05rem; }
 .bascule { display: inline-flex; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
 .bascule button { font: inherit; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .bascule button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
-.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0; }
 .arbre { display: grid; grid-template-columns: minmax(12rem, 16rem) 1fr; gap: 1.5rem; align-items: start; }
 .racine { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.75rem; border: 2px solid var(--couleur-accent); border-radius: var(--rayon); }
 .racine .titre { margin: 0.25rem 0 0; font-weight: 600; }
 .racine .compte { margin: 0.25rem 0 0; color: var(--texte-secondaire); }
 .branches { list-style: none; margin: 0; padding: 0 0 0 1rem; border-left: 2px solid var(--bordure); display: grid; gap: 0.5rem; min-width: 0; }
 .groupe { display: grid; gap: 0.4rem; min-width: 0; }
-.branche { display: flex; align-items: center; gap: 0.5rem; }
+.branche { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
 .branche.vide .tete { opacity: 0.6; }
 .tete { display: flex; align-items: center; gap: 0.6rem; width: 18rem; max-width: 100%; padding: 0.4rem 0.6rem; font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; white-space: nowrap; text-align: left; }
 .ouvert > .branche .tete { border-color: var(--couleur-accent); }
-.libelle { flex: 1; font-weight: 600; }
+.libelle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .nombre { color: var(--texte-secondaire); }
 .chevron { color: var(--texte-secondaire); }
 .plus { width: 2rem; height: 2rem; border-radius: 50%; border: 1px dashed var(--couleur-accent); background: var(--surface); color: var(--couleur-accent); font: inherit; font-size: 1.2rem; cursor: pointer; }
@@ -477,5 +452,5 @@ h2 { margin: 0; font-size: 1.05rem; }
 .creation { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem; border: 1px dashed var(--couleur-accent); border-radius: var(--rayon-petit); }
 .creation input { flex: 1; }
 .tableaux { display: grid; gap: 1rem; }
-@media (max-width: 52rem) { .arbre { grid-template-columns: 1fr; } .tete { width: 100%; } }
+@media (max-width: 52rem) { .arbre { grid-template-columns: minmax(0, 1fr); } .tete { width: 100%; } }
 </style>

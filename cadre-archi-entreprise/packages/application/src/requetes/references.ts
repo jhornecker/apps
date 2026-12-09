@@ -73,7 +73,7 @@ export const chercherReferences =
     for (const type of entree.types) {
       for (const r of await deps.index.lister(type)) {
         if (statuts !== undefined && !statuts.has(r.statut)) continue
-        if ((type === 'decision' || type === 'instance') && !extensionsActives(deps).includes('architecture')) {
+        if (type === 'exercice' || ((type === 'decision' || type === 'instance') && !extensionsActives(deps).includes('architecture'))) {
           const o = await deps.index.lire(r.id)
           if (o !== null && !objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))) continue
         }

@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest'
+import * as domaine from '../src/index.ts'
+import {
+  ageJours, arbitrageBudgetaire, BudgetCliche, Cliche, comparerBudget, dernierSnapshot, estActable,
+  Exercice, Initiative, ordreSnapshots, photographierBudget, referenceActe, snapshotsActes,
+  type ClicheBudget, type ClicheId, type DecisionLue, type LigneAPhotographier, type SnapshotsActes,
+} from '../src/index.ts'
+import { EXERCICE, INITIATIVE } from './fixtures/exemples.ts'
+
+const exe = (extra: Record<string, unknown> = {}): Exercice => Exercice.parse({ ...EXERCICE, ...extra })
+const ini = (id: string, extra: Record<string, unknown> = {}): Initiative =>
+  Initiative.parse({ ...INITIATIVE, id, titre: `Initiative ${id}`, portefeuille: 'data', statutBudget: 'qualifiee', sousEnveloppes: [{ montant: 100_000 }], ...extra })
+const ligne = (i: Initiative, build = 100_000, extra: Partial<LigneAPhotographier['montants']> = {}): LigneAPhotographier => ({
+  initiative: i, montants: { dansLaCampagne: i.statutBudget !== null && i.sousEnveloppes.length > 0, coutTotalDemande: 115_000, coutTotalAlloue: 115_000, buildExercice: build, runExercice: 0, ...extra },
+})
+const PF = (data: number | null, digital: number | null) => [
+  { portefeuille: 'data', enveloppe: data, tj: null, capaciteEtp: null },
+  { portefeuille: 'digital', enveloppe: digital, tj: null, capaciteEtp: null },
+]
+const photo = (e: Exercice, lignes: LigneAPhotographier[]): BudgetCliche => photographierBudget(e, lignes)
+/** Un snapshot : le cliché d'exercice (UX-E12-L3 : plus de partie roadmap). */
+const cliche = (entree: { id: ClicheId; date: string; motif: string; budget: BudgetCliche; horodatage?: string | null; nature?: string; officiel?: boolean; restaure?: ClicheId | null }): ClicheBudget =>
+  Cliche.parse({ auteur: 'a.durand', ...entree })
+
+describe('RG-SNP-01 : photographier', () => {
+  it('garde les initiatives de la campagne, triées par ID (INI-009 avant INI-010), portefeuilles par code, build hors non_retenue', () => {
+    const e = exe({ portefeuilles: [...PF(600_000, 900_000)].reverse() })
+    const b = photo(e, [
+      ligne(ini('INI-010'), 50_000),
+      ligne(ini('INI-009'), 100_000),
+      ligne(ini('INI-011', { statutBudget: 'non_retenue' }), 70_000),
+      ligne(ini('INI-012', { statutBudget: null })),
+      ligne(ini('INI-013', { sousEnveloppes: [] })),
+    ])
+    expect(BudgetCliche.safeParse(b).success).toBe(true)
+    expect(b.initiatives.map((i) => i.id)).toEqual(['INI-009', 'INI-010', 'INI-011'])
+    expect(b.portefeuilles.map((p) => p.portefeuille)).toEqual(['data', 'digital'])
+    expect(b.buildExercice).toBe(150_000)
+    expect(b).toMatchObject({ exercice: 'EXE-2027', enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000 })
+  })
+  it('arrondit les montants calculés à l\'euro et copie les valeurs (aucun partage de référence)', () => {
+    const i = ini('INI-009', { run: { annuel: 45_000 } })
+    const b = photo(exe(), [ligne(i, 332_000.6, { coutTotalDemande: 664_000.4, coutTotalAlloue: 664_000.5, runExercice: -10.4 })])
+    expect(b.initiatives[0]?.calcule).toEqual({ coutTotalDemande: 664_000, coutTotalAlloue: 664_001, buildExercice: 332_001, runExercice: -10 })
+    expect(b.initiatives[0]?.run).not.toBe(i.run)
+  })
+})
+
+describe('RG-SNP-02 : comparer', () => {
+  const e0 = exe({ portefeuilles: PF(600_000, 900_000) })
+  const base = photo(e0, [ligne(ini('INI-014', { priorite: 'p2' })), ligne(ini('INI-021', { coutTotalAlloue: 1_000_000 }), 900_000, { coutTotalAlloue: 1_000_000 }), ligne(ini('INI-030'))])
+
+  it('rien n\'a changé : comparaison vide', () => {
+    expect(comparerBudget(base, base)).toEqual({
+      ecarts: [], apresLaPhoto: [], sortiesDeLaCampagne: [], synthese: { enveloppesModifiees: 0, initiativesModifiees: 0, buildExerciceAvant: base.buildExercice, buildExerciceApres: base.buildExercice },
+    })
+  })
+  it('transfert Data → Digital : deux écarts de portée portefeuille, enveloppesModifiees 2', () => {
+    const apres = photo(exe({ portefeuilles: PF(550_000, 950_000) }), [])
+    const c = comparerBudget(photo(e0, []), apres)
+    expect(c.ecarts).toEqual([
+      { portee: 'portefeuille', portefeuille: 'data', champ: 'enveloppe', avant: 600_000, apres: 550_000 },
+      { portee: 'portefeuille', portefeuille: 'digital', champ: 'enveloppe', avant: 900_000, apres: 950_000 },
+    ])
+    expect(c.synthese).toMatchObject({ enveloppesModifiees: 2, initiativesModifiees: 0 })
+  })
+  it('portefeuille ajouté : écart null → 200 000 ; champs de l\'exercice en premier', () => {
+    const apres = photo(exe({ enveloppe: 7_000_000, portefeuilles: [...PF(600_000, 900_000), { portefeuille: 'socle', enveloppe: 200_000, tj: null, capaciteEtp: null }] }), [])
+    const c = comparerBudget(photo(e0, []), apres)
+    expect(c.ecarts).toEqual([
+      { portee: 'exercice', champ: 'enveloppe', avant: 7_200_000, apres: 7_000_000 },
+      { portee: 'portefeuille', portefeuille: 'socle', champ: 'enveloppe', avant: null, apres: 200_000 },
+    ])
+  })
+  it('réduction : coutTotalAlloue 1 000 000 → 800 000 (calculé effectif) ; priorité p2 → p1 ; ordre par ID puis champs', () => {
+    const apres = photo(e0, [
+      ligne(ini('INI-014', { priorite: 'p1' })),
+      ligne(ini('INI-021', { coutTotalAlloue: 800_000 }), 700_000, { coutTotalAlloue: 800_000 }),
+      ligne(ini('INI-030')),
+    ])
+    const c = comparerBudget(base, apres)
+    expect(c.ecarts).toEqual([
+      { portee: 'initiative', initiative: 'INI-014', titre: 'Initiative INI-014', champ: 'priorite', avant: 'p2', apres: 'p1' },
+      { portee: 'initiative', initiative: 'INI-021', titre: 'Initiative INI-021', champ: 'coutTotalAlloue', avant: 1_000_000, apres: 800_000 },
+      { portee: 'initiative', initiative: 'INI-021', titre: 'Initiative INI-021', champ: 'buildExercice', avant: 900_000, apres: 700_000 },
+    ])
+    expect(c.synthese).toMatchObject({ initiativesModifiees: 2, enveloppesModifiees: 0, buildExerciceAvant: base.buildExercice, buildExerciceApres: apres.buildExercice })
+  })
+  it('trois builds baissés : trois écarts buildExercice, aucun sur le démarrage', () => {
+    const avant = photo(e0, ['INI-001', 'INI-002', 'INI-003'].map((id) => ligne(ini(id, { demarrage: '2027-T1' }))))
+    const apres = photo(e0, ['INI-001', 'INI-002', 'INI-003'].map((id) => ligne(ini(id, { demarrage: '2027-T3' }), 60_000)))
+    const c = comparerBudget(avant, apres)
+    expect(c.ecarts.map((x) => (x.portee === 'initiative' ? x.champ : x.portee))).toEqual(['buildExercice', 'buildExercice', 'buildExercice'])
+  })
+  it('créée après la photo et sortie de la campagne', () => {
+    const apres = photo(e0, [ligne(ini('INI-014', { priorite: 'p2' })), ligne(ini('INI-021', { coutTotalAlloue: 1_000_000 }), 900_000, { coutTotalAlloue: 1_000_000 }), ligne(ini('INI-031'))])
+    const c = comparerBudget(base, apres)
+    expect(c.apresLaPhoto).toEqual([{ id: 'INI-031', titre: 'Initiative INI-031' }])
+    expect(c.sortiesDeLaCampagne).toEqual([{ id: 'INI-030', titre: 'Initiative INI-030' }])
+  })
+  it('invariant : comparer(x, x) est vide', () => {
+    expect(comparerBudget(base, base).ecarts).toEqual([])
+  })
+})
+
+describe('RV33 : restauration retirée ; âge, campagne retenue figée et comparée (UX-E04-F12)', () => {
+  it('âge en jours entiers, jamais négatif', () => {
+    expect(ageJours({ date: '2027-01-01' }, '2027-01-11')).toBe(10)
+    expect(ageJours({ date: '2027-01-11' }, '2027-01-01')).toBe(0)
+  })
+  it('aucune fonction de restauration n\'est exportée par le domaine', () => {
+    for (const nom of ['planRestauration', 'alertesRestauration', 'snapshotAvantRestauration', 'estRestaurable', 'AlerteRestauration']) expect(nom in domaine).toBe(false)
+  })
+  it('campagneRetenue : figée dans la photo, comparée ; une photo d\'avant (sans la clé) reste valide, à nul', () => {
+    const e = exe()
+    const avant = photo(e, [ligne(ini('INI-001'))])
+    expect(avant.initiatives[0]?.campagneRetenue).toBeNull()
+    const apres = photo(e, [ligne(ini('INI-001', { campagneRetenue: 'EXE-2027-T1' }))])
+    expect(apres.initiatives[0]?.campagneRetenue).toBe('EXE-2027-T1')
+    expect(comparerBudget(avant, apres).ecarts).toEqual([{ portee: 'initiative', initiative: 'INI-001', titre: 'Initiative INI-001', champ: 'campagneRetenue', avant: null, apres: 'EXE-2027-T1' }])
+    const ancienne = Object.fromEntries(Object.entries(apres.initiatives[0] ?? {}).filter(([k]) => k !== 'campagneRetenue'))
+    expect(BudgetCliche.parse({ ...apres, initiatives: [ancienne] }).initiatives[0]?.campagneRetenue).toBeNull()
+  })
+  it('un ancien cliché « avant restauration » se lit toujours (aucune migration)', () => {
+    const c = Cliche.safeParse({
+      id: 'CLI-2027-02', date: '2027-01-06', auteur: 'c.lemaire', motif: 'Auto',
+      nature: 'avant_restauration', restaure: 'CLI-2027-01', budget: photo(exe(), []),
+    })
+    expect(c.success).toBe(true)
+  })
+})
+
+describe('RG-SNP-07, 08, 09, 10, 11 : actes, références, ordre', () => {
+  const mk = (id: string, horodatage: string | null, extra: { nature?: 'manuel' | 'ouverture_exercice' | 'avant_restauration'; officiel?: boolean; budget?: BudgetCliche; restaure?: ClicheId | null; date?: string } = {}): ClicheBudget => {
+    const nature = extra.nature ?? 'manuel'
+    return cliche({
+      id: id as ClicheId, date: extra.date ?? (horodatage ?? '2027-01-01').slice(0, 10), motif: `Snapshot ${id}`,
+      horodatage, nature, officiel: extra.officiel ?? false, restaure: extra.restaure ?? (nature === 'avant_restauration' ? ('CLI-2027-01' as ClicheId) : null),
+      budget: extra.budget ?? photo(exe(), [ligne(ini('INI-001'))]),
+    })
+  }
+  const O = mk('CLI-2027-01', '2027-01-01T08:00:00.000Z', { nature: 'ouverture_exercice', officiel: true })
+  const D = mk('CLI-2027-02', '2027-01-05T08:00:00.000Z')
+  const A = mk('CLI-2027-03', '2027-01-06T08:00:00.000Z', { nature: 'avant_restauration' })
+  const C = mk('CLI-2027-04', '2027-01-09T08:00:00.000Z', { budget: photo(exe(), [ligne(ini('INI-001', { priorite: 'p1' })), ligne(ini('INI-002'))]) })
+  const decision = (id: string, snapshot: string, statut: 'acceptee' | 'rejetee' = 'acceptee'): DecisionLue =>
+    ({ id: id as DecisionLue['id'], titre: `Arbitrage ${snapshot}`, typeDecision: 'arbitrage_budgetaire', statut, arbitrageBudgetaire: arbitrageBudgetaire(mk(snapshot, '2027-01-05T08:00:00.000Z'), null) })
+  const actes: SnapshotsActes = snapshotsActes([decision('DEC-001', D.id)])
+
+  it('actes déduits des décisions arbitrage_budgetaire non rejetées', () => {
+    expect([...snapshotsActes([decision('DEC-001', D.id), decision('DEC-002', C.id, 'rejetee'), { ...decision('DEC-003', C.id), typeDecision: 'arbitrage' }])]).toEqual([[D.id, { decision: 'DEC-001', titre: `Arbitrage ${D.id}` }]])
+  })
+  it('actable : manuel, avec budget, pas encore acté (officiel et auto exclus)', () => {
+    expect(estActable(C, actes)).toBe(true)
+    expect(estActable(D, actes)).toBe(false)
+    expect(estActable(O, actes)).toBe(false)
+    expect(estActable(A, actes)).toBe(false)
+    expect(estActable({ id: C.id, budget: null, nature: 'manuel' }, actes)).toBe(false)
+  })
+  it('référence : le plus récent acté ou officiel avant la cible ; sans acté : l\'officiel ; sans officiel ni acté : le plus ancien ; cible seule : null', () => {
+    const tous = [O, D, A, C]
+    expect(referenceActe(tous, C, actes)?.id).toBe(D.id)
+    expect(referenceActe(tous, C, new Map())?.id).toBe(O.id)
+    expect(referenceActe([A, C], C, new Map())?.id).toBe(A.id)
+    expect(referenceActe([C], C, new Map())).toBeNull()
+    expect(referenceActe([O], O, new Map())).toBeNull()
+  })
+  it('référence : ignore un autre exercice et ce qui suit la cible', () => {
+    const autre = mk('CLI-2027-09', '2027-01-02T08:00:00.000Z', { budget: { ...photo(exe(), []), exercice: 'EXE-2028' as never } })
+    const apres = mk('CLI-2027-10', '2027-01-10T08:00:00.000Z')
+    expect(referenceActe([autre, O, apres, C], C, new Map())?.id).toBe(O.id)
+    expect(referenceActe([autre, apres, C], C, new Map())).toBeNull()
+  })
+  it('arbitrage budgétaire : différentiel depuis la référence ; sans référence : vide', () => {
+    const a = arbitrageBudgetaire(C, D)
+    expect(a).toMatchObject({ exercice: 'EXE-2027', snapshot: C.id, depuis: D.id })
+    expect(a.comparaison.ecarts.length).toBeGreaterThan(0)
+    expect(a.comparaison.apresLaPhoto).toEqual([{ id: 'INI-002', titre: 'Initiative INI-002' }])
+    const vide = arbitrageBudgetaire(C, null)
+    expect(vide).toMatchObject({ depuis: null, comparaison: { ecarts: [], synthese: { enveloppesModifiees: 0, initiativesModifiees: 0 } } })
+  })
+  it('ordre : du plus récent au plus ancien, horodatage à défaut date, puis ID ; dernier snapshot de l\'exercice', () => {
+    expect(ordreSnapshots([O, D, A, C]).map((c) => c.id)).toEqual([C.id, A.id, D.id, O.id])
+    const sansHorodatage = mk('CLI-2027-05', null, { date: '2027-01-09' })
+    expect(ordreSnapshots([sansHorodatage, C]).map((c) => c.id)).toEqual([C.id, sansHorodatage.id])
+    expect(dernierSnapshot([O, D, A, C], 'EXE-2027' as never)?.id).toBe(C.id)
+    expect(dernierSnapshot([O], 'EXE-2028' as never)).toBeNull()
+    expect(dernierSnapshot([], 'EXE-2027' as never)).toBeNull()
+  })
+})

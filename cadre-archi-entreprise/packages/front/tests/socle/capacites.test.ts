@@ -264,7 +264,7 @@ describe('fiche d\'une capacité : fil et enfants', () => {
       enfants: [{ id: 'CAP-22', titre: 'Qualifier un prospect', niveau: 'capacite_metier', statut: 'active' }],
     } as const
     const base = { sortants: [], entrants: [] }
-    const cap = construireFiche({ ...base, objet: { id: 'CAP-10', type: 'capacite', titre: 'Îlot', statut: 'active', niveau: 'ilot' }, hierarchie: { ancetres: [...hierarchie.ancetres], enfants: [...hierarchie.enfants] } })
+    const cap = construireFiche({ ...base, objet: { id: 'CAP-10', type: 'capacite', titre: 'Îlot', statut: 'active', niveau: 'ilot' }, hierarchie: { ancetres: [...hierarchie.ancetres], enfants: [...hierarchie.enfants], orpheline: false } })
     expect(cap.hierarchie?.ancetres.map((a) => a.niveau)).toEqual(['zone', 'quartier'])
     expect(cap.hierarchie?.enfants.map((e) => e.id)).toEqual(['CAP-22'])
     expect(construireFiche({ ...base, objet: { id: 'G-03', type: 'gap', titre: 'x', statut: 'ouvert' } }).hierarchie).toBeNull()

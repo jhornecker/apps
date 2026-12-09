@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import PastilleEditable from '~/components/socle/PastilleEditable.vue'
+import DatesLot from './DatesLot.vue'
+import type { ChoixEquipeApi, EquipeLueApi } from '~/utils/equipes'
 import { couleurStatutLot, dependances, LIVRABLES_VISIBLES, livrablesDe, type LotInitApi } from '~/utils/lots'
 
 /**
@@ -10,13 +12,14 @@ import { couleurStatutLot, dependances, LIVRABLES_VISIBLES, livrablesDe, type Lo
  * (« + N autres » ouvre la liste complète), puis deux colonnes de dépendances : « dépend de » (flèche verte) et « requis par »
  * (flèche rouge). Modifier, supprimer et ajouter une dépendance se font depuis la carte.
  */
-const props = defineProps<{ lot: LotInitApi; modifiable: boolean; occupe: boolean; requisPar: readonly string[] }>()
+const props = defineProps<{ lot: LotInitApi; modifiable: boolean; occupe: boolean; requisPar: readonly string[]; trimestres: readonly string[]; choix: readonly ChoixEquipeApi[]; equipeInitiative: EquipeLueApi | null; demarrageInitiative: string | null; reste?: number | undefined; dureeInitiative?: number | null | undefined }>()
 const emit = defineEmits<{
   statut: [vers: string]
   modifier: []
   supprimer: []
   livrables: []
   alertes: []
+  dates: [champs: Record<string, unknown>]
   ajouter: [sens: 'depend_de' | 'requis_par']
 }>()
 const { t, te } = useI18n()
@@ -86,9 +89,18 @@ const numero = (id: string): string => id.slice(id.lastIndexOf('-') + 1)
         {{ t('lots.glyphe.alerte') }} {{ nbAlertes }}
       </button>
     </h4>
-    <p class="taille">
-      {{ lot.dureeTrimestres === null ? t('lots.taille_heritee') : t('lots.duree_valeur', { n: lot.dureeTrimestres }) }}
-    </p>
+    <DatesLot
+      :lot="lot"
+      :modifiable="modifiable"
+      :occupe="occupe"
+      :trimestres="trimestres"
+      :choix="choix"
+      :equipe-initiative="equipeInitiative"
+      :demarrage-initiative="demarrageInitiative"
+      :reste="reste"
+      :duree-initiative="dureeInitiative"
+      @modifier="emit('dates', $event)"
+    />
 
     <section :aria-label="t('lots.carte.livrables')">
       <h5>{{ t('lots.carte.livrables') }}</h5>
@@ -197,7 +209,7 @@ header { display: flex; gap: 0.5rem; align-items: center; }
 h4 { margin: 0; font-size: 1.0625rem; display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
 h5 { margin: 0 0 0.25rem; font-size: 0.8125rem; color: var(--texte-secondaire); display: flex; gap: 0.4rem; align-items: center; }
 .alerte { font: inherit; font-size: 0.8125rem; border: 1px solid var(--statut-ecart); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); cursor: pointer; padding: 0 0.4rem; }
-.taille, .aucune, .meta { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
+.aucune, .meta { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
 ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
 .livrables li { padding-left: 0.75rem; position: relative; }
 .livrables li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 0.3rem; height: 0.3rem; border-radius: 50%; background: var(--carte-couleur); }

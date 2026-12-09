@@ -1,0 +1,22 @@
+/* Maquette L6 (UX-E04, retours du porteur) : statique, variables des thèmes de l'application. */
+:root, .theme-clair { --fond:#f7f8fa; --surface:#ffffff; --texte:#1d2433; --texte-secondaire:#5b6475; --bordure:#e3e6ec; --bordure-forte:#c5ccd9; --tableau-entete:#eef1f7;
+  --grille-reliquat:#eef1f7; --grille-flottaison:#b83232; --grille-entete-fond:#d5ddeb; --grille-entete-texte:#1d2433; --grille-entete-discret:#434c5e; --grille-entete-ko:#a02828; --grille-entete-ok:#156a39; --grille-entete-bordure:#7f8ba3;
+  --portefeuille-0:#8a93a3; --portefeuille-1:#2f5bea; --portefeuille-2:#5d6678; --portefeuille-3:#b9770e; --portefeuille-4:#1f8a63; --portefeuille-5:#7a5acf; --portefeuille-6:#0e8f8f;
+  --graphe-run:#6b4fa3; --graphe-hachure:rgb(255 255 255 / 55%); --graphe-axe:#c5ccd9; --graphe-repere:#b83232; --graphe-capacite:#1d2433; --statut-ecart:#c93c3c; --texte-sur-statut:#ffffff; --couleur-accent:#2f5bea; }
+.theme-sombre { --fond:#12151c; --surface:#1b2029; --texte:#e8ebf2; --texte-secondaire:#a3adbf; --bordure:#2c3443; --bordure-forte:#3d4759; --tableau-entete:#232a37;
+  --grille-reliquat:#252c3a; --grille-flottaison:#f08a8a; --grille-entete-fond:#33405a; --grille-entete-texte:#e8ebf2; --grille-entete-discret:#c3cbda; --grille-entete-ko:#ffa3a3; --grille-entete-ok:#7fdcaa; --grille-entete-bordure:#6a7894;
+  --portefeuille-0:#8f99ab; --portefeuille-1:#7da2ff; --portefeuille-2:#b8c2d6; --portefeuille-3:#dba646; --portefeuille-4:#4fc59a; --portefeuille-5:#b39df0; --portefeuille-6:#3fc4c4; --graphe-run:#a68be0; --graphe-hachure:rgb(18 21 28 / 55%); --couleur-accent:#7da2ff; }
+.theme-ardoise { --fond:#e9edf2; --surface:#f6f8fa; --texte:#1b2430; --texte-secondaire:#4a5668; --bordure:#cdd5e0; --bordure-forte:#aab6c8; --tableau-entete:#dde4ee;
+  --grille-reliquat:#e6eaf1; --grille-flottaison:#a82c2c; --grille-entete-fond:#c8d2e1; --grille-entete-texte:#1b2430; --grille-entete-discret:#37414f; --grille-entete-ko:#962424; --grille-entete-ok:#155f35; --grille-entete-bordure:#7a879c;
+  --portefeuille-1:#2d4f8a; --portefeuille-2:#46505f; --portefeuille-3:#946008; --portefeuille-4:#1a7453; --couleur-accent:#2d4f8a; }
+.theme-chaud { --fond:#faf5ee; --surface:#fffdf9; --texte:#2b2118; --texte-secondaire:#6a5846; --bordure:#e8dccb; --bordure-forte:#d3c2aa; --tableau-entete:#f4e8d8;
+  --grille-reliquat:#f3ebdc; --grille-flottaison:#a8312b; --grille-entete-fond:#e6d3b6; --grille-entete-texte:#2b2118; --grille-entete-discret:#4e3f31; --grille-entete-ko:#962a1f; --grille-entete-ok:#2f5f2c; --grille-entete-bordure:#a48c6a;
+  --portefeuille-1:#2f5fa8; --portefeuille-2:#5c5148; --portefeuille-3:#9a6a08; --portefeuille-4:#3d7a3a; --couleur-accent:#b04a1f; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f7f8fa; color: #1d2433; }
+main { padding: 20px 24px; display: grid; gap: 18px; max-width: 1280px; }
+h1 { font-size: 20px; margin: 0; } h2 { font-size: 15px; margin: 0 0 8px; } .note { color: #5b6475; margin: 0; max-width: 70rem; }
+.panneau { background: var(--fond); color: var(--texte); border: 1px solid var(--bordure-forte); border-radius: 10px; padding: 14px; }
+.t-1{--t:var(--portefeuille-1)} .t-2{--t:var(--portefeuille-2)} .t-3{--t:var(--portefeuille-3)} .t-4{--t:var(--portefeuille-4)} .t-0{--t:var(--portefeuille-0)}
+.pastille { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--t); flex:none; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

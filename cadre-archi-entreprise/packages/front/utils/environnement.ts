@@ -1,4 +1,4 @@
-import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
+import type { LigneLienVue } from '~/utils/fiches/types'
 import { couleurStatut, type CouleurStatut } from '~/utils/statuts'
 
 /** État d'une pastille de l'arbre : conforme (✓), à surveiller (⚠), risque, ou sans objet (branche vide). */
@@ -29,7 +29,7 @@ export const PARTICULARITES: Readonly<Record<string, ParticulariteBranche>> = {
 /** Branche virtuelle de l'initiative : ses dépendances viennent de leur propre lecture, et se gèrent dans l'onglet Lots. */
 export const CLE_DEPENDANCES = 'dependances'
 
-const NIVEAU_DE_COULEUR: Readonly<Record<CouleurStatut, NiveauEtat>> = { conforme: 'ok', attente: 'warn', derogation: 'warn', ecart: 'risk', brouillon: 'neutre' }
+const NIVEAU_DE_COULEUR: Readonly<Record<CouleurStatut, NiveauEtat>> = { conforme: 'ok', attente: 'warn', derogation: 'warn', ecart: 'risk', brouillon: 'neutre', accent: 'neutre' }
 const GRAVITE: Readonly<Record<NiveauEtat, number>> = { neutre: 0, ok: 1, warn: 2, risk: 3 }
 
 /** Niveau d'une ligne de lien : celui du statut de l'objet lié (vert, orange, rouge) ; sans statut connu, sans objet. */
@@ -40,7 +40,6 @@ export const niveauLigne = (l: Pick<LigneLienVue, 'type' | 'statut'>): NiveauEta
 export const niveauBranche = (niveaux: readonly NiveauEtat[]): NiveauEtat =>
   niveaux.reduce<NiveauEtat>((pire, n) => (GRAVITE[n] > GRAVITE[pire] ? n : pire), 'neutre')
 
-export const sectionDe = (sections: readonly SectionVue[], cle: string): SectionVue | undefined => sections.find((s) => s.cle === cle)
 
 /** Valeur d'un attribut de lien d'une ligne (code), pour l'afficher à côté de l'élément. */
 export const attributDe = (l: LigneLienVue, cle: string | undefined): string | null => {
@@ -57,3 +56,6 @@ export const brouillonRapide = (type: 'gap' | 'application', titre: string, aCom
 
 /** Un arbre vaut le coup à partir de ce nombre de listes de liens (en deçà, le tableau suffit). */
 export const SEUIL_ARBRE = 4
+
+/** Les liens d'une fiche s'affichent en arbre : toujours pour une capacité (applications, enjeux, gaps), sinon à partir du seuil. */
+export const afficheEnArbre = (type: string, nbSections: number): boolean => type === 'capacite' || nbSections >= SEUIL_ARBRE

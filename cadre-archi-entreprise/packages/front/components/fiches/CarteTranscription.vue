@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { lireErreurApi } from '~/utils/actions'
 import { base64 } from '~/utils/base64'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import Carte from '~/components/socle/Carte.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Transcription de la séance : import (Teams par défaut, Plaud MCP en option, dépôt d'un fichier), résumé, texte repéré
@@ -20,7 +21,7 @@ const props = defineProps<{ revue: string; statut: string }>()
 const emit = defineEmits<{ change: [] }>()
 const MAX_AFFICHES = 100
 const EXTENSIONS = ['vtt', 'txt', 'md'] as const
-const { t, te } = useI18n()
+const { t } = useI18n()
 const { aRole } = useSession()
 const api = useApi()
 const format = useFormat()
@@ -30,8 +31,7 @@ const fournisseurs = ref<Fournisseur[]>(['manuel'])
 const fournisseur = ref<Fournisseur>('manuel')
 const reunion = ref('')
 const invitation = ref<{ sujet: string; texte: string } | null>(null)
-const occupe = ref(false)
-const erreur = ref('')
+const { erreur, envoi: occupe, executer } = useEnvoi()
 const info = ref('')
 const texteVisible = ref(false)
 /** Import de passages en commentaires (L2-E05-F03) : segments cochés, objet concerné, note. */
@@ -45,10 +45,8 @@ const basculer = (n: number): void => {
 const peutCommenter = computed(() => aRole('architecte') && cochesSegments.value.length > 0 && cochesSegments.value.length <= MAX_SEGMENTS_COMMENTAIRE && objetCommentaire.value !== '')
 const commenter = async (): Promise<void> => {
   if (occupe.value || !peutCommenter.value) return
-  occupe.value = true
-  erreur.value = ''
   info.value = ''
-  try {
+  await executer(async () => {
     const r = await api.ecrire<{ ignores: unknown[] }>('commandes/importerCommentaires', 'POST', {
       revue: props.revue,
       commentaires: [{ objet: objetCommentaire.value, segments: cochesSegments.value, ...(noteCommentaire.value.trim() === '' ? {} : { note: noteCommentaire.value.trim() }) }],
@@ -57,21 +55,12 @@ const commenter = async (): Promise<void> => {
     cochesSegments.value = []
     noteCommentaire.value = ''
     emit('change')
-  } catch (e) {
-    erreur.value = message(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 
 const peutImporter = computed(() => aRole('architecte') && props.statut !== 'planifiee')
 const segmentsAffiches = computed(() => vue.value?.transcription.segments.slice(0, MAX_AFFICHES) ?? [])
 
-const message = (e: unknown): string => {
-  const err = lireErreurApi(e)
-  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-  return te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-}
 
 const charger = async (): Promise<void> => {
   erreur.value = ''
@@ -91,19 +80,13 @@ onMounted(() => { void charger() })
 
 const importer = async (corps: Record<string, unknown>): Promise<void> => {
   if (occupe.value) return
-  occupe.value = true
-  erreur.value = ''
   info.value = ''
-  try {
+  await executer(async () => {
     const r = await api.ecrire<{ transcription: { nombreSegments: number } }>('commandes/importerTranscription', 'POST', { revue: props.revue, fournisseur: fournisseur.value, ...corps })
     info.value = t('transcription.importee', { n: r.transcription.nombreSegments })
     await charger()
     emit('change')
-  } catch (e) {
-    erreur.value = message(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const deposer = async (fichiers: File[]): Promise<void> => {
   const f = fichiers[0]
@@ -275,13 +258,9 @@ const copier = async (): Promise<void> => {
       </template>
     </form>
 
-    <p
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <p
       v-if="info"
       role="status"
@@ -320,12 +299,12 @@ input, select { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--
 .segments { width: 100%; border-collapse: collapse; margin-top: 0.6rem; }
 .segments th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); padding: 0.35rem 0.5rem; }
 .segments td { padding: 0.4rem 0.5rem; border-top: 1px solid var(--bordure); vertical-align: top; overflow-wrap: anywhere; }
-.erreur { margin: 0.75rem 0 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0.75rem 0 0; }
 .info { margin: 0.75rem 0 0; }
 .invitation { margin-top: 1.25rem; }
 h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .invitation h3 { margin: 0 0 0.4rem; font-size: 0.95rem; }
-pre { white-space: pre-wrap; margin: 0 0 0.6rem; padding: 0.6rem 0.75rem; background: var(--surface-secondaire, var(--surface)); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; }
+pre { white-space: pre-wrap; margin: 0 0 0.6rem; padding: 0.6rem 0.75rem; background: var(--surface-secondaire); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; }
 button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.discret { background: var(--surface); color: var(--couleur-accent); padding: 0.2rem 0.7rem; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }

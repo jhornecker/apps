@@ -35,3 +35,20 @@ export type DureeTrimestres = z.infer<typeof DureeTrimestres>
 
 export const DateSouhaitee = z.string().regex(/^\d{4}-T[1-4]$/)
 export type DateSouhaitee = z.infer<typeof DateSouhaitee>
+
+/** Instant ISO complet (`2026-11-30T10:15:00.000Z`) : les conversations et l'historique ont des horodatages, les objets des dates. */
+export const Instant = z.iso.datetime()
+export type Instant = z.infer<typeof Instant>
+
+/** Trimestre `AAAA-Tn` : l'unité de planification (le paramétrage ne connaît que le trimestre). */
+export const Trimestre = z.string().regex(/^\d{4}-T[1-4]$/)
+export type Trimestre = z.infer<typeof Trimestre>
+
+export const indexDe = (t: Trimestre): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
+export const trimestreDe = (i: number): Trimestre => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
+
+const JOUR_MS = 86_400_000
+const enMs = (jour: string): number => Date.UTC(Number(jour.slice(0, 4)), Number(jour.slice(5, 7)) - 1, Number(jour.slice(8, 10)))
+
+/** Ajoute `n` jours (négatif : retire) à un jour ISO, en calendrier UTC. */
+export const ajouterJours = (jour: DateIso, n: number): DateIso => new Date(enMs(jour) + n * JOUR_MS).toISOString().slice(0, 10)

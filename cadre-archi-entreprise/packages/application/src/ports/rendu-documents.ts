@@ -121,91 +121,31 @@ export type DonneesNoteArbitrage = {
   readonly options: readonly { readonly code: string; readonly initiative: string | null }[]
 }
 
-/** Un insight calculé par le code : code neutre, ton, paramètres (le service compose la phrase). */
-export type InsightRendu = { readonly code: string; readonly ton: string; readonly params: Readonly<Record<string, string | number | readonly string[]>> }
-export type InsightsRendu = { readonly bandeau: readonly InsightRendu[]; readonly lecture: readonly InsightRendu[] }
-
 /**
- * Faits de l'export pptx de la roadmap (L4-E09-F04), **tous calculés par le code** (ce sont ceux de l'écran) : aucune narration, aucune IA. Codes
- * neutres : le service traduit. Aucun objet du domaine. Une diapositive paysage par vue demandée ; l'état de la roadmap figure sur chacune.
+ * Faits de l'export pptx de la Roadmap (UX-E12-F03, R4) : vision simple seulement, les lignes de l'écran, **tous calculés par le code** : aucune
+ * narration, aucune IA. Codes neutres, le service traduit. Aucun objet du domaine.
  */
 export type DonneesRoadmap = {
   readonly photographie: { readonly date: string }
-  readonly etat: 'officielle' | 'simulee' | 'non_arbitree'
-  readonly composition: readonly { readonly code: string; readonly libelle: string; readonly source: 'scenario' | 'souhaite'; readonly scenario: string | null; readonly statut: string | null }[]
-  readonly fenetre: { readonly annee: number; readonly trimestres: readonly string[] }
-  readonly filtres: { readonly origine: string | null; readonly maturite: string | null }
-  /** Codes d'origine dans l'ordre du paramétrage (la légende) ; le rang de chaque barre porte sa teinte. */
-  readonly origines: readonly string[]
-  readonly vues: readonly ('simplifiee' | 'dependances' | 'capacitaire')[]
+  /** « Roadmap · exercice 2027 » ; nul sans Budget : « Roadmap ». */
+  readonly exercice: number | null
+  readonly fenetre: { readonly trimestres: readonly string[] }
   readonly bandes: readonly {
-    readonly code: string
-    readonly libelle: string
-    readonly source: 'scenario' | 'souhaite'
-    readonly scenario: string | null
-    readonly statut: string | null
-    readonly lignes: number
-    readonly lignesMetro: number
-    readonly barres: readonly {
+    readonly genre: 'portefeuille' | 'priorite'
+    readonly code: string | null
+    /** Libellé du portefeuille (paramétrage) ; nul : le service compose (« Priorité 1 », « Sans portefeuille »). */
+    readonly libelle: string | null
+    readonly lignes: readonly {
       readonly initiative: string
       readonly titre: string
-      readonly origine: string | null
-      readonly rangOrigine: number
-      readonly maturite: string
+      readonly teinte: number
       readonly debut: string
       readonly duree: number
-      readonly ligne: number
-      readonly ligneMetro: number
-      readonly pointille: boolean
-      readonly nonTenu: 'rouge' | 'orange' | null
-      readonly adherences: number
-      readonly enRelation: boolean
-      readonly losanges: readonly { readonly porte: 'a' | 'b'; readonly etat: 'franchie' | 'prevue'; readonly mois: number | null }[]
+      readonly situation: 'retenue' | 'projetee' | 'non_retenue' | null
+      readonly dependancesNonTenues: number
     }[]
   }[]
-  readonly correspondances: readonly {
-    readonly fournit: string
-    readonly fournitTitre: string
-    readonly fournitPortefeuille: string
-    readonly attend: string
-    readonly attendTitre: string
-    readonly attendPortefeuille: string
-    readonly nature: string
-    readonly criticite: string
-    readonly etat: string
-    readonly ecartMois: number | null
-    readonly margeMois: number | null
-    readonly dateTenable: string | null
-    readonly finFournit: string | null
-    readonly debutAttend: string | null
-  }[]
-  readonly flux: readonly { readonly fournit: string; readonly attend: string; readonly n: number; readonly nonTenues: number; readonly tenues: number }[]
-  readonly insights: { readonly simplifiee: InsightsRendu; readonly dependances: InsightsRendu }
-  /** Vue capacitaire (extension Capacité) : présente **seulement** si la vue `capacitaire` est demandée, ce qui exige l'extension active (aucune trace sinon). */
-  readonly capacite?: DonneesCapaciteRoadmap | undefined
-}
-
-/** Faits de la diapositive capacitaire de la roadmap : ceux de `lireCapacitaireRoadmap`, déjà calculés (le service ne calcule rien). */
-export type DonneesCapaciteRoadmap = {
-  readonly parametres: { readonly devNominal: number; readonly devMax: number; readonly engagementMinMois: number }
-  readonly resume: { readonly squads: number; readonly squadsAn: number; readonly coutTotal: number }
-  readonly bandes: readonly {
-    readonly code: string
-    readonly libelle: string
-    readonly source: 'scenario' | 'souhaite'
-    readonly scenario: string | null
-    readonly statut: string | null
-    readonly enveloppe: number | null
-    readonly verdict: 'nominal' | 'etendu' | 'ne_rentre_pas'
-    readonly trimestres: readonly { readonly trimestre: string; readonly besoin: number; readonly nominal: number; readonly etendue: number; readonly excedent: number }[]
-    readonly squads: readonly { readonly code: string; readonly debut: string; readonly fin: string; readonly finEffective: string; readonly etat: 'engagee' | 'proposee' }[]
-    readonly nouvelles: readonly { readonly debut: string; readonly nombre: number }[]
-    readonly insights: readonly InsightRendu[]
-  }[]
-  readonly transverse: {
-    readonly equipes: readonly { readonly code: string; readonly libelle: string; readonly trimestres: readonly { readonly trimestre: string; readonly occupation: number | null; readonly niveau: 'vert' | 'orange' | 'rouge' }[] }[]
-    readonly insights: readonly { readonly equipe: string; readonly trimestre: string; readonly pourcentage: number; readonly niveau: 'orange' | 'rouge'; readonly demarrent: number }[]
-  }
+  readonly aDater: readonly { readonly initiative: string; readonly titre: string; readonly portefeuille: string | null; readonly dateSouhaitee: string | null }[]
 }
 
 /** Génération de livrables à partir de gabarits, sans IA. Le contenu rendu est un fichier pptx (ou docx pour un dossier). */
@@ -217,7 +157,7 @@ export interface RenduDocuments {
   dossierPorte(donnees: DonneesDossierPorte): Promise<Result<Uint8Array, ErreurRendu>>
   /** Note d'arbitrage d'une adhérence (une paire d'initiatives) : pptx, faits seulement. */
   noteArbitrage(donnees: DonneesNoteArbitrage): Promise<Result<Uint8Array, ErreurRendu>>
-  /** Roadmap (vues simplifiée et dépendances) : pptx, une diapositive paysage par vue, faits seulement. */
+  /** Roadmap, vision simple : pptx, une diapositive paysage, faits seulement. */
   roadmap(donnees: DonneesRoadmap): Promise<Result<Uint8Array, ErreurRendu>>
   slideDecision(donnees: { readonly adr: DonneesAdr }): Promise<Result<Uint8Array, ErreurRendu>>
   packRevue(donnees: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>>

@@ -10,6 +10,8 @@ import MenuStatut from '~/components/socle/MenuStatut.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 import { messages } from '~/i18n/messages'
 import { creationVisible } from '~/utils/actions'
+import { useContextePage } from '~/composables/useContextePage'
+import { declarationListe } from '~/utils/contexte-page'
 import { formaterChamp } from '~/utils/fiches/format'
 import type { ChampVue, ResumeApi } from '~/utils/fiches/types'
 import { lienFiche } from '~/utils/ids'
@@ -73,10 +75,17 @@ watch(() => props.rubrique, () => {
 })
 watch([statut, filtres, () => props.rubrique], () => charger(), { deep: true })
 
+// L'assistant connaît la liste affichée : son type, ses filtres et le nombre de lignes (UX-E13-F01). Le serveur revalide, rien d'autre n'est envoyé.
+const contexte = useContextePage(() => (config.value === undefined || etat.value !== 'pret'
+  ? null
+  : declarationListe({ type: config.value.type, rubrique: t(`navigation.${props.rubrique}`, props.rubrique), statut: statut.value, filtres: filtres.value, nombre: lignes.value.length })))
+// Un objet vient d'être enregistré par l'assistant : la liste se relit sur place (tri, filtre et focus gardés).
+watch(() => contexte.enregistre.value.n, () => { void charger(true) })
+
 const formater = (c: ChampVue): string => formaterChamp(c, { t, te, date, echeance, nombre, portefeuille: libellePortefeuille })
 /** Options d'un filtre : figées, ou tirées du paramétrage (portefeuilles ou origines). */
 const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: string }[] => {
-  if (f.kind === 'code') return f.options.filter((o) => extensions.value.includes('architecture') || !(f.reservees ?? []).includes(o)).map((o) => ({ valeur: o, libelle: te(`choix.${f.espace}.${o}`) ? t(`choix.${f.espace}.${o}`) : o }))
+  if (f.kind === 'code') return f.options.filter((o) => (extensions.value.includes('architecture') || !(f.reservees ?? []).includes(o)) && (extensions.value.includes('budget') || !(f.reserveesBudget ?? []).includes(o))).map((o) => ({ valeur: o, libelle: te(`choix.${f.espace}.${o}`) ? t(`choix.${f.espace}.${o}`) : o }))
   if (f.kind !== 'parametre') return []
   return f.source === 'portefeuilles'
     ? parametrage.value.portefeuilles.map((p) => ({ valeur: p.code, libelle: p.libelle }))

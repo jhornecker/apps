@@ -1,4 +1,4 @@
-import { USAGES_ASSISTANT, type Assistant, type AssistantConversationnel, type Configuration, type UsageAssistant } from '@cadre/application'
+import { NIVEAU_USAGE, NIVEAUX_MODELE, USAGES_ASSISTANT, type Assistant, type AssistantConversationnel, type Configuration, type NiveauModele, type UsageAssistant } from '@cadre/application'
 import { AssistantAnthropic } from './anthropic.ts'
 import { AssistantAucun } from './aucun.ts'
 import { AssistantJournalise, type Journaliser } from './journalise.ts'
@@ -24,12 +24,21 @@ const urlSure = (v: string): boolean => {
   }
 }
 
+type ModelesParNiveau = Readonly<Record<NiveauModele, string>>
+
+/** Modèle de chaque niveau : la valeur lue si elle est définie (le port rend `undefined` pour une valeur vide ; `ConfigurationEnv` aussi pour une valeur blanche), sinon le modèle commun. */
+export const modelesParNiveau = (defaut: string, lus: Partial<Record<NiveauModele, string | undefined>>): ModelesParNiveau => ({
+  simple: lus.simple ?? defaut,
+  orchestration: lus.orchestration ?? defaut,
+  analyse: lus.analyse ?? defaut,
+})
+
 type Reglages = {
   readonly fournisseur: 'openai' | 'anthropic'
   readonly cle: string | undefined
   readonly url: string
   readonly urlConfiguree: boolean
-  readonly modele: string
+  readonly modeles: ModelesParNiveau
   readonly delaiMs: number
   readonly maxJetons: number | undefined
   readonly sansReflexion: boolean
@@ -39,8 +48,9 @@ type Reglages = {
 const lireReglages = async (configuration: Configuration): Promise<Reglages | { inactif: string }> => {
   const fournisseur = (await configuration.lire('CADRE_ASSISTANT_FOURNISSEUR'))?.toLowerCase() ?? 'aucun'
   if (fournisseur !== 'openai' && fournisseur !== 'anthropic') return { inactif: fournisseur === 'aucun' ? 'fournisseur_aucun' : 'fournisseur_inconnu' }
-  const [cle, urlConfiguree, modele, delai, jetons, reflexion] = await Promise.all(
-    ['CADRE_ASSISTANT_CLE', 'CADRE_ASSISTANT_URL', 'CADRE_ASSISTANT_MODELE', 'CADRE_ASSISTANT_DELAI_MS', 'CADRE_ASSISTANT_MAX_JETONS', 'CADRE_ASSISTANT_REFLEXION'].map((k) => configuration.lire(k)),
+  const [cle, urlConfiguree, modele, delai, jetons, reflexion, simple, orchestration, analyse] = await Promise.all(
+    ['CADRE_ASSISTANT_CLE', 'CADRE_ASSISTANT_URL', 'CADRE_ASSISTANT_MODELE', 'CADRE_ASSISTANT_DELAI_MS', 'CADRE_ASSISTANT_MAX_JETONS', 'CADRE_ASSISTANT_REFLEXION',
+      'CADRE_ASSISTANT_MODELE_SIMPLE', 'CADRE_ASSISTANT_MODELE_ORCHESTRATION', 'CADRE_ASSISTANT_MODELE_ANALYSE'].map((k) => configuration.lire(k)),
   )
   const url = urlConfiguree ?? (fournisseur === 'openai' ? URL_OPENAI : URL_ANTHROPIC)
   if (modele === undefined) return { inactif: 'modele_absent' }
@@ -48,7 +58,7 @@ const lireReglages = async (configuration: Configuration): Promise<Reglages | { 
   // Anthropic exige une clé ; OpenAI aussi, sauf serveur local (Ollama, vLLM : URL configurée).
   if (cle === undefined && (fournisseur === 'anthropic' || urlConfiguree === undefined)) return { inactif: 'cle_absente' }
   return {
-    fournisseur, cle, url, urlConfiguree: urlConfiguree !== undefined, modele,
+    fournisseur, cle, url, urlConfiguree: urlConfiguree !== undefined, modeles: modelesParNiveau(modele, { simple, orchestration, analyse }),
     delaiMs: delai !== undefined && Number.isInteger(Number(delai)) && Number(delai) > 0 ? Number(delai) : DELAI_DEFAUT_MS,
     maxJetons: jetons !== undefined && Number.isInteger(Number(jetons)) && Number(jetons) >= 256 && Number(jetons) <= 64_000 ? Number(jetons) : undefined,
     sansReflexion: reflexion?.toLowerCase() === 'desactivee',
@@ -66,13 +76,13 @@ export const creerAssistant = async (configuration: Configuration, options: { fe
     dire?.(JSON.stringify({ evenement: 'assistant_inactif', raison: r.inactif }))
     return new AssistantAucun()
   }
-  const { fournisseur, cle, url, modele, delaiMs, maxJetons, sansReflexion } = r
+  const { fournisseur, cle, url, modeles, delaiMs, maxJetons, sansReflexion } = r
   const prompts = Object.fromEntries(USAGES_ASSISTANT.map((u) => [u, chargerPrompt(options.langue ?? 'fr', u)])) as Record<UsageAssistant, ReturnType<typeof chargerPrompt>>
   const fetcher = options.fetch ?? fetch
-  dire?.(JSON.stringify({ evenement: 'assistant_actif', fournisseur, modele }))
+  dire?.(JSON.stringify({ evenement: 'assistant_actif', fournisseur, modeles: Object.fromEntries(NIVEAUX_MODELE.map((n) => [n, modeles[n]])) }))
   const assistant: Assistant = fournisseur === 'anthropic'
-    ? new AssistantAnthropic({ url, modele, cle: cle as string, delaiMs, maxJetons, sansReflexion, fetch: fetcher, prompts })
-    : new AssistantCompatibleOpenAi({ url, modele, cle, delaiMs, fetch: fetcher, prompts })
+    ? new AssistantAnthropic({ url, modeles, cle: cle as string, delaiMs, maxJetons, sansReflexion, fetch: fetcher, prompts })
+    : new AssistantCompatibleOpenAi({ url, modeles, cle, delaiMs, fetch: fetcher, prompts })
   return dire === undefined ? assistant : new AssistantJournalise(assistant, dire)
 }
 
@@ -83,11 +93,11 @@ export const creerAssistant = async (configuration: Configuration, options: { fe
 export const creerConversationnel = async (configuration: Configuration, options: { fetch?: Fetch; langue?: string; journaliser?: Journaliser } = {}): Promise<AssistantConversationnel> => {
   const r = await lireReglages(configuration)
   if ('inactif' in r) return new ConversationAucune()
-  const { fournisseur, cle, url, modele, delaiMs, maxJetons, sansReflexion } = r
+  const { fournisseur, cle, url, modeles, delaiMs, maxJetons, sansReflexion } = r
   const prompt = chargerPrompt(options.langue ?? 'fr', 'conversation')
   const fetcher = options.fetch ?? fetch
   const conversation: AssistantConversationnel = fournisseur === 'anthropic'
-    ? new ConversationAnthropic({ url, modele, cle: cle as string, delaiMs, maxJetons, sansReflexion, fetch: fetcher, prompt })
-    : new ConversationCompatibleOpenAi({ url, modele, cle, delaiMs, fetch: fetcher, prompt })
+    ? new ConversationAnthropic({ url, modele: modeles[NIVEAU_USAGE.conversation], cle: cle as string, delaiMs, maxJetons, sansReflexion, fetch: fetcher, prompt })
+    : new ConversationCompatibleOpenAi({ url, modele: modeles[NIVEAU_USAGE.conversation], cle, delaiMs, fetch: fetcher, prompt })
   return options.journaliser === undefined ? conversation : new ConversationJournalisee(conversation, options.journaliser)
 }

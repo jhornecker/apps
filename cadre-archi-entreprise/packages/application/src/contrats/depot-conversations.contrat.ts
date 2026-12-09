@@ -42,7 +42,7 @@ export const contratDepotConversations = (nom: string, creer: FabriqueDepotConve
 
     it('écrit, liste et supprime', async () => {
       const c = await depot.creer('a.durand', T0)
-      await depot.ecrire({ ...c, titre: 'Mon titre', messages: [{ role: 'utilisateur', date: T0, texte: 'Bonjour', fichiers: [] }] })
+      await depot.ecrire({ ...c, titre: 'Mon titre', messages: [{ role: 'utilisateur', date: T0, texte: 'Bonjour', fichiers: [], contexte: null, tableau: null }] })
       expect((await depot.lire('a.durand', c.id))?.messages).toHaveLength(1)
       expect((await depot.lister('a.durand')).map((x) => x.titre)).toEqual(['Mon titre'])
       expect(await depot.supprimer('a.durand', c.id)).toBe(true)

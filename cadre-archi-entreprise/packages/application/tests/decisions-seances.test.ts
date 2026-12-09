@@ -114,6 +114,16 @@ describe('DeciderAdr', () => {
     expect(r.ok && r.valeur).toMatchObject({ statut: 'acceptee', dateDecision: '2026-11-29', modifiePar: 'd.dsi' })
     expect(r.ok && r.valeur.liens.find((l) => l.type === 'inscrit_a')).toMatchObject({ issue: 'accepte' })
   })
+  it('une décision d\'arbitrage acceptée n\'écrit rien hors d\'elle-même (plus d\'effet d\'élection, UX-E12-L3)', async () => {
+    const m = monde(['decideur'], 'd.dsi')
+    await seance(m, { typeDecision: 'arbitrage' })
+    const avant = { ini: await m.depot.lire(INI), regle: await m.depot.lire('REG-SAAS-02' as never), revue: await m.depot.lire(REV) }
+    const r = await deciderAdr(m.deps)({ id: ADR, revue: REV, motif: 'Décision en séance', issue: 'accepte' })
+    expect(r.ok && r.valeur).toMatchObject({ typeDecision: 'arbitrage', statut: 'acceptee' })
+    expect(await m.depot.lire(INI)).toEqual(avant.ini)
+    expect(await m.depot.lire('REG-SAAS-02' as never)).toEqual(avant.regle)
+    expect(await m.depot.lire(REV)).toEqual(avant.revue)
+  })
   it('refuse : statut refusé', async () => {
     const m = monde(['decideur'])
     await seance(m)

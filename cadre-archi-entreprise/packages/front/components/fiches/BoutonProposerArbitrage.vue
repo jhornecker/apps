@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { lienFiche } from '~/utils/ids'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * « Proposer un arbitrage » : crée en un clic un brouillon de décision d'arbitrage depuis une alerte (correspondance non tenue,
@@ -63,11 +64,10 @@ const proposer = async (): Promise<void> => {
       role="status"
       class="info"
     >{{ t('arbitrage.corps_vide') }}</span>
-    <span
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >{{ erreur }}</span>
+    <MessageErreur
+      :message="erreur"
+      balise="span"
+    />
   </span>
 </template>
 

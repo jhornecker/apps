@@ -19,8 +19,8 @@ Cette archive se lit **sans Cadre** : ce sont des fichiers texte (markdown avec 
 
 ## Contenu
 
-- \`initiatives/\`, \`decisions/\`, \`regles/\`, \`gaps/\`, \`enjeux/\`, \`capacites/\`, \`applications/\`, \`nc/\`, \`instances/\`, \`scenarios/\` : un fichier \`.md\` par objet (en-tête YAML, puis corps markdown). Les liens sont dans l'en-tête de l'objet source.
-- \`compositions/\` et \`cliches/\` : roadmaps composées et clichés figés (écrits une fois, jamais modifiés).
+- \`initiatives/\`, \`decisions/\`, \`regles/\`, \`gaps/\`, \`enjeux/\`, \`capacites/\`, \`applications/\`, \`nc/\`, \`instances/\`, \`exercices/\`, \`technologies/\`, \`evaluations/\` : un fichier \`.md\` par objet (en-tête YAML, puis corps markdown). Les liens sont dans l'en-tête de l'objet source.
+- \`cliches/\` : les snapshots d'exercice budgétaire (écrits une fois, jamais modifiés).
 - \`_historique/<ID>/\` : les versions antérieures de chaque objet, une par écriture.
 - \`_corbeille/\` : les objets supprimés (suppression logique).
 - \`documents/<ID>/\` : les pièces jointes des objets.
@@ -31,7 +31,7 @@ Ce que l'archive ne contient **pas** : l'index de recherche (dérivé, reconstru
 
 ## Inventaire
 
-- Objets : ${String(m.totalObjets)} (initiatives : ${String(m.objets.initiative)}, décisions : ${String(m.objets.decision)}, compositions : ${String(m.objets.composition)}, clichés : ${String(m.objets.cliche)}, voir le manifeste pour le détail).
+- Objets : ${String(m.totalObjets)} (initiatives : ${String(m.objets.initiative)}, décisions : ${String(m.objets.decision)}, snapshots (clichés) : ${String(m.objets.cliche)}, voir le manifeste pour le détail).
 - Versions d'historique : ${String(m.versionsHistorique)}. Pièces jointes : ${String(m.pieces)}.
 - Fichiers écartés pour un nom hors de l'alphabet admis : ${String(m.ignores)}.
 

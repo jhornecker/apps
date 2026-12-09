@@ -2,7 +2,7 @@
 
 ## Une seule source de vérité par type
 
-Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`, `scenario`) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
+Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`, `exercice`, `technologie`, `evaluation` ; le type `scenario` est retiré par UX-E12-L3) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
 
 - le type TypeScript (`z.infer`) ;
 - la validation à la lecture des fichiers YAML (adaptateur `fichiers`) ;
@@ -27,7 +27,8 @@ export const CapId = id('CAP', /^CAP-\d{2,}$/)
 export const AppId = id('APP', /^APP-\d{3,}$/)
 export const RevId = id('REV', /^REV-\d{4}-\d{2}$/)
 export const NcId  = id('NC', /^NC-\d{3,}$/)
-export const ScnId = id('SCN', /^SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})$/)   // SCN-001 ou SCN-DIG-B (ADR projet scénarios)
+export const ClicheId = z.string().regex(/^CLI-\d{4}-\d{2,}$/).brand<'CLI'>()   // UX-E04-F04 : défini dans id.ts, réexporté par cliches.ts
+export const CampagneId = z.string().regex(/^EXE-\d{4}-(?:A|T[1-4]|S[12])$/).brand<'CPG'>()   // UX-E04-F11 : dérivé (exercice + période), jamais stocké ; pas un ObjetId
 export type IniId = z.infer<typeof IniId>
 ```
 
@@ -39,6 +40,10 @@ Le compilateur refuse de passer un `DecisionId` là où un `IniId` est attendu. 
 - Exemple : `capacite.niveau` vaut `zone | quartier | ilot | capacite_metier` (ADR projet `ADR-PROJET-niveaux-capacites-pos.md`), libellés « Zone fonctionnelle », « Quartier », « Îlot », « Capacité métier » dans `locales/fr`. `capacite.parent` est nullable : hors zone, l'absence de parent désigne une orpheline (état dérivé, `docs/adr/ADR-PROJET-capacites-orphelines.md`).
 - Jamais de libellé dans le domaine : les libellés sont dans les fichiers de langue (`statut.decision.soumise`).
 - Pas d'`enum` TypeScript.
+
+## Types de décision
+
+`decision.type` : `arbitrage`, `derogation`, `porte`, `avis_architecture`, `adr`, `arbitrage_budgetaire` (`planification` est retiré par UX-E12-L3 avec le lien `elit` et l'élection d'un scénario ; `priorisation` est retiré par UX-E12-L4 avec le lien `priorise`, le rang des P1 et la page Priorisation). … `arbitrage_budgetaire` est **réservé à l'extension Budget** et n'est créé que par les commandes `acterSnapshot`, `cloturerCampagne` et `cloturerExercice` (UX-E04-F15) (`redigerBrouillonDecision` le refuse, `type_reserve`). La décision porte `arbitrage_budgetaire` (`{ exercice, snapshot, depuis, comparaison, campagne, ecartAtterrissage }`, les deux derniers nuls pour un acte manuel), le différentiel depuis le snapshot de référence ; elle se rattache à une séance par le lien existant `inscrit_a` (facultatif pour une clôture, F15 Q2). Le motif de l'écart d'une clôture est écrit dans le corps markdown, sous le titre `## Motif de l'écart` (aucun champ).
 
 ## Liens typés
 
@@ -58,12 +63,10 @@ export const COUPLES = [
   ['decision', 'modifie', 'application'],
   ['decision', 'accepte', 'nc'],
   ['decision', 'remplace', 'decision'],
-  ['decision', 'elit', 'scenario'],
   ['decision', 'franchit', 'initiative'],   // L4-E10 : décision de porte (ADR projet « cycle de validation »)
   ['decision', 'avis_sur', 'initiative'],   // L4-E10 : avis d'architecture
   ['initiative', 'depend_de', 'initiative'], // L4-E02 : cible initiative, lot (INI-009-L1) ou décision ; ADR projet « dépendances »
   ['initiative', 'depend_de', 'decision'],
-  ['decision', 'priorise', 'initiative'],   // L4-E05 : décision de priorisation (priorité et rang proposés) ; ADR projet « priorisation »
   ['decision', 'deroge', 'initiative'],     // L4-E02 : dérogation qui classe l'alerte d'une dépendance
   ['initiative', 'adherence', 'initiative'], // L4-E03 : qualification d'une adhérence, rangée dans l'initiative de plus petit ID ; ADR projet « adhérences »
   ['nc', 'viole', 'regle'],
@@ -79,7 +82,20 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 ## Dates et nombres
 
 - Dates en **chaînes ISO** (`'2026-12-03'`), jamais en objets `Date` dans le domaine ni dans les fichiers. Le parseur YAML est configuré pour ne pas convertir les dates (`yaml` avec `schema: 'core'` ou équivalent).
-- Montants en nombres entiers dans l'unité indiquée (`devise: EUR`).
+- Instants (horodatage d'une écriture, d'un snapshot, d'une ligne d'historique) : type `Instant` (`z.iso.datetime()`, `'2027-01-09T11:04:00.000Z'`), défini dans `domaine/src/temps.ts` (et réexporté par `conversation.ts`). Une date de séance ou d'exercice reste une date ISO sans heure.
+- Montants en nombres entiers dans l'unité indiquée (`devise: EUR`) ; extension Budget : euros entiers dans les fichiers, arrondi à l'euro en sortie seulement.
+
+## Champs budget de l'initiative (extension Budget)
+
+`champsBudgetInitiative` (`domaine/src/budget.ts`) porte les champs propres à l'extension ; `CLES_BUDGET_INITIATIVE` les liste pour le masquage (`masquerExtensions`) et le test `extensions-aucune-trace`. UX-E04-F07 y ajoute `annotationArbitrage` (`AnnotationArbitrage`, `string` de 1 à 500 caractères après `trim`, nul par défaut) : la liste compte huit clés. UX-E04-F12 y ajoute `campagneRetenue` (`CampagneId`, nul par défaut) : la liste compte neuf clés. UX-E04-F14 y ajoute `resteAFaire` (`ResteAFaire` : `{ exercice, arrete, passe: { trimestre, montant }[], featuresLivreesPct }`, nul par défaut) : la liste compte **dix clés**. Les règles d'étalement et d'ajustement (RG-ETA, RG-AJU ; L6) sont des fonctions pures de `budget-arbitrage-gestes.ts` ; l'aperçu et les commandes rejouent les mêmes.
+
+## Date de démarrage et lots datés (UX-E12-L1 : F01, F02)
+
+- `Initiative.demarrage` (`Trimestre` nullable, nul par défaut) est un **champ de base** de l'initiative, plus un champ de l'extension Budget : `CLES_BUDGET_INITIATIVE` compte neuf clés. `Trimestre`, `indexDe` et `trimestreDe` vivent dans `domaine/src/temps.ts` (réexportés par `consolidation.ts`). `definirDemarrage` ne requiert plus l'extension ; c'est l'unique chemin d'écriture (grille de campagne, lissage et fiche passent par `decalerDemarrage`).
+- `LotInitiative` gagne `demarrage` (`Trimestre` nullable) et `equipe` (`EquipeLot`, 1 à 60 caractères après `trim`, nulle si blanche). Un lot daté ancre les suivants, même si l'initiative n'est pas datée ; un lot livré ne bouge pas au décalage.
+- Règles pures dans `domaine/src/lots-dates.ts` : `placementsDeInitiative`, `placementsDesInitiatives`, `lotsAvantDemarrage`, `decalerDemarrage`, `sansDatesVides`. Alerte `lot_avant_demarrage` (`ALERTES_LOT`), jamais bloquante.
+- Roadmap : les initiatives sont la seule source (scénarios et compositions retirés par UX-E12-L3).
+- **Équipes (registre unique, maquette Équipes)** : `Equipe` (`domaine/src/equipes.ts` : `code`, `libelle`, `portefeuille` nul pour une transverse, `personnes` entier ≥ 0, `active`) est déclarée dans `ParametragePortefeuilles.equipes`, à côté des portefeuilles. `Initiative.equipe` (code, nul par défaut) ; `LotInitiative.equipe` est un code d'équipe déclarée et active (`equipe_inconnue` sinon), nul = celle de l'initiative (`equipeEffective`). Un ancien texte libre se reconnaît par son libellé normalisé (`reconnaitreEquipe`), sinon il est « non reconnu » et se rattache par `rattacherEquipe`. Capacité d'un portefeuille = somme des personnes de ses équipes actives (`capaciteEquipesPortefeuille`). Charge (`chargeDesEquipes`, fonction pure) : les jours estimés d'un lot (`chargeJh`) sont répartis sur sa durée à 50 jours par ETP et par trimestre ; un lot sans estimation compte 1 ETP pendant sa durée ; les lots abandonnés ou livrés ne chargent rien ; avec Budget, la charge de base de l'initiative est son ETP budgétaire (`chargeBudgetEtp`, pas encore branché sur la lecture Budget). Niveaux servis : orange sous 50 % (sous-occupation), rouge au-delà de 100 % (surcharge), calculés sur le pourcentage entier arrondi affiché. Les fonctions transverses du Budget deviendront des équipes sans portefeuille (même code) : à faire côté vrai serveur.
 
 ## Vocabulaire
 
@@ -91,3 +107,135 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 
 - `any`, `as unknown as`, `// @ts-ignore` (sauf justification écrite dans le code et validée en audit).
 - `!` (non-null assertion) dans le domaine et l'application.
+
+## Passage d'exercice et Roadmap de campagne (UX-E04-F09, F10)
+
+`Exercice.reprise` (nullable, omis tant que nul), `NatureCliche` gagne `cloture_exercice`. Les sorties des trois vues Roadmap, du lissage et du passage sont des schémas zod (`sorties-budget.ts`, `satisfies z.ZodType`) ; les indicateurs sans base valent `null`, jamais 0.
+
+## Campagnes de l'exercice et retenue par campagne (UX-E04-F11, F12)
+
+- `Exercice.campagnes` : tableau de `Campagne` (`{ periode, portefeuilles, etat }`, 7 au plus, une par période), vide par défaut. `PeriodeCampagne` vaut `annuelle | t1 … t4 | s1 | s2` ; `NatureCampagne` `annuelle | periode` ; `EtatCampagne` `en_cours | cloturee` (aucune campagne « prévue » n'est stockée : elle se calcule, `periodesAOuvrir`). Le `superRefine` de l'exercice refuse une période en double, des portefeuilles sur l'annuelle, une campagne de période sans portefeuille, un code en double.
+- La campagne n'est pas un objet du référentiel : elle se désigne par `CampagneId` (`EXE-2027-T1`, `EXE-2027-S2`, `EXE-2027-A`), calculé par `idCampagne` et relu par `lireCampagneId`.
+- **Pas de cadence** (retirée en L9, décision du porteur, F16 Q1) : `ParametresPortefeuilleExercice` n'a plus de `cadence`. À l'ouverture d'une campagne de période, les portefeuilles proposés (`portefeuillesProposes`) sont ceux de la dernière campagne de période de même durée, ouverte ou clôturée ; les périodes « à ouvrir » (`periodesAOuvrir`) sont l'annuelle si elle manque et les périodes non ouvertes d'une durée déjà pratiquée.
+- « Projetée » (`estProjetee`, l'ancienne `estRetenue`) : dans la campagne et pas `non_retenue`. « Retenue » : `campagneRetenue` renseignée. Les règles sont des fonctions pures de `budget-campagnes.ts`.
+- RV33 : la restauration des snapshots est retirée (`estRestaurable`, `planRestauration`, `alertesRestauration`, `snapshotAvantRestauration` n'existent plus). La nature `avant_restauration` et l'action `restaurerSnapshot` restent pour lire l'existant.
+
+## Calculs de période et reste à faire (UX-E04-F13, F14)
+
+- `ResteAFaire` (`budget.ts`) : l'exercice et le trimestre d'arrêt de la revue, le **passé figé** (euros entiers, trimestres croissants, aucun après l'arrêt : `superRefine`), le % de features livrées (facultatif). Le reste à faire et la durée restante ne sont pas stockés : le reste = `coutTotalAlloue − Σ passé`, réparti à parts égales jusqu'à la fin (`dureeTrimestres`) ; c'est `phasageRevu` (`budget-montants.ts`) qui le calcule. Règles : `budget-reste-a-faire.ts` (arrêt, passé, durée par défaut, revue, aperçu `ApercuResteAFaire`, `aRevoir`).
+- `budget-periode.ts` : `LignePeriode` (consommation = build + run nouveau par rang, `runTrimestre` à part pour la consolidation), `CadrePeriode` (bilans figés : vides avant F15 ; `runExistant`), `SyntheseDeCampagne.annuelle.run` (`{ existant, nouveau, annee }`, affichage seulement), sorties zod `SyntheseDeCampagne`, `PortefeuilleCampagne`, `AtterrissageExercice`, `AtterrissagePortefeuille`, `EtpArrondi`. Un indicateur sans base (portefeuille sans enveloppe, enveloppe globale non saisie) vaut `null`, jamais 0.
+- `RoadmapBudget.reperes` (huit valeurs, `null` hors exercice) remplace le `repere` scalaire (retiré en L11, avec `indicateurs`, `tableau`, `suivant` et `capexOpex`) ; `SerieCharge.trimestres[].arrondi` et `PoolTransverse.chargeArrondie` (demi-ETP supérieur, `arrondirEtp`) ; `depasse` d'une série et d'un pool compare l'arrondi, le total d'un trimestre est la somme des arrondis.
+- Sorties d'API : `SortieSynthesesCampagnes`, `SortieSyntheseCampagnePeriode`, `SortieApercuResteAFaire` (`sorties-budget.ts`, `satisfies z.ZodType`).
+
+## Notation des applications (UX-E10-L1 : F01, F02, F03)
+
+- `domaine/src/notation.ts` porte les schémas et les règles (fonctions pures, date du jour et seuils en paramètre). `Application` gagne `champsNotationApplication` : `criteres` (`CriteresNotation` : `dette`, `stabilite`, `completude`, `satisfaction`, `contournements`, chacun `{ valeur, provenance, par, le }` ou nul), `nombreUtilisateurs` (même trace), `retenueSante` / `retenueAdequation` (`NoteRetenue` : `mode`, `proposee`, `motif` facultatif de 500 caractères au plus, `provenance`, `par`, `le`), `revueNotationLe`. La valeur retenue reste dans `santeTechnique` / `adequationFonctionnelle`, qui sortent de `CHAMPS_MODIFIABLES.application` (elles passent par `retenirNotes`, sauf à la création). Une note sans `retenue*` se lit en mode `manuelle` implicite.
+- Codes neutres : `NiveauDette` `faible | moyenne | forte`, `NiveauStabilite` et `NiveauSatisfaction` `bonne | moyenne | mauvaise`, `NiveauCompletude` `complete | partielle | insuffisante`, `NiveauContournements` `aucun | quelques_uns | nombreux`, `NiveauFinDeSupport` `supportee | moins_de_2_ans | hors_support`, `ProvenanceNotation` `saisi | importe | assistant | calcul`, `ModeNote` `proposee | forcee | manuelle`, `PrioriteRefonte` `haute | moyenne | basse`, `MotifRevue` `revue_planifiee | livraison | fin_support | referentiel_techno | revue_architecture`, `StatutRevue` `a_noter | a_jour | a_revoir`. Libellés : `locales/fr/notation.json`.
+- « À revoir » est **dérivé** (`etatRevue`), jamais stocké : seuls le sont `revueNotationLe` et les dates de livraison `Initiative.livreeLe` et `LotInitiative.livreLe`, posées par le code au passage à l'état livré (dans `preparer`).
+- Seuils : `SeuilsNotation` (`prioriteRefonte.{ adequationMax, utilisateursHaute, utilisateursMoyenne }`, `delaiRevueMois`, `horizonFinSupportMois`), chaque clé avec son défaut (3, 1 000, 300, 12, 6) ; les calculs les reçoivent en paramètre. Sorties d'API : `NotationApplication`, `EtatSeuilsNotation` (`notation.ts`).
+
+## Clôture de campagne (UX-E04-F15) et écran Exercice (F16)
+
+- `budget-bilan.ts` : `BilanCampagne` (base, retenu, écart, par portefeuille enveloppe, passé, base, retenu, écart ; disponible, atterrissage, écart d'atterrissage, projection ; euros entiers) et `ClotureCampagne` (`{ le, par, snapshot, projection, decision, seance, bilan }`). `Campagne.cloture` est nulle par défaut ; le `superRefine` de l'exercice refuse une clôture sur une campagne en cours (`cloture_exige_cloturee`). Le bilan figé **fait foi** pour la base et le retenu affichés de la campagne clôturée (`bilansFiges` alimente `CadrePeriode.bilans`) ; le passé d'une campagne suivante et la base réévaluée lisent le **constaté** (Q3).
+- `NatureCliche` gagne `cloture_campagne` (snapshot final) et `projection_periode` (« Projection après »), ni officiels ni actables. `BudgetCliche.campagne` (`{ campagne, bilan }`) et `InitiativeSnapshot.resteAFaire` sont nuls par défaut.
+- `ArbitrageBudgetaire.campagne` (`CampagneId`) et `ecartAtterrissage` : nuls par défaut.
+- Erreur `campagnes_de_periode_ouvertes` (`{ exercice, campagnes }`, 409) : l'annuelle ne se clôture pas tant qu'une campagne de période est en cours (Q4).
+- Règles : `budget-cloture.ts` (`bilanDeCampagne`, `controlerCloture`, `controlerClotureExercice`, `cloturer`, `campagneSuivante`, `etApres`, `lecturePortefeuilles`, `dernierTraite`, `periodesAOuvrirLues`, `apercuOuverture`). Sorties zod `EtApres`, `LecturePortefeuille` (avec `periode`), `PeriodeAOuvrirLue` (`portefeuilles: { portefeuille, base }[]`), `ApercuOuvertureCampagne` ; `ordreCampagnes` ; `AtterrissageExercice.ecartPart` (écart ÷ disponible, nul sans disponible). API `SortieCloture`, `SortieApercuCloture`, `SortieApercuOuvertureCampagne`, `SortieSynthesesCampagnes` (gagne `aOuvrir`, `portefeuilles`, `dernierTraite`, `ordre`) ; `ComplementsExerciceSortie.disponibleParMois`.
+- Lot L11 (F18, F19, audit) : `SerieCharge.trimestres[]` gagne `excedent` (arrondi − capacité, nul sans capacité), `projete` (projetées de l'annuelle, nul ailleurs ; `besoin` ne compte alors que les retenues) et `depasseAvecProjetees` ; `LectureBudget` et `LectureCapacite` gagnent `anneeSuivante` ; `InfobulleTrimestre.ecart` = total − référence ; `RefusDecalage` gagne `hors_campagne`, `PerimetreLissage` (portefeuilles, initiatives ; nuls = l'exercice) ; `EtApres.depassement` (−marge si négative, sinon nul) ; le bilan de l'exercice de l'aperçu n'a plus de ligne sans portefeuille (`portefeuille: CodeParametre`) et ses périodes portent `portefeuilles`. `RoadmapCapacitaire.selection`, `SortieBandeauCampagne` et `lireBandeauCampagne` sont retirés.
+
+## Référentiel des technologies et endoflife.date (UX-E10-L2 : F04, F05)
+
+- Nouveau type `technologie` (`objets/technologie.ts`), ID `TecId` (`TEC-\d{3,}`), statuts `active | retiree`. `CategorieTechnologie` `socle_execution | base_de_donnees | systeme | integration_plateforme | framework | progiciel | autre` ; `PositionTechnologie` `invest | strategic | tolerate | decommission` (libellés anglais du porteur dans `locales/fr/technologie.json`, nulle = non positionnée) ; `SourceVersion` `endoflife | manuelle`. Une version (`VersionTechnologie`, 100 au plus, `cycle` unique) porte ses dates (`DatesVersion`), `source`, `motif`, `position`, `valeurSource` (dates de la source gardées à côté d'une correction), `synchroniseeLe`, `finModifieeLe` (posé par `preparer`, signal `referentiel_techno`).
+- Couple `['application', 'utilise', 'technologie']`, attribut `versions` (1 à 20 cycles distincts) : un seul lien par technologie (clé de l'index). Une version absente du catalogue est refusée (`version_inconnue`).
+- Fin de support calculée (`technologies.ts`) : fin retenue d'une version = `finSecurite`, nulle si « sans calendrier » ; critère de l'application = la plus proche des versions citées, repli sur `application.finSupport` (année → 31 décembre). `NotationApplication.finDeSupport` (`{ niveau, le, ref, source: technologie | repli }`).
+- endoflife.date (`cycle-de-vie.ts`) : réponse validée par zod (`lireReponseEndoflife`, 500 cycles au plus, rejetée entière si invalide ; `cycle` numérique entier seulement). Aucune date fabriquée : `eol: true` → `finAtteinte` (hors support, date inconnue ; `FinDeSupportApplication { le: null, atteinte: true, connueLe }`), `eol: false` → `sansCalendrier` ; `support` / `extendedSupport` `false` → `supportActifTermine` / `supportEtenduTermine`, `true` → en cours sans date. Réglage `SeuilsNotation.synchronisationAuto` (booléen, `true` par défaut). Sorties : `JournalSynchronisation`, `EtatSynchronisation` (`etat` effectif, `verrouille`, `reglage`, `erreur`), `CatalogueTechnologies` (`finAtteinte` par ligne), `CorrespondanceStack`, `LectureTechnologie` (application).
+- UX-E10-F15 (rattachement, `rattachement.ts`) : `Technologie.suiviEndoflife` (`SuiviEndoflife` `manuel`, nul par défaut), exclusif d'un produit (`suivi_incoherent`, `superRefine`) ; `EtatRattachement` `rattachee | manuel | non_rattachee`, **calculé** (`etatRattachement`), jamais stocké. `ListeProduitsEndoflife` (`all.json`, 2 000 noms au plus, motif `ProduitEndoflife`, rejetée entière si un nom est invalide), `PropositionProduit` (`{ produit, verifie }`), `distanceEdition`, `rechercherProduits`, `vouliezVousDire`, `propositionProduit`. `EtatRattachement` et `etatRattachement` vivent dans `objets/technologie.ts` ; `LigneCatalogue.rattachement` (calculé) alimente le filtre « non rattachées ».
+
+## Note d'architecture et évaluation datée (UX-E10-L3 : F06, F07)
+
+- `Application.architecture` (`NotationArchitecture`, `notation-champs.ts`) : `noteArchitecte` (`{ note 1..5, commentaire (1 000), provenance saisi | assistant, par, le }` ou nulle) et `avisFamilles` (`{ cible, avis, par, le }`, 50 au plus, cible unique). Cible (`CibleAvis`) : code de `FamilleRegle` ou ID d'une règle active de niveau `principe` (aucune famille ajoutée). `AvisFamilleArchitecture` `conforme | ecarts_mineurs | ecart_majeur`.
+- Note d'architecture (`architecture.ts`, fonctions pures) : **la plus fine compte** (règles, sinon familles, sinon architecte ; aucune moyenne entre niveaux). Barèmes : avis 5 / 3 / 1, verdict effectif `conforme` 5, `ecart` 1 (`a_confirmer`, `non_applicable` ignorés). Seule la **dernière évaluation validée** compte (`derniereEvaluationValidee`). Elle alimente le critère `architecture` de la santé (`entreesProposition`). Sortie `NiveauNoteArchitecture` `architecte | familles | regles`.
+- Nouveau type `evaluation` (`objets/evaluation.ts`), ID `EvaId` (`EVA-\d{3,}`), statuts `brouillon → validee`. Graphe propre (`GrapheEvaluation` : éléments `acteur | systeme_externe | conteneur`, échanges `ModeEchange` `utilisation | api_synchrone | api_asynchrone | commande | evenement | batch`, `Preuve`, `ConfianceGraphe` `haute | moyenne | basse`, contradictions avec issue `retenue | ignoree | question` ; 40 / 80 / 20 au plus). C1 et C2 en sont **dérivés** (`schemasEvaluation` → `ContenuSchema`, `disposer`) : `ElementSchema` et `RelationSchema` ne changent pas. Verdicts (`VerdictRegle` `conforme | ecart | a_confirmer | non_applicable`, gravité pour un écart, raison pour une règle non applicable, NC créée), 300 au plus, une règle une fois.
+- Couples `['evaluation', 'porte_sur', 'application']` et `['decision', 'cite', 'evaluation']` (nouveau type de lien `cite`, sans attribut). `SourceNc` gagne `evaluation`. Le signal `revue_architecture` est dérivé de chaque évaluation validée (`signauxRevueArchitecture`).
+- Sorties d'API : `NoteArchitectureApplication`, `LectureEvaluation`, `ResumeEvaluation` (schémas zod de `packages/application`).
+
+## Valeur des initiatives (UX-E08-L1 : F01, F02)
+
+- `priorisation.ts` ne porte plus que la priorité P1 à P3, le plafond de P1 et le WSJF (UX-E12-L4 : plus de `Rang`, de classement des P1 ni d'effet de décision ; `Initiative.rang` et `InitiativeSnapshot.rang` n'existent plus, un fichier qui porte `rang:` est refusé à la lecture). `Wsjf` : quatre **axes de valeur** (`AXES_VALEUR` : `valeurMetier`, `urgence`, `reductionRisque`, `effetLevier`), chacun `NoteValeur` (1 à 5, `ECHELLE_VALEUR`) ou nul, et `taille` (`NoteTaille`, 1, 2, 3, 5, 8, `ECHELLE_TAILLE`) ; `ECHELLE_WSJF` est retirée. Clé YAML `wsjf.effet_levier`, toujours écrite (même nulle) : elle marque un fichier déjà sur 5. Cinq notes nulles : `wsjf` nul (`compacterWsjf`). L'effet de levier n'entre pas dans `scoreWsjf`.
+- `SaisieWsjf` : entrée partielle de `noterWsjf` (clé absente inchangée, `null` efface ; `fusionnerWsjf`). `NiveauValeur` (`niveauValeur`) : `{ valeur, notes, comptees, total: 4 }`, moyenne des notes saisies **arrondie au dixième**, nulle sans note.
+- Ancienne échelle : `CORRESPONDANCE_ECHELLE_WSJF` (5 → 4, 8 → 5), `noteSurCinq`, `wsjfDepuisAncienneEchelle` (lecture tolérante et migration, `stockage.md`).
+- Attendu calculé `valeur_declaree` de la porte B (`attendusDerives`, `statutValeurDeclaree`) : fourni dès les quatre notes (valeur attendue décrite ou non, décision du 7 décembre 2026), partiel dès une note ; ajouté à `PORTE_B.attendus` après `chiffrage_ferme`. Libellé `validation.attendu.valeur_declaree`.
+- UX-E08-L3 (RG-VPB-06, exception à RG-GAT-04) : `refusFranchissement(initiative, porte, issue)` rend `valeur_non_declaree` (`RefusFranchissement`) pour un go ou go avec réserves de la porte B sans valeur déclarée, sinon `null` ; refus `validation` de `proposerPorte` (`issue`) et de l'acceptation (`issuePorte`). `PorteVue` gagne `proposer` (`Geste`) et `issuesProposables` (`{ issue, geste }`) ; `RaisonGeste` gagne `valeur_non_declaree`. Écran de décision : `refusAcceptationPorte(lien, initiative)` (domaine) et sortie `GestesDecision` (`{ issues: { issue: IssueDecision, geste }[] }`, `lireGestesDecision`, `GET /objets/:id/decision/gestes`).
+- Sorties : `ApercuValeur` (`application/requetes/valeur.ts` : `niveau`, `coutDuRetard`, `score`, `valeurDeclaree`, `modifiable` depuis UX-E08-F03 : même garde que `noterValeur`), `ValidationVue.valeurDeclaree` (`valeur`, `comptees`, `total`, `decrite`).
+- Vue Coût × valeur (UX-E08-F04, LLD `docs/lld/UX-E08-F04.md`) : `budget-cout-valeur.ts` du domaine (`SEUIL_VALEUR` = 3, `QuadrantCoutValeur` `quick_wins | projets_majeurs | petits_gains | a_questionner`, `medianeBasse`, `quadrantCoutValeur`, `effectifsQuadrants`) ; sortie `CoutValeurCampagne` (`application/requetes/cout-valeur-campagne.ts` ; API `SortieCoutValeurCampagne`) : `portefeuilles` (options du filtre), `ordrePortefeuilles` (ceux de l'exercice, dans son ordre : rang de la teinte et de la forme), `portefeuille` (nul = tous, code inconnu ignoré), `seuilValeur`, `medianeCout` (nulle sans point), `effectifs`, `points` (`cout` en euros, `valeur`, `notes`, `comptees`, `dedans`, `situation` `retenue | projetee | non_retenue`, `quadrant`), `nonPlacees`. `FicheArbitrage.valeur` (`NiveauValeur`).
+
+## Propositions de l'assistant et import du parc (UX-E10-L6 : F12, F13, F14)
+
+- `Application.propositionsNotation` (`PropositionsNotation`, `notation-champs.ts`) : `{ demandeeLe, demandeePar, modele, versionPrompt, sources, propositions }` ; `sources` (10 au plus) sont des descripteurs `SourceProposition` posés par le code (`nom` du bloc, `nature` : `fiche | document | transcription | initiative | graphe | regles`, `objet`, `titre`, `date`), dont l'écran compose les libellés, nul par défaut ; une proposition (`PropositionCritere`) porte `critere` (`CritereProposable` : les cinq critères saisis et `architecture`), `valeur` (code neutre, ou note 1..5), `motif` (300), `citations` (1 à 3 : `source`, `repere`, `locuteur`, `extrait` de 600 au plus, repère et locuteur repris du passage retrouvé) et `statut` (`propose | retenue | ecartee`). Une nouvelle demande remplace le bloc.
+- `Evaluation.propositionsVerdicts` (`PropositionsVerdicts`) : même en-tête (dont `sources`, 12 au plus), `propositions: VerdictPropose[]` (`regle`, `statut` sans `non_applicable`, `gravite` pour un écart, `question`, `explication`, `preuve`, `appui`, `etat`), une règle une fois.
+- Règles pures : `notation-propositions.ts` (`axeDuCritere`, `avecPropositions`, `propositionDejaEnPlace`, `extraitPresent`). Sorties d'écran : `PropositionsEcran` (état `propose | retenue | ecartee | deja`, effet sur la note proposée), `AssistantAxe` (case ✓ du parc), `RaisonGeste` gagne `assistant_inactif`.
+- Classeur de notation : `FEUILLE_NOTATION` (`application/import/gabarit-notation.ts`), codes neutres dans les cellules ; `titre`, `time`, `revue` en lecture seule (`Colonne.lectureSeule`).
+
+## Collecte en masse (UX-E11-L1)
+
+- Genre de cellule `montant` (import) : entier signé de 13 chiffres au plus, borné par `MontantSigne` ; sert à `coutBuild`, `runAnnuel` et `utilisateurs`. Une décimale ou un séparateur : `nombre_invalide`.
+- `TypeFeuille` = `TypePrepare | 'portefeuille'` : la feuille `portefeuilles` n'est lue que par la collecte ; `TYPES_PREPARES` ne change pas.
+- Chat : `FORMATS_FICHIER_CHAT` gagne `xlsx` ; `Proposition.collecte` (`{ fichier, comptes }`, nulle par défaut ; objets vides pour une collecte) ; `SyntheseObjet.type` accepte `portefeuille` et `lot`. `PropositionVue.modifiable` : faux pour une collecte.
+- `ObjetPrepare.avertissements` (`{ colonne, code: extension_inactive }`, vide par défaut).
+- Aucun champ ajouté aux objets : chaque colonne écrit un champ existant (`collecte.ts`).
+
+## Roadmap en lecture seule (UX-E12-L2 : F03, F04)
+
+- Sortie `LectureRoadmap` (`GET /roadmap/vues`, schéma zod) : bandes par portefeuille (genre `portefeuille`) ou par priorité (genre `priorite`, sans Budget), lignes d'initiative avec `situation` (`SituationRoadmap` : nulle pour une retenue, sinon projetée ou non retenue), lots (`debut`, `fin`, `duree`, `equipe`, `aLaSuite`, `avantDemarrage`), badge de dépendances, liste « à dater », métro des dépendances par lot (points et liens) et capacité par équipe. Aucun champ calculé par le front.
+- `LotVue.suiteDe` : lot précédent d'un lot « à la suite » (`null` : il suit le démarrage de l'initiative). `periode`, `demarrage`, `equipe`, `equipes` et l'alerte `lot_avant_demarrage` sont servis par `GET /objets/:id/lots`.
+- Export pptx de la vision simple : port `DonneesRoadmap` (vision simple seule), corps `{ exercice, nonRetenues }` ou `{ annee }`.
+- `GET /roadmap/vues` et `GET /matrice-gaps` (paramètres `colonnes`, `portee`, `portefeuilles`, `statuts`, `priorites`) sont les seules lectures dont l'entrée est un `strictObject` : un paramètre inconnu est refusé (voulu, pas d'alignement sur les autres lectures).
+
+## Retrait des scénarios, de la Planification et des clichés de roadmap (UX-E12-L3 : F05, F06)
+
+- `TYPES_OBJET` perd `scenario` ; `Objet` perd `Scenario` ; `ObjetId` perd `ScnId` (et `CmpId` disparaît avec les compositions). Tous les `Record<TypeObjet, …>` suivent (domaine, application, chat, front).
+- `TypeDecision` perd `planification` ; `Lien` perd `elit` ; `COUPLES` perd `['decision', 'elit', 'scenario']` ; `ALERTES_DECISION` perd `election_sans_effet`. `priorisation` et `priorise` sont retirés par UX-E12-L4 : `TypeDecision` perd `priorisation`, `Lien` perd `priorise`, `COUPLES` perd `['decision', 'priorise', 'initiative']` (28 couples, 22 types de lien), `ALERTES_DECISION` perd `priorisation_sans_effet`, `definirPriorite` perd le refus `priorite_par_decision`.
+- `Cliche` (`domaine/src/cliches.ts`) garde son nom, son ID `CLI-…` et son dossier ; la partie « roadmap » (`composition`, `etat`, `simules`, `nonArbitres`, `portefeuilles`, `initiatives`, `verdicts`) est retirée et `budget` devient **requis** : un cliché n'est plus qu'un snapshot d'exercice. Les gardes `estSnapshot`, `ClicheBudget` et l'erreur `snapshot_sans_budget` restent (toujours vraies, nettoyage ultérieur).
+- Énumérations retirées sans remplacement : `StatutScenario`, `ETATS_ROADMAP`, `ALERTES_SCENARIO`, `ETATS_VERDICT`, les codes d'alerte de capacité et les colonnes des échanges xlsx. Les champs de l'extension Capacité (`taille`, `chargeJh`, `confiance`, `accompagnementPct`, `chargeTransverse` ; `parametresCaf`, `gabarits`, `equipesTransverses` du portefeuille) restent dans les schémas, sans écran ni calcul.
+- Usage d'assistant `rediger_lissage` retiré. Anciennes adresses du front (`/planification`, `/scenarios`, `/capacite`) supprimées sans redirection.
+
+## Saisie par l'assistant (UX-E13-L1 : F01, F02, F03)
+
+- `catalogue-saisie.ts` (domaine) est la **seule** description de ce que le chat peut modifier : `TYPES_SAISIE`, `CibleSaisie` (objet ou lot `INI-009-L1`), `COMMANDES_SAISIE` et `ORDRE_COMMANDES`, `CATALOGUE_SAISIE` par type (`ChampSaisie` : champ, commande, genre, valeurs, liste paramétrable, extension, ambiguïtés connues). Les champs de `modifierObjet` dérivent de `CHAMPS_MODIFIABLES` et des schémas zod : aucune liste recopiée.
+- `ContextePage` (domaine, union discriminée sur `page` : `fiche`, `liste`, `campagne`, `autre`, `ignore`) est **revalidé par le serveur** et rangé avec le message de l'utilisateur ; jamais un texte libre de la page. Le modèle le reçoit dans le bloc de données `page`.
+- `ModificationProposee` (cible, type, titre, empreinte, changements normalisés, lignes « avant → après » en `ValeurAffichee` typées, alertes et infos en `SignalSaisie` : code neutre et paramètres, bilan par commande) est portée par `Proposition.modification` ; une proposition porte exactement un des trois : objets (création), collecte ou modification. L'API n'expose ni l'empreinte ni les changements normalisés.
+- Les valeurs sont **normalisées par le code** (`normaliserValeur`) : codes, euros entiers, trimestres `AAAA-Tn` ; une valeur qui n'est ni un code, ni un libellé, ni un synonyme admis est refusée avec les codes proches ; une ambiguïté connue (`AmbiguiteSaisie`) est une question, jamais une supposition. Libellés et synonymes : `chat/modele/libelles-modele.ts`.
+- `NoteModification` gagne `canal: 'assistant' | null` et `saisie: RepereSaisie | null` (`CNV-xxxxxxxxxxxx.PRO-n`), posés par `tracerSaisie` (enveloppe du dépôt), jamais fournis par le client ni le modèle. `lireHistoriqueObjet` accepte `canal`.
+
+## Valeurs sans correspondance et création alignée (UX-E13-L2 : F04, F05)
+
+- `catalogue-saisie.ts` gagne `FamilleListe` (`parametrable` | `fixe`, dérivée du genre du champ par `familleListe`, jamais stockée), `COMMANDE_CREATION_PARAMETRE` (`portefeuilles` → `creerPortefeuille`, `origines` → aucune), `COMMANDES_PREALABLES` (`creerPortefeuille`), `COMPLEMENTS_CREATION` (`initiative` : `priorite`, `demarrage`, posés après la création par leurs commandes) et `codeDepuisLibelle` (code neutre de 40 caractères au plus, `_2` si pris, nul pour un libellé sans lettre).
+- `conversation.ts` gagne `CorrespondanceValeur` (id `COR-n`, statut `en_attente | retenue | refusee | remplacee`, `ChoixCorrespondance` `existante | creer | aucune`, valeur dite, famille, plus proche, existantes, création offerte ou sa raison), le bloc `correspondance`, `Conversation.correspondances` (50 au plus), `PrealableSaisie` (`creer_portefeuille`), `Proposition.prealables`, `ObjetCree`, `CreationProposee` (`objets`, `complements` normalisés jamais rendus au client, `bilan`) et `Proposition.creation`. Une proposition porte exactement un de : objets (création d'avant L2, sans carte), collecte, modification, création alignée (objets de mêmes clés que la carte). `BilanEtape.commande` accepte `creerPortefeuille`.
+- `RefusValeur.valeur_inconnue` porte `famille` ; `rapprocher`, `plusProche`, `resoudreValeur` et `reponseTapee` (`application/chat/correspondance.ts`) sont des fonctions pures. `ReponseCorrespondance` (`{ correspondance, choix }`) est l'entrée facultative de `envoyerMessage`.
+
+## Remplir depuis une source (UX-E13-L3 : F06, F07)
+
+- `conversation.ts` gagne `GenreSource` (`texte_colle`, `document`, `qualification`), `SourceNote` (`{ genre, nom }`, ce que la note d'écriture garde de la source), `RepereSource` (`message`, `passage` avec son repère, `question` avec son code et `validee`), `ExtraitAppui` (extrait de 200 caractères au plus et son repère), `AppuiSaisie` (`extraits`, `motif` de la Qualification, `remplace`), `RaisonEcartSource` (`extrait_introuvable`, `champ_hors_cible`, `valeur_illisible`, `appui_insuffisant`, `a_preciser`, `contradiction`, `deja_a_cette_valeur`), `SourceSaisie` (lecture, genre, fichier, nom, champs non trouvés, valeurs écartées, contradictions) et `LectureSource` (`SRC-n`).
+- `ModificationProposee.source` (`SourceSaisie`, nul par défaut) et `LigneSaisie.appui` (`AppuiSaisie`, nul par défaut, jamais sur une ligne dérivée) : une proposition d'avant se relit sans changement. `Conversation.lectures` : 20 au plus, jamais rendues par l'API (ni extraits ni texte de la source au client au-delà de la carte).
+- `NoteModification.source` (`SourceNote`, nulle par défaut) ne porte **que** le genre et le nom du fichier : jamais le texte de la source.
+- `catalogue-saisie.ts` : `champsRemplissables(type, genre)` dérive les champs qu'une source peut remplir (jamais `statut`, `priorite` ni `statutBudget`, `CHAMPS_HORS_SOURCE` ; la Qualification : `CHAMPS_VALEUR_QUALIFICATION`). Sorties zod du modèle d'analyse : `SortieLectureSource` (`application/chat/source/schemas.ts`) ; entrée de l'outil : `EntreeRemplirDepuisSource`. `LIMITES_CHAT` gagne `sourceCaracteres` (30 000), `lecturesConversation`, `extraitSource`, `reponseAppuiMin` (15), `champsSource` (40) et `changementsSaisie` (12).
+- `ApercuValeur.remplirAssistant` (`Geste`) est calculé : `assistant_inactif`, puis `role`, puis `qualification_vide`.
+- Format de fichier du chat : `txt` (`FORMATS_FICHIER_CHAT`).
+
+## Masse par segment (UX-E13-L4 : F08)
+
+- `conversation.ts` gagne `MasseProposee` (`origine`, `lignes`, `comptes`, `alertes`, `infos`, `traitees`, `bilan`, `progresLe`, `arretDemande`), `OrigineMasse` (union sur `genre`, le seul genre étant `segment`), `SegmentMasse`, `LigneMasse` (`cible`, `rang`, `empreinte`, `issue`, `raison`, `motif`, `valeurs` avant/après, `cibles`, `bilan`), `RaisonLigneMasse`, `MotifInchange`, `BilanLigneMasse`, `ComptesMasse` et `BilanMasse`. Règle croisée : les comptes sont ceux des lignes, 1 à 2 000 lignes, 3 champs au plus par ligne pour un segment. `Proposition.masse` (nul par défaut) : exactement un parmi objets, collecte, modification, masse.
+- `empreinte` et `cibles` ne sont jamais rendues au client (`vueLigneMasse`). `BilanMasse.nonAppliquees` est **servi** (conflits + échecs + non tentées) : le client ne somme pas.
+- `domaine/src/masse.ts` : `RegleMasse` (`valeur`, `pourcentage` de −90 à 500 avec nature, `decalage` de ±12 non nul), `appliquerRegle` (pure) et le catalogue des champs de masse. Application : `chat/masse/` (`resoudreSegment`, `normaliserConsigne`, `lignesMasse`, `alertesMasse`, `executerMasse`), outil `proposer_masse`, commandes `confirmerMasse` et `reprendreMasse`, requête `lireLignesMasse` (pages de 100, `issue` facultatif).
+- `MasseVue.affichage` (`resume` | `complet`) est **servi** : `resume` au-delà de `SEUIL_RESUME_MASSE` (20 lignes, `chat/limites.ts`, décision du porteur du 8 décembre 2026), le tableau est alors replié sous « Voir le détail ».
+- `EvenementChat` `erreur` gagne `parametres` (facultatif) : `segment_trop_grand { nombre, plafond }`.
+- `LIMITES_CHAT` : `lignesMasse` (2 000), `paquetMasse` (100), `idsMasse` (50).
+
+## Source libre (UX-E13-L5)
+
+- `domaine/src/source-tableau.ts` porte les types **sans cellule** d'un tableau lu : `ProfilColonne` (nombres, genre, motif ; jamais une valeur), `CorrespondanceColonne` (rôle, champ, état `sure | incertaine | refusee`, raison), les codes de problème (`CodeProbleme`, `CodeQuestionLigne`), `DecisionArbitrage` et `RefusSourceTableau`. Constantes : `SEUIL_PROBLEMES_CHAT` (5), `LIGNES_SOURCE_MAX` (2 000), `COLONNES_SOURCE_MAX` (150), `ENTETES_ENVOYES_MAX` (150 ; décision du porteur du 8 décembre 2026), `CHAMPS_SOURCE_MAX` (12). Tout code est neutre : le texte est dans `locales/fr/chat.json` (ou, pour le fichier d'arbitrage, dans `TEXTES_ARBITRAGE_FR` côté serveur).
+- `OrigineMasse` est une union `segment | source`. `SourceMasse` garde les lignes à arbitrer (`aProbleme`) ; `SourceMasseVue = SourceMasse.omit({ aProbleme })` est le **seul** type que le client reçoit, et `vueOrigineMasse` le seul point de sortie : libellés, valeurs brutes et candidats d'une ligne à arbitrer ne sortent jamais. Le « télécharger » est un geste servi (`gestes.telecharger`, `fichierDisponible`).
+- Les comptes d'une source sont **ceux des lignes** (règle croisée de `MasseProposee`) : le client ne somme rien ; fichier seulement au-delà de `SEUIL_PROBLEMES_CHAT` décisions, chat en deçà ; pas de second fichier pour un redépôt.
+- Une question directe (`QuestionTableau`, `QST-n`, rangée dans `Conversation.tableaux[]` avec sa lecture `TAB-n`) porte des **clés** de choix posées par le code ; la réponse (`ReponseQuestion`) n'accepte qu'une de ces clés. Un candidat (`ChoixQuestion.objet` + `titre`) n'est jamais un objet invisible. Le message de l'utilisateur gagne `tableau` ; le client lit `tableauMasque` (jamais l'identifiant de lecture).
+- Le modèle `colonnes_source` (usage d'assistant, niveau `analyse`) reçoit `EntreeColonnesSource` (en-têtes et profils, 150 colonnes au plus) et rend `SortieColonnesSource` (un rôle par colonne) : **aucune cellule**, et aucune colonne masquée, sensible ou non utilisée.
+- Formules d'un classeur : seule la valeur calculée par Excel est lue (`OptionsLecture.formules = 'valeur_en_cache'`) ; une formule sans valeur en cache est comptée (`Feuille.formulesSansValeur`), jamais évaluée.

@@ -1,7 +1,7 @@
 import {
-  alertesValidation, attendusDerives, err, etatPorte, maturiteChiffrage, NIVEAU_ALERTE_VALIDATION, ok, placementsParLot, porteBAtteinte, porteFranchie, scoreAttendus, statutAttendu,
+  alertesValidation, attendusDerives, err, niveauValeur, etatPorte, maturiteChiffrage, NIVEAU_ALERTE_VALIDATION, ok, placementsDeInitiative, porteBAtteinte, porteFranchie, refusFranchissement, scoreAttendus, statutAttendu,
   CODES_PORTE, type AlerteValidation, type CodePorte, type DecisionId, type EtatPorte, type IniId, type InstanceId, type IssuePorte, type MaturiteChiffrage, type NiveauAlerteValidation,
-  type AlerteDependance, type Result, type ScoreAttendus, type StatutAttendu, type TypeInstance, type AvisArchitecture, type ValidationInitiative, type DateIso,
+  type AlerteDependance, type SyntheseGouvernance, syntheseGouvernance, type Result, type ScoreAttendus, type StatutAttendu, type TypeInstance, type AvisArchitecture, type ValidationInitiative, type DateIso,
 } from '@cadre/domaine'
 import { parametrageValidation } from '../commandes/validation.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -10,7 +10,9 @@ import { typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, tousVisibles } from './commun.ts'
 import { chargerDependances } from './dependances.ts'
-import type { DepsCompositions } from './compositions.ts'
+import type { Geste } from './notation-ecrans-sorties.ts'
+import { geste } from './notation-parc.ts'
+import type { DepsPortefeuilles } from './portefeuilles.ts'
 
 export type AttenduVue = {
   readonly code: string
@@ -27,6 +29,13 @@ export type PorteVue = {
   readonly etat: EtatPorte
   readonly issue: IssuePorte | null
   readonly issuesPermises: readonly IssuePorte[]
+  /** Geste « Proposer la décision » (rôle). */
+  readonly proposer: Geste
+  /**
+   * Une entrée par issue permise : proposable ou refusée avec sa raison (porte B franchie sans valeur déclarée : `valeur_non_declaree`,
+   * UX-E08-F02 RG-VPB-06). Le front l'affiche tel quel.
+   */
+  readonly issuesProposables: readonly { readonly issue: IssuePorte; readonly geste: Geste }[]
   readonly prevue: DateIso | null
   readonly franchieLe: DateIso | null
   readonly instance: TypeInstance
@@ -62,6 +71,13 @@ export type ValidationVue = {
   readonly parcours: readonly EtapeParcours[]
   readonly portes: readonly PorteVue[]
   readonly alertes: readonly AlerteValidationVue[]
+  /** Météo de la gouvernance (prochaine échéance, avancement des attendus, alertes), calculée par le domaine à la date de l'horloge. */
+  readonly gouvernance: SyntheseGouvernance
+  /**
+   * Détail de l'attendu `valeur_declaree` de la porte B (UX-E08-F02, RG-VPB-05) : valeur sur 5 (au dixième), notes comptées, valeur attendue décrite
+   * (conseillée, sans effet sur le statut).
+   */
+  readonly valeurDeclaree: { readonly valeur: number | null; readonly comptees: number; readonly total: number; readonly decrite: boolean }
 }
 
 /**
@@ -71,8 +87,8 @@ export type ValidationVue = {
 export type AlerteValidationVue = {
   readonly code: AlerteValidation | AlerteDependance
   readonly niveau: NiveauAlerteValidation
-  readonly cible?: string
-  readonly classeePar?: DecisionId
+  readonly cible?: string | undefined
+  readonly classeePar?: DecisionId | undefined
 }
 
 const ORDRE_PARCOURS = ['idee', 'porte_a', 'avant_projet', 'porte_b', 'construction', 'livree'] as const
@@ -102,7 +118,7 @@ const positionParcours = (v: ValidationInitiative, a: boolean, b: boolean): numb
  * La charge transverse (extension Capacité) s'y branchera : elle n'existe pas encore.
  */
 export const lireValidation =
-  (deps: DepsCompositions) =>
+  (deps: DepsPortefeuilles) =>
   async (entree: { id: IniId }): Promise<Result<ValidationVue, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireValidation', entree.id)
     if (!acces.ok) return acces
@@ -111,10 +127,11 @@ export const lireValidation =
     const param = await parametrageValidation(deps)
     const aujourdhui = deps.horloge.aujourdhui()
     const derives = attendusDerives(ini)
+    const notesValeur = niveauValeur(ini.wsjf)
     const decisions = (await tousVisibles(deps, 'decision')).filter((d) => d.liens.some((l) => (l.type === 'franchit' || l.type === 'avis_sur') && l.cible === ini.id))
     const seances = (await tous(deps.index, 'instance')).filter((s) => s.statut === 'planifiee' && s.date >= aujourdhui)
-    const elu = ini.portefeuille === null ? undefined : (await tous(deps.index, 'scenario', 'elu')).find((s) => s.portefeuille === ini.portefeuille)
-    const debuts = elu === undefined ? undefined : Object.fromEntries(Object.entries(placementsParLot(elu)).map(([lot, p]) => [lot, p.debut]))
+    // UX-E12-F02 : débuts des lots d'après les dates de l'initiative et de ses lots, sans scénario.
+    const debuts = Object.fromEntries(Object.entries(placementsDeInitiative(ini)).map(([lot, p]) => [lot, p.debut]))
     const instanceAvis: TypeInstance = typeInstancePermis(deps, 'revue_architecture').ok ? 'revue_architecture' : 'comite_dsi'
     const prochaine = seances.filter((s) => s.typeInstance === instanceAvis).toSorted((a, b) => {
       if (a.date < b.date) return -1
@@ -122,6 +139,7 @@ export const lireValidation =
       return 0
     })[0]
 
+    const proposer = geste(acces.valeur, 'proposerPorte')
     const portes: PorteVue[] = CODES_PORTE.map((code) => {
       const p = ini.portes[code]
       const pp = param.portes[code]
@@ -136,6 +154,11 @@ export const lireValidation =
         etat: etatPorte(p),
         issue: p.issue,
         issuesPermises: pp.issues,
+        proposer,
+        issuesProposables: pp.issues.map((i) => {
+          const refus = refusFranchissement(ini, code, i)
+          return { issue: i, geste: refus === null || !proposer.permis ? proposer : { permis: false, raison: refus } }
+        }),
         prevue: p.prevue,
         franchieLe: p.franchieLe,
         instance: p.instance ?? pp.instance,
@@ -155,7 +178,7 @@ export const lireValidation =
     const a = porteFranchie(ini.portes.a)
     const b = porteBAtteinte(ini)
     const courante = positionParcours(ini.validation, a, b)
-    const alertes = alertesValidation(ini, { aujourdhui, parametrage: param, ...(debuts === undefined ? {} : { debutsLots: debuts }) })
+    const alertes = alertesValidation(ini, { aujourdhui, parametrage: param, debutsLots: debuts })
     // Alertes de dépendances de l'initiative (de ses lots, de son lot implicite ou d'elle-même) : rouges d'abord. Un calcul impossible n'ôte rien.
     const donnees = await chargerDependances(deps)
     const dependances = (donnees.ok ? donnees.valeur.resultat.dependances : [])
@@ -166,20 +189,24 @@ export const lireValidation =
         if (a.id < b.id) return -1
         return a.id > b.id ? 1 : 0
       })
+    const parcours = ORDRE_PARCOURS.map((code, i) => ({ code, etat: etatParcours(i, courante) }))
+    const alertesVue: AlerteValidationVue[] = [
+      ...alertes.map((code): AlerteValidationVue => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code] })),
+      ...dependances.flatMap((d): AlerteValidationVue[] => {
+        if (d.alerte === null) return []
+        return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible, ...(d.classeePar === null ? {} : { classeePar: d.classeePar }) }]
+      }),
+    ]
     return ok({
       initiative: ini.id,
       validation: ini.validation,
       modifiable: roleSurObjet(ini, acces.valeur) && ini.statut !== 'cloturee' && ini.statut !== 'abandonnee',
       complexite: { valeur: ini.complexite, proposee: ini.complexiteProposee, validePar: ini.complexiteValidePar, choix: param.complexites },
       maturiteChiffrage: maturiteChiffrage(ini),
-      parcours: ORDRE_PARCOURS.map((code, i) => ({ code, etat: etatParcours(i, courante) })),
+      parcours,
       portes,
-      alertes: [
-        ...alertes.map((code): AlerteValidationVue => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code] })),
-        ...dependances.flatMap((d): AlerteValidationVue[] => {
-          if (d.alerte === null) return []
-          return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible, ...(d.classeePar === null ? {} : { classeePar: d.classeePar }) }]
-        }),
-      ],
+      alertes: alertesVue,
+      gouvernance: syntheseGouvernance({ parcours, portes: portes.map((p) => ({ code: p.code, etat: p.etat, prevue: p.prevue, pourcent: p.score.pourcent })), alertes: alertesVue }, aujourdhui),
+      valeurDeclaree: { valeur: notesValeur.valeur, comptees: notesValeur.comptees, total: notesValeur.total, decrite: ini.valeur.valeurAttendue !== null },
     })
   }

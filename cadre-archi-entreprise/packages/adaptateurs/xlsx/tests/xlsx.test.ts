@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { FEUILLES_XLSX, GABARITS, NOMS_GABARITS, LANGUES, type Classeur } from '@cadre/application'
+import { FEUILLE_NOTATION, FEUILLES_COLLECTE, FEUILLES_XLSX, GABARITS, NOMS_GABARITS, LANGUES, type Classeur } from '@cadre/application'
 import { describe, expect, it } from 'vitest'
 import { classeurVersXlsx, FabriqueGabaritsXlsx, gabaritFr, LecteurXlsx } from '../src/index.ts'
 
@@ -50,11 +50,13 @@ describe('lecture : aller-retour avec l\'écriture', () => {
 
 describe('gabarits : colonnes et libellés alignés sur les schémas', () => {
   it('chaque colonne et chaque code a son libellé, et aucun libellé n\'est orphelin', () => {
-    const colonnes = FEUILLES_XLSX.flatMap((f) => f.colonnes.map((c) => `${f.nom}.${c.cle}`))
+    // La feuille de notation (UX-E10-F14) n'est pas un gabarit d'import du référentiel, mais ses libellés sont dans la même langue.
+    const feuilles = [...new Set([...FEUILLES_XLSX, ...FEUILLES_COLLECTE, FEUILLE_NOTATION])]
+    const colonnes = feuilles.flatMap((f) => f.colonnes.map((c) => `${f.nom}.${c.cle}`))
     expect(Object.keys(gabaritFr.colonnes).sort()).toEqual(colonnes.sort())
-    const codes = new Set(FEUILLES_XLSX.flatMap((f) => f.colonnes.flatMap((c) => (c.valeurs ?? []).map((v) => `${c.cle}.${v}`))))
+    const codes = new Set(feuilles.flatMap((f) => f.colonnes.flatMap((c) => ('valeurs' in c ? c.valeurs ?? [] : []).map((v) => `${c.cle}.${v}`))))
     expect(Object.keys(gabaritFr.codes).sort()).toEqual([...codes].sort())
-    for (const f of FEUILLES_XLSX) expect(gabaritFr.feuilles[f.nom], f.nom).toMatch(/\S/)
+    for (const f of feuilles) expect(gabaritFr.feuilles[f.nom], f.nom).toMatch(/\S/)
   })
 
   it('il y a une langue par code de langue déclaré', () => {

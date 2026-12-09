@@ -10,7 +10,7 @@
     "avancement": "Avancement",
     "periode": "Période",
     "alerte": "Pire alerte",
-    "periode_vide": "Aucune période : aucun lot n'est placé dans un scénario.",
+    "periode_vide": "Aucune période : aucun lot n'est daté.",
     "alerte_aucune": "Aucune alerte"
   },
   "avancement": "{livres} sur {total} lots livrés",
@@ -24,7 +24,8 @@
   "alerte": {
     "orange": "Alerte orange",
     "rouge": "Alerte rouge",
-    "lot_en_cours_avant_porte_b": "En cours avant la porte B"
+    "lot_en_cours_avant_porte_b": "En cours avant la porte B",
+    "lot_avant_demarrage": "Avant le démarrage de l'initiative"
   },
   "statut": {
     "a_planifier": "À planifier",
@@ -45,7 +46,6 @@
   },
   "frise": {
     "titre": "Frise des lots",
-    "vide": "Aucun lot à représenter.",
     "ajouter": "Découper un lot"
   },
   "action": {
@@ -80,7 +80,9 @@
     "croix": "×",
     "duree": "Taille en trimestres (vide : celle de l'initiative)",
     "croissance": "L'initiative passera de {de} à {vers} trimestres.",
-    "prendre_reste": "Prendre le reste ({n})"
+    "prendre_reste": "Prendre le reste ({n})",
+    "jours": "Jours estimés",
+    "jours_aide": "Facultatif. Répartis sur la durée du lot ; sans estimation, le lot compte pour un ETP."
   },
   "nature": {
     "fin_debut": "Fin → début",
@@ -124,7 +126,6 @@
     "aucune": "Aucune"
   },
   "popup": {
-    "fermer": "Fermer",
     "livrables": "Livrables de {lot}",
     "alertes": "Alertes des lots",
     "alertes_vide": "Aucune alerte."
@@ -144,5 +145,48 @@
   "panneau": {
     "somme": "Somme des lots : {somme} trim. sur {total}",
     "reste": "Reste à découper : {n}"
+  },
+  "dates": {
+    "trimestre": "Trimestre",
+    "a_la_suite": "À la suite du précédent",
+    "duree": "Durée",
+    "equipe": "Équipe",
+    "equipe_aide": "Facultatif. Sans choix, le lot est porté par l'équipe de l'initiative.",
+    "a_la_suite_de": "À la suite de {lot} : {trimestre}",
+    "au_demarrage": "Au démarrage de l'initiative : {trimestre}",
+    "non_place": "À dater",
+    "avant": "Avant le démarrage de l'initiative",
+    "avant_aide": "Ce lot est daté {lot}, avant le démarrage de l'initiative ({demarrage}). Vous pouvez enregistrer.",
+    "confirmer_croissance": "La taille de l'initiative passera de {de} à {vers} trimestres. Continuer ?",
+    "trimestre_valeur": "T{trimestre} {annee}",
+    "equipe_initiative": "Équipe de l'initiative ({equipe})",
+    "equipe_aucune": "Équipe de l'initiative (aucune pour l'instant)",
+    "equipe_heritee": "(équipe de l'initiative)",
+    "equipe_desactivee": "{equipe} (désactivée)",
+    "equipe_non_reconnue_option": "« {texte} » (non reconnue)",
+    "non_reconnue": "Équipe non reconnue",
+    "non_reconnue_aide": "« {texte} » est un ancien texte libre. Il se garde tel quel ; un architecte le rattache à une équipe dans Paramétrage, onglet Équipes.",
+    "groupe": {
+      "portefeuille": "Équipes du portefeuille",
+      "transverse": "Équipes transverses",
+      "autre": "Autres équipes"
+    }
+  },
+  "demarrage": {
+    "titre": "Démarrage de l'initiative",
+    "a_dater": "À dater",
+    "aide": "Même date que dans la campagne. La décaler décale aussi les lots datés.",
+    "valeur": "Démarrage {trimestre}"
+  },
+  "chronologie": {
+    "titre": "Lots dans le temps",
+    "a_dater": "{lot} : à dater",
+    "hors_fenetre": "{lot} : hors de la fenêtre affichée ({debut} → {fin})",
+    "periode": "{lot} : {debut} → {fin}"
+  },
+  "equipe_initiative": {
+    "titre": "Équipe de l'initiative",
+    "aucune": "Aucune équipe",
+    "aide": "Ses lots la reprennent, sauf ceux qui en désignent une autre."
   }
 }

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · Carte TIME du parc</title>
+<link rel="stylesheet" href="qe.css">
+<style>
+svg.carte-time{width:100%;height:auto;display:block}
+.q{stroke:none}.q-mig{fill:#fcf3e3}.q-inv{fill:#e7f5ee}.q-eli{fill:#fbe9e9}.q-tol{fill:#f0f2f6}
+.qt{font-weight:700;font-size:15px;fill:#1d2433}.qs{font-size:12px;fill:#5b6475}
+.axe{font-size:12px;fill:#5b6475}.grad{stroke:#dfe3eb;stroke-width:1}.seuil{stroke:#fff;stroke-width:6}
+.bulle-app{stroke:#fff;stroke-width:2;fill-opacity:.85}.bulle-app.inconnu{fill:#fff!important;stroke-dasharray:4 3;stroke-width:2;fill-opacity:1}
+.lib{font-size:12.5px;fill:#1d2433;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;font-weight:500}
+.lib-id{font-size:10.5px;fill:#5b6475;font-family:ui-monospace,Consolas,monospace;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.anneau{fill:none;stroke:#c93c3c;stroke-width:2;stroke-dasharray:5 3}
+.ecart-lib{font-size:11px;font-weight:700;fill:#9e2a2a;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.liste{list-style:none;margin:0;padding:0}.liste li{padding:.6rem 1.1rem;border-top:1px solid var(--bordure);display:flex;flex-direction:column;gap:.25rem}.liste li:first-child{border-top:0}
+.liste .tete{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;font-weight:600}
+.manque{font-size:.82rem;color:#8f2525}
+.pt{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;vertical-align:-1px;margin-right:.3rem}
+.taille{display:flex;align-items:flex-end;gap:.8rem}.taille span{display:flex;flex-direction:column;align-items:center;gap:.2rem;font-size:.75rem;color:var(--texte2)}
+.taille i{display:block;border-radius:50%;background:#c5ccd9}
+.app-lien{cursor:pointer}.app-lien:hover .lib,.app-lien:focus .lib{fill:var(--accent);text-decoration:underline}.app-lien:focus{outline:none}.app-lien:focus .bulle-app{stroke:#1d2433;stroke-width:3}
+.revoir{fill:#e08a00;stroke:#fff;stroke-width:2}
+.liste a.nom{color:inherit}.liste a.nom:hover{color:var(--accent)}
+</style></head>
+<body>
+<nav class="parcours" aria-label="Parcours de la maquette"><b>Maquette</b><a href="index.html">Sommaire</a><a href="01_fiche_qualification.html">1 · Fiche qualification</a><a href="02_carte_time.html" class=on aria-current=page>2 · Carte TIME</a><a href="03_evaluation_sources_graphe.html">3 · Sources et graphe</a><a href="04_evaluation.html">4 · Évaluation</a><a href="05_regles_import.html">5 · Import de règles</a><a href="06_saisie_criteres.html">6 · Notation</a><a href="07_referentiel_techno.html">7 · Référentiel techno</a></nav>
+<div class="app">
+<nav class="menu">
+ <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
+ <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
+ <a href="#">Décisions / ADR <em>4</em></a><a href="04_evaluation.html">Non-conformités <em>5</em></a><a href="05_regles_import.html">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
+ <a href="02_carte_time.html" class="actif">Applications <em>10</em></a><a href="07_referentiel_techno.html">Technologies <em>24</em></a>
+ <hr><div class="groupe">Configuration</div><a href="05_regles_import.html">Import et revue</a><a href="#">Paramétrage</a>
+ <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
+</nav>
+<div class="main">
+<header class="barre"><h1>Applications</h1><span class="sous">10 applications · 9 placées · 1 non placée · 1 écart TIME · 4 à revoir</span><span class="recherche">Filtrer par domaine, TIME, fin de support…</span><span class="avatar">AD</span></header>
+<div class="page">
+
+<div class="outils">
+ <div class="seg"><button class="on">Carte TIME</button><button>Liste</button></div>
+ <span class="sel">Domaine : tous</span><span class="sel">Criticité : toutes</span>
+ <span class="espace"></span>
+ <span class="m petit">Couleur</span>
+ <div class="seg" id="mode"><button class="on" data-mode="crit">Criticité</button><button data-mode="fin">Fin de support</button></div>
+ <button class="btn">Exporter en pptx</button>
+</div>
+
+<div class="grille2">
+ <section class="carte"><header>Classement TIME <small>santé technique (abscisse) × adéquation fonctionnelle (ordonnée) · notes retenues · clic sur une application : sa fiche</small></header>
+  <div class="corps">
+   <svg class="carte-time" id="carte" viewBox="0 0 780 560" role="img" aria-label="Carte TIME des applications"></svg>
+   <div class="legende" style="margin-top:.6rem">
+    <span id="leg"></span>
+    <span class="taille"><span><i style="width:10px;height:10px"></i>100</span><span><i style="width:34px;height:34px"></i>1 000</span><span><i style="width:60px;height:60px"></i>3 000 utilisateurs</span></span>
+    <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#fff" stroke="#5b6475" stroke-width="2" stroke-dasharray="4 3"/></svg> utilisateurs sans objet ou inconnus</span>
+    <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#c93c3c" stroke-width="2" stroke-dasharray="5 3"/></svg> TIME décidé ≠ proposé</span>
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" class="revoir"/></svg> à revoir</span>
+    <span class="m">M : placée à la main · ✎ : note forcée</span>
+   </div>
+  </div>
+ </section>
+
+ <div class="col">
+  <section class="carte"><header>Priorité de refonte <small>très utilisées, peu adaptées</small></header>
+   <ul class="liste">
+    <li><div class="tete"><a class="nom" href="01_fiche_qualification.html"><span class="id">APP-006</span> Facturation clients</a></div><span class="petit m">2 100 utilisateurs · adéquation 2</span><div class="outils"><span class="pill ko">Haute</span><span class="pill eliminate">Eliminate</span></div></li>
+    <li><div class="tete"><a class="nom" href="01_fiche_qualification.html"><span class="id">APP-002</span> Portail distributeurs</a></div><span class="petit m">1 400 utilisateurs · adéquation 3</span><div class="outils"><span class="pill ko">Haute</span><span class="pill invest">Invest</span></div></li>
+    <li><div class="tete"><a class="nom" href="01_fiche_qualification.html"><span class="id">APP-001</span> ERP gestion commerciale</a></div><span class="petit m">850 utilisateurs · adéquation 2</span><div class="outils"><span class="pill att">Moyenne</span><span class="pill migrate">Migrate</span></div></li>
+   </ul>
+  </section>
+  <section class="carte"><header>Non placée <span class="pill ko">1</span></header>
+   <ul class="liste">
+    <li><div class="tete"><a class="nom" href="01_fiche_qualification.html"><span class="id">APP-009</span> Application mobile terrain</a></div><span class="manque">Manque : santé technique (aucun critère, pas de saisie à la main)</span><span class="petit m">Adéquation 4 proposée par l'assistant, à retenir.</span><div class="outils"><span class="espace"></span><a class="btn petit" href="06_saisie_criteres.html" style="text-decoration:none">Noter</a></div></li>
+   </ul>
+  </section>
+  <section class="carte"><header>À revoir <span class="pill att">4</span><small>un signal, pas un blocage</small></header>
+   <ul class="liste">
+    <li><div class="tete"><a class="nom" href="06_saisie_criteres.html"><span class="id">APP-002</span> Portail distributeurs</a></div><span class="petit m">INI-014 livrée le 28/11/2026</span></li>
+    <li><div class="tete"><a class="nom" href="01_fiche_qualification.html"><span class="id">APP-007</span> Gestion des contrats</a></div><span class="petit m">fin de support Java 11 dans 10 mois</span></li>
+    <li><div class="tete"><a class="nom" href="01_fiche_qualification.html"><span class="id">APP-001</span> ERP gestion commerciale</a></div><span class="petit m">revue annuelle dépassée (14/09/2025)</span></li>
+    <li><div class="tete"><a class="nom" href="01_fiche_qualification.html"><span class="id">APP-008</span> Annuaire et SSO</a></div><span class="petit m">revue annuelle dépassée (05/11/2025)</span></li>
+    <li><div class="outils"><a class="btn petit" href="06_saisie_criteres.html#parc" style="text-decoration:none">Noter le parc</a></div></li>
+   </ul>
+  </section>
+  <section class="carte"><header>Écart proposé / décidé <span class="pill ko">1</span></header>
+   <ul class="liste">
+    <li><div class="tete"><a class="nom" href="01_fiche_qualification.html"><span class="id">APP-001</span> ERP gestion commerciale</a></div><span class="petit m">remplacement par le futur ERP</span><div class="outils"><span class="pill eliminate">Proposé : Eliminate</span><span class="pill migrate">Décidé : Migrate</span></div></li>
+   </ul>
+  </section>
+  <div class="avalider"><b>À valider</b><ul>
+   <li>Position = notes <b>retenues</b> (proposées, forcées ou saisies à la main) ; le TIME décidé ne déplace pas la bulle, il l'entoure.</li>
+   <li>Taille de la bulle = <b>nombre d'utilisateurs</b> (N4), à la place du coût.</li>
+   <li>Seuil de bonne note : 3 (d'où des quadrants inégaux).</li>
+   <li>Clic sur une bulle ou un nom : la fiche de l'application (maquette : la fiche d'APP-002 pour toutes).</li>
+  </ul></div>
+ </div>
+</div>
+
+</div></div></div>
+<script>
+// Données fictives (seeds Distrinova). a = adéquation retenue, s = santé retenue, u = nombre d'utilisateurs (null = sans objet), rev = à revoir.
+const apps = [
+ {id:'APP-001',nom:'ERP gestion commerciale',a:2,s:1,crit:'haute',u:850,fin:2028,p:'Eliminate',d:'Migrate',lab:'b',rev:1},
+ {id:'APP-002',nom:'Portail distributeurs',a:3,s:3,crit:'haute',u:1400,fin:2027,p:'Invest',d:'Invest',rev:1,href:'06_saisie_criteres.html'},
+ {id:'APP-003',nom:'CRM ventes',a:4,s:4,crit:'moyenne',u:320,fin:null,p:'Invest',d:'Invest'},
+ {id:'APP-004',nom:"Plateforme d'échanges",a:5,s:3,crit:'haute',u:null,fin:null,p:'Invest',d:'Invest',lab:'b'},
+ {id:'APP-005',nom:'Entrepôt de données',a:2,s:4,crit:'moyenne',u:210,fin:2030,p:'Tolerate',d:'Tolerate'},
+ {id:'APP-006',nom:'Facturation clients',a:2,s:2,crit:'haute',u:2100,fin:2027,p:'Eliminate',d:'Eliminate',marque:'santé forcée ✎'},
+ {id:'APP-007',nom:'Gestion des contrats',a:4,s:2,crit:'moyenne',u:140,fin:2027,p:'Migrate',d:'Migrate',rev:1},
+ {id:'APP-008',nom:'Annuaire et SSO',a:5,s:5,crit:'haute',u:3800,fin:null,p:'Invest',d:'Invest',lab:'g',rev:1},
+ {id:'APP-010',nom:'GED documentaire',a:1,s:3,crit:'basse',u:90,fin:2029,p:'Tolerate',d:'Tolerate',marque:'M · placée à la main'},
+]
+const X0=70,X1=760,Y0=20,Y1=500, x=s=>X0+(s-0.5)/5*(X1-X0), y=a=>Y0+(5.9-a)/5.7*(Y1-Y0)
+const COUL={crit:{haute:['#c93c3c','Haute'],moyenne:['#e08a00','Moyenne'],basse:['#5d6678','Basse']},
+ fin:[[v=>v!==null&&v<=2027,'#c93c3c','Fin de support ≤ 2027'],[v=>v!==null&&v<=2029,'#e08a00','2028 à 2029'],[v=>v!==null,'#1f9d55','2030 et après'],[v=>v===null,'#7d8798','Sans objet (SaaS, spécifique sans socle connu)']]}
+const svg=document.getElementById('carte'), NS='http://www.w3.org/2000/svg'
+const el=(n,at,txt,par)=>{const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);if(txt)e.textContent=txt;(par||svg).appendChild(e);return e}
+function dessiner(mode){
+ svg.innerHTML=''
+ const xs=x(2.5), ys=y(2.5)
+ el('rect',{x:X0,y:Y0,width:xs-X0,height:ys-Y0,class:'q q-mig',rx:8});el('rect',{x:xs,y:Y0,width:X1-xs,height:ys-Y0,class:'q q-inv',rx:8})
+ el('rect',{x:X0,y:ys,width:xs-X0,height:Y1-ys,class:'q q-eli',rx:8});el('rect',{x:xs,y:ys,width:X1-xs,height:Y1-ys,class:'q q-tol',rx:8})
+ el('line',{x1:xs,y1:Y0,x2:xs,y2:Y1,class:'seuil'});el('line',{x1:X0,y1:ys,x2:X1,y2:ys,class:'seuil'})
+ el('text',{x:X0+14,y:Y0+24,class:'qt'},'Migrate');el('text',{x:X0+14,y:Y0+41,class:'qs'},'bonne adéquation, technique faible')
+ el('text',{x:xs+14,y:Y0+24,class:'qt'},'Invest');el('text',{x:xs+14,y:Y0+41,class:'qs'},'bonne adéquation, technique saine')
+ el('text',{x:X0+14,y:Y1-26,class:'qt'},'Eliminate');el('text',{x:X0+14,y:Y1-10,class:'qs'},'faible adéquation, technique faible')
+ el('text',{x:xs+14,y:Y1-26,class:'qt'},'Tolerate');el('text',{x:xs+14,y:Y1-10,class:'qs'},'faible adéquation, technique saine')
+ for(let n=1;n<=5;n++){el('text',{x:x(n),y:Y1+18,class:'axe','text-anchor':'middle'},String(n));el('text',{x:X0-12,y:y(n)+4,class:'axe','text-anchor':'end'},String(n))}
+ el('text',{x:(X0+X1)/2,y:Y1+42,class:'axe','text-anchor':'middle'},'Santé technique →')
+ el('text',{x:18,y:(Y0+Y1)/2,class:'axe','text-anchor':'middle',transform:`rotate(-90 18 ${(Y0+Y1)/2})`},'Adéquation fonctionnelle →')
+ for(const p of apps){
+  const g=el('a',{href:p.href||'01_fiche_qualification.html',class:'app-lien','aria-label':`${p.id} ${p.nom} : ouvrir la fiche`})
+  const cx=x(p.s), cy=y(p.a), r=p.u?Math.max(8,Math.sqrt(p.u)*0.55):10
+  const col= mode==='crit'?COUL.crit[p.crit][0]:COUL.fin.find(f=>f[0](p.fin))[1]
+  const c=el('circle',{cx,cy,r,class:'bulle-app'+(p.u?'':' inconnu'),fill:col,style:p.u?'':'stroke:'+col},null,g)
+  const t=document.createElementNS(NS,'title');t.textContent=`${p.id} · ${p.nom} · adéquation ${p.a}, santé ${p.s} · ${p.u?p.u.toLocaleString('fr-FR')+' utilisateurs':'utilisateurs sans objet'} · proposé ${p.p}, décidé ${p.d}`;c.appendChild(t)
+  if(p.rev)el('circle',{cx:cx+r*0.72,cy:cy-r*0.72,r:5,class:'revoir'},null,g)
+  const ec=p.p!==p.d
+  if(ec){el('circle',{cx,cy,r:r+6,class:'anneau'},null,g);el('text',{x:cx,y:cy-r-12,class:'ecart-lib','text-anchor':'middle'},'décidé : '+p.d,g)}
+  const sous=p.id+(p.marque?' · '+p.marque:'')
+  if(p.lab==='b'){const ly=cy+r+(ec?24:16);el('text',{x:cx,y:ly,class:'lib','text-anchor':'middle'},p.nom,g);el('text',{x:cx,y:ly+14,class:'lib-id','text-anchor':'middle'},sous,g)}
+  else{const gch=p.lab==='g', lx=gch?cx-r-(ec?14:8):cx+r+(ec?14:8), an=gch?'end':'start'
+   el('text',{x:lx,y:cy+1,class:'lib','text-anchor':an},p.nom,g);el('text',{x:lx,y:cy+15,class:'lib-id','text-anchor':an},sous,g)}
+ }
+ const leg=document.getElementById('leg')
+ leg.innerHTML= mode==='crit' ? Object.values(COUL.crit).map(([c,l])=>`<span style="margin-right:.8rem"><i class="pt" style="background:${c}"></i>${l}</span>`).join('')
+  : COUL.fin.map(([,c,l])=>`<span style="margin-right:.8rem"><i class="pt" style="background:${c}"></i>${l}</span>`).join('')
+}
+dessiner('crit')
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#mode button').forEach(o=>o.classList.toggle('on',o===b));dessiner(b.dataset.mode)})
+</script>
+</body></html>

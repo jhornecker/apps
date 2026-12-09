@@ -33,11 +33,14 @@ export const LIENS_GERABLES = {
   enjeu: [{ lien: 'vise', cibles: ['capacite'] }],
   capacite: [],
   regle: [],
-  application: [{ lien: 'sert', cibles: ['capacite'] }],
+  // UX-E10-F04 : versions de technologies utilisées (attribut `versions`).
+  application: [{ lien: 'sert', cibles: ['capacite'] }, { lien: 'utilise', cibles: ['technologie'] }],
   // La revue gère sa liste d'initiatives traitées ; les décisions inscrites se gèrent depuis la séance par `inscrireAdrARevue` et `desinscrireAdr`.
   instance: [{ lien: 'traite', cibles: ['initiative'] }],
-  // Le lien `elit` est posé par `proposerElection`, jamais à la main : le scénario n'a pas de lien sortant.
-  scenario: [],
+  exercice: [],
+  technologie: [],
+  // UX-E10-F07 : `porte_sur` est posé à la création, `cite` (décision) par `redigerAdrEvaluation`.
+  evaluation: [],
 } as const satisfies Record<TypeObjet, ReadonlyArray<{ lien: Lien['type']; cibles: readonly TypeObjet[] }>>
 
 export type LienGerable = { readonly lien: Lien['type']; readonly cibles: readonly TypeObjet[] }

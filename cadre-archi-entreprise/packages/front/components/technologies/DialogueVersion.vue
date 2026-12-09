@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useEnvoi } from '~/composables/useEnvoi'
+import { useFormat } from '~/composables/useFormat'
+import type { VersionApi } from '~/utils/technologies'
+
+/**
+ * Saisie à la main des dates d'une version (`enregistrerVersion`) : la valeur de la source reste affichée à côté ; corriger une version
+ * synchronisée exige un motif (le serveur le revalide). « Revenir à la source » rend la version à endoflife.date.
+ */
+const props = defineProps<{ technologie: string; titre: string; version: VersionApi }>()
+const emit = defineEmits<{ ferme: []; enregistre: [] }>()
+const { t } = useI18n()
+const { date } = useFormat()
+const api = useApi()
+const { envoi, erreur, executer } = useEnvoi()
+const CHAMPS = ['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu'] as const
+const saisie = ref<Record<(typeof CHAMPS)[number], string>>(Object.fromEntries(CHAMPS.map((c) => [c, props.version[c] ?? ''])) as Record<(typeof CHAMPS)[number], string>)
+const sansCalendrier = ref(props.version.sansCalendrier)
+const lts = ref(props.version.lts)
+const motif = ref(props.version.motif ?? '')
+const source = computed(() => props.version.source === 'endoflife' ? props.version : props.version.valeurSource)
+const motifRequis = computed(() => source.value !== null)
+const enregistrer = async (): Promise<void> => {
+  const dates = { ...Object.fromEntries(CHAMPS.map((c) => [c, saisie.value[c] === '' ? null : saisie.value[c]])), sansCalendrier: sansCalendrier.value, lts: lts.value }
+  const m = motif.value.trim()
+  if (await executer(() => api.ecrire('commandes/enregistrerVersion', 'POST', { id: props.technologie, cycle: props.version.cycle, dates, motif: m === '' ? null : m }))) emit('enregistre')
+}
+const revenir = async (): Promise<void> => {
+  if (await executer(() => api.ecrire('commandes/enregistrerVersion', 'POST', { id: props.technologie, cycle: props.version.cycle, suivreSource: true }))) emit('enregistre')
+}
+</script>
+
+<template>
+  <Dialogue
+    :titre="t(source ? 'technologie.ecran.version.titre' : 'technologie.ecran.version.titre_saisie', { titre, cycle: version.cycle })"
+    soumettre
+    @ferme="emit('ferme')"
+    @soumet="enregistrer"
+  >
+    <div class="champs">
+      <label
+        v-for="c in CHAMPS"
+        :key="c"
+      >
+        {{ t(`technologie.champ.${c}`) }}
+        <input
+          v-model="saisie[c]"
+          type="date"
+        >
+        <small v-if="source">{{ t('technologie.ecran.version.source', { valeur: source[c] ? date(source[c]) : t('technologie.ecran.source.vide') }) }}</small>
+      </label>
+      <label class="case"><input
+        v-model="sansCalendrier"
+        type="checkbox"
+      > {{ t('technologie.champ.sansCalendrier') }}</label>
+      <label class="case"><input
+        v-model="lts"
+        type="checkbox"
+      > {{ t('technologie.champ.lts') }}</label>
+      <label class="motif">
+        {{ t('technologie.ecran.version.motif') }}
+        <small v-if="motifRequis">{{ t('technologie.ecran.version.motif_requis') }}</small>
+        <textarea
+          v-model="motif"
+          maxlength="500"
+        />
+      </label>
+    </div>
+    <MessageErreur :message="erreur" />
+    <template #pied>
+      <button
+        v-if="version.source === 'manuelle' && version.valeurSource"
+        type="button"
+        class="bouton"
+        :disabled="envoi"
+        @click="revenir"
+      >
+        {{ t('technologie.ecran.version.revenir') }}
+      </button>
+      <button
+        type="button"
+        class="bouton"
+        @click="emit('ferme')"
+      >
+        {{ t('technologie.ecran.version.annuler') }}
+      </button>
+      <button
+        type="submit"
+        class="bouton principal"
+        :disabled="envoi"
+      >
+        {{ t('technologie.ecran.version.valider') }}
+      </button>
+    </template>
+  </Dialogue>
+</template>
+
+<style scoped>
+.champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
+label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
+label.case { display: flex; gap: 0.4rem; align-items: center; font-weight: 400; }
+label.motif { grid-column: 1 / -1; }
+small { font-weight: 400; color: var(--texte-secondaire); }
+input[type='date'], textarea { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+textarea { min-height: 4rem; resize: vertical; }
+</style>

@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MeteoGouvernance from '~/components/validation/MeteoGouvernance.vue'
 import type { FicheVue } from '~/utils/fiches/types'
-import { couleurMeteo, syntheseGouvernance, type SyntheseGouvernance } from '~/utils/gouvernance'
+import { couleurMeteo, type SyntheseGouvernance } from '~/utils/gouvernance'
 import type { ValidationApi } from '~/utils/validation'
 
 /**
@@ -35,8 +35,7 @@ const applications = computed(() => lignes('sortant_touche'))
 const EN_ATTENTE = ['brouillon', 'soumise'] as const
 const decisions = computed(() => lignes('entrant_decide_pour_decision').filter((d) => (EN_ATTENTE as readonly string[]).includes(d.statut ?? '')))
 const bloquantes = computed(() => decisions.value.filter((d) => d.champs.some((c) => c.cle === 'bloquant' && c.valeur === true)).length)
-const aujourdhui = (): string => new Date().toISOString().slice(0, 10)
-const gouvernance = computed<SyntheseGouvernance | undefined>(() => (validation.value === undefined ? undefined : syntheseGouvernance(validation.value, aujourdhui())))
+const gouvernance = computed<SyntheseGouvernance | undefined>(() => validation.value?.gouvernance)
 </script>
 
 <template>
@@ -100,14 +99,14 @@ const gouvernance = computed<SyntheseGouvernance | undefined>(() => (validation.
 
 <style scoped>
 .scorecard { display: grid; grid-template-columns: repeat(4, minmax(8rem, 1fr)) minmax(16rem, 1.7fr); gap: 1rem; }
-.tuile { display: grid; gap: 0.35rem; align-content: start; text-align: left; font: inherit; color: var(--texte); padding: 1rem 1.15rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); cursor: pointer; transition: border-color var(--duree-effet) ease, background-color var(--duree-effet) ease; }
+.tuile { display: grid; min-width: 0; gap: 0.35rem; align-content: start; text-align: left; font: inherit; color: var(--texte); padding: 1rem 1.15rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); cursor: pointer; transition: border-color var(--duree-effet) ease, background-color var(--duree-effet) ease; }
 .tuile:hover { border-color: var(--couleur-accent); }
 .tuile:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .tuile--statique { cursor: default; }
 .tuile--statique:hover { border-color: var(--bordure); }
 .tuile--alerte { border-color: var(--statut-ecart); }
 .tuile--large { min-width: 0; }
-@media (max-width: 60rem) { .scorecard { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); } .tuile--large { grid-column: 1 / -1; } }
+@media (max-width: 60rem) { .scorecard { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); } .tuile--large { grid-column: 1 / -1; } }
 .legende { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .valeur { font-size: 2rem; font-weight: 700; line-height: 1.1; }
 .valeur small { font-size: 1rem; font-weight: 500; color: var(--texte-secondaire); }

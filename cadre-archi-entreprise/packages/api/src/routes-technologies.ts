@@ -1,0 +1,41 @@
+import { EcranTechnologies, LectureTechnologie, SortieRechercheProduits } from '@cadre/application'
+import {
+  AppId, CatalogueTechnologies, CategorieTechnologie, CorrespondanceStack, CycleTechnologie, DateIso, DerniereVersion, EtatSynchronisation,
+  JournalSynchronisation, Objet, PositionTechnologie, ProduitEndoflife, SuiviEndoflife, TecId,
+} from '@cadre/domaine'
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
+
+// Référentiel des technologies et synchronisation endoflife.date (UX-E10-L2 : F04, F05 ; L7 : F15). Une route par use case ; entrées strictes,
+// aucune règle ici (rôles, motif, versions utilisées, activation de la source : dans les use cases).
+
+const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
+const strict = z.strictObject
+const titre = z.string().trim().min(1).max(200)
+const motif = z.string().max(500)
+const dates = strict({
+  sortie: nul(DateIso), finSupportActif: nul(DateIso), finSecurite: nul(DateIso), supportEtendu: nul(DateIso),
+  lts: z.boolean().optional(), derniereVersion: nul(DerniereVersion), sansCalendrier: z.boolean().optional(),
+})
+
+export const enregistrerRoutesTechnologies = (serveur: FastifyInstance, deps: DepsRoutes): void => {
+  commande(serveur, deps, 'creerTechnologie', strict({ titre, categorie: CategorieTechnologie, produitEndoflife: nul(ProduitEndoflife), suiviEndoflife: nul(SuiviEndoflife), corps: z.string().max(20_000).optional() }), Objet, (c, e) => c.creerTechnologie(e))
+  commande(serveur, deps, 'modifierTechnologie', strict({ id: TecId, titre: titre.optional(), categorie: CategorieTechnologie.optional(), produitEndoflife: nul(ProduitEndoflife) }), Objet, (c, e) => c.modifierTechnologie(e))
+  // UX-E10-F15 : les deux champs sont requis (un oubli ne doit pas « annuler » : les deux nuls remettent « non rattachée » explicitement).
+  commande(serveur, deps, 'rattacherTechnologie', strict({ id: TecId, produitEndoflife: ProduitEndoflife.nullable(), suiviEndoflife: SuiviEndoflife.nullable() }), Objet, (c, e) => c.rattacherTechnologie(e))
+  commande(serveur, deps, 'enregistrerVersion', strict({ id: TecId, cycle: CycleTechnologie, suivreSource: z.boolean().optional(), dates: dates.optional(), motif: nul(motif) }), Objet, (c, e) => c.enregistrerVersion(e))
+  commande(serveur, deps, 'positionnerVersion', strict({ id: TecId, cycle: CycleTechnologie, position: PositionTechnologie.nullable() }), Objet, (c, e) => c.positionnerVersion(e))
+  commande(serveur, deps, 'retirerVersion', strict({ id: TecId, cycle: CycleTechnologie }), Objet, (c, e) => c.retirerVersion(e))
+  commande(serveur, deps, 'synchroniserTechnologies', strict({}), JournalSynchronisation, (c) => c.synchroniserTechnologies(), { bodyLimit: 1024 })
+  // Route statique avant la route paramétrée : Fastify la préfère quel que soit l'ordre, l'ordre la rend lisible.
+  // Écran du référentiel (UX-E10-F10) : filtres, tri, groupes, changements et gestes rendus par le serveur.
+  const court = (max: number) => z.string().max(max).optional()
+  lecture(serveur, deps, '/technologies/ecran', z.object({ categorie: court(40), position: court(20), fin: court(20), q: court(80), tri: court(20), sens: court(4), rattachement: court(20) }), EcranTechnologies, (c, e) => c.lireEcranTechnologies(e))
+  // Recherche d'un produit endoflife.date (UX-E10-F15, N15-7) : nom et saisie bornés à 80 caractères, tout rôle reconnu.
+  lecture(serveur, deps, '/technologies/produits', z.object({ nom: court(80), q: court(80) }), SortieRechercheProduits, (c, e) => c.rechercherProduitsEndoflife(e))
+  lecture(serveur, deps, '/technologies/synchronisation', z.object({}), EtatSynchronisation, (c) => c.lireSynchronisationTechnologies())
+  lecture(serveur, deps, '/technologies', z.object({}), CatalogueTechnologies, (c) => c.lireCatalogueTechnologies())
+  lecture(serveur, deps, '/technologies/:id', z.object({ id: TecId }), LectureTechnologie, (c, e) => c.lireTechnologie(e))
+  lecture(serveur, deps, '/applications/:id/correspondances-stack', z.object({ id: AppId }), z.array(CorrespondanceStack), (c, e) => c.lireCorrespondancesStack(e))
+}

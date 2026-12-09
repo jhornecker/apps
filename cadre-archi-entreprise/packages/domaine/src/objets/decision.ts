@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DecisionId, InstanceId, IniId } from '../id.ts'
+import { ArbitrageBudgetaire } from '../budget-snapshots.ts'
 import { IssueDecision } from '../liens.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { DateIso } from '../temps.ts'
@@ -10,7 +11,7 @@ import { TypeInstance } from './instance.ts'
  * Types de décision du registre (spec-roadmap › Registre des décisions et instances). Le champ s'appelle `typeDecision` : `type`
  * est le discriminant de l'union des objets (ADR projet « ID, statuts et séances »). `adr` n'existe qu'avec l'extension Architecture.
  */
-export const TypeDecision = z.enum(['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr'])
+export const TypeDecision = z.enum(['arbitrage', 'derogation', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire'])
 export type TypeDecision = z.infer<typeof TypeDecision>
 
 /** Cycle : brouillon → soumise → acceptee | rejetee ; remplacee ; `depreciee` est héritée du MVP (ADR projet). */
@@ -108,6 +109,10 @@ export const Decision = z.strictObject({
   taches: z.array(TacheDecision).default([]),
   /** Écart et options calculées d'un arbitrage proposé depuis une alerte (nul sinon). */
   arbitrage: ContexteArbitrage.nullable().default(null),
+  /** Différentiel d'un snapshot acté (type `arbitrage_budgetaire` seulement, RG-SNP-09) ; nul sinon, omis du fichier (UX-E04-F04). */
+  arbitrageBudgetaire: ArbitrageBudgetaire.nullable().default(null),
   ...champsCommuns,
+}).superRefine((d, ctx) => {
+  if ((d.arbitrageBudgetaire !== null) !== (d.typeDecision === 'arbitrage_budgetaire')) ctx.addIssue({ code: 'custom', path: ['arbitrageBudgetaire'], message: 'arbitrage_budgetaire_incoherent' })
 })
 export type Decision = z.infer<typeof Decision>

@@ -1,14 +1,37 @@
-import { err, ok, Objet, origineDepuisRoadmaps, sansCapaciteVide, validationDepuisStatut, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansNotationVide, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 
 const DELIMITEUR = '---\n'
 
+const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(o).filter(([k, v]) => !omettre(k, v)))
+
+/**
+ * Champs facultatifs de l'exercice omis tant qu'ils sont vides (aucune migration) : `reprise` nulle (UX-E04-F10), `campagnes` vide, `portefeuilles` vide
+ * d'une campagne (UX-E04-F11 : l'annuelle n'en porte jamais) et `cloture` nulle (UX-E04-F15). Décision : `campagne` et `ecart_atterrissage` de
+ * `arbitrage_budgetaire` omis tant qu'ils sont nuls (F15 V15-5 : une décision d'avant reste identique).
+ */
+const entete = (objet: Objet): Record<string, unknown> => {
+  // UX-E10-L1 : champs de notation (application) et dates de livraison (initiative, lot) omis tant que vides.
+  const sansCorps = sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))
+  if (objet.type === 'decision') {
+    if (objet.arbitrageBudgetaire === null) return sansCorps
+    return { ...sansCorps, arbitrageBudgetaire: sans(objet.arbitrageBudgetaire, (k, v) => (k === 'campagne' || k === 'ecartAtterrissage') && v === null) }
+  }
+  if (objet.type !== 'exercice') return sansCorps
+  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0))
+  if (objet.campagnes.length > 0) {
+    compact['campagnes'] = objet.campagnes.map((c) => sans(c, (k, v) => (k === 'portefeuilles' && Array.isArray(v) && v.length === 0) || (k === 'cloture' && v === null)))
+  }
+  return compact
+}
+
 /** Texte du fichier : en-tête YAML (clés snake_case, ordre du schéma) puis corps markdown. */
 export const serialiser = (objet: Objet): string => {
-  const { corps, ...entete } = Objet.parse(objet)
-  const yaml = stringify(versSnakeCase(sansCapaciteVide(entete)), { schema: 'core', lineWidth: 0 })
-  return `${DELIMITEUR}${yaml}${DELIMITEUR}${corps}`
+  const valide = Objet.parse(objet)
+  const yaml = stringify(versSnakeCase(sansBudgetVide(sansCapaciteVide(entete(valide)))), { schema: 'core', lineWidth: 0 })
+  return `${DELIMITEUR}${yaml}${DELIMITEUR}${valide.corps}`
 }
 
 /**
@@ -37,12 +60,42 @@ export const decisionOuInstanceDuMvp = (entete: Record<string, unknown>): Record
   return entete
 }
 
+/**
+ * UX-E04-L9 (F16 Q1) : la cadence d'un portefeuille est retirée du modèle. Une clé `cadence` écrite par le lot L7 est **ignorée** à la lecture (aucune migration) ;
+ * la prochaine écriture de l'exercice ne l'écrit plus.
+ */
+const sansCadence = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const portefeuilles = entete['portefeuilles']
+  if (entete['type'] !== 'exercice' || !Array.isArray(portefeuilles)) return entete
+  return { ...entete, portefeuilles: portefeuilles.map((p: unknown) => (p !== null && typeof p === 'object' && 'cadence' in p ? sans(p, (k) => k === 'cadence') : p)) }
+}
+
+/** `wsjf` d'une initiative d'avant l'échelle sur 5 (sans `effet_levier`), ou `null`. */
+const wsjfAncien = (entete: Record<string, unknown>): Record<string, unknown> | null => {
+  const wsjf = entete['wsjf']
+  if (entete['type'] !== 'initiative' || wsjf === null || typeof wsjf !== 'object' || Array.isArray(wsjf) || 'effetLevier' in wsjf) return null
+  return wsjf as Record<string, unknown>
+}
+
+/**
+ * UX-E08-F01 (LLD V1-4) : un `wsjf` sans `effet_levier` est d'avant l'échelle sur 5 ; ses trois notes du coût du retard sont lues sur 5
+ * (5 → 4, 8 → 5). Une version archivée reste lisible ; le fichier est réécrit par la migration (`valeur_sur_5`) ou par toute écriture
+ * suivante. Une note hors de l'ancienne échelle est refusée par `analyser`, comme par la migration.
+ */
+const sansAncienneEchelle = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const ancien = wsjfAncien(entete)
+  const surCinq = ancien === null ? null : wsjfDepuisAncienneEchelle(ancien)
+  return surCinq === null ? entete : { ...entete, wsjf: surCinq }
+}
+
 const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
   if (courant !== entete) return courant
+  if (entete['type'] === 'exercice') return sansCadence(entete)
   if (entete['type'] !== 'initiative') return entete
+  const surCinq = sansAncienneEchelle(entete)
   // L4-E10 : une initiative d'avant le cycle de validation en reçoit un d'après son étape d'instruction (la migration le journalise).
-  const avecValidation = entete['validation'] === undefined && typeof entete['statut'] === 'string' ? { ...entete, validation: validationDepuisStatut(entete['statut']) } : entete
+  const avecValidation = surCinq['validation'] === undefined && typeof surCinq['statut'] === 'string' ? { ...surCinq, validation: validationDepuisStatut(surCinq['statut']) } : surCinq
   if (!('roadmaps' in avecValidation)) return avecValidation
   const { roadmaps, ...reste } = avecValidation
   const origine = origineDepuisRoadmaps(roadmaps)
@@ -65,7 +118,10 @@ export const analyser = (texte: string): Result<Objet, string> => {
     return err(`YAML invalide : ${e instanceof Error ? e.message : String(e)}`)
   }
   if (entete === null || typeof entete !== 'object' || Array.isArray(entete)) return err('en-tête vide ou invalide')
-  const r = Objet.safeParse({ ...tolerer(versCamelCase(entete) as Record<string, unknown>), corps })
+  const camel = versCamelCase(entete) as Record<string, unknown>
+  const ancien = wsjfAncien(camel)
+  if (ancien !== null && wsjfDepuisAncienneEchelle(ancien) === null) return err('wsjf : note hors de l\'ancienne échelle (1, 2, 3, 5, 8)')
+  const r = Objet.safeParse({ ...tolerer(camel), corps })
   if (!r.success) {
     const p = r.error.issues[0]
     return err(`${p?.path.join('.') ?? ''} : ${p?.message ?? 'invalide'}`)

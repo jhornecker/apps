@@ -6,18 +6,21 @@ import OngletValidation from '~/components/validation/OngletValidation.vue'
 import ParcoursValidation from '~/components/validation/ParcoursValidation.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { creerI18n } from '~/i18n/options'
-import { avisManquant, couleurAlerteValidation, couleurAvis, couleurEtatPorte, symboleAttendu, type PorteApi, type ValidationApi } from '~/utils/validation'
+import { avisManquant, couleurAvis, couleurEtatPorte, symboleAttendu, type PorteApi, type ValidationApi } from '~/utils/validation'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const i18n = creerI18n()
 
+const PERMIS = { permis: true, raison: null }
+const issues = (codes: string[]) => codes.map((issue) => ({ issue, geste: PERMIS }))
 const porteA = (surcharge: Partial<PorteApi> = {}): PorteApi => ({
-  code: 'a', libelle: 'Opportunité', etat: 'franchie', issue: 'go', issuesPermises: ['go', 'ajourne', 'no_go'], prevue: '2026-09-15', franchieLe: '2026-09-15', instance: 'comite_portefeuille',
+  code: 'a', libelle: 'Opportunité', etat: 'franchie', issue: 'go', issuesPermises: ['go', 'ajourne', 'no_go'], proposer: PERMIS, issuesProposables: issues(['go', 'ajourne', 'no_go']), prevue: '2026-09-15', franchieLe: '2026-09-15', instance: 'comite_portefeuille',
   decision: 'DEC-031', decisionOuverte: null,
   attendus: [{ code: 'valeur', statut: 'fourni', calcule: true, note: null }, { code: 'macro_chiffrage', statut: 'partiel', calcule: false, note: 'Taille L' }],
   score: { fournis: 1, total: 2, pourcent: 50 }, avis: null, ...surcharge,
 })
 const porteB = (surcharge: Partial<PorteApi> = {}): PorteApi => ({
-  code: 'b', libelle: 'Lancement', etat: 'prevue', issue: null, issuesPermises: ['go', 'go_reserves', 'ajourne', 'no_go'], prevue: '2027-06-10', franchieLe: null, instance: 'comite_dsi',
+  code: 'b', libelle: 'Lancement', etat: 'prevue', issue: null, issuesPermises: ['go', 'go_reserves', 'ajourne', 'no_go'], proposer: PERMIS, issuesProposables: issues(['go', 'go_reserves', 'ajourne', 'no_go']), prevue: '2027-06-10', franchieLe: null, instance: 'comite_dsi',
   decision: null, decisionOuverte: null,
   attendus: [{ code: 'cadrage', statut: 'fourni', calcule: false, note: null }, { code: 'hld', statut: 'non_demarre', calcule: false, note: null }],
   score: { fournis: 1, total: 2, pourcent: 50 },
@@ -29,6 +32,8 @@ const donnees = (surcharge: Partial<ValidationApi> = {}): ValidationApi => ({
   parcours: [{ code: 'idee', etat: 'fait' }, { code: 'porte_a', etat: 'fait' }, { code: 'avant_projet', etat: 'courant' }, { code: 'porte_b', etat: 'a_venir' }, { code: 'construction', etat: 'a_venir' }, { code: 'livree', etat: 'a_venir' }],
   portes: [porteA(), porteB()],
   alertes: [{ code: 'porte_b_sans_avis', niveau: 'rouge' }, { code: 'chiffrage_non_ferme', niveau: 'orange' }],
+  gouvernance: { etape: 'avant_projet', prochaine: { porte: 'b', date: '2027-06-10', jours: 190, pourcent: 50 }, meteo: 'orage', raison: 'alerte_rouge' },
+  valeurDeclaree: { valeur: null, comptees: 0, total: 4, decrite: false },
   ...surcharge,
 })
 
@@ -38,7 +43,7 @@ const monterAvec = (composant: object, props: object) =>
 describe('utilitaires de validation', () => {
   it('couleurs : porte franchie verte, prévue orange ; alerte rouge et orange ; avis ; symboles d\'attendu', () => {
     expect(['franchie', 'ajournee', 'refusee', 'prevue', 'a_preparer', 'x'].map(couleurEtatPorte)).toEqual(['conforme', 'attente', 'ecart', 'attente', 'attente', 'brouillon'])
-    expect(['rouge', 'orange', 'x'].map(couleurAlerteValidation)).toEqual(['ecart', 'attente', 'brouillon'])
+    expect(['rouge', 'orange', 'x'].map(couleurNiveauAlerte)).toEqual(['ecart', 'attente', 'brouillon'])
     expect(['favorable', 'avec_reserves', 'defavorable'].map(couleurAvis)).toEqual(['conforme', 'attente', 'ecart'])
     expect(['fourni', 'partiel', 'non_demarre'].map(symboleAttendu)).toEqual(['coche', 'points', 'cercle'])
   })
@@ -174,9 +179,10 @@ describe('onglet Validation', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/planifierPorte', 'POST', { id: 'INI-001', porte: 'b', prevue: '2027-07-01' })
   })
-  it('lecteur : rien à modifier (ni sélecteur, ni bouton, ni date) ; le serveur dit « non modifiable »', async () => {
+  it('lecteur : rien à modifier (ni sélecteur, ni bouton, ni date) ; le serveur dit « non modifiable » et refuse le geste de proposition', async () => {
     roles = ['lecteur']
-    lire.mockResolvedValue(donnees({ modifiable: false }))
+    const refuse = { proposer: { permis: false, raison: 'role' as const } }
+    lire.mockResolvedValue(donnees({ modifiable: false, portes: [porteA(refuse), porteB(refuse)] }))
     const w = monterAvec(OngletValidation, { id: 'INI-001' })
     await flushPromises()
     expect(w.findAll('select')).toHaveLength(0)
@@ -184,9 +190,9 @@ describe('onglet Validation', () => {
     expect(w.findAll('input')).toHaveLength(0)
     expect(w.text()).toContain('Porte B · Lancement')
   })
-  it('porteur : peut demander l\'avis et déclarer, mais ne propose pas la décision de porte (réservé à l\'architecte)', async () => {
+  it('porteur : peut demander l\'avis et déclarer, mais ne propose pas la décision de porte (geste refusé par le serveur, rôle)', async () => {
     roles = ['porteur']
-    lire.mockResolvedValue(donnees())
+    lire.mockResolvedValue(donnees({ portes: [porteA(), porteB({ proposer: { permis: false, raison: 'role' } })] }))
     const w = monterAvec(OngletValidation, { id: 'INI-001' })
     await flushPromises()
     expect(w.find('li.avis button').exists()).toBe(true)

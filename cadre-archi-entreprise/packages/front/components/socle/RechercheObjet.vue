@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import { useReferences } from '~/composables/useReferences'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { Reference } from '~/utils/references'
@@ -9,6 +10,8 @@ import type { Reference } from '~/utils/references'
  * Écran de recherche ouvert par tout « + » : un champ et, dessous, les résultats toujours visibles (« ID · libellé · statut »).
  * Un seul composant pour toutes les listes ; ce qui change (types, statuts, filtre `pour`, titre) vient de la configuration.
  * `multiple` : on ajoute autant d'objets qu'on veut sans refermer ; sinon le choix referme l'écran.
+ * `choixEnPlace` : le choix ne referme pas l'écran et marque l'objet « retenu » ; l'appelant complète dans le même écran (slot par défaut,
+ * attributs du lien) et valide par son bouton (slot `actions`, au pied). Ajout additif : sans lui, rendu inchangé.
  */
 const props = defineProps<{
   titre: string
@@ -22,46 +25,45 @@ const props = defineProps<{
   multiple?: boolean
   /** Créations proposées sous les résultats (« Créer : Nouvelle non-conformité ») : on crée l'objet puis on l'ajoute. */
   creations?: readonly { libelle: string }[]
+  choixEnPlace?: boolean
 }>()
 const emit = defineEmits<{ choisi: [objet: Reference]; creer: [index: number]; ferme: [] }>()
 const { t } = useI18n()
-const dialogue = ref<HTMLDialogElement | null>(null)
+const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 const champ = ref<HTMLInputElement | null>(null)
 const saisie = ref('')
 const ajoutes = ref<readonly string[]>([])
+const retenu = ref('')
 const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApi().lire, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux }))
-const precedent = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
 
 onMounted(() => {
-  dialogue.value?.showModal()
   void chercher('')
   champ.value?.focus()
 })
-onBeforeUnmount(() => {
-  arreter()
-  if (dialogue.value?.open) dialogue.value.close()
-  precedent?.focus()
-})
+onBeforeUnmount(arreter)
 const pris = (id: string): boolean => props.dejaPris.includes(id) || ajoutes.value.includes(id)
 const ajouter = (r: Reference): void => {
   if (pris(r.id)) return
+  if (props.choixEnPlace === true) {
+    retenu.value = r.id
+    emit('choisi', r)
+    return
+  }
   ajoutes.value = [...ajoutes.value, r.id]
   emit('choisi', r)
-  if (props.multiple !== true) dialogue.value?.close()
+  if (props.multiple !== true) dialogue.value?.fermer()
 }
 </script>
 
 <template>
-  <dialog
+  <Dialogue
     ref="dialogue"
-    class="dialogue"
-    aria-labelledby="dlg-recherche"
-    @close="emit('ferme')"
-    @cancel="emit('ferme')"
+    :titre="titre"
+    variante="simple"
+    largeur="large"
+    espace-titre="serre"
+    @ferme="emit('ferme')"
   >
-    <h2 id="dlg-recherche">
-      {{ titre }}
-    </h2>
     <p
       v-if="aide"
       class="aide"
@@ -108,6 +110,10 @@ const ajouter = (r: Reference): void => {
           v-if="pris(r.id)"
           class="pris"
         >{{ t('socle.recherche.ajoute') }}</span>
+        <span
+          v-else-if="retenu === r.id"
+          class="pris retenu"
+        >{{ t('socle.recherche.retenu') }}</span>
         <button
           v-else
           type="button"
@@ -125,7 +131,9 @@ const ajouter = (r: Reference): void => {
     >
       {{ t('socle.recherche.aucun') }}
     </p>
-    <div class="boutons">
+    <slot />
+    <template #pied>
+      <slot name="actions" />
       <button
         v-for="(c, i) in creations ?? []"
         :key="c.libelle"
@@ -138,18 +146,15 @@ const ajouter = (r: Reference): void => {
       <button
         type="button"
         class="secondaire"
-        @click="dialogue?.close()"
+        @click="dialogue?.fermer()"
       >
         {{ t('socle.recherche.fermer') }}
       </button>
-    </div>
-  </dialog>
+    </template>
+  </Dialogue>
 </template>
 
 <style scoped>
-.dialogue { width: min(40rem, 94vw); padding: 1.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
-.dialogue::backdrop { background: color-mix(in srgb, var(--texte) 45%, transparent); }
-h2 { margin: 0 0 0.25rem; font-size: 1.15rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 input[type='search'] { box-sizing: border-box; width: 100%; font: inherit; padding: 0.55rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input[type='search']:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
@@ -157,7 +162,6 @@ input[type='search']:focus-visible { outline: 2px solid var(--couleur-accent); o
 .resultats li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; padding: 0.5rem 0.25rem; border-bottom: 1px solid var(--bordure); }
 .resultats li > :first-child { flex: 1; min-width: 0; }
 .pris { color: var(--texte-secondaire); font-size: 0.875rem; }
-.boutons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
 button { font: inherit; padding: 0.3rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.secondaire { background: var(--surface); color: var(--couleur-accent); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

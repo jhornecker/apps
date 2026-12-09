@@ -25,6 +25,14 @@ describe('configuration', () => {
     expect((e as Error).message).toContain('CADRE_EXTENSIONS')
   })
 
+  it('fuseau horaire : Europe/Paris par défaut, nom IANA inconnu refusé', async () => {
+    expect((await lireConfiguration(new ConfigurationMemoire(valide))).fuseauHoraire).toBe('Europe/Paris')
+    expect((await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_FUSEAU_HORAIRE: 'America/Montreal' }))).fuseauHoraire).toBe('America/Montreal')
+    const e = await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_FUSEAU_HORAIRE: 'Mars/Olympus' })).catch((x: unknown) => x)
+    expect(e).toBeInstanceOf(ErreurDemarrage)
+    expect((e as Error).message).toContain('CADRE_FUSEAU_HORAIRE')
+  })
+
   it('paliers de licence : défaut, liste paramétrable, liste non croissante refusée', async () => {
     expect((await lireConfiguration(new ConfigurationMemoire(valide))).paliersLicence).toEqual([25, 50, 100, 250, 500])
     expect((await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_LICENCE_PALIERS: '10, 20,40' }))).paliersLicence).toEqual([10, 20, 40])
@@ -48,5 +56,15 @@ describe('configuration', () => {
     expect(m).toContain('CADRE_OIDC_ISSUER')
     expect(m).not.toContain('abc')
     expect(m).not.toContain('idp.exemple.test')
+  })
+
+  it('endoflife.date (UX-E10-F05) : active par défaut, désactivable, URL https sans identifiants, délai borné', async () => {
+    expect((await lireConfiguration(new ConfigurationMemoire(valide))).endoflife).toEqual({ etat: 'actif', url: 'https://endoflife.date', delaiMs: 10000 })
+    expect((await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_ENDOFLIFE: 'inactif' }))).endoflife.etat).toBe('inactif')
+    for (const mauvais of [{ CADRE_ENDOFLIFE: 'oui' }, { CADRE_ENDOFLIFE_URL: 'http://endoflife.date' }, { CADRE_ENDOFLIFE_URL: 'https://u:p@miroir.test' }, { CADRE_ENDOFLIFE_DELAI_MS: '500' }]) {
+      const e = await lireConfiguration(new ConfigurationMemoire({ ...valide, ...mauvais })).catch((x: unknown) => x)
+      expect(e).toBeInstanceOf(ErreurDemarrage)
+      expect((e as Error).message).toContain(Object.keys(mauvais)[0])
+    }
   })
 })

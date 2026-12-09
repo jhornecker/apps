@@ -201,6 +201,7 @@ export type ChampsApplication = {
 /**
  * Met à jour une application, ou la crée si l'ID n'existe pas encore (les champs obligatoires doivent alors être fournis :
  * titre, statut, nature, hébergement, criticité). Un champ non fourni reste inchangé ; `null` efface un champ facultatif.
+ * Les notes ne se posent ici qu'à la création (mode `manuelle` implicite) ; ensuite, par `retenirNotes` (UX-E10-F02).
  */
 export const mettreAJourApplication =
   (deps: DepsEcriture) =>
@@ -219,6 +220,8 @@ export const mettreAJourApplication =
       }
       const app = await charger(deps.depot, id, 'application')
       if (!app.ok) return app
+      // UX-E10-F02 (RG-NRE-12) : une note d'une application existante passe par `retenirNotes`, qui garde son mode et son motif.
+      for (const note of ['santeTechnique', 'adequationFonctionnelle'] as const) if (modifs[note] !== undefined) return err(validation(note, 'modifier_par_retenir_notes'))
       if (modifs.statut !== undefined) {
         const passage = verifierTransition('application', app.valeur.statut, modifs.statut)
         if (!passage.ok) return passage

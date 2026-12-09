@@ -15,10 +15,6 @@ const lue = async (m: Monde, id = INI): Promise<Initiative> => {
   return r.valeur
 }
 const derogation = (id: string, surcharge: object = {}) => objets.adr({ id, typeDecision: 'derogation', statut: 'acceptee', decideur: 'comite_portefeuille', portefeuille: 'digital', liens: [{ type: 'deroge', cible: 'INI-001-L1', dependance: null }], ...surcharge })
-/** Scénario élu du portefeuille `digital` : placements par lot (début `AAAA-Tn`, durée en trimestres). */
-const elu = (placements: Record<string, [string, number]>) =>
-  objets.scenario({ statut: 'elu', placements: Object.entries(placements).map(([l, [debut, duree]]) => ({ lot: l, debut, duree })) })
-
 describe('declarerDependance (RG-DEP-01, RG-DEP-02)', () => {
   it('écrit le lien dans l\'initiative source avec nature fin_debut et criticité bloquante par défaut, et le rend dans « requis par »', async () => {
     const m = monde()
@@ -128,13 +124,20 @@ describe('retirerDependance', () => {
   })
 })
 
-/** Deux portefeuilles : `digital` (INI-001, lots L1 et L2) et `finance` (INI-041). */
+/**
+ * Deux portefeuilles : `digital` (INI-001, lots L1 et L2) et `finance` (INI-041). Les `placements` (début `AAAA-Tn`, durée en trimestres, par lot)
+ * sont portés par les dates de l'initiative et de ses lots (UX-E12-F02) : aucune autre source de dates n'existe.
+ */
 const monde2 = async (placements: Record<string, [string, number]>, extra: Parameters<Monde['poser']> = [] as never) => {
   const m = monde()
+  const date = (cle: string): object => {
+    const p = placements[cle]
+    return p === undefined ? {} : { demarrage: p[0], dureeTrimestres: p[1] }
+  }
+  const debuts = ['INI-001-L1', 'INI-001-L2'].flatMap((l) => (placements[l] === undefined ? [] : [placements[l][0]])).toSorted()
   await m.poser(
-    initiative('INI-001', { lots: [lot('INI-001', 1, 'planifie'), lot('INI-001', 2, 'planifie')], compteurLots: 2 }),
-    initiative('INI-041', { portefeuille: 'finance', origine: 'dsi' }),
-    elu(placements),
+    initiative('INI-001', { demarrage: debuts[0] ?? null, lots: [lot('INI-001', 1, 'planifie', date('INI-001-L1')), lot('INI-001', 2, 'planifie', date('INI-001-L2'))], compteurLots: 2 }),
+    initiative('INI-041', { portefeuille: 'finance', origine: 'dsi', ...date('INI-041') }),
     ...extra,
   )
   return m
@@ -156,6 +159,21 @@ describe('lireDependancesInitiative (F03 : dépend de, requis par)', () => {
     // Côté cible : INI-041 voit « requis par » INI-001-L1.
     const cote = await lireDependancesInitiative(m.deps)({ id: 'INI-041' as IniId })
     expect(cote.ok && cote.valeur.noeuds.map((n) => [n.noeud, n.requisPar.map((d) => d.source)])).toEqual([['INI-041', ['INI-001-L1']]])
+  })
+  it('rend en une réponse la période estimée des voisins sans portefeuille, d\'après les dates de l\'initiative et de ses lots (aucune lecture par voisin)', async () => {
+    const m = monde()
+    await m.poser(
+      initiative('INI-001', { lots: [lot('INI-001', 1)], compteurLots: 1 }),
+      initiative('INI-050', { portefeuille: null, dateSouhaitee: '2027-T1', dureeTrimestres: 3, lots: [lot('INI-050', 1, 'a_planifier', { dureeTrimestres: 2 }), lot('INI-050', 2)], compteurLots: 2 }),
+      initiative('INI-060', { portefeuille: null, dateSouhaitee: '2027-T3', dureeTrimestres: 2 }),
+    )
+    await declarerDependance(m.deps)({ source: 'INI-001-L1', cible: 'INI-050-L2' })
+    await declarerDependance(m.deps)({ source: 'INI-060', cible: 'INI-001-L1' })
+    const r = await lireDependancesInitiative(m.deps)({ id: INI })
+    // V4 : les dépendances d'une initiative sans portefeuille (INI-050, INI-060) sont calculées, comme celles des autres.
+    expect(r.ok && r.valeur.noeuds.find((n) => n.noeud === 'INI-001-L1')?.dependDe.map((d) => d.cible)).toEqual(['INI-050-L2'])
+    expect(r.ok && r.valeur.noeuds.find((n) => n.noeud === 'INI-001-L1')?.requisPar.map((d) => d.source)).toEqual(['INI-060'])
+    expect(r.ok && r.valeur.periodesEstimees).toEqual({ 'INI-050-L2': { debut: '2027-T3', fin: '2027-T3' }, 'INI-060': { debut: '2027-T3', fin: '2027-T4' } })
   })
   it('une dépendance sur une initiative qui a des lots vise son dernier lot et se lit côté initiative', async () => {
     const m = await monde2({})

@@ -4,7 +4,6 @@ import { indexDe, periodeDe, type Placement } from './consolidation.ts'
 import type { LotInitiative } from './lots.ts'
 import { DateIso } from './temps.ts'
 import { comparerIds } from './ordre-ids.ts'
-import { cleClassement } from './priorisation.ts'
 
 /**
  * Adhérences détectées (spec-roadmap › Adhérences détectées ; RG-ADH-01 à RG-ADH-03 ; ADR projet « adhérences ») : fonctions **pures et
@@ -341,18 +340,17 @@ export const detecterAdherences = (initiatives: readonly InitiativeAdherence[], 
 export const SEUIL_FILTRE_OBLIGATOIRE = 150
 
 /**
- * Ordre des lignes et des colonnes de la matrice : par portefeuille (alphabétique, « à rattacher » en dernier), puis par priorité et
- * rang (P1 classées par rang, P1 non classées, P2, P3 ; L4-E05), puis par ID numérique. Un objet sans priorité compte comme P3 :
+ * Ordre des lignes et des colonnes de la matrice : par portefeuille (alphabétique, « à rattacher » en dernier), puis par priorité (P1, P2, P3), puis par ID numérique. Un objet sans priorité compte comme P3 :
  * l'ordre est alors celui des ID.
  */
-export const ordreMatrice = <T extends { readonly id: string; readonly portefeuille: string | null; readonly priorite?: 'p1' | 'p2' | 'p3'; readonly rang?: number | null }>(initiatives: readonly T[]): readonly T[] =>
+export const ordreMatrice = <T extends { readonly id: string; readonly portefeuille: string | null; readonly priorite?: 'p1' | 'p2' | 'p3' }>(initiatives: readonly T[]): readonly T[] =>
   initiatives.toSorted((x, y) => {
     if (x.portefeuille !== y.portefeuille) {
       if (x.portefeuille === null) return 1
       if (y.portefeuille === null) return -1
       return comparer(x.portefeuille, y.portefeuille)
     }
-    return cleClassement(x.priorite ?? 'p3', x.rang ?? null) - cleClassement(y.priorite ?? 'p3', y.rang ?? null) || comparerIds(x.id, y.id)
+    return RANG_PRIORITE[x.priorite ?? 'p3'] - RANG_PRIORITE[y.priorite ?? 'p3'] || comparerIds(x.id, y.id)
   })
 
 /** La matrice doit-elle refuser de s'afficher sans filtre de portefeuille ? */
@@ -376,3 +374,46 @@ export const conflitOuvert = (qualification: QualificationAdherence | null, stat
 /** Initiatives les plus adhérentes : score cumulé décroissant, puis ID ; les scores nuls n'y figurent pas. */
 export const plusAdherentes = (scores: ReadonlyMap<string, number>, n: number): readonly { readonly id: string; readonly score: number }[] =>
   [...scores].filter(([, s]) => s > 0).map(([id, score]) => ({ id, score })).sort((x, y) => y.score - x.score || comparerIds(x.id, y.id)).slice(0, n)
+
+// --- Lecture de la matrice : intensité des scores et conflits de priorité (règles servies, jamais recalculées par le front) ---
+
+/** Le seuil « élevé » d'un score vaut ce facteur fois le seuil de proposition du paramétrage (puce foncée au-dessus, pâle en dessous). */
+export const FACTEUR_SCORE_ELEVE = 2.5
+
+export const scoreAdherenceEleve = (score: number, seuil: number): boolean => score >= Math.max(1, seuil) * FACTEUR_SCORE_ELEVE
+
+const RANG_PRIORITE = { p1: 1, p2: 2, p3: 3 } as const
+export type PrioriteAdherence = keyof typeof RANG_PRIORITE
+
+export type ConflitPriorite = {
+  readonly source: string
+  readonly cible: string
+  readonly prioriteSource: PrioriteAdherence
+  readonly prioriteCible: PrioriteAdherence
+}
+
+/** Conflit de priorité : le projet est plus prioritaire que son prérequis (priorité absente : P3). */
+export const conflitDePriorite = (priorites: ReadonlyMap<string, PrioriteAdherence>, source: string, cible: string): boolean =>
+  source !== cible && RANG_PRIORITE[priorites.get(cible) ?? 'p3'] > RANG_PRIORITE[priorites.get(source) ?? 'p3']
+
+/**
+ * Conflits de priorité : une ligne par couple (projet, prérequis) dont la dépendance est obligatoire (`bloquante`) et le prérequis moins
+ * prioritaire que le projet. Les dépendances de plusieurs lots d'un même couple d'initiatives ne comptent qu'une fois. Rien n'est stocké.
+ */
+export const conflitsDePriorite = (
+  initiatives: readonly { readonly id: string; readonly priorite: PrioriteAdherence }[],
+  dependances: readonly { readonly sourceInitiative: string; readonly cibleInitiative: string; readonly criticite: string }[],
+): readonly ConflitPriorite[] => {
+  const priorites = new Map(initiatives.map((i) => [i.id, i.priorite] as const))
+  const prio = (id: string): PrioriteAdherence => priorites.get(id) ?? 'p3'
+  const vus = new Set<string>()
+  const r: ConflitPriorite[] = []
+  for (const d of dependances) {
+    if (d.criticite !== 'bloquante' || !conflitDePriorite(priorites, d.sourceInitiative, d.cibleInitiative)) continue
+    const cle = `${d.sourceInitiative}>${d.cibleInitiative}`
+    if (vus.has(cle)) continue
+    vus.add(cle)
+    r.push({ source: d.sourceInitiative, cible: d.cibleInitiative, prioriteSource: prio(d.sourceInitiative), prioriteCible: prio(d.cibleInitiative) })
+  }
+  return r
+}

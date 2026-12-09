@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planifier la campagne</title>
+<link rel="stylesheet" href="commun.css"><script src="donnees.js"></script><script src="fiche.js"></script>
+<style>
+.piste .cellule{border-radius:6px;min-height:1.9rem}
+.edition .piste .cellule{outline:1px dashed var(--bordure)}
+.piste .cellule.survol{background:var(--doux);outline:2px solid var(--accent)}
+.edition .piste .blocr{cursor:grab}
+.piste .blocr{position:relative;z-index:1}
+.gp{display:grid;grid-template-columns:minmax(0,1fr) 18rem;gap:1.2rem;align-items:start}
+@media (max-width:760px){.gp{grid-template-columns:minmax(0,1fr)}}
+.panneau{border:1px solid var(--bordure);border-radius:10px;padding:.7rem .85rem;font-size:.84rem;display:grid;gap:.45rem}
+.panneau h3{margin:0;font-size:.95rem}.panneau .ln{display:flex;justify-content:space-between;gap:.6rem}
+.panneau .sep{border-top:1px solid var(--bordure);margin:.1rem 0}
+.panneau button.ini{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;padding:.15rem .25rem;border-radius:4px}
+.panneau button.ini:hover,.panneau button.ini:focus-visible{background:var(--doux);outline:none}
+.barres .pile{cursor:pointer}.barres .pile.choisie{outline:2px solid var(--texte);outline-offset:3px}
+.piste .grp{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline;font-size:.8rem;padding:.45rem .5rem;margin-top:.4rem;background:var(--doux);border-radius:6px}
+.piste .grp:first-of-type{margin-top:0}
+.piste .col.campagne{background:var(--accent);color:#fff}
+.barres .pile i.proj{opacity:.35}
+#page:not(.annuelle) .seul-annuelle{display:none}
+</style></head>
+<body>
+<main id="page">
+<div class="tete">
+ <div><div class="fil"><a href="budget.html">Budget 2027</a> › <a href="grille.html" id="fil-c"></a> › Planifier</div>
+ <h1 id="titre"></h1></div>
+ <div class="droite">
+  <span class="seg" role="group" aria-label="Vue de roadmap"><button data-v="simplifiee" aria-pressed="true">Simplifiée</button><button data-v="budget" aria-pressed="false">Budget</button><button data-v="capacitaire" aria-pressed="false">Capacitaire</button></span>
+  <span class="seg" role="group" aria-label="Mode"><button id="lecture">Lecture</button><button id="edition">✎ Édition</button></span>
+ </div>
+</div>
+<div id="etapes"></div>
+<div class="tete"><span class="m petit">Campagne :</span><span class="seg" role="group" aria-label="Campagne" id="choix-campagne"></span></div>
+
+<section class="carte" id="bandeau"></section>
+
+<section class="carte" id="v-simplifiee">
+ <header><h2>Simplifiée</h2><span class="m petit" id="aide-piste"></span></header>
+ <div class="corps defile"><div class="piste" id="piste"></div></div>
+</section>
+
+<section class="carte" id="v-budget" hidden>
+ <header><h2>Budget</h2><span class="m petit">build 2027 des retenues (en annuelle, plus les projetées en clair), par trimestre et par portefeuille, face à la base de chaque trimestre (celle de sa campagne, sinon la base réévaluée ; la même que l'atterrissage) · en K€ · clic ou survol sur un trimestre : détail à droite</span></header>
+ <div class="corps gp"><div><div class="barres" id="barres"></div><div class="axeb"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
+ <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--base);border-top-style:dashed"></i>base du trimestre (réévaluée hors campagne)</span><span class="seul-annuelle"><i style="border-color:var(--texte2);opacity:.4"></i>projetées (campagne annuelle)</span></div></div>
+ <aside class="panneau" id="pan-budget" aria-live="polite"></aside></div>
+ <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Enveloppe (K€)</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th><th class="n">Total 2027</th></tr></thead><tbody id="tab-budget"></tbody></table></div>
+ <p class="corps m petit" id="note-budget" style="margin:0;padding-top:0"></p>
+</section>
+
+<section class="carte" id="v-capacitaire" hidden>
+ <header><h2>Capacitaire</h2><span class="m petit">besoin en ETP des retenues (en annuelle, plus les projetées en clair), par trimestre et par portefeuille, face à la capacité · clic ou survol sur un trimestre : détail à droite</span></header>
+ <div class="corps gp"><div><div class="barres" id="barres-cap"></div><div class="axeb"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
+ <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--ko);border-top-style:dashed"></i>capacité totale</span><span class="seul-annuelle"><i style="border-color:var(--texte2);opacity:.4"></i>projetées (campagne annuelle)</span></div></div>
+ <aside class="panneau" id="pan-cap" aria-live="polite"></aside></div>
+ <p class="corps m petit" id="note-cap" style="margin:0;padding-top:0"></p>
+ <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Capacité (ETP)</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th></tr></thead><tbody id="tab-cap"></tbody></table></div>
+ <h3 class="corps" style="margin:0;padding-bottom:0;font-size:.95rem">Fonctions transverses</h3>
+ <div class="defile"><table><thead><tr><th>Pool transverse</th><th class="n">Part du besoin</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th></tr></thead><tbody id="tab-transverse"></tbody></table></div>
+ <p class="corps m petit" style="margin:0;padding-top:0">Fictif : 1 ETP sur un trimestre ≈ 60 K€ ; capacité Digital 16, Finance 7, Data 10 ETP. Dans l'appli, besoin et capacité viennent de l'extension Capacité (L6), sur 8 trimestres (reports de 2028 compris) ; la maquette s'arrête à 2027. ETP : on arrondit à la <b>demi-unité supérieure</b> (en gras), la valeur calculée est en petit à côté (0,35 → 0,5 ; 4,67 → 5 ; RV24) ; l'arrondi se fait par portefeuille et par trimestre, le total est la somme des portefeuilles arrondis (RV24, tranché) ; la comparaison à la capacité se fait sur la valeur arrondie. Le graphe reste en valeur calculée. En rouge : besoin au-dessus de la capacité du portefeuille.</p>
+</section>
+
+<div class="avalider"><b>À essayer, puis à valider</b><ul>
+ <li>En <b>✎ Édition</b>, la Roadmap reste éditable dans toutes les campagnes : glisse un bloc vers un autre trimestre pour changer son démarrage, glisse un « à placer » (pointillé) pour le dater. Au clavier : flèches ← → sur un bloc sélectionné.</li>
+ <li>La campagne choisie ne limite pas ce qu'on voit : ses colonnes sont en bleu ; dans une campagne de période, on ne voit que ses portefeuilles.</li>
+ <li>Dater une initiative ne la retient pas : retenir reste un geste de la grille ou de la fiche.</li>
+ <li>Vues <b>Budget</b> et <b>Capacitaire</b> : clic ou survol sur un trimestre, le détail s'affiche dans le panneau à droite du graphique (sous le graphique sur téléphone) ; un clic sur une initiative du panneau ouvre sa fiche. Trimestre affiché au départ : le premier de la campagne choisie.</li>
+ <li>Clic sur un bloc : la fiche de l'initiative s'ouvre à droite, sans quitter la Roadmap (mêmes onglets que dans la grille).</li>
+</ul></div>
+</main>
+<script>
+barreParcours('roadmap.html')
+installerFiche(() => rendre())
+const page = document.getElementById('page')
+let vue = 'simplifiee'
+const rang = { P1: 1, P2: 2, P3: 3, P4: 4 }
+function rendre() {
+  const c = campagneCourante(), ann = c.nature === 'annuelle'
+  page.classList.toggle('edition', etat.edition)
+  page.classList.toggle('annuelle', ann)
+  document.getElementById('lecture').setAttribute('aria-pressed', String(!etat.edition))
+  document.getElementById('edition').setAttribute('aria-pressed', String(etat.edition))
+  document.getElementById('fil-c').textContent = c.nom
+  document.getElementById('titre').textContent = `Planifier : ${c.nom}`
+  document.getElementById('aide-piste').textContent = `regroupée par portefeuille · pleins : retenus ; contour : projetés ; pointillés : à placer · ${portee(c)} · en K€${etat.edition ? ' · glisser pour changer le démarrage' : ''}`
+  etapesCampagne(document.getElementById('etapes'), 'roadmap.html')
+  selecteurCampagne(document.getElementById('choix-campagne'), rendre)
+  bandeauCampagne(document.getElementById('bandeau'))
+  const tCampagne = (t) => (t - 1) * 3 >= c.debut && (t - 1) * 3 < c.debut + c.mois
+  const lignes = initiativesDe(c).sort((a, b) => (b.retenue - a.retenue) || (b.projetee - a.projetee) || rang[a.prio] - rang[b.prio])
+  let h = '<span></span>' + [1, 2, 3, 4].map((t) => `<span class="col${tCampagne(t) ? ' campagne' : ''}">T${t} 2027</span>`).join('')
+  let r = 2
+  for (const p of PORTEFEUILLES.filter((p) => lignes.some((i) => i.ptf === p.id))) {
+    const at = atterrissagePtf(p.id), nb = lignes.filter((i) => i.ptf === p.id)
+    h += `<div class="grp" style="grid-row:${r}"><span class="ptf t-${p.id}"><b>${p.nom}</b></span><span class="m">${nb.length} initiatives</span><span>enveloppe <b>${fmt(p.enveloppe)}</b></span><span title="build 2027 entier des initiatives retenues">engagé 2027 <b>${fmt(retenuPtf(p.id))}</b></span><span>projeté <b>${fmt(projetePtf(p.id))}</b></span><span>atterrissage <b style="color:${couleur(at.ecart)}">${fmt(at.total)} (${signe(at.ecart)})</b></span></div>`
+    r++
+  for (const i of nb) {
+    const debut = i.demarrage ?? i.souhait, fin = Math.min(4, debut + i.duree - 1)
+    h += `<span class="nom" style="grid-row:${r}" title="${i.titre}"><b>${i.id}</b> ${i.titre}</span>`
+    for (let t = 1; t <= 4; t++) h += `<span class="cellule" data-cellule="${i.id}" data-t="${t}" style="grid-row:${r};grid-column:${t + 1}"></span>`
+    const cls = i.demarrage ? (i.retenue ? '' : ' projete') : ' aplacer'
+    h += `<a class="blocr t-${i.ptf}${cls}" data-bloc="${i.id}" href="#" draggable="${etat.edition}" tabindex="0" style="grid-row:${r};grid-column:${debut + 1} / ${fin + 2};text-decoration:none">${i.prio} · ${fmt(i.build)}${i.retenue ? '' : i.projetee ? ' · projetée' : ' · non retenue'}${i.demarrage ? '' : ' · à placer'}</a>`
+    r++
+  }
+  }
+  const piste = document.getElementById('piste')
+  piste.innerHTML = h
+  piste.querySelectorAll('[data-bloc]').forEach((b) => b.onclick = (e) => { e.preventDefault(); ouvrirFiche(b.dataset.bloc) })
+  if (fiche) rendreFiche()
+  if (etat.edition) {
+    piste.querySelectorAll('[data-bloc]').forEach((b) => {
+      b.ondragstart = (e) => e.dataTransfer.setData('text/plain', b.dataset.bloc)
+      b.onkeydown = (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); const i = initiative(b.dataset.bloc), t = Math.min(4, Math.max(1, (i.demarrage ?? i.souhait) + (e.key === 'ArrowRight' ? 1 : -1))); changer(i.id, 'demarrage', t); rendre(); piste.querySelector(`[data-bloc="${i.id}"]`)?.focus() }
+    })
+    piste.querySelectorAll('[data-cellule]').forEach((cel) => {
+      cel.ondragover = (e) => { e.preventDefault(); cel.classList.add('survol') }
+      cel.ondragleave = () => cel.classList.remove('survol')
+      cel.ondrop = (e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (id) { changer(id, 'demarrage', +cel.dataset.t); rendre() } }
+    })
+  }
+  rendreGraphes(c)
+}
+/* vues Budget et Capacitaire : graphe + panneau de détail à droite */
+const ETP = 60, CAPA = { dig: 16, fin: 7, dat: 10 }
+let tChoisi = null
+/* L8 Q6 : retenues en plein ; dans la campagne annuelle seulement, les projetées datées s'ajoutent en segment clair. */
+function parTrimestre(avecProjetees) {
+  const parT = [1, 2, 3, 4].map(() => ({ dig: 0, fin: 0, dat: 0, inis: [], proj: { dig: 0, fin: 0, dat: 0 } }))
+  /* une projetée « à placer » se compte à son trimestre souhaité, comme dans la vue Simplifiée */
+  for (const i of toutes().filter((x) => (x.retenue && x.demarrage) || (avecProjetees && x.projetee && (x.demarrage || x.souhait)))) {
+    const d = i.demarrage ? i : { ...i, demarrage: i.souhait }
+    for (let t = 1; t <= 4; t++) { const v = consoTrimestre(d, t); if (v) { if (i.retenue) parT[t - 1][i.ptf] += v; else parT[t - 1].proj[i.ptf] += v; parT[t - 1].inis.push([i, v]) } }
+  }
+  return parT
+}
+const tot3 = (p) => p.dig + p.fin + p.dat
+const totProj = (p) => (p.proj ? p.proj.dig + p.proj.fin + p.proj.dat : 0)
+function dessiner(el, series, plafond, libelle, k0, choisir) {
+  const pl = Array.isArray(plafond) ? plafond : null
+  const tt = (p) => tot3(p) + totProj(p)
+  const max = Math.max(...(pl ?? [plafond]), ...series.map(tt)) * 1.15
+  el.innerHTML = series.map((p, k) => `<div class="pile${k === k0 ? ' choisie' : ''}" data-t="${k}" tabindex="0" role="button" aria-label="T${k + 1}" style="height:${tt(p) / max * 100}%">${['dig', 'fin', 'dat'].map((x) => `<i class="t-${x}" style="height:${p[x] / (tt(p) || 1) * 100}%"></i>`).join('')}${p.proj ? ['dig', 'fin', 'dat'].map((x) => `<i class="t-${x} proj" style="height:${p.proj[x] / (tt(p) || 1) * 100}%"></i>`).join('') : ''}</div>`).join('')
+    + (pl ? pl.map((v, k) => `<div class="ligne" style="bottom:${v / max * 100}%;left:calc(.5rem + ${k} * ((100% - 4rem) / 4 + 1rem));right:auto;width:calc((100% - 4rem) / 4)">${k === k0 ? `<span>${libelle.texte}</span>` : ''}</div>`).join('') : '')
+    + (pl ? '' : `<div class="ligne" style="bottom:${plafond / max * 100}%;${libelle.couleur ? 'border-color:' + libelle.couleur : ''}"><span style="${libelle.couleur ? 'color:' + libelle.couleur : ''}">${libelle.texte}</span></div>`)
+  el.querySelectorAll('.pile').forEach((b) => { const f = () => choisir(+b.dataset.t); b.onclick = f; b.onmouseenter = f; b.onfocus = f })
+}
+function rendreGraphes(c) {
+  const ann = c.nature === 'annuelle', parT = parTrimestre(ann), PB = ['dig', 'fin', 'dat'], baseQ = [1, 2, 3, 4].map((t) => PB.reduce((s, x) => s + baseTrimestre(x, t), 0)) /* L8 Q3 */
+  if (tChoisi === null) tChoisi = Math.floor(c.debut / 3)
+  const choisir = (k) => { if (k === tChoisi) return; tChoisi = k; rendreGraphes(c) }
+  const inis = (p, etp) => p.inis.sort((a, b) => b[1] - a[1]).map(([i, m]) => `<button class="ini" data-fiche="${i.id}"><span><span class="ptf t-${i.ptf}" style="margin-right:.25rem"></span><b>${i.id}</b> ${i.titre}${i.retenue ? '' : ' <small class="m">projetée</small>'}</span><span style="white-space:nowrap">${etp ? etpH(m / ETP) + ' ETP' : fmt(Math.round(m))}</span></button>`).join('') || '<span class="m petit">aucune initiative retenue</span>'
+  const un = (v) => String(Math.round(v * 10) / 10).replace('.', ',')
+  /* ETP (RV24) : on retient l'entier supérieur, la valeur exacte s'affiche en petit (0,35 → 1) */
+  const r2 = (v) => Math.round(v * 100) / 100, sup = (v) => Math.ceil(r2(v) * 2) / 2, virg = (v) => String(v).replace('.', ',')
+  const etpH = (v, ko) => { const e = r2(v), c = sup(v); return `<b${ko ? ' style="color:var(--ko)"' : ''}>${virg(c)}</b>${e === c ? '' : ` <small class="m">${virg(e)}</small>`}` }
+  const totR = (q) => ['dig', 'fin', 'dat'].reduce((s, x) => s + sup(q[x]), 0)
+  /* Budget */
+  const baseT = baseQ[tChoisi]
+  dessiner(document.getElementById('barres'), parT, baseQ, { texte: `base T${tChoisi + 1} ${fmt(Math.round(baseT))} K€` }, tChoisi, choisir)
+  const p = parT[tChoisi], e = tot3(p) + totProj(p) - baseT
+  document.getElementById('pan-budget').innerHTML = `<h3>T${tChoisi + 1} 2027</h3>
+    ${['dig', 'fin', 'dat'].map((x) => `<div class="ln"><span class="ptf t-${x}">${nomPtf(x)}</span><b>${fmt(Math.round(p[x]))}</b></div>`).join('')}
+    <div class="sep"></div><div class="ln"><span>Retenu</span><b>${fmt(Math.round(tot3(p)))} K€</b></div>
+    ${ann ? `<div class="ln"><span>+ projeté</span><span>${fmt(Math.round(totProj(p)))}</span></div><div class="ln"><span>Projection</span><b>${fmt(Math.round(tot3(p) + totProj(p)))} K€</b></div>` : ''}
+    <div class="ln"><span>Base du trimestre</span><span>${fmt(Math.round(baseT))}</span></div>
+    <div class="ln"><span>Écart${ann ? ' (projection)' : ''}</span><b style="color:${couleur(e)}">${signe(Math.round(e))}</b></div>
+    <div class="sep"></div><span class="k">Initiatives du trimestre</span>${inis(p)}`
+  /* F18 Q4 : trois indicateurs gardés de F09, dans la ligne sous le graphe : pic, moyenne, déjà engagé sur l'exercice suivant */
+  const totT = parT.map((q) => tot3(q) + totProj(q)), kPic = totT.indexOf(Math.max(...totT)), moy = totT.reduce((a, b) => a + b, 0) / 4
+  const n1 = toutes().filter((i) => i.retenue).reduce((a, i) => a + reportDe(i), 0)
+  document.getElementById('note-budget').innerHTML = `<b>Pic</b> T${kPic + 1} ${fmt(Math.round(totT[kPic]))} · <b>moyenne</b> ${fmt(Math.round(moy))} · <b>déjà engagé sur 2028</b> ${fmt(n1)} K€. Par trimestre : ` + parT.map((q, k) => `T${k + 1} ${fmt(Math.round(tot3(q)))}`).join(' · ') + ' K€ : la même mesure que la grille et la clôture, le build qui tombe dans le trimestre (RV27).'
+  /* Capacitaire */
+  const etp = parT.map((q) => ({ dig: q.dig / ETP, fin: q.fin / ETP, dat: q.dat / ETP, inis: q.inis, proj: ann ? { dig: q.proj.dig / ETP, fin: q.proj.fin / ETP, dat: q.proj.dat / ETP } : null }))
+  const capT = CAPA.dig + CAPA.fin + CAPA.dat
+  const etpT = etp.map((q) => tot3(q) + totProj(q)), kP = etpT.indexOf(Math.max(...etpT))
+  document.getElementById('note-cap').innerHTML = `<b>Pic</b> T${kP + 1} ${virg(sup(etpT[kP]))} ETP · <b>moyenne</b> ${virg(sup(etpT.reduce((a, b) => a + b, 0) / 4))} ETP · <b>déjà engagé sur 2028</b> ${virg(sup(n1 / ETP))} ETP·trimestre.`
+  dessiner(document.getElementById('barres-cap'), etp, capT, { texte: `capacité ${capT} ETP`, couleur: 'var(--ko)' }, tChoisi, choisir)
+  const q = etp[tChoisi], sur = (x) => sup(q[x]) > CAPA[x]
+  document.getElementById('pan-cap').innerHTML = `<h3>T${tChoisi + 1} 2027</h3>
+    <div class="ln m petit"><span>Portefeuille</span><span>besoin / capacité</span></div>
+    ${['dig', 'fin', 'dat'].map((x) => { const d = sup(q[x]) - CAPA[x]; return `<div class="ln"><span class="ptf t-${x}">${nomPtf(x)}</span><span>${etpH(q[x])} / ${CAPA[x]} ETP ${sur(x) ? `<span class="pill ko">+${virg(d)}</span>` : ''}</span></div>` }).join('')}
+    <div class="sep"></div><div class="ln"><span>Total</span><span><b>${virg(totR(q))}</b> <small class="m">${un(tot3(q))}</small> / ${capT} ETP</span></div>
+    ${['dig', 'fin', 'dat'].some(sur) ? '<div class="alerte"><span>Surcharge sans compensation dans le portefeuille : à lisser ou à décaler.</span></div>' : ann && ['dig', 'fin', 'dat'].some((x) => sup(q[x] + q.proj[x]) > CAPA[x]) ? '<div class="alerte"><span>Surcharge seulement si les projetées sont retenues telles quelles.</span></div>' : '<div class="alerte ok"><span>Capacité suffisante sur le trimestre.</span></div>'}
+    ${ann ? `<div class="ln m petit"><span>dont projetées (segment clair)</span><span>${virg(Math.round(totProj(q) * 10) / 10)} ETP</span></div>` : ''}
+    <div class="sep"></div><span class="k">Initiatives du trimestre</span>${inis(q, true)}`
+  document.querySelectorAll('.panneau [data-fiche]').forEach((b) => b.onclick = () => ouvrirFiche(b.dataset.fiche))
+  /* tableaux de détail sous les graphes (comme l'appli) */
+  const PT = ['dig', 'fin', 'dat'], rouge = (x) => `<span style="color:var(--ko);font-weight:600">${x}</span>`
+  document.getElementById('tab-budget').innerHTML = PT.map((x) => { return `<tr><td><span class="ptf t-${x}">${nomPtf(x)}</span></td><td class="n">${fmt(ptf(x).enveloppe)}</td>${parT.map((q, k) => { const b = baseTrimestre(x, k + 1); return `<td class="n" title="base ${fmt(Math.round(b))}">${q[x] > b ? rouge(fmt(Math.round(q[x]))) : fmt(Math.round(q[x]))} <small class="m">/ ${fmt(Math.round(b))}</small></td>` }).join('')}<td class="n">${fmt(Math.round(parT.reduce((s, q) => s + q[x], 0)))}</td></tr>` }).join('')
+    + `<tr class="tot"><td>Total</td><td class="n">${fmt(PB.reduce((s, x) => s + ptf(x).enveloppe, 0))}</td>${parT.map((q, k) => `<td class="n">${fmt(Math.round(tot3(q)))} <small class="m">/ ${fmt(Math.round(baseQ[k]))}</small></td>`).join('')}<td class="n">${fmt(Math.round(parT.reduce((s, q) => s + tot3(q), 0)))}</td></tr>`
+  document.getElementById('tab-cap').innerHTML = PT.map((x) => { const depasse = etp.some((q) => sup(q[x]) > CAPA[x]); return `<tr><td><span class="ptf t-${x}">${nomPtf(x)}</span></td><td class="n">${depasse ? rouge(CAPA[x]) : CAPA[x]}</td>${etp.map((q) => `<td class="n" data-tri="${sup(q[x])}">${etpH(q[x], sup(q[x]) > CAPA[x])}</td>`).join('')}</tr>` }).join('')
+    + `<tr class="tot"><td>Total</td><td class="n">${capT}</td>${etp.map((q) => `<td class="n"><b>${virg(totR(q))}</b> <small class="m">${un(tot3(q))}</small></td>`).join('')}</tr>`
+  const POOLS = [['architecture', 5], ['sécurité', 3], ['devops', 5], ['production', 5], ['data', 3], ['pmo', 2]]
+  document.getElementById('tab-transverse').innerHTML = POOLS.map(([n, pc]) => `<tr><td>${n}</td><td class="n">${pc} %</td>${etp.map((q) => `<td class="n" data-tri="${sup(tot3(q) * pc / 100)}">${etpH(tot3(q) * pc / 100)}</td>`).join('')}</tr>`).join('')
+}
+document.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
+  vue = b.dataset.v
+  document.querySelectorAll('[data-v]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+  for (const v of ['simplifiee', 'budget', 'capacitaire']) document.getElementById('v-' + v).hidden = v !== vue
+})
+document.getElementById('lecture').onclick = () => { etat.edition = false; sauver(); rendre() }
+document.getElementById('edition').onclick = () => { etat.edition = true; sauver(); rendre() }
+rendre()
+</script>
+</body></html>

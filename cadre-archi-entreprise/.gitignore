@@ -15,3 +15,7 @@ __pycache__/
 referentiel-local/
 !outillage/tests/fixtures/depcruise/node_modules/
 gabarits/
+calibrage-prive/
+.nuxt-maquette/
+.output-maquette/
+packages/front/dist

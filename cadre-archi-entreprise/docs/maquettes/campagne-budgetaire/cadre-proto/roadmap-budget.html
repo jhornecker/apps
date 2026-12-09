@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Cadre — Roadmap budget</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<main>
+  <div class="toolbar"><span class="small muted">Consommé par trimestre (build interne + externe + accompagnement, run en sus), retenu uniquement (hors Non retenu). Initiatives non datées : placées à leur trimestre souhaité, à titre provisoire.</span></div>
+  <div class="indic" id="indic"></div>
+  <div class="chart"><svg id="svg" viewBox="0 0 960 340"></svg><div class="legend" id="legend"></div></div>
+  <h2>Par portefeuille — 2027</h2>
+  <table class="list" id="t27"></table>
+  <h2>Ce qui pèse déjà sur 2028</h2>
+  <p class="small muted">À l'ouverture de l'exercice 2028 : la part 2028 des initiatives engagées devient « engagé reconduit » (reste à faire recalculé), et le run induit des livraisons 2027 bascule en run existant.</p>
+  <table class="list" id="t28"></table>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const C = Cadre, S = C.state(), P = S.params;
+  C.renderShell("roadmap", { vue: "roadmap", sub: "budget", bandeau: true });
+  const s = C.synthese();
+  const act = C.inits().filter(C.actif);
+
+  const build = (i, q) => { const m = C.parQ(i, q); return m.int + m.ext + m.acc; };
+  const run = (i, q) => C.parQ(i, q).run;
+
+  const series = S.portefeuilles.map(p => ({
+    p,
+    rel: Array.from({ length: 8 }, (_, q) => act.filter(i => i.ptf === p.id && i.reliquat).reduce((t, i) => t + build(i, q), 0)),
+    nv: Array.from({ length: 8 }, (_, q) => act.filter(i => i.ptf === p.id && !i.reliquat).reduce((t, i) => t + build(i, q), 0))
+  }));
+  const runQ = Array.from({ length: 8 }, (_, q) => act.reduce((t, i) => t + run(i, q), 0));
+  const totQ = Array.from({ length: 8 }, (_, q) => series.reduce((t, x) => t + x.rel[q] + x.nv[q], 0) + runQ[q]);
+  const tot27 = totQ.slice(0, 4).reduce((a, b) => a + b, 0);
+  const budgetProjets = s.disponible + s.reliquatsN;
+
+  document.getElementById("indic").innerHTML = `
+    <div class="kpi"><label>Budget projets 2027</label><b>${C.fmt(budgetProjets)}</b><div class="small muted">disponible + reliquats</div></div>
+    <div class="kpi"><label>Projeté 2027</label><b>${C.fmt(tot27)}</b></div>
+    <div class="kpi ${budgetProjets - tot27 < 0 ? "ko" : "ok"}"><label>Écart</label><b>${C.fmt(budgetProjets - tot27)}</b></div>
+    <div class="kpi"><label>Run induit 2027</label><b>${C.fmt(runQ.slice(0, 4).reduce((a, b) => a + b, 0))}</b></div>
+    <div class="kpi"><label>Déjà engagé sur 2028</label><b>${C.fmt(totQ.slice(4).reduce((a, b) => a + b, 0))}</b><div class="small muted">si rien d'autre n'est ajouté</div></div>`;
+
+  // SVG barres empilées + cumul 2027 vs budget
+  const W = 960, H = 340, L = 60, R = 20, T = 20, B = 40, cw = (W - L - R) / 8;
+  const maxBar = Math.max(...totQ, 1) * 1.2;
+  const y = v => T + (H - T - B) * (1 - v / maxBar);
+  let svg = "";
+  for (let g = 0; g <= 4; g++) { const v = maxBar * g / 4; svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef0f4"/><text x="${L - 8}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#6b7280">${C.fmt(v)}</text>`; }
+  svg += `<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#8c94a3"/><line x1="0" y1="0" x2="0" y2="8" stroke="#6f7787" stroke-width="4"/></pattern></defs>`;
+  for (let q = 0; q < 8; q++) {
+    let acc = 0;
+    const x = L + q * cw + cw * .2, w = cw * .6;
+    const rel = series.reduce((t, sx) => t + sx.rel[q], 0);
+    const lst = (f) => act.filter(f).map(i => [i, build(i, q)]).filter(x => x[1] > 0.5).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([i, m]) => [`${i.id} ${C.esc(i.titre)}`, C.fmt(m)]);
+    const totTip = [["Total du trimestre", C.fmt(totQ[q])], [q < 4 ? "Budget projets 2027 / 4" : "Exercice suivant", q < 4 ? C.fmt(budgetProjets / 4) : "projection"]];
+    if (rel > 0) { svg += `<rect class="hov" data-tip="${C.tipHtml("Reliquats engagés · " + C.qLabel(q), [["Build", C.fmt(rel)]].concat(totTip), lst(i => i.reliquat), "Initiatives")}" x="${x}" width="${w}" y="${y(rel)}" height="${y(0) - y(rel)}" fill="url(#hatch)"></rect>`; acc = rel; }
+    series.forEach(sx => { const v = sx.nv[q]; if (v > 0) {
+      svg += `<rect class="hov" data-tip="${C.tipHtml(C.esc(sx.p.nom) + " · " + C.qLabel(q), [["Build (interne + externe + accomp.)", C.fmt(v)], ["Enveloppe annuelle du portefeuille", sx.p.enveloppe != null ? C.fmt(sx.p.enveloppe) : "sur réserve"]].concat(totTip), lst(i => i.ptf === sx.p.id && !i.reliquat), "Initiatives")}" x="${x}" width="${w}" y="${y(acc + v)}" height="${y(acc) - y(acc + v)}" fill="${sx.p.couleur}" opacity=".85"></rect>`; acc += v; } });
+    if (runQ[q] > 0) svg += `<rect class="hov" data-tip="${C.tipHtml("Run induit · " + C.qLabel(q), [["Run", C.fmt(runQ[q])]].concat(totTip), act.filter(i => run(i, q) > 0).map(i => [`${i.id} ${C.esc(i.titre)}`, C.fmt(run(i, q)) + " (" + i.runNature + ")"]).slice(0, 6), "Initiatives")}" x="${x}" width="${w}" y="${y(acc + runQ[q])}" height="${y(acc) - y(acc + runQ[q])}" fill="#ced4de"></rect>`;
+    svg += `<text x="${L + q * cw + cw / 2}" y="${H - B + 16}" font-size="11" text-anchor="middle">${C.qLabel(q)}</text>`;
+  }
+  svg += `<line x1="${L + 4 * cw}" x2="${L + 4 * cw}" y1="${T}" y2="${H - B}" stroke="#1f2430" stroke-dasharray="3 3"/><text x="${L + 4 * cw + 6}" y="${T + 10}" font-size="11" fill="#6b7280">exercice suivant →</text>`;
+  document.getElementById("svg").innerHTML = svg;
+  C.bindTips(document.getElementById("svg"));
+  document.getElementById("legend").innerHTML = `<span><i style="background:#8c94a3"></i>Reliquats engagés</span>` +
+    series.map(sx => `<span><i style="background:${sx.p.couleur}"></i>${C.esc(sx.p.nom)}</span>`).join("") + `<span><i style="background:#ced4de"></i>Run induit</span>`;
+
+  // Tables
+  document.getElementById("t27").innerHTML = `<tr><th>Portefeuille</th>${[0,1,2,3].map(q => `<th>${C.qLabel(q)}</th>`).join("")}<th>Total 2027</th><th>Enveloppe</th><th>Écart</th></tr>` +
+    series.map(sx => {
+      const v = [0,1,2,3].map(q => sx.nv[q] + act.filter(i => i.ptf === sx.p.id && !i.reliquat).reduce((t, i) => t + run(i, q), 0));
+      const t = v.reduce((a, b) => a + b, 0), e = sx.p.enveloppe != null ? sx.p.enveloppe - t : null;
+      return `<tr><td><i class="dot" style="background:${sx.p.couleur}"></i>${C.esc(sx.p.nom)}</td>${v.map(x => `<td>${C.fmt(x)}</td>`).join("")}<td><b>${C.fmt(t)}</b></td>
+        <td>${sx.p.enveloppe != null ? C.fmt(sx.p.enveloppe) : '<span class="muted">réserve</span>'}</td><td class="${e != null && e < 0 ? "ko" : ""}">${e != null ? C.fmt(e) : "—"}</td></tr>`;
+    }).join("") + `<tr class="muted fixed"><td>Reliquats engagés (hors enveloppes portefeuilles)</td>${[0,1,2,3].map(q => `<td>${C.fmt(series.reduce((t, sx) => t + sx.rel[q], 0) + act.filter(i => i.reliquat).reduce((t, i) => t + run(i, q), 0))}</td>`).join("")}<td>${C.fmt(s.reliquatsN)}</td><td colspan="2"></td></tr>`;
+
+  const rel28 = act.filter(i => i.reliquat || C.estDatee(i)).filter(i => C.fin(i) >= 4)
+    .map(i => ({ i, build: [4,5,6,7].reduce((t, q) => t + build(i, q), 0) })).filter(x => x.build > 0);
+  const runBascule = act.filter(i => C.runStart(i) < 4 && C.runStart(i) >= 0 || (C.runStart(i) < 4 && i.reliquat));
+  document.getElementById("t28").innerHTML = `<tr><th>Nature</th><th>Initiative</th><th>Montant 2028</th></tr>` +
+    rel28.map(x => `<tr><td>${x.i.reliquat || x.i.statut === "Engagée" ? "Engagé reconduit (reste à faire)" : "Reste à faire projeté (si engagée)"}</td><td>${x.i.id} ${C.esc(x.i.titre)}</td><td>${C.fmt(x.build)}</td></tr>`).join("") +
+    runBascule.filter(i => i.all.run).map(i => `<tr><td>Run induit → run existant</td><td>${i.id} ${C.esc(i.titre)} <span class="muted small">(${i.runNature})</span></td><td class="${i.all.run < 0 ? "ok" : ""}">${C.fmt(i.all.run)}/an</td></tr>`).join("");
+  C.makeSortable(document.getElementById("t27"));
+  C.makeSortable(document.getElementById("t28"));
+</script>
+</body></html>

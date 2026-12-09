@@ -1,4 +1,4 @@
-import { ROLES, type Cliche, type Composition, type Objet, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
+import { ROLES, type ExerciceId, type Cliche, type Objet, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
 import { objets } from './outils.ts'
@@ -24,7 +24,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, creerPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, alertesInitiative, lireAgenda, lireAlertesDecision, lireExtensions, proposerArbitrage, creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection, listerScenarios, lireScenario, lirePlanification, lireRoadmapVues, exporterRoadmap, creerCliche, listerCliches, lireCliche, comparerAvecCliche, lireRoadmap, listerCompositions, enregistrerComposition, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, lireEquipes, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParDerogation, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
@@ -34,8 +34,14 @@ import {
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
-import { lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
-import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
+import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
+import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
+import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
+import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire } from '../src/index.ts'
+import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
+import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
+import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
+import { definirPriorite, noterWsjf } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
 
@@ -54,6 +60,16 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
   return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), lecteurDocuments: new LecteurDocumentsMemoire(), gabarits: new FabriqueGabaritsMemoire() }
 }
 const INI = objets.initiative().id as IniId
+// Évaluation d'architecture (UX-E10-L3) : graphe, contradiction, graphe validé, écart.
+const GRAPHE_EVA = { elements: [{ cle: 'u', type: 'acteur', nom: 'U' }, { cle: 'a', type: 'conteneur', nom: 'A' }], echanges: [{ cle: 'x', de: 'u', vers: 'a', mode: 'utilisation', libelle: 'Utilise' }] }
+const GRAPHE_CONTRADICTION = { ...GRAPHE_EVA, contradictions: [{ cle: 'k', sujet: 'Mode', porteSur: 'x', versions: [{ source: 'S1' }, { source: 'S2' }] }] }
+const GRAPHE_VALIDE = { grapheValideLe: '2026-11-20', grapheValidePar: 'a.durand' }
+const DEMANDE_IA = { demandeeLe: '2026-11-20', demandeePar: 'a.durand', modele: 'm', versionPrompt: '1' }
+const APP_PROPOSITIONS = { propositionsNotation: { ...DEMANDE_IA, propositions: [{ critere: 'dette', valeur: 'forte', motif: 'm', citations: [{ source: 'fiche', extrait: 'x' }] }] } }
+const EVA_PROPOSITIONS = { ...GRAPHE_VALIDE, propositionsVerdicts: { ...DEMANDE_IA, propositions: [{ regle: 'REG-SAAS-02', statut: 'conforme' }] } }
+const EVA_ECART = { ...GRAPHE_VALIDE, verdicts: [{ regle: 'REG-SAAS-02', statut: 'ecart', gravite: 'majeure', par: 'a.durand', le: '2026-11-20' }] }
+const EXE = objets.exercice().id as ExerciceId
+const CHIFFREE = { sousEnveloppes: [{ libelle: null, montant: 1_000, nature: 'capex', source: 'interne' }], statutBudget: 'qualifiee', demarrage: '2027-T1', dureeTrimestres: 4 } as const
 const REV = objets.revue().id as InstanceId
 
 /** Base de test plus les objets donnés. */
@@ -66,10 +82,18 @@ const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[
   return d
 }
 
-/** Base de test avec un cliché déjà figé (par un architecte) : lire et comparer ont quelque chose à lire. */
-const avecCliche = async (i: Identite, j: JournalAccesMemoire) => {
-  const d = { ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() }
-  await creerCliche({ ...d, identite: IdentiteMemoire.avecRoles('x', 'architecte'), journal: new JournalAccesMemoire() })({ motif: 'Motif' })
+/** Base Budget avec un exercice dont l'annuelle est en cours, une campagne T1 « digital » et une T2 clôturée, et une initiative chiffrée (UX-E04-F11, F12). */
+const CAMPAGNES = [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }, { periode: 't1', portefeuilles: ['digital'], etat: 'en_cours' }, { periode: 't2', portefeuilles: ['data'], etat: 'cloturee' }]
+const avecCampagnes = async (i: Identite, j: JournalAccesMemoire, initiative: object = {}) => ({
+  ...(await avec(i, j, objets.exercice({ campagnes: CAMPAGNES }), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', portefeuille: 'digital', ...CHIFFREE, ...initiative }))),
+  extensions: ['budget'] as const,
+})
+const T1 = 'EXE-2027-T1' as never
+
+/** Base Budget avec un exercice, un comité et un snapshot manuel déjà pris (par un architecte) : les use cases de snapshot ont quelque chose à lire. */
+const avecSnapshot = async (i: Identite, j: JournalAccesMemoire) => {
+  const d = { ...(await avec(i, j, objets.exercice(), objets.revue({ id: 'INS-01', typeInstance: 'comite_portefeuille', organe: null }))), extensions: ['budget'] as const, cliches: new DepotDocumentsFigesMemoire<Cliche>() }
+  await prendreSnapshot({ ...d, identite: IdentiteMemoire.avecRoles('x', 'architecte'), journal: new JournalAccesMemoire() })({ exercice: EXE, nom: 'Avant le comité' })
   return d
 }
 
@@ -143,6 +167,66 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   creerEnjeu: async (i, j) => creerEnjeu(await base(i, j))({ titre: 'x', origine: 'sdsi' }),
   mettreAJourApplication: async (i, j) =>
     mettreAJourApplication(await base(i, j))({ id: 'APP-009' as never, titre: 'x', statut: 'actuelle', nature: 'saas', hebergement: 'saas', criticite: 'basse' }),
+  // Notation des applications (UX-E10-L1)
+  lireNotationApplication: async (i, j) => application.lireNotationApplication(await avec(i, j, objets.application()))({ id: 'APP-001' }),
+  renseignerCriteres: async (i, j) => application.renseignerCriteres(await avec(i, j, objets.application()))({ id: 'APP-001', criteres: { dette: 'forte' } }),
+  retenirNotes: async (i, j) => application.retenirNotes(await avec(i, j, objets.application()))({ id: 'APP-001', sante: { mode: 'manuelle', note: 3 } }),
+  noterApplication: async (i, j) => application.noterApplication(await avec(i, j, objets.application()))({ id: 'APP-001', criticite: 'haute' }),
+  marquerNotationRevue: async (i, j) => application.marquerNotationRevue(await avec(i, j, objets.application({ santeTechnique: 3 })))({ id: 'APP-001' }),
+  lireSeuilsNotation: async (i, j) => application.lireSeuilsNotation(await base(i, j))(),
+  modifierSeuilsNotation: async (i, j) => application.modifierSeuilsNotation({ ...(await base(i, j)), seuilsNotation: new application.ParametrageNotationMemoire() })({ seuils: { delaiRevueMois: 6 } }),
+  // Écrans de la notation (UX-E10-L4)
+  lireNotationParc: async (i, j) => application.lireNotationParc(await avec(i, j, objets.application()))(),
+  lireCarteTime: async (i, j) => application.lireCarteTime(await avec(i, j, objets.application()))(),
+  lireOngletNotation: async (i, j) => application.lireOngletNotation(await avec(i, j, objets.application()))({ id: 'APP-001' }),
+  // Valeur (UX-E08-F01)
+  noterValeur: async (i, j) => application.noterValeur(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, effetLevier: 4 }),
+  apercuValeur: async (i, j) => application.apercuValeur(await avec(i, j, objets.initiative()))({ id: INI, urgence: 2 }),
+  apercuNotation: async (i, j) => application.apercuNotation(await avec(i, j, objets.application()))({ id: 'APP-001', dette: 'forte' }),
+  lireSyntheseNotation: async (i, j) => application.lireSyntheseNotation(await avec(i, j, objets.application()))({ id: 'APP-001' }),
+  // Référentiel des technologies (UX-E10-L2)
+  creerTechnologie: async (i, j) => application.creerTechnologie(await base(i, j))({ titre: 'X', categorie: 'autre' }),
+  modifierTechnologie: async (i, j) => application.modifierTechnologie(await avec(i, j, objets.technologie()))({ id: 'TEC-001', titre: 'Autre' }),
+  rattacherTechnologie: async (i, j) => application.rattacherTechnologie(await avec(i, j, objets.technologie({ produitEndoflife: null })))({ id: 'TEC-001', produitEndoflife: null, suiviEndoflife: 'manuel' }),
+  rechercherProduitsEndoflife: async (i, j) => application.rechercherProduitsEndoflife(await base(i, j))({ nom: 'Node.js', q: 'nod' }),
+  enregistrerVersion: async (i, j) => application.enregistrerVersion(await avec(i, j, objets.technologie()))({ id: 'TEC-001', cycle: '20', dates: { finSecurite: '2026-04-30' } }),
+  positionnerVersion: async (i, j) => application.positionnerVersion(await avec(i, j, objets.technologie()))({ id: 'TEC-001', cycle: '22', position: 'invest' }),
+  retirerVersion: async (i, j) => application.retirerVersion(await avec(i, j, objets.technologie()))({ id: 'TEC-001', cycle: '22' }),
+  synchroniserTechnologies: async (i, j) => application.synchroniserTechnologies({ ...(await avec(i, j, objets.technologie())), sourceCycleDeVie: new application.SourceCycleDeVieMemoire() })(),
+  lireCatalogueTechnologies: async (i, j) => application.lireCatalogueTechnologies(await avec(i, j, objets.technologie()))(),
+  lireTechnologie: async (i, j) => application.lireTechnologie(await avec(i, j, objets.technologie()))({ id: 'TEC-001' }),
+  lireCorrespondancesStack: async (i, j) => application.lireCorrespondancesStack(await avec(i, j, objets.application(), objets.technologie()))({ id: 'APP-001' }),
+  lireSynchronisationTechnologies: async (i, j) => application.lireSynchronisationTechnologies(await base(i, j))(),
+  lireEcranTechnologies: async (i, j) => application.lireEcranTechnologies(await avec(i, j, objets.technologie()))(),
+  lireEcranSeuils: async (i, j) => application.lireEcranSeuils(await base(i, j))(),
+  apercuSeuilsNotation: async (i, j) => application.apercuSeuilsNotation(await base(i, j))({ delaiRevueMois: '18' }),
+  // Note d'architecture et évaluation datée (UX-E10-L3)
+  noterArchitecture: async (i, j) => application.noterArchitecture(await avec(i, j, objets.application()))({ id: 'APP-001', note: 3 }),
+  evaluerFamilles: async (i, j) => application.evaluerFamilles(await avec(i, j, objets.application()))({ id: 'APP-001', avis: [{ cible: 'saas', avis: 'conforme' }] }),
+  lireNoteArchitecture: async (i, j) => application.lireNoteArchitecture(await avec(i, j, objets.application()))({ id: 'APP-001' }),
+  lancerEvaluation: async (i, j) => application.lancerEvaluation(await avec(i, j, objets.application()))({ application: 'APP-001' }),
+  modifierGraphe: async (i, j) => application.modifierGraphe(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001', graphe: GRAPHE_EVA }),
+  importerGrapheMarkdown: async (i, j) => application.importerGrapheMarkdown(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001', markdown: `\`\`\`json\n${JSON.stringify(GRAPHE_EVA)}\n\`\`\`` }),
+  trancherContradiction: async (i, j) => application.trancherContradiction(await avec(i, j, objets.application(), objets.evaluation({ graphe: GRAPHE_CONTRADICTION })))({ id: 'EVA-001', cle: 'k', issue: 'ignoree' }),
+  validerGraphe: async (i, j) => application.validerGraphe(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001' }),
+  // Assistant de la notation, verdicts proposés, échange xlsx du parc (UX-E10-L6)
+  demanderPropositionsNotation: async (i, j) => application.demanderPropositionsNotation({ ...(await avec(i, j, objets.application())), assistant: new AssistantFactice([], false) })({ applications: ['APP-001'] }),
+  retenirPropositionsNotation: async (i, j) => application.retenirPropositionsNotation(await avec(i, j, objets.application(APP_PROPOSITIONS)))({ id: 'APP-001' }),
+  ecarterPropositionNotation: async (i, j) => application.ecarterPropositionNotation(await avec(i, j, objets.application(APP_PROPOSITIONS)))({ id: 'APP-001', critere: 'dette' }),
+  proposerVerdicts: async (i, j) => application.proposerVerdicts({ ...(await avec(i, j, objets.application(), objets.evaluation())), assistant: new AssistantFactice([], false) })({ id: 'EVA-001' }),
+  retenirVerdictsProposes: async (i, j) => application.retenirVerdictsProposes(await avec(i, j, objets.application(), objets.evaluation(EVA_PROPOSITIONS)))({ id: 'EVA-001' }),
+  ecarterVerdictPropose: async (i, j) => application.ecarterVerdictPropose(await avec(i, j, objets.application(), objets.evaluation(EVA_PROPOSITIONS)))({ id: 'EVA-001', regle: 'REG-SAAS-02' }),
+  exporterNotationParc: async (i, j) => application.exporterNotationParc({ ...(await avec(i, j, objets.application())), gabarits: new FabriqueGabaritsMemoire() })(),
+  previsualiserImportNotation: async (i, j) => application.previsualiserImportNotation({ ...(await base(i, j)), lecteur: new LecteurClasseurMemoire() })({ nom: 'x.xlsx', contenu: LecteurClasseurMemoire.octetsDe({ feuilles: [{ nom: 'notation', lignes: [['id']] }] }) }),
+  appliquerImportNotation: async (i, j) => application.appliquerImportNotation({ ...(await base(i, j)), lecteur: new LecteurClasseurMemoire() })({ nom: 'x.xlsx', contenu: LecteurClasseurMemoire.octetsDe({ feuilles: [{ nom: 'notation', lignes: [['id']] }] }) }),
+  enregistrerVerdict: async (i, j) => application.enregistrerVerdict(await avec(i, j, objets.application(), objets.regle(), objets.evaluation(GRAPHE_VALIDE)))({ id: 'EVA-001', regle: 'REG-SAAS-02', statut: 'conforme' }),
+  creerNcDepuisEvaluation: async (i, j) => application.creerNcDepuisEvaluation(await avec(i, j, objets.application(), objets.regle(), objets.evaluation(EVA_ECART)))({ id: 'EVA-001' }),
+  redigerAdrEvaluation: async (i, j) => application.redigerAdrEvaluation(await avec(i, j, objets.application(), objets.regle(), objets.evaluation(EVA_ECART)))({ id: 'EVA-001', decideur: 'DSI' }),
+  validerEvaluation: async (i, j) => application.validerEvaluation(await avec(i, j, objets.application(), objets.evaluation(GRAPHE_VALIDE)))({ id: 'EVA-001' }),
+  lireEvaluation: async (i, j) => application.lireEvaluation(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001' }),
+  listerEvaluations: async (i, j) => application.listerEvaluations(await avec(i, j, objets.application(), objets.evaluation()))({ application: 'APP-001' }),
+  lireOngletEvaluations: async (i, j) => application.lireOngletEvaluations(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'APP-001' }),
+  telechargerSchemaEvaluation: async (i, j) => application.telechargerSchemaEvaluation(await avec(i, j, objets.application(), objets.evaluation({ graphe: GRAPHE_EVA })))({ id: 'EVA-001', niveau: 'c1' }),
   lireFiche: async (i, j) => lireFiche(await base(i, j))({ id: INI }),
   listerObjets: async (i, j) => listerObjets(await base(i, j))({ type: 'initiative' }),
   rechercher: async (i, j) => rechercher(await base(i, j))({ texte: 'portail' }),
@@ -155,7 +239,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   flash: async (i, j) => flash(await base(i, j))(),
   carteCapacites: async (i, j) => carteCapacites(await base(i, j))(),
   matriceTime: async (i, j) => matriceTime(await base(i, j))(),
-  matriceGaps: async (i, j) => matriceGaps(await base(i, j))(),
+  matriceGaps: async (i, j) => matriceGaps(await base(i, j))({ colonnes: 'toutes', portee: 'non_traites', priorites: ['p1'] }),
   decisionsEnAttente: async (i, j) => decisionsEnAttente(await base(i, j))({ groupe: 'instance' }),
   qualifierDepuisEdb: async (i, j) => qualifierDepuisEdb(await base(i, j))({ id: INI, documents: [{ nom: 'e.md', nature: 'edb', texte: 'x' }] }),
   genererBrouillonAdr: async (i, j) => genererBrouillonAdr(await base(i, j))({ initiative: INI, decideur: 'DSI', bloquant: false }),
@@ -213,16 +297,33 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   renseignerValeur: async (i, j) => renseignerValeur(await base(i, j))({ id: INI, valeur: { horizonMois: 6 } }),
   rattacherInitiative: async (i, j) => rattacherInitiative(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, portefeuille: 'digital' }),
   creerPortefeuille: async (i, j) => creerPortefeuille({ ...(await base(i, j)), ecrivainPortefeuilles: new ParametragePortefeuillesMemoire() })({ code: 'finance', libelle: 'Finance' }),
+  modifierPortefeuille: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'finance', libelle: 'Finance' }], origines: [] })
+    return modifierPortefeuille({ ...(await base(i, j)), portefeuilles: pf, ecrivainPortefeuilles: pf })({ code: 'finance', libelle: 'Finance et achats' })
+  },
   lirePortefeuilles: async (i, j) => lirePortefeuilles(await base(i, j))(),
+  lireEquipes: async (i, j) => lireEquipes({ ...(await base(i, j)), portefeuilles: new ParametragePortefeuillesMemoire() })(),
+  creerEquipe: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire()
+    return creerEquipe({ ...(await base(i, j)), portefeuilles: pf, ecrivainEquipes: pf })({ libelle: 'Équipe X', portefeuille: null })
+  },
+  modifierEquipe: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [], origines: [], equipes: [{ code: 'eq_x', libelle: 'Équipe X', portefeuille: null, personnes: 2, active: true }] })
+    return modifierEquipe({ ...(await base(i, j)), portefeuilles: pf, ecrivainEquipes: pf })({ code: 'eq_x', personnes: 3 })
+  },
+  affecterEquipeInitiative: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [], origines: [], equipes: [{ code: 'eq_x', libelle: 'Équipe X', portefeuille: null, personnes: 2, active: true }] })
+    return affecterEquipeInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), portefeuilles: pf })({ initiative: INI, equipe: 'eq_x' })
+  },
+  rattacherEquipe: async (i, j) => {
+    const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [], origines: [], equipes: [{ code: 'eq_x', libelle: 'Équipe X', portefeuille: null, personnes: 2, active: true }] })
+    return rattacherEquipe({ ...(await avec(i, j, objets.initiative({ lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier', equipe: 'Autre' }], compteurLots: 1 }))), portefeuilles: pf })({ texte: 'Autre', equipe: 'eq_x' })
+  },
   alertesInitiative: async (i, j) => alertesInitiative(await base(i, j))({ id: INI }),
   lireAgenda: async (i, j) => lireAgenda(await base(i, j))(),
+  lireEcheancesInstances: async (i, j) => lireEcheancesInstances(await base(i, j))(),
   definirPriorite: async (i, j) => definirPriorite(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, priorite: 'p2' }),
   noterWsjf: async (i, j) => noterWsjf(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, wsjf: { valeurMetier: 5, urgence: 3, reductionRisque: 2, taille: 3 } }),
-  lirePriorisation: async (i, j) => lirePriorisation(await base(i, j))({ portefeuille: 'digital' }),
-  enregistrerBrouillonPriorisation: async (i, j) => enregistrerBrouillonPriorisation(await avec(i, j, objets.initiative({ portefeuille: 'digital' })))({ portefeuille: 'digital', ordre: [INI] }),
-  validerBrouillonPriorisation: async (i, j) => validerBrouillonPriorisation(await avec(i, j, objets.initiative({ portefeuille: 'digital' }), objets.adr({ id: 'DEC-001', typeDecision: 'priorisation', statut: 'brouillon', portefeuille: 'digital', corps: 'x', liens: [{ type: 'priorise', cible: INI, priorite: 'p1', rang: 1 }] })))({ id: 'DEC-001' }),
-  proposerClassement: async (i, j) => proposerClassement(await base(i, j))({ portefeuille: 'digital' }),
-  redigerPriorisation: async (i, j) => redigerPriorisation(await avec(i, j, objets.initiative({ portefeuille: 'digital' }), objets.adr({ id: 'DEC-001', typeDecision: 'priorisation', statut: 'brouillon', portefeuille: 'digital', corps: 'x', liens: [{ type: 'priorise', cible: INI, priorite: 'p1', rang: 1 }] })))({ id: 'DEC-001' }),
   proposerArbitrage: async (i, j) => proposerArbitrage(await avec(i, j, objets.initiative({ id: 'INI-001' }), objets.initiative({ id: 'INI-002' })))({ nature: 'adherence_conflit', initiatives: ['INI-001' as never, 'INI-002' as never] }),
   lireExtensions: async (i, j) => lireExtensions(await base(i, j))(),
   lireAlertesDecision: async (i, j) => lireAlertesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as never }),
@@ -249,6 +350,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   retirerDependance: async (i, j) => retirerDependance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', liens: [{ type: 'depend_de', cible: 'INI-002' }] }), objets.initiative({ id: 'INI-002' })))({ source: INI, cible: 'INI-002' }),
   proposerDerogationDependance: async (i, j) => proposerDerogationDependance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', liens: [{ type: 'depend_de', cible: 'INI-002' }] }), objets.initiative({ id: 'INI-002' })))({ source: INI, motif: 'Écart assumé' }),
   lireValidation: async (i, j) => lireValidation(await base(i, j))({ id: INI }),
+  lireGestesDecision: async (i, j) => application.lireGestesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as ObjetId }),
   planifierPorte: async (i, j) => planifierPorte(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, porte: 'b', prevue: '2027-06-10' }),
   renseignerAttendu: async (i, j) => renseignerAttendu(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, porte: 'b', code: 'hld', statut: 'fourni' }),
   proposerComplexite: async (i, j) => proposerComplexite(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI }),
@@ -257,42 +359,56 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   proposerPorte: async (i, j) => proposerPorte(await avec(i, j, objets.initiative()))({ id: INI, porte: 'a' }),
   preparerDossierPorte: async (i, j) => preparerDossierPorte(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ initiative: INI, porte: 'b' }),
   marquerInitiativeLivree: async (i, j) => marquerInitiativeLivree(await avec(i, j, objets.initiative({ validation: 'en_realisation' })))({ id: INI }),
-  creerScenario: async (i, j) => creerScenario(await base(i, j))({ portefeuille: 'digital', titre: 'Scénario' }),
-  placerLot: async (i, j) => placerLot(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never, lot: 'INI-001', debut: '2027-T1', duree: 1 }),
-  retirerPlacement: async (i, j) => retirerPlacement(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never, lot: 'INI-001' }),
-  changerStatutScenario: async (i, j) => changerStatutScenario(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never, vers: 'soumis' }),
-  proposerElection: async (i, j) => proposerElection(await avec(i, j, objets.scenario()))({ scenario: 'SCN-001' as never }),
-  creerCliche: async (i, j) => creerCliche({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire(), cliches: new DepotDocumentsFigesMemoire() })({ motif: 'Motif' }),
-  listerCliches: async (i, j) => listerCliches({ ...(await base(i, j)), cliches: new DepotDocumentsFigesMemoire() })(),
-  lireCliche: async (i, j) => lireCliche(await avecCliche(i, j))({ id: 'CLI-2026-01' }),
-  comparerAvecCliche: async (i, j) => comparerAvecCliche(await avecCliche(i, j))({ id: 'CLI-2026-01' }),
-  lireRoadmap: async (i, j) => lireRoadmap({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
-  listerCompositions: async (i, j) => listerCompositions({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
-  enregistrerComposition: async (i, j) => enregistrerComposition({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })({ titre: 'Composition', selection: [] }),
-  listerScenarios: async (i, j) => listerScenarios(await base(i, j))(),
-  lireScenario: async (i, j) => lireScenario(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never }),
-  lirePlanification: async (i, j) => lirePlanification(await avec(i, j, objets.scenario()))({ scenario: 'SCN-001' as never }),
   // Capacité (L5-E01) : l'extension est active dans ces essais, le rôle est la première chose contrôlée
-  lireParametresCapacite: async (i, j) => lireParametresCapacite({ ...(await base(i, j)), extensions: ['capacite'] })(),
-  lireCapacite: async (i, j) => lireCapacite({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  comparerCapacite: async (i, j) => comparerCapacite({ ...(await avec(i, j, objets.scenario(), objets.scenario({ id: 'SCN-002' }))), extensions: ['capacite'] })({ scenarios: ['SCN-001', 'SCN-002'] }),
-  definirChargeInitiative: async (i, j) => definirChargeInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['capacite'] })({ id: INI, taille: 'M' }),
-  definirChargeLot: async (i, j) => definirChargeLot({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier' }], compteurLots: 1 }))), extensions: ['capacite'] })({ lot: 'INI-001-L1' as never, taille: 'S' }),
-  ajouterSquadScenario: async (i, j) => ajouterSquadScenario({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ id: 'SCN-001' as never, squad: { code: 'D3', debut: '2027-07', fin: '2028-06' } }),
-  lireLissage: async (i, j) => lireLissage({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  proposerPlacementLisse: async (i, j) => proposerPlacementLisse({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  proposerDecisionLissage: async (i, j) => proposerDecisionLissage({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  lireTransverse: async (i, j) => lireTransverse({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  lireCapacitaireSquads: async (i, j) => lireCapacitaireSquads({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  lireCapacitaireRoadmap: async (i, j) => lireCapacitaireRoadmap({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })(),
-  definirSurchargeTransverse: async (i, j) => definirSurchargeTransverse({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['capacite'] })({ id: INI, equipe: 'archi', pourcentage: 20, justification: 'Intégration complexe' }),
-  retirerSurchargeTransverse: async (i, j) => retirerSurchargeTransverse({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['capacite'] })({ id: INI, equipe: 'archi' }),
-  exporterCapacite: async (i, j) => exporterCapacite({ ...(await base(i, j)), ecrivain: new EcrivainClasseurMemoire(), extensions: ['capacite'] })({ portefeuille: 'digital' }),
-  previsualiserImportCapacite: async (i, j) => previsualiserImportCapacite({ ...(await base(i, j)), extensions: ['capacite'] })({ nom: 'x.xlsx', contenu: LecteurClasseurMemoire.octetsDe({ feuilles: [{ nom: 'tailles', lignes: [['id', 'taille']] }] }) }),
-  appliquerImportCapacite: async (i, j) => appliquerImportCapacite({ ...(await base(i, j)), extensions: ['capacite'] })({ nom: 'x.xlsx', contenu: LecteurClasseurMemoire.octetsDe({ feuilles: [{ nom: 'tailles', lignes: [['id', 'taille']] }] }) }),
-  retirerSquadScenario: async (i, j) => retirerSquadScenario({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ id: 'SCN-001' as never, code: 'D3' }),
-  lireRoadmapVues: async (i, j) => lireRoadmapVues({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
-  exporterRoadmap: async (i, j) => exporterRoadmap({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
+  // Extension Budget (UX-E04)
+  listerExercices: async (i, j) => listerExercices({ ...(await base(i, j)), extensions: ['budget'] })(),
+  lireExercice: async (i, j) => lireExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE }),
+  creerExercice: async (i, j) => creerExercice({ ...(await base(i, j)), extensions: ['budget'] })({ annee: 2028, titre: 'Budget 2028' }),
+  definirParametresExercice: async (i, j) => definirParametresExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE, enveloppe: 1_000 }),
+  definirParametresPortefeuilleExercice: async (i, j) => definirParametresPortefeuilleExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE, portefeuille: 'digital', enveloppe: 1_000 }),
+  definirFonctionTransverse: async (i, j) => definirFonctionTransverse({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE, code: 'pmo', pourcentage: 3 }),
+  lireMontantsInitiative: async (i, j) => lireMontantsInitiative({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
+  listerMontantsExercice: async (i, j) => listerMontantsExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
+  definirSousEnveloppes: async (i, j) => definirSousEnveloppes({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, sousEnveloppes: [{ libelle: null, montant: 100, nature: 'capex', source: 'interne' }] }),
+  definirRunInitiative: async (i, j) => definirRunInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, run: { annuel: 10, debut: 'livraison', nature: 'tma' } }),
+  definirDemarrage: async (i, j) => definirDemarrage({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, demarrage: '2027-T1' }),
+  definirTransversesInitiative: async (i, j) => definirTransversesInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, transversesPct: { architecture: 10 } }),
+  lireRoadmapCampagne: async (i, j) => lireRoadmapCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
+  lireRoadmapBudget: async (i, j) => lireRoadmapBudget({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
+  lireRoadmapCapacitaire: async (i, j) => lireRoadmapCapacitaire({ ...(await avec(i, j, objets.exercice())), extensions: ['budget', 'capacite'] })({ exercice: EXE }),
+  proposerLissageCampagne: async (i, j) => proposerLissageCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget', 'capacite'] })({ exercice: EXE }),
+  appliquerLissageCampagne: async (i, j) => appliquerLissageCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget', 'capacite'] })({ exercice: EXE, decalages: [{ initiative: INI, empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }),
+  previsualiserPassageExercice: async (i, j) => previsualiserPassageExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'], cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE }),
+  ouvrirExerciceSuivant: async (i, j) => ouvrirExerciceSuivant({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'], cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE, titre: 'Budget suivant' }),
+  arbitrerInitiatives: async (i, j) => arbitrerInitiatives({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ exercice: EXE, initiatives: [INI], priorite: 'p2' }),
+  retenirInitiative: async (i, j) => retenirInitiative({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, statutBudget: 'non_retenue' }))), extensions: ['budget'] })({ id: INI, exercice: EXE }),
+  definirEtalement: async (i, j) => definirEtalement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, build: 100 }),
+  listerCampagnes: async (i, j) => listerCampagnes(await avecCampagnes(i, j))({ exercice: EXE }),
+  listerRepriseEngagees: async (i, j) => listerRepriseEngagees(await avecCampagnes(i, j))({ exercice: EXE }),
+  ouvrirCampagne: async (i, j) => ouvrirCampagne(await avecCampagnes(i, j))({ exercice: EXE, nature: 'periode', debut: 3, portefeuilles: ['digital'] }),
+  ajouterPortefeuilleACampagne: async (i, j) => ajouterPortefeuilleACampagne(await avecCampagnes(i, j))({ campagne: T1, portefeuilles: ['data'] }),
+  annulerOuvertureCampagne: async (i, j) => annulerOuvertureCampagne(await avecCampagnes(i, j))({ campagne: T1 }),
+  rouvrirCampagne: async (i, j) => rouvrirCampagne(await avecCampagnes(i, j))({ campagne: 'EXE-2027-T2' as never, motif: 'Oubli' }),
+  cloturerCampagne: async (i, j) => cloturerCampagne({ ...(await avecCampagnes(i, j)), cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ campagne: T1, titre: 'Clôture T1' }),
+  cloturerExercice: async (i, j) => cloturerExercice({ ...(await avec(i, j, objets.exercice({ campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }))), extensions: ['budget'], cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE, titre: 'Clôture 2027' }),
+  previsualiserCloture: async (i, j) => previsualiserCloture(await avecCampagnes(i, j))({ campagne: T1 }),
+  previsualiserOuvertureCampagne: async (i, j) => previsualiserOuvertureCampagne(await avecCampagnes(i, j))({ exercice: EXE, nature: 'periode', debut: 3, portefeuilles: ['digital'] }),
+  retenirDansCampagne: async (i, j) => retenirDansCampagne(await avecCampagnes(i, j))({ id: INI, campagne: T1 }),
+  retirerDeCampagne: async (i, j) => retirerDeCampagne(await avecCampagnes(i, j, { campagneRetenue: 'EXE-2027-T1' }))({ id: INI }),
+  reprendreEngagees: async (i, j) => reprendreEngagees(await avecCampagnes(i, j, { statutBudget: 'engagee' }))({ exercice: EXE, initiatives: [INI] }),
+  acterAjustement: async (i, j) => acterAjustement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 100 }),
+  previsualiserArbitrage: async (i, j) => previsualiserArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 1 }),
+  lireFicheArbitrage: async (i, j) => lireFicheArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
+  reviserResteAFaire: async (i, j) => reviserResteAFaire({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, campagneRetenue: 'EXE-2027-A' }))), extensions: ['budget'] })({ id: INI, exercice: EXE, resteAFaire: 100, dureeRestante: 1 }),
+  listerSynthesesCampagnes: async (i, j) => listerSynthesesCampagnes({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
+  lireGrilleCampagne: async (i, j) => lireGrilleCampagne({ ...(await avec(i, j, objets.exercice({ campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }))), extensions: ['budget'] })({ campagne: 'EXE-2027-A' }),
+  lireCoutValeurCampagne: async (i, j) => lireCoutValeurCampagne({ ...(await avec(i, j, objets.exercice({ campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }))), extensions: ['budget'] })({ campagne: 'EXE-2027-A' }),
+  lireSyntheseCampagne: async (i, j) => lireSyntheseCampagne({ ...(await avec(i, j, objets.exercice({ campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }))), extensions: ['budget'] })({ campagne: 'EXE-2027-A' }),
+  previsualiserResteAFaire: async (i, j) => previsualiserResteAFaire({ ...(await avec(i, j, objets.exercice(), objets.initiative({ ...CHIFFREE, campagneRetenue: 'EXE-2027-A' }))), extensions: ['budget'] })({ id: INI, exercice: EXE }),
+  definirAnnotationArbitrage: async (i, j) => definirAnnotationArbitrage({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, annotation: 'Note' }),
+  definirStatutBudget: async (i, j) => definirStatutBudget({ ...(await avec(i, j, objets.initiative())), extensions: ['budget'] })({ id: INI, statut: 'qualifiee' }),
+  lireRoadmapVues: async (i, j) => lireRoadmapVues({ ...(await base(i, j)) })(),
+  exporterRoadmap: async (i, j) => exporterRoadmap({ ...(await base(i, j)) })(),
 
   // Chat assistant (L3-E01) : une conversation du propriétaire existe déjà quand le use case la vise
   lireEtatChat: async (i, j) => lireEtatChat({ ...(await base(i, j)), conversations: new DepotConversationsMemoire() })(),
@@ -322,6 +438,12 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     return deposerFichierChat({ ...(await base(i, j)), conversations })({ conversation: c.id, nom: 'a.md', contenu: LecteurDocumentsMemoire.octetsDe({ format: 'md', passages: [{ repere: 'p', texte: 'texte' }] }) })
   },
   confirmerProposition: async (i, j) => (await avecProposition(i, j)).cas.confirmerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
+  confirmerModification: async (i, j) => (await avecProposition(i, j, true)).cas.confirmerModification({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
+  confirmerMasse: async (i, j) => (await avecProposition(i, j, 'masse')).cas.confirmerMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
+  reprendreMasse: async (i, j) => (await avecProposition(i, j, 'interrompue')).cas.reprendreMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
+  arreterMasse: async (i, j) => (await avecProposition(i, j, 'en_cours')).cas.arreterMasse({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
+  lireLignesMasse: async (i, j) => (await avecProposition(i, j, 'masse')).cas.lireLignesMasse({ id: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
+  telechargerArbitrage: async (i, j) => (await avecProposition(i, j, 'source')).cas.telechargerArbitrage({ id: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   annulerProposition: async (i, j) => (await avecProposition(i, j)).cas.annulerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
   modifierProposition: async (i, j) => (await avecProposition(i, j)).cas.modifierProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON, modifications: [] }),
   consulterConnaissance: async (i, j) => consulterConnaissance({ ...(await base(i, j)), connaissance: new ConnaissanceMemoire() })({ question: 'initiative' }),
@@ -333,6 +455,14 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     const horloge = new HorlogeFixe()
     return reindexer({ depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), identite, journal })()
   },
+  prendreSnapshot: async (i, j) => prendreSnapshot({ ...(await avecSnapshot(i, j)) })({ exercice: EXE, nom: 'Photo' }),
+  acterSnapshot: async (i, j) => acterSnapshot(await avecSnapshot(i, j))({ id: 'CLI-2026-01', seance: 'INS-01', titre: 'Arbitrage' }),
+  listerSnapshots: async (i, j) => listerSnapshots(await avecSnapshot(i, j))({ exercice: EXE }),
+  comparerSnapshot: async (i, j) => comparerSnapshot(await avecSnapshot(i, j))({ id: 'CLI-2026-01' }),
+  previsualiserActe: async (i, j) => previsualiserActe(await avecSnapshot(i, j))({ id: 'CLI-2026-01' }),
+  listerArbitragesBudgetaires: async (i, j) => listerArbitragesBudgetaires(await avecSnapshot(i, j))({ exercice: EXE }),
+  lireHistoriqueObjet: async (i, j) => lireHistoriqueObjet(await avec(i, j))({ id: ID }),
+  listerHistoriqueExercice: async (i, j) => listerHistoriqueExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   listerVersions: async (identite, journal) => {
     const depot = new DepotObjetsMemoire(new HorlogeFixe())
     await depot.ecrire(gap(), 'x')
@@ -354,34 +484,44 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   },
 }
 
+import { proposition as proposeSource } from './chat-source-l5-donnees.ts'
+
 const JETON = 'a'.repeat(48)
 /** Une conversation du propriétaire avec une proposition d'initiative en attente. */
 const avecProposition = Object.assign(
-  async (i: Identite, j: JournalAccesMemoire) => {
+  async (i: Identite, j: JournalAccesMemoire, mode: boolean | 'masse' | 'source' | 'interrompue' | 'en_cours' = false) => {
+    const modification = mode === true
+    const masse = mode === 'masse' || mode === 'source' || mode === 'interrompue' || mode === 'en_cours'
     const conversations = new DepotConversationsMemoire()
     const c = await conversations.creer(i.utilisateur()?.id ?? 'u', '2026-11-29T10:00:00.000Z')
+    const edition = { cible: 'INI-011' as never, type: 'initiative' as const, titre: 'Portail', empreinte: 'e1', changements: [{ champ: 'priorite', valeur: 'p1' }], lignes: [], alertes: [], infos: [], bilan: [], source: null }
     const objet = { cle: 'o1', type: 'initiative' as const, champs: { titre: 'Portail', categorie: 'evolution' }, liens: [], fichiers: [] }
+    // Une masse d'une ligne sur un objet absent : la confirmation l'essaie et la dit en échec ; la reprise repart de la ligne non tentée.
+    const ligne = (bilan: unknown) => ({ cible: 'INI-011', rang: null, titre: 'Portail', empreinte: 'e1', issue: 'modifiee', raison: null, motif: null, champ: null, valeurs: [], cibles: [{ champ: 'priorite', valeur: 'p1' }], bilan })
+    const exemple = {
+      origine: { genre: 'segment', segment: { origine: 'liste', type: 'initiative', statut: null, filtres: {} }, consigne: [{ champ: 'priorite', regle: { genre: 'valeur' }, valeur: 'p1' }] },
+      lignes: [ligne(mode === 'interrompue' ? { statut: 'non_tentee', etapes: [], erreur: null } : null)], comptes: { lignes: 1, modifiees: 1, inchangees: 0, refusees: 0 }, alertes: [], infos: [], traitees: 0, bilan: null,
+    }
+    const masseUtilisee = mode === 'source' ? proposeSource('fichier').masse : exemple
     await conversations.ecrire({
-      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false, objets: [objet], synthese: [], resultat: [], erreur: null }],
+      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: mode === 'interrompue' ? 'echec' : mode === 'en_cours' ? 'en_cours' : 'en_attente', fondeeSurDonnees: false, objets: modification || masse ? [] : [objet], synthese: [], resultat: [], erreur: mode === 'interrompue' ? { code: 'masse_interrompue' } : null, collecte: null, modification: modification ? edition : null, creation: null, masse: masse ? (masseUtilisee as never) : null, prealables: [] }],
     })
     ultime = c.id
     const d = await base(i, j)
-    const cas = application.composerUseCases({ ...d, conversations, aleatoire: new AleatoireFixe(), notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'x', langue: 'fr' } })
+    const cas = application.composerUseCases({ ...d, ecrivain: { ecrire: () => new Uint8Array([1]) }, conversations, aleatoire: new AleatoireFixe(), notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'x', langue: 'fr' } })
     return { cas }
   },
   { derniere: async () => ({ conv: ultime }) },
 )
 let ultime = ''
 
-/** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['donneesCapaciteRoadmap', 'calculerCapacitaireRoadmap', 'initiativesTransverses', 'capaciteActive', 'exigerCapacite', 'champsSansCapaciteInactive', 'corpsPriorisation', 'effetPriorisation', 'chargerPriorisation', 'parametragePlafond', 'brouillonOuvert', 'classementDeDecision', 'positions', 'calculerVuesRoadmap', 'donneesRoadmap', 'nomExportRoadmap', 'nomDossierPorte', 'nomNoteArbitrage', 'versionSuivanteNoteArbitrage', 'versionSuivanteDossierPorte', 'lignesDeFaitsPorte', 'donneesNarrationPorte', 'narrationPorteDegradee', 'parametrageValidation', 'effetValidation', 'calculerRoadmap', 'chargerDependances', 'chargerAdherences', 'creerArbitrage', 'parametrageAdherences', 'qualificationsPosees', 'vueAdherence', 'depotCliches', 'prochainIdFige', 'depotCompositions', 'ajouterLotSousVerrou', 'donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementDecision', 'inscriptionProchaineSeance', 'extensionsActives', 'typeDecisionPermis', 'typeInstancePermis', 'prochainIdInstance', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante', 'empreinteTexte', 'lireVtt', 'lireTexte', 'lireTranscriptionTexte', 'nettoyer', 'nomTranscription', 'transcriptionVersMarkdown', 'transcriptionDepuisMarkdown', 'empreinteTranscription', 'mentionEnregistrement', 'texteInvitation', 'lireTranscription', 'lirePropositions', 'reperePassage', 'texteCommentaireImporte', 'donneesTranscription', 'verifierSortieTranscription', 'motifTrace', 'nomPropositions', 'propositionsVersMarkdown', 'propositionsDepuisMarkdown', 'estDecision', 'decisionsDeRegle', 'plafonner', 'reglesEnEcart', 'comparablesPour', 'candidats', 'donneesJurisprudence', 'verifierSortieJurisprudence', 'delimiter', 'estimerJetons', 'construireContexte', 'texteFichier', 'resultatDelimite', 'creerRegistre', 'outilsDisponibles', 'definitionModele', 'plafonnerResultat', 'appelerTour', 'majConversation', 'tourEnCours', 'contratDepotConversations', 'creerObjet', 'estRef', 'ordreExecution', 'resoudre', 'decrireType', 'resumeTypesCreables', 'verifierProposition', 'synthetiser', 'construireProposition', 'vueProposition', 'decrireTypeOutil'])
+/** Les use cases sont ceux de la composition (ce que l'API et le chat exposent), pas les exports de l'index. */
+const COMPOSES = Object.keys(application.composerUseCases({} as application.DepsApplication))
 
 describe('contrôle d\'accès dans chaque use case', () => {
-  it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {
-    const exportes = Object.entries(application)
-      .filter(([nom, v]) => typeof v === 'function' && !/^class\s/.test(v.toString()) && !AIDES.has(nom))
-      .map(([nom]) => nom)
-    for (const nom of exportes) {
+  it('garde : chaque use case de la composition est déclaré dans la matrice et dans ce test', () => {
+    expect(COMPOSES.length).toBeGreaterThan(100)
+    for (const nom of COMPOSES) {
       expect(Object.keys(PERMISSIONS), `${nom} absent de PERMISSIONS`).toContain(nom)
       expect(Object.keys(USECASES), `${nom} sans test de refus`).toContain(nom)
     }

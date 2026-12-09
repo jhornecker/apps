@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valeur des initiatives</title>
+<style>
+:root{--fond:#f4f6fa;--surface:#fff;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--doux:#eef1fb;
+ --ok:#176f3d;--ok-f:#dcf3e5;--att:#8a5600;--att-f:#fdf0d8;--grille:#e8ebf1;
+ --p1:#2f5bea;--p3:#b9770e;--p4:#1f8a63}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fond:#12161f;--surface:#1b212d;--texte:#e6e9f0;--texte2:#a3adbf;--accent:#7d9bff;--bordure:#2c3444;--doux:#222a3a;
+ --ok:#7ddc9f;--ok-f:#16301f;--att:#f2c26b;--att-f:#33280f;--grille:#262d3b;--p1:#338ced;--p3:#c98a1e;--p4:#1fa37a}}
+:root[data-theme="dark"]{--fond:#12161f;--surface:#1b212d;--texte:#e6e9f0;--texte2:#a3adbf;--accent:#7d9bff;--bordure:#2c3444;--doux:#222a3a;
+ --ok:#7ddc9f;--ok-f:#16301f;--att:#f2c26b;--att-f:#33280f;--grille:#262d3b;--p1:#338ced;--p3:#c98a1e;--p4:#1fa37a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:68rem;margin:0 auto;padding:1rem 16px 3rem;display:grid;gap:1rem}
+h1{font-size:1.3rem;margin:.2rem 0}h2{font-size:1rem;margin:0}
+.m{color:var(--texte2)}.petit{font-size:.84rem}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--bordure);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;font-size:.88rem;border:0;background:none;color:var(--texte);padding:.45rem .85rem;cursor:pointer}
+.seg a{font-size:.88rem;color:var(--accent);padding:.45rem .85rem;text-decoration:none;border-left:1px solid var(--bordure)}
+.seg button[aria-pressed=true]{background:var(--doux);color:var(--accent);font-weight:600}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:12px;min-width:0}
+.carte>header{padding:.75rem 1.1rem;border-bottom:1px solid var(--bordure);display:flex;gap:.4rem 1rem;align-items:center;flex-wrap:wrap}
+.corps{padding:1rem 1.1rem}
+.k{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;background:var(--doux);padding:.05rem .4rem;border-radius:5px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .55rem;border-radius:99px;font-size:.76rem;font-weight:600;background:var(--doux);color:var(--texte2);white-space:nowrap}
+.pill.ok{background:var(--ok-f);color:var(--ok)}.pill.att{background:var(--att-f);color:var(--att)}
+.puce{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .6rem;border:1px solid var(--bordure);border-radius:99px;font-size:.82rem;cursor:pointer;background:var(--surface);color:var(--texte);font-family:inherit}
+.puce[aria-pressed=true]{border-color:var(--accent);background:var(--doux);color:var(--accent);font-weight:600}
+.puces{display:flex;flex-wrap:wrap;gap:.4rem}
+textarea{width:100%;font:inherit;padding:.5rem .6rem;border:1px solid var(--bordure);border-radius:8px;background:var(--surface);color:var(--texte);min-height:4.2rem;resize:vertical}
+.deux{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1rem;align-items:start}
+@media (max-width:52rem){.deux{grid-template-columns:1fr}}
+.axe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem 1rem;align-items:center;padding:.65rem 0;border-top:1px solid var(--bordure)}
+.axe:first-child{border-top:0}.axe b{font-size:.92rem}.axe small{grid-column:1/-1;color:var(--texte2);font-size:.8rem}
+.notes{display:inline-flex;gap:.25rem}
+.notes button{font:inherit;width:2rem;height:2rem;border:1px solid var(--bordure);border-radius:7px;background:var(--surface);color:var(--texte);cursor:pointer}
+.notes button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.notes button.eff{width:auto;padding:0 .5rem;font-size:.78rem;color:var(--texte2)}
+.calc{display:grid;grid-template-columns:1fr auto;gap:.35rem .8rem;font-size:.9rem}
+.calc .fort{font-weight:700}
+.avalider{border:1px dashed #d9a441;background:#fffaf0;color:#5c4510;border-radius:10px;padding:.7rem .95rem;font-size:.86rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .avalider{background:#2a2412;color:#f2d79b;border-color:#8a6a1f}}
+table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:.45rem .6rem;border-bottom:1px solid var(--bordure);text-align:left}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--texte2);font-weight:700}
+.defile{overflow-x:auto}
+.attendus{list-style:none;margin:0;padding:0}.attendus li{display:flex;gap:.6rem;align-items:center;padding:.55rem 0;border-top:1px solid var(--bordure);flex-wrap:wrap}
+.attendus li:first-child{border-top:0}.attendus .e{flex:1;min-width:12rem}
+.jauge{height:.5rem;background:var(--doux);border-radius:99px;overflow:hidden}.jauge i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.legende{display:flex;gap:1rem;flex-wrap:wrap;font-size:.84rem;color:var(--texte)}
+.legende span{display:inline-flex;align-items:center;gap:.35rem}
+svg text{font-family:inherit}
+.bulle{position:fixed;pointer-events:none;background:var(--surface);color:var(--texte);border:1px solid var(--bordure);border-radius:8px;padding:.45rem .6rem;font-size:.82rem;box-shadow:0 4px 14px rgb(16 24 40/15%);display:none;max-width:16rem}
+.ecran{display:none}.ecran.on{display:grid;gap:1rem}
+.mini td.v{font-weight:700}
+</style></head>
+<body>
+<main>
+<div><span class="m petit">Maquette UX-E08 · données fictives · montants en k€</span>
+<h1>Valeur des initiatives</h1>
+<p class="m" style="margin:.2rem 0 0">Simple et déclarative : quatre notes sur 5, une valeur attendue décrite librement, présente à la porte B sans être obligatoire (révisé le 7 décembre 2026 (V4 révisée : valeur requise pour franchir la porte B)), lue à côté du coût pour arbitrer.</p></div>
+
+<div class="seg" role="group" aria-label="Écrans de la maquette">
+ <button data-e="fiche" aria-pressed="true">1 · Fiche initiative, onglet Valeur</button>
+ <button data-e="porte" aria-pressed="false">2 · Porte B</button>
+ <button data-e="ptf" aria-pressed="false">3 · Portefeuille : coût × valeur</button>
+ <a href="arbitrer.html">4 · Arbitrer : Grille / Coût × valeur ↗</a>
+</div>
+
+<!-- 1. Fiche -->
+<section class="ecran on" id="e-fiche">
+<div class="deux">
+<section class="carte"><header><span class="id">INI-004</span><h2>Portail client unifié</h2><span class="pill">Digital</span><span class="m petit" style="margin-left:auto">Toutes les notes sont facultatives</span></header>
+<div class="corps">
+ <span class="k">Niveau de valeur, sur 5</span>
+ <div id="axes"></div>
+ <div class="axe" id="taille"></div>
+</div></section>
+
+<div style="display:grid;gap:1rem">
+<section class="carte"><header><h2>Valeur attendue</h2></header><div class="corps" style="display:grid;gap:.8rem">
+ <div><span class="k">Nature (une ou plusieurs)</span><div class="puces" id="natures"></div></div>
+ <div><label class="k" for="va">Description libre</label><textarea id="va">Image : un seul accès pour les clients, fin des trois portails. Environ 400 k€ par an de support évité à partir de 2028.</textarea></div>
+ <p class="m petit" style="margin:0">Pas forcément en euros : image, k€, délai, satisfaction… La note « valeur métier » suffit à comparer.</p>
+</div></section>
+<section class="carte"><header><h2>Calculé</h2></header><div class="corps calc" id="calc"></div></section>
+</div>
+</div>
+<div class="avalider"><b>À valider.</b> Les trois premières notes sont celles du WSJF de la priorisation (même saisie, passée sur 5) ; « effet de levier » s'ajoute. La taille reste celle du WSJF. Les notes existantes 5 et 8 deviennent 4 et 5.</div>
+</section>
+
+<!-- 2. Porte B -->
+<section class="ecran" id="e-porte">
+<section class="carte"><header><span class="id">INI-004</span><h2>Porte B · passage en réalisation</h2><span class="pill att">À préparer · séance du 14/01/2027</span></header>
+<div class="corps" style="display:grid;gap:.8rem">
+ <div><span class="k">Préparation de la porte</span><div class="jauge" aria-hidden="true"><i id="jauge"></i></div><span class="m petit" id="score"></span></div>
+ <ul class="attendus" id="attendus"></ul>
+ <p class="m petit" style="margin:0">Aucun attendu ne bloque la porte : il compte dans le score de préparation. La valeur se voit au moment de décider.</p>
+</div></section>
+</section>
+
+<!-- 3. Portefeuille -->
+<section class="ecran" id="e-ptf">
+<section class="carte"><header><h2>Coût × valeur · exercice 2027</h2><span class="m petit">valeur = moyenne des notes saisies, sur 5</span>
+ <div class="seg" role="group" aria-label="Portefeuille" style="margin-left:auto" id="filtre"></div></header>
+<div class="corps" style="display:grid;gap:.7rem">
+ <div class="legende" id="legende"></div>
+ <svg id="nuage" viewBox="0 0 720 380" role="img" aria-labelledby="nuage-t" style="width:100%;height:auto"><title id="nuage-t">Initiatives placées par coût total (abscisse) et valeur moyenne sur 5 (ordonnée)</title></svg>
+ <p class="m petit" style="margin:0" id="lecture"></p>
+</div></section>
+
+<section class="carte"><header><h2>Dans la grille d'arbitrage</h2><span class="m petit">une colonne de plus, triable</span></header>
+<div class="defile"><table class="mini"><thead><tr><th>Initiative</th><th>Portefeuille</th><th class="n">Build 2027</th><th class="n">Valeur</th><th class="n">Coût du retard</th></tr></thead><tbody id="grille"></tbody></table></div></section>
+
+<details class="carte"><summary class="corps" style="cursor:pointer">Tableau des données du graphique</summary>
+<div class="defile"><table><thead><tr><th>Initiative</th><th>Portefeuille</th><th class="n">Coût total</th><th class="n">Valeur</th><th>Quadrant</th><th class="n">Notes</th></tr></thead><tbody id="tableau"></tbody></table></div></details>
+<div class="avalider"><b>À valider.</b> Quatre quadrants : valeur au-dessus ou en dessous de 3 sur 5, coût au-dessus ou en dessous du <b>coût médian</b> des initiatives affichées (la ligne suit le filtre). Quick wins (forte valeur, coût bas), Projets majeurs (forte valeur, coût haut), Petits gains (faible valeur, coût bas), À questionner (faible valeur, coût haut). Les initiatives sans aucune note ne sont pas placées : elles sont listées sous le graphique. Le « mix d'investissement » (part par catégorie face à une cible) est pour plus tard.</div>
+</section>
+</main>
+<div class="bulle" id="bulle" role="tooltip"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-e]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.ecran').forEach(e=>e.classList.toggle('on',e.id==='e-'+b.dataset.e))});
+
+// 1. Fiche
+const AXES=[['valeurMetier','Valeur métier','Ce que l’initiative apporte au métier, quelle que soit sa forme (image, gain, service).'],['urgence','Urgence','Ce que coûte d’attendre : échéance, fenêtre de marché, fin de support.'],['reductionRisque','Réduction de risque','Risque réduit : sécurité, conformité, panne, dépendance.'],['levier','Effet de levier','Ce qu’elle rend possible ensuite : autres initiatives, socle, données.']];
+const notes={valeurMetier:4,urgence:3,reductionRisque:2,levier:5}; let taille=3;
+const NAT=['Gain financier','Coût évité','Risque réduit','Réglementaire','Productivité','Croissance','Qualitatif'];const natOn=new Set(['Coût évité','Qualitatif']);
+function rendreFiche(){
+ $('#axes').innerHTML=AXES.map(([k,l,a])=>`<div class="axe"><b>${l}</b><span class="notes" role="group" aria-label="${l}">${[1,2,3,4,5].map(n=>`<button data-k="${k}" data-n="${n}" aria-pressed="${notes[k]===n}" aria-label="${l} ${n} sur 5">${n}</button>`).join('')}<button class="eff" data-k="${k}" data-n="" aria-label="Effacer ${l}">effacer</button></span><small>${a}</small></div>`).join('');
+ $('#axes').querySelectorAll('button').forEach(b=>b.onclick=()=>{notes[b.dataset.k]=b.dataset.n?Number(b.dataset.n):null;rendreFiche()});
+ $('#taille').innerHTML=`<b>Taille</b><span class="notes" role="group" aria-label="Taille">${[1,2,3,5,8].map(n=>`<button data-t="${n}" aria-pressed="${taille===n}" aria-label="Taille ${n}">${n}</button>`).join('')}<button class="eff" data-t="" aria-label="Effacer la taille">effacer</button></span><small>Effort relatif pour la réaliser (1 petite, 8 très grosse) : elle divise le coût du retard dans le score WSJF*.</small>`;
+ $('#taille').querySelectorAll('button').forEach(b=>b.onclick=()=>{taille=b.dataset.t?Number(b.dataset.t):null;rendreFiche()});
+ $('#natures').innerHTML=NAT.map(n=>`<button class="puce" aria-pressed="${natOn.has(n)}">${n}</button>`).join('');
+ $('#natures').querySelectorAll('button').forEach(b=>b.onclick=()=>{natOn.has(b.textContent)?natOn.delete(b.textContent):natOn.add(b.textContent);rendreFiche()});
+ const v=Object.values(notes).filter(x=>x!=null);const moy=v.length?(v.reduce((a,b)=>a+b,0)/v.length):null;
+ const trois=[notes.valeurMetier,notes.urgence,notes.reductionRisque];const cdr=trois.every(x=>x!=null)?trois.reduce((a,b)=>a+b,0):null;
+ $('#calc').innerHTML=`<span>Valeur (moyenne des notes saisies)</span><span class="n fort">${moy==null?'—':moy.toLocaleString('fr-FR',{maximumFractionDigits:1})+' / 5'}</span>
+ <span>Coût du retard WSJF* (valeur métier + urgence + risque)</span><span class="n">${cdr??'—'}</span>
+ <span>Taille (WSJF*)</span><span class="n">${taille??'—'}</span>
+ <span>Score WSJF* proposé</span><span class="n">${cdr==null||taille==null?'—':(cdr/taille).toLocaleString('fr-FR',{maximumFractionDigits:2})}</span>
+ <span class="m petit" style="grid-column:1/-1">${v.length<4?v.length+' note(s) sur 4 : la moyenne porte sur les notes saisies.':'Les quatre notes sont saisies.'}</span>
+ <span class="m petit" style="grid-column:1/-1">* Weighted Shortest Job First : priorité au travail le plus court, pondérée par le coût du retard</span>`;
+ rendrePorte(moy,v.length);
+}
+// 2. Porte B
+function rendrePorte(moy,nb){
+ const valeurEtat=nb===4&&$('#va').value.trim()?'fourni':nb>0?'partiel':'non démarré';
+ const att=[['Avis d’architecture accepté','fourni','ADR-012 accepté le 02/12/2026'],['Budget et phasage arrêtés','fourni','Coût total 3 100 k€, 6 trimestres'],['Valeur déclarée',valeurEtat,moy==null?'Aucune note':`${moy.toLocaleString('fr-FR',{maximumFractionDigits:1})} / 5 · ${nb} note(s) sur 4 · valeur attendue ${$('#va').value.trim()?'décrite':'à décrire'}`],['Équipe et capacité confirmées','partiel','Squad Digital à 60 % du besoin']];
+ const pts={fourni:1,partiel:.5,'non démarré':0};const sc=Math.round(att.reduce((a,x)=>a+pts[x[1]],0)/att.length*100);
+ $('#jauge').style.width=sc+'%';$('#score').textContent=sc+' % des attendus fournis (partiel compte pour moitié)';
+ $('#attendus').innerHTML=att.map(([l,e,d])=>`<li><span class="e"><b>${l}</b><br><span class="m petit">${d}</span></span><span class="pill ${e==='fourni'?'ok':e==='partiel'?'att':''}">${e==='fourni'?'✓ ':e==='partiel'?'◐ ':'○ '}${e}</span>${l==='Valeur déclarée'?'<button class="puce" data-e2="fiche">Compléter</button>':''}</li>`).join('');
+ document.querySelectorAll('[data-e2]').forEach(b=>b.onclick=()=>$('[data-e="fiche"]').click());
+}
+$('#va').addEventListener('input',rendreFiche);
+
+// 3. Portefeuille
+const PTF={dig:['Digital','--p1','rond'],dat:['Data','--p3','carre'],fin:['Finance','--p4','triangle']};
+const INI=[['INI-001','Socle API',3100,'dat',[3,4,4,5]],['INI-002','Refonte paie',1800,'fin',[4,5,5,2]],['INI-003','Data lake',2400,'dat',[2,2,2,3]],['INI-004','Portail client unifié',2200,'dig',[4,3,2,5]],['INI-005','Appli mobile agents',900,'dig',[4,2,1,2]],['INI-006','Référentiel client unique',1200,'dat',[4,3,3,4]],['INI-007','Clôture accélérée',600,'fin',[3,3,2,1]],['INI-008','Chatbot RH',400,'dig',[2,1,1,1]],['INI-009','Migration ERP',4200,'fin',[5,5,4,3]],['INI-010','Tableaux de bord DG',350,'dig',[3,2,1,2]],['INI-011','Archivage légal',500,'fin',[null,null,null,null]]];
+const moyenne=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+let filtre='tous';
+const quadrant=(i,med)=>{const v=moyenne(i[4]);if(v==null)return null;const hv=v>=3,cher=i[2]>med;return hv?(cher?'Projets majeurs':'Quick wins'):(cher?'À questionner':'Petits gains')};let medCourant=0;
+$('#filtre').innerHTML=['tous','dig','dat','fin'].map(k=>`<button data-f="${k}" aria-pressed="${k===filtre}">${k==='tous'?'Tous':PTF[k][0]}</button>`).join('');
+$('#filtre').querySelectorAll('button').forEach(b=>b.onclick=()=>{filtre=b.dataset.f;$('#filtre').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));rendrePtf()});
+const forme=(f,x,y,c)=>f==='rond'?`<circle cx="${x}" cy="${y}" r="6" fill="var(${c})" stroke="var(--surface)" stroke-width="2"/>`:f==='carre'?`<rect x="${x-5.5}" y="${y-5.5}" width="11" height="11" rx="2" fill="var(${c})" stroke="var(--surface)" stroke-width="2"/>`:`<path d="M${x} ${y-7}L${x+7} ${y+5.5}L${x-7} ${y+5.5}Z" fill="var(${c})" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/>`;
+$('#legende').innerHTML=Object.values(PTF).map(([n,c,f])=>`<span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${forme(f,8,9,c).replace(/stroke-width="2"/,'stroke-width="0"')}</svg>${n}</span>`).join('');
+function rendrePtf(){
+ const W=720,H=380,g=56,d=20,h=18,b=44,xmax=4500;
+ const X=c=>g+(c/xmax)*(W-g-d),Y=v=>H-b-((v-1)/4)*(H-b-h);
+ const vis=INI.filter(i=>filtre==='tous'||i[3]===filtre);
+ const pl=vis.filter(i=>moyenne(i[4])!=null),np=vis.filter(i=>moyenne(i[4])==null);
+ {const c=pl.map(x=>x[2]).sort((a,b)=>a-b);medCourant=c.length?c[Math.floor((c.length-1)/2)]:0}
+ let s=`<title id="nuage-t">Initiatives placées par coût total (abscisse) et valeur moyenne sur 5 (ordonnée)</title>`;
+ for(let v=1;v<=5;v++)s+=`<line x1="${g}" x2="${W-d}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grille)"/><text x="${g-10}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--texte2)">${v}</text>`;
+ for(let c=0;c<=4000;c+=1000)s+=`<text x="${X(c)}" y="${H-b+18}" text-anchor="middle" font-size="12" fill="var(--texte2)">${c.toLocaleString('fr-FR')}</text>`;
+ s+=`<line x1="${g}" x2="${W-d}" y1="${H-b}" y2="${H-b}" stroke="var(--texte2)" stroke-opacity=".5"/>`;
+ s+=`<text x="${(g+W-d)/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--texte2)">Coût total (k€)</text><text transform="translate(14 ${(h+H-b)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--texte2)">Valeur (sur 5)</text>`;
+ const cs=pl.map(x=>x[2]).sort((a,b)=>a-b),med=cs.length?cs[Math.floor((cs.length-1)/2)]:0,xm=X(med),ym=Y(3);
+ s+=`<rect x="${g}" y="${h}" width="${xm-g}" height="${ym-h}" fill="var(--ok-f)" opacity=".55"/><line x1="${xm}" x2="${xm}" y1="${h}" y2="${H-b}" stroke="var(--texte2)" stroke-dasharray="4 4" stroke-opacity=".6"/><line x1="${g}" x2="${W-d}" y1="${ym}" y2="${ym}" stroke="var(--texte2)" stroke-dasharray="4 4" stroke-opacity=".6"/>`;
+ const Q=[[g+8,h+16,'start','Quick wins'],[W-d-8,h+16,'end','Projets majeurs'],[g+8,H-b-8,'start','Petits gains'],[W-d-8,H-b-8,'end','À questionner']];
+ for(const [x,y,a,t] of Q)s+=`<text x="${x}" y="${y}" text-anchor="${a}" font-size="12.5" font-weight="700" fill="var(--texte2)">${t} (${pl.filter(i=>quadrant(i,med)===t).length})</text>`;
+ s+=`<text x="${xm+4}" y="${H-b-24}" font-size="11" fill="var(--texte2)">coût médian ${med.toLocaleString('fr-FR')} k€</text>`;
+ for(const i of pl){const [id,t,c,p,n]=i,m=moyenne(n),[pn,col,f]=PTF[p],x=X(c),y=Y(m);
+  s+=`<g class="pt" tabindex="0" data-id="${id}" aria-label="${id} ${t}, ${pn}, ${c} k€, valeur ${m.toFixed(1)} sur 5"><circle cx="${x}" cy="${y}" r="14" fill="transparent"/>${forme(f,x,y,col)}<text x="${x+10}" y="${y-8}" font-size="11.5" fill="var(--texte)">${id.slice(4)}</text></g>`}
+ $('#nuage').innerHTML=s;
+ const bulle=$('#bulle');
+ $('#nuage').querySelectorAll('.pt').forEach(el=>{const i=INI.find(x=>x[0]===el.dataset.id);
+  const montrer=e=>{const r=el.getBoundingClientRect();bulle.innerHTML=`<b>${i[0]} · ${i[1]}</b><br>${quadrant(i,medCourant)}<br>${PTF[i[3]][0]} · ${i[2].toLocaleString('fr-FR')} k€<br>Valeur ${moyenne(i[4]).toLocaleString('fr-FR',{maximumFractionDigits:1})} / 5<br><span class="m">métier ${i[4][0]??'—'} · urgence ${i[4][1]??'—'} · risque ${i[4][2]??'—'} · levier ${i[4][3]??'—'}</span>`;bulle.style.display='block';bulle.style.left=Math.min(innerWidth-bulle.offsetWidth-8,r.right+8)+'px';bulle.style.top=(r.top-8)+'px'};
+  el.addEventListener('mouseenter',montrer);el.addEventListener('focus',montrer);el.addEventListener('mouseleave',()=>bulle.style.display='none');el.addEventListener('blur',()=>bulle.style.display='none')});
+ $('#lecture').textContent=np.length?`Non placée${np.length>1?'s':''} (aucune note) : ${np.map(i=>i[0]+' '+i[1]).join(', ')}.`:'Toutes les initiatives affichées ont au moins une note.';
+ const fmt=m=>m==null?'—':m.toLocaleString('fr-FR',{maximumFractionDigits:1});
+ $('#tableau').innerHTML=vis.map(i=>`<tr><td><span class="id">${i[0]}</span> ${i[1]}</td><td>${PTF[i[3]][0]}</td><td class="n">${i[2].toLocaleString('fr-FR')}</td><td class="n">${fmt(moyenne(i[4]))}</td><td>${quadrant(i,medCourant)??'—'}</td><td class="n">${i[4].map(x=>x??'—').join(' · ')}</td></tr>`).join('');
+ const wsjf=n=>n.slice(0,3).every(x=>x!=null)?(n[0]+n[1]+n[2]).toString():'—';
+ $('#grille').innerHTML=vis.slice().sort((a,b)=>(moyenne(b[4])??-1)-(moyenne(a[4])??-1)).slice(0,6).map(i=>`<tr><td><span class="id">${i[0]}</span> ${i[1]}</td><td>${PTF[i[3]][0]}</td><td class="n">${Math.round(i[2]*.45).toLocaleString('fr-FR')}</td><td class="n v">${fmt(moyenne(i[4]))}</td><td class="n">${wsjf(i[4])}</td></tr>`).join('');
+}
+rendreFiche();rendrePtf();
+</script>
+</body></html>

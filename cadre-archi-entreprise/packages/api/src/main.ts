@@ -3,18 +3,19 @@ import { dirname } from 'node:path'
 import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
-import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, ParametrageNotificationsFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
+import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
-import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
-import { assainirChampsJournal, Cliche, Composition, TYPES_OBJET, type Objet } from '@cadre/domaine'
+import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
-import { horlogeSysteme } from './horloge.ts'
-import { demarrerPlanificateur } from './planificateur.ts'
+import { creerHorlogeSysteme } from './horloge.ts'
+import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
 import { creerServeur, journalAccesStructure } from './serveur.ts'
 
 /** Interrupteur de développement : `CADRE_DEBUG_JETON=1`, ignoré en production. */
@@ -23,6 +24,8 @@ const diagnosticJetonActif = (): boolean => process.env['CADRE_DEBUG_JETON'] ===
 try {
   const source = new ConfigurationComposee([new ConfigurationEnv(process.env)])
   const configuration = await lireConfiguration(source)
+
+  const horlogeSysteme = creerHorlogeSysteme(configuration.fuseauHoraire)
 
   // Composition des adaptateurs : c'est le seul endroit qui les connaît.
   // Observabilité (L5-E02) : journal JSON sur la sortie standard, mesures en mémoire du processus ; posés autour des adaptateurs par décoration.
@@ -69,6 +72,7 @@ try {
     tailleMaxDocument: configuration.tailleMaxDocument,
     preparation: new ZonePreparationFichiers(configuration.dossierPreparation),
     lecteur: new LecteurXlsx(),
+    lecteurCsv: new LecteurCsv(),
     lecteurDocuments: new LecteurDocumentsFichiers(),
     gabarits: new FabriqueGabaritsXlsx(),
     ecrivain: new EcrivainXlsx(),
@@ -90,8 +94,14 @@ try {
     parametrage,
     portefeuilles,
     ecrivainPortefeuilles: portefeuilles,
-    compositions: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'compositions', Composition),
+    // Seuils de la notation des applications (UX-E10) : `parametrage/notation.yaml`, défauts du domaine si absent
+    seuilsNotation: new ParametrageNotationFichiers(configuration.racineReferentiel),
+    // endoflife.date (UX-E10-F05) : désactivable (`CADRE_ENDOFLIFE=inactif`, aucun appel ne part) ; journal `parametrage/synchronisation-technologies.yaml`
+    // UX-E10-F15 : horloge injectée pour le cache de la liste des produits (24 h, nouvel essai après 15 min).
+    sourceCycleDeVie: creerSourceCycleDeVie({ ...configuration.endoflife, horloge: horlogeSysteme }),
+    journalSynchronisation: new JournalSynchronisationFichiers(configuration.racineReferentiel),
     cliches: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'cliches', Cliche),
+    journalTechnique: journal,
     // Export complet (L4-E06) : fichiers du référentiel seulement ; une ligne de journal par export (qui, quand, taille), jamais de contenu
     exportReferentiel: new ExportReferentielFichiers(configuration.racineReferentiel),
     journalExport: { exporte: (t: Readonly<Record<string, string | number>>) => journal.ecrire('info', 'export_referentiel', { ...t }) },
@@ -121,6 +131,8 @@ try {
   if (!(notification instanceof NotificationAucune)) {
     demarrerPlanificateur({ intervalleMin: configuration.notifications.intervalleMin, deps: application })
   }
+  // Synchronisation hebdomadaire des technologies : seulement si la source est active.
+  demarrerSynchronisationTechnologies({ deps: application, journaliser: ecrireLigne })
   await serveur.listen({ host: configuration.hote, port: configuration.port })
   console.info(`api Cadre à l'écoute sur ${configuration.hote}:${String(configuration.port)}`)
 } catch (e) {

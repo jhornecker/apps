@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Réalisation coût valeur TCO</title>
+<link rel="stylesheet" href="commun.css"><script src="donnees.js"></script>
+<style>
+.famille{--f-met:#3b5bdb;--f-det:#c2410c;--f-soc:#0f766e;--f-reg:#6b7280}
+.f-met{background:var(--f-met)}.f-det{background:var(--f-det)}.f-soc{background:var(--f-soc)}.f-reg{background:var(--f-reg)}
+.analyse{min-width:15rem;max-width:22rem;white-space:normal}
+.analyse .fl{font-weight:600;margin:.15rem 0}
+.lect{display:grid;grid-template-columns:15rem repeat(4,minmax(0,1fr)) .6rem repeat(3,minmax(0,1.15fr));column-gap:.4rem}
+.lect .rang{display:contents}
+.lect .th{font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--texte2);padding:.65rem .2rem .4rem;text-align:center;border-bottom:3px solid var(--bordure)}
+.lect .th.vide0{border-color:transparent}
+.lect .th.f-met{border-color:var(--f-met)}.lect .th.f-det{border-color:var(--f-det)}.lect .th.f-soc{border-color:var(--f-soc)}.lect .th.f-reg{border-color:var(--f-reg)}
+.lect .th.f-met,.lect .th.f-det,.lect .th.f-soc,.lect .th.f-reg{background:none}
+.lect .c{padding:.75rem .2rem .7rem;text-align:center;border-bottom:1px solid var(--bordure)}
+.lect .c.analyse{text-align:left;padding-left:1rem;max-width:none}
+.lect .c.sep{border-left:1px dashed var(--bordure);padding:0}
+.lect .tot .c{background:var(--doux)}
+.lect .v{font-size:1.2rem;font-weight:700;line-height:1.15}
+.lect .s{font-size:.74rem;color:var(--texte2);margin-top:.15rem}
+.lect .vide .v{color:var(--texte2);opacity:.45;font-weight:500}.lect .vide .s{opacity:.55}
+.lect .g{height:4px;margin:.4rem .6rem 0;background:var(--doux);border-radius:2px;overflow:hidden}.lect .g i{display:block;height:100%}
+.lect .lbl{display:none}
+.lect .lbl.f-met,.lect .lbl.f-det,.lect .lbl.f-soc,.lect .lbl.f-reg{background:none}
+.lect .lbl.f-met{border-color:var(--f-met)}.lect .lbl.f-det{border-color:var(--f-det)}.lect .lbl.f-soc{border-color:var(--f-soc)}.lect .lbl.f-reg{border-color:var(--f-reg)}
+@media (max-width:900px){
+ .lect{display:block}.lect .th{display:none}
+ .lect .rang{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));border-bottom:1px solid var(--bordure)}
+ .lect .c{border:0;padding:.5rem .15rem}.lect .c.analyse{grid-column:span 12}.lect .c.fam{grid-column:span 3}.lect .c.kpi{grid-column:span 4}.lect .c.sep{display:none}
+ .lect .lbl{display:block;font-size:.62rem;font-weight:700;text-transform:uppercase;color:var(--texte2);border-bottom:2px solid var(--bordure);padding-bottom:.15rem;margin-bottom:.3rem}
+ .lect .v{font-size:1rem}
+}
+.puce{display:inline-block;width:.65rem;height:.65rem;border-radius:3px;margin-right:.3rem;vertical-align:-.05rem}
+</style></head>
+<body>
+<main>
+<div class="tete">
+ <div><div class="fil"><a href="budget.html">Budget 2027</a> › Réalisation</div>
+ <h1>Réalisation : coût, valeur et TCO</h1>
+ <p class="m petit">Qualifier ce qui a été fait sur la période : le coût et la valeur se lisent ensemble, tout écart de coût est expliqué par une cause, et le run induit des livraisons se retrouve dans le TCO des applications.</p></div>
+ <div class="droite"><span class="seg" role="group" aria-label="Période" id="periode"><button data-p="T1" aria-pressed="true">T1 2027 (clos)</button><button data-p="AN" aria-pressed="false">Année 2027 (projection)</button></span></div>
+</div>
+
+<section class="carte cartouche" id="kpis"></section>
+
+<section class="carte famille">
+ <header><h2>Lecture budgétaire de l'exercice, par portefeuille</h2><span class="m petit">mêmes colonnes pour tous les portefeuilles · en K€ · plancher technique (dette + socle) : 20 % du build</span></header>
+ <div id="familles" class="lect"></div>
+ <div class="corps m petit">Causes d'écart : <b>capacité</b> (l'équipe a grossi), <b>périmètre</b> (l'initiative a grossi), <b>délai</b> (même périmètre, plus long), <b>taux</b> (TJ, mix interne / externe) ; un écart sans décision tracée ressort en revue. Bénéfice attendu et indicateur déclarés à la porte A, vérifiés à la porte B ou 6 mois après la livraison.</div>
+</section>
+
+<section class="carte famille">
+ <header><h2>TCO et qualité des applications engagées</h2><span class="m petit">le run induit des livraisons s'ajoute au TCO, une décommission le retire · K€ par an · santé technique et adéquation fonctionnelle notées sur 5 (fiche application)</span></header>
+ <div class="defile"><table><thead><tr><th>Application</th><th>Levier</th><th class="n">TCO début</th><th class="n">Run induit</th><th class="n">Décommission</th><th class="n">TCO fin</th><th class="n">Santé technique</th><th class="n">Adéquation</th></tr></thead><tbody id="tco"></tbody></table></div>
+ <div class="corps deuxcol" style="align-items:start">
+  <div><h3 class="k" style="margin:0 0 .4rem">Coût du parc</h3><div class="calc" id="tco-proj"></div></div>
+  <div><h3 class="k" style="margin:0 0 .4rem">Qualité du parc</h3><div class="calc" id="qualite"></div>
+   <p class="m petit" style="margin:.5rem 0 0">Moyenne des notes pondérée par le TCO. Contribution d'un levier : score de fin moins le score de fin sans ses applications (remises à leur état de début).</p></div>
+ </div>
+</section>
+
+<div class="avalider"><b>À valider</b><ul>
+ <li><b>Réalisé</b> : saisi par portefeuille chaque trimestre, ou importé (contrôle de gestion, temps passés) ? La maquette suppose une saisie trimestrielle.</li>
+ <li><b>Cause d'un écart</b> : choisie à la main dans les quatre causes, ou proposée (taux et capacité se déduisent des paramètres ; périmètre d'un ajustement tracé) ?</li>
+ <li><b>Valeur</b> : prévisibilité et débit se calculent (livraisons de Cadre) ; les bénéfices demandent une vérification à la porte B. Obligatoire ?</li>
+ <li><b>Features et releases</b> : saisies dans Cadre, ou lues dans JIRA (connecteur MCP) ? À voir plus tard ; la maquette suppose qu'elles sont connues par portefeuille.</li>
+ <li><b>Tranché (RV12)</b> : la famille se lit dans le champ existant <code>origine</code> (métier, réglementaire, technique…), sans champ de plus : le métier demande du réglementaire et des features, rarement du socle. Reste à voir comment <code>origine</code> distingue dette et socle (liste des valeurs).</li>
+ <li><b>Plancher technique</b> : 20 % du build par portefeuille, paramétrable par portefeuille ? Alerte sous le plancher, et alerte quand le technique reste à zéro deux campagnes de suite.</li>
+ <li><b>« Le socle débloque »</b> : initiatives métier qui dépendent (lien « dépend de ») d'une initiative socle du portefeuille, quel que soit leur portefeuille.</li>
+ <li><b>Qualité du parc</b> : santé technique et adéquation fonctionnelle de la fiche application (notes sur 5), pondérées par le TCO. Qui met à jour la note après une livraison : le porteur à la porte B, ou l'architecte en revue ? Le score global du SI couvre tout le parc, pas seulement les applications engagées.</li>
+ <li><b>TCO</b> : saisi par application au départ, puis tenu par les runs induits et les décommissions (question 5 de la note de vision).</li>
+ <li>Vue « Année » : réalisé des trimestres clos + projection des suivants ; elle se lit avec l'atterrissage de la page Budget.</li>
+</ul></div>
+</main>
+<script>
+barreParcours('realisation.html')
+const D = {
+  T1: {
+    kpis: [['Prévu T1', '2 350', 'build planifié du trimestre'], ['Réalisé T1', '2 480', '+130 · +6 %', 'att'], ['Features livrées', '23 / 32', '72 % · 11 releases'], ['Bénéfices tenus', '2 / 3', 'vérifiés à la porte B'], ['TCO du parc', '7 620', '+120 de run induit · K€/an']],
+    cout: [['dig', 1050, 1180, 'périmètre', 'DEC-112 · ajustement INI-001'], ['fin', 640, 600, 'taux', '—'], ['dat', 660, 700, 'capacité', '<span class="pill ko">aucune</span>']],
+    valeur: { dig: [14, 18, 6, 1, 1], fin: [5, 5, 2, 1, 1], dat: [4, 9, 3, 0, 1] },
+    lecture: [['dig', '↑', '↑', 'La croissance paie, à confirmer.', 'ok'], ['fin', '↓', '→', 'Gain d\'efficience à capitaliser.', 'ok'], ['dat', '↑', '↓', 'Surconsommation sans effet, à examiner en priorité : capacité +1 ETP sans décision tracée.', 'ko']],
+    fam: [['dig', [2, 820], [0, 0], [1, 250], [1, 110], [2, 500]], ['fin', [1, 380], [0, 0], [0, 0], [1, 220], [0, 0]], ['dat', [1, 300], [1, 150], [1, 250], [0, 0], [1, 300]]],
+    famTxt: { dig: ['', 'Technique au niveau du plancher ; le socle débloque 2 initiatives métier.'], fin: ['ko', 'Aucun technique au T1, déjà aucun au S2 2026 : deux campagnes à zéro.'], dat: ['', '57 % de technique : le socle porte le data lake.'] },
+    tco: [['APP-002 Portail distributeurs', 'met', 410, 60, 0, 3, 3, 3, 4], ['APP-005 Facturation', 'det', 620, 30, 0, 2, 2, 4, 4], ['APP-009 Ancien extranet', 'dec', 180, 0, -180, 1, null, 2, null], ['APP-011 Référentiel client', 'soc', 0, 210, 0, null, 4, null, 4]],
+    parc: [2.7, 2.8],
+    proj: [['TCO du parc à 3 ans, sans rien faire', '8 400'], ['TCO du parc à 3 ans, avec les initiatives retenues', '7 900'], ['Écart', '−500']],
+  },
+  AN: {
+    kpis: [['Prévu 2027', '10 000', 'disponible de l\'exercice'], ['Réalisé + projeté', '10 330', '+330 · +3 % (T1 réel, T2-T4 projetés)', 'att'], ['Features livrées', '88 / 115', '77 % · 41 releases (projection)'], ['Bénéfices tenus', '5 / 8', '3 à vérifier en 2028'], ['TCO du parc', '7 790', '+290 de run induit · K€/an']],
+    cout: [['dig', 4000, 4490, 'périmètre', 'DEC-112, DEC-120'], ['fin', 2400, 1930, 'délai', '—'], ['dat', 2400, 2710, 'capacité', '<span class="pill ko">aucune</span>']],
+    valeur: { dig: [52, 64, 22, 3, 4], fin: [19, 20, 8, 2, 2], dat: [17, 31, 11, 0, 2] },
+    lecture: [['dig', '↑', '↑', 'La croissance paie, à confirmer.', 'ok'], ['fin', '↓', '→', 'Gain d\'efficience à capitaliser.', 'ok'], ['dat', '↑', '↓', 'Surconsommation sans effet : à traiter à la prochaine campagne Data.', 'ko']],
+    fam: [['dig', [5, 3100], [1, 350], [2, 740], [1, 300], [3, 1900]], ['fin', [2, 1180], [0, 0], [0, 0], [1, 750], [0, 0]], ['dat', [2, 1210], [1, 400], [2, 1100], [0, 0], [2, 1210]]],
+    famTxt: { dig: ['', 'Technique au-dessus du plancher ; le socle débloque 3 initiatives métier (1 900 K€).'], fin: ['ko', 'Aucun technique sur l\'année (S2 2026 et S1 2027 à zéro) : à traiter à la campagne S2.'], dat: ['', '55 % de technique ; le socle débloque 2 initiatives métier (1 210 K€) qui arrivent en 2028.'] },
+    tco: [['APP-002 Portail distributeurs', 'met', 410, 60, 0, 3, 3, 3, 4], ['APP-005 Facturation', 'det', 620, 30, 0, 2, 3, 4, 4], ['APP-009 Ancien extranet', 'dec', 180, 0, -180, 1, null, 2, null], ['APP-011 Référentiel client', 'soc', 0, 210, 0, null, 4, null, 4], ['APP-014 Data lake', 'soc', 0, 170, 0, null, 4, null, 3]],
+    parc: [2.7, 2.9],
+    proj: [['TCO du parc à 3 ans, sans rien faire', '8 400'], ['TCO du parc à 3 ans, avec les initiatives retenues', '8 050'], ['Écart', '−350']],
+  },
+}
+let triL = { col: null, sens: null }, periodeCourante = 'T1'
+function rendre(p) {
+  periodeCourante = p
+  const x = D[p]
+  document.querySelectorAll('#periode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p)))
+  document.getElementById('kpis').innerHTML = x.kpis.map(([k, v, s, ton], n) => `<div${n === 1 ? ' class="fort"' : ''}><span class="k">${k}</span><div class="big"${ton ? ` style="color:var(--${ton})"` : ''}>${v}${/[0-9] ?[0-9]{3}$|^[0-9 ]+$/.test(v) ? ' <small>K€</small>' : ''}</div><div class="m petit">${s}</div></div>`).join('')
+  const fams = ['met', 'det', 'soc', 'reg'], nomsFam = ['métier', 'dette', 'socle', 'régl.']
+  const ton = (t) => t === 'ko' ? 'color:var(--ko)' : t === 'att' ? 'color:var(--att)' : 'color:var(--texte2)'
+  const NOMS = ['Métier', 'Dette', 'Socle', 'Réglementaire']
+  const lbl = (t, cls = '') => `<span class="lbl ${cls}">${t}</span>`
+  const cellsFam = (f) => { const tot = f.reduce((s, c) => s + c[1], 0); return f.map(([n, k], i) => { const pc = Math.round(k / tot * 100); return `<div class="c fam${n ? '' : ' vide'}">${lbl(NOMS[i], 'f-' + fams[i])}<div class="v">${n ? fmt(k) : '—'}</div><div class="s">${n ? `${pc} % · ${n} init.` : 'aucune'}</div><div class="g"><i class="f-${fams[i]}" style="width:${pc}%"></i></div></div>` }).join('') }
+  const cellCout = (pr, re, cause, dec) => `<div class="c kpi">${lbl('Coût')}<div class="v" style="color:${couleur(re - pr)}">${signe(re - pr)}</div><div class="s">${fmt(pr)} → ${fmt(re)}${cause ? ' · ' + cause : ''}</div>${dec ? `<div class="s">décision : ${dec}</div>` : ''}</div>`
+  const cellValeur = ([fl, fa, rel, bt, ba]) => `<div class="c kpi">${lbl('Valeur')}<div class="v">${fl} / ${fa}</div><div class="s">features · ${Math.round(fl / fa * 100)} %</div><div class="s">${rel} releases · bénéfices ${bt} / ${ba}</div></div>`
+  const cellTech = (f, deb) => { const tot = f.reduce((s, c) => s + c[1], 0), tech = Math.round((f[1][1] + f[2][1]) / tot * 100); return `<div class="c kpi">${lbl('Technique')}<div class="v" style="${tech === 0 ? 'color:var(--ko)' : ''}">${tech} %</div><div class="s"><span class="pill ${tech === 0 ? 'ko' : tech < 20 ? 'att' : 'ok'}">plancher 20 %</span></div><div class="s">débloque ${deb}</div></div>` }
+  const analyse = (id) => {
+    const [, c, v, txt, t] = x.lecture.find((l) => l[0] === id), [t2, txt2] = x.famTxt[id]
+    return `<span class="ptf t-${id}"><b>${nomPtf(id)}</b></span><div class="fl">coût ${c} · valeur ${v}</div><div class="petit" style="${ton(t === 'ko' ? 'att' : '')}">${txt}</div><div class="petit" style="${ton(t2)}">${txt2}</div>`
+  }
+  const debTxt = (d) => d[0] ? `${d[0]} métier · ${fmt(d[1])}` : 'rien'
+  const rang = (gauche, f, cout, valeur, tech, cls = '') => `<div class="rang ${cls}"><div class="c analyse">${gauche}</div>${cellsFam(f)}<div class="c sep"></div>${cout}${valeur}${tech}</div>`
+  const as = (k) => `class="th triable" tabindex="0" role="button" data-tl="${k}" aria-sort="${triL.col === k && triL.sens ? (triL.sens === 'asc' ? 'ascending' : 'descending') : 'none'}"`
+  const entete = `<div ${as(0)} style="text-align:left;padding-left:1rem">Portefeuille</div>` + NOMS.map((n, i) => `<div ${as(i + 1).replace('class="th', `class="th f-${fams[i]}`)}>${n}</div>`).join('') + '<div class="th vide0"></div>' + ['Coût', 'Valeur', 'Technique'].map((n, i) => `<div ${as(i + 6)}>${n}</div>`).join('')
+  const cleL = ([id, ...f]) => { const c = x.cout.find((z) => z[0] === id), v = x.valeur[id], tot = f.slice(0, 4).reduce((s, z) => s + z[1], 0)
+    return [nomPtf(id), f[0][1], f[1][1], f[2][1], f[3][1], 0, c[2] - c[1], v[0] / v[1], (f[1][1] + f[2][1]) / tot][triL.col] }
+  const ordre = [...x.fam]
+  if (triL.sens) ordre.sort((a, b) => { const p = cleL(a), q = cleL(b); return (typeof p === 'number' ? p - q : String(p).localeCompare(String(q), 'fr')) * (triL.sens === 'desc' ? -1 : 1) })
+  const lignes = ordre.map(([id, ...f]) => {
+    const [, pr, re, cause, dec] = x.cout.find((c) => c[0] === id)
+    return rang(analyse(id), f.slice(0, 4), cellCout(pr, re, cause, dec), cellValeur(x.valeur[id]), cellTech(f.slice(0, 4), debTxt(f[4])))
+  }).join('')
+  const somme = [0, 1, 2, 3, 4].map((k) => [x.fam.reduce((s, l) => s + l[k + 1][0], 0), x.fam.reduce((s, l) => s + l[k + 1][1], 0)])
+  const sv = [0, 1, 2, 3, 4].map((k) => Object.values(x.valeur).reduce((s, v) => s + v[k], 0))
+  const prT = x.cout.reduce((s, c) => s + c[1], 0), reT = x.cout.reduce((s, c) => s + c[2], 0)
+  document.getElementById('familles').innerHTML = entete + lignes + rang('<b>Exercice</b><div class="petit m">les trois portefeuilles, hors réserve non affectée</div>', somme.slice(0, 4), cellCout(prT, reT, '', ''), cellValeur(sv), cellTech(somme.slice(0, 4), debTxt(somme[4])), 'tot')
+  const LEVIER = { met: ['Métier', 'f-met'], det: ['Dette', 'f-det'], soc: ['Socle', 'f-soc'], reg: ['Réglementaire', 'f-reg'], dec: ['Décommission', 'f-reg'] }
+  const note = (n) => n === null ? '—' : String(n).replace('.', ',')
+  const fleche = (a, b) => a === null || b === null ? '' : b > a ? ' <b style="color:var(--ok)">↑</b>' : b < a ? ' <b style="color:var(--ko)">↓</b>' : ''
+  const fl = (a, b) => `${note(a)} → ${note(b)}${fleche(a, b)}`
+  document.getElementById('tco').innerHTML = x.tco.map(([app, lv, d, r, dc, sD, sF, aD, aF]) => `<tr><td>${app}</td><td><i class="puce ${LEVIER[lv][1]}"></i>${LEVIER[lv][0]}</td><td class="n">${fmt(d)}</td><td class="n">${r ? '+' + fmt(r) : '—'}</td><td class="n">${dc ? signe(dc) : '—'}</td><td class="n">${fmt(d + r + dc)}</td><td class="n">${fl(sD, sF)}</td><td class="n">${fl(aD, aF)}</td></tr>`).join('')
+  document.getElementById('tco-proj').innerHTML = x.proj.map(([l, v], n) => `<span${n === 2 ? ' class="eg"' : ''}>${l}</span><span${n === 2 ? ' class="eg" style="color:var(--ok)"' : ''}>${v}</span>`).join('')
+  /* qualité pondérée par le TCO : début (TCO début, note début), fin (TCO fin, note fin) ; une app absente a une note nulle */
+  const moy = (lignes, k) => { let s = 0, p = 0; for (const [w, n] of lignes) if (w > 0 && n !== null) { s += w * n; p += w } return p ? s / p : null }
+  const debut = (k) => moy(x.tco.map((t) => [t[2], t[k]]))
+  const fin = (k, sauf) => moy(x.tco.map((t) => t[1] === sauf ? [t[2], t[k - 1]] : [t[2] + t[3] + t[4], t[k]]))
+  const r1 = (v) => Math.round(v * 10) / 10, dl = (v) => r1(v) === 0 ? '0' : `${v > 0 ? '+' : '−'}${note(Math.abs(r1(v)))}`
+  const sD = debut(5), sF = fin(6), aD = debut(7), aF = fin(8)
+  const leviers = [...new Set(x.tco.map((t) => t[1]))]
+  document.getElementById('qualite').innerHTML = `<span>Santé technique des applications engagées</span><span>${fl(r1(sD), r1(sF))}</span>
+   <span>Adéquation fonctionnelle des applications engagées</span><span>${fl(r1(aD), r1(aF))}</span>
+   ${leviers.map((lv) => `<span class="m petit">dont ${LEVIER[lv][0].toLowerCase()} (santé technique)</span><span class="petit" style="color:${r1(sF - fin(6, lv)) === 0 ? 'var(--texte2)' : couleur(-(sF - fin(6, lv)))}">${dl(sF - fin(6, lv))}</span>`).join('')}
+   <span class="eg">Score global du SI (santé technique, parc entier)</span><span class="eg" style="color:var(--ok)">${fl(x.parc[0], x.parc[1])}</span>`
+}
+document.querySelectorAll('#periode button').forEach((b) => b.onclick = () => rendre(b.dataset.p))
+const trierL = (e) => { const c = e.target.closest('[data-tl]'); if (!c || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); const k = +c.dataset.tl
+  triL = { col: k, sens: triL.col !== k ? 'asc' : triL.sens === 'asc' ? 'desc' : triL.sens === 'desc' ? null : 'asc' }; rendre(periodeCourante); document.querySelector(`[data-tl="${k}"]`)?.focus() }
+document.getElementById('familles').addEventListener('click', trierL)
+document.getElementById('familles').addEventListener('keydown', trierL)
+rendre('T1')
+</script>
+</body></html>

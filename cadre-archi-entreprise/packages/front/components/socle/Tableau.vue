@@ -12,6 +12,10 @@ export type Colonne = {
   libelle: string
   tri?: boolean
   filtre?: boolean
+  /** Colonne de nombres : valeurs et en-tête alignés à droite. */
+  aligne?: 'droite'
+  /** Cellule d'en-tête de ligne (`<th scope="row">`) : la colonne qui nomme la ligne (identifiant, libellé). */
+  entete?: boolean
   /** Texte affiché pour la ligne (libellé traduit d'un statut…) : le tri et le filtre portent dessus, pas sur le code brut. */
   texte?: (ligne: Ligne) => string
 }
@@ -24,11 +28,32 @@ const props = defineProps<{
   ouvrable?: boolean
   /** Tri initial. */
   triInitial?: { cle: string; sens: Sens }
+  /** Cellules resserrées (tableaux de chiffres d'un écran de saisie). */
+  dense?: boolean
+  /** Grille de saisie des écrans de capacité : cellules serrées, en-têtes discrets (ni majuscules ni fond), ni zébrure ni survol. */
+  compact?: boolean
+  /** Liste de consultation : cellules aérées (0,85 rem), sans filet d'accent au survol de la ligne. */
+  lisible?: boolean
+  /** Tableau plus large que son conteneur : il le déborde au lieu d'y défiler, comme le tableau natif qu'il remplace (rendu inchangé de la liste des lots, de la lecture du planning et des portefeuilles). */
+  deborde?: boolean
+  /** Classe ajoutée à une ligne (ligne de total, ligne secondaire…). */
+  classeLigne?: (ligne: Ligne) => string | undefined
+  /** Cellule qui s'étend sur les suivantes (`colspan`) : nombre de colonnes couvertes par la cellule de cette colonne, 1 par défaut. */
+  etendue?: (ligne: Ligne, cle: string) => number
+  /** Première ligne d'en-tête : groupes de colonnes (`colonnes` = nombre de colonnes couvertes, dans l'ordre). Les libellés des colonnes passent sur la seconde ligne. */
+  groupes?: readonly { libelle: string; colonnes: number }[]
+  /**
+   * Tri piloté par l'appelant (le serveur ordonne : un cumul dépend de l'ordre). Présent, même à `null`, le tableau ne trie ni ne filtre rien :
+   * il affiche la flèche du tri reçu et annonce le geste par `trier`. Absent, le tableau trie lui-même.
+   */
+  triExterne?: { cle: string; sens: Sens } | null
 }>()
-const emit = defineEmits<{ ouvrir: [ligne: Ligne] }>()
+const emit = defineEmits<{ ouvrir: [ligne: Ligne]; trier: [tri: { cle: string; sens: Sens }] }>()
 const { t } = useI18n()
 
-const tri = ref<{ cle: string; sens: Sens } | undefined>(props.triInitial)
+const interne = ref<{ cle: string; sens: Sens } | undefined>(props.triInitial)
+const externe = computed(() => props.triExterne !== undefined)
+const tri = computed<{ cle: string; sens: Sens } | undefined>(() => (externe.value ? (props.triExterne ?? undefined) : interne.value))
 const filtre = ref('')
 const clesFiltre = computed(() => props.colonnes.filter((c) => c.filtre !== false).map((c) => c.cle))
 const LIGNE = '__ligne'
@@ -37,6 +62,7 @@ const preparees = computed(() =>
   props.lignes.map((l) => ({ ...Object.fromEntries(props.colonnes.map((c) => [c.cle, c.texte ? c.texte(l) : l[c.cle]])), [LIGNE]: l })),
 )
 const affichees = computed(() => {
+  if (externe.value) return props.lignes
   const filtrees = filtrerLignes(preparees.value, filtre.value, clesFiltre.value)
   const triees = tri.value ? trierLignes(filtrees, tri.value.cle, tri.value.sens) : filtrees
   return triees.map((p) => p[LIGNE] as Ligne)
@@ -47,9 +73,26 @@ const ouvrirLigne = (e: Event, l: Ligne): void => {
   if (e instanceof KeyboardEvent && e.key === ' ') e.preventDefault()
   emit('ouvrir', l)
 }
+/** Cellules d'une ligne : celles couvertes par l'étendue d'une cellule précédente ne sont pas rendues. */
+const cellules = (l: Ligne): readonly { colonne: Colonne; colspan: number }[] => {
+  const sortie: { colonne: Colonne; colspan: number }[] = []
+  let reste = 0
+  for (const colonne of props.colonnes) {
+    if (reste > 0) {
+      reste -= 1
+      continue
+    }
+    const colspan = Math.max(1, Math.min(props.etendue?.(l, colonne.cle) ?? 1, props.colonnes.length))
+    reste = colspan - 1
+    sortie.push({ colonne, colspan })
+  }
+  return sortie
+}
 const trier = (c: Colonne): void => {
   if (c.tri === false) return
-  tri.value = tri.value?.cle === c.cle && tri.value.sens === 'asc' ? { cle: c.cle, sens: 'desc' } : { cle: c.cle, sens: 'asc' }
+  const suivant: { cle: string; sens: Sens } = tri.value?.cle === c.cle && tri.value.sens === 'asc' ? { cle: c.cle, sens: 'desc' } : { cle: c.cle, sens: 'asc' }
+  if (externe.value) emit('trier', suivant)
+  else interne.value = suivant
 }
 const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined => {
   if (c.tri === false) return undefined
@@ -62,7 +105,10 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 </script>
 
 <template>
-  <div class="tableau">
+  <div
+    class="tableau"
+    :class="{ dense, lisible, compact, deborde }"
+  >
     <label
       v-if="filtrable"
       class="filtre"
@@ -76,29 +122,49 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
     </label>
     <table>
       <thead>
+        <tr
+          v-if="groupes"
+          class="groupes"
+        >
+          <th
+            v-for="(g, i) in groupes"
+            :key="i"
+            scope="colgroup"
+            :colspan="g.colonnes"
+            class="groupe"
+          >
+            {{ g.libelle }}
+          </th>
+        </tr>
         <tr>
           <th
             v-for="c in colonnes"
             :key="c.cle"
             scope="col"
+            :class="{ droite: c.aligne === 'droite' }"
             :aria-sort="sensAria(c)"
           >
-            <button
-              v-if="c.tri !== false"
-              type="button"
-              class="tri"
-              :aria-label="t('socle.tableau.trier', { colonne: c.libelle })"
-              @click="trier(c)"
+            <slot
+              :name="`entete-${c.cle}`"
+              :colonne="c"
             >
-              {{ c.libelle }}
-              <span
-                class="fleche"
-                aria-hidden="true"
-              >{{ tri?.cle === c.cle ? (tri.sens === 'asc' ? '↑' : '↓') : '' }}</span>
-            </button>
-            <template v-else>
-              {{ c.libelle }}
-            </template>
+              <button
+                v-if="c.tri !== false"
+                type="button"
+                class="tri"
+                :aria-label="t('socle.tableau.trier', { colonne: c.libelle })"
+                @click="trier(c)"
+              >
+                {{ c.libelle }}
+                <span
+                  class="fleche"
+                  aria-hidden="true"
+                >{{ tri?.cle === c.cle ? (tri.sens === 'asc' ? '↑' : '↓') : '' }}</span>
+              </button>
+              <template v-else>
+                {{ c.libelle }}
+              </template>
+            </slot>
           </th>
         </tr>
       </thead>
@@ -107,14 +173,19 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
           v-for="(l, i) in affichees"
           :key="String(l[cleLigne] ?? i)"
           class="ligne"
+          :class="classeLigne?.(l)"
           :tabindex="ouvrable ? 0 : undefined"
           @click="ouvrirLigne($event, l)"
           @keydown.enter="ouvrirLigne($event, l)"
           @keydown.space="ouvrirLigne($event, l)"
         >
-          <td
-            v-for="c in colonnes"
+          <component
+            :is="c.entete ? 'th' : 'td'"
+            v-for="{ colonne: c, colspan } in cellules(l)"
             :key="c.cle"
+            :scope="c.entete ? 'row' : undefined"
+            :colspan="colspan > 1 ? colspan : undefined"
+            :class="{ droite: c.aligne === 'droite' && colspan === 1 }"
           >
             <slot
               :name="`cell-${c.cle}`"
@@ -123,7 +194,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
             >
               {{ l[c.cle] }}
             </slot>
-          </td>
+          </component>
         </tr>
       </tbody>
     </table>
@@ -145,6 +216,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 <style scoped>
 /* Écran étroit : un tableau plus large que son conteneur défile dans la carte au lieu de la déborder. */
 .tableau { overflow-x: auto; }
+.tableau.deborde { overflow-x: visible; }
 .filtre {
   display: block;
   margin-bottom: 0.75rem;
@@ -182,6 +254,9 @@ th {
   vertical-align: bottom;
   border-bottom: 2px solid var(--bordure-forte);
 }
+/* Groupes de colonnes : ligne d'en-tête du dessus, centrée, sans arrondi (celui du coin reste sur la première ligne). */
+th.groupe { text-align: center; border-bottom: 1px solid var(--bordure); border-left: 1px solid var(--bordure); }
+th.groupe:first-child { border-left: 0; }
 th:first-child { border-top-left-radius: var(--rayon-petit); }
 th:last-child { border-top-right-radius: var(--rayon-petit); }
 .tri {
@@ -209,11 +284,28 @@ td {
   vertical-align: top;
   transition: background-color var(--duree-effet) ease;
 }
-.ligne:nth-child(even) td { background: var(--tableau-zebre); }
+.droite { text-align: right; font-variant-numeric: tabular-nums; }
+.dense th, .dense td { padding: 0.5rem 0.75rem; }
+.ligne:nth-child(even) > * { background: var(--tableau-zebre); }
+/* Ligne de total ou ligne secondaire d'un tableau de chiffres : posées par `classeLigne`. */
+.ligne.total > * { font-weight: 700; border-top: 2px solid var(--bordure-forte); }
+.ligne.secondaire > * { color: var(--texte-secondaire); font-size: 0.84rem; }
 /* Survol : fond teinté et filet d'accent à gauche de la ligne. */
-.ligne:hover td,
-.ligne:focus-visible td { background: var(--tableau-survol); }
-.ligne:hover td:first-child,
-.ligne:focus-visible td:first-child { box-shadow: inset 3px 0 0 var(--couleur-accent); }
+.ligne:hover > *,
+.ligne:focus-visible > * { background: var(--tableau-survol); }
+.ligne:hover > :first-child,
+.ligne:focus-visible > :first-child { box-shadow: inset 3px 0 0 var(--couleur-accent); }
 .ligne[tabindex] { cursor: pointer; }
+/* Grille de saisie : l'en-tête de ligne reste en gras, les cellules s'alignent au milieu, aucun fond. */
+.compact th, .compact td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
+.compact thead th { font-size: 0.8125rem; font-weight: 700; letter-spacing: normal; text-transform: none; color: var(--texte-secondaire); background: none; border-radius: 0; }
+.compact tbody th { font-weight: 700; }
+.compact .ligne > *, .compact .ligne:nth-child(even) > *, .compact .ligne:hover > * { background: none; }
+.compact .ligne:hover > :first-child { box-shadow: none; }
+/* Liste de consultation : en-tête de ligne léger, cellules aérées, pas de filet d'accent ni d'angles arrondis. */
+tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; color: inherit; background: none; padding: 0.95rem 1rem; border-bottom: 1px solid var(--bordure); vertical-align: top; transition: background-color var(--duree-effet) ease; }
+.dense tbody th { padding: 0.5rem 0.75rem; }
+.lisible th, .lisible td { padding: 0.85rem 1rem; }
+.lisible th:first-child, .lisible th:last-child { border-radius: 0; }
+.lisible .ligne:hover > :first-child, .lisible .ligne:focus-visible > :first-child { box-shadow: none; }
 </style>

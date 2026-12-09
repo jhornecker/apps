@@ -37,7 +37,7 @@ export type ErreurMetier =
   | { readonly code: 'initiative_transitoire_sans_echeance'; readonly initiative: IniId }
   | { readonly code: 'objet_deja_existant'; readonly id: string }
   /** RG-DEC-02 : le type demandé n'existe qu'avec une extension inactive. */
-  | { readonly code: 'extension_inactive'; readonly extension: 'architecture' | 'capacite' }
+  | { readonly code: 'extension_inactive'; readonly extension: 'architecture' | 'capacite' | 'budget' }
   /** Envoi de mail : service absent (réseau, délai, authentification) ou message refusé. */
   | { readonly code: 'notification_indisponible' }
   | { readonly code: 'notification_refusee' }
@@ -63,6 +63,22 @@ export type ErreurMetier =
   | { readonly code: 'etat_incompatible'; readonly id: string; readonly statut: string }
   /** Suppression refusée : des objets pointent encore vers la capacité (`references` : source, type de la source, nom du lien). */
   | { readonly code: 'capacite_referencee'; readonly id: string; readonly references: readonly { readonly id: string; readonly type: TypeObjet; readonly lien: string }[] }
+  /** Snapshots (UX-E04-F04). */
+  | { readonly code: 'snapshot_sans_budget'; readonly id: string }
+  | { readonly code: 'snapshot_non_actable'; readonly id: string }
+  | { readonly code: 'snapshot_deja_acte'; readonly id: string; readonly decision: string }
+  /** Campagnes de l'exercice (UX-E04-F11, F12). Une seule annuelle, une campagne par période, un portefeuille sur une seule campagne de période à la fois. */
+  | { readonly code: 'annuelle_existante'; readonly exercice: string }
+  | { readonly code: 'campagne_existante'; readonly campagne: string }
+  | { readonly code: 'chevauchement_campagne'; readonly campagne: string; readonly portefeuille: string }
+  /** Annulation refusée : des initiatives sont retenues dans la campagne. */
+  | { readonly code: 'campagne_non_vide'; readonly campagne: string; readonly retenues: number }
+  /** Retenue refusée : le portefeuille de l'initiative n'est pas dans la campagne. */
+  | { readonly code: 'campagne_incompatible'; readonly campagne: string; readonly initiative: string }
+  /** « Ne plus projeter » refusé tant que l'initiative est retenue dans une campagne (RG-RET-03). */
+  | { readonly code: 'retenue_dans_une_campagne'; readonly initiative: string; readonly campagne: string }
+  /** Clôture de l'annuelle refusée tant que des campagnes de période sont en cours (UX-E04-F15 RG-CLO-07, Q4). */
+  | { readonly code: 'campagnes_de_periode_ouvertes'; readonly exercice: string; readonly campagnes: readonly string[] }
   /** L'objet a changé depuis la lecture qui a servi à la modification (empreinte du contenu différente). */
   | { readonly code: 'conflit_modification'; readonly id: string }
 

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Cadre — Roadmap simplifiée</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<main>
+  <div class="toolbar">
+    <label>Portefeuille <select id="f-ptf"><option value="">Tous</option></select></label>
+    <label><input type="checkbox" id="f-ghost"> Afficher les souhaités non datés (pointillé)</label>
+  </div>
+  <div class="rm" id="rm"></div>
+  <div class="legend">
+    <span><i style="background:var(--p1)"></i>P1</span><span><i style="background:var(--p2)"></i>P2</span><span><i style="background:var(--p3)"></i>P3</span>
+    <span><i style="background:#9aa3b2"></i>Non triée</span>
+    <span><i style="background:repeating-linear-gradient(45deg,#7d8595,#7d8595 4px,#8c94a3 4px,#8c94a3 8px)"></i>Reliquat engagé</span>
+    <span><i style="border:1.5px dashed #9aa3b2"></i>Souhaité non daté</span>
+    <span>⛓ dépendance non tenue · ✎ annotée</span>
+  </div>
+  <p class="small muted">La Roadmap n'affiche que ce qui a été daté. Les initiatives « Non retenu » sont masquées. En mode édition : les initiatives à placer apparaissent en pointillé à leur trimestre souhaité ; glisser un bloc (placé ou à placer) pour fixer son trimestre de démarrage, cliquer sur un bloc ouvre la même fiche initiative que la grille (Arbitrer / Détail / Réduire). Les arbitrages touchent le cadre, jamais les lots.</p>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const C = Cadre, S = C.state();
+  const fPtf = document.getElementById("f-ptf");
+  S.portefeuilles.forEach(p => fPtf.insertAdjacentHTML("beforeend", `<option value="${p.id}">${C.esc(p.nom)}</option>`));
+  fPtf.onchange = render; document.getElementById("f-ghost").onchange = render;
+
+  const ED = C.edition();
+  function shell() { C.renderShell("roadmap", { vue: "roadmap", sub: "simplifiee", bandeau: true }); }
+
+  const pos = (s, d) => {
+    const a = Math.max(s, 0), b = Math.min(s + d, C.NB_Q);
+    if (b <= a) return null;
+    return `left:calc(260px + (100% - 260px) * ${a} / 8 + 2px);width:calc((100% - 260px) * ${b - a} / 8 - 4px)`;
+  };
+
+  function render() {
+    shell();
+    const fp = fPtf.value, ghost = document.getElementById("f-ghost").checked;
+    let html = `<div class="rm-head"><div style="border:0"></div>${Array.from({ length: 8 }, (_, q) =>
+      `<div class="${q % 4 === 0 ? "y" : ""}">${q % 4 === 0 ? (2027 + q / 4) + " · " : ""}T${q % 4 + 1}</div>`).join("")}</div>`;
+    S.portefeuilles.filter(p => !fp || p.id === fp).forEach(p => {
+      const li = C.inits().filter(i => i.ptf === p.id && C.actif(i));
+      const datees = li.filter(i => C.estDatee(i) || i.reliquat);
+      const aPlacer = li.filter(i => !C.estDatee(i) && !i.reliquat);
+      html += `<div class="rm-ptf"><span><i class="dot" style="background:${p.couleur}"></i>${C.esc(p.nom)}</span>
+        <span class="small muted">${aPlacer.length ? `<a href="grille.html">${aPlacer.length} à placer</a>` : "tout est placé"}</span></div>`;
+      const show = (ghost || ED) ? datees.concat(aPlacer) : datees;
+      show.sort((a, b) => C.start(a) - C.start(b));
+      show.forEach(i => {
+        const dated = C.estDatee(i) || i.reliquat;
+        const st = pos(C.start(i), C.dur(i));
+        const ko = C.depsKo(i).length;
+        const note = i.note;
+        const cls = !dated ? "ghost" : i.reliquat ? "reliquat" : (i.prio || "none");
+        html += `<div class="rm-row" data-id="${i.id}">
+          <div class="lbl" title="${C.esc(i.titre)}"><span class="muted small">${i.id}</span> ${C.esc(i.titre)}${!dated ? ' <span class="pill">à placer</span>' : ""}</div>
+          ${Array.from({ length: 8 }, (_, q) => `<div class="cell"></div>`).join("")}
+          ${st ? `<div class="bloc ${cls} ${ED && !i.reliquat ? "drag" : ""}" style="${st}" data-bloc="${i.id}" ${ED && !i.reliquat ? 'draggable="true"' : ""} data-tip="${C.tipInitiative(i)}">
+            ${ko ? "⛓ " : ""}${i.prio ? i.prio + " · " : ""}${!dated ? "souhaité · " : ""}${C.fmt(C.coutComplet(i))}${note ? '<span class="note">✎</span>' : ""}</div>` : ""}
+        </div>`;
+      });
+    });
+    document.getElementById("rm").innerHTML = html;
+    bind();
+    C.bindTips(document.getElementById("rm"));
+  }
+
+  let grab = 0;
+  function qAt(row, x) {
+    const r = row.getBoundingClientRect(), w = (r.width - 260) / 8;
+    return Math.floor((x - r.left - 260) / w);
+  }
+  function bind() {
+    document.querySelectorAll("[data-bloc]").forEach(b => {
+      b.onclick = () => C.openFiche(b.dataset.bloc, "arbitrer", render);
+      b.ondragstart = (e) => {
+        const row = b.closest(".rm-row"), i = C.init(b.dataset.bloc);
+        grab = qAt(row, e.clientX) - C.start(i);
+        e.dataTransfer.setData("text/plain", b.dataset.bloc);
+      };
+    });
+    document.querySelectorAll(".rm-row").forEach(row => {
+      row.ondragover = (e) => { e.preventDefault(); };
+      row.ondrop = (e) => {
+        e.preventDefault();
+        const id = e.dataTransfer.getData("text/plain");
+        if (id !== row.dataset.id) return;
+        const s = Math.max(0, Math.min(C.NB_Q - 1, qAt(row, e.clientX) - grab));
+        C.setField(id, "demarrage", s, "roadmap");
+        render();
+      };
+    });
+  }
+
+  render();
+</script>
+</body></html>

@@ -6,9 +6,9 @@ import {
   decisionsEnAttente, envoyerAlertes, flash, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, lireFiche, listerObjets,
   matriceGaps, NotificationMemoire, ParametrageNotificationsMemoire,
 } from '@cadre/application'
-import { erreursCoherence, objetCible, REGLAGES_PAR_DEFAUT, TYPES_OBJET, type Decision, type Objet } from '@cadre/domaine'
+import { Cliche, comparerBudget, erreursCoherence, objetCible, REGLAGES_PAR_DEFAUT, TYPES_OBJET, type Decision, type Objet } from '@cadre/domaine'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { DepotFichiers } from '../src/index.ts'
+import { DepotDocumentsFigesFichiers, DepotFichiers } from '../src/index.ts'
 
 /** Le jeu de démonstration (`seeds/referentiel`) doit rester lisible par l'application : relu par l'adaptateur de fichiers réel. */
 const SEEDS = fileURLToPath(new URL('../../../../seeds/referentiel', import.meta.url))
@@ -37,11 +37,11 @@ const deps = (...roles: ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) =
 })
 
 describe('jeu de données de démonstration', () => {
-  it('une dizaine d\'objets de chaque type (dix-sept décisions, quatorze instances), tous lus sans anomalie', async () => {
+  it('une dizaine d\'objets de chaque type (quinze décisions, quatorze instances, onze NC, une évaluation), tous lus sans anomalie', async () => {
     for (const type of TYPES_OBJET) {
       const { objets: lus, anomalies } = await depot.listerAvecAnomalies(type)
       expect(anomalies, type).toEqual([])
-      expect(lus.length, type).toBe(type === 'capacite' ? 49 : type === 'decision' ? 17 : type === 'instance' ? 14 : 10)
+      expect(lus.length, type).toBe(type === 'exercice' ? 1 : type === 'capacite' ? 49 : type === 'decision' ? 15 : type === 'instance' ? 14 : type === 'nc' ? 11 : type === 'evaluation' ? 1 : 10)
     }
   })
 
@@ -55,6 +55,21 @@ describe('jeu de données de démonstration', () => {
       }
       expect(erreursCoherence(o, { adrs }), o.id).toEqual([])
     }
+  })
+
+  it('snapshot officiel d\'ouverture d\'EXE-2027 : valide, officiel, cohérent avec les objets du jeu (UX-E04-F04)', async () => {
+    const cliches = await new DepotDocumentsFigesFichiers(racine, 'cliches', Cliche).lister()
+    expect(cliches.map((c) => c.id)).toEqual(['CLI-2026-01'])
+    const c = cliches[0]
+    expect(c).toMatchObject({ nature: 'ouverture_exercice', officiel: true, restaure: null, horodatage: '2026-12-04T09:00:00.000Z', date: '2026-12-04' })
+    expect(c?.budget?.exercice).toBe('EXE-2027')
+    const exercice = objets.find((o) => o.type === 'exercice')
+    expect(exercice?.type === 'exercice' && c?.budget?.enveloppe === exercice.enveloppe).toBe(true)
+    const initiatives = c?.budget?.initiatives ?? []
+    expect(initiatives.length).toBeGreaterThan(0)
+    for (const i of initiatives) expect(objets.some((o) => o.id === i.id), i.id).toBe(true)
+    // Aucune dérive : la photo de l'ouverture est l'état du jeu lui-même.
+    if (c?.budget !== null && c?.budget !== undefined) expect(comparerBudget(c.budget, c.budget).ecarts).toEqual([])
   })
 
   it('couvre les statuts utiles aux écrans (au moins deux statuts par type de cycle de vie principal)', () => {

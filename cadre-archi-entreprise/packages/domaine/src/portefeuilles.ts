@@ -5,6 +5,7 @@ import { ParametrageValidation } from './parametrage-validation.ts'
 import { ParametrageAdherences } from './adherences.ts'
 import { PLAFOND_P1_PAR_DEFAUT } from './priorisation.ts'
 import { champsCapacitePortefeuille, EquipeTransverse, ParametresCaf } from './capacite.ts'
+import { Equipe } from './equipes.ts'
 
 export { CodeParametre } from './codes.ts'
 
@@ -45,11 +46,15 @@ export const ParametragePortefeuilles = z
     /** Extension Capacité : paramètres de dimensionnement globaux et équipes transverses. */
     parametresCaf: ParametresCaf.prefault({}),
     equipesTransverses: z.array(EquipeTransverse).max(30).default([]),
+    /** Référentiel des équipes (maquette Équipes) : déclaré à côté des portefeuilles ; sans portefeuille = équipe transverse. */
+    equipes: z.array(Equipe).max(300).default([]),
   })
   .superRefine((p, ctx) => {
     if (new Set(p.origines).size !== p.origines.length) ctx.addIssue({ code: 'custom', path: ['origines'], message: 'code_en_double' })
     const codes = p.portefeuilles.map((x) => x.code)
     if (new Set(codes).size !== codes.length) ctx.addIssue({ code: 'custom', path: ['portefeuilles'], message: 'code_en_double' })
+    const codesEquipes = p.equipes.map((x) => x.code)
+    if (new Set(codesEquipes).size !== codesEquipes.length) ctx.addIssue({ code: 'custom', path: ['equipes'], message: 'code_en_double' })
   })
 export type ParametragePortefeuilles = z.infer<typeof ParametragePortefeuilles>
 

@@ -18,6 +18,7 @@ export const calculerBadges = (sources: {
   flash?: SourceFlash | undefined
   matrice?: SourceMatrice | undefined
   reglesActives?: SourceListe | undefined
+  technologiesActives?: SourceListe | undefined
 }): Badges => {
   const badges: Badges = {}
   const f = sources.flash
@@ -36,6 +37,10 @@ export const calculerBadges = (sources: {
   if (sources.reglesActives !== undefined) {
     const r = badge(sources.reglesActives.length)
     if (r) badges.reglesActives = r
+  }
+  if (sources.technologiesActives !== undefined) {
+    const tec = badge(sources.technologiesActives.length)
+    if (tec) badges.technologiesActives = tec
   }
   return badges
 }

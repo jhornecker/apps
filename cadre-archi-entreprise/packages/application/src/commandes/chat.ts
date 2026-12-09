@@ -1,13 +1,20 @@
-import { ConvId, err, ok, type AppelOutil, type BlocChat, type Conversation, type Instant, type MessageChat, type Result, type Role } from '@cadre/domaine'
+import { ConvId, err, ok, type AppelOutil, type BlocChat, type CodeActionChat, type ContextePage, type Conversation, type ExtraitAppui, type Instant, type MessageChat, type Proposition, type Result, type Role } from '@cadre/domaine'
+import { estAcquiescement, propositionAConfirmer } from '../chat/acquiescement.ts'
 import { construireContexte } from '../chat/contexte.ts'
+import { blocPage, pageCourante, revaliderContexte, type ContextePageEntree } from '../chat/contexte-page.ts'
 import { resumeTypesCreables } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { LIMITES_CHAT } from '../chat/limites.ts'
-import { definitionModele, plafonnerResultat, type Registre } from '../chat/registre.ts'
+import type { ReponseQuestion } from '../chat/tableau/schemas.ts'
+import { correspondancePosee, retenirReponse, reponseTapee, type ReponseCorrespondance } from '../chat/correspondance.ts'
+import { carteModele, decrireModele, lireParametre, visibiliteModele } from '../chat/modele/decrire-modele.ts'
+import { libelleValeur } from '../chat/modele/libelles-modele.ts'
+import { definitionModele, plafonnerResultat, type CasOutils, type Registre } from '../chat/registre.ts'
 import type { OutilChat, SortieOutilChat } from '../chat/outils-chat.ts'
 import type { ResultatOutilModele } from '../ports/conversation.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
+import { tableauDepuisTexte } from '../chat/tableau/texte.ts'
 import { ouvreDegrade, suffixeHttp } from './appel-assistant.ts'
 import { appelerTour } from './appel-conversation.ts'
 import { validation, type ErreurCommande } from './commun.ts'
@@ -18,6 +25,9 @@ export type { DepsChat } from '../chat/deps.ts'
 const indisponible = (): ErreurCommande => validation('chat', 'non_configure')
 
 const cleVerrou = (id: string): string => `chat:${id}`
+
+/** Un message qui porte un tableau est marqué (`tableau` non nul) : il est masqué dans la copie du modèle (A9) et le client affiche « non transmis à l'assistant ». La lecture (`TAB-n`) n'existe pas encore : `TAB-0` dit seulement « un tableau collé ». */
+const TABLEAU_COLLE = 'TAB-0'
 
 /** Relit la conversation sous le verrou de conversation, applique `f`, écrit : aucune écriture ne se perd entre le tour en cours, un dépôt ou une confirmation. */
 export const majConversation = async (
@@ -76,11 +86,57 @@ export type EvenementChat =
   | { readonly type: 'debut'; readonly conversation: string }
   | { readonly type: 'outil'; readonly nom: string; readonly statut: 'en_cours' | 'ok' | 'erreur' | 'refuse' }
   | { readonly type: 'texte'; readonly fragment: string }
-  | { readonly type: 'question'; readonly question: string; readonly choix: readonly string[] }
+  /** `extrait` et `groupes` (UX-E13-L3) : l'extrait de la source qui motive la question, les choix regroupés ; nuls ou vides sans source. */
+  | { readonly type: 'question'; readonly question: string; readonly choix: readonly string[]; readonly extrait: ExtraitAppui | null; readonly groupes: readonly { readonly libelle: string; readonly choix: readonly string[] }[] }
   | { readonly type: 'proposition'; readonly proposition: string }
+  /** Une saisie confirmée a été exécutée : le bloc `resultat` est rangé, la fiche ouverte sur l'objet se relit (UX-E13-L1). */
+  | { readonly type: 'resultat'; readonly proposition: string }
+  /** Une valeur inconnue a ouvert une question de correspondance (`COR-n`) : le bloc est rangé, le tour s'arrête (UX-E13-L2). */
+  | { readonly type: 'correspondance'; readonly correspondance: string }
+  /** Un geste proposé par le code (UX-E13-L3) : `ouvrir_qualification` sur l'initiative `objet`. */
+  | { readonly type: 'action'; readonly code: CodeActionChat; readonly objet: string }
+  /** Une question directe a été posée sur un tableau (UX-E13-L5) : `question` est un `QST-n` de `ConversationVue.questions`, le bloc est rangé, le tour s'arrête. */
+  | { readonly type: 'question_tableau'; readonly lecture: string; readonly question: string }
   | { readonly type: 'fin'; readonly degrade: boolean }
-  | { readonly type: 'erreur'; readonly code: string }
+  /** `parametres` : paramètres du texte de l'erreur (ex. `segment_trop_grand { nombre, plafond }`), absents le plus souvent. */
+  | { readonly type: 'erreur'; readonly code: string; readonly parametres?: Readonly<Record<string, string | number>> }
 export type Emetteur = (evenement: EvenementChat) => void
+
+/** Journal d'exploitation d'une réponse de correspondance : des faits, jamais le brut, le code ni le libellé (sécurité). */
+const journaliserCorrespondance = (deps: DepsChat, r: { famille: string; statut: string }, canal: 'bouton' | 'saisie'): void => {
+  try {
+    deps.diagnostic?.({ evenement: 'chat_correspondance', famille: r.famille, statut: r.statut, canal })
+  } catch {
+    // Le diagnostic ne coupe jamais un tour.
+  }
+}
+
+/** La réponse tapée par l'utilisateur à la dernière question de correspondance, si le **code** la reconnaît ; les libellés viennent du paramétrage. */
+const reponseTapeeDe = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }, conversation: Conversation, texte: string): Promise<ReponseCorrespondance | undefined> => {
+  const posee = correspondancePosee(conversation)
+  if (posee === undefined) return undefined
+  const liste = posee.parametre === null ? [] : await lireParametre({ ...deps, visibilite: visibiliteModele(deps, utilisateur) }, posee.parametre)
+  return reponseTapee(texte, conversation, (_champ, code) => liste.find((v) => v.code === code)?.libelle ?? libelleValeur(code))
+}
+
+/** Genre d'une proposition (la collecte et la création alignée suivent la création, comme avant L4). */
+export type GenreProposition = 'creation' | 'modification' | 'masse'
+export const genreDe = (p: Pick<Proposition, 'modification' | 'masse'>): GenreProposition => (p.masse !== null ? 'masse' : p.modification !== null ? 'modification' : 'creation')
+
+/**
+ * Confirmation d'une proposition en attente par le **code** (le « oui » tapé, `estAcquiescement`) : le modèle n'est pas appelé. La
+ * composition fournit la confirmation de la création ou de la modification, selon le genre de la proposition.
+ */
+export type ConfirmerEnAttente = (entree: { conversation: string; proposition: string; jeton: string; genre: GenreProposition }) => Promise<Result<{ readonly statut: Proposition['statut'] }, ErreurCommande>>
+
+/** Ressources d'un tour : registre d'outils de lecture, outils propres au chat (`extras`) et confirmation par le « oui » tapé. */
+export type RessourcesChat = {
+  registre: Registre
+  extras?: readonly OutilChat[]
+  confirmer?: ConfirmerEnAttente
+  /** Use cases de lecture composés pour l'identité de la requête : revalidation du contexte de page (F01). Sans eux, tout contexte envoyé est ignoré. */
+  contexte?: Pick<CasOutils, 'lireFiche' | 'listerObjets'>
+}
 
 export type TourPret = { executer(emettre: Emetteur): Promise<{ degrade: boolean }> }
 
@@ -106,8 +162,8 @@ const erreurOutil = (code: string): SortieOutilChat => ({ contenu: JSON.stringif
  * Le tour va toujours à son terme et est enregistré à chaque étape, même si plus personne n'écoute (reprise).
  */
 export const envoyerMessage =
-  (deps: DepsChat, ressources: { registre: Registre; extras?: readonly OutilChat[] }) =>
-  async (entree: { conversation: string; texte: string }): Promise<Result<TourPret, ErreurCommande>> => {
+  (deps: DepsChat, ressources: RessourcesChat) =>
+  async (entree: { conversation: string; texte: string; contexte?: ContextePageEntree | undefined; reponse?: ReponseCorrespondance | undefined; reponseQuestion?: ReponseQuestion | undefined }): Promise<Result<TourPret, ErreurCommande>> => {
     const acces = autoriser(deps, 'envoyerMessage', entree.conversation)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur
@@ -118,21 +174,55 @@ export const envoyerMessage =
     const texte = entree.texte.trim()
     if (texte === '') return err(validation('texte', 'vide'))
     if (texte.length > LIMITES_CHAT.messageCaracteres) return err(validation('texte', 'trop_long'))
-    if ((await depot.lire(utilisateur.id, id.data)) === undefined) return err({ code: 'objet_introuvable', id: entree.conversation })
+    // UX-E13-L5 : la réponse à une question de tableau (`reponseQuestion`) est exclusive de la réponse de correspondance (`reponse`). Elle est
+    // retenue avec le message, sous le verrou (comme `retenirReponse`), et toute clé qui n'est pas un choix de la question est refusée (`choix_invalide`).
+    if (entree.reponseQuestion !== undefined && entree.reponse !== undefined) return err(validation('reponseQuestion', 'reponse_exclusive'))
+    const lue = await depot.lire(utilisateur.id, id.data)
+    if (lue === undefined) return err({ code: 'objet_introuvable', id: entree.conversation })
 
     if (deps.conversationnel?.actif !== true) {
       return ok({ executer: async (emettre) => { emettre({ type: 'fin', degrade: true }); return { degrade: true } } })
     }
     const maintenant = deps.horloge.maintenant()
+    // Réponse à une question de correspondance (F04) : cliquée (`reponse`, refusée si invalide) ou tapée et reconnue par le **code** (liste fermée).
+    const cliquee = entree.reponse !== undefined
+    const reponse = entree.reponse ?? await reponseTapeeDe(deps, utilisateur, lue, texte)
+    let retenue: { famille: string; statut: string } | undefined
+    // Le contexte envoyé par la page est revalidé par le serveur avec l'identité de l'utilisateur ; un contexte invalide n'est jamais une erreur.
+    const contexte: ContextePage | null = ressources.contexte === undefined
+      ? (entree.contexte === undefined ? null : { page: 'ignore' })
+      : await revaliderContexte(ressources.contexte, deps, entree.contexte)
     const posee = await majConversation(deps, utilisateur.id, id.data, (c) => {
       if (tourEnCours(c, maintenant)) return err({ code: 'etat_incompatible', id: c.id, statut: 'tour_en_cours' })
       if (c.messages.filter((m) => m.role === 'utilisateur').length >= LIMITES_CHAT.messagesUtilisateur) return err(validation('conversation', 'trop_de_messages'))
+      // Le choix est retenu par le code, avec le message, sous le verrou : la question ne peut pas être retenue deux fois.
+      let correspondances = c.correspondances
+      if (reponse !== undefined) {
+        const cible = c.correspondances.find((x) => x.id === reponse.correspondance)
+        const r = cible === undefined ? err(validation('reponse', 'correspondance_invalide')) : retenirReponse(cible, reponse.choix)
+        if (r.ok) {
+          correspondances = c.correspondances.map((x) => (x.id === r.valeur.id ? r.valeur : x))
+          retenue = { famille: r.valeur.famille, statut: r.valeur.statut }
+        } else if (cliquee) return r
+      }
+      // UX-E13-L5 : la réponse à une question de tableau est une **clé** posée par le code ; retenue sous le verrou, une seule fois.
+      let tableaux = c.tableaux
+      if (entree.reponseQuestion !== undefined) {
+        const { lecture, question, choix } = entree.reponseQuestion
+        const t = c.tableaux.find((x) => x.id === lecture)
+        const q = t?.questions.find((x) => x.id === question)
+        if (t === undefined || q === undefined) return err(validation('reponseQuestion', 'question_inconnue'))
+        if (q.reponse !== null) return err(validation('reponseQuestion', 'deja_repondue'))
+        if (!q.choix.some((x) => x.cle === choix)) return err(validation('reponseQuestion', 'choix_invalide'))
+        tableaux = c.tableaux.map((x) => (x.id === t.id ? { ...x, questions: x.questions.map((y) => (y.id === q.id ? { ...y, reponse: choix } : y)) } : x))
+      }
       return ok({
-        ...c, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre,
-        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [] }],
+        ...c, tableaux, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre, correspondances,
+        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [], contexte, tableau: tableauDepuisTexte(texte) === null ? null : TABLEAU_COLLE }],
       })
     })
     if (!posee.ok) return posee
+    if (retenue !== undefined) journaliserCorrespondance(deps, retenue, cliquee ? 'bouton' : 'saisie')
 
     return ok({
       executer: async (emettre) => {
@@ -143,13 +233,92 @@ export const envoyerMessage =
             // Le client est parti : le tour continue, son résultat est enregistré.
           }
         }
+        // Réponse cliquée à une question de tableau : le code relance lui-même la préparation (aucun appel au modèle).
+        if (entree.reponseQuestion !== undefined) return relancerTableau(deps, ressources, utilisateur, posee.valeur, entree.reponseQuestion.lecture, dire)
+        // Un mot qui répond à la question posée n'est pas un « oui » à une proposition.
+        const aConfirmer = ressources.confirmer !== undefined && retenue === undefined && estAcquiescement(texte) ? propositionAConfirmer(posee.valeur) : undefined
+        if (aConfirmer !== undefined && ressources.confirmer !== undefined) return confirmerParLeCode(deps, ressources.confirmer, utilisateur, posee.valeur, aConfirmer, dire)
         return mener(deps, ressources, utilisateur, posee.valeur, dire)
       },
     })
   }
 
+/**
+ * Le « oui » tapé confirme la proposition par le **code** : le modèle n'est pas appelé. Le résultat est un bloc `resultat` posé par le code
+ * (RG-CNF-02) ; une confirmation refusée sans changer l'état de la proposition (jeton, rôle, expiration) est une erreur du flux.
+ */
+const confirmerParLeCode = async (
+  deps: DepsChat, confirmer: ConfirmerEnAttente, utilisateur: { id: string }, conv: Conversation, p: Proposition, dire: Emetteur,
+): Promise<{ degrade: boolean }> => {
+  dire({ type: 'debut', conversation: conv.id })
+  try {
+    const r = await confirmer({ conversation: conv.id, proposition: p.id, jeton: p.jeton, genre: genreDe(p) })
+    if (r.ok) {
+      const date = deps.horloge.maintenant()
+      await majConversation(deps, utilisateur.id, conv.id, (c) => ok({ ...c, messages: [...c.messages, { role: 'assistant', date, texte: '', appels: [], blocs: [{ type: 'resultat', proposition: p.id }], coupee: false }] }))
+      dire({ type: 'resultat', proposition: p.id })
+    } else dire({ type: 'erreur', code: r.erreur.code })
+  } catch {
+    dire({ type: 'erreur', code: 'erreur_interne' })
+  } finally {
+    await majConversation(deps, utilisateur.id, conv.id, (c) => ok({ ...c, enCours: null, modifieLe: deps.horloge.maintenant() }))
+    dire({ type: 'fin', degrade: false })
+  }
+  return { degrade: false }
+}
+
+/** Relance `preparer_masse_source` sur la lecture dont une question vient d'être répondue : même calcul, réponses retenues, sans modèle. */
+const relancerTableau = async (
+  deps: DepsChat, ressources: RessourcesChat, utilisateur: { id: string; roles: readonly Role[] }, conv: Conversation, lecture: string, dire: Emetteur,
+): Promise<{ degrade: boolean }> => {
+  dire({ type: 'debut', conversation: conv.id })
+  try {
+    const outil = (ressources.extras ?? []).find((o) => o.nom === 'preparer_masse_source' && PERMISSIONS[o.action].some((r) => utilisateur.roles.includes(r)))
+    if (outil === undefined) {
+      dire({ type: 'erreur', code: 'outil_indisponible' })
+      return { degrade: false }
+    }
+    const sortie = await outil.executer({ deps, utilisateur: utilisateur as never, conversation: conv, donneesLues: conv.fichiers.length > 0 }, { source: { genre: 'texte_colle', message: 0 }, lecture })
+    const date = deps.horloge.maintenant()
+    const blocs = sortie.blocs ?? []
+    await majConversation(deps, utilisateur.id, conv.id, (c) => ok({
+      ...(sortie.transformer === undefined ? c : sortie.transformer(c)),
+      messages: [...(sortie.transformer === undefined ? c : sortie.transformer(c)).messages, { role: 'assistant', date, texte: '', appels: [], blocs: [...blocs], coupee: false }],
+    }))
+    for (const b of blocs) dire(evenementDeBloc(b))
+    if (sortie.erreur) {
+      const code = (JSON.parse(sortie.contenu) as { erreur?: { code?: string } }).erreur?.code ?? 'erreur_interne'
+      dire({ type: 'erreur', code })
+    }
+  } catch {
+    dire({ type: 'erreur', code: 'erreur_interne' })
+  } finally {
+    await majConversation(deps, utilisateur.id, conv.id, (c) => ok({ ...c, enCours: null, modifieLe: deps.horloge.maintenant() }))
+    dire({ type: 'fin', degrade: false })
+  }
+  return { degrade: false }
+}
+
+const evenementDeBloc = (b: BlocChat): EvenementChat => {
+  if (b.type === 'question') return { type: 'question', question: b.question, choix: b.choix, extrait: b.extrait, groupes: b.groupes }
+  if (b.type === 'action') return { type: 'action', code: b.code, objet: b.objet }
+  if (b.type === 'correspondance') return { type: 'correspondance', correspondance: b.correspondance }
+  if (b.type === 'question_tableau') return { type: 'question_tableau', lecture: b.lecture, question: b.question }
+  return b.type === 'resultat' ? { type: 'resultat', proposition: b.proposition } : { type: 'proposition', proposition: b.proposition }
+}
+
+/** Types créables (si l'outil est offert) et carte du modèle de données (si `proposer_modification` l'est), 6 000 caractères au plus. */
+const complementContexte = async (deps: DepsChat, utilisateur: { id: string; roles: readonly Role[] }, extras: readonly OutilChat[]): Promise<string | undefined> => {
+  const parties: string[] = []
+  if (extras.some((o) => o.nom === 'proposer_creation')) parties.push(resumeTypesCreables())
+  if (extras.some((o) => o.nom === 'proposer_modification' || o.nom === 'remplir_depuis_source')) {
+    parties.push(carteModele(await decrireModele({ ...deps, visibilite: visibiliteModele(deps, utilisateur) }, { niveau: 'carte' })))
+  }
+  return parties.length === 0 ? undefined : parties.join('\n').slice(0, 6000)
+}
+
 const mener = async (
-  deps: DepsChat, ressources: { registre: Registre; extras?: readonly OutilChat[] },
+  deps: DepsChat, ressources: RessourcesChat,
   utilisateur: { id: string; roles: readonly Role[] }, depart: Conversation, dire: Emetteur,
 ): Promise<{ degrade: boolean }> => {
   const { registre } = ressources
@@ -173,7 +342,8 @@ const mener = async (
       const contexte = construireContexte({
         conversation: conv, date: deps.horloge.aujourdhui(), roles: utilisateur.roles,
         outilsCaracteres: JSON.stringify(definitions).length, limiteJetons: deps.chat?.contexteJetons,
-        complement: extras.some((o) => o.nom === 'proposer_creation') ? resumeTypesCreables() : undefined,
+        complement: await complementContexte(deps, utilisateur, extras),
+        page: blocPage(pageCourante(conv.messages)),
       })
       const r = await appelerTour(deps, utilisateur.id, { objet: conv.id, donnees: contexte.donnees, messages: contexte.messages, outils: definitions })
       if (!r.ok) {
@@ -233,6 +403,7 @@ const mener = async (
           // Le diagnostic ne coupe jamais un tour.
         }
         dire({ type: 'outil', nom: appel.nom, statut })
+        if (sortie.erreurClient !== undefined) dire({ type: 'erreur', code: sortie.erreurClient.code, parametres: sortie.erreurClient.parametres })
         for (const b of sortie.blocs ?? []) blocs.push(b)
         if (sortie.transformer !== undefined) transformations.push(sortie.transformer)
         if (sortie.arreter === true) arreter = true
@@ -240,7 +411,7 @@ const mener = async (
       const assistant: MessageChat = { role: 'assistant', date, texte, appels: t.appels.map(appelStocke), blocs, coupee: false }
       const outils: MessageChat = { role: 'outils', date, resultats: resultats.map((x) => ({ appel: x.appel.slice(0, 80), nom: x.nom.slice(0, 64), contenu: x.contenu, erreur: x.erreur })) }
       await maj((c) => transformations.reduce((acc, f) => f(acc), { ...c, messages: [...c.messages, assistant, outils] }))
-      for (const b of blocs) dire(b.type === 'question' ? { type: 'question', question: b.question, choix: b.choix } : { type: 'proposition', proposition: b.proposition })
+      for (const b of blocs) dire(evenementDeBloc(b))
       if (arreter) break
     }
   } catch {

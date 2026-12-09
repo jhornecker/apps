@@ -8,8 +8,9 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DOSSIER_PAR_TYPE, serialiser } from '@cadre/adaptateur-fichiers'
-import { avecCompletude, erreursCoherence, Objet, placementsSouhaites, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision, type Initiative } from '@cadre/domaine'
+import { DepotDocumentsFigesFichiers, DOSSIER_PAR_TYPE, ParametragePortefeuillesFichiers, serialiser } from '@cadre/adaptateur-fichiers'
+import { calculerLignes, DepotObjetsMemoire, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire } from '@cadre/application'
+import { avecCompletude, Cliche, type ClicheId, erreursCoherence, Objet, photographierBudget, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision } from '@cadre/domaine'
 
 // `CADRE_SEEDS_SORTIE` : dossier de sortie alternatif (le test de non-dérive régénère ailleurs que dans le dépôt).
 const SORTIE = process.env['CADRE_SEEDS_SORTIE'] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../seeds/referentiel')
@@ -162,13 +163,69 @@ const APPS: [string, string, string, Nature, Heberg, string, string | null, stri
   ['APP-009', 'Application mobile terrain', 'actuelle', 'developpement', 'cloud', 'Ventes', null, '1.8', 'moyenne', 'invest', null, ['flutter']],
   ['APP-010', 'GED documentaire', 'decommissionnee', 'progiciel', 'on_premise', 'Support', 'DocuSafe', '4.1', 'basse', 'eliminate', 2025, ['java']],
 ]
+// --- Technologies (UX-E10-F04) : catalogue fictif ; dates de cycle de vie indicatives, saisies ou « synchronisées » à la main -----
+type CategorieTec = 'socle_execution' | 'base_de_donnees' | 'systeme' | 'integration_plateforme' | 'framework' | 'progiciel' | 'autre'
+type VersionDemo = { cycle: string; sortie?: string; finSecurite?: string; lts?: boolean; source?: 'endoflife' | 'manuelle'; motif?: string; position?: 'invest' | 'strategic' | 'tolerate' | 'decommission' }
+const TECHNOLOGIES: [string, string, CategorieTec, string | null, VersionDemo[]][] = [
+  ['TEC-001', 'Node.js', 'socle_execution', 'nodejs', [
+    { cycle: '20', sortie: '2023-04-18', finSecurite: '2026-04-30', lts: true, source: 'endoflife', position: 'decommission' },
+    { cycle: '22', sortie: '2024-04-24', finSecurite: '2027-04-30', lts: true, source: 'endoflife', position: 'invest' },
+  ]],
+  ['TEC-002', 'PostgreSQL', 'base_de_donnees', 'postgresql', [
+    { cycle: '15', sortie: '2022-10-13', finSecurite: '2027-11-11', source: 'endoflife', position: 'tolerate' },
+    { cycle: '16', sortie: '2023-09-14', finSecurite: '2028-11-09', source: 'endoflife', position: 'strategic' },
+  ]],
+  ['TEC-003', 'Java (Temurin)', 'socle_execution', 'eclipse-temurin', [
+    { cycle: '11', sortie: '2018-09-25', finSecurite: '2027-10-31', lts: true, source: 'endoflife', position: 'tolerate' },
+    { cycle: '17', sortie: '2021-09-14', finSecurite: '2027-10-31', lts: true, source: 'endoflife', position: 'invest' },
+  ]],
+  ['TEC-004', 'Oracle Database', 'base_de_donnees', 'oracle-database', [{ cycle: '19', sortie: '2019-04-25', finSecurite: '2027-04-30', source: 'manuelle', motif: 'Support étendu souscrit', position: 'tolerate' }]],
+  ['TEC-005', 'Vue.js', 'framework', 'vue', [{ cycle: '3', sortie: '2020-09-18', source: 'endoflife', position: 'invest' }]],
+  ['TEC-006', 'Kubernetes', 'integration_plateforme', 'kubernetes', [{ cycle: '1.30', sortie: '2024-04-17', finSecurite: '2025-06-28', source: 'endoflife', position: 'decommission' }]],
+  ['TEC-007', 'Apache Kafka', 'integration_plateforme', 'apache-kafka', [{ cycle: '3.7', sortie: '2024-02-27', finSecurite: '2025-11-07', source: 'endoflife', position: 'tolerate' }]],
+  ['TEC-008', '.NET', 'socle_execution', 'dotnet', [
+    { cycle: '6', sortie: '2021-11-08', finSecurite: '2024-11-12', lts: true, source: 'endoflife', position: 'decommission' },
+    { cycle: '8', sortie: '2023-11-14', finSecurite: '2026-11-10', lts: true, source: 'endoflife', position: 'strategic' },
+  ]],
+  ['TEC-009', 'Flutter', 'framework', 'flutter', [{ cycle: '3', sortie: '2022-05-11', source: 'manuelle' }]],
+  ['TEC-010', 'Db2 pour z/OS', 'base_de_donnees', null, [{ cycle: '12', sortie: '2019-10-25', finSecurite: '2026-12-31', source: 'manuelle', motif: 'Date communiquée par l\'éditeur', position: 'decommission' }]],
+]
+for (const [id, titre, categorie, produitEndoflife, versions] of TECHNOLOGIES) {
+  ajouter({ ...commun('2026-11-20', ARCHI, '2026-12-01'), id, type: 'technologie', statut: 'active', titre, categorie, produitEndoflife, versions, liens: [], corps: '' })
+}
+/** Note d'architecture des niveaux 1 et 2 (UX-E10-F06) : APP-002 seulement (maquette 04). */
+const ARCHITECTURE: Record<string, object> = {
+  'APP-002': {
+    noteArchitecte: { note: 3, commentaire: 'Écarts connus sur l\'intégration à l\'ERP.', par: ARCHI, le: '2026-11-25' },
+    avisFamilles: [
+      { cible: 'integration', avis: 'ecart_majeur', par: ARCHI, le: '2026-11-25' },
+      { cible: 'donnees', avis: 'ecarts_mineurs', par: ARCHI, le: '2026-11-25' },
+      { cible: 'securite', avis: 'conforme', par: ARCHI, le: '2026-11-25' },
+    ],
+  },
+}
+
+/** Liens `utilise` des applications : technologie et versions employées. */
+const UTILISE: Record<string, [string, string[]][]> = {
+  'APP-001': [['TEC-003', ['11']], ['TEC-004', ['19']]],
+  'APP-002': [['TEC-001', ['20', '22']], ['TEC-002', ['15']], ['TEC-005', ['3']]],
+  'APP-004': [['TEC-006', ['1.30']], ['TEC-007', ['3.7']]],
+  'APP-006': [['TEC-010', ['12']]],
+  'APP-007': [['TEC-008', ['6']]],
+  'APP-009': [['TEC-009', ['3']]],
+}
+
 APPS.forEach(([id, titre, statut, nature, hebergement, domaine, editeur, version, criticite, time, finSupport, stack], i) => {
   ajouter({
     ...commun('2026-01-12', ARCHI, '2026-10-02'), id, type: 'application', titre, statut, nature, hebergement, domaine, editeur, version, criticite, time,
-    liens: Object.entries(SERVIE_PAR).flatMap(([cap, apps]) => apps.filter(([a]) => a === id).map(([, couverture]) => ({ type: 'sert', cible: cap, couverture }))),
+    liens: [
+      ...Object.entries(SERVIE_PAR).flatMap(([cap, apps]) => apps.filter(([a]) => a === id).map(([, couverture]) => ({ type: 'sert', cible: cap, couverture }))),
+      ...(UTILISE[id] ?? []).map(([cible, versions]) => ({ type: 'utilise', cible, versions })),
+    ],
     finSupport, stack, responsableMetier: [PORTEUR.commerce, PORTEUR.finance, PORTEUR.ops][i % 3], responsableIt: PORTEUR.si,
     timeJustification: time === null ? null : `Classement ${time} retenu avec les responsables lors de la revue annuelle du portefeuille.`,
     adequationFonctionnelle: 2 + (i % 4), santeTechnique: 1 + ((i * 2) % 5),
+    ...(ARCHITECTURE[id] === undefined ? {} : { architecture: ARCHITECTURE[id] }),
     corps: `## Description\n\n${titre}, domaine ${domaine}.\n`,
   })
 })
@@ -245,25 +302,25 @@ type IniDef = {
   echeance: string | null; valides: number; vise: [string, 'reduit' | 'contribue'][]; touche: [string, 'cree' | 'modifie' | 'decommissionne'][]
   regles: [string, Evaluation][]; valeur?: Record<string, unknown>; corps: string
   /** Rattachement (L4-E01) : absent = « à rattacher » (alerte, jamais un blocage). */
-  portefeuille?: string; origine?: string; dateSouhaitee?: string
-  lots?: { titre: string; statut: string; livrables?: string; liens?: object[] }[]; compteurLots?: number
+  portefeuille?: string; origine?: string; dateSouhaitee?: string; demarrage?: string
+  lots?: { titre: string; statut: string; livrables?: string; liens?: object[]; demarrage?: string; equipe?: string }[]; compteurLots?: number
 }
 /** Rattachement et lots des initiatives de démonstration : trois portefeuilles, cinq origines, quelques lots avec dépendances. */
-const RATTACHEMENT: Record<string, Pick<IniDef, 'portefeuille' | 'origine' | 'dateSouhaitee' | 'lots' | 'compteurLots'>> = {
+const RATTACHEMENT: Record<string, Pick<IniDef, 'portefeuille' | 'origine' | 'dateSouhaitee' | 'demarrage' | 'lots' | 'compteurLots'>> = {
   'INI-001': { portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T2', compteurLots: 2, lots: [
-    { titre: 'Commande en ligne', statut: 'planifie', livrables: 'Parcours de commande, intégration ERP', liens: [{ type: 'touche', cible: 'APP-002', nature: 'modifie' }] },
-    { titre: 'Suivi et facturation', statut: 'a_planifier', livrables: 'Suivi des livraisons, factures en ligne', liens: [{ type: 'depend_de', cible: 'INI-001-L1', nature: 'fin_debut', criticite: 'bloquante', justification: 'Le suivi lit les commandes créées par le parcours' }] },
+    { titre: 'Commande en ligne', statut: 'planifie', demarrage: '2027-T2', equipe: 'Équipe Portail', livrables: 'Parcours de commande, intégration ERP', liens: [{ type: 'touche', cible: 'APP-002', nature: 'modifie' }] },
+    { titre: 'Suivi et facturation', statut: 'a_planifier', demarrage: '2027-T3', equipe: 'équipe portail', livrables: 'Suivi des livraisons, factures en ligne', liens: [{ type: 'depend_de', cible: 'INI-001-L1', nature: 'fin_debut', criticite: 'bloquante', justification: 'Le suivi lit les commandes créées par le parcours' }] },
   ] },
-  'INI-002': { portefeuille: 'socle', origine: 'modernisation', dateSouhaitee: '2028-T1' },
+  'INI-002': { portefeuille: 'socle', origine: 'modernisation', dateSouhaitee: '2028-T1', demarrage: '2028-T1' },
   'INI-003': { portefeuille: 'socle', origine: 'architecture', dateSouhaitee: '2027-T1', compteurLots: 1, lots: [
     { titre: 'Plateforme d\'événements', statut: 'planifie', livrables: 'Bus en production, catalogue d\'événements', liens: [{ type: 'touche', cible: 'APP-004', nature: 'cree' }] },
   ] },
   'INI-004': { portefeuille: 'finance', origine: 'reglementaire', dateSouhaitee: '2027-T1', compteurLots: 3, lots: [
-    { titre: 'Émission des factures structurées', statut: 'en_cours', livrables: 'Format Factur-X en émission' },
-    { titre: 'Réception des factures fournisseurs', statut: 'a_planifier', liens: [{ type: 'depend_de', cible: 'INI-004-L1', nature: 'debut_debut', criticite: 'souhaitable' }] },
+    { titre: 'Émission des factures structurées', statut: 'en_cours', demarrage: '2026-T3', equipe: 'Facturation', livrables: 'Format Factur-X en émission' },
+    { titre: 'Réception des factures fournisseurs', statut: 'a_planifier', demarrage: '2026-T2', liens: [{ type: 'depend_de', cible: 'INI-004-L1', nature: 'debut_debut', criticite: 'souhaitable' }] },
   ] },
-  'INI-005': { portefeuille: 'socle', origine: 'technique', dateSouhaitee: '2026-T3' },
-  'INI-006': { portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2028-T1' },
+  'INI-005': { portefeuille: 'socle', origine: 'technique', dateSouhaitee: '2026-T3', demarrage: '2026-T3' },
+  'INI-006': { portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2028-T1', demarrage: '2028-T1' },
   'INI-007': { portefeuille: 'finance', origine: 'modernisation', dateSouhaitee: '2027-T3' },
   'INI-009': { portefeuille: 'finance', origine: 'technique' },
   // INI-008 : à rattacher sur les deux axes ; INI-010 : origine seulement.
@@ -289,6 +346,8 @@ const VALIDATION_INI: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  // Bus d'événements décidé : porte B franchie (sans décision tracée), cohérente avec le statut budget `engagee` (reliquat 2027).
+  'INI-003': { portes: { a: { issue: 'go', franchieLe: '2026-02-12', prevue: '2026-02-12', instance: 'comite_portefeuille' }, b: { issue: 'go', franchieLe: '2026-06-18', prevue: '2026-06-18', instance: 'comite_dsi' } } },
   'INI-004': {
     complexite: 'moyenne', complexiteProposee: 'moyenne', complexiteValidePar: ARCHI,
     portes: {
@@ -313,15 +372,32 @@ const INITIATIVES: IniDef[] = [
   { id: 'INI-009', titre: 'Optimisation des licences CRM', statut: 'abandonnee', categorie: 'tactique', classement: 'tactique', porteur: PORTEUR.finance, sponsor: 'Direction financière', echeance: null, valides: 3, vise: [['G-08', 'contribue']], touche: [['APP-003', 'modifie']], regles: [], corps: '## Décision\n\nAbandonnée : le sujet a été traité dans le cadre du renouvellement du contrat.\n' },
   { id: 'INI-010', titre: 'Assistant IA pour le support', statut: 'brouillon', categorie: 'nouveau_produit', classement: 'hors_trajectoire', porteur: PORTEUR.si, sponsor: 'Direction du support', echeance: null, valides: 1, vise: [['G-10', 'contribue']], touche: [], regles: [['REG-DON-02', 'a_confirmer']], corps: '## Besoin\n\nExpérimenter un assistant IA pour répondre aux demandes de niveau 1.\n' },
 ]
-/** Priorité, rang et notes WSJF de démonstration (L4-E05) : un classement décidé par portefeuille, une P1 non classée, un brouillon de priorisation (DEC-011). */
+/**
+ * Priorité (P1 à P3) et notes WSJF de démonstration. Plus de rang ni de décision de priorisation (UX-E12-L4).
+ * Notes du coût du retard et effet de levier sur 5 (UX-E08-F01 : 5 → 4, 8 → 5 depuis l'ancienne échelle) ; taille sur 1, 2, 3, 5, 8.
+ */
 const PRIORITES_DEMO: Record<string, Record<string, unknown>> = {
-  'INI-001': { priorite: 'p1', rang: 1, wsjf: { valeurMetier: 8, urgence: 5, reductionRisque: 2, taille: 5 } },
-  'INI-006': { priorite: 'p1', wsjf: { valeurMetier: 5, urgence: 3, reductionRisque: 3, taille: 3 } },
-  'INI-003': { priorite: 'p1', rang: 1, wsjf: { valeurMetier: 5, urgence: 5, reductionRisque: 8, taille: 8 } },
-  'INI-002': { priorite: 'p1', rang: 2, wsjf: { valeurMetier: 8, urgence: 3, reductionRisque: 5, taille: 8 } },
-  'INI-004': { priorite: 'p1', rang: 1, wsjf: { valeurMetier: 8, urgence: 8, reductionRisque: 5, taille: 5 } },
+  'INI-001': { priorite: 'p1', wsjf: { valeurMetier: 5, urgence: 4, reductionRisque: 2, taille: 5, effetLevier: 3 } },
+  'INI-006': { priorite: 'p1', wsjf: { valeurMetier: 4, urgence: 3, reductionRisque: 3, taille: 3, effetLevier: 5 } },
+  'INI-003': { priorite: 'p1', wsjf: { valeurMetier: 4, urgence: 4, reductionRisque: 5, taille: 8 } },
+  'INI-002': { priorite: 'p1', wsjf: { valeurMetier: 5, urgence: 3, reductionRisque: 4, taille: 8 } },
+  'INI-004': { priorite: 'p1', wsjf: { valeurMetier: 5, urgence: 5, reductionRisque: 4, taille: 5 } },
   'INI-007': { priorite: 'p2' },
   'INI-008': { priorite: 'p2' },
+}
+/** Chiffrage fictif de démonstration (UX-E04-F02) : euros entiers ; clés omises du fichier tant qu'elles sont vides. */
+const interne = (montant: number, nature: 'capex' | 'opex' = 'capex') => ({ montant, nature, source: 'interne' })
+const externe = (montant: number, nature: 'capex' | 'opex' = 'capex') => ({ montant, nature, source: 'externe' })
+const BUDGET_DEMO: Record<string, Record<string, unknown>> = {
+  'INI-001': { statutBudget: 'qualifiee', demarrage: '2027-T2', sousEnveloppes: [interne(400_000), externe(100_000)], run: { annuel: 60_000, debut: 'livraison', nature: 'tma' } },
+  'INI-002': { statutBudget: 'entrant_roadmap', sousEnveloppes: [interne(1_500_000), externe(900_000)], run: { annuel: 380_000, debut: 'livraison', nature: 'autre' } },
+  // Reliquats engagés du cas de référence : deux initiatives `engagee` démarrées avant 2027, part 2027 (build + run) de 445 000 et 450 000
+  // (895 000 au total) ; accompagnement de 15 % sur l'externe : 600 000 + 200 000 × 1,15 = 830 000 sur 4 trimestres dont 2 en 2027 → 415 000
+  // de build + 30 000 de run ; 250 000 + 200 000 × 1,15 = 480 000 sur 4 trimestres dont 3 en 2027 → 360 000 de build + 90 000 de run.
+  'INI-003': { statutBudget: 'engagee', demarrage: '2026-T4', dureeTrimestres: 4, sousEnveloppes: [interne(250_000), externe(200_000, 'opex')], run: { annuel: 90_000, debut: 'demarrage', nature: 'hebergement' } },
+  'INI-004': { statutBudget: 'engagee', demarrage: '2026-T3', dureeTrimestres: 4, sousEnveloppes: [interne(600_000), externe(200_000)], run: { annuel: 30_000, debut: 'demarrage', nature: 'licences' } },
+  'INI-006': { statutBudget: 'entrant_roadmap', sousEnveloppes: [interne(180_000)], run: { annuel: 25_000, debut: 'demarrage', nature: 'licences' } },
+  'INI-007': { statutBudget: 'entrant_roadmap', demarrage: '2027-T3', sousEnveloppes: [interne(120_000), externe(200_000, 'opex')], run: { annuel: 70_000, debut: 'livraison', nature: 'hebergement' } },
 }
 const rattachement = (id: string): Record<string, unknown> => {
   const r = RATTACHEMENT[id]
@@ -330,6 +406,7 @@ const rattachement = (id: string): Record<string, unknown> => {
     ...(r.portefeuille === undefined ? {} : { portefeuille: r.portefeuille }),
     ...(r.origine === undefined ? {} : { origine: r.origine }),
     ...(r.dateSouhaitee === undefined ? {} : { dateSouhaitee: r.dateSouhaitee }),
+    ...(r.demarrage === undefined ? {} : { demarrage: r.demarrage }),
     ...(r.lots === undefined ? {} : { lots: r.lots.map((l, i) => ({ id: `${id}-L${String(i + 1)}`, ...l })), compteurLots: r.compteurLots ?? r.lots.length }),
   }
 }
@@ -342,6 +419,7 @@ for (const d of INITIATIVES) {
     validation: validationDepuisStatut(d.statut), ...VALIDATION_INI[d.id],
     ...rattachement(d.id),
     ...PRIORITES_DEMO[d.id],
+    ...BUDGET_DEMO[d.id],
     liens: [
       ...d.vise.map(([cible, niveau]) => ({ type: 'vise', cible, niveau })),
       ...d.touche.map(([cible, nature]) => ({ type: 'touche', cible, nature })),
@@ -350,6 +428,20 @@ for (const d of INITIATIVES) {
     commentaires: d.id === 'INI-002' ? [comm(ARCHI, '2026-11-12', 'Deux options à comparer avant l\'arbitrage : progiciel SaaS ou évolution de l\'existant.'), comm(DECIDEUR, '2026-11-18', 'Merci de chiffrer le coût de sortie du SaaS avant la revue.')] : [],
   })
 }
+
+// --- Exercice budgétaire 2027 (UX-E04-F01) : valeurs fictives du prototype (K€ → €) --------------------------------------------
+ajouter({
+  ...commun('2026-11-20', ARCHI, '2026-11-27'), id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, debutMois: 1, titre: 'Budget 2027',
+  enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000,
+  tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20,
+  portefeuilles: [
+    { portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 9 },
+    { portefeuille: 'finance', enveloppe: 400_000, tj: 650, capaciteEtp: 4 },
+    { portefeuille: 'data', enveloppe: 600_000, tj: 750, capaciteEtp: 6 },
+    { portefeuille: 'socle', enveloppe: null, tj: null, capaciteEtp: 3 },
+  ],
+  liens: [], corps: '',
+})
 
 // --- Revues -----------------------------------------------------------------------------------------------------------------
 type Action = { libelle: string; responsable: string; echeance: string; statut: 'a_faire' | 'fait' | 'abandonne' }
@@ -458,14 +550,6 @@ const decisionDuRegistre = (d: {
     typeInstance: null, portefeuille: d.portefeuille, dateDecision: null, validePar: null, trace: d.trace ?? [], taches: [], arbitrage: d.arbitrage ?? null, liens: d.liens, corps: d.corps,
   })
 decisionDuRegistre({
-  id: 'DEC-011', typeDecision: 'priorisation', titre: 'Priorisation digital · 2026-11-27', statut: 'brouillon', portefeuille: 'digital',
-  liens: [
-    { type: 'priorise', cible: 'INI-006', priorite: 'p1', rang: 1, prioriteAvant: 'p1', rangAvant: null },
-    { type: 'priorise', cible: 'INI-001', priorite: 'p1', rang: 2, prioriteAvant: 'p1', rangAvant: 1 },
-  ],
-  corps: '## Classement précédent (digital)\n\n1. INI-001 · Portail self-service distributeurs (rang 1)\n- INI-006 · Référentiel client unique (P1 non classée)\n\n## Classement proposé\n\n1. INI-006 · Référentiel client unique\n2. INI-001 · Portail self-service distributeurs\n\n## Changements\n\n- INI-006 · Référentiel client unique : classée au rang 1\n- INI-001 · Portail self-service distributeurs : descend du rang 1 au rang 2\n',
-})
-decisionDuRegistre({
   id: 'DEC-012', typeDecision: 'arbitrage', titre: 'Arbitrer le conflit entre le remplacement de l\'ERP et le portail distributeur', statut: 'soumise', portefeuille: 'digital',
   liens: [
     { type: 'decide_pour', cible: 'INI-002', bloquant: false, requisAvant: null },
@@ -481,40 +565,6 @@ decisionDuRegistre({
   },
   corps: '## Contexte\n\nLe portail attend les contrats de l\'ERP, livrés quarante-cinq jours trop tard.\n\n## Options\n\nVoir les options calculées.\n',
   trace: [{ date: '2026-11-27', auteur: ARCHI, nature: 'transition', issue: null, de: 'brouillon', vers: 'soumise', revue: null, motif: '' }],
-})
-
-// --- Scénarios (L4-E08) : trois portefeuilles, dix scénarios, un seul élu par portefeuille ------------------------------------
-// La référence de chaque portefeuille place ses lots à leurs dates souhaitées (seules périodes qui existaient avant les scénarios) ;
-// le scénario B du Digital a été élu par la décision de planification DEC-013, ce qui a archivé la référence.
-const initiativesDuJeu = brut.filter((o) => o['type'] === 'initiative').map((o) => Objet.parse(avecCompletude(Objet.parse(o) as never))).filter((o): o is Initiative => o.type === 'initiative')
-const vuesDuJeu = initiativesDuJeu.map((i) => ({ id: i.id, statut: i.statut, portefeuille: i.portefeuille, dateSouhaitee: i.dateSouhaitee, lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, titre: l.titre })) }))
-const souhaites = (portefeuille: string) => placementsSouhaites(vuesDuJeu, portefeuille)
-const decale = (portefeuille: string, trimestres: number) =>
-  souhaites(portefeuille).map((p) => {
-    const t = Number(p.debut.slice(0, 4)) * 4 + Number(p.debut.slice(6)) - 1 + trimestres
-    return { ...p, debut: `${String(Math.floor(t / 4))}-T${String((t % 4) + 1)}` }
-  })
-const SCENARIOS: { id: string; portefeuille: string; titre: string; statut: 'brouillon' | 'soumis' | 'elu' | 'archive'; placements: unknown[]; eluPar: string | null; corps: string }[] = [
-  { id: 'SCN-DIGITAL-REF', portefeuille: 'digital', titre: 'Référence Digital', statut: 'archive', placements: souhaites('digital'), eluPar: null, corps: 'Dates souhaitées à la mise en service de Cadre.\n' },
-  { id: 'SCN-DIGITAL-B', portefeuille: 'digital', titre: 'Scénario B, portail décalé d\'un trimestre', statut: 'elu', placements: decale('digital', 1), eluPar: 'DEC-013', corps: 'Décalage d\'un trimestre pour attendre les contrats de l\'ERP.\n' },
-  { id: 'SCN-DIGITAL-C', portefeuille: 'digital', titre: 'Scénario C, portail décalé de deux trimestres', statut: 'soumis', placements: decale('digital', 2), eluPar: null, corps: '' },
-  { id: 'SCN-DIGITAL-D', portefeuille: 'digital', titre: 'Scénario D, à construire', statut: 'brouillon', placements: souhaites('digital').slice(0, 1), eluPar: null, corps: '' },
-  { id: 'SCN-FINANCE-REF', portefeuille: 'finance', titre: 'Référence Finance', statut: 'elu', placements: souhaites('finance'), eluPar: null, corps: 'Dates souhaitées à la mise en service de Cadre.\n' },
-  { id: 'SCN-FINANCE-A', portefeuille: 'finance', titre: 'Scénario A, facturation avancée', statut: 'soumis', placements: decale('finance', -1), eluPar: null, corps: '' },
-  { id: 'SCN-FINANCE-B', portefeuille: 'finance', titre: 'Scénario B, à construire', statut: 'brouillon', placements: [], eluPar: null, corps: '' },
-  { id: 'SCN-SOCLE-REF', portefeuille: 'socle', titre: 'Référence Socle technique', statut: 'elu', placements: souhaites('socle'), eluPar: null, corps: 'Dates souhaitées à la mise en service de Cadre.\n' },
-  { id: 'SCN-SOCLE-A', portefeuille: 'socle', titre: 'Scénario A, SSO d\'abord', statut: 'brouillon', placements: decale('socle', -1), eluPar: null, corps: '' },
-  { id: 'SCN-SOCLE-B', portefeuille: 'socle', titre: 'Scénario B, abandonné', statut: 'archive', placements: decale('socle', 2), eluPar: null, corps: 'Écarté : trop tardif pour le SSO.\n' },
-]
-for (const sc of SCENARIOS) {
-  ajouter({ ...commun('2026-11-20', ARCHI, '2026-11-27'), id: sc.id, type: 'scenario', titre: sc.titre, statut: sc.statut, portefeuille: sc.portefeuille, placements: sc.placements, eluPar: sc.eluPar, liens: [], corps: sc.corps })
-}
-ajouter({
-  ...commun('2026-11-20', ARCHI, '2026-11-27'), id: 'DEC-013', type: 'decision', typeDecision: 'planification', titre: 'Élire le scénario SCN-DIGITAL-B · portail décalé d\'un trimestre', statut: 'acceptee', decideur: DECIDEUR,
-  typeInstance: null, portefeuille: 'digital', dateDecision: '2026-11-27', validePar: DECIDEUR, taches: [], arbitrage: null,
-  trace: [{ date: '2026-11-27', auteur: DECIDEUR, nature: 'issue', issue: 'accepte', de: 'soumise', vers: 'acceptee', revue: null, motif: 'Le portail attend les contrats de l\'ERP.' }],
-  liens: [{ type: 'elit', cible: 'SCN-DIGITAL-B' }],
-  corps: '## Scénario proposé\n\nÉlire SCN-DIGITAL-B comme référence du portefeuille Digital.\n',
 })
 
 // Décisions de porte et avis d'architecture (L4-E10) : les portes franchies de INI-001 (porte A) et INI-004 (portes A et B).
@@ -550,6 +600,53 @@ for (const [id, titre, statut, gravite, source, regle, concerne, gap, echeance] 
     corps: `## Constat\n\n${titre}.\n\n## Règle concernée\n\n${regle}.\n`,
   })
 }
+
+// --- Évaluation d'architecture (UX-E10-F07) : APP-002, graphe saisi à la main et validé, verdicts, évaluation validée ---------
+const preuve = (source: string, repere: string | null = null, extrait: string | null = null) => ({ source, repere, extrait })
+const PPTX = 'Portail-distributeurs-architecture.pptx'
+const REVUE_DA = 'Transcription de la design authority du 03/12/2026'
+ajouter({
+  ...commun('2026-12-03', ARCHI, '2026-12-04'), id: 'EVA-001', type: 'evaluation', titre: 'Portail distributeurs · évaluation de décembre 2026', statut: 'validee',
+  graphe: {
+    elements: [
+      { cle: 'distributeur', type: 'acteur', nom: 'Distributeur', preuve: preuve(PPTX, 'diapositive 2', 'Forme « Distributeur (Internet) »'), confiance: 'haute' },
+      { cle: 'front', type: 'conteneur', nom: 'Application web distributeurs', preuve: preuve(PPTX, 'diapositive 3', 'Forme « Front SPA »'), confiance: 'haute' },
+      { cle: 'api', type: 'conteneur', nom: 'API commandes', preuve: preuve(PPTX, 'diapositive 3', 'Forme « API Commandes v2 »'), confiance: 'haute' },
+      { cle: 'base', type: 'conteneur', nom: 'Base commandes', description: 'PostgreSQL', confiance: 'moyenne' },
+      { cle: 'erp', type: 'systeme_externe', nom: 'ERP gestion commerciale', application: 'APP-001', preuve: preuve(PPTX, 'diapositive 2', 'Forme « ERP »'), confiance: 'haute' },
+      { cle: 'bus', type: 'systeme_externe', nom: 'Plateforme d\'échanges', application: 'APP-004', preuve: preuve(PPTX, 'diapositive 2', 'Forme « Bus »'), confiance: 'haute' },
+    ],
+    echanges: [
+      { cle: 'e1', de: 'distributeur', vers: 'front', mode: 'utilisation', libelle: 'Passe et suit ses commandes', confiance: 'haute' },
+      { cle: 'e2', de: 'front', vers: 'api', mode: 'api_synchrone', libelle: 'REST /v2/commandes', confiance: 'haute' },
+      { cle: 'e3', de: 'api', vers: 'base', mode: 'api_synchrone', libelle: 'SQL', confiance: 'moyenne' },
+      { cle: 'e4', de: 'api', vers: 'erp', mode: 'api_synchrone', libelle: 'Lire les tarifs du distributeur', preuve: preuve(REVUE_DA, '00:16:20', 'Les prix, on les lit encore en direct dans l\'ERP.'), confiance: 'haute' },
+      { cle: 'e5', de: 'api', vers: 'bus', mode: 'evenement', libelle: 'CommandeValidée', confiance: 'haute' },
+    ],
+    contradictions: [{
+      cle: 'c1', sujet: 'Création de la commande dans l\'ERP : appel direct ou par le bus', porteSur: 'e5',
+      versions: [preuve(PPTX, 'diapositive 3', 'Connecteur « Créer commande (REST) »'), preuve(REVUE_DA, '00:14:32', 'Depuis octobre, la commande part sur le bus.')], issue: 'retenue', retenue: 1,
+    }],
+  },
+  grapheValideLe: '2026-12-03', grapheValidePar: ARCHI,
+  verdicts: [
+    { regle: 'REG-INT-01', statut: 'ecart', gravite: 'moyenne', explication: 'L\'API commandes lit les tarifs directement dans l\'ERP, sans passer par la plateforme.', appui: 'e4', nc: 'NC-011', par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-INT-02', statut: 'conforme', preuve: preuve(PPTX, 'diapositive 4', 'Contrat : openapi-commandes-v2.yaml'), par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-DON-01', statut: 'a_confirmer', question: 'Qui est maître des contacts distributeurs : le portail ou le CRM ?', par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-SEC-01', statut: 'conforme', preuve: preuve(PPTX, 'diapositive 3', 'TLS 1.3 partout'), par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-SEC-02', statut: 'conforme', par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-SAAS-01', statut: 'non_applicable', raison: 'Développement spécifique, pas un SaaS.', par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-SAAS-02', statut: 'non_applicable', raison: 'Développement spécifique, pas un SaaS.', par: ARCHI, le: '2026-12-03' },
+  ],
+  valideeLe: '2026-12-04', valideePar: ARCHI,
+  liens: [{ type: 'porte_sur', cible: 'APP-002' }],
+  corps: '## Synthèse\n\nÉvaluation fictive de démonstration : lecture directe des tarifs dans l\'ERP, maître des contacts à confirmer en revue.\n',
+})
+ajouter({
+  ...commun('2026-12-04', ARCHI, '2026-12-04'), id: 'NC-011', type: 'nc', titre: 'Lecture directe des tarifs dans l\'ERP par le portail', statut: 'ouverte', gravite: 'moyenne', source: 'evaluation',
+  responsable: null, echeance: null, liens: [{ type: 'viole', cible: 'REG-INT-01' }, { type: 'concerne', cible: 'APP-002' }],
+  corps: '## Constat\n\nL\'API commandes lit les tarifs directement dans l\'ERP, sans passer par la plateforme.\n\n## Évaluation\n\nEVA-001.\n',
+})
 
 // --- Validation puis écriture -----------------------------------------------------------------------------------------------
 const objets = brut.map((o) => {
@@ -595,6 +692,10 @@ portefeuilles:
     proprietaire: DSI
     instance: INS-03
     plafond_p1: 4
+  - code: data
+    libelle: Data
+    proprietaire: Directeur de la donnée
+    plafond_p1: 3
 # Cycle de validation (L4-E10) : noms, attendus et issues des portes sont paramétrables ; le principe des deux portes ne l'est pas.
 complexites: [simple, moyenne, complexe]
 portes:
@@ -611,5 +712,24 @@ adherences:
     - { signal: meme_regle_en_ecart, poids: 2 }
     - { signal: meme_capacite, poids: 1 }
 `, 'utf8')
+// --- Snapshot officiel d'ouverture de l'exercice 2027 (UX-E04-F04) : jamais écrit à la main, construit par le domaine ---------
+// La photo est celle de `prendreSnapshot` : contenu budget de la campagne, sur les données ci-dessus.
+const horlogeOuverture = new HorlogeFixe('2026-12-04T09:00:00.000Z')
+const indexOuverture = new IndexMemoire()
+await indexOuverture.reconstruire(objets)
+const depsOuverture = {
+  index: indexOuverture, depot: new DepotObjetsMemoire(horlogeOuverture), horloge: horlogeOuverture, journal: new JournalAccesMemoire(),
+  identite: IdentiteMemoire.avecRoles(ARCHI, 'architecte'), extensions: ['architecture', 'budget'] as const, portefeuilles: new ParametragePortefeuillesFichiers(SORTIE),
+}
+const exercice2027 = objets.find((o) => o.type === 'exercice' && o.id === 'EXE-2027')
+if (exercice2027?.type !== 'exercice') throw new Error('EXE-2027 absent')
+const clicheOuverture = Cliche.parse({
+  id: 'CLI-2026-01' as ClicheId, date: '2026-12-04', auteur: ARCHI, motif: 'Ouverture de l\'exercice 2027',
+  horodatage: '2026-12-04T09:00:00.000Z', nature: 'ouverture_exercice', officiel: true, restaure: null,
+  budget: photographierBudget(exercice2027, await calculerLignes(depsOuverture, exercice2027)),
+})
+const ecrit = await new DepotDocumentsFigesFichiers(SORTIE, 'cliches', Cliche).ajouter(clicheOuverture)
+if (!ecrit.ok) throw new Error(`cliché d'ouverture : ${JSON.stringify(ecrit.erreur)}`)
+
 const parType = Object.entries(Object.groupBy(objets, (o) => o.type)).map(([t, l]) => `${t} ${String(l?.length)}`)
 console.info(`${String(objets.length)} objets écrits dans ${SORTIE} (${parType.join(', ')})`)

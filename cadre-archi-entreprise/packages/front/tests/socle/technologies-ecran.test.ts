@@ -1,0 +1,121 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import DetailTechnologie from '~/components/technologies/DetailTechnologie.vue'
+import DialogueTechnologie from '~/components/technologies/DialogueTechnologie.vue'
+import DialogueVersion from '~/components/technologies/DialogueVersion.vue'
+import PageTechnologies from '~/pages/technologies.vue'
+import { lignesCatalogue, requeteEcran } from '~/utils/technologies'
+import * as F from './l5-fixtures'
+import * as L from './l7-fixtures'
+import { api, ecrire, global, navigateTo, preparer, refus } from './l5-commun'
+
+// UX-E10-F10 : écran du référentiel des technologies (maquette 07), sur les sorties du serveur.
+beforeEach(() => preparer({ tec: 'TEC-001', position: 'invest' }))
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+const permis = { permis: true, raison: null }
+const [versionNode] = F.technologieNode.technologie.versions
+if (versionNode === undefined) throw new Error('données fictives sans version')
+
+describe('page Technologies', () => {
+  it('lit l’écran avec les critères de l’URL, affiche compteurs, groupes et détail ; une ligne ouvre sa technologie', async () => {
+    const lire = api(async (c) => (c.startsWith('technologies/ecran') ? F.ecranTechnologies : F.technologieNode))
+    const w = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('technologies/ecran?position=invest')
+    expect(w.text()).toContain('Strategic')
+    expect(w.text()).toContain('Socles d\'exécution')
+    expect(w.find('tr.choisie').exists()).toBe(true)
+    expect(w.text()).toContain('Position par version')
+    // Applications « à revoir » d'un changement : lien d'ID avec leur titre, rendus par le serveur.
+    const app = F.ecranTechnologies.changements.flatMap((c) => c.aRevoir)[0]
+    expect(w.find(`.a-revoir [title="${app?.id ?? ''} · ${app?.titre ?? ''}"]`).exists()).toBe(true)
+    // Sous-titre pluralisé (vue-i18n).
+    const [[{ sousTitre }]] = vi.mocked(definirEcran).mock.calls.slice(-1) as [[{ sousTitre: string }]]
+    expect(sousTitre).toMatch(/^\d+ technologies? · .+ · /)
+    await w.findAll('tr.ligne').find((r) => r.text().includes('PostgreSQL'))?.trigger('click')
+    expect(navigateTo).toHaveBeenCalledWith({ query: expect.objectContaining({ tec: 'TEC-002', position: 'invest' }) }, { replace: true })
+  })
+  it('synchronise par la commande puis relit ; un lecteur voit les gestes désactivés avec leur raison', async () => {
+    const lire = api(async (c) => (c.startsWith('technologies/ecran') ? F.ecranTechnologies : F.technologieNode))
+    ecrire.mockImplementation(async () => ({ produits: [1, 2, 3] }))
+    const w = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    await w.findAll('button').find((b) => b.text().includes('Synchroniser'))?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/synchroniserTechnologies', 'POST', {})
+    expect(w.text()).toContain('3 produits lus')
+    expect(lire.mock.calls.filter(([c]) => c.startsWith('technologies/ecran'))).toHaveLength(2)
+
+    api(async (c) => (c.startsWith('technologies/ecran') ? F.ecranTechnologiesLecteur : F.technologieNode))
+    const l = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    expect(l.find('[data-raison="role"]').exists()).toBe(true)
+    expect(l.find('.pastille-editable button, [aria-haspopup]').exists()).toBe(false)
+  })
+  it('refus du serveur à la synchronisation : message affiché, rien relu', async () => {
+    const lire = api(async (c) => (c.startsWith('technologies/ecran') ? F.ecranTechnologies : F.technologieNode))
+    ecrire.mockImplementation(async () => { throw refus('non_autorise') })
+    const w = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    await w.findAll('button').find((b) => b.text().includes('Synchroniser'))?.trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Votre rôle ne permet pas cette action.')
+    expect(lire.mock.calls.filter(([c]) => c.startsWith('technologies/ecran'))).toHaveLength(1)
+  })
+  it('le tableau suit l’ordre et les groupes du serveur ; la requête ne porte que les critères posés', () => {
+    const l = lignesCatalogue(F.ecranTechnologies.groupes)
+    expect(l[0]).toMatchObject({ groupe: 'socle_execution', ligne: null })
+    expect(l.filter((x) => x.ligne !== null)).toHaveLength(F.ecranTechnologies.lignesFiltrees)
+    expect(requeteEcran({ q: '', tri: 'fin', sens: 'desc' })).toBe('technologies/ecran?tri=fin&sens=desc')
+  })
+})
+
+describe('détail d’une technologie et écritures', () => {
+  it('change une position sans décision (positionnerVersion), puis relit', async () => {
+    const lire = api(async () => F.technologieNode)
+    const w = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: permis }, global: global() })
+    await flushPromises()
+    await w.find('[aria-haspopup]').trigger('click')
+    await w.findAll('[role="menuitem"], [role="menuitemradio"], li button').find((b) => b.text() === 'Tolerate')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/positionnerVersion', 'POST', { id: 'TEC-001', cycle: '22', position: 'tolerate' })
+    expect(lire).toHaveBeenCalledTimes(2)
+    expect(w.emitted('change')).toHaveLength(1)
+  })
+  it('corrige les dates d’une version à la main avec un motif ; le refus du serveur reste affiché', async () => {
+    const w = mount(DialogueVersion, { props: { technologie: 'TEC-001', titre: 'Node.js', version: versionNode }, global: global() })
+    expect(w.text()).toContain('Valeur de la source')
+    await w.find('input[type="date"]').setValue('2027-06-30')
+    await w.find('textarea').setValue('Support éditeur prolongé')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/enregistrerVersion', 'POST', expect.objectContaining({ id: 'TEC-001', cycle: '22', motif: 'Support éditeur prolongé', dates: expect.objectContaining({ sortie: '2027-06-30' }) }))
+    expect(w.emitted('enregistre')).toHaveLength(1)
+
+    ecrire.mockImplementation(async () => { throw refus('validation', 'motif_requis') })
+    const r = mount(DialogueVersion, { props: { technologie: 'TEC-001', titre: 'Node.js', version: versionNode }, global: global() })
+    await r.find('form').trigger('submit')
+    await flushPromises()
+    expect(r.text()).toContain('Le motif est obligatoire')
+    expect(r.emitted('enregistre')).toBeUndefined()
+  })
+  it('crée une technologie (creerTechnologie) avec son produit choisi et rend son ID', async () => {
+    api(async (c) => (c.endsWith('q=') ? { ...L.rechercheProposition, connu: false } : { ...L.rechercheProposition, connu: true, retenu: 'nodejs', vouliezVousDire: [] }))
+    ecrire.mockImplementation(async () => ({ id: 'TEC-013' }))
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const w = mount(DialogueTechnologie, { global: global() })
+    await w.find('input').setValue('Node.js')
+    await vi.advanceTimersByTimeAsync(250)
+    await flushPromises()
+    await w.find('.proposition button').trigger('click')
+    await vi.advanceTimersByTimeAsync(250)
+    await flushPromises()
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/creerTechnologie', 'POST', { titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs', suiviEndoflife: null })
+    expect(w.emitted('cree')).toEqual([['TEC-013']])
+  })
+})

@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { ecranIndisponible } from '~/utils/indisponible'
 
-/** Erreur annoncée (role=alert), avec « Réessayer » quand l'appelant sait relancer. Aucun détail technique affiché. */
+/**
+ * Erreur annoncée (role=alert), avec « Réessayer » quand l'appelant sait relancer. Aucun détail technique affiché.
+ * En maquette, quand l'écran a appelé une route non simulée, le message dédié « pas encore disponible » remplace le texte de l'appelant et « Réessayer » disparaît (réessayer ne changerait rien).
+ */
 defineProps<{ titre?: string; texte?: string }>()
 const emit = defineEmits<{ reessayer: [] }>()
 const { t } = useI18n()
@@ -13,12 +17,13 @@ const { t } = useI18n()
     role="alert"
   >
     <p class="erreur-titre">
-      {{ titre ?? t('socle.erreur_titre') }}
+      {{ ecranIndisponible ? t('maquette.indisponible.titre') : (titre ?? t('socle.erreur_titre')) }}
     </p>
     <p class="erreur-texte">
-      {{ texte ?? t('socle.erreur_texte') }}
+      {{ ecranIndisponible ? t('maquette.indisponible.texte') : (texte ?? t('socle.erreur_texte')) }}
     </p>
     <button
+      v-if="!ecranIndisponible"
       type="button"
       class="erreur-bouton"
       @click="emit('reessayer')"

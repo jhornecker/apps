@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Cadre — Paramètres de l'exercice</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<main>
+  <h1>Paramètres de l'exercice</h1>
+  <p class="lead">Page d'administration unique de l'exercice : enveloppes, charges fixes, TJ, capacités, charges transverses. Modifiable en mode édition ; chaque révision est tracée dans l'historique, et actée en décision via un snapshot.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Enveloppe et charges fixes (K€)</h3>
+      <div id="f-env"></div>
+      <h3>Disponible pour les nouvelles demandes</h3>
+      <div class="calc" id="calc"></div>
+    </div>
+    <div class="card">
+      <h3>Ressources et règles</h3>
+      <div id="f-res"></div>
+      <p class="small muted">TJ moyen interne : salariés + régie confondus. L'externe (forfait, centre de services) ne consomme pas d'ETP, seul son accompagnement entre dans la capacité interne.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Portefeuilles — enveloppe (optionnelle), capacité interne, TJ</h3>
+    <table class="list" id="t-ptf"></table>
+    <p class="small muted">Enveloppe vide = le portefeuille puise dans la réserve non affectée. TJ vide = TJ global. Pas de compensation de capacité entre portefeuilles.</p>
+  </div>
+
+  <div class="card">
+    <h3>Charges transverses — % global du build (interne + externe)</h3>
+    <table class="list" id="t-trv"></table>
+    <p class="small muted">Imputées en <b>structure</b> : pas d'€ ajouté aux initiatives, uniquement de la charge sur la capacité de chaque pool. % surchargeable par initiative.</p>
+    <button class="ghost small" id="add-trv">+ Ajouter une fonction</button>
+  </div>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const C = Cadre, S = C.state();
+  C.renderShell("parametres");
+  const ED = C.edition();
+  document.querySelector("p.lead").insertAdjacentHTML("afterend", ED ? "" : `<div class="callout info small">Lecture seule — <a href="#" id="go-edit">passer en mode édition</a> pour modifier les paramètres (les révisions d'enveloppe sont tracées dans l'historique).</div>`);
+  const ge = document.getElementById("go-edit"); if (ge) ge.onclick = (e) => { e.preventDefault(); C.setEdition(true); };
+  const P = S.params;
+  function row(label, key, unit) {
+    return `<div class="form-row"><label>${label}${unit ? ` <span class="muted small">(${unit})</span>` : ""}</label><input type="number" data-k="${key}" value="${P[key]}"></div>`;
+  }
+  document.getElementById("f-env").innerHTML =
+    row("Enveloppe globale", "enveloppe", "K€") + row("Frais de structure", "structure", "K€") + row("Run existant", "runExistant", "K€");
+  document.getElementById("f-res").innerHTML =
+    row("TJ moyen interne global", "tj", "€/j") + row("Jours productifs par ETP et par an", "joursEtpAn", "j") +
+    row("Accompagnement interne de l'externe", "accompagnementPct", "%") + row("Plafond de montée en charge par trimestre", "montéeMaxPct", "%") +
+    row("Coût d'intégration d'un ETP", "integrationJours", "j");
+  document.querySelectorAll("[data-k]").forEach((el) => el.onchange = () => { C.setParam(el.dataset.k, Number(el.value)); renderCalc(); });
+
+  function renderCalc() {
+    const s = C.synthese();
+    document.getElementById("calc").innerHTML = `
+      <div><span>Enveloppe globale</span><span>${C.fmt(P.enveloppe)}</span></div>
+      <div><span>− Frais de structure (dont transverses)</span><span>${C.fmt(P.structure)}</span></div>
+      <div><span>− Run existant (dont run induit 2026)</span><span>${C.fmt(P.runExistant)}</span></div>
+      <div><span>− Reliquats engagés (part 2027)</span><span>${C.fmt(s.reliquatsN)}</span></div>
+      <div class="tot"><span>= Disponible</span><span>${C.fmt(s.disponible)}</span></div>
+      <div><span>Σ enveloppes portefeuilles</span><span>${C.fmt(s.sommeEnv)}</span></div>
+      <div class="${s.reserve < 0 ? "ko" : ""}"><span>Réserve non affectée</span><span>${C.fmt(s.reserve)}${s.reserve < 0 ? " ⚠" : ""}</span></div>`;
+  }
+  function renderPtf() {
+    document.getElementById("t-ptf").innerHTML = `<tr><th class="nosort">Portefeuille</th><th class="nosort">Enveloppe (K€)</th><th class="nosort">Capacité interne (ETP)</th><th class="nosort">TJ (€/j)</th><th class="nosort">Instance compétente</th></tr>` +
+      S.portefeuilles.map((p) => `<tr><td><i class="dot" style="background:${p.couleur}"></i>${C.esc(p.nom)}</td>
+        <td><input type="number" data-p="${p.id}" data-f="enveloppe" value="${p.enveloppe ?? ""}" placeholder="—"></td>
+        <td><input type="number" data-p="${p.id}" data-f="capacite" value="${p.capacite}"></td>
+        <td><input type="number" data-p="${p.id}" data-f="tj" value="${p.tj ?? ""}" placeholder="${P.tj}"></td>
+        <td class="small">${S.instances.filter(i => i.perimetre.includes(p.id) || i.perimetre.includes("*")).map(i => i.nom).join(", ")}</td></tr>`).join("");
+    document.querySelectorAll("[data-p]").forEach((el) => el.onchange = () => {
+      C.setPtf(el.dataset.p, el.dataset.f, el.value === "" ? null : Number(el.value)); renderCalc();
+    });
+  }
+  function renderTrv() {
+    const tot = S.transverses.filter(t => t.actif).reduce((s, t) => s + t.pct, 0);
+    document.getElementById("t-trv").innerHTML = `<tr><th class="nosort">Actif</th><th class="nosort">Fonction</th><th class="nosort">% du build</th><th class="nosort">Capacité du pool (ETP)</th></tr>` +
+      S.transverses.map((t, k) => `<tr><td><input type="checkbox" data-t="${k}" data-f="actif" ${t.actif ? "checked" : ""} style="width:auto"></td>
+        <td>${C.esc(t.nom)}</td><td><input type="number" data-t="${k}" data-f="pct" value="${t.pct}"></td>
+        <td><input type="number" data-t="${k}" data-f="capacite" value="${t.capacite}"></td></tr>`).join("") +
+      `<tr><td></td><td><b>Total</b></td><td><b>${tot} %</b></td><td><b>${S.transverses.filter(t => t.actif).reduce((s, t) => s + t.capacite, 0)} ETP</b></td></tr>`;
+    document.querySelectorAll("[data-t]").forEach((el) => el.onchange = () => {
+      const t = S.transverses[+el.dataset.t];
+      t[el.dataset.f] = el.type === "checkbox" ? el.checked : Number(el.value); C.save(); renderTrv();
+    });
+  }
+  document.getElementById("add-trv").onclick = () => {
+    const nom = prompt("Nom de la fonction transverse (ex. QA transverse, conduite du changement) :");
+    if (nom) { S.transverses.push({ id: "X" + S.transverses.length, nom, pct: 2, capacite: 1, actif: true }); C.save(); renderTrv(); }
+  };
+  renderCalc(); renderPtf(); renderTrv();
+  if (!ED) document.querySelectorAll("main input, #add-trv").forEach(el => el.disabled = true);
+</script>
+</body></html>

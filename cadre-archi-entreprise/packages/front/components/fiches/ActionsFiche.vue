@@ -3,12 +3,14 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { actionsVisibles, type ActionConfig } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
+import { avecGestesDecision, type GestesDecisionApi } from '~/utils/decision'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
 const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean }>()
 const emit = defineEmits<{ change: []; modifier: [] }>()
 const { t } = useI18n()
 const { etat } = useSession()
+const api = useApi()
 const { actives: extensions } = useExtensions()
 const actions = computed(() => actionsVisibles(props.objet.type, props.objet, etat.value.roles, extensions.value))
 /** « Modifier » : proposé quand le serveur annonce au moins un champ modifiable pour cet utilisateur et cet état. */
@@ -27,6 +29,18 @@ watch(
 )
 const peutModifier = computed(() => (props.modifiable?.length ?? 0) > 0 && props.enEdition !== true)
 const ouverte = ref<ActionConfig | undefined>(undefined)
+/** Décider : le formulaire porte les gestes annoncés par le serveur (UX-E08-F02, RG-VPB-06) ; s'ils manquent, le serveur refusera à l'envoi. */
+const ouvrir = async (a: ActionConfig): Promise<void> => {
+  if (a.commande !== 'deciderAdr') {
+    ouverte.value = a
+    return
+  }
+  try {
+    ouverte.value = avecGestesDecision(a, await api.lire<GestesDecisionApi>(`objets/${encodeURIComponent(props.objet.id)}/decision/gestes`))
+  } catch {
+    ouverte.value = a
+  }
+}
 /** Résultat de « Rédiger un ADR avec l'assistant » : l'ADR créé, et si le gabarit a remplacé la rédaction. */
 const retour = ref<{ id: string; degrade: boolean } | undefined>(undefined)
 const fait = (resultat?: unknown): void => {
@@ -57,7 +71,7 @@ const fait = (resultat?: unknown): void => {
       v-for="a in visibles"
       :key="a.cle"
       type="button"
-      @click="ouverte = a"
+      @click="ouvrir(a)"
     >
       {{ t(`action.titre.${a.cle}`) }}
     </button>

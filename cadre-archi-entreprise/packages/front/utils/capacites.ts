@@ -45,7 +45,7 @@ export const SEUIL_REPLI = 3
 
 /** Place d'une capacité dans l'arborescence (`hierarchie` de la fiche) : ancêtres de la zone au parent, enfants directs. */
 export type ResumeCapacite = { id: string; titre: string; niveau: NiveauCapacite; statut: string }
-export type HierarchieApi = { ancetres: ResumeCapacite[]; enfants: ResumeCapacite[] }
+export type HierarchieApi = { ancetres: ResumeCapacite[]; enfants: ResumeCapacite[]; /** Capacité hors zone sans parent, fournie par le serveur. */ orpheline: boolean }
 
 export const MODES: readonly ModeCouleur[] = ['couverture', 'time', 'gaps']
 
@@ -84,10 +84,6 @@ export const LEGENDES: Readonly<Record<ModeCouleur, readonly { cle: string; coul
 
 /** Seul l'architecte supprime ou rattache une capacité (le serveur contrôle le rôle : le front ne fait que masquer). */
 export const peutGererCapacites = (roles: readonly string[]): boolean => roles.includes('architecte')
-
-/** Une capacité (donnée brute de fiche) est orpheline : hors zone et sans parent. */
-export const estOrphelineBrute = (objet: Readonly<Record<string, unknown>>): boolean =>
-  objet.niveau !== 'zone' && (NIVEAUX as readonly unknown[]).includes(objet.niveau) && (objet.parent === null || objet.parent === undefined)
 
 /** Niveau du parent attendu pour rattacher une orpheline de ce niveau ; `null` pour une zone (jamais orpheline). */
 export const niveauParentAttendu = (niveau: NiveauCapacite): NiveauCapacite | null => NIVEAU_PARENT[niveau]

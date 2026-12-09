@@ -13,13 +13,16 @@
     "documents": "Documents",
     "historique": "Historique",
     "qualification": "Qualification",
+    "valeur": "Valeur",
     "schemas": "Schémas",
     "seance": "Séance",
     "decisions": "Décisions",
     "lots": "Lots",
-    "placements": "Placements",
     "planning": "Planning",
-    "gouvernance": "Gouvernance"
+    "gouvernance": "Gouvernance",
+    "budget": "Budget",
+    "notation": "Notation",
+    "evaluations": "Évaluations"
   },
   "type": {
     "regle": "Règle",
@@ -32,7 +35,9 @@
     "nc": "Non-conformité",
     "capacite": "Capacité métier",
     "lot": "Lot",
-    "scenario": "Scénario"
+    "technologie": "Technologie",
+    "evaluation": "Évaluation d'architecture",
+    "portefeuille": "Portefeuille"
   },
   "type_pluriel": {
     "regle": "Règles",
@@ -45,7 +50,8 @@
     "nc": "Non-conformités",
     "capacite": "Capacités métier",
     "lot": "Lots",
-    "scenario": "Scénarios"
+    "technologie": "Technologies",
+    "evaluation": "Évaluations d'architecture"
   },
   "champ": {
     "categorie": "Catégorie",
@@ -119,20 +125,18 @@
     "portefeuille": "Portefeuille",
     "dateSouhaitee": "Date souhaitée",
     "dureeTrimestres": "Taille (trimestres)",
-    "rang": "Rang parmi les P1",
     "prioriteAvant": "Priorité précédente",
-    "rangAvant": "Rang précédent",
     "taille": "Taille",
     "chargeJh": "Charge (j/h)",
     "confiance": "Confiance",
-    "accompagnementPct": "Accompagnement (%)"
+    "accompagnementPct": "Accompagnement (%)",
+    "produitEndoflife": "Produit endoflife.date"
   },
   "section": {
     "sortant_vise": "Gaps visés",
     "sortant_touche": "Applications touchées",
     "sortant_evaluee_sur": "Règles évaluées",
     "entrant_decide_pour_decision": "Décisions à prendre pour cette initiative",
-    "entrant_elit_decision": "Décisions qui proposent d'élire ce scénario",
     "entrant_concerne_nc": "Non-conformités qui la concernent",
     "entrant_traite_instance": "Séances qui la traitent",
     "sortant_decide_pour": "Initiatives décidées",
@@ -164,10 +168,10 @@
     "introuvable": "objet introuvable",
     "sortant_vise_capacite": "Capacités visées",
     "sortant_sert_capacite": "Capacités servies",
+    "sortant_utilise": "Technologies utilisées",
     "entrant_sert_application": "Applications qui la servent",
     "entrant_vise_enjeu": "Enjeux qui la visent",
-    "sortant_priorise": "Classement proposé",
-    "entrant_priorise_decision": "Décisions de priorisation"
+    "entrant_utilise_application": "Applications qui l'utilisent"
   },
   "cite_par": {
     "titre": "Autres objets liés",
@@ -207,7 +211,10 @@
     "aucun_texte": "L'historique apparaît à la première modification.",
     "hors_application": "modifié hors application",
     "version": "Version du {date}",
-    "par": "par {auteur}"
+    "par": "par {auteur}",
+    "devient": "devient",
+    "corps_modifie": "Description modifiée",
+    "sans_changement": "Aucun champ de l'en-tête n'a changé."
   },
   "bandeau_champ": "{champ} : {valeur}",
   "valeur_manquante": "valeur non renseignée",

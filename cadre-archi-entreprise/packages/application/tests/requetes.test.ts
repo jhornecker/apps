@@ -35,6 +35,16 @@ describe('LireFiche', () => {
     const g = await lireFiche(m.deps)({ id: 'G-03' as ObjetId })
     expect(g.ok && g.valeur.hierarchie).toBeNull()
   })
+  it('une capacité hors zone sans parent est dite orpheline par le serveur ; une zone, une rattachée jamais', async () => {
+    const m = monde(['lecteur'])
+    const c = (id: string, niveau: string, parent: string | null) => objets.capacite({ id, niveau, parent, titre: id })
+    await m.poser(c('CAP-01', 'zone', null), c('CAP-02', 'quartier', 'CAP-01'), c('CAP-03', 'quartier', null), c('CAP-04', 'ilot', null))
+    const orpheline = async (id: string) => { const f = await lireFiche(m.deps)({ id: id as ObjetId }); return f.ok ? f.valeur.hierarchie?.orpheline : undefined }
+    expect(await orpheline('CAP-01')).toBe(false)
+    expect(await orpheline('CAP-02')).toBe(false)
+    expect(await orpheline('CAP-03')).toBe(true)
+    expect(await orpheline('CAP-04')).toBe(true)
+  })
   it('introuvable', async () => {
     expect(await lireFiche(monde(['lecteur']).deps)({ id: 'G-99' as ObjetId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
@@ -98,6 +108,83 @@ describe('MatriceGaps', () => {
     expect(matrice?.groupes[0]?.gaps[1]?.cellules).toEqual({ 'INI-001': 'contribue', 'INI-002': 'contribue', 'INI-003': 'contribue', 'INI-004': 'contribue' })
     expect(matrice?.alertes).toEqual({ gapsSansInitiative: ['G-03'], initiativesSansGap: ['INI-006'], gapsSurcharges: ['G-02'] })
     expect(matrice?.initiatives.map((i) => i.id)).not.toContain('INI-005')
+  })
+})
+
+describe('MatriceGaps : colonnes, portée, filtres et mise en avant', () => {
+  /** Quatre gaps (dont un sans initiative et un résorbé), quatre initiatives de portefeuilles, statuts et priorités différents, une qui ne vise rien. */
+  const jeu = async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      enjeu(), gapDe('G-01', [{ type: 'sert', cible: 'ENJ-02' }], { priorite: 'basse' }), gapDe('G-02', [{ type: 'sert', cible: 'ENJ-02' }], { priorite: 'basse' }),
+      gapDe('G-03', [{ type: 'sert', cible: 'ENJ-02' }], { priorite: 'haute' }), gapDe('G-04', [{ type: 'sert', cible: 'ENJ-02' }], { priorite: 'moyenne' }),
+      gapDe('G-05', [{ type: 'sert', cible: 'ENJ-02' }], { priorite: 'haute', statut: 'resorbe' }),
+      objets.initiative({ id: 'INI-001', portefeuille: 'digital', statut: 'en_instruction', priorite: 'p1', liens: [lien('G-01', 'reduit')] }),
+      objets.initiative({ id: 'INI-002', portefeuille: 'finance', statut: 'brouillon', priorite: 'p3', liens: [lien('G-02', 'contribue'), lien('G-01', 'contribue')] }),
+      objets.initiative({ id: 'INI-003', portefeuille: 'digital', statut: 'brouillon', priorite: 'p2' }),
+      objets.initiative({ id: 'INI-004', portefeuille: null, statut: 'en_instruction', priorite: 'p2' }),
+    )
+    return m
+  }
+  const lire = async (m: Awaited<ReturnType<typeof jeu>>, entree?: Parameters<ReturnType<typeof matriceGaps>>[0]) => {
+    const r = await matriceGaps(m.deps)(entree)
+    if (!r.ok) throw new Error(JSON.stringify(r.erreur))
+    return r.valeur
+  }
+  const ids = (l: readonly { id: string }[]) => l.map((x) => x.id)
+
+  it('par défaut : seulement les initiatives qui visent un gap affiché ; « toutes » rend aussi celles qui n\'en visent aucun', async () => {
+    const m = await jeu()
+    const defaut = await lire(m)
+    expect(ids(defaut.initiatives)).toEqual(['INI-001', 'INI-002'])
+    expect(defaut.totalInitiatives).toBe(4)
+    expect(defaut.statuts).toEqual(['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrage', 'decidee', 'en_realisation', 'cloturee'])
+    expect(defaut.portefeuilles).toEqual(['digital', 'finance'])
+    const toutes = await lire(m, { colonnes: 'toutes' })
+    // Colonnes dans l'ordre de la matrice des adhérences : portefeuille, puis priorité, puis identifiant ; sans portefeuille en dernier
+    expect(toutes.initiatives.map((i) => [i.id, i.portefeuille, i.priorite])).toEqual([['INI-001', 'digital', 'p1'], ['INI-003', 'digital', 'p2'], ['INI-002', 'finance', 'p3'], ['INI-004', null, 'p2']])
+  })
+
+  it('les gaps sans initiative viennent en tête de leur groupe, puis par priorité décroissante ; le résorbé n\'est pas « sans initiative »', async () => {
+    const m = await jeu()
+    const r = await lire(m)
+    expect(r.groupes[0]?.gaps.map((g) => [g.id, g.sansInitiative])).toEqual([['G-03', true], ['G-04', true], ['G-05', false], ['G-01', false], ['G-02', false]])
+    expect(r.alertes.gapsSansInitiative).toEqual(['G-03', 'G-04'])
+  })
+
+  it('« non_traites » ne garde que les gaps de l\'alerte ; sans « toutes », plus aucune colonne ; les alertes ne changent pas', async () => {
+    const m = await jeu()
+    const complet = await lire(m)
+    const r = await lire(m, { portee: 'non_traites' })
+    expect(r.groupes.flatMap((g) => ids(g.gaps))).toEqual(['G-03', 'G-04'])
+    expect(r.initiatives).toEqual([])
+    expect(r.alertes).toEqual(complet.alertes)
+    const avecToutes = await lire(m, { portee: 'non_traites', colonnes: 'toutes' })
+    expect(ids(avecToutes.initiatives)).toHaveLength(4)
+    expect(avecToutes.groupes[0]?.gaps.every((g) => Object.keys(g.cellules).length === 0)).toBe(true)
+  })
+
+  it('filtres de portefeuille, de statut et de priorité : sur les colonnes seulement, cellules limitées aux colonnes affichées, couverture inchangée', async () => {
+    const m = await jeu()
+    const finance = await lire(m, { portefeuilles: ['finance'] })
+    expect(ids(finance.initiatives)).toEqual(['INI-002'])
+    const g01 = finance.groupes[0]?.gaps.find((g) => g.id === 'G-01')
+    expect(g01?.cellules).toEqual({ 'INI-002': 'contribue' })
+    expect(g01?.couverture).toBe('couvert')
+    expect(ids((await lire(m, { colonnes: 'toutes', statuts: ['brouillon'] })).initiatives)).toEqual(['INI-003', 'INI-002'])
+    expect(ids((await lire(m, { colonnes: 'toutes', priorites: ['p2'] })).initiatives)).toEqual(['INI-003', 'INI-004'])
+    expect(ids((await lire(m, { colonnes: 'toutes', portefeuilles: ['digital'], priorites: ['p2'] })).initiatives)).toEqual(['INI-003'])
+    // Les choix de portefeuille ne rétrécissent pas quand on filtre
+    expect((await lire(m, { portefeuilles: ['finance'] })).portefeuilles).toEqual(['digital', 'finance'])
+  })
+
+  it('refuse un critère inconnu ou invalide (zod strict) ; le lecteur lit', async () => {
+    const m = await jeu()
+    for (const entree of [{ tri: 'titre' }, { colonnes: 'x' }, { portee: 'x' }, { statuts: ['nimporte'] }, { priorites: ['p9'] }, { portefeuilles: ['A B'] }]) {
+      const r = await matriceGaps(m.deps)(entree as never)
+      expect(r.ok, JSON.stringify(entree)).toBe(false)
+      expect(!r.ok && r.erreur.code).toBe('validation')
+    }
   })
 })
 
@@ -191,7 +278,7 @@ describe('audit L3', () => {
     const mat = await matriceGaps(m.deps)()
     expect(f.ok && f.valeur.indicateurs.couvertureGaps).toEqual({ couverts: 1, total: 2 })
     const couvertures = mat.ok ? mat.valeur.groupes.flatMap((g) => g.gaps.map((x) => [x.id, x.couverture])) : []
-    expect(couvertures).toEqual([['G-01', 'couvert'], ['G-02', 'aucune'], ['G-06', 'aucune']])
+    expect(couvertures).toEqual([['G-02', 'aucune'], ['G-01', 'couvert'], ['G-06', 'aucune']])
     expect(mat.ok && mat.valeur.alertes.gapsSansInitiative).toEqual(['G-02'])
     expect(mat.ok && mat.valeur.initiatives.map((i) => i.id)).toEqual(['INI-001'])
   })

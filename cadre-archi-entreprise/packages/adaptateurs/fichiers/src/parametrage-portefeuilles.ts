@@ -4,7 +4,7 @@ import { basename } from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
 import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
 import type { EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille } from '@cadre/application'
-import { parse, parseDocument, YAMLParseError } from 'yaml'
+import { isMap, isSeq, parse, parseDocument, YAMLParseError } from 'yaml'
 import { versCamelCase } from './casse.ts'
 import { sousRacine } from './chemins.ts'
 
@@ -94,6 +94,45 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
       if (portefeuille.plafondP1 !== null) entree['plafond_p1'] = portefeuille.plafondP1
       if (existants === undefined || existants === null) doc.setIn(['portefeuilles'], doc.createNode([entree]))
       else doc.addIn(['portefeuilles'], doc.createNode(entree))
+      const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))
+      if (!valide.success) throw new Error('parametrage_invalide')
+      const temporaire = `${chemin}.${randomUUID()}.tmp`
+      await writeFile(temporaire, doc.toString(), { encoding: 'utf8', flag: 'wx' })
+      await rename(temporaire, chemin)
+      await this.#charger()
+      return true
+    })
+    this.#file = tache.then(() => undefined, () => undefined)
+    return tache
+  }
+
+  /**
+   * Remplace les champs d'un portefeuille existant (le code, son identité, n'est jamais modifié) : les autres clés de l'entrée, les
+   * autres entrées et le reste du fichier sont conservés. Même écriture atomique et même sérialisation que `ajouter`. `false` : code inconnu.
+   */
+  remplacer(portefeuille: NouveauPortefeuille): Promise<boolean> {
+    const tache = this.#file.then(async () => {
+      const chemin = sousRacine(this.#racine, 'parametrage', NOM)
+      if (chemin === null) throw new Error('chemin_refuse')
+      let texte: string
+      try {
+        texte = await readFile(chemin, 'utf8')
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return false
+        throw e
+      }
+      const doc = parseDocument(texte, { schema: 'core' })
+      if (doc.errors.length > 0) throw new Error('yaml_invalide')
+      const liste = doc.getIn(['portefeuilles'])
+      if (!isSeq(liste)) return false
+      const entree = liste.items.find((x) => isMap(x) && x.get('code') === portefeuille.code)
+      if (!isMap(entree)) return false
+      entree.set('libelle', portefeuille.libelle)
+      const champs: [string, string | number | null][] = [['proprietaire', portefeuille.proprietaire], ['instance', portefeuille.instance], ['plafond_p1', portefeuille.plafondP1]]
+      for (const [cle, valeur] of champs) {
+        if (valeur === null) entree.delete(cle)
+        else entree.set(cle, valeur)
+      }
       const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))
       if (!valide.success) throw new Error('parametrage_invalide')
       const temporaire = `${chemin}.${randomUUID()}.tmp`

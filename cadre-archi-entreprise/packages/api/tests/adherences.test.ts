@@ -63,12 +63,17 @@ describe('adhérences (L4-E03)', () => {
 
   it('GET /adherences/matrice rend la matrice calculée, filtrable (listes séparées par des virgules) ; filtre mal formé : 400', async () => {
     const r = await get('/adherences/matrice', 'lecteur')
+    expect(r.json().assistantActif).toBe(false)
     expect(r.statusCode).toBe(200)
     expect(r.json()).toMatchObject({ total: 2, filtreObligatoire: false, initiatives: [{ id: 'INI-001' }, { id: 'INI-002' }], adherences: [{ score: 2, conflitOuvert: false }], bandeau: { nonQualifiees: 1 } })
     expect((await get('/adherences/matrice?portefeuilles=autre')).json().initiatives).toEqual([])
     expect((await get('/adherences/matrice?statuts=brouillon,en_instruction')).statusCode).toBe(200)
     expect((await get('/adherences/matrice?portefeuilles=../x')).statusCode).toBe(400)
     expect((await get('/adherences/matrice?statuts=inconnu')).statusCode).toBe(400)
+    // Portée : « adhérentes » garde les deux initiatives liées, « en difficulté » aucune ; portée inconnue : 400
+    expect((await get('/adherences/matrice?portee=adherentes')).json().initiatives.map((i: { id: string }) => i.id)).toEqual(['INI-001', 'INI-002'])
+    expect((await get('/adherences/matrice?portee=en_difficulte')).json().initiatives).toEqual([])
+    expect((await get('/adherences/matrice?portee=nimporte')).statusCode).toBe(400)
   })
 
   it('GET /adherences/parametrage rend le seuil et les poids appliqués', async () => {
@@ -102,7 +107,23 @@ describe('adhérences (L4-E03)', () => {
   it('POST proposerQualificationAdherence : avec assistant, rend la proposition sans rien écrire', async () => {
     await monter(new AssistantFactice([JSON.stringify({ qualification: 'doublon', justification: 'Mêmes applications. Besoin proche.' })]))
     const r = await post('proposerQualificationAdherence', { a: 'INI-001', b: 'INI-002' })
-    expect(r.json()).toEqual({ proposition: { qualification: 'doublon', justification: 'Mêmes applications. Besoin proche.' }, raison: null })
+    expect(r.json()).toEqual({ proposition: { qualification: 'doublon', justification: 'Mêmes applications. Besoin proche.', dependance: null }, raison: null })
     expect((await get('/adherences')).json().adherences[0].etat).toBe('proposee')
+  })
+
+  it('POST proposerQualificationAdherence : dépendance complète, autre suggestion avec exclusions ; exclusions mal formées : 400', async () => {
+    const assistant = new AssistantFactice([JSON.stringify({ qualification: 'dependance', justification: 'Le portail attend l\'ERP.', sens: 'premiere_depend_de_seconde', nature: 'fin_debut', criticite: 'bloquante' })])
+    await monter(assistant)
+    expect((await get('/adherences/matrice')).json().assistantActif).toBe(true)
+    const exclure = [{ qualification: 'conflit' }]
+    const r = await post('proposerQualificationAdherence', { a: 'INI-002', b: 'INI-001', exclure })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toEqual({ proposition: { qualification: 'dependance', justification: 'Le portail attend l\'ERP.', dependance: { sens: 'b_depend_de_a', source: 'INI-001', cible: 'INI-002', nature: 'fin_debut', criticite: 'bloquante' } }, raison: null })
+    expect(assistant.demandes[0]?.donnees.find((d) => d.nom === 'exclusions')?.contenu).toBe('- conflit')
+    for (const mauvais of [[{ qualification: 'amitie' }], [{ qualification: 'conflit', sens: 'x' }], [{ qualification: 'conflit', id: 'INI-003' }], Array.from({ length: 6 }, () => ({ qualification: 'conflit' }))]) {
+      expect((await post('proposerQualificationAdherence', { a: 'INI-001', b: 'INI-002', exclure: mauvais })).statusCode).toBe(400)
+    }
+    const tout = [{ qualification: 'conflit' }, { qualification: 'doublon' }, { qualification: 'voisinage' }, { qualification: 'dependance' }]
+    expect((await post('proposerQualificationAdherence', { a: 'INI-001', b: 'INI-002', exclure: tout })).json()).toEqual({ proposition: null, raison: 'aucune_autre' })
   })
 })

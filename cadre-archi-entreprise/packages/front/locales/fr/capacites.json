@@ -109,5 +109,6 @@
     "choisir": "Choisissez un parent dans la liste.",
     "confirmer": "Rattacher"
   },
-  "gestes": "Supprimer ou rattacher cette capacité"
+  "gestes": "Supprimer ou rattacher cette capacité",
+  "fil_ariane": "Capacités englobantes"
 }

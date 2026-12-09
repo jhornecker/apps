@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Cadre — Arbitrage (grille)</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<main>
+
+  <div class="toolbar">
+    <label>Affichage <select id="f-aff"><option value="classique">Classique</option><option value="ptf">Par portefeuille</option></select></label>
+    <label>Portefeuille <select id="f-ptf"><option value="">Tous</option></select></label>
+    <label>Priorité <select id="f-prio"><option value="">Toutes</option><option>P1</option><option>P2</option><option>P3</option><option value="none">Non triées</option><option value="NR">Non retenu</option></select></label>
+    <label>Ordre <select id="f-ordre"><option value="construction">Construction (démarrage)</option><option value="arbitrage">Arbitrage (priorité)</option></select></label>
+    <label>Planification <select id="f-plan"><option value="">Toutes</option><option value="oui">Datées</option><option value="non">À placer</option></select></label>
+    <span id="alertes" class="small"></span>
+  </div>
+
+  <div class="actionbar" id="actionbar"></div>
+  <table class="grid" id="grid"></table>
+  <p class="small muted" id="note-bas"></p>
+</main>
+
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const C = Cadre, S = C.state();
+  const ED = C.edition(), DIS = ED ? "" : "disabled";
+  const PLAFOND_P1 = 8, NCOL = 14;
+  let sortKey = null, sortDir = 1;
+  const selection = new Set();
+  const k = C.fmt, f1 = C.fmt1;
+
+  document.getElementById("note-bas").innerHTML = `${ED ? "<b>Mode édition</b> : les modifications s'appliquent directement à la version courante (📷 snapshot pour pouvoir revenir en arrière)." : "<b>Lecture</b> : passez en édition pour modifier."} Focus 2027 : <b>Build 2027 ✎</b> est le seul montant modifiable dans la grille. Le baisser <b>étale</b> l'initiative : le coût total ne bouge pas, le reste part en <b>report 2028</b> et la durée s'allonge. <b>Réduire le coût total</b> est un arbitrage explicite : ✎ sur la case « Coût total » (imputé d'abord sur le report 2028). 🔍 ou l'ID ouvrent la fiche initiative (Arbitrer / Détail / Réduire), la même que dans la Roadmap.
+    <br>Une ligne s'additionne : build 2027 + run 2027 = total 2027 ; part antérieure + build 2027 + report 2028 = coût total. Lignes en italique : non datées, montants provisoires (trimestre souhaité). Le cumul et la ligne de flottaison suivent l'ordre et les filtres affichés. Durée modifiée à la main = change le rythme, sans report. <a href="#" id="reset-sort">Revenir à l'ordre par défaut</a>.`;
+
+  function shell() { C.renderShell("grille", { vue: "grille", bandeau: true }); }
+  const fPtf = document.getElementById("f-ptf");
+  S.portefeuilles.forEach(p => fPtf.insertAdjacentHTML("beforeend", `<option value="${p.id}">${C.esc(p.nom)}</option>`));
+  ["f-aff", "f-ptf", "f-prio", "f-ordre", "f-plan"].forEach(id => document.getElementById(id).onchange = render);
+  document.getElementById("reset-sort").onclick = (e) => { e.preventDefault(); sortKey = null; render(); };
+
+  const qOpts = (sel) => `<option value="">À placer…</option>` +
+    Array.from({ length: C.NB_Q }, (_, q) => `<option value="${q}" ${sel === q ? "selected" : ""}>${C.qLabel(q)}</option>`).join("");
+  const prov = (i) => !i.reliquat && !C.estDatee(i);
+
+  const SORT = {
+    id: i => i.id, titre: i => i.titre.toLowerCase(), ptf: i => i.ptf, prio: i => C.PRIO_RANK[i.prio],
+    demarrage: i => (C.estDatee(i) || i.reliquat) ? i.demarrage : 999, duree: i => C.dur(i),
+    b27: i => C.build27(i), tot27: i => C.budgetN(i), cout: i => C.allTotal(i), report: i => C.report(i)
+  };
+  const COLS = [["", null], ["", null], ["ID", "id"], ["Initiative", "titre"], ["Ptf", "ptf"], ["Prio", "prio"],
+    ["Démarrage", "demarrage", 0, "bl"], ["Durée", "duree"],
+    ["Build 2027 ✎", "b27", 1, "focus bl"], ["Total 2027", "tot27", 1, "focus"], ["Cumul", null, 1, "focus"],
+    ["Coût total", "cout", 1, "bl"], ["Report 2028", "report", 1], ["", null]];
+
+  function line(i, cumul) {
+    const chg = C.modifieDepuisSnapshot(i.id);
+    const ko = C.depsKo(i), p = C.ptf(i.ptf), et = C.etale(i), pv = prov(i);
+    const b27 = C.build27(i), r27 = C.run27(i), tot = C.budgetN(i), rep = C.report(i), av = C.avant(i);
+    const dem = C.demTotal(i), all = C.allTotal(i), reduit = all < dem - 0.5;
+    const q27 = [0, 1, 2, 3].filter(q => C.buildQ(i, q) > 0).length;
+    const warns = [];
+    if (ko.length) warns.push(`<span class="dep-ko" title="Démarre avant la fin de : ${ko.join(", ")}">⛓</span>`);
+    if (i.prio === "P1" && i.statut === "Entrant roadmap") warns.push(`<span class="ko" title="P1 non qualifiée (porte A non passée)">⚠</span>`);
+    if (!i.reliquat && C.estDatee(i) && i.prio !== "P1" && C.actif(i)) warns.push(`<span class="ko small" title="Démarrage fixé sans être P1">↑P1</span>`);
+    if (i.note) warns.push(`<span title="${C.esc(i.note)}">✎</span>`);
+    const cls = [i.reliquat ? "reliquat" : "", i.prio === "NR" ? "nr" : "", chg ? "modif" : "", et ? "etal" : "", pv ? "prov" : "", selection.has(i.id) ? "sel" : ""].join(" ");
+    return `<tr class="${cls}" data-id="${i.id}">
+      <td>${i.reliquat || !ED ? "" : `<input type="checkbox" data-sel="${i.id}" ${selection.has(i.id) ? "checked" : ""}>`}</td>
+      <td><span class="ic" data-panel="detail" title="Fiche initiative — détail budget">🔍</span></td>
+      <td><a href="#" data-panel="arbitrer">${i.id}</a></td>
+      <td class="titre">${C.esc(i.titre)} ${i.reliquat ? '<span class="lock">🔒 reliquat</span>' : ""}</td>
+      <td><i class="dot" style="background:${p.couleur}"></i>${p.id}</td>
+      <td><select data-f="prio" ${DIS} class="prio-sel ${i.prio || "none"}">${["", ...C.PRIOS].map(v => `<option value="${v}" ${(i.prio || "") === v ? "selected" : ""}>${v ? C.PRIO_LABEL[v] : "—"}</option>`).join("")}</select></td>
+      <td class="bl">${i.reliquat ? `<b>${C.qLabel(i.demarrage)}</b>` : `<select data-f="demarrage" ${DIS} class="start-sel ${C.estDatee(i) ? "set" : "todo"}">${qOpts(i.demarrage)}</select>${pv ? `<div class="jh">souhaité ${C.qLabel(i.souhaite)}</div>` : ""}`}</td>
+      <td>${et ? `<b>${i.duree} → ${C.dur(i)} T</b><div class="jh">étalé</div>`
+        : `<select data-f="duree" ${DIS}>${[1,2,3,4,5,6,8].map(d => `<option value="${d}" ${i.duree === d ? "selected" : ""}>${d} T</option>`).join("")}</select>`}</td>
+      <td class="num focus bl"><input type="number" class="b27" data-f="part27" ${DIS} value="${Math.round(b27)}"><div class="jh">${et ? `nominal ${k(C.nominal27(i))}` : `${q27}/${C.dur(i)} T${i.reliquat ? " (début 2026)" : ""}`}</div></td>
+      <td class="num focus"><b>${k(tot)}</b><div class="jh">${r27 ? `dont run ${k(r27)}` : ""}</div></td>
+      <td class="num focus muted">${i.reliquat ? '<span class="jh">hors cumul</span>' : cumul != null ? k(cumul) + (pv ? '<div class="jh">provisoire</div>' : "") : ""}</td>
+      <td class="num bl ${reduit ? "" : "muted"}">${reduit ? `<span class="muted" style="text-decoration:line-through">${k(dem)}</span> <b>${k(all)}</b>` : k(all)}<span class="pen" data-panel="reduire" title="Réduire le périmètre">✎</span>
+        ${reduit ? `<div><span class="cut">${k(all - dem)} · ${Math.round((all - dem) / dem * 100)} %</span></div>` : ""}${av ? `<div class="jh">dont 2026 : ${k(av)}</div>` : ""}</td>
+      <td class="num ${rep > 0.5 ? "rep" : "muted"}">${rep > 0.5 ? k(rep) : "—"}</td>
+      <td>${warns.join(" ")}</td>
+    </tr>`;
+  }
+
+  function rows(list, ref, lab) {
+    let html = "", cumul = 0, flot = false;
+    const dft = !sortKey;
+    const tete = dft ? list.filter(i => i.reliquat) : [];
+    const corps = dft ? list.filter(i => !i.reliquat && C.actif(i)) : list.filter(i => C.actif(i));
+    const fin = list.filter(i => !C.actif(i) && !tete.includes(i));
+    tete.forEach(i => html += line(i, null));
+    corps.forEach(i => {
+      if (i.reliquat) { html += line(i, null); return; }
+      cumul += C.budgetN(i);
+      if (!flot && ref != null && cumul > ref) {
+        flot = true;
+        html += `<tr class="flottaison"><td colspan="${NCOL}"><div>▼ Ligne de flottaison — le cumul dépasse ${lab} (${k(ref)}) : les lancements suivants ne sont plus financés${prov(i) ? " · zone provisoire" : ""}</div></td></tr>`;
+      }
+      html += line(i, cumul);
+    });
+    fin.forEach(i => html += line(i, null));
+    return html;
+  }
+
+  function sorted(list) {
+    if (!sortKey) {
+      const d = (i) => (C.estDatee(i) || i.reliquat) ? 1 : 0;
+      if (document.getElementById("f-ordre").value === "construction")
+        return list.sort((a, b) => (b.reliquat - a.reliquat) || (d(b) - d(a)) || (d(a) ? C.start(a) - C.start(b) : 0) ||
+          (C.PRIO_RANK[a.prio] - C.PRIO_RANK[b.prio]) || (C.start(a) - C.start(b)) || a.id.localeCompare(b.id));
+      return list.sort((a, b) => (b.reliquat - a.reliquat) || (C.PRIO_RANK[a.prio] - C.PRIO_RANK[b.prio]) || (d(b) - d(a)) || (C.start(a) - C.start(b)) || a.id.localeCompare(b.id));
+    }
+    const f = SORT[sortKey];
+    return list.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * sortDir || a.id.localeCompare(b.id); });
+  }
+
+  function visibles() {
+    const fp = fPtf.value, fpr = document.getElementById("f-prio").value, fpl = document.getElementById("f-plan").value;
+    return C.inits().filter(i => (!fp || i.ptf === fp) && (!fpr || (fpr === "none" ? !i.prio : i.prio === fpr)) &&
+      (!fpl || (fpl === "oui" ? (C.estDatee(i) || i.reliquat) : prov(i))));
+  }
+
+  function groupHead(p, list, ref, surReserve) {
+    const act = list.filter(C.actif), nv = act.filter(i => !i.reliquat);
+    const t = nv.reduce((s, i) => s + C.budgetN(i), 0), e = ref - t;
+    const pvT = nv.filter(prov).reduce((s, i) => s + C.budgetN(i), 0);
+    const rep = act.reduce((s, i) => s + C.report(i), 0);
+    const cp = act.map(C.compo27), sum = (f) => cp.reduce((s, c) => s + c[f], 0);
+    const ru = act.reduce((s, i) => s + C.run27(i), 0), tj = C.tjOf(p.id);
+    const ferme = C.chargePtf(p.id), tous = C.chargePtf(p.id, true);
+    return `<tr class="gh"><td colspan="${NCOL}">
+      <div class="gh1"><span class="nm"><i class="dot" style="background:${p.couleur}"></i>${C.esc(p.nom)}</span>
+        <span>Enveloppe <b>${surReserve ? "sur réserve (" + k(ref) + ")" : k(ref)}</b></span>
+        <span>Total 2027 <b>${k(t)}</b> <span class="${e < 0 ? "ko" : "ok"}">(${e >= 0 ? "+" : ""}${k(e)}${e < 0 ? " ⚠" : ""})</span></span>
+        <span>Report 2028 <b class="${rep > 0.5 ? "rep" : ""}">${rep > 0.5 ? k(rep) : "—"}</b></span>
+        <span class="muted small">${pvT > 0.5 ? "dont provisoire " + k(pvT) : ""}</span></div>
+      <div class="gh2"><span class="muted">Charge 2027, reliquats compris :</span>
+        <span>Interne <b>${k(sum("int"))}</b> ≈ ${Math.round(sum("int") * 1000 / tj)} j/h</span><span>Externe <b>${k(sum("ext"))}</b></span>
+        <span>Accomp. <b>${k(sum("acc"))}</b> ≈ ${Math.round(sum("acc") * 1000 / tj)} j/h</span><span>Run 2027 <b>${k(ru)}</b></span>
+        <span class="cap">Capacité (ETP datées / ${p.capacite}) : ${[0,1,2,3].map(q => `<span class="${ferme[q] > p.capacite ? "ko" : ""}">${C.qLabel(q).slice(0, 2)} <b>${f1(ferme[q])}</b>${ferme[q] > p.capacite ? " ⚠" : ""}${tous[q] - ferme[q] > 0.05 ? `<i class="muted"> (${f1(tous[q])})</i>` : ""}</span>`).join("")}</span></div>
+    </td></tr>`;
+  }
+
+  function renderActionbar() {
+    const bar = document.getElementById("actionbar");
+    if (!selection.size) { bar.innerHTML = ""; bar.classList.remove("on"); return; }
+    bar.classList.add("on");
+    bar.innerHTML = `<b>${selection.size} sélectionnée(s)</b>
+      <span>Démarrer en <select id="a-q">${Array.from({ length: C.NB_Q }, (_, q) => `<option value="${q}">${C.qLabel(q)}</option>`).join("")}</select>
+        <button class="small" id="a-start">Appliquer</button></span>
+      <span>· Priorité <select id="a-p">${C.PRIOS.map(v => `<option value="${v}">${C.PRIO_LABEL[v]}</option>`).join("")}</select>
+        <button class="small ghost" id="a-prio">Appliquer</button></span>
+      <span>· <button class="small ghost" id="a-unplan">Remettre « à placer »</button></span>
+      <a href="#" id="a-clear" class="small">Désélectionner</a>`;
+    const apply = (f, v) => { selection.forEach(id => C.setField(id, f, v, "grille")); render(); };
+    bar.querySelector("#a-start").onclick = () => apply("demarrage", Number(bar.querySelector("#a-q").value));
+    bar.querySelector("#a-prio").onclick = () => apply("prio", bar.querySelector("#a-p").value);
+    bar.querySelector("#a-unplan").onclick = () => apply("demarrage", null);
+    bar.querySelector("#a-clear").onclick = (e) => { e.preventDefault(); selection.clear(); render(); };
+  }
+
+  function render() {
+    shell();
+    const syn = C.synthese();
+    const list = sorted(visibles());
+    const selectable = list.filter(i => !i.reliquat);
+    const allSel = selectable.length && selectable.every(i => selection.has(i.id));
+    let head = `<tr class="grpH"><th colspan="6"></th><th colspan="2" class="bl">Planification</th><th colspan="3" class="focus bl">Budget 2027</th><th colspan="2" class="bl">Enveloppe totale</th><th></th></tr><tr>` +
+      COLS.map(([lbl, key, num, cls], n) => n === 0 ? `<th>${ED ? `<input type="checkbox" id="sel-all" ${allSel ? "checked" : ""} title="Tout sélectionner">` : ""}</th>`
+        : `<th class="${num ? "num" : ""} ${cls || ""} ${key ? "sortable" : ""}" ${key ? `data-sort="${key}"` : ""}>${lbl}${key && sortKey === key ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + `</tr>`;
+    let body = "";
+    if (document.getElementById("f-aff").value === "ptf") {
+      syn.parPtf.filter(r => !fPtf.value || r.p.id === fPtf.value).forEach(r => {
+        const li = list.filter(i => i.ptf === r.p.id);
+        if (!li.length) return;
+        body += groupHead(r.p, li, r.ref, r.surReserve);
+        body += rows(li, r.ref, r.surReserve ? "la réserve non affectée" : "l'enveloppe du portefeuille");
+      });
+    } else body = rows(list, syn.disponible, "le disponible");
+    if (sortKey) body = `<tr class="groupe"><td colspan="${NCOL}" class="small muted">Tri par « ${COLS.find(c => c[1] === sortKey)[0]} » — le cumul et la ligne de flottaison suivent cet ordre. <a href="#" class="back-sort">Revenir à l'ordre par défaut</a></td></tr>` + body;
+    document.getElementById("grid").innerHTML = head + body;
+
+    const all = C.inits();
+    const nbP1 = all.filter(i => i.prio === "P1" && !i.reliquat).length;
+    const nonQ = all.filter(i => i.prio === "P1" && i.statut === "Entrant roadmap").length;
+    const dep = all.filter(i => C.depsKo(i).length).length;
+    const aPlacer = all.filter(i => prov(i) && C.actif(i) && i.prio).length;
+    const dnp = all.filter(i => !i.reliquat && C.actif(i) && C.estDatee(i) && i.prio !== "P1").length;
+    document.getElementById("alertes").innerHTML = [
+      nbP1 > PLAFOND_P1 ? `<span class="ko">⚠ ${nbP1} P1 (plafond ${PLAFOND_P1})</span>` : `<span class="muted">${nbP1} P1 / plafond ${PLAFOND_P1}</span>`,
+      nonQ ? `<span class="ko">⚠ ${nonQ} P1 non qualifiée(s)</span>` : "", dep ? `<span class="ko">⛓ ${dep} dépendance(s) non tenue(s)</span>` : "",
+      dnp ? `<span class="ko">↑ ${dnp} datée(s) sans être P1</span>` : "",
+      C.alertesCadreContenu().length ? `<span class="ko" title="${C.alertesCadreContenu().map(a => a.id + " : " + a.msg).join(" · ")}">⚠ ${C.alertesCadreContenu().length} alerte(s) cadre / contenu</span>` : "", aPlacer ? `<span>${aPlacer} priorisée(s) à placer</span>` : ""
+    ].filter(Boolean).join(" · ");
+
+    document.querySelectorAll("#grid [data-f]").forEach(el => el.onchange = () => {
+      const id = el.closest("tr").dataset.id, f = el.dataset.f, i = C.init(id);
+      if (f === "prio") C.setField(id, "prio", el.value || null, "grille");
+      else if (f === "demarrage") C.setField(id, "demarrage", el.value === "" ? null : Number(el.value), "grille");
+      else if (f === "duree") { C.setField(id, "duree", Number(el.value), "grille"); C.setField(id, "part27", null, "grille"); }
+      else if (f === "part27") {
+        let v = Number(el.value); const nom = C.nominal27(i);
+        if (v > nom) v = nom;           // on ne finance pas plus que le rythme nominal en 2027
+        C.setField(id, "part27", Math.abs(v - nom) < 0.5 ? null : v, "grille");
+      }
+      render();
+    });
+    document.querySelectorAll("#grid [data-sort]").forEach(th => th.onclick = () => {
+      const key = th.dataset.sort; if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = 1; } render();
+    });
+    document.querySelectorAll("#grid .back-sort").forEach(a => a.onclick = (e) => { e.preventDefault(); sortKey = null; render(); });
+    document.querySelectorAll("[data-sel]").forEach(cb => cb.onchange = () => { cb.checked ? selection.add(cb.dataset.sel) : selection.delete(cb.dataset.sel); render(); });
+    if (ED) document.getElementById("sel-all").onchange = (e) => { selectable.forEach(i => e.target.checked ? selection.add(i.id) : selection.delete(i.id)); render(); };
+    document.querySelectorAll("#grid [data-panel]").forEach(a => a.onclick = (e) => { e.preventDefault(); C.openFiche(a.closest("tr").dataset.id, a.dataset.panel, render); });
+    renderActionbar();
+  }
+
+  render();
+</script>
+</body></html>

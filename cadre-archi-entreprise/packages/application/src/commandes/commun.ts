@@ -6,10 +6,15 @@ import {
   schemaIdDuType,
   typeDepuisId,
   verifierCoherence,
+  daterLivraisons,
+  figerRevueImplicite,
+  daterChangementsFin,
+  versionsInconnues,
   PREFIXE_PAR_TYPE,
   type Decision,
   type Instance,
   type Lien,
+  type NoteModification,
   prochaineSeance,
   type ErreurMetier,
   type ObjetDuType,
@@ -23,11 +28,12 @@ import type { Index } from '../ports/index-objets.ts'
 import type { DepsSecurite } from '../securite/autoriser.ts'
 import { enEcriture } from './verrou.ts'
 import type { DepsExtensions } from '../extensions.ts'
+import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 
 export type ErreurCommande = ErreurMetier | ErreurStockage
 
 /** Dépendances d'une commande : écrit dans le dépôt, met l'index à jour, contrôle l'accès. */
-export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge } & DepsSecurite & DepsExtensions
+export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; portefeuilles?: LecteurParametragePortefeuilles | undefined } & DepsSecurite & DepsExtensions
 
 export const validation = (chemin: string, detail: string): ErreurMetier => ({ code: 'validation', chemin, detail })
 
@@ -49,6 +55,22 @@ export const adrsCourants = async (depot: DepotObjets): Promise<readonly Decisio
   (await depot.lister('decision')).filter((o): o is Decision => o.type === 'decision')
 
 /**
+ * UX-E10-F03 (LLD N3-3) : une initiative existante qui passe livrée (ou dont un lot passe `livre`) reçoit sa date de livraison, posée
+ * ici, sur le chemin commun de toute écriture : aucune commande ne peut l'oublier. Jamais à la création.
+ */
+/** Dates posées au passage (UX-E10-L1) : livraison d'une initiative ou d'un lot ; date de revue implicite figée d'une application. */
+const avecDatesDeLivraison = async (deps: DepsEcriture, objet: Objet): Promise<Objet> => {
+  if (objet.type !== 'initiative' && objet.type !== 'application' && objet.type !== 'technologie') return objet
+  const avant = await deps.depot.lire(objet.id)
+  if (!avant.ok) return objet
+  // UX-E10-F04 (LLD N4-6) : changement effectif d'une fin de support daté sur la version (signal `referentiel_techno` dérivé).
+  if (objet.type === 'technologie') return avant.valeur.type === 'technologie' ? daterChangementsFin(avant.valeur, objet, deps.horloge.aujourdhui()) : objet
+  if (objet.type === 'application') return avant.valeur.type === 'application' ? figerRevueImplicite(avant.valeur, objet) : objet
+  if (avant.valeur.type !== 'initiative') return objet
+  return daterLivraisons(avant.valeur, objet, deps.horloge.aujourdhui())
+}
+
+/**
  * Valide un objet sans rien écrire : schéma zod, cohérence du domaine (avec les ADR courants), liens vers des objets
  * existants. `modifieLe` et `modifiePar` viennent de l'horloge et de l'identité, jamais de l'appelant.
  */
@@ -58,7 +80,7 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
     const [probleme] = lu.error.issues
     return err(validation(probleme?.path.join('.') ?? '', probleme?.message ?? 'invalide'))
   }
-  const objet = lu.data
+  const objet = await avecDatesDeLivraison(deps, lu.data)
   const coherent = verifierCoherence(objet, { adrs: await adrsCourants(deps.depot) })
   if (!coherent.ok) return coherent
   for (const lien of objet.liens) {
@@ -67,21 +89,36 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
     if (visee === null) continue
     const cible = await deps.depot.lire(visee)
     if (!cible.ok) return err({ code: 'objet_introuvable', id: lien.cible })
+    // UX-E10-F04 (LLD N4-3) : une application n'utilise que des versions connues de la technologie.
+    if (cible.valeur.type === 'technologie' && versionsInconnues(lien, cible.valeur).length > 0) return err(validation('lien.versions', 'version_inconnue'))
   }
   return ok(objet)
 }
 
-/** Écrit un objet déjà préparé, puis met l'index à jour. */
-export const ecrireObjet = async (deps: DepsEcriture, objet: Objet, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
-  const ecrit = await deps.depot.ecrire(objet, auteur)
+/**
+ * Note d'une écriture (UX-E04-F03) : le **use case** qui écrit, jamais le client. `action` est le nom du use case (code neutre, libellé
+ * dans `locales/fr`) ; `motif` et `snapshot` ne sont posés que par les écritures qui les portent.
+ */
+export const noteAction = (action: string, complement: Partial<Pick<NoteModification, 'motif' | 'snapshot'>> = {}): NoteModification => ({
+  action,
+  motif: complement.motif ?? null,
+  snapshot: complement.snapshot ?? null,
+  canal: null,
+  saisie: null,
+  source: null,
+})
+
+/** Écrit un objet déjà préparé (avec la note facultative de l'écriture), puis met l'index à jour. */
+export const ecrireObjet = async (deps: DepsEcriture, objet: Objet, auteur: string, note?: NoteModification): Promise<Result<Objet, ErreurCommande>> => {
+  const ecrit = await deps.depot.ecrire(objet, auteur, note)
   if (ecrit.ok) await deps.index.indexer(ecrit.valeur)
   return ecrit
 }
 
 /** Enregistre un objet : `preparer` puis `ecrireObjet`. */
-export const enregistrer = async (deps: DepsEcriture, candidat: object, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
+export const enregistrer = async (deps: DepsEcriture, candidat: object, auteur: string, note?: NoteModification): Promise<Result<Objet, ErreurCommande>> => {
   const prepare = await preparer(deps, candidat, auteur)
-  return prepare.ok ? ecrireObjet(deps, prepare.valeur, auteur) : prepare
+  return prepare.ok ? ecrireObjet(deps, prepare.valeur, auteur, note) : prepare
 }
 
 /**
@@ -150,12 +187,13 @@ export const modifier = <T extends TypeObjet>(
   id: string,
   auteur: string,
   transformer: (o: ObjetDuType<T>) => Result<object, ErreurCommande>,
+  note?: NoteModification,
 ): Promise<Result<Objet, ErreurCommande>> =>
   enEcriture(async () => {
     const lu = await charger(deps.depot, id, type)
     if (!lu.ok) return lu
     const nouveau = transformer(lu.valeur)
-    return nouveau.ok ? enregistrer(deps, nouveau.valeur, auteur) : nouveau
+    return nouveau.ok ? enregistrer(deps, nouveau.valeur, auteur, note) : nouveau
   })
 
 /**

@@ -1,25 +1,27 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GrilleTemps from '~/components/planification/GrilleTemps.vue'
+import GrilleTemps from '~/components/roadmap/GrilleTemps.vue'
 import FormulaireDependance from '~/components/dependances/FormulaireDependance.vue'
 import Pill from '~/components/socle/Pill.vue'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import type { Ligne } from '~/utils/tableau'
 import FormulaireLot from './FormulaireLot.vue'
-import { lireErreurApi } from '~/utils/actions'
-import { couleurNiveauDependance, type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
+import { type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
 import type { LotsInitiativeApi } from '~/utils/lots'
-import { cheminCoude, indexTrimestre, partiesTrimestre, placeDansFenetre } from '~/utils/planification'
-import {
-  anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes, lireBrutInitiative,
-  periodeEstimee, sequenceLots, trimestreDepuisIndex, type BrutInitiative,
-} from '~/utils/planning-initiative'
+import { cheminCoude, placeDansFenetre } from '~/utils/piste'
+import { anneesDisponibles, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, apercuPlacements, placementsServis } from '~/utils/planning-initiative'
+import { useEnvoi } from '~/composables/useEnvoi'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { estTrimestre, fenetreDepuisAnnee, indexTrimestre, partiesTrimestre, trimestreDeDate, trimestreDepuisIndex } from '~/utils/trimestres'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
  * Onglet « Planning » d'une initiative : les lots se succèdent dans l'ordre (durée en trimestres, à partir de la date souhaitée), les autres
- * projets liés sont des lignes en pointillé (leur période vient du scénario affiché, à défaut elle est estimée avec la même règle), les
+ * projets liés sont des lignes en pointillé (leur période est celle de leurs lots datés, à défaut elle est estimée avec la même règle), les
  * dépendances des connecteurs (vert : tenue, rouge : non tenue). On règle la durée d'un lot en tirant son bord droit (ou aux flèches) ;
- * « Lier un autre projet » puis un clic sur la cible crée le lien. C'est une lecture d'ordre et de durée : les dates de scénario restent
- * celles de la planification. Tout est calculé par le serveur ou par `utils/planning-initiative.ts` ; ce composant dessine.
+ * « Lier un autre projet » puis un clic sur la cible crée le lien. C'est une lecture d'ordre et de durée : les dates restent
+ * celles de l'initiative et de ses lots. Tout est calculé par le serveur ou par `utils/planning-initiative.ts` ; ce composant dessine.
  */
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
@@ -29,7 +31,6 @@ const api = useApi()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const lots = ref<LotsInitiativeApi | undefined>(undefined)
 const deps = ref<DependancesInitiativeApi | undefined>(undefined)
-const bruts = ref<Record<string, BrutInitiative | null>>({})
 const choisi = ref<string | undefined>(undefined)
 const nouveau = ref(false)
 /** Lot depuis lequel on choisit une cible dans le graphique (mode « lier »). */
@@ -40,21 +41,10 @@ const modifierLot = ref<string | undefined>(undefined)
 const titre = ref('')
 const duree = ref('1')
 const dureeChoisi = ref('')
-const erreur = ref('')
+const { erreur, dire } = useEnvoi()
 const occupe = ref(false)
 const grille = ref<InstanceType<typeof GrilleTemps> | null>(null)
 
-const chargerVoisins = async (): Promise<void> => {
-  const manquants = [...new Set(externes.value.filter((e) => e.periode === null && e.initiative !== null).map((e) => e.initiative as string))].filter((i) => !(i in bruts.value))
-  await Promise.all(manquants.map(async (i) => {
-    try {
-      const fiche = await api.lire<{ objet: unknown }>(`objets/${encodeURIComponent(i)}`)
-      bruts.value = { ...bruts.value, [i]: lireBrutInitiative(fiche.objet) }
-    } catch {
-      bruts.value = { ...bruts.value, [i]: null }
-    }
-  }))
-}
 const charger = async (): Promise<void> => {
   try {
     const [l, d] = await Promise.all([
@@ -64,7 +54,6 @@ const charger = async (): Promise<void> => {
     lots.value = l
     deps.value = d
     etat.value = 'pret'
-    void chargerVoisins()
   } catch {
     etat.value = 'erreur'
   }
@@ -80,31 +69,36 @@ onBeforeUnmount(() => document.removeEventListener('keydown', surEchap))
 watch(() => props.id, () => { etat.value = 'chargement'; choisi.value = undefined; anneeChoisie.value = null; annulerLien(); void charger() })
 
 const aujourdhui = new Date().toISOString().slice(0, 10)
-/** Date de démarrage partagée de l'initiative (celle des scénarios « depuis les dates souhaitées ») ; à défaut, le trimestre courant. */
-const departBase = computed(() => departPlanning(lots.value?.demarrage ?? null, aujourdhui))
+/** Ancrage de la fenêtre et du bloc fantôme : le démarrage de l'initiative (aucun lot n'en dépend au repos), à défaut le trimestre courant. */
+const departBase = computed(() => {
+  const d = lots.value?.demarrage
+  return estTrimestre(d) ? d : (trimestreDeDate(aujourdhui) ?? '2026-T1')
+})
 /** Décalage en cours de tirage de la barre de l'initiative (en trimestres) : tout le planning suit en direct. */
 const decalage = ref(0)
 const anneeFigee = ref<number | null>(null)
 const depart = computed(() => trimestreDepuisIndex(indexTrimestre(departBase.value) + decalage.value))
 const externes = computed(() => externesDe(deps.value?.noeuds ?? []))
 
-/** Période d'un projet lié : celle du scénario, sinon une estimation (date souhaitée et durées de sa propre initiative). */
-const periodeExterne = (cle: string, initiative: string | null, propre: { debut: string; fin: string } | null): { debut: string; fin: string; estimee: boolean } | null => {
+/** Période d'un projet lié : celle de ses lots datés, sinon l'estimation que le serveur sert avec les dépendances (date souhaitée et durées de sa propre initiative). */
+const periodeExterne = (cle: string, propre: { debut: string; fin: string } | null): { debut: string; fin: string; estimee: boolean } | null => {
   if (propre !== null) return { ...propre, estimee: false }
-  const brut = initiative === null ? undefined : bruts.value[initiative]
-  if (brut === undefined || brut === null) return null
-  const p = periodeEstimee(brut, cle, aujourdhui)
-  return p === null ? null : { ...p, estimee: true }
+  const p = deps.value?.periodesEstimees[cle]
+  return p === undefined ? null : { ...p, estimee: true }
 }
-const lignes = computed(() => lignesExternes(externes.value).map((x) => ({ ...x, periodeAffichee: periodeExterne(x.cle, x.initiative, x.periode) })))
+const lignes = computed(() => lignesExternes(externes.value).map((x) => ({ ...x, periodeAffichee: periodeExterne(x.cle, x.periode) })))
 
 /** Durée en cours de réglage (tirage du bord) par lot : les lots suivants se décalent en direct. */
 const apercu = ref<Record<string, number>>({})
-const placement = computed(() =>
-  sequenceLots((lots.value?.lots ?? []).map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, dureeTrimestres: apercu.value[l.id] ?? l.dureeTrimestres })), depart.value),
-)
+/** Au repos : les périodes que le serveur sert ; pendant un tirage seulement : l'aperçu local (la relecture du serveur fait foi au relâcher). */
+const placement = computed(() => {
+  const lotsServis = lots.value?.lots ?? []
+  return decalage.value === 0 && Object.keys(apercu.value).length === 0 ? placementsServis(lotsServis) : apercuPlacements(lotsServis, lots.value?.demarrage ?? null, decalage.value, apercu.value)
+})
+/** Emplacement d'un lot dans la fenêtre ; `null` : lot à dater (sans barre) ou hors de la période affichée. */
+const placeLot = (l: { debut: string | null; duree: number }) => (l.debut === null ? null : place(l.debut, l.duree))
 const englobe = computed(() => enveloppe(placement.value))
-const annees = computed(() => anneesDisponibles(depart.value, placement.value, lignes.value.map((x) => ({ periode: x.periodeAffichee }))))
+const annees = computed(() => anneesDisponibles(depart.value, placement.value.flatMap((l) => (l.debut === null || l.fin === null ? [] : [{ debut: l.debut, fin: l.fin }])), lignes.value.map((x) => ({ periode: x.periodeAffichee }))))
 const modifiable = computed(() => lots.value?.modifiable === true)
 const aDesLots = computed(() => (lots.value?.lots.length ?? 0) > 0)
 /** Reste à découper et taille en cours de réglage (tirage du bord de l'initiative). */
@@ -158,7 +152,7 @@ const classeLien = (niveau: string | null, etat: string): string => (niveau === 
 type Lien = { cle: string; d: string; classe: string }
 const liens = computed<readonly Lien[]>(() => {
   const resultat: Lien[] = []
-  const posees = placement.value.map((l) => place(l.debut, l.duree))
+  const posees = placement.value.map((l) => placeLot(l))
   const indexLot = (id: string): number => placement.value.findIndex((l) => l.id === id)
   posees.forEach((p, i) => {
     const suivant = posees[i + 1]
@@ -199,7 +193,7 @@ const fantome = computed(() => {
 })
 /** Lots et projets liés qui ne tombent pas dans la période affichée : on le dit plutôt que de les laisser disparaître. */
 const horsFenetre = computed(
-  () => placement.value.filter((l) => place(l.debut, l.duree) === null).length + lignes.value.filter((x) => x.periodeAffichee !== null && blocExterne(x.cle) === null).length + (aDesLots.value && resteAffiche.value > 0 && resteBloc.value === null ? 1 : 0),
+  () => placement.value.filter((l) => l.debut !== null && placeLot(l) === null).length + lignes.value.filter((x) => x.periodeAffichee !== null && blocExterne(x.cle) === null).length + (aDesLots.value && resteAffiche.value > 0 && resteBloc.value === null ? 1 : 0),
 )
 const libelleDuree = (d: number): string => t('planning.trimestres', { n: d }, d)
 const lotChoisi = computed(() => lots.value?.lots.find((l) => l.id === choisi.value))
@@ -209,11 +203,6 @@ const choisir = (id: string): void => {
   erreur.value = ''
 }
 
-const dire = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-  erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-}
 const dureeValide = (v: string): number | null => (/^\d{1,2}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 40 ? Number(v) : null)
 const executer = async (action: () => Promise<unknown>): Promise<boolean> => {
   if (occupe.value) return false
@@ -233,9 +222,9 @@ const executer = async (action: () => Promise<unknown>): Promise<boolean> => {
 }
 const poserDuree = (lot: string, d: number): Promise<boolean> => executer(() => api.ecrire('commandes/modifierLot', 'POST', { lot, dureeTrimestres: d }))
 
-const poserDepart = (q: string): Promise<boolean> => executer(() => api.ecrire('commandes/rattacherInitiative', 'POST', { id: props.id, dateSouhaitee: q }))
+const poserDepart = (q: string): Promise<boolean> => executer(() => api.ecrire('commandes/definirDemarrage', 'POST', { id: props.id, demarrage: q }))
 const poserTaille = (taille: number): Promise<boolean> => executer(() => api.ecrire('commandes/modifierObjet', 'POST', { id: props.id, champs: { dureeTrimestres: taille } }))
-const libelleTrimestre = (q: string): string => t('planification.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
+const libelleTrimestre = (q: string): string => t('planning.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
 /** Trimestres proposés pour le démarrage : une année avant celle du planning, deux ans et demi après. */
 const optionsDepart = computed(() => Array.from({ length: 24 }, (_, i) => trimestreDepuisIndex((anneeAuto.value - 1) * 4 + i)))
 const changerDepart = async (e: Event): Promise<void> => {
@@ -416,10 +405,20 @@ const tableau = computed<readonly LigneTableau[]>(() =>
     ...x.requisPar.map((d) => ({ cle: `${d.id}-r`, sens: 'requis' as const, lot: x.noeud, d })),
   ]),
 )
+const ligneTableau = (l: Ligne): LigneTableau => l as LigneTableau
+const colonnesLecture: readonly Colonne[] = [
+  { cle: 'sens', libelle: t('planning.col.sens'), tri: false },
+  { cle: 'lot', libelle: t('planning.col.lot'), tri: false },
+  { cle: 'projet', libelle: t('planning.col.projet'), tri: false },
+  { cle: 'nature', libelle: t('planning.col.nature'), tri: false },
+  { cle: 'criticite', libelle: t('planning.col.criticite'), tri: false },
+  { cle: 'etat', libelle: t('planning.col.etat'), tri: false },
+  { cle: 'actions', libelle: '', tri: false },
+]
 const autreProjet = (l: LigneTableau): { id: string; titre: string | null } =>
   l.sens === 'depend' ? { id: l.d.cibleResolue ?? l.d.cible, titre: l.d.cibleTitre } : { id: l.d.source, titre: l.d.sourceTitre }
 const etatLibelle = (d: DependanceApi): string => (te(`dependances.etat.${d.etat}`) ? t(`dependances.etat.${d.etat}`) : d.etat)
-const couleurEtat = (d: DependanceApi) => (d.alerte === null ? (d.etat === 'tenue' ? 'conforme' : 'brouillon') : couleurNiveauDependance(d.alerte.niveau))
+const couleurEtat = (d: DependanceApi) => (d.alerte === null ? (d.etat === 'tenue' ? 'conforme' : 'brouillon') : couleurNiveauAlerte(d.alerte.niveau))
 const nbNonTenues = computed(() => tableau.value.filter((l) => l.d.alerte?.niveau === 'rouge').length)
 const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id === id)?.titre ?? id
 </script>
@@ -434,13 +433,10 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
     v-else
     class="planning"
   >
-    <p
-      v-if="erreur"
-      class="alerte"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+      classe="alerte"
+    />
 
     <Carte :titre="t('planning.titre')">
       <template #action>
@@ -590,7 +586,7 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
               :title="`${l.id} · ${l.titre}`"
             >
               <strong><IdLink :id="l.id" /> {{ l.titre }}</strong>
-              <span>{{ libelleDuree(l.duree) }}{{ i > 0 ? ' · ' + t('planning.apres', { lot: placement[i - 1]?.id.slice(placement[i - 1]?.id.lastIndexOf('-') + 1) ?? '' }) : '' }}</span>
+              <span>{{ libelleDuree(l.duree) }}{{ l.debut === null ? ' · ' + t('planning.a_dater') : i > 0 ? ' · ' + t('planning.apres', { lot: placement[i - 1]?.id.slice(placement[i - 1]?.id.lastIndexOf('-') + 1) ?? '' }) : '' }}</span>
             </div>
             <div
               v-if="modifiable"
@@ -694,14 +690,14 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
             v-for="(l, i) in placement"
             :key="l.id"
           >
-            <template v-if="place(l.debut, l.duree)">
+            <template v-if="placeLot(l)">
               <button
                 type="button"
                 class="bloc lot"
                 :class="{ choisi: choisi === l.id, source: modeLien === l.id }"
                 :aria-pressed="choisi === l.id"
-                :aria-label="t('planning.lot_aria', { id: l.id, titre: l.titre, debut: l.debut, fin: l.fin })"
-                :style="{ gridColumn: colonnes(place(l.debut, l.duree) as { colonne: number; etendue: number }), gridRow: String(rangeeLot(i) + 1) }"
+                :aria-label="t('planning.lot_aria', { id: l.id, titre: l.titre, debut: l.debut ?? '', fin: l.fin ?? '' })"
+                :style="{ gridColumn: colonnes(placeLot(l) as { colonne: number; etendue: number }), gridRow: String(rangeeLot(i) + 1) }"
                 @click="choisir(l.id)"
               >
                 <span class="titre-bloc">{{ l.id.slice(l.id.lastIndexOf('-') + 1) }} · {{ l.titre }}</span>
@@ -716,7 +712,7 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
                 aria-valuemax="40"
                 :aria-valuenow="l.duree"
                 :aria-valuetext="libelleDuree(l.duree)"
-                :style="{ gridColumn: colonnes(place(l.debut, l.duree) as { colonne: number; etendue: number }), gridRow: String(rangeeLot(i) + 1) }"
+                :style="{ gridColumn: colonnes(placeLot(l) as { colonne: number; etendue: number }), gridRow: String(rangeeLot(i) + 1) }"
                 @pointerdown.prevent="commencerTirage($event, l.id, l.duree)"
                 @pointermove="tirer"
                 @pointerup="finirTirage"
@@ -838,63 +834,47 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
         v-if="tableau.length === 0"
         :texte="t('planning.aucune_dependance')"
       />
-      <table
+      <Tableau
         v-else
-        class="tableau-lisible"
+        class="lecture"
+        :colonnes="colonnesLecture"
+        :lignes="tableau"
+        cle-ligne="cle"
+        lisible
       >
-        <thead>
-          <tr>
-            <th scope="col">
-              {{ t('planning.col.sens') }}
-            </th>
-            <th scope="col">
-              {{ t('planning.col.lot') }}
-            </th>
-            <th scope="col">
-              {{ t('planning.col.projet') }}
-            </th>
-            <th scope="col">
-              {{ t('planning.col.nature') }}
-            </th>
-            <th scope="col">
-              {{ t('planning.col.criticite') }}
-            </th>
-            <th scope="col">
-              {{ t('planning.col.etat') }}
-            </th>
-            <th scope="col" />
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="x in tableau"
-            :key="x.cle"
+        <template #cell-sens="{ ligne }">
+          <strong>{{ t(`planning.sens.${ligneTableau(ligne).sens}`) }}</strong>
+        </template>
+        <template #cell-lot="{ ligne }">
+          <IdLink :id="ligneTableau(ligne).lot" /> {{ libelleLot(ligneTableau(ligne).lot) }}
+        </template>
+        <template #cell-projet="{ ligne }">
+          <IdLink :id="autreProjet(ligneTableau(ligne)).id" /> {{ autreProjet(ligneTableau(ligne)).titre ?? '' }}
+        </template>
+        <template #cell-nature="{ ligne }">
+          {{ t(`lots.nature.${ligneTableau(ligne).d.nature}`) }}
+        </template>
+        <template #cell-criticite="{ ligne }">
+          {{ t(`lots.criticite.${ligneTableau(ligne).d.criticite}`) }}
+        </template>
+        <template #cell-etat="{ ligne }">
+          <Pill
+            :couleur="couleurEtat(ligneTableau(ligne).d)"
+            :libelle="etatLibelle(ligneTableau(ligne).d)"
+          />
+        </template>
+        <template #cell-actions="{ ligne }">
+          <button
+            v-if="modifiable"
+            type="button"
+            class="lien"
+            :disabled="occupe"
+            @click="retirer(ligneTableau(ligne).d)"
           >
-            <td><strong>{{ t(`planning.sens.${x.sens}`) }}</strong></td>
-            <td><IdLink :id="x.lot" /> {{ libelleLot(x.lot) }}</td>
-            <td><IdLink :id="autreProjet(x).id" /> {{ autreProjet(x).titre ?? '' }}</td>
-            <td>{{ t(`lots.nature.${x.d.nature}`) }}</td>
-            <td>{{ t(`lots.criticite.${x.d.criticite}`) }}</td>
-            <td>
-              <Pill
-                :couleur="couleurEtat(x.d)"
-                :libelle="etatLibelle(x.d)"
-              />
-            </td>
-            <td>
-              <button
-                v-if="modifiable"
-                type="button"
-                class="lien"
-                :disabled="occupe"
-                @click="retirer(x.d)"
-              >
-                {{ t('dependances.retirer') }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            {{ t('dependances.retirer') }}
+          </button>
+        </template>
+      </Tableau>
     </Carte>
   </div>
 </template>
@@ -921,7 +901,7 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
 .defile { overflow-x: auto; }
 /* Colonne d'étiquettes plus large que celle des timelines : un titre de lot y reste lisible. */
 .defile :deep(.grille) { --etiquettes: 17rem; }
-.tableau-lisible td:nth-child(1), .tableau-lisible td:nth-child(4) { white-space: nowrap; }
+.lecture :deep(td:nth-child(1)), .lecture :deep(td:nth-child(4)) { white-space: nowrap; }
 .etiquette-ligne { display: grid; align-content: center; gap: 0.1rem; min-width: 0; padding-right: 0.75rem; font-size: 0.875rem; line-height: 1.25; border-bottom: 1px solid var(--bordure); }
 .etiquette-ligne strong, .etiquette-ligne > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .etiquette-ligne > span:not(.section) { color: var(--texte-secondaire); font-size: 0.8125rem; }
@@ -958,5 +938,5 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
 .liens path.orange { stroke: var(--statut-attente); }
 .note { margin: 0.6rem 0 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
+.alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: inherit; background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 </style>

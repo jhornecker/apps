@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { creerI18n } from '~/i18n/options'
+import { parametresSignal, texteCode, texteSignal, type FormateurSaisie } from '~/utils/saisie'
+
+// UX-E13-L2 : un code neutre servi par le serveur est toujours traduit par l'espace de son champ ; jamais montré tel quel quand sa traduction existe.
+
+const i18n = creerI18n()
+const g = i18n.global
+const f: FormateurSaisie = {
+  t: (cle, p) => g.t(cle, p ?? {}) as string,
+  te: (cle) => g.te(cle),
+  n: (v, format) => g.n(v, format) as string,
+  d: (v, format) => g.d(v, format) as string,
+  portefeuille: (code) => ({ socle: 'Socle technique' })[code] ?? code,
+}
+
+describe('texteCode', () => {
+  it.each([
+    ['nature', 'application', 'progiciel', 'Progiciel'],
+    ['hebergement', 'application', 'on_premise', 'Sur site'],
+    ['famille', 'regle', 'integration', 'Intégration'],
+    ['niveau', 'regle', 'urbanisme', 'Urbanisme'],
+    ['force', 'regle', 'recommandee', 'Recommandée'],
+    ['verification', 'regle', 'flux', 'Flux'],
+    ['typeDecision', 'decision', 'derogation', 'Dérogation'],
+    ['typeInstance', 'instance', 'comite_dsi', 'Comité DSI'],
+    ['organe', 'instance', 'design_authority', 'Design authority'],
+    ['priorite', 'initiative', 'p1', 'P1'],
+    ['priorite', 'gap', 'haute', 'Haute'],
+    ['statut', 'initiative', 'brouillon', 'Brouillon'],
+    ['portefeuille', 'initiative', 'socle', 'Socle technique'],
+  ])('%s (%s) : %s se lit « %s »', (champ, type, code, attendu) => {
+    expect(texteCode(champ, type, code, f)).toBe(attendu)
+  })
+
+  it('un code sans traduction reste lisible tel quel', () => {
+    expect(texteCode('nature', 'application', 'inconnu', f)).toBe('inconnu')
+    expect(texteCode('champInconnu', 'initiative', 'x', f)).toBe('x')
+  })
+})
+
+describe('paramètres des signaux et des notes', () => {
+  it('le statut suit l\'espace du type, le portefeuille le paramétrage, le champ son libellé, le code l\'espace du champ', () => {
+    expect(parametresSignal({ id: 'INI-002', statut: 'en_instruction', portefeuille: 'socle' }, f, 'initiative')).toEqual({ id: 'INI-002', statut: 'En instruction', portefeuille: 'Socle technique' })
+    expect(parametresSignal({ id: 'GAP-1', statut: 'couvert' }, f, 'gap')).toEqual({ id: 'GAP-1', statut: 'Couvert' })
+    expect(parametresSignal({ champ: 'priorite', brut: 'urgent', code: 'p1' }, f, 'initiative')).toEqual({ champ: 'Priorité', brut: 'urgent', code: 'P1' })
+    expect(parametresSignal({ brut: 'x', code: 'haute' }, f, 'gap', 'priorite')).toEqual({ brut: 'x', code: 'Haute' })
+  })
+
+  it('une note de ligne « lu comme » dit le code par le libellé du champ de la ligne', () => {
+    expect(texteSignal({ code: 'lu_comme', parametres: { brut: 'cours d\'instruction', code: 'en_instruction' } }, 'initiative', f, 'statut')).toBe('« cours d\'instruction » lu comme En instruction')
+    expect(texteSignal({ code: 'lu_comme_choix', parametres: { brut: 'Infra', code: 'socle' } }, 'initiative', f, 'portefeuille')).toBe('« Infra » lu comme Socle technique, à votre choix')
+  })
+})

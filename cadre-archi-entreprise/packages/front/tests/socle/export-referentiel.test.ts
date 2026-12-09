@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import ExportReferentiel from '~/components/parametrage/ExportReferentiel.vue'
 import Carte from '~/components/socle/Carte.vue'
+import Onglets from '~/components/socle/Onglets.vue'
 import { creerI18n } from '~/i18n/options'
 import Parametrage from '~/pages/parametrage.vue'
 
@@ -78,8 +79,10 @@ describe('ExportReferentiel (L4-E06-F01)', () => {
 describe('page Paramétrage : la carte d\'export n\'est offerte qu\'à l\'architecte', () => {
   const monterPage = (roles: string[]) => {
     vi.stubGlobal('useTheme', () => ({ theme: ref('clair') }))
+    vi.stubGlobal('useRoute', () => ({ query: {} }))
+    vi.stubGlobal('navigateTo', vi.fn())
     vi.stubGlobal('useSession', () => ({ aRole: (...r: string[]) => r.some((x) => roles.includes(x)) }))
-    return mount(Parametrage, { global: { plugins: [i18n], components: { Carte }, stubs: { ReglagesNotifications: true, PreferencesNotifications: true, ExportReferentiel: { template: '<div class="export" />' }, Pill: true } } })
+    return mount(Parametrage, { global: { plugins: [i18n], components: { Carte, Onglets }, stubs: { ReglagesNotifications: true, PreferencesNotifications: true, ExportReferentiel: { template: '<div class="export" />' }, Pill: true } } })
   }
   it('architecte : visible', () => { expect(monterPage(['architecte']).find('.export').exists()).toBe(true) })
   it.each(['decideur', 'porteur', 'lecteur'])('%s : absente', (r) => { expect(monterPage([r]).find('.export').exists()).toBe(false) })

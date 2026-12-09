@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · APP-002 · Qualification</title>
+<link rel="stylesheet" href="qe.css">
+<style>
+.synthese{display:grid;grid-template-columns:.9fr 1.7fr 1.2fr;gap:1rem}
+.synthese .corps{display:flex;flex-direction:column;gap:.55rem}
+.jauge{height:.45rem;border-radius:99px;background:var(--surface-douce);overflow:hidden}.jauge i{display:block;height:100%;background:var(--accent)}
+.ligne{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.note{font-size:1.6rem;font-weight:700;line-height:1}.note small{font-size:.85rem;color:var(--texte2);font-weight:500}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.duo>div{border:1px solid var(--bordure);border-radius:10px;padding:.6rem .75rem}
+.barre-note{display:flex;gap:3px;margin-top:.35rem}.barre-note i{flex:1;height:.4rem;border-radius:3px;background:#e6e9f0}.barre-note i.p{background:#b9c5ef}.barre-note i.r{background:var(--accent)}
+.time3{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.6rem}
+.time3>div{border:1px solid var(--bordure);border-radius:10px;padding:.55rem .7rem}
+.time3 .ecart{border-color:#f0c4c4;background:#fdf6f6}
+.ecart-msg{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;font-size:.84rem;color:#8f2525;background:#fdeeee;border-radius:8px;padding:.45rem .7rem}
+.props{display:flex;flex-direction:column}
+.prop{display:grid;grid-template-columns:12rem minmax(0,1fr) auto;gap:.9rem;align-items:start;padding:.75rem 1.1rem;border-top:1px solid #ece6fa}
+.prop:first-child{border-top:0}
+.prop .val{font-weight:600}.prop .avant{color:var(--texte2);font-size:.82rem}
+.etat{font-size:.8rem;white-space:nowrap}.etat.v{color:#176f3d}.etat.v:before{content:"✓ "}.etat.a{color:#8a5600;font-weight:600}.etat.a:before{content:"● "}.etat.vide{color:var(--texte2)}
+.valeur b{font-weight:600}.valeur .com{display:block;color:var(--texte2);font-size:.82rem}
+.corrige{display:block;font-size:.8rem;color:#5a37a8;margin-top:.2rem}
+.echelle{margin:0;padding-left:1.1rem}.echelle li.on{font-weight:700}
+.vide{color:var(--texte2);font-style:italic}
+td.crit{font-weight:600;white-space:nowrap}td.crit small{display:block;font-weight:400;color:var(--texte2);font-size:.75rem}
+@media (max-width:1100px){.synthese{grid-template-columns:1fr}}
+@media (max-width:700px){.prop{grid-template-columns:1fr}.duo,.time3{grid-template-columns:1fr}}
+</style></head>
+<body>
+<nav class="parcours" aria-label="Parcours de la maquette"><b>Maquette</b><a href="index.html">Sommaire</a><a href="01_fiche_qualification.html" class=on aria-current=page>1 · Fiche qualification</a><a href="02_carte_time.html">2 · Carte TIME</a><a href="03_evaluation_sources_graphe.html">3 · Sources et graphe</a><a href="04_evaluation.html">4 · Évaluation</a><a href="05_regles_import.html">5 · Import de règles</a><a href="06_saisie_criteres.html">6 · Notation</a><a href="07_referentiel_techno.html">7 · Référentiel techno</a></nav>
+<div class="app">
+<nav class="menu">
+ <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
+ <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
+ <a href="#">Décisions / ADR <em>4</em></a><a href="04_evaluation.html">Non-conformités <em>5</em></a><a href="05_regles_import.html">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
+ <a href="02_carte_time.html" class="actif">Applications <em>10</em></a><a href="07_referentiel_techno.html">Technologies <em>24</em></a>
+ <hr><div class="groupe">Configuration</div><a href="05_regles_import.html">Import et revue</a><a href="#">Paramétrage</a>
+ <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
+</nav>
+<div class="main">
+<header class="barre"><span class="fil">Applications /</span><h1>APP-002 · Portail distributeurs</h1><span class="recherche">Rechercher…</span><span class="avatar">AD</span></header>
+<div class="page">
+
+<div class="bandeau"><span class="pill bleu">Actuelle</span><span class="pill">Ventes</span><span class="pill">Développement</span><span class="pill">Cloud</span><span class="pill ko">Criticité haute</span><span class="pill invest">TIME : Invest</span><span class="pill att">À revoir : INI-014 livrée le 28/11/2026</span></div>
+<div class="onglets"><span>Synthèse</span><a class="on" href="01_fiche_qualification.html">Qualification</a><a href="06_saisie_criteres.html">Notation</a><a href="03_evaluation_sources_graphe.html">Évaluations (2)</a><span>Capacités (3)</span><span>Non-conformités (0)</span><span>Décisions (1)</span><span>Initiatives (1)</span><span>Historique</span></div>
+
+<!-- Synthèse de la notation (lecture seule ; on note dans l'onglet Notation) -->
+<div class="synthese">
+ <section class="carte"><header>Poids et état</header><div class="corps">
+  <div class="ligne"><span class="note">1 400</span><span class="m">utilisateurs · un poids, pas un critère</span></div>
+  <div class="ligne"><span class="m">Priorité de refonte</span><span class="pill ko">Haute</span></div>
+  <span class="petit m">très utilisée, adéquation 3 sur 5</span>
+  <div class="ecart-msg" style="background:#fff6e5;color:#8a5600">À revoir : INI-014 (refonte du module de remises) livrée le 28/11/2026. Une proposition de l'assistant attend.</div>
+  <span class="petit m">Revue planifiée : annuelle · prochaine le 03/12/2027</span>
+ </div></section>
+
+ <section class="carte"><header>Notation <span class="espace"></span><a class="btn petit p" href="06_saisie_criteres.html" style="text-decoration:none">Noter →</a></header><div class="corps">
+  <div class="duo">
+   <div><span class="k">Santé technique</span><div class="ligne"><span class="note">3<small>/5</small></span><span class="m petit">retenue ✎</span></div>
+    <div class="barre-note"><i class="r"></i><i class="r"></i><i class="r"></i><i></i><i></i></div>
+    <span class="petit m">Proposée <b>4</b> : 4 critères (fin de support, dette, stabilité, architecture)</span>
+    <span class="corrige">Forcée par a.durand : « Montée de version du socle planifiée en T1 2027 (INI-001). »</span>
+    <span class="corrige">● L'assistant propose une dette forte : la note proposée tomberait à 2 (plafond).</span></div>
+   <div><span class="k">Adéquation fonctionnelle</span><div class="ligne"><span class="note">3<small>/5</small></span><span class="m petit">retenue = proposée</span></div>
+    <div class="barre-note"><i class="r"></i><i class="r"></i><i class="r"></i><i></i><i></i></div>
+    <span class="petit m">Proposée <b>3</b> : complétude partielle, satisfaction moyenne</span>
+    <span class="corrige">● L'assistant propose « quelques contournements ».</span></div>
+  </div>
+  <span class="petit m">On ne note pas ici : <a href="06_saisie_criteres.html">l'onglet Notation</a> porte les critères, le calcul, les propositions de l'assistant et les notes forcées.</span>
+ </div></section>
+
+ <section class="carte"><header>Classement TIME</header><div class="corps">
+  <div class="time3">
+   <div><span class="k">Depuis les notes</span><span class="pill invest">Invest</span><div class="petit m" style="margin-top:.3rem">santé 3, adéquation 3</div></div>
+   <div><span class="k">Décidé</span><span class="pill invest">Invest</span><div class="petit m" style="margin-top:.3rem"><span class="id">DEC-016</span> du 18/03/2026</div></div>
+   <div><span class="k">Cible</span><span class="pill invest">Invest</span><div class="petit m" style="margin-top:.3rem">échéance T4 2027 · <span class="id">INI-001</span></div></div>
+  </div>
+  <span class="petit m">Sans notes, le TIME se saisit à la main sur ses deux axes. <a href="02_carte_time.html">Voir sur la carte TIME →</a></span>
+ </div></section>
+</div>
+
+
+<!-- Critères : toute la grille -->
+<section class="carte" id="grille"><header>Grille de qualification <span class="pill">22 critères</span><small>14 validés · 4 propositions · 4 vides</small><span class="espace"></span>
+<div class="seg" id="filtre-grille"><button class="on" data-f="tout">Toute la grille</button><button data-f="traiter">À traiter (8)</button><button data-f="time">Notation (4)</button></div>
+<button class="btn p" data-valider-tout>Valider les 4 propositions</button></header>
+<div class="corps petit m" style="padding-bottom:0"><span class="legende"><span class="prov saisi">Saisi</span><span class="prov import">Importé</span><span class="prov ia">Assistant</span><span class="prov calc">Calcul</span><span>Une case vide ne vaut pas une note. La position TIME vient des deux notes, dans l'onglet Notation.</span></span></div>
+<div class="defile"><table class="t" id="t-grille"><thead><tr><th>Critère</th><th>Valeur</th><th>Provenance</th><th>Preuve</th><th>État</th><th></th></tr></thead><tbody>
+<tr class="groupe" data-g="time"><td colspan="6">Notation · dans l'onglet Notation</td></tr>
+<tr data-g="time" data-s="ok"><td class="crit">Criticité<small>colore la carte, sert au risque</small></td><td class="valeur"><b>Haute</b></td><td><span class="prov saisi">Saisi</span></td><td><span class="m petit">a.durand, 12/03/2026</span></td><td><span class="etat v">Validé · a.durand</span></td><td class="gestes"><a class="btn petit" href="06_saisie_criteres.html" style="text-decoration:none">Notation →</a></td></tr>
+<tr data-g="time" data-s="ok"><td class="crit">Santé technique<small>4 critères · abscisse</small></td><td class="valeur"><b>Retenue 3 ✎ · proposée 4</b><span class="corrige">● L'assistant propose une dette forte</span></td><td><span class="prov calc">Calcul</span></td><td><span class="m petit">moyenne plafonnée</span></td><td><span class="etat a">À revoir</span></td><td class="gestes"><a class="btn petit" href="06_saisie_criteres.html" style="text-decoration:none">Notation →</a></td></tr>
+<tr data-g="time" data-s="ok"><td class="crit">Adéquation fonctionnelle<small>3 critères · ordonnée</small></td><td class="valeur"><b>Retenue 3 = proposée</b><span class="corrige">● L'assistant propose « quelques contournements »</span></td><td><span class="prov calc">Calcul</span></td><td><span class="m petit">moyenne plafonnée</span></td><td><span class="etat a">À revoir</span></td><td class="gestes"><a class="btn petit" href="06_saisie_criteres.html" style="text-decoration:none">Notation →</a></td></tr>
+<tr data-g="time" data-s="ok"><td class="crit">Stack technique<small>la fin de support s'en déduit</small></td><td class="valeur"><b>Node.js 22, PostgreSQL 15, Vue 3, Kubernetes managé</b></td><td><span class="prov saisi">Saisi</span></td><td><a href="07_referentiel_techno.html" class="petit">Technologies →</a></td><td><span class="etat v">Validé · c.bernard</span></td><td class="gestes"><a class="btn petit" href="06_saisie_criteres.html" style="text-decoration:none">Notation →</a></td></tr>
+<tr class="groupe" data-g="usage"><td colspan="6">Usage · 3</td></tr>
+<tr data-g="usage" data-s="prop"><td class="crit">Typologie d'utilisateurs</td><td class="valeur">Distributeurs (externes), ADV (interne)</td><td><span class="prov ia">Assistant</span></td><td><span class="preuve" tabindex="0">Diapo 2 · transcription<span class="bulle">Formes « Distributeur (Internet) » et « Assistant ADV ».</span></span></td><td><span class="etat a">À valider</span></td><td class="gestes"><button class="btn petit p" data-valider>Valider</button> <button class="btn petit" data-modifier>Modifier</button></td></tr>
+<tr data-g="usage" data-s="prop"><td class="crit">Fréquence d'usage</td><td class="valeur">Quotidienne, pics en fin de mois</td><td><span class="prov ia">Assistant</span></td><td><span class="preuve" tabindex="0">Transcription<span class="bulle"><small>00:09:40 · m.martin</small><q>Tous les jours, et ça explose les derniers jours du mois.</q></span></span></td><td><span class="etat a">À valider</span></td><td class="gestes"><button class="btn petit p" data-valider>Valider</button> <button class="btn petit" data-modifier>Modifier</button></td></tr>
+<tr data-g="usage" data-s="ok"><td class="crit">Nombre d\'utilisateurs<small>poids de la priorité de refonte</small></td><td class="valeur"><b>1 400</b></td><td><span class="prov import">Importé</span></td><td><span class="preuve" tabindex="0">Annuaire<span class="bulle">Groupe « Portail distributeurs » de l\'annuaire : 1 400 comptes actifs au 01/12/2026.</span></span></td><td><span class="etat v">Validé · import validé, c.bernard</span></td><td class="gestes"><button class="btn petit" data-modifier>Modifier</button></td></tr>
+<tr class="groupe" data-g="res"><td colspan="6">Résilience · 3</td></tr>
+<tr data-g="res" data-s="vide"><td class="crit">Disponibilité cible<small>en %</small></td><td class="valeur"><span class="vide">Vide : aucune note</span><span class="com">Aucune source n'en parle : question inscrite à la revue du 17/12/2026.</span></td><td><span class="m">—</span></td><td><span class="m">—</span></td><td><span class="etat vide">Vide</span></td><td class="gestes"><button class="btn petit" data-modifier>Saisir</button></td></tr>
+<tr data-g="res" data-s="vide"><td class="crit">RTO cible<small>durée maximale d'interruption</small></td><td class="valeur"><span class="vide">Vide : aucune note</span></td><td><span class="m">—</span></td><td><span class="m">—</span></td><td><span class="etat vide">Vide</span></td><td class="gestes"><button class="btn petit" data-modifier>Saisir</button></td></tr>
+<tr data-g="res" data-s="vide"><td class="crit">RPO cible<small>perte de données admise</small></td><td class="valeur"><span class="vide">Vide : aucune note</span></td><td><span class="m">—</span></td><td><span class="m">—</span></td><td><span class="etat vide">Vide</span></td><td class="gestes"><button class="btn petit" data-modifier>Saisir</button></td></tr>
+<tr class="groupe" data-g="sec"><td colspan="6">Sécurité et données · 3</td></tr>
+<tr data-g="sec" data-s="prop"><td class="crit">Données personnelles</td><td class="valeur"><span class="vide">Vide</span><span class="corrige">● L'assistant propose « Oui, non sensibles »</span></td><td><span class="prov ia">Assistant</span></td><td><span class="preuve" tabindex="0">Fiche · transcription<span class="bulle"><small>00:31:05 · m.martin</small><q>On stocke le nom, le mail et le téléphone de chaque contact.</q></span></span></td><td><span class="etat a">À valider</span></td><td class="gestes"><button class="btn petit p" data-valider>Valider</button> <button class="btn petit" data-modifier>Modifier</button></td></tr>
+<tr data-g="sec" data-s="ok"><td class="crit">Mode d'authentification</td><td class="valeur"><b>SSO OIDC</b> par <span class="id">APP-008</span></td><td><span class="prov calc">Calcul</span></td><td><span class="preuve" tabindex="0">Graphe<span class="bulle">Échange « Application web → Annuaire et SSO · OIDC » du graphe validé le 06/12/2026.</span></span></td><td><span class="m petit">—</span></td><td class="gestes"><button class="btn petit" data-modifier>Corriger</button></td></tr>
+<tr data-g="sec" data-s="prop"><td class="crit">Exposition externe</td><td class="valeur"><span class="vide">Vide</span><span class="corrige">● L'assistant propose « Partenaires authentifiés (Internet) »</span></td><td><span class="prov ia">Assistant</span></td><td><span class="preuve" tabindex="0">Diapo 2<span class="bulle">Forme « Distributeur (Internet) » reliée à « Application web ».</span></span></td><td><span class="etat a">À valider</span></td><td class="gestes"><button class="btn petit p" data-valider>Valider</button> <button class="btn petit" data-modifier>Modifier</button></td></tr>
+<tr class="groupe" data-g="resp"><td colspan="6">Responsables et coût · 3</td></tr>
+<tr data-g="resp" data-s="ok"><td class="crit">Responsable métier</td><td class="valeur">m.martin</td><td><span class="prov import">Importé</span></td><td><span class="preuve" tabindex="0">Référentiel<span class="bulle">Import du référentiel d'architecture du 01/12/2026.</span></span></td><td><span class="etat v">Validé · c.bernard</span></td><td class="gestes"><button class="btn petit" data-modifier>Modifier</button></td></tr>
+<tr data-g="resp" data-s="ok"><td class="crit">Responsable IT</td><td class="valeur">k.leroy</td><td><span class="prov saisi">Saisi</span></td><td><span class="preuve" tabindex="0">Saisie<span class="bulle">Saisi par a.durand le 12/03/2026.</span></span></td><td><span class="etat v">Validé · a.durand</span></td><td class="gestes"><button class="btn petit" data-modifier>Modifier</button></td></tr>
+<tr data-g="resp" data-s="vide"><td class="crit">Coût d'exploitation annuel<small>k€ / an</small></td><td class="valeur"><span class="vide">Vide : aucune note</span><span class="com">Aucune source branchée (import du TCO à venir).</span></td><td><span class="m">—</span></td><td><span class="m">—</span></td><td><span class="etat vide">Vide</span></td><td class="gestes"><button class="btn petit" data-modifier>Saisir</button></td></tr>
+<tr class="groupe" data-g="calc"><td colspan="6">Calculés · corrigeables avec un motif · 5</td></tr>
+<tr data-g="calc" data-s="ok"><td class="crit">Fin de support éditeur</td><td class="valeur"><b>avril 2027</b><span class="com">Node.js 22, la plus proche de la stack</span></td><td><span class="prov calc">Calcul</span></td><td><a href="07_referentiel_techno.html" class="petit">Technologies →</a></td><td><span class="m petit">—</span></td><td class="gestes"></td></tr>
+<tr data-g="calc" data-s="ok"><td class="crit">Niveau d'obsolescence</td><td class="valeur"><b>Fort</b><span class="com">socle en fin de support dans 5 mois</span></td><td><span class="prov calc">Calcul</span></td><td><span class="m petit">fin de support</span></td><td><span class="m petit">—</span></td><td class="gestes"><button class="btn petit" data-modifier>Corriger</button></td></tr>
+<tr data-g="calc" data-s="ok"><td class="crit">Risque global</td><td class="valeur"><b>Élevé</b><span class="com">obsolescence forte × criticité haute</span></td><td><span class="prov calc">Calcul</span></td><td><span class="m petit">règle de calcul</span></td><td><span class="m petit">—</span></td><td class="gestes"><button class="btn petit" data-modifier>Corriger</button></td></tr>
+<tr data-g="calc" data-s="ok"><td class="crit">Alignement à la cible</td><td class="valeur"><b>Aligné · 0 NC ouverte</b><span class="com">3 NC proposées par l'évaluation du 06/12/2026, pas encore créées.</span></td><td><span class="prov calc">Calcul</span></td><td><a href="04_evaluation.html" class="petit">Évaluation →</a></td><td><span class="m petit">—</span></td><td class="gestes"></td></tr>
+<tr data-g="calc" data-s="ok"><td class="crit">Zone fonctionnelle</td><td class="valeur"><b>Frontaux et distribution</b></td><td><span class="prov calc">Calcul</span></td><td><span class="preuve" tabindex="0">Capacités<span class="bulle">Sert CAP-05 Distribution multicanale (totale) et deux capacités du même quartier.</span></span></td><td><span class="m petit">—</span></td><td class="gestes"></td></tr>
+</tbody></table></div>
+<div class="corps petit m" style="border-top:1px solid var(--bordure)">Identité de l'application (rôle dans le SI, catégorie, statut, dates de mise en service et de retrait) : onglet Synthèse. <a href="06_saisie_criteres.html">Noter l'application (onglet Notation) →</a> · <a href="06_saisie_criteres.html#parc">tout le parc en tableau →</a></div>
+</section>
+
+<div class="avalider"><b>À valider par le porteur</b><ul>
+ <li>Toute ta grille reste (22 critères, regroupés par thème) : on la relit et on la modifie ici, ligne à ligne. La <b>notation</b> (santé, adéquation, TIME) a son onglet : cette fiche en montre la synthèse et y renvoie (« Noter → »).</li>
+ <li>La grille est un paramétrage : ajouter un critère, le retirer, le rendre exigé, sans développement.</li>
+ <li>Corriger une valeur calculée garde la valeur calculée à côté, avec le motif (comme la santé technique).</li>
+ <li>Règle de calcul des notes : celle de l'onglet Notation (N2, N8 : moyenne des critères, plafond à 2).</li>
+ <li>Une proposition de l'assistant ne compte pas tant qu'elle n'est pas validée ; une valeur importée est-elle validée d'office ou à valider aussi ? (ici : validée en un geste).</li>
+</ul></div>
+
+</div></div></div>
+<script>
+const grille=document.getElementById('t-grille')
+function filtrer(f){document.querySelectorAll('#filtre-grille button').forEach(b=>b.classList.toggle('on',b.dataset.f===f))
+ grille.querySelectorAll('tbody tr:not(.groupe)').forEach(r=>r.hidden= f==='traiter' ? !['prop','vide'].includes(r.dataset.s) : f==='time' ? r.dataset.g!=='time' : false)
+ grille.querySelectorAll('tbody tr.groupe').forEach(g=>{let n=g.nextElementSibling,vis=false;while(n&&!n.classList.contains('groupe')){if(!n.hidden)vis=true;n=n.nextElementSibling}g.hidden=!vis})}
+document.querySelectorAll('#filtre-grille button').forEach(b=>b.onclick=()=>filtrer(b.dataset.f))
+function valider(r){const v=r.querySelector('.valeur'),c=v.querySelector('.corrige');if(c){v.innerHTML='<b>'+c.textContent.replace(/.*propose « (.*) »/,'$1')+'</b>'}
+ r.children[4].innerHTML='<span class="etat v">Validé · a.durand (vous)</span>';r.children[5].innerHTML='<button class="btn petit" data-modifier>Modifier</button>';r.dataset.s='ok';brancher(r)}
+function modifier(r){const v=r.querySelector('.valeur');if(v.querySelector('.edition'))return
+ const ancien=v.innerHTML,txt=(v.querySelector('b')||{}).textContent||''
+ v.insertAdjacentHTML('beforeend','<div class="edition outils" style="margin-top:.4rem"><input class="saisie" style="font:inherit;font-size:.86rem;padding:.3rem .5rem;border:1px solid var(--bordure-forte);border-radius:7px;min-width:12rem" value="'+txt.replace(/"/g,'&quot;')+'" aria-label="Nouvelle valeur"><input class="saisie" style="font:inherit;font-size:.86rem;padding:.3rem .5rem;border:1px solid var(--bordure-forte);border-radius:7px;min-width:12rem" placeholder="Motif (facultatif)" aria-label="Motif"><button class="btn petit p">Enregistrer</button><button class="btn petit lien">Annuler</button></div>')
+ const ed=v.querySelector('.edition'),[val]=ed.querySelectorAll('input'),[ok,ko]=ed.querySelectorAll('button');val.focus()
+ ko.onclick=()=>ed.remove()
+ ok.onclick=()=>{v.innerHTML='<b>'+val.value.replace(/</g,'&lt;')+'</b>';r.children[2].innerHTML='<span class="prov saisi">Saisi</span>';r.children[3].innerHTML='<span class="m petit">saisie du jour</span>';r.children[4].innerHTML='<span class="etat v">Validé · a.durand (vous)</span>';r.children[5].innerHTML='<button class="btn petit" data-modifier>Modifier</button>';r.dataset.s='ok';brancher(r)}}
+function brancher(r){r.querySelectorAll('[data-modifier]').forEach(b=>b.onclick=()=>modifier(r));r.querySelectorAll('[data-valider]').forEach(b=>b.onclick=()=>valider(r))}
+grille.querySelectorAll('tbody tr').forEach(brancher)
+document.querySelector('[data-valider-tout]').onclick=e=>{grille.querySelectorAll('tr[data-s=prop]').forEach(valider);e.target.disabled=true}
+</script>
+</body></html>

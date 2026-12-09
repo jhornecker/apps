@@ -3,9 +3,6 @@ import {
   err,
   ok,
   verifierTransition,
-  elireScenario,
-  type Objet,
-  type Scenario,
   type Decision,
   type TypeDecision,
   type TypeInstance,
@@ -29,7 +26,6 @@ import { charger, creer, ecrireObjet, enEcriture, enregistrer, estDecidable, ins
 import { autoriser } from '../securite/autoriser.ts'
 import { typeDecisionPermis } from '../extensions.ts'
 import { effetValidation } from './validation.ts'
-import { effetPriorisation } from './priorisation-effet.ts'
 
 type LienInscription = Extract<Lien, { type: 'inscrit_a' }>
 
@@ -59,6 +55,8 @@ export const redigerBrouillonDecision =
     const typeDecision = entree.typeDecision ?? 'adr'
     const permis = typeDecisionPermis(deps, typeDecision)
     if (!permis.ok) return permis
+    // Le type `arbitrage_budgetaire` n'est créé que par `acterSnapshot` (V4-11).
+    if (typeDecision === 'arbitrage_budgetaire') return err(validation('typeDecision', 'type_reserve'))
     const liens: Lien[] = []
     if (entree.initiative !== undefined) {
       // Un ADR bloquant non tranché ne peut viser une initiative déjà décidée (même règle que `gererLien`).
@@ -260,24 +258,6 @@ export const deciderAdr =
           })
         }
       }
-      // L4-E08 : accepter une décision de planification élit son scénario (RG-SCN-01) ; l'ancien élu du portefeuille passe en archive.
-      // Un scénario devenu archivé ou déjà élu n'empêche pas la décision (rien ne bloque) : l'alerte `election_sans_effet` le dit.
-      const scenarios: Objet[] = []
-      if (issue === 'accepte' && adr.valeur.statut === 'soumise' && adr.valeur.typeDecision === 'planification') {
-        const cible = adr.valeur.liens.find((l) => l.type === 'elit')
-        const lu = cible === undefined ? undefined : await charger(deps.depot, cible.cible, 'scenario')
-        if (lu?.ok === true) {
-          const tous = (await deps.depot.lister('scenario')).filter((o): o is Scenario => o.type === 'scenario')
-          const effet = elireScenario(lu.valeur, tous, adr.valeur.id)
-          if (effet.ok) {
-            for (const s of [...effet.valeur.archives, effet.valeur.elu]) {
-              const p = await preparer(deps, s, decideur)
-              if (!p.ok) return p
-              scenarios.push(p.valeur)
-            }
-          }
-        }
-      }
       // L4-E10 : accepter une décision de porte fait avancer le cycle de validation de l'initiative ; accepter un avis d'architecture
       // remplit le prérequis de la porte B. Lu et validé avant la première écriture ; une cible disparue n'empêche pas la décision
       // (alerte `porte_sans_effet` à la lecture).
@@ -291,13 +271,6 @@ export const deciderAdr =
           initiative = p.valeur as Initiative
           liens = liens.map((l) => (l.type === effet.valeur?.lien.type && l.cible === effet.valeur.lien.cible ? effet.valeur.lien : l))
         }
-      }
-      // L4-E05 : accepter une décision de priorisation fixe la priorité et le rang des initiatives citées (RG-PRI-01), lus et validés avant l'écriture.
-      let priorites: readonly Objet[] = []
-      if (issue === 'accepte' && adr.valeur.statut === 'soumise') {
-        const effet = await effetPriorisation(deps, adr.valeur, decideur)
-        if (!effet.ok) return effet
-        priorites = effet.valeur
       }
       const contexte = { date: aujourdhui, auteur: decideur }
       const nature = { nature: 'issue' as const, vers, issue, revue: entree.revue ?? null, motif: motif.valeur }
@@ -326,15 +299,6 @@ export const deciderAdr =
       if (initiative !== null) {
         const ecrite = await ecrireObjet(deps, initiative, decideur)
         if (!ecrite.ok) return ecrite
-      }
-      for (const o of priorites) {
-        const ecrite = await ecrireObjet(deps, o, decideur)
-        if (!ecrite.ok) return ecrite
-      }
-      // Anciens élus en archive d'abord, puis le nouvel élu : jamais deux élus à la fois, même si l'écriture s'interrompt.
-      for (const s of scenarios) {
-        const ecrit2 = await ecrireObjet(deps, s, decideur)
-        if (!ecrit2.ok) return ecrit2
       }
       return ok(ecrit.valeur as Decision)
     })
