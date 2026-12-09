@@ -11,7 +11,6 @@
   "deplier": "Déplier {titre}",
   "ajouter_operationnel": "Ajouter un enjeu opérationnel sous {titre}",
   "ajouter_strategique": "Ajouter un enjeu stratégique",
-  "strategique_indisponible": "L'ajout d'un enjeu stratégique n'est pas encore disponible dans cette maquette.",
   "cible": "→ {cible}",
   "mode": {
     "calcule": "Calculé par Cadre",
@@ -59,5 +58,48 @@
     "echeance_note": "Échéance simulée en maquette : le gap n'a pas encore ce champ côté serveur."
   },
   "indisponible": "La hiérarchie des enjeux n'est pas encore disponible : liste simple.",
-  "gap_cree": "Gap créé et rattaché à l'enjeu."
+  "gap_cree": "Gap créé et rattaché à l'enjeu.",
+  "strategique_max": "Le maximum de {max} enjeux stratégiques est atteint (paramétré par client) : retirez-en un avant d'en ajouter.",
+  "ajouter_resultat": "Ajouter un résultat clé à {titre}",
+  "modifier_resultat": "Modifier le résultat clé {libelle}",
+  "resultats_cles": "Résultats clés",
+  "aucun_resultat": "Aucun résultat clé",
+  "rattacher_gap": "Rattacher un gap",
+  "rattacher_gap_a": "Rattacher un gap à {titre}",
+  "strategique_dialogue": {
+    "titre": "Nouvel enjeu stratégique",
+    "libelle": "Intitulé de l'enjeu",
+    "porteur": "Porteur (facultatif)",
+    "horizon": "Horizon (année)",
+    "valider": "Créer l'enjeu",
+    "annuler": "Annuler",
+    "note": "Maquette : l'enjeu stratégique est simulé, il sera créé par le serveur."
+  },
+  "resultat": {
+    "titre_creation": "Nouveau résultat clé",
+    "titre_modification": "Modifier le résultat clé",
+    "sous": "Sur l'enjeu {enjeu}",
+    "libelle": "Libellé",
+    "mode": "Mode de mesure",
+    "actuel": "Valeur actuelle",
+    "cible": "Cible",
+    "cible_exemple": "Ex. : cible 95 % ou 40 % → 70 %",
+    "progression": "Progression (%)",
+    "valider_creation": "Créer le résultat clé",
+    "valider_modification": "Enregistrer",
+    "annuler": "Annuler",
+    "note": "Maquette : les résultats clés sont simulés, ils seront portés par le serveur."
+  },
+  "rattacher": {
+    "titre": "Rattacher des gaps",
+    "sous": "À l'enjeu {enjeu}",
+    "aucun": "Aucun gap à rattacher : tous le sont déjà à cet enjeu.",
+    "sans_enjeu": "Sans enjeu",
+    "deja": "Déjà rattaché à {enjeu}",
+    "valider": "Rattacher",
+    "annuler": "Annuler",
+    "gap_rattache": "Gap rattaché à l'enjeu."
+  },
+  "message_strategique_cree": "Enjeu stratégique créé.",
+  "message_resultat_enregistre": "Résultat clé enregistré."
 }

@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
-import { largeurProgression, type ArbreEnjeuxApi, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type OrigineGap, type ResultatCleApi } from '~/utils/enjeux-okr'
+import { largeurProgression, type ArbreEnjeuxApi, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type CibleResultat, type OrigineGap, type ResultatCleApi } from '~/utils/enjeux-okr'
 import { lienFiche } from '~/utils/ids'
 
 /**
@@ -11,7 +11,7 @@ import { lienFiche } from '~/utils/ids'
  * Les boutons n'apparaissent que si `peutAjouter` (le serveur décide des droits, le front ne fait que masquer). Présentation seulement.
  */
 defineProps<{ arbre: ArbreEnjeuxApi; peutAjouter: boolean }>()
-const emit = defineEmits<{ operationnel: [EnjeuStrategiqueApi]; gap: [OrigineGap] }>()
+const emit = defineEmits<{ operationnel: [EnjeuStrategiqueApi]; gap: [OrigineGap]; resultat: [CibleResultat]; rattacher: [EnjeuOperationnelApi] }>()
 const { t } = useI18n()
 const replies = ref<Set<string>>(new Set())
 const basculer = (code: string): void => {
@@ -76,9 +76,23 @@ const ouvrirGap = (s: EnjeuStrategiqueApi, enjeu: EnjeuOperationnelApi, resultat
             <span class="intitule">{{ o.titre }}</span>
           </div>
           <div class="krs">
+            <div class="krs-entete">
+              <span class="muted">{{ t('enjeux.resultats_cles') }}</span>
+              <BoutonPlus
+                v-if="peutAjouter"
+                :libelle="t('enjeux.ajouter_resultat', { titre: o.titre })"
+                @click="emit('resultat', { enjeu: o })"
+              />
+            </div>
+            <p
+              v-if="o.resultatsCles.length === 0"
+              class="muted vide"
+            >
+              {{ t('enjeux.aucun_resultat') }}
+            </p>
             <div
               v-for="r in o.resultatsCles"
-              :key="r.libelle"
+              :key="r.id"
               class="kr"
             >
               <div class="kr-ligne">
@@ -88,6 +102,16 @@ const ouvrirGap = (s: EnjeuStrategiqueApi, enjeu: EnjeuOperationnelApi, resultat
                     class="mode"
                     :class="`mode--${r.mode}`"
                   >{{ t(`enjeux.mode.${r.mode}`) }}</span>
+                  <button
+                    v-if="peutAjouter"
+                    type="button"
+                    class="stylo"
+                    :aria-label="t('enjeux.modifier_resultat', { libelle: r.libelle })"
+                    :title="t('enjeux.modifier_resultat', { libelle: r.libelle })"
+                    @click="emit('resultat', { enjeu: o, resultat: r })"
+                  >
+                    <span aria-hidden="true">{{ "✎" }}</span>
+                  </button>
                   <button
                     v-if="peutAjouter"
                     type="button"
@@ -124,6 +148,15 @@ const ouvrirGap = (s: EnjeuStrategiqueApi, enjeu: EnjeuOperationnelApi, resultat
               v-else
               class="sans-gap"
             >{{ t('enjeux.sans_gap') }}</span>
+            <button
+              v-if="peutAjouter"
+              type="button"
+              class="gap-bouton rattacher"
+              :aria-label="t('enjeux.rattacher_gap_a', { titre: o.titre })"
+              @click="emit('rattacher', o)"
+            >
+              <b aria-hidden="true">+</b> {{ t('enjeux.rattacher_gap') }}
+            </button>
           </span>
           <Pill
             type="enjeu"
@@ -147,10 +180,10 @@ const ouvrirGap = (s: EnjeuStrategiqueApi, enjeu: EnjeuOperationnelApi, resultat
 .code { font-family: var(--police-mono); font-size: 0.78rem; padding: 0.1rem 0.4rem; border-radius: 4px; background: var(--surface-douce); color: var(--texte); text-decoration: none; white-space: nowrap; }
 .code--strat { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .etiquette-strat { font-size: 0.72rem; color: var(--couleur-accent); border: 1px solid var(--couleur-accent); border-radius: 999px; padding: 0.05rem 0.5rem; }
-.op { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 3.4fr) 9rem 5rem 5.5rem; align-items: center; gap: 1rem; padding: 0.8rem 1.1rem 0.8rem 2.6rem; border-top: 1px solid var(--bordure); }
+.op { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 3.6fr) 9rem 8.5rem 5.5rem; align-items: center; gap: 1.5rem; padding: 1.1rem 1.4rem 1.1rem 2.8rem; border-top: 1px solid var(--bordure); }
 .op-titre { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
 .intitule { font-weight: 600; }
-.krs { display: grid; gap: 0.7rem; min-width: 0; }
+.krs { display: grid; gap: 1rem; min-width: 0; }
 .kr-ligne { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .kr-libelle { font-size: 0.8rem; color: var(--texte-secondaire); }
 .kr-droite { display: inline-flex; align-items: center; gap: 0.5rem; }
@@ -169,7 +202,13 @@ progress { display: block; width: 100%; height: 5px; border: 0; border-radius: 3
 progress::-webkit-progress-bar { background: var(--bordure); border-radius: 3px; }
 progress::-webkit-progress-value { background: var(--couleur-accent); border-radius: 3px; }
 progress::-moz-progress-bar { background: var(--couleur-accent); border-radius: 3px; }
-.gaps { font-size: 0.9rem; }
+.gaps { font-size: 0.9rem; display: grid; gap: 0.5rem; justify-items: start; }
+.krs-entete { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.vide { font-style: italic; }
+.stylo { border: 1px solid var(--bordure); background: var(--surface); color: var(--texte-secondaire); border-radius: 6px; width: 1.6rem; height: 1.6rem; cursor: pointer; font-size: 0.85rem; padding: 0; }
+.stylo:hover { color: var(--couleur-accent); border-color: var(--couleur-accent); }
+.stylo:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+.rattacher { white-space: nowrap; }
 .sans-gap { color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); font-weight: 600; font-size: 0.85rem; }
 @media (max-width: 62rem) { .op { grid-template-columns: minmax(0, 1fr); padding-left: 1.1rem; } }
 </style>

@@ -4,7 +4,7 @@
  */
 export type ModeMesure = 'calcule' | 'saisi' | 'jalon'
 export const MODES_MESURE: readonly ModeMesure[] = ['calcule', 'saisi', 'jalon']
-export type ResultatCleApi = { libelle: string; actuel: string; cible: string; progression: number; mode: ModeMesure }
+export type ResultatCleApi = { id: string; libelle: string; actuel: string; cible: string; progression: number; mode: ModeMesure }
 export type EnjeuOperationnelApi = {
   code: string
   id: string
@@ -22,6 +22,8 @@ export type ArbreEnjeuxApi = {
   nonRattaches: { id: string; titre: string; statut: string }[]
 }
 
+/** Résultat clé à créer (`resultat` absent) ou à modifier, sur un enjeu opérationnel. */
+export type CibleResultat = { enjeu: EnjeuOperationnelApi; resultat?: ResultatCleApi }
 /** Gap à créer depuis un résultat clé : l'enjeu et le résultat qui pré-remplissent le panneau. */
 export type OrigineGap = { enjeu: EnjeuOperationnelApi; resultat: ResultatCleApi; horizon: number | null }
 

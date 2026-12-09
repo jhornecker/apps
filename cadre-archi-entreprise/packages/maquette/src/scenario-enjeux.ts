@@ -8,9 +8,9 @@ import type { DefinitionStrategique, ResultatCle } from './enjeux-okr.ts'
  * restent en place : ils apparaissent « non rattachés », comme après la migration (à rattacher par le client).
  */
 type Routeur = ReturnType<typeof creerRouteur>
-const rc = (libelle: string, actuel: string, cible: string, progression: number, mode: ResultatCle['mode']): ResultatCle => ({ libelle, actuel, cible, progression, mode })
+const rc = (libelle: string, actuel: string, cible: string, progression: number, mode: ResultatCle['mode']): Omit<ResultatCle, 'id'> => ({ libelle, actuel, cible, progression, mode })
 
-type Brouillon = { code: string; titre: string; porteur: string; horizon: number; valide: boolean; indicateur: string; resultatsCles: ResultatCle[]; gaps: { titre: string; priorite: 'basse' | 'moyenne' | 'haute'; actuel: string; cible: string }[] }
+type Brouillon = { code: string; titre: string; porteur: string; horizon: number; valide: boolean; indicateur: string; resultatsCles: Omit<ResultatCle, 'id'>[]; gaps: { titre: string; priorite: 'basse' | 'moyenne' | 'haute'; actuel: string; cible: string }[] }
 const strategiques: { code: string; titre: string; porteur: string; horizon: number; operationnels: Brouillon[] }[] = [
   { code: 'S1', titre: 'Défendre le leadership prix (discount)', porteur: 'Direction générale', horizon: 2027, operationnels: [
     { code: 'O1.1', titre: 'Réduire le coût du SI par magasin', porteur: 'l.petit', horizon: 2027, valide: true, indicateur: 'Coût du SI par magasin', resultatsCles: [rc('Coût du SI par magasin', '−6 %', 'cible −15 %', 40, 'saisi')], gaps: [
@@ -50,12 +50,13 @@ export const jouerScenarioEnjeux = async (routeur: Routeur, horloge: HorlogeMaqu
   }
   horloge.regler('2026-11-29T08:45:00.000Z')
   const definitions: DefinitionStrategique[] = []
+  let numeroResultat = 0
   for (const s of strategiques) {
     const operationnels: DefinitionStrategique['operationnels'] = []
     for (const o of s.operationnels) {
       const { id } = await commande<{ id: string }>('creerEnjeu', { titre: o.titre, origine: o.valide ? 'sdsi' : 'initiative', porteur: o.porteur, indicateur: o.indicateur, horizon: o.horizon })
       for (const g of o.gaps) await commande('creerGap', { titre: g.titre, priorite: g.priorite, etatActuel: g.actuel, etatCible: g.cible, enjeu: id })
-      operationnels.push({ code: o.code, enjeu: id, resultatsCles: o.resultatsCles })
+      operationnels.push({ code: o.code, enjeu: id, resultatsCles: o.resultatsCles.map((r) => ({ id: `RC-${String(++numeroResultat).padStart(2, '0')}`, ...r })) })
     }
     definitions.push({ code: s.code, titre: s.titre, porteur: s.porteur, horizon: s.horizon, operationnels })
   }

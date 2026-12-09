@@ -3,9 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ArbreEnjeux from '~/components/enjeux/ArbreEnjeux.vue'
 import DialogueOperationnel from '~/components/enjeux/DialogueOperationnel.vue'
+import DialogueRattacherGap from '~/components/enjeux/DialogueRattacherGap.vue'
+import DialogueResultatCle from '~/components/enjeux/DialogueResultatCle.vue'
+import DialogueStrategique from '~/components/enjeux/DialogueStrategique.vue'
 import PanneauGap from '~/components/enjeux/PanneauGap.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
-import { nbAValider, nbOperationnels, type ArbreEnjeuxApi, type EnjeuStrategiqueApi, type OrigineGap } from '~/utils/enjeux-okr'
+import { nbAValider, nbOperationnels, type ArbreEnjeuxApi, type CibleResultat, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type OrigineGap } from '~/utils/enjeux-okr'
 import { lienFiche } from '~/utils/ids'
 
 /**
@@ -20,6 +23,9 @@ const arbre = ref<ArbreEnjeuxApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'liste'>('chargement')
 const operationnel = ref<EnjeuStrategiqueApi | undefined>(undefined)
 const gap = ref<OrigineGap | undefined>(undefined)
+const strategique = ref(false)
+const resultat = ref<CibleResultat | undefined>(undefined)
+const rattacher = ref<EnjeuOperationnelApi | undefined>(undefined)
 const message = ref('')
 const peutAjouter = computed(() => aRole('architecte'))
 
@@ -35,6 +41,26 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 const apresOperationnel = async (): Promise<void> => {
   operationnel.value = undefined
+  await charger()
+}
+const ouvrirStrategique = (): void => {
+  const a = arbre.value
+  if (a !== undefined && a.strategiques.length >= a.maxStrategiques) message.value = t('enjeux.strategique_max', { max: a.maxStrategiques })
+  else strategique.value = true
+}
+const apresStrategique = async (): Promise<void> => {
+  strategique.value = false
+  message.value = t('enjeux.message_strategique_cree')
+  await charger()
+}
+const apresResultat = async (): Promise<void> => {
+  resultat.value = undefined
+  message.value = t('enjeux.message_resultat_enregistre')
+  await charger()
+}
+const apresRattachement = async (): Promise<void> => {
+  rattacher.value = undefined
+  message.value = t('enjeux.rattacher.gap_rattache')
   await charger()
 }
 const apresGap = async (): Promise<void> => {
@@ -66,7 +92,7 @@ const apresGap = async (): Promise<void> => {
       <BoutonPlus
         v-if="peutAjouter"
         :libelle="t('enjeux.ajouter_strategique')"
-        @click="message = t('enjeux.strategique_indisponible')"
+        @click="ouvrirStrategique"
       />
     </div>
     <p
@@ -81,6 +107,8 @@ const apresGap = async (): Promise<void> => {
       :peut-ajouter="peutAjouter"
       @operationnel="(s) => (operationnel = s)"
       @gap="(o) => (gap = o)"
+      @resultat="(c) => (resultat = c)"
+      @rattacher="(e) => (rattacher = e)"
     />
     <Carte
       v-if="arbre.nonRattaches.length > 0"
@@ -105,6 +133,23 @@ const apresGap = async (): Promise<void> => {
       :strategique="operationnel"
       @ferme="operationnel = undefined"
       @cree="apresOperationnel"
+    />
+    <DialogueStrategique
+      v-if="strategique"
+      @ferme="strategique = false"
+      @cree="apresStrategique"
+    />
+    <DialogueResultatCle
+      v-if="resultat !== undefined"
+      :cible="resultat"
+      @ferme="resultat = undefined"
+      @enregistre="apresResultat"
+    />
+    <DialogueRattacherGap
+      v-if="rattacher !== undefined"
+      :enjeu="rattacher"
+      @ferme="rattacher = undefined"
+      @rattache="apresRattachement"
     />
     <PanneauGap
       v-if="gap !== undefined"

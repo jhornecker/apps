@@ -12,9 +12,9 @@ const arbre = (): ArbreEnjeuxApi => ({
   maxStrategiques: 4,
   strategiques: [
     { code: 'S1', titre: 'Leadership prix', porteur: 'DG', horizon: 2027, operationnels: [
-      { code: 'O1.1', id: 'ENJ-11', titre: 'Réduire le coût du SI', porteur: 'l.petit', horizon: 2027, statut: 'valide', nbGaps: 2, resultatsCles: [{ libelle: 'Coût du SI par magasin', actuel: '−6 %', cible: 'cible −15 %', progression: 40, mode: 'saisi' }] },
+      { code: 'O1.1', id: 'ENJ-11', titre: 'Réduire le coût du SI', porteur: 'l.petit', horizon: 2027, statut: 'valide', nbGaps: 2, resultatsCles: [{ id: 'RC-01', libelle: 'Coût du SI par magasin', actuel: '−6 %', cible: 'cible −15 %', progression: 40, mode: 'saisi' }] },
       { code: 'O1.2', id: 'ENJ-12', titre: 'Mutualiser', porteur: null, horizon: null, statut: 'propose', nbGaps: 0, resultatsCles: [
-        { libelle: 'Socle groupe', actuel: '52 %', cible: '40 % → 70 %', progression: 40, mode: 'calcule' }, { libelle: 'Plan de reprise', actuel: '0 / 1', cible: 'jalon', progression: 0, mode: 'jalon' }] },
+        { id: 'RC-02', libelle: 'Socle groupe', actuel: '52 %', cible: '40 % → 70 %', progression: 40, mode: 'calcule' }, { id: 'RC-03', libelle: 'Plan de reprise', actuel: '0 / 1', cible: 'jalon', progression: 0, mode: 'jalon' }] },
     ] },
     { code: 'S2', titre: 'Omnicanal', porteur: 'DEM', horizon: 2028, operationnels: [] },
   ],
@@ -56,12 +56,22 @@ describe('arbre des enjeux', () => {
   it('« + » et « + gap » n\'apparaissent que pour qui peut ajouter ; « + gap » annonce l\'enjeu et le résultat clé', async () => {
     expect(monter(false).findAll('.gap-bouton')).toHaveLength(0)
     const w = monter(true)
-    expect(w.findAll('.gap-bouton')).toHaveLength(3)
-    expect(w.findAll('.plus')).toHaveLength(2)
-    await w.findAll('.gap-bouton')[0]?.trigger('click')
+    expect(w.findAll('.gap-bouton:not(.rattacher)')).toHaveLength(3)
+    await w.findAll('.gap-bouton:not(.rattacher)')[0]?.trigger('click')
     const evenement = w.emitted('gap')?.[0]?.[0] as { enjeu: { id: string }; resultat: { libelle: string }; horizon: number }
     expect([evenement.enjeu.id, evenement.resultat.libelle, evenement.horizon]).toEqual(['ENJ-11', 'Coût du SI par magasin', 2027])
-    await w.findAll('.plus')[1]?.trigger('click')
+    await w.find('[data-strategique="S2"] .entete .plus').trigger('click')
     expect((w.emitted('operationnel')?.[0]?.[0] as { code: string }).code).toBe('S2')
+  })
+  it('« + » d\'un enjeu crée un résultat clé, le stylo modifie le sien, « rattacher » annonce l\'enjeu', async () => {
+    expect(monter(false).findAll('.stylo')).toHaveLength(0)
+    const w = monter(true)
+    await w.find('[data-operationnel="O1.1"] .krs-entete .plus').trigger('click')
+    expect((w.emitted('resultat')?.[0]?.[0] as { enjeu: { id: string }; resultat?: unknown })).toMatchObject({ enjeu: { id: 'ENJ-11' } })
+    expect((w.emitted('resultat')?.[0]?.[0] as { resultat?: unknown }).resultat).toBeUndefined()
+    await w.find('[data-operationnel="O1.1"] .stylo').trigger('click')
+    expect((w.emitted('resultat')?.[1]?.[0] as { resultat: { id: string } }).resultat.id).toBe('RC-01')
+    await w.find('[data-operationnel="O1.1"] .rattacher').trigger('click')
+    expect((w.emitted('rattacher')?.[0]?.[0] as { id: string }).id).toBe('ENJ-11')
   })
 })

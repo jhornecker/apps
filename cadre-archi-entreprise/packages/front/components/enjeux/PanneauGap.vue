@@ -108,23 +108,23 @@ const creer = async (): Promise<void> => {
         </label>
       </fieldset>
       <MessageErreur :message="erreur" />
+      <div class="actions">
+        <button
+          type="button"
+          class="bouton"
+          @click="emit('ferme')"
+        >
+          {{ t('enjeux.gap.annuler') }}
+        </button>
+        <button
+          type="submit"
+          class="bouton principal"
+          :disabled="envoi || !pret"
+        >
+          {{ t('enjeux.gap.valider') }}
+        </button>
+      </div>
     </div>
-    <template #pied>
-      <button
-        type="button"
-        class="bouton"
-        @click="emit('ferme')"
-      >
-        {{ t('enjeux.gap.annuler') }}
-      </button>
-      <button
-        type="submit"
-        class="bouton principal"
-        :disabled="envoi || !pret"
-      >
-        {{ t('enjeux.gap.valider') }}
-      </button>
-    </template>
   </Dialogue>
 </template>
 
@@ -140,8 +140,9 @@ const creer = async (): Promise<void> => {
 .deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
 input[type='text'], input:not([type]), textarea { font: inherit; padding: 0.5rem 0.7rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 textarea { resize: vertical; }
-.priorites { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.priorites legend { width: 100%; margin-bottom: 0.25rem; }
+.priorites { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.priorites legend { width: 100%; display: block; margin: 0 0 0.35rem; padding: 0; }
+.actions { display: flex; justify-content: flex-end; gap: 0.75rem; padding-top: 0.5rem; }
 .priorite { display: inline-flex; align-items: center; padding: 0.25rem 0.9rem; border: 1px solid var(--bordure); border-radius: 999px; font-size: 0.85rem; cursor: pointer; }
 .priorite input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .priorite.choisie { border-color: var(--couleur-accent); background: var(--surface-douce); color: var(--couleur-accent); font-weight: 600; }

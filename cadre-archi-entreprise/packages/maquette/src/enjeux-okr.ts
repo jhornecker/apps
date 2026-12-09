@@ -11,7 +11,7 @@ type Routeur = ReturnType<typeof creerRouteur>
 export type Identite = { utilisateur: () => { id: string; roles: readonly string[] } }
 
 export type ModeMesure = 'calcule' | 'saisi' | 'jalon'
-export type ResultatCle = { libelle: string; actuel: string; cible: string; progression: number; mode: ModeMesure }
+export type ResultatCle = { id: string; libelle: string; actuel: string; cible: string; progression: number; mode: ModeMesure }
 export type DefinitionOperationnel = { code: string; enjeu: string; resultatsCles: ResultatCle[] }
 export type DefinitionStrategique = { code: string; titre: string; porteur: string; horizon: number; operationnels: DefinitionOperationnel[] }
 
@@ -78,4 +78,55 @@ export const ajouterOperationnel = async (
   const code = `O${parent.code.slice(1)}.${String(parent.operationnels.length + 1)}`
   parent.operationnels.push({ code, enjeu: id, resultatsCles: [] })
   return { id, code }
+}
+
+const refuser = (statut: number, code: string, champ?: string): never => {
+  throw Object.assign(new Error(code), { statut, corps: { erreur: { code, ...(champ === undefined ? {} : { champ }) } } })
+}
+const texte = (v: unknown, champ: string, max: number, requis = true): string => {
+  const t = typeof v === 'string' ? v.trim() : ''
+  if ((requis && t === '') || t.length > max) return refuser(400, 'validation', champ)
+  return t
+}
+
+/** Ajoute un enjeu stratégique (3 à 4 au maximum, paramétré par client) : simulé en mémoire, pas d'objet côté serveur. */
+export const ajouterStrategique = (definitions: DefinitionStrategique[], entree: { titre?: unknown; porteur?: unknown; horizon?: unknown }): { code: string } => {
+  if (definitions.length >= MAX_STRATEGIQUES) return refuser(409, 'maximum_strategiques_atteint')
+  const titre = texte(entree.titre, 'titre', 200)
+  const porteur = texte(entree.porteur, 'porteur', 80, false)
+  const horizon = typeof entree.horizon === 'number' && Number.isInteger(entree.horizon) && entree.horizon >= 2000 && entree.horizon <= 2100 ? entree.horizon : refuser(400, 'validation', 'horizon')
+  const code = `S${String(definitions.length + 1)}`
+  definitions.push({ code, titre, porteur, horizon, operationnels: [] })
+  return { code }
+}
+
+const MODES: readonly ModeMesure[] = ['calcule', 'saisi', 'jalon']
+type EntreeResultat = { libelle?: unknown; mode?: unknown; actuel?: unknown; cible?: unknown; progression?: unknown }
+const lireResultat = (e: EntreeResultat): Omit<ResultatCle, 'id'> => {
+  const mode = MODES.find((m) => m === e.mode)
+  if (mode === undefined) return refuser(400, 'validation', 'mode')
+  const progression = typeof e.progression === 'number' && Number.isFinite(e.progression) && e.progression >= 0 && e.progression <= 100 ? Math.round(e.progression) : refuser(400, 'validation', 'progression')
+  return { libelle: texte(e.libelle, 'libelle', 120), mode, actuel: texte(e.actuel, 'actuel', 40), cible: texte(e.cible, 'cible', 60), progression }
+}
+const prochainId = (definitions: readonly DefinitionStrategique[]): string => {
+  const n = definitions.flatMap((s) => s.operationnels.flatMap((o) => o.resultatsCles.map((r) => Number(r.id.slice(3))))).reduce((m, x) => Math.max(m, Number.isFinite(x) ? x : 0), 0)
+  return `RC-${String(n + 1).padStart(2, '0')}`
+}
+
+/** Crée un résultat clé à la volée sur un enjeu opérationnel (simulé en mémoire). */
+export const ajouterResultatCle = (definitions: DefinitionStrategique[], entree: EntreeResultat & { enjeu?: unknown }): { id: string } => {
+  const op = definitions.flatMap((s) => s.operationnels).find((o) => o.enjeu === entree.enjeu)
+  if (op === undefined) return refuser(404, 'enjeu_inconnu')
+  const id = prochainId(definitions)
+  op.resultatsCles.push({ id, ...lireResultat(entree) })
+  return { id }
+}
+
+/** Modifie un résultat clé existant (simulé en mémoire). */
+export const modifierResultatCle = (definitions: DefinitionStrategique[], entree: EntreeResultat & { id?: unknown }): { id: string } => {
+  const op = definitions.flatMap((s) => s.operationnels).find((o) => o.resultatsCles.some((r) => r.id === entree.id))
+  const index = op?.resultatsCles.findIndex((r) => r.id === entree.id) ?? -1
+  if (op === undefined || index < 0) return refuser(404, 'resultat_cle_inconnu')
+  op.resultatsCles[index] = { id: op.resultatsCles[index]?.id ?? '', ...lireResultat(entree) }
+  return { id: op.resultatsCles[index]?.id ?? '' }
 }

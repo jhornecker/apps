@@ -3,7 +3,7 @@ import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, UTILISATEURS_MAQUETTE } from './donnees.ts'
 import { ORDRE_CONSTRUCTION_STATIQUE } from './ordre-construction-statique.ts'
 import { installerTampon } from './tampon.ts'
-import { ajouterOperationnel, construireArbre } from './enjeux-okr.ts'
+import { ajouterOperationnel, ajouterResultatCle, ajouterStrategique, construireArbre, modifierResultatCle } from './enjeux-okr.ts'
 
 installerTampon()
 
@@ -36,6 +36,17 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
    * Routes que le vrai serveur de l'API ne porte pas (BFF du front : session, déconnexion) ou que la maquette court-circuite (identité, assistant absent).
    * Toutes les autres routes `/api/*` sont celles de `@cadre/api`, enregistrées telles quelles : le test de concordance valide celles-ci contre le vrai serveur.
    */
+  /** Écritures simulées des enjeux en OKR : réservées à l'architecte, les refus de la simulation deviennent des erreurs HTTP comme celles du vrai serveur. */
+  const ecritureEnjeux = async <T>(action: () => T | Promise<T>): Promise<T> => {
+    if (role !== 'architecte') throw erreurHttp(403, { code: 'acces_refuse' })
+    try {
+      return await action()
+    } catch (e) {
+      const { statut, corps } = e as { statut?: number; corps?: { erreur?: unknown } }
+      if (statut !== undefined) throw erreurHttp(statut, corps?.erreur ?? { code: (e as Error).message })
+      throw e
+    }
+  }
   const manuelles: Record<string, (options: Options) => unknown> = {
     'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: NOMS_PAR_ROLE[role] } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
@@ -48,11 +59,22 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
     },
     'POST /api/enjeux/operationnel': async (options) => {
       const { routeur, enjeuxOkr } = await etat
-      if (role !== 'architecte') throw erreurHttp(403, { code: 'acces_refuse' })
       const corps = (options.body ?? {}) as { strategique?: unknown; titre?: unknown; porteur?: unknown }
       const titre = typeof corps.titre === 'string' ? corps.titre.trim() : ''
       if (typeof corps.strategique !== 'string' || titre === '' || titre.length > 200) throw erreurHttp(400, { code: 'validation', champ: 'titre' })
-      return ajouterOperationnel(routeur, { utilisateur }, enjeuxOkr, { strategique: corps.strategique, titre, ...(typeof corps.porteur === 'string' && corps.porteur.trim() !== '' ? { porteur: corps.porteur.trim() } : {}) })
+      return ecritureEnjeux(() => ajouterOperationnel(routeur, { utilisateur }, enjeuxOkr, { strategique: corps.strategique as string, titre, ...(typeof corps.porteur === 'string' && corps.porteur.trim() !== '' ? { porteur: corps.porteur.trim() } : {}) }))
+    },
+    'POST /api/enjeux/strategique': async (options) => {
+      const { enjeuxOkr } = await etat
+      return ecritureEnjeux(() => ajouterStrategique(enjeuxOkr, (options.body ?? {}) as Record<string, unknown>))
+    },
+    'POST /api/enjeux/resultat-cle': async (options) => {
+      const { enjeuxOkr } = await etat
+      return ecritureEnjeux(() => ajouterResultatCle(enjeuxOkr, (options.body ?? {}) as Record<string, unknown>))
+    },
+    'POST /api/enjeux/resultat-cle/modifier': async (options) => {
+      const { enjeuxOkr } = await etat
+      return ecritureEnjeux(() => modifierResultatCle(enjeuxOkr, (options.body ?? {}) as Record<string, unknown>))
     },
     'GET /api/moi': () => ({ roles: [role] }),
     'GET /api/chat/etat': () => ({ actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }),
