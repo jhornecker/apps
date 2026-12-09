@@ -191,7 +191,7 @@ describe('UX-E10-F04 : produit proposé, reprise de la stack, catalogue', () => 
     const c = catalogueTechnologies([...TOUTES, tech('TEC-005', 'Kafka', [], { categorie: 'integration_plateforme', statut: 'retiree' })], apps, AUJ)
     expect(c.lignes.map((l) => `${l.technologie}:${l.cycle ?? '-'}`)).toEqual(['TEC-001:22', 'TEC-001:24', 'TEC-002:15', 'TEC-003:2016', 'TEC-005:-', 'TEC-004:plateforme'])
     expect(c.lignes[0]).toMatchObject({ applications: 2, niveau: 'moins_de_2_ans', finRetenue: '2027-04-30', position: 'strategic' })
-    expect(c.compteurs).toEqual({ technologies: 4, versions: 5, parPosition: { invest: 1, strategic: 1, tolerate: 0, decommission: 1 }, nonPositionnees: 2, dates: { endoflife: 4, manuelle: 1 } })
+    expect(c.compteurs).toEqual({ technologies: 4, versions: 5, parPosition: { invest: 1, strategic: 1, tolerate: 0, decommission: 1 }, nonPositionnees: 2, classees: 2, dates: { endoflife: 4, manuelle: 1 } })
     expect(c.alerte).toEqual({ avant: '2028-12-06', versions: 3, applications: 3, criticiteHaute: 2 })
   })
 

@@ -47,6 +47,10 @@ export const ChangementEcran = z.strictObject({
 })
 export type ChangementEcran = z.infer<typeof ChangementEcran>
 
+/** Filtre de position du catalogue : une position, `aucune` (non positionnées) ou `classee` (toute ligne qui a une position). */
+export const FiltrePosition = z.union([PositionTechnologie, z.enum(['aucune', 'classee'])])
+export type FiltrePosition = z.infer<typeof FiltrePosition>
+
 /**
  * Filtre de rattachement (UX-E10-F15, N15-8) : `rattachee` ajoute les technologies rattachées au bloc (non rattachées et suivies à la main) ;
  * `non_rattachee` ne garde au catalogue que les lignes des technologies non rattachées (compteur de l'écran).
@@ -88,7 +92,7 @@ export type BlocRattachement = z.infer<typeof BlocRattachement>
 
 export const EcranTechnologies = z.strictObject({
   filtres: z.strictObject({
-    categorie: CategorieTechnologie.nullable(), position: z.union([PositionTechnologie, z.literal('aucune')]).nullable(), fin: FiltreFinCatalogue.nullable(), q: z.string(),
+    categorie: CategorieTechnologie.nullable(), position: FiltrePosition.nullable(), fin: FiltreFinCatalogue.nullable(), q: z.string(),
     rattachement: FiltreRattachement.nullable(),
   }),
   tri: z.strictObject({ cle: CleTriCatalogue, sens: z.enum(['asc', 'desc']) }).nullable(),
@@ -208,7 +212,7 @@ export const lireEcranTechnologies =
     const [technologies, applications] = await Promise.all([tous(deps.index, 'technologie'), tous(deps.index, 'application')])
     const catalogue = catalogueTechnologies(technologies, applications, deps.horloge.aujourdhui())
     const categorie = CategorieTechnologie.safeParse(entree.categorie)
-    const position = z.union([PositionTechnologie, z.literal('aucune')]).safeParse(entree.position)
+    const position = FiltrePosition.safeParse(entree.position)
     const fin = FiltreFinCatalogue.safeParse(entree.fin)
     const q = (entree.q ?? '').slice(0, 80)
     const cle = CleTriCatalogue.safeParse(entree.tri)
@@ -220,7 +224,7 @@ export const lireEcranTechnologies =
     const liste = aProposer ? await listeProduits(deps)() : null
     const retenues = catalogue.lignes.filter((l) =>
       (!categorie.success || l.categorie === categorie.data)
-      && (!position.success || (position.data === 'aucune' ? l.position === null : l.position === position.data))
+      && (!position.success || (position.data === 'aucune' ? l.position === null : position.data === 'classee' ? l.position !== null : l.position === position.data))
       && (!fin.success || filtreFin(l) === fin.data)
       && (!rattachement.success || rattachement.data !== 'non_rattachee' || (l.statut === 'active' && l.rattachement === 'non_rattachee'))
       && (recherche === '' || normaliser(`${l.titre} ${l.cycle ?? ''} ${l.produitEndoflife ?? ''}`).includes(recherche)))
