@@ -545,7 +545,7 @@ Après le contrat, aucun fichier commun entre back et front.
 Défauts retenus, à confirmer par le porteur (sans bloquer le développement) :
 
 - a. **Liens : ajout seulement** ; un lien absent du fichier n'est jamais retiré (§ 6.4).
-- b. **Dépendance absente** : lot et lien non tentés ; initiative créée sans le champ ou le lien (§ 6.3).
+- b. **Dépendance absente** : lot et lien non tentés ; initiative créée sans le champ ou le lien (§ 6.3). **Confirmé par le porteur le 9 décembre 2026** : on respecte l'ordre logique (portefeuilles, puis applications, puis initiatives, puis lots) ; si l'objet visé n'existe toujours pas, on applique b.
 - c. **Portefeuilles** : créés par le fichier, jamais modifiés ; sans rôle architecte, question de correspondance L2 (§ 6.6).
 
 ## 21. Risques
