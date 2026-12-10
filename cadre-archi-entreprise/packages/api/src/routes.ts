@@ -36,7 +36,7 @@ import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
 import { enregistrerRoutesEnjeuxTags } from './routes-enjeux-tags.ts'
-import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieFlashProfil, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -366,6 +366,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   })
   lecture(serveur, deps, '/enjeux/arbre', z.strictObject({}), SortieArbreEnjeux, (c) => c.lireArbreEnjeux())
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
+  // Flash par profil (LLD flash-profil) : aucun paramètre (un paramètre `profil` est ignoré), le profil vient des rôles de la session ; ajout en fin de bloc
+  lecture(serveur, deps, '/flash-profil', z.object({}), SortieFlashProfil, (c) => c.flashProfil())
   lecture(serveur, deps, '/carte-capacites', z.object({}), SortieCarteCapacites, (c) => c.carteCapacites())
   lecture(serveur, deps, '/matrice-time', z.object({}), SortieMatriceTime, (c) => c.matriceTime())
   // Matrice des gaps : colonnes, gaps et filtres (listes séparées par des virgules) calculés par le serveur ; un paramètre inconnu est refusé
