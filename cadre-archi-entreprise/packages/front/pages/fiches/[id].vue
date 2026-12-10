@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
+import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
 import OngletBudget from '~/components/budget/OngletBudget.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
@@ -125,6 +126,13 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :en-edition="edition"
       @change="charger"
       @modifier="edition = true; onglet = 'synthese'"
+    />
+    <BoutonExportSlide
+      v-if="!edition && fiche.type === 'instance'"
+      commande="exporterSlideInstance"
+      :libelle="t('export.slide_instance')"
+      :corps="{ revue: fiche.id }"
+      testid="exporter-slide-instance"
     />
     <GestesCapacite
       v-if="!edition && parentCapacite"
