@@ -13,5 +13,6 @@
   "ignores": "{n} fichier(s) au nom non admis n'ont pas été exportés.",
   "slide_en_cours": "Export en cours…",
   "slide_fait": "Export prêt : {nom}",
-  "slide_gaps": "Exporter la slide Gaps (pptx)"
+  "slide_gaps": "Exporter la slide Gaps (pptx)",
+  "slide_applications": "Exporter la slide Applications (pptx)"
 }

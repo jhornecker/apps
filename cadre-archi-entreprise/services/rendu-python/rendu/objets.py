@@ -152,14 +152,17 @@ def _gap(c: _Contexte, o: SlideGap) -> None:
         note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note, h=int(1.1 * CM))
 
 
+_TON_POSITION_TIME = {"invest": "vert", "migrate": "orange", "eliminate": "rouge", "tolerate": "bleu"}
+
+
 def _application(c: _Contexte, o: SlideApplication) -> None:
     s = c.slide(o.titre or c.t("application_titre"), o.sous_titre)
     lignes = [
-        Ligne([a.nom, a.domaine_role, a.criticite, a.cycle_de_vie, Cellule(a.position_time.texte, a.position_time.ton), Cellule("" if a.note is None else f"{a.note:.1f}".replace(".", ","), ratio=None if a.note is None else a.note / 5, inline=True)])
+        Ligne([a.nom, a.domaine or "—", c.t(f"criticite_{a.criticite}"), c.t(f"cycle_{a.cycle_de_vie}"), Cellule(c.t(f"position_{a.position_time}"), _TON_POSITION_TIME[a.position_time]) if a.position_time else Cellule(c.t("position_aucune"), "gris"), Cellule("" if a.note is None else f"{a.note:.1f}".replace(".", ","), ratio=None if a.note is None else a.note / 5, inline=True)])
         for a in o.lignes
     ]
     tableau = Tableau(
-        [Colonne(c.t("application"), 1.4, True), Colonne(c.t("domaine_role"), 1.8), Colonne(c.t("criticite"), 1.1), Colonne(c.t("cycle_de_vie"), 1.8), Colonne(c.t("position_time"), 1.5), Colonne(c.t("note"), 1.6)],
+        [Colonne(c.t("application"), 1.4, True), Colonne(c.t("domaine"), 1.8), Colonne(c.t("criticite"), 1.1), Colonne(c.t("cycle_de_vie"), 1.8), Colonne(c.t("position_time"), 1.5), Colonne(c.t("note"), 1.6)],
         lignes,
     )
     fin = dessiner_tableau(s, tableau, MARGE, HAUT, c.utile)

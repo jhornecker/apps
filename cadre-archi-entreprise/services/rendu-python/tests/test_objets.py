@@ -51,7 +51,7 @@ def test_gap_groupe_une_fois_par_serie() -> None:
 
 def test_application_note_avec_virgule_et_sans_note() -> None:
     tout = textes(rendre(EXEMPLES["application"]))
-    assert "2,9" in tout and "À arbitrer" in tout
+    assert "2,9" in tout and "Non placée" in tout and "Investir" in tout
 
 
 def test_regles_en_ecart_et_instance() -> None:
