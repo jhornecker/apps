@@ -1,25 +1,18 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import FlashClassique from '~/components/flash/FlashClassique.vue'
 import TuileFlash from '~/components/flash/TuileFlash.vue'
 import CarteBlocFlash from '~/components/flash/CarteBlocFlash.vue'
-import { lireErreurApi } from '~/utils/actions'
 import type { FlashProfil } from '~/utils/flash-profil'
 import { largeurBloc } from '~/utils/flash-profil'
 
-/** Flash par profil (`GET /flash-profil`) : échéances, budget, qualification et alertes de la personne connectée. Repli sur le Flash classique tant que le serveur ne sert pas la route. */
-declare const __MAQUETTE__: boolean
-// Chargement conditionnel : hors maquette, `__MAQUETTE__` vaut `false` et le sélecteur quitte le paquet.
-const ChoixProfilMaquette = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/flash/ChoixProfilMaquette.vue')) : null
+/** Flash par profil (`GET /flash-profil`) : échéances, budget, qualification et alertes de la personne connectée ; le serveur décide du profil, du périmètre et des droits. */
 const { t } = useI18n()
 const api = useApi()
 const { date } = useFormat()
 const flash = ref<FlashProfil | undefined>(undefined)
-const etat = ref<'chargement' | 'erreur' | 'pret' | 'classique'>('chargement')
+const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 
-/** MAQUETTE SEULEMENT : le profil « directeur hors DSI » n'existe pas côté serveur ; la maquette le demande en paramètre. */
-const profilDemande = (): string => (__MAQUETTE__ ? (globalThis.sessionStorage?.getItem('cadre_profil_flash') ?? '') : '')
 /** RG-FLP-06 : une fois le Flash affiché, la visite du jour est notée (une seule fois par affichage de la page). Sans attendre, erreur ignorée : le Flash ne dépend pas de ce journal. */
 let visiteNotee = false
 const noterVisite = (): void => {
@@ -30,18 +23,19 @@ const noterVisite = (): void => {
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
   try {
-    const demande = profilDemande()
-    flash.value = await api.lire<FlashProfil>(demande === '' ? 'flash-profil' : `flash-profil?profil=${encodeURIComponent(demande)}`)
+    flash.value = await api.lire<FlashProfil>('flash-profil')
     etat.value = 'pret'
     noterVisite()
-  } catch (e) {
-    etat.value = lireErreurApi(e).statut === 404 ? 'classique' : 'erreur'
+  } catch {
+    etat.value = 'erreur'
   }
 }
+/** Périmètre servi : le libellé du serveur ; un portefeuille sans libellé est le périmètre « mes initiatives » (manager sans portefeuille déclaré). */
+const perimetre = (f: FlashProfil): string => (f.perimetre.type === 'portefeuille' && f.perimetre.libelle === '' ? t('flash.perimetre_initiatives') : f.perimetre.libelle)
 const sousTitre = computed(() => {
   const f = flash.value
   if (!f) return ''
-  const parties = [t(`flash.profil.${f.profil}`), f.perimetre.libelle, f.lectureSeule ? t('flash.lecture_seule') : '', t('flash.derniere_visite', { date: date(f.derniereVisite, 'long') })]
+  const parties = [t(`flash.profil.${f.profil}`), perimetre(f), f.lectureSeule ? t('flash.lecture_seule') : '', t('flash.derniere_visite', { date: date(f.derniereVisite, 'long') })]
   return parties.filter((x) => x !== '').join(t('flash.separateur'))
 })
 onMounted(charger)
@@ -49,7 +43,6 @@ onMounted(charger)
 
 <template>
   <Chargement v-if="etat === 'chargement'" />
-  <FlashClassique v-else-if="etat === 'classique'" />
   <Erreur
     v-else-if="etat === 'erreur' || !flash"
     @reessayer="charger"
@@ -62,11 +55,6 @@ onMounted(charger)
       <p class="sous-titre">
         {{ sousTitre }}
       </p>
-      <component
-        :is="ChoixProfilMaquette"
-        v-if="ChoixProfilMaquette"
-        :profil="flash.profil"
-      />
     </header>
     <div class="tuiles">
       <TuileFlash
