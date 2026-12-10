@@ -9,13 +9,12 @@ import { doublonsProbables, famillesDuParc, formaterTag, transformerTags, type T
 
 /**
  * Paramétrage › Tags : l'architecte structure les familles créées à la saisie (renommer une famille, fusionner des valeurs ou une famille dans une autre).
- * SIMULÉ en maquette : chaque initiative concernée est réécrite par sa propre commande `modifierObjet` (vrais droits, vraies règles : une initiative clôturée est refusée
- * et signalée). Côté serveur, ce sera une opération unique et atomique, à concevoir.
+ * Un seul appel `commandes/transformerTags` : le serveur convertit toutes les initiatives, tout ou rien (architecte seulement), et rend le nombre d'initiatives modifiées.
  */
 const { t } = useI18n()
 const api = useApi()
 const { aRole } = useSession()
-const { parc, empreintes, charger, recharger } = useTagsParc()
+const { parc, charger, recharger } = useTagsParc()
 const familles = computed(() => famillesDuParc(parc.value))
 const doublons = computed(() => doublonsProbables(familles.value))
 const choisie = ref<string | undefined>(undefined)
@@ -64,21 +63,9 @@ const appliquer = async (): Promise<void> => {
   if (tr === undefined || !valide.value) return
   bilan.value = ''
   const ok = await executer(async () => {
-    let faits = 0
-    const refusees: string[] = []
-    for (const id of concernees.value) {
-      const nouveaux = transformerTags(parc.value[id] ?? [], tr)
-      if (nouveaux === undefined) continue
-      try {
-        const empreinte = empreintes.value[id]
-        await api.ecrire('commandes/modifierObjet', 'POST', { id, champs: { tags: nouveaux }, ...(empreinte === undefined ? {} : { empreinte }) })
-        faits++
-      } catch {
-        refusees.push(id)
-      }
-    }
+    const { modifies } = await api.ecrire<{ modifies: number }>('commandes/transformerTags', 'POST', { type: 'initiative', transformation: tr })
     await recharger()
-    bilan.value = t('tags.parametrage.fait', faits) + (refusees.length > 0 ? ` ${t('tags.parametrage.refusees', { ids: refusees.join(', ') })}` : '')
+    bilan.value = t('tags.parametrage.fait', modifies)
   })
   if (ok) { selection.value = new Set(); dialogue.value?.fermer() }
 }
@@ -242,9 +229,6 @@ const CRAYON = '✎'
         </div>
       </Carte>
     </div>
-    <p class="note">
-      {{ t('tags.parametrage.simulation') }}
-    </p>
 
     <Dialogue
       v-if="fenetre"

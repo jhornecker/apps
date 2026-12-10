@@ -30,7 +30,8 @@ const props = defineProps<{
   /** Nombre de filtres posés par la page, ajouté au compteur de l'accordéon. */
   filtresPage?: number
 }>()
-const emit = defineEmits<{ affichage: [vue: { colonnes: readonly { cle: string; libelle: string }[]; lignes: readonly Readonly<Record<string, string>>[] }] }>()
+/** `requete` : le statut et les filtres de la page posés dans la liste, tels que le serveur les reçoit (pour l'export). */
+const emit = defineEmits<{ affichage: [vue: { colonnes: readonly { cle: string; libelle: string }[]; lignes: readonly Readonly<Record<string, string>>[]; requete: { statut?: string; filtres?: Readonly<Record<string, string>> } }] }>()
 const { t, te } = useI18n()
 const { date, echeance, nombre } = useFormat()
 const { libelleStatut } = useI18nStatut()
@@ -123,9 +124,13 @@ const donnees = computed(() =>
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
   })),
 )
+const requeteExport = (): { statut?: string; filtres?: Readonly<Record<string, string>> } => {
+  const posés = Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
+  return { ...(statut.value === '' ? {} : { statut: statut.value }), ...(Object.keys(posés).length === 0 ? {} : { filtres: posés }) }
+}
 /** Ce que le tableau montre (après tous les filtres) : la page s'en sert pour l'export. */
 const affichees = (l: readonly Readonly<Record<string, unknown>>[]): void => {
-  emit('affichage', { colonnes: colonnes.value.map((c) => ({ cle: c.cle, libelle: c.libelle })), lignes: l.map((x) => Object.fromEntries(colonnes.value.map((c) => [c.cle, String(x[c.cle] ?? '')]))) })
+  emit('affichage', { colonnes: colonnes.value.map((c) => ({ cle: c.cle, libelle: c.libelle })), lignes: l.map((x) => Object.fromEntries(colonnes.value.map((c) => [c.cle, String(x[c.cle] ?? '')]))), requete: requeteExport() })
 }
 const vue = ref<'colonnes' | 'tableau'>('colonnes')
 const groupeActif = computed(() => (config.value?.groupePar !== undefined && vue.value === 'colonnes' ? config.value.groupePar : undefined))

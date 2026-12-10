@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 import { useI18n } from 'vue-i18n'
 import ListeObjets from '~/components/socle/ListeObjets.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useTagsParc } from '~/composables/useTagsParc'
-import { telechargerTexte, versCsv, type ColonneExport } from '~/utils/export-tableau'
-import type { ReponseEnjeuxServis } from '~/utils/enjeux-servis'
+import { codeEnjeu, type ReponseEnjeuxServis } from '~/utils/enjeux-servis'
+import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import { LISTES } from '~/utils/listes'
 import { cleTag, famillesDuParc, valeursDeFamille } from '~/utils/tags'
 
 /**
  * Liste des initiatives avec les tags en facettes : une colonne par famille choisie (sélecteur « Colonnes »), des filtres « famille : valeur », la colonne
- * « Enjeux servis » et l'export (CSV) des lignes filtrées et des colonnes affichées. Les droits sont ceux du serveur : la liste ne contient que les initiatives
- * que l'utilisateur peut voir, et l'export part de ce qui est affiché. SIMULÉ en maquette : la colonne Enjeux servis (liens directs) et l'export Excel (.xlsx).
+ * « Enjeux servis » et l'export (Excel ou CSV) des lignes filtrées et des colonnes affichées. Les droits sont ceux du serveur : la liste ne contient que les initiatives
+ * que l'utilisateur peut voir. L'export est produit par le serveur (`POST exports/liste`) à partir des mêmes filtres et des colonnes affichées : le navigateur n'envoie aucune ligne.
  */
 const { t } = useI18n()
 const api = useApi()
@@ -62,14 +64,14 @@ const idsVisibles = computed<ReadonlySet<string> | undefined>(() => {
   })).map(([id]) => id))
 })
 
-/** Enjeux servis par initiative : SIMULÉ en maquette (route absente du vrai serveur : la colonne n'apparaît alors pas). */
+/** Enjeux servis par initiative (`GET enjeux-servis`) : si la lecture échoue, la colonne n'apparaît pas. */
 const enjeux = ref<Readonly<Record<string, string>> | undefined>(undefined)
 onMounted(async () => {
   await charger()
   try {
     const ids = Object.keys(parc.value)
     const reponses = await Promise.all(ids.map((id) => api.lire<ReponseEnjeuxServis>(`enjeux-servis?initiative=${encodeURIComponent(id)}`)))
-    enjeux.value = Object.fromEntries(ids.map((id, i) => [id, (reponses[i]?.lignes ?? []).map((l) => (l.lien === 'direct' ? l.code : `${l.code} (${t('enjeux.servis.lien.via_gap').toLowerCase()})`)).join(' · ')]))
+    enjeux.value = Object.fromEntries(ids.map((id, i) => [id, (reponses[i]?.lignes ?? []).map((l) => (l.lien === 'direct' ? codeEnjeu(l) : `${codeEnjeu(l)} (${t('enjeux.servis.lien.via_gap').toLowerCase()})`)).join(' · ')]))
   } catch {
     enjeux.value = undefined
   }
@@ -86,13 +88,36 @@ const supplements = computed(() => {
   return { colonnes: cols, valeurs }
 })
 
-const vue = ref<{ colonnes: readonly ColonneExport[]; lignes: readonly Readonly<Record<string, string>>[] }>({ colonnes: [], lignes: [] })
+type ColonneVue = { cle: string; libelle: string }
+const vue = ref<{ colonnes: readonly ColonneVue[]; lignes: readonly Readonly<Record<string, string>>[]; requete: { statut?: string; filtres?: Readonly<Record<string, string>> } }>({ colonnes: [], lignes: [], requete: {} })
 const message = ref('')
-const exporter = (format: 'csv' | 'xlsx'): void => {
-  if (format === 'xlsx') { message.value = t('tags.liste.xlsx_indisponible'); return }
+const { envoi: exportEnCours, erreur: erreurExport, executer } = useEnvoi({ generique: 'tags.liste.export_erreur' })
+/** Colonne de l'écran → colonne admise par le serveur (`id`, `titre`, `statut`, colonnes du type, `enjeux_servis`, `tag:<Famille>`). */
+const colonneServeur = (cle: string): string | undefined => {
+  if (cle === 'statutTexte') return 'statut'
+  if (cle === 'enjeuxServis') return 'enjeux_servis'
+  const tag = /^tag_(\d+)$/.exec(cle)
+  if (tag !== null) { const f = affichees.value[Number(tag[1])]; return f === undefined ? undefined : `tag:${f}` }
+  return cle
+}
+/** Filtres de tags groupés par famille (une valeur au sein d'une famille suffit, toutes les familles doivent correspondre : mêmes règles que l'écran). */
+const tagsExport = computed(() => {
+  const parFamille = new Map<string, { famille: string; valeurs: string[] }>()
+  for (const f of filtres.value) {
+    const g = parFamille.get(cleTag(f.famille)) ?? { famille: f.famille, valeurs: [] }
+    g.valeurs.push(f.valeur)
+    parFamille.set(cleTag(f.famille), g)
+  }
+  return [...parFamille.values()]
+})
+const exporter = async (format: 'csv' | 'xlsx'): Promise<void> => {
   message.value = ''
-  telechargerTexte(`${t('tags.liste.fichier')}-${new Date().toISOString().slice(0, 10)}.csv`, versCsv(vue.value.colonnes, vue.value.lignes), 'text/csv')
-  panneau.value = undefined
+  const colonnes = vue.value.colonnes.map((c) => colonneServeur(c.cle)).filter((c): c is string => c !== undefined)
+  const corps = { type: 'initiative', format, colonnes, ...vue.value.requete, ...(tagsExport.value.length === 0 ? {} : { tags: tagsExport.value }) }
+  let recu: { nom: string; type: string; contenuBase64: string; lignes: number } | undefined
+  if (!(await executer(async () => { recu = await api.ecrire('exports/liste', 'POST', corps) })) || recu === undefined) return
+  declencherTelechargement(recu.nom, recu.type, octetsDepuisBase64(recu.contenuBase64))
+  message.value = t('tags.liste.exporte', { nom: recu.nom, lignes: recu.lignes })
 }
 const CROIX = '×'
 const GLYPHE_COLONNES = '▦'
@@ -243,6 +268,7 @@ const FLECHE = '▾'
           <button
             type="button"
             class="choix"
+            :disabled="exportEnCours"
             @click="exporter('xlsx')"
           >
             {{ t('tags.liste.exporter_xlsx') }}
@@ -250,6 +276,7 @@ const FLECHE = '▾'
           <button
             type="button"
             class="choix"
+            :disabled="exportEnCours"
             @click="exporter('csv')"
           >
             {{ t('tags.liste.exporter_csv') }}
@@ -264,6 +291,7 @@ const FLECHE = '▾'
           >
             {{ message }}
           </p>
+          <MessageErreur :message="erreurExport" />
         </div>
       </div>
     </template>

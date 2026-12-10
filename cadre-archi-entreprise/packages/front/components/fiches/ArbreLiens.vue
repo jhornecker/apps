@@ -15,7 +15,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import FenetreEnjeuxServis from './FenetreEnjeuxServis.vue'
 import TableauEnjeuxServis from './TableauEnjeuxServis.vue'
-import type { LigneEnjeuServi, ReponseEnjeuxServis } from '~/utils/enjeux-servis'
+import { corpsLienEnjeu, type LigneEnjeuServi, type ReponseEnjeuxServis } from '~/utils/enjeux-servis'
 
 /**
  * Les listes de liens d'une fiche en arbre : l'objet se démultiplie en branches (une par section), qui déroulent leurs éléments
@@ -46,7 +46,7 @@ const recherche = ref(false)
 const creation = ref('')
 const formulaire = ref<ActionConfig | undefined>(undefined)
 const dependances = ref<DependancesInitiativeApi | undefined>(undefined)
-/** SIMULÉ en maquette (voir `utils/enjeux-servis.ts`) : indéfini quand le serveur n'a pas cette route, la branche n'apparaît alors pas. */
+/** Enjeux servis (`GET enjeux-servis`) : indéfini si la lecture échoue, la branche n'apparaît alors pas. */
 const enjeuxServis = ref<readonly LigneEnjeuServi[] | undefined>(undefined)
 const fenetreEnjeux = ref(false)
 const CLE_ENJEUX_SERVIS = 'enjeux_servis'
@@ -58,11 +58,11 @@ const chargerEnjeuxServis = async (): Promise<void> => {
   }
 }
 const { aRole } = useSession()
-/** Règle SIMULÉE (la même que la maquette) : architecte ou porteur, et le serveur annonce que les liens de l'initiative sont gérables maintenant. */
+/** Masque d'affichage : architecte ou porteur, et le serveur annonce que les liens de l'initiative sont gérables maintenant (il reste l'autorité). */
 const peutRattacher = computed(() => (aRole('architecte') || aRole('porteur')) && props.fiche.sections.some((s) => s.gerable !== undefined && s.gerable.inverse !== true))
 const retirerEnjeuServi = async (enjeu: string): Promise<void> => {
   await executer(async () => {
-    await api.ecrire('enjeux-servis', 'POST', { initiative: props.fiche.id, enjeu, action: 'retirer' })
+    await api.ecrire('commandes/gererLien', 'POST', corpsLienEnjeu(props.fiche.id, enjeu, 'retirer'))
     await chargerEnjeuxServis()
   })
 }
