@@ -123,17 +123,17 @@ EXEMPLES: dict[str, dict] = {
         "strategiques": [
             {"titre": "Réduire les coûts d'exploitation", "enjeux": [
                 {"titre": "Moderniser le cœur", "resultats": [
-                    {"libelle": "Part d'applis avec étiquette", "valeur": "62 / 80 %", "ratio": 0.78, "ton": "vert", "mode": "calcule"},
-                    {"libelle": "Applis sur techno hors support", "valeur": "9 / 3", "ratio": 0.2, "ton": "rouge", "mode": "calcule"}]},
-                {"titre": "Simplifier la chaîne", "resultats": [{"libelle": "Étapes supprimées", "valeur": "4 / 6", "ratio": 0.66, "ton": "orange", "mode": "saisi"}]}]},
+                    {"libelle": "Part d'applis avec étiquette", "mode": "calcule", "unite": "pourcentage", "actuel": 62, "cible": 80, "progression": 78},
+                    {"libelle": "Applis sur techno hors support", "mode": "calcule", "unite": "pourcentage", "actuel": 9, "cible": 3, "progression": 20}]},
+                {"titre": "Simplifier la chaîne", "resultats": [{"libelle": "Étapes supprimées", "mode": "saisi", "actuel": 4, "cible": 6, "progression": 66}]}]},
             {"titre": "Améliorer l'expérience client", "enjeux": [
                 {"titre": "Parcours en ligne", "resultats": [
-                    {"libelle": "Actes réalisables en self-care", "valeur": "8 / 12", "ratio": 0.66, "ton": "bleu", "mode": "saisi"},
-                    {"libelle": "Mise en production du nouveau portail", "valeur": "T3", "ratio": 0.4, "ton": "bleu", "mode": "jalon"}]},
-                {"titre": "Vue client unique", "resultats": [{"libelle": "Référentiel conforme à la règle", "valeur": "35 / 90 %", "ratio": 0.38, "ton": "orange", "mode": "calcule"}]}]},
+                    {"libelle": "Actes réalisables en self-care", "mode": "saisi", "actuel": 8, "cible": 12, "progression": 66},
+                    {"libelle": "Mise en production du nouveau portail", "mode": "jalon", "actuel": 1, "cible": 3, "progression": 33}]},
+                {"titre": "Vue client unique", "resultats": [{"libelle": "Référentiel conforme à la règle", "mode": "calcule", "unite": "pourcentage", "actuel": 35, "cible": 90, "progression": 38}]}]},
             {"titre": "Sécuriser le SI", "enjeux": [
-                {"titre": "Identités et accès", "resultats": [{"libelle": "Applications en authentification forte", "valeur": "14 / 20", "ratio": 0.7, "ton": "vert", "mode": "calcule"}]},
-                {"titre": "Continuité", "resultats": [{"libelle": "Plans de reprise testés", "valeur": "2 / 6", "ratio": 0.33, "ton": "rouge", "mode": "saisi"}]}]},
+                {"titre": "Identités et accès", "resultats": [{"libelle": "Applications en authentification forte", "mode": "saisi", "actuel": 14, "cible": 20, "progression": 70}]},
+                {"titre": "Continuité", "resultats": [{"libelle": "Plans de reprise testés", "mode": "saisi", "cible": 6}]}]},
         ],
     },
     "capacites": {

@@ -115,7 +115,7 @@ def test_serie_trop_longue_refusee() -> None:
 
 def test_enjeux_trois_niveaux_et_modes() -> None:
     tout = textes(rendre(EXEMPLES["enjeux"]))
-    for attendu in ["1 · Réduire les coûts d'exploitation", "Moderniser le cœur", "62 / 80 %", "calculé", "saisi", "jalon"]:
+    for attendu in ["1 · Réduire les coûts d'exploitation", "Moderniser le cœur", "62 / 80 %", "4 / 6", "à mesurer", "calculé", "saisi", "jalon"]:
         assert attendu in tout
 
 

@@ -307,6 +307,20 @@ def _cout_equipe(c: _Contexte, o: SlideCoutEquipe) -> None:
         zone(s, x + int(0.3 * CM), HAUT + int(0.2 * CM), w - int(0.6 * CM), int(6.6 * CM), [(c.t("lecture_titre"), 14, ENCRE, True)] + [(li, 12, DISCRET, False) for li in o.lecture], ancre=MSO_ANCHOR.TOP)
 
 
+_SUFFIXE_UNITE = {"pourcentage": " %", "nombre": "", "euros": " €", "heures": " h", "minutes": " min"}
+
+
+def _nombre(v: float) -> str:
+    return f"{v:.1f}".rstrip("0").rstrip(".").replace(".", ",") if v != int(v) else str(int(v))
+
+
+def _valeur_resultat(c: _Contexte, r) -> str:  # type: ignore[no-untyped-def]
+    """« actuel / cible unité », ou « à mesurer » tant que la valeur ou la cible manque : le domaine a déjà calculé la progression."""
+    if r.progression is None:
+        return c.t("a_mesurer")
+    return f"{_nombre(r.actuel)} / {_nombre(r.cible)}{_SUFFIXE_UNITE[r.unite]}"
+
+
 def _enjeux(c: _Contexte, o: SlideEnjeux) -> None:
     s = c.slide(o.titre or c.t("enjeux_titre"), o.sous_titre)
     n = max(len(o.strategiques), 1)
@@ -325,9 +339,9 @@ def _enjeux(c: _Contexte, o: SlideEnjeux) -> None:
             y += int(1.0 * CM)
             for r in en.resultats:
                 zone(s, x + int(0.3 * CM), y, int(w * 0.6), int(1.0 * CM), couper(r.libelle, int(w * 0.6), 11, 2), pt=11, couleur=DISCRET)
-                zone(s, x + int(w * 0.55), y, int(w * 0.42), int(0.5 * CM), r.valeur, pt=11, couleur=ENCRE, gras=True, align=PP_ALIGN.RIGHT)
+                zone(s, x + int(w * 0.55), y, int(w * 0.42), int(0.5 * CM), _valeur_resultat(c, r), pt=11, couleur=ENCRE, gras=True, align=PP_ALIGN.RIGHT)
                 pastille(s, x + w - int(2.3 * CM), y + int(0.5 * CM), int(2.1 * CM), c.t(f"mode_{r.mode}"), "bleu", h=int(0.42 * CM), pt=8)
-                barre(s, x + int(0.4 * CM), y + int(1.05 * CM), w - int(0.8 * CM), r.ratio, r.ton, h=int(0.2 * CM))
+                barre(s, x + int(0.4 * CM), y + int(1.05 * CM), w - int(0.8 * CM), (r.progression or 0) / 100, "bleu" if r.progression is not None else "gris", h=int(0.2 * CM))
                 y += int(1.55 * CM)
             y += int(0.3 * CM)
     if o.note:

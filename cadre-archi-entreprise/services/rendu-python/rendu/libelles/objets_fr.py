@@ -110,6 +110,7 @@ OBJET: dict[str, str] = {
     "ecart_non_calcule": "écart non calculé",
     "lecture_titre": "Lecture",
     "enjeux_titre": "Enjeux et OKR : trois niveaux",
+    "a_mesurer": "à mesurer",
     "mode_calcule": "calculé",
     "mode_saisi": "saisi",
     "mode_jalon": "jalon",

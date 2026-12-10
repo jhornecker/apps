@@ -193,10 +193,11 @@ Mois = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 
 class ResultatCle(Strict):
     libelle: Court
-    valeur: Court  # ex. « 62 / 80 % » : déjà formatée par le domaine
-    ratio: Annotated[float, Field(ge=0, le=1)]
-    ton: Ton = "bleu"
     mode: Mode
+    unite: Literal["pourcentage", "nombre", "euros", "heures", "minutes"] = "nombre"
+    actuel: float | None = None  # null : pas encore de valeur (« à mesurer »)
+    cible: float | None = None
+    progression: Annotated[int, Field(ge=0, le=100)] | None = None  # calculée par le domaine ; null : à mesurer
 
 
 class EnjeuOperationnel(Strict):

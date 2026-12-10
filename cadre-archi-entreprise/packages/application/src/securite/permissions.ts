@@ -82,6 +82,8 @@ export const PERMISSIONS = {
   exporterSlideTime: TOUS,
   // Export pptx de la slide d'une instance : l'ordre du jour de la revue rendu en fichier (lecture ouverte du registre des instances), rien n'est écrit
   exporterSlideInstance: TOUS,
+  // Export pptx de la slide Enjeux et OKR : l'arbre des enjeux rendu en fichier (mêmes droits que `lireArbreEnjeux`), rien n'est écrit
+  exporterSlideEnjeux: TOUS,
   // Export pptx de la slide Équipes : le référentiel des équipes rendu en fichier (mêmes droits que `lireEquipes`), rien n'est écrit
   exporterSlideEquipes: TOUS,
   // Export pptx de la slide Capacités métier : la carte des capacités rendue en fichier (mêmes droits que `carteCapacites`), rien n'est écrit

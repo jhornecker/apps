@@ -25,6 +25,7 @@ const CAS: { nom: string; entree: unknown; lecteur: 403 | 404 }[] = [
   { nom: 'exporterSlideLots', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideCapacites', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideEquipes', entree: {}, lecteur: 404 },
+  { nom: 'exporterSlideEnjeux', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideInstance', entree: { revue: 'REV-2026-01' }, lecteur: 404 },
   { nom: 'exporterSlideBudget', entree: { exercice: 'EXE-2027' }, lecteur: 404 },
   { nom: 'exporterSlideCoutEquipes', entree: { trimestre: '2027-T1' }, lecteur: 404 },
