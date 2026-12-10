@@ -17,6 +17,7 @@ import { apercuCoutEquipe, lireEquipes } from './requetes/equipes.ts'
 import { apercuEcartEquipes, lireEcartEquipes } from './requetes/ecart-equipes.ts'
 import { exporterSlideBudget } from './requetes/exporter-slide-budget.ts'
 import { exporterSlideGaps } from './requetes/exporter-slide-gaps.ts'
+import { exporterSlideApplications } from './requetes/exporter-slide-applications.ts'
 import { exporterSlideCoutEquipes } from './requetes/exporter-slide-cout-equipes.ts'
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
@@ -357,6 +358,7 @@ const composerBase = (deps: DepsApplication) => {
     exporterSlideCoutEquipes: exporterSlideCoutEquipes(deps),
     exporterSlideBudget: exporterSlideBudget(deps),
     exporterSlideGaps: exporterSlideGaps(deps),
+    exporterSlideApplications: exporterSlideApplications(deps),
     // Validation : portes A et B, avis d'architecture, complexité (L4-E10)
     lireValidation: lireValidation(deps),
     lireGestesDecision: lireGestesDecision(deps),

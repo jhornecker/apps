@@ -17,6 +17,7 @@ const CAS: { nom: string; entree: unknown; lecteur: 403 | 404 }[] = [
   { nom: 'preparerDossierPorte', entree: { initiative: 'INI-001', porte: 'a' }, lecteur: 403 },
   { nom: 'exporterRoadmap', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideGaps', entree: {}, lecteur: 404 },
+  { nom: 'exporterSlideApplications', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideBudget', entree: { exercice: 'EXE-2027' }, lecteur: 404 },
   { nom: 'exporterSlideCoutEquipes', entree: { trimestre: '2027-T1' }, lecteur: 404 },
   { nom: 'genererSlideDecision', entree: { id: 'ADR-001' }, lecteur: 403 },

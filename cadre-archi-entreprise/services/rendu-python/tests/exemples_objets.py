@@ -38,12 +38,12 @@ EXEMPLES: dict[str, dict] = {
     "application": {
         "type": "application",
         "lignes": [
-            {"nom": "App Alpha", "domaine_role": "Parcours · front", "criticite": "Critique", "cycle_de_vie": "En service", "position_time": {"texte": "Investir", "ton": "vert"}, "note": 2.9},
-            {"nom": "App Borée", "domaine_role": "Cœur · gestion", "criticite": "Critique", "cycle_de_vie": "En service", "position_time": {"texte": "Migrer", "ton": "orange"}, "note": 2.6},
-            {"nom": "App Cirrus", "domaine_role": "Paiement", "criticite": "Critique", "cycle_de_vie": "En service", "position_time": {"texte": "Tolérer", "ton": "bleu"}, "note": 3.2},
-            {"nom": "App Delta", "domaine_role": "Support · RH", "criticite": "Moyenne", "cycle_de_vie": "En décommissionnement", "position_time": {"texte": "Éliminer", "ton": "rouge"}, "note": 2.1},
-            {"nom": "App Éclat", "domaine_role": "Données", "criticite": "Forte", "cycle_de_vie": "En construction", "position_time": {"texte": "Investir", "ton": "vert"}, "note": 3.0},
-            {"nom": "App Fjord", "domaine_role": "Courrier", "criticite": "Moyenne", "cycle_de_vie": "En service", "position_time": {"texte": "À arbitrer", "ton": "gris"}},
+            {"nom": "App Alpha", "domaine": "Parcours · front", "criticite": "haute", "cycle_de_vie": "actuelle", "position_time": "invest", "note": 2.9},
+            {"nom": "App Borée", "domaine": "Cœur · gestion", "criticite": "haute", "cycle_de_vie": "actuelle", "position_time": "migrate", "note": 2.6},
+            {"nom": "App Cirrus", "domaine": "Paiement", "criticite": "haute", "cycle_de_vie": "actuelle", "position_time": "tolerate", "note": 3.2},
+            {"nom": "App Delta", "domaine": "Support · RH", "criticite": "moyenne", "cycle_de_vie": "a_decommissionner", "position_time": "eliminate", "note": 2.1},
+            {"nom": "App Éclat", "domaine": "Données", "criticite": "haute", "cycle_de_vie": "cible", "position_time": "invest", "note": 3.0},
+            {"nom": "App Fjord", "domaine": "Courrier", "criticite": "moyenne", "cycle_de_vie": "actuelle"},
         ],
     },
     "regles_ecart": {

@@ -76,10 +76,10 @@ class SlideGap(SlideBase):
 
 class LigneApplication(Strict):
     nom: Court
-    domaine_role: Court
-    criticite: Court
-    cycle_de_vie: Court
-    position_time: Pastille
+    domaine: Court | None = None
+    criticite: Literal["haute", "moyenne", "basse"]
+    cycle_de_vie: Literal["actuelle", "cible", "a_decommissionner", "decommissionnee"]
+    position_time: Literal["tolerate", "invest", "migrate", "eliminate"] | None = None
     note: Annotated[float, Field(ge=0, le=5)] | None = None
 
 

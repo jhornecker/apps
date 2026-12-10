@@ -74,6 +74,8 @@ export const PERMISSIONS = {
   exporterSlideBudget: TOUS,
   // Export pptx de la slide Gaps : la matrice des gaps rendue en fichier (mêmes droits que `matriceGaps`), rien n'est écrit
   exporterSlideGaps: TOUS,
+  // Export pptx de la slide Applications : la notation du parc rendue en fichier (mêmes droits que `lireNotationParc`), rien n'est écrit
+  exporterSlideApplications: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,
