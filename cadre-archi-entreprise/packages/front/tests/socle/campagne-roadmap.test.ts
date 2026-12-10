@@ -242,6 +242,14 @@ describe('CampagneCapacitaire (F18) et lissage', () => {
     await panneau.get('[data-fiche="INI-001"]').trigger('click')
     expect(w.emitted('ouvrir')).toEqual([['INI-001']])
   })
+  it('panneau : la capacité affichée est celle du trimestre (équipes actives), pas le repère de la série', async () => {
+    const donnees = capacitaire()
+    const digital = donnees.series[0]
+    if (digital === undefined) throw new Error('série Digital')
+    const series = [{ ...digital, capaciteEtp: 20, trimestres: digital.trimestres.map((q, i) => (i === 0 ? { ...q, capaciteEtp: 12 } : q)) }, ...donnees.series.slice(1)]
+    const { w } = await monter('lecture', { ...donnees, series })
+    expect(w.get('[data-testid="panneau-capacite"] [data-serie="digital"] .sur').text()).toBe('/ 12 ETP')
+  })
   it('ligne de lecture et tableaux : arrondi en gras, calculé en petit, total en bas', async () => {
     const { w } = await monter('lecture')
     expect(net(w.get('[data-testid="lecture-capacite"]').text())).toContain('Pic T1 27 17,5 ETP')
