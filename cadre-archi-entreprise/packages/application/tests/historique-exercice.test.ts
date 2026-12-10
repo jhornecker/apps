@@ -15,7 +15,7 @@ const avec = (m: Monde) => ({ ...m.deps, extensions: BUDGET, portefeuilles: PTF 
 const jeu = async (roles: Parameters<typeof monde>[0] = ['architecte'], id = 'a.durand') => {
   const m = monde(roles, id)
   await m.poser(
-    objets.exercice({ portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000, tj: null, capaciteEtp: null }, { portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: null }] }),
+    objets.exercice({ portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000, tj: null }, { portefeuille: 'digital', enveloppe: 900_000, tj: null }] }),
     objets.initiative({ portefeuille: 'digital', statut: 'en_instruction', statutBudget: 'qualifiee', sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }], demarrage: '2027-T1' }),
   )
   return m

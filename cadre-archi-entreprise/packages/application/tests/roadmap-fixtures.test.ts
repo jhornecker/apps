@@ -19,7 +19,7 @@ const monter = async (): Promise<Monde> => {
   await m.poser(
     objets.exercice({
       enveloppe: 12_000_000, joursProductifsEtpAn: 240,
-      portefeuilles: [{ portefeuille: 'digital', enveloppe: 6_000_000, tj: 1000, capaciteEtp: 16 }, { portefeuille: 'finance', enveloppe: 3_000_000, tj: 1000, capaciteEtp: 10 }],
+      portefeuilles: [{ portefeuille: 'digital', enveloppe: 6_000_000, tj: 1000 }, { portefeuille: 'finance', enveloppe: 3_000_000, tj: 1000 }],
       campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }],
     }),
     ini('INI-004', 'digital', {

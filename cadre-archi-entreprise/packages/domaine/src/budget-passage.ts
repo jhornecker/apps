@@ -35,7 +35,7 @@ export const PassageExercice = z.strictObject({
     accompagnementExternePct: Pourcentage,
     plafondMonteeChargePct: Pourcentage,
     coutIntegrationEtpJours: z.number().int(),
-    portefeuilles: z.array(z.strictObject({ code: CodeParametre, tj: Tj.nullable(), capaciteEtp: Etp.nullable() })),
+    portefeuilles: z.array(z.strictObject({ code: CodeParametre, tj: Tj.nullable() })),
     transverses: z.array(z.strictObject({ code: CodeParametre, pourcentage: Pourcentage, capaciteEtp: Etp.nullable() })),
   }),
   run: z.strictObject({
@@ -72,13 +72,13 @@ export const etatPassage = (e: Pick<Exercice, 'id' | 'statut'>, suivant: Pick<Ex
 // --- RG-PAS-02 : paramètres recopiés ---
 
 /**
- * RG-PAS-02 : recopiés, `debutMois`, `fraisStructure`, TJ interne, jours productifs, accompagnement, plafond de montée, coût d'intégration, portefeuilles (code, TJ, capacité)
+ * RG-PAS-02 : recopiés, `debutMois`, `fraisStructure`, TJ interne, jours productifs, accompagnement, plafond de montée, coût d'intégration, portefeuilles (code, TJ ; la capacité vient des équipes)
  * et fonctions transverses (code, pourcentage, capacité). **Vides** : l'enveloppe globale et l'enveloppe de chaque portefeuille.
  */
 export const parametresRecopies = (e: Exercice): PassageExercice['parametres'] => ({
   debutMois: e.debutMois, fraisStructure: e.fraisStructure, tjInterne: e.tjInterne, joursProductifsEtpAn: e.joursProductifsEtpAn, accompagnementExternePct: e.accompagnementExternePct,
   plafondMonteeChargePct: e.plafondMonteeChargePct, coutIntegrationEtpJours: e.coutIntegrationEtpJours,
-  portefeuilles: e.portefeuilles.map((p) => ({ code: p.portefeuille, tj: p.tj, capaciteEtp: p.capaciteEtp })),
+  portefeuilles: e.portefeuilles.map((p) => ({ code: p.portefeuille, tj: p.tj })),
   transverses: e.transverses.map((t) => ({ code: t.code, pourcentage: t.pourcentage, capaciteEtp: t.capaciteEtp })),
 })
 
@@ -153,7 +153,7 @@ export const exerciceSuivantACreer = (e: Exercice, passage: PassageExercice): Re
   id: passage.suivant, type: 'exercice', statut: 'ouvert', annee: passage.annee, debutMois: e.debutMois, enveloppe: null, fraisStructure: e.fraisStructure,
   runExistant: passage.run.runExistantSuivant, tjInterne: e.tjInterne, joursProductifsEtpAn: e.joursProductifsEtpAn, accompagnementExternePct: e.accompagnementExternePct,
   plafondMonteeChargePct: e.plafondMonteeChargePct, coutIntegrationEtpJours: e.coutIntegrationEtpJours,
-  portefeuilles: e.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, enveloppe: null, tj: p.tj, capaciteEtp: p.capaciteEtp })),
+  portefeuilles: e.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, enveloppe: null, tj: p.tj })),
   transverses: e.transverses.map((t) => ({ ...t })),
   reprise: { depuis: e.id, runExistantReconduit: passage.run.reconduit, runBascule: passage.run.bascule.map((b) => ({ initiative: b.initiative, nature: b.nature, annuel: b.annuel })) },
 })

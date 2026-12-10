@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { capaciteSurTrimestres, SANS_CAPACITE, type CapaciteParTrimestre } from './capacite-staffee.ts'
 import { CodeParametre } from './codes.ts'
 import { ExerciceId, IniId } from './id.ts'
 import { apresChangementDeDemarrage } from './budget-arbitrage-gestes.ts'
@@ -130,21 +131,24 @@ export const meilleurDecalage = (
  */
 export const proposerLissage = (
   lignes: readonly LigneHorizon[], exercice: Pick<Exercice, 'id' | 'portefeuilles' | 'tjInterne' | 'plafondMonteeChargePct' | 'coutIntegrationEtpJours'>, trimestres: readonly Trimestre[], portefeuille: string | null = null,
-  perimetre: PerimetreLissage = TOUT,
+  perimetre: PerimetreLissage = TOUT, capacites: CapaciteParTrimestre = SANS_CAPACITE,
 ): PropositionLissage => {
+  // Capacité par trimestre : celle des équipes du Paramétrage (LLD exercice-budgetaire § 2.2) ; un portefeuille sans équipe n'est pas lissé.
+  const capaciteDe = (code: string): (number | null)[] => capaciteSurTrimestres(capacites, code, trimestres)
+  const depasse = (besoin: readonly number[], capacite: readonly (number | null)[], k: number): boolean => { const c = capacite[k] ?? null; return c !== null && (besoin[k] ?? 0) > c + EPSILON }
   const codes = exercice.portefeuilles
-    .filter((p) => p.capaciteEtp !== null && (portefeuille === null || p.portefeuille === portefeuille) && (perimetre.portefeuilles === null || perimetre.portefeuilles.includes(p.portefeuille)))
+    .filter((p) => capaciteDe(p.portefeuille).some((c) => c !== null) && (portefeuille === null || p.portefeuille === portefeuille) && (perimetre.portefeuilles === null || perimetre.portefeuilles.includes(p.portefeuille)))
     .map((p) => p.portefeuille)
   const etat: Etat = new Map()
   const origine = new Map<string, Trimestre>()
   const restants: PropositionLissage['restants'] = []
   for (const code of codes) {
-    const capacite = exercice.portefeuilles.find((p) => p.portefeuille === code)?.capaciteEtp ?? null
-    if (capacite === null) continue
+    const capacite = capaciteDe(code)
     let raison: RaisonRestant | null = null
     for (let tour = 0; tour < TOURS_MAX; tour++) {
       const courantes = dansEtat(lignes, etat)
-      if (maximum(besoinPortefeuille(courantes, code)) <= capacite + EPSILON) {
+      const besoin = besoinPortefeuille(courantes, code)
+      if (!besoin.some((_, k) => depasse(besoin, capacite, k))) {
         raison = null
         break
       }
@@ -159,8 +163,8 @@ export const proposerLissage = (
       raison = tour === TOURS_MAX - 1 ? 'limite_atteinte' : null
     }
     const apres = besoinPortefeuille(dansEtat(lignes, etat), code)
-    if (apres.some((b) => b > capacite + EPSILON)) {
-      restants.push({ portefeuille: code, trimestres: trimestres.filter((_, k) => (apres[k] ?? 0) > capacite + EPSILON), raison: raison ?? 'limite_atteinte' })
+    if (apres.some((_, k) => depasse(apres, capacite, k))) {
+      restants.push({ portefeuille: code, trimestres: trimestres.filter((_, k) => depasse(apres, capacite, k)), raison: raison ?? 'limite_atteinte' })
     }
   }
   const decalages: Decalage[] = [...etat.entries()]
@@ -170,7 +174,7 @@ export const proposerLissage = (
       return de !== undefined && l.montants.debutEffectif !== null && l.montants.debutEffectif !== de && iniId.success ? [{ initiative: iniId.data, de, a: l.montants.debutEffectif }] : []
     })
     .sort((a, b) => comparerIds(a.initiative, b.initiative))
-  return { exercice: exercice.id, decalages, avant: seriesCharge(lignes, exercice, codes, trimestres).series, apres: seriesCharge(dansEtat(lignes, etat), exercice, codes, trimestres).series, restants }
+  return { exercice: exercice.id, decalages, avant: seriesCharge(lignes, exercice, codes, trimestres, false, capacites).series, apres: seriesCharge(dansEtat(lignes, etat), exercice, codes, trimestres, false, capacites).series, restants }
 }
 
 /**

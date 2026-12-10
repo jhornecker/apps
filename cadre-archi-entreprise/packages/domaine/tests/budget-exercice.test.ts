@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  Exercice, alertesExercice, capacitePortefeuille, capaciteTotale, contexteMontants, detailDisponible, exerciceCoherent, idExercice, joursProductifsTrimestre, referencePortefeuille,
+  Exercice, alertesExercice, contexteMontants, detailDisponible, exerciceCoherent, idExercice, joursProductifsTrimestre, referencePortefeuille,
   reserveNonAffectee, sommeEnveloppesPortefeuilles, syntheseExercice, tjDuPortefeuille, transversesActives, trimestresDeLExercice,
 } from '../src/index.ts'
 import { EXERCICE } from './fixtures/exemples.ts'
@@ -8,10 +8,10 @@ import { EXERCICE } from './fixtures/exemples.ts'
 const base = Exercice.parse({
   ...EXERCICE,
   portefeuilles: [
-    { portefeuille: 'digital', enveloppe: 900_000, capaciteEtp: 9 },
-    { portefeuille: 'finance', enveloppe: 400_000, tj: 650, capaciteEtp: 4 },
-    { portefeuille: 'data', enveloppe: 600_000, tj: 750, capaciteEtp: 6 },
-    { portefeuille: 'socle', capaciteEtp: 3 },
+    { portefeuille: 'digital', enveloppe: 900_000 },
+    { portefeuille: 'finance', enveloppe: 400_000, tj: 650 },
+    { portefeuille: 'data', enveloppe: 600_000, tj: 750 },
+    { portefeuille: 'socle' },
   ],
 })
 const CODES = ['digital', 'finance', 'data', 'socle']
@@ -69,10 +69,11 @@ describe('RG-EXE : TJ, capacités, trimestres, transverses', () => {
     expect(joursProductifsTrimestre(base)).toBe(50)
   })
 
-  it('capacités 9 / 4 / 6 / 3, sans compensation', () => {
-    expect(capacitePortefeuille(base, 'digital')).toBe(9)
-    expect(capacitePortefeuille(base, 'inconnu')).toBeNull()
-    expect(capaciteTotale(base)).toBe(22)
+  it('capacité de la synthèse : moyenne de la capacité staffée sur les trimestres, nulle sans équipe', () => {
+    const capacites = (p: string | null, q: string): number | null => (p === 'digital' ? (q < '2027-T3' ? 8 : 10) : null)
+    const s = syntheseExercice(base, { reliquatsEngages: 0, reliquatsParPortefeuille: {}, runNouveauParPortefeuille: {}, codesConnus: CODES, capacites })
+    expect(s.portefeuilles.find((p) => p.portefeuille === 'digital')?.capaciteEtp).toBe(9)
+    expect(s.portefeuilles.find((p) => p.portefeuille === 'finance')?.capaciteEtp).toBeNull()
   })
 
   it('trimestres selon le mois de début', () => {
@@ -96,7 +97,7 @@ describe('RG-EXE : TJ, capacités, trimestres, transverses', () => {
 
 describe('synthèse : le run nouveau se défalque de l’enveloppe du portefeuille, pas du run existant', () => {
   it('assemble les règles', () => {
-    const s = syntheseExercice(base, { reliquatsEngages: 895_000, reliquatsParPortefeuille: { digital: 445_000, finance: 450_000 }, runNouveauParPortefeuille: { digital: 85_000 }, codesConnus: CODES })
+    const s = syntheseExercice(base, { reliquatsEngages: 895_000, reliquatsParPortefeuille: { digital: 445_000, finance: 450_000 }, runNouveauParPortefeuille: { digital: 85_000 }, codesConnus: CODES, capacites: (p) => (p === 'digital' ? 9 : null) })
     expect(s.detail.disponible).toBe(2_205_000)
     expect(s.detail.runExistant).toBe(2_600_000)
     expect(s.reserve).toBe(305_000)

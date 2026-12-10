@@ -19,8 +19,8 @@ export const ParametresPortefeuilleExercice = z.strictObject({
   enveloppe: MontantEuros.nullable().default(null),
   /** Nul : TJ global. */
   tj: Tj.nullable().default(null),
-  /** Capacité interne, en ETP (extension Capacité pour l'affichage). */
-  capaciteEtp: Etp.nullable().default(null),
+  // La capacité interne en ETP n'est plus saisie ici (LLD exercice-budgetaire § 2.2) : elle se déduit des équipes du Paramétrage (`capacite-staffee.ts`).
+  // Une clé `capacite_etp` d'un fichier d'avant est ignorée à la lecture (adaptateur `fichiers`) et n'est plus écrite.
 })
 export type ParametresPortefeuilleExercice = z.infer<typeof ParametresPortefeuilleExercice>
 

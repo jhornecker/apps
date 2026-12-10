@@ -17,7 +17,7 @@ describe('extension Budget inactive : aucune trace d’un arbitrage ni d’une r
   const jeu = async () => {
     const m = monde(['architecte'], 'a.durand')
     await m.poser(
-      objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: null }] }),
+      objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null }] }),
       objets.initiative({ id: 'INI-001', portefeuille: 'digital', statut: 'en_instruction', statutBudget: 'qualifiee', sousEnveloppes: sous(480_000), demarrage: '2027-T1' }),
       objets.revue({ id: 'INS-01', typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité', date: '2027-01-12' }),
     )

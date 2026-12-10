@@ -96,7 +96,7 @@
     "fonction": "Fonction",
     "pourcentage_build": "% du build",
     "pool_etp": "Pool ETP",
-    "etp_equipes": "Les ETP viennent des équipes du portefeuille : ils ne se saisissent plus ici.",
+    "etp_equipes": "Les ETP viennent des équipes du portefeuille (Paramétrage) : moyenne de la capacité staffée sur les trimestres de l'exercice.",
     "charge_demandes": "Charge des demandes",
     "active": "Active",
     "oui": "oui",
@@ -847,8 +847,7 @@
       "accompagnement": "Accompagnement de l'externe : {valeur} %",
       "plafond": "Plafond de montée en charge : {valeur} %",
       "structure": "Frais de structure : {valeur}",
-      "portefeuilles": "{n} portefeuille (TJ et capacité) | {n} portefeuilles (TJ et capacité)",
-      "portefeuilles_sans_capacite": "{n} portefeuille (TJ) | {n} portefeuilles (TJ)",
+      "portefeuilles": "{n} portefeuille (TJ) | {n} portefeuilles (TJ)",
       "transverses": "{n} fonction transverse | {n} fonctions transverses",
       "enveloppes_vides": "Les enveloppes (globale et par portefeuille) restent à saisir."
     },

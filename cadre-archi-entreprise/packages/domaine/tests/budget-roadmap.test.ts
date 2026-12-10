@@ -3,7 +3,7 @@ import {
   bandesRoadmap, blocRoadmap, budgetParTrimestre, contexteMontants, engagesSurSuivant, montantsInitiative, poolsTransverses,
   runBasculant, sansCompensation, seriesCharge, statsCharge, trimestresDeLHorizon, trimestresHorizon, variations,
 } from '../src/index.ts'
-import { exercice2027, initiatives2027, lignesHorizon } from './fixtures/campagne-2027.ts'
+import { capacites2027, exercice2027, initiatives2027, lignesHorizon } from './fixtures/campagne-2027.ts'
 
 // RG-ROA-01 à 15 (UX-E04-F09) sur la fixture de la démonstration ; montants du LLD § 4 en K€, ETP à deux décimales.
 const ke = (n: number): number => Math.round(n / 10) / 100
@@ -79,7 +79,7 @@ describe('RG-ROA-05 à 09 : budget', () => {
 })
 
 describe('RG-ROA-11 à 15 : capacitaire', () => {
-  const { series, total } = seriesCharge(lignes, e, codes, horizon)
+  const { series, total } = seriesCharge(lignes, e, codes, horizon, false, capacites2027())
   const de = (c: string) => series.find((s) => s.portefeuille === c)
   const besoin = (s: typeof total | undefined) => s?.trimestres.map((q) => q.besoin)
   it('besoin en ETP par portefeuille (T1 à T4)', () => {

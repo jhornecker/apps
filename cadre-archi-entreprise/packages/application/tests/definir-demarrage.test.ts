@@ -30,7 +30,7 @@ describe('definirDemarrage (UX-E12-F01)', () => {
     await a.poser(objets.exercice(), objets.initiative({ portefeuille: 'digital' }))
     ok(await definirDemarrage({ ...a.deps, extensions: ['architecture', 'budget'] })({ id: INI, demarrage: '2027-T3' }))
     const b = monde()
-    await b.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 3 }] }), objets.initiative({ portefeuille: 'digital', statut: 'en_instruction', statutBudget: 'qualifiee', sousEnveloppes: [{ libelle: null, montant: 400_000, nature: 'capex', source: 'interne' }], demarrage: '2027-T1', dureeTrimestres: 2 }))
+    await b.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null }] }), objets.initiative({ portefeuille: 'digital', statut: 'en_instruction', statutBudget: 'qualifiee', sousEnveloppes: [{ libelle: null, montant: 400_000, nature: 'capex', source: 'interne' }], demarrage: '2027-T1', dureeTrimestres: 2 }))
     const depsB = { ...b.deps, extensions: ['architecture', 'budget'] as const, portefeuilles: PTF }
     const r = ok(await arbitrerInitiatives(depsB)({ exercice: EXE, initiatives: [INI], demarrage: '2027-T3' }))
     expect(r.refusees).toEqual([])

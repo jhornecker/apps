@@ -27,7 +27,7 @@ const jeu = async (roles: Parameters<typeof monde>[0] = ['architecte'], campagne
   await m.poser(
     objets.exercice({
       statut, enveloppe: 3_000_000, campagnes,
-      portefeuilles: [{ portefeuille: 'data', enveloppe: 800_000, tj: null, capaciteEtp: null }, { portefeuille: 'digital', enveloppe: 1_200_000, tj: null, capaciteEtp: null }],
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 800_000, tj: null }, { portefeuille: 'digital', enveloppe: 1_200_000, tj: null }],
     }),
     objets.revue({ id: 'INS-01', typeInstance: 'comite_portefeuille', organe: null }),
     ini('INI-001', { campagneRetenue: T1 }),

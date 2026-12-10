@@ -1,4 +1,5 @@
 import {
+  capacitesDesEquipes, type CapaciteParTrimestre,
   cibleDeLigne, cibleHorsCampagne, contexteMontants, err, horsExercice, montantsInitiative, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseCampagne,
   syntheseExercice, type CibleDependanceCampagne, type Exercice, type Initiative, type LigneCampagne, type ParametragePortefeuilles, type Result, type SyntheseCampagne, type SyntheseExercice,
 } from '@cadre/domaine'
@@ -31,6 +32,8 @@ export type CampagneChargee = {
   readonly campagne: SyntheseCampagne
   readonly cibles: ReadonlyMap<string, CibleDependanceCampagne>
   readonly parametrage: ParametragePortefeuilles
+  /** Capacité staffée par les équipes du Paramétrage, par trimestre (LLD exercice-budgetaire § 2.2) : plus de capacité saisie dans l'exercice. */
+  readonly capacites: CapaciteParTrimestre
 }
 
 /** L'exercice et toute sa campagne, calculés par le domaine (montants non arrondis). */
@@ -48,12 +51,13 @@ export const chargerCampagne = async (deps: DepsCampagne, id: string): Promise<R
   const brut = lignes.map((l) => ({ ...l.montants, portefeuille: l.portefeuille }))
   const reliquats = reliquatsEngages(brut)
   const parametrage = (await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))).parametrage
+  const capacites = capacitesDesEquipes(parametrage.equipes, parametrage.portefeuilles.map((p) => p.code))
   const synthese = syntheseExercice(exercice, {
     reliquatsEngages: reliquats.total, reliquatsParPortefeuille: reliquats.parPortefeuille, runNouveauParPortefeuille: runNouveauParPortefeuille(brut),
-    codesConnus: parametrage.portefeuilles.map((p) => p.code),
+    codesConnus: parametrage.portefeuilles.map((p) => p.code), capacites,
   })
   const cibles = new Map(toutes.map((l, k) => [l.initiative, l.montants.dansLaCampagne ? cibleDeLigne(l) : cibleHorsCampagne({ demarrage: initiatives[k]?.demarrage ?? null, dureeTrimestres: initiatives[k]?.dureeTrimestres ?? null })] as const))
-  return ok({ exercice, initiatives: new Map(initiatives.map((i) => [i.id, i])), lignes, synthese, campagne: syntheseCampagne(exercice, synthese, lignes), cibles, parametrage })
+  return ok({ exercice, initiatives: new Map(initiatives.map((i) => [i.id, i])), lignes, synthese, campagne: syntheseCampagne(exercice, synthese, lignes, capacites), cibles, parametrage, capacites })
 }
 
 // --- Arrondis de sortie : euros à l'euro ---

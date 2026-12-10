@@ -3,12 +3,12 @@ import {
   alertesDeLigne, alertesGrille, blocs, cibleDeLigne, cibleHorsCampagne, CriteresGrille, cumuler, dependancesCampagneNonTenues, entetePortefeuille, filtrer, flottaison, lignesDeLaGrille,
   ordonner, rangPriorite, referenceDuBloc, ajustementAffiche, syntheseCampagne, trierParColonne, type CibleDependanceCampagne, type LigneCampagne,
 } from '../src/index.ts'
-import { exercice2027, initiatives2027, lignesCampagne, syntheseDe } from './fixtures/campagne-2027.ts'
+import { capacites2027, exercice2027, initiatives2027, lignesCampagne, syntheseDe } from './fixtures/campagne-2027.ts'
 
 // RG-ARB-01 à 14 (UX-E04-F05) sur la fixture de la démonstration (K€ = euros ÷ 1 000).
 const e = exercice2027()
 const lignes = lignesCampagne()
-const synthese = syntheseCampagne(e, syntheseDe(e, lignes), lignes)
+const synthese = syntheseCampagne(e, syntheseDe(e, lignes), lignes, capacites2027())
 const criteres = (c: object = {}) => CriteresGrille.parse(c)
 const ke = (n: number | null): number | null => (n === null ? null : Math.round(n / 10) / 100)
 const ids = (ls: readonly LigneCampagne[]): string[] => ls.map((l) => l.initiative)
@@ -296,7 +296,7 @@ describe('RG-ARB-09 et 14 : affichage par portefeuille', () => {
   it('les initiatives sans portefeuille ferment la liste (référence réserve) ; un bloc vide n\'est pas rendu', () => {
     const sans = initiatives2027().map((i) => (i.id === 'INI-004' ? { ...i, portefeuille: null } : i))
     const l = lignesCampagne(e, sans)
-    const s = syntheseCampagne(e, syntheseDe(e, l), l)
+    const s = syntheseCampagne(e, syntheseDe(e, l), l, capacites2027())
     const p = blocs(l, criteres({ affichage: 'portefeuille' }), s, e)
     expect(p[p.length - 1]).toMatchObject({ portefeuille: null, reference: { nature: 'reserve', montant: 305_000 }, entete: null })
     expect(blocs(l, criteres({ affichage: 'portefeuille', portefeuille: 'data' }), s, e).map((x) => x.portefeuille)).toEqual(['data'])

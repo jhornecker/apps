@@ -29,7 +29,7 @@ describe('F11 : schéma de l\'exercice (campagnes)', () => {
   it('un exercice sans campagnes se lit (liste vide) ; la cadence (retirée en L9) n\'est plus une clé du schéma', () => {
     const e = exe()
     expect(e.campagnes).toEqual([])
-    expect(Object.keys(e.portefeuilles[0] ?? {})).toEqual(['portefeuille', 'enveloppe', 'tj', 'capaciteEtp'])
+    expect(Object.keys(e.portefeuilles[0] ?? {})).toEqual(['portefeuille', 'enveloppe', 'tj'])
     expect(Exercice.safeParse({ ...EXERCICE, portefeuilles: [{ portefeuille: 'data', cadence: 'trimestre' }] }).success).toBe(false)
   })
   it('refuse : période en double, annuelle avec portefeuilles, période sans portefeuille, code en double', () => {

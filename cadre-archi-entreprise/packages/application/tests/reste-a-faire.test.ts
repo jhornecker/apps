@@ -22,7 +22,7 @@ const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], id = 
   const m = monde(roles, id)
   await m.poser(
     objets.exercice({
-      portefeuilles: [{ portefeuille: 'finance', enveloppe: 2_400_000, tj: null, capaciteEtp: null }, { portefeuille: 'digital', enveloppe: 4_000_000, tj: null, capaciteEtp: null }],
+      portefeuilles: [{ portefeuille: 'finance', enveloppe: 2_400_000, tj: null }, { portefeuille: 'digital', enveloppe: 4_000_000, tj: null }],
       campagnes: [{ periode: 's1', portefeuilles: ['finance'], etat: 'cloturee' }, { periode: 't1', portefeuilles: ['digital'], etat: 'en_cours' }],
     }),
     ...(inis.length === 0 ? [i09()] : inis),

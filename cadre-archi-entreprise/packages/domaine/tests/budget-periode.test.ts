@@ -7,7 +7,7 @@ import {
 // UX-E04-F13 : calculs de période (RG-PER-01 à 13, Q1 à Q6). Exemple de la maquette, montants fictifs en K€ (× 1 000 ici).
 const K = 1_000
 type Campagnes = CadrePeriode['exercice']['campagnes']
-const ptf = (portefeuille: string, enveloppe: number | null) => ({ portefeuille, enveloppe: enveloppe === null ? null : enveloppe * K, tj: null, capaciteEtp: null })
+const ptf = (portefeuille: string, enveloppe: number | null) => ({ portefeuille, enveloppe: enveloppe === null ? null : enveloppe * K, tj: null })
 const cadre = (campagnes: Campagnes, p: Partial<CadrePeriode> = {}, portefeuilles = [ptf('dig', 4000), ptf('fin', 2400), ptf('dat', 2400)], debutMois: CadrePeriode['exercice']['debutMois'] = 1): CadrePeriode => ({
   exercice: { id: 'EXE-2027' as ExerciceId, annee: 2027, debutMois, portefeuilles: portefeuilles as CadrePeriode['exercice']['portefeuilles'], campagnes },
   disponible: 10_000 * K, reserve: 1_200 * K, runExistant: 7_500 * K, bilans: {}, ...p,

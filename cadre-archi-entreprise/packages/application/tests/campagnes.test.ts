@@ -31,7 +31,7 @@ const jeu = async (campagnes: Campagnes = [], roles: Parameters<typeof monde>[0]
   const m = monde(roles)
   await m.poser(
     objets.exercice({
-      portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000, tj: null, capaciteEtp: null }, { portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: null }],
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000, tj: null }, { portefeuille: 'digital', enveloppe: 900_000, tj: null }],
       campagnes,
     }),
     ini('INI-001'),

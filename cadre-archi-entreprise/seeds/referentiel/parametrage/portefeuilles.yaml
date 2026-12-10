@@ -22,6 +22,13 @@ portefeuilles:
     libelle: Data
     proprietaire: Directeur de la donnée
     plafond_p1: 3
+# Équipes (Paramétrage) : la capacité staffée de chaque portefeuille en ETP se déduit de leurs personnes, trimestre par trimestre (exercice budgétaire).
+equipes:
+  - { code: digital_parcours, libelle: Parcours clients, portefeuille: digital, personnes: 6, internes: 4, cout_internes: 400000, externes: 2, cout_externes: 260000 }
+  - { code: digital_mobile, libelle: Mobile, portefeuille: digital, personnes: 3, debut: 2027-T1 }
+  - { code: finance_si, libelle: SI finance, portefeuille: finance, personnes: 4, internes: 4, cout_internes: 380000 }
+  - { code: data_plateforme, libelle: Plateforme data, portefeuille: data, personnes: 6 }
+  - { code: socle_ops, libelle: Exploitation et socle, portefeuille: socle, personnes: 3 }
 # Cycle de validation (L4-E10) : noms, attendus et issues des portes sont paramétrables ; le principe des deux portes ne l'est pas.
 complexites: [simple, moyenne, complexe]
 portes:

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  contexteMontants, controlerDecalages, Exercice, ligneHorizon, meilleurDecalage, montantsInitiative, Objet, proposerLissage, trimestreDe, trimestresDeLHorizon, type Initiative, type LigneHorizon,
+  contexteMontants, controlerDecalages, Exercice, ligneHorizon, meilleurDecalage, montantsInitiative, Objet, proposerLissage, trimestreDe, trimestresDeLHorizon, type CapaciteParTrimestre, type Initiative, type LigneHorizon,
 } from '../src/index.ts'
-import { exercice2027, lignesCampagne, lignesHorizon } from './fixtures/campagne-2027.ts'
+import { capacites2027, exercice2027, lignesCampagne, lignesHorizon } from './fixtures/campagne-2027.ts'
 
 // RG-LIS-01 à 05 (UX-E04-F09). Cas construit du LLD : capacité 4, A (P1, T1, 2 T, 3 ETP), B (P2, T1, 2 T, 2 ETP) → besoin 5 / 5 / 0 / 0.
 const communs = { tags: [], creeLe: '2026-11-20', creePar: 'a.durand', modifieLe: '2026-11-28', modifiePar: 'a.durand' }
@@ -18,13 +18,15 @@ const initiative = (s: Spec): Initiative =>
     dateSouhaitee: t(s.debut), dureeTrimestres: s.duree, demarrage: t(s.debut), liens: (s.deps ?? []).map((cible) => ({ type: 'depend_de', cible })),
   }) as Initiative
 
-const exercice = (capacite: number | null = 4) => Exercice.parse({ ...exercice2027(), enveloppe: null, portefeuilles: [{ portefeuille: 'alpha', capaciteEtp: capacite }, { portefeuille: 'beta', capaciteEtp: 10 }] })
+const exercice = () => Exercice.parse({ ...exercice2027(), enveloppe: null, portefeuilles: [{ portefeuille: 'alpha' }, { portefeuille: 'beta' }] })
+/** Capacité staffée (équipes du Paramétrage) : `capacite` ETP pour alpha (nulle = aucune équipe), 10 pour beta. */
+const capacitesAB = (capacite: number | null = 4): CapaciteParTrimestre => (p) => (p === 'alpha' ? capacite : p === 'beta' ? 10 : null)
 const monter = (specs: Spec[], e = exercice()): LigneHorizon[] => {
   const inis = specs.map(initiative)
   return lignesCampagne(e, inis).map((l, k) => ligneHorizon(l, inis[k] as Initiative, contexteMontants(e, l.portefeuille)))
 }
 const horizon = trimestresDeLHorizon('2027-T1')
-const propose = (lignes: LigneHorizon[], e = exercice(), ptf: string | null = null) => proposerLissage(lignes, e, horizon, ptf)
+const propose = (lignes: LigneHorizon[], capacite: number | null = 4, ptf: string | null = null) => proposerLissage(lignes, exercice(), horizon, ptf, undefined, capacitesAB(capacite))
 const besoin = (s: { trimestres: { besoin: number }[] } | undefined) => s?.trimestres.map((q) => q.besoin)
 
 describe('RG-LIS-03 et 04 : cas construit', () => {
@@ -47,14 +49,14 @@ describe('RG-LIS-03 et 04 : cas construit', () => {
     expect('ligne' in m && m.ligne.horizon.reduce((a, q) => a + q.build, 0)).toBeCloseTo(avant?.horizon.reduce((a, q) => a + q.build, 0) ?? 0, 4)
   })
   it('un portefeuille sans capacité renseignée n’est pas lissé', () => {
-    expect(propose(monter([{ id: 'INI-001', prio: 'p2', debut: 0, duree: 2, etp: 30 }]), exercice(null)).decalages).toEqual([])
+    expect(propose(monter([{ id: 'INI-001', prio: 'p2', debut: 0, duree: 2, etp: 30 }]), null).decalages).toEqual([])
   })
 })
 
 describe('RG-LIS-01 : jamais une P1, jamais un reliquat, jamais un « à placer »', () => {
   it('fixture : FIN n’a que INI-102 (reliquat) et INI-006 (P1) → aucun décalage, aucun_candidat', () => {
     const e = exercice2027()
-    const p = proposerLissage(lignesHorizon(), e, horizon, 'finance')
+    const p = proposerLissage(lignesHorizon(), e, horizon, 'finance', undefined, capacites2027())
     expect(p.decalages).toEqual([])
     expect(p.restants).toEqual([{ portefeuille: 'finance', trimestres: ['2027-T1', '2027-T2'], raison: 'aucun_candidat' }])
   })
@@ -143,10 +145,9 @@ describe('propriétés du lissage (200 campagnes tirées au sort)', () => {
   })
   it('jamais une P1, jamais hors horizon, jamais d’aggravation, build total conservé, déterminisme, dépendances tenues', () => {
     for (const c of cas) {
-      const e = exercice(c.capacite)
-      const lignes = monter(c.specs, e)
-      const p = propose(lignes, e)
-      expect(propose(lignes, e)).toEqual(p)
+      const lignes = monter(c.specs)
+      const p = propose(lignes, c.capacite)
+      expect(propose(lignes, c.capacite)).toEqual(p)
       for (const d of p.decalages) {
         const l = lignes.find((x) => x.initiative === d.initiative)
         expect(l?.priorite).not.toBe('p1')
@@ -178,8 +179,7 @@ describe('couverture de la propriété', () => {
       const n = 2 + alea(6)
       const specs: Spec[] = []
       for (let k = 0; k < n; k++) specs.push({ id: `INI-${String(k + 1).padStart(3, '0')}`, prio: (['p1', 'p2', 'p3'] as const)[alea(3)] ?? 'p3', debut: alea(4), duree: 1 + alea(3), etp: 1 + alea(4) })
-      const e = exercice(3 + alea(4))
-      const p = propose(monter(specs, e), e)
+      const p = propose(monter(specs), 3 + alea(4))
       decales += p.decalages.length
       restants += p.restants.length
     }
