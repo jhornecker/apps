@@ -170,11 +170,15 @@ def _application(c: _Contexte, o: SlideApplication) -> None:
         note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note, h=int(1.1 * CM))
 
 
+_TON_GRAVITE = {"mineure": "gris", "moyenne": "orange", "majeure": "rouge"}
+_TON_ETAT_NC = {"ouverte": "orange", "acceptee": "bleu", "en_remediation": "vert", "levee": "gris"}
+
+
 def _regles_ecart(c: _Contexte, o: SlideReglesEcart) -> None:
     s = c.slide(o.titre or c.t("regle_titre"), o.sous_titre)
-    lignes = [Ligne([Cellule(r.regle), r.objet, r.nature, r.decision or "—", r.echeance or "—", Cellule(r.etat.texte, r.etat.ton)]) for r in o.lignes]
+    lignes = [Ligne([Cellule(r.regle), r.objet, Cellule(c.t(f"gravite_{r.gravite}"), _TON_GRAVITE[r.gravite]), r.decision or "—", r.echeance or "—", Cellule(c.t(f"nc_{r.etat}"), _TON_ETAT_NC[r.etat])]) for r in o.lignes]
     tableau = Tableau(
-        [Colonne(c.t("regle"), 2.4, True), Colonne(c.t("objet_concerne"), 1.2), Colonne(c.t("nature_ecart"), 1.5), Colonne(c.t("decision_liee"), 1.2), Colonne(c.t("echeance"), 1.0), Colonne(c.t("etat"), 1.3)],
+        [Colonne(c.t("regle"), 2.4, True), Colonne(c.t("objet_concerne"), 1.2), Colonne(c.t("gravite"), 1.5), Colonne(c.t("decision_liee"), 1.2), Colonne(c.t("echeance"), 1.0), Colonne(c.t("etat"), 1.3)],
         lignes,
         hauteur_ligne=int(1.2 * CM),
         lignes_texte=2,
