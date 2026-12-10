@@ -216,7 +216,7 @@ class SlideEnjeux(SlideBase):
 
 class CapaciteMetier(Strict):
     nom: Court
-    maturite: int = Field(ge=1, le=4)
+    couverture: Literal["couverte", "partielle", "sans_application", "redondante"]
 
 
 class ZoneCapacites(Strict):

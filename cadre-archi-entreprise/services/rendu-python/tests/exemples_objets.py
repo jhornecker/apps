@@ -139,11 +139,11 @@ EXEMPLES: dict[str, dict] = {
     "capacites": {
         "type": "capacites",
         "zones": [
-            {"nom": "Relation client", "capacites": [{"nom": "Gérer les contacts", "maturite": 3}, {"nom": "Souscrire en ligne", "maturite": 2}, {"nom": "Gérer les réclamations", "maturite": 1}, {"nom": "Self-care", "maturite": 2}]},
-            {"nom": "Cœur de métier", "capacites": [{"nom": "Tarifer", "maturite": 4}, {"nom": "Gérer les contrats", "maturite": 3}, {"nom": "Gérer les sinistres", "maturite": 2}, {"nom": "Gérer les paiements", "maturite": 3}, {"nom": "Calculer les provisions", "maturite": 1}]},
-            {"nom": "Pilotage", "capacites": [{"nom": "Suivi budgétaire", "maturite": 2}, {"nom": "Tableaux de bord", "maturite": 3}, {"nom": "Gestion des risques", "maturite": 1}]},
-            {"nom": "Données", "capacites": [{"nom": "Référentiel client", "maturite": 1}, {"nom": "Entrepôt", "maturite": 3}, {"nom": "Qualité", "maturite": 2}]},
-            {"nom": "Support", "capacites": [{"nom": "Comptabilité", "maturite": 4}, {"nom": "RH", "maturite": 3}, {"nom": "Achats", "maturite": 2}]},
+            {"nom": "Relation client", "capacites": [{"nom": "Gérer les contacts", "couverture": "couverte"}, {"nom": "Souscrire en ligne", "couverture": "partielle"}, {"nom": "Gérer les réclamations", "couverture": "sans_application"}, {"nom": "Self-care", "couverture": "partielle"}]},
+            {"nom": "Cœur de métier", "capacites": [{"nom": "Tarifer", "couverture": "redondante"}, {"nom": "Gérer les contrats", "couverture": "couverte"}, {"nom": "Gérer les sinistres", "couverture": "partielle"}, {"nom": "Gérer les paiements", "couverture": "couverte"}, {"nom": "Calculer les provisions", "couverture": "sans_application"}]},
+            {"nom": "Pilotage", "capacites": [{"nom": "Suivi budgétaire", "couverture": "partielle"}, {"nom": "Tableaux de bord", "couverture": "couverte"}, {"nom": "Gestion des risques", "couverture": "sans_application"}]},
+            {"nom": "Données", "capacites": [{"nom": "Référentiel client", "couverture": "sans_application"}, {"nom": "Entrepôt", "couverture": "couverte"}, {"nom": "Qualité", "couverture": "partielle"}]},
+            {"nom": "Support", "capacites": [{"nom": "Comptabilité", "couverture": "redondante"}, {"nom": "RH", "couverture": "couverte"}, {"nom": "Achats", "couverture": "partielle"}]},
         ],
     },
     "lots": {

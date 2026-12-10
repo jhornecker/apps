@@ -338,7 +338,7 @@ def couper_titre(texte: str, largeur: int, pt: float) -> str:
     return couper(texte, largeur - int(0.8 * CM), pt, lignes=2, gras=True)
 
 
-_MATURITE = {1: "rouge", 2: "orange", 3: "vert", 4: "vert_fort"}
+_COUVERTURE_CAPACITE = {"couverte": "vert", "partielle": "orange", "sans_application": "rouge", "redondante": "bleu"}
 
 
 def _capacites(c: _Contexte, o: SlideCapacites) -> None:
@@ -359,7 +359,7 @@ def _capacites(c: _Contexte, o: SlideCapacites) -> None:
             if tw > reste and rangees[-1]:
                 rangees.append([])
                 reste = w_col - int(0.6 * CM)
-            rangees[-1].append((cap.nom, tw, cap.maturite))
+            rangees[-1].append((cap.nom, tw, cap.couverture))
             reste -= tw + pas
         hauteur_zone = int(1.1 * CM) + len(rangees) * (h_tuile + pas) + int(0.2 * CM)
         i = y_col.index(min(y_col))
@@ -369,18 +369,18 @@ def _capacites(c: _Contexte, o: SlideCapacites) -> None:
         for r, rangee in enumerate(rangees):
             cx = x + int(0.3 * CM)
             for nom, tw, mat in rangee:
-                t = forme(s, cx, y + int(1.0 * CM) + r * (h_tuile + pas), tw, h_tuile, CLAIRS[_MATURITE[mat]], rond=0.15, nom=f"capacite-{nom}")
+                t = forme(s, cx, y + int(1.0 * CM) + r * (h_tuile + pas), tw, h_tuile, CLAIRS[_COUVERTURE_CAPACITE[mat]], rond=0.15, nom=f"capacite-{nom}")
                 ecrire(t, nom, pt=pt, couleur=ENCRE, align=PP_ALIGN.CENTER, marges=(0.1, 0))
                 cx += tw + pas
         y_col[i] += hauteur_zone + int(0.35 * CM)
     # Légende de maturité.
     y = max(y_col) + int(0.1 * CM)
-    zone(s, MARGE, y, int(2.4 * CM), int(0.7 * CM), c.t("maturite"), pt=12)
+    zone(s, MARGE, y, int(2.4 * CM), int(0.7 * CM), c.t("couverture"), pt=12)
     cx = MARGE + int(2.4 * CM)
-    for mat in (1, 2, 3, 4):
-        t = forme(s, cx, y + int(0.05 * CM), int(3.0 * CM), int(0.6 * CM), CLAIRS[_MATURITE[mat]], rond=0.5)
-        ecrire(t, c.t(f"maturite_{mat}"), pt=11, gras=True, align=PP_ALIGN.CENTER, marges=(0.05, 0))
-        cx += int(3.2 * CM)
+    for cod in ("couverte", "partielle", "sans_application", "redondante"):
+        t = forme(s, cx, y + int(0.05 * CM), int(3.4 * CM), int(0.6 * CM), CLAIRS[_COUVERTURE_CAPACITE[cod]], rond=0.5)
+        ecrire(t, c.t(f"couverture_cap_{cod}"), pt=11, gras=True, align=PP_ALIGN.CENTER, marges=(0.05, 0))
+        cx += int(3.6 * CM)
 
 
 def largeur_texte_tuile(nom: str, pt: float) -> int:

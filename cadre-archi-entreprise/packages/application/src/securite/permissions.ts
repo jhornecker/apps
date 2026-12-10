@@ -84,6 +84,8 @@ export const PERMISSIONS = {
   exporterSlideInstance: TOUS,
   // Export pptx de la slide Équipes : le référentiel des équipes rendu en fichier (mêmes droits que `lireEquipes`), rien n'est écrit
   exporterSlideEquipes: TOUS,
+  // Export pptx de la slide Capacités métier : la carte des capacités rendue en fichier (mêmes droits que `carteCapacites`), rien n'est écrit
+  exporterSlideCapacites: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,

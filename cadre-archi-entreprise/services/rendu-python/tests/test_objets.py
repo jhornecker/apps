@@ -130,11 +130,11 @@ def test_capacites_une_tuile_par_capacite_et_legende() -> None:
     tuiles = [f for f in prs.slides[0].shapes if f.name.startswith("capacite-")]
     assert len(tuiles) == sum(len(z["capacites"]) for z in EXEMPLES["capacites"]["zones"])
     tout = textes(rendre(EXEMPLES["capacites"]))
-    assert "1 absente" in tout and "4 solide" in tout
+    assert "Sans application" in tout and "Redondante" in tout
 
 
-def test_capacites_maturite_hors_borne_refusee() -> None:
-    z = {"nom": "Z", "capacites": [{"nom": "C", "maturite": 5}]}
+def test_capacites_couverture_inconnue_refusee() -> None:
+    z = {"nom": "Z", "capacites": [{"nom": "C", "couverture": "inconnue"}]}
     assert client.post("/rendu/slide-objet", json={"objet": {"type": "capacites", "zones": [z]}}).status_code == 422
 
 
