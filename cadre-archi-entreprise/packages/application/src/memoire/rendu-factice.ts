@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { DonneesAdr, DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, DonneesSlideObjet, FormatDossier, DonneesPackRevue, ErreurRendu, RenduDocuments } from '../ports/rendu-documents.ts'
+import type { DonneesAdr, DonneesDossier, DonneesDeckPorteB, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, DonneesSlideObjet, FormatDossier, DonneesPackRevue, ErreurRendu, RenduDocuments } from '../ports/rendu-documents.ts'
 
 const octets = (texte: string): Uint8Array => Uint8Array.from(texte, (c) => c.codePointAt(0) as number)
 
@@ -10,6 +10,7 @@ export class RenduFactice implements RenduDocuments {
   readonly schemas: DonneesSchema[] = []
   readonly dossiersPorte: DonneesDossierPorte[] = []
   readonly notes: DonneesNoteArbitrage[] = []
+  readonly decksPorteB: DonneesDeckPorteB[] = []
   readonly roadmaps: DonneesRoadmap[] = []
   readonly slidesObjet: DonneesSlideObjet[] = []
   readonly dossiers: { format: FormatDossier; dossier: DonneesDossier }[] = []
@@ -38,6 +39,12 @@ export class RenduFactice implements RenduDocuments {
     if (this.erreur !== undefined) return err(this.erreur)
     this.dossiersPorte.push(donnees)
     return ok(octets(`dossier-porte-${String(++this.#n)}`))
+  }
+
+  async deckPorteB(donnees: DonneesDeckPorteB): Promise<Result<Uint8Array, ErreurRendu>> {
+    if (this.erreur !== undefined) return err(this.erreur)
+    this.decksPorteB.push(donnees)
+    return ok(octets(`deck-porte-b-${String(++this.#n)}`))
   }
 
   async noteArbitrage(donnees: DonneesNoteArbitrage): Promise<Result<Uint8Array, ErreurRendu>> {

@@ -67,6 +67,21 @@ describe('RenduDocumentsHttp', () => {
     expect((vu?.corps['attendus'] as unknown[]).length).toBe(50)
   })
 
+  it('poste le deck de la porte B en snake_case profond, recit nul en mode dégradé, corps borné', async () => {
+    let vu: { url: string; corps: Record<string, unknown> } | undefined
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), reponse(200)) })
+    const faits = {
+      garde: { initiative: { id: 'INI-001', titre: 'T', validation: 'avant_projet', complexite: null }, portefeuille: null, porte: { code: 'b', libelle: 'Lancement', etat: 'prevue', issue: null, prevue: null, instance: 'comite_dsi' }, score: { fournis: 1, total: 2, pourcent: 50 }, photographie: { date: '2026-12-10', version: 1 } },
+      enjeux: { statut: 'inaccessible' }, okr: { statut: 'inaccessible' }, budget: { statut: 'inaccessible' }, porteurs: { statut: 'inaccessible' }, trajectoire: { statut: 'inaccessible' }, decision: { attendus: [], alertes: [] },
+    } as const
+    const r = await rendu.deckPorteB({ faits, narrationParIa: false, recit: null, libres: [] })
+    expect(r).toEqual({ ok: true, valeur: zip })
+    expect(vu?.url).toBe('http://rendu:8000/rendu/deck-porte-b')
+    expect(vu?.corps).toMatchObject({ narration_par_ia: false, recit: null, libres: [], faits: { garde: { porte: { code: 'b' }, score: { pourcent: 50 }, photographie: { version: 1 } } } })
+    const enorme = await rendu.deckPorteB({ faits, narrationParIa: true, recit: null, libres: Array.from({ length: 3 }, () => ({ apres: 'decision', titre: 'x'.repeat(100_000), sousTitre: null, gauche: [], droite: [] })) })
+    expect(enorme).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+  })
+
   it('poste la note d\'arbitrage en snake_case, titres coupés, listes bornées', async () => {
     let vu: { url: string; corps: Record<string, unknown> } | undefined
     const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), reponse(200)) })
