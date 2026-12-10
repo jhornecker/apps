@@ -92,7 +92,7 @@ export const SortieDeckPorteB = z.strictObject({ recit: RecitFixe, libres: z.arr
 
 - **Valeurs par référence** : un bloc `faits`, `citation`, `tableau` ou `graphique` ne contient **aucun chiffre** : il cite des `ref`. Le code remplace chaque `ref` par la valeur et l'origine qu'il a lui-même transmises. Une `ref` inconnue ou d'un type incompatible (ex. un texte dans un graphique) rend la sortie **invalide**.
 - **Refus** : sortie non JSON, hors schéma, ref inconnue, plafond dépassé → refusée **entière**, jamais « réparée » ; on passe au mode dégradé (§ 7) et le front le dit.
-- **Plafond** : `PLAFOND_SLIDES_LIBRES` = 3 par défaut (à confirmer, Q2), constante du code, pas du prompt seul.
+- **Plafond** : `PLAFOND_SLIDES_LIBRES` = 3 (Q2 tranchée), constante du code, pas du prompt seul.
 - Le modèle ne voit **pas** la mise en page : il ne choisit ni couleurs, ni positions, ni police.
 
 ## 5. Agent et prompt
@@ -149,6 +149,6 @@ Nouvelle route `POST /rendu/deck-porte-b`, modèle pydantic strict (`extra=forbi
 ## 10. Questions ouvertes (posées au porteur une à la fois)
 
 - **Q1 — tranchée (10 déc.)** : V1 sans la colonne « Avec INI », sans contribution forte / moyenne / faible et sans enjeu principal. Le deck affiche actuel, cible, progression et lien (direct / via un gap). Les PNG 02 et 03 seront ajustés en conséquence au rendu.
-- **Q2** — Plafond des slides libres : 3 proposé.
+- **Q2 — tranchée (10 déc.)** : 3 slides libres au plus (`PLAFOND_SLIDES_LIBRES = 3`).
 - **Q3** — Un chiffre écrit dans un texte rédigé qui ne figure pas dans les faits : refuser toute la sortie (mode dégradé), ou seulement remplacer ce texte par « À compléter » ?
 - **Q4** — Architecte référent (slide Porteurs) : pas de champ dédié sur l'initiative aujourd'hui. Proposition : l'auteur de la demande d'avis DA s'il existe, sinon la carte est omise.
