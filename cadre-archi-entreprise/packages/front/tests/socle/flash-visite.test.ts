@@ -11,7 +11,7 @@ const FLASH: FlashProfil = {
 }
 const global = {
   plugins: [i18n],
-  stubs: { Chargement: { template: '<p class="chargement" />' }, Erreur: { template: '<p class="erreur" />' }, FlashClassique: { template: '<p class="classique" />' } },
+  stubs: { Chargement: { template: '<p class="chargement" />' }, Erreur: { template: '<p class="erreur" />' } },
 }
 const monter = (api: object) => {
   vi.stubGlobal('useApi', () => api)
@@ -45,5 +45,20 @@ describe('Flash : dernière visite (RG-FLP-06)', () => {
     monter({ lire: vi.fn().mockRejectedValue(new Error('x')), ecrire })
     await flushPromises()
     expect(ecrire).not.toHaveBeenCalled()
+  })
+
+  const avecPerimetre = async (perimetre: FlashProfil['perimetre']) => {
+    const w = monter({ lire: vi.fn().mockResolvedValue({ ...FLASH, perimetre }), ecrire: vi.fn().mockResolvedValue({}) })
+    await flushPromises()
+    return w.get('.sous-titre').text()
+  }
+
+  it('le périmètre : « Mes initiatives » sans portefeuille déclaré, libellé servi sinon, rien pour le SI', async () => {
+    expect(await avecPerimetre({ type: 'portefeuille', libelle: '' })).toContain('Mes initiatives')
+    expect(await avecPerimetre({ type: 'portefeuille', libelle: 'Digital' })).toContain('Digital')
+    expect(await avecPerimetre({ type: 'direction', libelle: 'Direction commerciale' })).toContain('Direction commerciale')
+    const si = await avecPerimetre({ type: 'si', libelle: '' })
+    expect(si).not.toContain('Mes initiatives')
+    expect(si).not.toContain(' ·  · ')
   })
 })
