@@ -83,7 +83,7 @@ utilisateurs:
   simulation.
 - Lecture du fichier : `lirePerimetres` réservé à l'architecte ; écriture `definirPerimetre` réservée à l'architecte. **V1 sans écran** : le fichier est
   rempli par l'architecte (seed, import). L'écran viendra par une maquette dans Paramétrage, validée d'abord.
-- **Le périmètre filtre le Flash, il ne restreint pas les autres écrans** (question Q2) : un directeur garde les droits de lecture du rôle lecteur.
+- **Le périmètre filtre le Flash, il ne restreint pas les autres écrans** (Q2, tranchée) : un directeur garde les droits de lecture du rôle lecteur.
 
 ### 2.4 Règles calculées
 
@@ -139,8 +139,8 @@ Relecture Opus à la fin (droits, refus journalisés, filtres de périmètre, ac
 
 - **Q1 — Plusieurs rôles** : tranchée le 10 décembre 2026, une personne n'a qu'un profil, le plus élevé (architecte > gouvernance > manager >
   directeur > lecteur), sans bascule.
-- **Q2 — Périmètre du directeur hors DSI** : le périmètre filtre seulement le Flash ; sur les autres écrans, le directeur lit tout le SI comme un lecteur.
-  Proposition : oui en V1 (cloisonner toutes les lectures est un chantier à part).
+- **Q2 — Périmètre du directeur hors DSI** : tranchée le 10 décembre 2026, le périmètre filtre seulement le Flash ; sur les autres écrans, le directeur
+  lit tout le SI comme un lecteur.
 - **Q3 — Direction d'une initiative** : le sponsor fait office de direction (égalité sans casse ni accents). Proposition : oui, pas de nouveau champ.
 - **Q4 — OKR en retard** : trajectoire linéaire jusqu'à l'échéance (proposition 2.4) ou seuil simple « progression < 50 % » de la maquette ?
 
