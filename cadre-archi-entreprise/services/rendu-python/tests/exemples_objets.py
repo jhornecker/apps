@@ -149,16 +149,16 @@ EXEMPLES: dict[str, dict] = {
     "lots": {
         "type": "lots",
         "vagues": [
-            {"titre": "Vague 1 · T1-T2", "sous_titre": "Fondations", "ton": "noir", "lots": [
-                {"titre": "INI-001 · Socle API", "portefeuille": "Technique", "detail": "320 j · 2 équipes", "avancement": 0.75},
-                {"titre": "INI-004 · Référentiel client", "portefeuille": "Données", "detail": "410 j · 3 équipes", "avancement": 0.5},
-                {"titre": "INI-007 · Identité et accès", "portefeuille": "Technique", "detail": "180 j · 1 équipe", "avancement": 0.3}]},
-            {"titre": "Vague 2 · T3-T4", "sous_titre": "Parcours", "ton": "bleu", "lots": [
-                {"titre": "INI-002 · Portail client", "portefeuille": "Parcours", "detail": "520 j · 3 équipes", "avancement": 0.1},
-                {"titre": "INI-005 · Poste conseiller", "portefeuille": "Parcours", "detail": "260 j · 2 équipes"}]},
-            {"titre": "Vague 3 · 2028", "sous_titre": "Modernisation du cœur", "ton": "gris", "lots": [
-                {"titre": "INI-003 · Nouveau moteur de gestion", "portefeuille": "Cœur", "detail": "900 j · 4 équipes"},
-                {"titre": "INI-006 · Décommissionner App Delta", "portefeuille": "Cœur", "detail": "140 j · 1 équipe"}]},
+            {"titre": "Vague 1", "ton": "noir", "lots": [
+                {"titre": "INI-001 · Socle API", "portefeuille": "Technique", "demarrage": "2027-T1"},
+                {"titre": "INI-004 · Référentiel client", "portefeuille": "Données", "demarrage": "2027-T1", "regroupee": True},
+                {"titre": "INI-007 · Identité et accès", "portefeuille": "Technique", "demarrage": "2027-T2", "regroupee": True}]},
+            {"titre": "Vague 2", "ton": "bleu", "lots": [
+                {"titre": "INI-002 · Portail client", "portefeuille": "Parcours", "demarrage": "2027-T3", "attend": 2, "avancement": 0.1},
+                {"titre": "INI-005 · Poste conseiller", "portefeuille": "Parcours", "attend": 1}]},
+            {"titre": "Vague 3", "ton": "gris", "lots": [
+                {"titre": "INI-003 · Nouveau moteur de gestion", "portefeuille": "Cœur", "demarrage": "2028-T1", "attend": 3},
+                {"titre": "INI-006 · Décommissionner App Delta", "portefeuille": "Cœur", "attend": 1}]},
         ],
     },
     "decisions": {

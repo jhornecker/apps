@@ -404,8 +404,14 @@ def _lots(c: _Contexte, o: SlideLots) -> None:
             zone(s, x + int(0.4 * CM), y + int(0.1 * CM), w - int(0.8 * CM), int(1.2 * CM), couper(lot.titre, w - int(0.8 * CM), 12, 2, True), pt=12, gras=True, ancre=MSO_ANCHOR.TOP)
             if lot.portefeuille:
                 pastille(s, x + w - int(3.2 * CM), y + int(1.35 * CM), int(2.9 * CM), lot.portefeuille, "bleu", h=int(0.5 * CM), pt=9)
-            zone(s, x + int(0.4 * CM), y + int(1.3 * CM), int(w * 0.5), int(0.6 * CM), lot.detail, pt=10, couleur=DISCRET)
-            barre(s, x + int(0.45 * CM), y + int(2.1 * CM), w - int(0.9 * CM), lot.avancement, "vert" if lot.avancement >= 0.5 else "bleu", h=int(0.2 * CM))
+            detail = " · ".join(
+                ([c.t("lot_demarrage").format(trimestre=f"{lot.demarrage[5:]} {lot.demarrage[:4]}")] if lot.demarrage else [c.t("lot_non_place")])
+                + ([c.t("lot_attend").format(n=lot.attend)] if lot.attend else [])
+                + ([c.t("lot_regroupee")] if lot.regroupee else [])
+            )
+            zone(s, x + int(0.4 * CM), y + int(1.3 * CM), int(w * 0.55), int(0.6 * CM), detail, pt=9, couleur=DISCRET)
+            if lot.avancement is not None:
+                barre(s, x + int(0.45 * CM), y + int(2.1 * CM), w - int(0.9 * CM), lot.avancement, "vert" if lot.avancement >= 0.5 else "bleu", h=int(0.2 * CM))
             y += int(2.8 * CM)
 
 

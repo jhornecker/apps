@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonOrdreConstruction from '~/components/adherences/BoutonOrdreConstruction.vue'
 import OrdreConstruction from '~/components/adherences/OrdreConstruction.vue'
+import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import Carte from '~/components/socle/Carte.vue'
 
 /**
@@ -21,6 +22,11 @@ watch(rendu, () => {
 <template>
   <Carte :titre="t('maquette.ordre.titre')">
     <template #action>
+      <BoutonExportSlide
+        commande="exporterSlideLots"
+        :libelle="t('export.slide_lots')"
+        testid="exporter-slide-lots"
+      />
       <BoutonOrdreConstruction
         ouvert
         @bascule="emit('retour')"
