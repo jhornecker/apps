@@ -80,6 +80,8 @@ export const PERMISSIONS = {
   exporterSlideReglesEcart: TOUS,
   // Export pptx de la carte TIME : la lecture de la carte rendue en fichier (mêmes droits que `lireCarteTime`), rien n'est écrit
   exporterSlideTime: TOUS,
+  // Export pptx de la slide d'une instance : l'ordre du jour de la revue rendu en fichier (lecture ouverte du registre des instances), rien n'est écrit
+  exporterSlideInstance: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,

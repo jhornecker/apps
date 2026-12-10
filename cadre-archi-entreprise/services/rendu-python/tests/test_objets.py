@@ -57,7 +57,7 @@ def test_application_note_avec_virgule_et_sans_note() -> None:
 def test_regles_en_ecart_et_instance() -> None:
     assert "REG-014 · Identité propagée" in textes(rendre(EXEMPLES["regles_ecart"]))
     tout = textes(rendre(EXEMPLES["instance"]))
-    assert "Comité d'architecture" in tout and "Issues à enregistrer" in tout and "Compte rendu" in tout
+    assert "Comité d'architecture" in tout and "Ordre du jour validé le 05/01/2027" in tout and "Décisions par état" in tout
 
 
 def test_texte_trop_long_est_coupe() -> None:
