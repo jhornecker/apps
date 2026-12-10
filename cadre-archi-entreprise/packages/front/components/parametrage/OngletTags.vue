@@ -15,7 +15,7 @@ import { doublonsProbables, famillesDuParc, formaterTag, transformerTags, type T
 const { t } = useI18n()
 const api = useApi()
 const { aRole } = useSession()
-const { parc, charger, recharger } = useTagsParc()
+const { parc, empreintes, charger, recharger } = useTagsParc()
 const familles = computed(() => famillesDuParc(parc.value))
 const doublons = computed(() => doublonsProbables(familles.value))
 const choisie = ref<string | undefined>(undefined)
@@ -70,7 +70,8 @@ const appliquer = async (): Promise<void> => {
       const nouveaux = transformerTags(parc.value[id] ?? [], tr)
       if (nouveaux === undefined) continue
       try {
-        await api.ecrire('commandes/modifierObjet', 'POST', { id, champs: { tags: nouveaux } })
+        const empreinte = empreintes.value[id]
+        await api.ecrire('commandes/modifierObjet', 'POST', { id, champs: { tags: nouveaux }, ...(empreinte === undefined ? {} : { empreinte }) })
         faits++
       } catch {
         refusees.push(id)
