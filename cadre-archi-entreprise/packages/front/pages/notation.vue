@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GestesParc from '~/components/notation/GestesParc.vue'
 import TableauParc from '~/components/notation/TableauParc.vue'
+import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import type { NotationParcApi } from '~/utils/notation'
 
 /**
@@ -68,6 +69,11 @@ const compteurs = computed(() => {
     </ul>
     <Carte :titre="t('notation.parc.tableau')">
       <template #action>
+        <BoutonExportSlide
+          commande="exporterSlideApplications"
+          :libelle="t('export.slide_applications')"
+          testid="exporter-slide-applications"
+        />
         <GestesParc
           :gestes="parc.gestes"
           @change="charger"

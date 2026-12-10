@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import BandeauGaps from '~/components/gaps/BandeauGaps.vue'
 import FiltresGaps from '~/components/gaps/FiltresGaps.vue'
 import GrilleGaps from '~/components/gaps/GrilleGaps.vue'
+import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import LegendeGaps from '~/components/gaps/LegendeGaps.vue'
 import type { ActionConfig } from '~/utils/actions'
 import { criteresGapsDeUrl, parametresGaps, requeteGaps, nbFiltresGaps as compterFiltres, type ColonnesGaps, type MatriceGapsApi, type NiveauGap, type PorteeGaps } from '~/utils/matrice-gaps'
@@ -87,6 +88,11 @@ const nbGaps = computed(() => matrice.value?.groupes.reduce((n, g) => n + g.gaps
     <header class="entete">
       <h1>{{ t('matrice.titre') }}</h1>
       <p>{{ t('matrice.sous_titre') }}</p>
+      <BoutonExportSlide
+        commande="exporterSlideGaps"
+        :libelle="t('export.slide_gaps')"
+        testid="exporter-slide-gaps"
+      />
     </header>
     <Carte :titre="t('matrice.carte_titre')">
       <BandeauGaps

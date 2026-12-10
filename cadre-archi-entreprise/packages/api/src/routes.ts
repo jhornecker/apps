@@ -184,6 +184,24 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   }, { bodyLimit: 1024 })
 
+  // Export pptx de la slide Budget d'un exercice : même lecture que `GET /budget/exercices/:id/syntheses-campagnes`, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideBudget', strict({ exercice: ExerciceId }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSlideBudget(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide Gaps : même lecture que la matrice des gaps, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideGaps', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideGaps()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide Applications : même lecture que la notation du parc, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideApplications', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideApplications()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))
   commande(

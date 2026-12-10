@@ -46,12 +46,12 @@ def test_budget_tuiles_et_total() -> None:
 def test_gap_groupe_une_fois_par_serie() -> None:
     tout = textes(rendre(EXEMPLES["gap"]))
     assert tout.count("Omnicanale") == 1 and tout.count("Technique") == 1
-    assert "À construire" in tout and "T4 2027" in tout
+    assert "Sans initiative" in tout and "T4 2027" in tout
 
 
 def test_application_note_avec_virgule_et_sans_note() -> None:
     tout = textes(rendre(EXEMPLES["application"]))
-    assert "2,9" in tout and "À arbitrer" in tout
+    assert "2,9" in tout and "Non placée" in tout and "Investir" in tout
 
 
 def test_regles_en_ecart_et_instance() -> None:
@@ -68,7 +68,7 @@ def test_texte_trop_long_est_coupe() -> None:
 @pytest.mark.parametrize("modif", [
     lambda o: {**o, "inconnu": 1},
     lambda o: {**o, "type": "autre"},
-    lambda o: {**o, "lignes": [{**o["lignes"][0], "orientation": {"texte": "x", "ton": "violet"}}]} if o["type"] == "gap" else {**o, "extra": 1},
+    lambda o: {**o, "lignes": [{**o["lignes"][0], "couverture": "violet"}]},
 ])
 def test_entrees_invalides_refusees(modif) -> None:  # type: ignore[no-untyped-def]
     r = client.post("/rendu/slide-objet", json={"objet": modif(EXEMPLES["gap"])})

@@ -91,6 +91,9 @@ def _tuile(s: Slide, x: int, y: int, w: int, h: int, valeur: str, libelle: str, 
     ecrire(f, [(valeur, 32, BLANC, True), (libelle, 13, BLANC, False)], marges=(0.5, 0.1))
 
 
+_TON_VOYANT = {"dans_enveloppe": "vert", "proche_plafond": "orange", "depassement": "rouge", "sans_enveloppe": "gris"}
+
+
 def _budget(c: _Contexte, o: SlideBudget) -> None:
     s = c.slide(o.titre or c.t("budget_titre"), o.sous_titre)
     lignes = [
@@ -99,11 +102,11 @@ def _budget(c: _Contexte, o: SlideBudget) -> None:
             _k(b.enveloppe_k),
             _k(b.arbitre_k),
             Cellule(_k(b.consomme_k), "bleu", ratio=(b.consomme_k / b.arbitre_k if b.arbitre_k else 0)),
-            Cellule(b.voyant.texte, b.voyant.ton),
+            Cellule(c.t(f"voyant_{b.voyant}"), _TON_VOYANT[b.voyant]),
         ])
         for b in o.lignes
     ]
-    total = Ligne([c.t("total"), _k(sum(b.enveloppe_k for b in o.lignes)), _k(sum(b.arbitre_k for b in o.lignes)), _k(sum(b.consomme_k for b in o.lignes)), ""])
+    total = Ligne([c.t("total"), _k(sum(b.enveloppe_k or 0 for b in o.lignes)), _k(sum(b.arbitre_k for b in o.lignes)), _k(sum(b.consomme_k for b in o.lignes)), ""])
     tableau = Tableau(
         [Colonne(c.t("portefeuille"), 2.3, True), Colonne(c.t("enveloppe"), 1.3), Colonne(c.t("arbitre"), 1.3), Colonne(c.t("consomme"), 1.7), Colonne(c.t("voyant"), 2.0)],
         lignes,
@@ -116,10 +119,10 @@ def _budget(c: _Contexte, o: SlideBudget) -> None:
     x = MARGE + largeur_tableau + int(0.5 * CM)
     w = c.utile - largeur_tableau - int(0.5 * CM)
     h = int(2.6 * CM)
-    envel = o.enveloppe_globale_k if o.enveloppe_globale_k is not None else sum(b.enveloppe_k for b in o.lignes)
+    envel = o.enveloppe_globale_k if o.enveloppe_globale_k is not None else sum(b.enveloppe_k or 0 for b in o.lignes)
     arbitre = sum(b.arbitre_k for b in o.lignes)
     conso = sum(b.consomme_k for b in o.lignes)
-    depassements = sum(1 for b in o.lignes if b.voyant.ton == "rouge")
+    depassements = sum(1 for b in o.lignes if b.voyant == "depassement")
     _tuile(s, x, HAUT, w, h, f"{_k(envel)} k€", c.t("tuile_enveloppes"), TONS["noir"])
     _tuile(s, x, HAUT + h + int(0.4 * CM), w, h, f"{round(100 * conso / arbitre) if arbitre else 0} %", c.t("tuile_consomme"), TONS["noir"])
     _tuile(s, x, HAUT + 2 * (h + int(0.4 * CM)), w, h, str(depassements), c.t("tuile_depassement" if depassements <= 1 else "tuile_depassements"), TONS["rouge"] if depassements else TONS["gris"])
@@ -127,29 +130,39 @@ def _budget(c: _Contexte, o: SlideBudget) -> None:
         note(s, MARGE, fin + int(0.6 * CM), largeur_tableau, o.pied or o.note or "", h=int(1.1 * CM))
 
 
+_TON_COUVERTURE = {"couvert": "vert", "partiel": "bleu", "aucune": "orange", "resorbe": "gris"}
+_TON_PRIORITE = {"haute": "rouge", "moyenne": "orange", "basse": "gris"}
+
+
 def _gap(c: _Contexte, o: SlideGap) -> None:
     s = c.slide(o.titre or c.t("gap_titre"), o.sous_titre)
-    lignes = [Ligne([g.domaine, g.gap, Cellule(g.orientation.texte, g.orientation.ton), g.echeance or "—"], groupe=g.fondation) for g in o.lignes]
-    tableau = Tableau(
-        [Colonne(c.t("domaine"), 1.6), Colonne(c.t("gap_principal"), 3.2), Colonne(c.t("orientation"), 1.5), Colonne(c.t("echeance"), 1.0)],
-        lignes,
-        colonne_groupe=Colonne(c.t("fondation"), 1.6, True),
-        alternance=False,
-        hauteur_ligne=int(0.9 * CM),
-    )
+    avec_domaine = any(g.domaine for g in o.lignes)
+    avec_priorite = any(g.priorite for g in o.lignes)
+    colonnes = ([Colonne(c.t("domaine"), 1.6)] if avec_domaine else []) + [Colonne(c.t("gap_principal"), 3.4)] + ([Colonne(c.t("priorite"), 1.1)] if avec_priorite else []) + [Colonne(c.t("couverture"), 1.5), Colonne(c.t("echeance"), 1.0)]
+    lignes = []
+    for g in o.lignes:
+        cellules: list[Cellule | str] = ([g.domaine or ""] if avec_domaine else []) + [g.gap]
+        if avec_priorite:
+            cellules.append(Cellule(c.t(f"priorite_{g.priorite}"), _TON_PRIORITE[g.priorite]) if g.priorite else "")
+        cellules += [Cellule(c.t(f"couverture_{g.couverture}"), _TON_COUVERTURE[g.couverture]), g.echeance or "—"]
+        lignes.append(Ligne(cellules, groupe=g.fondation))
+    tableau = Tableau(colonnes, lignes, colonne_groupe=Colonne(c.t("enjeu"), 1.6, True), alternance=False, hauteur_ligne=int(0.9 * CM))
     fin = dessiner_tableau(s, tableau, MARGE, HAUT, c.utile)
     if o.note:
         note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note, h=int(1.1 * CM))
 
 
+_TON_POSITION_TIME = {"invest": "vert", "migrate": "orange", "eliminate": "rouge", "tolerate": "bleu"}
+
+
 def _application(c: _Contexte, o: SlideApplication) -> None:
     s = c.slide(o.titre or c.t("application_titre"), o.sous_titre)
     lignes = [
-        Ligne([a.nom, a.domaine_role, a.criticite, a.cycle_de_vie, Cellule(a.position_time.texte, a.position_time.ton), Cellule("" if a.note is None else f"{a.note:.1f}".replace(".", ","), ratio=None if a.note is None else a.note / 5, inline=True)])
+        Ligne([a.nom, a.domaine or "—", c.t(f"criticite_{a.criticite}"), c.t(f"cycle_{a.cycle_de_vie}"), Cellule(c.t(f"position_{a.position_time}"), _TON_POSITION_TIME[a.position_time]) if a.position_time else Cellule(c.t("position_aucune"), "gris"), Cellule("" if a.note is None else f"{a.note:.1f}".replace(".", ","), ratio=None if a.note is None else a.note / 5, inline=True)])
         for a in o.lignes
     ]
     tableau = Tableau(
-        [Colonne(c.t("application"), 1.4, True), Colonne(c.t("domaine_role"), 1.8), Colonne(c.t("criticite"), 1.1), Colonne(c.t("cycle_de_vie"), 1.8), Colonne(c.t("position_time"), 1.5), Colonne(c.t("note"), 1.6)],
+        [Colonne(c.t("application"), 1.4, True), Colonne(c.t("domaine"), 1.8), Colonne(c.t("criticite"), 1.1), Colonne(c.t("cycle_de_vie"), 1.8), Colonne(c.t("position_time"), 1.5), Colonne(c.t("note"), 1.6)],
         lignes,
     )
     fin = dessiner_tableau(s, tableau, MARGE, HAUT, c.utile)

@@ -43,10 +43,10 @@ class SlidePortefeuille(SlideBase):
 
 class LigneBudget(Strict):
     nom: Court
-    enveloppe_k: Entier
+    enveloppe_k: Entier | None = None  # null : portefeuille sans enveloppe
     arbitre_k: Entier
     consomme_k: Entier
-    voyant: Pastille
+    voyant: Literal["dans_enveloppe", "proche_plafond", "depassement", "sans_enveloppe"]
 
 
 class SlideBudget(SlideBase):
@@ -59,10 +59,11 @@ class SlideBudget(SlideBase):
 # --- Gap --------------------------------------------------------------------------------------------------------
 
 class LigneGap(Strict):
-    fondation: Court
-    domaine: Court
+    fondation: Court  # groupe : l'enjeu servi par le gap (ou « sans enjeu »)
+    domaine: Court | None = None  # colonne omise quand aucune ligne n'en donne
     gap: Court
-    orientation: Pastille
+    priorite: Literal["haute", "moyenne", "basse"] | None = None
+    couverture: Literal["couvert", "partiel", "aucune", "resorbe"]
     echeance: Court | None = None
 
 
@@ -75,10 +76,10 @@ class SlideGap(SlideBase):
 
 class LigneApplication(Strict):
     nom: Court
-    domaine_role: Court
-    criticite: Court
-    cycle_de_vie: Court
-    position_time: Pastille
+    domaine: Court | None = None
+    criticite: Literal["haute", "moyenne", "basse"]
+    cycle_de_vie: Literal["actuelle", "cible", "a_decommissionner", "decommissionnee"]
+    position_time: Literal["tolerate", "invest", "migrate", "eliminate"] | None = None
     note: Annotated[float, Field(ge=0, le=5)] | None = None
 
 
