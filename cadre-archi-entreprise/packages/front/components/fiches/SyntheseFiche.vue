@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ArbreLiens from '~/components/fiches/ArbreLiens.vue'
+import CarteTags from '~/components/fiches/CarteTags.vue'
 import CarteValeur from '~/components/fiches/CarteValeur.vue'
 import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
 import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
@@ -97,6 +98,11 @@ const formater = useFormatChamp()
         :version="fiche.empreinte"
       />
     </div>
+    <CarteTags
+      v-if="!edition && fiche.type === 'initiative'"
+      :fiche="fiche"
+      @change="emit('change')"
+    />
     <EnfantsCapacite
       v-if="!edition && enfantsVisibles && parentCapacite"
       :parent="parentCapacite"

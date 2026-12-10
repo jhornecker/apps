@@ -33,6 +33,8 @@ const TABLEAUX_NATIFS_ADMIS = [
   // Propositions de l'assistant sur une transcription : lignes à cocher et à corriger sur place.
   'components/fiches/CarteTranscription.vue',
   'components/fiches/PropositionsTranscription.vue',
+  // Paramétrage › Tags : familles et valeurs à cocher pour fusionner, avec un bouton de renommage par ligne.
+  'components/parametrage/OngletTags.vue',
 ].sort()
 
 describe('éléments natifs réservés au socle', () => {

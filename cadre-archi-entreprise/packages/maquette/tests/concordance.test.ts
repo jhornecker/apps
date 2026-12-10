@@ -468,7 +468,10 @@ const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPor
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.
  * Aucune aujourd'hui : l'écran Enjeux en OKR est porté par le vrai serveur (`creerEnjeu`, `ajouterResultatCle`, `GET /enjeux/arbre`).
  */
-const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {}
+const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
+  'GET /api/enjeux-servis': 'Lien direct initiative → enjeu : simulé en mémoire, la règle serveur reste à concevoir (LLD).',
+  'POST /api/enjeux-servis': 'Lien direct initiative → enjeu : simulé en mémoire, la règle serveur reste à concevoir (LLD).',
+}
 
 /** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
 const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r) && !(r in ROUTES_PREVUES_SANS_VRAI_SERVEUR))

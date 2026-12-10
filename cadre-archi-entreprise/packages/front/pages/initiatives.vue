@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import InterrupteurNiveau, { type NiveauAffichage } from '~/components/socle/InterrupteurNiveau.vue'
 import InterrupteurVue, { type VueInitiatives } from '~/components/socle/InterrupteurVue.vue'
+import ListeInitiatives from '~/components/socle/ListeInitiatives.vue'
 import ListeLots from '~/components/socle/ListeLots.vue'
 import TableauPortefeuilles from '~/components/socle/TableauPortefeuilles.vue'
 
@@ -21,10 +22,7 @@ const vue = ref<VueInitiatives>('liste')
       />
     </div>
     <template v-if="niveau === 'initiatives'">
-      <ListeObjets
-        v-if="vue === 'liste'"
-        rubrique="initiatives"
-      />
+      <ListeInitiatives v-if="vue === 'liste'" />
       <Carte v-else>
         <TableauPortefeuilles />
       </Carte>

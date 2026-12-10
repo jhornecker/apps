@@ -13,6 +13,9 @@ import PastilleEtat from './PastilleEtat.vue'
 import SectionLiens from './SectionLiens.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
+import FenetreEnjeuxServis from './FenetreEnjeuxServis.vue'
+import TableauEnjeuxServis from './TableauEnjeuxServis.vue'
+import type { LigneEnjeuServi, ReponseEnjeuxServis } from '~/utils/enjeux-servis'
 
 /**
  * Les listes de liens d'une fiche en arbre : l'objet se démultiplie en branches (une par section), qui déroulent leurs éléments
@@ -25,7 +28,7 @@ const emit = defineEmits<{ change: []; ouvrir: [onglet: string] }>()
 const { t, te } = useI18n()
 const api = useApi()
 
-type Feuille = { id: string; titre: string; statut: string | null; niveau: NiveauEtat; attribut: string | null; type: TypeObjet | undefined }
+type Feuille = { id: string; titre: string; statut: string | null; niveau: NiveauEtat; attribut: string | null; type: TypeObjet | undefined; /** Branche « Enjeux servis » : lien direct (retirable) ou via un gap (calculé). */ servi?: LigneEnjeuServi }
 type Branche = {
   cle: string; libelle: string; feuilles: readonly Feuille[]; niveau: NiveauEtat; section: SectionVue | undefined
   particularite: ParticulariteBranche; gerable: boolean; action: ActionConfig | undefined
@@ -43,10 +46,34 @@ const recherche = ref(false)
 const creation = ref('')
 const formulaire = ref<ActionConfig | undefined>(undefined)
 const dependances = ref<DependancesInitiativeApi | undefined>(undefined)
+/** SIMULÉ en maquette (voir `utils/enjeux-servis.ts`) : indéfini quand le serveur n'a pas cette route, la branche n'apparaît alors pas. */
+const enjeuxServis = ref<readonly LigneEnjeuServi[] | undefined>(undefined)
+const fenetreEnjeux = ref(false)
+const CLE_ENJEUX_SERVIS = 'enjeux_servis'
+const chargerEnjeuxServis = async (): Promise<void> => {
+  try {
+    enjeuxServis.value = (await api.lire<ReponseEnjeuxServis>(`enjeux-servis?initiative=${encodeURIComponent(props.fiche.id)}`)).lignes
+  } catch {
+    enjeuxServis.value = undefined
+  }
+}
+const { aRole } = useSession()
+const peutRattacher = computed(() => aRole('architecte') || aRole('porteur'))
+const retirerEnjeuServi = async (enjeu: string): Promise<void> => {
+  await executer(async () => {
+    await api.ecrire('enjeux-servis', 'POST', { initiative: props.fiche.id, enjeu, action: 'retirer' })
+    await chargerEnjeuxServis()
+  })
+}
+const enjeuxRattaches = async (): Promise<void> => {
+  fenetreEnjeux.value = false
+  await chargerEnjeuxServis()
+}
 const estInitiative = computed(() => props.fiche.type === 'initiative')
 
 onMounted(async () => {
   if (!estInitiative.value) return
+  void chargerEnjeuxServis()
   try {
     dependances.value = await api.lire<DependancesInitiativeApi>(`objets/${encodeURIComponent(props.fiche.id)}/dependances`)
   } catch {
@@ -68,7 +95,11 @@ const branches = computed<readonly Branche[]>(() => {
   const deps: Feuille[] = (dependances.value?.noeuds ?? []).flatMap((n) => n.dependDe).map((d) => ({
     id: d.cible, titre: d.cibleTitre ?? '', statut: d.etat, type: undefined, attribut: null, niveau: d.alerte === null ? 'ok' : d.alerte.niveau === 'rouge' ? 'risk' : 'warn',
   }))
-  return [...liees, { cle: CLE_DEPENDANCES, libelle: libelleDe(CLE_DEPENDANCES), feuilles: deps, niveau: niveauBranche(deps.map((f) => f.niveau)), section: undefined, particularite: { dedie: 'lots' }, gerable: false, action: undefined }]
+  const servis: Branche[] = enjeuxServis.value === undefined ? [] : [{
+    cle: CLE_ENJEUX_SERVIS, libelle: t('environnement.branche.enjeux_servis'), niveau: enjeuxServis.value.length === 0 ? 'neutre' : 'ok', section: undefined, particularite: {}, gerable: false, action: undefined,
+    feuilles: enjeuxServis.value.map((l): Feuille => ({ id: l.id, titre: l.titre, statut: null, niveau: 'ok', attribut: null, type: undefined, servi: l })),
+  }]
+  return [...liees.slice(0, 1), ...servis, ...liees.slice(1), { cle: CLE_DEPENDANCES, libelle: libelleDe(CLE_DEPENDANCES), feuilles: deps, niveau: niveauBranche(deps.map((f) => f.niveau)), section: undefined, particularite: { dedie: 'lots' }, gerable: false, action: undefined }]
 })
 const courante = computed(() => branches.value.find((x) => x.cle === ouverte.value))
 const sections = computed(() => props.fiche.sections)
@@ -264,6 +295,15 @@ const actionDediee = (d: 'adr' | 'lots'): void => emit('ouvrir', d === 'lots' ? 
               {{ PLUS }}
             </button>
             <button
+              v-else-if="x.cle === CLE_ENJEUX_SERVIS && peutRattacher"
+              type="button"
+              class="plus"
+              :aria-label="t('enjeux.servis.rattacher')"
+              @click="fenetreEnjeux = true"
+            >
+              {{ PLUS }}
+            </button>
+            <button
               v-else-if="x.particularite.dedie !== undefined"
               type="button"
               class="pilule"
@@ -292,19 +332,34 @@ const actionDediee = (d: 'adr' | 'lots'): void => emit('ouvrir', d === 'lots' ? 
                 :niveau="f.niveau"
                 petite
               />
-              <IdLink :id="f.id" />
+              <span
+                v-if="f.servi"
+                :class="['lien', f.servi.lien]"
+              >{{ t(`enjeux.servis.lien.${f.servi.lien}`) }}</span>
+              <span
+                v-if="f.servi"
+                class="code"
+              >{{ f.servi.code }}</span>
+              <IdLink
+                v-else
+                :id="f.id"
+              />
               <span class="nom">{{ f.titre }}</span>
+              <span
+                v-if="f.servi"
+                class="etat"
+              >{{ f.servi.lien === 'direct' ? t(`enjeux.servis.niveau.${f.servi.niveau}`) : t('enjeux.servis.lien.calcule') }}</span>
               <span
                 v-if="f.attribut"
                 class="etat"
               >{{ te(`environnement.choix.${f.attribut}`) ? t(`environnement.choix.${f.attribut}`) : f.attribut }}</span>
               <button
-                v-if="x.gerable"
+                v-if="x.gerable || (f.servi?.lien === 'direct' && peutRattacher)"
                 type="button"
                 class="retirer"
-                :aria-label="t('environnement.retirer', { id: f.id })"
+                :aria-label="f.servi ? t('enjeux.servis.retirer', { code: f.servi.code }) : t('environnement.retirer', { id: f.id })"
                 :disabled="occupe"
-                @click="retirer(x, f.id)"
+                @click="f.servi ? retirerEnjeuServi(f.id) : retirer(x, f.id)"
               >
                 {{ CROIX }}
               </button>
@@ -406,14 +461,32 @@ const actionDediee = (d: 'adr' | 'lots'): void => emit('ouvrir', d === 'lots' ? 
       v-else
       class="tableaux"
     >
-      <SectionLiens
-        v-for="s in sections"
+      <template
+        v-for="(s, i) in sections"
         :key="s.cle"
-        :section="s"
-        :id-objet="fiche.id"
-        @change="emit('change')"
-      />
+      >
+        <SectionLiens
+          :section="s"
+          :id-objet="fiche.id"
+          @change="emit('change')"
+        />
+        <TableauEnjeuxServis
+          v-if="i === 0 && enjeuxServis !== undefined"
+          :lignes="enjeuxServis"
+          :modifiable="peutRattacher"
+          @rattacher="fenetreEnjeux = true"
+          @retirer="retirerEnjeuServi"
+        />
+      </template>
     </div>
+    <FenetreEnjeuxServis
+      v-if="fenetreEnjeux && enjeuxServis !== undefined"
+      :initiative="fiche.id"
+      :titre="fiche.titre"
+      :lignes="enjeuxServis"
+      @fait="enjeuxRattaches"
+      @ferme="fenetreEnjeux = false"
+    />
   </section>
 </template>
 
@@ -445,6 +518,9 @@ h2 { margin: 0; font-size: 1.05rem; }
 .feuille { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); min-width: 0; }
 .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .etat { color: var(--texte-secondaire); font-size: 0.85rem; }
+.lien { display: inline-block; padding: 0.05rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--surface-douce); white-space: nowrap; }
+.lien.direct { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.code { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; padding: 0.05rem 0.4rem; border-radius: 6px; background: var(--surface-douce); }
 .choix { display: inline-flex; gap: 0.35rem; flex-wrap: wrap; }
 .retirer { border: 0; background: none; color: var(--texte-secondaire); cursor: pointer; font-size: 1.1rem; }
 .aucun { margin: 0; color: var(--texte-secondaire); }
