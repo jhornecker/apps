@@ -153,9 +153,9 @@ describe('ExerciceCampagnes', () => {
     const carte = w.get('[data-testid="portefeuilles-exercice"]')
     const bouton = () => carte.findAll('th[scope="col"] button').find((x) => x.text().startsWith('Atterrissage'))
     await bouton()?.trigger('click')
-    expect(carte.findAll('tbody th').map((x) => x.text())).toEqual(['Data', 'Digital', 'Réserve non affectée', 'Exercice'])
+    expect(carte.findAll('table').slice(0, 1).flatMap((tb) => tb.findAll('tbody th')).map((x) => x.text())).toEqual(['Data', 'Digital', 'Réserve non affectée', 'Exercice'])
     await bouton()?.trigger('click')
-    expect(carte.findAll('tbody th').map((x) => x.text())).toEqual(['Digital', 'Data', 'Réserve non affectée', 'Exercice'])
+    expect(carte.findAll('table').slice(0, 1).flatMap((tb) => tb.findAll('tbody th')).map((x) => x.text())).toEqual(['Digital', 'Data', 'Réserve non affectée', 'Exercice'])
   })
 
   it('stylo par portefeuille : proposé quand le serveur permet la saisie, il mène aux paramètres ; absent en lecture seule', async () => {
