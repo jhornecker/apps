@@ -188,15 +188,23 @@ def _regles_ecart(c: _Contexte, o: SlideReglesEcart) -> None:
         note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note)
 
 
+_TON_DECISION = {"brouillon": "gris", "soumise": "orange", "acceptee": "vert", "rejetee": "rouge", "remplacee": "gris", "depreciee": "gris"}
+
+
+def _date_fr(iso: str) -> str:
+    a, m, j = iso.split("-")
+    return f"{j}/{m}/{a}"
+
+
 def _instance(c: _Contexte, o: SlideInstance) -> None:
     s = c.slide(o.titre or c.t("instance_titre"), o.sous_titre)
     gauche = int(c.utile * 0.62)
     f = forme(s, MARGE, HAUT, gauche, int(1.5 * CM), FOND_NOTE, rond=0.1)
-    cols = [(c.t("instance"), o.instance), (c.t("date"), o.date), (c.t("duree"), f"{o.duree_min} {c.t('minutes')}"), (c.t("membres"), str(o.membres))]
+    cols = [(c.t("instance"), o.instance), (c.t("date"), _date_fr(o.date)), (c.t("duree"), f"{o.duree_min} {c.t('minutes')}"), (c.t("membres"), str(o.membres))]
     cw = gauche // 4
     for i, (k, v) in enumerate(cols):
         zone(s, MARGE + i * cw + int(0.3 * CM), HAUT + int(0.1 * CM), cw, int(1.3 * CM), [(k, 10, ENCRE, True), (v, 12, ENCRE, False)], ancre=MSO_ANCHOR.MIDDLE)
-    lignes = [Ligne([str(i), sj.sujet, sj.type, f"{sj.duree_min} {c.t('minutes')}" if sj.duree_min else "", sj.porteur or "", Cellule(sj.etat.texte, sj.etat.ton) if sj.etat else ""]) for i, sj in enumerate(o.sujets, 1)]
+    lignes = [Ligne([str(i), sj.sujet, c.t(f"sujet_{sj.type}"), f"{sj.duree_min} {c.t('minutes')}" if sj.duree_min else "", sj.porteur or "", Cellule(c.t(f"decision_{sj.etat}"), _TON_DECISION[sj.etat]) if sj.etat else ""]) for i, sj in enumerate(o.sujets, 1)]
     tableau = Tableau(
         [Colonne(c.t("numero"), 0.4), Colonne(c.t("sujet"), 2.8, True), Colonne(c.t("type"), 1.0), Colonne(c.t("duree"), 0.9), Colonne(c.t("porteur"), 1.0), Colonne(c.t("etat"), 1.4)],
         lignes,
@@ -208,14 +216,16 @@ def _instance(c: _Contexte, o: SlideInstance) -> None:
     dessiner_tableau(s, tableau, MARGE, HAUT + int(1.9 * CM), gauche)
     x = MARGE + gauche + int(0.5 * CM)
     w = c.utile - gauche - int(0.5 * CM)
-    forme(s, x, HAUT, w, int(2.4 * CM), FOND_NOTE, rond=0.08)
+    lignes_issues = (len(o.issues[:6]) + 1) // 2
+    h_issues = int((1.3 + 0.9 * max(lignes_issues, 1)) * CM)
+    forme(s, x, HAUT, w, h_issues, FOND_NOTE, rond=0.08)
     zone(s, x + int(0.3 * CM), HAUT + int(0.1 * CM), w, int(0.8 * CM), [(c.t("issues"), 15, ENCRE, True)])
-    cx = x + int(0.4 * CM)
-    for p in o.issues[:6]:
-        pastille(s, cx, HAUT + int(1.3 * CM), int(2.4 * CM), p.texte, p.ton)
-        cx += int(2.5 * CM)
-    forme(s, x, HAUT + int(2.7 * CM), w, int(2.8 * CM), FOND_NOTE, rond=0.08)
-    zone(s, x + int(0.3 * CM), HAUT + int(2.8 * CM), w - int(0.6 * CM), int(2.6 * CM), [(c.t("livrables"), 15, ENCRE, True)] + [(li, 12, DISCRET, False) for li in o.livrables], ancre=MSO_ANCHOR.TOP)
+    for i, p in enumerate(o.issues[:6]):
+        pastille(s, x + int(0.4 * CM) + (i % 2) * int(3.9 * CM), HAUT + int(1.1 * CM) + (i // 2) * int(0.9 * CM), int(3.7 * CM), f"{p.nombre} · {c.t(f'decision_{p.statut}')}", _TON_DECISION[p.statut])
+    livrables = ([c.t("livrable_odj").format(date=_date_fr(o.ordre_du_jour_valide_le))] if o.ordre_du_jour_valide_le else []) + ([c.t("livrable_pack").format(date=_date_fr(o.pack_envoye_le))] if o.pack_envoye_le else []) + ([c.t("livrable_actions").format(n=o.actions_a_suivre)] if o.actions_a_suivre else [])
+    y2 = HAUT + h_issues + int(0.3 * CM)
+    forme(s, x, y2, w, int(2.8 * CM), FOND_NOTE, rond=0.08)
+    zone(s, x + int(0.3 * CM), y2 + int(0.1 * CM), w - int(0.6 * CM), int(2.6 * CM), [(c.t("livrables"), 15, ENCRE, True)] + [(li, 12, DISCRET, False) for li in livrables], ancre=MSO_ANCHOR.TOP)
 
 
 def _equipe(c: _Contexte, o: SlideEquipe) -> None:
