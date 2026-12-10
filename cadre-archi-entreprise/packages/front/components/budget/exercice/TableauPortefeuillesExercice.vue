@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.vue'
+import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import { trimestreDeReference } from '~/utils/equipes'
 import { trierLignes, type Sens } from '~/utils/tableau'
 import { sensEcartCampagne, type AtterrissageApi, type LecturePortefeuilleApi } from '~/utils/exercice-campagnes'
 
@@ -17,9 +20,18 @@ const props = defineProps<{
   /** Projeté de l'annuelle (toutes initiatives) ; nul sans annuelle. */
   projete: number | null
   libelle: (code: string) => string
+  /** Année de l'exercice : le signal « équipes » compare, pour son trimestre de référence, capacité fixée et coût des équipes (lecture seule). */
+  annee?: number | undefined
 }>()
 const { t } = useI18n()
 const { formaterK, ecartK } = useFormatBudget()
+const { lignes: ecarts, charger: chargerEcart } = useEcartEquipes()
+const trimestreEcart = computed(() => (props.annee === undefined ? undefined : trimestreDeReference(props.annee)))
+const lireEcart = (): void => {
+  if (trimestreEcart.value !== undefined) void chargerEcart(trimestreEcart.value)
+}
+onMounted(lireEcart)
+watch(trimestreEcart, lireEcart)
 
 type LigneP = { cle: string; nom: string; campagne: string; enveloppe: number | null; base: number | null; retenu: number | null; ecart: number | null; projete: number | null; atterrissage: number | null; ecartAtterrissage: number | null; nature: 'ptf' | 'reserve' | 'total' }
 
@@ -74,6 +86,11 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => {
     >
       <template #cell-portefeuille="{ ligne }">
         {{ de(ligne)?.nom }}
+        <PastilleEcartEquipes
+          v-if="de(ligne)?.nature === 'ptf' && trimestreEcart !== undefined"
+          :ligne="ecarts.get(String(ligne['cle']))"
+          :trimestre="trimestreEcart"
+        />
       </template>
       <template #cell-enveloppe="{ ligne }">
         <span class="n">{{ k(de(ligne)?.enveloppe) }}</span>

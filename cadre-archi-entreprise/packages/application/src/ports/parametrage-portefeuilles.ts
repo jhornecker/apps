@@ -37,6 +37,13 @@ export type NouvelleEquipe = {
   readonly libelle: string
   readonly portefeuille: string | null
   readonly personnes: number
+  /** Enveloppe de coût facultative (voir `Equipe`) : absente tant qu'elle n'est pas renseignée. */
+  readonly internes?: number | undefined
+  readonly coutInternes?: number | undefined
+  readonly externes?: number | undefined
+  readonly coutExternes?: number | undefined
+  readonly debut?: string | undefined
+  readonly fin?: string | undefined
   readonly active: boolean
 }
 

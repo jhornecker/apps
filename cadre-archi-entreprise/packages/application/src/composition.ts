@@ -14,6 +14,7 @@ import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
 import { affecterEquipeInitiative, creerEquipe, modifierEquipe, rattacherEquipe } from './commandes/equipes.ts'
 import { lireEquipes } from './requetes/equipes.ts'
+import { lireEcartEquipes } from './requetes/ecart-equipes.ts'
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
@@ -253,6 +254,7 @@ const composerBase = (deps: DepsApplication) => {
     modifierPortefeuille: modifierPortefeuille(deps),
     // Référentiel des équipes
     lireEquipes: lireEquipes(deps),
+    lireEcartEquipes: lireEcartEquipes(deps),
     creerEquipe: creerEquipe(deps),
     modifierEquipe: modifierEquipe(deps),
     affecterEquipeInitiative: affecterEquipeInitiative(deps),

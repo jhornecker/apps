@@ -114,6 +114,7 @@ const ouverte = (campagne: string): void => {
         :dernier-traite="syntheses.dernierTraite"
       />
       <TableauPortefeuillesExercice
+        :annee="annee"
         :portefeuilles="syntheses.portefeuilles"
         :atterrissage="syntheses.atterrissage"
         :projete="projete"

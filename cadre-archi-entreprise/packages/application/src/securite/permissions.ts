@@ -67,6 +67,7 @@ export const PERMISSIONS = {
   alertesInitiative: TOUS,
   // Référentiel des équipes : l'architecte déclare (comme les portefeuilles), l'architecte et le porteur (sur ses initiatives) affectent (comme les lots) ; lecture ouverte
   lireEquipes: TOUS,
+  lireEcartEquipes: TOUS,
   creerEquipe: ARCHITECTE,
   modifierEquipe: ARCHITECTE,
   rattacherEquipe: ARCHITECTE,

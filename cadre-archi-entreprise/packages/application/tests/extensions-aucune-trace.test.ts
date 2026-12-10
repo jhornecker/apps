@@ -111,6 +111,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   telechargerSchemaEvaluation: (c) => c.telechargerSchemaEvaluation({ id: 'EVA-001', niveau: 'c2' }),
   decisionsEnAttente: (c) => c.decisionsEnAttente({ groupe: 'instance' }),
   lireEquipes: (c) => c.lireEquipes(),
+  lireEcartEquipes: (c) => c.lireEcartEquipes({ trimestre: '2027-T1' }),
   lirePortefeuilles: (c) => c.lirePortefeuilles(),
   alertesInitiative: (c) => c.alertesInitiative({ id: INI }),
   listerLots: (c) => c.listerLots({}),

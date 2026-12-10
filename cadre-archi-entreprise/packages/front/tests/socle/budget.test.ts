@@ -61,6 +61,8 @@ describe('Cartouche : l\'unité est séparée de la valeur', () => {
 /** Les paramètres de l'exercice se saisissent en mode édition : ces tests le règlent (le mode lecture a ses propres tests, `mode-edition.test.ts`). */
 const monterExercice = (avecCapacite: boolean, modifiable: boolean) => {
   fixerMode('edition')
+  // Le signal « équipes » des enveloppes lit le serveur : ici, aucune équipe, donc aucune pastille.
+  vi.stubGlobal('useApi', () => ({ lire: vi.fn().mockResolvedValue({ trimestre: '2027-T1', portefeuilles: [], horsTrimestre: [] }), ecrire: vi.fn() }))
   return monter(ParametresExercice, { lecture: exercice2027({ capacite: avecCapacite, modifiable }), modifiable, libelle: (c: string) => LIBELLES_PORTEFEUILLES[c] ?? c, avecCapacite })
 }
 

@@ -48,7 +48,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 const installer = (s: SynthesesCampagnesApi, a: (url: string) => ApercuOuvertureApi = () => apercu()) => {
-  const lire = vi.fn(async (url: string): Promise<unknown> => (url.includes('apercu-ouverture') ? a(url) : s))
+  const lire = vi.fn(async (url: string): Promise<unknown> => (url.includes('apercu-ouverture') ? a(url) : url.startsWith('equipes/ecart') ? { trimestre: '2027-T1', portefeuilles: [], horsTrimestre: [] } : s))
   const ecrire = vi.fn(async (...appel: unknown[]): Promise<unknown> => {
     void appel
     return { campagne: 'EXE-2027-T3' }
