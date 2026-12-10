@@ -49,6 +49,29 @@ export type EquipePorteB = {
   readonly externes: number | null
   readonly debut: string | null
   readonly fin: string | null
+  /** Coût facial trimestriel de l'équipe (euros) ; nul si son coût n'est pas renseigné. Un signal, pas une affectation. */
+  readonly coutTrimestre: number | null
+}
+
+/** Situation du portefeuille sur l'exercice, lue comme l'écran Budget (`listerSynthesesCampagnes`) : euros ; « arbitré » = retenu + projeté. */
+export type SituationPortefeuillePorteB = {
+  readonly enveloppe: number | null
+  readonly arbitre: number
+  readonly consomme: number
+  /** Part de l'exercice de l'initiative (somme de ses trimestres de l'exercice). */
+  readonly dontInitiative: number
+  /** Enveloppe moins arbitré ; nul sans enveloppe. */
+  readonly disponible: number | null
+  readonly voyant: 'dans_enveloppe' | 'proche_plafond' | 'depassement' | 'sans_enveloppe'
+}
+
+/** Signal des équipes du portefeuille (`lireEcartEquipes`) : capacité fixée par l'exercice comparée au coût facial annuel des équipes, en euros. */
+export type SignalEquipesPorteB = {
+  readonly trimestre: string
+  readonly coutAnnuel: number | null
+  readonly capaciteAnnuelle: number | null
+  readonly ecartAnnuel: number | null
+  readonly statut: string
 }
 
 export type LotPorteB = { readonly ref: string; readonly id: string; readonly titre: string; readonly statut: string; readonly debut: string | null; readonly fin: string | null }
@@ -72,6 +95,9 @@ export type FaitsPorteB = {
     readonly coutTotalAlloue: number
     readonly trimestres: readonly TrimestreBudgetPorteB[]
     readonly enveloppePortefeuille: number | null
+    /** Nulle si la lecture est refusée ou si l'initiative n'a pas de portefeuille de l'exercice. */
+    readonly situation: SituationPortefeuillePorteB | null
+    readonly equipes: SignalEquipesPorteB | null
   }>
   readonly porteurs: SectionPorteB<{
     readonly porteurIt: string | null
@@ -84,6 +110,8 @@ export type FaitsPorteB = {
   readonly trajectoire: SectionPorteB<{ readonly lots: readonly LotPorteB[]; readonly alertes: readonly AlertePorteB[] }>
   readonly decision: { readonly attendus: readonly AttenduPorteB[]; readonly alertes: readonly AlertePorteB[] }
 }
+
+const ke = (euros: number): number => Math.round(euros / 1000)
 
 export type FaitRef = { readonly ref: string; readonly libelle: string; readonly valeur: string | number | null; readonly origine: OrigineFait }
 
@@ -106,14 +134,30 @@ export const indexerFaitsPorteB = (f: FaitsPorteB): ReadonlyMap<string, FaitRef>
   if (f.okr.statut === 'ok') for (const r of f.okr.donnees.resultats) poser(r.ref, r.libelle, r.progression, 'okr')
   if (f.budget.statut === 'ok') {
     const b = f.budget.donnees
-    poser('budget.total', 'Coût total alloué', b.coutTotalAlloue, 'budget')
+    // Montants en k€ dans l'index (libellé « (k€) ») : une slide libre les affiche tels quels, comme le reste du deck.
+    poser('budget.total', 'Coût total alloué (k€)', ke(b.coutTotalAlloue), 'budget')
     poser('budget.maturite', 'Nature du chiffrage', b.maturite, 'budget')
-    if (b.enveloppePortefeuille !== null) poser('budget.enveloppe', 'Enveloppe du portefeuille', b.enveloppePortefeuille, 'budget')
-    for (const t of b.trimestres) poser(t.ref, t.trimestre, t.total, 'budget')
+    if (b.enveloppePortefeuille !== null) poser('budget.enveloppe', 'Enveloppe du portefeuille (k€)', ke(b.enveloppePortefeuille), 'budget')
+    for (const t of b.trimestres) poser(t.ref, `${t.trimestre} (k€)`, ke(t.total), 'budget')
+    if (b.situation !== null) {
+      const p = b.situation
+      poser('budget.arbitre', 'Arbitré du portefeuille (k€)', ke(p.arbitre), 'budget')
+      poser('budget.consomme', 'Consommé du portefeuille (k€)', ke(p.consomme), 'budget')
+      poser('budget.dont_initiative', 'Dont l\'initiative (k€)', ke(p.dontInitiative), 'budget')
+      if (p.disponible !== null) poser('budget.disponible', 'Disponible après l\'initiative (k€)', ke(p.disponible), 'budget')
+      poser('budget.voyant', 'Voyant de l\'enveloppe', p.voyant, 'budget')
+    }
+    if (b.equipes !== null) {
+      const e = b.equipes
+      if (e.coutAnnuel !== null) poser('equipes.cout_annuel', 'Coût annuel des équipes du portefeuille (k€)', ke(e.coutAnnuel), 'equipe')
+      if (e.capaciteAnnuelle !== null) poser('equipes.capacite_annuelle', 'Capacité fixée par l\'exercice (k€)', ke(e.capaciteAnnuelle), 'equipe')
+      if (e.ecartAnnuel !== null) poser('equipes.ecart_annuel', 'Écart capacité moins coût des équipes (k€)', ke(e.ecartAnnuel), 'equipe')
+      poser('equipes.statut', 'Signal des équipes', e.statut, 'equipe')
+    }
   }
   if (f.porteurs.statut === 'ok') {
     const p = f.porteurs.donnees
-    if (p.equipe !== null) poser(p.equipe.ref, p.equipe.libelle, p.equipe.personnes, 'equipe')
+    if (p.equipe !== null) poser(p.equipe.ref, `${p.equipe.libelle} (ETP)`, p.equipe.personnes, 'equipe')
     if (p.avis?.avis != null) poser('avis.avis', 'Avis de la design authority', p.avis.avis, 'avis')
   }
   if (f.trajectoire.statut === 'ok') {

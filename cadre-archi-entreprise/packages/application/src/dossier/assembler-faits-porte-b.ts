@@ -1,4 +1,4 @@
-import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, type Initiative } from '@cadre/domaine'
+import { coutFacialTrimestriel, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, type Exercice, type Initiative } from '@cadre/domaine'
 import type { DepsPortefeuilles } from '../requetes/portefeuilles.ts'
 import { lireArbreEnjeux, type ArbreEnjeuxApi } from '../requetes/arbre-enjeux.ts'
 import { tousVisibles } from '../requetes/commun.ts'
@@ -8,7 +8,10 @@ import { lireLotsInitiative } from '../requetes/lire-lots.ts'
 import type { PorteVue, ValidationVue } from '../requetes/validation.ts'
 import { exigerBudget } from '../extensions.ts'
 import { lectureMontants } from '../requetes/budget-initiative.ts'
-import { BORNES_PORTE_B, type AlertePorteB, type FaitsPorteB, type SectionPorteB } from './faits-porte-b.ts'
+import { lireEcartEquipes } from '../requetes/ecart-equipes.ts'
+import { voyantBudget } from '../requetes/exporter-slide-budget.ts'
+import { listerSynthesesCampagnes } from '../requetes/synthese-campagnes.ts'
+import { BORNES_PORTE_B, type AlertePorteB, type FaitsPorteB, type SectionPorteB, type SignalEquipesPorteB, type SituationPortefeuillePorteB } from './faits-porte-b.ts'
 
 const INACCESSIBLE = { statut: 'inaccessible' } as const
 const ok = <T>(donnees: T): SectionPorteB<T> => ({ statut: 'ok', donnees })
@@ -66,7 +69,7 @@ export const assemblerFaitsPorteB = async (
       avis: porte.avis === null ? null : { requis: porte.avis.requis, avis: porte.avis.avis, decision: porte.avis.decision, seance: porte.avis.prochaineSeance?.date ?? null },
       equipe: equipe === undefined
         ? null
-        : { ref: `equipe.${equipe.code}`, code: equipe.code, libelle: equipe.libelle, personnes: equipe.personnes, internes: equipe.internes ?? null, externes: equipe.externes ?? null, debut: equipe.debut ?? null, fin: equipe.fin ?? null },
+        : { ref: `equipe.${equipe.code}`, code: equipe.code, libelle: equipe.libelle, personnes: equipe.personnes, internes: equipe.internes ?? null, externes: equipe.externes ?? null, debut: equipe.debut ?? null, fin: equipe.fin ?? null, coutTrimestre: coutFacialTrimestriel(equipe) },
     }),
     trajectoire: lots.ok
       ? ok({
@@ -135,11 +138,46 @@ const sectionBudget = async (deps: DepsPortefeuilles, initiative: Initiative, vu
   if (exercice === undefined || utilisateur === undefined) return INACCESSIBLE
   const lu = lectureMontants(deps, initiative, exercice, utilisateur)
   const enveloppe = exercice.portefeuilles.find((p) => p.portefeuille === initiative.portefeuille)?.enveloppe ?? null
+  const trimestres = lu.montants.trimestresExercice.slice(0, BORNES_PORTE_B.trimestres).map((t) => ({ ref: `budget.${t.trimestre}`, trimestre: t.trimestre, build: t.build, run: t.run, total: t.total }))
+  const dontInitiative = lu.montants.trimestresExercice.reduce((s, t) => s + t.total, 0)
   return ok({
     exercice: exercice.id,
     maturite: vue.maturiteChiffrage,
     coutTotalAlloue: lu.montants.coutTotalAlloue,
-    trimestres: lu.montants.trimestresExercice.slice(0, BORNES_PORTE_B.trimestres).map((t) => ({ ref: `budget.${t.trimestre}`, trimestre: t.trimestre, build: t.build, run: t.run, total: t.total })),
+    trimestres,
     enveloppePortefeuille: enveloppe,
+    situation: await situationPortefeuille(deps, initiative, exercice, dontInitiative),
+    equipes: await signalEquipes(deps, initiative, exercice),
   })
+}
+
+/** Enveloppe, arbitré (retenu + projeté), consommé (retenu), disponible et voyant : la lecture de l'écran Budget, avec ses droits. Refusée : nulle. */
+const situationPortefeuille = async (deps: DepsPortefeuilles, initiative: Initiative, exercice: Exercice, dontInitiative: number): Promise<SituationPortefeuillePorteB | null> => {
+  if (initiative.portefeuille === null) return null
+  const lu = await listerSynthesesCampagnes(deps)({ exercice: exercice.id })
+  if (!lu.ok) return null
+  const p = lu.valeur.portefeuilles.find((x) => x.portefeuille === initiative.portefeuille)
+  if (p === undefined) return null
+  const arbitre = p.retenu + p.projete
+  return {
+    enveloppe: p.enveloppe, arbitre, consomme: p.retenu, dontInitiative,
+    disponible: p.enveloppe === null ? null : p.enveloppe - arbitre,
+    voyant: voyantBudget({ enveloppe: p.enveloppe, arbitre }),
+  }
+}
+
+/** Trimestre de référence du signal des équipes : celui du jour s'il est dans l'exercice, sinon le premier de l'exercice. */
+const trimestreDeReference = (aujourdhui: string, annee: number): string => {
+  const [a, m] = aujourdhui.split('-').map(Number)
+  return a === annee && m !== undefined ? `${String(annee)}-T${String(Math.floor((m - 1) / 3) + 1)}` : `${String(annee)}-T1`
+}
+
+/** Capacité fixée par l'exercice comparée au coût annuel des équipes du portefeuille (`lireEcartEquipes`, mêmes droits). Refusée : nulle. */
+const signalEquipes = async (deps: DepsPortefeuilles, initiative: Initiative, exercice: Exercice): Promise<SignalEquipesPorteB | null> => {
+  if (initiative.portefeuille === null) return null
+  const trimestre = trimestreDeReference(deps.horloge.aujourdhui(), exercice.annee)
+  const lu = await lireEcartEquipes(deps)({ trimestre })
+  if (!lu.ok) return null
+  const l = lu.valeur.portefeuilles.find((x) => x.portefeuille === initiative.portefeuille)
+  return l === undefined ? null : { trimestre, coutAnnuel: l.coutAnnuel, capaciteAnnuelle: l.capaciteAnnuelle, ecartAnnuel: l.ecartAnnuel, statut: l.statut }
 }
