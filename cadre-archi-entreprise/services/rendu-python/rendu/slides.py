@@ -9,7 +9,7 @@ from pptx.presentation import Presentation as Prs
 from pptx.slide import Slide
 from pptx.util import Emu, Pt
 
-from . import gabarits
+from . import charte, gabarits
 from .libelles import traduire
 from .modeles import Adr, DemandePackRevue, DemandeSlideDecision
 
@@ -80,6 +80,7 @@ def _titre(slide: Slide, texte: str) -> None:
 def _nouvelle(prs: Prs, titre: str) -> Slide:
     slide = prs.slides.add_slide(gabarits.mise_en_page(prs))
     _titre(slide, titre)
+    charte.style_titre(slide)
     return slide
 
 

@@ -1,8 +1,8 @@
 """Libellés par langue : le service traduit les codes neutres reçus de l'API."""
 
-from . import fr
+from . import fr, objets_fr
 
-LANGUES = {"fr": fr.LIBELLES}
+LANGUES = {"fr": {**fr.LIBELLES, "objet": objets_fr.OBJET}}
 
 
 def libelles(langue: str) -> dict[str, dict[str, str]]:
