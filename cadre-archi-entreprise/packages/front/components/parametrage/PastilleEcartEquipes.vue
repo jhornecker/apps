@@ -17,7 +17,7 @@ const montant = (euros: number | null): string => formaterMontantK(Math.abs(euro
 const complet = computed(() => {
   const l = props.ligne
   if (l === undefined || l.statut === 'aucune_equipe') return ''
-  if (l.statut === 'cout_non_renseigne') return t('equipes.ecart.cout_non_renseigne')
+  if (l.statut === 'cout_non_renseigne') return t(props.annuel === true ? 'equipes.ecart.court_cout_non_renseigne' : 'equipes.ecart.cout_non_renseigne')
   if (l.statut === 'capacite_non_fixee') return t('equipes.ecart.capacite_non_fixee', { cout: montant(l.coutTrimestre) })
   if (props.annuel === true && (l.statut === 'depassement' || l.statut === 'disponible')) return t(`equipes.ecart.annuel_${l.statut}`, { ecart: montant(l.ecartAnnuel) })
   if (l.statut === 'depassement') return t('equipes.ecart.depassement', { trimestre: t2.value, ecart: montant(l.ecart) })

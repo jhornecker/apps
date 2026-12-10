@@ -13,7 +13,7 @@ import { eurosVersK, kVersEuros, type LectureExerciceApi } from '~/utils/budget'
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; campagne: string }>()
 const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
 const { t } = useI18n()
-const { formaterK } = useFormatBudget()
+const { formaterMontantK: formaterK } = useFormatBudget()
 const ouverte = ref(false)
 const d = computed(() => props.lecture.synthese.detail)
 const enveloppeK = computed(() => eurosVersK(d.value.enveloppe))

@@ -21,7 +21,7 @@ import { teintePortefeuille } from '~/utils/roadmap'
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; libelle: (code: string) => string }>()
 const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
 const { t } = useI18n()
-const { formaterK } = useFormatBudget()
+const { formaterMontantK: formaterK } = useFormatBudget()
 // Signal en lecture seule : capacité fixée − coût des équipes actives du trimestre de référence de l'exercice. Le Budget n'en reçoit rien.
 const { lignes: ecarts, charger: chargerEcart } = useEcartEquipes()
 const trimestreEcart = computed(() => trimestreDeReference(Number(props.lecture.exercice.id.slice(4))))
@@ -55,6 +55,7 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'staffingk', libelle: t('budget.exercice_budgetaire.colonne.staffing_k'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'etp', libelle: t('budget.exercice_budgetaire.colonne.etp'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'staffing', libelle: t('budget.exercice_budgetaire.colonne.voyant'), tri: false, filtre: false },
+  { cle: 'equipes', libelle: t('budget.exercice_budgetaire.colonne.equipes'), tri: false, filtre: false, aligne: 'droite' },
 ])
 const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined => (l['nature'] === 'total' ? 'total' : l['nature'] === 'reserve' ? 'secondaire' : undefined)
 const saisir = (portefeuille: string, v: number | string | null): void =>
@@ -150,9 +151,13 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
             :ligne="ecarts.get(ligne['portefeuille'] as string)"
             :trimestre="trimestreEcart"
           />
+        </template>
+      </template>
+      <template #cell-equipes="{ ligne }">
+        <template v-if="est(ligne, 'portefeuille')">
           <button
             type="button"
-            class="lien"
+            class="bouton-equipes"
             @click="equipesOuvertes = ligne['portefeuille'] as string"
           >
             {{ t('budget.exercice_budgetaire.equipes') }}
@@ -232,8 +237,10 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
 
 <style scoped>
 .montant { display: inline-flex; align-items: center; gap: 0.4rem; }
-.crayon, .lien { font: inherit; border: 0; background: none; color: var(--couleur-accent); cursor: pointer; padding: 0 0.25rem; }
-.lien { text-decoration: underline; margin-left: 0.4rem; }
+.crayon { font: inherit; border: 0; background: none; color: var(--couleur-accent); cursor: pointer; padding: 0 0.25rem; }
+.bouton-equipes { font: inherit; font-weight: 600; white-space: nowrap; color: var(--couleur-accent); background: var(--surface); border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); padding: 0.25rem 0.8rem; cursor: pointer; }
+.bouton-equipes:hover { background: var(--surface-douce); }
+:deep(td:has(.ecart-equipes)) { white-space: nowrap; }
 .aide { color: var(--texte-secondaire); font-size: 0.8rem; }
 .rouge { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 .bulle { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.4rem; border-radius: 50%; vertical-align: middle; background: var(--c, var(--portefeuille-0)); }

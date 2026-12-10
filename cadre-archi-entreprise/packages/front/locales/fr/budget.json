@@ -1317,7 +1317,8 @@
       "voyant": "Voyant",
       "actions": "Équipes",
       "staffing_k": "Staffing prévu / an",
-      "etp": "ETP internes"
+      "etp": "ETP",
+      "equipes": "Équipes"
     },
     "fixer": "Fixer l'enveloppe de « {portefeuille} »",
     "modifier": "Modifier l'enveloppe de « {portefeuille} »",
