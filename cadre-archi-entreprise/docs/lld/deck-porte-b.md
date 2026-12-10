@@ -152,4 +152,6 @@ Nouvelle route `POST /rendu/deck-porte-b`, modèle pydantic strict (`extra=forbi
 - **Q1 — tranchée (10 déc.)** : V1 sans la colonne « Avec INI », sans contribution forte / moyenne / faible et sans enjeu principal. Le deck affiche actuel, cible, progression et lien (direct / via un gap). Les PNG 02 et 03 seront ajustés en conséquence au rendu.
 - **Q2 — tranchée (10 déc.)** : 3 slides libres au plus (`PLAFOND_SLIDES_LIBRES = 3`).
 - **Q3 — tranchée (10 déc.)** : un chiffre d'un texte rédigé absent des faits fait remplacer **ce texte seul** par « À compléter » ; le reste du récit et les slides libres sont gardés, le résultat le signale (`textesRetires`).
-- **Q4** — Architecte référent (slide Porteurs) : pas de champ dédié sur l'initiative aujourd'hui. Proposition : l'auteur de la demande d'avis DA s'il existe, sinon la carte est omise.
+- **Q4 — tranchée (10 déc.)** : l'architecte référent est le rédacteur de la demande d'avis de la design authority ; sans demande, la carte est omise. **Pour plus tard** : un vrai champ « architecte référent » sur l'initiative, à poser lors d'une passe de validation après la clôture de ce chantier.
+
+LLD close : les quatre questions sont tranchées.
