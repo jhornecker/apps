@@ -91,7 +91,7 @@ describe('exporterListe', () => {
     expect(await exporterListe({ ...depsExport(m), identite: { utilisateur: () => undefined } })(base)).toMatchObject({ ok: false, erreur: { code: 'non_authentifie' } })
     const traces: unknown[] = []
     await exporterListe({ ...depsExport(m), journalExport: { exporte: (t) => traces.push(t) } })(base)
-    expect(traces).toEqual([expect.objectContaining({ utilisateur: 'a.durand', objets: 3, fichiers: 1 })])
+    expect(traces).toEqual([expect.objectContaining({ nature: 'liste', utilisateur: 'a.durand', objets: 3, fichiers: 1 })])
     expect(JSON.stringify(traces)).not.toContain('Portail')
   })
 })

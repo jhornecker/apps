@@ -49,6 +49,11 @@ describe('gererLien : enjeux servis en direct', () => {
     expect((await gererLien(inverse.deps)({ id: 'INI-001' as ObjetId, action: 'ajouter', lien: { type: 'vise', cible: 'G-03', niveau: 'reduit' } as never })).ok).toBe(true)
   })
 
+  it('RG-IEJ-04 : un gap abandonné ne compte pas pour « via un gap »', async () => {
+    const m = monde(); await m.poser(objets.initiative({ liens: [{ type: 'vise', cible: 'G-03', niveau: 'reduit' }] }), gapSert('G-03', ['ENJ-02'], { statut: 'abandonne' }), ENJ('ENJ-02'))
+    expect((await ajouter(m, 'ENJ-02')).ok).toBe(true)
+  })
+
   it('refuse un enjeu inexistant, et un lecteur', async () => {
     const m = monde(); await m.poser(objets.initiative())
     expect(await ajouter(m, 'ENJ-09')).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
@@ -90,6 +95,11 @@ describe('enjeuxServis', () => {
     })
   })
 
+  it('un gap abandonné ne sert plus d’enjeu à l’initiative qui le vise', async () => {
+    const m = monde(); await m.poser(ENJ('ENJ-02'), gapSert('G-03', ['ENJ-02'], { statut: 'abandonne' }), objets.initiative({ liens: [{ type: 'vise', cible: 'G-03', niveau: 'reduit' }] }))
+    expect(await enjeuxServis(m.deps)({ initiative: 'INI-001' })).toEqual({ ok: true, valeur: { lignes: [] } })
+  })
+
   it('une initiative sans enjeu rend une liste vide ; inconnue, introuvable ; ID invalide, validation', async () => {
     const m = monde(['lecteur']); await m.poser(objets.initiative())
     expect(await enjeuxServis(m.deps)({ initiative: 'INI-001' })).toEqual({ ok: true, valeur: { lignes: [] } })
@@ -105,6 +115,15 @@ describe('enjeuxServis', () => {
 })
 
 describe('listerObjets : filtre enjeu et tags', () => {
+  it('un gap abandonné ne fait pas servir l’enjeu à l’initiative qui le vise (la liste des gaps reste inchangée)', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(ENJ('ENJ-02'), gapSert('G-03', ['ENJ-02'], { statut: 'abandonne' }), objets.initiative({ id: 'INI-001', liens: [{ type: 'vise', cible: 'G-03', niveau: 'reduit' }] }))
+    const r = await listerObjets(m.deps)({ type: 'initiative', enjeu: 'ENJ-02' as never })
+    expect(r.ok && r.valeur.map((l) => l.id)).toEqual([])
+    const g = await listerObjets(m.deps)({ type: 'gap', enjeu: 'ENJ-02' as never })
+    expect(g.ok && g.valeur.map((l) => l.id)).toEqual(['G-03'])
+  })
+
   it('RG-IEJ-06 : les initiatives qui servent l’enjeu en direct ou via un gap, une fois chacune', async () => {
     const m = monde(['lecteur'])
     await m.poser(

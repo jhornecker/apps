@@ -97,7 +97,7 @@ export const gererLien =
           if (enjeu.valeur.statut === 'abandonne') return err(validation('lien.cible', 'enjeu_abandonne'))
           for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
             const gap = await deps.depot.lire(vise.cible as ObjetId)
-            if (gap.ok && gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === entree.lien.cible)) return err(validation('lien.cible', 'deja_servi_via_gap'))
+            if (gap.ok && gap.valeur.statut !== 'abandonne' && gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === entree.lien.cible)) return err(validation('lien.cible', 'deja_servi_via_gap'))
           }
         }
         if (entree.lien.type === 'accepte' && compareDatesIso(entree.lien.dateRevue, deps.horloge.aujourdhui()) <= 0) return err(validation('lien.dateRevue', 'date_revue_passee'))

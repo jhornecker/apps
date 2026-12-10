@@ -69,7 +69,7 @@ describe('transformerTags', () => {
 
   it('refuse une entrée hors schéma (type, longueur) sans rien écrire', async () => {
     const m = monde(); await m.poser(ini('INI-001', ['Impact : a']))
-    expect(await transformerTags(m.deps)({ ...RENOMMER, type: 'application' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await transformerTags(m.deps)({ ...RENOMMER, type: 'application' } as never)).toMatchObject({ ok: false, erreur: { code: 'validation' } })
     expect(await transformerTags(m.deps)({ type: 'initiative', transformation: { type: 'renommer_famille', de: 'Impact', vers: 'F'.repeat(41) } })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 
@@ -82,6 +82,15 @@ describe('transformerTags', () => {
     expect(r).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'INI-002', detail: 'tag_trop_long' } })
     expect(await tagsDe(m, 'INI-001')).toEqual(['Impact : a'])
     expect(await tagsDe(m, 'INI-003')).toEqual(['Impact : c'])
+  })
+
+  it('borne le chemin du refus à 20 ID puis « +n »', async () => {
+    const m = monde()
+    const long = `Impact : ${'x'.repeat(65)}`
+    await m.poser(...Array.from({ length: 22 }, (_, i) => ini(`INI-${String(i + 1).padStart(3, '0')}`, [long])))
+    const r = await transformerTags(m.deps)({ type: 'initiative', transformation: { type: 'renommer_famille', de: 'Impact', vers: 'Impact très long' } })
+    expect(r.ok === false && r.erreur.code === 'validation' && r.erreur.chemin.endsWith(',+2')).toBe(true)
+    expect(r.ok === false && r.erreur.code === 'validation' && r.erreur.chemin.split(',').length).toBe(21)
   })
 
   it.each(['erreur', 'exception', 'ecrit_puis_exception'] as const)('tout ou rien : une panne d’écriture (%s) à la deuxième initiative rétablit la première, index compris', async (mode) => {
@@ -117,10 +126,19 @@ describe('bornes des tags à l’écriture (RG-TAG-03) par les commandes existan
     expect((await modif(['x'.repeat(80)])).ok).toBe(true)
   })
 
-  it('un objet déjà hors bornes se lit, mais toute écriture le refuse tant que les tags ne sont pas corrigés', async () => {
+  it('un objet déjà hors bornes se lit et se modifie par ailleurs ; seule une écriture de ses tags est contrôlée (RG-TAG-03)', async () => {
     const m = monde(); await m.poser(ini('INI-001', ['x'.repeat(90)]), objets.application())
     expect((await m.depot.lire('INI-001' as ObjetId)).ok).toBe(true)
-    expect(await gererLien(m.deps)({ id: 'INI-001' as ObjetId, action: 'ajouter', lien: { type: 'touche', cible: 'APP-001', nature: 'cree' } as never })).toMatchObject({ ok: false, erreur: { detail: 'tag_trop_long' } })
+    expect((await gererLien(m.deps)({ id: 'INI-001' as ObjetId, action: 'ajouter', lien: { type: 'touche', cible: 'APP-001', nature: 'cree' } as never })).ok).toBe(true)
+    expect((await modifierObjet(m.deps)({ id: 'INI-001' as ObjetId, champs: { titre: 'Nouveau titre' } })).ok).toBe(true)
+    expect(await tagsDe(m, 'INI-001')).toEqual(['x'.repeat(90)])
+    expect(await modifierObjet(m.deps)({ id: 'INI-001' as ObjetId, champs: { tags: ['y'.repeat(81)] } })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'tag_trop_long' } })
     expect((await modifierObjet(m.deps)({ id: 'INI-001' as ObjetId, champs: { tags: ['ok'] } })).ok).toBe(true)
+  })
+
+  it('transformerTags ne contrôle que les objets dont les tags changent : un objet hors bornes non concerné ne bloque pas', async () => {
+    const m = monde(); await m.poser(ini('INI-001', ['Impact : a']), ini('INI-002', ['x'.repeat(90)]))
+    expect(await transformerTags(m.deps)(RENOMMER)).toEqual({ ok: true, valeur: { modifies: 1 } })
+    expect(await tagsDe(m, 'INI-002')).toEqual(['x'.repeat(90)])
   })
 })

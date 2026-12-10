@@ -107,7 +107,8 @@ try {
     journalTechnique: journal,
     // Export complet (L4-E06) : fichiers du référentiel seulement ; une ligne de journal par export (qui, quand, taille), jamais de contenu
     exportReferentiel: new ExportReferentielFichiers(configuration.racineReferentiel),
-    journalExport: { exporte: (t: Readonly<Record<string, string | number>>) => journal.ecrire('info', 'export_referentiel', { ...t }) },
+    // La nature distingue l'archive complète (`export_referentiel`) de l'export d'une liste (`export_liste`).
+    journalExport: { exporte: ({ nature, ...t }: { nature: string } & Readonly<Record<string, string | number>>) => journal.ecrire('info', nature === 'liste' ? 'export_liste' : 'export_referentiel', { ...t }) },
     observabilite: observatoire,
     extensions: configuration.extensions,
     paliersLicence: configuration.paliersLicence,

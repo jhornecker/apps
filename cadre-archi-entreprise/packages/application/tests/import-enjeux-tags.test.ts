@@ -39,4 +39,23 @@ describe('import des enjeux servis et des tags', () => {
     expect(await refuse(2)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'tag_trop_long' } })
     expect(await refuse(3)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'trop_d_enjeux' } })
   })
+
+  it('refuse à l’intégration un enjeu abandonné (RG-IEJ-03) et un enjeu déjà servi par un gap visé (RG-IEJ-04), sans bloquer un gap abandonné', async () => {
+    const m = monde()
+    await m.poser(
+      objets.enjeu({ id: 'ENJ-02', statut: 'abandonne' }), objets.enjeu({ id: 'ENJ-03' }), objets.enjeu({ id: 'ENJ-04' }),
+      objets.gap({ id: 'G-03', liens: [{ type: 'sert', cible: 'ENJ-03', couverture: null }] }),
+      objets.gap({ id: 'G-04', statut: 'abandonne', liens: [{ type: 'sert', cible: 'ENJ-04', couverture: null }] }),
+    )
+    const colonnes = [...COLONNES, 'gapsVises']
+    const contenu = LecteurClasseurMemoire.octetsDe({ feuilles: [{ nom: 'initiatives', lignes: [colonnes, colonnes.map(() => 'libellé'),
+      ['INI-001', 'A', 'evolution', 'ENJ-02', null, null], ['INI-002', 'B', 'evolution', 'ENJ-03', null, 'G-03'], ['INI-003', 'C', 'evolution', 'ENJ-04', null, 'G-04'],
+    ] }] })
+    const r = await importerDocuments(m.deps)({ nom: 'i.xlsx', contenu })
+    if (!r.ok) throw new Error(JSON.stringify(r.erreur))
+    const valider = async (i: number) => validerObjetImporte(m.deps)({ lot: r.valeur.id, cle: r.valeur.objets[i]?.cle ?? '' })
+    expect(await valider(0)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'enjeu_abandonne' } })
+    expect(await valider(1)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'deja_servi_via_gap' } })
+    expect((await valider(2)).ok).toBe(true)
+  })
 })

@@ -41,12 +41,15 @@ export const codesDesEnjeux = (enjeux: readonly Enjeu[]): ReadonlyMap<string, st
 }
 
 /** Enjeux servis par une initiative : ID de l'enjeu et nature du lien (direct, sinon via un gap). Pure ; `gaps` : tous les gaps connus. */
-export const enjeuxServisPar = (initiative: Pick<Initiative, 'liens'>, gaps: ReadonlyMap<string, Pick<Gap, 'liens'>>): ReadonlyMap<string, LienEnjeuServi> => {
+export const enjeuxServisPar = (initiative: Pick<Initiative, 'liens'>, gaps: ReadonlyMap<string, Pick<Gap, 'liens' | 'statut'>>): ReadonlyMap<string, LienEnjeuServi> => {
   const servis = new Map<string, LienEnjeuServi>()
   for (const l of initiative.liens) if (l.type === 'sert') servis.set(l.cible, 'direct')
   for (const v of initiative.liens) {
     if (v.type !== 'vise') continue
-    for (const l of gaps.get(v.cible)?.liens ?? []) if (l.type === 'sert' && !servis.has(l.cible)) servis.set(l.cible, 'via_gap')
+    const gap = gaps.get(v.cible)
+    // Comme l'arbre : un gap abandonné ne sert plus d'enjeu.
+    if (gap === undefined || gap.statut === 'abandonne') continue
+    for (const l of gap.liens) if (l.type === 'sert' && !servis.has(l.cible)) servis.set(l.cible, 'via_gap')
   }
   return servis
 }

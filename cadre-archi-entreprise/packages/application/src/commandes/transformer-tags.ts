@@ -15,7 +15,7 @@ export type DepsTransformerTags = DepsEcriture & { journalTechnique?: Journal | 
 
 /** Entrée de la commande (schéma partagé avec la route : une seule source). */
 export const SchemaEntreeTransformerTags = z.strictObject({ type: TYPE_TAGS, transformation: Transformation })
-export type EntreeTransformerTags = { type: string; transformation: Transformation }
+export type EntreeTransformerTags = z.input<typeof SchemaEntreeTransformerTags>
 
 /** Une écriture qui lève (panne technique) devient une erreur retournée : la compensation s'applique comme pour tout autre échec. */
 const essayer = async (id: string, ecrire: () => Promise<Result<Objet, ErreurCommande>>): Promise<Result<Objet, ErreurCommande>> => {
@@ -26,14 +26,28 @@ const essayer = async (id: string, ecrire: () => Promise<Result<Objet, ErreurCom
   }
 }
 
-/** Motif de la note commune : code neutre et paramètres (« tags : renommer « Impact » en « Impacts »). */
+/** Longueur maximale du motif de la note commune (au-delà : « … et n autres »). */
+const MOTIF_MAX = 500
+/** Nombre maximal d'ID rendus dans le chemin d'un refus (au-delà : « +n »). */
+const IDS_REFUS_MAX = 20
+
+/** Motif de la note commune : code neutre et paramètres (« tags : renommer « Impact » en « Impacts »), borné à 500 caractères. */
 const motifDe = (t: Transformation): string => {
   switch (t.type) {
-    case 'renommer_famille': return `tags : renommer « ${t.de} » en « ${t.vers} »`
-    case 'fusionner_valeurs': return `tags : fusionner ${t.de.map((d) => `« ${d} »`).join(', ')} en « ${t.vers} » (${t.famille})`
-    case 'supprimer_valeur': return `tags : supprimer « ${t.valeur} » (${t.famille})`
+    case 'renommer_famille': return `tags : renommer « ${t.de} » en « ${t.vers} »`.slice(0, MOTIF_MAX)
+    case 'supprimer_valeur': return `tags : supprimer « ${t.valeur} » (${t.famille})`.slice(0, MOTIF_MAX)
+    case 'fusionner_valeurs': {
+      const fin = (n: number): string => `${n > 0 ? ` … et ${String(n)} autres` : ''} en « ${t.vers} » (${t.famille})`
+      let retenus = t.de.length
+      const texte = (n: number): string => `tags : fusionner ${t.de.slice(0, n).map((d) => `« ${d} »`).join(', ')}${fin(t.de.length - n)}`
+      while (retenus > 1 && texte(retenus).length > MOTIF_MAX) retenus--
+      return texte(retenus).slice(0, MOTIF_MAX)
+    }
   }
 }
+
+/** Chemin d'un refus : les ID concernés, bornés (« INI-001,… ,+n »). */
+const cheminRefus = (ids: readonly string[]): string => (ids.length <= IDS_REFUS_MAX ? ids.join(',') : `${ids.slice(0, IDS_REFUS_MAX).join(',')},+${String(ids.length - IDS_REFUS_MAX)}`)
 
 export const transformerTags =
   (deps: DepsTransformerTags) =>
@@ -64,7 +78,7 @@ export const transformerTags =
       }
       if (refuses.length > 0) {
         const detail = premier?.code === 'validation' ? premier.detail : (premier?.code ?? 'refuse')
-        return err(validation(refuses.join(','), detail))
+        return err(validation(cheminRefus(refuses), detail))
       }
       // 3. Écritures, avec compensation : les objets écrits (et celui dont l'écriture a levé) sont rétablis dans leur état d'avant.
       const note = noteAction('transformerTags', { motif: motifDe(transformation) })

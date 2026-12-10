@@ -79,7 +79,11 @@ export const calculerListe = async (
     else {
       // RG-IEJ-06 : les initiatives qui servent l'enjeu en direct, plus celles qui visent un de ses gaps (une initiative une seule fois).
       const initiatives = new Set<string>(entrants.filter((e) => e.sourceType === 'initiative' && e.lien.type === 'sert').map((e) => e.source as string))
-      for (const g of gaps) for (const e of await deps.index.liensEntrants(g as never)) if (e.sourceType === 'initiative' && e.lien.type === 'vise') initiatives.add(e.source)
+      // Un gap abandonné ne compte pas (comme l'arbre) ; la liste des gaps, elle, reste inchangée.
+      for (const g of gaps) {
+        if ((await deps.index.lire(g as never))?.statut === 'abandonne') continue
+        for (const e of await deps.index.liensEntrants(g as never)) if (e.sourceType === 'initiative' && e.lien.type === 'vise') initiatives.add(e.source)
+      }
       retenus = initiatives
     }
   }

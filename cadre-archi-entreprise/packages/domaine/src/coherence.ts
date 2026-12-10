@@ -4,7 +4,6 @@ import type { ErreurMetier } from './erreur.ts'
 import type { DecisionId } from './id.ts'
 import { erreursLiens } from './couples.ts'
 import { erreursLots } from './lots.ts'
-import { erreursTags } from './tags.ts'
 import { erreurGapSurStrategique, erreursEnjeu, type NiveauxEnjeux } from './enjeux-okr.ts'
 import type { Decision } from './objets/decision.ts'
 import type { Objet } from './objets/index.ts'
@@ -69,7 +68,7 @@ const erreursDecision = (decision: Decision): ErreurMetier[] =>
  * Le score de complétude n'intervient jamais ici : il est indicatif.
  */
 export const erreursCoherence = (objet: Objet, contexte: ContexteCoherence): readonly ErreurMetier[] => {
-  const erreurs: ErreurMetier[] = [...erreursLiens(objet), ...erreursTags(objet.tags)]
+  const erreurs: ErreurMetier[] = [...erreursLiens(objet)]
   if (objet.type === 'initiative') erreurs.push(...erreursInitiative(objet, contexte))
   if (objet.type === 'nc') erreurs.push(...erreursNc(objet, contexte))
   if (objet.type === 'decision') erreurs.push(...erreursDecision(objet))

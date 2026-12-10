@@ -1,5 +1,6 @@
 import {
   err,
+  erreursTags,
   ok,
   objetCible,
   Objet,
@@ -90,14 +91,34 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
   const niveauxEnjeux = objet.type === 'enjeu' || objet.type === 'gap' ? await niveauxDesEnjeux(deps.depot) : undefined
   const coherent = verifierCoherence(objet, { adrs: await adrsCourants(deps.depot), ...(niveauxEnjeux === undefined ? {} : { niveauxEnjeux }) })
   if (!coherent.ok) return coherent
+  // RG-TAG-03 : les bornes des tags ne se contrôlent que si les tags changent (un objet déjà hors bornes reste modifiable par ailleurs).
+  const stocke = await deps.depot.lire(objet.id)
+  const avantObjet = stocke.ok ? stocke.valeur : undefined
+  if (avantObjet === undefined || JSON.stringify(avantObjet.tags) !== JSON.stringify(objet.tags)) {
+    const [premiere] = erreursTags(objet.tags)
+    if (premiere !== undefined) return err(premiere)
+  }
+  // RG-IEJ-04 (via un gap) : seuls les nouveaux liens directs `sert` d'une initiative sont contrôlés ; un gap abandonné ne compte pas.
+  const nouveauxSert = objet.type === 'initiative' ? objet.liens.filter((l) => l.type === 'sert' && !(avantObjet?.liens ?? []).some((x) => x.type === 'sert' && x.cible === l.cible)) : []
   for (const lien of objet.liens) {
     // Une cible de lot (`depend_de`) n'a pas de fichier : son existence est vérifiée par la commande qui pose le lien.
     const visee = objetCible(lien)
     if (visee === null) continue
     const cible = await deps.depot.lire(visee)
     if (!cible.ok) return err({ code: 'objet_introuvable', id: lien.cible })
+    // RG-IEJ-03 : un enjeu abandonné ne reçoit plus de nouveau lien direct.
+    if (nouveauxSert.includes(lien) && cible.valeur.statut === 'abandonne') return err(validation('lien.cible', 'enjeu_abandonne'))
     // UX-E10-F04 (LLD N4-3) : une application n'utilise que des versions connues de la technologie.
     if (cible.valeur.type === 'technologie' && versionsInconnues(lien, cible.valeur).length > 0) return err(validation('lien.versions', 'version_inconnue'))
+  }
+  // RG-IEJ-04 : un enjeu déjà servi par un gap actif visé par l'initiative n'est pas doublé en direct.
+  if (nouveauxSert.length > 0) {
+    for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
+      const gap = await deps.depot.lire(vise.cible as ObjetId)
+      if (!gap.ok || gap.valeur.statut === 'abandonne') continue
+      const doublon = nouveauxSert.find((n) => gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === n.cible))
+      if (doublon !== undefined) return err(validation('lien.cible', 'deja_servi_via_gap'))
+    }
   }
   return ok(objet)
 }

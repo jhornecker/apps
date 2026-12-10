@@ -96,6 +96,6 @@ export const exporterListe =
     const contenu = e.format === 'xlsx' ? deps.ecrivain?.ecrire({ feuilles: [{ nom: FEUILLE_EXPORT, lignes: tableau }] }) : deps.ecrivainCsv?.ecrire(tableau)
     if (contenu === undefined) return err(validation('format', 'indisponible'))
     const instant = deps.horloge.maintenant()
-    deps.journalExport?.exporte({ utilisateur: acces.valeur.id, instant, octets: contenu.length, fichiers: 1, objets: lignes.length })
+    deps.journalExport?.exporte({ nature: 'liste', utilisateur: acces.valeur.id, instant, octets: contenu.length, fichiers: 1, objets: lignes.length })
     return ok({ nom: nomExportListe(deps.horloge.aujourdhui(), e.format), type: e.format === 'xlsx' ? XLSX_MIME : CSV_MIME, contenu, lignes: lignes.length })
   }
