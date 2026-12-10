@@ -7,6 +7,7 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
   ['gap', 'sert', 'enjeu'],
   ['gap', 'porte_sur', 'capacite'],
   ['enjeu', 'vise', 'capacite'],
+  ['enjeu', 'repond_a', 'enjeu'],
   ['application', 'sert', 'capacite'],
   ['gap', 'porte_sur', 'application'],
   ['initiative', 'vise', 'gap'],
@@ -53,17 +54,17 @@ const ATTRIBUTS: Record<string, Record<string, unknown>> = {
 const lien = (type: string, cible: string): Lien | null => { const r = Lien.safeParse({ type, cible, ...ATTRIBUTS[type] }); return r.success ? r.data : null }
 
 describe('table des couples', () => {
-  it('reprend exactement les 27 couples de la spec', () => {
-    expect(COUPLES).toHaveLength(27)
+  it('reprend exactement les 28 couples de la spec', () => {
+    expect(COUPLES).toHaveLength(28)
     expect([...COUPLES].map((c) => c.join('|')).sort()).toEqual(SPEC.map((c) => c.join('|')).sort())
   })
 
   it('chaque type de lien du schéma figure dans la table', () => {
     for (const type of TYPES_LIEN) expect(COUPLES.some(([, l]) => l === type), type).toBe(true)
-    expect(TYPES_LIEN).toHaveLength(21)
+    expect(TYPES_LIEN).toHaveLength(22)
   })
 
-  it('n’autorise que les couples de la spec : 12 sources × 21 liens × 12 cibles', () => {
+  it('n’autorise que les couples de la spec : 12 sources × 22 liens × 12 cibles', () => {
     let autorises = 0
     for (const source of TYPES_OBJET) {
       for (const type of TYPES_LIEN) {
@@ -79,13 +80,13 @@ describe('table des couples', () => {
         }
       }
     }
-    expect(autorises).toBe(27)
+    expect(autorises).toBe(28)
   })
 
   it('liste les liens qu’un type peut déclarer', () => {
     expect(liensDeclarablesPar('decision').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'avis_sur', 'cite', 'decide_pour', 'franchit', 'inscrit_a', 'modifie', 'remplace'])
     expect(liensDeclarablesPar('regle')).toEqual([])
-    expect(liensDeclarablesPar('enjeu')).toEqual([['enjeu', 'vise', 'capacite']])
+    expect(liensDeclarablesPar('enjeu')).toEqual([['enjeu', 'vise', 'capacite'], ['enjeu', 'repond_a', 'enjeu']])
     expect(liensDeclarablesPar('capacite')).toEqual([])
   })
 })

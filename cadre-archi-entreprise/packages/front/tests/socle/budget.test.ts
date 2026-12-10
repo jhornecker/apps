@@ -61,6 +61,8 @@ describe('Cartouche : l\'unité est séparée de la valeur', () => {
 /** Les paramètres de l'exercice se saisissent en mode édition : ces tests le règlent (le mode lecture a ses propres tests, `mode-edition.test.ts`). */
 const monterExercice = (avecCapacite: boolean, modifiable: boolean) => {
   fixerMode('edition')
+  // Le signal « équipes » des enveloppes lit le serveur : ici, aucune équipe, donc aucune pastille.
+  vi.stubGlobal('useApi', () => ({ lire: vi.fn().mockResolvedValue({ trimestre: '2027-T1', portefeuilles: [], horsTrimestre: [] }), ecrire: vi.fn() }))
   return monter(ParametresExercice, { lecture: exercice2027({ capacite: avecCapacite, modifiable }), modifiable, libelle: (c: string) => LIBELLES_PORTEFEUILLES[c] ?? c, avecCapacite })
 }
 
@@ -93,18 +95,22 @@ describe('Paramètres de l\'exercice (maquette 30)', () => {
   it('enveloppes par portefeuille : niveau annoncé par le serveur, barre grise de la réserve pour Socle, réserve 305', () => {
     const w = monterExercice(true, false)
     const ligne = (code: string) => w.findAll('tr').find((r) => r.text().includes(LIBELLES_PORTEFEUILLES[code] ?? code) && r.find('.barre').exists())
-    expect(texte(ligne('digital') as never)).toContain('+280 au-delà')
+    expect(texte(ligne('digital') as never)).toContain('+280 k€ au-delà')
     expect(ligne('digital')?.get('.barre i').classes()).toContain('niveau-depasse')
     expect(ligne('finance')?.get('.barre i').classes()).toContain('niveau-ok')
     expect(ligne('data')?.get('.barre i').classes()).toContain('niveau-attention')
     expect(ligne('socle')?.get('.barre i').classes()).toContain('niveau-reserve')
     expect(texte(ligne('socle') as never)).toContain('79 % de la réserve')
-    expect(w.get('[data-testid="reserve"]').text()).toBe('305')
+    expect(w.get('[data-testid="reserve"]').text()).toBe('305 k€')
   })
-  it('« — » du champ vide vient de la locale', () => {
+  it('une enveloppe non fixée montre « — » (locale) et un « + » ; une fixée montre le stylo, la fenêtre s\'ouvre avec le voyant', async () => {
     const w = monterExercice(true, true)
-    const socle = w.findAll('tr').find((r) => r.text().includes('Socle') && r.find('input').exists())
-    expect(socle?.get('input').attributes('placeholder')).toBe(i18n.global.t('socle.cellule.vide'))
+    const socle = w.findAll('tr').find((r) => r.text().includes('Socle') && r.find('[aria-label^="Fixer l\'enveloppe"]').exists())
+    expect(socle?.text()).toContain(i18n.global.t('socle.cellule.vide'))
+    const digital = w.findAll('tr').find((r) => r.text().includes('Digital') && r.find('[aria-label^="Modifier l\'enveloppe"]').exists())
+    await digital?.get('[aria-label^="Modifier l\'enveloppe"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="voyant-enveloppe"]').exists()).toBe(true)
   })
   it('fonctions transverses : l\'état oui/non est une pastille éditable, « dépasse » pour DevOps', async () => {
     const w = monterExercice(true, true)
@@ -256,7 +262,7 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
     expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027')
     const cartouche = texte(w.getComponent(Cartouche))
     for (const attendu of ['7,2 M€', '4,1 M€', '895 k€', '2,21 M€', '22 ETP']) expect(cartouche).toContain(attendu)
-    expect(w.get('[data-testid="reserve"]').text()).toBe('305')
+    expect(w.get('[data-testid="reserve"]').text()).toBe('305 k€')
     expect(texte(w.get('[data-testid="reliquats-aide"]') )).toContain('2 initiatives')
     const valeurs = w.findAll('input').map((i) => sansEspaceInsecable((i.element as HTMLInputElement).value))
     expect(valeurs).toContain('7 200')

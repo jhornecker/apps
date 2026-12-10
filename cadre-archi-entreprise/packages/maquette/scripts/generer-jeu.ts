@@ -12,6 +12,10 @@ export const lireJeu = async (): Promise<{ objets: Objet[]; portefeuilles: unkno
   const depot = new DepotFichiers(racine, { maintenant: () => '2026-11-29T10:00:00.000Z', aujourdhui: () => '2026-11-29' })
   const objets: Objet[] = []
   for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
+  // Enjeux en OKR : les stratégiques des seeds et le rattachement des enjeux d'origine sont retirés du jeu. La maquette crée ses propres
+  // stratégiques (scénario Enjeux) et garde les dix enjeux d'origine « non rattachés », comme après la migration.
+  const sansStrategique = objets.filter((o) => !(o.type === 'enjeu' && o.niveau === 'strategique'))
+  objets.splice(0, objets.length, ...sansStrategique.map((o) => (o.type === 'enjeu' ? { ...o, liens: o.liens.filter((l) => l.type !== 'repond_a') } : o)))
   const portefeuilles = ParametragePortefeuilles.parse(versCamelCase(parse(await readFile(`${racine}/parametrage/portefeuilles.yaml`, 'utf8'))))
   return { objets, portefeuilles }
 }

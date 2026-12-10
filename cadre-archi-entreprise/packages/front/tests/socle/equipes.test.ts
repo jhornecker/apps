@@ -40,8 +40,8 @@ describe('Paramétrage › Équipes', () => {
   it('groupe les équipes par portefeuille puis transverses ; la capacité est la somme servie, jamais saisie', async () => {
     const w = await monter()
     expect(lire).toHaveBeenCalledWith('equipes')
-    expect(w.get('[data-testid="capacite-digital"]').text()).toBe('Capacité : 8 ETP')
-    expect(w.get('[data-testid="capacite-data"]').text()).toBe('Capacité : 0 ETP')
+    expect(w.get('[data-testid="capacite-digital"]').text()).toContain('8 ETP')
+    expect(w.get('[data-testid="capacite-data"]').text()).toContain('0 ETP')
     expect(w.text()).toContain('Équipes transverses')
     expect(w.text()).toContain('Équipe Portail')
     expect(w.text()).toContain('Désactivée')
@@ -58,7 +58,7 @@ describe('Paramétrage › Équipes', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/creerEquipe', 'POST', { libelle: 'Équipe Données', portefeuille: 'data', personnes: 4 })
     expect(w.get('[role="status"]').text()).toContain('Équipe « Équipe Données » créée.')
-    expect(lire).toHaveBeenCalledTimes(2)
+    expect(lire).toHaveBeenCalledTimes(4) // équipes puis écart, relus après la création
   })
 
   it('modifier et désactiver : la commande porte le code et l\'état actif', async () => {
@@ -69,7 +69,7 @@ describe('Paramétrage › Équipes', () => {
     await w.get('#eq-active').setValue(false)
     await w.get('form').trigger('submit')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/modifierEquipe', 'POST', { code: 'portail', libelle: 'Équipe Portail', portefeuille: 'digital', personnes: 6, active: false })
+    expect(ecrire).toHaveBeenCalledWith('commandes/modifierEquipe', 'POST', { code: 'portail', libelle: 'Équipe Portail', portefeuille: 'digital', personnes: 6, internes: null, coutInternes: null, externes: null, coutExternes: null, debut: null, fin: null, active: false })
   })
 
   it('un nombre de personnes invalide est refusé avec le libellé du champ', async () => {
@@ -106,7 +106,7 @@ describe('Paramétrage › Équipes', () => {
     const w = await monter(equipesLecteur)
     expect(w.text()).toContain('Équipe Portail')
     expect(w.text()).toContain('Seul un architecte déclare ou modifie une équipe.')
-    expect(w.findAll('button')).toHaveLength(0)
+    expect(w.findAll('button:not([role="radio"])')).toHaveLength(0)
   })
 
   it('la fenêtre d\'équipe en création : le nom est obligatoire', async () => {
@@ -116,6 +116,42 @@ describe('Paramétrage › Équipes', () => {
     expect(ecrire).not.toHaveBeenCalled()
     expect(w.find('[role="alert"]').exists()).toBe(true)
   })
+  it('enveloppe de coût et période : saisies en k€, envoyées en euros ; un champ vidé part à null ; le coût trimestriel vient du serveur', async () => {
+    const w = await monter()
+    await w.get('button[aria-label="Nouvelle équipe"]').trigger('click')
+    await w.get('#eq-libelle').setValue('Équipe Coût')
+    await w.get('#eq-portefeuille').setValue('data')
+    await w.get('#eq-personnes').setValue('3')
+    await w.get('#eq-internes').setValue('2')
+    await w.get('#eq-cout-internes').setValue('180')
+    await w.get('#eq-cout-externes').setValue('120,5')
+    await w.get('#eq-debut').setValue('2027-T1')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/creerEquipe', 'POST', { libelle: 'Équipe Coût', portefeuille: 'data', personnes: 3, internes: 2, coutInternes: 180_000, coutExternes: 120_500, debut: '2027-T1' })
+  })
+
+  it('refuse un coût mal écrit sans rien envoyer', async () => {
+    const w = await monter()
+    await w.get('button[aria-label="Nouvelle équipe"]').trigger('click')
+    await w.get('#eq-libelle').setValue('X')
+    await w.get('#eq-cout-internes').setValue('beaucoup')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).not.toHaveBeenCalled()
+  })
+
+  it('le « + » d\'un portefeuille ouvre la création sur ce portefeuille ; le signal et la période viennent du serveur', async () => {
+    const ecart = { trimestre: '2027-T2', horsTrimestre: ['portail'], portefeuilles: [{ portefeuille: 'digital', libelle: 'Digital', coutTrimestriel: 0, coutTrimestre: 75_000, equipesSansCout: 0, capaciteTrimestre: 100_000, ecart: 25_000, statut: 'disponible' }] }
+    lire.mockImplementation(async (chemin: string) => (chemin.startsWith('equipes/ecart') ? ecart : equipesArchitecte))
+    const w = mount(OngletEquipes, { global: { plugins: [i18n], components: { Carte, Pill }, stubs: { Chargement: true, Erreur: true, EtatVide: true } }, attachTo: document.body })
+    await flushPromises()
+    expect(w.get('[data-testid="signal-digital"]').text().replace(/\s/g, ' ')).toContain('25 k€ disponibles')
+    expect(w.text()).toContain('hors trimestre')
+    await w.get('[data-testid="nouvelle-digital"]').trigger('click')
+    expect((w.get('#eq-portefeuille').element as HTMLSelectElement).value).toBe('digital')
+  })
+
 })
 
 describe('équipe de l\'initiative', () => {

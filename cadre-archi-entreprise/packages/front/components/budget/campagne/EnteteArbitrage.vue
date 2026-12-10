@@ -40,6 +40,7 @@ defineEmits<{ etape: [e: EtapeCampagne]; vue: [v: CleVue]; exercice: [id: string
       :desactive="clos"
     />
   </EnteteCampagne>
+  <slot name="apres-titre" />
   <EtapesCampagne
     :etape="etape"
     :annuelle="annuelle"
@@ -47,6 +48,7 @@ defineEmits<{ etape: [e: EtapeCampagne]; vue: [v: CleVue]; exercice: [id: string
     @choisir="(e) => $emit('etape', e)"
   />
   <SelecteursCampagne
+    class="discret"
     :exercices="exercices"
     :exercice="exercice"
     :campagnes="campagnes"
@@ -56,3 +58,8 @@ defineEmits<{ etape: [e: EtapeCampagne]; vue: [v: CleVue]; exercice: [id: string
     @update:campagne="(id) => $emit('campagne', id)"
   />
 </template>
+
+<style scoped>
+/* Le sélecteur de campagne double l'étape « Campagnes » du fil de l'exercice : on le garde (changer de campagne sans quitter l'écran) mais discret. */
+.discret { font-size: 0.8rem; opacity: 0.85; }
+</style>

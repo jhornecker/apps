@@ -1,7 +1,176 @@
 <script setup lang="ts">
-// Liste de la rubrique « enjeux » : tout est dans la configuration (utils/listes.ts).
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import ArbreEnjeux from '~/components/enjeux/ArbreEnjeux.vue'
+import DialogueOperationnel from '~/components/enjeux/DialogueOperationnel.vue'
+import DialogueRattacherGap from '~/components/enjeux/DialogueRattacherGap.vue'
+import DialogueResultatCle from '~/components/enjeux/DialogueResultatCle.vue'
+import DialogueStrategique from '~/components/enjeux/DialogueStrategique.vue'
+import PanneauGap from '~/components/enjeux/PanneauGap.vue'
+import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import { nbAValider, nbOperationnels, type ArbreEnjeuxApi, type CibleResultat, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type OrigineGap } from '~/utils/enjeux-okr'
+import { lienFiche } from '~/utils/ids'
+
+/**
+ * Enjeux (maquette 08) : arbre à deux niveaux, enjeux stratégiques puis opérationnels qui portent les OKR (`GET /enjeux/arbre`), avec « + » pour
+ * ajouter un enjeu opérationnel et « + gap » pour créer un gap depuis un résultat clé. Tant que le serveur ne porte pas cette route, la page retombe
+ * sur la liste simple d'avant (`ListeObjets`). Présentation seulement : le serveur range, compte et décide des droits.
+ */
+const { t } = useI18n()
+const api = useApi()
+const { aRole } = useSession()
+const arbre = ref<ArbreEnjeuxApi | undefined>(undefined)
+const etat = ref<'chargement' | 'erreur' | 'pret' | 'liste'>('chargement')
+const operationnel = ref<EnjeuStrategiqueApi | undefined>(undefined)
+const gap = ref<OrigineGap | undefined>(undefined)
+const strategique = ref(false)
+const resultat = ref<CibleResultat | undefined>(undefined)
+const rattacher = ref<EnjeuOperationnelApi | undefined>(undefined)
+const message = ref('')
+const peutAjouter = computed(() => aRole('architecte'))
+
+const charger = async (): Promise<void> => {
+  try {
+    arbre.value = await api.lire<ArbreEnjeuxApi>('enjeux/arbre')
+    etat.value = 'pret'
+  } catch (e) {
+    // Route absente (serveur pas encore à jour) : la liste simple reste utilisable ; toute autre panne est montrée.
+    etat.value = (e as { statusCode?: number }).statusCode === 404 ? 'liste' : 'erreur'
+  }
+}
+onMounted(charger)
+const apresOperationnel = async (): Promise<void> => {
+  operationnel.value = undefined
+  await charger()
+}
+const ouvrirStrategique = (): void => {
+  const a = arbre.value
+  if (a !== undefined && a.strategiques.length >= a.maxStrategiques) message.value = t('enjeux.strategique_max', { max: a.maxStrategiques })
+  else strategique.value = true
+}
+const apresStrategique = async (): Promise<void> => {
+  strategique.value = false
+  message.value = t('enjeux.message_strategique_cree')
+  await charger()
+}
+const apresResultat = async (): Promise<void> => {
+  resultat.value = undefined
+  message.value = t('enjeux.message_resultat_enregistre')
+  await charger()
+}
+const apresRattachement = async (): Promise<void> => {
+  rattacher.value = undefined
+  message.value = t('enjeux.rattacher.gap_rattache')
+  await charger()
+}
+const creerDepuisRattacher = (): void => {
+  const e = rattacher.value
+  if (e === undefined) return
+  rattacher.value = undefined
+  gap.value = { enjeu: e, horizon: e.horizon ?? arbre.value?.strategiques.find((s) => s.operationnels.some((o) => o.id === e.id))?.horizon ?? null }
+}
+const apresGap = async (): Promise<void> => {
+  gap.value = undefined
+  message.value = t('enjeux.gap_cree')
+  await charger()
+}
 </script>
 
 <template>
-  <ListeObjets rubrique="enjeux" />
+  <ListeObjets
+    v-if="etat === 'liste'"
+    rubrique="enjeux"
+  />
+  <Chargement v-else-if="etat === 'chargement'" />
+  <Erreur
+    v-else-if="etat === 'erreur' || arbre === undefined"
+    @reessayer="charger"
+  />
+  <div
+    v-else
+    class="page"
+  >
+    <div class="barre">
+      <span class="muted">{{ t('enjeux.intro') }}</span>
+      <span class="espace" />
+      <span class="muted">{{ t('enjeux.compteur', { n: arbre.strategiques.length, o: nbOperationnels(arbre), v: nbAValider(arbre) }) }}</span>
+      <span class="muted">{{ t('enjeux.max', { n: arbre.strategiques.length, max: arbre.maxStrategiques }) }}</span>
+      <BoutonPlus
+        v-if="peutAjouter"
+        :libelle="t('enjeux.ajouter_strategique')"
+        @click="ouvrirStrategique"
+      />
+    </div>
+    <p
+      v-if="message !== ''"
+      class="message"
+      role="status"
+    >
+      {{ message }}
+    </p>
+    <ArbreEnjeux
+      :arbre="arbre"
+      :peut-ajouter="peutAjouter"
+      @operationnel="(s) => (operationnel = s)"
+      @resultat="(c) => (resultat = c)"
+      @rattacher="(e) => (rattacher = e)"
+    />
+    <Carte
+      v-if="arbre.nonRattaches.length > 0"
+      :titre="t('enjeux.non_rattaches.titre', { n: arbre.nonRattaches.length })"
+    >
+      <p class="muted">
+        {{ t('enjeux.non_rattaches.texte') }}
+      </p>
+      <ul class="non-rattaches">
+        <li
+          v-for="e in arbre.nonRattaches"
+          :key="e.id"
+        >
+          <NuxtLink :to="lienFiche(e.id)">
+            {{ e.id }} · {{ e.titre }}
+          </NuxtLink>
+        </li>
+      </ul>
+    </Carte>
+    <DialogueOperationnel
+      v-if="operationnel !== undefined"
+      :strategique="operationnel"
+      @ferme="operationnel = undefined"
+      @cree="apresOperationnel"
+    />
+    <DialogueStrategique
+      v-if="strategique"
+      @ferme="strategique = false"
+      @cree="apresStrategique"
+    />
+    <DialogueResultatCle
+      v-if="resultat !== undefined"
+      :cible="resultat"
+      @ferme="resultat = undefined"
+      @enregistre="apresResultat"
+    />
+    <DialogueRattacherGap
+      v-if="rattacher !== undefined"
+      :enjeu="rattacher"
+      @ferme="rattacher = undefined"
+      @rattache="apresRattachement"
+      @creer="creerDepuisRattacher"
+    />
+    <PanneauGap
+      v-if="gap !== undefined"
+      :origine="gap"
+      @ferme="gap = undefined"
+      @cree="apresGap"
+    />
+  </div>
 </template>
+
+<style scoped>
+.page { display: grid; gap: 1rem; }
+.barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.espace { flex: 1; }
+.muted { color: var(--texte-secondaire); font-size: 0.85rem; margin: 0; }
+.message { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: var(--surface-douce); }
+.non-rattaches { margin: 0.5rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.2rem; }
+</style>

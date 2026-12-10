@@ -3,7 +3,7 @@
   "vide_groupe": "Aucune équipe dans ce portefeuille.",
   "transverses": "Équipes transverses",
   "transverses_aide": "Sans portefeuille : elles peuvent porter un lot de n'importe quel portefeuille.",
-  "capacite": "Capacité : {n} ETP",
+  "capacite": "{n} ETP",
   "nouvelle": "Nouvelle équipe",
   "chargement_erreur": "Impossible de lire les équipes.",
   "lecture_seule": "Seul un architecte déclare ou modifie une équipe.",
@@ -11,11 +11,17 @@
   "modifiee": "Équipe « {libelle} » modifiée.",
   "col": {
     "libelle": "Équipe",
-    "personnes": "Personnes (ETP)",
+    "personnes": "ETP",
     "initiatives": "Initiatives",
     "lots": "Lots",
     "etat": "État",
-    "actions": "Actions"
+    "actions": "Actions",
+    "internes": "Internes",
+    "externes": "Externes",
+    "cout_internes": "Coût internes / an",
+    "cout_externes": "Coût externes / an",
+    "cout_trimestriel": "Coût trimestriel",
+    "periode": "Période"
   },
   "etat": {
     "active": "Active",
@@ -34,7 +40,23 @@
     "active_aide": "Désactivée, l'équipe ne se propose plus ; ses affectations restent lisibles.",
     "creer": "Créer l'équipe",
     "enregistrer": "Enregistrer",
-    "en_cours": "Enregistrement…"
+    "en_cours": "Enregistrement…",
+    "enveloppe": "Enveloppe de coût",
+    "facultative": "facultative",
+    "enveloppe_aide": "Une enveloppe globale, sans le coût de chaque personne.",
+    "internes": "Internes : nombre",
+    "cout_internes": "Coût annuel global internes (k€)",
+    "externes": "Externes : nombre",
+    "cout_externes": "Coût annuel global externes (k€)",
+    "cout_trimestriel": "Coût facial trimestriel",
+    "cout_trimestriel_aide": "(internes + externes) ÷ 4, calculé à l'enregistrement",
+    "cout_trimestriel_calcul": "calculé : ({internes} + {externes}) ÷ 4",
+    "periode": "Période d'activité",
+    "periode_aide": "Vide = l'équipe compte sur tous les trimestres. Hors période, son coût n'entre pas dans le trimestre.",
+    "debut": "Début",
+    "fin": "Fin",
+    "sans_debut": "Sans début",
+    "sans_fin": "Sans fin"
   },
   "non_reconnues": {
     "titre": "Textes non reconnus",
@@ -49,5 +71,47 @@
     "choisir": "Choisir une équipe",
     "confirmer": "Rattacher",
     "fait": "« {texte} » rattaché : {lots} lot mis à jour. | « {texte} » rattaché : {lots} lots mis à jour."
-  }
+  },
+  "periode": {
+    "depuis": "depuis {debut}",
+    "jusqua": "jusqu'à {fin}",
+    "entre": "{debut} → {fin}",
+    "hors": "hors trimestre",
+    "toujours": "—"
+  },
+  "trimestre": "Trimestre",
+  "nouvelle_dans": "Déclarer une équipe dans {portefeuille}",
+  "aide_cout": "Le coût facial d'un trimestre est celui des équipes actives ce trimestre. L'écart avec l'enveloppe de la campagne est un signal, pas une limite.",
+  "ecart": {
+    "aide": "Enveloppe de la campagne moins coût facial des équipes actives du trimestre. Un signal de pilotage : on peut staffer ou destaffer, rien n'est bloqué.",
+    "disponible": "{trimestre} : {ecart} disponibles",
+    "depassement": "{trimestre} : dépassement de {ecart}",
+    "equilibre": "{trimestre} : capacité atteinte",
+    "cout_non_renseigne": "coût des équipes non renseigné",
+    "capacite_non_fixee": "équipes : {cout} · enveloppe non fixée",
+    "resume_cout_non_renseigne": "Enveloppe : {capacite} · coût non renseigné pour {n} équipe active : écart non calculé. | Enveloppe : {capacite} · coût non renseigné pour {n} équipes actives : écart non calculé.",
+    "resume_capacite_non_fixee": "Équipes actives du trimestre : {cout} · enveloppe non fixée dans l'exercice budgétaire.",
+    "resume_disponible": "Enveloppe : {capacite} · équipes actives du trimestre : {cout} → {ecart} disponibles",
+    "resume_depassement": "Enveloppe : {capacite} · équipes actives du trimestre : {cout} → dépassement de {ecart} (un signal : on peut staffer ou destaffer)",
+    "resume_equilibre": "Enveloppe : {capacite} · équipes actives du trimestre : {cout} → capacité atteinte",
+    "court_disponible": "+{ecart}",
+    "court_depassement": "−{ecart}",
+    "court_incomplet": "équipes : …",
+    "court_cout_non_renseigne": "coût non renseigné",
+    "annuel_disponible": "{ecart} disponibles",
+    "annuel_depassement": "dépassement de {ecart}",
+    "bande": "Enveloppe {enveloppe} · staffing {staffing} · {ecart}",
+    "bande_cout_manquant": "Enveloppe {enveloppe} · staffing : coût manquant, écart non calculé",
+    "bande_sans_enveloppe": "Enveloppe non fixée · staffing {staffing} : rien à comparer"
+  },
+  "table_ecart": {
+    "titre": "Capacité fixée et coût des équipes, par portefeuille",
+    "aide": "Budget et Arbitrage fixent la capacité ; les équipes actives de {trimestre} montrent ce qu'elle coûte. Un signal de pilotage, pas une limite ni une affectation.",
+    "col": { "portefeuille": "Portefeuille", "capacite": "Capacité fixée (k€ / trimestre)", "cout": "Équipes actives (k€)", "ecart": "Écart", "lecture": "Lecture" },
+    "pas_fixee": "pas fixée",
+    "non_renseigne": "non renseigné",
+    "lecture": { "cout_manquant": "équipe sans coût", "sans_capacite": "à fixer dans Budget", "aucune": "aucune équipe" }
+  },
+  "glyphe_info": "ⓘ",
+  "capacite_cout": "{n} ETP · {cout} ce trimestre"
 }

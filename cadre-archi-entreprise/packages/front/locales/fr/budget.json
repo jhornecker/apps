@@ -2,7 +2,7 @@
   "titre": "Budget",
   "intro": "Le cadre de l'exercice : ce que l'on a, ce qui est déjà pris, ce qui reste pour les nouvelles demandes, et la capacité interne pour les réaliser.",
   "exercice": "Exercice",
-  "exercice_titre": "{titre}",
+  "exercice_titre": "Exercice budgétaire {annee}",
   "aucun_exercice": "Aucun exercice budgétaire",
   "aucun_exercice_texte": "Aucun exercice n'est ouvert pour l'instant. Ouvrez-en un pour saisir l'enveloppe, les snapshots et suivre la campagne.",
   "aucun_exercice_demander": "Aucun exercice n'est ouvert pour l'instant. Demandez à l'architecte ou au décideur d'ouvrir l'exercice.",
@@ -13,10 +13,11 @@
   "erreur_chargement": "Le budget n'a pas pu être lu.",
   "onglets": "Rubriques du budget",
   "onglet": {
-    "campagnes": "Exercice et campagnes",
+    "campagnes": "Suivi",
     "parametres": "Paramètres",
     "snapshots": "Snapshots",
-    "historique": "Historique"
+    "historique": "Historique",
+    "choix": "Campagnes"
   },
   "enregistre_refuse": "La saisie a été refusée : {motif}",
   "cartouche": {
@@ -95,6 +96,7 @@
     "fonction": "Fonction",
     "pourcentage_build": "% du build",
     "pool_etp": "Pool ETP",
+    "etp_equipes": "Les ETP viennent des équipes du portefeuille : ils ne se saisissent plus ici.",
     "charge_demandes": "Charge des demandes",
     "active": "Active",
     "oui": "oui",
@@ -989,12 +991,15 @@
         "base": "Base",
         "retenu": "Retenu",
         "projete": "Projeté (annuelle)",
-        "atterrissage": "Atterrissage"
+        "atterrissage": "Atterrissage",
+        "actions": "Actions"
       },
       "reserve": "Réserve non affectée",
       "exercice": "Exercice",
       "aucune": "—",
-      "ecart": "({ecart})"
+      "ecart": "({ecart})",
+      "modifier": "Modifier les paramètres de {portefeuille}",
+      "glyphe_modifier": "✎"
     },
     "dialogue": {
       "titre": "Ouvrir une campagne",
@@ -1048,12 +1053,12 @@
     "aucune_campagne_texte": "Ouvrez une campagne depuis la page Budget, onglet « Exercice et campagnes ».",
     "etapes": {
       "etiquette": "Étapes de la campagne",
-      "arbitrer": "1 · Arbitrer",
+      "arbitrer": "Arbitrer",
       "arbitrer_aide": "retenir, montants, priorités",
       "arbitrer_annuelle": "projeter, montants, priorités",
-      "planifier": "2 · Planifier",
+      "planifier": "Planifier",
       "planifier_aide": "dates, budget par trimestre, capacité",
-      "cloturer": "3 · Clôturer",
+      "cloturer": "Clôturer",
       "cloturer_aide": "bilan, snapshot, décision",
       "cloturer_fin_exercice": "en fin d'exercice"
     },
@@ -1087,8 +1092,8 @@
       "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} K€ : dans le disponible ({ecart})."
     },
     "titre_carte": "Initiatives",
-    "aide_periode": "retenir une ligne l'impute à la campagne : le build qui tombe dans la période consomme la base · {portee}",
-    "aide_annuelle": "projeter une initiative la compte dans la projection de l'année, sans la retenir · {portee}",
+    "aide_periode": "Une initiative retenue est imputée à la campagne : son coût de la période consomme la base · {portee}",
+    "aide_annuelle": "Une initiative projetée compte dans le budget prévu de l'année, sans être retenue · {portee}",
     "affichage": {
       "etiquette": "Affichage",
       "classique": "Classique",
@@ -1280,5 +1285,95 @@
       "restent": "Se clôture en fin d'exercice : {n} campagne de période à clôturer d'abord ({liste}). | Se clôture en fin d'exercice : {n} campagnes de période à clôturer d'abord ({liste}).",
       "jamais": "Jamais ouvertes ({liste}) : elles ne bloquent pas la clôture ; leurs trimestres restent non traités et comptent à la base réévaluée dans l'atterrissage."
     }
+  },
+  "exercice_budgetaire": {
+    "fenetre": {
+      "titre": "Enveloppe · {portefeuille}",
+      "enveloppe": "Enveloppe annuelle (k€)",
+      "staffing": "Staffing prévu",
+      "rappel": "Staffing prévu {trimestre} : {cout} par trimestre · {etp} ETP internes",
+      "voir_equipes": "Voir ou modifier les équipes du portefeuille",
+      "titre_globale": "Enveloppe globale",
+      "enveloppe_globale": "Enveloppe globale (k€)",
+      "enveloppe_campagne": "Enveloppe de la campagne (k€)",
+      "badge_ouverture": "à l'ouverture",
+      "badge_saisie": "en saisie",
+      "badge_vide": "rien saisi",
+      "deja_repartie": "Déjà répartie sur les portefeuilles : {repartie} · reste {reste} (avant frais de structure, run existant et reliquats)",
+      "disponible_demandes": "Disponible pour les nouvelles demandes : {disponible}"
+    },
+    "voyant": {
+      "vert": "Enveloppe suffisante : il reste {ecart} par trimestre",
+      "rouge": "Enveloppe insuffisante : {ecart} de moins que le staffing par trimestre",
+      "gris": "Voyant indisponible : enveloppe ou coût des équipes non renseigné"
+    },
+    "popin": {
+      "titre": "Équipes · {portefeuille}",
+      "aucune": "Aucune équipe active ce trimestre.",
+      "etp": "ETP",
+      "cout": "Coût annuel"
+    },
+    "colonne": {
+      "voyant": "Voyant",
+      "actions": "Équipes",
+      "staffing_k": "Staffing prévu / an",
+      "etp": "ETP",
+      "equipes": "Équipes"
+    },
+    "fixer": "Fixer l'enveloppe de « {portefeuille} »",
+    "modifier": "Modifier l'enveloppe de « {portefeuille} »",
+    "glyphe_modifier": "✎",
+    "equipes": "Équipes",
+    "etapes": {
+      "libelle": "Étapes de l'exercice",
+      "fait": "✓",
+      "parametres": "Paramètres et enveloppes",
+      "arbitrage": "Arbitrage",
+      "suivi": "Suivi",
+      "campagnes": "Campagnes"
+    },
+    "autres": "Snapshots et historique",
+    "points": "…",
+    "campagne_annuelle": "Campagne annuelle {annee}",
+    "en_cours": "en cours",
+    "globale": {
+      "titre": "Enveloppe globale",
+      "sous": "Moins frais de structure, run existant et reliquats : {disponible} disponibles pour les nouvelles demandes.",
+      "modifier": "Modifier l'enveloppe globale",
+      "fixer": "Fixer l'enveloppe globale",
+      "autres": "Autres paramètres de l'exercice : frais de structure, capacité, transverses, lissage"
+    }
+  },
+  "choix": {
+    "titre": "Campagnes de l'exercice",
+    "creer": "+ Créer une campagne",
+    "portefeuilles": "Portefeuilles concernés",
+    "actions": "Actions",
+    "ouvrir": "Ouvrir",
+    "consulter": "Consulter",
+    "ouvrir_suite": "Ouvrir ›",
+    "glyphe_modifier": "✎",
+    "modifier": "Modifier les paramètres de « {campagne} »",
+    "modifier_info": "Les paramètres et enveloppes de la campagne (la nature, la période et les portefeuilles d'une campagne ouverte ne se modifient pas encore)",
+    "aide": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent ensuite dans l'étape Paramètres. Tout est facultatif au départ : une campagne vide s'ouvre.",
+    "fenetre": {
+      "titre": "Créer une campagne",
+      "titre_modifier": "Modifier la campagne",
+      "nature": "Nature",
+      "periode": "Période",
+      "portefeuilles": "Portefeuilles concernés",
+      "aide": "Les enveloppes globale et par portefeuille se fixent ensuite dans la campagne (étape Paramètres). Tout est facultatif au départ : une campagne vide s'ouvre.",
+      "simule": "Maquette : le serveur ne sait pas encore modifier la nature, la période ou les portefeuilles d'une campagne ouverte. L'enregistrement est simulé et rien n'est changé.",
+      "creer": "Créer la campagne",
+      "enregistrer": "Enregistrer"
+    },
+    "simule_fait": "Modification de « {campagne} » simulée : le serveur ne sait pas encore la faire."
+  },
+  "intro_choix": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres.",
+  "recap": {
+    "titre_arbitrage": "Récapitulatif",
+    "titre_suivi": "Par portefeuille : enveloppe, atterrissage et voyant",
+    "arbitrage": "Retenu + projeté",
+    "suivi": "Atterrissage"
   }
 }

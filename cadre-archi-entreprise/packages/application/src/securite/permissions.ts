@@ -67,6 +67,7 @@ export const PERMISSIONS = {
   alertesInitiative: TOUS,
   // Référentiel des équipes : l'architecte déclare (comme les portefeuilles), l'architecte et le porteur (sur ses initiatives) affectent (comme les lots) ; lecture ouverte
   lireEquipes: TOUS,
+  lireEcartEquipes: TOUS,
   creerEquipe: ARCHITECTE,
   modifierEquipe: ARCHITECTE,
   rattacherEquipe: ARCHITECTE,
@@ -159,6 +160,7 @@ export const PERMISSIONS = {
   lireAdherences: TOUS,
   lireParametrageAdherences: TOUS,
   lireMatriceAdherences: TOUS,
+  lireOrdreConstruction: TOUS,
   qualifierAdherence: ARCHITECTE_PORTEUR,
   // Abandon d'une initiative en doublon et réactivation (UX-E01-F06) : l'architecte seulement
   abandonnerInitiative: ARCHITECTE,
@@ -204,6 +206,11 @@ export const PERMISSIONS = {
   modifierRegle: ARCHITECTE,
   creerGap: ARCHITECTE,
   creerEnjeu: ARCHITECTE,
+  // Enjeux en OKR : écriture réservée à l'architecte, lecture de l'arbre ouverte (LLD enjeux-okr § 2.9)
+  ajouterResultatCle: ARCHITECTE,
+  modifierResultatCle: ARCHITECTE,
+  retirerResultatCle: ARCHITECTE,
+  lireArbreEnjeux: TOUS,
   creerCapacite: ARCHITECTE,
   // Capacités orphelines (ADR projet) : suppression sans cascade, rattachement d'une orpheline
   supprimerCapacite: ARCHITECTE,

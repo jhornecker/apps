@@ -39,6 +39,8 @@ export const Lien = z.discriminatedUnion('type', [
   lien('modifie', { champ: z.enum(['time', 'statut']), valeur: z.string().min(1).nullable().default(null) }),
   lien('accepte', { dateRevue: DateIso }),
   lien('remplace', {}),
+  // Un enjeu opérationnel répond à (un seul) enjeu stratégique (LLD enjeux-okr, RG-ENJ-02).
+  lien('repond_a', {}),
   lien('viole', {}),
   lien('concerne', {}),
   lien('remediee_par', {}),

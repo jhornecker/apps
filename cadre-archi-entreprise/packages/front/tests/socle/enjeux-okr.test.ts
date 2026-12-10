@@ -1,0 +1,117 @@
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import ArbreEnjeux from '~/components/enjeux/ArbreEnjeux.vue'
+import DialogueResultatCle from '~/components/enjeux/DialogueResultatCle.vue'
+import { ecrire, global, preparer } from './l5-commun'
+import Pill from '~/components/socle/Pill.vue'
+import { creerI18n } from '~/i18n/options'
+import { etatDepuisValeur, formaterValeur, largeurProgression, nbAValider, nbOperationnels, valeurActuelle, type ArbreEnjeuxApi, type ResultatCleApi } from '~/utils/enjeux-okr'
+
+enableAutoUnmount(afterEach)
+const i18n = creerI18n()
+const stubs = { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }
+const kr = (surcharge: Partial<ResultatCleApi>): ResultatCleApi => ({
+  id: 'KR-1', code: 'KR-1', libelle: 'Résultat', mode: 'saisi', unite: 'pourcentage', depart: 0, actuel: 40, cible: 100, echeance: null, calcul: null, progression: 40, misAJourLe: null, ...surcharge,
+})
+const arbre = (): ArbreEnjeuxApi => ({
+  maxStrategiques: 4,
+  strategiques: [
+    { code: 'S1', id: 'ENJ-01', titre: 'Leadership prix', porteur: 'DG', horizon: 2027, statut: 'valide', operationnels: [
+      { code: 'O1.1', id: 'ENJ-11', titre: 'Réduire le coût du SI', porteur: 'l.petit', horizon: 2027, statut: 'valide', nbGaps: 2, alertes: [], resultatsCles: [kr({ libelle: 'Coût du SI par magasin', actuel: -6, cible: -15 })] },
+      { code: 'O1.2', id: 'ENJ-12', titre: 'Mutualiser', porteur: null, horizon: null, statut: 'propose', nbGaps: 0, alertes: ['sans_gap'], resultatsCles: [
+        kr({ id: 'KR-1', libelle: 'Socle groupe', mode: 'calcule', calcul: { code: 'part_applications_etiquette', etiquette: 'socle' }, actuel: 52 }), kr({ id: 'KR-2', libelle: 'Plan de reprise', mode: 'jalon', unite: 'nombre', actuel: 0, cible: 1, progression: 0 })] },
+    ] },
+    { code: 'S2', id: 'ENJ-02', titre: 'Omnicanal', porteur: 'DEM', horizon: 2028, statut: 'valide', operationnels: [] },
+  ],
+  nonRattaches: [],
+})
+const monter = (peutAjouter: boolean) => mount(ArbreEnjeux, { props: { arbre: arbre(), peutAjouter }, global: { plugins: [i18n], components: { Pill }, stubs } })
+
+describe('utilitaires des enjeux en OKR', () => {
+  it('compte les opérationnels et ceux à valider', () => {
+    expect(nbOperationnels(arbre())).toBe(2)
+    expect(nbAValider(arbre())).toBe(1)
+  })
+  it('la progression est bornée à 0–100', () => {
+    expect([largeurProgression(-5), largeurProgression(42.4), largeurProgression(180)]).toEqual([0, 42, 100])
+  })
+  it('formate les valeurs numériques avec leur unité, un jalon en étapes', () => {
+    const nbsp = String.fromCharCode(160)
+    expect(formaterValeur(91, 'pourcentage')).toBe(`91${nbsp}%`)
+    expect(formaterValeur(95, 'minutes')).toBe(`95${nbsp}min`)
+    expect(valeurActuelle({ mode: 'jalon', unite: 'nombre', actuel: 1, cible: 3 })).toBe(`1${nbsp}/${nbsp}3`)
+    expect(valeurActuelle({ mode: 'saisi', unite: 'pourcentage', actuel: null, cible: 3 })).toBeNull()
+    expect(etatDepuisValeur('Précision du stock magasin', '91 %')).toBe('Précision du stock magasin : 91 %')
+  })
+})
+
+describe('arbre des enjeux', () => {
+  it('une carte par enjeu stratégique, les opérationnels dessous avec leurs résultats clés et le mode de mesure', () => {
+    const w = monter(true)
+    expect(w.findAll('section.strat')).toHaveLength(2)
+    expect(w.findAll('[data-operationnel]').map((o) => o.attributes('data-operationnel'))).toEqual(['O1.1', 'O1.2'])
+    expect(w.findAll('.mode').map((m) => m.text())).toEqual(['Saisi', 'Calculé par Cadre', 'Jalon'])
+    expect(w.find('[data-operationnel="O1.1"]').text()).toContain('2 gaps')
+    expect(w.find('[data-operationnel="O1.2"]').text()).toContain('Sans gap')
+  })
+  it('la barre de progression annonce sa valeur, ou « à mesurer » sans valeur (jamais 0 % par défaut), sans doublon lu', () => {
+    const donnees = arbre()
+    const op = donnees.strategiques[0]?.operationnels[0]
+    if (op === undefined) throw new Error('attendu')
+    op.resultatsCles = [kr({ progression: 40 }), kr({ id: 'KR-2', actuel: null, progression: null })]
+    const w = mount(ArbreEnjeux, { props: { arbre: donnees, peutAjouter: false }, global: { plugins: [i18n], components: { Pill }, stubs } })
+    const [mesure, aMesurer] = w.find('[data-operationnel="O1.1"]').findAll('[role="progressbar"]')
+    expect(mesure?.attributes('aria-valuenow')).toBe('40')
+    expect(mesure?.attributes('aria-valuetext')).toBeUndefined()
+    expect(aMesurer?.attributes('aria-valuenow')).toBeUndefined()
+    expect(aMesurer?.attributes('aria-valuetext')).toBe('À mesurer')
+    expect(aMesurer?.find('progress').attributes('aria-hidden')).toBe('true')
+  })
+  it('l\'accordéon se replie et se déplie, l\'état est annoncé', async () => {
+    const w = monter(false)
+    const bouton = w.find('[data-strategique="S1"] .chevron')
+    expect(bouton.attributes('aria-expanded')).toBe('true')
+    await bouton.trigger('click')
+    expect(bouton.attributes('aria-expanded')).toBe('false')
+    expect(w.find('#ops-S1').attributes('style')).toContain('display: none')
+  })
+  it('« + » n\'apparaît que pour qui peut ajouter ; il ajoute un enjeu opérationnel sous son enjeu stratégique', async () => {
+    expect(monter(false).findAll('.plus')).toHaveLength(0)
+    const w = monter(true)
+    expect(w.findAll('.kr .gap-bouton')).toHaveLength(0)
+    await w.find('[data-strategique="S2"] .entete .plus').trigger('click')
+    expect((w.emitted('operationnel')?.[0]?.[0] as { code: string }).code).toBe('S2')
+  })
+  it('« + » d\'un enjeu crée un résultat clé, le stylo modifie le sien, « rattacher » annonce l\'enjeu', async () => {
+    expect(monter(false).findAll('.stylo')).toHaveLength(0)
+    const w = monter(true)
+    await w.find('[data-operationnel="O1.1"] .krs-entete .plus').trigger('click')
+    expect((w.emitted('resultat')?.[0]?.[0] as { enjeu: { id: string }; resultat?: unknown })).toMatchObject({ enjeu: { id: 'ENJ-11' } })
+    expect((w.emitted('resultat')?.[0]?.[0] as { resultat?: unknown }).resultat).toBeUndefined()
+    await w.find('[data-operationnel="O1.1"] .stylo').trigger('click')
+    expect((w.emitted('resultat')?.[1]?.[0] as { resultat: { id: string } }).resultat.id).toBe('KR-1')
+    await w.find('[data-operationnel="O1.1"] .rattacher').trigger('click')
+    expect((w.emitted('rattacher')?.[0]?.[0] as { id: string }).id).toBe('ENJ-11')
+  })
+})
+
+describe('dialogue du résultat clé', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('une valeur non numérique bloque l’envoi (jamais changée en vide à l’envoi) ; des nombres valides partent en nombres', async () => {
+    preparer()
+    const op = arbre().strategiques[0]?.operationnels[0]
+    if (op === undefined) throw new Error('attendu')
+    const w = mount(DialogueResultatCle, { props: { cible: { enjeu: op } }, global: global() })
+    const [libelle, depart, actuel, cible] = w.findAll('input')
+    await libelle?.setValue('Précision')
+    await depart?.setValue('85')
+    await actuel?.setValue('abc')
+    await cible?.setValue('97')
+    const bouton = w.find('button[type="submit"]')
+    expect(bouton.attributes('disabled')).toBeDefined()
+    await actuel?.setValue('91,5')
+    expect(bouton.attributes('disabled')).toBeUndefined()
+    await w.find('form').trigger('submit')
+    expect(ecrire).toHaveBeenCalledWith('commandes/ajouterResultatCle', 'POST', expect.objectContaining({ enjeu: 'ENJ-11', depart: 85, actuel: 91.5, cible: 97 }))
+  })
+})

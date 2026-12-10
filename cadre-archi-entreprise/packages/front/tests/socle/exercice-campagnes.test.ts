@@ -48,7 +48,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 const installer = (s: SynthesesCampagnesApi, a: (url: string) => ApercuOuvertureApi = () => apercu()) => {
-  const lire = vi.fn(async (url: string): Promise<unknown> => (url.includes('apercu-ouverture') ? a(url) : s))
+  const lire = vi.fn(async (url: string): Promise<unknown> => (url.includes('apercu-ouverture') ? a(url) : url.startsWith('equipes/ecart') ? { trimestre: '2027-T1', portefeuilles: [], horsTrimestre: [] } : s))
   const ecrire = vi.fn(async (...appel: unknown[]): Promise<unknown> => {
     void appel
     return { campagne: 'EXE-2027-T3' }
@@ -153,9 +153,21 @@ describe('ExerciceCampagnes', () => {
     const carte = w.get('[data-testid="portefeuilles-exercice"]')
     const bouton = () => carte.findAll('th[scope="col"] button').find((x) => x.text().startsWith('Atterrissage'))
     await bouton()?.trigger('click')
-    expect(carte.findAll('tbody th').map((x) => x.text())).toEqual(['Data', 'Digital', 'Réserve non affectée', 'Exercice'])
+    expect(carte.findAll('table').slice(0, 1).flatMap((tb) => tb.findAll('tbody th')).map((x) => x.text())).toEqual(['Data', 'Digital', 'Réserve non affectée', 'Exercice'])
     await bouton()?.trigger('click')
-    expect(carte.findAll('tbody th').map((x) => x.text())).toEqual(['Digital', 'Data', 'Réserve non affectée', 'Exercice'])
+    expect(carte.findAll('table').slice(0, 1).flatMap((tb) => tb.findAll('tbody th')).map((x) => x.text())).toEqual(['Digital', 'Data', 'Réserve non affectée', 'Exercice'])
+  })
+
+  it('stylo par portefeuille : proposé quand le serveur permet la saisie, il mène aux paramètres ; absent en lecture seule', async () => {
+    installer(syntheses())
+    const w = await monter(true)
+    const bouton = w.get('[data-testid="portefeuilles-exercice"] [data-testid="modifier-digital"]')
+    expect(bouton.attributes('aria-label')).toContain('Digital')
+    await bouton.trigger('click')
+    expect(w.emitted('modifier')?.[0]).toEqual(['digital'])
+    installer(syntheses())
+    const lecture = await monter(false)
+    expect(lecture.find('[data-testid="modifier-digital"]').exists()).toBe(false)
   })
 
   it('accessibilité : équivalent textuel de la frise (base par portefeuille), graphe décrit par le détail du calcul', async () => {

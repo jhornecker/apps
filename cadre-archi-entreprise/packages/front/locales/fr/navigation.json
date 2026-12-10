@@ -31,7 +31,7 @@
   "connexion_impossible": "Connexion impossible",
   "connexion_impossible_texte": "Le service d'identité n'a pas répondu ou refuse la connexion. Vérifiez la configuration OIDC du serveur (émetteur, identifiant client, secret) puis réessayez.",
   "reessayer_connexion": "Réessayer la connexion",
-  "budget": "Budget",
+  "budget": "Exercice budgétaire",
   "arbitrage": "Arbitrage",
   "extension_budget": "Budget",
   "sante": "Santé",

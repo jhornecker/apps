@@ -48,7 +48,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
   ],
   decision: [texte('titre', true), texte('decideur', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture'], false), parametre('portefeuille', 'portefeuilles'), TAGS, CORPS],
   gap: [texte('titre', true), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), long('etatActuel', true), long('etatCible', true), TAGS, CORPS],
-  enjeu: [texte('titre', true), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), texte('porteur'), texte('indicateur'), nombre('horizon'), TAGS, CORPS],
+  enjeu: [texte('titre', true), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), texte('porteur'), nombre('horizon'), TAGS, CORPS],
   capacite: [
     texte('titre', true), texte('responsableMetier'), nombre('maturiteActuelle'), nombre('maturiteCible'),
     choix('criticite', 'criticite', ['basse', 'moyenne', 'haute'], false), TAGS, CORPS,

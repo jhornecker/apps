@@ -256,3 +256,78 @@ describe('remplacement d\'un portefeuille', () => {
     expect(await pf.remplacer({ code: 'a', libelle: 'A', proprietaire: null, instance: null, plafondP1: null })).toBe(false)
   })
 })
+
+describe('équipes du paramétrage', () => {
+  it('ajoute une équipe sans fichier préalable, refuse un code en double', async () => {
+    const r = await racine()
+    const pf = new ParametragePortefeuillesFichiers(r)
+    expect(await pf.ajouterEquipe({ code: 'eq_a', libelle: 'Équipe A', portefeuille: null, personnes: 4, active: true })).toBe(true)
+    expect(await pf.ajouterEquipe({ code: 'eq_a', libelle: 'Autre', portefeuille: null, personnes: 1, active: true })).toBe(false)
+    const etat = await pf.lire()
+    expect(etat.erreur).toBeNull()
+    expect(etat.parametrage.equipes).toEqual([{ code: 'eq_a', libelle: 'Équipe A', portefeuille: null, personnes: 4, active: true }])
+  })
+
+  it('conserve le reste du fichier (portefeuilles, extension Capacité, équipes existantes)', async () => {
+    const r = await racine(`${VALIDE}parametres_caf:\n  dev_nominal: 5\nequipes:\n  - { code: eq_a, libelle: A, portefeuille: digital, personnes: 3 }\n`)
+    const pf = new ParametragePortefeuillesFichiers(r)
+    expect(await pf.ajouterEquipe({ code: 'eq_b', libelle: 'B', portefeuille: 'digital', personnes: 2, active: false })).toBe(true)
+    const { readFile } = await import('node:fs/promises')
+    const texte = await readFile(join(r, 'parametrage', 'portefeuilles.yaml'), 'utf8')
+    expect(texte).toContain('parametres_caf')
+    expect(texte).toContain('INS-01')
+    const p = (await pf.lire()).parametrage
+    expect(p.portefeuilles.map((x) => x.code)).toEqual(['digital'])
+    expect(p.equipes.map((x) => [x.code, x.personnes, x.active])).toEqual([['eq_a', 3, true], ['eq_b', 2, false]])
+  })
+
+  it('remplace l\'équipe visée sans toucher le reste, retire le portefeuille devenu nul, refuse un code inconnu', async () => {
+    const r = await racine(`${VALIDE}equipes:\n  - { code: eq_a, libelle: A, portefeuille: digital, personnes: 3 }\n  - { code: eq_b, libelle: B, personnes: 1 }\n`)
+    const pf = new ParametragePortefeuillesFichiers(r)
+    expect(await pf.remplacerEquipe({ code: 'eq_a', libelle: 'A2', portefeuille: null, personnes: 6, active: false })).toBe(true)
+    expect(await pf.remplacerEquipe({ code: 'zzz', libelle: 'Z', portefeuille: null, personnes: 0, active: true })).toBe(false)
+    const { readdir } = await import('node:fs/promises')
+    const p = (await pf.lire()).parametrage
+    expect(p.equipes.map((x) => [x.code, x.libelle, x.portefeuille, x.personnes, x.active])).toEqual([['eq_a', 'A2', null, 6, false], ['eq_b', 'B', null, 1, true]])
+    expect((await readdir(join(r, 'parametrage'))).filter((f) => f.endsWith('.tmp'))).toEqual([])
+  })
+
+  it('sans fichier ou sans section : remplacement impossible, rien n\'est créé', async () => {
+    const vide = await racine()
+    const pf = new ParametragePortefeuillesFichiers(vide)
+    expect(await pf.remplacerEquipe({ code: 'a', libelle: 'A', portefeuille: null, personnes: 0, active: true })).toBe(false)
+    const { readdir } = await import('node:fs/promises')
+    await expect(readdir(join(vide, 'parametrage'))).rejects.toThrow()
+    expect(await new ParametragePortefeuillesFichiers(await racine(VALIDE)).remplacerEquipe({ code: 'a', libelle: 'A', portefeuille: null, personnes: 0, active: true })).toBe(false)
+  })
+
+  it('un fichier invalide n\'est jamais écrasé ; une équipe invalide est refusée', async () => {
+    const cassé = await racine('portefeuilles: [\n')
+    await expect(new ParametragePortefeuillesFichiers(cassé).ajouterEquipe({ code: 'a', libelle: 'A', portefeuille: null, personnes: 1, active: true })).rejects.toThrow('yaml_invalide')
+    const r = await racine(VALIDE)
+    await expect(new ParametragePortefeuillesFichiers(r).ajouterEquipe({ code: 'Code Invalide!', libelle: 'A', portefeuille: null, personnes: 1, active: true })).rejects.toThrow('parametrage_invalide')
+  })
+
+  it('les écritures concurrentes sont sérialisées : aucune équipe perdue', async () => {
+    const pf = new ParametragePortefeuillesFichiers(await racine(VALIDE))
+    await Promise.all(['a', 'b', 'c', 'd'].map((c) => pf.ajouterEquipe({ code: `eq_${c}`, libelle: c, portefeuille: null, personnes: 1, active: true })))
+    expect((await pf.lire()).parametrage.equipes.map((x) => x.code).sort()).toEqual(['eq_a', 'eq_b', 'eq_c', 'eq_d'])
+  })
+
+  it('écrit l\'enveloppe de coût et la période (snake_case), les retire du fichier quand elles sont effacées', async () => {
+    const r = await racine(`${VALIDE}equipes:\n  - { code: eq_a, libelle: A, portefeuille: digital, personnes: 3 }\n`)
+    const pf = new ParametragePortefeuillesFichiers(r)
+    expect(await pf.remplacerEquipe({ code: 'eq_a', libelle: 'A', portefeuille: 'digital', personnes: 3, internes: 2, coutInternes: 180_000, externes: 1, coutExternes: 120_000, debut: '2027-T1', fin: '2027-T4', active: true })).toBe(true)
+    const { readFile } = await import('node:fs/promises')
+    const texte = await readFile(join(r, 'parametrage', 'portefeuilles.yaml'), 'utf8')
+    expect(texte).toContain('cout_internes: 180000')
+    expect(texte).toContain('debut: 2027-T1')
+    expect((await pf.lire()).parametrage.equipes[0]).toMatchObject({ internes: 2, coutInternes: 180_000, externes: 1, coutExternes: 120_000, debut: '2027-T1', fin: '2027-T4' })
+    expect(await pf.remplacerEquipe({ code: 'eq_a', libelle: 'A', portefeuille: 'digital', personnes: 3, active: true })).toBe(true)
+    const apres = (await pf.lire()).parametrage.equipes[0]
+    expect(apres).not.toHaveProperty('coutInternes')
+    expect(apres).not.toHaveProperty('debut')
+    expect(await pf.ajouterEquipe({ code: 'eq_b', libelle: 'B', portefeuille: null, personnes: 1, coutInternes: 40_000, active: true })).toBe(true)
+    expect((await pf.lire()).parametrage.equipes[1]).toMatchObject({ coutInternes: 40_000 })
+  })
+})

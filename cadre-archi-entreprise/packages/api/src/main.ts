@@ -4,7 +4,7 @@ import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/a
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
-import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -64,6 +64,7 @@ try {
   const portefeuilles = new ParametragePortefeuillesFichiers(configuration.racineReferentiel, { surErreur: (e) => journal.ecrire('avertissement', 'parametrage_portefeuilles_erreur', { detail: e instanceof Error ? e.message : 'inconnue' }) })
   await portefeuilles.demarrer()
   const application = {
+    parametrageEnjeux: new ParametrageEnjeuxFichiers(configuration.racineReferentiel),
     depot,
     index,
     horloge: horlogeSysteme,
@@ -94,6 +95,7 @@ try {
     parametrage,
     portefeuilles,
     ecrivainPortefeuilles: portefeuilles,
+    ecrivainEquipes: portefeuilles,
     // Seuils de la notation des applications (UX-E10) : `parametrage/notation.yaml`, défauts du domaine si absent
     seuilsNotation: new ParametrageNotationFichiers(configuration.racineReferentiel),
     // endoflife.date (UX-E10-F05) : désactivable (`CADRE_ENDOFLIFE=inactif`, aucun appel ne part) ; journal `parametrage/synchronisation-technologies.yaml`

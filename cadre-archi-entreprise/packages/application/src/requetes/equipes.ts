@@ -1,4 +1,4 @@
-import { capaciteEquipesPortefeuille, GROUPES_CHOIX_EQUIPE, normaliserEquipe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, type Equipe, type EquipeResolue } from '@cadre/domaine'
+import { capaciteEquipesPortefeuille, coutFacialTrimestriel, GROUPES_CHOIX_EQUIPE, normaliserEquipe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, type Equipe, type EquipeResolue } from '@cadre/domaine'
 import { z } from 'zod'
 import { PERMISSIONS } from '../securite/permissions.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -10,6 +10,13 @@ import type { DepsPortefeuilles } from './portefeuilles.ts'
 
 export const EquipeVue = z.object({
   code: z.string(), libelle: z.string(), portefeuille: z.string().nullable(), personnes: z.number().int().min(0), active: z.boolean(),
+  /** Enveloppe de coût renseignée (nulle sinon) : internes et externes avec leur coût annuel global, en euros. */
+  internes: z.number().int().min(0).nullable(), coutInternes: z.number().int().min(0).nullable(),
+  externes: z.number().int().min(0).nullable(), coutExternes: z.number().int().min(0).nullable(),
+  /** Coût facial sur un trimestre, calculé ici (le quart de l'enveloppe annuelle) ; nul tant qu'aucun coût n'est renseigné. Affichage seul : le Budget n'en tient pas compte. */
+  coutTrimestriel: z.number().int().min(0).nullable(),
+  /** Période d'activité (trimestres « AAAA-Tn »), nulle si l'équipe compte sur tous les trimestres. */
+  debut: z.string().nullable(), fin: z.string().nullable(),
   /** Initiatives auxquelles l'équipe est affectée, et lots (non abandonnés) qu'elle porte, la sienne ou héritée. */
   initiatives: z.number().int().min(0), lots: z.number().int().min(0),
 })
@@ -79,7 +86,10 @@ export const lireEquipes =
         if (l.statut !== 'abandonne' && effective?.genre === 'declaree') compte(effective.equipe.code).lots += 1
       }
     }
-    const vue = (e: Equipe): EquipeVue => ({ ...e, initiatives: usage.get(e.code)?.initiatives ?? 0, lots: usage.get(e.code)?.lots ?? 0 })
+    const vue = (e: Equipe): EquipeVue => ({
+      ...e, internes: e.internes ?? null, coutInternes: e.coutInternes ?? null, externes: e.externes ?? null, coutExternes: e.coutExternes ?? null,
+      coutTrimestriel: coutFacialTrimestriel(e), debut: e.debut ?? null, fin: e.fin ?? null, initiatives: usage.get(e.code)?.initiatives ?? 0, lots: usage.get(e.code)?.lots ?? 0,
+    })
     const codes = [...portefeuilles.map((p) => ({ code: p.code, libelle: p.libelle })), ...[...new Set(equipes.flatMap((e) => (e.portefeuille !== null && !portefeuilles.some((p) => p.code === e.portefeuille) ? [e.portefeuille] : [])))].toSorted().map((code) => ({ code, libelle: code }))]
     const groupes = [
       ...codes.map((p) => ({ portefeuille: p.code as string | null, libelle: p.libelle as string | null, capacite: capaciteEquipesPortefeuille(equipes, p.code), equipes: equipes.filter((e) => e.portefeuille === p.code).toSorted(tri).map(vue) })),

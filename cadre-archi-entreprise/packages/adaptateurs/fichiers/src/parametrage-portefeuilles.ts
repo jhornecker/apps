@@ -3,8 +3,8 @@ import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
 import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
-import type { EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille } from '@cadre/application'
-import { isMap, isSeq, parse, parseDocument, YAMLParseError } from 'yaml'
+import type { EcrivainEquipes, EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille, NouvelleEquipe } from '@cadre/application'
+import { type Document, isMap, isSeq, parse, parseDocument, YAMLParseError } from 'yaml'
 import { versCamelCase } from './casse.ts'
 import { sousRacine } from './chemins.ts'
 
@@ -24,7 +24,12 @@ export type OptionsParametragePortefeuilles = {
  * jamais le contenu). Sans `demarrer()`, chaque lecture relit le fichier ; après, un observateur recharge à chaud.
  * Les clés de l'extension Capacité sont tolérées et ignorées (le schéma ne les retient pas).
  */
-export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles {
+/** Clés du fichier (snake_case) de l'enveloppe de coût et de la période d'une équipe ; `undefined` : non renseignée. */
+const ENVELOPPE_EQUIPE = (e: NouvelleEquipe): readonly (readonly [string, number | string | undefined])[] => [
+  ['internes', e.internes], ['cout_internes', e.coutInternes], ['externes', e.externes], ['cout_externes', e.coutExternes], ['debut', e.debut], ['fin', e.fin],
+]
+
+export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes {
   readonly #racine: string
   readonly #options: OptionsParametragePortefeuilles
   #dernierValide: ParametragePortefeuilles | null = null
@@ -135,6 +140,80 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
       }
       const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))
       if (!valide.success) throw new Error('parametrage_invalide')
+      const temporaire = `${chemin}.${randomUUID()}.tmp`
+      await writeFile(temporaire, doc.toString(), { encoding: 'utf8', flag: 'wx' })
+      await rename(temporaire, chemin)
+      await this.#charger()
+      return true
+    })
+    this.#file = tache.then(() => undefined, () => undefined)
+    return tache
+  }
+
+  /**
+   * Déclare une équipe dans la section `equipes:` en gardant le reste du fichier (clés, commentaires, extension Capacité). Même écriture
+   * atomique et même sérialisation que `ajouter`. `false` : le code existe déjà (rien n'est écrit).
+   */
+  ajouterEquipe(equipe: NouvelleEquipe): Promise<boolean> {
+    return this.#modifierEquipes(equipe, (doc, entree) => {
+      const existantes = doc.getIn(['equipes'])
+      if (isSeq(existantes)) {
+        if (existantes.items.some((x) => isMap(x) && x.get('code') === equipe.code)) return false
+        doc.addIn(['equipes'], doc.createNode(entree))
+      } else doc.setIn(['equipes'], doc.createNode([entree]))
+      return true
+    })
+  }
+
+  /**
+   * Remplace l'équipe de même code (le code n'est jamais modifié) : les autres clés de l'entrée, les autres équipes et le reste du fichier
+   * sont conservés. `false` : code inconnu (rien n'est écrit, y compris sans fichier).
+   */
+  remplacerEquipe(equipe: NouvelleEquipe): Promise<boolean> {
+    return this.#modifierEquipes(equipe, (doc) => {
+      const liste = doc.getIn(['equipes'])
+      if (!isSeq(liste)) return false
+      const cible = liste.items.find((x) => isMap(x) && x.get('code') === equipe.code)
+      if (!isMap(cible)) return false
+      cible.set('libelle', equipe.libelle)
+      if (equipe.portefeuille === null) cible.delete('portefeuille')
+      else cible.set('portefeuille', equipe.portefeuille)
+      cible.set('personnes', equipe.personnes)
+      // Enveloppe de coût et période : facultatives, retirées du fichier quand elles sont effacées.
+      for (const [cle, valeur] of ENVELOPPE_EQUIPE(equipe)) {
+        if (valeur === undefined) cible.delete(cle)
+        else cible.set(cle, valeur)
+      }
+      cible.set('active', equipe.active)
+      return true
+    }, false)
+  }
+
+  /** Lit, modifie, valide puis écrit atomiquement le YAML, sérialisé avec les rechargements. Un fichier invalide n'est jamais écrasé. */
+  #modifierEquipes(equipe: NouvelleEquipe, appliquer: (doc: Document, entree: Record<string, unknown>) => boolean, creer = true): Promise<boolean> {
+    const tache = this.#file.then(async () => {
+      const chemin = sousRacine(this.#racine, 'parametrage', NOM)
+      const dossier = sousRacine(this.#racine, 'parametrage')
+      if (chemin === null || dossier === null) throw new Error('chemin_refuse')
+      let texte = ''
+      try {
+        texte = await readFile(chemin, 'utf8')
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+        if (!creer) return false
+      }
+      const doc = parseDocument(texte, { schema: 'core' })
+      if (doc.errors.length > 0) throw new Error('yaml_invalide')
+      if (doc.contents === null) doc.set('equipes', doc.createNode([]))
+      const entree: Record<string, unknown> = { code: equipe.code, libelle: equipe.libelle }
+      if (equipe.portefeuille !== null) entree['portefeuille'] = equipe.portefeuille
+      entree['personnes'] = equipe.personnes
+      for (const [cle, valeur] of ENVELOPPE_EQUIPE(equipe)) if (valeur !== undefined) entree[cle] = valeur
+      entree['active'] = equipe.active
+      if (!appliquer(doc, entree)) return false
+      const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))
+      if (!valide.success) throw new Error('parametrage_invalide')
+      await mkdir(dossier, { recursive: true })
       const temporaire = `${chemin}.${randomUUID()}.tmp`
       await writeFile(temporaire, doc.toString(), { encoding: 'utf8', flag: 'wx' })
       await rename(temporaire, chemin)

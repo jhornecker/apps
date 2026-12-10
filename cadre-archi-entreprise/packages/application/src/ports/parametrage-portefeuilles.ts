@@ -37,11 +37,18 @@ export type NouvelleEquipe = {
   readonly libelle: string
   readonly portefeuille: string | null
   readonly personnes: number
+  /** Enveloppe de coût facultative (voir `Equipe`) : absente tant qu'elle n'est pas renseignée. */
+  readonly internes?: number | undefined
+  readonly coutInternes?: number | undefined
+  readonly externes?: number | undefined
+  readonly coutExternes?: number | undefined
+  readonly debut?: string | undefined
+  readonly fin?: string | undefined
   readonly active: boolean
 }
 
 /**
- * Écrit le référentiel des équipes du paramétrage. Port à part : l'adaptateur fichiers (section `equipes:` du YAML) reste à écrire ; sans lui,
+ * Écrit le référentiel des équipes du paramétrage. Port à part, implémenté par l'adaptateur fichiers (section `equipes:` du YAML) ; sans écrivain câblé,
  * les commandes répondent `parametrage_non_modifiable`.
  */
 export interface EcrivainEquipes {
