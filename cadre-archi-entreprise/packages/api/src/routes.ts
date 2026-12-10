@@ -220,6 +220,12 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   }, { bodyLimit: 1024 })
 
+  // Export pptx de la slide Équipes : même lecture que le référentiel des équipes, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideEquipes', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideEquipes()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))
   commande(

@@ -82,6 +82,8 @@ export const PERMISSIONS = {
   exporterSlideTime: TOUS,
   // Export pptx de la slide d'une instance : l'ordre du jour de la revue rendu en fichier (lecture ouverte du registre des instances), rien n'est écrit
   exporterSlideInstance: TOUS,
+  // Export pptx de la slide Équipes : le référentiel des équipes rendu en fichier (mêmes droits que `lireEquipes`), rien n'est écrit
+  exporterSlideEquipes: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,

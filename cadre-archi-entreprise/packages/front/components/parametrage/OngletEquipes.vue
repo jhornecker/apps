@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
@@ -120,6 +121,11 @@ onMounted(charger)
             @update:model-value="changerTrimestre"
           />
         </div>
+        <BoutonExportSlide
+          commande="exporterSlideEquipes"
+          :libelle="t('export.slide_equipes')"
+          testid="exporter-slide-equipes"
+        />
         <BoutonPlus
           v-if="donnees.droits.declarer"
           :libelle="t('equipes.nouvelle')"
