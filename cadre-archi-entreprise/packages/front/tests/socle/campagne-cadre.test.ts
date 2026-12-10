@@ -216,7 +216,7 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
   it('retour arrière : l\'URL change d\'exercice, la page recharge les campagnes de cet exercice', async () => {
     const { lire, route } = installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], parDefaut: 'EXE-2027' })
     const w = await monter()
-    route.query = { exercice: 'EXE-2028', campagne: 'EXE-2028-T1', vue: 'grille' }
+    route.query = { exercice: 'EXE-2028', campagne: 'EXE-2028-T1', vue: 'grille', presentation: 'grille' }
     await flushPromises()
     expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2028/syntheses-campagnes')
     expect(w.get('[data-testid="selecteur-exercice"]').element).toHaveProperty('value', 'EXE-2028')
@@ -226,7 +226,7 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
     const { lire, route } = installer()
     await monter()
     const avant = lire.mock.calls.filter(([c]) => c.endsWith('/syntheses-campagnes')).length
-    route.query = { exercice: 'EXE-2027', campagne: 'EXE-2027-A', vue: 'grille' }
+    route.query = { exercice: 'EXE-2027', campagne: 'EXE-2027-A', vue: 'grille', presentation: 'grille' }
     await flushPromises()
     expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-A/grille')
     expect(lire.mock.calls.filter(([c]) => c.endsWith('/syntheses-campagnes')).length).toBe(avant)
