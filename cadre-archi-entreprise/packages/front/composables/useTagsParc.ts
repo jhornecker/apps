@@ -9,6 +9,8 @@ type Resume = { id: string }
  * la liste et le Paramétrage ; `recharger` après une écriture.
  */
 const parc = ref<TagsParc>({})
+/** Empreinte de chaque initiative lue : une réécriture la renvoie à `modifierObjet`, qui refuse si l'initiative a changé depuis (pas d'écrasement silencieux). */
+const empreintes = ref<Readonly<Record<string, string>>>({})
 const etat = ref<'vide' | 'chargement' | 'pret' | 'erreur'>('vide')
 let enCours: Promise<void> | undefined
 
@@ -23,13 +25,16 @@ export const useTagsParc = () => {
         const lignes = await api.lire<Resume[]>('objets?type=initiative')
         const fiches = await Promise.all(lignes.map((l) => api.lire<FicheApi>(`objets/${encodeURIComponent(l.id)}`).catch(() => undefined)))
         const sortie: Record<string, readonly string[]> = {}
+        const versions: Record<string, string> = {}
         fiches.forEach((f, i) => {
           const id = lignes[i]?.id
           if (id === undefined || f === undefined) return
           const tags = f.objet['tags']
           sortie[id] = Array.isArray(tags) ? tags.filter((x): x is string => typeof x === 'string') : []
+          if (f.empreinte !== undefined) versions[id] = f.empreinte
         })
         parc.value = sortie
+        empreintes.value = versions
         etat.value = 'pret'
       } catch {
         etat.value = 'erreur'
@@ -39,5 +44,5 @@ export const useTagsParc = () => {
     })()
     return enCours
   }
-  return { parc, etat, charger, recharger: () => charger(true) }
+  return { parc, empreintes, etat, charger, recharger: () => charger(true) }
 }

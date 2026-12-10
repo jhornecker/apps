@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -27,7 +27,13 @@ const saisie = ref('')
 const actif = ref(0)
 const ouvert = ref(false)
 const suggestions = computed(() => suggererTags(saisie.value, parc.value, tags.value))
+/** Combobox ARIA : la liste est liée au champ, l'option active est annoncée sans quitter le champ. */
+const idListe = useId()
+const idOption = (i: number): string => `${idListe}-${i}`
+const deroulee = computed(() => ouvert.value && suggestions.value.length > 0)
 const ecrire = async (nouveaux: readonly string[]): Promise<void> => {
+  // Une écriture à la fois : la suivante partirait avec l'empreinte d'avant et serait refusée en conflit.
+  if (occupe.value) return
   await executer(async () => {
     await api.ecrire('commandes/modifierObjet', 'POST', { id: props.fiche.id, champs: { tags: nouveaux }, ...(props.fiche.empreinte === null ? {} : { empreinte: props.fiche.empreinte }) })
     saisie.value = ''
@@ -43,10 +49,14 @@ const valider = (): void => {
   if (s !== undefined) void ajouter(s.brut)
 }
 const clavier = (e: KeyboardEvent): void => {
-  if (e.key === 'ArrowDown') { e.preventDefault(); actif.value = Math.min(actif.value + 1, suggestions.value.length - 1) }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    if (deroulee.value) actif.value = Math.min(actif.value + 1, suggestions.value.length - 1)
+    else { ouvert.value = true; actif.value = 0 }
+  }
   else if (e.key === 'ArrowUp') { e.preventDefault(); actif.value = Math.max(actif.value - 1, 0) }
-  else if (e.key === 'Enter') { e.preventDefault(); valider() }
-  else if (e.key === 'Escape') ouvert.value = false
+  else if (e.key === 'Enter') { e.preventDefault(); if (deroulee.value) valider() }
+  else if (e.key === 'Escape' && deroulee.value) { e.preventDefault(); ouvert.value = false }
 }
 onMounted(() => void charger())
 const CROIX = '×'
@@ -99,22 +109,27 @@ const CROIX = '×'
         type="text"
         role="combobox"
         aria-autocomplete="list"
-        :aria-expanded="ouvert && suggestions.length > 0"
+        :aria-expanded="deroulee"
+        :aria-controls="idListe"
+        :aria-activedescendant="deroulee && actif >= 0 ? idOption(actif) : undefined"
         :aria-label="t('tags.saisie.etiquette')"
         :placeholder="t('tags.saisie.placeholder')"
         maxlength="80"
         @input="ouvert = true; actif = 0"
         @focus="ouvert = true"
+        @blur="ouvert = false"
         @keydown="clavier"
       >
       <ul
-        v-if="ouvert && suggestions.length > 0"
+        v-if="deroulee"
+        :id="idListe"
         class="suggestions"
         role="listbox"
         :aria-label="t('tags.saisie.existantes')"
       >
         <li
           v-for="(s, i) in suggestions"
+          :id="idOption(i)"
           :key="s.brut"
           role="option"
           :aria-selected="i === actif"

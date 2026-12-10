@@ -62,6 +62,6 @@
     "fait": "Fait : {n} initiative mise à jour. | Fait : {n} initiatives mises à jour.",
     "simulation": "Maquette : le renommage et la fusion réécrivent les tags initiative par initiative (une commande chacune). Côté serveur, ce sera une opération unique et atomique, à concevoir.",
     "reserve": "Réservé à l'architecte.",
-    "refusees": "Non modifiées (statut ou droits) : {ids}."
+    "refusees": "Non modifiées (statut, droits ou modification entre-temps) : {ids}."
   }
 }

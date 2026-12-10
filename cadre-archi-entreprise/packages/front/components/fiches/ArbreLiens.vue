@@ -58,7 +58,8 @@ const chargerEnjeuxServis = async (): Promise<void> => {
   }
 }
 const { aRole } = useSession()
-const peutRattacher = computed(() => aRole('architecte') || aRole('porteur'))
+/** Règle SIMULÉE (la même que la maquette) : architecte ou porteur, et le serveur annonce que les liens de l'initiative sont gérables maintenant. */
+const peutRattacher = computed(() => (aRole('architecte') || aRole('porteur')) && props.fiche.sections.some((s) => s.gerable !== undefined && s.gerable.inverse !== true))
 const retirerEnjeuServi = async (enjeu: string): Promise<void> => {
   await executer(async () => {
     await api.ecrire('enjeux-servis', 'POST', { initiative: props.fiche.id, enjeu, action: 'retirer' })

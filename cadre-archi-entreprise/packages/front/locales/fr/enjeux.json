@@ -162,6 +162,6 @@
       "annuler": "Annuler",
       "rattacher": "Enregistrer"
     },
-    "simulation": "Maquette : les liens directs sont simulés (table en mémoire du navigateur). Les enjeux « via un gap » sont calculés par le vrai serveur."
+    "simulation": "Maquette : les liens directs et leurs droits (architecte et porteur, sur une initiative modifiable) sont simulés, en mémoire du navigateur. Les enjeux « via un gap » sont calculés par le vrai serveur."
   }
 }

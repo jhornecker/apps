@@ -125,6 +125,9 @@ const valider = async (): Promise<void> => {
     <p class="aide">
       {{ t('enjeux.servis.fenetre.aide') }}
     </p>
+    <p class="aide">
+      {{ t('enjeux.servis.simulation') }}
+    </p>
     <MessageErreur :message="erreur" />
     <template #pied>
       <span class="compte">{{ t('enjeux.servis.fenetre.selection', voulus.size) }}</span>
