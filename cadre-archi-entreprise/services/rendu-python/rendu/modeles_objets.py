@@ -108,21 +108,28 @@ class SlideReglesEcart(SlideBase):
 
 class SujetInstance(Strict):
     sujet: Court
-    type: Court
+    type: Literal["decision", "initiative"]
     duree_min: int | None = Field(default=None, ge=1, le=1440)
     porteur: Court | None = None
-    etat: Pastille | None = None
+    etat: Literal["brouillon", "soumise", "acceptee", "rejetee", "remplacee", "depreciee"] | None = None
+
+
+class IssueInstance(Strict):
+    statut: Literal["brouillon", "soumise", "acceptee", "rejetee", "remplacee", "depreciee"]
+    nombre: int = Field(ge=0, le=999)
 
 
 class SlideInstance(SlideBase):
     type: Literal["instance"]
     instance: Court
-    date: Court
+    date: Date
     duree_min: int = Field(ge=1, le=1440)
     membres: int = Field(ge=0, le=1000)
     sujets: list[SujetInstance] = Field(max_length=14)
-    issues: list[Pastille] = Field(default_factory=list, max_length=10)
-    livrables: list[Court] = Field(default_factory=list, max_length=8)
+    issues: list[IssueInstance] = Field(default_factory=list, max_length=6)
+    ordre_du_jour_valide_le: Date | None = None
+    pack_envoye_le: Date | None = None
+    actions_a_suivre: int = Field(default=0, ge=0, le=999)
 
 
 # --- Graphiques natifs (équipe, scénario) -----------------------------------------------------------------------
