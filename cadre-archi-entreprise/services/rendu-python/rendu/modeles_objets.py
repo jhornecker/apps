@@ -93,10 +93,10 @@ class SlideApplication(SlideBase):
 class LigneRegleEcart(Strict):
     regle: Court
     objet: Court
-    nature: Court
+    gravite: Literal["mineure", "moyenne", "majeure"]
     decision: Court | None = None
     echeance: Court | None = None
-    etat: Pastille
+    etat: Literal["ouverte", "acceptee", "en_remediation", "levee"]
 
 
 class SlideReglesEcart(SlideBase):

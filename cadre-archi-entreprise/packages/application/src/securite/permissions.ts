@@ -76,6 +76,8 @@ export const PERMISSIONS = {
   exporterSlideGaps: TOUS,
   // Export pptx de la slide Applications : la notation du parc rendue en fichier (mêmes droits que `lireNotationParc`), rien n'est écrit
   exporterSlideApplications: TOUS,
+  // Export pptx de la slide « Règles en écart » : les non-conformités en cours rendues en fichier (mêmes droits que `listerObjets`), rien n'est écrit
+  exporterSlideReglesEcart: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,
