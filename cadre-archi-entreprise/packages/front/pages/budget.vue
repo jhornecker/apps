@@ -33,7 +33,7 @@ const api = useApi()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
 const { charger: chargerParametrage, libelle } = useParametrage()
-const { edition } = useModeEdition()
+const { edition, mode } = useModeEdition()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercices = ref<readonly ResumeExerciceApi[]>([])
@@ -152,6 +152,12 @@ const saisir = async (commande: string, champs: Record<string, unknown>): Promis
   await chargerExercice()
 }
 
+/** Le stylo d'un portefeuille : les enveloppes et la capacité se saisissent dans l'onglet Paramètres, en mode Édition. */
+const modifierPortefeuille = (): void => {
+  mode.value = 'edition'
+  onglet.value = 'parametres'
+}
+
 /** Une écriture d'un onglet (snapshot pris ou acté) : message de confirmation, puis relecture de la page. */
 const ecrit = async (info: string): Promise<void> => {
   prendre.value = false
@@ -268,6 +274,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
           :modifiable="modifiable"
           :libelle="libelle"
           @change="ecrit"
+          @modifier="modifierPortefeuille"
         />
         <ParametresExercice
           v-else-if="onglet === 'parametres'"

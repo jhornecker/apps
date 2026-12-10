@@ -18,7 +18,7 @@ import TableauPortefeuillesExercice from './TableauPortefeuillesExercice.vue'
  * Relu à chaque nouvelle empreinte de l'exercice (une écriture). Ouvrir une campagne : `DialogueOuvrirCampagne`, puis `change` pour que la page relise.
  */
 const props = defineProps<{ lecture: LectureExerciceApi; annee: number; modifiable: boolean; libelle: (code: string) => string }>()
-const emit = defineEmits<{ change: [information: string] }>()
+const emit = defineEmits<{ change: [information: string]; modifier: [portefeuille: string] }>()
 const { t } = useI18n()
 const api = useApi()
 
@@ -115,10 +115,12 @@ const ouverte = (campagne: string): void => {
       />
       <TableauPortefeuillesExercice
         :annee="annee"
+        :modifiable="modifiable"
         :portefeuilles="syntheses.portefeuilles"
         :atterrissage="syntheses.atterrissage"
         :projete="projete"
         :libelle="libelle"
+        @modifier="emit('modifier', $event)"
       />
       <DialogueOuvrirCampagne
         v-if="dialogue"

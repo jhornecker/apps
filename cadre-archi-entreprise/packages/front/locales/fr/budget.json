@@ -989,12 +989,15 @@
         "base": "Base",
         "retenu": "Retenu",
         "projete": "Projeté (annuelle)",
-        "atterrissage": "Atterrissage"
+        "atterrissage": "Atterrissage",
+        "actions": "Actions"
       },
       "reserve": "Réserve non affectée",
       "exercice": "Exercice",
       "aucune": "—",
-      "ecart": "({ecart})"
+      "ecart": "({ecart})",
+      "modifier": "Modifier les paramètres de {portefeuille}",
+      "glyphe_modifier": "✎"
     },
     "dialogue": {
       "titre": "Ouvrir une campagne",

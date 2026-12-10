@@ -158,6 +158,18 @@ describe('ExerciceCampagnes', () => {
     expect(carte.findAll('tbody th').map((x) => x.text())).toEqual(['Digital', 'Data', 'Réserve non affectée', 'Exercice'])
   })
 
+  it('stylo par portefeuille : proposé quand le serveur permet la saisie, il mène aux paramètres ; absent en lecture seule', async () => {
+    installer(syntheses())
+    const w = await monter(true)
+    const bouton = w.get('[data-testid="portefeuilles-exercice"] [data-testid="modifier-digital"]')
+    expect(bouton.attributes('aria-label')).toContain('Digital')
+    await bouton.trigger('click')
+    expect(w.emitted('modifier')?.[0]).toEqual(['digital'])
+    installer(syntheses())
+    const lecture = await monter(false)
+    expect(lecture.find('[data-testid="modifier-digital"]').exists()).toBe(false)
+  })
+
   it('accessibilité : équivalent textuel de la frise (base par portefeuille), graphe décrit par le détail du calcul', async () => {
     installer(syntheses())
     const w = await monter()
