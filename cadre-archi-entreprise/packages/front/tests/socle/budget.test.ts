@@ -103,10 +103,14 @@ describe('Paramètres de l\'exercice (maquette 30)', () => {
     expect(texte(ligne('socle') as never)).toContain('79 % de la réserve')
     expect(w.get('[data-testid="reserve"]').text()).toBe('305')
   })
-  it('« — » du champ vide vient de la locale', () => {
+  it('une enveloppe non fixée montre « — » (locale) et un « + » ; une fixée montre le stylo, la fenêtre s\'ouvre avec le voyant', async () => {
     const w = monterExercice(true, true)
-    const socle = w.findAll('tr').find((r) => r.text().includes('Socle') && r.find('input').exists())
-    expect(socle?.get('input').attributes('placeholder')).toBe(i18n.global.t('socle.cellule.vide'))
+    const socle = w.findAll('tr').find((r) => r.text().includes('Socle') && r.find('[aria-label^="Fixer l\'enveloppe"]').exists())
+    expect(socle?.text()).toContain(i18n.global.t('socle.cellule.vide'))
+    const digital = w.findAll('tr').find((r) => r.text().includes('Digital') && r.find('[aria-label^="Modifier l\'enveloppe"]').exists())
+    await digital?.get('[aria-label^="Modifier l\'enveloppe"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="voyant-enveloppe"]').exists()).toBe(true)
   })
   it('fonctions transverses : l\'état oui/non est une pastille éditable, « dépasse » pour DevOps', async () => {
     const w = monterExercice(true, true)

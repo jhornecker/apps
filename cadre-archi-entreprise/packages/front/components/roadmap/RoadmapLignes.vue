@@ -16,6 +16,7 @@ import type { BandeLectureApi, LigneRoadmapApi, LotRoadmapApi } from '~/utils/ro
  * suite », contour rouge : avant le démarrage). Les placements, les situations et les badges viennent du serveur ; ici, de la géométrie et des textes.
  */
 const props = defineProps<{ ecarts?: ReadonlyMap<string, LigneEcartEquipesApi> | undefined; trimestreEcart?: string | undefined; bandes: readonly BandeLectureApi[]; trimestres: readonly string[]; annee: number; detail: boolean; libellePortefeuille: (code: string) => string; libelleTrimestre: (t: string) => string }>()
+const emit = defineEmits<{ equipes: [portefeuille: string] }>()
 const { t } = useI18n()
 
 type Rangee = { cle: string; ligne: LigneRoadmapApi; lot: LotRoadmapApi | null }
@@ -58,12 +59,19 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
           aria-hidden="true"
         />
         {{ nomBande(bandeDe(index)) }}
-        <PastilleEcartEquipes
+        <button
           v-if="bandeDe(index).genre === 'portefeuille' && bandeDe(index).code !== null && ecarts !== undefined && trimestreEcart !== undefined"
-          :ligne="ecarts.get(bandeDe(index).code as string)"
-          :trimestre="trimestreEcart"
-          court
-        />
+          type="button"
+          class="ouvrir-equipes"
+          :aria-label="t('budget.exercice_budgetaire.popin.titre', { portefeuille: nomBande(bandeDe(index)) })"
+          @click="emit('equipes', bandeDe(index).code as string)"
+        >
+          <PastilleEcartEquipes
+            :ligne="ecarts.get(bandeDe(index).code as string)"
+            :trimestre="trimestreEcart"
+            court
+          />
+        </button>
       </strong>
       <span
         v-for="r in rangees(bandeDe(index))"
@@ -155,6 +163,7 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
 .teinte-5 { --c: var(--portefeuille-5); }
 .teinte-6 { --c: var(--portefeuille-6); }
 .point { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--c); flex: none; }
+.ouvrir-equipes { font: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
 .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.15rem; height: 1.15rem; border-radius: 999px; background: var(--statut-ecart); color: var(--couleur-sur-statut); font-size: 0.7rem; font-weight: 700; }
 .barre {
   --c: var(--portefeuille-0); z-index: 1; min-width: 0; margin: 0.25rem 0.1rem; padding: 0 0.45rem; display: flex; align-items: center; overflow: hidden; white-space: nowrap;

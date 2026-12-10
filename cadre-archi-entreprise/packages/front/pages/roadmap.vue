@@ -14,6 +14,7 @@ import Carte from '~/components/socle/Carte.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { lireErreurApi } from '~/utils/actions'
 import { messageErreur } from '~/utils/erreurs'
+import PopinEquipesPortefeuille from '~/components/budget/PopinEquipesPortefeuille.vue'
 import { estVueRoadmap, teintesDesBandes, type LectureRoadmapApi, type VueRoadmapEcran } from '~/utils/roadmap'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import { partiesTrimestre } from '~/utils/trimestres'
@@ -54,6 +55,7 @@ const parametres = (): URLSearchParams => {
 let sequence = 0
 // Pastille « équipes » des bandes par portefeuille : signal en lecture seule, rien n'est déplacé ni bloqué.
 const { lignes: ecartsEquipes, charger: chargerEcart } = useEcartEquipes()
+const equipesOuvertes = ref<string | null>(null)
 const trimestreEcart = computed(() => (lecture.value === undefined ? undefined : trimestreDeReference(lecture.value.fenetre.annee)))
 const charger = async (): Promise<void> => {
   const mien = ++sequence
@@ -175,8 +177,17 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
               :detail="vue === 'detaillee'"
               :libelle-portefeuille="libelle"
               :libelle-trimestre="libelleTrimestre"
+              @equipes="equipesOuvertes = $event"
             />
           </div>
+          <PopinEquipesPortefeuille
+            v-if="equipesOuvertes !== null && trimestreEcart !== undefined"
+            :portefeuille="equipesOuvertes"
+            :libelle="libelle(equipesOuvertes)"
+            :trimestre="trimestreEcart"
+            @change="trimestreEcart !== undefined && chargerEcart(trimestreEcart)"
+            @ferme="equipesOuvertes = null"
+          />
           <TableauRoadmap
             :bandes="lecture.bandes"
             :libelle-portefeuille="libelle"

@@ -5,6 +5,7 @@ import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
 import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
 import ExerciceCampagnes from '~/components/budget/exercice/ExerciceCampagnes.vue'
+import EtapesExercice, { type EtapeExercice } from '~/components/budget/EtapesExercice.vue'
 import PassageExercice from '~/components/budget/PassageExercice.vue'
 import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
 import HistoriqueExercice from '~/components/budget/HistoriqueExercice.vue'
@@ -33,7 +34,7 @@ const api = useApi()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
 const { charger: chargerParametrage, libelle } = useParametrage()
-const { edition } = useModeEdition()
+const { edition, mode } = useModeEdition()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercices = ref<readonly ResumeExerciceApi[]>([])
@@ -43,7 +44,13 @@ const peutCreer = ref(false)
 const parDefaut = ref<string | null>(null)
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
-const onglet = ref('campagnes')
+// Étape de départ : `?etape=parametres|suivi` (retour depuis l'arbitrage) ; à défaut le suivi, comme avant.
+const onglet = ref(route.query['etape'] === 'parametres' ? 'parametres' : 'campagnes')
+const etape = computed<EtapeExercice>(() => (onglet.value === 'parametres' ? 'parametres' : 'suivi'))
+const choisirEtape = (e: EtapeExercice): void => {
+  if (e === 'arbitrage') void navigateTo({ path: '/arbitrage', query: courant.value === '' ? {} : { exercice: courant.value } })
+  else onglet.value = e === 'parametres' ? 'parametres' : 'campagnes'
+}
 const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
 
@@ -152,6 +159,12 @@ const saisir = async (commande: string, champs: Record<string, unknown>): Promis
   await chargerExercice()
 }
 
+/** Le stylo d'un portefeuille : les enveloppes et la capacité se saisissent dans l'onglet Paramètres, en mode Édition. */
+const modifierPortefeuille = (): void => {
+  mode.value = 'edition'
+  onglet.value = 'parametres'
+}
+
 /** Une écriture d'un onglet (snapshot pris ou acté) : message de confirmation, puis relecture de la page. */
 const ecrit = async (info: string): Promise<void> => {
   prendre.value = false
@@ -256,6 +269,10 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
       >
         {{ information }}
       </p>
+      <EtapesExercice
+        :etape="etape"
+        @choisir="choisirEtape"
+      />
       <Onglets
         v-model="onglet"
         :onglets="onglets"
@@ -268,6 +285,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
           :modifiable="modifiable"
           :libelle="libelle"
           @change="ecrit"
+          @modifier="modifierPortefeuille"
         />
         <ParametresExercice
           v-else-if="onglet === 'parametres'"

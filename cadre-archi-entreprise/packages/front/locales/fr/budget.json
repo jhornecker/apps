@@ -95,6 +95,7 @@
     "fonction": "Fonction",
     "pourcentage_build": "% du build",
     "pool_etp": "Pool ETP",
+    "etp_equipes": "Les ETP viennent des équipes du portefeuille : ils ne se saisissent plus ici.",
     "charge_demandes": "Charge des demandes",
     "active": "Active",
     "oui": "oui",
@@ -989,12 +990,15 @@
         "base": "Base",
         "retenu": "Retenu",
         "projete": "Projeté (annuelle)",
-        "atterrissage": "Atterrissage"
+        "atterrissage": "Atterrissage",
+        "actions": "Actions"
       },
       "reserve": "Réserve non affectée",
       "exercice": "Exercice",
       "aucune": "—",
-      "ecart": "({ecart})"
+      "ecart": "({ecart})",
+      "modifier": "Modifier les paramètres de {portefeuille}",
+      "glyphe_modifier": "✎"
     },
     "dialogue": {
       "titre": "Ouvrir une campagne",
@@ -1279,6 +1283,40 @@
       "atterrissage_alors": "Atterrissage alors",
       "restent": "Se clôture en fin d'exercice : {n} campagne de période à clôturer d'abord ({liste}). | Se clôture en fin d'exercice : {n} campagnes de période à clôturer d'abord ({liste}).",
       "jamais": "Jamais ouvertes ({liste}) : elles ne bloquent pas la clôture ; leurs trimestres restent non traités et comptent à la base réévaluée dans l'atterrissage."
+    }
+  },
+  "exercice_budgetaire": {
+    "fenetre": {
+      "titre": "Enveloppe · {portefeuille}",
+      "sous_titre": "Fixez l'enveloppe de ce portefeuille pour cette campagne (en k€, par an).",
+      "enveloppe": "Enveloppe annuelle (k€)",
+      "staffing": "Staffing prévu",
+      "rappel": "Staffing prévu {trimestre} : {cout} par trimestre · {etp} ETP internes",
+      "voir_equipes": "Voir ou modifier les équipes du portefeuille"
+    },
+    "voyant": {
+      "vert": "Enveloppe suffisante : il reste {ecart} par trimestre",
+      "rouge": "Enveloppe insuffisante : {ecart} de moins que le staffing par trimestre",
+      "gris": "Voyant indisponible : enveloppe ou coût des équipes non renseigné"
+    },
+    "popin": {
+      "titre": "Équipes · {portefeuille}",
+      "aucune": "Aucune équipe active ce trimestre.",
+      "ligne": "{internes} internes · {externes} externes · {cout} par trimestre · {periode}"
+    },
+    "colonne": {
+      "voyant": "Staffing",
+      "actions": "Équipes"
+    },
+    "fixer": "Fixer l'enveloppe de « {portefeuille} »",
+    "modifier": "Modifier l'enveloppe de « {portefeuille} »",
+    "glyphe_modifier": "✎",
+    "equipes": "Équipes",
+    "etapes": {
+      "libelle": "Étapes de l'exercice",
+      "parametres": "Paramètres et enveloppes",
+      "arbitrage": "Arbitrage",
+      "suivi": "Suivi"
     }
   }
 }
