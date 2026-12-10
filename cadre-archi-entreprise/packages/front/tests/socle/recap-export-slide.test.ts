@@ -35,6 +35,16 @@ describe('export pptx de la slide coût par équipe', () => {
     expect(w.text()).toContain('Export prêt')
   })
 
+  it('la slide Budget : le bouton envoie l\'exercice, à l\'Arbitrage comme au Suivi', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }))
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(vi.fn())
+    const w = monter('arbitrage')
+    await flushPromises()
+    await w.get('[data-testid="exporter-slide-budget"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/exporterSlideBudget', 'POST', { exercice: 'EXE-2027' })
+  })
+
   it('une erreur du rendu est dite, rien n\'est téléchargé ; pas de bouton à l\'Arbitrage', async () => {
     ecrire.mockRejectedValueOnce({ data: { code: 'rendu_indisponible' } })
     const w = monter('suivi')

@@ -16,10 +16,10 @@ EXEMPLES: dict[str, dict] = {
         "enveloppe_globale_k": 2200,
         "pied": "Exercice 2027 · campagne ouverte · enveloppe globale 2 200 k€ · réserve 5 %.",
         "lignes": [
-            {"nom": "Parcours clients", "enveloppe_k": 420, "arbitre_k": 380, "consomme_k": 210, "voyant": {"texte": "Dans l'enveloppe", "ton": "vert"}},
-            {"nom": "Cœur de métier", "enveloppe_k": 900, "arbitre_k": 960, "consomme_k": 430, "voyant": {"texte": "Dépassement", "ton": "rouge"}},
-            {"nom": "Données & pilotage", "enveloppe_k": 250, "arbitre_k": 230, "consomme_k": 60, "voyant": {"texte": "Dans l'enveloppe", "ton": "vert"}},
-            {"nom": "Technique & sécurité", "enveloppe_k": 600, "arbitre_k": 590, "consomme_k": 300, "voyant": {"texte": "Proche du plafond", "ton": "orange"}},
+            {"nom": "Parcours clients", "enveloppe_k": 420, "arbitre_k": 380, "consomme_k": 210, "voyant": "dans_enveloppe"},
+            {"nom": "Cœur de métier", "enveloppe_k": 900, "arbitre_k": 960, "consomme_k": 430, "voyant": "depassement"},
+            {"nom": "Données & pilotage", "enveloppe_k": 250, "arbitre_k": 230, "consomme_k": 60, "voyant": "dans_enveloppe"},
+            {"nom": "Technique & sécurité", "enveloppe_k": 600, "arbitre_k": 590, "consomme_k": 300, "voyant": "proche_plafond"},
         ],
     },
     "gap": {

@@ -112,4 +112,8 @@ OBJET: dict[str, str] = {
     "situation_aucune_equipe": "aucune équipe active",
     "situation_cout_non_renseigne": "coût des équipes non saisi",
     "situation_capacite_non_fixee": "capacité non fixée",
+    "voyant_dans_enveloppe": "Dans l'enveloppe",
+    "voyant_proche_plafond": "Proche du plafond",
+    "voyant_depassement": "Dépassement",
+    "voyant_sans_enveloppe": "Sans enveloppe",
 }

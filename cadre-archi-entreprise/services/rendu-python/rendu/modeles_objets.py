@@ -43,10 +43,10 @@ class SlidePortefeuille(SlideBase):
 
 class LigneBudget(Strict):
     nom: Court
-    enveloppe_k: Entier
+    enveloppe_k: Entier | None = None  # null : portefeuille sans enveloppe
     arbitre_k: Entier
     consomme_k: Entier
-    voyant: Pastille
+    voyant: Literal["dans_enveloppe", "proche_plafond", "depassement", "sans_enveloppe"]
 
 
 class SlideBudget(SlideBase):
