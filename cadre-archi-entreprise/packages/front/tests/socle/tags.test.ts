@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { analyserTag, doublonsProbables, famillesDuParc, formaterTag, suggererTags, transformerTags, valeursDeFamille } from '~/utils/tags'
-import { versCsv } from '~/utils/export-tableau'
 
 const parc = { 'INI-1': ['Impact : logistique', 'Impact : finance', 'Nature : obligatoire'], 'INI-2': ['impact : logistique', 'api'], 'INI-3': ['Programme : Socle'] }
 
@@ -41,12 +40,5 @@ describe('doublons de familles', () => {
     const f = famillesDuParc({ 'INI-1': ['Programme : a'], 'INI-2': ['Programme : b'], 'INI-3': ['Programmme : c'] })
     expect([...doublonsProbables(f).entries()]).toEqual([['Programmme', 'Programme']])
     expect(doublonsProbables(famillesDuParc(parc)).size).toBe(0)
-  })
-})
-
-describe('export du tableau en CSV', () => {
-  it('écrit une ligne d\'en-tête et une ligne par ligne, échappe les guillemets et neutralise les formules', () => {
-    const csv = versCsv([{ cle: 'a', libelle: 'ID' }, { cle: 'b', libelle: 'Titre' }], [{ a: 'INI-1', b: 'Un "titre"; long' }, { a: 'INI-2', b: '=SOMME(A1)' }])
-    expect(csv).toBe('\uFEFFID;Titre\r\nINI-1;"Un ""titre""; long"\r\nINI-2;\'=SOMME(A1)\r\n')
   })
 })

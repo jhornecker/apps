@@ -88,6 +88,15 @@
     "seuils_incoherents": "Le seuil de priorité moyenne doit rester sous celui de priorité haute.",
     "seuils_non_modifiables": "Les seuils de la notation ne peuvent pas être modifiés sur ce déploiement.",
     "yaml_invalide": "Le fichier de paramétrage est invalide : corrigez-le avant de modifier les seuils.",
+    "enjeu_abandonne": "Cet enjeu est abandonné : il ne reçoit plus de nouveau lien.",
+    "deja_servi_via_gap": "Cet enjeu est déjà servi par un gap que l'initiative vise : inutile de le lier en direct.",
+    "trop_d_enjeux": "Une initiative sert au plus 10 enjeux en direct.",
+    "couverture_sur_initiative": "Un lien direct vers un enjeu ne porte pas de couverture.",
+    "tag_trop_long": "Un tag dépasse 80 caractères.",
+    "trop_de_tags": "Un objet porte au plus 30 tags.",
+    "famille_trop_longue": "Le nom d'une famille de tags dépasse 40 caractères.",
+    "colonne_inconnue": "Une colonne demandée n'existe pas.",
+    "trop_de_lignes": "Trop de lignes pour un export : affinez les filtres.",
     "lien_non_gerable": "Ce lien ne se gère pas ici : utilisez l'action dédiée.",
     "lien_introuvable": "Ce lien n'existe plus.",
     "lien_decision_prise": "Une décision est déjà prise en revue : l'inscription ne peut plus être retirée.",
@@ -200,5 +209,6 @@
     "en_cours": "Un export est déjà en cours. Réessayez dans un instant.",
     "volume": "Le référentiel est trop volumineux pour une archive : copiez directement le répertoire du référentiel."
   },
+  "transformation_interrompue": "La transformation de tags a été interrompue par une panne : les initiatives déjà modifiées ont été rétablies (vérifiez-les).",
   "accepte_hors_adr": "Seul un ADR peut accepter une non-conformité."
 }

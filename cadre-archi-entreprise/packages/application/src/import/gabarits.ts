@@ -109,6 +109,9 @@ const initiatives: FeuilleGabarit = {
     col('gapsVises', 'ids', false, { lien: { type: 'vise', cible: 'gap', attributs: { niveau: 'contribue' } } }),
     col('applicationsTouchees', 'ids', false, { lien: { type: 'touche', cible: 'application', attributs: { nature: 'modifie' } } }),
     collecte('applicationsDecommissionnees', 'ids', { lien: { type: 'touche', cible: 'application', attributs: { nature: 'decommissionne' } } }),
+    // LLD initiative-enjeu-tags § 4 : lien direct `sert` vers un enjeu (RG-IEJ-01 à 04 à la revue) et tags « Famille : valeur » (RG-TAG-03 à la revue). Jamais proposés à l'assistant.
+    collecte('enjeux', 'ids', { lien: { type: 'sert', cible: 'enjeu', attributs: {} } }),
+    collecte('tags', 'textes'),
     col('corps', 'texte'),
   ],
 }

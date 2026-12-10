@@ -7,7 +7,8 @@ import CarteTags from '~/components/fiches/CarteTags.vue'
 const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { tags } }, missingWarn: false, fallbackWarn: false })
 
 describe('CarteTags : combobox au clavier et empreinte', () => {
-  const lire = vi.fn(async (c: string) => (c.startsWith('objets?') ? [{ id: 'INI-001' }, { id: 'INI-002' }] : { objet: { tags: c.endsWith('INI-002') ? ['Impact : logistique'] : [] }, empreinte: 'v1' }))
+  // La liste des initiatives porte les tags : une seule lecture, aucune lecture de fiche.
+  const lire = vi.fn(async () => [{ id: 'INI-001', tags: [] }, { id: 'INI-002', tags: ['Impact : logistique'] }])
   let finir: () => void = () => undefined
   const ecrire = vi.fn(() => new Promise<void>((r) => { finir = r }))
   vi.stubGlobal('useApi', () => ({ lire, ecrire }))
@@ -30,6 +31,7 @@ describe('CarteTags : combobox au clavier et empreinte', () => {
     await champ.trigger('keydown', { key: 'ArrowUp' })
     await champ.trigger('keydown', { key: 'Enter' })
     await champ.trigger('keydown', { key: 'Enter' })
+    expect(lire).toHaveBeenCalledTimes(1)
     expect(ecrire).toHaveBeenCalledTimes(1)
     expect(ecrire).toHaveBeenCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { tags: ['Impact : logistique'] }, empreinte: 'v1' })
     finir()

@@ -2,7 +2,6 @@ import { ROLES, type Role } from '@cadre/domaine'
 import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, UTILISATEURS_MAQUETTE } from './donnees.ts'
 import { installerTampon } from './tampon.ts'
-import { ecrireEnjeuServi, lireEnjeuxServis } from './simulation-enjeux-servis.ts'
 import { lireFlashProfil } from './simulation-flash-profil.ts'
 
 installerTampon()
@@ -44,16 +43,6 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
     'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: NOMS_PAR_ROLE[role] } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
     'GET /api/moi': () => ({ roles: [role] }),
-    // SIMULÉ (exception maquette) : liens directs initiative → enjeu, voir `simulation-enjeux-servis.ts`. Le vrai serveur n'a pas ces routes.
-    'GET /api/enjeux-servis': async (_o, url) => {
-      const { routeur, enjeuxServis } = await etat
-      const initiative = new URLSearchParams(url.split('?')[1] ?? '').get('initiative') ?? ''
-      try { return await lireEnjeuxServis(routeur, { utilisateur }, enjeuxServis, initiative) } catch (e) { throw erreurDe(e) }
-    },
-    'POST /api/enjeux-servis': async (o) => {
-      const { routeur, enjeuxServis } = await etat
-      try { return await ecrireEnjeuServi(routeur, { utilisateur }, enjeuxServis, o.body as { initiative: string; enjeu: string; action: 'ajouter' | 'retirer' }) } catch (e) { throw erreurDe(e) }
-    },
     // SIMULÉ (exception maquette) : le Flash par profil, composé de vraies lectures, voir `simulation-flash-profil.ts`. Le vrai serveur n'a que `GET /api/flash`.
     'GET /api/flash-profil': async (_o, url) => {
       const { routeur } = await etat

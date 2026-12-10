@@ -377,6 +377,11 @@ export const PERMISSIONS = {
   exporterNotationParc: TOUS,
   previsualiserImportNotation: ARCHITECTE,
   appliquerImportNotation: ARCHITECTE,
+  // Lien direct initiative → enjeu, tags « famille : valeur » et export de la liste (LLD initiative-enjeu-tags) : lectures pour tout rôle, la transformation groupée pour l'architecte
+  enjeuxServis: TOUS,
+  parcTags: TOUS,
+  exporterListe: TOUS,
+  transformerTags: ARCHITECTE,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

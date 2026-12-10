@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  adrBloquantsNonTranches, Decision, avecCompletude, calculerCompletude, erreursCoherence, Initiative, Nc, verifierCoherence,
+  adrBloquantsNonTranches, Decision, avecCompletude, calculerCompletude, erreursCoherence, erreursTags, Initiative, Nc, verifierCoherence,
   verifierPassageInitiative, type ContexteCoherence,
 } from '../src/index.ts'
 import { ADR, INITIATIVE, NC } from './fixtures/exemples.ts'
@@ -158,5 +158,46 @@ describe('accepte_hors_adr : seul un ADR accepte un écart', () => {
   })
   it('l\'admet sur un ADR', () => {
     expect(erreursCoherence(decision('adr'), VIDE)).toEqual([])
+  })
+})
+
+describe('lien direct initiative → enjeu (RG-IEJ-01, RG-IEJ-02)', () => {
+  const sert = (n: number, couverture: string | null = null) => ({ type: 'sert', cible: `ENJ-${String(n).padStart(2, '0')}`, couverture })
+
+  it('accepte un lien direct sans couverture', () => {
+    expect(erreursCoherence(initiative({ liens: [sert(1), sert(2)] }), VIDE)).toEqual([])
+  })
+
+  it('refuse une couverture sur le lien direct (RG-IEJ-01)', () => {
+    expect(erreursCoherence(initiative({ liens: [sert(1, 'totale')] }), VIDE)).toEqual([{ code: 'validation', chemin: 'lien.couverture', detail: 'couverture_sur_initiative' }])
+  })
+
+  it('refuse le même enjeu deux fois', () => {
+    expect(erreursCoherence(initiative({ liens: [sert(1), sert(1)] }), VIDE).map((e) => e.code)).toEqual(['lien_en_double'])
+  })
+
+  it('accepte 10 enjeux directs et refuse le onzième (RG-IEJ-02)', () => {
+    const dix = Array.from({ length: 10 }, (_, i) => sert(i + 1))
+    expect(erreursCoherence(initiative({ liens: dix }), VIDE)).toEqual([])
+    expect(erreursCoherence(initiative({ liens: [...dix, sert(11)] }), VIDE)).toEqual([{ code: 'validation', chemin: 'liens', detail: 'trop_d_enjeux' }])
+  })
+})
+
+describe('bornes des tags à l’écriture (RG-TAG-03)', () => {
+  it('la lecture d’un objet hors bornes reste permise, la cohérence ne le contrôle pas (les bornes se contrôlent quand les tags changent)', () => {
+    const long = `Famille : ${'x'.repeat(90)}`
+    const lu = initiative({ tags: [long] })
+    expect(lu.tags).toEqual([long])
+    expect(erreursCoherence(lu, VIDE)).toEqual([])
+    expect(erreursTags(lu.tags)).toEqual([{ code: 'validation', chemin: 'tags.0', detail: 'tag_trop_long' }])
+  })
+
+  it('refuse plus de 30 tags et une famille de plus de 40 caractères', () => {
+    expect(erreursTags(Array.from({ length: 31 }, (_, i) => `t${String(i)}`))).toEqual([{ code: 'validation', chemin: 'tags', detail: 'trop_de_tags' }])
+    expect(erreursTags([`${'F'.repeat(41)} : v`])).toEqual([{ code: 'validation', chemin: 'tags.0', detail: 'famille_trop_longue' }])
+  })
+
+  it('accepte 30 tags de 80 caractères', () => {
+    expect(erreursTags(Array.from({ length: 30 }, (_, i) => `${String(i).padStart(2, '0')}${'x'.repeat(78)}`))).toEqual([])
   })
 })

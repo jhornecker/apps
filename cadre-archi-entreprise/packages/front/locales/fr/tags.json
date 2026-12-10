@@ -30,8 +30,8 @@
     "exporter_csv": "CSV (Excel)",
     "exporter_xlsx": "Excel (.xlsx)",
     "exporter_resume": "{n} ligne filtrée · colonnes affichées, tags compris. Seules les initiatives que vous pouvez voir sont exportées. | {n} lignes filtrées · colonnes affichées, tags compris. Seules les initiatives que vous pouvez voir sont exportées.",
-    "xlsx_indisponible": "L'export Excel (.xlsx) est produit par le serveur : non disponible en maquette. Utilisez le CSV, que Excel ouvre directement.",
-    "fichier": "initiatives"
+    "exporte": "Fichier {nom} téléchargé ({n} ligne). | Fichier {nom} téléchargé ({n} lignes).",
+    "export_erreur": "L'export n'a pas pu être produit. Réessayez."
   },
   "parametrage": {
     "onglet": "Tags",
@@ -60,8 +60,6 @@
     "valider": "Fusionner",
     "en_cours": "Écriture sur {n} initiatives…",
     "fait": "Fait : {n} initiative mise à jour. | Fait : {n} initiatives mises à jour.",
-    "simulation": "Maquette : le renommage et la fusion réécrivent les tags initiative par initiative (une commande chacune). Côté serveur, ce sera une opération unique et atomique, à concevoir.",
-    "reserve": "Réservé à l'architecte.",
-    "refusees": "Non modifiées (statut, droits ou modification entre-temps) : {ids}."
+    "reserve": "Réservé à l'architecte."
   }
 }

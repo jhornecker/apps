@@ -14,7 +14,7 @@ import {
 } from '../../application/src/index.ts'
 import { OrdreConstruction, ParametragePortefeuillesMemoire } from '../../application/src/index.ts'
 import { ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
-import { FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
+import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
 import { SortieAgenda, SortieEcheancesInstances, SortieEquipes } from '../../api/src/sorties.ts'
 import { LectureRoadmap } from '../../application/src/index.ts'
@@ -76,6 +76,7 @@ const creerVraiServeur = async (equipes = false) => {
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
       portefeuilles, ecrivainPortefeuilles: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
+      ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(),
     },
   })
   return serveur
@@ -163,6 +164,42 @@ const scenarioAdherences = async (jouer: Joueur): Promise<Record<string, Reponse
   reponses['qualifier_inconnue'] = await jouer('POST', '/commandes/qualifierAdherence', { a: 'INI-998', b: 'INI-999', qualification: 'voisinage', justification: null })
   reponses['matrice_lecteur'] = await jouer('GET', '/adherences/matrice?portee=adherentes', undefined, 'lecteur')
   reponses['ordre_lecteur'] = await jouer('GET', '/adherences/ordre', undefined, 'lecteur')
+  return reponses
+}
+
+/**
+ * Enjeux servis, parc de tags, transformation de tags et export de la liste : refus et droits comparés (les données diffèrent d'un jeu à l'autre :
+ * les lectures réussies se comparent sur leur statut et leur forme).
+ */
+const scenarioEnjeuxTags = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const reponses: Record<string, Reponse> = {}
+  const transf = (corps: unknown, role?: RoleJoue) => jouer('POST', '/commandes/transformerTags', corps, role)
+  reponses['servis_initiative_inconnue'] = await jouer('GET', '/enjeux-servis?initiative=INI-999')
+  reponses['servis_id_invalide'] = await jouer('GET', '/enjeux-servis?initiative=pas-un-id')
+  reponses['servis_sans_parametre'] = await jouer('GET', '/enjeux-servis')
+  reponses['servis_parametre_inconnu'] = { statut: (await jouer('GET', '/enjeux-servis?initiative=INI-001&tri=titre')).statut, corps: null }
+  reponses['servis_lecture'] = { statut: (await jouer('GET', '/enjeux-servis?initiative=INI-001')).statut, corps: null }
+  reponses['servis_lecteur'] = { statut: (await jouer('GET', '/enjeux-servis?initiative=INI-001', undefined, 'lecteur')).statut, corps: null }
+  reponses['parc_type_inconnu'] = await jouer('GET', '/tags/parc?type=application')
+  reponses['parc_sans_type'] = await jouer('GET', '/tags/parc')
+  reponses['parc_lecture'] = { statut: (await jouer('GET', '/tags/parc?type=initiative')).statut, corps: null }
+  reponses['parc_lecteur'] = { statut: (await jouer('GET', '/tags/parc?type=initiative', undefined, 'lecteur')).statut, corps: null }
+  reponses['transformer_type_inconnu'] = await transf({ type: 'application', transformation: { type: 'supprimer_valeur', famille: 'Impact', valeur: 'x' } })
+  reponses['transformer_transformation_inconnue'] = await transf({ type: 'initiative', transformation: { type: 'vider' } })
+  reponses['transformer_champ_inconnu'] = await transf({ type: 'initiative', transformation: { type: 'supprimer_valeur', famille: 'Impact', valeur: 'x' }, autre: 1 })
+  reponses['transformer_lecteur'] = await transf({ type: 'initiative', transformation: { type: 'supprimer_valeur', famille: 'Impact', valeur: 'x' } }, 'lecteur')
+  reponses['gerer_lien_lecteur'] = await jouer('POST', '/commandes/gererLien', { id: 'INI-001', action: 'ajouter', lien: { type: 'sert', cible: 'ENJ-01' } }, 'lecteur')
+  reponses['gerer_lien_couverture'] = await jouer('POST', '/commandes/gererLien', { id: 'INI-001', action: 'ajouter', lien: { type: 'sert', cible: 'ENJ-01', couverture: 'totale' } })
+  reponses['export_colonne_inconnue'] = await jouer('POST', '/exports/liste', { type: 'initiative', format: 'csv', colonnes: ['id', 'secret'] })
+  reponses['export_format_inconnu'] = await jouer('POST', '/exports/liste', { type: 'initiative', format: 'pdf', colonnes: ['id'] })
+  reponses['export_sans_colonnes'] = await jouer('POST', '/exports/liste', { type: 'initiative', format: 'csv' })
+  reponses['export_type_inconnu'] = await jouer('POST', '/exports/liste', { type: 'application', format: 'csv', colonnes: ['id'] })
+  reponses['export_champ_inconnu'] = await jouer('POST', '/exports/liste', { type: 'initiative', format: 'csv', colonnes: ['id'], lignes: [] })
+  for (const [nom, format] of [['csv', 'csv'], ['xlsx', 'xlsx']] as const) {
+    const r = await jouer('POST', '/exports/liste', { type: 'initiative', format, colonnes: ['id', 'titre', 'enjeux_servis', 'tag:Impact'] }, 'lecteur')
+    const c = r.corps as { type?: string; nom?: string; contenuBase64?: string; taille?: number; lignes?: number } | null
+    reponses[`export_${nom}`] = { statut: r.statut, corps: { type: c?.type ?? null, nom: /^initiatives-.*\./.test(c?.nom ?? ''), base64: typeof c?.contenuBase64 === 'string' && (c.taille ?? 0) > 0, lignes: (c?.lignes ?? 0) > 0 } }
+  }
   return reponses
 }
 
@@ -371,6 +408,19 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     for (const r of [faux['ordre_lecteur'], vrai['ordre_lecteur']]) expect(OrdreConstruction.safeParse(r?.corps).success).toBe(true)
   })
 
+  it('mêmes refus, mêmes droits et même forme pour les enjeux servis, le parc de tags, la transformation de tags et l\'export de la liste', async () => {
+    const faux = await scenarioEnjeuxTags(fauxServeur())
+    const vrai = await scenarioEnjeuxTags(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    for (const etape of ['servis_lecture', 'servis_lecteur', 'parc_lecture', 'parc_lecteur']) expect(vrai[etape]?.statut, etape).toBe(200)
+    expect(vrai['servis_initiative_inconnue']?.statut).toBe(404)
+    expect(vrai['transformer_lecteur']?.statut).toBe(403)
+    for (const etape of ['transformer_type_inconnu', 'export_colonne_inconnue', 'export_format_inconnu', 'export_sans_colonnes']) expect(vrai[etape]?.statut, etape).toBe(400)
+    expect(vrai['export_csv']).toMatchObject({ statut: 200, corps: { type: 'text/csv; charset=utf-8', nom: true, base64: true, lignes: true } })
+    expect(vrai['export_xlsx']).toMatchObject({ statut: 200, corps: { base64: true } })
+  })
+
   it('mêmes refus et mêmes statuts pour les colonnes, la portée et les filtres de la matrice des gaps', async () => {
     const faux = await scenarioGaps(fauxServeur())
     const vrai = await scenarioGaps(await vraiServeur())
@@ -462,16 +512,14 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien']
 
 /**
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.
- * Aucune aujourd'hui : l'écran Enjeux en OKR est porté par le vrai serveur (`creerEnjeu`, `ajouterResultatCle`, `GET /enjeux/arbre`).
+ * Seul le Flash par profil reste simulé : les enjeux servis, le parc de tags, la transformation de tags et l'export de la liste sont portés par le vrai serveur.
  */
 const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
   'GET /api/flash-profil': 'Flash par profil : composé par la maquette à partir de vraies lectures (agenda, budget, équipes, décisions, NC, enjeux) ; la route serveur reste à concevoir (LLD).',
-  'GET /api/enjeux-servis': 'Lien direct initiative → enjeu : simulé en mémoire, la règle serveur reste à concevoir (LLD).',
-  'POST /api/enjeux-servis': 'Lien direct initiative → enjeu : simulé en mémoire, la règle serveur reste à concevoir (LLD).',
 }
 
 /** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */

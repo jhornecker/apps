@@ -4,11 +4,11 @@ import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { ecartsEnjeux, noeudsChoix, type ArbreChoixEnjeux, type LigneEnjeuServi } from '~/utils/enjeux-servis'
+import { corpsLienEnjeu, ecartsEnjeux, noeudsChoix, type ArbreChoixEnjeux, type LigneEnjeuServi } from '~/utils/enjeux-servis'
 
 /**
  * Fenêtre « Rattacher à un enjeu » : recherche, puis choix d'un ou plusieurs enjeux, stratégiques ou opérationnels. Un enjeu déjà servi via un gap est grisé
- * (il n'a pas besoin d'un lien direct). Les liens directs sont SIMULÉS en maquette (voir `simulation-enjeux-servis.ts`) ; l'arbre des enjeux, lui, vient du vrai serveur.
+ * (il n'a pas besoin d'un lien direct). Écriture par `commandes/gererLien` (une commande par ajout ou retrait) ; l'arbre des enjeux vient de `enjeux/arbre`.
  */
 const props = defineProps<{ initiative: string; titre: string; lignes: readonly LigneEnjeuServi[] }>()
 const emit = defineEmits<{ fait: []; ferme: [] }>()
@@ -41,8 +41,8 @@ const basculer = (id: string): void => {
 }
 const valider = async (): Promise<void> => {
   const ok = await executer(async () => {
-    for (const enjeu of ecarts.value.ajouter) await api.ecrire('enjeux-servis', 'POST', { initiative: props.initiative, enjeu, action: 'ajouter' })
-    for (const enjeu of ecarts.value.retirer) await api.ecrire('enjeux-servis', 'POST', { initiative: props.initiative, enjeu, action: 'retirer' })
+    for (const enjeu of ecarts.value.ajouter) await api.ecrire('commandes/gererLien', 'POST', corpsLienEnjeu(props.initiative, enjeu, 'ajouter'))
+    for (const enjeu of ecarts.value.retirer) await api.ecrire('commandes/gererLien', 'POST', corpsLienEnjeu(props.initiative, enjeu, 'retirer'))
   })
   if (ok) {
     emit('fait')
@@ -124,9 +124,6 @@ const valider = async (): Promise<void> => {
     </ul>
     <p class="aide">
       {{ t('enjeux.servis.fenetre.aide') }}
-    </p>
-    <p class="aide">
-      {{ t('enjeux.servis.simulation') }}
     </p>
     <MessageErreur :message="erreur" />
     <template #pied>

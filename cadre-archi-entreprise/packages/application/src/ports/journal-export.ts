@@ -1,5 +1,7 @@
 /** Trace d'un export : qui, quand, combien. Jamais de contenu, de nom de fichier ni de chemin. */
 export type TraceExport = {
+  /** `referentiel` : archive complète du référentiel ; `liste` : export d'une liste filtrée (xlsx ou csv). */
+  readonly nature: 'referentiel' | 'liste'
   readonly utilisateur: string
   readonly instant: string
   readonly octets: number

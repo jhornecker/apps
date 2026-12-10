@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
-import type { LigneEnjeuServi } from '~/utils/enjeux-servis'
+import { codeEnjeu, type LigneEnjeuServi } from '~/utils/enjeux-servis'
 
 /** Vue « Tableau » de la branche Enjeux servis : un enjeu par ligne, son niveau, son lien (direct ou via un gap) et « Retirer » pour un lien direct. */
 const props = defineProps<{ lignes: readonly LigneEnjeuServi[]; modifiable: boolean }>()
@@ -14,7 +14,7 @@ const colonnes = computed(() => [
   { cle: 'niveauTexte', libelle: t('enjeux.servis.colonne.niveau') },
   { cle: 'lien', libelle: t('enjeux.servis.colonne.lien') },
 ])
-const donnees = computed(() => props.lignes.map((l) => ({ ...l, niveauTexte: t(`enjeux.servis.niveau.${l.niveau}`) })))
+const donnees = computed(() => props.lignes.map((l) => ({ ...l, code: codeEnjeu(l), niveauTexte: t(`enjeux.servis.niveau.${l.niveau}`) })))
 </script>
 
 <template>

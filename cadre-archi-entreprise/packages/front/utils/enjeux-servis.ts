@@ -1,5 +1,8 @@
-/** Enjeux servis par une initiative : lien direct (stratégique ou opérationnel, sans gap obligatoire) ou « via un gap » (calculé, non modifiable ici). */
-export type LigneEnjeuServi = { id: string; code: string; titre: string; niveau: 'strategique' | 'operationnel'; lien: 'direct' | 'via_gap' }
+/** Enjeux servis par une initiative (`GET enjeux-servis?initiative=`) : lien direct (stratégique ou opérationnel, sans gap obligatoire) ou « via un gap » (calculé, non modifiable ici). Un code nul s'affiche par l'ID. */
+export type LigneEnjeuServi = { id: string; code: string | null; titre: string; niveau: 'strategique' | 'operationnel'; statut: string; lien: 'direct' | 'via_gap' }
+export const codeEnjeu = (l: Pick<LigneEnjeuServi, 'id' | 'code'>): string => l.code ?? l.id
+/** Corps de `commandes/gererLien` pour ajouter ou retirer un lien direct `initiative sert enjeu` (une commande par enjeu). */
+export const corpsLienEnjeu = (initiative: string, enjeu: string, action: 'ajouter' | 'retirer'): { id: string; action: 'ajouter' | 'retirer'; lien: { type: 'sert'; cible: string } } => ({ id: initiative, action, lien: { type: 'sert', cible: enjeu } })
 export type ReponseEnjeuxServis = { lignes: readonly LigneEnjeuServi[] }
 /** Forme minimale de l'arbre des enjeux (`GET /enjeux/arbre`) utilisée par la fenêtre de rattachement. */
 export type ArbreChoixEnjeux = { strategiques: readonly { id: string; code: string; titre: string; operationnels: readonly { id: string; code: string; titre: string }[] }[] }

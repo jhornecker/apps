@@ -11,6 +11,7 @@ import type { Lien } from './liens.ts'
 export const LIENS_GERABLES = {
   initiative: [
     { lien: 'vise', cibles: ['gap'] },
+    { lien: 'sert', cibles: ['enjeu'] },
     { lien: 'touche', cibles: ['application'] },
     { lien: 'evaluee_sur', cibles: ['regle'] },
   ],
