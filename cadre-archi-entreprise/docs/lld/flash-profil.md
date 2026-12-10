@@ -77,7 +77,7 @@ utilisateurs:
 - **Manager portfolio** : périmètre = initiatives des portefeuilles déclarés. Sans portefeuille déclaré : initiatives dont il est `porteur` ou `creePar`
   (même règle que `proprietaireResteAFaire`). Applications du périmètre = applications liées par `touche` à ces initiatives, lues depuis l'index.
 - **Directeur hors DSI** : périmètre = initiatives dont le **sponsor** correspond à une de ses directions (comparaison `cleTag` : sans casse ni accents,
-  égalité exacte, plus de « commence par »). Proposition Q3 : le sponsor fait office de direction, pas de nouveau champ.
+  égalité exacte, plus de « commence par »). Q3 tranchée : le sponsor fait office de direction, pas de nouveau champ.
 - **Architecte, gouvernance, lecteur transverse** : tout le SI (`{ type: 'si' }`).
 - Échéances, budget, décisions et signal des équipes sont filtrés sur les portefeuilles (manager) ou les initiatives (directeur) du périmètre, comme dans la
   simulation.
@@ -141,7 +141,7 @@ Relecture Opus à la fin (droits, refus journalisés, filtres de périmètre, ac
   directeur > lecteur), sans bascule.
 - **Q2 — Périmètre du directeur hors DSI** : tranchée le 10 décembre 2026, le périmètre filtre seulement le Flash ; sur les autres écrans, le directeur
   lit tout le SI comme un lecteur.
-- **Q3 — Direction d'une initiative** : le sponsor fait office de direction (égalité sans casse ni accents). Proposition : oui, pas de nouveau champ.
+- **Q3 — Direction d'une initiative** : tranchée le 10 décembre 2026, le sponsor fait office de direction (égalité sans casse ni accents), pas de nouveau champ.
 - **Q4 — OKR en retard** : trajectoire linéaire jusqu'à l'échéance (proposition 2.4) ou seuil simple « progression < 50 % » de la maquette ?
 
 Réponses : à reporter ici.
