@@ -7,6 +7,7 @@ import EtapeCloturer from '~/components/budget/campagne/EtapeCloturer.vue'
 import EtapePlanifier from '~/components/budget/campagne/EtapePlanifier.vue'
 import SansExerciceCampagne from '~/components/budget/campagne/SansExerciceCampagne.vue'
 import EtapesExercice, { type EtapeExercice } from '~/components/budget/EtapesExercice.vue'
+import RecapVoyants from '~/components/budget/exercice/RecapVoyants.vue'
 import EnteteArbitrage from '~/components/budget/campagne/EnteteArbitrage.vue'
 import FicheArbitrage from '~/components/budget/fiche/FicheArbitrage.vue'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -174,6 +175,13 @@ const ouvert = async (resultat: unknown): Promise<void> => {
       <EtapesExercice
         etape="arbitrage"
         @choisir="versEtapeExercice"
+      />
+      <RecapVoyants
+        v-if="courant !== '' && resume"
+        :exercice="courant"
+        :annee="Number(resume.annee)"
+        mode="arbitrage"
+        :libelle="libelle"
       />
       <EnteteArbitrage
         v-bind="{ nom, mois, titre, etape, vue, libelle, exercices, clos, annuelle, avecCapacite }"

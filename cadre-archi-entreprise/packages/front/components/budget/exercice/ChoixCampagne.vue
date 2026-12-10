@@ -8,21 +8,23 @@ import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import type { LectureExerciceApi } from '~/utils/budget'
 import { choixDePeriode, lignesCampagnes, moisExercice, placeDansFrise, type LigneCampagne, type PeriodeCampagneApi, type SynthesesCampagnesApi, type TypeOuverture } from '~/utils/exercice-campagnes'
 import type { CouleurStatut } from '~/utils/statuts'
-import DialogueOuvrirCampagne from './DialogueOuvrirCampagne.vue'
+import DialogueCampagne from './DialogueCampagne.vue'
 
 /**
  * Premier écran de l'exercice budgétaire (PNG 02) : les campagnes de l'exercice (en cours, clôturée, prévue), « + Créer une campagne » (fenêtre nature, période et
  * portefeuilles concernés), le stylo (les paramètres et enveloppes de la campagne) et Ouvrir ou Consulter. Tout vient de `GET .../syntheses-campagnes` ; les boutons
  * sont visibles dès que le serveur autorise la saisie, sans passer par le mode Édition. La modification de la nature, de la période ou des portefeuilles d'une
- * campagne déjà ouverte n'existe pas côté serveur : le stylo mène aux paramètres (simulé, à concevoir).
+ * campagne déjà ouverte n'existe pas côté serveur : le stylo ouvre la même fenêtre (simulé, à concevoir).
  */
 const props = defineProps<{ lecture: LectureExerciceApi; annee: number; modifiable: boolean; libelle: (code: string) => string }>()
-const emit = defineEmits<{ change: [information: string]; parametres: []; arbitrer: [campagne: string]; consulter: [campagne: string] }>()
+const emit = defineEmits<{ change: [information: string]; arbitrer: [campagne: string]; consulter: [campagne: string] }>()
 const { t, locale } = useI18n()
 const api = useApi()
 const syntheses = ref<SynthesesCampagnesApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const dialogue = ref<{ type: TypeOuverture; debut: number } | null>(null)
+/** Stylo : la campagne dont la fenêtre modifie la nature, la période et les portefeuilles (simulé, le serveur ne le sait pas). */
+const modification = ref<{ campagne: string; type: TypeOuverture; debut: number; portefeuilles: readonly string[] } | null>(null)
 const ex = computed(() => props.lecture.exercice)
 const charger = async (): Promise<void> => {
   try {
@@ -59,6 +61,13 @@ const COULEUR: Readonly<Record<LigneCampagne['etat'], CouleurStatut>> = { en_cou
 const creer = (periodeOuverte?: PeriodeCampagneApi): void => {
   // Sans période donnée : la première période encore à ouvrir (l'annuelle est le plus souvent déjà ouverte).
   dialogue.value = choixDePeriode(periodeOuverte ?? syntheses.value?.aOuvrir.find((a) => a.periode !== 'annuelle')?.periode ?? 'annuelle')
+}
+const modifier = (l: LigneCampagne): void => {
+  modification.value = { campagne: l.campagne, ...choixDePeriode(l.periode), portefeuilles: l.annuelle ? codes.value : l.portefeuilles }
+}
+const simule = (campagne: string): void => {
+  modification.value = null
+  emit('change', t('budget.choix.simule_fait', { campagne }))
 }
 const ouverte = (campagne: string): void => {
   dialogue.value = null
@@ -130,7 +139,7 @@ const ouverte = (campagne: string): void => {
               class="crayon"
               :aria-label="t('budget.choix.modifier', { campagne: nom(ligneDe(ligne)!) })"
               :title="t('budget.choix.modifier_info')"
-              @click="emit('parametres')"
+              @click="modifier(ligneDe(ligne)!)"
             >
               <span aria-hidden="true">{{ t('budget.choix.glyphe_modifier') }}</span>
             </button>
@@ -168,16 +177,18 @@ const ouverte = (campagne: string): void => {
         {{ t('budget.choix.aide') }}
       </p>
     </Carte>
-    <DialogueOuvrirCampagne
-      v-if="dialogue"
+    <DialogueCampagne
+      v-if="dialogue || modification"
       :exercice="ex.id"
-      :titre="ex.titre"
+      :annee="annee"
       :empreinte="lecture.empreinte"
       :portefeuilles="codes"
       :libelle="libelle"
-      :initial="dialogue"
-      @ferme="dialogue = null"
+      :initial="dialogue ?? { type: 'annuelle', debut: 1 }"
+      :modification="modification ?? undefined"
+      @ferme="dialogue = null; modification = null"
       @ouverte="ouverte"
+      @simule="simule"
     />
   </div>
 </template>

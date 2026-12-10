@@ -35,7 +35,7 @@ export type NiveauChargeApi = 'normal' | 'orange' | 'rouge'
 
 /** Écart entre la capacité fixée (Budget et Arbitrage) et le coût des équipes actives d'un trimestre, tel que `GET /equipes/ecart` le rend : un signal, calculé par le serveur. */
 export type StatutEcartEquipes = 'aucune_equipe' | 'cout_non_renseigne' | 'capacite_non_fixee' | 'disponible' | 'depassement' | 'equilibre'
-export type LigneEcartEquipesApi = { portefeuille: string; libelle: string; coutTrimestre: number | null; equipesSansCout: number; etpInternes: number; capaciteTrimestre: number | null; ecart: number | null; statut: StatutEcartEquipes }
+export type LigneEcartEquipesApi = { portefeuille: string; libelle: string; coutTrimestre: number | null; equipesSansCout: number; etpInternes: number; coutAnnuel: number | null; capaciteAnnuelle: number | null; ecartAnnuel: number | null; capaciteTrimestre: number | null; ecart: number | null; statut: StatutEcartEquipes }
 export type EcartEquipesApi = { trimestre: string; portefeuilles: readonly LigneEcartEquipesApi[]; horsTrimestre: readonly string[] }
 
 /** Trimestres proposés à la saisie d'une période (affichage seul : le serveur valide « AAAA-Tn »). */

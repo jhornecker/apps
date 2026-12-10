@@ -6,7 +6,7 @@ import { creerI18n } from '~/i18n/options'
 import type { LigneEcartEquipesApi } from '~/utils/equipes'
 
 const i18n = creerI18n()
-const ligne: LigneEcartEquipesApi = { portefeuille: 'digital', libelle: 'Digital', coutTrimestre: 195_000, equipesSansCout: 0, etpInternes: 6, capaciteTrimestre: null, ecart: null, statut: 'capacite_non_fixee' }
+const ligne: LigneEcartEquipesApi = { portefeuille: 'digital', libelle: 'Digital', coutTrimestre: 195_000, equipesSansCout: 0, etpInternes: 6, coutAnnuel: 780_000, capaciteAnnuelle: null, ecartAnnuel: null, capaciteTrimestre: null, ecart: null, statut: 'capacite_non_fixee' }
 const monter = (enveloppeK: number | null, l: LigneEcartEquipesApi | undefined = ligne) =>
   mount(FenetreEnveloppe, { props: { libelle: 'Digital', enveloppeK, ligne: l, trimestre: '2027-T3' }, global: { plugins: [i18n] } })
 

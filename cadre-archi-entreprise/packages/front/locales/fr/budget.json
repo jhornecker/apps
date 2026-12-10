@@ -2,7 +2,7 @@
   "titre": "Budget",
   "intro": "Le cadre de l'exercice : ce que l'on a, ce qui est déjà pris, ce qui reste pour les nouvelles demandes, et la capacité interne pour les réaliser.",
   "exercice": "Exercice",
-  "exercice_titre": "{titre}",
+  "exercice_titre": "Exercice budgétaire {annee}",
   "aucun_exercice": "Aucun exercice budgétaire",
   "aucun_exercice_texte": "Aucun exercice n'est ouvert pour l'instant. Ouvrez-en un pour saisir l'enveloppe, les snapshots et suivre la campagne.",
   "aucun_exercice_demander": "Aucun exercice n'est ouvert pour l'instant. Demandez à l'architecte ou au décideur d'ouvrir l'exercice.",
@@ -1289,11 +1289,18 @@
   "exercice_budgetaire": {
     "fenetre": {
       "titre": "Enveloppe · {portefeuille}",
-      "sous_titre": "Fixez l'enveloppe de ce portefeuille pour cette campagne (en k€, par an).",
       "enveloppe": "Enveloppe annuelle (k€)",
       "staffing": "Staffing prévu",
       "rappel": "Staffing prévu {trimestre} : {cout} par trimestre · {etp} ETP internes",
-      "voir_equipes": "Voir ou modifier les équipes du portefeuille"
+      "voir_equipes": "Voir ou modifier les équipes du portefeuille",
+      "titre_globale": "Enveloppe globale",
+      "enveloppe_globale": "Enveloppe globale (k€)",
+      "enveloppe_campagne": "Enveloppe de la campagne (k€)",
+      "badge_ouverture": "à l'ouverture",
+      "badge_saisie": "en saisie",
+      "badge_vide": "rien saisi",
+      "deja_repartie": "Déjà répartie sur les portefeuilles : {repartie} · reste {reste} (avant frais de structure, run existant et reliquats)",
+      "disponible_demandes": "Disponible pour les nouvelles demandes : {disponible}"
     },
     "voyant": {
       "vert": "Enveloppe suffisante : il reste {ecart} par trimestre",
@@ -1307,9 +1314,9 @@
       "cout": "Coût annuel"
     },
     "colonne": {
-      "voyant": "Staffing",
+      "voyant": "Voyant",
       "actions": "Équipes",
-      "staffing_k": "Staffing prévu / trimestre",
+      "staffing_k": "Staffing prévu / an",
       "etp": "ETP internes"
     },
     "fixer": "Fixer l'enveloppe de « {portefeuille} »",
@@ -1322,6 +1329,17 @@
       "arbitrage": "Arbitrage",
       "suivi": "Suivi",
       "campagnes": "Campagnes"
+    },
+    "autres": "Snapshots et historique",
+    "points": "…",
+    "campagne_annuelle": "Campagne annuelle {annee}",
+    "en_cours": "en cours",
+    "globale": {
+      "titre": "Enveloppe globale",
+      "sous": "Moins frais de structure, run existant et reliquats : {disponible} disponibles pour les nouvelles demandes.",
+      "modifier": "Modifier l'enveloppe globale",
+      "fixer": "Fixer l'enveloppe globale",
+      "autres": "Autres paramètres de l'exercice : frais de structure, capacité, transverses, lissage"
     }
   },
   "choix": {
@@ -1335,7 +1353,25 @@
     "glyphe_modifier": "✎",
     "modifier": "Modifier les paramètres de « {campagne} »",
     "modifier_info": "Les paramètres et enveloppes de la campagne (la nature, la période et les portefeuilles d'une campagne ouverte ne se modifient pas encore)",
-    "aide": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent ensuite dans l'étape Paramètres. Tout est facultatif au départ : une campagne vide s'ouvre."
+    "aide": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent ensuite dans l'étape Paramètres. Tout est facultatif au départ : une campagne vide s'ouvre.",
+    "fenetre": {
+      "titre": "Créer une campagne",
+      "titre_modifier": "Modifier la campagne",
+      "nature": "Nature",
+      "periode": "Période",
+      "portefeuilles": "Portefeuilles concernés",
+      "aide": "Les enveloppes globale et par portefeuille se fixent ensuite dans la campagne (étape Paramètres). Tout est facultatif au départ : une campagne vide s'ouvre.",
+      "simule": "Maquette : le serveur ne sait pas encore modifier la nature, la période ou les portefeuilles d'une campagne ouverte. L'enregistrement est simulé et rien n'est changé.",
+      "creer": "Créer la campagne",
+      "enregistrer": "Enregistrer"
+    },
+    "simule_fait": "Modification de « {campagne} » simulée : le serveur ne sait pas encore la faire."
   },
-  "intro_choix": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres."
+  "intro_choix": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres.",
+  "recap": {
+    "titre_arbitrage": "Récapitulatif",
+    "titre_suivi": "Par portefeuille : enveloppe, atterrissage et voyant",
+    "arbitrage": "Retenu",
+    "suivi": "Atterrissage"
+  }
 }

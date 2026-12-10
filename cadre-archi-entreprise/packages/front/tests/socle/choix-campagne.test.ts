@@ -37,7 +37,7 @@ const montes: { unmount: () => void }[] = []
 afterEach(() => { for (const w of montes.splice(0)) w.unmount() })
 const monter = async (modifiable: boolean) => {
   vi.stubGlobal('useApi', () => ({ lire: vi.fn(async () => syntheses()), ecrire: vi.fn() }))
-  const w = mount(ChoixCampagne, { props: { lecture: exercice2027({ capacite: false, modifiable }), annee: 2027, modifiable, libelle }, global })
+  const w = mount(ChoixCampagne, { props: { lecture: exercice2027({ capacite: false, modifiable }), annee: 2027, modifiable, libelle }, global, attachTo: document.body })
   montes.push(w)
   await flushPromises()
   return w
@@ -52,19 +52,39 @@ describe('choix de la campagne : premier écran', () => {
     expect(w.find('[data-ouvrir-periode="t3"]').exists()).toBe(true)
     expect(w.findAll('button.crayon')).toHaveLength(4)
   })
-  it('Ouvrir et Consulter annoncent la campagne, le stylo mène aux paramètres', async () => {
+  it('Ouvrir et Consulter annoncent la campagne, le stylo ouvre la fenêtre de modification (simulée)', async () => {
     const w = await monter(true)
     await w.get('[data-ouvrir-campagne="EXE-2027-A"]').trigger('click')
     await w.get('[data-consulter-campagne="EXE-2027-T1"]').trigger('click')
-    await w.get('button.crayon').trigger('click')
     expect(w.emitted('arbitrer')?.[0]).toEqual(['EXE-2027-A'])
     expect(w.emitted('consulter')?.[0]).toEqual(['EXE-2027-T1'])
-    expect(w.emitted('parametres')).toHaveLength(1)
   })
   it('sans droit de saisie : ni création, ni stylo, ni ouverture de période prévue', async () => {
     const w = await monter(false)
     expect(w.find('[data-testid="creer-campagne"]').exists()).toBe(false)
     expect(w.findAll('button.crayon')).toHaveLength(0)
     expect(w.find('[data-ouvrir-periode="t3"]').exists()).toBe(false)
+  })
+})
+
+describe('choix de la campagne : fenêtre à trois champs', () => {
+  it('le stylo ouvre la même fenêtre, prérempli, et annonce que l\'enregistrement est simulé', async () => {
+    const w = await monter(true)
+    await w.get('button.crayon').trigger('click')
+    await flushPromises()
+    const dlg = document.body.querySelector('[data-testid="dialogue-campagne"]')
+    expect(dlg).not.toBeNull()
+    expect(dlg?.querySelector('[data-testid="note-simule"]')?.textContent).toContain('simulé')
+    ;(document.body.querySelector('[data-testid="valider-campagne"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(w.emitted('change')?.[0]?.[0]).toContain('simulée')
+  })
+  it('« + Créer une campagne » ouvre nature, période et portefeuilles', async () => {
+    const w = await monter(true)
+    await w.get('[data-testid="creer-campagne"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="champ-nature"]')).not.toBeNull()
+    expect(document.body.querySelector('[data-testid="champ-periode"]')).not.toBeNull()
+    expect(document.body.querySelector('fieldset')?.textContent).toContain('Portefeuilles concernés')
   })
 })

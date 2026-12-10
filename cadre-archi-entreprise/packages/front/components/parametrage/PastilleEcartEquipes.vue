@@ -9,7 +9,7 @@ import type { LigneEcartEquipesApi } from '~/utils/equipes'
  * Signal « capacité fixée − coût des équipes » d'un portefeuille pour un trimestre, en lecture seule (Roadmap, Budget, Équipes). Le serveur
  * calcule l'écart et le statut ; ici on ne fait que les écrire. Un signal, jamais une limite : rien n'est bloqué. Sans équipe, la pastille s'efface.
  */
-const props = defineProps<{ ligne: LigneEcartEquipesApi | undefined; trimestre: string; court?: boolean }>()
+const props = defineProps<{ ligne: LigneEcartEquipesApi | undefined; trimestre: string; court?: boolean; annuel?: boolean }>()
 const { t } = useI18n()
 const { formaterMontantK } = useFormatBudget()
 const t2 = computed(() => props.trimestre.split('-').toReversed().join(' '))
@@ -19,6 +19,7 @@ const complet = computed(() => {
   if (l === undefined || l.statut === 'aucune_equipe') return ''
   if (l.statut === 'cout_non_renseigne') return t('equipes.ecart.cout_non_renseigne')
   if (l.statut === 'capacite_non_fixee') return t('equipes.ecart.capacite_non_fixee', { cout: montant(l.coutTrimestre) })
+  if (props.annuel === true && (l.statut === 'depassement' || l.statut === 'disponible')) return t(`equipes.ecart.annuel_${l.statut}`, { ecart: montant(l.ecartAnnuel) })
   if (l.statut === 'depassement') return t('equipes.ecart.depassement', { trimestre: t2.value, ecart: montant(l.ecart) })
   if (l.statut === 'equilibre') return t('equipes.ecart.equilibre', { trimestre: t2.value })
   return t('equipes.ecart.disponible', { trimestre: t2.value, ecart: montant(l.ecart) })

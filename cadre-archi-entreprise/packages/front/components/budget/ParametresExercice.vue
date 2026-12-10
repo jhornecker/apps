@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CapaciteInterne from '~/components/budget/CapaciteInterne.vue'
+import EnveloppeGlobale from '~/components/budget/EnveloppeGlobale.vue'
 import EnveloppeChargesFixes from '~/components/budget/EnveloppeChargesFixes.vue'
 import EnveloppesPortefeuilles from '~/components/budget/EnveloppesPortefeuilles.vue'
 import FonctionsTransverses from '~/components/budget/FonctionsTransverses.vue'
@@ -59,54 +60,60 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
 
 <template>
   <div class="parametres">
-    <Cartouche
-      :chiffres="chiffres"
-      :etiquette="t('budget.cartouche.titre')"
-    />
-    <div class="une-col">
-      <EnveloppeChargesFixes
-        :lecture="lecture"
-        :modifiable="saisissable"
-        @saisir="(c, ch) => emit('saisir', c, ch)"
-      />
-      <EnveloppesPortefeuilles
-        :lecture="lecture"
-        :modifiable="modifiable"
-        :libelle="libelle"
-        @saisir="(c, ch) => emit('saisir', c, ch)"
-      />
-    </div>
-    <CapaciteInterne
-      v-if="avecCapacite"
+    <EnveloppeGlobale
       :lecture="lecture"
-      :modifiable="saisissable"
+      :modifiable="modifiable"
+      :campagne="t('budget.exercice_budgetaire.campagne_annuelle', { annee: lecture.exercice.annee })"
+      @saisir="(c, ch) => emit('saisir', c, ch)"
+    />
+    <EnveloppesPortefeuilles
+      :lecture="lecture"
+      :modifiable="modifiable"
       :libelle="libelle"
       @saisir="(c, ch) => emit('saisir', c, ch)"
     />
-    <div class="deuxcol">
-      <FonctionsTransverses
-        :lecture="lecture"
-        :modifiable="saisissable"
-        :avec-etp="avecCapacite"
-        @saisir="(c, ch) => emit('saisir', c, ch)"
-        @change="emit('change')"
-      />
-      <LissageAccompagnement
-        :lecture="lecture"
-        :modifiable="saisissable"
-        :libelle="libelle"
-        @saisir="(c, ch) => emit('saisir', c, ch)"
-      />
-    </div>
-    <p class="note">
-      {{ t('budget.param.trace_note') }}
-    </p>
+    <details class="autres-parametres">
+      <summary>{{ t('budget.exercice_budgetaire.globale.autres') }}</summary>
+      <div class="parametres">
+        <Cartouche
+          :chiffres="chiffres"
+          :etiquette="t('budget.cartouche.titre')"
+        />
+        <EnveloppeChargesFixes
+          :lecture="lecture"
+          :modifiable="saisissable"
+          @saisir="(c, ch) => emit('saisir', c, ch)"
+        />
+        <CapaciteInterne
+          v-if="avecCapacite"
+          :lecture="lecture"
+          :modifiable="saisissable"
+          :libelle="libelle"
+          @saisir="(c, ch) => emit('saisir', c, ch)"
+        />
+        <div class="deuxcol">
+          <FonctionsTransverses
+            :lecture="lecture"
+            :modifiable="saisissable"
+            :avec-etp="avecCapacite"
+            @saisir="(c, ch) => emit('saisir', c, ch)"
+            @change="emit('change')"
+          />
+          <LissageAccompagnement
+            :lecture="lecture"
+            :modifiable="saisissable"
+            :libelle="libelle"
+            @saisir="(c, ch) => emit('saisir', c, ch)"
+          />
+        </div>
+      </div>
+    </details>
   </div>
 </template>
 
 <style scoped>
 .parametres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
-.une-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 .deuxcol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1.1rem; align-items: start; }
-.note { margin: 0; color: var(--texte-secondaire); font-size: 0.82rem; }
+.autres-parametres > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0; }
+.autres-parametres[open] > summary { margin-bottom: 0.8rem; }
 </style>

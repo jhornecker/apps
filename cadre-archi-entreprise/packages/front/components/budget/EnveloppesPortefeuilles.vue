@@ -135,7 +135,7 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
       </template>
       <template #cell-staffingk="{ ligne }">
         <template v-if="est(ligne, 'portefeuille')">
-          {{ ecarts.get(ligne['portefeuille'] as string)?.coutTrimestre == null ? t('socle.cellule.vide') : formaterK(ecarts.get(ligne['portefeuille'] as string)!.coutTrimestre!) }}
+          {{ ecarts.get(ligne['portefeuille'] as string)?.coutAnnuel == null ? t('socle.cellule.vide') : formaterK(ecarts.get(ligne['portefeuille'] as string)!.coutAnnuel!) }}
         </template>
       </template>
       <template #cell-etp="{ ligne }">
@@ -146,6 +146,7 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
       <template #cell-staffing="{ ligne }">
         <template v-if="est(ligne, 'portefeuille')">
           <PastilleEcartEquipes
+            annuel
             :ligne="ecarts.get(ligne['portefeuille'] as string)"
             :trimestre="trimestreEcart"
           />

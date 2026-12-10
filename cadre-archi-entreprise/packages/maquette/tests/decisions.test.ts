@@ -11,8 +11,8 @@ describe('faux serveur : écran Décisions', () => {
     const l = await liste(creerFauxServeur())
     for (const type of ['arbitrage', 'porte', 'avis_architecture', 'adr']) expect(l.some((d) => d.extrait.typeDecision === type), type).toBe(true)
     for (const statut of ['brouillon', 'soumise', 'acceptee', 'rejetee', 'remplacee', 'depreciee']) expect(l.some((d) => d.statut === statut), statut).toBe(true)
-    // L'arbitrage budgétaire n'existe qu'avec l'extension Budget, absente de la maquette
-    expect(l.some((d) => d.extrait.typeDecision === 'arbitrage_budgetaire')).toBe(false)
+    // La clôture de la campagne T1 (scénario Budget) laisse une décision d'arbitrage budgétaire
+    expect(l.some((d) => d.extrait.typeDecision === 'arbitrage_budgetaire')).toBe(true)
   })
 
   it('chaque filtre rend un sous-ensemble non vide : type, statut, portefeuille', async () => {

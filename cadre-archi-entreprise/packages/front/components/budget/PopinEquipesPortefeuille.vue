@@ -5,7 +5,6 @@ import Dialogue from '~/components/socle/Dialogue.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import FenetreEquipe from '~/components/parametrage/FenetreEquipe.vue'
-import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.vue'
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { EquipeApi, EquipesApi } from '~/utils/equipes'
@@ -38,6 +37,19 @@ const lignes = computed(() => (groupe.value?.equipes ?? []).map((e) => ({
   cout: e.coutInternes === null && e.coutExternes === null ? null : (e.coutInternes ?? 0) + (e.coutExternes ?? 0),
   periode: periode(e),
 })))
+const ligneEcart = computed(() => ecarts.value.get(props.portefeuille))
+/** Bande sous le tableau (PNG 05) : enveloppe, staffing annuel et écart, tels que le serveur les donne. */
+const texteBande = computed(() => {
+  const l = ligneEcart.value
+  if (l === undefined || l.statut === 'aucune_equipe') return t('budget.exercice_budgetaire.popin.aucune')
+  const enveloppe = l.capaciteAnnuelle === null ? '' : formaterMontantK(l.capaciteAnnuelle)
+  if (l.statut === 'cout_non_renseigne') return t('equipes.ecart.bande_cout_manquant', { enveloppe: enveloppe === '' ? '—' : enveloppe })
+  const staffing = formaterMontantK(l.coutAnnuel ?? 0)
+  if (l.statut === 'capacite_non_fixee') return t('equipes.ecart.bande_sans_enveloppe', { staffing })
+  const ecart = formaterMontantK(Math.abs(l.ecartAnnuel ?? 0))
+  return t('equipes.ecart.bande', { enveloppe, staffing, ecart: t(l.statut === 'depassement' ? 'equipes.ecart.annuel_depassement' : l.statut === 'disponible' ? 'equipes.ecart.annuel_disponible' : 'equipes.ecart.equilibre', { ecart, trimestre: '' }) })
+})
+const couleurBande = computed(() => (ligneEcart.value?.statut === 'depassement' ? 'rouge' : ligneEcart.value?.statut === 'disponible' || ligneEcart.value?.statut === 'equilibre' ? 'vert' : 'gris'))
 const q = (v: string): string => v.split('-').toReversed().join(' ')
 const periode = (e: EquipeApi): string => (e.debut === null && e.fin === null ? t('equipes.periode.toujours') : `${e.debut === null ? '…' : q(e.debut)} → ${e.fin === null ? '…' : q(e.fin)}`)
 const charger = async (): Promise<void> => {
@@ -70,16 +82,6 @@ onMounted(charger)
       {{ t('equipes.chargement_erreur') }}
     </p>
     <template v-else>
-      <p class="voyant">
-        <PastilleEcartEquipes
-          :ligne="ecarts.get(portefeuille)"
-          :trimestre="trimestre"
-        />
-        <span
-          v-if="ecarts.get(portefeuille)?.statut === 'aucune_equipe' || ecarts.get(portefeuille) === undefined"
-          class="aide"
-        >{{ t('budget.exercice_budgetaire.popin.aucune') }}</span>
-      </p>
       <Tableau
         :colonnes="colonnes"
         :lignes="lignes"
@@ -111,6 +113,18 @@ onMounted(charger)
           </button>
         </template>
       </Tableau>
+      <p
+        class="bande"
+        :class="`bande--${couleurBande}`"
+        role="status"
+        data-testid="bande-staffing"
+      >
+        <span
+          class="pastille"
+          aria-hidden="true"
+        />
+        {{ texteBande }}
+      </p>
       <BoutonPlus
         v-if="donnees?.droits.declarer"
         :libelle="t('equipes.nouvelle')"
@@ -139,7 +153,12 @@ onMounted(charger)
 
 <style scoped>
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; }
-.voyant { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 0.75rem; }
+.bande { display: flex; gap: 0.6rem; align-items: center; margin: 0.75rem 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); background: var(--surface-douce); }
+.bande--rouge { background: color-mix(in srgb, var(--statut-attente) 16%, var(--surface)); font-weight: 600; }
+.bande--vert { background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); }
+.pastille { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--statut-brouillon); flex: none; }
+.bande--rouge .pastille { background: var(--statut-ecart); }
+.bande--vert .pastille { background: var(--statut-conforme); }
 .crayon { font: inherit; border: 0; background: none; color: var(--couleur-accent); cursor: pointer; }
 .bouton { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); }

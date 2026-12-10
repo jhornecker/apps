@@ -95,7 +95,12 @@
     "resume_equilibre": "Enveloppe : {capacite} · équipes actives du trimestre : {cout} → capacité atteinte",
     "court_disponible": "+{ecart}",
     "court_depassement": "−{ecart}",
-    "court_incomplet": "équipes : …"
+    "court_incomplet": "équipes : …",
+    "annuel_disponible": "{ecart} disponibles",
+    "annuel_depassement": "dépassement de {ecart}",
+    "bande": "Enveloppe {enveloppe} · staffing {staffing} · {ecart}",
+    "bande_cout_manquant": "Enveloppe {enveloppe} · staffing : coût manquant, écart non calculé",
+    "bande_sans_enveloppe": "Enveloppe non fixée · staffing {staffing} : rien à comparer"
   },
   "glyphe_info": "ⓘ"
 }
