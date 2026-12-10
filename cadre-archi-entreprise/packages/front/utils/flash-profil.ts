@@ -5,6 +5,7 @@ export type PastilleFlash = { code: string; n?: number; couleur: CouleurStatut }
 export type LienFlash = { cle: string; chemin: string }
 export type TuileFlash = {
   code: string
+  /** Prête à afficher : en `pourcentage`, c'est déjà le pourcentage arrondi servi par le serveur. */
   valeur: number
   format: 'entier' | 'euros' | 'pourcentage' | 'fraction'
   sur?: number
@@ -13,7 +14,7 @@ export type TuileFlash = {
   lien: LienFlash
 }
 export type LigneEcheanceFlash = { date: string; instance: string; objet: string; preparer: PastilleFlash; lien: LienFlash }
-export type LigneBarreFlash = { libelle: string; segments: { code: string; valeur: number; couleur: CouleurStatut | 'neutre' }[]; detail: string | null; lien: LienFlash | null }
+export type LigneBarreFlash = { libelle: string; segments: { code: string; valeur: number; couleur: CouleurStatut | 'neutre' }[]; montants: { engage: number; enveloppe: number } | null; lien: LienFlash | null }
 export type LigneListeFlash = { id: string | null; titre: string; pastille: PastilleFlash | null; indication: string | null; lien: LienFlash }
 type EnteteBloc = { code: string; largeur: number; lien: LienFlash | null }
 export type BlocFlash =

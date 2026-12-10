@@ -12,7 +12,7 @@ const valeur = computed(() => {
   const { format, valeur: v, sur } = props.tuile
   if (format === 'euros') return eurosCompacts(v, locale.value)
   if (format === 'fraction') return t('flash.fraction', { n: nombre(v), sur: nombre(sur ?? 0) })
-  if (format === 'pourcentage') return t('flash.pourcentage', { n: sur ? Math.round((v / sur) * 100) : 0 })
+  if (format === 'pourcentage') return t('flash.pourcentage', { n: nombre(v) })
   return nombre(v)
 })
 const precision = computed(() => {
@@ -34,7 +34,7 @@ const precision = computed(() => {
       class="lien"
       :to="tuile.lien.chemin"
     >
-      {{ t(`flash.lien.${tuile.lien.cle}`) }} {{ t('flash.fleche') }}
+      {{ t(`flash.lien.${tuile.lien.cle}`) }} <span aria-hidden="true">{{ t('flash.fleche') }}</span>
     </NuxtLink>
   </div>
 </template>

@@ -48,11 +48,33 @@ describe('Flash par profil', () => {
   it('une barre est décrite par un texte (segments et nombres), sans style en ligne', () => {
     const bloc: BlocFlash = {
       code: 'qualification', largeur: 5, lien: null, type: 'barres',
-      lignes: [{ libelle: 'initiatives', segments: [{ code: 'qualifiees', valeur: 8, couleur: 'conforme' }, { code: 'a_qualifier', valeur: 3, couleur: 'neutre' }], detail: null, lien: null }],
+      lignes: [{ libelle: 'initiatives', segments: [{ code: 'qualifiees', valeur: 8, couleur: 'conforme' }, { code: 'a_qualifier', valeur: 3, couleur: 'brouillon' }], montants: null, lien: null }],
     }
     const w = mount(CarteBlocFlash, { props: { bloc }, global })
     expect(w.get('svg').attributes('aria-label')).toBe('8 qualifiées, 3 à qualifier')
     expect(w.html()).not.toContain('style=')
+  })
+
+  it('une barre de budget dit ses montants en euros, servis tels quels (aucun découpage de texte)', () => {
+    const bloc: BlocFlash = {
+      code: 'budget_par_portefeuille', largeur: 5, lien: null, type: 'barres',
+      lignes: [{ libelle: 'Digital', segments: [{ code: 'engage', valeur: 400000, couleur: 'accent' }, { code: 'libre', valeur: 600000, couleur: 'neutre' }], montants: { engage: 400000, enveloppe: 1000000 }, lien: null }],
+    }
+    const w = mount(CarteBlocFlash, { props: { bloc }, global })
+    expect(w.get('svg').attributes('aria-label')).toBe(`${eurosCompacts(400000, 'fr')} engagé, ${eurosCompacts(600000, 'fr')} libre`)
+    expect(w.get('.detail').text()).toBe(`${eurosCompacts(400000, 'fr')} sur ${eurosCompacts(1000000, 'fr')}`)
+  })
+
+  it('la barre de dette est décrite par ses trois nombres ; la flèche des liens est masquée aux lecteurs d’écran', () => {
+    const bloc: BlocFlash = { code: 'dette', largeur: 5, lien: { cle: 'consulter', chemin: '/nc' }, type: 'dette', dette: { assumee: 2, subie: 3, enResorption: 1 }, lignes: [] }
+    const w = mount(CarteBlocFlash, { props: { bloc }, global })
+    expect(w.get('svg').attributes('aria-label')).toBe('Dette : 2 assumée, 3 subie, 1 en résorption')
+    expect(w.get('a [aria-hidden="true"]').text()).toBe('→')
+  })
+
+  it('une tuile en pourcentage affiche la valeur servie, sans la recalculer', () => {
+    const tuile: Tuile = { code: 'couverture_gaps', valeur: 67, format: 'pourcentage', precision: null, couleur: 'conforme', lien: { cle: 'consulter', chemin: '/capacites' } }
+    expect(mount(TuileFlash, { props: { tuile }, global }).get('i').text()).toBe('67 %')
   })
 
   it('une tuile formate le montant, le pourcentage et la précision que le serveur lui donne', () => {

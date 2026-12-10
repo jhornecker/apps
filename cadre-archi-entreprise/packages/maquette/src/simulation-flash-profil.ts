@@ -22,9 +22,10 @@ const PROFIL_PAR_ROLE: Readonly<Record<string, ProfilFlash>> = { architecte: 'ar
 export type Couleur = 'conforme' | 'attente' | 'ecart' | 'nuance' | 'brouillon' | 'accent'
 export type Pastille = { code: string; n?: number; couleur: Couleur }
 export type LienFlash = { cle: string; chemin: string }
+/** `valeur` est servie prête à afficher : en `pourcentage`, c'est déjà le pourcentage arrondi (le front ne calcule rien). */
 export type Tuile = { code: string; valeur: number; format: 'entier' | 'euros' | 'pourcentage' | 'fraction'; sur?: number; precision: { code: string; n?: number; m?: number } | null; couleur: Couleur | null; lien: LienFlash }
 export type LigneEcheance = { date: string; instance: string; objet: string; preparer: Pastille; lien: LienFlash }
-export type LigneBarre = { libelle: string; segments: { code: string; valeur: number; couleur: Couleur | 'neutre' }[]; detail: string | null; lien: LienFlash | null }
+export type LigneBarre = { libelle: string; segments: { code: string; valeur: number; couleur: Couleur | 'neutre' }[]; montants: { engage: number; enveloppe: number } | null; lien: LienFlash | null }
 export type LigneListe = { id: string | null; titre: string; pastille: Pastille | null; indication: string | null; lien: LienFlash }
 export type Bloc =
   | { code: string; largeur: number; lien: LienFlash | null; type: 'echeances'; lignes: LigneEcheance[] }
@@ -59,8 +60,10 @@ type Montants = { lignes: { initiative: string; totalExercice: number }[] }
 export const lireFlashProfil = async (routeur: Routeur, identite: Identite, demande: string | null): Promise<FlashProfil> => {
   const roles = identite.utilisateur().roles
   const profilDuRole = roles.map((r) => PROFIL_PAR_ROLE[r]).find((p) => p !== undefined) ?? 'lecteur_transverse'
-  // Simulé : seul le rôle lecteur peut se voir attribuer le profil « directeur hors DSI » (le serveur n'a pas ce rôle).
-  const profil: ProfilFlash = demande === 'directeur_hors_dsi' && profilDuRole === 'lecteur_transverse' ? 'directeur_hors_dsi' : profilDuRole
+  // Simulé : seule une session qui n'a que le rôle lecteur peut se voir attribuer le profil « directeur hors DSI » (le serveur n'a pas ce rôle). Le profil ne fait
+  // que restreindre ce qui est montré : toutes les lectures restent celles du rôle de la session.
+  const seulementLecteur = roles.length > 0 && roles.every((r) => r === 'lecteur')
+  const profil: ProfilFlash = demande === 'directeur_hors_dsi' && seulementLecteur ? 'directeur_hors_dsi' : profilDuRole
   const lire = async <T>(chemin: string): Promise<T | undefined> => {
     const r = await routeur.appeler('GET', chemin, undefined, identite)
     return r === undefined || r.statut >= 400 ? undefined : (r.corps as T)
@@ -82,7 +85,7 @@ export const lireFlashProfil = async (routeur: Routeur, identite: Identite, dema
   const exercice = exercices?.exercices[0]?.id
   const synthese = exercice === undefined ? undefined : await lire<Synthese>(`/budget/exercices/${exercice}/syntheses-campagnes`)
   const campagne = synthese?.campagnes.find((c) => c.nature === 'annuelle' && c.etat === 'en_cours') ?? synthese?.campagnes[0]
-  const ecarts = campagne?.trimestres[0] === undefined ? undefined : await lire<Ecart>(`/equipes/ecart?trimestre=${campagne.trimestres[0]}`)
+  const ecarts = campagne?.trimestres[0] === undefined ? undefined : await lire<Ecart>(`/equipes/ecart?trimestre=${encodeURIComponent(campagne.trimestres[0])}`)
   const montants = exercice === undefined ? undefined : await lire<Montants>(`/budget/exercices/${exercice}/montants`)
 
   const lien = (cle: string, chemin: string): LienFlash => ({ cle, chemin })
@@ -157,7 +160,7 @@ export const lireFlashProfil = async (routeur: Routeur, identite: Identite, dema
         { code: 'engage', valeur: p.retenu, couleur: 'accent' },
         { code: 'libre', valeur: Math.max(enveloppe - p.retenu, 0), couleur: 'neutre' },
       ],
-      detail: `${p.retenu};${enveloppe}`,
+      montants: { engage: p.retenu, enveloppe },
       lien: null,
     }
   })
@@ -224,8 +227,8 @@ export const lireFlashProfil = async (routeur: Routeur, identite: Identite, dema
   })
   const ligneApp = (a: Objet, code: string): LigneListe => ({ id: a.id, titre: a.titre, pastille: { code, couleur: code === 'a_qualifier' ? 'brouillon' : 'attente' }, indication: null, lien: lien(code === 'a_qualifier' ? 'qualifier' : 'poursuivre', fiche(a.id)) })
   const barresQualification = (): LigneBarre[] => [
-    { libelle: 'initiatives', segments: [{ code: 'qualifiees', valeur: actives.length - iniAQualifier.length - iniEnCours.length, couleur: 'conforme' }, { code: 'en_cours', valeur: iniEnCours.length, couleur: 'attente' }, { code: 'a_qualifier', valeur: iniAQualifier.length, couleur: 'neutre' }], detail: null, lien: lien(action('initiatives'), '/initiatives') },
-    { libelle: 'applications', segments: [{ code: 'qualifiees', valeur: appsQualifiees, couleur: 'conforme' }, { code: 'en_cours', valeur: appsEnCours.length, couleur: 'attente' }, { code: 'a_qualifier', valeur: appsAQualifier.length, couleur: 'neutre' }], detail: null, lien: lien(action('applications'), '/applications') },
+    { libelle: 'initiatives', segments: [{ code: 'qualifiees', valeur: actives.length - iniAQualifier.length - iniEnCours.length, couleur: 'conforme' }, { code: 'en_cours', valeur: iniEnCours.length, couleur: 'attente' }, { code: 'a_qualifier', valeur: iniAQualifier.length, couleur: 'brouillon' }], montants: null, lien: lien(action('initiatives'), '/initiatives') },
+    { libelle: 'applications', segments: [{ code: 'qualifiees', valeur: appsQualifiees, couleur: 'conforme' }, { code: 'en_cours', valeur: appsEnCours.length, couleur: 'attente' }, { code: 'a_qualifier', valeur: appsAQualifier.length, couleur: 'brouillon' }], montants: null, lien: lien(action('applications'), '/applications') },
   ]
 
   const tuileEcheances: Tuile = { code: 'echeances', valeur: echeances.length, format: 'entier', precision: { code: 'dont_demain', n: seances.filter((s) => s.date === demain).length }, couleur: 'attente', lien: lien('calendrier', '/instances') }
@@ -235,6 +238,8 @@ export const lireFlashProfil = async (routeur: Routeur, identite: Identite, dema
   const simule = ['profil', 'perimetre', 'derniere_visite', 'okr_en_retard', 'qualification']
   const dette = flash?.dette ?? { assumee: 0, subie: 0, enResorption: 0 }
   const bloc = <B extends Bloc>(b: B): B => b
+  const gaps = flash?.indicateurs.couvertureGaps ?? { couverts: 0, total: 0 }
+  const partCouverte = gaps.total === 0 ? 0 : Math.round((gaps.couverts / gaps.total) * 100)
 
   switch (profil) {
     case 'architecte':
@@ -327,7 +332,7 @@ export const lireFlashProfil = async (routeur: Routeur, identite: Identite, dema
           { code: 'initiatives_en_cours', valeur: actives.filter((i) => i.statut !== 'brouillon').length, format: 'entier', precision: null, couleur: null, lien: lien('consulter', '/initiatives') },
           { code: 'applications_suivies', valeur: etatsApps.length, format: 'entier', precision: { code: 'part_qualifiees', n: etatsApps.length === 0 ? 0 : Math.round((appsQualifiees / etatsApps.length) * 100) }, couleur: null, lien: lien('consulter', '/applications') },
           tuileBudget,
-          { code: 'couverture_gaps', valeur: flash?.indicateurs.couvertureGaps.couverts ?? 0, format: 'pourcentage', sur: flash?.indicateurs.couvertureGaps.total ?? 0, precision: { code: 'gaps_sans_initiative', n: (flash?.indicateurs.couvertureGaps.total ?? 0) - (flash?.indicateurs.couvertureGaps.couverts ?? 0) }, couleur: 'conforme', lien: lien('consulter', '/capacites') },
+          { code: 'couverture_gaps', valeur: partCouverte, format: 'pourcentage', precision: { code: 'gaps_sans_initiative', n: gaps.total - gaps.couverts }, couleur: 'conforme', lien: lien('consulter', '/capacites') },
         ],
         blocs: [
           bloc({ code: 'echeances_lecture', largeur: 7, lien: lien('calendrier', '/instances'), type: 'echeances', lignes: echeances }),

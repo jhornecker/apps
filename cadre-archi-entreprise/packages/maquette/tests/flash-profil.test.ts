@@ -26,13 +26,21 @@ describe('Flash par profil (simulé, composé de vraies lectures)', () => {
     expect((await lire('lecteur', 'directeur_hors_dsi')).profil).toBe('directeur_hors_dsi')
     expect((await lire('architecte', 'directeur_hors_dsi')).profil).toBe('architecte')
     expect((await lire('porteur', 'directeur_hors_dsi')).profil).toBe('manager_portfolio')
+    expect((await lire('decideur', 'directeur_hors_dsi')).profil).toBe('gouvernance_dsi')
+    // Un profil demandé autre que « directeur hors DSI » est ignoré : le profil vient toujours du rôle de la session.
+    expect((await lire('lecteur', 'architecte')).profil).toBe('lecteur_transverse')
+    expect((await lire('lecteur', 'gouvernance_dsi')).lectureSeule).toBe(true)
   })
 
   it('lecture seule : lecteur et directeur n’ont aucun geste d’action, seulement « consulter » ou un lien de navigation', async () => {
     for (const f of [await lire('lecteur'), await lire('lecteur', 'directeur_hors_dsi')]) {
       expect(f.lectureSeule).toBe(true)
       const actions = ['arbitrer', 'qualifier', 'poursuivre', 'donner_avis', 'ordre_du_jour']
-      const liens = f.blocs.flatMap((b) => (b.type === 'barres' ? b.lignes.map((l) => l.lien) : (lignesDe(b) as { lien: { cle: string } }[]).map((l) => l.lien)))
+      const liens = [
+        ...f.tuiles.map((t) => t.lien),
+        ...f.blocs.map((b) => b.lien),
+        ...f.blocs.flatMap((b) => (b.type === 'barres' ? b.lignes.map((l) => l.lien) : (lignesDe(b) as { lien: { cle: string } }[]).map((l) => l.lien))),
+      ]
       expect(liens.filter((l) => l !== null && actions.includes(l.cle))).toEqual([])
     }
     expect((await lire('architecte')).lectureSeule).toBe(false)
@@ -45,6 +53,16 @@ describe('Flash par profil (simulé, composé de vraies lectures)', () => {
     const tuile = (await lire('architecte')).tuiles.find((t) => t.code === 'budget_engage')
     expect(tuile?.valeur).toBe(annuelle.reduce((s2, p) => s2 + p.retenu, 0))
     expect(tuile?.sur).toBe(annuelle.reduce((s2, p) => s2 + (p.enveloppe ?? 0), 0))
+  })
+
+  it('la couverture des gaps est servie en pourcentage, calculé côté serveur depuis `GET /flash`', async () => {
+    const s = creerFauxServeur()
+    s.definirRole('lecteur')
+    const { indicateurs } = await s.fetcher<{ indicateurs: { couvertureGaps: { couverts: number; total: number } } }>('/api/flash')
+    const tuile = (await lire('lecteur')).tuiles.find((t) => t.code === 'couverture_gaps')
+    const { couverts, total } = indicateurs.couvertureGaps
+    expect(tuile?.format).toBe('pourcentage')
+    expect(tuile?.valeur).toBe(total === 0 ? 0 : Math.round((couverts / total) * 100))
   })
 
   it('le manager portfolio ne voit que son portefeuille ; le directeur que les initiatives de sa direction', async () => {

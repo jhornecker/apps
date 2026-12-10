@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
-import type { BlocFlash, LienFlash, PastilleFlash } from '~/utils/flash-profil'
+import type { BlocFlash, LienFlash, LigneBarreFlash, PastilleFlash } from '~/utils/flash-profil'
 import { eurosCompacts } from '~/utils/flash-profil-format'
 
 /** Un bloc du Flash par profil : échéances (tableau), barres (budget, qualification), liste de lignes ou dette. Le serveur dit quoi, quand et vers où. */
@@ -21,14 +21,13 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'instance', libelle: t('flash.echeance.instance') },
   { cle: 'objet', libelle: t('flash.echeance.objet') },
   { cle: 'preparer', libelle: t('flash.echeance.preparer') },
-  { cle: 'lien', libelle: '' },
+  { cle: 'lien', libelle: t('flash.echeance.action') },
 ])
 const lignesEcheances = computed(() => (props.bloc.type === 'echeances' ? props.bloc.lignes.map((l, i) => ({ ...l, cle: String(i) })) : []))
-const montants = (detail: string | null): string => {
-  if (!detail) return ''
-  const [engage, enveloppe] = detail.split(';').map(Number)
-  return t('flash.engage_sur', { engage: eurosCompacts(engage ?? 0, locale.value), enveloppe: eurosCompacts(enveloppe ?? 0, locale.value) })
-}
+const euros = (n: number): string => eurosCompacts(n, locale.value)
+const montants = (l: LigneBarreFlash): string => (l.montants ? t('flash.engage_sur', { engage: euros(l.montants.engage), enveloppe: euros(l.montants.enveloppe) }) : '')
+/** Texte de la barre pour les lecteurs d'écran : chaque segment, en euros pour un budget. */
+const descriptionBarre = (l: LigneBarreFlash): string => l.segments.map((s) => `${l.montants ? euros(s.valeur) : nombre(s.valeur)} ${t(`flash.segment.${s.code}`)}`).join(t('flash.virgule'))
 const largeur = (segments: { valeur: number }[], valeur: number): number => {
   const total = segments.reduce((s, x) => s + x.valeur, 0)
   return total === 0 ? 0 : (valeur / total) * 100
@@ -36,6 +35,9 @@ const largeur = (segments: { valeur: number }[], valeur: number): number => {
 const debut = (segments: { valeur: number }[], index: number): number => segments.slice(0, index).reduce((s, x) => s + largeur(segments, x.valeur), 0)
 const totalDette = computed(() => (props.bloc.type === 'dette' ? props.bloc.dette.assumee + props.bloc.dette.subie + props.bloc.dette.enResorption : 0))
 const partDette = (n: number): number => (totalDette.value === 0 ? 0 : (n / totalDette.value) * 100)
+const descriptionDette = computed(() =>
+  props.bloc.type === 'dette' ? t('flash.dette_description', { assumee: nombre(props.bloc.dette.assumee), subie: nombre(props.bloc.dette.subie), resorption: nombre(props.bloc.dette.enResorption) }) : '',
+)
 const vide = computed(() => {
   const b = props.bloc
   return b.type === 'dette' ? false : b.lignes.length === 0
@@ -49,7 +51,7 @@ const vide = computed(() => {
       #action
     >
       <NuxtLink :to="bloc.lien.chemin">
-        {{ texteLien(bloc.lien) }} {{ t('flash.fleche') }}
+        {{ texteLien(bloc.lien) }} <span aria-hidden="true">{{ t('flash.fleche') }}</span>
       </NuxtLink>
     </template>
 
@@ -82,7 +84,7 @@ const vide = computed(() => {
       </template>
       <template #cell-lien="{ ligne }">
         <NuxtLink :to="(ligne['lien'] as LienFlash).chemin">
-          {{ texteLien(ligne['lien'] as LienFlash) }} {{ t('flash.fleche') }}
+          {{ texteLien(ligne['lien'] as LienFlash) }} <span aria-hidden="true">{{ t('flash.fleche') }}</span>
         </NuxtLink>
       </template>
     </Tableau>
@@ -100,7 +102,7 @@ const vide = computed(() => {
         <svg
           class="barre"
           role="img"
-          :aria-label="l.segments.map((s) => `${nombre(s.valeur)} ${t(`flash.segment.${s.code}`)}`).join(', ')"
+          :aria-label="descriptionBarre(l)"
           viewBox="0 0 100 4"
           preserveAspectRatio="none"
         >
@@ -114,15 +116,15 @@ const vide = computed(() => {
             :width="largeur(l.segments, s.valeur)"
           />
         </svg>
-        <span class="detail">{{ montants(l.detail) }}</span>
+        <span class="detail">{{ montants(l) }}</span>
         <NuxtLink
           v-if="l.lien"
           :to="l.lien.chemin"
         >
-          {{ texteLien(l.lien) }} {{ t('flash.fleche') }}
+          {{ texteLien(l.lien) }} <span aria-hidden="true">{{ t('flash.fleche') }}</span>
         </NuxtLink>
         <ul
-          v-if="!l.detail"
+          v-if="!l.montants"
           class="legende"
         >
           <li
@@ -134,7 +136,7 @@ const vide = computed(() => {
         </ul>
       </div>
       <ul
-        v-if="bloc.lignes.some((l) => l.detail)"
+        v-if="bloc.lignes.some((l) => l.montants)"
         class="legende"
       >
         <li
@@ -151,7 +153,7 @@ const vide = computed(() => {
         <svg
           class="barre"
           role="img"
-          :aria-label="t('flash.bloc.dette')"
+          :aria-label="descriptionDette"
           viewBox="0 0 100 4"
           preserveAspectRatio="none"
         >
@@ -180,19 +182,19 @@ const vide = computed(() => {
         <ul class="legende">
           <li>
             <Pill
-              :libelle="String(bloc.dette.assumee)"
+              :libelle="nombre(bloc.dette.assumee)"
               couleur="nuance"
             /> {{ t('flash.dette_assumee') }}
           </li>
           <li>
             <Pill
-              :libelle="String(bloc.dette.subie)"
+              :libelle="nombre(bloc.dette.subie)"
               couleur="ecart"
             /> {{ t('flash.dette_subie') }}
           </li>
           <li>
             <Pill
-              :libelle="String(bloc.dette.enResorption)"
+              :libelle="nombre(bloc.dette.enResorption)"
               couleur="conforme"
             /> {{ t('flash.dette_resorption') }}
           </li>
@@ -224,7 +226,7 @@ const vide = computed(() => {
             class="sans-coupure"
             :to="l.lien.chemin"
           >
-            {{ texteLien(l.lien) }} {{ t('flash.fleche') }}
+            {{ texteLien(l.lien) }} <span aria-hidden="true">{{ t('flash.fleche') }}</span>
           </NuxtLink>
         </li>
       </ul>

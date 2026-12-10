@@ -155,7 +155,8 @@
     "date": "Date",
     "instance": "Instance",
     "objet": "Objet",
-    "preparer": "À préparer"
+    "preparer": "À préparer",
+    "action": "Action"
   },
   "objet": {
     "initiatives": "Initiatives",
@@ -172,5 +173,7 @@
     "voir_comme": "Voir comme"
   },
   "fleche": "→",
-  "separateur": " · "
+  "separateur": " · ",
+  "virgule": ", ",
+  "dette_description": "Dette : {assumee} assumée, {subie} subie, {resorption} en résorption"
 }
