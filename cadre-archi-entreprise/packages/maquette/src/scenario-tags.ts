@@ -1,10 +1,9 @@
 import type { creerRouteur } from './routeur.ts'
 import type { HorlogeMaquette } from './horloge.ts'
-import type { StockEnjeuxServis } from './simulation-enjeux-servis.ts'
 
 /**
  * Tags « famille : valeur » des initiatives (jeu fictif) : posés par la vraie commande `modifierObjet` (le champ `tags` existe sur tous les objets).
- * Les liens directs initiative → enjeu sont, eux, simulés (voir `simulation-enjeux-servis.ts`) : ils sont préparés dans la table en mémoire.
+ * Les liens directs initiative → enjeu sont posés par la vraie commande `gererLien` (lien `sert`).
  */
 type Routeur = ReturnType<typeof creerRouteur>
 
@@ -19,7 +18,7 @@ const TAGS: Readonly<Record<string, readonly string[]>> = {
   'INI-012': ['Programme : Distributeurs', 'Nature : opportunité', 'Impact : commerce'],
 }
 
-export const jouerScenarioTags = async (routeur: Routeur, horloge: HorlogeMaquette, stock: StockEnjeuxServis): Promise<void> => {
+export const jouerScenarioTags = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<void> => {
   const identite = { utilisateur: () => ({ id: 'a.durand', roles: ['architecte'] as const }) }
   horloge.regler('2026-11-29T09:00:00.000Z')
   for (const [id, tags] of Object.entries(TAGS)) {
@@ -41,5 +40,12 @@ export const jouerScenarioTags = async (routeur: Routeur, horloge: HorlogeMaquet
     }
   }
   const directs: Record<string, readonly string[]> = { 'INI-001': ['S2'], 'INI-002': ['S3', 'O3.1'], 'INI-007': ['S2', 'O3.1'], 'INI-008': ['S2'], 'INI-004': ['S1'] }
-  for (const [ini, codes] of Object.entries(directs)) stock.set(ini, new Set(codes.flatMap((c) => { const id = idDe(c); return id === undefined ? [] : [id] })))
+  for (const [ini, codes] of Object.entries(directs)) {
+    for (const code of codes) {
+      const cible = idDe(code)
+      if (cible === undefined) continue
+      const r = await routeur.appeler('POST', '/commandes/gererLien', { id: ini, action: 'ajouter', lien: { type: 'sert', cible } }, identite)
+      if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_tags: ${ini} sert ${code} -> ${JSON.stringify(r?.corps)}`)
+    }
+  }
 }
