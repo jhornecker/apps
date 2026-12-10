@@ -1326,6 +1326,7 @@
     "equipes": "Équipes",
     "etapes": {
       "libelle": "Étapes de l'exercice",
+      "fait": "✓",
       "parametres": "Paramètres et enveloppes",
       "arbitrage": "Arbitrage",
       "suivi": "Suivi",
