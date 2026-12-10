@@ -247,30 +247,37 @@ def _scenario(c: _Contexte, o: SlideScenario) -> None:
 
 def _cout_equipe(c: _Contexte, o: SlideCoutEquipe) -> None:
     s = c.slide(o.titre or c.t("cout_equipe_titre"), o.sous_titre)
-    gauche = int(c.utile * 0.62)
+    gauche = int(c.utile * 0.62) if o.lecture else c.utile
     h = int(2.6 * CM)
-    plafond = max([max(li.capacite_k, li.cout_k or 0) for li in o.lignes] + [1]) * 1.1
+    plafond = max([max(li.capacite_k or 0, li.cout_k or 0) for li in o.lignes] + [1]) * 1.1
     for i, li in enumerate(o.lignes):
         y = HAUT + i * h
         zone(s, MARGE, y, gauche * 0.55, int(0.7 * CM), [(li.portefeuille, 13, ENCRE, True)])
-        zone(s, MARGE + gauche * 0.4, y, gauche * 0.6, int(0.7 * CM), c.t("capacite_trim").format(k=_k(li.capacite_k)), pt=12, couleur=DISCRET, align=PP_ALIGN.RIGHT)
+        capacite = c.t("capacite_trim").format(k=_k(li.capacite_k)) if li.capacite_k is not None else c.t("capacite_non_fixee")
+        zone(s, MARGE + gauche * 0.4, y, gauche * 0.6, int(0.7 * CM), capacite, pt=12, couleur=DISCRET, align=PP_ALIGN.RIGHT)
         # La barre est le coût ; le trait noir est le repère de capacité fixée.
         forme(s, MARGE, y + int(0.8 * CM), gauche, int(0.7 * CM), FILET, rond=0.2)
-        if li.cout_k is None:
-            ecart, tx, couleur = c.t("ecart_non_calcule"), c.t("cout_non_saisi"), "gris"
+        if li.cout_k is not None:
+            forme(s, MARGE, y + int(0.8 * CM), max(int(gauche * li.cout_k / plafond), int(0.3 * CM)), int(0.7 * CM), ton("rouge" if li.capacite_k is not None and li.cout_k > li.capacite_k else "bleu"), rond=0.2, nom=f"cout-{li.portefeuille}")
+        if li.capacite_k is not None:
+            repere = MARGE + int(gauche * li.capacite_k / plafond)
+            filet(s, repere, y + int(0.7 * CM), repere, y + int(1.6 * CM), ENCRE, 2.25)
+        if li.cout_k is None or li.capacite_k is None:
+            ecart, couleur = c.t("ecart_non_calcule"), "gris"
+            tx = c.t(f"situation_{li.situation}") if li.situation else (c.t("cout_non_saisi") if li.cout_k is None else c.t("capacite_non_fixee"))
+            if li.cout_k is not None:
+                tx = c.t("cout_equipes_k").format(k=_k(li.cout_k)) + " · " + tx
         else:
             ecart_k = li.capacite_k - li.cout_k
             ecart, couleur = _signe(ecart_k), "vert" if ecart_k >= 0 else "rouge"
             tx = c.t("cout_disponible" if ecart_k >= 0 else "cout_depassement").format(k=_k(li.cout_k))
-            forme(s, MARGE, y + int(0.8 * CM), max(int(gauche * li.cout_k / plafond), int(0.3 * CM)), int(0.7 * CM), ton("bleu" if couleur == "vert" else couleur), rond=0.2)
-        repere = MARGE + int(gauche * li.capacite_k / plafond)
-        filet(s, repere, y + int(0.7 * CM), repere, y + int(1.6 * CM), ENCRE, 2.25)
         pastille(s, MARGE, y + int(1.65 * CM), int(4.0 * CM), ecart, couleur, h=int(0.65 * CM))
         zone(s, MARGE + int(4.2 * CM), y + int(1.6 * CM), gauche - int(4.2 * CM), int(0.75 * CM), tx, pt=12, couleur=DISCRET)
-    x = MARGE + gauche + int(0.6 * CM)
-    w = c.utile - gauche - int(0.6 * CM)
-    forme(s, x, HAUT, w, int(7.6 * CM), FOND_NOTE, rond=0.04)
-    zone(s, x + int(0.3 * CM), HAUT + int(0.2 * CM), w - int(0.6 * CM), int(6.6 * CM), [(c.t("lecture_titre"), 14, ENCRE, True)] + [(li, 12, DISCRET, False) for li in o.lecture], ancre=MSO_ANCHOR.TOP)
+    if o.lecture:
+        x = MARGE + gauche + int(0.6 * CM)
+        w = c.utile - gauche - int(0.6 * CM)
+        forme(s, x, HAUT, w, int(7.6 * CM), FOND_NOTE, rond=0.04)
+        zone(s, x + int(0.3 * CM), HAUT + int(0.2 * CM), w - int(0.6 * CM), int(6.6 * CM), [(c.t("lecture_titre"), 14, ENCRE, True)] + [(li, 12, DISCRET, False) for li in o.lecture], ancre=MSO_ANCHOR.TOP)
 
 
 def _enjeux(c: _Contexte, o: SlideEnjeux) -> None:

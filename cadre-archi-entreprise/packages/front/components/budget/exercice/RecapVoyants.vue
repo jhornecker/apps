@@ -5,7 +5,9 @@ import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.vue'
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import { messageErreur } from '~/utils/erreurs'
 import { trimestreDeReference } from '~/utils/equipes'
+import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import type { LectureExerciceApi } from '~/utils/budget'
 import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
 
@@ -14,7 +16,7 @@ import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
  * Les chiffres viennent de `GET .../syntheses-campagnes` et le voyant de `GET /equipes/ecart` : rien n'est calculé ici. Un signal, jamais une limite.
  */
 const props = defineProps<{ exercice: string; annee: number; mode: 'arbitrage' | 'suivi'; libelle: (code: string) => string }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const api = useApi()
 const { formaterMontantK: formaterK } = useFormatBudget()
 const { lignes: ecarts, charger: chargerEcart } = useEcartEquipes()
@@ -37,6 +39,26 @@ const charger = async (): Promise<void> => {
   await chargerEcart(trimestre.value)
 }
 onMounted(charger)
+
+// Export pptx de la slide « coût par équipe » du trimestre de référence : le serveur rend la même lecture que le voyant ; rien n'est stocké.
+const occupe = ref(false)
+const erreur = ref('')
+const info = ref('')
+const exporter = async (): Promise<void> => {
+  if (occupe.value) return
+  occupe.value = true
+  erreur.value = ''
+  info.value = ''
+  try {
+    const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>('commandes/exporterSlideCoutEquipes', 'POST', { trimestre: trimestre.value })
+    declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
+    info.value = t('budget.recap.export_fait', { nom: f.nom })
+  } catch (e) {
+    erreur.value = messageErreur(e, t, te)
+  } finally {
+    occupe.value = false
+  }
+}
 watch(() => props.exercice, () => void charger())
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'portefeuille', libelle: t('budget.param.portefeuille'), tri: false, filtre: false, entete: true },
@@ -53,6 +75,28 @@ const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => 
     class="recap"
   >
     <h3>{{ t(`budget.recap.titre_${mode}`) }}</h3>
+    <p
+      v-if="mode === 'suivi'"
+      class="export"
+    >
+      <button
+        type="button"
+        class="lien"
+        :disabled="occupe"
+        data-testid="exporter-slide-cout-equipes"
+        @click="exporter"
+      >
+        {{ occupe ? t('budget.recap.export_en_cours') : t('budget.recap.exporter_slide') }}
+      </button>
+      <span
+        v-if="info"
+        role="status"
+      > {{ info }}</span>
+      <span
+        v-if="erreur"
+        role="alert"
+      > {{ erreur }}</span>
+    </p>
     <Tableau
       :colonnes="colonnes"
       :lignes="lignes"
@@ -83,4 +127,5 @@ const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => 
 <style scoped>
 .recap { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.9rem 1.1rem; }
 h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+.export { margin: 0 0 0.6rem; font-size: 0.9rem; }
 </style>

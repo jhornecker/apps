@@ -166,8 +166,9 @@ class SlideScenario(SlideBase):
 
 class LigneCoutEquipe(Strict):
     portefeuille: Court
-    capacite_k: Entier
-    cout_k: Entier | None = None  # null : coût des équipes non saisi, écart « non calculé »
+    capacite_k: Entier | None = None  # null : capacité non fixée, écart « non calculé »
+    cout_k: Entier | None = None  # null : coût des équipes non saisi ou aucune équipe, écart « non calculé »
+    situation: Literal["aucune_equipe", "cout_non_renseigne", "capacite_non_fixee"] | None = None
 
 
 class SlideCoutEquipe(SlideBase):

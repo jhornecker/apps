@@ -195,3 +195,15 @@ def test_pied_avec_objet_date_et_numero() -> None:
     tout = textes(r.content)
     assert "Cadre · Gaps · 2026-12-10" in tout
     assert client.post("/rendu/slide-objet", json={"objet": EXEMPLES["gap"], "date": "10/12"}).status_code == 422
+
+
+def test_cout_equipe_sans_capacite_sans_panneau_de_lecture() -> None:
+    objet = {"type": "cout_equipe", "lignes": [
+        {"portefeuille": "A", "capacite_k": 100, "cout_k": 80},
+        {"portefeuille": "B", "cout_k": 50, "situation": "capacite_non_fixee"},
+        {"portefeuille": "C", "situation": "aucune_equipe"},
+    ]}
+    contenu = rendre(objet)
+    tout = textes(contenu)
+    assert "+20 k€" in tout and tout.count("écart non calculé") == 2 and "aucune équipe active" in tout and "capacité non fixée" in tout
+    assert "Lecture" not in tout
