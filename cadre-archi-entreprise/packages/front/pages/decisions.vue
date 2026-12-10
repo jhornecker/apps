@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 
 /** Décisions : la liste générique du registre (sept types), plus l'attente en jours des décisions soumises (`GET /decisions-en-attente`). */
 type Groupe = { cle: string | null; adrs: { adr: string; attenteJours: number; requisAvant: string | null }[] }
@@ -26,5 +27,13 @@ const supplements = computed(() => ({
   <ListeObjets
     rubrique="decisions"
     :supplements="supplements"
-  />
+  >
+    <template #outils>
+      <BoutonExportSlide
+        commande="exporterSlideDecisions"
+        :libelle="t('export.slide_decisions')"
+        testid="exporter-slide-decisions"
+      />
+    </template>
+  </ListeObjets>
 </template>

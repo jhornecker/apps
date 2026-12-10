@@ -163,12 +163,11 @@ EXEMPLES: dict[str, dict] = {
     },
     "decisions": {
         "type": "decisions",
-        "note": "Conditions de succès : un sponsor métier, des décisions sous un mois. Statuts : proposée, acceptée, refusée, reportée, remplacée.",
         "cartes": [
-            {"titre": "Lancer la phase 1", "statut": {"texte": "Proposée", "ton": "orange"}, "texte": "Dispositif de deux équipes, enveloppe 2 170 k€, réserve incluse.", "pied": "Décideur : Comité d'architecture · ADR-001 · bloque INI-001"},
-            {"titre": "Sécuriser le patrimoine existant", "statut": {"texte": "Acceptée", "ton": "vert"}, "texte": "Premier lot livré avant fin 2027.", "pied": "Décideur : Direction SI · ADR-002 · bloque INI-002"},
-            {"titre": "Adopter trois principes", "statut": {"texte": "Acceptée", "ton": "vert"}, "texte": "Un client, un identifiant ; temps réel par défaut ; aucun front sans contrat d'API.", "pied": "Décideur : Comité d'architecture · ADR-003 · bloque INI-003"},
-            {"titre": "Limiter les renforts", "statut": {"texte": "Reportée", "ton": "gris"}, "texte": "Au plus 8 personnes en régie, le reste au forfait.", "pied": "Décideur : Direction SI · ADR-004 · bloque INI-004"},
+            {"titre": "Lancer la phase 1", "statut": "soumise", "texte": "Dispositif de deux équipes, enveloppe 2 170 k€, réserve incluse.", "decideur": "Comité d'architecture", "reference": "ADR-001", "bloque": "INI-001", "attente_jours": 12},
+            {"titre": "Sécuriser le patrimoine existant", "statut": "acceptee", "texte": "Premier lot livré avant fin 2027.", "decideur": "Direction SI", "reference": "ADR-002", "bloque": "INI-002"},
+            {"titre": "Adopter trois principes", "statut": "acceptee", "texte": "Un client, un identifiant ; temps réel par défaut ; aucun front sans contrat d'API.", "decideur": "Comité d'architecture", "reference": "ADR-003"},
+            {"titre": "Limiter les renforts", "statut": "remplacee", "texte": "Au plus 8 personnes en régie, le reste au forfait.", "decideur": "Direction SI", "reference": "ADR-004", "bloque": "INI-004"},
         ],
     },
     "gantt": {

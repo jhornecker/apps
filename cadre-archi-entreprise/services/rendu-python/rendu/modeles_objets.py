@@ -252,9 +252,12 @@ class SlideLots(SlideBase):
 
 class CarteDecision(Strict):
     titre: Court
-    statut: Pastille
+    statut: Literal["brouillon", "soumise", "acceptee", "rejetee", "remplacee", "depreciee"]
     texte: Libre = ""
-    pied: Court = ""
+    decideur: Court | None = None
+    reference: Court | None = None  # identifiant de la décision (« ADR-001 »)
+    bloque: Court | None = None  # initiative que la décision bloque tant qu'elle n'est pas prise
+    attente_jours: int | None = Field(default=None, ge=0, le=36500)
 
 
 class SlideDecisions(SlideBase):

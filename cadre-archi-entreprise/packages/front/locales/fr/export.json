@@ -20,5 +20,6 @@
   "slide_equipes": "Exporter la slide Équipes (pptx)",
   "slide_capacites": "Exporter la slide Capacités (pptx)",
   "slide_lots": "Exporter la slide Lots par vague (pptx)",
+  "slide_decisions": "Exporter la slide Décisions en attente (pptx)",
   "slide_instance": "Exporter la slide de l'instance (pptx)"
 }
