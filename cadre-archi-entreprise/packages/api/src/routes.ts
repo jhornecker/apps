@@ -208,6 +208,12 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   }, { bodyLimit: 1024 })
 
+  // Export pptx de la carte TIME : même lecture que `GET /notation/carte` (mêmes filtres), base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideTime', strict({ domaine: z.string().optional(), criticite: z.string().optional() }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSlideTime(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))
   commande(

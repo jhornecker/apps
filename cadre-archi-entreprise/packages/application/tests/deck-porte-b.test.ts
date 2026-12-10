@@ -88,6 +88,14 @@ describe('deck de la porte B (D2)', () => {
       expect(await pieces(m)).toHaveLength(1)
     }
   })
+  it('une référence inconnue est tracée au diagnostic sans aucun texte rédigé', async () => {
+    const { m, deps } = avec(new AssistantFactice([sortie({}, [libre({ gauche: [{ type: 'citation', ref: 'attendu.inconnu.note' }] })])]))
+    const lignes: Record<string, unknown>[] = []
+    await poser(m)
+    await preparerDossierPorte({ ...deps, diagnostic: (e) => void lignes.push(e) })({ initiative: INI, porte: 'b' })
+    expect(lignes).toContainEqual({ evenement: 'assistant_sortie_refusee', usage: 'deck_porte_b', objet: INI, raison: 'ref_inconnue', ref: 'attendu.inconnu.note' })
+    expect(JSON.stringify(lignes)).not.toContain('HLD')
+  })
   it('sans assistant, indisponible ou quota : mode dégradé, le deck existe', async () => {
     const cas: [AssistantFactice | undefined, string][] = [
       [undefined, 'assistant_absent'], [new AssistantFactice([], false), 'assistant_absent'],
@@ -113,7 +121,7 @@ describe('résolution des références et contrôle des chiffres (pures)', () =>
   const faits = (): FaitsPorteB => ({
     garde: { initiative: { id: 'INI-014', titre: 'Portail', validation: 'avant_projet', complexite: null }, portefeuille: null, porte: { code: 'b', libelle: 'Lancement', etat: 'prevue', issue: null, prevue: '2027-01-14', instance: 'comite_dsi' }, score: { fournis: 5, total: 6, pourcent: 83 }, photographie: { date: '2026-12-10', version: 1 } },
     enjeux: { statut: 'inaccessible' }, okr: { statut: 'inaccessible' },
-    budget: { statut: 'ok', donnees: { exercice: 'EXE-2027', maturite: 'macro', coutTotalAlloue: 140_000, trimestres: [{ ref: 'budget.2027-T1', trimestre: '2027-T1', build: 45_000, run: 0, total: 45_000 }], enveloppePortefeuille: 420_000 } },
+    budget: { statut: 'ok', donnees: { exercice: 'EXE-2027', maturite: 'macro', coutTotalAlloue: 140_000, trimestres: [{ ref: 'budget.2027-T1', trimestre: '2027-T1', build: 45_000, run: 0, total: 45_000 }], enveloppePortefeuille: 420_000, situation: null, equipes: null } },
     porteurs: { statut: 'inaccessible' }, trajectoire: { statut: 'inaccessible' }, decision: { attendus: [], alertes: [] },
   })
   const base = (libres: unknown[]) => SortieDeckPorteB.parse(JSON.parse(sortie({ enjeux: 'Texte.', okr: 'Texte.' }, libres)))
@@ -123,9 +131,14 @@ describe('résolution des références et contrôle des chiffres (pures)', () =>
     expect(chiffresInconnus('Un écart de 40 k€', autorises)).toEqual(['40'])
     expect(chiffresInconnus('4,5 puis 77,0', autorises)).toEqual(['4.5', '77'])
   })
+  it('le disponible et le signal des équipes du portefeuille rendent citables les chiffres de la slide Budget validée', () => {
+    const f = faits()
+    const avecSituation: FaitsPorteB = { ...f, budget: { statut: 'ok', donnees: { ...(f.budget.statut === 'ok' ? f.budget.donnees : ({} as never)), situation: { enveloppe: 420_000, arbitre: 380_000, consomme: 210_000, dontInitiative: 140_000, disponible: 40_000, voyant: 'proche_plafond' }, equipes: { trimestre: '2027-T1', coutAnnuel: 380_000, capaciteAnnuelle: 420_000, ecartAnnuel: 40_000, statut: 'disponible' } } } }
+    expect(chiffresInconnus('Un écart de 40 k€ ; 380 k€ arbitrés, 210 k€ consommés', nombresAutorises(avecSituation))).toEqual([])
+  })
   it('un graphique n\'accepte que des valeurs numériques, une citation que du texte', () => {
     const f = faits()
-    expect(resoudreDeckPorteB(base([libre({ gauche: [{ type: 'graphique', forme: 'barres', refs: ['budget.2027-T1', 'budget.total'] }], droite: [] })]), f)).toMatchObject({ ok: true, valeur: { libres: [{ gauche: [{ type: 'graphique', points: [{ valeur: 45_000 }, { valeur: 140_000 }] }] }] } })
+    expect(resoudreDeckPorteB(base([libre({ gauche: [{ type: 'graphique', forme: 'barres', refs: ['budget.2027-T1', 'budget.total'] }], droite: [] })]), f)).toMatchObject({ ok: true, valeur: { libres: [{ gauche: [{ type: 'graphique', points: [{ valeur: 45 }, { valeur: 140 }] }] }] } })
     expect(resoudreDeckPorteB(base([libre({ gauche: [{ type: 'graphique', forme: 'barres', refs: ['garde.seance'] }] })]), f)).toMatchObject({ ok: false, erreur: { code: 'ref_incompatible', ref: 'garde.seance' } })
     expect(resoudreDeckPorteB(base([libre({ gauche: [{ type: 'citation', ref: 'budget.total' }] })]), f)).toMatchObject({ ok: false, erreur: { code: 'ref_incompatible' } })
   })

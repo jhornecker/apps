@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
+import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import CarteTimeSvg from '~/components/notation/CarteTimeSvg.vue'
 import LegendeCarteTime from '~/components/notation/LegendeCarteTime.vue'
 import PanneauxCarteTime from '~/components/notation/PanneauxCarteTime.vue'
@@ -103,7 +104,15 @@ const changerMode = (cle: string): void => {
         :etiquette="t('notation.carte.couleur')"
         @update:model-value="changerMode"
       />
+      <BoutonExportSlide
+        v-if="carte.gestes.exporterPptx.permis"
+        commande="exporterSlideTime"
+        :libelle="t('export.slide_time')"
+        :corps="{ ...(domaine ? { domaine } : {}), ...(criticite ? { criticite } : {}) }"
+        testid="exporter-slide-time"
+      />
       <BoutonGeste
+        v-else
         :geste="carte.gestes.exporterPptx"
         :libelle="t('notation.carte.exporter')"
       />

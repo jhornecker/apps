@@ -5,9 +5,16 @@ import { avecEquipes, monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
 
-const faits = async (roles: Parameters<typeof monde>[0] = ['architecte']) => {
+const faits = async (roles: Parameters<typeof monde>[0] = ['architecte'], budget = false) => {
   const m = monde(roles)
-  const deps = avecEquipes(m, [{ code: 'portail', libelle: 'Équipe Portail', portefeuille: 'digital', personnes: 6 }])
+  const base = avecEquipes(m, [{ code: 'portail', libelle: 'Équipe Portail', portefeuille: 'digital', personnes: 6, coutInternes: 100_000, coutExternes: 44_000 } as never])
+  const deps = budget ? { ...base, extensions: ['architecture', 'budget'] as never } : base
+  if (budget) {
+    await m.poser(objets.exercice({
+      enveloppe: 3_000_000, campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }],
+      portefeuilles: [{ portefeuille: 'digital', enveloppe: 420_000, tj: null }],
+    }))
+  }
   await m.poser(
     objets.enjeu({ id: 'ENJ-01', niveau: 'strategique', titre: 'Améliorer l\'expérience client' }),
     objets.enjeu({ id: 'ENJ-02', titre: 'Parcours en ligne', porteur: 'direction Digital', liens: [{ type: 'repond_a', cible: 'ENJ-01' }], resultatsCles: [{ id: 'KR-1', libelle: 'Actes en self-care', mode: 'saisi', unite: 'nombre', depart: 8, actuel: 8, cible: 12 }] }),
@@ -48,6 +55,18 @@ describe('assemblerFaitsPorteB (deck de la porte B, D1)', () => {
     expect(index.get('okr.ENJ-02.KR-1')).toMatchObject({ origine: 'okr' })
     expect(index.get('attendu.hld.note')).toMatchObject({ valeur: 'v0.6' })
     expect(index.has('budget.total')).toBe(false)
+  })
+  it('avec l\'extension Budget : situation du portefeuille (écran Budget) et signal des équipes, lus avec les droits, et cités en k€', async () => {
+    const f = await faits(['architecte'], true)
+    expect(f.budget.statut).toBe('ok')
+    const b = f.budget.statut === 'ok' ? f.budget.donnees : null
+    expect(b?.situation).toMatchObject({ enveloppe: 420_000, voyant: expect.any(String) })
+    expect(b?.situation?.disponible).toBe(420_000 - (b?.situation?.arbitre ?? 0))
+    expect(b?.equipes).toMatchObject({ capaciteAnnuelle: 420_000, coutAnnuel: 144_000, ecartAnnuel: 276_000 })
+    expect(f.porteurs.statut === 'ok' && f.porteurs.donnees.equipe?.coutTrimestre).toBe(36_000)
+    const index = indexerFaitsPorteB(f)
+    expect(index.get('equipes.ecart_annuel')).toMatchObject({ valeur: 276, origine: 'equipe' })
+    expect(index.get('budget.disponible')?.libelle).toContain('k€')
   })
   it('lecteur : mêmes faits lus avec ses droits (aucune lecture « en administrateur »)', async () => {
     const f = await faits(['lecteur'])
