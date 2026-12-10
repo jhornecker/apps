@@ -43,6 +43,17 @@ describe('faux serveur : enjeux servis (SIMULÉ : liens directs en mémoire ; «
     await expect(s.fetcher('/api/enjeux-servis', { method: 'POST', body: { initiative: 'INI-003', enjeu: s1, action: 'ajouter' } })).rejects.toMatchObject({ statusCode: 403 })
   })
 
+  it('un porteur n\'écrit que sur ses initiatives (liens gérables annoncés par le vrai serveur) ; un autre objet ou une action inconnue est refusé', async () => {
+    const s = creerFauxServeur('porteur')
+    const arbre = await s.fetcher<{ strategiques: { id: string; code: string }[] }>('/api/enjeux/arbre')
+    const s1 = arbre.strategiques.find((e) => e.code === 'S1')?.id ?? ''
+    await s.fetcher('/api/enjeux-servis', { method: 'POST', body: { initiative: 'INI-001', enjeu: s1, action: 'ajouter' } })
+    expect((await lire(s, 'INI-001')).lignes.map((l) => l.code)).toContain('S1')
+    await expect(s.fetcher('/api/enjeux-servis', { method: 'POST', body: { initiative: 'INI-002', enjeu: s1, action: 'ajouter' } })).rejects.toMatchObject({ statusCode: 403 })
+    await expect(s.fetcher('/api/enjeux-servis', { method: 'POST', body: { initiative: 'INI-001', enjeu: s1, action: 'vider' } })).rejects.toMatchObject({ statusCode: 400 })
+    await expect(s.fetcher('/api/enjeux-servis', { method: 'POST', body: { initiative: s1, enjeu: s1, action: 'ajouter' } })).rejects.toMatchObject({ statusCode: 400 })
+  })
+
   it('remet les liens simulés à zéro avec le jeu fictif', async () => {
     const s = creerFauxServeur()
     const arbre = await s.fetcher<{ strategiques: { id: string; code: string }[] }>('/api/enjeux/arbre')
