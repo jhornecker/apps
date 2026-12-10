@@ -29,17 +29,18 @@ const NATIVES: readonly string[] = ['id', 'titre', 'statut', ...COLONNES_LISTE.i
 
 const Colonne = z.string().min(1).max(PREFIXE_COLONNE_TAG.length + FAMILLE_TAG_LONGUEUR_MAX)
 const Mot = z.string().trim().min(1).max(80)
-const Entree = z.strictObject({
+/** Entrée de l'export (schéma partagé avec la route : une seule source). Listes bornées : 60 colonnes, 50 familles de tags, 50 valeurs par famille, 20 filtres de colonne. */
+export const SchemaEntreeExporterListe = z.strictObject({
   type: TYPE_TAGS,
   format: z.enum(['xlsx', 'csv']),
   statut: z.string().max(40).optional(),
-  filtres: z.record(z.string().max(40), z.string().max(200)).optional(),
+  filtres: z.record(z.string().max(40), z.string().max(200)).refine((o) => Object.keys(o).length <= 20, { message: 'trop_de_filtres' }).optional(),
   enjeu: EnjId.optional(),
   tags: z.array(z.strictObject({ famille: Mot, valeurs: z.array(Mot).min(1).max(50) })).max(50).optional(),
   recherche: z.string().max(200).optional(),
   colonnes: z.array(Colonne).min(1).max(COLONNES_EXPORT_MAX),
 })
-export type EntreeExporterListe = z.input<typeof Entree>
+export type EntreeExporterListe = z.input<typeof SchemaEntreeExporterListe>
 
 export type ResultatExportListe = { nom: string; type: string; contenu: Uint8Array; lignes: number }
 
@@ -53,7 +54,7 @@ export const exporterListe =
   async (entree: EntreeExporterListe): Promise<Result<ResultatExportListe, ErreurCommande>> => {
     const acces = autoriser(deps, 'exporterListe')
     if (!acces.ok) return acces
-    const lu = Entree.safeParse(entree)
+    const lu = SchemaEntreeExporterListe.safeParse(entree)
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? 'entree', 'valeur_invalide'))
     const e = lu.data
     // Colonnes admises : id, titre, statut, colonnes de liste du type, enjeux servis, une colonne par famille de tags (`tag:<Famille>`).

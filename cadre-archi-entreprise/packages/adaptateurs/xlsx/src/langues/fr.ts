@@ -81,6 +81,8 @@ export const fr: LangueGabarit = {
     'initiatives.natureValeur': ['Nature de la valeur', 'Une ou plusieurs natures, en codes séparés par ; (productivite;qualitatif).'],
     'initiatives.valeurAttendue': ['Valeur attendue', 'Ce que l’initiative doit apporter, en texte libre.'],
     'initiatives.applicationsDecommissionnees': ['Applications décommissionnées', 'Identifiants des applications que l’initiative retire (APP-001;APP-002) : lien « décommissionne ».'],
+    'initiatives.enjeux': ['Enjeux servis', 'Identifiants des enjeux servis en direct (ENJ-01;ENJ-02), stratégiques ou opérationnels : lien « sert ». Les enjeux doivent exister avant l’import (feuille Enjeux ou déjà dans Cadre).'],
+    'initiatives.tags': ['Tags', 'Tags séparés par ;, au format « Famille : valeur » (Impact : finance;Data : produit). 80 caractères au plus par tag, 30 tags au plus.'],
     'initiatives.corps': ['Description', 'Texte libre.'],
     'lots.initiative': ['Initiative', 'Identifiant de l’initiative qui porte le lot (INI-012) : dans la feuille Initiatives ou déjà dans Cadre.'],
     'lots.titre': ['Titre', 'Intitulé du lot (une tranche livrable de l’initiative).'],

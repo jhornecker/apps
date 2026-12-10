@@ -11,7 +11,7 @@ import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessu
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
-import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { creerHorlogeSysteme } from './horloge.ts'
@@ -77,6 +77,7 @@ try {
     lecteurDocuments: new LecteurDocumentsFichiers(),
     gabarits: new FabriqueGabaritsXlsx(),
     ecrivain: new EcrivainXlsx(),
+    ecrivainCsv: new EcrivainCsv(),
     tailleMaxImport: configuration.tailleMaxImport,
     rendu: new RenduObservable(new RenduDocumentsHttp({ url: configuration.rendu.url, delaiMs: configuration.rendu.delaiMs, langue: configuration.rendu.langue, client: configuration.rendu.client }), telemetrie),
     // IA : sans fournisseur configuré, `assistant.actif` est faux et tout passe en mode dégradé.

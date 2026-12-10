@@ -1,5 +1,5 @@
-import type { ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
-import { ChoixEquipeVue, EquipeLue, Geste, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
+import type { ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, LigneEnjeuServi, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
+import { LIENS_ENJEU_SERVI, ChoixEquipeVue, EquipeLue, Geste, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
 import { CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat } from '@cadre/domaine'
 import { z } from 'zod'
 
@@ -32,7 +32,7 @@ export const SortieFiche = z.object({
   empreinte: z.string(),
 }) satisfies z.ZodType<Fiche>
 
-export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])) })) satisfies z.ZodType<readonly LigneListe[]>
+export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])), tags: z.array(z.string()) })) satisfies z.ZodType<readonly LigneListe[]>
 
 export const SortieFlash = z.object({
   indicateurs: z.object({
@@ -313,3 +313,14 @@ export const SortieArbreEnjeux = z.object({
   })),
   nonRattaches: z.array(EnjeuOperationnel),
 }) satisfies z.ZodType<ArbreEnjeuxApi>
+
+// Enjeux servis, tags du parc, transformation de tags et export de la liste (LLD initiative-enjeu-tags).
+/** Enjeux servis d'une initiative : `code` (S1, O1.2) nul pour un enjeu hors de l'arbre (abandonné, non rattaché). */
+export const SortieEnjeuxServis = z.object({
+  lignes: z.array(z.object({ id: EnjId, code: z.string().nullable(), titre: z.string(), niveau: z.string(), statut: z.string(), lien: z.enum(LIENS_ENJEU_SERVI) })),
+}) satisfies z.ZodType<{ lignes: readonly LigneEnjeuServi[] }>
+export const SortieParcTags = z.object({
+  familles: z.array(z.object({ famille: z.string(), nombre: z.number().int(), valeurs: z.array(z.object({ valeur: z.string(), nombre: z.number().int() })) })),
+})
+export const SortieTransformerTags = z.object({ modifies: z.number().int() })
+export const SortieExportListe = z.object({ nom: z.string(), type: z.string(), contenuBase64: z.string(), taille: z.number().int(), lignes: z.number().int() })

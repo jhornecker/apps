@@ -13,7 +13,8 @@ import { ecrireObjet, enEcriture, noteAction, preparer, validation, type DepsEcr
 
 export type DepsTransformerTags = DepsEcriture & { journalTechnique?: Journal | undefined }
 
-const Entree = z.strictObject({ type: TYPE_TAGS, transformation: Transformation })
+/** Entrée de la commande (schéma partagé avec la route : une seule source). */
+export const SchemaEntreeTransformerTags = z.strictObject({ type: TYPE_TAGS, transformation: Transformation })
 export type EntreeTransformerTags = { type: string; transformation: Transformation }
 
 /** Une écriture qui lève (panne technique) devient une erreur retournée : la compensation s'applique comme pour tout autre échec. */
@@ -39,7 +40,7 @@ export const transformerTags =
   async (entree: EntreeTransformerTags): Promise<Result<{ modifies: number }, ErreurCommande>> => {
     const acces = autoriser(deps, 'transformerTags')
     if (!acces.ok) return acces
-    const lu = Entree.safeParse(entree)
+    const lu = SchemaEntreeTransformerTags.safeParse(entree)
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? 'transformation', 'valeur_invalide'))
     const auteur = acces.valeur.id
     const { transformation } = lu.data
