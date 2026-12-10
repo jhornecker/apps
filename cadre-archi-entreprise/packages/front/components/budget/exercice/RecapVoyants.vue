@@ -6,6 +6,7 @@ import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { trimestreDeReference } from '~/utils/equipes'
+import type { LectureExerciceApi } from '~/utils/budget'
 import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
 
 /**
@@ -15,15 +16,23 @@ import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
 const props = defineProps<{ exercice: string; annee: number; mode: 'arbitrage' | 'suivi'; libelle: (code: string) => string }>()
 const { t } = useI18n()
 const api = useApi()
-const { formaterK } = useFormatBudget()
+const { formaterMontantK: formaterK } = useFormatBudget()
 const { lignes: ecarts, charger: chargerEcart } = useEcartEquipes()
 const syntheses = ref<SynthesesCampagnesApi | undefined>(undefined)
+// Arbitrage : même source que les cartes de la page (« retenu + projeté » de l'exercice, par portefeuille), pas le retenu des seules campagnes de période.
+const demandes = ref<Readonly<Record<string, number>>>({})
 const trimestre = computed(() => trimestreDeReference(props.annee))
 const charger = async (): Promise<void> => {
   try {
     syntheses.value = await api.lire<SynthesesCampagnesApi>(`budget/exercices/${encodeURIComponent(props.exercice)}/syntheses-campagnes`)
   } catch {
     syntheses.value = undefined
+  }
+  try {
+    const l = await api.lire<LectureExerciceApi>(`budget/exercices/${encodeURIComponent(props.exercice)}`)
+    demandes.value = Object.fromEntries(Object.entries(l.complements.portefeuilles).map(([code, v]) => [code, v.demande]))
+  } catch {
+    demandes.value = {}
   }
   await chargerEcart(trimestre.value)
 }
@@ -35,7 +44,7 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'enveloppe', libelle: t('budget.param.enveloppe'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'voyant', libelle: t('budget.exercice_budgetaire.colonne.voyant'), tri: false, filtre: false },
 ])
-const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => ({ portefeuille: p.portefeuille, valeur: props.mode === 'arbitrage' ? p.retenu : p.atterrissage, enveloppe: p.enveloppe })))
+const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => ({ portefeuille: p.portefeuille, valeur: props.mode === 'arbitrage' ? (demandes.value[p.portefeuille] ?? null) : p.atterrissage, enveloppe: p.enveloppe })))
 </script>
 
 <template>

@@ -41,9 +41,9 @@ const etapes = computed(() => [
 
 <style scoped>
 .etapes { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--bordure); overflow-x: auto; }
-button { display: grid; gap: 0.05rem; justify-items: start; padding: 0.45rem 0.9rem 0.5rem; font: inherit; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--texte-secondaire); white-space: nowrap; cursor: pointer; text-align: left; }
-button b { font-size: 0.95rem; color: var(--texte); }
-button span { font-size: 0.75rem; }
+button { display: grid; gap: 0.05rem; justify-items: start; padding: 0.3rem 0.8rem 0.35rem; font: inherit; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--texte-secondaire); white-space: nowrap; cursor: pointer; text-align: left; }
+button b { font-size: 0.85rem; font-weight: 600; color: var(--texte); }
+button span { display: none; }
 button:hover { background: var(--surface-douce); border-radius: var(--rayon-petit) var(--rayon-petit) 0 0; }
 button[aria-current='step'] { border-bottom-color: var(--couleur-accent); }
 button[aria-current='step'] b { color: var(--couleur-accent); }

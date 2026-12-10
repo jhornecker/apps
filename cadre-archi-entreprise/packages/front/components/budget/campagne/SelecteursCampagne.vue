@@ -20,7 +20,7 @@ defineEmits<{ 'update:exercice': [id: string]; 'update:campagne': [id: string] }
 
 <template>
   <div
-    v-if="exercices.length > 1 || (campagnes.length > 0 && campagne !== null)"
+    v-if="exercices.length > 1 || (campagnes.length > 1 && campagne !== null)"
     class="selecteurs"
   >
     <SelecteurExercice
@@ -30,7 +30,7 @@ defineEmits<{ 'update:exercice': [id: string]; 'update:campagne': [id: string] }
       @update:model-value="(id) => $emit('update:exercice', id)"
     />
     <SelecteurCampagne
-      v-if="campagnes.length > 0 && campagne !== null"
+      v-if="campagnes.length > 1 && campagne !== null"
       :campagnes="campagnes"
       :model-value="campagne"
       :libelle="libelle"
