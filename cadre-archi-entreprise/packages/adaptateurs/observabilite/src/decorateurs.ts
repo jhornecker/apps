@@ -1,5 +1,5 @@
 import type {
-  DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesPackRevue, DonneesRoadmap, DonneesSchema, DonneesAdr, ErreurRendu, FormatDossier, Index, JournalIa, RenduDocuments, Telemetrie, TraceAppelIa,
+  DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesPackRevue, DonneesSlideObjet, DonneesRoadmap, DonneesSchema, DonneesAdr, ErreurRendu, FormatDossier, Index, JournalIa, RenduDocuments, Telemetrie, TraceAppelIa,
 } from '@cadre/application'
 import type { DocumentRendu, Objet, Result } from '@cadre/domaine'
 
@@ -66,6 +66,7 @@ export class RenduObservable implements RenduDocuments {
   roadmap(d: DonneesRoadmap) { return this.mesurer('roadmap', () => this.interne.roadmap(d)) }
   slideDecision(d: { readonly adr: DonneesAdr }) { return this.mesurer('slide_decision', () => this.interne.slideDecision(d)) }
   packRevue(d: DonneesPackRevue) { return this.mesurer('pack_revue', () => this.interne.packRevue(d)) }
+  slideObjet(d: DonneesSlideObjet) { return this.mesurer('slide_objet', () => this.interne.slideObjet(d)) }
 }
 
 /**
