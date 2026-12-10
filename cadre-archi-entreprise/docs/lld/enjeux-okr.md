@@ -2,6 +2,8 @@
 
 **Base** : `epic/UX-E05-refonte-adherences` (tête a20d08f3) · **Maquette validée** : branche `maquette/enjeux` (sauvegarde `claude/project-thread-az1o39`, commit 828fdb01), images `docs/maquettes/08_enjeux_hierarchie.png` et `08b_enjeux_creation_gap.png` · **Date** : 9 décembre 2026 · **Validation de la maquette par le porteur** : 9 décembre 2026.
 
+**Mis en œuvre** par la PR 5 (`epic/UX-E05-refonte-adherences`, commit 125c12b6). En cas d'écart, le code, `docs/conventions/typage.md` et `docs/conventions/stockage.md` font foi.
+
 Pas d'ADR projet (décision du porteur du 3 décembre 2026) : les décisions sont notées ici, puis dans `docs/conventions/typage.md` et `docs/conventions/stockage.md` (étape E6).
 
 ## 0. En bref
