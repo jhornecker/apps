@@ -32,12 +32,12 @@ Déjà réel et réutilisé tel quel : agenda des instances, synthèses de campa
 ### 2.1 Une requête, une fonction pure
 
 - **Domaine** `domaine/src/flash-profil.ts` : schémas zod de la sortie (`FlashProfil`, `Tuile`, `Bloc`…, repris de la simulation sans changement de forme),
-  règles pures (`profilsPossibles`, `okrEnRetard`, `etatQualificationInitiative`, `etatQualificationApplication`) et `composerFlashProfil(lectures, profil, perimetre)`
+  règles pures (`profilDe`, `okrEnRetard`, `etatQualificationInitiative`, `etatQualificationApplication`) et `composerFlashProfil(lectures, profil, perimetre)`
   qui porte la composition aujourd'hui écrite dans la simulation (tuiles et blocs par profil).
 - **Application** `application/src/requetes/flash-profil.ts` : `lireFlashProfil(deps)(demande)` autorise (`flashProfil`), choisit le profil, résout le
   périmètre, lit **l'index une seule fois par type** (plus de lecture fiche par fiche) et appelle les requêtes existantes (`flash`, agenda, synthèses,
   écart, arbre) avec le même utilisateur : chaque lecture garde ses propres droits.
-- **API** : `GET /flash-profil?profil=<code>` (paramètre facultatif), sortie zod `SortieFlashProfil` dans `sorties.ts` ; `POST /flash-profil/visite` (2.5).
+- **API** : `GET /flash-profil` (sans paramètre), sortie zod `SortieFlashProfil` dans `sorties.ts` ; `POST /flash-profil/visite` (2.5).
 - La maquette perd sa surcharge : elle appelle la vraie route. Le champ `simule` reste dans la sortie et se vide lot après lot ; le front le montre déjà.
 
 ### 2.2 Profil (RG-FLP-01)
@@ -55,9 +55,8 @@ Le profil n'est **pas un rôle** : il est déduit des rôles de la session (IdP)
 
 Sans rôle reconnu : refus 403, comme toute lecture.
 
-`profilsPossibles(roles, perimetre)` rend la liste ordonnée ci-dessus. **Plusieurs rôles** (question Q1) : proposition, le profil par défaut est le premier de
-la liste ; `?profil=` permet de basculer vers un autre profil **de cette liste seulement** (sinon 403 `profil_non_autorise`, journalisé comme un refus).
-La sortie ajoute `profilsPossibles` pour que le front propose la bascule (le sélecteur de la maquette devient ce choix réel).
+**Une personne n'a qu'un profil** (Q1, tranchée le 10 décembre 2026) : `profilDe(roles, perimetre)` rend le premier profil du tableau ci-dessus dont
+la condition est remplie. Pas de paramètre `?profil=` ni de bascule : le sélecteur de la maquette est retiré au lot F4.
 
 `lectureSeule` est calculé par le serveur : vrai si la session n'a aucun rôle d'écriture (`architecte`, `decideur`, `porteur`). Il ne fait que changer les
 libellés des liens ; les droits restent appliqués par chaque route.
@@ -111,8 +110,8 @@ jour ne vident pas « depuis votre dernière visite »).
 ## 3. Droits et sécurité
 
 - `flashProfil: TOUS`, `noterVisite: TOUS`, `lirePerimetres: ARCHITECTE`, `definirPerimetre: ARCHITECTE` (ajouts en fin de bloc de `permissions.ts`).
-- Le profil ne donne aucun droit : chaque lecture interne passe par `autoriser` avec les rôles de la session ; un profil demandé hors `profilsPossibles` est
-  refusé (403) et journalisé.
+- Le profil ne donne aucun droit : chaque lecture interne passe par `autoriser` avec les rôles de la session ; le choix du profil par le client est
+  sans objet : la route ne prend aucun paramètre de profil.
 - La réponse ne contient que des identifiants, titres, montants agrégés et codes ; pas de corps de fiche. Les liens sont des chemins internes.
 - L'assistant (port `Assistant`) n'intervient pas : le Flash est entièrement calculé par le code.
 
@@ -129,17 +128,17 @@ Chaque lot : une PR vers `epic/UX-E05-refonte-adherences`, tests ciblés (Vitest
 
 | Lot | Contenu | `simule` restant |
 |---|---|---|
-| F1 | Domaine `flash-profil.ts` (schémas, composition, RG-FLP-01/03/04/05), requête, route `GET /flash-profil`, sortie zod, profil par défaut + `?profil=` contrôlé, périmètre SI pour tous ; maquette branchée sur la vraie route (simulation supprimée), test de concordance maquette / vrai serveur | `perimetre`, `derniere_visite` |
+| F1 | Domaine `flash-profil.ts` (schémas, composition, RG-FLP-01/03/04/05), requête, route `GET /flash-profil`, sortie zod, profil unique (RG-FLP-01), périmètre SI pour tous ; maquette branchée sur la vraie route (simulation supprimée), test de concordance maquette / vrai serveur | `perimetre`, `derniere_visite` |
 | F2 | Port, adaptateurs et seed de `perimetres.yaml` ; manager portfolio et directeur hors DSI réels ; applications du périmètre depuis l'index | `derniere_visite` |
 | F3 | `JournalVisites`, `POST /flash-profil/visite`, appel du front | aucun |
-| F4 | Front : bascule de profil depuis `profilsPossibles` (remplace le sélecteur maquette), retrait de `FlashClassique.vue` et du repli ; captures des 5 profils | aucun |
+| F4 | Front : retrait du sélecteur de profil de la maquette, retrait de `FlashClassique.vue` et du repli ; captures des 5 profils | aucun |
 
-Relecture Opus à la fin (droits, refus journalisés, filtres de périmètre, accessibilité de la bascule).
+Relecture Opus à la fin (droits, refus journalisés, filtres de périmètre, accessibilité).
 
 ## 6. Questions au porteur (une à la fois)
 
-- **Q1 — Plusieurs rôles** : quand une session a plusieurs rôles, lequel donne le profil ? Proposition : le plus élevé (architecte > gouvernance > manager >
-  directeur > lecteur) par défaut, avec une bascule vers les autres profils auxquels la personne a droit.
+- **Q1 — Plusieurs rôles** : tranchée le 10 décembre 2026, une personne n'a qu'un profil, le plus élevé (architecte > gouvernance > manager >
+  directeur > lecteur), sans bascule.
 - **Q2 — Périmètre du directeur hors DSI** : le périmètre filtre seulement le Flash ; sur les autres écrans, le directeur lit tout le SI comme un lecteur.
   Proposition : oui en V1 (cloisonner toutes les lectures est un chantier à part).
 - **Q3 — Direction d'une initiative** : le sponsor fait office de direction (égalité sans casse ni accents). Proposition : oui, pas de nouveau champ.
