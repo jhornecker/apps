@@ -388,6 +388,8 @@ export const PERMISSIONS = {
   parcTags: TOUS,
   exporterListe: TOUS,
   transformerTags: ARCHITECTE,
+  // Flash par profil (LLD flash-profil) : le profil ne donne aucun droit, chaque lecture interne garde les siens
+  flashProfil: TOUS,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

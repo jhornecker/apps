@@ -74,7 +74,7 @@ type Cas = ReturnType<typeof composerUseCases>
 type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, unknown>
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|Referentiel|NotationParc|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
+const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|Referentiel|NotationParc|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$)/
 const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer)/
 
 /**
@@ -89,6 +89,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   rechercher: (c) => c.rechercher({ texte: 'Initiative' }),
   chercherReferences: (c) => c.chercherReferences({ texte: 'INI', types: ['initiative', 'decision', 'instance'] }),
   flash: (c) => c.flash(),
+  flashProfil: (c) => c.flashProfil(),
   matriceGaps: (c) => c.matriceGaps({ colonnes: 'toutes' }),
   lireArbreEnjeux: (c) => c.lireArbreEnjeux(),
   carteCapacites: (c) => c.carteCapacites(),
