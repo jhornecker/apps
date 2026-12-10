@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
-import ChampSaisie from '~/components/socle/ChampSaisie.vue'
+import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import FenetreEnveloppe from '~/components/budget/FenetreEnveloppe.vue'
+import PopinEquipesPortefeuille from '~/components/budget/PopinEquipesPortefeuille.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.vue'
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
@@ -50,10 +52,22 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'run', libelle: t('budget.param.run_nouveau'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'demande', libelle: t('budget.param.demande'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'consommation', libelle: t('budget.param.consommation'), tri: false, filtre: false },
+  { cle: 'staffing', libelle: t('budget.exercice_budgetaire.colonne.voyant'), tri: false, filtre: false },
 ])
 const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined => (l['nature'] === 'total' ? 'total' : l['nature'] === 'reserve' ? 'secondaire' : undefined)
 const saisir = (portefeuille: string, v: number | string | null): void =>
   emit('saisir', 'definirParametresPortefeuilleExercice', { portefeuille, enveloppe: v === null ? null : kVersEuros(Number(v)) })
+// Fenêtre de l'enveloppe (stylo ou « + ») et popin des équipes, toutes deux propres à un portefeuille ; la popin se rouvre depuis la fenêtre sans A/R.
+const enveloppeOuverte = ref<string | null>(null)
+const equipesOuvertes = ref<string | null>(null)
+const valider = (k: number | null): void => {
+  if (enveloppeOuverte.value !== null) saisir(enveloppeOuverte.value, k)
+}
+const equipesChangees = (): void => void chargerEcart(trimestreEcart.value)
+const voirEquipes = (): void => {
+  equipesOuvertes.value = enveloppeOuverte.value
+  enveloppeOuverte.value = null
+}
 const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l['nature'] === nature
 </script>
 
@@ -76,10 +90,6 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
             :class="`portefeuille--${ligne['teinte']}`"
             aria-hidden="true"
           />{{ libelle(ligne['portefeuille'] as string) }}
-          <PastilleEcartEquipes
-            :ligne="ecarts.get(ligne['portefeuille'] as string)"
-            :trimestre="trimestreEcart"
-          />
         </template>
         <template v-else-if="est(ligne, 'total')">
           {{ t('budget.param.total_enveloppes') }}
@@ -89,15 +99,30 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
         </template>
       </template>
       <template #cell-enveloppe="{ ligne }">
-        <ChampSaisie
+        <span
           v-if="est(ligne, 'portefeuille')"
-          :model-value="(ligne['enveloppeK'] as number | null)"
-          :modifiable="modifiable"
-          :etiquette="`${t('budget.param.enveloppe')} · ${libelle(ligne['portefeuille'] as string)}`"
-          :repli="t('socle.cellule.vide')"
-          effacable
-          @valider="saisir(ligne['portefeuille'] as string, $event)"
-        />
+          class="montant"
+        >
+          {{ ligne['enveloppeK'] === null ? t('socle.cellule.vide') : formaterK((enveloppeDe(ligne['portefeuille'] as string) ?? 0)) }}
+          <template v-if="modifiable">
+            <BoutonPlus
+              v-if="ligne['enveloppeK'] === null"
+              petit
+              :libelle="t('budget.exercice_budgetaire.fixer', { portefeuille: libelle(ligne['portefeuille'] as string) })"
+              @click="enveloppeOuverte = ligne['portefeuille'] as string"
+            />
+            <button
+              v-else
+              type="button"
+              class="crayon"
+              :aria-label="t('budget.exercice_budgetaire.modifier', { portefeuille: libelle(ligne['portefeuille'] as string) })"
+              :title="t('budget.exercice_budgetaire.modifier', { portefeuille: libelle(ligne['portefeuille'] as string) })"
+              @click="enveloppeOuverte = ligne['portefeuille'] as string"
+            >
+              <span aria-hidden="true">{{ t('budget.exercice_budgetaire.glyphe_modifier') }}</span>
+            </button>
+          </template>
+        </span>
         <template v-else-if="est(ligne, 'total')">
           {{ formaterK(lecture.synthese.sommeEnveloppes) }}
         </template>
@@ -105,6 +130,21 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
           v-else
           data-testid="reserve"
         >{{ formaterK(lecture.synthese.reserve ?? 0) }}</span>
+      </template>
+      <template #cell-staffing="{ ligne }">
+        <template v-if="est(ligne, 'portefeuille')">
+          <PastilleEcartEquipes
+            :ligne="ecarts.get(ligne['portefeuille'] as string)"
+            :trimestre="trimestreEcart"
+          />
+          <button
+            type="button"
+            class="lien"
+            @click="equipesOuvertes = ligne['portefeuille'] as string"
+          >
+            {{ t('budget.exercice_budgetaire.equipes') }}
+          </button>
+        </template>
       </template>
       <template #cell-run="{ ligne }">
         <template v-if="est(ligne, 'portefeuille')">
@@ -156,10 +196,31 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
         </template>
       </template>
     </Tableau>
+    <FenetreEnveloppe
+      v-if="enveloppeOuverte !== null"
+      :libelle="libelle(enveloppeOuverte)"
+      :enveloppe-k="eurosVersK(enveloppeDe(enveloppeOuverte))"
+      :ligne="ecarts.get(enveloppeOuverte)"
+      :trimestre="trimestreEcart"
+      @valider="valider"
+      @equipes="voirEquipes"
+      @ferme="enveloppeOuverte = null"
+    />
+    <PopinEquipesPortefeuille
+      v-if="equipesOuvertes !== null"
+      :portefeuille="equipesOuvertes"
+      :libelle="libelle(equipesOuvertes)"
+      :trimestre="trimestreEcart"
+      @change="equipesChangees"
+      @ferme="equipesOuvertes = null"
+    />
   </Carte>
 </template>
 
 <style scoped>
+.montant { display: inline-flex; align-items: center; gap: 0.4rem; }
+.crayon, .lien { font: inherit; border: 0; background: none; color: var(--couleur-accent); cursor: pointer; padding: 0 0.25rem; }
+.lien { text-decoration: underline; margin-left: 0.4rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.8rem; }
 .rouge { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 .bulle { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.4rem; border-radius: 50%; vertical-align: middle; background: var(--c, var(--portefeuille-0)); }

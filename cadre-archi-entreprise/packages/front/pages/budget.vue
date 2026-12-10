@@ -5,6 +5,7 @@ import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
 import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
 import ExerciceCampagnes from '~/components/budget/exercice/ExerciceCampagnes.vue'
+import EtapesExercice, { type EtapeExercice } from '~/components/budget/EtapesExercice.vue'
 import PassageExercice from '~/components/budget/PassageExercice.vue'
 import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
 import HistoriqueExercice from '~/components/budget/HistoriqueExercice.vue'
@@ -43,7 +44,13 @@ const peutCreer = ref(false)
 const parDefaut = ref<string | null>(null)
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
-const onglet = ref('campagnes')
+// Étape de départ : `?etape=parametres|suivi` (retour depuis l'arbitrage) ; à défaut le suivi, comme avant.
+const onglet = ref(route.query['etape'] === 'parametres' ? 'parametres' : 'campagnes')
+const etape = computed<EtapeExercice>(() => (onglet.value === 'parametres' ? 'parametres' : 'suivi'))
+const choisirEtape = (e: EtapeExercice): void => {
+  if (e === 'arbitrage') void navigateTo({ path: '/arbitrage', query: courant.value === '' ? {} : { exercice: courant.value } })
+  else onglet.value = e === 'parametres' ? 'parametres' : 'campagnes'
+}
 const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
 
@@ -262,6 +269,10 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
       >
         {{ information }}
       </p>
+      <EtapesExercice
+        :etape="etape"
+        @choisir="choisirEtape"
+      />
       <Onglets
         v-model="onglet"
         :onglets="onglets"

@@ -10,6 +10,8 @@ export type Rubrique = {
   /** Rubrique réservée à certains rôles (le contrôle reste dans le use case) : absente du menu des autres, et tant que les rôles ne sont pas connus. */
   readonly roles?: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]
   readonly badge?: SourceBadge
+  /** Écran atteint depuis une autre rubrique (une étape de l'exercice budgétaire) : jamais une entrée du menu. */
+  readonly horsMenu?: true
 }
 
 export const RUBRIQUES: readonly Rubrique[] = [
@@ -30,7 +32,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
   // Extension Budget (UX-E04), sous son propre titre : rien n'apparaît tant qu'elle est inactive.
   { cle: 'budget', route: '/budget', groupe: 'extension_budget', extension: 'budget' },
   // Campagne budgétaire (UX-E04-F08) : cadre commun des vues (barre de vue, bandeau) ; la grille d'arbitrage en est la première vue.
-  { cle: 'arbitrage', route: '/arbitrage', groupe: 'extension_budget', extension: 'budget' },
+  { cle: 'arbitrage', route: '/arbitrage', groupe: 'extension_budget', extension: 'budget', horsMenu: true },
   { cle: 'portefeuilles', route: '/portefeuilles', groupe: 'configuration' },
   { cle: 'import', route: '/import', groupe: 'configuration' },
   { cle: 'parametrage', route: '/parametrage', groupe: 'configuration' },
@@ -46,7 +48,7 @@ export const rubriqueDeType = (type: string): Rubrique | undefined => RUBRIQUES.
 
 /** Rubriques visibles avec ces extensions : celles d'une extension inactive disparaissent. */
 export const rubriquesVisibles = (extensions: readonly string[], roles: readonly string[] = []): readonly Rubrique[] =>
-  RUBRIQUES.filter((r) => (r.extension === undefined || extensions.includes(r.extension)) && (r.roles === undefined || r.roles.some((x) => roles.includes(x))))
+  RUBRIQUES.filter((r) => r.horsMenu !== true && (r.extension === undefined || extensions.includes(r.extension)) && (r.roles === undefined || r.roles.some((x) => roles.includes(x))))
 
 export const rubriqueDeRoute = (chemin: string): Rubrique | undefined =>
   RUBRIQUES.find((r) => chemin === r.route || chemin.startsWith(`${r.route}/`))

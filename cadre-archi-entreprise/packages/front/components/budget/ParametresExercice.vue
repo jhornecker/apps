@@ -63,7 +63,7 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
       :chiffres="chiffres"
       :etiquette="t('budget.cartouche.titre')"
     />
-    <div class="deuxcol">
+    <div class="une-col">
       <EnveloppeChargesFixes
         :lecture="lecture"
         :modifiable="saisissable"
@@ -106,6 +106,7 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
 
 <style scoped>
 .parametres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.une-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 .deuxcol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1.1rem; align-items: start; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.82rem; }
 </style>

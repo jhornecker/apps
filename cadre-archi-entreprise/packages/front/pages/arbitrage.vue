@@ -6,6 +6,7 @@ import EtapeArbitrer from '~/components/budget/campagne/EtapeArbitrer.vue'
 import EtapeCloturer from '~/components/budget/campagne/EtapeCloturer.vue'
 import EtapePlanifier from '~/components/budget/campagne/EtapePlanifier.vue'
 import SansExerciceCampagne from '~/components/budget/campagne/SansExerciceCampagne.vue'
+import EtapesExercice, { type EtapeExercice } from '~/components/budget/EtapesExercice.vue'
 import EnteteArbitrage from '~/components/budget/campagne/EnteteArbitrage.vue'
 import FicheArbitrage from '~/components/budget/fiche/FicheArbitrage.vue'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -48,6 +49,10 @@ const synthese = computed(() => campagnes.synthese.value?.synthese)
 const { annee, annuelle, court, nom, portee, mois, titre } = useLibellesCampagne(synthese, resume, etape, libelle)
 // L'assistant connaît la campagne affichée (UX-E13-F01).
 useContextePage(() => (etat.value === 'pret' && campagnes.campagne.value !== null ? declarationCampagne(campagnes.campagne.value) : null))
+/** Retour aux autres étapes de l'exercice budgétaire (page Budget). */
+const versEtapeExercice = (e: EtapeExercice): void => {
+  if (e !== 'arbitrage') void navigateTo({ path: '/budget', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), etape: e } })
+}
 const avecCapacite = computed(() => active('capacite'))
 
 /** URL de la page ; elle remplace l'entrée courante, sauf à l'ouverture de la fiche (le retour arrière la ferme, V7-6). */
@@ -166,6 +171,10 @@ const ouvert = async (resultat: unknown): Promise<void> => {
       @ouvert="ouvert"
     />
     <template v-else>
+      <EtapesExercice
+        etape="arbitrage"
+        @choisir="versEtapeExercice"
+      />
       <EnteteArbitrage
         v-bind="{ nom, mois, titre, etape, vue, libelle, exercices, clos, annuelle, avecCapacite }"
         :annee="resume?.annee ?? ''"
