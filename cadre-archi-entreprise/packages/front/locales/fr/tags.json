@@ -30,7 +30,7 @@
     "exporter_csv": "CSV (Excel)",
     "exporter_xlsx": "Excel (.xlsx)",
     "exporter_resume": "{n} ligne filtrée · colonnes affichées, tags compris. Seules les initiatives que vous pouvez voir sont exportées. | {n} lignes filtrées · colonnes affichées, tags compris. Seules les initiatives que vous pouvez voir sont exportées.",
-    "exporte": "Fichier {nom} téléchargé ({lignes} lignes).",
+    "exporte": "Fichier {nom} téléchargé ({n} ligne). | Fichier {nom} téléchargé ({n} lignes).",
     "export_erreur": "L'export n'a pas pu être produit. Réessayez."
   },
   "parametrage": {

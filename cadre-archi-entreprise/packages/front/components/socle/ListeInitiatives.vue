@@ -117,7 +117,7 @@ const exporter = async (format: 'csv' | 'xlsx'): Promise<void> => {
   let recu: { nom: string; type: string; contenuBase64: string; lignes: number } | undefined
   if (!(await executer(async () => { recu = await api.ecrire('exports/liste', 'POST', corps) })) || recu === undefined) return
   declencherTelechargement(recu.nom, recu.type, octetsDepuisBase64(recu.contenuBase64))
-  message.value = t('tags.liste.exporte', { nom: recu.nom, lignes: recu.lignes })
+  message.value = t('tags.liste.exporte', { nom: recu.nom }, recu.lignes)
 }
 const CROIX = '×'
 const GLYPHE_COLONNES = '▦'
