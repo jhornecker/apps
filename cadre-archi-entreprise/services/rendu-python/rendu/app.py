@@ -2,8 +2,9 @@
 
 from fastapi import FastAPI, Response
 
-from . import dossier, dossier_porte, note_arbitrage, objets, roadmap, schemas, slides
+from . import deck_porte_b, dossier, dossier_porte, note_arbitrage, objets, roadmap, schemas, slides
 from .libelles import LANGUES
+from .modeles_deck import DemandeDeckPorteB
 from .modeles_objets import DemandeSlideObjet
 from .modeles import DemandeDossier, DemandeDossierPorte, DemandeNoteArbitrage, DemandePackRevue, DemandeRoadmap, DemandeSchema, DemandeSlideDecision
 
@@ -66,3 +67,8 @@ def rendu_roadmap(demande: DemandeRoadmap) -> Response:
 @app.post("/rendu/slide-objet")
 def slide_objet(demande: DemandeSlideObjet) -> Response:
     return _langue_connue(demande.langue) or Response(content=objets.slide_objet(demande), media_type=PPTX)
+
+
+@app.post("/rendu/deck-porte-b")
+def rendu_deck_porte_b(demande: DemandeDeckPorteB) -> Response:
+    return _langue_connue(demande.langue) or Response(content=deck_porte_b.deck_porte_b_pptx(demande), media_type=PPTX)
