@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ecartCapaciteEquipes } from '@cadre/domaine'
-import { creerEquipe, lireEcartEquipes, lireEquipes, modifierEquipe } from '../src/index.ts'
+import { apercuCoutEquipe, apercuEcartEquipes, creerEquipe, lireEcartEquipes, lireEquipes, modifierEquipe } from '../src/index.ts'
 import { avecEquipes, monde } from './outils.ts'
 
 const eq = (o: object) => ({ portefeuille: 'digital', active: true, ...o })
@@ -70,5 +70,26 @@ describe('lireEcartEquipes', () => {
     const r3 = await lireEcartEquipes(deps)({ trimestre: '2027-T2' })
     expect(r3.ok && r3.valeur.horsTrimestre).toEqual(['equipe_portail'])
     expect(await lireEcartEquipes(deps)({ trimestre: '2027-T9' })).toMatchObject({ ok: false })
+  })
+})
+
+describe('aperçus des fenêtres (LLD exercice-budgetaire § 2.3) : rien n\'est stocké', () => {
+  it('voyant de la fenêtre d\'enveloppe : vert, rouge, gris, au trimestre demandé', async () => {
+    const deps = avecEquipes(monde(), [])
+    await creerEquipe(deps)({ libelle: 'Équipe Paiement', portefeuille: 'digital', coutInternes: 180_000, coutExternes: 120_000, debut: '2027-T1' })
+    const voir = async (enveloppe?: number) => apercuEcartEquipes(deps)({ trimestre: '2027-T2', portefeuille: 'digital', ...(enveloppe === undefined ? {} : { enveloppe }) })
+    expect(await voir(400_000)).toMatchObject({ ok: true, valeur: { voyant: 'vert', ligne: { coutTrimestre: 75_000, capaciteTrimestre: 100_000, ecart: 25_000, ecartAnnuel: 100_000 } } })
+    expect(await voir(200_000)).toMatchObject({ ok: true, valeur: { voyant: 'rouge', ligne: { ecart: -25_000 } } })
+    expect(await voir()).toMatchObject({ ok: true, valeur: { voyant: 'gris', ligne: { statut: 'capacite_non_fixee' } } })
+    expect(await apercuEcartEquipes(deps)({ trimestre: '2027-T2', portefeuille: 'data', enveloppe: 10 })).toMatchObject({ ok: true, valeur: { voyant: 'gris', ligne: { statut: 'aucune_equipe' } } })
+    expect(await apercuEcartEquipes(deps)({ trimestre: '2027-T2', portefeuille: 'inconnu', enveloppe: 10 })).toMatchObject({ ok: false, erreur: { detail: 'portefeuille_inconnu' } })
+    expect(await apercuEcartEquipes(deps)({ trimestre: '2027-T9', portefeuille: 'digital' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+
+  it('coût facial de la fenêtre d\'équipe : le quart de l\'enveloppe annuelle, nul sans coût', async () => {
+    const deps = avecEquipes(monde(), [])
+    expect(await apercuCoutEquipe(deps)({ coutInternes: 180_000, coutExternes: 120_000 })).toEqual({ ok: true, valeur: { coutTrimestriel: 75_000 } })
+    expect(await apercuCoutEquipe(deps)({})).toEqual({ ok: true, valeur: { coutTrimestriel: null } })
+    expect(await apercuCoutEquipe(deps)({ coutInternes: -1 })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 })

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { trimestresProposes, type EquipeApi } from '~/utils/equipes'
+import { DELAI_APERCU_EQUIPES, trimestresProposes, type ApercuCoutEquipeApi, type EquipeApi } from '~/utils/equipes'
 import { eurosVersK, kVersEuros } from '~/utils/budget'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 
@@ -33,13 +33,36 @@ const annee = Number((props.equipe?.debut ?? props.equipe?.fin ?? '2027').slice(
 const trimestres = trimestresProposes(annee)
 const personnes = ref(props.equipe === undefined ? '0' : String(props.equipe.personnes))
 const active = ref(props.equipe?.active ?? true)
-// Aperçu d'affichage seulement : le serveur recalcule et fait foi à l'enregistrement (coût facial = (internes + externes) ÷ 4).
-const apercuCout = computed(() => {
-  const ok = (v: string): boolean => v.trim() !== '' && /^\d{1,7}([.,]\d{1,3})?$/.test(v.trim())
-  if (!ok(coutInternes.value) && !ok(coutExternes.value)) return null
-  const v = (x: string): number => (ok(x) ? kVersEuros(Number(x.trim().replace(',', '.'))) : 0)
-  return { internes: v(coutInternes.value), externes: v(coutExternes.value), facial: (v(coutInternes.value) + v(coutExternes.value)) / 4 }
-})
+// Coût facial trimestriel calculé par le serveur à la frappe (`GET /equipes/apercu-cout`, rien n'est stocké ; la dernière réponse gagne) : le front ne
+// fait que relire les montants saisis pour les rappeler sous le total.
+const saisieValide = (v: string): boolean => v.trim() !== '' && /^\d{1,7}([.,]\d{1,3})?$/.test(v.trim())
+const enEuros = (x: string): number | null => (saisieValide(x) ? kVersEuros(Number(x.trim().replace(',', '.'))) : null)
+const facial = ref<number | null>(null)
+let demande = ''
+let minuteur: ReturnType<typeof setTimeout> | undefined
+const demanderCout = async (url: string): Promise<void> => {
+  demande = url
+  try {
+    const r = await api.lire<ApercuCoutEquipeApi>(url)
+    if (url === demande) facial.value = r.coutTrimestriel
+  } catch {
+    if (url === demande) facial.value = null
+  }
+}
+watch([coutInternes, coutExternes], ([i, e]) => {
+  const ci = enEuros(i)
+  const ce = enEuros(e)
+  if (minuteur !== undefined) clearTimeout(minuteur)
+  if (ci === null && ce === null) {
+    demande = ''
+    facial.value = null
+    return
+  }
+  const parametres = new URLSearchParams({ ...(ci === null ? {} : { coutInternes: String(ci) }), ...(ce === null ? {} : { coutExternes: String(ce) }) })
+  minuteur = setTimeout(() => void demanderCout(`equipes/apercu-cout?${parametres.toString()}`), DELAI_APERCU_EQUIPES)
+}, { immediate: true })
+onBeforeUnmount(() => { if (minuteur !== undefined) clearTimeout(minuteur) })
+const apercuCout = computed(() => (facial.value === null ? null : { internes: enEuros(coutInternes.value) ?? 0, externes: enEuros(coutExternes.value) ?? 0, facial: facial.value }))
 const { envoi, erreur, executer } = useEnvoi()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 

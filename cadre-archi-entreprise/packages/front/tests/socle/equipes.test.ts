@@ -131,6 +131,26 @@ describe('Paramétrage › Équipes', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/creerEquipe', 'POST', { libelle: 'Équipe Coût', portefeuille: 'data', personnes: 3, internes: 2, coutInternes: 180_000, coutExternes: 120_500, debut: '2027-T1' })
   })
 
+  it('le coût facial trimestriel de la fenêtre vient de l\'aperçu du serveur (rien n\'est calculé par le front)', async () => {
+    vi.useFakeTimers()
+    try {
+      lire.mockImplementation(async (url: string) => (url.startsWith('equipes/apercu-cout') ? { coutTrimestriel: 12_345 } : equipesArchitecte))
+      const w = mount(FenetreEquipe, { props: { portefeuilles: [{ code: 'data', libelle: 'Data' }] }, global: { plugins: [i18n] }, attachTo: document.body })
+      await w.get('#eq-cout-internes').setValue('180')
+      await w.get('#eq-cout-externes').setValue('120')
+      vi.advanceTimersByTime(300)
+      await flushPromises()
+      expect(lire).toHaveBeenCalledWith('equipes/apercu-cout?coutInternes=180000&coutExternes=120000')
+      expect(w.get('[data-testid="cout-trimestriel"]').text()).toContain('12')
+      await w.get('#eq-cout-internes').setValue('')
+      await w.get('#eq-cout-externes').setValue('')
+      await flushPromises()
+      expect(w.get('[data-testid="cout-trimestriel"]').classes()).toContain('vide')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('refuse un coût mal écrit sans rien envoyer', async () => {
     const w = await monter()
     await w.get('button[aria-label="Nouvelle équipe"]').trigger('click')

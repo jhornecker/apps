@@ -1,4 +1,4 @@
-import { ecartCapaciteEquipes, equipeActiveAuTrimestre, err, ExerciceId, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, TrimestreEquipe, type Result } from '@cadre/domaine'
+import { CodeParametre, ecartCapaciteEquipes, equipeActiveAuTrimestre, err, ExerciceId, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, TrimestreEquipe, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -44,4 +44,37 @@ export const lireEcartEquipes =
         return { portefeuille: p.code, libelle: p.libelle, ...ecart }
       }),
     })
+  }
+
+// --- Aperçu du voyant de la fenêtre d'enveloppe (LLD exercice-budgetaire § 2.3) : rien n'est stocké. ---------------------------------------
+
+export const EntreeApercuEcartEquipes = z.strictObject({
+  trimestre: TrimestreEquipe,
+  portefeuille: CodeParametre,
+  /** Enveloppe annuelle saisie, en euros ; absente : non fixée (voyant gris). */
+  enveloppe: z.number().int().min(0).max(100_000_000_000).optional(),
+})
+export type EntreeApercuEcartEquipes = z.input<typeof EntreeApercuEcartEquipes>
+
+/** Voyant de la fenêtre : `gris` tant que l'enveloppe ou le coût manque, `vert` si l'enveloppe couvre le coût du trimestre, `rouge` sinon. Un signal, jamais une limite. */
+export const VoyantEnveloppe = z.enum(['vert', 'rouge', 'gris'])
+export const SortieApercuEcartEquipes = z.object({ ligne: LigneEcartEquipes, voyant: VoyantEnveloppe })
+export type SortieApercuEcartEquipes = z.infer<typeof SortieApercuEcartEquipes>
+
+export const voyantEcart = (ecart: number | null): z.infer<typeof VoyantEnveloppe> => (ecart === null ? 'gris' : ecart >= 0 ? 'vert' : 'rouge')
+
+/** L'écart du portefeuille comme si l'enveloppe annuelle valait la saisie : même calcul que `lireEcartEquipes`, sans lire l'enveloppe enregistrée. */
+export const apercuEcartEquipes =
+  (deps: DepsExerciceRequete) =>
+  async (entree: EntreeApercuEcartEquipes): Promise<Result<SortieApercuEcartEquipes, ErreurCommande>> => {
+    const acces = autoriser(deps, 'apercuEcartEquipes')
+    if (!acces.ok) return acces
+    const lu = EntreeApercuEcartEquipes.safeParse(entree)
+    if (!lu.success) return err(validation(String(lu.error.issues[0]?.path[0] ?? ''), 'valeur_invalide'))
+    const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
+    const p = etat.parametrage.portefeuilles.find((x) => x.code === lu.data.portefeuille)
+    if (p === undefined) return err(validation('portefeuille', 'portefeuille_inconnu'))
+    const annuelle = lu.data.enveloppe ?? null
+    const ecart = ecartCapaciteEquipes(etat.parametrage.equipes, p.code, lu.data.trimestre, annuelle === null ? null : Math.round(annuelle / 4), annuelle)
+    return ok({ ligne: { portefeuille: p.code, libelle: p.libelle, ...ecart }, voyant: voyantEcart(ecart.ecart) })
   }
