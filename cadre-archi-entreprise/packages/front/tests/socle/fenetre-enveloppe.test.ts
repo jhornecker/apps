@@ -34,9 +34,9 @@ describe('fenêtre d\'enveloppe : le voyant suit la saisie', () => {
 })
 
 describe('étapes de l\'exercice budgétaire', () => {
-  it('trois étapes, l\'étape courante est marquée, un clic annonce le choix', async () => {
+  it('quatre étapes, l\'étape courante est marquée, un clic annonce le choix', async () => {
     const w = mount(EtapesExercice, { props: { etape: 'arbitrage' }, global: { plugins: [i18n] } })
-    expect(w.findAll('button')).toHaveLength(3)
+    expect(w.findAll('button')).toHaveLength(4)
     expect(w.get('[data-testid="etape-arbitrage"]').attributes('aria-current')).toBe('step')
     await w.get('[data-testid="etape-suivi"]').trigger('click')
     expect(w.emitted('choisir')?.[0]).toEqual(['suivi'])

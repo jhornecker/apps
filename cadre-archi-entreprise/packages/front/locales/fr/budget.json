@@ -13,10 +13,11 @@
   "erreur_chargement": "Le budget n'a pas pu être lu.",
   "onglets": "Rubriques du budget",
   "onglet": {
-    "campagnes": "Exercice et campagnes",
+    "campagnes": "Suivi",
     "parametres": "Paramètres",
     "snapshots": "Snapshots",
-    "historique": "Historique"
+    "historique": "Historique",
+    "choix": "Campagnes"
   },
   "enregistre_refuse": "La saisie a été refusée : {motif}",
   "cartouche": {
@@ -1302,11 +1303,14 @@
     "popin": {
       "titre": "Équipes · {portefeuille}",
       "aucune": "Aucune équipe active ce trimestre.",
-      "ligne": "{internes} internes · {externes} externes · {cout} par trimestre · {periode}"
+      "etp": "ETP",
+      "cout": "Coût annuel"
     },
     "colonne": {
       "voyant": "Staffing",
-      "actions": "Équipes"
+      "actions": "Équipes",
+      "staffing_k": "Staffing prévu / trimestre",
+      "etp": "ETP internes"
     },
     "fixer": "Fixer l'enveloppe de « {portefeuille} »",
     "modifier": "Modifier l'enveloppe de « {portefeuille} »",
@@ -1316,7 +1320,22 @@
       "libelle": "Étapes de l'exercice",
       "parametres": "Paramètres et enveloppes",
       "arbitrage": "Arbitrage",
-      "suivi": "Suivi"
+      "suivi": "Suivi",
+      "campagnes": "Campagnes"
     }
-  }
+  },
+  "choix": {
+    "titre": "Campagnes de l'exercice",
+    "creer": "+ Créer une campagne",
+    "portefeuilles": "Portefeuilles concernés",
+    "actions": "Actions",
+    "ouvrir": "Ouvrir",
+    "consulter": "Consulter",
+    "ouvrir_suite": "Ouvrir ›",
+    "glyphe_modifier": "✎",
+    "modifier": "Modifier les paramètres de « {campagne} »",
+    "modifier_info": "Les paramètres et enveloppes de la campagne (la nature, la période et les portefeuilles d'une campagne ouverte ne se modifient pas encore)",
+    "aide": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent ensuite dans l'étape Paramètres. Tout est facultatif au départ : une campagne vide s'ouvre."
+  },
+  "intro_choix": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres."
 }

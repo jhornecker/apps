@@ -52,6 +52,8 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'run', libelle: t('budget.param.run_nouveau'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'demande', libelle: t('budget.param.demande'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'consommation', libelle: t('budget.param.consommation'), tri: false, filtre: false },
+  { cle: 'staffingk', libelle: t('budget.exercice_budgetaire.colonne.staffing_k'), tri: false, filtre: false, aligne: 'droite' },
+  { cle: 'etp', libelle: t('budget.exercice_budgetaire.colonne.etp'), tri: false, filtre: false, aligne: 'droite' },
   { cle: 'staffing', libelle: t('budget.exercice_budgetaire.colonne.voyant'), tri: false, filtre: false },
 ])
 const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined => (l['nature'] === 'total' ? 'total' : l['nature'] === 'reserve' ? 'secondaire' : undefined)
@@ -130,6 +132,16 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
           v-else
           data-testid="reserve"
         >{{ formaterK(lecture.synthese.reserve ?? 0) }}</span>
+      </template>
+      <template #cell-staffingk="{ ligne }">
+        <template v-if="est(ligne, 'portefeuille')">
+          {{ ecarts.get(ligne['portefeuille'] as string)?.coutTrimestre == null ? t('socle.cellule.vide') : formaterK(ecarts.get(ligne['portefeuille'] as string)!.coutTrimestre!) }}
+        </template>
+      </template>
+      <template #cell-etp="{ ligne }">
+        <template v-if="est(ligne, 'portefeuille')">
+          {{ ecarts.get(ligne['portefeuille'] as string)?.statut === 'aucune_equipe' || ecarts.get(ligne['portefeuille'] as string) === undefined ? t('socle.cellule.vide') : ecarts.get(ligne['portefeuille'] as string)!.etpInternes }}
+        </template>
       </template>
       <template #cell-staffing="{ ligne }">
         <template v-if="est(ligne, 'portefeuille')">

@@ -6,6 +6,7 @@ import BarreCampagne from '~/components/budget/BarreCampagne.vue'
 import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
 import ExerciceCampagnes from '~/components/budget/exercice/ExerciceCampagnes.vue'
 import EtapesExercice, { type EtapeExercice } from '~/components/budget/EtapesExercice.vue'
+import ChoixCampagne from '~/components/budget/exercice/ChoixCampagne.vue'
 import PassageExercice from '~/components/budget/PassageExercice.vue'
 import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
 import HistoriqueExercice from '~/components/budget/HistoriqueExercice.vue'
@@ -44,12 +45,17 @@ const peutCreer = ref(false)
 const parDefaut = ref<string | null>(null)
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
-// Étape de départ : `?etape=parametres|suivi` (retour depuis l'arbitrage) ; à défaut le suivi, comme avant.
-const onglet = ref(route.query['etape'] === 'parametres' ? 'parametres' : 'campagnes')
-const etape = computed<EtapeExercice>(() => (onglet.value === 'parametres' ? 'parametres' : 'suivi'))
+// Premier écran : le choix de la campagne ; `?etape=parametres|suivi` (retour depuis l'arbitrage) ouvre directement l'étape voulue.
+const ETAPE_URL: Readonly<Record<string, string>> = { parametres: 'parametres', suivi: 'campagnes' }
+const onglet = ref(ETAPE_URL[String(route.query['etape'])] ?? 'choix')
+const etape = computed<EtapeExercice>(() => (onglet.value === 'parametres' ? 'parametres' : onglet.value === 'campagnes' ? 'suivi' : 'campagnes'))
 const choisirEtape = (e: EtapeExercice): void => {
   if (e === 'arbitrage') void navigateTo({ path: '/arbitrage', query: courant.value === '' ? {} : { exercice: courant.value } })
-  else onglet.value = e === 'parametres' ? 'parametres' : 'campagnes'
+  else onglet.value = e === 'parametres' ? 'parametres' : e === 'suivi' ? 'campagnes' : 'choix'
+}
+/** Ouvrir (ou consulter) une campagne du premier écran : sa grille d'arbitrage, ou sa clôture. */
+const allerCampagne = (campagne: string, vue: 'grille' | 'cloture'): void => {
+  void navigateTo({ path: '/arbitrage', query: { exercice: courant.value, campagne, vue } })
 }
 const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
@@ -59,8 +65,9 @@ const actualisation = ref(0)
 const prendre = ref(false)
 const { nom: nomSnapshot } = useFormatSnapshot()
 const onglets = computed(() => [
-  { cle: 'campagnes', libelle: t('budget.onglet.campagnes') },
+  { cle: 'choix', libelle: t('budget.onglet.choix') },
   { cle: 'parametres', libelle: t('budget.onglet.parametres') },
+  { cle: 'campagnes', libelle: t('budget.onglet.campagnes') },
   { cle: 'snapshots', libelle: t('budget.onglet.snapshots') },
   { cle: 'historique', libelle: t('budget.onglet.historique') },
 ])
@@ -278,8 +285,19 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
         :onglets="onglets"
         :etiquette="t('budget.onglets')"
       >
+        <ChoixCampagne
+          v-if="onglet === 'choix'"
+          :lecture="lecture"
+          :annee="annee"
+          :modifiable="modifiable"
+          :libelle="libelle"
+          @change="ecrit"
+          @parametres="onglet = 'parametres'"
+          @arbitrer="allerCampagne($event, 'grille')"
+          @consulter="allerCampagne($event, 'cloture')"
+        />
         <ExerciceCampagnes
-          v-if="onglet === 'campagnes'"
+          v-else-if="onglet === 'campagnes'"
           :lecture="lecture"
           :annee="annee"
           :modifiable="modifiable"

@@ -71,7 +71,7 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
       />
       <EnveloppesPortefeuilles
         :lecture="lecture"
-        :modifiable="saisissable"
+        :modifiable="modifiable"
         :libelle="libelle"
         @saisir="(c, ch) => emit('saisir', c, ch)"
       />

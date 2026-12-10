@@ -51,7 +51,7 @@ const { annee, annuelle, court, nom, portee, mois, titre } = useLibellesCampagne
 useContextePage(() => (etat.value === 'pret' && campagnes.campagne.value !== null ? declarationCampagne(campagnes.campagne.value) : null))
 /** Retour aux autres étapes de l'exercice budgétaire (page Budget). */
 const versEtapeExercice = (e: EtapeExercice): void => {
-  if (e !== 'arbitrage') void navigateTo({ path: '/budget', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), etape: e } })
+  if (e !== 'arbitrage') void navigateTo({ path: '/budget', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), etape: e === 'suivi' ? 'suivi' : e === 'parametres' ? 'parametres' : 'choix' } })
 }
 const avecCapacite = computed(() => active('capacite'))
 

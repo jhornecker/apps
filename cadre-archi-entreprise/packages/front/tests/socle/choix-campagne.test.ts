@@ -1,0 +1,70 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import ChoixCampagne from '~/components/budget/exercice/ChoixCampagne.vue'
+import { creerI18n } from '~/i18n/options'
+import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
+import { exercice2027 } from './budget-fixtures'
+
+// Premier écran de l'exercice budgétaire (PNG 02) : liste des campagnes, « + Créer une campagne », stylo, Ouvrir et Consulter.
+const K = 1_000
+const i18n = creerI18n()
+const global = { plugins: [i18n], stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } }
+const libelle = (code: string): string => ({ digital: 'Digital', data: 'Data', socle: 'Socle' })[code] ?? code
+
+const syntheses = (surcharge: Partial<SynthesesCampagnesApi> = {}): SynthesesCampagnesApi => ({
+  exercice: 'EXE-2027',
+  disponible: 2_205 * K,
+  campagnes: [
+    { campagne: 'EXE-2027-A', periode: 'annuelle', nature: 'annuelle', etat: 'en_cours', trimestres: ['2027-T1', '2027-T2', '2027-T3', '2027-T4'], base: 2_205 * K, retenu: 1_900 * K, ecart: -305 * K,
+      annuelle: { retenu: 1_200 * K, projete: 700 * K, resteAAffecter: 305 * K }, portefeuilles: [] },
+    { campagne: 'EXE-2027-T1', periode: 't1', nature: 'periode', etat: 'cloturee', trimestres: ['2027-T1'], base: 500 * K, retenu: 650 * K, ecart: 150 * K, annuelle: null,
+      portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_000 * K, passe: 0, base: 500 * K, retenu: 650 * K, ecart: 150 * K }] },
+    { campagne: 'EXE-2027-T2', periode: 't2', nature: 'periode', etat: 'en_cours', trimestres: ['2027-T2'], base: 120 * K, retenu: 100 * K, ecart: -20 * K, annuelle: null,
+      portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_000 * K, passe: 650 * K, base: 120 * K, retenu: 100 * K, ecart: -20 * K }] },
+  ],
+  atterrissage: { disponible: 2_205 * K, engage: 750 * K, restant: 1_400 * K, sansEnveloppe: 0, reserve: 305 * K, reserveComptee: 305 * K, total: 2_455 * K, ecart: 250 * K, ecartPart: 0.1134, projection: 1_900 * K },
+  aOuvrir: [{ campagne: 'EXE-2027-T3', periode: 't3', trimestres: ['2027-T3'], portefeuilles: [{ portefeuille: 'digital', base: 125 * K }], base: 125 * K }],
+  portefeuilles: [
+    { portefeuille: 'digital', enveloppe: 1_000 * K, campagne: 'EXE-2027-T2', periode: 't2', base: 120 * K, retenu: 750 * K, ecart: 630 * K, projete: 400 * K, atterrissage: 1_100 * K, ecartAtterrissage: 100 * K },
+    { portefeuille: 'data', enveloppe: 900 * K, campagne: null, periode: null, base: null, retenu: 0, ecart: null, projete: 300 * K, atterrissage: 1_050 * K, ecartAtterrissage: 150 * K },
+  ],
+  dernierTraite: 2,
+  ordre: ['EXE-2027-A', 'EXE-2027-T1', 'EXE-2027-T2', 'EXE-2027-T3'],
+  ...surcharge,
+})
+
+const montes: { unmount: () => void }[] = []
+afterEach(() => { for (const w of montes.splice(0)) w.unmount() })
+const monter = async (modifiable: boolean) => {
+  vi.stubGlobal('useApi', () => ({ lire: vi.fn(async () => syntheses()), ecrire: vi.fn() }))
+  const w = mount(ChoixCampagne, { props: { lecture: exercice2027({ capacite: false, modifiable }), annee: 2027, modifiable, libelle }, global })
+  montes.push(w)
+  await flushPromises()
+  return w
+}
+
+describe('choix de la campagne : premier écran', () => {
+  it('liste les campagnes en cours, clôturée et prévue avec leurs gestes, sans mode caché', async () => {
+    const w = await monter(true)
+    expect(w.find('[data-testid="creer-campagne"]').text()).toContain('Créer une campagne')
+    expect(w.find('[data-ouvrir-campagne="EXE-2027-A"]').exists()).toBe(true)
+    expect(w.find('[data-consulter-campagne="EXE-2027-T1"]').exists()).toBe(true)
+    expect(w.find('[data-ouvrir-periode="t3"]').exists()).toBe(true)
+    expect(w.findAll('button.crayon')).toHaveLength(4)
+  })
+  it('Ouvrir et Consulter annoncent la campagne, le stylo mène aux paramètres', async () => {
+    const w = await monter(true)
+    await w.get('[data-ouvrir-campagne="EXE-2027-A"]').trigger('click')
+    await w.get('[data-consulter-campagne="EXE-2027-T1"]').trigger('click')
+    await w.get('button.crayon').trigger('click')
+    expect(w.emitted('arbitrer')?.[0]).toEqual(['EXE-2027-A'])
+    expect(w.emitted('consulter')?.[0]).toEqual(['EXE-2027-T1'])
+    expect(w.emitted('parametres')).toHaveLength(1)
+  })
+  it('sans droit de saisie : ni création, ni stylo, ni ouverture de période prévue', async () => {
+    const w = await monter(false)
+    expect(w.find('[data-testid="creer-campagne"]').exists()).toBe(false)
+    expect(w.findAll('button.crayon')).toHaveLength(0)
+    expect(w.find('[data-ouvrir-periode="t3"]').exists()).toBe(false)
+  })
+})

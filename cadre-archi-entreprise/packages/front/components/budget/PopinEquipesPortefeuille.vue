@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import FenetreEquipe from '~/components/parametrage/FenetreEquipe.vue'
 import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.vue'
@@ -25,6 +26,18 @@ const fenetre = ref<'creation' | EquipeApi | null>(null)
 const erreur = ref(false)
 const groupe = computed(() => donnees.value?.groupes.find((g) => g.portefeuille === props.portefeuille))
 const portefeuilles = computed(() => (donnees.value?.groupes ?? []).flatMap((g) => (g.portefeuille === null ? [] : [{ code: g.portefeuille, libelle: g.libelle ?? g.portefeuille }])))
+const colonnes = computed<Colonne[]>(() => [
+  { cle: 'libelle', libelle: t('equipes.col.libelle'), tri: false, filtre: false, entete: true },
+  { cle: 'etp', libelle: t('budget.exercice_budgetaire.popin.etp'), tri: false, filtre: false, aligne: 'droite' },
+  { cle: 'cout', libelle: t('budget.exercice_budgetaire.popin.cout'), tri: false, filtre: false, aligne: 'droite' },
+  { cle: 'periode', libelle: t('equipes.col.periode'), tri: false, filtre: false },
+  { cle: 'actions', libelle: t('equipes.col.actions'), tri: false, filtre: false },
+])
+const lignes = computed(() => (groupe.value?.equipes ?? []).map((e) => ({
+  code: e.code, libelle: e.libelle, etp: e.personnes, equipe: e,
+  cout: e.coutInternes === null && e.coutExternes === null ? null : (e.coutInternes ?? 0) + (e.coutExternes ?? 0),
+  periode: periode(e),
+})))
 const q = (v: string): string => v.split('-').toReversed().join(' ')
 const periode = (e: EquipeApi): string => (e.debut === null && e.fin === null ? t('equipes.periode.toujours') : `${e.debut === null ? '…' : q(e.debut)} → ${e.fin === null ? '…' : q(e.fin)}`)
 const charger = async (): Promise<void> => {
@@ -67,28 +80,37 @@ onMounted(charger)
           class="aide"
         >{{ t('budget.exercice_budgetaire.popin.aucune') }}</span>
       </p>
-      <ul
-        class="liste"
+      <Tableau
+        :colonnes="colonnes"
+        :lignes="lignes"
+        cle-ligne="code"
         data-testid="equipes-portefeuille"
       >
-        <li
-          v-for="e in groupe?.equipes ?? []"
-          :key="e.code"
-        >
-          <strong>{{ e.libelle }}</strong>
-          <span class="aide">{{ t('budget.exercice_budgetaire.popin.ligne', { internes: e.internes ?? 0, externes: e.externes ?? 0, cout: e.coutTrimestriel === null ? '—' : formaterMontantK(e.coutTrimestriel), periode: periode(e) }) }}</span>
+        <template #cell-libelle="{ ligne }">
+          {{ ligne['libelle'] }}
+        </template>
+        <template #cell-etp="{ ligne }">
+          {{ ligne['etp'] }}
+        </template>
+        <template #cell-cout="{ ligne }">
+          {{ ligne['cout'] === null ? t('socle.cellule.vide') : formaterMontantK(ligne['cout'] as number) }}
+        </template>
+        <template #cell-periode="{ ligne }">
+          {{ ligne['periode'] }}
+        </template>
+        <template #cell-actions="{ ligne }">
           <button
             v-if="donnees?.droits.declarer"
             type="button"
             class="crayon"
-            :aria-label="t('equipes.modifier', { libelle: e.libelle })"
-            :title="t('equipes.modifier', { libelle: e.libelle })"
-            @click="fenetre = e"
+            :aria-label="t('equipes.modifier', { libelle: ligne['libelle'] })"
+            :title="t('equipes.modifier', { libelle: ligne['libelle'] })"
+            @click="fenetre = ligne['equipe'] as EquipeApi"
           >
             <span aria-hidden="true">{{ t('equipes.glyphe_modifier') }}</span>
           </button>
-        </li>
-      </ul>
+        </template>
+      </Tableau>
       <BoutonPlus
         v-if="donnees?.droits.declarer"
         :libelle="t('equipes.nouvelle')"
@@ -118,8 +140,6 @@ onMounted(charger)
 <style scoped>
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; }
 .voyant { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 0.75rem; }
-.liste { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.4rem; }
-.liste li { display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; }
 .crayon { font: inherit; border: 0; background: none; color: var(--couleur-accent); cursor: pointer; }
 .bouton { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
