@@ -78,6 +78,8 @@ export const PERMISSIONS = {
   exporterSlideApplications: TOUS,
   // Export pptx de la slide « Règles en écart » : les non-conformités en cours rendues en fichier (mêmes droits que `listerObjets`), rien n'est écrit
   exporterSlideReglesEcart: TOUS,
+  // Export pptx de la carte TIME : la lecture de la carte rendue en fichier (mêmes droits que `lireCarteTime`), rien n'est écrit
+  exporterSlideTime: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,

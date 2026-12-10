@@ -74,7 +74,7 @@ type Cas = ReturnType<typeof composerUseCases>
 type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, unknown>
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|Referentiel|NotationParc|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
+const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|Referentiel|NotationParc|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
 const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer)/
 
 /**
@@ -189,6 +189,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   exporterSlideGaps: 'pptx (octets) : non JSON ; ses faits viennent de matriceGaps, couvert',
   exporterSlideApplications: 'pptx (octets) : non JSON ; ses faits viennent de lireNotationParc, couvert',
   exporterSlideReglesEcart: 'pptx (octets) : non JSON ; ses faits viennent des non-conformités en cours, couvert',
+  exporterSlideTime: 'pptx (octets) : non JSON ; ses faits viennent de lireCarteTime, couvert',
   exporterSlideBudget: 'pptx (octets) : non JSON ; ses faits viennent de listerSynthesesCampagnes, couvert',
   exporterSlideCoutEquipes: 'pptx (octets) : non JSON ; ses faits viennent de lireEcartEquipes, couvert',
   exporterListe: 'classeur xlsx ou csv (octets) : non JSON ; ses lignes viennent de listerObjets, couvert',

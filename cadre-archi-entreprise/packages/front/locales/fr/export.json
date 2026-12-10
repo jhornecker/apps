@@ -15,5 +15,6 @@
   "slide_fait": "Export prêt : {nom}",
   "slide_gaps": "Exporter la slide Gaps (pptx)",
   "slide_applications": "Exporter la slide Applications (pptx)",
-  "slide_regles_ecart": "Exporter la slide Règles en écart (pptx)"
+  "slide_regles_ecart": "Exporter la slide Règles en écart (pptx)",
+  "slide_time": "Exporter la carte TIME (pptx)"
 }

@@ -149,6 +149,6 @@ export const lireCarteTime =
         domaine,
         criticite: criticite?.data ?? null,
       },
-      gestes: { exporterPptx: A_VENIR, noter: geste(acces.valeur, 'retenirNotes', 'renseignerCriteres') },
+      gestes: { exporterPptx: geste(acces.valeur, 'exporterSlideTime'), noter: geste(acces.valeur, 'retenirNotes', 'renseignerCriteres') },
     })
   }
