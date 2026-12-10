@@ -87,7 +87,7 @@ utilisateurs:
 
 ### 2.4 Règles calculées
 
-- **RG-FLP-03 OKR en retard** (question Q4). Proposition : un résultat clé est en retard quand sa progression (RG-ENJ-07) est inférieure de plus de
+- **RG-FLP-03 OKR en retard** (Q4, tranchée). Un résultat clé est en retard quand sa progression (RG-ENJ-07) est inférieure de plus de
   10 points à la **progression attendue à date**, interpolée linéairement de 0 % au 1er janvier de l'année de création de l'enjeu à 100 % à l'échéance
   (échéance du résultat clé, sinon 31 décembre de l'`horizon` de l'enjeu). Sans échéance ni horizon : règle de repli « progression < 50 % ». Rouge si l'écart
   dépasse 25 points. Progression nulle (« à mesurer ») : jamais en retard. Les trois plus en retard sont montrés.
@@ -142,6 +142,6 @@ Relecture Opus à la fin (droits, refus journalisés, filtres de périmètre, ac
 - **Q2 — Périmètre du directeur hors DSI** : tranchée le 10 décembre 2026, le périmètre filtre seulement le Flash ; sur les autres écrans, le directeur
   lit tout le SI comme un lecteur.
 - **Q3 — Direction d'une initiative** : tranchée le 10 décembre 2026, le sponsor fait office de direction (égalité sans casse ni accents), pas de nouveau champ.
-- **Q4 — OKR en retard** : trajectoire linéaire jusqu'à l'échéance (proposition 2.4) ou seuil simple « progression < 50 % » de la maquette ?
+- **Q4 — OKR en retard** : tranchée le 10 décembre 2026, retard sur la trajectoire linéaire jusqu'à l'échéance (RG-FLP-03, 2.4).
 
-Réponses : à reporter ici.
+LLD close le 10 décembre 2026 : les quatre questions sont tranchées.
