@@ -237,7 +237,7 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 - `pages/priorisation.vue`, `TableauClassement` et leurs textes sont supprimés ; `utils/priorisation.ts` ne garde que priorité, notes et échelles WSJF. Plus aucun `rang` dans les types front (adhérences, fiche d'arbitrage, pastille de priorité). Le test `anciennes-adresses.test.ts` interdit tout lien vers une ancienne adresse et toute trace du classement.
 - Priorité P1 à P3 dans le bandeau de la fiche initiative : `PastilleChamp` la rend modifiable quand `Fiche.modifiable` contient `priorite` (`pastilleModifiable`, commande `definirPriorite`), sans contrôle de rôle côté front.
 - Onglet Valeur : la taille WSJF (1, 2, 3, 5, 8, effacer) est saisie dans `AxesValeur`, envoyée à l'aperçu et à `noterValeur` (`null` : effacée). « WSJF* » renvoie à sa traduction (`valeur.wsjf.*`), en pied de la carte « Calculé ».
-- Flash : le lien de l'alerte de plafond P1 mène à `/arbitrage` ; le front n'affiche que les alertes reçues (sans Budget, le serveur n'en envoie pas).
+- Flash : le Flash classique (et son alerte de plafond P1) est retiré par le Flash par profil (UX-E14, lot F4) ; `GET /flash` reste servi pour le chat.
 
 ## Mise à jour en masse par segment (UX-E13-L4 : F08)
 
