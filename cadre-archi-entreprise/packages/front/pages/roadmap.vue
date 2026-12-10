@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ADaterRoadmap from '~/components/roadmap/ADaterRoadmap.vue'
+import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import EnteteRoadmap from '~/components/roadmap/EnteteRoadmap.vue'
 import LegendeRoadmap from '~/components/roadmap/LegendeRoadmap.vue'
 import RoadmapCapacitaire from '~/components/roadmap/RoadmapCapacitaire.vue'
@@ -147,6 +148,12 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
       @annee="choisirAnnee"
       @non-retenues="basculerNonRetenues"
       @exporter="exporter"
+    />
+    <BoutonExportSlide
+      commande="exporterSlideGantt"
+      :libelle="t('export.slide_gantt')"
+      :corps="lecture.budget === null ? { annee: lecture.fenetre.annee } : { exercice: lecture.budget.exercice, nonRetenues: lecture.budget.nonRetenues }"
+      testid="exporter-slide-gantt"
     />
     <p
       v-if="info"

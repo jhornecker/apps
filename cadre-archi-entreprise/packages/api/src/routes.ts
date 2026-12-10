@@ -244,6 +244,14 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   }, { bodyLimit: 1024 })
 
+  // Export pptx de la Roadmap en frise mensuelle : même lecture et mêmes paramètres que `exporterRoadmap`, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideGantt', strict({
+    exercice: optionnel(ExerciceId), annee: optionnel(z.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.boolean()),
+  }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSlideGantt(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 4 * 1024 })
+
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))
   commande(

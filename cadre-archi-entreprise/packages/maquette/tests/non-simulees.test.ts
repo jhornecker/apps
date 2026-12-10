@@ -20,6 +20,7 @@ const CAS: { nom: string; entree: unknown; lecteur: 403 | 404 }[] = [
   { nom: 'exporterSlideApplications', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideReglesEcart', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideTime', entree: {}, lecteur: 404 },
+  { nom: 'exporterSlideGantt', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideDecisions', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideLots', entree: {}, lecteur: 404 },
   { nom: 'exporterSlideCapacites', entree: {}, lecteur: 404 },

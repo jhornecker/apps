@@ -156,6 +156,16 @@ def test_gantt_barres_marges_et_jalons() -> None:
     assert "2027" in tout and "2028" in tout and "T1" in tout
 
 
+def test_gantt_beaucoup_de_barres_tiennent_sur_la_slide_et_la_legende_suit_le_contenu() -> None:
+    groupes = [{"nom": f"P{i}", "barres": [{"libelle": f"INI-{i}{j} Initiative", "debut": "2027-01", "fin": "2027-06"} for j in range(6)]} for i in range(3)]
+    objet = {**EXEMPLES["gantt"], "groupes": groupes, "jalons": [], "note": "18 initiatives sur 31 affichées"}
+    prs = Presentation(BytesIO(rendre(objet)))
+    bas = prs.slide_height
+    assert all(f.top + f.height <= bas for f in prs.slides[0].shapes)
+    tout = textes(rendre(objet))
+    assert "18 initiatives sur 31 affichées" in tout and "jalons" not in tout and "programme externe" not in tout
+
+
 def test_gantt_hors_fenetre_ignore_et_mois_invalide_refuse() -> None:
     objet = {**EXEMPLES["gantt"], "groupes": [{"nom": "G", "barres": [{"libelle": "Loin", "debut": "2035-01", "fin": "2035-06"}]}], "jalons": [{"libelle": "J", "mois": "2040-01"}]}
     noms = [f.name for f in Presentation(BytesIO(rendre(objet))).slides[0].shapes]
