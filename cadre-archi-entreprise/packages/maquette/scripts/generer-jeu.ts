@@ -3,12 +3,12 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { DepotFichiers, versCamelCase } from '../../adaptateurs/fichiers/src/index.ts'
-import { ParametragePortefeuilles, TYPES_OBJET, type Objet } from '@cadre/domaine'
+import { ParametragePerimetres, ParametragePortefeuilles, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { parse } from 'yaml'
 
 const racine = fileURLToPath(new URL('../../../seeds/referentiel', import.meta.url))
 
-export const lireJeu = async (): Promise<{ objets: Objet[]; portefeuilles: unknown }> => {
+export const lireJeu = async (): Promise<{ objets: Objet[]; portefeuilles: unknown; perimetres: unknown }> => {
   const depot = new DepotFichiers(racine, { maintenant: () => '2026-11-29T10:00:00.000Z', aujourdhui: () => '2026-11-29' })
   const objets: Objet[] = []
   for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
@@ -19,7 +19,9 @@ export const lireJeu = async (): Promise<{ objets: Objet[]; portefeuilles: unkno
   // Équipes : la maquette a son propre registre (scénario Équipes, rejoué par les vraies commandes) ; celles des seeds sont retirées du jeu pour ne pas
   // s'y ajouter (la capacité staffée de la Roadmap compterait deux fois chaque portefeuille).
   const portefeuilles = { ...ParametragePortefeuilles.parse(versCamelCase(parse(await readFile(`${racine}/parametrage/portefeuilles.yaml`, 'utf8')))), equipes: [] }
-  return { objets, portefeuilles }
+  // Périmètres du Flash (`parametrage/perimetres.yaml`) : un manager du portefeuille Digital, un directeur « Direction commerciale ».
+  const perimetres = ParametragePerimetres.parse(parse(await readFile(`${racine}/parametrage/perimetres.yaml`, 'utf8')))
+  return { objets, portefeuilles, perimetres }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

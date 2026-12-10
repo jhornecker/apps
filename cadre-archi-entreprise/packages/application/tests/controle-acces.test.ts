@@ -34,7 +34,7 @@ import {
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
-import { lireFlashProfil } from '../src/index.ts'
+import { definirPerimetre, lireFlashProfil, lirePerimetres, ParametragePerimetresMemoire } from '../src/index.ts'
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
@@ -248,6 +248,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   chercherReferences: async (i, j) => chercherReferences(await base(i, j))({ texte: 'port', types: ['initiative'] }),
   flash: async (i, j) => flash(await base(i, j))(),
   flashProfil: async (i, j) => lireFlashProfil(await base(i, j))(),
+  lirePerimetres: async (i, j) => lirePerimetres({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })(),
+  definirPerimetre: async (i, j) => definirPerimetre({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })({ utilisateur: 'm.martin', portefeuilles: ['digital'], directions: [] }),
   carteCapacites: async (i, j) => carteCapacites(await base(i, j))(),
   matriceTime: async (i, j) => matriceTime(await base(i, j))(),
   matriceGaps: async (i, j) => matriceGaps(await base(i, j))({ colonnes: 'toutes', portee: 'non_traites', priorites: ['p1'] }),

@@ -20,14 +20,14 @@ import {
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
-  ok, VueSante, VueLicence, TrimestreEquipe,
+  ok, VueSante, VueLicence, TrimestreEquipe, IdUtilisateurPerimetre, PerimetreUtilisateur,
   TYPES_LIEN,
   Priorite, SaisieWsjf, CodeParametre, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
-import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
+import { commande, lecture, repondre, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
 import { enregistrerRoutesBudget } from './routes-budget.ts'
@@ -36,7 +36,7 @@ import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
 import { enregistrerRoutesEnjeuxTags } from './routes-enjeux-tags.ts'
-import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieFlashProfil, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieFlashProfil, SortiePerimetres, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -629,4 +629,17 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
 
   // Lien direct initiative → enjeu, tags et export de la liste (LLD initiative-enjeu-tags)
   enregistrerRoutesEnjeuxTags(serveur, deps)
+
+  // Périmètres déclarés du Flash (LLD flash-profil 2.3), architecte : le fichier se lit et se remplit sans écran en V1 ; ajout en fin de bloc
+  lecture(serveur, deps, '/parametrage/perimetres', z.strictObject({}), SortiePerimetres, (c) => c.lirePerimetres())
+  serveur.put('/parametrage/perimetres/:utilisateur', { bodyLimit: 4 * 1024 }, async (req, reponse) => {
+    const utilisateur = IdUtilisateurPerimetre.safeParse((req.params as { utilisateur?: unknown }).utilisateur)
+    const perimetre = PerimetreUtilisateur.safeParse(req.body ?? {})
+    if (!utilisateur.success || !perimetre.success) {
+      const [p] = (utilisateur.success ? perimetre.error : utilisateur.error)?.issues ?? []
+      return reponse.code(400).send({ erreur: { code: 'validation', chemin: utilisateur.success ? (p?.path.join('.') ?? '') : 'utilisateur', detail: p?.message ?? 'invalide' } })
+    }
+    const r = await composerUseCases({ ...deps, identite: req.identite }).definirPerimetre({ utilisateur: utilisateur.data, ...perimetre.data })
+    return repondre(reponse, r, SortiePerimetres, 200, deps.extensions)
+  })
 }

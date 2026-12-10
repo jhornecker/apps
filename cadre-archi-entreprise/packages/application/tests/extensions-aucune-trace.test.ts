@@ -90,6 +90,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   chercherReferences: (c) => c.chercherReferences({ texte: 'INI', types: ['initiative', 'decision', 'instance'] }),
   flash: (c) => c.flash(),
   flashProfil: (c) => c.flashProfil(),
+  lirePerimetres: (c) => c.lirePerimetres(),
   matriceGaps: (c) => c.matriceGaps({ colonnes: 'toutes' }),
   lireArbreEnjeux: (c) => c.lireArbreEnjeux(),
   carteCapacites: (c) => c.carteCapacites(),
