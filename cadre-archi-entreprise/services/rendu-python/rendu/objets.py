@@ -1,12 +1,14 @@
 """Slides par objet de Cadre : chaque builder pose une slide à la charte neutre ; les faits et leurs tons viennent du domaine."""
 
+from pptx.dml.color import RGBColor
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.presentation import Presentation as Prs
+from pptx.util import Pt
 from pptx.slide import Slide
 from pptx.util import Emu
 
 from . import gabarits, graphiques
-from .charte import BLANC, CLAIRS, couper, largeur_texte, CM, DISCRET, ENCRE, FILET, FOND_NOTE, TONS, barre, entete, ecrire, filet, forme, note, pastille, pied, ton, zone
+from .charte import BLANC, sans_style, CLAIRS, couper, largeur_texte, CM, DISCRET, ENCRE, FILET, FOND_NOTE, TONS, barre, entete, ecrire, filet, forme, note, pastille, pied, ton, zone
 from .libelles import traduire
 from .modeles_objets import (
     DemandeSlideObjet,
@@ -17,10 +19,12 @@ from .modeles_objets import (
     SlideDecisions,
     SlideEnjeux,
     SlideEquipe,
+    SlideGantt,
     SlideGap,
     SlideInstance,
     SlideLots,
     SlideScenario,
+    SlideTime,
     SlidePortefeuille,
     SlideReglesEcart,
 )
@@ -382,6 +386,160 @@ def _decisions(c: _Contexte, o: SlideDecisions) -> None:
         note(s, MARGE, HAUT + lignes * (h + ecart), c.utile, o.note, h=int(1.1 * CM))
 
 
+def _index_mois(valeur: str) -> int:
+    annee, mois = valeur.split("-")
+    return int(annee) * 12 + int(mois) - 1
+
+
+def _gantt(c: _Contexte, o: SlideGantt) -> None:
+    from pptx.enum.dml import MSO_LINE
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Emu
+
+    s = c.slide(o.titre or c.t("gantt_titre"), c.t("gantt_sous"))
+    etiquettes = int(3.2 * CM)
+    x0, largeur = MARGE + etiquettes, c.utile - etiquettes
+    debut = _index_mois(o.debut)
+    pas = largeur / o.nb_mois
+    px = lambda mois: int(x0 + (mois - debut) * pas)  # noqa: E731
+    bas = c.hauteur - int(2.4 * CM)
+    # En-têtes : années puis trimestres ; un trait vertical à chaque trimestre.
+    for m in range(debut, debut + o.nb_mois):
+        mois_dans_annee = m % 12
+        if m == debut or mois_dans_annee == 0:
+            fin_annee = min(debut + o.nb_mois, m + 12 - mois_dans_annee)
+            zone(s, px(m), HAUT, px(fin_annee) - px(m), int(0.6 * CM), [(str(m // 12), 11, ENCRE, True)])
+        if mois_dans_annee % 3 == 0 or m == debut:
+            n = mois_dans_annee // 3 + 1
+            zone(s, px(m), HAUT + int(0.6 * CM), int(3 * pas), int(0.6 * CM), c.t("trimestre").format(n=n), pt=10, couleur=DISCRET)
+            filet(s, px(m), HAUT + int(1.2 * CM), px(m), bas)
+    y = HAUT + int(1.5 * CM)
+    for g in o.groupes:
+        zone(s, MARGE, y, etiquettes, int(0.7 * CM), [(g.nom, 12, ENCRE, True)], ancre=MSO_ANCHOR.TOP)
+        for b in g.barres:
+            d, f = max(_index_mois(b.debut), debut), min(_index_mois(b.fin) + 1, debut + o.nb_mois)
+            if f <= d:
+                continue
+            if b.marge_jusqua:
+                fm = min(_index_mois(b.marge_jusqua) + 1, debut + o.nb_mois)
+                if fm > f:
+                    forme(s, px(f), y, px(fm) - px(f), int(0.6 * CM), RGBColor.from_string("E8DDBF"), rond=0.2, nom=f"marge-{b.libelle}")
+            if b.externe:
+                bar = forme(s, px(d), y, px(f) - px(d), int(0.6 * CM), None, DISCRET, rond=0.2, nom=f"barre-{b.libelle}")
+                bar.line.dash_style = MSO_LINE.DASH
+                couleur_texte = DISCRET
+            else:
+                bar = forme(s, px(d), y, px(f) - px(d), int(0.6 * CM), ton(b.ton), rond=0.2, nom=f"barre-{b.libelle}")
+                couleur_texte = BLANC
+            ecrire(bar, couper(b.libelle, px(f) - px(d) - int(0.2 * CM), 9), pt=9, couleur=couleur_texte, marges=(0.1, 0))
+            y += int(0.85 * CM)
+        y += int(0.5 * CM)
+    # Jalons : losanges sur une ligne en bas, libellé dessous.
+    yj = min(max(y, bas - int(1.8 * CM)), bas - int(1.2 * CM))
+    for j in o.jalons:
+        m = _index_mois(j.mois)
+        if not debut <= m < debut + o.nb_mois:
+            continue
+        cx = int(x0 + (m - debut + 0.5) * pas)
+        d = s.shapes.add_shape(MSO_SHAPE.DIAMOND, Emu(cx - int(0.3 * CM)), Emu(yj), Emu(int(0.6 * CM)), Emu(int(0.6 * CM)))
+        d.fill.solid()
+        d.fill.fore_color.rgb = ton("orange")
+        d.line.fill.background()
+        sans_style(d)
+        d.name = f"jalon-{j.libelle}"
+        zone(s, cx - int(1.5 * CM), yj + int(0.6 * CM), int(3 * CM), int(0.6 * CM), j.libelle, pt=9, align=PP_ALIGN.CENTER)
+    zone(s, MARGE, bas + int(0.2 * CM), c.utile, int(0.7 * CM), c.t("gantt_legende"), pt=10, couleur=DISCRET)
+
+
+# Géométrie de la carte TIME du front (packages/front/utils/carte-time.ts) : vue 780 × 560, seuil entre 2 et 3 sur chaque axe.
+_VUE_L, _VUE_H, _X0, _X1, _Y0, _Y1 = 780, 560, 70, 760, 20, 500
+_x_sante = lambda n: _X0 + ((n - 0.5) / 5) * (_X1 - _X0)  # noqa: E731
+_y_adequation = lambda n: _Y0 + ((5.9 - n) / 5.7) * (_Y1 - _Y0)  # noqa: E731
+_FONDS_TIME = {"migrate": "FCF3E3", "invest": "E7F5EE", "eliminate": "FBE9E9", "tolerate": "F0F2F6"}
+
+
+def _time(c: _Contexte, o: SlideTime) -> None:
+    from pptx.dml.color import RGBColor
+    from pptx.enum.dml import MSO_LINE
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Emu
+
+    s = c.slide(o.titre or c.t("time_titre"), o.sous_titre or c.t("time_sous"))
+    cadre_l = int(c.utile * 0.68)
+    cadre_h = c.hauteur - HAUT - int(2.3 * CM)
+    k = min(cadre_l / _VUE_L, cadre_h / _VUE_H)
+    px = lambda v: int(MARGE + v * k)  # noqa: E731
+    py = lambda v: int(HAUT + v * k)  # noqa: E731
+    pl = lambda v: max(int(v * k), 1)  # noqa: E731
+    xs, ys = _x_sante(2.5), _y_adequation(2.5)
+    quadrants = [
+        ("migrate", _X0, _Y0, xs - _X0, ys - _Y0, True),
+        ("invest", xs, _Y0, _X1 - xs, ys - _Y0, True),
+        ("eliminate", _X0, ys, xs - _X0, _Y1 - ys, False),
+        ("tolerate", xs, ys, _X1 - xs, _Y1 - ys, False),
+    ]
+    for code, qx, qy, ql, qh, haut in quadrants:
+        forme(s, px(qx), py(qy), pl(ql), pl(qh), RGBColor.from_string(_FONDS_TIME[code]), rond=0.04, nom=f"quadrant-{code}")
+        ty = qy + 6 if haut else qy + qh - 44
+        zone(s, px(qx + 8), py(ty), pl(ql - 16), pl(40), [(c.t(f"time_{code}"), 13, ENCRE, True), (c.t(f"time_{code}_sous"), 9, DISCRET, False)], ancre=MSO_ANCHOR.TOP)
+    for n in range(1, 6):
+        zone(s, px(_x_sante(n) - 15), py(_Y1 + 4), pl(30), pl(22), str(n), pt=10, couleur=DISCRET, align=PP_ALIGN.CENTER)
+        zone(s, px(_X0 - 32), py(_y_adequation(n) - 11), pl(26), pl(22), str(n), pt=10, couleur=DISCRET, align=PP_ALIGN.RIGHT)
+    zone(s, px(_X0), py(_Y1 + 28), pl(_X1 - _X0), pl(24), c.t("axe_sante"), pt=11, couleur=DISCRET, align=PP_ALIGN.CENTER)
+    # Axe vertical : titre en haut à gauche plutôt que pivoté (lisible sans rotation dans tous les lecteurs).
+    zone(s, px(0), py(_Y0 - 18), pl(300), pl(20), c.t("axe_adequation"), pt=10, couleur=DISCRET)
+
+    for p in o.points:
+        d = s.shapes.add_shape(MSO_SHAPE.OVAL, Emu(px(p.cx - p.r)), Emu(py(p.cy - p.r)), Emu(pl(2 * p.r)), Emu(pl(2 * p.r)))
+        sans_style(d)
+        d.name = f"bulle-{p.titre}"
+        if p.inconnu:
+            d.fill.solid()
+            d.fill.fore_color.rgb = BLANC
+            d.line.color.rgb = ton(p.ton)
+            d.line.dash_style = MSO_LINE.DASH
+        else:
+            d.fill.solid()
+            d.fill.fore_color.rgb = ton(p.ton)
+            d.line.color.rgb = BLANC
+        d.line.width = Pt(1.5)
+        if p.decide:
+            a = s.shapes.add_shape(MSO_SHAPE.OVAL, Emu(px(p.cx - p.r - 6)), Emu(py(p.cy - p.r - 6)), Emu(pl(2 * p.r + 12)), Emu(pl(2 * p.r + 12)))
+            sans_style(a)
+            a.fill.background()
+            a.line.color.rgb = ton("rouge")
+            a.line.dash_style = MSO_LINE.DASH
+            a.line.width = Pt(1.5)
+            zone(s, px(p.cx - 60), py(p.cy - p.r - 26), pl(120), pl(16), c.t("decide_time").format(time=p.decide), pt=8, couleur=ton("rouge"), gras=True, align=PP_ALIGN.CENTER, marges=(0, 0))
+        if p.a_revoir:
+            r = forme(s, px(p.cx + p.r * 0.72 - 5), py(p.cy - p.r * 0.72 - 5), pl(10), pl(10), ton("orange"), BLANC, rond=0.5)
+            r.name = "a-revoir"
+        e = p.etiquette
+        lignes = [(p.titre, 9, ENCRE, True)] + ([(p.sous_titre, 7.5, DISCRET, False)] if p.sous_titre else [])
+        larg = 150
+        gauche = {"start": e.x, "middle": e.x - larg / 2, "end": e.x - larg}[e.ancre]
+        align = {"start": PP_ALIGN.LEFT, "middle": PP_ALIGN.CENTER, "end": PP_ALIGN.RIGHT}[e.ancre]
+        zone(s, px(gauche), py(e.y - 10), pl(larg), pl(34), lignes, align=align, ancre=MSO_ANCHOR.TOP, marges=(0, 0))
+
+    x = MARGE + cadre_l + int(0.5 * CM)
+    w = c.utile - cadre_l - int(0.5 * CM)
+    y = HAUT
+    for pan in o.panneaux:
+        h = int(1.3 * CM) + len(pan.lignes) * int(0.6 * CM)
+        forme(s, x, y, w, h, BLANC, FILET, rond=0.05)
+        zone(s, x + int(0.2 * CM), y + int(0.1 * CM), w - int(1.8 * CM), int(0.9 * CM), [(pan.titre, 12, ENCRE, True)])
+        if pan.badge is not None:
+            b = forme(s, x + w - int(1.2 * CM), y + int(0.2 * CM), int(0.8 * CM), int(0.8 * CM), ton("rouge"), rond=0.5)
+            ecrire(b, str(pan.badge), pt=10, couleur=BLANC, gras=True, align=PP_ALIGN.CENTER, marges=(0, 0))
+        for i, li in enumerate(pan.lignes):
+            zone(s, x + int(0.2 * CM), y + int(1.0 * CM) + i * int(0.6 * CM), w - int(0.4 * CM), int(0.6 * CM), couper(li, w - int(0.6 * CM), 10), pt=10, couleur=DISCRET)
+        y += h + int(0.3 * CM)
+    cx = MARGE
+    for p in o.legende:
+        pastille(s, cx, c.hauteur - int(2.0 * CM), int(3.2 * CM), p.texte, p.ton)
+        cx += int(3.4 * CM)
+
+
 _BUILDERS = {
     "portefeuille": _portefeuille,
     "budget": _budget,
@@ -396,6 +554,8 @@ _BUILDERS = {
     "capacites": _capacites,
     "lots": _lots,
     "decisions": _decisions,
+    "gantt": _gantt,
+    "time": _time,
 }
 
 

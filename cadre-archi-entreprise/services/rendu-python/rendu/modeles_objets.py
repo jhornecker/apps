@@ -178,6 +178,7 @@ class SlideCoutEquipe(SlideBase):
 # --- Cartes (enjeux et OKR, capacités, lots, décisions) --------------------------------------------------------
 
 Mode = Literal["calcule", "saisi", "jalon"]
+Mois = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 
 
 class ResultatCle(Strict):
@@ -249,8 +250,70 @@ class SlideDecisions(SlideBase):
     cartes: list[CarteDecision] = Field(max_length=4)
 
 
+class BarreGantt(Strict):
+    libelle: Court
+    debut: Mois
+    fin: Mois  # dernier mois inclus
+    ton: Ton = "bleu"
+    marge_jusqua: Mois | None = None  # bande beige de marge après la fin
+    externe: bool = False  # programme externe : contour pointillé, sans remplissage
+
+
+class GroupeGantt(Strict):
+    nom: Court
+    barres: list[BarreGantt] = Field(max_length=10)
+
+
+class JalonGantt(Strict):
+    libelle: Court
+    mois: Mois
+
+
+class SlideGantt(SlideBase):
+    type: Literal["gantt"]
+    debut: Mois
+    nb_mois: int = Field(ge=3, le=36)
+    groupes: list[GroupeGantt] = Field(max_length=8)
+    jalons: list[JalonGantt] = Field(default_factory=list, max_length=10)
+
+
+class Etiquette(Strict):
+    x: float = Field(ge=-100, le=1000)
+    y: float = Field(ge=-100, le=1000)
+    ancre: Literal["start", "middle", "end"]
+
+
+class PointTime(Strict):
+    """Une bulle déjà placée par le domaine dans la vue 780 × 560 de la carte TIME (même géométrie que le front)."""
+
+    titre: Court
+    sous_titre: Court = ""
+    cx: float = Field(ge=0, le=780)
+    cy: float = Field(ge=0, le=560)
+    r: float = Field(ge=2, le=60)
+    ton: Ton = "gris"
+    inconnu: bool = False  # utilisateurs inconnus : contour pointillé, sans remplissage
+    a_revoir: bool = False
+    decide: Court | None = None  # « décidé : Invest » si le TIME décidé diffère du proposé : anneau pointillé rouge
+    etiquette: Etiquette
+
+
+class PanneauTime(Strict):
+    titre: Court
+    badge: int | None = Field(default=None, ge=0, le=999)
+    lignes: list[Court] = Field(default_factory=list, max_length=8)
+
+
+class SlideTime(SlideBase):
+    type: Literal["time"]
+    sous_titre: Libre | None = None
+    points: list[PointTime] = Field(max_length=80)
+    panneaux: list[PanneauTime] = Field(default_factory=list, max_length=4)
+    legende: list[Pastille] = Field(default_factory=list, max_length=6)
+
+
 ObjetSlide = Annotated[
-    SlidePortefeuille | SlideBudget | SlideGap | SlideApplication | SlideReglesEcart | SlideInstance | SlideEquipe | SlideScenario | SlideCoutEquipe | SlideEnjeux | SlideCapacites | SlideLots | SlideDecisions,
+    SlidePortefeuille | SlideBudget | SlideGap | SlideApplication | SlideReglesEcart | SlideInstance | SlideEquipe | SlideScenario | SlideCoutEquipe | SlideEnjeux | SlideCapacites | SlideLots | SlideDecisions | SlideGantt | SlideTime,
     Field(discriminator="type"),
 ]
 

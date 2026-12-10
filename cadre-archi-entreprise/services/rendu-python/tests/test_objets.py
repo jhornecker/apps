@@ -143,3 +143,38 @@ def test_lots_par_vague_et_decisions_en_cartes() -> None:
     assert "Vague 2 · T3-T4" in tout and "INI-003 · Nouveau moteur de gestion" in tout and "320 j · 2 équipes" in tout
     tout = textes(rendre(EXEMPLES["decisions"]))
     assert "Lancer la phase 1" in tout and "Reportée" in tout and "Conditions de succès" in tout
+
+
+def test_gantt_barres_marges_et_jalons() -> None:
+    prs = Presentation(BytesIO(rendre(EXEMPLES["gantt"])))
+    noms = [f.name for f in prs.slides[0].shapes]
+    assert sum(n.startswith("barre-") for n in noms) == 7
+    assert "marge-INI-001 Socle API" in noms and sum(n.startswith("jalon-") for n in noms) == 3
+    barre = {f.name: f for f in prs.slides[0].shapes}["barre-INI-004 Référentiel client"]
+    assert barre.width > 0
+    tout = textes(rendre(EXEMPLES["gantt"]))
+    assert "2027" in tout and "2028" in tout and "T1" in tout
+
+
+def test_gantt_hors_fenetre_ignore_et_mois_invalide_refuse() -> None:
+    objet = {**EXEMPLES["gantt"], "groupes": [{"nom": "G", "barres": [{"libelle": "Loin", "debut": "2035-01", "fin": "2035-06"}]}], "jalons": [{"libelle": "J", "mois": "2040-01"}]}
+    noms = [f.name for f in Presentation(BytesIO(rendre(objet))).slides[0].shapes]
+    assert not any(n.startswith(("barre-", "jalon-")) for n in noms)
+    mauvais = {**EXEMPLES["gantt"], "debut": "2027-13"}
+    assert client.post("/rendu/slide-objet", json={"objet": mauvais}).status_code == 422
+
+
+def test_time_bulles_anneau_et_panneaux() -> None:
+    prs = Presentation(BytesIO(rendre(EXEMPLES["time"])))
+    noms = [f.name for f in prs.slides[0].shapes]
+    assert sum(n.startswith("bulle-") for n in noms) == 9 and sum(n.startswith("quadrant-") for n in noms) == 4
+    tout = textes(rendre(EXEMPLES["time"]))
+    for attendu in ["Migrate", "Invest", "décidé : Invest", "Non placées", "À revoir", "Santé technique →"]:
+        assert attendu in tout
+
+
+def test_slides_historiques_alignees_sur_la_charte() -> None:
+    r = client.post("/rendu/slide-decision", json={"adr": {"id": "ADR-001", "titre": "T", "statut": "propose", "decideur": "D"}})
+    prs = Presentation(BytesIO(r.content))
+    assert any(f.name == "titre-lisere" for f in prs.slides[0].shapes)
+    assert prs.slides[0].shapes.title.text_frame.paragraphs[0].runs[0].font.bold

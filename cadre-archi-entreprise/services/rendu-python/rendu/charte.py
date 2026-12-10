@@ -171,3 +171,17 @@ def pied(slide: Slide, texte: str, largeur: int = 12192000, hauteur: int = 68580
 def note(slide: Slide, x: int, y: int, w: int, texte: str, h: int = int(1.4 * CM), pt: float = 13) -> None:
     f = forme(slide, x, y, w, h, FOND_NOTE, rond=0.1)
     ecrire(f, couper(texte, w - int(0.6 * CM), pt, lignes=max(int(h / (pt * 12700 * 1.3)), 1)), pt=pt, couleur=ENCRE, marges=(0.4, 0.1))
+
+
+def style_titre(slide: Slide) -> None:
+    """Aligne sur la charte un titre déjà posé (slides historiques : décision, pack de revue, schémas, dossier, roadmap) : gras, encre, liseré bleu."""
+    t = slide.shapes.title
+    if t is None:
+        return
+    for p in t.text_frame.paragraphs:
+        p.alignment = PP_ALIGN.LEFT
+        for run in p.runs:
+            run.font.bold = True
+            run.font.color.rgb = ENCRE
+    t.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    forme(slide, int(1.2 * CM) - int(0.35 * CM), t.top + int(0.25 * CM), int(0.12 * CM), max(t.height - int(0.5 * CM), int(0.8 * CM)), ACCENT, nom="titre-lisere")

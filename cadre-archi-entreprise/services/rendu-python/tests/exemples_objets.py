@@ -170,4 +170,43 @@ EXEMPLES: dict[str, dict] = {
             {"titre": "Limiter les renforts", "statut": {"texte": "Reportée", "ton": "gris"}, "texte": "Au plus 8 personnes en régie, le reste au forfait.", "pied": "Décideur : Direction SI · ADR-004 · bloque INI-004"},
         ],
     },
+    "gantt": {
+        "type": "gantt",
+        "debut": "2027-01",
+        "nb_mois": 24,
+        "groupes": [
+            {"nom": "Technique", "barres": [
+                {"libelle": "INI-001 Socle API", "debut": "2027-01", "fin": "2027-06", "ton": "vert", "marge_jusqua": "2027-07"},
+                {"libelle": "INI-007 Identité et accès", "debut": "2027-04", "fin": "2027-09", "ton": "vert"}]},
+            {"nom": "Données", "barres": [
+                {"libelle": "INI-004 Référentiel client", "debut": "2027-03", "fin": "2027-11", "ton": "orange"},
+                {"libelle": "Programme externe", "debut": "2027-10", "fin": "2028-02", "externe": True}]},
+            {"nom": "Parcours", "barres": [
+                {"libelle": "INI-002 Portail client", "debut": "2027-07", "fin": "2028-02", "ton": "bleu"},
+                {"libelle": "INI-005 Poste conseiller", "debut": "2027-12", "fin": "2028-06", "ton": "bleu"}]},
+            {"nom": "Cœur", "barres": [{"libelle": "INI-003 Nouveau moteur", "debut": "2028-02", "fin": "2028-12", "ton": "noir"}]},
+        ],
+        "jalons": [{"libelle": "Jalon A", "mois": "2027-07"}, {"libelle": "Jalon B", "mois": "2028-02"}, {"libelle": "Jalon C", "mois": "2028-11"}],
+    },
+    "time": {
+        "type": "time",
+        "sous_titre": "11 applications · 9 placées · 2 non placées · 1 écart TIME · données fictives, format de la carte TIME de Cadre",
+        "points": [
+            {"titre": "App Alpha", "sous_titre": "APP-001", "cx": 477, "cy": 82, "r": 22, "ton": "rouge", "etiquette": {"x": 507, "y": 83, "ancre": "start"}},
+            {"titre": "App Borée", "sous_titre": "APP-002", "cx": 236, "cy": 165, "r": 24, "ton": "rouge", "decide": "Invest", "etiquette": {"x": 196, "y": 166, "ancre": "end"}},
+            {"titre": "App Héron", "sous_titre": "APP-008", "cx": 300, "cy": 163, "r": 9, "ton": "gris", "etiquette": {"x": 313, "y": 164, "ancre": "start"}},
+            {"titre": "App Éclat", "sous_titre": "APP-005", "cx": 440, "cy": 160, "r": 12, "ton": "orange", "a_revoir": True, "etiquette": {"x": 460, "y": 161, "ancre": "start"}},
+            {"titre": "App Fjord", "sous_titre": "APP-006", "cx": 350, "cy": 280, "r": 10, "ton": "gris", "inconnu": True, "etiquette": {"x": 368, "y": 281, "ancre": "start"}},
+            {"titre": "App Gamma", "sous_titre": "APP-007", "cx": 265, "cy": 335, "r": 20, "ton": "rouge", "etiquette": {"x": 295, "y": 336, "ancre": "start"}},
+            {"titre": "App Delta", "sous_titre": "APP-004", "cx": 175, "cy": 430, "r": 9, "ton": "gris", "etiquette": {"x": 188, "y": 431, "ancre": "start"}},
+            {"titre": "App Cirrus", "sous_titre": "APP-003", "cx": 560, "cy": 335, "r": 20, "ton": "orange", "etiquette": {"x": 530, "y": 336, "ancre": "end"}},
+            {"titre": "App Sirocco", "sous_titre": "APP-009", "cx": 520, "cy": 440, "r": 9, "ton": "gris", "etiquette": {"x": 533, "y": 441, "ancre": "start"}},
+        ],
+        "panneaux": [
+            {"titre": "Non placées", "badge": 2, "lignes": ["APP-010 App Lumen : pas de santé", "APP-011 App Rivage : à noter"]},
+            {"titre": "À revoir", "badge": 1, "lignes": ["APP-005 App Éclat : un critère a changé"]},
+            {"titre": "Écart proposé / décidé", "badge": 1, "lignes": ["APP-002 App Borée : Migrate → Invest"]},
+        ],
+        "legende": [{"texte": "Haute", "ton": "rouge"}, {"texte": "Moyenne", "ton": "orange"}, {"texte": "Basse", "ton": "gris"}],
+    },
 }
