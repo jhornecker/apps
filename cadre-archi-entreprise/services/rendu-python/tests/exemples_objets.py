@@ -49,10 +49,10 @@ EXEMPLES: dict[str, dict] = {
     "regles_ecart": {
         "type": "regles_ecart",
         "lignes": [
-            {"regle": "REG-014 · Identité propagée", "objet": "INI-007", "nature": "Écart", "decision": "ADR-002", "echeance": "T4 2027", "etat": {"texte": "Ouvert", "ton": "orange"}},
-            {"regle": "REG-022 · Pas de batch de nuit", "objet": "App Borée", "nature": "Écart toléré", "decision": "ADR-005", "echeance": "T2 2028", "etat": {"texte": "Toléré", "ton": "bleu"}},
-            {"regle": "REG-031 · Chiffrement au repos", "objet": "App Fjord", "nature": "À confirmer", "etat": {"texte": "À instruire", "ton": "gris"}},
-            {"regle": "REG-009 · Journal d'audit", "objet": "App Delta", "nature": "Écart", "decision": "ADR-006", "echeance": "T1 2027", "etat": {"texte": "Échu", "ton": "rouge"}},
+            {"regle": "REG-014 · Identité propagée", "objet": "INI-007", "gravite": "majeure", "decision": "ADR-002", "echeance": "2027-12-31", "etat": "ouverte"},
+            {"regle": "REG-022 · Pas de batch de nuit", "objet": "App Borée", "gravite": "moyenne", "decision": "ADR-005", "echeance": "2028-06-30", "etat": "acceptee"},
+            {"regle": "REG-031 · Chiffrement au repos", "objet": "App Fjord", "gravite": "mineure", "etat": "ouverte"},
+            {"regle": "REG-009 · Journal d'audit", "objet": "App Delta", "gravite": "majeure", "decision": "ADR-006", "echeance": "2027-03-31", "etat": "en_remediation"},
         ],
     },
     "instance": {
