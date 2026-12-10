@@ -6,7 +6,7 @@ from pydantic import Field, StringConstraints
 
 from .modeles import Code, Gabarit, Strict
 
-Ton = Literal["bleu", "vert", "orange", "rouge", "gris", "noir"]
+Ton = Literal["bleu", "vert", "orange", "rouge", "gris", "noir", "turquoise"]
 Court = Annotated[str, StringConstraints(min_length=1, max_length=120)]
 Libre = Annotated[str, StringConstraints(max_length=400)]
 Entier = Annotated[int, Field(ge=-10_000_000, le=10_000_000)]
@@ -123,8 +123,60 @@ class SlideInstance(SlideBase):
     livrables: list[Court] = Field(default_factory=list, max_length=8)
 
 
+# --- Graphiques natifs (équipe, scénario) -----------------------------------------------------------------------
+
+class Serie(Strict):
+    nom: Court
+    ton: Ton = "bleu"
+    valeurs: list[Annotated[float, Field(ge=-1e9, le=1e9)]] = Field(max_length=60)
+
+
+class Courbes(Strict):
+    titre: Court
+    periodes: list[Court] = Field(max_length=60)
+    series: list[Serie] = Field(max_length=6)
+
+
+class CarteEquipe(Strict):
+    nom: Court
+    portefeuille: Court | None = None
+    internes: int = Field(ge=0, le=500)
+    externes: int = Field(ge=0, le=500)
+    cout_annuel_k: Entier | None = None
+
+
+class SlideEquipe(SlideBase):
+    type: Literal["equipe"]
+    aire: Courbes
+    equipes: list[CarteEquipe] = Field(max_length=6)
+
+
+class LigneScenario(Strict):
+    nom: Court
+    criteres: list[Pastille] = Field(max_length=6)
+
+
+class SlideScenario(SlideBase):
+    type: Literal["scenario"]
+    criteres: list[Court] = Field(max_length=6)
+    scenarios: list[LigneScenario] = Field(max_length=8)
+    courbes: Courbes | None = None
+
+
+class LigneCoutEquipe(Strict):
+    portefeuille: Court
+    capacite_k: Entier
+    cout_k: Entier | None = None  # null : coût des équipes non saisi, écart « non calculé »
+
+
+class SlideCoutEquipe(SlideBase):
+    type: Literal["cout_equipe"]
+    lignes: list[LigneCoutEquipe] = Field(max_length=8)
+    lecture: list[Court] = Field(default_factory=list, max_length=8)
+
+
 ObjetSlide = Annotated[
-    SlidePortefeuille | SlideBudget | SlideGap | SlideApplication | SlideReglesEcart | SlideInstance,
+    SlidePortefeuille | SlideBudget | SlideGap | SlideApplication | SlideReglesEcart | SlideInstance | SlideEquipe | SlideScenario | SlideCoutEquipe,
     Field(discriminator="type"),
 ]
 

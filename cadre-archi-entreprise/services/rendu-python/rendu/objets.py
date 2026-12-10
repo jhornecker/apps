@@ -1,19 +1,22 @@
 """Slides par objet de Cadre : chaque builder pose une slide à la charte neutre ; les faits et leurs tons viennent du domaine."""
 
-from pptx.enum.text import MSO_ANCHOR
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.presentation import Presentation as Prs
 from pptx.slide import Slide
 from pptx.util import Emu
 
-from . import gabarits
-from .charte import BLANC, CM, DISCRET, ENCRE, FOND_NOTE, FILET, entete, forme, ecrire, note, pastille, pied, zone
+from . import gabarits, graphiques
+from .charte import BLANC, CM, DISCRET, ENCRE, FILET, FOND_NOTE, TONS, barre, entete, ecrire, filet, forme, note, pastille, pied, ton, zone
 from .libelles import traduire
 from .modeles_objets import (
     DemandeSlideObjet,
     SlideApplication,
     SlideBudget,
+    SlideCoutEquipe,
+    SlideEquipe,
     SlideGap,
     SlideInstance,
+    SlideScenario,
     SlidePortefeuille,
     SlideReglesEcart,
 )
@@ -75,8 +78,6 @@ def _tuile(s: Slide, x: int, y: int, w: int, h: int, valeur: str, libelle: str, 
 
 def _budget(c: _Contexte, o: SlideBudget) -> None:
     s = c.slide(o.titre or c.t("budget_titre"), c.t("budget_sous"))
-    from .charte import TONS
-
     lignes = [
         Ligne([
             Cellule(b.nom),
@@ -182,6 +183,79 @@ def _instance(c: _Contexte, o: SlideInstance) -> None:
     zone(s, x + int(0.3 * CM), HAUT + int(2.8 * CM), w - int(0.6 * CM), int(2.6 * CM), [(c.t("livrables"), 15, ENCRE, True)] + [(li, 12, DISCRET, False) for li in o.livrables], ancre=MSO_ANCHOR.TOP)
 
 
+def _equipe(c: _Contexte, o: SlideEquipe) -> None:
+    s = c.slide(o.titre or c.t("equipe_titre"), c.t("equipe_sous"))
+    gauche = int(c.utile * 0.64)
+    graphiques.aire_empilee(s, o.aire, MARGE, HAUT, gauche, int(c.hauteur - HAUT - 2.2 * CM))
+    x = MARGE + gauche + int(0.5 * CM)
+    w = c.utile - gauche - int(0.5 * CM)
+    h = int(2.9 * CM)
+    for i, e in enumerate(o.equipes):
+        y = HAUT + i * (h + int(0.3 * CM))
+        forme(s, x, y, w, h, FOND_NOTE, FILET, rond=0.08)
+        zone(s, x + int(0.2 * CM), y + int(0.1 * CM), w - int(4.4 * CM), int(0.9 * CM), [(e.nom, 14, ENCRE, True)])
+        if e.portefeuille:
+            pastille(s, x + w - int(4.0 * CM), y + int(0.25 * CM), int(3.8 * CM), e.portefeuille, "bleu", h=int(0.6 * CM), pt=10)
+        # Une pastille ronde par personne : internes en encre, externes en orange.
+        d = int(0.42 * CM)
+        for k in range(min(e.internes + e.externes, 14)):
+            forme(s, x + int(0.3 * CM) + k * int(0.6 * CM), y + int(1.15 * CM), d, d, TONS["noir"] if k < e.internes else TONS["orange"], rond=0.5)
+        cout = f" · {_k(e.cout_annuel_k)} {c.t('par_an')}" if e.cout_annuel_k is not None else ""
+        zone(s, x + int(0.2 * CM), y + int(1.75 * CM), w - int(0.4 * CM), int(0.9 * CM), f"{e.internes} {c.t('internes')} · {e.externes} {c.t('externes')}{cout}", pt=12, couleur=DISCRET)
+
+
+def _scenario(c: _Contexte, o: SlideScenario) -> None:
+    s = c.slide(o.titre or c.t("scenario_titre"), c.t("scenario_sous"))
+    largeur_tableau = int(c.utile * 0.6) if o.courbes else c.utile
+    lignes = [Ligne([Cellule(p.texte, p.ton) for p in sc.criteres], groupe=sc.nom) for sc in o.scenarios]
+    tableau = Tableau(
+        [Colonne(t, 1.0) for t in o.criteres],
+        [Ligne(li.cellules, groupe=None) for li in lignes],
+        colonne_groupe=Colonne(c.t("scenario"), 2.3, True),
+        hauteur_ligne=int(1.3 * CM),
+        pt=12,
+    )
+    # Une ligne = un scénario : le nom est le « groupe » de sa seule ligne, il faut donc le répéter.
+    for li, sc in zip(tableau.lignes, o.scenarios):
+        li.groupe = sc.nom
+    fin = dessiner_tableau(s, tableau, MARGE, HAUT, largeur_tableau)
+    if o.courbes:
+        x = MARGE + largeur_tableau + int(0.5 * CM)
+        zone(s, x, HAUT, c.utile - largeur_tableau - int(0.5 * CM), int(0.9 * CM), [(o.courbes.titre, 13, ENCRE, True)])
+        graphiques.courbes(s, o.courbes, x, HAUT + int(0.9 * CM), c.utile - largeur_tableau - int(0.5 * CM), int(7.5 * CM))
+    if o.note:
+        note(s, MARGE, max(fin, HAUT + int(8.4 * CM)) + int(0.6 * CM), c.utile, o.note)
+
+
+def _cout_equipe(c: _Contexte, o: SlideCoutEquipe) -> None:
+    s = c.slide(o.titre or c.t("cout_equipe_titre"), c.t("cout_equipe_sous"))
+    gauche = int(c.utile * 0.62)
+    h = int(2.6 * CM)
+    plafond = max([max(li.capacite_k, li.cout_k or 0) for li in o.lignes] + [1]) * 1.1
+    for i, li in enumerate(o.lignes):
+        y = HAUT + i * h
+        zone(s, MARGE, y, gauche * 0.55, int(0.7 * CM), [(li.portefeuille, 13, ENCRE, True)])
+        zone(s, MARGE + gauche * 0.4, y, gauche * 0.6, int(0.7 * CM), c.t("capacite_trim").format(k=_k(li.capacite_k)), pt=12, couleur=DISCRET, align=PP_ALIGN.RIGHT)
+        # La barre est le coût ; le trait noir est le repère de capacité fixée.
+        forme(s, MARGE, y + int(0.8 * CM), gauche, int(0.7 * CM), FILET, rond=0.2)
+        if li.cout_k is None:
+            ecart, tx, couleur = c.t("ecart_non_calcule"), c.t("cout_non_saisi"), "gris"
+        else:
+            ecart_k = li.capacite_k - li.cout_k
+            ecart, couleur = _signe(ecart_k), "vert" if ecart_k >= 0 else "rouge"
+            tx = c.t("cout_disponible" if ecart_k >= 0 else "cout_depassement").format(k=_k(li.cout_k))
+            forme(s, MARGE, y + int(0.8 * CM), max(int(gauche * li.cout_k / plafond), int(0.3 * CM)), int(0.7 * CM), ton("bleu" if couleur == "vert" else couleur), rond=0.2)
+        repere = MARGE + int(gauche * li.capacite_k / plafond)
+        filet(s, repere, y + int(0.7 * CM), repere, y + int(1.6 * CM), ENCRE, 2.25)
+        pastille(s, MARGE, y + int(1.65 * CM), int(4.0 * CM), ecart, couleur, h=int(0.65 * CM))
+        zone(s, MARGE + int(4.2 * CM), y + int(1.6 * CM), gauche - int(4.2 * CM), int(0.75 * CM), tx, pt=12, couleur=DISCRET)
+    x = MARGE + gauche + int(0.6 * CM)
+    w = c.utile - gauche - int(0.6 * CM)
+    forme(s, x, HAUT, w, int(7.6 * CM), FOND_NOTE, rond=0.04)
+    zone(s, x + int(0.3 * CM), HAUT + int(0.2 * CM), w - int(0.6 * CM), int(6.6 * CM), [(c.t("lecture_titre"), 14, ENCRE, True)] + [(li, 12, DISCRET, False) for li in o.lecture], ancre=MSO_ANCHOR.TOP)
+    pastille(s, x + int(0.3 * CM), HAUT + int(6.6 * CM), w - int(0.6 * CM), c.t("signal"), "bleu", pt=11)
+
+
 _BUILDERS = {
     "portefeuille": _portefeuille,
     "budget": _budget,
@@ -189,6 +263,9 @@ _BUILDERS = {
     "application": _application,
     "regles_ecart": _regles_ecart,
     "instance": _instance,
+    "equipe": _equipe,
+    "scenario": _scenario,
+    "cout_equipe": _cout_equipe,
 }
 
 

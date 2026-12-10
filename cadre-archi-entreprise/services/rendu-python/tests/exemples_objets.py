@@ -70,4 +70,51 @@ EXEMPLES: dict[str, dict] = {
         "issues": [{"texte": "accepté", "ton": "vert"}, {"texte": "refusé", "ton": "rouge"}, {"texte": "reporté", "ton": "gris"}],
         "livrables": ["Pack de revue (pptx)", "Une slide par décision", "Compte rendu"],
     },
+    "equipe": {
+        "type": "equipe",
+        "aire": {
+            "titre": "Capacité par trimestre",
+            "periodes": ["T1", "T2", "T3", "T4", "T1", "T2", "T3", "T4"],
+            "series": [
+                {"nom": "internes", "ton": "noir", "valeurs": [60, 61, 62, 62, 62, 62, 62, 62]},
+                {"nom": "externes", "ton": "orange", "valeurs": [0, 5, 14, 16, 14, 10, 6, 3]},
+                {"nom": "forfaits", "ton": "turquoise", "valeurs": [0, 3, 16, 22, 18, 10, 4, 0]},
+            ],
+        },
+        "equipes": [
+            {"nom": "Équipe Socle", "portefeuille": "Technique", "internes": 4, "externes": 1, "cout_annuel_k": 1200},
+            {"nom": "Équipe Parcours", "portefeuille": "Parcours", "internes": 3, "externes": 2, "cout_annuel_k": 1050},
+            {"nom": "Équipe Données", "portefeuille": "Données", "internes": 2, "externes": 2, "cout_annuel_k": 800},
+            {"nom": "Équipe Cœur", "portefeuille": "Cœur", "internes": 5, "externes": 3, "cout_annuel_k": 1900},
+        ],
+    },
+    "scenario": {
+        "type": "scenario",
+        "criteres": ["Valeur à 1 an", "Risque", "Coût", "Dette créée"],
+        "scenarios": [
+            {"nom": "A · Le fond d'abord", "criteres": [{"texte": "Faible", "ton": "vert"}, {"texte": "Élevé", "ton": "rouge"}, {"texte": "Élevé", "ton": "rouge"}, {"texte": "Faible", "ton": "vert"}]},
+            {"nom": "B · Le hall d'abord", "criteres": [{"texte": "Forte", "ton": "vert"}, {"texte": "Moyen", "ton": "orange"}, {"texte": "Faible", "ton": "vert"}, {"texte": "Moyenne", "ton": "orange"}]},
+            {"nom": "C · Un produit du marché", "criteres": [{"texte": "Moyenne", "ton": "orange"}, {"texte": "Moyen", "ton": "orange"}, {"texte": "Élevé", "ton": "rouge"}, {"texte": "Faible", "ton": "vert"}]},
+            {"nom": "D · Le minimum vital", "criteres": [{"texte": "Aucune", "ton": "rouge"}, {"texte": "Faible", "ton": "vert"}, {"texte": "Faible", "ton": "vert"}, {"texte": "Croissante", "ton": "rouge"}]},
+            {"nom": "E · Plan proposé", "criteres": [{"texte": "Forte", "ton": "vert"}, {"texte": "Maîtrisé", "ton": "vert"}, {"texte": "Moyen", "ton": "orange"}, {"texte": "Faible", "ton": "vert"}]},
+        ],
+        "courbes": {
+            "titre": "Poids du SI à porter (indicatif)",
+            "periodes": ["Auj.", "An 1", "An 2", "An 3", "An 4", "An 5"],
+            "series": [
+                {"nom": "cohabitation", "ton": "bleu", "valeurs": [10, 70, 60, 40, 25, 20]},
+                {"nom": "substitution", "ton": "gris", "valeurs": [10, 30, 45, 55, 60, 62]},
+            ],
+        },
+    },
+    "cout_equipe": {
+        "type": "cout_equipe",
+        "lignes": [
+            {"portefeuille": "Parcours clients", "capacite_k": 105, "cout_k": 75},
+            {"portefeuille": "Cœur de métier", "capacite_k": 225, "cout_k": 241},
+            {"portefeuille": "Technique & sécurité", "capacite_k": 150, "cout_k": 135},
+            {"portefeuille": "Données & pilotage", "capacite_k": 62},
+        ],
+        "lecture": ["Trait noir : capacité fixée par le Budget (enveloppe ÷ 4).", "Barre : coût des équipes actives du trimestre.", "Vert : de la marge. Rouge : dépassement.", "Gris : coût non saisi, donc non calculé."],
+    },
 }

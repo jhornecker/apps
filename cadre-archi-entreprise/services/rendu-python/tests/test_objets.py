@@ -79,3 +79,35 @@ def test_langue_inconnue_et_caracteres_de_controle() -> None:
     assert client.post("/rendu/slide-objet", json={"langue": "xx", "objet": EXEMPLES["gap"]}).status_code == 422
     objet = {**EXEMPLES["portefeuille"], "lignes": [{**EXEMPLES["portefeuille"]["lignes"][0], "nom": "A\x00B\x0bC"}]}
     assert "ABC" in textes(rendre(objet))
+
+
+def test_equipe_graphique_natif_et_cartes() -> None:
+    prs = Presentation(BytesIO(rendre(EXEMPLES["equipe"])))
+    graphiques = [f for f in prs.slides[0].shapes if f.has_chart]
+    assert len(graphiques) == 1
+    g = graphiques[0].chart
+    assert [s.name for s in g.plots[0].series] == ["internes", "externes", "forfaits"]
+    assert list(g.plots[0].categories) == ["T1", "T2", "T3", "T4", "T1", "T2", "T3", "T4"]
+    tout = textes(rendre(EXEMPLES["equipe"]))
+    assert "Équipe Socle" in tout and "4 internes · 1 externes · 1 200 k€/an" in tout
+
+
+def test_scenario_tableau_et_courbes() -> None:
+    contenu = rendre(EXEMPLES["scenario"])
+    prs = Presentation(BytesIO(contenu))
+    assert sum(1 for f in prs.slides[0].shapes if f.has_chart) == 1
+    tout = textes(contenu)
+    assert "E · Plan proposé" in tout and "Dette créée" in tout and "Poids du SI à porter (indicatif)" in tout
+    sans = {**EXEMPLES["scenario"], "courbes": None}
+    assert not any(f.has_chart for f in Presentation(BytesIO(rendre(sans))).slides[0].shapes)
+
+
+def test_cout_equipe_signal_et_non_calcule() -> None:
+    tout = textes(rendre(EXEMPLES["cout_equipe"]))
+    for attendu in ["+30 k€", "−16 k€", "dépassement", "écart non calculé", "coût des équipes non saisi", "Un signal, jamais une limite"]:
+        assert attendu in tout
+
+
+def test_serie_trop_longue_refusee() -> None:
+    objet = {**EXEMPLES["equipe"], "aire": {**EXEMPLES["equipe"]["aire"], "series": [{"nom": "x", "valeurs": [1.0] * 61}]}}
+    assert client.post("/rendu/slide-objet", json={"objet": objet}).status_code == 422

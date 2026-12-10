@@ -33,6 +33,7 @@ TONS: dict[str, RGBColor] = {
     "rouge": _c("C4574E"),
     "gris": _c("7C8797"),
     "noir": ENCRE,
+    "turquoise": _c("5AB1B5"),
 }
 # Tons clairs (fonds de tuiles de maturité, zones).
 CLAIRS: dict[str, RGBColor] = {
