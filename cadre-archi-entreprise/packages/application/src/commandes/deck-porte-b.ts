@@ -54,6 +54,14 @@ export const redigerDeckPorteB = async (
     return err(enErreurCommande(r.erreur))
   }
   const resolu = resoudreDeckPorteB(r.valeur.sortie, faits)
-  if (!resolu.ok) return degrade('sortie_invalide')
+  if (!resolu.ok) {
+    // Trace du refus sans contenu (LLD § 8) : le code et la référence fautive, jamais le texte rédigé.
+    try {
+      deps.diagnostic?.({ evenement: 'assistant_sortie_refusee', usage: 'deck_porte_b', objet: initiative.id, raison: resolu.erreur.code, ref: resolu.erreur.ref.slice(0, 80) })
+    } catch {
+      // Le diagnostic ne coupe jamais le deck.
+    }
+    return degrade('sortie_invalide')
+  }
   return ok({ donnees: { faits, narrationParIa: true, recit: resolu.valeur.recit, libres: resolu.valeur.libres }, degrade: false, motif: null, textesRetires: resolu.valeur.textesRetires })
 }

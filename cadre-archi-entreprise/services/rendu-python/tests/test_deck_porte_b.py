@@ -132,3 +132,43 @@ def test_entrees_refusees() -> None:
 def test_trajectoire_dessine_les_lots_dates() -> None:
     s = textes(appel(corps()).content)
     assert "LOT-1" in s[5] and "Aucun lot" not in s[5]
+
+
+def test_budget_situation_du_portefeuille_et_signal_des_equipes() -> None:
+    """Slide 4 validée : enveloppe, arbitré, dont l'initiative, consommé, disponible et voyant, équipe et coût facial, écart des équipes."""
+    d = corps()
+    d["faits"]["budget"]["donnees"].update({
+        "situation": {"enveloppe": 420000, "arbitre": 380000, "consomme": 210000, "dont_initiative": 140000, "disponible": 40000, "voyant": "dans_enveloppe"},
+        "equipes": {"trimestre": "2027-T1", "cout_annuel": 380000, "capacite_annuelle": 420000, "ecart_annuel": 40000, "statut": "disponible"},
+    })
+    d["faits"]["porteurs"]["donnees"]["equipe"]["cout_trimestre"] = 36000
+    r = appel(d)
+    assert r.status_code == 200
+    s = textes(r.content)[3]
+    for attendu in ("Arbitré, INI-014 comprise", "380 k€", "Consommé à ce jour", "210 k€", "40 k€", "Dans l'enveloppe", "coût facial 36 k€", "écart +40 k€"):
+        assert attendu in s, attendu
+
+
+def test_budget_sans_situation_garde_enveloppe_et_cout() -> None:
+    s = textes(appel(corps()).content)[3]
+    assert "Enveloppe fixée" in s and "Coût total alloué" in s and "disponibles" not in s
+
+
+def test_recit_markdown_gras_sans_asterisques() -> None:
+    recit = copy.deepcopy(RECIT)
+    recit["budget"] = "**Signal, pas contrainte.** Coût maîtrisé."
+    prs = Presentation(BytesIO(appel(corps(recit=recit)).content))
+    runs = [r for f in prs.slides[3].shapes if f.has_text_frame for p in f.text_frame.paragraphs for r in p.runs]
+    assert not any("**" in r.text for r in runs)
+    assert any(r.text == "Signal, pas contrainte." and r.font.bold for r in runs)
+    assert any(r.text == " Coût maîtrisé." and not r.font.bold for r in runs)
+
+
+def test_decision_montre_les_quatre_issues_dont_la_proposee() -> None:
+    s = textes(appel(corps()).content)[6]
+    assert "Go avec réserves · proposée" in s and "Ajourné" in s and "No go" in s
+
+
+def test_enjeu_strategique_libelle_comme_tel() -> None:
+    s = textes(appel(corps()).content)[1]
+    assert "Enjeu stratégique · servi directement" in s
