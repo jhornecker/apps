@@ -516,9 +516,11 @@ const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPor
 
 /**
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.
- * Aucune aujourd'hui : les enjeux servis, le parc de tags, la transformation de tags et l'export de la liste sont portés par le vrai serveur.
+ * Seul le Flash par profil reste simulé : les enjeux servis, le parc de tags, la transformation de tags et l'export de la liste sont portés par le vrai serveur.
  */
-const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {}
+const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
+  'GET /api/flash-profil': 'Flash par profil : composé par la maquette à partir de vraies lectures (agenda, budget, équipes, décisions, NC, enjeux) ; la route serveur reste à concevoir (LLD).',
+}
 
 /** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
 const nonCouvertes = (manuelles: string[]): string[] => manuelles.filter((r) => !ROUTES_SOCLE.some((s) => `${s.methode} ${s.chemin}` === r) && !(r in ROUTES_PREVUES_SANS_VRAI_SERVEUR))
