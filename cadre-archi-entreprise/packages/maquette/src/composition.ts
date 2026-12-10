@@ -42,7 +42,7 @@ const ADAPTATEURS_ABSENTS = {
   /** Rendu pptx / Word et dessin des schémas (service Python absent) : le rôle et l'entrée sont contrôlés d'abord, l'absence ne se révèle qu'au rendu. */
   rendu: {
     schema: () => absent('rendu'), dossier: () => absent('rendu'), dossierPorte: () => absent('rendu'), noteArbitrage: () => absent('rendu'),
-    roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'),
+    roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'), slideObjet: () => absent('rendu'),
   } satisfies RenduDocuments,
 }
 

@@ -155,4 +155,26 @@ describe('RenduDocumentsHttp', () => {
     expect(r.ok).toBe(false)
     expect(lu).toBe(false)
   })
+
+  it('poste une slide par objet : type imposé, date, contenu tel quel', async () => {
+    let vu: { url: string; corps: Record<string, unknown> } | undefined
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), reponse(200)) })
+    const r = await rendu.slideObjet({ type: 'gap', date: '2026-12-10', contenu: { type: 'budget', lignes: [] } })
+    expect(r).toEqual({ ok: true, valeur: zip })
+    expect(vu?.url).toBe('http://rendu:8000/rendu/slide-objet')
+    expect(vu?.corps).toEqual({ langue: 'fr', client: 'defaut', objet: { type: 'gap', lignes: [] }, date: '2026-12-10' })
+  })
+
+  it('refuse sans appel un type inconnu ou un corps démesuré', async () => {
+    let appels = 0
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async () => (appels++, reponse(200)) })
+    expect(await rendu.slideObjet({ type: 'inconnu' as never, contenu: {} })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+    expect(await rendu.slideObjet({ type: 'gap', contenu: { lignes: 'x'.repeat(1_100_000) } })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+    expect(appels).toBe(0)
+  })
+
+  it('traduit un 422 du service en refus', async () => {
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async () => reponse(422) })
+    expect(await rendu.slideObjet({ type: 'gap', contenu: {} })).toEqual({ ok: false, erreur: { code: 'rendu_refuse' } })
+  })
 })
