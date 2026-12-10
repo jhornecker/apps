@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { messageErreur } from '~/utils/erreurs'
+import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
+
+/**
+ * Export pptx d'une slide par objet : un clic appelle la commande d'export, le serveur rend les mêmes faits que l'écran par le service de rendu
+ * et renvoie le fichier en base64 ; le navigateur le télécharge. Rien n'est stocké. Les droits sont ceux de la commande, appliqués par le serveur.
+ */
+const props = defineProps<{ commande: string; libelle: string; corps?: Record<string, unknown>; testid?: string }>()
+const { t, te } = useI18n()
+const api = useApi()
+const occupe = ref(false)
+const erreur = ref('')
+const info = ref('')
+
+const exporter = async (): Promise<void> => {
+  if (occupe.value) return
+  occupe.value = true
+  erreur.value = ''
+  info.value = ''
+  try {
+    const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>(`commandes/${props.commande}`, 'POST', props.corps ?? {})
+    declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
+    info.value = t('export.slide_fait', { nom: f.nom })
+  } catch (e) {
+    erreur.value = messageErreur(e, t, te)
+  } finally {
+    occupe.value = false
+  }
+}
+</script>
+
+<template>
+  <span class="export-slide">
+    <button
+      type="button"
+      class="lien"
+      :disabled="occupe"
+      :data-testid="testid"
+      @click="exporter"
+    >
+      {{ occupe ? t('export.slide_en_cours') : libelle }}
+    </button>
+    <span
+      v-if="info"
+      role="status"
+    > {{ info }}</span>
+    <span
+      v-if="erreur"
+      role="alert"
+    > {{ erreur }}</span>
+  </span>
+</template>

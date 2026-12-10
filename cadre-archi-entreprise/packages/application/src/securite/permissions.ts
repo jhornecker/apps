@@ -72,6 +72,8 @@ export const PERMISSIONS = {
   exporterSlideCoutEquipes: TOUS,
   // Export pptx de la slide Budget : la lecture des synthèses rendue en fichier (mêmes droits que `listerSynthesesCampagnes`), rien n'est écrit
   exporterSlideBudget: TOUS,
+  // Export pptx de la slide Gaps : la matrice des gaps rendue en fichier (mêmes droits que `matriceGaps`), rien n'est écrit
+  exporterSlideGaps: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,

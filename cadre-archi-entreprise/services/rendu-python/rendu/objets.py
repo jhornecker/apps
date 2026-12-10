@@ -130,16 +130,23 @@ def _budget(c: _Contexte, o: SlideBudget) -> None:
         note(s, MARGE, fin + int(0.6 * CM), largeur_tableau, o.pied or o.note or "", h=int(1.1 * CM))
 
 
+_TON_COUVERTURE = {"couvert": "vert", "partiel": "bleu", "aucune": "orange", "resorbe": "gris"}
+_TON_PRIORITE = {"haute": "rouge", "moyenne": "orange", "basse": "gris"}
+
+
 def _gap(c: _Contexte, o: SlideGap) -> None:
     s = c.slide(o.titre or c.t("gap_titre"), o.sous_titre)
-    lignes = [Ligne([g.domaine, g.gap, Cellule(g.orientation.texte, g.orientation.ton), g.echeance or "—"], groupe=g.fondation) for g in o.lignes]
-    tableau = Tableau(
-        [Colonne(c.t("domaine"), 1.6), Colonne(c.t("gap_principal"), 3.2), Colonne(c.t("orientation"), 1.5), Colonne(c.t("echeance"), 1.0)],
-        lignes,
-        colonne_groupe=Colonne(c.t("fondation"), 1.6, True),
-        alternance=False,
-        hauteur_ligne=int(0.9 * CM),
-    )
+    avec_domaine = any(g.domaine for g in o.lignes)
+    avec_priorite = any(g.priorite for g in o.lignes)
+    colonnes = ([Colonne(c.t("domaine"), 1.6)] if avec_domaine else []) + [Colonne(c.t("gap_principal"), 3.4)] + ([Colonne(c.t("priorite"), 1.1)] if avec_priorite else []) + [Colonne(c.t("couverture"), 1.5), Colonne(c.t("echeance"), 1.0)]
+    lignes = []
+    for g in o.lignes:
+        cellules: list[Cellule | str] = ([g.domaine or ""] if avec_domaine else []) + [g.gap]
+        if avec_priorite:
+            cellules.append(Cellule(c.t(f"priorite_{g.priorite}"), _TON_PRIORITE[g.priorite]) if g.priorite else "")
+        cellules += [Cellule(c.t(f"couverture_{g.couverture}"), _TON_COUVERTURE[g.couverture]), g.echeance or "—"]
+        lignes.append(Ligne(cellules, groupe=g.fondation))
+    tableau = Tableau(colonnes, lignes, colonne_groupe=Colonne(c.t("enjeu"), 1.6, True), alternance=False, hauteur_ligne=int(0.9 * CM))
     fin = dessiner_tableau(s, tableau, MARGE, HAUT, c.utile)
     if o.note:
         note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note, h=int(1.1 * CM))

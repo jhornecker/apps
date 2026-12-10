@@ -25,14 +25,14 @@ EXEMPLES: dict[str, dict] = {
     "gap": {
         "type": "gap",
         "lignes": [
-            {"fondation": "Omnicanale", "domaine": "Parcours clients", "gap": "Pas d'actes autonomes en self-care", "orientation": {"texte": "À faire évoluer", "ton": "bleu"}},
-            {"fondation": "Omnicanale", "domaine": "Vue client", "gap": "Pas de vue transverse du client", "orientation": {"texte": "À construire", "ton": "orange"}, "echeance": "T4 2027"},
-            {"fondation": "Cœur métier", "domaine": "Contrats", "gap": "Savoir non documenté, pas d'événements", "orientation": {"texte": "À faire évoluer", "ton": "bleu"}},
-            {"fondation": "Cœur métier", "domaine": "Sinistres", "gap": "Dépendance à une seule personne", "orientation": {"texte": "À construire", "ton": "orange"}, "echeance": "T4 2027"},
-            {"fondation": "Données", "domaine": "Référentiels", "gap": "Pas d'identifiant client unique", "orientation": {"texte": "À construire", "ton": "orange"}, "echeance": "T4 2027"},
-            {"fondation": "Données", "domaine": "Pilotage", "gap": "Infocentres sans gouvernance", "orientation": {"texte": "À faire évoluer", "ton": "bleu"}},
-            {"fondation": "Technique", "domaine": "API", "gap": "API au cas par cas, pas de catalogue", "orientation": {"texte": "À construire", "ton": "orange"}, "echeance": "T4 2027"},
-            {"fondation": "Technique", "domaine": "Identité et accès", "gap": "Pas d'identité client commune", "orientation": {"texte": "À construire", "ton": "orange"}, "echeance": "T4 2027"},
+            {"fondation": "Omnicanale", "domaine": "Parcours clients", "gap": "Pas d'actes autonomes en self-care", "couverture": "partiel"},
+            {"fondation": "Omnicanale", "domaine": "Vue client", "gap": "Pas de vue transverse du client", "couverture": "aucune", "echeance": "T4 2027"},
+            {"fondation": "Cœur métier", "domaine": "Contrats", "gap": "Savoir non documenté, pas d'événements", "couverture": "partiel"},
+            {"fondation": "Cœur métier", "domaine": "Sinistres", "gap": "Dépendance à une seule personne", "couverture": "aucune", "echeance": "T4 2027"},
+            {"fondation": "Données", "domaine": "Référentiels", "gap": "Pas d'identifiant client unique", "couverture": "aucune", "echeance": "T4 2027"},
+            {"fondation": "Données", "domaine": "Pilotage", "gap": "Infocentres sans gouvernance", "couverture": "partiel"},
+            {"fondation": "Technique", "domaine": "API", "gap": "API au cas par cas, pas de catalogue", "couverture": "aucune", "echeance": "T4 2027"},
+            {"fondation": "Technique", "domaine": "Identité et accès", "gap": "Pas d'identité client commune", "couverture": "aucune", "echeance": "T4 2027"},
         ],
     },
     "application": {
