@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ajouterPortefeuilles, annuler, buildPeriode, campagneDeRetenue, candidatesReprise, CampagneId, changementsSuivis, chevauchement, CLES_BUDGET_INITIATIVE, contexteMontants,
+  ajouterPortefeuilles, annuler, modifierReglagesCampagne, buildPeriode, campagneDeRetenue, candidatesReprise, CampagneId, changementsSuivis, chevauchement, CLES_BUDGET_INITIATIVE, contexteMontants,
   controlerRetenue, estProjetee, estRetenueDans, estRetenueSurExercice, Exercice, idCampagne, Initiative, lireCampagneId, montantsInitiative, ouvrir, perimetreAnnuelle,
   perimetreCampagnePeriode, periodeDepuis, periodesAOuvrir, portefeuillesProposes, rangsPeriode, retenir, rouvrir, sansBudget, trimestresPeriode,
   type ExerciceId, type IniId, type LigneRetenue, type PeriodeCampagne,
@@ -29,7 +29,7 @@ describe('F11 : schéma de l\'exercice (campagnes)', () => {
   it('un exercice sans campagnes se lit (liste vide) ; la cadence (retirée en L9) n\'est plus une clé du schéma', () => {
     const e = exe()
     expect(e.campagnes).toEqual([])
-    expect(Object.keys(e.portefeuilles[0] ?? {})).toEqual(['portefeuille', 'enveloppe', 'tj', 'capaciteEtp'])
+    expect(Object.keys(e.portefeuilles[0] ?? {})).toEqual(['portefeuille', 'enveloppe', 'tj'])
     expect(Exercice.safeParse({ ...EXERCICE, portefeuilles: [{ portefeuille: 'data', cadence: 'trimestre' }] }).success).toBe(false)
   })
   it('refuse : période en double, annuelle avec portefeuilles, période sans portefeuille, code en double', () => {
@@ -118,6 +118,20 @@ describe('F11 : ouvrir, ajouter, annuler, rouvrir', () => {
     expect(ajouterPortefeuilles(e, 't3', ['data'])).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: 'EXE-2027-T3' } })
     expect(ajouterPortefeuilles(exe({ campagnes: [{ ...T1_DIG_DATA, etat: 'cloturee', cloture: null }] }), 't1', ['socle'])).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
   })
+  it('modifierReglagesCampagne : période, portefeuilles, retenues, chevauchement, sans changement', () => {
+    const e = exe({ campagnes: [T1_DIG_DATA, { periode: 't3', portefeuilles: ['finance'] }] })
+    expect(valeur(modifierReglagesCampagne(e, 't1', 's1', ['digital'], {})).campagnes.map((c) => [c.periode, c.portefeuilles])).toEqual([['s1', ['digital']], ['t3', ['finance']]])
+    expect(modifierReglagesCampagne(e, 't1', 's1', ['digital'], { digital: 1 })).toEqual({ ok: false, erreur: { code: 'campagne_non_vide', campagne: 'EXE-2027-T1', retenues: 1 } })
+    expect(modifierReglagesCampagne(e, 't1', 't1', ['digital'], { data: 2 })).toEqual({ ok: false, erreur: { code: 'campagne_non_vide', campagne: 'EXE-2027-T1', retenues: 2 } })
+    expect(valeur(modifierReglagesCampagne(e, 't1', 't1', ['data', 'digital', 'finance'], { data: 2 })).campagnes[0]?.portefeuilles).toEqual(['data', 'digital', 'finance'])
+    expect(modifierReglagesCampagne(e, 't1', 's2', ['finance'], {})).toMatchObject({ ok: false, erreur: { code: 'chevauchement_campagne', campagne: 'EXE-2027-T3', portefeuille: 'finance' } })
+    expect(modifierReglagesCampagne(e, 't1', 't3', ['digital'], {})).toMatchObject({ ok: false, erreur: { code: 'campagne_existante' } })
+    expect(modifierReglagesCampagne(e, 't1', 't1', [], {})).toMatchObject({ ok: false, erreur: { detail: 'portefeuilles_requis' } })
+    expect(modifierReglagesCampagne(e, 't1', 'annuelle', ['digital'], {})).toMatchObject({ ok: false, erreur: { detail: 'portefeuilles_annuelle' } })
+    expect(modifierReglagesCampagne(e, 't1', 't1', ['data', 'digital'], {})).toEqual({ ok: true, valeur: e })
+    expect(modifierReglagesCampagne(exe({ campagnes: [{ ...S1_FIN, etat: 'cloturee' }] }), 's1', 's2', ['finance'], {})).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+  })
+
   it('annuler (Q3) : en cours et vide seulement', () => {
     const e = exe({ campagnes: [T1_DIG_DATA, { ...S1_FIN, etat: 'cloturee', cloture: null }] })
     expect(valeur(annuler(e, 't1', 0)).campagnes.map((c) => c.periode)).toEqual(['s1'])

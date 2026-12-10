@@ -27,7 +27,7 @@ const i09 = (surcharge: object = {}) =>
   })
 const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], id = 'a.durand', ...autres: ReturnType<typeof i21>[]) => {
   const m = monde(roles, id)
-  await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 3_000_000, tj: null, capaciteEtp: 8 }] }), ...(autres.length === 0 ? [i21(), i09()] : autres))
+  await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 3_000_000, tj: null }] }), ...(autres.length === 0 ? [i21(), i09()] : autres))
   return m
 }
 const lue = async (m: Monde, id: string) => {

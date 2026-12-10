@@ -243,6 +243,7 @@ export const infobulleBudget = (lignes: readonly LigneSource[], codes: readonly 
 export const infobulleCapacite = (
   lignes: readonly LigneSource[], codes: readonly string[], k: number, capaciteEtp: number | null, pools: readonly PoolSource[], avecProjetees = false,
 ): InfobulleTrimestre => {
+  // `capaciteEtp` : la capacité de ce trimestre (équipes du Paramétrage).
   const c = calculer(lignes.map((l) => entreeCapacite(l, codes, k)), codes, 'etp')
   const global: LigneGlobale[] = []
   if (c.accompagnement !== 0) global.push({ cle: 'accompagnement', code: null, valeur: c.accompagnement, compte: false, capacite: null, lignes: [] })
@@ -263,6 +264,9 @@ export const legendeCampagne = (lignes: readonly LigneSource[], codes: readonly 
 
 /** RG-PAR-03 et 05 : les huit barres de la vue Capacitaire (segments et infobulle de chaque trimestre de l'horizon) ; `avecProjetees` : annuelle (segment clair). */
 export const barresCapacite = (
-  lignes: readonly LigneSource[], codes: readonly string[], trimestres: readonly Trimestre[], capaciteEtp: number | null, pools: readonly PoolSource[], avecProjetees = false,
+  lignes: readonly LigneSource[], codes: readonly string[], trimestres: readonly Trimestre[], capaciteEtp: number | null | readonly (number | null)[], pools: readonly PoolSource[], avecProjetees = false,
 ): BarreTrimestre[] =>
-  trimestres.map((trimestre, k) => ({ trimestre, segments: segmentsCapacite(lignes, codes, k, avecProjetees), infobulle: infobulleCapacite(lignes, codes, k, capaciteEtp, pools, avecProjetees) }))
+  trimestres.map((trimestre, k) => ({
+    trimestre, segments: segmentsCapacite(lignes, codes, k, avecProjetees),
+    infobulle: infobulleCapacite(lignes, codes, k, capaciteEtp === null || typeof capaciteEtp === 'number' ? capaciteEtp : (capaciteEtp[k] ?? null), pools, avecProjetees),
+  }))

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { ecartCapaciteEquipes } from '@cadre/domaine'
-import { creerEquipe, lireEcartEquipes, lireEquipes, modifierEquipe } from '../src/index.ts'
+import { apercuCoutEquipe, apercuEcartEquipes, creerEquipe, lireEcartEquipes, lireEquipes, modifierEquipe } from '../src/index.ts'
 import { avecEquipes, monde } from './outils.ts'
 
-const eq = (o: object) => ({ portefeuille: 'digital', active: true, ...o })
+const eq = (o: object) => ({ portefeuille: 'digital', active: true, personnes: 0, ...o })
 
 describe('enveloppe de coût et période des équipes', () => {
   it('crée avec une enveloppe et une période, le coût facial trimestriel est calculé par le serveur', async () => {
@@ -46,6 +46,11 @@ describe('ecartCapaciteEquipes (signal, pas une limite)', () => {
     expect(ecartCapaciteEquipes([paiement, portail], 'digital', '2027-T2', 100_000)).toMatchObject({ coutTrimestre: 75_000, ecart: 25_000, statut: 'disponible' })
     expect(ecartCapaciteEquipes([paiement, portail], 'digital', '2027-T3', 300_000)).toMatchObject({ coutTrimestre: 195_000, statut: 'disponible' })
   })
+  it('ETP staffés : toutes les personnes des équipes actives du trimestre (internes et externes), comme la capacité staffée', () => {
+    const e = [eq({ personnes: 5, internes: 3, externes: 2, debut: '2027-T1' }), eq({ personnes: 4, debut: '2027-T3' }), eq({ personnes: 7, active: false })]
+    expect(ecartCapaciteEquipes(e, 'digital', '2027-T2', null).etpStaffes).toBe(5)
+    expect(ecartCapaciteEquipes(e, 'digital', '2027-T3', null).etpStaffes).toBe(9)
+  })
   it('dépassement : 125 k€ pour 100 k€ fixés', () => {
     const e = [eq({ coutInternes: 150_000, coutExternes: 90_000 }), eq({ coutInternes: 70_000, coutExternes: 190_000 })]
     expect(ecartCapaciteEquipes(e, 'digital', '2027-T2', 100_000)).toMatchObject({ coutTrimestre: 125_000, ecart: -25_000, statut: 'depassement' })
@@ -70,5 +75,26 @@ describe('lireEcartEquipes', () => {
     const r3 = await lireEcartEquipes(deps)({ trimestre: '2027-T2' })
     expect(r3.ok && r3.valeur.horsTrimestre).toEqual(['equipe_portail'])
     expect(await lireEcartEquipes(deps)({ trimestre: '2027-T9' })).toMatchObject({ ok: false })
+  })
+})
+
+describe('aperçus des fenêtres (LLD exercice-budgetaire § 2.3) : rien n\'est stocké', () => {
+  it('voyant de la fenêtre d\'enveloppe : vert, rouge, gris, au trimestre demandé', async () => {
+    const deps = avecEquipes(monde(), [])
+    await creerEquipe(deps)({ libelle: 'Équipe Paiement', portefeuille: 'digital', coutInternes: 180_000, coutExternes: 120_000, debut: '2027-T1' })
+    const voir = async (enveloppe?: number) => apercuEcartEquipes(deps)({ trimestre: '2027-T2', portefeuille: 'digital', ...(enveloppe === undefined ? {} : { enveloppe }) })
+    expect(await voir(400_000)).toMatchObject({ ok: true, valeur: { voyant: 'vert', ligne: { coutTrimestre: 75_000, capaciteTrimestre: 100_000, ecart: 25_000, ecartAnnuel: 100_000 } } })
+    expect(await voir(200_000)).toMatchObject({ ok: true, valeur: { voyant: 'rouge', ligne: { ecart: -25_000 } } })
+    expect(await voir()).toMatchObject({ ok: true, valeur: { voyant: 'gris', ligne: { statut: 'capacite_non_fixee' } } })
+    expect(await apercuEcartEquipes(deps)({ trimestre: '2027-T2', portefeuille: 'data', enveloppe: 10 })).toMatchObject({ ok: true, valeur: { voyant: 'gris', ligne: { statut: 'aucune_equipe' } } })
+    expect(await apercuEcartEquipes(deps)({ trimestre: '2027-T2', portefeuille: 'inconnu', enveloppe: 10 })).toMatchObject({ ok: false, erreur: { detail: 'portefeuille_inconnu' } })
+    expect(await apercuEcartEquipes(deps)({ trimestre: '2027-T9', portefeuille: 'digital' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+
+  it('coût facial de la fenêtre d\'équipe : le quart de l\'enveloppe annuelle, nul sans coût', async () => {
+    const deps = avecEquipes(monde(), [])
+    expect(await apercuCoutEquipe(deps)({ coutInternes: 180_000, coutExternes: 120_000 })).toEqual({ ok: true, valeur: { coutTrimestriel: 75_000 } })
+    expect(await apercuCoutEquipe(deps)({})).toEqual({ ok: true, valeur: { coutTrimestriel: null } })
+    expect(await apercuCoutEquipe(deps)({ coutInternes: -1 })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 })

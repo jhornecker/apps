@@ -14,8 +14,8 @@ const ligne = (i: Initiative, build = 100_000, extra: Partial<LigneAPhotographie
   initiative: i, montants: { dansLaCampagne: i.statutBudget !== null && i.sousEnveloppes.length > 0, coutTotalDemande: 115_000, coutTotalAlloue: 115_000, buildExercice: build, runExercice: 0, ...extra },
 })
 const PF = (data: number | null, digital: number | null) => [
-  { portefeuille: 'data', enveloppe: data, tj: null, capaciteEtp: null },
-  { portefeuille: 'digital', enveloppe: digital, tj: null, capaciteEtp: null },
+  { portefeuille: 'data', enveloppe: data, tj: null },
+  { portefeuille: 'digital', enveloppe: digital, tj: null },
 ]
 const photo = (e: Exercice, lignes: LigneAPhotographier[]): BudgetCliche => photographierBudget(e, lignes)
 /** Un snapshot : le cliché d'exercice (UX-E12-L3 : plus de partie roadmap). */
@@ -65,7 +65,7 @@ describe('RG-SNP-02 : comparer', () => {
     expect(c.synthese).toMatchObject({ enveloppesModifiees: 2, initiativesModifiees: 0 })
   })
   it('portefeuille ajouté : écart null → 200 000 ; champs de l\'exercice en premier', () => {
-    const apres = photo(exe({ enveloppe: 7_000_000, portefeuilles: [...PF(600_000, 900_000), { portefeuille: 'socle', enveloppe: 200_000, tj: null, capaciteEtp: null }] }), [])
+    const apres = photo(exe({ enveloppe: 7_000_000, portefeuilles: [...PF(600_000, 900_000), { portefeuille: 'socle', enveloppe: 200_000, tj: null }] }), [])
     const c = comparerBudget(photo(e0, []), apres)
     expect(c.ecarts).toEqual([
       { portee: 'exercice', champ: 'enveloppe', avant: 7_200_000, apres: 7_000_000 },

@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   capaciteGlobale, capaciteParPortefeuille, Exercice, lignesEnveloppes, perimetre, reserveEtAlerte, syntheseCampagne, totauxCampagne, type LigneCampagne,
 } from '../src/index.ts'
-import { exercice2027, initiatives2027, lignesCampagne, syntheseDe } from './fixtures/campagne-2027.ts'
+import { capacites2027, EQUIPES_2027, exercice2027, initiatives2027, lignesCampagne, syntheseDe } from './fixtures/campagne-2027.ts'
 
 // RG-CAD-01 à 06 (UX-E04-F08) sur la fixture de la démonstration, en K€ (valeurs du LLD § 4).
 const ke = (n: number | null): number | null => (n === null ? null : Math.round(n / 10) / 100)
 const e = exercice2027()
 const lignes = lignesCampagne()
 const synthese = syntheseDe(e, lignes)
-const campagne = syntheseCampagne(e, synthese, lignes)
+const campagne = syntheseCampagne(e, synthese, lignes, capacites2027())
 
 describe('RG-CAD-01 : périmètre', () => {
   it('2 reliquats, 18 nouvelles, 5 datées + INI-003 (6 datées)', () => {
@@ -132,16 +132,21 @@ describe('RG-CAD-05 et 06 : capacité en ETP, sans compensation', () => {
     expect(global[2]?.portefeuillesEnDepassement).toEqual([])
   })
 
-  it('capacité non renseignée : nulle, jamais dépassée', () => {
-    const sans = Exercice.parse({ ...e, portefeuilles: e.portefeuilles.map((p) => (p.portefeuille === 'finance' ? { ...p, capaciteEtp: null } : p)) })
-    const c = capaciteParPortefeuille(lignes, sans, 'finance', campagne.trimestres)
+  it('portefeuille sans équipe : capacité nulle, jamais dépassée', () => {
+    const c = capaciteParPortefeuille(lignes, capacites2027(EQUIPES_2027.filter((q) => q.portefeuille !== 'finance')), 'finance', campagne.trimestres)
     expect(c.every((x) => x.capaciteEtp === null && !x.depasse)).toBe(true)
+  })
+
+  it('capacité par trimestre : une équipe qui arrive en T3 relève la capacité à partir de T3 seulement', () => {
+    const renfort = [...EQUIPES_2027, { code: 'fin_renfort', libelle: 'Renfort', portefeuille: 'finance', personnes: 2, active: true, debut: '2027-T3' }]
+    const c = capaciteParPortefeuille(lignes, capacites2027(renfort), 'finance', campagne.trimestres)
+    expect(c.map((x) => x.capaciteEtp)).toEqual([4, 4, 6, 6])
   })
 
   it('global seul : le total dépasse sans qu\'aucun portefeuille ne dépasse', () => {
     const t = campagne.trimestres
     const par = new Map([['a', [{ trimestre: t[0] ?? '', etpDatees: 6, etpTous: 6, capaciteEtp: 5, depasse: false, portefeuillesEnDepassement: [] }, ...[1, 2, 3].map((k) => ({ trimestre: t[k] ?? '', etpDatees: 0, etpTous: 0, capaciteEtp: 5, depasse: false, portefeuillesEnDepassement: [] }))]]])
-    const g = capaciteGlobale(par, Exercice.parse({ ...e, portefeuilles: [{ portefeuille: 'a', capaciteEtp: 5 }] }), t)
+    const g = capaciteGlobale(par, (p) => (p === null ? 5 : null), t)
     expect(g[0]?.depasse).toBe(true)
     expect(g[0]?.portefeuillesEnDepassement).toEqual([])
   })

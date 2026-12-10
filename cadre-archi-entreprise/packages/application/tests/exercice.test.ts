@@ -9,6 +9,16 @@ import { monde, objets } from './outils.ts'
 const EXE = 'EXE-2027' as ExerciceId
 const BUDGET = ['architecture', 'budget'] as const
 const PTF = new ParametragePortefeuillesMemoire({ portefeuilles: ['digital', 'finance', 'data', 'socle'].map((code) => ({ code, libelle: code })) })
+/** Le même paramétrage avec des équipes : la capacité staffée en ETP s'en déduit (LLD exercice-budgetaire § 2.2). */
+const PTF_EQUIPES = new ParametragePortefeuillesMemoire({
+  portefeuilles: ['digital', 'finance', 'data', 'socle'].map((code) => ({ code, libelle: code })),
+  equipes: [
+    { code: 'dig', libelle: 'Digital', portefeuille: 'digital', personnes: 9 },
+    { code: 'fin', libelle: 'Finance', portefeuille: 'finance', personnes: 4 },
+    { code: 'fin_renfort', libelle: 'Renfort finance', portefeuille: 'finance', personnes: 2, debut: '2027-T3' },
+    { code: 'dat', libelle: 'Data', portefeuille: 'data', personnes: 6, active: false },
+  ],
+})
 
 const avecBudget = (roles: Parameters<typeof monde>[0] = ['architecte'], id = 'a.durand') => {
   const m = monde(roles, id)
@@ -167,9 +177,10 @@ describe('definirParametresPortefeuilleExercice', () => {
     const { m, deps } = avecBudget()
     await m.poser(objets.exercice())
     const a = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', enveloppe: 600_000, tj: 750 })
-    expect(a.ok && a.valeur.portefeuilles).toEqual([{ portefeuille: 'data', enveloppe: 600_000, tj: 750, capaciteEtp: null }])
-    const b = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', capaciteEtp: 6 })
-    expect(b.ok && b.valeur.portefeuilles).toEqual([{ portefeuille: 'data', enveloppe: 600_000, tj: 750, capaciteEtp: 6 }])
+    expect(a.ok && a.valeur.portefeuilles).toEqual([{ portefeuille: 'data', enveloppe: 600_000, tj: 750 }])
+    // LLD exercice-budgetaire § 2.2 : la capacité ne se saisit plus par portefeuille (elle se déduit des équipes) ; la clé est refusée
+    const b = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', capaciteEtp: 6 } as never)
+    expect(b).toMatchObject({ ok: false, erreur: { code: 'validation' } })
     // UX-E04-L9 (F16 Q1) : la cadence est retirée ; la clé est refusée par l'entrée stricte
     const cad = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', cadence: 'trimestre' } as never)
     expect(cad).toMatchObject({ ok: false, erreur: { code: 'validation' } })
@@ -179,12 +190,11 @@ describe('definirParametresPortefeuilleExercice', () => {
     expect((await lire(m, 'EXE-2027'))?.portefeuilles.map((p) => p.portefeuille)).toEqual(['data', 'digital'])
   })
 
-  it('refuse un portefeuille inconnu du paramétrage et un ETP à plus de deux décimales', async () => {
+  it('refuse un portefeuille inconnu du paramétrage et un code invalide', async () => {
     const { m, deps } = avecBudget()
     await m.poser(objets.exercice())
     expect(await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'inconnu', enveloppe: 1 })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'portefeuille', detail: 'portefeuille_inconnu' } })
-    expect((await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', capaciteEtp: 1.234 })).ok).toBe(false)
-    expect((await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: '../x', capaciteEtp: 1 })).ok).toBe(false)
+    expect((await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: '../x', enveloppe: 1 })).ok).toBe(false)
   })
 
   it('n’accepte plus de run existant par portefeuille', async () => {
@@ -270,15 +280,15 @@ describe('listerExercices et lireExercice', () => {
     await m.poser(
       objets.exercice({
         portefeuilles: [
-          { portefeuille: 'digital', enveloppe: 900_000, capaciteEtp: 9 }, { portefeuille: 'finance', enveloppe: 400_000, tj: 650, capaciteEtp: 4 },
-          { portefeuille: 'data', enveloppe: 600_000, tj: 750, capaciteEtp: 6 }, { portefeuille: 'socle', capaciteEtp: 3 },
+          { portefeuille: 'digital', enveloppe: 900_000 }, { portefeuille: 'finance', enveloppe: 400_000, tj: 650 },
+          { portefeuille: 'data', enveloppe: 600_000, tj: 750 }, { portefeuille: 'socle' },
         ],
       }),
       reliquat('INI-101', 'digital', 600_000, 200_000, '2026-T3', 4, 60_000),
       reliquat('INI-102', 'finance', 300_000, 300_000, '2026-T4', 3, 40_000),
       objets.initiative({ id: 'INI-001', portefeuille: 'digital', statutBudget: 'qualifiee', demarrage: '2027-T1', dureeTrimestres: 2, sousEnveloppes: [{ montant: 400_000 }], run: { annuel: 30_000, debut: 'livraison', nature: 'tma' } }),
     )
-    return { m, deps: { ...m.deps, extensions, portefeuilles: PTF } }
+    return { m, deps: { ...m.deps, extensions, portefeuilles: PTF_EQUIPES } }
   }
 
   it('disponible 2 205 000 avec les deux reliquats du prototype, réserve 305 000, run nouveau défalqué', async () => {
@@ -303,11 +313,11 @@ describe('listerExercices et lireExercice', () => {
   it('les ETP ne sortent pas sans l’extension Capacité', async () => {
     const sans = await monde2027(['architecture', 'budget'])
     const a = await lireExercice(sans.deps)({ id: EXE })
-    expect(a.ok && a.valeur.exercice.portefeuilles.every((p) => p.capaciteEtp === null)).toBe(true)
     expect(a.ok && a.valeur.synthese.portefeuilles.every((p) => p.capaciteEtp === null)).toBe(true)
     const avec = await monde2027(['architecture', 'capacite', 'budget'])
     const b = await lireExercice(avec.deps)({ id: EXE })
-    expect(b.ok && b.valeur.synthese.portefeuilles.map((p) => p.capaciteEtp)).toEqual([9, 4, 6, 3])
+    // Capacité staffée moyenne sur l'exercice : Digital 9 ; Finance 4 puis 6 à partir de T3 (5) ; Data sans équipe active (0) ; Socle sans équipe (nulle)
+    expect(b.ok && b.valeur.synthese.portefeuilles.map((p) => p.capaciteEtp)).toEqual([9, 5, 0, null])
   })
 
   it('le serveur annonce la consommation de chaque référence : enveloppe, ou réserve pour le portefeuille sans enveloppe', async () => {

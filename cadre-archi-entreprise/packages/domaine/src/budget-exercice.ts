@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { capaciteMoyenne, SANS_CAPACITE, type CapaciteParTrimestre } from './capacite-staffee.ts'
 import { CodeParametre } from './codes.ts'
 import { Trimestre } from './consolidation.ts'
 import { trimestresDeExercice, type AnneeExercice } from './budget.ts'
@@ -68,6 +69,8 @@ export type EntreeSynthese = {
   readonly runNouveauParPortefeuille: Readonly<Record<string, number>>
   /** Codes du paramétrage des portefeuilles. */
   readonly codesConnus: readonly string[]
+  /** RG-EXE-07 révisée (LLD exercice-budgetaire § 2.2) : capacité staffée par les équipes, par trimestre ; absente = inconnue. */
+  readonly capacites?: CapaciteParTrimestre | undefined
 }
 
 const quatre = (t: readonly [Trimestre, Trimestre, Trimestre, Trimestre]): [Trimestre, Trimestre, Trimestre, Trimestre] => [t[0], t[1], t[2], t[3]]
@@ -111,12 +114,6 @@ export const tjDuPortefeuille = (e: Pick<SurExercice, 'portefeuilles' | 'tjInter
 
 /** RG-EXE-06 : jours productifs d'un trimestre = jours par ETP et par an ÷ 4. */
 export const joursProductifsTrimestre = (e: Pick<SurExercice, 'joursProductifsEtpAn'>): number => e.joursProductifsEtpAn / 4
-
-/** RG-EXE-07 : capacité en ETP d'un portefeuille (nul = non saisi). */
-export const capacitePortefeuille = (e: Pick<SurExercice, 'portefeuilles'>, code: string): number | null => e.portefeuilles.find((p) => p.portefeuille === code)?.capaciteEtp ?? null
-
-/** RG-EXE-07 : somme des capacités saisies, sans compensation entre portefeuilles (information, pas un droit). */
-export const capaciteTotale = (e: Pick<SurExercice, 'portefeuilles'>): number => somme(e.portefeuilles.map((p) => p.capaciteEtp ?? 0))
 
 /** RG-EXE-08 : fonctions transverses actives, dans l'ordre du fichier. */
 export const transversesActives = (e: Pick<SurExercice, 'transverses'>): FonctionTransverse[] => e.transverses.filter((t) => t.active)
@@ -166,7 +163,8 @@ export const syntheseExercice = (e: SurExercice, entree: EntreeSynthese): Synthe
       runNouveau,
       referenceApresRun: reference === null ? null : reference - runNouveau,
       tjEffectif: tjDuPortefeuille(e, code),
-      capaciteEtp: capacitePortefeuille(e, code),
+      // Repère de l'exercice : moyenne des quatre trimestres de la capacité staffée (équipes du Paramétrage), jamais saisie.
+      capaciteEtp: capaciteMoyenne(entree.capacites ?? SANS_CAPACITE, code, trimestresDeLExercice(e)),
       reliquatsEngages: entree.reliquatsParPortefeuille[code] ?? 0,
     }
   })

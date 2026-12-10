@@ -11,8 +11,8 @@ const transition = (avant: Objet, apres: Objet, extra: Partial<TransitionObjet> 
   instant: '2027-01-09T11:04:00.000Z', auteur: 'c.lemaire', horsApplication: false, note: null, avant, apres, ...extra,
 })
 const PORTEFEUILLES = (data: number, digital: number) => [
-  { portefeuille: 'data', enveloppe: data, tj: 700, capaciteEtp: null },
-  { portefeuille: 'digital', enveloppe: digital, tj: 700, capaciteEtp: null },
+  { portefeuille: 'data', enveloppe: data, tj: 700 },
+  { portefeuille: 'digital', enveloppe: digital, tj: 700 },
 ]
 
 describe('NoteModification : source (UX-E13-L3)', () => {
@@ -104,7 +104,7 @@ describe('RG-HIS-02 et RG-HIS-03 : changements suivis', () => {
   })
   it('portefeuille ajouté : une ligne tj, les sous-champs nuls des deux côtés ne font pas de ligne ; retiré : apres nul', () => {
     const avant = exe({ portefeuilles: PORTEFEUILLES(600_000, 900_000) })
-    const apres = exe({ portefeuilles: [...PORTEFEUILLES(600_000, 900_000), { portefeuille: 'socle', enveloppe: null, tj: 650, capaciteEtp: null }] })
+    const apres = exe({ portefeuilles: [...PORTEFEUILLES(600_000, 900_000), { portefeuille: 'socle', enveloppe: null, tj: 650 }] })
     expect(changementsSuivis('exercice', avant, apres)).toEqual([{ champ: 'tj', cle: 'socle', avant: null, apres: 650 }])
     expect(changementsSuivis('exercice', apres, avant)).toEqual([{ champ: 'tj', cle: 'socle', avant: 650, apres: null }])
   })

@@ -19,7 +19,7 @@ const ok = <T>(r: Result<T, unknown>): T => {
 const jeu = async (roles: Parameters<typeof monde>[0] = ['architecte'], id = 'a.durand') => {
   const m = monde(roles, id)
   await m.poser(
-    objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 3 }, { portefeuille: 'data', enveloppe: null, tj: null, capaciteEtp: 2 }] }),
+    objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null }, { portefeuille: 'data', enveloppe: null, tj: null }] }),
     ini('INI-001', { priorite: 'p1' }),
     ini('INI-002', { priorite: 'p2', statutBudget: 'entrant_roadmap', demarrage: null, dateSouhaitee: '2027-T2', dureeTrimestres: 1, sousEnveloppes: sous(300_000) }),
     ini('INI-003', { portefeuille: 'data', statutBudget: 'engagee', demarrage: '2026-T4', dureeTrimestres: 2, sousEnveloppes: sous(200_000), priorite: 'p1' }),

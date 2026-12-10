@@ -79,13 +79,14 @@ export type RoadmapBudgetApi = {
 
 export type SerieChargeApi = {
   portefeuille: string | null
+  /** Repère de la série : la plus forte capacité staffée de l'horizon ; celle de chaque trimestre est dans `trimestres[].capaciteEtp` (équipes du Paramétrage). */
   capaciteEtp: number | null
   /**
    * `excedent` : arrondi − capacité (nul sans capacité) ; annuelle : `besoin` ne compte que les retenues, `projete` les projetées (nul ailleurs) et
    * `depasseAvecProjetees` dit si l'arrondi de besoin + projetées dépasse la capacité (audit L11, M2).
    */
   trimestres: readonly {
-    trimestre: string; besoin: number; arrondi: number; depasse: boolean; excedent: number | null; projete: number | null; depasseAvecProjetees: boolean
+    trimestre: string; besoin: number; arrondi: number; capaciteEtp: number | null; depasse: boolean; excedent: number | null; projete: number | null; depasseAvecProjetees: boolean
     variation: 'montee' | 'descente' | null
   }[]
   /** Seul le pic sert à l'écran (proposition de lissage) ; le serveur sert les autres statistiques pour l'écran Capacitaire du Roadmap. */

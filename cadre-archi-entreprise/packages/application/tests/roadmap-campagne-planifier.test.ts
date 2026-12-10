@@ -8,7 +8,14 @@ import { monde, objets, type Monde } from './outils.ts'
 const EXE = 'EXE-2027' as ExerciceId
 const T1 = 'EXE-2027-T1' as CampagneId
 const A = 'EXE-2027-A' as CampagneId
-const PTF = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'data', libelle: 'Data' }] })
+// Capacité staffée : Digital 16 ETP (deux équipes), Data 10 (LLD exercice-budgetaire § 2.2).
+const PTF = new ParametragePortefeuillesMemoire({
+  portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'data', libelle: 'Data' }],
+  equipes: [
+    { code: 'dig_a', libelle: 'Digital A', portefeuille: 'digital', personnes: 10 }, { code: 'dig_b', libelle: 'Digital B', portefeuille: 'digital', personnes: 6 },
+    { code: 'dat', libelle: 'Data', portefeuille: 'data', personnes: 10 },
+  ],
+})
 const deps = (m: Monde) => ({ ...m.deps, extensions: ['architecture', 'budget', 'capacite'] as const, portefeuilles: PTF })
 const ok = <T>(r: Result<T, unknown>): T => {
   if (!r.ok) throw new Error(`échec inattendu : ${JSON.stringify(r.erreur)}`)
@@ -22,7 +29,7 @@ const monter = async (roles: Parameters<typeof monde>[0] = ['architecte']) => {
   await m.poser(
     objets.exercice({
       enveloppe: 12_000_000, joursProductifsEtpAn: 240,
-      portefeuilles: [{ portefeuille: 'digital', enveloppe: 6_000_000, tj: 1000, capaciteEtp: 16 }, { portefeuille: 'data', enveloppe: 3_000_000, tj: 1000, capaciteEtp: 10 }],
+      portefeuilles: [{ portefeuille: 'digital', enveloppe: 6_000_000, tj: 1000 }, { portefeuille: 'data', enveloppe: 3_000_000, tj: 1000 }],
       campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }, { periode: 't1', portefeuilles: ['digital'], etat: 'en_cours' }],
     }),
     ini('INI-001', { priorite: 'p1', sousEnveloppes: sous(600_000), campagneRetenue: T1 }),

@@ -173,7 +173,7 @@ const jeuBudget = async (m: Monde, exercice: object = {}) =>
   m.poser(
     objets.exercice({
       enveloppe: 12_000_000, joursProductifsEtpAn: 240,
-      portefeuilles: [{ portefeuille: 'data', enveloppe: 3_000_000, tj: 1000, capaciteEtp: 10 }, { portefeuille: 'digital', enveloppe: 6_000_000, tj: 1000, capaciteEtp: 16 }],
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 3_000_000, tj: 1000 }, { portefeuille: 'digital', enveloppe: 6_000_000, tj: 1000 }],
       campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }], ...exercice,
     }),
     ini('INI-001', 'digital', { demarrage: '2027-T1', dureeTrimestres: 2, statutBudget: 'qualifiee', sousEnveloppes: sous(600_000), campagneRetenue: T1, lots: [lot('INI-001', 1, { equipe: 'Socle' })] }),

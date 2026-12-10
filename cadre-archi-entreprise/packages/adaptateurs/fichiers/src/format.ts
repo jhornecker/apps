@@ -65,12 +65,13 @@ export const decisionOuInstanceDuMvp = (entete: Record<string, unknown>): Record
 
 /**
  * UX-E04-L9 (F16 Q1) : la cadence d'un portefeuille est retirée du modèle. Une clé `cadence` écrite par le lot L7 est **ignorée** à la lecture (aucune migration) ;
- * la prochaine écriture de l'exercice ne l'écrit plus.
+ * la prochaine écriture de l'exercice ne l'écrit plus. Même chose pour `capacite_etp` (LLD exercice-budgetaire § 2.2 : la capacité vient des équipes) ; l'étape
+ * de migration `capacite_equipes` la reprend en équipe par défaut quand le portefeuille n'a aucune équipe.
  */
 const sansCadence = (entete: Record<string, unknown>): Record<string, unknown> => {
   const portefeuilles = entete['portefeuilles']
   if (entete['type'] !== 'exercice' || !Array.isArray(portefeuilles)) return entete
-  return { ...entete, portefeuilles: portefeuilles.map((p: unknown) => (p !== null && typeof p === 'object' && 'cadence' in p ? sans(p, (k) => k === 'cadence') : p)) }
+  return { ...entete, portefeuilles: portefeuilles.map((p: unknown) => (p !== null && typeof p === 'object' && ('cadence' in p || 'capaciteEtp' in p) ? sans(p, (k) => k === 'cadence' || k === 'capaciteEtp') : p)) }
 }
 
 /** `wsjf` d'une initiative d'avant l'échelle sur 5 (sans `effet_levier`), ou `null`. */

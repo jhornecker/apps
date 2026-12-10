@@ -13,8 +13,8 @@ import { modifierObjet } from './commandes/modifier-objet.ts'
 import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
 import { affecterEquipeInitiative, creerEquipe, modifierEquipe, rattacherEquipe } from './commandes/equipes.ts'
-import { lireEquipes } from './requetes/equipes.ts'
-import { lireEcartEquipes } from './requetes/ecart-equipes.ts'
+import { apercuCoutEquipe, lireEquipes } from './requetes/equipes.ts'
+import { apercuEcartEquipes, lireEcartEquipes } from './requetes/ecart-equipes.ts'
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
@@ -47,7 +47,7 @@ import { ouvrirExerciceSuivant } from './commandes/passage-exercice.ts'
 import { cloturerCampagne, cloturerExercice } from './commandes/cloture-campagne.ts'
 import { previsualiserCloture, previsualiserOuvertureCampagne } from './requetes/cloture-campagne.ts'
 import { acterSnapshot, prendreSnapshot } from './commandes/snapshots.ts'
-import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
+import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
 import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsualiserActe } from './requetes/snapshots.ts'
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
@@ -255,6 +255,8 @@ const composerBase = (deps: DepsApplication) => {
     // Référentiel des équipes
     lireEquipes: lireEquipes(deps),
     lireEcartEquipes: lireEcartEquipes(deps),
+    apercuEcartEquipes: apercuEcartEquipes(deps),
+    apercuCoutEquipe: apercuCoutEquipe(deps),
     creerEquipe: creerEquipe(deps),
     modifierEquipe: modifierEquipe(deps),
     affecterEquipeInitiative: affecterEquipeInitiative(deps),
@@ -312,6 +314,7 @@ const composerBase = (deps: DepsApplication) => {
     listerRepriseEngagees: listerRepriseEngagees(deps),
     ouvrirCampagne: ouvrirCampagne(deps),
     ajouterPortefeuilleACampagne: ajouterPortefeuilleACampagne(deps),
+    modifierCampagne: modifierCampagne(deps),
     annulerOuvertureCampagne: annulerOuvertureCampagne(deps),
     rouvrirCampagne: rouvrirCampagne(deps),
     cloturerCampagne: cloturerCampagne(deps),

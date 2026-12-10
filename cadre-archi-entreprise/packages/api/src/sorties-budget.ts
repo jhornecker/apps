@@ -1,4 +1,4 @@
-import type { CoutValeurCampagne as CoutValeurApplication, GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
+import type { CoutValeurCampagne as CoutValeurApplication, GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, SortieModificationCampagne as ModificationApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
 import { NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
@@ -159,6 +159,7 @@ export const SortieListeCampagnes = z.object({
 }) satisfies z.ZodType<ListeCampagnes>
 export const SortieRepriseEngagees = z.object({ exercice: ExerciceId, initiatives: RepriseEngageesSortie })
 export const SortieOuvertureCampagne = z.object({ exercice: Exercice, campagne: CampagneId, repriseProposee: RepriseEngageesSortie }) satisfies z.ZodType<OuvertureApplication>
+export const SortieModificationCampagne = z.object({ exercice: Exercice, campagne: CampagneId }) satisfies z.ZodType<ModificationApplication>
 export const SortieReprise = z.object({ appliquees: z.array(IniId), refusees: z.array(z.object({ initiative: IniId, code: z.string() })) }) satisfies z.ZodType<ResultatReprise>
 
 // --- Calculs de période (UX-E04-F13) et reste à faire (UX-E04-F14) : schémas du domaine, euros arrondis par l'application ---------------------

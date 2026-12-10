@@ -225,7 +225,9 @@ describe('CampagneCapacitaire (F18) et lissage', () => {
   it('lit avec la campagne ; capacité totale en repère, dépassement en alerte ; plus d\'indicateurs F09 ni de sélecteur', async () => {
     const { w, lire } = await monter('lecture')
     expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027/roadmap-capacitaire?campagne=EXE-2027-T1')
-    expect(w.find('line[data-repere="capacite"]').exists()).toBe(true)
+    // La capacité suit chaque trimestre (escalier), elle n'est plus une ligne plate
+    expect(w.find('path[data-repere="capacite"]').exists()).toBe(true)
+    expect(w.find('line[data-repere="capacite"]').exists()).toBe(false)
     expect(w.get('[data-colonne="2027-T1"]').classes()).toContain('alerte')
     expect(w.find('[data-testid="indicateurs-capacite"]').exists()).toBe(false)
     expect(w.find('button[data-cle="digital"]').exists()).toBe(false)
@@ -241,6 +243,14 @@ describe('CampagneCapacitaire (F18) et lissage', () => {
     expect(panneau.find('[data-testid="dont-projetees"]').exists()).toBe(false)
     await panneau.get('[data-fiche="INI-001"]').trigger('click')
     expect(w.emitted('ouvrir')).toEqual([['INI-001']])
+  })
+  it('panneau : la capacité affichée est celle du trimestre (équipes actives), pas le repère de la série', async () => {
+    const donnees = capacitaire()
+    const digital = donnees.series[0]
+    if (digital === undefined) throw new Error('série Digital')
+    const series = [{ ...digital, capaciteEtp: 20, trimestres: digital.trimestres.map((q, i) => (i === 0 ? { ...q, capaciteEtp: 12 } : q)) }, ...donnees.series.slice(1)]
+    const { w } = await monter('lecture', { ...donnees, series })
+    expect(w.get('[data-testid="panneau-capacite"] [data-serie="digital"] .sur').text()).toBe('/ 12 ETP')
   })
   it('ligne de lecture et tableaux : arrondi en gras, calculé en petit, total en bas', async () => {
     const { w } = await monter('lecture')

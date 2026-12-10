@@ -29,7 +29,7 @@ describe('RG-PAS-01 et 02 : exercice suivant et paramètres recopiés', () => {
     const { n1 } = ouvrir(initiatives2027())
     expect(n1.enveloppe).toBeNull()
     expect(n1.portefeuilles.map((p) => p.enveloppe)).toEqual([null, null, null, null])
-    expect(n1.portefeuilles.map((p) => [p.portefeuille, p.tj, p.capaciteEtp])).toEqual(e.portefeuilles.map((p) => [p.portefeuille, p.tj, p.capaciteEtp]))
+    expect(n1.portefeuilles.map((p) => [p.portefeuille, p.tj])).toEqual(e.portefeuilles.map((p) => [p.portefeuille, p.tj]))
     expect(n1.fraisStructure).toBe(1_500_000)
     expect(n1.tjInterne).toBe(e.tjInterne)
     expect(n1.transverses).toEqual(e.transverses)

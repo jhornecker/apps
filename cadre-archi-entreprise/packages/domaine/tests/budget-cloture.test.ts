@@ -9,7 +9,7 @@ import { exercice2027 } from './fixtures/campagne-2027.ts'
 // UX-E04-F15 : clôture de campagne (RG-CLO-01 à 10, Q1 à Q7) et lectures de l'écran Exercice (F16). Exemple de la maquette, montants fictifs en K€ (× 1 000).
 const K = 1_000
 type Campagnes = CadrePeriode['exercice']['campagnes']
-const ptf = (portefeuille: string, enveloppe: number | null) => ({ portefeuille, enveloppe: enveloppe === null ? null : enveloppe * K, tj: null, capaciteEtp: null })
+const ptf = (portefeuille: string, enveloppe: number | null) => ({ portefeuille, enveloppe: enveloppe === null ? null : enveloppe * K, tj: null })
 const cadre = (campagnes: Campagnes, p: Partial<CadrePeriode> = {}): CadrePeriode => ({
   exercice: { id: 'EXE-2027' as ExerciceId, annee: 2027, debutMois: 1, portefeuilles: [ptf('dig', 4000), ptf('fin', 2400), ptf('dat', 2400)] as CadrePeriode['exercice']['portefeuilles'], campagnes },
   disponible: 10_000 * K, reserve: 1_200 * K, runExistant: 7_500 * K, bilans: bilansFiges({ campagnes }), ...p,

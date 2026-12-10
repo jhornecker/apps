@@ -52,7 +52,11 @@ const legende = computed<EntreeLegendeBarres[]>(() => [
   ...(donnees.value?.legende ?? []).map((e) => ({ cle: `p-${e.portefeuille ?? '_'}`, libelle: nom(e.portefeuille), genre: 'teinte' as const, teinte: e.teinte })),
   ...(donnees.value?.campagne?.nature === 'annuelle' ? [{ cle: 'projetees', libelle: t('budget.roadmap.legende_projetees'), genre: 'clair' as const }] : []),
 ])
-const reperes = computed(() => (donnees.value?.total.capaciteEtp == null ? [] : [{ cle: 'capacite', libelle: t('budget.roadmap.capacite_totale'), valeur: donnees.value.total.capaciteEtp, genre: 'capacite' as const }]))
+// Capacité totale du trimestre (équipes actives) : le repère suit chaque trimestre en escalier ; `valeur` (le plus haut) ne sert qu'à l'échelle.
+const reperes = computed(() => (donnees.value?.total.capaciteEtp == null ? [] : [{
+  cle: 'capacite', libelle: t('budget.roadmap.capacite_trimestre'), valeur: donnees.value.total.capaciteEtp, genre: 'capacite' as const,
+  valeurs: donnees.value.total.trimestres.map((q) => q.capaciteEtp),
+}]))
 const initiale = computed(() => {
   const i = (donnees.value?.total.trimestres ?? []).findIndex((q) => q.trimestre === donnees.value?.campagne?.trimestres[0])
   return i >= 0 ? i : undefined

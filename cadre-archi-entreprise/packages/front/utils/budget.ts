@@ -13,7 +13,7 @@ export type ResumeExerciceApi = { id: string; titre: string; annee: number; debu
 /** `GET /budget/exercices` : les exercices (du plus récent au plus ancien), `peutCreer` (annoncé même sans exercice) et l'exercice qu'ouvre la page de la campagne par défaut. */
 export type ListeExercicesApi = { exercices: readonly ResumeExerciceApi[]; peutCreer: boolean; campagneParDefaut: string | null }
 
-export type ParametresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; tj: number | null; capaciteEtp: number | null }
+export type ParametresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; tj: number | null }
 export type FonctionTransverseApi = { code: string; libelle: string | null; pourcentage: number; capaciteEtp: number | null; active: boolean }
 export type ExerciceApi = {
   id: string

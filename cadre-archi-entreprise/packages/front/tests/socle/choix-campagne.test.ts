@@ -34,9 +34,11 @@ const syntheses = (surcharge: Partial<SynthesesCampagnesApi> = {}): SynthesesCam
 })
 
 const montes: { unmount: () => void }[] = []
+let ecritures: unknown[][] = []
 afterEach(() => { for (const w of montes.splice(0)) w.unmount() })
 const monter = async (modifiable: boolean) => {
-  vi.stubGlobal('useApi', () => ({ lire: vi.fn(async () => syntheses()), ecrire: vi.fn() }))
+  ecritures = []
+  vi.stubGlobal('useApi', () => ({ lire: vi.fn(async () => syntheses()), ecrire: vi.fn(async (...a: unknown[]) => { ecritures.push(a); return { campagne: 'EXE-2027-A' } }) }))
   const w = mount(ChoixCampagne, { props: { lecture: exercice2027({ capacite: false, modifiable }), annee: 2027, modifiable, libelle }, global, attachTo: document.body })
   montes.push(w)
   await flushPromises()
@@ -52,7 +54,7 @@ describe('choix de la campagne : premier écran', () => {
     expect(w.find('[data-ouvrir-periode="t3"]').exists()).toBe(true)
     expect(w.findAll('button.crayon')).toHaveLength(4)
   })
-  it('Ouvrir et Consulter annoncent la campagne, le stylo ouvre la fenêtre de modification (simulée)', async () => {
+  it('Ouvrir et Consulter annoncent la campagne, le stylo ouvre la fenêtre de modification', async () => {
     const w = await monter(true)
     await w.get('[data-ouvrir-campagne="EXE-2027-A"]').trigger('click')
     await w.get('[data-consulter-campagne="EXE-2027-T1"]').trigger('click')
@@ -68,16 +70,17 @@ describe('choix de la campagne : premier écran', () => {
 })
 
 describe('choix de la campagne : fenêtre à trois champs', () => {
-  it('le stylo ouvre la même fenêtre, prérempli, et annonce que l\'enregistrement est simulé', async () => {
+  it('le stylo ouvre la même fenêtre, prérempli, et envoie modifierCampagne', async () => {
     const w = await monter(true)
     await w.get('button.crayon').trigger('click')
     await flushPromises()
     const dlg = document.body.querySelector('[data-testid="dialogue-campagne"]')
     expect(dlg).not.toBeNull()
-    expect(dlg?.querySelector('[data-testid="note-simule"]')?.textContent).toContain('simulé')
+    expect(dlg?.querySelector('[data-testid="note-simule"]')).toBeNull()
     ;(document.body.querySelector('[data-testid="valider-campagne"]') as HTMLButtonElement).click()
     await flushPromises()
-    expect(w.emitted('change')?.[0]?.[0]).toContain('simulée')
+    expect(ecritures.at(-1)?.[0]).toBe('commandes/modifierCampagne')
+    expect(w.emitted('change')?.[0]?.[0]).toContain('modifiée')
   })
   it('« + Créer une campagne » ouvre nature, période et portefeuilles', async () => {
     const w = await monter(true)

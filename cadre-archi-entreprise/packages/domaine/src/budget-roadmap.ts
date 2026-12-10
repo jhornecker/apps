@@ -3,7 +3,8 @@ import { CodeParametre } from './codes.ts'
 import { CampagneId, ExerciceId, IniId } from './id.ts'
 import { Etp, MontantEuros, MontantSigne, NatureCampagne, NatureRun, Pourcentage, type RunInitiative } from './budget.ts'
 import { arrondi2 } from './capacite.ts'
-import { capacitePortefeuille, capaciteTotale, tjDuPortefeuille } from './budget-exercice.ts'
+import { tjDuPortefeuille } from './budget-exercice.ts'
+import { capaciteMaximale, capaciteSurTrimestres, SANS_CAPACITE, type CapaciteParTrimestre } from './capacite-staffee.ts'
 import { TRIMESTRES_HORIZON, trimestresHorizon, type ContexteMontants, type InitiativeMontants, type TrimestreHorizon } from './budget-montants.ts'
 import { estDatee, perimetre, type LigneCampagne, type PerimetreCampagne } from './budget-campagne.ts'
 import { indexDe, Trimestre, trimestreDe } from './consolidation.ts'
@@ -154,13 +155,14 @@ export type StatsCharge = z.infer<typeof StatsCharge>
 export const SerieCharge = z.strictObject({
   /** Nul : le total du périmètre. */
   portefeuille: CodeParametre.nullable(),
+  /** Repère de la série : la plus forte capacité staffée de l'horizon (équipes du Paramétrage) ; nul sans équipe. Chaque trimestre porte la sienne. */
   capaciteEtp: Etp.nullable(),
   trimestres: z
     // UX-E04-F13 (RG-PER-12) : `arrondi` au demi-ETP supérieur ; `depasse` compare l'arrondi à la capacité ; total : Σ des arrondis des séries.
     // UX-E04-F18 (audit L11) : `excedent` = arrondi − capacité (nul sans capacité) ; dans l'annuelle, `besoin` ne compte que les retenues, `projete` les projetées
     // (nul hors annuelle) et `depasseAvecProjetees` compare l'arrondi de leur somme à la capacité.
     .array(z.strictObject({
-      trimestre: Trimestre, besoin: Etp, arrondi: Etp, depasse: z.boolean(), excedent: z.number().nullable(), projete: Etp.nullable(), depasseAvecProjetees: z.boolean(),
+      trimestre: Trimestre, besoin: Etp, arrondi: Etp, capaciteEtp: Etp.nullable(), depasse: z.boolean(), excedent: z.number().nullable(), projete: Etp.nullable(), depasseAvecProjetees: z.boolean(),
       variation: z.enum(['montee', 'descente']).nullable(),
     }))
     .length(TRIMESTRES_HORIZON),
@@ -319,21 +321,21 @@ export const runBasculant = (lignes: readonly LigneHorizon[]): RunBasculant[] =>
 
 // --- Capacitaire ---
 
-type SerieBrute = { readonly portefeuille: string | null; readonly capaciteEtp: number | null; readonly besoin: readonly number[]; readonly projete: readonly number[] | null }
+type SerieBrute = { readonly portefeuille: string | null; readonly capacites: readonly (number | null)[]; readonly besoin: readonly number[]; readonly projete: readonly number[] | null }
 
 /**
  * RG-ROA-11 : besoin en ETP par trimestre de l'horizon = Σ ETP (RG-ROA-01) des retenues datées et des reliquats ; `depasse` quand la capacité est renseignée et dépassée.
  * `code` nul : le total du périmètre.
  */
 const serieBrute = (
-  lignes: readonly LigneHorizon[], code: string | null, capaciteEtp: number | null, avecProjetees: boolean, filtre: (l: LigneHorizon) => boolean = (l) => code === null || l.portefeuille === code,
+  lignes: readonly LigneHorizon[], code: string | null, capacites: readonly (number | null)[], avecProjetees: boolean, filtre: (l: LigneHorizon) => boolean = (l) => code === null || l.portefeuille === code,
 ): SerieBrute => {
   const ici = datees(lignes).filter(filtre)
   const etp = (l: LigneHorizon, k: number): number => l.horizon[k]?.chargeInterneEtp ?? 0
   // UX-E04-F18 (Q2, audit L11 M2) : dans l'annuelle, le besoin ne compte que les retenues ; les projetées sont à part (segment clair).
   const parTrimestre = (f: (l: LigneHorizon) => boolean): number[] => Array.from({ length: TRIMESTRES_HORIZON }, (_, k) => somme(ici.filter(f).map((l) => etp(l, k))))
   return {
-    portefeuille: code, capaciteEtp,
+    portefeuille: code, capacites,
     besoin: parTrimestre((l) => !avecProjetees || l.projetee !== true),
     projete: avecProjetees ? parTrimestre((l) => l.projetee === true) : null,
   }
@@ -359,13 +361,15 @@ export const tendanceEtConseil = (pente: number, trimestresAuDessus: number): { 
  * (besoin > capacité), plus fortes montée et descente, `etpTemporaires = max(0, pic − capacité)`, `coutDuPic = ETP temporaires × coût d'intégration (jours) × TJ`,
  * `pente` = pente de la régression linéaire du besoin sur le rang des trimestres non vides (0 s'il y en a moins de deux).
  */
-export const statsCharge = (besoin: readonly number[], capaciteEtp: number | null, coutIntegrationEtpJours: number, tj: number): StatsCharge => {
+export const statsCharge = (besoin: readonly number[], capacites: number | null | readonly (number | null)[], coutIntegrationEtpJours: number, tj: number): StatsCharge => {
+  // Capacité par trimestre (équipes du Paramétrage) ou une seule pour tout l'horizon.
+  const capaciteDe = (k: number): number | null => (capacites === null || typeof capacites === 'number' ? capacites : (capacites[k] ?? null))
   const nonVides = besoin.filter((b) => b > SEUIL_TRIMESTRE_VIDE)
   const moyenne = nonVides.length === 0 ? 0 : somme(nonVides) / nonVides.length
   const pic = Math.max(0, ...besoin)
   const deltas = besoin.slice(1).map((b, q) => b - (besoin[q] ?? 0))
-  const au = capaciteEtp === null ? 0 : besoin.filter((b) => b > capaciteEtp).length
-  const temporaires = capaciteEtp === null ? 0 : Math.max(0, pic - capaciteEtp)
+  const au = besoin.filter((b, k) => { const c = capaciteDe(k); return c !== null && b > c }).length
+  const temporaires = Math.max(0, ...besoin.map((b, k) => { const c = capaciteDe(k); return c === null ? 0 : b - c }))
   let pente = 0
   if (nonVides.length >= 2) {
     const xm = (nonVides.length - 1) / 2
@@ -384,40 +388,55 @@ export const statsCharge = (besoin: readonly number[], capaciteEtp: number | nul
 const face = (arrondi: number, capacite: number | null): { readonly depasse: boolean; readonly excedent: number | null } =>
   ({ depasse: capacite !== null && arrondi > capacite, excedent: capacite === null ? null : r2(arrondi - capacite) })
 
+const arrondiNul = (n: number | null): number | null => (n === null ? null : r2(n))
+
 const habiller = (b: SerieBrute, trimestres: readonly Trimestre[], plafondPct: number, cout: number, tj: number): SerieCharge => {
   const vars = variations(b.besoin, plafondPct)
   return {
-    portefeuille: b.portefeuille, capaciteEtp: b.capaciteEtp === null ? null : r2(b.capaciteEtp),
+    portefeuille: b.portefeuille, capaciteEtp: arrondiNul(capaciteMaximale(b.capacites)),
     trimestres: trimestres.map((trimestre, k) => {
       const besoin = b.besoin[k] ?? 0
       const arrondi = arrondirEtp(besoin)
       const projete = b.projete === null ? null : (b.projete[k] ?? 0)
+      const capacite = b.capacites[k] ?? null
       return {
-        trimestre, besoin: r2(besoin), arrondi, ...face(arrondi, b.capaciteEtp), projete: projete === null ? null : r2(projete),
-        depasseAvecProjetees: b.capaciteEtp !== null && arrondirEtp(besoin + (projete ?? 0)) > b.capaciteEtp, variation: vars[k] ?? null,
+        trimestre, besoin: r2(besoin), arrondi, capaciteEtp: arrondiNul(capacite), ...face(arrondi, capacite), projete: projete === null ? null : r2(projete),
+        depasseAvecProjetees: capacite !== null && arrondirEtp(besoin + (projete ?? 0)) > capacite, variation: vars[k] ?? null,
       }
     }),
-    stats: statsCharge(b.besoin, b.capaciteEtp, cout, tj),
+    stats: statsCharge(b.besoin, b.capacites, cout, tj),
   }
 }
 
-/** RG-ROA-11 à 14 : une série par portefeuille de l'exercice et le total du périmètre. */
+/**
+ * RG-ROA-11 à 14 : une série par portefeuille de l'exercice et le total du périmètre. La capacité de chaque trimestre est celle des équipes du Paramétrage
+ * (`capacites`, LLD exercice-budgetaire § 2.2) ; le total compare à la somme des portefeuilles.
+ */
 export const seriesCharge = (
   lignes: readonly LigneHorizon[], exercice: Pick<Exercice, 'portefeuilles' | 'tjInterne' | 'plafondMonteeChargePct' | 'coutIntegrationEtpJours'>, codes: readonly string[], trimestres: readonly Trimestre[],
-  avecProjetees = false,
+  avecProjetees = false, capacites: CapaciteParTrimestre = SANS_CAPACITE,
 ): { readonly series: SerieCharge[]; readonly total: SerieCharge } => {
-  const series = codes.map((c) => habiller(serieBrute(lignes, c, capacitePortefeuille(exercice, c), avecProjetees), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, tjDuPortefeuille(exercice, c)))
+  const sur = (code: string | null): (number | null)[] => {
+    const parCode = capaciteSurTrimestres(capacites, code, trimestres)
+    if (code !== null) return parCode
+    // Le total ne compte que les portefeuilles de la vue.
+    return trimestres.map((q) => {
+      const connues = codes.map((c) => capacites(c, q)).filter((c): c is number => c !== null)
+      return connues.length === 0 ? null : connues.reduce((s, c) => s + c, 0)
+    })
+  }
+  const series = codes.map((c) => habiller(serieBrute(lignes, c, sur(c), avecProjetees), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, tjDuPortefeuille(exercice, c)))
   // RG-PAR-03 : une série « sans portefeuille » (capacité nulle) quand une retenue datée n'a pas de portefeuille de l'exercice : Σ séries = total.
   const sans = (l: LigneHorizon): boolean => l.portefeuille === null || !codes.includes(l.portefeuille)
-  if (datees(lignes).some(sans)) series.push(habiller(serieBrute(lignes, null, null, avecProjetees, sans), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne))
-  const brut = habiller(serieBrute(lignes, null, capaciteTotale(exercice), avecProjetees), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne)
+  if (datees(lignes).some(sans)) series.push(habiller(serieBrute(lignes, null, trimestres.map(() => null), avecProjetees, sans), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne))
+  const brut = habiller(serieBrute(lignes, null, sur(null), avecProjetees), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne)
   // RG-PER-12 : le total d'un trimestre est la somme des arrondis des séries (sans portefeuille comprise), pas l'arrondi de la somme.
   const total = {
     ...brut,
     trimestres: brut.trimestres.map((q, k) => {
       const arrondi = somme(series.map((s) => s.trimestres[k]?.arrondi ?? 0))
       const avec = somme(series.map((s) => arrondirEtp((s.trimestres[k]?.besoin ?? 0) + (s.trimestres[k]?.projete ?? 0))))
-      return { ...q, arrondi, ...face(arrondi, brut.capaciteEtp), depasseAvecProjetees: brut.capaciteEtp !== null && avec > brut.capaciteEtp }
+      return { ...q, arrondi, ...face(arrondi, q.capaciteEtp), depasseAvecProjetees: q.capaciteEtp !== null && avec > q.capaciteEtp }
     }),
   }
   return { series, total }
@@ -430,7 +449,7 @@ export const sansCompensation = (series: readonly SerieCharge[]): z.infer<typeof
   return premier.trimestres.flatMap((q, k) => {
     // UX-E04-F13 : la surcharge suit `depasse` (ETP arrondis, RG-PER-12) ; la sous-charge (70 %) reste sur le besoin calculé (l'arrondir change l'exemple de L6 : à trancher).
     const surcharges = series.filter((s) => s.trimestres[k]?.depasse === true).flatMap((s) => (s.portefeuille === null ? [] : [s.portefeuille]))
-    const sousCharges = series.filter((s) => s.capaciteEtp !== null && s.capaciteEtp > 0 && (s.trimestres[k]?.besoin ?? 0) < 0.7 * s.capaciteEtp).flatMap((s) => (s.portefeuille === null ? [] : [s.portefeuille]))
+    const sousCharges = series.filter((s) => { const c = s.trimestres[k]?.capaciteEtp ?? null; return c !== null && c > 0 && (s.trimestres[k]?.besoin ?? 0) < 0.7 * c }).flatMap((s) => (s.portefeuille === null ? [] : [s.portefeuille]))
     return surcharges.length > 0 && sousCharges.length > 0 ? [{ trimestre: q.trimestre, surcharges, sousCharges }] : []
   })
 }

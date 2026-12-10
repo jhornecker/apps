@@ -17,7 +17,7 @@ const ok = <T>(r: Result<T, unknown>): T => {
 const sous = [{ libelle: null, montant: 1_000_000, nature: 'capex' as const, source: 'interne' as const }]
 const ini = (id: string, surcharge: object = {}) =>
   objets.initiative({ id, portefeuille: 'digital', statut: 'en_instruction', statutBudget: 'qualifiee', sousEnveloppes: sous, demarrage: '2027-T1', dureeTrimestres: 2, titre: id, priorite: 'p2', ...surcharge })
-const exercice = (surcharge: object = {}) => objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 9_000_000, tj: 700, capaciteEtp: 2 }], ...surcharge })
+const exercice = (surcharge: object = {}) => objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 9_000_000, tj: 700 }], ...surcharge })
 const monter = async () => {
   const m = monde(['architecte'])
   await m.poser(exercice(), ini('INI-021'), ini('INI-022', { run: { annuel: 120_000, debut: 'livraison', nature: 'licences' } }))

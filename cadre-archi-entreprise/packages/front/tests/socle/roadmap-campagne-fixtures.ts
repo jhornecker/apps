@@ -94,7 +94,7 @@ export const serie = (portefeuille: string | null, besoins: number[], capacite: 
     const arrondi = demi(b)
     const projete = projetes === null ? null : (projetes[i] ?? 0)
     return {
-      trimestre: q, besoin: b, arrondi, depasse: capacite !== null && arrondi > capacite, excedent: capacite === null ? null : arrondi - capacite, projete,
+      trimestre: q, besoin: b, arrondi, capaciteEtp: capacite, depasse: capacite !== null && arrondi > capacite, excedent: capacite === null ? null : arrondi - capacite, projete,
       depasseAvecProjetees: capacite !== null && demi(b + (projete ?? 0)) > capacite, variation: null,
     }
   }),

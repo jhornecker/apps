@@ -43,14 +43,16 @@ describe('format', () => {
   })
 
   it('exercice : clés snake_case dans l\'ordre du schéma, aller-retour sans perte', () => {
-    const e = Objet.parse({ ...EXEMPLES.exercice, debutMois: 4, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, capaciteEtp: 12.5 }] })
+    const e = Objet.parse({ ...EXEMPLES.exercice, debutMois: 4, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }] })
     const texte = serialiser(e)
     const cles = [...texte.matchAll(/^([a-z_]+):/gm)].map((m) => m[1])
     expect(cles.indexOf('debut_mois')).toBeLessThan(cles.indexOf('frais_structure'))
     expect(cles.indexOf('frais_structure')).toBeLessThan(cles.indexOf('run_existant'))
     expect(cles.indexOf('tj_interne')).toBeLessThan(cles.indexOf('jours_productifs_etp_an'))
     expect(cles.indexOf('accompagnement_externe_pct')).toBeLessThan(cles.indexOf('plafond_montee_charge_pct'))
-    expect(texte).toContain('capacite_etp: 12.5')
+    // Les lignes de portefeuille ne portent plus de capacité (déduite des équipes) ; les fonctions transverses gardent la leur.
+    expect(texte.slice(texte.indexOf('portefeuilles:'), texte.indexOf('transverses:'))).not.toContain('capacite_etp')
+    expect(texte.indexOf('portefeuilles:')).toBeLessThan(texte.indexOf('transverses:'))
     expect(texte).not.toMatch(/debutMois|fraisStructure|tjInterne/)
     expect(analyser(texte)).toEqual({ ok: true, valeur: e })
   })
