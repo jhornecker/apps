@@ -111,3 +111,35 @@ def test_cout_equipe_signal_et_non_calcule() -> None:
 def test_serie_trop_longue_refusee() -> None:
     objet = {**EXEMPLES["equipe"], "aire": {**EXEMPLES["equipe"]["aire"], "series": [{"nom": "x", "valeurs": [1.0] * 61}]}}
     assert client.post("/rendu/slide-objet", json={"objet": objet}).status_code == 422
+
+
+def test_enjeux_trois_niveaux_et_modes() -> None:
+    tout = textes(rendre(EXEMPLES["enjeux"]))
+    for attendu in ["1 · Réduire les coûts d'exploitation", "Moderniser le cœur", "62 / 80 %", "calculé", "saisi", "jalon", "+ résultat clé · rattacher un gap"]:
+        assert attendu in tout
+
+
+def test_enjeux_cinq_strategiques_refuses() -> None:
+    st = EXEMPLES["enjeux"]["strategiques"][0]
+    r = client.post("/rendu/slide-objet", json={"objet": {"type": "enjeux", "strategiques": [st] * 5}})
+    assert r.status_code == 422
+
+
+def test_capacites_une_tuile_par_capacite_et_legende() -> None:
+    prs = Presentation(BytesIO(rendre(EXEMPLES["capacites"])))
+    tuiles = [f for f in prs.slides[0].shapes if f.name.startswith("capacite-")]
+    assert len(tuiles) == sum(len(z["capacites"]) for z in EXEMPLES["capacites"]["zones"])
+    tout = textes(rendre(EXEMPLES["capacites"]))
+    assert "1 absente" in tout and "4 solide" in tout
+
+
+def test_capacites_maturite_hors_borne_refusee() -> None:
+    z = {"nom": "Z", "capacites": [{"nom": "C", "maturite": 5}]}
+    assert client.post("/rendu/slide-objet", json={"objet": {"type": "capacites", "zones": [z]}}).status_code == 422
+
+
+def test_lots_par_vague_et_decisions_en_cartes() -> None:
+    tout = textes(rendre(EXEMPLES["lots"]))
+    assert "Vague 2 · T3-T4" in tout and "INI-003 · Nouveau moteur de gestion" in tout and "320 j · 2 équipes" in tout
+    tout = textes(rendre(EXEMPLES["decisions"]))
+    assert "Lancer la phase 1" in tout and "Reportée" in tout and "Conditions de succès" in tout

@@ -6,16 +6,20 @@ from pptx.slide import Slide
 from pptx.util import Emu
 
 from . import gabarits, graphiques
-from .charte import BLANC, CM, DISCRET, ENCRE, FILET, FOND_NOTE, TONS, barre, entete, ecrire, filet, forme, note, pastille, pied, ton, zone
+from .charte import BLANC, CLAIRS, couper, largeur_texte, CM, DISCRET, ENCRE, FILET, FOND_NOTE, TONS, barre, entete, ecrire, filet, forme, note, pastille, pied, ton, zone
 from .libelles import traduire
 from .modeles_objets import (
     DemandeSlideObjet,
     SlideApplication,
     SlideBudget,
+    SlideCapacites,
     SlideCoutEquipe,
+    SlideDecisions,
+    SlideEnjeux,
     SlideEquipe,
     SlideGap,
     SlideInstance,
+    SlideLots,
     SlideScenario,
     SlidePortefeuille,
     SlideReglesEcart,
@@ -256,6 +260,128 @@ def _cout_equipe(c: _Contexte, o: SlideCoutEquipe) -> None:
     pastille(s, x + int(0.3 * CM), HAUT + int(6.6 * CM), w - int(0.6 * CM), c.t("signal"), "bleu", pt=11)
 
 
+def _enjeux(c: _Contexte, o: SlideEnjeux) -> None:
+    s = c.slide(o.titre or c.t("enjeux_titre"), c.t("enjeux_sous"))
+    n = max(len(o.strategiques), 1)
+    ecart = int(0.4 * CM)
+    w = (c.utile - (n - 1) * ecart) // 3 if n < 3 else (c.utile - (n - 1) * ecart) // n
+    bas = c.hauteur - int(4.6 * CM)
+    for i, st in enumerate(o.strategiques):
+        x = MARGE + i * (w + ecart)
+        forme(s, x, HAUT, w, bas - HAUT, FOND_NOTE, FILET, rond=0.03)
+        tete = forme(s, x, HAUT, w, int(1.5 * CM), TONS["noir"], rond=0.12)
+        ecrire(tete, couper_titre(f"{i + 1} · {st.titre}", w, 14), pt=14, couleur=BLANC, gras=True, marges=(0.4, 0.05))
+        y = HAUT + int(1.8 * CM)
+        for en in st.enjeux:
+            zone(s, x + int(0.3 * CM), y, w - int(0.6 * CM), int(0.8 * CM), [(en.titre, 13, ENCRE, True)])
+            filet(s, x + int(0.4 * CM), y + int(0.85 * CM), x + w - int(0.4 * CM), y + int(0.85 * CM))
+            y += int(1.0 * CM)
+            for r in en.resultats:
+                zone(s, x + int(0.3 * CM), y, int(w * 0.6), int(1.0 * CM), couper(r.libelle, int(w * 0.6), 11, 2), pt=11, couleur=DISCRET)
+                zone(s, x + int(w * 0.55), y, int(w * 0.42), int(0.5 * CM), r.valeur, pt=11, couleur=ENCRE, gras=True, align=PP_ALIGN.RIGHT)
+                pastille(s, x + w - int(2.3 * CM), y + int(0.5 * CM), int(2.1 * CM), c.t(f"mode_{r.mode}"), "bleu", h=int(0.42 * CM), pt=8)
+                barre(s, x + int(0.4 * CM), y + int(1.05 * CM), w - int(0.8 * CM), r.ratio, r.ton, h=int(0.2 * CM))
+                y += int(1.55 * CM)
+            zone(s, x + int(0.3 * CM), y - int(0.15 * CM), w - int(0.6 * CM), int(0.6 * CM), c.t("action_resultat"), pt=10, couleur=ton("bleu"))
+            y += int(0.75 * CM)
+    note(s, MARGE, bas + int(0.4 * CM), c.utile, o.note or c.t("enjeux_note"), h=int(1.5 * CM))
+
+
+def couper_titre(texte: str, largeur: int, pt: float) -> str:
+    return couper(texte, largeur - int(0.8 * CM), pt, lignes=2, gras=True)
+
+
+_MATURITE = {1: "rouge", 2: "orange", 3: "vert", 4: "vert_fort"}
+
+
+def _capacites(c: _Contexte, o: SlideCapacites) -> None:
+    s = c.slide(o.titre or c.t("capacites_titre"), c.t("capacites_sous"))
+    pt, h_tuile, pas = 12, int(0.85 * CM), int(0.25 * CM)
+    colonnes = 2
+    w_col = (c.utile - int(0.5 * CM)) // colonnes
+    y_col = [HAUT] * colonnes
+    fonds = ["EAF1F8", "E8F3EC", "F1EAF5", "FBF2DF", "F2F3F5", "EAF1F8", "E8F3EC", "F1EAF5"]
+    from pptx.dml.color import RGBColor
+
+    for k, z in enumerate(o.zones):
+        # Mise en rangées : une tuile par capacité, largeur selon le texte, retour à la ligne quand la zone est pleine.
+        rangees: list[list[tuple[str, int, int]]] = [[]]
+        reste = w_col - int(0.6 * CM)
+        for cap in z.capacites:
+            tw = largeur_texte_tuile(cap.nom, pt)
+            if tw > reste and rangees[-1]:
+                rangees.append([])
+                reste = w_col - int(0.6 * CM)
+            rangees[-1].append((cap.nom, tw, cap.maturite))
+            reste -= tw + pas
+        hauteur_zone = int(1.1 * CM) + len(rangees) * (h_tuile + pas) + int(0.2 * CM)
+        i = y_col.index(min(y_col))
+        x, y = MARGE + i * (w_col + int(0.5 * CM)), y_col[i]
+        forme(s, x, y, w_col, hauteur_zone, RGBColor.from_string(fonds[k % len(fonds)]), rond=0.04, nom=f"zone-{z.nom}")
+        zone(s, x + int(0.3 * CM), y + int(0.1 * CM), w_col, int(0.8 * CM), [(z.nom, 13, ENCRE, True)])
+        for r, rangee in enumerate(rangees):
+            cx = x + int(0.3 * CM)
+            for nom, tw, mat in rangee:
+                t = forme(s, cx, y + int(1.0 * CM) + r * (h_tuile + pas), tw, h_tuile, CLAIRS[_MATURITE[mat]], rond=0.15, nom=f"capacite-{nom}")
+                ecrire(t, nom, pt=pt, couleur=ENCRE, align=PP_ALIGN.CENTER, marges=(0.1, 0))
+                cx += tw + pas
+        y_col[i] += hauteur_zone + int(0.35 * CM)
+    # Légende de maturité.
+    y = max(y_col) + int(0.1 * CM)
+    zone(s, MARGE, y, int(2.4 * CM), int(0.7 * CM), c.t("maturite"), pt=12)
+    cx = MARGE + int(2.4 * CM)
+    for mat in (1, 2, 3, 4):
+        t = forme(s, cx, y + int(0.05 * CM), int(3.0 * CM), int(0.6 * CM), CLAIRS[_MATURITE[mat]], rond=0.5)
+        ecrire(t, c.t(f"maturite_{mat}"), pt=11, gras=True, align=PP_ALIGN.CENTER, marges=(0.05, 0))
+        cx += int(3.2 * CM)
+
+
+def largeur_texte_tuile(nom: str, pt: float) -> int:
+    return largeur_texte(nom, pt) + int(0.7 * CM)
+
+
+def _lots(c: _Contexte, o: SlideLots) -> None:
+    s = c.slide(o.titre or c.t("lots_titre"), c.t("lots_sous"))
+    n = max(len(o.vagues), 1)
+    ecart = int(0.4 * CM)
+    w = (c.utile - (n - 1) * ecart) // max(n, 3)
+    bas = c.hauteur - int(1.6 * CM)
+    for i, v in enumerate(o.vagues):
+        x = MARGE + i * (w + ecart)
+        forme(s, x, HAUT, w, bas - HAUT, FOND_NOTE, FILET, rond=0.03)
+        tete = forme(s, x, HAUT, w, int(1.5 * CM), ton(v.ton), rond=0.1)
+        ecrire(tete, [(v.titre, 14, BLANC, True)] + ([(v.sous_titre, 10, BLANC, False)] if v.sous_titre else []), marges=(0.4, 0.05))
+        y = HAUT + int(1.8 * CM)
+        for lot in v.lots:
+            forme(s, x + int(0.25 * CM), y, w - int(0.5 * CM), int(2.5 * CM), BLANC, FILET, rond=0.06)
+            zone(s, x + int(0.4 * CM), y + int(0.1 * CM), w - int(0.8 * CM), int(1.2 * CM), couper(lot.titre, w - int(0.8 * CM), 12, 2, True), pt=12, gras=True, ancre=MSO_ANCHOR.TOP)
+            if lot.portefeuille:
+                pastille(s, x + w - int(3.2 * CM), y + int(1.35 * CM), int(2.9 * CM), lot.portefeuille, "bleu", h=int(0.5 * CM), pt=9)
+            zone(s, x + int(0.4 * CM), y + int(1.3 * CM), int(w * 0.5), int(0.6 * CM), lot.detail, pt=10, couleur=DISCRET)
+            barre(s, x + int(0.45 * CM), y + int(2.1 * CM), w - int(0.9 * CM), lot.avancement, "vert" if lot.avancement >= 0.5 else "bleu", h=int(0.2 * CM))
+            y += int(2.8 * CM)
+
+
+def _decisions(c: _Contexte, o: SlideDecisions) -> None:
+    s = c.slide(o.titre or c.t("decisions_titre"), c.t("decisions_sous"))
+    ecart = int(0.5 * CM)
+    w = (c.utile - ecart) // 2
+    h = int(5.3 * CM)
+    for i, carte in enumerate(o.cartes):
+        x = MARGE + (i % 2) * (w + ecart)
+        y = HAUT + (i // 2) * (h + ecart)
+        forme(s, x, y, w, h, TONS["noir"], rond=0.05)
+        rond = forme(s, x + int(0.5 * CM), y + int(0.5 * CM), int(0.9 * CM), int(0.9 * CM), BLANC, rond=0.5)
+        ecrire(rond, str(i + 1), pt=14, couleur=ENCRE, gras=True, align=PP_ALIGN.CENTER, marges=(0, 0))
+        zone(s, x + int(1.6 * CM), y + int(0.35 * CM), w - int(5.2 * CM), int(1.3 * CM), couper(carte.titre, w - int(5.2 * CM), 17, 2, True), pt=17, couleur=BLANC, gras=True)
+        pastille(s, x + w - int(3.4 * CM), y + int(0.6 * CM), int(3.0 * CM), carte.statut.texte, carte.statut.ton)
+        zone(s, x + int(0.5 * CM), y + int(1.8 * CM), w - int(1.0 * CM), int(2.2 * CM), couper(carte.texte, w - int(1.0 * CM), 13, 3), pt=13, couleur=BLANC, ancre=MSO_ANCHOR.TOP)
+        zone(s, x + int(0.5 * CM), y + h - int(1.1 * CM), w - int(1.0 * CM), int(0.8 * CM), couper(carte.pied, w - int(1.0 * CM), 10, 1), pt=10, couleur=CLAIRS["gris"])
+    if o.note:
+        lignes = (len(o.cartes) + 1) // 2
+        note(s, MARGE, HAUT + lignes * (h + ecart), c.utile, o.note, h=int(1.1 * CM))
+
+
 _BUILDERS = {
     "portefeuille": _portefeuille,
     "budget": _budget,
@@ -266,6 +392,10 @@ _BUILDERS = {
     "equipe": _equipe,
     "scenario": _scenario,
     "cout_equipe": _cout_equipe,
+    "enjeux": _enjeux,
+    "capacites": _capacites,
+    "lots": _lots,
+    "decisions": _decisions,
 }
 
 

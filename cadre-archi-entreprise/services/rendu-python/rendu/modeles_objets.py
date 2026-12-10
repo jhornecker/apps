@@ -175,8 +175,82 @@ class SlideCoutEquipe(SlideBase):
     lecture: list[Court] = Field(default_factory=list, max_length=8)
 
 
+# --- Cartes (enjeux et OKR, capacités, lots, décisions) --------------------------------------------------------
+
+Mode = Literal["calcule", "saisi", "jalon"]
+
+
+class ResultatCle(Strict):
+    libelle: Court
+    valeur: Court  # ex. « 62 / 80 % » : déjà formatée par le domaine
+    ratio: Annotated[float, Field(ge=0, le=1)]
+    ton: Ton = "bleu"
+    mode: Mode
+
+
+class EnjeuOperationnel(Strict):
+    titre: Court
+    resultats: list[ResultatCle] = Field(default_factory=list, max_length=6)
+
+
+class EnjeuStrategique(Strict):
+    titre: Court
+    enjeux: list[EnjeuOperationnel] = Field(default_factory=list, max_length=5)
+
+
+class SlideEnjeux(SlideBase):
+    type: Literal["enjeux"]
+    strategiques: list[EnjeuStrategique] = Field(max_length=4)
+
+
+class CapaciteMetier(Strict):
+    nom: Court
+    maturite: int = Field(ge=1, le=4)
+
+
+class ZoneCapacites(Strict):
+    nom: Court
+    capacites: list[CapaciteMetier] = Field(max_length=20)
+
+
+class SlideCapacites(SlideBase):
+    type: Literal["capacites"]
+    zones: list[ZoneCapacites] = Field(max_length=8)
+
+
+class LotCarte(Strict):
+    titre: Court
+    portefeuille: Court | None = None
+    detail: Court = ""
+    avancement: Annotated[float, Field(ge=0, le=1)] = 0
+
+
+class Vague(Strict):
+    titre: Court
+    sous_titre: Court = ""
+    ton: Ton = "noir"
+    lots: list[LotCarte] = Field(max_length=8)
+
+
+class SlideLots(SlideBase):
+    type: Literal["lots"]
+    vagues: list[Vague] = Field(max_length=4)
+
+
+class CarteDecision(Strict):
+    titre: Court
+    statut: Pastille
+    texte: Libre = ""
+    pied: Court = ""
+
+
+class SlideDecisions(SlideBase):
+    type: Literal["decisions"]
+    cartes: list[CarteDecision] = Field(max_length=4)
+
+
 ObjetSlide = Annotated[
-    SlidePortefeuille | SlideBudget | SlideGap | SlideApplication | SlideReglesEcart | SlideInstance | SlideEquipe | SlideScenario | SlideCoutEquipe,
+    SlidePortefeuille | SlideBudget | SlideGap | SlideApplication | SlideReglesEcart | SlideInstance | SlideEquipe | SlideScenario | SlideCoutEquipe | SlideEnjeux | SlideCapacites | SlideLots | SlideDecisions,
     Field(discriminator="type"),
 ]
 

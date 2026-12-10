@@ -117,4 +117,57 @@ EXEMPLES: dict[str, dict] = {
         ],
         "lecture": ["Trait noir : capacité fixée par le Budget (enveloppe ÷ 4).", "Barre : coût des équipes actives du trimestre.", "Vert : de la marge. Rouge : dépassement.", "Gris : coût non saisi, donc non calculé."],
     },
+    "enjeux": {
+        "type": "enjeux",
+        "strategiques": [
+            {"titre": "Réduire les coûts d'exploitation", "enjeux": [
+                {"titre": "Moderniser le cœur", "resultats": [
+                    {"libelle": "Part d'applis avec étiquette", "valeur": "62 / 80 %", "ratio": 0.78, "ton": "vert", "mode": "calcule"},
+                    {"libelle": "Applis sur techno hors support", "valeur": "9 / 3", "ratio": 0.2, "ton": "rouge", "mode": "calcule"}]},
+                {"titre": "Simplifier la chaîne", "resultats": [{"libelle": "Étapes supprimées", "valeur": "4 / 6", "ratio": 0.66, "ton": "orange", "mode": "saisi"}]}]},
+            {"titre": "Améliorer l'expérience client", "enjeux": [
+                {"titre": "Parcours en ligne", "resultats": [
+                    {"libelle": "Actes réalisables en self-care", "valeur": "8 / 12", "ratio": 0.66, "ton": "bleu", "mode": "saisi"},
+                    {"libelle": "Mise en production du nouveau portail", "valeur": "T3", "ratio": 0.4, "ton": "bleu", "mode": "jalon"}]},
+                {"titre": "Vue client unique", "resultats": [{"libelle": "Référentiel conforme à la règle", "valeur": "35 / 90 %", "ratio": 0.38, "ton": "orange", "mode": "calcule"}]}]},
+            {"titre": "Sécuriser le SI", "enjeux": [
+                {"titre": "Identités et accès", "resultats": [{"libelle": "Applications en authentification forte", "valeur": "14 / 20", "ratio": 0.7, "ton": "vert", "mode": "calcule"}]},
+                {"titre": "Continuité", "resultats": [{"libelle": "Plans de reprise testés", "valeur": "2 / 6", "ratio": 0.33, "ton": "rouge", "mode": "saisi"}]}]},
+        ],
+    },
+    "capacites": {
+        "type": "capacites",
+        "zones": [
+            {"nom": "Relation client", "capacites": [{"nom": "Gérer les contacts", "maturite": 3}, {"nom": "Souscrire en ligne", "maturite": 2}, {"nom": "Gérer les réclamations", "maturite": 1}, {"nom": "Self-care", "maturite": 2}]},
+            {"nom": "Cœur de métier", "capacites": [{"nom": "Tarifer", "maturite": 4}, {"nom": "Gérer les contrats", "maturite": 3}, {"nom": "Gérer les sinistres", "maturite": 2}, {"nom": "Gérer les paiements", "maturite": 3}, {"nom": "Calculer les provisions", "maturite": 1}]},
+            {"nom": "Pilotage", "capacites": [{"nom": "Suivi budgétaire", "maturite": 2}, {"nom": "Tableaux de bord", "maturite": 3}, {"nom": "Gestion des risques", "maturite": 1}]},
+            {"nom": "Données", "capacites": [{"nom": "Référentiel client", "maturite": 1}, {"nom": "Entrepôt", "maturite": 3}, {"nom": "Qualité", "maturite": 2}]},
+            {"nom": "Support", "capacites": [{"nom": "Comptabilité", "maturite": 4}, {"nom": "RH", "maturite": 3}, {"nom": "Achats", "maturite": 2}]},
+        ],
+    },
+    "lots": {
+        "type": "lots",
+        "vagues": [
+            {"titre": "Vague 1 · T1-T2", "sous_titre": "Fondations", "ton": "noir", "lots": [
+                {"titre": "INI-001 · Socle API", "portefeuille": "Technique", "detail": "320 j · 2 équipes", "avancement": 0.75},
+                {"titre": "INI-004 · Référentiel client", "portefeuille": "Données", "detail": "410 j · 3 équipes", "avancement": 0.5},
+                {"titre": "INI-007 · Identité et accès", "portefeuille": "Technique", "detail": "180 j · 1 équipe", "avancement": 0.3}]},
+            {"titre": "Vague 2 · T3-T4", "sous_titre": "Parcours", "ton": "bleu", "lots": [
+                {"titre": "INI-002 · Portail client", "portefeuille": "Parcours", "detail": "520 j · 3 équipes", "avancement": 0.1},
+                {"titre": "INI-005 · Poste conseiller", "portefeuille": "Parcours", "detail": "260 j · 2 équipes"}]},
+            {"titre": "Vague 3 · 2028", "sous_titre": "Modernisation du cœur", "ton": "gris", "lots": [
+                {"titre": "INI-003 · Nouveau moteur de gestion", "portefeuille": "Cœur", "detail": "900 j · 4 équipes"},
+                {"titre": "INI-006 · Décommissionner App Delta", "portefeuille": "Cœur", "detail": "140 j · 1 équipe"}]},
+        ],
+    },
+    "decisions": {
+        "type": "decisions",
+        "note": "Conditions de succès : un sponsor métier, des décisions sous un mois. Statuts : proposée, acceptée, refusée, reportée, remplacée.",
+        "cartes": [
+            {"titre": "Lancer la phase 1", "statut": {"texte": "Proposée", "ton": "orange"}, "texte": "Dispositif de deux équipes, enveloppe 2 170 k€, réserve incluse.", "pied": "Décideur : Comité d'architecture · ADR-001 · bloque INI-001"},
+            {"titre": "Sécuriser le patrimoine existant", "statut": {"texte": "Acceptée", "ton": "vert"}, "texte": "Premier lot livré avant fin 2027.", "pied": "Décideur : Direction SI · ADR-002 · bloque INI-002"},
+            {"titre": "Adopter trois principes", "statut": {"texte": "Acceptée", "ton": "vert"}, "texte": "Un client, un identifiant ; temps réel par défaut ; aucun front sans contrat d'API.", "pied": "Décideur : Comité d'architecture · ADR-003 · bloque INI-003"},
+            {"titre": "Limiter les renforts", "statut": {"texte": "Reportée", "ton": "gris"}, "texte": "Au plus 8 personnes en régie, le reste au forfait.", "pied": "Décideur : Direction SI · ADR-004 · bloque INI-004"},
+        ],
+    },
 }
