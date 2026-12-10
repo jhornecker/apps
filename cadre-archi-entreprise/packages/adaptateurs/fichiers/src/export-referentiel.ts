@@ -24,7 +24,7 @@ Cette archive se lit **sans Cadre** : ce sont des fichiers texte (markdown avec 
 - \`_historique/<ID>/\` : les versions antérieures de chaque objet, une par écriture.
 - \`_corbeille/\` : les objets supprimés (suppression logique).
 - \`documents/<ID>/\` : les pièces jointes des objets.
-- \`parametrage/\` : portefeuilles, origines et réglages (YAML, JSON).
+- \`parametrage/\` : portefeuilles, origines et réglages (YAML, JSON), hors journal des visites du Flash (donnée personnelle).
 - \`manifeste.yaml\` : date, version du format, nombre d'objets par type, et l'empreinte SHA-256 de chaque fichier (vérifiable avec \`sha256sum\`).
 
 Ce que l'archive ne contient **pas** : l'index de recherche (dérivé, reconstruit par l'outil), les conversations du chat (par utilisateur, hors référentiel), les traces de l'assistant, la zone de préparation des imports, le journal des migrations, ni aucun secret ou paramètre de déploiement.

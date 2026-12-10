@@ -1,5 +1,5 @@
 import {
-  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, ParametrageEnjeuxMemoire, ParametrageNotationMemoire,
+  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageNotationMemoire,
   StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
@@ -70,7 +70,7 @@ export const composer = async () => {
     preparation, observabilite,
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
-    portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
+    portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
     ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(),
   } satisfies DepsRoutes
   const routeur = creerRouteur()

@@ -56,6 +56,16 @@ describe('ExportReferentielFichiers (L4-E06-F01)', () => {
     expect(a.manifeste.totalObjets).toBe(3)
   })
 
+  it('le journal des visites du Flash (donnée personnelle) n\'est jamais exporté, les autres fichiers de parametrage le sont', async () => {
+    await peupler()
+    await ecrire('parametrage/visites.json', '{"m.martin":{"precedente":null,"courante":"2026-12-01"}}\n')
+    const { zip, i } = await exporter()
+    const noms = Object.keys(zip).map((n) => n.slice('cadre-export-2026-12-01/'.length))
+    expect(noms).toContain('parametrage/portefeuilles.yaml')
+    expect(noms).not.toContain('parametrage/visites.json')
+    expect(i.fichiers.map((f) => f.chemin)).not.toContain('parametrage/visites.json')
+  })
+
   it('le manifeste se relit en YAML, est valide et ses empreintes correspondent aux fichiers', async () => {
     await peupler()
     const { zip } = await exporter()

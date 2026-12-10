@@ -70,7 +70,7 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
     expect(tuile?.valeur).toBe(total === 0 ? 0 : Math.round((couverts / total) * 100))
   })
 
-  it('au lot F2, le périmètre vient de parametrage/perimetres.yaml ; seule la dernière visite reste simulée', async () => {
+  it('le périmètre vient de parametrage/perimetres.yaml ; plus rien n’est simulé', async () => {
     const attendu: Record<string, unknown> = {
       architecte: { type: 'si', libelle: '' }, decideur: { type: 'si', libelle: '' },
       porteur: { type: 'portefeuille', libelle: 'Digital' }, lecteur: { type: 'direction', libelle: 'Direction commerciale' },
@@ -78,8 +78,20 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
     for (const [role, perimetre] of Object.entries(attendu)) {
       const f = await lire(role)
       expect(f.perimetre, role).toEqual(perimetre)
-      expect(f.simule, role).toEqual(['derniere_visite'])
+      expect(f.simule, role).toEqual([])
     }
+  })
+
+  it('la visite se note par POST /flash-profil/visite (tout rôle), le GET n\'écrit rien ; la dernière visite reste celle d\'avant (premier passage : J − 7)', async () => {
+    const s = creerFauxServeur()
+    for (const role of ['architecte', 'decideur', 'porteur', 'lecteur']) {
+      s.definirRole(role)
+      const avant = await s.fetcher<FlashProfil>('/api/flash-profil')
+      expect(await s.fetcher<{ jour: string }>('/api/flash-profil/visite', { method: 'POST', body: {} }), role).toEqual({ jour: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown })
+      await s.fetcher('/api/flash-profil/visite', { method: 'POST', body: {} })
+      expect((await s.fetcher<FlashProfil>('/api/flash-profil')).derniereVisite, role).toBe(avant.derniereVisite)
+    }
+    await expect(s.fetcher('/api/flash-profil/visite', { method: 'POST', body: { jour: '2020-01-01' } })).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('directeur : les initiatives dont le sponsor est sa direction (égalité sans casse ni accents), les applications touchées par elles', async () => {

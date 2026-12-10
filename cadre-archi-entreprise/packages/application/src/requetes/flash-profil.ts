@@ -1,8 +1,9 @@
 import {
-  ajouterJours, composerFlashProfil, err, nombreCriteresSaisis, ok, perimetreDeclareDe, profilDe, sponsorDansDirections, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
+  composerFlashProfil, derniereVisite, err, nombreCriteresSaisis, ok, perimetreDeclareDe, profilDe, sponsorDansDirections, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
   type FlashProfil, type LecturesFlashProfil, type PerimetreFlash, type Result,
 } from '@cadre/domaine'
 import type { LecteurParametrageEnjeux } from '../ports/parametrage-enjeux.ts'
+import type { JournalVisites } from '../ports/journal-visites.ts'
 import type { ParametragePerimetres } from '../ports/parametrage-perimetres.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -17,17 +18,13 @@ import { lirePortefeuilles, type DepsPortefeuilles } from './portefeuilles.ts'
 import { lireEcheancesInstances } from './registre-decisions.ts'
 import { listerSynthesesCampagnes } from './synthese-campagnes.ts'
 
-// Flash par profil (LLD docs/lld/flash-profil.md, lots F1 et F2) : le serveur choisit le profil, lit chaque type d'objet une fois dans l'index, appelle les requêtes
+// Flash par profil (LLD docs/lld/flash-profil.md, lots F1 à F3) : le serveur choisit le profil, lit chaque type d'objet une fois dans l'index, appelle les requêtes
 // existantes avec le même utilisateur (chacune garde ses droits) et compose la réponse par une fonction pure du domaine.
 
-export type DepsFlashProfil = DepsPortefeuilles & { parametrageEnjeux?: LecteurParametrageEnjeux | undefined; perimetres?: ParametragePerimetres | undefined }
+export type DepsFlashProfil = DepsPortefeuilles & { parametrageEnjeux?: LecteurParametrageEnjeux | undefined; perimetres?: ParametragePerimetres | undefined; visites?: JournalVisites | undefined }
 
-/** Jours retirés à aujourd'hui pour la « dernière visite » tant que le journal des visites n'existe pas (lot F3). */
-export const DERNIERE_VISITE_PAR_DEFAUT_JOURS = 7
 /** Périmètre de l'architecte, de la gouvernance et du lecteur transverse : tout le SI. */
 const PERIMETRE_SI: PerimetreFlash = { type: 'si', libelle: '' }
-/** Ce qui reste simulé après le lot F2 (le journal des visites vient au lot F3). */
-const SIMULE_F2 = ['derniere_visite'] as const
 
 const valeurDe = <T>(r: Result<T, ErreurCommande>): T | undefined => (r.ok ? r.valeur : undefined)
 
@@ -41,6 +38,8 @@ export const lireFlashProfil =
     const profil = profilDe(utilisateur.roles, declare)
     if (profil === null) return err({ code: 'non_autorise', usecase: 'flashProfil' })
     const aujourdhui = deps.horloge.aujourdhui()
+    // RG-FLP-06 : la dernière visite est lue, jamais écrite ici (c'est `noterVisite`). Journal absent ou illisible : aujourd'hui moins 7 jours.
+    const visites = deps.visites === undefined ? undefined : await deps.visites.lire(utilisateur.id)
 
     // Un seul passage dans l'index par type, puis les requêtes existantes (même identité : mêmes droits). Une lecture refusée ou inactive laisse son bloc vide.
     const [initiatives, applications, decisions, ncs, gaps, enjeux] = await Promise.all([
@@ -82,8 +81,8 @@ export const lireFlashProfil =
 
     const lectures: LecturesFlashProfil = {
       aujourdhui,
-      derniereVisite: ajouterJours(aujourdhui, -DERNIERE_VISITE_PAR_DEFAUT_JOURS),
-      simule: [...SIMULE_F2],
+      derniereVisite: derniereVisite(visites?.ok === true ? visites.valeur : null, aujourdhui),
+      simule: [],
       seances: (valeurDe(agenda)?.seances ?? []).filter((x) => dansPortefeuille(x.portefeuille)).map((s) => ({ date: s.date, titre: s.titre, typeInstance: s.typeInstance, statut: s.statut, decisions: s.decisions.map((d) => ({ statut: d.statut })) })),
       initiatives: duPerimetre.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, completude: i.completude, echeance: i.echeance })),
       applications: (manager || directeur ? applications.filter((a) => touchees.has(a.id)) : applications).map((a) => ({ id: a.id, titre: a.titre, criteresSaisis: nombreCriteresSaisis(a.criteres) })),
