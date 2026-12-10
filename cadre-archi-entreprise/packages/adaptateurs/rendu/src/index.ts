@@ -1,7 +1,11 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { DonneesAdr, DonneesPackRevue, DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
+import { TYPES_SLIDE_OBJET } from '@cadre/application'
+import type { DonneesAdr, DonneesPackRevue, DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, DonneesSlideObjet, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
 
 export const ADAPTATEUR = 'rendu' as const
+
+/** Taille maximale du corps d'une slide par objet (le service borne chaque liste ; ceci évite un envoi démesuré). */
+const CORPS_SLIDE_OBJET_MAX = 1_000_000
 
 export type Fetch = (
   url: string,
@@ -122,6 +126,17 @@ export class RenduDocumentsHttp implements RenduDocuments {
       })),
       a_dater: d.aDater.slice(0, 200).map((x) => ({ initiative: x.initiative, titre: t(x.titre), portefeuille: x.portefeuille, date_souhaitee: x.dateSouhaitee })),
     })
+  }
+
+  /**
+   * Slide d'un objet : le contenu suit le contrat du service, validé côté service (champ inconnu ou hors borne : refus). `type` ne peut pas
+   * être écrasé par le contenu, et le corps total est borné pour ne pas envoyer un export démesuré.
+   */
+  slideObjet(d: DonneesSlideObjet): Promise<Result<Uint8Array, ErreurRendu>> {
+    if (!(TYPES_SLIDE_OBJET as readonly string[]).includes(d.type)) return Promise.resolve(err({ code: 'rendu_refuse' }))
+    const corps = { objet: { ...d.contenu, type: d.type }, ...(d.date === undefined ? {} : { date: d.date }) }
+    if (JSON.stringify(corps).length > CORPS_SLIDE_OBJET_MAX) return Promise.resolve(err({ code: 'rendu_refuse' }))
+    return this.#poster('/rendu/slide-objet', corps)
   }
 
   packRevue(d: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>> {

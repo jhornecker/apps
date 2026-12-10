@@ -1373,6 +1373,10 @@
     "titre_arbitrage": "Récapitulatif",
     "titre_suivi": "Par portefeuille : enveloppe, atterrissage et voyant",
     "arbitrage": "Retenu + projeté",
-    "suivi": "Atterrissage"
+    "suivi": "Atterrissage",
+    "exporter_slide": "Exporter la slide coût par équipe (pptx)",
+    "exporter_slide_budget": "Exporter la slide Budget (pptx)",
+    "export_en_cours": "Export en cours…",
+    "export_fait": "Export prêt : {nom}"
   }
 }

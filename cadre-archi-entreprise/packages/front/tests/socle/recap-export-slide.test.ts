@@ -1,0 +1,58 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import RecapVoyants from '~/components/budget/exercice/RecapVoyants.vue'
+import { creerI18n } from '~/i18n/options'
+
+const i18n = creerI18n()
+const lire = vi.fn(async (url: string) => {
+  if (url.includes('syntheses-campagnes')) return { portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, atterrissage: 700_000 }] }
+  if (url.startsWith('equipes/ecart')) return { trimestre: '2027-T3', portefeuilles: [], horsTrimestre: [] }
+  return { complements: { portefeuilles: { digital: { demande: 800_000 } } } }
+})
+const ecrire = vi.fn<(chemin: string, methode: string, corps?: unknown) => Promise<unknown>>(async () => ({ nom: 'cout-equipes-2027-T3.pptx', type: 'application/octet-stream', contenuBase64: btoa('PK') }))
+const monter = (mode: 'arbitrage' | 'suivi') =>
+  mount(RecapVoyants, { props: { exercice: 'EXE-2027', annee: 2027, mode, libelle: (c: string) => c }, global: { plugins: [i18n], stubs: { PastilleEcartEquipes: true } } })
+
+beforeEach(() => {
+  lire.mockClear(); ecrire.mockClear()
+  vi.stubGlobal('useApi', () => ({ lire, ecrire }))
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
+
+describe('export pptx de la slide coût par équipe', () => {
+  it('au Suivi : un bouton, le trimestre de référence est envoyé, le fichier est téléchargé', async () => {
+    const telecharge = vi.fn()
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }))
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(telecharge)
+    const w = monter('suivi')
+    await flushPromises()
+    await w.get('[data-testid="exporter-slide-cout-equipes"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledTimes(1)
+    expect(ecrire.mock.calls[0]?.[0]).toBe('commandes/exporterSlideCoutEquipes')
+    expect(ecrire.mock.calls[0]?.[2]).toMatchObject({ trimestre: expect.stringMatching(/^2027-T[1-4]$/) as unknown })
+    expect(telecharge).toHaveBeenCalled()
+    expect(w.text()).toContain('Export prêt')
+  })
+
+  it('la slide Budget : le bouton envoie l\'exercice, à l\'Arbitrage comme au Suivi', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }))
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(vi.fn())
+    const w = monter('arbitrage')
+    await flushPromises()
+    await w.get('[data-testid="exporter-slide-budget"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/exporterSlideBudget', 'POST', { exercice: 'EXE-2027' })
+  })
+
+  it('une erreur du rendu est dite, rien n\'est téléchargé ; pas de bouton à l\'Arbitrage', async () => {
+    ecrire.mockRejectedValueOnce({ data: { code: 'rendu_indisponible' } })
+    const w = monter('suivi')
+    await flushPromises()
+    await w.get('[data-testid="exporter-slide-cout-equipes"]').trigger('click')
+    await flushPromises()
+    expect(w.text()).not.toContain('Export prêt')
+    expect(w.find('[role="alert"]').exists()).toBe(true)
+    expect(monter('arbitrage').find('[data-testid="exporter-slide-cout-equipes"]').exists()).toBe(false)
+  })
+})

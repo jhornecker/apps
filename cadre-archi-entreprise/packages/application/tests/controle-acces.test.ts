@@ -24,7 +24,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, lireOrdreConstruction, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, lirePortefeuilles, lireEquipes, lireEcartEquipes, apercuEcartEquipes, apercuCoutEquipe, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, lireOrdreConstruction, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, lirePortefeuilles, lireEquipes, lireEcartEquipes, apercuEcartEquipes, apercuCoutEquipe, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, exporterSlideCoutEquipes, exporterSlideBudget, exporterSlideGaps, exporterSlideApplications, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParAdr, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
@@ -230,6 +230,11 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireEvaluation: async (i, j) => application.lireEvaluation(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001' }),
   listerEvaluations: async (i, j) => application.listerEvaluations(await avec(i, j, objets.application(), objets.evaluation()))({ application: 'APP-001' }),
   lireOngletEvaluations: async (i, j) => application.lireOngletEvaluations(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'APP-001' }),
+  // Lien direct initiative → enjeu, tags et export de la liste (LLD initiative-enjeu-tags)
+  enjeuxServis: async (i, j) => application.enjeuxServis(await avec(i, j, objets.initiative()))({ initiative: 'INI-001' }),
+  parcTags: async (i, j) => application.parcTags(await avec(i, j, objets.initiative({ tags: ['Impact : a'] })))({ type: 'initiative' }),
+  exporterListe: async (i, j) => application.exporterListe({ ...(await avec(i, j, objets.initiative())), ecrivain: new application.EcrivainClasseurMemoire() })({ type: 'initiative', format: 'xlsx', colonnes: ['id'] }),
+  transformerTags: async (i, j) => application.transformerTags(await avec(i, j, objets.initiative({ tags: ['Impact : a'] })))({ type: 'initiative', transformation: { type: 'renommer_famille', de: 'Impact', vers: 'Impacts' } }),
   telechargerSchemaEvaluation: async (i, j) => application.telechargerSchemaEvaluation(await avec(i, j, objets.application(), objets.evaluation({ graphe: GRAPHE_EVA })))({ id: 'EVA-001', niveau: 'c1' }),
   lireFiche: async (i, j) => lireFiche(await base(i, j))({ id: INI }),
   listerObjets: async (i, j) => listerObjets(await base(i, j))({ type: 'initiative' }),
@@ -417,6 +422,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirStatutBudget: async (i, j) => definirStatutBudget({ ...(await avec(i, j, objets.initiative())), extensions: ['budget'] })({ id: INI, statut: 'qualifiee' }),
   lireRoadmapVues: async (i, j) => lireRoadmapVues({ ...(await base(i, j)) })(),
   exporterRoadmap: async (i, j) => exporterRoadmap({ ...(await base(i, j)) })(),
+  exporterSlideGaps: async (i, j) => exporterSlideGaps({ ...(await base(i, j)) })(),
+  exporterSlideApplications: async (i, j) => exporterSlideApplications({ ...(await base(i, j)) })(),
+  exporterSlideBudget: async (i, j) => exporterSlideBudget({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
+  exporterSlideCoutEquipes: async (i, j) => exporterSlideCoutEquipes({ ...(await base(i, j)), portefeuilles: new ParametragePortefeuillesMemoire() })({ trimestre: '2027-T1' }),
 
   // Chat assistant (L3-E01) : une conversation du propriétaire existe déjà quand le use case la vise
   lireEtatChat: async (i, j) => lireEtatChat({ ...(await base(i, j)), conversations: new DepotConversationsMemoire() })(),

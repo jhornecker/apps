@@ -20,7 +20,7 @@ import {
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
-  ok, VueSante, VueLicence,
+  ok, VueSante, VueLicence, TrimestreEquipe,
   TYPES_LIEN,
   Priorite, SaisieWsjf, CodeParametre, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence,
 } from '@cadre/domaine'
@@ -35,6 +35,7 @@ import { enregistrerRoutesNotation } from './routes-notation.ts'
 import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
+import { enregistrerRoutesEnjeuxTags } from './routes-enjeux-tags.ts'
 import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
@@ -177,6 +178,29 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   }, { bodyLimit: 4 * 1024 })
 
+  // Export pptx de la slide « coût par équipe » d'un trimestre : même lecture que `GET /equipes/ecart`, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideCoutEquipes', strict({ trimestre: TrimestreEquipe }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSlideCoutEquipes(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide Budget d'un exercice : même lecture que `GET /budget/exercices/:id/syntheses-campagnes`, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideBudget', strict({ exercice: ExerciceId }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSlideBudget(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide Gaps : même lecture que la matrice des gaps, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideGaps', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideGaps()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide Applications : même lecture que la notation du parc, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideApplications', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideApplications()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
 
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))
@@ -583,4 +607,6 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
       .send(Buffer.from(r.valeur.contenu))
   })
 
+  // Lien direct initiative → enjeu, tags et export de la liste (LLD initiative-enjeu-tags)
+  enregistrerRoutesEnjeuxTags(serveur, deps)
 }

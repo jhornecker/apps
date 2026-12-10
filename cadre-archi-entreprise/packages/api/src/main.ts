@@ -11,7 +11,7 @@ import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessu
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
-import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { creerHorlogeSysteme } from './horloge.ts'
@@ -77,6 +77,7 @@ try {
     lecteurDocuments: new LecteurDocumentsFichiers(),
     gabarits: new FabriqueGabaritsXlsx(),
     ecrivain: new EcrivainXlsx(),
+    ecrivainCsv: new EcrivainCsv(),
     tailleMaxImport: configuration.tailleMaxImport,
     rendu: new RenduObservable(new RenduDocumentsHttp({ url: configuration.rendu.url, delaiMs: configuration.rendu.delaiMs, langue: configuration.rendu.langue, client: configuration.rendu.client }), telemetrie),
     // IA : sans fournisseur configuré, `assistant.actif` est faux et tout passe en mode dégradé.
@@ -106,7 +107,8 @@ try {
     journalTechnique: journal,
     // Export complet (L4-E06) : fichiers du référentiel seulement ; une ligne de journal par export (qui, quand, taille), jamais de contenu
     exportReferentiel: new ExportReferentielFichiers(configuration.racineReferentiel),
-    journalExport: { exporte: (t: Readonly<Record<string, string | number>>) => journal.ecrire('info', 'export_referentiel', { ...t }) },
+    // La nature distingue l'archive complète (`export_referentiel`) de l'export d'une liste (`export_liste`).
+    journalExport: { exporte: ({ nature, ...t }: { nature: string } & Readonly<Record<string, string | number>>) => journal.ecrire('info', nature === 'liste' ? 'export_liste' : 'export_referentiel', { ...t }) },
     observabilite: observatoire,
     extensions: configuration.extensions,
     paliersLicence: configuration.paliersLicence,

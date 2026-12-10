@@ -11,6 +11,7 @@ from pptx.slide import Slide
 from pptx.util import Emu, Pt
 
 from . import gabarits
+from .charte import sans_style
 from .libelles import traduire
 from .modeles import DemandeSchema, Disposition
 from .slides import ACCENT, CM, DISCRET, ENCRE, _nouvelle, _octets
@@ -60,6 +61,7 @@ def dessiner(slide: Slide, d: Disposition, langue: str, zone: tuple[int, int, in
         cadre.line.dash_style = MSO_LINE.DASH
         cadre.line.width = Pt(1.25)
         cadre.shadow.inherit = False
+        sans_style(cadre)
         tf = cadre.text_frame
         tf.vertical_anchor = MSO_ANCHOR.TOP
         tf.paragraphs[0].alignment = PP_ALIGN.LEFT
@@ -77,6 +79,7 @@ def dessiner(slide: Slide, d: Disposition, langue: str, zone: tuple[int, int, in
         forme.line.color.rgb = ACCENT if n.type in ("personne", "base") else DISCRET
         forme.line.width = Pt(1)
         forme.shadow.inherit = False
+        sans_style(forme)
         forme.name = f"element-{n.cle}"
         tf = forme.text_frame
         tf.word_wrap = True
@@ -102,6 +105,7 @@ def dessiner(slide: Slide, d: Disposition, langue: str, zone: tuple[int, int, in
             c = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, px(ax), py(ay), px(bx), py(by))
             c.line.color.rgb = ENCRE
             c.line.width = Pt(1.25)
+            sans_style(c)
             c.name = f"relation-{lien.de}-{lien.vers}"
             if i == len(etapes) - 2:
                 _fleche(c)

@@ -74,8 +74,8 @@ type Cas = ReturnType<typeof composerUseCases>
 type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, unknown>
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel|NotationParc)$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
-const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter)/
+const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|Referentiel|NotationParc|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
+const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -84,6 +84,8 @@ const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|reti
 const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string> => ({
   lireFiche: (c) => c.lireFiche({ id: INI }),
   listerObjets: (c) => c.listerObjets({ type: 'initiative' }),
+  enjeuxServis: (c) => c.enjeuxServis({ initiative: INI }),
+  parcTags: (c) => c.parcTags({ type: 'initiative' }),
   rechercher: (c) => c.rechercher({ texte: 'Initiative' }),
   chercherReferences: (c) => c.chercherReferences({ texte: 'INI', types: ['initiative', 'decision', 'instance'] }),
   flash: (c) => c.flash(),
@@ -184,6 +186,11 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   telechargerArbitrage: 'fichier d\'arbitrage (octets xlsx) de la conversation de l\'utilisateur (UX-E13-L5) : non JSON ; lignes à problème de la masse seulement',
   telechargerPieceJointe: 'octets d\'un fichier joint : aucun objet JSON',
   exporterReferentiel: 'archive d\'export (octets) via un port d\'export : non JSON',
+  exporterSlideGaps: 'pptx (octets) : non JSON ; ses faits viennent de matriceGaps, couvert',
+  exporterSlideApplications: 'pptx (octets) : non JSON ; ses faits viennent de lireNotationParc, couvert',
+  exporterSlideBudget: 'pptx (octets) : non JSON ; ses faits viennent de listerSynthesesCampagnes, couvert',
+  exporterSlideCoutEquipes: 'pptx (octets) : non JSON ; ses faits viennent de lireEcartEquipes, couvert',
+  exporterListe: 'classeur xlsx ou csv (octets) : non JSON ; ses lignes viennent de listerObjets, couvert',
   exporterRoadmap: 'classeur xlsx (octets) : non JSON ; ses données viennent de lireRoadmapVues, couvert',
   preparerDossierPorte: 'génère un document via le port de rendu à partir d\'un dossier : octets',
   obtenirGabarit: 'gabarit d\'import vide (octets)',

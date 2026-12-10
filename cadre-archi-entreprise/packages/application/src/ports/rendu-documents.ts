@@ -148,6 +148,25 @@ export type DonneesRoadmap = {
   readonly aDater: readonly { readonly initiative: string; readonly titre: string; readonly portefeuille: string | null; readonly dateSouhaitee: string | null }[]
 }
 
+/** Types de slides par objet que le service sait rendre (`POST /rendu/slide-objet`). */
+export const TYPES_SLIDE_OBJET = [
+  'portefeuille', 'budget', 'gap', 'application', 'regles_ecart', 'instance', 'equipe', 'scenario', 'cout_equipe',
+  'enjeux', 'capacites', 'lots', 'decisions', 'gantt', 'time',
+] as const
+export type TypeSlideObjet = (typeof TYPES_SLIDE_OBJET)[number]
+
+/**
+ * Slide d'un objet de Cadre : faits calculés par le code, tons et libellés déjà décidés, aucune IA. `contenu` suit le contrat du service
+ * (services/rendu-python/rendu/modeles_objets.py, champs en snake_case) : chaque export construit le sien par une fonction pure testée,
+ * le service refuse tout champ inconnu ou hors borne.
+ */
+export type DonneesSlideObjet = {
+  readonly type: TypeSlideObjet
+  readonly contenu: Readonly<Record<string, unknown>>
+  /** Date de génération affichée au pied (AAAA-MM-JJ) ; le service prend celle du jour à défaut. */
+  readonly date?: string
+}
+
 /** Génération de livrables à partir de gabarits, sans IA. Le contenu rendu est un fichier pptx (ou docx pour un dossier). */
 export interface RenduDocuments {
   schema(donnees: DonneesSchema): Promise<Result<Uint8Array, ErreurRendu>>
@@ -161,4 +180,6 @@ export interface RenduDocuments {
   roadmap(donnees: DonneesRoadmap): Promise<Result<Uint8Array, ErreurRendu>>
   slideDecision(donnees: { readonly adr: DonneesAdr }): Promise<Result<Uint8Array, ErreurRendu>>
   packRevue(donnees: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>>
+  /** Une slide par objet (portefeuille, budget, gap, enjeux…) : pptx, faits seulement. */
+  slideObjet(donnees: DonneesSlideObjet): Promise<Result<Uint8Array, ErreurRendu>>
 }

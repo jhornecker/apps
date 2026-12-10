@@ -34,6 +34,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'strategique_avec_operationnels':
       return 409
     case 'fichier_invalide':
+    case 'transformation_interrompue':
       return 500
     case 'notification_indisponible':
     case 'transcription_indisponible':

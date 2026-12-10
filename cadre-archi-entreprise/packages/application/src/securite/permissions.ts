@@ -68,6 +68,14 @@ export const PERMISSIONS = {
   // Référentiel des équipes : l'architecte déclare (comme les portefeuilles), l'architecte et le porteur (sur ses initiatives) affectent (comme les lots) ; lecture ouverte
   lireEquipes: TOUS,
   lireEcartEquipes: TOUS,
+  // Export pptx de la slide « coût par équipe » : la lecture de l'écart rendue en fichier (mêmes droits que `lireEcartEquipes`), rien n'est écrit
+  exporterSlideCoutEquipes: TOUS,
+  // Export pptx de la slide Budget : la lecture des synthèses rendue en fichier (mêmes droits que `listerSynthesesCampagnes`), rien n'est écrit
+  exporterSlideBudget: TOUS,
+  // Export pptx de la slide Gaps : la matrice des gaps rendue en fichier (mêmes droits que `matriceGaps`), rien n'est écrit
+  exporterSlideGaps: TOUS,
+  // Export pptx de la slide Applications : la notation du parc rendue en fichier (mêmes droits que `lireNotationParc`), rien n'est écrit
+  exporterSlideApplications: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,
@@ -369,6 +377,11 @@ export const PERMISSIONS = {
   exporterNotationParc: TOUS,
   previsualiserImportNotation: ARCHITECTE,
   appliquerImportNotation: ARCHITECTE,
+  // Lien direct initiative → enjeu, tags « famille : valeur » et export de la liste (LLD initiative-enjeu-tags) : lectures pour tout rôle, la transformation groupée pour l'architecte
+  enjeuxServis: TOUS,
+  parcTags: TOUS,
+  exporterListe: TOUS,
+  transformerTags: ARCHITECTE,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

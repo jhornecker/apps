@@ -37,6 +37,7 @@ export const exporterReferentiel =
       const instant = deps.horloge.maintenant()
       const archive = await port.archiver(instantane.valeur, { genereLe: instant, generePar: acces.valeur.id })
       deps.journalExport?.exporte({
+        nature: 'referentiel',
         utilisateur: acces.valeur.id,
         instant,
         octets: archive.contenu.length,

@@ -11,6 +11,9 @@ import type { Initiative, StatutInitiative } from './objets/initiative.ts'
 import type { Nc } from './objets/nc.ts'
 import type { z } from 'zod'
 
+/** RG-IEJ-02 : au plus 10 enjeux directs par initiative (à ajuster sans question). */
+export const MAX_ENJEUX_DIRECTS = 10
+
 type StatutIni = z.infer<typeof StatutInitiative>
 
 /** ADR connus du domaine au moment du contrôle (fournis par l'index). */
@@ -32,6 +35,8 @@ const adrAcceptantNc = (nc: Pick<Nc, 'id'>, adrs: readonly Decision[]): Decision
 
 const erreursInitiative = (initiative: Initiative, contexte: ContexteCoherence): ErreurMetier[] => {
   const erreurs: ErreurMetier[] = [...erreursLots(initiative)]
+  // RG-IEJ-02 : garde-fou sur le nombre d'enjeux directs (le doublon est déjà refusé pour tout lien).
+  if (initiative.liens.filter((l) => l.type === 'sert').length > MAX_ENJEUX_DIRECTS) erreurs.push({ code: 'validation', chemin: 'liens', detail: 'trop_d_enjeux' })
   if (initiative.classement === 'transitoire' && initiative.classementEcheance === null) {
     erreurs.push({ code: 'initiative_transitoire_sans_echeance', initiative: initiative.id })
   }

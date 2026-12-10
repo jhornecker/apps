@@ -23,7 +23,15 @@ const props = defineProps<{
   rubrique: string
   /** Colonnes calculées par la page (ex. attente d'un ADR), par ID d'objet. */
   supplements?: { colonnes: readonly { cle: string; libelle: string }[]; valeurs: Readonly<Record<string, Readonly<Record<string, string>>>> }
+  /** Filtre posé par la page (ex. tags) : seules ces lignes sont affichées. Absent : toutes. */
+  idsVisibles?: ReadonlySet<string> | undefined
+  /** Colonnes du type masquées par la page (sélecteur de colonnes). */
+  masquees?: ReadonlySet<string> | undefined
+  /** Nombre de filtres posés par la page, ajouté au compteur de l'accordéon. */
+  filtresPage?: number
 }>()
+/** `requete` : le statut et les filtres de la page posés dans la liste, tels que le serveur les reçoit (pour l'export). */
+const emit = defineEmits<{ affichage: [vue: { colonnes: readonly { cle: string; libelle: string }[]; lignes: readonly Readonly<Record<string, string>>[]; requete: { statut?: string; filtres?: Readonly<Record<string, string>> } }] }>()
 const { t, te } = useI18n()
 const { date, echeance, nombre } = useFormat()
 const { libelleStatut } = useI18nStatut()
@@ -92,17 +100,17 @@ const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: stri
     : parametrage.value.origines.map((o) => ({ valeur: o, libelle: te(`code.origine.${o}`) ? t(`code.origine.${o}`) : o }))
 }
 /** Filtres actifs : le statut et chaque filtre renseigné (ce que montre le compteur de l'accordéon). */
-const nbFiltres = computed(() => (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
+const nbFiltres = computed(() => (props.filtresPage ?? 0) + (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
 const parametree = (cle: string): boolean => cle === 'portefeuille' || cle === 'origine'
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'id', libelle: t('fiche.champ.id') },
   { cle: 'titre', libelle: t('fiche.champ.titre') },
-  ...(config.value?.colonnes ?? []).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`) })),
+  ...(config.value?.colonnes ?? []).filter((c) => props.masquees?.has(c.cle) !== true).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`) })),
   ...(props.supplements?.colonnes ?? []),
   { cle: 'statutTexte', libelle: t('fiche.champ.statut') },
 ])
 const donnees = computed(() =>
-  lignes.value.map((l) => ({
+  lignes.value.filter((l) => props.idsVisibles === undefined || props.idsVisibles.has(l.id)).map((l) => ({
     id: l.id,
     titre: l.titre,
     type: l.type,
@@ -116,6 +124,14 @@ const donnees = computed(() =>
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
   })),
 )
+const requeteExport = (): { statut?: string; filtres?: Readonly<Record<string, string>> } => {
+  const posés = Object.fromEntries(Object.entries(filtres.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]))
+  return { ...(statut.value === '' ? {} : { statut: statut.value }), ...(Object.keys(posés).length === 0 ? {} : { filtres: posés }) }
+}
+/** Ce que le tableau montre (après tous les filtres) : la page s'en sert pour l'export. */
+const affichees = (l: readonly Readonly<Record<string, unknown>>[]): void => {
+  emit('affichage', { colonnes: colonnes.value.map((c) => ({ cle: c.cle, libelle: c.libelle })), lignes: l.map((x) => Object.fromEntries(colonnes.value.map((c) => [c.cle, String(x[c.cle] ?? '')]))), requete: requeteExport() })
+}
 const vue = ref<'colonnes' | 'tableau'>('colonnes')
 const groupeActif = computed(() => (config.value?.groupePar !== undefined && vue.value === 'colonnes' ? config.value.groupePar : undefined))
 /** Colonnes de cartes : une par valeur du filtre du champ de regroupement (même vides), plus « Autres » pour une valeur hors liste. */
@@ -202,6 +218,7 @@ const cree = async (resultat: unknown): Promise<void> => {
             :placeholder="t(`fiche.champ.${f.cle}`)"
           >
         </label>
+        <slot name="filtres" />
       </FiltresAccordeon>
       <div
         v-if="config.groupePar"
@@ -224,6 +241,7 @@ const cree = async (resultat: unknown): Promise<void> => {
           {{ t('liste.vue.tableau') }}
         </button>
       </div>
+      <slot name="outils" />
       <BoutonPlus
         v-if="creation"
         :libelle="t(`action.titre.${creation.cle}`)"
@@ -248,6 +266,7 @@ const cree = async (resultat: unknown): Promise<void> => {
       filtrable
       ouvrable
       @ouvrir="ouvrir"
+      @affichees="affichees"
     >
       <template #cell-id="{ valeur }">
         <IdLink :id="String(valeur)" />

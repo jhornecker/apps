@@ -37,7 +37,7 @@ describe('exporterReferentiel (L4-E06-F01, RG-TRV-02)', () => {
     const m = monter()
     const r = await exporterReferentiel(m.deps)()
     if (!r.ok) throw new Error('export attendu')
-    expect(m.journalExport.traces).toEqual([{ utilisateur: 'ana.b', instant: '2026-12-01T09:30:00.000Z', octets: r.valeur.contenu.length, fichiers: 5, objets: 3 }])
+    expect(m.journalExport.traces).toEqual([{ nature: 'referentiel', utilisateur: 'ana.b', instant: '2026-12-01T09:30:00.000Z', octets: r.valeur.contenu.length, fichiers: 5, objets: 3 }])
     expect(JSON.stringify(m.journalExport.traces)).not.toMatch(/INI-001|\.md/)
   })
 

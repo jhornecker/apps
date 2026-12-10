@@ -7,6 +7,8 @@ import type { Cliche, Extension, Objet } from '@cadre/domaine'
 // Le dépôt de clichés en mémoire n'est pas exporté par l'index de l'application : import direct, pour ne pas toucher au code serveur.
 import { DepotDocumentsFigesMemoire } from '../../application/src/memoire/depot-documents-figes-memoire.ts'
 import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
+// Écrivains de fichiers du vrai back (xlsx et csv, seulement `fflate` : sans dépendance Node) : l'export de la liste produit de vrais fichiers.
+import { EcrivainCsv, EcrivainXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import jeu from './jeu.json'
 import { HorlogeMaquette } from './horloge.ts'
 import { creerRouteur } from './routeur.ts'
@@ -21,6 +23,7 @@ import { jouerScenarioDecisions } from './scenario-decisions.ts'
 import { jouerScenarioBudget } from './scenario-budget.ts'
 import { LOTS_IMPORT_MAQUETTE, MESURES_SANTE_MAQUETTE } from './donnees-import-sante.ts'
 import { jouerScenarioEnjeux } from './scenario-enjeux.ts'
+import { jouerScenarioTags } from './scenario-tags.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
@@ -42,7 +45,7 @@ const ADAPTATEURS_ABSENTS = {
   /** Rendu pptx / Word et dessin des schémas (service Python absent) : le rôle et l'entrée sont contrôlés d'abord, l'absence ne se révèle qu'au rendu. */
   rendu: {
     schema: () => absent('rendu'), dossier: () => absent('rendu'), dossierPorte: () => absent('rendu'), noteArbitrage: () => absent('rendu'),
-    roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'),
+    roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'), slideObjet: () => absent('rendu'),
   } satisfies RenduDocuments,
 }
 
@@ -68,6 +71,7 @@ export const composer = async () => {
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
     portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
+    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(),
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
@@ -81,6 +85,7 @@ export const composer = async () => {
   await jouerScenarioDecisions(routeur, horloge)
   await jouerScenarioBudget(routeur, horloge)
   await jouerScenarioEnjeux(routeur, horloge)
+  await jouerScenarioTags(routeur, horloge)
   horloge.regler('2026-11-29T10:00:00.000Z')
   return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

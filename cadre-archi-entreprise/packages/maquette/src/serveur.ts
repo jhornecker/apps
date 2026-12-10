@@ -2,6 +2,7 @@ import { ROLES, type Role } from '@cadre/domaine'
 import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, UTILISATEURS_MAQUETTE } from './donnees.ts'
 import { installerTampon } from './tampon.ts'
+import { lireFlashProfil } from './simulation-flash-profil.ts'
 
 installerTampon()
 
@@ -29,15 +30,25 @@ const REPONSES_PORT_ABSENT: Readonly<Record<string, (erreur: { code?: string; ra
 export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
   let etat = composer()
   let role: Role = roleInitial
+  const erreurDe = (e: unknown): Error => {
+    const { statusCode, data } = e as { statusCode?: number; data?: { erreur?: unknown } }
+    return statusCode === undefined ? (e as Error) : erreurHttp(statusCode, data?.erreur)
+  }
   const utilisateur = () => ({ id: UTILISATEURS_MAQUETTE[role], roles: [role] as const })
   /**
    * Routes que le vrai serveur de l'API ne porte pas (BFF du front : session, déconnexion) ou que la maquette court-circuite (identité, assistant absent).
    * Toutes les autres routes `/api/*` sont celles de `@cadre/api`, enregistrées telles quelles : le test de concordance valide celles-ci contre le vrai serveur.
    */
-  const manuelles: Record<string, (options: Options) => unknown> = {
+  const manuelles: Record<string, (options: Options, url: string) => unknown> = {
     'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: NOMS_PAR_ROLE[role] } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
     'GET /api/moi': () => ({ roles: [role] }),
+    // SIMULÉ (exception maquette) : le Flash par profil, composé de vraies lectures, voir `simulation-flash-profil.ts`. Le vrai serveur n'a que `GET /api/flash`.
+    'GET /api/flash-profil': async (_o, url) => {
+      const { routeur } = await etat
+      const profil = new URLSearchParams(url.split('?')[1] ?? '').get('profil')
+      try { return await lireFlashProfil(routeur, { utilisateur }, profil) } catch (e) { throw erreurDe(e) }
+    },
     'GET /api/chat/etat': () => ({ actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }),
   }
   /** Toutes les routes servies : les routes manuelles, puis celles du vrai serveur. */
@@ -52,7 +63,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
     const chemin = url.split('?')[0] ?? url
     await Promise.resolve()
     const manuelle = manuelles[`${methode} ${chemin}`]
-    if (manuelle !== undefined) return (await manuelle(options)) as T
+    if (manuelle !== undefined) return (await manuelle(options, url)) as T
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     const { routeur } = await etat
     try {

@@ -11,6 +11,8 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
   ['application', 'sert', 'capacite'],
   ['gap', 'porte_sur', 'application'],
   ['initiative', 'vise', 'gap'],
+  // Lien direct initiative → enjeu (LLD initiative-enjeu-tags).
+  ['initiative', 'sert', 'enjeu'],
   ['initiative', 'touche', 'application'],
   ['initiative', 'evaluee_sur', 'regle'],
   ['decision', 'decide_pour', 'initiative'],
@@ -54,8 +56,8 @@ const ATTRIBUTS: Record<string, Record<string, unknown>> = {
 const lien = (type: string, cible: string): Lien | null => { const r = Lien.safeParse({ type, cible, ...ATTRIBUTS[type] }); return r.success ? r.data : null }
 
 describe('table des couples', () => {
-  it('reprend exactement les 28 couples de la spec', () => {
-    expect(COUPLES).toHaveLength(28)
+  it('reprend exactement les 29 couples de la spec', () => {
+    expect(COUPLES).toHaveLength(29)
     expect([...COUPLES].map((c) => c.join('|')).sort()).toEqual(SPEC.map((c) => c.join('|')).sort())
   })
 
@@ -80,7 +82,7 @@ describe('table des couples', () => {
         }
       }
     }
-    expect(autorises).toBe(28)
+    expect(autorises).toBe(29)
   })
 
   it('liste les liens qu’un type peut déclarer', () => {
@@ -103,9 +105,9 @@ describe('liens d’un objet', () => {
     expect(erreursLiens(regle)).toContainEqual({ code: 'lien_couple_interdit', source: 'regle', lien: 'viole', cible: 'REG-SAAS-02' })
   })
 
-  it('refuse un lien dont le couple est interdit (initiative → enjeu)', () => {
-    const ini = SCHEMA_PAR_TYPE.initiative.parse({ ...INITIATIVE, liens: [{ type: 'sert', cible: 'ENJ-02' }] })
-    expect(erreursLiens(ini)).toEqual([{ code: 'lien_couple_interdit', source: 'initiative', lien: 'sert', cible: 'ENJ-02' }])
+  it('refuse un lien dont le couple est interdit (initiative → capacité)', () => {
+    const ini = SCHEMA_PAR_TYPE.initiative.parse({ ...INITIATIVE, liens: [{ type: 'sert', cible: 'CAP-05' }] })
+    expect(erreursLiens(ini)).toEqual([{ code: 'lien_couple_interdit', source: 'initiative', lien: 'sert', cible: 'CAP-05' }])
   })
 
   it('refuse un lien vers soi-même et un lien en double', () => {
