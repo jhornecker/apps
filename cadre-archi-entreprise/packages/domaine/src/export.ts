@@ -37,6 +37,9 @@ export const DOSSIERS_ARCHIVE: readonly string[] = [
   '_historique', '_corbeille', 'documents', 'parametrage',
 ]
 
+/** Fichiers de `parametrage/` qui ne quittent jamais le référentiel : données personnelles minimales (identifiant et dates de visite du Flash, LLD flash-profil 2.5). */
+export const FICHIERS_NON_EXPORTES: readonly string[] = ['parametrage/visites.json']
+
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._()+@ -]{0,199}$/
 /** Nom admis pour un dossier ou un fichier sous un dossier de la liste blanche. */
 export const segmentExportValide = (nom: string): boolean => SEGMENT.test(nom) && !nom.includes('..')
@@ -53,7 +56,7 @@ export const cheminExportValide = (chemin: string): boolean => {
   if (segments.length < 2 || segments.length > PROFONDEUR_MAX) return false
   const [dossier] = segments
   if (dossier === undefined || !DOSSIERS_ARCHIVE.includes(dossier)) return false
-  if (chemin.endsWith('.tmp')) return false
+  if (chemin.endsWith('.tmp') || FICHIERS_NON_EXPORTES.includes(chemin)) return false
   return segments.slice(1).every((s) => SEGMENT.test(s))
 }
 

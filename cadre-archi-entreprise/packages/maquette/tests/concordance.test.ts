@@ -13,7 +13,7 @@ import {
   RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
 } from '../../application/src/index.ts'
 import { OrdreConstruction, ParametragePortefeuillesMemoire } from '../../application/src/index.ts'
-import { ParametragePerimetresFichiers, ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
+import { ParametragePerimetresFichiers, JournalVisitesFichiers, ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
 import { stringify } from 'yaml'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
@@ -82,7 +82,7 @@ const creerVraiServeur = async (equipes = false) => {
       depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      portefeuilles, perimetres: new ParametragePerimetresFichiers(racine), ecrivainPortefeuilles: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
+      portefeuilles, perimetres: new ParametragePerimetresFichiers(racine), visites: new JournalVisitesFichiers(racine), ecrivainPortefeuilles: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
       ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(),
     },
   })
@@ -147,7 +147,13 @@ const scenarioFlashProfil = async (jouer: Joueur): Promise<Record<string, Repons
   }
   for (const role of ['architecte', 'decideur', 'porteur', 'lecteur'] as const) reponses[`flash_${role}`] = await jouer('GET', '/flash-profil', undefined, role)
   reponses['flash_profil_demande_ignore'] = await jouer('GET', '/flash-profil?profil=directeur_hors_dsi', undefined, 'lecteur')
-  return Object.fromEntries(Object.entries(reponses).map(([k, r]) => [k, forme(r)]))
+  const resultat = Object.fromEntries(Object.entries(reponses).map(([k, r]) => [k, forme(r)]))
+  // Lot F3 : la visite est notée par POST (tout rôle reconnu, deux fois le même jour sans effet), le GET n'écrit rien ; un corps inconnu est refusé.
+  for (const role of ['architecte', 'decideur', 'porteur', 'lecteur'] as const) resultat[`visite_${role}`] = await jouer('POST', '/flash-profil/visite', {}, role)
+  resultat['visite_deux_fois'] = await jouer('POST', '/flash-profil/visite', {}, 'architecte')
+  resultat['visite_corps_inconnu'] = await jouer('POST', '/flash-profil/visite', { jour: '2020-01-01' }, 'architecte')
+  resultat['flash_apres_visite'] = forme(await jouer('GET', '/flash-profil', undefined, 'architecte'))
+  return resultat
 }
 
 /** Refus des écrans Initiatives et Lots, indépendants des données : la même entrée donne le même statut, le même code et le même corps sur les deux serveurs. */
@@ -449,8 +455,11 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
       flash_architecte: { type: 'si', libelle: '' }, flash_decideur: { type: 'si', libelle: '' }, flash_porteur: { type: 'portefeuille', libelle: 'Digital' },
       flash_lecteur: { type: 'direction', libelle: 'Direction commerciale' }, flash_profil_demande_ignore: { type: 'direction', libelle: 'Direction commerciale' },
     }
-    for (const [etape, profil] of Object.entries(profils)) expect(vrai[etape], etape).toMatchObject({ statut: 200, corps: { profil, perimetre: perimetres[etape], simule: ['derniere_visite'] } })
-    for (const serveur of [brut.faux, brut.vrai]) for (const [cle, r] of Object.entries(serveur)) expect(SortieFlashProfil.safeParse(r.corps).success, cle).toBe(true)
+    for (const [etape, profil] of Object.entries(profils)) expect(vrai[etape], etape).toMatchObject({ statut: 200, corps: { profil, perimetre: perimetres[etape], simule: [] } })
+    for (const role of ['architecte', 'decideur', 'porteur', 'lecteur']) expect(vrai[`visite_${role}`], role).toMatchObject({ statut: 200, corps: { jour: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown } })
+    expect(vrai['visite_corps_inconnu']).toMatchObject({ statut: 400 })
+    expect(vrai['flash_apres_visite']?.corps).toEqual(vrai['flash_architecte']?.corps)
+    for (const serveur of [brut.faux, brut.vrai]) for (const [cle, r] of Object.entries(serveur)) if (cle.includes('flash-profil') && !cle.includes('visite')) expect(SortieFlashProfil.safeParse(r.corps).success, cle).toBe(true)
   })
 
   it('Périmètres du Flash : mêmes droits et mêmes refus sur les deux serveurs (architecte seulement)', async () => {
@@ -580,7 +589,7 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien']
 
 /**
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.

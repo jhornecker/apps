@@ -20,12 +20,20 @@ const etat = ref<'chargement' | 'erreur' | 'pret' | 'classique'>('chargement')
 
 /** MAQUETTE SEULEMENT : le profil « directeur hors DSI » n'existe pas côté serveur ; la maquette le demande en paramètre. */
 const profilDemande = (): string => (__MAQUETTE__ ? (globalThis.sessionStorage?.getItem('cadre_profil_flash') ?? '') : '')
+/** RG-FLP-06 : une fois le Flash affiché, la visite du jour est notée (une seule fois par affichage de la page). Sans attendre, erreur ignorée : le Flash ne dépend pas de ce journal. */
+let visiteNotee = false
+const noterVisite = (): void => {
+  if (visiteNotee) return
+  visiteNotee = true
+  api.ecrire('flash-profil/visite', 'POST', {}).catch(() => undefined)
+}
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
   try {
     const demande = profilDemande()
     flash.value = await api.lire<FlashProfil>(demande === '' ? 'flash-profil' : `flash-profil?profil=${encodeURIComponent(demande)}`)
     etat.value = 'pret'
+    noterVisite()
   } catch (e) {
     etat.value = lireErreurApi(e).statut === 404 ? 'classique' : 'erreur'
   }

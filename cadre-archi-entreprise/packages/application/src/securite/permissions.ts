@@ -391,6 +391,8 @@ export const PERMISSIONS = {
   // Périmètres déclarés du Flash (LLD flash-profil 2.3) : lus et écrits par l'architecte seulement (V1 sans écran)
   lirePerimetres: ARCHITECTE,
   definirPerimetre: ARCHITECTE,
+  // Dernière visite du Flash (LLD flash-profil 2.5) : notée par la personne connectée, tout rôle reconnu
+  noterVisite: TOUS,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FlashProfil, type Role } from '@cadre/domaine'
-import { lireFlashProfil, ParametragePerimetresMemoire, PERMISSIONS } from '../src/index.ts'
+import { JournalVisitesMemoire, lireFlashProfil, noterVisite, ParametragePerimetresMemoire, PERMISSIONS } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const lire = async (roles: readonly Role[], ...poses: Parameters<ReturnType<typeof monde>['poser']>) => {
@@ -32,11 +32,11 @@ describe('lireFlashProfil', () => {
     for (const [roles, profil, lectureSeule] of attendu) expect(flash((await lire(roles)).r), roles.join('+')).toMatchObject({ profil, lectureSeule })
   })
 
-  it('au lot F2 : sans périmètre déclaré, périmètre SI pour architecte, gouvernance et lecteur ; dernière visite à J − 7 ; ce qui reste simulé est annoncé', async () => {
+  it('sans périmètre déclaré : périmètre SI pour architecte, gouvernance et lecteur ; sans journal, dernière visite à J − 7 ; plus rien de simulé', async () => {
     for (const role of ['architecte', 'decideur', 'lecteur'] as const) expect(flash((await lire([role])).r).perimetre, role).toEqual({ type: 'si', libelle: '' })
     const f = flash((await lire(['architecte'])).r)
     expect(f.derniereVisite).toBe('2026-11-22')
-    expect(f.simule).toEqual(['derniere_visite'])
+    expect(f.simule).toEqual([])
     expect(FlashProfil.safeParse(f).success).toBe(true)
   })
 
@@ -98,7 +98,7 @@ describe('lireFlashProfil : périmètre déclaré (parametrage/perimetres.yaml)'
 
   it('manager avec portefeuille déclaré : initiatives des portefeuilles déclarés, libellés joints', async () => {
     const f = await avec(['porteur'], 'm.martin', { utilisateurs: [{ id: 'm.martin', portefeuilles: ['digital', 'finance'] }] })
-    expect(f).toMatchObject({ profil: 'manager_portfolio', perimetre: { type: 'portefeuille', libelle: 'digital, finance' }, simule: ['derniere_visite'] })
+    expect(f).toMatchObject({ profil: 'manager_portfolio', perimetre: { type: 'portefeuille', libelle: 'digital, finance' }, simule: [] })
     // Brouillons : INI-001, INI-003, INI-004 ; en qualification : INI-002 (quatrième, hors des trois lignes montrées) ; abandonnée et sans portefeuille exclues.
     expect(tuile(f, 'initiatives_a_qualifier')).toMatchObject({ valeur: 3, precision: { n: 1 } })
     expect(ids(bloc(f, 'initiatives_a_qualifier'))).toEqual(['INI-001', 'INI-003', 'INI-004'])
@@ -131,7 +131,7 @@ describe('lireFlashProfil : périmètre déclaré (parametrage/perimetres.yaml)'
 
   it('directeur : lecteur avec une direction, sponsor égal sans casse ni accents (jamais « commence par »)', async () => {
     const f = await avec(['lecteur'], 'k.leroy', { utilisateurs: [{ id: 'k.leroy', directions: ['direction Commerciale'] }] })
-    expect(f).toMatchObject({ profil: 'directeur_hors_dsi', lectureSeule: true, perimetre: { type: 'direction', libelle: 'direction Commerciale' }, simule: ['derniere_visite'] })
+    expect(f).toMatchObject({ profil: 'directeur_hors_dsi', lectureSeule: true, perimetre: { type: 'direction', libelle: 'direction Commerciale' }, simule: [] })
     // INI-001 et INI-003 ; INI-004 (« et ADV ») et INI-005 (abandonnée) hors périmètre.
     expect(tuile(f, 'initiatives_direction')).toMatchObject({ valeur: 2 })
     expect(ids(bloc(f, 'mes_initiatives'))).toEqual(['INI-001', 'INI-003'])
@@ -167,5 +167,66 @@ describe('lireFlashProfil : périmètre déclaré (parametrage/perimetres.yaml)'
     await m.poser(...jeu)
     const r = await lireFlashProfil({ ...m.deps, perimetres: new ParametragePerimetresMemoire({ utilisateurs: [{ id: 'k.leroy', directions: ['Direction commerciale'] }] }) })()
     expect(r.ok).toBe(true)
+  })
+})
+
+// RG-FLP-06 : la dernière visite est lue (jamais écrite) par le Flash, notée par `noterVisite`.
+describe('lireFlashProfil : dernière visite (parametrage/visites.json)', () => {
+  const visites = (m: ReturnType<typeof monde>, journal: JournalVisitesMemoire) => ({ ...m.deps, visites: journal })
+
+  it('sert la visite précédente du journal, sans rien écrire', async () => {
+    const m = monde(['architecte'], 'a.durand')
+    const journal = new JournalVisitesMemoire()
+    await journal.noter('a.durand', '2026-11-10')
+    await journal.noter('a.durand', '2026-11-20')
+    const f = flash(await lireFlashProfil(visites(m, journal))())
+    expect(f.derniereVisite).toBe('2026-11-10')
+    expect(f.simule).toEqual([])
+    flash(await lireFlashProfil(visites(m, journal))())
+    expect(await journal.lire('a.durand')).toEqual({ ok: true, valeur: { precedente: '2026-11-10', courante: '2026-11-20' } })
+  })
+
+  it('jamais noté : J − 7 ; une seule visite notée : precedente nulle, donc J − 7 aussi', async () => {
+    const m = monde(['architecte'], 'a.durand')
+    const journal = new JournalVisitesMemoire()
+    expect(flash(await lireFlashProfil(visites(m, journal))()).derniereVisite).toBe('2026-11-22')
+    await journal.noter('a.durand', '2026-11-25')
+    expect(flash(await lireFlashProfil(visites(m, journal))()).derniereVisite).toBe('2026-11-22')
+  })
+
+  it('un journal en erreur ne bloque pas le Flash : J − 7', async () => {
+    const m = monde(['architecte'], 'a.durand')
+    expect(flash(await lireFlashProfil(visites(m, new JournalVisitesMemoire(true)))()).derniereVisite).toBe('2026-11-22')
+  })
+
+  it('chacun ne lit que ses propres visites', async () => {
+    const m = monde(['architecte'], 'a.durand')
+    const journal = new JournalVisitesMemoire()
+    await journal.noter('autre', '2026-11-01')
+    await journal.noter('autre', '2026-11-05')
+    expect(flash(await lireFlashProfil(visites(m, journal))()).derniereVisite).toBe('2026-11-22')
+  })
+
+  it('noterVisite : tout rôle reconnu, jour de l\'horloge, idempotent le même jour', async () => {
+    for (const role of ['architecte', 'decideur', 'porteur', 'lecteur'] as const) {
+      const m = monde([role], 'u.test')
+      const journal = new JournalVisitesMemoire()
+      const deps = visites(m, journal)
+      expect(await noterVisite(deps)()).toEqual({ ok: true, valeur: { jour: '2026-11-29' } })
+      expect(await noterVisite(deps)({})).toEqual({ ok: true, valeur: { jour: '2026-11-29' } })
+      expect(await journal.lire('u.test')).toEqual({ ok: true, valeur: { precedente: null, courante: '2026-11-29' } })
+    }
+  })
+
+  it('noterVisite : refus sans rôle (journalisé), entrée non vide refusée, journal absent ou invalide en erreur', async () => {
+    const m = monde([], 'u.test')
+    const journal = new JournalVisitesMemoire()
+    expect(await noterVisite(visites(m, journal))()).toMatchObject({ ok: false, erreur: { code: 'non_autorise', usecase: 'noterVisite' } })
+    expect(m.journal.refus_).toMatchObject([{ usecase: 'noterVisite', raison: 'role_insuffisant' }])
+    expect(await journal.lire('u.test')).toEqual({ ok: true, valeur: null })
+    const m2 = monde(['lecteur'], 'u.test')
+    expect(await noterVisite(visites(m2, journal))({ jour: '2020-01-01' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await noterVisite(m2.deps)()).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'visites' } })
+    expect(await noterVisite(visites(m2, new JournalVisitesMemoire(true)))()).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'visites_invalide' } })
   })
 })
