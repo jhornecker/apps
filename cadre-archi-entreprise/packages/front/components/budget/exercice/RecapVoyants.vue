@@ -44,13 +44,15 @@ onMounted(charger)
 const occupe = ref(false)
 const erreur = ref('')
 const info = ref('')
-const exporter = async (): Promise<void> => {
+const exporter = (): Promise<void> => lancerExport('exporterSlideCoutEquipes', { trimestre: trimestre.value })
+const exporterBudget = (): Promise<void> => lancerExport('exporterSlideBudget', { exercice: props.exercice })
+const lancerExport = async (commande: string, corps: Record<string, string>): Promise<void> => {
   if (occupe.value) return
   occupe.value = true
   erreur.value = ''
   info.value = ''
   try {
-    const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>('commandes/exporterSlideCoutEquipes', 'POST', { trimestre: trimestre.value })
+    const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>(`commandes/${commande}`, 'POST', corps)
     declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
     info.value = t('budget.recap.export_fait', { nom: f.nom })
   } catch (e) {
@@ -75,11 +77,18 @@ const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => 
     class="recap"
   >
     <h3>{{ t(`budget.recap.titre_${mode}`) }}</h3>
-    <p
-      v-if="mode === 'suivi'"
-      class="export"
-    >
+    <p class="export">
       <button
+        type="button"
+        class="lien"
+        :disabled="occupe"
+        data-testid="exporter-slide-budget"
+        @click="exporterBudget"
+      >
+        {{ occupe ? t('budget.recap.export_en_cours') : t('budget.recap.exporter_slide_budget') }}
+      </button>
+      <button
+        v-if="mode === 'suivi'"
         type="button"
         class="lien"
         :disabled="occupe"

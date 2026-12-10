@@ -91,6 +91,9 @@ def _tuile(s: Slide, x: int, y: int, w: int, h: int, valeur: str, libelle: str, 
     ecrire(f, [(valeur, 32, BLANC, True), (libelle, 13, BLANC, False)], marges=(0.5, 0.1))
 
 
+_TON_VOYANT = {"dans_enveloppe": "vert", "proche_plafond": "orange", "depassement": "rouge", "sans_enveloppe": "gris"}
+
+
 def _budget(c: _Contexte, o: SlideBudget) -> None:
     s = c.slide(o.titre or c.t("budget_titre"), o.sous_titre)
     lignes = [
@@ -99,11 +102,11 @@ def _budget(c: _Contexte, o: SlideBudget) -> None:
             _k(b.enveloppe_k),
             _k(b.arbitre_k),
             Cellule(_k(b.consomme_k), "bleu", ratio=(b.consomme_k / b.arbitre_k if b.arbitre_k else 0)),
-            Cellule(b.voyant.texte, b.voyant.ton),
+            Cellule(c.t(f"voyant_{b.voyant}"), _TON_VOYANT[b.voyant]),
         ])
         for b in o.lignes
     ]
-    total = Ligne([c.t("total"), _k(sum(b.enveloppe_k for b in o.lignes)), _k(sum(b.arbitre_k for b in o.lignes)), _k(sum(b.consomme_k for b in o.lignes)), ""])
+    total = Ligne([c.t("total"), _k(sum(b.enveloppe_k or 0 for b in o.lignes)), _k(sum(b.arbitre_k for b in o.lignes)), _k(sum(b.consomme_k for b in o.lignes)), ""])
     tableau = Tableau(
         [Colonne(c.t("portefeuille"), 2.3, True), Colonne(c.t("enveloppe"), 1.3), Colonne(c.t("arbitre"), 1.3), Colonne(c.t("consomme"), 1.7), Colonne(c.t("voyant"), 2.0)],
         lignes,
@@ -116,10 +119,10 @@ def _budget(c: _Contexte, o: SlideBudget) -> None:
     x = MARGE + largeur_tableau + int(0.5 * CM)
     w = c.utile - largeur_tableau - int(0.5 * CM)
     h = int(2.6 * CM)
-    envel = o.enveloppe_globale_k if o.enveloppe_globale_k is not None else sum(b.enveloppe_k for b in o.lignes)
+    envel = o.enveloppe_globale_k if o.enveloppe_globale_k is not None else sum(b.enveloppe_k or 0 for b in o.lignes)
     arbitre = sum(b.arbitre_k for b in o.lignes)
     conso = sum(b.consomme_k for b in o.lignes)
-    depassements = sum(1 for b in o.lignes if b.voyant.ton == "rouge")
+    depassements = sum(1 for b in o.lignes if b.voyant == "depassement")
     _tuile(s, x, HAUT, w, h, f"{_k(envel)} k€", c.t("tuile_enveloppes"), TONS["noir"])
     _tuile(s, x, HAUT + h + int(0.4 * CM), w, h, f"{round(100 * conso / arbitre) if arbitre else 0} %", c.t("tuile_consomme"), TONS["noir"])
     _tuile(s, x, HAUT + 2 * (h + int(0.4 * CM)), w, h, str(depassements), c.t("tuile_depassement" if depassements <= 1 else "tuile_depassements"), TONS["rouge"] if depassements else TONS["gris"])
