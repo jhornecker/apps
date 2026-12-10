@@ -1087,8 +1087,8 @@
       "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} K€ : dans le disponible ({ecart})."
     },
     "titre_carte": "Initiatives",
-    "aide_periode": "retenir une ligne l'impute à la campagne : le build qui tombe dans la période consomme la base · {portee}",
-    "aide_annuelle": "projeter une initiative la compte dans la projection de l'année, sans la retenir · {portee}",
+    "aide_periode": "Une initiative retenue est imputée à la campagne : son coût de la période consomme la base · {portee}",
+    "aide_annuelle": "Une initiative projetée compte dans le budget prévu de l'année, sans être retenue · {portee}",
     "affichage": {
       "etiquette": "Affichage",
       "classique": "Classique",
