@@ -104,7 +104,7 @@ def test_scenario_tableau_et_courbes() -> None:
 
 def test_cout_equipe_signal_et_non_calcule() -> None:
     tout = textes(rendre(EXEMPLES["cout_equipe"]))
-    for attendu in ["+30 k€", "−16 k€", "dépassement", "écart non calculé", "coût des équipes non saisi", "Un signal, jamais une limite"]:
+    for attendu in ["+30 k€", "−16 k€", "dépassement", "écart non calculé", "coût des équipes non saisi"]:
         assert attendu in tout
 
 
@@ -115,7 +115,7 @@ def test_serie_trop_longue_refusee() -> None:
 
 def test_enjeux_trois_niveaux_et_modes() -> None:
     tout = textes(rendre(EXEMPLES["enjeux"]))
-    for attendu in ["1 · Réduire les coûts d'exploitation", "Moderniser le cœur", "62 / 80 %", "calculé", "saisi", "jalon", "+ résultat clé · rattacher un gap"]:
+    for attendu in ["1 · Réduire les coûts d'exploitation", "Moderniser le cœur", "62 / 80 %", "calculé", "saisi", "jalon"]:
         assert attendu in tout
 
 
@@ -178,3 +178,20 @@ def test_slides_historiques_alignees_sur_la_charte() -> None:
     prs = Presentation(BytesIO(r.content))
     assert any(f.name == "titre-lisere" for f in prs.slides[0].shapes)
     assert prs.slides[0].shapes.title.text_frame.paragraphs[0].runs[0].font.bold
+
+
+def test_aucun_element_d_interface_ni_mention_de_maquette() -> None:
+    interdits = ["proposition de mise en page", "données fictives", "rattacher un gap", "+ résultat clé", "Clic sur"]
+    for nom, objet in EXEMPLES.items():
+        r = client.post("/rendu/slide-objet", json={"objet": objet, "date": "2026-12-10"})
+        tout = textes(r.content)
+        for mot in interdits:
+            assert mot not in tout, (nom, mot)
+        assert "2026-12-10" in tout and "Cadre · " in tout, nom
+
+
+def test_pied_avec_objet_date_et_numero() -> None:
+    r = client.post("/rendu/slide-objet", json={"objet": EXEMPLES["gap"], "date": "2026-12-10"})
+    tout = textes(r.content)
+    assert "Cadre · Gaps · 2026-12-10" in tout
+    assert client.post("/rendu/slide-objet", json={"objet": EXEMPLES["gap"], "date": "10/12"}).status_code == 422

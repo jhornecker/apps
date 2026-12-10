@@ -1,6 +1,8 @@
 """Slides par objet de Cadre : chaque builder pose une slide à la charte neutre ; les faits et leurs tons viennent du domaine."""
 
 from pptx.dml.color import RGBColor
+from datetime import date
+
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.presentation import Presentation as Prs
 from pptx.util import Pt
@@ -51,10 +53,14 @@ class _Contexte:
     def t(self, code: str) -> str:
         return traduire(self.langue, "objet", code)
 
-    def slide(self, titre: str, sous_titre: str, pied_texte: str = "") -> Slide:
+    type_objet: str = ""
+    date: str = ""
+
+    def slide(self, titre: str, sous_titre: str | None = None) -> Slide:
         s = self.prs.slides.add_slide(gabarits.mise_en_page(self.prs))
         entete(s, titre, sous_titre, self.largeur)
-        pied(s, self.t("pied").format(nom=pied_texte or "proposition de mise en page"), self.largeur, self.hauteur)
+        texte = self.t("pied").format(nom=self.t(f"objet_{self.type_objet}"), date=self.date)
+        pied(s, texte, self.largeur, self.hauteur, numero=len(self.prs.slides))
         return s
 
     @property
@@ -63,7 +69,7 @@ class _Contexte:
 
 
 def _portefeuille(c: _Contexte, o: SlidePortefeuille) -> None:
-    s = c.slide(o.titre or c.t("portefeuille_titre"), c.t("portefeuille_sous"))
+    s = c.slide(o.titre or c.t("portefeuille_titre"), o.sous_titre)
     lignes = []
     for p in o.lignes:
         if p.ecart_k is None:
@@ -76,7 +82,8 @@ def _portefeuille(c: _Contexte, o: SlidePortefeuille) -> None:
         lignes,
     )
     fin = dessiner_tableau(s, tableau, MARGE, HAUT, c.utile)
-    note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note or c.t("portefeuille_note"))
+    if o.note:
+        note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note)
 
 
 def _tuile(s: Slide, x: int, y: int, w: int, h: int, valeur: str, libelle: str, fond) -> None:  # type: ignore[no-untyped-def]
@@ -85,7 +92,7 @@ def _tuile(s: Slide, x: int, y: int, w: int, h: int, valeur: str, libelle: str, 
 
 
 def _budget(c: _Contexte, o: SlideBudget) -> None:
-    s = c.slide(o.titre or c.t("budget_titre"), c.t("budget_sous"))
+    s = c.slide(o.titre or c.t("budget_titre"), o.sous_titre)
     lignes = [
         Ligne([
             Cellule(b.nom),
@@ -121,7 +128,7 @@ def _budget(c: _Contexte, o: SlideBudget) -> None:
 
 
 def _gap(c: _Contexte, o: SlideGap) -> None:
-    s = c.slide(o.titre or c.t("gap_titre"), c.t("gap_sous"))
+    s = c.slide(o.titre or c.t("gap_titre"), o.sous_titre)
     lignes = [Ligne([g.domaine, g.gap, Cellule(g.orientation.texte, g.orientation.ton), g.echeance or "—"], groupe=g.fondation) for g in o.lignes]
     tableau = Tableau(
         [Colonne(c.t("domaine"), 1.6), Colonne(c.t("gap_principal"), 3.2), Colonne(c.t("orientation"), 1.5), Colonne(c.t("echeance"), 1.0)],
@@ -131,11 +138,12 @@ def _gap(c: _Contexte, o: SlideGap) -> None:
         hauteur_ligne=int(0.9 * CM),
     )
     fin = dessiner_tableau(s, tableau, MARGE, HAUT, c.utile)
-    note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note or c.t("gap_note"), h=int(1.1 * CM))
+    if o.note:
+        note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note, h=int(1.1 * CM))
 
 
 def _application(c: _Contexte, o: SlideApplication) -> None:
-    s = c.slide(o.titre or c.t("application_titre"), c.t("application_sous"))
+    s = c.slide(o.titre or c.t("application_titre"), o.sous_titre)
     lignes = [
         Ligne([a.nom, a.domaine_role, a.criticite, a.cycle_de_vie, Cellule(a.position_time.texte, a.position_time.ton), Cellule("" if a.note is None else f"{a.note:.1f}".replace(".", ","), ratio=None if a.note is None else a.note / 5, inline=True)])
         for a in o.lignes
@@ -145,11 +153,12 @@ def _application(c: _Contexte, o: SlideApplication) -> None:
         lignes,
     )
     fin = dessiner_tableau(s, tableau, MARGE, HAUT, c.utile)
-    note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note or c.t("application_note"), h=int(1.1 * CM))
+    if o.note:
+        note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note, h=int(1.1 * CM))
 
 
 def _regles_ecart(c: _Contexte, o: SlideReglesEcart) -> None:
-    s = c.slide(o.titre or c.t("regle_titre"), c.t("regle_sous"))
+    s = c.slide(o.titre or c.t("regle_titre"), o.sous_titre)
     lignes = [Ligne([Cellule(r.regle), r.objet, r.nature, r.decision or "—", r.echeance or "—", Cellule(r.etat.texte, r.etat.ton)]) for r in o.lignes]
     tableau = Tableau(
         [Colonne(c.t("regle"), 2.4, True), Colonne(c.t("objet_concerne"), 1.2), Colonne(c.t("nature_ecart"), 1.5), Colonne(c.t("decision_liee"), 1.2), Colonne(c.t("echeance"), 1.0), Colonne(c.t("etat"), 1.3)],
@@ -158,11 +167,12 @@ def _regles_ecart(c: _Contexte, o: SlideReglesEcart) -> None:
         lignes_texte=2,
     )
     fin = dessiner_tableau(s, tableau, MARGE, HAUT, c.utile)
-    note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note or c.t("regle_note"))
+    if o.note:
+        note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note)
 
 
 def _instance(c: _Contexte, o: SlideInstance) -> None:
-    s = c.slide(o.titre or c.t("instance_titre"), c.t("instance_sous"))
+    s = c.slide(o.titre or c.t("instance_titre"), o.sous_titre)
     gauche = int(c.utile * 0.62)
     f = forme(s, MARGE, HAUT, gauche, int(1.5 * CM), FOND_NOTE, rond=0.1)
     cols = [(c.t("instance"), o.instance), (c.t("date"), o.date), (c.t("duree"), f"{o.duree_min} {c.t('minutes')}"), (c.t("membres"), str(o.membres))]
@@ -192,7 +202,7 @@ def _instance(c: _Contexte, o: SlideInstance) -> None:
 
 
 def _equipe(c: _Contexte, o: SlideEquipe) -> None:
-    s = c.slide(o.titre or c.t("equipe_titre"), c.t("equipe_sous"))
+    s = c.slide(o.titre or c.t("equipe_titre"), o.sous_titre)
     gauche = int(c.utile * 0.64)
     graphiques.aire_empilee(s, o.aire, MARGE, HAUT, gauche, int(c.hauteur - HAUT - 2.2 * CM))
     x = MARGE + gauche + int(0.5 * CM)
@@ -213,7 +223,7 @@ def _equipe(c: _Contexte, o: SlideEquipe) -> None:
 
 
 def _scenario(c: _Contexte, o: SlideScenario) -> None:
-    s = c.slide(o.titre or c.t("scenario_titre"), c.t("scenario_sous"))
+    s = c.slide(o.titre or c.t("scenario_titre"), o.sous_titre)
     largeur_tableau = int(c.utile * 0.6) if o.courbes else c.utile
     lignes = [Ligne([Cellule(p.texte, p.ton) for p in sc.criteres], groupe=sc.nom) for sc in o.scenarios]
     tableau = Tableau(
@@ -236,7 +246,7 @@ def _scenario(c: _Contexte, o: SlideScenario) -> None:
 
 
 def _cout_equipe(c: _Contexte, o: SlideCoutEquipe) -> None:
-    s = c.slide(o.titre or c.t("cout_equipe_titre"), c.t("cout_equipe_sous"))
+    s = c.slide(o.titre or c.t("cout_equipe_titre"), o.sous_titre)
     gauche = int(c.utile * 0.62)
     h = int(2.6 * CM)
     plafond = max([max(li.capacite_k, li.cout_k or 0) for li in o.lignes] + [1]) * 1.1
@@ -261,15 +271,14 @@ def _cout_equipe(c: _Contexte, o: SlideCoutEquipe) -> None:
     w = c.utile - gauche - int(0.6 * CM)
     forme(s, x, HAUT, w, int(7.6 * CM), FOND_NOTE, rond=0.04)
     zone(s, x + int(0.3 * CM), HAUT + int(0.2 * CM), w - int(0.6 * CM), int(6.6 * CM), [(c.t("lecture_titre"), 14, ENCRE, True)] + [(li, 12, DISCRET, False) for li in o.lecture], ancre=MSO_ANCHOR.TOP)
-    pastille(s, x + int(0.3 * CM), HAUT + int(6.6 * CM), w - int(0.6 * CM), c.t("signal"), "bleu", pt=11)
 
 
 def _enjeux(c: _Contexte, o: SlideEnjeux) -> None:
-    s = c.slide(o.titre or c.t("enjeux_titre"), c.t("enjeux_sous"))
+    s = c.slide(o.titre or c.t("enjeux_titre"), o.sous_titre)
     n = max(len(o.strategiques), 1)
     ecart = int(0.4 * CM)
     w = (c.utile - (n - 1) * ecart) // 3 if n < 3 else (c.utile - (n - 1) * ecart) // n
-    bas = c.hauteur - int(4.6 * CM)
+    bas = c.hauteur - int((4.6 if o.note else 2.0) * CM)
     for i, st in enumerate(o.strategiques):
         x = MARGE + i * (w + ecart)
         forme(s, x, HAUT, w, bas - HAUT, FOND_NOTE, FILET, rond=0.03)
@@ -286,9 +295,9 @@ def _enjeux(c: _Contexte, o: SlideEnjeux) -> None:
                 pastille(s, x + w - int(2.3 * CM), y + int(0.5 * CM), int(2.1 * CM), c.t(f"mode_{r.mode}"), "bleu", h=int(0.42 * CM), pt=8)
                 barre(s, x + int(0.4 * CM), y + int(1.05 * CM), w - int(0.8 * CM), r.ratio, r.ton, h=int(0.2 * CM))
                 y += int(1.55 * CM)
-            zone(s, x + int(0.3 * CM), y - int(0.15 * CM), w - int(0.6 * CM), int(0.6 * CM), c.t("action_resultat"), pt=10, couleur=ton("bleu"))
-            y += int(0.75 * CM)
-    note(s, MARGE, bas + int(0.4 * CM), c.utile, o.note or c.t("enjeux_note"), h=int(1.5 * CM))
+            y += int(0.3 * CM)
+    if o.note:
+        note(s, MARGE, bas + int(0.4 * CM), c.utile, o.note, h=int(1.5 * CM))
 
 
 def couper_titre(texte: str, largeur: int, pt: float) -> str:
@@ -299,7 +308,7 @@ _MATURITE = {1: "rouge", 2: "orange", 3: "vert", 4: "vert_fort"}
 
 
 def _capacites(c: _Contexte, o: SlideCapacites) -> None:
-    s = c.slide(o.titre or c.t("capacites_titre"), c.t("capacites_sous"))
+    s = c.slide(o.titre or c.t("capacites_titre"), o.sous_titre)
     pt, h_tuile, pas = 12, int(0.85 * CM), int(0.25 * CM)
     colonnes = 2
     w_col = (c.utile - int(0.5 * CM)) // colonnes
@@ -345,7 +354,7 @@ def largeur_texte_tuile(nom: str, pt: float) -> int:
 
 
 def _lots(c: _Contexte, o: SlideLots) -> None:
-    s = c.slide(o.titre or c.t("lots_titre"), c.t("lots_sous"))
+    s = c.slide(o.titre or c.t("lots_titre"), o.sous_titre)
     n = max(len(o.vagues), 1)
     ecart = int(0.4 * CM)
     w = (c.utile - (n - 1) * ecart) // max(n, 3)
@@ -367,7 +376,7 @@ def _lots(c: _Contexte, o: SlideLots) -> None:
 
 
 def _decisions(c: _Contexte, o: SlideDecisions) -> None:
-    s = c.slide(o.titre or c.t("decisions_titre"), c.t("decisions_sous"))
+    s = c.slide(o.titre or c.t("decisions_titre"), o.sous_titre)
     ecart = int(0.5 * CM)
     w = (c.utile - ecart) // 2
     h = int(5.3 * CM)
@@ -396,7 +405,7 @@ def _gantt(c: _Contexte, o: SlideGantt) -> None:
     from pptx.enum.shapes import MSO_SHAPE
     from pptx.util import Emu
 
-    s = c.slide(o.titre or c.t("gantt_titre"), c.t("gantt_sous"))
+    s = c.slide(o.titre or c.t("gantt_titre"), o.sous_titre)
     etiquettes = int(3.2 * CM)
     x0, largeur = MARGE + etiquettes, c.utile - etiquettes
     debut = _index_mois(o.debut)
@@ -464,7 +473,7 @@ def _time(c: _Contexte, o: SlideTime) -> None:
     from pptx.enum.shapes import MSO_SHAPE
     from pptx.util import Emu
 
-    s = c.slide(o.titre or c.t("time_titre"), o.sous_titre or c.t("time_sous"))
+    s = c.slide(o.titre or c.t("time_titre"), o.sous_titre)
     cadre_l = int(c.utile * 0.68)
     cadre_h = c.hauteur - HAUT - int(2.3 * CM)
     k = min(cadre_l / _VUE_L, cadre_h / _VUE_H)
@@ -561,5 +570,7 @@ _BUILDERS = {
 
 def slide_objet(demande: DemandeSlideObjet) -> bytes:
     prs = gabarits.ouvrir(demande.langue, demande.client)
-    _BUILDERS[demande.objet.type](_Contexte(prs, demande.langue), demande.objet)  # type: ignore[arg-type]
+    contexte = _Contexte(prs, demande.langue)
+    contexte.type_objet, contexte.date = demande.objet.type, demande.date or date.today().isoformat()
+    _BUILDERS[demande.objet.type](contexte, demande.objet)  # type: ignore[arg-type]
     return _octets(prs)

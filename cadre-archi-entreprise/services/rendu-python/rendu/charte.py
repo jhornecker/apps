@@ -161,11 +161,13 @@ def entete(slide: Slide, titre: str, sous_titre: str | None = None, largeur: int
         zone(slide, marge + int(0.3 * CM), int(1.7 * CM), largeur - 2 * marge, int(0.7 * CM), sous_titre, pt=12, couleur=DISCRET)
 
 
-def pied(slide: Slide, texte: str, largeur: int = 12192000, hauteur: int = 6858000) -> None:
+def pied(slide: Slide, texte: str, largeur: int = 12192000, hauteur: int = 6858000, numero: int | None = None) -> None:
     marge = int(1.2 * CM)
     y = hauteur - int(1.0 * CM)
     filet(slide, marge, y, largeur - marge, y)
     zone(slide, marge, y + int(0.1 * CM), largeur - 2 * marge, int(0.6 * CM), texte, pt=9, couleur=DISCRET, ancre=MSO_ANCHOR.TOP)
+    if numero is not None:
+        zone(slide, largeur - marge - int(2 * CM), y + int(0.1 * CM), int(2 * CM), int(0.6 * CM), str(numero), pt=9, couleur=DISCRET, ancre=MSO_ANCHOR.TOP, align=PP_ALIGN.RIGHT)
 
 
 def note(slide: Slide, x: int, y: int, w: int, texte: str, h: int = int(1.4 * CM), pt: float = 13) -> None:

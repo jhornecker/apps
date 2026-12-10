@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
 
-from .modeles import Code, Gabarit, Strict
+from .modeles import Code, Date, Gabarit, Strict
 
 Ton = Literal["bleu", "vert", "orange", "rouge", "gris", "noir", "turquoise"]
 Court = Annotated[str, StringConstraints(min_length=1, max_length=120)]
@@ -19,6 +19,7 @@ class Pastille(Strict):
 
 class SlideBase(Strict):
     titre: Court | None = None
+    sous_titre: Libre | None = None
     note: Libre | None = None
 
 
@@ -306,7 +307,6 @@ class PanneauTime(Strict):
 
 class SlideTime(SlideBase):
     type: Literal["time"]
-    sous_titre: Libre | None = None
     points: list[PointTime] = Field(max_length=80)
     panneaux: list[PanneauTime] = Field(default_factory=list, max_length=4)
     legende: list[Pastille] = Field(default_factory=list, max_length=6)
@@ -320,3 +320,4 @@ ObjetSlide = Annotated[
 
 class DemandeSlideObjet(Gabarit):
     objet: ObjetSlide
+    date: Date | None = None  # date de génération affichée au pied ; aujourd'hui par défaut

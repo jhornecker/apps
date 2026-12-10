@@ -190,7 +190,7 @@ EXEMPLES: dict[str, dict] = {
     },
     "time": {
         "type": "time",
-        "sous_titre": "11 applications · 9 placées · 2 non placées · 1 écart TIME · données fictives, format de la carte TIME de Cadre",
+        "sous_titre": "11 applications · 9 placées · 2 non placées · 1 écart TIME",
         "points": [
             {"titre": "App Alpha", "sous_titre": "APP-001", "cx": 477, "cy": 82, "r": 22, "ton": "rouge", "etiquette": {"x": 507, "y": 83, "ancre": "start"}},
             {"titre": "App Borée", "sous_titre": "APP-002", "cx": 236, "cy": 165, "r": 24, "ton": "rouge", "decide": "Invest", "etiquette": {"x": 196, "y": 166, "ancre": "end"}},
