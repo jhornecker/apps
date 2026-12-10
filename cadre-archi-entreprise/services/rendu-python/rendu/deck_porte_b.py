@@ -13,7 +13,7 @@ from pptx.slide import Slide
 from pptx.util import Emu, Pt
 
 from . import gabarits
-from .charte import BLANC, BLEU, CM, DISCRET, ENCRE, FOND_NOTE, barre, couper, ecrire, entete, filet, forme, pastille, pied, sans_style, ton, zone
+from .charte import BLANC, BLEU, CM, DISCRET, ENCRE, FOND_NOTE, barre, largeur_texte, couper, ecrire, entete, filet, forme, pastille, pied, sans_style, ton, zone
 from .libelles import traduire
 from .modeles_deck import DemandeDeckPorteB, SlideLibre
 from .slide_libre import cadre_assistant, dessiner_blocs, valeur_texte
@@ -28,6 +28,7 @@ CLAIR_SOMBRE = RGBColor.from_string("D1D5DB")
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 TON_STATUT = {"fourni": "vert", "partiel": "orange", "non_demarre": "rouge"}
 TON_NIVEAU = {"rouge": "rouge", "orange": "orange"}
+TON_VOYANT = {"dans_enveloppe": "vert", "proche_plafond": "orange", "depassement": "rouge", "sans_enveloppe": "gris"}
 TON_ISSUE = {"go": "vert", "go_avec_reserves": "bleu", "ajourne": "orange", "no_go": "rouge"}
 
 
@@ -44,6 +45,16 @@ def _trimestre(valeur: str | None) -> int | None:
         return None
     annee, n = valeur.split("-T", 1)
     return int(annee) * 4 + int(n) - 1 if annee.isdigit() and n in "1234" and n else None
+
+
+def _ke(euros: float) -> int:
+    return round(euros / 1000)
+
+
+def _libelle_periode(valeur: str, langue: str) -> str:
+    """« 2027-T1 » → « T1 2027 » ; tout autre format est affiché tel quel."""
+    index = _trimestre(valeur)
+    return valeur if index is None else _libelle_trimestre(index, langue)
 
 
 def _libelle_trimestre(index: int, langue: str) -> str:
@@ -125,7 +136,7 @@ def _garde(k: _Deck) -> None:
         zone(s, x + int(0.3 * CM), int(9.2 * CM), w - int(0.6 * CM), int(2 * CM), couper(val, w - int(0.6 * CM), 18, 2, True), pt=18, couleur=BLANC, gras=True, ancre=MSO_ANCHOR.TOP)
     zone(s, MARGE, int(11.8 * CM), k.utile, int(1.4 * CM), [
         (f"{k.t('cycle')} : {traduire(k.langue, 'cycle_validation', g.initiative.validation)} · {k.t('etat')} : {traduire(k.langue, 'etat_porte', g.porte.etat)}"
-         + (f" · {k.t('complexite')} : {g.initiative.complexite}" if g.initiative.complexite else ""), 13, CLAIR_SOMBRE, False),
+         + (f" · {k.t('complexite')} : {traduire(k.langue, 'complexite', g.initiative.complexite)}" if g.initiative.complexite else ""), 13, CLAIR_SOMBRE, False),
     ], ancre=MSO_ANCHOR.TOP)
     if k.ia and d.recit is not None and d.recit.garde:
         cadre_assistant(s, MARGE, int(13 * CM), k.utile, [(d.recit.garde, False)], k.t("assistant"), couleur=BLANC)
@@ -155,7 +166,7 @@ def _enjeux(k: _Deck) -> None:
         haut = forme(s, x, HAUT, w, int(2.2 * CM), ENCRE, rond=0.04)
         ecrire(haut, [
             (couper(f"{e.strategique.code if e.strategique else (e.code or '')} · {e.strategique.titre if e.strategique else e.titre}".strip(" ·"), w - int(0.6 * CM), 15, 2, True), 15, BLANC, True),
-            (k.t(f"niveau_{'operationnel' if e.strategique else e.niveau}"), 10, RGBColor.from_string("D1D5DB"), False),
+            (f"{k.t('niveau_strategique')} · {k.t('servi_direct' if e.lien == 'direct' else 'servi_gap')}" if e.strategique else k.t(f"niveau_{e.niveau}"), 10, RGBColor.from_string("D1D5DB"), False),
         ], marges=(0.4, 0.1))
         zone(s, x + int(0.4 * CM), HAUT + int(2.5 * CM), w - int(0.8 * CM), int(1.6 * CM), couper(e.titre, w - int(0.8 * CM), 16, 2, True), pt=16, gras=True, ancre=MSO_ANCHOR.TOP)
         filet(s, x + int(0.4 * CM), HAUT + int(4.2 * CM), x + w - int(0.4 * CM), HAUT + int(4.2 * CM))
@@ -168,9 +179,7 @@ def _enjeux(k: _Deck) -> None:
         texte = " · ".join(f"{g.id} {g.titre}" + (f" ({k.t('echeance')} {_date(g.echeance)})" if g.echeance else "") for g in section.donnees.gaps)
         zone(s, MARGE, y, k.utile, int(1 * CM), f"{k.t('gaps')} : {texte}", pt=11, couleur=DISCRET, ancre=MSO_ANCHOR.TOP)
         y += int(1.1 * CM)
-    d = section.donnees
     k.recit(s, k.d.recit.enjeux if k.d.recit else None, MARGE, y, k.utile)
-    zone(s, MARGE, k.hauteur - int(2.1 * CM), k.utile, int(0.6 * CM), f"{d.strategiques_touches} / {d.strategiques_total} {k.t('strategiques')}", pt=10, couleur=DISCRET)
 
 
 # --- 3. OKR -------------------------------------------------------------------------------------------------------------------------------------
@@ -190,13 +199,36 @@ def _okr(k: _Deck) -> None:
             r.libelle, Cellule(traduire(k.langue, "deck_mode", r.mode), "bleu"), nombre(r.actuel), nombre(r.cible),
             Cellule(f"{r.progression} %" if r.progression is not None else "—", None if r.progression is None else ("vert" if r.progression >= 100 else "orange" if r.progression >= 50 else "rouge"), ratio=None),
         ]))
+    droite = int(9 * CM)
+    gauche = k.utile - droite - int(0.6 * CM)
     if not lignes:
-        zone(s, MARGE, HAUT, k.utile, int(1 * CM), k.t("aucun_resultat"), pt=14, couleur=DISCRET)
+        zone(s, MARGE, HAUT, gauche, int(1 * CM), k.t("aucun_resultat"), pt=14, couleur=DISCRET)
         y = HAUT + int(1.2 * CM)
     else:
-        tableau = Tableau([Colonne(k.t("resultat_cle"), 3.2, True), Colonne(k.t("mode"), 1.2), Colonne(k.t("actuel"), 1.2), Colonne(k.t("cible"), 1.2), Colonne(k.t("progression"), 1.4)], lignes[:8], hauteur_ligne=int(1.2 * CM), pt=12, lignes_texte=2)
-        y = dessiner_tableau(s, tableau, MARGE, HAUT, k.utile) + int(0.3 * CM)
-    k.recit(s, k.d.recit.okr if k.d.recit else None, MARGE, y, k.utile)
+        tableau = Tableau([Colonne(k.t("resultat_cle"), 3.2, True), Colonne(k.t("mode"), 1.2), Colonne(k.t("actuel"), 1.1), Colonne(k.t("cible"), 1.1), Colonne(k.t("progression"), 1.4)], lignes[:8], hauteur_ligne=int(1.2 * CM), pt=12, lignes_texte=2)
+        y = dessiner_tableau(s, tableau, MARGE, HAUT, gauche) + int(0.3 * CM)
+    # Colonne de droite : enjeux stratégiques touchés, résultats clés suivis, gaps rattachés (faits du code).
+    x2 = MARGE + gauche + int(0.6 * CM)
+    yd = HAUT
+    enjeux = k.d.faits.enjeux.donnees if k.d.faits.enjeux.statut == "ok" else None
+    tuiles = [(f"{len(section.donnees.resultats)}", k.t("resultats_suivis"))]
+    if enjeux is not None:
+        tuiles.insert(0, (f"{enjeux.strategiques_touches} / {enjeux.strategiques_total}", k.t("strategiques")))
+    for grand, petit in tuiles:
+        t = forme(s, x2, yd, droite, int(2.3 * CM), ENCRE, rond=0.08)
+        ecrire(t, [(grand, 28, BLANC, True), (petit, 11, BLANC, False)], marges=(0.5, 0.1))
+        yd += int(2.6 * CM)
+    if enjeux is not None and enjeux.gaps:
+        lignes_gaps: list[tuple[str, float, RGBColor, bool]] = [(k.t("gaps"), 12, ENCRE, True)]
+        for g in enjeux.gaps[:4]:
+            lignes_gaps.append((couper(f"{g.id} · {g.titre}", droite - int(0.8 * CM), 11, 1), 11, ENCRE, False))
+            if g.echeance:
+                lignes_gaps.append((f"{k.t('echeance')} {_date(g.echeance)}", 10, DISCRET, False))
+        h = int((0.9 + 0.55 * (len(lignes_gaps) - 1)) * CM)
+        f = forme(s, x2, yd, droite, h, FOND_NOTE, rond=0.05)
+        ecrire(f, lignes_gaps, ancre=MSO_ANCHOR.TOP, marges=(0.4, 0.2))
+        yd += h
+    k.recit(s, k.d.recit.okr if k.d.recit else None, MARGE, y, gauche)
 
 
 # --- 4. Budget ----------------------------------------------------------------------------------------------------------------------------------
@@ -209,22 +241,59 @@ def _budget(k: _Deck) -> None:
         return k.inaccessible(s)
     b = section.donnees
     moitie = (k.utile - int(0.6 * CM)) // 2
-    lignes = [Ligne([f"{t.trimestre}", Cellule(traduire(k.langue, "deck_maturite", b.maturite), "vert" if b.maturite == "fermee" else "orange"), f"{round(t.total / 1000)}"]) for t in b.trimestres]
-    total = Ligne([k.t("total"), "", f"{round(b.cout_total_alloue / 1000)}"])
+    lignes = [Ligne([_libelle_periode(t.trimestre, k.langue), Cellule(traduire(k.langue, "deck_maturite", b.maturite), "vert" if b.maturite == "fermee" else "orange"), f"{_ke(t.total)}"]) for t in b.trimestres]
+    total = Ligne([k.t("total"), "", f"{_ke(b.cout_total_alloue)}"])
     tableau = Tableau([Colonne(k.t("periode"), 1.4), Colonne(k.t("nature_chiffrage"), 1.6), Colonne(k.t("cout"), 1.0)], lignes, total=total, hauteur_ligne=int(1.1 * CM), pt=12)
     y = dessiner_tableau(s, tableau, MARGE, HAUT, moitie)
     x2 = MARGE + moitie + int(0.6 * CM)
-    forme(s, x2, HAUT, moitie, int(5.2 * CM), FOND_NOTE, rond=0.04)
-    zone(s, x2 + int(0.4 * CM), HAUT + int(0.3 * CM), moitie - int(0.8 * CM), int(0.8 * CM), [(k.t("enveloppe"), 14, ENCRE, True)])
-    maxi = max(b.enveloppe_portefeuille or 0, b.cout_total_alloue, 1)
-    for i, (lib, val, code) in enumerate([(k.t("enveloppe"), b.enveloppe_portefeuille, "gris"), (k.t("cout_alloue"), b.cout_total_alloue, "vert")]):
-        if val is None:
-            continue
-        yy = HAUT + int(1.4 * CM) + i * int(1.7 * CM)
-        zone(s, x2 + int(0.4 * CM), yy, moitie - int(2.8 * CM), int(0.7 * CM), lib, pt=12)
-        zone(s, x2 + moitie - int(2.8 * CM), yy, int(2.4 * CM), int(0.7 * CM), f"{round(val / 1000)} k€", pt=12, gras=True, align=PP_ALIGN.RIGHT)
-        barre(s, x2 + int(0.4 * CM), yy + int(0.8 * CM), moitie - int(0.8 * CM), val / maxi, code)
-    k.recit(s, k.d.recit.budget if k.d.recit else None, MARGE, max(y, HAUT + int(5.4 * CM)) + int(0.4 * CM), k.utile)
+    p = b.situation
+    portefeuille = k.d.faits.garde.portefeuille
+    titre = k.t("enveloppe_de").format(portefeuille=portefeuille.libelle, exercice=b.exercice.removeprefix("EXE-")) if portefeuille else k.t("enveloppe")
+    if p is None:
+        barres = [(k.t("enveloppe_fixee"), b.enveloppe_portefeuille, "gris"), (k.t("cout_alloue"), b.cout_total_alloue, "vert")]
+    else:
+        barres = [
+            (k.t("enveloppe_fixee"), p.enveloppe, "gris"),
+            (k.t("arbitre_comprise").format(ini=k.ini), p.arbitre, "bleu"),
+            (k.t("dont_ini").format(ini=k.ini), p.dont_initiative, "vert"),
+            (k.t("consomme"), p.consomme, "orange"),
+        ]
+    barres = [(lib, val, code) for lib, val, code in barres if val is not None]
+    haut_panneau = int(1.4 * CM) + len(barres) * int(1.5 * CM)
+    forme(s, x2, HAUT, moitie, haut_panneau, FOND_NOTE, rond=0.04)
+    zone(s, x2 + int(0.4 * CM), HAUT + int(0.3 * CM), moitie - int(0.8 * CM), int(0.8 * CM), [(couper(titre, moitie - int(0.8 * CM), 14, 1, True), 14, ENCRE, True)])
+    maxi = max([val for _, val, _ in barres] + [1])
+    for i, (lib, val, code) in enumerate(barres):
+        yy = HAUT + int(1.3 * CM) + i * int(1.5 * CM)
+        zone(s, x2 + int(0.4 * CM), yy, moitie - int(3.2 * CM), int(0.7 * CM), lib, pt=12)
+        zone(s, x2 + moitie - int(2.8 * CM), yy, int(2.4 * CM), int(0.7 * CM), f"{_ke(val)} k€", pt=12, gras=True, align=PP_ALIGN.RIGHT)
+        barre(s, x2 + int(0.4 * CM), yy + int(0.75 * CM), moitie - int(0.8 * CM), max(val, 0) / maxi, code)
+    bas = HAUT + haut_panneau
+    equipe = k.d.faits.porteurs.donnees.equipe if k.d.faits.porteurs.statut == "ok" else None
+    tuiles: list[tuple[str, str, tuple[str, str] | None]] = []
+    if p is not None and p.disponible is not None:
+        tuiles.append((f"{_ke(p.disponible)} k€", k.t("disponibles_apres").format(ini=k.ini), (traduire(k.langue, "deck_voyant", p.voyant), TON_VOYANT.get(p.voyant, "gris"))))
+    if equipe is not None:
+        detail = equipe.libelle + (f" · {k.t('cout_facial').format(cout=_ke(equipe.cout_trimestre))}" if equipe.cout_trimestre is not None else "")
+        tuiles.append((f"{valeur_texte(equipe.personnes)} {k.t('etp')}", detail, None))
+    if tuiles:
+        ecart = int(0.4 * CM)
+        wt = (moitie - (len(tuiles) - 1) * ecart) // len(tuiles)
+        for i, (grand, petit, voyant) in enumerate(tuiles):
+            xt = x2 + i * (wt + ecart)
+            forme(s, xt, bas + int(0.4 * CM), wt, int(3.2 * CM), ENCRE, rond=0.08)
+            zone(s, xt + int(0.4 * CM), bas + int(0.5 * CM), wt - int(0.8 * CM), int(1.2 * CM), grand, pt=28, couleur=BLANC, gras=True, ancre=MSO_ANCHOR.TOP)
+            zone(s, xt + int(0.4 * CM), bas + int(1.8 * CM), wt - int(0.8 * CM), int(0.9 * CM), couper(petit, wt - int(0.8 * CM), 11, 2), pt=11, couleur=CLAIR_SOMBRE, ancre=MSO_ANCHOR.TOP)
+            if voyant is not None:
+                pastille(s, xt + int(0.4 * CM), bas + int(2.6 * CM), wt - int(0.8 * CM), voyant[0], voyant[1], h=int(0.5 * CM), pt=10)
+        bas += int(3.6 * CM)
+    e = b.equipes
+    if e is not None and e.cout_annuel is not None and e.capacite_annuelle is not None and e.ecart_annuel is not None:
+        signe = "+" if e.ecart_annuel >= 0 else "−"
+        texte = k.t("signal_equipes").format(capacite=_ke(e.capacite_annuelle), cout=_ke(e.cout_annuel), ecart=f"{signe}{_ke(abs(e.ecart_annuel))}")
+        zone(s, x2, bas + int(0.2 * CM), moitie, int(0.9 * CM), couper(texte, moitie, 11, 2), pt=11, couleur=DISCRET, ancre=MSO_ANCHOR.TOP)
+        bas += int(1.1 * CM)
+    k.recit(s, k.d.recit.budget if k.d.recit else None, MARGE, max(y, bas) + int(0.4 * CM), k.utile)
 
 
 # --- 5. Porteurs --------------------------------------------------------------------------------------------------------------------------------
@@ -323,7 +392,7 @@ def _decision(k: _Deck) -> None:
     droite = int(9 * CM)
     gauche = k.utile - droite - int(0.6 * CM)
     lignes = [Ligne([traduire(k.langue, "attendu", a.code), Cellule(traduire(k.langue, "deck_source", a.source)), Cellule(traduire(k.langue, "statut_attendu", a.statut), TON_STATUT.get(a.statut, "gris"))]) for a in f.decision.attendus[:8]]
-    y = dessiner_tableau(s, Tableau([Colonne(k.t("attendu"), 2.2), Colonne(k.t("source"), 1.0), Colonne(k.t("etat"), 1.1)], lignes, hauteur_ligne=int(1.0 * CM), pt=12), MARGE, HAUT, gauche)
+    y = dessiner_tableau(s, Tableau([Colonne(k.t("attendu"), 2.2), Colonne(k.t("source"), 1.0), Colonne(k.t("etat_attendu"), 1.1)], lignes, hauteur_ligne=int(1.0 * CM), pt=12), MARGE, HAUT, gauche)
     x2 = MARGE + gauche + int(0.6 * CM)
     tuile = forme(s, x2, HAUT, droite, int(2.6 * CM), ENCRE, rond=0.08)
     ecrire(tuile, [(f"{f.garde.score.pourcent} %", 32, BLANC, True), (k.t("score_detail").format(fournis=f.garde.score.fournis, total=f.garde.score.total), 11, BLANC, False)], marges=(0.5, 0.1))
@@ -346,10 +415,10 @@ def _decision(k: _Deck) -> None:
         xp = MARGE + int(0.4 * CM)
         for code in ("go", "go_avec_reserves", "ajourne", "no_go"):
             texte = traduire(k.langue, "deck_issue", code) + (f" · {k.t('issue_proposee')}" if code == d.issue else "")
-            w = int(len(texte) * 0.34 * CM) + int(0.9 * CM)
-            if code == d.issue:
-                pastille(s, xp, yb + int(0.2 * CM), w, texte, TON_ISSUE[code])
-                xp += w + int(0.2 * CM)
+            w = largeur_texte(texte, 11, True) + int(0.7 * CM)
+            # Les quatre issues sont montrées, la proposée est marquée ; la décision reste celle de l'instance.
+            pastille(s, xp, yb + int(0.2 * CM), w, texte, TON_ISSUE[code] if code == d.issue else "gris")
+            xp += w + int(0.2 * CM)
     else:
         zone(s, MARGE, y, k.utile, int(0.7 * CM), k.t("faits_seuls"), pt=10, couleur=DISCRET)
 
@@ -361,7 +430,6 @@ def _libre(k: _Deck, slide_libre: SlideLibre) -> None:
     s = k.slide("libre", slide_libre.titre, slide_libre.sous_titre)
     etiquette = k.t("assistant")
     chip = k.t("assistant_libre")
-    from .charte import largeur_texte
 
     w = largeur_texte(chip, 10, True) + int(0.7 * CM)
     f = forme(s, k.largeur - MARGE - w, int(1.75 * CM), w, int(0.6 * CM), RGBColor.from_string("7C55C0"), rond=0.5, nom="etiquette-slide-libre")

@@ -112,12 +112,35 @@ class TrimestreBudget(Strict):
     total: float
 
 
+class SituationPortefeuille(Strict):
+    """Situation du portefeuille sur l'exercice (écran Budget), en euros : arbitré = retenu + projeté ; disponible = enveloppe - arbitré."""
+
+    enveloppe: float | None = None
+    arbitre: float
+    consomme: float
+    dont_initiative: float
+    disponible: float | None = None
+    voyant: Literal["dans_enveloppe", "proche_plafond", "depassement", "sans_enveloppe"]
+
+
+class SignalEquipes(Strict):
+    """Capacité fixée par l'exercice comparée au coût facial annuel des équipes du portefeuille, en euros."""
+
+    trimestre: Court
+    cout_annuel: float | None = None
+    capacite_annuelle: float | None = None
+    ecart_annuel: float | None = None
+    statut: Code
+
+
 class DonneesBudget(Strict):
     exercice: Court
     maturite: Code
     cout_total_alloue: float
     trimestres: list[TrimestreBudget] = Field(max_length=12)
     enveloppe_portefeuille: float | None = None
+    situation: SituationPortefeuille | None = None
+    equipes: SignalEquipes | None = None
 
 
 class AvisDeck(Strict):
@@ -136,6 +159,7 @@ class EquipeDeck(Strict):
     externes: float | None = None
     debut: Court | None = None
     fin: Court | None = None
+    cout_trimestre: float | None = None
 
 
 class DonneesPorteurs(Strict):

@@ -1,6 +1,8 @@
 """Slide libre du deck de la porte B : titre, deux colonnes de blocs (texte, puces, citation, faits, tableau, graphique). Les valeurs sont déjà posées par le code."""
 
+import copy
 import math
+import re
 
 from pptx.dml.color import RGBColor
 from pptx.enum.dml import MSO_LINE
@@ -31,6 +33,33 @@ def etiquette_assistant(slide: Slide, x: int, y: int, texte: str) -> None:
     ecrire(f, texte, pt=10, couleur=BLANC, gras=True, align=PP_ALIGN.CENTER, marges=(0.05, 0))
 
 
+_GRAS = re.compile(r"\*\*(.+?)\*\*")
+
+
+def gras_markdown(boite) -> None:  # type: ignore[no-untyped-def]
+    """Le récit est en markdown simple : `**texte**` devient un passage en gras (le reste du run est gardé), les marqueurs disparaissent."""
+    for p in boite.text_frame.paragraphs:
+        for run in list(p.runs):
+            texte = run.text
+            if "**" not in texte:
+                continue
+            morceaux = _GRAS.split(texte)  # pair : normal, impair : gras
+            run.text = morceaux[0]
+            precedent = run._r  # noqa: SLF001
+            for i, morceau in enumerate(morceaux[1:], start=1):
+                if not morceau:
+                    continue
+                r = copy.deepcopy(run._r)  # noqa: SLF001
+                precedent.addnext(r)
+                precedent = r
+                nouveau = type(run)(r, p)
+                nouveau.text = morceau
+                nouveau.font.bold = True if i % 2 == 1 else run.font.bold
+            # Marqueurs orphelins (texte coupé) : jamais affichés.
+            for r in p.runs:
+                r.text = r.text.replace("**", "")
+
+
 def cadre_assistant(slide: Slide, x: int, y: int, w: int, lignes: list[tuple[str, bool]], etiquette: str, pt: float = 13, couleur: RGBColor = ENCRE, h: int | None = None) -> int:
     """Cadre en pointillés violets qui porte un texte de l'assistant. `lignes` : (texte, gras). Renvoie le y de fin."""
     interieur = w - int(0.9 * CM)
@@ -39,7 +68,8 @@ def cadre_assistant(slide: Slide, x: int, y: int, w: int, lignes: list[tuple[str
     f = forme(slide, x, y, w, hauteur, None, VIOLET_CLAIR, rond=0.06, nom="cadre-assistant")
     f.line.dash_style = MSO_LINE.DASH
     f.line.width = Pt(1.25)
-    zone(slide, x + int(0.3 * CM), y + int(0.3 * CM), w - int(0.6 * CM), hauteur - int(0.4 * CM), [(t, pt, couleur, g) for t, g in lignes], ancre=MSO_ANCHOR.TOP)
+    boite = zone(slide, x + int(0.3 * CM), y + int(0.3 * CM), w - int(0.6 * CM), hauteur - int(0.4 * CM), [(t, pt, couleur, g) for t, g in lignes], ancre=MSO_ANCHOR.TOP)
+    gras_markdown(boite)
     etiquette_assistant(slide, x, y, etiquette)
     return y + hauteur
 
