@@ -40,7 +40,8 @@
     "general": "Général",
     "qualification": "Qualification",
     "etiquette": "Rubriques du paramétrage",
-    "equipes": "Équipes"
+    "equipes": "Équipes",
+    "tags": "Tags"
   },
   "seuils": {
     "priorite": {
