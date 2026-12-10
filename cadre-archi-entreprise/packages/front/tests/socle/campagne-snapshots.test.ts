@@ -300,10 +300,10 @@ describe('Historique de la campagne (maquette 33)', () => {
 describe('Page Budget : parcours de la campagne', () => {
   beforeEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
 
-  it('mode lecture : quatre onglets (« Exercice et campagnes » d\'abord, F16), « Prendre un snapshot » grisé, compteur du serveur', async () => {
+  it('mode lecture : cinq onglets (« Campagnes » d\'abord, puis Paramètres et « Suivi » = Exercice et campagnes, F16), « Prendre un snapshot » grisé, compteur du serveur', async () => {
     installerApi({ mode: 'lecture' })
     const w = await monterPage()
-    expect(w.findAll('[role="tab"]').map((x) => x.text())).toEqual(['Exercice et campagnes', 'Paramètres', 'Snapshots', 'Historique'])
+    expect(w.findAll('[role="tab"]').map((x) => x.text())).toEqual(['Campagnes', 'Paramètres', 'Suivi', 'Snapshots', 'Historique'])
     expect(w.get('[data-testid="compteur-modifications"]').text()).toBe('✎ 5 modifications depuis le dernier snapshot')
     await choisirOnglet(w, 'Snapshots')
     expect(w.get('[data-testid="prendre-snapshot"]').attributes('disabled')).toBeDefined()

@@ -6,7 +6,7 @@ import { creerI18n } from '~/i18n/options'
 import type { LigneEcartEquipesApi } from '~/utils/equipes'
 
 const i18n = creerI18n()
-const ligne: LigneEcartEquipesApi = { portefeuille: 'digital', libelle: 'Digital', coutTrimestre: 195_000, equipesSansCout: 0, etpInternes: 6, capaciteTrimestre: null, ecart: null, statut: 'capacite_non_fixee' }
+const ligne: LigneEcartEquipesApi = { portefeuille: 'digital', libelle: 'Digital', coutTrimestre: 195_000, equipesSansCout: 0, etpInternes: 6, coutAnnuel: 780_000, capaciteAnnuelle: null, ecartAnnuel: null, capaciteTrimestre: null, ecart: null, statut: 'capacite_non_fixee' }
 const monter = (enveloppeK: number | null, l: LigneEcartEquipesApi | undefined = ligne) =>
   mount(FenetreEnveloppe, { props: { libelle: 'Digital', enveloppeK, ligne: l, trimestre: '2027-T3' }, global: { plugins: [i18n] } })
 
@@ -34,9 +34,9 @@ describe('fenêtre d\'enveloppe : le voyant suit la saisie', () => {
 })
 
 describe('étapes de l\'exercice budgétaire', () => {
-  it('trois étapes, l\'étape courante est marquée, un clic annonce le choix', async () => {
+  it('quatre étapes, l\'étape courante est marquée, un clic annonce le choix', async () => {
     const w = mount(EtapesExercice, { props: { etape: 'arbitrage' }, global: { plugins: [i18n] } })
-    expect(w.findAll('button')).toHaveLength(3)
+    expect(w.findAll('button')).toHaveLength(4)
     expect(w.get('[data-testid="etape-arbitrage"]').attributes('aria-current')).toBe('step')
     await w.get('[data-testid="etape-suivi"]').trigger('click')
     expect(w.emitted('choisir')?.[0]).toEqual(['suivi'])

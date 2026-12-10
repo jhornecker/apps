@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
@@ -25,6 +26,7 @@ const { lignes: ecarts, horsTrimestre, charger: chargerEcart } = useEcartEquipes
 const trimestre = ref(trimestreDeReference(new Date().getFullYear()))
 const anneeTrimestres = ref(new Date().getFullYear())
 const choixTrimestres = computed(() => trimestresProposes(anneeTrimestres.value).filter((q) => q >= `${String(anneeTrimestres.value)}-T1` && q <= `${String(anneeTrimestres.value + 1)}-T4`))
+const optionsTrimestres = computed(() => choixTrimestres.value.map((x) => ({ cle: x, libelle: q(x) })))
 const ouvrirCreation = (portefeuille: string | null): void => {
   portefeuilleCreation.value = portefeuille
   fenetre.value = 'creation'
@@ -43,8 +45,6 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'coutExternes', libelle: t('equipes.col.cout_externes'), aligne: 'droite', tri: false, filtre: false },
   { cle: 'coutTrimestriel', libelle: t('equipes.col.cout_trimestriel'), aligne: 'droite', tri: false, filtre: false },
   { cle: 'periode', libelle: t('equipes.col.periode'), tri: false, filtre: false },
-  { cle: 'initiatives', libelle: t('equipes.col.initiatives'), aligne: 'droite', tri: false, filtre: false },
-  { cle: 'lots', libelle: t('equipes.col.lots'), aligne: 'droite', tri: false, filtre: false },
   { cle: 'etat', libelle: t('equipes.col.etat'), tri: false, filtre: false },
   ...(donnees.value?.droits.declarer === true ? [{ cle: 'actions', libelle: t('equipes.col.actions'), tri: false, filtre: false }] : []),
 ])
@@ -112,21 +112,13 @@ onMounted(charger)
           {{ t('equipes.aide') }}
         </p>
         <div class="trimestre">
-          <label for="eq-trimestre">{{ t('equipes.trimestre') }}</label>
-          <select
-            id="eq-trimestre"
+          <InterrupteurChoix
             v-model="trimestre"
             data-testid="trimestre-equipes"
-            @change="changerTrimestre"
-          >
-            <option
-              v-for="x in choixTrimestres"
-              :key="x"
-              :value="x"
-            >
-              {{ q(x) }}
-            </option>
-          </select>
+            :etiquette="t('equipes.trimestre')"
+            :options="optionsTrimestres"
+            @update:model-value="changerTrimestre"
+          />
         </div>
         <BoutonPlus
           v-if="donnees.droits.declarer"
@@ -151,7 +143,7 @@ onMounted(charger)
             class="capacite"
             :data-testid="`capacite-${g.portefeuille}`"
           >
-            {{ t('equipes.capacite', { n: n(g.capacite) }) }}
+            {{ ligneEcart(g)?.coutTrimestre == null ? t('equipes.capacite', { n: n(g.capacite) }) : t('equipes.capacite_cout', { n: n(g.capacite), cout: formaterMontantK(ligneEcart(g)!.coutTrimestre!) }) }}
             <BoutonPlus
               v-if="donnees.droits.declarer"
               petit
@@ -163,6 +155,7 @@ onMounted(charger)
           <p
             v-if="ligneEcart(g) !== undefined && ligneEcart(g)?.statut !== 'aucune_equipe'"
             class="signal"
+            :class="`signal--${ligneEcart(g)?.statut}`"
             :data-testid="`signal-${g.portefeuille}`"
             :title="t('equipes.ecart.aide')"
           >
@@ -297,6 +290,9 @@ onMounted(charger)
 .defile { position: relative; overflow-x: auto; max-width: 100%; min-width: 0; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .capacite { display: flex; gap: 0.6rem; align-items: center; margin: 0 0 0.75rem; font-weight: 600; }
+.signal--disponible { background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); font-weight: 600; }
+.signal--depassement { background: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); font-weight: 600; }
+.capacite { justify-content: space-between; }
 .signal { margin: 0 0 0.75rem; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: var(--surface-douce); }
 .trimestre { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; }
 .trimestre select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); }

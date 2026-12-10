@@ -163,7 +163,7 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
 .teinte-5 { --c: var(--portefeuille-5); }
 .teinte-6 { --c: var(--portefeuille-6); }
 .point { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--c); flex: none; }
-.ouvrir-equipes { font: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+.ouvrir-equipes { display: block; margin-top: -0.1rem; font: inherit; font-size: 0.72rem; border: 0; background: none; padding: 0; cursor: pointer; }
 .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.15rem; height: 1.15rem; border-radius: 999px; background: var(--statut-ecart); color: var(--couleur-sur-statut); font-size: 0.7rem; font-weight: 700; }
 .barre {
   --c: var(--portefeuille-0); z-index: 1; min-width: 0; margin: 0.25rem 0.1rem; padding: 0 0.45rem; display: flex; align-items: center; overflow: hidden; white-space: nowrap;

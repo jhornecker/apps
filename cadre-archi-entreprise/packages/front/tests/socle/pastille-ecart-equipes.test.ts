@@ -5,7 +5,7 @@ import { creerI18n } from '~/i18n/options'
 import type { LigneEcartEquipesApi } from '~/utils/equipes'
 
 const i18n = creerI18n()
-const ligne = (o: Partial<LigneEcartEquipesApi>): LigneEcartEquipesApi => ({ portefeuille: 'digital', libelle: 'Digital', coutTrimestre: null, equipesSansCout: 0, etpInternes: 0, capaciteTrimestre: null, ecart: null, statut: 'aucune_equipe', ...o })
+const ligne = (o: Partial<LigneEcartEquipesApi>): LigneEcartEquipesApi => ({ portefeuille: 'digital', libelle: 'Digital', coutTrimestre: null, equipesSansCout: 0, etpInternes: 0, coutAnnuel: null, capaciteAnnuelle: null, ecartAnnuel: null, capaciteTrimestre: null, ecart: null, statut: 'aucune_equipe', ...o })
 const texte = (l: LigneEcartEquipesApi | undefined): string => mount(PastilleEcartEquipes, { props: { ligne: l, trimestre: '2027-T2' }, global: { plugins: [i18n] } }).text().replace(/\s/g, ' ')
 
 describe('pastille « équipes » (Roadmap, Budget) : le serveur calcule, le front écrit', () => {

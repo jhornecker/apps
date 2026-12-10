@@ -2,11 +2,11 @@
 import { useI18n } from 'vue-i18n'
 
 /**
- * Les trois étapes de l'exercice budgétaire : Paramètres et enveloppes, Arbitrage, Suivi. Un simple fil de navigation : chaque étape est un
+ * Les quatre étapes de l'exercice budgétaire : Campagnes (choisir ou créer), Paramètres et enveloppes, Arbitrage, Suivi. Un simple fil de navigation : chaque étape est un
  * écran qui existe déjà ; rien n'est bloqué ni imposé dans l'ordre.
  */
-export type EtapeExercice = 'parametres' | 'arbitrage' | 'suivi'
-const ETAPES: readonly EtapeExercice[] = ['parametres', 'arbitrage', 'suivi']
+export type EtapeExercice = 'campagnes' | 'parametres' | 'arbitrage' | 'suivi'
+const ETAPES: readonly EtapeExercice[] = ['campagnes', 'parametres', 'arbitrage', 'suivi']
 defineProps<{ etape: EtapeExercice }>()
 const emit = defineEmits<{ choisir: [etape: EtapeExercice] }>()
 const { t } = useI18n()

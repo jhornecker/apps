@@ -5,6 +5,7 @@ import Carte from '~/components/socle/Carte.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import type { LectureExerciceApi } from '~/utils/budget'
 import { choixDePeriode, lignesCampagnes, type PeriodeCampagneApi, type SynthesesCampagnesApi, type TypeOuverture } from '~/utils/exercice-campagnes'
+import RecapVoyants from './RecapVoyants.vue'
 import CarteAtterrissage from './CarteAtterrissage.vue'
 import CartoucheCampagnes from './CartoucheCampagnes.vue'
 import DialogueOuvrirCampagne from './DialogueOuvrirCampagne.vue'
@@ -64,6 +65,12 @@ const ouverte = (campagne: string): void => {
       {{ t('budget.exercice_campagnes.erreur_chargement') }}
     </p>
     <template v-else>
+      <RecapVoyants
+        :exercice="ex.id"
+        :annee="annee"
+        mode="suivi"
+        :libelle="libelle"
+      />
       <CartoucheCampagnes
         :annee="annee"
         :synthese="lecture.synthese"

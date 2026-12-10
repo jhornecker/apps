@@ -14,6 +14,7 @@ export type EntreeEcartEquipes = z.input<typeof EntreeEcartEquipes>
 export const LigneEcartEquipes = z.object({
   portefeuille: z.string(), libelle: z.string(),
   coutTrimestre: z.number().int().nullable(), equipesSansCout: z.number().int().min(0), etpInternes: z.number().min(0),
+  coutAnnuel: z.number().int().nullable(), capaciteAnnuelle: z.number().int().nullable(), ecartAnnuel: z.number().int().nullable(),
   capaciteTrimestre: z.number().int().nullable(), ecart: z.number().int().nullable(),
   statut: z.enum(['aucune_equipe', 'cout_non_renseigne', 'capacite_non_fixee', 'disponible', 'depassement', 'equilibre']),
 })
@@ -39,7 +40,7 @@ export const lireEcartEquipes =
       portefeuilles: portefeuilles.map((p) => {
         // Capacité = enveloppe du portefeuille pour la campagne (le quart par trimestre) : plus de capacité interne en ETP.
         const annuelle = enveloppes.find((x) => x.portefeuille === p.code)?.enveloppe ?? null
-        const ecart = ecartCapaciteEquipes(equipes, p.code, lu.data.trimestre, annuelle === null ? null : Math.round(annuelle / 4))
+        const ecart = ecartCapaciteEquipes(equipes, p.code, lu.data.trimestre, annuelle === null ? null : Math.round(annuelle / 4), annuelle)
         return { portefeuille: p.code, libelle: p.libelle, ...ecart }
       }),
     })

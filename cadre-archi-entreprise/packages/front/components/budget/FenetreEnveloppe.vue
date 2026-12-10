@@ -10,7 +10,13 @@ import type { LigneEcartEquipesApi } from '~/utils/equipes'
  * prévu (k€ et ETP) et montre le voyant vert, rouge ou gris au fil de la saisie. Le voyant de la saisie en cours est un simple aperçu : celui
  * de l'enveloppe enregistrée est celui du serveur (`GET /equipes/ecart`). L'enregistrement passe par la commande de l'exercice (le serveur valide).
  */
-const props = defineProps<{ libelle: string; enveloppeK: number | null; ligne: LigneEcartEquipesApi | undefined; trimestre: string }>()
+const props = defineProps<{
+  libelle: string; enveloppeK: number | null; ligne: LigneEcartEquipesApi | undefined; trimestre: string
+  /** Ligne « campagne » sous le titre (ex. Campagne annuelle 2027). */
+  campagne?: string | undefined
+  /** Enveloppe globale (même fenêtre) : somme déjà répartie sur les portefeuilles et disponible pour les nouvelles demandes, en k€, tels que le serveur les donne. */
+  globale?: { repartieK: number; disponibleK: number | null } | undefined
+}>()
 const emit = defineEmits<{ valider: [k: number | null]; equipes: []; ferme: [] }>()
 const { t } = useI18n()
 const { formaterMontantK } = useFormatBudget()
@@ -25,6 +31,12 @@ const voyant = computed<'vert' | 'rouge' | 'gris'>(() => {
 })
 const ecartK = computed(() => (k.value === null || cout.value === null ? null : Math.abs(Math.round(k.value * 1000 / 4 - cout.value))))
 const trimestreTexte = computed(() => props.trimestre.split('-').toReversed().join(' '))
+/** Badge de l'état de la saisie : à l'ouverture (valeur enregistrée), en saisie (modifiée), rien saisi. */
+const badge = computed<'ouverture' | 'saisie' | 'vide'>(() => {
+  if (saisie.value.trim() === (props.enveloppeK === null ? '' : String(props.enveloppeK))) return props.enveloppeK === null ? 'vide' : 'ouverture'
+  return 'saisie'
+})
+const resteK = computed(() => (props.globale === undefined || k.value === null ? null : k.value - props.globale.repartieK))
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 const valider = (): void => {
   if (invalide.value) return
@@ -36,17 +48,24 @@ const valider = (): void => {
 <template>
   <Dialogue
     ref="dialogue"
-    :titre="t('budget.exercice_budgetaire.fenetre.titre', { portefeuille: libelle })"
+    :titre="globale ? t('budget.exercice_budgetaire.fenetre.titre_globale') : t('budget.exercice_budgetaire.fenetre.titre', { portefeuille: libelle })"
     variante="simple"
     soumettre
     @soumet="valider"
     @ferme="emit('ferme')"
   >
     <p class="aide">
-      {{ t('budget.exercice_budgetaire.fenetre.sous_titre') }}
+      <span
+        class="badge"
+        :class="`badge--${badge}`"
+        data-testid="badge-saisie"
+      >{{ t(`budget.exercice_budgetaire.fenetre.badge_${badge}`) }}</span>
+      <template v-if="campagne">
+        {{ campagne }}
+      </template>
     </p>
     <label class="champ">
-      <span>{{ t('budget.exercice_budgetaire.fenetre.enveloppe') }}</span>
+      <span>{{ globale ? t('budget.exercice_budgetaire.fenetre.enveloppe_globale') : t('budget.exercice_budgetaire.fenetre.enveloppe_campagne') }}</span>
       <input
         v-model="saisie"
         type="text"
@@ -63,6 +82,26 @@ const valider = (): void => {
       {{ t('erreur.validation', { champ: t('budget.exercice_budgetaire.fenetre.enveloppe') }) }}
     </p>
     <section
+      v-if="globale"
+      class="staffing"
+    >
+      <p>
+        {{ t('budget.exercice_budgetaire.fenetre.deja_repartie', { repartie: formaterMontantK(globale.repartieK * 1000), reste: resteK === null ? '—' : formaterMontantK(resteK * 1000) }) }}
+      </p>
+      <p
+        class="voyant voyant--gris"
+        role="status"
+        data-testid="voyant-enveloppe"
+      >
+        <span
+          class="pastille"
+          aria-hidden="true"
+        />
+        {{ t('budget.exercice_budgetaire.fenetre.disponible_demandes', { disponible: globale.disponibleK === null ? '—' : formaterMontantK(globale.disponibleK * 1000) }) }}
+      </p>
+    </section>
+    <section
+      v-else
       class="staffing"
       :aria-label="t('budget.exercice_budgetaire.fenetre.staffing')"
     >
@@ -113,7 +152,10 @@ const valider = (): void => {
 </template>
 
 <style scoped>
-.aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
+.aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); display: flex; gap: 0.6rem; align-items: center; }
+.badge { font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.55rem; border-radius: 99px; background: var(--surface-douce); }
+.badge--ouverture { background: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); }
+.badge--saisie { background: color-mix(in srgb, var(--statut-conforme) 18%, var(--surface)); }
 .champ { display: grid; gap: 0.25rem; max-width: 14rem; }
 .champ input { font: inherit; padding: 0.4rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); text-align: right; }
 .rouge { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }

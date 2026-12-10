@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -33,6 +33,13 @@ const annee = Number((props.equipe?.debut ?? props.equipe?.fin ?? '2027').slice(
 const trimestres = trimestresProposes(annee)
 const personnes = ref(props.equipe === undefined ? '0' : String(props.equipe.personnes))
 const active = ref(props.equipe?.active ?? true)
+// Aperçu d'affichage seulement : le serveur recalcule et fait foi à l'enregistrement (coût facial = (internes + externes) ÷ 4).
+const apercuCout = computed(() => {
+  const ok = (v: string): boolean => v.trim() !== '' && /^\d{1,7}([.,]\d{1,3})?$/.test(v.trim())
+  if (!ok(coutInternes.value) && !ok(coutExternes.value)) return null
+  const v = (x: string): number => (ok(x) ? kVersEuros(Number(x.trim().replace(',', '.'))) : 0)
+  return { internes: v(coutInternes.value), externes: v(coutExternes.value), facial: (v(coutInternes.value) + v(coutExternes.value)) / 4 }
+})
 const { envoi, erreur, executer } = useEnvoi()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 
@@ -87,32 +94,34 @@ const valider = async (): Promise<void> => {
         autofocus
       >
     </div>
-    <div class="champ">
-      <label for="eq-portefeuille">{{ t('equipes.fenetre.portefeuille') }}</label>
-      <select
-        id="eq-portefeuille"
-        v-model="portefeuille"
-      >
-        <option value="">
-          {{ t('equipes.fenetre.transverse') }}
-        </option>
-        <option
-          v-for="p in portefeuilles"
-          :key="p.code"
-          :value="p.code"
+    <div class="deux">
+      <div class="champ">
+        <label for="eq-portefeuille">{{ t('equipes.fenetre.portefeuille') }}</label>
+        <select
+          id="eq-portefeuille"
+          v-model="portefeuille"
         >
-          {{ p.libelle }}
-        </option>
-      </select>
-    </div>
-    <div class="champ">
-      <label for="eq-personnes">{{ t('equipes.fenetre.personnes') }}</label>
-      <input
-        id="eq-personnes"
-        v-model="personnes"
-        type="text"
-        inputmode="numeric"
-      >
+          <option value="">
+            {{ t('equipes.fenetre.transverse') }}
+          </option>
+          <option
+            v-for="p in portefeuilles"
+            :key="p.code"
+            :value="p.code"
+          >
+            {{ p.libelle }}
+          </option>
+        </select>
+      </div>
+      <div class="champ">
+        <label for="eq-personnes">{{ t('equipes.fenetre.personnes') }}</label>
+        <input
+          id="eq-personnes"
+          v-model="personnes"
+          type="text"
+          inputmode="numeric"
+        >
+      </div>
     </div>
     <fieldset class="bloc">
       <legend>{{ t('equipes.fenetre.enveloppe') }} <span class="facultative">{{ t('equipes.fenetre.facultative') }}</span></legend>
@@ -158,12 +167,12 @@ const valider = async (): Promise<void> => {
         </div>
       </div>
       <p
-        v-if="modification && equipe?.coutTrimestriel != null"
         class="calcule"
+        :class="{ vide: apercuCout === null }"
         data-testid="cout-trimestriel"
       >
-        <strong>{{ t('equipes.fenetre.cout_trimestriel') }} : {{ formaterMontantK(equipe.coutTrimestriel) }}</strong>
-        <span class="aide">{{ t('equipes.fenetre.cout_trimestriel_aide') }}</span>
+        <strong>{{ t('equipes.fenetre.cout_trimestriel') }} : {{ apercuCout === null ? t('socle.cellule.vide') : formaterMontantK(apercuCout.facial) }}</strong>
+        <span class="aide">{{ apercuCout === null ? t('equipes.fenetre.cout_trimestriel_aide') : t('equipes.fenetre.cout_trimestriel_calcul', { internes: formaterMontantK(apercuCout.internes), externes: formaterMontantK(apercuCout.externes) }) }}</span>
       </p>
     </fieldset>
     <fieldset class="bloc">
@@ -253,6 +262,8 @@ input, select { font: inherit; min-width: 0; padding: 0.45rem 0.65rem; color: va
 .facultative { margin-left: 0.3rem; padding: 0 0.45rem; font-weight: 500; font-size: 0.75rem; color: var(--texte-secondaire); background: var(--surface-douce); border-radius: 99px; }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.9rem; }
 .calcule { display: grid; gap: 0.15rem; margin: 0.2rem 0 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }
+.calcule strong { font-size: 1.1rem; }
+.calcule.vide { background: var(--surface-douce); }
 .case label { display: flex; gap: 0.5rem; align-items: center; }
 .case input { padding: 0; }
 .aide { color: var(--texte-secondaire); font-size: 0.8125rem; }

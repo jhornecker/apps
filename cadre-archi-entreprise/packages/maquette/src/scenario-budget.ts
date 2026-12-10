@@ -53,10 +53,15 @@ export const jouerScenarioBudget = async (routeur: Routeur, horloge: HorlogeMaqu
   // Campagne annuelle : ouverte pour tous les portefeuilles, initiatives retenues
   jour('2026-11-24')
   await commande('ouvrirCampagne', { exercice: EXERCICE, nature: 'annuelle' })
+  // Une campagne de période, pour que le premier écran de l'exercice montre plusieurs campagnes
+  await commande('ouvrirCampagne', { exercice: EXERCICE, nature: 'periode', debut: 1, dureeTrimestres: 1, portefeuilles: ['digital', 'finance'] })
   for (const id of ['INI-001', 'INI-004', 'INI-003']) await commande('retenirDansCampagne', { id, campagne: CAMPAGNE })
   jour('2026-11-25')
   await commande('definirAnnotationArbitrage', { id: 'INI-001', exercice: EXERCICE, annotation: 'Démarrage conditionné à la livraison de la plateforme d\'événements.' })
   await commande('definirAnnotationArbitrage', { id: 'INI-004', exercice: EXERCICE, annotation: 'Échéance réglementaire : non négociable.' })
+
+  // La campagne de T1 est close : le premier écran de l'exercice montre aussi l'état « clôturée »
+  await commande('cloturerCampagne', { campagne: `${EXERCICE}-T1`, titre: 'Clôture de la campagne T1 2027' })
 
   // Cliché de la trajectoire avant le comité DSI
   jour('2026-11-26')
