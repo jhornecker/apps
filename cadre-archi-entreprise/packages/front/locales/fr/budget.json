@@ -829,7 +829,7 @@
       "aucune": "aucune initiative retenue"
     },
     "etp_arrondi": "{arrondi} ETP (calculé : {besoin})",
-    "capacite_totale": "capacité totale",
+    "capacite_trimestre": "capacité totale du trimestre (équipes actives)",
     "part_besoin": "{pct} %",
     "part_du_besoin": "Part du besoin"
   },
@@ -1290,7 +1290,7 @@
       "titre": "Enveloppe · {portefeuille}",
       "enveloppe": "Enveloppe annuelle (k€)",
       "staffing": "Staffing prévu",
-      "rappel": "Staffing prévu {trimestre} : {cout} par trimestre · {etp} ETP internes",
+      "rappel": "Staffing prévu {trimestre} : {cout} par trimestre · {etp} ETP staffés (internes et externes)",
       "voir_equipes": "Voir ou modifier les équipes du portefeuille",
       "titre_globale": "Enveloppe globale",
       "enveloppe_globale": "Enveloppe globale (k€)",
@@ -1316,7 +1316,7 @@
       "voyant": "Voyant",
       "actions": "Équipes",
       "staffing_k": "Staffing prévu / an",
-      "etp": "ETP",
+      "etp": "ETP staffés",
       "equipes": "Équipes"
     },
     "fixer": "Fixer l'enveloppe de « {portefeuille} »",

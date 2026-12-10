@@ -22,7 +22,27 @@ export type ColonneBarres = {
   /** Repère propre à la colonne (base du trimestre, UX-E04-F18), tracé sur sa seule largeur. */
   readonly repere?: number | null
 }
-export type RepereBarres = { readonly cle: string; readonly libelle: string; readonly valeur: number; readonly genre: 'repere' | 'capacite' | 'moyenne' }
+/**
+ * Repère horizontal du graphe. `valeurs` (une par colonne, nulle = pas de repère sur cette colonne) : le repère suit chaque colonne en escalier
+ * (capacité staffée du trimestre) ; `valeur` sert alors à l'échelle (le plus haut) et la légende ne donne pas de chiffre.
+ */
+export type RepereBarres = {
+  readonly cle: string; readonly libelle: string; readonly valeur: number; readonly genre: 'repere' | 'capacite' | 'moyenne'; readonly valeurs?: readonly (number | null)[]
+}
+
+/** Tracé SVG en escalier d'un repère par colonne : un palier par colonne connue, une marche verticale entre deux paliers voisins. */
+export const traceEscalier = (valeurs: readonly (number | null)[], gauche: number, pas: number, y: (v: number) => number): string => {
+  let d = ''
+  let precedent: number | null = null
+  valeurs.forEach((v, i) => {
+    if (v === null) { precedent = null; return }
+    const x0 = gauche + i * pas
+    d += precedent === null ? `M${String(x0)} ${String(y(v))}` : `L${String(x0)} ${String(y(v))}`
+    d += `L${String(x0 + pas)} ${String(y(v))}`
+    precedent = v
+  })
+  return d.trim()
+}
 
 export const positifs = (c: ColonneBarres): number => c.segments.reduce((s, x) => s + Math.max(0, x.valeur), 0)
 export const negatifs = (c: ColonneBarres): number => c.segments.reduce((s, x) => s + Math.min(0, x.valeur), 0)

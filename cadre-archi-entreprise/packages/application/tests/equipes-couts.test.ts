@@ -3,7 +3,7 @@ import { ecartCapaciteEquipes } from '@cadre/domaine'
 import { apercuCoutEquipe, apercuEcartEquipes, creerEquipe, lireEcartEquipes, lireEquipes, modifierEquipe } from '../src/index.ts'
 import { avecEquipes, monde } from './outils.ts'
 
-const eq = (o: object) => ({ portefeuille: 'digital', active: true, ...o })
+const eq = (o: object) => ({ portefeuille: 'digital', active: true, personnes: 0, ...o })
 
 describe('enveloppe de coût et période des équipes', () => {
   it('crée avec une enveloppe et une période, le coût facial trimestriel est calculé par le serveur', async () => {
@@ -45,6 +45,11 @@ describe('ecartCapaciteEquipes (signal, pas une limite)', () => {
   it('disponible : 100 k€ fixés, 75 k€ d\'équipes actives, l\'équipe qui démarre T3 est hors trimestre', () => {
     expect(ecartCapaciteEquipes([paiement, portail], 'digital', '2027-T2', 100_000)).toMatchObject({ coutTrimestre: 75_000, ecart: 25_000, statut: 'disponible' })
     expect(ecartCapaciteEquipes([paiement, portail], 'digital', '2027-T3', 300_000)).toMatchObject({ coutTrimestre: 195_000, statut: 'disponible' })
+  })
+  it('ETP staffés : toutes les personnes des équipes actives du trimestre (internes et externes), comme la capacité staffée', () => {
+    const e = [eq({ personnes: 5, internes: 3, externes: 2, debut: '2027-T1' }), eq({ personnes: 4, debut: '2027-T3' }), eq({ personnes: 7, active: false })]
+    expect(ecartCapaciteEquipes(e, 'digital', '2027-T2', null).etpStaffes).toBe(5)
+    expect(ecartCapaciteEquipes(e, 'digital', '2027-T3', null).etpStaffes).toBe(9)
   })
   it('dépassement : 125 k€ pour 100 k€ fixés', () => {
     const e = [eq({ coutInternes: 150_000, coutExternes: 90_000 }), eq({ coutInternes: 70_000, coutExternes: 190_000 })]

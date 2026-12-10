@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import BarresEmpilees, { type ColonneBarres } from '~/components/socle/BarresEmpilees.vue'
 import { creerI18n } from '~/i18n/options'
+import { traceEscalier } from '~/utils/barres-empilees'
 
 const global = { plugins: [creerI18n()] }
 const formater = (v: number): string => `${String(Math.round(v))} u`
@@ -132,5 +133,13 @@ describe('BarresEmpilees (socle, F09)', () => {
     const w = monter({ colonnes: cols, reperes: [], legende: [] })
     expect(w.findAll('.equivalent thead th').map((t) => t.text())).toEqual(['Période', 'Socle', 'Socle (projetées)', 'Total'])
     expect(w.findAll('.equivalent tbody td').map((t) => t.text())).toEqual(['40 u', '15 u', '55 u'])
+  })
+})
+
+describe('repère en escalier', () => {
+  it('un palier par colonne connue, une marche entre deux paliers, rien sur une colonne sans valeur', () => {
+    const y = (v: number): number => 100 - v * 10
+    expect(traceEscalier([3, 8, null, 8], 0, 10, y)).toBe('M0 70L10 70L10 20L20 20M30 20L40 20')
+    expect(traceEscalier([null, null], 0, 10, y)).toBe('')
   })
 })

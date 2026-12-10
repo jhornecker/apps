@@ -21,7 +21,7 @@ defineProps<{ legende: readonly EntreeLegendeBarres[]; reperes: readonly RepereB
       v-for="r in reperes"
       :key="r.cle"
     >
-      <span :class="['trait', r.genre]" />{{ r.libelle }} : {{ formater(r.valeur) }}
+      <span :class="['trait', r.genre]" />{{ r.valeurs ? r.libelle : `${r.libelle} : ${formater(r.valeur)}` }}
     </li>
   </ul>
 </template>

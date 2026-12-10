@@ -13,7 +13,7 @@ export type EntreeEcartEquipes = z.input<typeof EntreeEcartEquipes>
 
 export const LigneEcartEquipes = z.object({
   portefeuille: z.string(), libelle: z.string(),
-  coutTrimestre: z.number().int().nullable(), equipesSansCout: z.number().int().min(0), etpInternes: z.number().min(0),
+  coutTrimestre: z.number().int().nullable(), equipesSansCout: z.number().int().min(0), etpStaffes: z.number().min(0),
   coutAnnuel: z.number().int().nullable(), capaciteAnnuelle: z.number().int().nullable(), ecartAnnuel: z.number().int().nullable(),
   capaciteTrimestre: z.number().int().nullable(), ecart: z.number().int().nullable(),
   statut: z.enum(['aucune_equipe', 'cout_non_renseigne', 'capacite_non_fixee', 'disponible', 'depassement', 'equilibre']),

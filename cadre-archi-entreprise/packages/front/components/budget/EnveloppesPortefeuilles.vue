@@ -141,7 +141,7 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
       </template>
       <template #cell-etp="{ ligne }">
         <template v-if="est(ligne, 'portefeuille')">
-          {{ ecarts.get(ligne['portefeuille'] as string)?.statut === 'aucune_equipe' || ecarts.get(ligne['portefeuille'] as string) === undefined ? t('socle.cellule.vide') : ecarts.get(ligne['portefeuille'] as string)!.etpInternes }}
+          {{ ecarts.get(ligne['portefeuille'] as string)?.statut === 'aucune_equipe' || ecarts.get(ligne['portefeuille'] as string) === undefined ? t('socle.cellule.vide') : ecarts.get(ligne['portefeuille'] as string)!.etpStaffes }}
         </template>
       </template>
       <template #cell-staffing="{ ligne }">

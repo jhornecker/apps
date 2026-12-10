@@ -132,7 +132,7 @@ const valider = (): void => {
       :aria-label="t('budget.exercice_budgetaire.fenetre.staffing')"
     >
       <p>
-        {{ t('budget.exercice_budgetaire.fenetre.rappel', { trimestre: trimestreTexte, cout: cout === null ? '—' : formaterMontantK(cout), etp: ligne?.etpInternes ?? 0 }) }}
+        {{ t('budget.exercice_budgetaire.fenetre.rappel', { trimestre: trimestreTexte, cout: cout === null ? '—' : formaterMontantK(cout), etp: ligne?.etpStaffes ?? 0 }) }}
       </p>
       <p
         class="voyant"

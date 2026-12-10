@@ -6,7 +6,7 @@ import BarresEmpileesSeparateurs from '~/components/socle/BarresEmpileesSeparate
 import BarresEmpileesLegende from '~/components/socle/BarresEmpileesLegende.vue'
 import BarresEmpileesColonne from '~/components/socle/BarresEmpileesColonne.vue'
 import BarresEmpileesDetail from '~/components/socle/BarresEmpileesDetail.vue'
-import { negatifs, positifs, rectsColonne, totalColonne, type ColonneBarres, type EntreeLegendeBarres, type RepereBarres } from '~/utils/barres-empilees'
+import { negatifs, positifs, rectsColonne, totalColonne, traceEscalier, type ColonneBarres, type EntreeLegendeBarres, type RepereBarres } from '~/utils/barres-empilees'
 
 /**
  * Barres empilées (UX-E04-F09) : un graphique en SVG pour la Roadmap de campagne (budget par trimestre, besoin en ETP). Il ne calcule rien : les colonnes, leurs
@@ -144,16 +144,27 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
             @quitter="quitter"
             @annuler="annuler"
           />
-          <line
+          <template
             v-for="r in reperes"
             :key="r.cle"
-            :class="['repere', r.genre]"
-            :x1="GAUCHE"
-            :x2="LARGEUR"
-            :y1="y(r.valeur)"
-            :y2="y(r.valeur)"
-            :data-repere="r.cle"
-          />
+          >
+            <path
+              v-if="r.valeurs"
+              :class="['repere', r.genre]"
+              :d="traceEscalier(r.valeurs, GAUCHE, pas, y)"
+              fill="none"
+              :data-repere="r.cle"
+            />
+            <line
+              v-else
+              :class="['repere', r.genre]"
+              :x1="GAUCHE"
+              :x2="LARGEUR"
+              :y1="y(r.valeur)"
+              :y2="y(r.valeur)"
+              :data-repere="r.cle"
+            />
+          </template>
           <line
             class="zero"
             :x1="GAUCHE"

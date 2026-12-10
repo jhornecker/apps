@@ -6,7 +6,7 @@ import { creerI18n } from '~/i18n/options'
 import type { LigneEcartEquipesApi } from '~/utils/equipes'
 
 const i18n = creerI18n()
-const ligne: LigneEcartEquipesApi = { portefeuille: 'digital', libelle: 'Digital', coutTrimestre: 195_000, equipesSansCout: 0, etpInternes: 6, coutAnnuel: 780_000, capaciteAnnuelle: null, ecartAnnuel: null, capaciteTrimestre: null, ecart: null, statut: 'capacite_non_fixee' }
+const ligne: LigneEcartEquipesApi = { portefeuille: 'digital', libelle: 'Digital', coutTrimestre: 195_000, equipesSansCout: 0, etpStaffes: 6, coutAnnuel: 780_000, capaciteAnnuelle: null, ecartAnnuel: null, capaciteTrimestre: null, ecart: null, statut: 'capacite_non_fixee' }
 const lus: string[] = []
 /** Faux serveur de l'aperçu : il rend ce que rendrait `GET /equipes/ecart/apercu` (le front ne calcule rien). */
 const serveur = (url: string) => {
