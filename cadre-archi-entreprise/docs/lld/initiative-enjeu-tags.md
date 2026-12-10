@@ -14,7 +14,7 @@ Données : les exemples de ce document sont fictifs. Le jeu réel qui a motivé 
 - **Export de la liste** : une requête serveur produit le fichier (xlsx ou CSV) à partir des mêmes filtres et des colonnes affichées, sur les seules initiatives visibles. Le CSV construit par le navigateur disparaît.
 - **Import** : feuille `initiatives`, deux colonnes de plus, `enjeux` (lien `sert`) et `tags`.
 - **Conversion des données** : aucune (lien nouveau, tags inchangés).
-- **Questions au porteur** (§ 7) : Q1 lien du pilier à l'import, Q2 tags des autres types. Posées une à une.
+- **Questions au porteur** (§ 7) : Q1 lien du pilier à l'import (tranchée : axe seulement, pilier pour un projet sans axe), Q2 tags des autres types. Posées une à une.
 
 ## 1. Inventaire de l'existant
 
@@ -123,7 +123,7 @@ Feuille `initiatives` du gabarit, deux colonnes facultatives :
 | `enjeux` | `ids` | lien `sert` vers chaque enjeu (`ENJ-NN`, stratégique ou opérationnel) ; RG-IEJ-01 à 04 appliquées à la revue |
 | `tags` | `textes` | champ `tags`, une valeur par élément (« Impact : finance; Data : produit ») ; RG-TAG-03 à la revue |
 
-La correspondance d'un fichier client vers ces colonnes (axe → enjeu opérationnel, pilier → stratégique, colonnes annexes → tags) se fait **avant** l'import, dans la conversion vers le gabarit, comme pour les portefeuilles. Cadre ne connaît ni axe ni pilier. Les enjeux doivent exister avant l'import des initiatives (même classeur, feuille `enjeux` lue d'abord, ou déjà dans Cadre). Q1 décide si le pilier donne en plus un lien vers le stratégique.
+La correspondance d'un fichier client vers ces colonnes (axe → enjeu opérationnel, pilier → stratégique, colonnes annexes → tags) se fait **avant** l'import, dans la conversion vers le gabarit, comme pour les portefeuilles. Cadre ne connaît ni axe ni pilier. Les enjeux doivent exister avant l'import des initiatives (même classeur, feuille `enjeux` lue d'abord, ou déjà dans Cadre). Q1 tranchée (a) : un projet qui a un axe reçoit le seul lien vers l'enjeu opérationnel ; un projet sans axe reçoit un lien direct vers le stratégique de son pilier.
 
 Export du référentiel : le lien `sert` est exporté par la feuille `initiatives` (colonne `enjeux`), les tags aussi.
 
@@ -154,5 +154,5 @@ L1 → L2 → L3 en séquence, puis L4, L5. Fichiers partagés avec d'autres cha
 
 ## 7. Questions ouvertes au porteur
 
-- **Q1 — Pilier à l'import.** Le fichier source donne un axe (enjeu opérationnel) et un pilier (stratégique) par projet. (a) L'import ne pose que le lien vers l'enjeu opérationnel ; le stratégique se lit par l'opérationnel, et le pilier ne sert que pour un projet **sans axe** (lien direct vers le stratégique). (b) L'import pose les deux liens à chaque fois. Recommandation : (a), parce que (b) double chaque lien sans rien apprendre de plus et gonfle le compte du stratégique.
+- **Q1 — Pilier à l'import. Tranchée le 10 décembre 2026 : (a).** Le fichier source donne un axe (enjeu opérationnel) et un pilier (stratégique) par projet. (a) L'import ne pose que le lien vers l'enjeu opérationnel ; le stratégique se lit par l'opérationnel, et le pilier ne sert que pour un projet **sans axe** (lien direct vers le stratégique). (b) L'import pose les deux liens à chaque fois. Recommandation : (a), parce que (b) double chaque lien sans rien apprendre de plus et gonfle le compte du stratégique.
 - **Q2 — Tags des autres types.** (a) Facettes (colonnes, filtres, export, Paramétrage › Tags) sur les **initiatives seulement** dans ce lot ; les autres types gardent leurs tags simples. (b) Même traitement pour les applications dès ce lot. Recommandation : (a), la maquette validée ne couvre que les initiatives, et le reste se branche plus tard sans changer le modèle (`type` est déjà un paramètre des requêtes).
