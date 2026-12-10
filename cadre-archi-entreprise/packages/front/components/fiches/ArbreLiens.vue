@@ -86,7 +86,8 @@ const libelleDe = (cle: string): string => (te(`environnement.branche.${cle}`) ?
 const feuilleDeLigne = (l: LigneLienVue, attribut: string | undefined): Feuille => ({ id: l.id, titre: l.titre ?? '', statut: l.statut, type: l.type, niveau: niveauLigne(l), attribut: attributDe(l, attribut) })
 
 const branches = computed<readonly Branche[]>(() => {
-  const liees = props.fiche.sections.map((s): Branche => {
+  // Le lien direct `sert` d'une initiative a sa branche dédiée « Enjeux servis » (directs et via un gap) : la section générique du serveur ferait doublon.
+  const liees = props.fiche.sections.filter((s) => !(estInitiative.value && s.cle === 'sortant_sert')).map((s): Branche => {
     const particularite = PARTICULARITES[s.cle] ?? {}
     const feuilles = s.lignes.map((l) => feuilleDeLigne(l, particularite.attribut))
     const gerable = s.gerable !== undefined && !s.gerable.inverse && particularite.sansAjout !== true
