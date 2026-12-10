@@ -1,7 +1,7 @@
 import type { Result } from '@cadre/domaine'
 
 /** Les usages de l'IA : deux au MVP (conventions/ia.md), l'extraction d'objets depuis des documents et la structure des schémas C1 et C2 au lot 2, la conversation (chat avec outils) au lot 3. Le prompt de chaque usage est un fichier versionné de l'adaptateur. */
-export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'rediger_arbitrage', 'complexite', 'dossier_porte', 'extraction', 'schema', 'dossier', 'transcription', 'jurisprudence', 'conversation', 'qualifier_adherence', 'lissage_campagne', 'noter_application', 'evaluer_regles', 'remplir_source', 'valeur_qualification', 'colonnes_source', 'tableau_plan', 'tableau_lignes'] as const
+export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'rediger_arbitrage', 'complexite', 'dossier_porte', 'deck_porte_b', 'extraction', 'schema', 'dossier', 'transcription', 'jurisprudence', 'conversation', 'qualifier_adherence', 'lissage_campagne', 'noter_application', 'evaluer_regles', 'remplir_source', 'valeur_qualification', 'colonnes_source', 'tableau_plan', 'tableau_lignes'] as const
 export type UsageAssistant = (typeof USAGES_ASSISTANT)[number]
 
 /** Niveaux de modèle de l'assistant (UX-E10-F16) : valeur jamais stockée ni échangée par l'API. */
@@ -13,6 +13,8 @@ export const NIVEAU_USAGE = {
   brouillon_adr: 'simple', rediger_arbitrage: 'simple',
   lissage_campagne: 'simple', dossier: 'simple', dossier_porte: 'simple', complexite: 'simple', jurisprudence: 'simple',
   qualifier_adherence: 'simple',
+  // Deck de la porte B (LLD deck-porte-b) : un appel, tout le contexte transmis par le code ; le niveau `orchestration` est réglé sur Sonnet par déploiement.
+  deck_porte_b: 'orchestration',
   conversation: 'orchestration', extraction: 'orchestration', transcription: 'orchestration',
   qualification: 'analyse', noter_application: 'analyse', evaluer_regles: 'analyse', schema: 'analyse',
   // Remplir depuis une source (UX-E13-L3) : le chat désigne la source, un modèle d'analyse la lit (la conversation ne la lit pas elle-même).

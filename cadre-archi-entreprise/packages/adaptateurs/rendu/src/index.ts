@@ -1,6 +1,6 @@
 import { err, ok, type Result } from '@cadre/domaine'
 import { TYPES_SLIDE_OBJET } from '@cadre/application'
-import type { DonneesAdr, DonneesPackRevue, DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, DonneesSlideObjet, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
+import type { DonneesAdr, DonneesDeckPorteB, DonneesPackRevue, DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, DonneesSlideObjet, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
 
 export const ADAPTATEUR = 'rendu' as const
 
@@ -36,6 +36,15 @@ const LISTE_MAX = 100
 const REGLES_MAX = 50
 const NARRATION_MAX = 6000
 const couper = (texte: string, max: number): string => (texte.length > max ? `${texte.slice(0, max - 1)}…` : texte)
+
+/** Clés en snake_case, récursivement (les valeurs ne changent pas) : le contrat du service Python. */
+const versSnakeValeur = (v: unknown): unknown => {
+  if (Array.isArray(v)) return v.map(versSnakeValeur)
+  if (v !== null && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), versSnakeValeur(x)]))
+  return v
+}
+const versSnake = (v: object): object => versSnakeValeur(v) as object
+const CORPS_DECK_MAX = 200_000
 
 const adr = (a: DonneesAdr) => ({
   id: a.id, titre: couper(a.titre, TITRE_MAX), statut: a.statut, decideur: couper(a.decideur, TITRE_MAX),
@@ -100,6 +109,13 @@ export class RenduDocumentsHttp implements RenduDocuments {
       attendus: d.attendus.slice(0, 50).map((a) => ({ code: a.code, statut: a.statut, note: a.note === null ? null : couper(a.note, 2000) })),
       alertes: d.alertes.slice(0, 50), avis: d.avis,
     })
+  }
+
+  /** Deck de la porte B : faits et slides libres déjà vérifiés et bornés par le code ; le corps total est borné, le service revalide tout. */
+  deckPorteB(d: DonneesDeckPorteB): Promise<Result<Uint8Array, ErreurRendu>> {
+    const corps = versSnake({ faits: d.faits, narrationParIa: d.narrationParIa, recit: d.recit, libres: d.libres })
+    if (JSON.stringify(corps).length > CORPS_DECK_MAX) return Promise.resolve(err({ code: 'rendu_refuse' }))
+    return this.#poster('/rendu/deck-porte-b', corps)
   }
 
   /** Note d'arbitrage : faits coupés aux bornes du service. */
