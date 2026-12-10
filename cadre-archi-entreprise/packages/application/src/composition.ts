@@ -82,6 +82,7 @@ import { changerStatut } from './commandes/changer-statut.ts'
 import { gererTacheAdr } from './commandes/taches-decision.ts'
 import { decisionsEnAttente } from './requetes/decisions-en-attente.ts'
 import { flash } from './requetes/flash.ts'
+import { lireFlashProfil } from './requetes/flash-profil.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
 import { enjeuxServis } from './requetes/enjeux-servis.ts'
@@ -479,6 +480,7 @@ const composerBase = (deps: DepsApplication) => {
     exporterListe: exporterListe(deps),
     transformerTags: transformerTags(deps),
     flash: flash(deps),
+    flashProfil: lireFlashProfil(deps),
     matriceGaps: matriceGaps(deps),
     lireArbreEnjeux: lireArbreEnjeux(deps),
     carteCapacites: carteCapacites(deps),
