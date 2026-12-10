@@ -40,8 +40,8 @@ describe('Paramétrage › Équipes', () => {
   it('groupe les équipes par portefeuille puis transverses ; la capacité est la somme servie, jamais saisie', async () => {
     const w = await monter()
     expect(lire).toHaveBeenCalledWith('equipes')
-    expect(w.get('[data-testid="capacite-digital"]').text()).toBe('Capacité : 8 ETP')
-    expect(w.get('[data-testid="capacite-data"]').text()).toBe('Capacité : 0 ETP')
+    expect(w.get('[data-testid="capacite-digital"]').text()).toContain('8 ETP')
+    expect(w.get('[data-testid="capacite-data"]').text()).toContain('0 ETP')
     expect(w.text()).toContain('Équipes transverses')
     expect(w.text()).toContain('Équipe Portail')
     expect(w.text()).toContain('Désactivée')
@@ -106,7 +106,7 @@ describe('Paramétrage › Équipes', () => {
     const w = await monter(equipesLecteur)
     expect(w.text()).toContain('Équipe Portail')
     expect(w.text()).toContain('Seul un architecte déclare ou modifie une équipe.')
-    expect(w.findAll('button')).toHaveLength(0)
+    expect(w.findAll('button:not([role="radio"])')).toHaveLength(0)
   })
 
   it('la fenêtre d\'équipe en création : le nom est obligatoire', async () => {

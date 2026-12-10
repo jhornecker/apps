@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
-import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.vue'
+import BandesEcartEquipes from '~/components/parametrage/BandesEcartEquipes.vue'
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { trimestreDeReference } from '~/utils/equipes'
@@ -89,11 +89,6 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => {
     >
       <template #cell-portefeuille="{ ligne }">
         {{ de(ligne)?.nom }}
-        <PastilleEcartEquipes
-          v-if="de(ligne)?.nature === 'ptf' && trimestreEcart !== undefined"
-          :ligne="ecarts.get(String(ligne['cle']))"
-          :trimestre="trimestreEcart"
-        />
       </template>
       <template #cell-enveloppe="{ ligne }">
         <span class="n">{{ k(de(ligne)?.enveloppe) }}</span>
@@ -134,6 +129,12 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => {
         </button>
       </template>
     </Tableau>
+    <BandesEcartEquipes
+      v-if="trimestreEcart !== undefined"
+      :portefeuilles="lignes.filter((l) => l.nature === 'ptf').map((l) => ({ code: l.cle, nom: l.nom }))"
+      :ecarts="ecarts"
+      :trimestre="trimestreEcart"
+    />
   </Carte>
 </template>
 

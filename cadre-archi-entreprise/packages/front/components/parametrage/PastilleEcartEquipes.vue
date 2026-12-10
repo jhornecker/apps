@@ -30,7 +30,7 @@ const texte = computed(() => {
   if (props.court !== true || l === undefined || complet.value === '') return complet.value
   if (l.statut === 'disponible') return t('equipes.ecart.court_disponible', { ecart: montant(l.ecart) })
   if (l.statut === 'depassement') return t('equipes.ecart.court_depassement', { ecart: montant(l.ecart) })
-  return t('equipes.ecart.court_incomplet')
+  return l.statut === 'cout_non_renseigne' ? t('equipes.ecart.court_cout_non_renseigne') : t('equipes.ecart.court_incomplet')
 })
 const couleur = computed(() => (props.ligne?.statut === 'depassement' ? 'attente' : props.ligne?.statut === 'disponible' || props.ligne?.statut === 'equilibre' ? 'conforme' : 'brouillon'))
 </script>
