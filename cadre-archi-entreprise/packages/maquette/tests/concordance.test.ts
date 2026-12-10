@@ -469,6 +469,7 @@ const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPor
  * Aucune aujourd'hui : l'écran Enjeux en OKR est porté par le vrai serveur (`creerEnjeu`, `ajouterResultatCle`, `GET /enjeux/arbre`).
  */
 const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
+  'GET /api/flash-profil': 'Flash par profil : composé par la maquette à partir de vraies lectures (agenda, budget, équipes, décisions, NC, enjeux) ; la route serveur reste à concevoir (LLD).',
   'GET /api/enjeux-servis': 'Lien direct initiative → enjeu : simulé en mémoire, la règle serveur reste à concevoir (LLD).',
   'POST /api/enjeux-servis': 'Lien direct initiative → enjeu : simulé en mémoire, la règle serveur reste à concevoir (LLD).',
 }

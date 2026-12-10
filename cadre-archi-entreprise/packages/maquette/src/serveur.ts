@@ -3,6 +3,7 @@ import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, UTILISATEURS_MAQUETTE } from './donnees.ts'
 import { installerTampon } from './tampon.ts'
 import { ecrireEnjeuServi, lireEnjeuxServis } from './simulation-enjeux-servis.ts'
+import { lireFlashProfil } from './simulation-flash-profil.ts'
 
 installerTampon()
 
@@ -52,6 +53,12 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
     'POST /api/enjeux-servis': async (o) => {
       const { routeur, enjeuxServis } = await etat
       try { return await ecrireEnjeuServi(routeur, { utilisateur }, enjeuxServis, o.body as { initiative: string; enjeu: string; action: 'ajouter' | 'retirer' }) } catch (e) { throw erreurDe(e) }
+    },
+    // SIMULÉ (exception maquette) : le Flash par profil, composé de vraies lectures, voir `simulation-flash-profil.ts`. Le vrai serveur n'a que `GET /api/flash`.
+    'GET /api/flash-profil': async (_o, url) => {
+      const { routeur } = await etat
+      const profil = new URLSearchParams(url.split('?')[1] ?? '').get('profil')
+      try { return await lireFlashProfil(routeur, { utilisateur }, profil) } catch (e) { throw erreurDe(e) }
     },
     'GET /api/chat/etat': () => ({ actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }),
   }
