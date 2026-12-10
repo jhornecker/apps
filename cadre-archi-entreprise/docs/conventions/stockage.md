@@ -173,3 +173,9 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Étape de migration `enjeux_okr`, idempotente, à blanc possible : un enjeu sans `niveau` devient `operationnel`, non rattaché (aucun `repond_a`) ; son `indicateur` devient un résultat clé `KR-1` en mode `saisi`, sans valeur ni cible (`a_saisir` : `cible`), jamais un chiffre inventé. Un enjeu qui porte déjà `niveau` est ignoré (`deja_migre`).
 - Dans les fichiers : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu omis tant qu'il est vide.
 - `parametrage/enjeux.yaml` (`max_strategiques`) est relu à chaque lecture ; absent : le défaut (4) ; invalide : le dernier paramétrage valide reste servi.
+
+## Capacité staffée par les équipes (étape `capacite_equipes`)
+
+- Une ligne de `portefeuilles` d'un exercice ne porte plus `capacite_etp` : la capacité en ETP d'un portefeuille se déduit, trimestre par trimestre, des `personnes` de ses équipes actives dans `parametrage/portefeuilles.yaml` (section `equipes`). Les fonctions `transverses` gardent leur `capacite_etp`.
+- **Lecture tolérante** (`format.ts`) : l'ancienne clé est ignorée et disparaît à la prochaine écriture de l'exercice.
+- Étape de migration `capacite_equipes` (en fin d'`ETAPES_MIGRATION`), idempotente, à blanc possible, exercices lus du plus récent au plus ancien : la clé est retirée ; un portefeuille sans équipe reçoit une « Équipe par défaut » (`<portefeuille>_defaut`, `_2`… si le code est pris ; `personnes` = ancienne valeur arrondie au supérieur ; sans coût ni période), journalisée `equipe_par_defaut` ; un portefeuille qui a déjà des équipes est seulement journalisé (`capacite_etp_ignoree`, avec l'écart) ; un portefeuille inconnu du paramétrage est `a_saisir`. Paramétrage illisible : rien n'est touché (`parametrage_invalide`).

@@ -6,6 +6,7 @@ import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, Enjeu, dependancesDeclarees, e
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
+import { ParametragePortefeuillesFichiers } from './parametrage-portefeuilles.ts'
 
 /** Ce que la migration a fait d'un objet : codes neutres, jamais de contenu. */
 export const ACTIONS_JOURNAL = ['modifie', 'renomme', 'ignore', 'erreur', 'a_saisir'] as const
@@ -623,8 +624,106 @@ export const etapeEnjeuxOkr: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr` (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr]
+const NOM_EXERCICE = /^(EXE-\d{4})\.md$/
+
+/**
+ * Capacité staffée (LLD exercice-budgetaire § 3). La capacité en ETP ne se saisit plus par portefeuille dans l'exercice : elle se déduit des équipes
+ * du Paramétrage. Pour chaque exercice dont une ligne de portefeuille porte `capacite_etp` : la clé est retirée ; si le portefeuille n'a aucune équipe,
+ * une « Équipe par défaut » (`<portefeuille>_defaut`, `_2`… si pris) garde la capacité (personnes = ancienne valeur arrondie au supérieur, sans coût ni
+ * période) ; sinon l'ancienne valeur est seulement journalisée. Les exercices sont lus du plus récent au plus ancien : c'est la valeur la plus récente
+ * qui crée l'équipe. Idempotente : un exercice sans `capacite_etp` de portefeuille est ignoré. À blanc, rien n'est écrit, et le journal annonce les
+ * mêmes créations (les équipes à créer sont suivies en mémoire).
+ */
+export const etapeCapaciteEquipes: EtapeMigration = {
+  code: 'capacite_equipes',
+  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
+    const etape = 'capacite_equipes'
+    const dossier = sousRacine(racine, 'exercices')
+    if (dossier === null) throw new Error('chemin_refuse')
+    const entrees: EntreeJournal[] = []
+    const parametrage = new ParametragePortefeuillesFichiers(racine)
+    const etat = await parametrage.lire()
+    // Équipes connues (fichier, puis créations de ce passage) : le portefeuille de chacune et les codes pris.
+    const equipes = etat.parametrage.equipes.map((e) => ({ code: e.code, portefeuille: e.portefeuille, personnes: e.personnes, active: e.active }))
+    const connus = new Set(etat.parametrage.portefeuilles.map((p) => p.code))
+    for (const nom of (await noms(dossier)).reverse()) {
+      const id = NOM_EXERCICE.exec(nom)?.[1]
+      if (id === undefined) continue
+      const chemin = sousRacine(racine, 'exercices', nom)
+      if (chemin === null || !(await lstat(chemin)).isFile()) {
+        entrees.push({ etape, id, action: 'erreur', detail: 'lien_symbolique' })
+        continue
+      }
+      const texte = await readFile(chemin, 'utf8')
+      const brut = entete(texte)
+      if (brut === null) {
+        entrees.push({ etape, id, action: 'erreur', detail: 'en_tete_illisible' })
+        continue
+      }
+      const lignes = (Array.isArray(brut['portefeuilles']) ? brut['portefeuilles'] : []).filter(
+        (l): l is Record<string, unknown> => l !== null && typeof l === 'object' && 'capacite_etp' in l,
+      )
+      if (lignes.length === 0) {
+        entrees.push({ etape, id, action: 'ignore', detail: 'deja_migre' })
+        continue
+      }
+      if (etat.erreur !== null) {
+        // Paramétrage illisible : on ne sait pas quelles équipes existent ; rien n'est touché.
+        entrees.push({ etape, id, action: 'erreur', detail: 'parametrage_invalide' })
+        continue
+      }
+      // La lecture tolérante (`format.ts`) ignore déjà l'ancienne clé : relire puis réécrire l'objet la retire du fichier.
+      const lu = analyser(texte)
+      if (!lu.ok || lu.valeur.type !== 'exercice') {
+        entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
+        continue
+      }
+      let echec = false
+      for (const ligne of lignes) {
+        const portefeuille = typeof ligne['portefeuille'] === 'string' ? ligne['portefeuille'] : ''
+        const valeur = ligne['capacite_etp']
+        if (typeof valeur !== 'number' || !Number.isFinite(valeur) || valeur < 0) continue
+        const siennes = equipes.filter((e) => e.portefeuille === portefeuille)
+        if (siennes.length > 0) {
+          const somme = siennes.filter((e) => e.active).reduce((t, e) => t + e.personnes, 0)
+          entrees.push({ etape, id, action: 'ignore', detail: `capacite_etp_ignoree:${portefeuille} ecart:${String(Math.round((valeur - somme) * 100) / 100)}` })
+          continue
+        }
+        if (!connus.has(portefeuille)) {
+          entrees.push({ etape, id, action: 'a_saisir', detail: `capacite_etp_ignoree:${portefeuille} portefeuille_inconnu` })
+          continue
+        }
+        let code = `${portefeuille}_defaut`
+        for (let n = 2; equipes.some((e) => e.code === code); n++) code = `${portefeuille}_defaut_${String(n)}`
+        const personnes = Math.min(10_000, Math.ceil(valeur))
+        if (!aBlanc) {
+          const ajoutee = await parametrage.ajouterEquipe({ code, libelle: 'Équipe par défaut', portefeuille, personnes, active: true }).catch(() => false)
+          if (!ajoutee) {
+            entrees.push({ etape, id, action: 'erreur', detail: `equipe_par_defaut:${code}` })
+            echec = true
+            continue
+          }
+        }
+        equipes.push({ code, portefeuille, personnes, active: true })
+        entrees.push({ etape, id, action: 'modifie', detail: `equipe_par_defaut:${code} personnes:${String(personnes)}` })
+      }
+      // Une équipe non créée : l'exercice garde sa valeur pour un nouveau passage.
+      if (echec) continue
+      if (!aBlanc) {
+        const ecrit = await depot.ecrire(lu.valeur, auteur)
+        if (!ecrit.ok) {
+          entrees.push({ etape, id, action: 'erreur', detail: ecrit.erreur.code })
+          continue
+        }
+      }
+      entrees.push({ etape, id, action: 'modifie', detail: 'capacite_etp_retiree' })
+    }
+    return entrees
+  },
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes` (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>
