@@ -241,32 +241,39 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
             {{ t(`budget.intro_${onglet}`) }}
           </p>
         </div>
-        <BarreCampagne
-          :compteur="snapshots?.depuisDernierSnapshot ?? 0"
-          :modifiable="modifiable"
-          :avec-snapshot="onglet === 'snapshots'"
-          @prendre="prendre = true"
+        <EtapesExercice
+          class="etapes-page"
+          :etape="etape"
+          @choisir="choisirEtape"
         />
-        <SelecteurExercice
-          v-if="exercices.length > 1"
-          :model-value="courant"
-          :exercices="exercices"
-          @update:model-value="choisirExercice"
-        />
-        <BoutonOuvrirExercice
-          discret
-          :peut-creer="peutCreer"
-          :exercices="exercices"
-          @ouvert="ouvert"
-        />
-        <PassageExercice
-          :exercice="lecture.exercice.id"
-          :titre="lecture.exercice.titre"
-          :annee="lecture.exercice.annee"
-          :peut-passer="lecture.peutPasser"
-          :empreinte="lecture.empreinte"
-          @ouvert="passe"
-        />
+        <div class="outils">
+          <BarreCampagne
+            :compteur="snapshots?.depuisDernierSnapshot ?? 0"
+            :modifiable="modifiable"
+            :avec-snapshot="onglet === 'snapshots'"
+            @prendre="prendre = true"
+          />
+          <SelecteurExercice
+            v-if="exercices.length > 1"
+            :model-value="courant"
+            :exercices="exercices"
+            @update:model-value="choisirExercice"
+          />
+          <BoutonOuvrirExercice
+            discret
+            :peut-creer="peutCreer"
+            :exercices="exercices"
+            @ouvert="ouvert"
+          />
+          <PassageExercice
+            :exercice="lecture.exercice.id"
+            :titre="lecture.exercice.titre"
+            :annee="lecture.exercice.annee"
+            :peut-passer="lecture.peutPasser"
+            :empreinte="lecture.empreinte"
+            @ouvert="passe"
+          />
+        </div>
       </header>
       <MessageErreur
         :message="message"
@@ -279,10 +286,6 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
       >
         {{ information }}
       </p>
-      <EtapesExercice
-        :etape="etape"
-        @choisir="choisirEtape"
-      />
       <!-- La barre d'étapes remplace la rangée d'onglets, masquée (les onglets restent la structure de la page) ; Snapshots et Historique sont dans le menu « … ». -->
       <div class="sans-rangee">
         <details class="autres">
@@ -371,6 +374,9 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
 
 <style scoped>
 .budget { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.etapes-page { flex-basis: 100%; order: 1; }
+.tete > div:first-child { flex-basis: 100%; order: 0; }
+.outils { order: 2; flex-basis: 100%; padding-right: 3.2rem; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; justify-content: flex-end; font-size: 0.85rem; color: var(--texte-secondaire); }
 .tete { display: flex; align-items: flex-start; gap: 1rem; flex-wrap: wrap; justify-content: space-between; }
 h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 44rem; }

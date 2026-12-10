@@ -172,16 +172,15 @@ const ouvert = async (resultat: unknown): Promise<void> => {
       @ouvert="ouvert"
     />
     <template v-else>
+      <p
+        v-if="resume"
+        class="titre-exercice"
+      >
+        {{ t('budget.exercice_titre', { annee: resume.annee }) }}
+      </p>
       <EtapesExercice
         etape="arbitrage"
         @choisir="versEtapeExercice"
-      />
-      <RecapVoyants
-        v-if="courant !== '' && resume"
-        :exercice="courant"
-        :annee="Number(resume.annee)"
-        mode="arbitrage"
-        :libelle="libelle"
       />
       <EnteteArbitrage
         v-bind="{ nom, mois, titre, etape, vue, libelle, exercices, clos, annuelle, avecCapacite }"
@@ -195,7 +194,17 @@ const ouvert = async (resultat: unknown): Promise<void> => {
         @vue="choisirVue"
         @exercice="choisirExercice"
         @campagne="choisirCampagne"
-      />
+      >
+        <template #apres-titre>
+          <RecapVoyants
+            v-if="courant !== '' && resume"
+            :exercice="courant"
+            :annee="Number(resume.annee)"
+            mode="arbitrage"
+            :libelle="libelle"
+          />
+        </template>
+      </EnteteArbitrage>
       <EtatVide
         v-if="campagnes.campagne.value === null && !campagnes.erreur.value"
         :titre="t('budget.arbitrer.aucune_campagne')"
@@ -265,5 +274,6 @@ const ouvert = async (resultat: unknown): Promise<void> => {
 </template>
 
 <style scoped>
+.titre-exercice { margin: 0; font-size: 1.45rem; font-weight: 700; }
 .campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 </style>

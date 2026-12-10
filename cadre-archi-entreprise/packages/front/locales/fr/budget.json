@@ -1053,12 +1053,12 @@
     "aucune_campagne_texte": "Ouvrez une campagne depuis la page Budget, onglet « Exercice et campagnes ».",
     "etapes": {
       "etiquette": "Étapes de la campagne",
-      "arbitrer": "1 · Arbitrer",
+      "arbitrer": "Arbitrer",
       "arbitrer_aide": "retenir, montants, priorités",
       "arbitrer_annuelle": "projeter, montants, priorités",
-      "planifier": "2 · Planifier",
+      "planifier": "Planifier",
       "planifier_aide": "dates, budget par trimestre, capacité",
-      "cloturer": "3 · Clôturer",
+      "cloturer": "Clôturer",
       "cloturer_aide": "bilan, snapshot, décision",
       "cloturer_fin_exercice": "en fin d'exercice"
     },
@@ -1326,6 +1326,7 @@
     "equipes": "Équipes",
     "etapes": {
       "libelle": "Étapes de l'exercice",
+      "fait": "✓",
       "parametres": "Paramètres et enveloppes",
       "arbitrage": "Arbitrage",
       "suivi": "Suivi",
@@ -1372,7 +1373,7 @@
   "recap": {
     "titre_arbitrage": "Récapitulatif",
     "titre_suivi": "Par portefeuille : enveloppe, atterrissage et voyant",
-    "arbitrage": "Retenu",
+    "arbitrage": "Retenu + projeté",
     "suivi": "Atterrissage"
   }
 }
