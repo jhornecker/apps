@@ -107,4 +107,9 @@ OBJET: dict[str, str] = {
     "axe_sante": "Santé technique →",
     "axe_adequation": "Adéquation fonctionnelle →",
     "decide_time": "décidé : {time}",
+    "capacite_non_fixee": "capacité non fixée",
+    "cout_equipes_k": "coût des équipes {k} k€",
+    "situation_aucune_equipe": "aucune équipe active",
+    "situation_cout_non_renseigne": "coût des équipes non saisi",
+    "situation_capacite_non_fixee": "capacité non fixée",
 }

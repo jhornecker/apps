@@ -15,6 +15,7 @@ import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
 import { affecterEquipeInitiative, creerEquipe, modifierEquipe, rattacherEquipe } from './commandes/equipes.ts'
 import { apercuCoutEquipe, lireEquipes } from './requetes/equipes.ts'
 import { apercuEcartEquipes, lireEcartEquipes } from './requetes/ecart-equipes.ts'
+import { exporterSlideCoutEquipes } from './requetes/exporter-slide-cout-equipes.ts'
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
@@ -351,6 +352,7 @@ const composerBase = (deps: DepsApplication) => {
     apercuValeur: apercuValeur(deps),
     lireRoadmapVues: lireRoadmapVues(deps),
     exporterRoadmap: exporterRoadmap(deps),
+    exporterSlideCoutEquipes: exporterSlideCoutEquipes(deps),
     // Validation : portes A et B, avis d'architecture, complexité (L4-E10)
     lireValidation: lireValidation(deps),
     lireGestesDecision: lireGestesDecision(deps),
