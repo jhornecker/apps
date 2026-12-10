@@ -12,7 +12,7 @@ const DureeMs = z.number().min(0)
 const Compte = z.number().int().min(0)
 
 /** Documents que le service de rendu génère (codes neutres). */
-export const DOCUMENTS_RENDUS = ['schema', 'dossier_pptx', 'dossier_docx', 'dossier_porte', 'note_arbitrage', 'roadmap', 'slide_decision', 'pack_revue', 'slide_objet'] as const
+export const DOCUMENTS_RENDUS = ['schema', 'dossier_pptx', 'dossier_docx', 'dossier_porte', 'deck_porte_b', 'note_arbitrage', 'roadmap', 'slide_decision', 'pack_revue', 'slide_objet'] as const
 export const DocumentRendu = z.enum(DOCUMENTS_RENDUS)
 export type DocumentRendu = z.infer<typeof DocumentRendu>
 

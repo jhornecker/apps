@@ -4,6 +4,7 @@ import { donneesNarrationPorte, narrationPorteDegradee, SortieDossierPorte, type
 import { lireValidation } from '../requetes/validation.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { actif, appeler, enErreurCommande, ouvreDegrade } from './appel-assistant.ts'
+import { redigerDeckPorteB, type MotifDegradeDeck } from './deck-porte-b.ts'
 import { charger, validation, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import type { DepsSchemas } from './schemas.ts'
@@ -22,7 +23,8 @@ export const versionSuivanteDossierPorte = (pieces: readonly { nom: string }[], 
   return pieces.reduce((max, p) => Math.max(max, Number(motif.exec(p.nom)?.[1] ?? 0)), 0) + 1
 }
 
-export type ResultatDossierPorte = { degrade: boolean; version: number; piece: PieceJointe }
+/** `motif` et `textesRetires` : seulement pour le deck de la porte B (récit absent ou textes retirés), pour que l'écran le dise. */
+export type ResultatDossierPorte = { degrade: boolean; version: number; piece: PieceJointe; motif?: MotifDegradeDeck | null; textesRetires?: readonly string[] }
 
 /**
  * « Préparer le dossier de porte » : pptx d'une porte, rédigé par l'assistant à partir des attendus et des alertes, **brouillon à valider**
@@ -51,6 +53,22 @@ export const preparerDossierPorte =
     const carte = vue.valeur.portes.find((p) => p.code === porte.data)
     if (carte === undefined) return err(validation('porte', 'porte_inconnue'))
 
+    const nom = nomDossierPorte(initiative.valeur.id, porte.data, version)
+    // Porte B : le deck (LLD deck-porte-b). Porte A : le dossier texte d'avant, inchangé.
+    if (porte.data === 'b') {
+      const deck = await redigerDeckPorteB(deps, acces.valeur.id, initiative.valeur, vue.valeur, carte, { date: deps.horloge.aujourdhui(), version })
+      if (!deck.ok) return deck
+      const rendu = await deps.rendu.deckPorteB(deck.valeur.donnees)
+      if (!rendu.ok) return rendu
+      const jointes = await joindrePiecesGenerees(
+        deps, entree.initiative, 'initiative', [{ nom, extension: '.pptx', contenu: rendu.valeur }], acces.valeur.id,
+        (objet) => (objet.piecesJointes.some((p) => p.nom === nom) ? err({ code: 'conflit_modification', id: objet.id }) : ok(null)),
+      )
+      if (!jointes.ok) return jointes
+      const piece = jointes.valeur[0]
+      return piece === undefined ? err(validation('piece', 'piece_absente')) : ok({ degrade: deck.valeur.degrade, version, piece, motif: deck.valeur.motif, textesRetires: deck.valeur.textesRetires })
+    }
+
     const faits: FaitsDossierPorte = {
       porte: carte.code, libelle: carte.libelle, etat: carte.etat, issue: carte.issue, prevue: carte.prevue, instance: carte.instance,
       initiative: { id: initiative.valeur.id, titre: initiative.valeur.titre, validation: vue.valeur.validation, complexite: vue.valeur.complexite.valeur },
@@ -72,7 +90,6 @@ export const preparerDossierPorte =
 
     const rendu = await deps.rendu.dossierPorte({ ...faits, narration, narrationParIa: !degrade })
     if (!rendu.ok) return rendu
-    const nom = nomDossierPorte(initiative.valeur.id, porte.data, version)
     const jointes = await joindrePiecesGenerees(
       deps, entree.initiative, 'initiative', [{ nom, extension: '.pptx', contenu: rendu.valeur }], acces.valeur.id,
       // Deux préparations simultanées ne partagent jamais un numéro de version.
