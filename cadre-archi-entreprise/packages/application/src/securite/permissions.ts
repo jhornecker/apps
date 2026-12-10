@@ -138,6 +138,7 @@ export const PERMISSIONS = {
   listerRepriseEngagees: TOUS,
   ouvrirCampagne: ARCHITECTE_DECIDEUR,
   ajouterPortefeuilleACampagne: ARCHITECTE_DECIDEUR,
+  modifierCampagne: ARCHITECTE_DECIDEUR,
   annulerOuvertureCampagne: ARCHITECTE_DECIDEUR,
   rouvrirCampagne: ARCHITECTE_DECIDEUR,
   cloturerCampagne: ARCHITECTE_DECIDEUR,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ObjetId, type CampagneId, type ExerciceId, type IniId, type Result } from '@cadre/domaine'
 import {
-  ajouterPortefeuilleACampagne, annulerOuvertureCampagne, definirStatutBudget, empreinteObjet, listerCampagnes, listerRepriseEngagees, ouvrirCampagne, ParametragePortefeuillesMemoire,
+  ajouterPortefeuilleACampagne, annulerOuvertureCampagne, definirStatutBudget, empreinteObjet, listerCampagnes, listerRepriseEngagees, modifierCampagne, ouvrirCampagne, ParametragePortefeuillesMemoire,
   reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
@@ -145,6 +145,38 @@ describe('annulerOuvertureCampagne et rouvrirCampagne (F11 Q3)', () => {
     expect(ok(await rouvrirCampagne(deps(m2))({ campagne: T1, motif: '   ' })).campagnes[0]?.etat).toBe('en_cours')
     expect((await derniereNote(m2, EXE))?.motif ?? null).toBeNull()
     expect(await rouvrirCampagne(deps(await jeu([], ['lecteur'])))({ campagne: T1 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
+})
+
+describe('modifierCampagne (LLD exercice-budgetaire § 2.1)', () => {
+  it('change la période d’une campagne vide et trace la note ; rend le nouvel identifiant', async () => {
+    const m = await jeu([{ periode: 't1', portefeuilles: ['digital'] }])
+    const r = ok(await modifierCampagne(deps(m))({ campagne: T1, nature: 'periode', debut: 1, dureeTrimestres: 2, portefeuilles: ['digital', 'data'] }))
+    expect(r.campagne).toBe(S1)
+    expect(r.exercice.campagnes).toEqual([expect.objectContaining({ periode: 's1', portefeuilles: ['digital', 'data'], etat: 'en_cours' })])
+    expect(await derniereNote(m, EXE)).toMatchObject({ action: 'modifierCampagne' })
+  })
+
+  it('garde la période et change les portefeuilles ; refuse de retirer un portefeuille qui porte une retenue, ou de changer de période', async () => {
+    const m = await jeu([{ periode: 't1', portefeuilles: ['digital'] }])
+    ok(await retenirDansCampagne(deps(m))({ id: 'INI-001' as IniId, campagne: T1 }))
+    const r = ok(await modifierCampagne(deps(m))({ campagne: T1, nature: 'periode', debut: 1, portefeuilles: ['digital', 'data'] }))
+    expect(r.exercice.campagnes[0]?.portefeuilles).toEqual(['digital', 'data'])
+    expect(await modifierCampagne(deps(m))({ campagne: T1, nature: 'periode', debut: 1, portefeuilles: ['data'] }))
+      .toEqual({ ok: false, erreur: { code: 'campagne_non_vide', campagne: T1, retenues: 1 } })
+    expect(await modifierCampagne(deps(m))({ campagne: T1, nature: 'periode', debut: 2, portefeuilles: ['digital'] }))
+      .toEqual({ ok: false, erreur: { code: 'campagne_non_vide', campagne: T1, retenues: 1 } })
+  })
+
+  it('refuse une campagne clôturée, une période prise, un portefeuille inconnu, un lecteur, une empreinte périmée', async () => {
+    const m = await jeu([{ periode: 't1', portefeuilles: ['digital'] }, { periode: 't2', portefeuilles: ['data'], etat: 'cloturee' }])
+    expect(await modifierCampagne(deps(m))({ campagne: T2, nature: 'periode', debut: 2, portefeuilles: ['data'] })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await modifierCampagne(deps(m))({ campagne: T1, nature: 'periode', debut: 2, portefeuilles: ['digital'] })).toMatchObject({ ok: false, erreur: { code: 'campagne_existante', campagne: T2 } })
+    expect(await modifierCampagne(deps(m))({ campagne: T1, nature: 'periode', debut: 1, portefeuilles: ['inconnu'] })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'portefeuille_inconnu' } })
+    expect(await modifierCampagne(deps(m))({ campagne: T1, nature: 'periode', debut: 1, dureeTrimestres: 3, portefeuilles: ['digital'] })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'periode_invalide' } })
+    expect(await modifierCampagne(deps(m))({ campagne: T1, empreinte: 'perimee', nature: 'periode', debut: 1, portefeuilles: ['data'] })).toMatchObject({ ok: false, erreur: { code: 'conflit_modification' } })
+    expect(await modifierCampagne(deps(await jeu([{ periode: 't1', portefeuilles: ['digital'] }], ['lecteur'])))({ campagne: T1, nature: 'periode', debut: 1, portefeuilles: ['data'] }))
+      .toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
   })
 })
 

@@ -47,7 +47,7 @@ import { ouvrirExerciceSuivant } from './commandes/passage-exercice.ts'
 import { cloturerCampagne, cloturerExercice } from './commandes/cloture-campagne.ts'
 import { previsualiserCloture, previsualiserOuvertureCampagne } from './requetes/cloture-campagne.ts'
 import { acterSnapshot, prendreSnapshot } from './commandes/snapshots.ts'
-import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
+import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
 import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsualiserActe } from './requetes/snapshots.ts'
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
@@ -312,6 +312,7 @@ const composerBase = (deps: DepsApplication) => {
     listerRepriseEngagees: listerRepriseEngagees(deps),
     ouvrirCampagne: ouvrirCampagne(deps),
     ajouterPortefeuilleACampagne: ajouterPortefeuilleACampagne(deps),
+    modifierCampagne: modifierCampagne(deps),
     annulerOuvertureCampagne: annulerOuvertureCampagne(deps),
     rouvrirCampagne: rouvrirCampagne(deps),
     cloturerCampagne: cloturerCampagne(deps),

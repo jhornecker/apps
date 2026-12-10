@@ -23,7 +23,7 @@ Hors périmètre : la capacité en ETP des **fonctions transverses** (`transvers
 ### 2.1 Modifier une campagne ouverte
 
 Nouvelle commande `modifierCampagne` (architecte et décideur, comme `ouvrirCampagne`) : `{ campagne, empreinte, nature, debut, dureeTrimestres?, portefeuilles? }`.
-Fonction pure du domaine `modifier(exercice, ancienne, nouvelle, portefeuilles, retenues)` :
+Fonction pure du domaine `modifierReglagesCampagne(exercice, ancienne, nouvelle, portefeuilles, retenues)` :
 
 - La campagne doit être **en cours** (une campagne clôturée se rouvre d'abord : `etat_incompatible`).
 - **Même période** : la liste des portefeuilles est remplacée (l'annuelle n'en porte jamais). Ajouter suit les règles d'ouverture (portefeuille connu, pas de
@@ -66,7 +66,9 @@ Route : `POST /commandes/modifierCampagne`, sortie `{ exercice, campagne }` (le 
 Étape de migration `capacite_equipes` (en fin d'`ETAPES_MIGRATION`, idempotente, journalisée comme les autres) :
 
 1. Pour chaque `exercices/EXE-AAAA.md` dont une ligne de `portefeuilles` porte `capacite_etp` : la clé est retirée du fichier.
-2. Si le portefeuille n'a **aucune équipe** dans `parametrage/portefeuilles.yaml`, une équipe est créée pour garder la capacité : voir la question ouverte Q1.
+2. Si le portefeuille n'a **aucune équipe** dans `parametrage/portefeuilles.yaml`, une **équipe par défaut** est créée pour garder la capacité (Q1, tranchée
+   le 10 décembre) : code `<portefeuille>_defaut` (suffixe `_2` si pris), libellé « Équipe par défaut », rattachée au portefeuille, `personnes` = l'ancienne
+   valeur arrondie à l'entier supérieur, sans coût ni période, active. Elle se renomme ou se complète ensuite dans le Paramétrage. Journal : `equipe_par_defaut`.
 3. Si le portefeuille a déjà des équipes, l'ancienne valeur est seulement journalisée (`capacite_etp_ignoree`, avec l'écart entre l'ancienne valeur et la
    somme des équipes), sans rien créer.
 
@@ -86,9 +88,8 @@ capacités parlantes.
 
 ## 5. Questions ouvertes
 
-- **Q1** (porteur) : un portefeuille qui a des ETP saisis dans Budget mais aucune équipe : la conversion crée-t-elle une équipe « Équipe <portefeuille> » avec
-  ces ETP (sans coût ni période, à renommer), ou oublie-t-elle ces ETP (la Roadmap affichera « indéfini » jusqu'à la déclaration d'une équipe) ?
-  Proposition : créer l'équipe, pour que la Roadmap ne change pas le jour de la bascule.
+- **Q1** (tranchée par le porteur le 10 décembre 2026) : un portefeuille qui a des ETP saisis dans Budget mais aucune équipe reçoit une équipe par défaut
+  avec ces ETP (§ 3). Plus aucune question ouverte.
 
 Décisions prises dans ce document (sans question, réversibles) : ETP staffés = `personnes` ; changement de période refusé tant qu'une initiative est retenue ;
 repère de la Roadmap = maximum staffé de l'horizon ; transverses inchangées.

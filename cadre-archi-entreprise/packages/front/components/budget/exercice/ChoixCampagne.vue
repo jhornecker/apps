@@ -13,8 +13,8 @@ import DialogueCampagne from './DialogueCampagne.vue'
 /**
  * Premier écran de l'exercice budgétaire (PNG 02) : les campagnes de l'exercice (en cours, clôturée, prévue), « + Créer une campagne » (fenêtre nature, période et
  * portefeuilles concernés), le stylo (les paramètres et enveloppes de la campagne) et Ouvrir ou Consulter. Tout vient de `GET .../syntheses-campagnes` ; les boutons
- * sont visibles dès que le serveur autorise la saisie, sans passer par le mode Édition. La modification de la nature, de la période ou des portefeuilles d'une
- * campagne déjà ouverte n'existe pas côté serveur : le stylo ouvre la même fenêtre (simulé, à concevoir).
+ * sont visibles dès que le serveur autorise la saisie, sans passer par le mode Édition. Le stylo ouvre la même fenêtre et modifie la nature, la période ou les
+ * portefeuilles d'une campagne en cours (commande `modifierCampagne`).
  */
 const props = defineProps<{ lecture: LectureExerciceApi; annee: number; modifiable: boolean; libelle: (code: string) => string }>()
 const emit = defineEmits<{ change: [information: string]; arbitrer: [campagne: string]; consulter: [campagne: string] }>()
@@ -23,7 +23,7 @@ const api = useApi()
 const syntheses = ref<SynthesesCampagnesApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const dialogue = ref<{ type: TypeOuverture; debut: number } | null>(null)
-/** Stylo : la campagne dont la fenêtre modifie la nature, la période et les portefeuilles (simulé, le serveur ne le sait pas). */
+/** Stylo : la campagne dont la fenêtre modifie la nature, la période et les portefeuilles. */
 const modification = ref<{ campagne: string; type: TypeOuverture; debut: number; portefeuilles: readonly string[] } | null>(null)
 const ex = computed(() => props.lecture.exercice)
 const charger = async (): Promise<void> => {
@@ -65,9 +65,9 @@ const creer = (periodeOuverte?: PeriodeCampagneApi): void => {
 const modifier = (l: LigneCampagne): void => {
   modification.value = { campagne: l.campagne, ...choixDePeriode(l.periode), portefeuilles: l.annuelle ? codes.value : l.portefeuilles }
 }
-const simule = (campagne: string): void => {
+const modifiee = (campagne: string): void => {
   modification.value = null
-  emit('change', t('budget.choix.simule_fait', { campagne }))
+  emit('change', t('budget.choix.modifiee', { campagne }))
 }
 const ouverte = (campagne: string): void => {
   dialogue.value = null
@@ -188,7 +188,7 @@ const ouverte = (campagne: string): void => {
       :modification="modification ?? undefined"
       @ferme="dialogue = null; modification = null"
       @ouverte="ouverte"
-      @simule="simule"
+      @modifiee="modifiee"
     />
   </div>
 </template>

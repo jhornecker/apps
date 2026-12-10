@@ -1354,7 +1354,7 @@
     "ouvrir_suite": "Ouvrir ›",
     "glyphe_modifier": "✎",
     "modifier": "Modifier les paramètres de « {campagne} »",
-    "modifier_info": "Les paramètres et enveloppes de la campagne (la nature, la période et les portefeuilles d'une campagne ouverte ne se modifient pas encore)",
+    "modifier_info": "La nature, la période et les portefeuilles de la campagne",
     "aide": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres ; les enveloppes se fixent ensuite dans l'étape Paramètres. Tout est facultatif au départ : une campagne vide s'ouvre.",
     "fenetre": {
       "titre": "Créer une campagne",
@@ -1363,11 +1363,11 @@
       "periode": "Période",
       "portefeuilles": "Portefeuilles concernés",
       "aide": "Les enveloppes globale et par portefeuille se fixent ensuite dans la campagne (étape Paramètres). Tout est facultatif au départ : une campagne vide s'ouvre.",
-      "simule": "Maquette : le serveur ne sait pas encore modifier la nature, la période ou les portefeuilles d'une campagne ouverte. L'enregistrement est simulé et rien n'est changé.",
+      "aide_modifier": "Changer de période n'est possible que si aucune initiative n'est retenue dans la campagne ; un portefeuille qui en porte une reste coché.",
       "creer": "Créer la campagne",
       "enregistrer": "Enregistrer"
     },
-    "simule_fait": "Modification de « {campagne} » simulée : le serveur ne sait pas encore la faire."
+    "modifiee": "Campagne « {campagne} » modifiée."
   },
   "intro_choix": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres.",
   "recap": {
