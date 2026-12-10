@@ -142,7 +142,7 @@ def test_lots_par_vague_et_decisions_en_cartes() -> None:
     tout = textes(rendre(EXEMPLES["lots"]))
     assert "Vague 2" in tout and "INI-003 · Nouveau moteur de gestion" in tout and "Démarre T1 2027" in tout and "attend 2" in tout and "Non placée" in tout
     tout = textes(rendre(EXEMPLES["decisions"]))
-    assert "Lancer la phase 1" in tout and "Reportée" in tout and "Conditions de succès" in tout
+    assert "Lancer la phase 1" in tout and "Remplacée" in tout and "attente 12 j" in tout and "Décideur : Direction SI" in tout
 
 
 def test_gantt_barres_marges_et_jalons() -> None:

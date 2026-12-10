@@ -88,6 +88,8 @@ export const PERMISSIONS = {
   exporterSlideCapacites: TOUS,
   // Export pptx de la slide Lots par vague : l'ordre de construction rendu en fichier (mêmes droits que `lireOrdreConstruction`), rien n'est écrit
   exporterSlideLots: TOUS,
+  // Export pptx de la slide Décisions : les décisions en attente rendues en fichier (mêmes droits que `decisionsEnAttente`), rien n'est écrit
+  exporterSlideDecisions: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,

@@ -427,9 +427,15 @@ def _decisions(c: _Contexte, o: SlideDecisions) -> None:
         rond = forme(s, x + int(0.5 * CM), y + int(0.5 * CM), int(0.9 * CM), int(0.9 * CM), BLANC, rond=0.5)
         ecrire(rond, str(i + 1), pt=14, couleur=ENCRE, gras=True, align=PP_ALIGN.CENTER, marges=(0, 0))
         zone(s, x + int(1.6 * CM), y + int(0.35 * CM), w - int(5.2 * CM), int(1.3 * CM), couper(carte.titre, w - int(5.2 * CM), 17, 2, True), pt=17, couleur=BLANC, gras=True)
-        pastille(s, x + w - int(3.4 * CM), y + int(0.6 * CM), int(3.0 * CM), carte.statut.texte, carte.statut.ton)
+        pastille(s, x + w - int(3.4 * CM), y + int(0.6 * CM), int(3.0 * CM), c.t(f"decision_{carte.statut}"), _TON_DECISION[carte.statut])
         zone(s, x + int(0.5 * CM), y + int(1.8 * CM), w - int(1.0 * CM), int(2.2 * CM), couper(carte.texte, w - int(1.0 * CM), 13, 3), pt=13, couleur=BLANC, ancre=MSO_ANCHOR.TOP)
-        zone(s, x + int(0.5 * CM), y + h - int(1.1 * CM), w - int(1.0 * CM), int(0.8 * CM), couper(carte.pied, w - int(1.0 * CM), 10, 1), pt=10, couleur=CLAIRS["gris"])
+        pied = " · ".join(
+            ([c.t("decideur").format(nom=carte.decideur)] if carte.decideur else [])
+            + ([carte.reference] if carte.reference else [])
+            + ([c.t("decision_bloque").format(initiative=carte.bloque)] if carte.bloque else [])
+            + ([c.t("decision_attente").format(n=carte.attente_jours)] if carte.attente_jours is not None else [])
+        )
+        zone(s, x + int(0.5 * CM), y + h - int(1.1 * CM), w - int(1.0 * CM), int(0.8 * CM), couper(pied, w - int(1.0 * CM), 10, 1), pt=10, couleur=CLAIRS["gris"])
     if o.note:
         lignes = (len(o.cartes) + 1) // 2
         note(s, MARGE, HAUT + lignes * (h + ecart), c.utile, o.note, h=int(1.1 * CM))
