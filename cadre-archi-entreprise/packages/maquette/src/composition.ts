@@ -21,6 +21,8 @@ import { jouerScenarioDecisions } from './scenario-decisions.ts'
 import { jouerScenarioBudget } from './scenario-budget.ts'
 import { LOTS_IMPORT_MAQUETTE, MESURES_SANTE_MAQUETTE } from './donnees-import-sante.ts'
 import { jouerScenarioEnjeux } from './scenario-enjeux.ts'
+import { jouerScenarioTags } from './scenario-tags.ts'
+import { creerStockEnjeuxServis } from './simulation-enjeux-servis.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
@@ -81,6 +83,8 @@ export const composer = async () => {
   await jouerScenarioDecisions(routeur, horloge)
   await jouerScenarioBudget(routeur, horloge)
   await jouerScenarioEnjeux(routeur, horloge)
+  const enjeuxServis = creerStockEnjeuxServis()
+  await jouerScenarioTags(routeur, horloge, enjeuxServis)
   horloge.regler('2026-11-29T10:00:00.000Z')
-  return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
+  return { deps, routeur, portefeuilles, enjeuxServis, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

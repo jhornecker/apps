@@ -89,11 +89,21 @@
     "cible": "Cible",
     "depart": "Valeur de départ",
     "unite": "Unité",
-    "unites": { "pourcentage": "Pourcentage", "nombre": "Nombre", "euros": "Euros", "heures": "Heures", "minutes": "Minutes" },
+    "unites": {
+      "pourcentage": "Pourcentage",
+      "nombre": "Nombre",
+      "euros": "Euros",
+      "heures": "Heures",
+      "minutes": "Minutes"
+    },
     "jalon_cible": "Nombre d'étapes",
     "jalon_actuel": "Étapes franchies",
     "calcul": "Calcul par Cadre",
-    "calculs": { "part_applications_etiquette": "Part des applications portant une étiquette", "part_applications_hors_support": "Part des applications sur technologie hors support", "part_applications_conformes": "Part des applications conformes à une règle" },
+    "calculs": {
+      "part_applications_etiquette": "Part des applications portant une étiquette",
+      "part_applications_hors_support": "Part des applications sur technologie hors support",
+      "part_applications_conformes": "Part des applications conformes à une règle"
+    },
     "etiquette": "Étiquette",
     "critiques": "Applications critiques seulement",
     "regle": "Identifiant de la règle (REG-…)",
@@ -114,5 +124,44 @@
     "gap_rattache": "Gap rattaché à l'enjeu."
   },
   "message_strategique_cree": "Enjeu stratégique créé.",
-  "message_resultat_enregistre": "Résultat clé enregistré."
+  "message_resultat_enregistre": "Résultat clé enregistré.",
+  "servis": {
+    "titre": "Enjeux servis",
+    "branche": "Enjeux servis",
+    "niveau": {
+      "strategique": "Stratégique",
+      "operationnel": "Opérationnel"
+    },
+    "lien": {
+      "direct": "Direct",
+      "via_gap": "Via un gap",
+      "calcule": "calculé"
+    },
+    "deja_via_gap": "déjà servi via un gap",
+    "erreur": "Les enjeux servis n'ont pas pu être enregistrés.",
+    "rattacher": "Rattacher à un enjeu",
+    "colonne": {
+      "id": "ID",
+      "titre": "Titre",
+      "niveau": "Niveau",
+      "lien": "Lien",
+      "actions": "Actions"
+    },
+    "retirer": "Retirer l'enjeu {code}",
+    "fenetre": {
+      "titre": "Rattacher à un enjeu",
+      "recherche": "Rechercher un enjeu (code, titre)…",
+      "niveau": "Niveau d'enjeu",
+      "niveau_tous": "Tous",
+      "niveau_strategique": "Stratégiques",
+      "niveau_operationnel": "Opérationnels",
+      "liste": "Enjeux",
+      "aucun": "Aucun enjeu ne correspond.",
+      "aide": "Un enjeu stratégique se choisit seul, sans enjeu opérationnel. Plusieurs enjeux sont possibles. Le lien n'a aucun effet sur les résultats clés calculés.",
+      "selection": "{n} enjeu sélectionné | {n} enjeux sélectionnés",
+      "annuler": "Annuler",
+      "rattacher": "Enregistrer"
+    },
+    "simulation": "Maquette : les liens directs sont simulés (table en mémoire du navigateur). Les enjeux « via un gap » sont calculés par le vrai serveur."
+  }
 }

@@ -17,7 +17,8 @@
     "risk": "Risque"
   },
   "branche": {
-    "dependances": "Dépendances"
+    "dependances": "Dépendances",
+    "enjeux_servis": "Enjeux servis"
   },
   "ajouter": "Ajouter à {branche}",
   "fermer_ajout": "Fermer l'ajout",

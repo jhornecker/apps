@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { filtrerLignes, trierLignes, type Ligne, type Sens } from '~/utils/tableau'
 
@@ -48,7 +48,7 @@ const props = defineProps<{
    */
   triExterne?: { cle: string; sens: Sens } | null
 }>()
-const emit = defineEmits<{ ouvrir: [ligne: Ligne]; trier: [tri: { cle: string; sens: Sens }] }>()
+const emit = defineEmits<{ ouvrir: [ligne: Ligne]; trier: [tri: { cle: string; sens: Sens }]; /** Lignes réellement affichées (après filtre et tri) : l'export d'un tableau part de là. */ affichees: [lignes: readonly Ligne[]] }>()
 const { t } = useI18n()
 
 const interne = ref<{ cle: string; sens: Sens } | undefined>(props.triInitial)
@@ -67,6 +67,7 @@ const affichees = computed(() => {
   const triees = tri.value ? trierLignes(filtrees, tri.value.cle, tri.value.sens) : filtrees
   return triees.map((p) => p[LIGNE] as Ligne)
 })
+watch(affichees, (l) => emit('affichees', l), { immediate: true })
 /** Un clic ou une touche sur un lien, un bouton ou un champ de la ligne reste à cet élément : la ligne ne s'ouvre pas en plus. */
 const ouvrirLigne = (e: Event, l: Ligne): void => {
   if ((e.target as HTMLElement | null)?.closest('a, button, input, select, textarea')) return
