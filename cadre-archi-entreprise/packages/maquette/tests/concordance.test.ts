@@ -16,14 +16,14 @@ import { OrdreConstruction, ParametragePortefeuillesMemoire } from '../../applic
 import { ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
-import { SortieAgenda, SortieEcheancesInstances, SortieEquipes } from '../../api/src/sorties.ts'
+import { SortieAgenda, SortieEcheancesInstances, SortieEquipes, SortieFlashProfil } from '../../api/src/sorties.ts'
 import { LectureRoadmap } from '../../application/src/index.ts'
 import jeu from '../src/jeu.json'
 import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
 import { creerFauxServeur } from '../src/serveur.ts'
 
 type Reponse = { statut: number; corps: unknown }
-type RoleJoue = 'architecte' | 'lecteur'
+type RoleJoue = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 type Joueur = (methode: 'GET' | 'POST', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
 
 /** Le paramétrage des portefeuilles de la maquette est le fichier des seeds : le vrai serveur le lit tel quel. */
@@ -48,6 +48,8 @@ const racines: string[] = []
 /** Le vrai serveur lit le rôle de l'appelant dans l'en-tête `authorization` (jeton fictif) ; le jeu fictif de la maquette est chargé dans ses adaptateurs en mémoire. */
 const JETONS: Record<RoleJoue, Utilisateur & { jeton: string }> = {
   architecte: { jeton: 'arch', id: 'a.durand', roles: ['architecte'] },
+  decideur: { jeton: 'dec', id: 'd.decideur', roles: ['decideur'] },
+  porteur: { jeton: 'por', id: 'p.porteur', roles: ['porteur'] },
   lecteur: { jeton: 'lec', id: 'l.lecteur', roles: ['lecteur'] },
 }
 /**
@@ -123,6 +125,24 @@ const scenario = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
   reponses['app_lecteur_refuse_creer'] = await cmd('mettreAJourApplication', { ...nouvelle, id: 'APP-901' }, 'lecteur')
   reponses['app_lecteur_refuse_portefeuille'] = await cmd('creerPortefeuille', { ...essai, code: 'lecteur' }, 'lecteur')
   return reponses
+}
+
+/**
+ * Flash par profil (LLD flash-profil, lot F1) : la route est celle du vrai serveur des deux côtés. Les chiffres viennent du jeu de chaque serveur (le faux a son
+ * scénario d'initialisation) : on compare le statut, le profil, la lecture seule, le périmètre, ce qui reste simulé, la composition (codes des tuiles et des blocs)
+ * et la conformité de la sortie à son schéma. Un paramètre `profil` est ignoré : le profil vient des rôles de la session.
+ */
+const scenarioFlashProfil = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const reponses: Record<string, Reponse> = {}
+  const forme = (r: Reponse): Reponse => {
+    const f = r.corps as { profil: string; lectureSeule: boolean; perimetre: unknown; derniereVisite: string; simule: string[]; tuiles: { code: string }[]; blocs: { code: string; type: string }[] }
+    return r.statut !== 200
+      ? r
+      : { statut: r.statut, corps: { profil: f.profil, lectureSeule: f.lectureSeule, perimetre: f.perimetre, derniereVisite: f.derniereVisite, simule: f.simule, tuiles: f.tuiles.map((t) => t.code), blocs: f.blocs.map((b) => `${b.code}:${b.type}`) } }
+  }
+  for (const role of ['architecte', 'decideur', 'porteur', 'lecteur'] as const) reponses[`flash_${role}`] = await jouer('GET', '/flash-profil', undefined, role)
+  reponses['flash_profil_demande_ignore'] = await jouer('GET', '/flash-profil?profil=directeur_hors_dsi', undefined, 'lecteur')
+  return Object.fromEntries(Object.entries(reponses).map(([k, r]) => [k, forme(r)]))
 }
 
 /** Refus des écrans Initiatives et Lots, indépendants des données : la même entrée donne le même statut, le même code et le même corps sur les deux serveurs. */
@@ -408,6 +428,22 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     for (const r of [faux['ordre_lecteur'], vrai['ordre_lecteur']]) expect(OrdreConstruction.safeParse(r?.corps).success).toBe(true)
   })
 
+  it('Flash par profil : même profil, même périmètre, même composition et sortie conforme sur les deux serveurs', async () => {
+    const brut = { faux: {} as Record<string, Reponse>, vrai: {} as Record<string, Reponse> }
+    const capter = (cible: Record<string, Reponse>, jouer: Joueur): Joueur => async (m, c, corps, role) => {
+      const r = await jouer(m, c, corps, role)
+      cible[`${role ?? 'architecte'}${c}`] = r
+      return r
+    }
+    const faux = await scenarioFlashProfil(capter(brut.faux, fauxServeur()))
+    const vrai = await scenarioFlashProfil(capter(brut.vrai, await vraiServeur()))
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    const profils: Record<string, string> = { flash_architecte: 'architecte', flash_decideur: 'gouvernance_dsi', flash_porteur: 'manager_portfolio', flash_lecteur: 'lecteur_transverse', flash_profil_demande_ignore: 'lecteur_transverse' }
+    for (const [etape, profil] of Object.entries(profils)) expect(vrai[etape], etape).toMatchObject({ statut: 200, corps: { profil, perimetre: { type: 'si', libelle: '' }, simule: ['perimetre', 'derniere_visite'] } })
+    for (const serveur of [brut.faux, brut.vrai]) for (const [cle, r] of Object.entries(serveur)) expect(SortieFlashProfil.safeParse(r.corps).success, cle).toBe(true)
+  })
+
   it('mêmes refus, mêmes droits et même forme pour les enjeux servis, le parc de tags, la transformation de tags et l\'export de la liste', async () => {
     const faux = await scenarioEnjeuxTags(fauxServeur())
     const vrai = await scenarioEnjeuxTags(await vraiServeur())
@@ -512,14 +548,13 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien']
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien']
 
 /**
  * Routes prévues que le vrai serveur ne porte pas encore : exclues de la concordance, faute de vrai côté à comparer, chacune avec sa raison.
- * Seul le Flash par profil reste simulé : les enjeux servis, le parc de tags, la transformation de tags et l'export de la liste sont portés par le vrai serveur.
+ * Aucune route n'est plus simulée : le Flash par profil, les enjeux servis, le parc de tags, la transformation de tags et l'export de la liste sont portés par le vrai serveur.
  */
 const ROUTES_PREVUES_SANS_VRAI_SERVEUR: Record<string, string> = {
-  'GET /api/flash-profil': 'Flash par profil : composé par la maquette à partir de vraies lectures (agenda, budget, équipes, décisions, NC, enjeux) ; la route serveur reste à concevoir (LLD).',
 }
 
 /** Routes manuelles sans couverture : ni validées comme socle, ni exclues avec une raison écrite. */
