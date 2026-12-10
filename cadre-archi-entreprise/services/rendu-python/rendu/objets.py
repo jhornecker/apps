@@ -469,6 +469,12 @@ def _gantt(c: _Contexte, o: SlideGantt) -> None:
             zone(s, px(m), HAUT + int(0.6 * CM), int(3 * pas), int(0.6 * CM), c.t("trimestre").format(n=n), pt=10, couleur=DISCRET)
             filet(s, px(m), HAUT + int(1.2 * CM), px(m), bas)
     y = HAUT + int(1.5 * CM)
+    # Pas vertical adapté : toutes les barres tiennent entre l'en-tête et le pied (0,85 cm par barre au mieux).
+    nb_barres = sum(len(g.barres) for g in o.groupes)
+    place = bas - int((1.8 if o.jalons else 0.4) * CM) - y
+    pas_y = max(min(int(0.85 * CM), int((place - len(o.groupes) * 0.5 * CM) / max(nb_barres, 1))), int(0.3 * CM))
+    h_barre = int(pas_y * 0.7)
+    pt_barre = 9 if pas_y >= int(0.7 * CM) else 7
     for g in o.groupes:
         zone(s, MARGE, y, etiquettes, int(0.7 * CM), [(g.nom, 12, ENCRE, True)], ancre=MSO_ANCHOR.TOP)
         for b in g.barres:
@@ -478,16 +484,16 @@ def _gantt(c: _Contexte, o: SlideGantt) -> None:
             if b.marge_jusqua:
                 fm = min(_index_mois(b.marge_jusqua) + 1, debut + o.nb_mois)
                 if fm > f:
-                    forme(s, px(f), y, px(fm) - px(f), int(0.6 * CM), RGBColor.from_string("E8DDBF"), rond=0.2, nom=f"marge-{b.libelle}")
+                    forme(s, px(f), y, px(fm) - px(f), h_barre, RGBColor.from_string("E8DDBF"), rond=0.2, nom=f"marge-{b.libelle}")
             if b.externe:
-                bar = forme(s, px(d), y, px(f) - px(d), int(0.6 * CM), None, DISCRET, rond=0.2, nom=f"barre-{b.libelle}")
+                bar = forme(s, px(d), y, px(f) - px(d), h_barre, None, DISCRET, rond=0.2, nom=f"barre-{b.libelle}")
                 bar.line.dash_style = MSO_LINE.DASH
                 couleur_texte = DISCRET
             else:
-                bar = forme(s, px(d), y, px(f) - px(d), int(0.6 * CM), ton(b.ton), rond=0.2, nom=f"barre-{b.libelle}")
+                bar = forme(s, px(d), y, px(f) - px(d), h_barre, ton(b.ton), rond=0.2, nom=f"barre-{b.libelle}")
                 couleur_texte = BLANC
-            ecrire(bar, couper(b.libelle, px(f) - px(d) - int(0.2 * CM), 9), pt=9, couleur=couleur_texte, marges=(0.1, 0))
-            y += int(0.85 * CM)
+            ecrire(bar, couper(b.libelle, px(f) - px(d) - int(0.2 * CM), pt_barre), pt=pt_barre, couleur=couleur_texte, marges=(0.1, 0))
+            y += pas_y
         y += int(0.5 * CM)
     # Jalons : losanges sur une ligne en bas, libellé dessous.
     yj = min(max(y, bas - int(1.8 * CM)), bas - int(1.2 * CM))
@@ -503,7 +509,11 @@ def _gantt(c: _Contexte, o: SlideGantt) -> None:
         sans_style(d)
         d.name = f"jalon-{j.libelle}"
         zone(s, cx - int(1.5 * CM), yj + int(0.6 * CM), int(3 * CM), int(0.6 * CM), j.libelle, pt=9, align=PP_ALIGN.CENTER)
-    zone(s, MARGE, bas + int(0.2 * CM), c.utile, int(0.7 * CM), c.t("gantt_legende"), pt=10, couleur=DISCRET)
+    legende = ([c.t("gantt_legende_jalons")] if o.jalons else []) + ([c.t("gantt_legende_marge")] if any(b.marge_jusqua for g in o.groupes for b in g.barres) else []) + ([c.t("gantt_legende_externe")] if any(b.externe for g in o.groupes for b in g.barres) else [])
+    if legende:
+        zone(s, MARGE, bas + int(0.2 * CM), c.utile, int(0.7 * CM), " · ".join(legende), pt=10, couleur=DISCRET)
+    if o.note:
+        note(s, MARGE, bas + int(0.1 * CM), c.utile, o.note, h=int(0.9 * CM), pt=11)
 
 
 # Géométrie de la carte TIME du front (packages/front/utils/carte-time.ts) : vue 780 × 560, seuil entre 2 et 3 sur chaque axe.

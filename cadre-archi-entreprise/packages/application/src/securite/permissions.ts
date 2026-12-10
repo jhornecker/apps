@@ -90,6 +90,8 @@ export const PERMISSIONS = {
   exporterSlideLots: TOUS,
   // Export pptx de la slide Décisions : les décisions en attente rendues en fichier (mêmes droits que `decisionsEnAttente`), rien n'est écrit
   exporterSlideDecisions: TOUS,
+  // Export pptx de la slide Roadmap mensuelle : la lecture de la Roadmap rendue en fichier (mêmes droits que `exporterRoadmap`), rien n'est écrit
+  exporterSlideGantt: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,
