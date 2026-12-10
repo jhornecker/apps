@@ -1,6 +1,6 @@
 # LLD — Écriture par le serveur MCP et assouplissement du chat
 
-**Base** : `develop-cadre` · **PR** : vers `epic/UX-E05-refonte-adherences` · **Date** : 10 décembre 2026 · **Statut : questions ouvertes (§ 11), aucun code avant leur réponse.**
+**Base** : `develop-cadre` · **PR** : vers `epic/UX-E05-refonte-adherences` · **Date** : 10 décembre 2026 · **Statut : Q1 tranchée ; Q2 et Q3 ouvertes (§ 11), aucun code avant leur réponse.**
 
 Données : tous les exemples sont fictifs (systèmes « CMDB », « carto », « GTA » génériques). Aucun nom de client.
 
@@ -9,7 +9,7 @@ Données : tous les exemples sont fictifs (systèmes « CMDB », « carto », «
 - Le serveur MCP, aujourd'hui en **lecture seule** (L3-E01-F04), peut **créer et modifier** des applications et des initiatives, mettre à jour les **équipes** (effectifs, coûts, période), la **charge** des lots, enregistrer le **consommé réel** d'une équipe par trimestre, et **créer** des enjeux et des gaps. Il ne supprime jamais rien.
 - Les outils d'écriture **ne touchent jamais la base** : ils appellent le même moteur de saisie que le chat (UX-E13), donc les mêmes commandes, les mêmes droits, les mêmes schémas, les mêmes règles et la même trace.
 - Toute écriture se fait **par lot** : `preparer_lot` (simulation, n'écrit rien) → **validation par un humain** → `appliquer_lot` → bilan ; un lot appliqué s'**annule en un geste** pendant 30 jours.
-- La **validation** est un geste humain que l'agent ne peut pas simuler. Proposition (Q1) : un formulaire « Appliquer / Refuser » ouvert par le client MCP (élicitation MCP) pour un petit lot, la page du lot dans Cadre pour un gros lot ou un client qui ne sait pas afficher de formulaire.
+- La **validation** se fait dans le client qui a lancé la demande (décision Q1) : formulaire « Appliquer / Refuser » ouvert par Claude ou Copilot (élicitation MCP), ou carte du chat de Cadre. Seuls les clients enregistrés comptent ; un agent scripté ou un client sans formulaire fait valider son lot dans Cadre.
 - **Correspondances par client** : l'agent propose « code de la source → valeur Cadre » ; elles sont validées avec le lot, rangées dans `parametrage/correspondances/<systeme>.yaml` et réutilisées sans question au lot suivant.
 - **Identifiants externes** : une application, une initiative ou une équipe peut porter l'identifiant qu'elle a dans la source (`references: { cmdb: "A-123" }`) : rejouer un import met à jour au lieu de dupliquer.
 - **Chat** : la règle « le code écrit, jamais le modèle » est gardée pour l'**écriture** (une commande écrit, un humain confirme) mais **levée pour la lecture et la transformation** : le modèle peut lire les cellules d'un tableau déposé (borné) et décrire une transformation (recette) que le code exécute. Les plafonds qui coupent les tours sont relevés. Le chat utilise le même moteur de lot pour les gros volumes.
@@ -162,11 +162,17 @@ preparer_lot ──► simule ──(agent corrige)──► simule
 
 Le protocole MCP a désormais un moyen standard de demander quelque chose à l'humain : l'**élicitation** (spécification 2025-06-18, mode URL depuis 2025-11-25, requêtes en plusieurs allers-retours sans flux depuis 2026-07-28). Le client (Claude, Copilot) affiche lui-même la demande à l'utilisateur ; l'agent ne peut pas y répondre à sa place dans un client conforme.
 
-Proposition (recommandée) :
+**Décision du porteur (Q1, 10 décembre 2026)** : la validation se fait **dans le client qui a lancé la demande** : Claude, Copilot, ou l'assistant de Cadre. Pas de seuil de volume.
 
-- **Petit lot** (≤ 50 opérations, sans annulation) **et client qui déclare l'élicitation en mode formulaire** : `appliquer_lot` rend une demande d'élicitation « Appliquer le lot LOT-14 : 32 applications créées, 4 modifiées, 2 lignes refusées ? » avec un seul champ `decision` (`appliquer` / `refuser`). La réponse `accept` + `appliquer` valide le lot ; la demande porte un état signé (`requestState`) lié au `sub` et au lot.
-- **Gros lot, annulation, ou client sans formulaire** : élicitation en **mode URL** vers la page du lot dans Cadre (`https://<cadre>/lots/LOT-14`) ; sans élicitation du tout, le résultat de l'outil donne le lien et dit à l'agent de le montrer. La page affiche la simulation complète (tableau « avant → après », refus, correspondances) et deux boutons. Elle exige une session Cadre **du même `sub`** que l'auteur du lot (protection contre l'hameçonnage : un lien transmis à un autre utilisateur ne valide rien).
-- Un **agent sans humain** (import de nuit) prépare le lot ; il attend en `en_attente_validation` jusqu'à ce que son auteur le valide dans Cadre (liste « Lots à valider »). Pas d'application automatique en V1.
+- **Client MCP qui déclare l'élicitation** (Claude, Copilot) : `appliquer_lot` rend une demande d'élicitation en mode formulaire « Appliquer le lot LOT-14 : 32 applications créées, 4 modifiées, 2 lignes refusées ? » avec un seul champ `decision` (`appliquer` / `refuser`) ; le message résume les comptes et les refus. La réponse `accept` + `appliquer` valide le lot. La demande porte un état signé (`requestState`) lié au `sub`, au lot et à l'empreinte du lot.
+- **Assistant de Cadre** : la carte du lot dans le chat, avec son bouton « Oui » (le geste existant de UX-E13), est la validation.
+- **Client qui ne déclare pas l'élicitation** : le lot reste `en_attente_validation` ; le résultat de l'outil donne le lien de la page du lot dans Cadre, où son auteur le valide (session Cadre du même `sub`).
+
+**Agent scripté sans humain** (le risque relevé) : un programme peut se présenter comme client MCP, déclarer l'élicitation et répondre « appliquer » tout seul. Le protocole ne permet pas au serveur de savoir si un humain a cliqué. Parade retenue :
+
+1. **Clients de confiance** : seule l'élicitation d'un client enregistré compte comme validation. Le client est reconnu par l'identifiant OAuth du jeton (`azp` ou `client_id`, émis par l'IdP, non falsifiable par l'agent), jamais par le `clientInfo` déclaré à l'`initialize`. L'exploitant liste ces clients (`CADRE_MCP_CLIENTS_VALIDATION`, par exemple les applications Claude et Copilot déclarées chez l'IdP). Un client absent de la liste peut préparer et lire, mais son lot se valide dans Cadre.
+2. **Agent de nuit** (import programmé d'une CMDB ou d'une GTA) : il a son propre client OAuth, hors de la liste. Il prépare le lot, qui attend ; l'auteur le valide le matin dans Cadre (liste « Lots à valider »). Pas d'application automatique en V1.
+3. **Trace** : chaque lot garde le moyen de validation (`elicitation` avec l'identifiant du client, `carte_chat` ou `page_cadre`), visible sur la page du lot et dans l'historique.
 
 Ce qui n'est **pas** une validation : un appel d'outil, un argument `confirme: true`, un texte de l'agent, une réponse d'élicitation d'un client qui n'a pas déclaré la capacité.
 
@@ -244,7 +250,6 @@ Champ `references` sur `application`, `initiative` et équipe : `{ <systeme>: <i
 | Lots ouverts (non appliqués) par utilisateur | 3 | |
 | Lots appliqués par utilisateur et par heure | 10 | |
 | Validité d'un lot simulé | 2 heures | Au-delà, re-simuler |
-| Seuil formulaire / page Cadre | 50 opérations | Q1 |
 | Annulation | 30 jours | |
 | Champs texte venant d'une source | 4 000 caractères (corps), 200 (titre) | Bornes des schémas actuels |
 | Application | paquets de 100, reprise après interruption | Celle de `executerMasse` |
@@ -255,7 +260,7 @@ Champ `references` sur `application`, `initiative` et équipe : `{ <systeme>: <i
 - **Identité** : toujours celle du porteur du jeton ; le lot est lié à son `sub` ; seul lui (ou un architecte pour l'annulation) agit dessus.
 - **Injection depuis les données lues** : un agent qui lit une CMDB ou un référentiel tiers peut recevoir des instructions cachées dans les données. Parades : rien ne s'écrit sans validation humaine sur l'écran qui montre la vraie différence ; aucune suppression, aucun droit, aucun paramétrage hors équipes et correspondances ; les liens ne visent que des objets existants et visibles ou des clés du lot ; les champs texte sont bornés ; les résultats de Cadre restent rendus comme données délimitées. La page de validation affiche les textes **comme du texte**, jamais interprétés.
 - **Fuite** : la simulation ne rend jamais un objet invisible pour l'utilisateur (« introuvable », pas « refusé ») ; un lot ne se lit que par son auteur.
-- **Validation non falsifiable** : état d'élicitation signé (HMAC, clé serveur, `sub` + lot + empreinte du lot + expiration), à usage unique ; page Cadre sous session du même `sub`, protégée contre la falsification de requête (jeton anti-CSRF) ; un lot modifié après la demande invalide la demande.
+- **Validation non falsifiable** : élicitation comptée seulement pour un client de confiance (identifiant OAuth du jeton) ; état d'élicitation signé (HMAC, clé serveur, `sub` + lot + empreinte du lot + expiration), à usage unique ; page Cadre sous session du même `sub`, protégée contre la falsification de requête (jeton anti-CSRF) ; un lot modifié après la demande invalide la demande.
 - **Débit** : limites du § 7 en plus du débit actuel.
 - **Un seul écrivain** : écriture servie par le processus de l'API (§ 9), jamais par un second processus avec ses propres verrous.
 
@@ -276,7 +281,7 @@ Choix : quand `CADRE_MCP_ECRITURE=actif`, le point `/mcp` (et `/.well-known/oaut
 
 ## 11. Questions au porteur (une à la fois)
 
-- **Q1 — La validation.** Où l'humain dit-il « oui » ? Recommandé : formulaire dans le client MCP jusqu'à 50 opérations, page du lot dans Cadre au-delà, pour une annulation, ou si le client ne sait pas afficher de formulaire. Autres choix : toujours la page Cadre (plus sûr, moins fluide) ; toujours le client (plus fluide, mais un agent scripté sans humain pourrait se valider seul).
+- **Q1 — La validation. Tranchée (10 décembre 2026)** : dans le client qui a lancé la demande (Claude, Copilot, assistant de Cadre) ; clients de confiance seulement, sinon page du lot dans Cadre (§ 5.1).
 - **Q2 — Le consommé réel.** Grain proposé : par équipe et par trimestre, en jours et en euros, le portefeuille étant la somme. Autre choix : par initiative et par mois (plus fin, mais il faut que la GTA porte des codes d'initiative fiables).
 - **Q3 — La transformation d'un Excel dans le chat.** Proposé : le modèle écrit une recette fermée, exécutée par le code. Autre choix : le modèle écrit du code exécuté dans un bac à sable (plus libre, mais plus risqué et plus lourd à exploiter).
 
