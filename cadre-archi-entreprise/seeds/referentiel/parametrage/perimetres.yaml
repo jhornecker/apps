@@ -1,0 +1,10 @@
+# Périmètres du Flash de Distrinova (jeu fictif). Une personne (identifiant de l'IdP) est rattachée à des portefeuilles (manager portfolio)
+# ou à des directions (directeur hors DSI : le sponsor des initiatives fait office de direction, comparé sans casse ni accents).
+# Le périmètre filtre le Flash seulement : il ne donne ni ne retire aucun droit. Écrit par le code (`definirPerimetre`), relu à chaque lecture.
+utilisateurs:
+  - id: m.martin
+    portefeuilles: [digital]
+    directions: []
+  - id: k.leroy
+    portefeuilles: []
+    directions: [Direction commerciale]

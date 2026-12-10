@@ -386,6 +386,9 @@ export const PERMISSIONS = {
   transformerTags: ARCHITECTE,
   // Flash par profil (LLD flash-profil) : le profil ne donne aucun droit, chaque lecture interne garde les siens
   flashProfil: TOUS,
+  // Périmètres déclarés du Flash (LLD flash-profil 2.3) : lus et écrits par l'architecte seulement (V1 sans écran)
+  lirePerimetres: ARCHITECTE,
+  definirPerimetre: ARCHITECTE,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

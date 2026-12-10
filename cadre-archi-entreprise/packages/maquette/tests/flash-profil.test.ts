@@ -13,7 +13,8 @@ const texte = (chemin: string): unknown => chemin.split('.').reduce<unknown>((o,
 
 describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
   it('chaque rôle du serveur donne son profil, avec quatre tuiles et des blocs', async () => {
-    const attendu: Record<string, string> = { architecte: 'architecte', decideur: 'gouvernance_dsi', porteur: 'manager_portfolio', lecteur: 'lecteur_transverse' }
+    // Dans le jeu fictif, la personne du rôle lecteur (k.leroy) a déclaré la direction « Direction commerciale » : son profil est celui du directeur (`perimetres.yaml`).
+    const attendu: Record<string, string> = { architecte: 'architecte', decideur: 'gouvernance_dsi', porteur: 'manager_portfolio', lecteur: 'directeur_hors_dsi' }
     for (const [role, profil] of Object.entries(attendu)) {
       const f = await lire(role)
       expect(f.profil).toBe(profil)
@@ -24,7 +25,7 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
 
   it('le profil vient seulement des rôles de la session : un paramètre `profil` est ignoré', async () => {
     for (const demande of ['directeur_hors_dsi', 'architecte', 'gouvernance_dsi']) {
-      expect((await lire('lecteur', demande)).profil).toBe('lecteur_transverse')
+      expect((await lire('lecteur', demande)).profil).toBe('directeur_hors_dsi')
       expect((await lire('porteur', demande)).profil).toBe('manager_portfolio')
       expect((await lire('architecte', demande)).profil).toBe('architecte')
     }
@@ -55,21 +56,73 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
   })
 
   it('la couverture des gaps est servie en pourcentage, calculé côté serveur depuis `GET /flash`', async () => {
+    // La tuile est celle du lecteur transverse : la personne du rôle lecteur n'a alors plus de direction déclarée.
     const s = creerFauxServeur()
+    s.definirRole('architecte')
+    await s.fetcher('/api/parametrage/perimetres/k.leroy', { method: 'PUT', body: { portefeuilles: [], directions: [] } })
     s.definirRole('lecteur')
     const { indicateurs } = await s.fetcher<{ indicateurs: { couvertureGaps: { couverts: number; total: number } } }>('/api/flash')
-    const tuile = (await lire('lecteur')).tuiles.find((t) => t.code === 'couverture_gaps')
+    const flash = await s.fetcher<FlashProfil>('/api/flash-profil')
+    expect(flash.profil).toBe('lecteur_transverse')
+    const tuile = flash.tuiles.find((t) => t.code === 'couverture_gaps')
     const { couverts, total } = indicateurs.couvertureGaps
     expect(tuile?.format).toBe('pourcentage')
     expect(tuile?.valeur).toBe(total === 0 ? 0 : Math.round((couverts / total) * 100))
   })
 
-  it('au lot F1, le périmètre est le SI entier pour tous les profils, et ce qui reste simulé est annoncé', async () => {
-    for (const role of ['architecte', 'decideur', 'porteur', 'lecteur']) {
-      const f = await lire(role)
-      expect(f.perimetre).toEqual({ type: 'si', libelle: '' })
-      expect(f.simule).toEqual(['perimetre', 'derniere_visite'])
+  it('au lot F2, le périmètre vient de parametrage/perimetres.yaml ; seule la dernière visite reste simulée', async () => {
+    const attendu: Record<string, unknown> = {
+      architecte: { type: 'si', libelle: '' }, decideur: { type: 'si', libelle: '' },
+      porteur: { type: 'portefeuille', libelle: 'Digital' }, lecteur: { type: 'direction', libelle: 'Direction commerciale' },
     }
+    for (const [role, perimetre] of Object.entries(attendu)) {
+      const f = await lire(role)
+      expect(f.perimetre, role).toEqual(perimetre)
+      expect(f.simule, role).toEqual(['derniere_visite'])
+    }
+  })
+
+  it('directeur : les initiatives dont le sponsor est sa direction (égalité sans casse ni accents), les applications touchées par elles', async () => {
+    const s = creerFauxServeur()
+    s.definirRole('architecte')
+    const toutes = await s.fetcher<{ id: string; statut: string; extrait: { sponsor?: string } }[]>('/api/objets?type=initiative')
+    const siennes = toutes.filter((i) => i.extrait.sponsor === 'Direction commerciale' && !['cloturee', 'abandonnee'].includes(i.statut))
+    expect(siennes.length).toBeGreaterThan(0)
+    expect(siennes.length).toBeLessThan(toutes.length)
+    const f = await lire('lecteur')
+    expect(f.profil).toBe('directeur_hors_dsi')
+    expect(f.tuiles.find((t) => t.code === 'initiatives_direction')?.valeur).toBe(siennes.length)
+    expect(f.blocs.find((b) => b.code === 'mes_initiatives')?.lignes.map((l) => (l as { id: string }).id).sort()).toEqual(siennes.map((i) => i.id).sort())
+  })
+
+  it('manager : initiatives, échéances, budget et signal des équipes du portefeuille Digital seulement', async () => {
+    const s = creerFauxServeur()
+    s.definirRole('architecte')
+    const toutes = await s.fetcher<{ id: string; statut: string; extrait: { portefeuille?: string } }[]>('/api/objets?type=initiative')
+    const aQualifier = toutes.filter((i) => i.extrait.portefeuille === 'digital' && i.statut === 'brouillon').length
+    const f = await lire('porteur')
+    expect(f.profil).toBe('manager_portfolio')
+    expect(f.tuiles.find((t) => t.code === 'initiatives_a_qualifier')?.valeur).toBe(aQualifier)
+    const budget = f.blocs.find((b) => b.code === 'budget_portefeuille')
+    expect(budget?.type === 'barres' ? budget.lignes.map((l) => l.libelle) : null).toEqual(['Digital'])
+    const signal = f.blocs.find((b) => b.code === 'signal_equipes')
+    expect(signal?.type === 'liste' ? signal.lignes.length : -1).toBeGreaterThanOrEqual(0)
+    const tous = (await lire('architecte')).tuiles.find((t) => t.code === 'budget_engage')
+    expect(tous?.valeur ?? 0).toBeGreaterThanOrEqual(f.tuiles.find((t) => t.code === 'budget_engage')?.valeur ?? 0)
+  })
+
+  it('les périmètres se lisent et se définissent par l\'architecte seulement, et le Flash suit', async () => {
+    const s = creerFauxServeur()
+    s.definirRole('lecteur')
+    await expect(s.fetcher('/api/parametrage/perimetres')).rejects.toMatchObject({ statusCode: 403 })
+    s.definirRole('architecte')
+    const avant = await s.fetcher<{ utilisateurs: { id: string }[]; erreur: string | null }>('/api/parametrage/perimetres')
+    expect(avant.utilisateurs.map((u) => u.id).sort()).toEqual(['k.leroy', 'm.martin'])
+    // La personne du rôle lecteur n'a plus de direction : lecteur transverse, périmètre SI.
+    await s.fetcher('/api/parametrage/perimetres/k.leroy', { method: 'PUT', body: { portefeuilles: [], directions: [] } })
+    s.definirRole('lecteur')
+    const f = await s.fetcher<FlashProfil>('/api/flash-profil')
+    expect(f).toMatchObject({ profil: 'lecteur_transverse', perimetre: { type: 'si', libelle: '' } })
   })
 
   it('tout code émis a son texte dans locales/fr/flash.json (profil, tuile, précision, lien, bloc, vide, pastille, segment, instance)', async () => {

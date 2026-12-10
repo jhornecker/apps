@@ -1,4 +1,4 @@
-import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,7 +13,8 @@ import {
   RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
 } from '../../application/src/index.ts'
 import { OrdreConstruction, ParametragePortefeuillesMemoire } from '../../application/src/index.ts'
-import { ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
+import { ParametragePerimetresFichiers, ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
+import { stringify } from 'yaml'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import { LecteurDocumentsFichiers } from '../../adaptateurs/documents/src/index.ts'
 import { SortieAgenda, SortieEcheancesInstances, SortieEquipes, SortieFlashProfil } from '../../api/src/sorties.ts'
@@ -24,7 +25,7 @@ import { creerFauxServeur } from '../src/serveur.ts'
 
 type Reponse = { statut: number; corps: unknown }
 type RoleJoue = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
-type Joueur = (methode: 'GET' | 'POST', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
+type Joueur = (methode: 'GET' | 'POST' | 'PUT', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
 
 /** Le paramétrage des portefeuilles de la maquette est le fichier des seeds : le vrai serveur le lit tel quel. */
 const FICHIER_PORTEFEUILLES = fileURLToPath(new URL('../../../seeds/referentiel/parametrage/portefeuilles.yaml', import.meta.url))
@@ -61,6 +62,10 @@ const creerVraiServeur = async (equipes = false) => {
   racines.push(racine)
   await mkdir(join(racine, 'parametrage'), { recursive: true })
   await copyFile(FICHIER_PORTEFEUILLES, join(racine, 'parametrage', 'portefeuilles.yaml'))
+  // Les périmètres du jeu fictif (seeds), posés sur les identifiants des jetons du vrai serveur : le manager est le porteur, le directeur est le lecteur.
+  const identifiants: Record<string, string> = { 'm.martin': JETONS.porteur.id, 'k.leroy': JETONS.lecteur.id }
+  const declares = (jeu.perimetres as { utilisateurs: { id: string }[] }).utilisateurs.map((u) => ({ ...u, id: identifiants[u.id] ?? u.id }))
+  await writeFile(join(racine, 'parametrage', 'perimetres.yaml'), stringify({ utilisateurs: declares }), 'utf8')
   const portefeuilles = equipes ? new ParametragePortefeuillesMemoire(jeu.portefeuilles) : new ParametragePortefeuillesFichiers(racine)
   const horloge = new HorlogeFixe()
   const index = new IndexMemoire()
@@ -77,7 +82,7 @@ const creerVraiServeur = async (equipes = false) => {
       depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      portefeuilles, ecrivainPortefeuilles: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
+      portefeuilles, perimetres: new ParametragePerimetresFichiers(racine), ecrivainPortefeuilles: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
       ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(),
     },
   })
@@ -439,9 +444,36 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     const vrai = await scenarioFlashProfil(capter(brut.vrai, await vraiServeur()))
     expect(Object.keys(faux)).toEqual(Object.keys(vrai))
     for (const etape of Object.keys(vrai)) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
-    const profils: Record<string, string> = { flash_architecte: 'architecte', flash_decideur: 'gouvernance_dsi', flash_porteur: 'manager_portfolio', flash_lecteur: 'lecteur_transverse', flash_profil_demande_ignore: 'lecteur_transverse' }
-    for (const [etape, profil] of Object.entries(profils)) expect(vrai[etape], etape).toMatchObject({ statut: 200, corps: { profil, perimetre: { type: 'si', libelle: '' }, simule: ['perimetre', 'derniere_visite'] } })
+    const profils: Record<string, string> = { flash_architecte: 'architecte', flash_decideur: 'gouvernance_dsi', flash_porteur: 'manager_portfolio', flash_lecteur: 'directeur_hors_dsi', flash_profil_demande_ignore: 'directeur_hors_dsi' }
+    const perimetres: Record<string, unknown> = {
+      flash_architecte: { type: 'si', libelle: '' }, flash_decideur: { type: 'si', libelle: '' }, flash_porteur: { type: 'portefeuille', libelle: 'Digital' },
+      flash_lecteur: { type: 'direction', libelle: 'Direction commerciale' }, flash_profil_demande_ignore: { type: 'direction', libelle: 'Direction commerciale' },
+    }
+    for (const [etape, profil] of Object.entries(profils)) expect(vrai[etape], etape).toMatchObject({ statut: 200, corps: { profil, perimetre: perimetres[etape], simule: ['derniere_visite'] } })
     for (const serveur of [brut.faux, brut.vrai]) for (const [cle, r] of Object.entries(serveur)) expect(SortieFlashProfil.safeParse(r.corps).success, cle).toBe(true)
+  })
+
+  it('Périmètres du Flash : mêmes droits et mêmes refus sur les deux serveurs (architecte seulement)', async () => {
+    const scenario = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+      const statut = async (m: 'GET' | 'PUT', c: string, corps?: unknown, role?: RoleJoue): Promise<Reponse> => ({ statut: (await jouer(m, c, corps, role)).statut, corps: null })
+      return {
+        lire: await statut('GET', '/parametrage/perimetres'),
+        lire_lecteur: await statut('GET', '/parametrage/perimetres', undefined, 'lecteur'),
+        lire_decideur: await statut('GET', '/parametrage/perimetres', undefined, 'decideur'),
+        definir: await statut('PUT', '/parametrage/perimetres/c.bernard', { directions: ['Direction financière'] }),
+        definir_lecteur: await statut('PUT', '/parametrage/perimetres/c.bernard', { directions: ['Direction financière'] }, 'lecteur'),
+        definir_porteur: await statut('PUT', '/parametrage/perimetres/c.bernard', { portefeuilles: ['finance'] }, 'porteur'),
+        definir_corps_inconnu: await statut('PUT', '/parametrage/perimetres/c.bernard', { autre: 1 }),
+        definir_portefeuille_invalide: await statut('PUT', '/parametrage/perimetres/c.bernard', { portefeuilles: ['Pas Bon'] }),
+        definir_direction_vide: await statut('PUT', '/parametrage/perimetres/c.bernard', { directions: [''] }),
+        definir_identifiant_invalide: await statut('PUT', '/parametrage/perimetres/a%20b', { directions: ['X'] }),
+      }
+    }
+    const faux = await scenario(fauxServeur())
+    const vrai = await scenario(await vraiServeur())
+    expect(vrai).toEqual(faux)
+    expect(vrai).toMatchObject({ lire: { statut: 200 }, lire_lecteur: { statut: 403 }, lire_decideur: { statut: 403 }, definir: { statut: 200 }, definir_lecteur: { statut: 403 }, definir_porteur: { statut: 403 } })
+    for (const e of ['definir_corps_inconnu', 'definir_portefeuille_invalide', 'definir_direction_vide', 'definir_identifiant_invalide']) expect(vrai[e]?.statut, e).toBe(400)
   })
 
   it('mêmes refus, mêmes droits et même forme pour les enjeux servis, le parc de tags, la transformation de tags et l\'export de la liste', async () => {
