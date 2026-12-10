@@ -14,7 +14,7 @@ Données : les exemples de ce document sont fictifs. Le jeu réel qui a motivé 
 - **Export de la liste** : une requête serveur produit le fichier (xlsx ou CSV) à partir des mêmes filtres et des colonnes affichées, sur les seules initiatives visibles. Le CSV construit par le navigateur disparaît.
 - **Import** : feuille `initiatives`, deux colonnes de plus, `enjeux` (lien `sert`) et `tags`.
 - **Conversion des données** : aucune (lien nouveau, tags inchangés).
-- **Questions au porteur** (§ 7) : Q1 lien du pilier à l'import (tranchée : axe seulement, pilier pour un projet sans axe), Q2 tags des autres types. Posées une à une.
+- **Questions au porteur** (§ 7) : Q1 lien du pilier à l'import (tranchée : axe seulement, pilier pour un projet sans axe), Q2 tags des autres types (tranchée : initiatives seulement). Plus aucune question ouverte : le développement peut démarrer.
 
 ## 1. Inventaire de l'existant
 
@@ -155,4 +155,4 @@ L1 → L2 → L3 en séquence, puis L4, L5. Fichiers partagés avec d'autres cha
 ## 7. Questions ouvertes au porteur
 
 - **Q1 — Pilier à l'import. Tranchée le 10 décembre 2026 : (a).** Le fichier source donne un axe (enjeu opérationnel) et un pilier (stratégique) par projet. (a) L'import ne pose que le lien vers l'enjeu opérationnel ; le stratégique se lit par l'opérationnel, et le pilier ne sert que pour un projet **sans axe** (lien direct vers le stratégique). (b) L'import pose les deux liens à chaque fois. Recommandation : (a), parce que (b) double chaque lien sans rien apprendre de plus et gonfle le compte du stratégique.
-- **Q2 — Tags des autres types.** (a) Facettes (colonnes, filtres, export, Paramétrage › Tags) sur les **initiatives seulement** dans ce lot ; les autres types gardent leurs tags simples. (b) Même traitement pour les applications dès ce lot. Recommandation : (a), la maquette validée ne couvre que les initiatives, et le reste se branche plus tard sans changer le modèle (`type` est déjà un paramètre des requêtes).
+- **Q2 — Tags des autres types. Tranchée le 10 décembre 2026 : (a).** (a) Facettes (colonnes, filtres, export, Paramétrage › Tags) sur les **initiatives seulement** dans ce lot ; les autres types gardent leurs tags simples. (b) Même traitement pour les applications dès ce lot. Recommandation : (a), la maquette validée ne couvre que les initiatives, et le reste se branche plus tard sans changer le modèle (`type` est déjà un paramètre des requêtes).
