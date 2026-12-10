@@ -775,3 +775,16 @@ if (!ecrit.ok) throw new Error(`cliché d'ouverture : ${JSON.stringify(ecrit.err
 
 const parType = Object.entries(Object.groupBy(objets, (o) => o.type)).map(([t, l]) => `${t} ${String(l?.length)}`)
 console.info(`${String(objets.length)} objets écrits dans ${SORTIE} (${parType.join(', ')})`)
+
+// Périmètres du Flash par profil (LLD flash-profil, lot F2) : un manager du portefeuille Digital, un directeur de la direction commerciale.
+writeFileSync(join(SORTIE, 'parametrage', 'perimetres.yaml'), `# Périmètres du Flash de Distrinova (jeu fictif). Une personne (identifiant de l'IdP) est rattachée à des portefeuilles (manager portfolio)
+# ou à des directions (directeur hors DSI : le sponsor des initiatives fait office de direction, comparé sans casse ni accents).
+# Le périmètre filtre le Flash seulement : il ne donne ni ne retire aucun droit. Écrit par le code (\`definirPerimetre\`), relu à chaque lecture.
+utilisateurs:
+  - id: m.martin
+    portefeuilles: [digital]
+    directions: []
+  - id: k.leroy
+    portefeuilles: []
+    directions: [Direction commerciale]
+`)
