@@ -148,7 +148,7 @@ Nouvelle route `POST /rendu/deck-porte-b`, modèle pydantic strict (`extra=forbi
 
 ## 10. Questions ouvertes (posées au porteur une à la fois)
 
-- **Q1** — Slide OKR et slide enjeux : la colonne « Avec INI-014 » (valeur attendue grâce à l'initiative), la « contribution forte / moyenne / faible » et l'« enjeu principal » n'existent pas dans le modèle. Proposition : en V1, le deck affiche actuel, cible, progression et lien (direct / via un gap), sans ces trois notions ; les ajouter plus tard serait un changement du modèle de l'initiative.
+- **Q1 — tranchée (10 déc.)** : V1 sans la colonne « Avec INI », sans contribution forte / moyenne / faible et sans enjeu principal. Le deck affiche actuel, cible, progression et lien (direct / via un gap). Les PNG 02 et 03 seront ajustés en conséquence au rendu.
 - **Q2** — Plafond des slides libres : 3 proposé.
 - **Q3** — Un chiffre écrit dans un texte rédigé qui ne figure pas dans les faits : refuser toute la sortie (mode dégradé), ou seulement remplacer ce texte par « À compléter » ?
 - **Q4** — Architecte référent (slide Porteurs) : pas de champ dédié sur l'initiative aujourd'hui. Proposition : l'auteur de la demande d'avis DA s'il existe, sinon la carte est omise.
