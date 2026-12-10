@@ -104,14 +104,13 @@
     "bande_cout_manquant": "Enveloppe {enveloppe} · staffing : coût manquant, écart non calculé",
     "bande_sans_enveloppe": "Enveloppe non fixée · staffing {staffing} : rien à comparer"
   },
-  "bande_ecart": {
-    "trimestre": "Équipes, {trimestre} :",
-    "rien": "rien saisi. Rien à comparer.",
-    "cout_manquant": "coût non renseigné. Écart non calculé.",
-    "sans_capacite": "coût {cout} · enveloppe non fixée. Rien à comparer.",
-    "disponible": "équipes actives {cout} → {ecart} disponibles.",
-    "equilibre": "équipes actives {cout} → capacité atteinte.",
-    "depassement": "équipes actives {cout} → dépassement de {ecart} (un signal, pas une limite)."
+  "table_ecart": {
+    "titre": "Capacité fixée et coût des équipes, par portefeuille",
+    "aide": "Budget et Arbitrage fixent la capacité ; les équipes actives de {trimestre} montrent ce qu'elle coûte. Un signal de pilotage, pas une limite ni une affectation.",
+    "col": { "portefeuille": "Portefeuille", "capacite": "Capacité fixée (k€ / trimestre)", "cout": "Équipes actives (k€)", "ecart": "Écart", "lecture": "Lecture" },
+    "pas_fixee": "pas fixée",
+    "non_renseigne": "non renseigné",
+    "lecture": { "cout_manquant": "équipe sans coût", "sans_capacite": "à fixer dans Budget", "aucune": "aucune équipe" }
   },
   "glyphe_info": "ⓘ",
   "capacite_cout": "{n} ETP · {cout} ce trimestre"
