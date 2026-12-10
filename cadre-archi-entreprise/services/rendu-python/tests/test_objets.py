@@ -140,7 +140,7 @@ def test_capacites_couverture_inconnue_refusee() -> None:
 
 def test_lots_par_vague_et_decisions_en_cartes() -> None:
     tout = textes(rendre(EXEMPLES["lots"]))
-    assert "Vague 2 · T3-T4" in tout and "INI-003 · Nouveau moteur de gestion" in tout and "320 j · 2 équipes" in tout
+    assert "Vague 2" in tout and "INI-003 · Nouveau moteur de gestion" in tout and "Démarre T1 2027" in tout and "attend 2" in tout and "Non placée" in tout
     tout = textes(rendre(EXEMPLES["decisions"]))
     assert "Lancer la phase 1" in tout and "Reportée" in tout and "Conditions de succès" in tout
 

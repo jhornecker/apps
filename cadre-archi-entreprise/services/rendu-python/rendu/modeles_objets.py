@@ -232,8 +232,10 @@ class SlideCapacites(SlideBase):
 class LotCarte(Strict):
     titre: Court
     portefeuille: Court | None = None
-    detail: Court = ""
-    avancement: Annotated[float, Field(ge=0, le=1)] = 0
+    demarrage: Annotated[str, StringConstraints(pattern=r"^\d{4}-T[1-4]$")] | None = None
+    attend: int = Field(default=0, ge=0, le=999)  # initiatives dont elle attend la livraison (dépendances bloquantes)
+    regroupee: bool = False  # construite avec d'autres (adhérence qui regroupe)
+    avancement: Annotated[float, Field(ge=0, le=1)] | None = None  # barre omise quand rien n'est calculé
 
 
 class Vague(Strict):
