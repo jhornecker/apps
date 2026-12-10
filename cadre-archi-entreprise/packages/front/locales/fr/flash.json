@@ -34,5 +34,143 @@
     "titre": "Plafond de P1 dépassé",
     "ligne": "{portefeuille} : {nombre} P1 pour un plafond de {plafond}",
     "lien": "Ouvrir l'arbitrage"
-  }
+  },
+  "profil": {
+    "architecte": "Architecte",
+    "gouvernance_dsi": "Gouvernance et direction DSI",
+    "manager_portfolio": "Manager portfolio",
+    "directeur_hors_dsi": "Directeur hors DSI",
+    "lecteur_transverse": "Lecteur transverse"
+  },
+  "lecture_seule": "lecture seule",
+  "derniere_visite": "depuis votre dernière visite, le {date}",
+  "fraction": "{n} sur {sur}",
+  "engage_sur": "{engage} sur {enveloppe}",
+  "tuile": {
+    "echeances": "Échéances de gouvernance à J+7",
+    "initiatives_a_qualifier": "Initiatives à qualifier",
+    "applications_a_qualifier": "Applications à qualifier",
+    "budget_engage": "Budget engagé",
+    "decisions_a_arbitrer": "Décisions à arbitrer",
+    "qualification": "Initiatives et applications à qualifier",
+    "initiatives_direction": "Initiatives de ma direction",
+    "decisions_touchant": "Décisions qui touchent mes initiatives",
+    "budget_initiatives": "Budget de mes initiatives",
+    "enjeux_servis": "Enjeux servis par mes initiatives",
+    "initiatives_en_cours": "Initiatives en cours",
+    "applications_suivies": "Applications suivies",
+    "couverture_gaps": "Couverture des gaps"
+  },
+  "precision": {
+    "dont_demain": "dont {n} demain",
+    "en_cours_de_qualification": "{n} en cours de qualification",
+    "sur_enveloppes": "sur {montant} d'enveloppes · {m} %",
+    "dont_plus_30": "dont {n} en attente > 30 j",
+    "repartition": "{n} en réalisation · {m} en amont",
+    "initiatives_chiffrees": "{n} initiatives chiffrées",
+    "part_qualifiees": "{n} % qualifiées",
+    "gaps_sans_initiative": "{n} gaps sans initiative"
+  },
+  "lien": {
+    "ordre_du_jour": "Ordre du jour",
+    "calendrier": "Voir le calendrier",
+    "initiatives": "Ouvrir les initiatives",
+    "applications": "Ouvrir les applications",
+    "budget": "Voir le budget",
+    "arbitrer": "Arbitrer",
+    "donner_avis": "Donner mon avis",
+    "qualifier": "Qualifier",
+    "poursuivre": "Poursuivre",
+    "ouvrir": "Ouvrir",
+    "consulter": "Consulter",
+    "tout_voir": "Tout voir",
+    "roadmap": "Roadmap",
+    "equipes": "Équipes"
+  },
+  "bloc": {
+    "echeances": "Gouvernance : échéances des 7 prochains jours",
+    "echeances_portefeuille": "Mes échéances de gouvernance, 7 jours",
+    "echeances_lecture": "Gouvernance : prochains rendez-vous (7 jours)",
+    "ordre_du_jour": "Ordre du jour des 7 prochains jours",
+    "qualification": "Qualification",
+    "budget_par_portefeuille": "Budget et engagé par portefeuille",
+    "budget_portefeuille": "Budget et engagé de mon portefeuille",
+    "decisions_en_attente": "Décisions en attente",
+    "decisions_a_arbitrer": "Décisions à arbitrer",
+    "decisions_avis": "Décisions qui attendent mon avis",
+    "decisions_touchant": "Décisions qui touchent mes initiatives",
+    "non_conformites": "Non-conformités et dérives",
+    "dette": "Dette d'architecture",
+    "okr_en_retard": "OKR sous leur trajectoire",
+    "signal_equipes": "Signal des équipes ce trimestre",
+    "changements": "Depuis votre dernière visite",
+    "initiatives_a_qualifier": "Initiatives à qualifier",
+    "applications_a_qualifier": "Applications à qualifier",
+    "mes_enjeux": "Mes enjeux et leurs résultats clés",
+    "mes_initiatives": "Mes initiatives : prochaines échéances"
+  },
+  "vide": {
+    "echeances": "Aucune échéance dans les 7 jours.",
+    "echeances_portefeuille": "Aucune échéance dans les 7 jours.",
+    "echeances_lecture": "Aucun rendez-vous dans les 7 jours.",
+    "ordre_du_jour": "Aucune échéance dans les 7 jours.",
+    "budget_par_portefeuille": "Aucune enveloppe fixée.",
+    "budget_portefeuille": "Aucune enveloppe fixée.",
+    "decisions_en_attente": "Aucune décision en attente.",
+    "decisions_a_arbitrer": "Aucune décision à arbitrer.",
+    "decisions_avis": "Aucune décision n'attend votre avis.",
+    "decisions_touchant": "Aucune décision ne touche vos initiatives.",
+    "non_conformites": "Aucune non-conformité ouverte.",
+    "okr_en_retard": "Aucun résultat clé en retard.",
+    "signal_equipes": "Aucun signal sur les équipes.",
+    "changements": "Rien de nouveau depuis votre dernière visite.",
+    "initiatives_a_qualifier": "Toutes les initiatives sont qualifiées.",
+    "applications_a_qualifier": "Toutes les applications sont qualifiées.",
+    "mes_enjeux": "Aucun enjeu n'est servi par vos initiatives.",
+    "mes_initiatives": "Aucune initiative en cours."
+  },
+  "pastille": {
+    "a_arbitrer": "{n} à arbitrer",
+    "rien_a_preparer": "rien à préparer",
+    "jours": "{n} j",
+    "gravite_majeure": "majeure",
+    "gravite_mineure": "mineure",
+    "gravite_moyenne": "moyenne",
+    "progression": "{n} %",
+    "depassement": "dépassement {n} k€",
+    "disponible": "{n} k€ disponibles",
+    "cout_non_renseigne": "coût non renseigné",
+    "decision_acceptee": "acceptée",
+    "decision_rejetee": "rejetée",
+    "a_qualifier": "à qualifier",
+    "en_qualification": "en cours",
+    "sans_resultat_cle": "sans résultat clé"
+  },
+  "instance": {
+    "comite_portefeuille": "Comité de portefeuille",
+    "comite_dsi": "Comité DSI",
+    "revue_architecture": "Revue d'architecture"
+  },
+  "echeance": {
+    "date": "Date",
+    "instance": "Instance",
+    "objet": "Objet",
+    "preparer": "À préparer"
+  },
+  "objet": {
+    "initiatives": "Initiatives",
+    "applications": "Applications"
+  },
+  "segment": {
+    "engage": "engagé",
+    "libre": "libre",
+    "qualifiees": "qualifiées",
+    "en_cours": "en cours",
+    "a_qualifier": "à qualifier"
+  },
+  "maquette": {
+    "voir_comme": "Voir comme"
+  },
+  "fleche": "→",
+  "separateur": " · "
 }
