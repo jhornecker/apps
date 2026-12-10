@@ -24,7 +24,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, lireOrdreConstruction, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, lirePortefeuilles, lireEquipes, lireEcartEquipes, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, lireOrdreConstruction, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, lirePortefeuilles, lireEquipes, lireEcartEquipes, apercuEcartEquipes, apercuCoutEquipe, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParAdr, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
@@ -36,7 +36,7 @@ import {
 
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
-import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
+import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
 import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire } from '../src/index.ts'
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
@@ -308,6 +308,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lirePortefeuilles: async (i, j) => lirePortefeuilles(await base(i, j))(),
   lireEquipes: async (i, j) => lireEquipes({ ...(await base(i, j)), portefeuilles: new ParametragePortefeuillesMemoire() })(),
   lireEcartEquipes: async (i, j) => lireEcartEquipes({ ...(await base(i, j)), portefeuilles: new ParametragePortefeuillesMemoire() })({ trimestre: '2027-T1' }),
+  apercuEcartEquipes: async (i, j) => apercuEcartEquipes({ ...(await base(i, j)), portefeuilles: new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }] }) })({ trimestre: '2027-T1', portefeuille: 'digital', enveloppe: 400_000 }),
+  apercuCoutEquipe: async (i, j) => apercuCoutEquipe({ ...(await base(i, j)), portefeuilles: new ParametragePortefeuillesMemoire() })({ coutInternes: 300_000 }),
   creerEquipe: async (i, j) => {
     const pf = new ParametragePortefeuillesMemoire()
     return creerEquipe({ ...(await base(i, j)), portefeuilles: pf, ecrivainEquipes: pf })({ libelle: 'Équipe X', portefeuille: null })
@@ -392,6 +394,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   listerRepriseEngagees: async (i, j) => listerRepriseEngagees(await avecCampagnes(i, j))({ exercice: EXE }),
   ouvrirCampagne: async (i, j) => ouvrirCampagne(await avecCampagnes(i, j))({ exercice: EXE, nature: 'periode', debut: 3, portefeuilles: ['digital'] }),
   ajouterPortefeuilleACampagne: async (i, j) => ajouterPortefeuilleACampagne(await avecCampagnes(i, j))({ campagne: T1, portefeuilles: ['data'] }),
+  modifierCampagne: async (i, j) => modifierCampagne(await avecCampagnes(i, j))({ campagne: T1, nature: 'periode', debut: 1, portefeuilles: ['digital', 'data'] }),
   annulerOuvertureCampagne: async (i, j) => annulerOuvertureCampagne(await avecCampagnes(i, j))({ campagne: T1 }),
   rouvrirCampagne: async (i, j) => rouvrirCampagne(await avecCampagnes(i, j))({ campagne: 'EXE-2027-T2' as never, motif: 'Oubli' }),
   cloturerCampagne: async (i, j) => cloturerCampagne({ ...(await avecCampagnes(i, j)), cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ campagne: T1, titre: 'Clôture T1' }),

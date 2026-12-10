@@ -145,17 +145,18 @@ export const lireRoadmapCapacitaire =
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? 'exercice', 'valeur_invalide'))
     const charge = await chargerRoadmap(deps, lu.data.exercice)
     if (!charge.ok) return charge
-    const { exercice, codes, horizon } = charge.valeur
+    const { exercice, codes, horizon, capacites } = charge.valeur
     const choisie = campagneDemandee(exercice, lu.data.campagne)
     if (!choisie.ok) return choisie
     const lignesHorizon = perimetre(charge.valeur, choisie.valeur).charge
     // UX-E04-F18 (Q2, audit L11 M2) : dans l'annuelle, les projetées sont à part (segment clair, `projete` de chaque série).
     const annuelle = choisie.valeur?.nature === 'annuelle'
-    const { series, total } = seriesCharge(lignesHorizon, exercice, codes, horizon, annuelle)
+    // Capacité de chaque trimestre : celle des équipes du Paramétrage (LLD exercice-budgetaire § 2.2).
+    const { series, total } = seriesCharge(lignesHorizon, exercice, codes, horizon, annuelle, capacites)
     const dates = datees(lignesHorizon)
     const pools = poolsTransverses(lignesHorizon, exercice)
     return ok({
-      exercice: exercice.id, series, barres: barresCapacite(dates, codes, horizon, total.capaciteEtp, pools, annuelle), legende: legendeCampagne(dates, codes), total,
+      exercice: exercice.id, series, barres: barresCapacite(dates, codes, horizon, total.trimestres.map((q) => q.capaciteEtp), pools, annuelle), legende: legendeCampagne(dates, codes), total,
       sansCompensation: sansCompensation(series), transverses: pools, plafondMonteePct: exercice.plafondMonteeChargePct,
       droits: { lisser: exercice.statut !== 'clos' && acces.valeur.roles.some((role) => PERMISSIONS.proposerLissageCampagne.includes(role)) },
       campagne: choisie.valeur, lecture: lectureCapacite(total, exercice.annee + 1),

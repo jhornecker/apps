@@ -20,7 +20,6 @@ const emit = defineEmits<{ ouvert: [resultat: ResultatOuvertureApi] }>()
 const { t } = useI18n()
 const api = useApi()
 const f = useFormatBudget()
-const { active: extensionActive } = useExtensions()
 const { envoi, erreur, executer, dire } = useEnvoi()
 const ouvre = ref(false)
 const passage = ref<PassageExerciceApi | undefined>(undefined)
@@ -127,7 +126,7 @@ const p = computed(() => passage.value?.parametres)
             <li v-if="p.fraisStructure !== null">
               {{ t('budget.passage.p.structure', { valeur: k(p.fraisStructure) }) }}
             </li>
-            <li>{{ t(extensionActive('capacite') ? 'budget.passage.p.portefeuilles' : 'budget.passage.p.portefeuilles_sans_capacite', { n: p.portefeuilles.length }, p.portefeuilles.length) }}</li>
+            <li>{{ t('budget.passage.p.portefeuilles', { n: p.portefeuilles.length }, p.portefeuilles.length) }}</li>
             <li>{{ t('budget.passage.p.transverses', { n: p.transverses.length }, p.transverses.length) }}</li>
             <li>{{ t('budget.passage.p.enveloppes_vides') }}</li>
           </ul>

@@ -1,5 +1,6 @@
-import { capaciteEquipesPortefeuille, coutFacialTrimestriel, GROUPES_CHOIX_EQUIPE, normaliserEquipe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, type Equipe, type EquipeResolue } from '@cadre/domaine'
+import { capaciteEquipesPortefeuille, coutFacialTrimestriel, CoutAnnuelEquipe, err, type Result, GROUPES_CHOIX_EQUIPE, normaliserEquipe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, type Equipe, type EquipeResolue } from '@cadre/domaine'
 import { z } from 'zod'
+import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tousVisibles } from './commun.ts'
@@ -103,4 +104,21 @@ export const lireEquipes =
       droits: { declarer: permis('creerEquipe'), rattacher: permis('rattacherEquipe') },
       erreur: etat.erreur, source: etat.source,
     })
+  }
+
+// --- Aperçu du coût facial de la fenêtre d'équipe (LLD exercice-budgetaire § 2.3) : la même fonction que l'enregistrement, rien n'est stocké. ---
+
+export const EntreeApercuCoutEquipe = z.strictObject({ coutInternes: CoutAnnuelEquipe.optional(), coutExternes: CoutAnnuelEquipe.optional() })
+export type EntreeApercuCoutEquipe = z.input<typeof EntreeApercuCoutEquipe>
+export const SortieApercuCoutEquipe = z.object({ coutTrimestriel: z.number().int().min(0).nullable() })
+export type SortieApercuCoutEquipe = z.infer<typeof SortieApercuCoutEquipe>
+
+export const apercuCoutEquipe =
+  (deps: DepsPortefeuilles) =>
+  async (entree: EntreeApercuCoutEquipe): Promise<Result<SortieApercuCoutEquipe, ErreurCommande>> => {
+    const acces = autoriser(deps, 'apercuCoutEquipe')
+    if (!acces.ok) return acces
+    const lu = EntreeApercuCoutEquipe.safeParse(entree)
+    if (!lu.success) return err(validation(String(lu.error.issues[0]?.path[0] ?? ''), 'valeur_invalide'))
+    return ok({ coutTrimestriel: coutFacialTrimestriel(lu.data) })
   }

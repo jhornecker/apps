@@ -22,7 +22,7 @@ const monter = async (roles: Parameters<typeof monde>[0] = ['lecteur']) => {
   await m.poser(
     objets.exercice({
       enveloppe: 20_000 * K, fraisStructure: 2_000 * K, runExistant: 4_000 * K,
-      portefeuilles: [{ portefeuille: 'dig', enveloppe: 5_000 * K, tj: null, capaciteEtp: 3 }, { portefeuille: 'fin', enveloppe: 4_000 * K, tj: null, capaciteEtp: 2 }, { portefeuille: 'dat', enveloppe: 4_000 * K, tj: null, capaciteEtp: 2 }],
+      portefeuilles: [{ portefeuille: 'dig', enveloppe: 5_000 * K, tj: null }, { portefeuille: 'fin', enveloppe: 4_000 * K, tj: null }, { portefeuille: 'dat', enveloppe: 4_000 * K, tj: null }],
       campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }, { periode: 't1', portefeuilles: ['dig', 'dat'], etat: 'en_cours' }],
     }),
     // Critères de la feature : coûts 210, 400, 520, 1 400, 3 100 sur T1 (dig, dat) → médiane 520.

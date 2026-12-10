@@ -470,10 +470,10 @@ ajouter({
   enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000,
   tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20,
   portefeuilles: [
-    { portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 9 },
-    { portefeuille: 'finance', enveloppe: 400_000, tj: 650, capaciteEtp: 4 },
-    { portefeuille: 'data', enveloppe: 600_000, tj: 750, capaciteEtp: 6 },
-    { portefeuille: 'socle', enveloppe: null, tj: null, capaciteEtp: 3 },
+    { portefeuille: 'digital', enveloppe: 900_000, tj: null },
+    { portefeuille: 'finance', enveloppe: 400_000, tj: 650 },
+    { portefeuille: 'data', enveloppe: 600_000, tj: 750 },
+    { portefeuille: 'socle', enveloppe: null, tj: null },
   ],
   liens: [], corps: '',
 })
@@ -731,6 +731,13 @@ portefeuilles:
     libelle: Data
     proprietaire: Directeur de la donnée
     plafond_p1: 3
+# Équipes (Paramétrage) : la capacité staffée de chaque portefeuille en ETP se déduit de leurs personnes, trimestre par trimestre (exercice budgétaire).
+equipes:
+  - { code: digital_parcours, libelle: Parcours clients, portefeuille: digital, personnes: 6, internes: 4, cout_internes: 400000, externes: 2, cout_externes: 260000 }
+  - { code: digital_mobile, libelle: Mobile, portefeuille: digital, personnes: 3, debut: 2027-T1 }
+  - { code: finance_si, libelle: SI finance, portefeuille: finance, personnes: 4, internes: 4, cout_internes: 380000 }
+  - { code: data_plateforme, libelle: Plateforme data, portefeuille: data, personnes: 6 }
+  - { code: socle_ops, libelle: Exploitation et socle, portefeuille: socle, personnes: 3 }
 # Cycle de validation (L4-E10) : noms, attendus et issues des portes sont paramétrables ; le principe des deux portes ne l'est pas.
 complexites: [simple, moyenne, complexe]
 portes:

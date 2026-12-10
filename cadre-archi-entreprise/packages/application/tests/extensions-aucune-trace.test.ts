@@ -20,6 +20,8 @@ const INI = 'INI-001' as IniId
 const REV = 'INS-01' as InstanceId
 const PTF = new ParametragePortefeuillesMemoire({
   portefeuilles: [{ code: 'digital', libelle: 'Digital' }],
+  // Une équipe du portefeuille : la capacité staffée en ETP (3) s'en déduit ; elle ne doit sortir qu'avec l'extension Capacité.
+  equipes: [{ code: 'dig', libelle: 'Digital', portefeuille: 'digital', personnes: 3 }],
   parametresCaf: { devNominal: 3, devMax: 5 },
   equipesTransverses: [{ code: 'archi', capaciteJTrimestre: 110, mode: 'pourcentage', valeurs: { simple: 10, moyenne: 15, complexe: 20 } }],
 })
@@ -49,7 +51,7 @@ const initiative = (id: string, surcharge: object = {}) =>
 const monter = async () => {
   const m = monde(['architecte'])
   await m.poser(
-    objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 3 }], transverses: [{ code: 'pmo', libelle: null, pourcentage: 2, capaciteEtp: 1.5, active: true }], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }),
+    objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null }], transverses: [{ code: 'pmo', libelle: null, pourcentage: 2, capaciteEtp: 1.5, active: true }], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }),
     initiative('INI-001'), initiative('INI-002', { dateSouhaitee: '2027-T2', campagneRetenue: 'EXE-2027-A', resteAFaire: { exercice: EXE, arrete: '2026-T4', passe: [] } }),
     objets.revue({ id: REV, typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité', date: '2027-01-12' }),
     objets.application(), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
@@ -112,6 +114,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   decisionsEnAttente: (c) => c.decisionsEnAttente({ groupe: 'instance' }),
   lireEquipes: (c) => c.lireEquipes(),
   lireEcartEquipes: (c) => c.lireEcartEquipes({ trimestre: '2027-T1' }),
+  apercuEcartEquipes: (c) => c.apercuEcartEquipes({ trimestre: '2027-T1', portefeuille: 'digital', enveloppe: 400_000 }),
+  apercuCoutEquipe: (c) => c.apercuCoutEquipe({ coutInternes: 100_000 }),
   lirePortefeuilles: (c) => c.lirePortefeuilles(),
   alertesInitiative: (c) => c.alertesInitiative({ id: INI }),
   listerLots: (c) => c.listerLots({}),
@@ -285,7 +289,8 @@ describe('extensions inactives : aucune trace dans la sortie d\'aucune lecture',
     const r = ok(await ouvrirExerciceSuivant({ ...m.deps, extensions: ['architecture', 'budget'] as const, portefeuilles: PTF })({ exercice: EXE, titre: 'Budget 2028' }))
     expect(fuitesEtp(masquerExtensions(r, ['architecture', 'budget']))).toEqual([])
     const suivant = await m.depot.lire('EXE-2028' as never)
-    expect(suivant.ok && JSON.stringify(suivant.valeur)).toContain('"capaciteEtp":3')
+    // Les ETP des fonctions transverses restent saisis dans l'exercice et sont recopiés ; ceux des portefeuilles viennent des équipes.
+    expect(suivant.ok && JSON.stringify(suivant.valeur)).toContain('"capaciteEtp":1.5')
   })
 
   it('Architecture inactive : l\'assistant de notation ne lit ni NC ni transcription de revue d\'architecture (audit M2)', async () => {

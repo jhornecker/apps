@@ -19,7 +19,7 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterReduction', 'acterAjustement', 'definirAnnotationArbitrage',
   'appliquerLissageCampagne', 'ouvrirExerciceSuivant',
   // Campagnes de l'exercice et retenue par campagne (UX-E04-F11, F12). `restaurerSnapshot` reste pour lire l'historique écrit avant le retrait (RV33).
-  'ouvrirCampagne', 'ajouterPortefeuilleACampagne', 'annulerOuvertureCampagne', 'rouvrirCampagne', 'retenirDansCampagne', 'retirerDeCampagne', 'reprendreEngagees',
+  'ouvrirCampagne', 'ajouterPortefeuilleACampagne', 'modifierCampagne', 'annulerOuvertureCampagne', 'rouvrirCampagne', 'retenirDansCampagne', 'retirerDeCampagne', 'reprendreEngagees',
   // Reste à faire (UX-E04-F14).
   'reviserResteAFaire',
   // Clôture de campagne et de l'exercice (UX-E04-F15).
@@ -158,7 +158,7 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
 
 /** Sous-champs dépliés par code, dans l'ordre d'affichage. */
 const SOUS_CHAMPS_PAR_CODE = {
-  portefeuilles: { cle: 'portefeuille', sous: ['enveloppe', 'tj', 'capaciteEtp'] },
+  portefeuilles: { cle: 'portefeuille', sous: ['enveloppe', 'tj'] },
   transverses: { cle: 'code', sous: ['libelle', 'pourcentage', 'capaciteEtp', 'active'] },
   /** UX-E04-F11 : une campagne par période ; ouverte : `avant: null`, annulée : `apres: null`. */
   campagnes: { cle: 'periode', sous: ['etat', 'portefeuilles', 'cloture'] },

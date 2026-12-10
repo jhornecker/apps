@@ -18,7 +18,7 @@ export type PassageExerciceApi = {
     accompagnementExternePct: number
     plafondMonteeChargePct: number
     coutIntegrationEtpJours: number
-    portefeuilles: readonly { code: string; tj: number | null; capaciteEtp: number | null }[]
+    portefeuilles: readonly { code: string; tj: number | null }[]
     transverses: readonly { code: string; pourcentage: number; capaciteEtp: number | null }[]
   }
   run: { reconduit: number; bascule: readonly RunBasculeApi[]; parNature: readonly { nature: string; annuel: number }[]; runExistantSuivant: number }

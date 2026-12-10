@@ -101,7 +101,7 @@ const saisirExercice = (champ: 'tjInterne' | 'joursProductifsEtpAn', v: number |
         />
       </template>
       <template #cell-etp="{ ligne }">
-        <!-- Simulé (maquette) : les ETP ne se saisissent plus ici, ils viennent des équipes du portefeuille ; le retrait réel de la saisie côté serveur est à concevoir. -->
+        <!-- Les ETP viennent des équipes du portefeuille (Paramétrage) : le serveur rend la capacité staffée moyenne sur l'exercice. -->
         <span
           v-if="ligne['total'] !== true"
           :title="t('budget.param.etp_equipes')"

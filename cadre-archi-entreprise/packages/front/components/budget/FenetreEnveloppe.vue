@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import type { LigneEcartEquipesApi } from '~/utils/equipes'
+import { DELAI_APERCU_EQUIPES, type ApercuEcartEquipesApi, type LigneEcartEquipesApi } from '~/utils/equipes'
 
 /**
  * Fenêtre de fixation de l'enveloppe d'un portefeuille pour la campagne (le stylo ou le « + » à côté du montant). Elle rappelle le staffing
- * prévu (k€ et ETP) et montre le voyant vert, rouge ou gris au fil de la saisie. Le voyant de la saisie en cours est un simple aperçu : celui
- * de l'enveloppe enregistrée est celui du serveur (`GET /equipes/ecart`). L'enregistrement passe par la commande de l'exercice (le serveur valide).
+ * prévu (k€ et ETP) et montre le voyant vert, rouge ou gris au fil de la saisie. Tout vient du serveur : à l'ouverture, la ligne de l'enveloppe
+ * enregistrée (`GET /equipes/ecart`) ; pendant la frappe, l'aperçu `GET /equipes/ecart/apercu` (rien n'est stocké, la dernière réponse gagne).
+ * L'enregistrement passe par la commande de l'exercice (le serveur valide).
  */
 const props = defineProps<{
   libelle: string; enveloppeK: number | null; ligne: LigneEcartEquipesApi | undefined; trimestre: string
@@ -23,13 +24,38 @@ const { formaterMontantK } = useFormatBudget()
 const saisie = ref(props.enveloppeK === null ? '' : String(props.enveloppeK))
 const invalide = computed(() => saisie.value.trim() !== '' && !/^\d{1,7}([.,]\d{1,3})?$/.test(saisie.value.trim()))
 const k = computed<number | null>(() => (saisie.value.trim() === '' || invalide.value ? null : Number(saisie.value.trim().replace(',', '.'))))
-const cout = computed(() => props.ligne?.coutTrimestre ?? null)
-/** Aperçu seulement : enveloppe annuelle ÷ 4 comparée au coût facial des équipes actives du trimestre. */
-const voyant = computed<'vert' | 'rouge' | 'gris'>(() => {
-  if (k.value === null || cout.value === null) return 'gris'
-  return k.value * 1000 / 4 >= cout.value ? 'vert' : 'rouge'
+const api = props.globale === undefined ? useApi() : undefined
+/** Aperçu du serveur pour la saisie en cours ; nul tant qu'il n'a pas répondu (la ligne enregistrée fait foi). */
+const apercu = ref<ApercuEcartEquipesApi | null>(null)
+let demande = ''
+let minuteur: ReturnType<typeof setTimeout> | undefined
+const demander = async (url: string): Promise<void> => {
+  if (api === undefined) return
+  demande = url
+  try {
+    const r = await api.lire<ApercuEcartEquipesApi>(url)
+    if (url === demande) apercu.value = r
+  } catch {
+    if (url === demande) apercu.value = null
+  }
+}
+watch(k, (valeur) => {
+  const code = props.ligne?.portefeuille
+  if (code === undefined || api === undefined) return
+  const parametres = new URLSearchParams({ trimestre: props.trimestre, portefeuille: code, ...(valeur === null ? {} : { enveloppe: String(Math.round(valeur * 1000)) }) })
+  if (minuteur !== undefined) clearTimeout(minuteur)
+  minuteur = setTimeout(() => void demander(`equipes/ecart/apercu?${parametres.toString()}`), DELAI_APERCU_EQUIPES)
 })
-const ecartK = computed(() => (k.value === null || cout.value === null ? null : Math.abs(Math.round(k.value * 1000 / 4 - cout.value))))
+onBeforeUnmount(() => { if (minuteur !== undefined) clearTimeout(minuteur) })
+const ligneVue = computed(() => apercu.value?.ligne ?? props.ligne)
+const cout = computed(() => ligneVue.value?.coutTrimestre ?? null)
+/** Voyant servi : vert, rouge ou gris (enveloppe ou coût absent). Avant tout aperçu, celui de l'enveloppe enregistrée. */
+const voyant = computed<'vert' | 'rouge' | 'gris'>(() => {
+  if (apercu.value !== null) return apercu.value.voyant
+  const ecart = props.ligne?.ecart ?? null
+  return ecart === null ? 'gris' : ecart >= 0 ? 'vert' : 'rouge'
+})
+const ecartK = computed(() => (ligneVue.value?.ecart == null ? null : Math.abs(ligneVue.value.ecart)))
 const trimestreTexte = computed(() => props.trimestre.split('-').toReversed().join(' '))
 /** Badge de l'état de la saisie : à l'ouverture (valeur enregistrée), en saisie (modifiée), rien saisi. */
 const badge = computed<'ouverture' | 'saisie' | 'vide'>(() => {
@@ -106,7 +132,7 @@ const valider = (): void => {
       :aria-label="t('budget.exercice_budgetaire.fenetre.staffing')"
     >
       <p>
-        {{ t('budget.exercice_budgetaire.fenetre.rappel', { trimestre: trimestreTexte, cout: cout === null ? '—' : formaterMontantK(cout), etp: ligne?.etpInternes ?? 0 }) }}
+        {{ t('budget.exercice_budgetaire.fenetre.rappel', { trimestre: trimestreTexte, cout: cout === null ? '—' : formaterMontantK(cout), etp: ligne?.etpStaffes ?? 0 }) }}
       </p>
       <p
         class="voyant"

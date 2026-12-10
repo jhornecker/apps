@@ -17,7 +17,7 @@ const ini = (id: string, montant: number, surcharge: object = {}) =>
 const jeu = async (roles: Parameters<typeof monde>[0] = ['architecte'], id = 'a.durand') => {
   const m = monde(roles, id)
   await m.poser(
-    objets.exercice({ portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000, tj: null, capaciteEtp: null }, { portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: null }] }),
+    objets.exercice({ portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000, tj: null }, { portefeuille: 'digital', enveloppe: 900_000, tj: null }] }),
     ini('INI-001', 480_000), ini('INI-002', 300_000), ini('INI-003', 200_000, { portefeuille: 'data' }),
     objets.revue({ id: 'INS-01', typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité portefeuille de janvier', date: '2027-01-12' }),
   )

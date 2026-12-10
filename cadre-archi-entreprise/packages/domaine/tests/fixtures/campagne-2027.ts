@@ -41,10 +41,10 @@ export const exercice2027 = (): Exercice =>
     ...communs, id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, titre: 'Budget 2027',
     enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000,
     portefeuilles: [
-      { portefeuille: 'digital', enveloppe: 900_000, capaciteEtp: 12 },
-      { portefeuille: 'finance', enveloppe: 400_000, capaciteEtp: 4 },
-      { portefeuille: 'data', enveloppe: 600_000, tj: 800, capaciteEtp: 5 },
-      { portefeuille: 'socle', capaciteEtp: 5 },
+      { portefeuille: 'digital', enveloppe: 900_000 },
+      { portefeuille: 'finance', enveloppe: 400_000 },
+      { portefeuille: 'data', enveloppe: 600_000, tj: 800 },
+      { portefeuille: 'socle' },
     ],
   })
 
@@ -68,7 +68,7 @@ export const DEPENDANCES_2027: Readonly<Record<string, readonly string[]>> = Obj
 
 // --- Calcul de la campagne à partir de la fixture (ce que fait la requête de l'application) ---
 
-import { contexteMontants, montantsInitiative, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice, type Exercice as ExerciceType, type LigneCampagne, type SyntheseExercice } from '../../src/index.ts'
+import { capacitesDesEquipes, contexteMontants, montantsInitiative, type CapaciteParTrimestre, type Equipe, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice, type Exercice as ExerciceType, type LigneCampagne, type SyntheseExercice } from '../../src/index.ts'
 
 export const CODES_PORTEFEUILLES = ['digital', 'finance', 'data', 'socle'] as const
 
@@ -83,11 +83,24 @@ export const lignesCampagne = (
     montants: montantsInitiative(i, contexteMontants(exercice, i.portefeuille)),
   }))
 
-export const syntheseDe = (exercice: ExerciceType, lignes: readonly LigneCampagne[]): SyntheseExercice => {
+/** Les équipes du Paramétrage de la démonstration : capacité staffée 12 / 4 / 5 / 5 ETP (26 au total), sans période. */
+export const EQUIPES_2027: readonly Equipe[] = [
+  { code: 'dig_front', libelle: 'Digital front', portefeuille: 'digital', personnes: 8, active: true },
+  { code: 'dig_mobile', libelle: 'Digital mobile', portefeuille: 'digital', personnes: 4, active: true },
+  { code: 'fin', libelle: 'Finance', portefeuille: 'finance', personnes: 4, active: true },
+  { code: 'dat', libelle: 'Data', portefeuille: 'data', personnes: 5, active: true },
+  { code: 'soc', libelle: 'Socle', portefeuille: 'socle', personnes: 5, active: true },
+  { code: 'dig_ancienne', libelle: 'Ancienne équipe', portefeuille: 'digital', personnes: 3, active: false },
+]
+
+/** La capacité staffée par trimestre de la démonstration (ce que l'application déduit des équipes). */
+export const capacites2027 = (equipes: readonly Equipe[] = EQUIPES_2027): CapaciteParTrimestre => capacitesDesEquipes(equipes, [...CODES_PORTEFEUILLES])
+
+export const syntheseDe = (exercice: ExerciceType, lignes: readonly LigneCampagne[], capacites: CapaciteParTrimestre = capacites2027()): SyntheseExercice => {
   const brut = lignes.map((l) => ({ ...l.montants, portefeuille: l.portefeuille }))
   const reliquats = reliquatsEngages(brut)
   return syntheseExercice(exercice, {
-    reliquatsEngages: reliquats.total, reliquatsParPortefeuille: reliquats.parPortefeuille, runNouveauParPortefeuille: runNouveauParPortefeuille(brut), codesConnus: [...CODES_PORTEFEUILLES],
+    reliquatsEngages: reliquats.total, reliquatsParPortefeuille: reliquats.parPortefeuille, runNouveauParPortefeuille: runNouveauParPortefeuille(brut), codesConnus: [...CODES_PORTEFEUILLES], capacites,
   })
 }
 

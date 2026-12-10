@@ -78,7 +78,7 @@ export const proposerLissageCampagne =
     if (portefeuille !== null && !codes.includes(portefeuille)) return err(validation('portefeuille', 'portefeuille_inconnu'))
     const cadre = cadreLissage(charge.valeur, lu.data.campagne)
     if (!cadre.ok) return cadre
-    const proposition = proposerLissage(cadre.valeur.lignes, exercice, horizon, portefeuille, cadre.valeur.perimetre)
+    const proposition = proposerLissage(cadre.valeur.lignes, exercice, horizon, portefeuille, cadre.valeur.perimetre, charge.valeur.capacites)
     const empreintes = Object.fromEntries(proposition.decalages.flatMap((d) => { const i = initiatives.get(d.initiative); return i === undefined ? [] : [[d.initiative, empreinteObjet(i)] as const] }))
     let commentaire: string | null = null
     if (actif(deps)) {

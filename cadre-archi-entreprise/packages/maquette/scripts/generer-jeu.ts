@@ -16,7 +16,9 @@ export const lireJeu = async (): Promise<{ objets: Objet[]; portefeuilles: unkno
   // stratégiques (scénario Enjeux) et garde les dix enjeux d'origine « non rattachés », comme après la migration.
   const sansStrategique = objets.filter((o) => !(o.type === 'enjeu' && o.niveau === 'strategique'))
   objets.splice(0, objets.length, ...sansStrategique.map((o) => (o.type === 'enjeu' ? { ...o, liens: o.liens.filter((l) => l.type !== 'repond_a') } : o)))
-  const portefeuilles = ParametragePortefeuilles.parse(versCamelCase(parse(await readFile(`${racine}/parametrage/portefeuilles.yaml`, 'utf8'))))
+  // Équipes : la maquette a son propre registre (scénario Équipes, rejoué par les vraies commandes) ; celles des seeds sont retirées du jeu pour ne pas
+  // s'y ajouter (la capacité staffée de la Roadmap compterait deux fois chaque portefeuille).
+  const portefeuilles = { ...ParametragePortefeuilles.parse(versCamelCase(parse(await readFile(`${racine}/parametrage/portefeuilles.yaml`, 'utf8')))), equipes: [] }
   return { objets, portefeuilles }
 }
 

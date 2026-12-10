@@ -9,7 +9,7 @@ import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import {
   SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
-  SortieApercuResteAFaire, SortieCoutValeurCampagne, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
+  SortieApercuResteAFaire, SortieCoutValeurCampagne, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieModificationCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
@@ -55,7 +55,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
     coutIntegrationEtpJours: optionnel(z.number().int().min(0).max(365)), debutMois: optionnel(DebutExercice),
   }), sortieExercice, (c, e) => c.definirParametresExercice(e))
   commande(serveur, deps, 'definirParametresPortefeuilleExercice', strict({
-    id: ExerciceId, empreinte, portefeuille: CodeParametre, enveloppe: nul(MontantEuros), tj: nul(Tj), capaciteEtp: nul(Etp),
+    id: ExerciceId, empreinte, portefeuille: CodeParametre, enveloppe: nul(MontantEuros), tj: nul(Tj),
   }), sortieExercice, (c, e) => c.definirParametresPortefeuilleExercice(e))
   commande(serveur, deps, 'definirFonctionTransverse', strict({
     id: ExerciceId, empreinte, code: CodeParametre, libelle: nul(z.string().max(120)), pourcentage: optionnel(Pourcentage), capaciteEtp: nul(Etp), active: optionnel(z.boolean()),
@@ -94,6 +94,10 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   commande(serveur, deps, 'ouvrirCampagne', strict({
     exercice: ExerciceId, empreinte, nature: NatureCampagne, debut: optionnel(z.number().int().min(1).max(4)), dureeTrimestres: optionnel(z.number().int().min(1).max(4)), portefeuilles: optionnel(portefeuilles),
   }), SortieOuvertureCampagne, (c, e) => c.ouvrirCampagne(e))
+  // LLD exercice-budgetaire § 2.1 : le stylo de la liste des campagnes (nature, période, portefeuilles d'une campagne en cours).
+  commande(serveur, deps, 'modifierCampagne', strict({
+    campagne: CampagneId, empreinte, nature: NatureCampagne, debut: optionnel(z.number().int().min(1).max(4)), dureeTrimestres: optionnel(z.number().int().min(1).max(4)), portefeuilles: optionnel(portefeuilles),
+  }), SortieModificationCampagne, (c, e) => c.modifierCampagne(e))
   commande(serveur, deps, 'ajouterPortefeuilleACampagne', strict({ campagne: CampagneId, empreinte, portefeuilles }), sortieExercice, (c, e) => c.ajouterPortefeuilleACampagne(e))
   commande(serveur, deps, 'annulerOuvertureCampagne', strict({ campagne: CampagneId, empreinte }), sortieExercice, (c, e) => c.annulerOuvertureCampagne(e))
   commande(serveur, deps, 'rouvrirCampagne', strict({ campagne: CampagneId, empreinte, motif: optionnel(z.string().max(500)) }), sortieExercice, (c, e) => c.rouvrirCampagne(e))

@@ -7,7 +7,7 @@ import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { RoadmapCapacitaireApi } from '~/utils/roadmap-campagne'
 
 /**
- * Panneau de détail d'un trimestre, vue Capacitaire (UX-E04-F18) : par portefeuille, besoin (arrondi au demi-ETP en gras, calculé en petit) face à sa capacité,
+ * Panneau de détail d'un trimestre, vue Capacitaire (UX-E04-F18) : par portefeuille, besoin (arrondi au demi-ETP en gras, calculé en petit) face à sa capacité du trimestre (équipes actives),
  * pastille de l'excédent (« +1,5 ») quand le serveur dit qu'il dépasse ; total ; message (surcharge sans compensation, surcharge, surcharge seulement avec
  * les projetées de l'annuelle, ou capacité suffisante) ; part des projetées (annuelle) ; initiatives du trimestre, chacune ouvre sa fiche. Aucune somme ni
  * comparaison ici : tout vient du serveur.
@@ -54,9 +54,9 @@ const initiatives = computed(() => (props.donnees.barres[props.index]?.infobulle
           :depasse="q(s)?.depasse ?? false"
         />
         <span
-          v-if="s.capaciteEtp !== null"
+          v-if="q(s)?.capaciteEtp != null"
           class="sur"
-        >{{ t('budget.roadmap.panneau.sur_capacite', { capacite: f.formaterNombre(s.capaciteEtp, 1) }) }}</span>
+        >{{ t('budget.roadmap.panneau.sur_capacite', { capacite: f.formaterNombre(q(s)?.capaciteEtp ?? 0, 1) }) }}</span>
         <Pill
           v-if="q(s)?.depasse && q(s)?.excedent != null"
           class="sur"
@@ -75,9 +75,9 @@ const initiatives = computed(() => (props.donnees.barres[props.index]?.infobulle
           :depasse="false"
         />
         <span
-          v-if="donnees.total.capaciteEtp !== null"
+          v-if="q(donnees.total)?.capaciteEtp != null"
           class="sur"
-        >{{ t('budget.roadmap.panneau.sur_capacite', { capacite: f.formaterNombre(donnees.total.capaciteEtp, 1) }) }}</span>
+        >{{ t('budget.roadmap.panneau.sur_capacite', { capacite: f.formaterNombre(q(donnees.total)?.capaciteEtp ?? 0, 1) }) }}</span>
       </span>
     </div>
     <p

@@ -42,7 +42,6 @@ export const passageSansEtp = (p: PassageExercice): PassageExercice => ({
   ...p,
   parametres: {
     ...p.parametres,
-    portefeuilles: p.parametres.portefeuilles.map((x) => ({ ...x, capaciteEtp: null })),
     transverses: p.parametres.transverses.map((x) => ({ ...x, capaciteEtp: null })),
   },
 })

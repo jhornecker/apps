@@ -37,7 +37,7 @@ export const exercice2027 = (opts: { capacite: boolean; modifiable?: boolean } =
     exercice: {
       id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, debutMois: 1, titre: 'Budget 2027', enveloppe: 7_200 * K, fraisStructure: 1_500 * K, runExistant: 2_600 * K,
       tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20,
-      portefeuilles: PORTEFEUILLES.map((x) => ({ portefeuille: x.p, enveloppe: x.env === null ? null : x.env * K, tj: x.p === 'digital' || x.p === 'socle' ? null : x.tj, capaciteEtp: etp ? x.etp : null })),
+      portefeuilles: PORTEFEUILLES.map((x) => ({ portefeuille: x.p, enveloppe: x.env === null ? null : x.env * K, tj: x.p === 'digital' || x.p === 'socle' ? null : x.tj })),
       transverses: FONCTIONS.map((x) => ({ code: x.code, libelle: null, pourcentage: x.pct, capaciteEtp: etp ? x.pool : null, active: true })),
     },
     synthese: {

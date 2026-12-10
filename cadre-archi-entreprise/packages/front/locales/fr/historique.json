@@ -63,6 +63,7 @@
     "ouvrirExerciceSuivant": "passage à l'exercice suivant",
     "ouvrirCampagne": "ouverture d'une campagne",
     "ajouterPortefeuilleACampagne": "ajout d'un portefeuille à une campagne",
+    "modifierCampagne": "modification d'une campagne (nature, période, portefeuilles)",
     "annulerOuvertureCampagne": "annulation de l'ouverture d'une campagne",
     "rouvrirCampagne": "réouverture d'une campagne",
     "retenirDansCampagne": "retenue dans une campagne",

@@ -24,9 +24,9 @@ const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], campa
     objets.exercice({
       enveloppe: 22_500 * K, fraisStructure: 5_000 * K, runExistant: 7_500 * K,
       portefeuilles: [
-        { portefeuille: 'dig', enveloppe: 4_000 * K, tj: null, capaciteEtp: 3 },
-        { portefeuille: 'fin', enveloppe: 2_400 * K, tj: null, capaciteEtp: 1 },
-        { portefeuille: 'dat', enveloppe: 2_400 * K, tj: null, capaciteEtp: 2 },
+        { portefeuille: 'dig', enveloppe: 4_000 * K, tj: null },
+        { portefeuille: 'fin', enveloppe: 2_400 * K, tj: null },
+        { portefeuille: 'dat', enveloppe: 2_400 * K, tj: null },
       ],
       campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }, { periode: 't1', portefeuilles: ['dig', 'dat'], etat: 'en_cours' }, { periode: 's1', portefeuilles: ['fin'], etat: 'en_cours' }, ...campagnes],
     }),

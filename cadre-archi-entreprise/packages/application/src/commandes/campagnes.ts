@@ -1,6 +1,6 @@
 import {
   ajouterPortefeuilles, annuler, CampagneId, estRetenueSurExercice, CodeParametre, campagneDeRetenue, contexteMontants, controlerRetenue, err, ExerciceId, idCampagne, IniId, lireCampagneId, montantsInitiative,
-  NatureCampagne, ok, ouvrir, periodeDepuis, retenir, rouvrir, type Exercice, type Initiative, type PeriodeCampagne, type Result,
+  modifierReglagesCampagne, NatureCampagne, ok, ouvrir, periodeDepuis, retenir, rouvrir, type Exercice, type Initiative, type PeriodeCampagne, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
@@ -35,6 +35,17 @@ const EntreeOuvrir = z
   })
   .refine((e) => e.nature === 'annuelle' || e.debut !== undefined, { path: ['debut'], message: 'debut_requis' })
 export type EntreeOuvrirCampagne = z.input<typeof EntreeOuvrir>
+const EntreeModifier = z
+  .strictObject({
+    campagne: CampagneId,
+    empreinte: Empreinte,
+    nature: NatureCampagne,
+    debut: z.number().int().min(1).max(4).optional(),
+    dureeTrimestres: z.number().int().min(1).max(4).optional(),
+    portefeuilles: Portefeuilles.optional(),
+  })
+  .refine((e) => e.nature === 'annuelle' || e.debut !== undefined, { path: ['debut'], message: 'debut_requis' })
+export type EntreeModifierCampagne = z.input<typeof EntreeModifier>
 const EntreeAjouter = z.strictObject({ campagne: CampagneId, empreinte: Empreinte, portefeuilles: Portefeuilles.min(1) })
 export type EntreeAjouterPortefeuilleACampagne = z.input<typeof EntreeAjouter>
 const EntreeAnnuler = z.strictObject({ campagne: CampagneId, empreinte: Empreinte })
@@ -147,6 +158,42 @@ export const ajouterPortefeuilleACampagne =
       const inconnu = await portefeuilleInconnu(deps, lu.valeur.portefeuilles)
       return inconnu.ok ? ajouterPortefeuilles(e, lireCampagneId(lu.valeur.campagne).periode, lu.valeur.portefeuilles) : inconnu
     })
+  }
+
+/** Retenues de la campagne par portefeuille (clé `''` : sans portefeuille), relues dans l'index. */
+const retenuesParPortefeuille = async (deps: DepsCampagnes, campagne: CampagneId): Promise<Record<string, number>> => {
+  const compte: Record<string, number> = {}
+  for (const i of await tousVisibles(deps, 'initiative')) if (i.campagneRetenue === campagne) compte[i.portefeuille ?? ''] = (compte[i.portefeuille ?? ''] ?? 0) + 1
+  return compte
+}
+
+export type SortieModificationCampagne = { readonly exercice: Exercice; readonly campagne: CampagneId }
+
+/**
+ * LLD `exercice-budgetaire.md` § 2.1 : modifie la nature, la période et les portefeuilles d'une campagne en cours (stylo). Mêmes droits et même garde que
+ * l'ouverture ; refus tant qu'une initiative retenue en dépend. Rend le nouvel identifiant de la campagne.
+ */
+export const modifierCampagne =
+  (deps: DepsCampagnes) =>
+  async (entree: EntreeModifierCampagne): Promise<Result<SortieModificationCampagne, ErreurCommande>> => {
+    const lu = avecExercice(lire(EntreeModifier, entree))
+    let nouvelle: PeriodeCampagne | null = null
+    if (lu.ok) {
+      const { nature, debut, dureeTrimestres } = lu.valeur
+      nouvelle = periodeDepuis(nature, debut ?? 1, dureeTrimestres ?? (nature === 'annuelle' ? 4 : 1))
+    }
+    const cible = nouvelle
+    const verifiee = !lu.ok ? lu : cible === null ? err(validation('debut', 'periode_invalide')) : lu
+    const ecrit = await modifierCampagnes(deps, 'modifierCampagne', String(entree.campagne), verifiee, async (e) => {
+      if (!lu.ok || cible === null) return err(validation('debut', 'periode_invalide')) // déjà écarté ; resserre le type
+      const portefeuilles = lu.valeur.portefeuilles ?? []
+      const inconnu = await portefeuilleInconnu(deps, portefeuilles)
+      if (!inconnu.ok) return inconnu
+      return modifierReglagesCampagne(e, lireCampagneId(lu.valeur.campagne).periode, cible, portefeuilles, await retenuesParPortefeuille(deps, lu.valeur.campagne))
+    })
+    if (!ecrit.ok) return ecrit
+    if (cible === null) return err(validation('debut', 'periode_invalide'))
+    return ok({ exercice: ecrit.valeur, campagne: idCampagne(ecrit.valeur.id, cible) })
   }
 
 /** Initiatives retenues dans la campagne, relues dans l'index. */

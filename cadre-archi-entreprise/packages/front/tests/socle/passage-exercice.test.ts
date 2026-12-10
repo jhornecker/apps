@@ -15,7 +15,7 @@ const net = (t: string): string => t.replace(/[\u00a0\u202f]/g, ' ')
 
 const passage = (surcharge: Partial<PassageExerciceApi> = {}): PassageExerciceApi => ({
   depuis: 'EXE-2027', suivant: 'EXE-2028', annee: 2028, etat: 'a_ouvrir',
-  parametres: { debutMois: 1, fraisStructure: 1_500_000, tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, portefeuilles: [{ code: 'digital', tj: null, capaciteEtp: 8 }, { code: 'data', tj: 650, capaciteEtp: 5 }], transverses: [{ code: 'architecture', pourcentage: 10, capaciteEtp: 1 }] },
+  parametres: { debutMois: 1, fraisStructure: 1_500_000, tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, portefeuilles: [{ code: 'digital', tj: null }, { code: 'data', tj: 650 }], transverses: [{ code: 'architecture', pourcentage: 10, capaciteEtp: 1 }] },
   run: { reconduit: 2_600_000, bascule: [{ initiative: 'INI-009', titre: 'Plateforme data', nature: 'hebergement', annuel: 120_000 }], parNature: [{ nature: 'hebergement', annuel: 120_000 }], runExistantSuivant: 2_720_000 },
   engagesReconduits: [{ initiative: 'INI-101', titre: 'Refonte espace client', portefeuille: 'digital', resteAFaire: 800_000, partSuivant: 600_000, auDela: 200_000 }],
   projetes: [{ initiative: 'INI-001', titre: 'Parcours', resteAFaire: 150_000 }], nonRetenues: [{ initiative: 'INI-013', titre: 'Décommissionnement CRM' }],

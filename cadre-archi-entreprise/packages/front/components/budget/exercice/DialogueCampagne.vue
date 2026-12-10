@@ -8,8 +8,8 @@ import { DEBUTS, estTypeOuverture, parametresOuverture, periodeDuChoix, requeteA
 
 /**
  * Fenêtre « Créer une campagne » (PNG 02) : trois champs, nature, période et portefeuilles concernés, et la même fenêtre pour le stylo. À la création, l'aperçu du serveur
- * (`GET .../apercu-ouverture`) pré-coche les portefeuilles et dit si la campagne est déjà ouverte, puis la commande `ouvrirCampagne` crée. Au stylo (`modification`), le serveur
- * ne sait pas modifier une campagne ouverte : l'enregistrement est simulé, la fenêtre le dit et annonce `simule`.
+ * (`GET .../apercu-ouverture`) pré-coche les portefeuilles et dit si la campagne est déjà ouverte, puis la commande `ouvrirCampagne` crée. Au stylo (`modification`),
+ * la commande `modifierCampagne` change la nature, la période et les portefeuilles ; le serveur valide (campagne en cours, retenues, chevauchement) et rend le nouvel identifiant.
  */
 const props = defineProps<{
   exercice: string
@@ -21,7 +21,7 @@ const props = defineProps<{
   /** Stylo : la campagne modifiée et ses réglages actuels. */
   modification?: { campagne: string; type: TypeOuverture; debut: number; portefeuilles: readonly string[] } | undefined
 }>()
-const emit = defineEmits<{ ferme: []; ouverte: [campagne: string]; simule: [campagne: string] }>()
+const emit = defineEmits<{ ferme: []; ouverte: [campagne: string]; modifiee: [campagne: string] }>()
 const { t } = useI18n()
 const api = useApi()
 const { envoi, erreur, executer, dire } = useEnvoi()
@@ -65,11 +65,21 @@ const conflit = computed(() => {
   const c = apercu.value?.conflit
   return c == null ? null : t(`budget.exercice_campagnes.dialogue.conflit.${c.code}`, { portefeuille: c.portefeuille === null ? '' : props.libelle(c.portefeuille), campagne: c.campagne ?? '' })
 })
-const peutValider = computed(() => props.modification !== undefined || (apercu.value !== undefined && apercu.value.conflit === null && props.empreinte !== undefined))
+const peutValider = computed(() => props.empreinte !== undefined && (props.modification !== undefined || (apercu.value !== undefined && apercu.value.conflit === null)))
+const enregistrer = async (campagne: string): Promise<void> => {
+  let nouvelle = ''
+  const ok = await executer(async () => {
+    const r = await api.ecrire<{ campagne: string }>('commandes/modifierCampagne', 'POST', {
+      campagne, empreinte: props.empreinte, ...parametresOuverture(type.value, debut.value), ...(annuelle.value ? {} : { portefeuilles: choisis.value ?? [] }),
+    })
+    nouvelle = r.campagne
+  })
+  if (ok) emit('modifiee', nouvelle)
+}
 const valider = async (): Promise<void> => {
   if (!peutValider.value || envoi.value) return
   if (props.modification !== undefined) {
-    emit('simule', props.modification.campagne)
+    await enregistrer(props.modification.campagne)
     return
   }
   const p = parametresOuverture(type.value, debut.value)
@@ -148,11 +158,9 @@ const valider = async (): Promise<void> => {
     </div>
     <p
       v-if="modification"
-      class="simule"
-      role="note"
-      data-testid="note-simule"
+      class="aide"
     >
-      {{ t('budget.choix.fenetre.simule') }}
+      {{ t('budget.choix.fenetre.aide_modifier') }}
     </p>
     <p
       v-else-if="conflit"
@@ -197,7 +205,6 @@ const valider = async (): Promise<void> => {
 .portefeuilles label { font-weight: 400; display: block; }
 .tous { margin: 0; font-weight: 400; }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
-.simule { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.85rem; }
 .conflit { margin: 0; color: var(--statut-ecart); font-weight: 600; font-size: 0.88rem; }
 .bouton { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); }

@@ -50,7 +50,7 @@ const EntreePortefeuille = z.strictObject({
   empreinte: Empreinte,
   enveloppe: MontantEuros.nullable().optional(),
   tj: Tj.nullable().optional(),
-  capaciteEtp: Etp.nullable().optional(),
+  // Plus de `capaciteEtp` (LLD exercice-budgetaire § 2.2) : la capacité vient des équipes du Paramétrage ; un envoi qui le porte est refusé (entrée stricte).
 })
 export type EntreeParametresPortefeuilleExercice = Omit<z.input<typeof EntreePortefeuille>, 'id'> & { id: ExerciceId }
 
@@ -165,7 +165,7 @@ export const definirParametresPortefeuilleExercice =
         if (!etat.parametrage.portefeuilles.some((p) => p.code === portefeuille)) return err(validation('portefeuille', 'portefeuille_inconnu'))
       }
       const existante = e.portefeuilles.find((p) => p.portefeuille === portefeuille)
-      const ligne = { portefeuille, enveloppe: null, tj: null, capaciteEtp: null, ...existante, ...champs }
+      const ligne = { portefeuille, enveloppe: null, tj: null, ...existante, ...champs }
       return ok({ ...e, portefeuilles: existante === undefined ? [...e.portefeuilles, ligne] : e.portefeuilles.map((p) => (p.portefeuille === portefeuille ? ligne : p)) })
     })
   }

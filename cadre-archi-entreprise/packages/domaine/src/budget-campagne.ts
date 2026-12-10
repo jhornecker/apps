@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
 import { ExerciceId, type IniId } from './id.ts'
 import { AnneeExercice, Etp, MontantEuros, MontantSigne } from './budget.ts'
-import { capaciteTotale, capacitePortefeuille, type SyntheseExercice } from './budget-exercice.ts'
+import type { SyntheseExercice } from './budget-exercice.ts'
+import { SANS_CAPACITE, type CapaciteParTrimestre } from './capacite-staffee.ts'
 import type { MontantsInitiative } from './budget-montants.ts'
 import { Trimestre } from './consolidation.ts'
 import { estProjetee } from './budget-campagnes.ts'
@@ -174,12 +175,12 @@ const etpDuTrimestre = (l: LigneCampagne, k: number): number => l.montants.trime
 
 /**
  * RG-CAD-05 : capacité d'un portefeuille, par trimestre. `etpDatees` : retenues datées ou reliquats ; `etpTous` : toutes les retenues ;
- * `depasse` : `etpDatees > capaciteEtp` (jamais sans capacité saisie).
+ * `depasse` : `etpDatees > capaciteEtp` (jamais sans capacité connue). La capacité est celle des équipes du trimestre (LLD exercice-budgetaire § 2.2).
  */
-export const capaciteParPortefeuille = (lignes: readonly LigneCampagne[], exercice: Pick<Exercice, 'portefeuilles'>, code: string, trimestres: readonly Trimestre[]): CapaciteTrimestreCampagne[] => {
+export const capaciteParPortefeuille = (lignes: readonly LigneCampagne[], capacites: CapaciteParTrimestre, code: string, trimestres: readonly Trimestre[]): CapaciteTrimestreCampagne[] => {
   const retenues = perimetre(lignes).retenues.filter((l) => l.portefeuille === code)
-  const capaciteEtp = capacitePortefeuille(exercice, code)
   return trimestres.map((trimestre, k) => {
+    const capaciteEtp = capacites(code, trimestre)
     const etpDatees = somme(retenues.filter((l) => l.montants.reliquatEngage || estDatee(l.montants)).map((l) => etpDuTrimestre(l, k)))
     return { trimestre, etpDatees, etpTous: somme(retenues.map((l) => etpDuTrimestre(l, k))), capaciteEtp, depasse: capaciteEtp !== null && etpDatees > capaciteEtp, portefeuillesEnDepassement: [] }
   })
@@ -189,20 +190,20 @@ export const capaciteParPortefeuille = (lignes: readonly LigneCampagne[], exerci
  * RG-CAD-06 : capacité globale, par trimestre : somme des portefeuilles contre la capacité totale ; `portefeuillesEnDepassement` nomme ceux
  * qui dépassent. **Aucune compensation** (V8-7) : `depasse` dès que le total ou un portefeuille dépasse.
  */
-export const capaciteGlobale = (parPortefeuille: ReadonlyMap<string, readonly CapaciteTrimestreCampagne[]>, exercice: Pick<Exercice, 'portefeuilles'>, trimestres: readonly Trimestre[]): CapaciteTrimestreCampagne[] => {
-  const capaciteEtp = capaciteTotale(exercice)
+export const capaciteGlobale = (parPortefeuille: ReadonlyMap<string, readonly CapaciteTrimestreCampagne[]>, capacites: CapaciteParTrimestre, trimestres: readonly Trimestre[]): CapaciteTrimestreCampagne[] => {
   return trimestres.map((trimestre, k) => {
+    const capaciteEtp = capacites(null, trimestre)
     const colonnes = [...parPortefeuille.entries()].map(([code, c]) => ({ code, c: c[k] }))
     const etpDatees = somme(colonnes.map((x) => x.c?.etpDatees ?? 0))
     const portefeuillesEnDepassement = colonnes.filter((x) => x.c?.depasse === true).map((x) => x.code)
-    return { trimestre, etpDatees, etpTous: somme(colonnes.map((x) => x.c?.etpTous ?? 0)), capaciteEtp, depasse: etpDatees > capaciteEtp || portefeuillesEnDepassement.length > 0, portefeuillesEnDepassement }
+    return { trimestre, etpDatees, etpTous: somme(colonnes.map((x) => x.c?.etpTous ?? 0)), capaciteEtp, depasse: (capaciteEtp !== null && etpDatees > capaciteEtp) || portefeuillesEnDepassement.length > 0, portefeuillesEnDepassement }
   })
 }
 
 /** RG-CAD-01 à 06 assemblées : la synthèse du bandeau. Montants et ETP **non arrondis**. */
-export const syntheseCampagne = (exercice: Pick<Exercice, 'id' | 'annee' | 'portefeuilles'>, synthese: SyntheseExercice, lignes: readonly LigneCampagne[]): SyntheseCampagne => {
+export const syntheseCampagne = (exercice: Pick<Exercice, 'id' | 'annee' | 'portefeuilles'>, synthese: SyntheseExercice, lignes: readonly LigneCampagne[], capacites: CapaciteParTrimestre = SANS_CAPACITE): SyntheseCampagne => {
   const trimestres = [...synthese.trimestres]
-  const parPortefeuille = new Map(synthese.portefeuilles.map((x) => [x.portefeuille, capaciteParPortefeuille(lignes, exercice, x.portefeuille, trimestres)] as const))
+  const parPortefeuille = new Map(synthese.portefeuilles.map((x) => [x.portefeuille, capaciteParPortefeuille(lignes, capacites, x.portefeuille, trimestres)] as const))
   const reserve = reserveEtAlerte(synthese)
   return {
     exercice: exercice.id,
@@ -212,7 +213,7 @@ export const syntheseCampagne = (exercice: Pick<Exercice, 'id' | 'annee' | 'port
     sommeEnveloppes: reserve.sommeEnveloppes,
     reserve: reserve.reserve,
     portefeuilles: lignesEnveloppes(lignes, synthese).map((l) => ({ ...l, capacite: l.portefeuille === null ? null : (parPortefeuille.get(l.portefeuille) ?? null) })),
-    capacite: capaciteGlobale(parPortefeuille, exercice, trimestres),
+    capacite: capaciteGlobale(parPortefeuille, capacites, trimestres),
     alertes: reserve.alertes,
   }
 }

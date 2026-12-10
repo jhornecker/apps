@@ -16,7 +16,8 @@ const UTILISATEURS: Record<string, Utilisateur> = {
 const auth = (j: string) => ({ authorization: `Bearer ${j}` })
 const PARAM = { portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'data', libelle: 'Data' }], origines: ['metier'] }
 
-const demarrer = async (extensions: readonly Extension[]) => {
+/** `equipes` : les équipes du Paramétrage (la capacité staffée en ETP s'en déduit). */
+const demarrer = async (extensions: readonly Extension[], equipes: readonly object[] = []) => {
   const horloge = new HorlogeFixe('2026-11-30T10:00:00.000Z')
   const depot = new DepotObjetsMemoire(horloge)
   const index = new IndexMemoire()
@@ -26,7 +27,7 @@ const demarrer = async (extensions: readonly Extension[]) => {
       depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
       tailleMaxDocument: 1024, preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), ecrivain: new EcrivainXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      portefeuilles: new ParametragePortefeuillesMemoire(PARAM), extensions, cliches: new DepotDocumentsFigesMemoire(),
+      portefeuilles: new ParametragePortefeuillesMemoire({ ...PARAM, equipes }), extensions, cliches: new DepotDocumentsFigesMemoire(),
     },
   })
   const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
@@ -50,7 +51,7 @@ describe('API Budget : extension active', () => {
     expect(c.json()).toMatchObject({ id: 'EXE-2027', statut: 'ouvert', tjInterne: 700, accompagnementExternePct: 15 })
     expect((await h.post('creerExercice', { annee: 2027, titre: 'Doublon' })).statusCode).toBe(409)
     expect((await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000 }, 'decideur')).json()).toMatchObject({ enveloppe: 7_200_000 })
-    expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, capaciteEtp: 9 })).json().portefeuilles).toHaveLength(1)
+    expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000 })).json().portefeuilles).toHaveLength(1)
     expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'inconnu', enveloppe: 1 })).statusCode).toBe(400)
     expect((await h.post('definirFonctionTransverse', { id: 'EXE-2027', code: 'pmo', pourcentage: 4 })).json().transverses.find((t: { code: string }) => t.code === 'pmo')).toMatchObject({ pourcentage: 4 })
     const lu = await h.get('/budget/exercices/EXE-2027', 'lecteur')
@@ -122,9 +123,10 @@ describe('API Budget : extension active', () => {
   })
 
   it('les ETP sortent avec l’extension Capacité', async () => {
-    const h = await demarrer(['architecture', 'capacite', 'budget'])
+    const h = await demarrer(['architecture', 'capacite', 'budget'], [{ code: 'dig', libelle: 'Digital', portefeuille: 'digital', personnes: 9 }])
     await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
-    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', capaciteEtp: 9 })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000 })
+    expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', capaciteEtp: 9 })).statusCode).toBe(400)
     const lu = (await h.get('/budget/exercices/EXE-2027')).json()
     expect(lu.synthese.portefeuilles[0].capaciteEtp).toBe(9)
     expect(lu.complements.capacite).toEqual({ etp: 9, jh: 1800, jhTrimestre: 450, euros: 1_260_000 })
@@ -286,9 +288,9 @@ describe('API Budget : étaler, réduire et fiche d\'arbitrage (F06, F07)', () =
 
 describe('API Budget : Roadmap de campagne (F09) et passage d\'exercice (F10)', () => {
   const preparer = async (extensions: readonly Extension[] = ['architecture', 'budget', 'capacite']) => {
-    const h = await demarrer(extensions)
+    const h = await demarrer(extensions, [{ code: 'dig', libelle: 'Digital', portefeuille: 'digital', personnes: 4 }])
     await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
-    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, tj: 700, capaciteEtp: 4 })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, tj: 700 })
     await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
     await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }] }, 'porteur')
     await h.post('definirStatutBudget', { id: 'INI-001', statut: 'qualifiee' }, 'decideur')

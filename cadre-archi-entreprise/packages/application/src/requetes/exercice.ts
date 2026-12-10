@@ -1,5 +1,5 @@
 import {
-  consommationEnveloppe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice,
+  capacitesDesEquipes, consommationEnveloppe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice,
   type ConsommationEnveloppe, type Exercice, type ExerciceId, type IniId, type MontantsInitiative, type NatureRun, type Result, type SyntheseExercice,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -76,7 +76,6 @@ const sortieSynthese = (s: SyntheseExercice, avecEtp: boolean): SyntheseExercice
 /** Sans l'extension Capacité, les ETP de l'exercice ne sortent pas. */
 const exerciceSansEtp = (e: Exercice): Exercice => ({
   ...e,
-  portefeuilles: e.portefeuilles.map((p) => ({ ...p, capaciteEtp: null })),
   transverses: e.transverses.map((t) => ({ ...t, capaciteEtp: null })),
 })
 
@@ -185,6 +184,7 @@ export const lireExercice =
       reliquatsParPortefeuille: reliquats.parPortefeuille,
       runNouveauParPortefeuille: runNouveauParPortefeuille(lignes),
       codesConnus: etat.parametrage.portefeuilles.map((p) => p.code),
+      capacites: capacitesDesEquipes(etat.parametrage.equipes, etat.parametrage.portefeuilles.map((p) => p.code)),
     })
     const etp = capaciteActive(deps)
     const modifiable = exercice.statut === 'ouvert' && acces.valeur.roles.some((role) => PERMISSIONS.definirParametresExercice.includes(role))
