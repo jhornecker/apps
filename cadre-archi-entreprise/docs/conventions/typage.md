@@ -50,6 +50,7 @@ Le compilateur refuse de passer un `DecisionId` là où un `IniId` est attendu. 
 ```ts
 export const COUPLES = [
   ['gap', 'sert', 'enjeu'],
+  ['initiative', 'sert', 'enjeu'],
   ['gap', 'porte_sur', 'application'],
   ['gap', 'porte_sur', 'capacite'],
   ['enjeu', 'vise', 'capacite'],
@@ -249,8 +250,14 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 
 ## Enjeux à deux niveaux et résultats clés (LLD `docs/lld/enjeux-okr.md`)
 
-- Un seul type `enjeu`, avec `niveau` (`strategique`, `operationnel` ; défaut `operationnel` à la lecture) et le lien `repond_a` (opérationnel → stratégique, un seul). `COUPLES` compte 28 couples et 22 types de lien. Le niveau ne change pas après création (absent de `modifiable.ts`) ; un stratégique naît `valide`, d'origine `sdsi`, sans résultat clé, gap ni capacité visée.
+- Un seul type `enjeu`, avec `niveau` (`strategique`, `operationnel` ; défaut `operationnel` à la lecture) et le lien `repond_a` (opérationnel → stratégique, un seul). `COUPLES` compte 29 couples et 22 types de lien (le lien direct `initiative sert enjeu` s'ajoute, voir plus bas). Le niveau ne change pas après création (absent de `modifiable.ts`) ; un stratégique naît `valide`, d'origine `sdsi`, sans résultat clé, gap ni capacité visée.
 - Résultats clés embarqués dans l'enjeu opérationnel (`resultatsCles`, 5 au plus, ID local `KR-n` posé par le code) : mode `calcule`, `saisi` ou `jalon`, valeurs **numériques avec unité**, `misAJourLe` posé par le code. En mode `calcule`, `actuel` n'est jamais stocké : il est calculé à la lecture par un catalogue fermé de calculs (`part_applications_etiquette`, `part_applications_hors_support`, `part_applications_conformes`). La progression est calculée par le serveur (`progressionResultat`, RG-ENJ-07), jamais saisie.
 - Plafond d'enjeux stratégiques par client : `parametrage/enjeux.yaml` (`max_strategiques`, de 1 à 6, 4 par défaut), contrôlé à la création (`maximum_strategiques_atteint`, 409). Abandonner un stratégique qui a des opérationnels actifs est refusé (`strategique_avec_operationnels`, 409).
 - `Gap.echeance` : date facultative, nulle par défaut. L'ancien `indicateur` de l'enjeu n'est plus modifiable ; il est lu et ignoré jusqu'à la migration.
 - Codes d'affichage (`S1`, `O1.2`, `KR-1`) : calculés par `lireArbreEnjeux` (`GET /enjeux/arbre`), jamais stockés ni acceptés en entrée.
+
+## Lien direct initiative → enjeu, tags et export de la liste (LLD `docs/lld/initiative-enjeu-tags.md`)
+
+- **Lien `sert` d'une initiative vers un enjeu** (stratégique ou opérationnel) : couple `['initiative', 'sert', 'enjeu']`, **sans couverture** (`couverture` toujours nulle, `couverture_sur_initiative` sinon). Règles RG-IEJ : 10 enjeux directs au plus (`trop_d_enjeux`) ; un enjeu abandonné ne reçoit plus de nouveau lien (`enjeu_abandonne`) ; un enjeu déjà servi par un gap actif visé par l'initiative n'est pas doublé (`deja_servi_via_gap`). Un gap abandonné ne compte pas pour « via un gap », comme dans l'arbre. Les enjeux servis (direct, puis via un gap, une fois chacun) sont calculés à la lecture, jamais stockés.
+- **Tags « Famille : valeur »** : le champ `tags` reste une liste de chaînes ; `domaine/src/tags.ts` analyse chaque tag (famille, valeur, clé de comparaison sans casse ni accents) et porte les transformations (renommer une famille, fusionner ou supprimer des valeurs, par `transformerTags`, tout ou rien). Bornes RG-TAG-03 : 80 caractères par tag, 40 par famille, 30 tags par objet, **contrôlées seulement quand les tags changent** (jamais à la lecture, ni pour une écriture qui ne touche pas aux tags d'un objet déjà hors bornes).
+- **Export de la liste** : xlsx ou csv produit par le serveur (`exporterListe`), mêmes filtres et mêmes droits que la liste ; une trace `export_liste` au journal, sans contenu.

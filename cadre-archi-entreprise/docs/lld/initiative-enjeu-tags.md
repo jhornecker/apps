@@ -2,6 +2,16 @@
 
 **Base** : `epic/UX-E05-refonte-adherences` (tête e0b09d98) · **Maquette validée** : PR 18 (commit a7f70eb8), validée par le porteur le 10 décembre 2026 · **Date** : 10 décembre 2026.
 
+**Mis en œuvre** par la branche `claude/project-thread-wfwlo3` (vers `epic/UX-E05-refonte-adherences`).
+
+Écarts à la présente LLD, tels que réalisés :
+- port `EcrivainCsv` (écriture csv) à côté de `EcrivainClasseur` ;
+- l'export est rendu en base64, comme les autres exports ;
+- Paramétrage › Tags calcule sur la liste : la route `tags/parc` existe, mais le front ne l'utilise pas ;
+- les gaps abandonnés sont ignorés pour « via un gap » (enjeux servis, filtre `enjeu` de la liste, RG-IEJ-04), comme l'arbre ;
+- les bornes des tags (RG-TAG-03) ne sont contrôlées que quand les tags changent (`modifierObjet`, `transformerTags`, import), pas à toute écriture ; RG-IEJ-03 et RG-IEJ-04 s'appliquent aussi à l'import ;
+- la trace d'export porte une nature (`referentiel` ou `liste`) : `export_liste` au journal pour la liste.
+
 Pas d'ADR projet : les décisions sont notées ici, puis dans `docs/conventions/typage.md` (étape L6).
 
 Données : les exemples de ce document sont fictifs. Le jeu réel qui a motivé ce chantier reste hors du dépôt ; seuls des noms de colonnes génériques (« axe », « pilier ») sont cités.

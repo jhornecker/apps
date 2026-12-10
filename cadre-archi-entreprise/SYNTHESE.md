@@ -19,6 +19,7 @@ Le positionnement retenu : **une logique d'animation, pas de cartographie**. L'o
 
 - La chaîne **enjeu → gap → initiative → règles → non-conformités → ADR → revue** est le cœur du système.
 - Une initiative doit montrer un **ROI, quelle qu'en soit la forme**, et peut viser **n'importe quel gap**.
+- Une initiative peut aussi **servir directement un enjeu** (sans passer par un gap) ; ses **tags « Famille : valeur »** servent à la classer, et la liste s'exporte en xlsx ou csv.
 - Le score de complétude est **indicatif** : l'architecte décide du passage en instruction.
 - Les **ADR** sont liés à une initiative et à une revue, avec `requis_avant` et `bloquant` : sans décision, l'initiative n'avance pas, et ça se voit.
 - Les **non-conformités** sont un objet ; un écart accepté est une NC acceptée par un ADR, avec une date de revue.
