@@ -21,6 +21,7 @@ import { exporterSlideApplications } from './requetes/exporter-slide-application
 import { exporterSlideReglesEcart } from './requetes/exporter-slide-regles-ecart.ts'
 import { exporterSlideTime } from './requetes/exporter-slide-time.ts'
 import { exporterSlideInstance } from './requetes/exporter-slide-instance.ts'
+import { exporterSlideEnjeux } from './requetes/exporter-slide-enjeux.ts'
 import { exporterSlideEquipes } from './requetes/exporter-slide-equipes.ts'
 import { exporterSlideCapacites } from './requetes/exporter-slide-capacites.ts'
 import { exporterSlideLots } from './requetes/exporter-slide-lots.ts'
@@ -380,6 +381,7 @@ const composerBase = (deps: DepsApplication) => {
     exporterSlideReglesEcart: exporterSlideReglesEcart(deps),
     exporterSlideTime: exporterSlideTime(deps),
     exporterSlideInstance: exporterSlideInstance(deps),
+    exporterSlideEnjeux: exporterSlideEnjeux(deps),
     exporterSlideEquipes: exporterSlideEquipes(deps),
     exporterSlideCapacites: exporterSlideCapacites(deps),
     exporterSlideLots: exporterSlideLots(deps),
