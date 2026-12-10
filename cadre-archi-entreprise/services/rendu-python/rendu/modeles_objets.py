@@ -1,0 +1,133 @@
+"""Contrats d'entrée des slides par objet : les faits (et leurs tons) viennent du domaine, le service ne fait que dessiner."""
+
+from typing import Annotated, Literal
+
+from pydantic import Field, StringConstraints
+
+from .modeles import Code, Gabarit, Strict
+
+Ton = Literal["bleu", "vert", "orange", "rouge", "gris", "noir"]
+Court = Annotated[str, StringConstraints(min_length=1, max_length=120)]
+Libre = Annotated[str, StringConstraints(max_length=400)]
+Entier = Annotated[int, Field(ge=-10_000_000, le=10_000_000)]
+
+
+class Pastille(Strict):
+    texte: Court
+    ton: Ton = "gris"
+
+
+class SlideBase(Strict):
+    titre: Court | None = None
+    note: Libre | None = None
+
+
+# --- Portefeuille -----------------------------------------------------------------------------------------------
+
+class LignePortefeuille(Strict):
+    nom: Court
+    lecture: Pastille
+    initiatives: int = Field(ge=0, le=100000)
+    capacite_k: Entier | None = None
+    cout_k: Entier | None = None
+    ecart_k: Entier | None = None  # null : « non calculé »
+
+
+class SlidePortefeuille(SlideBase):
+    type: Literal["portefeuille"]
+    lignes: list[LignePortefeuille] = Field(max_length=20)
+
+
+# --- Budget -----------------------------------------------------------------------------------------------------
+
+class LigneBudget(Strict):
+    nom: Court
+    enveloppe_k: Entier
+    arbitre_k: Entier
+    consomme_k: Entier
+    voyant: Pastille
+
+
+class SlideBudget(SlideBase):
+    type: Literal["budget"]
+    lignes: list[LigneBudget] = Field(max_length=20)
+    enveloppe_globale_k: Entier | None = None
+    pied: Libre | None = None  # ex. « Exercice 2027 · campagne ouverte »
+
+
+# --- Gap --------------------------------------------------------------------------------------------------------
+
+class LigneGap(Strict):
+    fondation: Court
+    domaine: Court
+    gap: Court
+    orientation: Pastille
+    echeance: Court | None = None
+
+
+class SlideGap(SlideBase):
+    type: Literal["gap"]
+    lignes: list[LigneGap] = Field(max_length=30)
+
+
+# --- Application ------------------------------------------------------------------------------------------------
+
+class LigneApplication(Strict):
+    nom: Court
+    domaine_role: Court
+    criticite: Court
+    cycle_de_vie: Court
+    position_time: Pastille
+    note: Annotated[float, Field(ge=0, le=5)] | None = None
+
+
+class SlideApplication(SlideBase):
+    type: Literal["application"]
+    lignes: list[LigneApplication] = Field(max_length=20)
+
+
+# --- Règles en écart ---------------------------------------------------------------------------------------------
+
+class LigneRegleEcart(Strict):
+    regle: Court
+    objet: Court
+    nature: Court
+    decision: Court | None = None
+    echeance: Court | None = None
+    etat: Pastille
+
+
+class SlideReglesEcart(SlideBase):
+    type: Literal["regles_ecart"]
+    lignes: list[LigneRegleEcart] = Field(max_length=20)
+
+
+# --- Instance ---------------------------------------------------------------------------------------------------
+
+class SujetInstance(Strict):
+    sujet: Court
+    type: Court
+    duree_min: int | None = Field(default=None, ge=1, le=1440)
+    porteur: Court | None = None
+    etat: Pastille | None = None
+
+
+class SlideInstance(SlideBase):
+    type: Literal["instance"]
+    instance: Court
+    date: Court
+    duree_min: int = Field(ge=1, le=1440)
+    membres: int = Field(ge=0, le=1000)
+    sujets: list[SujetInstance] = Field(max_length=14)
+    issues: list[Pastille] = Field(default_factory=list, max_length=10)
+    livrables: list[Court] = Field(default_factory=list, max_length=8)
+
+
+ObjetSlide = Annotated[
+    SlidePortefeuille | SlideBudget | SlideGap | SlideApplication | SlideReglesEcart | SlideInstance,
+    Field(discriminator="type"),
+]
+
+
+class DemandeSlideObjet(Gabarit):
+    objet: ObjetSlide
