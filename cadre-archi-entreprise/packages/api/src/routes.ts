@@ -1,6 +1,6 @@
 import {
   composerUseCases,
-  EntreeAffecterEquipeInitiative, EntreeCreerEquipe, EntreeModifierEquipe, EntreeRattacherEquipe,
+  EntreeAffecterEquipeInitiative, EntreeCreerEquipe, EntreeModifierEquipe, EntreeEcartEquipes, SortieEcartEquipes, EntreeRattacherEquipe,
   SENS_DEPENDANCE,
   MAX_EXCLUSIONS,
   FICHIER_TRANSCRIPTION_MAX,
@@ -93,12 +93,13 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     return r.ok ? ok({ code: r.valeur.code, libelle: r.valeur.libelle, proprietaire: r.valeur.proprietaire, instance: r.valeur.instance, plafondP1: r.valeur.plafondP1 }) : r
   })
   // Référentiel des équipes : déclaration (architecte), affectation à une initiative (architecte, porteur), reprise des anciens textes libres des lots
-  const sortieEquipe = z.object({ code: CodeParametre, libelle: z.string(), portefeuille: z.string().nullable(), personnes: z.number().int(), active: z.boolean() })
+  const sortieEquipe = z.object({ code: CodeParametre, libelle: z.string(), portefeuille: z.string().nullable(), personnes: z.number().int(), internes: z.number().int().optional(), coutInternes: z.number().int().optional(), externes: z.number().int().optional(), coutExternes: z.number().int().optional(), debut: z.string().optional(), fin: z.string().optional(), active: z.boolean() })
   commande(serveur, deps, 'creerEquipe', EntreeCreerEquipe, sortieEquipe, (c, e) => c.creerEquipe(e))
   commande(serveur, deps, 'modifierEquipe', EntreeModifierEquipe, sortieEquipe, (c, e) => c.modifierEquipe(e))
   commande(serveur, deps, 'affecterEquipeInitiative', EntreeAffecterEquipeInitiative, sortieObjet, (c, e) => c.affecterEquipeInitiative(e))
   commande(serveur, deps, 'rattacherEquipe', EntreeRattacherEquipe, z.object({ lots: z.number().int(), initiatives: z.number().int() }), (c, e) => c.rattacherEquipe(e))
   lecture(serveur, deps, '/equipes', z.object({}), SortieEquipes, (c) => c.lireEquipes())
+  lecture(serveur, deps, '/equipes/ecart', EntreeEcartEquipes, SortieEcartEquipes, (c, e) => c.lireEcartEquipes(e))
   lecture(serveur, deps, '/portefeuilles', z.object({}), SortiePortefeuilles, (c) => c.lirePortefeuilles())
   lecture(serveur, deps, '/objets/:id/alertes', z.object({ id: IniId }), z.object({ alertes: z.array(z.enum(ALERTES_RATTACHEMENT)) }), (c, e) => c.alertesInitiative(e))
   lecture(serveur, deps, '/objets/:id/lots', z.object({ id: IniId }), SortieLotsInitiative, (c, e) => c.lireLotsInitiative(e))

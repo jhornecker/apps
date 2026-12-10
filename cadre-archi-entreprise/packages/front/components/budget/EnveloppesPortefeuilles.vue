@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.vue'
+import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import { trimestreDeReference } from '~/utils/equipes'
 import { eurosVersK, kVersEuros, type LectureExerciceApi } from '~/utils/budget'
 import { teintePortefeuille } from '~/utils/roadmap'
 
@@ -17,6 +20,11 @@ const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; li
 const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
+// Signal en lecture seule : capacité fixée − coût des équipes actives du trimestre de référence de l'exercice. Le Budget n'en reçoit rien.
+const { lignes: ecarts, charger: chargerEcart } = useEcartEquipes()
+const trimestreEcart = computed(() => trimestreDeReference(Number(props.lecture.exercice.id.slice(4))))
+onMounted(() => chargerEcart(trimestreEcart.value))
+watch(trimestreEcart, (q) => chargerEcart(q))
 const codes = computed(() => props.lecture.synthese.portefeuilles.map((p) => p.portefeuille))
 const enveloppeDe = (code: string): number | null => props.lecture.exercice.portefeuilles.find((x) => x.portefeuille === code)?.enveloppe ?? null
 const surReserve = computed(() => props.lecture.synthese.portefeuilles.filter((p) => p.surReserve).map((p) => props.libelle(p.portefeuille)))
@@ -68,6 +76,10 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
             :class="`portefeuille--${ligne['teinte']}`"
             aria-hidden="true"
           />{{ libelle(ligne['portefeuille'] as string) }}
+          <PastilleEcartEquipes
+            :ligne="ecarts.get(ligne['portefeuille'] as string)"
+            :trimestre="trimestreEcart"
+          />
         </template>
         <template v-else-if="est(ligne, 'total')">
           {{ t('budget.param.total_enveloppes') }}

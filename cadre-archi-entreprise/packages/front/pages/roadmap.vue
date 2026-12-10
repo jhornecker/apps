@@ -6,6 +6,8 @@ import EnteteRoadmap from '~/components/roadmap/EnteteRoadmap.vue'
 import LegendeRoadmap from '~/components/roadmap/LegendeRoadmap.vue'
 import RoadmapCapacitaire from '~/components/roadmap/RoadmapCapacitaire.vue'
 import RoadmapDependances from '~/components/roadmap/RoadmapDependances.vue'
+import { useEcartEquipes } from '~/composables/useEcartEquipes'
+import { trimestreDeReference } from '~/utils/equipes'
 import RoadmapLignes from '~/components/roadmap/RoadmapLignes.vue'
 import TableauRoadmap from '~/components/roadmap/TableauRoadmap.vue'
 import Carte from '~/components/socle/Carte.vue'
@@ -50,6 +52,9 @@ const parametres = (): URLSearchParams => {
 }
 
 let sequence = 0
+// Pastille « équipes » des bandes par portefeuille : signal en lecture seule, rien n'est déplacé ni bloqué.
+const { lignes: ecartsEquipes, charger: chargerEcart } = useEcartEquipes()
+const trimestreEcart = computed(() => (lecture.value === undefined ? undefined : trimestreDeReference(lecture.value.fenetre.annee)))
 const charger = async (): Promise<void> => {
   const mien = ++sequence
   try {
@@ -60,6 +65,7 @@ const charger = async (): Promise<void> => {
     // Le serveur dit ce qui est affiché : une année inconnue est déjà remplacée par le défaut ; un exercice inconnu répond `objet_introuvable` (relu sans exercice, ci-dessous).
     exercice.value = l.budget?.exercice ?? ''
     annee.value = l.budget === null ? l.fenetre.annee : 0
+    if (l.bandes.some((b) => b.genre === 'portefeuille')) void chargerEcart(trimestreDeReference(l.fenetre.annee))
     etat.value = 'pret'
   } catch (e) {
     if (mien !== sequence) return
@@ -161,6 +167,8 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
           />
           <div class="defile">
             <RoadmapLignes
+              :ecarts="ecartsEquipes"
+              :trimestre-ecart="trimestreEcart"
               :bandes="lecture.bandes"
               :trimestres="lecture.fenetre.trimestres"
               :annee="lecture.fenetre.annee"

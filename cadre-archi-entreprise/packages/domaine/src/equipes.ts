@@ -14,6 +14,18 @@ const texteCourt = z.string().trim().min(1).max(120)
 /** Nombre de personnes d'une équipe (ETP, entier, zéro permis : équipe déclarée sans effectif). */
 export const PersonnesEquipe = z.number().int().min(0).max(10_000)
 
+/** Trimestre « AAAA-Tn » (n de 1 à 4) ; l'ordre alphabétique est l'ordre chronologique. */
+export const TrimestreEquipe = z.string().regex(/^\d{4}-T[1-4]$/)
+
+/** L'équipe compte-t-elle sur ce trimestre ? Active, et dans sa période si elle en a une. */
+export const equipeActiveAuTrimestre = (e: Pick<Equipe, 'active' | 'debut' | 'fin'>, trimestre: string): boolean =>
+  e.active && (e.debut === undefined || e.debut <= trimestre) && (e.fin === undefined || trimestre <= e.fin)
+
+/** Nombre d'internes ou d'externes d'une équipe (enveloppe de coût, sans détail par personne). */
+export const EffectifEquipe = z.number().int().min(0).max(10_000)
+/** Coût annuel global, en euros, des internes ou des externes d'une équipe : une enveloppe, jamais un coût par personne. */
+export const CoutAnnuelEquipe = z.number().int().min(0).max(1_000_000_000)
+
 /**
  * Équipe déclarée. `portefeuille` nul : équipe transverse (sécurité, architecture…), au service de tous les portefeuilles ; son `%` du Budget
  * reste sa règle de charge. Jamais supprimée : `active: false` la retire des choix, les lots qui la citent la gardent.
@@ -23,9 +35,24 @@ export const Equipe = z.object({
   libelle: texteCourt,
   portefeuille: CodeParametre.nullable().default(null),
   personnes: PersonnesEquipe.default(0),
+  /** Enveloppe de coût facultative (absente = non renseignée) : nombre d'internes et coût annuel global, nombre d'externes et coût annuel global. Ne sert qu'à l'affichage du coût facial. */
+  internes: EffectifEquipe.optional(),
+  coutInternes: CoutAnnuelEquipe.optional(),
+  externes: EffectifEquipe.optional(),
+  coutExternes: CoutAnnuelEquipe.optional(),
+  /** Période d'activité facultative, en trimestres « AAAA-Tn » (début et fin inclus). Absente : l'équipe compte sur tous les trimestres. */
+  debut: TrimestreEquipe.optional(),
+  fin: TrimestreEquipe.optional(),
   active: z.boolean().default(true),
-})
+}).refine((e) => e.debut === undefined || e.fin === undefined || e.debut <= e.fin, { path: ['fin'], message: 'fin_avant_debut' })
 export type Equipe = z.infer<typeof Equipe>
+
+/**
+ * Coût facial d'une équipe sur un trimestre, en euros : le quart de l'enveloppe annuelle (internes + externes), arrondi à l'euro. `null` : aucun coût renseigné.
+ * Un coût facial, pas une affectation : rien ne dépend du détail des personnes, et le Budget n'en tient pas compte.
+ */
+export const coutFacialTrimestriel = (e: Pick<Equipe, 'coutInternes' | 'coutExternes'>): number | null =>
+  e.coutInternes === undefined && e.coutExternes === undefined ? null : Math.round(((e.coutInternes ?? 0) + (e.coutExternes ?? 0)) / 4)
 
 /** Jours productifs d'un ETP sur un trimestre (200 jours par an, comme le défaut de l'exercice Budget) : convertit des jours estimés en ETP. */
 export const JOURS_PRODUCTIFS_TRIMESTRE = 50
@@ -191,3 +218,31 @@ export const niveauDeCharge = (charge: number, capacite: number): NiveauCharge |
 
 /** Taux de charge en pour cent entier ; `null` si la capacité est nulle. */
 export const tauxDeCharge = (charge: number, capacite: number): number | null => (capacite > 0 ? Math.round((charge / capacite) * 100) : null)
+
+export type EcartCapaciteEquipes = {
+  /** Coût facial du trimestre des équipes actives (euros) ; nul si aucune équipe ou si une équipe active n'a pas de coût renseigné. */
+  readonly coutTrimestre: number | null
+  readonly equipesSansCout: number
+  /** Capacité du portefeuille fixée par Budget et Arbitrage pour un trimestre (euros) ; nulle si non fixée. */
+  readonly capaciteTrimestre: number | null
+  /** capacité − coût, en euros : positif = disponible, négatif = dépassement ; nul tant qu'un des deux manque. */
+  readonly ecart: number | null
+  readonly statut: 'aucune_equipe' | 'cout_non_renseigne' | 'capacite_non_fixee' | 'disponible' | 'depassement' | 'equilibre'
+}
+
+/**
+ * Écart entre la capacité fixée (Budget et Arbitrage) et le coût facial des équipes actives d'un trimestre. Un signal de pilotage, jamais une
+ * limite ni une affectation : rien d'autre n'en dépend. Un coût partiel (une équipe sans coût) ne donne pas d'écart, il le dit.
+ */
+export const ecartCapaciteEquipes = (equipes: readonly Pick<Equipe, 'portefeuille' | 'active' | 'debut' | 'fin' | 'coutInternes' | 'coutExternes'>[], portefeuille: string | null, trimestre: string, capaciteTrimestre: number | null): EcartCapaciteEquipes => {
+  const actives = equipes.filter((e) => e.portefeuille === portefeuille && equipeActiveAuTrimestre(e, trimestre))
+  const couts = actives.map(coutFacialTrimestriel)
+  const equipesSansCout = couts.filter((c) => c === null).length
+  const base = { equipesSansCout, capaciteTrimestre }
+  if (actives.length === 0) return { ...base, coutTrimestre: null, ecart: null, statut: 'aucune_equipe' }
+  if (equipesSansCout > 0) return { ...base, coutTrimestre: null, ecart: null, statut: 'cout_non_renseigne' }
+  const coutTrimestre = couts.reduce<number>((s, c) => s + (c ?? 0), 0)
+  if (capaciteTrimestre === null) return { ...base, coutTrimestre, ecart: null, statut: 'capacite_non_fixee' }
+  const ecart = capaciteTrimestre - coutTrimestre
+  return { ...base, coutTrimestre, ecart, statut: ecart > 0 ? 'disponible' : ecart < 0 ? 'depassement' : 'equilibre' }
+}

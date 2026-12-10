@@ -146,6 +146,7 @@ export * from './ports/parametrage-portefeuilles.ts'
 export * from './ports/parametrage-enjeux.ts'
 export * from './commandes/equipes.ts'
 export * from './requetes/equipes.ts'
+export * from './requetes/ecart-equipes.ts'
 // Notation des applications (UX-E10-L1)
 export * from './ports/parametrage-notation.ts'
 export * from './memoire/parametrage-notation-memoire.ts'

@@ -43,6 +43,13 @@ export const jouerScenarioBudget = async (routeur: Routeur, horloge: HorlogeMaqu
   await commande('definirRunInitiative', { id: 'INI-004', exercice: EXERCICE, run: { annuel: 60000, debut: 'livraison', nature: 'licences' } })
   await commande('definirRunInitiative', { id: 'INI-002', exercice: EXERCICE, run: { annuel: -150000, debut: 'livraison', nature: 'licences' } })
 
+  // Capacité fixée par portefeuille (ETP), que l'écart avec le coût des équipes compare ; Data et Socle n'en fixent pas
+  const lu = (await routeur.appeler('GET', `/budget/exercices/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string } | undefined
+  if (lu === undefined) throw new Error('scenario_maquette_budget: exercice introuvable')
+  await commande('definirParametresPortefeuilleExercice', { id: EXERCICE, portefeuille: 'digital', empreinte: lu.empreinte, capaciteEtp: 3 })
+  const lu2 = (await routeur.appeler('GET', `/budget/exercices/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string }
+  await commande('definirParametresPortefeuilleExercice', { id: EXERCICE, portefeuille: 'finance', empreinte: lu2.empreinte, capaciteEtp: 2 })
+
   // Campagne annuelle : ouverte pour tous les portefeuilles, initiatives retenues
   jour('2026-11-24')
   await commande('ouvrirCampagne', { exercice: EXERCICE, nature: 'annuelle' })

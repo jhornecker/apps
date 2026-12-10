@@ -313,4 +313,21 @@ describe('équipes du paramétrage', () => {
     await Promise.all(['a', 'b', 'c', 'd'].map((c) => pf.ajouterEquipe({ code: `eq_${c}`, libelle: c, portefeuille: null, personnes: 1, active: true })))
     expect((await pf.lire()).parametrage.equipes.map((x) => x.code).sort()).toEqual(['eq_a', 'eq_b', 'eq_c', 'eq_d'])
   })
+
+  it('écrit l\'enveloppe de coût et la période (snake_case), les retire du fichier quand elles sont effacées', async () => {
+    const r = await racine(`${VALIDE}equipes:\n  - { code: eq_a, libelle: A, portefeuille: digital, personnes: 3 }\n`)
+    const pf = new ParametragePortefeuillesFichiers(r)
+    expect(await pf.remplacerEquipe({ code: 'eq_a', libelle: 'A', portefeuille: 'digital', personnes: 3, internes: 2, coutInternes: 180_000, externes: 1, coutExternes: 120_000, debut: '2027-T1', fin: '2027-T4', active: true })).toBe(true)
+    const { readFile } = await import('node:fs/promises')
+    const texte = await readFile(join(r, 'parametrage', 'portefeuilles.yaml'), 'utf8')
+    expect(texte).toContain('cout_internes: 180000')
+    expect(texte).toContain('debut: 2027-T1')
+    expect((await pf.lire()).parametrage.equipes[0]).toMatchObject({ internes: 2, coutInternes: 180_000, externes: 1, coutExternes: 120_000, debut: '2027-T1', fin: '2027-T4' })
+    expect(await pf.remplacerEquipe({ code: 'eq_a', libelle: 'A', portefeuille: 'digital', personnes: 3, active: true })).toBe(true)
+    const apres = (await pf.lire()).parametrage.equipes[0]
+    expect(apres).not.toHaveProperty('coutInternes')
+    expect(apres).not.toHaveProperty('debut')
+    expect(await pf.ajouterEquipe({ code: 'eq_b', libelle: 'B', portefeuille: null, personnes: 1, coutInternes: 40_000, active: true })).toBe(true)
+    expect((await pf.lire()).parametrage.equipes[1]).toMatchObject({ coutInternes: 40_000 })
+  })
 })

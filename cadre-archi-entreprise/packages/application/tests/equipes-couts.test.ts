@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { ecartCapaciteEquipes } from '@cadre/domaine'
+import { creerEquipe, lireEcartEquipes, lireEquipes, modifierEquipe } from '../src/index.ts'
+import { avecEquipes, monde } from './outils.ts'
+
+const eq = (o: object) => ({ portefeuille: 'digital', active: true, ...o })
+
+describe('enveloppe de coût et période des équipes', () => {
+  it('crée avec une enveloppe et une période, le coût facial trimestriel est calculé par le serveur', async () => {
+    const deps = avecEquipes(monde(), [])
+    const c = await creerEquipe(deps)({ libelle: 'Équipe Paiement', portefeuille: 'digital', personnes: 3, internes: 2, coutInternes: 180_000, externes: 1, coutExternes: 120_000, debut: '2027-T1' })
+    expect(c.ok).toBe(true)
+    const l = await lireEquipes(deps)()
+    const vue = l.ok ? l.valeur.groupes.find((g) => g.portefeuille === 'digital')?.equipes[0] : undefined
+    expect(vue).toMatchObject({ coutTrimestriel: 75_000, debut: '2027-T1', fin: null, internes: 2, coutExternes: 120_000 })
+  })
+
+  it('sans rien saisi, tout reste vide (vague 0) ; null efface une valeur, absent la laisse', async () => {
+    const deps = avecEquipes(monde(), [])
+    await creerEquipe(deps)({ libelle: 'Équipe Vide', portefeuille: 'digital', personnes: 2 })
+    let l = await lireEquipes(deps)()
+    expect(l.ok && l.valeur.groupes.find((g) => g.portefeuille === 'digital')?.equipes[0]).toMatchObject({ coutTrimestriel: null, debut: null, internes: null })
+    await modifierEquipe(deps)({ code: 'equipe_vide', coutInternes: 40_000, debut: '2027-T2' })
+    await modifierEquipe(deps)({ code: 'equipe_vide', personnes: 3 })
+    l = await lireEquipes(deps)()
+    expect(l.ok && l.valeur.groupes.find((g) => g.portefeuille === 'digital')?.equipes[0]).toMatchObject({ coutTrimestriel: 10_000, debut: '2027-T2', personnes: 3 })
+    await modifierEquipe(deps)({ code: 'equipe_vide', coutInternes: null, debut: null })
+    l = await lireEquipes(deps)()
+    expect(l.ok && l.valeur.groupes.find((g) => g.portefeuille === 'digital')?.equipes[0]).toMatchObject({ coutTrimestriel: null, debut: null })
+  })
+
+  it('refuse une fin avant le début, un trimestre mal écrit et un coût négatif', async () => {
+    const deps = avecEquipes(monde(), [])
+    expect(await creerEquipe(deps)({ libelle: 'A', debut: '2027-T3', fin: '2027-T1' })).toMatchObject({ ok: false, erreur: { detail: 'fin_avant_debut' } })
+    expect(await creerEquipe(deps)({ libelle: 'B', debut: '2027-T5' })).toMatchObject({ ok: false })
+    expect(await creerEquipe(deps)({ libelle: 'C', coutInternes: -1 })).toMatchObject({ ok: false })
+    await creerEquipe(deps)({ libelle: 'D', debut: '2027-T3' })
+    expect(await modifierEquipe(deps)({ code: 'd', fin: '2027-T1' })).toMatchObject({ ok: false, erreur: { detail: 'fin_avant_debut' } })
+  })
+})
+
+describe('ecartCapaciteEquipes (signal, pas une limite)', () => {
+  const paiement = eq({ coutInternes: 180_000, coutExternes: 120_000, debut: '2027-T1' })
+  const portail = eq({ coutInternes: 270_000, coutExternes: 210_000, debut: '2027-T3' })
+  it('disponible : 100 k€ fixés, 75 k€ d\'équipes actives, l\'équipe qui démarre T3 est hors trimestre', () => {
+    expect(ecartCapaciteEquipes([paiement, portail], 'digital', '2027-T2', 100_000)).toMatchObject({ coutTrimestre: 75_000, ecart: 25_000, statut: 'disponible' })
+    expect(ecartCapaciteEquipes([paiement, portail], 'digital', '2027-T3', 300_000)).toMatchObject({ coutTrimestre: 195_000, statut: 'disponible' })
+  })
+  it('dépassement : 125 k€ pour 100 k€ fixés', () => {
+    const e = [eq({ coutInternes: 150_000, coutExternes: 90_000 }), eq({ coutInternes: 70_000, coutExternes: 190_000 })]
+    expect(ecartCapaciteEquipes(e, 'digital', '2027-T2', 100_000)).toMatchObject({ coutTrimestre: 125_000, ecart: -25_000, statut: 'depassement' })
+  })
+  it('vague 0 et 1 : aucune équipe, coût partiel, capacité non fixée, équipe inactive ou hors fin', () => {
+    expect(ecartCapaciteEquipes([], 'digital', '2027-T2', 100_000)).toMatchObject({ statut: 'aucune_equipe', ecart: null })
+    expect(ecartCapaciteEquipes([eq({ coutInternes: 60_000 }), eq({})], 'digital', '2027-T2', 100_000)).toMatchObject({ statut: 'cout_non_renseigne', coutTrimestre: null, equipesSansCout: 1, ecart: null })
+    expect(ecartCapaciteEquipes([paiement], 'digital', '2027-T2', null)).toMatchObject({ statut: 'capacite_non_fixee', coutTrimestre: 75_000, ecart: null })
+    expect(ecartCapaciteEquipes([eq({ coutInternes: 40_000, active: false })], 'digital', '2027-T2', 10)).toMatchObject({ statut: 'aucune_equipe' })
+    expect(ecartCapaciteEquipes([eq({ coutInternes: 40_000, fin: '2027-T1' })], 'digital', '2027-T2', 10)).toMatchObject({ statut: 'aucune_equipe' })
+  })
+})
+
+describe('lireEcartEquipes', () => {
+  it('sans capacité fixée (Budget inactif ou exercice absent), le coût des équipes actives est donné et l\'écart ne l\'est pas', async () => {
+    const deps = avecEquipes(monde(), [])
+    await creerEquipe(deps)({ libelle: 'Équipe Paiement', portefeuille: 'digital', coutInternes: 180_000, coutExternes: 120_000, debut: '2027-T1' })
+    const r = await lireEcartEquipes(deps)({ trimestre: '2027-T2' })
+    expect(r.ok && r.valeur.portefeuilles.find((p) => p.portefeuille === 'digital')).toMatchObject({ coutTrimestre: 75_000, capaciteTrimestre: null, ecart: null, statut: 'capacite_non_fixee' })
+    await creerEquipe(deps)({ libelle: 'Équipe Portail', portefeuille: 'digital', coutInternes: 40_000, debut: '2027-T3' })
+    expect(r.ok && r.valeur.horsTrimestre).toEqual([])
+    const r3 = await lireEcartEquipes(deps)({ trimestre: '2027-T2' })
+    expect(r3.ok && r3.valeur.horsTrimestre).toEqual(['equipe_portail'])
+    expect(await lireEcartEquipes(deps)({ trimestre: '2027-T9' })).toMatchObject({ ok: false })
+  })
+})
