@@ -4,12 +4,16 @@ import type { ErreurMetier } from './erreur.ts'
 import type { DecisionId } from './id.ts'
 import { erreursLiens } from './couples.ts'
 import { erreursLots } from './lots.ts'
+import { erreursTags } from './tags.ts'
 import { erreurGapSurStrategique, erreursEnjeu, type NiveauxEnjeux } from './enjeux-okr.ts'
 import type { Decision } from './objets/decision.ts'
 import type { Objet } from './objets/index.ts'
 import type { Initiative, StatutInitiative } from './objets/initiative.ts'
 import type { Nc } from './objets/nc.ts'
 import type { z } from 'zod'
+
+/** RG-IEJ-02 : au plus 10 enjeux directs par initiative (à ajuster sans question). */
+export const MAX_ENJEUX_DIRECTS = 10
 
 type StatutIni = z.infer<typeof StatutInitiative>
 
@@ -32,6 +36,8 @@ const adrAcceptantNc = (nc: Pick<Nc, 'id'>, adrs: readonly Decision[]): Decision
 
 const erreursInitiative = (initiative: Initiative, contexte: ContexteCoherence): ErreurMetier[] => {
   const erreurs: ErreurMetier[] = [...erreursLots(initiative)]
+  // RG-IEJ-02 : garde-fou sur le nombre d'enjeux directs (le doublon est déjà refusé pour tout lien).
+  if (initiative.liens.filter((l) => l.type === 'sert').length > MAX_ENJEUX_DIRECTS) erreurs.push({ code: 'validation', chemin: 'liens', detail: 'trop_d_enjeux' })
   if (initiative.classement === 'transitoire' && initiative.classementEcheance === null) {
     erreurs.push({ code: 'initiative_transitoire_sans_echeance', initiative: initiative.id })
   }
@@ -63,7 +69,7 @@ const erreursDecision = (decision: Decision): ErreurMetier[] =>
  * Le score de complétude n'intervient jamais ici : il est indicatif.
  */
 export const erreursCoherence = (objet: Objet, contexte: ContexteCoherence): readonly ErreurMetier[] => {
-  const erreurs: ErreurMetier[] = [...erreursLiens(objet)]
+  const erreurs: ErreurMetier[] = [...erreursLiens(objet), ...erreursTags(objet.tags)]
   if (objet.type === 'initiative') erreurs.push(...erreursInitiative(objet, contexte))
   if (objet.type === 'nc') erreurs.push(...erreursNc(objet, contexte))
   if (objet.type === 'decision') erreurs.push(...erreursDecision(objet))

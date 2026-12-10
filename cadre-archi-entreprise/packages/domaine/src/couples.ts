@@ -19,6 +19,8 @@ export const COUPLES = [
   ['enjeu', 'repond_a', 'enjeu'],
   ['application', 'sert', 'capacite'],
   ['initiative', 'vise', 'gap'],
+  // Lien direct initiative → enjeu (LLD initiative-enjeu-tags) : sans attribut, `couverture` toujours nulle.
+  ['initiative', 'sert', 'enjeu'],
   ['initiative', 'touche', 'application'],
   ['initiative', 'evaluee_sur', 'regle'],
   ['decision', 'decide_pour', 'initiative'],
@@ -79,6 +81,8 @@ const erreursAttributs = (sourceType: TypeObjet, lien: Lien, sourceId: string): 
   if (lien.type === 'sert') {
     const requis = sourceType === 'application'
     if (requis && lien.couverture === null) return [err1('lien.couverture', 'requis')]
+    // RG-IEJ-01 : le lien direct d'une initiative vers un enjeu n'a pas de couverture.
+    if (sourceType === 'initiative' && lien.couverture !== null) return [{ code: 'validation', chemin: 'lien.couverture', detail: 'couverture_sur_initiative' }]
     if (!requis && lien.couverture !== null) return [err1('lien.couverture', 'interdit')]
   }
   if (lien.type === 'depend_de' && livrableAttenduManquant(lien)) return [err1('lien.livrableAttendu', 'requis')]
