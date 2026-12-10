@@ -89,6 +89,17 @@ export const gererLien =
           if (!initiative.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
           if (initiative.valeur.statut === 'cloturee' || initiative.valeur.statut === 'abandonnee') return err({ code: 'etat_incompatible', id: initiative.valeur.id, statut: initiative.valeur.statut })
         }
+        // Lien direct initiative → enjeu : un enjeu abandonné ne reçoit plus de lien (RG-IEJ-03), et un enjeu déjà servi par un gap de l'initiative n'est pas doublé (RG-IEJ-04).
+        // Seul l'ajout est contrôlé : un lien existant reste (et se relit barré) quand l'enjeu est abandonné ensuite.
+        if (entree.lien.type === 'sert' && type === 'initiative' && existant === undefined) {
+          const enjeu = await deps.depot.lire(entree.lien.cible)
+          if (!enjeu.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
+          if (enjeu.valeur.statut === 'abandonne') return err(validation('lien.cible', 'enjeu_abandonne'))
+          for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
+            const gap = await deps.depot.lire(vise.cible as ObjetId)
+            if (gap.ok && gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === entree.lien.cible)) return err(validation('lien.cible', 'deja_servi_via_gap'))
+          }
+        }
         if (entree.lien.type === 'accepte' && compareDatesIso(entree.lien.dateRevue, deps.horloge.aujourdhui()) <= 0) return err(validation('lien.dateRevue', 'date_revue_passee'))
         if (entree.lien.type === 'accepte') {
           const nc = await deps.depot.lire(entree.lien.cible)

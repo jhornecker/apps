@@ -47,6 +47,11 @@ export interface EcrivainClasseur {
   ecrire(classeur: Classeur, mise?: MiseEnForme): Uint8Array
 }
 
+/** Écrit un tableau en csv (UTF-8 avec BOM, séparateur « ; ») : valeurs seulement, le texte « injectable » est neutralisé comme dans le classeur xlsx. */
+export interface EcrivainCsv {
+  ecrire(lignes: ReadonlyArray<readonly Cellule[]>): Uint8Array
+}
+
 /** Produit les fichiers de gabarit, dans la langue demandée. */
 export interface FabriqueGabarits {
   /** `options.budget` faux : les colonnes de l'extension Budget sont retirées (extension inactive). */

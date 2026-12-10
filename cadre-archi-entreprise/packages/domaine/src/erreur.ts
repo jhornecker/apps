@@ -47,6 +47,8 @@ export type ErreurMetier =
   | { readonly code: 'rendu_indisponible' }
   | { readonly code: 'rendu_refuse' }
   /** Export complet du référentiel : service absent, déjà en cours, ou contenu trop volumineux pour l'archive. */
+  /** Transformation de tags groupée interrompue par une panne d'écriture : les objets déjà écrits ont été rétablis (best effort). */
+  | { readonly code: 'transformation_interrompue'; readonly id: string }
   | { readonly code: 'export_refuse'; readonly raison: 'indisponible' | 'en_cours' | 'volume' }
   /** Source de transcriptions : service absent ou non configuré, réunion introuvable, demande refusée. */
   | { readonly code: 'transcription_indisponible' }

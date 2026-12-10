@@ -79,6 +79,10 @@ import { decisionsEnAttente } from './requetes/decisions-en-attente.ts'
 import { flash } from './requetes/flash.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
+import { enjeuxServis } from './requetes/enjeux-servis.ts'
+import { parcTags } from './requetes/parc-tags.ts'
+import { exporterListe } from './requetes/exporter-liste.ts'
+import { transformerTags } from './commandes/transformer-tags.ts'
 import { carteCapacites } from './requetes/carte-capacites.ts'
 import { matriceTime } from './requetes/matrice-time.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
@@ -135,7 +139,7 @@ import { consulterConnaissance } from './requetes/connaissance.ts'
 import type { BaseConnaissance } from './ports/connaissance.ts'
 import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
-import type { EcrivainClasseur } from './ports/import.ts'
+import type { EcrivainClasseur, EcrivainCsv } from './ports/import.ts'
 import { lireNotationApplication, lireSeuilsNotation, type DepsSeuilsNotation } from './requetes/notation.ts'
 import { renseignerCriteres } from './commandes/renseigner-criteres.ts'
 import { retenirNotes } from './commandes/retenir-notes.ts'
@@ -178,7 +182,7 @@ import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
 import { apercuSeuilsNotation, lireEcranSeuils } from './requetes/ecran-seuils.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined; ecrivainEquipes?: EcrivainEquipes | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined; ecrivainEquipes?: EcrivainEquipes | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined; ecrivainCsv?: EcrivainCsv | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -460,6 +464,10 @@ const composerBase = (deps: DepsApplication) => {
     // Requêtes (lecture seule sur l'index)
     lireFiche: lireFiche(deps),
     listerObjets: listerObjets(deps),
+    enjeuxServis: enjeuxServis(deps),
+    parcTags: parcTags(deps),
+    exporterListe: exporterListe(deps),
+    transformerTags: transformerTags(deps),
     flash: flash(deps),
     matriceGaps: matriceGaps(deps),
     lireArbreEnjeux: lireArbreEnjeux(deps),

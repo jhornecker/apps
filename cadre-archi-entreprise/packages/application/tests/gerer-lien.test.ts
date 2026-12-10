@@ -138,7 +138,7 @@ describe('LireFiche › liensGerables', () => {
   it('rend les liens gérables selon le rôle et l\'état', async () => {
     const a = monde(); await a.poser(objets.initiative(), objets.adr({ statut: 'acceptee' }))
     const f = await lireFiche(a.deps)({ id: 'INI-001' as never })
-    expect(f.ok && f.valeur.liensGerables.map((l) => l.lien)).toEqual(['vise', 'touche', 'evaluee_sur'])
+    expect(f.ok && f.valeur.liensGerables.map((l) => l.lien)).toEqual(['vise', 'sert', 'touche', 'evaluee_sur'])
     const adrDecide = await lireFiche(a.deps)({ id: 'ADR-001' as never })
     expect(adrDecide.ok && adrDecide.valeur.liensGerables).toEqual([])
     const l = monde(['lecteur']); await l.poser(objets.initiative())

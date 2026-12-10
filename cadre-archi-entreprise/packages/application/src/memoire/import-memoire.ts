@@ -1,6 +1,6 @@
 import { err, ok, type ErreurMetier, type Result } from '@cadre/domaine'
 import { feuillesDuGabarit, type FeuilleGabarit, type Langue, type NomGabarit, type OptionsGabarit } from '../import/gabarits.ts'
-import type { Cellule, Classeur, EcrivainClasseur, FabriqueGabarits, LecteurClasseur } from '../ports/import.ts'
+import type { Cellule, Classeur, EcrivainClasseur, EcrivainCsv, FabriqueGabarits, LecteurClasseur } from '../ports/import.ts'
 
 /** Lecteur de test : le « fichier » est le classeur lui-même, en JSON (`octetsDe`). Tout autre contenu est refusé. */
 /** JSON en ASCII pur (les caractères hors ASCII sont échappés) : octets = codes de caractères. */
@@ -38,5 +38,12 @@ export class FabriqueGabaritsMemoire implements FabriqueGabarits {
 export class EcrivainClasseurMemoire implements EcrivainClasseur {
   ecrire(classeur: Classeur): Uint8Array {
     return versOctets(classeur)
+  }
+}
+
+/** Écrivain csv de test : le « fichier » est le tableau en JSON (comme `EcrivainClasseurMemoire`). */
+export class EcrivainCsvMemoire implements EcrivainCsv {
+  ecrire(lignes: ReadonlyArray<readonly Cellule[]>): Uint8Array {
+    return versOctets(lignes)
   }
 }

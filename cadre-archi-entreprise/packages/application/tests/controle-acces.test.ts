@@ -230,6 +230,11 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireEvaluation: async (i, j) => application.lireEvaluation(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001' }),
   listerEvaluations: async (i, j) => application.listerEvaluations(await avec(i, j, objets.application(), objets.evaluation()))({ application: 'APP-001' }),
   lireOngletEvaluations: async (i, j) => application.lireOngletEvaluations(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'APP-001' }),
+  // Lien direct initiative → enjeu, tags et export de la liste (LLD initiative-enjeu-tags)
+  enjeuxServis: async (i, j) => application.enjeuxServis(await avec(i, j, objets.initiative()))({ initiative: 'INI-001' }),
+  parcTags: async (i, j) => application.parcTags(await avec(i, j, objets.initiative({ tags: ['Impact : a'] })))({ type: 'initiative' }),
+  exporterListe: async (i, j) => application.exporterListe({ ...(await avec(i, j, objets.initiative())), ecrivain: new application.EcrivainClasseurMemoire() })({ type: 'initiative', format: 'xlsx', colonnes: ['id'] }),
+  transformerTags: async (i, j) => application.transformerTags(await avec(i, j, objets.initiative({ tags: ['Impact : a'] })))({ type: 'initiative', transformation: { type: 'renommer_famille', de: 'Impact', vers: 'Impacts' } }),
   telechargerSchemaEvaluation: async (i, j) => application.telechargerSchemaEvaluation(await avec(i, j, objets.application(), objets.evaluation({ graphe: GRAPHE_EVA })))({ id: 'EVA-001', niveau: 'c1' }),
   lireFiche: async (i, j) => lireFiche(await base(i, j))({ id: INI }),
   listerObjets: async (i, j) => listerObjets(await base(i, j))({ type: 'initiative' }),
