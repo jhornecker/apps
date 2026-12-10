@@ -24,6 +24,11 @@ export type OptionsParametragePortefeuilles = {
  * jamais le contenu). Sans `demarrer()`, chaque lecture relit le fichier ; après, un observateur recharge à chaud.
  * Les clés de l'extension Capacité sont tolérées et ignorées (le schéma ne les retient pas).
  */
+/** Clés du fichier (snake_case) de l'enveloppe de coût et de la période d'une équipe ; `undefined` : non renseignée. */
+const ENVELOPPE_EQUIPE = (e: NouvelleEquipe): readonly (readonly [string, number | string | undefined])[] => [
+  ['internes', e.internes], ['cout_internes', e.coutInternes], ['externes', e.externes], ['cout_externes', e.coutExternes], ['debut', e.debut], ['fin', e.fin],
+]
+
 export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles, EcrivainEquipes {
   readonly #racine: string
   readonly #options: OptionsParametragePortefeuilles
@@ -174,6 +179,11 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
       if (equipe.portefeuille === null) cible.delete('portefeuille')
       else cible.set('portefeuille', equipe.portefeuille)
       cible.set('personnes', equipe.personnes)
+      // Enveloppe de coût et période : facultatives, retirées du fichier quand elles sont effacées.
+      for (const [cle, valeur] of ENVELOPPE_EQUIPE(equipe)) {
+        if (valeur === undefined) cible.delete(cle)
+        else cible.set(cle, valeur)
+      }
       cible.set('active', equipe.active)
       return true
     }, false)
@@ -198,6 +208,7 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
       const entree: Record<string, unknown> = { code: equipe.code, libelle: equipe.libelle }
       if (equipe.portefeuille !== null) entree['portefeuille'] = equipe.portefeuille
       entree['personnes'] = equipe.personnes
+      for (const [cle, valeur] of ENVELOPPE_EQUIPE(equipe)) if (valeur !== undefined) entree[cle] = valeur
       entree['active'] = equipe.active
       if (!appliquer(doc, entree)) return false
       const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))

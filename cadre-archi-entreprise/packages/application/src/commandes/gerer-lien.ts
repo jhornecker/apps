@@ -102,7 +102,9 @@ export const gererLien =
           if (['decidee', 'en_realisation', 'cloturee'].includes(initiative.valeur.statut))
             return err({ code: 'adr_bloquant_non_tranche', initiative: initiative.valeur.id as IniId, adrs: [objet.id as DecisionId] })
         }
-        liens = existant === undefined ? [...objet.liens, entree.lien] : objet.liens.map((l) => (cle(l) === cle(entree.lien) ? entree.lien : l))
+        // Un enjeu répond à un seul stratégique : en rattacher un autre change de stratégique (RG-ENJ-02).
+        const base = entree.lien.type === 'repond_a' ? objet.liens.filter((l) => l.type !== 'repond_a') : objet.liens
+        liens = existant === undefined ? [...base, entree.lien] : objet.liens.map((l) => (cle(l) === cle(entree.lien) ? entree.lien : l))
       }
 
       const fusion = { ...objet, liens }

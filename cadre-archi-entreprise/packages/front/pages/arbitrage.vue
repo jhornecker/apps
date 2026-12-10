@@ -6,6 +6,8 @@ import EtapeArbitrer from '~/components/budget/campagne/EtapeArbitrer.vue'
 import EtapeCloturer from '~/components/budget/campagne/EtapeCloturer.vue'
 import EtapePlanifier from '~/components/budget/campagne/EtapePlanifier.vue'
 import SansExerciceCampagne from '~/components/budget/campagne/SansExerciceCampagne.vue'
+import EtapesExercice, { type EtapeExercice } from '~/components/budget/EtapesExercice.vue'
+import RecapVoyants from '~/components/budget/exercice/RecapVoyants.vue'
 import EnteteArbitrage from '~/components/budget/campagne/EnteteArbitrage.vue'
 import FicheArbitrage from '~/components/budget/fiche/FicheArbitrage.vue'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -48,6 +50,10 @@ const synthese = computed(() => campagnes.synthese.value?.synthese)
 const { annee, annuelle, court, nom, portee, mois, titre } = useLibellesCampagne(synthese, resume, etape, libelle)
 // L'assistant connaît la campagne affichée (UX-E13-F01).
 useContextePage(() => (etat.value === 'pret' && campagnes.campagne.value !== null ? declarationCampagne(campagnes.campagne.value) : null))
+/** Retour aux autres étapes de l'exercice budgétaire (page Budget). */
+const versEtapeExercice = (e: EtapeExercice): void => {
+  if (e !== 'arbitrage') void navigateTo({ path: '/budget', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), etape: e === 'suivi' ? 'suivi' : e === 'parametres' ? 'parametres' : 'choix' } })
+}
 const avecCapacite = computed(() => active('capacite'))
 
 /** URL de la page ; elle remplace l'entrée courante, sauf à l'ouverture de la fiche (le retour arrière la ferme, V7-6). */
@@ -166,6 +172,16 @@ const ouvert = async (resultat: unknown): Promise<void> => {
       @ouvert="ouvert"
     />
     <template v-else>
+      <p
+        v-if="resume"
+        class="titre-exercice"
+      >
+        {{ t('budget.exercice_titre', { annee: resume.annee }) }}
+      </p>
+      <EtapesExercice
+        etape="arbitrage"
+        @choisir="versEtapeExercice"
+      />
       <EnteteArbitrage
         v-bind="{ nom, mois, titre, etape, vue, libelle, exercices, clos, annuelle, avecCapacite }"
         :annee="resume?.annee ?? ''"
@@ -178,7 +194,17 @@ const ouvert = async (resultat: unknown): Promise<void> => {
         @vue="choisirVue"
         @exercice="choisirExercice"
         @campagne="choisirCampagne"
-      />
+      >
+        <template #apres-titre>
+          <RecapVoyants
+            v-if="courant !== '' && resume"
+            :exercice="courant"
+            :annee="Number(resume.annee)"
+            mode="arbitrage"
+            :libelle="libelle"
+          />
+        </template>
+      </EnteteArbitrage>
       <EtatVide
         v-if="campagnes.campagne.value === null && !campagnes.erreur.value"
         :titre="t('budget.arbitrer.aucune_campagne')"
@@ -248,5 +274,6 @@ const ouvert = async (resultat: unknown): Promise<void> => {
 </template>
 
 <style scoped>
+.titre-exercice { margin: 0; font-size: 1.45rem; font-weight: 700; }
 .campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 </style>

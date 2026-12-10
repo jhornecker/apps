@@ -1,7 +1,7 @@
 import {
   ClassementInitiative, ClassementTime, CategorieInitiative, Criticite, ECHELLE_TAILLE, ECHELLE_VALEUR, FamilleRegle, ForceRegle, HebergementApplication,
   NatureApplication, NatureValeur, NiveauCapacite, NiveauCompletude, NiveauContournements, NiveauDette, NiveauRegle, NiveauSatisfaction, NiveauStabilite,
-  OrigineEnjeu, PrioriteGap, StatutApplication, StatutEnjeu, StatutGap, StatutInitiative, StatutLot, VerificationRegle,
+  NiveauEnjeu, OrigineEnjeu, PrioriteGap, StatutApplication, StatutEnjeu, StatutGap, StatutInitiative, StatutLot, VerificationRegle,
   type Lien, type TypeObjet, type TypePrepare,
 } from '@cadre/domaine'
 
@@ -77,7 +77,9 @@ const enjeux: FeuilleGabarit = {
   type: 'enjeu',
   colonnes: [
     col('id', 'id', true), col('titre', 'texte', true), code('origine', OrigineEnjeu.options, true), code('statut', StatutEnjeu.options),
-    col('porteur', 'texte'), col('indicateur', 'texte'), col('horizon', 'entier'), col('corps', 'texte'),
+    code('niveau', NiveauEnjeu.options),
+    col('strategique', 'id', false, { lien: { type: 'repond_a', cible: 'enjeu', attributs: {} } }),
+    col('porteur', 'texte'), col('horizon', 'entier'), col('corps', 'texte'),
   ],
 }
 const gaps: FeuilleGabarit = {

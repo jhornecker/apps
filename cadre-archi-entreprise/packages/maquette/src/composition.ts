@@ -1,9 +1,11 @@
 import {
-  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageNotationMemoire,
-  StockageDocumentsMemoire, ZonePreparationMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
+  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageEnjeuxMemoire, ParametrageNotationMemoire,
+  StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
-import type { Extension, Objet } from '@cadre/domaine'
+import type { Cliche, Extension, Objet } from '@cadre/domaine'
+// Le dépôt de clichés en mémoire n'est pas exporté par l'index de l'application : import direct, pour ne pas toucher au code serveur.
+import { DepotDocumentsFigesMemoire } from '../../application/src/memoire/depot-documents-figes-memoire.ts'
 import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
 import jeu from './jeu.json'
 import { HorlogeMaquette } from './horloge.ts'
@@ -16,9 +18,12 @@ import { jouerScenarioInstances } from './scenario-instances.ts'
 import { jouerScenarioEquipes } from './scenario-equipes.ts'
 import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
 import { jouerScenarioDecisions } from './scenario-decisions.ts'
+import { jouerScenarioBudget } from './scenario-budget.ts'
+import { LOTS_IMPORT_MAQUETTE, MESURES_SANTE_MAQUETTE } from './donnees-import-sante.ts'
+import { jouerScenarioEnjeux } from './scenario-enjeux.ts'
 
-/** Extensions actives dans la maquette : le cœur, l'architecture et les capacités (les applications servent des capacités). */
-export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite']
+/** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
+export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
 
 /** Levée par un adaptateur que le navigateur n'a pas (classeur xlsx, gabarits, lecture de documents) : le faux serveur répond alors « non disponible en maquette ». */
 export class AdaptateurAbsent extends Error {
@@ -51,13 +56,18 @@ export const composer = async () => {
     await index.indexer(o)
   }
   const portefeuilles = new ParametragePortefeuillesMemoire(jeu.portefeuilles)
+  // Exception maquette : lots d'import et mesures de santé préparés (voir `donnees-import-sante.ts`).
+  const preparation = new ZonePreparationMemoire()
+  for (const lot of LOTS_IMPORT_MAQUETTE) await preparation.creer(lot)
+  const observabilite = new ObservatoireMemoire('2026-11-29T08:00:00.000Z')
+  for (const e of MESURES_SANTE_MAQUETTE) observabilite.enregistrer(e)
   const deps = {
     ...ADAPTATEURS_ABSENTS,
     depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), tailleMaxDocument: 5 * 1024 * 1024,
-    preparation: new ZonePreparationMemoire(),
+    preparation, observabilite,
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-    seuilsNotation: new ParametrageNotationMemoire(),
-    portefeuilles, ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
+    seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
+    portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
@@ -69,6 +79,8 @@ export const composer = async () => {
   const reperesRoadmap = await jouerScenarioRoadmap(routeur, horloge)
   await jouerScenarioEquipes(routeur, horloge, reperesRoadmap)
   await jouerScenarioDecisions(routeur, horloge)
+  await jouerScenarioBudget(routeur, horloge)
+  await jouerScenarioEnjeux(routeur, horloge)
   horloge.regler('2026-11-29T10:00:00.000Z')
   return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

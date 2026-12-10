@@ -5,6 +5,8 @@ import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
 import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
 import ExerciceCampagnes from '~/components/budget/exercice/ExerciceCampagnes.vue'
+import EtapesExercice, { type EtapeExercice } from '~/components/budget/EtapesExercice.vue'
+import ChoixCampagne from '~/components/budget/exercice/ChoixCampagne.vue'
 import PassageExercice from '~/components/budget/PassageExercice.vue'
 import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
 import HistoriqueExercice from '~/components/budget/HistoriqueExercice.vue'
@@ -33,7 +35,7 @@ const api = useApi()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
 const { charger: chargerParametrage, libelle } = useParametrage()
-const { edition } = useModeEdition()
+const { edition, mode } = useModeEdition()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercices = ref<readonly ResumeExerciceApi[]>([])
@@ -43,7 +45,18 @@ const peutCreer = ref(false)
 const parDefaut = ref<string | null>(null)
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
-const onglet = ref('campagnes')
+// Premier écran : le choix de la campagne ; `?etape=parametres|suivi` (retour depuis l'arbitrage) ouvre directement l'étape voulue.
+const ETAPE_URL: Readonly<Record<string, string>> = { parametres: 'parametres', suivi: 'campagnes' }
+const onglet = ref(ETAPE_URL[String(route.query['etape'])] ?? 'choix')
+const etape = computed<EtapeExercice>(() => (onglet.value === 'parametres' ? 'parametres' : onglet.value === 'campagnes' ? 'suivi' : 'campagnes'))
+const choisirEtape = (e: EtapeExercice): void => {
+  if (e === 'arbitrage') void navigateTo({ path: '/arbitrage', query: courant.value === '' ? {} : { exercice: courant.value } })
+  else onglet.value = e === 'parametres' ? 'parametres' : e === 'suivi' ? 'campagnes' : 'choix'
+}
+/** Ouvrir (ou consulter) une campagne du premier écran : sa grille d'arbitrage, ou sa clôture. */
+const allerCampagne = (campagne: string, vue: 'grille' | 'cloture'): void => {
+  void navigateTo({ path: '/arbitrage', query: { exercice: courant.value, campagne, vue } })
+}
 const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
 
@@ -52,8 +65,9 @@ const actualisation = ref(0)
 const prendre = ref(false)
 const { nom: nomSnapshot } = useFormatSnapshot()
 const onglets = computed(() => [
-  { cle: 'campagnes', libelle: t('budget.onglet.campagnes') },
+  { cle: 'choix', libelle: t('budget.onglet.choix') },
   { cle: 'parametres', libelle: t('budget.onglet.parametres') },
+  { cle: 'campagnes', libelle: t('budget.onglet.campagnes') },
   { cle: 'snapshots', libelle: t('budget.onglet.snapshots') },
   { cle: 'historique', libelle: t('budget.onglet.historique') },
 ])
@@ -152,6 +166,12 @@ const saisir = async (commande: string, champs: Record<string, unknown>): Promis
   await chargerExercice()
 }
 
+/** Le stylo d'un portefeuille : les enveloppes et la capacité se saisissent dans l'onglet Paramètres, en mode Édition. */
+const modifierPortefeuille = (): void => {
+  mode.value = 'edition'
+  onglet.value = 'parametres'
+}
+
 /** Une écriture d'un onglet (snapshot pris ou acté) : message de confirmation, puis relecture de la page. */
 const ecrit = async (info: string): Promise<void> => {
   prendre.value = false
@@ -208,7 +228,10 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
       <header class="tete">
         <div>
           <h2>
-            {{ t('budget.exercice_titre', { titre: lecture.exercice.titre }) }}
+            {{ t('budget.exercice_titre', { annee: lecture.exercice.annee }) }}
+            <template v-if="onglet === 'parametres'">
+              · {{ t('budget.exercice_budgetaire.campagne_annuelle', { annee: lecture.exercice.annee }) }}
+            </template>
             <Pill
               type="exercice"
               :code="lecture.exercice.statut"
@@ -218,32 +241,39 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
             {{ t(`budget.intro_${onglet}`) }}
           </p>
         </div>
-        <BarreCampagne
-          :compteur="snapshots?.depuisDernierSnapshot ?? 0"
-          :modifiable="modifiable"
-          :avec-snapshot="onglet === 'snapshots'"
-          @prendre="prendre = true"
+        <EtapesExercice
+          class="etapes-page"
+          :etape="etape"
+          @choisir="choisirEtape"
         />
-        <SelecteurExercice
-          v-if="exercices.length > 1"
-          :model-value="courant"
-          :exercices="exercices"
-          @update:model-value="choisirExercice"
-        />
-        <BoutonOuvrirExercice
-          discret
-          :peut-creer="peutCreer"
-          :exercices="exercices"
-          @ouvert="ouvert"
-        />
-        <PassageExercice
-          :exercice="lecture.exercice.id"
-          :titre="lecture.exercice.titre"
-          :annee="lecture.exercice.annee"
-          :peut-passer="lecture.peutPasser"
-          :empreinte="lecture.empreinte"
-          @ouvert="passe"
-        />
+        <div class="outils">
+          <BarreCampagne
+            :compteur="snapshots?.depuisDernierSnapshot ?? 0"
+            :modifiable="modifiable"
+            :avec-snapshot="onglet === 'snapshots'"
+            @prendre="prendre = true"
+          />
+          <SelecteurExercice
+            v-if="exercices.length > 1"
+            :model-value="courant"
+            :exercices="exercices"
+            @update:model-value="choisirExercice"
+          />
+          <BoutonOuvrirExercice
+            discret
+            :peut-creer="peutCreer"
+            :exercices="exercices"
+            @ouvert="ouvert"
+          />
+          <PassageExercice
+            :exercice="lecture.exercice.id"
+            :titre="lecture.exercice.titre"
+            :annee="lecture.exercice.annee"
+            :peut-passer="lecture.peutPasser"
+            :empreinte="lecture.empreinte"
+            @ouvert="passe"
+          />
+        </div>
       </header>
       <MessageErreur
         :message="message"
@@ -256,50 +286,81 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
       >
         {{ information }}
       </p>
-      <Onglets
-        v-model="onglet"
-        :onglets="onglets"
-        :etiquette="t('budget.onglets')"
-      >
-        <ExerciceCampagnes
-          v-if="onglet === 'campagnes'"
-          :lecture="lecture"
-          :annee="annee"
-          :modifiable="modifiable"
-          :libelle="libelle"
-          @change="ecrit"
-        />
-        <ParametresExercice
-          v-else-if="onglet === 'parametres'"
-          :lecture="lecture"
-          :modifiable="modifiable"
-          :libelle="libelle"
-          :avec-capacite="active('capacite')"
-          @saisir="saisir"
-          @change="chargerExercice"
-        />
-        <SnapshotsExercice
-          v-else-if="onglet === 'snapshots' && snapshots"
-          :liste="snapshots"
-          :annee="annee"
-          :libelle="libelle"
-          :edition="edition"
-          @change="ecrit"
-        />
-        <template v-else-if="onglet === 'historique'">
-          <ArbitragesBudgetaires
-            :exercice="lecture.exercice.id"
-            :actualisation="actualisation"
-          />
-          <HistoriqueExercice
-            :exercice="lecture.exercice.id"
-            :actualisation="actualisation"
-            :dernier-snapshot="dernierInstant"
-            :nom-snapshot="nomDe"
+      <!-- La barre d'étapes remplace la rangée d'onglets, masquée (les onglets restent la structure de la page) ; Snapshots et Historique sont dans le menu « … ». -->
+      <div class="sans-rangee">
+        <details class="autres">
+          <summary
+            :aria-label="t('budget.exercice_budgetaire.autres')"
+            :title="t('budget.exercice_budgetaire.autres')"
+          >
+            {{ t('budget.exercice_budgetaire.points') }}
+          </summary>
+          <button
+            v-for="o in onglets.filter((x) => x.cle === 'snapshots' || x.cle === 'historique')"
+            :key="o.cle"
+            type="button"
+            :data-autre="o.cle"
+            @click="onglet = o.cle"
+          >
+            {{ o.libelle }}
+          </button>
+        </details>
+        <Onglets
+          v-model="onglet"
+          :onglets="onglets"
+          :etiquette="t('budget.onglets')"
+        >
+          <ChoixCampagne
+            v-if="onglet === 'choix'"
+            :lecture="lecture"
+            :annee="annee"
+            :modifiable="modifiable"
             :libelle="libelle"
+            @change="ecrit"
+            @arbitrer="allerCampagne($event, 'grille')"
+            @consulter="allerCampagne($event, 'cloture')"
           />
-        </template>
-      </Onglets>
+          <ExerciceCampagnes
+            v-else-if="onglet === 'campagnes'"
+            :lecture="lecture"
+            :annee="annee"
+            :modifiable="modifiable"
+            :libelle="libelle"
+            @change="ecrit"
+            @modifier="modifierPortefeuille"
+          />
+          <ParametresExercice
+            v-else-if="onglet === 'parametres'"
+            :lecture="lecture"
+            :modifiable="modifiable"
+            :libelle="libelle"
+            :avec-capacite="active('capacite')"
+            @saisir="saisir"
+            @change="chargerExercice"
+          />
+          <SnapshotsExercice
+            v-else-if="onglet === 'snapshots' && snapshots"
+            :liste="snapshots"
+            :annee="annee"
+            :libelle="libelle"
+            :edition="edition"
+            @change="ecrit"
+          />
+          <template v-else-if="onglet === 'historique'">
+            <ArbitragesBudgetaires
+              :exercice="lecture.exercice.id"
+              :actualisation="actualisation"
+            />
+            <HistoriqueExercice
+              :exercice="lecture.exercice.id"
+              :actualisation="actualisation"
+              :dernier-snapshot="dernierInstant"
+              :nom-snapshot="nomDe"
+              :libelle="libelle"
+            />
+          </template>
+        </Onglets>
+      </div>
       <FormulaireCommande
         v-if="prendre"
         :action="actionPrendreSnapshot(nomParDefaut)"
@@ -313,6 +374,9 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
 
 <style scoped>
 .budget { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.etapes-page { flex-basis: 100%; order: 1; }
+.tete > div:first-child { flex-basis: 100%; order: 0; }
+.outils { order: 2; flex-basis: 100%; padding-right: 3.2rem; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; justify-content: flex-end; font-size: 0.85rem; color: var(--texte-secondaire); }
 .tete { display: flex; align-items: flex-start; gap: 1rem; flex-wrap: wrap; justify-content: space-between; }
 h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 44rem; }
@@ -320,4 +384,10 @@ button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur
 button.secondaire { background: var(--surface); color: var(--couleur-accent); }
 .info { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-conforme); }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
+.sans-rangee { position: relative; }
+.sans-rangee :deep([role='tablist']) { display: none; }
+.autres { position: absolute; right: 0; top: -2.6rem; }
+.autres summary { list-style: none; cursor: pointer; padding: 0.2rem 0.7rem; border: 1px solid var(--bordure); border-radius: 99px; background: var(--surface); }
+.autres[open] { display: grid; gap: 0.25rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.4rem; z-index: 2; }
+.autres button { font: inherit; border: 0; background: none; text-align: left; cursor: pointer; color: var(--couleur-accent); padding: 0.2rem 0.5rem; }
 </style>

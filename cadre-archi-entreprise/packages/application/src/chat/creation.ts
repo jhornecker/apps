@@ -53,7 +53,7 @@ const SCHEMAS = {
     famille: FamilleRegle, titre: court, niveau: NiveauRegle, force: ForceRegle, verification: VerificationRegle, critere: texte,
     applicabilite: z.array(z.string().regex(/^[a-z][a-z0-9_]*$/)).max(20).optional(), source: z.string().max(500).nullable().optional(), corps: texte.optional(),
   }),
-  enjeu: o({ titre: court, origine: z.literal('initiative').optional(), porteur: court.optional(), indicateur: court.optional(), horizon: z.number().int().optional(), corps: texte.optional() }),
+  enjeu: o({ titre: court, origine: z.literal('initiative').optional(), porteur: court.optional(), horizon: z.number().int().optional(), corps: texte.optional() }),
   capacite: o({
     titre: court, niveau: NiveauCapacite, parent: z.union([CapId, Ref]).optional(), responsableMetier: court.optional(),
     maturiteActuelle: z.number().int().optional(), maturiteCible: z.number().int().optional(), criticite: Criticite.optional(), corps: texte.optional(),

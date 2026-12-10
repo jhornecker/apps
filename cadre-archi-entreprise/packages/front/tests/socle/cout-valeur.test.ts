@@ -146,27 +146,29 @@ describe('vue Coût × valeur', () => {
   })
 })
 
-describe('étape Arbitrer : interrupteur Grille / Coût × valeur', () => {
+describe('étape Arbitrer : interrupteur Coût × valeur / Grille', () => {
   const monter = (criteres: CriteresCampagneApi = { affichage: 'classique', tri: null }) =>
     mount(EtapeArbitrer, { props: { grille: F.grilleT1, criteres, nom: 'T1 2027', portee: 'Digital, Data', libelle, edition: false }, global: global() })
-  it('Grille par défaut ; choisir Coût × valeur émet la présentation, en gardant les critères', async () => {
+  it('Coût × valeur par défaut (la vue principale) ; choisir Grille émet la présentation, en gardant les critères', async () => {
     const w = monter({ affichage: 'portefeuille', tri: null })
-    expect(w.find('.grille-stub').exists()).toBe(true)
+    await flushPromises()
+    expect(w.find('.grille-stub').exists()).toBe(false)
+    expect(w.findComponent(CoutValeurCampagne).exists()).toBe(true)
     const vue = w.get('[aria-label="Vue de l\'étape Arbitrer"]')
     await vue.findAll('[role="radio"]')[1]?.trigger('click')
-    expect(w.emitted('criteres')).toEqual([[{ affichage: 'portefeuille', tri: null, presentation: 'cout_valeur' }]])
+    expect(w.emitted('criteres')).toEqual([[{ affichage: 'portefeuille', tri: null, presentation: 'grille' }]])
   })
   it('Coût × valeur : la vue est montée ; filtre et retour à la grille passent par les critères ; la grille garde le filtre quand elle trie', async () => {
-    const w = monter({ affichage: 'classique', tri: null, presentation: 'cout_valeur', portefeuille: 'dig' })
+    const w = monter({ affichage: 'classique', tri: null, portefeuille: 'dig' })
     await flushPromises()
     expect(w.find('.grille-stub').exists()).toBe(false)
     expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-T1/cout-valeur?portefeuille=dig')
     w.findComponent(CoutValeurCampagne).vm.$emit('portefeuille', null)
-    await w.get('[aria-label="Vue de l\'étape Arbitrer"]').findAll('[role="radio"]')[0]?.trigger('click')
-    expect(w.emitted('criteres')).toEqual([[{ affichage: 'classique', tri: null, presentation: 'cout_valeur' }], [{ affichage: 'classique', tri: null, portefeuille: 'dig' }]])
-    await w.setProps({ criteres: { affichage: 'classique', tri: null, portefeuille: 'dig' } })
+    await w.get('[aria-label="Vue de l\'étape Arbitrer"]').findAll('[role="radio"]')[1]?.trigger('click')
+    expect(w.emitted('criteres')).toEqual([[{ affichage: 'classique', tri: null }], [{ affichage: 'classique', tri: null, presentation: 'grille', portefeuille: 'dig' }]])
+    await w.setProps({ criteres: { affichage: 'classique', tri: null, presentation: 'grille', portefeuille: 'dig' } })
     await nextTick()
     w.findComponent(GrilleStub).vm.$emit('criteres', { affichage: 'classique', tri: { colonne: 'build', sens: 'asc' } })
-    expect(w.emitted('criteres')?.[2]).toEqual([{ affichage: 'classique', tri: { colonne: 'build', sens: 'asc' }, portefeuille: 'dig' }])
+    expect(w.emitted('criteres')?.[2]).toEqual([{ affichage: 'classique', tri: { colonne: 'build', sens: 'asc' }, presentation: 'grille', portefeuille: 'dig' }])
   })
 })

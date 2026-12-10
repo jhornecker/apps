@@ -2,8 +2,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
-import type { EquipeApi, EquipesApi } from '~/utils/equipes'
+import { useEcartEquipes } from '~/composables/useEcartEquipes'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import { trimestreDeReference, trimestresProposes, type EquipeApi, type EquipesApi, type LigneEcartEquipesApi } from '~/utils/equipes'
 import FenetreEquipe from './FenetreEquipe.vue'
 import FenetreRattachement from './FenetreRattachement.vue'
 
@@ -17,23 +20,68 @@ const api = useApi()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<EquipesApi | undefined>(undefined)
 const fenetre = ref<'creation' | EquipeApi | null>(null)
+const portefeuilleCreation = ref<string | null>(null)
+const { formaterMontantK } = useFormatBudget()
+const { lignes: ecarts, horsTrimestre, charger: chargerEcart } = useEcartEquipes()
+const trimestre = ref(trimestreDeReference(new Date().getFullYear()))
+const anneeTrimestres = ref(new Date().getFullYear())
+const choixTrimestres = computed(() => trimestresProposes(anneeTrimestres.value).filter((q) => q >= `${String(anneeTrimestres.value)}-T1` && q <= `${String(anneeTrimestres.value + 1)}-T4`))
+const optionsTrimestres = computed(() => choixTrimestres.value.map((x) => ({ cle: x, libelle: q(x) })))
+const ouvrirCreation = (portefeuille: string | null): void => {
+  portefeuilleCreation.value = portefeuille
+  fenetre.value = 'creation'
+}
 const rattachement = ref<string | null>(null)
 const confirmation = ref('')
+let chargeUneFois = false
+const changerTrimestre = async (): Promise<void> => chargerEcart(trimestre.value)
 
 const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'libelle', libelle: t('equipes.col.libelle'), entete: true, tri: false, filtre: false },
   { cle: 'personnes', libelle: t('equipes.col.personnes'), aligne: 'droite', tri: false, filtre: false },
-  { cle: 'initiatives', libelle: t('equipes.col.initiatives'), aligne: 'droite', tri: false, filtre: false },
-  { cle: 'lots', libelle: t('equipes.col.lots'), aligne: 'droite', tri: false, filtre: false },
+  { cle: 'internes', libelle: t('equipes.col.internes'), aligne: 'droite', tri: false, filtre: false },
+  { cle: 'externes', libelle: t('equipes.col.externes'), aligne: 'droite', tri: false, filtre: false },
+  { cle: 'coutInternes', libelle: t('equipes.col.cout_internes'), aligne: 'droite', tri: false, filtre: false },
+  { cle: 'coutExternes', libelle: t('equipes.col.cout_externes'), aligne: 'droite', tri: false, filtre: false },
+  { cle: 'coutTrimestriel', libelle: t('equipes.col.cout_trimestriel'), aligne: 'droite', tri: false, filtre: false },
+  { cle: 'periode', libelle: t('equipes.col.periode'), tri: false, filtre: false },
   { cle: 'etat', libelle: t('equipes.col.etat'), tri: false, filtre: false },
   ...(donnees.value?.droits.declarer === true ? [{ cle: 'actions', libelle: t('equipes.col.actions'), tri: false, filtre: false }] : []),
 ])
 const portefeuilles = computed(() => (donnees.value?.groupes ?? []).flatMap((g) => (g.portefeuille === null ? [] : [{ code: g.portefeuille, libelle: g.libelle ?? g.portefeuille }])))
 const titreGroupe = (g: { portefeuille: string | null; libelle: string | null }): string => (g.portefeuille === null ? t('equipes.transverses') : (g.libelle ?? g.portefeuille))
 
+const montant = (v: unknown): string => (typeof v === 'number' ? formaterMontantK(v) : '—')
+const effectif = (v: unknown): string => (typeof v === 'number' ? String(v) : '—')
+const q = (v: string): string => v.split('-').toReversed().join(' ')
+const periode = (l: Readonly<Record<string, unknown>>): string => {
+  const debut = l['debut'] as string | null
+  const fin = l['fin'] as string | null
+  if (debut !== null && fin !== null) return t('equipes.periode.entre', { debut: q(debut), fin: q(fin) })
+  if (debut !== null) return t('equipes.periode.depuis', { debut: q(debut) })
+  if (fin !== null) return t('equipes.periode.jusqua', { fin: q(fin) })
+  return t('equipes.periode.toujours')
+}
+const ligneEcart = (g: { portefeuille: string | null }): LigneEcartEquipesApi | undefined => (g.portefeuille === null ? undefined : ecarts.value.get(g.portefeuille))
+const resume = (l: LigneEcartEquipesApi): string => {
+  const capacite = l.capaciteTrimestre === null ? '' : formaterMontantK(l.capaciteTrimestre)
+  const cout = l.coutTrimestre === null ? '' : formaterMontantK(l.coutTrimestre)
+  if (l.statut === 'cout_non_renseigne') return t('equipes.ecart.resume_cout_non_renseigne', { capacite: capacite === '' ? '—' : capacite, n: l.equipesSansCout }, l.equipesSansCout)
+  if (l.statut === 'capacite_non_fixee') return t('equipes.ecart.resume_capacite_non_fixee', { cout })
+  const ecart = formaterMontantK(Math.abs(l.ecart ?? 0))
+  return t(`equipes.ecart.resume_${l.statut}`, { capacite, cout, ecart })
+}
+
 const charger = async (): Promise<void> => {
   try {
     donnees.value = await api.lire<EquipesApi>('equipes')
+    const annees = donnees.value.groupes.flatMap((g) => g.equipes.flatMap((e) => (e.debut === null ? [] : [Number(e.debut.slice(0, 4))])))
+    if (annees.length > 0 && !chargeUneFois) {
+      anneeTrimestres.value = Math.min(...annees)
+      trimestre.value = trimestreDeReference(anneeTrimestres.value)
+    }
+    chargeUneFois = true
+    await chargerEcart(trimestre.value)
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
@@ -63,10 +111,19 @@ onMounted(charger)
         <p class="aide">
           {{ t('equipes.aide') }}
         </p>
+        <div class="trimestre">
+          <InterrupteurChoix
+            v-model="trimestre"
+            data-testid="trimestre-equipes"
+            :etiquette="t('equipes.trimestre')"
+            :options="optionsTrimestres"
+            @update:model-value="changerTrimestre"
+          />
+        </div>
         <BoutonPlus
           v-if="donnees.droits.declarer"
           :libelle="t('equipes.nouvelle')"
-          @click="fenetre = 'creation'"
+          @click="ouvrirCreation(null)"
         />
       </div>
       <p
@@ -81,13 +138,31 @@ onMounted(charger)
         :key="g.portefeuille ?? '_transverses'"
         :titre="titreGroupe(g)"
       >
-        <p
-          v-if="g.portefeuille !== null"
-          class="capacite"
-          :data-testid="`capacite-${g.portefeuille}`"
-        >
-          {{ t('equipes.capacite', { n: n(g.capacite) }) }}
-        </p>
+        <template v-if="g.portefeuille !== null">
+          <p
+            class="capacite"
+            :data-testid="`capacite-${g.portefeuille}`"
+          >
+            {{ ligneEcart(g)?.coutTrimestre == null ? t('equipes.capacite', { n: n(g.capacite) }) : t('equipes.capacite_cout', { n: n(g.capacite), cout: formaterMontantK(ligneEcart(g)!.coutTrimestre!) }) }}
+            <BoutonPlus
+              v-if="donnees.droits.declarer"
+              petit
+              :libelle="t('equipes.nouvelle_dans', { portefeuille: titreGroupe(g) })"
+              :data-testid="`nouvelle-${g.portefeuille}`"
+              @click="ouvrirCreation(g.portefeuille)"
+            />
+          </p>
+          <p
+            v-if="ligneEcart(g) !== undefined && ligneEcart(g)?.statut !== 'aucune_equipe'"
+            class="signal"
+            :class="`signal--${ligneEcart(g)?.statut}`"
+            :data-testid="`signal-${g.portefeuille}`"
+            :title="t('equipes.ecart.aide')"
+          >
+            <span aria-hidden="true">{{ t('equipes.glyphe_info') }}</span>
+            {{ resume(ligneEcart(g) as LigneEcartEquipesApi) }}
+          </p>
+        </template>
         <p
           v-else
           class="aide"
@@ -108,8 +183,30 @@ onMounted(charger)
             cle-ligne="code"
             lisible
             deborde
-            :classe-ligne="(l) => (l['active'] === false ? 'discrete' : undefined)"
+            :classe-ligne="(l) => (l['active'] === false || horsTrimestre.includes(String(l['code'])) ? 'discrete' : undefined)"
           >
+            <template #cell-internes="{ ligne }">
+              {{ effectif(ligne['internes']) }}
+            </template>
+            <template #cell-externes="{ ligne }">
+              {{ effectif(ligne['externes']) }}
+            </template>
+            <template #cell-coutInternes="{ ligne }">
+              {{ montant(ligne['coutInternes']) }}
+            </template>
+            <template #cell-coutExternes="{ ligne }">
+              {{ montant(ligne['coutExternes']) }}
+            </template>
+            <template #cell-coutTrimestriel="{ ligne }">
+              <strong>{{ montant(ligne['coutTrimestriel']) }}</strong>
+            </template>
+            <template #cell-periode="{ ligne }">
+              <span class="periode">{{ periode(ligne) }}</span>
+              <small
+                v-if="horsTrimestre.includes(String(ligne['code']))"
+                class="hors"
+              ><br>{{ t('equipes.periode.hors') }}</small>
+            </template>
             <template #cell-etat="{ ligne }">
               <Pill
                 :libelle="ligne['active'] === true ? t('equipes.etat.active') : t('equipes.etat.desactivee')"
@@ -173,9 +270,10 @@ onMounted(charger)
     <FenetreEquipe
       v-if="fenetre !== null && donnees"
       :equipe="fenetre === 'creation' ? undefined : fenetre"
+      :portefeuille="portefeuilleCreation"
       :portefeuilles="portefeuilles"
       @fait="fait"
-      @ferme="fenetre = null"
+      @ferme="fenetre = null; portefeuilleCreation = null"
     />
     <FenetreRattachement
       v-if="rattachement !== null && donnees"
@@ -188,10 +286,18 @@ onMounted(charger)
 </template>
 
 <style scoped>
-.equipes { display: grid; gap: 1.25rem; max-width: 56rem; }
+.equipes { display: grid; gap: 1.25rem; max-width: 78rem; }
 .defile { position: relative; overflow-x: auto; max-width: 100%; min-width: 0; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
-.capacite { margin: 0 0 0.75rem; font-weight: 600; }
+.capacite { display: flex; gap: 0.6rem; align-items: center; margin: 0 0 0.75rem; font-weight: 600; }
+.signal--disponible { background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); font-weight: 600; }
+.signal--depassement { background: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); font-weight: 600; }
+.capacite { justify-content: space-between; }
+.signal { margin: 0 0 0.75rem; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: var(--surface-douce); }
+.trimestre { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; }
+.trimestre select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); }
+.periode { white-space: nowrap; }
+.hors { color: var(--texte-secondaire); }
 .entete { display: flex; gap: 0.75rem; align-items: flex-start; justify-content: space-between; }
 .entete .aide { margin: 0; }
 .confirmation { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }

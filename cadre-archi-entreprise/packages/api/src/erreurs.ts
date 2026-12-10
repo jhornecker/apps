@@ -30,6 +30,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'campagnes_de_periode_ouvertes':
     case 'snapshot_non_actable':
     case 'snapshot_deja_acte':
+    case 'maximum_strategiques_atteint':
+    case 'strategique_avec_operationnels':
       return 409
     case 'fichier_invalide':
       return 500

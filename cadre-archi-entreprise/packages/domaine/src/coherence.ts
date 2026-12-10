@@ -4,6 +4,7 @@ import type { ErreurMetier } from './erreur.ts'
 import type { DecisionId } from './id.ts'
 import { erreursLiens } from './couples.ts'
 import { erreursLots } from './lots.ts'
+import { erreurGapSurStrategique, erreursEnjeu, type NiveauxEnjeux } from './enjeux-okr.ts'
 import type { Decision } from './objets/decision.ts'
 import type { Objet } from './objets/index.ts'
 import type { Initiative, StatutInitiative } from './objets/initiative.ts'
@@ -13,7 +14,7 @@ import type { z } from 'zod'
 type StatutIni = z.infer<typeof StatutInitiative>
 
 /** ADR connus du domaine au moment du contrôle (fournis par l'index). */
-export type ContexteCoherence = { readonly adrs: readonly Decision[] }
+export type ContexteCoherence = { readonly adrs: readonly Decision[]; readonly niveauxEnjeux?: NiveauxEnjeux }
 
 /** Une décision bloquante est « tranchée » dès qu'elle n'est plus ni brouillon ni soumise. */
 const NON_TRANCHES = ['brouillon', 'soumise'] as const
@@ -66,6 +67,8 @@ export const erreursCoherence = (objet: Objet, contexte: ContexteCoherence): rea
   if (objet.type === 'initiative') erreurs.push(...erreursInitiative(objet, contexte))
   if (objet.type === 'nc') erreurs.push(...erreursNc(objet, contexte))
   if (objet.type === 'decision') erreurs.push(...erreursDecision(objet))
+  if (objet.type === 'enjeu') erreurs.push(...erreursEnjeu(objet, contexte.niveauxEnjeux))
+  if (objet.type === 'gap' && contexte.niveauxEnjeux !== undefined) erreurs.push(...erreurGapSurStrategique(objet.liens, contexte.niveauxEnjeux))
   return erreurs
 }
 

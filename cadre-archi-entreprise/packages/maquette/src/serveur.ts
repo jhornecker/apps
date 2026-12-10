@@ -34,7 +34,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
    * Routes que le vrai serveur de l'API ne porte pas (BFF du front : session, déconnexion) ou que la maquette court-circuite (identité, assistant absent).
    * Toutes les autres routes `/api/*` sont celles de `@cadre/api`, enregistrées telles quelles : le test de concordance valide celles-ci contre le vrai serveur.
    */
-  const manuelles: Record<string, () => unknown> = {
+  const manuelles: Record<string, (options: Options) => unknown> = {
     'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: NOMS_PAR_ROLE[role] } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
     'GET /api/moi': () => ({ roles: [role] }),
@@ -52,7 +52,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
     const chemin = url.split('?')[0] ?? url
     await Promise.resolve()
     const manuelle = manuelles[`${methode} ${chemin}`]
-    if (manuelle !== undefined) return manuelle() as T
+    if (manuelle !== undefined) return (await manuelle(options)) as T
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     const { routeur } = await etat
     try {

@@ -1,25 +1,45 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import type { EquipeApi } from '~/utils/equipes'
+import { trimestresProposes, type EquipeApi } from '~/utils/equipes'
+import { eurosVersK, kVersEuros } from '~/utils/budget'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 
 /**
  * Fenêtre de création ou de modification d'une équipe (architecte). Sans `equipe`, elle crée (le code est dérivé du nom par le serveur) ; avec, elle
  * modifie le nom, le portefeuille, le nombre de personnes et l'état actif. Le serveur valide (nom unique, portefeuille connu, entier positif) : la
  * fenêtre ne fait que présenter et envoyer. Elle annonce `fait` (avec le libellé et le mode) puis `ferme`.
  */
-const props = defineProps<{ equipe?: EquipeApi | undefined; portefeuilles: readonly { code: string; libelle: string }[] }>()
+const props = defineProps<{ equipe?: EquipeApi | undefined; portefeuille?: string | null | undefined; portefeuilles: readonly { code: string; libelle: string }[] }>()
 const emit = defineEmits<{ fait: [resultat: { libelle: string; modifie: boolean }]; ferme: [] }>()
 const { t } = useI18n()
 const api = useApi()
 const modification = props.equipe !== undefined
 const libelle = ref(props.equipe?.libelle ?? '')
-const portefeuille = ref(props.equipe?.portefeuille ?? '')
+const portefeuille = ref(props.equipe?.portefeuille ?? props.portefeuille ?? '')
+const { formaterMontantK } = useFormatBudget()
+// Enveloppe de coût facultative : effectifs et coûts annuels globaux (saisis en k€, stockés en euros) ; vide = non renseigné.
+const texteK = (euros: number | null | undefined): string => (euros === null || euros === undefined ? '' : String(eurosVersK(euros)))
+const internes = ref(props.equipe?.internes == null ? '' : String(props.equipe.internes))
+const coutInternes = ref(texteK(props.equipe?.coutInternes))
+const externes = ref(props.equipe?.externes == null ? '' : String(props.equipe.externes))
+const coutExternes = ref(texteK(props.equipe?.coutExternes))
+const debut = ref(props.equipe?.debut ?? '')
+const fin = ref(props.equipe?.fin ?? '')
+const annee = Number((props.equipe?.debut ?? props.equipe?.fin ?? '2027').slice(0, 4))
+const trimestres = trimestresProposes(annee)
 const personnes = ref(props.equipe === undefined ? '0' : String(props.equipe.personnes))
 const active = ref(props.equipe?.active ?? true)
+// Aperçu d'affichage seulement : le serveur recalcule et fait foi à l'enregistrement (coût facial = (internes + externes) ÷ 4).
+const apercuCout = computed(() => {
+  const ok = (v: string): boolean => v.trim() !== '' && /^\d{1,7}([.,]\d{1,3})?$/.test(v.trim())
+  if (!ok(coutInternes.value) && !ok(coutExternes.value)) return null
+  const v = (x: string): number => (ok(x) ? kVersEuros(Number(x.trim().replace(',', '.'))) : 0)
+  return { internes: v(coutInternes.value), externes: v(coutExternes.value), facial: (v(coutInternes.value) + v(coutExternes.value)) / 4 }
+})
 const { envoi, erreur, executer } = useEnvoi()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 
@@ -34,10 +54,21 @@ const valider = async (): Promise<void> => {
     erreur.value = t('erreur.validation', { champ: t('equipes.fenetre.personnes') })
     return
   }
+  const champsNombre = [[internes.value, 'internes'], [externes.value, 'externes']] as const
+  const champsK = [[coutInternes.value, 'cout_internes'], [coutExternes.value, 'cout_externes']] as const
+  const mauvais = champsNombre.find(([v]) => v.trim() !== '' && !/^\d{1,4}$/.test(v.trim())) ?? champsK.find(([v]) => v.trim() !== '' && !/^\d{1,7}([.,]\d{1,3})?$/.test(v.trim()))
+  if (mauvais !== undefined) {
+    erreur.value = t('erreur.validation', { champ: t(`equipes.fenetre.${mauvais[1]}`) })
+    return
+  }
+  // Un champ vide s'envoie `null` en modification (efface) et s'omet en création : le serveur garde « non renseigné » sans le deviner.
+  const nombre = (v: string): number | null => (v.trim() === '' ? null : Number(v.trim()))
+  const euros = (v: string): number | null => (v.trim() === '' ? null : kVersEuros(Number(v.trim().replace(',', '.'))))
   const fait = await executer(async () => {
     const commun = { libelle: libelle.value.trim(), portefeuille: portefeuille.value === '' ? null : portefeuille.value, personnes: Number(personnes.value.trim()) }
-    if (props.equipe === undefined) await api.ecrire('commandes/creerEquipe', 'POST', commun)
-    else await api.ecrire('commandes/modifierEquipe', 'POST', { code: props.equipe.code, ...commun, active: active.value })
+    const enveloppe = { internes: nombre(internes.value), coutInternes: euros(coutInternes.value), externes: nombre(externes.value), coutExternes: euros(coutExternes.value), debut: debut.value === '' ? null : debut.value, fin: fin.value === '' ? null : fin.value }
+    if (props.equipe === undefined) await api.ecrire('commandes/creerEquipe', 'POST', { ...commun, ...Object.fromEntries(Object.entries(enveloppe).filter(([, v]) => v !== null)) })
+    else await api.ecrire('commandes/modifierEquipe', 'POST', { code: props.equipe.code, ...commun, ...enveloppe, active: active.value })
     emit('fait', { libelle: commun.libelle, modifie: modification })
   })
   if (fait) dialogue.value?.fermer()
@@ -63,33 +94,131 @@ const valider = async (): Promise<void> => {
         autofocus
       >
     </div>
-    <div class="champ">
-      <label for="eq-portefeuille">{{ t('equipes.fenetre.portefeuille') }}</label>
-      <select
-        id="eq-portefeuille"
-        v-model="portefeuille"
-      >
-        <option value="">
-          {{ t('equipes.fenetre.transverse') }}
-        </option>
-        <option
-          v-for="p in portefeuilles"
-          :key="p.code"
-          :value="p.code"
+    <div class="deux">
+      <div class="champ">
+        <label for="eq-portefeuille">{{ t('equipes.fenetre.portefeuille') }}</label>
+        <select
+          id="eq-portefeuille"
+          v-model="portefeuille"
         >
-          {{ p.libelle }}
-        </option>
-      </select>
+          <option value="">
+            {{ t('equipes.fenetre.transverse') }}
+          </option>
+          <option
+            v-for="p in portefeuilles"
+            :key="p.code"
+            :value="p.code"
+          >
+            {{ p.libelle }}
+          </option>
+        </select>
+      </div>
+      <div class="champ">
+        <label for="eq-personnes">{{ t('equipes.fenetre.personnes') }}</label>
+        <input
+          id="eq-personnes"
+          v-model="personnes"
+          type="text"
+          inputmode="numeric"
+        >
+      </div>
     </div>
-    <div class="champ">
-      <label for="eq-personnes">{{ t('equipes.fenetre.personnes') }}</label>
-      <input
-        id="eq-personnes"
-        v-model="personnes"
-        type="text"
-        inputmode="numeric"
+    <fieldset class="bloc">
+      <legend>{{ t('equipes.fenetre.enveloppe') }} <span class="facultative">{{ t('equipes.fenetre.facultative') }}</span></legend>
+      <p class="aide">
+        {{ t('equipes.fenetre.enveloppe_aide') }}
+      </p>
+      <div class="deux">
+        <div class="champ">
+          <label for="eq-internes">{{ t('equipes.fenetre.internes') }}</label>
+          <input
+            id="eq-internes"
+            v-model="internes"
+            type="text"
+            inputmode="numeric"
+          >
+        </div>
+        <div class="champ">
+          <label for="eq-cout-internes">{{ t('equipes.fenetre.cout_internes') }}</label>
+          <input
+            id="eq-cout-internes"
+            v-model="coutInternes"
+            type="text"
+            inputmode="decimal"
+          >
+        </div>
+        <div class="champ">
+          <label for="eq-externes">{{ t('equipes.fenetre.externes') }}</label>
+          <input
+            id="eq-externes"
+            v-model="externes"
+            type="text"
+            inputmode="numeric"
+          >
+        </div>
+        <div class="champ">
+          <label for="eq-cout-externes">{{ t('equipes.fenetre.cout_externes') }}</label>
+          <input
+            id="eq-cout-externes"
+            v-model="coutExternes"
+            type="text"
+            inputmode="decimal"
+          >
+        </div>
+      </div>
+      <p
+        class="calcule"
+        :class="{ vide: apercuCout === null }"
+        data-testid="cout-trimestriel"
       >
-    </div>
+        <strong>{{ t('equipes.fenetre.cout_trimestriel') }} : {{ apercuCout === null ? t('socle.cellule.vide') : formaterMontantK(apercuCout.facial) }}</strong>
+        <span class="aide">{{ apercuCout === null ? t('equipes.fenetre.cout_trimestriel_aide') : t('equipes.fenetre.cout_trimestriel_calcul', { internes: formaterMontantK(apercuCout.internes), externes: formaterMontantK(apercuCout.externes) }) }}</span>
+      </p>
+    </fieldset>
+    <fieldset class="bloc">
+      <legend>{{ t('equipes.fenetre.periode') }} <span class="facultative">{{ t('equipes.fenetre.facultative') }}</span></legend>
+      <div class="deux">
+        <div class="champ">
+          <label for="eq-debut">{{ t('equipes.fenetre.debut') }}</label>
+          <select
+            id="eq-debut"
+            v-model="debut"
+          >
+            <option value="">
+              {{ t('equipes.fenetre.sans_debut') }}
+            </option>
+            <option
+              v-for="q in trimestres"
+              :key="q"
+              :value="q"
+            >
+              {{ q.split('-').toReversed().join(' ') }}
+            </option>
+          </select>
+        </div>
+        <div class="champ">
+          <label for="eq-fin">{{ t('equipes.fenetre.fin') }}</label>
+          <select
+            id="eq-fin"
+            v-model="fin"
+          >
+            <option value="">
+              {{ t('equipes.fenetre.sans_fin') }}
+            </option>
+            <option
+              v-for="q in trimestres"
+              :key="q"
+              :value="q"
+            >
+              {{ q.split('-').toReversed().join(' ') }}
+            </option>
+          </select>
+        </div>
+      </div>
+      <p class="aide">
+        {{ t('equipes.fenetre.periode_aide') }}
+      </p>
+    </fieldset>
     <div
       v-if="modification"
       class="champ case"
@@ -128,6 +257,13 @@ const valider = async (): Promise<void> => {
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
 label { font-weight: 600; font-size: 0.9rem; }
 input, select { font: inherit; min-width: 0; padding: 0.45rem 0.65rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+.bloc { margin: 0 0 0.9rem; padding: 0.4rem 0.9rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.bloc legend { padding: 0 0.4rem; font-weight: 600; font-size: 0.9rem; }
+.facultative { margin-left: 0.3rem; padding: 0 0.45rem; font-weight: 500; font-size: 0.75rem; color: var(--texte-secondaire); background: var(--surface-douce); border-radius: 99px; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.9rem; }
+.calcule { display: grid; gap: 0.15rem; margin: 0.2rem 0 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }
+.calcule strong { font-size: 1.1rem; }
+.calcule.vide { background: var(--surface-douce); }
 .case label { display: flex; gap: 0.5rem; align-items: center; }
 .case input { padding: 0; }
 .aide { color: var(--texte-secondaire); font-size: 0.8125rem; }

@@ -162,9 +162,11 @@ describe('écran Roadmap : le jeu fictif montre de quoi remplir chaque vue, jou�
   }
   it('les quatre portefeuilles, plusieurs années, des lots datés, enchaînés et avant démarrage, des dépendances tenues ou non, des initiatives à dater', async () => {
     const s = creerFauxServeur()
-    const v = (await s.fetcher('/api/roadmap/vues')) as Vue
+    // Extension Budget active dans la maquette : la Roadmap suit l'exercice 2027 (fenêtre de huit trimestres, bandes par portefeuille) et masque les initiatives
+    // non retenues, que `nonRetenues=1` ramène pour retrouver tout le jeu.
+    const v = (await s.fetcher('/api/roadmap/vues?nonRetenues=1')) as Vue
     const lignes = v.bandes.flatMap((b) => b.lignes)
-    expect(v.bandes.map((b) => b.code)).toEqual(['p1', 'p2', 'p3'])
+    expect(v.bandes.map((b) => b.code)).toEqual(['digital', 'finance', 'data', 'socle'])
     expect(new Set(lignes.map((l) => l.portefeuille))).toEqual(new Set(['digital', 'finance', 'socle', 'data']))
     expect(new Set(lignes.flatMap((l) => [l.debut.slice(0, 4), l.fin.slice(0, 4)])).size).toBeGreaterThanOrEqual(4)
     expect(lignes.length).toBeGreaterThanOrEqual(10)
@@ -177,11 +179,9 @@ describe('écran Roadmap : le jeu fictif montre de quoi remplir chaque vue, jou�
     expect(v.aDater.length).toBeGreaterThanOrEqual(3)
     expect(v.aDater.some((a) => a.dateSouhaitee !== null)).toBe(true)
     expect(v.capacitaire.groupes.flatMap((g) => g.equipes).length).toBeGreaterThanOrEqual(7)
-    expect(v.fenetre.annees).toContain(2028)
-    // Une autre année déplace la fenêtre : des initiatives sortent, d'autres entrent.
-    const plus = (await s.fetcher('/api/roadmap/vues?annee=2028')) as Vue
-    expect(plus.fenetre.annee).toBe(2028)
-    expect(plus.bandes.flatMap((b) => b.lignes).some((l) => l.horsFenetre)).toBe(true)
+    // Avec Budget, l'exercice remplace le choix d'année : fenêtre de huit trimestres sur 2027 et 2028, pas de liste d'années.
+    expect(v.fenetre.annee).toBe(2027)
+    expect(v.fenetre.annees).toEqual([])
   })
 
   it('une année hors bornes est refusée par la validation du vrai serveur', async () => {
@@ -217,11 +217,11 @@ describe('écrans Équipes : le jeu fictif montre le registre, des équipes char
 
   it('la Roadmap montre une équipe sous-occupée (orange) et une équipe en surcharge (rouge) dans la fenêtre par défaut', async () => {
     const s = creerFauxServeur()
-    const v = (await s.fetcher('/api/roadmap/vues')) as Capa
+    const v = (await s.fetcher('/api/roadmap/vues?nonRetenues=1')) as Capa
     const niveaux = v.capacitaire.groupes.flatMap((g) => g.equipes.map((x) => [x.equipe, x.trimestres.map((t) => t.niveau)] as const))
     expect(niveaux.find(([code]) => code === 'plateforme')?.[1]).toContain('orange') // sous-occupée : 25 %
     expect(niveaux.find(([code]) => code === 'data')?.[1]).toContain('normal') // 90 % : neutre, plus d'orange
     expect(niveaux.find(([code]) => code === 'data')?.[1]).not.toContain('rouge')
-    expect(niveaux.find(([code]) => code === 'architecture')?.[1]).toContain('rouge') // surcharge : 110 %
+    expect(niveaux.find(([code]) => code === 'securite')?.[1]).toContain('rouge') // surcharge : 150 % (fenêtre de l'exercice 2027)
   })
 })

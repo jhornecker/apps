@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import TableEcartEquipes from '~/components/parametrage/TableEcartEquipes.vue'
+import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import { trimestreDeReference } from '~/utils/equipes'
 import { trierLignes, type Sens } from '~/utils/tableau'
 import { sensEcartCampagne, type AtterrissageApi, type LecturePortefeuilleApi } from '~/utils/exercice-campagnes'
 
@@ -17,14 +20,26 @@ const props = defineProps<{
   /** Projeté de l'annuelle (toutes initiatives) ; nul sans annuelle. */
   projete: number | null
   libelle: (code: string) => string
+  /** Année de l'exercice : le signal « équipes » compare, pour son trimestre de référence, capacité fixée et coût des équipes (lecture seule). */
+  annee?: number | undefined
+  /** Le serveur permet de saisir les paramètres de l'exercice : le stylo des portefeuilles est proposé. */
+  modifiable?: boolean | undefined
 }>()
+const emit = defineEmits<{ modifier: [portefeuille: string] }>()
 const { t } = useI18n()
 const { formaterK, ecartK } = useFormatBudget()
+const { lignes: ecarts, charger: chargerEcart } = useEcartEquipes()
+const trimestreEcart = computed(() => (props.annee === undefined ? undefined : trimestreDeReference(props.annee)))
+const lireEcart = (): void => {
+  if (trimestreEcart.value !== undefined) void chargerEcart(trimestreEcart.value)
+}
+onMounted(lireEcart)
+watch(trimestreEcart, lireEcart)
 
 type LigneP = { cle: string; nom: string; campagne: string; enveloppe: number | null; base: number | null; retenu: number | null; ecart: number | null; projete: number | null; atterrissage: number | null; ecartAtterrissage: number | null; nature: 'ptf' | 'reserve' | 'total' }
 
-const colonnes = computed<Colonne[]>(() => (['portefeuille', 'campagne', 'enveloppe', 'base', 'retenu', 'projete', 'atterrissage'] as const).map((cle) => ({
-  cle, libelle: t(`budget.exercice_campagnes.portefeuilles.colonne.${cle}`), tri: true, filtre: false, entete: cle === 'portefeuille',
+const colonnes = computed<Colonne[]>(() => (['portefeuille', 'campagne', 'enveloppe', 'base', 'retenu', 'projete', 'atterrissage', ...(props.modifiable === true ? ['actions' as const] : [])] as const).map((cle) => ({
+  cle, libelle: t(`budget.exercice_campagnes.portefeuilles.colonne.${cle}`), tri: cle !== 'actions', filtre: false, entete: cle === 'portefeuille',
   ...(['portefeuille', 'campagne'].includes(cle) ? {} : { aligne: 'droite' as const }),
 })))
 const trierParTri = (l: LigneP[]): LigneP[] => (tri.value === null ? l : trierLignes(l, CLE_TRI[tri.value.cle] ?? tri.value.cle, tri.value.sens))
@@ -100,11 +115,33 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => {
           :class="sensEcartCampagne(de(ligne)!.ecartAtterrissage)"
         > {{ t('budget.exercice_campagnes.portefeuilles.ecart', { ecart: ecartK(de(ligne)!.ecartAtterrissage) }) }}</span>
       </template>
+      <template #cell-actions="{ ligne }">
+        <button
+          v-if="de(ligne)?.nature === 'ptf'"
+          type="button"
+          class="crayon"
+          :data-testid="`modifier-${String(ligne['cle'])}`"
+          :aria-label="t('budget.exercice_campagnes.portefeuilles.modifier', { portefeuille: de(ligne)?.nom })"
+          :title="t('budget.exercice_campagnes.portefeuilles.modifier', { portefeuille: de(ligne)?.nom })"
+          @click="emit('modifier', String(ligne['cle']))"
+        >
+          <span aria-hidden="true">{{ t('budget.exercice_campagnes.portefeuilles.glyphe_modifier') }}</span>
+        </button>
+      </template>
     </Tableau>
+    <TableEcartEquipes
+      v-if="trimestreEcart !== undefined"
+      :portefeuilles="lignes.filter((l) => l.nature === 'ptf').map((l) => ({ code: l.cle, nom: l.nom }))"
+      :ecarts="ecarts"
+      :trimestre="trimestreEcart"
+    />
   </Carte>
 </template>
 
 <style scoped>
+.crayon { display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; font: inherit; color: var(--couleur-accent); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); cursor: pointer; }
+.crayon:hover { border-color: var(--couleur-accent); background: var(--surface-douce); }
+.crayon:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .m { color: var(--texte-secondaire); font-size: 0.85rem; }
 .n { font-variant-numeric: tabular-nums; }
 .petit { font-size: 0.78rem; margin-left: 0.25rem; }

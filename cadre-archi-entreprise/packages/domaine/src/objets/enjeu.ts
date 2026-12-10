@@ -1,19 +1,74 @@
 import { z } from 'zod'
-import { EnjId } from '../id.ts'
+import { EnjId, RegId } from '../id.ts'
+import { DateIso } from '../temps.ts'
 import { champsCommuns } from './commun.ts'
 
 export const StatutEnjeu = z.enum(['propose', 'valide', 'abandonne'])
 export const OrigineEnjeu = z.enum(['sdsi', 'initiative'])
+/** Un enjeu stratégique se décline en enjeux opérationnels (lien `repond_a`), qui portent les résultats clés. */
+export const NiveauEnjeu = z.enum(['strategique', 'operationnel'])
+export type NiveauEnjeu = z.infer<typeof NiveauEnjeu>
+
+export const ModeMesure = z.enum(['calcule', 'saisi', 'jalon'])
+export type ModeMesure = z.infer<typeof ModeMesure>
+export const UniteResultat = z.enum(['pourcentage', 'nombre', 'euros', 'heures', 'minutes'])
+export type UniteResultat = z.infer<typeof UniteResultat>
+
+/** Catalogue fermé des calculs « par Cadre » (V1) : le serveur les évalue à la lecture, jamais de formule libre. */
+export const CodeCalcul = z.discriminatedUnion('code', [
+  z.strictObject({ code: z.literal('part_applications_etiquette'), etiquette: z.string().trim().min(1).max(60) }),
+  z.strictObject({ code: z.literal('part_applications_hors_support'), critiques: z.boolean() }),
+  z.strictObject({ code: z.literal('part_applications_conformes'), regle: RegId }),
+])
+export type CodeCalcul = z.infer<typeof CodeCalcul>
+
+const nombre = z.number().finite()
+
+export const MAX_RESULTATS_CLES = 5
+
+export const ResultatCle = z
+  .strictObject({
+    /** Local à l'enjeu (`KR-1`), posé par le code. */
+    id: z.string().regex(/^KR-\d{1,2}$/),
+    libelle: z.string().trim().min(1).max(120),
+    mode: ModeMesure,
+    unite: UniteResultat.default('nombre'),
+    depart: nombre.nullable().default(null),
+    /** `calcule` : toujours nul en stockage (calculé à la lecture). */
+    actuel: nombre.nullable().default(null),
+    /** Nul seulement pour un résultat « à fixer » (migration) : alors départ et actuel sont nuls aussi. */
+    cible: nombre.nullable().default(null),
+    /** Nulle : horizon de l'enjeu. */
+    echeance: DateIso.nullable().default(null),
+    calcul: CodeCalcul.nullable().default(null),
+    misAJourLe: DateIso.nullable().default(null),
+  })
+  .superRefine((r, ctx) => {
+    const ajoute = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
+    if (r.mode === 'calcule' && r.calcul === null) ajoute('calcul', 'requis')
+    if (r.mode !== 'calcule' && r.calcul !== null) ajoute('calcul', 'interdit')
+    if (r.mode === 'calcule' && r.actuel !== null) ajoute('actuel', 'non_stocke')
+    if (r.cible === null && (r.depart !== null || r.actuel !== null)) ajoute('cible', 'requis')
+    if (r.mode === 'jalon') {
+      if (r.unite !== 'nombre') ajoute('unite', 'jalon_sans_unite')
+      if (r.cible !== null && (!Number.isInteger(r.cible) || r.cible < 1)) ajoute('cible', 'jalon_entier')
+      if (r.actuel !== null && (!Number.isInteger(r.actuel) || r.actuel < 0 || (r.cible !== null && r.actuel > r.cible))) ajoute('actuel', 'jalon_borne')
+    }
+  })
+export type ResultatCle = z.infer<typeof ResultatCle>
 
 export const Enjeu = z.strictObject({
   id: EnjId,
   type: z.literal('enjeu'),
   statut: StatutEnjeu,
+  /** Lecture tolérante des anciens fichiers : sans niveau, un enjeu est opérationnel. */
+  niveau: NiveauEnjeu.default('operationnel'),
   origine: OrigineEnjeu,
   porteur: z.string().trim().min(1).nullable().default(null),
-  /** `null` tant que l'indicateur n'est pas défini : alimente le badge « enjeux sans indicateur ». */
+  /** Ancien indicateur texte : lu et ignoré jusqu'à la migration `enjeux_okr`, qui le convertit en résultat clé. Plus modifiable. */
   indicateur: z.string().trim().min(1).nullable().default(null),
   horizon: z.number().int().min(2000).max(2100).nullable().default(null),
+  resultatsCles: z.array(ResultatCle).max(MAX_RESULTATS_CLES).default([]),
   ...champsCommuns,
 })
 export type Enjeu = z.infer<typeof Enjeu>

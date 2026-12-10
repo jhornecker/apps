@@ -55,6 +55,8 @@ describe('mode lecture / édition de la campagne (V3-1) : un masque d\'affichage
 
 const monterExercice = (mode: 'lecture' | 'edition', modifiable: boolean) => {
   fixerMode(mode)
+  // Signal « équipes » des enveloppes : aucune équipe, donc aucune pastille.
+  vi.stubGlobal('useApi', () => ({ lire: vi.fn().mockResolvedValue({ trimestre: '2027-T1', portefeuilles: [], horsTrimestre: [] }), ecrire: vi.fn() }))
   return monter(ParametresExercice, { lecture: exercice2027({ capacite: true, modifiable }), modifiable, libelle: (c: string) => LIBELLES_PORTEFEUILLES[c] ?? c, avecCapacite: true })
 }
 

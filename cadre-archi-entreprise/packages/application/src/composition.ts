@@ -14,6 +14,7 @@ import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
 import { affecterEquipeInitiative, creerEquipe, modifierEquipe, rattacherEquipe } from './commandes/equipes.ts'
 import { lireEquipes } from './requetes/equipes.ts'
+import { lireEcartEquipes } from './requetes/ecart-equipes.ts'
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
@@ -80,6 +81,8 @@ import { listerObjets } from './requetes/lister.ts'
 import { carteCapacites } from './requetes/carte-capacites.ts'
 import { matriceTime } from './requetes/matrice-time.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
+import { ajouterResultatCle, modifierResultatCle, retirerResultatCle } from './commandes/resultats-cles.ts'
+import { lireArbreEnjeux } from './requetes/arbre-enjeux.ts'
 import { rechercher } from './requetes/rechercher.ts'
 import { chercherReferences } from './requetes/references.ts'
 import { reindexer } from './commandes/reindexer.ts'
@@ -251,6 +254,7 @@ const composerBase = (deps: DepsApplication) => {
     modifierPortefeuille: modifierPortefeuille(deps),
     // Référentiel des équipes
     lireEquipes: lireEquipes(deps),
+    lireEcartEquipes: lireEcartEquipes(deps),
     creerEquipe: creerEquipe(deps),
     modifierEquipe: modifierEquipe(deps),
     affecterEquipeInitiative: affecterEquipeInitiative(deps),
@@ -384,6 +388,9 @@ const composerBase = (deps: DepsApplication) => {
     modifierRegle: modifierRegle(deps),
     creerGap: creerGap(deps),
     creerEnjeu: creerEnjeu(deps),
+    ajouterResultatCle: ajouterResultatCle(deps),
+    modifierResultatCle: modifierResultatCle(deps),
+    retirerResultatCle: retirerResultatCle(deps),
     creerCapacite: creerCapacite(deps),
     supprimerCapacite: supprimerCapacite(deps),
     rattacherCapacite: rattacherCapacite(deps),
@@ -450,6 +457,7 @@ const composerBase = (deps: DepsApplication) => {
     listerObjets: listerObjets(deps),
     flash: flash(deps),
     matriceGaps: matriceGaps(deps),
+    lireArbreEnjeux: lireArbreEnjeux(deps),
     carteCapacites: carteCapacites(deps),
     matriceTime: matriceTime(deps),
     decisionsEnAttente: decisionsEnAttente(deps),

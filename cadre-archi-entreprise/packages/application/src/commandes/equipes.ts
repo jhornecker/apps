@@ -1,5 +1,5 @@
 import {
-  CodeParametre, codeDepuisLibelle, Equipe, err, IniId, normaliserEquipe, ok, PersonnesEquipe, reconnaitreEquipe, resoudreEquipe,
+  CodeParametre, codeDepuisLibelle, CoutAnnuelEquipe, EffectifEquipe, Equipe, TrimestreEquipe, err, IniId, normaliserEquipe, ok, PersonnesEquipe, reconnaitreEquipe, resoudreEquipe,
   type Initiative, type Objet, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -24,6 +24,12 @@ export const EntreeCreerEquipe = z.strictObject({
   /** Nul ou absent : équipe transverse. */
   portefeuille: CodeParametre.nullable().optional(),
   personnes: PersonnesEquipe.optional(),
+  internes: EffectifEquipe.optional(),
+  coutInternes: CoutAnnuelEquipe.optional(),
+  externes: EffectifEquipe.optional(),
+  coutExternes: CoutAnnuelEquipe.optional(),
+  debut: TrimestreEquipe.optional(),
+  fin: TrimestreEquipe.optional(),
 })
 export type EntreeCreerEquipe = z.input<typeof EntreeCreerEquipe>
 
@@ -32,6 +38,13 @@ export const EntreeModifierEquipe = z.strictObject({
   libelle: libelle.optional(),
   portefeuille: CodeParametre.nullable().optional(),
   personnes: PersonnesEquipe.optional(),
+  /** `null` efface la valeur (enveloppe non renseignée) ; absent : inchangée. */
+  internes: EffectifEquipe.nullable().optional(),
+  coutInternes: CoutAnnuelEquipe.nullable().optional(),
+  externes: EffectifEquipe.nullable().optional(),
+  coutExternes: CoutAnnuelEquipe.nullable().optional(),
+  debut: TrimestreEquipe.nullable().optional(),
+  fin: TrimestreEquipe.nullable().optional(),
   active: z.boolean().optional(),
 })
 export type EntreeModifierEquipe = z.input<typeof EntreeModifierEquipe>
@@ -70,7 +83,11 @@ export const creerEquipe =
     if (code === null) return err(validation('libelle', 'valeur_invalide'))
     if (existantes.some((e) => e.code === code)) return err(validation('code', 'code_en_double'))
     if (existantes.some((e) => normaliserEquipe(e.libelle) === normaliserEquipe(lu.data.libelle))) return err(validation('libelle', 'libelle_en_double'))
-    const equipe = Equipe.parse({ code, libelle: lu.data.libelle, portefeuille, personnes: lu.data.personnes ?? 0, active: true })
+    if (lu.data.debut !== undefined && lu.data.fin !== undefined && lu.data.debut > lu.data.fin) return err(validation('fin', 'fin_avant_debut'))
+    const equipe = Equipe.parse({ code, libelle: lu.data.libelle, portefeuille, personnes: lu.data.personnes ?? 0, active: true,
+      ...(lu.data.internes === undefined ? {} : { internes: lu.data.internes }), ...(lu.data.coutInternes === undefined ? {} : { coutInternes: lu.data.coutInternes }),
+      ...(lu.data.externes === undefined ? {} : { externes: lu.data.externes }), ...(lu.data.coutExternes === undefined ? {} : { coutExternes: lu.data.coutExternes }),
+      ...(lu.data.debut === undefined ? {} : { debut: lu.data.debut }), ...(lu.data.fin === undefined ? {} : { fin: lu.data.fin }) })
     if (!(await deps.ecrivainEquipes.ajouterEquipe(equipe))) return err(validation('code', 'code_en_double'))
     return ok(equipe)
   }
@@ -91,8 +108,18 @@ export const modifierEquipe =
     if (courante === undefined) return err({ code: 'objet_introuvable', id: code })
     if (champs.portefeuille !== undefined && champs.portefeuille !== null && !(await portefeuilleExiste(deps, champs.portefeuille))) return err(validation('portefeuille', 'portefeuille_inconnu'))
     if (champs.libelle !== undefined && existantes.some((e) => e.code !== code && normaliserEquipe(e.libelle) === normaliserEquipe(champs.libelle ?? ''))) return err(validation('libelle', 'libelle_en_double'))
+    // `null` efface une valeur de l'enveloppe de coût, absent la laisse telle quelle.
+    const { internes, coutInternes, externes, coutExternes, debut, fin, ...sansCouts } = courante
+    const couts: { -readonly [K in 'internes' | 'coutInternes' | 'externes' | 'coutExternes' | 'debut' | 'fin']: number | string | undefined } = { internes, coutInternes, externes, coutExternes, debut, fin }
+    for (const k of ['internes', 'coutInternes', 'externes', 'coutExternes', 'debut', 'fin'] as const) {
+      const v = champs[k]
+      if (v === null) couts[k] = undefined
+      else if (v !== undefined) couts[k] = v
+    }
+    if (typeof couts.debut === 'string' && typeof couts.fin === 'string' && couts.debut > couts.fin) return err(validation('fin', 'fin_avant_debut'))
     const modifiee = Equipe.parse({
-      ...courante,
+      ...sansCouts,
+      ...Object.fromEntries(Object.entries(couts).filter(([, v]) => v !== undefined)),
       ...(champs.libelle === undefined ? {} : { libelle: champs.libelle }),
       ...(champs.portefeuille === undefined ? {} : { portefeuille: champs.portefeuille }),
       ...(champs.personnes === undefined ? {} : { personnes: champs.personnes }),

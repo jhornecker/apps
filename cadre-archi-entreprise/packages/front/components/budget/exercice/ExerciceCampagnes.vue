@@ -5,6 +5,7 @@ import Carte from '~/components/socle/Carte.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import type { LectureExerciceApi } from '~/utils/budget'
 import { choixDePeriode, lignesCampagnes, type PeriodeCampagneApi, type SynthesesCampagnesApi, type TypeOuverture } from '~/utils/exercice-campagnes'
+import RecapVoyants from './RecapVoyants.vue'
 import CarteAtterrissage from './CarteAtterrissage.vue'
 import CartoucheCampagnes from './CartoucheCampagnes.vue'
 import DialogueOuvrirCampagne from './DialogueOuvrirCampagne.vue'
@@ -18,7 +19,7 @@ import TableauPortefeuillesExercice from './TableauPortefeuillesExercice.vue'
  * Relu à chaque nouvelle empreinte de l'exercice (une écriture). Ouvrir une campagne : `DialogueOuvrirCampagne`, puis `change` pour que la page relise.
  */
 const props = defineProps<{ lecture: LectureExerciceApi; annee: number; modifiable: boolean; libelle: (code: string) => string }>()
-const emit = defineEmits<{ change: [information: string] }>()
+const emit = defineEmits<{ change: [information: string]; modifier: [portefeuille: string] }>()
 const { t } = useI18n()
 const api = useApi()
 
@@ -64,6 +65,12 @@ const ouverte = (campagne: string): void => {
       {{ t('budget.exercice_campagnes.erreur_chargement') }}
     </p>
     <template v-else>
+      <RecapVoyants
+        :exercice="ex.id"
+        :annee="annee"
+        mode="suivi"
+        :libelle="libelle"
+      />
       <CartoucheCampagnes
         :annee="annee"
         :synthese="lecture.synthese"
@@ -114,10 +121,13 @@ const ouverte = (campagne: string): void => {
         :dernier-traite="syntheses.dernierTraite"
       />
       <TableauPortefeuillesExercice
+        :annee="annee"
+        :modifiable="modifiable"
         :portefeuilles="syntheses.portefeuilles"
         :atterrissage="syntheses.atterrissage"
         :projete="projete"
         :libelle="libelle"
+        @modifier="emit('modifier', $event)"
       />
       <DialogueOuvrirCampagne
         v-if="dialogue"

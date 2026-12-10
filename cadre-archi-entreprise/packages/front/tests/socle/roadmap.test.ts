@@ -129,6 +129,8 @@ describe('RoadmapDependances : métro par lot', () => {
 
 describe('page de la roadmap', () => {
   const lire = vi.fn()
+  // La pastille « équipes » relit le serveur à part : on ne regarde que la dernière lecture de la roadmap.
+  const derniereVue = (): string | undefined => lire.mock.calls.map((c) => String(c[0])).filter((c) => c.startsWith('roadmap/vues')).at(-1)
   const ecrire = vi.fn<(chemin: string, methode: string, corps?: unknown) => Promise<unknown>>(async () => ({}))
   let courante: LectureRoadmapApi = roadmapAvecBudget
   let requete: Record<string, unknown> = {}
@@ -168,7 +170,7 @@ describe('page de la roadmap', () => {
     courante = roadmapAvecBudgetNonRetenues
     await w.find('input[type=checkbox]').setValue(true)
     await flushPromises()
-    expect(lire).toHaveBeenLastCalledWith('roadmap/vues?exercice=EXE-2027&nonRetenues=1')
+    expect(derniereVue()).toBe('roadmap/vues?exercice=EXE-2027&nonRetenues=1')
   })
   it('sans Budget : ni lien vers la campagne, ni case, ni situation ; l\'année change la fenêtre', async () => {
     courante = roadmapSansBudget
@@ -180,7 +182,7 @@ describe('page de la roadmap', () => {
     expect(w.find('select').exists()).toBe(true)
     await w.find('select').setValue(String(roadmapSansBudget.fenetre.annees[0]))
     await flushPromises()
-    expect(lire).toHaveBeenLastCalledWith(`roadmap/vues?annee=${String(roadmapSansBudget.fenetre.annees[0])}`)
+    expect(derniereVue()).toBe(`roadmap/vues?annee=${String(roadmapSansBudget.fenetre.annees[0])}`)
   })
   it('vue demandée par l\'URL : Détaillée, Dépendances, Capacitaire ; une vue inconnue se lit comme Simple', async () => {
     requete = { vue: 'detaillee' }

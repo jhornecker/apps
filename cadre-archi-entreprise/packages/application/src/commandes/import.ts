@@ -19,7 +19,7 @@ import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } fr
 import { MAX_CARACTERES, MAX_DOCUMENTS } from './assistant.ts'
 import { chiffrageImporte } from './budget-initiative.ts'
 import { charger, creerAvecId, enEcriture, preparer, prochainId, enregistrer, refuserSiFinal, validation, type ErreurCommande } from './commun.ts'
-import { prochainIdRegle } from './referentiel.ts'
+import { plafondStrategiques, prochainIdRegle } from './referentiel.ts'
 
 export const TAILLE_MAX_IMPORT = 10 * 1024 * 1024
 
@@ -281,6 +281,11 @@ const integrer = async (
     const arbre = await verifierArborescence(deps, champs)
     if (!arbre.ok) return arbre
   }
+  // RG-ENJ-01 : l'import ne contourne pas le plafond des enjeux stratégiques (une reprise à l'identique n'en crée pas).
+  if (objet.type === 'enjeu' && champs['niveau'] === 'strategique' && !(await deps.depot.lire(id as ObjetId)).ok) {
+    const plafond = await plafondStrategiques(deps)
+    if (!plafond.ok) return plafond
+  }
   if (assistant) {
     const etiquette = etiquetteReprise(lot, objet)
     const deja = (await deps.depot.lister(objet.type)).find((o) => o.creePar === auteur && o.tags.includes(etiquette))
@@ -433,6 +438,8 @@ export const fusionnerObjetImporte =
         if (lu.refsChamps.length > 0 || (lu.champs['parent'] !== undefined && lu.champs['parent'] !== cible.parent)) return err(validation('parent', 'parent_non_modifiable'))
         if (lu.champs['niveau'] !== undefined && lu.champs['niveau'] !== cible.niveau) return err(validation('niveau', 'niveau_non_modifiable'))
       }
+      // RG-ENJ-05 : le niveau d'un enjeu ne change pas après sa création, pas plus par fusion.
+      if (cible.type === 'enjeu' && lu.champs['niveau'] !== undefined && lu.champs['niveau'] !== cible.niveau) return err(validation('niveau', 'niveau_non_modifiable'))
       if (typeof lu.champs['statut'] === 'string' && lu.champs['statut'] !== cible.statut) {
         const passage = verifierTransition(cible.type, cible.statut, lu.champs['statut'])
         if (!passage.ok) return passage

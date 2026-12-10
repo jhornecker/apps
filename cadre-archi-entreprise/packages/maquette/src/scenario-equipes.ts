@@ -18,15 +18,18 @@ export const jouerScenarioEquipes = async (routeur: Routeur, horloge: HorlogeMaq
     if (rep === undefined || rep.statut >= 400) throw new Error(`scenario_maquette_equipes: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(rep?.corps)}`)
     return rep.corps
   }
-  const equipe = (code: string, libelle: string, portefeuille: string | null, personnes: number): Promise<unknown> => appeler('creerEquipe', { code, libelle, portefeuille, personnes })
+  const equipe = (code: string, libelle: string, portefeuille: string | null, personnes: number, enveloppe: Record<string, unknown> = {}): Promise<unknown> => appeler('creerEquipe', { code, libelle, portefeuille, personnes, ...enveloppe })
   const affecter = (initiative: string, code: string): Promise<unknown> => appeler('affecterEquipeInitiative', { initiative, equipe: code })
   const lot = (id: string, corps: Record<string, unknown>): Promise<unknown> => appeler('modifierLot', { lot: id, ...corps })
   horloge.regler('2026-11-29T09:50:00.000Z')
 
   // Le registre : un portefeuille a une à trois équipes ; les transverses n'en ont aucun
-  await equipe('portail', 'Équipe Portail', 'digital', 5)
-  await equipe('paiement', 'Équipe Paiement', 'digital', 3)
-  await equipe('comptabilite', 'Équipe Comptabilité', 'finance', 3)
+  // Enveloppe de coût (internes et externes, coût annuel global en euros) et période : facultatives, un portefeuille les a toutes (Digital), un autre
+  // une partie (Finance : Facturation n'a pas de coût), les autres aucune. Les trois états du client (rien saisi, entre les deux, tout saisi) cohabitent.
+  await equipe('portail', 'Équipe Portail', 'digital', 5, { internes: 3, coutInternes: 270_000, externes: 2, coutExternes: 210_000, debut: '2027-T3' })
+  await equipe('paiement', 'Équipe Paiement', 'digital', 3, { internes: 2, coutInternes: 180_000, externes: 1, coutExternes: 120_000, debut: '2027-T1' })
+  await equipe('comptabilite', 'Équipe Comptabilité', 'finance', 3, { internes: 2, coutInternes: 150_000, externes: 1, coutExternes: 90_000, debut: '2027-T1' })
+  await equipe('facturation', 'Équipe Facturation', 'finance', 4)
   await equipe('plateforme', 'Équipe Plateforme', 'socle', 4)
   await equipe('socle', 'Équipe Socle', 'socle', 3)
   await equipe('data', 'Équipe Data', 'data', 3)

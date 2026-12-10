@@ -34,6 +34,8 @@
   "snapshot_sans_budget": "Ce cliché ne contient pas de budget : il ne s'acte pas.",
   "snapshot_non_actable": "Seul un snapshot de travail se met en décision.",
   "snapshot_deja_acte": "Ce snapshot est déjà acté en décision.",
+  "maximum_strategiques_atteint": "Le nombre maximal d'enjeux stratégiques est atteint.",
+  "strategique_avec_operationnels": "Cet enjeu stratégique a encore des enjeux opérationnels : rattachez-les ailleurs ou abandonnez-les d'abord.",
   "annuelle_existante": "La campagne annuelle de cet exercice est déjà ouverte.",
   "campagne_existante": "Une campagne est déjà ouverte sur cette période : ajoutez-y le portefeuille.",
   "chevauchement_campagne": "Ce portefeuille est déjà dans une campagne qui couvre une partie de cette période.",

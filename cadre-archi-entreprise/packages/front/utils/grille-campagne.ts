@@ -12,8 +12,8 @@ export type ColonneTriCampagne = 'initiative' | 'titre' | 'portefeuille' | 'prio
 export type CriteresCampagneApi = {
   affichage: 'classique' | 'portefeuille'
   tri: { colonne: ColonneTriCampagne; sens: 'asc' | 'desc' } | null
-  /** Vue de l'étape (UX-E08-F04) : absente = la grille ; `?presentation=cout_valeur`. Propre à la page, jamais envoyée à la grille. */
-  presentation?: 'cout_valeur'
+  /** Vue de l'étape (UX-E08-F04) : absente = la matrice Coût × valeur, vue principale de l'écran ; `?presentation=grille` pour la grille. Propre à la page, jamais envoyée à la grille. */
+  presentation?: 'cout_valeur' | 'grille'
   /** Filtre portefeuille de la vue Coût × valeur (`?portefeuille=`), absent = tous ; le serveur ignore un code inconnu. */
   portefeuille?: string
 }
@@ -115,7 +115,7 @@ export const criteresCampagneDeRequete = (q: Record<string, unknown>): CriteresC
   return {
     affichage: q['affichage'] === 'portefeuille' ? 'portefeuille' : 'classique',
     tri: (COLONNES_TRI as readonly string[]).includes(colonne ?? '') && (sens === 'asc' || sens === 'desc') ? { colonne: colonne as ColonneTriCampagne, sens } : null,
-    ...(q['presentation'] === 'cout_valeur' ? { presentation: 'cout_valeur' as const } : {}),
+    ...(q['presentation'] === 'cout_valeur' || q['presentation'] === 'grille' ? { presentation: q['presentation'] } : {}),
     ...(typeof q['portefeuille'] === 'string' && q['portefeuille'] !== '' ? { portefeuille: q['portefeuille'] } : {}),
   }
 }

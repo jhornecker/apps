@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Accordeon from '~/components/socle/Accordeon.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
@@ -8,7 +9,7 @@ import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
 /**
  * Bandeau d'une campagne (UX-E04-F17, RG-VAR-03) : base de travail (ou disponible), retenu (ou retenu + projeté), écart à la base (ou reste à affecter) et
  * atterrissage projeté de l'exercice, puis la phrase d'atterrissage. Lit `GET /budget/campagnes/:id/synthese` ; tout chiffre, toute part et la formule de la
- * base viennent du serveur. Pas d'accordéon : le bandeau d'une campagne est toujours déplié.
+ * base viennent du serveur. Chiffres compacts ; la phrase d'atterrissage est dans un accordéon fermé par défaut, avec une icône « i ».
  */
 const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi; portee: string; libelle: (code: string) => string }>()
 const { t } = useI18n()
@@ -85,36 +86,63 @@ const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.por
         </p>
       </div>
     </div>
-    <p
+    <Accordeon
       v-if="a.total !== null"
-      class="phrase"
-      :class="depasse ? 'alerte' : 'ok'"
-      data-testid="bandeau-phrase"
+      class="phrase-acc"
+      :titre="t('budget.arbitrer.bandeau.atterrissage')"
+      :resume="`${k(a.total)} ${t('budget.arbitrer.unite')} · ${ecartK(a.ecart)}`"
+      :ton="depasse ? 'alerte' : 'neutre'"
     >
-      <span aria-hidden="true">{{ depasse ? t('budget.symbole.alerte') : t('budget.arbitrer.bandeau.coche') }}</span>
-      {{ depasse
-        ? t('budget.arbitrer.bandeau.phrase_depasse', { total: k(a.total), ecart: ecartK(a.ecart), part: partSignee(a.ecartPart) })
-        : t('budget.arbitrer.bandeau.phrase_dedans', { total: k(a.total), ecart: ecartK(a.ecart) }) }}
-      <template v-if="depasse && parPortefeuille !== ''">
-        {{ t('budget.arbitrer.bandeau.phrase_portefeuilles', { portefeuilles: parPortefeuille }) }}
+      <template #icone>
+        <svg
+          class="info"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        ><circle
+          cx="12"
+          cy="12"
+          r="9"
+        /><path d="M12 11v5" /><path d="M12 8h.01" /></svg>
       </template>
-    </p>
+      <p
+        class="phrase"
+        :class="depasse ? 'alerte' : 'ok'"
+        data-testid="bandeau-phrase"
+      >
+        <span aria-hidden="true">{{ depasse ? t('budget.symbole.alerte') : t('budget.arbitrer.bandeau.coche') }}</span>
+        {{ depasse
+          ? t('budget.arbitrer.bandeau.phrase_depasse', { total: k(a.total), ecart: ecartK(a.ecart), part: partSignee(a.ecartPart) })
+          : t('budget.arbitrer.bandeau.phrase_dedans', { total: k(a.total), ecart: ecartK(a.ecart) }) }}
+        <template v-if="depasse && parPortefeuille !== ''">
+          {{ t('budget.arbitrer.bandeau.phrase_portefeuilles', { portefeuilles: parPortefeuille }) }}
+        </template>
+      </p>
+    </Accordeon>
   </section>
 </template>
 
 <style scoped>
 .bandeau { border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); overflow: hidden; }
 .cartouche { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); }
-.cartouche > div { padding: 0.85rem 1.1rem; border-left: 1px solid var(--bordure); min-width: 0; }
+.cartouche > div { padding: 0.5rem 0.9rem; border-left: 1px solid var(--bordure); min-width: 0; }
 .cartouche > div:first-child { border-left: 0; }
 .cartouche > .fort { background: var(--surface-douce); }
 .k { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
-.grand { margin: 0.15rem 0; font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.grand { margin: 0.05rem 0; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .grand small { font-size: 0.8rem; font-weight: 500; color: var(--texte-secondaire); }
 .base { color: var(--grille-base); }
 .depasse { color: var(--grille-depasse); } .dedans { color: var(--grille-dedans); }
-.petit { margin: 0; font-size: 0.8rem; color: var(--texte-secondaire); }
-.phrase { margin: 0; display: flex; gap: 0.5rem; padding: 0.6rem 1.1rem; font-size: 0.86rem; border-top: 1px solid var(--bordure); }
+.petit { margin: 0; font-size: 0.75rem; line-height: 1.3; color: var(--texte-secondaire); }
+.phrase-acc { border: 0; border-top: 1px solid var(--bordure); border-radius: 0; }
+.info { flex: none; color: var(--texte-secondaire); }
+.phrase { margin: 0; display: flex; gap: 0.5rem; padding: 0.6rem 1.1rem; font-size: 0.86rem; }
 .phrase.alerte { background: var(--bandeau-depasse-fond); }
 .phrase.ok { background: var(--bandeau-dedans-fond); }
 </style>

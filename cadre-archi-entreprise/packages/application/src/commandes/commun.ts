@@ -14,6 +14,7 @@ import {
   type Decision,
   type Instance,
   type Lien,
+  type NiveauEnjeu,
   type NoteModification,
   prochaineSeance,
   type ErreurMetier,
@@ -29,11 +30,12 @@ import type { DepsSecurite } from '../securite/autoriser.ts'
 import { enEcriture } from './verrou.ts'
 import type { DepsExtensions } from '../extensions.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
+import type { LecteurParametrageEnjeux } from '../ports/parametrage-enjeux.ts'
 
 export type ErreurCommande = ErreurMetier | ErreurStockage
 
 /** Dépendances d'une commande : écrit dans le dépôt, met l'index à jour, contrôle l'accès. */
-export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; portefeuilles?: LecteurParametragePortefeuilles | undefined } & DepsSecurite & DepsExtensions
+export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; portefeuilles?: LecteurParametragePortefeuilles | undefined; parametrageEnjeux?: LecteurParametrageEnjeux | undefined } & DepsSecurite & DepsExtensions
 
 export const validation = (chemin: string, detail: string): ErreurMetier => ({ code: 'validation', chemin, detail })
 
@@ -49,6 +51,10 @@ export const charger = async <T extends TypeObjet>(
   if (!lu.ok) return lu
   return lu.valeur.type === type ? ok(lu.valeur as ObjetDuType<T>) : err({ code: 'objet_introuvable', id })
 }
+
+/** Niveau de chaque enjeu du référentiel (RG-ENJ-02 et 03 : cible de `repond_a`, gap sur un stratégique). */
+export const niveauxDesEnjeux = async (depot: DepotObjets): Promise<Map<string, NiveauEnjeu>> =>
+  new Map((await depot.lister('enjeu')).flatMap((o) => (o.type === 'enjeu' ? [[o.id, o.niveau] as const] : [])))
 
 /** ADR du référentiel, pour les règles de cohérence (initiative décidée, NC acceptée). */
 export const adrsCourants = async (depot: DepotObjets): Promise<readonly Decision[]> =>
@@ -81,7 +87,8 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
     return err(validation(probleme?.path.join('.') ?? '', probleme?.message ?? 'invalide'))
   }
   const objet = await avecDatesDeLivraison(deps, lu.data)
-  const coherent = verifierCoherence(objet, { adrs: await adrsCourants(deps.depot) })
+  const niveauxEnjeux = objet.type === 'enjeu' || objet.type === 'gap' ? await niveauxDesEnjeux(deps.depot) : undefined
+  const coherent = verifierCoherence(objet, { adrs: await adrsCourants(deps.depot), ...(niveauxEnjeux === undefined ? {} : { niveauxEnjeux }) })
   if (!coherent.ok) return coherent
   for (const lien of objet.liens) {
     // Une cible de lot (`depend_de`) n'a pas de fichier : son existence est vérifiée par la commande qui pose le lien.

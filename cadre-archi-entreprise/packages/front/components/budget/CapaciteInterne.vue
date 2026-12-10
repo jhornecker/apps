@@ -41,7 +41,7 @@ const colonnes = computed<readonly Colonne[]>(() => [
 const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined => (l['total'] === true ? 'total' : undefined)
 const calcule = (l: Readonly<Record<string, unknown>>): NonNullable<LectureExerciceApi['complements']['portefeuilles'][string]> | undefined =>
   l['calcule'] as LectureExerciceApi['complements']['portefeuilles'][string] | undefined
-const saisirPortefeuille = (portefeuille: string, champ: 'tj' | 'capaciteEtp', v: number | string | null): void =>
+const saisirPortefeuille = (portefeuille: string, champ: 'tj', v: number | string | null): void =>
   emit('saisir', 'definirParametresPortefeuilleExercice', { portefeuille, [champ]: v })
 const saisirExercice = (champ: 'tjInterne' | 'joursProductifsEtpAn', v: number | string | null): void => {
   if (v !== null) emit('saisir', 'definirParametresExercice', { [champ]: v })
@@ -101,16 +101,12 @@ const saisirExercice = (champ: 'tjInterne' | 'joursProductifsEtpAn', v: number |
         />
       </template>
       <template #cell-etp="{ ligne }">
-        <ChampSaisie
+        <!-- Simulé (maquette) : les ETP ne se saisissent plus ici, ils viennent des équipes du portefeuille ; le retrait réel de la saisie côté serveur est à concevoir. -->
+        <span
           v-if="ligne['total'] !== true"
-          :model-value="(ligne['capaciteEtp'] as number | null)"
-          :modifiable="modifiable"
-          :etiquette="`${t('budget.param.etp')} · ${libelle(ligne['portefeuille'] as string)}`"
-          :repli="vide()"
-          :largeur="5"
-          effacable
-          @valider="saisirPortefeuille(ligne['portefeuille'] as string, 'capaciteEtp', $event)"
-        />
+          :title="t('budget.param.etp_equipes')"
+          data-testid="etp-lecture"
+        >{{ ligne['capaciteEtp'] === null || ligne['capaciteEtp'] === undefined ? vide() : formaterNombre(ligne['capaciteEtp'] as number) }}</span>
         <template v-else-if="lecture.complements.capacite">
           {{ formaterNombre(lecture.complements.capacite.etp) }}
         </template>

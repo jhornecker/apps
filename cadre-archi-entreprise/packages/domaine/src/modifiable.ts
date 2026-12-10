@@ -12,8 +12,8 @@ export const CHAMPS_CAPACITE = ['taille', 'chargeJh', 'confiance', 'accompagneme
 export const CHAMPS_MODIFIABLES = {
   initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'echeance', 'portefeuille', 'origine', 'dateSouhaitee', 'dureeTrimestres', 'valeur', 'corps', ...CHAMPS_CAPACITE],
   decision: ['titre', 'decideur', 'typeInstance', 'portefeuille', 'tags', 'corps'],
-  gap: ['titre', 'priorite', 'etatActuel', 'etatCible', 'tags', 'corps'],
-  enjeu: ['titre', 'origine', 'porteur', 'indicateur', 'horizon', 'tags', 'corps'],
+  gap: ['titre', 'priorite', 'etatActuel', 'etatCible', 'echeance', 'tags', 'corps'],
+  enjeu: ['titre', 'origine', 'porteur', 'horizon', 'tags', 'corps'],
   capacite: ['titre', 'responsableMetier', 'maturiteActuelle', 'maturiteCible', 'criticite', 'tags', 'corps'],
   nc: ['titre', 'gravite', 'source', 'responsable', 'echeance', 'tags', 'corps'],
   exercice: ['titre', 'tags', 'corps'],
