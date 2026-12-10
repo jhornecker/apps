@@ -59,10 +59,11 @@ class SlideBudget(SlideBase):
 # --- Gap --------------------------------------------------------------------------------------------------------
 
 class LigneGap(Strict):
-    fondation: Court
-    domaine: Court
+    fondation: Court  # groupe : l'enjeu servi par le gap (ou « sans enjeu »)
+    domaine: Court | None = None  # colonne omise quand aucune ligne n'en donne
     gap: Court
-    orientation: Pastille
+    priorite: Literal["haute", "moyenne", "basse"] | None = None
+    couverture: Literal["couvert", "partiel", "aucune", "resorbe"]
     echeance: Court | None = None
 
 
