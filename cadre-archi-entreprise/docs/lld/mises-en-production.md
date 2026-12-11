@@ -150,8 +150,7 @@ Chaque lot : une PR vers `epic/UX-E05-refonte-adherences`, tests ciblés (Vitest
 | M2 | Documents : commande, route, alerte `documents_gouvernance_manquants` sur la demande et la fiche d'avis DA ; maquette branchée pour les documents | releases, comité, NC |
 | M3 | Releases : commandes, route de lecture de l'onglet, refus `lot_cite_par_release` ; onglet branché | comité, NC |
 | M4 | Comité : type `comite_mep`, inscription, retrait, décision, NC du rejet, blocage ; onglet du comité dans l'écran Instances (Q1), page `comite-mep.vue` retirée | requalification |
-| M5 | NC : `requalifierNc`, `leverNc` élargi, `ouvrirNcComite` ; `simule-mep.ts` supprimé ; seed | aucun |
-| M6 | Roadmap et Flash (selon Q2), captures | aucun |
+| M5 | NC : `requalifierNc`, `leverNc` élargi, `ouvrirNcComite` ; `simule-mep.ts` supprimé ; seed ; captures | aucun |
 
 Chaque lot qui branche la maquette sur une vraie route ajoute son **test de concordance** (`packages/maquette/tests/`, même scénario sur la
 simulation et sur le vrai serveur), comme l'exige `docs/conventions/tests.md`. Conventions à compléter au fil des lots : `typage.md` (release,
@@ -165,6 +164,6 @@ Relecture Opus à la fin (droits, refus journalisés, écriture du rejet sur deu
   s'affichent avec les autres instances ; la page `comite-mep.vue` de la maquette et son entrée de menu sont retirées au lot M4 (l'entrée de menu
   est retirée en accord avec le fil qui modifie le menu). Le modèle serveur ne change pas ; les routes `/comite-mep/…` deviennent
   `/instances/:seance/releases…`.
-- **Q2 — Roadmap et Flash** : ce qu'ils montrent des mises en production (jalon par release sur la Roadmap, séance à J+7 dans le Flash…).
+- **Q2 — Roadmap et Flash** : tranchée le 11 décembre 2026, **rien en V1** (le porteur ne veut pas charger ces écrans). Le lot M6 est retiré.
 - **Q3 — Droits définitifs** : provisoires au 3. Qui décide au comité, qui requalifie et lève une NC du comité.
 - **Q4 — Documents requis** : les trois documents sont-ils requis pour inscrire une release, ou seulement signalés (proposé : signalés, non bloquants).
