@@ -225,6 +225,7 @@ const ouvert = async (resultat: unknown): Promise<void> => {
           :portee="portee"
           :libelle="libelle"
           :edition="edition && !clos"
+          :campagnes-periode="campagnes.ouvertes.value.filter((c) => c.nature === 'periode')"
           @criteres="changerCriteres"
           @modifie="relire"
           @ouvrir="(id) => fiche.afficher(id)"

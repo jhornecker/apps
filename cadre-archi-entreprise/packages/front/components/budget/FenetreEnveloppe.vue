@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import LignesEnveloppe from '~/components/budget/LignesEnveloppe.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import type { LigneEnveloppeApi } from '~/utils/budget'
 import { DELAI_APERCU_EQUIPES, type ApercuEcartEquipesApi, type LigneEcartEquipesApi } from '~/utils/equipes'
 
 /**
@@ -17,8 +19,10 @@ const props = defineProps<{
   campagne?: string | undefined
   /** Enveloppe globale (même fenêtre) : somme déjà répartie sur les portefeuilles et disponible pour les nouvelles demandes, en k€, tels que le serveur les donne. */
   globale?: { repartieK: number; disponibleK: number | null } | undefined
+  /** UX-E04-F21 : option de ventilation activée, l'enveloppe se saisit en lignes ; le total est celui du serveur (euros). Chaque geste est annoncé (`lignes`) et envoyé par l'appelant. */
+  ventilation?: { lignes: readonly LigneEnveloppeApi[]; total: number | null; modifiable: boolean } | undefined
 }>()
-const emit = defineEmits<{ valider: [k: number | null]; equipes: []; ferme: [] }>()
+const emit = defineEmits<{ valider: [k: number | null]; lignes: [liste: readonly LigneEnveloppeApi[]]; equipes: []; ferme: [] }>()
 const { t } = useI18n()
 const { formaterMontantK } = useFormatBudget()
 const saisie = ref(props.enveloppeK === null ? '' : String(props.enveloppeK))
@@ -65,6 +69,10 @@ const badge = computed<'ouverture' | 'saisie' | 'vide'>(() => {
 const resteK = computed(() => (props.globale === undefined || k.value === null ? null : k.value - props.globale.repartieK))
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 const valider = (): void => {
+  if (props.ventilation !== undefined) {
+    emit('ferme')
+    return
+  }
   if (invalide.value) return
   emit('valider', k.value)
   emit('ferme')
@@ -90,7 +98,18 @@ const valider = (): void => {
         {{ campagne }}
       </template>
     </p>
-    <label class="champ">
+    <LignesEnveloppe
+      v-if="ventilation"
+      :lignes="ventilation.lignes"
+      :total="ventilation.total"
+      :modifiable="ventilation.modifiable"
+      :nom="libelle"
+      @changer="(liste) => emit('lignes', liste)"
+    />
+    <label
+      v-else
+      class="champ"
+    >
       <span>{{ globale ? t('budget.exercice_budgetaire.fenetre.enveloppe_globale') : t('budget.exercice_budgetaire.fenetre.enveloppe_campagne') }}</span>
       <input
         v-model="saisie"
@@ -101,7 +120,7 @@ const valider = (): void => {
       >
     </label>
     <p
-      v-if="invalide"
+      v-if="invalide && !ventilation"
       role="alert"
       class="rouge"
     >

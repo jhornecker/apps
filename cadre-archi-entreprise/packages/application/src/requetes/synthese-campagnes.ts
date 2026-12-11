@@ -1,5 +1,5 @@
 import {
-  atterrissageExercice, bilansFiges, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
+  atterrissageExercice, bilansFiges, perimetreAnnuelle, reliquatsParNature, sansBudget, ventilationAnnuelle, type LigneRetenue, type VentilationAnnuelle, CampagneId, debutPeriode, dureePeriode, rangsPeriode, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
   synthesesDeCampagnes, type AtterrissageExercice, type LecturePortefeuille, type PeriodeAOuvrirLue, type CadrePeriode, type LignePeriode, type Result, type SyntheseDeCampagne,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -60,6 +60,8 @@ export type SynthesesCampagnes = {
 export type BandeauPeriode = {
   readonly mois: number; readonly moisRestants: number | null; readonly passe: number | null; readonly initiatives: number | null; readonly ecartPart: number | null
   readonly clotureEnFinExercice: boolean
+  /** UX-E04-F21 : les quatre cases du bandeau de l'annuelle ventilées CAPEX / OPEX (RG-VEN-05 à 09) ; nul pour une campagne de période (étape V5). */
+  readonly ventilation: VentilationAnnuelle | null
 }
 export type SyntheseCampagnePeriode = { readonly synthese: SyntheseDeCampagne; readonly atterrissage: AtterrissageExercice; readonly bandeau: BandeauPeriode }
 
@@ -78,7 +80,23 @@ export const bandeauPeriode = (s: SyntheseDeCampagne, lignes: readonly LignePeri
     initiatives: annuelle ? null : lignes.filter((l) => l.retenue && l.portefeuille !== null && codes.includes(l.portefeuille) && consomme(l)).length,
     ecartPart: s.base === null || s.ecart === null || s.base === 0 ? null : part(s.ecart / s.base),
     clotureEnFinExercice: annuelle && periodesEnCours,
+    ventilation: null,
   }
+}
+
+/**
+ * UX-E04-F21 : la ventilation de l'annuelle. Les non retenues chiffrées sont le groupe « ni retenues ni projetées » de `perimetreAnnuelle` (relu, jamais
+ * recopié : la grille et le bandeau ne divergent pas) ; les non chiffrées, `sansBudget` de l'annuelle.
+ */
+const ventilationDeLAnnuelle = (charge: CampagneChargee, cadre: CadrePeriode, lignes: readonly LignePeriode[]): VentilationAnnuelle => {
+  const retenues: LigneRetenue[] = charge.lignes.flatMap((l) => {
+    const i = charge.initiatives.get(l.initiative)
+    return i === undefined ? [] : [{ initiative: l.initiative, titre: l.titre, statut: l.statut, portefeuille: l.portefeuille, campagneRetenue: i.campagneRetenue, montants: l.montants }]
+  })
+  const autres = new Set(perimetreAnnuelle(charge.exercice, retenues).autres.map((l) => l.initiative))
+  return ventilationAnnuelle(
+    cadre, charge.exercice, reliquatsParNature(charge.lignes.map((l) => l.montants)), lignes, lignes.filter((l) => autres.has(l.initiative)), sansBudget(retenues, null).length,
+  )
 }
 
 const EntreeExercice = z.strictObject({ exercice: ExerciceId })
@@ -125,5 +143,9 @@ export const lireSyntheseCampagne =
     const { cadre, lignes } = chargerPeriode(charge.valeur)
     const s = syntheseDeCampagne(cadre, lignes, periode)
     if (s === undefined) return err({ code: 'objet_introuvable', id: lu.data.campagne })
-    return ok({ synthese: sortieSynthese(s), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)), bandeau: bandeauPeriode(s, lignes, cadre.exercice.campagnes.some((c) => c.periode !== 'annuelle' && c.etat === 'en_cours')) })
+    const bandeau = bandeauPeriode(s, lignes, cadre.exercice.campagnes.some((c) => c.periode !== 'annuelle' && c.etat === 'en_cours'))
+    return ok({
+      synthese: sortieSynthese(s), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)),
+      bandeau: periode === 'annuelle' ? { ...bandeau, ventilation: ventilationDeLAnnuelle(charge.valeur, cadre, lignes) } : bandeau,
+    })
   }

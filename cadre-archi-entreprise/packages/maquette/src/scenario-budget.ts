@@ -50,6 +50,25 @@ export const jouerScenarioBudget = async (routeur: Routeur, horloge: HorlogeMaqu
   const lu2 = (await routeur.appeler('GET', `/budget/exercices/${EXERCICE}`, undefined, architecte))?.corps as { empreinte: string }
   await commande('definirParametresPortefeuilleExercice', { id: EXERCICE, portefeuille: 'finance', empreinte: lu2.empreinte, enveloppe: 600000 })
 
+  // Budget ventilé en CAPEX et OPEX (UX-E04-F21) : l'option est activée sur l'exercice ouvert, l'enveloppe globale et celles de Digital et de Finance se saisissent
+  // en lignes (les totaux, 7 200, 700 et 600 k€, ne changent pas : aucun autre chiffre ne bouge). Data et Socle gardent leur total seul.
+  await commande('definirParametresExercice', {
+    id: EXERCICE, ventilation: true,
+    enveloppeLignes: [
+      { libelle: 'Projets d\'investissement', nature: 'capex', montant: 2000000 },
+      { libelle: 'Évolutions applicatives', nature: 'capex', montant: 400000 },
+      { libelle: 'Fonctionnement et licences', nature: 'opex', montant: 4800000 },
+    ],
+  })
+  await commande('definirParametresPortefeuilleExercice', {
+    id: EXERCICE, portefeuille: 'digital',
+    enveloppeLignes: [{ libelle: 'Portail et plateformes', nature: 'capex', montant: 520000 }, { libelle: 'Exploitation', nature: 'opex', montant: 180000 }],
+  })
+  await commande('definirParametresPortefeuilleExercice', {
+    id: EXERCICE, portefeuille: 'finance',
+    enveloppeLignes: [{ libelle: 'Raccordement et comptabilité', nature: 'capex', montant: 450000 }, { libelle: 'Licences', nature: 'opex', montant: 150000 }],
+  })
+
   // Campagne annuelle : ouverte pour tous les portefeuilles, initiatives retenues
   jour('2026-11-24')
   await commande('ouvrirCampagne', { exercice: EXERCICE, nature: 'annuelle' })
@@ -62,6 +81,9 @@ export const jouerScenarioBudget = async (routeur: Routeur, horloge: HorlogeMaqu
 
   // La campagne de T1 est close : le premier écran de l'exercice montre aussi l'état « clôturée »
   await commande('cloturerCampagne', { campagne: `${EXERCICE}-T1`, titre: 'Clôture de la campagne T1 2027' })
+
+  // T2 ouverte : l'annuelle peut y planifier une initiative (menu des statuts de la pastille)
+  await commande('ouvrirCampagne', { exercice: EXERCICE, nature: 'periode', debut: 2, dureeTrimestres: 1, portefeuilles: ['digital', 'finance'] })
 
   // Cliché de la trajectoire avant le comité DSI
   jour('2026-11-26')

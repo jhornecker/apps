@@ -71,6 +71,13 @@ export const valeurHistorique = (champ: string, valeur: ValeurHistoriqueApi, f: 
     if (CHAMPS_POURCENT.includes(champ)) return f.t('historique.valeur.pourcent', { valeur: formaterNombre(valeur, f, 2) })
     return formaterNombre(valeur, f, 2)
   }
+  // UX-E04-F21 : « capex:6000000,opex:4000000 » (montant de chaque nature, rendu par le serveur) se lit « CAPEX 6 000 · OPEX 4 000 ».
+  if (champ === 'enveloppeLignes') {
+    return valeur.split(',').map((part) => {
+      const [nature = '', montant = '0'] = part.split(':')
+      return `${f.t(`budget_ventile.nature.${nature}`)} ${formaterK(Number(montant), f)}`
+    }).join(` ${f.t('budget.symbole.point')} `)
+  }
   const cle = `${ESPACE_PAR_CHAMP[champ] ?? ''}${valeur}`
   return ESPACE_PAR_CHAMP[champ] !== undefined && f.te(cle) ? f.t(cle) : valeur
 }

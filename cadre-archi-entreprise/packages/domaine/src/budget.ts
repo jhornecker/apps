@@ -66,6 +66,38 @@ export const SousEnveloppe = z.strictObject({
   source: SourceMontant.default('interne'),
 })
 export type SousEnveloppe = z.infer<typeof SousEnveloppe>
+
+// --- Enveloppes saisies en lignes (UX-E04-F21, RG-VEN-01, 02, 10 ; LLD `docs/lld/budget-ventile-capex-opex.md` § 2.1) ---
+
+/** Nombre de lignes d'une enveloppe (globale ou d'un portefeuille). */
+export const MAX_LIGNES_ENVELOPPE = 20
+
+/** Une ligne d'enveloppe : libellé facultatif, nature (capex par défaut, comme une sous-enveloppe d'initiative) et montant en euros. */
+export const LigneEnveloppe = z.strictObject({
+  /** Nul : libellé par défaut, dans le fichier de langue. */
+  libelle: z.string().trim().min(1).max(120).nullable().default(null),
+  nature: NatureMontant.default('capex'),
+  montant: MontantEuros,
+})
+export type LigneEnveloppe = z.infer<typeof LigneEnveloppe>
+
+/** Parts CAPEX et OPEX d'une enveloppe (euros non arrondis). */
+export type PartsEnveloppe = { readonly capex: number; readonly opex: number }
+
+/**
+ * RG-VEN-10 : part CAPEX = Σ des lignes `capex` ; **sans ligne, tout le montant est CAPEX** (même défaut que l'initiative). Part OPEX = total − CAPEX.
+ * Nulle si l'enveloppe est nulle.
+ */
+export const partsEnveloppe = (enveloppe: number | null, lignes: readonly Pick<LigneEnveloppe, 'nature' | 'montant'>[]): PartsEnveloppe | null => {
+  if (enveloppe === null) return null
+  if (lignes.length === 0) return { capex: enveloppe, opex: 0 }
+  const capex = lignes.filter((l) => l.nature === 'capex').reduce((t, l) => t + l.montant, 0)
+  return { capex, opex: enveloppe - capex }
+}
+
+/** Invariant RG-VEN-01 : lignes non vides ⇒ le total stocké est la somme des montants. */
+export const enveloppeCoherente = (enveloppe: number | null, lignes: readonly Pick<LigneEnveloppe, 'montant'>[]): boolean =>
+  lignes.length === 0 || enveloppe === lignes.reduce((t, l) => t + l.montant, 0)
 export const NatureRun = z.enum(['licences', 'tma', 'hebergement', 'autre'])
 export type NatureRun = z.infer<typeof NatureRun>
 export const DebutRun = z.enum(['livraison', 'demarrage'])

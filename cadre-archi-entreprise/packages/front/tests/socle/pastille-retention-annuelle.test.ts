@@ -5,26 +5,53 @@ import { creerI18n } from '~/i18n/options'
 import { ligneCampagne } from './grille-campagne-fixtures'
 
 const i18n = creerI18n()
+const DROITS = { choix: true, retention: true, priorite: true, planification: true, etalement: true }
 const monter = (ligne: ReturnType<typeof ligneCampagne>, edition = true) =>
-  mount(GrilleCampagneCellule, { props: { colonne: 'choix', ligne, annuelle: true, court: '', portefeuilles: ['digital'], libelle: (c: string) => c, edition }, global: { plugins: [i18n] } })
+  mount(GrilleCampagneCellule, { props: { colonne: 'choix', ligne, annuelle: true, court: '', portefeuilles: ['digital'], libelle: (c: string) => c, edition, campagnesPeriode: [{ campagne: 'EXE-2027-T1' }, { campagne: 'EXE-2027-T2' }] }, global: { plugins: [i18n] } })
+const options = (w: ReturnType<typeof monter>): string[] => w.findAll('[role="menuitemradio"]').map((o) => o.text())
 
-describe('annuelle : pastille « retenue / non retenue » cliquable (mêmes droits que la case de la période)', () => {
-  it('« non retenue » : un clic demande à retenir ; le serveur choisit la campagne', async () => {
-    const w = monter(ligneCampagne('INI-005', { modifiable: { choix: true, retention: true, priorite: true, planification: true, etalement: true } }))
-    expect(w.get('[data-testid="retention-INI-005"]').text()).toBe('non retenue')
+describe('annuelle : la pastille ouvre la liste des statuts possibles', () => {
+  it('« non retenue » : le menu propose non retenue, retenue et chaque campagne de période ouverte', async () => {
+    const w = monter(ligneCampagne('INI-005', { modifiable: DROITS }))
+    expect(w.get('[data-testid="retention-INI-005"]').text()).toContain('non retenue')
+    expect(w.find('[role="menu"]').exists()).toBe(false)
     await w.get('[data-testid="retention-INI-005"]').trigger('click')
-    expect(w.emitted('retention')).toEqual([[true]])
+    expect(options(w)).toEqual(['non retenue', 'retenue', 'Planifiée T1', 'Planifiée T2'])
+    expect(w.get('[data-testid="statut-INI-005-non_retenue"]').attributes('aria-checked')).toBe('true')
   })
-  it('« planifiée T1 » : un clic demande à retirer la retenue', async () => {
-    const w = monter(ligneCampagne('INI-002', { choix: { nature: 'retenue', coche: true, campagne: 'EXE-2027-T1' }, modifiable: { choix: false, retention: true, priorite: true, planification: true, etalement: true } }))
-    expect(w.get('[data-testid="retention-INI-002"]').text()).toBe('planifiée T1')
+  it('choisir « retenue » ou une campagne annonce le geste et ferme le menu ; l\'état courant n\'émet rien', async () => {
+    const w = monter(ligneCampagne('INI-005', { modifiable: DROITS }))
+    await w.get('[data-testid="retention-INI-005"]').trigger('click')
+    await w.get('[data-testid="statut-INI-005-non_retenue"]').trigger('click')
+    expect(w.emitted('statut')).toBeUndefined()
+    await w.get('[data-testid="retention-INI-005"]').trigger('click')
+    await w.get('[data-testid="statut-INI-005-retenue"]').trigger('click')
+    expect(w.emitted('statut')?.[0]).toEqual([{ statut: 'retenue' }])
+    expect(w.find('[role="menu"]').exists()).toBe(false)
+    await w.get('[data-testid="retention-INI-005"]').trigger('click')
+    await w.get('[data-testid="statut-INI-005-planifiee-EXE-2027-T2"]').trigger('click')
+    expect(w.emitted('statut')?.[1]).toEqual([{ statut: 'planifiee', campagne: 'EXE-2027-T2' }])
+  })
+  it('« planifiée T1 » : le menu ne propose que de repasser en non retenue', async () => {
+    const w = monter(ligneCampagne('INI-002', { choix: { nature: 'retenue', coche: true, campagne: 'EXE-2027-T1' }, modifiable: { ...DROITS, choix: false } }))
+    expect(w.get('[data-testid="retention-INI-002"]').text()).toContain('planifiée T1')
     await w.get('[data-testid="retention-INI-002"]').trigger('click')
-    expect(w.emitted('retention')).toEqual([[false]])
+    expect(options(w)).toEqual(['planifiée T1', 'non retenue'])
+    await w.get('[data-testid="statut-INI-002-non_retenue"]').trigger('click')
+    expect(w.emitted('statut')?.[0]).toEqual([{ statut: 'non_retenue' }])
   })
-  it('sans droit ou en lecture : la pastille est grisée et rien n\'est émis', async () => {
+  it('reliquat : l\'initiative arrive en reliquat, le menu permet de la passer en non retenue', async () => {
+    const w = monter(ligneCampagne('INI-004', { reliquat: true, choix: { nature: 'retenue', coche: true, campagne: 'EXE-2027-T1' }, modifiable: DROITS }))
+    expect(w.get('[data-testid="retention-INI-004"]').text()).toContain('reliquat')
+    await w.get('[data-testid="retention-INI-004"]').trigger('click')
+    expect(options(w)).toEqual(['reliquat', 'non retenue'])
+  })
+  it('sans droit ou en lecture : la pastille est grisée et le menu ne s\'ouvre pas', async () => {
     const sansDroit = monter(ligneCampagne('INI-005'))
     expect(sansDroit.get('[data-testid="retention-INI-005"]').attributes('disabled')).toBeDefined()
-    const lecture = monter(ligneCampagne('INI-005', { modifiable: { choix: true, retention: true, priorite: true, planification: true, etalement: true } }), false)
+    const lecture = monter(ligneCampagne('INI-005', { modifiable: DROITS }), false)
     expect(lecture.get('[data-testid="retention-INI-005"]').attributes('disabled')).toBeDefined()
+    await lecture.get('[data-testid="retention-INI-005"]').trigger('click')
+    expect(lecture.find('[role="menu"]').exists()).toBe(false)
   })
 })

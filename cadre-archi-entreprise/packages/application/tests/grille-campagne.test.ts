@@ -127,7 +127,7 @@ describe('lireGrilleCampagne', () => {
 describe('bandeau de période (lireSyntheseCampagne, F17)', () => {
   it('T1 : 3 mois, sans formule, 3 initiatives qui consomment, écart +9,38 % ; annuelle : 12 mois', async () => {
     const m = await monter()
-    expect(ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-T1' })).bandeau).toEqual({ mois: 3, moisRestants: null, passe: null, initiatives: 3, ecartPart: 0.0938, clotureEnFinExercice: false })
+    expect(ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-T1' })).bandeau).toEqual({ mois: 3, moisRestants: null, passe: null, initiatives: 3, ecartPart: 0.0938, clotureEnFinExercice: false, ventilation: null })
     expect(ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-A' })).bandeau).toMatchObject({ mois: 12, moisRestants: null, initiatives: null, clotureEnFinExercice: true })
   })
   it('T2 : formule de la base (passé, mois restants)', async () => {

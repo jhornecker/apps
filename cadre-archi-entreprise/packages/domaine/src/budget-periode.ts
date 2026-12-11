@@ -41,6 +41,10 @@ export type LignePeriode = {
   /** Build + run nouveau de l'exercice (`totalExercice` de F02). */
   readonly montantExercice: number
   readonly runExercice: number
+  /** UX-E04-F21 (RG-VEN-04) : part CAPEX du build de chaque trimestre (`build × part`, `part` = capex ÷ build de l'exercice) ; le run nouveau est toujours OPEX. */
+  readonly capexTrimestre: readonly number[]
+  /** Part CAPEX du build de l'exercice (`compositionExercice.capex`, accompagnement compris) ; le reste de `montantExercice` est OPEX. */
+  readonly capexExercice: number
 }
 
 /** Bilan figé d'une campagne de période clôturée (RG-PER-03) : lu du bilan écrit par la clôture (F15 V15-1, `bilansFiges`). */
@@ -63,11 +67,12 @@ const FINALS: readonly string[] = ['cloturee', 'abandonnee']
 export const lignePeriode = (
   exercice: ExerciceId,
   i: Pick<Initiative, 'id' | 'portefeuille' | 'campagneRetenue' | 'statut'>,
-  m: Pick<MontantsInitiative, 'dansLaCampagne' | 'statutBudget' | 'reliquatEngage' | 'trimestresExercice' | 'totalExercice' | 'runExercice'>,
+  m: Pick<MontantsInitiative, 'dansLaCampagne' | 'statutBudget' | 'reliquatEngage' | 'trimestresExercice' | 'totalExercice' | 'runExercice' | 'buildExercice' | 'compositionExercice'>,
 ): LignePeriode => {
   const finale = FINALS.includes(i.statut)
   const compte = !m.reliquatEngage && estProjetee(m)
   const retenue = compte && estRetenueSurExercice(i, exercice)
+  const partCapex = m.buildExercice > 0 ? m.compositionExercice.capex / m.buildExercice : 0
   return {
     initiative: i.id, portefeuille: i.portefeuille, retenue, finale, projetee: compte && !retenue && !finale, reliquat: m.reliquatEngage,
     consommation: RANGS.map((r) => m.trimestresExercice[r - 1]?.total ?? 0),
@@ -75,6 +80,8 @@ export const lignePeriode = (
     reliquatTrimestre: RANGS.map((r) => (m.reliquatEngage ? (m.trimestresExercice[r - 1]?.total ?? 0) : 0)),
     montantExercice: m.totalExercice,
     runExercice: m.runExercice,
+    capexTrimestre: RANGS.map((r) => ((m.trimestresExercice[r - 1]?.build ?? 0)) * partCapex),
+    capexExercice: m.compositionExercice.capex,
   }
 }
 
