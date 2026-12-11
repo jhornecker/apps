@@ -43,6 +43,7 @@ depuis Cadre (Paramétrage > Utilisateurs), dans les domaines que l'opérateur a
 | UX-E15-F07 | Écran Paramétrage > Utilisateurs de Cadre | L4 | Développée (maquettes validées le 11 déc.), annuaire hub non éprouvé en vrai |
 | UX-E15-F08 | Contrôle des domaines autorisés à la connexion | L4 | Développée (API ; MCP refuse en 401) |
 | UX-E15-F09 | Publication des images versionnées par la CI | L5 | À faire (`.github/workflows`, PR séparée) |
+| UX-E15-F10 | Le hub crée l'application Entra d'un client | L6 | Conception (LLD § 2.4 ter) |
 
 ## Ordonnancement
 

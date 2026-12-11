@@ -206,6 +206,38 @@ Précisions et écarts constatés à la réalisation de D4 et D4 bis (hub et ann
 - **`mettre-a-jour`** fait désormais une sauvegarde avant de changer de version (maquette validée) ; si elle échoue, rien n'est changé.
 - **Non fait** : renouvellement d'un secret depuis le hub (le hub ne peut pas déchiffrer : il faudrait un fichier de mises à jour fusionné par le spawner), mesure du disque du référentiel, adaptateur Cognito, limitation de débit de l'API de l'annuaire.
 
+### 2.4 ter Création automatique de l'application Entra d'un client (UX-E15-F10)
+
+Demande du porteur du 11 décembre 2026, après l'essai sur Mac : le hub crée l'application Entra du client au lieu de la faire saisir.
+
+**Droit ajouté à l'application du hub** : `Application.ReadWrite.OwnedBy` (Graph, *Application*, consentement administrateur). Le hub devient
+propriétaire de chaque application qu'il crée et ne peut modifier ni supprimer que celles-là. Les droits existants (`User.ReadWrite.All`,
+`AppRoleAssignment.ReadWrite.All`, `Application.Read.All`) ne changent pas.
+
+**Appels Graph** (v1.0, ajoutés à l'adaptateur `entra-external-id` ; port `Annuaire` étendu de `creerApplication` et `supprimerApplication`) :
+
+1. `POST /applications` : `displayName` « Cadre <nom> (<code>) », `signInAudience: AzureADMyOrg`, `web.redirectUris: [<url>/auth/retour]`,
+   `api.requestedAccessTokenVersion: 2`, `api.oauth2PermissionScopes` (`acces`, *Admin*), `appRoles` (les cinq rôles, *User*),
+   `optionalClaims.accessToken: [email]`, `requiredResourceAccess` (Graph délégué : `openid`, `profile`, `email`, `offline_access`),
+   `tags: [cadre, cadre-client:<code>]`.
+2. `PATCH /applications/{id}` : `identifierUris: [api://<appId>]` et `api.preAuthorizedApplications` (l'application elle-même pour `acces` :
+   pas de consentement pour son propre scope).
+3. `POST /applications/{id}/addPassword` : secret de 24 mois, chiffré aussitôt par SOPS (`CADRE_OIDC_CLIENT_SECRET`), jamais conservé en clair.
+4. `POST /servicePrincipals` : `appId`, `appRoleAssignmentRequired: true`.
+5. Premier architecte : appels 6 et 8 de l'annuaire (retrouver le compte, attribuer `architecte`). Compte introuvable : refus avant l'appel 1.
+6. Échec à une étape : `DELETE /applications/{id}` (compensation), puis l'erreur est rendue dans le formulaire ; rien n'est écrit dans le registre.
+
+Suppression du client : `DELETE /applications/{id}` si l'application porte le tag `cadre-client:<code>` et si le hub en est propriétaire.
+
+**Reste manuel** (question Q6) : le consentement aux permissions déléguées `openid profile email offline_access`. Le donner par Graph
+(`POST /oauth2PermissionGrants`) exige `DelegatedPermissionGrant.ReadWrite.All`, qui permet d'accorder n'importe quelle permission à
+n'importe quelle application du tenant : trop large pour le hub. Recommandé : la fiche du client montre un lien de consentement administrateur
+(`https://login.microsoftonline.com/<tenant>/adminconsent?client_id=<appId>`), un clic d'un admin du tenant ; à défaut, chaque personne
+consent à la première connexion si le tenant le permet.
+
+**À vérifier sur un vrai tenant** : création du principal de service avec `OwnedBy` seul ; préautorisation de l'application pour son propre
+scope ; délai de réplication entre la création et l'attribution du premier rôle (réessais bornés).
+
 ### 2.5 Images
 
 Les images sont construites **une fois par version** par la CI et poussées vers un registre privé (`ghcr.io/jhornecker/cadre-{api,front,mcp,rendu}`),
@@ -262,3 +294,5 @@ défaut**, révisables à l'essai.
   Let's Encrypt par le proxy (challenge HTTP par défaut, DNS pour un joker). Un domaine propre au client reste possible (`url` du descripteur).
 - **Q5 — Registre** : GitHub Container Registry privé (`ghcr.io/jhornecker/cadre-*`), tag = version de Cadre ; publication par la CI dans une
   PR séparée.
+- **Q6 — Consentement de l'application créée par le hub (§ 2.4 ter)** : lien de consentement administrateur dans la fiche du client
+  (recommandé), ou droit `DelegatedPermissionGrant.ReadWrite.All` donné au hub pour tout automatiser. *Ouverte.*
