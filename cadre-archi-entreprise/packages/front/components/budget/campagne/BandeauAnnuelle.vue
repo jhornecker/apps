@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
+
+/**
+ * Les quatre cases du bandeau de l'annuelle (UX-E04-F21, PNG `arbitrage-bandeau/proposition-mixte-v2.png` et `q3-une-nature-depasse.png`) : Budget de l'exercice,
+ * Retenus, Reste à affecter (ou Dépassement), Initiatives non retenues ; le total en gros, puis CAPEX et OPEX. Tout vient de `bandeau.ventilation` : montants arrondis
+ * au millier par le serveur, états `dedans` / `depasse` (jamais déduits d'un signe), montants de dépassement en valeur absolue. Le front n'additionne rien.
+ * Sans ventilation (option désactivée), les lignes CAPEX / OPEX sont absentes ; sans bloc (ancien serveur), les totaux de la synthèse.
+ */
+const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi }>()
+const { t } = useI18n()
+const { formaterK } = useFormatBudget()
+const k = (v: number | null): string => (v === null ? t('socle.cellule.vide') : formaterK(v))
+
+type LigneCase = { nature: 'capex' | 'opex'; libelle: string; montant: string; rouge: boolean }
+type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null }
+
+const ligne = (nature: 'capex' | 'opex', montant: number | null, rouge = false, libelle = t(`budget_ventile.nature.${nature}`)): readonly LigneCase[] =>
+  montant === null ? [] : [{ nature, libelle, montant: formaterK(montant), rouge }]
+
+const cases = computed<readonly CaseBandeau[]>(() => {
+  const { synthese: s, bandeau } = props.synthese
+  const v = bandeau.ventilation ?? null
+  if (v === null) {
+    return [
+      { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(s.base), rouge: false, douce: true, lignes: [], note: null },
+      { cle: 'retenus', titre: t('budget_ventile.bandeau.retenus'), total: k(s.retenu), rouge: false, douce: false, lignes: [], note: null },
+      { cle: 'reste', titre: t('budget_ventile.bandeau.reste'), total: k(s.annuelle?.resteAAffecter ?? null), rouge: false, douce: false, lignes: [], note: null },
+      { cle: 'non_retenues', titre: t('budget_ventile.bandeau.non_retenues'), total: t('socle.cellule.vide'), rouge: false, douce: false, lignes: [], note: null },
+    ]
+  }
+  const depasse = v.reste.etat === 'depasse'
+  const reste = (nature: 'capex' | 'opex'): readonly LigneCase[] => {
+    const l = v.reste[nature]
+    return l === null ? [] : ligne(nature, l.montant, l.etat === 'depasse', l.etat === 'depasse' ? t(`budget_ventile.bandeau.${nature}_depasse`) : undefined)
+  }
+  const nc = v.nonRetenues.nonChiffrees
+  return [
+    { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(v.budget.total), rouge: false, douce: true, lignes: [...ligne('capex', v.budget.capex), ...ligne('opex', v.budget.opex)], note: null },
+    {
+      cle: 'retenus', titre: t('budget_ventile.bandeau.retenus'), total: k(v.retenus.total), rouge: depasse, douce: false,
+      lignes: [...ligne('capex', v.retenus.capex, v.reste.capex?.etat === 'depasse'), ...ligne('opex', v.retenus.opex, v.reste.opex?.etat === 'depasse')], note: null,
+    },
+    { cle: 'reste', titre: t(depasse ? 'budget_ventile.bandeau.depassement' : 'budget_ventile.bandeau.reste'), total: k(v.reste.total), rouge: depasse, douce: false, lignes: [...reste('capex'), ...reste('opex')], note: null },
+    {
+      cle: 'non_retenues', titre: t('budget_ventile.bandeau.non_retenues'), total: k(v.nonRetenues.total), rouge: false, douce: false,
+      lignes: [...ligne('capex', v.nonRetenues.capex), ...ligne('opex', v.nonRetenues.opex)], note: nc > 0 ? t('budget_ventile.bandeau.non_chiffrees', { n: nc }, nc) : null,
+    },
+  ]
+})
+</script>
+
+<template>
+  <div class="cartouche">
+    <div
+      v-for="c in cases"
+      :key="c.cle"
+      class="case"
+      :class="{ douce: c.douce }"
+      :data-testid="`case-${c.cle}`"
+    >
+      <span class="k">{{ c.titre }}</span>
+      <p
+        class="grand"
+        :class="{ rouge: c.rouge }"
+        data-testid="total"
+      >
+        {{ c.total }} <small>{{ t('budget.arbitrer.unite') }}</small>
+      </p>
+      <p
+        v-for="l in c.lignes"
+        :key="l.nature"
+        class="nature"
+        :class="{ rouge: l.rouge }"
+        :data-testid="`ligne-${l.nature}`"
+      >
+        <span>{{ l.libelle }}</span>
+        <span class="montant">{{ l.montant }}</span>
+      </p>
+      <p
+        v-if="c.note !== null"
+        class="note"
+        data-testid="non-chiffrees"
+      >
+        {{ c.note }}
+      </p>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.cartouche { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.case { padding: 0.75rem 1.1rem 0.9rem; border-left: 1px solid var(--bordure); min-width: 0; }
+.case:first-child { border-left: 0; }
+.douce { background: var(--surface-douce); }
+.k { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
+.grand { margin: 0.15rem 0 0.6rem; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.grand small { font-size: 0.85rem; font-weight: 500; color: var(--texte-secondaire); }
+.nature { display: flex; justify-content: space-between; gap: 1rem; margin: 0.3rem 0; font-size: 0.95rem; color: var(--texte-secondaire); }
+.montant { font-variant-numeric: tabular-nums; }
+.rouge { color: var(--grille-depasse); }
+.note { margin: 0.6rem 0 0; font-size: 0.8rem; color: var(--texte-secondaire); }
+</style>

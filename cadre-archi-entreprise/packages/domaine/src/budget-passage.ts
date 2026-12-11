@@ -73,7 +73,7 @@ export const etatPassage = (e: Pick<Exercice, 'id' | 'statut'>, suivant: Pick<Ex
 
 /**
  * RG-PAS-02 : recopiés, `debutMois`, `fraisStructure`, TJ interne, jours productifs, accompagnement, plafond de montée, coût d'intégration, portefeuilles (code, TJ ; la capacité vient des équipes)
- * et fonctions transverses (code, pourcentage, capacité). **Vides** : l'enveloppe globale et l'enveloppe de chaque portefeuille.
+ * et fonctions transverses (code, pourcentage, capacité). **Vides** : l'enveloppe globale et l'enveloppe de chaque portefeuille (lignes comprises). `ventilation` (UX-E04-F21) est recopiée par `exerciceSuivantACreer`.
  */
 export const parametresRecopies = (e: Exercice): PassageExercice['parametres'] => ({
   debutMois: e.debutMois, fraisStructure: e.fraisStructure, tjInterne: e.tjInterne, joursProductifsEtpAn: e.joursProductifsEtpAn, accompagnementExternePct: e.accompagnementExternePct,
@@ -150,7 +150,7 @@ export const passageExercice = (e: Exercice, suivant: Pick<Exercice, 'reprise'> 
  * le titre, la date et l'auteur ; elle valide le tout par le schéma de l'exercice.
  */
 export const exerciceSuivantACreer = (e: Exercice, passage: PassageExercice): Record<string, unknown> => ({
-  id: passage.suivant, type: 'exercice', statut: 'ouvert', annee: passage.annee, debutMois: e.debutMois, enveloppe: null, fraisStructure: e.fraisStructure,
+  id: passage.suivant, type: 'exercice', statut: 'ouvert', annee: passage.annee, debutMois: e.debutMois, enveloppe: null, ventilation: e.ventilation, fraisStructure: e.fraisStructure,
   runExistant: passage.run.runExistantSuivant, tjInterne: e.tjInterne, joursProductifsEtpAn: e.joursProductifsEtpAn, accompagnementExternePct: e.accompagnementExternePct,
   plafondMonteeChargePct: e.plafondMonteeChargePct, coutIntegrationEtpJours: e.coutIntegrationEtpJours,
   portefeuilles: e.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, enveloppe: null, tj: p.tj })),

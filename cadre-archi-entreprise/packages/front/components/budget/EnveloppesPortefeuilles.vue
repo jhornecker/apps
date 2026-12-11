@@ -10,7 +10,7 @@ import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { trimestreDeReference } from '~/utils/equipes'
-import { eurosVersK, kVersEuros, type LectureExerciceApi } from '~/utils/budget'
+import { eurosVersK, kVersEuros, type LectureExerciceApi, type LigneEnveloppeApi } from '~/utils/budget'
 import { teintePortefeuille } from '~/utils/roadmap'
 
 /**
@@ -65,6 +65,12 @@ const enveloppeOuverte = ref<string | null>(null)
 const equipesOuvertes = ref<string | null>(null)
 const valider = (k: number | null): void => {
   if (enveloppeOuverte.value !== null) saisir(enveloppeOuverte.value, k)
+}
+/** UX-E04-F21 : option activée, la fenêtre d'un portefeuille saisit ses lignes ; chaque geste est envoyé (le total est celui du serveur). */
+const ventile = computed(() => props.lecture.exercice.ventilation === true)
+const lignesDe = (code: string): readonly LigneEnveloppeApi[] => props.lecture.exercice.portefeuilles.find((x) => x.portefeuille === code)?.enveloppeLignes ?? []
+const changerLignes = (liste: readonly LigneEnveloppeApi[]): void => {
+  if (enveloppeOuverte.value !== null) emit('saisir', 'definirParametresPortefeuilleExercice', { portefeuille: enveloppeOuverte.value, enveloppeLignes: liste })
 }
 const equipesChangees = (): void => void chargerEcart(trimestreEcart.value)
 const voirEquipes = (): void => {
@@ -220,6 +226,8 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
       :enveloppe-k="eurosVersK(enveloppeDe(enveloppeOuverte))"
       :ligne="ecarts.get(enveloppeOuverte)"
       :trimestre="trimestreEcart"
+      :ventilation="ventile ? { lignes: lignesDe(enveloppeOuverte), total: enveloppeDe(enveloppeOuverte), modifiable } : undefined"
+      @lignes="changerLignes"
       @valider="valider"
       @equipes="voirEquipes"
       @ferme="enveloppeOuverte = null"

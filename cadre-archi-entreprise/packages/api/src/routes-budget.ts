@@ -1,5 +1,5 @@
 import {
-  AnneeExercice, CampagneId, ClicheId, NatureCampagne, InstanceId, Instant, ObjetId, Personne, CodeParametre, DebutExercice, DureeTrimestres, Etp, ExerciceId, IniId, MontantEuros, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, Tj, Trimestre,
+  AnneeExercice, CampagneId, ClicheId, NatureCampagne, InstanceId, Instant, ObjetId, Personne, CodeParametre, DebutExercice, DureeTrimestres, Etp, ExerciceId, IniId, LigneEnveloppe, MAX_LIGNES_ENVELOPPE, MontantEuros, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, Tj, Trimestre,
   Objet, TriCampagne, AffichageGrille, Priorite,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
@@ -50,12 +50,12 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/exercices/:id', z.object({ id: ExerciceId }), SortieLectureExercice, (c, e) => c.lireExercice(e))
   commande(serveur, deps, 'creerExercice', strict({ annee: AnneeExercice, debutMois: optionnel(DebutExercice), titre: z.string().max(120) }), sortieExercice, (c, e) => c.creerExercice(e))
   commande(serveur, deps, 'definirParametresExercice', strict({
-    id: ExerciceId, empreinte, enveloppe: nul(MontantEuros), fraisStructure: nul(MontantEuros), runExistant: nul(MontantEuros), tjInterne: optionnel(Tj),
+    id: ExerciceId, empreinte, enveloppe: nul(MontantEuros), enveloppeLignes: optionnel(z.array(LigneEnveloppe).max(MAX_LIGNES_ENVELOPPE)), ventilation: optionnel(z.boolean()), fraisStructure: nul(MontantEuros), runExistant: nul(MontantEuros), tjInterne: optionnel(Tj),
     joursProductifsEtpAn: optionnel(z.number().int().min(1).max(366)), accompagnementExternePct: optionnel(Pourcentage), plafondMonteeChargePct: optionnel(Pourcentage),
     coutIntegrationEtpJours: optionnel(z.number().int().min(0).max(365)), debutMois: optionnel(DebutExercice),
   }), sortieExercice, (c, e) => c.definirParametresExercice(e))
   commande(serveur, deps, 'definirParametresPortefeuilleExercice', strict({
-    id: ExerciceId, empreinte, portefeuille: CodeParametre, enveloppe: nul(MontantEuros), tj: nul(Tj),
+    id: ExerciceId, empreinte, portefeuille: CodeParametre, enveloppe: nul(MontantEuros), enveloppeLignes: optionnel(z.array(LigneEnveloppe).max(MAX_LIGNES_ENVELOPPE)), tj: nul(Tj),
   }), sortieExercice, (c, e) => c.definirParametresPortefeuilleExercice(e))
   commande(serveur, deps, 'definirFonctionTransverse', strict({
     id: ExerciceId, empreinte, code: CodeParametre, libelle: nul(z.string().max(120)), pourcentage: optionnel(Pourcentage), capaciteEtp: nul(Etp), active: optionnel(z.boolean()),

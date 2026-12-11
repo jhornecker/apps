@@ -551,6 +551,59 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
   })
 })
 
+/**
+ * Budget ventilé CAPEX / OPEX (UX-E04-F21) : la saisie en lignes et la synthèse de l'annuelle, sur un exercice neuf (2040) créé des deux côtés, donc sans
+ * rapport avec le scénario de la maquette. Statut, code d'erreur et corps de la synthèse sont comparés tels quels (instants neutralisés).
+ */
+const scenarioBudgetVentile = async (jouer: Joueur): Promise<Record<string, Reponse>> => {
+  const cmd = (nom: string, corps: unknown, role?: RoleJoue) => jouer('POST', `/commandes/${nom}`, corps, role)
+  const id = 'EXE-2040'
+  const lignes = [{ libelle: 'Projets', nature: 'capex', montant: 4_000_000 }, { libelle: null, nature: 'opex', montant: 2_500_000 }]
+  /** L'écriture réussie est comparée par ce qui compte (l'objet entier porte des instants et une empreinte propres à chaque serveur). */
+  const resume = (r: Reponse): Reponse => {
+    const o = r.corps as { ventilation?: boolean; enveloppe?: number | null; enveloppeLignes?: unknown[]; portefeuilles?: { portefeuille: string; enveloppe: number | null; enveloppeLignes: unknown[] }[] } | null
+    return r.statut === 200 ? { statut: 200, corps: { ventilation: o?.ventilation, enveloppe: o?.enveloppe, enveloppeLignes: o?.enveloppeLignes, portefeuilles: o?.portefeuilles } } : r
+  }
+  /**
+   * Les reliquats engagés dépendent des initiatives et du run de chaque jeu (le scénario de la maquette en pose que le vrai serveur n'a pas) : la synthèse se
+   * compare par sa **forme** (nuls, états, clés), les montants par la relation au disponible lu sur le même serveur (assertions plus bas).
+   */
+  const forme = (r: Reponse): Reponse => {
+    const v = (r.corps as { bandeau?: { ventilation: unknown } } | null)?.bandeau?.ventilation
+    const gabarit = (x: unknown): unknown => (typeof x === 'number' ? '<n>' : Array.isArray(x) ? x.map(gabarit) : x !== null && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, gabarit(y)])) : x)
+    return r.statut === 200 ? { statut: 200, corps: { ventilation: gabarit(v) } } : r
+  }
+  const reponses: Record<string, Reponse> = {}
+  reponses['creer'] = { statut: (await cmd('creerExercice', { annee: 2040, titre: 'Budget 2040' })).statut, corps: null }
+  reponses['lignes_et_total'] = await cmd('definirParametresExercice', { id, enveloppe: 1, enveloppeLignes: lignes })
+  reponses['ligne_negative'] = await cmd('definirParametresExercice', { id, enveloppeLignes: [{ montant: -1 }] })
+  reponses['nature_inconnue'] = await cmd('definirParametresExercice', { id, enveloppeLignes: [{ nature: 'autre', montant: 1 }] })
+  reponses['ventilation_texte'] = await cmd('definirParametresExercice', { id, ventilation: 'oui' })
+  reponses['trop_de_lignes'] = await cmd('definirParametresExercice', { id, enveloppeLignes: Array.from({ length: 21 }, () => ({ montant: 1 })) })
+  reponses['lecteur_refuse'] = await cmd('definirParametresExercice', { id, ventilation: true }, 'lecteur')
+  reponses['portefeuille_lignes_et_total'] = await cmd('definirParametresPortefeuilleExercice', { id, portefeuille: 'digital', enveloppe: 1, enveloppeLignes: lignes })
+  reponses['portefeuille_inconnu'] = await cmd('definirParametresPortefeuilleExercice', { id, portefeuille: 'inconnu', enveloppeLignes: lignes })
+  reponses['option_et_lignes'] = resume(await cmd('definirParametresExercice', { id, ventilation: true, enveloppeLignes: lignes, fraisStructure: 500_000, runExistant: 1_000_000 }))
+  reponses['portefeuille_lignes'] = resume(await cmd('definirParametresPortefeuilleExercice', { id, portefeuille: 'digital', enveloppeLignes: [{ nature: 'capex', montant: 700_000 }, { nature: 'opex', montant: 300_000 }] }))
+  // L'écran Paramètres lit l'exercice : option, lignes et total viennent du serveur (les compléments de capacité dépendent des équipes propres à chaque jeu).
+  const lu = await jouer('GET', `/budget/exercices/${id}`, undefined, 'lecteur')
+  const l = lu.corps as { exercice: { ventilation: boolean; enveloppe: number | null; enveloppeLignes: unknown[]; portefeuilles: unknown[] }; synthese: { detail: unknown } }
+  reponses['lecture_exercice'] = { statut: lu.statut, corps: { ventilation: l.exercice.ventilation, enveloppe: l.exercice.enveloppe, enveloppeLignes: l.exercice.enveloppeLignes, portefeuilles: l.exercice.portefeuilles } }
+  reponses['reliquats'] = { statut: lu.statut, corps: l.synthese.detail }
+  reponses['annuelle_ouverture'] = { statut: (await cmd('ouvrirCampagne', { exercice: id, nature: 'annuelle' })).statut, corps: null }
+  const lireSynthese = (role: RoleJoue, periode = 'A') => jouer('GET', `/budget/campagnes/${id}-${periode}/synthese`, undefined, role)
+  const annuelle = await lireSynthese('lecteur')
+  reponses['synthese_annuelle'] = forme(annuelle)
+  // Les montants de l'annuelle, bruts : lus par l'appelant pour vérifier la relation au disponible du serveur qui les a rendus.
+  reponses['montants_annuelle'] = { statut: annuelle.statut, corps: (annuelle.corps as { bandeau: { ventilation: unknown } }).bandeau.ventilation }
+  reponses['synthese_non_ventile'] = (await cmd('definirParametresExercice', { id, ventilation: false })).statut === 200 ? forme(await lireSynthese('porteur')) : { statut: 0, corps: null }
+  reponses['retrait_lignes_par_total'] = resume(await cmd('definirParametresExercice', { id, enveloppe: 6_000_000 }))
+  reponses['synthese_apres_total'] = forme(await lireSynthese('decideur'))
+  reponses['periode_ouverture'] = { statut: (await cmd('ouvrirCampagne', { exercice: id, nature: 'periode', debut: 1, dureeTrimestres: 2, portefeuilles: ['digital'] })).statut, corps: null }
+  reponses['synthese_periode'] = forme(await lireSynthese('lecteur', 'S1'))
+  return reponses
+}
+
 /** Routes manuelles du faux serveur : réponse simulée validée contre la forme du vrai serveur (ou, pour le BFF, son contrat). */
 type Socle = { methode: 'GET' | 'POST'; chemin: string; schema: (vrai: unknown) => z.ZodType }
 /** Forme d'une réponse du vrai serveur : tout ce que la maquette renvoie doit exister chez lui, avec le même type ; les listes simulées vides sont admises. */
@@ -566,6 +619,38 @@ const ROUTES_SOCLE: Socle[] = [
   { methode: 'GET', chemin: '/auth/session', schema: () => z.object({ connecte: z.boolean(), csrf: z.string(), utilisateur: z.object({ nom: z.string() }) }).strict() },
   { methode: 'POST', chemin: '/auth/deconnexion', schema: () => z.object({ redirection: z.string() }).strict() },
 ]
+describe('budget ventilé CAPEX / OPEX sur les deux serveurs (UX-E04-F21)', () => {
+  it('mêmes refus, mêmes droits et même synthèse annuelle ventilée, option activée, désactivée, total seul, campagne de période', async () => {
+    const faux = await scenarioBudgetVentile(fauxServeur())
+    const vrai = await scenarioBudgetVentile(await vraiServeur())
+    expect(Object.keys(faux)).toEqual(Object.keys(vrai))
+    const aComparer = Object.keys(vrai).filter((e) => e !== 'reliquats' && e !== 'montants_annuelle')
+    for (const etape of aComparer) expect(normaliser(faux[etape]), etape).toEqual(normaliser(vrai[etape]))
+    // Garde-fou du garde-fou : le scénario joue bien les cas voulus sur le vrai serveur.
+    expect(vrai['lignes_et_total']).toMatchObject({ statut: 400, corps: { erreur: { code: 'validation', chemin: 'enveloppe', detail: 'champs_exclusifs' } } })
+    expect(vrai['ligne_negative']?.statut).toBe(400)
+    expect(vrai['trop_de_lignes']?.statut).toBe(400)
+    expect(vrai['lecteur_refuse']?.statut).toBe(403)
+    expect(vrai['option_et_lignes']).toMatchObject({ statut: 200, corps: { ventilation: true, enveloppe: 6_500_000 } })
+    const ventilation = (r: Reponse | undefined) => (r?.corps as { ventilation: unknown }).ventilation
+    // Mêmes relations sur chaque serveur : budget = enveloppe 6 500 000 − frais 500 000 − run 1 000 000 − reliquats (arrondi au millier) ;
+    // CAPEX + OPEX = budget ; CAPEX au plus les lignes CAPEX (4 000 000).
+    for (const [nom, r] of [['faux', faux], ['vrai', vrai]] as const) {
+      const reliquats = (r['reliquats']?.corps as { reliquatsEngages: number }).reliquatsEngages
+      const v = r['montants_annuelle']?.corps as { budget: { total: number; capex: number; opex: number }; retenus: { total: number }; reste: { etat: string; total: number } }
+      expect(v.budget.total, nom).toBe(Math.round((6_500_000 - 500_000 - 1_000_000 - reliquats) / 1000) * 1000)
+      expect(v.budget.capex + v.budget.opex, nom).toBe(v.budget.total)
+      expect(v.budget.capex, nom).toBeLessThanOrEqual(4_000_000)
+      // Les retenus et projetées de 2040 viennent des initiatives de chaque jeu ; Budget − Retenus = Reste, sur le même serveur.
+      expect(v.reste, nom).toMatchObject({ etat: 'dedans', total: v.budget.total - v.retenus.total })
+    }
+    expect(ventilation(vrai['synthese_annuelle'])).toMatchObject({ budget: { total: '<n>', capex: '<n>', opex: '<n>' }, reste: { etat: 'dedans', total: '<n>' }, nonRetenues: { nombre: '<n>', nonChiffrees: '<n>' } })
+    expect(ventilation(vrai['synthese_non_ventile'])).toMatchObject({ budget: { total: '<n>', capex: null, opex: null }, retenus: { capex: null, opex: null }, reste: { capex: null, opex: null } })
+    expect(ventilation(vrai['synthese_apres_total'])).toMatchObject({ budget: { total: '<n>', capex: null, opex: null } })
+    expect(ventilation(vrai['synthese_periode'])).toBeNull()
+  })
+})
+
 describe('lectures de l\'écran Instances sur les deux serveurs', () => {
   it('l\'agenda et les échéances ont la forme de leur schéma de sortie, et le même refus pour un type d\'instance inconnu sur les deux', async () => {
     const faux = fauxServeur()
