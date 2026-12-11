@@ -125,9 +125,10 @@ const apresDecision = async (): Promise<void> => {
             :id="(ligne as unknown as ReleaseApi).initiative"
             :titre="(ligne as unknown as ReleaseApi).titreInitiative"
           />
-          <template v-if="(ligne as unknown as ReleaseApi).titreLot">
-            · {{ (ligne as unknown as ReleaseApi).titreLot }}
-          </template>
+          <span
+            v-if="(ligne as unknown as ReleaseApi).titreLot"
+            class="aide bloc"
+          >{{ (ligne as unknown as ReleaseApi).titreLot }}</span>
         </template>
         <template #cell-prevue="{ ligne }">
           {{ (ligne as unknown as ReleaseApi).prevue === null ? '—' : date((ligne as unknown as ReleaseApi).prevue ?? '') }}
@@ -177,5 +178,6 @@ const apresDecision = async (): Promise<void> => {
 .comite { display: grid; gap: 1rem; }
 .choix { display: grid; gap: 0.25rem; max-inline-size: 24rem; font-size: 0.85rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; }
+.bloc { display: block; }
 .alerte { color: var(--texte-ecart); }
 </style>

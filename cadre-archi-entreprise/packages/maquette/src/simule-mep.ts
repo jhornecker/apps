@@ -21,7 +21,10 @@ const ok = (corps: unknown): Reponse => ({ statut: 200, corps })
 const erreur = (statut: number, code: string): Reponse => ({ statut, corps: { erreur: { code } } })
 
 export const creerSimuleMep = () => {
+  const complets = (ini: string): DocumentLie[] => (['hld', 'securite', 'conformite'] as const).map((type) => ({ type, url: `https://confluence.exemple.fr/pages/${type}-${ini.toLowerCase()}`, libelle: `${type}-${ini}`, par: 'a.durand', le: '2026-12-05' }))
   const documents = new Map<string, DocumentLie[]>([
+    ['INI-004', complets('INI-004')],
+    ['INI-006', complets('INI-006')],
     ['INI-001', [
       { type: 'hld', url: 'https://confluence.exemple.fr/pages/hld-portail-distributeurs', libelle: 'HLD-Portail-distributeurs-v0.9', par: 'a.durand', le: '2026-12-03' },
       { type: 'securite', url: 'https://confluence.exemple.fr/pages/formulaire-securite-ini-001', libelle: 'Formulaire-securite-INI-001', par: 'a.durand', le: '2026-12-04' },
