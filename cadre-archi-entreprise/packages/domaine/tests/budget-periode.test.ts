@@ -16,7 +16,7 @@ const campagne = (periode: PeriodeCampagne, portefeuilles: string[], etat: 'en_c
 const DEPART: Campagnes = [campagne('annuelle', []), campagne('t1', ['dig', 'dat']), campagne('s1', ['fin'])]
 const ligne = (initiative: string, portefeuille: string | null, conso: number[], p: Partial<LignePeriode> = {}): LignePeriode => ({
   initiative: initiative as IniId, portefeuille, retenue: true, finale: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
-  runTrimestre: [0, 0, 0, 0], montantExercice: conso.reduce((a, b) => a + b, 0) * K, runExercice: 0, ...p,
+  runTrimestre: [0, 0, 0, 0], montantExercice: conso.reduce((a, b) => a + b, 0) * K, runExercice: 0, capexTrimestre: [0, 0, 0, 0], capexExercice: 0, ...p,
 })
 const LIGNES: LignePeriode[] = [
   ligne('INI-001', 'dig', [600, 600, 600, 600]),
@@ -188,7 +188,7 @@ describe('repère trimestriel (Q3, V13-10)', () => {
 
 describe('lignePeriode (V13-2 à V13-4)', () => {
   const m = (p: Partial<MontantsInitiative> = {}) => ({
-    dansLaCampagne: true, statutBudget: 'engagee' as const, reliquatEngage: false, buildExercice: 400, runExercice: 40, totalExercice: 440,
+    dansLaCampagne: true, statutBudget: 'engagee' as const, reliquatEngage: false, buildExercice: 400, runExercice: 40, totalExercice: 440, compositionExercice: { interne: 0, externe: 0, accompagnement: 0, capex: 300, opex: 100, chargeInterneEuros: 0 },
     trimestresExercice: [100, 100, 100, 100].map((b, k) => ({ trimestre: `2027-T${String(k + 1)}`, build: b, run: 10, total: b + 10 })) as MontantsInitiative['trimestresExercice'], ...p,
   })
   const i = (p: object = {}) => ({ id: 'INI-001' as IniId, portefeuille: 'dig', campagneRetenue: 'EXE-2027-T1' as never, statut: 'en_instruction' as const, ...p })

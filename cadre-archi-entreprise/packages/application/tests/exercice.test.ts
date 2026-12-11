@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExerciceId, IniId } from '@cadre/domaine'
 import {
   creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, lireExercice, lireFiche, listerExercices, listerObjets, modifierObjet,
-  ParametragePortefeuillesMemoire, rechercher, exerciceParDefaut,
+  ParametragePortefeuillesMemoire, rechercher, exerciceParDefaut, listerHistoriqueExercice,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -177,7 +177,7 @@ describe('definirParametresPortefeuilleExercice', () => {
     const { m, deps } = avecBudget()
     await m.poser(objets.exercice())
     const a = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', enveloppe: 600_000, tj: 750 })
-    expect(a.ok && a.valeur.portefeuilles).toEqual([{ portefeuille: 'data', enveloppe: 600_000, tj: 750 }])
+    expect(a.ok && a.valeur.portefeuilles).toEqual([{ portefeuille: 'data', enveloppe: 600_000, enveloppeLignes: [], tj: 750 }])
     // LLD exercice-budgetaire § 2.2 : la capacité ne se saisit plus par portefeuille (elle se déduit des équipes) ; la clé est refusée
     const b = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', capaciteEtp: 6 } as never)
     expect(b).toMatchObject({ ok: false, erreur: { code: 'validation' } })
@@ -202,6 +202,121 @@ describe('definirParametresPortefeuilleExercice', () => {
     await m.poser(objets.exercice())
     const r = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', runExistant: 1 } as never)
     expect(r.ok).toBe(false)
+  })
+})
+
+describe('ventilation des enveloppes en lignes (UX-E04-F21, RG-VEN-01, 02)', () => {
+  const LIGNES = [{ libelle: 'Licences', nature: 'opex' as const, montant: 400_000 }, { libelle: null, nature: 'capex' as const, montant: 1_100_000 }]
+
+  it('l\'option est fausse par défaut ; le rôle qui saisit les paramètres la pose, le lecteur non', async () => {
+    const { m, deps } = avecBudget()
+    await m.poser(objets.exercice())
+    expect((await lire(m, 'EXE-2027'))?.ventilation).toBe(false)
+    const a = await definirParametresExercice(deps)({ id: EXE, ventilation: true })
+    expect(a.ok && a.valeur.ventilation).toBe(true)
+    const lecteur = avecBudget(['lecteur'])
+    await lecteur.m.poser(objets.exercice())
+    expect(await definirParametresExercice(lecteur.deps)({ id: EXE, ventilation: true })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    expect(await definirParametresExercice(deps)({ id: EXE, ventilation: 'oui' } as never)).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+
+  it('des lignes posent le total (leur somme) et sont écrites ; nature capex par défaut', async () => {
+    const { m, deps } = avecBudget()
+    await m.poser(objets.exercice())
+    const r = await definirParametresExercice(deps)({ id: EXE, enveloppeLignes: [{ libelle: null, montant: 500_000 }, ...LIGNES] })
+    expect(r.ok && r.valeur.enveloppe).toBe(2_000_000)
+    expect((await lire(m, 'EXE-2027'))?.enveloppeLignes).toEqual([
+      { libelle: null, nature: 'capex', montant: 500_000 }, { libelle: 'Licences', nature: 'opex', montant: 400_000 }, { libelle: null, nature: 'capex', montant: 1_100_000 },
+    ])
+  })
+
+  it('lignes non vides avec `enveloppe` dans le même envoi : champs_exclusifs, rien d\'écrit', async () => {
+    const { m, deps } = avecBudget()
+    await m.poser(objets.exercice())
+    expect(await definirParametresExercice(deps)({ id: EXE, enveloppe: 1, enveloppeLignes: LIGNES })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'enveloppe', detail: 'champs_exclusifs' } })
+    expect((await lire(m, 'EXE-2027'))?.enveloppe).toBe(7_200_000)
+  })
+
+  it('lignes vides : les lignes sont retirées, le total reste', async () => {
+    const { m, deps } = avecBudget()
+    await m.poser(objets.exercice())
+    await definirParametresExercice(deps)({ id: EXE, enveloppeLignes: LIGNES })
+    const r = await definirParametresExercice(deps)({ id: EXE, enveloppeLignes: [] })
+    expect(r.ok && [r.valeur.enveloppe, r.valeur.enveloppeLignes]).toEqual([1_500_000, []])
+  })
+
+  it('un total seul, ou nul, retire les lignes ; l\'historique les garde', async () => {
+    const { m, deps } = avecBudget()
+    await m.poser(objets.exercice())
+    await definirParametresExercice(deps)({ id: EXE, enveloppeLignes: LIGNES })
+    const a = await definirParametresExercice(deps)({ id: EXE, enveloppe: 1_800_000 })
+    expect(a.ok && [a.valeur.enveloppe, a.valeur.enveloppeLignes]).toEqual([1_800_000, []])
+    await definirParametresExercice(deps)({ id: EXE, enveloppeLignes: LIGNES })
+    const b = await definirParametresExercice(deps)({ id: EXE, enveloppe: null })
+    expect(b.ok && [b.valeur.enveloppe, b.valeur.enveloppeLignes]).toEqual([null, []])
+    expect((await m.depot.versions(EXE)).length).toBeGreaterThanOrEqual(4)
+  })
+
+  it('désactiver l\'option garde les lignes et les totaux', async () => {
+    const { m, deps } = avecBudget()
+    await m.poser(objets.exercice())
+    await definirParametresExercice(deps)({ id: EXE, ventilation: true })
+    await definirParametresExercice(deps)({ id: EXE, enveloppeLignes: LIGNES })
+    const r = await definirParametresExercice(deps)({ id: EXE, ventilation: false })
+    expect(r.ok && [r.valeur.ventilation, r.valeur.enveloppe, r.valeur.enveloppeLignes.length]).toEqual([false, 1_500_000, 2])
+  })
+
+  it('refuse plus de 20 lignes, un montant négatif ou décimal, une nature inconnue, une clé inconnue', async () => {
+    const { m, deps } = avecBudget()
+    await m.poser(objets.exercice())
+    const vingtEtUne = Array.from({ length: 21 }, () => ({ montant: 1 }))
+    for (const enveloppeLignes of [vingtEtUne, [{ montant: -1 }], [{ montant: 1.5 }], [{ montant: 1, nature: 'autre' }], [{ montant: 1, inconnu: 1 }]]) {
+      const r = await definirParametresExercice(deps)({ id: EXE, enveloppeLignes } as never)
+      expect(r, JSON.stringify(enveloppeLignes)).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    }
+    expect((await lire(m, 'EXE-2027'))?.enveloppeLignes).toEqual([])
+  })
+
+  it('l\'historique de l\'exercice trace l\'option et les lignes', async () => {
+    const { m, deps } = avecBudget()
+    await m.poser(objets.exercice())
+    await definirParametresExercice(deps)({ id: EXE, ventilation: true })
+    await definirParametresExercice(deps)({ id: EXE, enveloppeLignes: LIGNES })
+    m.horloge.avancer()
+    await definirParametresExercice(deps)({ id: EXE, enveloppe: 1 })
+    const h = await listerHistoriqueExercice(deps)({ exercice: EXE })
+    const champs = h.ok ? h.valeur.lignes.map((l) => l.champ) : []
+    expect(champs).toContain('ventilation')
+    expect(champs).toContain('enveloppeLignes')
+  })
+
+  it('portefeuille : mêmes règles (lignes, exclusivité, retrait, total seul)', async () => {
+    const { m, deps } = avecBudget()
+    await m.poser(objets.exercice())
+    const a = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', enveloppeLignes: LIGNES })
+    expect(a.ok && a.valeur.portefeuilles).toEqual([{ portefeuille: 'digital', enveloppe: 1_500_000, enveloppeLignes: LIGNES, tj: null }])
+    expect(await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', enveloppe: 1, enveloppeLignes: LIGNES }))
+      .toEqual({ ok: false, erreur: { code: 'validation', chemin: 'enveloppe', detail: 'champs_exclusifs' } })
+    // Un envoi qui ne parle que du TJ ne touche ni le total ni les lignes.
+    const tj = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', tj: 650 })
+    expect(tj.ok && [tj.valeur.portefeuilles[0]?.enveloppe, tj.valeur.portefeuilles[0]?.enveloppeLignes.length]).toEqual([1_500_000, 2])
+    const vide = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', enveloppeLignes: [] })
+    expect(vide.ok && [vide.valeur.portefeuilles[0]?.enveloppe, vide.valeur.portefeuilles[0]?.enveloppeLignes]).toEqual([1_500_000, []])
+    await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', enveloppeLignes: LIGNES })
+    const seul = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'digital', enveloppe: 900_000 })
+    expect(seul.ok && [seul.valeur.portefeuilles[0]?.enveloppe, seul.valeur.portefeuilles[0]?.enveloppeLignes]).toEqual([900_000, []])
+    await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', enveloppeLignes: LIGNES })
+    const nul = await definirParametresPortefeuilleExercice(deps)({ id: EXE, portefeuille: 'data', enveloppe: null })
+    expect(nul.ok && [nul.valeur.portefeuilles[1]?.enveloppe, nul.valeur.portefeuilles[1]?.enveloppeLignes]).toEqual([null, []])
+  })
+
+  it('le fichier de l\'exercice garde la clé ventilation et les lignes dans la lecture', async () => {
+    const { m, deps } = avecBudget()
+    await m.poser(objets.exercice())
+    await definirParametresExercice(deps)({ id: EXE, ventilation: true, enveloppe: null })
+    await definirParametresExercice(deps)({ id: EXE, enveloppeLignes: LIGNES })
+    const lu = await lireExercice(deps)({ id: EXE })
+    expect(lu.ok && [lu.valeur.exercice.ventilation, lu.valeur.exercice.enveloppeLignes.length, lu.valeur.synthese.detail.enveloppe]).toEqual([true, 2, 1_500_000])
   })
 })
 
