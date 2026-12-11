@@ -105,7 +105,7 @@ export type OptionsPage = {
 }
 
 export const page = (o: OptionsPage): Brut => h`<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${o.titre} · Hub Cadre</title><link rel="stylesheet" href="/hub.css"></head><body>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${o.titre} · Hub Cadre</title><link rel="stylesheet" href="/hub.css"><script src="/hub.js" defer></script></head><body>
 ${o.dev ? h`<div class="maq">Mode développement · opérateur fictif · aucune donnée réelle</div>` : ''}
 <div class="top"><b>Cadre</b><span class="sep">|</span><a href="/">Hub des clients</a><span class="op">Opérateur : ${o.operateur.nom} · groupe ${o.operateur.groupe}</span><form method="post" action="/deconnexion"><input type="hidden" name="_csrf" value="${o.csrf}"><button class="quitter" type="submit">Se déconnecter</button></form></div>
 <div class="${o.dense === true ? 'page dense' : 'page'}">${o.contenu}</div>
@@ -114,7 +114,7 @@ ${o.barre ?? ''}${o.voile ?? ''}</body></html>
 
 /** Page sans session (accès refusé, erreurs de connexion) : aucun menu. */
 export const pageSimple = (titre: string, corps: Fragment): Brut => h`<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${titre} · Hub Cadre</title><link rel="stylesheet" href="/hub.css"></head><body>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${titre} · Hub Cadre</title><link rel="stylesheet" href="/hub.css"><script src="/hub.js" defer></script></head><body>
 <div class="top"><b>Cadre</b><span class="sep">|</span><span>Hub des clients</span></div>
 <div class="card boite">${corps}</div></body></html>
 `

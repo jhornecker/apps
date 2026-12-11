@@ -37,6 +37,7 @@ import {
 } from './spawner.ts'
 import { schemaDemandeValide } from './demande.ts'
 import { CSS } from './vues/css.ts'
+import { SCRIPT } from './vues/script.ts'
 import { page, type Operateur } from './vues/commun.ts'
 import {
   vueDomaines,
@@ -130,6 +131,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
   }
 
   // ---- Routes publiques ----
+  app.get('/hub.js', (_req, reponse) => reponse.header('cache-control', 'public, max-age=300').type('text/javascript; charset=utf-8').send(SCRIPT))
   app.get('/hub.css', (_req, reponse) => reponse.header('cache-control', 'public, max-age=300').type('text/css; charset=utf-8').send(CSS))
   app.get('/sante', (_req, reponse) => reponse.type('application/json').send({ ok: true }))
 
@@ -175,7 +177,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
   // ---- Garde : tout le reste exige une session d'opérateur ----
   app.addHook('onRequest', async (req, reponse) => {
     const chemin = req.url.split('?')[0] ?? ''
-    if (chemin === '/hub.css' || chemin === '/sante' || chemin.startsWith('/connexion') || chemin.startsWith('/api/')) return
+    if (chemin === '/hub.css' || chemin === '/hub.js' || chemin === '/sante' || chemin.startsWith('/connexion') || chemin.startsWith('/api/')) return
     let s = ouvrirSession(req.cookies[nomCookie], config.cleSession, Math.floor(maintenant().getTime() / 1000))
     if (s === undefined && dev) {
       // Mode développement seulement (refusé en production par lireConfig) : opérateur fictif.
@@ -270,6 +272,8 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
 
   app.get('/clients/nouveau', (req, reponse) => formulaire(req, reponse, { valeurs: valeursParDefaut(), act: '', secretOidc: '', secretAssistant: '' }))
 
+  const creationsEnCours = new Set<string>()
+
   app.post('/clients', async (req, reponse) => {
     const s = session(req)
     const saisie = lireSaisie(corpsDe(req))
@@ -284,66 +288,77 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
     if (!verdict.ok) return formulaire(req, reponse, saisie, verdict.erreurs, 422)
     let { d, fiche, secrets } = verdict
     const code = d.code
-    const echecEntra = (e: unknown, nettoye: boolean): FastifyReply => formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: [], bandeau: bandeauEntra(e, nettoye) }, 502)
+    // Un seul envoi à la fois par code (double clic, deux onglets) : sinon deux applications Entra pour un même client.
+    if (creationsEnCours.has(code)) return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: [`La création du client ${code} est déjà en cours : patientez, puis ouvrez la liste des clients.`] }, 409)
+    creationsEnCours.add(code)
+    try {
+      const echecEntra = (e: unknown, nettoye: boolean): FastifyReply => formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: [], bandeau: bandeauEntra(e, nettoye) }, 502)
 
-    // Mode « auto » (RG-APP-01 à 07) : le hub crée l'application AVANT toute écriture dans le registre.
-    let cree: ApplicationCreee | undefined
-    const auto = verdict.auto
-    if (auto !== undefined) {
-      try {
-        if (!(await applications.compteExiste(auto.premierArchitecte))) {
-          return formulaire(req, reponse, saisie, { champs: { premierArchitecte: ['aucun compte avec cette adresse dans le tenant : le compte doit déjà exister'] }, domaines: {}, general: [] }, 422)
+      // Mode « auto » (RG-APP-01 à 07) : le hub crée l'application AVANT toute écriture dans le registre.
+      let cree: ApplicationCreee | undefined
+      const auto = verdict.auto
+      if (auto !== undefined) {
+        try {
+          const existante = await applications.applicationDuCode(code)
+          if (existante !== undefined) {
+            return formulaire(req, reponse, saisie, { champs: { code: [`une application Entra existe déjà pour ce code (${existante}) : supprimez-la dans Entra ou choisissez « application existante »`] }, domaines: {}, general: [] }, 409)
+          }
+          if (!(await applications.compteExiste(auto.premierArchitecte))) {
+            return formulaire(req, reponse, saisie, { champs: { premierArchitecte: ['aucun compte avec cette adresse dans le tenant : le compte doit déjà exister'] }, domaines: {}, general: [] }, 422)
+          }
+        } catch (e) {
+          console.warn(`[hub] création de l'application Entra du client ${code} : vérification du compte impossible (${detailErreur(e)})`)
+          await tracer(s, code, 'appli_echec', 'Vérification du premier architecte impossible')
+          return echecEntra(e, true)
         }
-      } catch (e) {
-        console.warn(`[hub] création de l'application Entra du client ${code} : vérification du compte impossible (${detailErreur(e)})`)
-        await tracer(s, code, 'appli_echec', 'Vérification du premier architecte impossible')
-        return echecEntra(e, true)
+        try {
+          cree = await applications.creerApplication({ code, nom: auto.nom, url: auto.url })
+        } catch (e) {
+          console.warn(`[hub] création de l'application Entra du client ${code} : ${detailErreur(e)}`)
+          await tracer(s, code, 'appli_echec', `Création de l'application impossible (${codeErreur(e)}) ; rien n'est resté dans Entra`)
+          return echecEntra(e, true)
+        }
+        const appId = cree.appId
+        await tracer(s, code, 'appli_creee', `Application ${appId} créée (secret chiffré aussitôt, expire le ${cree.secretExpire.slice(0, 10)})`)
+        try {
+          await applications.attribuerPremierArchitecte({ code, appId, adresse: auto.premierArchitecte })
+        } catch (e) {
+          console.warn(`[hub] création de l'application Entra du client ${code} : attribution du premier architecte impossible (${detailErreur(e)})`)
+          await tracer(s, code, 'appli_echec', `Application ${appId} : attribution du premier architecte impossible (${codeErreur(e)})`)
+          return echecEntra(e, await compenser(s, code, cree))
+        }
+        await tracer(s, code, 'premier_architecte', `Application ${appId} : rôle architecte attribué à ${masquerAdresse(auto.premierArchitecte)}`)
+        const final = auto.finaliser(appId)
+        d = final.d
+        fiche = final.fiche
+        secrets = { ...secrets, CADRE_OIDC_CLIENT_SECRET: cree.secret }
       }
-      try {
-        cree = await applications.creerApplication({ code, nom: auto.nom, url: auto.url })
-      } catch (e) {
-        console.warn(`[hub] création de l'application Entra du client ${code} : ${detailErreur(e)}`)
-        await tracer(s, code, 'appli_echec', `Création de l'application impossible (${codeErreur(e)}) ; rien n'est resté dans Entra`)
-        return echecEntra(e, true)
-      }
-      const appId = cree.appId
-      await tracer(s, code, 'appli_creee', `Application ${appId} créée (secret chiffré aussitôt, expire le ${cree.secretExpire.slice(0, 10)})`)
-      try {
-        await applications.attribuerPremierArchitecte({ code, appId, adresse: auto.premierArchitecte })
-      } catch (e) {
-        console.warn(`[hub] création de l'application Entra du client ${code} : attribution du premier architecte impossible (${detailErreur(e)})`)
-        await tracer(s, code, 'appli_echec', `Application ${appId} : attribution du premier architecte impossible (${codeErreur(e)})`)
-        return echecEntra(e, await compenser(s, code, cree))
-      }
-      await tracer(s, code, 'premier_architecte', `Application ${appId} : rôle architecte attribué à ${masquerAdresse(auto.premierArchitecte)}`)
-      const final = auto.finaliser(appId)
-      d = final.d
-      fiche = final.fiche
-      secrets = { ...secrets, CADRE_OIDC_CLIENT_SECRET: cree.secret }
-    }
 
-    // Tout ou rien (RG-APP-06) : si le chiffrement ou l'écriture échoue, l'application créée est supprimée.
-    let chiffre: string
-    try {
-      chiffre = await chiffrer(config.racine, code, secrets, executeur)
-    } catch {
-      if (cree !== undefined) await compenser(s, code, cree)
-      return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: ['Chiffrement des secrets impossible (sops ou .sops.yaml) : rien n\'a été écrit.'] }, 500)
-    }
-    try {
-      await ecrireFiche(config.racine, code, fiche)
-      await ecrireSecretsChiffres(config.racine, code, chiffre)
-      if (cree !== undefined && auto !== undefined) {
-        await ecrireAppliEntra(config.racine, code, { appId: cree.appId, objectId: cree.objectId, nom: cree.nom, creeeLe: maintenant().toISOString(), secretExpire: cree.secretExpire, premierArchitecte: auto.premierArchitecte, creeeParHub: true })
+      // Tout ou rien (RG-APP-06) : si le chiffrement ou l'écriture échoue, l'application créée est supprimée.
+      let chiffre: string
+      try {
+        chiffre = await chiffrer(config.racine, code, secrets, executeur)
+      } catch {
+        if (cree !== undefined) await compenser(s, code, cree)
+        return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: ['Chiffrement des secrets impossible (sops ou .sops.yaml) : rien n\'a été écrit.'] }, 500)
       }
-      await demander(s, code, 'creer')
-    } catch {
-      await retirerFiche(config.racine, code).catch(() => undefined)
-      if (cree !== undefined) await compenser(s, code, cree)
-      return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: ['Écriture dans le registre impossible : rien n\'a été créé.'] }, 500)
+      try {
+        await ecrireFiche(config.racine, code, fiche)
+        await ecrireSecretsChiffres(config.racine, code, chiffre)
+        if (cree !== undefined && auto !== undefined) {
+          await ecrireAppliEntra(config.racine, code, { appId: cree.appId, objectId: cree.objectId, nom: cree.nom, creeeLe: maintenant().toISOString(), secretExpire: cree.secretExpire, premierArchitecte: auto.premierArchitecte, creeeParHub: true })
+        }
+        await demander(s, code, 'creer')
+      } catch {
+        await retirerFiche(config.racine, code).catch(() => undefined)
+        if (cree !== undefined) await compenser(s, code, cree)
+        return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: ['Écriture dans le registre impossible : rien n\'a été créé.'] }, 500)
+      }
+      await tracer(s, code, 'creation', `Version ${d.version}, ${d.pilote === 'kubernetes' ? 'Kubernetes' : 'VM compose'}, données de départ : ${d.donnees_depart}`)
+      return reponse.redirect(cree !== undefined ? `/clients/${code}?appli=creee` : `/clients/${code}?demande=creer`)
+    } finally {
+      creationsEnCours.delete(code)
     }
-    await tracer(s, code, 'creation', `Version ${d.version}, ${d.pilote === 'kubernetes' ? 'Kubernetes' : 'VM compose'}, données de départ : ${d.donnees_depart}`)
-    return reponse.redirect(cree !== undefined ? `/clients/${code}?appli=creee` : `/clients/${code}?demande=creer`)
   })
 
   // ---- Fiche ----

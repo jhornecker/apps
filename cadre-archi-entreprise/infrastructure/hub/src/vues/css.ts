@@ -99,4 +99,5 @@ button.chip{cursor:pointer}
 .modale .erreur-form{color:#a02828;font-weight:600;margin-bottom:8px}
 /* erreurs */
 .boite{max-width:560px;margin:80px auto;padding:28px}
+.btn.en-cours{position:relative;color:transparent!important}.btn.en-cours::after{content:'';position:absolute;inset:0;margin:auto;width:14px;height:14px;border:2px solid currentColor;border-color:#fff #fff transparent transparent;border-radius:50%;animation:tourne .8s linear infinite}.btn:not(.p).en-cours::after{border-color:var(--acc) var(--acc) transparent transparent}button:disabled{cursor:progress;opacity:.75}@keyframes tourne{to{transform:rotate(360deg)}}
 `

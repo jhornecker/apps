@@ -8,6 +8,7 @@ export const applicationsMemoire = (annuaire: AnnuaireMemoire, maintenant: () =>
   return {
     creees,
     compteExiste: () => Promise.resolve(true),
+    applicationDuCode: (code) => Promise.resolve([...creees.entries()].find(([, c]) => c === code)?.[0]),
     creerApplication: (a) => {
       const objectId = randomUUID()
       creees.set(objectId, a.code)

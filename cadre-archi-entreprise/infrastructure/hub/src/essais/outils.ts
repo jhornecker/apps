@@ -132,3 +132,6 @@ export const oidcFactice = (claims: Revendications | Error): FournisseurOidc => 
   urlAutorisation: ({ state }) => Promise.resolve(new URL(`https://idp.exemple/operateurs/authorize?state=${state}`)),
   echanger: () => (claims instanceof Error ? Promise.reject(claims) : Promise.resolve(claims)),
 })
+
+/** Retire la seule balise script admise (le fichier du hub, même origine) : tout autre `<script` reste une faute. */
+export const sansScriptHub = (html: string): string => html.replaceAll('<script src="/hub.js" defer></script>', '')

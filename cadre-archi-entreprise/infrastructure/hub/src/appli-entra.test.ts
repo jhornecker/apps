@@ -4,7 +4,7 @@ import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
 import { annuaireEntra, type ClientHttp, type RequeteHttp } from './annuaire/entra-external-id.ts'
 import { ErreurAnnuaire } from './annuaire/port.ts'
-import { creerBanc, poserClient, SECRET_IA, toutLeContenu, type Banc } from './essais/outils.ts'
+import { creerBanc, poserClient, sansScriptHub, SECRET_IA, toutLeContenu, type Banc } from './essais/outils.ts'
 
 /** Graph factice : aucun réseau. Chaque appel est enregistré ; `echec` force un statut pour un appel donné. */
 const OBJ = 'aaaaaaaa-0000-4000-8000-000000000001'
@@ -22,6 +22,8 @@ type Faux = {
   readonly attentes: number[]
   tags: string[]
   compteAbsent: boolean
+  /** appId d'une application qui porte déjà le tag du client (doublon). */
+  existante: string | undefined
   echec: (methode: string, chemin: string, essai: number) => { statut: number; corps?: unknown } | undefined
 }
 
@@ -48,6 +50,7 @@ const fauxGraph = (): Faux => {
     attentes: [],
     tags: ['cadre', 'cadre-client:acme'],
     compteAbsent: false,
+    existante: undefined,
     echec: () => undefined,
     traces: () => appels.filter((a) => !a.url.includes('/oauth2/')).map((a) => `${a.methode} ${decodeURIComponent(chemin(a.url)).split('?')[0] ?? ''}`),
     corps: (methode, motif) => {
@@ -69,6 +72,7 @@ const fauxGraph = (): Faux => {
       if (r.methode === 'POST' && p === '/servicePrincipals') return Promise.resolve({ statut: 201, corps: { id: SP } })
       if (r.methode === 'GET' && p.startsWith('/users')) return Promise.resolve({ statut: 200, corps: { value: faux.compteAbsent ? [] : [{ id: 'u-1', displayName: 'J. Martin', mail: /mail eq '([^']+)'/.exec(decodeURIComponent(p))?.[1] ?? ARCHITECTE }] } })
       if (r.methode === 'POST' && p.endsWith('/appRoleAssignedTo')) return Promise.resolve({ statut: 201, corps: {} })
+      if (r.methode === 'GET' && p.startsWith('/applications?')) return Promise.resolve({ statut: 200, corps: { value: faux.existante !== undefined ? [{ appId: faux.existante }] : [] } })
       if (r.methode === 'GET' && p.startsWith(`/applications/${OBJ}`)) return Promise.resolve({ statut: 200, corps: { id: OBJ, tags: faux.tags } })
       if (r.methode === 'DELETE') return Promise.resolve({ statut: 204, corps: undefined })
       return Promise.resolve({ statut: 500, corps: undefined })
@@ -248,7 +252,7 @@ describe('création d\'un client : application Entra automatique', () => {
     const r = await b.post('/clients', formAuto({ mcp: '1' }))
     expect(r.statusCode).toBe(302)
     expect(r.headers.location).toBe('/clients/acme?appli=creee')
-    expect(f.traces().filter((t) => !t.startsWith('GET /users'))).toEqual(['POST /applications', `PATCH /applications/${OBJ}`, `POST /applications/${OBJ}/addPassword`, 'POST /servicePrincipals', `POST /servicePrincipals/${SP}/appRoleAssignedTo`])
+    expect(f.traces().filter((t) => !t.startsWith('GET /users'))).toEqual(['GET /applications', 'POST /applications', `PATCH /applications/${OBJ}`, `POST /applications/${OBJ}/addPassword`, 'POST /servicePrincipals', `POST /servicePrincipals/${SP}/appRoleAssignedTo`])
 
     const d = parse(readFileSync(join(b.racine, 'clients', 'acme', 'client.yaml'), 'utf8')) as { idp: Record<string, string>; offre: { mcp: { audience: string } } }
     expect(d.idp['client_id']).toBe(APP)
@@ -355,6 +359,22 @@ describe('création d\'un client : application Entra automatique', () => {
     expect(r.statusCode).toBe(302)
   })
 
+  it('doublon : une application porte déjà le tag du code → refus 409, aucune création ; deux envois simultanés → une seule application', async () => {
+    const f = fauxGraph()
+    f.existante = 'dddddddd-0000-4000-8000-000000000009'
+    const b = await bancGraph(f)
+    const r = await b.post('/clients', formAuto())
+    expect(r.statusCode).toBe(409)
+    expect(r.body).toMatch(/application Entra existe déjà pour ce code/i)
+    expect(f.traces()).not.toContain('POST /applications')
+
+    const g = fauxGraph()
+    const c = await bancGraph(g)
+    const [r1, r2] = await Promise.all([c.post('/clients', formAuto()), c.post('/clients', formAuto())])
+    expect([r1.statusCode, r2.statusCode].sort()).toEqual([302, 409])
+    expect(g.traces().filter((t) => t === 'POST /applications')).toHaveLength(1)
+  })
+
   it('compte du premier architecte introuvable dans le tenant : refus AVANT la création de l\'application', async () => {
     const f = fauxGraph()
     f.compteAbsent = true
@@ -396,7 +416,7 @@ describe('création d\'un client : application Entra automatique', () => {
     expect(r.body).not.toContain('>Audience<')
     expect(r.body).toContain('Application existante')
     expect(r.body).toContain('Application (client_id)')
-    expect(r.body).not.toMatch(/style="|<script/)
+    expect(sansScriptHub(r.body)).not.toMatch(/style="|<script/)
     // un seul champ de secret d'application, dans la section 3 (avant « Offre »)
     expect(r.body.indexOf('id="secretOidc"')).toBeLessThan(r.body.indexOf('<span class="n">4</span>'))
   })

@@ -364,6 +364,13 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
   }
 
   const applicationsApi: ApplicationsEntra = {
+    applicationDuCode: async (code) => {
+      const filtre = `tags/any(t:t eq ${litteral(`cadre-client:${code}`)})`
+      const rep = await graph('GET', `/applications?$filter=${encodeURIComponent(filtre)}&$select=appId`)
+      const liste = z.object({ value: z.array(z.object({ appId: z.string() })) }).safeParse(rep.corps)
+      return liste.success ? liste.data.value[0]?.appId : undefined
+    },
+
     compteExiste: async (adresse) => {
       const a = normaliserAdresse(adresse)
       return a !== undefined && (await trouverParAdresse(a)) !== undefined

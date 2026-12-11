@@ -20,6 +20,8 @@ export type ApplicationCreee = {
 export type ApplicationsEntra = {
   /** Le compte existe-t-il dans le tenant ? (vérifié AVANT de créer l'application, RG-APP-07) */
   readonly compteExiste: (adresse: string) => Promise<boolean>
+  /** appId d'une application qui porte déjà le tag `cadre-client:<code>` (jamais deux applications pour un client). */
+  readonly applicationDuCode: (code: string) => Promise<string | undefined>
   readonly creerApplication: (a: NouvelleApplication) => Promise<ApplicationCreee>
   /** Attribue le rôle `architecte` au compte (réessais bornés : réplication d'Entra). */
   readonly attribuerPremierArchitecte: (a: { readonly code: string; readonly appId: string; readonly adresse: string }) => Promise<void>

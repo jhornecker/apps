@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { creerBanc, MAINTENANT, poserClient, SECRET_IA, SECRET_OIDC, toutLeContenu, type Banc } from './essais/outils.ts'
+import { creerBanc, MAINTENANT, poserClient, sansScriptHub, SECRET_IA, SECRET_OIDC, toutLeContenu, type Banc } from './essais/outils.ts'
 
 const etatActif = (code: string, extra: Record<string, unknown> = {}): unknown => ({
   version: 1,
@@ -95,7 +95,7 @@ describe('pages rendues côté serveur', () => {
     expect((await b.get('/clients/acme/journal')).body).toContain('Le journal ne peut être ni modifié ni effacé depuis le hub.')
     for (const url of ['/', '/clients/nouveau', '/clients/acme', '/clients/acme/supprimer', '/clients/acme/journal']) {
       const p = await b.get(url)
-      expect(p.body, url).not.toMatch(/<script|\sstyle="|\sonclick=|\sonerror=|javascript:/i)
+      expect(sansScriptHub(p.body), url).not.toMatch(/<script|\sstyle="|\sonclick=|\sonerror=|javascript:/i)
       expect(p.headers['content-security-policy'], url).toContain("default-src 'self'")
     }
   })
@@ -110,7 +110,7 @@ describe('pages rendues côté serveur', () => {
     for (const url of ['/', '/clients/acme', '/clients/acme/journal', '/clients/acme/personnes', '/journal']) {
       const p = await b.get(url)
       expect(p.body, url).not.toContain('<img src=x')
-      expect(p.body, url).not.toContain('<script')
+      expect(sansScriptHub(p.body), url).not.toContain('<script')
       expect(p.body, url).toContain('&lt;')
     }
   })
@@ -128,6 +128,11 @@ describe('pages rendues côté serveur', () => {
     const b = await creerBanc()
     const css = await b.app.inject({ method: 'GET', url: '/hub.css' })
     expect(css.headers['content-type']).toContain('text/css')
+    // Script du hub (bouton bloqué + petit rond pendant l'envoi) : même origine, accessible sans session.
+    const js = await b.app.inject({ method: 'GET', url: '/hub.js' })
+    expect(js.statusCode).toBe(200)
+    expect(js.headers['content-type']).toContain('text/javascript')
+    expect(js.body).toContain('en-cours')
     expect((await b.get('/clients/inconnu')).statusCode).toBe(404)
     expect((await b.get('/clients/..%2F..%2Fetc')).statusCode).toBe(404)
   })
@@ -336,7 +341,7 @@ describe('actions et suppression', () => {
     expect(r.body).toContain('Supprimer Client acme ?')
     expect(r.body).toContain('pattern="acme"')
     expect(r.body).toContain('Sauvegarder et supprimer')
-    expect(r.body).not.toContain('<script')
+    expect(sansScriptHub(r.body)).not.toContain('<script')
   })
 })
 
