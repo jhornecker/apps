@@ -17,6 +17,7 @@
 | D7 | Incorporer | « **Incorporer dans les initiatives** » (ancien « Qualifier ») : bouton pour la **gouvernance et l'architecture** (demande du porteur du 11 décembre 2026). L'idée devient une initiative « En qualification » de la liste normale (choix du portefeuille et de la catégorie). Le porteur de portefeuille : question Q3 de la LLD. |
 | D8 | Écarter | Mêmes rôles que pour incorporer : **écarter avec un motif** ; l'idée reste visible dans « Écartées » avec la réponse. |
 | D10 | Matcher | Pile de cartes « Pas pour moi » (privé), « Je veux contribuer », « J'aime (+1) » ; page « Mes matchs » (rapprochements par enjeu, portefeuille, idées proches à fusionner). **Simple signal** : aucun effet sur un calcul de Cadre. |
+| D11 | Ménage | Demande du porteur (11 décembre 2026) : l'**administrateur** (l'architecte) archive, fusionne ou supprime des idées ; une idée a une **durée de vie réglable** dans le paramétrage (LLD § 6 bis, Q6). |
 | D9 | Hors circuit | Tant qu'elle est une idée : **ni budget, ni roadmap, ni calcul**. Les gains estimés ne servent à aucun calcul. |
 
 ## Hypothèses prises sur les PNG (à confirmer par le porteur)
@@ -30,6 +31,7 @@ Retenues sans question (les PNG validés les montrent) : onglets Matcher / Mes m
 - Q3 : le porteur de portefeuille peut-il incorporer et écarter ?
 - Q4 : matcher : raisons du rapprochement (recommandé) ou pourcentage d'affinité.
 - Q5 : un dépôt d'idée compte-t-il pour la licence ? (recommandé : non)
+- Q6 : durée de vie comptée depuis la dernière activité ou le dépôt ; à l'échéance, archivée ou écartée.
 
 ## PNG (dossier projet `ideation/`)
 
@@ -41,4 +43,4 @@ Retenues sans question (les PNG validés les montrent) : onglets Matcher / Mes m
 | --- | --- | --- | --- |
 | L1 | F01 à F05 | PNG | validés le 11 décembre 2026 |
 | L2 | — | LLD Opus (`docs/lld/ideation.md`) | écrite, questions Q1 à Q5 au porteur |
-| L3 | F01 à F05 | Maquette Vue puis serveur, en 4 étapes I1 à I4 (LLD § 7), chaque étape montrée dans la maquette | après les réponses |
+| L3 | F01 à F06 | Maquette Vue puis serveur, en 5 étapes I1 à I5 (LLD § 7), chaque étape montrée dans la maquette | après les réponses |

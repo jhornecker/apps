@@ -80,17 +80,18 @@ Fichier `idees/IDE-NNN.md`. ID `IdeId` : `^IDE-\d{3,}$`, attribué par le compte
 | --- | --- | --- |
 | `id`, `type: 'idee'` | | |
 | `titre` | texte, 3 à 200 caractères | **seul champ obligatoire** (D6) |
-| `statut` | `a_l_etude` · `incorporee` · `ecartee` | `a_l_etude` au dépôt |
+| `statut` | `a_l_etude` · `incorporee` · `ecartee` · `archivee` | `a_l_etude` au dépôt ; `archivee` : § 6 bis |
 | `corps` | markdown assaini, ≤ 5 000 caractères | la description |
 | `gains` | `{ texte: ≤ 300 car. \| null, montantAnnuel: entier ≥ 0 en euros \| null }` | facultatif, **jamais lu par un calcul** (RG-IDE-04) ; omis du fichier tant que vide |
 | `portefeuille` | `CodeParametre \| null` | facultatif : proposé par le demandeur ou posé par la gouvernance ; sert aux filtres et au matcher |
 | `liensDocuments` | `{ libelle ≤ 120, url https }[]`, ≤ 10 | liens (« Étude pilote magasin 12 ») ; les fichiers sont des `piecesJointes` |
 | `liens` | `idee sert enjeu`, ≤ 5 | enjeux visés (stratégiques ou opérationnels), « proposés par le demandeur, à confirmer » |
 | `incorporation` | `{ initiative: IniId, par: Personne, le: DateIso } \| null` | posé par `incorporerIdee` ; omis tant que nul |
+| `archive` | `{ motif: 'manuel' \| 'expiration', statutAvant, par, le } \| null` | posé par `archiverIdee` ou par l'expiration ; omis tant que nul |
 | `ecart` | `{ motif: MotifEcart, explication: ≤ 1 000 \| null, rattacheeA: IniId \| IdeId \| null, par, le } \| null` | posé par `ecarterIdee` ; omis tant que nul |
 | `creePar`, `creeLe`, `modifiePar`, `modifieLe`, `tags`, `commentaires`, `piecesJointes` | champs communs | `creePar` est le **demandeur** (D6, jamais saisi) |
 
-`MotifEcart` : `deja_couvert`, `hors_perimetre`, `pas_prioritaire`, `trop_flou`, `autre` (codes neutres ; libellés dans `locales/fr`).
+`MotifEcart` : `deja_couvert`, `hors_perimetre`, `pas_prioritaire`, `trop_flou`, `fusionnee` (posé seulement par `fusionnerIdees`), `autre` (codes neutres ; libellés dans `locales/fr`).
 
 ### 2.3 Ajouts aux objets existants
 
@@ -111,7 +112,7 @@ Deux fichiers, écrits seulement par le code (écriture atomique, sous le verrou
 - `ideation/reactions.json` : soutiens et contributions, par idée. Exporté avec le référentiel (c'est la vie des idées).
 
 ```json
-{ "IDE-007": { "votes": ["c.lefevre", "m.pinel"], "contributeurs": ["m.pinel", "s.benali"] } }
+{ "IDE-007": { "votes": ["c.lefevre", "m.pinel"], "contributeurs": ["m.pinel", "s.benali"], "activite": "2026-12-11" } }
 ```
 
 - `parametrage/idees-passees.json` : « Pas pour moi », par personne (`{ "c.lefevre": ["IDE-004"] }`). **Exclu de l'export** (`FICHIERS_NON_EXPORTES`), comme `visites.json` : c'est une donnée privée.
@@ -140,7 +141,8 @@ Bornes : 10 000 personnes par liste, 2 000 idées. Fichier absent : aucune réac
 | `deposerIdee` | oui | oui | oui | oui | oui | 10 dépôts par personne et par jour au plus (`trop_d_idees`) |
 | `modifierIdee`, `joindreDocumentIdee` | demandeur | demandeur | demandeur | demandeur | oui | idée `a_l_etude` ; l'architecte peut corriger toute idée à l'étude |
 | `soutenirIdee`, `contribuerIdee`, `passerIdee`, `commenterIdee`, `proposerRapprochement` | oui | oui | oui | oui | oui | idée `a_l_etude` (sauf `passerIdee`) |
-| `incorporerIdee`, `ecarterIdee`, `remettreALEtude` | non | non | **Q3** | oui | oui | idée dans le bon statut |
+| `incorporerIdee`, `ecarterIdee`, `remettreALEtude`, `fusionnerIdees` | non | non | **Q3** | oui | oui | idée dans le bon statut |
+| `archiverIdees`, `supprimerIdee`, `restaurerIdee`, `regler la durée de vie` (`modifierParametrageIdees`) | non | non | non | non | oui (administration) | § 6 bis |
 
 `responsable_production` a les droits du lecteur, comme ailleurs.
 
@@ -223,6 +225,31 @@ Le PNG 10 montre « 92 % d'affinité ». Avec une à cinq raisons par idée, un 
 
 « Proposer de fusionner » ne fusionne rien : il laisse un commentaire sur les deux idées. La gouvernance tranche en écartant l'une avec le motif « déjà couvert », rattachée à l'autre (`rattacheeA: IDE-NNN`). Ses soutiens ne sont pas reportés : chacun peut soutenir l'autre idée.
 
+## 6 bis. Ménage par l'administrateur et durée de vie
+
+Demande du porteur du 11 décembre 2026 : « il faut pouvoir nettoyer aussi par un admin » et « une idée a une durée de vie réglable ». Cadre n'a pas de rôle administrateur : l'administration est celle de l'**architecte** (comme l'export, la santé et la licence).
+
+### 6 bis.1 Gestes de ménage
+
+| Geste | Commande | Effet | Réversible |
+| --- | --- | --- | --- |
+| **Archiver** | `archiverIdees` (`ids[]`, 1 à 200, `motif?` ≤ 500) | statut `archivee`, `archive.statutAvant` garde l'état d'avant. L'idée sort des onglets À l'étude, Incorporées, Écartées et du matcher ; elle reste lisible dans l'onglet « Archivées » (architecte et demandeur seulement). Réactions et commentaires gardés. | oui, `restaurerIdee` (retour au statut d'avant ; une idée à l'étude repart avec une durée de vie neuve) |
+| **Fusionner** | `fusionnerIdees` (`source`, `cible`, `explication?`) — architecte et gouvernance, comme écarter | la source passe `ecartee`, motif `fusionnee`, rattachée à la cible. Soutiens et contributeurs **reportés** sur la cible (union : une personne ne compte qu'une fois). Commentaires et documents restent sur la source ; un commentaire automatique sur la cible cite la source. Le demandeur de la source est prévenu. Les deux idées doivent être à l'étude. | non (les soutiens reportés ne sont pas défaits) ; la source peut être remise à l'étude |
+| **Supprimer** | `supprimerIdee` (`id`, `motif` obligatoire) | contenu à retirer (propos déplacé, données personnelles, doublon vide). Suppression **logique** : le fichier passe dans `_corbeille/` (mécanisme existant), ses réactions sont retirées, le journal d'accès garde l'ID, l'auteur et le motif (jamais le contenu). Refusée pour une idée incorporée (`idee_incorporee` : l'initiative la cite ; archiver à la place). | par restauration de fichier hors application seulement |
+
+« Proposer de fusionner » (§ 5.3), ouvert à tous, reste un simple commentaire ; `fusionnerIdees` est le geste qui tranche.
+
+### 6 bis.2 Durée de vie
+
+- Réglage `parametrage/ideation.yaml` : `duree_vie_jours` (30 à 730, **180 par défaut** ; 0 = sans limite) et `rappel_jours` (1 à 60, **14 par défaut**). Écrit par `modifierParametrageIdees` (architecte), onglet Paramétrage › Idées ; relu à chaque lecture ; absent : les défauts ; invalide : le dernier valide reste servi, jamais écrasé (comme `enjeux.yaml`).
+- Ne concerne que les idées **à l'étude**. Une idée incorporée ou écartée n'expire pas (l'administrateur peut l'archiver).
+- Le compte part de la **dernière activité** : dépôt, modification, soutien, contribution, commentaire (`activite` dans `reactions.json`, mise à jour par ces commandes). Une idée qui vit ne meurt pas ; une idée oubliée s'en va seule. **Question Q6.**
+- Échéance = dernière activité + durée. Calculée à la lecture, jamais stockée ; la fiche et la liste affichent « expire le … » dans les `rappel_jours` derniers jours.
+- Passage quotidien du planificateur existant (`api/src/planificateur.ts`, identité `systeme`) :
+  1. à `rappel_jours` de l'échéance : le demandeur est prévenu une fois (« un soutien ou un commentaire la prolonge »), journal d'envoi idempotent comme les alertes ;
+  2. à l'échéance : `archivee`, `archive.motif = expiration`, écrite par `systeme` (note d'écriture `expirerIdees`). Ni écartée, ni supprimée : rien n'est perdu, le demandeur ou l'architecte peut la faire revenir (`restaurerIdee`).
+- Changer le réglage ne fait rien expirer d'un coup : une baisse de la durée ne compte qu'à partir du passage suivant, et le rappel part toujours avant l'archivage (une idée dont l'échéance est déjà passée reçoit d'abord son rappel, puis est archivée `rappel_jours` plus tard).
+
 ## 6. Hors circuit et garde-fous
 
 | Règle | Où | Test |
@@ -238,6 +265,10 @@ Le PNG 10 montre « 92 % d'affinité ». Avec une à cinq raisons par idée, un 
 | RG-IDE-33 Écarter : motif obligatoire. | `ecarterIdee` | refus sans motif |
 | RG-IDE-41 Les réactions ne créent pas de version et ne comptent pas pour la licence. | fichier `reactions.json` | un vote ne change ni `_historique/` ni le comptage |
 | RG-IDE-42 « Pas pour moi » n'est renvoyé qu'à son auteur. | `piocherIdees` | une autre session ne le voit nulle part |
+| RG-IDE-61 Archiver, supprimer, restaurer, régler la durée de vie : architecte seulement. | commandes | refus serveur pour tout autre rôle |
+| RG-IDE-62 Une idée incorporée ne se supprime pas. | `supprimerIdee` | `idee_incorporee` |
+| RG-IDE-63 Fusionner reporte les soutiens sans doublon. | `fusionnerIdees` | une personne qui soutenait les deux compte une fois |
+| RG-IDE-64 Une idée à l'étude sans activité pendant la durée de vie est archivée, après un rappel au demandeur. | planificateur | horloge fixe : rappel à J-14, archivage à J, aucun archivage sans rappel |
 
 Hors V1 et exclus explicitement : l'import (aucune feuille `idees`), l'export de liste, la création par le chat, le serveur MCP en écriture, l'assistant. Le serveur MCP en lecture et la recherche globale listent les idées **pour les rôles du référentiel** (elles sont visibles de tous) ; le contributeur n'a pas accès au MCP.
 
@@ -250,6 +281,7 @@ Hors V1 et exclus explicitement : l'import (aucune feuille `idees`), l'export de
 | I1 Domaine | `IdeId`, type `idee`, statuts, schéma, `MotifEcart`, couple `idee sert enjeu`, `ideeOrigine`, `Commentaire.role`, rôle `contributeur`, `ROLES_REFERENTIEL`, schémas de `reactions.json` et `idees-passees.json`, fonctions pures du matcher (§ 5.1) | domaine : schémas, raisons, bornes ; sécurité : `contributeur` refusé partout hors idéation | — |
 | I2 Dépôt, liste, fiche | adaptateur fichiers (`idees/`, `ideation/reactions.json`), `deposerIdee`, `modifierIdee`, `joindreDocumentIdee`, `listerIdees`, `lireIdee`, `enjeuxPourIdees`, `soutenirIdee`, `commenterIdee` ; routes ; menu « Idées » ; jeu fictif (9 idées à l'étude, 4 incorporées, 3 écartées, sur le jeu fictif de la maquette) | use cases en mémoire | PNG 01, 02, 03, 08 |
 | I3 Incorporer, écarter | `incorporerIdee`, `ecarterIdee`, `remettreALEtude`, notification, « Issue de l'idée » sur la fiche d'initiative | use cases, reprise après panne | PNG 04, 05, 06, 07 |
+| I5 Ménage et durée de vie | `archiverIdees`, `restaurerIdee`, `supprimerIdee`, `fusionnerIdees`, `parametrage/ideation.yaml`, passage du planificateur, onglet « Archivées », Paramétrage › Idées | use cases, planificateur à horloge fixe | pas de PNG : à dessiner avant (fenêtre d'archivage, réglage) |
 | I4 Matcher | `piocherIdees`, `mesMatchs`, `contribuerIdee`, `passerIdee`, `proposerRapprochement` | use cases, confidentialité de « Pas pour moi » | PNG 09, 09b, 10 |
 
 Chaque étape : maquette montrée au porteur, puis relecture Opus (droits, exposition des données), puis versement dans `lot/ideation` seulement. Suite complète au moment où le porteur décide de reverser vers `epic/UX-E05-refonte-adherences`.
@@ -265,5 +297,6 @@ Fichiers touchés (disjoints des chantiers en cours sauf les tables de types) : 
 | Q3 | Qui incorpore et écarte : architecte et gouvernance seulement, ou aussi le porteur de portefeuille (le « responsable » du PNG 09b) ? | Architecte et gouvernance ; le porteur commente | |
 | Q4 | Matcher : pourcentage d'affinité ou raisons du rapprochement ? | Raisons | |
 | Q5 | Licence : un dépôt d'idée compte-t-il comme une contribution ? | Non | |
+| Q6 | Durée de vie : comptée depuis la dernière activité (une idée soutenue reste en vie), ou depuis le dépôt ? À l'échéance : archivée (recommandé) ou écartée avec un motif « expirée » ? | Dernière activité, puis archivée après un rappel au demandeur | |
 
 Hypothèses de l'epic retenues sans question, parce que les PNG validés les montrent : onglets À l'étude / Incorporées / Écartées, tri par votes ; le demandeur modifie tant que l'idée est à l'étude ; votes et commentaires consultables après incorporation ; motifs d'écart (déjà couvert, hors périmètre, pas prioritaire, trop flou, autre) et rattachement facultatif.
