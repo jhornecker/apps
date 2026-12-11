@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { IniId } from './id.ts'
+import type { ExerciceId, IniId } from './id.ts'
 import type { PeriodeCampagne } from './budget.ts'
 import { AffichageGrille } from './budget-arbitrage.ts'
 import { campagneDe, estRetenueSurExercice, perimetreAnnuelle, perimetreCampagnePeriode, portefeuillesDeCampagne, rangsPeriode, trimestresPeriode, type LigneRetenue } from './budget-campagnes.ts'
@@ -112,7 +112,7 @@ const construireBloc = (
   portefeuille: string | null, base: number | null, periode: PeriodeCampagne,
   groupes: readonly { readonly groupe: GroupeGrilleCampagne; readonly lignes: readonly EntreeGrilleCampagne[]; readonly compte: boolean }[],
   tri: TriCampagne | null,
-  exercice: string | null = null,
+  exercice: ExerciceId | null = null,
 ): BlocCampagneCalcule => {
   let cumul = 0
   let avant: IniId | null = null
