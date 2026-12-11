@@ -415,7 +415,8 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
         })))
         const secret = schemaSecret.safeParse(mdp.corps)
         if (!secret.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue au secret de l\'application')
-        const sp = schemaPrincipalCree.safeParse((await etape('principal de service', () => apresReplication(() => graph('POST', '/servicePrincipals', { appId, appRoleAssignmentRequired: true })))).corps)
+        // Tag : sans lui, le portail masque l'application du filtre par défaut d'« Enterprise applications ».
+        const sp = schemaPrincipalCree.safeParse((await etape('principal de service', () => apresReplication(() => graph('POST', '/servicePrincipals', { appId, appRoleAssignmentRequired: true, tags: ['WindowsAzureActiveDirectoryIntegratedApp'] })))).corps)
         if (!sp.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue au principal de service')
         // Les rôles sont connus : l'attribution du premier architecte n'a pas à les relire (réplication).
         const parNom = new Map<Role, string>(roles.map((r) => [r.valeur, r.id]))

@@ -154,7 +154,7 @@ describe('adaptateur Graph : création de l\'application', () => {
     expect(patch.api.oauth2PermissionScopes).toEqual([scope]) // renvoyés : un PATCH d'api remplace l'objet
     expect(patch.api.preAuthorizedApplications).toEqual([{ appId: APP, delegatedPermissionIds: [scope?.id] }])
     expect(f.corps('POST', /addPassword$/)).toHaveProperty('passwordCredential.endDateTime', '2028-12-11T14:32:00.000Z')
-    expect(f.corps('POST', /^\/servicePrincipals$/)).toEqual({ appId: APP, appRoleAssignmentRequired: true })
+    expect(f.corps('POST', /^\/servicePrincipals$/)).toEqual({ appId: APP, appRoleAssignmentRequired: true, tags: ['WindowsAzureActiveDirectoryIntegratedApp'] })
 
     // premier architecte : appels 6 puis 8, sans relire les rôles
     await a.attribuerPremierArchitecte({ code: 'acme', appId: APP, adresse: ARCHITECTE })
