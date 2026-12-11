@@ -42,7 +42,7 @@ const remettre = (): void => {
           v-for="p in personnesMaquette"
           :key="p.id"
           :value="p.id"
-        >{{ t(`maquette.bandeau.personnes.${p.id}`) }}</option>
+        >{{ t(`maquette.bandeau.personnes.${p.id.replace('.', '_')}`) }}</option>
       </select>
     </label>
     <button
