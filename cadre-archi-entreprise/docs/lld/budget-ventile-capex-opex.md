@@ -8,8 +8,8 @@ Demande du porteur du 11 décembre 2026 : ventiler le budget de l'exercice en CA
 Vocabulaire (décision du porteur, fil « Clarifier l'arbitrage annuel du budget ») : dans l'annuelle, l'ancien « projeté » s'appelle « retenu ». Les noms du
 code (`retenue`, `projetee`) ne changent pas. Dans ce document, **Retenus** = le libellé affiché, c'est-à-dire `retenue || projetee` côté code.
 
-Périmètre : la synthèse serveur de la campagne **annuelle**, le bandeau (`BandeauCampagnePeriode.vue`) et la saisie de l'enveloppe globale en deux parts.
-Hors périmètre (fil parallèle, à ne pas toucher) : `GrilleCampagne*`, `Tableau.vue`, libellés de la grille dans `locales/fr/budget.json`,
+Périmètre : la synthèse serveur de la campagne **annuelle**, le bandeau (`BandeauCampagnePeriode.vue`) et la saisie en lignes des enveloppes (globale et
+portefeuilles). Hors périmètre jusqu'à l'étape V5 (fil parallèle, à ne pas toucher) : `GrilleCampagne*`, `Tableau.vue`, libellés de la grille dans `locales/fr/budget.json`,
 `budget-grille-campagne.ts`, `tests/socle/grille-campagne.test.ts`.
 
 ## 1. Inventaire
@@ -19,7 +19,7 @@ Hors périmètre (fil parallèle, à ne pas toucher) : `GrilleCampagne*`, `Table
 | Nature d'une sous-enveloppe d'initiative | Déjà là : `nature: capex \| opex`, **capex par défaut** ; une initiative « sans découpage » a une seule sous-enveloppe capex interne, libellé nul (RG-BUD-01) | `domaine/budget.ts` (`SousEnveloppe`), `budget-montants.ts` (`sousEnveloppeParDefaut`) |
 | CAPEX / OPEX d'une initiative sur l'exercice | Déjà calculé : `compositionExercice.capex + opex = buildExercice` (l'accompagnement est capex) ; le **run** (`runExercice`) est à part | `budget-montants.ts` (`compositionExercice`, `echelle`) |
 | Agrégat CAPEX / OPEX | Existe, « axe d'information, **aucune enveloppe dédiée** » (RG-BUD-17) | `budget-montants.ts` (`agregatsCapexOpex`) |
-| Enveloppe globale de l'exercice | **Un seul montant** `exercice.enveloppe`, saisi par `definirParametresExercice` | `domaine/objets/exercice.ts`, `commandes/exercice.ts`, `front/components/budget/EnveloppeGlobale.vue` |
+| Enveloppes de l'exercice | **Un seul montant** : `exercice.enveloppe` (`definirParametresExercice`) et `portefeuilles[].enveloppe` (`definirParametresPortefeuilleExercice`) | `domaine/objets/exercice.ts`, `commandes/exercice.ts`, `front/components/budget/EnveloppeGlobale.vue`, `FenetreEnveloppe.vue` |
 | Disponible | `enveloppe − frais de structure − run existant − reliquats engagés` (RG-EXE-02), **un seul montant** | `budget-exercice.ts` (`detailDisponible`) |
 | Synthèse de l'annuelle | `base = disponible`, `annuelle.retenu`, `annuelle.projete`, `annuelle.resteAAffecter`, sans nature | `budget-periode.ts` (`syntheseDeCampagne`), `requetes/synthese-campagnes.ts` (`lireSyntheseCampagne`) |
 | Non retenues chiffrées | Pas de total : la grille les liste (groupe `ni_retenues_ni_projetees`), les non chiffrées sont dans `sansBudget` | `budget-campagnes.ts` (`perimetreAnnuelle`, `sansBudget`) |
@@ -30,31 +30,45 @@ non retenues dans la synthèse, et l'affichage.
 
 ## 2. Modèle cible
 
-### 2.1 Enveloppe globale en deux parts (RG-VEN-01, 02)
+### 2.1 Enveloppes saisies en lignes, avec une nature (RG-VEN-01, 02, 10)
 
-- Nouveau champ de l'exercice : **`enveloppeCapex: MontantEuros | null`** (défaut `null`, omis du fichier tant qu'il est nul, comme `reprise`).
-- `enveloppe` reste **le total** et garde son sens partout (disponible, réserve, alertes, clôture, export) : aucun lecteur actuel ne change.
-- **OPEX de l'enveloppe = `enveloppe − enveloppeCapex`**, calculé, jamais stocké : une seule source pour le total, pas d'incohérence possible.
-- Règles (`superRefine` de l'exercice) : `enveloppeCapex` non nul exige `enveloppe` non nul (`ventilation_sans_enveloppe`) et `enveloppeCapex ≤ enveloppe`
-  (`ventilation_superieure`).
-- « Ventilée » = `enveloppeCapex !== null`. Un exercice non ventilé reste valide (données d'avant, ou choix du client).
+Décision du porteur (11 décembre 2026, Q4) : l'enveloppe globale **et** l'enveloppe de chaque portefeuille se saisissent **sur plusieurs lignes**, avec un
+petit « + » et une nature, comme les sous-enveloppes d'une initiative. Option désactivée : un seul montant, comme aujourd'hui.
 
-Saisie : `definirParametresExercice` accepte en plus **`ventilation: { capex, opex } | null`** (euros, `MontantEuros`) :
+**Option de l'exercice** : nouveau champ **`ventilation: boolean`** (défaut `false`, omis du fichier tant qu'il est faux), posé par
+`definirParametresExercice` (mêmes droits). Il dit seulement si l'écran propose la saisie en lignes et si le bandeau montre CAPEX et OPEX.
+
+**Ligne d'enveloppe** (schéma neuf `LigneEnveloppe`, `domaine/src/budget.ts`, sur le modèle de `SousEnveloppe`) :
+
+```ts
+LigneEnveloppe = { libelle: string (1..120) | null, nature: 'capex' | 'opex' (défaut 'capex'), montant: MontantEuros }
+```
+
+- Exercice : `enveloppeLignes: LigneEnveloppe[]` (20 au plus, défaut `[]`, omis tant que vide).
+- Portefeuille de l'exercice (`ParametresPortefeuilleExercice`) : `enveloppeLignes` (même schéma, 20 au plus, omis tant que vide).
+- **`enveloppe` reste le total stocké** et garde son sens partout (disponible, réserve, alertes, clôture, export, grille) : aucun lecteur actuel ne change.
+- Invariant (`superRefine`) : lignes non vides ⇒ `enveloppe = Σ montants des lignes` (`enveloppe_incoherente`). Seules les commandes écrivent les deux, en une
+  fois ; un fichier modifié à la main et incohérent est refusé à la lecture, comme tout fichier invalide.
+- **Part CAPEX d'une enveloppe** (RG-VEN-10) : Σ des lignes `capex` ; **sans ligne, tout le montant est CAPEX** (même règle par défaut que l'initiative,
+  Q2). Part OPEX = total − CAPEX. Fonction pure `partsEnveloppe(enveloppe, lignes) → { capex, opex } | null` (nulle si `enveloppe` nulle).
+
+Saisie : `definirParametresExercice` et `definirParametresPortefeuilleExercice` acceptent **`enveloppeLignes`** :
 
 | Envoi | Effet |
 |---|---|
-| `ventilation: { capex, opex }` | `enveloppe = capex + opex`, `enveloppeCapex = capex`. Interdit avec `enveloppe` dans le même envoi (`champs_exclusifs`). |
-| `ventilation: null` | retire la ventilation (`enveloppeCapex = null`), le total reste. |
-| `enveloppe` seul (écran actuel, import, MCP) | pose le total et **retire la ventilation** si elle existait (l'historique garde l'ancienne valeur). Un total sans parts ne peut pas garder une part devenue fausse. |
-| `enveloppe: null` | retire aussi la ventilation. |
+| `enveloppeLignes: [...]` (non vide) | `enveloppe = Σ lignes`, lignes écrites. Interdit avec `enveloppe` dans le même envoi (`champs_exclusifs`). |
+| `enveloppeLignes: []` | lignes retirées, le total reste. |
+| `enveloppe` seul (option désactivée, import, MCP) | pose le total et **retire les lignes** (l'historique les garde) : un total sans lignes ne peut pas garder un découpage devenu faux. |
+| `enveloppe: null` | retire aussi les lignes. |
+| `ventilation: false` | les lignes restent stockées mais ne sont plus montrées ni utilisées par le bandeau ; les totaux ne changent pas. |
 
-Historique : `enveloppeCapex` rejoint la liste des champs suivis de l'exercice (`historique.ts`, à côté de `enveloppe`). Droits : ceux de
-`definirParametresExercice` (inchangés). Passage d'exercice : l'exercice suivant naît avec des enveloppes vides, donc `enveloppeCapex` nul (rien à faire).
+Historique : `ventilation` et `enveloppeLignes` rejoignent les champs suivis de l'exercice et du portefeuille (`historique.ts`, à côté de `enveloppe`).
+Passage d'exercice : l'exercice suivant recopie `ventilation`, ses enveloppes naissent vides (rien d'autre à faire).
 
-Écran : la carte « Enveloppe globale » (`EnveloppeGlobale.vue`) affiche le total puis CAPEX et OPEX sur deux lignes ; le stylo ouvre une fenêtre à **deux
-champs** (CAPEX, OPEX, en k€) avec le total affiché en lecture, renvoyé par le serveur après enregistrement. La fenêtre des portefeuilles
-(`FenetreEnveloppe.vue`) n'est pas modifiée : la carte globale a sa propre petite fenêtre. **Pas de PNG figée pour cette fenêtre** : elle se montre en
-capture au porteur à l'étape maquette (étape V2).
+Écran (option activée) : la carte « Enveloppe globale » et la fenêtre d'enveloppe d'un portefeuille (`FenetreEnveloppe.vue`) montrent un petit tableau
+« Libellé, Nature, Montant (k€) » avec « + » et retrait par ligne, comme `SousEnveloppesInitiative.vue`, et le total en lecture, renvoyé par le serveur. La
+nature est une `PastilleValeur` CAPEX / OPEX. Option désactivée : le champ unique d'aujourd'hui. **Pas de PNG figée pour cette saisie** : elle se montre en
+capture au porteur à l'étape V3, avant versement.
 
 ### 2.2 Disponible par nature (RG-VEN-03)
 
@@ -62,8 +76,8 @@ Le « Budget de l'exercice » du bandeau est **le disponible**, comme aujourd'hu
 est déjà pris avant tout arbitrage. Par nature :
 
 ```
-disponible CAPEX = enveloppeCapex                                    − reliquats CAPEX
-disponible OPEX  = (enveloppe − enveloppeCapex) − frais de structure − run existant − reliquats OPEX
+disponible CAPEX = CAPEX de l'enveloppe globale                                     − reliquats CAPEX
+disponible OPEX  = OPEX de l'enveloppe globale − frais de structure − run existant − reliquats OPEX
 ```
 
 - Frais de structure et run existant sont des dépenses de fonctionnement : **retirés de l'OPEX** (Q1, tranchée le 11 décembre 2026).
@@ -71,7 +85,7 @@ disponible OPEX  = (enveloppe − enveloppeCapex) − frais de structure − run
 - Invariant : `disponible CAPEX + disponible OPEX = disponible` (au centime près, non arrondi).
 - Un disponible par nature **peut être négatif** (frais plus run supérieurs à l'enveloppe OPEX) : il s'affiche tel quel ; c'est une alerte de lecture,
   jamais un blocage (« Cadre alerte, ne bloque jamais »).
-- Enveloppe non ventilée : disponible par nature **nul** (`null`), le total reste.
+- Réserve par nature (affichage seulement) : disponible de la nature − Σ part de la nature des enveloppes de portefeuille (RG-VEN-03).
 
 ### 2.3 Part CAPEX d'une initiative sur l'exercice (RG-VEN-04)
 
@@ -113,8 +127,8 @@ hors des fichiers du fil parallèle). Elle rend, en euros **non arrondis** :
 - Chaque ligne CAPEX / OPEX porte aussi son propre état `dedans | depasse` (même règle, sur sa nature). **Une seule nature dépasse** (Q3, tranchée le
   11 décembre 2026, PNG `arbitrage-bandeau/q3-une-nature-depasse.png`) : le titre et le total de la case suivent le total ; seule la ligne qui dépasse passe
   en rouge, libellée « CAPEX dépassé » (ou « OPEX dépassé »), montant sans signe moins ; la même ligne de Retenus passe en rouge.
-- Enveloppe **non ventilée** : Budget et Reste n'ont que le total (`capex` et `opex` nuls) ; Retenus et Non retenues gardent leurs deux lignes (les
-  initiatives sont ventilées, elles). Le bandeau l'écrit : « CAPEX / OPEX : enveloppe non ventilée ».
+- Option **`ventilation` désactivée** : le serveur rend les totaux, `capex` et `opex` nuls ; le bandeau montre les quatre cases avec le total seul (même calcul, sans
+  les lignes CAPEX / OPEX). Il n'y a pas d'état « non ventilé » : une enveloppe sans lignes est tout en CAPEX (RG-VEN-10).
 - Enveloppe globale **non saisie** (`disponible` nul) : Budget et Reste sont nuls (« — »), comme aujourd'hui.
 
 ### 2.5 Arrondi d'affichage (RG-VEN-09)
@@ -135,17 +149,19 @@ Le front n'additionne rien et ne soustrait rien. Les montants restent exprimés 
 
 ```ts
 ventilation: {
-  ventilee: boolean,                                   // l'enveloppe globale est-elle ventilée
   budget:      { total: number | null, capex: number | null, opex: number | null },
   retenus:     { total: number, capex: number, opex: number },
   reste:       { etat: 'dedans' | 'depasse' | null, total: number | null,
                  capex: { etat, montant } | null, opex: { etat, montant } | null },
   nonRetenues: { total: number, capex: number, opex: number, nombre: number, nonChiffrees: number },
-} | null                                                // null pour une campagne de période
+} | null                                                // null : campagne de période (jusqu'à V5)
 ```
 
-- Seulement pour l'**annuelle** : une campagne de période garde son bandeau actuel (ses bases viennent des enveloppes de portefeuille, non ventilées en V1,
-  question Q4). `ventilation: null` dans ce cas.
+- Option désactivée : le bloc est rendu quand même (les quatre totaux), avec `capex` et `opex` nuls partout : un seul contrat pour le bandeau à quatre
+  cases.
+- **Annuelle d'abord** (étapes V1 à V4). Les campagnes de période (base par portefeuille, déjà ventilable puisque l'enveloppe du portefeuille l'est) et les
+  blocs par portefeuille de la grille sont l'étape **V5**, après le fil « Clarifier l'arbitrage annuel du budget » qui tient la grille : la base d'une
+  période se ventile par la même formule, nature par nature (`(part de l'enveloppe − passé de la nature) × durée ÷ (5 − début)`).
 - Sorties zod strictes dans `api/src/sorties-budget.ts`, type miroir dans `front/utils/grille-campagne.ts` (`SyntheseCampagnePeriodeApi`, seul ajout permis
   dans ce fichier : le type).
 - Lecture : mêmes droits que `lireSyntheseCampagne` (tout rôle reconnu), extension Budget active exigée (inchangé). Aucune donnée d'initiative n'est
@@ -167,21 +183,23 @@ ventilation: {
 
 ## 3. Conversion des données
 
-- **Aucune migration** : `enveloppeCapex` est nouveau et facultatif ; un fichier d'exercice sans la clé se lit avec `null`. Rien n'est réécrit.
-- Les exercices existants apparaissent **non ventilés** : le bandeau montre le total de Budget et de Reste, et les lignes CAPEX / OPEX de Retenus et Non
-  retenues. Le porteur ventile en ouvrant le stylo de l'enveloppe globale.
+- **Aucune migration** : `ventilation` et `enveloppeLignes` sont nouveaux et facultatifs ; un fichier d'exercice sans ces clés se lit avec `false` et `[]`.
+  Rien n'est réécrit.
+- Les exercices existants restent **sans option** : le bandeau montre les quatre totaux. Quand le porteur active l'option, une enveloppe déjà saisie, sans
+  lignes, compte **tout en CAPEX** (RG-VEN-10) ; il la découpe ensuite par le « + ».
 - Les initiatives n'ont rien à convertir : la nature est déjà écrite (capex par défaut).
-- Maquette (`packages/maquette/src/jeu.json`) et seeds de démo (`api/scripts/generer-seeds.ts`) : ajouter `enveloppeCapex` à l'exercice ouvert, en
-  données fictives, pour que le bandeau ventilé se voie. Une démo garde un exercice non ventilé pour montrer ce cas.
+- Maquette (`packages/maquette/src/jeu.json`) et seeds de démo (`api/scripts/generer-seeds.ts`) : l'exercice ouvert reçoit l'option et des lignes CAPEX /
+  OPEX fictives (global et deux portefeuilles) ; une démo garde l'option désactivée pour montrer ce cas.
 
 ## 4. Découpage
 
 | Étape | Contenu | Fichiers | Tests ciblés |
 |---|---|---|---|
-| **V1** domaine | `enveloppeCapex` + règles ; `capexTrimestre`, `capexExercice` dans `LignePeriode` ; `ventilationAnnuelle` ; arrondi d'affichage | `objets/exercice.ts`, `budget-periode.ts` (`lignePeriode` seulement), `budget-ventilation.ts` (neuf), `historique.ts` | `domaine/tests/budget-ventilation.test.ts` (neuf) : invariants, dépassement, non ventilé, initiative close, arrondi |
-| **V2** application et API | `definirParametresExercice` (ventilation, exclusivité, retrait) ; `lireSyntheseCampagne` remplit `bandeau.ventilation` ; sorties zod ; jeu de la maquette | `commandes/exercice.ts`, `requetes/synthese-campagnes.ts`, `api/src/sorties-budget.ts`, `maquette/src/jeu.json` | `application/tests/exercice.test.ts` (cas ventilation), `application/tests/synthese-campagnes.test.ts`, `api/tests/budget.test.ts` (route synthèse), test de concordance maquette / vrai serveur sur la synthèse annuelle (`packages/maquette/tests/`) |
-| **V3** front | Bandeau annuel selon la PNG ; carte et fenêtre de l'enveloppe globale à deux champs ; libellés neufs sous `budget.arbitrer.bandeau_ventile.*` et `budget.exercice_budgetaire.globale.*` | `BandeauCampagnePeriode.vue`, `EnveloppeGlobale.vue`, fenêtre neuve `FenetreEnveloppeGlobale.vue`, `utils/grille-campagne.ts` (type seul), `locales/fr/budget.json` (clés neuves seulement) | `front/tests/socle/bandeau-campagne.test.ts` (neuf) |
-| **V4** captures et relecture | Captures comparées à la PNG figée (dans les limites, dépassement, non ventilé) ; relecture Opus (droits, calculs serveur, accessibilité) | — | suite complète seulement à la remontée vers `develop-cadre` |
+| **V1** domaine | `LigneEnveloppe`, `ventilation`, `enveloppeLignes` (exercice et portefeuille) + invariant ; `partsEnveloppe` ; `capexTrimestre`, `capexExercice` dans `LignePeriode` ; `ventilationAnnuelle` ; arrondi d'affichage | `budget.ts`, `objets/exercice.ts`, `budget-periode.ts` (`lignePeriode` seulement), `budget-ventilation.ts` (neuf), `historique.ts` | `domaine/tests/budget-ventilation.test.ts` (neuf) : invariants, sans lignes = CAPEX, dépassement total et par nature, option désactivée, initiative close, arrondi |
+| **V2** application et API | `definirParametresExercice` et `definirParametresPortefeuilleExercice` (option, lignes, exclusivité, retrait) ; `lireSyntheseCampagne` remplit `bandeau.ventilation` ; sorties zod ; jeu de la maquette | `commandes/exercice.ts`, `requetes/synthese-campagnes.ts`, `requetes/exercice.ts` (lignes en lecture), `api/src/sorties-budget.ts`, `maquette/src/jeu.json` | `application/tests/exercice.test.ts`, `application/tests/synthese-campagnes.test.ts`, `api/tests/budget.test.ts`, test de concordance maquette / vrai serveur (`packages/maquette/tests/`) |
+| **V3** front | Bandeau annuel selon les PNG ; option dans les paramètres de l'exercice ; saisie en lignes (« + », nature, montant) dans la carte globale et la fenêtre d'un portefeuille ; libellés sous des clés neuves | `BandeauCampagnePeriode.vue`, `EnveloppeGlobale.vue`, `FenetreEnveloppe.vue`, composant neuf `LignesEnveloppe.vue` (partagé), `utils/grille-campagne.ts` (type seul), `locales/fr/budget.json` (clés neuves seulement) | `front/tests/socle/bandeau-campagne.test.ts`, `front/tests/socle/lignes-enveloppe.test.ts` (neufs) |
+| **V4** captures et relecture | Captures comparées aux PNG (dans les limites, dépassement, une nature dépasse, option désactivée) et captures de la saisie en lignes au porteur ; relecture Opus (droits, calculs serveur, accessibilité) | — | suite complète seulement à la remontée vers `develop-cadre` |
+| **V5** périodes et grille | Base d'une campagne de période et blocs par portefeuille de la grille ventilés ; après le fil « Clarifier l'arbitrage annuel du budget » | `budget-periode.ts`, `budget-grille-campagne.ts`, `GrilleCampagne*` | à préciser au lancement |
 
 Une seule branche, un seul auteur. Les libellés neufs vont sous des **clés neuves** de `budget.json` pour ne pas toucher celles du fil parallèle ; si les
 deux fils modifient le fichier, le second versé fusionne le premier sans réécrire ses clés.
@@ -194,20 +212,21 @@ deux fils modifient le fichier, le second versé fusionne le premier sans rééc
   CAPEX** (règle actuelle, la fiche montre la nature).
 - **Q3** — Quand une seule nature dépasse : la case reste « Reste à affecter » et seule la ligne qui dépasse passe en rouge avec « dépassé » ?
   **Tranchée le 11 décembre 2026 : oui, comme la PNG** `arbitrage-bandeau/q3-une-nature-depasse.png`.
-- **Q4** — Les enveloppes par portefeuille : ventilées elles aussi ? *Recommandation : pas en V1 ; le total par portefeuille suffit pour arbitrer,
-  la ventilation reste globale.*
+- **Q4** — Les enveloppes par portefeuille : ventilées elles aussi ? **Tranchée le 11 décembre 2026 : oui**, saisie sur plusieurs lignes avec « + » et
+  une nature, comme le budget d'une initiative ; option désactivée, un seul montant ; option activée, on découpe.
 
 ## 6. Règles de gestion (récapitulatif)
 
 | RG | Règle |
 |---|---|
-| RG-VEN-01 | L'enveloppe globale se saisit en CAPEX et OPEX ; le total est leur somme ; l'OPEX n'est pas stocké (`enveloppe − enveloppeCapex`). |
-| RG-VEN-02 | Poser un total seul retire la ventilation (tracé dans l'historique). |
-| RG-VEN-03 | Disponible CAPEX = enveloppe CAPEX − reliquats CAPEX ; disponible OPEX = enveloppe OPEX − frais − run existant − reliquats OPEX. |
+| RG-VEN-01 | L'enveloppe globale et celle d'un portefeuille se saisissent en lignes (libellé, nature, montant) quand l'option `ventilation` de l'exercice est active ; le total stocké est leur somme. |
+| RG-VEN-02 | Poser un total seul retire les lignes (tracé dans l'historique). |
+| RG-VEN-03 | Disponible CAPEX = CAPEX de l'enveloppe globale − reliquats CAPEX ; disponible OPEX = OPEX de l'enveloppe − frais − run existant − reliquats OPEX ; réserve par nature = disponible de la nature − Σ enveloppes de portefeuille de la nature. |
 | RG-VEN-04 | CAPEX d'une initiative = part capex de son build de l'exercice ; OPEX = part opex du build + run nouveau. |
 | RG-VEN-05 | Retenus = retenues et projetées de l'annuelle, total inchangé, ventilé par RG-VEN-04. |
-| RG-VEN-06 | Reste = Budget − Retenus, par ligne ; état `depasse` si négatif ; montant affiché en valeur absolue ; libellé « Dépassement ». |
+| RG-VEN-06 | Reste = Budget − Retenus, par ligne ; état `depasse` si négatif ; montant affiché en valeur absolue ; libellé « Dépassement » sur le total, « CAPEX dépassé » / « OPEX dépassé » sur une ligne. |
 | RG-VEN-07 | Non retenues = chiffrées, vivantes, dans la campagne, ni retenues ni projetées ; les non chiffrées sont seulement comptées. |
-| RG-VEN-08 | Enveloppe non ventilée : Budget et Reste en total seul ; Retenus et Non retenues ventilés. |
+| RG-VEN-08 | Option désactivée : les quatre cases en total seul. |
 | RG-VEN-09 | Arrondi au millier par le plus fort reste ; le Reste est la différence des arrondis. |
-| RG-BUD-17 (révisée) | L'agrégat CAPEX / OPEX reste une information ; la seule enveloppe dédiée est l'enveloppe globale de l'exercice (RG-VEN-01). |
+| RG-VEN-10 | Une enveloppe sans lignes est tout en CAPEX (même défaut que l'initiative). |
+| RG-BUD-17 (révisée) | L'agrégat CAPEX / OPEX reste une information pour l'analyse ; les enveloppes de l'exercice, elles, se ventilent (RG-VEN-01). |
