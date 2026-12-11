@@ -1,5 +1,5 @@
 import {
-  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametrageEnjeuxMemoire, ParametrageNotationMemoire,
+  composerUseCases, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageNotationMemoire,
   StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
@@ -44,7 +44,7 @@ const ADAPTATEURS_ABSENTS = {
   gabarits: { produire: () => absent('gabarits'), remplir: () => absent('gabarits') } satisfies FabriqueGabarits,
   /** Rendu pptx / Word et dessin des schémas (service Python absent) : le rôle et l'entrée sont contrôlés d'abord, l'absence ne se révèle qu'au rendu. */
   rendu: {
-    schema: () => absent('rendu'), dossier: () => absent('rendu'), dossierPorte: () => absent('rendu'), noteArbitrage: () => absent('rendu'),
+    schema: () => absent('rendu'), dossier: () => absent('rendu'), dossierPorte: () => absent('rendu'), deckPorteB: () => absent('rendu'), noteArbitrage: () => absent('rendu'),
     roadmap: () => absent('rendu'), slideDecision: () => absent('rendu'), packRevue: () => absent('rendu'), slideObjet: () => absent('rendu'),
   } satisfies RenduDocuments,
 }
@@ -70,7 +70,7 @@ export const composer = async () => {
     preparation, observabilite,
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
-    portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
+    portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
     ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(),
   } satisfies DepsRoutes
   const routeur = creerRouteur()

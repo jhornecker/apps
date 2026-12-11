@@ -93,10 +93,10 @@ class SlideApplication(SlideBase):
 class LigneRegleEcart(Strict):
     regle: Court
     objet: Court
-    nature: Court
+    gravite: Literal["mineure", "moyenne", "majeure"]
     decision: Court | None = None
     echeance: Court | None = None
-    etat: Pastille
+    etat: Literal["ouverte", "acceptee", "en_remediation", "levee"]
 
 
 class SlideReglesEcart(SlideBase):
@@ -108,21 +108,28 @@ class SlideReglesEcart(SlideBase):
 
 class SujetInstance(Strict):
     sujet: Court
-    type: Court
+    type: Literal["decision", "initiative"]
     duree_min: int | None = Field(default=None, ge=1, le=1440)
     porteur: Court | None = None
-    etat: Pastille | None = None
+    etat: Literal["brouillon", "soumise", "acceptee", "rejetee", "remplacee", "depreciee"] | None = None
+
+
+class IssueInstance(Strict):
+    statut: Literal["brouillon", "soumise", "acceptee", "rejetee", "remplacee", "depreciee"]
+    nombre: int = Field(ge=0, le=999)
 
 
 class SlideInstance(SlideBase):
     type: Literal["instance"]
     instance: Court
-    date: Court
+    date: Date
     duree_min: int = Field(ge=1, le=1440)
     membres: int = Field(ge=0, le=1000)
     sujets: list[SujetInstance] = Field(max_length=14)
-    issues: list[Pastille] = Field(default_factory=list, max_length=10)
-    livrables: list[Court] = Field(default_factory=list, max_length=8)
+    issues: list[IssueInstance] = Field(default_factory=list, max_length=6)
+    ordre_du_jour_valide_le: Date | None = None
+    pack_envoye_le: Date | None = None
+    actions_a_suivre: int = Field(default=0, ge=0, le=999)
 
 
 # --- Graphiques natifs (équipe, scénario) -----------------------------------------------------------------------
@@ -186,10 +193,11 @@ Mois = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 
 class ResultatCle(Strict):
     libelle: Court
-    valeur: Court  # ex. « 62 / 80 % » : déjà formatée par le domaine
-    ratio: Annotated[float, Field(ge=0, le=1)]
-    ton: Ton = "bleu"
     mode: Mode
+    unite: Literal["pourcentage", "nombre", "euros", "heures", "minutes"] = "nombre"
+    actuel: float | None = None  # null : pas encore de valeur (« à mesurer »)
+    cible: float | None = None
+    progression: Annotated[int, Field(ge=0, le=100)] | None = None  # calculée par le domaine ; null : à mesurer
 
 
 class EnjeuOperationnel(Strict):
@@ -209,7 +217,7 @@ class SlideEnjeux(SlideBase):
 
 class CapaciteMetier(Strict):
     nom: Court
-    maturite: int = Field(ge=1, le=4)
+    couverture: Literal["couverte", "partielle", "sans_application", "redondante"]
 
 
 class ZoneCapacites(Strict):
@@ -225,8 +233,10 @@ class SlideCapacites(SlideBase):
 class LotCarte(Strict):
     titre: Court
     portefeuille: Court | None = None
-    detail: Court = ""
-    avancement: Annotated[float, Field(ge=0, le=1)] = 0
+    demarrage: Annotated[str, StringConstraints(pattern=r"^\d{4}-T[1-4]$")] | None = None
+    attend: int = Field(default=0, ge=0, le=999)  # initiatives dont elle attend la livraison (dépendances bloquantes)
+    regroupee: bool = False  # construite avec d'autres (adhérence qui regroupe)
+    avancement: Annotated[float, Field(ge=0, le=1)] | None = None  # barre omise quand rien n'est calculé
 
 
 class Vague(Strict):
@@ -243,9 +253,12 @@ class SlideLots(SlideBase):
 
 class CarteDecision(Strict):
     titre: Court
-    statut: Pastille
+    statut: Literal["brouillon", "soumise", "acceptee", "rejetee", "remplacee", "depreciee"]
     texte: Libre = ""
-    pied: Court = ""
+    decideur: Court | None = None
+    reference: Court | None = None  # identifiant de la décision (« ADR-001 »)
+    bloque: Court | None = None  # initiative que la décision bloque tant qu'elle n'est pas prise
+    attente_jours: int | None = Field(default=None, ge=0, le=36500)
 
 
 class SlideDecisions(SlideBase):

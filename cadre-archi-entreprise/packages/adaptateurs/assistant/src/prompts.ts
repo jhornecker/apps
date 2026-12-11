@@ -5,6 +5,7 @@ import dossierFr from '../prompts/fr/dossier.md'
 import redigerArbitrageFr from '../prompts/fr/rediger_arbitrage.md'
 import complexiteFr from '../prompts/fr/complexite.md'
 import dossierPorteFr from '../prompts/fr/dossier_porte.md'
+import deckPorteBFr from '../prompts/fr/deck_porte_b.md'
 import extractionFr from '../prompts/fr/extraction.md'
 import jurisprudenceFr from '../prompts/fr/jurisprudence.md'
 import transcriptionFr from '../prompts/fr/transcription.md'
@@ -22,7 +23,7 @@ import tableauLignesFr from '../prompts/fr/tableau_lignes.md'
 
 /** Les fichiers de prompts sont embarqués à la compilation (importés comme texte) : l'image de l'API n'en lit aucun sur disque. */
 const PROMPTS: Readonly<Record<string, Readonly<Record<UsageAssistant, string>>>> = {
-  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, rediger_arbitrage: redigerArbitrageFr, complexite: complexiteFr, dossier_porte: dossierPorteFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr, jurisprudence: jurisprudenceFr, conversation: conversationFr, qualifier_adherence: qualifierAdherenceFr, lissage_campagne: lissageCampagneFr, noter_application: noterApplicationFr, evaluer_regles: evaluerReglesFr, remplir_source: remplirSourceFr, valeur_qualification: valeurQualificationFr, colonnes_source: colonnesSourceFr, tableau_plan: tableauPlanFr, tableau_lignes: tableauLignesFr },
+  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, rediger_arbitrage: redigerArbitrageFr, complexite: complexiteFr, dossier_porte: dossierPorteFr, deck_porte_b: deckPorteBFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr, jurisprudence: jurisprudenceFr, conversation: conversationFr, qualifier_adherence: qualifierAdherenceFr, lissage_campagne: lissageCampagneFr, noter_application: noterApplicationFr, evaluer_regles: evaluerReglesFr, remplir_source: remplirSourceFr, valeur_qualification: valeurQualificationFr, colonnes_source: colonnesSourceFr, tableau_plan: tableauPlanFr, tableau_lignes: tableauLignesFr },
 }
 
 export type Prompt = { readonly version: string; readonly texte: string }

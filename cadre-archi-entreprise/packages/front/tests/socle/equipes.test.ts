@@ -106,7 +106,8 @@ describe('Paramétrage › Équipes', () => {
     const w = await monter(equipesLecteur)
     expect(w.text()).toContain('Équipe Portail')
     expect(w.text()).toContain('Seul un architecte déclare ou modifie une équipe.')
-    expect(w.findAll('button:not([role="radio"])')).toHaveLength(0)
+    expect(w.findAll('button:not([role="radio"]):not([data-testid="exporter-slide-equipes"])')).toHaveLength(0)
+    expect(w.find('[data-testid="exporter-slide-equipes"]').exists()).toBe(true)
   })
 
   it('la fenêtre d\'équipe en création : le nom est obligatoire', async () => {

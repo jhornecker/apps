@@ -159,7 +159,7 @@ describe('page de la roadmap', () => {
   it('aucun bouton d\'écriture : seuls les quatre vues et l\'export sont des boutons (hors sélecteurs)', async () => {
     const w = monter(Page, {})
     await flushPromises()
-    expect(boutons(w).filter((b) => b !== '')).toEqual(['Simple', 'Détaillée', 'Dépendances', 'Capacitaire', 'PowerPoint (vision simple)'])
+    expect(boutons(w).filter((b) => b !== '')).toEqual(['Simple', 'Détaillée', 'Dépendances', 'Capacitaire', 'PowerPoint (vision simple)', 'Exporter la frise mensuelle (pptx)'])
   })
   it('exercice, année et non retenues passent par la requête ; la case et le compte des masquées sont sous Budget', async () => {
     requete = { exercice: 'EXE-2027' }

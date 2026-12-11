@@ -15,6 +15,10 @@ describe('cheminExportValide', () => {
       expect(cheminExportValide(c), c).toBe(false)
     }
   })
+  it('refuse le journal des visites du Flash (donnée personnelle), pas les autres fichiers de parametrage', () => {
+    expect(cheminExportValide('parametrage/visites.json')).toBe(false)
+    expect(cheminExportValide('parametrage/perimetres.yaml')).toBe(true)
+  })
   it('la liste blanche ne contient ni index ni conversations', () => {
     expect(DOSSIERS_ARCHIVE).not.toContain('conversations')
     expect(DOSSIERS_ARCHIVE).not.toContain('compositions')

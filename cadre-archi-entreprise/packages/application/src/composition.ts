@@ -18,6 +18,15 @@ import { apercuEcartEquipes, lireEcartEquipes } from './requetes/ecart-equipes.t
 import { exporterSlideBudget } from './requetes/exporter-slide-budget.ts'
 import { exporterSlideGaps } from './requetes/exporter-slide-gaps.ts'
 import { exporterSlideApplications } from './requetes/exporter-slide-applications.ts'
+import { exporterSlideReglesEcart } from './requetes/exporter-slide-regles-ecart.ts'
+import { exporterSlideTime } from './requetes/exporter-slide-time.ts'
+import { exporterSlideInstance } from './requetes/exporter-slide-instance.ts'
+import { exporterSlideEnjeux } from './requetes/exporter-slide-enjeux.ts'
+import { exporterSlideEquipes } from './requetes/exporter-slide-equipes.ts'
+import { exporterSlideCapacites } from './requetes/exporter-slide-capacites.ts'
+import { exporterSlideLots } from './requetes/exporter-slide-lots.ts'
+import { exporterSlideDecisions } from './requetes/exporter-slide-decisions.ts'
+import { exporterSlideGantt } from './requetes/exporter-slide-gantt.ts'
 import { exporterSlideCoutEquipes } from './requetes/exporter-slide-cout-equipes.ts'
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
@@ -80,6 +89,12 @@ import { changerStatut } from './commandes/changer-statut.ts'
 import { gererTacheAdr } from './commandes/taches-decision.ts'
 import { decisionsEnAttente } from './requetes/decisions-en-attente.ts'
 import { flash } from './requetes/flash.ts'
+import { lireFlashProfil } from './requetes/flash-profil.ts'
+import { lirePerimetres } from './requetes/perimetres.ts'
+import { definirPerimetre } from './commandes/perimetres.ts'
+import { noterVisite } from './commandes/noter-visite.ts'
+import type { JournalVisites } from './ports/journal-visites.ts'
+import type { ParametragePerimetres } from './ports/parametrage-perimetres.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
 import { enjeuxServis } from './requetes/enjeux-servis.ts'
@@ -185,7 +200,7 @@ import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
 import { apercuSeuilsNotation, lireEcranSeuils } from './requetes/ecran-seuils.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined; ecrivainEquipes?: EcrivainEquipes | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined; ecrivainCsv?: EcrivainCsv | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
+export type DepsApplication = DepsEcriture & { perimetres?: ParametragePerimetres | undefined; visites?: JournalVisites | undefined } & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined; ecrivainEquipes?: EcrivainEquipes | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined; ecrivainCsv?: EcrivainCsv | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -363,6 +378,15 @@ const composerBase = (deps: DepsApplication) => {
     exporterSlideBudget: exporterSlideBudget(deps),
     exporterSlideGaps: exporterSlideGaps(deps),
     exporterSlideApplications: exporterSlideApplications(deps),
+    exporterSlideReglesEcart: exporterSlideReglesEcart(deps),
+    exporterSlideTime: exporterSlideTime(deps),
+    exporterSlideInstance: exporterSlideInstance(deps),
+    exporterSlideEnjeux: exporterSlideEnjeux(deps),
+    exporterSlideEquipes: exporterSlideEquipes(deps),
+    exporterSlideCapacites: exporterSlideCapacites(deps),
+    exporterSlideLots: exporterSlideLots(deps),
+    exporterSlideDecisions: exporterSlideDecisions(deps),
+    exporterSlideGantt: exporterSlideGantt(deps),
     // Validation : portes A et B, avis d'architecture, complexité (L4-E10)
     lireValidation: lireValidation(deps),
     lireGestesDecision: lireGestesDecision(deps),
@@ -475,6 +499,10 @@ const composerBase = (deps: DepsApplication) => {
     exporterListe: exporterListe(deps),
     transformerTags: transformerTags(deps),
     flash: flash(deps),
+    flashProfil: lireFlashProfil(deps),
+    lirePerimetres: lirePerimetres(deps),
+    definirPerimetre: definirPerimetre(deps),
+    noterVisite: noterVisite(deps),
     matriceGaps: matriceGaps(deps),
     lireArbreEnjeux: lireArbreEnjeux(deps),
     carteCapacites: carteCapacites(deps),

@@ -23,26 +23,22 @@ const pieces = async (m: ReturnType<typeof monde>) => {
 }
 
 describe('preparerDossierPorte (F03)', () => {
-  it('faits calculés par le code, narration de l\'assistant en brouillon, photographie v1 jointe à l\'initiative', async () => {
+  it('porte A (dossier texte inchangé) : faits calculés par le code, narration de l\'assistant en brouillon, photographie v1 jointe', async () => {
     const a = new AssistantFactice([NARRATION])
     const { m, deps, traces } = avec(a)
     await poser(m)
-    const r = await preparerDossierPorte(deps)({ initiative: INI, porte: 'b' })
-    expect(r).toMatchObject({ ok: true, valeur: { degrade: false, version: 1, piece: { nom: 'dossier-porte-INI-001-b-v1.pptx', ajoutePar: 'a.durand', date: '2026-11-29' } } })
+    const r = await preparerDossierPorte(deps)({ initiative: INI, porte: 'a' })
+    expect(r).toMatchObject({ ok: true, valeur: { degrade: false, version: 1, piece: { nom: 'dossier-porte-INI-001-a-v1.pptx', ajoutePar: 'a.durand', date: '2026-11-29' } } })
+    expect(m.rendu.decksPorteB).toHaveLength(0)
     const d = m.rendu.dossiersPorte[0]
     expect(d).toMatchObject({
-      porte: 'b', libelle: 'Lancement', etat: 'prevue', issue: null, prevue: '2027-06-10', instance: 'comite_dsi', narrationParIa: true,
-      initiative: { id: INI, validation: 'avant_projet', complexite: 'complexe' }, photographie: { date: '2026-11-29', version: 1 },
+      porte: 'a', narrationParIa: true, initiative: { id: INI, validation: 'avant_projet', complexite: 'complexe' }, photographie: { date: '2026-11-29', version: 1 },
       narration: { synthese: 'S', attendus: 'A', risques: 'R', recommandation: 'Rec' },
-      score: { fournis: 1, total: 7, pourcent: 14 }, avis: { requis: true, decision: null, avis: null },
     })
-    expect(d?.attendus).toContainEqual({ code: 'hld', statut: 'partiel', note: 'v0.6' })
-    expect(d?.alertes.map((x) => x.code)).toEqual(['porte_b_sans_avis'])
     expect(traces.traces[0]).toMatchObject({ usage: 'dossier_porte', statut: 'ok' })
     // Faits en données délimitées, jamais en instructions ; le chiffre vient du code.
     const faits = a.demandes[0]?.donnees.find((x) => x.nom === 'faits')?.contenu ?? ''
-    expect(faits).toContain('Score indicatif des attendus : 1 / 7 (14 %)')
-    expect(faits).toContain('Alerte rouge : porte_b_sans_avis')
+    expect(faits).toContain('Score indicatif des attendus')
     expect(await pieces(m)).toHaveLength(1)
   })
   it('chaque préparation ajoute une version, jamais ne remplace ; une autre porte a sa propre suite', async () => {
@@ -59,14 +55,14 @@ describe('preparerDossierPorte (F03)', () => {
     for (const assistant of [undefined, new AssistantFactice([], false), new AssistantFactice([{ code: 'assistant_indisponible' }]), new AssistantFactice([{ code: 'quota_atteint' }])]) {
       const { m, deps } = avec(assistant)
       await poser(m)
-      const r = await preparerDossierPorte(deps)({ initiative: INI, porte: 'b' })
+      const r = await preparerDossierPorte(deps)({ initiative: INI, porte: 'a' })
       expect(r).toMatchObject({ ok: true, valeur: { degrade: true } })
       expect(m.rendu.dossiersPorte[0]).toMatchObject({ narrationParIa: false })
       expect(m.rendu.dossiersPorte[0]?.narration.synthese).toContain('INI-001')
     }
     const { m, deps } = avec(new AssistantFactice(['{}']))
     await poser(m)
-    expect(await preparerDossierPorte(deps)({ initiative: INI, porte: 'b' })).toMatchObject({ ok: false, erreur: { detail: 'sortie_assistant_invalide' } })
+    expect(await preparerDossierPorte(deps)({ initiative: INI, porte: 'a' })).toMatchObject({ ok: false, erreur: { detail: 'sortie_assistant_invalide' } })
     expect(await pieces(m)).toHaveLength(0)
   })
   it('rendu en échec : rien n\'est joint', async () => {

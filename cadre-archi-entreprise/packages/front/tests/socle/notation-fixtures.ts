@@ -1783,8 +1783,8 @@ export const carte: CarteTimeApi = {
   },
   "gestes": {
     "exporterPptx": {
-      "permis": false,
-      "raison": "a_venir"
+      "permis": true,
+      "raison": null
     },
     "noter": {
       "permis": true,

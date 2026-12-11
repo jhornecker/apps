@@ -1,4 +1,6 @@
 import type { Disposition, NiveauSchema, Result } from '@cadre/domaine'
+import type { FaitsPorteB } from '../dossier/faits-porte-b.ts'
+import type { RecitPorteB, SlideLibreResolue } from '../dossier/sortie-deck-porte-b.ts'
 
 /** `rendu_indisponible` : service absent, réseau, délai. `rendu_refuse` : entrée refusée ou erreur du service. */
 export type ErreurRendu = { readonly code: 'rendu_indisponible' } | { readonly code: 'rendu_refuse' }
@@ -101,6 +103,17 @@ export type DonneesDossierPorte = {
 }
 
 /**
+ * Deck de la porte B (LLD deck-porte-b) : faits calculés par le code, récit et slides libres de l'assistant déjà vérifiés (références remplacées par leurs
+ * valeurs, nombres contrôlés). `recit` nul : mode dégradé (faits seuls, aucune slide libre). Aucun objet du domaine.
+ */
+export type DonneesDeckPorteB = {
+  readonly faits: FaitsPorteB
+  readonly narrationParIa: boolean
+  readonly recit: RecitPorteB | null
+  readonly libres: readonly SlideLibreResolue[]
+}
+
+/**
  * Faits d'une note d'arbitrage sur une adhérence (L4-E03-F03), **tous calculés par le code** : aucune narration, aucune IA. Codes
  * neutres : le service traduit. Aucun objet du domaine.
  */
@@ -174,6 +187,8 @@ export interface RenduDocuments {
   dossier(donnees: { readonly format: FormatDossier; readonly dossier: DonneesDossier }): Promise<Result<Uint8Array, ErreurRendu>>
   /** Dossier d'une porte (A ou B) : pptx. */
   dossierPorte(donnees: DonneesDossierPorte): Promise<Result<Uint8Array, ErreurRendu>>
+  /** Deck de la porte B : pptx, 7 slides fixes et slides libres de l'assistant (plafonnées). */
+  deckPorteB(donnees: DonneesDeckPorteB): Promise<Result<Uint8Array, ErreurRendu>>
   /** Note d'arbitrage d'une adhérence (une paire d'initiatives) : pptx, faits seulement. */
   noteArbitrage(donnees: DonneesNoteArbitrage): Promise<Result<Uint8Array, ErreurRendu>>
   /** Roadmap, vision simple : pptx, une diapositive paysage, faits seulement. */

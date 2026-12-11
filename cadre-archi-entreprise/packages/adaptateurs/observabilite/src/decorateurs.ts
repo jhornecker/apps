@@ -1,5 +1,5 @@
 import type {
-  DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesPackRevue, DonneesSlideObjet, DonneesRoadmap, DonneesSchema, DonneesAdr, ErreurRendu, FormatDossier, Index, JournalIa, RenduDocuments, Telemetrie, TraceAppelIa,
+  DonneesDossier, DonneesDeckPorteB, DonneesDossierPorte, DonneesNoteArbitrage, DonneesPackRevue, DonneesSlideObjet, DonneesRoadmap, DonneesSchema, DonneesAdr, ErreurRendu, FormatDossier, Index, JournalIa, RenduDocuments, Telemetrie, TraceAppelIa,
 } from '@cadre/application'
 import type { DocumentRendu, Objet, Result } from '@cadre/domaine'
 
@@ -62,6 +62,7 @@ export class RenduObservable implements RenduDocuments {
   schema(d: DonneesSchema) { return this.mesurer('schema', () => this.interne.schema(d)) }
   dossier(d: { readonly format: FormatDossier; readonly dossier: DonneesDossier }) { return this.mesurer(d.format === 'pptx' ? 'dossier_pptx' : 'dossier_docx', () => this.interne.dossier(d)) }
   dossierPorte(d: DonneesDossierPorte) { return this.mesurer('dossier_porte', () => this.interne.dossierPorte(d)) }
+  deckPorteB(d: DonneesDeckPorteB) { return this.mesurer('deck_porte_b', () => this.interne.deckPorteB(d)) }
   noteArbitrage(d: DonneesNoteArbitrage) { return this.mesurer('note_arbitrage', () => this.interne.noteArbitrage(d)) }
   roadmap(d: DonneesRoadmap) { return this.mesurer('roadmap', () => this.interne.roadmap(d)) }
   slideDecision(d: { readonly adr: DonneesAdr }) { return this.mesurer('slide_decision', () => this.interne.slideDecision(d)) }

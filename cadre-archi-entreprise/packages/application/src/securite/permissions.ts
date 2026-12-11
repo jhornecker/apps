@@ -76,6 +76,24 @@ export const PERMISSIONS = {
   exporterSlideGaps: TOUS,
   // Export pptx de la slide Applications : la notation du parc rendue en fichier (mêmes droits que `lireNotationParc`), rien n'est écrit
   exporterSlideApplications: TOUS,
+  // Export pptx de la slide « Règles en écart » : les non-conformités en cours rendues en fichier (mêmes droits que `listerObjets`), rien n'est écrit
+  exporterSlideReglesEcart: TOUS,
+  // Export pptx de la carte TIME : la lecture de la carte rendue en fichier (mêmes droits que `lireCarteTime`), rien n'est écrit
+  exporterSlideTime: TOUS,
+  // Export pptx de la slide d'une instance : l'ordre du jour de la revue rendu en fichier (lecture ouverte du registre des instances), rien n'est écrit
+  exporterSlideInstance: TOUS,
+  // Export pptx de la slide Enjeux et OKR : l'arbre des enjeux rendu en fichier (mêmes droits que `lireArbreEnjeux`), rien n'est écrit
+  exporterSlideEnjeux: TOUS,
+  // Export pptx de la slide Équipes : le référentiel des équipes rendu en fichier (mêmes droits que `lireEquipes`), rien n'est écrit
+  exporterSlideEquipes: TOUS,
+  // Export pptx de la slide Capacités métier : la carte des capacités rendue en fichier (mêmes droits que `carteCapacites`), rien n'est écrit
+  exporterSlideCapacites: TOUS,
+  // Export pptx de la slide Lots par vague : l'ordre de construction rendu en fichier (mêmes droits que `lireOrdreConstruction`), rien n'est écrit
+  exporterSlideLots: TOUS,
+  // Export pptx de la slide Décisions : les décisions en attente rendues en fichier (mêmes droits que `decisionsEnAttente`), rien n'est écrit
+  exporterSlideDecisions: TOUS,
+  // Export pptx de la slide Roadmap mensuelle : la lecture de la Roadmap rendue en fichier (mêmes droits que `exporterRoadmap`), rien n'est écrit
+  exporterSlideGantt: TOUS,
   apercuEcartEquipes: TOUS,
   apercuCoutEquipe: TOUS,
   creerEquipe: ARCHITECTE,
@@ -382,6 +400,13 @@ export const PERMISSIONS = {
   parcTags: TOUS,
   exporterListe: TOUS,
   transformerTags: ARCHITECTE,
+  // Flash par profil (LLD flash-profil) : le profil ne donne aucun droit, chaque lecture interne garde les siens
+  flashProfil: TOUS,
+  // Périmètres déclarés du Flash (LLD flash-profil 2.3) : lus et écrits par l'architecte seulement (V1 sans écran)
+  lirePerimetres: ARCHITECTE,
+  definirPerimetre: ARCHITECTE,
+  // Dernière visite du Flash (LLD flash-profil 2.5) : notée par la personne connectée, tout rôle reconnu
+  noterVisite: TOUS,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

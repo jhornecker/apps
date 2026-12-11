@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import AlertesCapacites from '~/components/capacites/AlertesCapacites.vue'
 import BlocOrphelines from '~/components/capacites/BlocOrphelines.vue'
 import CarteCapacites from '~/components/capacites/CarteCapacites.vue'
+import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import { creationVisible, type ActionConfig } from '~/utils/actions'
 import { actionAjoutEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { LEGENDES, MODES, peutGererCapacites, type CarteApi, type ModeCouleur } from '~/utils/capacites'
@@ -105,6 +106,11 @@ const cree = (): void => {
             />
           </li>
         </ul>
+        <BoutonExportSlide
+          commande="exporterSlideCapacites"
+          :libelle="t('export.slide_capacites')"
+          testid="exporter-slide-capacites"
+        />
         <BoutonPlus
           v-if="creation"
           :libelle="t(`action.titre.${creation.cle}`)"
