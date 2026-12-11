@@ -57,7 +57,11 @@ else
   echo "== 1/4 Construction : images sautées, spawner et hub seulement"; "$ICI/construire.sh" --outils
 fi
 echo "== 2/4 Proxy";  "$ICI/proxy.sh"
-echo "== 3/4 Clients"; "$ICI/spawner.sh" appliquer-tout; "$ICI/spawner.sh" etat
+echo "== 3/4 Clients"
+if ! "$ICI/spawner.sh" appliquer-tout; then
+  echo "Attention : au moins un client n'a pas pu être appliqué (voir ci-dessus). Le reste démarre quand même." >&2
+fi
+"$ICI/spawner.sh" etat || true
 echo "== 4/4 Boucle du spawner et hub"
 lancer veiller "$ICI/spawner.sh" veiller
 lancer hub "$ICI/hub.sh"
