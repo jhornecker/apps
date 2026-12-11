@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { MatchIdee } from '~/utils/ideation'
+import VisuelIdee from '~/components/idees/VisuelIdee.vue'
 
 /** Mes matchs : les idées soutenues, la plus proche de mes enjeux d'abord (l'affinité vient du serveur ; « — » quand rien n'est en commun). */
 const emit = defineEmits<{ change: [] }>()

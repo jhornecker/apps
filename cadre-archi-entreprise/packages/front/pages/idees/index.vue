@@ -1,23 +1,27 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ListeIdees } from '~/utils/ideation'
+import type { SortieListeIdees } from '~/utils/ideation'
+import DialogueDeposerIdee from '~/components/idees/DialogueDeposerIdee.vue'
+import ListeIdees from '~/components/idees/ListeIdees.vue'
+import MatcherIdees from '~/components/idees/MatcherIdees.vue'
+import MesMatchsIdees from '~/components/idees/MesMatchsIdees.vue'
 
 /** Écran Idées (UX-E17) : Matcher, Mes matchs, Toutes les idées. La vue courante vit dans l'URL (`?vue=`). Ouvert à toute personne connectée, même sans rôle. */
 const { t } = useI18n()
 const api = useApi()
 const route = useRoute()
 const router = useRouter()
-definirEcran({ titre: t('ideation.titre'), sousTitre: t('ideation.sous_titre') })
+definirEcran({ titre: t('ideation.titre') })
 const VUES = ['matcher', 'mes_matchs', 'toutes'] as const
 const vue = ref<string>(VUES.find((v) => v === route.query['vue']) ?? 'toutes')
 watch(vue, (v) => { void router.replace({ query: { vue: v } }) })
-const resume = ref<ListeIdees | null>(null)
+const resume = ref<SortieListeIdees | null>(null)
 const depot = ref(false)
 const cle = ref(0)
 const rafraichir = async (): Promise<void> => {
   try {
-    resume.value = await api.lire<ListeIdees>('idees?statut=a_l_etude')
+    resume.value = await api.lire<SortieListeIdees>('idees?statut=a_l_etude')
   } catch {
     resume.value = null
   }

@@ -9,7 +9,7 @@ export type LigneIdee = {
   id: string; titre: string; statut: StatutIdee; demandeur: string; enjeux: EnjeuIdee[]; gains: GainsIdee | null; votes: number; aVote: boolean
   commentaires: number; deposeeLe: string; portefeuille: string | null; initiative: string | null; ecart: EcartIdee | null
 }
-export type ListeIdees = {
+export type SortieListeIdees = {
   lignes: LigneIdee[]; compteurs: { a_l_etude: number; incorporee: number; ecartee: number }; matchs: number; tronquee: boolean; peutDeposer: boolean
 }
 export type GesteIdee = { permis: boolean; raison: 'role' | 'statut' | 'perimetre' | 'sans_perimetre' | null }

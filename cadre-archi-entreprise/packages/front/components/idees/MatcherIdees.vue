@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { CarteIdee, FicheIdee } from '~/utils/ideation'
+import DialogueIncorporerIdee from '~/components/idees/DialogueIncorporerIdee.vue'
+import VisuelIdee from '~/components/idees/VisuelIdee.vue'
 
 /**
  * Matcher : une carte à la fois (visuel, titre, une ligne), « Pas pour moi » ou « J'aime ». Le serveur tire la pile et dit si la carte propose

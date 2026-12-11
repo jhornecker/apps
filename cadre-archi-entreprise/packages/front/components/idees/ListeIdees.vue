@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '~/composables/useFormat'
-import { cheminListe, COULEUR_STATUT_IDEE, type EnjeuIdee, type LigneIdee, type ListeIdees, type StatutIdee } from '~/utils/ideation'
+import { cheminListe, COULEUR_STATUT_IDEE, type EnjeuIdee, type LigneIdee, type SortieListeIdees, type StatutIdee } from '~/utils/ideation'
 
 /**
  * « Toutes les idées » : trois statuts (à l'étude, incorporées, écartées) avec leurs compteurs, un filtre par enjeu, un tableau des idées.
@@ -17,12 +17,12 @@ const { envoi, erreur, executer, dire } = useEnvoi()
 const statut = ref<StatutIdee>('a_l_etude')
 const enjeu = ref('')
 const enjeux = ref<EnjeuIdee[]>([])
-const liste = ref<ListeIdees | null>(null)
+const liste = ref<SortieListeIdees | null>(null)
 const echec = ref(false)
 
 const charger = async (): Promise<void> => {
   try {
-    liste.value = await api.lire<ListeIdees>(cheminListe({ statut: statut.value, tri: 'votes', enjeu: enjeu.value, recherche: '' }))
+    liste.value = await api.lire<SortieListeIdees>(cheminListe({ statut: statut.value, tri: 'votes', enjeu: enjeu.value, recherche: '' }))
     echec.value = false
   } catch (e) {
     echec.value = true

@@ -5,6 +5,10 @@ import { porteBrut } from '#porte'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import { useFormat } from '~/composables/useFormat'
 import { cheminDocumentIdee, COULEUR_STATUT_IDEE, type FicheIdee, type GesteIdee } from '~/utils/ideation'
+import BoutonSoutien from '~/components/idees/BoutonSoutien.vue'
+import DialogueEcarterIdee from '~/components/idees/DialogueEcarterIdee.vue'
+import DialogueIncorporerIdee from '~/components/idees/DialogueIncorporerIdee.vue'
+import VisuelIdee from '~/components/idees/VisuelIdee.vue'
 
 /** Fiche d'une idée : description, gains, enjeux, documents, commentaires ; à droite le soutien et les gestes que le serveur annonce. */
 const { t } = useI18n()
