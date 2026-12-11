@@ -4,15 +4,16 @@ import { useI18n } from 'vue-i18n'
 import { porteBrut } from '#porte'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import { useFormat } from '~/composables/useFormat'
-import { cheminDocumentIdee, COULEUR_STATUT_IDEE, type FicheIdee, type GesteIdee } from '~/utils/ideation'
+import { cheminDocumentIdee, COULEUR_STATUT_IDEE, directionPersonne, nomPersonne, type FicheIdee, type GesteIdee } from '~/utils/ideation'
 import BoutonSoutien from '~/components/idees/BoutonSoutien.vue'
 import DialogueEcarterIdee from '~/components/idees/DialogueEcarterIdee.vue'
+import DialogueMenageIdee from '~/components/idees/DialogueMenageIdee.vue'
 import DialogueIncorporerIdee from '~/components/idees/DialogueIncorporerIdee.vue'
 import VisuelIdee from '~/components/idees/VisuelIdee.vue'
 
 /** Fiche d'une idée : description, gains, enjeux, documents, commentaires ; à droite le soutien et les gestes que le serveur annonce. */
 const { t } = useI18n()
-const { date, nombre } = useFormat()
+const { date, nombre, relatif } = useFormat()
 const api = useApi()
 const route = useRoute()
 const router = useRouter()
@@ -23,6 +24,9 @@ const echec = ref(false)
 const texte = ref('')
 const incorporation = ref(false)
 const ecart = ref(false)
+/** Ménage (architecte) : la fenêtre ouverte, le cas échéant. */
+const menage = ref<'archiver' | 'supprimer' | null>(null)
+const personnes = computed(() => fiche.value?.personnes ?? {})
 
 const charger = async (): Promise<void> => {
   try {
@@ -61,7 +65,16 @@ const ecartee = async (): Promise<void> => {
   await charger()
 }
 /** Un geste refusé pour le rôle n'est pas proposé (ce n'est pas le métier de cette personne) ; un refus de périmètre ou de statut se montre, avec sa raison. */
-const visible = (g: GesteIdee): boolean => g.permis || g.raison === 'perimetre' || g.raison === 'sans_perimetre'
+const visible = (g: GesteIdee): boolean => g.permis || g.raison === 'perimetre' || g.raison === 'sans_perimetre' || g.raison === 'incorporee'
+const restaurer = async (): Promise<void> => {
+  if (await executer(() => api.ecrire('commandes/restaurerIdee', 'POST', { id: id.value }))) await charger()
+}
+const menageFait = async (): Promise<void> => {
+  const supprimee = menage.value === 'supprimer'
+  menage.value = null
+  if (supprimee) await router.push('/idees')
+  else await charger()
+}
 const telecharger = async (nom: string, chemin: string): Promise<void> => {
   try {
     const r = await porteBrut(cheminDocumentIdee(id.value, chemin), { method: 'GET', headers: {} } as never)
@@ -118,7 +131,7 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
         class="bandeau conforme"
         role="status"
       >
-        <span>{{ t('ideation.fiche.incorporee', { date: date(fiche.idee.incorporation.le), par: fiche.idee.incorporation.par, initiative: fiche.idee.incorporation.initiative }) }}</span>
+        <span>{{ t('ideation.fiche.incorporee', { date: date(fiche.idee.incorporation.le, 'long'), par: nomPersonne(personnes, fiche.idee.incorporation.par), initiative: fiche.idee.incorporation.initiative }) }}</span>
         <NuxtLink
           v-if="fiche.idee.incorporation.ouvrable"
           :to="`/fiches/${fiche.idee.incorporation.initiative}`"
@@ -132,7 +145,7 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
         class="bandeau"
         role="status"
       >
-        <span>{{ t('ideation.fiche.ecartee', { date: date(fiche.idee.ecart.le), par: fiche.idee.ecart.par, motif: t(`ideation.ecarter.motifs.${fiche.idee.ecart.motif}`) }) }}</span>
+        <span>{{ t('ideation.fiche.ecartee', { date: date(fiche.idee.ecart.le, 'long'), par: nomPersonne(personnes, fiche.idee.ecart.par), motif: t(`ideation.ecarter.motifs.${fiche.idee.ecart.motif}`) }) }}</span>
         <span v-if="fiche.idee.ecart.explication">{{ fiche.idee.ecart.explication }}</span>
         <span v-if="fiche.idee.ecart.rattacheeA">
           {{ t('ideation.fiche.rattachee', { cible: '' }) }}<IdLink
@@ -141,6 +154,20 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
             en-ligne
           />
         </span>
+      </div>
+      <div
+        v-if="fiche.idee.archive"
+        class="bandeau"
+        role="status"
+      >
+        <span>{{ t(`ideation.fiche.archivee_${fiche.idee.archive.motif}`, { date: date(fiche.idee.archive.le, 'long'), par: nomPersonne(personnes, fiche.idee.archive.par), statut: t(`ideation.statut.${fiche.idee.archive.statutAvant}`).toLocaleLowerCase('fr') }) }}</span>
+      </div>
+      <div
+        v-else-if="fiche.idee.expiration"
+        class="bandeau"
+        role="status"
+      >
+        <span>{{ t('ideation.fiche.expire_le', { date: date(fiche.idee.expiration, 'long') }) }}</span>
       </div>
       <div class="colonnes">
         <div class="principal-col">
@@ -239,13 +266,19 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
                 :key="i"
               >
                 <p class="qui">
-                  <Auteur :nom="c.auteur" />
+                  <Auteur
+                    :nom="nomPersonne(personnes, c.auteur)"
+                    :detail="directionPersonne(personnes, c.auteur)"
+                  />
                   <Pill
                     v-if="c.role"
                     :libelle="t(`ideation.fiche.role_${c.role}`)"
                     couleur="accent"
                   />
-                  <span class="quand">{{ date(c.date) }}</span>
+                  <span
+                    class="quand"
+                    :title="date(c.date, 'long')"
+                  >{{ relatif(c.date) }}</span>
                 </p>
                 <p>{{ c.texte }}</p>
               </li>
@@ -301,11 +334,17 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
             />
             <dl class="meta">
               <dt>{{ t('ideation.fiche.depose_par') }}</dt>
-              <dd><Auteur :nom="fiche.idee.demandeur" /></dd>
+              <dd>
+                <Auteur
+                  :nom="nomPersonne(personnes, fiche.idee.demandeur)"
+                  :detail="directionPersonne(personnes, fiche.idee.demandeur)"
+                  empile
+                />
+              </dd>
               <dt>{{ t('ideation.fiche.depose_le') }}</dt>
-              <dd>{{ date(fiche.idee.deposeeLe) }}</dd>
+              <dd>{{ date(fiche.idee.deposeeLe, 'long') }}</dd>
               <dt>{{ t('ideation.fiche.derniere_activite') }}</dt>
-              <dd>{{ date(fiche.idee.derniereActivite) }}</dd>
+              <dd>{{ relatif(fiche.idee.derniereActivite) }}</dd>
               <template v-if="fiche.idee.portefeuille">
                 <dt>{{ t('ideation.fiche.portefeuille') }}</dt>
                 <dd>{{ fiche.portefeuillesProposes.find((p) => p.code === fiche?.idee.portefeuille)?.libelle ?? fiche.idee.portefeuille }}</dd>
@@ -333,6 +372,26 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
               :occupe="envoi"
               @clic="remettre"
             />
+            <BoutonGeste
+              v-if="visible(fiche.gestes.restaurer)"
+              :geste="fiche.gestes.restaurer"
+              :libelle="t('ideation.gestes.restaurer')"
+              principal
+              :occupe="envoi"
+              @clic="restaurer"
+            />
+            <BoutonGeste
+              v-if="visible(fiche.gestes.archiver)"
+              :geste="fiche.gestes.archiver"
+              :libelle="t('ideation.gestes.archiver')"
+              @clic="menage = 'archiver'"
+            />
+            <BoutonGeste
+              v-if="visible(fiche.gestes.supprimer)"
+              :geste="fiche.gestes.supprimer"
+              :libelle="t('ideation.gestes.supprimer')"
+              @clic="menage = 'supprimer'"
+            />
           </div>
         </aside>
       </div>
@@ -341,6 +400,13 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
         :fiche="fiche"
         @ferme="incorporation = false"
         @incorpore="incorpore"
+      />
+      <DialogueMenageIdee
+        v-if="menage !== null"
+        :fiche="fiche"
+        :mode="menage"
+        @ferme="menage = null"
+        @fait="menageFait"
       />
       <DialogueEcarterIdee
         v-if="ecart"

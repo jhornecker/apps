@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '~/composables/useFormat'
-import { cheminListe, COULEUR_STATUT_IDEE, type EnjeuIdee, type LigneIdee, type SortieListeIdees, type StatutIdee } from '~/utils/ideation'
+import { cheminListe, COULEUR_STATUT_IDEE, directionPersonne, nomPersonne, type EnjeuIdee, type LigneIdee, type SortieListeIdees, type StatutIdee } from '~/utils/ideation'
 
 /**
  * « Toutes les idées » : trois statuts (à l'étude, incorporées, écartées) avec leurs compteurs, un filtre par enjeu, un tableau des idées.
@@ -10,7 +10,7 @@ import { cheminListe, COULEUR_STATUT_IDEE, type EnjeuIdee, type LigneIdee, type 
  */
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const { date, nombre } = useFormat()
+const { date, nombre, relatif } = useFormat()
 const api = useApi()
 const router = useRouter()
 const { envoi, erreur, executer, dire } = useEnvoi()
@@ -39,7 +39,8 @@ onMounted(async () => {
 })
 watch([statut, enjeu], charger)
 
-const onglets = computed(() => (['a_l_etude', 'incorporee', 'ecartee'] as const).map((cle) => ({ cle, libelle: `${t(`ideation.statuts.${cle}`)} ${liste.value?.compteurs[cle] ?? ''}`.trim() })))
+/** L'onglet « Archivées » n'existe que si le serveur l'annonce (architecte, ou demandeur d'une idée archivée). */
+const onglets = computed(() => ([...['a_l_etude', 'incorporee', 'ecartee'] as const, ...(liste.value?.ongletArchivees === true || statut.value === 'archivee' ? ['archivee' as const] : [])]).map((cle) => ({ cle, libelle: `${t(`ideation.statuts.${cle}`)} ${liste.value?.compteurs[cle] ?? ''}`.trim() })))
 const colonnes = computed(() => {
   const base = [
     { cle: 'votes', libelle: t('ideation.colonnes.votes'), tri: true, aligne: 'droite' as const },
@@ -47,6 +48,7 @@ const colonnes = computed(() => {
     { cle: 'demandeur', libelle: t('ideation.colonnes.demandeur'), tri: true },
     { cle: 'enjeux', libelle: t('ideation.colonnes.enjeux'), tri: false, texte: (l: Record<string, unknown>) => (l['enjeux'] as EnjeuIdee[]).map((e) => e.titre).join(' ') },
   ]
+  if (statut.value === 'archivee') return [...base, { cle: 'archive', libelle: t('ideation.colonnes.archivee'), tri: false, texte: (l: Record<string, unknown>) => (l as unknown as LigneIdee).archive?.motif ?? '' }, { cle: 'archiveLe', libelle: t('ideation.colonnes.archivee_le'), tri: false }, { cle: 'deposeeLe', libelle: t('ideation.colonnes.depot'), tri: true }]
   if (statut.value === 'incorporee') return [...base, { cle: 'initiative', libelle: t('ideation.colonnes.initiative'), tri: true }, { cle: 'deposeeLe', libelle: t('ideation.colonnes.depot'), tri: true }]
   if (statut.value === 'ecartee') return [...base, { cle: 'motif', libelle: t('ideation.colonnes.motif'), tri: false, texte: (l: Record<string, unknown>) => motif(l as LigneIdee) }, { cle: 'reponse', libelle: t('ideation.colonnes.reponse'), tri: false, texte: (l: Record<string, unknown>) => (l as unknown as LigneIdee).ecart?.explication ?? '' }]
   return [
@@ -135,7 +137,11 @@ const soutenir = async (l: LigneIdee): Promise<void> => {
           </NuxtLink>
         </template>
         <template #cell-demandeur="{ ligne }">
-          <Auteur :nom="(ligne as unknown as LigneIdee).demandeur" />
+          <Auteur
+            :nom="nomPersonne(liste?.personnes ?? {}, (ligne as unknown as LigneIdee).demandeur)"
+            :detail="directionPersonne(liste?.personnes ?? {}, (ligne as unknown as LigneIdee).demandeur)"
+            empile
+          />
         </template>
         <template #cell-enjeux="{ ligne }">
           <span class="enjeux">
@@ -172,7 +178,21 @@ const soutenir = async (l: LigneIdee): Promise<void> => {
           {{ (ligne as unknown as LigneIdee).ecart?.explication }}
         </template>
         <template #cell-deposeeLe="{ ligne }">
-          {{ date((ligne as unknown as LigneIdee).deposeeLe) }}
+          <span :title="date((ligne as unknown as LigneIdee).deposeeLe)">{{ relatif((ligne as unknown as LigneIdee).deposeeLe) }}</span>
+          <span
+            v-if="(ligne as unknown as LigneIdee).expiration"
+            class="expire"
+          >{{ t('ideation.expire_le', { date: date((ligne as unknown as LigneIdee).expiration) }) }}</span>
+        </template>
+        <template #cell-archive="{ ligne }">
+          <Pill
+            v-if="(ligne as unknown as LigneIdee).archive"
+            :libelle="t(`ideation.archive.motifs.${(ligne as unknown as LigneIdee).archive?.motif}`)"
+            :couleur="COULEUR_STATUT_IDEE.archivee"
+          />
+        </template>
+        <template #cell-archiveLe="{ ligne }">
+          <span :title="date((ligne as unknown as LigneIdee).archive?.le)">{{ relatif((ligne as unknown as LigneIdee).archive?.le) }}</span>
         </template>
       </Tableau>
       <p
@@ -195,6 +215,7 @@ select { font: inherit; font-weight: 400; padding: 0.35rem 0.6rem; color: var(--
 .titre-idee { font-weight: 600; color: var(--texte); text-decoration: none; }
 .titre-idee:hover { color: var(--couleur-accent); }
 .enjeux { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.expire { display: block; color: var(--texte-secondaire); font-size: 0.8rem; font-weight: 600; }
 .montant { display: block; color: var(--texte-secondaire); font-size: 0.8rem; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
 </style>

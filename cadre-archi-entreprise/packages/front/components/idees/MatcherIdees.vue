@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { useFormat } from '~/composables/useFormat'
 import type { CarteIdee, FicheIdee } from '~/utils/ideation'
 import DialogueIncorporerIdee from '~/components/idees/DialogueIncorporerIdee.vue'
 import VisuelIdee from '~/components/idees/VisuelIdee.vue'
@@ -12,6 +13,7 @@ import VisuelIdee from '~/components/idees/VisuelIdee.vue'
  */
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
+const { date } = useFormat()
 const api = useApi()
 const router = useRouter()
 const { envoi, erreur, executer, dire } = useEnvoi()
@@ -95,6 +97,12 @@ const incorpore = async (initiative: string): Promise<void> => {
         <div class="corps">
           <h2>{{ carte.titre }}</h2>
           <p>{{ carte.ligne }}</p>
+          <p
+            v-if="carte.expiration"
+            class="expire"
+          >
+            {{ t('ideation.expire_le', { date: date(carte.expiration, 'long') }) }}
+          </p>
           <NuxtLink
             :to="`/idees/${carte.id}`"
             class="lien"
@@ -152,6 +160,7 @@ const incorpore = async (initiative: string): Promise<void> => {
 <style scoped>
 .matcher { display: grid; justify-items: center; gap: 1rem; padding: 1rem 0; }
 .carte-idee { position: relative; width: min(28rem, 100%); overflow: hidden; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.expire { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; font-weight: 600; }
 .corps { display: grid; gap: 0.5rem; padding: 1rem 1.25rem 1.25rem; }
 h2 { margin: 0; font-size: 1.2rem; }
 p { margin: 0; color: var(--texte-secondaire); }

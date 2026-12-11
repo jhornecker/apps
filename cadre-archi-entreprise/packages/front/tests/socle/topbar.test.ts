@@ -1,11 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppTopbar from '~/components/socle/AppTopbar.vue'
 import { creerI18n } from '~/i18n/options'
 
 /** Le composant s'appuie sur les auto-imports de Nuxt (vue, composables) : on les fournit à la main. */
-type Etat = { chargee: boolean; connecte: boolean; nom: string | null; roles: string[] }
+type Etat = { chargee: boolean; connecte: boolean; nom: string | null; roles: string[]; sansRole?: boolean }
 const etat = ref<Etat>({ chargee: true, connecte: true, nom: 'Anne Durand', roles: ['decideur', 'lecteur'] })
 const deconnecter = vi.fn<() => Promise<void>>(async () => undefined)
 const chemin = ref('/flash')
@@ -125,5 +125,22 @@ describe('AppTopbar : plein écran', () => {
     await bouton.trigger('click')
     expect(basculer).toHaveBeenCalledOnce()
     w.unmount()
+  })
+})
+
+describe('AppTopbar : recherche globale', () => {
+  const Recherche = { render: () => h('div', { class: 'recherche-globale' }) }
+  const avecRecherche = { ...global, stubs: { ...global.stubs, RechercheGlobale: Recherche } }
+
+  it('présente pour une personne qui a un rôle', () => {
+    const w = mount(AppTopbar, { props: { titre: 'Flash' }, global: avecRecherche })
+    expect(w.find('.recherche-globale').exists()).toBe(true)
+  })
+
+  it('masquée pour une session sans rôle : elle ne lit que les idées (LLD ideation § 3.1)', () => {
+    etat.value = { chargee: true, connecte: true, nom: 'Chloé Lefèvre', roles: [], sansRole: true }
+    const w = mount(AppTopbar, { props: { titre: 'Idées' }, global: avecRecherche })
+    expect(w.find('.recherche-globale').exists()).toBe(false)
+    expect(w.text()).toContain('Chloé Lefèvre')
   })
 })

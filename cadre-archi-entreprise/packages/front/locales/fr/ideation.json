@@ -13,7 +13,7 @@
     "a_l_etude": "À l'étude",
     "incorporee": "Incorporées",
     "ecartee": "Écartées",
-    "archivee": "Archivée"
+    "archivee": "Archivées"
   },
   "statut": {
     "a_l_etude": "À l'étude",
@@ -41,7 +41,9 @@
     "initiative": "Initiative",
     "motif": "Motif",
     "reponse": "Réponse",
-    "incorporee_le": "Incorporée le"
+    "incorporee_le": "Incorporée le",
+    "archivee": "Archivage",
+    "archivee_le": "Archivée"
   },
   "liste": {
     "vide_titre": "Aucune idée ici",
@@ -80,7 +82,10 @@
     "ecartee": "Idée écartée le {date} par {par} · {motif}",
     "rattachee": "Rattachée à {cible}",
     "visuel": "Visuel de l'idée {titre}",
-    "introuvable": "Cette idée n'existe pas ou n'est plus disponible."
+    "introuvable": "Cette idée n'existe pas ou n'est plus disponible.",
+    "archivee_manuel": "Idée archivée le {date} par {par} · elle était {statut}",
+    "archivee_expiration": "Idée archivée le {date} : sa durée de vie était dépassée · elle était {statut}",
+    "expire_le": "Cette idée expire le {date} : elle sera alors archivée, l'architecte pourra la restaurer."
   },
   "commentaire": {
     "etiquette": "Votre commentaire",
@@ -90,7 +95,10 @@
   "gestes": {
     "incorporer": "Incorporer dans les initiatives",
     "ecarter": "Écarter",
-    "remettre": "Remettre à l'étude"
+    "remettre": "Remettre à l'étude",
+    "archiver": "Archiver",
+    "restaurer": "Restaurer",
+    "supprimer": "Supprimer"
   },
   "depot": {
     "titre": "Déposer une idée",
@@ -107,7 +115,7 @@
   },
   "incorporer": {
     "titre": "Incorporer l'idée dans les initiatives",
-    "intro": "Une initiative est créée à partir de l'idée, avec ses enjeux. L'idée est conservée et pointe vers elle.",
+    "intro": "L'idée devient une initiative et entre dans la liste normale (statut « En qualification »). Elle disparaît de la liste des idées à l'étude.",
     "titre_initiative": "Titre de l'initiative",
     "portefeuille": "Portefeuille",
     "choisir_portefeuille": "Choisir un portefeuille",
@@ -119,7 +127,21 @@
       "tactique": "Tactique"
     },
     "annuler": "Annuler",
-    "valider": "Incorporer"
+    "valider": "Incorporer",
+    "repris_titre": "Ce qui est repris de l'idée",
+    "repris": {
+      "titre": "Titre",
+      "description": "Description",
+      "portefeuille": "Portefeuille {libelle}",
+      "enjeux": "Enjeux visés ({n}) → lien direct vers les enjeux",
+      "documents": "Documents ({n})",
+      "gains": "Gains estimés en commentaire",
+      "liens": "Liens de documents ({n}) en commentaire",
+      "lien": "Lien vers l'idée {id}"
+    },
+    "votes_note": "Les {votes} et les {commentaires} restent consultables sur la fiche de l'idée, citée sur l'initiative (« Issue de l'idée »). Le demandeur est prévenu.",
+    "votes_n": "{n} votes",
+    "commentaires_n": "{n} commentaires"
   },
   "ecarter": {
     "titre": "Écarter l'idée",
@@ -158,5 +180,45 @@
     "vide_titre": "Pas encore de match",
     "vide_texte": "Les idées que vous aimez dans le Matcher apparaissent ici.",
     "votes": "{n} soutiens"
+  },
+  "expire_le": "Expire le {date}",
+  "archive": {
+    "motifs": {
+      "manuel": "Archivée à la main",
+      "expiration": "Durée de vie dépassée"
+    }
+  },
+  "menage": {
+    "motif": "Motif (facultatif)",
+    "motif_obligatoire": "Motif (obligatoire)",
+    "annuler": "Annuler",
+    "archiver": {
+      "titre": "Archiver l'idée",
+      "intro": "L'idée sort des listes et du matcher. Elle reste lisible de l'architecte et du demandeur, dans l'onglet « Archivées », et peut être restaurée.",
+      "valider": "Archiver"
+    },
+    "supprimer": {
+      "titre": "Supprimer l'idée",
+      "intro": "À réserver au contenu à retirer (propos déplacé, données personnelles). La fiche part dans la corbeille et ses soutiens sont retirés ; une idée incorporée ne se supprime pas.",
+      "valider": "Supprimer"
+    }
+  },
+  "issue_de": "Issue de l'idée",
+  "issue_de_aide": "Ses votes et ses commentaires restent sur la fiche de l'idée.",
+  "parametrage": {
+    "titre": "Durée de vie des idées",
+    "aide": "Une idée à l'étude est archivée quand sa durée de vie, comptée depuis son dépôt, est écoulée ; l'architecte peut la restaurer. Pendant les derniers jours, la fiche et la carte affichent « Expire le … ». Une idée incorporée ou écartée n'expire pas.",
+    "fichier_invalide": "Le fichier de réglage est invalide : le dernier réglage valide reste appliqué et ne sera pas écrasé tant que le fichier n'est pas corrigé.",
+    "duree": {
+      "libelle": "Durée de vie",
+      "aide": "De {min} à {max} jours ; 0 pour ne jamais archiver."
+    },
+    "rappel": {
+      "libelle": "Affichage de l'échéance",
+      "aide": "« Expire le … » s'affiche pendant les derniers jours ({min} à {max})."
+    },
+    "jours": "jours",
+    "enregistrer": "Enregistrer",
+    "enregistre": "Réglage enregistré."
   }
 }

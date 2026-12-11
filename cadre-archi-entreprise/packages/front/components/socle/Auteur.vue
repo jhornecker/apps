@@ -2,8 +2,11 @@
 import { useI18n } from 'vue-i18n'
 import { initiales } from '~/utils/personnes'
 
-/** Une personne se montre par son avatar (initiales) à côté de son nom : un seul composant pour les tableaux et les listes. */
-defineProps<{ nom: string }>()
+/**
+ * Une personne se montre par son avatar (initiales) à côté de son nom : un seul composant pour les tableaux et les listes. `detail` (sa direction) se lit après le nom,
+ * ou dessous quand `empile` (colonne d'un tableau).
+ */
+defineProps<{ nom: string; detail?: string | null | undefined; empile?: boolean }>()
 const { t } = useI18n()
 </script>
 
@@ -14,7 +17,16 @@ const { t } = useI18n()
       role="img"
       :aria-label="t('socle.avatar', { auteur: nom })"
     >{{ initiales(nom) }}</span>
-    <span class="nom">{{ nom }}</span>
+    <span
+      class="texte"
+      :class="{ empile }"
+    >
+      <span class="nom">{{ nom }}</span>
+      <span
+        v-if="detail"
+        class="detail"
+      >{{ empile ? '' : '· ' }}{{ detail }}</span>
+    </span>
   </span>
 </template>
 
@@ -24,4 +36,7 @@ const { t } = useI18n()
   display: inline-grid; place-items: center; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%;
   background: color-mix(in srgb, var(--couleur-accent) 16%, var(--surface)); color: var(--couleur-accent); font-size: 0.7rem; font-weight: 700;
 }
+.texte { display: inline-flex; align-items: baseline; gap: 0.3rem; }
+.texte.empile { display: grid; gap: 0; }
+.detail { color: var(--texte-secondaire); font-size: 0.8rem; font-weight: 400; }
 </style>
