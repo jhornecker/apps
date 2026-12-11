@@ -1,6 +1,6 @@
 # UX-E17 · Idéation : le pot commun des idées
 
-> **Demandé par le porteur le 11 décembre 2026.** Étape actuelle : **PNG seulement** (dossier projet `ideation/`, 8 images). Aucun code, aucune maquette Vue. Branche à part `lot/ideation`, **non versée** dans `epic/UX-E05-refonte-adherences` ni dans `develop-cadre` tant que le porteur ne l'a pas dit.
+> **Demandé par le porteur le 11 décembre 2026.** Étape actuelle : **PNG validés** (dossier projet `ideation/`, 01 à 10 et 09b), **LLD écrite** (`docs/lld/ideation.md`, questions Q1 à Q5 ouvertes). Aucun code, aucune maquette Vue. Branche à part `lot/ideation`, **non versée** dans `epic/UX-E05-refonte-adherences` ni dans `develop-cadre` tant que le porteur ne l'a pas dit.
 
 **Méthode** : pas d'ADR, décisions écrites ici ; PNG validés avant la maquette, puis LLD Opus si le serveur change de fond (nouveau statut d'initiative, exception de visibilité).
 
@@ -14,26 +14,31 @@
 | D4 | Visibilité | **Pot commun** : tout le monde voit toutes les idées (« ça animera la machine à café »). Exception à la règle « chacun ne voit que ses données », **limitée aux idées**, sans budget ni donnée d'autres initiatives. |
 | D5 | Vote | **Vote populaire « +1 »** (un par personne, retirable) et **commentaires**. |
 | D6 | Champs | **Titre obligatoire.** Description, documents, demandeur (rempli automatiquement), **gains estimés** (texte libre ou montant indicatif), **enjeux stratégiques ou opérationnels visés** (lien direct initiative → enjeu existant) : tous **facultatifs**. |
-| D7 | Qualifier | L'**architecte** qualifie : l'idée devient une initiative de la liste normale (choix du portefeuille et de la nature). |
-| D8 | Écarter | L'architecte **écarte avec un motif** ; l'idée reste visible dans « Écartées » avec la réponse. |
+| D7 | Incorporer | « **Incorporer dans les initiatives** » (ancien « Qualifier ») : bouton pour la **gouvernance et l'architecture** (demande du porteur du 11 décembre 2026). L'idée devient une initiative « En qualification » de la liste normale (choix du portefeuille et de la catégorie). Le porteur de portefeuille : question Q3 de la LLD. |
+| D8 | Écarter | Mêmes rôles que pour incorporer : **écarter avec un motif** ; l'idée reste visible dans « Écartées » avec la réponse. |
+| D10 | Matcher | Pile de cartes « Pas pour moi » (privé), « Je veux contribuer », « J'aime (+1) » ; page « Mes matchs » (rapprochements par enjeu, portefeuille, idées proches à fusionner). **Simple signal** : aucun effet sur un calcul de Cadre. |
 | D9 | Hors circuit | Tant qu'elle est une idée : **ni budget, ni roadmap, ni calcul**. Les gains estimés ne servent à aucun calcul. |
 
 ## Hypothèses prises sur les PNG (à confirmer par le porteur)
 
-- Q1 : onglets **À l'étude / Qualifiées / Écartées** ; tri par défaut sur les votes.
-- Q2 : le **demandeur peut modifier** son idée tant qu'elle est à l'étude.
-- Q3 : à la qualification, votes et commentaires restent consultables dans l'historique de l'initiative, et le demandeur est prévenu.
-- Q4 : motifs d'écart proposés : déjà couvert, hors périmètre, pas prioritaire, trop flou, autre ; rattachement facultatif à une initiative existante.
+Retenues sans question (les PNG validés les montrent) : onglets Matcher / Mes matchs / Toutes les idées, statuts **À l'étude / Incorporées / Écartées**, tri par votes ; le demandeur modifie son idée tant qu'elle est à l'étude ; votes et commentaires restent consultables après incorporation, le demandeur est prévenu ; motifs d'écart : déjà couvert, hors périmètre, pas prioritaire, trop flou, autre, rattachement facultatif.
+
+## Questions ouvertes (LLD § 8, posées au porteur une à la fois)
+
+- Q1 : fiche « idée » à part (`IDE-NNN`) qui devient une initiative à l'incorporation (recommandé, comme sur les PNG), ou initiative au statut « idée ».
+- Q2 : rôle `contributeur` (groupe large de l'annuaire, ne voit que les idées) pour les métiers (recommandé), ou rôle lecteur.
+- Q3 : le porteur de portefeuille peut-il incorporer et écarter ?
+- Q4 : matcher : raisons du rapprochement (recommandé) ou pourcentage d'affinité.
+- Q5 : un dépôt d'idée compte-t-il pour la licence ? (recommandé : non)
 
 ## PNG (dossier projet `ideation/`)
 
-01 liste des idées (tri par votes, filtres) · 02 dépôt d'une idée · 03 fiche vue métier · 04 fiche vue architecte (Qualifier / Écarter) · 05 geste Qualifier · 06 geste Écarter · 07 idée qualifiée · 08 liste des écartées.
+01 liste des idées (onglets Matcher, Mes matchs, Toutes les idées ; tri par votes, filtres) · 02 dépôt d'une idée · 03 fiche vue métier · 04 fiche vue architecte (Incorporer / Écarter) · 05 geste Incorporer · 06 geste Écarter · 07 idée incorporée · 08 liste des écartées · 09 matcher · 09b matcher vue gouvernance (bouton Incorporer) · 10 mes matchs.
 
 ## Lotissement
 
 | Lot | Features | Contenu | État |
 | --- | --- | --- | --- |
-| L1 | F01 à F04 | PNG | livré, à valider par le porteur |
-| L2 | F01 à F04 | Maquette Vue en simulation | après validation des PNG |
-| L3 | — | LLD Opus courte (statut « idée », visibilité, votes, droits) | après la maquette |
-| L4 | F01 à F04 | Serveur | après la LLD |
+| L1 | F01 à F05 | PNG | validés le 11 décembre 2026 |
+| L2 | — | LLD Opus (`docs/lld/ideation.md`) | écrite, questions Q1 à Q5 au porteur |
+| L3 | F01 à F05 | Maquette Vue puis serveur, en 4 étapes I1 à I4 (LLD § 7), chaque étape montrée dans la maquette | après les réponses |

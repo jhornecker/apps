@@ -4,7 +4,7 @@
 **Périmètre** : domaine, application, API, front  
 **Sources** : demande du porteur du 11 décembre 2026  
 **PNG** : 02  
-**LLD** : oui, à écrire (Opus) avant le serveur
+**LLD** : `docs/lld/ideation.md`
 
 ## Story
 
@@ -19,6 +19,6 @@ En tant qu'utilisateur (métier ou autre), je veux déposer une idée en quelque
 
 ## Critères d'acceptation
 
-- [ ] Tout rôle, lecteur compris selon la LLD, peut déposer.
+- [ ] Tout rôle, lecteur et contributeur compris, peut déposer.
 - [ ] Un titre vide est refusé, rien d'autre ne bloque.
 - [ ] L'idée apparaît dans « À l'étude » pour tous.

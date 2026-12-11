@@ -4,7 +4,7 @@
 **Périmètre** : domaine, application, API, front  
 **Sources** : demande du porteur du 11 décembre 2026  
 **PNG** : 03, 04  
-**LLD** : oui, à écrire (Opus) avant le serveur
+**LLD** : `docs/lld/ideation.md`
 
 ## Story
 

@@ -4,7 +4,7 @@
 **Périmètre** : domaine, application, API, front  
 **Sources** : demande du porteur du 11 décembre 2026  
 **PNG** : 01, 08  
-**LLD** : oui, à écrire (Opus) avant le serveur
+**LLD** : `docs/lld/ideation.md`
 
 ## Story
 
@@ -15,7 +15,7 @@ En tant qu'utilisateur, je veux voir toutes les idées, triées par votes et fil
 | RG-IDE-011 | Tout utilisateur voit toutes les idées : exception à la règle de visibilité, limitée aux idées. |
 | RG-IDE-012 | Une idée n'expose ni budget ni donnée d'une autre initiative. |
 | RG-IDE-013 | Tri par défaut : nombre de votes décroissant ; filtres par enjeu, portefeuille, demandeur. |
-| RG-IDE-014 | Onglets À l'étude, Qualifiées, Écartées ; la visibilité est appliquée par le serveur. |
+| RG-IDE-014 | Statuts À l'étude, Incorporées, Écartées ; la visibilité est appliquée par le serveur. |
 
 ## Critères d'acceptation
 
