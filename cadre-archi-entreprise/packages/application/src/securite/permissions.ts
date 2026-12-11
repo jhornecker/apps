@@ -43,6 +43,11 @@ export const PERMISSIONS = {
   lireSante: ARCHITECTE,
   // Licence (L6-E01) : le comptage des contributeurs est réservé à l'administrateur (l'architecte), comme l'export et la santé
   lireLicence: ARCHITECTE,
+  // Personnes du client (UX-E15-F07) : l'annuaire se lit et s'écrit en architecte seulement ; le contrôle est dans chaque use case
+  listerPersonnes: ARCHITECTE,
+  inviterPersonne: ARCHITECTE,
+  changerRolePersonne: ARCHITECTE,
+  retirerAccesPersonne: ARCHITECTE,
   // Commentaires et pièces jointes : lire un document est une lecture ; commenter est ouvert à tout rôle sauf lecteur
   ajouterCommentaire: SAUF_LECTEUR,
   telechargerPieceJointe: TOUS,

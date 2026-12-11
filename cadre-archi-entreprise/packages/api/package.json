@@ -19,6 +19,7 @@
     "calibrer:source": "tsx --env-file-if-exists=../../.env --import ./dev/md-texte.mjs scripts/calibrer-source.ts"
   },
   "dependencies": {
+    "@cadre/adaptateur-annuaire": "workspace:*",
     "@cadre/adaptateur-assistant": "workspace:*",
     "@cadre/adaptateur-configuration": "workspace:*",
     "@cadre/adaptateur-cycle-de-vie": "workspace:*",

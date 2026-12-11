@@ -7,6 +7,8 @@ import type { Cliche, Extension, Objet, Role } from '@cadre/domaine'
 // Le dépôt de clichés en mémoire n'est pas exporté par l'index de l'application : import direct, pour ne pas toucher au code serveur.
 import { DepotDocumentsFigesMemoire } from '../../application/src/memoire/depot-documents-figes-memoire.ts'
 import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
+import { enregistrerRoutesPersonnes } from '../../api/src/routes-personnes.ts'
+import { creerAnnuaireMaquette, NOM_CLIENT_MAQUETTE } from './donnees-utilisateurs.ts'
 // Écrivains de fichiers du vrai back (xlsx et csv, seulement `fflate` : sans dépendance Node) : l'export de la liste produit de vrais fichiers.
 import { EcrivainCsv, EcrivainXlsx } from '../../adaptateurs/xlsx/src/index.ts'
 import jeu from './jeu.json'
@@ -77,6 +79,7 @@ export const composer = async () => {
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
+  enregistrerRoutesPersonnes(routeur.serveur, { annuaire: creerAnnuaireMaquette(), horloge, journal: deps.journal, nomClient: NOM_CLIENT_MAQUETTE })
   await jouerScenario(routeur, horloge)
   await jouerScenarioInitiatives(routeur, horloge)
   await jouerScenarioInstances(routeur, horloge)

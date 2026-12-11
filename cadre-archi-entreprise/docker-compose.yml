@@ -84,6 +84,14 @@ services:
       CADRE_SMTP_TLS_IMPLICITE: ${CADRE_SMTP_TLS_IMPLICITE:-}
       CADRE_SMTP_UTILISATEUR: ${CADRE_SMTP_UTILISATEUR:-}
       CADRE_SMTP_MOT_DE_PASSE: ${CADRE_SMTP_MOT_DE_PASSE:-}
+      # Annuaire des personnes (UX-E15-F07) : vide = aucun (écran Paramétrage > Utilisateurs masqué) ; hub exige CADRE_HUB_URL et CADRE_HUB_JETON (+ CADRE_RENDU_CLIENT = code du client).
+      CADRE_ANNUAIRE: ${CADRE_ANNUAIRE:-}
+      CADRE_HUB_URL: ${CADRE_HUB_URL:-}
+      CADRE_HUB_JETON: ${CADRE_HUB_JETON:-}
+      CADRE_RENDU_CLIENT: ${CADRE_RENDU_CLIENT:-}
+      CADRE_CLIENT_NOM: ${CADRE_CLIENT_NOM:-}
+      # Domaines de messagerie admis à la connexion (UX-E15-F08) : vide = aucun filtre.
+      CADRE_DOMAINES_AUTORISES: ${CADRE_DOMAINES_AUTORISES:-}
     volumes:
       - referentiel:/data/referentiel
       - preparation:/data/preparation
@@ -116,6 +124,7 @@ services:
       CADRE_MCP_DEBIT_MAX: ${CADRE_MCP_DEBIT_MAX:-60}
       CADRE_MCP_DEBIT_FENETRE_S: ${CADRE_MCP_DEBIT_FENETRE_S:-60}
       CADRE_MCP_REINDEX_S: ${CADRE_MCP_REINDEX_S:-60}
+      CADRE_DOMAINES_AUTORISES: ${CADRE_DOMAINES_AUTORISES:-}
       CADRE_EXTENSIONS: ${CADRE_EXTENSIONS:-architecture}
       # Même IdP et mêmes groupes que l'API ; l'audience de l'API ne sert qu'à vérifier que celle du MCP en est distincte.
       CADRE_OIDC_ISSUER: ${CADRE_OIDC_ISSUER:-}

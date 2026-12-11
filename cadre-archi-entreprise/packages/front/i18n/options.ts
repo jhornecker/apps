@@ -20,6 +20,10 @@ export const datetimeFormats = {
     jourMoisLong: { day: 'numeric', month: 'long' },
     /** Jour, mois et heure sans l'année (historique de la campagne : « 10/01 09:12 »). */
     jourHeure: { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' },
+    /** Écran Utilisateurs : heure seule (« 09:12 »), jour court avec l'année (« 9 déc. 2026 ») et sans (« 8 déc. »). */
+    heureSeule: { hour: '2-digit', minute: '2-digit' },
+    jourCourtAnnee: { day: 'numeric', month: 'short', year: 'numeric' },
+    jourCourt: { day: 'numeric', month: 'short' },
   },
 } satisfies I18nOptions['datetimeFormats']
 

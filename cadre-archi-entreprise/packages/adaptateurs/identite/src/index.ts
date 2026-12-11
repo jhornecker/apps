@@ -1,5 +1,5 @@
-import type { Identite, Utilisateur } from '@cadre/application'
-import { ROLES, type Role } from '@cadre/domaine'
+import { ErreurDomaineNonAutorise, type Identite, type Utilisateur } from '@cadre/application'
+import { adresseDansDomaines, normaliserAdresse, ROLES, type Role } from '@cadre/domaine'
 import { createRemoteJWKSet, decodeJwt, decodeProtectedHeader, jwtVerify, type JWTVerifyGetKey } from 'jose'
 
 export type ConfigurationJetons = {
@@ -8,6 +8,36 @@ export type ConfigurationJetons = {
   readonly claimGroupes: string
   /** Identifiants de groupes de l'IdP, par rôle. */
   readonly groupes: Readonly<Record<Role, readonly string[]>>
+  /**
+   * Domaines de messagerie autorisés (UX-E15-F08, `CADRE_DOMAINES_AUTORISES`, déjà normalisés) : absents ou vides, aucun filtre (comportement d'origine).
+   * Sinon un jeton dont l'adresse (`email`, à défaut `preferred_username`) n'est pas dans l'un d'eux, ou dont `email_verified` vaut faux, est refusé
+   * par `ErreurDomaineNonAutorise`.
+   */
+  readonly domainesAutorises?: readonly string[] | undefined
+}
+
+/** Raison d'un refus de domaine, pour le journal : jamais l'adresse, seulement son domaine quand il y en a un. */
+export type RefusDomaine = { readonly raison: 'adresse_absente' | 'email_non_verifie' | 'domaine_non_autorise'; readonly domaine?: string }
+
+/** Adresse portée par le jeton : `email`, sinon `preferred_username` s'il a la forme d'une adresse. */
+const adresseDuJeton = (payload: Record<string, unknown>): string | undefined => {
+  for (const cle of ['email', 'preferred_username']) {
+    const v = payload[cle]
+    if (typeof v === 'string' && v.trim() !== '') return v
+  }
+  return undefined
+}
+
+/** Contrôle F08 : `undefined` si le jeton est admis, sinon la raison du refus. */
+export const controlerDomaineDuJeton = (payload: Record<string, unknown>, domaines: readonly string[]): RefusDomaine | undefined => {
+  if (domaines.length === 0) return undefined
+  const verifie = payload['email_verified']
+  if (verifie === false || verifie === 'false') return { raison: 'email_non_verifie' }
+  const brut = adresseDuJeton(payload)
+  const adresse = brut === undefined ? undefined : normaliserAdresse(brut)
+  if (adresse === undefined) return { raison: 'adresse_absente' }
+  if (!adresseDansDomaines(adresse, domaines)) return { raison: 'domaine_non_autorise', domaine: adresse.slice(adresse.indexOf('@') + 1) }
+  return undefined
 }
 
 const groupesRecus = (groupes: unknown): string[] => {
@@ -72,7 +102,8 @@ const ALGORITHMES = ['RS256', 'RS384', 'RS512', 'PS256', 'PS384', 'PS512', 'ES25
 
 /**
  * Vérifie un jeton d'accès (signature par les clés de l'émetteur, `iss`, `aud`, `exp`) et en tire l'utilisateur.
- * Retourne `undefined` pour tout jeton invalide, sans détail (rien à apprendre à un appelant hostile).
+ * Retourne `undefined` pour tout jeton invalide, sans détail (rien à apprendre à un appelant hostile) ; seul un jeton VALIDE d'une adresse hors
+ * `domainesAutorises` lève `ErreurDomaineNonAutorise`.
  * `cles` est injectable pour les tests ; par défaut, le JWKS de l'émetteur est découvert paresseusement.
  */
 export const creerVerificateurJetons = (
@@ -82,6 +113,8 @@ export const creerVerificateurJetons = (
     readonly fetchJson?: (url: string) => Promise<unknown>
     /** Diagnostic de chaque jeton (développement) : l'appelant décide de l'activer et de la sortie. */
     readonly diagnostic?: (d: DiagnosticJeton) => void
+    /** Journal d'un refus de domaine (F08) : raison et domaine seulement, jamais l'adresse complète ni le jeton. */
+    readonly refusDomaine?: (r: RefusDomaine) => void
   } = {},
 ): ((jeton: string) => Promise<Utilisateur | undefined>) => {
   let jwks: Promise<JWTVerifyGetKey> | undefined
@@ -121,10 +154,22 @@ export const creerVerificateurJetons = (
         signaler({ resultat: 'refuse', raison: 'sub_absent', ...(options.diagnostic === undefined ? {} : decrireJeton(jeton, config.claimGroupes)) })
         return undefined
       }
+      const refus = controlerDomaineDuJeton(payload, config.domainesAutorises ?? [])
+      if (refus !== undefined) {
+        try {
+          options.refusDomaine?.(refus)
+        } catch {
+          // Un journal défaillant ne change jamais la décision d'accès.
+        }
+        throw new ErreurDomaineNonAutorise()
+      }
       const roles = rolesDepuisGroupes(payload[config.claimGroupes], config)
       if (options.diagnostic !== undefined) signaler({ resultat: 'accepte', roles, ...decrireJeton(jeton, config.claimGroupes) })
-      return { id: payload.sub, roles }
+      const oid = payload['oid']
+      return { id: payload.sub, roles, ...(typeof oid === 'string' && oid !== '' ? { idAnnuaire: oid } : {}) }
     } catch (e) {
+      // Jeton valide mais adresse hors domaines : l'appelant le distingue d'un jeton invalide (403 et non 401).
+      if (e instanceof ErreurDomaineNonAutorise) throw e
       if (options.diagnostic !== undefined) {
         const x = e as { code?: unknown; claim?: unknown }
         signaler({

@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { creerAnnuairePersonnes } from '@cadre/adaptateur-annuaire'
 import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
@@ -124,17 +125,23 @@ try {
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }
+  // Annuaire des personnes (UX-E15-F07) : `aucun` par défaut ; l'adaptateur `hub` ne journalise jamais le jeton.
+  const annuaire = await creerAnnuairePersonnes(source, { journaliser: (evenement, champs) => journal.ecrire('avertissement', evenement, champs) }).catch((e: unknown) => {
+    throw new ErreurDemarrage(e instanceof Error ? e.message : 'Configuration de l\'annuaire invalide.')
+  })
   const serveur = await creerServeur({
+    personnes: { annuaire, nomClient: configuration.annuaire.nomClient, journalTechnique: journal },
     authentifier: creerVerificateurJetons(
       {
         emetteur: configuration.oidc.emetteur,
         audience: configuration.oidc.audience,
         claimGroupes: configuration.oidc.claimGroupes,
         groupes: configuration.groupes,
+        domainesAutorises: configuration.domainesAutorises,
       },
       // Diagnostic des jetons : revendications décodées et raison du refus, jamais le jeton. Développement seulement :
       // sans effet dès que NODE_ENV=production (l'image Docker le fixe).
-      { ...(diagnosticJetonActif() ? { diagnostic: (d) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'diagnostic_jeton', ...d }))) } : {}) },
+      { refusDomaine: (r) => journal.ecrire('avertissement', 'acces_refuse_domaine', { raison: r.raison, ...(r.domaine === undefined ? {} : { domaine: r.domaine }) }), ...(diagnosticJetonActif() ? { diagnostic: (d) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'diagnostic_jeton', ...d }))) } : {}) },
     ),
     debit: configuration.debit,
     application,
