@@ -142,6 +142,20 @@ du descripteur, saisie des secrets, boutons arrêter / mettre à jour / sauvegar
   quand, sans valeur de secret).
 - Supprimer un client est irréversible : sauvegarde forcée, puis saisie du code du client pour confirmer.
 
+### 2.4 bis Console d'administration des personnes (dans le hub)
+
+Les comptes et les rôles vivent dans le CIAM (§ 6 Q1) ; la console les rend simples à gérer, client par client, sans ouvrir le portail du CIAM.
+
+- **Ce qu'elle fait**, pour un client choisi : lister les personnes qui ont accès et leur rôle (architecte, décideur, porteur, lecteur) ;
+  inviter ou créer une personne (courriel, nom) ; changer son rôle ; retirer l'accès. Une personne fédérée par l'IdP du client apparaît après
+  sa première connexion, « sans rôle » : la console la signale pour qu'on lui en donne un.
+- **Comment** : un port `AnnuaireCiam` dans le hub, deux adaptateurs : Entra External ID (Microsoft Graph : utilisateurs, attributions de
+  rôles d'application sur l'application du client) et Cognito (API d'administration du pool, groupes). Le choix suit le fournisseur retenu.
+- **Sécurité** : seul le hub détient l'identité d'administration du CIAM (application avec les droits minimaux sur les applications Cadre),
+  jamais une stack client. Accès réservé aux opérateurs ; chaque action journalisée (qui, quel client, quelle personne, quel rôle). La
+  console ne voit que les applications Cadre du CIAM, client par client.
+- **Hors V1** : délégation à un administrateur côté client (il ne gérerait que son propre client), import en masse.
+
 ### 2.5 Images
 
 Les images sont construites **une fois par version** par la CI et poussées vers un registre privé (`ghcr.io/jhornecker/cadre-{api,front,mcp,rendu}`),
@@ -176,6 +190,7 @@ ignoré par git. Les gabarits de rendu propres à un client se montent depuis `/
 | **D2** | CLI `cadre-spawn` pilote compose : créer, appliquer, arrêter, démarrer, état ; proxy Traefik partagé | Deux clients fictifs sur une VM de test, chacun sur son sous-domaine, référentiels distincts |
 | **D3** | Sauvegarder, mettre à jour, supprimer (avec sauvegarde forcée) | Restauration d'une sauvegarde dans un client neuf |
 | **D4** | Hub web (formulaire, liste, actions, journal) relié au spawner | Parcours création → client joignable |
+| **D4 bis** | Console d'administration des personnes (§ 2.4 bis), adaptateur du fournisseur retenu | Créer une personne, lui donner un rôle, se connecter à Cadre avec ce rôle |
 | **D5** | Profil Kubernetes : chart Helm (topologies `groupee` et `separee`), pilote `kubernetes`, `NetworkPolicy` | `helm template` + `kubeconform` ; essai sur un cluster local (kind) |
 | (hors périmètre) | Publication des images versionnées par la CI | PR séparée sur `.github/workflows/` |
 
@@ -184,8 +199,8 @@ ignoré par git. Les gabarits de rendu propres à un client se montent depuis `/
 - **Q1 — Identité** : *tranché en partie le 11 décembre 2026.* Les comptes et les rôles vivent **dans un CIAM**, jamais dans Cadre : on crée la
   personne dans le CIAM et on lui attribue un rôle (rôle d'application). Le CIAM fédère l'IdP du client quand il en a un (vrai SSO), sinon les
   comptes sont locaux au CIAM. Cadre lit seulement le rôle dans le jeton (`CADRE_OIDC_CLAIM_GROUPES=roles`, valeurs = noms des rôles dans
-  `CADRE_GROUPES_*`) : **aucun changement applicatif**. Une application par client dans le CIAM (audience propre). Une interface d'admin
-  simple (créer une personne, lui donner un rôle) pourra s'ajouter au hub si besoin. Reste ouvert : le fournisseur (Entra External ID
+  `CADRE_GROUPES_*`) : **aucun changement applicatif**. Une application par client dans le CIAM (audience propre). La console
+  d'administration des personnes du hub (§ 2.4 bis) crée les personnes et attribue les rôles. Reste ouvert : le fournisseur (Entra External ID
   recommandé ; Amazon Cognito si l'hébergement est chez AWS ; Keycloak écarté par principe, à opérer soi-même).
 - **Q2 — Secrets** : `.env` 0600 sur la VM (simple), ou chiffrés au repos (SOPS + clé age de la VM) ? Recommandation : SOPS dès la V1, faible coût.
 - **Q3 — Hub** : interface web dès D2, ou ligne de commande d'abord puis interface (D4) ? Recommandation : ligne de commande d'abord.
