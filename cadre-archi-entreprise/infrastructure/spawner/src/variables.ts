@@ -97,6 +97,9 @@ export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresse
   si(env, 'CADRE_SMTP_TLS_IMPLICITE', n.smtp_tls_implicite)
   si(env, 'CADRE_SMTP_UTILISATEUR', n.smtp_utilisateur)
   if (secrets.CADRE_SMTP_MOT_DE_PASSE !== undefined) env['CADRE_SMTP_MOT_DE_PASSE'] = secretFacultatif('CADRE_SMTP_MOT_DE_PASSE')
+  // Nom d'affichage du client (écran Paramétrage > Utilisateurs, UX-E15-F07) ; l'annuaire des personnes passe par le hub quand il est joignable.
+  env['CADRE_CLIENT_NOM'] = d.nom
+  env['CADRE_ANNUAIRE'] = hub === undefined ? 'aucun' : 'hub'
   if (hub !== undefined) {
     env['CADRE_HUB_URL'] = hub.url
     if (secrets.CADRE_HUB_JETON !== undefined) env['CADRE_HUB_JETON'] = secretFacultatif('CADRE_HUB_JETON')

@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import type { Horloge, JournalAcces } from '@cadre/application'
+import { ErreurDomaineNonAutorise, type Horloge, type JournalAcces } from '@cadre/application'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { DepotFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
@@ -43,9 +43,22 @@ try {
   }, c.reindexationS * 1000).unref()
 
   const fabrique = fabriqueRegistre({ depot, index, horloge, journal: journalAcces, extensions: c.extensions })
+  // UX-E15-F08 : même filtre de domaines que l'API. Une adresse hors domaines est refusée comme un jeton invalide (401 : le serveur MCP n'a qu'un refus) ; le refus est journalisé sans l'adresse.
+  const verifier = creerVerificateurJetons(
+    { emetteur: c.emetteur, audience: c.audience, claimGroupes: c.claimGroupes, groupes: c.groupes, domainesAutorises: c.domainesAutorises },
+    { refusDomaine: (r) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'acces_refuse_domaine', raison: r.raison, domaine: r.domaine }))) },
+  )
+  const authentifierJetons = async (jeton: string) => {
+    try {
+      return await verifier(jeton)
+    } catch (e) {
+      if (e instanceof ErreurDomaineNonAutorise) return undefined
+      throw e
+    }
+  }
   const serveur = await creerServeurMcp({
     // Même vérificateur que l'API, mais avec l'audience du MCP : un jeton émis pour l'API est refusé.
-    authentifier: creerVerificateurJetons({ emetteur: c.emetteur, audience: c.audience, claimGroupes: c.claimGroupes, groupes: c.groupes }),
+    authentifier: authentifierJetons,
     fabriqueRegistre: fabrique,
     url: c.url,
     emetteur: c.emetteur,

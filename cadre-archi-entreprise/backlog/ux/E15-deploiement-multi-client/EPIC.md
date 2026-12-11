@@ -40,8 +40,8 @@ depuis Cadre (Paramétrage > Utilisateurs), dans les domaines que l'opérateur a
 | UX-E15-F04 | Profil Kubernetes (chart Helm, un pod ou trois) | L2 | Développée (lint et kubeconform verts), non éprouvée sur un cluster |
 | UX-E15-F05 | Hub web : clients, formulaire, actions, journal | L3 | Développée (maquettes validées le 11 déc., 39 tests hub verts), non éprouvée sur une VM |
 | UX-E15-F06 | Annuaire des personnes dans le hub (relais vers le CIAM) | L3 | Développée, Graph jamais appelé sur un vrai tenant |
-| UX-E15-F07 | Écran Paramétrage > Utilisateurs de Cadre | L4 | À faire : maquette d'abord ; attend le feu vert (fichiers communs avec l'écriture MCP) |
-| UX-E15-F08 | Contrôle des domaines autorisés à la connexion | L4 | À faire ; attend le même feu vert |
+| UX-E15-F07 | Écran Paramétrage > Utilisateurs de Cadre | L4 | Développée (maquettes validées le 11 déc.), annuaire hub non éprouvé en vrai |
+| UX-E15-F08 | Contrôle des domaines autorisés à la connexion | L4 | Développée (API ; MCP refuse en 401) |
 | UX-E15-F09 | Publication des images versionnées par la CI | L5 | À faire (`.github/workflows`, PR séparée) |
 
 ## Ordonnancement

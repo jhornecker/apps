@@ -304,3 +304,7 @@ export * from './requetes/enjeux-servis.ts'
 export * from './requetes/parc-tags.ts'
 export * from './requetes/exporter-liste.ts'
 export * from './commandes/transformer-tags.ts'
+// Annuaire des personnes du client (UX-E15-F07)
+export * from './ports/annuaire-personnes.ts'
+export * from './memoire/annuaire-personnes-memoire.ts'
+export * from './personnes/index.ts'

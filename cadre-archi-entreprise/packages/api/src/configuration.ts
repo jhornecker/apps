@@ -1,7 +1,7 @@
 import { decrireErreurConfiguration, lireParametres, type Configuration } from '@cadre/application'
 import { urlSourceValide } from '@cadre/adaptateur-cycle-de-vie'
 import { fuseauValide, FUSEAU_PAR_DEFAUT } from './horloge.ts'
-import { EXTENSIONS, EXTENSIONS_PAR_DEFAUT, lirePaliers, PALIERS_LICENCE_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
+import { lireDomainesMessagerie, EXTENSIONS, EXTENSIONS_PAR_DEFAUT, lirePaliers, PALIERS_LICENCE_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
 
 export type ConfigurationApi = {
   readonly hote: string
@@ -39,6 +39,10 @@ export type ConfigurationApi = {
   readonly paliersLicence: readonly number[]
   /** Synchronisation endoflife.date (UX-E10-F05) : active par défaut ; `inactif` quand l'outil ne sort pas sur Internet. API publique, aucun secret. */
   readonly endoflife: { readonly etat: 'actif' | 'inactif'; readonly url: string; readonly delaiMs: number }
+  /** Domaines de messagerie autorisés à la connexion (UX-E15-F08), normalisés ; vide = aucun filtre. Rendus par le spawner depuis le descripteur du client. */
+  readonly domainesAutorises: readonly string[]
+  /** Annuaire des personnes (UX-E15-F07) : `aucun` (défaut, écran Utilisateurs masqué) ou `hub` (exige `CADRE_HUB_URL` et `CADRE_HUB_JETON`, lus par l'adaptateur). Nom d'affichage du client, facultatif. */
+  readonly annuaire: { readonly mode: 'aucun' | 'hub'; readonly nomClient: string | undefined }
 }
 
 /** Erreur de démarrage : message lisible, aucune valeur de paramètre. */
@@ -115,11 +119,20 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_ENDOFLIFE', defaut: 'actif', valider: (v: string) => (v === 'actif' || v === 'inactif' ? undefined : 'actif ou inactif attendu') },
     { nom: 'CADRE_ENDOFLIFE_URL', defaut: 'https://endoflife.date', valider: (v: string) => (urlSourceValide(v) ? undefined : 'URL https (ou http sur localhost) sans identifiants attendue') },
     { nom: 'CADRE_ENDOFLIFE_DELAI_MS', defaut: '10000', valider: entierEntre(1000, 60000) },
+    // UX-E15-F08 : filtre des adresses à la connexion (absente ou vide : aucun filtre).
+    { nom: 'CADRE_DOMAINES_AUTORISES', valider: (v: string) => (lireDomainesMessagerie(v) === undefined ? 'domaines de messagerie séparés par des virgules attendus (par exemple acme.fr,it.acme.fr)' : undefined) },
+    // UX-E15-F07 : annuaire des personnes. `hub` : l'URL (https hors localhost) et le jeton propre au client sont rendus par le spawner.
+    { nom: 'CADRE_ANNUAIRE', defaut: 'aucun', valider: (v: string) => (v === 'aucun' || v === 'hub' ? undefined : 'aucun ou hub attendu') },
+    { nom: 'CADRE_HUB_URL', valider: urlSure },
+    { nom: 'CADRE_HUB_JETON' },
+    { nom: 'CADRE_CLIENT_NOM', valider: (v: string) => (v.length <= 100 && !/[\r\n]/.test(v) ? undefined : 'nom de 100 caractères au plus, sur une ligne') },
   ])
   if (!r.ok) throw new ErreurDemarrage(decrireErreurConfiguration(r.erreur))
   const p = r.valeur
   const niveau = p.texte('CADRE_JOURNAL_NIVEAU')
   const paliers = lirePaliers(p.texte('CADRE_LICENCE_PALIERS'))
+  const modeAnnuaire = p.texte('CADRE_ANNUAIRE') === 'hub' ? 'hub' : 'aucun'
+  if (modeAnnuaire === 'hub' && (p.optionnel('CADRE_HUB_URL') === undefined || p.optionnel('CADRE_HUB_JETON') === undefined)) throw new ErreurDemarrage('CADRE_ANNUAIRE=hub exige CADRE_HUB_URL et CADRE_HUB_JETON')
   return {
     hote: p.texte('CADRE_API_HOTE'),
     port: Number(p.texte('CADRE_API_PORT')),
@@ -154,5 +167,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     paliersLicence: paliers.ok ? paliers.valeur : PALIERS_LICENCE_PAR_DEFAUT,
     extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => e !== 'aucune'),
     endoflife: { etat: p.texte('CADRE_ENDOFLIFE') === 'inactif' ? 'inactif' : 'actif', url: p.texte('CADRE_ENDOFLIFE_URL'), delaiMs: Number(p.texte('CADRE_ENDOFLIFE_DELAI_MS')) },
+    domainesAutorises: lireDomainesMessagerie(p.optionnel('CADRE_DOMAINES_AUTORISES')) ?? [],
+    annuaire: { mode: modeAnnuaire, nomClient: p.optionnel('CADRE_CLIENT_NOM') },
   }
 }

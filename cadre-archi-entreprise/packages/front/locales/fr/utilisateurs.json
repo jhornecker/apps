@@ -1,0 +1,105 @@
+{
+  "onglet": "Utilisateurs",
+  "intro": "Les comptes et les rôles sont gérés chez votre prestataire d'identité : Cadre ne garde aucune personne, il relaie vos changements.",
+  "client_defaut": "votre organisation",
+  "chargement": "Chargement des personnes…",
+  "erreur": {
+    "lecture": "Les personnes n'ont pas pu être chargées. Le prestataire d'identité ne répond peut-être pas.",
+    "generique": "Le changement n'a pas pu être enregistré chez le prestataire d'identité. Réessayez dans un instant."
+  },
+  "a_traiter": {
+    "titre": "À traiter",
+    "compteur": "{n} sans rôle",
+    "texte": "Ces personnes se sont connectées avec le SSO de leur entreprise. Sans rôle, elles ne voient rien dans Cadre.",
+    "donner": "Donner un rôle",
+    "donner_a": "Donner un rôle à {nom}",
+    "premiere_aujourdhui": "Première connexion aujourd'hui, {heure}",
+    "premiere_hier": "Première connexion hier, {heure}",
+    "premiere_jours": "Première connexion il y a {n} jours",
+    "premiere_le": "Première connexion le {date}",
+    "jamais": "Pas encore connectée"
+  },
+  "domaines": {
+    "titre": "Domaines autorisés :",
+    "aide": "réglés par votre prestataire",
+    "aucun": "aucun filtre"
+  },
+  "personnes": {
+    "titre": "Personnes",
+    "inviter": "+ Inviter",
+    "filtre": "Filtrer par nom ou adresse…",
+    "filtre_etiquette": "Filtrer les personnes",
+    "filtres_roles": "Filtrer par rôle",
+    "toutes": "Toutes",
+    "aucun_resultat": "Aucune personne ne correspond.",
+    "vous": "(vous)",
+    "vide_titre": "Aucune autre personne encore",
+    "vide_texte": "Invitez votre première personne : elle recevra une invitation de connexion.",
+    "inviter_une": "+ Inviter une personne"
+  },
+  "col": {
+    "personne": "Personne",
+    "role": "Rôle",
+    "origine": "Origine",
+    "derniere_connexion": "Dernière connexion",
+    "actions": "Actions"
+  },
+  "origine": {
+    "sso": "SSO de l'entreprise",
+    "invite": "Compte invité"
+  },
+  "connexion": {
+    "aujourdhui": "Aujourd'hui, {heure}",
+    "hier": "Hier, {heure}",
+    "date": "{date}",
+    "jamais": "Jamais",
+    "jamais_invitation": "Jamais · invitation envoyée le {date}"
+  },
+  "role": {
+    "architecte": { "description": "Règle le paramétrage, gère le référentiel et les personnes." },
+    "decideur": { "description": "Tranche les décisions et arbitre le budget." },
+    "porteur": { "description": "Crée et fait avancer ses initiatives." },
+    "lecteur": { "description": "Consulte tout, ne modifie rien." },
+    "changer_pastille": "Changer le rôle de {nom} : {role}",
+    "menu_autre": "Changer le rôle de {prenom}",
+    "menu_moi": "Changer votre rôle",
+    "menu_donner": "Donner un rôle à {prenom}"
+  },
+  "geste": {
+    "retirer": "Retirer l'accès de {nom}",
+    "raison": {
+      "dernier_architecte": "Vous êtes le dernier architecte : nommez-en un autre d'abord.",
+      "propre_role": "Vous ne pouvez pas retirer votre propre rôle d'architecte.",
+      "sans_role": "Cette personne n'a aucun rôle à retirer."
+    },
+    "raison_dernier_architecte_autre": "C'est le dernier architecte : nommez-en un autre d'abord."
+  },
+  "invitation": {
+    "titre": "Inviter une personne",
+    "adresse": "Adresse e-mail",
+    "domaines": "Domaines autorisés : {domaines}",
+    "nom": "Nom",
+    "role": "Rôle",
+    "note": "La personne reçoit une invitation de connexion ; si son entreprise a le SSO, elle se connecte avec son compte habituel.",
+    "annuler": "Annuler",
+    "envoyer": "Envoyer l'invitation"
+  },
+  "retrait": {
+    "titre": "Retirer l'accès de {nom} à Cadre ?",
+    "perd": "{nom} perd son rôle {role} pour {client} : la personne ne pourra plus ouvrir Cadre.",
+    "compte_conserve": "Son compte n'est pas supprimé : il reste chez votre prestataire d'identité, sans rôle pour {client}. Vous pourrez lui redonner un rôle quand vous voulez.",
+    "sso": "Si son entreprise a le SSO et qu'elle se reconnecte, la personne réapparaîtra dans « À traiter », sans rôle.",
+    "annuler": "Annuler",
+    "confirmer": "Retirer l'accès"
+  },
+  "refus": {
+    "domaine_non_autorise": "Cette adresse n'est pas dans les domaines autorisés de {client}",
+    "adresse_invalide": "Cette adresse e-mail n'est pas valide",
+    "nom_invalide": "Ce nom n'est pas valide : 1 à 200 caractères, sur une seule ligne",
+    "role_invalide": "Ce rôle n'existe pas",
+    "dernier_architecte": "C'est le dernier architecte : nommez-en un autre d'abord.",
+    "propre_role": "Vous ne pouvez pas retirer votre propre rôle d'architecte.",
+    "deja_present": "Cette personne a déjà un rôle dans Cadre.",
+    "personne_inconnue": "Cette personne n'existe plus : rechargez la liste."
+  }
+}
