@@ -15,6 +15,8 @@ export type ConfigurationApi = {
   readonly fichierTracesIa: string
   /** Conversations du chat assistant, par utilisateur (hors du référentiel). */
   readonly dossierConversations: string
+  /** Lots d'écriture (UX-E14) : dossier hors du référentiel. */
+  readonly dossierLots: string
   /** Chat : budget de contexte (jetons) et conservation des conversations (jours). */
   readonly chat: { readonly contexteJetons: number; readonly conservationJours: number }
   /** Taille maximale d'un classeur d'import, en octets. */
@@ -72,6 +74,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_PREPARATION', defaut: './preparation-local' },
     { nom: 'CADRE_TRACES_IA', defaut: './traces-local/ia.jsonl' },
     { nom: 'CADRE_CONVERSATIONS', defaut: './conversations-local' },
+    { nom: 'CADRE_LOTS', defaut: './lots-local' },
     { nom: 'CADRE_CHAT_CONTEXTE_JETONS', defaut: '24000', valider: entierEntre(2000, 200000) },
     { nom: 'CADRE_CHAT_CONSERVATION_JOURS', defaut: '30', valider: entierEntre(1, 3650) },
     { nom: 'CADRE_IMPORT_TAILLE_MAX', defaut: String(10 * 1024 * 1024), valider: entierEntre(1, 50 * 1024 * 1024) },
@@ -128,6 +131,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     dossierPreparation: p.texte('CADRE_PREPARATION'),
     fichierTracesIa: p.texte('CADRE_TRACES_IA'),
     dossierConversations: p.texte('CADRE_CONVERSATIONS'),
+    dossierLots: p.texte('CADRE_LOTS'),
     chat: { contexteJetons: Number(p.texte('CADRE_CHAT_CONTEXTE_JETONS')), conservationJours: Number(p.texte('CADRE_CHAT_CONSERVATION_JOURS')) },
     tailleMaxImport: Number(p.texte('CADRE_IMPORT_TAILLE_MAX')),
     tailleMaxDocument: Number(p.texte('CADRE_DOCUMENTS_TAILLE_MAX')),
