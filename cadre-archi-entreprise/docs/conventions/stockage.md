@@ -186,6 +186,12 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Aucune migration. Absent ou vide : le défaut (aucun périmètre, profils architecte, gouvernance, manager sans portefeuille et lecteur transverse). Relu à chaque lecture ; invalide : le dernier fichier valide reste servi et `erreur` porte un code neutre (`yaml_invalide:<ligne>`, `<chemin> : <message>`, `fichier_trop_gros`), jamais le contenu ; un fichier invalide n'est jamais écrasé (`yaml_invalide`). Au plus 1000 personnes, 20 portefeuilles et 20 directions chacune, 512 Ko.
 - Écrit seulement par le code (`definirPerimetre`, architecte ; `PUT /parametrage/perimetres/:utilisateur`) : lecture-modification dans la file d'écriture du processus, fichier temporaire puis `rename` ; un périmètre vide retire la personne. Pas d'historique de version (comme les autres fichiers de `parametrage/`). V1 sans écran : le fichier se remplit par le seed, l'import ou la route.
 
+## Idées : durée de vie (`parametrage/ideation.yaml`, LLD `docs/lld/ideation.md` § 5 bis, UX-E17-F06)
+
+- `parametrage/ideation.yaml` : `duree_vie_jours` (30 à 730, ou 0 = sans limite ; 180 par défaut) et `rappel_jours` (1 à 60 ; 14 par défaut). Relu à chaque lecture ; absent : les défauts ; invalide : le dernier fichier valide reste servi, `erreur` porte un code neutre et le fichier n'est jamais écrasé (`yaml_invalide`). Écrit par `modifierParametrageIdees` (architecte) : fichier temporaire puis `rename`, file d'écriture du processus.
+- `repriseLe` d'une idée, omis du fichier tant que nul. L'échéance (dépôt ou reprise, plus la durée) n'est **jamais stockée** : elle se calcule à la lecture.
+- Supprimer une idée (`supprimerIdee`) la déplace dans `_corbeille/idees/` ; ses soutiens et ses « Pas pour moi » sont retirés de `ideation/reactions.json` et `parametrage/idees-passees.json`.
+
 ## Dernière visite du Flash (`parametrage/visites.json`, LLD `docs/lld/flash-profil.md`, lot F3)
 
 - `parametrage/visites.json` : `{ "<id de l'IdP>": { "precedente": "AAAA-MM-JJ" | null, "courante": "AAAA-MM-JJ" } }`. Donnée personnelle minimale : un identifiant et deux dates, rien d'autre. Fichier absent : aucune visite (« dernière visite » = aujourd'hui − 7 jours).
