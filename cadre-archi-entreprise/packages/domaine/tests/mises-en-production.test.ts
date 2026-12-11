@@ -102,7 +102,7 @@ describe('cohérence et fichiers', () => {
     expect(i.releases).toEqual([])
     expect(i.compteurReleases).toBe(0)
     expect(i.documentsGouvernance).toEqual({ hld: null, securite: null, conformite: null })
-    expect(erreursCoherence(i)).toEqual([])
+    expect(erreursCoherence(i, { adrs: [] })).toEqual([])
   })
   it('signale compteur en retard, version en double, lot inconnu et passages mal ordonnés', () => {
     const i = initiative({ releases: [release(1, { lot: 'INI-009-L1', passages: [passage(), passage()] }), release(2, { version: 'V1' })], compteurReleases: 1 })

@@ -17,7 +17,7 @@ const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
 /** L'architecte partout ; le porteur sur les initiatives qu'il porte ou a créées, à toute étape non finale (une release se prépare en réalisation). */
 const droitSurInitiative = (i: Initiative, u: Utilisateur): boolean => u.roles.includes('architecte') || (u.roles.includes('porteur') && (i.porteur === u.id || i.creePar === u.id))
 
-type Transformation = (initiative: Initiative, utilisateur: Utilisateur) => Result<Initiative, ErreurCommande>
+type Transformation = (initiative: Initiative, utilisateur: Utilisateur) => Result<Initiative, ErreurCommande> | Promise<Result<Initiative, ErreurCommande>>
 
 /** Garde commune : rôle de la matrice, droit sur l'initiative (`droit`), initiative non finale ; le tout exclusif ; `transformer` rend l'initiative modifiée. */
 const modifierInitiative = async (
@@ -39,7 +39,7 @@ const modifierInitiative = async (
     }
     const final = refuserSiFinal(lue.valeur, FINALS)
     if (!final.ok) return final
-    const modifiee = transformer(lue.valeur, u)
+    const modifiee = await transformer(lue.valeur, u)
     if (!modifiee.ok) return modifiee
     const prepare = await preparer(deps, modifiee.valeur, u.id)
     if (!prepare.ok) return prepare
@@ -198,13 +198,13 @@ export const inscrireRelease =
   async (entree: EntreeInscrireRelease): Promise<Result<Initiative, ErreurCommande>> => {
     const ini = initiativeDeLaRelease(entree.release)
     if (!ini.ok) return ini
-    const seance = await seanceDuComite(deps, entree.seance, 'inscription')
-    if (!seance.ok) return seance
-    const ncs = await ncsDeLInitiative(deps.depot, ini.valeur)
-    return modifierInitiative(deps, 'inscrireRelease', ini.valeur, 'comite', (i, u) => {
+    // Séance et NC lues après le contrôle du rôle et sous le verrou : rien n'est révélé à un rôle refusé, aucune NC requalifiée entre-temps n'est manquée.
+    return modifierInitiative(deps, 'inscrireRelease', ini.valeur, 'comite', async (i, u) => {
+      const seance = await seanceDuComite(deps, entree.seance, 'inscription')
+      if (!seance.ok) return seance
       const r = releaseDe(i, entree.release)
       if (!r.ok) return r
-      const blocage = bloqueePar(ncs)
+      const blocage = bloqueePar(await ncsDeLInitiative(deps.depot, i.id))
       if (!releaseInscriptible(r.valeur, false)) return err({ code: 'etat_incompatible', id: r.valeur.id, statut: etatRelease(r.valeur) })
       if (blocage !== null) return err({ code: 'nc_bloquante_ouverte', initiative: i.id, nc: blocage })
       const passage: Passage = { seance: seance.valeur, inscritPar: u.id, inscritLe: deps.horloge.aujourdhui(), decision: null, decidePar: null, decideLe: null, nc: null }

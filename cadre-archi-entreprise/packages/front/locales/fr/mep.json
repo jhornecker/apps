@@ -68,6 +68,7 @@
     "non_renseigne": "Aucun lien renseigné",
     "ajoute": "· ajouté le {date} par {par}",
     "ouvrir": "{libelle} ↗",
+    "nouvel_onglet": "(nouvel onglet)",
     "ajouter": "+ Ajouter le lien",
     "modifier": "Modifier le lien",
     "alerte": "Document à valider non renseigné : {types}",

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { IniId, NcId, RelIniId, InstanceId, Role } from '@cadre/domaine'
+import { err, type IniId, type LotIniId, type NcId, type Objet, type RelIniId, type InstanceId, type RegId, type Role } from '@cadre/domaine'
 import {
-  PERMISSIONS, ajouterRelease, definirDocumentGouvernance, deciderRelease, IdentiteMemoire, inscrireRelease, leverNc, leverNcComite, lireComiteMep, lireMisesEnProduction, modifierRelease,
-  ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease,
+  PERMISSIONS, ajouterRelease, definirDocumentGouvernance, deciderRelease, gererLien, IdentiteMemoire, inscrireRelease, leverNc, leverNcComite, lireComiteMep, lireMisesEnProduction, modifierObjet,
+  modifierRelease, ouvrirNc, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease, supprimerLot,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -36,7 +36,7 @@ describe('documents de gouvernance (RG-MEP-011 à 014)', () => {
   })
   it('refuse http, javascript et les identifiants dans l\'adresse', async () => {
     const m = await pret()
-    for (const url of ['http://e.fr/x', 'javascript:alert(1)', 'https://u:p@e.fr/x', 'https://']) {
+    for (const url of ['http://e.fr/x', 'javascript:alert(1)', 'https://u:p@e.fr/x', 'https://', ' https://e.fr/x', 'https://e.fr\\@x.fr/', 'https://e.fr/a\u0000b', 'https://e.fr/a\u0007', 'JAVASCRIPT:alert(1)']) {
       expect(await definirDocumentGouvernance(m.deps)({ initiative: INI, type: 'hld', url }), url).toEqual({ ok: false, erreur: { code: 'url_invalide' } })
     }
     expect((await ini(m)).documentsGouvernance.hld).toBeNull()
@@ -247,6 +247,82 @@ describe('non-conformités du comité (RG-MEP-041 à 045)', () => {
     const r = await ouvrirNcComite(prod)({ initiative: INI, intitule: 'Revue de sécurité à refaire', bloquante: true })
     expect(r.ok && r.valeur).toMatchObject({ source: 'comite_mep', release: null, bloquante: true })
     expect((await ouvrirNcComite(prod)({ initiative: INI, intitule: '', bloquante: true })).ok).toBe(false)
+  })
+})
+
+describe('refus du comité : journalisés, sans rien révéler ni écrire (UX-E16, relecture)', () => {
+  const prete = async () => {
+    const m = await pret()
+    await ajouterRelease(m.deps)({ initiative: INI, version: 'v1' })
+    await inscrireRelease(m.deps)({ release: R(1), seance: S1 })
+    return { m, prod: comme(m, ['responsable_production'], 'p.lambert') }
+  }
+  it('un rôle refusé à l\'inscription reçoit non_autorise avant toute lecture de la séance, et le refus est journalisé', async () => {
+    const m = await pret()
+    await ajouterRelease(m.deps)({ initiative: INI, version: 'v1' })
+    await m.poser(objets.revue({ id: 'INS-03' }))
+    for (const seance of ['INS-03', 'INS-99'] as InstanceId[]) {
+      expect(await inscrireRelease(comme(m, ['lecteur'], 'k.leroy'))({ release: R(1), seance })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'inscrireRelease' } })
+      expect(m.journal.refus_.at(-1)).toMatchObject({ utilisateur: 'k.leroy', usecase: 'inscrireRelease', raison: 'role_insuffisant' })
+    }
+  })
+  it('décider, requalifier, lever et ouvrir une NC du comité : refus journalisés pour l\'architecte, rien n\'est écrit', async () => {
+    const { m, prod } = await prete()
+    await ouvrirNcComite(prod)({ initiative: INI, intitule: 'x', bloquante: true })
+    const nc = (await ncs(m))[0]?.id as NcId
+    const avant = await ncs(m)
+    const essais = [
+      ['deciderRelease', () => deciderRelease(m.deps)({ release: R(1), seance: S1, decision: 'rejetee', nc: { intitule: 'x', bloquante: true } })],
+      ['requalifierNc', () => requalifierNc(m.deps)({ nc, bloquante: false })],
+      ['leverNcComite', () => leverNcComite(m.deps)({ nc })],
+      ['ouvrirNcComite', () => ouvrirNcComite(m.deps)({ initiative: INI, intitule: 'y', bloquante: false })],
+    ] as const
+    for (const [usecase, essai] of essais) {
+      expect(await essai(), usecase).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase } })
+      expect(m.journal.refus_.at(-1), usecase).toMatchObject({ utilisateur: 'a.durand', usecase, raison: 'role_insuffisant' })
+    }
+    expect(await ncs(m)).toEqual(avant)
+    expect((await ini(m)).releases[0]?.passages[0]?.decision).toBeNull()
+  })
+  it('l\'architecte ne contourne pas le blocage par les commandes génériques (source, gravité, lien concerne, création)', async () => {
+    const { m, prod } = await prete()
+    await ouvrirNcComite(prod)({ initiative: INI, intitule: 'x', bloquante: true })
+    const nc = (await ncs(m))[0]?.id as NcId
+    expect(await modifierObjet(m.deps)({ id: nc, champs: { source: 'audit' } })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'modifierObjet' } })
+    expect(await gererLien(m.deps)({ id: nc, action: 'retirer', lien: { type: 'concerne', cible: INI } })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'gererLien' } })
+    expect(m.journal.refus_.at(-1)).toMatchObject({ usecase: 'gererLien', objet: nc })
+    expect((await ncs(m))[0]).toMatchObject({ source: 'comite_mep', bloquante: true, liens: [{ type: 'concerne', cible: INI }] })
+    expect(await ouvrirNc(m.deps)({ titre: 'x', regle: 'REG-SAAS-02' as RegId, concerne: INI, gravite: 'majeure', source: 'comite_mep' })).toMatchObject({ ok: false, erreur: { detail: 'source_reservee_au_comite' } })
+    await m.poser(objets.nc({ id: 'NC-050' }))
+    expect(await modifierObjet(m.deps)({ id: 'NC-050' as NcId, champs: { source: 'comite_mep' } })).toMatchObject({ ok: false, erreur: { detail: 'source_reservee_au_comite' } })
+    expect(await inscrireRelease(m.deps)({ release: R(1), seance: S2 })).toMatchObject({ ok: false })
+  })
+  it('rejet : si l\'écriture de l\'initiative échoue, la NC créée est retirée (aucune NC orpheline)', async () => {
+    const { m, prod } = await prete()
+    const ecrire = m.depot.ecrire.bind(m.depot)
+    const enPanne = (o: Objet, auteur: string, note?: Parameters<typeof ecrire>[2]) => (o.type === 'initiative' ? Promise.resolve(err({ code: 'fichier_invalide' as const, id: o.id, detail: 'panne' })) : ecrire(o, auteur, note))
+    // Le dépôt en mémoire a des champs privés : chaque méthode reste liée au vrai dépôt, seule l'écriture d'une initiative tombe en panne.
+    const depot = new Proxy(m.depot, {
+      get: (cible, cle) => {
+        if (cle === 'ecrire') return enPanne
+        const v: unknown = Reflect.get(cible, cle)
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(cible) : v
+      },
+    })
+    const r = await deciderRelease({ ...prod, depot })({ release: R(1), seance: S1, decision: 'rejetee', nc: { intitule: 'x', bloquante: true } })
+    expect(r).toMatchObject({ ok: false, erreur: { code: 'fichier_invalide' } })
+    expect(await ncs(m)).toHaveLength(0)
+    expect((await ini(m)).releases[0]?.passages[0]?.decision).toBeNull()
+  })
+  it('un lot cité par une release ne se supprime pas', async () => {
+    const m = await pret(['architecte'], 'a.durand', { lots: [{ id: 'INI-001-L1', titre: 'Commande', statut: 'a_planifier' }], compteurLots: 1 })
+    await ajouterRelease(m.deps)({ initiative: INI, version: 'v1', lot: 'INI-001-L1' })
+    expect(await supprimerLot(m.deps)({ lot: 'INI-001-L1' as LotIniId })).toMatchObject({ ok: false, erreur: { detail: 'lot_cite_par_release' } })
+  })
+  it('le lecteur lit l\'onglet sans aucun geste', async () => {
+    const { m } = await prete()
+    const vue = await lireMisesEnProduction(comme(m, ['lecteur'], 'k.leroy'))({ initiative: INI })
+    expect(vue.ok && vue.valeur.gestes).toEqual({ documents: false, releases: false, inscrire: false, ncs: false })
   })
 })
 

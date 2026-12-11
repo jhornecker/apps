@@ -74,7 +74,7 @@ const apres = async (): Promise<void> => {
         :class="n.bloquante ? 'bandeau' : 'bandeau bandeau--douce'"
       >
         <b>{{ t(n.bloquante ? 'mep.onglet.nc_ouverte_bloquante' : 'mep.onglet.nc_ouverte_non_bloquante') }}</b>
-        {{ t('mep.onglet.point') }} <code>{{ n.id }}</code> {{ n.intitule }}
+        {{ t('mep.onglet.point') }} <IdLink :id="n.id" /> {{ n.intitule }}
         <span
           v-if="n.description"
           class="aide bloc"
@@ -153,7 +153,7 @@ const apres = async (): Promise<void> => {
             {{ t('mep.onglet.seance_du', { date: date(rel(ligne).dateSeance ?? '') }) }}
             <code>{{ rel(ligne).seance }}</code>
             <template v-if="ncDe(rel(ligne))">
-              {{ t('mep.onglet.point') }} <code>{{ ncDe(rel(ligne))?.id }}</code> {{ t(ncDe(rel(ligne))?.bloquante ? 'mep.onglet.nc_bloquante' : 'mep.onglet.nc_non_bloquante') }}
+              {{ t('mep.onglet.point') }} <IdLink :id="ncDe(rel(ligne))?.id ?? ''" /> {{ t(ncDe(rel(ligne))?.bloquante ? 'mep.onglet.nc_bloquante' : 'mep.onglet.nc_non_bloquante') }}
             </template>
           </span>
           <span

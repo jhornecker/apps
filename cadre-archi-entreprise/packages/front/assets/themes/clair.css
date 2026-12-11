@@ -146,6 +146,7 @@
   --calendrier-comite-portefeuille: #2f5bea;
   --calendrier-comite-dsi: #7a5acf;
   --calendrier-revue-architecture: #1f8a63;
+  --calendrier-comite-mep: #9a5b00;
 }
 /* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */
 .bouton,

@@ -166,7 +166,7 @@ const apresDecision = async (): Promise<void> => {
           <span
             v-if="rel(ligne).nc"
             class="aide"
-          > <code>{{ rel(ligne).nc }}</code></span>
+          > <IdLink :id="rel(ligne).nc ?? ''" /></span>
           <button
             v-if="vue.gestes.decider && rel(ligne).decidable"
             type="button"

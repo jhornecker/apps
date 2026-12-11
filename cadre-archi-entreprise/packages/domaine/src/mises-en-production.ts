@@ -14,11 +14,14 @@ export const TYPES_DOCUMENT_GOUVERNANCE = ['hld', 'securite', 'conformite'] as c
 export const TypeDocumentGouvernance = z.enum(TYPES_DOCUMENT_GOUVERNANCE)
 export type TypeDocumentGouvernance = z.infer<typeof TypeDocumentGouvernance>
 
-/** Lien externe : https seulement, hôte non vide, sans identifiants ni espace, 2 000 caractères au plus (RG-MEP-014). Cadre ne le télécharge jamais. */
+/**
+ * Lien externe : https seulement, hôte non vide, sans identifiants, espace, caractère de contrôle ni barre oblique inverse dans l'hôte, 2 000 caractères
+ * au plus (RG-MEP-014). Cadre ne le télécharge jamais.
+ */
 export const UrlHttps = z
   .string()
   .max(2000)
-  .regex(/^https:\/\/[^\s/?#@:]+(?::\d{1,5})?(?:[/?#]\S*)?$/, { message: 'url_invalide' })
+  .regex(/^https:\/\/[^\s\p{Cc}/?#@:\\]+(?::\d{1,5})?(?:[/?#][^\s\p{Cc}]*)?$/u, { message: 'url_invalide' })
 export type UrlHttps = z.infer<typeof UrlHttps>
 
 export const DocumentLie = z.strictObject({
