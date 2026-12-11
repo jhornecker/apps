@@ -6,7 +6,7 @@
 > chez lui avant toute réintégration dans `epic/UX-E05-refonte-adherences` ou `develop-cadre`.
 
 **Conception** : `docs/lld/deploiement-multi-client.md` (fait foi ; pas d'ADR).
-**Code** : `infrastructure/` (spawner, chart Helm, exemples fictifs). Les features F06 et F07 touchent l'application (`packages/*`).
+**Code** : `infrastructure/` (spawner, chart Helm, exemples fictifs). Les features F07 et F08 touchent l'application (`packages/*`).
 **Méthode** : un écran = une maquette validée par le porteur avant le développement (hub et Paramétrage > Utilisateurs) ; tests ciblés
 seulement ; aucune donnée client ni secret dans le dépôt.
 
