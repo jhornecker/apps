@@ -13,10 +13,11 @@ idp:
   claim_groupes: roles # CIAM : le rôle est lu dans la revendication `roles`
   scopes: openid profile email
   groupes:
-    architecte: [Cadre.Architecte]
-    decideur: [Cadre.Decideur]
-    porteur: [Cadre.Porteur]
-    lecteur: [Cadre.Lecteur]
+    architecte: [architecte]
+    decideur: [decideur]
+    porteur: [porteur]
+    lecteur: [lecteur]
+    responsable_production: [responsable_production] # valeurs = « Value » des rôles d'application du CIAM (lues par le hub)
 offre:
   extensions: [architecture]
   licence_paliers: [25, 50, 100]

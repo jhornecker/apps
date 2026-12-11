@@ -153,7 +153,7 @@ export const valider = async (config: Config, s: Saisie): Promise<Verdict> => {
       audience,
       // Rôles d'application du CIAM, nommés comme les rôles Cadre : lus dans la revendication `roles`.
       claim_groupes: 'roles',
-      groupes: { architecte: ['architecte'], decideur: ['decideur'], porteur: ['porteur'], lecteur: ['lecteur'] },
+      groupes: { architecte: ['architecte'], decideur: ['decideur'], porteur: ['porteur'], lecteur: ['lecteur'], responsable_production: ['responsable_production'] },
     },
     offre: {
       extensions: v.architecture ? ['architecture'] : [],

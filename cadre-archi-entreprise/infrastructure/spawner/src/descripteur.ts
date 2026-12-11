@@ -73,7 +73,7 @@ const idp = z.strictObject({
   claim_groupes: texteSimple.default('roles'),
   scopes: texteLibre.default('openid profile email'),
   groupes: z
-    .strictObject({ architecte: groupes, decideur: groupes, porteur: groupes, lecteur: groupes })
+    .strictObject({ architecte: groupes, decideur: groupes, porteur: groupes, lecteur: groupes, responsable_production: groupes })
     .prefault({}),
 })
 

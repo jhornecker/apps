@@ -116,7 +116,8 @@ describe('rendu compose', () => {
   it('rend les variables de l\'API issues du descripteur', () => {
     const env = composeDe().services['api']?.environment ?? {}
     expect(env['CADRE_OIDC_CLAIM_GROUPES']).toBe('roles')
-    expect(env['CADRE_GROUPES_ARCHITECTE']).toBe('Cadre.Architecte')
+    expect(env['CADRE_GROUPES_ARCHITECTE']).toBe('architecte')
+    expect(env['CADRE_GROUPES_RESPONSABLE_PRODUCTION']).toBe('responsable_production')
     expect(env['CADRE_DOMAINES_AUTORISES']).toBe('acme.exemple')
     expect(env['CADRE_EXTENSIONS']).toBe('architecture')
     expect(env['CADRE_LICENCE_PALIERS']).toBe('25,50,100')
