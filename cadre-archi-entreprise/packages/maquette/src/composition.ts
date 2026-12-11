@@ -1,6 +1,6 @@
 import {
   composerUseCases, depotLotsMemoire, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageNotationMemoire,
-  StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
+  StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire, DepotReactionsIdeesMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
 import type { Cliche, Extension, Objet, Role } from '@cadre/domaine'
@@ -26,6 +26,7 @@ import { jouerScenarioEnjeux } from './scenario-enjeux.ts'
 import { jouerScenarioTags } from './scenario-tags.ts'
 import { jouerScenarioLots } from './scenario-lots.ts'
 import { jouerScenarioMep } from './scenario-mep.ts'
+import { jouerScenarioIdeation } from './scenario-ideation.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
@@ -73,7 +74,7 @@ export const composer = async () => {
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
     portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
-    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(),
+    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(), reactions: new DepotReactionsIdeesMemoire(),
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
@@ -90,6 +91,7 @@ export const composer = async () => {
   await jouerScenarioTags(routeur, horloge)
   await jouerScenarioLots(routeur, horloge)
   await jouerScenarioMep(routeur, horloge)
+  await jouerScenarioIdeation(routeur, horloge)
   horloge.regler('2026-11-29T10:00:00.000Z')
   return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly Role[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

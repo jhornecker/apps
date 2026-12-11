@@ -32,7 +32,7 @@ export const reinitialiser = (): void => {
   retenirRole(null)
 }
 /** Personnes proposées par le sélecteur du bandeau : chacune avec son rôle. */
-export const personnesMaquette: readonly { id: string; role: string }[] = PERSONNES_MAQUETTE
+export const personnesMaquette: readonly { id: string; role: string | null }[] = PERSONNES_MAQUETTE
 export const personneMaquette = (): string => serveur.personneCourante()
 export const definirPersonneMaquette = (id: string): void => {
   serveur.definirPersonne(id)
@@ -40,7 +40,7 @@ export const definirPersonneMaquette = (id: string): void => {
 }
 /** Rôles du domaine (compatibilité) : choisir un rôle prend la première personne de ce rôle. */
 export const rolesMaquette: readonly string[] = ROLES
-export const roleMaquette = (): string => serveur.roleCourant()
+export const roleMaquette = (): string => serveur.roleCourant() ?? ''
 export const definirRoleMaquette = (role: string): void => {
   serveur.definirRole(role)
   retenirRole(serveur.personneCourante())
