@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any -- script d'outillage de démonstration, hors produit */
 /**
  * Constructeur commun des jeux de démonstration : prend une description compacte (`Spec`, clés lisibles) et produit des objets Cadre
  * (IDs attribués dans l'ordre), plus le paramétrage (portefeuilles, équipes, enjeux). Tout est validé par les schémas du domaine
