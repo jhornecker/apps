@@ -237,6 +237,7 @@ class LotCarte(Strict):
     attend: int = Field(default=0, ge=0, le=999)  # initiatives dont elle attend la livraison (dépendances bloquantes)
     regroupee: bool = False  # construite avec d'autres (adhérence qui regroupe)
     avancement: Annotated[float, Field(ge=0, le=1)] | None = None  # barre omise quand rien n'est calculé
+    conflit: Court | None = None  # date en conflit : un prérequis démarre après cette initiative (texte posé par le domaine)
 
 
 class Vague(Strict):
@@ -249,6 +250,8 @@ class Vague(Strict):
 class SlideLots(SlideBase):
     type: Literal["lots"]
     vagues: list[Vague] = Field(max_length=4)
+    lecture: list[Libre] = Field(default_factory=list, max_length=6)  # zone de droite : commentaire de l'assistant, ou les faits sans lui
+    lecture_par_ia: bool = False  # vrai : le commentaire est rédigé par l'assistant (mention « à relire »)
 
 
 class CarteDecision(Strict):

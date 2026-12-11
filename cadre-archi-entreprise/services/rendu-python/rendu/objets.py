@@ -405,7 +405,9 @@ def _lots(c: _Contexte, o: SlideLots) -> None:
     s = c.slide(o.titre or c.t("lots_titre"), o.sous_titre)
     n = max(len(o.vagues), 1)
     ecart = int(0.4 * CM)
-    w = (c.utile - (n - 1) * ecart) // max(n, 3)
+    # Zone de droite (lecture) : un tiers de la largeur quand il y a un commentaire ou des faits à dire.
+    gauche = int(c.utile * 0.68) if o.lecture else c.utile
+    w = (gauche - (n - 1) * ecart) // max(n, 3)
     bas = c.hauteur - int(1.6 * CM)
     for i, v in enumerate(o.vagues):
         x = MARGE + i * (w + ecart)
@@ -414,19 +416,32 @@ def _lots(c: _Contexte, o: SlideLots) -> None:
         ecrire(tete, [(v.titre, 14, BLANC, True)] + ([(v.sous_titre, 10, BLANC, False)] if v.sous_titre else []), marges=(0.4, 0.05))
         y = HAUT + int(1.8 * CM)
         for lot in v.lots:
-            forme(s, x + int(0.25 * CM), y, w - int(0.5 * CM), int(2.5 * CM), BLANC, FILET, rond=0.06)
+            hauteur = int(2.8 * CM) if lot.conflit else int(2.5 * CM)
+            forme(s, x + int(0.25 * CM), y, w - int(0.5 * CM), hauteur, BLANC, ton("rouge") if lot.conflit else FILET, rond=0.06)
             zone(s, x + int(0.4 * CM), y + int(0.1 * CM), w - int(0.8 * CM), int(1.2 * CM), couper(lot.titre, w - int(0.8 * CM), 12, 2, True), pt=12, gras=True, ancre=MSO_ANCHOR.TOP)
             if lot.portefeuille:
-                pastille(s, x + w - int(3.2 * CM), y + int(1.35 * CM), int(2.9 * CM), lot.portefeuille, "bleu", h=int(0.5 * CM), pt=9)
+                pastille(s, x + w - int(2.7 * CM), y + int(1.35 * CM), int(2.4 * CM), lot.portefeuille, "bleu", h=int(0.5 * CM), pt=9)
             detail = " · ".join(
                 ([c.t("lot_demarrage").format(trimestre=f"{lot.demarrage[5:]} {lot.demarrage[:4]}")] if lot.demarrage else [c.t("lot_non_place")])
                 + ([c.t("lot_attend").format(n=lot.attend)] if lot.attend else [])
                 + ([c.t("lot_regroupee")] if lot.regroupee else [])
             )
-            zone(s, x + int(0.4 * CM), y + int(1.3 * CM), int(w * 0.55), int(0.6 * CM), detail, pt=9, couleur=DISCRET)
-            if lot.avancement is not None:
+            zone(s, x + int(0.4 * CM), y + int(1.3 * CM), int(w * 0.5), int(0.6 * CM), detail, pt=9, couleur=DISCRET)
+            if lot.conflit:
+                zone(s, x + int(0.4 * CM), y + int(2.0 * CM), w - int(0.8 * CM), int(0.6 * CM), lot.conflit, pt=9, couleur=ton("rouge"), gras=True)
+            elif lot.avancement is not None:
                 barre(s, x + int(0.45 * CM), y + int(2.1 * CM), w - int(0.9 * CM), lot.avancement, "vert" if lot.avancement >= 0.5 else "bleu", h=int(0.2 * CM))
-            y += int(2.8 * CM)
+            y += hauteur + int(0.3 * CM)
+    if o.lecture:
+        x = MARGE + gauche + int(0.5 * CM)
+        largeur = c.utile - gauche - int(0.5 * CM)
+        forme(s, x, HAUT, largeur, bas - HAUT, FOND_NOTE, FILET, rond=0.03)
+        zone(
+            s, x + int(0.3 * CM), HAUT + int(0.2 * CM), largeur - int(0.6 * CM), bas - HAUT - int(0.4 * CM),
+            [(c.t("lecture_titre"), 14, ENCRE, True), (c.t("lecture_par_ia" if o.lecture_par_ia else "lecture_faits"), 9, DISCRET, False)]
+            + [(li, 12, ENCRE, False) for li in o.lecture],
+            ancre=MSO_ANCHOR.TOP,
+        )
 
 
 def _decisions(c: _Contexte, o: SlideDecisions) -> None:
