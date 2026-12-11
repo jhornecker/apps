@@ -89,7 +89,7 @@ Par trimestre (utile pour une initiative close ou abandonnée, qui ne compte que
 - `capexTrimestre: readonly number[]` (quatre rangs), `capexExercice: number`.
 
 **Initiative « sans découpage »** (une seule sous-enveloppe, nature par défaut) : elle compte **en CAPEX**, selon la règle actuelle RG-BUD-01 (question Q2,
-recommandation). Rien de nouveau à stocker : la nature est déjà écrite.
+Q2 tranchée le 11 décembre 2026). Rien de nouveau à stocker : la nature est déjà écrite.
 
 ### 2.4 Synthèse ventilée de l'annuelle (RG-VEN-05 à 08)
 
@@ -187,8 +187,8 @@ deux fils modifient le fichier, le second versé fusionne le premier sans rééc
 
 - **Q1** — Frais de structure et run existant : on les retire de l'OPEX du budget ? **Tranchée le 11 décembre 2026 : oui, tout en OPEX** (rien de plus
   à saisir).
-- **Q2** — Une initiative saisie sans découpage (un seul montant) : on la compte en CAPEX, comme aujourd'hui ? *Recommandation : oui, la règle existe déjà
-  et la fiche montre la nature.* Autre choix : une troisième ligne « non ventilé » dans les cases.
+- **Q2** — Une initiative saisie sans découpage (un seul montant) : on la compte en CAPEX, comme aujourd'hui ? **Tranchée le 11 décembre 2026 : oui, en
+  CAPEX** (règle actuelle, la fiche montre la nature).
 - **Q3** — Quand une seule nature dépasse (CAPEX au-dessus, OPEX en dessous, total dans les limites) : la case reste « Reste à affecter » et seule la ligne
   qui dépasse passe en rouge avec la mention « dépassé » ? *Recommandation : oui, avec une PNG à valider.*
 - **Q4** — Les enveloppes par portefeuille : ventilées elles aussi ? *Recommandation : pas en V1 ; le total par portefeuille suffit pour arbitrer,
