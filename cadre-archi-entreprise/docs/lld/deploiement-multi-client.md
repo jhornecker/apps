@@ -80,6 +80,7 @@ offre:
   assistant: { fournisseur: aucun }
   notifications: { mode: aucun }
 donnees_depart: aucun   # aucun | demo-assurance | demo-hopital
+domaines_autorises: [acme.fr]   # suffixes de courriel admis (§ 2.4 bis)
 ressources: { memoire_api: 1g, cpu_api: '1.0' }
 kubernetes: { topologie: separee }   # ignoré par le pilote compose ; groupee | separee
 etat: actif             # actif | arrete | supprime
@@ -163,6 +164,20 @@ Les comptes et les rôles restent **dans le CIAM** (§ 6 Q1) : Cadre ne stocke a
 - **Pourquoi le relais par le hub** : chez Microsoft, les droits Graph qui créent des personnes et attribuent des rôles valent pour tout
   l'annuaire. Posés dans chaque stack, une stack compromise pourrait toucher les personnes d'un autre client. Le hub les garde et borne chaque
   appel au client qui le fait (jeton → code client → application CIAM du client).
+- **Comptes filtrés par client : domaines de messagerie autorisés.** Chaque client déclare dans son descripteur la liste des suffixes de
+  courriel admis (`domaines_autorises: [bricodepot.fr, bricodepot.com]`). Une adresse est admise si son domaine est **exactement** l'un
+  d'eux ou un sous-domaine (`x@it.bricodepot.fr`), comparaison sans casse après normalisation (IDN en punycode). Règles :
+  - **déclaration** (hub) : un domaine appartient à un seul client (refus `domaine_deja_pris`) ; les messageries grand public sont refusées
+    (`domaine_public` : gmail.com, outlook.com, hotmail.*, live.*, yahoo.*, icloud.com, proton.me, gmx.*, orange.fr, free.fr…, liste tenue dans
+    le hub) ; au moins un domaine par client ;
+  - **invitation** (Cadre → hub) : une adresse hors liste est refusée (`domaine_non_autorise`), contrôlée par le use case **et** par le hub ;
+  - **liste de l'écran** : le hub ne rend que les comptes du CIAM dont l'adresse est dans les domaines du client (avec ou sans rôle). C'est ce
+    filtre qui fait apparaître les personnes « sans rôle » arrivées par le SSO, et qui empêche de voir un compte d'un autre client ;
+  - **connexion** : l'API refuse un jeton dont la revendication `email` (vérifiée) n'est pas dans les domaines du client
+    (`CADRE_DOMAINES_AUTORISES`, rendue par le spawner ; absente = pas de filtre, comportement actuel). Défense en profondeur : même avec un
+    rôle attribué par erreur, une adresse hors domaine n'entre pas. Petit changement applicatif (vérificateur de jeton), dans le même lot ;
+  - **côté CIAM** (selon le fournisseur) : l'inscription libre est fermée ; avec External ID, une extension d'authentification à la collecte
+    des attributs peut aussi refuser un domaine hors liste dès l'inscription (à vérifier sur l'essai).
 - **Journal** : chaque action est journalisée dans Cadre (qui, quelle personne, quel rôle, sans donnée superflue) et dans le hub.
 - **Méthode du projet** : c'est un écran de l'application (`packages/*`), hors du dossier `infrastructure/`. Il suit le cycle habituel :
   **maquette d'abord**, validée par le porteur, puis développement serveur. Le hub n'expose que la route `/clients/<code>/personnes`.
