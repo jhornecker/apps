@@ -32,7 +32,8 @@ describe('outils d\'écriture du MCP', () => {
     expect((await e.depot.lister('application')).length).toBe(0)
     // Un humain valide dans Cadre (même utilisateur : le sub du jeton).
     const lot = await e.lots.lire('u-1', 'LOT-1')
-    await e.lots.ecrire({ ...lot!, statut: 'valide', valideLe: lot!.modifieLe, moyenValidation: 'page_cadre' })
+    if (lot === undefined) throw new Error('lot absent')
+    await e.lots.ecrire({ ...lot, statut: 'valide', valideLe: lot.modifieLe, moyenValidation: 'page_cadre' })
     const fini = await ecriture(e.appel(5, 'appliquer_lot', { lot: 'LOT-1' }))
     expect(texte(fini)).toContain('applique')
     expect((await e.depot.lister('application')).length).toBe(1)

@@ -147,6 +147,11 @@ try {
   // Synchronisation hebdomadaire des technologies : seulement si la source est active.
   demarrerSynchronisationTechnologies({ deps: application, journaliser: ecrireLigne })
   await serveur.listen({ host: configuration.hote, port: configuration.port })
+  // Écriture par le MCP (UX-E14) : montée dans ce processus (un seul écrivain), seulement si `CADRE_MCP_ECRITURE=actif`.
+  if (process.env['CADRE_MCP_ECRITURE'] === 'actif') {
+    const { demarrerMcpEcriture } = await import('./mcp-ecriture.ts')
+    await demarrerMcpEcriture(source, { depot, index, horloge: horlogeSysteme, journal: application.journal, lots: lotsEcriture, extensions: configuration.extensions, lienBase: configuration.notifications.lienBase, journaliser: ({ evenement, ...champs }) => journal.ecrire('info', String(evenement), champs) })
+  }
   console.info(`api Cadre à l'écoute sur ${configuration.hote}:${String(configuration.port)}`)
 } catch (e) {
   if (e instanceof ErreurDemarrage) {
