@@ -19,6 +19,6 @@ En tant qu'utilisateur, je veux voir toutes les idées, triées par votes et fil
 
 ## Critères d'acceptation
 
-- [ ] Un utilisateur sans droit sur les initiatives voit quand même les idées.
+- [ ] Une personne connectée sans rôle Cadre voit les idées (exception à `aucun_role`, limitée à l'idéation).
 - [ ] Il ne voit aucune initiative normale en plus.
 - [ ] Les écartées montrent motif et réponse.

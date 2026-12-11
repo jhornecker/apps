@@ -13,7 +13,7 @@ Données : tous les noms, idées et montants de ce document sont fictifs.
 ## 0. En bref
 
 - **Une idée a sa propre fiche** (`IDE-NNN`, dossier `idees/`). À l'écran, c'est « une initiative pas encore qualifiée » ; à l'incorporation, le serveur **crée l'initiative** (`INI-NNN`, statut « En qualification ») et l'idée garde la trace « devenue INI-015 ». C'est ce que montrent les PNG 01, 05 et 07. Cela précise la décision D2 (« une initiative au statut idée ») : **Q1 tranchée le 11 décembre 2026, fiche à part** (§ 2.1).
-- **Nouveau rôle `contributeur`** : un groupe large de l'annuaire (tous les salariés). Il ne voit **que** les idées : ni initiative, ni budget, ni roadmap. Les rôles actuels voient et font tout ce qu'un contributeur fait, en plus de leurs droits. **Question Q2.**
+- **Pas de rôle pour l'idéation** (Q2, tranchée par le porteur le 11 décembre 2026 : « une page par défaut accessible à tous, même sans rôle ») : toute personne **connectée** (domaine autorisé) accède aux idées, même sans rôle Cadre. Sans rôle, elle ne voit **que** les idées : ni initiative, ni budget, ni roadmap. C'est une exception à la règle `aucun_role` (§ 3.1), limitée aux routes de l'idéation.
 - **Pot commun** : toute personne qui a un rôle voit toutes les idées. Les routes de l'idéation ne renvoient que des champs d'idée, plus l'ID et le titre des enjeux visés.
 - **Gestes** : déposer, modifier (le demandeur, tant que l'idée est à l'étude), soutenir « +1 » (retirable), commenter, « Je veux contribuer », « Pas pour moi » (privé), proposer un rapprochement. **Incorporer** et **écarter** : architecte et gouvernance (rôle `decideur`), **question Q3** pour le porteur de portefeuille.
 - **Matcher** : une pile de cartes et une page « Mes matchs ». Les rapprochements sont des **signaux calculés par le serveur sans IA** (même enjeu, même portefeuille, mots du titre en commun). Ils n'entrent dans aucun calcul de Cadre. Le pourcentage d'affinité des PNG 10 est remplacé par les raisons du rapprochement : **question Q4**.
@@ -41,18 +41,18 @@ Données : tous les noms, idées et montants de ce document sont fictifs.
 
 | Constat | Où | Conséquence |
 | --- | --- | --- |
-| **Tout rôle reconnu lit tout** : `lireFiche`, `listerObjets`, `rechercher` sont ouverts à `TOUS`. La règle « chacun ne voit que ses données » ne filtre aujourd'hui que par rôle, pas par objet. | `application/src/securite/permissions.ts` | Un métier à qui l'on donne le rôle `lecteur` verrait toutes les initiatives. D'où le rôle `contributeur` (§ 3). |
-| `TOUS` vaut `ROLES` | `permissions.ts`, ligne 3 | Ajouter `contributeur` à `ROLES` lui ouvrirait les 117 actions « tout rôle ». `TOUS` devient la liste des rôles du référentiel, **sans** `contributeur` (§ 3.2). C'est le point de sécurité principal de cette LLD. |
+| **Tout rôle reconnu lit tout** : `lireFiche`, `listerObjets`, `rechercher` sont ouverts à `TOUS`. La règle « chacun ne voit que ses données » ne filtre aujourd'hui que par rôle, pas par objet. | `application/src/securite/permissions.ts` | Un métier à qui l'on donne le rôle `lecteur` verrait toutes les initiatives. D'où l'accès sans rôle, limité aux idées (§ 3). |
+| Un jeton valide **sans rôle** reçoit `403 aucun_role` sur toute route, et le front affiche `/acces-refuse` | `api/src/serveur.ts` (hook d'authentification), `front/pages/acces-refuse.vue`, `useSession.ts` — branche `lot/infrastructure-multi-client` (UX-E15), **pas encore dans E05** | Exception pour les seules routes `/idees` (§ 3.1). C'est le point de sécurité principal de cette LLD. `lot/ideation` doit être versé **après** la branche multi-client, ou porter l'exception sur le code d'avant. |
 | Commenter est refusé au lecteur | `ajouterCommentaire: SAUF_LECTEUR` | Commenter une idée a sa propre permission, ouverte à tous (§ 3.3). |
 | Créer une initiative : architecte et porteur | `creerInitiative` | Incorporer est une commande à part, qui crée l'initiative pour le compte de la gouvernance (§ 4.4). |
 | L'identité ne porte que l'identifiant et les rôles | `ports/identite.ts` | Le nom affiché et la direction (« Chloé Lefèvre · Direction commerciale ») viennent de l'annuaire quand il est branché (hub multi-client, Graph). Sinon l'écran affiche l'identifiant. Aucun champ n'est saisi. |
-| Le profil du Flash vient du premier rôle reconnu | `domaine/flash-profil.ts` | `contributeur` n'a pas de profil : pas de Flash pour lui. |
+| Le profil du Flash vient du premier rôle reconnu | `domaine/flash-profil.ts` | Une personne sans rôle n'a pas de profil : pas de Flash pour elle. |
 
 ### 1.3 Écarts entre les PNG et cette LLD (à reporter dans la maquette)
 
 | PNG | Écart | Pourquoi |
 | --- | --- | --- |
-| 01, 03, 09, 10 (vue métier) | Le métier voit tout le menu et « Initiatives 14 ». | Un `contributeur` ne voit que « Idées ». Un métier qui a déjà un rôle garde son menu. |
+| 01, 03, 09, 10 (vue métier) | Le métier voit tout le menu et « Initiatives 14 ». | Une personne sans rôle ne voit que « Idées », qui devient sa page d'accueil. Un métier qui a déjà un rôle garde son menu. |
 | 07 | Le bouton « Soutenir » reste actif sur une idée incorporée. | Vote, contribution et commentaire sont fermés une fois l'idée incorporée ou écartée (RG-IDE-23). Les compteurs restent affichés. |
 | 10 | « 92 % d'affinité avec vos enjeux ». | Q4 : remplacé par les raisons (« même enjeu », « votre portefeuille »). |
 | 01, 04 | La direction du demandeur change d'une image à l'autre (« Supply chain » / « Direction commerciale »). | La direction vient de l'annuaire ; le portefeuille est un champ de l'idée (facultatif). Les deux sont distincts. |
@@ -68,7 +68,7 @@ Deux façons de faire :
 | --- | --- | --- |
 | Ce que voit l'utilisateur | Identique : liste, fiche, incorporation. L'ID change à l'incorporation (`IDE-007` devient `INI-015`), comme sur les PNG. | Identique, sans changement d'ID. |
 | « Ni budget, ni roadmap, ni calcul » | Vrai par construction : ces calculs ne lisent que `initiative`. | Il faut exclure le statut `idee` partout où une initiative est lue : **97 fichiers** de `packages/application` citent le type `initiative`, plus le front, le MCP, l'assistant et le rendu Python. Un oubli met une idée dans un budget ou dans un export. |
-| Pot commun et rôle `contributeur` | Les routes d'idées ne lisent que des idées. | Les routes génériques doivent filtrer par statut pour le contributeur : une erreur expose une initiative. |
+| Pot commun et accès sans rôle | Les routes d'idées ne lisent que des idées. | Les routes génériques devraient s'ouvrir aux personnes sans rôle en filtrant par statut : une erreur expose une initiative. |
 | Votes et commentaires | Restent sur l'idée, consultables depuis l'initiative (« issue de l'idée IDE-007 »). | Restent sur l'initiative. |
 | Coût | Un type de plus (25 tables à compléter, guidées par le compilateur). | Un statut de plus et un audit des 97 fichiers. |
 
@@ -123,19 +123,24 @@ Bornes : 10 000 personnes par liste, 2 000 idées. Fichier absent : aucune réac
 
 ## 3. Droits
 
-### 3.1 Le rôle `contributeur`
+### 3.1 Accès sans rôle, limité à l'idéation
 
-- Nouveau rôle de `ROLES`, alimenté par un groupe de l'annuaire (`CADRE_GROUPES_CONTRIBUTEUR`), en général « tous les salariés ».
-- Il n'a que les actions de l'idéation (§ 3.3). Une personne qui a aussi un autre rôle cumule les deux.
-- Pas de profil de Flash, pas de menu hors « Idées ». Le front lit les droits de la session, comme aujourd'hui.
+- **Authentification inchangée** : jeton OIDC valide et domaine autorisé (`domaine_non_autorise` sinon), même limitation de débit.
+- **Hook de l'API** : un jeton valide sans rôle reçoit toujours `403 aucun_role`, **sauf** sur les routes de l'idéation, déclarées dans une liste fermée `ROUTES_SANS_ROLE` (préfixe `/idees` et `POST /commandes/<commande d'idée>`, comparés au chemin exact, sans `..` ni encodage : même lecture que `ROUTES_PUBLIQUES`). Là, l'identité est posée avec `roles: []`.
+- **Permissions** : une action de l'idéation ouverte à tous porte la valeur `AUTHENTIFIES` (et non une liste de rôles). `autoriser` l'accepte pour toute identité authentifiée, même sans rôle. `TOUS` reste égal à `ROLES` : **aucune autre action** ne s'ouvre, puisqu'aucun rôle n'est ajouté.
+- **Front** : une session sans rôle est conduite à `/idees` au lieu de `/acces-refuse` (qui reste pour `domaine_non_autorise`) ; le menu ne montre qu'« Idées ». Le BFF lit les droits de la session, comme aujourd'hui.
+- Pas de Flash, pas de chat, pas de recherche globale, pas de MCP pour une personne sans rôle.
 
-### 3.2 `TOUS` ne change pas de sens
+### 3.2 Tests de sécurité
 
-`permissions.ts` : `TOUS` devient `ROLES_REFERENTIEL` = `ROLES` sans `contributeur`. Un test vérifie, pour **chaque** action de `PERMISSIONS` hors idéation, que `contributeur` est refusé. Un autre vérifie qu'une session `contributeur` reçoit `non_autorise` sur `lireFiche`, `listerObjets`, `rechercher` et la lecture d'un enjeu.
+- Pour **chaque** action de `PERMISSIONS` qui n'est pas `AUTHENTIFIES`, une identité sans rôle reçoit `non_autorise`.
+- Pour chaque route de l'API hors `ROUTES_SANS_ROLE`, un jeton sans rôle reçoit `403 aucun_role` (test qui parcourt les routes déclarées).
+- Une personne sans rôle reçoit un refus sur `lireFiche`, `listerObjets`, `rechercher` et la lecture d'un enjeu ; `enjeuxPourIdees` ne rend que ID, titre et niveau.
+- Une route ajoutée plus tard sous `/idees` sans passer par un use case d'idée est refusée par le test qui compare `ROUTES_SANS_ROLE` aux actions `AUTHENTIFIES`.
 
 ### 3.3 Matrice
 
-| Action | contributeur | lecteur | porteur | decideur | architecte | Contrôle dans le use case |
+| Action | sans rôle | lecteur | porteur | decideur | architecte | Contrôle dans le use case |
 | --- | --- | --- | --- | --- | --- | --- |
 | `listerIdees`, `lireIdee`, `piocherIdees`, `mesMatchs`, `enjeuxPourIdees` | oui | oui | oui | oui | oui | |
 | `deposerIdee` | oui | oui | oui | oui | oui | 10 dépôts par personne et par jour au plus (`trop_d_idees`) |
@@ -258,7 +263,7 @@ Demande du porteur du 11 décembre 2026 : « il faut pouvoir nettoyer aussi par 
 | RG-IDE-02 Le demandeur est la session, jamais saisi. | `deposerIdee` | un `creePar` dans l'entrée est refusé (strict) |
 | RG-IDE-03 Une idée n'entre dans aucun calcul : budget, roadmap, arbitrage, Flash, priorisation, enjeux servis, progression des résultats clés, ordre de construction. | par construction (type à part) | un test parcourt les requêtes de pilotage avec un jeu qui contient des idées et vérifie qu'aucun `IDE-` n'apparaît |
 | RG-IDE-04 Les gains estimés ne sont lus par aucun calcul. | idem | idem |
-| RG-IDE-11 Pot commun : toute session avec un rôle voit toutes les idées, et seulement les champs du § 3.4. | requêtes d'idées | contributeur : idées oui, initiative non |
+| RG-IDE-11 Pot commun : toute personne connectée, avec ou sans rôle, voit toutes les idées, et seulement les champs du § 3.4. | requêtes d'idées | sans rôle : idées oui, initiative non |
 | RG-IDE-21 Un vote par personne et par idée, retirable ; le total est calculé par le serveur. | `soutenirIdee` | double appel = retrait |
 | RG-IDE-23 Soutenir, contribuer, commenter, modifier : seulement à l'étude. | commandes | refus `statut_invalide` sur une idée incorporée ou écartée |
 | RG-IDE-31 Incorporer : portefeuille et catégorie requis ; une initiative au plus par idée. | `incorporerIdee` | reprise après panne sans doublon |
@@ -270,7 +275,7 @@ Demande du porteur du 11 décembre 2026 : « il faut pouvoir nettoyer aussi par 
 | RG-IDE-63 Fusionner reporte les soutiens sans doublon. | `fusionnerIdees` | une personne qui soutenait les deux compte une fois |
 | RG-IDE-64 Une idée à l'étude sans activité pendant la durée de vie est archivée, après un rappel au demandeur. | planificateur | horloge fixe : rappel à J-14, archivage à J, aucun archivage sans rappel |
 
-Hors V1 et exclus explicitement : l'import (aucune feuille `idees`), l'export de liste, la création par le chat, le serveur MCP en écriture, l'assistant. Le serveur MCP en lecture et la recherche globale listent les idées **pour les rôles du référentiel** (elles sont visibles de tous) ; le contributeur n'a pas accès au MCP.
+Hors V1 et exclus explicitement : l'import (aucune feuille `idees`), l'export de liste, la création par le chat, le serveur MCP en écriture, l'assistant. Le serveur MCP en lecture et la recherche globale listent les idées **pour les rôles du référentiel** (elles sont visibles de tous) ; une personne sans rôle n'a accès ni au MCP ni à la recherche globale.
 
 **Licence (Q5)** : un dépôt ou une modification d'idée crée une version de fiche, donc compte aujourd'hui comme une contribution (RG-LIC-01). Recommandation : ne pas compter le type `idee` (ajout à la liste des écritures non qualifiantes), pour que l'idéation ouverte à tous ne fasse pas monter le palier.
 
@@ -278,8 +283,8 @@ Hors V1 et exclus explicitement : l'import (aucune feuille `idees`), l'export de
 
 | Étape | Contenu | Tests ciblés | Montré dans la maquette |
 | --- | --- | --- | --- |
-| I1 Domaine | `IdeId`, type `idee`, statuts, schéma, `MotifEcart`, couple `idee sert enjeu`, `ideeOrigine`, `Commentaire.role`, rôle `contributeur`, `ROLES_REFERENTIEL`, schémas de `reactions.json` et `idees-passees.json`, fonctions pures du matcher (§ 5.1) | domaine : schémas, raisons, bornes ; sécurité : `contributeur` refusé partout hors idéation | — |
-| I2 Dépôt, liste, fiche | adaptateur fichiers (`idees/`, `ideation/reactions.json`), `deposerIdee`, `modifierIdee`, `joindreDocumentIdee`, `listerIdees`, `lireIdee`, `enjeuxPourIdees`, `soutenirIdee`, `commenterIdee` ; routes ; menu « Idées » ; jeu fictif (9 idées à l'étude, 4 incorporées, 3 écartées, sur le jeu fictif de la maquette) | use cases en mémoire | PNG 01, 02, 03, 08 |
+| I1 Domaine | `IdeId`, type `idee`, statuts, schéma, `MotifEcart`, couple `idee sert enjeu`, `ideeOrigine`, `Commentaire.role`, valeur de permission `AUTHENTIFIES`, schémas de `reactions.json` et `idees-passees.json`, fonctions pures du matcher (§ 5.1) | domaine : schémas, raisons, bornes ; sécurité : identité sans rôle refusée partout hors idéation (§ 3.2) | — |
+| I2 Dépôt, liste, fiche | exception `ROUTES_SANS_ROLE` du hook de l'API et redirection du front vers `/idees` ; adaptateur fichiers (`idees/`, `ideation/reactions.json`), `deposerIdee`, `modifierIdee`, `joindreDocumentIdee`, `listerIdees`, `lireIdee`, `enjeuxPourIdees`, `soutenirIdee`, `commenterIdee` ; routes ; menu « Idées » ; jeu fictif (9 idées à l'étude, 4 incorporées, 3 écartées, sur le jeu fictif de la maquette) | use cases en mémoire | PNG 01, 02, 03, 08 |
 | I3 Incorporer, écarter | `incorporerIdee`, `ecarterIdee`, `remettreALEtude`, notification, « Issue de l'idée » sur la fiche d'initiative | use cases, reprise après panne | PNG 04, 05, 06, 07 |
 | I5 Ménage et durée de vie | `archiverIdees`, `restaurerIdee`, `supprimerIdee`, `fusionnerIdees`, `parametrage/ideation.yaml`, passage du planificateur, onglet « Archivées », Paramétrage › Idées | use cases, planificateur à horloge fixe | pas de PNG : à dessiner avant (fenêtre d'archivage, réglage) |
 | I4 Matcher | `piocherIdees`, `mesMatchs`, `contribuerIdee`, `passerIdee`, `proposerRapprochement` | use cases, confidentialité de « Pas pour moi » | PNG 09, 09b, 10 |
@@ -293,10 +298,10 @@ Fichiers touchés (disjoints des chantiers en cours sauf les tables de types) : 
 | N° | Question | Recommandation | Réponse |
 | --- | --- | --- | --- |
 | Q1 | Une idée : fiche à part qui devient une initiative à l'incorporation, ou initiative au statut « idée » ? | Fiche à part (§ 2.1) | **Tranchée le 11 décembre 2026 : fiche à part** (`IDE-NNN`, devient `INI-NNN` à l'incorporation). |
-| Q2 | Les métiers qui déposent : nouveau rôle « contributeur » qui ne voit que les idées, ou rôle lecteur (voit déjà tout) ? | Contributeur | |
+| Q2 | Les métiers qui déposent : nouveau rôle « contributeur » qui ne voit que les idées, ou rôle lecteur (voit déjà tout) ? | Contributeur | **Tranchée le 11 décembre 2026 : aucun rôle.** Page accessible à toute personne connectée, même sans rôle (§ 3.1). |
 | Q3 | Qui incorpore et écarte : architecte et gouvernance seulement, ou aussi le porteur de portefeuille (le « responsable » du PNG 09b) ? | Architecte et gouvernance ; le porteur commente | |
 | Q4 | Matcher : pourcentage d'affinité ou raisons du rapprochement ? | Raisons | |
-| Q5 | Licence : un dépôt d'idée compte-t-il comme une contribution ? | Non | |
+| Q5 | Licence : un dépôt d'idée compte-t-il comme une contribution ? Avec l'accès sans rôle, tout le tenant peut déposer. | Non | |
 | Q6 | Durée de vie : comptée depuis la dernière activité (une idée soutenue reste en vie), ou depuis le dépôt ? À l'échéance : archivée (recommandé) ou écartée avec un motif « expirée » ? | Dernière activité, puis archivée après un rappel au demandeur | |
 
 Hypothèses de l'epic retenues sans question, parce que les PNG validés les montrent : onglets À l'étude / Incorporées / Écartées, tri par votes ; le demandeur modifie tant que l'idée est à l'étude ; votes et commentaires consultables après incorporation ; motifs d'écart (déjà couvert, hors périmètre, pas prioritaire, trop flou, autre) et rattachement facultatif.

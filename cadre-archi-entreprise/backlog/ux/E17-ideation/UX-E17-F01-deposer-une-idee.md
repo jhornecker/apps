@@ -19,6 +19,6 @@ En tant qu'utilisateur (métier ou autre), je veux déposer une idée en quelque
 
 ## Critères d'acceptation
 
-- [ ] Tout rôle, lecteur et contributeur compris, peut déposer.
+- [ ] Toute personne connectée peut déposer, même sans rôle Cadre.
 - [ ] Un titre vide est refusé, rien d'autre ne bloque.
 - [ ] L'idée apparaît dans « À l'étude » pour tous.
