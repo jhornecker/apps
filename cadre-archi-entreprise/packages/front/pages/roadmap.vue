@@ -152,6 +152,7 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
     <BoutonExportSlide
       commande="exporterSlideGantt"
       :libelle="t('export.slide_gantt')"
+      :precision="t('roadmap.frise_court')"
       :corps="lecture.budget === null ? { annee: lecture.fenetre.annee } : { exercice: lecture.budget.exercice, nonRetenues: lecture.budget.nonRetenues }"
       testid="exporter-slide-gantt"
     />
