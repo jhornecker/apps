@@ -13,7 +13,10 @@ export type ResumeExerciceApi = { id: string; titre: string; annee: number; debu
 /** `GET /budget/exercices` : les exercices (du plus récent au plus ancien), `peutCreer` (annoncé même sans exercice) et l'exercice qu'ouvre la page de la campagne par défaut. */
 export type ListeExercicesApi = { exercices: readonly ResumeExerciceApi[]; peutCreer: boolean; campagneParDefaut: string | null }
 
-export type ParametresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; tj: number | null }
+/** Ligne d'une enveloppe saisie en lignes (UX-E04-F21) : nature capex par défaut, montant en euros. */
+export type LigneEnveloppeApi = { libelle: string | null; nature: NatureMontant; montant: number }
+/** `enveloppeLignes` est absent d'un serveur d'avant UX-E04-F21 (lu comme vide) ; le total reste `enveloppe`, calculé par le serveur. */
+export type ParametresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; enveloppeLignes?: readonly LigneEnveloppeApi[]; tj: number | null }
 export type FonctionTransverseApi = { code: string; libelle: string | null; pourcentage: number; capaciteEtp: number | null; active: boolean }
 export type ExerciceApi = {
   id: string
@@ -23,6 +26,9 @@ export type ExerciceApi = {
   debutMois: number
   titre: string
   enveloppe: number | null
+  /** UX-E04-F21 : option de saisie en lignes et lignes de l'enveloppe globale (absentes d'un serveur d'avant : option fausse, aucune ligne). */
+  ventilation?: boolean
+  enveloppeLignes?: readonly LigneEnveloppeApi[]
   fraisStructure: number | null
   runExistant: number | null
   tjInterne: number
