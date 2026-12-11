@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { domainToASCII } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { adresseDansDomaines, normaliserAdresse } from './annuaire/domaines.ts'
 import { annuaireEntra, type ClientHttp, type RequeteHttp } from './annuaire/entra-external-id.ts'
 import { ErreurAnnuaire } from './annuaire/port.ts'
@@ -179,7 +179,7 @@ describe('règles de domaines et utilitaires', () => {
 
 const SECRET_HUB = 'secret-graph-du-hub-essai-4b2e'
 const CFG = { tenant: 'tenant-essai', clientId: 'app-hub-essai', clientSecret: SECRET_HUB, emetteur: 'essai.onmicrosoft.com' }
-const R = { arch: 'r-arch', dec: 'r-dec', por: 'r-por', lec: 'r-lec' }
+const R = { arch: 'r-arch', dec: 'r-dec', por: 'r-por', lec: 'r-lec', resp: 'r-resp' }
 const APP = { code: 'acme', appId: 'app-acme' }
 
 type Etat = {
@@ -187,7 +187,7 @@ type Etat = {
   utilisateurs: Record<string, unknown>[]
 }
 
-const graphFactice = (e: Etat, options: { pages?: boolean; statutJeton?: number; erreur?: number; suivantEtranger?: boolean } = {}) => {
+const graphFactice = (e: Etat, options: { pages?: boolean; statutJeton?: number; erreur?: number; suivantEtranger?: boolean; avecResponsable?: boolean } = {}) => {
   const appels: RequeteHttp[] = []
   const http: ClientHttp = (r) => {
     appels.push(r)
@@ -196,7 +196,7 @@ const graphFactice = (e: Etat, options: { pages?: boolean; statutJeton?: number;
     if (r.url.startsWith('https://login.microsoftonline.com/')) return rep(options.statutJeton ?? 200, { access_token: 'jeton-graph-essai', expires_in: 3600 })
     if (options.erreur !== undefined) return rep(options.erreur, { error: { code: 'Boom', message: `contient ${SECRET_HUB}` } })
     if (r.methode === 'GET' && url.includes('/servicePrincipals?')) {
-      return rep(200, { value: [{ id: 'sp-1', appRoles: [{ id: R.arch, value: 'architecte' }, { id: R.dec, value: 'decideur' }, { id: R.por, value: 'porteur' }, { id: R.lec, value: 'lecteur' }, { id: 'r-defaut', value: null }] }] })
+      return rep(200, { value: [{ id: 'sp-1', appRoles: [{ id: R.arch, value: 'architecte' }, { id: R.dec, value: 'decideur' }, { id: R.por, value: 'porteur' }, ...(options.avecResponsable === true ? [{ id: R.resp, value: 'responsable_production' }] : []), { id: R.lec, value: 'lecteur' }, { id: 'r-defaut', value: null }] }] })
     }
     if (r.methode === 'GET' && url.includes('/appRoleAssignedTo')) {
       if (options.pages === true && !url.includes('page=2')) return rep(200, { value: e.attributions.slice(0, 1), '@odata.nextLink': 'https://graph.microsoft.com/v1.0/servicePrincipals/sp-1/appRoleAssignedTo?page=2' })
@@ -324,6 +324,23 @@ describe('adaptateur entra-external-id (client HTTP factice)', () => {
     expect(e.attributions.some((x) => x.principalId === 'u-paul')).toBe(false)
     expect(appels.some((r) => r.methode === 'DELETE' && r.url.includes('/users/'))).toBe(false) // le compte n'est jamais supprimé
     expect(await a.obtenir(APP, 'inconnu')).toBeUndefined()
+  })
+
+  it('responsable_production : facultatif dans le CIAM (absent : on signale, on ne bloque pas) ; présent : attribué, de priorité entre decideur et porteur', async () => {
+    const avertir = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const e = base()
+    const sans = graphFactice(e)
+    const a = annuaireEntra(CFG, sans.http)
+    await expect(a.lister(APP, ['acme.exemple'])).resolves.toBeDefined()
+    expect(avertir).toHaveBeenCalledTimes(1)
+    await expect(a.changerRole(APP, 'u-lea', 'responsable_production')).rejects.toMatchObject({ code: 'mal_configure' })
+    const e2 = base()
+    e2.attributions.push({ id: 'a-x', principalId: 'u-lea', appRoleId: R.resp, principalType: 'User' }, { id: 'a-y', principalId: 'u-lea', appRoleId: R.por, principalType: 'User' })
+    const avec = annuaireEntra(CFG, graphFactice(e2, { avecResponsable: true }).http)
+    expect((await avec.obtenir(APP, 'u-lea'))?.role).toBe('responsable_production')
+    const p = await avec.changerRole(APP, 'u-lea', 'responsable_production')
+    expect(p.role).toBe('responsable_production')
+    avertir.mockRestore()
   })
 
   it('erreurs : application absente → mal_configure ; Graph en panne ou refus → erreur sans secret ni corps Graph', async () => {

@@ -1,4 +1,4 @@
-import { err, ok, OrigineCompte, PersonneAnnuaire, Role, type Result } from '@cadre/domaine'
+import { err, ok, OrigineCompte, PersonneAnnuaire, RoleAnnuaire, type Result } from '@cadre/domaine'
 import type { AnnuairePersonnes, ErreurAnnuaire } from '@cadre/application'
 import { z } from 'zod'
 
@@ -52,7 +52,7 @@ const PersonneHub = z.object({
   id: z.string().min(1).max(200),
   nom: z.string().min(1).max(200),
   adresse: z.string().min(3).max(254),
-  role: Role.nullable(),
+  role: RoleAnnuaire.nullable(),
   // Le hub ne les sert pas encore tous : absents, la personne est lue comme un compte SSO sans connexion connue.
   origine: OrigineCompte.optional(),
   derniereConnexion: z.iso.datetime().nullable().optional(),

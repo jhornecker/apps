@@ -14,6 +14,7 @@ En tant qu'architecte du client, je veux inviter mes collègues et leur donner u
 | RG-USR-02 | Les personnes « sans rôle » (arrivées par le SSO) sont signalées en tête. |
 | RG-USR-03 | Les domaines autorisés sont affichés en **lecture seule** ; aucune route de Cadre ne les écrit. |
 | RG-USR-04 | Aucun utilisateur stocké dans Cadre (D-E15-4). Sans configuration (adaptateur `aucun`), l'écran est masqué. |
+| RG-USR-05 | Rôles proposés : architecte, décideur, responsable de la production, porteur, lecteur. « Responsable de la production » (`responsable_production`) : « Décide au comité de mise en production ; consulte tout le reste sans le modifier. » Seul « architecte » compte pour le dernier architecte. |
 
 ## Critères d'acceptation
 

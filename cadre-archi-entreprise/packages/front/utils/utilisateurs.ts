@@ -2,7 +2,7 @@
  * Écran Paramétrage > Utilisateurs (UX-E15-F07) : types de l'API (`GET /parametrage/personnes`) et quelques aides d'affichage. Le serveur
  * calcule tout ce qui compte (rôles permis, gestes, compteurs, personnes « à traiter ») ; le front ne déduit aucun droit.
  */
-export type RoleUtilisateur = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
+export type RoleUtilisateur = 'architecte' | 'decideur' | 'responsable_production' | 'porteur' | 'lecteur'
 export type GesteUtilisateurApi = { permis: boolean; raison?: 'dernier_architecte' | 'propre_role' | 'sans_role' }
 export type LignePersonneApi = {
   id: string

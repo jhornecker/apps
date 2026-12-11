@@ -3,7 +3,9 @@
  * et `entra-external-id` (Microsoft Graph). Le hub ne stocke aucun compte : il lit et écrit le CIAM.
  */
 
-export const ROLES = ['architecte', 'decideur', 'porteur', 'lecteur'] as const
+export const ROLES = ['architecte', 'decideur', 'responsable_production', 'porteur', 'lecteur'] as const
+/** Rôles d'application indispensables dans le CIAM d'un client ; `responsable_production` est facultatif (absent d'un tenant créé avant son introduction : signalé, pas bloquant). */
+export const ROLES_OBLIGATOIRES = ['architecte', 'decideur', 'porteur', 'lecteur'] as const
 export type Role = (typeof ROLES)[number]
 
 export const estRole = (v: unknown): v is Role => typeof v === 'string' && (ROLES as readonly string[]).includes(v)

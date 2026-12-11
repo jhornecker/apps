@@ -1,4 +1,4 @@
-import { err, gestesPersonne, ok, Role, type PersonneAnnuaire, type Result } from '@cadre/domaine'
+import { err, gestesPersonne, ok, RoleAnnuaire, type PersonneAnnuaire, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { idAnnuaireDe, refuser, type DepsPersonnes } from './commun.ts'
@@ -12,7 +12,7 @@ export const changerRolePersonne =
     const acces = autoriser(deps, 'changerRolePersonne')
     if (!acces.ok) return acces
     if (!deps.annuaire.actif) return err({ code: 'annuaire_indisponible' })
-    const role = Role.safeParse(entree.role)
+    const role = RoleAnnuaire.safeParse(entree.role)
     if (!role.success) return refuser('role_invalide')
     const lues = await deps.annuaire.lister()
     if (!lues.ok) return lues

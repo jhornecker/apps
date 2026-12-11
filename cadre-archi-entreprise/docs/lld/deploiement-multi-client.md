@@ -155,10 +155,14 @@ du descripteur, saisie des secrets, boutons arrêter / mettre à jour / sauvegar
 Décision du porteur (11 décembre 2026) : l'écran d'administration des personnes est **dans Cadre, onglet Paramétrage**, pas dans le hub.
 Les comptes et les rôles restent **dans le CIAM** (§ 6 Q1) : Cadre ne stocke aucun utilisateur, l'écran lit et écrit le CIAM.
 
-- **Ce qu'il fait** (rôle `architecte` du client) : lister les personnes qui ont accès et leur rôle (architecte, décideur, porteur, lecteur) ;
+- **Ce qu'il fait** (rôle `architecte` du client) : lister les personnes qui ont accès et leur rôle (architecte, décideur, responsable de la production, porteur, lecteur) ;
   inviter ou créer une personne (courriel, nom) ; changer son rôle ; retirer l'accès. Une personne fédérée par l'IdP du client apparaît après
   sa première connexion, « sans rôle » : l'écran la signale en tête. On ne peut pas retirer son propre rôle d'architecte ni le dernier
   architecte du client (refus servis par le serveur).
+  Rôles proposés par l'annuaire (`ROLES_ANNUAIRE`) : les quatre rôles historiques + **`responsable_production`** (« Responsable de la production » :
+  décide au comité de mise en production, droits du lecteur ailleurs ; voir `mises-en-production.md`). Côté CIAM, le rôle d'application
+  `responsable_production` est **facultatif** : absent d'un tenant existant, le hub le signale sans refuser l'annuaire (l'attribuer échoue tant
+  qu'il n'est pas créé). Priorité si une personne cumule des rôles : architecte, décideur, responsable_production, porteur, lecteur.
 - **Chaîne d'appel** : front (Paramétrage > Utilisateurs) → BFF → API Cadre, use cases `listerPersonnes`, `inviterPersonne`,
   `changerRole`, `retirerAcces` (contrôle du rôle dans le use case, comme partout) → **port `AnnuairePersonnes`** → adaptateur.
 - **Adaptateurs du port** :

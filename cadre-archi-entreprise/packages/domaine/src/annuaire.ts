@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { Role, ROLES } from './role.ts'
+import { ROLES } from './role.ts'
 import { Instant } from './temps.ts'
 
 /**
@@ -61,6 +61,14 @@ export const adresseDansDomaines = (adresse: string, domaines: readonly string[]
 
 // ---- Personnes ----
 
+/**
+ * Rôles que l'annuaire propose : ceux de `ROLES` + `responsable_production` (décide au comité de mise en production, droits du lecteur ailleurs),
+ * sans doublon. Liste propre à l'annuaire : quand `ROLES` portera lui-même `responsable_production`, cette liste reste correcte.
+ */
+export const ROLES_ANNUAIRE = [...ROLES.filter((r: string) => r !== 'responsable_production'), 'responsable_production'] as const
+export const RoleAnnuaire = z.enum(ROLES_ANNUAIRE)
+export type RoleAnnuaire = z.infer<typeof RoleAnnuaire>
+
 export const OrigineCompte = z.enum(['sso', 'invite'])
 export type OrigineCompte = z.infer<typeof OrigineCompte>
 
@@ -69,7 +77,7 @@ export const PersonneAnnuaire = z.strictObject({
   id: z.string().min(1).max(200),
   nom: z.string().min(1).max(200),
   adresse: z.string().min(3).max(254),
-  role: Role.nullable(),
+  role: RoleAnnuaire.nullable(),
   origine: OrigineCompte,
   derniereConnexion: Instant.nullable(),
   invitationEnvoyeeLe: Instant.nullable(),
@@ -77,7 +85,7 @@ export const PersonneAnnuaire = z.strictObject({
 export type PersonneAnnuaire = z.infer<typeof PersonneAnnuaire>
 
 /** Rôle présélectionné à l'invitation (maquette) : le moins de droits. */
-export const ROLE_INVITATION_PAR_DEFAUT: Role = 'lecteur'
+export const ROLE_INVITATION_PAR_DEFAUT: RoleAnnuaire = 'lecteur'
 
 export const RaisonGestePersonne = z.enum(['dernier_architecte', 'propre_role', 'sans_role'])
 export type RaisonGestePersonne = z.infer<typeof RaisonGestePersonne>
@@ -98,5 +106,5 @@ export const gestesPersonne = (personne: Pick<PersonneAnnuaire, 'id' | 'role'>, 
   return { changerRole: geste, retirer: geste }
 }
 
-export const compterParRole = (personnes: readonly Pick<PersonneAnnuaire, 'role'>[]): readonly { readonly role: Role; readonly nombre: number }[] =>
-  ROLES.map((role) => ({ role, nombre: personnes.filter((p) => p.role === role).length }))
+export const compterParRole = (personnes: readonly Pick<PersonneAnnuaire, 'role'>[]): readonly { readonly role: RoleAnnuaire; readonly nombre: number }[] =>
+  ROLES_ANNUAIRE.map((role) => ({ role, nombre: personnes.filter((p) => p.role === role).length }))

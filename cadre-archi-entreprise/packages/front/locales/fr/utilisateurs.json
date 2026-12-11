@@ -58,6 +58,7 @@
   "role": {
     "architecte": { "description": "Règle le paramétrage, gère le référentiel et les personnes." },
     "decideur": { "description": "Tranche les décisions et arbitre le budget." },
+    "responsable_production": { "description": "Décide au comité de mise en production ; consulte tout le reste sans le modifier." },
     "porteur": { "description": "Crée et fait avancer ses initiatives." },
     "lecteur": { "description": "Consulte tout, ne modifie rien." },
     "changer_pastille": "Changer le rôle de {nom} : {role}",

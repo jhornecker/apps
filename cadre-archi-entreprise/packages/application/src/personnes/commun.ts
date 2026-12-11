@@ -1,4 +1,4 @@
-import { compterParRole, err, GestesPersonne, gestesPersonne, Instant, OrigineCompte, PersonneAnnuaire, Role, ROLE_INVITATION_PAR_DEFAUT, ROLES, type Result } from '@cadre/domaine'
+import { compterParRole, err, GestesPersonne, gestesPersonne, Instant, OrigineCompte, PersonneAnnuaire, RoleAnnuaire, ROLE_INVITATION_PAR_DEFAUT, ROLES_ANNUAIRE, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { AnnuairePersonnes } from '../ports/annuaire-personnes.ts'
@@ -25,9 +25,9 @@ export const LecturePersonnes = z.strictObject({
   aTraiter: z.array(LignePersonne),
   personnes: z.array(LignePersonne),
   total: z.number().int(),
-  filtres: z.array(z.strictObject({ role: Role, nombre: z.number().int() })),
-  roles: z.array(Role),
-  roleParDefaut: Role,
+  filtres: z.array(z.strictObject({ role: RoleAnnuaire, nombre: z.number().int() })),
+  roles: z.array(RoleAnnuaire),
+  roleParDefaut: RoleAnnuaire,
 })
 export type LecturePersonnes = z.infer<typeof LecturePersonnes>
 
@@ -52,7 +52,7 @@ export const composerLecture = (personnes: readonly PersonneAnnuaire[], par: str
     personnes: [...avecRole].sort(ordreNom).map(ligne),
     total: avecRole.length,
     filtres: compterParRole(avecRole).map((c) => ({ role: c.role, nombre: c.nombre })),
-    roles: [...ROLES],
+    roles: [...ROLES_ANNUAIRE],
     roleParDefaut: ROLE_INVITATION_PAR_DEFAUT,
   }
 }

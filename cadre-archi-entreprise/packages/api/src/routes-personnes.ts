@@ -1,5 +1,5 @@
 import { accesPersonnes, AccesPersonnes, changerRolePersonne, inviterPersonne, LecturePersonnes, listerPersonnes, retirerAccesPersonne, type AnnuairePersonnes, type DepsPersonnes } from '@cadre/application'
-import { PersonneAnnuaire, Role } from '@cadre/domaine'
+import { PersonneAnnuaire, RoleAnnuaire } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
@@ -13,8 +13,8 @@ import { repondre } from './routes-aide.ts'
 export type DepsRoutesPersonnes = Omit<DepsPersonnes, 'identite' | 'annuaire'> & { readonly annuaire: AnnuairePersonnes }
 
 const strict = z.strictObject
-const Invitation = strict({ adresse: z.string().min(1).max(254), nom: z.string().min(1).max(200), role: Role })
-const Changement = strict({ role: Role })
+const Invitation = strict({ adresse: z.string().min(1).max(254), nom: z.string().min(1).max(200), role: RoleAnnuaire })
+const Changement = strict({ role: RoleAnnuaire })
 const Identifiant = strict({ id: z.string().min(1).max(200) })
 
 const invalide = (reponse: FastifyReply, erreur: z.ZodError): FastifyReply => {

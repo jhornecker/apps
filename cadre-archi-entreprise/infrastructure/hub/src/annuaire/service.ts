@@ -52,7 +52,7 @@ const MESSAGES: Readonly<Record<CodeRefus, string>> = {
   domaine_non_autorise: 'Cette adresse n\'est pas dans les domaines de messagerie autorisés du client.',
   adresse_invalide: 'Adresse de courriel invalide.',
   nom_invalide: 'Nom attendu (1 à 200 caractères).',
-  role_invalide: 'Rôle attendu : architecte, decideur, porteur ou lecteur.',
+  role_invalide: 'Rôle attendu : architecte, decideur, responsable_production, porteur ou lecteur.',
   par_requis: 'L\'identifiant de la personne qui agit (par) est requis.',
   dernier_architecte: 'Le dernier architecte du client ne peut être ni retiré ni rétrogradé.',
   propre_role: 'On ne peut pas retirer son propre rôle d\'architecte.',

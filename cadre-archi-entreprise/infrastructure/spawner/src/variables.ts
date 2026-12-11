@@ -39,6 +39,7 @@ const variablesGroupes = (d: Descripteur): EnvAbstrait => ({
   CADRE_GROUPES_DECIDEUR: d.idp.groupes.decideur.join(','),
   CADRE_GROUPES_PORTEUR: d.idp.groupes.porteur.join(','),
   CADRE_GROUPES_LECTEUR: d.idp.groupes.lecteur.join(','),
+  // CADRE_GROUPES_RESPONSABLE_PRODUCTION : à rendre quand mises-en-production.md sera fusionné.
 })
 
 /** Hub d'administration (UX-E15-F06) : URL à appeler et jeton propre au client. Consommées par UX-E15-F07, à venir. */

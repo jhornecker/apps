@@ -12,7 +12,8 @@
  *        scope=https://graph.microsoft.com/.default  -> access_token (mis en cache jusqu'à 60 s avant l'expiration)
  *   1. GET  /servicePrincipals?$filter=appId eq '{client_id}'&$select=id,appRoles
  *        -> le principal de service de l'application du client (id) et ses rôles d'application (id, value). Les `value` des rôles
- *           d'application portent le NOM des rôles Cadre : architecte, decideur, porteur, lecteur.
+ *           d'application portent le NOM des rôles Cadre : architecte, decideur, responsable_production, porteur, lecteur
+ *           (`responsable_production` est facultatif : absent, le contrôle n'échoue pas, il le signale ; l'attribuer échoue alors en `mal_configure`).
  *   2. GET  /servicePrincipals/{sp}/appRoleAssignedTo?$top=100   (+ @odata.nextLink)
  *        -> les attributions de rôle de l'application (principalId, appRoleId)
  *   3. GET  /users?$filter=endsWith(mail,'@d') or endsWith(mail,'.d')&$select=...&$count=true&$top=100
@@ -46,7 +47,7 @@ import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import type { ConfigEntra } from '../config.ts'
 import { adresseDansDomaines, normaliserAdresse } from './domaines.ts'
-import { ErreurAnnuaire, ROLES, type Annuaire, type ApplicationClient, type Personne, type Role } from './port.ts'
+import { ErreurAnnuaire, ROLES, ROLES_OBLIGATOIRES, type Annuaire, type ApplicationClient, type Personne, type Role } from './port.ts'
 
 const GRAPH = 'https://graph.microsoft.com/v1.0'
 const CHAMPS_UTILISATEUR = 'id,displayName,mail,otherMails,userPrincipalName,identities'
@@ -103,7 +104,7 @@ const litteral = (v: string): string => `'${v.replace(/'/g, "''")}'`
 const MOTIF_IDENTIFIANT = /^[A-Za-z0-9._-]{1,100}$/
 const PAGES_MAX = 20
 
-const PRIORITE: Readonly<Record<Role, number>> = { architecte: 4, decideur: 3, porteur: 2, lecteur: 1 }
+const PRIORITE: Readonly<Record<Role, number>> = { architecte: 5, decideur: 4, responsable_production: 3, porteur: 2, lecteur: 1 }
 
 /** Adresse d'un compte : `mail`, sinon identité « emailAddress », sinon `otherMails`, sinon un UPN qui ressemble à une adresse. */
 const adresseDe = (u: Utilisateur): string | undefined => {
@@ -192,7 +193,8 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
         parId.set(trouve.id, role)
       }
     }
-    if (parNom.size !== ROLES.length) throw new ErreurAnnuaire('mal_configure', 'rôles d\'application manquants (architecte, decideur, porteur, lecteur)')
+    if (ROLES_OBLIGATOIRES.some((r) => !parNom.has(r))) throw new ErreurAnnuaire('mal_configure', 'rôles d\'application manquants (architecte, decideur, porteur, lecteur)')
+    if (!parNom.has('responsable_production')) console.warn(`[hub] annuaire ${app.code} : rôle d'application facultatif « responsable_production » absent du CIAM (à créer pour proposer ce rôle)`)
     const a: Application = { sp: sp.id, parNom, parId }
     applications.set(app.appId, a)
     return a
@@ -246,7 +248,7 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
 
   const attribuer = async (a: Application, id: string, role: Role): Promise<void> => {
     const appRoleId = a.parNom.get(role)
-    if (appRoleId === undefined) throw new ErreurAnnuaire('mal_configure', 'rôle d\'application manquant')
+    if (appRoleId === undefined) throw new ErreurAnnuaire('mal_configure', `rôle d'application « ${role} » absent du CIAM de ce client`)
     await graph('POST', `/servicePrincipals/${encodeURIComponent(a.sp)}/appRoleAssignedTo`, { principalId: id, resourceId: a.sp, appRoleId })
   }
 

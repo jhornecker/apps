@@ -32,7 +32,7 @@ describe('listerPersonnes', () => {
     expect(r.valeur.aTraiter.map((p) => p.id)).toEqual(['u-man', 'u-ant'])
     expect(r.valeur.personnes.map((p) => p.id)).toEqual(['u-cam', 'u-hug', 'u-jul'])
     expect(r.valeur.total).toBe(3)
-    expect(r.valeur.filtres).toEqual([{ role: 'architecte', nombre: 1 }, { role: 'decideur', nombre: 1 }, { role: 'porteur', nombre: 0 }, { role: 'lecteur', nombre: 1 }])
+    expect(r.valeur.filtres).toEqual([{ role: 'architecte', nombre: 1 }, { role: 'decideur', nombre: 1 }, { role: 'porteur', nombre: 0 }, { role: 'lecteur', nombre: 1 }, { role: 'responsable_production', nombre: 0 }])
     expect(r.valeur.roleParDefaut).toBe('lecteur')
     const moi = r.valeur.personnes[0]
     expect(moi).toMatchObject({ id: 'u-cam', moi: true, gestes: { changerRole: { permis: false, raison: 'dernier_architecte' }, retirer: { permis: false, raison: 'dernier_architecte' } } })

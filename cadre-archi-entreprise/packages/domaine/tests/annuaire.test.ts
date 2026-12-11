@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adresseDansDomaines, compterParRole, gestesPersonne, lireDomainesMessagerie, normaliserAdresse, normaliserDomaineMessagerie, PersonneAnnuaire } from '../src/index.ts'
+import { adresseDansDomaines, compterParRole, gestesPersonne, lireDomainesMessagerie, normaliserAdresse, normaliserDomaineMessagerie, PersonneAnnuaire, ROLES, ROLES_ANNUAIRE } from '../src/index.ts'
 
 describe('domaines de messagerie (UX-E15-F08)', () => {
   it('normalise : minuscules, point final, IDN en punycode ; refuse le reste', () => {
@@ -53,8 +53,14 @@ describe('gestesPersonne', () => {
 
   it('compte les personnes par rôle, dans l\'ordre des rôles', () => {
     expect(compterParRole([{ role: 'lecteur' }, { role: 'lecteur' }, { role: 'architecte' }, { role: null }])).toEqual([
-      { role: 'architecte', nombre: 1 }, { role: 'decideur', nombre: 0 }, { role: 'porteur', nombre: 0 }, { role: 'lecteur', nombre: 2 },
+      { role: 'architecte', nombre: 1 }, { role: 'decideur', nombre: 0 }, { role: 'porteur', nombre: 0 }, { role: 'lecteur', nombre: 2 }, { role: 'responsable_production', nombre: 0 },
     ])
+  })
+
+  it('ROLES_ANNUAIRE : les rôles de ROLES + responsable_production, sans doublon ; il n\'y a pas de geste propre à ce rôle', () => {
+    expect(new Set(ROLES_ANNUAIRE).size).toBe(ROLES_ANNUAIRE.length)
+    expect(ROLES_ANNUAIRE).toEqual(expect.arrayContaining([...ROLES, 'responsable_production']))
+    expect(gestesPersonne({ id: 'u1', role: 'responsable_production' }, { par: 'u2', architectes: 1 })).toEqual({ changerRole: { permis: true }, retirer: { permis: true } })
   })
 
   it('le schéma refuse une origine inconnue et une propriété en trop', () => {

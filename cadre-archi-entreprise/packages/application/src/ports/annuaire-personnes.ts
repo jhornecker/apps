@@ -1,4 +1,4 @@
-import type { ErreurMetier, PersonneAnnuaire, Result, Role } from '@cadre/domaine'
+import type { ErreurMetier, PersonneAnnuaire, Result, RoleAnnuaire } from '@cadre/domaine'
 
 /** Refus d'un annuaire : une règle de personne (`personne_refusee`) ou l'annuaire absent, injoignable ou mal répondant (`annuaire_indisponible`). */
 export type ErreurAnnuaire = Extract<ErreurMetier, { code: 'personne_refusee' | 'annuaire_indisponible' }>
@@ -15,7 +15,7 @@ export interface AnnuairePersonnes {
   /** Domaines de messagerie admis (déclarés par l'opérateur, lecture seule) ; vide : aucun filtre. */
   domainesAutorises(): readonly string[]
   lister(): Promise<Result<readonly PersonneAnnuaire[], ErreurAnnuaire>>
-  inviter(demande: { readonly adresse: string; readonly nom: string; readonly role: Role; readonly par: string }): Promise<Result<PersonneAnnuaire, ErreurAnnuaire>>
-  changerRole(id: string, role: Role, par: string): Promise<Result<PersonneAnnuaire, ErreurAnnuaire>>
+  inviter(demande: { readonly adresse: string; readonly nom: string; readonly role: RoleAnnuaire; readonly par: string }): Promise<Result<PersonneAnnuaire, ErreurAnnuaire>>
+  changerRole(id: string, role: RoleAnnuaire, par: string): Promise<Result<PersonneAnnuaire, ErreurAnnuaire>>
   retirerAcces(id: string, par: string): Promise<Result<null, ErreurAnnuaire>>
 }

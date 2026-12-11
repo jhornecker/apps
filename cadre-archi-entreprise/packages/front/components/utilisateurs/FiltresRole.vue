@@ -46,6 +46,7 @@ const { t } = useI18n()
 .pt { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--pill-couleur); }
 .r-architecte { --pill-couleur: var(--couleur-accent); }
 .r-decideur { --pill-couleur: var(--statut-nuance); }
+.r-responsable_production { --pill-couleur: var(--origine-1); }
 .r-porteur { --pill-couleur: var(--origine-6); }
 .r-lecteur { --pill-couleur: var(--statut-brouillon); }
 .chip:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }

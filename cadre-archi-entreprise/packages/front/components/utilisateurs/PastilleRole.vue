@@ -190,6 +190,7 @@ const choisir = (role: RoleUtilisateur): void => {
 .role { display: inline-block; --pill-couleur: var(--statut-brouillon); }
 .r-architecte { --pill-couleur: var(--couleur-accent); }
 .r-decideur { --pill-couleur: var(--statut-nuance); }
+.r-responsable_production { --pill-couleur: var(--origine-1); }
 .r-porteur { --pill-couleur: var(--origine-6); }
 .r-lecteur { --pill-couleur: var(--statut-brouillon); }
 .r-aucun { --pill-couleur: var(--statut-attente); }

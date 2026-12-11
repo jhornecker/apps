@@ -1,4 +1,4 @@
-import { adresseDansDomaines, err, normaliserAdresse, Role, type PersonneAnnuaire, type Result } from '@cadre/domaine'
+import { adresseDansDomaines, err, normaliserAdresse, RoleAnnuaire, type PersonneAnnuaire, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { idAnnuaireDe, refuser, type DepsPersonnes } from './commun.ts'
@@ -23,7 +23,7 @@ export const inviterPersonne =
     }
     const nom = entree.nom.trim()
     if (nom === '' || nom.length > 200 || /[\r\n]/.test(nom)) return refuser('nom_invalide')
-    const role = Role.safeParse(entree.role)
+    const role = RoleAnnuaire.safeParse(entree.role)
     if (!role.success) return refuser('role_invalide')
     const r = await deps.annuaire.inviter({ adresse, nom, role: role.data, par: idAnnuaireDe(acces.valeur) })
     if (r.ok) deps.journalTechnique?.ecrire('info', 'personne_invitee', { par: idAnnuaireDe(acces.valeur), personne: r.valeur.id, role: role.data })

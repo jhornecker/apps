@@ -125,7 +125,7 @@ ${a.erreurs.map((m) => h`<div class="err">${m}</div>`)}
 
 export type ArgsPersonnes = Commun & { readonly personnes: readonly Personne[] | undefined; readonly erreur?: string | undefined }
 
-const NOMS_ROLES: Readonly<Record<string, string>> = { architecte: 'architecte', decideur: 'décideur', porteur: 'porteur', lecteur: 'lecteur' }
+const NOMS_ROLES: Readonly<Record<string, string>> = { architecte: 'architecte', decideur: 'décideur', responsable_production: 'responsable de la production', porteur: 'porteur', lecteur: 'lecteur' }
 
 export const vuePersonnes = (a: ArgsPersonnes): Brut => {
   const sansRole = a.personnes?.filter((p) => p.role === null).length ?? 0

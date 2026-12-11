@@ -15,6 +15,7 @@ const p = (id: string, nom: string, adresse: string, role: PersonneAnnuaire['rol
 export const personnesMaquette = (): PersonneAnnuaire[] => [
   p('a.durand', 'Camille Durand', 'camille.durand@bricodemo.exemple', 'architecte', { derniereConnexion: '2026-11-29T08:12:00.000Z' }),
   p('u-hugo', 'Hugo Lambert', 'hugo.lambert@bricodemo.exemple', 'decideur', { derniereConnexion: '2026-11-28T16:40:00.000Z' }),
+  p('u-remi', 'Rémi Garnier', 'remi.garnier@bricodemo.exemple', 'responsable_production', { derniereConnexion: '2026-11-27T17:20:00.000Z' }),
   p('u-ines', 'Inès Roux', 'ines.roux@it.bricodemo.exemple', 'porteur', { derniereConnexion: '2026-11-27T10:00:00.000Z' }),
   p('u-julie', 'Julie Chevalier', 'julie.chevalier@bricodemo.exemple', 'lecteur', { origine: 'invite', derniereConnexion: '2026-11-20T10:00:00.000Z' }),
   p('u-karim', 'Karim Benali', 'karim.benali@bricodemo.exemple', 'decideur', { derniereConnexion: '2026-11-25T09:30:00.000Z' }),
