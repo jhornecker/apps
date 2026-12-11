@@ -315,6 +315,8 @@ tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-tr
 .lisible th, .lisible td { padding: 0.85rem 1rem; }
 .lisible th:first-child, .lisible th:last-child { border-radius: 0; }
 .lisible .ligne:hover > :first-child, .lisible .ligne:focus-visible > :first-child { box-shadow: none; }
-.ligne-mobile-move { transition: transform 0.4s ease; }
-@media (prefers-reduced-motion: reduce) { .ligne-mobile-move { transition: none; } }
+.ligne-mobile-move { transition: transform 0.8s ease; position: relative; z-index: 1; }
+/* La ligne qui change de place est surlignée le temps du déplacement : on voit laquelle bouge. */
+.ligne-mobile-move > * { background-color: var(--surface-douce); transition: background-color 0.8s ease; }
+@media (prefers-reduced-motion: reduce) { .ligne-mobile-move { transition: none; } .ligne-mobile-move > * { transition: none; } }
 </style>
