@@ -7,7 +7,7 @@ import { RESEAU_PROXY, RESOLVEUR_TLS_PAR_DEFAUT } from './rendu-compose.ts'
  */
 
 export const PROJET_PROXY = 'cadre-proxy'
-export const IMAGE_TRAEFIK = 'traefik:v3.1'
+export const IMAGE_TRAEFIK = 'traefik:v3.6'
 
 export type OptionsProxy = {
   /** Adresse de contact ACME (Let's Encrypt). */
