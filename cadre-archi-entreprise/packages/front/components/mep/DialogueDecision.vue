@@ -81,14 +81,14 @@ const enregistrer = async (): Promise<void> => {
     <template #pied>
       <button
         type="button"
-        class="geste"
+        class="bouton"
         @click="emit('ferme')"
       >
         {{ t('mep.comite.annuler') }}
       </button>
       <button
         type="submit"
-        class="geste geste--principal"
+        class="bouton principal"
         :disabled="envoi"
       >
         {{ t('mep.comite.enregistrer') }}
@@ -98,8 +98,11 @@ const enregistrer = async (): Promise<void> => {
 </template>
 
 <style scoped>
+label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+input, select, textarea { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; font-weight: 400; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+select:disabled, input:disabled { background: var(--surface-douce); cursor: default; }
+fieldset { display: grid; gap: 0.6rem; margin: 0; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
+legend { padding: 0 0.3rem; font-weight: 600; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .champs { display: grid; gap: 0.75rem; }
-label { display: grid; gap: 0.25rem; font-size: 0.85rem; }
-fieldset { display: grid; gap: 0.5rem; border: 1px solid var(--bordure); border-radius: 8px; }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
 </style>

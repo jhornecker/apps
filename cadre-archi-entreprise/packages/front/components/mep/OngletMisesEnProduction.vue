@@ -108,7 +108,7 @@ const apres = async (): Promise<void> => {
         <button
           v-if="vue?.gestes.releases"
           type="button"
-          class="geste geste--principal"
+          class="bouton principal"
           data-testid="ajouter-release"
           @click="edition = 'nouvelle'"
         >
@@ -185,7 +185,7 @@ const apres = async (): Promise<void> => {
         <template #cell-actions="{ ligne }">
           <button
             type="button"
-            class="geste"
+            class="bouton petit"
             :aria-label="t('mep.onglet.modifier', { version: rel(ligne).version })"
             @click="edition = rel(ligne)"
           >

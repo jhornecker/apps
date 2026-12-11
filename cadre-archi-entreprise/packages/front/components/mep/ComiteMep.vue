@@ -112,7 +112,7 @@ const apresDecision = async (): Promise<void> => {
         </select>
         <button
           type="button"
-          class="geste geste--principal"
+          class="bouton principal"
           :disabled="aInscrire === ''"
           data-testid="inscrire-mep"
           @click="inscrire"
@@ -170,7 +170,7 @@ const apresDecision = async (): Promise<void> => {
           <button
             v-if="vue.gestes.decider && rel(ligne).decidable"
             type="button"
-            class="geste"
+            class="bouton"
             :aria-label="t('mep.comite.decider_release', { version: rel(ligne).version, initiative: rel(ligne).initiative })"
             @click="decidant = rel(ligne)"
           >
@@ -190,6 +190,7 @@ const apresDecision = async (): Promise<void> => {
 </template>
 
 <style scoped>
+select { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .comite { display: grid; gap: 1rem; }
 .choix { display: grid; gap: 0.25rem; max-inline-size: 24rem; font-size: 0.85rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; }
