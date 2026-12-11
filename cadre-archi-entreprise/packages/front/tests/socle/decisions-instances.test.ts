@@ -53,7 +53,7 @@ describe('extension Architecture : actions, créations, filtres', () => {
   it('inactive : ni ADR ni revue d\'architecture à la création ; les autres types restent', () => {
     const decision = creationVisible('decision', ['architecte'], [])
     expect(decision?.champs.find((c) => c.cle === 'typeDecision')?.options).toEqual(['arbitrage', 'porte', 'avis_architecture'])
-    expect(creationVisible('instance', ['architecte'], [])?.champs.find((c) => c.cle === 'typeInstance')?.options).toEqual(['comite_portefeuille', 'comite_dsi'])
+    expect(creationVisible('instance', ['architecte'], [])?.champs.find((c) => c.cle === 'typeInstance')?.options).toEqual(['comite_portefeuille', 'comite_dsi', 'comite_mep'])
     // La configuration d'origine n'est pas modifiée.
     expect(CREATIONS['decision']?.champs.find((c) => c.cle === 'typeDecision')?.options).toContain('adr')
   })
@@ -180,19 +180,19 @@ describe('AppMenu : l\'extension Architecture', () => {
     return mount(AppMenu, { global })
   }
   afterEach(() => vi.unstubAllGlobals())
-  it('active : Gouvernance, Arbitrages, Architecture puis Administratif', () => {
+  it('active : Gouvernance, Architecture puis Administratif', () => {
     const w = monter(['architecture'])
     const titres = w.findAll('.titre-groupe').map((t) => t.text())
-    expect(titres).toEqual(['Gouvernance', 'Arbitrages', 'Architecture', 'Administratif'])
+    expect(titres).toEqual(['Gouvernance', 'Architecture', 'Administratif'])
     const entrees = w.findAll('a.entree').map((a) => a.text())
-    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Décisions', 'Enjeux', 'Comité de mise en production', 'Applications', 'Technologies', 'Instances', 'Adhérences', 'Capacités métier', 'Matrice des gaps', 'Règles', 'Non-conformités', 'Portefeuilles', 'Import et revue', 'Paramétrage'])
+    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Décisions', 'Enjeux', 'Applications', 'Technologies', 'Instances', 'Adhérences', 'Capacités métier', 'Matrice des gaps', 'Règles', 'Non-conformités', 'Portefeuilles', 'Import et revue', 'Paramétrage'])
     w.unmount()
   })
   it('inactive : aucune entrée de l\'extension, le reste demeure', () => {
     const w = monter([])
-    expect(w.findAll('.titre-groupe').map((t) => t.text())).toEqual(['Gouvernance', 'Arbitrages', 'Architecture', 'Administratif'])
+    expect(w.findAll('.titre-groupe').map((t) => t.text())).toEqual(['Gouvernance', 'Architecture', 'Administratif'])
     const entrees = w.findAll('a.entree').map((a) => a.text())
-    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Décisions', 'Comité de mise en production', 'Applications', 'Technologies', 'Instances', 'Adhérences', 'Portefeuilles', 'Import et revue', 'Paramétrage'])
+    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Décisions', 'Applications', 'Technologies', 'Instances', 'Adhérences', 'Portefeuilles', 'Import et revue', 'Paramétrage'])
     expect(entrees).not.toContain('Matrice des gaps')
     w.unmount()
   })

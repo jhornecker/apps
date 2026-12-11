@@ -1,4 +1,4 @@
-import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansNotationVide, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansMepVide, sansNotationVide, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 
@@ -14,7 +14,7 @@ const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Re
  */
 const entete = (objet: Objet): Record<string, unknown> => {
   // UX-E10-L1 : champs de notation (application) et dates de livraison (initiative, lot) omis tant que vides.
-  const sansCorps = sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))
+  const sansCorps = sansMepVide(sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps'))))
   // LLD enjeux-okr : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu tant qu'il est vide (aucune migration).
   if (objet.type === 'gap') return sans(sansCorps, (k, v) => k === 'echeance' && v === null)
   if (objet.type === 'enjeu') return sans(sansCorps, (k, v) => k === 'resultatsCles' && Array.isArray(v) && v.length === 0)

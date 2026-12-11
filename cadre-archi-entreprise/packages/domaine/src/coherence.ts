@@ -4,6 +4,7 @@ import type { ErreurMetier } from './erreur.ts'
 import type { DecisionId } from './id.ts'
 import { erreursLiens } from './couples.ts'
 import { erreursLots } from './lots.ts'
+import { erreursReleases } from './mises-en-production.ts'
 import { erreurGapSurStrategique, erreursEnjeu, type NiveauxEnjeux } from './enjeux-okr.ts'
 import type { Decision } from './objets/decision.ts'
 import type { Objet } from './objets/index.ts'
@@ -34,7 +35,7 @@ const adrAcceptantNc = (nc: Pick<Nc, 'id'>, adrs: readonly Decision[]): Decision
   adrs.find((adr) => adr.statut === 'acceptee' && adr.liens.some((l) => l.type === 'accepte' && l.cible === nc.id))
 
 const erreursInitiative = (initiative: Initiative, contexte: ContexteCoherence): ErreurMetier[] => {
-  const erreurs: ErreurMetier[] = [...erreursLots(initiative)]
+  const erreurs: ErreurMetier[] = [...erreursLots(initiative), ...erreursReleases(initiative)]
   // RG-IEJ-02 : garde-fou sur le nombre d'enjeux directs (le doublon est déjà refusé pour tout lien).
   if (initiative.liens.filter((l) => l.type === 'sert').length > MAX_ENJEUX_DIRECTS) erreurs.push({ code: 'validation', chemin: 'liens', detail: 'trop_d_enjeux' })
   if (initiative.classement === 'transitoire' && initiative.classementEcheance === null) {

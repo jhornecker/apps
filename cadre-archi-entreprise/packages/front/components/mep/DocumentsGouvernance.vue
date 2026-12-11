@@ -9,7 +9,7 @@ import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
  * Documents de la gouvernance d'une initiative : HLD, formulaire sécurité, formulaire de conformité (RGPD, etc.), chacun un lien vers un document externe que la
- * design authority et le comité de mise en production valident. Un document manquant est signalé sans bloquer. SIMULÉ en maquette (voir `utils/mep.ts`).
+ * design authority et le comité de mise en production valident. Un document manquant est signalé sans bloquer.
  */
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
@@ -26,7 +26,7 @@ const erreur = ref('')
 
 const charger = async (): Promise<void> => {
   try {
-    const lu = await api.lire<VueInitiativeMepApi>(`simule/mep/initiatives/${encodeURIComponent(props.id)}`)
+    const lu = await api.lire<VueInitiativeMepApi>(`objets/${encodeURIComponent(props.id)}/mises-en-production`)
     documents.value = Array.isArray(lu.documents) ? lu.documents : []
     modifiable.value = lu.gestes?.documents === true
     erreurLecture.value = ''
@@ -54,7 +54,7 @@ const ouvrir = (type: TypeDocument): void => {
 const enregistrer = async (): Promise<void> => {
   if (edition.value === null) return
   try {
-    await api.ecrire(`simule/mep/initiatives/${encodeURIComponent(props.id)}/documents`, 'PUT', { type: edition.value, url: url.value.trim(), libelle: libelle.value })
+    await api.ecrire('commandes/definirDocumentGouvernance', 'POST', { initiative: props.id, type: edition.value, url: url.value.trim(), libelle: libelle.value })
     edition.value = null
     await charger()
   } catch (e) {
@@ -86,7 +86,7 @@ const enregistrer = async (): Promise<void> => {
               :href="hrefDe(type)"
               target="_blank"
               rel="noopener noreferrer"
-            >{{ t('mep.documents.ouvrir', { libelle: lienDe(type)?.libelle ?? '' }) }}</a>
+            >{{ t('mep.documents.ouvrir', { libelle: lienDe(type)?.libelle ?? '' }) }}<span class="visuel-cache"> {{ t('mep.documents.nouvel_onglet') }}</span></a>
             {{ t('mep.documents.ajoute', { date: date(lienDe(type)?.le ?? ''), par: lienDe(type)?.par ?? '' }) }}
           </span>
           <span
@@ -158,6 +158,7 @@ const enregistrer = async (): Promise<void> => {
 .texte { flex: 1; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; }
 .bloc { display: block; }
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .alerte { color: var(--texte-attente); margin-block-start: 0.5rem; }
 .champs { display: grid; gap: 0.75rem; }
 label { display: grid; gap: 0.25rem; font-size: 0.85rem; }

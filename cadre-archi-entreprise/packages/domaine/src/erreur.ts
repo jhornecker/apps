@@ -32,6 +32,12 @@ export type ErreurMetier =
   | { readonly code: 'lien_vers_soi_meme'; readonly lien: string; readonly cible: string }
   | { readonly code: 'lien_en_double'; readonly lien: string; readonly cible: string }
   | { readonly code: 'adr_bloquant_non_tranche'; readonly initiative: IniId; readonly adrs: readonly DecisionId[] }
+  /** UX-E16 : une NC bloquante du comité de mise en production, non levée, refuse toute inscription de l'initiative (RG-MEP-042). */
+  | { readonly code: 'nc_bloquante_ouverte'; readonly initiative: IniId; readonly nc: NcId }
+  /** UX-E16 : le rejet d'une release enregistre une NC (RG-MEP-033). */
+  | { readonly code: 'nc_obligatoire_au_rejet' }
+  | { readonly code: 'version_deja_utilisee'; readonly initiative: IniId }
+  | { readonly code: 'url_invalide' }
   | { readonly code: 'nc_acceptee_sans_adr'; readonly nc: NcId }
   /** Seul un ADR (décision de type `adr`) porte le lien `accepte` vers une NC. */
   | { readonly code: 'accepte_hors_adr'; readonly decision: DecisionId }

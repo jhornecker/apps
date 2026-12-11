@@ -46,7 +46,7 @@ const VALEURS: Readonly<Record<string, string>> = {
   a_planifier: 'à planifier', planifie: 'planifié', en_cours: 'en cours', livre: 'livré', abandonne: 'abandonné',
   brouillon: 'brouillon', en_qualification: 'en qualification', en_instruction: 'en instruction', en_arbitrage: 'en arbitrage', decidee: 'décidée', en_realisation: 'en réalisation', cloturee: 'clôturée', abandonnee: 'abandonnée',
   on_premise: 'sur site', cloud: 'cloud', saas: 'SaaS', developpement: 'développement', progiciel: 'progiciel',
-  comite_portefeuille: 'comité de portefeuille', comite_dsi: 'comité DSI', revue_architecture: "revue d'architecture",
+  comite_portefeuille: 'comité de portefeuille', comite_dsi: 'comité DSI', revue_architecture: "revue d'architecture", comite_mep: 'comité de mise en production',
   principe: 'principe', urbanisme: 'urbanisme', standard_technique: 'standard technique', obligatoire: 'obligatoire', recommandee: 'recommandée',
   design_authority: 'design authority', comite_architecture: "comité d'architecture", revue_technique: 'revue technique',
   capex: 'capex (investissement)', opex: 'opex (fonctionnement)', interne: 'interne (régie)', externe: 'externe (forfait, centre de services)',

@@ -76,6 +76,7 @@ const enTete = (typeInstance: string, portefeuille: string | null): string => (p
 .echeance { display: grid; gap: 0.2rem; justify-items: start; min-width: 0; padding: 0.5rem 0.65rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--trait-type, var(--bordure-forte)); background: var(--calendrier-seance-fond); overflow-wrap: anywhere; }
 .echeance.type-comite_portefeuille { --trait-type: var(--calendrier-comite-portefeuille); }
 .echeance.type-comite_dsi { --trait-type: var(--calendrier-comite-dsi); }
+.echeance.type-comite_mep { --trait-type: var(--calendrier-comite-mep, var(--calendrier-comite-dsi)); }
 .echeance.type-revue_architecture { --trait-type: var(--calendrier-revue-architecture); }
 .date { font-size: 0.8125rem; font-weight: 700; }
 .date::first-letter { text-transform: uppercase; }

@@ -23,7 +23,7 @@ export const EMETTEUR = 'https://idp.exemple.test/realms/cadre'
 export const AUDIENCE_MCP = 'cadre-mcp'
 export const AUDIENCE_API = 'cadre-api'
 export const URL_MCP = 'https://cadre.exemple.test/mcp'
-const GROUPES = { architecte: ['g-arch'], decideur: ['g-dec'], porteur: ['g-por'], lecteur: ['g-lec'] }
+const GROUPES = { architecte: ['g-arch'], decideur: ['g-dec'], porteur: ['g-por'], lecteur: ['g-lec'], responsable_production: ['g-prod'] }
 
 /** Adaptateurs en mémoire derrière le vrai gestionnaire, et vrais jetons signés (clé locale, jamais d'IdP réel). */
 export const demarrer = async (surcharge: Partial<OptionsServeurMcp> = {}, extensions?: readonly Extension[]) => {

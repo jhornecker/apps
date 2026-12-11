@@ -91,7 +91,7 @@ export type FlashProfil = z.infer<typeof FlashProfil>
 export type PerimetreDeclare = { readonly portefeuilles: readonly string[]; readonly directions: readonly string[] }
 export const PERIMETRE_VIDE: PerimetreDeclare = { portefeuilles: [], directions: [] }
 
-const ROLES_ECRITURE: readonly Role[] = ['architecte', 'decideur', 'porteur']
+const ROLES_ECRITURE: readonly Role[] = ['architecte', 'decideur', 'porteur', 'responsable_production']
 
 /**
  * RG-FLP-01 : une personne n'a qu'un profil, le premier dont la condition est remplie : architecte, gouvernance DSI (decideur), manager portfolio (porteur),
@@ -102,6 +102,8 @@ export const profilDe = (roles: readonly Role[], perimetre: PerimetreDeclare): P
   if (roles.includes('decideur')) return 'gouvernance_dsi'
   if (roles.includes('porteur')) return 'manager_portfolio'
   if (roles.includes('lecteur')) return perimetre.directions.length > 0 ? 'directeur_hors_dsi' : 'lecteur_transverse'
+  // UX-E16 : le responsable de la production n'écrit que dans les mises en production ; ailleurs il lit comme un lecteur transverse.
+  if (roles.includes('responsable_production')) return 'lecteur_transverse'
   return null
 }
 

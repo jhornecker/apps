@@ -58,7 +58,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
     texte('responsable'), date('echeance'), TAGS, CORPS,
   ],
   instance: [
-    texte('titre', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture']), choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false),
+    texte('titre', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep']), choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false),
     parametre('portefeuille', 'portefeuilles'), date('date', true),
     nombre('dureeMin', true), liste('membres'), TAGS, CORPS,
   ],

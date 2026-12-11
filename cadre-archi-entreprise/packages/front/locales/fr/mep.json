@@ -29,7 +29,6 @@
     "lever": "Lever {nc}",
     "nc_bloquante": "bloquante",
     "nc_non_bloquante": "non bloquante",
-    "simule": "Simulé en maquette : le serveur des mises en production n'existe pas encore.",
     "nc_de_release": "· {nc} {qualification}"
   },
   "etat": {
@@ -69,6 +68,7 @@
     "non_renseigne": "Aucun lien renseigné",
     "ajoute": "· ajouté le {date} par {par}",
     "ouvrir": "{libelle} ↗",
+    "nouvel_onglet": "(nouvel onglet)",
     "ajouter": "+ Ajouter le lien",
     "modifier": "Modifier le lien",
     "alerte": "Document à valider non renseigné : {types}",
@@ -119,7 +119,6 @@
     "nc_aide": "Bloquante : la prochaine mise en production de l'initiative ne s'inscrit qu'une fois la non-conformité levée.",
     "enregistrer": "Enregistrer la décision",
     "annuler": "Annuler",
-    "simule": "Maquette : ce comité est simulé, le serveur sera écrit après validation.",
     "option_release": "{version} · {initiative}",
     "decider_release": "Décider de la release {version} ({initiative})"
   },
@@ -129,6 +128,7 @@
     "url_invalide": "L'adresse doit commencer par https://.",
     "nc_obligatoire_au_rejet": "Un rejet enregistre une non-conformité : indiquez son intitulé.",
     "release_decidee": "Cette release est déjà décidée : elle ne se réinscrit ni ne se redécide (une release reportée se réinscrit).",
+    "etat_incompatible": "Cette release n'est pas dans un état qui permet cette action (déjà inscrite ou déjà décidée).",
     "validation": "Saisie refusée : vérifiez les champs."
   }
 }
