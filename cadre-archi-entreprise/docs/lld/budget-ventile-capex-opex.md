@@ -66,7 +66,7 @@ disponible CAPEX = enveloppeCapex                                    − reliqua
 disponible OPEX  = (enveloppe − enveloppeCapex) − frais de structure − run existant − reliquats OPEX
 ```
 
-- Frais de structure et run existant sont des dépenses de fonctionnement : **retirés de l'OPEX** (question Q1, recommandation).
+- Frais de structure et run existant sont des dépenses de fonctionnement : **retirés de l'OPEX** (Q1, tranchée le 11 décembre 2026).
 - Reliquats engagés : chacun selon sa propre ventilation (règle 2.3).
 - Invariant : `disponible CAPEX + disponible OPEX = disponible` (au centime près, non arrondi).
 - Un disponible par nature **peut être négatif** (frais plus run supérieurs à l'enveloppe OPEX) : il s'affiche tel quel ; c'est une alerte de lecture,
@@ -185,8 +185,8 @@ deux fils modifient le fichier, le second versé fusionne le premier sans rééc
 
 ## 5. Questions au porteur (une à la fois)
 
-- **Q1** — Frais de structure et run existant : on les retire de l'OPEX du budget ? *Recommandation : oui, ce sont des dépenses de fonctionnement.* Autre
-  choix : les ventiler eux aussi en deux parts (deux champs de plus à saisir).
+- **Q1** — Frais de structure et run existant : on les retire de l'OPEX du budget ? **Tranchée le 11 décembre 2026 : oui, tout en OPEX** (rien de plus
+  à saisir).
 - **Q2** — Une initiative saisie sans découpage (un seul montant) : on la compte en CAPEX, comme aujourd'hui ? *Recommandation : oui, la règle existe déjà
   et la fiche montre la nature.* Autre choix : une troisième ligne « non ventilé » dans les cases.
 - **Q3** — Quand une seule nature dépasse (CAPEX au-dessus, OPEX en dessous, total dans les limites) : la case reste « Reste à affecter » et seule la ligne
