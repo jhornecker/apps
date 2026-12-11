@@ -11,6 +11,7 @@
     "start": "node dist/hub/src/serveur.js",
     "dev": "CADRE_HUB_AUTH=dev node --experimental-strip-types src/serveur.ts",
     "essai": "node --env-file=.env --experimental-strip-types src/serveur.ts",
+    "diagnostic": "node --env-file=.env --experimental-strip-types scripts/diagnostic-annuaire.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
