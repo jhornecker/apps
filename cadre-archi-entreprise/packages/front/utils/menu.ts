@@ -1,3 +1,5 @@
+import { mepDisponible } from './mep'
+
 /** Rubriques du menu latéral (spec : Navigation générale). Les libellés sont `navigation.<cle>`. */
 export type SourceBadge = 'initiativesEnInstruction' | 'gapsSansInitiative' | 'decisionsEnAttente' | 'ncOuvertes' | 'reglesActives' | 'technologiesActives'
 
@@ -12,6 +14,8 @@ export type Rubrique = {
   readonly badge?: SourceBadge
   /** Écran atteint depuis une autre rubrique (une étape de l'exercice budgétaire) : jamais une entrée du menu. */
   readonly horsMenu?: true
+  /** Écran présent en maquette seulement (serveur simulé) : absent du menu en production. */
+  readonly maquette?: true
 }
 
 export const RUBRIQUES: readonly Rubrique[] = [
@@ -21,6 +25,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'adherences', route: '/adherences', groupe: 'principal' },
   { cle: 'decisions', route: '/decisions', groupe: 'principal', badge: 'decisionsEnAttente' },
   { cle: 'instances', route: '/instances', groupe: 'principal' },
+  // Comité de mise en production : simulé en maquette (`mepDisponible`), absent de la production tant que son serveur n'existe pas.
+  { cle: 'comite_mep', route: '/comite-mep', groupe: 'principal', maquette: true },
   { cle: 'applications', route: '/applications', groupe: 'principal' },
   { cle: 'technologies', route: '/technologies', groupe: 'principal', badge: 'technologiesActives' },
   // Extension Architecture, en bas du menu.
@@ -48,7 +54,7 @@ export const rubriqueDeType = (type: string): Rubrique | undefined => RUBRIQUES.
 
 /** Rubriques visibles avec ces extensions : celles d'une extension inactive disparaissent. */
 export const rubriquesVisibles = (extensions: readonly string[], roles: readonly string[] = []): readonly Rubrique[] =>
-  RUBRIQUES.filter((r) => r.horsMenu !== true && (r.extension === undefined || extensions.includes(r.extension)) && (r.roles === undefined || r.roles.some((x) => roles.includes(x))))
+  RUBRIQUES.filter((r) => r.horsMenu !== true && (r.maquette !== true || mepDisponible()) && (r.extension === undefined || extensions.includes(r.extension)) && (r.roles === undefined || r.roles.some((x) => roles.includes(x))))
 
 export const rubriqueDeRoute = (chemin: string): Rubrique | undefined =>
   RUBRIQUES.find((r) => chemin === r.route || chemin.startsWith(`${r.route}/`))

@@ -1,6 +1,7 @@
 import { ROLES, type Role } from '@cadre/domaine'
 import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, PERSONNES_MAQUETTE, UTILISATEURS_MAQUETTE } from './donnees.ts'
+import { creerSimuleMep } from './simule-mep.ts'
 import { installerTampon } from './tampon.ts'
 
 installerTampon()
@@ -28,6 +29,8 @@ const REPONSES_PORT_ABSENT: Readonly<Record<string, (erreur: { code?: string; ra
  */
 export const creerFauxServeur = (roleInitial: Role = 'architecte', personneInitiale?: string) => {
   let etat = composer()
+  /** Mises en production et comité : simulés (aucun use case réel), voir `simule-mep.ts`. */
+  let simuleMep = creerSimuleMep()
   let personne = PERSONNES_MAQUETTE.find((p) => p.id === personneInitiale && p.role === roleInitial)?.id ?? UTILISATEURS_MAQUETTE[roleInitial]
   const roleDe = (id: string): Role => PERSONNES_MAQUETTE.find((p) => p.id === id)?.role ?? 'architecte'
   const utilisateur = () => ({ id: personne, roles: [roleDe(personne)] as const })
@@ -54,6 +57,11 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     await Promise.resolve()
     const manuelle = manuelles[`${methode} ${chemin}`]
     if (manuelle !== undefined) return (await manuelle(options, url)) as T
+    if (chemin.startsWith('/api/simule/mep')) {
+      const r = simuleMep.appeler(methode, chemin.slice('/api/simule/mep'.length), options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)))
+      if (r.statut >= 400) throw erreurHttp(r.statut, (r.corps as { erreur?: unknown }).erreur)
+      return JSON.parse(JSON.stringify(r.corps)) as T
+    }
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     const { routeur } = await etat
     try {
@@ -93,6 +101,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
   /** Remet le jeu fictif d'origine et le rôle d'architecte. */
   const reinitialiser = (): void => {
     etat = composer()
+    simuleMep = creerSimuleMep()
     personne = UTILISATEURS_MAQUETTE.architecte
   }
   const definirRole = (r: string): void => {

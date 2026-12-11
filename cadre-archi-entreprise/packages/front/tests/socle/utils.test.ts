@@ -115,7 +115,7 @@ describe('menu', () => {
     for (const r of RUBRIQUES) expect(libelles[r.cle], r.cle).toBeTruthy()
     expect(new Set(RUBRIQUES.map((r) => r.route)).size).toBe(RUBRIQUES.length)
     // Spec-roadmap : Flash, …, Initiatives, …, Décisions, Instances, Applications ; les extensions en bas (Roadmap et Adhérences ont chacune leur epic ; Planification, Scénarios et Capacité sont retirés par UX-E12-L3, Priorisation par UX-E12-L4).
-    expect(RUBRIQUES.filter((r) => r.groupe === 'principal').map((r) => r.cle)).toEqual(['flash', 'roadmap', 'initiatives', 'adherences', 'decisions', 'instances', 'applications', 'technologies'])
+    expect(RUBRIQUES.filter((r) => r.groupe === 'principal').map((r) => r.cle)).toEqual(['flash', 'roadmap', 'initiatives', 'adherences', 'decisions', 'instances', 'comite_mep', 'applications', 'technologies'])
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension').map((r) => r.cle)).toEqual(['matrice_gaps', 'nc', 'regles', 'enjeux', 'capacites'])
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension').every((r) => r.extension === 'architecture')).toBe(true)
     // UX-E12-L3 : plus de page Capacité ni de groupe « Capacité » ; Planification et Scénarios ont disparu du menu, Priorisation est retirée par L4.
@@ -132,7 +132,7 @@ describe('menu', () => {
     expect(RUBRIQUES.filter((r) => r.groupe === 'configuration').map((r) => r.cle)).toEqual(['portefeuilles', 'import', 'parametrage', 'sante'])
   })
   it('extension Architecture inactive : ses rubriques disparaissent du menu, le cœur reste', () => {
-    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'roadmap', 'initiatives', 'adherences', 'decisions', 'instances', 'applications', 'technologies', 'portefeuilles', 'import', 'parametrage'])
+    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'roadmap', 'initiatives', 'adherences', 'decisions', 'instances', 'comite_mep', 'applications', 'technologies', 'portefeuilles', 'import', 'parametrage'])
     expect(rubriquesVisibles(['architecture', 'budget'], ['architecte'])).toHaveLength(RUBRIQUES.length - 1)
     expect(rubriquesVisibles(['architecture'], ['architecte'])).toHaveLength(RUBRIQUES.length - 2)
   })
