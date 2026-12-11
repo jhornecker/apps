@@ -83,7 +83,7 @@ Fichier `idees/IDE-NNN.md`. ID `IdeId` : `^IDE-\d{3,}$`, attribué par le compte
 | `id`, `type: 'idee'` | | |
 | `titre` | texte, 3 à 200 caractères | **seul champ obligatoire** (D6) |
 | `visuel` | `{ chemin: CheminPieceJointe } \| null` | image de la carte du matcher (png, jpg ou webp, 2 Mo au plus, mêmes contrôles que les pièces jointes) ; facultative. Sans visuel, la carte montre une tuile neutre aux initiales du titre (rendue par le front, rien de stocké). |
-| `statut` | `a_l_etude` · `incorporee` · `ecartee` · `archivee` | `a_l_etude` au dépôt ; `archivee` : § 6 bis |
+| `statut` | `a_l_etude` · `incorporee` · `ecartee` · `archivee` | `a_l_etude` au dépôt ; `archivee` : § 5 bis |
 | `corps` | markdown assaini, ≤ 5 000 caractères | la description ; sa première phrase (140 caractères au plus, coupée par le serveur) est la ligne de la carte |
 | `gains` | `{ texte: ≤ 300 car. \| null, montantAnnuel: entier ≥ 0 en euros \| null }` | facultatif, **jamais lu par un calcul** (RG-IDE-04) ; omis du fichier tant que vide |
 | `portefeuille` | `CodeParametre \| null` | facultatif : proposé par le demandeur ou posé par la gouvernance ; sert aux filtres et au matcher |
@@ -150,7 +150,7 @@ Bornes : 10 000 personnes par liste, 2 000 idées. Fichier absent : aucune réac
 | `modifierIdee`, `joindreDocumentIdee` | demandeur | demandeur | demandeur | demandeur | oui | idée `a_l_etude` ; l'architecte peut corriger toute idée à l'étude |
 | `soutenirIdee`, `passerIdee`, `commenterIdee` | oui | oui | oui | oui | oui | idée `a_l_etude` (sauf `passerIdee`) |
 | `incorporerIdee`, `ecarterIdee`, `remettreALEtude` | non | non | dans son périmètre (ci-dessous) | oui | oui | idée dans le bon statut |
-| `archiverIdees`, `supprimerIdee`, `restaurerIdee`, `regler la durée de vie` (`modifierParametrageIdees`) | non | non | non | non | oui (administration) | § 6 bis |
+| `archiverIdees`, `supprimerIdee`, `restaurerIdee`, `regler la durée de vie` (`modifierParametrageIdees`) | non | non | non | non | oui (administration) | § 5 bis |
 
 `responsable_production` a les droits du lecteur, comme ailleurs.
 
@@ -229,11 +229,11 @@ Si l'étape 6 échoue après l'étape 2, l'initiative existe et l'idée est enco
 
 « Mes matchs » liste les idées à l'étude que la personne aime. Chaque idée porte un **pourcentage d'affinité** (choix du porteur, Q4) : la part des éléments de l'idée (ses enjeux visés et son portefeuille) qui sont aussi « à vous » (enjeux de vos propres idées et de celles que vous aimez ; portefeuilles de votre périmètre). Exemple : deux enjeux et un portefeuille, un enjeu et le portefeuille à vous : 2 ÷ 3 = 67 %. Fonction pure du domaine (`affinite`), rien n'est stocké ; une idée sans élément commun affiche « — ». Tri : affinité, puis votes.
 
-## 6 bis. Ménage par l'administrateur et durée de vie
+## 5 bis. Ménage par l'administrateur et durée de vie
 
 Demande du porteur du 11 décembre 2026 : « il faut pouvoir nettoyer aussi par un admin » et « une idée a une durée de vie réglable ». Cadre n'a pas de rôle administrateur : l'administration est celle de l'**architecte** (comme l'export, la santé et la licence).
 
-### 6 bis.1 Gestes de ménage
+### 5 bis.1 Gestes de ménage
 
 | Geste | Commande | Effet | Réversible |
 | --- | --- | --- | --- |
@@ -242,7 +242,7 @@ Demande du porteur du 11 décembre 2026 : « il faut pouvoir nettoyer aussi par 
 
 Fusionner deux idées est reporté (§ 9) : en attendant, la gouvernance écarte le doublon avec le motif « déjà couvert », rattaché à l'autre idée.
 
-### 6 bis.2 Durée de vie
+### 5 bis.2 Durée de vie
 
 - Réglage `parametrage/ideation.yaml` : `duree_vie_jours` (30 à 730, **180 par défaut** ; 0 = sans limite) et `rappel_jours` (1 à 60, **14 par défaut**). Écrit par `modifierParametrageIdees` (architecte), onglet Paramétrage › Idées ; relu à chaque lecture ; absent : les défauts ; invalide : le dernier valide reste servi, jamais écrasé (comme `enjeux.yaml`).
 - Ne concerne que les idées **à l'étude**. Une idée incorporée ou écartée n'expire pas (l'administrateur peut l'archiver).
@@ -301,7 +301,7 @@ Fichiers touchés (disjoints des chantiers en cours sauf les tables de types) : 
 | Q3 | Qui incorpore et écarte : architecte et gouvernance seulement, ou aussi le porteur de portefeuille (le « responsable » du PNG 09b) ? | Architecte et gouvernance ; le porteur commente | **Tranchée le 11 décembre 2026 : le porteur aussi**, dans les portefeuilles de son périmètre (§ 3.3). |
 | Q4 | Matcher : pourcentage d'affinité ou raisons du rapprochement ? | Raisons | **Tranchée le 11 décembre 2026 : pourcentage**, part des enjeux et du portefeuille en commun (§ 5.2). |
 | Q5 | Licence : un dépôt d'idée compte-t-il comme une contribution ? | Non | **Choix le plus simple retenu sans question** (« faut que ça reste simple ») : non. |
-| Q6 | Durée de vie : depuis quand, et que se passe-t-il à l'échéance ? | — | **Choix le plus simple retenu sans question** : depuis le dépôt, rappel au demandeur, puis archivée (§ 6 bis.2). |
+| Q6 | Durée de vie : depuis quand, et que se passe-t-il à l'échéance ? | — | **Choix le plus simple retenu sans question** : depuis le dépôt, rappel au demandeur, puis archivée (§ 5 bis.2). |
 
 Hypothèses de l'epic retenues sans question, parce que les PNG validés les montrent : onglets À l'étude / Incorporées / Écartées, tri par votes ; le demandeur modifie tant que l'idée est à l'étude ; votes et commentaires consultables après incorporation ; motifs d'écart (déjà couvert, hors périmètre, pas prioritaire, trop flou, autre) et rattachement facultatif.
 

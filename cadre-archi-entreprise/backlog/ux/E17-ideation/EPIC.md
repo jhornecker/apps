@@ -17,7 +17,7 @@
 | D7 | Incorporer | « **Incorporer dans les initiatives** » (ancien « Qualifier ») : bouton pour la **gouvernance et l'architecture** (demande du porteur du 11 décembre 2026). L'idée devient une initiative « En qualification » de la liste normale (choix du portefeuille et de la catégorie). Le porteur de portefeuille : question Q3 de la LLD. |
 | D8 | Écarter | Mêmes rôles que pour incorporer : **écarter avec un motif** ; l'idée reste visible dans « Écartées » avec la réponse. |
 | D10 | Matcher | « Un Tinder où tu matches sur une photo » : carte = visuel, titre, une ligne ; « Pas pour moi » (privé) ou « J'aime » (+1). « Mes matchs » = les idées que j'aime, avec un pourcentage d'affinité. Aucun effet sur un calcul de Cadre. Contribuer, groupes, idées proches et fusion : plus tard (LLD § 9). |
-| D11 | Ménage | Demande du porteur (11 décembre 2026) : l'**administrateur** (l'architecte) archive ou supprime des idées (fusion : plus tard) ; une idée a une **durée de vie réglable** dans le paramétrage (LLD § 6 bis, Q6). |
+| D11 | Ménage | Demande du porteur (11 décembre 2026) : l'**administrateur** (l'architecte) archive ou supprime des idées (fusion : plus tard) ; une idée a une **durée de vie réglable** dans le paramétrage (LLD § 5 bis, Q6). |
 | D9 | Hors circuit | Tant qu'elle est une idée : **ni budget, ni roadmap, ni calcul**. Les gains estimés ne servent à aucun calcul. |
 
 ## Hypothèses prises sur les PNG (à confirmer par le porteur)

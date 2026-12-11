@@ -4,7 +4,7 @@
 **Périmètre** : domaine, application, API, front, paramétrage  
 **Sources** : demande du porteur du 11 décembre 2026 (« il faut pouvoir nettoyer aussi par un admin », « une idée a une durée de vie réglable »)  
 **PNG** : à dessiner  
-**LLD** : `docs/lld/ideation.md` (§ 6 bis)
+**LLD** : `docs/lld/ideation.md` (§ 5 bis)
 
 ## Story
 
