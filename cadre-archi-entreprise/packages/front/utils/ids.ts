@@ -15,9 +15,12 @@ const MOTIFS: readonly (readonly [TypeObjet, string])[] = [
   ['evaluation', String.raw`EVA-\d{3,}`],
 ]
 
-const COMPLET = new RegExp(`^(?:${MOTIFS.map(([, m]) => m).join('|')})$`)
+/** Une idée (UX-E17) a son écran mais pas de statut d'objet : hors `MOTIFS`, qui alimente les tables par type. */
+const MOTIF_IDEE = String.raw`IDE-\d{3,}`
+const TOUS = [...MOTIFS.map(([, m]) => m), MOTIF_IDEE].join('|')
+const COMPLET = new RegExp(`^(?:${TOUS})$`)
 /** Un ID entier dans un texte : ni précédé ni suivi d'un caractère d'identifiant. */
-const DANS_TEXTE = new RegExp(`(?<![A-Za-z0-9_-])(?:${MOTIFS.map(([, m]) => m).join('|')})(?![A-Za-z0-9_-])`, 'g')
+const DANS_TEXTE = new RegExp(`(?<![A-Za-z0-9_-])(?:${TOUS})(?![A-Za-z0-9_-])`, 'g')
 
 export const estId = (texte: string): boolean => COMPLET.test(texte)
 
@@ -25,7 +28,7 @@ export const typeDeId = (id: string): TypeObjet | undefined => MOTIFS.find(([, m
 
 /** Route de la fiche d'un objet : un seul endroit à changer quand les rubriques auront les leurs (E08). */
 /** Une évaluation d'architecture a son écran (UX-E10-F11). */
-export const lienFiche = (id: string): string => (typeDeId(id) === 'evaluation' ? `/evaluations/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`)
+export const lienFiche = (id: string): string => (id.startsWith('IDE-') ? `/idees/${encodeURIComponent(id)}` : typeDeId(id) === 'evaluation' ? `/evaluations/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`)
 
 export type Morceau = { readonly texte: string; readonly id: boolean }
 

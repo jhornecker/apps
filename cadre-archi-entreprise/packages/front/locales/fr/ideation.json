@@ -1,0 +1,162 @@
+{
+  "titre": "Idées",
+  "sous_titre": "Déposez une idée, soutenez celles des autres : la gouvernance en incorpore dans les initiatives.",
+  "onglets": {
+    "etiquette": "Vues des idées",
+    "matcher": "Matcher",
+    "mes_matchs": "Mes matchs",
+    "toutes": "Toutes les idées"
+  },
+  "deposer": "+ Déposer une idée",
+  "statuts": {
+    "etiquette": "Statut des idées",
+    "a_l_etude": "À l'étude",
+    "incorporee": "Incorporées",
+    "ecartee": "Écartées",
+    "archivee": "Archivée"
+  },
+  "statut": {
+    "a_l_etude": "À l'étude",
+    "incorporee": "Incorporée",
+    "ecartee": "Écartée",
+    "archivee": "Archivée"
+  },
+  "filtres": {
+    "recherche": "Rechercher une idée",
+    "enjeu": "Enjeu",
+    "tous_enjeux": "Tous les enjeux",
+    "tri": "Trier par",
+    "tri_votes": "Plus soutenues",
+    "tri_recentes": "Plus récentes",
+    "tri_commentaires": "Plus commentées"
+  },
+  "colonnes": {
+    "votes": "Votes",
+    "idee": "Idée",
+    "demandeur": "Déposée par",
+    "enjeux": "Enjeux visés",
+    "gains": "Gains estimés",
+    "commentaires": "Commentaires",
+    "depot": "Dépôt",
+    "initiative": "Initiative",
+    "motif": "Motif",
+    "reponse": "Réponse",
+    "incorporee_le": "Incorporée le"
+  },
+  "liste": {
+    "vide_titre": "Aucune idée ici",
+    "vide_texte": "Aucune idée ne correspond à ce statut ou à ces filtres.",
+    "tronquee": "La liste est tronquée : affinez la recherche.",
+    "erreur": "Les idées n'ont pas pu être chargées.",
+    "gain_par_an": "{montant} € par an"
+  },
+  "vote": {
+    "valeur": "+{n}",
+    "soutenir": "Soutenir cette idée",
+    "retirer": "Retirer mon soutien",
+    "aria": "{n} soutiens",
+    "ferme": "Les votes sont fermés : l'idée n'est plus à l'étude."
+  },
+  "fiche": {
+    "retour": "Toutes les idées",
+    "description": "Description",
+    "sans_description": "Aucune description.",
+    "gains": "Gains estimés",
+    "sans_gains": "Aucun gain estimé.",
+    "enjeux": "Enjeux visés",
+    "sans_enjeux": "Aucun enjeu visé.",
+    "documents": "Documents",
+    "sans_documents": "Aucun document.",
+    "commentaires": "Commentaires",
+    "sans_commentaire": "Aucun commentaire pour l'instant.",
+    "depose_par": "Déposée par",
+    "depose_le": "Le",
+    "derniere_activite": "Dernière activité",
+    "portefeuille": "Portefeuille",
+    "role_architecte": "Architecte",
+    "role_gouvernance": "Gouvernance",
+    "incorporee": "Idée incorporée le {date} par {par} · devenue l'initiative {initiative}",
+    "ouvrir_initiative": "Ouvrir l'initiative",
+    "ecartee": "Idée écartée le {date} par {par} · {motif}",
+    "rattachee": "Rattachée à {cible}",
+    "visuel": "Visuel de l'idée {titre}",
+    "introuvable": "Cette idée n'existe pas ou n'est plus disponible."
+  },
+  "commentaire": {
+    "etiquette": "Votre commentaire",
+    "envoyer": "Commenter",
+    "ferme": "Les commentaires sont fermés : l'idée n'est plus à l'étude."
+  },
+  "gestes": {
+    "incorporer": "Incorporer dans les initiatives",
+    "ecarter": "Écarter",
+    "remettre": "Remettre à l'étude"
+  },
+  "depot": {
+    "titre": "Déposer une idée",
+    "titre_idee": "Titre de l'idée",
+    "description": "Description",
+    "enjeux": "Enjeux visés (cinq au plus)",
+    "gains_texte": "Gain attendu",
+    "gains_montant": "Gain annuel estimé (€)",
+    "visuel": "Visuel (facultatif)",
+    "visuel_choisi": "Visuel retenu : {nom}",
+    "visuel_refuse": "Format non accepté : {noms}",
+    "annuler": "Annuler",
+    "valider": "Déposer l'idée"
+  },
+  "incorporer": {
+    "titre": "Incorporer l'idée dans les initiatives",
+    "intro": "Une initiative est créée à partir de l'idée, avec ses enjeux. L'idée est conservée et pointe vers elle.",
+    "titre_initiative": "Titre de l'initiative",
+    "portefeuille": "Portefeuille",
+    "choisir_portefeuille": "Choisir un portefeuille",
+    "categorie": "Catégorie",
+    "categories": {
+      "nouveau_produit": "Nouveau produit",
+      "evolution": "Évolution",
+      "remplacement": "Remplacement",
+      "tactique": "Tactique"
+    },
+    "annuler": "Annuler",
+    "valider": "Incorporer"
+  },
+  "ecarter": {
+    "titre": "Écarter l'idée",
+    "intro": "L'idée reste consultable avec le motif et la réponse donnés.",
+    "motif": "Motif",
+    "motifs": {
+      "deja_couvert": "Déjà couvert",
+      "hors_perimetre": "Hors périmètre",
+      "pas_prioritaire": "Pas prioritaire",
+      "trop_flou": "Trop flou",
+      "autre": "Autre"
+    },
+    "explication": "Explication",
+    "rattachee": "Rattacher à une initiative ou une idée (facultatif)",
+    "aucun_rattachement": "Aucun rattachement",
+    "annuler": "Annuler",
+    "valider": "Écarter l'idée"
+  },
+  "matcher": {
+    "etiquette": "Idée à départager",
+    "aime": "J'aime",
+    "pas_pour_moi": "Pas pour moi",
+    "tampon": "J'AIME",
+    "restantes": "{n} idées restantes",
+    "incorporer": "Incorporer dans les initiatives",
+    "ouvrir": "Voir la fiche",
+    "vide_titre": "Vous avez tout vu",
+    "vide_texte": "Plus aucune idée à départager pour l'instant. Retrouvez celles que vous aimez dans « Mes matchs ».",
+    "visuel": "Visuel de l'idée {titre}"
+  },
+  "matchs": {
+    "affinite": "{n} % d'affinité",
+    "sans_affinite": "—",
+    "affinite_aide": "Part des enjeux et du portefeuille de l'idée qui vous concernent.",
+    "retirer": "Retirer",
+    "vide_titre": "Pas encore de match",
+    "vide_texte": "Les idées que vous aimez dans le Matcher apparaissent ici.",
+    "votes": "{n} soutiens"
+  }
+}

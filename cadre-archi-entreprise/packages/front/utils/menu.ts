@@ -11,6 +11,8 @@ export type Rubrique = {
   readonly extension?: 'architecture' | 'budget'
   /** Rubrique réservée à certains rôles (le contrôle reste dans le use case) : absente du menu des autres, et tant que les rôles ne sont pas connus. */
   readonly roles?: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]
+  /** Rubrique ouverte à toute personne connectée, même sans rôle (idéation) : la seule que voit une personne sans rôle. */
+  readonly ouverteATous?: true
   readonly badge?: SourceBadge
   /** Écran atteint depuis une autre rubrique (une étape de l'exercice budgétaire) : jamais une entrée du menu. */
   readonly horsMenu?: true
@@ -40,6 +42,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
   // Administratif. Les entrées « Lots d'écriture » (branche MCP, rôles architecte et porteur) se rangent ici, après Paramétrage.
   { cle: 'portefeuilles', route: '/portefeuilles', groupe: 'administratif' },
   { cle: 'import', route: '/import', groupe: 'administratif' },
+  // Idées (UX-E17) : déposer, soutenir, commenter ; ouverte à toute personne connectée, juste avant le Paramétrage.
+  { cle: 'idees', route: '/idees', groupe: 'administratif', ouverteATous: true },
   { cle: 'parametrage', route: '/parametrage', groupe: 'administratif' },
   // Santé de l'outil (L5-E02) : réservée à l'administrateur, c'est-à-dire l'architecte.
   { cle: 'sante', route: '/sante', groupe: 'administratif', roles: ['architecte'] },
@@ -54,8 +58,8 @@ const RUBRIQUE_PAR_TYPE: Readonly<Record<string, string>> = {
 export const rubriqueDeType = (type: string): Rubrique | undefined => RUBRIQUES.find((r) => r.cle === RUBRIQUE_PAR_TYPE[type])
 
 /** Rubriques visibles avec ces extensions : celles d'une extension inactive disparaissent. */
-export const rubriquesVisibles = (extensions: readonly string[], roles: readonly string[] = []): readonly Rubrique[] =>
-  RUBRIQUES.filter((r) => r.horsMenu !== true && (r.extension === undefined || extensions.includes(r.extension)) && (r.roles === undefined || r.roles.some((x) => roles.includes(x))))
+export const rubriquesVisibles = (extensions: readonly string[], roles: readonly string[] = [], sansRole = false): readonly Rubrique[] =>
+  RUBRIQUES.filter((r) => r.horsMenu !== true && (!sansRole || r.ouverteATous === true) && (r.extension === undefined || extensions.includes(r.extension)) && (r.roles === undefined || r.roles.some((x) => roles.includes(x))))
 
 export const rubriqueDeRoute = (chemin: string): Rubrique | undefined =>
   RUBRIQUES.find((r) => chemin === r.route || chemin.startsWith(`${r.route}/`))

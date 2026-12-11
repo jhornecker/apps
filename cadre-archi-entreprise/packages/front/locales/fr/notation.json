@@ -143,7 +143,10 @@
       "adr_deja_redige": "Une ADR cite déjà cette évaluation.",
       "assistant_inactif": "L'assistant n'est pas configuré : la saisie manuelle reste entière.",
       "valeur_non_declaree": "On n'engage pas sans valeur : notez les quatre axes de valeur pour franchir la porte B.",
-      "qualification_vide": "Répondez d'abord à la Qualification."
+      "qualification_vide": "Répondez d'abord à la Qualification.",
+      "statut": "Impossible dans le statut actuel de l'idée.",
+      "perimetre": "Cette idée ne relève pas de votre périmètre.",
+      "sans_perimetre": "Aucun périmètre ne vous est attribué."
     }
   },
   "onglet": {
