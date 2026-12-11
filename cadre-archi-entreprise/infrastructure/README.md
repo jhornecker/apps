@@ -29,9 +29,9 @@ opérateur ──► hub (http://localhost:3100) ──écrit une demande──�
 |---|---|---|
 | **Appli Entra « Cadre <client> »** | Connexion des utilisateurs du client et leurs rôles | Une par client, dans Entra |
 | **Appli Entra « Cadre hub »** | Connexion des opérateurs au hub, et droits Graph pour gérer les comptes | Une seule, dans Entra |
-| **Spawner** (`cadre-spawn`) | Seul à piloter Docker : crée, relance, sauvegarde les stacks | `infrastructure/spawner` |
+| **Spawner** (`./spawner.sh`) | Seul à piloter Docker : crée, relance, sauvegarde les stacks | `infrastructure/spawner` |
 | **Hub** | Site web de l'opérateur : liste des clients, création, domaines, personnes | `infrastructure/hub` |
-| **Proxy Traefik** | Reçoit tout le trafic et l'envoie au bon client | Lancé par `cadre-spawn proxy` |
+| **Proxy Traefik** | Reçoit tout le trafic et l'envoie au bon client | Lancé par `./proxy.sh` |
 | **Registre** | Dossier partagé par le hub et le spawner (descripteurs, secrets chiffrés, état) | `~/cadre-registre` (Mac) ou `/srv/cadre` (VM) |
 
 ---
@@ -114,18 +114,12 @@ Pour vérifier les droits : `cd infrastructure/hub && npm run diagnostic -- <cli
 
 ---
 
-## 4. Construire et installer (après chaque `git pull`)
-
-Depuis `cadre-archi-entreprise/` :
+## 4. Construire (après chaque `git pull`)
 
 ```sh
-docker build -t ghcr.io/jhornecker/cadre-api:local   -f packages/api/Dockerfile .
-docker build -t ghcr.io/jhornecker/cadre-front:local -f packages/front/Dockerfile .
-docker build -t ghcr.io/jhornecker/cadre-mcp:local   -f packages/mcp/Dockerfile .
-docker build -t ghcr.io/jhornecker/cadre-rendu:local services/rendu-python
-
-cd infrastructure/spawner && npm install && npm run build
-cd ../hub && npm install
+cd infrastructure
+./construire.sh              # images Docker (tag « local », construites depuis le dossier parent) + spawner + hub
+./construire.sh --appliquer  # idem, puis recrée les stacks des clients existants avec les nouvelles images
 ```
 
 ---
@@ -147,13 +141,7 @@ cp spawner/.env.exemple spawner/.env    # puis compléter (chemins absolus, pas 
 cp hub/.env.exemple hub/.env            # puis compléter avec les valeurs de l'appli « Cadre hub »
 ```
 
-Le spawner se lance par un alias, à mettre dans `~/.zshrc` :
-
-```sh
-alias cadre-spawn="node --env-file=/chemin/vers/infrastructure/spawner/.env /chemin/vers/infrastructure/spawner/dist/cli.js"
-```
-
-`--env-file` ne remplace pas une variable déjà définie dans le terminal. En cas de doute, ouvrir un nouveau terminal. `source .env` ne suffit pas : il n'exporte pas les variables.
+Quatre scripts, à lancer depuis `infrastructure/`, lisent ces fichiers tout seuls : `./construire.sh`, `./proxy.sh`, `./spawner.sh`, `./hub.sh`. `./spawner.sh aide` liste ses commandes.
 
 Le `.env` de chaque stack client, lui, n'est jamais écrit à la main : le spawner le génère dans `~/cadre-registre/clients/<code>/` à partir de `client.yaml` et `secrets.enc.yaml`.
 
@@ -161,16 +149,12 @@ Le `.env` de chaque stack client, lui, n'est jamais écrit à la main : le spawn
 
 ## 6. Démarrer
 
-Trois terminaux.
+Trois terminaux, depuis `infrastructure/` :
 
 ```sh
-# Terminal 1 — le proxy (une fois ; à relancer seulement s'il est arrêté), puis la boucle du spawner
-cadre-spawn proxy --email essai@exemple.fr
-cadre-spawn veiller
-
-# Terminal 2 — le hub
-cd infrastructure/hub && npm run essai
-# La première ligne « Configuration du hub » doit dire auth=oidc et annuaire=entra-external-id.
+./proxy.sh              # Terminal 1 — Traefik (une fois ; à relancer seulement s'il est arrêté)
+./spawner.sh veiller    # Terminal 2 — la boucle qui exécute les demandes du hub
+./hub.sh                # Terminal 3 — le hub ; la ligne « Configuration du hub » doit dire auth=oidc et annuaire=entra-external-id
 ```
 
 Puis ouvrir http://localhost:3100. Le hub demande une connexion Microsoft : il faut le rôle `cadre-operateurs`.
@@ -189,8 +173,8 @@ Puis ouvrir http://localhost:3100. Le hub demande une connexion Microsoft : il f
 cp infrastructure/exemples/client.exemple.yaml client.yaml           # remplir : code, url, idp, domaines_autorises, version: local
 cp infrastructure/exemples/secrets.exemple.yaml secrets.yaml         # remplir CADRE_OIDC_CLIENT_SECRET
 sops -e secrets.yaml > secrets.enc.yaml && rm secrets.yaml           # lancé depuis ~/cadre-registre, ou ajouter --age <clé publique>
-cadre-spawn creer client.yaml --secrets secrets.enc.yaml
-cadre-spawn etat acme --ecrire                                       # pour que le hub voie le client
+./spawner.sh creer client.yaml secrets.enc.yaml
+./spawner.sh etat                                                    # pour que le hub voie le client
 ```
 
 Ensuite, ouvrir https://acme.localhost et accepter le certificat auto-signé.
@@ -206,21 +190,21 @@ Ensuite, ouvrir https://acme.localhost et accepter le certificat auto-signé.
 
 | Je veux… | Commande |
 |---|---|
-| Voir l'état d'un client | `cadre-spawn etat acme` |
-| Appliquer une modification de `client.yaml` ou de nouvelles images `local` | `cadre-spawn appliquer acme` |
-| Arrêter / redémarrer un client (données gardées) | `cadre-spawn arreter acme` / `cadre-spawn demarrer acme` |
-| Sauvegarder | `cadre-spawn sauvegarder acme` (archive dans `~/cadre-registre/sauvegardes/acme/`) |
-| Supprimer (irréversible, sauvegarde d'abord) | `cadre-spawn supprimer acme` |
-| Changer de version (images publiées seulement) | `cadre-spawn mettre-a-jour acme 2026.12.20` |
-| Relancer le proxy | `cadre-spawn proxy --email essai@exemple.fr` |
-| Remettre à jour la liste du hub | `cadre-spawn etat --ecrire` |
-| Lire les journaux | `docker logs cadre-acme-api-1` (ou `-front-1`, `-rendu-python-1`, `cadre-proxy-traefik-1`) |
-| Voir les variables reçues par l'API | `docker exec cadre-acme-api-1 printenv \| grep CADRE_` |
-| Lister les stacks | `docker compose ls` |
+| Voir toutes les commandes | `./spawner.sh aide` |
+| Voir l'état des clients (et mettre à jour la liste du hub) | `./spawner.sh etat` |
+| Appliquer une modification de `client.yaml` ou de nouvelles images | `./spawner.sh appliquer acme` (ou `appliquer-tout`) |
+| Arrêter / redémarrer un client (données gardées) | `./spawner.sh arreter acme` / `./spawner.sh demarrer acme` |
+| Sauvegarder | `./spawner.sh sauvegarder acme` |
+| Supprimer (irréversible, sauvegarde d'abord) | `./spawner.sh supprimer acme` |
+| Lire les journaux | `./spawner.sh logs acme` (ou `logs acme front`), `./proxy.sh logs` |
+| Voir les variables reçues par l'API (sans secrets) | `./spawner.sh env acme` |
+| Lister les stacks | `./spawner.sh liste` |
+| Relancer / arrêter le proxy | `./proxy.sh` / `./proxy.sh arreter` |
+| Vérifier les droits Graph du hub | `./hub.sh diagnostic <client_id> [domaine]` |
 
-**Après un `git pull`** : refaire l'étape 4, puis `cadre-spawn appliquer acme` pour chaque client. Docker recrée les conteneurs dont l'image a changé.
+**Après un `git pull`** : `./construire.sh --appliquer`. Docker recrée les conteneurs dont l'image a changé.
 
-> **Ne jamais lancer `docker compose -p cadre-acme up` à la main.** Depuis le dépôt, la commande prend le `docker-compose.yml` de développement au lieu de celui du client. Les conteneurs perdent alors leurs étiquettes Traefik, ce qui donne une erreur 404. Pour réparer : `cadre-spawn appliquer acme`.
+> **Ne jamais lancer `docker compose -p cadre-acme up` à la main.** Depuis le dépôt, la commande prend le `docker-compose.yml` de développement au lieu de celui du client. Les conteneurs perdent alors leurs étiquettes Traefik, ce qui donne une erreur 404. Pour réparer : `./spawner.sh appliquer acme`.
 
 ---
 
@@ -228,11 +212,11 @@ Ensuite, ouvrir https://acme.localhost et accepter le certificat auto-signé.
 
 | Symptôme | Cause et remède |
 |---|---|
-| 404 sur `https://acme.localhost` | Proxy arrêté (`cadre-spawn proxy`) ou conteneurs recréés à la main (`cadre-spawn appliquer acme`). |
-| Traefik : « client version 1.24 is too old » | Ancien Traefik avec Docker 29 : `git pull`, rebuild du spawner, `cadre-spawn proxy`. |
+| 404 sur `https://acme.localhost` | Proxy arrêté (`./proxy.sh`) ou conteneurs recréés à la main (`./spawner.sh appliquer acme`). |
+| Traefik : « client version 1.24 is too old » | Ancien Traefik avec Docker 29 : `git pull`, rebuild du spawner, `./proxy.sh`. |
 | `creer` : « denied » sur `ghcr.io/…` | Images non construites en local (étape 4) ou `version` ≠ `local`. |
 | `creer` : « Unrecognized key » | Spawner pas à jour : `git pull` puis `npm run build`. |
-| Client « en attente » dans le hub | `veiller` ne tourne pas, ou `cadre-spawn etat --ecrire`. |
+| Client « en attente » dans le hub | `veiller` ne tourne pas, ou `./spawner.sh etat`. |
 | Entra `AADSTS50011` | Redirect URI pas exactement `https://<url>/auth/retour`. |
 | Entra `AADSTS7000215` | Secret faux : il faut la **Value**, pas le *Secret ID*. |
 | Entra `AADSTS70011` | Scope `api://<client_id>/acces` absent (Expose an API). |
@@ -240,7 +224,7 @@ Ensuite, ouvrir https://acme.localhost et accepter le certificat auto-signé.
 | Hub : « La création de l'application Entra a échoué » (droit manquant) | Ajouter `Application.ReadWrite.OwnedBy` à l'appli du hub + **Grant admin consent**. |
 | Connexion : écran de consentement Microsoft ou AADSTS65001 | Le consentement admin n'a pas été donné : bouton sur la fiche du client dans le hub. |
 | Cadre : « Vous n'avez pas accès » | Pas de rôle dans le jeton, ou adresse hors `domaines_autorises`. |
-| Pas d'onglet Paramétrage › Utilisateurs | Il faut le rôle Architecte. Il faut aussi `CADRE_HUB_URL` dans `spawner/.env`, puis `cadre-spawn appliquer acme`. |
+| Pas d'onglet Paramétrage › Utilisateurs | Il faut le rôle Architecte. Il faut aussi `CADRE_HUB_URL` dans `spawner/.env`, puis `./spawner.sh appliquer acme`. |
 | Utilisateurs : « Annuaire indisponible » | Le hub est en annuaire `memoire` (voir sa ligne de démarrage), ou il manque un droit Graph. Lancer `npm run diagnostic` (étape 3). |
 | Hub : « CADRE_HUB_SESSION_CLE » demandé | `openssl rand -base64 48` dans `hub/.env`. |
 | Le hub ne prend pas `.env` | Lancer `npm run essai` (pas `npm run dev`), dans un terminal neuf. |
