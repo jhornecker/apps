@@ -3,7 +3,7 @@ import { capaciteMoyenne, SANS_CAPACITE, type CapaciteParTrimestre } from './cap
 import { CodeParametre } from './codes.ts'
 import { Trimestre } from './consolidation.ts'
 import { trimestresDeExercice, type AnneeExercice } from './budget.ts'
-import { FonctionTransverse, type Exercice } from './objets/exercice.ts'
+import { FonctionTransverse, type Exercice, type ParametresPortefeuilleExercice } from './objets/exercice.ts'
 import type { ContexteMontants } from './budget-montants.ts'
 
 // Règles de l'exercice budgétaire (UX-E04-F01, RG-EXE-00 à 10) : disponible, réserve, enveloppes par portefeuille, TJ, capacités,
@@ -12,7 +12,9 @@ import type { ContexteMontants } from './budget-montants.ts'
 // Décision du porteur (V1-4) : le run existant est **global** ; le run nouveau d'un portefeuille est calculé (F02 RG-BUD-20) et se
 // défalque de l'enveloppe du portefeuille, jamais du run existant.
 
-type SurExercice = Pick<Exercice, 'annee' | 'debutMois' | 'enveloppe' | 'fraisStructure' | 'runExistant' | 'tjInterne' | 'joursProductifsEtpAn' | 'accompagnementExternePct' | 'portefeuilles' | 'transverses'> & {
+type SurExercice = Pick<Exercice, 'annee' | 'debutMois' | 'enveloppe' | 'fraisStructure' | 'runExistant' | 'tjInterne' | 'joursProductifsEtpAn' | 'accompagnementExternePct' | 'transverses'> & {
+  /** Seuls l'enveloppe totale et le TJ des portefeuilles servent ici : les lignes CAPEX / OPEX (UX-E04-F21) n'entrent pas dans ces règles. */
+  readonly portefeuilles: readonly Pick<ParametresPortefeuilleExercice, 'portefeuille' | 'enveloppe' | 'tj'>[]
   readonly id: Exercice['id']
   readonly reprise?: Exercice['reprise']
 }

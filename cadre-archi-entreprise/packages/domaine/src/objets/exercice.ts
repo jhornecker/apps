@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { ExerciceId, IniId } from '../id.ts'
 import { CodeParametre } from '../codes.ts'
-import { AnneeExercice, DebutExercice, EtatCampagne, Etp, MontantEuros, MontantSigne, NatureRun, PeriodeCampagne, Pourcentage, Tj } from '../budget.ts'
+import { AnneeExercice, DebutExercice, enveloppeCoherente, EtatCampagne, Etp, LigneEnveloppe, MAX_LIGNES_ENVELOPPE, MontantEuros, MontantSigne, NatureRun, PeriodeCampagne, Pourcentage, Tj } from '../budget.ts'
 import { ClotureCampagne } from '../budget-bilan.ts'
 import { champsCommuns } from './commun.ts'
 
@@ -17,6 +17,8 @@ export const ParametresPortefeuilleExercice = z.strictObject({
   portefeuille: CodeParametre,
   /** Nul : le portefeuille puise dans la réserve. */
   enveloppe: MontantEuros.nullable().default(null),
+  /** UX-E04-F21 : lignes CAPEX / OPEX de l'enveloppe (le total stocké en est la somme) ; omises du fichier tant qu'elles sont vides. */
+  enveloppeLignes: z.array(LigneEnveloppe).max(MAX_LIGNES_ENVELOPPE).default([]),
   /** Nul : TJ global. */
   tj: Tj.nullable().default(null),
   // La capacité interne en ETP n'est plus saisie ici (LLD exercice-budgetaire § 2.2) : elle se déduit des équipes du Paramétrage (`capacite-staffee.ts`).
@@ -89,6 +91,10 @@ export const Exercice = z
     // Enveloppes et charges fixes
     /** Nulle : fixée avant ou après la collecte, le disponible est alors indéfini. */
     enveloppe: MontantEuros.nullable().default(null),
+    /** UX-E04-F21 : lignes CAPEX / OPEX de l'enveloppe globale (le total stocké en est la somme) ; omises du fichier tant qu'elles sont vides. */
+    enveloppeLignes: z.array(LigneEnveloppe).max(MAX_LIGNES_ENVELOPPE).default([]),
+    /** UX-E04-F21 : saisie en lignes et bandeau CAPEX / OPEX ; omise du fichier tant qu'elle est fausse. */
+    ventilation: z.boolean().default(false),
     fraisStructure: MontantEuros.nullable().default(null),
     /** Run existant, **global** (centralisé) : le seul run existant du modèle, aucune ligne par portefeuille. Dont run induit de N-1 (rempli par F10). */
     runExistant: MontantEuros.nullable().default(null),
@@ -109,6 +115,10 @@ export const Exercice = z
   })
   .superRefine((e, ctx) => {
     if (doublons(e.portefeuilles.map((p) => p.portefeuille))) ctx.addIssue({ code: 'custom', path: ['portefeuilles'], message: 'code_en_double' })
+    if (!enveloppeCoherente(e.enveloppe, e.enveloppeLignes)) ctx.addIssue({ code: 'custom', path: ['enveloppe'], message: 'enveloppe_incoherente' })
+    e.portefeuilles.forEach((p, k) => {
+      if (!enveloppeCoherente(p.enveloppe, p.enveloppeLignes)) ctx.addIssue({ code: 'custom', path: ['portefeuilles', k, 'enveloppe'], message: 'enveloppe_incoherente' })
+    })
     if (doublons(e.transverses.map((t) => t.code))) ctx.addIssue({ code: 'custom', path: ['transverses'], message: 'code_en_double' })
     if (doublons(e.campagnes.map((c) => c.periode))) ctx.addIssue({ code: 'custom', path: ['campagnes'], message: 'campagne_en_double' })
     e.campagnes.forEach((c, k) => {

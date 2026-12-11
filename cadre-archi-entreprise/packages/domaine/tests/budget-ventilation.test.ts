@@ -1,0 +1,210 @@
+import { describe, expect, it } from 'vitest'
+import {
+  changementsSuivis, disponibleParNature, Exercice, partsEnveloppe, reliquatsParNature, reserveParNature, ventilationAnnuelle, lignePeriode,
+  type CadrePeriode, type ExerciceId, type IniId, type LignePeriode, type MontantsInitiative,
+} from '../src/index.ts'
+import { EXERCICE } from './fixtures/exemples.ts'
+
+// UX-E04-F21 : budget de l'exercice ventilé en CAPEX et OPEX (RG-VEN-01 à 10).
+const K = 1000
+const EXE = 'EXE-2027' as ExerciceId
+
+const exercice = (p: object = {}) => Exercice.parse({ ...EXERCICE, enveloppe: 10_000 * K, fraisStructure: 1_000 * K, runExistant: 2_000 * K, ...p })
+const cadre = (disponible: number | null, e = exercice()): CadrePeriode => ({
+  exercice: { id: EXE, annee: 2027, debutMois: 1, portefeuilles: e.portefeuilles, campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours', cloture: null }] },
+  disponible, reserve: null, runExistant: 2_000 * K, bilans: {},
+})
+/** Une ligne de période : `build` (capex `capex`) et `run` à l'année, répartis sur quatre trimestres. */
+const ligne = (initiative: string, build: number, capex: number, run = 0, p: Partial<LignePeriode> = {}): LignePeriode => ({
+  initiative: initiative as IniId, portefeuille: null, retenue: true, finale: false, projetee: false, reliquat: false,
+  consommation: [0, 1, 2, 3].map(() => (build + run) / 4 * K), runTrimestre: [0, 1, 2, 3].map(() => run / 4 * K), reliquatTrimestre: [0, 0, 0, 0],
+  montantExercice: (build + run) * K, runExercice: run * K, capexTrimestre: [0, 1, 2, 3].map(() => capex / 4 * K), capexExercice: capex * K, ...p,
+})
+const SANS_RELIQUAT = { total: 0, capex: 0 }
+
+describe('partsEnveloppe (RG-VEN-10)', () => {
+  it('sans ligne, tout le montant est CAPEX', () => {
+    expect(partsEnveloppe(5000, [])).toEqual({ capex: 5000, opex: 0 })
+  })
+  it('avec lignes : Σ capex, le reste en OPEX', () => {
+    expect(partsEnveloppe(5000, [{ nature: 'capex', montant: 3000 }, { nature: 'opex', montant: 1500 }, { nature: 'capex', montant: 500 }])).toEqual({ capex: 3500, opex: 1500 })
+  })
+  it('enveloppe nulle : nul', () => {
+    expect(partsEnveloppe(null, [])).toBeNull()
+  })
+})
+
+describe('exercice : option, lignes et invariant (RG-VEN-01)', () => {
+  it('défauts : option fausse, aucune ligne ; la nature d\'une ligne est capex par défaut', () => {
+    const e = exercice()
+    expect(e.ventilation).toBe(false)
+    expect(e.enveloppeLignes).toEqual([])
+    const avec = exercice({ enveloppe: 3000, enveloppeLignes: [{ montant: 3000 }] })
+    expect(avec.enveloppeLignes).toEqual([{ libelle: null, nature: 'capex', montant: 3000 }])
+  })
+  it('lignes non vides : l\'enveloppe est leur somme, sinon enveloppe_incoherente', () => {
+    const faux = Exercice.safeParse({ ...EXERCICE, enveloppe: 4000, enveloppeLignes: [{ montant: 3000 }, { nature: 'opex', montant: 500 }] })
+    expect(faux.success).toBe(false)
+    expect(faux.error?.issues[0]?.message).toBe('enveloppe_incoherente')
+    expect(Exercice.safeParse({ ...EXERCICE, enveloppe: 3500, enveloppeLignes: [{ montant: 3000 }, { nature: 'opex', montant: 500 }] }).success).toBe(true)
+  })
+  it('même invariant sur un portefeuille ; 20 lignes au plus', () => {
+    const faux = Exercice.safeParse({ ...EXERCICE, portefeuilles: [{ portefeuille: 'digital', enveloppe: 100, enveloppeLignes: [{ montant: 200 }] }] })
+    expect(faux.error?.issues[0]?.path).toEqual(['portefeuilles', 0, 'enveloppe'])
+    const vingtEtUne = Array.from({ length: 21 }, () => ({ montant: 0 }))
+    expect(Exercice.safeParse({ ...EXERCICE, enveloppe: 0, enveloppeLignes: vingtEtUne }).success).toBe(false)
+  })
+  it('enveloppe nulle avec lignes : refusée', () => {
+    expect(Exercice.safeParse({ ...EXERCICE, enveloppe: null, enveloppeLignes: [{ montant: 10 }] }).success).toBe(false)
+  })
+})
+
+describe('disponible par nature (RG-VEN-03)', () => {
+  it('sans ligne : tout CAPEX ; frais et run existant retirés de l\'OPEX (négatif admis)', () => {
+    const d = disponibleParNature(exercice(), SANS_RELIQUAT)
+    expect(d).toEqual({ total: 7000 * K, capex: 10_000 * K, opex: -3000 * K })
+    expect(d?.capex).toBeDefined()
+    expect((d?.capex ?? 0) + (d?.opex ?? 0)).toBe(d?.total)
+  })
+  it('avec lignes et reliquats : chacun selon sa ventilation, capex + opex = disponible', () => {
+    const e = exercice({ enveloppe: 10_000 * K, enveloppeLignes: [{ montant: 6000 * K }, { nature: 'opex', montant: 4000 * K }] })
+    const d = disponibleParNature(e, reliquatsParNature([{ reliquatEngage: true, totalExercice: 900 * K, compositionExercice: { interne: 0, externe: 0, accompagnement: 0, capex: 500 * K, opex: 400 * K, chargeInterneEuros: 0 } }]))
+    expect(d).toEqual({ total: 6100 * K, capex: 5500 * K, opex: 600 * K })
+    expect((d?.capex ?? 0) + (d?.opex ?? 0)).toBe(d?.total)
+  })
+  it('sans enveloppe globale : nul', () => {
+    expect(disponibleParNature(exercice({ enveloppe: null }), SANS_RELIQUAT)).toBeNull()
+  })
+  it('réserve par nature : disponible de la nature − Σ part de la nature des portefeuilles', () => {
+    const e = exercice({
+      enveloppe: 10_000 * K, enveloppeLignes: [{ montant: 7000 * K }, { nature: 'opex', montant: 3000 * K }],
+      portefeuilles: [{ portefeuille: 'digital', enveloppe: 2000 * K }, { portefeuille: 'data', enveloppe: 1500 * K, enveloppeLignes: [{ montant: 500 * K }, { nature: 'opex', montant: 1000 * K }] }],
+    })
+    expect(reserveParNature(e, disponibleParNature(e, SANS_RELIQUAT))).toEqual({ capex: 7000 * K - 2500 * K, opex: 3000 * K - 3000 * K - 1000 * K })
+  })
+})
+
+describe('part CAPEX d\'une initiative (RG-VEN-04)', () => {
+  const m = {
+    dansLaCampagne: true, statutBudget: 'engagee' as const, reliquatEngage: false, buildExercice: 400, runExercice: 40, totalExercice: 440,
+    compositionExercice: { interne: 0, externe: 0, accompagnement: 0, capex: 300, opex: 100, chargeInterneEuros: 0 },
+    trimestresExercice: [100, 100, 100, 100].map((b, k) => ({ trimestre: `2027-T${String(k + 1)}`, build: b, run: 10, total: b + 10 })) as MontantsInitiative['trimestresExercice'],
+  }
+  it('capex = part capex du build ; par trimestre build × part ; CAPEX + OPEX = total', () => {
+    const l = lignePeriode(EXE, { id: 'INI-001' as IniId, portefeuille: null, campagneRetenue: null, statut: 'en_instruction' }, m)
+    expect(l.capexExercice).toBe(300)
+    expect(l.capexTrimestre).toEqual([75, 75, 75, 75])
+    expect(l.montantExercice - l.capexExercice).toBe(140)
+  })
+  it('build nul : part nulle', () => {
+    const l = lignePeriode(EXE, { id: 'INI-001' as IniId, portefeuille: null, campagneRetenue: null, statut: 'en_instruction' }, { ...m, buildExercice: 0, compositionExercice: { ...m.compositionExercice, capex: 0, opex: 0 } })
+    expect(l.capexTrimestre).toEqual([0, 0, 0, 0])
+  })
+})
+
+describe('ventilationAnnuelle : dans les limites (RG-VEN-05, 06, 09)', () => {
+  const e = exercice({ ventilation: true, enveloppe: 12_000 * K, enveloppeLignes: [{ montant: 8000 * K }, { nature: 'opex', montant: 4000 * K }] })
+  const lignes = [ligne('INI-001', 3000, 2000, 200), ligne('INI-002', 1000, 400, 0, { retenue: false, projetee: true })]
+  const dispo = disponibleParNature(e, SANS_RELIQUAT)
+
+  it('Budget, Retenus (retenues + projetées), Reste, chaque case en CAPEX / OPEX', () => {
+    const v = ventilationAnnuelle(cadre(dispo?.total ?? null, e), e, SANS_RELIQUAT, lignes, [], 0)
+    expect(v.budget).toEqual({ total: 9000 * K, capex: 8000 * K, opex: 1000 * K })
+    expect(v.retenus).toEqual({ total: 4200 * K, capex: 2400 * K, opex: 1800 * K })
+    expect(v.reste).toEqual({ etat: 'dedans', total: 4800 * K, capex: { etat: 'dedans', montant: 5600 * K }, opex: { etat: 'depasse', montant: 800 * K } })
+  })
+  it('sans enveloppe globale : budget et reste nuls', () => {
+    const sans = exercice({ ventilation: true, enveloppe: null })
+    const v = ventilationAnnuelle(cadre(null, sans), sans, SANS_RELIQUAT, lignes, [], 0)
+    expect(v.budget).toEqual({ total: null, capex: null, opex: null })
+    expect(v.reste).toEqual({ etat: null, total: null, capex: null, opex: null })
+    expect(v.retenus.total).toBe(4200 * K)
+  })
+})
+
+describe('ventilationAnnuelle : dépassement (RG-VEN-06, Q3)', () => {
+  const e = exercice({ ventilation: true, enveloppe: 10_000 * K, fraisStructure: null, runExistant: null, enveloppeLignes: [{ montant: 6000 * K }, { nature: 'opex', montant: 4000 * K }] })
+  const dispo = disponibleParNature(e, SANS_RELIQUAT)
+  const c = cadre(dispo?.total ?? null, e)
+
+  it('le total dépasse : « depasse », montants en valeur absolue', () => {
+    const v = ventilationAnnuelle(c, e, SANS_RELIQUAT, [ligne('INI-001', 9000, 7000, 3000)], [], 0)
+    expect(v.reste).toEqual({ etat: 'depasse', total: 2000 * K, capex: { etat: 'depasse', montant: 1000 * K }, opex: { etat: 'depasse', montant: 1000 * K } })
+  })
+  it('une seule nature dépasse : le total reste « dedans », seule la ligne qui dépasse est « depasse »', () => {
+    const v = ventilationAnnuelle(c, e, SANS_RELIQUAT, [ligne('INI-001', 6150, 6150, 0)], [], 0)
+    expect(v.reste.etat).toBe('dedans')
+    expect(v.reste.total).toBe(3850 * K)
+    expect(v.reste.capex).toEqual({ etat: 'depasse', montant: 150 * K })
+    expect(v.reste.opex).toEqual({ etat: 'dedans', montant: 4000 * K })
+  })
+  it('pile au budget : « dedans », reste nul', () => {
+    const v = ventilationAnnuelle(c, e, SANS_RELIQUAT, [ligne('INI-001', 10_000, 6000, 0)], [], 0)
+    expect(v.reste).toEqual({ etat: 'dedans', total: 0, capex: { etat: 'dedans', montant: 0 }, opex: { etat: 'dedans', montant: 0 } })
+  })
+})
+
+describe('ventilationAnnuelle : option désactivée (RG-VEN-08)', () => {
+  it('mêmes totaux, capex et opex nuls partout', () => {
+    const e = exercice({ enveloppe: 10_000 * K, fraisStructure: null, runExistant: null })
+    const v = ventilationAnnuelle(cadre(10_000 * K, e), e, SANS_RELIQUAT, [ligne('INI-001', 4000, 3000, 0)], [ligne('INI-009', 500, 100, 0, { retenue: false })], 2)
+    expect(v.budget).toEqual({ total: 10_000 * K, capex: null, opex: null })
+    expect(v.retenus).toEqual({ total: 4000 * K, capex: null, opex: null })
+    expect(v.reste).toEqual({ etat: 'dedans', total: 6000 * K, capex: null, opex: null })
+    expect(v.nonRetenues).toEqual({ total: 500 * K, capex: null, opex: null, nombre: 1, nonChiffrees: 2 })
+  })
+})
+
+describe('ventilationAnnuelle : non retenues et initiative close', () => {
+  const e = exercice({ ventilation: true, enveloppe: 10_000 * K, fraisStructure: null, runExistant: null })
+  it('non retenues chiffrées : total, CAPEX, OPEX, nombre ; non chiffrées seulement comptées', () => {
+    const v = ventilationAnnuelle(cadre(10_000 * K, e), e, SANS_RELIQUAT, [], [ligne('INI-005', 800, 500, 0, { retenue: false }), ligne('INI-006', 200, 200, 50, { retenue: false })], 3)
+    expect(v.nonRetenues).toEqual({ total: 1050 * K, capex: 700 * K, opex: 350 * K, nombre: 2, nonChiffrees: 3 })
+  })
+  it('initiative close : comptée sur les seuls trimestres traités de son portefeuille, en CAPEX comme en total', () => {
+    const traites: CadrePeriode = {
+      ...cadre(10_000 * K, e),
+      exercice: { ...cadre(10_000 * K, e).exercice, portefeuilles: [{ portefeuille: 'dig', enveloppe: null, enveloppeLignes: [], tj: null }], campagnes: [
+        { periode: 'annuelle', portefeuilles: [], etat: 'en_cours', cloture: null }, { periode: 't1', portefeuilles: ['dig'], etat: 'cloturee', cloture: null },
+      ] },
+    }
+    // 400 de build sur l'exercice (100 par trimestre), 300 en CAPEX ; seul T1 est traité : 100 au total, 75 en CAPEX.
+    const close = ligne('INI-007', 400, 300, 0, { finale: true, portefeuille: 'dig' })
+    const v = ventilationAnnuelle(traites, e, SANS_RELIQUAT, [close], [], 0)
+    expect(v.retenus).toEqual({ total: 100 * K, capex: 75 * K, opex: 25 * K })
+  })
+})
+
+describe('arrondi d\'affichage au millier (RG-VEN-09)', () => {
+  const e = exercice({ ventilation: true, enveloppe: 10_000_000, fraisStructure: null, runExistant: null })
+  it('CAPEX + OPEX = total et Retenus + Reste = Budget, sur chaque ligne', () => {
+    // 1 000,6 / 2 000,6 / 3 000,6 k€ : arrondis qui ne se somment pas sans le plus fort reste.
+    const lignes = [ligne('INI-001', 0, 0, 0, { montantExercice: 3_001_400, capexExercice: 1_000_600 })]
+    const v = ventilationAnnuelle(cadre(10_000_000, e), e, SANS_RELIQUAT, lignes, [], 0)
+    const r = v.retenus
+    expect(r.total).toBe(3_001_000)
+    expect((r.capex ?? 0) + (r.opex ?? 0)).toBe(r.total)
+    expect(r.total % 1000).toBe(0)
+    const b = v.budget
+    expect((b.total ?? 0) - r.total).toBe(v.reste.total)
+    expect((b.capex ?? 0) - (r.capex ?? 0)).toBe(v.reste.capex?.etat === 'dedans' ? v.reste.capex.montant : -(v.reste.capex?.montant ?? 0))
+    expect((b.opex ?? 0) - (r.opex ?? 0)).toBe(v.reste.opex?.etat === 'dedans' ? v.reste.opex.montant : -(v.reste.opex?.montant ?? 0))
+  })
+  it('le plus fort reste décide de la nature qui porte le millier d\'écart', () => {
+    const lignes = [ligne('INI-001', 0, 0, 0, { montantExercice: 2000, capexExercice: 1400 })]
+    const v = ventilationAnnuelle(cadre(10_000_000, e), e, SANS_RELIQUAT, lignes, [], 0)
+    // 1,4 et 0,6 : le total arrondi est 2, la répartition 1 + 1 (reste 0,6 plus fort).
+    expect(v.retenus).toEqual({ total: 2000, capex: 1000, opex: 1000 })
+  })
+})
+
+describe('historique des nouveaux champs', () => {
+  it('ventilation, lignes (par nature) et total sont suivis', () => {
+    const avant = exercice()
+    const apres = exercice({ ventilation: true, enveloppe: 10_000 * K, enveloppeLignes: [{ montant: 6000 * K }, { nature: 'opex', montant: 4000 * K }] })
+    expect(changementsSuivis('exercice', avant, apres)).toEqual([
+      { champ: 'enveloppeLignes', cle: null, avant: null, apres: `capex:${String(6000 * K)},opex:${String(4000 * K)}` },
+      { champ: 'ventilation', cle: null, avant: false, apres: true },
+    ])
+  })
+})
