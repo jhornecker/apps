@@ -88,8 +88,8 @@ Par trimestre (utile pour une initiative close ou abandonnée, qui ne compte que
 
 - `capexTrimestre: readonly number[]` (quatre rangs), `capexExercice: number`.
 
-**Initiative « sans découpage »** (une seule sous-enveloppe, nature par défaut) : elle compte **en CAPEX**, selon la règle actuelle RG-BUD-01 (question Q2,
-Q2 tranchée le 11 décembre 2026). Rien de nouveau à stocker : la nature est déjà écrite.
+**Initiative « sans découpage »** (une seule sous-enveloppe, nature par défaut) : elle compte **en CAPEX**, selon la règle actuelle RG-BUD-01 (Q2,
+tranchée le 11 décembre 2026). Rien de nouveau à stocker : la nature est déjà écrite.
 
 ### 2.4 Synthèse ventilée de l'annuelle (RG-VEN-05 à 08)
 
@@ -110,7 +110,9 @@ hors des fichiers du fil parallèle). Elle rend, en euros **non arrondis** :
 - **État de la troisième case** (RG-VEN-06), calculé par le serveur sur le **total** : `dedans` si `Budget − Retenus ≥ 0`, sinon `depasse`. Le libellé
   (« Reste à affecter » ou « Dépassement ») et la couleur suivent cet état. Le montant envoyé est **toujours positif** (valeur absolue) ; le signe est porté
   par l'état, jamais par le front.
-- Chaque ligne CAPEX / OPEX porte aussi son propre état `dedans | depasse` (même règle, sur sa nature). Le cas où une seule nature dépasse est la question Q3.
+- Chaque ligne CAPEX / OPEX porte aussi son propre état `dedans | depasse` (même règle, sur sa nature). **Une seule nature dépasse** (Q3, tranchée le
+  11 décembre 2026, PNG `arbitrage-bandeau/q3-une-nature-depasse.png`) : le titre et le total de la case suivent le total ; seule la ligne qui dépasse passe
+  en rouge, libellée « CAPEX dépassé » (ou « OPEX dépassé »), montant sans signe moins ; la même ligne de Retenus passe en rouge.
 - Enveloppe **non ventilée** : Budget et Reste n'ont que le total (`capex` et `opex` nuls) ; Retenus et Non retenues gardent leurs deux lignes (les
   initiatives sont ventilées, elles). Le bandeau l'écrit : « CAPEX / OPEX : enveloppe non ventilée ».
 - Enveloppe globale **non saisie** (`disponible` nul) : Budget et Reste sont nuls (« — »), comme aujourd'hui.
@@ -156,6 +158,7 @@ ventilation: {
 - Quatre cases : Budget de l'exercice (fond doux), Retenus, Reste à affecter ou Dépassement, Initiatives non retenues.
 - Dans chaque case : le titre, le total en gros avec « K€ », puis deux lignes « CAPEX … » et « OPEX … » alignées à droite, aérées.
 - Dépassement (état `depasse` du total) : titre « Dépassement », chiffres de Retenus et de Dépassement en rouge (`--grille-depasse`), sans signe moins.
+- Une seule nature dépasse : la ligne de cette nature en rouge dans Retenus et dans Reste (« CAPEX dépassé 150 »), le reste en noir (Q3).
 - Sous Initiatives non retenues : « N non chiffrées, non comptées » (pluriel géré ; rien quand N = 0).
 - Les petites explications actuelles (formule, mois, part autorisée) disparaissent de l'annuelle ; elles vont dans le lexique du fil parallèle.
 - L'accordéon « Atterrissage » reste sous le bandeau, inchangé.
@@ -189,8 +192,8 @@ deux fils modifient le fichier, le second versé fusionne le premier sans rééc
   à saisir).
 - **Q2** — Une initiative saisie sans découpage (un seul montant) : on la compte en CAPEX, comme aujourd'hui ? **Tranchée le 11 décembre 2026 : oui, en
   CAPEX** (règle actuelle, la fiche montre la nature).
-- **Q3** — Quand une seule nature dépasse (CAPEX au-dessus, OPEX en dessous, total dans les limites) : la case reste « Reste à affecter » et seule la ligne
-  qui dépasse passe en rouge avec la mention « dépassé » ? *Recommandation : oui, avec une PNG à valider.*
+- **Q3** — Quand une seule nature dépasse : la case reste « Reste à affecter » et seule la ligne qui dépasse passe en rouge avec « dépassé » ?
+  **Tranchée le 11 décembre 2026 : oui, comme la PNG** `arbitrage-bandeau/q3-une-nature-depasse.png`.
 - **Q4** — Les enveloppes par portefeuille : ventilées elles aussi ? *Recommandation : pas en V1 ; le total par portefeuille suffit pour arbitrer,
   la ventilation reste globale.*
 
