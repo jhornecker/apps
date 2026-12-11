@@ -1,6 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
+// Les documents de gouvernance (simulés en maquette, `mep.test.ts`) ont leur propre appel : on les écarte de ces tests de l'onglet.
+vi.mock('~/components/mep/DocumentsGouvernance.vue', () => ({ default: { template: '<div />' } }))
 import AlertesValidation from '~/components/validation/AlertesValidation.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
 import ParcoursValidation from '~/components/validation/ParcoursValidation.vue'
