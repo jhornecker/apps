@@ -344,6 +344,15 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
     }
   }
 
+  /** Préfixe le message d'erreur par l'étape (« identifiant api:// », « secret »…) : la console dit OÙ Entra a refusé. */
+  const etape = async <T>(nom: string, appel: () => Promise<T>): Promise<T> => {
+    try {
+      return await appel()
+    } catch (e) {
+      throw e instanceof ErreurAnnuaire ? new ErreurAnnuaire(e.code, `étape « ${nom} » : ${e.message}`) : e
+    }
+  }
+
   /** Compensation : l'application vient d'être créée par ce hub, elle porte le tag ; l'échec de la suppression est signalé sans détail. */
   const supprimerSansVerifier = async (code: string, objectId: string): Promise<void> => {
     try {
@@ -374,7 +383,7 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
         userConsentDescription: 'Autorise l\'application à accéder à Cadre en votre nom.',
       }
       // Appel 1 : si cet appel échoue, rien n'a été créé, donc rien à compenser.
-      const rep = await graph('POST', '/applications', {
+      const rep = await etape('création de l\'application', () => graph('POST', '/applications', {
         displayName: nomApp,
         signInAudience: 'AzureADMyOrg',
         web: { redirectUris: [`${url.replace(/\/+$/, '')}/auth/retour`] },
@@ -390,22 +399,22 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
         optionalClaims: { accessToken: [{ name: 'email' }] },
         requiredResourceAccess: [{ resourceAppId: GRAPH_APP_ID, resourceAccess: PERMISSIONS_GRAPH.map((id) => ({ id, type: 'Scope' })) }],
         tags: ['cadre', `cadre-client:${code}`],
-      })
+      }))
       const cree = schemaApplicationCreee.safeParse(rep.corps)
       if (!cree.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue à la création de l\'application')
       const { id: objectId, appId } = cree.data
       try {
-        await apresReplication(() => graph('PATCH', `/applications/${objectId}`, {
+        await etape('identifiant api:// et préautorisation', () => apresReplication(() => graph('PATCH', `/applications/${objectId}`, {
           identifierUris: [`api://${appId}`],
           // Un PATCH d'`api` remplace l'objet : les scopes existants sont renvoyés avec la préautorisation.
           api: { requestedAccessTokenVersion: 2, oauth2PermissionScopes: [scope], preAuthorizedApplications: [{ appId, delegatedPermissionIds: [idScope] }] },
-        }))
-        const mdp = await apresReplication(() => graph('POST', `/applications/${objectId}/addPassword`, {
+        })))
+        const mdp = await etape('secret', () => apresReplication(() => graph('POST', `/applications/${objectId}/addPassword`, {
           passwordCredential: { displayName: 'cadre-hub', endDateTime: dans24Mois() },
-        }))
+        })))
         const secret = schemaSecret.safeParse(mdp.corps)
         if (!secret.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue au secret de l\'application')
-        const sp = schemaPrincipalCree.safeParse((await apresReplication(() => graph('POST', '/servicePrincipals', { appId, appRoleAssignmentRequired: true }))).corps)
+        const sp = schemaPrincipalCree.safeParse((await etape('principal de service', () => apresReplication(() => graph('POST', '/servicePrincipals', { appId, appRoleAssignmentRequired: true })))).corps)
         if (!sp.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue au principal de service')
         // Les rôles sont connus : l'attribution du premier architecte n'a pas à les relire (réplication).
         const parNom = new Map<Role, string>(roles.map((r) => [r.valeur, r.id]))
