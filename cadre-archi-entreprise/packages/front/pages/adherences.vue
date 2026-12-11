@@ -15,7 +15,6 @@ import { PRIORITES } from '~/utils/priorisation'
  * en colonnes (groupées par portefeuille), flèches de dépendance, points d'adhérence, panneau latéral d'une paire, bandeau de lecture.
  * Tout chiffre est calculé par le serveur ; ce fichier ne fait que de la présentation.
  */
-declare const __MAQUETTE__: boolean
 const { t } = useI18n()
 const api = useApi()
 const matrice = ref<MatriceAdherencesApi | undefined>(undefined)
@@ -25,13 +24,11 @@ const STATUTS = ['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrag
 // Les critères sont dans l'URL (`?portee=`, `?mode=`, `?portefeuilles=`…) : le même lien rouvre la même matrice.
 const portee = ref<Portee>(porteeDeUrl(route.query['portee']))
 const mode = ref(modeDeUrl(route.query['mode']))
-// Vue « ordre de construction » (`?vue=ordre`). Le vrai serveur sert `GET /adherences/ordre`, mais l'écran n'est pas encore validé : le bouton n'existe qu'en maquette
-// (`__MAQUETTE__` vaut `false` en production, le composant et ses textes quittent alors le paquet) et l'URL seule ne suffit pas à ouvrir la vue. À retirer à la validation de l'écran.
-const ordreDisponible = __MAQUETTE__
+// Vue « ordre de construction » (`?vue=ordre`, `GET /adherences/ordre`) : écran validé par le porteur (11 décembre 2026), disponible dans l'application réelle.
 // Toute la vue (sa carte, son titre, son rendu arbre ou liste et l'URL `?rendu=`) vit dans `CarteOrdreConstruction` : rien d'autre ne lui est propre ici.
-const CarteOrdre = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/adherences/CarteOrdreConstruction.vue')) : null
-const BoutonOrdre = __MAQUETTE__ ? defineAsyncComponent(() => import('~/components/adherences/BoutonOrdreConstruction.vue')) : null
-const ordreOuvert = ref(ordreDisponible && route.query['vue'] === 'ordre')
+const CarteOrdre = defineAsyncComponent(() => import('~/components/adherences/CarteOrdreConstruction.vue'))
+const BoutonOrdre = defineAsyncComponent(() => import('~/components/adherences/BoutonOrdreConstruction.vue'))
+const ordreOuvert = ref(route.query['vue'] === 'ordre')
 watch(ordreOuvert, () => {
   selection.value = null
 })
@@ -149,17 +146,14 @@ const apresChangement = async (): Promise<void> => {
     </header>
     <component
       :is="CarteOrdre"
-      v-if="ordreOuvert && CarteOrdre"
+      v-if="ordreOuvert"
       @retour="ordreOuvert = false"
     />
     <Carte
       v-else
       :titre="t('adherences.carte_titre')"
     >
-      <template
-        v-if="BoutonOrdre"
-        #action
-      >
+      <template #action>
         <component
           :is="BoutonOrdre"
           :ouvert="false"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-/** MAQUETTE SEULEMENT : bascule entre la matrice et l'ordre de construction (route pas encore servie). Chargé par `__MAQUETTE__`, textes dans `locales/fr/maquette.json`. */
+/** Bascule entre la matrice et l'ordre de construction (`GET /adherences/ordre`). Textes dans `locales/fr/maquette.json` (clés `maquette.ordre.*`, nom historique). */
 defineProps<{ ouvert: boolean }>()
 const emit = defineEmits<{ bascule: [] }>()
 const { t } = useI18n()
