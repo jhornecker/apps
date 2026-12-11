@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconeExport from '~/components/socle/IconeExport.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { messageErreur } from '~/utils/erreurs'
@@ -8,7 +9,7 @@ import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telecharge
  * Export pptx d'une slide par objet : un clic appelle la commande d'export, le serveur rend les mêmes faits que l'écran par le service de rendu
  * et renvoie le fichier en base64 ; le navigateur le télécharge. Rien n'est stocké. Les droits sont ceux de la commande, appliqués par le serveur.
  */
-const props = defineProps<{ commande: string; libelle: string; corps?: Record<string, unknown>; testid?: string }>()
+const props = defineProps<{ commande: string; libelle: string; corps?: Record<string, unknown>; testid?: string; precision?: string }>()
 const { t, te } = useI18n()
 const api = useApi()
 const occupe = ref(false)
@@ -36,12 +37,15 @@ const exporter = async (): Promise<void> => {
   <span class="export-slide">
     <button
       type="button"
-      class="lien"
+      class="bouton-export"
       :disabled="occupe"
+      :title="libelle"
+      :aria-label="libelle"
       :data-testid="testid"
       @click="exporter"
     >
-      {{ occupe ? t('export.slide_en_cours') : libelle }}
+      <IconeExport />
+      {{ occupe ? t('export.slide_en_cours') : precision ? t('export.slide_precis', { precision }) : t('export.slide_court') }}
     </button>
     <span
       v-if="info"

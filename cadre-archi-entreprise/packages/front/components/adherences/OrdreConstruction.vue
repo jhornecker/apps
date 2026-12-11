@@ -8,15 +8,15 @@ import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import type { InitiativeOrdonneeApi, OrdreConstructionApi } from '~/utils/adherences'
 
 /**
- * Écran validé (11 décembre 2026), route `GET /adherences/ordre` ; textes dans `locales/fr/maquette.json` (clés `maquette.ordre.*`, nom historique).
+ * Écran validé (11 décembre 2026), route `GET /adherences/ordre` ; textes dans `locales/fr/ordre.json`.
  * Ordre de construction (remplace la matrice) : par défaut un arbre graphique (`ArbreOrdreConstruction`), ou, en « Vue liste » (`?rendu=liste`, équivalent accessible de l'arbre), une liste de niveaux successifs ; un niveau suit ceux dont il dépend. Les initiatives adhérentes
  * d'un même niveau forment un groupe « à construire ensemble » (une adhérence ne donne pas d'ordre) ; un cycle de dépendances est un groupe « bloqué, à trancher ».
  * Présentation seulement : niveaux, groupes et tris viennent du serveur.
  */
 const rendu = defineModel<'arbre' | 'liste'>('rendu', { default: 'arbre' })
 const optionsRendu = computed(() => [
-  { cle: 'arbre', libelle: t('maquette.ordre.rendu.arbre') },
-  { cle: 'liste', libelle: t('maquette.ordre.rendu.liste') },
+  { cle: 'arbre', libelle: t('ordre.rendu.arbre') },
+  { cle: 'liste', libelle: t('ordre.rendu.liste') },
 ])
 const choisirRendu = (cle: string): void => {
   rendu.value = cle === 'liste' ? 'liste' : 'arbre'
@@ -64,7 +64,7 @@ const seulementLiees = ref(true)
     <InterrupteurChoix
       :model-value="rendu"
       :options="optionsRendu"
-      :etiquette="t('maquette.ordre.rendu.etiquette')"
+      :etiquette="t('ordre.rendu.etiquette')"
       data-test="ordre-rendu"
       @update:model-value="choisirRendu"
     />
@@ -77,7 +77,7 @@ const seulementLiees = ref(true)
         type="checkbox"
         data-test="ordre-seulement-liees"
       >
-      {{ t('maquette.ordre.liees.etiquette') }}
+      {{ t('ordre.liees.etiquette') }}
     </label>
     <ConflitsOrdre
       partie="synthese"
@@ -95,7 +95,7 @@ const seulementLiees = ref(true)
       v-if="rendu === 'liste'"
       class="intro"
     >
-      {{ t('maquette.ordre.intro') }}
+      {{ t('ordre.intro') }}
     </p>
     <ol
       v-if="rendu === 'liste'"
@@ -105,9 +105,9 @@ const seulementLiees = ref(true)
         v-for="n in ordre.niveaux"
         :key="n.rang"
         class="niveau"
-        :aria-label="t('maquette.ordre.niveau', { n: n.rang })"
+        :aria-label="t('ordre.niveau', { n: n.rang })"
       >
-        <h3>{{ t('maquette.ordre.niveau', { n: n.rang }) }}</h3>
+        <h3>{{ t('ordre.niveau', { n: n.rang }) }}</h3>
         <ul class="elements">
           <li
             v-for="(e, k) in n.elements"
@@ -116,10 +116,10 @@ const seulementLiees = ref(true)
             <ul
               v-if="e.type === 'ensemble'"
               class="groupe ensemble"
-              :aria-label="t('maquette.ordre.ensemble')"
+              :aria-label="t('ordre.ensemble')"
             >
               <li class="etiquette">
-                {{ t('maquette.ordre.ensemble') }}
+                {{ t('ordre.ensemble') }}
               </li>
               <li
                 v-for="i in e.initiatives"
@@ -164,13 +164,13 @@ const seulementLiees = ref(true)
       class="repli"
       data-test="ordre-sans-lien-masques"
     >
-      {{ t('maquette.ordre.liees.masquees', ordre.sansLien.length) }}
+      {{ t('ordre.liees.masquees', ordre.sansLien.length) }}
       <button
         type="button"
         class="lien"
         @click="seulementLiees = false"
       >
-        {{ t('maquette.ordre.liees.afficher') }}
+        {{ t('ordre.liees.afficher') }}
       </button>
     </p>
     <ConflitsOrdre
@@ -182,9 +182,9 @@ const seulementLiees = ref(true)
     <section
       v-if="rendu === 'liste' && !seulementLiees && ordre.sansLien.length > 0"
       class="sans-lien"
-      :aria-label="t('maquette.ordre.arbre.sans_lien')"
+      :aria-label="t('ordre.arbre.sans_lien')"
     >
-      <h3>{{ t('maquette.ordre.arbre.sans_lien') }}</h3>
+      <h3>{{ t('ordre.arbre.sans_lien') }}</h3>
       <ul>
         <li
           v-for="i in ordre.sansLien"
@@ -203,10 +203,10 @@ const seulementLiees = ref(true)
       v-for="(b, k) in (rendu === 'liste' ? ordre.bloques : [])"
       :key="k"
       class="bloque"
-      :aria-label="t('maquette.ordre.bloque')"
+      :aria-label="t('ordre.bloque')"
     >
-      <h3>{{ t('maquette.ordre.bloque') }}</h3>
-      <p>{{ t(`maquette.ordre.motif.${b.motif}`) }}</p>
+      <h3>{{ t('ordre.bloque') }}</h3>
+      <p>{{ t(`ordre.motif.${b.motif}`) }}</p>
       <ul>
         <li
           v-for="i in b.initiatives"
