@@ -56,7 +56,7 @@ export const LISTES: Readonly<Record<string, ListeConfig>> = {
     groupePar: 'typeInstance',
     colonnes: [code('typeInstance', 'type_instance'), code('organe', 'instance'), { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'date', format: 'date' }],
     filtres: [
-      { cle: 'typeInstance', kind: 'code', espace: 'type_instance', options: ['comite_portefeuille', 'comite_dsi', 'revue_architecture'], reservees: ['revue_architecture'] },
+      { cle: 'typeInstance', kind: 'code', espace: 'type_instance', options: ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep'], reservees: ['revue_architecture'] },
       { cle: 'portefeuille', kind: 'parametre', source: 'portefeuilles' },
     ],
   },

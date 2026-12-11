@@ -9,7 +9,7 @@ import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
  * Documents de la gouvernance d'une initiative : HLD, formulaire sécurité, formulaire de conformité (RGPD, etc.), chacun un lien vers un document externe que la
- * design authority et le comité de mise en production valident. Un document manquant est signalé sans bloquer. SIMULÉ en maquette (voir `utils/mep.ts`).
+ * design authority et le comité de mise en production valident. Un document manquant est signalé sans bloquer.
  */
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
@@ -26,7 +26,7 @@ const erreur = ref('')
 
 const charger = async (): Promise<void> => {
   try {
-    const lu = await api.lire<VueInitiativeMepApi>(`simule/mep/initiatives/${encodeURIComponent(props.id)}`)
+    const lu = await api.lire<VueInitiativeMepApi>(`objets/${encodeURIComponent(props.id)}/mises-en-production`)
     documents.value = Array.isArray(lu.documents) ? lu.documents : []
     modifiable.value = lu.gestes?.documents === true
     erreurLecture.value = ''
@@ -54,7 +54,7 @@ const ouvrir = (type: TypeDocument): void => {
 const enregistrer = async (): Promise<void> => {
   if (edition.value === null) return
   try {
-    await api.ecrire(`simule/mep/initiatives/${encodeURIComponent(props.id)}/documents`, 'PUT', { type: edition.value, url: url.value.trim(), libelle: libelle.value })
+    await api.ecrire('commandes/definirDocumentGouvernance', 'POST', { initiative: props.id, type: edition.value, url: url.value.trim(), libelle: libelle.value })
     edition.value = null
     await charger()
   } catch (e) {

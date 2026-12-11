@@ -3,14 +3,14 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import type { ReleaseApi, SeanceApi } from '~/utils/mep'
+import type { ReleaseApi, SeanceMepApi } from '~/utils/mep'
 import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
- * Ajout ou modification d'une release : version, rattachement (lot ou initiative), séance du comité, dates de mise en production. Simulé en maquette.
+ * Ajout ou modification d'une release : version, rattachement (lot ou initiative), séance du comité, dates de mise en production.
  * La séance n'est proposée qu'avec le geste `inscrire` servi ; elle est figée quand le serveur dit la release non inscriptible (NC bloquante, release décidée).
  */
-const props = defineProps<{ initiative: string; release: ReleaseApi | null; lots: { id: string; titre: string }[]; seances: SeanceApi[]; bloqueePar: string | null; inscrire: boolean }>()
+const props = defineProps<{ initiative: string; release: ReleaseApi | null; lots: { id: string; titre: string }[]; seances: SeanceMepApi[]; bloqueePar: string | null; inscrire: boolean }>()
 const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t, te } = useI18n()
 const { date } = useFormat()
@@ -28,18 +28,36 @@ const valide = computed(() => version.value.trim() !== '')
 /** Séance modifiable : nouvelle release sans NC bloquante, ou release que le serveur dit inscriptible ou encore retirable (inscrite, non décidée). */
 const seanceFigee = computed(() => (props.release === null ? props.bloqueePar !== null : !(props.release.inscriptible || props.release.decidable)))
 
+/** La release vient d'être ajoutée : son ID est celui de la dernière du fichier de l'initiative que le serveur rend. */
+const idDeLaDerniere = (ecrit: { releases?: { id: string }[] }): string => ecrit.releases?.at(-1)?.id ?? ''
+
+/**
+ * Ajout ou modification (commandes `ajouterRelease` / `modifierRelease`), puis changement de séance par les commandes du comité : retrait de l'inscription
+ * encore non décidée, nouvelle inscription. Le serveur refuse ce que les règles interdisent (NC bloquante, release décidée) ; le front ne le déduit pas.
+ */
 const enregistrer = async (): Promise<void> => {
   if (envoi.value || !valide.value) return
   envoi.value = true
   erreur.value = ''
-  const corps = {
-    initiative: props.initiative, version: version.value.trim(), lot: lot.value === '' ? null : lot.value,
-    ...(props.inscrire ? { seance: seance.value === '' ? null : seance.value } : {}),
-    prevue: prevue.value === '' ? null : prevue.value, reelle: reelle.value === '' ? null : reelle.value, commentaire: commentaire.value,
-  }
+  const champs = { lot: lot.value === '' ? null : lot.value, prevue: prevue.value === '' ? null : prevue.value, reelle: reelle.value === '' ? null : reelle.value, commentaire: commentaire.value }
   try {
-    if (props.release === null) await api.ecrire('simule/mep/releases', 'POST', corps)
-    else await api.ecrire(`simule/mep/releases/${encodeURIComponent(props.release.id)}`, 'POST', corps)
+    let id = props.release?.id ?? ''
+    if (props.release === null) id = idDeLaDerniere(await api.ecrire<{ releases?: { id: string }[] }>('commandes/ajouterRelease', 'POST', { initiative: props.initiative, version: version.value.trim(), ...champs }))
+    else {
+      const avant = props.release
+      const modifies = {
+        ...(version.value.trim() === avant.version ? {} : { version: version.value.trim() }),
+        ...(champs.lot === avant.lot ? {} : { lot: champs.lot }),
+        ...(champs.prevue === avant.prevue ? {} : { prevue: champs.prevue }),
+        ...(champs.reelle === avant.reelle ? {} : { reelle: champs.reelle }),
+        ...(champs.commentaire === avant.commentaire ? {} : { commentaire: champs.commentaire }),
+      }
+      if (Object.keys(modifies).length > 0) await api.ecrire('commandes/modifierRelease', 'POST', { release: id, ...modifies })
+    }
+    if (props.inscrire && !seanceFigee.value && seance.value !== (props.release?.seance ?? '')) {
+      if (props.release?.decidable === true) await api.ecrire('commandes/retirerInscription', 'POST', { release: id })
+      if (seance.value !== '') await api.ecrire('commandes/inscrireRelease', 'POST', { release: id, seance: seance.value })
+    }
     emit('enregistre')
   } catch (e) {
     erreur.value = texteErreurMep(e, t, te)

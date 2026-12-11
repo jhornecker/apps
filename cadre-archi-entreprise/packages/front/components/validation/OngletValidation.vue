@@ -8,7 +8,6 @@ import CartePorte from './CartePorte.vue'
 import MeteoGouvernance from './MeteoGouvernance.vue'
 import ParcoursValidation from './ParcoursValidation.vue'
 import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
-import { mepDisponible } from '~/utils/mep'
 import type { ValidationApi } from '~/utils/validation'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -175,10 +174,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       />
     </Carte>
 
-    <DocumentsGouvernance
-      v-if="mepDisponible()"
-      :id="id"
-    />
+    <DocumentsGouvernance :id="id" />
 
     <div class="colonnes">
       <CartePorte

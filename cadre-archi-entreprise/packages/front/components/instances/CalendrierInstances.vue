@@ -221,6 +221,7 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 .seance { display: grid; gap: 0.15rem; justify-items: start; min-width: 0; padding: 0.35rem 0.5rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--trait-type, var(--bordure-forte)); background: var(--calendrier-seance-fond); overflow-wrap: anywhere; }
 .seance.type-comite_portefeuille { --trait-type: var(--calendrier-comite-portefeuille); }
 .seance.type-comite_dsi { --trait-type: var(--calendrier-comite-dsi); }
+.seance.type-comite_mep { --trait-type: var(--calendrier-comite-mep, var(--calendrier-comite-dsi)); }
 .seance.type-revue_architecture { --trait-type: var(--calendrier-revue-architecture); }
 .meta { font-size: 0.75rem; color: var(--texte-secondaire); }
 .vide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
