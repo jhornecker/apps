@@ -1,5 +1,5 @@
 import {
-  AnneeExercice, CodeParametre, photographierBudget, DebutExercice, err, Etp, ExerciceId, idExercice, MontantEuros, ok, Pourcentage, Tj, FONCTIONS_TRANSVERSES_PAR_DEFAUT,
+  AnneeExercice, CodeParametre, photographierBudget, DebutExercice, err, Etp, ExerciceId, idExercice, LigneEnveloppe, MAX_LIGNES_ENVELOPPE, MontantEuros, ok, Pourcentage, Tj, FONCTIONS_TRANSVERSES_PAR_DEFAUT,
   type Exercice, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -26,6 +26,8 @@ const Jours = z.number().int().min(1).max(366)
 const JoursIntegration = z.number().int().min(0).max(365)
 const Libelle = z.string().trim().min(1).max(120)
 
+const LignesEnveloppe = z.array(LigneEnveloppe).max(MAX_LIGNES_ENVELOPPE)
+
 const EntreeCreer = z.strictObject({ annee: AnneeExercice, debutMois: DebutExercice.optional(), titre: Libelle })
 export type EntreeCreerExercice = z.input<typeof EntreeCreer>
 
@@ -33,6 +35,10 @@ const EntreeParametres = z.strictObject({
   id: ExerciceId,
   empreinte: Empreinte,
   enveloppe: MontantEuros.nullable().optional(),
+  /** UX-E04-F21 : saisie en lignes (non vide : `enveloppe` = Σ, exclusif de `enveloppe` ; vide : lignes retirées, total conservé). */
+  enveloppeLignes: LignesEnveloppe.optional(),
+  /** UX-E04-F21 : option de l'exercice (saisie en lignes, bandeau CAPEX / OPEX). */
+  ventilation: z.boolean().optional(),
   fraisStructure: MontantEuros.nullable().optional(),
   runExistant: MontantEuros.nullable().optional(),
   tjInterne: Tj.optional(),
@@ -49,6 +55,8 @@ const EntreePortefeuille = z.strictObject({
   portefeuille: CodeParametre,
   empreinte: Empreinte,
   enveloppe: MontantEuros.nullable().optional(),
+  /** UX-E04-F21 : mêmes règles que pour l'enveloppe globale. */
+  enveloppeLignes: LignesEnveloppe.optional(),
   tj: Tj.nullable().optional(),
   // Plus de `capaciteEtp` (LLD exercice-budgetaire § 2.2) : la capacité vient des équipes du Paramétrage ; un envoi qui le porte est refusé (entrée stricte).
 })
@@ -72,6 +80,26 @@ const posees = <T extends Record<string, unknown>>(entree: T): { [K in keyof T]?
 /** La saisie sans ses clés d'identification (`id`, `empreinte`, et les clés données). */
 const champsSaisis = <T extends Record<string, unknown>>(entree: T, ...cles: string[]): Record<string, unknown> =>
   posees(Object.fromEntries(Object.entries(entree).filter(([k]) => k !== 'id' && k !== 'empreinte' && !cles.includes(k))))
+
+type SaisieEnveloppe = { readonly enveloppe?: number | null | undefined; readonly enveloppeLignes?: readonly LigneEnveloppe[] | undefined }
+
+/**
+ * RG-VEN-01, 02 : l'effet d'une saisie sur `{ enveloppe, enveloppeLignes }`. Lignes non vides : le total est leur somme, exclusif de `enveloppe`
+ * (`champs_exclusifs`). Lignes vides : retirées, le total reste. Un total seul (ou nul) pose le total et **retire les lignes** : un total sans lignes ne garde
+ * pas un découpage devenu faux (l'historique les garde). Rien envoyé : inchangé.
+ */
+const effetEnveloppe = (
+  saisie: SaisieEnveloppe, courant: { readonly enveloppe: number | null; readonly enveloppeLignes: readonly LigneEnveloppe[] },
+): Result<{ enveloppe: number | null; enveloppeLignes: LigneEnveloppe[] }, ErreurCommande> => {
+  const { enveloppe, enveloppeLignes } = saisie
+  if (enveloppeLignes !== undefined && enveloppeLignes.length > 0) {
+    if (enveloppe !== undefined) return err(validation('enveloppe', 'champs_exclusifs'))
+    return ok({ enveloppe: enveloppeLignes.reduce((t, l) => t + l.montant, 0), enveloppeLignes: [...enveloppeLignes] })
+  }
+  if (enveloppe !== undefined) return ok({ enveloppe, enveloppeLignes: [] })
+  if (enveloppeLignes !== undefined) return ok({ enveloppe: courant.enveloppe, enveloppeLignes: [] })
+  return ok({ enveloppe: courant.enveloppe, enveloppeLignes: [...courant.enveloppeLignes] })
+}
 
 const invalide = (erreur: z.ZodError): ErreurCommande => validation(erreur.issues[0]?.path.join('.') ?? '', 'valeur_invalide')
 
@@ -140,14 +168,16 @@ export const creerExercice =
     return ok(exercice)
   }
 
-/** Enveloppe, frais, run existant (global), TJ, jours productifs, accompagnement, lissage, début de l'exercice. Absent : inchangé ; `null` : effacé. */
+/** Enveloppe (un total, ou des lignes CAPEX / OPEX : RG-VEN-01), option de ventilation, frais, run existant (global), TJ, jours productifs, accompagnement, lissage, début de l'exercice. Absent : inchangé ; `null` : effacé. */
 export const definirParametresExercice =
   (deps: DepsExercice) =>
   async (entree: EntreeParametresExercice): Promise<Result<Exercice, ErreurCommande>> => {
     const lu = EntreeParametres.safeParse(entree)
     return modifierExercice(deps, 'definirParametresExercice', String(entree.id), lu, (e) => {
       if (!lu.success) return err(invalide(lu.error)) // déjà écarté avant le chargement ; resserre le type
-      return ok({ ...e, ...champsSaisis(lu.data) })
+      const effet = effetEnveloppe(lu.data, e)
+      if (!effet.ok) return effet
+      return ok({ ...e, ...champsSaisis(lu.data, 'enveloppe', 'enveloppeLignes'), ...effet.valeur })
     })
   }
 
@@ -159,13 +189,15 @@ export const definirParametresPortefeuilleExercice =
     return modifierExercice(deps, 'definirParametresPortefeuilleExercice', String(entree.id), lu, async (e) => {
       if (!lu.success) return err(invalide(lu.error)) // idem
       const portefeuille = lu.data.portefeuille
-      const champs = champsSaisis(lu.data, 'portefeuille')
+      const champs = champsSaisis(lu.data, 'portefeuille', 'enveloppe', 'enveloppeLignes')
       if (deps.portefeuilles !== undefined) {
         const etat = await deps.portefeuilles.lire()
         if (!etat.parametrage.portefeuilles.some((p) => p.code === portefeuille)) return err(validation('portefeuille', 'portefeuille_inconnu'))
       }
       const existante = e.portefeuilles.find((p) => p.portefeuille === portefeuille)
-      const ligne = { portefeuille, enveloppe: null, enveloppeLignes: [], tj: null, ...existante, ...champs }
+      const effet = effetEnveloppe(lu.data, existante ?? { enveloppe: null, enveloppeLignes: [] })
+      if (!effet.ok) return effet
+      const ligne = { portefeuille, tj: null, ...existante, ...champs, ...effet.valeur }
       return ok({ ...e, portefeuilles: existante === undefined ? [...e.portefeuilles, ligne] : e.portefeuilles.map((p) => (p.portefeuille === portefeuille ? ligne : p)) })
     })
   }

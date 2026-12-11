@@ -88,6 +88,25 @@ describe('format', () => {
     expect(analyser(texte)).toEqual({ ok: true, valeur: e })
   })
 
+  it('exercice (UX-E04-F21) : `ventilation` fausse et `enveloppe_lignes` vides omises, écrites en snake_case sinon, aller-retour sans perte', () => {
+    const sans = Objet.parse({ ...EXEMPLES.exercice, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }] })
+    const texteSans = serialiser(sans)
+    expect(texteSans).not.toMatch(/ventilation|enveloppe_lignes/)
+    expect(analyser(texteSans)).toEqual({ ok: true, valeur: sans })
+    const e = Objet.parse({
+      ...EXEMPLES.exercice, ventilation: true, enveloppe: 700_000, enveloppeLignes: [{ libelle: 'Licences', nature: 'opex', montant: 200_000 }, { montant: 500_000 }],
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }, { portefeuille: 'digital', enveloppe: 400_000, enveloppeLignes: [{ nature: 'capex', montant: 400_000 }] }],
+    })
+    const texte = serialiser(e)
+    expect(texte).toMatch(/^ventilation: true$/m)
+    expect(texte).toMatch(/^enveloppe_lignes:/m)
+    expect(texte.match(/enveloppe_lignes:/g)).toHaveLength(2)
+    expect(texte).not.toMatch(/enveloppeLignes/)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+    // Un fichier modifié à la main dont les lignes ne somment pas l'enveloppe est refusé à la lecture.
+    expect(analyser(texte.replace(/^enveloppe: 700000$/m, 'enveloppe: 1')).ok).toBe(false)
+  })
+
   it('exercice (UX-E04-F15) : `cloture` d’une campagne omise tant qu’elle est nulle, écrite en snake_case sinon, relue identique', () => {
     const bilan = {
       base: 1_600_000, retenu: 1_750_000, ecart: 150_000, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, passe: 0, base: 1_000_000, retenu: 1_050_000, ecart: 50_000 }],
