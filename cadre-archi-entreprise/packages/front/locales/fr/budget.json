@@ -1156,6 +1156,7 @@
       "retenue_dans": "Planifiée dans {campagne}",
       "retenue": "planifiée {campagne}",
       "non_retenue": "non retenue",
+      "retenue_annuelle": "retenue",
       "retirer_retenue": "Retirer la planification dans {campagne}",
       "retenir_annuelle": "Planifier {id} dans la campagne de période choisie par le serveur"
     },

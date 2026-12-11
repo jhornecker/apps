@@ -79,8 +79,8 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
         @click="emit('retention', true)"
       >
         <Pill
-          :libelle="t('budget.arbitrer.choix.non_retenue')"
-          couleur="brouillon"
+          :libelle="l.choix.coche ? t('budget.arbitrer.choix.retenue_annuelle') : t('budget.arbitrer.choix.non_retenue')"
+          :couleur="l.choix.coche ? 'accent' : 'brouillon'"
         />
       </button>
     </span>
