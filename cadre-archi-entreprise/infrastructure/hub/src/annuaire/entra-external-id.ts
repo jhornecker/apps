@@ -23,8 +23,9 @@
  *        avec l'en-tête ConsistencyLevel: eventual (requête avancée)  -> comptes par domaine (suffixe exact ou sous-domaine)
  *   4. POST /directoryObjects/getByIds {ids,types:['user']}   -> comptes ayant un rôle mais absents de (3) (ex. mail non renseigné)
  *   5. GET  /users/{id}?$select=...                            -> un compte
- *   6. GET  /users?$filter=mail eq '{a}' or otherMails/any(x:x eq '{a}') or
- *            identities/any(c:c/issuerAssignedId eq '{a}' and c/issuer eq '{émetteur}')   -> retrouver un compte (local ou fédéré)
+ *   6. GET  /users?$filter=mail eq '{a}' or otherMails/any(x:x eq '{a}')   puis, si rien : userPrincipalName eq '{a}', puis
+ *            identities/any(c:c/issuerAssignedId eq '{a}' and c/issuer eq '{émetteur}') SEUL (Graph refuse de le combiner : 400)
+ *            -> retrouver un compte (local, membre ou invité)
  *   7. POST /users {accountEnabled, displayName, identities:[{signInType:'emailAddress', issuer, issuerAssignedId}], passwordProfile}
  *        -> créer un compte LOCAL (identité « emailAddress » du tenant externe)
  *   8. POST /servicePrincipals/{sp}/appRoleAssignedTo {principalId, resourceId:{sp}, appRoleId}   -> attribuer un rôle
@@ -135,6 +136,12 @@ const adresseDe = (u: Utilisateur): string | undefined => {
   }
   return undefined
 }
+
+/** Vrai si l'une des adresses du compte (mail, identité locale, autres adresses, UPN hors invité) est exactement `adresse`. */
+const porteAdresse = (u: Utilisateur, adresse: string): boolean =>
+  [u.mail, ...(u.identities ?? []).map((i) => i.issuerAssignedId), ...(u.otherMails ?? []), u.userPrincipalName].some(
+    (c) => c !== null && c !== undefined && !c.includes('#EXT#') && normaliserAdresse(c) === adresse,
+  )
 
 const attenteReelle = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -269,11 +276,33 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
     }
   }
 
+  /**
+   * Retrouve un compte par son adresse. Graph refuse de combiner `identities/any(...)` avec d'autres propriétés dans un même filtre
+   * (400 Request_UnsupportedQuery, constaté sur un vrai tenant le 11 décembre 2026) : trois requêtes, dans l'ordre, la première qui trouve gagne.
+   *   a. `mail` ou `otherMails` (requête avancée)   b. `userPrincipalName` (membres d'un tenant classique)
+   *   c. `identities` du tenant externe (comptes locaux « emailAddress »), seule dans son filtre.
+   * Une requête que le tenant refuse (400) est sautée ; les autres erreurs remontent.
+   */
   const trouverParAdresse = async (adresse: string): Promise<Utilisateur | undefined> => {
     const a = litteral(adresse)
-    const filtre = `mail eq ${a} or otherMails/any(x:x eq ${a}) or identities/any(c:c/issuerAssignedId eq ${a} and c/issuer eq ${litteral(cfg.emetteur)})`
-    const liste = await lireListe(`/users?$filter=${encodeURIComponent(filtre)}&$select=${CHAMPS_UTILISATEUR}&$count=true`, schemaListeUtilisateurs, true)
-    return liste.find((u) => adresseDe(u) === adresse)
+    const essais: readonly (readonly [string, boolean])[] = [
+      [`mail eq ${a} or otherMails/any(x:x eq ${a})`, true],
+      [`userPrincipalName eq ${a}`, false],
+      [`identities/any(c:c/issuerAssignedId eq ${a} and c/issuer eq ${litteral(cfg.emetteur)})`, false],
+    ]
+    for (const [filtre, avance] of essais) {
+      let liste: Utilisateur[]
+      try {
+        liste = await lireListe(`/users?$filter=${encodeURIComponent(filtre)}&$select=${CHAMPS_UTILISATEUR}${avance ? '&$count=true' : ''}`, schemaListeUtilisateurs, avance)
+      } catch (e) {
+        if (e instanceof ErreurAnnuaire && e.code === 'refuse' && /HTTP 400/.test(e.message)) continue
+        throw e
+      }
+      // Correspondance exacte seulement : jamais « le premier de la liste » (risque de viser le compte de quelqu'un d'autre).
+      const u = liste.find((x) => porteAdresse(x, adresse))
+      if (u !== undefined) return u
+    }
+    return undefined
   }
 
   const motDePasseInitial = (): string => `${randomBytes(24).toString('base64url')}Aa1!`

@@ -228,6 +228,11 @@ const graphFactice = (e: Etat, options: { pages?: boolean; statutJeton?: number;
       return u === undefined ? rep(404, { error: { code: 'Request_ResourceNotFound' } }) : rep(200, u)
     }
     if (r.methode === 'GET' && url.includes('/users?')) {
+      // Comme Graph : `identities/any` ne se combine pas avec d'autres propriétés par « or » (Request_UnsupportedQuery).
+      const clair = decodeURIComponent(url)
+      if (clair.includes('identities/any') && clair.includes('mail')) return rep(400, { error: { code: 'Request_UnsupportedQuery' } })
+      const egal = /(mail|userPrincipalName) eq '([^']+)'/.exec(clair)
+      if (egal !== null) return rep(200, { value: e.utilisateurs.filter((u) => u[egal[1] as string] === egal[2] || (u['otherMails'] as string[] | undefined)?.includes(egal[2] as string) === true) })
       if (url.includes('identities/any')) {
         const a = /issuerAssignedId eq '([^']+)'/.exec(url)?.[1]
         return rep(200, { value: e.utilisateurs.filter((u) => (u['identities'] as { issuerAssignedId: string }[] | undefined)?.some((i) => i.issuerAssignedId === a) === true || u['mail'] === a) })
@@ -287,6 +292,16 @@ describe('adaptateur entra-external-id (client HTTP factice)', () => {
     const { http: http2, appels } = graphFactice(base(), { suivantEtranger: true })
     await expect(annuaireEntra(CFG, http2).lister(APP, ['acme.exemple'])).rejects.toBeInstanceOf(ErreurAnnuaire)
     expect(appels.some((r) => r.url.startsWith('https://evil.exemple'))).toBe(false)
+  })
+
+  it('recherche d\'un compte par adresse : trois requêtes Graph séparées, correspondance exacte seulement (Request_UnsupportedQuery évité)', async () => {
+    const { http, appels } = graphFactice(base())
+    const a = annuaireEntra(CFG, http)
+    expect(await a.compteExiste('Paul.Leroy@acme.exemple')).toBe(true)
+    expect(await a.compteExiste('inconnu@acme.exemple')).toBe(false)
+    // Aucune requête n'a combiné identities/any avec mail (refus 400 de Graph).
+    expect(appels.some((r) => { const u = decodeURIComponent(r.url); return u.includes('identities/any') && u.includes('mail eq') })).toBe(false)
+    expect(appels.filter((r) => decodeURIComponent(r.url).includes("userPrincipalName eq 'inconnu@acme.exemple'"))).toHaveLength(1)
   })
 
   it('inviter un nouvel utilisateur : compte local (identité emailAddress) puis attribution du rôle d\'application ; mot de passe jamais renvoyé', async () => {
