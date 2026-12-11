@@ -192,11 +192,19 @@ describe('adaptateur Graph : création de l\'application', () => {
     expect(f.traces().some((t) => t.startsWith('DELETE'))).toBe(false)
   })
 
-  it('réplication : 404 persistant au PATCH → abandon après 5 essais, puis compensation', async () => {
+  it('réplication : 403 au PATCH juste après la création (hub pas encore propriétaire) → réessayé, création réussie', async () => {
+    const f = fauxGraph()
+    f.echec = (m, _p, essai) => (m === 'PATCH' && essai < 3 ? { statut: 403, corps: { error: { code: 'Authorization_RequestDenied' } } } : undefined)
+    const cree = await adaptateur(f).creerApplication({ code: 'acme', nom: 'ACME', url: 'https://acme.cadre.exemple.fr' })
+    expect(cree.appId).toBe(APP)
+    expect(f.traces().filter((t) => t.startsWith('PATCH'))).toHaveLength(3)
+  })
+
+  it('réplication : 404 persistant au PATCH → abandon après 7 essais, puis compensation', async () => {
     const f = fauxGraph()
     f.echec = (m) => (m === 'PATCH' ? { statut: 404 } : undefined)
     await expect(adaptateur(f).creerApplication({ code: 'acme', nom: 'ACME', url: 'https://acme.cadre.exemple.fr' })).rejects.toBeInstanceOf(ErreurAnnuaire)
-    expect(f.traces().filter((t) => t.startsWith('PATCH'))).toHaveLength(5)
+    expect(f.traces().filter((t) => t.startsWith('PATCH'))).toHaveLength(7)
     expect(f.traces().at(-1)).toBe(`DELETE /applications/${OBJ}`)
   })
 

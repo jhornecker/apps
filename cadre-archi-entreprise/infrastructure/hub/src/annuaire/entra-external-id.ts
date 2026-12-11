@@ -150,8 +150,8 @@ const GRAPH_APP_ID = '00000003-0000-0000-c000-000000000000'
 const PERMISSIONS_GRAPH = ['37f7f235-527c-4136-accd-4a02d197296e', '14dad69e-099b-42c9-810b-d002981feec1', '64a6cdd6-aab1-4aaf-94b8-3cc8405e90d0', '7427e0e9-2fba-42fe-b0c0-848c9e6a8182'] as const // openid, profile, email, offline_access
 const LIBELLES_ROLES: Readonly<Record<Role, string>> = { architecte: 'Architecte', decideur: 'Décideur', porteur: 'Porteur', lecteur: 'Lecteur', responsable_production: 'Responsable de production' }
 const ESSAIS_ATTRIBUTION = 5
-/** Réessais d'un appel qui suit la création d'un objet Entra (réplication) : 2+4+6+8 s au plus. */
-const ESSAIS_REPLICATION = 5
+/** Réessais d'un appel qui suit la création d'un objet Entra (réplication) : 2+4+…+12 s, soit ~42 s au plus. */
+const ESSAIS_REPLICATION = 7
 const schemaApplicationCreee = z.object({ id: z.string().regex(MOTIF_IDENTIFIANT), appId: z.string().regex(MOTIF_IDENTIFIANT) })
 const schemaSecret = z.object({ secretText: z.string().min(1), endDateTime: z.string().optional() })
 const schemaPrincipalCree = z.object({ id: z.string().regex(MOTIF_IDENTIFIANT) })
@@ -337,7 +337,8 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
       try {
         return await appel()
       } catch (e) {
-        const replication = e instanceof ErreurAnnuaire && (e.code === 'introuvable' || (e.code === 'refuse' && /HTTP 400/.test(e.message)))
+        // 403 aussi : le hub n'est pas encore vu comme PROPRIÉTAIRE de l'application qu'il vient de créer (OwnedBy).
+        const replication = e instanceof ErreurAnnuaire && (e.code === 'introuvable' || (e.code === 'refuse' && /HTTP 40[03]|Authorization_RequestDenied/.test(e.message)))
         if (!replication || essai >= ESSAIS_REPLICATION) throw e
         await attente(2000 * essai)
       }
