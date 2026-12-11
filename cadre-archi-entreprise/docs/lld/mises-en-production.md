@@ -40,7 +40,7 @@ DocumentLie = { url: UrlHttps, libelle: texte ≤ 200 (défaut : l'url), par: Pe
 - Commande `definirDocumentGouvernance({ initiative, type, url | null, libelle? })` : `url: null` retire le lien. `par` et `le` posés par le code.
 - **Avis de la design authority** : la vue de l'avis (`avis_architecture`) lit les trois liens **depuis l'initiative** (pas de copie : le lien à jour est
   celui que la DA ouvre). `documentsManquants(initiative)` (pure) alimente l'alerte `documents_gouvernance_manquants`, **non bloquante**, sur la demande
-  d'avis, la fiche de l'avis et la séance du comité (Q4 ouverte).
+  d'avis, la fiche de l'avis et la séance du comité (Q4 tranchée : jamais bloquante, voir 2.4).
 
 ### 2.2 Release (F02, RG-MEP-021 à 024)
 
@@ -88,7 +88,7 @@ Passage = { seance: InstanceId, inscritPar, inscritLe, decision: 'validee'|'reje
 
 L'objet `nc` existant est étendu, pas doublé :
 
-- `source` gagne la valeur **`comite_mep`** ; nouveau champ **`bloquante: boolean`** (défaut `false`, omis du fichier tant que faux) ; nouveau champ
+- `source` gagne la valeur **`comite_mep`** ; nouveau champ `motif` (`documents_manquants` ou nul, omis tant que nul) ; nouveau champ **`bloquante: boolean`** (défaut `false`, omis du fichier tant que faux) ; nouveau champ
   **`release: RelIniId | null`** (la release rejetée ; nul pour une NC du comité sans rejet, RG-MEP-044).
 - Liens : `concerne` → l'initiative (obligatoire pour `source: comite_mep`). **Pas de `viole`** : une NC du comité n'a pas de règle violée (l'entrée de
   `ouvrirNc` qui l'exige n'est pas touchée ; la NC du comité est créée par `deciderRelease` ou `ouvrirNcComite`).
@@ -97,6 +97,12 @@ L'objet `nc` existant est étendu, pas doublé :
 - **Blocage** (RG-MEP-042) : `bloqueePar(initiative)` = la première NC `source: comite_mep`, `bloquante`, statut ≠ `levee`, qui `concerne` l'initiative.
 - `requalifierNc({ nc, bloquante })` (RG-MEP-043) : NC du comité non levée. Le changement est tracé par l'historique du dépôt (avant, après, auteur).
 - Lever : la commande existante `leverNc`, inchangée sur le fond ; pour une NC `comite_mep` le droit suit Q3.
+- **Validation sans les documents** (RG-MEP-045, Q4) : quand une release est `validee` alors qu'un des trois documents manque à l'initiative,
+  `deciderRelease` crée **automatiquement** une NC `source: comite_mep`, **non bloquante**, `release` = la release validée, intitulé
+  « Documents de gouvernance manquants », description qui nomme les documents absents (codes traduits à l'affichage). Une seule par initiative : si
+  une NC « documents manquants » est déjà ouverte, sa description est mise à jour, aucune autre n'est créée (repérée par le champ
+  `motif: documents_manquants`, nul pour les autres NC). Aucun blocage : rien n'empêche d'inscrire ni de valider. Le responsable de la production
+  la requalifie en bloquante s'il veut bloquer, ou la lève une fois les liens fournis. Même écriture en deux fichiers que le rejet (ci-dessous).
 - **Écriture du rejet** : tout est validé avant d'écrire ; sous `enEcriture`, la NC est créée d'abord, puis l'initiative (passage décidé avec `nc`). Si la
   seconde écriture échoue, la NC créée est supprimée dans le même verrou ; à défaut, la cohérence signale `nc_mep_sans_rejet` (jamais silencieux).
 
@@ -186,4 +192,8 @@ Relecture Opus à la fin (droits, refus journalisés, écriture du rejet sur deu
 - **Q2 — Roadmap et Flash** : tranchée le 11 décembre 2026, **rien en V1** (le porteur ne veut pas charger ces écrans). Le lot M6 est retiré.
 - **Q3 — Droits définitifs** : tranchée le 11 décembre 2026, nouveau rôle « responsable de la production » qui décide au comité et requalifie
   ou lève les NC du comité (3.1, 3.2).
-- **Q4 — Documents requis** : les trois documents sont-ils requis pour inscrire une release, ou seulement signalés (proposé : signalés, non bloquants).
+- **Q4 — Documents requis** : tranchée le 11 décembre 2026, **rien de bloquant** (on doit pouvoir passer outre l'outil). Les documents manquants
+  sont signalés ; une validation sans eux crée une NC non bloquante « Documents de gouvernance manquants » (2.4, RG-MEP-045). Pour bloquer, le
+  responsable de la production la requalifie en bloquante.
+
+LLD close le 11 décembre 2026 : les quatre questions sont tranchées.
