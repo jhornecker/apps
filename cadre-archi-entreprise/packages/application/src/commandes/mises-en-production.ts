@@ -1,8 +1,8 @@
 import {
   bloqueePar, documentsManquants, err, etatRelease, graviteNcComite, idReleaseSuivant, initiativeDeRelease, inscriptionRetirable, LotIniId, ncDocumentsManquantsOuverte, ok,
-  releaseDecidable, releaseInscriptible, RelIniId, TYPES_DOCUMENT_GOUVERNANCE, TypeDocumentGouvernance, UrlHttps, verifierDecision, verifierTransition, versionDejaUtilisee,
+  releaseInscriptible, RelIniId, TYPES_DOCUMENT_GOUVERNANCE, UrlHttps, verifierDecision, verifierTransition, versionDejaUtilisee,
   DateIso, DecisionComite, NcDuRejet, Release,
-  type InstanceId, type IniId, type Initiative, type Nc, type NcId, type Passage, type Result,
+  type InstanceId, type TypeDocumentGouvernance, type IniId, type Initiative, type Nc, type NcId, type Passage, type Result,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -267,6 +267,7 @@ export const deciderRelease =
       const aujourdhui = deps.horloge.aujourdhui()
       let ncId: NcId | null = null
       let creee: NcId | null = null
+      let ancienneNc: Nc | null = null
       if (rejet !== null) {
         const id = await prochainId(deps.depot, 'nc')
         const ecrite = await creerAvecId(deps, id, construireNc(id, ini, u.id, aujourdhui, { titre: rejet.intitule, corps: rejet.description, bloquante: rejet.bloquante, motif: null, release: r.valeur.id }), u.id)
@@ -286,6 +287,7 @@ export const deciderRelease =
             const ecriteNc = await ecrireObjet(deps, miseAJour.valeur, u.id, noteAction('deciderRelease'))
             if (!ecriteNc.ok) return ecriteNc
             ncId = existante
+            ancienneNc = lueNc.valeur
           } else {
             const id = await prochainId(deps.depot, 'nc')
             const ecrite = await creerAvecId(deps, id, construireNc(id, ini, u.id, aujourdhui, { titre: 'Documents de gouvernance manquants', corps, bloquante: false, motif: 'documents_manquants', release: r.valeur.id }), u.id)
@@ -304,6 +306,11 @@ export const deciderRelease =
         if (creee !== null) {
           const retiree = await deps.depot.supprimer(creee, u.id)
           if (retiree.ok) await deps.index.retirer(creee)
+        }
+        // La NC « documents manquants » déjà ouverte revient à son texte d'avant (même cohérence).
+        if (ancienneNc !== null) {
+          const restauree = await preparer(deps, ancienneNc, u.id)
+          if (restauree.ok) await ecrireObjet(deps, restauree.valeur, u.id, noteAction('deciderRelease'))
         }
         return ecrit
       }

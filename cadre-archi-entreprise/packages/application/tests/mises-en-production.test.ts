@@ -236,6 +236,26 @@ describe('non-conformités du comité (RG-MEP-041 à 045)', () => {
     expect(liste[0]?.corps).not.toContain('HLD')
     expect(liste[0]?.corps).toContain('sécurité')
   })
+  it('validation sans documents : si l\'écriture de l\'initiative échoue, la NC « documents manquants » déjà ouverte reprend son texte', async () => {
+    const { m, prod } = await prete(false)
+    await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'validee' })
+    const avant = (await ncs(m))[0]?.corps
+    await definirDocumentGouvernance(m.deps)({ initiative: INI, type: 'hld', url: LIEN })
+    expect((await inscrireRelease(m.deps)({ release: R(2), seance: S2 })).ok).toBe(true)
+    const ecrire = m.depot.ecrire.bind(m.depot)
+    const enPanne = (o: Objet, auteur: string, note?: Parameters<typeof ecrire>[2]) => (o.type === 'initiative' ? Promise.resolve(err({ code: 'fichier_invalide' as const, id: o.id, detail: 'panne' })) : ecrire(o, auteur, note))
+    const depot = new Proxy(m.depot, {
+      get: (cible, cle) => {
+        if (cle === 'ecrire') return enPanne
+        const v: unknown = Reflect.get(cible, cle)
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(cible) : v
+      },
+    })
+    expect(await deciderRelease({ ...prod, depot })({ release: R(2), seance: S2, decision: 'validee' })).toMatchObject({ ok: false })
+    const liste = await ncs(m)
+    expect(liste).toHaveLength(1)
+    expect(liste[0]?.corps).toBe(avant)
+  })
   it('valider avec les trois documents ne crée aucune NC', async () => {
     const { m, prod } = await prete()
     await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'validee' })
