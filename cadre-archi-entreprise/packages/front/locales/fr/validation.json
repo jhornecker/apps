@@ -161,6 +161,8 @@
     "avis_demande": "Avis demandé.",
     "porte_proposee": "Décision de porte créée en brouillon : {id}.",
     "dossier": "Préparer le dossier de porte {porte}",
+    "dossier_en_cours_bouton": "Construction en cours…",
+    "dossier_en_cours": "Dossier de porte {porte} en cours de construction. Cela peut prendre un moment ; vous pouvez changer d'onglet, le document apparaîtra dans Documents.",
     "dossier_pret": "Dossier de porte {porte} préparé : {nom}. Brouillon à valider, disponible dans l'onglet Documents.",
     "dossier_degrade": "L'assistant n'est pas disponible : la narration est faite des faits, à compléter."
   },
