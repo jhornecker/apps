@@ -7,7 +7,7 @@ const BASE: ConfigurationJetons = {
   emetteur: 'https://idp.exemple.test/realms/cadre',
   audience: 'cadre-api',
   claimGroupes: 'groups',
-  groupes: { architecte: ['g-arch'], decideur: [], porteur: [], lecteur: [] },
+  groupes: { architecte: ['g-arch'], decideur: [], porteur: [], lecteur: [], responsable_production: [] },
 }
 
 let cle: CryptoKey

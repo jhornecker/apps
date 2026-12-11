@@ -28,9 +28,10 @@ export const creerAnnuairePersonnes = async (
   const jeton = await source.lire('CADRE_HUB_JETON')
   if (url === undefined) throw new Error('CADRE_HUB_URL est requise avec CADRE_ANNUAIRE=hub')
   if (jeton === undefined) throw new Error('CADRE_HUB_JETON est requise avec CADRE_ANNUAIRE=hub')
-  if (!urlHubValide(url)) throw new Error('CADRE_HUB_URL : URL https attendue (http sur localhost seulement), sans identifiants')
+  const httpDev = (await source.lire('CADRE_HUB_HTTP_DEV')) === 'oui'
+  if (!urlHubValide(url, httpDev)) throw new Error('CADRE_HUB_URL : URL https attendue (http sur localhost seulement, ou host.docker.internal avec CADRE_HUB_HTTP_DEV=oui), sans identifiants')
   if (!MOTIF_JETON.test(jeton)) throw new Error('CADRE_HUB_JETON : jeton invalide')
   const client = (await source.lire('CADRE_RENDU_CLIENT')) ?? 'defaut'
   if (!MOTIF_CLIENT.test(client)) throw new Error('CADRE_RENDU_CLIENT : code client attendu')
-  return creerAnnuaireHub({ url, jeton, client, domaines: await lireDomainesAutorises(source), ...options })
+  return creerAnnuaireHub({ url, jeton, client, domaines: await lireDomainesAutorises(source), httpDev, ...options })
 }

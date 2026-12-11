@@ -53,6 +53,16 @@ const entierEntre = (min: number, max: number) => (v: string) => {
   return Number.isInteger(n) && n >= min && n <= max ? undefined : `entier entre ${String(min)} et ${String(max)} attendu`
 }
 
+/** `http://host.docker.internal[:port]` : le hub d'un poste de développement vu depuis un conteneur (voir CADRE_HUB_HTTP_DEV). */
+const estHubDevDocker = (v: string): boolean => {
+  try {
+    const u = new URL(v)
+    return u.protocol === 'http:' && u.hostname === 'host.docker.internal' && u.username === '' && u.password === ''
+  } catch {
+    return false
+  }
+}
+
 const urlSure = (v: string): string | undefined => {
   try {
     const u = new URL(v)
@@ -123,7 +133,9 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_DOMAINES_AUTORISES', valider: (v: string) => (lireDomainesMessagerie(v) === undefined ? 'domaines de messagerie séparés par des virgules attendus (par exemple acme.fr,it.acme.fr)' : undefined) },
     // UX-E15-F07 : annuaire des personnes. `hub` : l'URL (https hors localhost) et le jeton propre au client sont rendus par le spawner.
     { nom: 'CADRE_ANNUAIRE', defaut: 'aucun', valider: (v: string) => (v === 'aucun' || v === 'hub' ? undefined : 'aucun ou hub attendu') },
-    { nom: 'CADRE_HUB_URL', valider: urlSure },
+    { nom: 'CADRE_HUB_URL', valider: (v: string) => (urlSure(v) === undefined || estHubDevDocker(v) ? undefined : 'URL https attendue') },
+    // Essai sur un poste (hub sur le poste, stack dans Docker Desktop) : admet http://host.docker.internal pour CADRE_HUB_URL. Jamais en production.
+    { nom: 'CADRE_HUB_HTTP_DEV', defaut: 'non', valider: (v: string) => (v === 'oui' || v === 'non' ? undefined : 'oui ou non attendu') },
     { nom: 'CADRE_HUB_JETON' },
     { nom: 'CADRE_CLIENT_NOM', valider: (v: string) => (v.length <= 100 && !/[\r\n]/.test(v) ? undefined : 'nom de 100 caractères au plus, sur une ligne') },
   ])
@@ -132,6 +144,8 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
   const niveau = p.texte('CADRE_JOURNAL_NIVEAU')
   const paliers = lirePaliers(p.texte('CADRE_LICENCE_PALIERS'))
   const modeAnnuaire = p.texte('CADRE_ANNUAIRE') === 'hub' ? 'hub' : 'aucun'
+  const urlHub = p.optionnel('CADRE_HUB_URL')
+  if (urlHub !== undefined && urlSure(urlHub) !== undefined && p.texte('CADRE_HUB_HTTP_DEV') !== 'oui') throw new ErreurDemarrage('CADRE_HUB_URL en http vers host.docker.internal exige CADRE_HUB_HTTP_DEV=oui (essai sur un poste seulement)')
   if (modeAnnuaire === 'hub' && (p.optionnel('CADRE_HUB_URL') === undefined || p.optionnel('CADRE_HUB_JETON') === undefined)) throw new ErreurDemarrage('CADRE_ANNUAIRE=hub exige CADRE_HUB_URL et CADRE_HUB_JETON')
   return {
     hote: p.texte('CADRE_API_HOTE'),

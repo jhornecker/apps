@@ -103,6 +103,8 @@ export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresse
   env['CADRE_ANNUAIRE'] = hub === undefined ? 'aucun' : 'hub'
   if (hub !== undefined) {
     env['CADRE_HUB_URL'] = hub.url
+    // Essai sur un poste : hub en http sur la machine hôte, joint depuis Docker Desktop (refusé par l'API sans ce drapeau).
+    if (hub.url.startsWith('http://host.docker.internal')) env['CADRE_HUB_HTTP_DEV'] = 'oui'
     if (secrets.CADRE_HUB_JETON !== undefined) env['CADRE_HUB_JETON'] = secretFacultatif('CADRE_HUB_JETON')
   }
   return env

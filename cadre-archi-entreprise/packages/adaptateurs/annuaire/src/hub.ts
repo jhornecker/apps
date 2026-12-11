@@ -29,16 +29,24 @@ export type OptionsHub = {
   /** Domaines de messagerie du client (`CADRE_DOMAINES_AUTORISES`), affichés en lecture seule et contrôlés avant l'appel. */
   readonly domaines: readonly string[]
   readonly delaiMs?: number
+  /** Essai sur un poste : admet `http://host.docker.internal` (voir `urlHubValide`). */
+  readonly httpDev?: boolean
   readonly fetch?: FetchHub
   /** Journal technique : un événement et des champs plats, jamais le jeton, jamais une adresse. */
   readonly journaliser?: (evenement: string, champs: Readonly<Record<string, string | number>>) => void
 }
 
-/** Vrai si l'URL est acceptable : https, ou http sur localhost ; sans identifiants, requête ni fragment. */
-export const urlHubValide = (v: string): boolean => {
+/** Hôte du poste de développement vu depuis un conteneur Docker Desktop : admis en http seulement avec `CADRE_HUB_HTTP_DEV=oui`. */
+export const HOTE_DEV_DOCKER = 'host.docker.internal'
+
+/**
+ * Vrai si l'URL est acceptable : https, ou http sur localhost ; sans identifiants, requête ni fragment.
+ * `httpDev` (essai sur un poste, `CADRE_HUB_HTTP_DEV=oui`) admet en plus `http://host.docker.internal` : le hub tourne sur le poste, la stack dans Docker.
+ */
+export const urlHubValide = (v: string, httpDev = false): boolean => {
   try {
     const u = new URL(v)
-    const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '[::1]'
+    const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '[::1]' || (httpDev && u.hostname === HOTE_DEV_DOCKER)
     return (u.protocol === 'https:' || (local && u.protocol === 'http:')) && u.username === '' && u.password === '' && u.search === '' && u.hash === ''
   } catch {
     return false
@@ -72,7 +80,7 @@ const estRefus = (c: string): c is CodeRefus => (REFUS as readonly string[]).inc
 const INDISPONIBLE: ErreurAnnuaire = { code: 'annuaire_indisponible' }
 
 export const creerAnnuaireHub = (options: OptionsHub): AnnuairePersonnes => {
-  if (!urlHubValide(options.url)) throw new Error('URL du hub invalide : https attendu (http sur localhost seulement), sans identifiants')
+  if (!urlHubValide(options.url, options.httpDev === true)) throw new Error('URL du hub invalide : https attendu (http sur localhost seulement), sans identifiants')
   if (!MOTIF_JETON.test(options.jeton)) throw new Error('jeton du hub invalide')
   if (!MOTIF_CLIENT.test(options.client)) throw new Error('code client invalide')
   const racine = options.url.replace(/\/+$/, '')
