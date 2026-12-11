@@ -150,7 +150,7 @@ export const verifierDecision = (release: PorteuseDePassages, decision: Decision
   if (!releaseDecidable(release)) return err({ code: 'etat_incompatible', id: 'release', statut: etatRelease(release) })
   if (decision !== 'rejetee') return nc === undefined || nc === null ? ok(null) : err({ code: 'validation', chemin: 'nc', detail: 'inattendue' })
   const lue = NcDuRejet.safeParse(nc)
-  return lue.success ? ok(lue.data) : err({ code: 'validation', chemin: 'nc', detail: 'nc_obligatoire_au_rejet' })
+  return lue.success ? ok(lue.data) : err({ code: 'nc_obligatoire_au_rejet' })
 }
 
 // --- Cohérence (à l'enregistrement de l'initiative) ---

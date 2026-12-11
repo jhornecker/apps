@@ -1,0 +1,265 @@
+import { describe, expect, it } from 'vitest'
+import type { IniId, NcId, RelIniId, InstanceId, Role } from '@cadre/domaine'
+import {
+  PERMISSIONS, ajouterRelease, definirDocumentGouvernance, deciderRelease, IdentiteMemoire, inscrireRelease, leverNc, leverNcComite, lireComiteMep, lireMisesEnProduction, modifierRelease,
+  ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease,
+} from '../src/index.ts'
+import { monde, objets } from './outils.ts'
+
+const INI = 'INI-001' as IniId
+const R = (n: number) => `INI-001-R${n}` as RelIniId
+const S1 = 'INS-01' as InstanceId
+const S2 = 'INS-02' as InstanceId
+const LIEN = 'https://confluence.exemple.fr/pages/hld'
+
+const comite = (id: string, surcharge: object = {}) => objets.revue({ id, typeInstance: 'comite_mep', organe: null, titre: `Comité ${id}`, ...surcharge })
+const pret = async (roles: readonly Role[] = ['architecte'], id = 'a.durand', initiative: object = {}) => {
+  const m = monde(roles, id)
+  await m.poser(objets.initiative({ statut: 'en_realisation', porteur: 'm.martin', ...initiative }), comite(S1), comite(S2, { date: '2027-02-02' }))
+  return m
+}
+/** Les mêmes dépôts, vus par une autre personne. */
+const comme = (m: ReturnType<typeof monde>, roles: readonly Role[], id: string) => ({ ...m.deps, identite: IdentiteMemoire.avecRoles(id, ...roles) })
+const ini = async (m: ReturnType<typeof monde>) => {
+  const r = await m.depot.lire(INI)
+  if (!r.ok || r.valeur.type !== 'initiative') throw new Error('initiative absente')
+  return r.valeur
+}
+const ncs = async (m: ReturnType<typeof monde>) => (await m.depot.lister('nc')).flatMap((o) => (o.type === 'nc' ? [o] : []))
+
+describe('documents de gouvernance (RG-MEP-011 à 014)', () => {
+  it('pose un lien https : auteur et date viennent du code, pas de l\'appelant', async () => {
+    const m = await pret()
+    const r = await definirDocumentGouvernance(m.deps)({ initiative: INI, type: 'hld', url: LIEN, libelle: 'HLD v1' })
+    expect(r.ok).toBe(true)
+    expect((await ini(m)).documentsGouvernance.hld).toMatchObject({ url: LIEN, libelle: 'HLD v1', par: 'a.durand' })
+  })
+  it('refuse http, javascript et les identifiants dans l\'adresse', async () => {
+    const m = await pret()
+    for (const url of ['http://e.fr/x', 'javascript:alert(1)', 'https://u:p@e.fr/x', 'https://']) {
+      expect(await definirDocumentGouvernance(m.deps)({ initiative: INI, type: 'hld', url }), url).toEqual({ ok: false, erreur: { code: 'url_invalide' } })
+    }
+    expect((await ini(m)).documentsGouvernance.hld).toBeNull()
+  })
+  it('retire le lien avec url nulle ; le libellé par défaut est l\'adresse', async () => {
+    const m = await pret()
+    await definirDocumentGouvernance(m.deps)({ initiative: INI, type: 'securite', url: LIEN })
+    expect((await ini(m)).documentsGouvernance.securite?.libelle).toBe(LIEN)
+    await definirDocumentGouvernance(m.deps)({ initiative: INI, type: 'securite', url: null })
+    expect((await ini(m)).documentsGouvernance.securite).toBeNull()
+  })
+  it('un porteur n\'agit que sur ses initiatives, même en réalisation ; un lecteur jamais', async () => {
+    const m = await pret()
+    expect((await definirDocumentGouvernance(comme(m, ['porteur'], 'm.martin'))({ initiative: INI, type: 'hld', url: LIEN })).ok).toBe(true)
+    const autre = await definirDocumentGouvernance(comme(m, ['porteur'], 'x.autre'))({ initiative: INI, type: 'conformite', url: LIEN })
+    expect(autre).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'definirDocumentGouvernance' } })
+    expect(m.journal.refus_.at(-1)).toMatchObject({ utilisateur: 'x.autre', usecase: 'definirDocumentGouvernance', raison: 'role_insuffisant', objet: INI })
+    expect((await definirDocumentGouvernance(comme(m, ['lecteur'], 'k.leroy'))({ initiative: INI, type: 'hld', url: LIEN })).ok).toBe(false)
+  })
+  it('refuse sur une initiative close', async () => {
+    const m = await pret(['architecte'], 'a.durand', { statut: 'cloturee' })
+    expect((await definirDocumentGouvernance(m.deps)({ initiative: INI, type: 'hld', url: LIEN })).ok).toBe(false)
+  })
+})
+
+describe('releases (RG-MEP-021 à 024)', () => {
+  it('numérote INI-001-R1, R2 ; la version est unique sans tenir compte de la casse ; l\'ID retiré n\'est pas réutilisé', async () => {
+    const m = await pret()
+    expect((await ajouterRelease(m.deps)({ initiative: INI, version: 'v1.0' })).ok).toBe(true)
+    expect(await ajouterRelease(m.deps)({ initiative: INI, version: 'V1.0' })).toEqual({ ok: false, erreur: { code: 'version_deja_utilisee', initiative: INI } })
+    expect((await ajouterRelease(m.deps)({ initiative: INI, version: 'v2.0', prevue: '2027-03-01' })).ok).toBe(true)
+    expect((await retirerRelease(m.deps)({ release: R(2) })).ok).toBe(true)
+    const r = await ajouterRelease(m.deps)({ initiative: INI, version: 'v3.0' })
+    expect(r.ok && r.valeur.releases.map((x) => x.id)).toEqual([R(1), R(3)])
+  })
+  it('le lot doit être un lot de cette initiative', async () => {
+    const m = await pret(['architecte'], 'a.durand', { lots: [{ id: 'INI-001-L1', titre: 'Commande', statut: 'en_cours' }], compteurLots: 1 })
+    expect((await ajouterRelease(m.deps)({ initiative: INI, version: 'v1', lot: 'INI-001-L1' })).ok).toBe(true)
+    expect(await ajouterRelease(m.deps)({ initiative: INI, version: 'v2', lot: 'INI-001-L9' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'lot' } })
+    expect(await ajouterRelease(m.deps)({ initiative: INI, version: 'v3', lot: 'INI-002-L1' })).toMatchObject({ ok: false })
+  })
+  it('modifie dates et commentaire ; refuse un champ vide ou une date impossible', async () => {
+    const m = await pret()
+    await ajouterRelease(m.deps)({ initiative: INI, version: 'v1' })
+    const r = await modifierRelease(m.deps)({ release: R(1), reelle: '2027-01-26', commentaire: ' ok ' })
+    expect(r.ok && r.valeur.releases[0]).toMatchObject({ reelle: '2027-01-26', commentaire: 'ok' })
+    expect(await modifierRelease(m.deps)({ release: R(1) })).toMatchObject({ ok: false, erreur: { detail: 'aucun_champ' } })
+    expect((await modifierRelease(m.deps)({ release: R(1), prevue: '2027-02-30' })).ok).toBe(false)
+  })
+  it('un porteur d\'une autre initiative est refusé ; l\'inscription ne se fait pas par ce chemin', async () => {
+    const m = await pret()
+    expect((await ajouterRelease(comme(m, ['porteur'], 'm.martin'))({ initiative: INI, version: 'v1' })).ok).toBe(true)
+    expect((await ajouterRelease(comme(m, ['porteur'], 'x.autre'))({ initiative: INI, version: 'v2' })).ok).toBe(false)
+    expect((await inscrireRelease(comme(m, ['porteur'], 'm.martin'))({ release: R(1), seance: S1 })).ok).toBe(false)
+  })
+})
+
+describe('comité (RG-MEP-031 à 034)', () => {
+  const avecRelease = async () => {
+    const m = await pret()
+    await ajouterRelease(m.deps)({ initiative: INI, version: 'v1' })
+    return m
+  }
+  it('inscrit à une séance du comité : état calculé a_valider ; retirer l\'inscription le remet pas_inscrite', async () => {
+    const m = await avecRelease()
+    expect((await inscrireRelease(m.deps)({ release: R(1), seance: S1 })).ok).toBe(true)
+    let vue = await lireMisesEnProduction(m.deps)({ initiative: INI })
+    expect(vue.ok && vue.valeur.releases[0]).toMatchObject({ etat: 'a_valider', seance: S1, inscriptible: false, decidable: true })
+    expect((await inscrireRelease(m.deps)({ release: R(1), seance: S2 })).ok).toBe(false)
+    expect((await retirerInscription(m.deps)({ release: R(1) })).ok).toBe(true)
+    vue = await lireMisesEnProduction(m.deps)({ initiative: INI })
+    expect(vue.ok && vue.valeur.releases[0]).toMatchObject({ etat: 'pas_inscrite', inscriptible: true, decidable: false })
+  })
+  it('refuse une séance qui n\'est pas un comité de mise en production, ou tenue', async () => {
+    const m = await avecRelease()
+    await m.poser(objets.revue({ id: 'INS-03' }), comite('INS-04', { statut: 'tenue' }))
+    expect(await inscrireRelease(m.deps)({ release: R(1), seance: 'INS-03' as InstanceId })).toMatchObject({ ok: false, erreur: { detail: 'seance_hors_comite_mep' } })
+    expect(await inscrireRelease(m.deps)({ release: R(1), seance: 'INS-04' as InstanceId })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+  })
+  it('l\'architecte et le responsable de la production inscrivent ; le décideur et le porteur non', async () => {
+    const m = await avecRelease()
+    expect((await inscrireRelease(comme(m, ['decideur'], 'c.bernard'))({ release: R(1), seance: S1 })).ok).toBe(false)
+    expect((await inscrireRelease(comme(m, ['porteur'], 'm.martin'))({ release: R(1), seance: S1 })).ok).toBe(false)
+    expect((await inscrireRelease(comme(m, ['responsable_production'], 'p.lambert'))({ release: R(1), seance: S1 })).ok).toBe(true)
+  })
+  it('seul le responsable de la production décide', async () => {
+    const m = await avecRelease()
+    await inscrireRelease(m.deps)({ release: R(1), seance: S1 })
+    for (const [roles, id] of [[['architecte'], 'a.durand'], [['decideur'], 'c.bernard']] as const) {
+      expect(await deciderRelease(comme(m, roles, id))({ release: R(1), seance: S1, decision: 'validee' }), id).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'deciderRelease' } })
+    }
+    expect((await deciderRelease(comme(m, ['responsable_production'], 'p.lambert'))({ release: R(1), seance: S1, decision: 'validee' })).ok).toBe(true)
+    const p = (await ini(m)).releases[0]?.passages[0]
+    expect(p).toMatchObject({ decision: 'validee', decidePar: 'p.lambert', inscritPar: 'a.durand' })
+  })
+  it('reporter rend la release inscriptible à une autre séance ; valider ou rejeter la ferme', async () => {
+    const m = await avecRelease()
+    const prod = comme(m, ['responsable_production'], 'p.lambert')
+    await inscrireRelease(m.deps)({ release: R(1), seance: S1 })
+    await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'reportee' })
+    expect((await inscrireRelease(m.deps)({ release: R(1), seance: S2 })).ok).toBe(true)
+    expect((await ini(m)).releases[0]?.passages).toHaveLength(2)
+    await deciderRelease(prod)({ release: R(1), seance: S2, decision: 'validee' })
+    expect((await inscrireRelease(m.deps)({ release: R(1), seance: S2 })).ok).toBe(false)
+    expect(await deciderRelease(prod)({ release: R(1), seance: S2, decision: 'rejetee', nc: { intitule: 'x', bloquante: true } })).toMatchObject({ ok: false })
+  })
+  it('décider une release hors de cette séance est refusé', async () => {
+    const m = await avecRelease()
+    await inscrireRelease(m.deps)({ release: R(1), seance: S1 })
+    expect(await deciderRelease(comme(m, ['responsable_production'], 'p.lambert'))({ release: R(1), seance: S2, decision: 'validee' })).toMatchObject({ ok: false, erreur: { detail: 'release_hors_seance' } })
+  })
+  it('la vue d\'une séance liste l\'ordre du jour, les inscriptibles et les gestes du rôle', async () => {
+    const m = await avecRelease()
+    await ajouterRelease(m.deps)({ initiative: INI, version: 'v2' })
+    await inscrireRelease(m.deps)({ release: R(1), seance: S1 })
+    const arch = await lireComiteMep(m.deps)({ seance: S1 })
+    expect(arch.ok && arch.valeur.releases.map((r) => r.id)).toEqual([R(1)])
+    expect(arch.ok && arch.valeur.inscriptibles.map((r) => r.id)).toEqual([R(2)])
+    expect(arch.ok && arch.valeur.gestes).toEqual({ inscrire: true, decider: false })
+    const prod = await lireComiteMep(comme(m, ['responsable_production'], 'p.lambert'))({ seance: S1 })
+    expect(prod.ok && prod.valeur.gestes).toEqual({ inscrire: true, decider: true })
+    const lecteur = await lireComiteMep(comme(m, ['lecteur'], 'k.leroy'))({ seance: S1 })
+    expect(lecteur.ok && lecteur.valeur.gestes).toEqual({ inscrire: false, decider: false })
+    expect(await lireComiteMep(m.deps)({ seance: 'INS-09' as InstanceId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+  })
+})
+
+describe('non-conformités du comité (RG-MEP-041 à 045)', () => {
+  const prete = async (docs = true) => {
+    const m = await pret()
+    if (docs) for (const type of ['hld', 'securite', 'conformite'] as const) await definirDocumentGouvernance(m.deps)({ initiative: INI, type, url: LIEN })
+    await ajouterRelease(m.deps)({ initiative: INI, version: 'v1' })
+    await ajouterRelease(m.deps)({ initiative: INI, version: 'v2' })
+    await inscrireRelease(m.deps)({ release: R(1), seance: S1 })
+    return { m, prod: comme(m, ['responsable_production'], 'p.lambert') }
+  }
+  it('le rejet exige une NC ; rien n\'est écrit sans elle', async () => {
+    const { m, prod } = await prete()
+    expect(await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'rejetee' })).toEqual({ ok: false, erreur: { code: 'nc_obligatoire_au_rejet' } })
+    expect(await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'rejetee', nc: { intitule: ' ', bloquante: true } })).toEqual({ ok: false, erreur: { code: 'nc_obligatoire_au_rejet' } })
+    expect(await ncs(m)).toHaveLength(0)
+    expect((await ini(m)).releases[0]?.passages[0]?.decision).toBeNull()
+  })
+  it('un rejet bloquant crée la NC (majeure, liée à l\'initiative et à la release) et refuse l\'inscription suivante', async () => {
+    const { m, prod } = await prete()
+    const r = await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'rejetee', nc: { intitule: 'RGPD absent', description: 'Pas de formulaire', bloquante: true } })
+    expect(r.ok).toBe(true)
+    const [nc] = await ncs(m)
+    expect(nc).toMatchObject({ source: 'comite_mep', bloquante: true, gravite: 'majeure', statut: 'ouverte', release: R(1), titre: 'RGPD absent', corps: 'Pas de formulaire' })
+    expect(nc?.liens).toEqual([{ type: 'concerne', cible: INI }])
+    expect((await ini(m)).releases[0]?.passages[0]).toMatchObject({ decision: 'rejetee', nc: nc?.id })
+    expect(await inscrireRelease(m.deps)({ release: R(2), seance: S2 })).toEqual({ ok: false, erreur: { code: 'nc_bloquante_ouverte', initiative: INI, nc: nc?.id } })
+    const vue = await lireMisesEnProduction(m.deps)({ initiative: INI })
+    expect(vue.ok && vue.valeur.bloqueePar).toBe(nc?.id)
+    expect(vue.ok && vue.valeur.releases.find((x) => x.id === R(2))?.inscriptible).toBe(false)
+  })
+  it('un rejet non bloquant n\'empêche rien', async () => {
+    const { m, prod } = await prete()
+    await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'rejetee', nc: { intitule: 'Détail', bloquante: false } })
+    expect((await ncs(m))[0]).toMatchObject({ bloquante: false, gravite: 'moyenne' })
+    expect((await inscrireRelease(m.deps)({ release: R(2), seance: S2 })).ok).toBe(true)
+  })
+  it('requalifier est réservé au responsable de la production, suit la gravité, et lever débloque', async () => {
+    const { m, prod } = await prete()
+    await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'rejetee', nc: { intitule: 'x', bloquante: false } })
+    const nc = (await ncs(m))[0]?.id as NcId
+    expect(await requalifierNc(m.deps)({ nc, bloquante: true })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'requalifierNc' } })
+    expect((await requalifierNc(prod)({ nc, bloquante: true })).ok).toBe(true)
+    expect((await ncs(m))[0]).toMatchObject({ bloquante: true, gravite: 'majeure' })
+    expect((await inscrireRelease(m.deps)({ release: R(2), seance: S2 })).ok).toBe(false)
+    // L'architecte ne lève pas une NC du comité ; le responsable de la production oui.
+    expect(await leverNc(m.deps)({ nc })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'leverNc' } })
+    expect((await leverNcComite(prod)({ nc })).ok).toBe(true)
+    expect((await inscrireRelease(m.deps)({ release: R(2), seance: S2 })).ok).toBe(true)
+    expect((await requalifierNc(prod)({ nc, bloquante: false })).ok).toBe(false)
+  })
+  it('lever ou requalifier refuse une NC qui n\'est pas du comité', async () => {
+    const { m, prod } = await prete()
+    await m.poser(objets.nc())
+    expect(await leverNcComite(prod)({ nc: 'NC-001' as NcId })).toMatchObject({ ok: false, erreur: { detail: 'nc_hors_comite_mep' } })
+    expect(await requalifierNc(prod)({ nc: 'NC-001' as NcId, bloquante: true })).toMatchObject({ ok: false })
+  })
+  it('valider sans les documents crée une seule NC non bloquante « Documents de gouvernance manquants »', async () => {
+    const { m, prod } = await prete(false)
+    expect((await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'validee' })).ok).toBe(true)
+    let liste = await ncs(m)
+    expect(liste).toHaveLength(1)
+    expect(liste[0]).toMatchObject({ titre: 'Documents de gouvernance manquants', motif: 'documents_manquants', bloquante: false, gravite: 'moyenne', release: R(1) })
+    expect(liste[0]?.corps).toContain('HLD')
+    expect((await ini(m)).releases[0]?.passages[0]?.nc).toBe(liste[0]?.id)
+    // Une seconde validation met la description à jour sans créer de seconde NC (rien ne bloque l'inscription).
+    await definirDocumentGouvernance(m.deps)({ initiative: INI, type: 'hld', url: LIEN })
+    expect((await inscrireRelease(m.deps)({ release: R(2), seance: S2 })).ok).toBe(true)
+    await deciderRelease(prod)({ release: R(2), seance: S2, decision: 'validee' })
+    liste = await ncs(m)
+    expect(liste).toHaveLength(1)
+    expect(liste[0]?.corps).not.toContain('HLD')
+    expect(liste[0]?.corps).toContain('sécurité')
+  })
+  it('valider avec les trois documents ne crée aucune NC', async () => {
+    const { m, prod } = await prete()
+    await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'validee' })
+    expect(await ncs(m)).toHaveLength(0)
+  })
+  it('ouvre une NC du comité sans release (responsable de la production seul)', async () => {
+    const { m, prod } = await prete()
+    expect((await ouvrirNcComite(m.deps)({ initiative: INI, intitule: 'x', bloquante: true })).ok).toBe(false)
+    const r = await ouvrirNcComite(prod)({ initiative: INI, intitule: 'Revue de sécurité à refaire', bloquante: true })
+    expect(r.ok && r.valeur).toMatchObject({ source: 'comite_mep', release: null, bloquante: true })
+    expect((await ouvrirNcComite(prod)({ initiative: INI, intitule: '', bloquante: true })).ok).toBe(false)
+  })
+})
+
+describe('rôle responsable de la production (Q3)', () => {
+  it('n\'écrit que dans les mises en production : toute autre action qu\'il peut faire est ouverte à tous les rôles (lecture)', () => {
+    const SIENNES = ['inscrireRelease', 'retirerInscription', 'deciderRelease', 'requalifierNc', 'ouvrirNcComite', 'leverNcComite']
+    for (const [action, roles] of Object.entries(PERMISSIONS)) {
+      if (!(roles as readonly string[]).includes('responsable_production')) continue
+      const lecturePourTous = roles.length === 5
+      expect(lecturePourTous || SIENNES.includes(action), action).toBe(true)
+    }
+  })
+  it('seul lui décide, requalifie, lève et ouvre une NC du comité', () => {
+    for (const action of ['deciderRelease', 'requalifierNc', 'ouvrirNcComite', 'leverNcComite'] as const) expect(PERMISSIONS[action], action).toEqual(['responsable_production'])
+  })
+})

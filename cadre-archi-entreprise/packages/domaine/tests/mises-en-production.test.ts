@@ -73,7 +73,7 @@ describe('décision (RG-MEP-033)', () => {
     expect(r.ok).toBe(false)
   })
   it('le rejet exige une NC', () => {
-    expect(verifierDecision(devant, 'rejetee', undefined)).toMatchObject({ ok: false, erreur: { detail: 'nc_obligatoire_au_rejet' } })
+    expect(verifierDecision(devant, 'rejetee', undefined)).toMatchObject({ ok: false, erreur: { code: 'nc_obligatoire_au_rejet' } })
     expect(verifierDecision(devant, 'rejetee', { intitule: '', bloquante: true }).ok).toBe(false)
     expect(verifierDecision(devant, 'rejetee', { intitule: 'RGPD absent', bloquante: true })).toMatchObject({ ok: true, valeur: { intitule: 'RGPD absent', bloquante: true } })
   })

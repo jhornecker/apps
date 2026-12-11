@@ -138,6 +138,11 @@ export const leverNc =
     if (!acces.ok) return acces
     const r = await modifier(deps, 'nc', entree.nc, acces.valeur.id, (nc) => {
       if (nc.statut === 'levee') return err({ code: 'etat_incompatible', id: nc.id, statut: nc.statut })
+      // UX-E16 : une NC du comité de mise en production se lève par `leverNcComite` (responsable de la production seul).
+      if (nc.source === 'comite_mep') {
+        deps.journal.refus({ utilisateur: acces.valeur.id, usecase: 'leverNc', raison: 'role_insuffisant', objet: nc.id })
+        return err({ code: 'non_autorise', usecase: 'leverNc' })
+      }
       const passage = verifierTransition('nc', nc.statut, 'levee')
       return passage.ok ? ok({ ...nc, statut: 'levee' }) : passage
     })
