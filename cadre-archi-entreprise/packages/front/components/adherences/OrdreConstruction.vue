@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ArbreOrdreConstruction from '~/components/adherences/ArbreOrdreConstruction.vue'
 import AttendOrdre from '~/components/adherences/AttendOrdre.vue'
+import ConflitsOrdre from '~/components/adherences/ConflitsOrdre.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import type { InitiativeOrdonneeApi, OrdreConstructionApi } from '~/utils/adherences'
 
@@ -34,15 +35,19 @@ const charger = async (): Promise<void> => {
   }
 }
 onMounted(charger)
-/** Les titres connus de la vue, pour nommer les prérequis. */
-const titres = computed(() => {
+/** Les initiatives connues de la vue (avec celles sans lien), pour nommer les prérequis et dire leur démarrage. */
+const connues = computed<InitiativeOrdonneeApi[]>(() => {
   const o = ordre.value
-  const toutes: InitiativeOrdonneeApi[] = o === undefined ? [] : [
+  return o === undefined ? [] : [
     ...o.niveaux.flatMap((n) => n.elements.flatMap((e) => (e.type === 'ensemble' ? e.initiatives : [e.initiative]))),
     ...o.bloques.flatMap((b) => b.initiatives),
+    ...o.sansLien,
   ]
-  return new Map(toutes.map((i) => [i.id, i.titre]))
 })
+const titres = computed(() => new Map(connues.value.map((i) => [i.id, i.titre])))
+const demarrages = computed(() => new Map(connues.value.map((i) => [i.id, i.demarrage])))
+/** Par défaut, seules les initiatives liées sont montrées : celles sans aucun lien sont repliées (décision du porteur, 11 décembre 2026). */
+const seulementLiees = ref(true)
 </script>
 
 <template>
@@ -63,9 +68,27 @@ const titres = computed(() => {
       data-test="ordre-rendu"
       @update:model-value="choisirRendu"
     />
+    <label
+      v-if="ordre.sansLien.length > 0"
+      class="liees"
+    >
+      <input
+        v-model="seulementLiees"
+        type="checkbox"
+        data-test="ordre-seulement-liees"
+      >
+      {{ t('maquette.ordre.liees.etiquette') }}
+    </label>
+    <ConflitsOrdre
+      partie="synthese"
+      :ordre="ordre"
+      :titres="titres"
+      :demarrages="demarrages"
+    />
     <ArbreOrdreConstruction
       v-if="rendu === 'arbre'"
       :ordre="ordre"
+      :avec-sans-lien="!seulementLiees"
       @liste="rendu = 'liste'"
     />
     <p
@@ -136,6 +159,46 @@ const titres = computed(() => {
         </ul>
       </li>
     </ol>
+    <p
+      v-if="ordre.sansLien.length > 0 && seulementLiees"
+      class="repli"
+      data-test="ordre-sans-lien-masques"
+    >
+      {{ t('maquette.ordre.liees.masquees', ordre.sansLien.length) }}
+      <button
+        type="button"
+        class="lien"
+        @click="seulementLiees = false"
+      >
+        {{ t('maquette.ordre.liees.afficher') }}
+      </button>
+    </p>
+    <ConflitsOrdre
+      partie="a_trancher"
+      :ordre="ordre"
+      :titres="titres"
+      :demarrages="demarrages"
+    />
+    <section
+      v-if="rendu === 'liste' && !seulementLiees && ordre.sansLien.length > 0"
+      class="sans-lien"
+      :aria-label="t('maquette.ordre.arbre.sans_lien')"
+    >
+      <h3>{{ t('maquette.ordre.arbre.sans_lien') }}</h3>
+      <ul>
+        <li
+          v-for="i in ordre.sansLien"
+          :key="i.id"
+          class="initiative"
+        >
+          <PastillePriorite :priorite="i.priorite" />
+          <IdLink
+            :id="i.id"
+            :titre="i.titre"
+          />
+        </li>
+      </ul>
+    </section>
     <section
       v-for="(b, k) in (rendu === 'liste' ? ordre.bloques : [])"
       :key="k"
@@ -182,6 +245,12 @@ ol, ul { list-style: none; margin: 0; padding: 0; }
 .attend { font-size: 0.8rem; color: var(--texte-secondaire); }
 .bloque { display: grid; gap: 0.5rem; padding: 0.75rem 0.9rem; border: 1px solid var(--statut-ecart, var(--bordure-forte)); border-radius: var(--rayon); background: var(--surface-douce); }
 .bloque h3 { color: var(--texte); }
+.liees { display: flex; align-items: center; gap: 0.4rem; justify-self: end; font-size: 0.9rem; }
+.repli { margin: 0; text-align: center; color: var(--texte-secondaire); font-size: 0.9rem; border-top: 1px dashed var(--bordure-forte); padding-top: 0.6rem; }
+.lien { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }
+.sans-lien { display: grid; gap: 0.5rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
+.sans-lien h3 { margin: 0; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); }
+.sans-lien ul { display: grid; gap: 0.4rem; }
 .bloque p { margin: 0; font-size: 0.9rem; }
 .bloque ul { display: grid; gap: 0.4rem; }
 </style>

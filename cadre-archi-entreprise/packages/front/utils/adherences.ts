@@ -231,4 +231,10 @@ export type ElementNiveauApi =
 export type OrdreConstructionApi = {
   niveaux: readonly { rang: number; elements: readonly ElementNiveauApi[] }[]
   bloques: readonly { motif: 'cycle_dependances'; initiatives: readonly InitiativeOrdonneeApi[] }[]
+  /** Dates en conflit, calculées par le serveur : le prérequis `amont` démarre `ecart` trimestres après `aval`, qui l'attend. */
+  conflits: readonly { amont: string; aval: string; ecart: number }[]
+  liensTenus: number
+  pointBloquant: { initiative: string; touchees: number } | null
+  /** Initiatives actives sans aucun lien : hors de l'arbre, montrées seulement à la demande. */
+  sansLien: readonly InitiativeOrdonneeApi[]
 }
