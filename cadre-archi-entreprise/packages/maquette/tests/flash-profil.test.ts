@@ -23,6 +23,17 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
     }
   })
 
+  it('la lectrice sans périmètre (e.moreau) est choisie comme personne et donne le profil de lecteur transverse', async () => {
+    const s = creerFauxServeur()
+    s.definirPersonne('e.moreau')
+    expect(s.roleCourant()).toBe('lecteur')
+    expect(await s.fetcher('/api/moi')).toEqual({ roles: ['lecteur'] })
+    const f = await s.fetcher<FlashProfil>('/api/flash-profil')
+    expect(f).toMatchObject({ profil: 'lecteur_transverse', lectureSeule: true, perimetre: { type: 'si', libelle: '' } })
+    s.definirPersonne('inconnu')
+    expect(s.personneCourante()).toBe('e.moreau')
+  })
+
   it('le profil vient seulement des rôles de la session : un paramètre `profil` est ignoré', async () => {
     for (const demande of ['directeur_hors_dsi', 'architecte', 'gouvernance_dsi']) {
       expect((await lire('lecteur', demande)).profil).toBe('directeur_hors_dsi')
@@ -99,7 +110,7 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
     s.definirRole('architecte')
     const toutes = await s.fetcher<{ id: string; statut: string; extrait: { sponsor?: string } }[]>('/api/objets?type=initiative')
     const siennes = toutes.filter((i) => i.extrait.sponsor === 'Direction commerciale' && !['cloturee', 'abandonnee'].includes(i.statut))
-    expect(siennes.length).toBeGreaterThan(0)
+    expect(siennes.map((i) => i.id).sort()).toEqual(['INI-001', 'INI-006', 'INI-008'])
     expect(siennes.length).toBeLessThan(toutes.length)
     const f = await lire('lecteur')
     expect(f.profil).toBe('directeur_hors_dsi')

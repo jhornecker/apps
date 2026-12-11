@@ -3,6 +3,15 @@ import type { Role } from '@cadre/domaine'
 /** Utilisateur fictif de chaque rôle (identifiants des personnes fictives des seeds de Distrinova). */
 export const UTILISATEURS_MAQUETTE: Readonly<Record<Role, string>> = { architecte: 'a.durand', decideur: 'c.bernard', porteur: 'm.martin', lecteur: 'k.leroy' }
 
+/** Personnes fictives proposées par le bandeau : chacune avec son rôle. La lectrice (`e.moreau`) n'a aucun périmètre : lecteur transverse du Flash. */
+export const PERSONNES_MAQUETTE: readonly { id: string; role: Role }[] = [
+  { id: 'a.durand', role: 'architecte' },
+  { id: 'c.bernard', role: 'decideur' },
+  { id: 'm.martin', role: 'porteur' },
+  { id: 'k.leroy', role: 'lecteur' },
+  { id: 'e.moreau', role: 'lecteur' },
+]
+
 /** Nom affiché en haut à droite pour chaque rôle. */
 export const NOMS_PAR_ROLE: Readonly<Record<Role, string>> = {
   architecte: 'Architecte (maquette)',
