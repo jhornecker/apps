@@ -14,3 +14,4 @@ keys.txt
 *.tar.gz
 # Seuls les exemples fictifs sont versionnés
 !exemples/secrets.exemple.yaml
+!hub/.env.exemple

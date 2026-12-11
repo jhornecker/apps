@@ -172,6 +172,8 @@ cd ../hub && npm install && npm run build
 CADRE_HUB_URL=https://hub.exemple.fr/api node ../spawner/dist/cli.js veiller
 # 2. le hub (derrière le proxy TLS) :
 CADRE_HUB_PORT=3100 node dist/hub/src/serveur.js
+# essai sur un poste avec un vrai Entra : cp .env.exemple .env, compléter, puis
+npm run essai
 # développement, sans IdP ni Graph (opérateur fictif, annuaire en mémoire) :
 NODE_ENV=development CADRE_HUB_AUTH=dev CADRE_SPAWNER_RACINE=/tmp/registre-essai npm run dev
 ```
