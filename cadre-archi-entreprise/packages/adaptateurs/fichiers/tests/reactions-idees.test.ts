@@ -41,6 +41,18 @@ const contrat = (nom: string, creer: () => DepotReactionsIdees): void => {
       expect(await d.passees('c.lefevre')).toEqual({ ok: true, valeur: [] })
     })
 
+    it('retirer une idée supprime ses soutiens et le « Pas pour moi » de chacun, sans toucher aux autres idées', async () => {
+      const d = creer()
+      await d.basculerSoutien('IDE-007' as never, 'c.lefevre')
+      await d.basculerSoutien('IDE-008' as never, 'c.lefevre')
+      await d.definirPassee('m.pinel', 'IDE-007' as never, true)
+      await d.definirPassee('m.pinel', 'IDE-004' as never, true)
+      expect(await d.retirerIdee('IDE-007' as never)).toEqual({ ok: true, valeur: undefined })
+      expect(await d.soutiens()).toEqual({ ok: true, valeur: { 'IDE-008': { votes: ['c.lefevre'] } } })
+      expect(await d.passees('m.pinel')).toEqual({ ok: true, valeur: ['IDE-004'] })
+      expect(await d.retirerIdee('IDE-099' as never)).toEqual({ ok: true, valeur: undefined })
+    })
+
     it('refuse un identifiant de personne invalide', async () => {
       expect(await creer().basculerSoutien('IDE-007' as never, 'a b')).toMatchObject({ ok: false })
     })

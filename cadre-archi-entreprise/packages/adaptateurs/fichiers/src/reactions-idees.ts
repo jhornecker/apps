@@ -120,4 +120,21 @@ export class DepotReactionsIdeesFichiers implements DepotReactionsIdees {
       return this.#passees.ecrire({ ...courant.valeur, [personne]: [...liste] })
     })
   }
+
+  retirerIdee(idee: IdeId): Promise<Result<void, ErreurMetier>> {
+    return this.#serie(async () => {
+      const soutiens = await this.#soutiens.lire()
+      const passees = await this.#passees.lire()
+      if (!soutiens.ok) return soutiens
+      if (!passees.ok) return passees
+      if (Object.hasOwn(soutiens.valeur, idee)) {
+        const { [idee]: _retire, ...reste } = soutiens.valeur
+        const ecrit = await this.#soutiens.ecrire(reste)
+        if (!ecrit.ok) return ecrit
+      }
+      const personnes = Object.entries(passees.valeur).filter(([, liste]) => liste.includes(idee))
+      if (personnes.length === 0) return ok(undefined)
+      return this.#passees.ecrire({ ...passees.valeur, ...Object.fromEntries(personnes.map(([p, liste]) => [p, liste.filter((i) => i !== idee)])) })
+    })
+  }
 }

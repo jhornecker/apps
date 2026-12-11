@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  affinite, basculerSoutien, comparerMatchs, comparerPile, contexteAffinite, coupleAutorise, enjeuxDeIdee, FICHIERS_NON_EXPORTES, IdeesPassees, Idee, IdeId, initialesDeTitre,
+  affinite, basculerSoutien, echeanceIdee, expirationAnnoncee, ideesAExpirer, REGLAGES_IDEES_PAR_DEFAUT, ReglagesIdees, comparerMatchs, comparerPile, contexteAffinite, coupleAutorise, enjeuxDeIdee, FICHIERS_NON_EXPORTES, IdeesPassees, Idee, IdeId, initialesDeTitre,
   ligneDeCarte, MotifEcart, ReactionsIdees, sansIdeationVide, statutsDe, transitionsPossibles, typeDepuisId, verifierTransition,
 } from '../src/index.ts'
 import { IDEE } from './fixtures/exemples.ts'
@@ -144,5 +144,50 @@ describe('affinité (Q4, LLD § 5.2)', () => {
       { id: 'IDE-001', affinite: 50, votes: 4 }, { id: 'IDE-004', affinite: 92, votes: 0 },
     ]
     expect([...l].sort(comparerMatchs).map((m) => m.id)).toEqual(['IDE-004', 'IDE-001', 'IDE-002', 'IDE-003'])
+  })
+})
+
+describe('durée de vie des idées (I5, § 5 bis.2)', () => {
+  const idee = (creeLe: string, extra: Record<string, unknown> = {}) => ({ statut: 'a_l_etude' as const, creeLe, repriseLe: null, ...extra })
+  const r30 = { dureeVieJours: 30, rappelJours: 5 }
+
+  it('réglages : 180 et 14 par défaut ; 30 à 730 ou 0 ; rappel 1 à 60 ; rien d’autre', () => {
+    expect(ReglagesIdees.parse({})).toEqual({ dureeVieJours: 180, rappelJours: 14 })
+    expect(REGLAGES_IDEES_PAR_DEFAUT).toEqual({ dureeVieJours: 180, rappelJours: 14 })
+    for (const ok of [0, 30, 730]) expect(ReglagesIdees.safeParse({ dureeVieJours: ok }).success, String(ok)).toBe(true)
+    for (const ko of [-1, 1, 29, 731, 90.5]) expect(ReglagesIdees.safeParse({ dureeVieJours: ko }).success, String(ko)).toBe(false)
+    for (const ok of [1, 60]) expect(ReglagesIdees.safeParse({ rappelJours: ok }).success, String(ok)).toBe(true)
+    for (const ko of [0, 61]) expect(ReglagesIdees.safeParse({ rappelJours: ko }).success, String(ko)).toBe(false)
+    expect(ReglagesIdees.safeParse({ autre: 1 }).success).toBe(false)
+  })
+
+  it('l’échéance part du dépôt, ou de la reprise ; sans limite, ou hors étude : aucune', () => {
+    expect(echeanceIdee(idee('2026-11-01'), r30)).toBe('2026-12-01')
+    expect(echeanceIdee(idee('2026-11-01', { repriseLe: '2026-12-10' }), r30)).toBe('2027-01-09')
+    expect(echeanceIdee(idee('2026-11-01'), { dureeVieJours: 0, rappelJours: 5 })).toBeNull()
+    for (const statut of ['incorporee', 'ecartee', 'archivee'] as const) expect(echeanceIdee(idee('2026-11-01', { statut }), r30)).toBeNull()
+  })
+
+  it('« expire le » : dans les rappel_jours derniers jours seulement, échéance comprise', () => {
+    const i = idee('2026-11-01')
+    expect(expirationAnnoncee(i, r30, '2026-11-25')).toBeNull()
+    expect(expirationAnnoncee(i, r30, '2026-11-26')).toBe('2026-12-01')
+    expect(expirationAnnoncee(i, r30, '2026-12-01')).toBe('2026-12-01')
+  })
+
+  it('à expirer : échéance strictement passée, à l’étude seulement', () => {
+    const idees = [
+      { id: 'IDE-001', ...idee('2026-11-01') }, { id: 'IDE-002', ...idee('2026-11-02') }, { id: 'IDE-003', ...idee('2026-11-01', { statut: 'ecartee' }) },
+      { id: 'IDE-004', ...idee('2026-10-01', { repriseLe: '2026-11-25' }) },
+    ]
+    expect(ideesAExpirer(idees, r30, '2026-12-01').map((i) => i.id)).toEqual([])
+    expect(ideesAExpirer(idees, r30, '2026-12-02').map((i) => i.id)).toEqual(['IDE-001'])
+    expect(ideesAExpirer(idees, r30, '2026-12-03').map((i) => i.id)).toEqual(['IDE-001', 'IDE-002'])
+    expect(ideesAExpirer(idees, { dureeVieJours: 0, rappelJours: 5 }, '2030-01-01')).toEqual([])
+  })
+
+  it('repriseLe est omis du fichier tant que nul', () => {
+    expect(sansIdeationVide({ type: 'idee', repriseLe: null, titre: 'x' })).toEqual({ type: 'idee', titre: 'x' })
+    expect(sansIdeationVide({ type: 'idee', repriseLe: '2026-12-01' })).toEqual({ type: 'idee', repriseLe: '2026-12-01' })
   })
 })

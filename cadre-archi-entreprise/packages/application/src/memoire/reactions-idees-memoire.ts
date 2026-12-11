@@ -40,4 +40,11 @@ export class DepotReactionsIdeesMemoire implements DepotReactionsIdees {
     this.#passees.set(personne, liste)
     return ok(undefined)
   }
+
+  async retirerIdee(idee: IdeId): Promise<Result<void, ErreurMetier>> {
+    if (this.#invalide) return err(INVALIDE)
+    this.#soutiens.delete(idee)
+    for (const liste of this.#passees.values()) liste.delete(idee)
+    return ok(undefined)
+  }
 }

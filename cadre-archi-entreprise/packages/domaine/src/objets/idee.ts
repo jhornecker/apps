@@ -7,7 +7,7 @@ import { champsCommuns, CheminPieceJointe, Personne } from './commun.ts'
 
 // Idéation : le pot commun des idées (UX-E17, LLD docs/lld/ideation.md). Codes neutres ; libellés dans `locales/fr/ideation.json`.
 
-/** Cycle : `a_l_etude` → `incorporee` ou `ecartee` (et retour à l'étude pour un écart) ; `archivee` : ménage (étape I5, hors de cette maquette). */
+/** Cycle : `a_l_etude` → `incorporee` ou `ecartee` (et retour à l'étude pour un écart) ; `archivee` : ménage et durée de vie (I5). */
 export const StatutIdee = z.enum(['a_l_etude', 'incorporee', 'ecartee', 'archivee'])
 export type StatutIdee = z.infer<typeof StatutIdee>
 
@@ -70,11 +70,13 @@ export const Idee = z
       })
       .nullable()
       .default(null),
-    /** Ménage (étape I5) : le champ existe pour que le schéma soit celui de la LLD ; aucune commande ne le pose en I1 à I4. */
+    /** Ménage (I5) : posé par `archiverIdees` ou par l'expiration ; vidé par `restaurerIdee`. Omis du fichier tant que nul. */
     archive: z
       .strictObject({ motif: z.enum(['manuel', 'expiration']), statutAvant: StatutIdee.exclude(['archivee']), par: Personne, le: DateIso })
       .nullable()
       .default(null),
+    /** Reprise (I5) : jour où une idée restaurée repart pour une durée de vie neuve ; l'échéance compte depuis elle plutôt que depuis le dépôt. Omis tant que nul. */
+    repriseLe: DateIso.nullable().default(null),
     ...champsCommuns,
     titre: z.string().trim().min(BORNES_IDEE.titreMin).max(BORNES_IDEE.titreMax),
     corps: z.string().max(BORNES_IDEE.corpsMax).default(''),

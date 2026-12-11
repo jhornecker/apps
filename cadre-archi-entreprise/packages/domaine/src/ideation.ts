@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { IdeId, type EnjId } from './id.ts'
 import { IdUtilisateurPerimetre } from './perimetres.ts'
 import { BORNES_IDEE, type Idee } from './objets/idee.ts'
+import { ajouterJours, compareDatesIso, type DateIso } from './temps.ts'
 
 // Idéation (UX-E17, LLD docs/lld/ideation.md) : réactions, ligne de carte, pile du matcher et affinité. Tout est pur : aucun accès au stockage.
 
@@ -72,11 +73,43 @@ export const comparerPile = (a: { readonly id: string; readonly votes: number; r
 
 /**
  * Champs d'idéation omis du fichier tant qu'ils sont nuls (aucune migration, un fichier d'avant se relit à l'identique) : `ideeOrigine` d'une initiative, et pour
- * une idée `visuel`, `gains`, `incorporation`, `archive` et `ecart`.
+ * une idée `visuel`, `gains`, `incorporation`, `archive`, `ecart` et `repriseLe`.
  */
 export const sansIdeationVide = (entete: Record<string, unknown>): Record<string, unknown> => {
   const retire = (o: Record<string, unknown>, cles: readonly string[]): Record<string, unknown> => Object.fromEntries(Object.entries(o).filter(([k, v]) => !(cles.includes(k) && v === null)))
   if (entete['type'] === 'initiative') return retire(entete, ['ideeOrigine'])
-  if (entete['type'] === 'idee') return retire(entete, ['visuel', 'gains', 'incorporation', 'archive', 'ecart'])
+  if (entete['type'] === 'idee') return retire(entete, ['visuel', 'gains', 'incorporation', 'archive', 'ecart', 'repriseLe'])
   return entete
 }
+
+// Durée de vie des idées à l'étude (I5, LLD § 5 bis.2). Réglage `parametrage/ideation.yaml` ; l'échéance se calcule à la lecture, jamais stockée.
+
+export const REGLAGES_IDEES_BORNES = { dureeMin: 30, dureeMax: 730, rappelMin: 1, rappelMax: 60 } as const
+
+/** `duree_vie_jours` : 30 à 730, ou 0 = sans limite (180 par défaut) ; `rappel_jours` : 1 à 60 (14 par défaut). */
+export const ReglagesIdees = z.strictObject({
+  dureeVieJours: z.union([z.literal(0), z.number().int().min(REGLAGES_IDEES_BORNES.dureeMin).max(REGLAGES_IDEES_BORNES.dureeMax)]).default(180),
+  rappelJours: z.number().int().min(REGLAGES_IDEES_BORNES.rappelMin).max(REGLAGES_IDEES_BORNES.rappelMax).default(14),
+})
+export type ReglagesIdees = z.infer<typeof ReglagesIdees>
+export const REGLAGES_IDEES_PAR_DEFAUT: ReglagesIdees = { dureeVieJours: 180, rappelJours: 14 }
+
+type VieIdee = Pick<Idee, 'statut' | 'creeLe' | 'repriseLe'>
+
+/** Échéance d'une idée **à l'étude** : le jour de son dépôt (ou de sa reprise après restauration) plus la durée de vie. `null` : sans limite, ou idée qui n'expire pas. */
+export const echeanceIdee = (idee: VieIdee, reglages: ReglagesIdees): DateIso | null =>
+  idee.statut !== 'a_l_etude' || reglages.dureeVieJours === 0 ? null : ajouterJours(idee.repriseLe ?? idee.creeLe, reglages.dureeVieJours)
+
+/** « Expire le … » ne s'affiche que dans les `rappelJours` derniers jours avant l'échéance (échéance comprise) ; sinon `null`. */
+export const expirationAnnoncee = (idee: VieIdee, reglages: ReglagesIdees, aujourdhui: DateIso): DateIso | null => {
+  const echeance = echeanceIdee(idee, reglages)
+  return echeance !== null && compareDatesIso(aujourdhui, ajouterJours(echeance, -reglages.rappelJours)) >= 0 ? echeance : null
+}
+
+/** Idées à archiver ce jour : à l'étude, échéance **passée** (strictement avant aujourd'hui : le jour de l'échéance, l'idée vit encore). */
+export const ideesAExpirer = <T extends VieIdee>(idees: readonly T[], reglages: ReglagesIdees, aujourdhui: DateIso): readonly T[] =>
+  idees.filter((i) => { const e = echeanceIdee(i, reglages); return e !== null && compareDatesIso(e, aujourdhui) < 0 })
+
+/** Entrée de `modifierParametrageIdees` : les deux réglages, remplacés ensemble. */
+export const EntreeModifierParametrageIdees = ReglagesIdees.required()
+export type EntreeModifierParametrageIdees = z.infer<typeof EntreeModifierParametrageIdees>

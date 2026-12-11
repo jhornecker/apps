@@ -14,4 +14,6 @@ export interface DepotReactionsIdees {
   passees(personne: string): Promise<Result<readonly IdeId[], ErreurMetier>>
   /** Pose ou retire le « Pas pour moi » d'une personne. */
   definirPassee(personne: string, idee: IdeId, passee: boolean): Promise<Result<void, ErreurMetier>>
+  /** Retire toutes les réactions d'une idée supprimée : ses soutiens et le « Pas pour moi » de chaque personne (I5, `supprimerIdee`). */
+  retirerIdee(idee: IdeId): Promise<Result<void, ErreurMetier>>
 }
