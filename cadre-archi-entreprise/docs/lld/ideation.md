@@ -12,7 +12,7 @@ Données : tous les noms, idées et montants de ce document sont fictifs.
 
 ## 0. En bref
 
-- **Une idée a sa propre fiche** (`IDE-NNN`, dossier `idees/`). À l'écran, c'est « une initiative pas encore qualifiée » ; à l'incorporation, le serveur **crée l'initiative** (`INI-NNN`, statut « En qualification ») et l'idée garde la trace « devenue INI-015 ». C'est ce que montrent les PNG 01, 05 et 07. Cela s'écarte de la lettre de la décision D2 (« une initiative au statut idée ») : **question Q1** (§ 8), recommandation argumentée au § 2.1.
+- **Une idée a sa propre fiche** (`IDE-NNN`, dossier `idees/`). À l'écran, c'est « une initiative pas encore qualifiée » ; à l'incorporation, le serveur **crée l'initiative** (`INI-NNN`, statut « En qualification ») et l'idée garde la trace « devenue INI-015 ». C'est ce que montrent les PNG 01, 05 et 07. Cela précise la décision D2 (« une initiative au statut idée ») : **Q1 tranchée le 11 décembre 2026, fiche à part** (§ 2.1).
 - **Nouveau rôle `contributeur`** : un groupe large de l'annuaire (tous les salariés). Il ne voit **que** les idées : ni initiative, ni budget, ni roadmap. Les rôles actuels voient et font tout ce qu'un contributeur fait, en plus de leurs droits. **Question Q2.**
 - **Pot commun** : toute personne qui a un rôle voit toutes les idées. Les routes de l'idéation ne renvoient que des champs d'idée, plus l'ID et le titre des enjeux visés.
 - **Gestes** : déposer, modifier (le demandeur, tant que l'idée est à l'étude), soutenir « +1 » (retirable), commenter, « Je veux contribuer », « Pas pour moi » (privé), proposer un rapprochement. **Incorporer** et **écarter** : architecte et gouvernance (rôle `decideur`), **question Q3** pour le porteur de portefeuille.
@@ -260,7 +260,7 @@ Fichiers touchés (disjoints des chantiers en cours sauf les tables de types) : 
 
 | N° | Question | Recommandation | Réponse |
 | --- | --- | --- | --- |
-| Q1 | Une idée : fiche à part qui devient une initiative à l'incorporation, ou initiative au statut « idée » ? | Fiche à part (§ 2.1) | |
+| Q1 | Une idée : fiche à part qui devient une initiative à l'incorporation, ou initiative au statut « idée » ? | Fiche à part (§ 2.1) | **Tranchée le 11 décembre 2026 : fiche à part** (`IDE-NNN`, devient `INI-NNN` à l'incorporation). |
 | Q2 | Les métiers qui déposent : nouveau rôle « contributeur » qui ne voit que les idées, ou rôle lecteur (voit déjà tout) ? | Contributeur | |
 | Q3 | Qui incorpore et écarte : architecte et gouvernance seulement, ou aussi le porteur de portefeuille (le « responsable » du PNG 09b) ? | Architecte et gouvernance ; le porteur commente | |
 | Q4 | Matcher : pourcentage d'affinité ou raisons du rapprochement ? | Raisons | |

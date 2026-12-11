@@ -25,7 +25,7 @@ Retenues sans question (les PNG validés les montrent) : onglets Matcher / Mes m
 
 ## Questions ouvertes (LLD § 8, posées au porteur une à la fois)
 
-- Q1 : fiche « idée » à part (`IDE-NNN`) qui devient une initiative à l'incorporation (recommandé, comme sur les PNG), ou initiative au statut « idée ».
+- Q1 : **tranchée le 11 décembre 2026** : fiche « idée » à part (`IDE-NNN`), qui devient une initiative (`INI-NNN`) à l'incorporation.
 - Q2 : rôle `contributeur` (groupe large de l'annuaire, ne voit que les idées) pour les métiers (recommandé), ou rôle lecteur.
 - Q3 : le porteur de portefeuille peut-il incorporer et écarter ?
 - Q4 : matcher : raisons du rapprochement (recommandé) ou pourcentage d'affinité.
