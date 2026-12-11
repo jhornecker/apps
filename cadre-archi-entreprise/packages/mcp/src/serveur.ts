@@ -4,6 +4,8 @@ import rateLimit from '@fastify/rate-limit'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { compteurEchecs, LIMITES_MCP } from './limites.ts'
 import { PERIMETRE_V1, type PerimetreMcp } from './perimetre.ts'
+import { scopesDuJeton } from './scopes.ts'
+import type { CasLotsMcp, EcritureMcp } from './outils-ecriture.ts'
 import { traiterCorps, type AppelJournalise } from './protocole.ts'
 
 declare module 'fastify' {
@@ -24,6 +26,8 @@ export type OptionsServeurMcp = {
   readonly emetteur: string
   readonly scopes?: readonly string[]
   readonly perimetre?: PerimetreMcp
+  /** Écriture par lots (UX-E14) : absente = le service reste en lecture seule. Les outils ne sont offerts qu'aux jetons qui portent le scope. */
+  readonly ecriture?: EcritureMcp & { readonly cas: (identite: Identite) => CasLotsMcp }
   readonly debit: { readonly max: number; readonly fenetreMs: number }
   /** Origines navigateur permises (`Origin`) ; par défaut aucune : un en-tête `Origin` inconnu est refusé (DNS rebinding). */
   readonly origines?: readonly string[]
@@ -116,7 +120,7 @@ export const creerServeurMcp = async (options: OptionsServeurMcp): Promise<Fasti
     authorization_servers: [options.emetteur],
     bearer_methods_supported: ['header'],
     ...(options.scopes === undefined || options.scopes.length === 0 ? {} : { scopes_supported: options.scopes }),
-    resource_name: 'Cadre (MCP, lecture seule)',
+    resource_name: options.ecriture === undefined ? 'Cadre (MCP, lecture seule)' : 'Cadre (MCP)',
   })
   serveur.get('/.well-known/oauth-protected-resource', metadonnees)
   serveur.get('/.well-known/oauth-protected-resource/mcp', metadonnees)
@@ -138,6 +142,9 @@ export const creerServeurMcp = async (options: OptionsServeurMcp): Promise<Fasti
       utilisateur: porteur,
       registre: options.fabriqueRegistre(identite),
       perimetre,
+      ecriture: options.ecriture !== undefined && scopesDuJeton(jetonBearer(req) ?? '').includes(options.ecriture.scope)
+        ? { cas: options.ecriture.cas(identite), config: options.ecriture }
+        : undefined,
       journaliser: (a: AppelJournalise) => journaliser({ evenement: 'mcp_appel', ...a }),
     })
     if (sortie.corps === undefined) return reponse.code(sortie.statut).send()
