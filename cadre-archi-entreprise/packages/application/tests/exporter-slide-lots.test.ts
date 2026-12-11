@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exporterSlideLots, nomExportSlideLots } from '../src/index.ts'
+import { AssistantFactice, exporterSlideLots, JournalIaMemoire, nomExportSlideLots } from '../src/index.ts'
 import { avecEquipes, monde, objets } from './outils.ts'
 
 // La slide Lots par vague rend l'ordre de construction : une vague par niveau, une carte par initiative, regroupées quand elles sont adhérentes.
@@ -37,5 +37,39 @@ describe('exporterSlideLots : slide Lots par vague par le port RenduDocuments', 
     expect(m.rendu.slidesObjet[0]?.contenu['vagues']).toEqual([])
     m.rendu.erreur = { code: 'rendu_indisponible' }
     expect(await exporterSlideLots(avecEquipes(m, []))()).toEqual({ ok: false, erreur: { code: 'rendu_indisponible' } })
+  })
+
+  describe('conflits de dates et zone de droite', () => {
+    const poserConflit = async (m: ReturnType<typeof monde>) => m.poser(
+      objets.application(),
+      ini('INI-001', { priorite: 'p1', demarrage: '2028-T1', lots: [{ id: 'INI-001-L1', titre: 'Socle', statut: 'a_planifier', dureeTrimestres: 2 }], compteurLots: 1 }),
+      ini('INI-004', { demarrage: '2027-T1', dureeTrimestres: 2, liens: [{ type: 'depend_de', cible: 'INI-001', criticite: 'bloquante' }] }),
+    )
+
+    it('marque la carte en conflit et, sans assistant, la zone de droite reprend les faits (non rédigés par l\'IA)', async () => {
+      const m = monde()
+      await poserConflit(m)
+      const r = await exporterSlideLots(avecEquipes(m, []))()
+      expect(r.ok).toBe(true)
+      const c = m.rendu.slidesObjet[0]?.contenu as { lecture: string[]; lecture_par_ia: boolean; vagues: { lots: { titre: string; conflit?: string }[] }[] }
+      expect(c.lecture_par_ia).toBe(false)
+      expect(c.lecture.join('\n')).toContain('INI-001 doit précéder INI-004')
+      expect(c.vagues.flatMap((v) => v.lots).find((l) => l.titre.startsWith('INI-004'))?.conflit).toBe('INI-001 démarre 4 trim. trop tard')
+    })
+
+    it('avec l\'assistant : sa lecture remplace les faits, l\'appel est tracé ; en quota, retour aux faits', async () => {
+      const m = monde()
+      await poserConflit(m)
+      const traces = new JournalIaMemoire()
+      const assistant = new AssistantFactice([JSON.stringify({ lecture: ['INI-001 arrive trop tard pour INI-004.'] })])
+      await exporterSlideLots({ ...avecEquipes(m, []), assistant, traces })()
+      expect(m.rendu.slidesObjet[0]?.contenu).toMatchObject({ lecture: ['INI-001 arrive trop tard pour INI-004.'], lecture_par_ia: true })
+      expect(traces.traces[0]).toMatchObject({ usage: 'lecture_ordre', statut: 'ok' })
+      expect(assistant.demandes[0]?.donnees[1]?.contenu).toContain('INI-001 doit précéder INI-004')
+      const m2 = monde()
+      await poserConflit(m2)
+      await exporterSlideLots({ ...avecEquipes(m2, []), assistant: new AssistantFactice([{ code: 'quota_atteint' }]) })()
+      expect(m2.rendu.slidesObjet[0]?.contenu).toMatchObject({ lecture_par_ia: false })
+    })
   })
 })

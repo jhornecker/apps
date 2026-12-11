@@ -199,10 +199,14 @@ import { telechargerSchemaEvaluation } from './requetes/telecharger-schema-evalu
 import { lireCorrespondancesStack } from './requetes/correspondances-stack.ts'
 import { lireSynchronisationTechnologies } from './requetes/synchronisation-technologies.ts'
 import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
+import type { DepotLots } from './ports/depot-lots.ts'
+import * as lotsEcriture from './lots-ecriture/moteur.ts'
+import { err } from '@cadre/domaine'
+import { validation } from './commandes/commun.ts'
 import { apercuSeuilsNotation, lireEcranSeuils } from './requetes/ecran-seuils.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & { perimetres?: ParametragePerimetres | undefined; visites?: JournalVisites | undefined } & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined; ecrivainEquipes?: EcrivainEquipes | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined; ecrivainCsv?: EcrivainCsv | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
+export type DepsApplication = DepsEcriture & { perimetres?: ParametragePerimetres | undefined; visites?: JournalVisites | undefined } & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined; ecrivainEquipes?: EcrivainEquipes | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined; ecrivainCsv?: EcrivainCsv | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie & { lots?: DepotLots | undefined }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -224,8 +228,20 @@ export const composerUseCases = (deps: DepsApplication) => {
     const r = await (genre === 'masse' ? confirmationMasse : genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
     return r.ok ? ok({ statut: r.valeur.statut }) : r
   }
+  // Lots d'écriture (UX-E14) : sans dépôt de lots (maquette, MCP lecture seule), chaque commande répond « fonction inactive ».
+  const lots = deps.lots
+  const lotsDeps = lots === undefined ? undefined : { ...deps, lots, casTraces: (trace: TraceSaisie) => casTraces(trace) as unknown as lotsEcriture.CasLot }
+  const lot = <A extends unknown[], R>(f: (d: lotsEcriture.DepsLots) => (...a: A) => Promise<R>) =>
+    (...a: A) => lotsDeps === undefined ? Promise.resolve(err(validation('lots', 'fonction_inactive'))) : f(lotsDeps)(...a)
   return {
     ...base,
+    creerLot: lot(lotsEcriture.creerLot),
+    lireLot: lot(lotsEcriture.lireLot),
+    listerLotsEcriture: lot(lotsEcriture.listerLotsEcriture),
+    demanderValidationLot: lot(lotsEcriture.demanderValidation),
+    validerLot: lot(lotsEcriture.validerLot),
+    refuserLot: lot(lotsEcriture.refuserLot),
+    appliquerLot: lot(lotsEcriture.appliquerLot),
     // Chat assistant (L3-E01)
     lireEtatChat: lireEtatChat(deps),
     creerConversation: creerConversation(deps),

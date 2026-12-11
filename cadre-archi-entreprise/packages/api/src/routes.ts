@@ -33,6 +33,7 @@ import { limiteStricte } from './limite.ts'
 import { enregistrerRoutesBudget } from './routes-budget.ts'
 import { enregistrerRoutesNotation } from './routes-notation.ts'
 import { enregistrerRoutesValeur } from './routes-valeur.ts'
+import { enregistrerRoutesLots } from './routes-lots.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
 import { enregistrerRoutesEnjeuxTags } from './routes-enjeux-tags.ts'
@@ -117,6 +118,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   enregistrerRoutesNotation(serveur, deps)
   enregistrerRoutesValeur(serveur, deps)
   enregistrerRoutesTechnologies(serveur, deps)
+  enregistrerRoutesLots(serveur, deps)
   enregistrerRoutesEvaluations(serveur, deps)
   enregistrerRoutesMep(serveur, deps)
 

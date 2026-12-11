@@ -1053,8 +1053,8 @@
     "etapes": {
       "etiquette": "Étapes de la campagne",
       "arbitrer": "Arbitrer",
-      "arbitrer_aide": "retenir, montants, priorités",
-      "arbitrer_annuelle": "projeter, montants, priorités",
+      "arbitrer_aide": "planifier, montants, priorités",
+      "arbitrer_annuelle": "retenir, montants, priorités",
       "planifier": "Planifier",
       "planifier_aide": "dates, budget par trimestre, capacité",
       "cloturer": "Clôturer",
@@ -1090,9 +1090,23 @@
       "phrase_portefeuilles": "{portefeuilles}.",
       "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} K€ : dans le disponible ({ecart})."
     },
+    "lexique": {
+      "titre": "Lexique",
+            "pastille": { "retenue": "retenue", "planifiee": "planifiée", "non_retenue": "non retenue", "reliquat": "reliquat" },
+      "terme": { "cumul": "Cumul" },
+      "definition": {
+        "retenue": "Dans la campagne annuelle : l'initiative compte dans le budget de l'année.",
+        "planifiee": "Mise dans une campagne de période (trimestre) : son coût consomme la base de cette période.",
+        "non_retenue": "Ne compte pas dans le budget ; reste dans la campagne et peut être retenue plus tard.",
+        "reliquat": "Initiative démarrée avant la période : sa part est déjà déduite du budget, hors cumul.",
+        "planifiee_periode": "Dans cette campagne : le coût de la période consomme la base.",
+        "non_retenue_periode": "Pas dans cette campagne ; elle reste proposée et peut y être planifiée.",
+        "cumul": "Total des initiatives comptées, dans l'ordre affiché ; la ligne « reste » montre où l'on dépasse."
+      }
+    },
     "titre_carte": "Initiatives",
-    "aide_periode": "Une initiative retenue est imputée à la campagne : son coût de la période consomme la base · {portee}",
-    "aide_annuelle": "Une initiative projetée compte dans le budget prévu de l'année, sans être retenue · {portee}",
+    "aide_periode": "Une initiative planifiée est imputée à la campagne : son coût de la période consomme la base · {portee}",
+    "aide_annuelle": "Une initiative retenue compte dans le budget de l'année ; planifiée, elle est de plus mise dans un trimestre · {portee}",
     "affichage": {
       "etiquette": "Affichage",
       "classique": "Classique",
@@ -1104,8 +1118,8 @@
       "budget": "Budget de l'exercice {annee}"
     },
     "colonne": {
-      "retenue": "Retenue",
-      "projetee": "Projetée",
+      "retenue": "Planifiée",
+      "projetee": "Retenue",
       "initiative": "ID",
       "titre": "Initiative",
       "portefeuille": "Ptf",
@@ -1116,32 +1130,35 @@
     },
     "groupe": {
       "engagees_avant": "Engagées dans une campagne précédente, en cours sur {periode} ({n})",
-      "retenues": "Retenues dans {periode} ({n})",
-      "a_arbitrer_dabord": "À arbitrer d'abord : projetées pour {periode} ou restées des campagnes précédentes ({n})",
+      "retenues": "Planifiées dans {periode} ({n})",
+      "a_arbitrer_dabord": "À arbitrer d'abord : retenues pour {periode} ou restées des campagnes précédentes ({n})",
       "autres": "Non retenues ({n})",
       "autres_suite": "Autres non retenues ({n})",
-      "ni_retenues_ni_projetees": "Ni retenues ni projetées ({n})"
+      "ni_retenues_ni_projetees": "Non retenues ({n})"
     },
     "base_periode": "Base de travail {nom} : {montant} K€ (indicative, on peut dépasser)",
     "base_annuelle": "Disponible de l'exercice : {montant} K€",
+    "base_annuelle_apres": "Disponible de l'exercice : {montant} K€ · reste {reste} K€",
     "base_annuelle_portefeuille": "Disponible du portefeuille : {montant} K€",
+    "base_annuelle_portefeuille_apres": "Disponible du portefeuille : {montant} K€ · reste {reste} K€",
     "reste": "reste {montant} K€",
-    "bloc_periode": "· base {periode} {base} · retenu sur {periode} {retenu}",
-    "bloc_annuelle": "· enveloppe {base} · retenu + projeté {retenu}",
+    "bloc_periode": "· base {periode} {base} · planifié sur {periode} {retenu}",
+    "bloc_annuelle": "· enveloppe {base} · retenu {retenu}",
     "hors_portefeuille": "Hors portefeuilles de l'exercice",
     "atterrissage": "Disponible de l'exercice : {disponible} K€ · atterrissage projeté {total} K€",
     "dont": "dont {periode} {montant}",
     "alertes": "Alertes",
     "alertes_ligne": "{n} alerte | {n} alertes",
     "choix": {
-      "retenir": "Retenir {id}",
-      "projeter": "Projeter {id}",
-      "engagee": "Retenue dans {campagne} ; se modifie depuis cette campagne ou la fiche",
-      "retenue_dans": "Retenue dans {campagne}",
-      "retenue": "retenue {campagne}",
+      "retenir": "Planifier {id}",
+      "projeter": "Retenir {id}",
+      "engagee": "Planifiée dans {campagne} ; se modifie depuis cette campagne ou la fiche",
+      "retenue_dans": "Planifiée dans {campagne}",
+      "retenue": "planifiée {campagne}",
       "non_retenue": "non retenue",
-      "retirer_retenue": "Retirer la retenue dans {campagne}",
-      "retenir_annuelle": "Retenir {id} dans la campagne de période choisie par le serveur"
+      "retenue_annuelle": "retenue",
+      "retirer_retenue": "Retirer la planification dans {campagne}",
+      "retenir_annuelle": "Planifier {id} dans la campagne de période choisie par le serveur"
     },
     "sans_budget": {
       "titre": "{n} initiative sans budget | {n} initiatives sans budget",
@@ -1380,6 +1397,8 @@
     "arbitrage": "Retenu + projeté",
     "suivi": "Atterrissage",
     "exporter_slide": "Exporter la slide coût par équipe (pptx)",
+    "slide_budget_court": "Exporter en slide : Budget",
+    "slide_cout_court": "Exporter en slide : coût par équipe",
     "exporter_slide_budget": "Exporter la slide Budget (pptx)",
     "export_en_cours": "Export en cours…",
     "export_fait": "Export prêt : {nom}"

@@ -8,7 +8,7 @@ const { t } = useI18n()
 
 <template>
   <i18n-t
-    keypath="maquette.ordre.attend"
+    keypath="ordre.attend"
     tag="span"
     class="attend"
   >
@@ -17,7 +17,7 @@ const { t } = useI18n()
         v-for="(id, k) in ids"
         :key="id"
       >
-        <span v-if="k > 0">{{ t('maquette.ordre.separateur') }}</span>
+        <span v-if="k > 0">{{ t('ordre.separateur') }}</span>
         <IdLink
           :id="id"
           :titre="titres.get(id)"

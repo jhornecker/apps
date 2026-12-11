@@ -2,6 +2,7 @@ import type { Registre, Utilisateur } from '@cadre/application'
 import { z } from 'zod'
 import { LIMITES_MCP } from './limites.ts'
 import { appelerOutil, listerOutilsMcp } from './outils.ts'
+import { appelerOutilEcriture, NOMS_OUTILS_ECRITURE, OUTILS_ECRITURE, type CasLotsMcp, type EcritureMcp } from './outils-ecriture.ts'
 import type { PerimetreMcp } from './perimetre.ts'
 
 /**
@@ -44,6 +45,8 @@ export type ContexteMcp = {
   readonly registre: Registre
   readonly perimetre: PerimetreMcp
   readonly journaliser: (appel: AppelJournalise) => void
+  /** Outils d'écriture : présents seulement si le service les offre ET que le jeton porte le scope `cadre.ecriture`. */
+  readonly ecriture?: { readonly cas: CasLotsMcp; readonly config: EcritureMcp } | undefined
 }
 
 const INSTRUCTIONS =
@@ -73,11 +76,22 @@ const traiterUne = async (brut: unknown, ctx: ContexteMcp): Promise<ReponseRpc |
       case 'ping':
         return succes(id, {})
       case 'tools/list':
-        return succes(id, { tools: listerOutilsMcp(ctx.utilisateur.roles, ctx.perimetre) })
+        return succes(id, { tools: [...listerOutilsMcp(ctx.utilisateur.roles, ctx.perimetre), ...(ctx.ecriture === undefined ? [] : OUTILS_ECRITURE)] })
       case 'tools/call': {
         const p = ParamsAppel.safeParse(params ?? {})
         if (!p.success) return erreur(id, -32602, 'paramètres invalides')
         const debut = performance.now()
+        if (ctx.ecriture !== undefined && NOMS_OUTILS_ECRITURE.has(p.data.name)) {
+          const e = await appelerOutilEcriture(ctx.ecriture.cas, ctx.ecriture.config, p.data.name, p.data.arguments)
+          const dureeMs = Math.round(performance.now() - debut)
+          if (e === undefined) {
+            ctx.journaliser({ outil: p.data.name, dureeMs, statut: 'invalide', role: rolesDe(ctx.utilisateur) })
+            return erreur(id, -32602, 'arguments invalides')
+          }
+          const refuse = e.code === 'non_autorise' || e.code === 'non_authentifie'
+          ctx.journaliser({ outil: p.data.name, dureeMs, statut: refuse ? 'refuse' : e.erreur ? 'erreur' : 'ok', role: rolesDe(ctx.utilisateur) })
+          return succes(id, { content: [{ type: 'text', text: e.texte }], isError: e.erreur })
+        }
         const r = await appelerOutil(ctx.registre, ctx.perimetre, p.data.name, p.data.arguments)
         const dureeMs = Math.round(performance.now() - debut)
         const outil = r.genre === 'protocole' && r.statut === 'inconnu' ? 'inconnu' : p.data.name

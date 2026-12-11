@@ -11,11 +11,12 @@ import { partiesTrimestre } from '~/utils/trimestres'
  * Mise en évidence d'une initiative (survol, focus clavier, toucher) : ses flèches et ses initiatives liées restent pleines, le reste est grisé ; Échap ou toucher ailleurs l'annule.
  * Le SVG est une image (`role="img"`) : son équivalent accessible est la vue liste, proposée juste au-dessus.
  */
-const props = defineProps<{ ordre: OrdreConstructionApi }>()
+const props = defineProps<{ ordre: OrdreConstructionApi; avecSansLien?: boolean }>()
 const emit = defineEmits<{ liste: [] }>()
 const { t } = useI18n()
 
-const arbre = computed(() => calculerArbre(props.ordre, (v) => Math.ceil(t(v === 'bloque' ? 'maquette.ordre.arbre.bloque' : 'maquette.ordre.arbre.ensemble').length * DIM.caractereL)))
+const arbre = computed(() => calculerArbre(props.ordre, (v) => Math.ceil(t(v === 'bloque' ? 'ordre.arbre.bloque' : 'ordre.arbre.ensemble').length * DIM.caractereL), props.avecSansLien === true))
+const etiquetteConflit = (n: number): string => t('ordre.conflits.ecart_court', n)
 const survol = ref<string | null>(null)
 const epingle = ref<string | null>(null)
 const actif = computed(() => survol.value ?? epingle.value)
@@ -23,19 +24,20 @@ const proches = computed(() => (actif.value === null ? null : liees(arbre.value,
 const carteEstPleine = (id: string): boolean => proches.value === null || proches.value.has(id)
 const flecheEstPleine = (de: string, vers: string): boolean => actif.value === null || de === actif.value || vers === actif.value
 const cadreEstPlein = (membres: readonly string[]): boolean => proches.value === null || membres.some((m) => proches.value?.has(m) === true)
-const libelleRangee = (r: { type: 'etape' | 'bloque'; rang: number }): string => (r.type === 'bloque' ? t('maquette.ordre.arbre.a_trancher') : t('maquette.ordre.arbre.etape', { n: r.rang }))
+const libelleRangee = (r: { type: 'etape' | 'bloque' | 'sans_lien'; rang: number }): string =>
+  r.type === 'bloque' ? t('ordre.arbre.a_trancher') : r.type === 'sans_lien' ? t('ordre.arbre.sans_lien') : t('ordre.arbre.etape', { n: r.rang })
 const demarrage = (d: string | null): string =>
-  d === null ? t('maquette.ordre.arbre.non_place') : t('maquette.ordre.arbre.demarrage', { t: t('budget.grille.trimestre', { n: partiesTrimestre(d).trimestre, annee: partiesTrimestre(d).annee }) })
+  d === null ? t('ordre.arbre.non_place') : t('ordre.arbre.demarrage', { t: t('budget.grille.trimestre', { n: partiesTrimestre(d).trimestre, annee: partiesTrimestre(d).annee }) })
 const resume = computed(() =>
-  t('maquette.ordre.arbre.resume', {
-    etapes: t('maquette.ordre.arbre.resume_etapes', props.ordre.niveaux.length),
-    initiatives: t('maquette.ordre.arbre.resume_initiatives', arbre.value.cartes.length),
-    ensembles: t('maquette.ordre.arbre.resume_ensembles', arbre.value.cadres.filter((c) => c.variante === 'ensemble').length),
-    bloques: t('maquette.ordre.arbre.resume_bloques', props.ordre.bloques.length),
+  t('ordre.arbre.resume', {
+    etapes: t('ordre.arbre.resume_etapes', props.ordre.niveaux.length),
+    initiatives: t('ordre.arbre.resume_initiatives', arbre.value.cartes.length),
+    ensembles: t('ordre.arbre.resume_ensembles', arbre.value.cadres.filter((c) => c.variante === 'ensemble').length),
+    bloques: t('ordre.arbre.resume_bloques', props.ordre.bloques.length),
   }),
 )
 const libelleCarte = (c: { id: string; titre: string; priorite: string; demarrage: string | null }): string =>
-  t('maquette.ordre.arbre.carte_aria', { id: c.id, titre: c.titre, priorite: t(`priorisation.court.${c.priorite}`), demarrage: demarrage(c.demarrage) })
+  t('ordre.arbre.carte_aria', { id: c.id, titre: c.titre, priorite: t(`priorisation.court.${c.priorite}`), demarrage: demarrage(c.demarrage) })
 const annuler = (): void => {
   survol.value = null
   epingle.value = null
@@ -58,14 +60,14 @@ const touche = (e: KeyboardEvent, id: string): void => {
     @keydown.esc="annuler"
   >
     <p class="aide">
-      {{ t('maquette.ordre.arbre.legende') }}
+      {{ t('ordre.arbre.legende') }}
       <button
         type="button"
         class="lien"
         data-test="ordre-vers-liste"
         @click="emit('liste')"
       >
-        {{ t('maquette.ordre.arbre.vers_liste') }}
+        {{ t('ordre.arbre.vers_liste') }}
       </button>
     </p>
     <div class="defile">
@@ -112,22 +114,39 @@ const touche = (e: KeyboardEvent, id: string): void => {
             v-if="c.etiquette"
             :x="c.etiquette.x"
             :y="c.etiquette.y"
-          >{{ t(c.variante === 'bloque' ? 'maquette.ordre.arbre.bloque' : 'maquette.ordre.arbre.ensemble') }}</text>
+          >{{ t(c.variante === 'bloque' ? 'ordre.arbre.bloque' : 'ordre.arbre.ensemble') }}</text>
         </g>
         <g
           v-for="(f, k) in arbre.fleches"
           :key="`f${k}`"
           class="fleche"
-          :class="{ rouge: f.rouge, grise: !flecheEstPleine(f.de, f.vers) }"
+          :class="{ rouge: f.rouge, conflit: f.conflit !== null, grise: !flecheEstPleine(f.de, f.vers) }"
         >
           <path :d="f.d" />
           <polygon :points="f.pointe" />
+          <g
+            v-if="f.etiquette !== null && f.conflit !== null"
+            class="ecart"
+            :transform="`translate(${f.etiquette.x} ${f.etiquette.y})`"
+          >
+            <rect
+              x="-34"
+              y="-10"
+              width="68"
+              height="20"
+              rx="10"
+            />
+            <text
+              y="4"
+              text-anchor="middle"
+            >{{ etiquetteConflit(f.conflit) }}</text>
+          </g>
         </g>
         <g
           v-for="c in arbre.cartes"
           :key="c.id"
           class="carte"
-          :class="{ grise: !carteEstPleine(c.id), actif: actif === c.id }"
+          :class="{ grise: !carteEstPleine(c.id), actif: actif === c.id, conflit: c.enConflit }"
           role="button"
           tabindex="0"
           :aria-label="libelleCarte(c)"
@@ -141,7 +160,7 @@ const touche = (e: KeyboardEvent, id: string): void => {
           @click.stop="toucher(c.id)"
           @keydown="touche($event, c.id)"
         >
-          <title>{{ t('maquette.ordre.arbre.titre_carte', { id: c.id, titre: c.titre }) }}</title>
+          <title>{{ t('ordre.arbre.titre_carte', { id: c.id, titre: c.titre }) }}</title>
           <rect
             class="fond"
             :width="DIM.carteL"
@@ -206,6 +225,11 @@ text { fill: var(--texte); font-size: 13px; }
 .fleche polygon { fill: var(--texte-secondaire); }
 .fleche.rouge path { stroke: var(--statut-ecart); }
 .fleche.rouge polygon { fill: var(--statut-ecart); }
+.fleche.conflit path { stroke: var(--statut-ecart); stroke-width: 2.5; stroke-dasharray: 7 5; }
+.fleche.conflit polygon { fill: var(--statut-ecart); }
+.fleche .ecart rect { fill: var(--statut-ecart); }
+.fleche .ecart text { fill: var(--surface); font-size: 11.5px; font-weight: 700; }
+.carte.conflit .fond { stroke: var(--statut-ecart); stroke-width: 2; }
 .carte { cursor: pointer; outline: none; }
 .carte .fond { fill: var(--surface); stroke: var(--bordure-forte); stroke-width: 1.5; }
 .carte.actif .fond, .carte:hover .fond { stroke: var(--couleur-accent); }

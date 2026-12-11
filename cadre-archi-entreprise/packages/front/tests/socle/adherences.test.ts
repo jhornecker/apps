@@ -419,6 +419,10 @@ describe('page Adhérences', () => {
     bloques: [{ motif: 'cycle_dependances', initiatives: [
       { id: 'INI-002', titre: 'ERP', priorite: 'p1', demarrage: null, attend: ['INI-006'] }, { id: 'INI-006', titre: 'Référentiel', priorite: 'p2', demarrage: null, attend: ['INI-002'] },
     ] }],
+    conflits: [{ amont: 'INI-003', aval: 'INI-001', ecart: 3 }],
+    liensTenus: 0,
+    pointBloquant: { initiative: 'INI-003', touchees: 1 },
+    sansLien: [{ id: 'INI-009', titre: 'Veille', priorite: 'p3', demarrage: null, attend: [] }],
   }
   const avecOrdre = (): void => { lire.mockImplementation((chemin: string) => Promise.resolve(chemin === 'adherences/ordre' ? ORDRE : matrice())) }
   it('« Proposer un ordre de construction » remplace la matrice par l\'arbre ; « Retour à la matrice » la rend ; l\'URL suit', async () => {
@@ -431,7 +435,7 @@ describe('page Adhérences', () => {
     await vi.waitFor(() => expect(w.find('[data-test="ordre"]').exists()).toBe(true))
     expect(lire).toHaveBeenCalledWith('adherences/ordre')
     expect(naviguer).toHaveBeenLastCalledWith({ query: expect.objectContaining({ vue: 'ordre' }) }, { replace: true })
-    expect(w.find('table').exists()).toBe(false)
+    expect(w.find('.defilement table').exists()).toBe(false)
     expect(w.find('[data-test="ordre"]').exists()).toBe(true)
     // L'arbre est le rendu par défaut ; la liste s'ouvre par « Vue liste ».
     expect(w.find('[data-test="ordre-arbre"]').exists()).toBe(true)
@@ -456,6 +460,21 @@ describe('page Adhérences', () => {
     requeteUrl = { vue: 'ordre' }
     const w = page()
     await vi.waitFor(() => expect(w.find('[data-test="ordre"]').exists()).toBe(true))
+  })
+  it('l\'ordre dit les conflits servis (boucle, date, point bloquant), range les initiatives sans lien sous un repli et les montre sur demande', async () => {
+    avecOrdre()
+    requeteUrl = { vue: 'ordre' }
+    const w = page()
+    await vi.waitFor(() => expect(w.find('[data-test="ordre-synthese"]').exists()).toBe(true))
+    expect(w.find('[data-test="ordre-puce-boucles"]').text()).toBe('1 boucle à trancher')
+    expect(w.find('[data-test="ordre-puce-dates"]').text()).toContain('1 date en conflit')
+    expect(w.find('[data-test="ordre-puce-bloquant"]').text()).toContain('INI-003')
+    expect(w.find('[data-test="ordre-conflits"]').text()).toContain('−3 trimestres')
+    expect(w.find('[data-test="ordre-sans-lien-masques"]').text()).toContain('1 initiative sans aucun lien masquée')
+    expect(w.find('[data-id="INI-009"]').exists()).toBe(false)
+    await w.find('[data-test="ordre-seulement-liees"]').setValue(false)
+    expect(w.find('[data-id="INI-009"]').exists()).toBe(true)
+    expect(w.find('[data-test="ordre-sans-lien-masques"]').exists()).toBe(false)
   })
   it('au-delà de 150 initiatives sans filtre : aucune matrice, le filtre est obligatoire', async () => {
     lire.mockResolvedValue(matrice({ filtreObligatoire: true, total: 200, initiatives: [], adherences: [], dependances: [] }))

@@ -1,4 +1,4 @@
-import { calculerOrdreConstruction, comparerIds, indexDe, ok, type Initiative, type Placement, type Result, type Trimestre } from '@cadre/domaine'
+import { calculerConflitsDates, calculerOrdreConstruction, comparerIds, comparerNoeudsOrdre, indexDe, ok, type Initiative, type Placement, type Result, type Trimestre } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { chargerAdherences } from './adherences.ts'
@@ -51,11 +51,21 @@ export const lireOrdreConstruction =
       return i === undefined ? [] : [{ id: i.id, titre: i.titre, priorite: i.priorite, demarrage: premierDemarrage(i, contexte.placements), attend: [...(attend.get(id) ?? [])].sort(comparerIds) as InitiativeOrdonnee['attend'] }]
     })
     const ordre = calculerOrdreConstruction(noeuds, prerequis, paires)
+    const dansBoucle = new Set(ordre.bloques.flatMap((g) => g.map((i) => i.id as string)))
+    const dates = calculerConflitsDates(noeuds, prerequis, dansBoucle)
+    const sansLien: InitiativeOrdonnee[] = [...actives.values()]
+      .filter((i) => !presentes.has(i.id as string))
+      .map((i) => ({ id: i.id, titre: i.titre, priorite: i.priorite, demarrage: premierDemarrage(i, contexte.placements), attend: [] }))
+      .sort(comparerNoeudsOrdre)
     return ok({
       niveaux: ordre.niveaux.map((n) => ({
         rang: n.rang,
         elements: n.groupes.map((g) => (g.length === 1 ? { type: 'initiative' as const, initiative: g[0] as InitiativeOrdonnee } : { type: 'ensemble' as const, motif: 'adherence' as const, initiatives: [...g] })),
       })),
       bloques: ordre.bloques.map((g) => ({ motif: 'cycle_dependances' as const, initiatives: [...g] })),
+      conflits: dates.conflits.map((c) => ({ amont: c.amont as InitiativeOrdonnee['id'], aval: c.aval as InitiativeOrdonnee['id'], ecart: c.ecart })),
+      liensTenus: dates.liensTenus,
+      pointBloquant: dates.pointBloquant === null ? null : { initiative: dates.pointBloquant.initiative as InitiativeOrdonnee['id'], touchees: dates.pointBloquant.touchees },
+      sansLien,
     })
   }

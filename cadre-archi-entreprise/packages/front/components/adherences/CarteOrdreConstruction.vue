@@ -8,7 +8,7 @@ import Carte from '~/components/socle/Carte.vue'
 
 /**
  * MAQUETTE SEULEMENT (route `GET /adherences/ordre` servie, écran pas encore validé) : la carte de la vue « ordre de construction » (titre, retour à la matrice,
- * rendu arbre ou liste). Chargée par `__MAQUETTE__` ; le rendu choisi est reporté dans l'URL (`?rendu=liste`, l'arbre est le défaut).
+ * rendu arbre ou liste). Le rendu choisi est reporté dans l'URL (`?rendu=liste`, l'arbre est le défaut).
  */
 const emit = defineEmits<{ retour: [] }>()
 const { t } = useI18n()
@@ -20,7 +20,7 @@ watch(rendu, () => {
 </script>
 
 <template>
-  <Carte :titre="t('maquette.ordre.titre')">
+  <Carte :titre="t('ordre.titre')">
     <template #action>
       <BoutonExportSlide
         commande="exporterSlideLots"
