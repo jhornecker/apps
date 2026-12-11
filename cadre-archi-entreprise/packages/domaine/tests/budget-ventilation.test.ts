@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  changementsSuivis, disponibleParNature, Exercice, partsEnveloppe, reliquatsParNature, reserveParNature, ventilationAnnuelle, lignePeriode,
+  changementsSuivis, disponibleParNature, Exercice, exerciceSuivantACreer, partsEnveloppe, reliquatsParNature, reserveParNature, ventilationAnnuelle, lignePeriode,
   type CadrePeriode, type ExerciceId, type IniId, type LignePeriode, type MontantsInitiative,
 } from '../src/index.ts'
 import { EXERCICE } from './fixtures/exemples.ts'
@@ -206,5 +206,16 @@ describe('historique des nouveaux champs', () => {
       { champ: 'enveloppeLignes', cle: null, avant: null, apres: `capex:${String(6000 * K)},opex:${String(4000 * K)}` },
       { champ: 'ventilation', cle: null, avant: false, apres: true },
     ])
+  })
+})
+
+describe('passage d\'exercice', () => {
+  it('l\'exercice suivant recopie l\'option ; ses enveloppes (et leurs lignes) naissent vides', () => {
+    const e = exercice({ ventilation: true, enveloppe: 10_000 * K, enveloppeLignes: [{ montant: 10_000 * K }], portefeuilles: [{ portefeuille: 'digital', enveloppe: 100 * K, enveloppeLignes: [{ montant: 100 * K }] }] })
+    const passage = { suivant: 'EXE-2028', annee: 2028, run: { reconduit: 0, runExistantSuivant: 0, bascule: [] } } as unknown as Parameters<typeof exerciceSuivantACreer>[1]
+    const suivant = Exercice.parse({ ...exerciceSuivantACreer(e, passage), titre: 'Budget 2028', creeLe: '2027-12-01', creePar: 'a.durand', modifieLe: '2027-12-01', modifiePar: 'a.durand' })
+    expect(suivant.ventilation).toBe(true)
+    expect([suivant.enveloppe, suivant.enveloppeLignes]).toEqual([null, []])
+    expect(suivant.portefeuilles).toMatchObject([{ portefeuille: 'digital', enveloppe: null, enveloppeLignes: [] }])
   })
 })
