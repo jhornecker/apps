@@ -8,7 +8,7 @@ import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import type { InitiativeOrdonneeApi, OrdreConstructionApi } from '~/utils/adherences'
 
 /**
- * MAQUETTE SEULEMENT (route `GET /adherences/ordre` servie, écran pas encore validé) : chargé par `__MAQUETTE__`, textes dans `locales/fr/maquette.json`.
+ * Écran validé (11 décembre 2026), route `GET /adherences/ordre` ; textes dans `locales/fr/maquette.json` (clés `maquette.ordre.*`, nom historique).
  * Ordre de construction (remplace la matrice) : par défaut un arbre graphique (`ArbreOrdreConstruction`), ou, en « Vue liste » (`?rendu=liste`, équivalent accessible de l'arbre), une liste de niveaux successifs ; un niveau suit ceux dont il dépend. Les initiatives adhérentes
  * d'un même niveau forment un groupe « à construire ensemble » (une adhérence ne donne pas d'ordre) ; un cycle de dépendances est un groupe « bloqué, à trancher ».
  * Présentation seulement : niveaux, groupes et tris viennent du serveur.
