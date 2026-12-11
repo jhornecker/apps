@@ -37,7 +37,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       const [genere, versionne] = [await lireTout(sortie), await lireTout(SEEDS)]
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(156)
+      expect(Object.keys(versionne)).toHaveLength(157)
       // UX-E12-L4 : ni décision de priorisation (DEC-011), ni lien `priorise`, ni `rang` dans une initiative ou un cliché.
       expect(Object.keys(versionne)).not.toContain('decisions/DEC-011.md')
       for (const [chemin, texte] of Object.entries(versionne)) {

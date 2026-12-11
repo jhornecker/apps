@@ -170,11 +170,15 @@ def _application(c: _Contexte, o: SlideApplication) -> None:
         note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note, h=int(1.1 * CM))
 
 
+_TON_GRAVITE = {"mineure": "gris", "moyenne": "orange", "majeure": "rouge"}
+_TON_ETAT_NC = {"ouverte": "orange", "acceptee": "bleu", "en_remediation": "vert", "levee": "gris"}
+
+
 def _regles_ecart(c: _Contexte, o: SlideReglesEcart) -> None:
     s = c.slide(o.titre or c.t("regle_titre"), o.sous_titre)
-    lignes = [Ligne([Cellule(r.regle), r.objet, r.nature, r.decision or "—", r.echeance or "—", Cellule(r.etat.texte, r.etat.ton)]) for r in o.lignes]
+    lignes = [Ligne([Cellule(r.regle), r.objet, Cellule(c.t(f"gravite_{r.gravite}"), _TON_GRAVITE[r.gravite]), r.decision or "—", r.echeance or "—", Cellule(c.t(f"nc_{r.etat}"), _TON_ETAT_NC[r.etat])]) for r in o.lignes]
     tableau = Tableau(
-        [Colonne(c.t("regle"), 2.4, True), Colonne(c.t("objet_concerne"), 1.2), Colonne(c.t("nature_ecart"), 1.5), Colonne(c.t("decision_liee"), 1.2), Colonne(c.t("echeance"), 1.0), Colonne(c.t("etat"), 1.3)],
+        [Colonne(c.t("regle"), 2.4, True), Colonne(c.t("objet_concerne"), 1.2), Colonne(c.t("gravite"), 1.5), Colonne(c.t("decision_liee"), 1.2), Colonne(c.t("echeance"), 1.0), Colonne(c.t("etat"), 1.3)],
         lignes,
         hauteur_ligne=int(1.2 * CM),
         lignes_texte=2,
@@ -184,15 +188,23 @@ def _regles_ecart(c: _Contexte, o: SlideReglesEcart) -> None:
         note(s, MARGE, fin + int(0.6 * CM), c.utile, o.note)
 
 
+_TON_DECISION = {"brouillon": "gris", "soumise": "orange", "acceptee": "vert", "rejetee": "rouge", "remplacee": "gris", "depreciee": "gris"}
+
+
+def _date_fr(iso: str) -> str:
+    a, m, j = iso.split("-")
+    return f"{j}/{m}/{a}"
+
+
 def _instance(c: _Contexte, o: SlideInstance) -> None:
     s = c.slide(o.titre or c.t("instance_titre"), o.sous_titre)
     gauche = int(c.utile * 0.62)
     f = forme(s, MARGE, HAUT, gauche, int(1.5 * CM), FOND_NOTE, rond=0.1)
-    cols = [(c.t("instance"), o.instance), (c.t("date"), o.date), (c.t("duree"), f"{o.duree_min} {c.t('minutes')}"), (c.t("membres"), str(o.membres))]
+    cols = [(c.t("instance"), o.instance), (c.t("date"), _date_fr(o.date)), (c.t("duree"), f"{o.duree_min} {c.t('minutes')}"), (c.t("membres"), str(o.membres))]
     cw = gauche // 4
     for i, (k, v) in enumerate(cols):
         zone(s, MARGE + i * cw + int(0.3 * CM), HAUT + int(0.1 * CM), cw, int(1.3 * CM), [(k, 10, ENCRE, True), (v, 12, ENCRE, False)], ancre=MSO_ANCHOR.MIDDLE)
-    lignes = [Ligne([str(i), sj.sujet, sj.type, f"{sj.duree_min} {c.t('minutes')}" if sj.duree_min else "", sj.porteur or "", Cellule(sj.etat.texte, sj.etat.ton) if sj.etat else ""]) for i, sj in enumerate(o.sujets, 1)]
+    lignes = [Ligne([str(i), sj.sujet, c.t(f"sujet_{sj.type}"), f"{sj.duree_min} {c.t('minutes')}" if sj.duree_min else "", sj.porteur or "", Cellule(c.t(f"decision_{sj.etat}"), _TON_DECISION[sj.etat]) if sj.etat else ""]) for i, sj in enumerate(o.sujets, 1)]
     tableau = Tableau(
         [Colonne(c.t("numero"), 0.4), Colonne(c.t("sujet"), 2.8, True), Colonne(c.t("type"), 1.0), Colonne(c.t("duree"), 0.9), Colonne(c.t("porteur"), 1.0), Colonne(c.t("etat"), 1.4)],
         lignes,
@@ -204,14 +216,16 @@ def _instance(c: _Contexte, o: SlideInstance) -> None:
     dessiner_tableau(s, tableau, MARGE, HAUT + int(1.9 * CM), gauche)
     x = MARGE + gauche + int(0.5 * CM)
     w = c.utile - gauche - int(0.5 * CM)
-    forme(s, x, HAUT, w, int(2.4 * CM), FOND_NOTE, rond=0.08)
+    lignes_issues = (len(o.issues[:6]) + 1) // 2
+    h_issues = int((1.3 + 0.9 * max(lignes_issues, 1)) * CM)
+    forme(s, x, HAUT, w, h_issues, FOND_NOTE, rond=0.08)
     zone(s, x + int(0.3 * CM), HAUT + int(0.1 * CM), w, int(0.8 * CM), [(c.t("issues"), 15, ENCRE, True)])
-    cx = x + int(0.4 * CM)
-    for p in o.issues[:6]:
-        pastille(s, cx, HAUT + int(1.3 * CM), int(2.4 * CM), p.texte, p.ton)
-        cx += int(2.5 * CM)
-    forme(s, x, HAUT + int(2.7 * CM), w, int(2.8 * CM), FOND_NOTE, rond=0.08)
-    zone(s, x + int(0.3 * CM), HAUT + int(2.8 * CM), w - int(0.6 * CM), int(2.6 * CM), [(c.t("livrables"), 15, ENCRE, True)] + [(li, 12, DISCRET, False) for li in o.livrables], ancre=MSO_ANCHOR.TOP)
+    for i, p in enumerate(o.issues[:6]):
+        pastille(s, x + int(0.4 * CM) + (i % 2) * int(3.9 * CM), HAUT + int(1.1 * CM) + (i // 2) * int(0.9 * CM), int(3.7 * CM), f"{p.nombre} · {c.t(f'decision_{p.statut}')}", _TON_DECISION[p.statut])
+    livrables = ([c.t("livrable_odj").format(date=_date_fr(o.ordre_du_jour_valide_le))] if o.ordre_du_jour_valide_le else []) + ([c.t("livrable_pack").format(date=_date_fr(o.pack_envoye_le))] if o.pack_envoye_le else []) + ([c.t("livrable_actions").format(n=o.actions_a_suivre)] if o.actions_a_suivre else [])
+    y2 = HAUT + h_issues + int(0.3 * CM)
+    forme(s, x, y2, w, int(2.8 * CM), FOND_NOTE, rond=0.08)
+    zone(s, x + int(0.3 * CM), y2 + int(0.1 * CM), w - int(0.6 * CM), int(2.6 * CM), [(c.t("livrables"), 15, ENCRE, True)] + [(li, 12, DISCRET, False) for li in livrables], ancre=MSO_ANCHOR.TOP)
 
 
 def _equipe(c: _Contexte, o: SlideEquipe) -> None:
@@ -293,6 +307,20 @@ def _cout_equipe(c: _Contexte, o: SlideCoutEquipe) -> None:
         zone(s, x + int(0.3 * CM), HAUT + int(0.2 * CM), w - int(0.6 * CM), int(6.6 * CM), [(c.t("lecture_titre"), 14, ENCRE, True)] + [(li, 12, DISCRET, False) for li in o.lecture], ancre=MSO_ANCHOR.TOP)
 
 
+_SUFFIXE_UNITE = {"pourcentage": " %", "nombre": "", "euros": " €", "heures": " h", "minutes": " min"}
+
+
+def _nombre(v: float) -> str:
+    return f"{v:.1f}".rstrip("0").rstrip(".").replace(".", ",") if v != int(v) else str(int(v))
+
+
+def _valeur_resultat(c: _Contexte, r) -> str:  # type: ignore[no-untyped-def]
+    """« actuel / cible unité », ou « à mesurer » tant que la valeur ou la cible manque : le domaine a déjà calculé la progression."""
+    if r.progression is None:
+        return c.t("a_mesurer")
+    return f"{_nombre(r.actuel)} / {_nombre(r.cible)}{_SUFFIXE_UNITE[r.unite]}"
+
+
 def _enjeux(c: _Contexte, o: SlideEnjeux) -> None:
     s = c.slide(o.titre or c.t("enjeux_titre"), o.sous_titre)
     n = max(len(o.strategiques), 1)
@@ -311,9 +339,9 @@ def _enjeux(c: _Contexte, o: SlideEnjeux) -> None:
             y += int(1.0 * CM)
             for r in en.resultats:
                 zone(s, x + int(0.3 * CM), y, int(w * 0.6), int(1.0 * CM), couper(r.libelle, int(w * 0.6), 11, 2), pt=11, couleur=DISCRET)
-                zone(s, x + int(w * 0.55), y, int(w * 0.42), int(0.5 * CM), r.valeur, pt=11, couleur=ENCRE, gras=True, align=PP_ALIGN.RIGHT)
+                zone(s, x + int(w * 0.55), y, int(w * 0.42), int(0.5 * CM), _valeur_resultat(c, r), pt=11, couleur=ENCRE, gras=True, align=PP_ALIGN.RIGHT)
                 pastille(s, x + w - int(2.3 * CM), y + int(0.5 * CM), int(2.1 * CM), c.t(f"mode_{r.mode}"), "bleu", h=int(0.42 * CM), pt=8)
-                barre(s, x + int(0.4 * CM), y + int(1.05 * CM), w - int(0.8 * CM), r.ratio, r.ton, h=int(0.2 * CM))
+                barre(s, x + int(0.4 * CM), y + int(1.05 * CM), w - int(0.8 * CM), (r.progression or 0) / 100, "bleu" if r.progression is not None else "gris", h=int(0.2 * CM))
                 y += int(1.55 * CM)
             y += int(0.3 * CM)
     if o.note:
@@ -324,7 +352,7 @@ def couper_titre(texte: str, largeur: int, pt: float) -> str:
     return couper(texte, largeur - int(0.8 * CM), pt, lignes=2, gras=True)
 
 
-_MATURITE = {1: "rouge", 2: "orange", 3: "vert", 4: "vert_fort"}
+_COUVERTURE_CAPACITE = {"couverte": "vert", "partielle": "orange", "sans_application": "rouge", "redondante": "bleu"}
 
 
 def _capacites(c: _Contexte, o: SlideCapacites) -> None:
@@ -345,7 +373,7 @@ def _capacites(c: _Contexte, o: SlideCapacites) -> None:
             if tw > reste and rangees[-1]:
                 rangees.append([])
                 reste = w_col - int(0.6 * CM)
-            rangees[-1].append((cap.nom, tw, cap.maturite))
+            rangees[-1].append((cap.nom, tw, cap.couverture))
             reste -= tw + pas
         hauteur_zone = int(1.1 * CM) + len(rangees) * (h_tuile + pas) + int(0.2 * CM)
         i = y_col.index(min(y_col))
@@ -355,18 +383,18 @@ def _capacites(c: _Contexte, o: SlideCapacites) -> None:
         for r, rangee in enumerate(rangees):
             cx = x + int(0.3 * CM)
             for nom, tw, mat in rangee:
-                t = forme(s, cx, y + int(1.0 * CM) + r * (h_tuile + pas), tw, h_tuile, CLAIRS[_MATURITE[mat]], rond=0.15, nom=f"capacite-{nom}")
+                t = forme(s, cx, y + int(1.0 * CM) + r * (h_tuile + pas), tw, h_tuile, CLAIRS[_COUVERTURE_CAPACITE[mat]], rond=0.15, nom=f"capacite-{nom}")
                 ecrire(t, nom, pt=pt, couleur=ENCRE, align=PP_ALIGN.CENTER, marges=(0.1, 0))
                 cx += tw + pas
         y_col[i] += hauteur_zone + int(0.35 * CM)
     # Légende de maturité.
     y = max(y_col) + int(0.1 * CM)
-    zone(s, MARGE, y, int(2.4 * CM), int(0.7 * CM), c.t("maturite"), pt=12)
+    zone(s, MARGE, y, int(2.4 * CM), int(0.7 * CM), c.t("couverture"), pt=12)
     cx = MARGE + int(2.4 * CM)
-    for mat in (1, 2, 3, 4):
-        t = forme(s, cx, y + int(0.05 * CM), int(3.0 * CM), int(0.6 * CM), CLAIRS[_MATURITE[mat]], rond=0.5)
-        ecrire(t, c.t(f"maturite_{mat}"), pt=11, gras=True, align=PP_ALIGN.CENTER, marges=(0.05, 0))
-        cx += int(3.2 * CM)
+    for cod in ("couverte", "partielle", "sans_application", "redondante"):
+        t = forme(s, cx, y + int(0.05 * CM), int(3.4 * CM), int(0.6 * CM), CLAIRS[_COUVERTURE_CAPACITE[cod]], rond=0.5)
+        ecrire(t, c.t(f"couverture_cap_{cod}"), pt=11, gras=True, align=PP_ALIGN.CENTER, marges=(0.05, 0))
+        cx += int(3.6 * CM)
 
 
 def largeur_texte_tuile(nom: str, pt: float) -> int:
@@ -390,8 +418,14 @@ def _lots(c: _Contexte, o: SlideLots) -> None:
             zone(s, x + int(0.4 * CM), y + int(0.1 * CM), w - int(0.8 * CM), int(1.2 * CM), couper(lot.titre, w - int(0.8 * CM), 12, 2, True), pt=12, gras=True, ancre=MSO_ANCHOR.TOP)
             if lot.portefeuille:
                 pastille(s, x + w - int(3.2 * CM), y + int(1.35 * CM), int(2.9 * CM), lot.portefeuille, "bleu", h=int(0.5 * CM), pt=9)
-            zone(s, x + int(0.4 * CM), y + int(1.3 * CM), int(w * 0.5), int(0.6 * CM), lot.detail, pt=10, couleur=DISCRET)
-            barre(s, x + int(0.45 * CM), y + int(2.1 * CM), w - int(0.9 * CM), lot.avancement, "vert" if lot.avancement >= 0.5 else "bleu", h=int(0.2 * CM))
+            detail = " · ".join(
+                ([c.t("lot_demarrage").format(trimestre=f"{lot.demarrage[5:]} {lot.demarrage[:4]}")] if lot.demarrage else [c.t("lot_non_place")])
+                + ([c.t("lot_attend").format(n=lot.attend)] if lot.attend else [])
+                + ([c.t("lot_regroupee")] if lot.regroupee else [])
+            )
+            zone(s, x + int(0.4 * CM), y + int(1.3 * CM), int(w * 0.55), int(0.6 * CM), detail, pt=9, couleur=DISCRET)
+            if lot.avancement is not None:
+                barre(s, x + int(0.45 * CM), y + int(2.1 * CM), w - int(0.9 * CM), lot.avancement, "vert" if lot.avancement >= 0.5 else "bleu", h=int(0.2 * CM))
             y += int(2.8 * CM)
 
 
@@ -407,9 +441,15 @@ def _decisions(c: _Contexte, o: SlideDecisions) -> None:
         rond = forme(s, x + int(0.5 * CM), y + int(0.5 * CM), int(0.9 * CM), int(0.9 * CM), BLANC, rond=0.5)
         ecrire(rond, str(i + 1), pt=14, couleur=ENCRE, gras=True, align=PP_ALIGN.CENTER, marges=(0, 0))
         zone(s, x + int(1.6 * CM), y + int(0.35 * CM), w - int(5.2 * CM), int(1.3 * CM), couper(carte.titre, w - int(5.2 * CM), 17, 2, True), pt=17, couleur=BLANC, gras=True)
-        pastille(s, x + w - int(3.4 * CM), y + int(0.6 * CM), int(3.0 * CM), carte.statut.texte, carte.statut.ton)
+        pastille(s, x + w - int(3.4 * CM), y + int(0.6 * CM), int(3.0 * CM), c.t(f"decision_{carte.statut}"), _TON_DECISION[carte.statut])
         zone(s, x + int(0.5 * CM), y + int(1.8 * CM), w - int(1.0 * CM), int(2.2 * CM), couper(carte.texte, w - int(1.0 * CM), 13, 3), pt=13, couleur=BLANC, ancre=MSO_ANCHOR.TOP)
-        zone(s, x + int(0.5 * CM), y + h - int(1.1 * CM), w - int(1.0 * CM), int(0.8 * CM), couper(carte.pied, w - int(1.0 * CM), 10, 1), pt=10, couleur=CLAIRS["gris"])
+        pied = " · ".join(
+            ([c.t("decideur").format(nom=carte.decideur)] if carte.decideur else [])
+            + ([carte.reference] if carte.reference else [])
+            + ([c.t("decision_bloque").format(initiative=carte.bloque)] if carte.bloque else [])
+            + ([c.t("decision_attente").format(n=carte.attente_jours)] if carte.attente_jours is not None else [])
+        )
+        zone(s, x + int(0.5 * CM), y + h - int(1.1 * CM), w - int(1.0 * CM), int(0.8 * CM), couper(pied, w - int(1.0 * CM), 10, 1), pt=10, couleur=CLAIRS["gris"])
     if o.note:
         lignes = (len(o.cartes) + 1) // 2
         note(s, MARGE, HAUT + lignes * (h + ecart), c.utile, o.note, h=int(1.1 * CM))
@@ -443,6 +483,12 @@ def _gantt(c: _Contexte, o: SlideGantt) -> None:
             zone(s, px(m), HAUT + int(0.6 * CM), int(3 * pas), int(0.6 * CM), c.t("trimestre").format(n=n), pt=10, couleur=DISCRET)
             filet(s, px(m), HAUT + int(1.2 * CM), px(m), bas)
     y = HAUT + int(1.5 * CM)
+    # Pas vertical adapté : toutes les barres tiennent entre l'en-tête et le pied (0,85 cm par barre au mieux).
+    nb_barres = sum(len(g.barres) for g in o.groupes)
+    place = bas - int((1.8 if o.jalons else 0.4) * CM) - y
+    pas_y = max(min(int(0.85 * CM), int((place - len(o.groupes) * 0.5 * CM) / max(nb_barres, 1))), int(0.3 * CM))
+    h_barre = int(pas_y * 0.7)
+    pt_barre = 9 if pas_y >= int(0.7 * CM) else 7
     for g in o.groupes:
         zone(s, MARGE, y, etiquettes, int(0.7 * CM), [(g.nom, 12, ENCRE, True)], ancre=MSO_ANCHOR.TOP)
         for b in g.barres:
@@ -452,16 +498,16 @@ def _gantt(c: _Contexte, o: SlideGantt) -> None:
             if b.marge_jusqua:
                 fm = min(_index_mois(b.marge_jusqua) + 1, debut + o.nb_mois)
                 if fm > f:
-                    forme(s, px(f), y, px(fm) - px(f), int(0.6 * CM), RGBColor.from_string("E8DDBF"), rond=0.2, nom=f"marge-{b.libelle}")
+                    forme(s, px(f), y, px(fm) - px(f), h_barre, RGBColor.from_string("E8DDBF"), rond=0.2, nom=f"marge-{b.libelle}")
             if b.externe:
-                bar = forme(s, px(d), y, px(f) - px(d), int(0.6 * CM), None, DISCRET, rond=0.2, nom=f"barre-{b.libelle}")
+                bar = forme(s, px(d), y, px(f) - px(d), h_barre, None, DISCRET, rond=0.2, nom=f"barre-{b.libelle}")
                 bar.line.dash_style = MSO_LINE.DASH
                 couleur_texte = DISCRET
             else:
-                bar = forme(s, px(d), y, px(f) - px(d), int(0.6 * CM), ton(b.ton), rond=0.2, nom=f"barre-{b.libelle}")
+                bar = forme(s, px(d), y, px(f) - px(d), h_barre, ton(b.ton), rond=0.2, nom=f"barre-{b.libelle}")
                 couleur_texte = BLANC
-            ecrire(bar, couper(b.libelle, px(f) - px(d) - int(0.2 * CM), 9), pt=9, couleur=couleur_texte, marges=(0.1, 0))
-            y += int(0.85 * CM)
+            ecrire(bar, couper(b.libelle, px(f) - px(d) - int(0.2 * CM), pt_barre), pt=pt_barre, couleur=couleur_texte, marges=(0.1, 0))
+            y += pas_y
         y += int(0.5 * CM)
     # Jalons : losanges sur une ligne en bas, libellé dessous.
     yj = min(max(y, bas - int(1.8 * CM)), bas - int(1.2 * CM))
@@ -477,7 +523,11 @@ def _gantt(c: _Contexte, o: SlideGantt) -> None:
         sans_style(d)
         d.name = f"jalon-{j.libelle}"
         zone(s, cx - int(1.5 * CM), yj + int(0.6 * CM), int(3 * CM), int(0.6 * CM), j.libelle, pt=9, align=PP_ALIGN.CENTER)
-    zone(s, MARGE, bas + int(0.2 * CM), c.utile, int(0.7 * CM), c.t("gantt_legende"), pt=10, couleur=DISCRET)
+    legende = ([c.t("gantt_legende_jalons")] if o.jalons else []) + ([c.t("gantt_legende_marge")] if any(b.marge_jusqua for g in o.groupes for b in g.barres) else []) + ([c.t("gantt_legende_externe")] if any(b.externe for g in o.groupes for b in g.barres) else [])
+    if legende:
+        zone(s, MARGE, bas + int(0.2 * CM), c.utile, int(0.7 * CM), " · ".join(legende), pt=10, couleur=DISCRET)
+    if o.note:
+        note(s, MARGE, bas + int(0.1 * CM), c.utile, o.note, h=int(0.9 * CM), pt=11)
 
 
 # Géométrie de la carte TIME du front (packages/front/utils/carte-time.ts) : vue 780 × 560, seuil entre 2 et 3 sur chaque axe.

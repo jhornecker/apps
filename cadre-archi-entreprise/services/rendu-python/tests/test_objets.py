@@ -57,7 +57,7 @@ def test_application_note_avec_virgule_et_sans_note() -> None:
 def test_regles_en_ecart_et_instance() -> None:
     assert "REG-014 · Identité propagée" in textes(rendre(EXEMPLES["regles_ecart"]))
     tout = textes(rendre(EXEMPLES["instance"]))
-    assert "Comité d'architecture" in tout and "Issues à enregistrer" in tout and "Compte rendu" in tout
+    assert "Comité d'architecture" in tout and "Ordre du jour validé le 05/01/2027" in tout and "Décisions par état" in tout
 
 
 def test_texte_trop_long_est_coupe() -> None:
@@ -115,7 +115,7 @@ def test_serie_trop_longue_refusee() -> None:
 
 def test_enjeux_trois_niveaux_et_modes() -> None:
     tout = textes(rendre(EXEMPLES["enjeux"]))
-    for attendu in ["1 · Réduire les coûts d'exploitation", "Moderniser le cœur", "62 / 80 %", "calculé", "saisi", "jalon"]:
+    for attendu in ["1 · Réduire les coûts d'exploitation", "Moderniser le cœur", "62 / 80 %", "4 / 6", "à mesurer", "calculé", "saisi", "jalon"]:
         assert attendu in tout
 
 
@@ -130,19 +130,19 @@ def test_capacites_une_tuile_par_capacite_et_legende() -> None:
     tuiles = [f for f in prs.slides[0].shapes if f.name.startswith("capacite-")]
     assert len(tuiles) == sum(len(z["capacites"]) for z in EXEMPLES["capacites"]["zones"])
     tout = textes(rendre(EXEMPLES["capacites"]))
-    assert "1 absente" in tout and "4 solide" in tout
+    assert "Sans application" in tout and "Redondante" in tout
 
 
-def test_capacites_maturite_hors_borne_refusee() -> None:
-    z = {"nom": "Z", "capacites": [{"nom": "C", "maturite": 5}]}
+def test_capacites_couverture_inconnue_refusee() -> None:
+    z = {"nom": "Z", "capacites": [{"nom": "C", "couverture": "inconnue"}]}
     assert client.post("/rendu/slide-objet", json={"objet": {"type": "capacites", "zones": [z]}}).status_code == 422
 
 
 def test_lots_par_vague_et_decisions_en_cartes() -> None:
     tout = textes(rendre(EXEMPLES["lots"]))
-    assert "Vague 2 · T3-T4" in tout and "INI-003 · Nouveau moteur de gestion" in tout and "320 j · 2 équipes" in tout
+    assert "Vague 2" in tout and "INI-003 · Nouveau moteur de gestion" in tout and "Démarre T1 2027" in tout and "attend 2" in tout and "Non placée" in tout
     tout = textes(rendre(EXEMPLES["decisions"]))
-    assert "Lancer la phase 1" in tout and "Reportée" in tout and "Conditions de succès" in tout
+    assert "Lancer la phase 1" in tout and "Remplacée" in tout and "attente 12 j" in tout and "Décideur : Direction SI" in tout
 
 
 def test_gantt_barres_marges_et_jalons() -> None:
@@ -154,6 +154,16 @@ def test_gantt_barres_marges_et_jalons() -> None:
     assert barre.width > 0
     tout = textes(rendre(EXEMPLES["gantt"]))
     assert "2027" in tout and "2028" in tout and "T1" in tout
+
+
+def test_gantt_beaucoup_de_barres_tiennent_sur_la_slide_et_la_legende_suit_le_contenu() -> None:
+    groupes = [{"nom": f"P{i}", "barres": [{"libelle": f"INI-{i}{j} Initiative", "debut": "2027-01", "fin": "2027-06"} for j in range(6)]} for i in range(3)]
+    objet = {**EXEMPLES["gantt"], "groupes": groupes, "jalons": [], "note": "18 initiatives sur 31 affichées"}
+    prs = Presentation(BytesIO(rendre(objet)))
+    bas = prs.slide_height
+    assert all(f.top + f.height <= bas for f in prs.slides[0].shapes)
+    tout = textes(rendre(objet))
+    assert "18 initiatives sur 31 affichées" in tout and "jalons" not in tout and "programme externe" not in tout
 
 
 def test_gantt_hors_fenetre_ignore_et_mois_invalide_refuse() -> None:

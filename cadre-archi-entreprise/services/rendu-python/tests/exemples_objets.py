@@ -49,26 +49,27 @@ EXEMPLES: dict[str, dict] = {
     "regles_ecart": {
         "type": "regles_ecart",
         "lignes": [
-            {"regle": "REG-014 · Identité propagée", "objet": "INI-007", "nature": "Écart", "decision": "ADR-002", "echeance": "T4 2027", "etat": {"texte": "Ouvert", "ton": "orange"}},
-            {"regle": "REG-022 · Pas de batch de nuit", "objet": "App Borée", "nature": "Écart toléré", "decision": "ADR-005", "echeance": "T2 2028", "etat": {"texte": "Toléré", "ton": "bleu"}},
-            {"regle": "REG-031 · Chiffrement au repos", "objet": "App Fjord", "nature": "À confirmer", "etat": {"texte": "À instruire", "ton": "gris"}},
-            {"regle": "REG-009 · Journal d'audit", "objet": "App Delta", "nature": "Écart", "decision": "ADR-006", "echeance": "T1 2027", "etat": {"texte": "Échu", "ton": "rouge"}},
+            {"regle": "REG-014 · Identité propagée", "objet": "INI-007", "gravite": "majeure", "decision": "ADR-002", "echeance": "2027-12-31", "etat": "ouverte"},
+            {"regle": "REG-022 · Pas de batch de nuit", "objet": "App Borée", "gravite": "moyenne", "decision": "ADR-005", "echeance": "2028-06-30", "etat": "acceptee"},
+            {"regle": "REG-031 · Chiffrement au repos", "objet": "App Fjord", "gravite": "mineure", "etat": "ouverte"},
+            {"regle": "REG-009 · Journal d'audit", "objet": "App Delta", "gravite": "majeure", "decision": "ADR-006", "echeance": "2027-03-31", "etat": "en_remediation"},
         ],
     },
     "instance": {
         "type": "instance",
         "instance": "Comité d'architecture",
-        "date": "12 janvier",
+        "date": "2027-01-12",
         "duree_min": 90,
         "membres": 6,
         "sujets": [
-            {"sujet": "ADR-001 · Lancer la phase 1", "type": "Décision", "duree_min": 25, "porteur": "A. Martin", "etat": {"texte": "À décider", "ton": "orange"}},
-            {"sujet": "ADR-002 · Principes d'architecture", "type": "Décision", "duree_min": 20, "porteur": "B. Durand", "etat": {"texte": "À décider", "ton": "orange"}},
-            {"sujet": "INI-004 · Point d'avancement", "type": "Information", "duree_min": 15, "porteur": "C. Lopez", "etat": {"texte": "Information", "ton": "gris"}},
-            {"sujet": "ADR-003 · Limiter les renforts", "type": "Décision", "duree_min": 20, "porteur": "A. Martin", "etat": {"texte": "Reportée", "ton": "gris"}},
+            {"sujet": "ADR-001 · Lancer la phase 1", "type": "decision", "duree_min": 25, "porteur": "A. Martin", "etat": "soumise"},
+            {"sujet": "ADR-002 · Principes d'architecture", "type": "decision", "duree_min": 20, "porteur": "B. Durand", "etat": "soumise"},
+            {"sujet": "INI-004 · Point d'avancement", "type": "initiative"},
+            {"sujet": "ADR-003 · Limiter les renforts", "type": "decision", "duree_min": 20, "porteur": "A. Martin", "etat": "remplacee"},
         ],
-        "issues": [{"texte": "accepté", "ton": "vert"}, {"texte": "refusé", "ton": "rouge"}, {"texte": "reporté", "ton": "gris"}],
-        "livrables": ["Pack de revue (pptx)", "Une slide par décision", "Compte rendu"],
+        "issues": [{"statut": "soumise", "nombre": 2}, {"statut": "remplacee", "nombre": 1}],
+        "ordre_du_jour_valide_le": "2027-01-05",
+        "actions_a_suivre": 2,
     },
     "equipe": {
         "type": "equipe",
@@ -122,52 +123,51 @@ EXEMPLES: dict[str, dict] = {
         "strategiques": [
             {"titre": "Réduire les coûts d'exploitation", "enjeux": [
                 {"titre": "Moderniser le cœur", "resultats": [
-                    {"libelle": "Part d'applis avec étiquette", "valeur": "62 / 80 %", "ratio": 0.78, "ton": "vert", "mode": "calcule"},
-                    {"libelle": "Applis sur techno hors support", "valeur": "9 / 3", "ratio": 0.2, "ton": "rouge", "mode": "calcule"}]},
-                {"titre": "Simplifier la chaîne", "resultats": [{"libelle": "Étapes supprimées", "valeur": "4 / 6", "ratio": 0.66, "ton": "orange", "mode": "saisi"}]}]},
+                    {"libelle": "Part d'applis avec étiquette", "mode": "calcule", "unite": "pourcentage", "actuel": 62, "cible": 80, "progression": 78},
+                    {"libelle": "Applis sur techno hors support", "mode": "calcule", "unite": "pourcentage", "actuel": 9, "cible": 3, "progression": 20}]},
+                {"titre": "Simplifier la chaîne", "resultats": [{"libelle": "Étapes supprimées", "mode": "saisi", "actuel": 4, "cible": 6, "progression": 66}]}]},
             {"titre": "Améliorer l'expérience client", "enjeux": [
                 {"titre": "Parcours en ligne", "resultats": [
-                    {"libelle": "Actes réalisables en self-care", "valeur": "8 / 12", "ratio": 0.66, "ton": "bleu", "mode": "saisi"},
-                    {"libelle": "Mise en production du nouveau portail", "valeur": "T3", "ratio": 0.4, "ton": "bleu", "mode": "jalon"}]},
-                {"titre": "Vue client unique", "resultats": [{"libelle": "Référentiel conforme à la règle", "valeur": "35 / 90 %", "ratio": 0.38, "ton": "orange", "mode": "calcule"}]}]},
+                    {"libelle": "Actes réalisables en self-care", "mode": "saisi", "actuel": 8, "cible": 12, "progression": 66},
+                    {"libelle": "Mise en production du nouveau portail", "mode": "jalon", "actuel": 1, "cible": 3, "progression": 33}]},
+                {"titre": "Vue client unique", "resultats": [{"libelle": "Référentiel conforme à la règle", "mode": "calcule", "unite": "pourcentage", "actuel": 35, "cible": 90, "progression": 38}]}]},
             {"titre": "Sécuriser le SI", "enjeux": [
-                {"titre": "Identités et accès", "resultats": [{"libelle": "Applications en authentification forte", "valeur": "14 / 20", "ratio": 0.7, "ton": "vert", "mode": "calcule"}]},
-                {"titre": "Continuité", "resultats": [{"libelle": "Plans de reprise testés", "valeur": "2 / 6", "ratio": 0.33, "ton": "rouge", "mode": "saisi"}]}]},
+                {"titre": "Identités et accès", "resultats": [{"libelle": "Applications en authentification forte", "mode": "saisi", "actuel": 14, "cible": 20, "progression": 70}]},
+                {"titre": "Continuité", "resultats": [{"libelle": "Plans de reprise testés", "mode": "saisi", "cible": 6}]}]},
         ],
     },
     "capacites": {
         "type": "capacites",
         "zones": [
-            {"nom": "Relation client", "capacites": [{"nom": "Gérer les contacts", "maturite": 3}, {"nom": "Souscrire en ligne", "maturite": 2}, {"nom": "Gérer les réclamations", "maturite": 1}, {"nom": "Self-care", "maturite": 2}]},
-            {"nom": "Cœur de métier", "capacites": [{"nom": "Tarifer", "maturite": 4}, {"nom": "Gérer les contrats", "maturite": 3}, {"nom": "Gérer les sinistres", "maturite": 2}, {"nom": "Gérer les paiements", "maturite": 3}, {"nom": "Calculer les provisions", "maturite": 1}]},
-            {"nom": "Pilotage", "capacites": [{"nom": "Suivi budgétaire", "maturite": 2}, {"nom": "Tableaux de bord", "maturite": 3}, {"nom": "Gestion des risques", "maturite": 1}]},
-            {"nom": "Données", "capacites": [{"nom": "Référentiel client", "maturite": 1}, {"nom": "Entrepôt", "maturite": 3}, {"nom": "Qualité", "maturite": 2}]},
-            {"nom": "Support", "capacites": [{"nom": "Comptabilité", "maturite": 4}, {"nom": "RH", "maturite": 3}, {"nom": "Achats", "maturite": 2}]},
+            {"nom": "Relation client", "capacites": [{"nom": "Gérer les contacts", "couverture": "couverte"}, {"nom": "Souscrire en ligne", "couverture": "partielle"}, {"nom": "Gérer les réclamations", "couverture": "sans_application"}, {"nom": "Self-care", "couverture": "partielle"}]},
+            {"nom": "Cœur de métier", "capacites": [{"nom": "Tarifer", "couverture": "redondante"}, {"nom": "Gérer les contrats", "couverture": "couverte"}, {"nom": "Gérer les sinistres", "couverture": "partielle"}, {"nom": "Gérer les paiements", "couverture": "couverte"}, {"nom": "Calculer les provisions", "couverture": "sans_application"}]},
+            {"nom": "Pilotage", "capacites": [{"nom": "Suivi budgétaire", "couverture": "partielle"}, {"nom": "Tableaux de bord", "couverture": "couverte"}, {"nom": "Gestion des risques", "couverture": "sans_application"}]},
+            {"nom": "Données", "capacites": [{"nom": "Référentiel client", "couverture": "sans_application"}, {"nom": "Entrepôt", "couverture": "couverte"}, {"nom": "Qualité", "couverture": "partielle"}]},
+            {"nom": "Support", "capacites": [{"nom": "Comptabilité", "couverture": "redondante"}, {"nom": "RH", "couverture": "couverte"}, {"nom": "Achats", "couverture": "partielle"}]},
         ],
     },
     "lots": {
         "type": "lots",
         "vagues": [
-            {"titre": "Vague 1 · T1-T2", "sous_titre": "Fondations", "ton": "noir", "lots": [
-                {"titre": "INI-001 · Socle API", "portefeuille": "Technique", "detail": "320 j · 2 équipes", "avancement": 0.75},
-                {"titre": "INI-004 · Référentiel client", "portefeuille": "Données", "detail": "410 j · 3 équipes", "avancement": 0.5},
-                {"titre": "INI-007 · Identité et accès", "portefeuille": "Technique", "detail": "180 j · 1 équipe", "avancement": 0.3}]},
-            {"titre": "Vague 2 · T3-T4", "sous_titre": "Parcours", "ton": "bleu", "lots": [
-                {"titre": "INI-002 · Portail client", "portefeuille": "Parcours", "detail": "520 j · 3 équipes", "avancement": 0.1},
-                {"titre": "INI-005 · Poste conseiller", "portefeuille": "Parcours", "detail": "260 j · 2 équipes"}]},
-            {"titre": "Vague 3 · 2028", "sous_titre": "Modernisation du cœur", "ton": "gris", "lots": [
-                {"titre": "INI-003 · Nouveau moteur de gestion", "portefeuille": "Cœur", "detail": "900 j · 4 équipes"},
-                {"titre": "INI-006 · Décommissionner App Delta", "portefeuille": "Cœur", "detail": "140 j · 1 équipe"}]},
+            {"titre": "Vague 1", "ton": "noir", "lots": [
+                {"titre": "INI-001 · Socle API", "portefeuille": "Technique", "demarrage": "2027-T1"},
+                {"titre": "INI-004 · Référentiel client", "portefeuille": "Données", "demarrage": "2027-T1", "regroupee": True},
+                {"titre": "INI-007 · Identité et accès", "portefeuille": "Technique", "demarrage": "2027-T2", "regroupee": True}]},
+            {"titre": "Vague 2", "ton": "bleu", "lots": [
+                {"titre": "INI-002 · Portail client", "portefeuille": "Parcours", "demarrage": "2027-T3", "attend": 2, "avancement": 0.1},
+                {"titre": "INI-005 · Poste conseiller", "portefeuille": "Parcours", "attend": 1}]},
+            {"titre": "Vague 3", "ton": "gris", "lots": [
+                {"titre": "INI-003 · Nouveau moteur de gestion", "portefeuille": "Cœur", "demarrage": "2028-T1", "attend": 3},
+                {"titre": "INI-006 · Décommissionner App Delta", "portefeuille": "Cœur", "attend": 1}]},
         ],
     },
     "decisions": {
         "type": "decisions",
-        "note": "Conditions de succès : un sponsor métier, des décisions sous un mois. Statuts : proposée, acceptée, refusée, reportée, remplacée.",
         "cartes": [
-            {"titre": "Lancer la phase 1", "statut": {"texte": "Proposée", "ton": "orange"}, "texte": "Dispositif de deux équipes, enveloppe 2 170 k€, réserve incluse.", "pied": "Décideur : Comité d'architecture · ADR-001 · bloque INI-001"},
-            {"titre": "Sécuriser le patrimoine existant", "statut": {"texte": "Acceptée", "ton": "vert"}, "texte": "Premier lot livré avant fin 2027.", "pied": "Décideur : Direction SI · ADR-002 · bloque INI-002"},
-            {"titre": "Adopter trois principes", "statut": {"texte": "Acceptée", "ton": "vert"}, "texte": "Un client, un identifiant ; temps réel par défaut ; aucun front sans contrat d'API.", "pied": "Décideur : Comité d'architecture · ADR-003 · bloque INI-003"},
-            {"titre": "Limiter les renforts", "statut": {"texte": "Reportée", "ton": "gris"}, "texte": "Au plus 8 personnes en régie, le reste au forfait.", "pied": "Décideur : Direction SI · ADR-004 · bloque INI-004"},
+            {"titre": "Lancer la phase 1", "statut": "soumise", "texte": "Dispositif de deux équipes, enveloppe 2 170 k€, réserve incluse.", "decideur": "Comité d'architecture", "reference": "ADR-001", "bloque": "INI-001", "attente_jours": 12},
+            {"titre": "Sécuriser le patrimoine existant", "statut": "acceptee", "texte": "Premier lot livré avant fin 2027.", "decideur": "Direction SI", "reference": "ADR-002", "bloque": "INI-002"},
+            {"titre": "Adopter trois principes", "statut": "acceptee", "texte": "Un client, un identifiant ; temps réel par défaut ; aucun front sans contrat d'API.", "decideur": "Comité d'architecture", "reference": "ADR-003"},
+            {"titre": "Limiter les renforts", "statut": "remplacee", "texte": "Au plus 8 personnes en régie, le reste au forfait.", "decideur": "Direction SI", "reference": "ADR-004", "bloque": "INI-004"},
         ],
     },
     "gantt": {

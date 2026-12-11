@@ -24,7 +24,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, lireOrdreConstruction, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, lirePortefeuilles, lireEquipes, lireEcartEquipes, apercuEcartEquipes, apercuCoutEquipe, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, exporterSlideCoutEquipes, exporterSlideBudget, exporterSlideGaps, exporterSlideApplications, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, lireOrdreConstruction, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, lirePortefeuilles, lireEquipes, lireEcartEquipes, apercuEcartEquipes, apercuCoutEquipe, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, exporterSlideCoutEquipes, exporterSlideBudget, exporterSlideGaps, exporterSlideApplications, exporterSlideReglesEcart, exporterSlideTime, exporterSlideInstance, exporterSlideEnjeux, exporterSlideEquipes, exporterSlideCapacites, exporterSlideLots, exporterSlideDecisions, exporterSlideGantt, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParAdr, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
@@ -34,6 +34,7 @@ import {
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
+import { definirPerimetre, lireFlashProfil, lirePerimetres, ParametragePerimetresMemoire, JournalVisitesMemoire, noterVisite } from '../src/index.ts'
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
@@ -246,6 +247,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   gererLien: async (i, j) => gererLien(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, action: 'ajouter', lien: { type: 'vise', cible: 'G-03' as never, niveau: 'reduit' } }),
   chercherReferences: async (i, j) => chercherReferences(await base(i, j))({ texte: 'port', types: ['initiative'] }),
   flash: async (i, j) => flash(await base(i, j))(),
+  flashProfil: async (i, j) => lireFlashProfil(await base(i, j))(),
+  lirePerimetres: async (i, j) => lirePerimetres({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })(),
+  definirPerimetre: async (i, j) => definirPerimetre({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })({ utilisateur: 'm.martin', portefeuilles: ['digital'], directions: [] }),
+  noterVisite: async (i, j) => noterVisite({ ...(await base(i, j)), visites: new JournalVisitesMemoire() })(),
   carteCapacites: async (i, j) => carteCapacites(await base(i, j))(),
   matriceTime: async (i, j) => matriceTime(await base(i, j))(),
   matriceGaps: async (i, j) => matriceGaps(await base(i, j))({ colonnes: 'toutes', portee: 'non_traites', priorites: ['p1'] }),
@@ -422,8 +427,17 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirStatutBudget: async (i, j) => definirStatutBudget({ ...(await avec(i, j, objets.initiative())), extensions: ['budget'] })({ id: INI, statut: 'qualifiee' }),
   lireRoadmapVues: async (i, j) => lireRoadmapVues({ ...(await base(i, j)) })(),
   exporterRoadmap: async (i, j) => exporterRoadmap({ ...(await base(i, j)) })(),
+  exporterSlideGantt: async (i, j) => exporterSlideGantt({ ...(await base(i, j)) })(),
   exporterSlideGaps: async (i, j) => exporterSlideGaps({ ...(await base(i, j)) })(),
   exporterSlideApplications: async (i, j) => exporterSlideApplications({ ...(await base(i, j)) })(),
+  exporterSlideReglesEcart: async (i, j) => exporterSlideReglesEcart({ ...(await base(i, j)) })(),
+  exporterSlideTime: async (i, j) => exporterSlideTime({ ...(await base(i, j)) })(),
+  exporterSlideDecisions: async (i, j) => exporterSlideDecisions({ ...(await base(i, j)) })(),
+  exporterSlideLots: async (i, j) => exporterSlideLots({ ...(await base(i, j)) })(),
+  exporterSlideCapacites: async (i, j) => exporterSlideCapacites({ ...(await base(i, j)) })(),
+  exporterSlideEquipes: async (i, j) => exporterSlideEquipes({ ...(await base(i, j)) })(),
+  exporterSlideEnjeux: async (i, j) => exporterSlideEnjeux({ ...(await base(i, j)) })(),
+  exporterSlideInstance: async (i, j) => exporterSlideInstance({ ...(await avec(i, j, objets.revue())) })({ revue: REV }),
   exporterSlideBudget: async (i, j) => exporterSlideBudget({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   exporterSlideCoutEquipes: async (i, j) => exporterSlideCoutEquipes({ ...(await base(i, j)), portefeuilles: new ParametragePortefeuillesMemoire() })({ trimestre: '2027-T1' }),
 

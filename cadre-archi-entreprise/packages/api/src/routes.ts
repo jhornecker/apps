@@ -20,14 +20,14 @@ import {
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
-  ok, VueSante, VueLicence, TrimestreEquipe,
+  ok, VueSante, VueLicence, TrimestreEquipe, IdUtilisateurPerimetre, PerimetreUtilisateur,
   TYPES_LIEN,
   Priorite, SaisieWsjf, CodeParametre, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
-import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
+import { commande, lecture, repondre, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
 import { enregistrerRoutesBudget } from './routes-budget.ts'
@@ -36,7 +36,7 @@ import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
 import { enregistrerRoutesEnjeuxTags } from './routes-enjeux-tags.ts'
-import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieFlashProfil, SortiePerimetres, SortieNoterVisite, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -199,6 +199,62 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   // Export pptx de la slide Applications : même lecture que la notation du parc, base64 dans la réponse ; rien n'est écrit
   commande(serveur, deps, 'exporterSlideApplications', strict({}), SortieExportRoadmap, async (c) => {
     const r = await c.exporterSlideApplications()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide « Règles en écart » : les non-conformités en cours, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideReglesEcart', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideReglesEcart()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la carte TIME : même lecture que `GET /notation/carte` (mêmes filtres), base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideTime', strict({ domaine: z.string().optional(), criticite: z.string().optional() }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSlideTime(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide d'une instance : même ordre du jour que le pack de revue, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideInstance', strict({ revue: InstanceId }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSlideInstance(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide Équipes : même lecture que le référentiel des équipes, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideEquipes', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideEquipes()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide Capacités métier : même lecture que la carte des capacités, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideCapacites', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideCapacites()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide Lots par vague : même lecture que l'ordre de construction, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideLots', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideLots()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la slide Décisions : les décisions en attente (même lecture que l'écran Décisions), base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideDecisions', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideDecisions()
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 1024 })
+
+  // Export pptx de la Roadmap en frise mensuelle : même lecture et mêmes paramètres que `exporterRoadmap`, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideGantt', strict({
+    exercice: optionnel(ExerciceId), annee: optionnel(z.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.boolean()),
+  }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSlideGantt(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  }, { bodyLimit: 4 * 1024 })
+
+  // Export pptx de la slide Enjeux et OKR : même lecture que l'arbre de l'écran Enjeux, base64 dans la réponse ; rien n'est écrit
+  commande(serveur, deps, 'exporterSlideEnjeux', strict({}), SortieExportRoadmap, async (c) => {
+    const r = await c.exporterSlideEnjeux()
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   }, { bodyLimit: 1024 })
 
@@ -366,6 +422,14 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   })
   lecture(serveur, deps, '/enjeux/arbre', z.strictObject({}), SortieArbreEnjeux, (c) => c.lireArbreEnjeux())
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
+  // Flash par profil (LLD flash-profil) : aucun paramètre (un paramètre `profil` est ignoré), le profil vient des rôles de la session ; ajout en fin de bloc
+  lecture(serveur, deps, '/flash-profil', z.object({}), SortieFlashProfil, (c) => c.flashProfil())
+  // Dernière visite (RG-FLP-06) : le front appelle cette route une fois le Flash affiché ; aucun corps utile (le jour vient de l'horloge, la personne de la session)
+  serveur.post('/flash-profil/visite', { bodyLimit: 1024 }, async (req, reponse) => {
+    const corps = z.strictObject({}).safeParse(req.body ?? {})
+    if (!corps.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: corps.error.issues[0]?.path.join('.') ?? '', detail: 'invalide' } })
+    return repondre(reponse, await composerUseCases({ ...deps, identite: req.identite }).noterVisite(corps.data), SortieNoterVisite, 200, deps.extensions)
+  })
   lecture(serveur, deps, '/carte-capacites', z.object({}), SortieCarteCapacites, (c) => c.carteCapacites())
   lecture(serveur, deps, '/matrice-time', z.object({}), SortieMatriceTime, (c) => c.matriceTime())
   // Matrice des gaps : colonnes, gaps et filtres (listes séparées par des virgules) calculés par le serveur ; un paramètre inconnu est refusé
@@ -609,4 +673,17 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
 
   // Lien direct initiative → enjeu, tags et export de la liste (LLD initiative-enjeu-tags)
   enregistrerRoutesEnjeuxTags(serveur, deps)
+
+  // Périmètres déclarés du Flash (LLD flash-profil 2.3), architecte : le fichier se lit et se remplit sans écran en V1 ; ajout en fin de bloc
+  lecture(serveur, deps, '/parametrage/perimetres', z.strictObject({}), SortiePerimetres, (c) => c.lirePerimetres())
+  serveur.put('/parametrage/perimetres/:utilisateur', { bodyLimit: 4 * 1024 }, async (req, reponse) => {
+    const utilisateur = IdUtilisateurPerimetre.safeParse((req.params as { utilisateur?: unknown }).utilisateur)
+    const perimetre = PerimetreUtilisateur.safeParse(req.body ?? {})
+    if (!utilisateur.success || !perimetre.success) {
+      const [p] = (utilisateur.success ? perimetre.error : utilisateur.error)?.issues ?? []
+      return reponse.code(400).send({ erreur: { code: 'validation', chemin: utilisateur.success ? (p?.path.join('.') ?? '') : 'utilisateur', detail: p?.message ?? 'invalide' } })
+    }
+    const r = await composerUseCases({ ...deps, identite: req.identite }).definirPerimetre({ utilisateur: utilisateur.data, ...perimetre.data })
+    return repondre(reponse, r, SortiePerimetres, 200, deps.extensions)
+  })
 }

@@ -10,3 +10,7 @@ export const reinitialiser: (() => void) | undefined = undefined
 export const rolesMaquette: readonly string[] | undefined = undefined
 export const roleMaquette: (() => string) | undefined = undefined
 export const definirRoleMaquette: ((role: string) => void) | undefined = undefined
+/** Aucun choix de personne en production. */
+export const personnesMaquette: readonly { id: string; role: string }[] | undefined = undefined
+export const personneMaquette: (() => string) | undefined = undefined
+export const definirPersonneMaquette: ((id: string) => void) | undefined = undefined

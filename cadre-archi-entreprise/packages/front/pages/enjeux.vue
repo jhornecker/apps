@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import ArbreEnjeux from '~/components/enjeux/ArbreEnjeux.vue'
 import DialogueOperationnel from '~/components/enjeux/DialogueOperationnel.vue'
 import DialogueRattacherGap from '~/components/enjeux/DialogueRattacherGap.vue'
@@ -95,6 +96,11 @@ const apresGap = async (): Promise<void> => {
       <span class="espace" />
       <span class="muted">{{ t('enjeux.compteur', { n: arbre.strategiques.length, o: nbOperationnels(arbre), v: nbAValider(arbre) }) }}</span>
       <span class="muted">{{ t('enjeux.max', { n: arbre.strategiques.length, max: arbre.maxStrategiques }) }}</span>
+      <BoutonExportSlide
+        commande="exporterSlideEnjeux"
+        :libelle="t('export.slide_enjeux')"
+        testid="exporter-slide-enjeux"
+      />
       <BoutonPlus
         v-if="peutAjouter"
         :libelle="t('enjeux.ajouter_strategique')"
