@@ -68,6 +68,8 @@ export const refus = (code: CodeRefus): RefusAnnuaire => new RefusAnnuaire(code,
 const depuisAnnuaire = (e: unknown): RefusAnnuaire => {
   if (e instanceof RefusAnnuaire) return e
   if (e instanceof ErreurAnnuaire) {
+    // Cause technique pour l'exploitant (console du hub) : les messages d'ErreurAnnuaire ne portent ni secret ni adresse.
+    if (e.code !== 'introuvable') console.warn(`Annuaire (${e.code}) : ${e.message}`)
     if (e.code === 'introuvable') return refus('personne_inconnue')
     if (e.code === 'mal_configure') return refus('annuaire_mal_configure')
     return refus(e.code === 'refuse' ? 'annuaire_refuse' : 'annuaire_indisponible')
