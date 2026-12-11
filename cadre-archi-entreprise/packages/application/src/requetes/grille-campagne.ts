@@ -47,7 +47,7 @@ export type LigneGrilleCampagne = {
   readonly alertes: readonly AlerteLigne[]
   readonly dependancesNonTenues: readonly IniId[]
   readonly annotation: string | null
-  readonly modifiable: { readonly choix: boolean; readonly priorite: boolean; readonly planification: boolean; readonly etalement: boolean }
+  readonly modifiable: { readonly choix: boolean; readonly retention: boolean; readonly priorite: boolean; readonly planification: boolean; readonly etalement: boolean }
 }
 
 export type BlocGrilleCampagne = {
@@ -85,17 +85,19 @@ const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((role) 
  */
 const choixDe = (
   exercice: ExerciceId, periode: PeriodeCampagne, groupe: GroupeGrilleCampagne, l: LigneRetenue, reliquat: boolean, u: Utilisateur, ouverte: boolean, retenable: boolean,
-): { readonly choix: ChoixLigne; readonly droit: boolean } => {
+): { readonly choix: ChoixLigne; readonly droit: boolean; readonly retention: boolean } => {
   const retenueExercice = estRetenueSurExercice(l, exercice)
   const possible = ouverte && !FINALS.includes(l.statut)
   if (periode === 'annuelle') {
-    if (retenueExercice) return { choix: { nature: 'retenue', coche: true, campagne: l.campagneRetenue }, droit: false }
+    // Pastille « retenue / non retenue » de l'annuelle : mêmes commandes et mêmes droits que la case de la période (la campagne de période est choisie par le serveur, Q6).
+    const retention = retenueExercice ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne')
+    if (retenueExercice) return { choix: { nature: 'retenue', coche: true, campagne: l.campagneRetenue }, droit: false, retention }
     const projetee = groupe === 'retenues_ou_projetees'
-    return { choix: { nature: 'case', coche: projetee, campagne: null }, droit: possible && !reliquat && permis(u, projetee ? 'definirStatutBudget' : 'retenirInitiative') }
+    return { choix: { nature: 'case', coche: projetee, campagne: null }, droit: possible && !reliquat && permis(u, projetee ? 'definirStatutBudget' : 'retenirInitiative'), retention }
   }
-  if (groupe === 'engagees_avant') return { choix: { nature: 'engagee', coche: true, campagne: l.campagneRetenue }, droit: false }
+  if (groupe === 'engagees_avant') return { choix: { nature: 'engagee', coche: true, campagne: l.campagneRetenue }, droit: false, retention: false }
   const coche = groupe === 'retenues'
-  return { choix: { nature: 'case', coche, campagne: coche ? l.campagneRetenue : null }, droit: coche ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne') }
+  return { choix: { nature: 'case', coche, campagne: coche ? l.campagneRetenue : null }, droit: coche ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne'), retention: false }
 }
 
 /**
@@ -149,7 +151,7 @@ export const lireGrilleCampagne =
       const m = lc.montants
       const nonTenues = dependancesCampagneNonTenues(lc, charge.valeur.cibles)
       const gestes = gestesDeLigne(m, i, u, ouvert)
-      const { choix, droit } = choixDe(exercice.id, periode, groupe, l, m.reliquatEngage, u, ouverte, ouvert && controlerRetenue(exercice, periode, i, m).ok)
+      const { choix, droit, retention } = choixDe(exercice.id, periode, groupe, l, m.reliquatEngage, u, ouverte, ouvert && controlerRetenue(exercice, periode, i, m).ok)
       const datee = estDatee(m)
       return [{
         initiative: l.initiative, titre: l.titre, portefeuille: l.portefeuille, empreinte: empreinteObjet(i), priorite: lc.priorite, statutBudget: m.statutBudget ?? 'entrant_roadmap',
@@ -157,7 +159,7 @@ export const lireGrilleCampagne =
         buildExercice: r(m.buildExercice), buildNominal: r(m.buildNominalExercice), plafondBuild: r(m.plafondBuildExercice), etalee: m.etalee,
         partPeriode: arrondi(x.partPeriode), cumul: arrondi(x.cumul), auDela: x.auDela, dedans: COMPTES.includes(groupe), choix,
         alertes: alertesDeLigne(lc, nonTenues), dependancesNonTenues: nonTenues, annotation: i.annotationArbitrage,
-        modifiable: { choix: droit, priorite: gestes.priorite, planification: gestes.planification, etalement: gestes.etalement },
+        modifiable: { choix: droit, retention, priorite: gestes.priorite, planification: gestes.planification, etalement: gestes.etalement },
       }]
     }
     const a = atterrissageExercice(cadre, lignesPeriode)
