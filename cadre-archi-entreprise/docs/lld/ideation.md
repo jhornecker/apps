@@ -15,8 +15,9 @@ Données : tous les noms, idées et montants de ce document sont fictifs.
 - **Une idée a sa propre fiche** (`IDE-NNN`, dossier `idees/`). À l'écran, c'est « une initiative pas encore qualifiée » ; à l'incorporation, le serveur **crée l'initiative** (`INI-NNN`, statut « En qualification ») et l'idée garde la trace « devenue INI-015 ». C'est ce que montrent les PNG 01, 05 et 07. Cela précise la décision D2 (« une initiative au statut idée ») : **Q1 tranchée le 11 décembre 2026, fiche à part** (§ 2.1).
 - **Pas de rôle pour l'idéation** (Q2, tranchée par le porteur le 11 décembre 2026 : « une page par défaut accessible à tous, même sans rôle ») : toute personne **connectée** (domaine autorisé) accède aux idées, même sans rôle Cadre. Sans rôle, elle ne voit **que** les idées : ni initiative, ni budget, ni roadmap. C'est une exception à la règle `aucun_role` (§ 3.1), limitée aux routes de l'idéation.
 - **Pot commun** : toute personne qui a un rôle voit toutes les idées. Les routes de l'idéation ne renvoient que des champs d'idée, plus l'ID et le titre des enjeux visés.
-- **Gestes** : déposer, modifier (le demandeur, tant que l'idée est à l'étude), soutenir « +1 » (retirable), commenter, « Je veux contribuer », « Pas pour moi » (privé), proposer un rapprochement. **Incorporer** et **écarter** : architecte et gouvernance (rôle `decideur`) partout ; porteur de portefeuille dans son périmètre (Q3 tranchée, § 3.3).
-- **Matcher** : une pile de cartes et une page « Mes matchs ». Les rapprochements sont des **signaux calculés par le serveur sans IA** (même enjeu, même portefeuille, mots du titre en commun), résumés en un **pourcentage d'affinité** (Q4 tranchée, § 5.2). Ils n'entrent dans aucun calcul de Cadre.
+- **Gestes** : déposer, modifier (le demandeur, tant que l'idée est à l'étude), soutenir « +1 » (retirable), commenter, « Pas pour moi » (privé). **Incorporer** et **écarter** : architecte et gouvernance (rôle `decideur`) partout ; porteur de portefeuille dans son périmètre (Q3 tranchée, § 3.3).
+- **Matcher, façon Tinder** (vision du porteur : « un Tinder où tu matches sur une photo ») : une carte = un visuel, le titre, une ligne ; « J'aime » (= +1) ou « Pas pour moi ». « Mes matchs » = les idées que j'aime, avec le pourcentage d'affinité choisi par le porteur (Q4, § 5.2). Aucun effet sur un calcul de Cadre.
+- **Reporté à plus tard** (pour rester simple) : « Je veux contribuer » et les groupes, « idées proches », « proposer de fusionner », la fusion d'idées par l'administrateur (§ 9).
 - **Hors circuit** : une idée n'est lue ni par le budget, ni par la roadmap, ni par l'arbitrage, ni par le Flash, ni par l'assistant. Avec une fiche à part, c'est vrai par construction : ces calculs ne lisent que le type `initiative`.
 - **Conversion des données** : aucune (type nouveau, champ nouveau facultatif sur l'initiative et sur le commentaire).
 - **Découpage** : 4 étapes (§ 7), chacune montrée dans la maquette avant d'être validée.
@@ -34,7 +35,7 @@ Données : tous les noms, idées et montants de ce document sont fictifs.
 | Verrou d'écriture | `commandes/verrou.ts` (`enEcriture`) | Toutes les écritures passent par un verrou unique : deux votes simultanés ne s'écrasent pas. |
 | Fichier par personne | `domaine/visites.ts`, `parametrage/visites.json` (LLD `flash-profil.md`) | Modèle pour les réactions privées (« Pas pour moi »). |
 | Périmètre | `parametrage/perimetres.yaml` (LLD `flash-profil.md`) | « Votre portefeuille » du matcher, quand la personne en a un. |
-| Recherche plein texte | index SQLite, table `recherche` (fts5) | « Idées proches » par les mots du titre, sans IA. |
+| Recherche plein texte | index SQLite, table `recherche` (fts5) | Recherche dans la liste des idées. |
 | Notifications | port `Notification` | Prévenir le demandeur d'une incorporation ou d'un écart. |
 
 ### 1.2 Ce qui change
@@ -53,8 +54,9 @@ Données : tous les noms, idées et montants de ce document sont fictifs.
 | PNG | Écart | Pourquoi |
 | --- | --- | --- |
 | 01, 03, 09, 10 (vue métier) | Le métier voit tout le menu et « Initiatives 14 ». | Une personne sans rôle ne voit que « Idées », qui devient sa page d'accueil. Un métier qui a déjà un rôle garde son menu. |
-| 07 | Le bouton « Soutenir » reste actif sur une idée incorporée. | Vote, contribution et commentaire sont fermés une fois l'idée incorporée ou écartée (RG-IDE-23). Les compteurs restent affichés. |
-| 10 | « 92 % d'affinité avec vos enjeux ». | Gardé (Q4) : le pourcentage est calculé par le serveur (§ 5.2), arrondi à 5 % (« 90 % »). |
+| 07 | Le bouton « Soutenir » reste actif sur une idée incorporée. | Vote et commentaire sont fermés une fois l'idée incorporée ou écartée (RG-IDE-23). Les compteurs restent affichés. |
+| 09, 09b | La carte porte enjeux, gains, soutiens, demandeur, raisons, « Je veux contribuer ». | Carte réduite au **visuel, au titre et à une ligne** (§ 5.1) ; deux boutons : « Pas pour moi », « J'aime ». Le bouton « Incorporer » de la vue gouvernance reste (09b). |
+| 10 | « 92 % d'affinité », « Ils veulent aussi contribuer », « Rejoindre le groupe », « Idées proches », « Proposer de fusionner ». | Gardé : le pourcentage (Q4, § 5.2). Retirés (plus tard, § 9) : contributeurs, groupe, idées proches, fusion. Chaque carte : « Voir la fiche ». |
 | 01, 04 | La direction du demandeur change d'une image à l'autre (« Supply chain » / « Direction commerciale »). | La direction vient de l'annuaire ; le portefeuille est un champ de l'idée (facultatif). Les deux sont distincts. |
 | 05 | Champ « Nature » (« opportunité »). | Le champ obligatoire de l'initiative est la **catégorie** (`nouveau_produit`, `evolution`, `remplacement`, `tactique`). L'écran dit « Catégorie ». |
 
@@ -80,8 +82,9 @@ Fichier `idees/IDE-NNN.md`. ID `IdeId` : `^IDE-\d{3,}$`, attribué par le compte
 | --- | --- | --- |
 | `id`, `type: 'idee'` | | |
 | `titre` | texte, 3 à 200 caractères | **seul champ obligatoire** (D6) |
+| `visuel` | `{ chemin: CheminPieceJointe } \| null` | image de la carte du matcher (png, jpg ou webp, 2 Mo au plus, mêmes contrôles que les pièces jointes) ; facultative. Sans visuel, la carte montre une tuile neutre aux initiales du titre (rendue par le front, rien de stocké). |
 | `statut` | `a_l_etude` · `incorporee` · `ecartee` · `archivee` | `a_l_etude` au dépôt ; `archivee` : § 6 bis |
-| `corps` | markdown assaini, ≤ 5 000 caractères | la description |
+| `corps` | markdown assaini, ≤ 5 000 caractères | la description ; sa première phrase (140 caractères au plus, coupée par le serveur) est la ligne de la carte |
 | `gains` | `{ texte: ≤ 300 car. \| null, montantAnnuel: entier ≥ 0 en euros \| null }` | facultatif, **jamais lu par un calcul** (RG-IDE-04) ; omis du fichier tant que vide |
 | `portefeuille` | `CodeParametre \| null` | facultatif : proposé par le demandeur ou posé par la gouvernance ; sert aux filtres et au matcher |
 | `liensDocuments` | `{ libelle ≤ 120, url https }[]`, ≤ 10 | liens (« Étude pilote magasin 12 ») ; les fichiers sont des `piecesJointes` |
@@ -91,7 +94,7 @@ Fichier `idees/IDE-NNN.md`. ID `IdeId` : `^IDE-\d{3,}$`, attribué par le compte
 | `ecart` | `{ motif: MotifEcart, explication: ≤ 1 000 \| null, rattacheeA: IniId \| IdeId \| null, par, le } \| null` | posé par `ecarterIdee` ; omis tant que nul |
 | `creePar`, `creeLe`, `modifiePar`, `modifieLe`, `tags`, `commentaires`, `piecesJointes` | champs communs | `creePar` est le **demandeur** (D6, jamais saisi) |
 
-`MotifEcart` : `deja_couvert`, `hors_perimetre`, `pas_prioritaire`, `trop_flou`, `fusionnee` (posé seulement par `fusionnerIdees`), `autre` (codes neutres ; libellés dans `locales/fr`).
+`MotifEcart` : `deja_couvert`, `hors_perimetre`, `pas_prioritaire`, `trop_flou`, `autre` (codes neutres ; libellés dans `locales/fr`).
 
 ### 2.3 Ajouts aux objets existants
 
@@ -101,7 +104,7 @@ Fichier `idees/IDE-NNN.md`. ID `IdeId` : `^IDE-\d{3,}$`, attribué par le compte
 
 ### 2.4 Réactions : un fichier à part
 
-Le vote, « Je veux contribuer » et « Pas pour moi » **ne sont pas écrits dans la fiche de l'idée** :
+Le vote et « Pas pour moi » **ne sont pas écrits dans la fiche de l'idée** :
 
 - une écriture de fiche crée une version dans `_historique/` : 27 votes feraient 27 versions ;
 - une écriture de fiche compte pour la licence : un vote ferait d'un métier un contributeur payant (RG-LIC-01) ;
@@ -109,17 +112,17 @@ Le vote, « Je veux contribuer » et « Pas pour moi » **ne sont pas écrits da
 
 Deux fichiers, écrits seulement par le code (écriture atomique, sous le verrou d'écriture, sans historique de version) :
 
-- `ideation/reactions.json` : soutiens et contributions, par idée. Exporté avec le référentiel (c'est la vie des idées).
+- `ideation/reactions.json` : soutiens, par idée. Exporté avec le référentiel (c'est la vie des idées).
 
 ```json
-{ "IDE-007": { "votes": ["c.lefevre", "m.pinel"], "contributeurs": ["m.pinel", "s.benali"], "activite": "2026-12-11" } }
+{ "IDE-007": { "votes": ["c.lefevre", "m.pinel"] } }
 ```
 
 - `parametrage/idees-passees.json` : « Pas pour moi », par personne (`{ "c.lefevre": ["IDE-004"] }`). **Exclu de l'export** (`FICHIERS_NON_EXPORTES`), comme `visites.json` : c'est une donnée privée.
 
 Bornes : 10 000 personnes par liste, 2 000 idées. Fichier absent : aucune réaction. Fichier invalide : lecture et écriture en erreur (code neutre), jamais écrasé (comme `visites.json`). L'index ne les lit pas.
 
-**Données personnelles** : la liste des votants n'est **jamais** renvoyée, seulement le total et « vous avez voté ». La liste des contributeurs est affichée (initiales, nom), parce que la personne l'a demandé en cliquant « Je veux contribuer » ; elle peut se retirer.
+**Données personnelles** : la liste des votants n'est **jamais** renvoyée, seulement le total et « vous avez voté ».
 
 ## 3. Droits
 
@@ -145,8 +148,8 @@ Bornes : 10 000 personnes par liste, 2 000 idées. Fichier absent : aucune réac
 | `listerIdees`, `lireIdee`, `piocherIdees`, `mesMatchs`, `enjeuxPourIdees` | oui | oui | oui | oui | oui | |
 | `deposerIdee` | oui | oui | oui | oui | oui | 10 dépôts par personne et par jour au plus (`trop_d_idees`) |
 | `modifierIdee`, `joindreDocumentIdee` | demandeur | demandeur | demandeur | demandeur | oui | idée `a_l_etude` ; l'architecte peut corriger toute idée à l'étude |
-| `soutenirIdee`, `contribuerIdee`, `passerIdee`, `commenterIdee`, `proposerRapprochement` | oui | oui | oui | oui | oui | idée `a_l_etude` (sauf `passerIdee`) |
-| `incorporerIdee`, `ecarterIdee`, `remettreALEtude`, `fusionnerIdees` | non | non | dans son périmètre (ci-dessous) | oui | oui | idée dans le bon statut |
+| `soutenirIdee`, `passerIdee`, `commenterIdee` | oui | oui | oui | oui | oui | idée `a_l_etude` (sauf `passerIdee`) |
+| `incorporerIdee`, `ecarterIdee`, `remettreALEtude` | non | non | dans son périmètre (ci-dessous) | oui | oui | idée dans le bon statut |
 | `archiverIdees`, `supprimerIdee`, `restaurerIdee`, `regler la durée de vie` (`modifierParametrageIdees`) | non | non | non | non | oui (administration) | § 6 bis |
 
 `responsable_production` a les droits du lecteur, comme ailleurs.
@@ -155,14 +158,13 @@ Bornes : 10 000 personnes par liste, 2 000 idées. Fichier absent : aucune réac
 
 - `incorporerIdee` : le portefeuille choisi doit être dans son périmètre (`portefeuille_hors_perimetre`) ;
 - `ecarterIdee`, `remettreALEtude` : l'idée doit porter un portefeuille de son périmètre ; une idée sans portefeuille reste à l'architecte et à la gouvernance ;
-- `fusionnerIdees` : les deux idées dans son périmètre ;
-- un porteur sans périmètre déclaré n'a aucun de ces gestes. Le périmètre, qui ne filtrait jusqu'ici que le Flash, donne ici un droit : c'est voulu et limité à ces quatre commandes.
+- un porteur sans périmètre déclaré n'a aucun de ces gestes. Le périmètre, qui ne filtrait jusqu'ici que le Flash, donne ici un droit : c'est voulu et limité à ces trois commandes.
 
 Le serveur annonce les gestes permis par idée (`gestes.incorporer`, `gestes.ecarter`, avec la raison sinon) et les portefeuilles proposés à l'incorporation : le front ne déduit rien.
 
 ### 3.4 Ce qu'une route d'idée expose
 
-- Les champs de l'idée (§ 2.2), les compteurs, « vous avez voté », « vous contribuez », la liste des contributeurs.
+- Les champs de l'idée (§ 2.2), les compteurs, « vous avez voté ».
 - Pour chaque enjeu visé : ID, titre, niveau. Pas de résultat clé, pas de gap, pas d'initiative liée à l'enjeu.
 - Pour une idée incorporée : l'ID de l'initiative. Le titre de l'initiative n'est donné qu'à une session qui a `lireFiche` ; le bouton « Ouvrir l'initiative » n'apparaît que pour elle.
 - Pour une idée écartée : motif, explication, ID de rattachement (même règle pour le titre).
@@ -177,23 +179,21 @@ Toutes en zod strict (`EntreeXxx`), sorties typées, une route par use case.
 | Nom | Route | Entrée | Sortie |
 | --- | --- | --- | --- |
 | `listerIdees` | `GET /idees` | `statut` (défaut `a_l_etude`), `tri` (`votes` par défaut, `recentes`, `commentaires`), `enjeu`, `portefeuille`, `demandeur`, `recherche` (≤ 100 car.) | lignes `{ id, titre, statut, demandeur, enjeux[], gains, votes, aVote, commentaires, deposeeLe, portefeuille }` + compteurs par statut (« À l'étude 9 · Incorporées 4 · Écartées 3 ») ; plafond 500 lignes |
-| `lireIdee` | `GET /idees/:id` | | la fiche (§ 3.4), commentaires, documents, contributeurs, « dernière activité » |
+| `lireIdee` | `GET /idees/:id` | | la fiche (§ 3.4), commentaires, documents, échéance de la durée de vie |
 | `enjeuxPourIdees` | `GET /idees/enjeux` | | enjeux non abandonnés : `{ id, titre, niveau }` (choix au dépôt) |
-| `piocherIdees` | `GET /idees/matcher` | `nombre` (≤ 20) | prochaines cartes : idées à l'étude que la personne n'a ni déposées, ni soutenues, ni passées ; chacune avec ses raisons (§ 5) ; « n idées restantes » |
-| `mesMatchs` | `GET /idees/mes-matchs` | | idées que la personne soutient ou auxquelles elle contribue, avec leurs raisons et contributeurs ; « idées proches de vos propres idées » (§ 5) |
+| `piocherIdees` | `GET /idees/matcher` | `nombre` (≤ 20) | prochaines cartes : idées à l'étude que la personne n'a ni déposées, ni soutenues, ni passées ; chacune `{ id, titre, ligne, visuel }` (§ 5.1) ; « n idées restantes » |
+| `mesMatchs` | `GET /idees/mes-matchs` | | idées à l'étude que la personne aime (soutient), avec leur affinité (§ 5.2), triées par affinité puis votes |
 
 ### 4.2 Gestes de tous
 
 | Nom | Route | Entrée | Effet |
 | --- | --- | --- | --- |
-| `deposerIdee` | `POST /commandes/deposerIdee` | `titre`, `corps?`, `gains?`, `enjeux?: EnjId[]` (≤ 5), `portefeuille?`, `liensDocuments?` | crée `IDE-NNN` `a_l_etude`, `creePar` = session ; liens `sert` (enjeu existant et non abandonné, sinon `enjeu_invalide`) |
+| `deposerIdee` | `POST /commandes/deposerIdee` | `titre`, `visuel?` (image déposée), `corps?`, `gains?`, `enjeux?: EnjId[]` (≤ 5), `portefeuille?`, `liensDocuments?` | crée `IDE-NNN` `a_l_etude`, `creePar` = session ; liens `sert` (enjeu existant et non abandonné, sinon `enjeu_invalide`) |
 | `modifierIdee` | `POST /commandes/modifierIdee` | `id` + mêmes champs | remplace les champs reçus ; historique de la fiche |
 | `joindreDocumentIdee` | `POST /commandes/joindreDocumentIdee` | fichier | mêmes contrôles que les pièces jointes existantes (taille, type, nom, chemin) |
 | `soutenirIdee` | `POST /commandes/soutenirIdee` | `id` | bascule : ajoute le vote, ou le retire s'il existe (D5) ; renvoie `{ votes, aVote }` |
-| `contribuerIdee` | `POST /commandes/contribuerIdee` | `id`, `contribue: boolean` | « Je veux contribuer » et « Rejoindre le groupe » ; idempotent |
 | `passerIdee` | `POST /commandes/passerIdee` | `id`, `passee: boolean` | « Pas pour moi » : privé, retire la carte de la pile de la personne, ne change aucun compteur |
 | `commenterIdee` | `POST /commandes/commenterIdee` | `id`, `texte` (1 à 2 000 car.) | commentaire dans la fiche, `role` posé (§ 2.3) ; 500 commentaires par idée au plus |
-| `proposerRapprochement` | `POST /commandes/proposerRapprochement` | `id`, `avec: IdeId` | ajoute un commentaire sur les deux idées (« c.lefevre propose de rapprocher IDE-010 de IDE-007 ») ; ne fusionne rien (§ 5.3) |
 
 « J'aime » dans le matcher appelle `soutenirIdee` (le PNG 09 dit « J'aime (+1) »).
 
@@ -218,35 +218,16 @@ Si l'étape 6 échoue après l'étape 2, l'initiative existe et l'idée est enco
 
 ## 5. Le matcher
 
-### 5.1 Raisons d'un rapprochement (sans IA, sans calcul de Cadre)
+### 5.1 La carte (« un Tinder où tu matches sur une photo »)
 
-Pour une personne et une idée, le serveur liste les raisons qui s'appliquent :
+- Une carte = le **visuel** de l'idée (ou une tuile neutre aux initiales), le **titre**, **une ligne** (première phrase de la description). Rien d'autre : ni enjeu, ni gain, ni demandeur, ni compteur.
+- Deux gestes : **« Pas pour moi »** (`passerIdee`, privé) et **« J'aime »** (`soutenirIdee`, le +1 public). Glisser à gauche ou à droite fait la même chose. Un lien « Voir la fiche » ouvre l'idée.
+- La pile : idées à l'étude que la personne n'a ni déposées, ni aimées, ni passées, **les plus soutenues d'abord**, puis les plus récentes. Rien n'est calculé sur son profil.
+- Vue gouvernance (09b) : le bouton « Incorporer dans les initiatives » est sur la carte pour ceux qui en ont le geste.
 
-| Raison | Condition |
-| --- | --- |
-| « Votre enjeu : X » | l'idée vise X, et X est visé par une idée que la personne a déposée ou soutenue |
-| « Votre portefeuille : Y » | le portefeuille de l'idée est dans le périmètre de la personne (`perimetres.yaml`) |
-| « Proche de votre IDE-007 » | l'idée partage au moins deux mots significatifs du titre avec une idée de la personne (recherche fts5, mots de moins de 4 lettres ignorés) |
-| « Même enjeu que votre IDE-007 » | l'idée vise un enjeu d'une idée de la personne |
+### 5.2 « Mes matchs » et l'affinité (Q4)
 
-Ordre de la pile : affinité (§ 5.2), puis votes, puis date. Une personne sans historique voit les idées les plus soutenues. Ces raisons ne sont écrites nulle part et ne servent qu'à l'affichage (« simple signal »).
-
-### 5.2 Pourcentage d'affinité (Q4)
-
-Q4 tranchée le 11 décembre 2026 : « Mes matchs » affiche un **pourcentage d'affinité** (PNG 10). Calcul par le serveur, fonction pure du domaine (`affinite`), sans IA ; chaque raison du § 5.1 compte une fois, avec un poids fixe :
-
-| Raison | Poids |
-| --- | --- |
-| « Votre enjeu : X » | 40 |
-| « Même enjeu que votre IDE-NNN » | 25 |
-| « Votre portefeuille : Y » | 20 |
-| « Proche de votre IDE-NNN » (mots du titre) | 15 |
-
-Affinité = somme des poids des raisons présentes, plafonnée à 100, arrondie à 5 %. Une idée sans raison n'a pas de pourcentage et n'apparaît pas dans « Mes matchs ». Les raisons restent affichées sous le pourcentage (« Ça matche avec votre profil », PNG 09), pour que le chiffre s'explique. Les poids sont des constantes du domaine, à ajuster sans question ; ils ne sont ni paramétrables ni stockés. Ordre de la pile du matcher et de « Mes matchs » : affinité, puis votes, puis date.
-
-### 5.3 Rapprocher deux idées
-
-« Proposer de fusionner » ne fusionne rien : il laisse un commentaire sur les deux idées. La gouvernance tranche en écartant l'une avec le motif « déjà couvert », rattachée à l'autre (`rattacheeA: IDE-NNN`). Ses soutiens ne sont pas reportés : chacun peut soutenir l'autre idée.
+« Mes matchs » liste les idées à l'étude que la personne aime. Chaque idée porte un **pourcentage d'affinité** (choix du porteur, Q4) : la part des éléments de l'idée (ses enjeux visés et son portefeuille) qui sont aussi « à vous » (enjeux de vos propres idées et de celles que vous aimez ; portefeuilles de votre périmètre). Exemple : deux enjeux et un portefeuille, un enjeu et le portefeuille à vous : 2 ÷ 3 = 67 %. Fonction pure du domaine (`affinite`), rien n'est stocké ; une idée sans élément commun affiche « — ». Tri : affinité, puis votes.
 
 ## 6 bis. Ménage par l'administrateur et durée de vie
 
@@ -257,17 +238,16 @@ Demande du porteur du 11 décembre 2026 : « il faut pouvoir nettoyer aussi par 
 | Geste | Commande | Effet | Réversible |
 | --- | --- | --- | --- |
 | **Archiver** | `archiverIdees` (`ids[]`, 1 à 200, `motif?` ≤ 500) | statut `archivee`, `archive.statutAvant` garde l'état d'avant. L'idée sort des onglets À l'étude, Incorporées, Écartées et du matcher ; elle reste lisible dans l'onglet « Archivées » (architecte et demandeur seulement). Réactions et commentaires gardés. | oui, `restaurerIdee` (retour au statut d'avant ; une idée à l'étude repart avec une durée de vie neuve) |
-| **Fusionner** | `fusionnerIdees` (`source`, `cible`, `explication?`) — architecte et gouvernance, comme écarter | la source passe `ecartee`, motif `fusionnee`, rattachée à la cible. Soutiens et contributeurs **reportés** sur la cible (union : une personne ne compte qu'une fois). Commentaires et documents restent sur la source ; un commentaire automatique sur la cible cite la source. Le demandeur de la source est prévenu. Les deux idées doivent être à l'étude. | non (les soutiens reportés ne sont pas défaits) ; la source peut être remise à l'étude |
 | **Supprimer** | `supprimerIdee` (`id`, `motif` obligatoire) | contenu à retirer (propos déplacé, données personnelles, doublon vide). Suppression **logique** : le fichier passe dans `_corbeille/` (mécanisme existant), ses réactions sont retirées, le journal d'accès garde l'ID, l'auteur et le motif (jamais le contenu). Refusée pour une idée incorporée (`idee_incorporee` : l'initiative la cite ; archiver à la place). | par restauration de fichier hors application seulement |
 
-« Proposer de fusionner » (§ 5.3), ouvert à tous, reste un simple commentaire ; `fusionnerIdees` est le geste qui tranche.
+Fusionner deux idées est reporté (§ 9) : en attendant, la gouvernance écarte le doublon avec le motif « déjà couvert », rattaché à l'autre idée.
 
 ### 6 bis.2 Durée de vie
 
 - Réglage `parametrage/ideation.yaml` : `duree_vie_jours` (30 à 730, **180 par défaut** ; 0 = sans limite) et `rappel_jours` (1 à 60, **14 par défaut**). Écrit par `modifierParametrageIdees` (architecte), onglet Paramétrage › Idées ; relu à chaque lecture ; absent : les défauts ; invalide : le dernier valide reste servi, jamais écrasé (comme `enjeux.yaml`).
 - Ne concerne que les idées **à l'étude**. Une idée incorporée ou écartée n'expire pas (l'administrateur peut l'archiver).
-- Le compte part de la **dernière activité** : dépôt, modification, soutien, contribution, commentaire (`activite` dans `reactions.json`, mise à jour par ces commandes). Une idée qui vit ne meurt pas ; une idée oubliée s'en va seule. **Question Q6.**
-- Échéance = dernière activité + durée. Calculée à la lecture, jamais stockée ; la fiche et la liste affichent « expire le … » dans les `rappel_jours` derniers jours.
+- **Choix retenu (le plus simple, sans question)** : le compte part du **dépôt**. Échéance = date de dépôt + durée. Une idée encore soutenue à l'échéance est archivée comme les autres ; l'architecte la restaure s'il le veut (`restaurerIdee` repart pour une durée de vie neuve).
+- Échéance = date de dépôt + durée. Calculée à la lecture, jamais stockée ; la fiche et la liste affichent « expire le … » dans les `rappel_jours` derniers jours.
 - Passage quotidien du planificateur existant (`api/src/planificateur.ts`, identité `systeme`) :
   1. à `rappel_jours` de l'échéance : le demandeur est prévenu une fois (« un soutien ou un commentaire la prolonge »), journal d'envoi idempotent comme les alertes ;
   2. à l'échéance : `archivee`, `archive.motif = expiration`, écrite par `systeme` (note d'écriture `expirerIdees`). Ni écartée, ni supprimée : rien n'est perdu, le demandeur ou l'architecte peut la faire revenir (`restaurerIdee`).
@@ -283,19 +263,18 @@ Demande du porteur du 11 décembre 2026 : « il faut pouvoir nettoyer aussi par 
 | RG-IDE-04 Les gains estimés ne sont lus par aucun calcul. | idem | idem |
 | RG-IDE-11 Pot commun : toute personne connectée, avec ou sans rôle, voit toutes les idées, et seulement les champs du § 3.4. | requêtes d'idées | sans rôle : idées oui, initiative non |
 | RG-IDE-21 Un vote par personne et par idée, retirable ; le total est calculé par le serveur. | `soutenirIdee` | double appel = retrait |
-| RG-IDE-23 Soutenir, contribuer, commenter, modifier : seulement à l'étude. | commandes | refus `statut_invalide` sur une idée incorporée ou écartée |
+| RG-IDE-23 Soutenir, commenter, modifier : seulement à l'étude. | commandes | refus `statut_invalide` sur une idée incorporée ou écartée |
 | RG-IDE-31 Incorporer : portefeuille et catégorie requis ; une initiative au plus par idée. | `incorporerIdee` | reprise après panne sans doublon |
 | RG-IDE-33 Écarter : motif obligatoire. | `ecarterIdee` | refus sans motif |
 | RG-IDE-41 Les réactions ne créent pas de version et ne comptent pas pour la licence. | fichier `reactions.json` | un vote ne change ni `_historique/` ni le comptage |
 | RG-IDE-42 « Pas pour moi » n'est renvoyé qu'à son auteur. | `piocherIdees` | une autre session ne le voit nulle part |
 | RG-IDE-61 Archiver, supprimer, restaurer, régler la durée de vie : architecte seulement. | commandes | refus serveur pour tout autre rôle |
 | RG-IDE-62 Une idée incorporée ne se supprime pas. | `supprimerIdee` | `idee_incorporee` |
-| RG-IDE-63 Fusionner reporte les soutiens sans doublon. | `fusionnerIdees` | une personne qui soutenait les deux compte une fois |
-| RG-IDE-64 Une idée à l'étude sans activité pendant la durée de vie est archivée, après un rappel au demandeur. | planificateur | horloge fixe : rappel à J-14, archivage à J, aucun archivage sans rappel |
+| RG-IDE-64 Une idée à l'étude est archivée à la fin de sa durée de vie (depuis le dépôt), après un rappel au demandeur. | planificateur | horloge fixe : rappel à J-14, archivage à J, aucun archivage sans rappel |
 
 Hors V1 et exclus explicitement : l'import (aucune feuille `idees`), l'export de liste, la création par le chat, le serveur MCP en écriture, l'assistant. Le serveur MCP en lecture et la recherche globale listent les idées **pour les rôles du référentiel** (elles sont visibles de tous) ; une personne sans rôle n'a accès ni au MCP ni à la recherche globale.
 
-**Licence (Q5)** : un dépôt ou une modification d'idée crée une version de fiche, donc compte aujourd'hui comme une contribution (RG-LIC-01). Recommandation : ne pas compter le type `idee` (ajout à la liste des écritures non qualifiantes), pour que l'idéation ouverte à tous ne fasse pas monter le palier.
+**Licence (Q5)** : un dépôt ou une modification d'idée crée une version de fiche, donc compte aujourd'hui comme une contribution (RG-LIC-01). **Choix retenu (le plus simple, sans question)** : le type `idee` ne compte pas (ajout à la liste des écritures non qualifiantes), pour que l'idéation ouverte à tous ne fasse pas monter le palier.
 
 ## 7. Découpage
 
@@ -304,8 +283,8 @@ Hors V1 et exclus explicitement : l'import (aucune feuille `idees`), l'export de
 | I1 Domaine | `IdeId`, type `idee`, statuts, schéma, `MotifEcart`, couple `idee sert enjeu`, `ideeOrigine`, `Commentaire.role`, valeur de permission `AUTHENTIFIES`, schémas de `reactions.json` et `idees-passees.json`, fonctions pures du matcher (§ 5.1) | domaine : schémas, raisons, bornes ; sécurité : identité sans rôle refusée partout hors idéation (§ 3.2) | — |
 | I2 Dépôt, liste, fiche | exception `ROUTES_SANS_ROLE` du hook de l'API et redirection du front vers `/idees` ; adaptateur fichiers (`idees/`, `ideation/reactions.json`), `deposerIdee`, `modifierIdee`, `joindreDocumentIdee`, `listerIdees`, `lireIdee`, `enjeuxPourIdees`, `soutenirIdee`, `commenterIdee` ; routes ; menu « Idées » ; jeu fictif (9 idées à l'étude, 4 incorporées, 3 écartées, sur le jeu fictif de la maquette) | use cases en mémoire | PNG 01, 02, 03, 08 |
 | I3 Incorporer, écarter | `incorporerIdee`, `ecarterIdee`, `remettreALEtude`, notification, « Issue de l'idée » sur la fiche d'initiative | use cases, reprise après panne | PNG 04, 05, 06, 07 |
-| I5 Ménage et durée de vie | `archiverIdees`, `restaurerIdee`, `supprimerIdee`, `fusionnerIdees`, `parametrage/ideation.yaml`, passage du planificateur, onglet « Archivées », Paramétrage › Idées | use cases, planificateur à horloge fixe | pas de PNG : à dessiner avant (fenêtre d'archivage, réglage) |
-| I4 Matcher | `piocherIdees`, `mesMatchs`, `contribuerIdee`, `passerIdee`, `proposerRapprochement` | use cases, confidentialité de « Pas pour moi » | PNG 09, 09b, 10 |
+| I5 Ménage et durée de vie | `archiverIdees`, `restaurerIdee`, `supprimerIdee`, `parametrage/ideation.yaml`, passage du planificateur, onglet « Archivées », Paramétrage › Idées | use cases, planificateur à horloge fixe | pas de PNG : à dessiner avant (fenêtre d'archivage, réglage) |
+| I4 Matcher | `piocherIdees`, `passerIdee`, `mesMatchs`, `affinite`, visuel de l'idée | use cases, confidentialité de « Pas pour moi » | PNG 09, 09b, 10, simplifiés (§ 1.3) |
 
 Chaque étape : maquette montrée au porteur, puis relecture Opus (droits, exposition des données), puis versement dans `lot/ideation` seulement. Suite complète au moment où le porteur décide de reverser vers `epic/UX-E05-refonte-adherences`.
 
@@ -313,13 +292,24 @@ Fichiers touchés (disjoints des chantiers en cours sauf les tables de types) : 
 
 ## 8. Questions au porteur (une à la fois)
 
+**Close le 11 décembre 2026.** Le porteur a demandé de s'arrêter là et de rester simple (« à la base c'est un Tinder où tu matches sur une photo ») : Q1 à Q4 tranchées par lui, le reste pris au plus simple et noté ici. Le développement peut démarrer, maquette d'abord.
+
 | N° | Question | Recommandation | Réponse |
 | --- | --- | --- | --- |
 | Q1 | Une idée : fiche à part qui devient une initiative à l'incorporation, ou initiative au statut « idée » ? | Fiche à part (§ 2.1) | **Tranchée le 11 décembre 2026 : fiche à part** (`IDE-NNN`, devient `INI-NNN` à l'incorporation). |
 | Q2 | Les métiers qui déposent : nouveau rôle « contributeur » qui ne voit que les idées, ou rôle lecteur (voit déjà tout) ? | Contributeur | **Tranchée le 11 décembre 2026 : aucun rôle.** Page accessible à toute personne connectée, même sans rôle (§ 3.1). |
 | Q3 | Qui incorpore et écarte : architecte et gouvernance seulement, ou aussi le porteur de portefeuille (le « responsable » du PNG 09b) ? | Architecte et gouvernance ; le porteur commente | **Tranchée le 11 décembre 2026 : le porteur aussi**, dans les portefeuilles de son périmètre (§ 3.3). |
-| Q4 | Matcher : pourcentage d'affinité ou raisons du rapprochement ? | Raisons | **Tranchée le 11 décembre 2026 : pourcentage**, calculé depuis les raisons (§ 5.2). |
-| Q5 | Licence : un dépôt d'idée compte-t-il comme une contribution ? Avec l'accès sans rôle, tout le tenant peut déposer. | Non | |
-| Q6 | Durée de vie : comptée depuis la dernière activité (une idée soutenue reste en vie), ou depuis le dépôt ? À l'échéance : archivée (recommandé) ou écartée avec un motif « expirée » ? | Dernière activité, puis archivée après un rappel au demandeur | |
+| Q4 | Matcher : pourcentage d'affinité ou raisons du rapprochement ? | Raisons | **Tranchée le 11 décembre 2026 : pourcentage**, part des enjeux et du portefeuille en commun (§ 5.2). |
+| Q5 | Licence : un dépôt d'idée compte-t-il comme une contribution ? | Non | **Choix le plus simple retenu sans question** (« faut que ça reste simple ») : non. |
+| Q6 | Durée de vie : depuis quand, et que se passe-t-il à l'échéance ? | — | **Choix le plus simple retenu sans question** : depuis le dépôt, rappel au demandeur, puis archivée (§ 6 bis.2). |
 
 Hypothèses de l'epic retenues sans question, parce que les PNG validés les montrent : onglets À l'étude / Incorporées / Écartées, tri par votes ; le demandeur modifie tant que l'idée est à l'étude ; votes et commentaires consultables après incorporation ; motifs d'écart (déjà couvert, hors périmètre, pas prioritaire, trop flou, autre) et rattachement facultatif.
+
+## 9. Reporté à plus tard (pour rester simple)
+
+Retiré de la V1 à la demande du porteur (11 décembre 2026, « faut que ça reste simple ») ; chaque point reviendra, s'il revient, avec ses PNG :
+
+- « Je veux contribuer », « Ils veulent aussi contribuer », « Rejoindre le groupe » ;
+- « Idées proches de vos propres idées » et « Proposer de fusionner » ;
+- fusion de deux idées par l'administrateur (soutiens reportés) ;
+- rapprochement par les mots du titre.

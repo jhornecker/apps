@@ -1,6 +1,6 @@
 # UX-E17 · Idéation : le pot commun des idées
 
-> **Demandé par le porteur le 11 décembre 2026.** Étape actuelle : **PNG validés** (dossier projet `ideation/`, 01 à 10 et 09b), **LLD écrite** (`docs/lld/ideation.md`, questions Q1 à Q5 ouvertes). Aucun code, aucune maquette Vue. Branche à part `lot/ideation`, **non versée** dans `epic/UX-E05-refonte-adherences` ni dans `develop-cadre` tant que le porteur ne l'a pas dit.
+> **Demandé par le porteur le 11 décembre 2026.** Étape actuelle : **PNG validés** (dossier projet `ideation/`, 01 à 10 et 09b), **LLD close** (`docs/lld/ideation.md`, questions tranchées). Aucun code, aucune maquette Vue. Branche à part `lot/ideation`, **non versée** dans `epic/UX-E05-refonte-adherences` ni dans `develop-cadre` tant que le porteur ne l'a pas dit.
 
 **Méthode** : pas d'ADR, décisions écrites ici ; PNG validés avant la maquette, puis LLD Opus si le serveur change de fond (nouveau statut d'initiative, exception de visibilité).
 
@@ -16,22 +16,22 @@
 | D6 | Champs | **Titre obligatoire.** Description, documents, demandeur (rempli automatiquement), **gains estimés** (texte libre ou montant indicatif), **enjeux stratégiques ou opérationnels visés** (lien direct initiative → enjeu existant) : tous **facultatifs**. |
 | D7 | Incorporer | « **Incorporer dans les initiatives** » (ancien « Qualifier ») : bouton pour la **gouvernance et l'architecture** (demande du porteur du 11 décembre 2026). L'idée devient une initiative « En qualification » de la liste normale (choix du portefeuille et de la catégorie). Le porteur de portefeuille : question Q3 de la LLD. |
 | D8 | Écarter | Mêmes rôles que pour incorporer : **écarter avec un motif** ; l'idée reste visible dans « Écartées » avec la réponse. |
-| D10 | Matcher | Pile de cartes « Pas pour moi » (privé), « Je veux contribuer », « J'aime (+1) » ; page « Mes matchs » (rapprochements par enjeu, portefeuille, idées proches à fusionner). **Simple signal** : aucun effet sur un calcul de Cadre. |
-| D11 | Ménage | Demande du porteur (11 décembre 2026) : l'**administrateur** (l'architecte) archive, fusionne ou supprime des idées ; une idée a une **durée de vie réglable** dans le paramétrage (LLD § 6 bis, Q6). |
+| D10 | Matcher | « Un Tinder où tu matches sur une photo » : carte = visuel, titre, une ligne ; « Pas pour moi » (privé) ou « J'aime » (+1). « Mes matchs » = les idées que j'aime, avec un pourcentage d'affinité. Aucun effet sur un calcul de Cadre. Contribuer, groupes, idées proches et fusion : plus tard (LLD § 9). |
+| D11 | Ménage | Demande du porteur (11 décembre 2026) : l'**administrateur** (l'architecte) archive ou supprime des idées (fusion : plus tard) ; une idée a une **durée de vie réglable** dans le paramétrage (LLD § 6 bis, Q6). |
 | D9 | Hors circuit | Tant qu'elle est une idée : **ni budget, ni roadmap, ni calcul**. Les gains estimés ne servent à aucun calcul. |
 
 ## Hypothèses prises sur les PNG (à confirmer par le porteur)
 
 Retenues sans question (les PNG validés les montrent) : onglets Matcher / Mes matchs / Toutes les idées, statuts **À l'étude / Incorporées / Écartées**, tri par votes ; le demandeur modifie son idée tant qu'elle est à l'étude ; votes et commentaires restent consultables après incorporation, le demandeur est prévenu ; motifs d'écart : déjà couvert, hors périmètre, pas prioritaire, trop flou, autre, rattachement facultatif.
 
-## Questions ouvertes (LLD § 8, posées au porteur une à la fois)
+## Questions (LLD § 8) : toutes tranchées le 11 décembre 2026
 
 - Q1 : **tranchée le 11 décembre 2026** : fiche « idée » à part (`IDE-NNN`), qui devient une initiative (`INI-NNN`) à l'incorporation.
 - Q2 : **tranchée le 11 décembre 2026** : pas de rôle. L'idéation est une page accessible à toute personne connectée, même sans rôle Cadre ; sans rôle, on ne voit que les idées.
 - Q3 : **tranchée le 11 décembre 2026** : le porteur de portefeuille incorpore et écarte aussi, dans les portefeuilles de son périmètre.
-- Q4 : **tranchée le 11 décembre 2026** : pourcentage d'affinité, calculé par le serveur depuis les raisons du rapprochement.
-- Q5 : un dépôt d'idée compte-t-il pour la licence ? (recommandé : non)
-- Q6 : durée de vie comptée depuis la dernière activité ou le dépôt ; à l'échéance, archivée ou écartée.
+- Q4 : **tranchée le 11 décembre 2026** : pourcentage d'affinité = part des enjeux et du portefeuille de l'idée en commun avec la personne.
+- Q5 : choix le plus simple retenu (« faut que ça reste simple ») : un dépôt d'idée ne compte pas pour la licence.
+- Q6 : choix le plus simple retenu : durée de vie comptée depuis le dépôt, rappel au demandeur, puis archivée.
 
 ## PNG (dossier projet `ideation/`)
 
@@ -42,5 +42,5 @@ Retenues sans question (les PNG validés les montrent) : onglets Matcher / Mes m
 | Lot | Features | Contenu | État |
 | --- | --- | --- | --- |
 | L1 | F01 à F05 | PNG | validés le 11 décembre 2026 |
-| L2 | — | LLD Opus (`docs/lld/ideation.md`) | écrite, questions Q1 à Q5 au porteur |
+| L2 | — | LLD Opus (`docs/lld/ideation.md`) | close le 11 décembre 2026 |
 | L3 | F01 à F06 | Maquette Vue puis serveur, en 5 étapes I1 à I5 (LLD § 7), chaque étape montrée dans la maquette | après les réponses |
