@@ -61,7 +61,7 @@ describe('descripteur client', () => {
 
   it('exige une audience MCP distincte quand le MCP est actif', () => {
     expect(() => descripteurAvec({ offre: { mcp: { actif: true } } })).toThrow(/audience MCP/)
-    expect(() => descripteurAvec({ offre: { mcp: { actif: true, audience: 'cadre-acme-api' } } })).toThrow(/différer/)
+    expect(() => descripteurAvec({ offre: { mcp: { actif: true, audience: '22222222-2222-2222-2222-222222222222' } } })).toThrow(/différer/)
   })
 
   it('exige les réglages du mode de notification', () => {

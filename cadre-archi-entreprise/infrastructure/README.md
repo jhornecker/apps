@@ -1,217 +1,242 @@
-# Déploiement multi-client de Cadre
+# Déployer Cadre pour plusieurs clients
 
-Ce dossier contient tout ce qui sert à déployer Cadre **pour plusieurs clients sur une même VM** : une stack Docker Compose dédiée par client, un proxy partagé, et le CLI `cadre-spawn` qui crée, applique, sauvegarde et supprime ces stacks. Il implémente les étapes D1 à D3 et D5 (profil Kubernetes, chart Helm et pilote `kubernetes` du spawner) de la conception [`docs/lld/deploiement-multi-client.md`](../docs/lld/deploiement-multi-client.md), qui fait foi. Le hub web (D4, UX-E15-F05) et son annuaire des personnes (D4 bis, UX-E15-F06) sont dans `hub/`.
+Ce guide va de zéro jusqu'à une stack qui tourne. Il a été validé sur un Mac le 11 décembre, avec un tenant Entra classique.
+Le fonctionnement interne (Kubernetes, isolation, format du registre) est dans [REFERENCE.md](REFERENCE.md).
 
-Aucun code applicatif n'est modifié : une stack client est la stack du `docker-compose.yml` racine, paramétrée autrement (images versionnées, volumes préfixés par le projet, entrée par le proxy).
+**Pas encore fait ou pas vérifié :**
+
+- Les images ne sont pas publiées sur GHCR : on les construit sur le poste (étape 4).
+- Rien n'a tourné sur une vraie VM.
+- Sur un tenant classique, créer un compte depuis Cadre ne marche pas. Il faut inviter la personne dans Entra (étape 2.3).
+- La colonne « Dernière connexion » reste à « Jamais ».
+
+---
+
+## 0. Qui fait quoi
 
 ```
-infrastructure/
-├── README.md
-├── .gitignore               ignore tout registre réel, .env et secrets non chiffrés
-├── exemples/
-│   ├── client.exemple.yaml  descripteur FICTIF (client « acme »)
-│   └── secrets.exemple.yaml modèle des secrets (valeurs vides)
-├── hub/                     hub web d'administration (TypeScript autonome, voir « Hub » ci-dessous)
-├── k8s/                     profil Kubernetes : chart Helm `cadre` (voir k8s/README.md)
-└── spawner/                 projet TypeScript autonome (hors workspace pnpm)
+navigateur ──https──► Traefik (proxy, seul exposé, ports 80/443)
+                         │  route selon le nom : acme.localhost → front d'acme, beta.localhost → front de beta
+                         ▼
+                 stack « cadre-acme » : front ─► api ─► rendu      (réseau interne, rien d'autre n'est exposé)
+                                                  │
+                                                  └─► hub (écran Utilisateurs) ─► Microsoft Graph
+
+opérateur ──► hub (http://localhost:3100) ──écrit une demande──► registre ◄──lit── spawner « veiller » ──► Docker
 ```
 
-## Prérequis
+| Pièce | Rôle | Où |
+|---|---|---|
+| **Appli Entra « Cadre <client> »** | Connexion des utilisateurs du client et leurs rôles | Une par client, dans Entra |
+| **Appli Entra « Cadre hub »** | Connexion des opérateurs au hub, et droits Graph pour gérer les comptes | Une seule, dans Entra |
+| **Spawner** (`cadre-spawn`) | Seul à piloter Docker : crée, relance, sauvegarde les stacks | `infrastructure/spawner` |
+| **Hub** | Site web de l'opérateur : liste des clients, création, domaines, personnes | `infrastructure/hub` |
+| **Proxy Traefik** | Reçoit tout le trafic et l'envoie au bon client | Lancé par `cadre-spawn proxy` |
+| **Registre** | Dossier partagé par le hub et le spawner (descripteurs, secrets chiffrés, état) | `~/cadre-registre` (Mac) ou `/srv/cadre` (VM) |
 
-Sur la VM :
+---
 
-- **Docker** avec le plugin Compose v2 (`docker compose`). Le spawner est le seul à tenir le socket Docker.
-- **Node 22** pour exécuter le CLI.
-- **sops** et **age** : les secrets sont chiffrés au repos avec la clé age de la VM. Le spawner appelle `sops -d` pour déchiffrer au moment de rendre.
-- Les images `ghcr.io/jhornecker/cadre-{api,front,mcp,rendu}:<version>` doivent être publiées et tirables (`docker login ghcr.io`). Leur publication par la CI est hors de ce dossier (PR séparée sur `.github/workflows/`).
-- Un nom de domaine par client pointant vers la VM, les ports 80 et 443 ouverts (challenge Let's Encrypt HTTP-01).
-
-Installation du CLI :
+## 1. Prérequis (une fois)
 
 ```sh
-cd infrastructure/spawner
-npm install
-npm run build              # produit dist/cli.js
-npm link                   # expose la commande « cadre-spawn » (ou : node dist/cli.js ...)
+brew install node@22 sops age        # Node 22.6 ou plus
+# Docker Desktop installé et lancé
 ```
 
-Clé age et `.sops.yaml` (une fois, sur la VM) :
+Clé de chiffrement des secrets (une fois par machine) :
 
 ```sh
-age-keygen -o /root/.config/sops/age/keys.txt         # noter la clé publique « age1... »
-export SOPS_AGE_KEY_FILE=/root/.config/sops/age/keys.txt
-cat > /srv/cadre/.sops.yaml <<'YAML'
+mkdir -p ~/cadre-registre ~/.config/sops/age
+age-keygen -o ~/.config/sops/age/keys.txt         # affiche la clé publique « age1… » : la noter
+cat > ~/cadre-registre/.sops.yaml <<'YAML'
 creation_rules:
-  - path_regex: clients/.*/secrets\.enc\.yaml$
-    age: age1...votre-cle-publique
+  - path_regex: .*secrets.*\.yaml$
+    age: age1…ta-clé-publique
 YAML
 ```
 
-## Usage
+---
 
-Réglages par variables d'environnement : `CADRE_SPAWNER_RACINE` (racine du registre, défaut `/srv/cadre`), `CADRE_ACME_EMAIL` (contact Let's Encrypt), `SOPS_AGE_KEY_FILE` (lu par sops), `CADRE_HUB_URL` (adresse du hub, rendue dans `CADRE_HUB_URL` de l'API de chaque client), `CADRE_SPAWNER_INTERVALLE_S` (intervalle de `veiller`, défaut 10).
+## 2. Créer l'appli Cadre dans Entra (une par client)
 
-```sh
-cadre-spawn veiller [--intervalle 10] [--une-fois]   # boucle du hub : traite les demandes, remonte l'état
-cadre-spawn etat [<code>] --ecrire                   # réécrit clients/<code>/etat.json
-cadre-spawn proxy --email exploitation@exemple.fr   # une fois : Traefik, réseau « cadre-proxy »
-cadre-spawn creer client.yaml --secrets secrets.enc.yaml
-cadre-spawn etat [<code>]
-cadre-spawn appliquer <code>                         # après modification de client.yaml (idempotent)
-cadre-spawn arreter <code>   |   cadre-spawn demarrer <code>
-cadre-spawn mettre-a-jour <code> <version>           # SAUVEGARDE d'abord, puis change le tag, tire les images, recrée
-cadre-spawn sauvegarder <code>
-cadre-spawn supprimer <code>                         # sauvegarde forcée, puis confirmation en retapant le code
-cadre-spawn supprimer <code> --oui-je-confirme <code>   # pour l'automatisation
-```
+Sur https://entra.microsoft.com › **App registrations** › **+ New registration**.
 
-Créer un client, pas à pas :
+### 2.1 L'inscription
 
-1. Copier `exemples/client.exemple.yaml`, le remplir (code, URL, IdP, groupes, domaines de messagerie autorisés, version des images). Le descripteur ne contient **aucun secret** ; toute clé inconnue est refusée.
-2. Copier `exemples/secrets.exemple.yaml`, renseigner au moins `CADRE_OIDC_CLIENT_SECRET`, puis le chiffrer : `sops -e secrets.yaml > secrets.enc.yaml` et détruire le clair. `CADRE_SESSION_CLE` n'est jamais à fournir : `creer` la génère (48 octets aléatoires, base64url) et la range, chiffrée, dans le registre.
-3. `cadre-spawn creer client.yaml --secrets secrets.enc.yaml`. Le CLI valide tout **avant** d'écrire dans le registre (descripteur, unicité des domaines, secrets requis, rendu), puis lance `docker compose -p cadre-<code> ... up -d --wait`.
-
-Règles du descripteur à connaître : `domaines_autorises` (au moins un ; messageries grand public refusées ; un domaine ne peut appartenir qu'à un client, sous-domaines compris) ; `donnees_depart: aucun` en production (`CADRE_SEEDS=0`), un jeu de démo fictif sinon ; `etat: arrete` rend sans démarrer.
-
-### Sauvegarde et suppression
-
-`sauvegarder` archive le volume `cadre-<code>_referentiel` en `tar.gz` dans `<racine>/sauvegardes/<code>/referentiel-<code>-<horodatage>.tar.gz` (0600), par un conteneur `alpine` éphémère, sans réseau, volume monté en lecture seule. Elle refuse un volume inexistant (un `docker run -v` en créerait un vide). Les volumes `preparation`, `traces` et `conversations` ne sont pas sauvegardés (zone de travail, traces, conversations).
-
-`supprimer` fait d'abord la sauvegarde (si elle échoue, rien n'est supprimé), demande de retaper le code, puis `down --volumes --remove-orphans` et efface le dossier du client dans le registre. Les sauvegardes restent. C'est irréversible.
-
-## Registre sur la VM
-
-Le registre réel n'est **jamais** dans le dépôt (voir `.gitignore`). Arborescence sous `CADRE_SPAWNER_RACINE` :
-
-```
-/srv/cadre/
-├── .sops.yaml                    destinataires age des secrets
-├── proxy/compose.yml             Traefik, projet « cadre-proxy » (rendu par « cadre-spawn proxy »)
-├── clients/
-│   └── <code>/
-│       ├── client.yaml           descripteur : état voulu, sans secret
-│       ├── secrets.enc.yaml      secrets chiffrés SOPS (age)
-│       ├── compose.yml           rendu, sans secret (références ${NOM})
-│       ├── .env                  secrets en clair, droits 0600, propriété du spawner
-│       └── gabarits/             gabarits pptx propres au client (si offre.gabarits_rendu: true)
-├── jeux/<nom>/                   jeux de démo fictifs : copie de seeds/ du dépôt (appliquer.sh + referentiel/)
-└── sauvegardes/<code>/           archives tar.gz (0700)
-```
-
-`compose.yml` et `.env` sont réécrits à chaque `appliquer` : ne pas les modifier à la main. Pour utiliser un jeu de démo, copier `seeds/` du dépôt vers `/srv/cadre/jeux/demo-assurance/` (ou `demo-hopital`), puis mettre `donnees_depart` dans le descripteur.
-
-## Isolation entre clients
-
-Une stack par client, rien de partagé que le proxy et les images : projet `cadre-<code>` (volumes `cadre-<code>_*`, réseau interne propre, sans nom fixe), un `CADRE_SESSION_CLE` par client, une audience OIDC par client, des limites mémoire/CPU par conteneur. Le durcissement du compose racine est repris tel quel sur chaque service (`read_only`, `cap_drop: [ALL]`, `no-new-privileges`, `tmpfs /tmp`, réseau `interne` sans sortie, rendu sur interne seul, API sans port publié). Seul le front rejoint le réseau `cadre-proxy`.
-
-Limite à connaître : Traefik lit le socket Docker, monté en lecture seule, ce qui n'empêche pas d'interroger toute l'API Docker. Le proxy ne doit rien héberger d'autre ; un `docker-socket-proxy` serait un durcissement ultérieur.
-
-## Kubernetes (étape D5)
-
-Même descripteur, même CLI, autre pilote : `--pilote kubernetes` (ou `CADRE_SPAWNER_PILOTE=kubernetes`) remplace Docker Compose par un **namespace `cadre-<code>`** et une **release Helm `cadre-<code>`** du chart [`k8s/cadre/`](k8s/README.md). Le registre sur la VM d'opération est le même (`client.yaml`, `secrets.enc.yaml` chiffré SOPS) ; au lieu de `compose.yml` et `.env`, le spawner écrit `values.yaml` (sans aucun secret).
-
-Prérequis sur la machine qui lance le spawner : `kubectl` (contexte du cluster cible, via `KUBECONFIG`), `helm` 3, `sops` et `age` comme pour compose ; un cluster avec un contrôleur d'ingress, cert-manager (certificats) et un fournisseur de stockage ; une `NetworkPolicy` effective (CNI Calico, Cilium, etc. : sans elle, les règles du chart sont sans effet).
-
-```sh
-export CADRE_SPAWNER_PILOTE=kubernetes            # ou : cadre-spawn --pilote kubernetes ...
-export CADRE_K8S_CLASSE_INGRESS=nginx CADRE_K8S_CLUSTER_ISSUER=letsencrypt CADRE_K8S_NAMESPACE_INGRESS=ingress-nginx
-cadre-spawn creer client.yaml --secrets secrets.enc.yaml
-cadre-spawn etat acme | appliquer acme | arreter acme | demarrer acme | mettre-a-jour acme <version>
-cadre-spawn sauvegarder acme
-cadre-spawn supprimer acme
-```
-
-| Commande | Effet en Kubernetes |
+| Écran | Quoi faire |
 |---|---|
-| `creer`, `appliquer` | rend `values.yaml`, puis `kubectl apply` du Namespace, `kubectl apply --server-side` du Secret `cadre-secrets` (envoyé par l'entrée standard : aucune copie en clair sur disque, ni dans les arguments, ni dans l'annotation « last-applied »), puis `helm upgrade --install cadre-<code> <chart> -n cadre-<code> -f values.yaml --wait` |
-| `arreter` | note `etat: arrete` dans `client.yaml` et `kubectl scale deployment --all --replicas=0` (PVC conservés) ; un `appliquer` ultérieur reste cohérent (le rendu pose `arrete: true`) |
-| `demarrer` | `etat: actif` puis `appliquer` : les réplicas reviennent à ceux du chart |
-| `mettre-a-jour` | change le tag, ré-applique ; le registre est remis en l'état si l'application échoue |
-| `etat` | `kubectl get pods -n cadre-<code>` : phase, conteneurs prêts, redémarrages |
-| `sauvegarder` | `kubectl exec` dans le pod de l'API : `tar czf` du référentiel, rapatrié, vérifié (gzip complet, tar non vide) et rangé en 0600 dans `<racine>/sauvegardes/<code>/` |
-| `supprimer` | sauvegarde forcée, confirmation en retapant le code, `helm uninstall`, suppression du namespace (donc des PVC), puis du dossier du client dans le registre |
-| `proxy` | refusé : l'entrée est l'Ingress du cluster |
+| **Register** | Name `Cadre acme`. *Accounts in this organizational directory only*. Redirect URI **Web** : `https://acme.localhost/auth/retour` (sur une VM : `https://<url du client>/auth/retour`). Noter **Application (client) ID** et **Directory (tenant) ID**. |
+| **Certificates & secrets** | **+ New client secret**. Copier tout de suite la colonne **Value** (pas *Secret ID*). |
+| **Expose an API** | **Application ID URI** › **Add** › garder `api://<client_id>` › **Save**. Puis **+ Add a scope** : nom `acces`, *Admins only*, **Enabled**. |
+| **App roles** | 5 rôles, *Users/Groups*, cochés *enabled*. **Value** exactement : `architecte`, `decideur`, `porteur`, `lecteur`, `responsable_production`. |
+| **Token configuration** | **+ Add optional claim** › **Access** › `email`. Accepter la permission Graph `email` si proposée. |
+| **Manifest** | `requestedAccessTokenVersion` : `2`. |
+| **API permissions** | Microsoft Graph, *Delegated* : `openid`, `profile`, `email`, `offline_access`. Puis **Grant admin consent**. |
 
-Réglages du cluster (variables d'environnement, tous facultatifs) : `CADRE_K8S_CHART` (défaut : `infrastructure/k8s/cadre` du dépôt), `CADRE_K8S_CLASSE_INGRESS`, `CADRE_K8S_CLUSTER_ISSUER`, `CADRE_K8S_STORAGE_CLASS`, `CADRE_K8S_NAMESPACE_INGRESS`, `CADRE_K8S_REGISTRE`, `CADRE_K8S_PULL_SECRETS` (noms séparés par des virgules).
+### 2.2 Qui a le droit d'entrer
 
-**Topologie** (`kubernetes.topologie` du descripteur) : `separee` (défaut) = un Deployment et un Service par brique, le rendu sans aucune sortie réseau ; `groupee` = un seul pod front + api + rendu (+ mcp), appels par `localhost`, 1 réplica. En `groupee`, la `NetworkPolicy` s'applique au pod entier : comme l'API doit sortir (IdP, IA, mails), **le rendu perd l'interdiction de sortie**. À réserver aux petits clients et aux démonstrations ; le hub devra le signaler.
+**Enterprise applications** › `Cadre acme` :
 
-À faire en dehors du spawner :
+- **Properties** › **Assignment required?** = **Yes** (sinon une personne sans rôle entre et voit l'écran « Accès refusé »).
+- **Users and groups** › **+ Add user/group** › une personne + un rôle (au moins un `Architecte`).
 
-- **Images privées** : le Secret de tirage (`docker-registry`) doit exister dans le namespace `cadre-<code>` avant le `helm --wait`, sinon les pods restent en `ImagePullBackOff`. Le spawner ne le crée pas (il ne détient pas d'identifiant du registre) ; le nom se donne par `CADRE_K8S_PULL_SECRETS`. Le namespace peut être créé à l'avance par `kubectl apply` du rendu, ou le Secret répliqué par un outil du cluster.
-- **Jeu de démonstration** (`donnees_depart` autre que `aucun`) : le PVC `jeu-<nom>` (copie de `seeds/` : `appliquer.sh` et `referentiel/`) doit exister dans le namespace. Production : `aucun`, pas d'initContainer.
-- **Gabarits pptx propres au client** (`offre.gabarits_rendu: true`) : le PVC `gabarits` doit exister et être rempli.
-- **Rotation d'un secret** : les pods ne relisent un Secret qu'au redémarrage : `kubectl rollout restart deployment -n cadre-<code>` après `appliquer`.
-- **Sauvegarde** : comme en compose, seul le référentiel est sauvegardé. L'API doit être démarrée (la sauvegarde passe par son pod).
+### 2.3 Une personne d'un autre domaine (tenant classique)
 
-Essai local suggéré avant un vrai cluster : `kind` avec Calico (pour la `NetworkPolicy`) et ingress-nginx ; `helm template` + `kubeconform` ne suffisent pas à prouver l'isolation réseau.
+**Users** › **+ New user** › **Invite external user** avec son adresse pro, puis lui donner un rôle (2.2). « New user » tout court ne propose que les adresses du tenant.
 
-## Hub (UX-E15-F05 et F06)
+### 2.4 Les valeurs à reporter
 
-`hub/` est un projet TypeScript autonome (Node 22, Fastify, zod, yaml, openid-client ; tests vitest). Il réutilise le spawner **par chemin relatif** (`../spawner/src/…`, façade `hub/src/spawner.ts`) : schéma du descripteur, règles de domaines, registre, secrets SOPS, exécuteur, formats d'échange. Une seule source de vérité.
+| Valeur | Va dans |
+|---|---|
+| Tenant ID | `issuer` du descripteur : `https://login.microsoftonline.com/<TENANT_ID>/v2.0` |
+| Client ID | `client_id`, `audience` et `scopes` du descripteur (`api://<CLIENT_ID>/acces`) |
+| Secret (Value) | `CADRE_OIDC_CLIENT_SECRET` de `secrets.yaml` |
 
-**Le hub n'a accès ni à Docker ni au cluster.** Il écrit l'état voulu dans le registre (même racine que le spawner) et lit l'état que le spawner remonte :
+---
 
-```
-opérateur ─► hub ──écrit──► <racine>/clients/<code>/client.yaml          fiche voulue (sans secret)
-                            <racine>/clients/<code>/secrets.enc.yaml     secrets fournis, chiffrés par « sops -e » (clair par stdin)
-                            <racine>/demandes/<horodatage>-<code>-<action>.json   creer | appliquer | arreter | demarrer |
-                                                                                  mettre-a-jour | sauvegarder | supprimer
-             ◄──lit─────── <racine>/clients/<code>/etat.json             état, santé des briques, version, dernière sauvegarde, dernière erreur
-spawner « veiller » : traite les demandes dans l'ordre, une à la fois, les range dans demandes/traitees/ avec leur résultat,
-                      réécrit etat.json de chaque client à chaque passe.
-journal : <racine>/journal/hub.jsonl, en ajout seul (quand, qui, client, action, détail sans valeur de secret)
-```
+## 3. Créer l'appli du hub dans Entra (une seule fois)
 
-Lancement (VM) : le hub et le spawner partagent la racine du registre (droits d'écriture du hub sur `clients/<code>/`, `demandes/` et `journal/` ; le spawner écrit `etat.json`).
+Même tenant, **+ New registration**.
+
+| Écran | Quoi faire |
+|---|---|
+| **Register** | Name `Cadre hub`. Redirect URI **Web** : `http://localhost:3100/connexion/retour` (VM : `https://<hub>/connexion/retour`). Noter le **Client ID**. |
+| **Certificates & secrets** | Nouveau secret, copier la **Value**. |
+| **App roles** | Un rôle, Value `cadre-operateurs`, *Users/Groups*. |
+| **Enterprise applications** › `Cadre hub` › **Users and groups** | Se donner le rôle `cadre-operateurs`. |
+| **API permissions** › **+ Add a permission** › Microsoft Graph › **Application permissions** (pas *Delegated*) | `User.ReadWrite.All`, `AppRoleAssignment.ReadWrite.All`, `Application.Read.All`. Puis **Grant admin consent** : la colonne Status doit être verte pour les trois. |
+
+Ces trois droits portent sur tout le tenant : seul le hub les a, jamais une stack client.
+
+Pour vérifier les droits : `cd infrastructure/hub && npm run diagnostic -- <client_id de Cadre acme> <domaine>`. La commande affiche les rôles présents dans le jeton du hub et le code d'erreur Graph s'il y en a un.
+
+---
+
+## 4. Construire et installer (après chaque `git pull`)
+
+Depuis `cadre-archi-entreprise/` :
 
 ```sh
+docker build -t ghcr.io/jhornecker/cadre-api:local   -f packages/api/Dockerfile .
+docker build -t ghcr.io/jhornecker/cadre-front:local -f packages/front/Dockerfile .
+docker build -t ghcr.io/jhornecker/cadre-mcp:local   -f packages/mcp/Dockerfile .
+docker build -t ghcr.io/jhornecker/cadre-rendu:local services/rendu-python
+
 cd infrastructure/spawner && npm install && npm run build
-cd ../hub && npm install && npm run build
-# 1. le spawner (seul à tenir Docker) :
-CADRE_HUB_URL=https://hub.exemple.fr/api node ../spawner/dist/cli.js veiller
-# 2. le hub (derrière le proxy TLS) :
-CADRE_HUB_PORT=3100 node dist/hub/src/serveur.js
-# essai sur un poste avec un vrai Entra : cp .env.exemple .env, compléter, puis
-npm run essai
-# développement, sans IdP ni Graph (opérateur fictif, annuaire en mémoire) :
-NODE_ENV=development CADRE_HUB_AUTH=dev CADRE_SPAWNER_RACINE=/tmp/registre-essai npm run dev
+cd ../hub && npm install
 ```
 
-| Variable | Rôle |
-|---|---|
-| `CADRE_SPAWNER_RACINE` | racine du registre (défaut `/srv/cadre`) |
-| `CADRE_HUB_PORT`, `CADRE_HUB_HOTE` | port (3100) et interface (127.0.0.1) d'écoute |
-| `CADRE_HUB_URL_PUBLIQUE` | URL publique du hub (adresse de retour OIDC : `<url>/connexion/retour`) |
-| `CADRE_HUB_AUTH` | `oidc` (défaut) ou `dev` (opérateur fictif ; **refusé si `NODE_ENV=production`**) |
-| `CADRE_HUB_OIDC_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_SCOPES` | IdP des opérateurs (code + PKCE) |
-| `CADRE_HUB_OIDC_CLAIM`, `CADRE_HUB_OIDC_ROLE` | revendication (défaut `groups`) et valeur (défaut `cadre-operateurs`) qui désignent un opérateur |
-| `CADRE_HUB_SESSION_CLE` | secret de session, 32 caractères au moins (chiffre le cookie) ; `CADRE_HUB_SESSION_DUREE_S` (8 h) |
-| `CADRE_HUB_CIAM_ISSUER` | émetteur OIDC du CIAM (Entra External ID), repris dans la fiche de chaque client |
-| `CADRE_HUB_VERSION_CIBLE` | version des images proposée à la création et à la mise à jour |
-| `CADRE_DOMAINE_BASE` | domaine générique pour proposer l'URL `<code>.<domaine>` (défaut `cadre.exemple.fr`) |
-| `CADRE_HUB_ANNUAIRE` | `entra-external-id` (défaut en production) ou `memoire` (développement ; refusé en production) |
-| `CADRE_HUB_ENTRA_TENANT`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_EMETTEUR` | identité d'administration du hub dans le CIAM (secret client, jamais journalisé) ; émetteur des identités locales (domaine initial du tenant) |
+---
 
-`sops` et `.sops.yaml` (destinataires age, clé publique seulement) doivent être disponibles pour le hub ; il ne détient pas la clé privée.
+## 5. Les fichiers de configuration
 
-**Écrans** : liste des clients (filtre par état, santé des briques, bandeau d'erreur), nouveau client (7 sections, erreurs sous les champs), fiche (Résumé, Domaines, Personnes en lecture, Sauvegardes, Journal), suppression par page de confirmation dédiée (le code se retape ; le bouton se grise par CSS, sans JavaScript) et journal général `/journal`. Les maquettes validées sont dans le dossier du porteur ; le CSS en est repris.
+Tous les modèles sont dans le dépôt, avec des valeurs fictives. Les vrais fichiers sont ignorés par git.
 
-**Domaines autorisés** : réglés seulement ici (formulaire de création, onglet Domaines), avec les règles du spawner : grand public refusé, domaine d'un seul client (sous-domaines compris), au moins un domaine. Une modification dépose une demande `appliquer` : la stack reçoit `CADRE_DOMAINES_AUTORISES`.
-
-**Annuaire des personnes (F06)** : API JSON appelée par la stack du client, pas par un opérateur : `GET|POST /api/clients/<code>/personnes`, `PATCH|DELETE /api/clients/<code>/personnes/<id>` (`par` = identifiant de la personne qui agit, dans le corps ou en `?par=`). Authentification : `Authorization: Bearer <jeton>`. Le jeton (32 octets aléatoires) est généré par le spawner à `creer`, rangé dans les secrets du client (`CADRE_HUB_JETON`, rendu dans l'API avec `CADRE_HUB_URL`) ; le hub n'en garde que l'empreinte SHA-256 (`clients/<code>/jeton-hub.sha256`), comparée en temps constant. **Le jeton détermine le client** : un jeton d'acme sur `/clients/helianthe/…` donne 403. Refus : 422 `domaine_non_autorise`, 409 `dernier_architecte`, 409 `propre_role`, 409 `deja_present`, 404 `personne_inconnue`, 400 `par_requis`. Rôles : architecte, decideur, porteur, lecteur. Port `Annuaire` (`hub/src/annuaire/port.ts`), adaptateurs `memoire` et `entra-external-id` (Microsoft Graph v1.0 ; appels listés en tête de `entra-external-id.ts`, avec ce qui reste **à vérifier sur un vrai tenant**). Chaque action est journalisée (qui = `par`, client, adresse masquée, rôle), refus compris ; la simple lecture ne l'est pas.
-
-**Sécurité** : pages rendues côté serveur, HTML échappé, aucun script ni style en ligne (CSP `default-src 'self'`, `frame-ancestors 'none'`) ; OIDC code + PKCE, appartenance à `CADRE_HUB_OIDC_ROLE` vérifiée au retour ; cookie de session chiffré (AES-256-GCM) HttpOnly, Secure (préfixe `__Host-`), SameSite=Lax ; jeton anti-CSRF dans chaque formulaire POST ; aucun secret dans la fiche, le journal, les demandes ni les pages (les secrets saisis ne sont jamais renvoyés au navigateur) ; le hub doit rester derrière un proxy TLS.
-
-**Tests** : `cd hub && npx tsc --noEmit && npx vitest run` (aucun réseau, aucun Docker, aucun sops réel : exécuteur et client HTTP factices).
-
-## Développement du spawner
+| Fichier à créer | Modèle | Pour qui |
+|---|---|---|
+| `infrastructure/spawner/.env` | [`spawner/.env.exemple`](spawner/.env.exemple) | le spawner |
+| `infrastructure/hub/.env` | [`hub/.env.exemple`](hub/.env.exemple) | le hub |
+| `client.yaml` (n'importe où) | [`exemples/client.exemple.yaml`](exemples/client.exemple.yaml) | un client, sans secret |
+| `secrets.yaml` puis `secrets.enc.yaml` | [`exemples/secrets.exemple.yaml`](exemples/secrets.exemple.yaml) | les secrets d'un client |
 
 ```sh
-cd infrastructure/spawner
-npm install
-npx tsc --noEmit
-npx vitest run
+cd infrastructure
+cp spawner/.env.exemple spawner/.env    # puis compléter (chemins absolus, pas de ~ ni de $HOME)
+cp hub/.env.exemple hub/.env            # puis compléter avec les valeurs de l'appli « Cadre hub »
 ```
 
-Le descripteur accepte `pilote: compose | kubernetes` (choisi dans le hub ; sans lui, `--pilote` s'applique) : `veiller` choisit le pilote de chaque client. Les tests n'appellent jamais `docker`, `sops`, `kubectl` ni `helm` pour agir (exécuteur injectable), sauf deux essais ignorés si l'outil manque : `docker compose config -q` sur le rendu compose, et `helm lint` / `helm template` (+ `kubeconform` s'il est là) sur le chart, pour les deux topologies. Pour les activer : `HELM_BIN=/chemin/helm KUBECONFORM_BIN=/chemin/kubeconform npx vitest run` (ou les mettre dans le `PATH`). Le test `coherence.test.ts` compare les variables `CADRE_*` / `NUXT_*` du gabarit à celles du `docker-compose.yml` racine et de `packages/api/src/configuration.ts` : si l'application gagne une variable, il échoue avec la liste des oublis. Il faut alors l'ajouter au descripteur et aux variables (`src/variables.ts`, partagées par les deux pilotes), ou la déclarer dans les exceptions commentées de `src/coherence.ts`. `rendu-helm.test.ts` vérifie en plus que chaque brique reçoit en Kubernetes les mêmes variables qu'en compose.
+Le spawner se lance par un alias, à mettre dans `~/.zshrc` :
+
+```sh
+alias cadre-spawn="node --env-file=/chemin/vers/infrastructure/spawner/.env /chemin/vers/infrastructure/spawner/dist/cli.js"
+```
+
+`--env-file` ne remplace pas une variable déjà définie dans le terminal. En cas de doute, ouvrir un nouveau terminal. `source .env` ne suffit pas : il n'exporte pas les variables.
+
+Le `.env` de chaque stack client, lui, n'est jamais écrit à la main : le spawner le génère dans `~/cadre-registre/clients/<code>/` à partir de `client.yaml` et `secrets.enc.yaml`.
+
+---
+
+## 6. Démarrer
+
+Trois terminaux.
+
+```sh
+# Terminal 1 — le proxy (une fois ; à relancer seulement s'il est arrêté), puis la boucle du spawner
+cadre-spawn proxy --email essai@exemple.fr
+cadre-spawn veiller
+
+# Terminal 2 — le hub
+cd infrastructure/hub && npm run essai
+# La première ligne « Configuration du hub » doit dire auth=oidc et annuaire=entra-external-id.
+```
+
+Puis ouvrir http://localhost:3100. Le hub demande une connexion Microsoft : il faut le rôle `cadre-operateurs`.
+
+---
+
+## 7. Créer un client
+
+### Par le hub (le chemin normal)
+
+**Nouveau client** › remplir le formulaire avec les valeurs de l'étape 2.4 › **Créer**. `veiller` traite la demande dans les 10 secondes, et la fiche passe à « actif ».
+
+### Ou en ligne de commande
+
+```sh
+cp infrastructure/exemples/client.exemple.yaml client.yaml           # remplir : code, url, idp, domaines_autorises, version: local
+cp infrastructure/exemples/secrets.exemple.yaml secrets.yaml         # remplir CADRE_OIDC_CLIENT_SECRET
+sops -e secrets.yaml > secrets.enc.yaml && rm secrets.yaml           # lancé depuis ~/cadre-registre, ou ajouter --age <clé publique>
+cadre-spawn creer client.yaml --secrets secrets.enc.yaml
+cadre-spawn etat acme --ecrire                                       # pour que le hub voie le client
+```
+
+Ensuite, ouvrir https://acme.localhost et accepter le certificat auto-signé.
+
+À savoir sur le descripteur :
+
+- `domaines_autorises` liste les suffixes de courriel admis. Les messageries grand public sont refusées, et un domaine n'appartient qu'à un seul client.
+- `version: local` sert pour des images construites sur le poste.
+
+---
+
+## 8. Commandes du quotidien
+
+| Je veux… | Commande |
+|---|---|
+| Voir l'état d'un client | `cadre-spawn etat acme` |
+| Appliquer une modification de `client.yaml` ou de nouvelles images `local` | `cadre-spawn appliquer acme` |
+| Arrêter / redémarrer un client (données gardées) | `cadre-spawn arreter acme` / `cadre-spawn demarrer acme` |
+| Sauvegarder | `cadre-spawn sauvegarder acme` (archive dans `~/cadre-registre/sauvegardes/acme/`) |
+| Supprimer (irréversible, sauvegarde d'abord) | `cadre-spawn supprimer acme` |
+| Changer de version (images publiées seulement) | `cadre-spawn mettre-a-jour acme 2026.12.20` |
+| Relancer le proxy | `cadre-spawn proxy --email essai@exemple.fr` |
+| Remettre à jour la liste du hub | `cadre-spawn etat --ecrire` |
+| Lire les journaux | `docker logs cadre-acme-api-1` (ou `-front-1`, `-rendu-python-1`, `cadre-proxy-traefik-1`) |
+| Voir les variables reçues par l'API | `docker exec cadre-acme-api-1 printenv \| grep CADRE_` |
+| Lister les stacks | `docker compose ls` |
+
+**Après un `git pull`** : refaire l'étape 4, puis `cadre-spawn appliquer acme` pour chaque client. Docker recrée les conteneurs dont l'image a changé.
+
+> **Ne jamais lancer `docker compose -p cadre-acme up` à la main.** Depuis le dépôt, la commande prend le `docker-compose.yml` de développement au lieu de celui du client. Les conteneurs perdent alors leurs étiquettes Traefik, ce qui donne une erreur 404. Pour réparer : `cadre-spawn appliquer acme`.
+
+---
+
+## 9. Dépannage
+
+| Symptôme | Cause et remède |
+|---|---|
+| 404 sur `https://acme.localhost` | Proxy arrêté (`cadre-spawn proxy`) ou conteneurs recréés à la main (`cadre-spawn appliquer acme`). |
+| Traefik : « client version 1.24 is too old » | Ancien Traefik avec Docker 29 : `git pull`, rebuild du spawner, `cadre-spawn proxy`. |
+| `creer` : « denied » sur `ghcr.io/…` | Images non construites en local (étape 4) ou `version` ≠ `local`. |
+| `creer` : « Unrecognized key » | Spawner pas à jour : `git pull` puis `npm run build`. |
+| Client « en attente » dans le hub | `veiller` ne tourne pas, ou `cadre-spawn etat --ecrire`. |
+| Entra `AADSTS50011` | Redirect URI pas exactement `https://<url>/auth/retour`. |
+| Entra `AADSTS7000215` | Secret faux : il faut la **Value**, pas le *Secret ID*. |
+| Entra `AADSTS70011` | Scope `api://<client_id>/acces` absent (Expose an API). |
+| Entra `AADSTS50105` | Aucun rôle donné à la personne dans Enterprise applications. |
+| Cadre : « Vous n'avez pas accès » | Pas de rôle dans le jeton, ou adresse hors `domaines_autorises`. |
+| Pas d'onglet Paramétrage › Utilisateurs | Il faut le rôle Architecte. Il faut aussi `CADRE_HUB_URL` dans `spawner/.env`, puis `cadre-spawn appliquer acme`. |
+| Utilisateurs : « Annuaire indisponible » | Le hub est en annuaire `memoire` (voir sa ligne de démarrage), ou il manque un droit Graph. Lancer `npm run diagnostic` (étape 3). |
+| Hub : « CADRE_HUB_SESSION_CLE » demandé | `openssl rand -base64 48` dans `hub/.env`. |
+| Le hub ne prend pas `.env` | Lancer `npm run essai` (pas `npm run dev`), dans un terminal neuf. |
