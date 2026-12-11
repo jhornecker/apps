@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GenererDossier from '~/components/fiches/GenererDossier.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { EXTENSIONS_ACCEPTEES, extensionDe, familleDe } from '~/utils/depot'
 import type { PieceJointeApi } from '~/utils/fiches/types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useGenerationDossier } from '~/composables/useGenerationDossier'
 
 /** Documents joints : liste, téléchargement (en pièce jointe, via le proxy du BFF) et dépôt (glisser-déposer) pour l'architecte et le porteur. */
 const props = defineProps<{ id: string; pieces: readonly PieceJointeApi[] }>()
@@ -20,6 +21,11 @@ const envois = ref<Envoi[]>([])
 const refus = ref<string[]>([])
 const enCours = ref(false)
 let compteur = 0
+// Un dossier de porte en cours de construction (lancé depuis l'onglet Gouvernance) : indicateur, puis liste relue à la fin.
+const generation = useGenerationDossier(() => props.id)
+const relire = (): void => { if (generation.aRelire.value) { generation.relue(); emit('change') } }
+watch(generation.aRelire, relire)
+onMounted(relire)
 const peutJoindre = computed(() => aRole('architecte', 'porteur'))
 const peutGenererDossier = computed(() => props.id.startsWith('INI-') && aRole('architecte'))
 const lien = (chemin: string): string => `/api/objets/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
@@ -68,6 +74,17 @@ const masquer = (cle: number): void => {
       :id="id"
       @change="emit('change')"
     />
+    <p
+      v-if="generation.porteEnCours.value !== null"
+      class="encours"
+      role="status"
+    >
+      <span
+        class="rond"
+        aria-hidden="true"
+      />
+      {{ t('fiche.documents.dossier_en_cours', { porte: generation.porteEnCours.value.toUpperCase() }) }}
+    </p>
     <EtatVide
       v-if="pieces.length === 0"
       :titre="t('fiche.documents.aucun_titre')"
@@ -151,6 +168,10 @@ const masquer = (cle: number): void => {
 .texte { display: grid; min-width: 0; }
 .texte a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .meta { color: var(--texte-secondaire); font-size: 0.8125rem; }
+.encours { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); color: var(--texte-secondaire); }
+.rond { width: 1rem; height: 1rem; border: 2px solid var(--bordure); border-top-color: var(--couleur-accent); border-radius: 50%; animation: tour 0.9s linear infinite; }
+@keyframes tour { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rond { animation: none; } }
 .depot { display: grid; gap: 0.6rem; }
 .envois { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
 .envois li { display: flex; align-items: baseline; gap: 0.75rem; font-size: 0.875rem; }

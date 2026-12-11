@@ -143,6 +143,21 @@ describe('onglet Validation', () => {
     await flushPromises()
     expect(w.text()).toContain('L\'assistant n\'est pas disponible')
   })
+  it('pendant la construction du dossier : indicateur visible, bouton bloqué ; retiré à la fin', async () => {
+    lire.mockResolvedValue(donnees())
+    let fin: (v: unknown) => void = () => undefined
+    ecrire.mockReturnValueOnce(new Promise((r) => { fin = r }))
+    const w = monterAvec(OngletValidation, { id: 'INI-001' })
+    await flushPromises()
+    await w.find('button.geste--principal').trigger('click')
+    await flushPromises()
+    expect(w.find('p.encours').text()).toContain('Dossier de porte B en cours de construction')
+    expect(w.find('button.geste--principal').attributes('disabled')).toBeDefined()
+    fin({ degrade: false, version: 1, piece: { nom: 'dossier-porte-INI-001-b-v1.pptx' } })
+    await flushPromises()
+    expect(w.find('p.encours').exists()).toBe(false)
+    expect(w.find('button.geste--principal').text()).toBe('Préparer le dossier de porte B')
+  })
   it('porte A non franchie : le dossier préparé est celui de la porte A ; lecteur : aucun bouton de dossier', async () => {
     lire.mockResolvedValue(donnees({ portes: [porteA({ etat: 'a_preparer', issue: null, decision: null, franchieLe: null }), porteB()] }))
     const w = monterAvec(OngletValidation, { id: 'INI-001' })
