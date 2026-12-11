@@ -1,6 +1,19 @@
 import { Scalar, stringify } from 'yaml'
 import type { Descripteur } from './descripteur.ts'
 import { secretsManquants, type NomSecret, type Secrets } from './secrets.ts'
+import {
+  estRefSecret,
+  PORT_API,
+  PORT_FRONT,
+  PORT_MCP,
+  PORT_RENDU,
+  variablesApi,
+  variablesFront,
+  variablesMcp,
+  variablesRendu,
+  type Adresses,
+  type EnvAbstrait,
+} from './variables.ts'
 
 /**
  * Rendu du pilote Docker Compose (LLD § 2.2) : fonction PURE, sans Docker ni système de fichiers.
@@ -13,8 +26,7 @@ export const REGISTRE_IMAGES = 'ghcr.io/jhornecker'
 export const RESEAU_PROXY = 'cadre-proxy'
 export const RACINE_PAR_DEFAUT = '/srv/cadre'
 export const RESOLVEUR_TLS_PAR_DEFAUT = 'letsencrypt'
-export const PORT_FRONT = 3000
-export const PORT_MCP = 4100
+export { PORT_FRONT, PORT_MCP }
 
 export type OptionsRendu = {
   /** Racine du registre sur la VM (chemin absolu) : jeux de démonstration, gabarits du client. */
@@ -42,11 +54,6 @@ const lit = (v: string | number | boolean): string => String(v).split('$').join(
 const secretObligatoire = (nom: NomSecret): string => `\${${nom}:?${nom} manque dans .env}`
 const secretFacultatif = (nom: NomSecret): string => `\${${nom}:-}`
 
-/** Ajoute `nom` seulement si la valeur est définie (les variables vides laissent jouer les défauts de l'application). */
-const si = (env: Env, nom: string, valeur: string | number | boolean | undefined): void => {
-  if (valeur !== undefined) env[nom] = lit(valeur)
-}
-
 const racineDuHote = (d: Descripteur): string => new URL(d.url).hostname
 
 /** Durcissement du `docker-compose.yml` racine ; objet neuf à chaque appel (pas d'alias YAML dans le rendu). */
@@ -69,108 +76,14 @@ const limites = (memoire: string, cpus: string): Record<string, unknown> => ({ r
 
 const image = (brique: 'api' | 'front' | 'mcp' | 'rendu', d: Descripteur): string => `${REGISTRE_IMAGES}/cadre-${brique}:${d.version}`
 
-const variablesOidcCommunes = (d: Descripteur): Env => {
-  const env: Env = {}
-  env['CADRE_OIDC_ISSUER'] = lit(d.idp.issuer)
-  return env
-}
+/** Convertit les variables neutres en valeurs Compose : `$` doublé, secrets en références `${NOM}` du `.env`. */
+const versCompose = (abstrait: EnvAbstrait): Env =>
+  Object.fromEntries(
+    Object.entries(abstrait).map(([nom, v]) => [nom, estRefSecret(v) ? (v.obligatoire ? secretObligatoire(v.secret) : secretFacultatif(v.secret)) : lit(v)]),
+  )
 
-const variablesGroupes = (d: Descripteur): Env => ({
-  CADRE_OIDC_CLAIM_GROUPES: lit(d.idp.claim_groupes),
-  CADRE_GROUPES_ARCHITECTE: lit(d.idp.groupes.architecte.join(',')),
-  CADRE_GROUPES_DECIDEUR: lit(d.idp.groupes.decideur.join(',')),
-  CADRE_GROUPES_PORTEUR: lit(d.idp.groupes.porteur.join(',')),
-  CADRE_GROUPES_LECTEUR: lit(d.idp.groupes.lecteur.join(',')),
-})
-
-const variablesApi = (d: Descripteur, secrets: Secrets): Env => {
-  const { assistant: a, notifications: n, transcriptions: t } = d.offre
-  const env: Env = {
-    CADRE_REFERENTIEL: '/data/referentiel',
-    CADRE_PREPARATION: '/data/preparation',
-    // Index SQLite : dérivé et reconstruit à chaque démarrage, donc dans /tmp (seul dossier inscriptible).
-    CADRE_INDEX: '/tmp/index.db',
-    ...variablesOidcCommunes(d),
-    CADRE_OIDC_AUDIENCE: lit(d.idp.audience),
-    ...variablesGroupes(d),
-    CADRE_RENDU_URL: 'http://rendu-python:8000',
-    CADRE_RENDU_LANGUE: lit(d.langue),
-    CADRE_RENDU_CLIENT: lit(d.code),
-    CADRE_EXTENSIONS: lit(d.offre.extensions.join(',')),
-    CADRE_LICENCE_PALIERS: lit(d.offre.licence_paliers.join(',')),
-    CADRE_FUSEAU_HORAIRE: lit(d.fuseau),
-    CADRE_DOMAINES_AUTORISES: lit(d.domaines_autorises.join(',')),
-    CADRE_ASSISTANT_FOURNISSEUR: lit(a.fournisseur),
-  }
-  if (secrets.CADRE_ASSISTANT_CLE !== undefined) env['CADRE_ASSISTANT_CLE'] = secretFacultatif('CADRE_ASSISTANT_CLE')
-  si(env, 'CADRE_ASSISTANT_URL', a.url)
-  si(env, 'CADRE_ASSISTANT_MODELE', a.modele)
-  si(env, 'CADRE_ASSISTANT_MODELE_SIMPLE', a.modele_simple)
-  si(env, 'CADRE_ASSISTANT_MODELE_ORCHESTRATION', a.modele_orchestration)
-  si(env, 'CADRE_ASSISTANT_MODELE_ANALYSE', a.modele_analyse)
-  si(env, 'CADRE_ASSISTANT_DELAI_MS', a.delai_ms)
-  si(env, 'CADRE_ASSISTANT_MAX_JETONS', a.max_jetons)
-  si(env, 'CADRE_ASSISTANT_REFLEXION', a.reflexion)
-  env['CADRE_TRACES_IA'] = '/data/traces/ia.jsonl'
-  env['CADRE_CONVERSATIONS'] = '/data/conversations'
-  env['CADRE_CHAT_CONTEXTE_JETONS'] = lit(a.chat_contexte_jetons)
-  env['CADRE_CHAT_CONSERVATION_JOURS'] = lit(a.chat_conservation_jours)
-  env['CADRE_URL_PUBLIQUE'] = lit(d.url)
-  env['CADRE_NOTIFICATION_MODE'] = lit(n.mode)
-  si(env, 'CADRE_NOTIFICATION_EXPEDITEUR', n.expediteur)
-  env['CADRE_NOTIFICATIONS_LANGUE'] = lit(n.langue ?? d.langue)
-  env['CADRE_NOTIFICATIONS_INTERVALLE_MIN'] = lit(n.intervalle_min)
-  si(env, 'CADRE_GRAPH_TENANT', n.graph_tenant)
-  si(env, 'CADRE_GRAPH_CLIENT_ID', n.graph_client_id)
-  if (secrets.CADRE_GRAPH_CLIENT_SECRET !== undefined) env['CADRE_GRAPH_CLIENT_SECRET'] = secretFacultatif('CADRE_GRAPH_CLIENT_SECRET')
-  env['CADRE_TRANSCRIPTIONS_DEFAUT'] = lit(t.defaut)
-  si(env, 'CADRE_TEAMS_TENANT', t.teams_tenant)
-  si(env, 'CADRE_TEAMS_CLIENT_ID', t.teams_client_id)
-  if (secrets.CADRE_TEAMS_CLIENT_SECRET !== undefined) env['CADRE_TEAMS_CLIENT_SECRET'] = secretFacultatif('CADRE_TEAMS_CLIENT_SECRET')
-  si(env, 'CADRE_TEAMS_ORGANISATEUR', t.teams_organisateur)
-  si(env, 'CADRE_PLAUD_MCP_URL', t.plaud_url)
-  if (secrets.CADRE_PLAUD_MCP_JETON !== undefined) env['CADRE_PLAUD_MCP_JETON'] = secretFacultatif('CADRE_PLAUD_MCP_JETON')
-  si(env, 'CADRE_PLAUD_MCP_OUTIL', t.plaud_outil)
-  si(env, 'CADRE_SMTP_HOTE', n.smtp_hote)
-  si(env, 'CADRE_SMTP_PORT', n.smtp_port)
-  si(env, 'CADRE_SMTP_TLS_IMPLICITE', n.smtp_tls_implicite)
-  si(env, 'CADRE_SMTP_UTILISATEUR', n.smtp_utilisateur)
-  if (secrets.CADRE_SMTP_MOT_DE_PASSE !== undefined) env['CADRE_SMTP_MOT_DE_PASSE'] = secretFacultatif('CADRE_SMTP_MOT_DE_PASSE')
-  return env
-}
-
-const variablesFront = (d: Descripteur): Env => {
-  const env: Env = {
-    NUXT_API_URL: 'http://api:4000',
-    CADRE_URL_PUBLIQUE: lit(d.url),
-    ...variablesOidcCommunes(d),
-    CADRE_OIDC_CLIENT_ID: lit(d.idp.client_id),
-    CADRE_OIDC_CLIENT_SECRET: secretObligatoire('CADRE_OIDC_CLIENT_SECRET'),
-    CADRE_OIDC_SCOPES: lit(d.idp.scopes),
-    CADRE_SESSION_CLE: secretObligatoire('CADRE_SESSION_CLE'),
-  }
-  si(env, 'CADRE_SESSION_DUREE', d.session_duree_s)
-  return env
-}
-
-const variablesMcp = (d: Descripteur): Env => {
-  const m = d.offre.mcp
-  const env: Env = {
-    CADRE_MCP_AUDIENCE: lit(m.audience ?? ''),
-    CADRE_MCP_URL: lit(m.url ?? `${d.url.replace(/\/+$/, '')}/mcp`),
-    CADRE_EXTENSIONS: lit(d.offre.extensions.join(',')),
-    // Même IdP et mêmes groupes que l'API ; l'audience de l'API ne sert qu'à vérifier que celle du MCP en est distincte.
-    ...variablesOidcCommunes(d),
-    CADRE_OIDC_AUDIENCE: lit(d.idp.audience),
-    ...variablesGroupes(d),
-  }
-  si(env, 'CADRE_MCP_SCOPES', m.scopes)
-  si(env, 'CADRE_MCP_ORIGINES', m.origines)
-  si(env, 'CADRE_MCP_DEBIT_MAX', m.debit_max)
-  si(env, 'CADRE_MCP_DEBIT_FENETRE_S', m.debit_fenetre_s)
-  si(env, 'CADRE_MCP_REINDEX_S', m.reindex_s)
-  return env
-}
+/** Services Compose : noms de service (`api`, `rendu-python`) comme adresses internes. */
+const ADRESSES: Adresses = { api: `http://api:${String(PORT_API)}`, rendu: `http://rendu-python:${String(PORT_RENDU)}` }
 
 /** Étiquettes Traefik d'un routeur : TLS, certificat du résolveur, port du service dans le conteneur. */
 const etiquettesTraefik = (nom: string, regle: string, port: number, resolveur: string, priorite?: number): string[] => {
@@ -231,7 +144,7 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
     api: {
       ...durcissement(),
       image: image('api', d),
-      environment: variablesApi(d, secrets),
+      environment: versCompose(variablesApi(d, secrets, ADRESSES)),
       volumes: ['referentiel:/data/referentiel', 'preparation:/data/preparation', 'traces:/data/traces', 'conversations:/data/conversations'],
       // Sortie nécessaire (IdP, IA, mails) ; aucun port publié : l'api reste injoignable de l'extérieur.
       networks: ['interne', 'public'],
@@ -244,7 +157,7 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
       ...durcissement(),
       restart: 'on-failure',
       image: image('mcp', d),
-      environment: variablesMcp(d),
+      environment: versCompose(variablesMcp(d)),
       volumes: ['referentiel:/data/referentiel:ro'],
       networks: ['interne', 'public', RESEAU_PROXY],
       labels: etiquettesTraefik(`${nom}-mcp`, `Host(\`${hote}\`) && PathPrefix(\`/mcp\`)`, PORT_MCP, resolveur, 100),
@@ -255,7 +168,7 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
   services['front'] = {
     ...durcissement(),
     image: image('front', d),
-    environment: variablesFront(d),
+    environment: versCompose(variablesFront(d, ADRESSES)),
     // Aucun port publié : le front n'est joignable que par le proxy partagé.
     networks: ['public', 'interne', RESEAU_PROXY],
     labels: etiquettesTraefik(nom, `Host(\`${hote}\`)`, PORT_FRONT, resolveur),
@@ -269,7 +182,7 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
     networks: ['interne'],
     ...(d.offre.gabarits_rendu
       ? {
-          environment: { CADRE_RENDU_GABARITS: '/gabarits' },
+          environment: versCompose(variablesRendu(d)),
           volumes: [`${lit(options.racine)}/clients/${d.code}/gabarits:/gabarits:ro`],
         }
       : {}),

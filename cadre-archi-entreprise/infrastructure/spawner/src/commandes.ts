@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { parseDocument } from 'yaml'
 import { lireDescripteur, verifierDomainesLibres, type Descripteur } from './descripteur.ts'
 import type { Executeur, ResultatCommande } from './executeur.ts'
+import type { OptionsHelm } from './rendu-helm.ts'
 import { rendreProxy } from './proxy.ts'
 import { nomProjet, rendreCompose, RESEAU_PROXY, VOLUMES } from './rendu-compose.ts'
 import {
@@ -32,6 +33,9 @@ import {
 /** Image éphémère des sauvegardes (tar, sans réseau). */
 export const IMAGE_SAUVEGARDE = 'alpine:3.20'
 
+/** Chart Helm à installer et réglages propres au cluster (voir rendu-helm.ts). */
+export type ConfigK8s = OptionsHelm & { readonly chart: string }
+
 export type Contexte = {
   readonly racine: string
   readonly executeur: Executeur
@@ -43,11 +47,13 @@ export type Contexte = {
   readonly aleatoire?: Aleatoire
   readonly emailAcme?: string
   readonly resolveurTls?: string
+  /** Réglages du pilote kubernetes (absent en pilote compose). */
+  readonly k8s?: ConfigK8s
 }
 
-const MOTIF_VERSION = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/
+export const MOTIF_VERSION = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/
 
-const chemins = (ctx: Contexte, code: string) => {
+export const chemins = (ctx: Contexte, code: string) => {
   const dossier = dossierClient(ctx.racine, code)
   return {
     dossier,
@@ -55,13 +61,14 @@ const chemins = (ctx: Contexte, code: string) => {
     secrets: join(dossier, FICHIERS.secrets),
     compose: join(dossier, FICHIERS.compose),
     env: join(dossier, FICHIERS.env),
+    values: join(dossier, FICHIERS.values),
   }
 }
 
 /** Dernières lignes de la sortie d'erreur d'une commande, pour un message lisible. */
-const queue = (texte: string): string => texte.trim().split('\n').slice(-8).join('\n')
+export const queue = (texte: string): string => texte.trim().split('\n').slice(-8).join('\n')
 
-const exiger = (r: ResultatCommande, action: string): ResultatCommande => {
+export const exiger = (r: ResultatCommande, action: string): ResultatCommande => {
   if (r.code !== 0) throw new ErreurSpawner(`${action} a échoué (code ${String(r.code)})${r.erreur.trim() !== '' ? `\n${queue(r.erreur)}` : ''}`)
   return r
 }
@@ -74,10 +81,10 @@ const composeClient = (ctx: Contexte, code: string, args: readonly string[]): Pr
 
 const options = (ctx: Contexte) => ({ racine: ctx.racine, ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}) })
 
-type SecretsRassembles = { readonly secrets: Secrets; readonly generes: boolean; readonly source: string | undefined }
+export type SecretsRassembles = { readonly secrets: Secrets; readonly generes: boolean; readonly source: string | undefined }
 
 /** Secrets du client : lit `secrets.enc.yaml` (ou la source fournie) et génère en mémoire ceux qui manquent. N'écrit rien. */
-const rassemblerSecrets = async (ctx: Contexte, code: string, source: string | undefined): Promise<SecretsRassembles> => {
+export const rassemblerSecrets = async (ctx: Contexte, code: string, source: string | undefined): Promise<SecretsRassembles> => {
   const c = chemins(ctx, code)
   const cheminSource = source ?? ((await existe(c.secrets)) ? c.secrets : undefined)
   const lus = cheminSource !== undefined ? await lireSecretsChiffres(cheminSource, ctx.executeur) : {}
@@ -86,18 +93,18 @@ const rassemblerSecrets = async (ctx: Contexte, code: string, source: string | u
 }
 
 /** Écrit `secrets.enc.yaml` si nécessaire : rechiffré s'il y a du nouveau, sinon recopie du fichier fourni (déjà chiffré). */
-const ecrireSecrets = async (ctx: Contexte, code: string, r: SecretsRassembles): Promise<void> => {
+export const ecrireSecrets = async (ctx: Contexte, code: string, r: SecretsRassembles): Promise<void> => {
   const cible = chemins(ctx, code).secrets
   if (r.generes) await ecrireFichier(cible, await chiffrerSecrets(r.secrets, cible, ctx.executeur, ctx.racine), 0o600)
   else if (r.source !== undefined) await ecrireFichier(cible, await readFile(r.source, 'utf8'), 0o600)
 }
 
-const controlerDomaines = async (ctx: Contexte, d: Descripteur): Promise<void> => {
+export const controlerDomaines = async (ctx: Contexte, d: Descripteur): Promise<void> => {
   const autres = await lireAutresDescripteurs(ctx.racine, d.code, ctx.ecrireErreur)
   verifierDomainesLibres(d, autres)
 }
 
-const verifierSecretsPresents = (d: Descripteur, secrets: Secrets): void => {
+export const verifierSecretsPresents = (d: Descripteur, secrets: Secrets): void => {
   const manquants = secretsManquants(d, secrets)
   if (manquants.length > 0) {
     throw new ErreurSpawner(
@@ -168,7 +175,7 @@ export const appliquer = async (ctx: Contexte, code: string): Promise<void> => {
 }
 
 /** Modifie une clé de premier niveau de client.yaml en conservant les commentaires ; retourne le texte précédent. */
-const modifierDescripteur = async (ctx: Contexte, code: string, cle: 'etat' | 'version', valeur: string): Promise<string> => {
+export const modifierDescripteur = async (ctx: Contexte, code: string, cle: 'etat' | 'version', valeur: string): Promise<string> => {
   const chemin = chemins(ctx, code).descripteur
   const avant = await readFile(chemin, 'utf8')
   const doc = parseDocument(avant)
@@ -226,7 +233,7 @@ export const mettreAJour = async (ctx: Contexte, code: string, version: string):
   }
 }
 
-const horodatage = (d: Date): string => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
+export const horodatage = (d: Date): string => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
 
 /** sauvegarder <code> : archive tar.gz du volume `referentiel` du projet, par un conteneur alpine éphémère, sans réseau. */
 export const sauvegarder = async (ctx: Contexte, code: string): Promise<string> => {

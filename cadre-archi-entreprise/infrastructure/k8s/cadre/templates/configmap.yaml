@@ -1,0 +1,20 @@
+{{- /* Variables non secrètes, un ConfigMap par brique. Le chart ajoute les adresses internes (selon la topologie) ; `config.<brique>` les remplace. */ -}}
+{{- range $b := (include "cadre.briques" . | fromJsonArray) }}
+{{- $defauts := dict }}
+{{- if eq $b "front" }}{{ $_ := set $defauts "NUXT_API_URL" (include "cadre.urlApi" $) }}{{ end }}
+{{- if eq $b "api" }}{{ $_ := set $defauts "CADRE_RENDU_URL" (include "cadre.urlRendu" $) }}{{ end }}
+{{- $cfg := merge (deepCopy ((get $.Values.config $b) | default dict)) $defauts }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $b }}-config
+  labels:
+    {{- include "cadre.etiquettes" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $b }}
+data:
+  {{- range $k, $val := $cfg }}
+  {{ $k }}: {{ $val | toString | quote }}
+  {{- else }} {}
+  {{- end }}
+{{- end }}

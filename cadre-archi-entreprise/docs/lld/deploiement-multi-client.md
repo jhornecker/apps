@@ -131,6 +131,13 @@ cf. `mcp-ecriture.md`), les variables viennent d'un `ConfigMap` et d'un `Secret`
 (`readOnlyRootFilesystem`, `runAsNonRoot`, `capabilities.drop: [ALL]`, `allowPrivilegeEscalation: false`, `emptyDir` pour `/tmp`).
 Valeur par défaut proposée : `separee`, qui garde l'isolation du rendu ; `groupee` reste un choix explicite, signalé par le hub.
 
+Précisions et écarts constatés à la réalisation de D5 (chart et pilote écrits ; essai sur cluster réel non fait) :
+
+- **Sorties de front et mcp** : en `separee`, la `NetworkPolicy` ouvre aussi la sortie HTTPS 443 du front (échange de code OIDC avec l'IdP) et du mcp (JWKS de l'IdP), plus DNS et appel de l'API : sans elles le refus par défaut casserait la connexion. Seul le rendu n'a aucune sortie.
+- **Secret** : le Secret `cadre-secrets` est rendu par `rendreValeursHelm` mais appliqué par `kubectl` via l'entrée standard (application côté serveur), sans copie en clair dans le registre ; le chart le référence par `secretExistant`. Le dossier du client ne contient que `client.yaml`, `secrets.enc.yaml` et `values.yaml`.
+- **Prérequis hors spawner** : Secret de tirage des images privées, PVC du jeu de démonstration (`jeu-<nom>`) et des gabarits (`gabarits`) à créer dans le namespace ; un CNI qui applique les `NetworkPolicy`.
+- **Sauvegarde** : par `kubectl exec` dans le pod de l'API (le client doit être démarré), archive vérifiée avant d'être rangée.
+
 ### 2.4 Le hub
 
 Petite application web (`infrastructure/hub/`) : liste des clients avec leur état et leur version, formulaire de création et de modification

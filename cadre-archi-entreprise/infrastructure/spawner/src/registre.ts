@@ -23,7 +23,7 @@ export const dossierClient = (racine: string, code: string): string => join(doss
 export const dossierSauvegardes = (racine: string, code: string): string => join(racine, 'sauvegardes', verifierCode(code))
 export const dossierProxy = (racine: string): string => join(racine, 'proxy')
 
-export const FICHIERS = { descripteur: 'client.yaml', secrets: 'secrets.enc.yaml', compose: 'compose.yml', env: '.env' } as const
+export const FICHIERS = { descripteur: 'client.yaml', secrets: 'secrets.enc.yaml', compose: 'compose.yml', env: '.env', values: 'values.yaml' } as const
 
 export const existe = async (chemin: string): Promise<boolean> => {
   try {
@@ -35,7 +35,7 @@ export const existe = async (chemin: string): Promise<boolean> => {
 }
 
 /** Écriture atomique (fichier temporaire puis renommage) avec droits explicites, indépendants du umask. */
-export const ecrireFichier = async (chemin: string, contenu: string, mode: number): Promise<void> => {
+export const ecrireFichier = async (chemin: string, contenu: string | Uint8Array, mode: number): Promise<void> => {
   const temporaire = `${chemin}.tmp-${String(process.pid)}`
   await writeFile(temporaire, contenu, { mode })
   await chmod(temporaire, mode)
