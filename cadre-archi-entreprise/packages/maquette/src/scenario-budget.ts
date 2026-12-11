@@ -55,9 +55,9 @@ export const jouerScenarioBudget = async (routeur: Routeur, horloge: HorlogeMaqu
   await commande('definirParametresExercice', {
     id: EXERCICE, ventilation: true,
     enveloppeLignes: [
-      { libelle: 'Projets d\'investissement', nature: 'capex', montant: 3400000 },
+      { libelle: 'Projets d\'investissement', nature: 'capex', montant: 2000000 },
       { libelle: 'Évolutions applicatives', nature: 'capex', montant: 400000 },
-      { libelle: 'Fonctionnement et licences', nature: 'opex', montant: 3400000 },
+      { libelle: 'Fonctionnement et licences', nature: 'opex', montant: 4800000 },
     ],
   })
   await commande('definirParametresPortefeuilleExercice', {

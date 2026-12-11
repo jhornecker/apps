@@ -101,6 +101,6 @@ const cases = computed<readonly CaseBandeau[]>(() => {
 .grand small { font-size: 0.85rem; font-weight: 500; color: var(--texte-secondaire); }
 .nature { display: flex; justify-content: space-between; gap: 1rem; margin: 0.3rem 0; font-size: 0.95rem; color: var(--texte-secondaire); }
 .montant { font-variant-numeric: tabular-nums; }
-.rouge { color: var(--grille-depasse); }
-.note { margin: 0.6rem 0 0; font-size: 0.8rem; color: var(--texte-secondaire); }
+.rouge { color: var(--graphe-alerte); }
+.note { margin: 0.4rem 0 0; font-size: 0.72rem; font-style: italic; opacity: 0.75; color: var(--texte-secondaire); }
 </style>
