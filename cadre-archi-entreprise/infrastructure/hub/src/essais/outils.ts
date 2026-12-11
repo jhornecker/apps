@@ -3,6 +3,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
+import { applicationsMemoire } from '../annuaire/applications-memoire.ts'
+import type { ApplicationsEntra } from '../annuaire/applications.ts'
 import { annuaireMemoire, type AnnuaireMemoire } from '../annuaire/memoire.ts'
 import { construireApp } from '../app.ts'
 import { lireConfig, type Config } from '../config.ts'
@@ -25,6 +27,7 @@ export type Banc = {
   readonly app: FastifyInstance
   readonly appels: AppelExecuteur[]
   readonly annuaire: AnnuaireMemoire
+  readonly applications: ApplicationsEntra
   readonly journal: Journal
   readonly session: Session
   readonly cookie: string
@@ -79,13 +82,16 @@ export const poserClient = (racine: string, code: string, domaines: readonly str
   return jeton
 }
 
-export const creerBanc = async (surcharge: Record<string, string> = {}, oidc?: FournisseurOidc): Promise<Banc> => {
+export type OptionsBanc = { readonly applications?: ApplicationsEntra; readonly sopsEchoue?: boolean }
+
+export const creerBanc = async (surcharge: Record<string, string> = {}, oidc?: FournisseurOidc, options: OptionsBanc = {}): Promise<Banc> => {
   const racine = mkdtempSync(join(tmpdir(), 'cadre-hub-'))
   const config = lireConfig({ ...envDeBase(racine), ...surcharge })
   const appels: AppelExecuteur[] = []
   const annuaire = annuaireMemoire()
   const journal = journalFichier(racine, () => MAINTENANT)
-  const app = await construireApp({ config, executeur: executeurFactice(appels), annuaire, journal, ...(oidc !== undefined ? { oidc } : {}), maintenant: () => MAINTENANT })
+  const applications = options.applications ?? applicationsMemoire(annuaire, () => MAINTENANT)
+  const app = await construireApp({ config, executeur: executeurFactice(appels, options.sopsEchoue === true), annuaire, applications, journal, ...(oidc !== undefined ? { oidc } : {}), maintenant: () => MAINTENANT })
   const session: Session = { sub: 'op-1', nom: 'Camille Durand', groupe: 'cadre-operateurs', exp: Math.floor(MAINTENANT.getTime() / 1000) + 3600, csrf: 'jeton-csrf-de-la-session-essai' }
   const cookie = `__Host-cadre-hub=${sceller(session, config.cleSession)}`
   return {
@@ -94,6 +100,7 @@ export const creerBanc = async (surcharge: Record<string, string> = {}, oidc?: F
     app,
     appels,
     annuaire,
+    applications,
     journal,
     session,
     cookie,

@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseDocument, stringify } from 'yaml'
+import { z } from 'zod'
 import {
   creerDossier,
   dossierClient,
@@ -127,4 +128,34 @@ export const listerSauvegardes = async (racine: string, code: string): Promise<r
     sortie.push({ fichier, octets: t?.size ?? 0, quand: new Date(`${m[1] ?? ''}-${m[2] ?? ''}-${m[3] ?? ''}T${m[4] ?? ''}:${m[5] ?? ''}:${m[6] ?? ''}Z`) })
   }
   return sortie
+}
+
+/** `clients/<code>/appli-entra.json` : ce que le hub sait de l'application Entra qu'il a créée. JAMAIS de secret. */
+export const FICHIER_APPLI_ENTRA = 'appli-entra.json'
+
+export const schemaAppliEntra = z.strictObject({
+  appId: z.string().regex(/^[A-Za-z0-9._-]{1,100}$/),
+  objectId: z.string().regex(/^[A-Za-z0-9._-]{1,100}$/),
+  nom: z.string().max(400),
+  creeeLe: z.iso.datetime(),
+  secretExpire: z.iso.datetime(),
+  premierArchitecte: z.string().max(254),
+  creeeParHub: z.boolean(),
+})
+export type AppliEntra = z.output<typeof schemaAppliEntra>
+
+export const ecrireAppliEntra = async (racine: string, code: string, a: AppliEntra): Promise<void> => {
+  const dossier = dossierClient(racine, code)
+  await creerDossier(dossier, 0o750)
+  await ecrireFichier(join(dossier, FICHIER_APPLI_ENTRA), `${JSON.stringify(schemaAppliEntra.parse(a), null, 2)}\n`, 0o640)
+}
+
+export const lireAppliEntra = async (racine: string, code: string): Promise<AppliEntra | undefined> => {
+  try {
+    verifierCode(code)
+    const r = schemaAppliEntra.safeParse(JSON.parse(await readFile(join(dossierClient(racine, code), FICHIER_APPLI_ENTRA), 'utf8')))
+    return r.success ? r.data : undefined
+  } catch {
+    return undefined
+  }
 }

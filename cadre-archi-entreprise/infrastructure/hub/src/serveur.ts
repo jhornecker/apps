@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { applicationsMemoire } from './annuaire/applications-memoire.ts'
+import type { ApplicationsEntra } from './annuaire/applications.ts'
 import { annuaireEntra, clientHttpReel } from './annuaire/entra-external-id.ts'
 import { annuaireMemoire } from './annuaire/memoire.ts'
 import type { Annuaire } from './annuaire/port.ts'
@@ -12,8 +14,11 @@ import { listerClients } from './registre.ts'
 import { executeurReel } from './spawner.ts'
 
 /** Annuaire du processus : Graph en production, mémoire (avec quelques comptes fictifs par client) en développement. */
-const choisirAnnuaire = async (config: Config): Promise<Annuaire> => {
-  if (config.entra !== undefined) return annuaireEntra(config.entra, clientHttpReel)
+const choisirAnnuaire = async (config: Config): Promise<{ annuaire: Annuaire; applications: ApplicationsEntra }> => {
+  if (config.entra !== undefined) {
+    const a = annuaireEntra(config.entra, clientHttpReel)
+    return { annuaire: a, applications: a }
+  }
   const a = annuaireMemoire()
   for (const c of await listerClients(config.racine)) {
     const domaine = c.d?.domaines_autorises[0]
@@ -23,7 +28,7 @@ const choisirAnnuaire = async (config: Config): Promise<Annuaire> => {
     a.semer({ adresse: `sophie.martin@${domaine}`, nom: 'Sophie Martin' }, { ...app, role: 'lecteur' })
     a.semer({ adresse: `lea.bernard@${domaine}`, nom: 'Léa Bernard' }) // arrivée par le SSO : sans rôle
   }
-  return a
+  return { annuaire: a, applications: applicationsMemoire(a) }
 }
 
 const principal = async (): Promise<void> => {
@@ -36,10 +41,12 @@ const principal = async (): Promise<void> => {
     return
   }
   const maintenant = (): Date => new Date()
+  const { annuaire, applications } = await choisirAnnuaire(config)
   const app = await construireApp({
     config,
     executeur: executeurReel,
-    annuaire: await choisirAnnuaire(config),
+    annuaire,
+    applications,
     journal: journalFichier(config.racine, maintenant),
     ...(config.oidc !== undefined ? { oidc: fournisseurOidc(config.oidc, `${config.urlPublique.replace(/\/+$/, '')}/connexion/retour`) } : {}),
     maintenant,

@@ -19,6 +19,13 @@ export const formaterDate = (v: Date | string): string => {
   return `${String(p.jour)} ${p.mois} ${p.annee}, ${p.heure}:${p.minute}`
 }
 
+/** `11/12/2026 20:42` (heure de Paris). */
+export const formaterDateCourte = (v: Date | string): string => {
+  const d = typeof v === 'string' ? new Date(v) : v
+  if (Number.isNaN(d.getTime())) return '—'
+  return `${new Intl.DateTimeFormat('fr-FR', { timeZone: FUSEAU, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)} ${formaterHeure(d)}`
+}
+
 export const formaterHeure = (v: Date | string): string => {
   const d = typeof v === 'string' ? new Date(v) : v
   const p = parties(d)

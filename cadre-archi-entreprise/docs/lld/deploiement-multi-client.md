@@ -295,4 +295,4 @@ défaut**, révisables à l'essai.
 - **Q5 — Registre** : GitHub Container Registry privé (`ghcr.io/jhornecker/cadre-*`), tag = version de Cadre ; publication par la CI dans une
   PR séparée.
 - **Q6 — Consentement de l'application créée par le hub (§ 2.4 ter)** : lien de consentement administrateur dans la fiche du client
-  (recommandé), ou droit `DelegatedPermissionGrant.ReadWrite.All` donné au hub pour tout automatiser. *Ouverte.*
+  (recommandé), ou droit `DelegatedPermissionGrant.ReadWrite.All` donné au hub pour tout automatiser. *Tranchée le 11 décembre 2026 : lien de consentement administrateur dans la fiche.*

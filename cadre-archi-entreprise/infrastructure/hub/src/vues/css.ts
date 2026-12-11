@@ -80,6 +80,8 @@ button.chip{cursor:pointer}
 .in.erreur{border-color:var(--ko)}
 .avert{background:#fff4dc;border:1px solid #e8c577;border-radius:6px;padding:6px 10px;font-size:12px;margin-top:6px;color:#6b4a00}
 .n{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--marine);color:#fff;font-size:11.5px;text-align:center;line-height:20px;margin-right:6px}
+.bloc-existante{display:none}#creation:has(input[name=appli][value=existante]:checked) .bloc-auto{display:none}#creation:has(input[name=appli][value=existante]:checked) .bloc-existante{display:block}.choix-appli{margin-bottom:8px}
+.carte-entra .kv{margin-bottom:12px}.carte-entra .rangee{margin-top:4px}.carte-entra .hint{margin-top:8px}.btn.off{pointer-events:none}
 .info-carte{background:var(--douce)}.info-carte .sec{font-size:12.5px}
 .barre{position:fixed;left:0;right:0;bottom:0;height:56px;background:#fff;border-top:1px solid var(--bord);display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 40px;z-index:5}
 .barre .etat{margin-right:auto;font-size:12.5px;color:var(--sec)}

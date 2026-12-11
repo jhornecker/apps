@@ -2,18 +2,21 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import fastifyCookie from '@fastify/cookie'
 import fastifyFormbody from '@fastify/formbody'
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify'
-import type { Annuaire } from './annuaire/port.ts'
+import type { ApplicationCreee, ApplicationsEntra } from './annuaire/applications.ts'
+import { ErreurAnnuaire, type Annuaire } from './annuaire/port.ts'
 import { refus, RefusAnnuaire, serviceAnnuaire, type ClientAnnuaire } from './annuaire/service.ts'
 import type { Config } from './config.ts'
 import { chiffrer, lireSaisie, valider } from './creation.ts'
 import { h, type Brut } from './html.ts'
-import type { Journal } from './journal.ts'
+import { masquerAdresse, type Journal } from './journal.ts'
 import { estOperateur, nomAffichable, nouvellesVerifications, type FournisseurOidc } from './oidc.ts'
 import {
   deposerDemande,
+  ecrireAppliEntra,
   ecrireDomaines,
   ecrireFiche,
   ecrireSecretsChiffres,
+  lireAppliEntra,
   lireClient,
   lireEmpreinteJeton,
   listerClients,
@@ -58,6 +61,8 @@ export type Dependances = {
   readonly config: Config
   readonly executeur: Executeur
   readonly annuaire: Annuaire
+  /** Création et suppression de l'application Entra d'un client (UX-E15-F10). */
+  readonly applications: ApplicationsEntra
   readonly journal: Journal
   /** Absent en mode `dev` (opérateur fictif). */
   readonly oidc?: FournisseurOidc
@@ -86,7 +91,7 @@ const requete = (req: FastifyRequest): Readonly<Record<string, unknown>> => (typ
 const texteDe = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
 
 export const construireApp = async (deps: Dependances): Promise<FastifyInstance> => {
-  const { config, executeur, annuaire, journal, maintenant } = deps
+  const { config, executeur, annuaire, applications, journal, maintenant } = deps
   const app = Fastify({ logger: deps.logger === true, bodyLimit: 64 * 1024, trustProxy: false })
   await app.register(fastifyCookie)
   await app.register(fastifyFormbody)
@@ -228,6 +233,30 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
     return html(reponse, vueListe({ clients: await listerClients(config.racine), filtre: filtreDe(q['etat']), operateur: operateurDe(s), csrf: s.csrf, dev, demande: texteDe(q['demande']) }))
   })
 
+  // ---- Application Entra : compensation et messages (jamais de secret) ----
+  const codeErreur = (e: unknown): string => (e instanceof ErreurAnnuaire ? e.code : 'inconnue')
+  const detailErreur = (e: unknown): string => (e instanceof ErreurAnnuaire ? `${e.code} : ${e.message}` : 'erreur inattendue')
+
+  /** Supprime l'application créée (compensation) ; `true` si elle a bien disparu. */
+  const compenser = async (s: Session, code: string, cree: ApplicationCreee): Promise<boolean> => {
+    try {
+      await applications.supprimerApplication({ code, objectId: cree.objectId })
+      await tracer(s, code, 'appli_supprimee', `Application ${cree.appId} supprimée (compensation d'un échec de création)`)
+      return true
+    } catch (e) {
+      console.warn(`[hub] compensation : l'application ${cree.appId} du client ${code} n'a pas pu être supprimée (${detailErreur(e)})`)
+      await tracer(s, code, 'appli_echec', `Application ${cree.appId} : suppression de compensation impossible (${codeErreur(e)}), à retirer à la main dans Entra`)
+      return false
+    }
+  }
+
+  const bandeauEntra = (e: unknown, nettoye: boolean): { titre: string; detail: string } => {
+    const droit = e instanceof ErreurAnnuaire && e.code === 'refuse' && /403|Authorization_RequestDenied/.test(e.message)
+    const cause = droit ? 'Entra a refusé la demande (droit manquant : Application.ReadWrite.OwnedBy sur l\'application du hub).' : `Entra n\'a pas pu traiter la demande (code : ${codeErreur(e)}).`
+    const reste = nettoye ? 'Rien n\'a été créé, ni dans Entra ni dans le registre.' : 'Rien n\'a été écrit dans le registre, mais l\'application créée n\'a pas pu être supprimée : à retirer à la main dans Entra.'
+    return { titre: 'La création de l\'application Entra a échoué.', detail: `${cause} ${reste} Le détail technique est dans la console du hub.` }
+  }
+
   // ---- Création ----
   const formulaire = (req: FastifyRequest, reponse: FastifyReply, saisie: ReturnType<typeof lireSaisie>, erreurs = SANS_ERREUR, statut = 200): FastifyReply => {
     const s = session(req)
@@ -248,23 +277,68 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
     if (saisie.act === 'ajouter') return formulaire(req, reponse, saisie)
     const verdict = await valider(config, saisie)
     if (!verdict.ok) return formulaire(req, reponse, saisie, verdict.erreurs, 422)
-    const { d, fiche, secrets } = verdict
+    let { d, fiche, secrets } = verdict
+    const code = d.code
+    const echecEntra = (e: unknown, nettoye: boolean): FastifyReply => formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: [], bandeau: bandeauEntra(e, nettoye) }, 502)
+
+    // Mode « auto » (RG-APP-01 à 07) : le hub crée l'application AVANT toute écriture dans le registre.
+    let cree: ApplicationCreee | undefined
+    const auto = verdict.auto
+    if (auto !== undefined) {
+      try {
+        if (!(await applications.compteExiste(auto.premierArchitecte))) {
+          return formulaire(req, reponse, saisie, { champs: { premierArchitecte: ['aucun compte avec cette adresse dans le tenant : le compte doit déjà exister'] }, domaines: {}, general: [] }, 422)
+        }
+      } catch (e) {
+        console.warn(`[hub] création de l'application Entra du client ${code} : vérification du compte impossible (${detailErreur(e)})`)
+        await tracer(s, code, 'appli_echec', 'Vérification du premier architecte impossible')
+        return echecEntra(e, true)
+      }
+      try {
+        cree = await applications.creerApplication({ code, nom: auto.nom, url: auto.url })
+      } catch (e) {
+        console.warn(`[hub] création de l'application Entra du client ${code} : ${detailErreur(e)}`)
+        await tracer(s, code, 'appli_echec', `Création de l'application impossible (${codeErreur(e)}) ; rien n'est resté dans Entra`)
+        return echecEntra(e, true)
+      }
+      const appId = cree.appId
+      await tracer(s, code, 'appli_creee', `Application ${appId} créée (secret chiffré aussitôt, expire le ${cree.secretExpire.slice(0, 10)})`)
+      try {
+        await applications.attribuerPremierArchitecte({ code, appId, adresse: auto.premierArchitecte })
+      } catch (e) {
+        console.warn(`[hub] création de l'application Entra du client ${code} : attribution du premier architecte impossible (${detailErreur(e)})`)
+        await tracer(s, code, 'appli_echec', `Application ${appId} : attribution du premier architecte impossible (${codeErreur(e)})`)
+        return echecEntra(e, await compenser(s, code, cree))
+      }
+      await tracer(s, code, 'premier_architecte', `Application ${appId} : rôle architecte attribué à ${masquerAdresse(auto.premierArchitecte)}`)
+      const final = auto.finaliser(appId)
+      d = final.d
+      fiche = final.fiche
+      secrets = { ...secrets, CADRE_OIDC_CLIENT_SECRET: cree.secret }
+    }
+
+    // Tout ou rien (RG-APP-06) : si le chiffrement ou l'écriture échoue, l'application créée est supprimée.
     let chiffre: string
     try {
-      chiffre = await chiffrer(config.racine, d.code, secrets, executeur)
+      chiffre = await chiffrer(config.racine, code, secrets, executeur)
     } catch {
+      if (cree !== undefined) await compenser(s, code, cree)
       return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: ['Chiffrement des secrets impossible (sops ou .sops.yaml) : rien n\'a été écrit.'] }, 500)
     }
     try {
-      await ecrireFiche(config.racine, d.code, fiche)
-      await ecrireSecretsChiffres(config.racine, d.code, chiffre)
-      await demander(s, d.code, 'creer')
+      await ecrireFiche(config.racine, code, fiche)
+      await ecrireSecretsChiffres(config.racine, code, chiffre)
+      if (cree !== undefined && auto !== undefined) {
+        await ecrireAppliEntra(config.racine, code, { appId: cree.appId, objectId: cree.objectId, nom: cree.nom, creeeLe: maintenant().toISOString(), secretExpire: cree.secretExpire, premierArchitecte: auto.premierArchitecte, creeeParHub: true })
+      }
+      await demander(s, code, 'creer')
     } catch {
-      await retirerFiche(config.racine, d.code).catch(() => undefined)
+      await retirerFiche(config.racine, code).catch(() => undefined)
+      if (cree !== undefined) await compenser(s, code, cree)
       return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: ['Écriture dans le registre impossible : rien n\'a été créé.'] }, 500)
     }
-    await tracer(s, d.code, 'creation', `Version ${d.version}, ${d.pilote === 'kubernetes' ? 'Kubernetes' : 'VM compose'}, données de départ : ${d.donnees_depart}`)
-    return reponse.redirect(`/clients/${d.code}?demande=creer`)
+    await tracer(s, code, 'creation', `Version ${d.version}, ${d.pilote === 'kubernetes' ? 'Kubernetes' : 'VM compose'}, données de départ : ${d.donnees_depart}`)
+    return reponse.redirect(cree !== undefined ? `/clients/${code}?appli=creee` : `/clients/${code}?demande=creer`)
   })
 
   // ---- Fiche ----
@@ -273,7 +347,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
   app.get<{ Params: { code: string } }>('/clients/:code', async (req, reponse) => {
     const c = await charger(req.params.code)
     if (c === undefined) return introuvable(req, reponse)
-    return html(reponse, vueResume({ ...commun(req, c), versionCible: config.versionCible, demande: texteDe(requete(req)['demande']) }))
+    return html(reponse, vueResume({ ...commun(req, c), versionCible: config.versionCible, demande: texteDe(requete(req)['demande']), appli: await lireAppliEntra(config.racine, c.code), avisAppli: texteDe(requete(req)['appli']), tenant: config.entra?.tenant }))
   })
 
   app.get<{ Params: { code: string } }>('/clients/:code/domaines', async (req, reponse) => {
@@ -355,9 +429,21 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
     if (saisi !== c.code) {
       return html(reponse, vueSuppression({ ...commun(req, c), versionCible: config.versionCible, erreur: 'Le code saisi ne correspond pas : rien n\'a été supprimé.' }), 400)
     }
+    // Lu AVANT la demande : le spawner efface le dossier du client.
+    const appli = await lireAppliEntra(config.racine, c.code)
     await demander(s, c.code, 'supprimer', { confirmation: saisi })
     await tracer(s, c.code, 'suppression', 'Demande déposée (sauvegarde forcée, puis suppression irréversible)')
-    return reponse.redirect('/?demande=supprimer')
+    if (appli?.creeeParHub !== true) return reponse.redirect('/?demande=supprimer')
+    // RG-APP-08 : seulement une application créée par le hub ; un échec n'empêche pas la suppression de la stack.
+    try {
+      await applications.supprimerApplication({ code: c.code, objectId: appli.objectId })
+      await tracer(s, c.code, 'appli_supprimee', `Application ${appli.appId} supprimée (corbeille Entra, récupérable 30 jours)`)
+      return reponse.redirect('/?demande=supprimer-appli')
+    } catch (e) {
+      console.warn(`[hub] suppression de l'application ${appli.appId} du client ${c.code} impossible (${detailErreur(e)})`)
+      await tracer(s, c.code, 'appli_echec', `Application ${appli.appId} : suppression impossible (${codeErreur(e)}), à retirer à la main dans Entra`)
+      return reponse.redirect('/?demande=supprimer-appli-echec')
+    }
   })
 
   // ---- Domaines autorisés : réglés ici, par l'opérateur seulement ----

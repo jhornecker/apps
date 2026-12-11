@@ -1,9 +1,9 @@
 import { h, type Brut, type Fragment } from '../html.ts'
 import type { Personne } from '../annuaire/port.ts'
 import type { EntreeJournal } from '../journal.ts'
-import type { Sauvegarde, VueClient } from '../registre.ts'
+import type { AppliEntra, Sauvegarde, VueClient } from '../registre.ts'
 import type { Descripteur, Etat } from '../spawner.ts'
-import { champCsrf, CLASSE_POINT, formaterDate, formaterMemoire, formaterOctets, ilYa, LIBELLE_BRIQUE, page, pastilleEtat, type Operateur } from './commun.ts'
+import { champCsrf, CLASSE_POINT, formaterDate, formaterDateCourte, formaterMemoire, formaterOctets, ilYa, LIBELLE_BRIQUE, page, pastilleEtat, type Operateur } from './commun.ts'
 
 export const ONGLETS = [
   ['resume', 'Résumé', ''],
@@ -44,6 +44,8 @@ export const AVIS: Readonly<Record<string, string>> = {
   sauvegarder: 'Demande de sauvegarde déposée : le spawner l\'applique.',
   'mettre-a-jour': 'Demande de mise à jour déposée : une sauvegarde est faite avant le changement de version.',
   supprimer: 'Demande de suppression déposée.',
+  'supprimer-appli': 'Demande de suppression déposée. L\'application Entra du client est supprimée (corbeille Entra, récupérable 30 jours).',
+  'supprimer-appli-echec': 'Demande de suppression déposée, mais la suppression de l\'application Entra a échoué : à retirer à la main dans Entra (détail dans la console du hub).',
   domaines: 'Domaines enregistrés : le spawner réapplique la stack du client.',
 }
 
@@ -51,7 +53,37 @@ const avis = (cle: string | undefined): Brut | '' => (cle !== undefined && cle i
 
 const sauvegardeDe = (c: ClientComplet): string => (c.etat?.derniere_sauvegarde !== undefined ? formaterDate(c.etat.derniere_sauvegarde.quand) : 'aucune')
 
-export type ArgsResume = Commun & { readonly versionCible: string | undefined; readonly demande?: string | undefined }
+export type ArgsResume = Commun & {
+  readonly versionCible: string | undefined
+  readonly demande?: string | undefined
+  /** Application Entra créée par le hub pour ce client (`appli-entra.json`), s'il y en a une. */
+  readonly appli?: AppliEntra | undefined
+  /** `creee` juste après la création (`?appli=creee`). */
+  readonly avisAppli?: string | undefined
+  /** Tenant Entra du hub ; absent en mode mémoire : le bouton de consentement est alors désactivé. */
+  readonly tenant?: string | undefined
+}
+
+/** `7f3c…e21a` : début et fin de l'identifiant. */
+export const abregerId = (id: string): string => (id.length > 12 ? `${id.slice(0, 4)}…${id.slice(-4)}` : id)
+
+export const lienConsentement = (tenant: string, appId: string): string => `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/adminconsent?client_id=${encodeURIComponent(appId)}`
+export const lienEntra = (appId: string): string => `https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Overview/appId/${encodeURIComponent(appId)}`
+
+/** Le hub ne peut pas savoir si le consentement est donné (il n'a pas le droit de le lire) : « à donner » tant qu'on ne sait pas. */
+const carteAppli = (a: ArgsResume): Brut | '' => {
+  const x = a.appli
+  if (x === undefined) return ''
+  return h`<div class="card p carte-entra"><h2>Application Entra</h2>
+<div class="kv"><div><div class="sec petit">Nom</div>${x.nom}</div>
+<div><div class="sec petit">ID d'application</div><span class="mono" title="${x.appId}">${abregerId(x.appId)}</span></div>
+<div><div class="sec petit">Créée</div>${x.creeeParHub ? 'par le hub, le ' : 'le '}${formaterDateCourte(x.creeeLe)}</div>
+<div><div class="sec petit">Secret</div>expire le ${formaterDateCourte(x.secretExpire).slice(0, 10)}</div>
+<div><div class="sec petit">Consentement</div><span class="pill att">à donner</span></div>
+<div><div class="sec petit">Premier architecte</div>${x.premierArchitecte}</div></div>
+<div class="rangee">${a.tenant !== undefined ? h`<a class="btn p" href="${lienConsentement(a.tenant, x.appId)}" target="_blank" rel="noopener noreferrer">Donner le consentement (admin du tenant)</a>` : h`<span class="btn p off" aria-disabled="true" title="Mode développement : aucun tenant">Donner le consentement (admin du tenant)</span>`}<a class="btn" href="${lienEntra(x.appId)}" target="_blank" rel="noopener noreferrer">Ouvrir dans Entra</a></div>
+<div class="hint">Le lien ouvre la page Microsoft de consentement : un administrateur du tenant l'accepte une fois. Sans lui, personne ne peut se connecter.</div></div>`
+}
 
 export const contenuResume = (a: ArgsResume): Brut => {
   const { c, maintenant } = a
@@ -62,13 +94,15 @@ export const contenuResume = (a: ArgsResume): Brut => {
   const lignes = (e?.briques ?? []).map(
     (b) => h`<tr><td>${b.nom}</td><td><span class="dot${CLASSE_POINT[b.etat]}"></span> ${LIBELLE_BRIQUE[b.etat]}</td><td class="sec">${b.etat === 'desactivee' ? 'hors de l\'offre' : ilYa(b.controle, maintenant)}</td></tr>`,
   )
+  const avisAppli = a.appli !== undefined && a.avisAppli === 'creee' ? h`<div class="card bandeau-info"><b>Application Entra créée.</b> Il reste une étape : un administrateur du tenant donne le consentement (bouton dans la carte « Application Entra »).</div>` : ''
   return h`
-${avis(a.demande)}
+${avisAppli}${avisAppli === '' ? avis(a.demande) : ''}
 ${e?.derniere_erreur !== undefined ? h`<div class="card bandeau-erreur"><b>Dernière erreur du spawner (${formaterDate(e.derniere_erreur.quand)}).</b> <span class="sec">${e.derniere_erreur.message}</span></div>` : ''}
 <div class="grille-fiche">
 <div class="pile">
 <div class="card p"><h2>Santé des briques</h2>
 <table><tr><th>Brique</th><th>État</th><th>Dernier contrôle</th></tr>${lignes.length > 0 ? lignes : h`<tr><td colspan="3" class="sec">Aucun état remonté : le spawner n'a pas encore traité ce client.</td></tr>`}</table></div>
+${carteAppli(a)}
 <div class="card p"><h2>Ressources et hébergement</h2>
 <div class="kv"><div><div class="sec petit">Pilote</div>${pilote === 'compose' ? h`VM compose, projet <span class="mono">cadre-${c.code}</span>` : h`Kubernetes, namespace <span class="mono">cadre-${c.code}</span>, ${d.kubernetes.topologie === 'groupee' ? 'groupée' : 'séparée'}`}</div>
 <div><div class="sec petit">Mémoire de l'api</div>${formaterMemoire(d.ressources.memoire_api)}</div>

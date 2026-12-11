@@ -4,8 +4,10 @@
  * IDENTITÉ DU HUB. Application du tenant, authentification par SECRET CLIENT (client credentials) ; tenant, client_id et secret
  * sont lus en variables d'environnement (CADRE_HUB_ENTRA_*) et ne sont JAMAIS journalisés ni renvoyés dans une erreur.
  * Droits d'application (consentement administrateur) : User.ReadWrite.All (lire et créer des comptes), Application.Read.All
- * (retrouver le principal de service du client et ses rôles, appel 1), et
- * AppRoleAssignment.ReadWrite.All (attribuer des rôles d'application). Ces droits valent pour TOUT l'annuaire : c'est la raison
+ * (retrouver le principal de service du client et ses rôles, appel 1),
+ * AppRoleAssignment.ReadWrite.All (attribuer des rôles d'application) et, depuis UX-E15-F10,
+ * Application.ReadWrite.OwnedBy (créer l'application d'un client et la modifier ou la supprimer : le hub en devient propriétaire
+ * et ne peut toucher QUE celles-là ; il ne peut pas non plus donner le consentement, voir la fiche du client). Ces droits valent pour TOUT l'annuaire : c'est la raison
  * d'être du hub (une stack compromise ne les détient pas) ; le hub borne chaque appel à l'application du client appelant.
  *
  * APPELS GRAPH UTILISÉS (base https://graph.microsoft.com/v1.0)
@@ -28,6 +30,21 @@
  *   8. POST /servicePrincipals/{sp}/appRoleAssignedTo {principalId, resourceId:{sp}, appRoleId}   -> attribuer un rôle
  *   9. DELETE /servicePrincipals/{sp}/appRoleAssignedTo/{assignmentId}                           -> retirer une attribution
  *
+ * CRÉATION DE L'APPLICATION D'UN CLIENT (UX-E15-F10, LLD § 2.4 ter ; port `ApplicationsEntra`)
+ *  10. POST /applications {displayName « Cadre <nom> (<code>) », signInAudience AzureADMyOrg, web.redirectUris [<url>/auth/retour],
+ *        api{requestedAccessTokenVersion 2, oauth2PermissionScopes [acces, Admin]}, appRoles [5 rôles, User],
+ *        optionalClaims.accessToken [email], requiredResourceAccess (Graph délégué openid profile email offline_access),
+ *        tags [cadre, cadre-client:<code>]}                                       -> id (objet) et appId
+ *  11. PATCH /applications/{id} {identifierUris [api://<appId>], api{oauth2PermissionScopes (renvoyés), preAuthorizedApplications}}
+ *  12. POST /applications/{id}/addPassword (24 mois)   -> secretText : rendu une fois à l'appelant, jamais journalisé
+ *  13. POST /servicePrincipals {appId, appRoleAssignmentRequired true}
+ *  14. premier architecte : appels 6 puis 8, avec 3 essais espacés (réplication d'Entra)
+ *  15. GET /applications/{id}?$select=id,tags puis DELETE /applications/{id} : suppression seulement si le tag `cadre-client:<code>`
+ *        est présent ; DELETE direct en compensation d'un échec de création (l'application vient d'être créée par ce hub).
+ *  À VÉRIFIER SUR UN VRAI TENANT (jamais exécuté contre Graph) : création du principal de service avec `OwnedBy` seul ;
+ *  préautorisation de l'application pour son propre scope ; délai de réplication avant l'attribution du premier rôle ;
+ *  `requestedAccessTokenVersion` accepté à la création ; corps exact de addPassword.
+ *
  * À VÉRIFIER SUR UN VRAI TENANT (écrit d'après la documentation, jamais exécuté contre Graph) :
  *   - (3) `endsWith` sur `mail` avec `or` et le tri/comptage « eventual » : la combinaison de deux endsWith est à confirmer ;
  *     à défaut, une requête par terminaison de domaine, ou un filtrage côté hub après lecture paginée.
@@ -44,17 +61,18 @@
  *   - (8) l'attribution d'un rôle déjà attribué renvoie une erreur 400 : on ne la tente donc jamais deux fois (voir changerRole).
  *   - la nécessité de consentir à `User.ReadWrite.All` plutôt qu'à un droit plus étroit (aucun droit Graph ne se limite à une application).
  */
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { ConfigEntra } from '../config.ts'
 import { adresseDansDomaines, normaliserAdresse } from './domaines.ts'
+import { nomApplication, type ApplicationsEntra } from './applications.ts'
 import { ErreurAnnuaire, ROLES, ROLES_OBLIGATOIRES, type Annuaire, type ApplicationClient, type Personne, type Role } from './port.ts'
 
 const GRAPH = 'https://graph.microsoft.com/v1.0'
 const CHAMPS_UTILISATEUR = 'id,displayName,mail,otherMails,userPrincipalName,identities'
 
 export type RequeteHttp = {
-  readonly methode: 'GET' | 'POST' | 'DELETE'
+  readonly methode: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   readonly url: string
   readonly entetes: Readonly<Record<string, string>>
   readonly corps?: string
@@ -118,7 +136,20 @@ const adresseDe = (u: Utilisateur): string | undefined => {
   return undefined
 }
 
-export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: () => number = Date.now): Annuaire => {
+const attenteReelle = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+const GRAPH_APP_ID = '00000003-0000-0000-c000-000000000000'
+/** Permissions déléguées de Microsoft Graph (identifiants publics de Microsoft). */
+const PERMISSIONS_GRAPH = ['37f7f235-527c-4136-accd-4a02d197296e', '14dad69e-099b-42c9-810b-d002981feec1', '64a6cdd6-aab1-4aaf-94b8-3cc8405e90d0', '7427e0e9-2fba-42fe-b0c0-848c9e6a8182'] as const // openid, profile, email, offline_access
+const LIBELLES_ROLES: Readonly<Record<Role, string>> = { architecte: 'Architecte', decideur: 'Décideur', porteur: 'Porteur', lecteur: 'Lecteur', responsable_production: 'Responsable de production' }
+const ESSAIS_ATTRIBUTION = 3
+const schemaApplicationCreee = z.object({ id: z.string().regex(MOTIF_IDENTIFIANT), appId: z.string().regex(MOTIF_IDENTIFIANT) })
+const schemaSecret = z.object({ secretText: z.string().min(1), endDateTime: z.string().optional() })
+const schemaPrincipalCree = z.object({ id: z.string().regex(MOTIF_IDENTIFIANT) })
+const schemaApplicationTags = z.object({ tags: z.array(z.string()).nullish() })
+
+/** `attente` et `maintenantMs` sont injectables : aucun délai réel ni appel réseau dans les tests. */
+export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: () => number = Date.now, attente: (ms: number) => Promise<void> = attenteReelle): Annuaire & ApplicationsEntra => {
   let jeton: { valeur: string; expire: number } | undefined
 
   const obtenirJeton = async (): Promise<string> => {
@@ -260,7 +291,121 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
   /** Attributions de ce compte qui portent un rôle Cadre (les autres rôles de l'application, s'il y en a, ne sont pas touchés). */
   const attributionsCadre = (a: Application, attrs: readonly Attribution[], id: string): Attribution[] => attrs.filter((x) => x.principalId === id && a.parId.has(x.appRoleId))
 
+  const dans24Mois = (): string => {
+    const d = new Date(maintenantMs())
+    d.setUTCMonth(d.getUTCMonth() + 24)
+    return d.toISOString()
+  }
+
+  /** Compensation : l'application vient d'être créée par ce hub, elle porte le tag ; l'échec de la suppression est signalé sans détail. */
+  const supprimerSansVerifier = async (code: string, objectId: string): Promise<void> => {
+    try {
+      await graph('DELETE', `/applications/${encodeURIComponent(objectId)}`)
+    } catch {
+      console.warn(`[hub] compensation : l'application ${objectId} du client ${code} n'a pas pu être supprimée, à retirer à la main dans Entra`)
+    }
+  }
+
+  const applicationsApi: ApplicationsEntra = {
+    compteExiste: async (adresse) => {
+      const a = normaliserAdresse(adresse)
+      return a !== undefined && (await trouverParAdresse(a)) !== undefined
+    },
+
+    creerApplication: async ({ code, nom, url }) => {
+      const nomApp = nomApplication(nom, code)
+      const idScope = randomUUID()
+      const roles = ROLES.map((valeur) => ({ id: randomUUID(), valeur }))
+      const scope = {
+        id: idScope,
+        value: 'acces',
+        type: 'Admin',
+        isEnabled: true,
+        adminConsentDisplayName: 'Accéder à Cadre',
+        adminConsentDescription: 'Autorise l\'application à accéder à Cadre au nom de la personne connectée.',
+        userConsentDisplayName: 'Accéder à Cadre',
+        userConsentDescription: 'Autorise l\'application à accéder à Cadre en votre nom.',
+      }
+      // Appel 1 : si cet appel échoue, rien n'a été créé, donc rien à compenser.
+      const rep = await graph('POST', '/applications', {
+        displayName: nomApp,
+        signInAudience: 'AzureADMyOrg',
+        web: { redirectUris: [`${url.replace(/\/+$/, '')}/auth/retour`] },
+        api: { requestedAccessTokenVersion: 2, oauth2PermissionScopes: [scope] },
+        appRoles: roles.map((r) => ({
+          id: r.id,
+          value: r.valeur,
+          displayName: LIBELLES_ROLES[r.valeur],
+          description: `Rôle ${LIBELLES_ROLES[r.valeur]} dans Cadre`,
+          allowedMemberTypes: ['User'],
+          isEnabled: true,
+        })),
+        optionalClaims: { accessToken: [{ name: 'email' }] },
+        requiredResourceAccess: [{ resourceAppId: GRAPH_APP_ID, resourceAccess: PERMISSIONS_GRAPH.map((id) => ({ id, type: 'Scope' })) }],
+        tags: ['cadre', `cadre-client:${code}`],
+      })
+      const cree = schemaApplicationCreee.safeParse(rep.corps)
+      if (!cree.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue à la création de l\'application')
+      const { id: objectId, appId } = cree.data
+      try {
+        await graph('PATCH', `/applications/${objectId}`, {
+          identifierUris: [`api://${appId}`],
+          // Un PATCH d'`api` remplace l'objet : les scopes existants sont renvoyés avec la préautorisation.
+          api: { requestedAccessTokenVersion: 2, oauth2PermissionScopes: [scope], preAuthorizedApplications: [{ appId, delegatedPermissionIds: [idScope] }] },
+        })
+        const mdp = await graph('POST', `/applications/${objectId}/addPassword`, {
+          passwordCredential: { displayName: 'cadre-hub', endDateTime: dans24Mois() },
+        })
+        const secret = schemaSecret.safeParse(mdp.corps)
+        if (!secret.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue au secret de l\'application')
+        const sp = schemaPrincipalCree.safeParse((await graph('POST', '/servicePrincipals', { appId, appRoleAssignmentRequired: true })).corps)
+        if (!sp.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue au principal de service')
+        // Les rôles sont connus : l'attribution du premier architecte n'a pas à les relire (réplication).
+        const parNom = new Map<Role, string>(roles.map((r) => [r.valeur, r.id]))
+        const parId = new Map<string, Role>(roles.map((r) => [r.id, r.valeur]))
+        applications.set(appId, { sp: sp.data.id, parNom, parId })
+        const fin = secret.data.endDateTime !== undefined && !Number.isNaN(Date.parse(secret.data.endDateTime)) ? new Date(secret.data.endDateTime).toISOString() : dans24Mois()
+        return { appId, objectId, nom: nomApp, secret: secret.data.secretText, secretExpire: fin }
+      } catch (e) {
+        await supprimerSansVerifier(code, objectId)
+        throw e
+      }
+    },
+
+    attribuerPremierArchitecte: async ({ code, appId, adresse }) => {
+      const a = normaliserAdresse(adresse)
+      if (a === undefined) throw new ErreurAnnuaire('refuse', 'adresse invalide')
+      let derniere: unknown
+      for (let essai = 1; essai <= ESSAIS_ATTRIBUTION; essai++) {
+        try {
+          const u = await trouverParAdresse(a)
+          if (u === undefined) throw new ErreurAnnuaire('introuvable', 'compte du premier architecte introuvable dans le tenant')
+          await attribuer(await application({ code, appId }), u.id, 'architecte')
+          return
+        } catch (e) {
+          derniere = e
+          if (essai < ESSAIS_ATTRIBUTION) await attente(2000 * essai)
+        }
+      }
+      throw derniere instanceof ErreurAnnuaire ? derniere : new ErreurAnnuaire('indisponible', 'attribution du premier architecte impossible')
+    },
+
+    supprimerApplication: async ({ code, objectId }) => {
+      if (!MOTIF_IDENTIFIANT.test(objectId)) throw new ErreurAnnuaire('mal_configure', 'identifiant d\'application invalide')
+      let lue
+      try {
+        lue = schemaApplicationTags.safeParse((await graph('GET', `/applications/${encodeURIComponent(objectId)}?$select=id,tags`)).corps)
+      } catch (e) {
+        if (e instanceof ErreurAnnuaire && e.code === 'introuvable') return // déjà supprimée
+        throw e
+      }
+      if (!lue.success || !(lue.data.tags ?? []).includes(`cadre-client:${code}`)) throw new ErreurAnnuaire('refuse', 'application non créée par le hub pour ce client : suppression refusée')
+      await graph('DELETE', `/applications/${encodeURIComponent(objectId)}`)
+    },
+  }
+
   return {
+    ...applicationsApi,
     lister: async (app, domaines) => {
       const a = await application(app)
       const attrs = await attributions(a)

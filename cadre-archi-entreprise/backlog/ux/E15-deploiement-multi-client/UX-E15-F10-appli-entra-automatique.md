@@ -1,6 +1,6 @@
 # UX-E15-F10 · Le hub crée l'application Entra d'un client
 
-**Epic** : UX-E15 · **Périmètre** : `infrastructure/hub` (création, suppression, fiche), README · **LLD** : § 2.4 ter · **État** : conception (11 décembre 2026)
+**Epic** : UX-E15 · **Périmètre** : `infrastructure/hub` (création, suppression, fiche), README · **LLD** : § 2.4 ter · **État** : développée (tests verts), Graph réel non éprouvé
 
 > Demande du porteur du 11 décembre 2026 : « autant automatiser, ça évitera les erreurs ». Lors de l'essai sur Mac, l'appli Cadre d'un
 > client a été créée à la main en neuf écrans du portail (redirection, secret, scope, cinq rôles, revendication `email`, version du jeton,

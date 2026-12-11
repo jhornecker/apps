@@ -57,9 +57,11 @@ YAML
 
 ---
 
-## 2. Créer l'appli Cadre dans Entra (une par client)
+## 2. L'appli Cadre dans Entra (une par client)
 
-Sur https://entra.microsoft.com › **App registrations** › **+ New registration**.
+**Par défaut, le hub la crée tout seul** (« Créer l'application dans Entra » dans le formulaire Nouveau client) : redirection, scope, 5 rôles, adresse dans le jeton, attribution obligatoire, secret chiffré, rôle Architecte au premier architecte. Il ne reste qu'à cliquer **Donner le consentement (admin du tenant)** sur la fiche du client. Il faut pour cela le droit `Application.ReadWrite.OwnedBy` sur l'appli du hub (étape 3) ; le premier architecte doit déjà exister dans le tenant (2.3).
+
+La suite de cette section ne sert que pour une **application existante** ou la ligne de commande. Sur https://entra.microsoft.com › **App registrations** › **+ New registration**.
 
 ### 2.1 L'inscription
 
@@ -104,9 +106,9 @@ Même tenant, **+ New registration**.
 | **Certificates & secrets** | Nouveau secret, copier la **Value**. |
 | **App roles** | Un rôle, Value `cadre-operateurs`, *Users/Groups*. |
 | **Enterprise applications** › `Cadre hub` › **Users and groups** | Se donner le rôle `cadre-operateurs`. |
-| **API permissions** › **+ Add a permission** › Microsoft Graph › **Application permissions** (pas *Delegated*) | `User.ReadWrite.All`, `AppRoleAssignment.ReadWrite.All`, `Application.Read.All`. Puis **Grant admin consent** : la colonne Status doit être verte pour les trois. |
+| **API permissions** › **+ Add a permission** › Microsoft Graph › **Application permissions** (pas *Delegated*) | `User.ReadWrite.All`, `AppRoleAssignment.ReadWrite.All`, `Application.Read.All`, `Application.ReadWrite.OwnedBy` (création automatique des applis clients). Puis **Grant admin consent** : la colonne Status doit être verte pour les quatre. |
 
-Ces trois droits portent sur tout le tenant : seul le hub les a, jamais une stack client.
+Ces droits portent sur tout le tenant : seul le hub les a, jamais une stack client. `Application.ReadWrite.OwnedBy` ne permet de modifier ou supprimer que les applis créées par le hub ; supprimer un client dans le hub supprime son appli (corbeille Entra, 30 jours).
 
 Pour vérifier les droits : `cd infrastructure/hub && npm run diagnostic -- <client_id de Cadre acme> <domaine>`. La commande affiche les rôles présents dans le jeton du hub et le code d'erreur Graph s'il y en a un.
 
@@ -179,7 +181,7 @@ Puis ouvrir http://localhost:3100. Le hub demande une connexion Microsoft : il f
 
 ### Par le hub (le chemin normal)
 
-**Nouveau client** › remplir le formulaire avec les valeurs de l'étape 2.4 › **Créer**. `veiller` traite la demande dans les 10 secondes, et la fiche passe à « actif ».
+**Nouveau client** › remplir le formulaire (création automatique de l'appli, ou valeurs de l'étape 2.4 pour une appli existante) › **Créer et lancer**. Puis, sur la fiche, **Donner le consentement**. `veiller` traite la demande dans les 10 secondes, et la fiche passe à « actif ».
 
 ### Ou en ligne de commande
 
@@ -235,6 +237,8 @@ Ensuite, ouvrir https://acme.localhost et accepter le certificat auto-signé.
 | Entra `AADSTS7000215` | Secret faux : il faut la **Value**, pas le *Secret ID*. |
 | Entra `AADSTS70011` | Scope `api://<client_id>/acces` absent (Expose an API). |
 | Entra `AADSTS50105` | Aucun rôle donné à la personne dans Enterprise applications. |
+| Hub : « La création de l'application Entra a échoué » (droit manquant) | Ajouter `Application.ReadWrite.OwnedBy` à l'appli du hub + **Grant admin consent**. |
+| Connexion : écran de consentement Microsoft ou AADSTS65001 | Le consentement admin n'a pas été donné : bouton sur la fiche du client dans le hub. |
 | Cadre : « Vous n'avez pas accès » | Pas de rôle dans le jeton, ou adresse hors `domaines_autorises`. |
 | Pas d'onglet Paramétrage › Utilisateurs | Il faut le rôle Architecte. Il faut aussi `CADRE_HUB_URL` dans `spawner/.env`, puis `cadre-spawn appliquer acme`. |
 | Utilisateurs : « Annuaire indisponible » | Le hub est en annuaire `memoire` (voir sa ligne de démarrage), ou il manque un droit Graph. Lancer `npm run diagnostic` (étape 3). |

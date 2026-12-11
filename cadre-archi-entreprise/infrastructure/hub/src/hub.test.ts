@@ -32,8 +32,8 @@ const formulaireValide = (surcharge: Record<string, string | string[]> = {}): Re
   langue: 'fr',
   domaine: ['bricodemo.exemple', 'it.bricodemo.exemple'],
   domaine_nouveau: '',
-  idpClientId: 'cadre-brico-demo',
-  idpAudience: 'cadre-brico-demo-api',
+  appli: 'existante',
+  idpClientId: '22222222-2222-2222-2222-222222222222',
   architecture: '1',
   palier: ['25', '50'],
   mcp: '0',
@@ -118,7 +118,7 @@ describe('pages rendues côté serveur', () => {
   it('le formulaire a les sept sections de la maquette et la barre fixe', async () => {
     const b = await creerBanc()
     const r = await b.get('/clients/nouveau')
-    for (const titre of ['Identité', 'Domaines de messagerie autorisés', 'Connexion (Entra External ID)', 'Offre', 'Données de départ', 'Hébergement', 'Secrets', 'Ce qui va se passer']) expect(r.body).toContain(titre)
+    for (const titre of ['Identité', 'Domaines de messagerie autorisés', 'Connexion (Entra)', 'Offre', 'Données de départ', 'Hébergement', 'Secrets', 'Ce qui va se passer']) expect(r.body).toContain(titre)
     expect(r.body).toContain('class="barre"')
     expect(r.body).toContain('Créer et lancer')
     expect(r.body).not.toContain(SECRET_OIDC)
@@ -276,7 +276,7 @@ describe('création d\'un client', () => {
     const b = await creerBanc()
     const { construireApp } = await import('./app.ts')
     const { executeurFactice } = await import('./essais/outils.ts')
-    const app = await construireApp({ config: b.config, executeur: executeurFactice([], true), annuaire: b.annuaire, journal: b.journal, maintenant: () => MAINTENANT })
+    const app = await construireApp({ config: b.config, executeur: executeurFactice([], true), annuaire: b.annuaire, applications: b.applications, journal: b.journal, maintenant: () => MAINTENANT })
     const p = new URLSearchParams([['_csrf', b.session.csrf], ...Object.entries(formulaireValide()).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : v.map((x) => [k, x])) as [string, string][])])
     const r = await app.inject({ method: 'POST', url: '/clients', headers: { cookie: b.cookie, 'content-type': 'application/x-www-form-urlencoded' }, payload: p.toString() })
     expect(r.statusCode).toBe(500)

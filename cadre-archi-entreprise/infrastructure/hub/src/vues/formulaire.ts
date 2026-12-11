@@ -1,4 +1,5 @@
 import { h, type Brut } from '../html.ts'
+import { nomApplication } from '../annuaire/applications.ts'
 import { champCsrf, page, type Operateur } from './commun.ts'
 
 export type ValeursFormulaire = {
@@ -9,8 +10,10 @@ export type ValeursFormulaire = {
   langue: string
   domaines: string[]
   domaineNouveau: string
+  /** `auto` : le hub crée l'application Entra (défaut) ; `existante` : client_id et secret saisis. */
+  appli: 'auto' | 'existante'
+  premierArchitecte: string
   idpClientId: string
-  idpAudience: string
   architecture: boolean
   paliers: number[]
   mcp: boolean
@@ -31,8 +34,9 @@ export const valeursParDefaut = (): ValeursFormulaire => ({
   langue: 'fr',
   domaines: [],
   domaineNouveau: '',
+  appli: 'auto',
+  premierArchitecte: '',
   idpClientId: '',
-  idpAudience: '',
   architecture: true,
   paliers: [25, 50],
   mcp: false,
@@ -61,6 +65,8 @@ export type ErreursFormulaire = {
   /** Messages propres à un domaine saisi (puce rouge). */
   readonly domaines: Readonly<Record<string, string>>
   readonly general: readonly string[]
+  /** Bandeau d'échec Entra (maquette 13) : titre en gras, détail ensuite. */
+  readonly bandeau?: { readonly titre: string; readonly detail: string }
 }
 
 export const SANS_ERREUR: ErreursFormulaire = { champs: {}, domaines: {}, general: [] }
@@ -73,7 +79,7 @@ const SECTION_DU_CHAMP: Readonly<Record<string, Section>> = {
   langue: 'identite',
   domaines: 'domaines',
   idpClientId: 'connexion',
-  idpAudience: 'connexion',
+  premierArchitecte: 'connexion',
   architecture: 'offre',
   paliers: 'offre',
   mcp: 'offre',
@@ -118,12 +124,15 @@ export const vueFormulaire = (a: ArgsFormulaire): Brut => {
   const v = a.valeurs
   const e = a.erreurs
   const n = compter(e)
+  const nomAffiche = v.nom !== '' ? v.nom : '<nom>'
+  const codeAffiche = v.code !== '' ? v.code : '<code>'
+  const urlAffichee = (v.url !== '' ? (/^https?:\/\//i.test(v.url) ? v.url : `https://${v.url}`) : `https://${codeAffiche}.${a.domaineBase}`).replace(/\/+$/, '')
   const erreurDomaines = (e.champs['domaines']?.length ?? 0) > 0 || Object.keys(e.domaines).length > 0
   const contenu = h`
 <div class="titre-form"><h1>Nouveau client</h1><span class="sec petit">Aucun secret n'est écrit dans la fiche : seulement des références.</span></div>
 <form id="creation" method="post" action="/clients" autocomplete="off">${champCsrf(a.csrf)}
 <button class="cache" type="submit" name="act" value="creer" tabindex="-1" aria-hidden="true">Créer et lancer</button>
-${e.general.map((m) => h`<div class="card bandeau-erreur"><b>${m}</b></div>`)}
+${e.bandeau !== undefined ? h`<div class="card bandeau-erreur"><b>${e.bandeau.titre}</b> <span class="sec">${e.bandeau.detail}</span></div>` : ''}${e.general.map((m) => h`<div class="card bandeau-erreur"><b>${m}</b></div>`)}
 <div class="g">
 <div class="col">
 <div class="card c"><h2><span class="n">1</span>Identité</h2><div class="r r2">
@@ -138,10 +147,18 @@ ${e.general.map((m) => h`<div class="card bandeau-erreur"><b>${m}</b></div>`)}
 ${Object.entries(e.domaines).map(([d, m]) => h`<div class="err">${d} : ${m}</div>`)}${erreursDe(e, 'domaines')}
 <div class="hint">Au moins un domaine. Réglé ici par l'opérateur seulement ; le client le voit en lecture seule. Un domaine appartient à un seul client.</div></div>
 
-<div class="card c"><h2><span class="n">3</span>Connexion (Entra External ID)</h2><div class="r r2">
-<div><label for="idpClientId">Application (client_id)</label><input class="in mono${classeErreur(e, 'idpClientId')}" id="idpClientId" name="idpClientId" value="${v.idpClientId}" placeholder="cadre-<code>" spellcheck="false">${erreursDe(e, 'idpClientId')}</div>
-<div><label for="idpAudience">Audience</label><input class="in mono${classeErreur(e, 'idpAudience')}" id="idpAudience" name="idpAudience" value="${v.idpAudience}" placeholder="cadre-<code>-api" spellcheck="false">${erreursDe(e, 'idpAudience')}</div></div>
-<div class="hint">Les rôles de Cadre (architecte, décideur, porteur, lecteur) sont les rôles d'application de cette application.</div></div>
+<div class="card c bloc-connexion"><h2><span class="n">3</span>Connexion (Entra)</h2>
+<div class="choix-appli">${option('radio', 'appli', 'auto', 'Créer l\'application dans Entra (recommandé)', v.appli === 'auto', ' appli-auto')}${option('radio', 'appli', 'existante', 'Application existante', v.appli === 'existante', ' appli-existante')}</div>
+<div class="bloc-auto"><div class="r r2">
+<div><label for="premierArchitecte">Premier architecte</label><input class="in${classeErreur(e, 'premierArchitecte')}" id="premierArchitecte" name="premierArchitecte" type="email" value="${v.premierArchitecte}" maxlength="254" placeholder="prenom.nom@domaine" spellcheck="false">${erreursDe(e, 'premierArchitecte')}
+<div class="hint">Compte déjà présent dans le tenant, dans les domaines du client. Il reçoit le rôle Architecte et pourra inviter les autres depuis Cadre.</div></div>
+<div><span class="lib">Application qui sera créée</span><div class="mono">${nomApplication(nomAffiche, codeAffiche)}</div>
+<div class="hint">Redirection ${urlAffichee}/auth/retour · scope acces · 5 rôles · adresse dans le jeton · attribution obligatoire · secret créé et chiffré par le hub.</div></div></div>
+<div class="hint">Rien à saisir dans le portail Azure. Seul reste le consentement d'un administrateur, proposé sur la fiche du client.</div></div>
+<div class="bloc-existante"><div class="r r2">
+<div><label for="idpClientId">Application (client_id)</label><input class="in mono${classeErreur(e, 'idpClientId')}" id="idpClientId" name="idpClientId" value="${v.idpClientId}" placeholder="22222222-2222-2222-2222-222222222222" spellcheck="false">${erreursDe(e, 'idpClientId')}</div>
+<div><label for="secretOidc">Secret de l'application</label><input class="in mono${classeErreur(e, 'secretOidc')}" id="secretOidc" name="secretOidc" type="password" autocomplete="new-password" placeholder="••••••••••••••••">${erreursDe(e, 'secretOidc')}</div></div>
+<div class="hint">Audience et scopes sont déduits du client_id (api://&lt;client_id&gt;/acces). L'application doit suivre le README § 2 ; le hub ne la modifiera ni ne la supprimera.</div></div></div>
 
 <div class="card c"><h2><span class="n">4</span>Offre</h2><div class="r r2">
 <div><span class="lib">Extensions</span>${option('checkbox', 'architecture', '1', 'Architecture', v.architecture, ' coche')}${erreursDe(e, 'architecture')}</div>
@@ -155,11 +172,12 @@ ${Object.entries(e.domaines).map(([d, m]) => h`<div class="err">${d} : ${m}</div
 <div class="card c"><h2><span class="n">6</span>Hébergement</h2><div>${option('radio', 'pilote', 'compose', 'VM (Docker Compose)', v.pilote === 'compose')}${option('radio', 'pilote', 'kubernetes', 'Kubernetes', v.pilote === 'kubernetes')}</div>
 <span class="lib">Topologie Kubernetes</span><div>${option('radio', 'topologie', 'separee', 'Séparée (recommandé)', v.topologie === 'separee')}${option('radio', 'topologie', 'groupee', 'Groupée', v.topologie === 'groupee')}</div>
 <div class="avert"><b>Si vous choisissez « groupée » :</b> le rendu perd l'interdiction de sortie sur le réseau, car il partage le pod de l'API. Réservé aux petits clients et aux démonstrations.</div>${erreursDe(e, 'pilote')}${erreursDe(e, 'topologie')}</div>
-<div class="card c"><h2><span class="n">7</span>Secrets</h2><div class="r r2">
-<div><label for="secretOidc">Secret de l'application (CIAM)</label><input class="in mono${classeErreur(e, 'secretOidc')}" id="secretOidc" name="secretOidc" type="password" autocomplete="new-password" placeholder="••••••••••••••••">${erreursDe(e, 'secretOidc')}</div>
-<div><label for="secretAssistant">Clé du fournisseur d'assistant IA</label><input class="in mono${classeErreur(e, 'secretAssistant')}" id="secretAssistant" name="secretAssistant" type="password" autocomplete="new-password" placeholder="••••••••••••••••">${erreursDe(e, 'secretAssistant')}</div></div>
-<div class="hint">Jamais réaffichés après l'enregistrement : pour en changer, saisissez-en un nouveau. Rangés chiffrés, hors de la fiche.${n > 0 ? ' Ressaisissez-les : ils ne sont jamais renvoyés au navigateur.' : ''}</div></div>
-<div class="card c info-carte"><h2>Ce qui va se passer</h2><div class="sec">Le hub écrit la fiche et demande au spawner de créer la stack dédiée. Le client est joignable sur son adresse quand les quatre briques répondent.</div></div>
+<div class="card c"><h2><span class="n">7</span>Secrets</h2>
+<div><label for="secretAssistant">Clé du fournisseur d'assistant IA</label><input class="in mono${classeErreur(e, 'secretAssistant')}" id="secretAssistant" name="secretAssistant" type="password" autocomplete="new-password" placeholder="••••••••••••••••">${erreursDe(e, 'secretAssistant')}</div>
+<div class="hint">Jamais réaffichée après l'enregistrement. Rangée chiffrée, hors de la fiche.${n > 0 ? ' Ressaisissez-la : elle n\'est jamais renvoyée au navigateur.' : ''}</div></div>
+<div class="card c info-carte"><h2>Ce qui va se passer</h2>
+<div class="sec bloc-auto">1. Le hub crée l'application Entra « ${nomApplication(nomAffiche, codeAffiche)} » et donne le rôle Architecte à ${v.premierArchitecte !== '' ? v.premierArchitecte : 'l\'adresse saisie'}. 2. Il écrit la fiche et le secret chiffré. 3. Le spawner crée la stack dédiée. Si l'étape 1 échoue, rien n'est créé.</div>
+<div class="sec bloc-existante">1. Le hub écrit la fiche et les secrets chiffrés. 2. Le spawner crée la stack dédiée. L'application Entra existante n'est pas modifiée.</div></div>
 </div></div></form>`
   const barre = h`<div class="barre"><span class="etat">${n > 0 ? `${String(n)} ${n > 1 ? 'erreurs' : 'erreur'} à corriger : ${sectionsEnErreur(e).join(', ')}.` : 'Prêt : le client sera créé puis lancé par le spawner.'}</span><a class="btn" href="/">Annuler</a><button class="btn p" type="submit" form="creation" name="act" value="creer">Créer et lancer</button></div>`
   return page({ titre: 'Nouveau client', operateur: a.operateur, csrf: a.csrf, dev: a.dev, contenu, dense: true, barre })

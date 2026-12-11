@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { adresseDansDomaines, normaliserAdresse } from './annuaire/domaines.ts'
 import type { Config } from './config.ts'
 import {
   chiffrerSecrets,
@@ -59,8 +60,9 @@ export const lireSaisie = (c: Corps): Saisie => {
     langue: texte(c, 'langue') || defaut.langue,
     domaines,
     domaineNouveau: act === 'creer' || act === 'ajouter' ? '' : nouveau,
+    appli: texte(c, 'appli') === 'existante' ? 'existante' : 'auto',
+    premierArchitecte: texte(c, 'premierArchitecte'),
     idpClientId: texte(c, 'idpClientId'),
-    idpAudience: texte(c, 'idpAudience'),
     architecture: texte(c, 'architecture') === '1',
     paliers: liste(c, 'palier').map(Number).filter((n) => (PALIERS_PROPOSES as readonly number[]).includes(n)),
     mcp: texte(c, 'mcp') === '1',
@@ -92,7 +94,7 @@ const CHAMP_DU_CHEMIN = (chemin: readonly PropertyKey[]): string => {
     case 'kubernetes':
       return 'topologie'
     case 'idp':
-      return b === 'audience' ? 'idpAudience' : 'idpClientId'
+      return 'idpClientId'
     case 'offre':
       return b === 'extensions' ? 'architecture' : b === 'licence_paliers' ? 'paliers' : b === 'mcp' ? 'mcp' : 'assistant'
     default:
@@ -102,9 +104,19 @@ const CHAMP_DU_CHEMIN = (chemin: readonly PropertyKey[]): string => {
 
 const message = (m: string): string => (/^(Invalid|Too small|Too big)/i.test(m) ? 'valeur invalide' : m)
 
+/** Identifiant provisoire pour valider le descripteur avant la création de l'application (le vrai ID n'existe pas encore). */
+const APP_ID_PROVISOIRE = '00000000-0000-0000-0000-000000000000'
+
 export type Verdict =
   | { readonly ok: false; readonly erreurs: ErreursFormulaire }
-  | { readonly ok: true; readonly fiche: Record<string, unknown>; readonly d: Descripteur; readonly secrets: Secrets }
+  | {
+      readonly ok: true
+      readonly fiche: Record<string, unknown>
+      readonly d: Descripteur
+      readonly secrets: Secrets
+      /** Mode « auto » : ce que le hub doit créer dans Entra ; `finaliser` rend la fiche avec l'ID d'application réel. */
+      readonly auto?: { readonly nom: string; readonly url: string; readonly premierArchitecte: string; readonly finaliser: (appId: string) => { readonly fiche: Record<string, unknown>; readonly d: Descripteur } }
+    }
 
 const MOTIF_SECRET = /^[^\r\n\0]{1,2000}$/
 
@@ -138,9 +150,9 @@ export const valider = async (config: Config, s: Saisie): Promise<Verdict> => {
   if (config.ciamIssuer === undefined) general.push('Réglage manquant : CADRE_HUB_CIAM_ISSUER (émetteur du CIAM).')
   if (config.versionCible === undefined) general.push('Réglage manquant : CADRE_HUB_VERSION_CIBLE (version des images à déployer).')
 
-  const audience = v.idpAudience !== '' ? v.idpAudience : code !== undefined ? `cadre-${code}-api` : ''
-  const mcpAudience = `${audience.replace(/-api$/, '')}-mcp`
-  const fiche: Record<string, unknown> = {
+  const auto = v.appli === 'auto'
+  // RG-APP-04 : client_id = audience = ID d'application ; scopes déduits ; l'audience MCP reste distincte (api://<id>/mcp).
+  const construire = (appId: string): Record<string, unknown> => ({
     code: v.code,
     nom: v.nom,
     version: config.versionCible ?? '',
@@ -149,16 +161,17 @@ export const valider = async (config: Config, s: Saisie): Promise<Verdict> => {
     langue: v.langue,
     idp: {
       issuer: config.ciamIssuer ?? '',
-      client_id: v.idpClientId !== '' ? v.idpClientId : code !== undefined ? `cadre-${code}` : '',
-      audience,
-      // Rôles d'application du CIAM, nommés comme les rôles Cadre : lus dans la revendication `roles`.
+      client_id: appId,
+      audience: appId,
       claim_groupes: 'roles',
+      scopes: `openid profile email offline_access api://${appId}/acces`,
+      // Rôles d'application du CIAM, nommés comme les rôles Cadre : lus dans la revendication `roles`.
       groupes: { architecte: ['architecte'], decideur: ['decideur'], porteur: ['porteur'], lecteur: ['lecteur'], responsable_production: ['responsable_production'] },
     },
     offre: {
       extensions: v.architecture ? ['architecture'] : [],
       licence_paliers: v.paliers,
-      mcp: v.mcp ? { actif: true, audience: mcpAudience } : { actif: false },
+      mcp: v.mcp ? { actif: true, audience: `api://${appId}/mcp` } : { actif: false },
       assistant: { fournisseur: v.assistantFournisseur, ...(v.assistantModele !== '' ? { modele: v.assistantModele } : {}) },
     },
     donnees_depart: v.donneesDepart,
@@ -166,6 +179,16 @@ export const valider = async (config: Config, s: Saisie): Promise<Verdict> => {
     pilote: v.pilote,
     kubernetes: { topologie: v.topologie },
     etat: 'actif',
+  })
+  const fiche = construire(auto ? APP_ID_PROVISOIRE : v.idpClientId)
+  if (!auto && v.idpClientId === '') ajouterErreur('idpClientId', 'client_id de l\'application requis')
+
+  // Premier architecte (RG-APP-07) : une adresse valide, dans les domaines du client.
+  const adresse = normaliserAdresse(v.premierArchitecte)
+  if (auto) {
+    if (v.premierArchitecte === '') ajouterErreur('premierArchitecte', 'adresse du premier architecte requise')
+    else if (adresse === undefined) ajouterErreur('premierArchitecte', 'adresse de courriel invalide')
+    else if (!adresseDansDomaines(adresse, valides)) ajouterErreur('premierArchitecte', 'l\'adresse doit être dans les domaines de messagerie autorisés ci-dessus')
   }
   const r = schemaDescripteur.safeParse(fiche)
   if (!r.success) {
@@ -181,9 +204,12 @@ export const valider = async (config: Config, s: Saisie): Promise<Verdict> => {
 
   // Secrets : seuls les secrets que le formulaire propose ; la clé de session et le jeton du hub sont générés par le spawner.
   const secrets: Record<string, string> = {}
-  if (s.secretOidc === '') ajouterErreur('secretOidc', 'secret de l\'application requis')
-  else if (!MOTIF_SECRET.test(s.secretOidc)) ajouterErreur('secretOidc', 'une seule ligne de 2000 caractères au plus')
-  else secrets['CADRE_OIDC_CLIENT_SECRET'] = s.secretOidc
+  // En mode « auto », le secret de l'application est généré par Entra puis chiffré aussitôt : le formulaire n'en porte pas.
+  if (!auto) {
+    if (s.secretOidc === '') ajouterErreur('secretOidc', 'secret de l\'application requis')
+    else if (!MOTIF_SECRET.test(s.secretOidc)) ajouterErreur('secretOidc', 'une seule ligne de 2000 caractères au plus')
+    else secrets['CADRE_OIDC_CLIENT_SECRET'] = s.secretOidc
+  }
   if (v.assistantFournisseur !== 'aucun') {
     if (s.secretAssistant === '') ajouterErreur('secretAssistant', 'clé du fournisseur requise quand un assistant IA est choisi')
     else if (!MOTIF_SECRET.test(s.secretAssistant)) ajouterErreur('secretAssistant', 'une seule ligne de 2000 caractères au plus')
@@ -192,7 +218,12 @@ export const valider = async (config: Config, s: Saisie): Promise<Verdict> => {
 
   const total = Object.keys(champs).length + Object.keys(domainesErr).length + general.length
   if (total > 0 || !r.success) return { ok: false, erreurs: { champs, domaines: domainesErr, general } }
-  return { ok: true, fiche, d: r.data, secrets: secrets as Secrets }
+  if (!auto || adresse === undefined) return { ok: true, fiche, d: r.data, secrets: secrets as Secrets }
+  const finaliser = (appId: string): { fiche: Record<string, unknown>; d: Descripteur } => {
+    const f = construire(appId)
+    return { fiche: f, d: schemaDescripteur.parse(f) }
+  }
+  return { ok: true, fiche, d: r.data, secrets: secrets as Secrets, auto: { nom: v.nom, url, premierArchitecte: adresse, finaliser } }
 }
 
 /** Chiffre les secrets par `sops -e` (le clair passe par l'entrée standard) ; `undefined` : il n'y a rien à chiffrer. */
