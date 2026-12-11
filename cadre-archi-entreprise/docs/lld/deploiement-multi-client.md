@@ -142,19 +142,31 @@ du descripteur, saisie des secrets, boutons arrêter / mettre à jour / sauvegar
   quand, sans valeur de secret).
 - Supprimer un client est irréversible : sauvegarde forcée, puis saisie du code du client pour confirmer.
 
-### 2.4 bis Console d'administration des personnes (dans le hub)
+### 2.4 bis Administration des personnes : écran Paramétrage > Utilisateurs de Cadre
 
-Les comptes et les rôles vivent dans le CIAM (§ 6 Q1) ; la console les rend simples à gérer, client par client, sans ouvrir le portail du CIAM.
+Décision du porteur (11 décembre 2026) : l'écran d'administration des personnes est **dans Cadre, onglet Paramétrage**, pas dans le hub.
+Les comptes et les rôles restent **dans le CIAM** (§ 6 Q1) : Cadre ne stocke aucun utilisateur, l'écran lit et écrit le CIAM.
 
-- **Ce qu'elle fait**, pour un client choisi : lister les personnes qui ont accès et leur rôle (architecte, décideur, porteur, lecteur) ;
+- **Ce qu'il fait** (rôle `architecte` du client) : lister les personnes qui ont accès et leur rôle (architecte, décideur, porteur, lecteur) ;
   inviter ou créer une personne (courriel, nom) ; changer son rôle ; retirer l'accès. Une personne fédérée par l'IdP du client apparaît après
-  sa première connexion, « sans rôle » : la console la signale pour qu'on lui en donne un.
-- **Comment** : un port `AnnuaireCiam` dans le hub, deux adaptateurs : Entra External ID (Microsoft Graph : utilisateurs, attributions de
-  rôles d'application sur l'application du client) et Cognito (API d'administration du pool, groupes). Le choix suit le fournisseur retenu.
-- **Sécurité** : seul le hub détient l'identité d'administration du CIAM (application avec les droits minimaux sur les applications Cadre),
-  jamais une stack client. Accès réservé aux opérateurs ; chaque action journalisée (qui, quel client, quelle personne, quel rôle). La
-  console ne voit que les applications Cadre du CIAM, client par client.
-- **Hors V1** : délégation à un administrateur côté client (il ne gérerait que son propre client), import en masse.
+  sa première connexion, « sans rôle » : l'écran la signale en tête. On ne peut pas retirer son propre rôle d'architecte ni le dernier
+  architecte du client (refus servis par le serveur).
+- **Chaîne d'appel** : front (Paramétrage > Utilisateurs) → BFF → API Cadre, use cases `listerPersonnes`, `inviterPersonne`,
+  `changerRole`, `retirerAcces` (contrôle du rôle dans le use case, comme partout) → **port `AnnuairePersonnes`** → adaptateur.
+- **Adaptateurs du port** :
+  - `hub` (cas multi-client, par défaut) : l'API appelle le hub (`/clients/<code>/personnes`) avec un jeton propre au client, rendu par le
+    spawner ; le hub, seul détenteur de l'identité d'administration du CIAM, applique **uniquement sur l'application de ce client**.
+  - `ciam` (installation isolée, sans hub) : appel direct du CIAM avec une identité d'administration limitée à cette application.
+  - `aucun` (défaut sans configuration) : l'écran est masqué, les rôles se gèrent dans le portail du CIAM.
+  Côté CIAM, deux implémentations derrière le hub ou l'adaptateur `ciam` : Entra External ID (Microsoft Graph : utilisateurs, attributions
+  de rôles d'application) et Cognito (API d'administration du pool, groupes), selon le fournisseur retenu.
+- **Pourquoi le relais par le hub** : chez Microsoft, les droits Graph qui créent des personnes et attribuent des rôles valent pour tout
+  l'annuaire. Posés dans chaque stack, une stack compromise pourrait toucher les personnes d'un autre client. Le hub les garde et borne chaque
+  appel au client qui le fait (jeton → code client → application CIAM du client).
+- **Journal** : chaque action est journalisée dans Cadre (qui, quelle personne, quel rôle, sans donnée superflue) et dans le hub.
+- **Méthode du projet** : c'est un écran de l'application (`packages/*`), hors du dossier `infrastructure/`. Il suit le cycle habituel :
+  **maquette d'abord**, validée par le porteur, puis développement serveur. Le hub n'expose que la route `/clients/<code>/personnes`.
+- **Hors V1** : import en masse, invitation par lot.
 
 ### 2.5 Images
 
@@ -190,7 +202,7 @@ ignoré par git. Les gabarits de rendu propres à un client se montent depuis `/
 | **D2** | CLI `cadre-spawn` pilote compose : créer, appliquer, arrêter, démarrer, état ; proxy Traefik partagé | Deux clients fictifs sur une VM de test, chacun sur son sous-domaine, référentiels distincts |
 | **D3** | Sauvegarder, mettre à jour, supprimer (avec sauvegarde forcée) | Restauration d'une sauvegarde dans un client neuf |
 | **D4** | Hub web (formulaire, liste, actions, journal) relié au spawner | Parcours création → client joignable |
-| **D4 bis** | Console d'administration des personnes (§ 2.4 bis), adaptateur du fournisseur retenu | Créer une personne, lui donner un rôle, se connecter à Cadre avec ce rôle |
+| **D4 bis** | Route `/clients/<code>/personnes` du hub et connecteur du CIAM retenu ; puis écran Paramétrage > Utilisateurs de Cadre (maquette d'abord, puis port `AnnuairePersonnes` et use cases) | Créer une personne depuis Cadre, lui donner un rôle, se connecter avec ce rôle ; refus vers l'application d'un autre client |
 | **D5** | Profil Kubernetes : chart Helm (topologies `groupee` et `separee`), pilote `kubernetes`, `NetworkPolicy` | `helm template` + `kubeconform` ; essai sur un cluster local (kind) |
 | (hors périmètre) | Publication des images versionnées par la CI | PR séparée sur `.github/workflows/` |
 
@@ -199,8 +211,8 @@ ignoré par git. Les gabarits de rendu propres à un client se montent depuis `/
 - **Q1 — Identité** : *tranché en partie le 11 décembre 2026.* Les comptes et les rôles vivent **dans un CIAM**, jamais dans Cadre : on crée la
   personne dans le CIAM et on lui attribue un rôle (rôle d'application). Le CIAM fédère l'IdP du client quand il en a un (vrai SSO), sinon les
   comptes sont locaux au CIAM. Cadre lit seulement le rôle dans le jeton (`CADRE_OIDC_CLAIM_GROUPES=roles`, valeurs = noms des rôles dans
-  `CADRE_GROUPES_*`) : **aucun changement applicatif**. Une application par client dans le CIAM (audience propre). La console
-  d'administration des personnes du hub (§ 2.4 bis) crée les personnes et attribue les rôles. Reste ouvert : le fournisseur (Entra External ID
+  `CADRE_GROUPES_*`) : **aucun changement applicatif**. Une application par client dans le CIAM (audience propre). L'écran
+  Paramétrage > Utilisateurs de Cadre (§ 2.4 bis) crée les personnes et attribue les rôles, dans le CIAM. Reste ouvert : le fournisseur (Entra External ID
   recommandé ; Amazon Cognito si l'hébergement est chez AWS ; Keycloak écarté par principe, à opérer soi-même).
 - **Q2 — Secrets** : `.env` 0600 sur la VM (simple), ou chiffrés au repos (SOPS + clé age de la VM) ? Recommandation : SOPS dès la V1, faible coût.
 - **Q3 — Hub** : interface web dès D2, ou ligne de commande d'abord puis interface (D4) ? Recommandation : ligne de commande d'abord.
