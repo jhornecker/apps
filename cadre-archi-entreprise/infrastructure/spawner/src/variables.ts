@@ -75,6 +75,8 @@ export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresse
   si(env, 'CADRE_ASSISTANT_REFLEXION', a.reflexion)
   env['CADRE_TRACES_IA'] = '/data/traces/ia.jsonl'
   env['CADRE_CONVERSATIONS'] = '/data/conversations'
+  // Lots d'écriture par le MCP (UX-E14) : rangés avec les conversations, volume propre au client, purgés à 90 jours par l'application.
+  env['CADRE_LOTS'] = '/data/conversations/lots'
   env['CADRE_CHAT_CONTEXTE_JETONS'] = String(a.chat_contexte_jetons)
   env['CADRE_CHAT_CONSERVATION_JOURS'] = String(a.chat_conservation_jours)
   env['CADRE_URL_PUBLIQUE'] = d.url
