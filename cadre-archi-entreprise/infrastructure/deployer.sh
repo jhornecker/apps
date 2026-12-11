@@ -18,11 +18,15 @@ lancer() {   # lancer <nom> <commande...> : en arrière-plan, journal et pid dan
   echo $! >"$JOURNAUX/$nom.pid"
   echo "  $nom lancé (pid $!, journal : journaux/$nom.log)"
 }
+tuer_arbre() {   # tue un processus et tous ses descendants (npm → sh → node)
+  local enfant; for enfant in $(pgrep -P "$1" 2>/dev/null); do tuer_arbre "$enfant"; done
+  kill "$1" 2>/dev/null || true
+}
 arreter() {
   for nom in veiller hub; do
     if tourne "$nom"; then
       local pid; pid="$(cat "$JOURNAUX/$nom.pid")"
-      pkill -P "$pid" 2>/dev/null || true; kill "$pid" 2>/dev/null || true
+      tuer_arbre "$pid"
       echo "  $nom arrêté"
     else echo "  $nom ne tournait pas"; fi
     rm -f "$JOURNAUX/$nom.pid"
