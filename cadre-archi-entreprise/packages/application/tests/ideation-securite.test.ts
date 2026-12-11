@@ -64,7 +64,27 @@ describe('accès sans rôle limité à l’idéation', () => {
     for (const role of ['architecte', 'decideur', 'porteur'] as const) expect(autoriser(monde([role]).deps, 'incorporerIdee')).toMatchObject({ ok: true })
   })
 
-  it('le ménage (étape I5) n’existe pas encore : aucune action d’archivage ou de suppression n’est déclarée', () => {
-    for (const nom of ['archiverIdees', 'supprimerIdee', 'restaurerIdee', 'modifierParametrageIdees']) expect(Object.keys(PERMISSIONS)).not.toContain(nom)
+  it('le ménage et le réglage (I5) sont réservés à l’architecte : déclarés sans AUTHENTIFIES, refusés à une identité sans rôle et aux autres rôles', () => {
+    const MENAGE: readonly Action[] = ['archiverIdees', 'restaurerIdee', 'supprimerIdee', 'modifierParametrageIdees', 'lireParametrageIdees', 'expirerIdees']
+    for (const nom of MENAGE) {
+      expect(PERMISSIONS[nom], nom).toEqual(['architecte'])
+      expect(ouverteAuxAuthentifies(nom), nom).toBe(false)
+      expect(autoriser(monde([], 'c.lefevre').deps, nom), nom).toMatchObject({ ok: false, erreur: { code: 'non_autorise', usecase: nom } })
+      for (const role of ['lecteur', 'porteur', 'decideur', 'responsable_production'] as const) expect(autoriser(monde([role]).deps, nom), `${nom} ${role}`).toMatchObject({ ok: false })
+      expect(autoriser(monde(['architecte']).deps, nom), nom).toMatchObject({ ok: true })
+    }
+  })
+
+  it('une personne sans rôle ne reçoit aucune idée archivée d’un autre, ni par la liste, ni par la fiche', async () => {
+    const m = monde(['architecte'], 'a.durand')
+    const reactions = new DepotReactionsIdeesMemoire()
+    const admin = composerUseCases({ ...m.deps, reactions })
+    const depose = await composerUseCases({ ...m.deps, reactions, identite: IdentiteMemoire.avecRoles('m.pinel') }).deposerIdee({ titre: 'Idée de Marc' })
+    if (!depose.ok) throw new Error('dépôt refusé')
+    await admin.archiverIdees({ ids: [depose.valeur.id] })
+    const chloe = composerUseCases({ ...m.deps, reactions, identite: IdentiteMemoire.avecRoles('c.lefevre') })
+    expect(await chloe.listerIdees({ statut: 'archivee' })).toMatchObject({ ok: true, valeur: { lignes: [], ongletArchivees: false } })
+    expect(await chloe.lireIdee({ id: depose.valeur.id })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await chloe.lireDocumentIdee({ id: depose.valeur.id, chemin: 'documents/IDE-001/x.png' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 })

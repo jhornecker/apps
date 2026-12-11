@@ -99,7 +99,7 @@ describe('listerIdees et lireIdee', () => {
     ok(await w.cas('m.pinel').soutenirIdee({ id: a }))
     const liste = ok(await w.cas('m.pinel').listerIdees())
     expect(liste.lignes.map((l) => [l.id, l.votes, l.aVote])).toEqual([[b, 2, true], [a, 1, true]])
-    expect(liste.compteurs).toEqual({ a_l_etude: 2, incorporee: 0, ecartee: 0 })
+    expect(liste.compteurs).toEqual({ a_l_etude: 2, incorporee: 0, ecartee: 0, archivee: 0 })
     expect(ok(await w.cas('m.pinel').listerIdees({ portefeuille: 'commerce' })).lignes.map((l) => l.id)).toEqual([a])
     expect(ok(await w.cas('m.pinel').listerIdees({ enjeu: 'ENJ-02' })).lignes.map((l) => l.id)).toEqual([a])
     expect(ok(await w.cas('m.pinel').listerIdees({ recherche: 'DEUXIEME' })).lignes.map((l) => l.id)).toEqual([b])

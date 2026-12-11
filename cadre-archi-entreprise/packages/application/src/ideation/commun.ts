@@ -1,11 +1,13 @@
 import {
-  err, ok, perimetreDeclareDe, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
-  type EnjId, type ErreurMetier, type Idee, type NiveauEnjeu, type Result, type StatutIdee,
+  err, ok, perimetreDeclareDe, PARAMETRAGE_PERIMETRES_PAR_DEFAUT, REGLAGES_IDEES_PAR_DEFAUT,
+  type EnjId, type ErreurMetier, type Idee, type NiveauEnjeu, type ReglagesIdees, type Result, type StatutIdee,
 } from '@cadre/domaine'
 import { validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
 import { adresseDe } from '../commandes/notifications.ts'
 import { titreSur } from '../notifications/gabarits.ts'
+import type { AnnuairePersonnes, PersonneAffichee } from '../ports/annuaire-personnes.ts'
 import type { Notification } from '../ports/notification.ts'
+import type { ParametrageIdees } from '../ports/parametrage-idees.ts'
 import type { ParametrageNotifications } from '../ports/parametrage-notifications.ts'
 import type { ParametragePerimetres } from '../ports/parametrage-perimetres.ts'
 import type { DepotReactionsIdees } from '../ports/reactions-idees.ts'
@@ -16,6 +18,10 @@ import type { Utilisateur } from '../ports/identite.ts'
 export type DepsIdeation = DepsEcriture & {
   reactions?: DepotReactionsIdees | undefined
   perimetres?: ParametragePerimetres | undefined
+  /** Réglages de durée de vie (I5) ; absent : les défauts. */
+  parametrageIdees?: ParametrageIdees | undefined
+  /** Noms affichés des personnes citées par une idée ; absent : l'écran montre l'identifiant. */
+  annuaire?: AnnuairePersonnes | undefined
   documents?: StockageDocuments | undefined
   tailleMaxDocument?: number | undefined
   notification?: Notification | undefined
@@ -26,7 +32,7 @@ export type DepsIdeation = DepsEcriture & {
 export type EnjeuIdee = { readonly id: EnjId; readonly titre: string; readonly niveau: NiveauEnjeu }
 
 /** Un geste annoncé par le serveur : permis, ou la raison (code neutre) pour laquelle il ne l'est pas. Le front ne déduit rien. */
-export type RaisonGesteIdee = 'role' | 'statut' | 'perimetre' | 'sans_perimetre'
+export type RaisonGesteIdee = 'role' | 'statut' | 'perimetre' | 'sans_perimetre' | 'incorporee'
 export type GesteIdee = { readonly permis: boolean; readonly raison: RaisonGesteIdee | null }
 export type GestesIdee = {
   readonly modifier: boolean
@@ -35,6 +41,10 @@ export type GestesIdee = {
   readonly incorporer: GesteIdee
   readonly ecarter: GesteIdee
   readonly remettreALEtude: GesteIdee
+  /** Ménage (I5, architecte seulement) : archiver, restaurer, supprimer ; le front n'affiche que ce que le serveur annonce. */
+  readonly archiver: GesteIdee
+  readonly restaurer: GesteIdee
+  readonly supprimer: GesteIdee
 }
 
 const PERMIS: GesteIdee = { permis: true, raison: null }
@@ -61,14 +71,33 @@ const geste = (u: Utilisateur, idee: Pick<Idee, 'statut' | 'portefeuille'>, stat
   return PERMIS
 }
 
-export const gestesDe = (u: Utilisateur, idee: Pick<Idee, 'statut' | 'portefeuille' | 'creePar'>, perimetre: readonly string[]): GestesIdee => ({
+/** Ménage : l'architecte seulement (RG-IDE-61). Supprimer est refusé pour une idée incorporée ou archivée depuis un état incorporé : l'initiative la cite (RG-IDE-62). */
+const gesteMenage = (u: Utilisateur, ok: boolean, raison: RaisonGesteIdee): GesteIdee => (!u.roles.includes('architecte') ? refus('role') : ok ? PERMIS : refus(raison))
+
+export const estIncorporee = (idee: Pick<Idee, 'incorporation'>): boolean => idee.incorporation !== null
+
+export const gestesDe = (u: Utilisateur, idee: Pick<Idee, 'statut' | 'portefeuille' | 'creePar' | 'incorporation'>, perimetre: readonly string[]): GestesIdee => ({
   modifier: idee.statut === 'a_l_etude' && (idee.creePar === u.id || u.roles.includes('architecte')),
   soutenir: idee.statut === 'a_l_etude',
   commenter: idee.statut === 'a_l_etude',
   incorporer: geste(u, idee, 'a_l_etude', perimetre, false),
   ecarter: geste(u, idee, 'a_l_etude', perimetre, true),
   remettreALEtude: geste(u, idee, 'ecartee', perimetre, true),
+  archiver: gesteMenage(u, idee.statut !== 'archivee', 'statut'),
+  restaurer: gesteMenage(u, idee.statut === 'archivee', 'statut'),
+  supprimer: gesteMenage(u, !estIncorporee(idee), 'incorporee'),
 })
+
+/** Réglages de durée de vie lus à chaque appel (défauts si le port est absent ; un fichier invalide sert le dernier valide, jamais d'erreur ici). */
+export const reglagesIdees = async (deps: DepsIdeation): Promise<ReglagesIdees> => (await deps.parametrageIdees?.lire())?.reglages ?? REGLAGES_IDEES_PAR_DEFAUT
+
+/** Noms affichés des personnes citées (sans doublon) ; une personne inconnue de l'annuaire est absente et l'écran montre son identifiant. Rien d'autre que le nom et la direction. */
+export const personnesDe = async (deps: DepsIdeation, identifiants: readonly string[]): Promise<Readonly<Record<string, PersonneAffichee>>> =>
+  deps.annuaire === undefined ? {} : deps.annuaire.noms([...new Set(identifiants)])
+
+/** Archive une idée (manuel ou expiration) : le statut d'avant est gardé pour la restauration. */
+export const archivee = (idee: Idee, motif: 'manuel' | 'expiration', par: string, le: string): Idee =>
+  idee.statut === 'archivee' ? idee : { ...idee, statut: 'archivee', archive: { motif, statutAvant: idee.statut, par, le } }
 
 /** Badge d'un commentaire (PNG 04) : d'après les rôles de l'auteur au moment où il écrit. L'architecte l'emporte. */
 export const roleDeCommentaire = (u: Utilisateur): 'architecte' | 'gouvernance' | undefined =>

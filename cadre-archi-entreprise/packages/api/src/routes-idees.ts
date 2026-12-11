@@ -13,15 +13,18 @@ const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
 
 const Enjeu = z.object({ id: EnjId, titre: z.string(), niveau: NiveauEnjeu })
 const Ecart = z.object({ motif: z.string(), explication: z.string().nullable(), rattacheeA: z.string().nullable(), le: DateIso })
+const Personnes = z.record(z.string(), z.object({ nom: z.string(), direction: z.string().nullable() }))
+const Archive = z.object({ motif: z.enum(['manuel', 'expiration']), statutAvant: z.enum(['a_l_etude', 'incorporee', 'ecartee']), par: z.string(), le: DateIso })
 const Ligne = z.object({
   id: IdeId, titre: z.string(), statut: StatutIdee, demandeur: z.string(), enjeux: z.array(Enjeu), gains: GainsIdee.nullable(), votes: z.number().int(), aVote: z.boolean(),
   commentaires: z.number().int(), deposeeLe: DateIso, portefeuille: z.string().nullable(), initiative: IniId.nullable(), ecart: Ecart.nullable(),
+  expiration: DateIso.nullable(), archive: Archive.nullable(),
 })
 const SortieListe = z.object({
-  lignes: z.array(Ligne), compteurs: z.object({ a_l_etude: z.number().int(), incorporee: z.number().int(), ecartee: z.number().int() }),
-  matchs: z.number().int(), tronquee: z.boolean(), peutDeposer: z.boolean(),
+  lignes: z.array(Ligne), compteurs: z.object({ a_l_etude: z.number().int(), incorporee: z.number().int(), ecartee: z.number().int(), archivee: z.number().int() }),
+  ongletArchivees: z.boolean(), personnes: Personnes, matchs: z.number().int(), tronquee: z.boolean(), peutDeposer: z.boolean(),
 })
-const Geste = z.object({ permis: z.boolean(), raison: z.enum(['role', 'statut', 'perimetre', 'sans_perimetre']).nullable() })
+const Geste = z.object({ permis: z.boolean(), raison: z.enum(['role', 'statut', 'perimetre', 'sans_perimetre', 'incorporee']).nullable() })
 const SortieFiche = z.object({
   idee: z.object({
     id: IdeId, titre: z.string(), statut: StatutIdee, corps: z.string(), gains: GainsIdee.nullable(), portefeuille: z.string().nullable(), liensDocuments: z.array(LienDocumentIdee),
@@ -30,15 +33,17 @@ const SortieFiche = z.object({
     commentaires: z.array(z.object({ auteur: z.string(), date: DateIso, texte: z.string(), role: z.enum(['architecte', 'gouvernance']).nullable() })),
     incorporation: z.object({ initiative: IniId, titre: z.string().nullable(), par: z.string(), le: DateIso, ouvrable: z.boolean() }).nullable(),
     ecart: Ecart.extend({ par: z.string(), rattacheeTitre: z.string().nullable() }).nullable(),
+    expiration: DateIso.nullable(), archive: Archive.nullable(),
   }),
-  gestes: z.object({ modifier: z.boolean(), soutenir: z.boolean(), commenter: z.boolean(), incorporer: Geste, ecarter: Geste, remettreALEtude: Geste }),
+  gestes: z.object({ modifier: z.boolean(), soutenir: z.boolean(), commenter: z.boolean(), incorporer: Geste, ecarter: Geste, remettreALEtude: Geste, archiver: Geste, restaurer: Geste, supprimer: Geste }),
   portefeuillesProposes: z.array(z.object({ code: z.string(), libelle: z.string() })),
   categories: z.array(z.string()),
   motifsEcart: z.array(z.string()),
   rattachables: z.array(z.object({ id: z.string(), titre: z.string() })),
+  personnes: Personnes,
 })
 const SortiePioche = z.object({
-  cartes: z.array(z.object({ id: IdeId, titre: z.string(), ligne: z.string(), visuel: z.string().nullable(), incorporer: z.boolean() })),
+  cartes: z.array(z.object({ id: IdeId, titre: z.string(), ligne: z.string(), visuel: z.string().nullable(), incorporer: z.boolean(), expiration: DateIso.nullable() })),
   restantes: z.number().int(),
 })
 const SortieMatchs = z.object({
@@ -103,4 +108,16 @@ export const enregistrerRoutesIdees = (serveur: FastifyInstance, deps: DepsRoute
   commande(serveur, deps, 'ecarterIdee', strict({ id: IdeId, motif: MotifEcart, explication: z.string().max(1000).nullable().optional(), rattacheeA: z.union([IniId, IdeId]).nullable().optional() }),
     z.object({ id: IdeId, statut: z.literal('ecartee') }), (c, e) => c.ecarterIdee(e))
   commande(serveur, deps, 'remettreALEtude', strict({ id: IdeId }), z.object({ id: IdeId, statut: z.literal('a_l_etude') }), (c, e) => c.remettreALEtude(e))
+
+  // Ménage et durée de vie (I5, LLD § 5 bis) : architecte seulement, contrôlé dans le use case
+  commande(serveur, deps, 'archiverIdees', strict({ ids: z.array(IdeId).min(1).max(200), motif: z.string().max(500).optional() }),
+    z.object({ archivees: z.array(IdeId), ignorees: z.array(IdeId) }), (c, e) => c.archiverIdees(e))
+  commande(serveur, deps, 'restaurerIdee', strict({ id: IdeId }), z.object({ id: IdeId, statut: StatutIdee }), (c, e) => c.restaurerIdee(e))
+  commande(serveur, deps, 'supprimerIdee', strict({ id: IdeId, motif: z.string().max(500) }), z.object({ id: IdeId }), (c, e) => c.supprimerIdee(e))
+  const Reglages = z.object({ dureeVieJours: z.number().int(), rappelJours: z.number().int() })
+  lecture(serveur, deps, '/parametrage/idees', z.object({}), z.object({
+    reglages: Reglages, erreur: z.string().nullable(), source: z.enum(['fichier', 'defaut']),
+    bornes: z.object({ dureeMin: z.number(), dureeMax: z.number(), rappelMin: z.number(), rappelMax: z.number() }),
+  }), (c) => c.lireParametrageIdees())
+  commande(serveur, deps, 'modifierParametrageIdees', strict({ dureeVieJours: z.number().int(), rappelJours: z.number().int() }), Reglages, (c, e) => c.modifierParametrageIdees(e), { bodyLimit: 4096 })
 }

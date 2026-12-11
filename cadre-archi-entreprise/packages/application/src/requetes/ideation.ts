@@ -1,9 +1,10 @@
 import {
-  affinite, comparerMatchs, comparerPile, contexteAffinite, enjeuxDeIdee, err, ligneDeCarte, ok, CategorieInitiative, MotifEcart,
-  type DateIso, type GainsIdee, type Idee, type IdeId, type IniId, type LienDocumentIdee, type Result, type StatutIdee,
+  affinite, comparerMatchs, comparerPile, contexteAffinite, enjeuxDeIdee, err, expirationAnnoncee, ligneDeCarte, ok, CategorieInitiative, MotifEcart,
+  type DateIso, type GainsIdee, type Idee, type IdeId, type IniId, type LienDocumentIdee, type ReglagesIdees, type Result, type StatutIdee,
 } from '@cadre/domaine'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import { gestesDe, gouvernePartout, portefeuillesDuPerimetre, reactionsOu, type DepsIdeation, type EnjeuIdee, type GestesIdee } from '../ideation/commun.ts'
+import { gestesDe, gouvernePartout, personnesDe, portefeuillesDuPerimetre, reactionsOu, reglagesIdees, type DepsIdeation, type EnjeuIdee, type GestesIdee } from '../ideation/commun.ts'
+import type { PersonneAffichee } from '../ports/annuaire-personnes.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { TYPES_AUTORISES } from '../documents/pieces-jointes.ts'
@@ -25,6 +26,9 @@ export type EntreeListerIdees = {
   recherche?: string | undefined
 }
 
+/** Idée archivée (I5) : quand, par qui, pourquoi et d'où elle vient. */
+export type ArchiveIdee = { readonly motif: 'manuel' | 'expiration'; readonly statutAvant: Exclude<StatutIdee, 'archivee'>; readonly par: string; readonly le: DateIso }
+
 export type EcartIdee = { readonly motif: string; readonly explication: string | null; readonly rattacheeA: string | null; readonly le: DateIso }
 
 export type LigneIdee = {
@@ -42,12 +46,19 @@ export type LigneIdee = {
   /** Idée incorporée : l'initiative qu'elle est devenue. */
   readonly initiative: IniId | null
   readonly ecart: EcartIdee | null
+  /** « Expire le … » : l'échéance, seulement dans les `rappel_jours` derniers jours d'une idée à l'étude (calculée, jamais stockée). */
+  readonly expiration: DateIso | null
+  readonly archive: ArchiveIdee | null
 }
 
 export type SortieListerIdees = {
   readonly lignes: readonly LigneIdee[]
-  /** « À l'étude 9 · Incorporées 4 · Écartées 3 » : toujours tous les statuts, quel que soit le filtre. */
-  readonly compteurs: { readonly a_l_etude: number; readonly incorporee: number; readonly ecartee: number }
+  /** « À l'étude 9 · Incorporées 4 · Écartées 3 » : toujours tous les statuts, quel que soit le filtre. `archivee` : celles que la personne a le droit de voir. */
+  readonly compteurs: { readonly a_l_etude: number; readonly incorporee: number; readonly ecartee: number; readonly archivee: number }
+  /** L'onglet « Archivées » existe pour l'architecte et, pour le demandeur, tant qu'il a une idée archivée. */
+  readonly ongletArchivees: boolean
+  /** Nom et direction des personnes de la liste (demandeurs) ; une personne absente s'affiche par son identifiant. */
+  readonly personnes: Readonly<Record<string, PersonneAffichee>>
   /** « Mes matchs » : les idées à l'étude que la personne aime. */
   readonly matchs: number
   readonly tronquee: boolean
@@ -77,11 +88,15 @@ const soutiensDe = async (deps: DepsIdeation): Promise<Result<(id: IdeId, person
   })
 }
 
-const ligneDe = (idee: Idee, soutien: { votes: number; aVote: boolean }, enjeux: readonly EnjeuIdee[]): LigneIdee => ({
+const ligneDe = (idee: Idee, soutien: { votes: number; aVote: boolean }, enjeux: readonly EnjeuIdee[], expiration: DateIso | null): LigneIdee => ({
   id: idee.id, titre: idee.titre, statut: idee.statut, demandeur: idee.creePar, enjeux, gains: idee.gains, votes: soutien.votes, aVote: soutien.aVote,
   commentaires: idee.commentaires.length, deposeeLe: idee.creeLe, portefeuille: idee.portefeuille, initiative: idee.incorporation?.initiative ?? null,
   ecart: idee.ecart === null ? null : { motif: idee.ecart.motif, explication: idee.ecart.explication, rattacheeA: idee.ecart.rattacheeA, le: idee.ecart.le },
+  expiration, archive: idee.archive,
 })
+
+/** Une idée archivée n'est vue que de l'architecte et du demandeur (LLD § 5 bis.1) ; ailleurs, elle n'existe pas. */
+const voitArchivee = (u: Utilisateur, idee: Pick<Idee, 'creePar'>): boolean => u.roles.includes('architecte') || idee.creePar === u.id
 
 /** Liste du pot commun (« Toutes les idées », « Incorporées », « Écartées »), triée par votes par défaut. Les archivées n'y sont pas. */
 export const listerIdees =
@@ -96,26 +111,35 @@ export const listerIdees =
     const idees = await tous(deps.index, 'idee')
     const parEnjeu = await enjeuxParId(deps)
     const statut = entree.statut ?? 'a_l_etude'
-    const compteurs = { a_l_etude: 0, incorporee: 0, ecartee: 0 }
+    const compteurs = { a_l_etude: 0, incorporee: 0, ecartee: 0, archivee: 0 }
     let matchs = 0
     for (const i of idees) {
-      if (i.statut === 'archivee') continue
+      if (i.statut === 'archivee') {
+        if (voitArchivee(acces.valeur, i)) compteurs.archivee += 1
+        continue
+      }
       compteurs[i.statut] += 1
       if (i.statut === 'a_l_etude' && soutien.valeur(i.id, personne).aVote) matchs += 1
     }
     const recherche = entree.recherche === undefined ? '' : sansAccent(entree.recherche.trim())
+    const reglages = await reglagesIdees(deps)
+    const aujourdhuiLu = deps.horloge.aujourdhui()
     const lignes = idees
-      .filter((i) => i.statut === statut)
+      .filter((i) => i.statut === statut && (statut !== 'archivee' || voitArchivee(acces.valeur, i)))
       .filter((i) => entree.enjeu === undefined || enjeuxDeIdee(i).some((e) => e === entree.enjeu))
       .filter((i) => entree.portefeuille === undefined || i.portefeuille === entree.portefeuille)
       .filter((i) => entree.demandeur === undefined || i.creePar === entree.demandeur)
       .filter((i) => recherche === '' || sansAccent(`${i.id} ${i.titre} ${i.corps}`).includes(recherche))
-      .map((i) => ligneDe(i, soutien.valeur(i.id, personne), enjeuxDe(i, parEnjeu)))
+      .map((i) => ligneDe(i, soutien.valeur(i.id, personne), enjeuxDe(i, parEnjeu), expirationAnnoncee(i, reglages, aujourdhuiLu)))
     const tri = entree.tri ?? 'votes'
     lignes.sort((a, b) => (tri === 'recentes' ? b.deposeeLe.localeCompare(a.deposeeLe) : tri === 'commentaires' ? b.commentaires - a.commentaires : b.votes - a.votes) || b.deposeeLe.localeCompare(a.deposeeLe) || a.id.localeCompare(b.id))
     const aujourdhui = deps.horloge.aujourdhui()
     const deposees = idees.filter((i) => i.creePar === personne && i.creeLe === aujourdhui).length
-    return ok({ lignes: lignes.slice(0, MAX_LIGNES), compteurs, matchs, tronquee: lignes.length > MAX_LIGNES, peutDeposer: deposees < 10 })
+    const visibles = lignes.slice(0, MAX_LIGNES)
+    return ok({
+      lignes: visibles, compteurs, ongletArchivees: acces.valeur.roles.includes('architecte') || compteurs.archivee > 0, matchs, tronquee: lignes.length > MAX_LIGNES, peutDeposer: deposees < 10,
+      personnes: await personnesDe(deps, visibles.map((l) => l.demandeur)),
+    })
   }
 
 /** Enjeux proposés au dépôt : ceux qui ne sont pas abandonnés, avec leur ID, titre et niveau seulement (jamais de résultat clé ni d'initiative liée). */
@@ -152,6 +176,9 @@ export type FicheIdee = {
   /** Idée incorporée : l'initiative (son titre n'est donné qu'à une session qui peut lire les initiatives). */
   readonly incorporation: { readonly initiative: IniId; readonly titre: string | null; readonly par: string; readonly le: DateIso; readonly ouvrable: boolean } | null
   readonly ecart: (EcartIdee & { readonly par: string; readonly rattacheeTitre: string | null }) | null
+  /** « Expire le … » (voir `LigneIdee`). */
+  readonly expiration: DateIso | null
+  readonly archive: ArchiveIdee | null
 }
 
 export type CibleRattachement = { readonly id: string; readonly titre: string }
@@ -164,6 +191,8 @@ export type SortieLireIdee = {
   readonly motifsEcart: readonly string[]
   /** Initiatives et autres idées auxquelles rattacher un écart ; vide si le geste est refusé. */
   readonly rattachables: readonly CibleRattachement[]
+  /** Nom et direction du demandeur, des commentateurs et de la personne qui a incorporé, écarté ou archivé ; une personne absente s'affiche par son identifiant. */
+  readonly personnes: Readonly<Record<string, PersonneAffichee>>
 }
 
 /** Peut-elle lire les initiatives ? (titre d'une initiative et lien « Ouvrir l'initiative » : seulement pour un rôle reconnu, § 3.4) */
@@ -182,8 +211,9 @@ export const lireIdee =
     if (!acces.ok) return acces
     const u = acces.valeur
     const brut = await deps.index.lire(entree.id)
-    if (brut === undefined || brut.type !== 'idee') return err({ code: 'objet_introuvable', id: entree.id })
+    if (brut === undefined || brut.type !== 'idee' || (brut.statut === 'archivee' && !voitArchivee(u, brut))) return err({ code: 'objet_introuvable', id: entree.id })
     const idee = brut
+    const reglages = await reglagesIdees(deps)
     const soutien = await soutiensDe(deps)
     if (!soutien.ok) return soutien
     const perimetre = await portefeuillesDuPerimetre(deps, u)
@@ -209,9 +239,10 @@ export const lireIdee =
         visuel: idee.visuel?.chemin ?? null, enjeux: enjeuxDe(idee, parEnjeu), demandeur: idee.creePar, deposeeLe: idee.creeLe, derniereActivite: idee.modifieLe,
         votes: lue.votes, aVote: lue.aVote,
         commentaires: idee.commentaires.map((c) => ({ auteur: c.auteur, date: c.date, texte: c.texte, role: c.role ?? null })),
-        incorporation, ecart,
+        incorporation, ecart, expiration: expirationAnnoncee(idee, reglages, deps.horloge.aujourdhui()), archive: idee.archive,
       },
       gestes, portefeuillesProposes: proposes, categories: CategorieInitiative.options, motifsEcart: MotifEcart.options, rattachables,
+      personnes: await personnesDe(deps, [idee.creePar, ...idee.commentaires.map((c) => c.auteur), ...(idee.incorporation === null ? [] : [idee.incorporation.par]), ...(idee.ecart === null ? [] : [idee.ecart.par]), ...(idee.archive === null ? [] : [idee.archive.par])]),
     })
   }
 
@@ -222,7 +253,7 @@ export const lireDocumentIdee =
     const acces = autoriser(deps, 'lireDocumentIdee', entree.id)
     if (!acces.ok) return acces
     const idee = await deps.index.lire(entree.id)
-    if (idee === undefined || idee.type !== 'idee') return err({ code: 'objet_introuvable', id: entree.id })
+    if (idee === undefined || idee.type !== 'idee' || (idee.statut === 'archivee' && !voitArchivee(acces.valeur, idee))) return err({ code: 'objet_introuvable', id: entree.id })
     const piece = idee.piecesJointes.find((p) => p.chemin === entree.chemin)
     const estVisuel = idee.visuel?.chemin === entree.chemin
     if (piece === undefined && !estVisuel) return err({ code: 'objet_introuvable', id: entree.id })
@@ -241,6 +272,8 @@ export type CarteMatcher = {
   readonly visuel: string | null
   /** Le geste « Incorporer » est-il permis à cette personne sur cette idée ? (vue gouvernance, PNG 09b) */
   readonly incorporer: boolean
+  /** « Expire le … » dans les derniers jours de la durée de vie (voir `LigneIdee`). */
+  readonly expiration: DateIso | null
 }
 export type SortiePiocherIdees = { readonly cartes: readonly CarteMatcher[]; readonly restantes: number }
 
@@ -264,6 +297,7 @@ export const piocherIdees =
     if (!passees.ok) return passees
     const ecartees = new Set<string>(passees.valeur)
     const perimetre = await portefeuillesDuPerimetre(deps, u)
+    const reglages = await reglagesIdees(deps)
     const pile = (await tous(deps.index, 'idee'))
       .filter((i) => i.statut === 'a_l_etude' && i.creePar !== u.id && !ecartees.has(i.id) && !soutien.valeur(i.id, u.id).aVote)
       .map((i) => ({ idee: i, votes: soutien.valeur(i.id, u.id).votes }))
@@ -271,6 +305,7 @@ export const piocherIdees =
     return ok({
       cartes: pile.slice(0, nombre).map(({ idee }) => ({
         id: idee.id, titre: idee.titre, ligne: ligneDeCarte(idee.corps), visuel: idee.visuel?.chemin ?? null, incorporer: gestesDe(u, idee, perimetre).incorporer.permis,
+        expiration: expirationAnnoncee(idee, reglages, deps.horloge.aujourdhui()),
       })),
       restantes: pile.length,
     })

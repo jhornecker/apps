@@ -453,6 +453,13 @@ export const PERMISSIONS = {
   incorporerIdee: SAUF_LECTEUR,
   ecarterIdee: SAUF_LECTEUR,
   remettreALEtude: SAUF_LECTEUR,
+  // Ménage et durée de vie (I5, LLD § 5 bis) : l'architecte seulement (c'est lui l'administration de Cadre). `expirerIdees` est le passage quotidien du planificateur (identité `systeme`).
+  archiverIdees: ARCHITECTE,
+  restaurerIdee: ARCHITECTE,
+  supprimerIdee: ARCHITECTE,
+  expirerIdees: ARCHITECTE,
+  lireParametrageIdees: ARCHITECTE,
+  modifierParametrageIdees: ARCHITECTE,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

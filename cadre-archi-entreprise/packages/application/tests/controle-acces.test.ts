@@ -314,6 +314,14 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   incorporerIdee: async (i, j) => application.incorporerIdee(await avecIdee(i, j))({ id: IDE, portefeuille: 'commerce', categorie: 'evolution' }),
   ecarterIdee: async (i, j) => application.ecarterIdee(await avecIdee(i, j))({ id: IDE, motif: 'autre' }),
   remettreALEtude: async (i, j) => application.remettreALEtude(await avecIdee(i, j, 'ecartee'))({ id: IDE }),
+  // Ménage et durée de vie (I5) : architecte seulement.
+  archiverIdees: async (i, j) => application.archiverIdees(await avecIdee(i, j))({ ids: [IDE] }),
+  // L'idée de test est à l'étude : un rôle accepté reçoit `statut_invalide`, ce qui prouve que le contrôle de rôle est passé.
+  restaurerIdee: async (i, j) => application.restaurerIdee(await avecIdee(i, j))({ id: IDE }).then((r) => (r.ok || r.erreur.code === 'non_autorise' || r.erreur.code === 'non_authentifie' ? r : ({ ok: true, valeur: null } as const))),
+  supprimerIdee: async (i, j) => application.supprimerIdee({ ...(await avecIdee(i, j)) })({ id: IDE, motif: 'Propos déplacé' }),
+  expirerIdees: async (i, j) => application.expirerIdees(await avecIdee(i, j))(),
+  lireParametrageIdees: async (i, j) => application.lireParametrageIdees({ ...(await avecIdee(i, j)), parametrageIdees: new application.ParametrageIdeesMemoire() })(),
+  modifierParametrageIdees: async (i, j) => application.modifierParametrageIdees({ ...(await avecIdee(i, j)), parametrageIdees: new application.ParametrageIdeesMemoire() })({ dureeVieJours: 90, rappelJours: 7 }),
   carteCapacites: async (i, j) => carteCapacites(await base(i, j))(),
   matriceTime: async (i, j) => matriceTime(await base(i, j))(),
   matriceGaps: async (i, j) => matriceGaps(await base(i, j))({ colonnes: 'toutes', portee: 'non_traites', priorites: ['p1'] }),
