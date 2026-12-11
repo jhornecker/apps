@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tout déployer d'un coup : construction, proxy, stacks des clients, boucle du spawner et hub (ces deux derniers en arrière-plan).
 #   ./deployer.sh                   construit, puis démarre tout
-#   ./deployer.sh --sans-construire démarre tout sans reconstruire (images et outils déjà à jour)
+#   ./deployer.sh --sans-construire démarre tout sans reconstruire les images (spawner et hub, eux, sont toujours recompilés)
 #   ./deployer.sh statut            ce qui tourne
 #   ./deployer.sh arreter           arrête la boucle du spawner et le hub (les stacks des clients et le proxy restent en marche)
 # Journaux : infrastructure/journaux/veiller.log et hub.log (tail -f pour les suivre).
@@ -54,7 +54,7 @@ docker info >/dev/null 2>&1 || { echo "Docker ne répond pas : lancer Docker Des
 if [ "${1:-}" != "--sans-construire" ]; then
   echo "== 1/4 Construction"; "$ICI/construire.sh"
 else
-  echo "== 1/4 Construction : sautée"
+  echo "== 1/4 Construction : images sautées, spawner et hub seulement"; "$ICI/construire.sh" --outils
 fi
 echo "== 2/4 Proxy";  "$ICI/proxy.sh"
 echo "== 3/4 Clients"; "$ICI/spawner.sh" appliquer-tout; "$ICI/spawner.sh" etat
