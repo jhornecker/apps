@@ -23,6 +23,8 @@ const texte = computed((): string => {
   if (r.genre === 'base') {
     const nom = r.bloc.portefeuille === null ? props.court : props.libelle(r.bloc.portefeuille)
     const cle = annuelle.value ? (r.bloc.portefeuille === null ? 'base_annuelle' : 'base_annuelle_portefeuille') : 'base_periode'
+    // Annuelle : l'enveloppe, puis ce qu'il en reste une fois les retenues déduites (les projetées non retenues viennent sous cette ligne).
+    if (annuelle.value && r.reste !== null) return t(`budget.arbitrer.${cle}_apres`, { nom, montant: k(r.bloc.base), reste: k(r.reste) })
     const base = t(`budget.arbitrer.${cle}`, { nom, montant: k(r.bloc.base) })
     return r.reste === null ? base : t('budget.symbole.suite', { gauche: base, droite: t('budget.arbitrer.reste', { montant: k(r.reste) }) })
   }

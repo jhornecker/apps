@@ -44,7 +44,7 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
       @click="emit('retention', false)"
     >
       <Pill
-        :libelle="t('budget.arbitrer.choix.retenue', { campagne: courtDe(l.choix.campagne) })"
+        :libelle="l.reliquat ? t('budget.grille.reliquat') : t('budget.arbitrer.choix.retenue', { campagne: courtDe(l.choix.campagne) })"
         couleur="conforme"
       />
     </button>
@@ -102,7 +102,7 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
   >
     {{ l.titre }}
     <Pill
-      v-if="l.reliquat"
+      v-if="l.reliquat && !(annuelle && l.choix.nature === 'retenue')"
       :libelle="t('budget.grille.reliquat')"
       couleur="brouillon"
     />
