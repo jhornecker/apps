@@ -80,6 +80,7 @@ const seulementLiees = ref(true)
       {{ t('maquette.ordre.liees.etiquette') }}
     </label>
     <ConflitsOrdre
+      partie="synthese"
       :ordre="ordre"
       :titres="titres"
       :demarrages="demarrages"
@@ -172,6 +173,12 @@ const seulementLiees = ref(true)
         {{ t('maquette.ordre.liees.afficher') }}
       </button>
     </p>
+    <ConflitsOrdre
+      partie="a_trancher"
+      :ordre="ordre"
+      :titres="titres"
+      :demarrages="demarrages"
+    />
     <section
       v-if="rendu === 'liste' && !seulementLiees && ordre.sansLien.length > 0"
       class="sans-lien"

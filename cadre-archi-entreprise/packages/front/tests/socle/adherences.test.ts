@@ -465,7 +465,7 @@ describe('page Adhérences', () => {
     avecOrdre()
     requeteUrl = { vue: 'ordre' }
     const w = page()
-    await vi.waitFor(() => expect(w.find('[data-test="ordre-conflits"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(w.find('[data-test="ordre-synthese"]').exists()).toBe(true))
     expect(w.find('[data-test="ordre-puce-boucles"]').text()).toBe('1 boucle à trancher')
     expect(w.find('[data-test="ordre-puce-dates"]').text()).toContain('1 date en conflit')
     expect(w.find('[data-test="ordre-puce-bloquant"]').text()).toContain('INI-003')

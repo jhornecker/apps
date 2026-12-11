@@ -11,7 +11,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
  * et leur écart en trimestres, liens tenus, point bloquant) : ce composant n'additionne ni ne compare rien, il écrit les nombres reçus.
  * Un conflit de date est un signal, jamais un blocage.
  */
-const props = defineProps<{ ordre: OrdreConstructionApi; titres: ReadonlyMap<string, string>; demarrages: ReadonlyMap<string, string | null> }>()
+const props = defineProps<{ ordre: OrdreConstructionApi; titres: ReadonlyMap<string, string>; demarrages: ReadonlyMap<string, string | null>; partie: 'synthese' | 'a_trancher' }>()
 const { t } = useI18n()
 
 const trimestre = (id: string): string => {
@@ -40,9 +40,10 @@ const sans = computed(() => nbATrancher.value === 0)
 <template>
   <section
     class="conflits"
-    data-test="ordre-conflits"
+    :data-test="partie === 'synthese' ? 'ordre-synthese' : 'ordre-conflits'"
   >
     <ul
+      v-if="partie === 'synthese'"
       class="synthese"
       :aria-label="t('maquette.ordre.conflits.synthese')"
     >
@@ -72,14 +73,14 @@ const sans = computed(() => nbATrancher.value === 0)
       </li>
     </ul>
     <p
-      v-if="sans"
+      v-if="partie === 'a_trancher' && sans"
       class="rien"
       data-test="ordre-aucun-conflit"
     >
       {{ t('maquette.ordre.conflits.aucun') }}
     </p>
     <div
-      v-else
+      v-else-if="partie === 'a_trancher'"
       class="a-trancher"
     >
       <h3>{{ t('maquette.ordre.conflits.titre', nbATrancher) }}</h3>
