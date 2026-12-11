@@ -15,7 +15,7 @@ Données : tous les noms, idées et montants de ce document sont fictifs.
 - **Une idée a sa propre fiche** (`IDE-NNN`, dossier `idees/`). À l'écran, c'est « une initiative pas encore qualifiée » ; à l'incorporation, le serveur **crée l'initiative** (`INI-NNN`, statut « En qualification ») et l'idée garde la trace « devenue INI-015 ». C'est ce que montrent les PNG 01, 05 et 07. Cela précise la décision D2 (« une initiative au statut idée ») : **Q1 tranchée le 11 décembre 2026, fiche à part** (§ 2.1).
 - **Pas de rôle pour l'idéation** (Q2, tranchée par le porteur le 11 décembre 2026 : « une page par défaut accessible à tous, même sans rôle ») : toute personne **connectée** (domaine autorisé) accède aux idées, même sans rôle Cadre. Sans rôle, elle ne voit **que** les idées : ni initiative, ni budget, ni roadmap. C'est une exception à la règle `aucun_role` (§ 3.1), limitée aux routes de l'idéation.
 - **Pot commun** : toute personne qui a un rôle voit toutes les idées. Les routes de l'idéation ne renvoient que des champs d'idée, plus l'ID et le titre des enjeux visés.
-- **Gestes** : déposer, modifier (le demandeur, tant que l'idée est à l'étude), soutenir « +1 » (retirable), commenter, « Je veux contribuer », « Pas pour moi » (privé), proposer un rapprochement. **Incorporer** et **écarter** : architecte et gouvernance (rôle `decideur`), **question Q3** pour le porteur de portefeuille.
+- **Gestes** : déposer, modifier (le demandeur, tant que l'idée est à l'étude), soutenir « +1 » (retirable), commenter, « Je veux contribuer », « Pas pour moi » (privé), proposer un rapprochement. **Incorporer** et **écarter** : architecte et gouvernance (rôle `decideur`) partout ; porteur de portefeuille dans son périmètre (Q3 tranchée, § 3.3).
 - **Matcher** : une pile de cartes et une page « Mes matchs ». Les rapprochements sont des **signaux calculés par le serveur sans IA** (même enjeu, même portefeuille, mots du titre en commun). Ils n'entrent dans aucun calcul de Cadre. Le pourcentage d'affinité des PNG 10 est remplacé par les raisons du rapprochement : **question Q4**.
 - **Hors circuit** : une idée n'est lue ni par le budget, ni par la roadmap, ni par l'arbitrage, ni par le Flash, ni par l'assistant. Avec une fiche à part, c'est vrai par construction : ces calculs ne lisent que le type `initiative`.
 - **Conversion des données** : aucune (type nouveau, champ nouveau facultatif sur l'initiative et sur le commentaire).
@@ -146,10 +146,19 @@ Bornes : 10 000 personnes par liste, 2 000 idées. Fichier absent : aucune réac
 | `deposerIdee` | oui | oui | oui | oui | oui | 10 dépôts par personne et par jour au plus (`trop_d_idees`) |
 | `modifierIdee`, `joindreDocumentIdee` | demandeur | demandeur | demandeur | demandeur | oui | idée `a_l_etude` ; l'architecte peut corriger toute idée à l'étude |
 | `soutenirIdee`, `contribuerIdee`, `passerIdee`, `commenterIdee`, `proposerRapprochement` | oui | oui | oui | oui | oui | idée `a_l_etude` (sauf `passerIdee`) |
-| `incorporerIdee`, `ecarterIdee`, `remettreALEtude`, `fusionnerIdees` | non | non | **Q3** | oui | oui | idée dans le bon statut |
+| `incorporerIdee`, `ecarterIdee`, `remettreALEtude`, `fusionnerIdees` | non | non | dans son périmètre (ci-dessous) | oui | oui | idée dans le bon statut |
 | `archiverIdees`, `supprimerIdee`, `restaurerIdee`, `regler la durée de vie` (`modifierParametrageIdees`) | non | non | non | non | oui (administration) | § 6 bis |
 
 `responsable_production` a les droits du lecteur, comme ailleurs.
+
+**Porteur de portefeuille** (Q3, tranchée le 11 décembre 2026 : « oui, vers son portefeuille ») : son périmètre est la liste `portefeuilles` de `parametrage/perimetres.yaml` (LLD `flash-profil.md`). Contrôles dans le use case :
+
+- `incorporerIdee` : le portefeuille choisi doit être dans son périmètre (`portefeuille_hors_perimetre`) ;
+- `ecarterIdee`, `remettreALEtude` : l'idée doit porter un portefeuille de son périmètre ; une idée sans portefeuille reste à l'architecte et à la gouvernance ;
+- `fusionnerIdees` : les deux idées dans son périmètre ;
+- un porteur sans périmètre déclaré n'a aucun de ces gestes. Le périmètre, qui ne filtrait jusqu'ici que le Flash, donne ici un droit : c'est voulu et limité à ces quatre commandes.
+
+Le serveur annonce les gestes permis par idée (`gestes.incorporer`, `gestes.ecarter`, avec la raison sinon) et les portefeuilles proposés à l'incorporation : le front ne déduit rien.
 
 ### 3.4 Ce qu'une route d'idée expose
 
@@ -299,7 +308,7 @@ Fichiers touchés (disjoints des chantiers en cours sauf les tables de types) : 
 | --- | --- | --- | --- |
 | Q1 | Une idée : fiche à part qui devient une initiative à l'incorporation, ou initiative au statut « idée » ? | Fiche à part (§ 2.1) | **Tranchée le 11 décembre 2026 : fiche à part** (`IDE-NNN`, devient `INI-NNN` à l'incorporation). |
 | Q2 | Les métiers qui déposent : nouveau rôle « contributeur » qui ne voit que les idées, ou rôle lecteur (voit déjà tout) ? | Contributeur | **Tranchée le 11 décembre 2026 : aucun rôle.** Page accessible à toute personne connectée, même sans rôle (§ 3.1). |
-| Q3 | Qui incorpore et écarte : architecte et gouvernance seulement, ou aussi le porteur de portefeuille (le « responsable » du PNG 09b) ? | Architecte et gouvernance ; le porteur commente | |
+| Q3 | Qui incorpore et écarte : architecte et gouvernance seulement, ou aussi le porteur de portefeuille (le « responsable » du PNG 09b) ? | Architecte et gouvernance ; le porteur commente | **Tranchée le 11 décembre 2026 : le porteur aussi**, dans les portefeuilles de son périmètre (§ 3.3). |
 | Q4 | Matcher : pourcentage d'affinité ou raisons du rapprochement ? | Raisons | |
 | Q5 | Licence : un dépôt d'idée compte-t-il comme une contribution ? Avec l'accès sans rôle, tout le tenant peut déposer. | Non | |
 | Q6 | Durée de vie : comptée depuis la dernière activité (une idée soutenue reste en vie), ou depuis le dépôt ? À l'échéance : archivée (recommandé) ou écartée avec un motif « expirée » ? | Dernière activité, puis archivée après un rappel au demandeur | |

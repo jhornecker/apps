@@ -28,7 +28,7 @@ Retenues sans question (les PNG validés les montrent) : onglets Matcher / Mes m
 
 - Q1 : **tranchée le 11 décembre 2026** : fiche « idée » à part (`IDE-NNN`), qui devient une initiative (`INI-NNN`) à l'incorporation.
 - Q2 : **tranchée le 11 décembre 2026** : pas de rôle. L'idéation est une page accessible à toute personne connectée, même sans rôle Cadre ; sans rôle, on ne voit que les idées.
-- Q3 : le porteur de portefeuille peut-il incorporer et écarter ?
+- Q3 : **tranchée le 11 décembre 2026** : le porteur de portefeuille incorpore et écarte aussi, dans les portefeuilles de son périmètre.
 - Q4 : matcher : raisons du rapprochement (recommandé) ou pourcentage d'affinité.
 - Q5 : un dépôt d'idée compte-t-il pour la licence ? (recommandé : non)
 - Q6 : durée de vie comptée depuis la dernière activité ou le dépôt ; à l'échéance, archivée ou écartée.

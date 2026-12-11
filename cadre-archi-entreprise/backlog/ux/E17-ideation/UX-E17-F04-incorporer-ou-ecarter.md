@@ -12,7 +12,7 @@ En tant qu'architecte ou membre de la gouvernance, je veux incorporer une idée 
 
 ## Règles
 
-| RG-IDE-031 | L'architecte et la gouvernance (rôle `decideur`) incorporent ou écartent ; le porteur de portefeuille : Q3. Bouton « Incorporer dans les initiatives » sur la fiche et sur la carte du matcher. |
+| RG-IDE-031 | L'architecte et la gouvernance (rôle `decideur`) incorporent ou écartent ; le porteur de portefeuille dans les portefeuilles de son périmètre (Q3). Bouton « Incorporer dans les initiatives » sur la fiche et sur la carte du matcher. |
 | RG-IDE-032 | Incorporer : portefeuille et catégorie requis ; le serveur crée l'initiative « En qualification » qui reprend description, documents et enjeux visés (gains en commentaire) ; l'idée passe « Incorporée » et garde le lien. Une seule initiative par idée. |
 | RG-IDE-033 | Écarter : motif obligatoire, explication et rattachement à une initiative existante facultatifs. |
 | RG-IDE-034 | Le demandeur est prévenu dans les deux cas ; votes et commentaires restent consultables. |
