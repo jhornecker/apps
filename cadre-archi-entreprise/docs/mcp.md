@@ -49,6 +49,18 @@ Exemple de configuration d'un client (format `mcpServers` à adapter à votre cl
 
 Scopes : ils sont **annoncés** (`CADRE_MCP_SCOPES`, par exemple `cadre.lecture`) pour que l'IdP les accorde, mais le serveur n'en tire pas de droits : le rôle vient uniquement des groupes de l'IdP.
 
+## Écriture par lots (V1, UX-E14)
+
+Désactivée par défaut. Avec `CADRE_MCP_ECRITURE=actif`, le point `/mcp` est servi **par le processus de l'API** (un seul écrivain) et offre trois outils aux jetons qui portent le scope `cadre.ecriture` : `preparer_lot` (simulation, rien n'est écrit), `etat_lot` et `appliquer_lot`.
+
+- Périmètre V1 : créer et modifier des **applications** et des **initiatives**, désignées par leur identifiant. Jamais de suppression. Le reste du LLD (références externes, correspondances, équipes, consommé réel, annulation) est refusé en simulation (`*_hors_v1`).
+- Chaque opération passe par la commande de l'application (droits du porteur du jeton, schéma, règles, historique avec canal `mcp` et repère `LOT-n`). Un objet modifié entre la simulation et l'application est signalé en conflit, pas écrasé.
+- **Validation** : dans Cadre, page « Lots d'écriture » (`/lots-ecriture`). L'élicitation dans le client du LLD n'est pas en V1 (le transport actuel n'a pas de flux) ; `appliquer_lot` n'écrit donc que si un humain a validé le lot.
+- Lots conservés 90 jours (`CADRE_LOTS`), 3 lots ouverts et 10 appliqués par heure et par utilisateur, 200 opérations par appel, 2 000 par lot, validité 2 h.
+- Écarts au LLD (V1) : module `lots-ecriture/` (et non `saisie-lot/`) ; le MCP écoute sur son propre port, dans le processus de l'API ; pas d'`annuler_lot`, d'élicitation, de clients de confiance ni de `requestState` ; la trace de l'historique porte le canal et le repère du lot, pas encore la source (système, libellé). Les valeurs affichées à l'humain sont celles des champs écrits (avant → après) ; la validité d'une valeur modifiée n'est contrôlée qu'à l'application (la ligne est alors refusée et dite).
+- Les use cases d'écriture du MCP sont composés avec des adaptateurs réduits (pas de notifications ni de paramétrage des portefeuilles) : à aligner sur ceux de l'API avant un usage réel.
+- Architecture : la composition `api/src/mcp-ecriture.ts` est le seul fichier de l'API qui connaît `@cadre/mcp` (exception documentée dans `.dependency-cruiser.cjs`).
+
 ## Limites et journal
 
 - Corps ≤ 64 Ko, lot JSON-RPC ≤ 10 requêtes, résultat d'un outil ≤ 12 000 caractères (au-delà il est tronqué avec une marque), 50 résultats de recherche, 100 lignes de liste. Dépassement du débit : HTTP 429. Jeton absent ou invalide : 401 ; `Origin` inconnue : 403.

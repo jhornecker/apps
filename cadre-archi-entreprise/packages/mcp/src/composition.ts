@@ -1,7 +1,7 @@
 import {
   composerUseCases, creerRegistre, FabriqueGabaritsMemoire, JournalEnvoisMemoire, LecteurClasseurMemoire, LecteurDocumentsMemoire, NotificationMemoire,
   ParametrageNotificationsMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire,
-  type DepotObjets, type DepsApplication, type Horloge, type Identite, type Index, type JournalAcces, type Registre,
+  type DepotObjets, type DepotLots, type DepsApplication, type Horloge, type Identite, type Index, type JournalAcces, type Registre,
 } from '@cadre/application'
 import type { Extension } from '@cadre/domaine'
 import { DepotLectureSeule } from './depot-lecture-seule.ts'
@@ -14,6 +14,19 @@ import { DepotLectureSeule } from './depot-lecture-seule.ts'
  * seule, index, horloge, journal des refus) ; les autres sont des adaptateurs **inertes** (en mémoire, jamais joints à l'extérieur) :
  * le registre ne lance que des use cases de lecture, qui ne les touchent pas.
  */
+/**
+ * Use cases d'écriture par lots, composés pour une identité : **seul** chemin d'écriture du MCP. Le dépôt est le dépôt complet (celui de l'API) : les écritures
+ * passent par les commandes de l'application, qui contrôlent le rôle du porteur ; aucun outil n'écrit autrement. À monter dans le processus qui écrit (un seul).
+ */
+export const fabriqueCasLots = (base: { depot: DepotObjets; index: Index; horloge: Horloge; journal: JournalAcces; lots: DepotLots; extensions?: readonly Extension[] | undefined }) => {
+  const inertes = {
+    documents: new StockageDocumentsMemoire(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), lecteurDocuments: new LecteurDocumentsMemoire(),
+    gabarits: new FabriqueGabaritsMemoire(), rendu: new RenduFactice(), notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(),
+    envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://inactif.invalide', langue: 'fr' },
+  }
+  return (identite: Identite) => composerUseCases({ ...inertes, ...base, identite, extensions: base.extensions } as DepsApplication)
+}
+
 export const fabriqueRegistre = (base: { depot: DepotObjets; index: Index; horloge: Horloge; journal: JournalAcces; extensions?: readonly Extension[] | undefined }) => {
   const inertes = {
     documents: new StockageDocumentsMemoire(),

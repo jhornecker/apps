@@ -128,7 +128,7 @@ describe('menu', () => {
     expect(rubriquesVisibles(['budget']).map((r) => r.cle)).not.toContain('arbitrage')
     expect(rubriquesVisibles(['architecture']).map((r) => r.cle)).not.toContain('budget')
     expect(rubriquesVisibles(['budget']).map((r) => r.cle)).toContain('budget')
-    expect(RUBRIQUES.filter((r) => r.groupe === 'administratif').map((r) => r.cle)).toEqual(['portefeuilles', 'import', 'parametrage', 'sante'])
+    expect(RUBRIQUES.filter((r) => r.groupe === 'administratif').map((r) => r.cle)).toEqual(['portefeuilles', 'import', 'parametrage', 'sante', 'lots_ecriture'])
   })
   it('extension Architecture inactive : ses rubriques disparaissent du menu, le cœur reste', () => {
     expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'initiatives', 'roadmap', 'decisions', 'applications', 'technologies', 'instances', 'adherences', 'portefeuilles', 'import', 'parametrage'])

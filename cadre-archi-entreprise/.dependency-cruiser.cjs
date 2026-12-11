@@ -47,9 +47,9 @@ module.exports = {
     },
     {
       name: 'api-sans-mcp',
-      comment: 'Deux adaptateurs entrants ne se connaissent pas : ils partagent l’application.',
+      comment: 'Deux adaptateurs entrants ne se connaissent pas : ils partagent l’application. Seule exception : la composition qui monte le MCP dans le processus de l’API (écriture par lots, UX-E14-F04).',
       severity: 'error',
-      from: { path: '^packages/api/' },
+      from: { path: '^packages/api/', pathNot: '^packages/api/src/mcp-ecriture\\.ts$' },
       to: { path: '^packages/mcp/' },
     },
     {

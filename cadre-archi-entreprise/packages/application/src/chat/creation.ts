@@ -117,6 +117,12 @@ const lancer = <S extends z.ZodType>(schema: S, creer: (c: z.infer<S>) => Promis
     return lu.success ? creer(lu.data) : Promise.resolve(err(validation(String(lu.error.issues[0]?.path.join('.') ?? ''), 'valeur_invalide')))
   }
 
+/** Valide les champs d'une création contre la liste blanche du type, sans rien écrire (simulation d'un lot). Premier chemin en erreur, ou `undefined`. */
+export const verifierChampsCreation = (type: TypeObjet, champs: Valeurs): { chemin: string } | undefined => {
+  const lu = SCHEMAS[type].safeParse(champs)
+  return lu.success ? undefined : { chemin: String(lu.error.issues[0]?.path.join('.') ?? '') }
+}
+
 /** Appelle la commande de création du type avec des champs **résolus** (plus de `#oN`), revalidés ici. */
 export const creerObjet = (cas: CasCreation, type: TypeObjet, champs: Valeurs): Promise<Result<Objet, ErreurCommande>> => {
   switch (type) {

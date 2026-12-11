@@ -4,7 +4,7 @@ import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/a
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
-import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -59,6 +59,11 @@ try {
   }
   purger()
   setInterval(purger, 86_400_000).unref()
+  const lotsEcriture = new DepotLotsFichiers(configuration.dossierLots)
+  // Conservation des lots d'écriture : 90 jours après leur dernière modification.
+  const purgerLots = (): void => { lotsEcriture.purger(new Date(Date.now() - 90 * 86_400_000).toISOString()).catch(() => journal.ecrire('avertissement', 'purge_lots_echec')) }
+  purgerLots()
+  setInterval(purgerLots, 86_400_000).unref()
   const parametrage = new ParametrageNotificationsFichiers(configuration.racineReferentiel)
   // Portefeuilles et origines : rechargés à chaud ; un fichier invalide laisse en vigueur le dernier paramétrage valide.
   const portefeuilles = new ParametragePortefeuillesFichiers(configuration.racineReferentiel, { surErreur: (e) => journal.ecrire('avertissement', 'parametrage_portefeuilles_erreur', { detail: e instanceof Error ? e.message : 'inconnue' }) })
@@ -88,6 +93,8 @@ try {
     // Chat assistant (L3-E01) : même fournisseur et mêmes réglages que `assistant`, conversations par utilisateur hors du référentiel.
     conversationnel: await creerConversationnel(source, { journaliser: ecrireLigne }),
     conversations,
+    // Lots d'écriture (UX-E14) : hors du référentiel, par utilisateur ; sans variable, les routes /lots répondent « fonction inactive ».
+    lots: lotsEcriture,
     connaissance: creerBaseConnaissance(),
     aleatoire: new AleatoireSysteme(),
     chat: configuration.chat,
@@ -140,6 +147,11 @@ try {
   // Synchronisation hebdomadaire des technologies : seulement si la source est active.
   demarrerSynchronisationTechnologies({ deps: application, journaliser: ecrireLigne })
   await serveur.listen({ host: configuration.hote, port: configuration.port })
+  // Écriture par le MCP (UX-E14) : montée dans ce processus (un seul écrivain), seulement si `CADRE_MCP_ECRITURE=actif`.
+  if (process.env['CADRE_MCP_ECRITURE'] === 'actif') {
+    const { demarrerMcpEcriture } = await import('./mcp-ecriture.ts')
+    await demarrerMcpEcriture(source, { depot, index, horloge: horlogeSysteme, journal: application.journal, lots: lotsEcriture, extensions: configuration.extensions, lienBase: configuration.notifications.lienBase, journaliser: ({ evenement, ...champs }) => journal.ecrire('info', String(evenement), champs) })
+  }
   console.info(`api Cadre à l'écoute sur ${configuration.hote}:${String(configuration.port)}`)
 } catch (e) {
   if (e instanceof ErreurDemarrage) {
