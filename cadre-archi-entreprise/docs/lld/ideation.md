@@ -257,7 +257,7 @@ Fusionner deux idées est reporté (§ 9) : en attendant, la gouvernance écarte
 
 **Lecture d'une idée archivée (I5)** : seulement l'architecte et le demandeur ; pour tout autre, elle n'existe pas (`objet_introuvable`, fiche, visuel et documents compris). Les gestes `archiver`, `restaurer` et `supprimer` sont annoncés par le serveur avec leur raison (`role`, `statut`, `incorporee`).
 
-**Noms des personnes (I5)** : le port optionnel `AnnuairePersonnes` donne le nom et la direction des personnes citées par une idée, même à une session sans rôle (`personnes` dans `listerIdees` et `lireIdee`, rien d'autre). Sans adaptateur (cas du serveur tant qu'aucun annuaire n'est branché), l'écran montre l'identifiant. La maquette sert un annuaire fictif.
+**Noms des personnes (I5)** : le port optionnel `NomsPersonnes` (distinct de l’`AnnuairePersonnes` de UX-E15, qui gère les rôles) donne le nom et la direction des personnes citées par une idée, même à une session sans rôle (`personnes` dans `listerIdees` et `lireIdee`, rien d'autre). Sans adaptateur (cas du serveur tant qu'aucun annuaire n'est branché), l'écran montre l'identifiant. La maquette sert un annuaire fictif.
 
 ## 6. Hors circuit et garde-fous
 

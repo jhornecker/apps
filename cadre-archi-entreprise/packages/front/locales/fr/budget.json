@@ -1092,8 +1092,15 @@
     },
     "lexique": {
       "titre": "Lexique",
-            "pastille": { "retenue": "retenue", "planifiee": "planifiée", "non_retenue": "non retenue", "reliquat": "reliquat" },
-      "terme": { "cumul": "Cumul" },
+      "pastille": {
+        "retenue": "retenue",
+        "planifiee": "planifiée",
+        "non_retenue": "non retenue",
+        "reliquat": "reliquat"
+      },
+      "terme": {
+        "cumul": "Cumul"
+      },
       "definition": {
         "retenue": "Dans la campagne annuelle : l'initiative compte dans le budget de l'année.",
         "planifiee": "Mise dans une campagne de période (trimestre) : son coût consomme la base de cette période.",
@@ -1152,6 +1159,7 @@
     "choix": {
       "retenir": "Planifier {id}",
       "projeter": "Retenir {id}",
+      "projeter_retirer": "Retirer la retenue de {id}",
       "engagee": "Planifiée dans {campagne} ; se modifie depuis cette campagne ou la fiche",
       "retenue_dans": "Planifiée dans {campagne}",
       "retenue": "planifiée {campagne}",
@@ -1168,6 +1176,13 @@
     "fil_etape": {
       "planifier": "Planifier",
       "cloturer": "Clôture"
+    },
+    "menu": {
+      "titre": "Choisir le statut de {id}",
+      "planifiee": "Planifiée {campagne}",
+      "aucune": "Aucune campagne de période ouverte",
+      "planifiee_a_ouvrir": "Planifiée {campagne} · campagne à ouvrir",
+      "planifiee_hors_portefeuille": "Planifiée {campagne} · portefeuille hors de cette campagne"
     }
   },
   "reste": {
@@ -1397,6 +1412,8 @@
     "arbitrage": "Retenu + projeté",
     "suivi": "Atterrissage",
     "exporter_slide": "Exporter la slide coût par équipe (pptx)",
+    "slide_budget_court": "Exporter en slide : Budget",
+    "slide_cout_court": "Exporter en slide : coût par équipe",
     "exporter_slide_budget": "Exporter la slide Budget (pptx)",
     "export_en_cours": "Export en cours…",
     "export_fait": "Export prêt : {nom}"

@@ -1,0 +1,8 @@
+apiVersion: v2
+name: cadre
+description: Stack Cadre d'un client (front, API, rendu, MCP facultatif), en un pod ou un pod par brique.
+type: application
+# Version du chart (évolue avec ce dossier). La version de Cadre déployée est `values.version` (tag des images).
+version: 0.1.0
+appVersion: "0"
+kubeVersion: ">=1.25.0-0"

@@ -4,7 +4,7 @@ import {
 } from '@cadre/domaine'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { gestesDe, gouvernePartout, personnesDe, portefeuillesDuPerimetre, reactionsOu, reglagesIdees, type DepsIdeation, type EnjeuIdee, type GestesIdee } from '../ideation/commun.ts'
-import type { PersonneAffichee } from '../ports/annuaire-personnes.ts'
+import type { PersonneAffichee } from '../ports/noms-personnes.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { TYPES_AUTORISES } from '../documents/pieces-jointes.ts'

@@ -12,6 +12,8 @@
     "transversesPct": "% transverse",
     "statut": "statut",
     "enveloppe": "enveloppe",
+    "enveloppeLignes": "lignes d'enveloppe",
+    "ventilation": "ventilation CAPEX / OPEX",
     "fraisStructure": "frais de structure",
     "runExistant": "run existant",
     "tjInterne": "TJ interne",

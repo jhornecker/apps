@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import Infobulle from '~/components/socle/Infobulle.vue'
+import MenuStatutRetention, { type StatutRetention } from '~/components/budget/campagne/MenuStatutRetention.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { periodeDeCampagne, type LigneGrilleCampagneApi } from '~/utils/grille-campagne'
@@ -22,8 +23,10 @@ const props = withDefaults(defineProps<{
   libelle: (code: string) => string
   edition: boolean
   refus?: string
-}>(), { refus: '' })
-const emit = defineEmits<{ choix: [coche: boolean]; retention: [retenir: boolean]; ouvrir: []; build: [kEuros: number | string | null] }>()
+  /** Campagnes de période ouvertes, où une initiative peut être planifiée depuis l'annuelle. */
+  campagnesPeriode?: readonly { campagne: string; ouverte?: boolean; portefeuilles?: readonly string[] }[]
+}>(), { refus: '', campagnesPeriode: () => [] })
+const emit = defineEmits<{ choix: [coche: boolean]; retention: [retenir: boolean]; statut: [choix: StatutRetention]; ouvrir: []; build: [kEuros: number | string | null] }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
 const l = computed(() => props.ligne)
@@ -34,20 +37,13 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
 <template>
   <template v-if="colonne === 'choix'">
     <!-- Annuelle : la pastille « retenue / non retenue » est un bouton (mêmes commandes et mêmes droits que la case de la période ; le serveur choisit la campagne de période). -->
-    <button
+    <MenuStatutRetention
       v-if="annuelle && l.choix.nature === 'retenue'"
-      type="button"
-      class="retention"
-      :disabled="!(edition && l.modifiable.retention)"
-      :title="t('budget.arbitrer.choix.retirer_retenue', { campagne: courtDe(l.choix.campagne) })"
-      :data-testid="`retention-${l.initiative}`"
-      @click="emit('retention', false)"
-    >
-      <Pill
-        :libelle="l.reliquat ? t('budget.grille.reliquat') : t('budget.arbitrer.choix.retenue', { campagne: courtDe(l.choix.campagne) })"
-        couleur="conforme"
-      />
-    </button>
+      :ligne="l"
+      :campagnes-periode="campagnesPeriode"
+      :edition="edition"
+      @statut="(c) => emit('statut', c)"
+    />
     <Infobulle
       v-else-if="l.choix.nature !== 'case'"
       :titre="l.choix.nature === 'engagee' ? t('budget.arbitrer.choix.engagee', { campagne: courtDe(l.choix.campagne) }) : t('budget.arbitrer.choix.retenue_dans', { campagne: courtDe(l.choix.campagne) })"
@@ -69,20 +65,13 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
         :data-testid="`choix-${l.initiative}`"
         @change="emit('choix', ($event.target as HTMLInputElement).checked)"
       >
-      <button
+      <MenuStatutRetention
         v-if="annuelle"
-        type="button"
-        class="retention"
-        :disabled="!(edition && l.modifiable.retention)"
-        :title="t('budget.arbitrer.choix.retenir_annuelle', { id: l.initiative })"
-        :data-testid="`retention-${l.initiative}`"
-        @click="emit('retention', true)"
-      >
-        <Pill
-          :libelle="l.choix.coche ? t('budget.arbitrer.choix.retenue_annuelle') : t('budget.arbitrer.choix.non_retenue')"
-          :couleur="l.choix.coche ? 'accent' : 'brouillon'"
-        />
-      </button>
+        :ligne="l"
+        :campagnes-periode="campagnesPeriode"
+        :edition="edition"
+        @statut="(c) => emit('statut', c)"
+      />
     </span>
   </template>
   <button

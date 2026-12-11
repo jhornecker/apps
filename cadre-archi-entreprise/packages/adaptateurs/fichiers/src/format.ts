@@ -23,7 +23,11 @@ const entete = (objet: Objet): Record<string, unknown> => {
     return { ...sansCorps, arbitrageBudgetaire: sans(objet.arbitrageBudgetaire, (k, v) => (k === 'campagne' || k === 'ecartAtterrissage') && v === null) }
   }
   if (objet.type !== 'exercice') return sansCorps
-  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0))
+  // UX-E04-F21 : `ventilation` fausse et `enveloppe_lignes` vides (exercice et lignes de `portefeuilles`) sont omises du fichier (aucune migration).
+  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0) || (k === 'ventilation' && v === false) || (k === 'enveloppeLignes' && Array.isArray(v) && v.length === 0))
+  if (objet.portefeuilles.some((p) => p.enveloppeLignes.length === 0)) {
+    compact['portefeuilles'] = objet.portefeuilles.map((p) => sans(p, (k, v) => k === 'enveloppeLignes' && Array.isArray(v) && v.length === 0))
+  }
   if (objet.campagnes.length > 0) {
     compact['campagnes'] = objet.campagnes.map((c) => sans(c, (k, v) => (k === 'portefeuilles' && Array.isArray(v) && v.length === 0) || (k === 'cloture' && v === null)))
   }

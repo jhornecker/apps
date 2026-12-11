@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconeExport from '~/components/socle/IconeExport.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Accordeon from '~/components/socle/Accordeon.vue'
@@ -89,22 +90,28 @@ const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => 
     <p class="export">
       <button
         type="button"
-        class="lien"
+        class="bouton-export"
+        :title="t('budget.recap.exporter_slide_budget')"
+        :aria-label="t('budget.recap.exporter_slide_budget')"
         :disabled="occupe"
         data-testid="exporter-slide-budget"
         @click="exporterBudget"
       >
-        {{ occupe ? t('budget.recap.export_en_cours') : t('budget.recap.exporter_slide_budget') }}
+        <IconeExport />
+        {{ occupe ? t('budget.recap.export_en_cours') : t('budget.recap.slide_budget_court') }}
       </button>
       <button
         v-if="mode === 'suivi'"
         type="button"
-        class="lien"
+        class="bouton-export"
+        :title="t('budget.recap.exporter_slide')"
+        :aria-label="t('budget.recap.exporter_slide')"
         :disabled="occupe"
         data-testid="exporter-slide-cout-equipes"
         @click="exporter"
       >
-        {{ occupe ? t('budget.recap.export_en_cours') : t('budget.recap.exporter_slide') }}
+        <IconeExport />
+        {{ occupe ? t('budget.recap.export_en_cours') : t('budget.recap.slide_cout_court') }}
       </button>
       <span
         v-if="info"
@@ -144,6 +151,6 @@ const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => 
 
 <style scoped>
 .recap { flex: none; }
-.export { margin: 0.6rem 1rem; font-size: 0.9rem; }
+.export { margin: 0.6rem 1rem; font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .recap :deep(table) { margin: 0 1rem 0.8rem; width: calc(100% - 2rem); }
 </style>

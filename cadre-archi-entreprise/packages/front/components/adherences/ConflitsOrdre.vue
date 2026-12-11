@@ -16,13 +16,13 @@ const { t } = useI18n()
 
 const trimestre = (id: string): string => {
   const d = props.demarrages.get(id) ?? null
-  return d === null ? t('maquette.ordre.arbre.non_place') : t('budget.grille.trimestre', { n: partiesTrimestre(d).trimestre, annee: partiesTrimestre(d).annee })
+  return d === null ? t('ordre.arbre.non_place') : t('budget.grille.trimestre', { n: partiesTrimestre(d).trimestre, annee: partiesTrimestre(d).annee })
 }
 const colonnes = computed<Colonne[]>(() => [
-  { cle: 'type', libelle: t('maquette.ordre.conflits.colonne.type'), tri: false, filtre: false },
-  { cle: 'amont', libelle: t('maquette.ordre.conflits.colonne.amont'), tri: false, filtre: false },
-  { cle: 'aval', libelle: t('maquette.ordre.conflits.colonne.aval'), tri: false, filtre: false },
-  { cle: 'constat', libelle: t('maquette.ordre.conflits.colonne.constat'), tri: false, filtre: false },
+  { cle: 'type', libelle: t('ordre.conflits.colonne.type'), tri: false, filtre: false },
+  { cle: 'amont', libelle: t('ordre.conflits.colonne.amont'), tri: false, filtre: false },
+  { cle: 'aval', libelle: t('ordre.conflits.colonne.aval'), tri: false, filtre: false },
+  { cle: 'constat', libelle: t('ordre.conflits.colonne.constat'), tri: false, filtre: false },
 ])
 type LigneConflit = { cle: string; type: 'boucle' | 'date'; amont: string; aval: string; ecart: number | null }
 const lignes = computed<LigneConflit[]>(() => [
@@ -45,31 +45,31 @@ const sans = computed(() => nbATrancher.value === 0)
     <ul
       v-if="partie === 'synthese'"
       class="synthese"
-      :aria-label="t('maquette.ordre.conflits.synthese')"
+      :aria-label="t('ordre.conflits.synthese')"
     >
       <li
         v-if="nbBoucles > 0"
         class="puce rouge"
         data-test="ordre-puce-boucles"
       >
-        {{ t('maquette.ordre.conflits.boucles', nbBoucles) }}
+        {{ t('ordre.conflits.boucles', nbBoucles) }}
       </li>
       <li
         v-if="nbConflits > 0"
         class="puce rouge"
         data-test="ordre-puce-dates"
       >
-        {{ t('maquette.ordre.conflits.dates', nbConflits) }}
+        {{ t('ordre.conflits.dates', nbConflits) }}
       </li>
       <li
         v-if="ordre.pointBloquant"
         class="puce ambre"
         data-test="ordre-puce-bloquant"
       >
-        {{ t('maquette.ordre.conflits.bloquant', { id: ordre.pointBloquant.initiative, n: ordre.pointBloquant.touchees }) }}
+        {{ t('ordre.conflits.bloquant', { id: ordre.pointBloquant.initiative, n: ordre.pointBloquant.touchees }) }}
       </li>
       <li class="puce">
-        {{ t('maquette.ordre.conflits.tenus', ordre.liensTenus) }}
+        {{ t('ordre.conflits.tenus', ordre.liensTenus) }}
       </li>
     </ul>
     <p
@@ -77,13 +77,13 @@ const sans = computed(() => nbATrancher.value === 0)
       class="rien"
       data-test="ordre-aucun-conflit"
     >
-      {{ t('maquette.ordre.conflits.aucun') }}
+      {{ t('ordre.conflits.aucun') }}
     </p>
     <div
       v-else-if="partie === 'a_trancher'"
       class="a-trancher"
     >
-      <h3>{{ t('maquette.ordre.conflits.titre', nbATrancher) }}</h3>
+      <h3>{{ t('ordre.conflits.titre', nbATrancher) }}</h3>
       <Tableau
         :colonnes="colonnes"
         :lignes="lignes"
@@ -91,7 +91,7 @@ const sans = computed(() => nbATrancher.value === 0)
         dense
       >
         <template #cell-type="{ ligne }">
-          <span class="type">{{ t(`maquette.ordre.conflits.type.${(ligne as LigneConflit).type}`) }}</span>
+          <span class="type">{{ t(`ordre.conflits.type.${(ligne as LigneConflit).type}`) }}</span>
         </template>
         <template #cell-amont="{ ligne }">
           <IdLink
@@ -117,8 +117,8 @@ const sans = computed(() => nbATrancher.value === 0)
           <span
             v-if="(ligne as LigneConflit).ecart !== null"
             class="ecart"
-          >{{ t('maquette.ordre.conflits.ecart', (ligne as LigneConflit).ecart ?? 0) }}</span>
-          <span v-else>{{ t('maquette.ordre.conflits.boucle_constat') }}</span>
+          >{{ t('ordre.conflits.ecart', (ligne as LigneConflit).ecart ?? 0) }}</span>
+          <span v-else>{{ t('ordre.conflits.boucle_constat') }}</span>
         </template>
       </Tableau>
     </div>

@@ -94,5 +94,8 @@ export type ErreurMetier =
   | { readonly code: 'strategique_avec_operationnels'; readonly id: string; readonly operationnels: readonly string[] }
   /** L'objet a changé depuis la lecture qui a servi à la modification (empreinte du contenu différente). */
   | { readonly code: 'conflit_modification'; readonly id: string }
+  /** Annuaire des personnes (UX-E15-F07) : demande refusée par une règle (domaine, dernier architecte…) ou annuaire absent, indisponible. */
+  | { readonly code: 'personne_refusee'; readonly raison: 'domaine_non_autorise' | 'adresse_invalide' | 'nom_invalide' | 'role_invalide' | 'dernier_architecte' | 'propre_role' | 'deja_present' | 'personne_inconnue' }
+  | { readonly code: 'annuaire_indisponible' }
 
 export type CodeErreur = ErreurMetier['code']

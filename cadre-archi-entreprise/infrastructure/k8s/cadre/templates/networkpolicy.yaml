@@ -1,0 +1,113 @@
+{{- if .Values.reseau.actif }}
+{{- $groupee := eq .Values.topologie "groupee" }}
+{{- $mcp := .Values.mcp.actif }}
+{{- /* Refus par défaut, entrée et sortie, pour tout le namespace. */ -}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: refus-par-defaut
+  labels:
+    {{- include "cadre.etiquettes" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+{{- if $groupee }}
+{{- /* Un seul pod : la politique vaut pour le pod entier. Le rendu perd l'interdiction de sortie (cf. values.yaml). */}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cadre
+  labels:
+    {{- include "cadre.etiquettes" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "cadre.selecteur" (dict "ctx" . "brique" "front") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "cadre.depuisControleur" (dict "ctx" . "ports" (ternary (list 3000 4100) (list 3000) $mcp)) | nindent 4 }}
+  egress:
+    {{- include "cadre.regleDns" . | nindent 4 }}
+    {{- include "cadre.regleHttps" . | nindent 4 }}
+    {{- include "cadre.sortiesApi" . | nindent 4 }}
+{{- else }}
+{{- /* front : entrée depuis le contrôleur d'ingress ; sortie DNS, API, HTTPS (échange de code OIDC avec l'IdP). */}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: front
+  labels:
+    {{- include "cadre.etiquettes" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "cadre.selecteur" (dict "ctx" . "brique" "front") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "cadre.depuisControleur" (dict "ctx" . "ports" (list 3000)) | nindent 4 }}
+  egress:
+    {{- include "cadre.regleDns" . | nindent 4 }}
+    {{- include "cadre.versPod" (dict "ctx" . "composant" "api" "port" 4000) | nindent 4 }}
+    {{- include "cadre.regleHttps" . | nindent 4 }}
+{{- /* api : entrée depuis front (et mcp) seulement ; sortie DNS, rendu, HTTPS, SMTP. */}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api
+  labels:
+    {{- include "cadre.etiquettes" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "cadre.selecteur" (dict "ctx" . "brique" "api") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "cadre.depuisPod" (dict "ctx" . "composants" (ternary (list "front" "mcp") (list "front") $mcp) "port" 4000) | nindent 4 }}
+  egress:
+    {{- include "cadre.regleDns" . | nindent 4 }}
+    {{- include "cadre.versPod" (dict "ctx" . "composant" "rendu" "port" 8000) | nindent 4 }}
+    {{- include "cadre.regleHttps" . | nindent 4 }}
+    {{- include "cadre.sortiesApi" . | nindent 4 }}
+{{- /* rendu : entrée depuis l'API seulement ; AUCUNE sortie (liste vide = tout refusé). */}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rendu
+  labels:
+    {{- include "cadre.etiquettes" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "cadre.selecteur" (dict "ctx" . "brique" "rendu") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "cadre.depuisPod" (dict "ctx" . "composants" (list "api") "port" 8000) | nindent 4 }}
+  egress: []
+{{- if $mcp }}
+{{- /* mcp : entrée depuis le contrôleur d'ingress (/mcp) ; sortie DNS, API, HTTPS (IdP). */}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp
+  labels:
+    {{- include "cadre.etiquettes" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "cadre.selecteur" (dict "ctx" . "brique" "mcp") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- include "cadre.depuisControleur" (dict "ctx" . "ports" (list 4100)) | nindent 4 }}
+  egress:
+    {{- include "cadre.regleDns" . | nindent 4 }}
+    {{- include "cadre.versPod" (dict "ctx" . "composant" "api" "port" 4000) | nindent 4 }}
+    {{- include "cadre.regleHttps" . | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- end }}

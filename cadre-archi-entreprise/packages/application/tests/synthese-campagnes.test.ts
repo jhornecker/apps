@@ -116,6 +116,81 @@ describe('lireSyntheseCampagne', () => {
   })
 })
 
+describe('lireSyntheseCampagne : ventilation CAPEX / OPEX de l\'annuelle (UX-E04-F21)', () => {
+  const LIGNES = [{ libelle: null, nature: 'capex', montant: 15_000 * K }, { libelle: 'Fonctionnement', nature: 'opex', montant: 7_500 * K }]
+  const annuelle = async (m: Monde) => ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-A' })).bandeau.ventilation
+  /** Une non retenue chiffrée (200 en capex) et une non chiffrée : seule la première est comptée. */
+  const nonRetenues = (m: Monde) => m.poser(
+    objets.initiative({ id: 'INI-040', portefeuille: 'dat', statut: 'en_instruction', statutBudget: 'non_retenue', sousEnveloppes: sous(200), demarrage: '2027-T2', dureeTrimestres: 2, titre: 'INI-040' }),
+    objets.initiative({ id: 'INI-041', portefeuille: 'dat', statut: 'en_instruction', statutBudget: null, sousEnveloppes: [], titre: 'INI-041' }),
+  )
+
+  it('option activée, une seule nature dépasse : le total reste « dedans », l\'OPEX dépasse (frais et run retirés de l\'OPEX)', async () => {
+    const m = await monter(['lecteur'], { ventilation: true, enveloppe: 22_500 * K, enveloppeLignes: LIGNES })
+    await nonRetenues(m)
+    expect(await annuelle(m)).toEqual({
+      budget: { total: 10_000 * K, capex: 15_000 * K, opex: -5_000 * K },
+      retenus: { total: 7_920 * K, capex: 7_920 * K, opex: 0 },
+      reste: { etat: 'dedans', total: 2_080 * K, capex: { etat: 'dedans', montant: 7_080 * K }, opex: { etat: 'depasse', montant: 5_000 * K } },
+      nonRetenues: { total: 200 * K, capex: 200 * K, opex: 0, nombre: 1, nonChiffrees: 1 },
+    })
+  })
+
+  it('sans ligne, l\'enveloppe est tout CAPEX ; le run nouveau d\'une retenue est en OPEX', async () => {
+    const m = await monter(['architecte'], { ventilation: true })
+    await m.poser(retenue('INI-030', 'fin', 400, '2027-T1', 4, 'EXE-2027-S1', { run: { annuel: 800 * K, debut: 'demarrage', nature: 'licences' } }))
+    const v = await annuelle(m)
+    expect(v?.budget).toEqual({ total: 10_000 * K, capex: 22_500 * K, opex: -12_500 * K })
+    expect(v?.retenus).toEqual({ total: 9_120 * K, capex: 8_320 * K, opex: 800 * K })
+    expect(v?.reste.etat).toBe('dedans')
+  })
+
+  it('les retenus dépassent : « depasse » sur le total, montants positifs', async () => {
+    const m = await monter(['architecte'], { ventilation: true, enveloppe: 16_000 * K, enveloppeLignes: undefined })
+    const v = await annuelle(m)
+    expect(v?.budget.total).toBe(3_500 * K)
+    expect(v?.reste).toMatchObject({ etat: 'depasse', total: 4_420 * K })
+    // Frais et run existant pèsent sur l'OPEX seul : le CAPEX tout seul reste dans le budget.
+    expect(v?.reste.capex).toEqual({ etat: 'dedans', montant: 8_080 * K })
+    expect(v?.reste.opex).toEqual({ etat: 'depasse', montant: 12_500 * K })
+  })
+
+  it('option désactivée : les quatre totaux, capex et opex nuls ; non chiffrées comptées', async () => {
+    const m = await monter(['porteur'])
+    await nonRetenues(m)
+    expect(await annuelle(m)).toEqual({
+      budget: { total: 10_000 * K, capex: null, opex: null }, retenus: { total: 7_920 * K, capex: null, opex: null },
+      reste: { etat: 'dedans', total: 2_080 * K, capex: null, opex: null }, nonRetenues: { total: 200 * K, capex: null, opex: null, nombre: 1, nonChiffrees: 1 },
+    })
+  })
+
+  it('enveloppe globale non saisie : budget et reste nuls', async () => {
+    const m = await monter(['architecte'], { ventilation: true, enveloppe: null })
+    const v = await annuelle(m)
+    expect(v?.budget).toEqual({ total: null, capex: null, opex: null })
+    expect(v?.reste).toEqual({ etat: null, total: null, capex: null, opex: null })
+  })
+
+  it('une campagne de période n\'a pas de ventilation (V5)', async () => {
+    const m = await monter(['architecte'], { ventilation: true })
+    expect(ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-T1' })).bandeau.ventilation).toBeNull()
+  })
+
+  it('montants arrondis au millier : CAPEX + OPEX = total et Budget − Retenus = Reste', async () => {
+    const m = await monter(['architecte'], { ventilation: true, enveloppe: 22_500 * K + 400, enveloppeLignes: undefined })
+    await m.poser(retenue('INI-031', 'fin', 0, '2027-T1', 4, 'EXE-2027-S1', { sousEnveloppes: [{ libelle: null, montant: 1_234_567, nature: 'capex', source: 'interne' }, { libelle: null, montant: 765_433, nature: 'opex', source: 'interne' }] }))
+    const v = await annuelle(m)
+    for (const c of [v?.budget, v?.retenus, v?.nonRetenues]) {
+      expect(c?.total).toBe((c?.capex ?? 0) + (c?.opex ?? 0))
+      expect((c?.total ?? 0) % K).toBe(0)
+    }
+    const signe = (l: { etat: string; montant: number } | null | undefined): number => (l === null || l === undefined ? 0 : l.etat === 'dedans' ? l.montant : -l.montant)
+    expect(signe(v?.reste.total === null ? null : { etat: v?.reste.etat ?? 'dedans', montant: v?.reste.total ?? 0 })).toBe((v?.budget.total ?? 0) - (v?.retenus.total ?? 0))
+    expect(signe(v?.reste.capex)).toBe((v?.budget.capex ?? 0) - (v?.retenus.capex ?? 0))
+    expect(signe(v?.reste.opex)).toBe((v?.budget.opex ?? 0) - (v?.retenus.opex ?? 0))
+  })
+})
+
 describe('vues Roadmap (V13-10, V13-11)', () => {
   it('Budget : repère par trimestre (base du trimestre), nul hors exercice ; c\'est la référence de l\'infobulle (F18)', async () => {
     const m = await monter()

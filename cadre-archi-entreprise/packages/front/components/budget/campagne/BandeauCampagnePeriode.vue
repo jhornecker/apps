@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BandeauAnnuelle from '~/components/budget/campagne/BandeauAnnuelle.vue'
 import Accordeon from '~/components/socle/Accordeon.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
@@ -10,6 +11,7 @@ import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
  * Bandeau d'une campagne (UX-E04-F17, RG-VAR-03) : base de travail (ou disponible), retenu (ou retenu + projeté), écart à la base (ou reste à affecter) et
  * atterrissage projeté de l'exercice, puis la phrase d'atterrissage. Lit `GET /budget/campagnes/:id/synthese` ; tout chiffre, toute part et la formule de la
  * base viennent du serveur. Chiffres compacts ; la phrase d'atterrissage est dans un accordéon fermé par défaut, avec une icône « i ».
+ * L'annuelle (UX-E04-F21) montre quatre cases ventilées en CAPEX et OPEX (`BandeauAnnuelle`) ; seule une campagne de période garde les quatre cases ci-dessous.
  */
 const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi; portee: string; libelle: (code: string) => string }>()
 const { t } = useI18n()
@@ -31,43 +33,46 @@ const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.por
     :aria-label="t('budget.arbitrer.bandeau.etiquette')"
     data-testid="bandeau-campagne-periode"
   >
-    <div class="cartouche">
+    <BandeauAnnuelle
+      v-if="annuelle"
+      :synthese="synthese"
+    />
+    <div
+      v-else
+      class="cartouche"
+    >
       <div class="fort">
-        <span class="k">{{ annuelle ? t('budget.arbitrer.bandeau.disponible') : t('budget.arbitrer.bandeau.base', { periode: court }) }}</span>
+        <span class="k">{{ t('budget.arbitrer.bandeau.base', { periode: court }) }}</span>
         <p class="grand base">
           {{ k(s.base) }} <small>{{ t('budget.arbitrer.unite') }}</small>
         </p>
         <p class="petit">
-          {{ annuelle ? t('budget.arbitrer.bandeau.mois_annuelle') : t('budget.arbitrer.bandeau.mois', { n: b.mois, portee }) }}
+          {{ t('budget.arbitrer.bandeau.mois', { n: b.mois, portee }) }}
           <template v-if="b.moisRestants !== null">
             <br>{{ t('budget.arbitrer.bandeau.formule', { passe: k(b.passe), mois: b.mois, restants: b.moisRestants }) }}
           </template>
         </p>
       </div>
       <div>
-        <span class="k">{{ annuelle ? t('budget.arbitrer.bandeau.retenu_annuelle') : t('budget.arbitrer.bandeau.retenu', { periode: court }) }}</span>
+        <span class="k">{{ t('budget.arbitrer.bandeau.retenu', { periode: court }) }}</span>
         <p class="grand">
           {{ formaterK(s.retenu) }} <small>{{ t('budget.arbitrer.unite') }}</small>
         </p>
         <p class="petit">
-          {{ annuelle && s.annuelle ? t('budget.arbitrer.bandeau.detail_annuelle', { retenu: formaterK(s.annuelle.retenu), projete: formaterK(s.annuelle.projete) })
-            : t('budget.arbitrer.bandeau.detail_periode', { periode: court, n: b.initiatives ?? 0 }, b.initiatives ?? 0) }}
+          {{ t('budget.arbitrer.bandeau.detail_periode', { periode: court, n: b.initiatives ?? 0 }, b.initiatives ?? 0) }}
         </p>
       </div>
       <div>
-        <span class="k">{{ annuelle ? t('budget.arbitrer.bandeau.reste') : t('budget.arbitrer.bandeau.ecart') }}</span>
+        <span class="k">{{ t('budget.arbitrer.bandeau.ecart') }}</span>
         <p
           class="grand"
-          :class="{ depasse: !annuelle && (s.ecart ?? 0) > 0 }"
+          :class="{ depasse: (s.ecart ?? 0) > 0 }"
         >
-          {{ annuelle ? k(s.annuelle?.resteAAffecter ?? null) : ecartK(s.ecart) }} <small>{{ t('budget.arbitrer.unite') }}</small>
+          {{ ecartK(s.ecart) }} <small>{{ t('budget.arbitrer.unite') }}</small>
         </p>
         <p class="petit">
-          <template v-if="annuelle">
-            {{ t('budget.arbitrer.bandeau.reste_detail') }}
-          </template>
           <Pill
-            v-else-if="b.ecartPart !== null"
+            v-if="b.ecartPart !== null"
             :libelle="(s.ecart ?? 0) > 0 ? t('budget.arbitrer.bandeau.part_autorisee', { part: partSignee(b.ecartPart) }) : partSignee(b.ecartPart)"
             :couleur="(s.ecart ?? 0) > 0 ? 'attente' : 'conforme'"
           />

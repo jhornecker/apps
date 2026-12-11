@@ -20,7 +20,7 @@ watch(rendu, () => {
 </script>
 
 <template>
-  <Carte :titre="t('maquette.ordre.titre')">
+  <Carte :titre="t('ordre.titre')">
     <template #action>
       <BoutonExportSlide
         commande="exporterSlideLots"

@@ -145,7 +145,7 @@ describe('GenererDossier', () => {
   it('génère un format, annonce la version, signale le dégradé et prévient la fiche', async () => {
     reponses['commandes/genererDossier'] = { degrade: true, version: 2, piece: { nom: 'dossier-INI-001-v2.docx' } }
     const w = monterD()
-    await w.findAll('button').find((b) => b.text() === 'Générer en Word')?.trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Générer le dossier (docx)')?.trigger('click')
     await flushPromises()
     expect(appels).toEqual([{ url: 'commandes/genererDossier', corps: { initiative: 'INI-001', format: 'docx' } }])
     expect(w.text()).toContain('Version 2 générée : dossier-INI-001-v2.docx')

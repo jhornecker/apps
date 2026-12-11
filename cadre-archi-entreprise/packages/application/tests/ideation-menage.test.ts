@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Role } from '@cadre/domaine'
-import { AnnuairePersonnesMemoire, composerUseCases, DepotReactionsIdeesMemoire, IdentiteMemoire, ParametrageIdeesMemoire, ParametragePortefeuillesMemoire } from '../src/index.ts'
+import { NomsPersonnesMemoire, composerUseCases, DepotReactionsIdeesMemoire, IdentiteMemoire, ParametrageIdeesMemoire, ParametragePortefeuillesMemoire } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const JOUR = 86_400
@@ -12,8 +12,8 @@ const mondeMenage = async (reglages?: unknown) => {
   const reactions = new DepotReactionsIdeesMemoire()
   const parametrageIdees = new ParametrageIdeesMemoire(reglages)
   const portefeuilles = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'commerce', libelle: 'Commerce' }], origines: [] })
-  const annuaire = new AnnuairePersonnesMemoire({ 'c.lefevre': { nom: 'Chloé Lefèvre', direction: 'Direction commerciale' } })
-  const cas = (id: string, ...roles: Role[]) => composerUseCases({ ...m.deps, reactions, parametrageIdees, portefeuilles, annuaire, identite: IdentiteMemoire.avecRoles(id, ...roles) })
+  const nomsPersonnes = new NomsPersonnesMemoire({ 'c.lefevre': { nom: 'Chloé Lefèvre', direction: 'Direction commerciale' } })
+  const cas = (id: string, ...roles: Role[]) => composerUseCases({ ...m.deps, reactions, parametrageIdees, portefeuilles, nomsPersonnes, identite: IdentiteMemoire.avecRoles(id, ...roles) })
   const jours = (n: number): void => m.horloge.avancer(n * JOUR)
   return { ...m, reactions, parametrageIdees, cas, jours, admin: cas('a.durand', 'architecte'), systeme: cas('systeme', 'architecte') }
 }

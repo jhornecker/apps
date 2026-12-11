@@ -68,6 +68,11 @@ onMounted(async () => {
     return
   }
   noterTentative(null)
+  // Connecté mais refusé par l'API (aucun rôle, domaine hors liste) : un écran clair plutôt qu'une application vide.
+  if (etat.value.refus !== undefined) {
+    await navigateTo({ path: '/acces-refuse', query: { raison: etat.value.refus } })
+    return
+  }
   await chargerExtensions()
   await recharger()
 })
