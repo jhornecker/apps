@@ -47,7 +47,7 @@ const generer = async (format: Format): Promise<void> => {
         :disabled="occupe !== ''"
         @click="generer(f)"
       >
-        <IconeExport generer />
+        <IconeExport :format="f" />
         {{ occupe === f ? t('action.envoi') : t(`schemas.dossier.generer_${f}`) }}
       </button>
     </div>
