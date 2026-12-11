@@ -1,6 +1,7 @@
 import { ROLES, type Role } from '@cadre/domaine'
 import { AdaptateurAbsent, composer } from './composition.ts'
-import { NOMS_PAR_ROLE, UTILISATEURS_MAQUETTE } from './donnees.ts'
+import { NOMS_PAR_ROLE, PERSONNES_MAQUETTE, UTILISATEURS_MAQUETTE } from './donnees.ts'
+import { creerSimuleMep } from './simule-mep.ts'
 import { installerTampon } from './tampon.ts'
 
 installerTampon()
@@ -26,18 +27,21 @@ const REPONSES_PORT_ABSENT: Readonly<Record<string, (erreur: { code?: string; ra
  * Faux serveur du navigateur : les chemins du BFF (`/auth/*`) et de l'API (`/api/*`). L'API est le vrai code de `@cadre/api` (routes, entrées strictes,
  * sorties validées) et de `@cadre/application` (use cases, rôles, règles), sur les adaptateurs en mémoire du jeu fictif ; l'état vit dans le navigateur.
  */
-export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
+export const creerFauxServeur = (roleInitial: Role = 'architecte', personneInitiale?: string) => {
   let etat = composer()
-  let role: Role = roleInitial
-  const utilisateur = () => ({ id: UTILISATEURS_MAQUETTE[role], roles: [role] as const })
+  /** Mises en production et comité : simulés (aucun use case réel), voir `simule-mep.ts`. */
+  let simuleMep = creerSimuleMep()
+  let personne = PERSONNES_MAQUETTE.find((p) => p.id === personneInitiale && p.role === roleInitial)?.id ?? UTILISATEURS_MAQUETTE[roleInitial]
+  const roleDe = (id: string): Role => PERSONNES_MAQUETTE.find((p) => p.id === id)?.role ?? 'architecte'
+  const utilisateur = () => ({ id: personne, roles: [roleDe(personne)] as const })
   /**
    * Routes que le vrai serveur de l'API ne porte pas (BFF du front : session, déconnexion) ou que la maquette court-circuite (identité, assistant absent).
    * Toutes les autres routes `/api/*` sont celles de `@cadre/api`, enregistrées telles quelles : le test de concordance valide celles-ci contre le vrai serveur.
    */
   const manuelles: Record<string, (options: Options, url: string) => unknown> = {
-    'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: NOMS_PAR_ROLE[role] } }),
+    'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: NOMS_PAR_ROLE[roleDe(personne)] } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
-    'GET /api/moi': () => ({ roles: [role] }),
+    'GET /api/moi': () => ({ roles: [roleDe(personne)] }),
     'GET /api/chat/etat': () => ({ actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }),
   }
   /** Toutes les routes servies : les routes manuelles, puis celles du vrai serveur. */
@@ -53,6 +57,11 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
     await Promise.resolve()
     const manuelle = manuelles[`${methode} ${chemin}`]
     if (manuelle !== undefined) return (await manuelle(options, url)) as T
+    if (chemin.startsWith('/api/simule/mep/')) {
+      const r = simuleMep.appeler(methode, chemin.slice('/api/simule/mep'.length), options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)), roleDe(personne), personne)
+      if (r.statut >= 400) throw erreurHttp(r.statut, (r.corps as { erreur?: unknown }).erreur)
+      return JSON.parse(JSON.stringify(r.corps)) as T
+    }
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
     const { routeur } = await etat
     try {
@@ -92,11 +101,17 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte') => {
   /** Remet le jeu fictif d'origine et le rôle d'architecte. */
   const reinitialiser = (): void => {
     etat = composer()
-    role = 'architecte'
+    simuleMep = creerSimuleMep()
+    personne = UTILISATEURS_MAQUETTE.architecte
   }
   const definirRole = (r: string): void => {
-    if ((ROLES as readonly string[]).includes(r)) role = r as Role
+    if ((ROLES as readonly string[]).includes(r)) personne = UTILISATEURS_MAQUETTE[r as Role]
   }
-  const roleCourant = (): Role => role
-  return { fetcher, brut, reinitialiser, definirRole, roleCourant, routes }
+  /** Choisit une personne fictive (avec son rôle) ; un identifiant inconnu est ignoré. */
+  const definirPersonne = (id: string): void => {
+    if (PERSONNES_MAQUETTE.some((p) => p.id === id)) personne = id
+  }
+  const roleCourant = (): Role => roleDe(personne)
+  const personneCourante = (): string => personne
+  return { fetcher, brut, reinitialiser, definirRole, definirPersonne, roleCourant, personneCourante, routes }
 }

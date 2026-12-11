@@ -109,7 +109,13 @@ describe('OngletDocuments', () => {
   })
   afterEach(() => { vi.unstubAllGlobals() })
   const piece = (nom: string) => ({ nom, chemin: `documents/INI-001/${nom}`, ajoutePar: 'a.durand', date: '2026-11-20' })
-  const monter = (pieces = [piece('Plan.pdf'), piece('Budget.xlsx')]) => mount(OngletDocuments, { props: { id: 'INI-001', pieces }, global })
+  const montes: ReturnType<typeof mount>[] = []
+  afterEach(() => { montes.splice(0).forEach((m) => m.unmount()) })
+  const monter = (pieces = [piece('Plan.pdf'), piece('Budget.xlsx')]) => {
+    const w = mount(OngletDocuments, { props: { id: 'INI-001', pieces }, global })
+    montes.push(w)
+    return w
+  }
   const deposer = async (w: ReturnType<typeof monter>, fichiers: File[]) => {
     const input = w.find('input[type="file"]')
     Object.defineProperty(input.element, 'files', { value: fichiers, configurable: true })
@@ -123,6 +129,20 @@ describe('OngletDocuments', () => {
     expect(types).toEqual(['pdf', 'xlsx'])
     expect(w.find('.type--tableur').exists()).toBe(true)
     expect(w.find('a').attributes('href')).toContain('/api/objets/INI-001/documents?chemin=')
+  })
+  it('dossier de porte en construction : indicateur, puis relecture de la liste à la fin', async () => {
+    const { useGenerationDossier } = await import('~/composables/useGenerationDossier')
+    const w = monter()
+    const g = useGenerationDossier(() => 'INI-001')
+    let fin: () => void = () => undefined
+    const p = g.suivre('b', () => new Promise<void>((r) => { fin = r }))
+    await nextTick()
+    expect(w.find('p.encours').text()).toContain('Dossier de porte B en cours de construction')
+    fin()
+    await p
+    await flushPromises()
+    expect(w.find('p.encours').exists()).toBe(false)
+    expect(w.emitted('change')).toHaveLength(1)
   })
   it('dépose plusieurs fichiers un par un puis prévient une seule fois', async () => {
     const w = monter()

@@ -180,20 +180,20 @@ describe('AppMenu : l\'extension Architecture', () => {
     return mount(AppMenu, { global })
   }
   afterEach(() => vi.unstubAllGlobals())
-  it('active : le cœur, puis le groupe « Architecture » en bas, puis la configuration', () => {
+  it('active : Gouvernance, Arbitrages, Architecture puis Administratif', () => {
     const w = monter(['architecture'])
     const titres = w.findAll('.titre-groupe').map((t) => t.text())
-    expect(titres).toEqual(['Architecture', 'Configuration'])
+    expect(titres).toEqual(['Gouvernance', 'Arbitrages', 'Architecture', 'Administratif'])
     const entrees = w.findAll('a.entree').map((a) => a.text())
-    expect(entrees).toEqual(['Flash', 'Roadmap', 'Initiatives', 'Adhérences', 'Décisions', 'Instances', 'Applications', 'Technologies', 'Matrice des gaps', 'Non-conformités', 'Règles', 'Enjeux', 'Capacités métier', 'Portefeuilles', 'Import et revue', 'Paramétrage'])
+    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Décisions', 'Enjeux', 'Comité de mise en production', 'Applications', 'Technologies', 'Instances', 'Adhérences', 'Capacités métier', 'Matrice des gaps', 'Règles', 'Non-conformités', 'Portefeuilles', 'Import et revue', 'Paramétrage'])
     w.unmount()
   })
-  it('inactive : aucune trace de l\'extension (ni titre de groupe, ni entrée)', () => {
+  it('inactive : aucune entrée de l\'extension, le reste demeure', () => {
     const w = monter([])
-    expect(w.findAll('.titre-groupe').map((t) => t.text())).toEqual(['Configuration'])
+    expect(w.findAll('.titre-groupe').map((t) => t.text())).toEqual(['Gouvernance', 'Arbitrages', 'Architecture', 'Administratif'])
     const entrees = w.findAll('a.entree').map((a) => a.text())
-    expect(entrees).toEqual(['Flash', 'Roadmap', 'Initiatives', 'Adhérences', 'Décisions', 'Instances', 'Applications', 'Technologies', 'Portefeuilles', 'Import et revue', 'Paramétrage'])
-    expect(w.text()).not.toContain('Architecture')
+    expect(entrees).toEqual(['Flash', 'Initiatives', 'Roadmap', 'Décisions', 'Comité de mise en production', 'Applications', 'Technologies', 'Instances', 'Adhérences', 'Portefeuilles', 'Import et revue', 'Paramétrage'])
+    expect(entrees).not.toContain('Matrice des gaps')
     w.unmount()
   })
 })

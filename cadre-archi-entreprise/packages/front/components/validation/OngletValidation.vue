@@ -7,9 +7,12 @@ import AlertesValidation from './AlertesValidation.vue'
 import CartePorte from './CartePorte.vue'
 import MeteoGouvernance from './MeteoGouvernance.vue'
 import ParcoursValidation from './ParcoursValidation.vue'
+import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
+import { mepDisponible } from '~/utils/mep'
 import type { ValidationApi } from '~/utils/validation'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { useGenerationDossier } from '~/composables/useGenerationDossier'
 
 /**
  * Onglet « Gouvernance » de la fiche d'une initiative (maquette 10) : parcours, une carte par porte (attendus, score indicatif,
@@ -28,6 +31,7 @@ const occupe = ref(false)
 const choix = ref('')
 const justification = ref('')
 const indisponible = ref(false)
+const generation = useGenerationDossier(() => props.id)
 
 const charger = async (): Promise<void> => {
   try {
@@ -83,7 +87,7 @@ const porteSuivante = computed(() => donnees.value?.portes.find((p) => p.issue =
 const avisADemander = computed(() => donnees.value?.portes.some((p) => p.avis !== null && p.avis.decision === null && p.avis.demande === null) === true)
 const preparerDossier = async (): Promise<void> => {
   const porte = porteSuivante.value
-  const r = (await ecrire('preparerDossierPorte', { initiative: props.id, porte })) as { degrade: boolean; piece: { nom: string } } | undefined
+  const r = (await generation.suivre(porte, () => ecrire('preparerDossierPorte', { initiative: props.id, porte }))) as { degrade: boolean; piece: { nom: string } } | undefined
   if (r === undefined) return
   message.value = t('validation.action.dossier_pret', { porte: porte.toUpperCase(), nom: r.piece.nom }) + (r.degrade ? ` ${t('validation.action.dossier_degrade')}` : '')
 }
@@ -132,10 +136,11 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
           v-if="donnees.modifiable"
           type="button"
           class="geste geste--principal"
-          :disabled="occupe"
+          :disabled="occupe || generation.porteEnCours.value !== null"
+          :aria-busy="generation.porteEnCours.value !== null"
           @click="preparerDossier"
         >
-          {{ t('validation.action.dossier', { porte: porteSuivante.toUpperCase() }) }}
+          {{ generation.porteEnCours.value !== null ? t('validation.action.dossier_en_cours_bouton') : t('validation.action.dossier', { porte: porteSuivante.toUpperCase() }) }}
         </button>
       </span>
     </div>
@@ -143,6 +148,17 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
     <MessageErreur
       :message="erreur"
     />
+    <p
+      v-if="generation.porteEnCours.value !== null"
+      class="encours"
+      role="status"
+    >
+      <span
+        class="rond"
+        aria-hidden="true"
+      />
+      {{ t('validation.action.dossier_en_cours', { porte: generation.porteEnCours.value.toUpperCase() }) }}
+    </p>
     <p
       v-if="message"
       class="message"
@@ -158,6 +174,11 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
         :maturite="donnees.maturiteChiffrage"
       />
     </Carte>
+
+    <DocumentsGouvernance
+      v-if="mepDisponible()"
+      :id="id"
+    />
 
     <div class="colonnes">
       <CartePorte
@@ -250,6 +271,10 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
 .droite { display: grid; gap: 1.25rem; }
 .meta { margin: 0 0 0.5rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .erreur, .message { margin: 0; }
+.encours { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); color: var(--texte-secondaire); }
+.rond { width: 1rem; height: 1rem; border: 2px solid var(--bordure); border-top-color: var(--couleur-accent); border-radius: 50%; animation: tour 0.9s linear infinite; }
+@keyframes tour { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rond { animation: none; } }
 .message { color: color-mix(in srgb, var(--statut-conforme) 70%, var(--texte)); }
 .complexite { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
 .complexite label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }

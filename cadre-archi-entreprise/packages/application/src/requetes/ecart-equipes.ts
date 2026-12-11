@@ -17,6 +17,7 @@ export const LigneEcartEquipes = z.object({
   coutAnnuel: z.number().int().nullable(), capaciteAnnuelle: z.number().int().nullable(), ecartAnnuel: z.number().int().nullable(),
   capaciteTrimestre: z.number().int().nullable(), ecart: z.number().int().nullable(),
   statut: z.enum(['aucune_equipe', 'cout_non_renseigne', 'capacite_non_fixee', 'disponible', 'depassement', 'equilibre']),
+  statutAnnuel: z.enum(['aucune_equipe', 'cout_non_renseigne', 'capacite_non_fixee', 'disponible', 'depassement', 'equilibre']),
 })
 /** `horsTrimestre` : codes des équipes actives mais hors de leur période ce trimestre (leur coût n'est pas compté) ; le front les grise. */
 export const SortieEcartEquipes = z.object({ trimestre: z.string(), portefeuilles: z.array(LigneEcartEquipes), horsTrimestre: z.array(z.string()) })
