@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
   edition: boolean
   refus?: string
   /** Campagnes de période ouvertes, où une initiative peut être planifiée depuis l'annuelle. */
-  campagnesPeriode?: readonly { campagne: string }[]
+  campagnesPeriode?: readonly { campagne: string; ouverte?: boolean; portefeuilles?: readonly string[] }[]
 }>(), { refus: '', campagnesPeriode: () => [] })
 const emit = defineEmits<{ choix: [coche: boolean]; retention: [retenir: boolean]; statut: [choix: StatutRetention]; ouvrir: []; build: [kEuros: number | string | null] }>()
 const { t } = useI18n()
