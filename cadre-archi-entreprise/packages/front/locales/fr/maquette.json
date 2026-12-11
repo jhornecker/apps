@@ -1,7 +1,14 @@
 {
   "bandeau": {
     "texte": "Maquette : données fictives, conservées dans ce navigateur seulement. Rien n'est enregistré sur un serveur.",
-    "role": "Rôle",
+    "role": "Personne",
+    "personnes": {
+      "a.durand": "Architecte (A. Durand)",
+      "c.bernard": "Gouvernance DSI (C. Bernard)",
+      "m.martin": "Manager du portefeuille Digital (M. Martin)",
+      "k.leroy": "Directeur Direction commerciale (K. Leroy)",
+      "e.moreau": "Lecteur transverse (E. Moreau)"
+    },
     "reinitialiser": "Réinitialiser",
     "reinitialise": "Données remises à l'état initial."
   },

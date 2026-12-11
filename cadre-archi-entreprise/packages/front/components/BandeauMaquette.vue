@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { definirRoleMaquette, reinitialiser, roleMaquette, rolesMaquette } from '#porte'
+import { definirPersonneMaquette, personneMaquette, personnesMaquette, reinitialiser } from '#porte'
 
 /** Bandeau du mode maquette (construction `build:maquette` seulement) : rappelle que les données sont fictives et permet de tout remettre à zéro. */
 const { t } = useI18n()
 const message = ref('')
-const role = ref(roleMaquette?.() ?? '')
-/** Change la session fictive puis recharge la page : chaque écran relit ses droits et ses données avec le nouveau rôle. */
-const changerRole = (): void => {
-  definirRoleMaquette?.(role.value)
+const personne = ref(personneMaquette?.() ?? '')
+/** Change la personne fictive (avec son rôle) puis recharge la page : chaque écran relit ses droits et ses données. */
+const changerPersonne = (): void => {
+  definirPersonneMaquette?.(personne.value)
   globalThis.location.reload()
 }
 const remettre = (): void => {
   reinitialiser?.()
-  // Le serveur repasse en architecte : la liste reflète le rôle réel.
-  role.value = roleMaquette?.() ?? ''
+  // Le serveur repasse en architecte : la liste reflète la personne réelle.
+  personne.value = personneMaquette?.() ?? ''
   message.value = t('maquette.bandeau.reinitialise')
   // Les pages relisent leurs données au montage : on recharge la page courante.
   setTimeout(() => globalThis.location.reload(), 300)
@@ -30,19 +30,19 @@ const remettre = (): void => {
   >
     <span>{{ t('maquette.bandeau.texte') }}</span>
     <label
-      v-if="rolesMaquette"
+      v-if="personnesMaquette"
       class="role"
     >
       {{ t('maquette.bandeau.role') }}
       <select
-        v-model="role"
-        @change="changerRole"
+        v-model="personne"
+        @change="changerPersonne"
       >
         <option
-          v-for="r in rolesMaquette"
-          :key="r"
-          :value="r"
-        >{{ t(`socle.role.${r}`) }}</option>
+          v-for="p in personnesMaquette"
+          :key="p.id"
+          :value="p.id"
+        >{{ t(`maquette.bandeau.personnes.${p.id}`) }}</option>
       </select>
     </label>
     <button
