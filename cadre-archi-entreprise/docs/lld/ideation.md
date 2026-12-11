@@ -16,7 +16,7 @@ Données : tous les noms, idées et montants de ce document sont fictifs.
 - **Pas de rôle pour l'idéation** (Q2, tranchée par le porteur le 11 décembre 2026 : « une page par défaut accessible à tous, même sans rôle ») : toute personne **connectée** (domaine autorisé) accède aux idées, même sans rôle Cadre. Sans rôle, elle ne voit **que** les idées : ni initiative, ni budget, ni roadmap. C'est une exception à la règle `aucun_role` (§ 3.1), limitée aux routes de l'idéation.
 - **Pot commun** : toute personne qui a un rôle voit toutes les idées. Les routes de l'idéation ne renvoient que des champs d'idée, plus l'ID et le titre des enjeux visés.
 - **Gestes** : déposer, modifier (le demandeur, tant que l'idée est à l'étude), soutenir « +1 » (retirable), commenter, « Je veux contribuer », « Pas pour moi » (privé), proposer un rapprochement. **Incorporer** et **écarter** : architecte et gouvernance (rôle `decideur`) partout ; porteur de portefeuille dans son périmètre (Q3 tranchée, § 3.3).
-- **Matcher** : une pile de cartes et une page « Mes matchs ». Les rapprochements sont des **signaux calculés par le serveur sans IA** (même enjeu, même portefeuille, mots du titre en commun). Ils n'entrent dans aucun calcul de Cadre. Le pourcentage d'affinité des PNG 10 est remplacé par les raisons du rapprochement : **question Q4**.
+- **Matcher** : une pile de cartes et une page « Mes matchs ». Les rapprochements sont des **signaux calculés par le serveur sans IA** (même enjeu, même portefeuille, mots du titre en commun), résumés en un **pourcentage d'affinité** (Q4 tranchée, § 5.2). Ils n'entrent dans aucun calcul de Cadre.
 - **Hors circuit** : une idée n'est lue ni par le budget, ni par la roadmap, ni par l'arbitrage, ni par le Flash, ni par l'assistant. Avec une fiche à part, c'est vrai par construction : ces calculs ne lisent que le type `initiative`.
 - **Conversion des données** : aucune (type nouveau, champ nouveau facultatif sur l'initiative et sur le commentaire).
 - **Découpage** : 4 étapes (§ 7), chacune montrée dans la maquette avant d'être validée.
@@ -54,7 +54,7 @@ Données : tous les noms, idées et montants de ce document sont fictifs.
 | --- | --- | --- |
 | 01, 03, 09, 10 (vue métier) | Le métier voit tout le menu et « Initiatives 14 ». | Une personne sans rôle ne voit que « Idées », qui devient sa page d'accueil. Un métier qui a déjà un rôle garde son menu. |
 | 07 | Le bouton « Soutenir » reste actif sur une idée incorporée. | Vote, contribution et commentaire sont fermés une fois l'idée incorporée ou écartée (RG-IDE-23). Les compteurs restent affichés. |
-| 10 | « 92 % d'affinité avec vos enjeux ». | Q4 : remplacé par les raisons (« même enjeu », « votre portefeuille »). |
+| 10 | « 92 % d'affinité avec vos enjeux ». | Gardé (Q4) : le pourcentage est calculé par le serveur (§ 5.2), arrondi à 5 % (« 90 % »). |
 | 01, 04 | La direction du demandeur change d'une image à l'autre (« Supply chain » / « Direction commerciale »). | La direction vient de l'annuaire ; le portefeuille est un champ de l'idée (facultatif). Les deux sont distincts. |
 | 05 | Champ « Nature » (« opportunité »). | Le champ obligatoire de l'initiative est la **catégorie** (`nouveau_produit`, `evolution`, `remplacement`, `tactique`). L'écran dit « Catégorie ». |
 
@@ -229,11 +229,20 @@ Pour une personne et une idée, le serveur liste les raisons qui s'appliquent :
 | « Proche de votre IDE-007 » | l'idée partage au moins deux mots significatifs du titre avec une idée de la personne (recherche fts5, mots de moins de 4 lettres ignorés) |
 | « Même enjeu que votre IDE-007 » | l'idée vise un enjeu d'une idée de la personne |
 
-Ordre de la pile : nombre de raisons, puis votes, puis date. Une personne sans historique voit les idées les plus soutenues. Ces raisons ne sont écrites nulle part et ne servent qu'à l'affichage (« simple signal »).
+Ordre de la pile : affinité (§ 5.2), puis votes, puis date. Une personne sans historique voit les idées les plus soutenues. Ces raisons ne sont écrites nulle part et ne servent qu'à l'affichage (« simple signal »).
 
-### 5.2 Q4 : pourcentage ou raisons
+### 5.2 Pourcentage d'affinité (Q4)
 
-Le PNG 10 montre « 92 % d'affinité ». Avec une à cinq raisons par idée, un pourcentage serait une fausse précision. Recommandation : afficher les raisons. Si le porteur tient au pourcentage, il est calculé ainsi : raisons de l'idée / quatre, arrondi à 5 %.
+Q4 tranchée le 11 décembre 2026 : « Mes matchs » affiche un **pourcentage d'affinité** (PNG 10). Calcul par le serveur, fonction pure du domaine (`affinite`), sans IA ; chaque raison du § 5.1 compte une fois, avec un poids fixe :
+
+| Raison | Poids |
+| --- | --- |
+| « Votre enjeu : X » | 40 |
+| « Même enjeu que votre IDE-NNN » | 25 |
+| « Votre portefeuille : Y » | 20 |
+| « Proche de votre IDE-NNN » (mots du titre) | 15 |
+
+Affinité = somme des poids des raisons présentes, plafonnée à 100, arrondie à 5 %. Une idée sans raison n'a pas de pourcentage et n'apparaît pas dans « Mes matchs ». Les raisons restent affichées sous le pourcentage (« Ça matche avec votre profil », PNG 09), pour que le chiffre s'explique. Les poids sont des constantes du domaine, à ajuster sans question ; ils ne sont ni paramétrables ni stockés. Ordre de la pile du matcher et de « Mes matchs » : affinité, puis votes, puis date.
 
 ### 5.3 Rapprocher deux idées
 
@@ -309,7 +318,7 @@ Fichiers touchés (disjoints des chantiers en cours sauf les tables de types) : 
 | Q1 | Une idée : fiche à part qui devient une initiative à l'incorporation, ou initiative au statut « idée » ? | Fiche à part (§ 2.1) | **Tranchée le 11 décembre 2026 : fiche à part** (`IDE-NNN`, devient `INI-NNN` à l'incorporation). |
 | Q2 | Les métiers qui déposent : nouveau rôle « contributeur » qui ne voit que les idées, ou rôle lecteur (voit déjà tout) ? | Contributeur | **Tranchée le 11 décembre 2026 : aucun rôle.** Page accessible à toute personne connectée, même sans rôle (§ 3.1). |
 | Q3 | Qui incorpore et écarte : architecte et gouvernance seulement, ou aussi le porteur de portefeuille (le « responsable » du PNG 09b) ? | Architecte et gouvernance ; le porteur commente | **Tranchée le 11 décembre 2026 : le porteur aussi**, dans les portefeuilles de son périmètre (§ 3.3). |
-| Q4 | Matcher : pourcentage d'affinité ou raisons du rapprochement ? | Raisons | |
+| Q4 | Matcher : pourcentage d'affinité ou raisons du rapprochement ? | Raisons | **Tranchée le 11 décembre 2026 : pourcentage**, calculé depuis les raisons (§ 5.2). |
 | Q5 | Licence : un dépôt d'idée compte-t-il comme une contribution ? Avec l'accès sans rôle, tout le tenant peut déposer. | Non | |
 | Q6 | Durée de vie : comptée depuis la dernière activité (une idée soutenue reste en vie), ou depuis le dépôt ? À l'échéance : archivée (recommandé) ou écartée avec un motif « expirée » ? | Dernière activité, puis archivée après un rappel au demandeur | |
 
