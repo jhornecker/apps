@@ -14,7 +14,7 @@ En tant que membre du comité, je veux qu'un rejet enregistre une non-conformit�
 
 | RG | Règle |
 | --- | --- |
-| RG-MEP-041 | Un rejet crée obligatoirement une non-conformité (intitulé, qualification bloquante ou non bloquante) liée à l'initiative et à la release. |
+| RG-MEP-041 | Un rejet crée obligatoirement une non-conformité (intitulé, description facultative de 2 000 caractères au plus, qualification bloquante ou non bloquante) liée à l'initiative et à la release. |
 | RG-MEP-042 | Bloquante : la prochaine inscription d'une release de l'initiative est refusée tant qu'elle n'est pas levée. Non bloquante : alerte, inscription possible. |
 | RG-MEP-043 | Une non-conformité se requalifie (bloquante ↔ non bloquante) et se lève ; l'historique garde le changement. |
 | RG-MEP-044 | D'autres problèmes du comité peuvent aussi être enregistrés comme non-conformités, sans rejet. |

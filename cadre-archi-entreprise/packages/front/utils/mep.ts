@@ -16,7 +16,7 @@ export type ReleaseApi = {
   commentaire: string; documents: { type: TypeDocument; fourni: boolean }[]; nc: string | null
 }
 export type DocumentApi = { type: TypeDocument; lien: { url: string; libelle: string; par: string; le: string } | null }
-export type NcApi = { id: string; initiative: string; release: string; intitule: string; bloquante: boolean; levee: boolean }
+export type NcApi = { id: string; initiative: string; release: string; intitule: string; description: string; bloquante: boolean; levee: boolean }
 export type SeanceApi = { id: string; date: string }
 export type VueInitiativeMepApi = { documents: DocumentApi[]; releases: ReleaseApi[]; ncs: NcApi[]; lots: { id: string; titre: string }[]; seances: SeanceApi[] }
 export type VueSeanceApi = { seance: SeanceApi; releases: ReleaseApi[]; inscriptibles: ReleaseApi[] }

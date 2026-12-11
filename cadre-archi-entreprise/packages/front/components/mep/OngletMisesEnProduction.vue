@@ -73,6 +73,10 @@ const apres = async (): Promise<void> => {
       >
         <b>{{ t(n.bloquante ? 'mep.onglet.nc_ouverte_bloquante' : 'mep.onglet.nc_ouverte_non_bloquante') }}</b>
         {{ t('mep.onglet.point') }} <code>{{ n.id }}</code> {{ n.intitule }}
+        <span
+          v-if="n.description"
+          class="aide bloc"
+        >{{ n.description }}</span>
         <button
           type="button"
           class="lien"

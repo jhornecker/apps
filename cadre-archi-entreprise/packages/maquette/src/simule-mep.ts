@@ -10,7 +10,7 @@ export type Release = {
   id: string; initiative: string; lot: string | null; version: string; prevue: string | null; reelle: string | null
   seance: string | null; decision: DecisionComite | null; commentaire: string
 }
-export type NcMep = { id: string; initiative: string; release: string; intitule: string; bloquante: boolean; levee: boolean }
+export type NcMep = { id: string; initiative: string; release: string; intitule: string; description: string; bloquante: boolean; levee: boolean }
 export type Seance = { id: string; date: string }
 
 const TITRES: Record<string, string> = { 'INI-001': 'Portail self-service distributeurs', 'INI-004': 'Facturation électronique', 'INI-006': 'Référentiel client unique' }
@@ -41,7 +41,7 @@ export const creerSimuleMep = () => {
     { id: 'REL-006', initiative: 'INI-004', lot: 'INI-004-L1', version: 'v3.3', prevue: '2027-03-30', reelle: null, seance: 'COMEP-2027-03', decision: null, commentaire: '' },
     { id: 'REL-005', initiative: 'INI-006', lot: null, version: 'v1.0', prevue: '2027-03-25', reelle: null, seance: 'COMEP-2027-03', decision: 'reportee', commentaire: '' },
   ]
-  let ncs: NcMep[] = [{ id: 'NC-012', initiative: 'INI-001', release: 'REL-002', intitule: 'Formulaire de conformité RGPD absent', bloquante: true, levee: false }]
+  let ncs: NcMep[] = [{ id: 'NC-012', initiative: 'INI-001', release: 'REL-002', intitule: 'Formulaire de conformité RGPD absent', description: 'Le formulaire de conformité (RGPD, etc.) n\'a pas été fourni au comité : le traitement des données des distributeurs n\'est pas documenté.', bloquante: true, levee: false }]
   let compteurRelease = 6
   let compteurNc = 12
 
@@ -108,10 +108,10 @@ export const creerSimuleMep = () => {
       const cible = releases.find((x) => x.id === c['release'] && x.seance === r?.[1])
       const decision = c['decision'] as DecisionComite
       if (cible === undefined || !['validee', 'rejetee', 'reportee'].includes(decision)) return erreur(400, 'validation')
-      const nc = c['nc'] as { intitule?: string; bloquante?: boolean } | undefined
+      const nc = c['nc'] as { intitule?: string; description?: string; bloquante?: boolean } | undefined
       if (decision === 'rejetee' && (nc?.intitule ?? '').trim() === '') return erreur(400, 'nc_obligatoire_au_rejet')
       releases = releases.map((x) => (x.id === cible.id ? { ...x, decision } : x))
-      if (decision === 'rejetee' && nc !== undefined) ncs = [...ncs, { id: `NC-${String(++compteurNc).padStart(3, '0')}`, initiative: cible.initiative, release: cible.id, intitule: String(nc.intitule).trim(), bloquante: nc.bloquante === true, levee: false }]
+      if (decision === 'rejetee' && nc !== undefined) ncs = [...ncs, { id: `NC-${String(++compteurNc).padStart(3, '0')}`, initiative: cible.initiative, release: cible.id, intitule: String(nc.intitule).trim(), description: String(nc.description ?? '').trim().slice(0, 2000), bloquante: nc.bloquante === true, levee: false }]
       return ok({ ok: true })
     }
     if (methode === 'POST' && (r = m(/^\/ncs\/([^/]+)\/qualifier$/))) {

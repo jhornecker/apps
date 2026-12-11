@@ -74,6 +74,7 @@
     "decision_choix": { "validee": "Validée", "rejetee": "Rejetée", "reportee": "Reportée" },
     "nc_titre": "Non-conformité à enregistrer (obligatoire en cas de rejet)",
     "nc_intitule": "Intitulé",
+    "nc_description": "Description (facultatif)",
     "nc_qualification": "Qualification",
     "nc_bloquante": "Bloquante",
     "nc_non_bloquante": "Non bloquante",

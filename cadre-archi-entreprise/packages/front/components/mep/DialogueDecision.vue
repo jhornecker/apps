@@ -12,6 +12,7 @@ const { t } = useI18n()
 const api = useApi()
 const decision = ref<DecisionComite>(props.release.decision ?? 'validee')
 const intitule = ref('')
+const description = ref('')
 const bloquante = ref(true)
 const erreur = ref('')
 const rejet = computed(() => decision.value === 'rejetee')
@@ -19,7 +20,7 @@ const enregistrer = async (): Promise<void> => {
   erreur.value = ''
   try {
     await api.ecrire(`simule/mep/seances/${encodeURIComponent(props.seance)}/decision`, 'POST', {
-      release: props.release.id, decision: decision.value, ...(rejet.value ? { nc: { intitule: intitule.value, bloquante: bloquante.value } } : {}),
+      release: props.release.id, decision: decision.value, ...(rejet.value ? { nc: { intitule: intitule.value, description: description.value, bloquante: bloquante.value } } : {}),
     })
     emit('decide')
   } catch (e) {
@@ -53,6 +54,11 @@ const enregistrer = async (): Promise<void> => {
           type="text"
           required
         ></label>
+        <label>{{ t('mep.comite.nc_description') }}<textarea
+          v-model="description"
+          rows="3"
+          maxlength="2000"
+        /></label>
         <label>{{ t('mep.comite.nc_qualification') }}
           <select v-model="bloquante">
             <option :value="true">{{ t('mep.comite.nc_bloquante') }}</option>
