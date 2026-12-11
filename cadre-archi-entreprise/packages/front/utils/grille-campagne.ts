@@ -174,7 +174,7 @@ export const lignesCampagne = (g: GrilleCampagneApi): readonly LigneTableauCampa
     for (const x of bloc.groupes) {
       if (intituleVisible(x.groupe, bloc.groupes)) sortie.push(repere(`groupe-${String(b)}-${x.groupe}`, { genre: 'groupe', groupe: x.groupe, nombre: x.lignes.length, suite: x.groupe === 'autres' && suiteNonRetenues }))
       for (const l of x.lignes) {
-        if (bloc.ligneBase?.avant === l.initiative) sortie.push(repere(`base-${String(b)}`, { genre: 'base', bloc, reste: g.nature === 'annuelle' ? bloc.ligneBase.reste : null }))
+        if (bloc.ligneBase?.avant === l.initiative) sortie.push(repere(`base-${String(b)}`, { genre: 'base', bloc, reste: null }))
         sortie.push({ ...l, _cle: l.initiative, _type: 'ligne' })
       }
       if (x.groupe === dernierCompte && bloc.ligneBase !== null && bloc.ligneBase.avant === null) sortie.push(repere(`base-${String(b)}`, { genre: 'base', bloc, reste: bloc.ligneBase.reste }))

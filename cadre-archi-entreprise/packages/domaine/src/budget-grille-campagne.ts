@@ -117,20 +117,17 @@ const construireBloc = (
   let cumul = 0
   let avant: IniId | null = null
   let place = false
-  // Annuelle : les retenues passent devant (reliquats d'abord), puis les projetées non retenues ; la ligne de base se place entre les deux, avec ce qu'il reste
-  // de l'enveloppe après les retenues (RG-VAR-06, révisé le 11 déc.). Le cumul continue de dire où l'on dépasse.
+  // Annuelle (RG-VAR-06, révisé le 11 déc.) : reliquats, puis lignes planifiées dans une campagne de période, puis les autres retenues ; la ligne de base suit
+  // toutes les lignes comptées avec ce qu'il reste (négatif au-delà) ; le cumul de chaque ligne dit où l'on dépasse.
   const annuelle = exercice !== null
   const retenueDe = (e: EntreeGrilleCampagne): boolean => annuelle && estRetenueSurExercice(e.retenue, exercice)
-  let retenuFerme = 0
   const sortie = groupes.map(({ groupe, lignes, compte }): GroupeCalcule => ({
     groupe,
     lignes: (annuelle && compte ? rangerRetenuesDevant(trierGroupe(lignes, tri), retenueDe) : trierGroupe(lignes, tri)).map((entree): LigneGrilleCalculee => {
       const poids = compte ? poidsDe(entree, periode) : null
-      if (annuelle && compte && !place && !retenueDe(entree)) { place = true; avant = entree.retenue.initiative }
       if (poids === null) return { entree, poids, partPeriode: compte ? partDe(entree, periode) : null, cumul: null, auDela: false }
       cumul += poids
       if (annuelle) {
-        if (retenueDe(entree)) retenuFerme += poids
         return { entree, poids, partPeriode: partDe(entree, periode), cumul, auDela: base !== null && cumul - base > EPSILON }
       }
       if (!place && base !== null && cumul - base > EPSILON) {
@@ -142,11 +139,11 @@ const construireBloc = (
   }))
   return {
     portefeuille, base, retenu: cumul, ecart: base === null ? null : cumul - base, groupes: sortie,
-    ligneBase: base === null ? null : { avant, reste: annuelle ? base - retenuFerme : (place ? null : base - cumul) },
+    ligneBase: base === null ? null : { avant: annuelle ? null : avant, reste: annuelle ? base - cumul : (place ? null : base - cumul) },
   }
 }
 
-/** Annuelle : les retenues de l'exercice d'abord, les reliquats en tête de chaque ensemble ; l'ordre reçu (tri) est gardé à l'intérieur. */
+/** Annuelle : les planifiées (retenues dans une campagne de période) d'abord, les reliquats en tête de chaque ensemble ; l'ordre reçu (tri) est gardé à l'intérieur. */
 const rangerRetenuesDevant = (lignes: readonly EntreeGrilleCampagne[], retenue: (e: EntreeGrilleCampagne) => boolean): EntreeGrilleCampagne[] => {
   const rang = (e: EntreeGrilleCampagne): number => (retenue(e) ? 0 : 2) + (e.periode.reliquat ? 0 : 1)
   return lignes.toSorted((a, b) => rang(a) - rang(b))
