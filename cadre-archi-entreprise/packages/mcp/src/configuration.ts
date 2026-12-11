@@ -118,6 +118,7 @@ export const lireConfigurationMcp = async (source: Configuration): Promise<EtatM
         decideur: liste(p.optionnel('CADRE_GROUPES_DECIDEUR')),
         porteur: liste(p.optionnel('CADRE_GROUPES_PORTEUR')),
         lecteur: liste(p.optionnel('CADRE_GROUPES_LECTEUR')),
+        responsable_production: liste(p.optionnel('CADRE_GROUPES_RESPONSABLE_PRODUCTION')),
       },
       scopes: liste(p.optionnel('CADRE_MCP_SCOPES')),
       origines,

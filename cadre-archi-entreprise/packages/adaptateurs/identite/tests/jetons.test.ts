@@ -6,7 +6,7 @@ const CONFIG: ConfigurationJetons = {
   emetteur: 'https://idp.exemple.test/realms/cadre',
   audience: 'cadre-api',
   claimGroupes: 'groups',
-  groupes: { architecte: ['g-arch'], decideur: ['g-dec'], porteur: ['g-por'], lecteur: ['g-lec'] },
+  groupes: { architecte: ['g-arch'], decideur: ['g-dec'], porteur: ['g-por'], lecteur: ['g-lec'], responsable_production: ['g-prod'] },
 }
 
 let cle: CryptoKey
