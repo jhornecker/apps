@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconeExport from '~/components/socle/IconeExport.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -42,10 +43,11 @@ const generer = async (format: Format): Promise<void> => {
         v-for="f in FORMATS"
         :key="f"
         type="button"
-        class="bouton"
+        class="bouton-export"
         :disabled="occupe !== ''"
         @click="generer(f)"
       >
+        <IconeExport generer />
         {{ occupe === f ? t('action.envoi') : t(`schemas.dossier.generer_${f}`) }}
       </button>
     </div>

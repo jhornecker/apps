@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import IconeExport from '~/components/socle/IconeExport.vue'
 import type { Geste } from '~/utils/notation'
 
 /** Bouton d'un geste annoncé par le serveur : actif s'il est permis ; sinon affiché désactivé, sa raison (rôle, lot à venir) dans une infobulle. */
-withDefaults(defineProps<{ geste: Geste; libelle: string; principal?: boolean; petit?: boolean; occupe?: boolean }>(), { principal: false, petit: false, occupe: false })
+withDefaults(defineProps<{ geste: Geste; libelle: string; principal?: boolean; petit?: boolean; occupe?: boolean; exportPptx?: boolean }>(), { principal: false, petit: false, occupe: false, exportPptx: false })
 const emit = defineEmits<{ clic: [] }>()
 const { t } = useI18n()
 </script>
@@ -12,11 +13,11 @@ const { t } = useI18n()
   <button
     v-if="geste.permis"
     type="button"
-    class="bouton"
-    :class="{ principal, petit }"
+    :class="exportPptx ? 'bouton-export' : ['bouton', { principal, petit }]"
     :disabled="occupe"
     @click="emit('clic')"
   >
+    <IconeExport v-if="exportPptx" />
     {{ libelle }}
   </button>
   <Infobulle

@@ -72,6 +72,7 @@ const exporter = async (): Promise<void> => {
         :geste="lecture.gestes.exporterPptx"
         :libelle="t('evaluation.ecran.c4.exporter', { niveau: niveau.toUpperCase() })"
         :occupe="envoi"
+        export-pptx
         @clic="exporter"
       />
       <span class="discret">{{ t('evaluation.ecran.c4.fige') }}</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconeExport from '~/components/socle/IconeExport.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
@@ -104,7 +105,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
             <a
               v-if="etats[n].vue.pptx"
               :href="lien(etats[n].vue.pptx.chemin)"
-            >{{ t('schemas.telecharger_pptx') }}</a>
+            ><IconeExport />{{ t('schemas.telecharger_pptx') }}</a>
             <a :href="lien(etats[n].vue.fichierSource.chemin)">{{ t('schemas.telecharger_source') }}</a>
           </p>
         </template>

@@ -16,6 +16,8 @@
   "non_retenues_masquees": "{n} non retenue masquée | {n} non retenues masquées",
   "exporter": "Exporter :",
   "exporter_simple": "PowerPoint (vision simple)",
+  "vision_simple_court": "vision simple",
+  "frise_court": "frise mensuelle",
   "export_en_cours": "Export en cours…",
   "export_fait": "Export prêt : {nom}",
   "modifier_campagne": "Modifier dans la campagne →",

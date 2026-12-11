@@ -81,15 +81,18 @@ const surSelect = (e: Event, repondre: (v: string) => void): void => repondre((e
           class="discret"
         >({{ t('roadmap.non_retenues_masquees', { n: budget.nonRetenuesMasquees }, budget.nonRetenuesMasquees) }})</span>
       </label>
-      <span class="discret">{{ t('roadmap.exporter') }}
-        <button
-          type="button"
-          class="lien"
-          :disabled="occupe"
-          data-testid="exporter-roadmap"
-          @click="emit('exporter')"
-        >{{ occupe ? t('roadmap.export_en_cours') : t('roadmap.exporter_simple') }}</button>
-      </span>
+      <button
+        type="button"
+        class="bouton-export"
+        :disabled="occupe"
+        :title="t('roadmap.exporter_simple')"
+        :aria-label="t('roadmap.exporter_simple')"
+        data-testid="exporter-roadmap"
+        @click="emit('exporter')"
+      >
+        <IconeExport />
+        {{ occupe ? t('roadmap.export_en_cours') : t('export.slide_precis', { precision: t('roadmap.vision_simple_court') }) }}
+      </button>
       <NuxtLink
         v-if="budget"
         class="lien droite"
