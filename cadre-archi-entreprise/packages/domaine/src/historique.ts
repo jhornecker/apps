@@ -26,8 +26,8 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'cloturerCampagne', 'cloturerExercice',
 ]
 
-/** Canal d'une saisie : seul l'assistant se distingue (UX-E13-L1) ; nul = saisie à la main. */
-export const CanalSaisie = z.enum(['assistant'])
+/** Canal d'une saisie : l'assistant (UX-E13-L1) ou le serveur MCP (lot d'écriture) ; nul = saisie à la main. */
+export const CanalSaisie = z.enum(['assistant', 'mcp'])
 export type CanalSaisie = z.infer<typeof CanalSaisie>
 /** Repère d'une saisie de l'assistant : la conversation et sa proposition. Plusieurs écritures d'une même saisie le partagent (RG-TRC-05). */
 export const RepereSaisie = z.string().regex(/^CNV-[0-9a-f]{12}\.PRO-\d{1,3}$/)
