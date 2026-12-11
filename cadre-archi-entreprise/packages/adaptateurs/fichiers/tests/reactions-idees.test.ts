@@ -1,0 +1,81 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DepotReactionsIdeesMemoire, type DepotReactionsIdees } from '@cadre/application'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { DepotReactionsIdeesFichiers } from '../src/index.ts'
+
+let racine = ''
+beforeEach(async () => { racine = await mkdtemp(join(tmpdir(), 'cadre-reactions-')) })
+afterEach(async () => { await rm(racine, { recursive: true, force: true }) })
+const soutiens = (): string => join(racine, 'ideation', 'reactions.json')
+const passees = (): string => join(racine, 'parametrage', 'idees-passees.json')
+const poser = async (chemin: string, contenu: string): Promise<void> => {
+  await mkdir(join(chemin, '..'), { recursive: true })
+  await writeFile(chemin, contenu)
+}
+
+// Contrat du port : les deux adaptateurs se comportent de la même façon.
+const contrat = (nom: string, creer: () => DepotReactionsIdees): void => {
+  describe(`contrat DepotReactionsIdees : ${nom}`, () => {
+    it('aucune réaction au départ', async () => {
+      const d = creer()
+      expect(await d.soutiens()).toEqual({ ok: true, valeur: {} })
+      expect(await d.passees('c.lefevre')).toEqual({ ok: true, valeur: [] })
+    })
+
+    it('le soutien bascule et se compte par idée', async () => {
+      const d = creer()
+      expect(await d.basculerSoutien('IDE-007' as never, 'c.lefevre')).toEqual({ ok: true, valeur: { votes: 1, aVote: true } })
+      expect(await d.basculerSoutien('IDE-007' as never, 'm.pinel')).toEqual({ ok: true, valeur: { votes: 2, aVote: true } })
+      expect(await d.basculerSoutien('IDE-007' as never, 'c.lefevre')).toEqual({ ok: true, valeur: { votes: 1, aVote: false } })
+      expect(await d.soutiens()).toEqual({ ok: true, valeur: { 'IDE-007': { votes: ['m.pinel'] } } })
+    })
+
+    it('« Pas pour moi » est par personne', async () => {
+      const d = creer()
+      await d.definirPassee('c.lefevre', 'IDE-004' as never, true)
+      expect(await d.passees('c.lefevre')).toEqual({ ok: true, valeur: ['IDE-004'] })
+      expect(await d.passees('m.pinel')).toEqual({ ok: true, valeur: [] })
+      await d.definirPassee('c.lefevre', 'IDE-004' as never, false)
+      expect(await d.passees('c.lefevre')).toEqual({ ok: true, valeur: [] })
+    })
+
+    it('refuse un identifiant de personne invalide', async () => {
+      expect(await creer().basculerSoutien('IDE-007' as never, 'a b')).toMatchObject({ ok: false })
+    })
+  })
+}
+
+contrat('mémoire', () => new DepotReactionsIdeesMemoire())
+contrat('fichiers', () => new DepotReactionsIdeesFichiers(racine))
+
+describe('DepotReactionsIdeesFichiers', () => {
+  it('écrit ideation/reactions.json et parametrage/idees-passees.json, sans fichier temporaire', async () => {
+    const d = new DepotReactionsIdeesFichiers(racine)
+    await d.basculerSoutien('IDE-007' as never, 'c.lefevre')
+    await d.definirPassee('c.lefevre', 'IDE-004' as never, true)
+    expect(JSON.parse(await readFile(soutiens(), 'utf8'))).toEqual({ 'IDE-007': { votes: ['c.lefevre'] } })
+    expect(JSON.parse(await readFile(passees(), 'utf8'))).toEqual({ 'c.lefevre': ['IDE-004'] })
+    expect(await readdir(join(racine, 'ideation'))).toEqual(['reactions.json'])
+  })
+
+  it('deux soutiens simultanés ne s’écrasent pas', async () => {
+    const d = new DepotReactionsIdeesFichiers(racine)
+    await Promise.all(['a', 'b', 'c', 'd', 'e'].map((p) => d.basculerSoutien('IDE-001' as never, p)))
+    const lu = await d.soutiens()
+    expect(lu.ok && lu.valeur['IDE-001' as never]?.votes.length).toBe(5)
+  })
+
+  it('un fichier invalide donne une erreur neutre et n’est jamais écrasé', async () => {
+    await poser(soutiens(), '{ pas du json')
+    await poser(passees(), JSON.stringify({ 'c.lefevre': ['INI-004'] }))
+    const d = new DepotReactionsIdeesFichiers(racine)
+    expect(await d.soutiens()).toEqual({ ok: false, erreur: { code: 'validation', chemin: '', detail: 'reactions_invalide' } })
+    expect(await d.basculerSoutien('IDE-007' as never, 'c.lefevre')).toMatchObject({ ok: false })
+    expect(await readFile(soutiens(), 'utf8')).toBe('{ pas du json')
+    expect(await d.passees('c.lefevre')).toMatchObject({ ok: false })
+    expect(await d.definirPassee('c.lefevre', 'IDE-004' as never, true)).toMatchObject({ ok: false })
+    expect(JSON.parse(await readFile(passees(), 'utf8'))).toEqual({ 'c.lefevre': ['INI-004'] })
+  })
+})
