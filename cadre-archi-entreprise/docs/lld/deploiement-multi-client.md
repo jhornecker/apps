@@ -229,9 +229,15 @@ ignoré par git. Les gabarits de rendu propres à un client se montent depuis `/
   personne dans le CIAM et on lui attribue un rôle (rôle d'application). Le CIAM fédère l'IdP du client quand il en a un (vrai SSO), sinon les
   comptes sont locaux au CIAM. Cadre lit seulement le rôle dans le jeton (`CADRE_OIDC_CLAIM_GROUPES=roles`, valeurs = noms des rôles dans
   `CADRE_GROUPES_*`) : **aucun changement applicatif**. Une application par client dans le CIAM (audience propre). L'écran
-  Paramétrage > Utilisateurs de Cadre (§ 2.4 bis) crée les personnes et attribue les rôles, dans le CIAM. Reste ouvert : le fournisseur (Entra External ID
-  recommandé ; Amazon Cognito si l'hébergement est chez AWS ; Keycloak écarté par principe, à opérer soi-même).
-- **Q2 — Secrets** : `.env` 0600 sur la VM (simple), ou chiffrés au repos (SOPS + clé age de la VM) ? Recommandation : SOPS dès la V1, faible coût.
-- **Q3 — Hub** : interface web dès D2, ou ligne de commande d'abord puis interface (D4) ? Recommandation : ligne de commande d'abord.
-- **Q4 — Domaine** : un domaine générique avec sous-domaines (`<client>.cadre.exemple.fr`, certificat joker), ou le domaine du client ?
-- **Q5 — Registre d'images** : GitHub Container Registry privé du dépôt, ou autre ?
+  Paramétrage > Utilisateurs de Cadre (§ 2.4 bis) crée les personnes et attribue les rôles, dans le CIAM. Fournisseur : **Entra External ID** (retenu le 11 décembre 2026 ; Amazon Cognito reste possible si
+  l'hébergement passe chez AWS ; Keycloak écarté, à opérer soi-même).
+Le 11 décembre 2026, le porteur a dit d'avancer (« on testera après ») : les questions Q2 à Q5 sont prises **avec la recommandation par
+défaut**, révisables à l'essai.
+
+- **Q2 — Secrets** : `.env` 0600 sur la VM, rendu par le spawner depuis un fichier de secrets **chiffré au repos par SOPS (clé age de la
+  VM)**. Le spawner déchiffre au moment de rendre ; le hub n'écrit que des secrets chiffrés.
+- **Q3 — Hub** : ligne de commande d'abord (D1 à D3), interface web ensuite (D4).
+- **Q4 — Domaine** : un domaine générique réglable (`CADRE_DOMAINE_BASE`), un sous-domaine par client (`<code>.<domaine>`), certificats
+  Let's Encrypt par le proxy (challenge HTTP par défaut, DNS pour un joker). Un domaine propre au client reste possible (`url` du descripteur).
+- **Q5 — Registre** : GitHub Container Registry privé (`ghcr.io/jhornecker/cadre-*`), tag = version de Cadre ; publication par la CI dans une
+  PR séparée.
