@@ -27,7 +27,7 @@
 | Lot | Features | Contenu | État |
 | --- | --- | --- | --- |
 | L1 | F01 à F04 | Maquette (PNG puis Vue en simulation) | **livré en maquette**, à revoir par le porteur |
-| L2 | — | LLD Opus courte (objet release, instance, lien NC, droits) | à lancer par le coordinateur |
+| L2 | — | LLD Opus courte (objet release, instance, lien NC, droits) : `docs/lld/mises-en-production.md` | **écrite**, questions Q1 à Q4 au porteur |
 | L3 | F01 à F04 | Serveur et retrait de la simulation | après la LLD |
 
 ## Fichiers touchés (maquette)
