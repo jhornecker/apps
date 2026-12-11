@@ -5,6 +5,7 @@ import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import CalendrierInstances from '~/components/instances/CalendrierInstances.vue'
 import EcheancesInstances from '~/components/instances/EcheancesInstances.vue'
+import ComiteMep from '~/components/mep/ComiteMep.vue'
 import { aplatirAgendas, type AgendaApi, type EcheancesApi } from '~/utils/agenda'
 import { creationVisible } from '~/utils/actions'
 import { dateDeUrl, vueDeUrl, type VueCalendrier } from '~/utils/calendrier'
@@ -21,7 +22,10 @@ const { etat: session } = useSession()
 const { actives: extensions } = useExtensions()
 const { charger: chargerParametrage } = useParametrage()
 
-const affichage = ref<'calendrier' | 'liste'>(route.query['affichage'] === 'liste' ? 'liste' : 'calendrier')
+type Affichage = 'calendrier' | 'liste' | 'comite'
+/** Affichage lu dans l'URL (`?affichage=liste` ou `comite` : l'onglet du comité de mise en production) ; le calendrier par défaut. */
+const affichageDeUrl = (v: unknown): Affichage => (v === 'liste' || v === 'comite' ? v : 'calendrier')
+const affichage = ref<Affichage>(affichageDeUrl(route.query['affichage']))
 const vue = ref<VueCalendrier>(vueDeUrl(route.query['vue']))
 /** Jour de référence demandé dans l'URL ; vide : le jour du serveur. */
 const dateDemandee = ref(typeof route.query['date'] === 'string' ? route.query['date'] : '')
@@ -54,18 +58,22 @@ onMounted(() => {
 // Les critères vivent dans l'URL (les valeurs par défaut n'y figurent pas) ; le bouton « précédent » du navigateur les rétablit.
 const requete = (): Record<string, string | undefined> => ({
   ...route.query as Record<string, string | undefined>,
-  affichage: affichage.value === 'liste' ? 'liste' : undefined,
+  affichage: affichage.value === 'calendrier' ? undefined : affichage.value,
   vue: vue.value === 'mois' ? 'mois' : undefined,
   date: dateDemandee.value === '' || dateDemandee.value === aujourdhui.value ? undefined : dateDemandee.value,
 })
 watch([affichage, vue, dateDemandee], () => void navigateTo({ query: requete() }, { replace: true }))
 watch(() => route.query, (q) => {
-  affichage.value = q['affichage'] === 'liste' ? 'liste' : 'calendrier'
+  affichage.value = affichageDeUrl(q['affichage'])
   vue.value = vueDeUrl(q['vue'])
   dateDemandee.value = typeof q['date'] === 'string' ? q['date'] : ''
 })
 
-const affichages = computed(() => [{ cle: 'calendrier', libelle: t('instances.affichage.calendrier') }, { cle: 'liste', libelle: t('instances.affichage.liste') }])
+const affichages = computed(() => [
+  { cle: 'calendrier', libelle: t('instances.affichage.calendrier') },
+  { cle: 'liste', libelle: t('instances.affichage.liste') },
+  { cle: 'comite', libelle: t('instances.affichage.comite') },
+])
 const cree = async (resultat: unknown): Promise<void> => {
   creer.value = false
   const id = (resultat as { id?: unknown } | null)?.id
@@ -80,7 +88,7 @@ const cree = async (resultat: unknown): Promise<void> => {
       :model-value="affichage"
       :options="affichages"
       :etiquette="t('instances.affichage.etiquette')"
-      @update:model-value="(v) => (affichage = v === 'liste' ? 'liste' : 'calendrier')"
+      @update:model-value="(v) => (affichage = affichageDeUrl(v))"
     />
     <template v-if="affichage === 'calendrier'">
       <Chargement v-if="etat === 'chargement'" />
@@ -113,6 +121,7 @@ const cree = async (resultat: unknown): Promise<void> => {
         <EcheancesInstances :echeances="echeances" />
       </div>
     </template>
+    <ComiteMep v-else-if="affichage === 'comite'" />
     <template v-else>
       <AgendaInstances />
       <ListeObjets rubrique="instances" />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Accordeon from '~/components/socle/Accordeon.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.vue'
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
@@ -61,6 +62,12 @@ const lancerExport = async (commande: string, corps: Record<string, string>): Pr
     occupe.value = false
   }
 }
+// Résumé de l'accordéon replié : un décompte lu sur le statut annuel que le serveur donne, rien n'est recalculé.
+const resume = computed(() => {
+  const n = lignes.value.length
+  const depassements = lignes.value.filter((l) => ecarts.value.get(l.portefeuille)?.statutAnnuel === 'depassement').length
+  return t(depassements === 0 ? 'budget.recap.resume_sans_depassement' : 'budget.recap.resume', { n, depassements }, n)
+})
 watch(() => props.exercice, () => void charger())
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'portefeuille', libelle: t('budget.param.portefeuille'), tri: false, filtre: false, entete: true },
@@ -72,11 +79,13 @@ const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => 
 </script>
 
 <template>
-  <section
+  <Accordeon
     v-if="syntheses"
     class="recap"
+    :titre="t(`budget.recap.titre_${mode}`)"
+    :resume="resume"
+    data-testid="recap-accordeon"
   >
-    <h3>{{ t(`budget.recap.titre_${mode}`) }}</h3>
     <p class="export">
       <button
         type="button"
@@ -130,11 +139,11 @@ const lignes = computed(() => (syntheses.value?.portefeuilles ?? []).map((p) => 
         />
       </template>
     </Tableau>
-  </section>
+  </Accordeon>
 </template>
 
 <style scoped>
-.recap { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.9rem 1.1rem; }
-h3 { margin: 0 0 0.6rem; font-size: 1rem; }
-.export { margin: 0 0 0.6rem; font-size: 0.9rem; }
+.recap { flex: none; }
+.export { margin: 0.6rem 1rem; font-size: 0.9rem; }
+.recap :deep(table) { margin: 0 1rem 0.8rem; width: calc(100% - 2rem); }
 </style>

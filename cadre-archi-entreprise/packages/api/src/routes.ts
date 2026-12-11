@@ -37,6 +37,7 @@ import { enregistrerRoutesLots } from './routes-lots.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
 import { enregistrerRoutesEnjeuxTags } from './routes-enjeux-tags.ts'
+import { enregistrerRoutesMep } from './routes-mep.ts'
 import { SortieEquipes, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortieEcheancesInstances, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieFlashProfil, SortiePerimetres, SortieNoterVisite, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
@@ -119,6 +120,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   enregistrerRoutesTechnologies(serveur, deps)
   enregistrerRoutesLots(serveur, deps)
   enregistrerRoutesEvaluations(serveur, deps)
+  enregistrerRoutesMep(serveur, deps)
 
   // Dépendances (L4-E02) : déclarées par l'architecte ou le porteur ; les alertes sont calculées à la lecture, rien ne bloque (sauf l'auto-dépendance)
   const dependance = { source: z.union([LotIniId, IniId]), cible: z.union([LotIniId, IniId, DecisionId]) }

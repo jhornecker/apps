@@ -26,6 +26,7 @@ import {
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
   rattacherInitiative, creerPortefeuille, modifierPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, lireOrdreConstruction, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, lirePortefeuilles, lireEquipes, lireEcartEquipes, apercuEcartEquipes, apercuCoutEquipe, creerEquipe, modifierEquipe, affecterEquipeInitiative, rattacherEquipe, alertesInitiative, lireAgenda, lireEcheancesInstances, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, exporterSlideCoutEquipes, exporterSlideBudget, exporterSlideGaps, exporterSlideApplications, exporterSlideReglesEcart, exporterSlideTime, exporterSlideInstance, exporterSlideEnjeux, exporterSlideEquipes, exporterSlideCapacites, exporterSlideLots, exporterSlideDecisions, exporterSlideGantt, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParAdr, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
+  ajouterRelease, definirDocumentGouvernance, deciderRelease, inscrireRelease, leverNcComite, lireComiteMep, lireMisesEnProduction, modifierRelease, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
@@ -80,6 +81,11 @@ const EVA_ECART = { ...GRAPHE_VALIDE, verdicts: [{ regle: 'REG-SAAS-02', statut:
 const EXE = objets.exercice().id as ExerciceId
 const CHIFFREE = { sousEnveloppes: [{ libelle: null, montant: 1_000, nature: 'capex', source: 'interne' }], statutBudget: 'qualifiee', demarrage: '2027-T1', dureeTrimestres: 4 } as const
 const REV = objets.revue().id as InstanceId
+/** Mises en production (UX-E16) : séance du comité, initiative avec une release, NC du comité. */
+const MEP_SEANCE = objets.revue({ id: 'INS-01', typeInstance: 'comite_mep', organe: null })
+const MEP_PASSAGE = { seance: 'INS-01', inscritPar: 'a.durand', inscritLe: '2026-11-25' }
+const mepInitiative = (surcharge: object, passages: object[]) => objets.initiative({ releases: [{ id: 'INI-001-R1', version: 'v1', passages }], compteurReleases: 1, ...surcharge })
+const MEP_NC = objets.nc({ id: 'NC-002', source: 'comite_mep', liens: [{ type: 'concerne', cible: 'INI-001' }] })
 
 /** Base de test plus les objets donnés. */
 const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[]) => {
@@ -167,6 +173,19 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     accepterNcParAdr(await avec(i, j, objets.nc(), objets.adr({ statut: 'acceptee', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }] })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),
   rattacherNcAGap: async (i, j) => rattacherNcAGap(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never, gap: 'G-03' as never }),
   leverNc: async (i, j) => leverNc(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never }),
+  // Mises en production (UX-E16) : une initiative portée par l'utilisateur, une release déjà inscrite (décidable), une NC du comité
+  lireMisesEnProduction: async (i, j) => lireMisesEnProduction(await avec(i, j, objets.initiative()))({ initiative: INI }),
+  lireComiteMep: async (i, j) => lireComiteMep(await avec(i, j, objets.initiative(), MEP_SEANCE))({ seance: 'INS-01' as never }),
+  definirDocumentGouvernance: async (i, j) => definirDocumentGouvernance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ initiative: INI, type: 'hld', url: 'https://e.fr/hld' }),
+  ajouterRelease: async (i, j) => ajouterRelease(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ initiative: INI, version: 'v1' }),
+  modifierRelease: async (i, j) => modifierRelease(await avec(i, j, mepInitiative({ porteur: i.utilisateur()?.id ?? 'x' }, [])))({ release: 'INI-001-R1' as never, commentaire: 'ok' }),
+  retirerRelease: async (i, j) => retirerRelease(await avec(i, j, mepInitiative({ porteur: i.utilisateur()?.id ?? 'x' }, [])))({ release: 'INI-001-R1' as never }),
+  inscrireRelease: async (i, j) => inscrireRelease(await avec(i, j, mepInitiative({}, []), MEP_SEANCE))({ release: 'INI-001-R1' as never, seance: 'INS-01' as never }),
+  retirerInscription: async (i, j) => retirerInscription(await avec(i, j, mepInitiative({}, [MEP_PASSAGE])))({ release: 'INI-001-R1' as never }),
+  deciderRelease: async (i, j) => deciderRelease(await avec(i, j, mepInitiative({}, [MEP_PASSAGE]), MEP_SEANCE))({ release: 'INI-001-R1' as never, seance: 'INS-01' as never, decision: 'validee' }),
+  requalifierNc: async (i, j) => requalifierNc(await avec(i, j, MEP_NC))({ nc: 'NC-002' as never, bloquante: true }),
+  ouvrirNcComite: async (i, j) => ouvrirNcComite(await avec(i, j, objets.initiative()))({ initiative: INI, intitule: 'x', bloquante: false }),
+  leverNcComite: async (i, j) => leverNcComite(await avec(i, j, MEP_NC))({ nc: 'NC-002' as never }),
   creerRegle: async (i, j) => creerRegle(await base(i, j))({ famille: 'saas', titre: 'x', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'x' }),
   modifierRegle: async (i, j) => modifierRegle(await base(i, j))({ id: 'REG-SAAS-02' as never, critere: 'autre' }),
   creerGap: async (i, j) => creerGap(await base(i, j))({ titre: 'x', priorite: 'basse', etatActuel: 'a', etatCible: 'b' }),

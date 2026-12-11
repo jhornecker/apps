@@ -56,3 +56,15 @@ describe('export pptx de la slide coût par équipe', () => {
     expect(monter('arbitrage').find('[data-testid="exporter-slide-cout-equipes"]').exists()).toBe(false)
   })
 })
+
+describe('récapitulatif en accordéon', () => {
+  it('replié par défaut, avec une ligne de synthèse ; le bouton d\'en-tête l\'ouvre', async () => {
+    const w = monter('arbitrage')
+    await flushPromises()
+    const entete = w.get('button[aria-expanded]')
+    expect(entete.attributes('aria-expanded')).toBe('false')
+    expect(w.text()).toContain('1 portefeuille, aucun dépassement')
+    await entete.trigger('click')
+    expect(entete.attributes('aria-expanded')).toBe('true')
+  })
+})

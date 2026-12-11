@@ -35,7 +35,7 @@ export type NiveauChargeApi = 'normal' | 'orange' | 'rouge'
 
 /** Écart entre la capacité fixée (Budget et Arbitrage) et le coût des équipes actives d'un trimestre, tel que `GET /equipes/ecart` le rend : un signal, calculé par le serveur. */
 export type StatutEcartEquipes = 'aucune_equipe' | 'cout_non_renseigne' | 'capacite_non_fixee' | 'disponible' | 'depassement' | 'equilibre'
-export type LigneEcartEquipesApi = { portefeuille: string; libelle: string; coutTrimestre: number | null; equipesSansCout: number; etpStaffes: number; coutAnnuel: number | null; capaciteAnnuelle: number | null; ecartAnnuel: number | null; capaciteTrimestre: number | null; ecart: number | null; statut: StatutEcartEquipes }
+export type LigneEcartEquipesApi = { portefeuille: string; libelle: string; coutTrimestre: number | null; equipesSansCout: number; etpStaffes: number; coutAnnuel: number | null; capaciteAnnuelle: number | null; ecartAnnuel: number | null; statutAnnuel: StatutEcartEquipes; capaciteTrimestre: number | null; ecart: number | null; statut: StatutEcartEquipes }
 /** Aperçu du voyant de la fenêtre d'enveloppe (`GET /equipes/ecart/apercu`) : calculé par le serveur, rien n'est stocké. */
 export type ApercuEcartEquipesApi = { ligne: LigneEcartEquipesApi; voyant: 'vert' | 'rouge' | 'gris' }
 /** Aperçu du coût facial de la fenêtre d'équipe (`GET /equipes/apercu-cout`). */

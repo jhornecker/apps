@@ -17,18 +17,18 @@ const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, sessi
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
 const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
 
-/** Groupes affichés dans l'ordre de la spec ; seul le cœur n'a pas de titre, et la configuration est toujours présente. */
+/** Regroupements affichés : Gouvernance (avec son sous-bloc Arbitrages), Architecture, Administratif (toujours présent). */
 const sections = computed(() =>
   (
     [
-      { cle: 'principal', titre: null },
-      { cle: 'extension', titre: 'navigation.extension_architecture' },
-      { cle: 'extension_budget', titre: 'navigation.extension_budget' },
-      { cle: 'configuration', titre: 'navigation.configuration' },
+      { cle: 'gouvernance', titre: 'navigation.gouvernance', sous: false },
+      { cle: 'arbitrages', titre: 'navigation.arbitrages', sous: true },
+      { cle: 'architecture', titre: 'navigation.architecture', sous: false },
+      { cle: 'administratif', titre: 'navigation.administratif', sous: false },
     ] as const
   )
     .map((g) => ({ ...g, rubriques: groupe(g.cle) }))
-    .filter((g) => g.rubriques.length > 0 || g.cle === 'configuration'),
+    .filter((g) => g.rubriques.length > 0 || g.cle === 'administratif'),
 )
 
 // Le focus qui quitte le menu le referme ; Échap aussi (au clavier, on ne dépend jamais du survol).
@@ -95,6 +95,7 @@ watch(() => route.path, fermer)
       <p
         v-if="g.titre"
         class="titre-groupe"
+        :class="{ sous: g.sous }"
       >
         {{ t(g.titre) }}
       </p>
@@ -192,6 +193,7 @@ watch(() => route.path, fermer)
   text-transform: uppercase;
   color: var(--texte-secondaire);
 }
+.titre-groupe.sous { margin-top: 0.4rem; font-weight: 500; }
 .epingle {
   flex: none;
   display: grid;

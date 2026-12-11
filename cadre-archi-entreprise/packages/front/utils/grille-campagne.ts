@@ -41,7 +41,7 @@ export type LigneGrilleCampagneApi = {
   alertes: readonly AlerteLigneApi[]
   dependancesNonTenues: readonly string[]
   annotation: string | null
-  modifiable: { choix: boolean; priorite: boolean; planification: boolean; etalement: boolean }
+  modifiable: { choix: boolean; retention: boolean; priorite: boolean; planification: boolean; etalement: boolean }
 }
 export type BlocGrilleCampagneApi = {
   portefeuille: string | null

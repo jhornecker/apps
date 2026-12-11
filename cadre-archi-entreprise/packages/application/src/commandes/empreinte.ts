@@ -1,4 +1,4 @@
-import type { Objet } from '@cadre/domaine'
+import { sansMepVide, type Objet } from '@cadre/domaine'
 
 /** cyrb53 : hachage 53 bits non cryptographique, sans dépendance (l'application n'importe pas Node). Détection de changement, pas de sécurité. */
 const cyrb53 = (texte: string): string => {
@@ -18,7 +18,8 @@ const cyrb53 = (texte: string): string => {
 export const empreinteTexte = (texte: string): string => cyrb53(texte)
 
 /** Contenu de l'objet sans ce que pose le serveur à chaque écriture (`modifieLe`, `modifiePar`). */
-export const contenuStable = (objet: Objet): string => JSON.stringify({ ...objet, modifieLe: '', modifiePar: '' })
+/** Les champs des mises en production vides en sont absents (comme dans le fichier) : l'empreinte d'un objet d'avant ne change pas. */
+export const contenuStable = (objet: Objet): string => JSON.stringify(sansMepVide({ ...objet, modifieLe: '', modifiePar: '' }))
 
 /**
  * Empreinte du **contenu** d'un objet : rendue par `LireFiche`, renvoyée à `ModifierObjet`, qui refuse (`conflit_modification`)

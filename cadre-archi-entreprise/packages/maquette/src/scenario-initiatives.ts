@@ -42,6 +42,9 @@ export const jouerScenarioInitiatives = async (routeur: Routeur, horloge: Horlog
   await commande('joindreDocument', { id: 'INI-001', nom: 'Note-de-cadrage-v1-2.md', contenuBase64: base64('# Note de cadrage v1.2\n\nPortail self-service distributeurs : périmètre, utilisateurs, intégrations (document fictif de la maquette).\n') })
   jour('2026-11-18')
   await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale et ADV' } })
+  // Le sponsor est ramené à l'intitulé de la direction : l'historique garde la modification, et la direction retrouve ses trois initiatives dans le Flash.
+  jour('2026-11-19')
+  await commande('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Direction commerciale' } })
 
   // Remplacement de l'ERP : trois lots enchaînés, dont la bascule qui attend le bus d'événements (INI-003)
   jour('2026-11-05')

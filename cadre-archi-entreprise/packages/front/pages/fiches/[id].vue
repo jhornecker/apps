@@ -7,6 +7,7 @@ import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.v
 import OngletBudget from '~/components/budget/OngletBudget.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
+import OngletMisesEnProduction from '~/components/mep/OngletMisesEnProduction.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
 import FilCapacite from '~/components/fiches/FilCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
@@ -207,6 +208,10 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       />
       <OngletValidation
         v-else-if="onglet === 'gouvernance' && fiche.type === 'initiative'"
+        :id="fiche.id"
+      />
+      <OngletMisesEnProduction
+        v-else-if="onglet === 'mep' && fiche.type === 'initiative'"
         :id="fiche.id"
       />
       <OngletSchemas

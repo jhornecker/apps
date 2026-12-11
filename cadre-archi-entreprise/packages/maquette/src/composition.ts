@@ -3,7 +3,7 @@ import {
   StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
-import type { Cliche, Extension, Objet } from '@cadre/domaine'
+import type { Cliche, Extension, Objet, Role } from '@cadre/domaine'
 // Le dépôt de clichés en mémoire n'est pas exporté par l'index de l'application : import direct, pour ne pas toucher au code serveur.
 import { DepotDocumentsFigesMemoire } from '../../application/src/memoire/depot-documents-figes-memoire.ts'
 import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
@@ -25,6 +25,7 @@ import { LOTS_IMPORT_MAQUETTE, MESURES_SANTE_MAQUETTE } from './donnees-import-s
 import { jouerScenarioEnjeux } from './scenario-enjeux.ts'
 import { jouerScenarioTags } from './scenario-tags.ts'
 import { jouerScenarioLots } from './scenario-lots.ts'
+import { jouerScenarioMep } from './scenario-mep.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
@@ -88,6 +89,7 @@ export const composer = async () => {
   await jouerScenarioEnjeux(routeur, horloge)
   await jouerScenarioTags(routeur, horloge)
   await jouerScenarioLots(routeur, horloge)
+  await jouerScenarioMep(routeur, horloge)
   horloge.regler('2026-11-29T10:00:00.000Z')
-  return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
+  return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly Role[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

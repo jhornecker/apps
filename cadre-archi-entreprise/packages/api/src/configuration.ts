@@ -151,6 +151,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
       decideur: liste(p.optionnel('CADRE_GROUPES_DECIDEUR')),
       porteur: liste(p.optionnel('CADRE_GROUPES_PORTEUR')),
       lecteur: liste(p.optionnel('CADRE_GROUPES_LECTEUR')),
+      responsable_production: liste(p.optionnel('CADRE_GROUPES_RESPONSABLE_PRODUCTION')),
     },
     debit: { max: Number(p.texte('CADRE_DEBIT_MAX')), fenetreMs: Number(p.texte('CADRE_DEBIT_FENETRE_S')) * 1000 },
     fuseauHoraire: p.texte('CADRE_FUSEAU_HORAIRE'),

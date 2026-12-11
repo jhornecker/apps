@@ -70,6 +70,7 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
             :ligne="ecarts.get(bandeDe(index).code as string)"
             :trimestre="trimestreEcart"
             court
+            annuel
           />
         </button>
       </strong>

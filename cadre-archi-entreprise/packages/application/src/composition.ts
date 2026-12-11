@@ -30,6 +30,8 @@ import { exporterSlideGantt } from './requetes/exporter-slide-gantt.ts'
 import { exporterSlideCoutEquipes } from './requetes/exporter-slide-cout-equipes.ts'
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
+import { ajouterRelease, definirDocumentGouvernance, deciderRelease, inscrireRelease, leverNcComite, modifierRelease, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease } from './commandes/mises-en-production.ts'
+import { lireComiteMep, lireMisesEnProduction } from './requetes/mises-en-production.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
 import { exporterReferentiel } from './commandes/exporter-referentiel.ts'
 import type { ExportReferentiel } from './ports/export-referentiel.ts'
@@ -368,6 +370,19 @@ const composerBase = (deps: DepsApplication) => {
     supprimerLot: supprimerLot(deps),
     listerLots: listerLots(deps),
     lireLotsInitiative: lireLotsInitiative(deps),
+    // Mises en production et comité de mise en production (UX-E16)
+    lireMisesEnProduction: lireMisesEnProduction(deps),
+    lireComiteMep: lireComiteMep(deps),
+    definirDocumentGouvernance: definirDocumentGouvernance(deps),
+    ajouterRelease: ajouterRelease(deps),
+    modifierRelease: modifierRelease(deps),
+    retirerRelease: retirerRelease(deps),
+    inscrireRelease: inscrireRelease(deps),
+    retirerInscription: retirerInscription(deps),
+    deciderRelease: deciderRelease(deps),
+    requalifierNc: requalifierNc(deps),
+    ouvrirNcComite: ouvrirNcComite(deps),
+    leverNcComite: leverNcComite(deps),
     // Dépendances (L4-E02)
     declarerDependance: declarerDependance(deps),
     retirerDependance: retirerDependance(deps),

@@ -1,10 +1,12 @@
+
 /** Rubriques du menu latéral (spec : Navigation générale). Les libellés sont `navigation.<cle>`. */
 export type SourceBadge = 'initiativesEnInstruction' | 'gapsSansInitiative' | 'decisionsEnAttente' | 'ncOuvertes' | 'reglesActives' | 'technologiesActives'
 
 export type Rubrique = {
   readonly cle: string
   readonly route: string
-  readonly groupe: 'principal' | 'extension' | 'extension_budget' | 'configuration'
+  /** Regroupements du menu : Gouvernance (dont le sous-bloc Arbitrages), Architecture, Administratif. */
+  readonly groupe: 'gouvernance' | 'arbitrages' | 'architecture' | 'administratif'
   /** Rubrique d'une extension : absente du menu (et de tout écran) tant qu'elle est inactive. */
   readonly extension?: 'architecture' | 'budget'
   /** Rubrique réservée à certains rôles (le contrôle reste dans le use case) : absente du menu des autres, et tant que les rôles ne sont pas connus. */
@@ -15,31 +17,34 @@ export type Rubrique = {
 }
 
 export const RUBRIQUES: readonly Rubrique[] = [
-  { cle: 'flash', route: '/flash', groupe: 'principal' },
-  { cle: 'roadmap', route: '/roadmap', groupe: 'principal' },
-  { cle: 'initiatives', route: '/initiatives', groupe: 'principal', badge: 'initiativesEnInstruction' },
-  { cle: 'adherences', route: '/adherences', groupe: 'principal' },
-  { cle: 'decisions', route: '/decisions', groupe: 'principal', badge: 'decisionsEnAttente' },
-  { cle: 'instances', route: '/instances', groupe: 'principal' },
-  { cle: 'applications', route: '/applications', groupe: 'principal' },
-  { cle: 'technologies', route: '/technologies', groupe: 'principal', badge: 'technologiesActives' },
-  // Extension Architecture, en bas du menu.
-  { cle: 'matrice_gaps', route: '/matrice-gaps', groupe: 'extension', extension: 'architecture', badge: 'gapsSansInitiative' },
-  { cle: 'nc', route: '/nc', groupe: 'extension', extension: 'architecture', badge: 'ncOuvertes' },
-  { cle: 'regles', route: '/regles', groupe: 'extension', extension: 'architecture', badge: 'reglesActives' },
-  { cle: 'enjeux', route: '/enjeux', groupe: 'extension', extension: 'architecture' },
-  { cle: 'capacites', route: '/capacites', groupe: 'extension', extension: 'architecture' },
-  // Extension Budget (UX-E04), sous son propre titre : rien n'apparaît tant qu'elle est inactive.
-  { cle: 'budget', route: '/budget', groupe: 'extension_budget', extension: 'budget' },
-  // Campagne budgétaire (UX-E04-F08) : cadre commun des vues (barre de vue, bandeau) ; la grille d'arbitrage en est la première vue.
-  { cle: 'arbitrage', route: '/arbitrage', groupe: 'extension_budget', extension: 'budget', horsMenu: true },
-  { cle: 'portefeuilles', route: '/portefeuilles', groupe: 'configuration' },
-  { cle: 'import', route: '/import', groupe: 'configuration' },
-  { cle: 'parametrage', route: '/parametrage', groupe: 'configuration' },
+  // Gouvernance : ce qui se pilote au quotidien.
+  { cle: 'flash', route: '/flash', groupe: 'gouvernance' },
+  { cle: 'initiatives', route: '/initiatives', groupe: 'gouvernance', badge: 'initiativesEnInstruction' },
+  { cle: 'roadmap', route: '/roadmap', groupe: 'gouvernance' },
+  { cle: 'decisions', route: '/decisions', groupe: 'gouvernance', badge: 'decisionsEnAttente' },
+  { cle: 'enjeux', route: '/enjeux', groupe: 'gouvernance', extension: 'architecture' },
+  // Arbitrages, sous-bloc de la Gouvernance. D'autres arbitrages se rangent ici.
+  // Extension Budget : rien n'apparaît tant qu'elle est inactive.
+  { cle: 'budget', route: '/budget', groupe: 'arbitrages', extension: 'budget' },
+  // Campagne budgétaire (UX-E04-F08) : cadre commun des vues ; étape de l'exercice, jamais une entrée du menu.
+  { cle: 'arbitrage', route: '/arbitrage', groupe: 'arbitrages', extension: 'budget', horsMenu: true },
+  // Architecture : le patrimoine et ses règles.
+  { cle: 'applications', route: '/applications', groupe: 'architecture' },
+  { cle: 'technologies', route: '/technologies', groupe: 'architecture', badge: 'technologiesActives' },
+  { cle: 'instances', route: '/instances', groupe: 'architecture' },
+  { cle: 'adherences', route: '/adherences', groupe: 'architecture' },
+  { cle: 'capacites', route: '/capacites', groupe: 'architecture', extension: 'architecture' },
+  { cle: 'matrice_gaps', route: '/matrice-gaps', groupe: 'architecture', extension: 'architecture', badge: 'gapsSansInitiative' },
+  { cle: 'regles', route: '/regles', groupe: 'architecture', extension: 'architecture', badge: 'reglesActives' },
+  { cle: 'nc', route: '/nc', groupe: 'architecture', extension: 'architecture', badge: 'ncOuvertes' },
+  // Administratif. Les entrées « Lots d'écriture » (branche MCP, rôles architecte et porteur) se rangent ici, après Paramétrage.
+  { cle: 'portefeuilles', route: '/portefeuilles', groupe: 'administratif' },
+  { cle: 'import', route: '/import', groupe: 'administratif' },
+  { cle: 'parametrage', route: '/parametrage', groupe: 'administratif' },
   // Santé de l'outil (L5-E02) : réservée à l'administrateur, c'est-à-dire l'architecte.
-  { cle: 'sante', route: '/sante', groupe: 'configuration', roles: ['architecte'] },
+  { cle: 'sante', route: '/sante', groupe: 'administratif', roles: ['architecte'] },
   // Lots d'écriture du MCP (UX-E14) : chacun valide les lots préparés pour lui ; le contrôle reste dans les use cases.
-  { cle: 'lots_ecriture', route: '/lots-ecriture', groupe: 'configuration', roles: ['architecte', 'porteur'] },
+  { cle: 'lots_ecriture', route: '/lots-ecriture', groupe: 'administratif', roles: ['architecte', 'porteur'] },
 ]
 
 /** Rubrique d'un type d'objet (pour le fil d'Ariane d'une fiche). */

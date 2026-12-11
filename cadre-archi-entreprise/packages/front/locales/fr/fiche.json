@@ -20,6 +20,7 @@
     "lots": "Lots",
     "planning": "Planning",
     "gouvernance": "Gouvernance",
+    "mep": "Mises en production",
     "budget": "Budget",
     "notation": "Notation",
     "evaluations": "Évaluations"
@@ -197,6 +198,7 @@
     "compteur": "{n} commentaire | {n} commentaires"
   },
   "documents": {
+    "dossier_en_cours": "Dossier de porte {porte} en cours de construction… Le document apparaîtra ici dès qu'il sera prêt.",
     "aucun_titre": "Aucun document",
     "aucun_texte": "Les documents joints à cet objet apparaîtront ici.",
     "joindre": "Joindre un document",
