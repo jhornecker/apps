@@ -1,6 +1,6 @@
 # LLD — Écriture par le serveur MCP et assouplissement du chat
 
-**Base** : `develop-cadre` · **PR** : vers `epic/UX-E05-refonte-adherences` · **Date** : 10 décembre 2026 · **Statut : Q1 tranchée ; Q2 et Q3 ouvertes (§ 11), aucun code avant leur réponse.**
+**Base** : `develop-cadre` · **PR** : vers `epic/UX-E05-refonte-adherences` · **Date** : 10 décembre 2026 · **Statut : Q1 et Q2 tranchées ; Q3 ouverte (§ 11), aucun code avant leur réponse.**
 
 Données : tous les exemples sont fictifs (systèmes « CMDB », « carto », « GTA » génériques). Aucun nom de client.
 
@@ -212,7 +212,7 @@ listes:
 
 L'agent (ou le chat) propose une correspondance comme une opération du lot ; elle n'est utilisée qu'une fois validée avec le lot. Une valeur source sans correspondance validée ni proposée est un refus de ligne `valeur_inconnue`. Les listes concernées : celles du catalogue de saisie (énumérations et listes paramétrables), plus `equipe` et `initiative` pour les codes d'une GTA.
 
-### 6.3 Consommé réel (Q2)
+### 6.3 Consommé réel (Q2, tranchée le 11 décembre 2026 : équipe × trimestre)
 
 Nouveau champ de l'exercice budgétaire (`EXE-AAAA.md`), omis tant qu'il est vide, aucune migration :
 
@@ -282,7 +282,7 @@ Choix : quand `CADRE_MCP_ECRITURE=actif`, le point `/mcp` (et `/.well-known/oaut
 ## 11. Questions au porteur (une à la fois)
 
 - **Q1 — La validation. Tranchée (10 décembre 2026)** : dans le client qui a lancé la demande (Claude, Copilot, assistant de Cadre) ; clients de confiance seulement, sinon page du lot dans Cadre (§ 5.1).
-- **Q2 — Le consommé réel.** Grain proposé : par équipe et par trimestre, en jours et en euros, le portefeuille étant la somme. Autre choix : par initiative et par mois (plus fin, mais il faut que la GTA porte des codes d'initiative fiables).
+- **Q2 — Le consommé réel. Tranchée (11 décembre 2026)** : par équipe et par trimestre, en jours et en euros ; le portefeuille est la somme de ses équipes (§ 6.3).
 - **Q3 — La transformation d'un Excel dans le chat.** Proposé : le modèle écrit une recette fermée, exécutée par le code. Autre choix : le modèle écrit du code exécuté dans un bac à sable (plus libre, mais plus risqué et plus lourd à exploiter).
 
 ## 12. Découpage
