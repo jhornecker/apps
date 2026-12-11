@@ -52,7 +52,9 @@ export const creerServeurMcp = async (options: OptionsServeurMcp): Promise<Fasti
   const defi = (invalide: boolean): string => `Bearer ${invalide ? 'error="invalid_token", ' : ''}resource_metadata="${urlMetadonnees}"`
 
   // Pas de logs de requêtes : ils porteraient les en-têtes (jeton).
-  const serveur = Fastify({ logger: false, bodyLimit: LIMITES_MCP.corpsOctets })
+  // Écriture active : `preparer_lot` porte jusqu'à 200 opérations (512 Ko, LLD § 7).
+  const corpsMax = options.ecriture === undefined ? LIMITES_MCP.corpsOctets : 512 * 1024
+  const serveur = Fastify({ logger: false, bodyLimit: corpsMax })
   // Le corps est lu en texte puis analysé à la main : une erreur de JSON est une erreur JSON-RPC (-32700), pas une erreur Fastify.
   serveur.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, corps, fait) => fait(null, corps))
 
@@ -125,7 +127,7 @@ export const creerServeurMcp = async (options: OptionsServeurMcp): Promise<Fasti
   serveur.get('/.well-known/oauth-protected-resource', metadonnees)
   serveur.get('/.well-known/oauth-protected-resource/mcp', metadonnees)
 
-  serveur.post(CHEMIN_MCP, { bodyLimit: LIMITES_MCP.corpsOctets }, async (req, reponse) => {
+  serveur.post(CHEMIN_MCP, { bodyLimit: corpsMax }, async (req, reponse) => {
     const porteur = req.porteur
     // Garde-fou : l'authentification est faite par le hook ; sans porteur on ne compose rien.
     if (porteur === undefined) return reponse.code(401).header('www-authenticate', defi(false)).send({ erreur: 'non_authentifie' })

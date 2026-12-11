@@ -84,4 +84,45 @@ describe('lot d\'écriture V1', () => {
     expect(await refuserLot(deps)(lot.valeur.id)).toMatchObject({ ok: true, valeur: { statut: 'refuse' } })
     m.horloge.avancer?.(0)
   })
+
+  it('refuse la validation si le lot a changé depuis ce que l\'humain a vu', async () => {
+    const { deps } = demarrer()
+    const lot = await creerLot(deps)({ operations: [{ op: 'creer', cle: 'a1', type: 'application', champs: APP }] })
+    if (!lot.ok) throw new Error('lot')
+    const vu = { modifieLe: lot.valeur.modifieLe, operations: lot.valeur.operations.length }
+    await creerLot(deps)({ lot: lot.valeur.id, operations: [{ op: 'creer', cle: 'a2', type: 'application', champs: APP }] })
+    expect(await validerLot(deps)({ id: lot.valeur.id, moyen: 'page_cadre', vu })).toMatchObject({ ok: false, erreur: { detail: 'lot_modifie' } })
+  })
+
+  it('applique une seule fois quand deux appels arrivent ensemble', async () => {
+    const { m, deps } = demarrer()
+    const lot = await creerLot(deps)({ operations: [{ op: 'creer', cle: 'a1', type: 'application', champs: APP }] })
+    if (!lot.ok) throw new Error('lot')
+    await validerLot(deps)({ id: lot.valeur.id, moyen: 'page_cadre' })
+    const [a, b] = await Promise.all([appliquerLot(deps)(lot.valeur.id), appliquerLot(deps)(lot.valeur.id)])
+    expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1)
+    expect((await m.depot.lister('application')).length).toBe(1)
+  })
+
+  it('une panne en cours d\'application laisse le lot interrompu, repris sans rejouer', async () => {
+    const { m, deps } = demarrer()
+    const lot = await creerLot(deps)({ operations: [{ op: 'creer', cle: 'a1', type: 'application', champs: APP }, { op: 'creer', cle: 'a2', type: 'application', champs: { ...APP, titre: 'Autre' } }] })
+    if (!lot.ok) throw new Error('lot')
+    await validerLot(deps)({ id: lot.valeur.id, moyen: 'page_cadre' })
+    let n = 0
+    const casPanne = (t: Parameters<typeof deps.casTraces>[0]) => { const c = deps.casTraces(t); return { ...c, creerApplication: (e: Parameters<typeof c.creerApplication>[0]) => { if (++n === 2) throw new Error('panne'); return c.creerApplication(e) } } as ReturnType<typeof deps.casTraces> }
+    const panne = await appliquerLot({ ...deps, casTraces: casPanne })(lot.valeur.id)
+    expect(panne.ok).toBe(false)
+    expect((await lireLot(deps)(lot.valeur.id))).toMatchObject({ ok: true, valeur: { statut: 'interrompu', resultats: [{ statut: 'applique' }] } })
+    const repris = await appliquerLot(deps)(lot.valeur.id)
+    expect(repris).toMatchObject({ ok: true, valeur: { statut: 'applique' } })
+    expect((await m.depot.lister('application')).length).toBe(2)
+  })
+
+  it('donne des numéros différents à des lots créés en parallèle', async () => {
+    const { deps } = demarrer()
+    const op = [{ op: 'creer', cle: 'a1', type: 'application', champs: APP }]
+    const [a, b] = await Promise.all([creerLot(deps)({ operations: op }), creerLot(deps)({ operations: op })])
+    expect(a.ok && b.ok && a.valeur.id !== b.valeur.id).toBe(true)
+  })
 })

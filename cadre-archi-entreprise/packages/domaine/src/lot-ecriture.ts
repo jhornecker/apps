@@ -83,7 +83,7 @@ export const MoyenValidation = z.enum(['elicitation', 'carte_chat', 'page_cadre'
 export type MoyenValidation = z.infer<typeof MoyenValidation>
 
 const SUIVANTS: Readonly<Record<StatutLotEcriture, readonly StatutLotEcriture[]>> = {
-  simule: ['simule', 'en_attente_validation', 'expire'],
+  simule: ['simule', 'en_attente_validation', 'refuse', 'expire'],
   en_attente_validation: ['simule', 'valide', 'refuse', 'expire'],
   refuse: [],
   expire: [],
@@ -127,6 +127,8 @@ export const LigneSimulation = z.strictObject({
   statut: z.enum(['ok', 'refuse']),
   code: z.string().max(60).nullable(),
   detail: z.string().max(200).nullable(),
+  /** Valeurs affichées à l'humain qui valide (champ, avant, après) : jamais rendues à l'agent. Textes tronqués, affichés comme du texte. */
+  valeurs: z.array(z.strictObject({ champ: z.string().max(60), avant: z.string().max(200).nullable(), apres: z.string().max(200).nullable() })).max(60).default([]),
   /** Empreinte de la cible lue à la simulation : l'application refuse en conflit si elle a changé depuis. */
   empreinte: z.string().max(80).nullable(),
 })

@@ -40,10 +40,10 @@ export class DepotLotsFichiers implements DepotLots {
   }
 
   async prochainId(): Promise<LotEcritureId> {
-    this.#suivant ??= this.#maximum()
-    const n = (await this.#suivant) + 1
-    this.#suivant = Promise.resolve(n)
-    return LotEcritureId.parse(`LOT-${String(n)}`)
+    // Chaînage : deux appels concurrents reçoivent deux numéros différents.
+    const p = (this.#suivant ?? this.#maximum()).then((n) => n + 1)
+    this.#suivant = p
+    return LotEcritureId.parse(`LOT-${String(await p)}`)
   }
 
   async lire(proprietaire: string, id: string): Promise<LotEcriture | undefined> {
@@ -84,7 +84,8 @@ export class DepotLotsFichiers implements DepotLots {
       for (const nom of (await readdir(join(this.#racine, d)).catch(() => [] as string[]))) {
         if (!FICHIER.test(nom)) continue
         const texte = await readFile(join(this.#racine, d, nom), 'utf8').catch(() => undefined)
-        const lu = texte === undefined ? undefined : LotEcriture.safeParse(JSON.parse(texte))
+        let lu: ReturnType<typeof LotEcriture.safeParse> | undefined
+        try { lu = texte === undefined ? undefined : LotEcriture.safeParse(JSON.parse(texte)) } catch { lu = undefined }
         if (lu?.success === true && lu.data.modifieLe < avant) { await rm(join(this.#racine, d, nom), { force: true }); n++ }
       }
     }

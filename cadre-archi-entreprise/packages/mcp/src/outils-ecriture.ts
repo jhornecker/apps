@@ -45,7 +45,7 @@ export const NOMS_OUTILS_ECRITURE: ReadonlySet<string> = new Set(OUTILS_ECRITURE
 const resume = (lot: LotEcriture, lienBase: string) => ({
   lot: lot.id,
   statut: lot.statut,
-  validation: lot.statut === 'simule' || lot.statut === 'en_attente_validation' ? `${lienBase.replace(/\/+$/, '')}/lots/${lot.id}` : null,
+  validation: lot.statut === 'simule' || lot.statut === 'en_attente_validation' ? `${lienBase.replace(/\/+$/, '')}/lots-ecriture?lot=${lot.id}` : null,
   lignes: lot.simulation.map((l) => ({ rang: l.rang, effet: l.effet, type: l.type, cible: l.cible, champs: l.champs, statut: l.statut, code: l.code, detail: l.detail })),
   resultats: lot.resultats,
 })

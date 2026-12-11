@@ -41,7 +41,7 @@ describe('lots d\'écriture (API)', () => {
     expect(p.json().simulation[0].statut).toBe('ok')
     expect((await get('/lots-ecriture/' + id, 'porteur')).statusCode).toBe(404)
     expect((await commande('appliquerLot', { id })).statusCode).toBe(400)
-    expect((await commande('validerLot', { id })).json().moyenValidation).toBe('page_cadre')
+    expect((await commande('validerLot', { id, vu: { modifieLe: p.json().modifieLe, operations: 1 } })).json().moyenValidation).toBe('page_cadre')
     const fini = await commande('appliquerLot', { id })
     expect(fini.json()).toMatchObject({ statut: 'applique', resultats: [{ statut: 'applique', id: 'APP-001' }] })
     expect((await get('/lots-ecriture', 'arch')).json()).toHaveLength(1)

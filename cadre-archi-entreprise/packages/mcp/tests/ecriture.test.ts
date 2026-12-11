@@ -28,7 +28,7 @@ describe('outils d\'écriture du MCP', () => {
     // Pas encore validé : appliquer ne fait qu'attendre.
     const attente = await ecriture(e.appel(4, 'appliquer_lot', { lot: 'LOT-1' }))
     expect(texte(attente)).toContain('en_attente_validation')
-    expect(texte(attente)).toContain('https://cadre.exemple.test/lots/LOT-1')
+    expect(texte(attente)).toContain('https://cadre.exemple.test/lots-ecriture?lot=LOT-1')
     expect((await e.depot.lister('application')).length).toBe(0)
     // Un humain valide dans Cadre (même utilisateur : le sub du jeton).
     const lot = await e.lots.lire('u-1', 'LOT-1')

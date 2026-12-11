@@ -1,5 +1,5 @@
 import {
-  LIMITES_LOT_ECRITURE, OperationsLotEcriture, err, lotEcritureExpire, lotEcritureModifiable, ok, transitionLotPermise, typeDepuisId, volumeLotPermis,
+  RepereSaisie, LIMITES_LOT_ECRITURE, OperationsLotEcriture, err, lotEcritureExpire, lotEcritureModifiable, ok, transitionLotPermise, typeDepuisId, volumeLotPermis,
   type LigneSimulation, type LotEcriture, type MoyenValidation, type OperationLotEcriture, type Objet, type ResultatLigne, type Result, type TypeObjet,
 } from '@cadre/domaine'
 import { ACTION_CREATION, creerObjet, lireVisible, verifierChampsCreation, type CasCreation } from '../chat/creation.ts'
@@ -26,9 +26,11 @@ const TYPES_V1: readonly TypeObjet[] = ['application', 'initiative']
 type Erreur = ErreurCommande
 
 const refus = (rang: number, effet: LigneSimulation['effet'], code: string, extra: Partial<LigneSimulation> = {}): LigneSimulation =>
-  ({ rang, effet, type: null, cible: null, champs: [], statut: 'refuse', code, detail: null, empreinte: null, ...extra })
+  ({ rang, effet, type: null, cible: null, champs: [], valeurs: [], statut: 'refuse', code, detail: null, empreinte: null, ...extra })
 
 const introuvable = (id: string): Erreur => ({ code: 'objet_introuvable', id })
+
+const texte = (v: unknown): string | null => (v === undefined || v === null ? null : (typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 200))
 
 /** Simule une opération : lit, contrôle, n'écrit rien. */
 const simuler = async (deps: DepsLots, rang: number, op: OperationLotEcriture): Promise<LigneSimulation> => {
@@ -43,7 +45,7 @@ const simuler = async (deps: DepsLots, rang: number, op: OperationLotEcriture): 
     if (!permis(utilisateurDe(deps), action)) return refus(rang, effet, 'non_autorise', { type: op.type })
     const faux = verifierChampsCreation(op.type, op.champs)
     if (faux !== undefined) return refus(rang, effet, 'valeur_invalide', { type: op.type, detail: faux.chemin })
-    return { rang, effet, type: op.type, cible: null, champs: noms, statut: 'ok', code: null, detail: null, empreinte: null }
+    return { rang, effet, type: op.type, cible: null, champs: noms, valeurs: noms.map((champ) => ({ champ, avant: null, apres: texte(op.champs[champ]) })), statut: 'ok', code: null, detail: null, empreinte: null }
   }
   const effet = 'modification'
   if (!('id' in op.cible)) return refus(rang, effet, 'cible_hors_v1')
@@ -57,7 +59,7 @@ const simuler = async (deps: DepsLots, rang: number, op: OperationLotEcriture): 
   const autorises = new Set(champsModifiablesPour(objet, utilisateurDe(deps)))
   const interdit = noms.find((n) => !autorises.has(n))
   if (interdit !== undefined) return refus(rang, effet, 'champ_non_modifiable', { type, cible: id, detail: interdit })
-  return { rang, effet, type, cible: id, champs: noms, statut: 'ok', code: null, detail: null, empreinte: empreinteObjet(objet) }
+  return { rang, effet, type, cible: id, champs: noms, valeurs: noms.map((champ) => ({ champ, avant: texte((objet as Record<string, unknown>)[champ]), apres: texte(op.champs[champ]) })), statut: 'ok', code: null, detail: null, empreinte: empreinteObjet(objet) }
 }
 
 const utilisateurDe = (deps: DepsLots) => {
@@ -66,7 +68,7 @@ const utilisateurDe = (deps: DepsLots) => {
   return u
 }
 
-const ouvert = (l: LotEcriture, maintenant: string): boolean => (l.statut === 'simule' || l.statut === 'en_attente_validation') && !lotEcritureExpire(l.statut, l.creeLe, maintenant)
+const ouvert = (l: LotEcriture, maintenant: string): boolean => ['valide', 'en_cours', 'interrompu'].includes(l.statut) || ((l.statut === 'simule' || l.statut === 'en_attente_validation') && !lotEcritureExpire(l.statut, l.creeLe, maintenant))
 
 /** Prépare un lot (ou complète un lot simulé) : simule chaque opération, sans rien écrire dans les objets. */
 export const creerLot = (deps: DepsLots) => async (entree: { lot?: string | undefined; operations: unknown; client?: string | null | undefined; canal?: 'mcp' | 'chat' | undefined }): Promise<Result<LotEcriture, Erreur>> => {
@@ -142,11 +144,12 @@ export const demanderValidation = (deps: DepsLots) => async (id: string): Promis
 }
 
 /** Un humain valide le lot, par le moyen qu'il a utilisé : le code fige alors les opérations. Un lot sans ligne applicable ne se valide pas. */
-export const validerLot = (deps: DepsLots) => async (entree: { id: string; moyen: MoyenValidation }): Promise<Result<LotEcriture, Erreur>> => {
+export const validerLot = (deps: DepsLots) => async (entree: { id: string; moyen: MoyenValidation; /** Ce que l'humain a vu : refus (`lot_modifie`) si le lot a changé depuis. */ vu?: { modifieLe: string; operations: number } | undefined }): Promise<Result<LotEcriture, Erreur>> => {
   const c = await charge(deps, 'validerLot', entree.id)
   if (!c.ok) return c
   const lot = await verifierExpiration(deps, c.valeur.lot)
   if (lot.statut === 'expire') return err(validation('lot', 'lot_expire'))
+  if (entree.vu !== undefined && (entree.vu.modifieLe !== lot.modifieLe || entree.vu.operations !== lot.operations.length)) return err(validation('lot', 'lot_modifie'))
   if (!lot.simulation.some((l) => l.statut === 'ok')) return err(validation('lot', 'rien_a_appliquer'))
   // Validation immédiate (client MCP) : le lot passe par « en attente » puis « validé », comme un lot de nuit validé plus tard.
   const attente = lot.statut === 'simule' ? await passer(deps, lot, 'en_attente_validation') : ok(lot)
@@ -158,7 +161,7 @@ export const refuserLot = (deps: DepsLots) => async (id: string): Promise<Result
   const c = await charge(deps, 'refuserLot', id)
   if (!c.ok) return c
   const lot = await verifierExpiration(deps, c.valeur.lot)
-  return lot.statut === 'en_attente_validation' || lot.statut === 'simule' ? passer(deps, { ...lot, statut: 'en_attente_validation' }, 'refuse') : err(validation('statut', 'transition_interdite'))
+  return lot.statut === 'en_attente_validation' || lot.statut === 'simule' ? passer(deps, lot, 'refuse') : err(validation('statut', 'transition_interdite'))
 }
 
 const enCours = new Set<string>()
@@ -178,18 +181,28 @@ export const appliquerLot = (deps: DepsLots) => async (id: string): Promise<Resu
   if (enCours.has(lot.id)) return err(validation('lot', 'deja_en_cours'))
   enCours.add(lot.id)
   try {
+    // Relecture sous verrou : un appel concurrent a pu appliquer le lot depuis la première lecture.
+    const frais = await deps.lots.lire(c.valeur.utilisateur, lot.id)
+    if (frais === undefined || (frais.statut !== 'valide' && frais.statut !== 'interrompu')) return err(validation('statut', 'lot_non_valide'))
+    lot = frais
     const demarre = await passer(deps, lot, 'en_cours')
     if (!demarre.ok) return demarre
     lot = demarre.valeur
-    const cas = deps.casTraces({ saisie: lot.id as never, canal: 'mcp', action: 'appliquerLot' })
+    const cas = deps.casTraces({ saisie: RepereSaisie.parse(lot.id), canal: lot.canal === 'chat' ? 'assistant' : 'mcp', action: 'appliquerLot' })
     const faits = new Map<number, ResultatLigne>(lot.resultats.map((r) => [r.rang, r]))
-    for (const ligne of lot.simulation) {
-      if (ligne.statut !== 'ok' || faits.get(ligne.rang)?.statut === 'applique') continue
-      const op = lot.operations[ligne.rang]
-      if (op === undefined) continue
-      faits.set(ligne.rang, await appliquerLigne(deps, cas, ligne, op))
-      // Point de reprise à chaque paquet.
-      if ((faits.size % LIMITES_LOT_ECRITURE.paquet) === 0) await deps.lots.ecrire({ ...lot, resultats: [...faits.values()], modifieLe: deps.horloge.maintenant() })
+    try {
+      for (const ligne of lot.simulation) {
+        if (ligne.statut !== 'ok' || faits.get(ligne.rang)?.statut === 'applique') continue
+        const op = lot.operations[ligne.rang]
+        if (op === undefined) continue
+        faits.set(ligne.rang, await appliquerLigne(deps, cas, ligne, op))
+        // Point de reprise à chaque paquet.
+        if ((faits.size % LIMITES_LOT_ECRITURE.paquet) === 0) await deps.lots.ecrire({ ...lot, resultats: [...faits.values()], modifieLe: deps.horloge.maintenant() })
+      }
+    } catch {
+      // Panne en cours de route : le lot est « interrompu » avec ce qui est déjà écrit, et se reprend sans rejouer les lignes faites.
+      await passer(deps, lot, 'interrompu', { resultats: [...faits.values()].sort((a, b) => a.rang - b.rang) })
+      return err(validation('lot', 'lot_interrompu'))
     }
     const resultats = [...faits.values()].sort((a, b) => a.rang - b.rang)
     const tout = resultats.every((r) => r.statut === 'applique') && resultats.length === lot.simulation.filter((l) => l.statut === 'ok').length
@@ -214,7 +227,7 @@ const appliquerLigne = async (deps: DepsLots, cas: CasLot, ligne: LigneSimulatio
   if (actuel === undefined) return echec('refuse', 'objet_introuvable', id)
   if (ligne.empreinte !== null && ligne.empreinte !== empreinteObjet(actuel as Objet)) return echec('conflit', 'conflit_modification', id)
   const r = actuel.type === 'application'
-    ? await cas.mettreAJourApplication({ id: actuel.id, ...(op.champs as object) })
+    ? await cas.mettreAJourApplication({ ...op.champs, id: actuel.id })
     : await cas.modifierObjet({ id: actuel.id, champs: op.champs, empreinte: ligne.empreinte ?? undefined })
   return r.ok ? { rang, statut: 'applique', id, code: null } : echec('refuse', code(r.erreur), id)
 }

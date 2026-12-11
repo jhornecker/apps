@@ -66,7 +66,7 @@ const deLots = async (i: Identite, j: JournalAccesMemoire, statut: 'simule' | 'v
   const t = '2026-11-29T09:00:00.000Z' as never
   await lots.ecrire({ id: 'LOT-1' as never, proprietaire: i.utilisateur()?.id ?? 'x', canal: 'mcp', client: null, statut, creeLe: t, modifieLe: t, valideLe: null, moyenValidation: null, appliqueLe: null,
     operations: [{ op: 'creer', cle: 'a1', type: 'application', champs: { titre: 'X', nature: 'saas', hebergement: 'saas', criticite: 'haute' } }],
-    simulation: [{ rang: 0, effet: 'creation', type: 'application', cible: null, champs: ['titre'], statut: 'ok', code: null, detail: null, empreinte: null }], resultats: [] })
+    simulation: [{ rang: 0, effet: 'creation', type: 'application', cible: null, champs: ['titre'], valeurs: [], statut: 'ok', code: null, detail: null, empreinte: null }], resultats: [] })
   return { ...(await base(i, j)), lots, casTraces: () => ({ creerApplication: async () => ({ ok: true, valeur: { id: 'APP-900' } }) }) as never }
 }
 // Évaluation d'architecture (UX-E10-L3) : graphe, contradiction, graphe validé, écart.

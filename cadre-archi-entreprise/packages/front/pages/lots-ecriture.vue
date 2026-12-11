@@ -8,9 +8,9 @@ import type { CouleurStatut } from '~/utils/statuts'
  * Lots d'écriture du MCP (UX-E14, V1) : « Mes lots » et le lot à valider. Tout vient du serveur (`/lots-ecriture`) ; la page présente et appelle
  * `validerLot` puis `appliquerLot` (la validation faite ici est toujours « page_cadre »), ou `refuserLot`. Aucune règle ici.
  */
-type Ligne = { rang: number; effet: 'creation' | 'modification'; type: string | null; cible: string | null; champs: string[]; statut: 'ok' | 'refuse'; code: string | null; detail: string | null }
+type Ligne = { rang: number; valeurs: { champ: string; avant: string | null; apres: string | null }[]; effet: 'creation' | 'modification'; type: string | null; cible: string | null; champs: string[]; statut: 'ok' | 'refuse'; code: string | null; detail: string | null }
 type Resultat = { rang: number; statut: 'applique' | 'refuse' | 'conflit' | 'erreur'; id: string | null; code: string | null }
-type Lot = { id: string; canal: 'mcp' | 'chat'; statut: string; creeLe: string; simulation: Ligne[]; resultats: Resultat[] }
+type Lot = { id: string; modifieLe: string; operations: unknown[]; canal: 'mcp' | 'chat'; statut: string; creeLe: string; simulation: Ligne[]; resultats: Resultat[] }
 
 const { t, d } = useI18n()
 const api = useApi()
@@ -23,6 +23,7 @@ const occupe = ref(false)
 const COULEURS: Record<string, CouleurStatut> = { simule: 'attente', en_attente_validation: 'attente', valide: 'attente', en_cours: 'attente', applique: 'conforme', applique_partiel: 'conforme', refuse: 'ecart', interrompu: 'ecart' }
 const couleur = (s: string): CouleurStatut => COULEURS[s] ?? 'brouillon'
 const aValider = (l: Lot): boolean => l.statut === 'simule' || l.statut === 'en_attente_validation'
+const ligneValeur = (v: { champ: string; avant: string | null; apres: string | null }): string => `${v.champ} : ${v.avant ?? '—'} → ${v.apres ?? '—'}`
 const quand = (iso: string): string => d(new Date(iso), 'heure')
 const prets = computed(() => ouvert.value?.simulation.filter((l) => l.statut === 'ok').length ?? 0)
 const compte = (effet: Ligne['effet']): number => ouvert.value?.simulation.filter((l) => l.effet === effet && l.statut === 'ok').length ?? 0
@@ -39,7 +40,7 @@ const charger = async (): Promise<void> => {
   }
 }
 const agir = async (commande: 'validerLot' | 'refuserLot' | 'appliquerLot', lot: Lot): Promise<Lot> =>
-  api.ecrire<Lot>(`commandes/${commande}`, 'POST', { id: lot.id })
+  api.ecrire<Lot>(`commandes/${commande}`, 'POST', commande === 'validerLot' ? { id: lot.id, vu: { modifieLe: lot.modifieLe, operations: lot.operations.length } } : { id: lot.id })
 const appliquer = async (): Promise<void> => {
   const lot = ouvert.value
   if (lot === undefined) return
@@ -71,16 +72,17 @@ const refuser = async (): Promise<void> => {
     occupe.value = false
   }
 }
-const ouvrir = (lot: Lot): void => {
-  ouvert.value = lot
+const ouvrir = async (lot: Lot): Promise<void> => {
   message.value = ''
+  // Relecture : l'humain valide ce que le serveur détient maintenant, pas la ligne de la liste.
+  try { ouvert.value = await api.lire<Lot>(`lots-ecriture/${lot.id}`) } catch { ouvert.value = lot }
 }
 
 onMounted(async () => {
   await charger()
   const demande = new URLSearchParams(window.location.search).get('lot')
   const trouve = lots.value.find((l) => l.id === demande)
-  if (trouve !== undefined) ouvrir(trouve)
+  if (trouve !== undefined) await ouvrir(trouve)
 })
 definirEcran({ titre: t('lots_ecriture.titre') })
 </script>
@@ -133,7 +135,16 @@ definirEcran({ titre: t('lots_ecriture.titre') })
               <td>{{ t(`lots_ecriture.effet.${l.effet}`) }}</td>
               <td>{{ l.type ?? '' }}</td>
               <td>{{ resultatDe(l.rang)?.id ?? l.cible ?? '' }}</td>
-              <td>{{ l.champs.join(', ') }}</td>
+              <td>
+                <ul class="valeurs">
+                  <li
+                    v-for="v in l.valeurs"
+                    :key="v.champ"
+                  >
+                    {{ ligneValeur(v) }}
+                  </li>
+                </ul>
+              </td>
               <td>
                 <Pill
                   :libelle="l.statut === 'ok' ? t('lots_ecriture.ligne_ok') : `${t('lots_ecriture.ligne_refuse')} · ${l.code ?? ''}${l.detail === null ? '' : ` (${l.detail})`}`"
@@ -147,7 +158,6 @@ definirEcran({ titre: t('lots_ecriture.titre') })
           {{ t('lots_ecriture.texte_source') }}
         </p>
         <p
-          v-if="message"
           role="status"
           data-testid="lot-message"
         >
@@ -221,6 +231,7 @@ definirEcran({ titre: t('lots_ecriture.titre') })
               <button
                 type="button"
                 class="bouton"
+                :aria-label="`${t('lots_ecriture.ouvrir')} ${l.id}`"
                 @click="ouvrir(l)"
               >
                 {{ t('lots_ecriture.ouvrir') }}
@@ -235,7 +246,8 @@ definirEcran({ titre: t('lots_ecriture.titre') })
 
 <style scoped>
 .lots-ecriture { display: flex; flex-direction: column; gap: 1rem; }
+.valeurs { margin: 0; padding: 0; list-style: none; }
 .actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }
 .tableau { width: 100%; border-collapse: collapse; }
-.tableau th, .tableau td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--bordure, #e5e7eb); }
+.tableau th, .tableau td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--bordure); }
 </style>

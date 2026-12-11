@@ -34,4 +34,10 @@ describe('lots d\'écriture sur fichiers', () => {
     expect(await d.purger('2026-06-01T00:00:00.000Z')).toBe(1)
     expect((await d.lister('a.durand')).map((l) => l.id)).toEqual(['LOT-2'])
   })
+
+  it('numérote différemment deux demandes simultanées', async () => {
+    const d = new DepotLotsFichiers(racine)
+    const [a, b] = await Promise.all([d.prochainId(), d.prochainId()])
+    expect(a).not.toBe(b)
+  })
 })
