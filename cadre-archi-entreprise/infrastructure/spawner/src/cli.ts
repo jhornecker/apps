@@ -7,7 +7,9 @@ import * as compose from './commandes.ts'
 import { proxy, type Contexte } from './commandes.ts'
 import * as kubernetes from './commandes-k8s.ts'
 import { executeurReel } from './executeur.ts'
-import { racineAbsolue, ErreurSpawner } from './registre.ts'
+import { rafraichirEtat } from './etat.ts'
+import { lireDescripteurClient, listerCodes, racineAbsolue, ErreurSpawner, verifierCode } from './registre.ts'
+import { veiller } from './veiller.ts'
 import { RACINE_PAR_DEFAUT } from './rendu-compose.ts'
 import { ErreurSecrets } from './secrets.ts'
 import { ErreurRendu } from './rendu-compose.ts'
@@ -22,11 +24,14 @@ Commandes :
   cadre-spawn appliquer <code>                  re-rend depuis client.yaml et applique (idempotent)
   cadre-spawn arreter <code>                    arrête la stack (volumes conservés)
   cadre-spawn demarrer <code>                   la redémarre
-  cadre-spawn etat [<code>]                     état voulu et santé des briques
+  cadre-spawn etat [<code>] [--ecrire]          état voulu et santé des briques ; --ecrire réécrit clients/<code>/etat.json (lu par le hub)
   cadre-spawn mettre-a-jour <code> <version>    change le tag des images, tire et recrée
   cadre-spawn sauvegarder <code>                archive tar.gz du référentiel dans <racine>/sauvegardes/<code>/
   cadre-spawn supprimer <code> [--oui-je-confirme <code>]
                                                 sauvegarde forcée, confirmation, puis suppression IRRÉVERSIBLE
+  cadre-spawn veiller [--intervalle <s>] [--une-fois]
+                                                boucle du hub : traite <racine>/demandes/*.json une par une (commandes ci-dessus),
+                                                les range dans demandes/traitees/ et remonte l'état de chaque client (etat.json)
   cadre-spawn proxy [--email <adresse>]         rend et démarre le proxy partagé Traefik (pilote compose seulement)
 
 Pilote (option globale --pilote, ou CADRE_SPAWNER_PILOTE ; défaut compose) :
@@ -40,6 +45,8 @@ Environnement :
   CADRE_K8S_CHART        chart Helm (défaut : infrastructure/k8s/cadre du dépôt)
   CADRE_K8S_CLASSE_INGRESS, CADRE_K8S_CLUSTER_ISSUER, CADRE_K8S_STORAGE_CLASS, CADRE_K8S_NAMESPACE_INGRESS,
   CADRE_K8S_REGISTRE, CADRE_K8S_PULL_SECRETS (noms séparés par des virgules)   réglages du cluster, pilote kubernetes
+  CADRE_SPAWNER_INTERVALLE_S   intervalle de « veiller » en secondes (défaut 10)
+  CADRE_HUB_URL          URL du hub, rendue dans CADRE_HUB_URL de l'API de chaque client (annuaire des personnes)
   CADRE_ACME_EMAIL       contact Let's Encrypt pour « proxy »
   SOPS_AGE_KEY_FILE      clé age de la VM, lue par sops
 `
@@ -121,7 +128,8 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
     ...(deps.demander !== undefined ? { demander: deps.demander } : {}),
     maintenant: deps.maintenant ?? (() => new Date()),
     ...(deps.env['CADRE_ACME_EMAIL'] !== undefined ? { emailAcme: deps.env['CADRE_ACME_EMAIL'] } : {}),
-    ...(pilote === 'kubernetes' ? { k8s: configK8s(deps.env) } : {}),
+    ...(deps.env['CADRE_HUB_URL'] !== undefined && deps.env['CADRE_HUB_URL'] !== '' ? { urlHub: deps.env['CADRE_HUB_URL'] } : {}),
+    ...(pilote === 'kubernetes' || commande === 'veiller' ? { k8s: configK8s(deps.env) } : {}),
   }
   const cmd = pilote === 'kubernetes' ? kubernetes : compose
   const args = [...reste]
@@ -145,10 +153,40 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
         exigerArguments(args, 1, 'demarrer <code>')
         await cmd.demarrer(ctx, args[0] ?? '')
         break
-      case 'etat':
-        if (args.length > 1) throw new ErreurSpawner('Usage : cadre-spawn etat [<code>]')
+      case 'etat': {
+        const ecrire = args.includes('--ecrire')
+        if (ecrire) args.splice(args.indexOf('--ecrire'), 1)
+        if (args.length > 1) throw new ErreurSpawner('Usage : cadre-spawn etat [<code>] [--ecrire]')
         await cmd.etat(ctx, args[0])
+        if (ecrire) {
+          const codes = args[0] !== undefined ? [verifierCode(args[0])] : await listerCodes(ctx.racine)
+          for (const c of codes) {
+            const d = await lireDescripteurClient(ctx.racine, c)
+            const p: Pilote = d.pilote ?? pilote
+            await rafraichirEtat(ctx, c, p === 'kubernetes' ? kubernetes.pilotageK8s : compose.pilotageCompose, p)
+          }
+          ctx.ecrire(`etat.json écrit pour ${String(codes.length)} client(s)`)
+        }
         break
+      }
+      case 'veiller': {
+        const brut = extraireOption(args, '--intervalle') ?? deps.env['CADRE_SPAWNER_INTERVALLE_S'] ?? '10'
+        const uneFois = args.includes('--une-fois')
+        if (uneFois) args.splice(args.indexOf('--une-fois'), 1)
+        exigerArguments(args, 0, 'veiller [--intervalle <secondes>] [--une-fois]')
+        const secondes = Number(brut)
+        if (!Number.isFinite(secondes) || secondes < 1 || secondes > 3600) throw new ErreurSpawner('Intervalle invalide : 1 à 3600 secondes')
+        let arret = uneFois
+        const stop = (): void => {
+          arret = true
+        }
+        if (!uneFois) {
+          process.once('SIGINT', stop)
+          process.once('SIGTERM', stop)
+        }
+        await veiller(ctx, { piloteParDefaut: pilote, intervalleMs: secondes * 1000, continuer: () => !arret })
+        break
+      }
       case 'mettre-a-jour':
         exigerArguments(args, 2, 'mettre-a-jour <code> <version>')
         await cmd.mettreAJour(ctx, args[0] ?? '', args[1] ?? '')

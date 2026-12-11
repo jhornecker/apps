@@ -17,6 +17,7 @@ const MOTIF_CPU = /^(?:[0-9]+|[0-9]+\.[0-9]+)$/
 export const DONNEES_DEPART = ['aucun', 'demo-assurance', 'demo-hopital'] as const
 export const TOPOLOGIES = ['groupee', 'separee'] as const
 export const ETATS = ['actif', 'arrete', 'supprime'] as const
+export const PILOTES_CLIENT = ['compose', 'kubernetes'] as const
 
 export type CodeClient = string
 
@@ -163,6 +164,8 @@ export const schemaDescripteur = z
     domaines_autorises: domainesAutorises,
     ressources: ressources.prefault({}),
     kubernetes: z.strictObject({ topologie: z.enum(TOPOLOGIES).default('separee') }).prefault({}),
+    /** Hébergement du client (choisi dans le hub). Absent : le pilote global du spawner (`--pilote`, défaut compose) s'applique. */
+    pilote: z.enum(PILOTES_CLIENT).optional(),
     etat: z.enum(ETATS).default('actif'),
   })
   .superRefine((d, ctx) => {

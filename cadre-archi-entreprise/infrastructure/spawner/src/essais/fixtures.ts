@@ -87,4 +87,5 @@ export const SECRETS_MAXIMAUX: Secrets = {
   CADRE_TEAMS_CLIENT_SECRET: 'secret-teams-essai',
   CADRE_SMTP_MOT_DE_PASSE: 'mdp-smtp-essai',
   CADRE_PLAUD_MCP_JETON: 'jeton-plaud-essai',
+  CADRE_HUB_JETON: 'jeton-hub-essai',
 }

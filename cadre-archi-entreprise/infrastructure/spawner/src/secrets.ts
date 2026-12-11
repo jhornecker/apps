@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { parse, stringify } from 'yaml'
 import type { Descripteur } from './descripteur.ts'
 import type { Executeur } from './executeur.ts'
@@ -9,7 +9,7 @@ import type { Executeur } from './executeur.ts'
  * message d'erreur ni dans un journal : seuls les NOMS sont cités.
  */
 
-export const SECRETS_GENERES = ['CADRE_SESSION_CLE'] as const
+export const SECRETS_GENERES = ['CADRE_SESSION_CLE', 'CADRE_HUB_JETON'] as const
 export const SECRETS_FOURNIS = [
   'CADRE_OIDC_CLIENT_SECRET',
   'CADRE_ASSISTANT_CLE',
@@ -36,6 +36,12 @@ export type Aleatoire = (octets: number) => Buffer
 /** CADRE_SESSION_CLE : 48 octets aléatoires, base64url (64 caractères). */
 export const genererCleSession = (aleatoire: Aleatoire = randomBytes): string => aleatoire(48).toString('base64url')
 
+/** CADRE_HUB_JETON : 32 octets aléatoires (UX-E15-F06), base64url. Le hub n'en garde que l'empreinte SHA-256. */
+export const genererJetonHub = (aleatoire: Aleatoire = randomBytes): string => aleatoire(32).toString('base64url')
+
+/** Empreinte SHA-256 (hexadécimal) du jeton, seule trace que le hub en conserve (`clients/<code>/jeton-hub.sha256`). */
+export const empreinteJeton = (jeton: string): string => createHash('sha256').update(jeton, 'utf8').digest('hex')
+
 /** Ajoute les secrets générés manquants. Ne remplace jamais un secret existant (la rotation fait perdre les sessions). */
 export const completerSecretsGeneres = (secrets: Secrets, aleatoire: Aleatoire = randomBytes): { readonly secrets: Secrets; readonly generes: readonly NomSecretGenere[] } => {
   const sortie: Partial<Record<NomSecret, string>> = { ...secrets }
@@ -43,6 +49,10 @@ export const completerSecretsGeneres = (secrets: Secrets, aleatoire: Aleatoire =
   if (sortie.CADRE_SESSION_CLE === undefined || sortie.CADRE_SESSION_CLE === '') {
     sortie.CADRE_SESSION_CLE = genererCleSession(aleatoire)
     generes.push('CADRE_SESSION_CLE')
+  }
+  if (sortie.CADRE_HUB_JETON === undefined || sortie.CADRE_HUB_JETON === '') {
+    sortie.CADRE_HUB_JETON = genererJetonHub(aleatoire)
+    generes.push('CADRE_HUB_JETON')
   }
   return { secrets: sortie, generes }
 }

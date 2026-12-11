@@ -36,6 +36,8 @@ export type OptionsHelm = {
   readonly imagePullSecrets?: readonly string[]
   /** Namespace du contrôleur d'ingress (défaut du chart : ingress-nginx). */
   readonly namespaceIngress?: string
+  /** URL du hub appelée par l'API du client (CADRE_HUB_URL) ; absente : variables du hub non rendues. */
+  readonly urlHub?: string
 }
 
 export type FichiersHelm = { readonly 'values.yaml': string; readonly 'secret.yaml': string }
@@ -104,7 +106,7 @@ export const rendreValeursHelm = (d: Descripteur, secrets: Secrets, options: Opt
   const adresses = adressesK8s(topologie)
   const r = d.ressources
   const front = separer(variablesFront(d, adresses))
-  const api = separer(variablesApi(d, secrets, adresses))
+  const api = separer(variablesApi(d, secrets, adresses, options.urlHub !== undefined ? { url: options.urlHub } : undefined))
   const rendu = separer(variablesRendu(d))
   const mcp = separer(variablesMcp(d))
   const n = d.offre.notifications

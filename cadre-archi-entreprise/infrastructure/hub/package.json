@@ -1,0 +1,29 @@
+{
+  "name": "cadre-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hub d'administration multi-client de Cadre : clients, formulaire, actions, journal, annuaire des personnes.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "cadre-hub": "dist/hub/src/serveur.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/hub/src/serveur.js",
+    "dev": "CADRE_HUB_AUTH=dev node --experimental-strip-types src/serveur.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.0",
+    "@fastify/formbody": "^8.0.0",
+    "fastify": "^5.0.0",
+    "openid-client": "^6.0.0",
+    "yaml": "^2.6.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

@@ -90,7 +90,8 @@ describe('cadre-spawn --pilote kubernetes : creer', () => {
     expect(existsSync(dossier('.env'))).toBe(false)
     expect(existsSync(dossier('secret.yaml'))).toBe(false)
     expect(statSync(dossier('secrets.enc.yaml')).mode & 0o777).toBe(0o600)
-    for (const f of readdirSync(join(racine, 'clients', 'acme'))) expect(readFileSync(dossier(f), 'utf8'), f).not.toMatch(new RegExp(`${SECRET_OIDC}|[A-Za-z0-9_-]{64}`))
+    // jeton-hub.sha256 : empreinte SHA-256 du jeton du client (64 caractères hexadécimaux), voulue ; le jeton lui-même n'est jamais écrit
+    for (const f of readdirSync(join(racine, 'clients', 'acme')).filter((n) => n !== 'jeton-hub.sha256')) expect(readFileSync(dossier(f), 'utf8'), f).not.toMatch(new RegExp(`${SECRET_OIDC}|[A-Za-z0-9_-]{64}`))
     for (const a of appels) expect(a.args.join(' '), `${a.commande} ${a.args[0] ?? ''}`).not.toContain(SECRET_OIDC)
     expect([...sorties, ...erreurs].join('\n')).not.toContain(SECRET_OIDC)
     // la clé de session générée est chiffrée avant d'être écrite, et envoyée au cluster par l'entrée standard seulement

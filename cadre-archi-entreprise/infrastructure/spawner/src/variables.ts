@@ -41,7 +41,10 @@ const variablesGroupes = (d: Descripteur): EnvAbstrait => ({
   CADRE_GROUPES_LECTEUR: d.idp.groupes.lecteur.join(','),
 })
 
-export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresses): EnvAbstrait => {
+/** Hub d'administration (UX-E15-F06) : URL à appeler et jeton propre au client. Consommées par UX-E15-F07, à venir. */
+export type LienHub = { readonly url: string }
+
+export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresses, hub?: LienHub): EnvAbstrait => {
   const { assistant: a, notifications: n, transcriptions: t } = d.offre
   const env: EnvAbstrait = {
     CADRE_REFERENTIEL: '/data/referentiel',
@@ -94,6 +97,10 @@ export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresse
   si(env, 'CADRE_SMTP_TLS_IMPLICITE', n.smtp_tls_implicite)
   si(env, 'CADRE_SMTP_UTILISATEUR', n.smtp_utilisateur)
   if (secrets.CADRE_SMTP_MOT_DE_PASSE !== undefined) env['CADRE_SMTP_MOT_DE_PASSE'] = secretFacultatif('CADRE_SMTP_MOT_DE_PASSE')
+  if (hub !== undefined) {
+    env['CADRE_HUB_URL'] = hub.url
+    if (secrets.CADRE_HUB_JETON !== undefined) env['CADRE_HUB_JETON'] = secretFacultatif('CADRE_HUB_JETON')
+  }
   return env
 }
 

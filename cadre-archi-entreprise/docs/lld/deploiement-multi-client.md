@@ -192,6 +192,16 @@ Les comptes et les rôles restent **dans le CIAM** (§ 6 Q1) : Cadre ne stocke a
   **maquette d'abord**, validée par le porteur, puis développement serveur. Le hub n'expose que la route `/clients/<code>/personnes`.
 - **Hors V1** : import en masse, invitation par lot.
 
+Précisions et écarts constatés à la réalisation de D4 et D4 bis (hub et annuaire écrits ; essai sur un vrai tenant et une vraie VM non fait) :
+
+- **Échange hub / spawner par le registre** : demandes `demandes/<horodatage>-<code>-<action>.json` traitées par `cadre-spawn veiller`, état remonté dans `clients/<code>/etat.json`, journal `journal/hub.jsonl` en ajout seul. Formats définis une fois, dans `infrastructure/spawner/src/echanges.ts`, importés par le hub.
+- **Création** : le hub dépose la fiche et les secrets FOURNIS (chiffrés par `sops -e`) dans `clients/<code>/`, puis la demande `creer` ; le spawner complète les secrets générés (clé de session, jeton du hub) et rend. Un client déposé et pas encore créé s'affiche « En attente ».
+- **Descripteur** : champ ajouté `pilote: compose | kubernetes` (l'hébergement se choisit dans le hub). Absent, le pilote global du spawner s'applique.
+- **Jeton du hub (F06)** : `CADRE_HUB_JETON` (32 octets) est un secret GÉNÉRÉ par le spawner (créé aussi, une fois, à l'`appliquer` d'un client antérieur) ; il écrit `clients/<code>/jeton-hub.sha256`. `CADRE_HUB_URL` vient de la variable `CADRE_HUB_URL` du spawner. Les deux sont rendues dans l'API, consommées par UX-E15-F07 (à venir).
+- **Route** : `/api/clients/<code>/personnes` (et `/<id>` pour PATCH/DELETE), et non `/clients/<code>/personnes` : le préfixe `/api` sépare l'API des stacks des pages d'opérateur.
+- **`mettre-a-jour`** fait désormais une sauvegarde avant de changer de version (maquette validée) ; si elle échoue, rien n'est changé.
+- **Non fait** : renouvellement d'un secret depuis le hub (le hub ne peut pas déchiffrer : il faudrait un fichier de mises à jour fusionné par le spawner), mesure du disque du référentiel, adaptateur Cognito, limitation de débit de l'API de l'annuaire.
+
 ### 2.5 Images
 
 Les images sont construites **une fois par version** par la CI et poussées vers un registre privé (`ghcr.io/jhornecker/cadre-{api,front,mcp,rendu}`),

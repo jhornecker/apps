@@ -33,6 +33,8 @@ export type OptionsRendu = {
   readonly racine: string
   /** Nom du résolveur de certificats du proxy (voir `proxy.ts`). */
   readonly resolveurTls?: string
+  /** URL du hub appelée par l'API du client (CADRE_HUB_URL) ; absente : variables du hub non rendues. */
+  readonly urlHub?: string
 }
 
 export type FichiersRendus = { readonly 'compose.yml': string; readonly '.env': string }
@@ -144,7 +146,7 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
     api: {
       ...durcissement(),
       image: image('api', d),
-      environment: versCompose(variablesApi(d, secrets, ADRESSES)),
+      environment: versCompose(variablesApi(d, secrets, ADRESSES, options.urlHub !== undefined ? { url: options.urlHub } : undefined)),
       volumes: ['referentiel:/data/referentiel', 'preparation:/data/preparation', 'traces:/data/traces', 'conversations:/data/conversations'],
       // Sortie nécessaire (IdP, IA, mails) ; aucun port publié : l'api reste injoignable de l'extérieur.
       networks: ['interne', 'public'],

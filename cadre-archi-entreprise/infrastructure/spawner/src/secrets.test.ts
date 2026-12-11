@@ -4,8 +4,10 @@ import type { Executeur } from './executeur.ts'
 import {
   chiffrerSecrets,
   completerSecretsGeneres,
+  empreinteJeton,
   ErreurSecrets,
   genererCleSession,
+  genererJetonHub,
   lireSecretsChiffres,
   secretsManquants,
   secretsRequis,
@@ -22,11 +24,21 @@ describe('secrets', () => {
     expect(genererCleSession()).not.toBe(cle)
   })
 
+  it('génère le jeton du hub : 32 octets aléatoires, empreinte SHA-256 stable', () => {
+    const jeton = genererJetonHub()
+    expect(Buffer.from(jeton, 'base64url')).toHaveLength(32)
+    expect(empreinteJeton('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+    expect(genererJetonHub()).not.toBe(jeton)
+  })
+
   it('ne remplace jamais un secret existant', () => {
-    const r = completerSecretsGeneres({ CADRE_SESSION_CLE: 'existante' })
+    const r = completerSecretsGeneres({ CADRE_SESSION_CLE: 'existante', CADRE_HUB_JETON: 'jeton-existant' })
     expect(r.generes).toEqual([])
     expect(r.secrets.CADRE_SESSION_CLE).toBe('existante')
-    expect(completerSecretsGeneres({}).generes).toEqual(['CADRE_SESSION_CLE'])
+    expect(r.secrets.CADRE_HUB_JETON).toBe('jeton-existant')
+    expect(completerSecretsGeneres({}).generes).toEqual(['CADRE_SESSION_CLE', 'CADRE_HUB_JETON'])
+    // un client créé avant le hub reçoit son jeton sans perdre sa clé de session
+    expect(completerSecretsGeneres({ CADRE_SESSION_CLE: 'existante' }).generes).toEqual(['CADRE_HUB_JETON'])
   })
 
   it('liste les secrets requis selon l\'offre, sans valeur', () => {

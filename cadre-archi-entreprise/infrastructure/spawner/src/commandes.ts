@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseDocument } from 'yaml'
 import { lireDescripteur, verifierDomainesLibres, type Descripteur } from './descripteur.ts'
+import type { NomBrique, EtatBriqueValeur } from './echanges.ts'
+import type { Pilotage } from './etat.ts'
 import type { Executeur, ResultatCommande } from './executeur.ts'
 import type { OptionsHelm } from './rendu-helm.ts'
 import { rendreProxy } from './proxy.ts'
@@ -24,6 +26,7 @@ import {
 import {
   chiffrerSecrets,
   completerSecretsGeneres,
+  empreinteJeton,
   lireSecretsChiffres,
   secretsManquants,
   type Aleatoire,
@@ -47,6 +50,8 @@ export type Contexte = {
   readonly aleatoire?: Aleatoire
   readonly emailAcme?: string
   readonly resolveurTls?: string
+  /** URL du hub que l'API du client appelle (CADRE_HUB_URL de la stack) ; absente : l'annuaire du hub n'est pas câblé. */
+  readonly urlHub?: string
   /** Réglages du pilote kubernetes (absent en pilote compose). */
   readonly k8s?: ConfigK8s
 }
@@ -79,7 +84,11 @@ const composeClient = (ctx: Contexte, code: string, args: readonly string[]): Pr
   return ctx.executeur('docker', ['compose', '-p', nomProjet(code), '-f', c.compose, '--env-file', c.env, ...args], { cwd: c.dossier })
 }
 
-const options = (ctx: Contexte) => ({ racine: ctx.racine, ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}) })
+const options = (ctx: Contexte) => ({
+  racine: ctx.racine,
+  ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}),
+  ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}),
+})
 
 export type SecretsRassembles = { readonly secrets: Secrets; readonly generes: boolean; readonly source: string | undefined }
 
@@ -97,6 +106,9 @@ export const ecrireSecrets = async (ctx: Contexte, code: string, r: SecretsRasse
   const cible = chemins(ctx, code).secrets
   if (r.generes) await ecrireFichier(cible, await chiffrerSecrets(r.secrets, cible, ctx.executeur, ctx.racine), 0o600)
   else if (r.source !== undefined) await ecrireFichier(cible, await readFile(r.source, 'utf8'), 0o600)
+  // Le hub ne garde que l'empreinte du jeton propre au client (comparaison en temps constant côté hub).
+  const jeton = r.secrets.CADRE_HUB_JETON
+  if (jeton !== undefined) await ecrireFichier(join(chemins(ctx, code).dossier, FICHIERS.jetonHub), `${empreinteJeton(jeton)}\n`, 0o644)
 }
 
 export const controlerDomaines = async (ctx: Contexte, d: Descripteur): Promise<void> => {
@@ -136,7 +148,12 @@ const demarrerStack = async (ctx: Contexte, d: Descripteur): Promise<void> => {
 }
 
 /** creer <client.yaml> [--secrets <fichier chiffré>] : valide, génère les secrets manquants, rend, démarre. */
-export const creer = async (ctx: Contexte, fichierDescripteur: string, fichierSecrets?: string): Promise<void> => {
+export type OptionsCreation = {
+  /** La fiche (et ses secrets fournis) a déjà été déposée dans le registre par le hub : on la lit sur place. */
+  readonly depose?: boolean
+}
+
+export const creer = async (ctx: Contexte, fichierDescripteur: string, fichierSecrets?: string, opts: OptionsCreation = {}): Promise<void> => {
   let texte: string
   try {
     texte = await readFile(fichierDescripteur, 'utf8')
@@ -146,7 +163,7 @@ export const creer = async (ctx: Contexte, fichierDescripteur: string, fichierSe
   const d = lireDescripteur(texte)
   if (d.etat === 'supprime') throw new ErreurSpawner('Un client à l\'état « supprime » ne se crée pas')
   const c = chemins(ctx, d.code)
-  if (await existe(c.descripteur)) throw new ErreurSpawner(`Le client ${d.code} existe déjà : modifier son client.yaml puis « appliquer »`)
+  if (await existe(opts.depose === true ? c.compose : c.descripteur)) throw new ErreurSpawner(`Le client ${d.code} existe déjà : modifier son client.yaml puis « appliquer »`)
   await controlerDomaines(ctx, d)
   const rassembles = await rassemblerSecrets(ctx, d.code, fichierSecrets)
   const { secrets } = rassembles
@@ -211,6 +228,8 @@ export const mettreAJour = async (ctx: Contexte, code: string, version: string):
     ctx.ecrire(`Client ${code} : déjà en version ${version}`)
     return
   }
+  // Maquette validée : la mise à jour est précédée d'une sauvegarde. Si elle échoue, rien n'est changé.
+  await sauvegarder(ctx, code)
   const c = chemins(ctx, code)
   const composeAvant = await readFile(c.compose, 'utf8').catch(() => undefined)
   const texteAvant = await modifierDescripteur(ctx, code, 'version', version)
@@ -331,4 +350,30 @@ export const proxy = async (ctx: Contexte, email?: string): Promise<void> => {
   await ecrireFichier(compose, contenu, 0o644)
   ctx.ecrire('Proxy : docker compose -p cadre-proxy up -d --wait')
   exiger(await ctx.executeur('docker', ['compose', '-p', 'cadre-proxy', '-f', compose, 'up', '-d', '--wait'], { cwd: dossier }), 'docker compose up (proxy)')
+}
+
+/** Brique de l'état remonté pour un service Compose (`rendu-python` s'appelle `rendu` côté hub). */
+const briqueDeService = (service: string | undefined): NomBrique | undefined =>
+  service === 'front' || service === 'api' || service === 'mcp' ? service : service === 'rendu-python' ? 'rendu' : undefined
+
+const valeurDepuisCompose = (l: LignePs, arrete: boolean): EtatBriqueValeur => {
+  const sante = l.Health ?? ''
+  if (l.State === 'running') return sante === 'unhealthy' ? 'ne-repond-pas' : sante === 'starting' ? 'demarrage' : 'repond'
+  if (l.State === 'paused') return 'arretee'
+  return arrete ? 'arretee' : 'ne-repond-pas'
+}
+
+/** Pilotage compose pour l'état remonté : `docker compose ps --all --format json`. */
+export const pilotageCompose: Pilotage = {
+  appliquee: (ctx, code) => existe(chemins(ctx, code).compose),
+  briques: async (ctx, d) => {
+    const r = await composeClient(ctx, d.code, ['ps', '--all', '--format', 'json'])
+    if (r.code !== 0) return undefined
+    const sortie = new Map<NomBrique, EtatBriqueValeur>()
+    for (const l of lireSortiePs(r.sortie)) {
+      const nom = briqueDeService(l.Service)
+      if (nom !== undefined) sortie.set(nom, valeurDepuisCompose(l, d.etat === 'arrete'))
+    }
+    return sortie
+  },
 }

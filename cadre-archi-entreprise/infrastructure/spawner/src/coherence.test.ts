@@ -9,7 +9,7 @@ const lire = (relatif: string): string => readFileSync(fileURLToPath(new URL(rel
 // Relatifs à infrastructure/spawner/src/ : ../../ = infrastructure/, ../../../ = racine de cadre-archi-entreprise.
 const composeRacine = lire('../../../docker-compose.yml')
 const configurationTs = lire('../../../packages/api/src/configuration.ts')
-const rendu = rendreCompose(descripteurMaximal(), SECRETS_MAXIMAUX, { racine: '/srv/cadre' })
+const rendu = rendreCompose(descripteurMaximal(), SECRETS_MAXIMAUX, { racine: '/srv/cadre', urlHub: 'https://hub.exemple.fr/api' })
 
 describe('cohérence des variables CADRE_* / NUXT_*', () => {
   it('lit des ensembles non triviaux dans les trois sources', () => {
@@ -32,6 +32,7 @@ describe('cohérence des variables CADRE_* / NUXT_*', () => {
   it('les exceptions sont à jour et aucune variable de développement n\'est rendue', () => {
     const r = comparerVariables({ composeRacine, configurationTs, rendu })
     expect(r.exceptionsObsoletes).toEqual([])
+    expect(r.renduesEnAvanceObsoletes).toEqual([])
     expect(r.interditesRendues).toEqual([])
   })
 

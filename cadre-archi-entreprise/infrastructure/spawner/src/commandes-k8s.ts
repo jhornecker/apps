@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { lireDescripteur, type Descripteur } from './descripteur.ts'
+import type { EtatBriqueValeur, NomBrique } from './echanges.ts'
+import type { Pilotage } from './etat.ts'
 import type { OptionsCommande, ResultatCommande } from './executeur.ts'
 import {
   chemins,
@@ -15,6 +17,7 @@ import {
   rassemblerSecrets,
   verifierSecretsPresents,
   type Contexte,
+  type OptionsCreation,
   type OptionsSuppression,
 } from './commandes.ts'
 import {
@@ -44,7 +47,7 @@ const config = (ctx: Contexte): NonNullable<Contexte['k8s']> => {
 
 const optionsHelm = (ctx: Contexte): OptionsHelm => {
   const { chart: _chart, ...reste } = config(ctx)
-  return reste
+  return { ...reste, ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}) }
 }
 
 const kubectl = (ctx: Contexte, args: readonly string[], options?: OptionsCommande): Promise<ResultatCommande> => ctx.executeur('kubectl', args, options)
@@ -79,7 +82,7 @@ const exigerRendu = async (ctx: Contexte, code: string): Promise<Descripteur> =>
 }
 
 /** creer <client.yaml> [--secrets <fichier chiffré>] : valide, génère les secrets manquants, rend, applique. */
-export const creer = async (ctx: Contexte, fichierDescripteur: string, fichierSecrets?: string): Promise<void> => {
+export const creer = async (ctx: Contexte, fichierDescripteur: string, fichierSecrets?: string, opts: OptionsCreation = {}): Promise<void> => {
   let texte: string
   try {
     texte = await readFile(fichierDescripteur, 'utf8')
@@ -89,7 +92,7 @@ export const creer = async (ctx: Contexte, fichierDescripteur: string, fichierSe
   const d = lireDescripteur(texte)
   if (d.etat === 'supprime') throw new ErreurSpawner('Un client à l\'état « supprime » ne se crée pas')
   const c = chemins(ctx, d.code)
-  if (await existe(c.descripteur)) throw new ErreurSpawner(`Le client ${d.code} existe déjà : modifier son client.yaml puis « appliquer »`)
+  if (await existe(opts.depose === true ? c.values : c.descripteur)) throw new ErreurSpawner(`Le client ${d.code} existe déjà : modifier son client.yaml puis « appliquer »`)
   await controlerDomaines(ctx, d)
   const rassembles = await rassemblerSecrets(ctx, d.code, fichierSecrets)
   const { secrets } = rassembles
@@ -138,6 +141,8 @@ export const mettreAJour = async (ctx: Contexte, code: string, version: string):
     ctx.ecrire(`Client ${code} : déjà en version ${version}`)
     return
   }
+  // Maquette validée : la mise à jour est précédée d'une sauvegarde. Si elle échoue, rien n'est changé.
+  await sauvegarder(ctx, code)
   const c = chemins(ctx, code)
   const valuesAvant = await readFile(c.values, 'utf8').catch(() => undefined)
   const texteAvant = await modifierDescripteur(ctx, code, 'version', version)
@@ -198,7 +203,15 @@ export const supprimer = async (ctx: Contexte, code: string, opts: OptionsSuppre
 
 type Pod = {
   readonly metadata?: { readonly name?: string }
-  readonly status?: { readonly phase?: string; readonly containerStatuses?: readonly { readonly ready?: boolean; readonly restartCount?: number }[] }
+  readonly status?: {
+    readonly phase?: string
+    readonly containerStatuses?: readonly {
+      readonly name?: string
+      readonly ready?: boolean
+      readonly restartCount?: number
+      readonly state?: { readonly waiting?: { readonly reason?: string } }
+    }[]
+  }
 }
 
 const lirePods = (sortie: string): readonly Pod[] => {
@@ -246,4 +259,29 @@ export const etat = async (ctx: Contexte, code?: string): Promise<void> => {
       ctx.ecrire(`${c}  descripteur illisible : ${e instanceof Error ? e.message.split('\n')[0] ?? '' : ''}`)
     }
   }
+}
+
+const NOMS_BRIQUES: readonly string[] = ['front', 'api', 'rendu', 'mcp']
+
+/** Pilotage kubernetes pour l'état remonté : `kubectl get pods -o json`, un conteneur par brique (les deux topologies). */
+export const pilotageK8s: Pilotage = {
+  appliquee: (ctx, code) => existe(chemins(ctx, code).values),
+  briques: async (ctx, d) => {
+    const r = await kubectl(ctx, ['get', 'pods', '-n', nomNamespace(d.code), '-o', 'json'])
+    if (r.code !== 0) return undefined
+    const sortie = new Map<NomBrique, EtatBriqueValeur>()
+    const rang: Record<EtatBriqueValeur, number> = { repond: 3, demarrage: 2, 'ne-repond-pas': 1, arretee: 0, desactivee: 0, inconnu: 0 }
+    for (const p of lirePods(r.sortie)) {
+      for (const c of p.status?.containerStatuses ?? []) {
+        const nom = c.name
+        if (nom === undefined || !NOMS_BRIQUES.includes(nom)) continue
+        const attente = c.state?.waiting?.reason
+        const valeur: EtatBriqueValeur = c.ready === true ? 'repond' : attente === 'ContainerCreating' || attente === 'PodInitializing' ? 'demarrage' : 'ne-repond-pas'
+        const avant = sortie.get(nom as NomBrique)
+        // Plusieurs réplicas : la brique répond si l'un d'eux répond.
+        if (avant === undefined || rang[valeur] > rang[avant]) sortie.set(nom as NomBrique, valeur)
+      }
+    }
+    return sortie
+  },
 }

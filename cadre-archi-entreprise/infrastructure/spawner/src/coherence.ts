@@ -30,6 +30,15 @@ export const EXCEPTIONS_CONFIGURATION: Readonly<Record<string, string>> = {
   CADRE_ENDOFLIFE_DELAI_MS: 'défaut de l\'application (10 s)',
 }
 
+/**
+ * Variables que le gabarit rend EN AVANT de leur consommateur : ni le compose racine ni `configuration.ts` ne les lisent encore.
+ * Quand l'application les lira, le test échoue (exception obsolète) : retirer alors l'entrée ci-dessous.
+ */
+export const RENDUES_SANS_CONSOMMATEUR: Readonly<Record<string, string>> = {
+  CADRE_HUB_URL: 'adresse du hub appelée par l\'API ; consommée par UX-E15-F07 (écran Paramétrage > Utilisateurs), à venir',
+  CADRE_HUB_JETON: 'jeton propre au client pour le hub (UX-E15-F06) ; consommé par UX-E15-F07, à venir',
+}
+
 /** Variables de développement ou de calibrage : ne doivent JAMAIS apparaître dans un déploiement client. */
 export const VARIABLES_JAMAIS_DEPLOYEES: Readonly<Record<string, string>> = {
   CADRE_DEBUG_JETON: 'journalise les revendications décodées d\'un jeton refusé : développement seulement',
@@ -83,6 +92,8 @@ export type RapportCoherence = {
   readonly oublieesDeLaConfiguration: readonly string[]
   /** Exceptions qui sont en fait rendues par le gabarit (liste obsolète). */
   readonly exceptionsObsoletes: readonly string[]
+  /** Entrées de RENDUES_SANS_CONSOMMATEUR que le gabarit ne rend plus, ou que l'application lit déjà (liste à mettre à jour). */
+  readonly renduesEnAvanceObsoletes: readonly string[]
   /** Variables de développement présentes dans le gabarit (interdit). */
   readonly interditesRendues: readonly string[]
 }
@@ -97,6 +108,7 @@ export const comparerVariables = (entrees: { readonly composeRacine: string; rea
     oublieesDuComposeRacine: manque(racine, EXCEPTIONS_COMPOSE_RACINE),
     oublieesDeLaConfiguration: manque(configuration, EXCEPTIONS_CONFIGURATION),
     exceptionsObsoletes: [...Object.keys(EXCEPTIONS_COMPOSE_RACINE), ...Object.keys(EXCEPTIONS_CONFIGURATION)].filter((v) => gabarit.has(v)).sort(),
+    renduesEnAvanceObsoletes: Object.keys(RENDUES_SANS_CONSOMMATEUR).filter((v) => !gabarit.has(v) || racine.has(v) || configuration.has(v)).sort(),
     interditesRendues: Object.keys(VARIABLES_JAMAIS_DEPLOYEES).filter((v) => gabarit.has(v)).sort(),
   }
 }
