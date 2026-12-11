@@ -13,6 +13,8 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
   ['initiative', 'vise', 'gap'],
   // Lien direct initiative → enjeu (LLD initiative-enjeu-tags).
   ['initiative', 'sert', 'enjeu'],
+  // UX-E17 : les enjeux visés par une idée.
+  ['idee', 'sert', 'enjeu'],
   ['initiative', 'touche', 'application'],
   ['initiative', 'evaluee_sur', 'regle'],
   ['decision', 'decide_pour', 'initiative'],
@@ -42,7 +44,7 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
 ]
 
 const ID_PAR_TYPE: Record<TypeObjet, string> = {
-  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014', exercice: 'EXE-2027', technologie: 'TEC-001', evaluation: 'EVA-001',
+  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014', exercice: 'EXE-2027', technologie: 'TEC-001', evaluation: 'EVA-001', idee: 'IDE-007',
 }
 
 /** Attributs minimaux valides de chaque type de lien. */
@@ -56,8 +58,8 @@ const ATTRIBUTS: Record<string, Record<string, unknown>> = {
 const lien = (type: string, cible: string): Lien | null => { const r = Lien.safeParse({ type, cible, ...ATTRIBUTS[type] }); return r.success ? r.data : null }
 
 describe('table des couples', () => {
-  it('reprend exactement les 29 couples de la spec', () => {
-    expect(COUPLES).toHaveLength(29)
+  it('reprend exactement les 30 couples de la spec', () => {
+    expect(COUPLES).toHaveLength(30)
     expect([...COUPLES].map((c) => c.join('|')).sort()).toEqual(SPEC.map((c) => c.join('|')).sort())
   })
 
@@ -66,7 +68,7 @@ describe('table des couples', () => {
     expect(TYPES_LIEN).toHaveLength(22)
   })
 
-  it('n’autorise que les couples de la spec : 12 sources × 22 liens × 12 cibles', () => {
+  it('n’autorise que les couples de la spec : 13 sources × 22 liens × 13 cibles', () => {
     let autorises = 0
     for (const source of TYPES_OBJET) {
       for (const type of TYPES_LIEN) {
@@ -82,7 +84,7 @@ describe('table des couples', () => {
         }
       }
     }
-    expect(autorises).toBe(29)
+    expect(autorises).toBe(30)
   })
 
   it('liste les liens qu’un type peut déclarer', () => {

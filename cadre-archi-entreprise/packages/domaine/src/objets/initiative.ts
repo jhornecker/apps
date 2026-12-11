@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { IniId } from '../id.ts'
+import { IdeId, IniId } from '../id.ts'
 import { DateIso, DateSouhaitee, DureeTrimestres, Echeance, Trimestre } from '../temps.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
@@ -143,6 +143,8 @@ export const Initiative = z.strictObject({
   ...champsCapaciteInitiative,
   /** Sous-enveloppes, coût alloué, run, démarrage, statut budget (extension Budget, UX-E04-F02) : omis du fichier tant que vides. */
   ...champsBudgetInitiative,
+  /** Idée dont l'initiative est issue (UX-E17) : posée une seule fois par `incorporerIdee` ; omise du fichier tant que nulle. */
+  ideeOrigine: IdeId.nullable().default(null),
   ...champsCommuns,
 })
 export type Initiative = z.infer<typeof Initiative>

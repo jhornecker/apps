@@ -21,6 +21,8 @@ export const CHAMPS_MODIFIABLES = {
   technologie: ['titre', 'tags', 'categorie', 'produitEndoflife', 'corps'],
   // UX-E10-F07 : graphe et verdicts passent par leurs commandes ; une évaluation validée n'est plus modifiable.
   evaluation: ['titre', 'tags', 'corps'],
+  // UX-E17 : une idée se modifie par `modifierIdee` seulement (le demandeur ou l'architecte, tant qu'elle est à l'étude).
+  idee: [],
   instance: ['titre', 'typeInstance', 'organe', 'portefeuille', 'date', 'dureeMin', 'membres', 'tags', 'corps'],
   // Commandes dédiées (`modifierRegle`, `mettreAJourApplication`) ; listés ici pour que le formulaire ait une seule source.
   regle: ['titre', 'niveau', 'force', 'verification', 'critere', 'applicabilite', 'source', 'corps'],
@@ -44,6 +46,7 @@ export const STATUTS_MODIFIABLES = {
   exercice: ['ouvert'],
   technologie: ['active'],
   evaluation: ['brouillon'],
+  idee: [],
   regle: ['brouillon', 'active'],
   application: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'],
 } as const satisfies Record<TypeObjet, readonly string[]>
@@ -72,4 +75,4 @@ export const champsModifiablesDansEtat = (type: TypeObjet, statut: string): read
 export const estModifiable = (type: TypeObjet, statut: string): boolean => (STATUTS_MODIFIABLES[type] as readonly string[]).includes(statut)
 
 /** Types dont la modification passe par une commande dédiée plutôt que par `ModifierObjet`. */
-export const TYPES_A_COMMANDE_DEDIEE: readonly TypeObjet[] = ['regle', 'application']
+export const TYPES_A_COMMANDE_DEDIEE: readonly TypeObjet[] = ['regle', 'application', 'idee']

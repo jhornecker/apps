@@ -242,6 +242,21 @@ export const EVALUATION = {
   liens: [{ type: 'porte_sur', cible: 'APP-002' }],
 }
 
+/** Idée fictive (UX-E17) : à l'étude, un enjeu visé, des gains estimés, un commentaire d'architecte. */
+export const IDEE = {
+  ...communs,
+  id: 'IDE-007',
+  type: 'idee',
+  titre: 'Application de réservation de créneaux en magasin',
+  statut: 'a_l_etude',
+  corps: 'Réserver un créneau de retrait. Les clients évitent la file.',
+  gains: { texte: 'Moins de files aux caisses', montantAnnuel: 120000 },
+  portefeuille: 'commerce',
+  liensDocuments: [{ libelle: 'Étude pilote magasin 12', url: 'https://exemple.fr/etude' }],
+  liens: [{ type: 'sert', cible: 'ENJ-02' }],
+  commentaires: [{ auteur: 'a.durand', date: '2026-12-01', source: 'manuel', texte: 'À creuser avec le commerce.', role: 'architecte' }],
+}
+
 export const EXEMPLES = {
   regle: REGLE,
   enjeu: ENJEU,
@@ -255,4 +270,5 @@ export const EXEMPLES = {
   exercice: EXERCICE,
   technologie: TECHNOLOGIE,
   evaluation: EVALUATION,
+  idee: IDEE,
 } as const

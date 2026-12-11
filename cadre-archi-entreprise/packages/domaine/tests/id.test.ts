@@ -54,9 +54,9 @@ describe('ID typés', () => {
     for (const ancien of ['SCN-DIG-B', 'SCN-014']) expect(typeDepuisId(ancien), ancien).toBeNull()
   })
 
-  it('couvre les douze types, chacun avec un préfixe distinct', () => {
-    expect(TYPES_OBJET).toHaveLength(12)
-    expect(new Set(Object.values(PREFIXE_PAR_TYPE)).size).toBe(12)
+  it('couvre les treize types, chacun avec un préfixe distinct', () => {
+    expect(TYPES_OBJET).toHaveLength(13)
+    expect(new Set(Object.values(PREFIXE_PAR_TYPE)).size).toBe(13)
   })
 })
 

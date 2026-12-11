@@ -20,6 +20,7 @@ export const DOSSIER_EXPORT_PAR_TYPE = {
   exercice: 'exercices',
   technologie: 'technologies',
   evaluation: 'evaluations',
+  idee: 'idees',
 } as const satisfies Record<(typeof TYPES_OBJET)[number], string>
 
 /** Documents écrits une fois, hors index (L4-E08) : comptés avec les objets. */
@@ -34,11 +35,11 @@ const DOSSIER_PAR_CATEGORIE: Readonly<Record<CategorieExport, string>> = { ...DO
 /** Liste blanche des dossiers de premier niveau parcourus : tout le reste du répertoire (index, journaux, fichiers cachés) reste dehors. */
 export const DOSSIERS_ARCHIVE: readonly string[] = [
   ...CATEGORIES_EXPORT.map((c) => DOSSIER_PAR_CATEGORIE[c]),
-  '_historique', '_corbeille', 'documents', 'parametrage',
+  '_historique', '_corbeille', 'documents', 'parametrage', 'ideation',
 ]
 
 /** Fichiers de `parametrage/` qui ne quittent jamais le référentiel : données personnelles minimales (identifiant et dates de visite du Flash, LLD flash-profil 2.5). */
-export const FICHIERS_NON_EXPORTES: readonly string[] = ['parametrage/visites.json']
+export const FICHIERS_NON_EXPORTES: readonly string[] = ['parametrage/visites.json', 'parametrage/idees-passees.json']
 
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._()+@ -]{0,199}$/
 /** Nom admis pour un dossier ou un fichier sous un dossier de la liste blanche. */
