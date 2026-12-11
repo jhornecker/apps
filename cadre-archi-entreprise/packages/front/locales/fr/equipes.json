@@ -84,6 +84,7 @@
   "aide_cout": "Le coût facial d'un trimestre est celui des équipes actives ce trimestre. L'écart avec l'enveloppe de la campagne est un signal, pas une limite.",
   "ecart": {
     "aide": "Enveloppe de la campagne moins coût facial des équipes actives du trimestre. Un signal de pilotage : on peut staffer ou destaffer, rien n'est bloqué.",
+    "aide_annuel": "Capacité du portefeuille : enveloppe annuelle de la campagne moins le coût annuel des équipes actives. Un signal de pilotage : on peut staffer ou destaffer, rien n'est bloqué.",
     "disponible": "{trimestre} : {ecart} disponibles",
     "depassement": "{trimestre} : dépassement de {ecart}",
     "equilibre": "{trimestre} : capacité atteinte",
@@ -100,6 +101,9 @@
     "court_cout_non_renseigne": "coût non renseigné",
     "annuel_disponible": "{ecart} disponibles",
     "annuel_depassement": "dépassement de {ecart}",
+    "annuel_equilibre": "capacité atteinte",
+    "annuel_court_disponible": "{ecart} dispo",
+    "annuel_court_depassement": "dépassé de {ecart}",
     "bande": "Enveloppe {enveloppe} · staffing {staffing} · {ecart}",
     "bande_cout_manquant": "Enveloppe {enveloppe} · staffing : coût manquant, écart non calculé",
     "bande_sans_enveloppe": "Enveloppe non fixée · staffing {staffing} : rien à comparer"

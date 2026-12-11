@@ -41,15 +41,15 @@ const ligneEcart = computed(() => ecarts.value.get(props.portefeuille))
 /** Bande sous le tableau (PNG 05) : enveloppe, staffing annuel et écart, tels que le serveur les donne. */
 const texteBande = computed(() => {
   const l = ligneEcart.value
-  if (l === undefined || l.statut === 'aucune_equipe') return t('budget.exercice_budgetaire.popin.aucune')
+  if (l === undefined || l.statutAnnuel === 'aucune_equipe') return t('budget.exercice_budgetaire.popin.aucune')
   const enveloppe = l.capaciteAnnuelle === null ? '' : formaterMontantK(l.capaciteAnnuelle)
-  if (l.statut === 'cout_non_renseigne') return t('equipes.ecart.bande_cout_manquant', { enveloppe: enveloppe === '' ? '—' : enveloppe })
+  if (l.statutAnnuel === 'cout_non_renseigne') return t('equipes.ecart.bande_cout_manquant', { enveloppe: enveloppe === '' ? '—' : enveloppe })
   const staffing = formaterMontantK(l.coutAnnuel ?? 0)
-  if (l.statut === 'capacite_non_fixee') return t('equipes.ecart.bande_sans_enveloppe', { staffing })
+  if (l.statutAnnuel === 'capacite_non_fixee') return t('equipes.ecart.bande_sans_enveloppe', { staffing })
   const ecart = formaterMontantK(Math.abs(l.ecartAnnuel ?? 0))
-  return t('equipes.ecart.bande', { enveloppe, staffing, ecart: t(l.statut === 'depassement' ? 'equipes.ecart.annuel_depassement' : l.statut === 'disponible' ? 'equipes.ecart.annuel_disponible' : 'equipes.ecart.equilibre', { ecart, trimestre: '' }) })
+  return t('equipes.ecart.bande', { enveloppe, staffing, ecart: t(l.statutAnnuel === 'depassement' ? 'equipes.ecart.annuel_depassement' : l.statutAnnuel === 'disponible' ? 'equipes.ecart.annuel_disponible' : 'equipes.ecart.annuel_equilibre', { ecart }) })
 })
-const couleurBande = computed(() => (ligneEcart.value?.statut === 'depassement' ? 'rouge' : ligneEcart.value?.statut === 'disponible' || ligneEcart.value?.statut === 'equilibre' ? 'vert' : 'gris'))
+const couleurBande = computed(() => (ligneEcart.value?.statutAnnuel === 'depassement' ? 'rouge' : ligneEcart.value?.statutAnnuel === 'disponible' || ligneEcart.value?.statutAnnuel === 'equilibre' ? 'vert' : 'gris'))
 const q = (v: string): string => v.split('-').toReversed().join(' ')
 const periode = (e: EquipeApi): string => (e.debut === null && e.fin === null ? t('equipes.periode.toujours') : `${e.debut === null ? '…' : q(e.debut)} → ${e.fin === null ? '…' : q(e.fin)}`)
 const charger = async (): Promise<void> => {
