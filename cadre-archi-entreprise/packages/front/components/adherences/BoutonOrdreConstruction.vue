@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-/** Bascule entre la matrice et l'ordre de construction (`GET /adherences/ordre`). Textes dans `locales/fr/maquette.json` (clés `maquette.ordre.*`, nom historique). */
+/** Bascule entre la matrice et l'ordre de construction (`GET /adherences/ordre`). Textes dans `locales/fr/ordre.json`. */
 defineProps<{ ouvert: boolean }>()
 const emit = defineEmits<{ bascule: [] }>()
 const { t } = useI18n()
@@ -14,6 +14,6 @@ const { t } = useI18n()
     :data-test="ouvert ? 'retour-matrice' : 'proposer-ordre'"
     @click="emit('bascule')"
   >
-    {{ ouvert ? t('maquette.ordre.retour') : t('maquette.ordre.proposer') }}
+    {{ ouvert ? t('ordre.retour') : t('ordre.proposer') }}
   </button>
 </template>

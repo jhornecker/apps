@@ -15,8 +15,8 @@ const props = defineProps<{ ordre: OrdreConstructionApi; avecSansLien?: boolean 
 const emit = defineEmits<{ liste: [] }>()
 const { t } = useI18n()
 
-const arbre = computed(() => calculerArbre(props.ordre, (v) => Math.ceil(t(v === 'bloque' ? 'maquette.ordre.arbre.bloque' : 'maquette.ordre.arbre.ensemble').length * DIM.caractereL), props.avecSansLien === true))
-const etiquetteConflit = (n: number): string => t('maquette.ordre.conflits.ecart_court', n)
+const arbre = computed(() => calculerArbre(props.ordre, (v) => Math.ceil(t(v === 'bloque' ? 'ordre.arbre.bloque' : 'ordre.arbre.ensemble').length * DIM.caractereL), props.avecSansLien === true))
+const etiquetteConflit = (n: number): string => t('ordre.conflits.ecart_court', n)
 const survol = ref<string | null>(null)
 const epingle = ref<string | null>(null)
 const actif = computed(() => survol.value ?? epingle.value)
@@ -25,19 +25,19 @@ const carteEstPleine = (id: string): boolean => proches.value === null || proche
 const flecheEstPleine = (de: string, vers: string): boolean => actif.value === null || de === actif.value || vers === actif.value
 const cadreEstPlein = (membres: readonly string[]): boolean => proches.value === null || membres.some((m) => proches.value?.has(m) === true)
 const libelleRangee = (r: { type: 'etape' | 'bloque' | 'sans_lien'; rang: number }): string =>
-  r.type === 'bloque' ? t('maquette.ordre.arbre.a_trancher') : r.type === 'sans_lien' ? t('maquette.ordre.arbre.sans_lien') : t('maquette.ordre.arbre.etape', { n: r.rang })
+  r.type === 'bloque' ? t('ordre.arbre.a_trancher') : r.type === 'sans_lien' ? t('ordre.arbre.sans_lien') : t('ordre.arbre.etape', { n: r.rang })
 const demarrage = (d: string | null): string =>
-  d === null ? t('maquette.ordre.arbre.non_place') : t('maquette.ordre.arbre.demarrage', { t: t('budget.grille.trimestre', { n: partiesTrimestre(d).trimestre, annee: partiesTrimestre(d).annee }) })
+  d === null ? t('ordre.arbre.non_place') : t('ordre.arbre.demarrage', { t: t('budget.grille.trimestre', { n: partiesTrimestre(d).trimestre, annee: partiesTrimestre(d).annee }) })
 const resume = computed(() =>
-  t('maquette.ordre.arbre.resume', {
-    etapes: t('maquette.ordre.arbre.resume_etapes', props.ordre.niveaux.length),
-    initiatives: t('maquette.ordre.arbre.resume_initiatives', arbre.value.cartes.length),
-    ensembles: t('maquette.ordre.arbre.resume_ensembles', arbre.value.cadres.filter((c) => c.variante === 'ensemble').length),
-    bloques: t('maquette.ordre.arbre.resume_bloques', props.ordre.bloques.length),
+  t('ordre.arbre.resume', {
+    etapes: t('ordre.arbre.resume_etapes', props.ordre.niveaux.length),
+    initiatives: t('ordre.arbre.resume_initiatives', arbre.value.cartes.length),
+    ensembles: t('ordre.arbre.resume_ensembles', arbre.value.cadres.filter((c) => c.variante === 'ensemble').length),
+    bloques: t('ordre.arbre.resume_bloques', props.ordre.bloques.length),
   }),
 )
 const libelleCarte = (c: { id: string; titre: string; priorite: string; demarrage: string | null }): string =>
-  t('maquette.ordre.arbre.carte_aria', { id: c.id, titre: c.titre, priorite: t(`priorisation.court.${c.priorite}`), demarrage: demarrage(c.demarrage) })
+  t('ordre.arbre.carte_aria', { id: c.id, titre: c.titre, priorite: t(`priorisation.court.${c.priorite}`), demarrage: demarrage(c.demarrage) })
 const annuler = (): void => {
   survol.value = null
   epingle.value = null
@@ -60,14 +60,14 @@ const touche = (e: KeyboardEvent, id: string): void => {
     @keydown.esc="annuler"
   >
     <p class="aide">
-      {{ t('maquette.ordre.arbre.legende') }}
+      {{ t('ordre.arbre.legende') }}
       <button
         type="button"
         class="lien"
         data-test="ordre-vers-liste"
         @click="emit('liste')"
       >
-        {{ t('maquette.ordre.arbre.vers_liste') }}
+        {{ t('ordre.arbre.vers_liste') }}
       </button>
     </p>
     <div class="defile">
@@ -114,7 +114,7 @@ const touche = (e: KeyboardEvent, id: string): void => {
             v-if="c.etiquette"
             :x="c.etiquette.x"
             :y="c.etiquette.y"
-          >{{ t(c.variante === 'bloque' ? 'maquette.ordre.arbre.bloque' : 'maquette.ordre.arbre.ensemble') }}</text>
+          >{{ t(c.variante === 'bloque' ? 'ordre.arbre.bloque' : 'ordre.arbre.ensemble') }}</text>
         </g>
         <g
           v-for="(f, k) in arbre.fleches"
@@ -160,7 +160,7 @@ const touche = (e: KeyboardEvent, id: string): void => {
           @click.stop="toucher(c.id)"
           @keydown="touche($event, c.id)"
         >
-          <title>{{ t('maquette.ordre.arbre.titre_carte', { id: c.id, titre: c.titre }) }}</title>
+          <title>{{ t('ordre.arbre.titre_carte', { id: c.id, titre: c.titre }) }}</title>
           <rect
             class="fond"
             :width="DIM.carteL"
