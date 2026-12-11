@@ -61,6 +61,14 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
   return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), lecteurDocuments: new LecteurDocumentsMemoire(), gabarits: new FabriqueGabaritsMemoire() }
 }
 const INI = objets.initiative().id as IniId
+const deLots = async (i: Identite, j: JournalAccesMemoire, statut: 'simule' | 'valide' = 'simule') => {
+  const lots = application.depotLotsMemoire()
+  const t = '2026-11-29T09:00:00.000Z' as never
+  await lots.ecrire({ id: 'LOT-1' as never, proprietaire: i.utilisateur()?.id ?? 'x', canal: 'mcp', client: null, statut, creeLe: t, modifieLe: t, valideLe: null, moyenValidation: null, appliqueLe: null,
+    operations: [{ op: 'creer', cle: 'a1', type: 'application', champs: { titre: 'X', nature: 'saas', hebergement: 'saas', criticite: 'haute' } }],
+    simulation: [{ rang: 0, effet: 'creation', type: 'application', cible: null, champs: ['titre'], statut: 'ok', code: null, detail: null, empreinte: null }], resultats: [] })
+  return { ...(await base(i, j)), lots, casTraces: () => ({ creerApplication: async () => ({ ok: true, valeur: { id: 'APP-900' } }) }) as never }
+}
 // Évaluation d'architecture (UX-E10-L3) : graphe, contradiction, graphe validé, écart.
 const GRAPHE_EVA = { elements: [{ cle: 'u', type: 'acteur', nom: 'U' }, { cle: 'a', type: 'conteneur', nom: 'A' }], echanges: [{ cle: 'x', de: 'u', vers: 'a', mode: 'utilisation', libelle: 'Utilise' }] }
 const GRAPHE_CONTRADICTION = { ...GRAPHE_EVA, contradictions: [{ cle: 'k', sujet: 'Mode', porteSur: 'x', versions: [{ source: 'S1' }, { source: 'S2' }] }] }
@@ -189,6 +197,14 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   apercuValeur: async (i, j) => application.apercuValeur(await avec(i, j, objets.initiative()))({ id: INI, urgence: 2 }),
   apercuNotation: async (i, j) => application.apercuNotation(await avec(i, j, objets.application()))({ id: 'APP-001', dette: 'forte' }),
   lireSyntheseNotation: async (i, j) => application.lireSyntheseNotation(await avec(i, j, objets.application()))({ id: 'APP-001' }),
+  // Lots d'écriture (UX-E14)
+  creerLot: async (i, j) => application.creerLot(await deLots(i, j))({ operations: [{ op: 'creer', cle: 'a1', type: 'application', champs: { titre: 'X', nature: 'saas', hebergement: 'saas', criticite: 'haute' } }] }),
+  lireLot: async (i, j) => application.lireLot(await deLots(i, j))('LOT-1'),
+  listerLotsEcriture: async (i, j) => application.listerLotsEcriture(await deLots(i, j))(),
+  demanderValidationLot: async (i, j) => application.demanderValidation(await deLots(i, j))('LOT-1'),
+  validerLot: async (i, j) => application.validerLot(await deLots(i, j))({ id: 'LOT-1', moyen: 'page_cadre' }),
+  refuserLot: async (i, j) => application.refuserLot(await deLots(i, j))('LOT-1'),
+  appliquerLot: async (i, j) => application.appliquerLot(await deLots(i, j, 'valide'))('LOT-1'),
   // Référentiel des technologies (UX-E10-L2)
   creerTechnologie: async (i, j) => application.creerTechnologie(await base(i, j))({ titre: 'X', categorie: 'autre' }),
   modifierTechnologie: async (i, j) => application.modifierTechnologie(await avec(i, j, objets.technologie()))({ id: 'TEC-001', titre: 'Autre' }),

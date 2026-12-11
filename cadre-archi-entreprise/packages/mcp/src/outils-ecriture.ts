@@ -10,7 +10,7 @@ import { LIMITES_MCP } from './limites.ts'
  */
 
 type Cas = ReturnType<typeof composerUseCases>
-export type CasLotsMcp = Pick<Cas, 'preparerLot' | 'lireLot' | 'demanderValidationLot' | 'appliquerLot'>
+export type CasLotsMcp = Pick<Cas, 'creerLot' | 'lireLot' | 'demanderValidationLot' | 'appliquerLot'>
 export type EcritureMcp = { readonly lienBase: string; readonly scope: string }
 
 const EntreePreparer = z.strictObject({ lot: LotEcritureId.optional(), operations: OperationsLotEcriture })
@@ -59,7 +59,7 @@ export const appelerOutilEcriture = async (cas: CasLotsMcp, ecriture: EcritureMc
   if (nom === 'preparer_lot') {
     const lu = EntreePreparer.safeParse(brut ?? {})
     if (!lu.success) return undefined
-    const r = await cas.preparerLot({ lot: lu.data.lot, operations: lu.data.operations, canal: 'mcp', client: 'mcp' })
+    const r = await cas.creerLot({ lot: lu.data.lot, operations: lu.data.operations, canal: 'mcp', client: 'mcp' })
     return r.ok ? rendre(nom, { ok: true, ...resume(r.valeur, ecriture.lienBase) }, false, null) : echec(nom, r.erreur)
   }
   const lu = EntreeLot.safeParse(brut ?? {})

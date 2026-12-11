@@ -233,7 +233,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     (...a: A) => lotsDeps === undefined ? Promise.resolve(err(validation('lots', 'fonction_inactive'))) : f(lotsDeps)(...a)
   return {
     ...base,
-    preparerLot: lot(lotsEcriture.preparerLot),
+    creerLot: lot(lotsEcriture.creerLot),
     lireLot: lot(lotsEcriture.lireLot),
     listerLotsEcriture: lot(lotsEcriture.listerLotsEcriture),
     demanderValidationLot: lot(lotsEcriture.demanderValidation),

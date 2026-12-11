@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appliquerLot, composerUseCases, depotLotsMemoire, demanderValidation, lireLot, listerLotsEcriture, preparerLot, refuserLot, tracerSaisie, validerLot, type DepsLots } from '../src/index.ts'
+import { appliquerLot, composerUseCases, depotLotsMemoire, demanderValidation, lireLot, listerLotsEcriture, creerLot, refuserLot, tracerSaisie, validerLot, type DepsLots } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 // UX-E14 V1 : un lot crée et modifie des applications et des initiatives par les commandes de l'application, après simulation et validation.
@@ -19,7 +19,7 @@ describe('lot d\'écriture V1', () => {
   it('simule sans rien écrire, puis valide et applique avec la trace du canal mcp', async () => {
     const { m, deps } = demarrer()
     await m.poser(objets.application())
-    const lot = await preparerLot(deps)({ operations: [
+    const lot = await creerLot(deps)({ operations: [
       { op: 'creer', cle: 'a1', type: 'application', champs: APP },
       { op: 'modifier', cible: { id: 'APP-001' }, champs: { editeur: 'Acme' } },
       { op: 'creer', cle: 'a2', type: 'application', champs: { titre: 'Sans nature' } },
@@ -45,7 +45,7 @@ describe('lot d\'écriture V1', () => {
 
   it('refuse les types et opérations hors V1, et un objet invisible ou inconnu', async () => {
     const { deps } = demarrer()
-    const lot = await preparerLot(deps)({ operations: [
+    const lot = await creerLot(deps)({ operations: [
       { op: 'creer', cle: 'e1', type: 'enjeu', champs: { titre: 'X' } },
       { op: 'modifier', cible: { id: 'APP-999' }, champs: { editeur: 'Acme' } },
       { op: 'modifier', cible: { reference: { systeme: 'cmdb', id: 'A-1' } }, champs: { editeur: 'Acme' } },
@@ -58,7 +58,7 @@ describe('lot d\'écriture V1', () => {
   it('un lot en conflit : l\'objet modifié depuis la simulation n\'est pas écrasé', async () => {
     const { m, deps } = demarrer()
     await m.poser(objets.application())
-    const lot = await preparerLot(deps)({ operations: [{ op: 'modifier', cible: { id: 'APP-001' }, champs: { editeur: 'Acme' } }] })
+    const lot = await creerLot(deps)({ operations: [{ op: 'modifier', cible: { id: 'APP-001' }, champs: { editeur: 'Acme' } }] })
     if (!lot.ok) throw new Error('lot')
     const cas = composerUseCases(m.deps as never)
     await cas.mettreAJourApplication({ id: 'APP-001' as never, editeur: 'Autre' })
@@ -70,15 +70,15 @@ describe('lot d\'écriture V1', () => {
   it('chacun ne voit que ses lots ; un lecteur ne prépare rien ; le lot expire après 2 h ; limite de lots ouverts', async () => {
     const { m, deps } = demarrer()
     const op = [{ op: 'creer', cle: 'a1', type: 'application', champs: APP }]
-    const lot = await preparerLot(deps)({ operations: op })
+    const lot = await creerLot(deps)({ operations: op })
     if (!lot.ok) throw new Error('lot')
     const autre = { ...deps, identite: demarrer(['porteur'], 'p.martin').deps.identite } as DepsLots
     expect((await lireLot(autre)(lot.valeur.id)).ok).toBe(false)
     expect((await listerLotsEcriture(autre)())).toMatchObject({ ok: true, valeur: [] })
-    expect((await preparerLot({ ...deps, identite: demarrer(['lecteur'], 'l.petit').deps.identite } as DepsLots)({ operations: op })).ok).toBe(false)
-    await preparerLot(deps)({ operations: op })
-    await preparerLot(deps)({ operations: op })
-    expect(await preparerLot(deps)({ operations: op })).toMatchObject({ ok: false, erreur: { detail: 'trop_de_lots_ouverts' } })
+    expect((await creerLot({ ...deps, identite: demarrer(['lecteur'], 'l.petit').deps.identite } as DepsLots)({ operations: op })).ok).toBe(false)
+    await creerLot(deps)({ operations: op })
+    await creerLot(deps)({ operations: op })
+    expect(await creerLot(deps)({ operations: op })).toMatchObject({ ok: false, erreur: { detail: 'trop_de_lots_ouverts' } })
     // Une attente d'humain, puis un refus : état final.
     expect((await demanderValidation(deps)(lot.valeur.id)).ok).toBe(true)
     expect(await refuserLot(deps)(lot.valeur.id)).toMatchObject({ ok: true, valeur: { statut: 'refuse' } })

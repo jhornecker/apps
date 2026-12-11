@@ -24,6 +24,8 @@ const avecBalise = (balise: string): string[] => vues(racine)
  * Une liste d'objets passe par `Tableau` (ou `ListeGeree`) ; n'ajouter ici qu'un tableau que `Tableau` ne sait pas rendre, avec sa raison.
  */
 const TABLEAUX_NATIFS_ADMIS = [
+  // Lots d'écriture (UX-E14) : liste et détail des lignes d'un lot, colonnes propres à chaque vue.
+  'pages/lots-ecriture.vue',
   // Matrices : en-têtes sur les deux axes, cellules cliquables.
   'components/adherences/MatriceAdherences.vue',
   'components/gaps/GrilleGaps.vue',

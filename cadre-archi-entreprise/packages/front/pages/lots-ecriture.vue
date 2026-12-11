@@ -234,7 +234,7 @@ definirEcran({ titre: t('lots_ecriture.titre') })
 </template>
 
 <style scoped>
-.lots-ecriture { display: flex; flex-direction: column; gap: var(--espace-3, 1rem); }
+.lots-ecriture { display: flex; flex-direction: column; gap: 1rem; }
 .actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }
 .tableau { width: 100%; border-collapse: collapse; }
 .tableau th, .tableau td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--bordure, #e5e7eb); }

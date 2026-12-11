@@ -35,7 +35,7 @@ const get = (url: string, qui = 'lecteur') => serveur.inject({ method: 'GET', ur
 
 describe('lots d\'écriture (API)', () => {
   it('prépare, valide (page_cadre) et applique : l\'application existe, tracée au canal mcp ; chacun ne voit que ses lots', async () => {
-    const p = await commande('preparerLot', { operations: [{ op: 'creer', cle: 'a1', type: 'application', champs: { titre: 'Facturation', nature: 'progiciel', hebergement: 'saas', criticite: 'haute' } }] })
+    const p = await commande('creerLot', { operations: [{ op: 'creer', cle: 'a1', type: 'application', champs: { titre: 'Facturation', nature: 'progiciel', hebergement: 'saas', criticite: 'haute' } }] })
     expect(p.statusCode).toBe(200)
     const id = p.json().id as string
     expect(p.json().simulation[0].statut).toBe('ok')
@@ -49,7 +49,7 @@ describe('lots d\'écriture (API)', () => {
   })
 
   it('refuse une opération inconnue (400) et un lecteur (403)', async () => {
-    expect((await commande('preparerLot', { operations: [{ op: 'supprimer' }] })).statusCode).toBe(400)
-    expect((await commande('preparerLot', { operations: [{ op: 'creer', cle: 'a', type: 'application', champs: {} }] }, 'lecteur')).statusCode).toBe(403)
+    expect((await commande('creerLot', { operations: [{ op: 'supprimer' }] })).statusCode).toBe(400)
+    expect((await commande('creerLot', { operations: [{ op: 'creer', cle: 'a', type: 'application', champs: {} }] }, 'lecteur')).statusCode).toBe(403)
   })
 })

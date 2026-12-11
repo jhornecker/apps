@@ -408,8 +408,11 @@ export const PERMISSIONS = {
   // Dernière visite du Flash (LLD flash-profil 2.5) : notée par la personne connectée, tout rôle reconnu
   noterVisite: TOUS,
   // Lots d'écriture (LLD mcp-ecriture, V1 : applications et initiatives) : chacun gère ses lots ; chaque opération est contrôlée par la commande qui l'écrit
-  preparerLot: ARCHITECTE_PORTEUR,
+  creerLot: ARCHITECTE_PORTEUR,
   lireLot: ARCHITECTE_PORTEUR,
+  listerLotsEcriture: ARCHITECTE_PORTEUR,
+  demanderValidationLot: ARCHITECTE_PORTEUR,
+  refuserLot: ARCHITECTE_PORTEUR,
   validerLot: ARCHITECTE_PORTEUR,
   appliquerLot: ARCHITECTE_PORTEUR,
 } as const satisfies Readonly<Record<string, readonly Role[]>>

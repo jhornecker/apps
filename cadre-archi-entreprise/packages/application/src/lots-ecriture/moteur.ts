@@ -69,8 +69,8 @@ const utilisateurDe = (deps: DepsLots) => {
 const ouvert = (l: LotEcriture, maintenant: string): boolean => (l.statut === 'simule' || l.statut === 'en_attente_validation') && !lotEcritureExpire(l.statut, l.creeLe, maintenant)
 
 /** Prépare un lot (ou complète un lot simulé) : simule chaque opération, sans rien écrire dans les objets. */
-export const preparerLot = (deps: DepsLots) => async (entree: { lot?: string | undefined; operations: unknown; client?: string | null | undefined; canal?: 'mcp' | 'chat' | undefined }): Promise<Result<LotEcriture, Erreur>> => {
-  const acces = autoriser(deps, 'preparerLot')
+export const creerLot = (deps: DepsLots) => async (entree: { lot?: string | undefined; operations: unknown; client?: string | null | undefined; canal?: 'mcp' | 'chat' | undefined }): Promise<Result<LotEcriture, Erreur>> => {
+  const acces = autoriser(deps, 'creerLot')
   if (!acces.ok) return acces
   const u = acces.valeur
   const lues = OperationsLotEcriture.safeParse(entree.operations)
@@ -96,7 +96,7 @@ export const preparerLot = (deps: DepsLots) => async (entree: { lot?: string | u
   return ok(complet)
 }
 
-const charge = async (deps: DepsLots, action: 'lireLot' | 'validerLot' | 'appliquerLot', id: string): Promise<Result<{ lot: LotEcriture; utilisateur: string }, Erreur>> => {
+const charge = async (deps: DepsLots, action: 'lireLot' | 'validerLot' | 'appliquerLot' | 'demanderValidationLot' | 'refuserLot', id: string): Promise<Result<{ lot: LotEcriture; utilisateur: string }, Erreur>> => {
   const acces = autoriser(deps, action, id)
   if (!acces.ok) return acces
   const lot = await deps.lots.lire(acces.valeur.id, id)
@@ -118,7 +118,7 @@ export const lireLot = (deps: DepsLots) => async (id: string): Promise<Result<Lo
 }
 
 export const listerLotsEcriture = (deps: DepsLots) => async (): Promise<Result<readonly LotEcriture[], Erreur>> => {
-  const acces = autoriser(deps, 'lireLot')
+  const acces = autoriser(deps, 'listerLotsEcriture')
   if (!acces.ok) return acces
   const lots = await deps.lots.lister(acces.valeur.id)
   const maj: LotEcriture[] = []
@@ -135,7 +135,7 @@ const passer = async (deps: DepsLots, lot: LotEcriture, vers: LotEcriture['statu
 
 /** L'agent a fini de préparer ; le lot attend un humain (agent de nuit, validation dans Cadre). */
 export const demanderValidation = (deps: DepsLots) => async (id: string): Promise<Result<LotEcriture, Erreur>> => {
-  const c = await charge(deps, 'validerLot', id)
+  const c = await charge(deps, 'demanderValidationLot', id)
   if (!c.ok) return c
   const lot = await verifierExpiration(deps, c.valeur.lot)
   return lot.statut === 'simule' ? passer(deps, lot, 'en_attente_validation') : err(validation('statut', 'transition_interdite'))
@@ -155,7 +155,7 @@ export const validerLot = (deps: DepsLots) => async (entree: { id: string; moyen
 }
 
 export const refuserLot = (deps: DepsLots) => async (id: string): Promise<Result<LotEcriture, Erreur>> => {
-  const c = await charge(deps, 'validerLot', id)
+  const c = await charge(deps, 'refuserLot', id)
   if (!c.ok) return c
   const lot = await verifierExpiration(deps, c.valeur.lot)
   return lot.statut === 'en_attente_validation' || lot.statut === 'simule' ? passer(deps, { ...lot, statut: 'en_attente_validation' }, 'refuse') : err(validation('statut', 'transition_interdite'))
