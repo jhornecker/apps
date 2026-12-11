@@ -45,7 +45,13 @@ const variablesGroupes = (d: Descripteur): EnvAbstrait => ({
 /** Hub d'administration (UX-E15-F06) : URL à appeler et jeton propre au client. Consommées par UX-E15-F07, à venir. */
 export type LienHub = { readonly url: string }
 
-export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresses, hub?: LienHub): EnvAbstrait => {
+/**
+ * Domaines toujours admis, pour TOUS les clients (CADRE_DOMAINES_OPERATEUR du spawner) : ceux de l'opérateur, pour
+ * administrer ou dépanner chaque stack. Ajoutés à CADRE_DOMAINES_AUTORISES, jamais écrits dans client.yaml.
+ */
+export const unirDomaines = (client: readonly string[], operateur: readonly string[] = []): string[] => [...new Set([...client, ...operateur])]
+
+export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresses, hub?: LienHub, domainesOperateur: readonly string[] = []): EnvAbstrait => {
   const { assistant: a, notifications: n, transcriptions: t } = d.offre
   const env: EnvAbstrait = {
     CADRE_REFERENTIEL: '/data/referentiel',
@@ -61,7 +67,7 @@ export const variablesApi = (d: Descripteur, secrets: Secrets, adresses: Adresse
     CADRE_EXTENSIONS: d.offre.extensions.join(','),
     CADRE_LICENCE_PALIERS: d.offre.licence_paliers.join(','),
     CADRE_FUSEAU_HORAIRE: d.fuseau,
-    CADRE_DOMAINES_AUTORISES: d.domaines_autorises.join(','),
+    CADRE_DOMAINES_AUTORISES: unirDomaines(d.domaines_autorises, domainesOperateur).join(','),
     CADRE_ASSISTANT_FOURNISSEUR: a.fournisseur,
   }
   if (secrets.CADRE_ASSISTANT_CLE !== undefined) env['CADRE_ASSISTANT_CLE'] = secretFacultatif('CADRE_ASSISTANT_CLE')

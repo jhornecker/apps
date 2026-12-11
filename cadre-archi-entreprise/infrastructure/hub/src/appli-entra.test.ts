@@ -320,6 +320,13 @@ describe('création d\'un client : application Entra automatique', () => {
     expect(ok.statusCode).toBe(302)
   })
 
+  it('premier architecte d\'un domaine de l\'opérateur (CADRE_DOMAINES_OPERATEUR) : accepté pour tout client', async () => {
+    const f = fauxGraph()
+    const b = await creerBanc({ ...ENV_ENTRA, CADRE_DOMAINES_OPERATEUR: 'operateur.exemple' }, undefined, { applications: adaptateur(f) })
+    const r = await b.post('/clients', formAuto({ premierArchitecte: 'moi@operateur.exemple' }))
+    expect(r.statusCode).toBe(302)
+  })
+
   it('compte du premier architecte introuvable dans le tenant : refus AVANT la création de l\'application', async () => {
     const f = fauxGraph()
     f.compteAbsent = true

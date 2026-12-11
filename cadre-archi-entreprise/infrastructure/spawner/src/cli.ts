@@ -2,7 +2,7 @@
 import { realpathSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
-import { ErreurDescripteur } from './descripteur.ts'
+import { domainesOperateur, ErreurDescripteur } from './descripteur.ts'
 import * as compose from './commandes.ts'
 import { proxy, type Contexte } from './commandes.ts'
 import * as kubernetes from './commandes-k8s.ts'
@@ -120,6 +120,13 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
     deps.ecrire(AIDE)
     return commande === undefined ? 1 : 0
   }
+  let operateur: string[]
+  try {
+    operateur = domainesOperateur(deps.env['CADRE_DOMAINES_OPERATEUR'])
+  } catch (e) {
+    deps.ecrireErreur(e instanceof Error ? e.message : 'CADRE_DOMAINES_OPERATEUR invalide')
+    return 1
+  }
   const ctx: Contexte = {
     racine: racineAbsolue(deps.env['CADRE_SPAWNER_RACINE'] ?? RACINE_PAR_DEFAUT),
     executeur: deps.executeur,
@@ -129,6 +136,7 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
     maintenant: deps.maintenant ?? (() => new Date()),
     ...(deps.env['CADRE_ACME_EMAIL'] !== undefined ? { emailAcme: deps.env['CADRE_ACME_EMAIL'] } : {}),
     ...(deps.env['CADRE_HUB_URL'] !== undefined && deps.env['CADRE_HUB_URL'] !== '' ? { urlHub: deps.env['CADRE_HUB_URL'] } : {}),
+    ...(operateur.length > 0 ? { domainesOperateur: operateur } : {}),
     ...(pilote === 'kubernetes' || commande === 'veiller' ? { k8s: configK8s(deps.env) } : {}),
   }
   const cmd = pilote === 'kubernetes' ? kubernetes : compose

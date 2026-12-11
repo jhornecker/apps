@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { adresseDansDomaines, normaliserAdresse } from './annuaire/domaines.ts'
-import type { Config } from './config.ts'
+import { domainesAdmis, type Config } from './config.ts'
 import {
   chiffrerSecrets,
   dossierClient,
@@ -188,7 +188,7 @@ export const valider = async (config: Config, s: Saisie): Promise<Verdict> => {
   if (auto) {
     if (v.premierArchitecte === '') ajouterErreur('premierArchitecte', 'adresse du premier architecte requise')
     else if (adresse === undefined) ajouterErreur('premierArchitecte', 'adresse de courriel invalide')
-    else if (!adresseDansDomaines(adresse, valides)) ajouterErreur('premierArchitecte', 'l\'adresse doit être dans les domaines de messagerie autorisés ci-dessus')
+    else if (!adresseDansDomaines(adresse, domainesAdmis(config, valides))) ajouterErreur('premierArchitecte', 'l\'adresse doit être dans les domaines de messagerie autorisés ci-dessus ou ceux de l\'opérateur')
   }
   const r = schemaDescripteur.safeParse(fiche)
   if (!r.success) {

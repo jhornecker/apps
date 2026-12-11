@@ -4,6 +4,7 @@
  */
 export {
   domainesDejaPris,
+  domainesOperateur,
   ErreurDescripteur,
   lireDescripteur,
   MOTIF_CODE_CLIENT,

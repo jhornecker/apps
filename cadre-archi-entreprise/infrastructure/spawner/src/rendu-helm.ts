@@ -38,6 +38,8 @@ export type OptionsHelm = {
   readonly namespaceIngress?: string
   /** URL du hub appelée par l'API du client (CADRE_HUB_URL) ; absente : variables du hub non rendues. */
   readonly urlHub?: string
+  /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
+  readonly domainesOperateur?: readonly string[]
 }
 
 export type FichiersHelm = { readonly 'values.yaml': string; readonly 'secret.yaml': string }
@@ -106,7 +108,7 @@ export const rendreValeursHelm = (d: Descripteur, secrets: Secrets, options: Opt
   const adresses = adressesK8s(topologie)
   const r = d.ressources
   const front = separer(variablesFront(d, adresses))
-  const api = separer(variablesApi(d, secrets, adresses, options.urlHub !== undefined ? { url: options.urlHub } : undefined))
+  const api = separer(variablesApi(d, secrets, adresses, options.urlHub !== undefined ? { url: options.urlHub } : undefined, options.domainesOperateur))
   const rendu = separer(variablesRendu(d))
   const mcp = separer(variablesMcp(d))
   const n = d.offre.notifications

@@ -52,6 +52,8 @@ export type Contexte = {
   readonly resolveurTls?: string
   /** URL du hub que l'API du client appelle (CADRE_HUB_URL de la stack) ; absente : l'annuaire du hub n'est pas câblé. */
   readonly urlHub?: string
+  /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
+  readonly domainesOperateur?: readonly string[]
   /** Réglages du pilote kubernetes (absent en pilote compose). */
   readonly k8s?: ConfigK8s
 }
@@ -88,6 +90,7 @@ const options = (ctx: Contexte) => ({
   racine: ctx.racine,
   ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}),
   ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}),
+  ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}),
 })
 
 export type SecretsRassembles = { readonly secrets: Secrets; readonly generes: boolean; readonly source: string | undefined }

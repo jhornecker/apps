@@ -5,7 +5,7 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import type { ApplicationCreee, ApplicationsEntra } from './annuaire/applications.ts'
 import { ErreurAnnuaire, type Annuaire } from './annuaire/port.ts'
 import { refus, RefusAnnuaire, serviceAnnuaire, type ClientAnnuaire } from './annuaire/service.ts'
-import type { Config } from './config.ts'
+import { domainesAdmis, type Config } from './config.ts'
 import { chiffrer, lireSaisie, valider } from './creation.ts'
 import { h, type Brut } from './html.ts'
 import { masquerAdresse, type Journal } from './journal.ts'
@@ -359,7 +359,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
   app.get<{ Params: { code: string } }>('/clients/:code/personnes', async (req, reponse) => {
     const c = await charger(req.params.code)
     if (c === undefined) return introuvable(req, reponse)
-    const cible: ClientAnnuaire = { code: c.code, appId: c.d.idp.client_id, domaines: c.d.domaines_autorises }
+    const cible: ClientAnnuaire = { code: c.code, appId: c.d.idp.client_id, domaines: domainesAdmis(config, c.d.domaines_autorises) }
     try {
       return html(reponse, vuePersonnes({ ...commun(req, c), personnes: await annuaireService.lister(cible) }))
     } catch (e) {
@@ -513,7 +513,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
     try {
       const d = await lireDescripteurClient(config.racine, porteur)
       if (d.etat === 'supprime') throw new Error('supprimé')
-      return { code: porteur, appId: d.idp.client_id, domaines: d.domaines_autorises }
+      return { code: porteur, appId: d.idp.client_id, domaines: domainesAdmis(config, d.domaines_autorises) }
     } catch {
       erreurJson(reponse, 404, 'client_inconnu', 'Client inconnu.')
       return undefined

@@ -44,6 +44,21 @@ export const normaliserDomaine = (brut: string): string | undefined => {
   return MOTIF_DOMAINE.test(ascii) ? ascii : undefined
 }
 
+/**
+ * Liste « a.fr, b.fr » de CADRE_DOMAINES_OPERATEUR : domaines de l'opérateur admis chez TOUS les clients (ses propres
+ * comptes, pour administrer chaque stack). Hors règle « un domaine = un seul client ». Un domaine invalide arrête tout.
+ */
+export const domainesOperateur = (brut: string | undefined): string[] => {
+  const sortie: string[] = []
+  for (const morceau of (brut ?? '').split(',')) {
+    if (morceau.trim() === '') continue
+    const d = normaliserDomaine(morceau)
+    if (d === undefined) throw new ErreurDescripteur(`CADRE_DOMAINES_OPERATEUR : domaine invalide « ${morceau.trim()} »`)
+    if (!sortie.includes(d)) sortie.push(d)
+  }
+  return sortie
+}
+
 const domainesAutorises = z
   .array(z.string())
   .min(1, 'au moins un domaine de messagerie est exigé')

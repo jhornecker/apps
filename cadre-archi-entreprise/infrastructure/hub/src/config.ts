@@ -1,8 +1,17 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { domainesOperateur } from './spawner.ts'
 
 /** Réglages du hub, lus dans l'environnement (jamais de valeur par défaut pour un secret). */
 
 export class ErreurConfig extends Error {}
+
+const lireDomainesOperateur = (brut: string | undefined): string[] => {
+  try {
+    return domainesOperateur(brut)
+  } catch (e) {
+    throw new ErreurConfig(e instanceof Error ? e.message : 'CADRE_DOMAINES_OPERATEUR invalide')
+  }
+}
 
 export type ConfigOidc = {
   readonly issuer: string
@@ -42,7 +51,12 @@ export type Config = {
   readonly ciamIssuer: string | undefined
   readonly annuaire: 'memoire' | 'entra-external-id'
   readonly entra: ConfigEntra | undefined
+  /** Domaines de l'opérateur (CADRE_DOMAINES_OPERATEUR), admis chez TOUS les clients en plus des leurs ; jamais dans client.yaml. */
+  readonly domainesOperateur: readonly string[]
 }
+
+/** Domaines du client + domaines de l'opérateur : la liste effectivement admise par l'annuaire. */
+export const domainesAdmis = (config: Pick<Config, 'domainesOperateur'>, client: readonly string[]): string[] => [...new Set([...client, ...config.domainesOperateur])]
 
 type Env = Readonly<Record<string, string | undefined>>
 
@@ -120,5 +134,6 @@ export const lireConfig = (env: Env): Config => {
     ciamIssuer: texte(env, 'CADRE_HUB_CIAM_ISSUER') ?? (auth === 'dev' ? 'https://login.exemple/ciam/v2.0' : undefined),
     annuaire,
     entra,
+    domainesOperateur: lireDomainesOperateur(env['CADRE_DOMAINES_OPERATEUR']),
   }
 }

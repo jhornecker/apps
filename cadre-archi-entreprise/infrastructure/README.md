@@ -193,6 +193,7 @@ Ensuite, ouvrir https://acme.localhost et accepter le certificat auto-signé.
 À savoir sur le descripteur :
 
 - `domaines_autorises` liste les suffixes de courriel admis. Les messageries grand public sont refusées, et un domaine n'appartient qu'à un seul client.
+- Vos propres domaines (opérateur) s'ajoutent à TOUS les clients via `CADRE_DOMAINES_OPERATEUR`, à mettre dans `spawner/.env` ET `hub/.env`, puis `./spawner.sh appliquer-tout` et redémarrer le hub.
 - `version: local` sert pour des images construites sur le poste.
 
 ---

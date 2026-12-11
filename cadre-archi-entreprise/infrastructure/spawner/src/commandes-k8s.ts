@@ -47,7 +47,7 @@ const config = (ctx: Contexte): NonNullable<Contexte['k8s']> => {
 
 const optionsHelm = (ctx: Contexte): OptionsHelm => {
   const { chart: _chart, ...reste } = config(ctx)
-  return { ...reste, ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}) }
+  return { ...reste, ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}), ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}) }
 }
 
 const kubectl = (ctx: Contexte, args: readonly string[], options?: OptionsCommande): Promise<ResultatCommande> => ctx.executeur('kubectl', args, options)
