@@ -13,6 +13,7 @@
   "retour": "Retour aux lots",
   "titre_lot": "Lot {id}",
   "resume": "Préparé le {quand}. Rien n'est écrit tant que vous n'avez pas validé.",
+  "resume_fini": "Préparé le {quand}.",
   "compte": { "creees": "créations", "modifiees": "modifications", "refusees": "lignes refusées" },
   "detail": "Détail des lignes",
   "detail_colonnes": { "operation": "Opération", "type": "Type", "cible": "Objet", "champs": "Champs", "etat": "Résultat" },

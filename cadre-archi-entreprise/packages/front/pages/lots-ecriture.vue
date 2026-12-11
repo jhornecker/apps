@@ -107,7 +107,7 @@ definirEcran({ titre: t('lots_ecriture.titre') })
             :libelle="t(`lots_ecriture.statut.${ouvert.statut}`)"
             :couleur="couleur(ouvert.statut)"
           />
-          {{ t('lots_ecriture.resume', { quand: quand(ouvert.creeLe) }) }}
+          {{ aValider(ouvert) ? t('lots_ecriture.resume', { quand: quand(ouvert.creeLe) }) : t('lots_ecriture.resume_fini', { quand: quand(ouvert.creeLe) }) }}
         </p>
         <p data-testid="lot-compte">
           {{ compte('creation') }} {{ t('lots_ecriture.compte.creees') }} · {{ compte('modification') }} {{ t('lots_ecriture.compte.modifiees') }} · {{ refusees }} {{ t('lots_ecriture.compte.refusees') }}
