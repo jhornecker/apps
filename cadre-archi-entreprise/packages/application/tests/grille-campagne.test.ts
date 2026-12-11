@@ -110,6 +110,9 @@ describe('lireGrilleCampagne', () => {
     expect(ligne(g, 'INI-001')).toMatchObject({ choix: { nature: 'retenue', campagne: 'EXE-2027-T1' }, partPeriode: null, modifiable: { choix: false, retention: true } })
     expect(ligne(g, 'INI-020')?.modifiable.retention).toBe(true)
     expect(ligne(g, 'INI-020')).toMatchObject({ choix: { nature: 'case', coche: true }, modifiable: { choix: true } })
+    // 11 déc. : les planifiées (retenues en période) passent devant les autres retenues ; la ligne de base suit les lignes comptées avec le reste.
+    const ordre = (g.blocs[0]?.groupes[0]?.lignes ?? []).map((l) => l.choix.nature)
+    expect(ordre.indexOf('case')).toBeGreaterThan(ordre.lastIndexOf('retenue'))
     expect(g.blocs[0]?.ligneBase).toEqual({ avant: null, reste: 10_000 * K - (g.blocs[0]?.retenu ?? 0) })
   })
 

@@ -15,9 +15,9 @@ describe('annuelle : pastille « retenue / non retenue » cliquable (mêmes droi
     await w.get('[data-testid="retention-INI-005"]').trigger('click')
     expect(w.emitted('retention')).toEqual([[true]])
   })
-  it('« retenue T1 » : un clic demande à retirer la retenue', async () => {
+  it('« planifiée T1 » : un clic demande à retirer la retenue', async () => {
     const w = monter(ligneCampagne('INI-002', { choix: { nature: 'retenue', coche: true, campagne: 'EXE-2027-T1' }, modifiable: { choix: false, retention: true, priorite: true, planification: true, etalement: true } }))
-    expect(w.get('[data-testid="retention-INI-002"]').text()).toBe('retenue T1')
+    expect(w.get('[data-testid="retention-INI-002"]').text()).toBe('planifiée T1')
     await w.get('[data-testid="retention-INI-002"]').trigger('click')
     expect(w.emitted('retention')).toEqual([[false]])
   })

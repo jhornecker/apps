@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, TransitionGroup, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { filtrerLignes, trierLignes, type Ligne, type Sens } from '~/utils/tableau'
 
@@ -26,6 +26,8 @@ const props = defineProps<{
   filtrable?: boolean
   /** Les lignes s'ouvrent (clic, Entrée, Espace) : sans cela, elles ne sont pas atteignables au clavier. */
   ouvrable?: boolean
+  /** Les lignes glissent à leur nouvelle place quand l'ordre change (clés de ligne stables) ; sans effet si l'utilisateur réduit les animations. */
+  animee?: boolean
   /** Tri initial. */
   triInitial?: { cle: string; sens: Sens }
   /** Cellules resserrées (tableaux de chiffres d'un écran de saisie). */
@@ -169,7 +171,10 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
           </th>
         </tr>
       </thead>
-      <tbody>
+      <component
+        :is="animee ? TransitionGroup : 'tbody'"
+        v-bind="animee ? { tag: 'tbody', name: 'ligne-mobile' } : {}"
+      >
         <tr
           v-for="(l, i) in affichees"
           :key="String(l[cleLigne] ?? i)"
@@ -197,7 +202,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
             </slot>
           </component>
         </tr>
-      </tbody>
+      </component>
     </table>
     <p
       v-if="filtre.trim() !== '' && affichees.length > 0"
@@ -310,4 +315,8 @@ tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-tr
 .lisible th, .lisible td { padding: 0.85rem 1rem; }
 .lisible th:first-child, .lisible th:last-child { border-radius: 0; }
 .lisible .ligne:hover > :first-child, .lisible .ligne:focus-visible > :first-child { box-shadow: none; }
+.ligne-mobile-move { transition: transform 0.8s ease; position: relative; z-index: 1; }
+/* La ligne qui change de place est surlignée le temps du déplacement : on voit laquelle bouge. */
+.ligne-mobile-move > * { background-color: var(--surface-douce); transition: background-color 0.8s ease; }
+@media (prefers-reduced-motion: reduce) { .ligne-mobile-move { transition: none; } .ligne-mobile-move > * { transition: none; } }
 </style>

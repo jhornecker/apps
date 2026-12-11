@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GrilleCampagneCellule from '~/components/budget/campagne/GrilleCampagneCellule.vue'
 import GrilleCampagneRepere from '~/components/budget/campagne/GrilleCampagneRepere.vue'
+import LexiqueCampagne from '~/components/budget/campagne/LexiqueCampagne.vue'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import Carte from '~/components/socle/Carte.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
@@ -60,6 +61,7 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
   <Carte data-testid="grille-campagne">
     <header class="tete">
       <h2>{{ t('budget.arbitrer.titre_carte') }}</h2>
+      <LexiqueCampagne :annuelle="annuelle" />
       <span class="aide">{{ t(annuelle ? 'budget.arbitrer.aide_annuelle' : 'budget.arbitrer.aide_periode', { portee }) }}</span>
       <InterrupteurChoix
         class="affichage"
@@ -81,6 +83,7 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
         :classe-ligne="classe"
         dense
         lisible
+        animee
         @trier="trier"
       >
         <template #cell-choix="{ ligne: l }">
