@@ -1,0 +1,30 @@
+# Descripteur client FICTIF (client « acme »). Aucune donnée réelle, aucun secret :
+# les secrets vont dans secrets.enc.yaml (chiffré SOPS), voir secrets.exemple.yaml.
+code: acme # [a-z0-9-]{2,30}, unique : nom de projet, de volume, de namespace
+nom: ACME Industrie (exemple fictif)
+version: 2026.12.11 # tag des images ghcr.io/jhornecker/cadre-*
+url: https://cadre.acme.exemple
+fuseau: Europe/Paris
+langue: fr
+idp:
+  issuer: https://login.exemple/acme/v2.0
+  client_id: cadre-acme
+  audience: cadre-acme-api
+  claim_groupes: roles # CIAM : le rôle est lu dans la revendication `roles`
+  scopes: openid profile email
+  groupes:
+    architecte: [Cadre.Architecte]
+    decideur: [Cadre.Decideur]
+    porteur: [Cadre.Porteur]
+    lecteur: [Cadre.Lecteur]
+offre:
+  extensions: [architecture]
+  licence_paliers: [25, 50, 100]
+  mcp: { actif: false }
+  assistant: { fournisseur: aucun }
+  notifications: { mode: aucun }
+donnees_depart: aucun # aucun | demo-assurance | demo-hopital
+domaines_autorises: [acme.exemple] # suffixes de courriel admis ; jamais de messagerie grand public
+ressources: { memoire_api: 1g, cpu_api: '1.0' }
+kubernetes: { topologie: separee } # ignoré par le pilote compose : groupee | separee
+etat: actif # actif | arrete | supprime

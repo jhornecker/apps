@@ -1,0 +1,16 @@
+# Registre réel de la VM (descripteurs, secrets, rendus, sauvegardes) : jamais dans le dépôt (LLD § 4).
+/clients/
+/jeux/
+/sauvegardes/
+/proxy/
+# Secrets non chiffrés et clés
+.env
+.env.*
+secrets.yaml
+secrets.dec.yaml
+*.dec.yaml
+keys.txt
+*.age
+*.tar.gz
+# Seuls les exemples fictifs sont versionnés
+!exemples/secrets.exemple.yaml

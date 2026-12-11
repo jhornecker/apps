@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+import { realpathSync } from 'node:fs'
+import { createInterface } from 'node:readline/promises'
+import { fileURLToPath } from 'node:url'
+import { ErreurDescripteur } from './descripteur.ts'
+import { appliquer, arreter, creer, demarrer, etat, mettreAJour, proxy, sauvegarder, supprimer, type Contexte } from './commandes.ts'
+import { executeurReel } from './executeur.ts'
+import { racineAbsolue, ErreurSpawner } from './registre.ts'
+import { RACINE_PAR_DEFAUT } from './rendu-compose.ts'
+import { ErreurSecrets } from './secrets.ts'
+import { ErreurRendu } from './rendu-compose.ts'
+import { ErreurProxy } from './proxy.ts'
+
+export const AIDE = `cadre-spawn : crée et pilote une stack Cadre dédiée par client (pilote Docker Compose)
+
+Usage :
+  cadre-spawn creer <client.yaml> [--secrets <secrets.enc.yaml>]   valide, génère les secrets manquants, rend, démarre
+  cadre-spawn appliquer <code>                  re-rend depuis client.yaml et applique (idempotent)
+  cadre-spawn arreter <code>                    arrête la stack (volumes conservés)
+  cadre-spawn demarrer <code>                   la redémarre
+  cadre-spawn etat [<code>]                     état voulu et santé des briques
+  cadre-spawn mettre-a-jour <code> <version>    change le tag des images, tire et recrée
+  cadre-spawn sauvegarder <code>                archive tar.gz du référentiel dans <racine>/sauvegardes/<code>/
+  cadre-spawn supprimer <code> [--oui-je-confirme <code>]
+                                                sauvegarde forcée, confirmation, puis suppression IRRÉVERSIBLE
+  cadre-spawn proxy [--email <adresse>]         rend et démarre le proxy partagé Traefik
+
+Environnement :
+  CADRE_SPAWNER_RACINE   racine du registre (défaut ${RACINE_PAR_DEFAUT})
+  CADRE_ACME_EMAIL       contact Let's Encrypt pour « proxy »
+  SOPS_AGE_KEY_FILE      clé age de la VM, lue par sops
+`
+
+export type DependancesCli = {
+  readonly executeur: Contexte['executeur']
+  readonly env: Readonly<Record<string, string | undefined>>
+  readonly ecrire: (ligne: string) => void
+  readonly ecrireErreur: (ligne: string) => void
+  readonly demander?: (question: string) => Promise<string>
+  readonly maintenant?: () => Date
+}
+
+/** Valeur d'une option `--nom valeur`, retirée de la liste. */
+const extraireOption = (args: string[], nom: string): string | undefined => {
+  const i = args.indexOf(nom)
+  if (i === -1) return undefined
+  const valeur = args[i + 1]
+  if (valeur === undefined || valeur.startsWith('--')) throw new ErreurSpawner(`L'option ${nom} attend une valeur`)
+  args.splice(i, 2)
+  return valeur
+}
+
+const exigerArguments = (args: readonly string[], n: number, usage: string): void => {
+  if (args.length !== n) throw new ErreurSpawner(`Usage : cadre-spawn ${usage}`)
+}
+
+/** Exécute une commande ; retourne le code de sortie (0 : succès). Ne lève jamais : les erreurs sont écrites sur `ecrireErreur`. */
+export const executerCli = async (argv: readonly string[], deps: DependancesCli): Promise<number> => {
+  const [commande, ...reste] = argv
+  if (commande === undefined || commande === '--aide' || commande === '-h' || commande === 'aide') {
+    deps.ecrire(AIDE)
+    return commande === undefined ? 1 : 0
+  }
+  const ctx: Contexte = {
+    racine: racineAbsolue(deps.env['CADRE_SPAWNER_RACINE'] ?? RACINE_PAR_DEFAUT),
+    executeur: deps.executeur,
+    ecrire: deps.ecrire,
+    ecrireErreur: deps.ecrireErreur,
+    ...(deps.demander !== undefined ? { demander: deps.demander } : {}),
+    maintenant: deps.maintenant ?? (() => new Date()),
+    ...(deps.env['CADRE_ACME_EMAIL'] !== undefined ? { emailAcme: deps.env['CADRE_ACME_EMAIL'] } : {}),
+  }
+  const args = [...reste]
+  try {
+    switch (commande) {
+      case 'creer': {
+        const secrets = extraireOption(args, '--secrets')
+        exigerArguments(args, 1, 'creer <client.yaml> [--secrets <fichier chiffré>]')
+        await creer(ctx, args[0] ?? '', secrets)
+        break
+      }
+      case 'appliquer':
+        exigerArguments(args, 1, 'appliquer <code>')
+        await appliquer(ctx, args[0] ?? '')
+        break
+      case 'arreter':
+        exigerArguments(args, 1, 'arreter <code>')
+        await arreter(ctx, args[0] ?? '')
+        break
+      case 'demarrer':
+        exigerArguments(args, 1, 'demarrer <code>')
+        await demarrer(ctx, args[0] ?? '')
+        break
+      case 'etat':
+        if (args.length > 1) throw new ErreurSpawner('Usage : cadre-spawn etat [<code>]')
+        await etat(ctx, args[0])
+        break
+      case 'mettre-a-jour':
+        exigerArguments(args, 2, 'mettre-a-jour <code> <version>')
+        await mettreAJour(ctx, args[0] ?? '', args[1] ?? '')
+        break
+      case 'sauvegarder':
+        exigerArguments(args, 1, 'sauvegarder <code>')
+        await sauvegarder(ctx, args[0] ?? '')
+        break
+      case 'supprimer': {
+        const confirmation = extraireOption(args, '--oui-je-confirme')
+        exigerArguments(args, 1, 'supprimer <code> [--oui-je-confirme <code>]')
+        await supprimer(ctx, args[0] ?? '', confirmation !== undefined ? { confirmation } : {})
+        break
+      }
+      case 'proxy': {
+        const email = extraireOption(args, '--email')
+        exigerArguments(args, 0, 'proxy [--email <adresse>]')
+        await proxy(ctx, email)
+        break
+      }
+      default:
+        deps.ecrireErreur(`Commande inconnue : ${commande}\n\n${AIDE}`)
+        return 2
+    }
+    return 0
+  } catch (e) {
+    // Seuls des messages maîtrisés (jamais une valeur de secret) sont affichés ; une erreur inattendue reste générique.
+    const connue = e instanceof ErreurSpawner || e instanceof ErreurDescripteur || e instanceof ErreurSecrets || e instanceof ErreurRendu || e instanceof ErreurProxy
+    deps.ecrireErreur(connue ? e.message : "Erreur inattendue (voir le code d'erreur de la commande appelée)")
+    return 1
+  }
+}
+
+const principal = async (): Promise<void> => {
+  const interactif = process.stdin.isTTY
+  const code = await executerCli(process.argv.slice(2), {
+    executeur: executeurReel,
+    env: process.env,
+    ecrire: (l) => console.log(l),
+    ecrireErreur: (l) => console.error(l),
+    ...(interactif
+      ? {
+          demander: async (question: string) => {
+            const rl = createInterface({ input: process.stdin, output: process.stdout })
+            try {
+              return await rl.question(question)
+            } finally {
+              rl.close()
+            }
+          },
+        }
+      : {}),
+  })
+  process.exitCode = code
+}
+
+const estPointDEntree = (): boolean => {
+  const lance = process.argv[1]
+  if (lance === undefined) return false
+  try {
+    return realpathSync(lance) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (estPointDEntree()) void principal()
