@@ -38,6 +38,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'parametrage', route: '/parametrage', groupe: 'configuration' },
   // Santé de l'outil (L5-E02) : réservée à l'administrateur, c'est-à-dire l'architecte.
   { cle: 'sante', route: '/sante', groupe: 'configuration', roles: ['architecte'] },
+  // Lots d'écriture du MCP (UX-E14) : chacun valide les lots préparés pour lui ; le contrôle reste dans les use cases.
+  { cle: 'lots_ecriture', route: '/lots-ecriture', groupe: 'configuration', roles: ['architecte', 'porteur'] },
 ]
 
 /** Rubrique d'un type d'objet (pour le fil d'Ariane d'une fiche). */

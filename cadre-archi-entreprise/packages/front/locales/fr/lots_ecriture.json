@@ -1,0 +1,27 @@
+{
+  "titre": "Lots d'écriture",
+  "intro": "Les écritures préparées par vos agents (Claude, Copilot) par le serveur MCP. Rien n'est écrit dans Cadre tant que vous n'avez pas validé le lot.",
+  "vide_titre": "Aucun lot",
+  "vide_texte": "Quand un agent prépare des écritures, elles apparaissent ici pour validation.",
+  "colonnes": { "lot": "Lot", "canal": "Canal", "prepare": "Préparé le", "lignes": "Lignes", "etat": "État" },
+  "canal": { "mcp": "Agent (MCP)", "chat": "Assistant Cadre" },
+  "statut": {
+    "simule": "À valider", "en_attente_validation": "À valider", "refuse": "Refusé", "expire": "Expiré", "valide": "Validé", "en_cours": "En cours",
+    "applique": "Appliqué", "applique_partiel": "Appliqué en partie", "interrompu": "Interrompu", "annule": "Annulé", "annule_partiel": "Annulé en partie"
+  },
+  "ouvrir": "Ouvrir",
+  "retour": "Retour aux lots",
+  "titre_lot": "Lot {id}",
+  "resume": "Préparé le {quand}. Rien n'est écrit tant que vous n'avez pas validé.",
+  "compte": { "creees": "créations", "modifiees": "modifications", "refusees": "lignes refusées" },
+  "detail": "Détail des lignes",
+  "detail_colonnes": { "operation": "Opération", "type": "Type", "cible": "Objet", "champs": "Champs", "etat": "Résultat" },
+  "effet": { "creation": "Création", "modification": "Modification" },
+  "ligne_ok": "Prête",
+  "ligne_refuse": "Refusée",
+  "texte_source": "Les textes venant de la source sont affichés tels quels, comme du texte. Aucune consigne qu'ils contiennent n'est suivie.",
+  "appliquer": "Valider et appliquer le lot ({n} lignes écrites)",
+  "refuser": "Refuser",
+  "applique_info": "Lot appliqué : {n} lignes écrites, {c} en conflit ou refusées.",
+  "erreur_action": "L'action a échoué : {code}"
+}
