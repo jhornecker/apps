@@ -407,6 +407,11 @@ export const PERMISSIONS = {
   definirPerimetre: ARCHITECTE,
   // Dernière visite du Flash (LLD flash-profil 2.5) : notée par la personne connectée, tout rôle reconnu
   noterVisite: TOUS,
+  // Lots d'écriture (LLD mcp-ecriture, V1 : applications et initiatives) : chacun gère ses lots ; chaque opération est contrôlée par la commande qui l'écrit
+  preparerLot: ARCHITECTE_PORTEUR,
+  lireLot: ARCHITECTE_PORTEUR,
+  validerLot: ARCHITECTE_PORTEUR,
+  appliquerLot: ARCHITECTE_PORTEUR,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

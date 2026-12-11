@@ -114,3 +114,47 @@ export const annulationOuverte = (statut: StatutLotEcriture, appliqueLe: Instant
 
 /** Les opérations d'un lot ne dépassent pas 2 000 (tous appels confondus). */
 export const volumeLotPermis = (dejaPrepare: number, ajoute: number): boolean => dejaPrepare + ajoute <= LIMITES_LOT_ECRITURE.operations
+
+/** Ligne de la simulation : ce que l'opération ferait, ou pourquoi elle est refusée. Aucune valeur de champ n'y est recopiée. */
+export const LigneSimulation = z.strictObject({
+  rang: z.number().int().min(0).max(LIMITES_LOT_ECRITURE.operations),
+  effet: z.enum(['creation', 'modification']),
+  type: z.string().max(30).nullable(),
+  /** Objet visé (modification) ; nul pour une création. */
+  cible: z.string().max(40).nullable(),
+  /** Champs écrits (noms seulement). */
+  champs: z.array(z.string().max(60)).max(60),
+  statut: z.enum(['ok', 'refuse']),
+  code: z.string().max(60).nullable(),
+  detail: z.string().max(200).nullable(),
+  /** Empreinte de la cible lue à la simulation : l'application refuse en conflit si elle a changé depuis. */
+  empreinte: z.string().max(80).nullable(),
+})
+export type LigneSimulation = z.infer<typeof LigneSimulation>
+
+/** Résultat d'une opération à l'application. */
+export const ResultatLigne = z.strictObject({
+  rang: z.number().int().min(0).max(LIMITES_LOT_ECRITURE.operations),
+  statut: z.enum(['applique', 'refuse', 'conflit', 'erreur']),
+  id: z.string().max(40).nullable(),
+  code: z.string().max(60).nullable(),
+})
+export type ResultatLigne = z.infer<typeof ResultatLigne>
+
+export const LotEcriture = z.strictObject({
+  id: LotEcritureId,
+  proprietaire: z.string().min(1).max(200),
+  canal: CanalLotEcriture,
+  /** Nom du client MCP (`azp`) ou « cadre » : donnée de trace, jamais un droit. */
+  client: z.string().max(120).nullable(),
+  statut: StatutLotEcriture,
+  creeLe: Instant,
+  modifieLe: Instant,
+  valideLe: Instant.nullable(),
+  moyenValidation: MoyenValidation.nullable(),
+  appliqueLe: Instant.nullable(),
+  operations: z.array(OperationLotEcriture).max(LIMITES_LOT_ECRITURE.operations),
+  simulation: z.array(LigneSimulation).max(LIMITES_LOT_ECRITURE.operations),
+  resultats: z.array(ResultatLigne).max(LIMITES_LOT_ECRITURE.operations),
+})
+export type LotEcriture = z.infer<typeof LotEcriture>
