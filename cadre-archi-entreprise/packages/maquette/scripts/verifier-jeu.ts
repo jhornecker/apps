@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any -- script d'outillage de démonstration, hors produit */
+/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any -- script d'outillage de démonstration, hors produit */
 // Vérifie qu'un jeu de démonstration (arborescence seeds) se lit avec le vrai lecteur de fichiers puis se sert par les vraies routes.
 // Usage : tsx scripts/verifier-jeu.ts <dossier> [--routes]
 import { readFile } from 'node:fs/promises'
