@@ -32,7 +32,7 @@ Points qui empêchent aujourd'hui deux stacks sur la même machine :
 | Nature | Variables | Source dans le modèle cible |
 |---|---|---|
 | **Identité du client** | `CADRE_URL_PUBLIQUE`, `CADRE_FUSEAU_HORAIRE`, `CADRE_NOTIFICATIONS_LANGUE`, `CADRE_RENDU_LANGUE`, `CADRE_RENDU_CLIENT` | Saisies dans le hub |
-| **IdP** | `CADRE_OIDC_ISSUER`, `CADRE_OIDC_AUDIENCE`, `CADRE_OIDC_CLIENT_ID`, `CADRE_OIDC_CLAIM_GROUPES`, `CADRE_OIDC_SCOPES`, `CADRE_GROUPES_{ARCHITECTE,DECIDEUR,PORTEUR,LECTEUR}` | Saisies dans le hub |
+| **IdP (le CIAM, § 6 Q1)** | `CADRE_OIDC_ISSUER`, `CADRE_OIDC_AUDIENCE`, `CADRE_OIDC_CLIENT_ID`, `CADRE_OIDC_CLAIM_GROUPES`, `CADRE_OIDC_SCOPES`, `CADRE_GROUPES_{ARCHITECTE,DECIDEUR,PORTEUR,LECTEUR}` | Saisies dans le hub |
 | **Offre** | `CADRE_EXTENSIONS`, `CADRE_LICENCE_PALIERS`, profil `mcp` (`CADRE_MCP_AUDIENCE`, `CADRE_MCP_URL`…), `CADRE_ASSISTANT_FOURNISSEUR` et modèles | Saisies dans le hub (cases à cocher, listes) |
 | **Données de départ** | `CADRE_SEEDS` | Hub : `aucun` (production) ou un jeu de démo fictif |
 | **Secrets générés** | `CADRE_SESSION_CLE` | Générée par le spawner, jamais affichée |
@@ -181,8 +181,12 @@ ignoré par git. Les gabarits de rendu propres à un client se montent depuis `/
 
 ## 6. Questions ouvertes (à trancher par le porteur, une à la fois)
 
-- **Q1 — IdP** : chaque client apporte son propre fournisseur d'identité (Entra ID, Okta…), ou un Keycloak commun héberge un espace (realm) par
-  client ? Recommandation : les deux, au choix dans le descripteur ; V1 avec l'IdP du client.
+- **Q1 — Identité** : *tranché en partie le 11 décembre 2026.* Les comptes et les rôles vivent **dans un CIAM**, jamais dans Cadre : on crée la
+  personne dans le CIAM et on lui attribue un rôle (rôle d'application). Le CIAM fédère l'IdP du client quand il en a un (vrai SSO), sinon les
+  comptes sont locaux au CIAM. Cadre lit seulement le rôle dans le jeton (`CADRE_OIDC_CLAIM_GROUPES=roles`, valeurs = noms des rôles dans
+  `CADRE_GROUPES_*`) : **aucun changement applicatif**. Une application par client dans le CIAM (audience propre). Une interface d'admin
+  simple (créer une personne, lui donner un rôle) pourra s'ajouter au hub si besoin. Reste ouvert : le fournisseur (Entra External ID
+  recommandé ; Amazon Cognito si l'hébergement est chez AWS ; Keycloak écarté par principe, à opérer soi-même).
 - **Q2 — Secrets** : `.env` 0600 sur la VM (simple), ou chiffrés au repos (SOPS + clé age de la VM) ? Recommandation : SOPS dès la V1, faible coût.
 - **Q3 — Hub** : interface web dès D2, ou ligne de commande d'abord puis interface (D4) ? Recommandation : ligne de commande d'abord.
 - **Q4 — Domaine** : un domaine générique avec sous-domaines (`<client>.cadre.exemple.fr`, certificat joker), ou le domaine du client ?
