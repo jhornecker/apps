@@ -167,6 +167,8 @@ Les comptes et les rôles restent **dans le CIAM** (§ 6 Q1) : Cadre ne stocke a
 - **Comptes filtrés par client : domaines de messagerie autorisés.** Chaque client déclare dans son descripteur la liste des suffixes de
   courriel admis (`domaines_autorises: [bricodepot.fr, bricodepot.com]`). Une adresse est admise si son domaine est **exactement** l'un
   d'eux ou un sous-domaine (`x@it.bricodepot.fr`), comparaison sans casse après normalisation (IDN en punycode). Règles :
+  - **qui la tient** : c'est un paramétrage du client **fait dans le hub, par l'opérateur seulement** (décision du porteur, 11 décembre 2026).
+    Le client ne peut pas la modifier : l'écran Paramétrage > Utilisateurs l'affiche en lecture seule, et aucune route de Cadre ne l'écrit ;
   - **déclaration** (hub) : un domaine appartient à un seul client (refus `domaine_deja_pris`) ; les messageries grand public sont refusées
     (`domaine_public` : gmail.com, outlook.com, hotmail.*, live.*, yahoo.*, icloud.com, proton.me, gmx.*, orange.fr, free.fr…, liste tenue dans
     le hub) ; au moins un domaine par client ;
