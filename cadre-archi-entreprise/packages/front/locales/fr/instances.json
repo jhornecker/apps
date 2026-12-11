@@ -16,7 +16,8 @@
   "affichage": {
     "etiquette": "Affichage des instances",
     "calendrier": "Calendrier",
-    "liste": "Liste"
+    "liste": "Liste",
+    "comite": "Comité de mise en production"
   },
   "calendrier": {
     "titre": "Calendrier des instances",

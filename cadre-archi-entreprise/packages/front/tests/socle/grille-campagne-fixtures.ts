@@ -44,7 +44,7 @@ export const ligneCampagne = (id: string, surcharge: Partial<LigneGrilleCampagne
   initiative: id, titre: `Initiative ${id}`, portefeuille: 'digital', empreinte: `emp-${id}`, priorite: 'p2', statutBudget: 'qualifiee', reliquat: false, datee: true,
   demarrage: '2027-T1', souhaite: null, buildExercice: 200 * K, buildNominal: 200 * K, plafondBuild: 200 * K, etalee: false, partPeriode: 100 * K, cumul: null,
   auDela: false, dedans: true, choix: { nature: 'case', coche: false, campagne: null }, alertes: [], dependancesNonTenues: [], annotation: null,
-  modifiable: { choix: true, priorite: true, planification: true, etalement: true }, ...surcharge,
+  modifiable: { choix: true, retention: false, priorite: true, planification: true, etalement: true }, ...surcharge,
 })
 
 /**
@@ -54,7 +54,7 @@ export const ligneCampagne = (id: string, surcharge: Partial<LigneGrilleCampagne
  * avant INI-001) et Data (base 200, retenu 180, reste 20 après les lignes comptées).
  */
 const engagee = (cumul: number) => ligneCampagne('INI-007', { choix: { nature: 'engagee', coche: true, campagne: 'EXE-2027-T1' }, partPeriode: 100 * K, cumul,
-  modifiable: { choix: false, priorite: false, planification: false, etalement: false } })
+  modifiable: { choix: false, retention: false, priorite: false, planification: false, etalement: false } })
 const retenue = (id: string, part: number, cumul: number, auDela: boolean, s: Partial<LigneGrilleCampagneApi> = {}) =>
   ligneCampagne(id, { choix: { nature: 'case', coche: true, campagne: 'EXE-2027-T1' }, partPeriode: part, cumul, auDela, ...s })
 const aArbitrer = () => ligneCampagne('INI-002', { dedans: false, partPeriode: null, alertes: ['dependance_non_tenue'], dependancesNonTenues: ['INI-001'] })

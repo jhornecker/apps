@@ -97,7 +97,8 @@
   "type_instance": {
     "comite_portefeuille": "Comité de portefeuille",
     "comite_dsi": "Comité DSI",
-    "revue_architecture": "Revue d'architecture"
+    "revue_architecture": "Revue d'architecture",
+    "comite_mep": "Comité de mise en production"
   },
   "instance": {
     "design_authority": "Design authority",

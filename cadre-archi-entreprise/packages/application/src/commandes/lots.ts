@@ -240,6 +240,8 @@ export const supprimerLot =
       const lot = i.lots.find((l) => l.id === entree.lot)
       if (lot === undefined) return err({ code: 'objet_introuvable', id: entree.lot })
       if (!suppressionLotPermise(lot)) return err({ code: 'etat_incompatible', id: lot.id, statut: lot.statut })
+      // UX-E16 (LLD mises en production § 2.2) : un lot cité par une release ne se supprime pas.
+      if (i.releases.some((r) => r.lot === lot.id)) return err(validation('lot', 'lot_cite_par_release'))
       return ok({ ...i, lots: i.lots.filter((l) => l.id !== lot.id) })
     })
   }

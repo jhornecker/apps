@@ -66,7 +66,7 @@ describe('lireGrilleCampagne', () => {
     expect(g.sansBudget).toEqual([{ id: 'INI-031', titre: 'Espace documentaire partenaires' }])
     expect(g.atterrissage).toEqual({ disponible: 10_000 * K, total: 10_400 * K, ecart: 400 * K })
     // Lecteur : aucune case ni geste.
-    expect(ligne(g, 'INI-001')?.modifiable).toEqual({ choix: false, priorite: false, planification: false, etalement: false })
+    expect(ligne(g, 'INI-001')?.modifiable).toEqual({ choix: false, retention: false, priorite: false, planification: false, etalement: false })
   })
 
   it('tri par build (serveur) : retrié dans chaque groupe, cumul et ligne de base recalculés', async () => {
@@ -106,7 +106,9 @@ describe('lireGrilleCampagne', () => {
     expect(g.nature).toBe('annuelle')
     expect(g.blocs[0]?.groupes.map((x) => x.groupe)).toEqual(['retenues_ou_projetees', 'ni_retenues_ni_projetees'])
     expect(g.blocs[0]?.base).toBe(10_000 * K)
-    expect(ligne(g, 'INI-001')).toMatchObject({ choix: { nature: 'retenue', campagne: 'EXE-2027-T1' }, partPeriode: null })
+    // Pastille « retenue / non retenue » de l'annuelle : INI-001 (retenue en T1) peut être retirée, INI-020 (projetée) retenue, avec les droits de la période.
+    expect(ligne(g, 'INI-001')).toMatchObject({ choix: { nature: 'retenue', campagne: 'EXE-2027-T1' }, partPeriode: null, modifiable: { choix: false, retention: true } })
+    expect(ligne(g, 'INI-020')?.modifiable.retention).toBe(true)
     expect(ligne(g, 'INI-020')).toMatchObject({ choix: { nature: 'case', coche: true }, modifiable: { choix: true } })
     expect(g.blocs[0]?.ligneBase).toEqual({ avant: null, reste: 10_000 * K - (g.blocs[0]?.retenu ?? 0) })
   })

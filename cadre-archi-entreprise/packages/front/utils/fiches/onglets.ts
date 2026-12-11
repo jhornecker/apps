@@ -35,6 +35,7 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
         { cle: 'planning', libelle: t('fiche.onglet.planning') },
         ...(budget ? [{ cle: 'budget', libelle: t('fiche.onglet.budget') }] : []),
         { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') },
+        { cle: 'mep', libelle: t('fiche.onglet.mep') },
         { cle: 'schemas', libelle: t('fiche.onglet.schemas') },
         { cle: 'decisions', libelle: t('fiche.onglet.decisions') },
       ]

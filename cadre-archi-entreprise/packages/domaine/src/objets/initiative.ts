@@ -3,6 +3,7 @@ import { IniId } from '../id.ts'
 import { DateIso, DateSouhaitee, DureeTrimestres, Echeance, Trimestre } from '../temps.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
+import { champsMisesEnProduction } from '../mises-en-production.ts'
 import { champsValidation } from '../validation.ts'
 import { champsCapaciteInitiative } from '../capacite.ts'
 import { champsBudgetInitiative } from '../budget.ts'
@@ -134,6 +135,8 @@ export const Initiative = z.strictObject({
   lots: z.array(LotInitiative).max(100).default([]),
   /** Dernier numéro de lot attribué : jamais décrémenté, donc un ID supprimé n'est jamais réutilisé. */
   compteurLots: z.number().int().min(0).default(0),
+  /** Documents de gouvernance (liens) et releases du comité de mise en production (UX-E16) : omis du fichier tant que vides. */
+  ...champsMisesEnProduction,
   /** Cycle de validation, portes A et B et complexité (L4-E10, ADR projet « cycle de validation, portes et avis »). */
   ...champsValidation,
   /** Taille, charge, confiance, % d'accompagnement et surcharges transverses (extension Capacité, L5-E01, ADR projet « Capacité »). */

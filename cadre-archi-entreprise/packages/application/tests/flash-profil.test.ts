@@ -21,7 +21,7 @@ describe('lireFlashProfil', () => {
   })
 
   it('tout rôle reconnu peut lire (flashProfil : TOUS)', () => {
-    expect([...PERMISSIONS.flashProfil].sort()).toEqual(['architecte', 'decideur', 'lecteur', 'porteur'])
+    expect([...PERMISSIONS.flashProfil].sort()).toEqual(['architecte', 'decideur', 'lecteur', 'porteur', 'responsable_production'])
   })
 
   it('le profil vient des rôles de la session, le plus élevé gagne', async () => {

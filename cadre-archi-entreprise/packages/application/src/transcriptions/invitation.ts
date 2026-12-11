@@ -16,7 +16,7 @@ const LIBELLES: Readonly<Record<string, Libelles>> = {
       `Bonjour,\n\nVous êtes invité(e) à la séance « ${instance} » du ${date} (${String(duree)} minutes).\nOrdre du jour et dossiers : ${lien}\n\n${mention}\n`,
     instance: {
       design_authority: 'Design authority', comite_architecture: "Comité d'architecture", revue_technique: 'Instance technique',
-      comite_portefeuille: 'Comité de portefeuille', comite_dsi: 'Comité DSI', revue_architecture: "Revue d'architecture",
+      comite_portefeuille: 'Comité de portefeuille', comite_dsi: 'Comité DSI', revue_architecture: "Revue d'architecture", comite_mep: 'Comité de mise en production',
     },
   },
 }

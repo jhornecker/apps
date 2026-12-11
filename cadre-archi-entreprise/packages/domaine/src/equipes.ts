@@ -228,6 +228,8 @@ export type EcartCapaciteEquipes = {
   /** Enveloppe annuelle du portefeuille et son écart avec le staffing annuel (euros) ; nuls tant qu'un des deux manque. */
   readonly capaciteAnnuelle: number | null
   readonly ecartAnnuel: number | null
+  /** Lecture de l'écart annuel (enveloppe − staffing), calculée ici : la pastille de la Roadmap et la fenêtre Équipes disent la même chose. */
+  readonly statutAnnuel: 'aucune_equipe' | 'cout_non_renseigne' | 'capacite_non_fixee' | 'disponible' | 'depassement' | 'equilibre'
   /** ETP staffés : somme des personnes (internes et externes) des équipes actives du trimestre, comme la capacité staffée de la Roadmap. */
   readonly etpStaffes: number
   /** Enveloppe du portefeuille fixée par la campagne, pour un trimestre (euros) ; nulle si non fixée. */
@@ -248,12 +250,13 @@ export const ecartCapaciteEquipes = (equipes: readonly Pick<Equipe, 'portefeuill
   const equipesSansCout = couts.filter((c) => c === null).length
   const base = { equipesSansCout, capaciteTrimestre, capaciteAnnuelle, etpStaffes }
   const vide = { coutAnnuel: null, ecartAnnuel: null }
-  if (actives.length === 0) return { ...base, ...vide, coutTrimestre: null, ecart: null, statut: 'aucune_equipe' }
-  if (equipesSansCout > 0) return { ...base, ...vide, coutTrimestre: null, ecart: null, statut: 'cout_non_renseigne' }
+  if (actives.length === 0) return { ...base, ...vide, statutAnnuel: 'aucune_equipe', coutTrimestre: null, ecart: null, statut: 'aucune_equipe' }
+  if (equipesSansCout > 0) return { ...base, ...vide, statutAnnuel: 'cout_non_renseigne', coutTrimestre: null, ecart: null, statut: 'cout_non_renseigne' }
   const coutTrimestre = couts.reduce<number>((s, c) => s + (c ?? 0), 0)
   const coutAnnuel = actives.reduce<number>((s, e) => s + (e.coutInternes ?? 0) + (e.coutExternes ?? 0), 0)
   const ecartAnnuel = capaciteAnnuelle === null ? null : capaciteAnnuelle - coutAnnuel
-  if (capaciteTrimestre === null) return { ...base, coutAnnuel, ecartAnnuel, coutTrimestre, ecart: null, statut: 'capacite_non_fixee' }
+  const statutAnnuel = ecartAnnuel === null ? 'capacite_non_fixee' : ecartAnnuel > 0 ? 'disponible' : ecartAnnuel < 0 ? 'depassement' : 'equilibre'
+  if (capaciteTrimestre === null) return { ...base, coutAnnuel, ecartAnnuel, statutAnnuel, coutTrimestre, ecart: null, statut: 'capacite_non_fixee' }
   const ecart = capaciteTrimestre - coutTrimestre
-  return { ...base, coutAnnuel, ecartAnnuel, coutTrimestre, ecart, statut: ecart > 0 ? 'disponible' : ecart < 0 ? 'depassement' : 'equilibre' }
+  return { ...base, coutAnnuel, ecartAnnuel, statutAnnuel, coutTrimestre, ecart, statut: ecart > 0 ? 'disponible' : ecart < 0 ? 'depassement' : 'equilibre' }
 }

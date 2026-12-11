@@ -6,6 +6,8 @@ const ARCHITECTE_PORTEUR: readonly Role[] = ['architecte', 'porteur']
 const SAUF_LECTEUR: readonly Role[] = ['architecte', 'decideur', 'porteur']
 const DECIDEUR: readonly Role[] = ['decideur']
 const ARCHITECTE_DECIDEUR: readonly Role[] = ['architecte', 'decideur']
+const ARCHITECTE_RESP_PROD: readonly Role[] = ['architecte', 'responsable_production']
+const RESP_PROD: readonly Role[] = ['responsable_production']
 
 /**
  * Matrice action → rôles (spec, Navigation générale › Rôles). Une action = un use case.
@@ -369,6 +371,20 @@ export const PERMISSIONS = {
   accepterNcParAdr: DECIDEUR,
   rattacherNcAGap: ARCHITECTE,
   leverNc: ARCHITECTE,
+  // Mises en production (UX-E16) : documents et releases par l'architecte ou le porteur (sur ses initiatives, contrôlé dans le use case) ; inscription au comité par
+  // l'architecte ou le responsable de la production ; décision, requalification et levée des NC du comité par le responsable de la production seul ; lecture ouverte
+  lireMisesEnProduction: TOUS,
+  lireComiteMep: TOUS,
+  definirDocumentGouvernance: ARCHITECTE_PORTEUR,
+  ajouterRelease: ARCHITECTE_PORTEUR,
+  modifierRelease: ARCHITECTE_PORTEUR,
+  retirerRelease: ARCHITECTE_PORTEUR,
+  inscrireRelease: ARCHITECTE_RESP_PROD,
+  retirerInscription: ARCHITECTE_RESP_PROD,
+  deciderRelease: RESP_PROD,
+  requalifierNc: RESP_PROD,
+  ouvrirNcComite: RESP_PROD,
+  leverNcComite: RESP_PROD,
   // Note d'architecture et évaluation datée (UX-E10-L3) : l'architecte écrit, tout rôle lit
   noterArchitecture: ARCHITECTE,
   evaluerFamilles: ARCHITECTE,

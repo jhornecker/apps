@@ -54,7 +54,7 @@ const initiales = computed(() =>
     .join(''),
 )
 /** Rôle le plus élevé (l'ordre des groupes de l'IdP n'est pas garanti). */
-const ROLES = ['architecte', 'decideur', 'porteur', 'lecteur'] as const
+const ROLES = ['architecte', 'decideur', 'porteur', 'lecteur', 'responsable_production'] as const
 const roleLibelle = computed(() => {
   const r = ROLES.find((x) => etat.value.roles.includes(x))
   return r ? t(`socle.role.${r}`) : ''
