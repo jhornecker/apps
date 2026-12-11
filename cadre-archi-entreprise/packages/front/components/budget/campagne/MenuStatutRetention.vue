@@ -10,7 +10,7 @@ import { periodeDeCampagne, type LigneGrilleCampagneApi } from '~/utils/grille-c
  * Mise en forme seulement : le geste est annoncé (`statut`), l'appelant écrit et relit ; les droits sont ceux du serveur (`modifiable.retention`).
  */
 export type StatutRetention = { statut: 'non_retenue' | 'retenue' | 'planifiee'; campagne?: string }
-const props = defineProps<{ ligne: LigneGrilleCampagneApi; campagnesPeriode: readonly { campagne: string }[]; edition: boolean }>()
+const props = defineProps<{ ligne: LigneGrilleCampagneApi; campagnesPeriode: readonly { campagne: string; ouverte?: boolean; portefeuilles?: readonly string[] }[]; edition: boolean }>()
 const emit = defineEmits<{ statut: [choix: StatutRetention] }>()
 const { t } = useI18n()
 const ouvert = ref(false)
@@ -38,9 +38,11 @@ const options = computed<readonly Option[]>(() => {
     { ...nr, courant: !l.value.choix.coche },
     { cle: 'retenue', libelle: t('budget.arbitrer.choix.retenue_annuelle'), couleur: 'accent', courant: l.value.choix.coche, choix: { statut: 'retenue' } },
     ...(props.campagnesPeriode.length === 0 ? [{ cle: 'aucune', libelle: t('budget.arbitrer.menu.aucune'), couleur: 'brouillon', courant: false, indisponible: true, choix: { statut: 'non_retenue' } } as Option] : []),
-    ...props.campagnesPeriode.map((c): Option => ({
-      cle: `planifiee-${c.campagne}`, libelle: t('budget.arbitrer.menu.planifiee', { campagne: court(c.campagne) }), couleur: 'conforme', courant: false, choix: { statut: 'planifiee', campagne: c.campagne },
-    })),
+    ...props.campagnesPeriode.map((c): Option => {
+      const horsPerimetre = c.portefeuilles !== undefined && l.value.portefeuille !== null && !c.portefeuilles.includes(l.value.portefeuille)
+      const cle = c.ouverte === false ? 'budget.arbitrer.menu.planifiee_a_ouvrir' : horsPerimetre ? 'budget.arbitrer.menu.planifiee_hors_portefeuille' : 'budget.arbitrer.menu.planifiee'
+      return { cle: `planifiee-${c.campagne}`, libelle: t(cle, { campagne: court(c.campagne) }), couleur: 'conforme', courant: false, indisponible: c.ouverte === false || horsPerimetre, choix: { statut: 'planifiee', campagne: c.campagne } }
+    }),
   ]
 })
 const actif = computed(() => props.edition && l.value.modifiable.retention)

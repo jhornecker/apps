@@ -1180,7 +1180,9 @@
     "menu": {
       "titre": "Choisir le statut de {id}",
       "planifiee": "Planifiée {campagne}",
-      "aucune": "Aucune campagne de période ouverte"
+      "aucune": "Aucune campagne de période ouverte",
+      "planifiee_a_ouvrir": "Planifiée {campagne} · campagne à ouvrir",
+      "planifiee_hors_portefeuille": "Planifiée {campagne} · portefeuille hors de cette campagne"
     }
   },
   "reste": {

@@ -15,6 +15,7 @@ import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import { useContextePage } from '~/composables/useContextePage'
 import { declarationCampagne } from '~/utils/contexte-page'
+import { lignesCampagnes } from '~/utils/exercice-campagnes'
 import { useCampagneCourante } from '~/composables/useCampagneCourante'
 import { useFicheArbitrage } from '~/composables/useFicheArbitrage'
 import { useLibellesCampagne } from '~/composables/useLibellesCampagne'
@@ -43,6 +44,8 @@ const criteres = ref<CriteresCampagneApi>(criteresCampagneDeRequete(requete()))
 const fiche = useFicheArbitrage((remplacer) => synchroniserUrl(remplacer))
 fiche.depuisRequete(requete())
 const campagnes = useCampagneCourante(criteres)
+/** Campagnes de période où l'annuelle peut planifier : les ouvertes, et les prévues (proposées grisées, « à ouvrir »). */
+const campagnesPeriode = computed(() => (campagnes.syntheses.value === undefined ? [] : lignesCampagnes(campagnes.syntheses.value).filter((l) => !l.annuelle && l.etat !== 'cloturee').map((l) => ({ campagne: l.campagne, ouverte: l.etat === 'en_cours', portefeuilles: l.portefeuilles }))))
 const version = ref(0)
 const resume = computed(() => exercices.value.find((x) => x.id === courant.value))
 const clos = computed(() => resume.value?.statut === 'clos')
@@ -225,7 +228,7 @@ const ouvert = async (resultat: unknown): Promise<void> => {
           :portee="portee"
           :libelle="libelle"
           :edition="edition && !clos"
-          :campagnes-periode="campagnes.ouvertes.value.filter((c) => c.nature === 'periode')"
+          :campagnes-periode="campagnesPeriode"
           @criteres="changerCriteres"
           @modifie="relire"
           @ouvrir="(id) => fiche.afficher(id)"

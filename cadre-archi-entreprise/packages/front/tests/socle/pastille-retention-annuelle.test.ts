@@ -46,6 +46,21 @@ describe('annuelle : la pastille ouvre la liste des statuts possibles', () => {
     await w.get('[data-testid="retention-INI-004"]').trigger('click')
     expect(options(w)).toEqual(['reliquat', 'non retenue'])
   })
+  it('une campagne de période prévue est proposée grisée : « à ouvrir », sans geste émis', async () => {
+    const w = mount(GrilleCampagneCellule, { props: { colonne: 'choix', ligne: ligneCampagne('INI-005', { modifiable: DROITS }), annuelle: true, court: '', portefeuilles: ['digital'], libelle: (c: string) => c, edition: true, campagnesPeriode: [{ campagne: 'EXE-2027-T2', ouverte: false }] }, global: { plugins: [i18n] } })
+    await w.get('[data-testid="retention-INI-005"]').trigger('click')
+    expect(options(w)).toEqual(['non retenue', 'retenue', 'Planifiée T2 · campagne à ouvrir'])
+    const prevue = w.get('[data-testid="statut-INI-005-planifiee-EXE-2027-T2"]')
+    expect(prevue.attributes('disabled')).toBeDefined()
+    await prevue.trigger('click')
+    expect(w.emitted('statut')).toBeUndefined()
+  })
+  it('une campagne dont le portefeuille de l\'initiative est exclu est grisée avec la raison', async () => {
+    const w = mount(GrilleCampagneCellule, { props: { colonne: 'choix', ligne: ligneCampagne('INI-005', { modifiable: DROITS }), annuelle: true, court: '', portefeuilles: ['digital'], libelle: (c: string) => c, edition: true, campagnesPeriode: [{ campagne: 'EXE-2027-T2', ouverte: true, portefeuilles: ['finance'] }] }, global: { plugins: [i18n] } })
+    await w.get('[data-testid="retention-INI-005"]').trigger('click')
+    expect(options(w)).toContain('Planifiée T2 · portefeuille hors de cette campagne')
+    expect(w.get('[data-testid="statut-INI-005-planifiee-EXE-2027-T2"]').attributes('disabled')).toBeDefined()
+  })
   it('sans droit ou en lecture : la pastille est grisée et le menu ne s\'ouvre pas', async () => {
     const sansDroit = monter(ligneCampagne('INI-005'))
     expect(sansDroit.get('[data-testid="retention-INI-005"]').attributes('disabled')).toBeDefined()
