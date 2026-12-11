@@ -5,16 +5,20 @@ import Carte from '~/components/socle/Carte.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { TYPES_DOCUMENT, type DocumentApi, type TypeDocument, type VueInitiativeMepApi } from '~/utils/mep'
+import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
  * Documents de la gouvernance d'une initiative : HLD, formulaire sécurité, formulaire de conformité (RGPD, etc.), chacun un lien vers un document externe que la
  * design authority et le comité de mise en production valident. Un document manquant est signalé sans bloquer. SIMULÉ en maquette (voir `utils/mep.ts`).
  */
 const props = defineProps<{ id: string }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { date } = useFormat()
 const api = useApi()
 const documents = ref<DocumentApi[]>([])
+/** Geste servi : architecte et porteur (RG-MEP-012) ; le lecteur voit les liens sans pouvoir les modifier. */
+const modifiable = ref(false)
+const erreurLecture = ref('')
 const edition = ref<TypeDocument | null>(null)
 const url = ref('')
 const libelle = ref('')
@@ -22,14 +26,23 @@ const erreur = ref('')
 
 const charger = async (): Promise<void> => {
   try {
-    const lu = (await api.lire<VueInitiativeMepApi>(`simule/mep/initiatives/${encodeURIComponent(props.id)}`)).documents
-    documents.value = Array.isArray(lu) ? lu : []
-  } catch {
+    const lu = await api.lire<VueInitiativeMepApi>(`simule/mep/initiatives/${encodeURIComponent(props.id)}`)
+    documents.value = Array.isArray(lu.documents) ? lu.documents : []
+    modifiable.value = lu.gestes?.documents === true
+    erreurLecture.value = ''
+  } catch (e) {
     documents.value = []
+    modifiable.value = false
+    erreurLecture.value = texteErreurMep(e, t, te)
   }
 }
 onMounted(charger)
 const lienDe = (type: TypeDocument) => documents.value.find((d) => d.type === type)?.lien ?? null
+/** Défense en profondeur : seul un lien https devient un `href` (le serveur le valide déjà, RG-MEP-014). */
+const hrefDe = (type: TypeDocument): string | undefined => {
+  const url = lienDe(type)?.url
+  return url !== undefined && url.startsWith('https://') ? url : undefined
+}
 const manquants = computed(() => documents.value.filter((d) => d.lien === null).map((d) => t(`mep.documents.type.${d.type}`)))
 const ouvrir = (type: TypeDocument): void => {
   const lien = documents.value.find((d) => d.type === type)?.lien
@@ -45,7 +58,7 @@ const enregistrer = async (): Promise<void> => {
     edition.value = null
     await charger()
   } catch (e) {
-    erreur.value = t(`mep.erreur.${(e as { data?: { erreur?: { code?: string } } }).data?.erreur?.code ?? 'url_invalide'}`)
+    erreur.value = texteErreurMep(e, t, te)
   }
 }
 </script>
@@ -55,6 +68,7 @@ const enregistrer = async (): Promise<void> => {
     <template #action>
       <span class="aide">{{ t('mep.documents.aide') }}</span>
     </template>
+    <MessageErreur :message="erreurLecture" />
     <ul class="docs">
       <li
         v-for="type in TYPES_DOCUMENT"
@@ -68,7 +82,8 @@ const enregistrer = async (): Promise<void> => {
             class="aide bloc"
           >
             <a
-              :href="lienDe(type)?.url"
+              v-if="hrefDe(type)"
+              :href="hrefDe(type)"
               target="_blank"
               rel="noopener noreferrer"
             >{{ t('mep.documents.ouvrir', { libelle: lienDe(type)?.libelle ?? '' }) }}</a>
@@ -80,8 +95,10 @@ const enregistrer = async (): Promise<void> => {
           >{{ t('mep.documents.non_renseigne') }}</span>
         </span>
         <button
+          v-if="modifiable"
           type="button"
           class="geste"
+          :aria-label="t(lienDe(type) ? 'mep.documents.modifier_type' : 'mep.documents.ajouter_type', { type: t(`mep.documents.type.${type}`) })"
           @click="ouvrir(type)"
         >
           {{ t(lienDe(type) ? 'mep.documents.modifier' : 'mep.documents.ajouter') }}
@@ -106,11 +123,13 @@ const enregistrer = async (): Promise<void> => {
         <label>{{ t('mep.documents.dialogue.adresse') }}<input
           v-model="url"
           type="url"
+          maxlength="2000"
           required
         ></label>
         <label>{{ t('mep.documents.dialogue.libelle') }}<input
           v-model="libelle"
           type="text"
+          maxlength="200"
         ></label>
         <MessageErreur :message="erreur" />
       </div>

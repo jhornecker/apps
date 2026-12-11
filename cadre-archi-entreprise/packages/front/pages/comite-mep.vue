@@ -5,30 +5,47 @@ import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import DialogueDecision from '~/components/mep/DialogueDecision.vue'
-import { couleurDecision, TYPES_DOCUMENT, type ReleaseApi, type VueSeanceApi } from '~/utils/mep'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { couleurEtat, mepDisponible, TYPES_DOCUMENT, type ListeSeancesApi, type ReleaseApi, type VueSeanceApi } from '~/utils/mep'
+import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
  * Comité de mise en production : une séance (instance) à laquelle on inscrit les mises en production à valider ; chaque ligne montre les documents de
  * gouvernance fournis ou manquants (sans bloquer) et la décision du comité. SIMULÉ en maquette : le serveur sera écrit après validation (voir `utils/mep.ts`).
+ * Hors maquette, l'adresse répond 404. La séance ouverte par défaut, les gestes permis et ce qui est décidable sont servis par le serveur simulé.
  */
-const { t } = useI18n()
+if (!mepDisponible()) throw createError({ statusCode: 404, statusMessage: 'Not Found', fatal: true })
+const { t, te } = useI18n()
 const { date } = useFormat()
 const api = useApi()
 definirEcran({ titre: t('mep.comite.titre') })
-const seances = ref<{ id: string; date: string; nombre: number }[]>([])
+const seances = ref<ListeSeancesApi['seances']>([])
 const choisie = ref('')
 const vue = ref<VueSeanceApi | undefined>(undefined)
 const aInscrire = ref('')
 const decidant = ref<ReleaseApi | null>(null)
 const erreur = ref('')
 
+const erreurLecture = ref('')
+
 const chargerSeance = async (): Promise<void> => {
   if (choisie.value === '') return
-  vue.value = await api.lire<VueSeanceApi>(`simule/mep/seances/${encodeURIComponent(choisie.value)}`)
+  try {
+    vue.value = await api.lire<VueSeanceApi>(`simule/mep/seances/${encodeURIComponent(choisie.value)}`)
+    erreurLecture.value = ''
+  } catch (e) {
+    vue.value = undefined
+    erreurLecture.value = texteErreurMep(e, t, te)
+  }
 }
 onMounted(async () => {
-  seances.value = (await api.lire<{ seances: typeof seances.value }>('simule/mep/seances')).seances
-  choisie.value = seances.value.find((s) => s.nombre > 0 && s.id.endsWith('03'))?.id ?? seances.value[0]?.id ?? ''
+  try {
+    const lu = await api.lire<ListeSeancesApi>('simule/mep/seances')
+    seances.value = lu.seances
+    choisie.value = lu.courante ?? lu.seances[0]?.id ?? ''
+  } catch (e) {
+    erreurLecture.value = texteErreurMep(e, t, te)
+  }
 })
 watch(choisie, () => void chargerSeance())
 
@@ -40,6 +57,7 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'decision', libelle: t('mep.comite.colonne.decision') },
 ])
 const lignes = computed(() => (vue.value?.releases ?? []).map((r) => ({ ...r })))
+const rel = (ligne: unknown): ReleaseApi => ligne as ReleaseApi
 const inscrire = async (): Promise<void> => {
   erreur.value = ''
   try {
@@ -47,7 +65,7 @@ const inscrire = async (): Promise<void> => {
     aInscrire.value = ''
     await chargerSeance()
   } catch (e) {
-    erreur.value = t(`mep.erreur.${(e as { data?: { erreur?: { code?: string } } }).data?.erreur?.code ?? 'url_invalide'}`)
+    erreur.value = texteErreurMep(e, t, te)
   }
 }
 const apresDecision = async (): Promise<void> => {
@@ -67,24 +85,28 @@ const apresDecision = async (): Promise<void> => {
         >{{ t('mep.comite.seance_option', { id: s.id, date: date(s.date) }) }}</option>
       </select>
     </label>
+    <MessageErreur :message="erreurLecture" />
     <Carte
       v-if="vue"
       :titre="t('mep.comite.a_valider')"
     >
-      <template #action>
+      <template
+        v-if="vue.gestes.inscrire"
+        #action
+      >
         <select
           v-model="aInscrire"
           :aria-label="t('mep.comite.choisir')"
         >
           <option value="">
-            {{ t('mep.comite.choisir') }}
+            {{ t(vue.inscriptibles.length === 0 ? 'mep.comite.aucune_inscriptible' : 'mep.comite.choisir') }}
           </option>
           <option
             v-for="r in vue.inscriptibles"
             :key="r.id"
             :value="r.id"
           >
-            {{ r.version }} · {{ r.initiative }}
+            {{ t('mep.comite.option_release', { version: r.version, initiative: r.initiative }) }}
           </option>
         </select>
         <button
@@ -97,13 +119,7 @@ const apresDecision = async (): Promise<void> => {
           {{ t('mep.comite.inscrire') }}
         </button>
       </template>
-      <p
-        v-if="erreur"
-        class="alerte"
-        role="alert"
-      >
-        {{ erreur }}
-      </p>
+      <MessageErreur :message="erreur" />
       <p
         v-if="lignes.length === 0"
         class="aide"
@@ -118,43 +134,44 @@ const apresDecision = async (): Promise<void> => {
         lisible
       >
         <template #cell-version="{ ligne }">
-          <b>{{ (ligne as unknown as ReleaseApi).version }}</b>
+          <b>{{ rel(ligne).version }}</b>
         </template>
         <template #cell-initiative="{ ligne }">
           <IdLink
-            :id="(ligne as unknown as ReleaseApi).initiative"
-            :titre="(ligne as unknown as ReleaseApi).titreInitiative"
+            :id="rel(ligne).initiative"
+            :titre="rel(ligne).titreInitiative"
           />
           <span
-            v-if="(ligne as unknown as ReleaseApi).titreLot"
+            v-if="rel(ligne).titreLot"
             class="aide bloc"
-          >{{ (ligne as unknown as ReleaseApi).titreLot }}</span>
+          >{{ rel(ligne).titreLot }}</span>
         </template>
         <template #cell-prevue="{ ligne }">
-          {{ (ligne as unknown as ReleaseApi).prevue === null ? '—' : date((ligne as unknown as ReleaseApi).prevue ?? '') }}
+          {{ rel(ligne).prevue === null ? t('mep.onglet.aucune_date') : date(rel(ligne).prevue ?? '') }}
         </template>
         <template #cell-documents="{ ligne }">
           <Pill
             v-for="type in TYPES_DOCUMENT"
             :key="type"
-            :couleur="(ligne as unknown as ReleaseApi).documents.find((d) => d.type === type)?.fourni ? 'conforme' : 'ecart'"
-            :libelle="t((ligne as unknown as ReleaseApi).documents.find((d) => d.type === type)?.fourni ? 'mep.comite.doc_ok' : 'mep.comite.doc_manquant', { type: t(`mep.documents.type.${type}`) })"
+            :couleur="rel(ligne).documents.find((d) => d.type === type)?.fourni ? 'conforme' : 'ecart'"
+            :libelle="t(rel(ligne).documents.find((d) => d.type === type)?.fourni ? 'mep.comite.doc_ok' : 'mep.comite.doc_manquant', { type: t(`mep.documents.type.${type}`) })"
           />
         </template>
         <template #cell-decision="{ ligne }">
           <Pill
-            v-if="(ligne as unknown as ReleaseApi).decision"
-            :couleur="couleurDecision((ligne as unknown as ReleaseApi).decision)"
-            :libelle="t(`mep.etat.${(ligne as unknown as ReleaseApi).decision}`)"
+            :couleur="couleurEtat(rel(ligne).etat)"
+            :libelle="t(`mep.etat.${rel(ligne).etat}`)"
           />
           <span
-            v-if="(ligne as unknown as ReleaseApi).nc"
+            v-if="rel(ligne).nc"
             class="aide"
-          > <code>{{ (ligne as unknown as ReleaseApi).nc }}</code></span>
+          > <code>{{ rel(ligne).nc }}</code></span>
           <button
+            v-if="vue.gestes.decider && rel(ligne).decidable"
             type="button"
             class="geste"
-            @click="decidant = ligne as unknown as ReleaseApi"
+            :aria-label="t('mep.comite.decider_release', { version: rel(ligne).version, initiative: rel(ligne).initiative })"
+            @click="decidant = rel(ligne)"
           >
             {{ t('mep.comite.decider') }}
           </button>
@@ -179,5 +196,4 @@ const apresDecision = async (): Promise<void> => {
 .choix { display: grid; gap: 0.25rem; max-inline-size: 24rem; font-size: 0.85rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; }
 .bloc { display: block; }
-.alerte { color: var(--texte-ecart); }
 </style>

@@ -19,7 +19,7 @@
 ## Questions ouvertes
 
 - Q1 : ce que la **Roadmap** et le **Flash** montrent des mises en production (jalon par release ? échéance de séance à J+7 dans le Flash ?). À décider avant la LLD.
-- Q2 : qui peut décider au comité (rôle décideur ? membres de l'instance ?) et qui peut lever ou requalifier une non-conformité.
+- Q2 : qui peut décider au comité (rôle décideur ? membres de l'instance ?) et qui peut lever ou requalifier une non-conformité. **Provisoire en maquette** (`simule-mep.ts`, refus 403 `non_autorise`) : documents et releases par l'architecte ou le porteur ; inscription, décision, requalification et levée par l'architecte ou le décideur ; le lecteur lit seulement. Les gestes sont servis, le front ne fait que masquer.
 - Q3 : les trois documents sont-ils **requis** pour inscrire une release (aujourd'hui : signalés, non bloquants) ?
 
 ## Lotissement
@@ -32,4 +32,4 @@
 
 ## Fichiers touchés (maquette)
 
-`packages/maquette/src/simule-mep.ts`, `serveur.ts` ; `packages/front/components/mep/`, `pages/comite-mep.vue`, `utils/mep.ts`, `utils/menu.ts`, `utils/fiches/onglets.ts`, `locales/fr/mep.json`. Disjoint de `packages/mcp`, `application/src/saisie-lot` et `infrastructure/`.
+`packages/maquette/src/simule-mep.ts`, `serveur.ts` ; `packages/front/components/mep/`, `pages/comite-mep.vue` (404 hors maquette), `utils/mep.ts`, `utils/mep-erreur.ts`, `utils/menu.ts`, `utils/fiches/onglets.ts`, `locales/fr/mep.json` ; tests `packages/maquette/tests/mep-simule.test.ts`, `packages/front/tests/socle/mep.test.ts`. Disjoint de `packages/mcp`, `application/src/saisie-lot` et `infrastructure/`.

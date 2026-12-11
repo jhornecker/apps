@@ -57,8 +57,8 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     await Promise.resolve()
     const manuelle = manuelles[`${methode} ${chemin}`]
     if (manuelle !== undefined) return (await manuelle(options, url)) as T
-    if (chemin.startsWith('/api/simule/mep')) {
-      const r = simuleMep.appeler(methode, chemin.slice('/api/simule/mep'.length), options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)))
+    if (chemin.startsWith('/api/simule/mep/')) {
+      const r = simuleMep.appeler(methode, chemin.slice('/api/simule/mep'.length), options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)), roleDe(personne), personne)
       if (r.statut >= 400) throw erreurHttp(r.statut, (r.corps as { erreur?: unknown }).erreur)
       return JSON.parse(JSON.stringify(r.corps)) as T
     }

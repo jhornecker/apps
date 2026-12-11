@@ -3,20 +3,24 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import type { DecisionComite, ReleaseApi } from '~/utils/mep'
+import { DECISIONS_COMITE, type DecisionComite, type ReleaseApi } from '~/utils/mep'
+import { texteErreurMep } from '~/utils/mep-erreur'
 
 /** Décision du comité sur une release : validée, rejetée ou reportée ; un rejet enregistre une non-conformité (bloquante ou non) associée à l'initiative. Simulé en maquette. */
 const props = defineProps<{ seance: string; release: ReleaseApi }>()
 const emit = defineEmits<{ ferme: []; decide: [] }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const api = useApi()
 const decision = ref<DecisionComite>(props.release.decision ?? 'validee')
 const intitule = ref('')
 const description = ref('')
 const bloquante = ref(true)
 const erreur = ref('')
+const envoi = ref(false)
 const rejet = computed(() => decision.value === 'rejetee')
 const enregistrer = async (): Promise<void> => {
+  if (envoi.value) return
+  envoi.value = true
   erreur.value = ''
   try {
     await api.ecrire(`simule/mep/seances/${encodeURIComponent(props.seance)}/decision`, 'POST', {
@@ -24,7 +28,9 @@ const enregistrer = async (): Promise<void> => {
     })
     emit('decide')
   } catch (e) {
-    erreur.value = t(`mep.erreur.${(e as { data?: { erreur?: { code?: string } } }).data?.erreur?.code ?? 'url_invalide'}`)
+    erreur.value = texteErreurMep(e, t, te)
+  } finally {
+    envoi.value = false
   }
 }
 </script>
@@ -41,7 +47,7 @@ const enregistrer = async (): Promise<void> => {
       <label>{{ t('mep.comite.colonne.decision') }}
         <select v-model="decision">
           <option
-            v-for="d in ['validee', 'rejetee', 'reportee']"
+            v-for="d in DECISIONS_COMITE"
             :key="d"
             :value="d"
           >{{ t(`mep.comite.decision_choix.${d}`) }}</option>
@@ -52,6 +58,7 @@ const enregistrer = async (): Promise<void> => {
         <label>{{ t('mep.comite.nc_intitule') }}<input
           v-model="intitule"
           type="text"
+          maxlength="200"
           required
         ></label>
         <label>{{ t('mep.comite.nc_description') }}<textarea
@@ -82,6 +89,7 @@ const enregistrer = async (): Promise<void> => {
       <button
         type="submit"
         class="geste geste--principal"
+        :disabled="envoi"
       >
         {{ t('mep.comite.enregistrer') }}
       </button>
