@@ -45,6 +45,9 @@ const principal = async (): Promise<void> => {
     maintenant,
     logger: true,
   })
+  // Rappel au démarrage de ce qui a été lu (aucun secret) : registre, connexion des opérateurs, annuaire. Évite un essai sur la mauvaise configuration.
+  app.log.info({ racine: config.racine, auth: config.auth, annuaire: config.annuaire, ecoute: `${config.hote}:${String(config.port)}` }, 'Configuration du hub')
+  if (config.annuaire === 'memoire') app.log.warn('Annuaire en mémoire : personnes fictives, rien n\'est écrit dans le CIAM.')
   if (config.auth === 'dev') app.log.warn('Mode développement : opérateur fictif, aucune authentification réelle. Jamais en production.')
   const arreter = (): void => {
     void app.close().then(() => process.exit(0))
