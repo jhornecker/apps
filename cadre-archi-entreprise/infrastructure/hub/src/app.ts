@@ -252,7 +252,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
 
   const bandeauEntra = (e: unknown, nettoye: boolean): { titre: string; detail: string } => {
     const droit = e instanceof ErreurAnnuaire && e.code === 'refuse' && /403|Authorization_RequestDenied/.test(e.message)
-    const cause = droit ? 'Entra a refusé la demande (droit manquant : Application.ReadWrite.OwnedBy sur l\'application du hub).' : `Entra n\'a pas pu traiter la demande (code : ${codeErreur(e)}).`
+    const cause = droit ? 'Entra a refusé la demande (droit manquant : Application.ReadWrite.OwnedBy sur l\'application du hub).' : `Entra n'a pas pu traiter la demande (code : ${codeErreur(e)}).`
     const reste = nettoye ? 'Rien n\'a été créé, ni dans Entra ni dans le registre.' : 'Rien n\'a été écrit dans le registre, mais l\'application créée n\'a pas pu être supprimée : à retirer à la main dans Entra.'
     return { titre: 'La création de l\'application Entra a échoué.', detail: `${cause} ${reste} Le détail technique est dans la console du hub.` }
   }
