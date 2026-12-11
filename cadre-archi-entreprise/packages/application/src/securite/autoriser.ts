@@ -1,7 +1,7 @@
 import { err, ok, type ErreurMetier, type Result } from '@cadre/domaine'
 import type { Identite, Utilisateur } from '../ports/identite.ts'
 import type { JournalAcces } from '../ports/journal-acces.ts'
-import { PERMISSIONS, type Action } from './permissions.ts'
+import { ouverteAuxAuthentifies, PERMISSIONS, type Action } from './permissions.ts'
 
 export type DepsSecurite = { readonly identite: Identite; readonly journal: JournalAcces }
 
@@ -17,7 +17,8 @@ export const autoriser = (deps: DepsSecurite, action: Action, objet?: string): R
     return err({ code: 'non_authentifie' })
   }
   const permis: readonly string[] = PERMISSIONS[action]
-  if (!utilisateur.roles.some((r) => permis.includes(r))) {
+  // Idéation (LLD § 3.1) : une action ouverte aux authentifiés l'est pour toute identité, même sans rôle.
+  if (!ouverteAuxAuthentifies(action) && !utilisateur.roles.some((r) => permis.includes(r))) {
     deps.journal.refus({ utilisateur: utilisateur.id, usecase: action, raison: 'role_insuffisant', ...cible })
     return err({ code: 'non_autorise', usecase: action })
   }
