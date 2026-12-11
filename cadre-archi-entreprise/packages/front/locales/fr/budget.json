@@ -1138,7 +1138,10 @@
       "projeter": "Projeter {id}",
       "engagee": "Retenue dans {campagne} ; se modifie depuis cette campagne ou la fiche",
       "retenue_dans": "Retenue dans {campagne}",
-      "retenue": "retenue {campagne}"
+      "retenue": "retenue {campagne}",
+      "non_retenue": "non retenue",
+      "retirer_retenue": "Retirer la retenue dans {campagne}",
+      "retenir_annuelle": "Retenir {id} dans la campagne de période choisie par le serveur"
     },
     "sans_budget": {
       "titre": "{n} initiative sans budget | {n} initiatives sans budget",

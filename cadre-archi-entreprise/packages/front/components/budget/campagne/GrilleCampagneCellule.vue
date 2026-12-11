@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<{
   edition: boolean
   refus?: string
 }>(), { refus: '' })
-const emit = defineEmits<{ choix: [coche: boolean]; ouvrir: []; build: [kEuros: number | string | null] }>()
+const emit = defineEmits<{ choix: [coche: boolean]; retention: [retenir: boolean]; ouvrir: []; build: [kEuros: number | string | null] }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
 const l = computed(() => props.ligne)
@@ -33,8 +33,23 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
 
 <template>
   <template v-if="colonne === 'choix'">
+    <!-- Annuelle : la pastille « retenue / non retenue » est un bouton (mêmes commandes et mêmes droits que la case de la période ; le serveur choisit la campagne de période). -->
+    <button
+      v-if="annuelle && l.choix.nature === 'retenue'"
+      type="button"
+      class="retention"
+      :disabled="!(edition && l.modifiable.retention)"
+      :title="t('budget.arbitrer.choix.retirer_retenue', { campagne: courtDe(l.choix.campagne) })"
+      :data-testid="`retention-${l.initiative}`"
+      @click="emit('retention', false)"
+    >
+      <Pill
+        :libelle="t('budget.arbitrer.choix.retenue', { campagne: courtDe(l.choix.campagne) })"
+        couleur="conforme"
+      />
+    </button>
     <Infobulle
-      v-if="l.choix.nature !== 'case'"
+      v-else-if="l.choix.nature !== 'case'"
       :titre="l.choix.nature === 'engagee' ? t('budget.arbitrer.choix.engagee', { campagne: courtDe(l.choix.campagne) }) : t('budget.arbitrer.choix.retenue_dans', { campagne: courtDe(l.choix.campagne) })"
     >
       <Pill
@@ -42,15 +57,33 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
         :couleur="l.choix.nature === 'engagee' ? 'brouillon' : 'conforme'"
       />
     </Infobulle>
-    <input
+    <span
       v-else
-      type="checkbox"
-      :checked="l.choix.coche"
-      :disabled="!(edition && l.modifiable.choix)"
-      :aria-label="t(annuelle ? 'budget.arbitrer.choix.projeter' : 'budget.arbitrer.choix.retenir', { id: l.initiative })"
-      :data-testid="`choix-${l.initiative}`"
-      @change="emit('choix', ($event.target as HTMLInputElement).checked)"
+      class="choix-case"
     >
+      <input
+        type="checkbox"
+        :checked="l.choix.coche"
+        :disabled="!(edition && l.modifiable.choix)"
+        :aria-label="t(annuelle ? 'budget.arbitrer.choix.projeter' : 'budget.arbitrer.choix.retenir', { id: l.initiative })"
+        :data-testid="`choix-${l.initiative}`"
+        @change="emit('choix', ($event.target as HTMLInputElement).checked)"
+      >
+      <button
+        v-if="annuelle"
+        type="button"
+        class="retention"
+        :disabled="!(edition && l.modifiable.retention)"
+        :title="t('budget.arbitrer.choix.retenir_annuelle', { id: l.initiative })"
+        :data-testid="`retention-${l.initiative}`"
+        @click="emit('retention', true)"
+      >
+        <Pill
+          :libelle="t('budget.arbitrer.choix.non_retenue')"
+          couleur="brouillon"
+        />
+      </button>
+    </span>
   </template>
   <button
     v-else-if="colonne === 'initiative'"
@@ -130,4 +163,7 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
 .portefeuille::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--teinte); }
 .teinte-1 { --teinte: var(--portefeuille-1); } .teinte-2 { --teinte: var(--portefeuille-2); } .teinte-3 { --teinte: var(--portefeuille-3); }
 .teinte-4 { --teinte: var(--portefeuille-4); } .teinte-5 { --teinte: var(--portefeuille-5); } .teinte-6 { --teinte: var(--portefeuille-6); }
+.choix-case { display: inline-flex; align-items: center; gap: 0.5rem; }
+.retention { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.retention:disabled { cursor: default; }
 </style>
