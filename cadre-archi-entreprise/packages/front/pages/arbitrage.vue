@@ -194,17 +194,7 @@ const ouvert = async (resultat: unknown): Promise<void> => {
         @vue="choisirVue"
         @exercice="choisirExercice"
         @campagne="choisirCampagne"
-      >
-        <template #apres-titre>
-          <RecapVoyants
-            v-if="courant !== '' && resume"
-            :exercice="courant"
-            :annee="Number(resume.annee)"
-            mode="arbitrage"
-            :libelle="libelle"
-          />
-        </template>
-      </EnteteArbitrage>
+      />
       <EtatVide
         v-if="campagnes.campagne.value === null && !campagnes.erreur.value"
         :titre="t('budget.arbitrer.aucune_campagne')"
@@ -220,6 +210,13 @@ const ouvert = async (resultat: unknown): Promise<void> => {
           v-if="campagnes.synthese.value"
           :synthese="campagnes.synthese.value"
           :portee="portee"
+          :libelle="libelle"
+        />
+        <RecapVoyants
+          v-if="courant !== '' && resume"
+          :exercice="courant"
+          :annee="Number(resume.annee)"
+          mode="arbitrage"
           :libelle="libelle"
         />
         <EtapeArbitrer

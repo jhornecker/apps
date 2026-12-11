@@ -1371,6 +1371,8 @@
   "intro_choix": "Choisissez une campagne active ou créez-en une. Le stylo en modifie les paramètres.",
   "recap": {
     "titre_arbitrage": "Récapitulatif",
+    "resume": "{n} portefeuilles · {depassements} en dépassement | {n} portefeuille · {depassements} en dépassement | {n} portefeuilles · {depassements} en dépassement",
+    "resume_sans_depassement": "{n} portefeuilles, aucun dépassement | {n} portefeuille, aucun dépassement | {n} portefeuilles, aucun dépassement",
     "titre_suivi": "Par portefeuille : enveloppe, atterrissage et voyant",
     "arbitrage": "Retenu + projeté",
     "suivi": "Atterrissage",
