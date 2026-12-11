@@ -2,6 +2,8 @@
 # Contexte de build : racine du projet (cadre-archi-entreprise/).
 FROM node:22-alpine AS build
 RUN corepack enable
+# better-sqlite3 est un module natif : pnpm lance son `node-gyp rebuild` à l'installation (python3, make et g++ requis), comme pour l'API.
+RUN apk add --no-cache python3 make g++
 WORKDIR /src
 COPY . .
 # Secret optionnel `ca` : certificat d'un proxy d'entreprise (docker build --secret id=ca,src=...).
