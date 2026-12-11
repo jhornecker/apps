@@ -97,7 +97,7 @@ const enregistrer = async (): Promise<void> => {
         <button
           v-if="modifiable"
           type="button"
-          class="geste"
+          class="bouton"
           :aria-label="t(lienDe(type) ? 'mep.documents.modifier_type' : 'mep.documents.ajouter_type', { type: t(`mep.documents.type.${type}`) })"
           @click="ouvrir(type)"
         >
@@ -136,14 +136,14 @@ const enregistrer = async (): Promise<void> => {
       <template #pied>
         <button
           type="button"
-          class="geste"
+          class="bouton"
           @click="edition = null"
         >
           {{ t('mep.documents.dialogue.annuler') }}
         </button>
         <button
           type="submit"
-          class="geste geste--principal"
+          class="bouton principal"
         >
           {{ t('mep.documents.dialogue.enregistrer') }}
         </button>
@@ -153,6 +153,11 @@ const enregistrer = async (): Promise<void> => {
 </template>
 
 <style scoped>
+label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+input, select, textarea { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; font-weight: 400; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+select:disabled, input:disabled { background: var(--surface-douce); cursor: default; }
+fieldset { display: grid; gap: 0.6rem; margin: 0; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
+legend { padding: 0 0.3rem; font-weight: 600; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .docs { list-style: none; margin: 0; padding: 0; display: grid; }
 .docs li { display: flex; gap: 1rem; align-items: flex-start; padding: 0.6rem 0; border-block-start: 1px solid var(--bordure); }
 .texte { flex: 1; }
@@ -161,5 +166,4 @@ const enregistrer = async (): Promise<void> => {
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .alerte { color: var(--texte-attente); margin-block-start: 0.5rem; }
 .champs { display: grid; gap: 0.75rem; }
-label { display: grid; gap: 0.25rem; font-size: 0.85rem; }
 </style>
