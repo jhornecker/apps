@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import OngletMisesEnProduction from '~/components/mep/OngletMisesEnProduction.vue'
 import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
-import ComiteMep from '~/pages/comite-mep.vue'
+import ComiteMep from '~/components/mep/ComiteMep.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import { creerI18n } from '~/i18n/options'
 import type { ReleaseApi, VueInitiativeMepApi, VueSeanceApi } from '~/utils/mep'
 
 /**
- * UX-E16 (maquette, serveur simulé) : l'onglet et la page n'affichent que ce que le serveur sert (état d'une release, blocage, gestes) ;
+ * UX-E16 : l'onglet et le comité n'affichent que ce que le serveur sert (état d'une release, blocage, gestes) ;
  * les données ci-dessous sont des réponses fictives du serveur, volontairement incohérentes avec un calcul local pour prouver que le front n'en fait aucun.
  */
 const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => h('a', { href: p.to }, slots['default']?.()) })
@@ -18,7 +18,7 @@ const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { IdLi
 const release = (r: Partial<ReleaseApi>): ReleaseApi => ({
   id: 'REL-010', initiative: 'INI-001', titreInitiative: 'Portail', lot: null, titreLot: null, version: 'v2.0', prevue: null, reelle: null, seance: null,
   dateSeance: null, decision: null, commentaire: '', documents: [{ type: 'hld', fourni: true }, { type: 'securite', fourni: false }, { type: 'conformite', fourni: true }],
-  nc: null, etat: 'pas_inscrite', inscriptible: false, decidable: false, ...r,
+  nc: null, etat: 'pas_inscrite', inscriptible: false, decidable: false, retirable: false, passages: 0, ...r,
 })
 const vueInitiative = (gestes: boolean): VueInitiativeMepApi => ({
   documents: [
@@ -29,7 +29,7 @@ const vueInitiative = (gestes: boolean): VueInitiativeMepApi => ({
   // `etat` servi « a_valider » alors que la séance est nulle : le front l'affiche tel quel.
   releases: [release({ etat: 'a_valider' }), release({ id: 'REL-011', version: 'v2.1', etat: 'pas_inscrite', inscriptible: false })],
   ncs: [{ id: 'NC-012', initiative: 'INI-001', release: 'REL-002', intitule: 'RGPD absent', description: '', bloquante: true, levee: false }],
-  lots: [], seances: [], bloqueePar: 'NC-012',
+  lots: [], seances: [], bloqueePar: 'NC-012', alertes: [],
   gestes: { documents: gestes, releases: gestes, inscrire: gestes, ncs: gestes },
 })
 
@@ -38,8 +38,7 @@ const stubs = (lire: (chemin: string) => unknown): void => {
   ecrire = vi.fn(async () => ({ ok: true }))
   vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
   vi.stubGlobal('useApi', () => ({ lire: async (c: string) => lire(c), ecrire }))
-  vi.stubGlobal('definirEcran', () => undefined)
-  vi.stubGlobal('createError', (e: unknown) => e)
+    vi.stubGlobal('createError', (e: unknown) => e)
 }
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
@@ -63,7 +62,7 @@ describe('onglet Mises en production', () => {
     expect(requalifier.text()).toBe('Requalifier NC-012 en non bloquante')
     await requalifier.trigger('click')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('simule/mep/ncs/NC-012/qualifier', 'POST', { bloquante: false })
+    expect(ecrire).toHaveBeenCalledWith('commandes/requalifierNc', 'POST', { nc: 'NC-012', bloquante: false })
     w.unmount()
   })
   it('lecteur : aucun geste (ajout, modification, requalification, levée)', async () => {
@@ -105,7 +104,7 @@ describe('documents de gouvernance', () => {
   })
 })
 
-describe('page Comité de mise en production', () => {
+describe('onglet Comité de mise en production (écran Instances)', () => {
   const seance = (gestes: boolean): VueSeanceApi => ({
     seance: { id: 'COMEP-2027-03', date: '2027-03-02' },
     releases: [
@@ -115,9 +114,10 @@ describe('page Comité de mise en production', () => {
     inscriptibles: [release({ id: 'REL-003', version: 'v2.0' })],
     gestes: { inscrire: gestes, decider: gestes },
   })
-  const lire = (gestes: boolean) => (c: string): unknown => (c === 'simule/mep/seances'
-    ? { seances: [{ id: 'COMEP-2027-01', date: '2027-01-12', nombre: 1 }, { id: 'COMEP-2027-03', date: '2027-03-02', nombre: 2 }], courante: 'COMEP-2027-03' }
-    : seance(gestes))
+  const agenda = [{ typeInstance: 'comite_mep', portefeuille: null, prochaine: 'COMEP-2027-03', seances: [
+    { id: 'COMEP-2027-01', titre: 'Janvier', date: '2027-01-12', statut: 'close', dureeMin: 60, decisions: 0 }, { id: 'COMEP-2027-03', titre: 'Mars', date: '2027-03-02', statut: 'planifiee', dureeMin: 60, decisions: 0 },
+  ] }]
+  const lire = (gestes: boolean) => (c: string): unknown => (c.startsWith('agenda') ? agenda : seance(gestes))
 
   it('ouvre la séance servie, « Décider » seulement sur une release décidable, nommée pour le lecteur d\'écran', async () => {
     stubs(lire(true))
@@ -138,7 +138,7 @@ describe('page Comité de mise en production', () => {
     await w.find('select[aria-label="Release à inscrire"]').setValue('REL-003')
     await w.find('[data-testid="inscrire-mep"]').trigger('click')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('simule/mep/releases/REL-003', 'POST', { seance: 'COMEP-2027-03' })
+    expect(ecrire).toHaveBeenCalledWith('commandes/inscrireRelease', 'POST', { release: 'REL-003', seance: 'COMEP-2027-03' })
     expect(w.text()).toContain('Une non-conformité bloquante est encore ouverte')
     w.unmount()
   })

@@ -6,13 +6,13 @@ import Pill from '~/components/socle/Pill.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import DialogueRelease from './DialogueRelease.vue'
-import { couleurEtat, type NcApi, type ReleaseApi, type VueInitiativeMepApi } from '~/utils/mep'
+import { couleurEtatRelease, type NcApi, type ReleaseApi, type VueInitiativeMepApi } from '~/utils/mep'
 import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
  * Onglet « Mises en production » de la fiche d'une initiative : une ligne par release (version, rattachement à un lot ou à l'initiative, état devant
- * le comité de mise en production, dates prévue et réelle). SIMULÉ en maquette : aucun serveur réel (voir `utils/mep.ts`). L'état, le blocage de
- * l'inscription et les gestes permis sont servis par le serveur simulé : l'onglet ne calcule rien.
+ * le comité de mise en production, dates prévue et réelle). L'état, le blocage de l'inscription et les gestes permis sont servis par le serveur
+ * (`GET /objets/:id/mises-en-production`) : l'onglet ne calcule rien.
  */
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
@@ -24,7 +24,7 @@ const edition = ref<ReleaseApi | 'nouvelle' | null>(null)
 
 const charger = async (): Promise<void> => {
   try {
-    vue.value = await api.lire<VueInitiativeMepApi>(`simule/mep/initiatives/${encodeURIComponent(props.id)}`)
+    vue.value = await api.lire<VueInitiativeMepApi>(`objets/${encodeURIComponent(props.id)}/mises-en-production`)
     erreur.value = ''
   } catch (e) {
     erreur.value = texteErreurMep(e, t, te)
@@ -52,8 +52,8 @@ const agir = async (chemin: string, corps: Record<string, unknown>): Promise<voi
     erreur.value = texteErreurMep(e, t, te)
   }
 }
-const requalifier = (n: NcApi): Promise<void> => agir(`simule/mep/ncs/${encodeURIComponent(n.id)}/qualifier`, { bloquante: !n.bloquante })
-const lever = (n: NcApi): Promise<void> => agir(`simule/mep/ncs/${encodeURIComponent(n.id)}/lever`, {})
+const requalifier = (n: NcApi): Promise<void> => agir('commandes/requalifierNc', { nc: n.id, bloquante: !n.bloquante })
+const lever = (n: NcApi): Promise<void> => agir('commandes/leverNcComite', { nc: n.id })
 const apres = async (): Promise<void> => {
   edition.value = null
   await charger()
@@ -74,7 +74,7 @@ const apres = async (): Promise<void> => {
         :class="n.bloquante ? 'bandeau' : 'bandeau bandeau--douce'"
       >
         <b>{{ t(n.bloquante ? 'mep.onglet.nc_ouverte_bloquante' : 'mep.onglet.nc_ouverte_non_bloquante') }}</b>
-        {{ t('mep.onglet.point') }} <code>{{ n.id }}</code> {{ n.intitule }}
+        {{ t('mep.onglet.point') }} <IdLink :id="n.id" /> {{ n.intitule }}
         <span
           v-if="n.description"
           class="aide bloc"
@@ -143,7 +143,7 @@ const apres = async (): Promise<void> => {
         </template>
         <template #cell-comite="{ ligne }">
           <Pill
-            :couleur="couleurEtat(rel(ligne).etat)"
+            :couleur="couleurEtatRelease(rel(ligne).etat)"
             :libelle="t(`mep.etat.${rel(ligne).etat}`)"
           />
           <span
@@ -153,7 +153,7 @@ const apres = async (): Promise<void> => {
             {{ t('mep.onglet.seance_du', { date: date(rel(ligne).dateSeance ?? '') }) }}
             <code>{{ rel(ligne).seance }}</code>
             <template v-if="ncDe(rel(ligne))">
-              {{ t('mep.onglet.point') }} <code>{{ ncDe(rel(ligne))?.id }}</code> {{ t(ncDe(rel(ligne))?.bloquante ? 'mep.onglet.nc_bloquante' : 'mep.onglet.nc_non_bloquante') }}
+              {{ t('mep.onglet.point') }} <IdLink :id="ncDe(rel(ligne))?.id ?? ''" /> {{ t(ncDe(rel(ligne))?.bloquante ? 'mep.onglet.nc_bloquante' : 'mep.onglet.nc_non_bloquante') }}
             </template>
           </span>
           <span
@@ -193,9 +193,6 @@ const apres = async (): Promise<void> => {
           </button>
         </template>
       </Tableau>
-      <p class="aide simule">
-        {{ t('mep.onglet.simule') }}
-      </p>
     </Carte>
     <DialogueRelease
       v-if="edition !== null && vue"
@@ -221,5 +218,4 @@ const apres = async (): Promise<void> => {
 .bloc { display: block; }
 .alerte { color: var(--texte-ecart); }
 .lien { background: none; border: 0; padding: 0; color: var(--couleur-accent); cursor: pointer; font: inherit; text-decoration: underline; }
-.simule { margin-block-start: 0.75rem; }
 </style>

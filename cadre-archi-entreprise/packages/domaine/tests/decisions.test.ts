@@ -70,7 +70,7 @@ describe('extension Architecture (RG-DEC-02)', () => {
   })
   it('inactive : ni adr ni revue_architecture, le reste demeure', () => {
     expect(typesDecisionDisponibles([])).toEqual(['arbitrage', 'porte', 'avis_architecture'])
-    expect(typesInstanceDisponibles([])).toEqual(['comite_portefeuille', 'comite_dsi'])
+    expect(typesInstanceDisponibles([])).toEqual(['comite_portefeuille', 'comite_dsi', 'comite_mep'])
   })
   it('inactive : les objets réservés sont invisibles, les autres restent visibles', () => {
     expect(objetVisible({ type: 'decision', typeDecision: 'adr' }, [])).toBe(false)

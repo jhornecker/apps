@@ -122,7 +122,7 @@ describe('menu', () => {
     expect(RUBRIQUES.map((r) => r.groupe as string)).not.toContain('extension_capacite')
     expect(RUBRIQUES.map((r) => r.cle)).not.toContain('priorisation')
     // Extension Budget (UX-E04) : son propre groupe ; Budget (paramètres, snapshots) et Arbitrage (campagne : grille, vues Roadmap).
-    expect(RUBRIQUES.filter((r) => r.groupe === 'arbitrages').map((r) => [r.cle, r.extension])).toEqual([['budget', 'budget'], ['arbitrage', 'budget'], ['comite_mep', undefined]])
+    expect(RUBRIQUES.filter((r) => r.groupe === 'arbitrages').map((r) => [r.cle, r.extension])).toEqual([['budget', 'budget'], ['arbitrage', 'budget']])
     expect(rubriquesVisibles(['architecture']).map((r) => r.cle)).not.toContain('arbitrage')
     // L'arbitrage est une étape de l'exercice budgétaire : plus d'entrée de menu, la route reste connue.
     expect(rubriquesVisibles(['budget']).map((r) => r.cle)).not.toContain('arbitrage')
@@ -131,7 +131,7 @@ describe('menu', () => {
     expect(RUBRIQUES.filter((r) => r.groupe === 'administratif').map((r) => r.cle)).toEqual(['portefeuilles', 'import', 'parametrage', 'sante'])
   })
   it('extension Architecture inactive : ses rubriques disparaissent du menu, le cœur reste', () => {
-    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'initiatives', 'roadmap', 'decisions', 'comite_mep', 'applications', 'technologies', 'instances', 'adherences', 'portefeuilles', 'import', 'parametrage'])
+    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'initiatives', 'roadmap', 'decisions', 'applications', 'technologies', 'instances', 'adherences', 'portefeuilles', 'import', 'parametrage'])
     expect(rubriquesVisibles(['architecture', 'budget'], ['architecte'])).toHaveLength(RUBRIQUES.length - 1)
     expect(rubriquesVisibles(['architecture'], ['architecte'])).toHaveLength(RUBRIQUES.length - 2)
   })

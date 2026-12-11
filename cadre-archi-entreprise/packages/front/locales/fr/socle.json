@@ -27,7 +27,8 @@
     "decideur": "Décideur",
     "responsable_production": "Responsable de la production",
     "porteur": "Porteur d'initiative",
-    "lecteur": "Lecteur"
+    "lecteur": "Lecteur",
+    "responsable_production": "Responsable de la production"
   },
   "fil": "Fil d'Ariane",
   "markdown": {

@@ -6,7 +6,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { DECISIONS_COMITE, type DecisionComite, type ReleaseApi } from '~/utils/mep'
 import { texteErreurMep } from '~/utils/mep-erreur'
 
-/** Décision du comité sur une release : validée, rejetée ou reportée ; un rejet enregistre une non-conformité (bloquante ou non) associée à l'initiative. Simulé en maquette. */
+/** Décision du comité sur une release : validée, rejetée ou reportée ; un rejet enregistre une non-conformité (bloquante ou non) associée à l'initiative. */
 const props = defineProps<{ seance: string; release: ReleaseApi }>()
 const emit = defineEmits<{ ferme: []; decide: [] }>()
 const { t, te } = useI18n()
@@ -23,8 +23,8 @@ const enregistrer = async (): Promise<void> => {
   envoi.value = true
   erreur.value = ''
   try {
-    await api.ecrire(`simule/mep/seances/${encodeURIComponent(props.seance)}/decision`, 'POST', {
-      release: props.release.id, decision: decision.value, ...(rejet.value ? { nc: { intitule: intitule.value, description: description.value, bloquante: bloquante.value } } : {}),
+    await api.ecrire('commandes/deciderRelease', 'POST', {
+      release: props.release.id, seance: props.seance, decision: decision.value, ...(rejet.value ? { nc: { intitule: intitule.value, description: description.value, bloquante: bloquante.value } } : {}),
     })
     emit('decide')
   } catch (e) {

@@ -19,6 +19,9 @@ export const CORPS_MAX = 100_000
 const ETATS_PORTEUR: ReadonlySet<string> = new Set(['brouillon', 'en_qualification', 'en_instruction'])
 
 export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
+  // UX-E16 : une NC du comité de mise en production ne change que par ses commandes (`requalifierNc`, `leverNcComite`, responsable de la production) :
+  // ni sa source, ni sa gravité, ni son lien `concerne` ne se touchent par les commandes génériques (sinon le blocage se contournerait).
+  if (objet.type === 'nc' && objet.source === 'comite_mep') return false
   if (utilisateur.roles.includes('architecte')) return true
   return (
     utilisateur.roles.includes('porteur') &&
@@ -94,6 +97,8 @@ export const modifierObjet =
       }
       if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
 
+      // UX-E16 : la source `comite_mep` est posée par les commandes du comité seulement.
+      if (objet.type === 'nc' && entree.champs['source'] === 'comite_mep') return err(validation('source', 'source_reservee_au_comite'))
       const fusion = { ...objet, ...entree.champs }
       // RG-DEC-02 : on ne change pas une instance ou une décision vers un type réservé à une extension inactive.
       const typeInstance: unknown = (fusion as Record<string, unknown>)['typeInstance']

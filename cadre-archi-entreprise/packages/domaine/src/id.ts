@@ -37,6 +37,10 @@ export type CampagneId = z.infer<typeof CampagneId>
 export const LotIniId = z.string().regex(/^INI-\d{3,}-L[1-9]\d{0,3}$/).brand<'LOT'>()
 export type LotIniId = z.infer<typeof LotIniId>
 
+/** Release d'initiative (`INI-009-R1`) : adressable, rangée dans le fichier de l'initiative, jamais un type d'objet (UX-E16). */
+export const RelIniId = z.string().regex(/^INI-\d{3,}-R[1-9]\d{0,3}$/).brand<'REL'>()
+export type RelIniId = z.infer<typeof RelIniId>
+
 export type IniId = z.infer<typeof IniId>
 export type DecisionId = z.infer<typeof DecisionId>
 export type RegId = z.infer<typeof RegId>

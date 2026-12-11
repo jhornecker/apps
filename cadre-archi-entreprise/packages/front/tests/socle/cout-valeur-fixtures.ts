@@ -454,6 +454,7 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
+                "retention": false,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
@@ -490,6 +491,7 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
+                "retention": false,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
@@ -526,6 +528,7 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
+                "retention": false,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
@@ -562,6 +565,7 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
+                "retention": false,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
@@ -598,6 +602,7 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
+                "retention": false,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
@@ -641,6 +646,7 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
+                "retention": false,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
@@ -675,6 +681,7 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
+                "retention": false,
                 "priorite": true,
                 "planification": true,
                 "etalement": true

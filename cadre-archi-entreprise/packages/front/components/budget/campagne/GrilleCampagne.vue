@@ -51,6 +51,8 @@ const geste = (l: LigneGrilleCampagneApi): LigneGeste => ({
 })
 const cocher = (l: LigneGrilleCampagneApi, coche: boolean): Promise<void> =>
   (annuelle.value ? choix.projeter(l, props.grille.exercice, coche) : choix.retenir(l, props.grille.campagne, coche))
+// Pastille de l'annuelle : le serveur choisit la campagne de période où retenir (le build, à défaut la première en cours) ; retirer ne demande pas de campagne.
+const retenir = (l: LigneGrilleCampagneApi, retient: boolean): Promise<void> => choix.retenir(l, props.grille.campagne, retient)
 const message = computed(() => choix.erreur.value || (refusBuild.value === null ? gestes.erreur.value : ''))
 </script>
 
@@ -100,6 +102,7 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
             :libelle="libelle"
             :edition="edition"
             @choix="(c) => cocher(ligne(l), c)"
+            @retention="(r) => retenir(ligne(l), r)"
           />
         </template>
         <template

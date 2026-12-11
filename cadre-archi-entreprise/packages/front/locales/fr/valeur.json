@@ -68,6 +68,7 @@
     "grille": "Grille",
     "cout_valeur": "Coût × valeur",
     "aide_grille": "la grille de la campagne, inchangée",
+    "aide_popin": "s'ouvre en fenêtre : même campagne, même fiche",
     "aide_cout_valeur": "même campagne, même fiche ; cliquer un point ouvre la fiche",
     "titre": "Coût × valeur",
     "aide": "{campagne} · {portee} · valeur = moyenne des notes saisies, sur 5 · coût total en K€",

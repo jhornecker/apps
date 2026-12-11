@@ -1,6 +1,5 @@
 import type { InitiativeValeur } from '~/utils/valeur'
 import type { FicheVue } from './types'
-import { mepDisponible } from '../mep'
 
 // Onglets de la fiche générique (sortis de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : quels onglets selon le type, lesquels s'ouvrent par l'URL.
 
@@ -36,7 +35,7 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
         { cle: 'planning', libelle: t('fiche.onglet.planning') },
         ...(budget ? [{ cle: 'budget', libelle: t('fiche.onglet.budget') }] : []),
         { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') },
-        ...(mepDisponible() ? [{ cle: 'mep', libelle: t('fiche.onglet.mep') }] : []),
+        { cle: 'mep', libelle: t('fiche.onglet.mep') },
         { cle: 'schemas', libelle: t('fiche.onglet.schemas') },
         { cle: 'decisions', libelle: t('fiche.onglet.decisions') },
       ]

@@ -39,6 +39,8 @@ export const ouvrirNc =
     const acces = autoriser(deps, 'ouvrirNc')
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
+    // UX-E16 : une NC du comité naît par `deciderRelease` ou `ouvrirNcComite` (responsable de la production).
+    if (entree.source === 'comite_mep') return err(validation('source', 'source_reservee_au_comite'))
     const cible = typeDepuisId(entree.concerne)
     if (cible !== 'initiative' && cible !== 'application') return err(validation('concerne', 'initiative_ou_application_attendue'))
     const ecrit = await creer(
@@ -138,6 +140,11 @@ export const leverNc =
     if (!acces.ok) return acces
     const r = await modifier(deps, 'nc', entree.nc, acces.valeur.id, (nc) => {
       if (nc.statut === 'levee') return err({ code: 'etat_incompatible', id: nc.id, statut: nc.statut })
+      // UX-E16 : une NC du comité de mise en production se lève par `leverNcComite` (responsable de la production seul).
+      if (nc.source === 'comite_mep') {
+        deps.journal.refus({ utilisateur: acces.valeur.id, usecase: 'leverNc', raison: 'role_insuffisant', objet: nc.id })
+        return err({ code: 'non_autorise', usecase: 'leverNc' })
+      }
       const passage = verifierTransition('nc', nc.statut, 'levee')
       return passage.ok ? ok({ ...nc, statut: 'levee' }) : passage
     })
