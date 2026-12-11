@@ -146,29 +146,31 @@ describe('vue Coût × valeur', () => {
   })
 })
 
-describe('étape Arbitrer : interrupteur Coût × valeur / Grille', () => {
+describe('étape Arbitrer : la grille seule, Coût × valeur en popin', () => {
   const monter = (criteres: CriteresCampagneApi = { affichage: 'classique', tri: null }) =>
     mount(EtapeArbitrer, { props: { grille: F.grilleT1, criteres, nom: 'T1 2027', portee: 'Digital, Data', libelle, edition: false }, global: global() })
-  it('Coût × valeur par défaut (la vue principale) ; choisir Grille émet la présentation, en gardant les critères', async () => {
+  it('la grille est la seule vue affichée ; Coût × valeur n\'est montée qu\'à l\'ouverture de la popin', async () => {
     const w = monter({ affichage: 'portefeuille', tri: null })
     await flushPromises()
-    expect(w.find('.grille-stub').exists()).toBe(false)
-    expect(w.findComponent(CoutValeurCampagne).exists()).toBe(true)
-    const vue = w.get('[aria-label="Vue de l\'étape Arbitrer"]')
-    await vue.findAll('[role="radio"]')[1]?.trigger('click')
-    expect(w.emitted('criteres')).toEqual([[{ affichage: 'portefeuille', tri: null, presentation: 'grille' }]])
-  })
-  it('Coût × valeur : la vue est montée ; filtre et retour à la grille passent par les critères ; la grille garde le filtre quand elle trie', async () => {
-    const w = monter({ affichage: 'classique', tri: null, portefeuille: 'dig' })
+    expect(w.find('.grille-stub').exists()).toBe(true)
+    expect(w.findComponent(CoutValeurCampagne).exists()).toBe(false)
+    await w.get('[data-testid="ouvrir-cout-valeur"]').trigger('click')
     await flushPromises()
-    expect(w.find('.grille-stub').exists()).toBe(false)
+    expect(w.findComponent(CoutValeurCampagne).exists()).toBe(true)
+    expect(w.emitted('criteres')).toBeUndefined()
+  })
+  it('dans la popin : le filtre passe par les critères ; la grille garde le filtre quand elle trie ; ouvrir une fiche ferme la popin', async () => {
+    const w = monter({ affichage: 'classique', tri: null, portefeuille: 'dig' })
+    await w.get('[data-testid="ouvrir-cout-valeur"]').trigger('click')
+    await flushPromises()
     expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-T1/cout-valeur?portefeuille=dig')
     w.findComponent(CoutValeurCampagne).vm.$emit('portefeuille', null)
-    await w.get('[aria-label="Vue de l\'étape Arbitrer"]').findAll('[role="radio"]')[1]?.trigger('click')
-    expect(w.emitted('criteres')).toEqual([[{ affichage: 'classique', tri: null }], [{ affichage: 'classique', tri: null, presentation: 'grille', portefeuille: 'dig' }]])
-    await w.setProps({ criteres: { affichage: 'classique', tri: null, presentation: 'grille', portefeuille: 'dig' } })
+    expect(w.emitted('criteres')).toEqual([[{ affichage: 'classique', tri: null }]])
+    w.findComponent(CoutValeurCampagne).vm.$emit('ouvrir', 'INI-001')
     await nextTick()
+    expect(w.emitted('ouvrir')).toEqual([['INI-001']])
+    expect(w.findComponent(CoutValeurCampagne).exists()).toBe(false)
     w.findComponent(GrilleStub).vm.$emit('criteres', { affichage: 'classique', tri: { colonne: 'build', sens: 'asc' } })
-    expect(w.emitted('criteres')?.[2]).toEqual([{ affichage: 'classique', tri: { colonne: 'build', sens: 'asc' }, presentation: 'grille', portefeuille: 'dig' }])
+    expect(w.emitted('criteres')?.[1]).toEqual([{ affichage: 'classique', tri: { colonne: 'build', sens: 'asc' }, portefeuille: 'dig' }])
   })
 })
