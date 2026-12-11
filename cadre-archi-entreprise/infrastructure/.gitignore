@@ -16,3 +16,4 @@ keys.txt
 !exemples/secrets.exemple.yaml
 !hub/.env.exemple
 !spawner/.env.exemple
+/journaux/

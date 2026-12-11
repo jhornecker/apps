@@ -141,7 +141,7 @@ cp spawner/.env.exemple spawner/.env    # puis compléter (chemins absolus, pas 
 cp hub/.env.exemple hub/.env            # puis compléter avec les valeurs de l'appli « Cadre hub »
 ```
 
-Quatre scripts, à lancer depuis `infrastructure/`, lisent ces fichiers tout seuls : `./construire.sh`, `./proxy.sh`, `./spawner.sh`, `./hub.sh`. `./spawner.sh aide` liste ses commandes.
+Les scripts, à lancer depuis `infrastructure/`, lisent ces fichiers tout seuls : `./deployer.sh` (tout), `./construire.sh`, `./proxy.sh`, `./spawner.sh`, `./hub.sh`. `./spawner.sh aide` liste ses commandes.
 
 Le `.env` de chaque stack client, lui, n'est jamais écrit à la main : le spawner le génère dans `~/cadre-registre/clients/<code>/` à partir de `client.yaml` et `secrets.enc.yaml`.
 
@@ -149,12 +149,23 @@ Le `.env` de chaque stack client, lui, n'est jamais écrit à la main : le spawn
 
 ## 6. Démarrer
 
-Trois terminaux, depuis `infrastructure/` :
+**Tout d'un coup** (depuis `infrastructure/`) :
 
 ```sh
-./proxy.sh              # Terminal 1 — Traefik (une fois ; à relancer seulement s'il est arrêté)
-./spawner.sh veiller    # Terminal 2 — la boucle qui exécute les demandes du hub
-./hub.sh                # Terminal 3 — le hub ; la ligne « Configuration du hub » doit dire auth=oidc et annuaire=entra-external-id
+./deployer.sh                    # construit, lance le proxy, applique tous les clients, lance la boucle du spawner et le hub en arrière-plan
+./deployer.sh --sans-construire  # même chose sans reconstruire
+./deployer.sh statut             # ce qui tourne
+./deployer.sh arreter            # arrête la boucle et le hub (les clients et le proxy restent en marche)
+```
+
+Journaux de la boucle et du hub : `infrastructure/journaux/veiller.log` et `hub.log` (`tail -f`).
+
+**Ou pièce par pièce**, dans trois terminaux :
+
+```sh
+./proxy.sh              # Traefik (une fois ; à relancer seulement s'il est arrêté)
+./spawner.sh veiller    # la boucle qui exécute les demandes du hub
+./hub.sh                # le hub ; la ligne « Configuration du hub » doit dire auth=oidc et annuaire=entra-external-id
 ```
 
 Puis ouvrir http://localhost:3100. Le hub demande une connexion Microsoft : il faut le rôle `cadre-operateurs`.
