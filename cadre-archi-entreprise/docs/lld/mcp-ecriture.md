@@ -1,6 +1,6 @@
 # LLD — Écriture par le serveur MCP et assouplissement du chat
 
-**Base** : `develop-cadre` · **PR** : vers `epic/UX-E05-refonte-adherences` · **Date** : 10 décembre 2026 · **Statut : Q1 et Q2 tranchées ; Q3 ouverte (§ 11), aucun code avant leur réponse.**
+**Base** : `develop-cadre` · **PR** : vers `epic/UX-E05-refonte-adherences` · **Date** : 10 décembre 2026 · **Statut : LLD close (11 décembre 2026), les trois questions sont tranchées (§ 11). Développement après le feu vert du coordinateur.**
 
 Données : tous les exemples sont fictifs (systèmes « CMDB », « carto », « GTA » génériques). Aucun nom de client.
 
@@ -273,17 +273,17 @@ Choix : quand `CADRE_MCP_ECRITURE=actif`, le point `/mcp` (et `/.well-known/oaut
 ## 10. Impact sur le chat
 
 1. **`lire_tableau` est écrit** (il est aujourd'hui un bouchon) : le modèle peut lire les cellules d'une plage (2 000 cellules par appel, 10 lectures par conversation), comme données délimitées. Les colonnes sensibles (courriel, téléphone, IBAN, numéro de personne) restent masquées.
-2. **Nouvel outil `transformer_tableau`** (Q3) : le modèle décrit une **recette** dans un langage fermé (choisir des colonnes, renommer, filtrer, dépivoter des colonnes de trimestres en lignes, fusionner deux feuilles par une clé, appliquer une correspondance, colonne calculée par une expression simple sur les colonnes), le **code** l'exécute et produit un nouveau tableau que l'utilisateur voit en aperçu, puis qui part dans `preparer_masse_source` ou dans un lot. Aucun code produit par le modèle n'est exécuté.
+2. **Nouvel outil `transformer_tableau`** (Q3, tranchée : recette fermée) : le modèle décrit une **recette** dans un langage fermé (choisir des colonnes, renommer, filtrer, dépivoter des colonnes de trimestres en lignes, fusionner deux feuilles par une clé, appliquer une correspondance, colonne calculée par une expression simple sur les colonnes), le **code** l'exécute et produit un nouveau tableau que l'utilisateur voit en aperçu, puis qui part dans `preparer_masse_source` ou dans un lot. Aucun code produit par le modèle n'est exécuté.
 3. **Plafonds relevés** : 12 tours de modèle et 20 appels d'outils par message ; création jusqu'à 2 000 objets par le moteur de lot ; 12 champs par masse ; plus de bascule obligatoire vers le fichier d'arbitrage au-delà de 5 décisions (les questions restantes vont dans la carte du lot, cochables).
 4. **Correspondances** : une correspondance choisie dans le chat peut être enregistrée « pour ce système » (même fichier que le MCP).
 5. **Ce qui ne change pas** : le modèle n'écrit jamais lui-même ; une écriture passe par une commande ; l'utilisateur confirme sur la carte ; trace `canal: assistant`.
 6. `docs/conventions/ia.md` : nouvelle section « Lots, transformations et lecture des cellules » qui remplace « le modèle ne voit aucune cellule ».
 
-## 11. Questions au porteur (une à la fois)
+## 11. Questions au porteur (toutes tranchées)
 
 - **Q1 — La validation. Tranchée (10 décembre 2026)** : dans le client qui a lancé la demande (Claude, Copilot, assistant de Cadre) ; clients de confiance seulement, sinon page du lot dans Cadre (§ 5.1).
 - **Q2 — Le consommé réel. Tranchée (11 décembre 2026)** : par équipe et par trimestre, en jours et en euros ; le portefeuille est la somme de ses équipes (§ 6.3).
-- **Q3 — La transformation d'un Excel dans le chat.** Proposé : le modèle écrit une recette fermée, exécutée par le code. Autre choix : le modèle écrit du code exécuté dans un bac à sable (plus libre, mais plus risqué et plus lourd à exploiter).
+- **Q3 — La transformation d'un Excel dans le chat. Tranchée (11 décembre 2026)** : recette fermée décrite par le modèle, exécutée par le code, aperçu puis « oui » (§ 10). Aucun code écrit par le modèle n'est exécuté.
 
 ## 12. Découpage
 
