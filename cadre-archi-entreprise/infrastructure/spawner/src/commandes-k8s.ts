@@ -46,7 +46,9 @@ const config = (ctx: Contexte): NonNullable<Contexte['k8s']> => {
 }
 
 const optionsHelm = (ctx: Contexte): OptionsHelm => {
-  const { chart: _chart, ...reste } = config(ctx)
+  // Le chart ne fait pas partie des options de rendu (il sert à la commande helm).
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { chart, ...reste } = config(ctx)
   return { ...reste, ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}), ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}) }
 }
 

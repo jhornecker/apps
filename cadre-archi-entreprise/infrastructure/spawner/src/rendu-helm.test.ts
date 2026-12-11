@@ -106,13 +106,11 @@ describe('rendu helm : valeurs', () => {
           expect(v.config['mcp']).toBeUndefined()
           continue
         }
-        const attendu = Object.fromEntries(Object.entries(env ?? {}).map(([k, x]) => [k, neutre(x)]))
-        const obtenu: Record<string, string> = { ...(v.config[brique] ?? {}) }
-        for (const n of v.secretsEnv[brique] ?? []) obtenu[n] = `secret:${n}`
-        for (const a of adresses) {
-          delete attendu[a]
-          delete obtenu[a]
-        }
+        const horsAdresses = (o: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(o).filter(([k]) => !adresses.includes(k)))
+        const attendu = horsAdresses(Object.fromEntries(Object.entries(env ?? {}).map(([k, x]) => [k, neutre(x)])))
+        const complet: Record<string, string> = { ...(v.config[brique] ?? {}) }
+        for (const n of v.secretsEnv[brique] ?? []) complet[n] = `secret:${n}`
+        const obtenu = horsAdresses(complet)
         expect(obtenu, brique).toEqual(attendu)
       }
     })
@@ -190,7 +188,7 @@ describe('chart helm cadre (si helm est installé)', () => {
     }
     return parseAllDocuments(sortie).map((doc) => doc.toJS() as Objet | null).filter((o): o is Objet => o !== null)
   }
-  const conteneurs = (o: Objet): { name: string; securityContext: Record<string, any>; volumeMounts: { name: string; mountPath: string }[]; env?: { name: string; valueFrom: unknown }[] }[] =>
+  const conteneurs = (o: Objet): { name: string; securityContext: Record<string, unknown>; volumeMounts: { name: string; mountPath: string }[]; env?: { name: string; valueFrom: unknown }[] }[] =>
     o.spec['template'].spec.containers
 
   it('lint, deux topologies', (ctx) => {
