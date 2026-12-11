@@ -82,6 +82,9 @@ export const jouerScenarioBudget = async (routeur: Routeur, horloge: HorlogeMaqu
   // La campagne de T1 est close : le premier écran de l'exercice montre aussi l'état « clôturée »
   await commande('cloturerCampagne', { campagne: `${EXERCICE}-T1`, titre: 'Clôture de la campagne T1 2027' })
 
+  // T2 ouverte : l'annuelle peut y planifier une initiative (menu des statuts de la pastille)
+  await commande('ouvrirCampagne', { exercice: EXERCICE, nature: 'periode', debut: 2, dureeTrimestres: 1, portefeuilles: ['digital', 'finance'] })
+
   // Cliché de la trajectoire avant le comité DSI
   jour('2026-11-26')
   await commande('prendreSnapshot', { exercice: EXERCICE, nom: 'Avant le comité DSI de décembre' })
