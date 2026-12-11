@@ -22,7 +22,7 @@ export type GesteIdee = { permis: boolean; raison: 'role' | 'statut' | 'perimetr
 export type CommentaireIdee = { auteur: string; date: string; texte: string; role: 'architecte' | 'gouvernance' | null }
 export type FicheIdee = {
   idee: {
-    id: string; titre: string; statut: StatutIdee; corps: string; gains: GainsIdee | null; portefeuille: string | null; liensDocuments: { libelle: string; url: string }[]
+    id: string; titre: string; statut: StatutIdee; corps: string; gains: GainsIdee | null; portefeuille: string | null; portefeuilleLibelle: string | null; liensDocuments: { libelle: string; url: string }[]
     documents: { nom: string; chemin: string; type: string }[]; visuel: string | null; enjeux: EnjeuIdee[]; demandeur: string; deposeeLe: string; derniereActivite: string
     votes: number; aVote: boolean; commentaires: CommentaireIdee[]
     incorporation: { initiative: string; titre: string | null; par: string; le: string; ouvrable: boolean } | null

@@ -347,7 +347,7 @@ const ouverteAuxVotes = computed(() => fiche.value?.gestes.soutenir === true)
               <dd>{{ relatif(fiche.idee.derniereActivite) }}</dd>
               <template v-if="fiche.idee.portefeuille">
                 <dt>{{ t('ideation.fiche.portefeuille') }}</dt>
-                <dd>{{ fiche.portefeuillesProposes.find((p) => p.code === fiche?.idee.portefeuille)?.libelle ?? fiche.idee.portefeuille }}</dd>
+                <dd>{{ fiche.idee.portefeuilleLibelle ?? fiche.idee.portefeuille }}</dd>
               </template>
             </dl>
           </Carte>

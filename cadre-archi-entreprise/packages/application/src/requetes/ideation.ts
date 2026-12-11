@@ -1,6 +1,6 @@
 import {
   affinite, comparerMatchs, comparerPile, contexteAffinite, enjeuxDeIdee, err, expirationAnnoncee, ligneDeCarte, ok, CategorieInitiative, MotifEcart,
-  type DateIso, type GainsIdee, type Idee, type IdeId, type IniId, type LienDocumentIdee, type ReglagesIdees, type Result, type StatutIdee,
+  type DateIso, type GainsIdee, type Idee, type IdeId, type IniId, type LienDocumentIdee, type Result, type StatutIdee,
 } from '@cadre/domaine'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { gestesDe, gouvernePartout, personnesDe, portefeuillesDuPerimetre, reactionsOu, reglagesIdees, type DepsIdeation, type EnjeuIdee, type GestesIdee } from '../ideation/commun.ts'
@@ -162,6 +162,8 @@ export type FicheIdee = {
   readonly corps: string
   readonly gains: GainsIdee | null
   readonly portefeuille: string | null
+  /** Libellé du portefeuille (le code ne se montre pas : une session sans rôle n'a pas la liste des portefeuilles). */
+  readonly portefeuilleLibelle: string | null
   readonly liensDocuments: readonly LienDocumentIdee[]
   readonly documents: readonly DocumentIdee[]
   /** Chemin du visuel (`GET /idees/:id/documents?chemin=`), ou nul : le front dessine alors la tuile aux initiales. */
@@ -234,7 +236,7 @@ export const lireIdee =
     }
     return ok({
       idee: {
-        id: idee.id, titre: idee.titre, statut: idee.statut, corps: idee.corps, gains: idee.gains, portefeuille: idee.portefeuille, liensDocuments: idee.liensDocuments,
+        id: idee.id, titre: idee.titre, statut: idee.statut, corps: idee.corps, gains: idee.gains, portefeuille: idee.portefeuille, portefeuilleLibelle: portefeuilles.find((p) => p.code === idee.portefeuille)?.libelle ?? null, liensDocuments: idee.liensDocuments,
         documents: idee.piecesJointes.map((p) => ({ nom: p.nom, chemin: p.chemin, type: p.type ?? TYPES_AUTORISES[`.${p.chemin.split('.').pop() ?? ''}`] ?? 'application/octet-stream' })),
         visuel: idee.visuel?.chemin ?? null, enjeux: enjeuxDe(idee, parEnjeu), demandeur: idee.creePar, deposeeLe: idee.creeLe, derniereActivite: idee.modifieLe,
         votes: lue.votes, aVote: lue.aVote,

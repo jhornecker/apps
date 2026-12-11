@@ -128,8 +128,7 @@ export class DepotReactionsIdeesFichiers implements DepotReactionsIdees {
       if (!soutiens.ok) return soutiens
       if (!passees.ok) return passees
       if (Object.hasOwn(soutiens.valeur, idee)) {
-        const { [idee]: _retire, ...reste } = soutiens.valeur
-        const ecrit = await this.#soutiens.ecrire(reste)
+        const ecrit = await this.#soutiens.ecrire(Object.fromEntries(Object.entries(soutiens.valeur).filter(([cle]) => cle !== idee)))
         if (!ecrit.ok) return ecrit
       }
       const personnes = Object.entries(passees.valeur).filter(([, liste]) => liste.includes(idee))

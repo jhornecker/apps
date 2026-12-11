@@ -3,7 +3,7 @@ import { creerFauxServeur } from '../src/serveur.ts'
 
 type Fetcher = ReturnType<typeof creerFauxServeur>['fetcher']
 const ecrire = (s: { fetcher: Fetcher }, nom: string, corps: unknown) => s.fetcher(`/api/commandes/${nom}`, { method: 'POST', body: corps })
-type Liste = { lignes: { id: string; titre: string; votes: number; statut: string }[]; compteurs: { a_l_etude: number; incorporee: number; ecartee: number; archivee: number }; personnes: Record<string, { nom: string; direction: string | null }>; ongletArchivees: boolean; matchs: number; peutDeposer: boolean }
+type Liste = { lignes: { id: string; titre: string; votes: number; statut: string; archive?: { motif: string; par: string } | null }[]; compteurs: { a_l_etude: number; incorporee: number; ecartee: number; archivee: number }; personnes: Record<string, { nom: string; direction: string | null }>; ongletArchivees: boolean; matchs: number; peutDeposer: boolean }
 
 /** Idéation sur le faux serveur : les vrais use cases et routes, sur le jeu fictif rejoué par les vraies commandes. */
 describe('faux serveur : idées (UX-E17)', () => {
@@ -54,7 +54,7 @@ describe('faux serveur : idées (UX-E17)', () => {
   })
   it('ménage : deux idées archivées, l\'une à la main, l\'autre par le passage du planificateur ; seul l\'architecte voit tout', async () => {
     const archi = creerFauxServeur('architecte')
-    const liste = await archi.fetcher<Liste & { lignes: { id: string; archive: { motif: string; par: string } | null }[] }>('/api/idees?statut=archivee')
+    const liste = await archi.fetcher<Liste>('/api/idees?statut=archivee')
     expect(liste.ongletArchivees).toBe(true)
     expect(liste.lignes.map((l) => [l.id, l.archive?.motif, l.archive?.par])).toEqual([['IDE-017', 'expiration', 'systeme'], ['IDE-018', 'manuel', 'a.durand']])
     const chloe = creerFauxServeur('architecte', 'c.lefevre')

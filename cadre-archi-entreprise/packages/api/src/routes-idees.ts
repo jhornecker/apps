@@ -27,7 +27,7 @@ const SortieListe = z.object({
 const Geste = z.object({ permis: z.boolean(), raison: z.enum(['role', 'statut', 'perimetre', 'sans_perimetre', 'incorporee']).nullable() })
 const SortieFiche = z.object({
   idee: z.object({
-    id: IdeId, titre: z.string(), statut: StatutIdee, corps: z.string(), gains: GainsIdee.nullable(), portefeuille: z.string().nullable(), liensDocuments: z.array(LienDocumentIdee),
+    id: IdeId, titre: z.string(), statut: StatutIdee, corps: z.string(), gains: GainsIdee.nullable(), portefeuille: z.string().nullable(), portefeuilleLibelle: z.string().nullable(), liensDocuments: z.array(LienDocumentIdee),
     documents: z.array(z.object({ nom: z.string(), chemin: z.string(), type: z.string() })), visuel: z.string().nullable(), enjeux: z.array(Enjeu), demandeur: z.string(),
     deposeeLe: DateIso, derniereActivite: DateIso, votes: z.number().int(), aVote: z.boolean(),
     commentaires: z.array(z.object({ auteur: z.string(), date: DateIso, texte: z.string(), role: z.enum(['architecte', 'gouvernance']).nullable() })),
