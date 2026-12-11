@@ -74,9 +74,9 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
         type="button"
         class="retention"
         :disabled="!(edition && l.modifiable.retention)"
-        :title="t('budget.arbitrer.choix.retenir_annuelle', { id: l.initiative })"
+        :title="l.choix.coche ? t('budget.arbitrer.choix.projeter_retirer', { id: l.initiative }) : t('budget.arbitrer.choix.projeter', { id: l.initiative })"
         :data-testid="`retention-${l.initiative}`"
-        @click="emit('retention', true)"
+        @click="emit('choix', !l.choix.coche)"
       >
         <Pill
           :libelle="l.choix.coche ? t('budget.arbitrer.choix.retenue_annuelle') : t('budget.arbitrer.choix.non_retenue')"

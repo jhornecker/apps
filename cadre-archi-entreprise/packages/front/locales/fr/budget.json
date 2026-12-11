@@ -1152,6 +1152,7 @@
     "choix": {
       "retenir": "Planifier {id}",
       "projeter": "Retenir {id}",
+      "projeter_retirer": "Retirer la retenue de {id}",
       "engagee": "Planifiée dans {campagne} ; se modifie depuis cette campagne ou la fiche",
       "retenue_dans": "Planifiée dans {campagne}",
       "retenue": "planifiée {campagne}",
