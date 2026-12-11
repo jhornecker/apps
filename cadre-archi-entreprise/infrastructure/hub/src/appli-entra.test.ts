@@ -163,7 +163,7 @@ describe('adaptateur Graph : création de l\'application', () => {
     expect(f.traces().slice(4)).toEqual(['GET /users', `POST /servicePrincipals/${SP}/appRoleAssignedTo`])
   })
 
-  it('premier architecte : 3 essais espacés (réplication), puis abandon', async () => {
+  it('premier architecte : 5 essais espacés (réplication), puis abandon', async () => {
     const f = fauxGraph()
     f.echec = (m, p, essai) => (m === 'POST' && p.endsWith('/appRoleAssignedTo') && essai < 3 ? { statut: 404 } : undefined)
     const a = adaptateur(f)
@@ -177,7 +177,27 @@ describe('adaptateur Graph : création de l\'application', () => {
     const b = adaptateur(g)
     await b.creerApplication({ code: 'acme', nom: 'ACME', url: 'https://acme.cadre.exemple.fr' })
     await expect(b.attribuerPremierArchitecte({ code: 'acme', appId: APP, adresse: ARCHITECTE })).rejects.toBeInstanceOf(ErreurAnnuaire)
-    expect(g.traces().filter((t) => t.endsWith('/appRoleAssignedTo'))).toHaveLength(3)
+    expect(g.traces().filter((t) => t.endsWith('/appRoleAssignedTo'))).toHaveLength(5)
+  })
+
+  it('réplication : PATCH, addPassword et principal de service réessayés sur 404 / 400 juste après la création', async () => {
+    const f = fauxGraph()
+    f.echec = (m, p, essai) =>
+      (m === 'PATCH' && essai < 2) || (p.endsWith('/addPassword') && essai < 3) || (p === '/servicePrincipals' && m === 'POST' && essai < 2)
+        ? { statut: m === 'POST' && p === '/servicePrincipals' ? 400 : 404 }
+        : undefined
+    const cree = await adaptateur(f).creerApplication({ code: 'acme', nom: 'ACME', url: 'https://acme.cadre.exemple.fr' })
+    expect(cree.appId).toBe(APP)
+    expect(f.attentes).toEqual([2000, 2000, 4000, 2000])
+    expect(f.traces().some((t) => t.startsWith('DELETE'))).toBe(false)
+  })
+
+  it('réplication : 404 persistant au PATCH → abandon après 5 essais, puis compensation', async () => {
+    const f = fauxGraph()
+    f.echec = (m) => (m === 'PATCH' ? { statut: 404 } : undefined)
+    await expect(adaptateur(f).creerApplication({ code: 'acme', nom: 'ACME', url: 'https://acme.cadre.exemple.fr' })).rejects.toBeInstanceOf(ErreurAnnuaire)
+    expect(f.traces().filter((t) => t.startsWith('PATCH'))).toHaveLength(5)
+    expect(f.traces().at(-1)).toBe(`DELETE /applications/${OBJ}`)
   })
 
   it('échec à l\'addPassword : DELETE de l\'application, erreur sans secret', async () => {

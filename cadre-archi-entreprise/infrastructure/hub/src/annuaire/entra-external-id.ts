@@ -149,7 +149,9 @@ const GRAPH_APP_ID = '00000003-0000-0000-c000-000000000000'
 /** Permissions déléguées de Microsoft Graph (identifiants publics de Microsoft). */
 const PERMISSIONS_GRAPH = ['37f7f235-527c-4136-accd-4a02d197296e', '14dad69e-099b-42c9-810b-d002981feec1', '64a6cdd6-aab1-4aaf-94b8-3cc8405e90d0', '7427e0e9-2fba-42fe-b0c0-848c9e6a8182'] as const // openid, profile, email, offline_access
 const LIBELLES_ROLES: Readonly<Record<Role, string>> = { architecte: 'Architecte', decideur: 'Décideur', porteur: 'Porteur', lecteur: 'Lecteur', responsable_production: 'Responsable de production' }
-const ESSAIS_ATTRIBUTION = 3
+const ESSAIS_ATTRIBUTION = 5
+/** Réessais d'un appel qui suit la création d'un objet Entra (réplication) : 2+4+6+8 s au plus. */
+const ESSAIS_REPLICATION = 5
 const schemaApplicationCreee = z.object({ id: z.string().regex(MOTIF_IDENTIFIANT), appId: z.string().regex(MOTIF_IDENTIFIANT) })
 const schemaSecret = z.object({ secretText: z.string().min(1), endDateTime: z.string().optional() })
 const schemaPrincipalCree = z.object({ id: z.string().regex(MOTIF_IDENTIFIANT) })
@@ -326,10 +328,26 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
     return d.toISOString()
   }
 
+  /**
+   * Réplication d'Entra : un objet tout juste créé peut rester invisible quelques secondes (404, ou 400 « appId ne
+   * désigne pas une application » au principal de service). On réessaie alors, jusqu'à ~30 s au total.
+   */
+  const apresReplication = async <T>(appel: () => Promise<T>): Promise<T> => {
+    for (let essai = 1; ; essai++) {
+      try {
+        return await appel()
+      } catch (e) {
+        const replication = e instanceof ErreurAnnuaire && (e.code === 'introuvable' || (e.code === 'refuse' && /HTTP 400/.test(e.message)))
+        if (!replication || essai >= ESSAIS_REPLICATION) throw e
+        await attente(2000 * essai)
+      }
+    }
+  }
+
   /** Compensation : l'application vient d'être créée par ce hub, elle porte le tag ; l'échec de la suppression est signalé sans détail. */
   const supprimerSansVerifier = async (code: string, objectId: string): Promise<void> => {
     try {
-      await graph('DELETE', `/applications/${encodeURIComponent(objectId)}`)
+      await apresReplication(() => graph('DELETE', `/applications/${encodeURIComponent(objectId)}`))
     } catch {
       console.warn(`[hub] compensation : l'application ${objectId} du client ${code} n'a pas pu être supprimée, à retirer à la main dans Entra`)
     }
@@ -377,17 +395,17 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
       if (!cree.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue à la création de l\'application')
       const { id: objectId, appId } = cree.data
       try {
-        await graph('PATCH', `/applications/${objectId}`, {
+        await apresReplication(() => graph('PATCH', `/applications/${objectId}`, {
           identifierUris: [`api://${appId}`],
           // Un PATCH d'`api` remplace l'objet : les scopes existants sont renvoyés avec la préautorisation.
           api: { requestedAccessTokenVersion: 2, oauth2PermissionScopes: [scope], preAuthorizedApplications: [{ appId, delegatedPermissionIds: [idScope] }] },
-        })
-        const mdp = await graph('POST', `/applications/${objectId}/addPassword`, {
+        }))
+        const mdp = await apresReplication(() => graph('POST', `/applications/${objectId}/addPassword`, {
           passwordCredential: { displayName: 'cadre-hub', endDateTime: dans24Mois() },
-        })
+        }))
         const secret = schemaSecret.safeParse(mdp.corps)
         if (!secret.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue au secret de l\'application')
-        const sp = schemaPrincipalCree.safeParse((await graph('POST', '/servicePrincipals', { appId, appRoleAssignmentRequired: true })).corps)
+        const sp = schemaPrincipalCree.safeParse((await apresReplication(() => graph('POST', '/servicePrincipals', { appId, appRoleAssignmentRequired: true }))).corps)
         if (!sp.success) throw new ErreurAnnuaire('indisponible', 'réponse Graph inattendue au principal de service')
         // Les rôles sont connus : l'attribution du premier architecte n'a pas à les relire (réplication).
         const parNom = new Map<Role, string>(roles.map((r) => [r.valeur, r.id]))
