@@ -116,14 +116,33 @@ La maquette perd `simule-mep.ts` et ses routes `/api/simule/mep/*` ; le front ap
 
 ## 3. Droits et sécurité
 
-Proposés (provisoires de la maquette, **Q3 ouverte**), ajouts en fin de bloc de `permissions.ts` :
+### 3.1 Nouveau rôle « responsable de la production » (Q3, tranchée le 11 décembre 2026)
+
+Le porteur a tranché : c'est le **responsable de la production** qui décide au comité et qui requalifie ou lève une NC du comité. C'est un
+**cinquième rôle**, code neutre `responsable_production`, libellé « Responsable de la production » (`locales/fr`).
+
+- Domaine : `ROLES` (`domaine/src/role.ts`) gagne `responsable_production`, en fin de liste. `TOUS` le prend donc pour toutes les lectures.
+- Comme les autres, il vient de l'**IdP** : variable `CADRE_GROUPES_RESPONSABLE_PRODUCTION` (dérivée de `ROLES` dans `api/configuration.ts`, à ajouter à la
+  main dans `mcp/configuration.ts`) ; en multi-client, **rôle d'application du CIAM** (claim `roles`), attribué dans Paramétrage > Utilisateurs
+  (LLD `deploiement-multi-client.md`, § 2.4 bis : la liste des rôles proposés s'y étend, à signaler au fil du déploiement). Aucun utilisateur stocké.
+- Une personne peut cumuler les rôles (un architecte peut aussi être responsable de la production) : les droits s'additionnent, comme aujourd'hui.
+- Rôle **d'écriture limité aux MEP** : hors du tableau ci-dessous, il a les droits du lecteur. Flash par profil : sans rôle plus élevé, il a le profil
+  `lecteur_transverse`, mais `lectureSeule` est faux (il fait partie des rôles d'écriture). Rien d'autre ne change dans le Flash (Q2).
+- Tests : chaque test de matrice qui énumère les rôles gagne une ligne ; le test `permissions` vérifie qu'aucune action d'écriture hors MEP ne lui est
+  ouverte.
+
+### 3.2 Matrice (ajouts en fin de bloc de `permissions.ts`)
 
 | Action | Rôles | Contrôle dans le use case |
 |---|---|---|
 | `lireMisesEnProduction`, `lireComiteMep` | tous | — |
 | `definirDocumentGouvernance`, `ajouterRelease`, `modifierRelease`, `retirerRelease` | architecte, porteur | porteur : seulement ses initiatives (`roleSurObjet`) |
-| `inscrireRelease`, `retirerInscription`, `deciderRelease`, `requalifierNc`, `ouvrirNcComite` | architecte, décideur | — |
-| `leverNc` (NC `comite_mep`) | architecte, décideur | les autres NC restent à l'architecte |
+| `inscrireRelease`, `retirerInscription` | architecte, responsable de la production | — |
+| `deciderRelease`, `requalifierNc`, `ouvrirNcComite` | **responsable de la production** | — |
+| `leverNc` sur une NC `source: comite_mep` | **responsable de la production** | les autres NC restent à l'architecte |
+
+Le décideur n'a plus de geste au comité. La maquette (`simule-mep.ts`, `peut.comite`) suit ce tableau au lot M4, avec un compte fictif
+« responsable de la production » dans son sélecteur de rôle.
 
 - Les gestes rendus au front sont calculés par le serveur avec la même fonction que le contrôle ; le front ne fait que masquer. Refus : 403
   `non_autorise`, journalisés (`deps.journal.refus`).
@@ -146,7 +165,7 @@ Chaque lot : une PR vers `epic/UX-E05-refonte-adherences`, tests ciblés (Vitest
 
 | Lot | Contenu | Simulé restant |
 |---|---|---|
-| M1 | Domaine : `UrlHttps`, `DocumentLie`, `Release`, `RelIniId`, champs de l'initiative, extensions de `nc` et `TypeInstance`, règles pures de `mises-en-production.ts` ; tests du domaine | tout le reste |
+| M1 | Domaine : rôle `responsable_production` (configuration API et MCP, libellé), `UrlHttps`, `DocumentLie`, `Release`, `RelIniId`, champs de l'initiative, extensions de `nc` et `TypeInstance`, règles pures de `mises-en-production.ts` ; tests du domaine | tout le reste |
 | M2 | Documents : commande, route, alerte `documents_gouvernance_manquants` sur la demande et la fiche d'avis DA ; maquette branchée pour les documents | releases, comité, NC |
 | M3 | Releases : commandes, route de lecture de l'onglet, refus `lot_cite_par_release` ; onglet branché | comité, NC |
 | M4 | Comité : type `comite_mep`, inscription, retrait, décision, NC du rejet, blocage ; onglet du comité dans l'écran Instances (Q1), page `comite-mep.vue` retirée | requalification |
@@ -165,5 +184,6 @@ Relecture Opus à la fin (droits, refus journalisés, écriture du rejet sur deu
   est retirée en accord avec le fil qui modifie le menu). Le modèle serveur ne change pas ; les routes `/comite-mep/…` deviennent
   `/instances/:seance/releases…`.
 - **Q2 — Roadmap et Flash** : tranchée le 11 décembre 2026, **rien en V1** (le porteur ne veut pas charger ces écrans). Le lot M6 est retiré.
-- **Q3 — Droits définitifs** : provisoires au 3. Qui décide au comité, qui requalifie et lève une NC du comité.
+- **Q3 — Droits définitifs** : tranchée le 11 décembre 2026, nouveau rôle « responsable de la production » qui décide au comité et requalifie
+  ou lève les NC du comité (3.1, 3.2).
 - **Q4 — Documents requis** : les trois documents sont-ils requis pour inscrire une release, ou seulement signalés (proposé : signalés, non bloquants).
