@@ -154,12 +154,17 @@ EXEMPLES: dict[str, dict] = {
                 {"titre": "INI-004 · Référentiel client", "portefeuille": "Données", "demarrage": "2027-T1", "regroupee": True},
                 {"titre": "INI-007 · Identité et accès", "portefeuille": "Technique", "demarrage": "2027-T2", "regroupee": True}]},
             {"titre": "Vague 2", "ton": "bleu", "lots": [
-                {"titre": "INI-002 · Portail client", "portefeuille": "Parcours", "demarrage": "2027-T3", "attend": 2, "avancement": 0.1},
+                {"titre": "INI-002 · Portail client", "portefeuille": "Parcours", "demarrage": "2027-T3", "attend": 2, "conflit": "INI-001 démarre 2 trim. trop tard"},
                 {"titre": "INI-005 · Poste conseiller", "portefeuille": "Parcours", "attend": 1}]},
             {"titre": "Vague 3", "ton": "gris", "lots": [
                 {"titre": "INI-003 · Nouveau moteur de gestion", "portefeuille": "Cœur", "demarrage": "2028-T1", "attend": 3},
                 {"titre": "INI-006 · Décommissionner App Delta", "portefeuille": "Cœur", "attend": 1}]},
         ],
+        "lecture": [
+            "INI-001 démarre deux trimestres après INI-002 qui l'attend : le portail ne peut pas ouvrir à la date prévue.",
+            "Décaler INI-002 ou avancer INI-001 est le premier arbitrage à prendre ; les autres liens tiennent.",
+        ],
+        "lecture_par_ia": True,
     },
     "decisions": {
         "type": "decisions",

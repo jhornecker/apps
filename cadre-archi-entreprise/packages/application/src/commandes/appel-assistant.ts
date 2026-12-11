@@ -15,7 +15,7 @@ const maintenant = (): number => Date.now()
  * Une sortie qui n'est pas du JSON conforme est rejetée (jamais « réparée »).
  */
 export const appeler = async <S extends z.ZodType>(
-  deps: DepsAssistant,
+  deps: Pick<DepsAssistant, 'assistant' | 'traces' | 'diagnostic' | 'horloge'>,
   utilisateur: string,
   demande: Omit<DemandeAssistant, 'schemaSortie'>,
   schema: S,
@@ -84,7 +84,7 @@ export const appeler = async <S extends z.ZodType>(
   return ok({ sortie: lu.data, reponse: r.valeur })
 }
 
-export const actif = (deps: DepsAssistant): boolean => deps.assistant?.actif === true
+export const actif = (deps: Pick<DepsAssistant, 'assistant'>): boolean => deps.assistant?.actif === true
 
 /** Indisponibilité et quota ouvrent le mode dégradé ; tout autre échec du fournisseur est remonté (sans détail). */
 export const ouvreDegrade = (e: ErreurAssistant | ErreurCommande): boolean => e.code === 'assistant_indisponible' || e.code === 'quota_atteint'
