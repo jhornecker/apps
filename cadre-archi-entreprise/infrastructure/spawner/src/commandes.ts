@@ -116,7 +116,7 @@ export const ecrireSecrets = async (ctx: Contexte, code: string, r: SecretsRasse
 
 export const controlerDomaines = async (ctx: Contexte, d: Descripteur): Promise<void> => {
   const autres = await lireAutresDescripteurs(ctx.racine, d.code, ctx.ecrireErreur)
-  verifierDomainesLibres(d, autres)
+  verifierDomainesLibres(d, autres, ctx.domainesOperateur)
 }
 
 export const verifierSecretsPresents = (d: Descripteur, secrets: Secrets): void => {

@@ -144,7 +144,7 @@ export const valider = async (config: Config, s: Saisie): Promise<Verdict> => {
   }
   if (code !== undefined && valides.length > 0) {
     const autres = await lireAutresDescripteurs(config.racine, code, () => undefined)
-    for (const c of domainesDejaPris({ code, domaines_autorises: valides }, autres)) domainesErr[c.domaine] = `domaine déjà pris par le client ${c.autreClient}`
+    for (const c of domainesDejaPris({ code, domaines_autorises: valides }, autres, config.domainesOperateur)) domainesErr[c.domaine] = `domaine déjà pris par le client ${c.autreClient}`
   }
 
   if (config.ciamIssuer === undefined) general.push('Réglage manquant : CADRE_HUB_CIAM_ISSUER (émetteur du CIAM).')

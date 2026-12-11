@@ -229,14 +229,18 @@ const serecouvrent = (a: string, b: string): boolean => a === b || a.endsWith(`.
 
 /**
  * Fonction pure : domaines du descripteur déjà pris par un AUTRE client (refus `domaine_deja_pris`).
- * Les descripteurs `supprime` et celui du même code sont ignorés.
+ * Les descripteurs `supprime` et celui du même code sont ignorés, ainsi que les domaines de l'opérateur (`exemptes`,
+ * CADRE_DOMAINES_OPERATEUR) et leurs sous-domaines : ils sont admis chez tous les clients.
  */
-export const domainesDejaPris = (d: Pick<Descripteur, 'code' | 'domaines_autorises'>, autres: readonly Pick<Descripteur, 'code' | 'domaines_autorises' | 'etat'>[]): readonly ConflitDomaine[] => {
+export const domainesDejaPris = (d: Pick<Descripteur, 'code' | 'domaines_autorises'>, autres: readonly Pick<Descripteur, 'code' | 'domaines_autorises' | 'etat'>[], exemptes: readonly string[] = []): readonly ConflitDomaine[] => {
+  const exempte = (x: string): boolean => exemptes.some((e) => x === e || x.endsWith(`.${e}`))
   const conflits: ConflitDomaine[] = []
   for (const autre of autres) {
     if (autre.code === d.code || autre.etat === 'supprime') continue
     for (const domaine of d.domaines_autorises) {
+      if (exempte(domaine)) continue
       for (const autreDomaine of autre.domaines_autorises) {
+        if (exempte(autreDomaine)) continue
         if (serecouvrent(domaine, autreDomaine)) conflits.push({ domaine, autreClient: autre.code, autreDomaine })
       }
     }
@@ -245,8 +249,8 @@ export const domainesDejaPris = (d: Pick<Descripteur, 'code' | 'domaines_autoris
 }
 
 /** Lève `ErreurDescripteur` si un domaine est déjà pris. */
-export const verifierDomainesLibres = (d: Pick<Descripteur, 'code' | 'domaines_autorises'>, autres: readonly Pick<Descripteur, 'code' | 'domaines_autorises' | 'etat'>[]): void => {
-  const conflits = domainesDejaPris(d, autres)
+export const verifierDomainesLibres = (d: Pick<Descripteur, 'code' | 'domaines_autorises'>, autres: readonly Pick<Descripteur, 'code' | 'domaines_autorises' | 'etat'>[], exemptes: readonly string[] = []): void => {
+  const conflits = domainesDejaPris(d, autres, exemptes)
   if (conflits.length > 0) {
     throw new ErreurDescripteur(conflits.map((c) => `domaine_deja_pris : ${c.domaine} recouvre ${c.autreDomaine} (client ${c.autreClient})`).join('\n'))
   }

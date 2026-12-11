@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { descripteurMaximal, SECRETS_MAXIMAUX } from './essais/fixtures.ts'
 import { variablesApi } from './variables.ts'
-import { domainesOperateur } from './descripteur.ts'
+import { domainesDejaPris, domainesOperateur } from './descripteur.ts'
 import { rendreCompose } from './rendu-compose.ts'
 
 const ADRESSES = { api: 'http://api:4000', rendu: 'http://rendu:8000' }
@@ -36,5 +36,12 @@ describe('annuaire des personnes et domaines (UX-E15-F07, F08)', () => {
     expect(domainesOperateur(undefined)).toEqual([])
     expect(domainesOperateur(' Operateur.Exemple , autre.exemple,,operateur.exemple')).toEqual(['operateur.exemple', 'autre.exemple'])
     expect(() => domainesOperateur('pas un domaine')).toThrow(/CADRE_DOMAINES_OPERATEUR/)
+  })
+
+  it('un domaine de l\'opérateur n\'est jamais « déjà pris » par un autre client', () => {
+    const autres = [{ code: 'acme', etat: 'actif' as const, domaines_autorises: ['operateur.exemple', 'acme.exemple'] }]
+    expect(domainesDejaPris({ code: 'beta', domaines_autorises: ['operateur.exemple'] }, autres)).toHaveLength(1)
+    expect(domainesDejaPris({ code: 'beta', domaines_autorises: ['operateur.exemple', 'it.operateur.exemple'] }, autres, ['operateur.exemple'])).toEqual([])
+    expect(domainesDejaPris({ code: 'beta', domaines_autorises: ['acme.exemple'] }, autres, ['operateur.exemple'])).toHaveLength(1)
   })
 })

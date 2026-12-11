@@ -461,7 +461,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
       if (d === undefined) return echec([`${brut} : domaine invalide`])
       if (estDomainePublic(d)) return echec([`${d} : messagerie grand public refusée`])
       const autres = await lireAutresDescripteurs(config.racine, c.code, () => undefined)
-      const conflits = domainesDejaPris({ code: c.code, domaines_autorises: [d] }, autres)
+      const conflits = domainesDejaPris({ code: c.code, domaines_autorises: [d] }, autres, config.domainesOperateur)
       if (conflits.length > 0) return echec(conflits.map((x) => `${x.domaine} : domaine déjà pris par le client ${x.autreClient}`))
       if (actuels.includes(d)) return echec([`${d} : déjà dans la liste`])
       await ecrireDomaines(config.racine, c.code, [...actuels, d])
