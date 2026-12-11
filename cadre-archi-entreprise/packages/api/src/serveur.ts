@@ -109,6 +109,8 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
       if (echecs.depasse(req.ip)) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
       return reponse.code(401).header('www-authenticate', 'Bearer').send({ erreur: 'non_authentifie' })
     }
+    // Jeton valide mais aucun rôle Cadre (personne du tenant sans rôle d'application) : rien n'est lisible, le front affiche « accès refusé ».
+    if (utilisateur.roles.length === 0) return reponse.code(403).send({ erreur: 'aucun_role' })
     req.identite = { utilisateur: () => utilisateur }
   })
 

@@ -39,6 +39,14 @@ describe('authentification des appels', () => {
     expect((await serveur.inject({ method: 'GET', url: '/admin' })).statusCode).toBe(401)
   })
 
+  it('refuse un jeton valide sans aucun rôle Cadre, sur toute route (le front affiche « accès refusé »)', async () => {
+    for (const url of ['/moi', '/applications', '/admin']) {
+      const r = await serveur.inject({ method: 'GET', url, headers: bearer('jeton-sans-role') })
+      expect(r.statusCode).toBe(403)
+      expect(r.json()).toEqual({ erreur: 'aucun_role' })
+    }
+  })
+
   it('expose l\'identité et les rôles de l\'appelant', async () => {
     const r = await serveur.inject({ method: 'GET', url: '/moi', headers: bearer('jeton-arch') })
     expect(r.json()).toEqual({ id: 'u-arch', roles: ['architecte'] })
