@@ -107,9 +107,9 @@ L'objet `nc` existant est étendu, pas doublé :
 | `GET /initiatives/:id/mises-en-production` | Documents, releases (avec `etat`, `inscriptible`, `decidable`, documents fournis), NC du comité, lots, séances à venir, `bloqueePar`, gestes |
 | `PUT /initiatives/:id/documents-gouvernance` | `definirDocumentGouvernance` |
 | `POST /initiatives/:id/releases`, `PATCH /initiatives/:id/releases/:rel`, `DELETE …/:rel` | `ajouterRelease`, `modifierRelease`, `retirerRelease` |
-| `GET /comite-mep/seances`, `GET /comite-mep/seances/:seance` | Séances `comite_mep`, ordre du jour, releases inscriptibles, gestes |
-| `POST /comite-mep/seances/:seance/inscriptions`, `DELETE …/inscriptions/:rel` | `inscrireRelease`, `retirerInscription` |
-| `POST /comite-mep/seances/:seance/decisions` | `deciderRelease` |
+| `GET /instances?typeInstance=comite_mep` (existante), `GET /instances/:seance/releases` | Séances du comité, ordre du jour, releases inscriptibles, gestes |
+| `POST /instances/:seance/releases`, `DELETE /instances/:seance/releases/:rel` | `inscrireRelease`, `retirerInscription` |
+| `POST /instances/:seance/releases/:rel/decision` | `deciderRelease` |
 | `POST /non-conformites/:nc/qualification` | `requalifierNc` (lever : route existante) |
 
 La maquette perd `simule-mep.ts` et ses routes `/api/simule/mep/*` ; le front appelle les vraies routes (mêmes formes de réponse, ID `INI-…-Rk`).
@@ -149,7 +149,7 @@ Chaque lot : une PR vers `epic/UX-E05-refonte-adherences`, tests ciblés (Vitest
 | M1 | Domaine : `UrlHttps`, `DocumentLie`, `Release`, `RelIniId`, champs de l'initiative, extensions de `nc` et `TypeInstance`, règles pures de `mises-en-production.ts` ; tests du domaine | tout le reste |
 | M2 | Documents : commande, route, alerte `documents_gouvernance_manquants` sur la demande et la fiche d'avis DA ; maquette branchée pour les documents | releases, comité, NC |
 | M3 | Releases : commandes, route de lecture de l'onglet, refus `lot_cite_par_release` ; onglet branché | comité, NC |
-| M4 | Comité : type `comite_mep`, inscription, retrait, décision, NC du rejet, blocage ; page du comité branchée (selon Q1) | requalification |
+| M4 | Comité : type `comite_mep`, inscription, retrait, décision, NC du rejet, blocage ; onglet du comité dans l'écran Instances (Q1), page `comite-mep.vue` retirée | requalification |
 | M5 | NC : `requalifierNc`, `leverNc` élargi, `ouvrirNcComite` ; `simule-mep.ts` supprimé ; seed | aucun |
 | M6 | Roadmap et Flash (selon Q2), captures | aucun |
 
@@ -161,8 +161,10 @@ Relecture Opus à la fin (droits, refus journalisés, écriture du rejet sur deu
 
 ## 6. Questions au porteur (une à la fois)
 
-- **Q1 — Écran du comité** : écran à part « Comité de mise en production » (comme la maquette) ou onglet dans l'écran Instances. Recommandé : écran à
-  part, déjà validé en maquette ; le modèle est le même dans les deux cas.
+- **Q1 — Écran du comité** : tranchée le 11 décembre 2026, **onglet dans l'écran Instances** (pas d'écran à part). Les séances `comite_mep`
+  s'affichent avec les autres instances ; la page `comite-mep.vue` de la maquette et son entrée de menu sont retirées au lot M4 (l'entrée de menu
+  est retirée en accord avec le fil qui modifie le menu). Le modèle serveur ne change pas ; les routes `/comite-mep/…` deviennent
+  `/instances/:seance/releases…`.
 - **Q2 — Roadmap et Flash** : ce qu'ils montrent des mises en production (jalon par release sur la Roadmap, séance à J+7 dans le Flash…).
 - **Q3 — Droits définitifs** : provisoires au 3. Qui décide au comité, qui requalifie et lève une NC du comité.
 - **Q4 — Documents requis** : les trois documents sont-ils requis pour inscrire une release, ou seulement signalés (proposé : signalés, non bloquants).
