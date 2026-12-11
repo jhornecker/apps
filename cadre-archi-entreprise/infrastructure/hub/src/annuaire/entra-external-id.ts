@@ -3,7 +3,8 @@
  *
  * IDENTITÉ DU HUB. Application du tenant, authentification par SECRET CLIENT (client credentials) ; tenant, client_id et secret
  * sont lus en variables d'environnement (CADRE_HUB_ENTRA_*) et ne sont JAMAIS journalisés ni renvoyés dans une erreur.
- * Droits d'application (consentement administrateur) : User.ReadWrite.All (lire et créer des comptes), et
+ * Droits d'application (consentement administrateur) : User.ReadWrite.All (lire et créer des comptes), Application.Read.All
+ * (retrouver le principal de service du client et ses rôles, appel 1), et
  * AppRoleAssignment.ReadWrite.All (attribuer des rôles d'application). Ces droits valent pour TOUT l'annuaire : c'est la raison
  * d'être du hub (une stack compromise ne les détient pas) ; le hub borne chaque appel à l'application du client appelant.
  *
