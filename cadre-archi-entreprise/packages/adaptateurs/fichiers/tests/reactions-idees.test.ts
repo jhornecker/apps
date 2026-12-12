@@ -91,3 +91,27 @@ describe('DepotReactionsIdeesFichiers', () => {
     expect(JSON.parse(await readFile(passees(), 'utf8'))).toEqual({ 'c.lefevre': ['INI-004'] })
   })
 })
+
+describe('CorrespondancePersonnesFichiers (LLD noms-personnes)', () => {
+  it('écrit seulement quand la valeur change, se relit, fichier absent = vide, fichier invalide jamais écrasé', async () => {
+    const { mkdtemp, readFile, writeFile, mkdir, stat } = await import('node:fs/promises')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { CorrespondancePersonnesFichiers } = await import('../src/index.ts')
+    const racine = await mkdtemp(join(tmpdir(), 'cadre-corr-'))
+    const c = new CorrespondancePersonnesFichiers(racine)
+    expect(await c.idsAnnuaire(['sub-a'])).toEqual({})
+    await c.noter('sub-a', 'oid-a')
+    const chemin = join(racine, 'parametrage', 'correspondance-personnes.json')
+    const avant = (await stat(chemin)).mtimeMs
+    await new Promise((r) => setTimeout(r, 15))
+    await c.noter('sub-a', 'oid-a')
+    expect((await stat(chemin)).mtimeMs).toBe(avant)
+    expect(await new CorrespondancePersonnesFichiers(racine).idsAnnuaire(['sub-a', 'sub-b'])).toEqual({ 'sub-a': 'oid-a' })
+    await mkdir(join(racine, 'parametrage'), { recursive: true })
+    await writeFile(chemin, '{ invalide', 'utf8')
+    await expect(c.noter('sub-b', 'oid-b')).rejects.toThrow()
+    expect(await readFile(chemin, 'utf8')).toBe('{ invalide')
+    expect(await c.idsAnnuaire(['sub-a'])).toEqual({})
+  })
+})

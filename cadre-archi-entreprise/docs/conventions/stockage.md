@@ -191,6 +191,7 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - `parametrage/ideation.yaml` : `duree_vie_jours` (30 à 730, ou 0 = sans limite ; 180 par défaut) et `rappel_jours` (1 à 60 ; 14 par défaut). Relu à chaque lecture ; absent : les défauts ; invalide : le dernier fichier valide reste servi, `erreur` porte un code neutre et le fichier n'est jamais écrasé (`yaml_invalide`). Écrit par `modifierParametrageIdees` (architecte) : fichier temporaire puis `rename`, file d'écriture du processus.
 - `repriseLe` d'une idée, omis du fichier tant que nul. L'échéance (dépôt ou reprise, plus la durée) n'est **jamais stockée** : elle se calcule à la lecture.
 - Supprimer une idée (`supprimerIdee`) la déplace dans `_corbeille/idees/` ; ses soutiens et ses « Pas pour moi » sont retirés de `ideation/reactions.json` et `parametrage/idees-passees.json`.
+- `parametrage/correspondance-personnes.json` (LLD `docs/lld/noms-personnes.md`) : `{ "<sub>": "<oid>" }`, deux identifiants opaques par personne, écrits par le code au fil des gestes d'idéation seulement quand la valeur change. Sert à retrouver le nom dans l'annuaire. Privé : exclu de l'export ; invalide : lu vide, jamais écrasé.
 
 ## Dernière visite du Flash (`parametrage/visites.json`, LLD `docs/lld/flash-profil.md`, lot F3)
 

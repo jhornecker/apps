@@ -5,7 +5,7 @@ import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/a
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
-import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, DepotReactionsIdeesFichiers, ParametrageIdeesFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, ParametrageIdeesFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -14,6 +14,7 @@ import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { EcrivainCsv, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurCsv, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { assainirChampsJournal, Cliche, TYPES_OBJET, type Objet } from '@cadre/domaine'
+import { NomsPersonnesAnnuaire } from '@cadre/application'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { creerHorlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
@@ -69,7 +70,15 @@ try {
   // Portefeuilles et origines : rechargés à chaud ; un fichier invalide laisse en vigueur le dernier paramétrage valide.
   const portefeuilles = new ParametragePortefeuillesFichiers(configuration.racineReferentiel, { surErreur: (e) => journal.ecrire('avertissement', 'parametrage_portefeuilles_erreur', { detail: e instanceof Error ? e.message : 'inconnue' }) })
   await portefeuilles.demarrer()
+  // Annuaire des personnes (UX-E15-F07) : `aucun` par défaut ; l'adaptateur `hub` ne journalise jamais le jeton.
+  const annuaire = await creerAnnuairePersonnes(source, { journaliser: (evenement, champs) => journal.ecrire('avertissement', evenement, champs) }).catch((e: unknown) => {
+    throw new ErreurDemarrage(e instanceof Error ? e.message : 'Configuration de l\'annuaire invalide.')
+  })
+  // Noms complets de l'idéation (LLD noms-personnes) : correspondance `sub → oid` tenue par les gestes d'idéation, annuaire lu à travers un cache de 5 minutes.
+  const correspondancePersonnes = new CorrespondancePersonnesFichiers(configuration.racineReferentiel)
   const application = {
+    correspondancePersonnes,
+    ...(annuaire.actif ? { nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondancePersonnes) } : {}),
     parametrageEnjeux: new ParametrageEnjeuxFichiers(configuration.racineReferentiel),
     perimetres: new ParametragePerimetresFichiers(configuration.racineReferentiel),
     visites: new JournalVisitesFichiers(configuration.racineReferentiel),
@@ -127,10 +136,6 @@ try {
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }
-  // Annuaire des personnes (UX-E15-F07) : `aucun` par défaut ; l'adaptateur `hub` ne journalise jamais le jeton.
-  const annuaire = await creerAnnuairePersonnes(source, { journaliser: (evenement, champs) => journal.ecrire('avertissement', evenement, champs) }).catch((e: unknown) => {
-    throw new ErreurDemarrage(e instanceof Error ? e.message : 'Configuration de l\'annuaire invalide.')
-  })
   const serveur = await creerServeur({
     personnes: { annuaire, nomClient: configuration.annuaire.nomClient, journalTechnique: journal },
     authentifier: creerVerificateurJetons(

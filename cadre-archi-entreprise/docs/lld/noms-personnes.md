@@ -1,6 +1,6 @@
 # LLD · Noms complets des personnes en production (TECH-E02-F08)
 
-**Statut** : proposée le 12 déc. 2026 (fil « Remettre le code d'équerre »). Petite LLD : un adaptateur et une table de correspondance, sans changer le modèle des idées.
+**Statut** : codée le 12 déc. 2026 (N1 à N3) (fil « Remettre le code d'équerre »). Petite LLD : un adaptateur et une table de correspondance, sans changer le modèle des idées.
 
 ## 1. Constat
 
@@ -22,9 +22,9 @@ Alternative écartée : faire de `oid` l'identifiant de l'utilisateur. C'est plu
 - Nouveau port `CorrespondancePersonnes` :
   - `noter(id, idAnnuaire): Promise<void>` ;
   - `idsAnnuaire(ids): Promise<Record<id, idAnnuaire>>`.
-- Adaptateur fichier : `ideation/correspondance-personnes.json`, sous la forme `{ "<sub>": "<oid>" }`.
+- Adaptateur fichier : `parametrage/correspondance-personnes.json`, sous la forme `{ "<sub>": "<oid>" }`.
   - C'est la seule donnée ajoutée : deux identifiants techniques opaques, ni nom ni adresse.
-  - Le fichier est hors export, comme `parametrage/idees-passees.json`.
+  - Le fichier est hors export (`FICHIERS_NON_EXPORTES`), comme `parametrage/idees-passees.json`.
   - Il est écrit seulement quand la valeur change (une écriture par personne, une fois).
 - Qui écrit : les use cases d'idéation qui enregistrent une personne (déposer, commenter, incorporer, écarter, archiver, restaurer). Chacun appelle `noter(u.id, u.idAnnuaire)` si `idAnnuaire` est présent et différent de `id`.
   - C'est le code qui écrit, après le contrôle d'accès.

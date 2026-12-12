@@ -31,4 +31,5 @@ En tant qu'utilisateur, je veux que les écrans livrés ne montrent pas d'identi
 - Fait : plus de lectures 403 au chargement pour une personne sans rôle (badges et extensions non lus, test `sans-role-lectures`).
 - Fait : les choix de la pastille de l'annuelle sont servis par le serveur (`choixRetention` sur chaque ligne de la grille, vide hors annuelle ; ordre, campagne à ouvrir, hors portefeuille). Le front ne fait plus que les afficher ; la chaîne `campagnesPeriode` est retirée du front.
 - Décision du porteur (12 déc. 10h53) : **retirer les deux** points idéation. Aucun rappel n'était envoyé, la LLD le dit ; seul « Expire le … » s'affiche. `archiverIdees` n'accepte plus qu'une idée par appel (archivage groupé refusé, test ajouté).
-- Reste : adaptateur `NomsPersonnes` en production (petite LLD : `oid` à enregistrer au dépôt).
+- Fait (LLD `docs/lld/noms-personnes.md`) : `NomsPersonnesAnnuaire` (annuaire en cache 5 min, rien si annuaire inactif ou en panne) branché dans `api/src/main.ts` quand l'annuaire est actif ; correspondance `sub → oid` notée par les gestes d'idéation dans `parametrage/correspondance-personnes.json` (hors export). Tests : `noms-personnes.test.ts`, `reactions-idees.test.ts`.
+- Pas vérifié : un test de bout en bout de la route `/idees` avec annuaire (N4) et un essai sur un vrai tenant Entra.
