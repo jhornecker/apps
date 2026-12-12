@@ -1,7 +1,7 @@
 /**
  * Extension Budget (UX-E04) : types des réponses de l'API et mise en forme des montants. Le front n'importe pas le domaine : ces types
  * décrivent ce que `GET /budget/*` rend. Aucune règle de gestion ici : tout chiffre vient du serveur, ce fichier ne fait que le
- * présenter (formats, conversions d'unité de saisie, part d'une barre).
+ * présenter (formats, part d'une barre).
  */
 import type { ActionConfig } from '~/utils/actions'
 import type { RepriseApi } from '~/utils/passage'
@@ -318,10 +318,6 @@ export const formaterK = (euros: number, f: Formateur): string => f.n(Math.round
 
 /** Montant toujours en k€, unité comprise (« 1 250 k€ ») : pour une phrase ou un total isolé. */
 export const formaterMontantK = (euros: number, f: Formateur): string => f.t('budget.format.montant_k', { valeur: formaterK(euros, f) })
-
-/** Les montants se saisissent en k€ ; l'API reçoit des euros entiers. */
-export const kVersEuros = (k: number): number => Math.round(k * 1_000)
-export const eurosVersK = (euros: number | null): number | null => (euros === null ? null : euros / 1_000)
 
 // --- Trimestres (`2027-T3`) ---
 

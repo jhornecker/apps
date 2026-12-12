@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -11,11 +12,11 @@ const props = defineProps<{ application: string; revue: NotationApplication['rev
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const { texteSignal: texte } = useSignalRevue()
 const marquer = async (): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/marquerNotationRevue', 'POST', { id: props.application }))) emit('change')
+  if (await executer(() => api.marquerNotationRevue({ id: props.application }))) emit('change')
 }
 </script>
 

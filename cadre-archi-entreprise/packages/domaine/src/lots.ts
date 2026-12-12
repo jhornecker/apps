@@ -132,6 +132,19 @@ export const statutInitialLot = (initiative: { readonly statut: string; readonly
 
 // --- Cohérence (à l'enregistrement de l'initiative) ---
 
+const erreursLiens = (lot: PorteuseDeLots['lots'][number]): readonly ErreurMetier[] => {
+  const erreurs: ErreurMetier[] = []
+  const dependances = new Set<string>()
+  for (const lien of lot.liens) {
+    if (lien.type === 'depend_de' && lien.cible === lot.id) erreurs.push({ code: 'lien_vers_soi_meme', lien: 'depend_de', cible: lot.id })
+    if (lien.type === 'depend_de' && livrableAttenduManquant(lien)) erreurs.push({ code: 'validation', chemin: 'lien.livrableAttendu', detail: 'requis' })
+    const cle = `${lien.type}>${lien.cible}`
+    if (dependances.has(cle)) erreurs.push({ code: 'lien_en_double', lien: lien.type, cible: lien.cible })
+    dependances.add(cle)
+  }
+  return erreurs
+}
+
 export const erreursLots = (initiative: PorteuseDeLots): readonly ErreurMetier[] => {
   const erreurs: ErreurMetier[] = []
   const incoherent = (detail: string): void => {
@@ -144,14 +157,7 @@ export const erreursLots = (initiative: PorteuseDeLots): readonly ErreurMetier[]
     if (vus.has(lot.id)) incoherent('id_en_double')
     vus.add(lot.id)
     max = Math.max(max, numeroDeLot(lot.id))
-    const dependances = new Set<string>()
-    for (const lien of lot.liens) {
-      if (lien.type === 'depend_de' && lien.cible === lot.id) erreurs.push({ code: 'lien_vers_soi_meme', lien: 'depend_de', cible: lot.id })
-      if (lien.type === 'depend_de' && livrableAttenduManquant(lien)) erreurs.push({ code: 'validation', chemin: 'lien.livrableAttendu', detail: 'requis' })
-      const cle = `${lien.type}>${lien.cible}`
-      if (dependances.has(cle)) erreurs.push({ code: 'lien_en_double', lien: lien.type, cible: lien.cible })
-      dependances.add(cle)
-    }
+    erreurs.push(...erreursLiens(lot))
   }
   if (initiative.compteurLots < max) incoherent('compteur_en_retard')
   return erreurs

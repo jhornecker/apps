@@ -277,15 +277,8 @@ const integrer = async (
   let id = lu.id
   // Extension Budget inactive (UX-E11-F02, RG-COL-12) : les colonnes de coût sont ignorées, rien n'est écrit pour elles.
   let champs: Record<string, unknown> = { ...sansBudgetInactif(deps, lu.champs), ...refsChamps.valeur }
-  if (objet.type === 'capacite') {
-    const arbre = await verifierArborescence(deps, champs)
-    if (!arbre.ok) return arbre
-  }
-  // RG-ENJ-01 : l'import ne contourne pas le plafond des enjeux stratégiques (une reprise à l'identique n'en crée pas).
-  if (objet.type === 'enjeu' && champs['niveau'] === 'strategique' && !(await deps.depot.lire(id as ObjetId)).ok) {
-    const plafond = await plafondStrategiques(deps)
-    if (!plafond.ok) return plafond
-  }
+  const controle = await controlerAvantIntegration(deps, objet, champs, id)
+  if (!controle.ok) return controle
   if (assistant) {
     const etiquette = etiquetteReprise(lot, objet)
     const deja = (await deps.depot.lister(objet.type)).find((o) => o.creePar === auteur && o.tags.includes(etiquette))
@@ -301,19 +294,44 @@ const integrer = async (
     }
   }
   const construit = construire(objet.type, id, champs, [...lu.liens, ...refs.valeur], { creeLe: aujourdhui, creePar: auteur, modifieLe: aujourdhui, modifiePar: auteur })
+  const candidat = await candidatIntegration(deps, construit, lu.notation, auteur, aujourdhui)
+  if (!candidat.ok) return candidat
+  const ecrit = await creerOuReprendre(deps, id, candidat.valeur, auteur, assistant)
+  if (!ecrit.ok) return ecrit
+  return marquer(ecrit.valeur.id)
+}
+
+/** Contrôles propres au type avant l'écriture : arborescence d'une capacité, plafond des enjeux stratégiques (RG-ENJ-01). */
+const controlerAvantIntegration = async (deps: DepsImport, objet: ObjetPrepare, champs: Record<string, unknown>, id: string): Promise<Result<null, ErreurCommande>> => {
+  if (objet.type === 'capacite') {
+    const arbre = await verifierArborescence(deps, champs)
+    if (!arbre.ok) return arbre
+  }
+  // RG-ENJ-01 : l'import ne contourne pas le plafond des enjeux stratégiques (une reprise à l'identique n'en crée pas).
+  if (objet.type === 'enjeu' && champs['niveau'] === 'strategique' && !(await deps.depot.lire(id as ObjetId)).ok) {
+    const plafond = await plafondStrategiques(deps)
+    if (!plafond.ok) return plafond
+  }
+  return ok(null)
+}
+
+/** Objet construit, chiffrage d'une initiative contrôlé, puis notation importée appliquée. */
+const candidatIntegration = async (
+  deps: DepsImport, construit: ReturnType<typeof construire>, notation: Parameters<typeof avecNotation>[2], auteur: string, aujourdhui: string,
+): Promise<Result<object, ErreurCommande>> => {
   const initiative = SchemaObjet.safeParse(construit)
   const chiffre: Result<object, ErreurCommande> = initiative.success && initiative.data.type === 'initiative' ? await chiffrageImporte(deps, null, initiative.data) : ok(construit)
   if (!chiffre.ok) return chiffre
-  const candidat = avecNotation(chiffre.valeur, null, lu.notation, auteur, aujourdhui)
-  if (!candidat.ok) return candidat
-  let ecrit = await creerAvecId(deps, id, candidat.valeur, auteur)
-  if (!assistant && !ecrit.ok && ecrit.erreur.code === 'objet_deja_existant') {
-    const existant = await deps.depot.lire(id as ObjetId)
-    const prepare = await preparer(deps, candidat.valeur, auteur)
-    if (existant.ok && prepare.ok && existant.valeur.creePar === auteur && stable(existant.valeur) === stable(prepare.valeur)) ecrit = ok(existant.valeur)
-  }
-  if (!ecrit.ok) return ecrit
-  return marquer(ecrit.valeur.id)
+  return avecNotation(chiffre.valeur, null, notation, auteur, aujourdhui)
+}
+
+/** Crée l'objet ; reprise : s'il existe déjà, à l'identique et de la même main (hors objet de l'assistant), il est repris tel quel. */
+const creerOuReprendre = async (deps: DepsImport, id: string, candidat: object, auteur: string, assistant: boolean) => {
+  const ecrit = await creerAvecId(deps, id, candidat, auteur)
+  if (assistant || ecrit.ok || ecrit.erreur.code !== 'objet_deja_existant') return ecrit
+  const existant = await deps.depot.lire(id as ObjetId)
+  const prepare = await preparer(deps, candidat, auteur)
+  return existant.ok && prepare.ok && existant.valeur.creePar === auteur && stable(existant.valeur) === stable(prepare.valeur) ? ok(existant.valeur) : ecrit
 }
 
 /** Valide un objet préparé : il entre dans le référentiel (jamais en écrasant un objet existant). */
@@ -391,6 +409,57 @@ export const rejeterObjetImporte =
     })
   }
 
+/** Mêmes verrous que les commandes directes : une règle retirée, une initiative close ou abandonnée ne se modifient plus. */
+const verrouFinalFusion = (cible: Objet) => {
+  if (cible.type === 'regle') return refuserSiFinal(cible, ['retiree'])
+  if (cible.type === 'initiative') return refuserSiFinal(cible, ['cloturee', 'abandonnee'])
+  return ok(null)
+}
+
+/** Champs qu'une fusion ne peut pas changer (parent et niveau d'une capacité, niveau d'un enjeu) et transition de statut interdite ; `null` si tout passe. */
+const controlerChampsFusion = (cible: Objet, lu: ReturnType<typeof interpreter>): ErreurCommande | null => {
+  // Une capacité garde sa place dans l'arborescence : niveau et parent ne se changent pas par fusion (hypothèse 3 de L2-E01).
+  if (cible.type === 'capacite') {
+    if (lu.refsChamps.length > 0 || (lu.champs['parent'] !== undefined && lu.champs['parent'] !== cible.parent)) return validation('parent', 'parent_non_modifiable')
+    if (lu.champs['niveau'] !== undefined && lu.champs['niveau'] !== cible.niveau) return validation('niveau', 'niveau_non_modifiable')
+  }
+  // RG-ENJ-05 : le niveau d'un enjeu ne change pas après sa création, pas plus par fusion.
+  if (cible.type === 'enjeu' && lu.champs['niveau'] !== undefined && lu.champs['niveau'] !== cible.niveau) return validation('niveau', 'niveau_non_modifiable')
+  if (typeof lu.champs['statut'] === 'string' && lu.champs['statut'] !== cible.statut) {
+    const passage = verifierTransition(cible.type, cible.statut, lu.champs['statut'])
+    if (!passage.ok) return passage.erreur
+  }
+  return null
+}
+
+/** Objet fusionné : champs du fichier sur l'existant, chiffrage et durée (règles Budget), notation et notes importées. */
+const composerFusion = async (
+  deps: DepsImport, cible: Objet, lu: ReturnType<typeof interpreter>, liens: Objet['liens'], auteur: string,
+): Promise<Result<Objet, ErreurCommande>> => {
+  const technologies = cible.type === 'application' ? await technologiesDe({ liens }, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined }) : []
+  const evaluations = cible.type === 'application' ? await deps.depot.lister('evaluation') : []
+  // Colonnes de la collecte (UX-E11-F02) : valeur, notes et coût fusionnés sans effacer le reste ; critères et utilisateurs tracés.
+  const compose = { champs: sansBudgetInactif(deps, lu.champs), notation: lu.notation, saisieWsjf: lu.saisieWsjf, erreurs: [] }
+  const fusionInit = cible.type === 'initiative' ? fusionnerInitiative(cible, compose) : ok({ ...cible, ...compose.champs })
+  if (!fusionInit.ok) return fusionInit
+  // Chiffrage et durée : règles des commandes Budget (exercice clos, RG-AJU-09, étalement, taille des lots).
+  const champsFusionnes = cible.type === 'initiative' && fusionInit.valeur.type === 'initiative' ? await chiffrageImporte(deps, cible, fusionInit.valeur) : fusionInit
+  if (!champsFusionnes.ok) return champsFusionnes
+  const note = cible.type === 'application' ? avecNotation({ ...champsFusionnes.valeur, liens }, cible, lu.notation, auteur, deps.horloge.aujourdhui()) : ok({ ...champsFusionnes.valeur, liens })
+  if (!note.ok) return note
+  return ok(avecNotesImportees(cible, note.valeur as typeof cible, auteur, deps.horloge.aujourdhui(), technologies, evaluations))
+}
+
+/** Écrit la fusion seulement si elle change quelque chose ; une règle modifiée gagne une version. */
+const ecrireFusion = async (deps: DepsImport, cible: Objet, fusion: Objet, auteur: string): Promise<Result<null, ErreurCommande>> => {
+  const essai = await preparer(deps, fusion, auteur)
+  if (!essai.ok) return essai
+  if (stable(sansRevueFigee(cible, essai.valeur)) === stable(cible)) return ok(null)
+  const final = cible.type === 'regle' && fusion.type === 'regle' ? { ...fusion, version: cible.version + 1, origine: 'architecte' } : fusion
+  const ecrit = await enregistrer(deps, final, auteur)
+  return ecrit.ok ? ok(null) : ecrit
+}
+
 /**
  * Fusionne un objet préparé dans un objet existant du même type : les champs renseignés dans le fichier remplacent
  * ceux de l'objet, les autres restent ; les liens manquants sont ajoutés, aucun n'est retiré. Une règle modifiée gagne une version.
@@ -410,9 +479,7 @@ export const fusionnerObjetImporte =
       if (!objet.ok) return objet
       // Un lot a un ID attribué par l'outil et pas d'objet « existant » du même type : rien à fusionner.
       if (objet.valeur.type === 'lot') return err(validation('type', 'lot_non_fusionnable'))
-      if (!schemaIdDuType(objet.valeur.type).safeParse(entree.avec).success || typeDepuisId(entree.avec) !== objet.valeur.type) {
-        return err(validation('avec', 'type_different'))
-      }
+      if (!schemaIdDuType(objet.valeur.type).safeParse(entree.avec).success || typeDepuisId(entree.avec) !== objet.valeur.type) return err(validation('avec', 'type_different'))
       const assistant = objet.valeur.origine === 'assistant'
       const lu = interpreter(objet.valeur.type, objet.valeur.brut, { idAttribue: assistant })
       // Une cellule vide laisse le champ de l'objet existant en l'état : « requis » ne s'applique pas à une fusion.
@@ -421,49 +488,20 @@ export const fusionnerObjetImporte =
       const existant = await charger(deps.depot, entree.avec, objet.valeur.type)
       if (!existant.ok) return existant
       const cible = existant.valeur
-      // Mêmes verrous que les commandes directes : une règle retirée, une initiative close ou abandonnée ne se modifient plus.
-      const verrouFinal = () => {
-        if (cible.type === 'regle') return refuserSiFinal(cible, ['retiree'])
-        if (cible.type === 'initiative') return refuserSiFinal(cible, ['cloturee', 'abandonnee'])
-        return ok(null)
-      }
-      const final = verrouFinal()
+      const final = verrouFinalFusion(cible)
       if (!final.ok) return final
       // La ligne du fichier désigne l'objet qu'elle fusionne : un autre ID (donc une autre famille de règle) est refusé.
       if (!assistant && lu.id !== cible.id) return err(validation('id', 'id_different'))
       const refs = resoudreRefs(lot.valeur, lu.refs)
       if (!refs.ok) return refs
-      // Une capacité garde sa place dans l'arborescence : niveau et parent ne se changent pas par fusion (hypothèse 3 de L2-E01).
-      if (cible.type === 'capacite') {
-        if (lu.refsChamps.length > 0 || (lu.champs['parent'] !== undefined && lu.champs['parent'] !== cible.parent)) return err(validation('parent', 'parent_non_modifiable'))
-        if (lu.champs['niveau'] !== undefined && lu.champs['niveau'] !== cible.niveau) return err(validation('niveau', 'niveau_non_modifiable'))
-      }
-      // RG-ENJ-05 : le niveau d'un enjeu ne change pas après sa création, pas plus par fusion.
-      if (cible.type === 'enjeu' && lu.champs['niveau'] !== undefined && lu.champs['niveau'] !== cible.niveau) return err(validation('niveau', 'niveau_non_modifiable'))
-      if (typeof lu.champs['statut'] === 'string' && lu.champs['statut'] !== cible.statut) {
-        const passage = verifierTransition(cible.type, cible.statut, lu.champs['statut'])
-        if (!passage.ok) return passage
-      }
+      const incompatible = controlerChampsFusion(cible, lu)
+      if (incompatible !== null) return err(incompatible)
       const liens = [...cible.liens, ...liensNouveaux(cible.liens, [...lu.liens, ...refs.valeur])]
-      const technologies = cible.type === 'application' ? await technologiesDe({ liens }, async (i) => { const r = await deps.depot.lire(i); return r.ok ? r.valeur : undefined }) : []
-      const evaluations = cible.type === 'application' ? await deps.depot.lister('evaluation') : []
-      // Colonnes de la collecte (UX-E11-F02) : valeur, notes et coût fusionnés sans effacer le reste ; critères et utilisateurs tracés.
-      const compose = { champs: sansBudgetInactif(deps, lu.champs), notation: lu.notation, saisieWsjf: lu.saisieWsjf, erreurs: [] }
-      const fusionInit = cible.type === 'initiative' ? fusionnerInitiative(cible, compose) : ok({ ...cible, ...compose.champs })
-      if (!fusionInit.ok) return fusionInit
-      // Chiffrage et durée : règles des commandes Budget (exercice clos, RG-AJU-09, étalement, taille des lots).
-      const champsFusionnes = cible.type === 'initiative' && fusionInit.valeur.type === 'initiative' ? await chiffrageImporte(deps, cible, fusionInit.valeur) : fusionInit
-      if (!champsFusionnes.ok) return champsFusionnes
-      const note = cible.type === 'application' ? avecNotation({ ...champsFusionnes.valeur, liens }, cible, lu.notation, auteur, deps.horloge.aujourdhui()) : ok({ ...champsFusionnes.valeur, liens })
-      if (!note.ok) return note
-      const fusion = avecNotesImportees(cible, note.valeur as typeof cible, auteur, deps.horloge.aujourdhui(), technologies, evaluations)
-      const essai = await preparer(deps, fusion, auteur)
-      if (!essai.ok) return essai
-      if (stable(sansRevueFigee(cible, essai.valeur)) !== stable(cible)) {
-        const final = cible.type === 'regle' && fusion.type === 'regle' ? { ...fusion, version: cible.version + 1, origine: 'architecte' } : fusion
-        const ecrit = await enregistrer(deps, final, auteur)
-        if (!ecrit.ok) return ecrit
-      }
+      const composee = await composerFusion(deps, cible, lu, liens, auteur)
+      if (!composee.ok) return composee
+      const fusion = composee.valeur
+      const ecrit = await ecrireFusion(deps, cible, fusion, auteur)
+      if (!ecrit.ok) return ecrit
       const fusionne = { ...objet.valeur, statut: 'fusionne' as const, integreAvec: entree.avec as ObjetId }
       await deps.preparation.ecrire(remplacer(lot.valeur, fusionne))
       return ok(fusionne)
@@ -485,6 +523,29 @@ export type ResultatExtraction = {
   lot: LotImport | null
 }
 
+/** Contrôles du dépôt (nombre, types, format, taille) ; renvoie les types à extraire. */
+const validerDepot = (deps: DepsImport, entree: EntreeExtraction): Result<readonly TypeImportable[], ErreurCommande> => {
+  if (entree.documents.length === 0) return err({ code: 'import_refuse', raison: 'structure' })
+  if (entree.documents.length > MAX_DOCUMENTS) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
+  const types = entree.types === undefined || entree.types.length === 0 ? TYPES_EXTRACTION_PAR_DEFAUT : [...new Set(entree.types)]
+  if (!types.every((t) => (TYPES_IMPORTABLES as readonly string[]).includes(t))) return err(validation('types', 'type_invalide'))
+  if (entree.documents.some((d) => d.contenu.byteLength === 0 || !EXTENSION_DOCUMENT.test(nomAssaini(d.nom)))) return err({ code: 'import_refuse', raison: 'format' })
+  if (entree.documents.reduce((n, d) => n + d.contenu.byteLength, 0) > (deps.tailleMaxImport ?? TAILLE_MAX_IMPORT)) return err({ code: 'import_refuse', raison: 'taille' })
+  return ok(types)
+}
+
+/** Lit le texte de chaque document déposé (port `LecteurDocuments`) ; s'arrête au premier refus. */
+const lireDocuments = (deps: DepsImport, documents: EntreeExtraction['documents']): Result<DocumentNomme[], ErreurCommande> => {
+  const lus: DocumentNomme[] = []
+  for (const d of documents) {
+    const nom = nomAssaini(d.nom)
+    const lu = deps.lecteurDocuments.lire({ nom, octets: d.contenu })
+    if (!lu.ok) return lu
+    lus.push({ ...lu.valeur, nom })
+  }
+  return ok(lus)
+}
+
 /**
  * Dépose 1 à 5 documents (pptx, docx, pdf, md) : lecture du texte par le port `LecteurDocuments`, extraction par le port
  * `Assistant` (usage `extraction`, documents et référentiel en données délimitées), vérification de la sortie par le code,
@@ -496,20 +557,12 @@ export const extraireDepuisDocuments =
   async (entree: EntreeExtraction): Promise<Result<ResultatExtraction, ErreurCommande>> => {
     const acces = autoriser(deps, 'extraireDepuisDocuments')
     if (!acces.ok) return acces
-    if (entree.documents.length === 0) return err({ code: 'import_refuse', raison: 'structure' })
-    if (entree.documents.length > MAX_DOCUMENTS) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
-    const types = entree.types === undefined || entree.types.length === 0 ? TYPES_EXTRACTION_PAR_DEFAUT : [...new Set(entree.types)]
-    if (!types.every((t) => (TYPES_IMPORTABLES as readonly string[]).includes(t))) return err(validation('types', 'type_invalide'))
-    if (entree.documents.some((d) => d.contenu.byteLength === 0 || !EXTENSION_DOCUMENT.test(nomAssaini(d.nom)))) return err({ code: 'import_refuse', raison: 'format' })
-    if (entree.documents.reduce((n, d) => n + d.contenu.byteLength, 0) > (deps.tailleMaxImport ?? TAILLE_MAX_IMPORT)) return err({ code: 'import_refuse', raison: 'taille' })
-
-    const documents: DocumentNomme[] = []
-    for (const d of entree.documents) {
-      const nom = nomAssaini(d.nom)
-      const lu = deps.lecteurDocuments.lire({ nom, octets: d.contenu })
-      if (!lu.ok) return lu
-      documents.push({ ...lu.valeur, nom })
-    }
+    const controle = validerDepot(deps, entree)
+    if (!controle.ok) return controle
+    const types = controle.valeur
+    const lus = lireDocuments(deps, entree.documents)
+    if (!lus.ok) return lus
+    const documents = lus.valeur
     const verses: DocumentVerse[] = documents.map((d) => ({ nom: d.nom.slice(0, 120), format: d.format, caracteres: d.passages.reduce((n, p) => n + p.texte.length, 0) }))
     if (verses.reduce((n, d) => n + d.caracteres, 0) > MAX_CARACTERES) return err({ code: 'import_refuse', raison: 'trop_long' })
     if (!actif(deps)) return ok({ degrade: true, lot: null })

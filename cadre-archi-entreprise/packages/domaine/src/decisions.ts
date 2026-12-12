@@ -113,33 +113,36 @@ type ContexteAlertes = {
   readonly initiatives?: readonly InitiativePortes[]
 }
 
-export const alertesDecision = (
-  decision: Pick<Decision, 'id' | 'typeDecision' | 'typeInstance' | 'portefeuille' | 'statut' | 'liens'>,
-  contexte: ContexteAlertes,
-): readonly AlerteDecision[] => {
+type DecisionAlertee = Pick<Decision, 'id' | 'typeDecision' | 'typeInstance' | 'portefeuille' | 'statut' | 'liens'>
+
+/** Une décision de porte acceptée dont l'effet n'est pas porté par l'initiative (cible disparue, écriture interrompue). */
+const porteSansEffet = (decision: DecisionAlertee, initiatives: readonly InitiativePortes[]): boolean => {
+  if (decision.typeDecision !== 'porte') return false
+  const lien = decision.liens.find((l) => l.type === 'franchit')
+  if (lien?.type !== 'franchit') return false
+  const cible = initiatives.find((i) => i.id === lien.cible)
+  return cible?.portes[lien.porte].decision !== decision.id
+}
+
+/** Un avis d'architecture accepté dont l'effet n'est pas porté : un avis plus récent peut avoir remplacé celui-ci, seule une initiative sans aucun avis le signale. */
+const avisSansEffet = (decision: DecisionAlertee, initiatives: readonly InitiativePortes[]): boolean => {
+  if (decision.typeDecision !== 'avis_architecture') return false
+  const lien = decision.liens.find((l) => l.type === 'avis_sur')
+  if (lien === undefined) return false
+  const cible = initiatives.find((i) => i.id === lien.cible)
+  return (cible?.portes.b.avisArchi ?? null) === null
+}
+
+export const alertesDecision = (decision: DecisionAlertee, contexte: ContexteAlertes): readonly AlerteDecision[] => {
   const alertes: AlerteDecision[] = []
   if (decision.portefeuille !== null && !contexte.portefeuilles.includes(decision.portefeuille)) alertes.push('portefeuille_inconnu')
   // Soumise mais inscrite à aucune séance, alors qu'aucune séance à venir n'existe pour son instance.
   if (decision.statut === 'soumise' && !decision.liens.some((l) => l.type === 'inscrit_a') && prochaineSeance(decision, contexte.seances, contexte.aujourdhui) === null) {
     alertes.push('aucune_seance_prevue')
   }
-  // Décision de porte ou d'avis acceptée dont l'effet n'est pas porté par l'initiative (cible disparue, écriture interrompue).
   if (decision.statut === 'acceptee' && contexte.initiatives !== undefined) {
-    if (decision.typeDecision === 'porte') {
-      const lien = decision.liens.find((l) => l.type === 'franchit')
-      if (lien?.type === 'franchit') {
-        const cible = contexte.initiatives.find((i) => i.id === lien.cible)
-        if (cible?.portes[lien.porte].decision !== decision.id) alertes.push('porte_sans_effet')
-      }
-    }
-    if (decision.typeDecision === 'avis_architecture') {
-      const lien = decision.liens.find((l) => l.type === 'avis_sur')
-      if (lien !== undefined) {
-        const cible = contexte.initiatives.find((i) => i.id === lien.cible)
-        // Un avis plus récent peut avoir remplacé celui-ci : seule une initiative sans aucun avis le signale.
-        if ((cible?.portes.b.avisArchi ?? null) === null) alertes.push('avis_sans_effet')
-      }
-    }
+    if (porteSansEffet(decision, contexte.initiatives)) alertes.push('porte_sans_effet')
+    if (avisSansEffet(decision, contexte.initiatives)) alertes.push('avis_sans_effet')
   }
   return alertes
 }

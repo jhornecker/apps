@@ -98,6 +98,36 @@ export type ContexteModele = {
   readonly omis: number
 }
 
+/** Les échanges les plus récents qui tiennent dans le budget ; le dernier (le message en cours) est toujours gardé. `utilise` : caractères comptés. */
+const garderEchanges = (parEchange: readonly Echange[], fixe: number, budgetCaracteres: number): { readonly gardes: Echange[]; readonly utilise: number } => {
+  let utilise = fixe
+  const gardes: Echange[] = []
+  for (let i = parEchange.length - 1; i >= 0; i--) {
+    const e = parEchange[i]
+    if (e === undefined) continue
+    const taille = e.messages.reduce((n, m) => n + tailleMessage(m), 0)
+    if (gardes.length > 0 && utilise + taille > budgetCaracteres) break
+    gardes.unshift(e)
+    utilise += taille
+  }
+  return { gardes, utilise }
+}
+
+/** Dans l'échange en cours, des résultats d'outils trop gros sont omis, du plus ancien au plus récent, jusqu'à tenir. */
+const omettreResultats = (dernier: Echange | undefined, utiliseDepart: number, budgetCaracteres: number): Set<string> => {
+  const omisDansDernier = new Set<string>()
+  let utilise = utiliseDepart
+  for (const m of dernier?.messages ?? []) {
+    if (m.role !== 'outils') continue
+    for (const r of m.resultats) {
+      if (utilise <= budgetCaracteres) break
+      utilise -= r.contenu.length
+      omisDansDernier.add(r.appel)
+    }
+  }
+  return omisDansDernier
+}
+
 /**
  * Construit le contexte du prochain tour. `texteContexte` est le bloc de contexte de l'application (date, rôle, types créables) :
  * du texte écrit par le code, pas une donnée utilisateur.
@@ -124,32 +154,9 @@ export const construireContexte = (entree: {
   const parEchange = echanges(c.messages)
   const blocPage: DonneeAssistant[] = entree.page === undefined || entree.page === null ? [] : [{ nom: 'page', contenu: entree.page }]
   const fixe = entree.outilsCaracteres + blocsFichiers.reduce((n, b) => n + b.contenu.length, 0) + 600 + (entree.complement?.length ?? 0) + c.propositions.length * 80 + (entree.page?.length ?? 0) + (correspondances?.length ?? 0) + (lectures?.length ?? 0)
-  let utilise = fixe
-  const gardes: Echange[] = []
-  for (let i = parEchange.length - 1; i >= 0; i--) {
-    const e = parEchange[i]
-    if (e === undefined) continue
-    const taille = e.messages.reduce((n, m) => n + tailleMessage(m), 0)
-    // Le dernier échange (le message en cours) est toujours gardé.
-    if (gardes.length > 0 && utilise + taille > budgetCaracteres) break
-    gardes.unshift(e)
-    utilise += taille
-  }
+  const { gardes, utilise: utiliseGardes } = garderEchanges(parEchange, fixe, budgetCaracteres)
   const omis = parEchange.length - gardes.length
-
-  // Dans l'échange en cours, des résultats d'outils trop gros sont omis, du plus ancien au plus récent, jusqu'à tenir.
-  const dernier = gardes.at(-1)
-  const omisDansDernier = new Set<string>()
-  if (dernier !== undefined) {
-    for (const m of dernier.messages) {
-      if (m.role !== 'outils') continue
-      for (const r of m.resultats) {
-        if (utilise <= budgetCaracteres) break
-        utilise -= r.contenu.length
-        omisDansDernier.add(r.appel)
-      }
-    }
-  }
+  const omisDansDernier = omettreResultats(gardes.at(-1), utiliseGardes, budgetCaracteres)
 
   const messages: MessageModele[] = []
   gardes.forEach((e, i) => {

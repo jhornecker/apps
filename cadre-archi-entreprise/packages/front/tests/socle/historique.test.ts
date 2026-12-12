@@ -126,14 +126,23 @@ describe('Onglet Historique d\'une fiche : GET /objets/:id/historique', () => {
     return w
   }
   it('lit l\'historique de l\'objet et l\'affiche', async () => {
-    const lire = installer(ENTREES)
+    const lire = installer({ entrees: ENTREES, noms: {} })
     const w = await monterOnglet()
     expect(lire).toHaveBeenCalledWith('objets/INI-012/historique')
     expect(w.findAll('[data-testid="entree-historique"]')).toHaveLength(3)
     expect(texte(w)).toContain('enveloppe · Data')
   })
+  it('annuaire : l\'auteur se montre par son nom complet, l\'identifiant inconnu tel quel', async () => {
+    installer({ entrees: [historiqueAssistant, { ...ENTREES[0], auteur: 'x.inconnu' }], noms: { 'a.durand': { nom: 'Camille Durand', direction: null } } })
+    const w = await monterOnglet()
+    const lignes = w.findAll('[data-testid="entree-historique"]')
+    expect(lignes[0]?.text()).toContain('Camille Durand')
+    expect(texte(w.find('[data-testid="canal-assistant"]') as never)).toBe('Saisie de Camille Durand, via l\'assistant · repère PRO-2')
+    expect(lignes[1]?.text()).toContain('x.inconnu')
+    expect(lignes[1]?.find('.avatar').text()).toBe('XI')
+  })
   it('UX-E13-F03 : « Saisie de a.durand, via l\'assistant » et le repère ; rien pour une saisie à la main', async () => {
-    installer([historiqueAssistant, ENTREES[0]])
+    installer({ entrees: [historiqueAssistant, ENTREES[0]], noms: {} })
     const w = await monterOnglet()
     const canal = w.findAll('[data-testid="canal-assistant"]')
     expect(canal).toHaveLength(1)
@@ -143,7 +152,7 @@ describe('Onglet Historique d\'une fiche : GET /objets/:id/historique', () => {
   })
   it('UX-E13-L3 : « source : … » par genre, le nom du fichier en texte ; rien sans source', async () => {
     const avec = (note: typeof noteDocument) => ({ ...historiqueAssistant, note })
-    installer([avec(noteTexteColle), avec(noteDocument), avec({ ...noteQualification, source: noteQualification.source }), historiqueAssistant])
+    installer({ entrees: [avec(noteTexteColle), avec(noteDocument), avec({ ...noteQualification, source: noteQualification.source }), historiqueAssistant], noms: {} })
     const w = await monterOnglet()
     const canal = w.findAll('[data-testid="canal-assistant"]').map((c) => texte(c as never))
     expect(canal[0]).toContain('source : texte collé dans le chat')
@@ -152,7 +161,7 @@ describe('Onglet Historique d\'une fiche : GET /objets/:id/historique', () => {
     expect(canal[3]).not.toContain('source :')
   })
   it('UX-E13-F03 : le filtre « Via l\'assistant seulement » relit l\'historique avec ?canal=assistant', async () => {
-    const lire = installer([historiqueAssistant])
+    const lire = installer({ entrees: [historiqueAssistant], noms: {} })
     const w = await monterOnglet()
     const case_ = w.find('input[type=checkbox]')
     expect(w.find('label.filtre').text()).toBe('Via l\'assistant seulement')

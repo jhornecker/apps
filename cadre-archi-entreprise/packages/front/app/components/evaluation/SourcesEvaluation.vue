@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -13,7 +14,7 @@ import type { LectureEvaluationApi } from '~/utils/evaluation'
 const props = defineProps<{ lecture: LectureEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const info = ref('')
 // Sans l'extension Architecture (geste `creerNc` absent), la fiche ne mentionne pas les NC.
@@ -23,7 +24,7 @@ const importer = async (fichiers: File[]): Promise<void> => {
   if (!f) return
   info.value = ''
   const markdown = await f.text()
-  if (await executer(() => api.ecrire('commandes/importerGrapheMarkdown', 'POST', { id: props.lecture.evaluation.id, markdown }))) {
+  if (await executer(() => api.importerGrapheMarkdown({ id: props.lecture.evaluation.id, markdown }))) {
     info.value = t('evaluation.ecran.sources.importe', { nom: f.name })
     emit('change')
   }

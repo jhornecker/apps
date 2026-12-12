@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BandeauAssistant from '~/components/notation/BandeauAssistant.vue'
@@ -19,7 +20,7 @@ const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { texteSignal } = useSignalRevue()
-const api = useApi()
+const api = useApiNotation()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const lu = ref<OngletNotationApi | null>(null)
 const vue = ref('application')
@@ -28,7 +29,7 @@ const enregistre = ref(false)
 
 const charger = async (): Promise<void> => {
   try {
-    lu.value = await api.lire<OngletNotationApi>(`applications/${encodeURIComponent(props.id)}/notation/onglet`)
+    lu.value = await api.lireOngletNotation({ id: props.id })
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'

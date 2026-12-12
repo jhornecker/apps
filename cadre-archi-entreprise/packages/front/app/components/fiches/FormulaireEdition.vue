@@ -5,6 +5,7 @@ import { lireErreurApi } from '~/utils/actions'
 import { champsEnEdition, commandeEdition, construireModification, racineDe, valeurInitiale, type ChampEdition } from '~/utils/edition'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
 
 /**
  * Modification sur place d'une fiche : les champs que le serveur annonce modifiables passent en saisie, tous les autres
@@ -159,6 +160,15 @@ const enregistrer = async (forcer = false): Promise<void> => {
             {{ option(c.espace, o) }}
           </option>
         </select>
+        <ChoixPersonne
+          v-else-if="c.kind === 'personne'"
+          :id="id(c)"
+          :model-value="saisie[c.cle] ?? ''"
+          :noms="fiche.noms"
+          :invalide="Boolean(erreurs[c.cle])"
+          :decrit="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
+          @update:model-value="(v: string) => (saisie[c.cle] = v)"
+        />
         <textarea
           v-else-if="c.kind === 'long'"
           :id="id(c)"

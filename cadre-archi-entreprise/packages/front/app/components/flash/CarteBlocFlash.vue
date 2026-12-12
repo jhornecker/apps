@@ -3,11 +3,12 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import type { BlocFlash, LienFlash, LigneBarreFlash, PastilleFlash } from '~/utils/flash-profil'
-import { eurosCompacts } from '~/utils/flash-profil-format'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 
 /** Un bloc du Flash par profil : échéances (tableau), barres (budget, qualification), liste de lignes ou dette. Le serveur dit quoi, quand et vers où. */
 const props = defineProps<{ bloc: BlocFlash }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formaterMontant } = useFormatBudget()
 const { nombre, date } = useFormat()
 const { libelleStatut } = useI18nStatut()
 
@@ -24,7 +25,7 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'lien', libelle: t('flash.echeance.action') },
 ])
 const lignesEcheances = computed(() => (props.bloc.type === 'echeances' ? props.bloc.lignes.map((l, i) => ({ ...l, cle: String(i) })) : []))
-const euros = (n: number): string => eurosCompacts(n, locale.value)
+const euros = (n: number): string => formaterMontant(n)
 const montants = (l: LigneBarreFlash): string => (l.montants ? t('flash.engage_sur', { engage: euros(l.montants.engage), enveloppe: euros(l.montants.enveloppe) }) : '')
 /** Texte de la barre pour les lecteurs d'écran : chaque segment, en euros pour un budget. */
 const descriptionBarre = (l: LigneBarreFlash): string => l.segments.map((s) => `${l.montants ? euros(s.valeur) : nombre(s.valeur)} ${t(`flash.segment.${s.code}`)}`).join(t('flash.virgule'))

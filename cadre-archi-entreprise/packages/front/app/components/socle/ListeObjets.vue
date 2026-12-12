@@ -15,10 +15,11 @@ import { declarationListe } from '~/utils/contexte-page'
 import { formaterChamp } from '~/utils/fiches/format'
 import type { ChampVue, ResumeApi } from '~/utils/fiches/types'
 import { lienFiche } from '~/utils/ids'
+import { encoderPersonne } from '~/utils/personnes'
 import { LISTES, type FiltreListe } from '~/utils/listes'
 
 /** Liste d'une rubrique, pilotée par `utils/listes.ts` : filtres, tableau triable, création, ouverture de la fiche. */
-type Ligne = ResumeApi & { extrait: Record<string, string | number | null> }
+type Ligne = ResumeApi & { extrait: Record<string, string | number | null>; /** Colonnes de personne désignée par l'annuaire → identifiant d'annuaire : l'édition sur place garde le lien. */ designees?: Record<string, string> }
 const props = defineProps<{
   rubrique: string
   /** Colonnes calculées par la page (ex. attente d'un ADR), par ID d'objet. */
@@ -118,8 +119,8 @@ const donnees = computed(() =>
     statutTexte: libelleStatut(l.type, l.statut),
     atteignables: l.statutsAtteignables ?? [],
     modifiable: l.modifiable ?? [],
-    objet: { id: l.id, type: l.type, titre: l.titre, statut: l.statut, ...l.extrait },
-    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [`brut_${c.cle}`, l.extrait[c.cle] ?? null])),
+    objet: { id: l.id, type: l.type, titre: l.titre, statut: l.statut, ...l.extrait, ...Object.fromEntries(Object.entries(l.designees ?? {}).map(([cle, id]) => [cle, { annuaire: id }])) },
+    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [`brut_${c.cle}`, l.designees?.[c.cle] === undefined ? (l.extrait[c.cle] ?? null) : encoderPersonne({ annuaire: l.designees[c.cle] })])),
     ...Object.fromEntries((props.supplements?.colonnes ?? []).map((c) => [c.cle, props.supplements?.valeurs[l.id]?.[c.cle] ?? ''])),
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
   })),

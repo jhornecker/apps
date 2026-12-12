@@ -67,6 +67,40 @@ export const verifierEquipeDeclaree = async (deps: { portefeuilles?: LecteurPara
   return equipes.some((e) => e.code === code && e.active) ? ok(null) : err(validation('equipe', 'equipe_inconnue'))
 }
 
+/** Champs d'une équipe sans les valeurs absentes (`undefined`), pour que `Equipe.parse` ne voie que ce qui est posé. */
+const champsDefinis = (champs: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(champs).filter(([, v]) => v !== undefined))
+
+/** Contrôle une création (portefeuille, code, libellé, période) et construit l'équipe. */
+const preparerEquipe = async (deps: DepsEquipes, d: EntreeCreerEquipe): Promise<Result<Equipe, ErreurCommande>> => {
+  const existantes = await equipesDeclarees(deps)
+  const portefeuille = d.portefeuille ?? null
+  if (portefeuille !== null && !(await portefeuilleExiste(deps, portefeuille))) return err(validation('portefeuille', 'portefeuille_inconnu'))
+  const code = d.code ?? codeDepuisLibelle(d.libelle, new Set(existantes.map((e) => e.code)))
+  if (code === null) return err(validation('libelle', 'valeur_invalide'))
+  if (existantes.some((e) => e.code === code)) return err(validation('code', 'code_en_double'))
+  if (existantes.some((e) => normaliserEquipe(e.libelle) === normaliserEquipe(d.libelle))) return err(validation('libelle', 'libelle_en_double'))
+  if (d.debut !== undefined && d.fin !== undefined && d.debut > d.fin) return err(validation('fin', 'fin_avant_debut'))
+  return ok(Equipe.parse({
+    code, libelle: d.libelle, portefeuille, personnes: d.personnes ?? 0, active: true,
+    ...champsDefinis({ internes: d.internes, coutInternes: d.coutInternes, externes: d.externes, coutExternes: d.coutExternes, debut: d.debut, fin: d.fin }),
+  }))
+}
+
+const CLES_COUTS = ['internes', 'coutInternes', 'externes', 'coutExternes', 'debut', 'fin'] as const
+type CoutsEquipe = { -readonly [K in (typeof CLES_COUTS)[number]]: number | string | undefined }
+
+/** `null` efface une valeur de l'enveloppe de coût, absent la laisse telle quelle. */
+const fusionnerCouts = (courante: Equipe, champs: Readonly<Partial<Record<(typeof CLES_COUTS)[number], number | string | null | undefined>>>): { couts: CoutsEquipe; sansCouts: Omit<Equipe, (typeof CLES_COUTS)[number]> } => {
+  const { internes, coutInternes, externes, coutExternes, debut, fin, ...sansCouts } = courante
+  const couts: CoutsEquipe = { internes, coutInternes, externes, coutExternes, debut, fin }
+  for (const k of CLES_COUTS) {
+    const v = champs[k]
+    if (v === null) couts[k] = undefined
+    else if (v !== undefined) couts[k] = v
+  }
+  return { couts, sansCouts }
+}
+
 /** Déclare une équipe. Architecte seulement. Code et libellé uniques (casse et accents ignorés) ; un portefeuille cité existe. */
 export const creerEquipe =
   (deps: DepsEquipes) =>
@@ -76,21 +110,22 @@ export const creerEquipe =
     if (deps.ecrivainEquipes === undefined) return err(validation('', 'parametrage_non_modifiable'))
     const lu = EntreeCreerEquipe.safeParse(entree)
     if (!lu.success) return err(refus(lu.error))
-    const existantes = await equipesDeclarees(deps)
-    const portefeuille = lu.data.portefeuille ?? null
-    if (portefeuille !== null && !(await portefeuilleExiste(deps, portefeuille))) return err(validation('portefeuille', 'portefeuille_inconnu'))
-    const code = lu.data.code ?? codeDepuisLibelle(lu.data.libelle, new Set(existantes.map((e) => e.code)))
-    if (code === null) return err(validation('libelle', 'valeur_invalide'))
-    if (existantes.some((e) => e.code === code)) return err(validation('code', 'code_en_double'))
-    if (existantes.some((e) => normaliserEquipe(e.libelle) === normaliserEquipe(lu.data.libelle))) return err(validation('libelle', 'libelle_en_double'))
-    if (lu.data.debut !== undefined && lu.data.fin !== undefined && lu.data.debut > lu.data.fin) return err(validation('fin', 'fin_avant_debut'))
-    const equipe = Equipe.parse({ code, libelle: lu.data.libelle, portefeuille, personnes: lu.data.personnes ?? 0, active: true,
-      ...(lu.data.internes === undefined ? {} : { internes: lu.data.internes }), ...(lu.data.coutInternes === undefined ? {} : { coutInternes: lu.data.coutInternes }),
-      ...(lu.data.externes === undefined ? {} : { externes: lu.data.externes }), ...(lu.data.coutExternes === undefined ? {} : { coutExternes: lu.data.coutExternes }),
-      ...(lu.data.debut === undefined ? {} : { debut: lu.data.debut }), ...(lu.data.fin === undefined ? {} : { fin: lu.data.fin }) })
+    const nouvelle = await preparerEquipe(deps, lu.data)
+    if (!nouvelle.ok) return nouvelle
+    const equipe = nouvelle.valeur
     if (!(await deps.ecrivainEquipes.ajouterEquipe(equipe))) return err(validation('code', 'code_en_double'))
     return ok(equipe)
   }
+
+/** Refus d'une modification : portefeuille cité inexistant, libellé déjà pris par une autre équipe ; `null` si elle est permise. */
+const controlerModification = async (
+  deps: DepsEquipes, code: string, champs: { portefeuille?: string | null | undefined; libelle?: string | undefined }, existantes: readonly Equipe[],
+): Promise<ErreurCommande | null> => {
+  if (champs.portefeuille !== undefined && champs.portefeuille !== null && !(await portefeuilleExiste(deps, champs.portefeuille))) return validation('portefeuille', 'portefeuille_inconnu')
+  const libelle = champs.libelle
+  if (libelle !== undefined && existantes.some((e) => e.code !== code && normaliserEquipe(e.libelle) === normaliserEquipe(libelle))) return validation('libelle', 'libelle_en_double')
+  return null
+}
 
 /** Modifie une équipe (champs absents inchangés) ou la désactive (`active: false`). Architecte seulement ; le code ne change jamais. */
 export const modifierEquipe =
@@ -106,16 +141,9 @@ export const modifierEquipe =
     const existantes = await equipesDeclarees(deps)
     const courante = existantes.find((e) => e.code === code)
     if (courante === undefined) return err({ code: 'objet_introuvable', id: code })
-    if (champs.portefeuille !== undefined && champs.portefeuille !== null && !(await portefeuilleExiste(deps, champs.portefeuille))) return err(validation('portefeuille', 'portefeuille_inconnu'))
-    if (champs.libelle !== undefined && existantes.some((e) => e.code !== code && normaliserEquipe(e.libelle) === normaliserEquipe(champs.libelle ?? ''))) return err(validation('libelle', 'libelle_en_double'))
-    // `null` efface une valeur de l'enveloppe de coût, absent la laisse telle quelle.
-    const { internes, coutInternes, externes, coutExternes, debut, fin, ...sansCouts } = courante
-    const couts: { -readonly [K in 'internes' | 'coutInternes' | 'externes' | 'coutExternes' | 'debut' | 'fin']: number | string | undefined } = { internes, coutInternes, externes, coutExternes, debut, fin }
-    for (const k of ['internes', 'coutInternes', 'externes', 'coutExternes', 'debut', 'fin'] as const) {
-      const v = champs[k]
-      if (v === null) couts[k] = undefined
-      else if (v !== undefined) couts[k] = v
-    }
+    const interdit = await controlerModification(deps, code, champs, existantes)
+    if (interdit !== null) return err(interdit)
+    const { couts, sansCouts } = fusionnerCouts(courante, champs)
     if (typeof couts.debut === 'string' && typeof couts.fin === 'string' && couts.debut > couts.fin) return err(validation('fin', 'fin_avant_debut'))
     const modifiee = Equipe.parse({
       ...sansCouts,

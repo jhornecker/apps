@@ -235,12 +235,14 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         v-else-if="onglet === 'commentaires'"
         :id="fiche.id"
         :commentaires="fiche.commentaires"
+        :noms="fiche.noms"
         @change="charger"
       />
       <OngletDocuments
         v-else-if="onglet === 'documents'"
         :id="fiche.id"
         :pieces="fiche.piecesJointes"
+        :noms="fiche.noms"
         @change="charger"
       />
       <OngletHistorique

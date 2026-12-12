@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiTechnologies } from '~/api/technologies'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -18,7 +19,7 @@ import { criteresDe, requeteEcran, type EcranTechnologiesApi } from '~/utils/tec
  * le serveur filtre, groupe, trie, compte et dit les gestes permis.
  */
 const { t, d } = useI18n()
-const api = useApi()
+const api = useApiTechnologies()
 const route = useRoute()
 const { envoi, erreur, executer } = useEnvoi()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -44,7 +45,7 @@ const charger = async (): Promise<void> => {
   numero += 1
   const moi = numero
   try {
-    const lu = await api.lire<EcranTechnologiesApi>(requeteEcran(criteres.value))
+    const lu = await api.lireEcranTechnologies({ requete: requeteEcran(criteres.value) })
     if (moi !== numero) return
     ecran.value = lu
     etat.value = 'pret'
@@ -60,7 +61,7 @@ const aller = (maj: Record<string, string | undefined>): void => {
 const synchroniser = async (): Promise<void> => {
   message.value = ''
   let lus = 0
-  if (await executer(async () => { lus = (await api.ecrire<{ produits: unknown[] }>('commandes/synchroniserTechnologies', 'POST', {})).produits.length })) {
+  if (await executer(async () => { lus = (await api.synchroniserTechnologies()).produits.length })) {
     message.value = t('technologie.ecran.synchronise', { n: lus }, lus)
     await charger()
   }

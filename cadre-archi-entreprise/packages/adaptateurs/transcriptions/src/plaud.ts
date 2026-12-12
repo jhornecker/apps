@@ -26,6 +26,26 @@ export const urlMcpValide = (valeur: string): boolean => {
   }
 }
 
+/** Identifiant de session MCP renvoyé par le service, s'il est admissible. */
+const sessionValide = (brute: string | null): string | undefined =>
+  brute !== null && /^[\x21-\x7e]{1,200}$/.test(brute) ? brute : undefined
+
+const texteDeContenu = (contenu: unknown): string =>
+  Array.isArray(contenu)
+    ? (contenu as unknown[]).map((c) => (typeof c === 'object' && c !== null && (c as { type?: unknown }).type === 'text' && typeof (c as { text?: unknown }).text === 'string' ? (c as { text: string }).text : '')).join('\n')
+    : ''
+
+/** Texte de transcription du message JSON-RPC de `tools/call`, ou l'erreur correspondante. */
+const texteDuMessage = (message: Record<string, unknown> | undefined): Result<string, ErreurTranscription> => {
+  if (message === undefined) return indisponible()
+  if (message['error'] !== undefined) return err({ code: 'transcription_introuvable' })
+  const resultat = message['result']
+  if (typeof resultat !== 'object' || resultat === null) return indisponible()
+  const r = resultat as { isError?: unknown; content?: unknown }
+  if (r.isError === true) return err({ code: 'transcription_introuvable' })
+  return ok(texteDeContenu(r.content))
+}
+
 /**
  * Transcriptions Plaud par MCP (JSON-RPC sur HTTP) : `initialize`, `notifications/initialized`, `tools/call`.
  * Option : le contrat de l'outil (nom, argument `recording_id`, contenu texte ou WebVTT) est une hypothèse documentée.
@@ -88,7 +108,7 @@ export class TranscriptionsPlaudMcp implements SourceTranscriptions {
     if (!init.ok) return init
     if (this.#lireReponse(init.valeur.reponse, init.valeur.texte, idInit)?.['result'] === undefined) return indisponible()
     const rawSession = init.valeur.reponse.headers.get('mcp-session-id')
-    const session = rawSession !== null && /^[\x21-\x7e]{1,200}$/.test(rawSession) ? rawSession : undefined
+    const session = sessionValide(rawSession)
     const notif = await this.#appel({ jsonrpc: '2.0', method: 'notifications/initialized' }, session)
     if (!notif.ok) return notif
 
@@ -96,14 +116,9 @@ export class TranscriptionsPlaudMcp implements SourceTranscriptions {
     const appel = await this.#appel({ jsonrpc: '2.0', id: idAppel, method: 'tools/call', params: { name: this.#o.outil, arguments: { recording_id: demande.reunion } } }, session)
     if (!appel.ok) return appel
     const message = this.#lireReponse(appel.valeur.reponse, appel.valeur.texte, idAppel)
-    if (message === undefined || message['error'] !== undefined) return message === undefined ? indisponible() : err({ code: 'transcription_introuvable' })
-    const resultat = message['result']
-    if (typeof resultat !== 'object' || resultat === null) return indisponible()
-    const r = resultat as { isError?: unknown; content?: unknown }
-    if (r.isError === true) return err({ code: 'transcription_introuvable' })
-    const texte = Array.isArray(r.content)
-      ? (r.content as unknown[]).map((c) => (typeof c === 'object' && c !== null && (c as { type?: unknown }).type === 'text' && typeof (c as { text?: unknown }).text === 'string' ? (c as { text: string }).text : '')).join('\n')
-      : ''
+    const extrait = texteDuMessage(message)
+    if (!extrait.ok) return extrait
+    const texte = extrait.valeur
     const lu = lireTranscriptionTexte(texte)
     if (!lu.ok) return lu.erreur.code === 'import_refuse' ? err(lu.erreur) : refusee()
     return ok({ reference: `plaud:${demande.reunion}`, ...lu.valeur })

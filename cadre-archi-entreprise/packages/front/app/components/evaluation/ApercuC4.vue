@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -14,19 +15,19 @@ import type { LectureEvaluationApi } from '~/utils/evaluation'
 const props = defineProps<{ lecture: LectureEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const niveau = ref<'c1' | 'c2'>('c1')
 const info = ref('')
 const options = computed(() => (['c1', 'c2'] as const).map((n) => ({ cle: n, libelle: t(`evaluation.schema.${n}`) })))
 const disposition = computed(() => props.lecture.schemas[niveau.value])
 const valider = async (): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/validerGraphe', 'POST', { id: props.lecture.evaluation.id }))) emit('change')
+  if (await executer(() => api.validerGraphe({ id: props.lecture.evaluation.id }))) emit('change')
 }
 const exporter = async (): Promise<void> => {
   info.value = ''
   await executer(async () => {
-    const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>('commandes/telechargerSchemaEvaluation', 'POST', { id: props.lecture.evaluation.id, niveau: niveau.value })
+    const f = await api.telechargerSchemaEvaluation({ id: props.lecture.evaluation.id, niveau: niveau.value })
     declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
     info.value = t('evaluation.ecran.c4.exporte', { nom: f.nom })
   })

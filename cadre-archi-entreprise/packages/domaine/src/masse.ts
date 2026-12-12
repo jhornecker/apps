@@ -41,6 +41,44 @@ export type ResultatRegle = { readonly apres: ValeurNormalisee } | 'sans_valeur'
 /** `x × (1 + pct / 100)`, arrondi à l'euro (jamais d'écart de virgule flottante : le produit est fait sur des entiers). */
 const augmenter = (montant: number, pct: number): number => Math.round((montant * (100 + pct)) / 100)
 
+type RegleDecalage = Extract<z.infer<typeof RegleMasse>, { genre: 'decalage' }>
+type ReglePourcentage = Extract<z.infer<typeof RegleMasse>, { genre: 'pourcentage' }>
+
+const decaler = (champ: ChampSaisie, regle: RegleDecalage, actuelle: unknown): ResultatRegle => {
+  if (champ.genre !== 'trimestre') return 'regle_inapplicable'
+  if (actuelle === null || actuelle === undefined) return 'sans_valeur'
+  const t = Trimestre.safeParse(actuelle)
+  if (!t.success) return 'regle_inapplicable'
+  const decale = trimestreDe(indexDe(t.data) + regle.trimestres)
+  return Trimestre.safeParse(decale).success ? { apres: decale } : 'regle_inapplicable'
+}
+
+const pourcentageMontant = (regle: ReglePourcentage, actuelle: unknown): ResultatRegle => {
+  if (actuelle === null || actuelle === undefined || actuelle === 0) return 'sans_valeur'
+  if (typeof actuelle !== 'number' || !Number.isInteger(actuelle)) return 'regle_inapplicable'
+  const apres = augmenter(actuelle, regle.pct)
+  return apres < 0 ? 'regle_inapplicable' : { apres }
+}
+
+const pourcentageRun = (regle: ReglePourcentage, actuelle: unknown): ResultatRegle => {
+  if (actuelle === null || actuelle === undefined) return 'sans_valeur'
+  const run = RunInitiative.safeParse(actuelle)
+  if (!run.success) return 'regle_inapplicable'
+  if (run.data.annuel === 0) return 'sans_valeur'
+  const annuel = augmenter(run.data.annuel, regle.pct)
+  return annuel < 0 ? 'regle_inapplicable' : { apres: { annuel, nature: run.data.nature, debut: run.data.debut } }
+}
+
+const pourcentageSousEnveloppes = (regle: ReglePourcentage, actuelle: unknown): ResultatRegle => {
+  if (regle.nature === null) return 'regle_inapplicable'
+  const lignes = z.array(SousEnveloppe).safeParse(actuelle ?? [])
+  if (!lignes.success) return 'regle_inapplicable'
+  const visees = (nature: string): boolean => regle.nature === 'toutes' || regle.nature === nature
+  if (!lignes.data.some((l) => visees(l.nature) && l.montant !== 0)) return 'sans_valeur'
+  const apres = lignes.data.map((l) => ({ montant: visees(l.nature) ? augmenter(l.montant, regle.pct) : l.montant, nature: l.nature, source: l.source, libelle: l.libelle }))
+  return apres.some((l) => l.montant < 0) ? 'regle_inapplicable' : { apres: { mode: 'remplacer', lignes: apres } }
+}
+
 /**
  * RG-SEG-02 : applique la consigne d'un champ à la valeur actuelle de l'objet (`actuelle` : telle que le domaine la porte, montant, run, sous-enveloppes ou trimestre).
  * `valeur` → la valeur fixe ; `pourcentage` → montant, run annuel ou sous-enveloppes de la nature dite (rendues en `{ mode: 'remplacer', lignes }`, les autres
@@ -50,37 +88,10 @@ const augmenter = (montant: number, pct: number): number => Math.round((montant 
 export const appliquerRegle = (champ: ChampSaisie, consigne: ConsigneChamp, actuelle: unknown): ResultatRegle => {
   const regle = consigne.regle
   if (regle.genre === 'valeur') return { apres: consigne.valeur }
-  if (regle.genre === 'decalage') {
-    if (champ.genre !== 'trimestre') return 'regle_inapplicable'
-    if (actuelle === null || actuelle === undefined) return 'sans_valeur'
-    const t = Trimestre.safeParse(actuelle)
-    if (!t.success) return 'regle_inapplicable'
-    const decale = trimestreDe(indexDe(t.data) + regle.trimestres)
-    return Trimestre.safeParse(decale).success ? { apres: decale } : 'regle_inapplicable'
-  }
-  if (champ.genre === 'montant') {
-    if (actuelle === null || actuelle === undefined || actuelle === 0) return 'sans_valeur'
-    if (typeof actuelle !== 'number' || !Number.isInteger(actuelle)) return 'regle_inapplicable'
-    const apres = augmenter(actuelle, regle.pct)
-    return apres < 0 ? 'regle_inapplicable' : { apres }
-  }
-  if (champ.genre === 'run') {
-    if (actuelle === null || actuelle === undefined) return 'sans_valeur'
-    const run = RunInitiative.safeParse(actuelle)
-    if (!run.success) return 'regle_inapplicable'
-    if (run.data.annuel === 0) return 'sans_valeur'
-    const annuel = augmenter(run.data.annuel, regle.pct)
-    return annuel < 0 ? 'regle_inapplicable' : { apres: { annuel, nature: run.data.nature, debut: run.data.debut } }
-  }
-  if (champ.genre === 'sous_enveloppes') {
-    if (regle.nature === null) return 'regle_inapplicable'
-    const lignes = z.array(SousEnveloppe).safeParse(actuelle ?? [])
-    if (!lignes.success) return 'regle_inapplicable'
-    const visees = (nature: string): boolean => regle.nature === 'toutes' || regle.nature === nature
-    if (!lignes.data.some((l) => visees(l.nature) && l.montant !== 0)) return 'sans_valeur'
-    const apres = lignes.data.map((l) => ({ montant: visees(l.nature) ? augmenter(l.montant, regle.pct) : l.montant, nature: l.nature, source: l.source, libelle: l.libelle }))
-    return apres.some((l) => l.montant < 0) ? 'regle_inapplicable' : { apres: { mode: 'remplacer', lignes: apres } }
-  }
+  if (regle.genre === 'decalage') return decaler(champ, regle, actuelle)
+  if (champ.genre === 'montant') return pourcentageMontant(regle, actuelle)
+  if (champ.genre === 'run') return pourcentageRun(regle, actuelle)
+  if (champ.genre === 'sous_enveloppes') return pourcentageSousEnveloppes(regle, actuelle)
   return 'regle_inapplicable'
 }
 

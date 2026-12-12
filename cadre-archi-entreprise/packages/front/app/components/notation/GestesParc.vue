@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -14,7 +15,7 @@ import type { NotationParcApi, ResultatDemandeNotationApi } from '~/utils/notati
 defineProps<{ gestes: NotationParcApi['gestes'] }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const message = ref('')
 const importer = ref(false)
@@ -22,14 +23,14 @@ type Export = { nom: string; type: string; contenuBase64: string; lignes: number
 const exporter = async (): Promise<void> => {
   message.value = ''
   const recu = ref<Export | null>(null)
-  if (!(await executer(async () => { recu.value = await api.ecrire<Export>('commandes/exporterNotationParc', 'POST', {}) })) || recu.value === null) return
+  if (!(await executer(async () => { recu.value = await api.exporterNotationParc() })) || recu.value === null) return
   declencherTelechargement(recu.value.nom, recu.value.type, octetsDepuisBase64(recu.value.contenuBase64))
   message.value = t('assistant.export.fait', { nom: recu.value.nom, lignes: recu.value.lignes })
 }
 const demander = async (): Promise<void> => {
   message.value = ''
   const recu = ref<ResultatDemandeNotationApi | null>(null)
-  if (!(await executer(async () => { recu.value = await api.ecrire<ResultatDemandeNotationApi>('commandes/demanderPropositionsNotation', 'POST', { sansNote: true }) })) || recu.value === null) return
+  if (!(await executer(async () => { recu.value = await api.demanderPropositionsNotation({ sansNote: true }) })) || recu.value === null) return
   const r = recu.value
   message.value = r.degrade
     ? t('assistant.resultat.degrade')

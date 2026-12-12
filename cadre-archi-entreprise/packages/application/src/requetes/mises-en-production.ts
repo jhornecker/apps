@@ -1,6 +1,7 @@
 import {
   bloqueePar, documentsManquants, err, etatRelease, ok, releaseDecidable, releaseInscriptible, TYPES_DOCUMENT_GOUVERNANCE,
   type DateIso, type DecisionComite, type EtatRelease, type InstanceId, type IniId, type Initiative, type Instance, type Nc, type Passage, type Release, type Result, type TypeDocumentGouvernance,
+  estPersonneDesignee,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -63,7 +64,7 @@ export type VueSeanceMep = {
 }
 
 const aLeRole = (u: Utilisateur, action: keyof typeof PERMISSIONS): boolean => u.roles.some((r) => (PERMISSIONS[action] as readonly string[]).includes(r))
-const droitInitiative = (i: Initiative, u: Utilisateur): boolean => u.roles.includes('architecte') || (u.roles.includes('porteur') && (i.porteur === u.id || i.creePar === u.id))
+const droitInitiative = (i: Initiative, u: Utilisateur): boolean => u.roles.includes('architecte') || (u.roles.includes('porteur') && (estPersonneDesignee(i.porteur, u.id, u.idAnnuaire) || i.creePar === u.id))
 
 const ncsComiteDe = (ncs: readonly Nc[], initiative: IniId): readonly Nc[] =>
   ncs.filter((n) => n.source === 'comite_mep' && n.liens.some((l) => l.type === 'concerne' && l.cible === initiative))

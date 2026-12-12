@@ -9,6 +9,7 @@ import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, tousVisibles } from './commun.ts'
+import { nomsDes, type NomsAffiches } from './noms.ts'
 import { chargerDependances } from './dependances.ts'
 import type { Geste } from './notation-ecrans-sorties.ts'
 import { geste } from './notation-parc.ts'
@@ -77,6 +78,8 @@ export type ValidationVue = {
    * Détail de l'attendu `valeur_declaree` de la porte B (UX-E08-F02, RG-VPB-05) : valeur sur 5 (au dixième), notes comptées, valeur attendue décrite
    * (conseillée, sans effet sur le statut).
    */
+  /** Noms (et directions) des personnes citées (validation de la complexité) ; un identifiant inconnu est absent. */
+  readonly noms: NomsAffiches
   readonly valeurDeclaree: { readonly valeur: number | null; readonly comptees: number; readonly total: number; readonly decrite: boolean }
 }
 
@@ -207,5 +210,6 @@ export const lireValidation =
       alertes: alertesVue,
       gouvernance: syntheseGouvernance({ parcours, portes: portes.map((p) => ({ code: p.code, etat: p.etat, prevue: p.prevue, pourcent: p.score.pourcent })), alertes: alertesVue }, aujourdhui),
       valeurDeclaree: { valeur: notesValeur.valeur, comptees: notesValeur.comptees, total: notesValeur.total, decrite: ini.valeur.valeurAttendue !== null },
+      noms: await nomsDes(deps, [ini.complexiteValidePar]),
     })
   }

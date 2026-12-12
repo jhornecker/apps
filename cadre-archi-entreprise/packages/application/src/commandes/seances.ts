@@ -85,6 +85,69 @@ export type SujetPropose = {
 const JOUR_MS = 86_400_000
 const joursEntre = (a: DateIso, b: DateIso): number => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / JOUR_MS))
 
+type SujetsCollectes = Map<string, { sujet: SujetPropose; raisons: Set<RaisonSujet>; refs: Set<string> }>
+
+type ContexteOrdreDuJour = {
+  deps: DepsEcriture
+  jour: string
+  dateRevue: string
+  revue: InstanceId
+  dateDeRevue: ReadonlyMap<string, string>
+  statutInitiative: ReadonlyMap<string, string>
+  titreInitiative: ReadonlyMap<string, string>
+  statutNc: ReadonlyMap<string, string>
+}
+
+const noterSujet = (sujets: SujetsCollectes, base: Omit<SujetPropose, 'raisons' | 'references'>, raison: RaisonSujet, reference?: string): void => {
+  const courant = sujets.get(base.id) ?? { sujet: { ...base, raisons: [], references: [] }, raisons: new Set<RaisonSujet>(), refs: new Set<string>() }
+  courant.raisons.add(raison)
+  if (reference !== undefined) courant.refs.add(reference)
+  sujets.set(base.id, courant)
+}
+
+/** L'ADR est requis avant cette revue : revue passée, date échue, ou fin de l'instruction de l'initiative en cours. */
+const requisAvant = (adr: Decision, ctx: ContexteOrdreDuJour): boolean =>
+  adr.liens.some((l) => {
+    if (l.type !== 'decide_pour' || l.requisAvant === null) return false
+    if (l.requisAvant === 'fin_instruction') {
+      const s = ctx.statutInitiative.get(l.cible)
+      return s === 'en_instruction' || s === 'en_arbitrage'
+    }
+    const revueCible = ctx.dateDeRevue.get(l.requisAvant)
+    if (revueCible !== undefined) return l.requisAvant === ctx.revue || compareDatesIso(revueCible, ctx.dateRevue) < 0
+    return compareDatesIso(l.requisAvant, ctx.dateRevue) <= 0
+  })
+
+/** Sujets issus des ADR : requis avant, reportés, proposés depuis longtemps, écarts acceptés à revoir. */
+const collecterSujetsAdr = async (ctx: ContexteOrdreDuJour, sujets: SujetsCollectes): Promise<void> => {
+  const { deps } = ctx
+  for (const adr of await deps.depot.lister('decision')) {
+    if (adr.type !== 'decision') continue
+    const reports = adr.liens.filter((l) => l.type === 'inscrit_a' && l.issue === 'reporte').length
+    const base = { type: 'decision' as const, id: adr.id, titre: adr.titre, statut: adr.statut, reports, signale: reports >= 2, tachesOuvertes: adr.taches.filter((t) => t.statut === 'todo').length }
+    const enCours = adr.statut === 'brouillon' || adr.statut === 'soumise'
+    if (enCours && requisAvant(adr, ctx)) noterSujet(sujets, base, 'requis_avant')
+    const derniere = adr.liens.findLast((l): l is Extract<Lien, { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.issue !== null)
+    // Un ADR reporté ou en attente de complément revient à l'ordre du jour suivant : on le dit.
+    if (enCours && (derniere?.issue === 'reporte' || derniere?.issue === 'complement_demande')) noterSujet(sujets, base, 'reporte_precedent')
+    if (adr.statut === 'soumise') noterSujet(sujets, { ...base, attenteJours: joursEntre(await dateProposition(deps.depot, adr), ctx.jour) }, 'propose_ancien')
+    const echue = adr.statut === 'acceptee' && adr.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, ctx.dateRevue) <= 0 && ctx.statutNc.get(l.cible) !== 'levee')
+    if (echue) noterSujet(sujets, base, 'ecart_a_revoir')
+  }
+}
+
+/** Sujets issus des initiatives actives qui portent une NC majeure ouverte. */
+const collecterSujetsNc = async (ctx: ContexteOrdreDuJour, sujets: SujetsCollectes): Promise<void> => {
+  for (const nc of await ctx.deps.depot.lister('nc')) {
+    if (nc.type !== 'nc' || nc.gravite !== 'majeure' || nc.statut !== 'ouverte') continue
+    for (const l of nc.liens) {
+      const statut = l.type === 'concerne' ? ctx.statutInitiative.get(l.cible) : undefined
+      if (statut === undefined || statut === 'cloturee' || statut === 'abandonnee') continue
+      noterSujet(sujets, { type: 'initiative', id: l.cible, titre: ctx.titreInitiative.get(l.cible) ?? '', reports: 0, signale: false, tachesOuvertes: 0 }, 'nc_majeure', nc.id)
+    }
+  }
+}
+
 /**
  * Propose les sujets de l'ordre du jour, sans rien écrire :
  * - ADR requis avant cette revue, avant une revue passée (donc dépassée sans décision), avant une date échue, ou avant
@@ -106,50 +169,15 @@ export const proposerOrdreDuJour =
     const dateRevue = revue.valeur.date
     const dateDeRevue = new Map((await deps.depot.lister('instance')).map((r) => [r.id as string, r.type === 'instance' ? r.date : dateRevue]))
     const initiativesLues = await deps.depot.lister('initiative')
-    const statutInitiative = new Map(initiativesLues.map((i) => [i.id as string, i.statut]))
-    const titreInitiative = new Map(initiativesLues.map((i) => [i.id as string, i.titre]))
-    const statutNc = new Map((await deps.depot.lister('nc')).map((n) => [n.id as string, n.statut]))
-
-    const sujets = new Map<string, { sujet: SujetPropose; raisons: Set<RaisonSujet>; refs: Set<string> }>()
-    const noter = (base: Omit<SujetPropose, 'raisons' | 'references'>, raison: RaisonSujet, reference?: string): void => {
-      const courant = sujets.get(base.id) ?? { sujet: { ...base, raisons: [], references: [] }, raisons: new Set<RaisonSujet>(), refs: new Set<string>() }
-      courant.raisons.add(raison)
-      if (reference !== undefined) courant.refs.add(reference)
-      sujets.set(base.id, courant)
+    const ctx: ContexteOrdreDuJour = {
+      deps, jour, dateRevue, revue: revue.valeur.id, dateDeRevue,
+      statutInitiative: new Map(initiativesLues.map((i) => [i.id as string, i.statut])),
+      titreInitiative: new Map(initiativesLues.map((i) => [i.id as string, i.titre])),
+      statutNc: new Map((await deps.depot.lister('nc')).map((n) => [n.id as string, n.statut])),
     }
-    const requisAvant = (adr: Decision): boolean =>
-      adr.liens.some((l) => {
-        if (l.type !== 'decide_pour' || l.requisAvant === null) return false
-        if (l.requisAvant === 'fin_instruction') {
-          const s = statutInitiative.get(l.cible)
-          return s === 'en_instruction' || s === 'en_arbitrage'
-        }
-        const revueCible = dateDeRevue.get(l.requisAvant)
-        if (revueCible !== undefined) return l.requisAvant === revue.valeur.id || compareDatesIso(revueCible, dateRevue) < 0
-        return compareDatesIso(l.requisAvant, dateRevue) <= 0
-      })
-
-    for (const adr of await deps.depot.lister('decision')) {
-      if (adr.type !== 'decision') continue
-      const reports = adr.liens.filter((l) => l.type === 'inscrit_a' && l.issue === 'reporte').length
-      const base = { type: 'decision' as const, id: adr.id, titre: adr.titre, statut: adr.statut, reports, signale: reports >= 2, tachesOuvertes: adr.taches.filter((t) => t.statut === 'todo').length }
-      const enCours = adr.statut === 'brouillon' || adr.statut === 'soumise'
-      if (enCours && requisAvant(adr)) noter(base, 'requis_avant')
-      const derniere = adr.liens.findLast((l): l is Extract<Lien, { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.issue !== null)
-      // Un ADR reporté ou en attente de complément revient à l'ordre du jour suivant : on le dit.
-      if (enCours && (derniere?.issue === 'reporte' || derniere?.issue === 'complement_demande')) noter(base, 'reporte_precedent')
-      if (adr.statut === 'soumise') noter({ ...base, attenteJours: joursEntre(await dateProposition(deps.depot, adr), jour) }, 'propose_ancien')
-      const echue = adr.statut === 'acceptee' && adr.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, dateRevue) <= 0 && statutNc.get(l.cible) !== 'levee')
-      if (echue) noter(base, 'ecart_a_revoir')
-    }
-    for (const nc of await deps.depot.lister('nc')) {
-      if (nc.type !== 'nc' || nc.gravite !== 'majeure' || nc.statut !== 'ouverte') continue
-      for (const l of nc.liens) {
-        const statut = l.type === 'concerne' ? statutInitiative.get(l.cible) : undefined
-        if (statut === undefined || statut === 'cloturee' || statut === 'abandonnee') continue
-        noter({ type: 'initiative', id: l.cible, titre: titreInitiative.get(l.cible) ?? '', reports: 0, signale: false, tachesOuvertes: 0 }, 'nc_majeure', nc.id)
-      }
-    }
+    const sujets: SujetsCollectes = new Map()
+    await collecterSujetsAdr(ctx, sujets)
+    await collecterSujetsNc(ctx, sujets)
 
     const liste = [...sujets.values()].map(({ sujet, raisons, refs }) => ({ ...sujet, raisons: [...raisons], references: [...refs] }))
     // Signalés d'abord, puis du plus ancien au plus récent ; les initiatives (sans attente) à la suite.
@@ -159,6 +187,57 @@ export const proposerOrdreDuJour =
 
 export type SujetOrdreDuJour = { id: DecisionId | IniId; ordre: number; dureeMin?: number | undefined }
 export type EntreeValiderOrdreDuJour = { revue: InstanceId; sujets: readonly SujetOrdreDuJour[] }
+
+/** Refus d'un sujet : objet introuvable, ADR non décidable, initiative close ou abandonnée ; `null` s'il peut être retenu. */
+const refusSujet = async (deps: DepsEcriture, id: DecisionId | IniId): Promise<ErreurCommande | null> => {
+  const lu = await deps.depot.lire(id)
+  if (!lu.ok) return { code: 'objet_introuvable', id }
+  if (lu.valeur.type === 'decision' && !estDecidable(lu.valeur)) return { code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut }
+  if (lu.valeur.type === 'initiative' && (lu.valeur.statut === 'cloturee' || lu.valeur.statut === 'abandonnee')) return { code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut }
+  return null
+}
+
+/** Contrôle les sujets retenus (pas de doublon, types permis, objets existants et encore décidables) ; renvoie l'index des sujets et les initiatives. */
+const controlerSujets = async (
+  deps: DepsEcriture, sujets: readonly SujetOrdreDuJour[],
+): Promise<Result<{ retenus: ReadonlyMap<string, SujetOrdreDuJour>; initiatives: IniId[] }, ErreurCommande>> => {
+  const retenus = new Map(sujets.map((s) => [s.id as string, s]))
+  if (retenus.size !== sujets.length) return err(validation('sujets', 'sujet_en_double'))
+  if (new Set(sujets.map((s) => s.ordre)).size !== sujets.length) return err(validation('sujets', 'ordre_en_double'))
+  const initiatives: IniId[] = []
+  for (const s of sujets) {
+    const type = typeDepuisId(s.id)
+    if (type !== 'decision' && type !== 'initiative') return err(validation('sujets', 'sujet_invalide'))
+    const refus = await refusSujet(deps, s.id)
+    if (refus !== null) return err(refus)
+    if (type === 'initiative') initiatives.push(s.id as IniId)
+  }
+  return ok({ retenus, initiatives })
+}
+
+/** Prépare l'inscription des ADR retenus et la désinscription des autres ; liste les ADR requis avant la revue qui ne sont pas prêts. */
+const preparerInscriptions = async (
+  deps: DepsEcriture, revue: Instance, retenus: ReadonlyMap<string, SujetOrdreDuJour>, auteur: string,
+) => {
+  const adrNonPrets: DecisionId[] = []
+  const aEcrire = []
+  for (const adr of await deps.depot.lister('decision')) {
+    if (adr.type !== 'decision') continue
+    const inscrit = adr.liens.find((l) => l.type === 'inscrit_a' && l.cible === revue.id)
+    const retenu = retenus.get(adr.id)
+    if (retenu === undefined && adr.statut === 'brouillon' && adr.liens.some((l) => l.type === 'decide_pour' && l.requisAvant === revue.id)) adrNonPrets.push(adr.id)
+    if (retenu === undefined && inscrit === undefined) continue
+    const autres: Lien[] = adr.liens.filter((l) => l !== inscrit)
+    const liens: Lien[] =
+      retenu === undefined
+        ? autres
+        : [...autres, { type: 'inscrit_a', cible: revue.id, ordre: retenu.ordre, dureeMin: retenu.dureeMin ?? null, issue: null }]
+    const prepare = await preparer(deps, { ...adr, liens }, auteur)
+    if (!prepare.ok) return prepare
+    aEcrire.push(prepare.valeur)
+  }
+  return ok({ adrNonPrets, aEcrire })
+}
 
 /**
  * Valide l'ordre du jour : la liste est celle de l'architecte. Les ADR retenus sont inscrits (ordre, durée), ceux inscrits
@@ -177,40 +256,14 @@ export const validerOrdreDuJour =
       const passage = verifierTransition('instance', revue.valeur.statut, 'ordre_du_jour_valide')
       if (!passage.ok || revue.valeur.statut !== 'planifiee') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
 
-      const retenus = new Map(entree.sujets.map((s) => [s.id as string, s]))
-      if (retenus.size !== entree.sujets.length) return err(validation('sujets', 'sujet_en_double'))
-      if (new Set(entree.sujets.map((s) => s.ordre)).size !== entree.sujets.length) return err(validation('sujets', 'ordre_en_double'))
-      const initiatives: IniId[] = []
-      for (const s of entree.sujets) {
-        const type = typeDepuisId(s.id)
-        if (type !== 'decision' && type !== 'initiative') return err(validation('sujets', 'sujet_invalide'))
-        const lu = await deps.depot.lire(s.id)
-        if (!lu.ok) return err({ code: 'objet_introuvable', id: s.id })
-        if (lu.valeur.type === 'decision' && !estDecidable(lu.valeur)) return err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut })
-        if (lu.valeur.type === 'initiative' && (lu.valeur.statut === 'cloturee' || lu.valeur.statut === 'abandonnee')) {
-          return err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut })
-        }
-        if (type === 'initiative') initiatives.push(s.id as IniId)
-      }
+      const sujets = await controlerSujets(deps, entree.sujets)
+      if (!sujets.ok) return sujets
+      const { retenus, initiatives } = sujets.valeur
 
       // Tout est préparé (schéma, cohérence) avant la première écriture : un refus ne laisse aucune inscription à moitié faite.
-      const adrNonPrets: DecisionId[] = []
-      const aEcrire = []
-      for (const adr of await deps.depot.lister('decision')) {
-        if (adr.type !== 'decision') continue
-        const inscrit = adr.liens.find((l) => l.type === 'inscrit_a' && l.cible === revue.valeur.id)
-        const retenu = retenus.get(adr.id)
-        if (retenu === undefined && adr.statut === 'brouillon' && adr.liens.some((l) => l.type === 'decide_pour' && l.requisAvant === revue.valeur.id)) adrNonPrets.push(adr.id)
-        if (retenu === undefined && inscrit === undefined) continue
-        const autres: Lien[] = adr.liens.filter((l) => l !== inscrit)
-        const liens: Lien[] =
-          retenu === undefined
-            ? autres
-            : [...autres, { type: 'inscrit_a', cible: revue.valeur.id, ordre: retenu.ordre, dureeMin: retenu.dureeMin ?? null, issue: null }]
-        const prepare = await preparer(deps, { ...adr, liens }, auteur)
-        if (!prepare.ok) return prepare
-        aEcrire.push(prepare.valeur)
-      }
+      const inscriptions = await preparerInscriptions(deps, revue.valeur, retenus, auteur)
+      if (!inscriptions.ok) return inscriptions
+      const { adrNonPrets, aEcrire } = inscriptions.valeur
       const liensRevue: Lien[] = [...revue.valeur.liens.filter((l) => l.type !== 'traite'), ...initiatives.map((cible) => ({ type: 'traite' as const, cible, sujet: 'information' as const }))]
       const validee = await preparer(deps, { ...revue.valeur, statut: 'ordre_du_jour_valide', ordreDuJourValideLe: deps.horloge.aujourdhui(), liens: liensRevue }, auteur)
       if (!validee.ok) return validee

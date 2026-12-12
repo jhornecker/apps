@@ -81,6 +81,8 @@ export const PersonneAnnuaire = z.strictObject({
   origine: OrigineCompte,
   derniereConnexion: Instant.nullable(),
   invitationEnvoyeeLe: Instant.nullable(),
+  /** Direction (Graph : `department`), facultative : absente, elle vaut `null`. Sert à l'affichage des noms (LLD annuaire-partout § 3). */
+  direction: z.string().min(1).max(200).nullable().optional(),
 })
 export type PersonneAnnuaire = z.infer<typeof PersonneAnnuaire>
 

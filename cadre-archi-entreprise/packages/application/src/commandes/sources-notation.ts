@@ -83,6 +83,64 @@ export const verifierCitation = (c: CitationNotation, lues: Pick<SourcesLues, 't
   return { ...c, source: nom, repere: passage?.repere ?? c.repere, locuteur: passage?.locuteur ?? null }
 }
 
+type Collecteur = {
+  readonly blocs: DonneeAssistant[]
+  readonly sources: SourceProposition[]
+  readonly passages: Map<string, readonly PassageSource[]>
+  plein(): boolean
+  ajouter(source: Omit<SourceProposition, 'nom'> & { nom: string }, contenu: string, morceaux?: readonly PassageSource[]): void
+}
+
+/** Collecte bornée des blocs : 8 blocs au plus, 30 000 caractères par bloc, 120 000 en tout. */
+const creerCollecteur = (blocs: DonneeAssistant[], sources: SourceProposition[]): Collecteur => {
+  const passages = new Map<string, readonly PassageSource[]>()
+  const plein = (): boolean => blocs.length >= MAX_SOURCES
+  const ajouter: Collecteur['ajouter'] = (source, contenu, morceaux = []) => {
+    const reste = MAX_CARACTERES_SOURCES - blocs.reduce((n, b) => n + b.contenu.length, 0)
+    if (plein() || reste <= 200 || contenu.trim() === '') return
+    const nom = nomBloc(source.nom)
+    blocs.push({ nom, contenu: borne(contenu, Math.min(MAX_CARACTERES_SOURCE, reste)) })
+    sources.push({ ...source, nom })
+    if (morceaux.length > 0) passages.set(nom, morceaux)
+  }
+  return { blocs, sources, passages, plein, ajouter }
+}
+
+/** Pièces jointes de l'application, les plus récentes d'abord. */
+const ajouterDocuments = async (deps: DepsSources, app: Application, col: Collecteur): Promise<void> => {
+  if (deps.documents === undefined || deps.lecteurDocuments === undefined) return
+  const pieces = app.piecesJointes.filter((p) => FORMATS.test(p.nom)).toSorted((a, b) => b.date.localeCompare(a.date))
+  for (const [i, p] of pieces.entries()) {
+    if (col.plein()) break
+    const octets = await deps.documents.lire(p.chemin)
+    if (octets === undefined) continue
+    const lu = deps.lecteurDocuments.lire({ nom: p.nom, octets })
+    if (!lu.ok) continue
+    const morceaux = lu.valeur.passages.map((x) => ({ repere: x.repere, locuteur: null, texte: x.texte }))
+    col.ajouter({ nom: `document_${String(i + 1)}`, nature: 'document', objet: app.id, titre: p.nom, date: p.date.slice(0, 10) as SourceProposition['date'] },
+      `Document « ${p.nom} »\n${morceaux.map((x) => `[${x.repere}] ${x.texte}`).join('\n')}`, morceaux)
+  }
+}
+
+/** Transcriptions des revues liées à l'application (revue qui traite une initiative qui la touche, ou texte qui la cite). */
+const ajouterTranscriptions = async (
+  deps: DepsSources, app: Application, col: Collecteur, revues: readonly Instance[], touchent: readonly Initiative[], extensions: ReturnType<typeof extensionsActives>,
+): Promise<void> => {
+  if (deps.documents === undefined) return
+  const idsTouchent = new Set(touchent.map((i) => i.id as string))
+  for (const revue of revues.filter((r) => objetVisible(r, extensions)).toSorted((a, b) => b.date.localeCompare(a.date))) {
+    if (col.plein()) break
+    const t = await lireTranscription({ documents: deps.documents }, revue)
+    if (!t.ok || t.valeur === null) continue
+    const morceaux = t.valeur.transcription.segments.map((x) => ({ repere: x.debut ?? null, locuteur: x.locuteur === '' ? null : x.locuteur, texte: x.texte }))
+    const texte = morceaux.map((x) => `[${x.repere ?? '?'}] ${x.locuteur ?? '?'} : ${x.texte}`).join('\n')
+    const liee = revue.liens.some((l) => l.type === 'traite' && idsTouchent.has(l.cible))
+    if (liee || citeApplication(texte, app)) {
+      col.ajouter({ nom: `transcription_${revue.id}`, nature: 'transcription', objet: revue.id, titre: revue.titre, date: revue.date }, `Transcription de ${revue.titre} (${revue.date})\n${texte}`, morceaux)
+    }
+  }
+}
+
 /**
  * Blocs fournis au modèle pour une application, dans l'ordre (LLD N12-3) et bornés : 8 au plus, 30 000 caractères par bloc, 120 000 en
  * tout ; la lecture s'arrête dès que les 8 blocs sont pris (audit m5).
@@ -98,51 +156,15 @@ export const sourcesApplication = async (deps: DepsSources, app: Application, au
     deps.depot.lister('initiative'), deps.depot.lister('instance'),
   ])
   const ouvertes = (ncs as Nc[]).filter((n) => n.statut === 'ouverte' && n.liens.some((l) => l.type === 'concerne' && l.cible === app.id))
-  const blocs: DonneeAssistant[] = [{ nom: 'fiche', contenu: faitsApplication(app, technologies, evaluationRetenueDe(app, evaluations), ouvertes, aujourdhui, extensions) }]
-  const sources: SourceProposition[] = [{ nom: 'fiche', nature: 'fiche', objet: app.id, titre: app.titre, date: null }]
-  const passages = new Map<string, readonly PassageSource[]>()
-  const plein = (): boolean => blocs.length >= MAX_SOURCES
-  const ajouter = (source: Omit<SourceProposition, 'nom'> & { nom: string }, contenu: string, morceaux: readonly PassageSource[] = []): void => {
-    const reste = MAX_CARACTERES_SOURCES - blocs.reduce((n, b) => n + b.contenu.length, 0)
-    if (plein() || reste <= 200 || contenu.trim() === '') return
-    const nom = nomBloc(source.nom)
-    blocs.push({ nom, contenu: borne(contenu, Math.min(MAX_CARACTERES_SOURCE, reste)) })
-    sources.push({ ...source, nom })
-    if (morceaux.length > 0) passages.set(nom, morceaux)
-  }
-  // Pièces jointes de l'application, les plus récentes d'abord.
-  if (deps.documents !== undefined && deps.lecteurDocuments !== undefined) {
-    const pieces = app.piecesJointes.filter((p) => FORMATS.test(p.nom)).toSorted((a, b) => b.date.localeCompare(a.date))
-    for (const [i, p] of pieces.entries()) {
-      if (plein()) break
-      const octets = await deps.documents.lire(p.chemin)
-      if (octets === undefined) continue
-      const lu = deps.lecteurDocuments.lire({ nom: p.nom, octets })
-      if (!lu.ok) continue
-      const morceaux = lu.valeur.passages.map((x) => ({ repere: x.repere, locuteur: null, texte: x.texte }))
-      ajouter({ nom: `document_${String(i + 1)}`, nature: 'document', objet: app.id, titre: p.nom, date: p.date.slice(0, 10) as SourceProposition['date'] },
-        `Document « ${p.nom} »\n${morceaux.map((x) => `[${x.repere}] ${x.texte}`).join('\n')}`, morceaux)
-    }
-  }
+  const col = creerCollecteur([{ nom: 'fiche', contenu: faitsApplication(app, technologies, evaluationRetenueDe(app, evaluations), ouvertes, aujourdhui, extensions) }], [{ nom: 'fiche', nature: 'fiche', objet: app.id, titre: app.titre, date: null }])
+  await ajouterDocuments(deps, app, col)
   // Transcriptions des revues qui citent l'application ou traitent une initiative qui la touche (revues d'architecture : avec l'extension).
   const touchent = (initiatives as Initiative[]).filter((i) => i.statut !== 'abandonnee' && [...i.liens, ...i.lots.flatMap((l) => l.liens)].some((l) => l.type === 'touche' && l.cible === app.id))
-  const idsTouchent = new Set(touchent.map((i) => i.id as string))
-  if (deps.documents !== undefined) {
-    for (const revue of (revues as Instance[]).filter((r) => objetVisible(r, extensions)).toSorted((a, b) => b.date.localeCompare(a.date))) {
-      if (plein()) break
-      const t = await lireTranscription({ documents: deps.documents }, revue)
-      if (!t.ok || t.valeur === null) continue
-      const morceaux = t.valeur.transcription.segments.map((x) => ({ repere: x.debut ?? null, locuteur: x.locuteur === '' ? null : x.locuteur, texte: x.texte }))
-      const texte = morceaux.map((x) => `[${x.repere ?? '?'}] ${x.locuteur ?? '?'} : ${x.texte}`).join('\n')
-      const liee = revue.liens.some((l) => l.type === 'traite' && idsTouchent.has(l.cible))
-      if (liee || citeApplication(texte, app)) {
-        ajouter({ nom: `transcription_${revue.id}`, nature: 'transcription', objet: revue.id, titre: revue.titre, date: revue.date }, `Transcription de ${revue.titre} (${revue.date})\n${texte}`, morceaux)
-      }
-    }
-  }
+  await ajouterTranscriptions(deps, app, col, revues as Instance[], touchent, extensions)
   for (const i of touchent.toSorted((a, b) => b.modifieLe.localeCompare(a.modifieLe))) {
-    if (plein()) break
-    ajouter({ nom: `initiative_${i.id}`, nature: 'initiative', objet: i.id, titre: i.titre, date: null }, `Initiative ${i.id} : ${i.titre} (${i.statut})\n${i.corps}`)
+    if (col.plein()) break
+    col.ajouter({ nom: `initiative_${i.id}`, nature: 'initiative', objet: i.id, titre: i.titre, date: null }, `Initiative ${i.id} : ${i.titre} (${i.statut})\n${i.corps}`)
   }
+  const { blocs, sources, passages } = col
   return { donnees: blocs, textes: new Map(blocs.map((b) => [b.nom, b.contenu])), sources, passages }
 }

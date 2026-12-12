@@ -50,7 +50,19 @@ describe('faux serveur : idées (UX-E17)', () => {
     expect(liste.personnes['m.pinel']).toEqual({ nom: 'Marc Pinel', direction: 'Magasins' })
     const fiche = await s.fetcher<{ personnes: Record<string, { nom: string }> }>('/api/idees/IDE-007')
     expect(fiche.personnes['c.lefevre']?.nom).toBe('Chloé Lefèvre')
-    expect(fiche.personnes['a.durand']?.nom).toBe('A. Durand')
+    // Un seul registre : les noms de l'idéation sont ceux de l'annuaire de Paramétrage > Utilisateurs (a.durand y est « Camille Durand »).
+    expect(fiche.personnes['a.durand']?.nom).toBe('Camille Durand')
+  })
+  it('un seul annuaire : l\'idéation montre les personnes de Paramétrage > Utilisateurs, sans adresse ni rôle ; « systeme » se nomme Cadre', async () => {
+    const s = creerFauxServeur('architecte')
+    const personnes = (await s.fetcher<{ personnes: { id: string; nom: string; role: string | null }[]; aTraiter: { id: string; nom: string; role: string | null }[] }>('/api/parametrage/personnes'))
+    const toutes = [...personnes.personnes, ...personnes.aTraiter]
+    const liste = await s.fetcher<Liste>('/api/idees')
+    const archivee = await s.fetcher<{ personnes: Record<string, { nom: string; direction: string | null }> }>('/api/idees/IDE-017')
+    expect(toutes.find((p) => p.id === 'm.pinel')).toMatchObject({ nom: 'Marc Pinel', role: null })
+    expect(liste.personnes['m.pinel']).toEqual({ nom: 'Marc Pinel', direction: 'Magasins' })
+    expect(archivee.personnes['systeme']).toEqual({ nom: 'Cadre', direction: null })
+    expect(JSON.stringify(liste.personnes)).not.toMatch(/@|role/)
   })
   it('ménage : deux idées archivées, l\'une à la main, l\'autre par le passage du planificateur ; seul l\'architecte voit tout', async () => {
     const archi = creerFauxServeur('architecte')

@@ -115,51 +115,64 @@ const ke = (euros: number): number => Math.round(euros / 1000)
 
 export type FaitRef = { readonly ref: string; readonly libelle: string; readonly valeur: string | number | null; readonly origine: OrigineFait }
 
+type Poser = (ref: string, libelle: string, valeur: string | number | null, origine: OrigineFait) => void
+
+const poserEnjeux = (s: FaitsPorteB['enjeux'], poser: Poser): void => {
+  if (s.statut !== 'ok') return
+  poser('enjeux.total', 'Enjeux servis', s.donnees.lignes.length, 'enjeux')
+  poser('enjeux.strategiques', 'Enjeux stratégiques touchés', s.donnees.strategiquesTouches, 'enjeux')
+  for (const e of s.donnees.lignes) poser(e.ref, e.titre, e.lien, 'enjeux')
+  for (const g of s.donnees.gaps) poser(g.ref, g.titre, g.echeance, 'enjeux')
+}
+
+const poserSituationBudget = (p: NonNullable<Extract<FaitsPorteB['budget'], { statut: 'ok' }>['donnees']['situation']>, poser: Poser): void => {
+  poser('budget.arbitre', 'Arbitré du portefeuille (k€)', ke(p.arbitre), 'budget')
+  poser('budget.consomme', 'Consommé du portefeuille (k€)', ke(p.consomme), 'budget')
+  poser('budget.dont_initiative', 'Dont l\'initiative (k€)', ke(p.dontInitiative), 'budget')
+  if (p.disponible !== null) poser('budget.disponible', 'Disponible après l\'initiative (k€)', ke(p.disponible), 'budget')
+  poser('budget.voyant', 'Voyant de l\'enveloppe', p.voyant, 'budget')
+}
+
+const poserEquipesBudget = (e: NonNullable<Extract<FaitsPorteB['budget'], { statut: 'ok' }>['donnees']['equipes']>, poser: Poser): void => {
+  if (e.coutAnnuel !== null) poser('equipes.cout_annuel', 'Coût annuel des équipes du portefeuille (k€)', ke(e.coutAnnuel), 'equipe')
+  if (e.capaciteAnnuelle !== null) poser('equipes.capacite_annuelle', 'Capacité fixée par l\'exercice (k€)', ke(e.capaciteAnnuelle), 'equipe')
+  if (e.ecartAnnuel !== null) poser('equipes.ecart_annuel', 'Écart capacité moins coût des équipes (k€)', ke(e.ecartAnnuel), 'equipe')
+  poser('equipes.statut', 'Signal des équipes', e.statut, 'equipe')
+}
+
+const poserBudget = (s: FaitsPorteB['budget'], poser: Poser): void => {
+  if (s.statut !== 'ok') return
+  const b = s.donnees
+  // Montants en k€ dans l'index (libellé « (k€) ») : une slide libre les affiche tels quels, comme le reste du deck.
+  poser('budget.total', 'Coût total alloué (k€)', ke(b.coutTotalAlloue), 'budget')
+  poser('budget.maturite', 'Nature du chiffrage', b.maturite, 'budget')
+  if (b.enveloppePortefeuille !== null) poser('budget.enveloppe', 'Enveloppe du portefeuille (k€)', ke(b.enveloppePortefeuille), 'budget')
+  for (const t of b.trimestres) poser(t.ref, `${t.trimestre} (k€)`, ke(t.total), 'budget')
+  if (b.situation !== null) poserSituationBudget(b.situation, poser)
+  if (b.equipes !== null) poserEquipesBudget(b.equipes, poser)
+}
+
+const poserPorteurs = (s: FaitsPorteB['porteurs'], poser: Poser): void => {
+  if (s.statut !== 'ok') return
+  const p = s.donnees
+  if (p.equipe !== null) poser(p.equipe.ref, `${p.equipe.libelle} (ETP)`, p.equipe.personnes, 'equipe')
+  if (p.avis?.avis != null) poser('avis.avis', 'Avis de la design authority', p.avis.avis, 'avis')
+}
+
 /**
  * Index à plat des faits citables (`ref` → libellé, valeur, origine) : c'est la seule source des valeurs que l'assistant peut citer dans ses slides
  * libres. Une section inaccessible n'ajoute rien. Pure.
  */
 export const indexerFaitsPorteB = (f: FaitsPorteB): ReadonlyMap<string, FaitRef> => {
   const index = new Map<string, FaitRef>()
-  const poser = (ref: string, libelle: string, valeur: string | number | null, origine: OrigineFait): void => void index.set(ref, { ref, libelle, valeur, origine })
+  const poser: Poser = (ref, libelle, valeur, origine) => void index.set(ref, { ref, libelle, valeur, origine })
   poser('garde.etat', 'État de la porte', f.garde.porte.etat, 'validation')
   poser('garde.seance', 'Séance prévue', f.garde.porte.prevue, 'instance')
   poser('garde.score', 'Attendus fournis (%)', f.garde.score.pourcent, 'validation')
-  if (f.enjeux.statut === 'ok') {
-    poser('enjeux.total', 'Enjeux servis', f.enjeux.donnees.lignes.length, 'enjeux')
-    poser('enjeux.strategiques', 'Enjeux stratégiques touchés', f.enjeux.donnees.strategiquesTouches, 'enjeux')
-    for (const e of f.enjeux.donnees.lignes) poser(e.ref, e.titre, e.lien, 'enjeux')
-    for (const g of f.enjeux.donnees.gaps) poser(g.ref, g.titre, g.echeance, 'enjeux')
-  }
+  poserEnjeux(f.enjeux, poser)
   if (f.okr.statut === 'ok') for (const r of f.okr.donnees.resultats) poser(r.ref, r.libelle, r.progression, 'okr')
-  if (f.budget.statut === 'ok') {
-    const b = f.budget.donnees
-    // Montants en k€ dans l'index (libellé « (k€) ») : une slide libre les affiche tels quels, comme le reste du deck.
-    poser('budget.total', 'Coût total alloué (k€)', ke(b.coutTotalAlloue), 'budget')
-    poser('budget.maturite', 'Nature du chiffrage', b.maturite, 'budget')
-    if (b.enveloppePortefeuille !== null) poser('budget.enveloppe', 'Enveloppe du portefeuille (k€)', ke(b.enveloppePortefeuille), 'budget')
-    for (const t of b.trimestres) poser(t.ref, `${t.trimestre} (k€)`, ke(t.total), 'budget')
-    if (b.situation !== null) {
-      const p = b.situation
-      poser('budget.arbitre', 'Arbitré du portefeuille (k€)', ke(p.arbitre), 'budget')
-      poser('budget.consomme', 'Consommé du portefeuille (k€)', ke(p.consomme), 'budget')
-      poser('budget.dont_initiative', 'Dont l\'initiative (k€)', ke(p.dontInitiative), 'budget')
-      if (p.disponible !== null) poser('budget.disponible', 'Disponible après l\'initiative (k€)', ke(p.disponible), 'budget')
-      poser('budget.voyant', 'Voyant de l\'enveloppe', p.voyant, 'budget')
-    }
-    if (b.equipes !== null) {
-      const e = b.equipes
-      if (e.coutAnnuel !== null) poser('equipes.cout_annuel', 'Coût annuel des équipes du portefeuille (k€)', ke(e.coutAnnuel), 'equipe')
-      if (e.capaciteAnnuelle !== null) poser('equipes.capacite_annuelle', 'Capacité fixée par l\'exercice (k€)', ke(e.capaciteAnnuelle), 'equipe')
-      if (e.ecartAnnuel !== null) poser('equipes.ecart_annuel', 'Écart capacité moins coût des équipes (k€)', ke(e.ecartAnnuel), 'equipe')
-      poser('equipes.statut', 'Signal des équipes', e.statut, 'equipe')
-    }
-  }
-  if (f.porteurs.statut === 'ok') {
-    const p = f.porteurs.donnees
-    if (p.equipe !== null) poser(p.equipe.ref, `${p.equipe.libelle} (ETP)`, p.equipe.personnes, 'equipe')
-    if (p.avis?.avis != null) poser('avis.avis', 'Avis de la design authority', p.avis.avis, 'avis')
-  }
+  poserBudget(f.budget, poser)
+  poserPorteurs(f.porteurs, poser)
   if (f.trajectoire.statut === 'ok') {
     for (const l of f.trajectoire.donnees.lots) poser(l.ref, l.titre, l.statut, 'roadmap')
     for (const a of f.trajectoire.donnees.alertes) poser(a.ref, a.code, a.niveau, 'roadmap')

@@ -20,6 +20,23 @@ export const versionSuivanteNoteArbitrage = (pieces: readonly { nom: string }[],
 
 const ecartDe = (i: Initiative) => ({ id: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille })
 
+/** Valide les deux identifiants et les ordonne (la plus petite d'abord) : la note est la même quel que soit l'ordre demandé. */
+const ordonnerPaire = (entreeA: string, entreeB: string): Result<readonly [IniId, IniId], ErreurCommande> => {
+  const a = IniId.safeParse(entreeA)
+  const b = IniId.safeParse(entreeB)
+  if (!a.success) return err(validation('a', 'id_invalide'))
+  if (!b.success) return err(validation('b', 'id_invalide'))
+  if (a.data === b.data) return err(validation('b', 'initiatives_identiques'))
+  return ok(comparerIds(a.data, b.data) <= 0 ? [a.data, b.data] : [b.data, a.data])
+}
+
+/** Décision liée à la paire par le lien d'adhérence de la plus petite initiative vers la plus grande (`null` si aucune). */
+const decisionDeLaPaire = async (deps: DepsAdherences, liens: Initiative['liens'], idGrande: IniId) => {
+  const lien = liens.find((l) => l.type === 'adherence' && l.cible === idGrande)
+  const decisionId = lien?.type === 'adherence' ? lien.decision : null
+  return decisionId === null ? null : await deps.index.lire(decisionId)
+}
+
 /**
  * « Note d'arbitrage » d'une adhérence (L4-E03-F03) : pptx pour la revue, **faits calculés par le code** (score, signaux, qualification,
  * dépendances entre les deux initiatives, décision d'arbitrage ouverte, options calculées), sans aucune rédaction par l'IA. Photographie
@@ -31,12 +48,9 @@ export const genererNoteArbitrage =
   async (entree: { a: string; b: string }): Promise<Result<{ version: number; piece: PieceJointe }, ErreurCommande>> => {
     const acces = autoriser(deps, 'genererNoteArbitrage', entree.a)
     if (!acces.ok) return acces
-    const a = IniId.safeParse(entree.a)
-    const b = IniId.safeParse(entree.b)
-    if (!a.success) return err(validation('a', 'id_invalide'))
-    if (!b.success) return err(validation('b', 'id_invalide'))
-    if (a.data === b.data) return err(validation('b', 'initiatives_identiques'))
-    const [idPetite, idGrande] = comparerIds(a.data, b.data) <= 0 ? [a.data, b.data] : [b.data, a.data]
+    const paire = ordonnerPaire(entree.a, entree.b)
+    if (!paire.ok) return paire
+    const [idPetite, idGrande] = paire.valeur
     const petite = await charger(deps.depot, idPetite, 'initiative')
     if (!petite.ok) return petite
     const grande = await charger(deps.depot, idGrande, 'initiative')
@@ -47,11 +61,9 @@ export const genererNoteArbitrage =
     const donnees = await chargerAdherences(deps, { parmi: idPetite })
     if (!donnees.ok) return donnees
     const { initiatives, adherences, contexte, parametrage, dependances } = donnees.valeur
-    const paire = adherences.find((r) => r.a === idPetite && r.b === idGrande)
-    const evaluation = paire === undefined ? evaluerPaireInitiatives(initiatives, idPetite, idGrande, contexte) : null
-    const lien = petite.valeur.liens.find((l) => l.type === 'adherence' && l.cible === idGrande)
-    const decisionId = lien?.type === 'adherence' ? lien.decision : null
-    const decision = decisionId === null ? null : await deps.index.lire(decisionId)
+    const adherence = adherences.find((r) => r.a === idPetite && r.b === idGrande)
+    const evaluation = adherence === undefined ? evaluerPaireInitiatives(initiatives, idPetite, idGrande, contexte) : null
+    const decision = await decisionDeLaPaire(deps, petite.valeur.liens, idGrande)
     const entre = dependances.resultat.dependances.filter((d) => (d.sourceInitiative === idPetite && d.cibleInitiative === idGrande) || (d.sourceInitiative === idGrande && d.cibleInitiative === idPetite))
     const options = optionsArbitrage(
       'adherence_conflit',
@@ -64,9 +76,9 @@ export const genererNoteArbitrage =
 
     const faits: DonneesNoteArbitrage = {
       a: ecartDe(petite.valeur), b: ecartDe(grande.valeur), photographie: { date: deps.horloge.aujourdhui(), version },
-      score: paire?.score ?? evaluation?.score ?? 0, seuil: parametrage.seuil, etat: paire?.etat ?? null,
-      qualification: paire?.qualification ?? null,
-      signaux: (paire?.signaux ?? evaluation?.signaux ?? []).map((s) => ({ code: s.code, poids: s.poids, elements: s.elements })),
+      score: adherence?.score ?? evaluation?.score ?? 0, seuil: parametrage.seuil, etat: adherence?.etat ?? null,
+      qualification: adherence?.qualification ?? null,
+      signaux: (adherence?.signaux ?? evaluation?.signaux ?? []).map((s) => ({ code: s.code, poids: s.poids, elements: s.elements })),
       dependances: entre.map((d) => ({ source: d.source, cible: d.cible, nature: d.nature, criticite: d.criticite, etat: d.etat })),
       decision: decision?.type === 'decision' ? { id: decision.id, statut: decision.statut } : null,
       options: options.map((o) => ({ code: o.code, initiative: o.initiative })),

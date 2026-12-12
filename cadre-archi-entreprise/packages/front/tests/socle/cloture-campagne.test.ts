@@ -77,7 +77,7 @@ describe('EtapeCloturer : campagne de période', () => {
     expect(reste).toContain('600')
     expect(reste).toContain('200 33 %')
     expect(reste).toContain('=')
-    expect((w.get('[data-reste="INI-004"]').element as HTMLInputElement).value).toBe('400')
+    expect((w.get('[data-reste="INI-004"]').element as HTMLInputElement).value).toBe('400000')
     const apres = net(w.get('[data-testid="cloture-apres"]').text())
     expect(apres).toContain('Et après : Campagne T2 2027')
     expect(apres).toContain('327')
@@ -116,7 +116,7 @@ describe('EtapeCloturer : campagne de période', () => {
     await w.get('[data-duree="INI-004"]').setValue('3')
     await flushPromises()
     const reste = w.get('[data-reste="INI-004"]')
-    ;(reste.element as HTMLInputElement).value = '450'
+    ;(reste.element as HTMLInputElement).value = '450000'
     await reste.trigger('change')
     await flushPromises()
     expect(ecritures.map((e) => e.corps)).toEqual([
@@ -174,7 +174,7 @@ describe('EtapeCloturer : campagne de période', () => {
     await reste.trigger('change')
     await flushPromises()
     expect(ecritures).toHaveLength(0)
-    expect((w.get('[data-reste="INI-004"]').element as HTMLInputElement).value).toBe('400')
+    expect((w.get('[data-reste="INI-004"]').element as HTMLInputElement).value).toBe('400000')
     expect(w.findAll('[data-testid="cloture-reste"] th button').length).toBeGreaterThan(5)
   })
 

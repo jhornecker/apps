@@ -219,6 +219,15 @@ export const ApercuOuvertureCampagne = z.strictObject({
 })
 export type ApercuOuvertureCampagne = z.infer<typeof ApercuOuvertureCampagne>
 
+/** Premier conflit qui refuse l'ouverture, dans l'ordre : campagne existante, portefeuilles requis, chevauchement. */
+const conflitOuverture = (cadre: CadrePeriode, periode: PeriodeCampagne, pfs: readonly string[], existante: boolean): ApercuOuvertureCampagne['conflit'] => {
+  const ex = cadre.exercice
+  if (existante) return { code: periode === 'annuelle' ? 'annuelle_existante' : 'campagne_existante', campagne: idCampagne(ex.id, periode), portefeuille: null }
+  if (periode !== 'annuelle' && pfs.length === 0) return { code: 'portefeuilles_requis', campagne: null, portefeuille: null }
+  const chev = chevauchement(ex, periode, pfs)
+  return chev === null ? null : { code: 'chevauchement_campagne', campagne: idCampagne(ex.id, chev.campagne), portefeuille: chev.portefeuille }
+}
+
 /** F16 RG-VEX-06 : le calcul affiché par le dialogue d'ouverture ; `portefeuilles` absent : les proposés. Aucune écriture. */
 export const apercuOuverture = (cadre: CadrePeriode, lignes: readonly LignePeriode[], periode: PeriodeCampagne, portefeuilles?: readonly string[]): ApercuOuvertureCampagne => {
   const ex = cadre.exercice
@@ -228,14 +237,7 @@ export const apercuOuverture = (cadre: CadrePeriode, lignes: readonly LignePerio
   const bases = pfs.map((p) => basePortefeuille(cadre, lignes, p, periode)).filter((b): b is number => b !== null)
   const id = idCampagne(ex.id, periode)
   const existante = campagneDe(ex, periode)
-  const conflitChevauchement = chevauchement(ex, periode, pfs)
-  const conflit = existante !== undefined
-    ? { code: periode === 'annuelle' ? 'annuelle_existante' : 'campagne_existante', campagne: id, portefeuille: null }
-    : periode !== 'annuelle' && pfs.length === 0
-      ? { code: 'portefeuilles_requis', campagne: null, portefeuille: null }
-      : conflitChevauchement !== null
-        ? { code: 'chevauchement_campagne', campagne: idCampagne(ex.id, conflitChevauchement.campagne), portefeuille: conflitChevauchement.portefeuille }
-        : null
+  const conflit = conflitOuverture(cadre, periode, pfs, existante !== undefined)
   return {
     campagne: id, periode, trimestres: trimestresPeriode(ex, periode), proposes, portefeuilles: pfs,
     enveloppes: periode === 'annuelle' ? cadre.disponible : enveloppes.length === 0 ? null : somme(enveloppes),

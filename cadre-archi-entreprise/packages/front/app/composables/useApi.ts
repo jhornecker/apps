@@ -1,13 +1,14 @@
 import { porteBrut, porteFetch } from '#porte'
+import type { MethodeEcriture, PorteBrut, PorteFetch, TransportApi } from '~/api/transport'
 import { lireErreurApi } from '~/utils/actions'
 import { noterIndisponibilite } from '~/utils/indisponible'
 
-type Fetcher = <T>(url: string, options?: { method?: string; body?: unknown; headers?: Record<string, string> }) => Promise<T>
+type Fetcher = PorteFetch
 
 /** Client de l'API via le BFF : ajoute le jeton CSRF aux écritures. Le navigateur ne manipule aucun jeton OIDC. */
-type Brut = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<Response>
+type Brut = PorteBrut
 
-export const creerClientApi = (fetcherBrut: Fetcher, brut: Brut = (url, init) => fetch(url, init)) => {
+export const creerClientApi = (fetcherBrut: Fetcher, brut: Brut = (url, init) => fetch(url, init)): TransportApi => {
   // Une route que le faux serveur de la maquette ne simule pas est retenue pour l'écran (voir `utils/indisponible.ts`) ; l'erreur est relancée telle quelle.
   const fetcher: Fetcher = async <T>(url: string, options?: Parameters<Fetcher>[1]): Promise<T> => {
     try {
@@ -28,7 +29,7 @@ export const creerClientApi = (fetcherBrut: Fetcher, brut: Brut = (url, init) =>
   }
   return {
     lire: <T>(chemin: string): Promise<T> => fetcher<T>(`/api/${chemin}`),
-    ecrire: async <T>(chemin: string, methode: 'POST' | 'PUT' | 'PATCH' | 'DELETE', body?: unknown): Promise<T> =>
+    ecrire: async <T>(chemin: string, methode: MethodeEcriture, body?: unknown): Promise<T> =>
       fetcher<T>(`/api/${chemin}`, { method: methode, body, headers: { 'x-csrf-token': await jetonCsrf() } }),
     /** Écriture dont la réponse est lue en flux (SSE) : le jeton CSRF est ajouté, la `Response` est rendue telle quelle. */
     flux: async (chemin: string, body: unknown, signal?: AbortSignal): Promise<Response> =>
@@ -41,4 +42,4 @@ export const creerClientApi = (fetcherBrut: Fetcher, brut: Brut = (url, init) =>
 }
 
 /** Porte vers le serveur : le BFF, ou le faux serveur du navigateur en mode maquette (choisi à la construction, voir `#porte`). */
-export const useApi = () => creerClientApi(porteFetch, porteBrut)
+export const useApi = (): TransportApi => creerClientApi(porteFetch, porteBrut)

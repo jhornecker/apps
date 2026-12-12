@@ -48,21 +48,42 @@ const IDEES: readonly Idee[] = [
   { titre: 'Doublon : portail des commandes distributeurs', corps: 'Même besoin que le suivi en ligne des commandes distributeurs, déposé par erreur une seconde fois.', par: SONIA, jour: '2026-11-03', enjeux: ['ENJ-03'], votes: 1, archivee: 'manuel' },
 ]
 
-export const jouerScenarioIdeation = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<void> => {
-  const commande = async (identite: Identite, nom: string, corps: unknown): Promise<unknown> => {
-    const r = await routeur.appeler('POST', `/commandes/${nom}`, corps, identite)
-    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_ideation: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
-    return r.corps
-  }
-  const jour = (iso: string): void => horloge.regler(`${iso}T09:00:00.000Z`)
-  const collegue = (n: number): Identite => sansRole(`collegue-${String(n).padStart(2, '0')}`)
+type Commande = (identite: Identite, nom: string, corps: unknown) => Promise<unknown>
+type Jour = (iso: string) => void
 
+/** Dépôt des idées : retourne l'identifiant rendu pour chacune, dans l'ordre du jeu. */
+const deposerIdees = async (commande: Commande, jour: Jour): Promise<string[]> => {
   const ids: string[] = []
   for (const idee of IDEES) {
     jour(idee.jour)
     const { id } = (await commande(idee.par, 'deposerIdee', { titre: idee.titre, corps: idee.corps, enjeux: idee.enjeux, ...(idee.gains === undefined ? {} : { gains: idee.gains }), ...(idee.portefeuille === undefined ? {} : { portefeuille: idee.portefeuille }) })) as { id: string }
     ids.push(id)
   }
+  return ids
+}
+
+/** Décisions de la gouvernance : écarter ou incorporer, selon l'idée. */
+const decider = async (commande: Commande, jour: Jour, ids: readonly string[]): Promise<void> => {
+  for (const [i, idee] of IDEES.entries()) {
+    const id = ids[i] as string
+    const issue = idee.issue
+    if (issue === undefined) continue
+    jour(issue.jour)
+    if (issue.type === 'ecartee') await commande(ARCHITECTE, 'ecarterIdee', { id, motif: issue.motif, explication: issue.explication, ...(issue.rattacheeA === undefined ? {} : { rattacheeA: issue.rattacheeA }) })
+    else await commande(i % 2 === 0 ? ARCHITECTE : GOUVERNANCE, 'incorporerIdee', { id, portefeuille: issue.portefeuille, categorie: issue.categorie, ...(issue.titre === undefined ? {} : { titre: issue.titre }) })
+  }
+}
+
+export const jouerScenarioIdeation = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<void> => {
+  const commande: Commande = async (identite, nom, corps) => {
+    const r = await routeur.appeler('POST', `/commandes/${nom}`, corps, identite)
+    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_ideation: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
+    return r.corps
+  }
+  const jour: Jour = (iso) => horloge.regler(`${iso}T09:00:00.000Z`)
+  const collegue = (n: number): Identite => sansRole(`collegue-${String(n).padStart(2, '0')}`)
+
+  const ids = await deposerIdees(commande, jour)
   // Soutiens (un par collègue, jamais le demandeur) : le nombre de votes de chaque idée est celui du jeu.
   for (const [i, idee] of IDEES.entries()) {
     const id = ids[i] as string
@@ -78,15 +99,7 @@ export const jouerScenarioIdeation = async (routeur: Routeur, horloge: HorlogeMa
   for (const [i, idee] of IDEES.entries()) {
     for (const [auteur, texte] of idee.commentaires ?? []) await commande(auteur, 'commenterIdee', { id: ids[i] as string, texte })
   }
-  // Décisions de la gouvernance : écarter ou incorporer, selon l'idée.
-  for (const [i, idee] of IDEES.entries()) {
-    const id = ids[i] as string
-    const issue = idee.issue
-    if (issue === undefined) continue
-    jour(issue.jour)
-    if (issue.type === 'ecartee') await commande(ARCHITECTE, 'ecarterIdee', { id, motif: issue.motif, explication: issue.explication, ...(issue.rattacheeA === undefined ? {} : { rattacheeA: issue.rattacheeA }) })
-    else await commande(i % 2 === 0 ? ARCHITECTE : GOUVERNANCE, 'incorporerIdee', { id, portefeuille: issue.portefeuille, categorie: issue.categorie, ...(issue.titre === undefined ? {} : { titre: issue.titre }) })
-  }
+  await decider(commande, jour, ids)
   // Ménage (I5) : l'architecte archive un doublon ; le passage du planificateur (identité `systeme`, joué par la composition) archive ensuite l'idée dont la durée de vie est dépassée.
   jour('2026-11-25')
   for (const [i, idee] of IDEES.entries()) {

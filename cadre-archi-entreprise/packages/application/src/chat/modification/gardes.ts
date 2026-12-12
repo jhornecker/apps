@@ -20,10 +20,8 @@ const FINALS: readonly string[] = ['cloturee', 'abandonnee']
 
 const COMMANDES_BUDGET: readonly CommandeSaisie[] = ['definirSousEnveloppes', 'definirRunInitiative', 'definirStatutBudget']
 
-export const obstacleSaisie = async (
-  deps: DepsEcriture, utilisateur: Utilisateur, cible: CibleChargee, commande: CommandeSaisie, champ: string, vers: string | null,
-): Promise<RaisonRefus | null> => {
-  if (!autoriser(deps, commande, cible.objet.id).ok) return 'non_autorise'
+/** Obstacle des commandes valables sur tout objet ; `undefined` si la commande n'en relève pas (elle ne vaut que pour une initiative). */
+const obstacleToutObjet = (utilisateur: Utilisateur, cible: CibleChargee, commande: CommandeSaisie, champ: string, vers: string | null): RaisonRefus | null | undefined => {
   const objet = cible.objet
   switch (commande) {
     case 'modifierObjet': case 'modifierRegle': case 'mettreAJourApplication': {
@@ -34,10 +32,20 @@ export const obstacleSaisie = async (
     }
     case 'changerStatut':
       return vers !== null && statutsAtteignablesPour(objet, utilisateur).includes(vers) ? null : 'transition_interdite'
-    default: break
+    default: return undefined
   }
-  if (objet.type !== 'initiative') return 'etat_incompatible'
-  const i: Initiative = objet
+}
+
+/** Chiffrage, run, démarrage, statut budget : initiative non finale ; le porteur n'agit que sur la sienne (sauf statut budget). */
+const obstacleChiffrage = async (deps: DepsEcriture, utilisateur: Utilisateur, i: Initiative, commande: CommandeSaisie): Promise<RaisonRefus | null> => {
+  if (FINALS.includes(i.statut)) return 'statut_final'
+  if (commande !== 'definirStatutBudget' && !roleSurObjet(i, utilisateur)) return 'pas_sur_cet_objet'
+  if (COMMANDES_BUDGET.includes(commande) && !(await exerciceModifiable(deps, undefined)).ok) return 'exercice_clos'
+  return null
+}
+
+/** Obstacle des commandes propres à l'initiative (priorisation, lots, budget). */
+const obstacleInitiative = async (deps: DepsEcriture, utilisateur: Utilisateur, cible: CibleChargee, i: Initiative, commande: CommandeSaisie, vers: string | null): Promise<RaisonRefus | null> => {
   switch (commande) {
     case 'definirPriorite': case 'noterValeur':
       if (peutModifierPriorisation(i, utilisateur, commande)) return null
@@ -47,12 +55,16 @@ export const obstacleSaisie = async (
       if (commande === 'changerStatutLot' && cible.lot !== null && vers !== null && !verifierTransitionLot(cible.lot, vers as StatutLot).ok) return 'transition_interdite'
       return null
     }
-    default: {
-      // Chiffrage, run, démarrage, statut budget : initiative non finale ; le porteur n'agit que sur la sienne (sauf statut budget).
-      if (FINALS.includes(i.statut)) return 'statut_final'
-      if (commande !== 'definirStatutBudget' && !roleSurObjet(i, utilisateur)) return 'pas_sur_cet_objet'
-      if (COMMANDES_BUDGET.includes(commande) && !(await exerciceModifiable(deps, undefined)).ok) return 'exercice_clos'
-      return null
-    }
+    default: return obstacleChiffrage(deps, utilisateur, i, commande)
   }
+}
+
+export const obstacleSaisie = async (
+  deps: DepsEcriture, utilisateur: Utilisateur, cible: CibleChargee, commande: CommandeSaisie, champ: string, vers: string | null,
+): Promise<RaisonRefus | null> => {
+  if (!autoriser(deps, commande, cible.objet.id).ok) return 'non_autorise'
+  const general = obstacleToutObjet(utilisateur, cible, commande, champ, vers)
+  if (general !== undefined) return general
+  if (cible.objet.type !== 'initiative') return 'etat_incompatible'
+  return obstacleInitiative(deps, utilisateur, cible, cible.objet, commande, vers)
 }

@@ -39,6 +39,66 @@ const rang = (c: Candidat, q: string): number | undefined => {
   return undefined
 }
 
+/** Refus de la saisie (texte trop long, types vides, en double ou incompatibles avec l'ordre du jour) ; `null` si elle est valable. */
+const erreurRecherche = (texte: string, types: readonly TypeObjet[], pour: 'ordre_du_jour' | undefined): ErreurCommande | null => {
+  if (texte.length > 100) return validation('texte', 'longueur_invalide')
+  if (types.length === 0 || types.length > TYPES_OBJET.length || new Set(types).size !== types.length) return validation('types', 'types_invalides')
+  if (pour === 'ordre_du_jour' && types.some((t) => t !== 'decision' && t !== 'initiative')) return validation('types', 'types_invalides')
+  return null
+}
+
+/** Vrai si l'objet ne doit pas être proposé : statut filtré, extension inactive, niveau de capacité refusé, ou inadapté à l'ordre du jour. */
+const estEcarte = async (
+  deps: DepsRequete, type: TypeObjet, r: ResumeObjet, statuts: ReadonlySet<string> | undefined,
+  entree: { niveaux?: readonly NiveauCapacite[]; pour?: 'ordre_du_jour' | undefined },
+): Promise<boolean> => {
+  if (statuts !== undefined && !statuts.has(r.statut)) return true
+  if (type === 'exercice' || ((type === 'decision' || type === 'instance') && !extensionsActives(deps).includes('architecture'))) {
+    const o = await deps.index.lire(r.id)
+    if (o !== null && !objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))) return true
+  }
+  if (type === 'capacite' && entree.niveaux !== undefined) {
+    const capacite = await deps.index.lire(r.id)
+    if (capacite?.type !== 'capacite' || !entree.niveaux.includes(capacite.niveau)) return true
+  }
+  if (entree.pour !== 'ordre_du_jour') return false
+  if (type === 'initiative') return r.statut === 'cloturee' || r.statut === 'abandonnee'
+  if (type !== 'decision') return false
+  const adr = await deps.index.lire(r.id)
+  return adr?.type !== 'decision' || !estDecidable(adr)
+}
+
+/** Candidat à classer ; une revue porte sa date, son organe et les formes de date sous lesquelles on la retrouve. */
+const candidatDe = async (deps: DepsRequete, type: TypeObjet, r: ResumeObjet): Promise<Candidat> => {
+  let resume: ResumeReference = r
+  let autres: string[] = []
+  if (type === 'instance') {
+    const revue = await deps.index.lire(r.id)
+    if (revue?.type === 'instance') {
+      resume = { ...r, date: revue.date, instance: revue.organe ?? revue.typeInstance }
+      autres = [...formesDeDate(revue.date), normaliser((revue.organe ?? revue.typeInstance).replaceAll('_', ' '))]
+    }
+  }
+  return { resume, cle: normaliser(r.id), titre: normaliser(r.titre), id: r.id, autres }
+}
+
+/** Ordre de deux revues datées : les prochaines d'abord (à partir d'aujourd'hui), puis les passées de la plus récente à la plus ancienne. */
+const comparerDates = (da: DateIso, db: DateIso, aujourdhui: string): number => {
+  const [aVenir, bVenir] = [da >= aujourdhui, db >= aujourdhui]
+  if (aVenir !== bVenir) return aVenir ? -1 : 1
+  if (aVenir) return da < db ? -1 : 1
+  return da < db ? 1 : -1
+}
+
+const comparerClasses = (a: { c: Candidat; r: number }, b: { c: Candidat; r: number }, aujourdhui: string): number => {
+  if (a.r !== b.r) return a.r - b.r
+  const da = a.c.resume.date
+  const db = b.c.resume.date
+  // Revues : ordre des dates ; sinon ordre des ID.
+  if (da !== undefined && db !== undefined && da !== db) return comparerDates(da, db, aujourdhui)
+  return a.c.id.localeCompare(b.c.id)
+}
+
 /**
  * Suggestions pour un champ de recherche d'objet lié : types obligatoires, classement par pertinence d'ID et de libellé
  * (une revue se retrouve aussi par sa date), plafonné. Saisie vide : les premiers objets du type (revues : prochaines dates).
@@ -59,11 +119,8 @@ export const chercherReferences =
     const acces = autoriser(deps, 'chercherReferences')
     if (!acces.ok) return acces
     const texte = entree.texte.trim()
-    if (texte.length > 100) return err(validation('texte', 'longueur_invalide'))
-    if (entree.types.length === 0 || entree.types.length > TYPES_OBJET.length || new Set(entree.types).size !== entree.types.length) {
-      return err(validation('types', 'types_invalides'))
-    }
-    if (entree.pour === 'ordre_du_jour' && entree.types.some((t) => t !== 'decision' && t !== 'initiative')) return err(validation('types', 'types_invalides'))
+    const invalide = erreurRecherche(texte, entree.types, entree.pour)
+    if (invalide !== null) return err(invalide)
     const limite = Math.min(Math.max(entree.limite ?? REFERENCES_DEFAUT, 1), REFERENCES_MAX)
     const statuts = entree.statuts === undefined || entree.statuts.length === 0 ? undefined : new Set(entree.statuts)
     const q = normaliser(texte)
@@ -72,32 +129,8 @@ export const chercherReferences =
     const candidats: Candidat[] = []
     for (const type of entree.types) {
       for (const r of await deps.index.lister(type)) {
-        if (statuts !== undefined && !statuts.has(r.statut)) continue
-        if (type === 'exercice' || ((type === 'decision' || type === 'instance') && !extensionsActives(deps).includes('architecture'))) {
-          const o = await deps.index.lire(r.id)
-          if (o !== null && !objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))) continue
-        }
-        if (type === 'capacite' && entree.niveaux !== undefined) {
-          const capacite = await deps.index.lire(r.id)
-          if (capacite?.type !== 'capacite' || !entree.niveaux.includes(capacite.niveau)) continue
-        }
-        if (entree.pour === 'ordre_du_jour') {
-          if (type === 'initiative' && (r.statut === 'cloturee' || r.statut === 'abandonnee')) continue
-          if (type === 'decision') {
-            const adr = await deps.index.lire(r.id)
-            if (adr?.type !== 'decision' || !estDecidable(adr)) continue
-          }
-        }
-        let resume: ResumeReference = r
-        let autres: string[] = []
-        if (type === 'instance') {
-          const revue = await deps.index.lire(r.id)
-          if (revue?.type === 'instance') {
-            resume = { ...r, date: revue.date, instance: revue.organe ?? revue.typeInstance }
-            autres = [...formesDeDate(revue.date), normaliser((revue.organe ?? revue.typeInstance).replaceAll('_', ' '))]
-          }
-        }
-        candidats.push({ resume, cle: normaliser(r.id), titre: normaliser(r.titre), id: r.id, autres })
+        if (await estEcarte(deps, type, r, statuts, entree)) continue
+        candidats.push(await candidatDe(deps, type, r))
       }
     }
 
@@ -108,22 +141,6 @@ export const chercherReferences =
             const r = rang(c, q)
             return r === undefined ? [] : [{ c, r }]
           })
-    classes.sort((a, b) => {
-      if (a.r !== b.r) return a.r - b.r
-      // Revues : les prochaines d'abord (à partir d'aujourd'hui), puis les passées de la plus récente à la plus ancienne ; sinon ordre des ID.
-      const da = a.c.resume.date
-      const db = b.c.resume.date
-      if (da !== undefined && db !== undefined && da !== db) {
-        const [aVenir, bVenir] = [da >= aujourdhui, db >= aujourdhui]
-        if (aVenir !== bVenir) return aVenir ? -1 : 1
-        if (aVenir) {
-          if (da < db) return -1
-          return 1
-        }
-        if (da < db) return 1
-        return -1
-      }
-      return a.c.id.localeCompare(b.c.id)
-    })
+    classes.sort((a, b) => comparerClasses(a, b, aujourdhui))
     return ok(classes.slice(0, limite).map((x) => x.c.resume))
   }

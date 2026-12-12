@@ -3,6 +3,7 @@ import type { TypeObjet } from '~/composables/useI18nStatut'
 import { NIVEAUX, NIVEAU_PARENT, type NiveauCapacite } from '~/utils/capacites'
 import { configDecision } from '~/utils/decision'
 import type { Geste } from '~/utils/notation'
+import { decoderPersonne } from '~/utils/personnes'
 
 /**
  * Actions de fiche et créations de liste, décrites par configuration : quelle commande, quels champs, quelles valeurs
@@ -12,7 +13,7 @@ export type Role = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 /**
  * `reference` : désigne un objet **existant** du référentiel, par une recherche libre à autocomplétion (jamais un ID tapé de
  * mémoire). `id` : l'identifiant d'un objet **à créer** (saisi). */
-export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste'
+export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste' | 'personne'
 
 export type ChampForm = {
   /** Chemin pointé dans le corps de la commande (`lien.cible`). */
@@ -161,6 +162,35 @@ const poser = (cible: Record<string, unknown>, chemin: string, valeur: unknown):
 /** Un champ conditionné (`visibleSi`) n'existe que si l'autre champ a la valeur attendue. */
 export const champVisible = (c: ChampForm, saisie: Saisie): boolean => c.visibleSi === undefined || c.visibleSi.valeurs.includes(String(saisie[c.visibleSi.cle] ?? ''))
 
+/** Pose une valeur texte non vide, convertie selon le genre du champ (nombre, liste, ID en majuscules). */
+const poserTexte = (c: ChampForm, texte: string, corps: Record<string, unknown>, erreurs: ErreurSaisie[]): void => {
+  if (c.kind === 'nombre' || (c.kind === 'choix' && c.numerique)) {
+    const n = Number(texte)
+    if (Number.isFinite(n)) poser(corps, c.cle, n)
+    else erreurs.push({ cle: c.cle, code: 'nombre_invalide' })
+  } else if (c.kind === 'personne') {
+    // Personne désignée : le texte libre, ou `{ annuaire }` quand une suggestion de l'annuaire a été retenue.
+    poser(corps, c.cle, decoderPersonne(texte))
+  } else if (c.kind === 'liste') {
+    poser(corps, c.cle, texte.split(',').map((x) => x.trim()).filter(Boolean))
+  } else {
+    // Un ID est en majuscules ; une valeur fixe (`fin_instruction`) reste telle quelle.
+    poser(corps, c.cle, c.kind === 'id' || (c.kind === 'reference' && !(c.fixes ?? []).includes(texte)) ? texte.toUpperCase() : texte)
+  }
+}
+
+/** Pose dans le corps la valeur saisie d'un champ, convertie selon son genre ; un champ vide est ignoré (erreur s'il est requis). */
+const poserChamp = (c: ChampForm, brut: Saisie[string], corps: Record<string, unknown>, erreurs: ErreurSaisie[]): void => {
+  if (c.kind === 'booleen') {
+    if (brut === true) poser(corps, c.cle, true)
+    else if (c.requis) poser(corps, c.cle, false)
+    return
+  }
+  const texte = typeof brut === 'string' ? brut.trim() : ''
+  if (texte !== '') poserTexte(c, texte, corps, erreurs)
+  else if (c.requis) erreurs.push({ cle: c.cle, code: 'requis' })
+}
+
 /**
  * Corps de la commande depuis la saisie : champs vides ignorés (sauf requis), nombres, listes et booléens convertis,
  * constantes et ID de l'objet posés. Pure : aucun appel réseau, la validation faisant foi reste celle du serveur.
@@ -169,28 +199,7 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
   const corps: Record<string, unknown> = {}
   const erreurs: ErreurSaisie[] = []
   for (const c of action.champs) {
-    if (!champVisible(c, saisie)) continue
-    const brut = saisie[c.cle]
-    if (c.kind === 'booleen') {
-      if (brut === true) poser(corps, c.cle, true)
-      else if (c.requis) poser(corps, c.cle, false)
-      continue
-    }
-    const texte = typeof brut === 'string' ? brut.trim() : ''
-    if (texte === '') {
-      if (c.requis) erreurs.push({ cle: c.cle, code: 'requis' })
-      continue
-    }
-    if (c.kind === 'nombre' || (c.kind === 'choix' && c.numerique)) {
-      const n = Number(texte)
-      if (Number.isFinite(n)) poser(corps, c.cle, n)
-      else erreurs.push({ cle: c.cle, code: 'nombre_invalide' })
-    } else if (c.kind === 'liste') {
-      poser(corps, c.cle, texte.split(',').map((x) => x.trim()).filter(Boolean))
-    } else {
-      // Un ID est en majuscules ; une valeur fixe (`fin_instruction`) reste telle quelle.
-      poser(corps, c.cle, c.kind === 'id' || (c.kind === 'reference' && !(c.fixes ?? []).includes(texte)) ? texte.toUpperCase() : texte)
-    }
+    if (champVisible(c, saisie)) poserChamp(c, saisie[c.cle], corps, erreurs)
   }
   for (const [cle, valeur] of Object.entries(action.constantes ?? {})) poser(corps, cle, valeur)
   if (idObjet !== undefined) poser(corps, action.champId ?? 'id', idObjet)

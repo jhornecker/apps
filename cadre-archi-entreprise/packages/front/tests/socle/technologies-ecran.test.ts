@@ -69,7 +69,7 @@ describe('page Technologies', () => {
     const l = lignesCatalogue(F.ecranTechnologies.groupes)
     expect(l[0]).toMatchObject({ groupe: 'socle_execution', ligne: null })
     expect(l.filter((x) => x.ligne !== null)).toHaveLength(F.ecranTechnologies.lignesFiltrees)
-    expect(requeteEcran({ q: '', tri: 'fin', sens: 'desc' })).toBe('technologies/ecran?tri=fin&sens=desc')
+    expect(requeteEcran({ q: '', tri: 'fin', sens: 'desc' })).toBe('tri=fin&sens=desc')
   })
 })
 

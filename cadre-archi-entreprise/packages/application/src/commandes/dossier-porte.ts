@@ -26,6 +26,37 @@ export const versionSuivanteDossierPorte = (pieces: readonly { nom: string }[], 
 /** `motif` et `textesRetires` : seulement pour le deck de la porte B (récit absent ou textes retirés), pour que l'écran le dise. */
 export type ResultatDossierPorte = { degrade: boolean; version: number; piece: PieceJointe; motif?: MotifDegradeDeck | null; textesRetires?: readonly string[] }
 
+type VueValidation = Extract<Awaited<ReturnType<ReturnType<typeof lireValidation>>>, { ok: true }>['valeur']
+
+/** Porte B : le deck (LLD deck-porte-b), rendu puis joint à l'initiative sans jamais remplacer une version existante. */
+const deckPorteB = async (
+  deps: DepsDossierPorte, auteur: string, initiative: Parameters<typeof redigerDeckPorteB>[2], vue: VueValidation, carte: VueValidation['portes'][number],
+  photographie: { date: string; version: number }, nom: string,
+): Promise<Result<ResultatDossierPorte, ErreurCommande>> => {
+  const deck = await redigerDeckPorteB(deps, auteur, initiative, vue, carte, photographie)
+  if (!deck.ok) return deck
+  const rendu = await deps.rendu.deckPorteB(deck.valeur.donnees)
+  if (!rendu.ok) return rendu
+  const jointes = await joindrePiecesGenerees(
+    deps, initiative.id, 'initiative', [{ nom, extension: '.pptx', contenu: rendu.valeur }], auteur,
+    (objet) => (objet.piecesJointes.some((p) => p.nom === nom) ? err({ code: 'conflit_modification', id: objet.id }) : ok(null)),
+  )
+  if (!jointes.ok) return jointes
+  const piece = jointes.valeur[0]
+  return piece === undefined ? err(validation('piece', 'piece_absente')) : ok({ degrade: deck.valeur.degrade, version: photographie.version, piece, motif: deck.valeur.motif, textesRetires: deck.valeur.textesRetires })
+}
+
+/** Narration du dossier : rédigée par l'assistant, ou mise en forme des faits sans assistant ou en échec de service (mode dégradé). */
+const rediger = async (
+  deps: DepsDossierPorte, auteur: string, initiative: IniId, faits: FaitsDossierPorte,
+): Promise<Result<{ narration: ReturnType<typeof narrationPorteDegradee>; degrade: boolean }, ErreurCommande>> => {
+  if (!actif(deps)) return ok({ narration: narrationPorteDegradee(faits), degrade: true })
+  const r = await appeler(deps, auteur, { usage: 'dossier_porte', objet: initiative, donnees: donneesNarrationPorte(faits) }, SortieDossierPorte)
+  if (r.ok) return ok({ narration: r.valeur.sortie, degrade: false })
+  if (ouvreDegrade(r.erreur)) return ok({ narration: narrationPorteDegradee(faits), degrade: true })
+  return err(enErreurCommande(r.erreur))
+}
+
 /**
  * « Préparer le dossier de porte » : pptx d'une porte, rédigé par l'assistant à partir des attendus et des alertes, **brouillon à valider**
  * (mention sur la première diapositive). Les faits (état, score, attendus, avis, alertes) sont calculés par le code (`lireValidation`) ;
@@ -56,17 +87,7 @@ export const preparerDossierPorte =
     const nom = nomDossierPorte(initiative.valeur.id, porte.data, version)
     // Porte B : le deck (LLD deck-porte-b). Porte A : le dossier texte d'avant, inchangé.
     if (porte.data === 'b') {
-      const deck = await redigerDeckPorteB(deps, acces.valeur.id, initiative.valeur, vue.valeur, carte, { date: deps.horloge.aujourdhui(), version })
-      if (!deck.ok) return deck
-      const rendu = await deps.rendu.deckPorteB(deck.valeur.donnees)
-      if (!rendu.ok) return rendu
-      const jointes = await joindrePiecesGenerees(
-        deps, entree.initiative, 'initiative', [{ nom, extension: '.pptx', contenu: rendu.valeur }], acces.valeur.id,
-        (objet) => (objet.piecesJointes.some((p) => p.nom === nom) ? err({ code: 'conflit_modification', id: objet.id }) : ok(null)),
-      )
-      if (!jointes.ok) return jointes
-      const piece = jointes.valeur[0]
-      return piece === undefined ? err(validation('piece', 'piece_absente')) : ok({ degrade: deck.valeur.degrade, version, piece, motif: deck.valeur.motif, textesRetires: deck.valeur.textesRetires })
+      return deckPorteB(deps, acces.valeur.id, initiative.valeur, vue.valeur, carte, { date: deps.horloge.aujourdhui(), version }, nom)
     }
 
     const faits: FaitsDossierPorte = {
@@ -79,14 +100,9 @@ export const preparerDossierPorte =
       avis: carte.avis === null ? null : { requis: carte.avis.requis, decision: carte.avis.decision, avis: carte.avis.avis },
     }
 
-    let degrade = !actif(deps)
-    let narration = narrationPorteDegradee(faits)
-    if (!degrade) {
-      const r = await appeler(deps, acces.valeur.id, { usage: 'dossier_porte', objet: entree.initiative, donnees: donneesNarrationPorte(faits) }, SortieDossierPorte)
-      if (r.ok) narration = r.valeur.sortie
-      else if (ouvreDegrade(r.erreur)) degrade = true
-      else return err(enErreurCommande(r.erreur))
-    }
+    const redigee = await rediger(deps, acces.valeur.id, entree.initiative, faits)
+    if (!redigee.ok) return redigee
+    const { narration, degrade } = redigee.valeur
 
     const rendu = await deps.rendu.dossierPorte({ ...faits, narration, narrationParIa: !degrade })
     if (!rendu.ok) return rendu

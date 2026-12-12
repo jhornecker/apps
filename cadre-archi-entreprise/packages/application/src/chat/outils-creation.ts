@@ -12,7 +12,7 @@ import { alertePlafondP1, infoPlafondNonConcerne } from './modification/alertes.
 import { LIMITES_CHAT } from './limites.ts'
 import { apercuCollecte } from './collecte.ts'
 import type { DepsChat } from './deps.ts'
-import type { OutilChat, SortieOutilChat } from './outils-chat.ts'
+import type { ContexteOutilChat, OutilChat, SortieOutilChat } from './outils-chat.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import type { DepotObjets } from '../ports/depot-objets.ts'
 import type { Index } from '../ports/index-objets.ts'
@@ -34,44 +34,30 @@ export type OptionsProposition = {
   readonly prealables?: readonly PrealableSaisie[]
 }
 
-/**
- * Construit (et valide) une proposition : rien n'est écrit dans le référentiel. Sert à `proposer_creation` (forme `carte`) et à `modifierProposition`
- * (forme `synthese`, créations d'avant L2). Rend la proposition prête à enregistrer, ou l'erreur à rendre au modèle ou à l'utilisateur.
- */
-export const construireProposition = async (
-  c: Contexte, objets: readonly ObjetPropose[], base: { id: string; jeton: string; fondee: boolean }, options: OptionsProposition = {},
-): Promise<{ proposition: Proposition } | { erreur: ErreurProposition }> => {
-  if (objets.length === 0 || objets.length > LIMITES_CHAT.propositionObjets) return { erreur: { code: 'nombre_objets_invalide' } }
-  // Rôle de l'utilisateur pour chaque commande visée : refus journalisé comme tout refus.
+/** Rôle de l'utilisateur pour chaque commande visée : refus journalisé comme tout refus. */
+const erreurDroits = (c: Contexte, objets: readonly ObjetPropose[]): ErreurProposition | undefined => {
   for (const type of new Set(objets.map((x) => x.type))) {
     const action = ACTION_CREATION[type]
-    if (action === null) return { erreur: { code: 'type_non_creable', detail: type } }
-    const acces = autoriser(c.deps, action)
-    if (!acces.ok) return { erreur: { code: 'non_autorise', detail: type } }
+    if (action === null) return { code: 'type_non_creable', detail: type }
+    if (!autoriser(c.deps, action).ok) return { code: 'non_autorise', detail: type }
   }
-  const connus = new Set(c.conversation.fichiers.map((f) => f.id))
-  for (const o of objets) for (const f of o.fichiers) if (!connus.has(f)) return { erreur: { code: 'fichier_inconnu', cle: o.cle, detail: f } }
-  const v = await verifierProposition(objets, c.deps)
-  if (!v.ok) return { erreur: v.erreur }
-  if (ordreExecution(objets) === undefined) return { erreur: { code: 'reference_circulaire' } }
-  const maintenant = c.deps.horloge.maintenant()
-  const commun = {
-    id: base.id, jeton: base.jeton, creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),
-    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], resultat: [], erreur: null, collecte: null, modification: null, raisonAnnulation: null,
-  }
-  if (options.forme !== 'carte') {
-    const synthese = await synthetiser(objets, v, { depot: c.deps.depot, extensions: c.deps.extensions, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
-    return { proposition: { ...commun, synthese, creation: null, masse: null, prealables: [] } }
-  }
-  // Les compléments (priorité, démarrage) passent par leurs commandes après la création : le rôle est vérifié dès maintenant, la commande le refait.
-  const complements = options.complements ?? new Map<string, readonly ChangementNormalise[]>()
+  return undefined
+}
+
+/** Les compléments (priorité, démarrage) passent par leurs commandes après la création : le rôle est vérifié dès maintenant, la commande le refait. */
+const erreurComplements = (c: Contexte, objets: readonly ObjetPropose[], complements: ReadonlyMap<string, readonly ChangementNormalise[]>): ErreurProposition | undefined => {
   for (const [cle, liste] of complements) {
     const type = objets.find((o) => o.cle === cle)?.type
     for (const ch of liste) {
       const commande = type === undefined ? undefined : champSaisie(type as TypeSaisie, ch.champ)?.commande
-      if (commande === undefined || !autoriser(c.deps, commande).ok) return { erreur: { code: 'non_autorise', cle, detail: ch.champ } }
+      if (commande === undefined || !autoriser(c.deps, commande).ok) return { code: 'non_autorise', cle, detail: ch.champ }
     }
   }
+  return undefined
+}
+
+/** Alerte ou info sur le plafond de P1, par initiative créée dont une priorité est complétée. */
+const plafondsDeCreation = async (c: Contexte, objets: readonly ObjetPropose[], complements: ReadonlyMap<string, readonly ChangementNormalise[]>): Promise<Map<string, { alerte: SignalSaisie | null; info: SignalSaisie | null }>> => {
   const plafonds = new Map<string, { alerte: SignalSaisie | null; info: SignalSaisie | null }>()
   for (const o of objets) {
     if (o.type !== 'initiative') continue
@@ -84,6 +70,44 @@ export const construireProposition = async (
       if (info !== null) plafonds.set(o.cle, { alerte: null, info })
     }
   }
+  return plafonds
+}
+
+/** Premier fichier cité par un objet qui n'appartient pas à la conversation. */
+const erreurFichier = (objets: readonly ObjetPropose[], connus: ReadonlySet<string>): ErreurProposition | undefined => {
+  for (const o of objets) for (const f of o.fichiers) if (!connus.has(f)) return { code: 'fichier_inconnu', cle: o.cle, detail: f }
+  return undefined
+}
+
+/**
+ * Construit (et valide) une proposition : rien n'est écrit dans le référentiel. Sert à `proposer_creation` (forme `carte`) et à `modifierProposition`
+ * (forme `synthese`, créations d'avant L2). Rend la proposition prête à enregistrer, ou l'erreur à rendre au modèle ou à l'utilisateur.
+ */
+export const construireProposition = async (
+  c: Contexte, objets: readonly ObjetPropose[], base: { id: string; jeton: string; fondee: boolean }, options: OptionsProposition = {},
+): Promise<{ proposition: Proposition } | { erreur: ErreurProposition }> => {
+  if (objets.length === 0 || objets.length > LIMITES_CHAT.propositionObjets) return { erreur: { code: 'nombre_objets_invalide' } }
+  const refusDroits = erreurDroits(c, objets)
+  if (refusDroits !== undefined) return { erreur: refusDroits }
+  const connus = new Set(c.conversation.fichiers.map((f) => f.id))
+  const refusFichier = erreurFichier(objets, connus)
+  if (refusFichier !== undefined) return { erreur: refusFichier }
+  const v = await verifierProposition(objets, c.deps)
+  if (!v.ok) return { erreur: v.erreur }
+  if (ordreExecution(objets) === undefined) return { erreur: { code: 'reference_circulaire' } }
+  const maintenant = c.deps.horloge.maintenant()
+  const commun = {
+    id: base.id, jeton: base.jeton, creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),
+    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], resultat: [], erreur: null, collecte: null, modification: null, raisonAnnulation: null,
+  }
+  if (options.forme !== 'carte') {
+    const synthese = await synthetiser(objets, v, { depot: c.deps.depot, extensions: c.deps.extensions, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
+    return { proposition: { ...commun, synthese, creation: null, masse: null, prealables: [] } }
+  }
+  const complements = options.complements ?? new Map<string, readonly ChangementNormalise[]>()
+  const refusComplement = erreurComplements(c, objets, complements)
+  if (refusComplement !== undefined) return { erreur: refusComplement }
+  const plafonds = await plafondsDeCreation(c, objets, complements)
   const portefeuilles = new Map((await lireParametre({ ...c.deps, visibilite: visibiliteModele(c.deps, c.utilisateur) }, 'portefeuilles')).map((p) => [p.code, p.libelle]))
   const carte = await objetsCrees({ deps: c.deps, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus, objets, complements, verification: v, infos: options.infos ?? new Map(), notes: options.notes ?? new Map(), plafonds, libellePortefeuille: (code) => portefeuilles.get(code) ?? code })
   const proposition = {
@@ -96,6 +120,30 @@ export const construireProposition = async (
 }
 
 const EntreeObjet = ObjetPropose.partial({ liens: true, fichiers: true })
+
+type EtatProposition = {
+  readonly objets: ObjetPropose[]
+  readonly complements: Map<string, readonly ChangementNormalise[]>
+  readonly infos: Map<string, readonly SignalSaisie[]>
+  readonly notes: Map<string, ReadonlyMap<string, SignalSaisie>>
+  readonly prealables: PrealableSaisie[]
+}
+
+/** Défauts de la page (seulement pour un champ absent), puis les mêmes règles de valeur que la modification ; retourne la sortie qui arrête le tour, s'il y en a une. */
+const preparerObjet = async (ctx: ContexteOutilChat, o: z.infer<typeof EntreeObjet>, page: ReturnType<typeof pageCourante>, etat: EtatProposition): Promise<SortieOutilChat | undefined> => {
+  const brut = ObjetPropose.parse({ ...o, liens: o.liens ?? [], fichiers: o.fichiers ?? [] })
+  const parent = page !== null && page.page === 'fiche' && page.type === 'capacite' && brut.type === 'capacite' ? await lireVisible(ctx.deps, page.objet) : undefined
+  const defauts = defautsContexte(brut.type, brut.champs, page, { niveauParent: parent?.type === 'capacite' ? parent.niveau : null })
+  const normalisee = await normaliserCreation(ctx, ObjetPropose.parse({ ...brut, champs: defauts.champs }))
+  if (!normalisee.ok) return normalisee.sortie
+  const separes = separerComplements(brut.type, normalisee.champs)
+  etat.objets.push(ObjetPropose.parse({ ...brut, champs: separes.champs }))
+  if (separes.complements.length > 0) etat.complements.set(brut.cle, separes.complements)
+  etat.infos.set(brut.cle, [...defauts.infos, ...normalisee.infos])
+  etat.notes.set(brut.cle, normalisee.notes)
+  for (const p of normalisee.prealables) if (!etat.prealables.some((x) => x.code === p.code)) etat.prealables.push(p)
+  return undefined
+}
 
 /** `proposer_creation` : valide et enregistre une proposition dans la conversation ; n'écrit jamais dans le référentiel. */
 export const proposerCreation: OutilChat = {
@@ -110,25 +158,12 @@ export const proposerCreation: OutilChat = {
     if (ctx.conversation.propositions.length >= 100) return erreur({ code: 'trop_de_propositions' })
     const n = ctx.conversation.propositions.reduce((m, p) => Math.max(m, numeroFinal(p.id)), 0) + 1
     const page = pageCourante(ctx.conversation.messages)
-    const objets: ObjetPropose[] = []
-    const complements = new Map<string, readonly ChangementNormalise[]>()
-    const infos = new Map<string, readonly SignalSaisie[]>()
-    const notes = new Map<string, ReadonlyMap<string, SignalSaisie>>()
-    const prealables: PrealableSaisie[] = []
+    const etat: EtatProposition = { objets: [], complements: new Map(), infos: new Map(), notes: new Map(), prealables: [] }
     for (const o of entree.objets) {
-      const brut = ObjetPropose.parse({ ...o, liens: o.liens ?? [], fichiers: o.fichiers ?? [] })
-      // Défauts de la page (seulement pour un champ absent), puis les mêmes règles de valeur que la modification.
-      const parent = page !== null && page.page === 'fiche' && page.type === 'capacite' && brut.type === 'capacite' ? await lireVisible(ctx.deps, page.objet) : undefined
-      const defauts = defautsContexte(brut.type, brut.champs, page, { niveauParent: parent?.type === 'capacite' ? parent.niveau : null })
-      const normalisee = await normaliserCreation(ctx, ObjetPropose.parse({ ...brut, champs: defauts.champs }))
-      if (!normalisee.ok) return normalisee.sortie
-      const separes = separerComplements(brut.type, normalisee.champs)
-      objets.push(ObjetPropose.parse({ ...brut, champs: separes.champs }))
-      if (separes.complements.length > 0) complements.set(brut.cle, separes.complements)
-      infos.set(brut.cle, [...defauts.infos, ...normalisee.infos])
-      notes.set(brut.cle, normalisee.notes)
-      for (const p of normalisee.prealables) if (!prealables.some((x) => x.code === p.code)) prealables.push(p)
+      const refus = await preparerObjet(ctx, o, page, etat)
+      if (refus !== undefined) return refus
     }
+    const { objets, complements, infos, notes, prealables } = etat
     const r = await construireProposition(ctx, objets, { id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), fondee: ctx.donneesLues }, { forme: 'carte', complements, infos, notes, prealables })
     if ('erreur' in r) return erreur(r.erreur)
     const p = r.proposition

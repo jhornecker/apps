@@ -93,11 +93,19 @@ export const nombresAutorises = (faits: FaitsPorteB): ReadonlySet<string> => {
 export const chiffresInconnus = (texte: string, autorises: ReadonlySet<string>): readonly string[] =>
   (texte.match(JETON) ?? []).map(normaliser).filter((n) => !autorises.has(n))
 
-/**
- * Vérifie la sortie contre les faits : toute référence doit exister et convenir à son bloc (sinon le deck entier est refusé), puis chaque texte
- * rédigé est contrôlé (un nombre inconnu remplace **ce texte seul** par « À compléter », listé dans `textesRetires`). Pure.
- */
-export const resoudreDeckPorteB = (sortie: SortieDeckPorteB, faits: FaitsPorteB): Result<DeckResolu, RefusDeck> => {
+type BlocSortie = SortieDeckPorteB['libres'][number]['gauche'][number]
+type SlideSortie = SortieDeckPorteB['libres'][number]
+
+/** Outils de contrôle partagés par la résolution : test d'un texte, recherche d'un fait, ligne résolue. */
+type ContexteDeck = {
+  readonly sain: (chemin: string, texte: string) => boolean
+  readonly fait: (ref: string) => Result<FaitRef, RefusDeck>
+  readonly retires: string[]
+}
+
+const ligne = (f: FaitRef, libelle?: string): LigneFaitResolue => ({ libelle: libelle ?? f.libelle, valeur: f.valeur, origine: f.origine })
+
+const creerContexte = (faits: FaitsPorteB): ContexteDeck => {
   const index = indexerFaitsPorteB(faits)
   const autorises = nombresAutorises(faits)
   const retires: string[] = []
@@ -106,15 +114,16 @@ export const resoudreDeckPorteB = (sortie: SortieDeckPorteB, faits: FaitsPorteB)
     retires.push(chemin)
     return false
   }
-  const texte = (chemin: string, valeur: string): string => (sain(chemin, valeur) ? valeur : A_COMPLETER)
   const fait = (ref: string): Result<FaitRef, RefusDeck> => {
     const f = index.get(ref)
     return f === undefined ? err({ code: 'ref_inconnue', ref }) : ok(f)
   }
-  const ligne = (f: FaitRef, libelle?: string): LigneFaitResolue => ({ libelle: libelle ?? f.libelle, valeur: f.valeur, origine: f.origine })
+  return { sain, fait, retires }
+}
 
-  const r = sortie.recit
-  const recit: RecitPorteB = {
+const resoudreRecit = (r: RecitPorteB, ctx: ContexteDeck): RecitPorteB => {
+  const texte = (chemin: string, valeur: string): string => (ctx.sain(chemin, valeur) ? valeur : A_COMPLETER)
+  return {
     garde: r.garde === null ? null : texte('recit.garde', r.garde),
     enjeux: texte('recit.enjeux', r.enjeux),
     okr: texte('recit.okr', r.okr),
@@ -124,75 +133,109 @@ export const resoudreDeckPorteB = (sortie: SortieDeckPorteB, faits: FaitsPorteB)
     decision: {
       issue: r.decision.issue,
       titre: texte('recit.decision.titre', r.decision.titre),
-      conditions: r.decision.conditions.filter((c, i) => sain(`recit.decision.conditions.${String(i)}`, c)),
+      conditions: r.decision.conditions.filter((c, i) => ctx.sain(`recit.decision.conditions.${String(i)}`, c)),
     },
   }
+}
 
+/** Résout un bloc « faits » ; `null` si aucune ligne ne reste (libellés rejetés). */
+const resoudreLignesFaits = (b: Extract<BlocSortie, { type: 'faits' }>, chemin: string, ctx: ContexteDeck): Result<BlocResolu | null, RefusDeck> => {
+  const lignes: LigneFaitResolue[] = []
+  for (const l of b.lignes) {
+    const f = ctx.fait(l.ref)
+    if (!f.ok) return f
+    if (ctx.sain(`${chemin}.libelle`, l.libelle)) lignes.push(ligne(f.valeur, l.libelle))
+  }
+  return ok(lignes.length > 0 ? { type: 'faits', titre: b.titre, lignes } : null)
+}
+
+const resoudreTableau = (b: Extract<BlocSortie, { type: 'tableau' }>, ctx: ContexteDeck): Result<BlocResolu, RefusDeck> => {
+  const lignes: LigneFaitResolue[] = []
+  for (const ref of b.refs) {
+    const f = ctx.fait(ref)
+    if (!f.ok) return f
+    lignes.push(ligne(f.valeur))
+  }
+  return ok({ type: 'tableau', lignes })
+}
+
+const resoudreGraphique = (b: Extract<BlocSortie, { type: 'graphique' }>, ctx: ContexteDeck): Result<BlocResolu, RefusDeck> => {
+  const points: { libelle: string; valeur: number; origine: OrigineFait }[] = []
+  for (const ref of b.refs) {
+    const f = ctx.fait(ref)
+    if (!f.ok) return f
+    if (typeof f.valeur.valeur !== 'number') return err({ code: 'ref_incompatible', ref })
+    points.push({ libelle: f.valeur.libelle, valeur: f.valeur.valeur, origine: f.valeur.origine })
+  }
+  return ok({ type: 'graphique', forme: b.forme, points })
+}
+
+const resoudreCitation = (b: Extract<BlocSortie, { type: 'citation' }>, ctx: ContexteDeck): Result<BlocResolu, RefusDeck> => {
+  const f = ctx.fait(b.ref)
+  if (!f.ok) return f
+  if (typeof f.valeur.valeur !== 'string') return err({ code: 'ref_incompatible', ref: b.ref })
+  return ok({ type: 'citation', texte: f.valeur.valeur, origine: f.valeur.origine })
+}
+
+/** Résout un bloc ; `null` = bloc écarté (texte rejeté ou liste vide). */
+const resoudreBloc = (b: BlocSortie, chemin: string, ctx: ContexteDeck): Result<BlocResolu | null, RefusDeck> => {
+  switch (b.type) {
+    case 'texte':
+      return ok(ctx.sain(chemin, b.contenu) ? { type: 'texte', titre: b.titre, contenu: b.contenu } : null)
+    case 'puces': {
+      const puces = b.puces.filter((p, k) => ctx.sain(`${chemin}.${String(k)}`, p))
+      return ok(puces.length > 0 ? { type: 'puces', titre: b.titre, puces } : null)
+    }
+    case 'citation':
+      return resoudreCitation(b, ctx)
+    case 'faits':
+      return resoudreLignesFaits(b, chemin, ctx)
+    case 'tableau':
+      return resoudreTableau(b, ctx)
+    case 'graphique':
+      return resoudreGraphique(b, ctx)
+  }
+}
+
+/** Résout les blocs d'une colonne ; s'arrête au premier refus de référence. */
+const resoudreColonne = (blocs: readonly BlocSortie[], base: string, cote: string, ctx: ContexteDeck): Result<BlocResolu[], RefusDeck> => {
+  const colonne: BlocResolu[] = []
+  for (const [j, b] of blocs.entries()) {
+    const r = resoudreBloc(b, `${base}.${cote}.${String(j)}`, ctx)
+    if (!r.ok) return r
+    if (r.valeur !== null) colonne.push(r.valeur)
+  }
+  return ok(colonne)
+}
+
+/** Résout une slide libre ; `null` = slide retirée (titre douteux ou colonne de gauche vide, consigné dans `retires`). */
+const resoudreSlideLibre = (s: SlideSortie, i: number, ctx: ContexteDeck): Result<SlideLibreResolue | null, RefusDeck> => {
+  const base = `libres.${String(i)}`
+  // Un titre qui cite un nombre inconnu retire la slide : sans titre sûr, elle n'a plus de sens.
+  if (!ctx.sain(`${base}.titre`, s.titre) || (s.sousTitre !== null && !ctx.sain(`${base}.sousTitre`, s.sousTitre))) return ok(null)
+  const gauche = resoudreColonne(s.gauche, base, 'gauche', ctx)
+  if (!gauche.ok) return gauche
+  const droite = resoudreColonne(s.droite, base, 'droite', ctx)
+  if (!droite.ok) return droite
+  if (gauche.valeur.length === 0) {
+    ctx.retires.push(`${base}.vide`)
+    return ok(null)
+  }
+  return ok({ apres: s.apres, titre: s.titre, sousTitre: s.sousTitre, gauche: gauche.valeur, droite: droite.valeur })
+}
+
+/**
+ * Vérifie la sortie contre les faits : toute référence doit exister et convenir à son bloc (sinon le deck entier est refusé), puis chaque texte
+ * rédigé est contrôlé (un nombre inconnu remplace **ce texte seul** par « À compléter », listé dans `textesRetires`). Pure.
+ */
+export const resoudreDeckPorteB = (sortie: SortieDeckPorteB, faits: FaitsPorteB): Result<DeckResolu, RefusDeck> => {
+  const ctx = creerContexte(faits)
+  const recit = resoudreRecit(sortie.recit, ctx)
   const libres: SlideLibreResolue[] = []
   for (const [i, s] of sortie.libres.entries()) {
-    const base = `libres.${String(i)}`
-    // Un titre qui cite un nombre inconnu retire la slide : sans titre sûr, elle n'a plus de sens.
-    if (!sain(`${base}.titre`, s.titre) || (s.sousTitre !== null && !sain(`${base}.sousTitre`, s.sousTitre))) continue
-    const colonnes: BlocResolu[][] = [[], []]
-    for (const [c, blocs] of [s.gauche, s.droite].entries()) {
-      for (const [j, b] of blocs.entries()) {
-        const chemin = `${base}.${c === 0 ? 'gauche' : 'droite'}.${String(j)}`
-        switch (b.type) {
-          case 'texte':
-            if (sain(chemin, b.contenu)) colonnes[c]?.push({ type: 'texte', titre: b.titre, contenu: b.contenu })
-            break
-          case 'puces': {
-            const puces = b.puces.filter((p, k) => sain(`${chemin}.${String(k)}`, p))
-            if (puces.length > 0) colonnes[c]?.push({ type: 'puces', titre: b.titre, puces })
-            break
-          }
-          case 'citation': {
-            const f = fait(b.ref)
-            if (!f.ok) return f
-            if (typeof f.valeur.valeur !== 'string') return err({ code: 'ref_incompatible', ref: b.ref })
-            colonnes[c]?.push({ type: 'citation', texte: f.valeur.valeur, origine: f.valeur.origine })
-            break
-          }
-          case 'faits': {
-            const lignes: LigneFaitResolue[] = []
-            for (const l of b.lignes) {
-              const f = fait(l.ref)
-              if (!f.ok) return f
-              if (sain(`${chemin}.libelle`, l.libelle)) lignes.push(ligne(f.valeur, l.libelle))
-            }
-            if (lignes.length > 0) colonnes[c]?.push({ type: 'faits', titre: b.titre, lignes })
-            break
-          }
-          case 'tableau': {
-            const lignes: LigneFaitResolue[] = []
-            for (const ref of b.refs) {
-              const f = fait(ref)
-              if (!f.ok) return f
-              lignes.push(ligne(f.valeur))
-            }
-            colonnes[c]?.push({ type: 'tableau', lignes })
-            break
-          }
-          case 'graphique': {
-            const points: { libelle: string; valeur: number; origine: OrigineFait }[] = []
-            for (const ref of b.refs) {
-              const f = fait(ref)
-              if (!f.ok) return f
-              if (typeof f.valeur.valeur !== 'number') return err({ code: 'ref_incompatible', ref })
-              points.push({ libelle: f.valeur.libelle, valeur: f.valeur.valeur, origine: f.valeur.origine })
-            }
-            colonnes[c]?.push({ type: 'graphique', forme: b.forme, points })
-            break
-          }
-        }
-      }
-    }
-    const [gauche, droite] = colonnes
-    if (gauche === undefined || droite === undefined || gauche.length === 0) {
-      retires.push(`${base}.vide`)
-      continue
-    }
-    libres.push({ apres: s.apres, titre: s.titre, sousTitre: s.sousTitre, gauche, droite })
+    const r = resoudreSlideLibre(s, i, ctx)
+    if (!r.ok) return r
+    if (r.valeur !== null) libres.push(r.valeur)
   }
-  return ok({ recit, libres, textesRetires: retires })
+  return ok({ recit, libres, textesRetires: ctx.retires })
 }

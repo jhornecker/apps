@@ -5,7 +5,7 @@ import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import FenetreEnveloppe from '~/components/budget/FenetreEnveloppe.vue'
 import LignesEnveloppe from '~/components/budget/LignesEnveloppe.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { eurosVersK, kVersEuros, type LectureExerciceApi, type LigneEnveloppeApi } from '~/utils/budget'
+import { type LectureExerciceApi, type LigneEnveloppeApi } from '~/utils/budget'
 
 /**
  * Carte « Enveloppe globale » en tête des paramètres (PNG 03) : le montant, le stylo (ou le « + » tant qu'elle n'est pas fixée) et le disponible pour les nouvelles
@@ -18,12 +18,11 @@ const { t } = useI18n()
 const { formaterMontantK: formaterK } = useFormatBudget()
 const ouverte = ref(false)
 const d = computed(() => props.lecture.synthese.detail)
-const enveloppeK = computed(() => eurosVersK(d.value.enveloppe))
 const ventile = computed(() => props.lecture.exercice.ventilation === true)
 const lignes = computed(() => props.lecture.exercice.enveloppeLignes ?? [])
 const changerLignes = (liste: readonly LigneEnveloppeApi[]): void => emit('saisir', 'definirParametresExercice', { enveloppeLignes: liste })
 const changerOption = (e: Event): void => emit('saisir', 'definirParametresExercice', { ventilation: (e.target as HTMLInputElement).checked })
-const valider = (k: number | null): void => emit('saisir', 'definirParametresExercice', { enveloppe: k === null ? null : kVersEuros(k) })
+const valider = (euros: number | null): void => emit('saisir', 'definirParametresExercice', { enveloppe: euros })
 </script>
 
 <template>
@@ -83,11 +82,11 @@ const valider = (k: number | null): void => emit('saisir', 'definirParametresExe
     <FenetreEnveloppe
       v-if="ouverte && !ventile"
       :libelle="t('budget.exercice_budgetaire.globale.titre')"
-      :enveloppe-k="enveloppeK"
+      :enveloppe="d.enveloppe"
       :ligne="undefined"
       trimestre=""
       :campagne="campagne"
-      :globale="{ repartieK: eurosVersK(lecture.synthese.sommeEnveloppes) ?? 0, disponibleK: eurosVersK(d.disponible) }"
+      :globale="{ reparti: lecture.synthese.sommeEnveloppes, disponible: d.disponible }"
       @valider="valider"
       @ferme="ouverte = false"
     />

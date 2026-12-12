@@ -6,6 +6,7 @@ import { estId, typeDeId } from '~/utils/ids'
 import type { FicheVue } from '~/utils/fiches/types'
 import type { Reference } from '~/utils/references'
 import { avecGestesDecision, configDecision, type GestesDecisionApi } from '~/utils/decision'
+import { libellePersonne } from '~/utils/personnes'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
@@ -94,7 +95,7 @@ const colonnesActions = computed(() => [
   { cle: 'echeance', libelle: t('seance.col_echeance') },
   { cle: 'statut', libelle: t('seance.col_statut') },
 ])
-const lignesActions = computed(() => actionsSuivi.value.map((a, rang) => ({ rang, libelle: a.libelle, responsable: a.responsable, echeance: a.echeance, statut: a.statut, action: a })))
+const lignesActions = computed(() => actionsSuivi.value.map((a, rang) => ({ rang, libelle: a.libelle, responsable: libellePersonne(a.responsable, props.fiche.noms), echeance: a.echeance, statut: a.statut, action: a })))
 /** Changer le statut d'une action se fait sur place, sans dialogue : c'est le geste le plus fréquent. */
 const changerStatut = async (i: number, a: ActionSuivi, statut: string, champ: HTMLSelectElement): Promise<void> => {
   message.value = ''
@@ -446,6 +447,7 @@ const decider = async (adr: string): Promise<void> => {
       v-if="edition"
       :action="edition.config"
       :id-objet="fiche.id"
+      :noms="fiche.noms"
       @fait="edition = undefined; emit('change')"
       @ferme="edition = undefined"
     />

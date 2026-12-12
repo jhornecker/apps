@@ -1,0 +1,10 @@
+{
+  "aide": "Tapez un nom pour le chercher dans l'annuaire, ou gardez le texte libre.",
+  "chargement": "Recherche…",
+  "aucun": "Aucune personne de l'annuaire ne correspond : le texte sera gardé tel quel.",
+  "erreur": "La recherche dans l'annuaire a échoué : le texte sera gardé tel quel.",
+  "suggestions": "Personnes de l'annuaire",
+  "nb_suggestions": "{n} personne proposée | {n} personnes proposées",
+  "retirer": "Retirer la personne choisie",
+  "annuaire": "Personne de l'annuaire"
+}

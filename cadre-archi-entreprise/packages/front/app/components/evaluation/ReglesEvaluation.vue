@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -19,7 +20,7 @@ import type { CouleurStatut } from '~/utils/statuts'
 const props = defineProps<{ lecture: LectureEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const filtre = ref<FiltreRegles>('tous')
 const famille = ref('')
@@ -36,7 +37,7 @@ const lignes = computed(() => props.lecture.familles.filter((f) => famille.value
 const colonnes = computed<Colonne[]>(() => (['regle', 'verification', 'statut', 'preuve', 'gestes'] as const).map((cle) => ({ cle, libelle: t(`evaluation.ecran.regles.col.${cle}`), tri: false, entete: cle === 'regle' })))
 const r = (l: Record<string, unknown>) => l as unknown as RegleEvalueeApi & { groupe: string | null }
 const creerNc = async (regle: string): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/creerNcDepuisEvaluation', 'POST', { id: props.lecture.evaluation.id, regles: [regle] }))) emit('change')
+  if (await executer(() => api.creerNcDepuisEvaluation({ id: props.lecture.evaluation.id, regles: [regle] }))) emit('change')
 }
 const COMPTEURS = ['applicables', 'conformes', 'ecarts', 'aConfirmer', 'nonApplicables'] as const
 const statutVerdict = (r: RegleEvalueeApi): string => {
