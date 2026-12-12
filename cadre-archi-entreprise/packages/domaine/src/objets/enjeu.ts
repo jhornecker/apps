@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { EnjId, RegId } from '../id.ts'
 import { DateIso } from '../temps.ts'
-import { champsCommuns } from './commun.ts'
+import { champsCommuns, PersonneDesignee } from './commun.ts'
 
 export const StatutEnjeu = z.enum(['propose', 'valide', 'abandonne'])
 export const OrigineEnjeu = z.enum(['sdsi', 'initiative'])
@@ -72,7 +72,7 @@ export const Enjeu = z.strictObject({
   /** Lecture tolérante des anciens fichiers : sans niveau, un enjeu est opérationnel. */
   niveau: NiveauEnjeu.default('operationnel'),
   origine: OrigineEnjeu,
-  porteur: z.string().trim().min(1).nullable().default(null),
+  porteur: PersonneDesignee.nullable().default(null),
   /** Ancien indicateur texte : lu et ignoré jusqu'à la migration `enjeux_okr`, qui le convertit en résultat clé. Plus modifiable. */
   indicateur: z.string().trim().min(1).nullable().default(null),
   horizon: z.number().int().min(2000).max(2100).nullable().default(null),
