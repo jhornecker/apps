@@ -13,7 +13,7 @@ import Cartouche from '~/components/socle/Cartouche.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import { creerI18n } from '~/i18n/options'
 import PageBudget from '~/pages/budget.vue'
-import { corpsSaisie, eurosVersK, formaterK, formaterMontant, formaterMontantK, formaterNombre, kVersEuros, trimestresDemarrage, type Formateur } from '~/utils/budget'
+import { corpsSaisie, formaterK, formaterMontant, formaterMontantK, formaterNombre, trimestresDemarrage, type Formateur } from '~/utils/budget'
 import { fixerMode } from '../cookies'
 import { exercice2027, FICHE_INI, LIBELLES_PORTEFEUILLES, montantsIni012, RESUME_EXERCICE, synthesesSansCampagne } from './budget-fixtures'
 import { lireTrimestre } from '~/utils/trimestres'
@@ -32,15 +32,12 @@ describe('utils budget : formats par vue-i18n et conversions, aucune règle de g
     expect(sansEspaceInsecable(formaterMontant(850, formateur))).toBe('850 €')
     expect(sansEspaceInsecable(formaterMontant(-240_000, formateur))).toBe('-240 k€')
   })
-  it('k€ seul pour les tableaux (séparateur de milliers), avec unité à la demande, décimales bornées, conversions de saisie', () => {
+  it('k€ seul pour les tableaux (séparateur de milliers), avec unité à la demande, décimales bornées', () => {
     expect(sansEspaceInsecable(formaterK(1_250_000, formateur))).toBe('1 250')
     expect(sansEspaceInsecable(formaterMontantK(1_250_000, formateur))).toBe('1 250 k€')
     expect(formaterNombre(4.456, formateur, 1)).toBe('4,5')
     expect(formaterNombre(4.456, formateur)).toBe('4,46')
     expect(formaterNombre(4.6, formateur, 0)).toBe('5')
-    expect(kVersEuros(12.5)).toBe(12_500)
-    expect(eurosVersK(12_500)).toBe(12.5)
-    expect(eurosVersK(null)).toBeNull()
   })
   it('trimestres : lecture, trimestres proposés au démarrage, corps de saisie', () => {
     expect(lireTrimestre('2027-T3')).toEqual({ annee: 2027, rang: 3 })
@@ -204,7 +201,7 @@ describe('Onglet Budget de l\'initiative (maquette 31) : composants', () => {
   it('run nouveau : saisir un montant sans run annonce un run complet en euros ; vider retire le run', () => {
     const w = monter(RunInitiative, { run: null, modifiable: true })
     const champ = w.getComponent(ChampSaisie)
-    champ.vm.$emit('valider', 30)
+    champ.vm.$emit('valider', 30_000)
     champ.vm.$emit('valider', null)
     expect(w.emitted('changer')?.[0]).toEqual([{ debut: 'livraison', nature: 'autre', annuel: 30_000 }])
     expect(w.emitted('changer')?.[1]).toEqual([null])
@@ -256,7 +253,7 @@ const allerParametres = async (w: Awaited<ReturnType<typeof monterAvecApi>>) => 
 describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
   beforeEach(() => vi.unstubAllGlobals())
 
-  it('affiche l\'exercice : 7,2 M€, 4,1 M€, 895 k€, 2,21 M€, réserve 305, 22 ETP, champs « 7 200 »', async () => {
+  it('affiche l\'exercice : 7,2 M€, 4,1 M€, 895 k€, 2,21 M€, réserve 305, 22 ETP, champs « 7 200 000 »', async () => {
     const { lire } = installerApi()
     const w = await allerParametres(await monterAvecApi(PageBudget))
     expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027')
@@ -265,9 +262,9 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
     expect(w.get('[data-testid="reserve"]').text()).toBe('305 k€')
     expect(texte(w.get('[data-testid="reliquats-aide"]') )).toContain('2 initiatives')
     const valeurs = w.findAll('input').map((i) => sansEspaceInsecable((i.element as HTMLInputElement).value))
-    expect(valeurs).toContain('7 200')
-    expect(valeurs).toContain('1 500')
-    expect(valeurs).toContain('2 600')
+    expect(valeurs).toContain('7 200 000')
+    expect(valeurs).toContain('1 500 000')
+    expect(valeurs).toContain('2 600 000')
   })
 
   const EXERCICE_2028 = { ...RESUME_EXERCICE, id: 'EXE-2028', titre: 'Budget 2028', annee: 2028 }
@@ -310,7 +307,7 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
     const lecturesAvant = lire.mock.calls.filter(([c]) => c === 'budget/exercices/EXE-2027').length
     const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.param.enveloppe_globale'))
     expect(champ).toBeDefined()
-    await champ?.setValue('7 500')
+    await champ?.setValue('7 500 000')
     await champ?.trigger('blur')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/definirParametresExercice', 'POST', { id: 'EXE-2027', empreinte: 'emp-exe', enveloppe: 7_500_000 })
@@ -420,7 +417,7 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     const lecturesAvant = lire.mock.calls.filter(([c]) => c.startsWith('budget/initiatives/') && !c.includes('fiche-arbitrage')).length
     const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.initiative.run_montant'))
     expect(champ).toBeDefined()
-    await champ?.setValue('50')
+    await champ?.setValue('50 000')
     await champ?.trigger('blur')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/definirRunInitiative', 'POST', { id: 'INI-012', empreinte: 'emp-ini', exercice: 'EXE-2027', run: { annuel: 50_000, debut: 'livraison', nature: 'licences' } })

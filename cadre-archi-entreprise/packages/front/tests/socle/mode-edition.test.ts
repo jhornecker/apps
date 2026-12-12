@@ -72,7 +72,7 @@ describe('masque d\'édition des paramètres de l\'exercice', () => {
     const w = monterExercice('edition', true)
     const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.param.enveloppe_globale'))
     expect(champ).toBeDefined()
-    await champ?.setValue('7 500')
+    await champ?.setValue('7 500 000')
     await champ?.trigger('blur')
     expect(w.emitted('saisir')?.[0]).toEqual(['definirParametresExercice', { enveloppe: 7_500_000 }])
   })

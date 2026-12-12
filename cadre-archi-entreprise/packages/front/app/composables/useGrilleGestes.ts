@@ -6,7 +6,6 @@ import type { LigneGrilleApi } from '~/utils/grille'
 import { PRIORITES } from '~/utils/priorisation'
 import type { CouleurStatut } from '~/utils/statuts'
 import { partiesTrimestre } from '~/utils/trimestres'
-import { kVersEuros } from '~/utils/budget'
 
 /**
  * Gestes d'une cellule de la grille (F05) : chacun est une commande existante (`definirPriorite`, `definirStatutBudget`, `retenirInitiative`, `definirDemarrage`)
@@ -62,9 +61,9 @@ export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>, e
     ecrire(async () => { await api.ecrire('commandes/definirDemarrage', 'POST', { id: l.initiative, empreinte: l.empreinte, demarrage: v }) })
   const choisirDuree = (l: LigneGeste, v: string | null): Promise<void> =>
     ecrire(async () => { if (v !== null) await api.ecrire('commandes/definirDemarrage', 'POST', { id: l.initiative, empreinte: l.empreinte, demarrage: l.demarrage, dureeTrimestres: Number(v) }) })
-  /** Étaler (F06) : `kEuros` saisi en k€ (`null` = annuler l'étalement) ; le serveur arrondit, contrôle le plafond et refuse sans rien écrire. */
-  const choisirBuild = (l: LigneGeste, kEuros: number | string | null): Promise<void> =>
-    ecrire(async () => { await api.ecrire('commandes/definirEtalement', 'POST', { id: l.initiative, empreinte: l.empreinte, exercice: exercice(), build: typeof kEuros === 'number' ? kVersEuros(kEuros) : null }) }, l)
+  /** Étaler (F06) : `euros` saisi en euros (`null` = annuler l'étalement) ; le serveur arrondit, contrôle le plafond et refuse sans rien écrire. */
+  const choisirBuild = (l: LigneGeste, euros: number | string | null): Promise<void> =>
+    ecrire(async () => { await api.ecrire('commandes/definirEtalement', 'POST', { id: l.initiative, empreinte: l.empreinte, exercice: exercice(), build: typeof euros === 'number' ? Math.round(euros) : null }) }, l)
   const libelleTrimestre = (q: string): string => t('budget.grille.trimestre', { n: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
   const videDemarrage = (l: LigneGeste): string => (l.souhaite === null ? t('budget.grille.a_placer') : t('budget.grille.souhaite', { trimestre: libelleTrimestre(l.souhaite) }))
   return {

@@ -5,10 +5,10 @@ import IdLink from '~/components/socle/IdLink.vue'
 import Carte from '~/components/socle/Carte.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { eurosVersK, kVersEuros, type LectureExerciceApi } from '~/utils/budget'
+import type { LectureExerciceApi } from '~/utils/budget'
 
 /**
- * Enveloppe globale et charges fixes (maquette 30) : trois saisies en k€, les reliquats calculés et le calcul du disponible pour les
+ * Enveloppe globale et charges fixes (maquette 30) : trois saisies en euros, les reliquats calculés et le calcul du disponible pour les
  * nouvelles demandes. Tout chiffre vient du serveur (`synthese.detail`) ; le composant émet les saisies (`saisir`).
  */
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean }>()
@@ -19,19 +19,20 @@ const reprise = ref(false)
 const e = (): LectureExerciceApi['exercice'] => props.lecture.exercice
 const detail = (): LectureExerciceApi['synthese']['detail'] => props.lecture.synthese.detail
 const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | string | null): void => {
-  emit('saisir', 'definirParametresExercice', { [cle]: v === null ? null : kVersEuros(Number(v)) })
+  emit('saisir', 'definirParametresExercice', { [cle]: v === null ? null : Math.round(Number(v)) })
 }
 </script>
 
 <template>
   <Carte :titre="t('budget.param.enveloppe_titre')">
     <template #action>
-      <small class="aide">{{ t('budget.param.en_k_euros') }}</small>
+      <small class="aide">{{ t('budget.param.en_euros') }}</small>
     </template>
     <div class="lignes">
       <span>{{ t('budget.param.enveloppe_globale') }}</span>
       <ChampSaisie
-        :model-value="eurosVersK(e().enveloppe)"
+        :model-value="e().enveloppe"
+        :largeur="9"
         :modifiable="modifiable"
         :etiquette="t('budget.param.enveloppe_globale')"
         effacable
@@ -39,7 +40,8 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
       />
       <span>{{ t('budget.param.frais_structure') }} <span class="aide">· {{ t('budget.param.frais_structure_aide') }}</span></span>
       <ChampSaisie
-        :model-value="eurosVersK(e().fraisStructure)"
+        :model-value="e().fraisStructure"
+        :largeur="9"
         :modifiable="modifiable"
         :etiquette="t('budget.param.frais_structure')"
         effacable
@@ -47,7 +49,8 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
       />
       <span>{{ t('budget.param.run_existant') }} <span class="aide">· {{ t('budget.param.run_existant_aide') }}</span></span>
       <ChampSaisie
-        :model-value="eurosVersK(e().runExistant)"
+        :model-value="e().runExistant"
+        :largeur="9"
         :modifiable="modifiable"
         :etiquette="t('budget.param.run_existant')"
         effacable

@@ -9,12 +9,11 @@ import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { lireErreurApi } from '~/utils/actions'
-import { kVersEuros } from '~/utils/budget'
 import { urlApercu, type ApercuArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 
 /**
  * Ajustement du coût total (UX-E04-F06, F07, L6) ; depuis F20 (Q2), dans l'onglet Budget de la fiche complète (`AjustementInitiative`), la fiche latérale
- * gardant la revue du reste à faire. Le nouveau coût total, à la hausse ou à la baisse, se saisit en k€ ; le serveur calcule
+ * gardant la revue du reste à faire. Le nouveau coût total, à la hausse ou à la baisse, se saisit en euros ; le serveur calcule
  * l'avant / après (l'écart est imputé au prorata du build de l'exercice et du report, RG-AJU-02) et le refus éventuel (`previsualiserArbitrage`).
  * « Acter l'ajustement » n'est actif que sur un aperçu à jour sans refus ; le motif est facultatif ; la commande est `acterAjustement`. Le front n'affiche que
  * les valeurs du serveur.
@@ -23,7 +22,7 @@ const props = defineProps<{ fiche: FicheArbitrageApi; edition: boolean }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
 const api = useApi()
-const { formaterK, formaterMontantK, ecartBuild } = useFormatBudget()
+const { formaterK, formaterMontantK, formaterNombre, ecartBuild } = useFormatBudget()
 /** Écart de durée effective, signé, en trimestres ; « — » sans écart (mise en forme, aucune règle). */
 const ecartDuree = (avant: number, apres: number): string => (avant === apres ? '—' : t('budget.ajuster.ecart_duree', { n: apres - avant > 0 ? `+${apres - avant}` : `−${avant - apres}` }))
 const peut = computed(() => props.edition && props.fiche.droits.ajustement)
@@ -56,17 +55,17 @@ const lireApercu = async (cible: number, mien: number): Promise<void> => {
  * chevaucher (pas de `useEnvoi.executer`, qui ignorerait la seconde) : seule la réponse de la dernière compte.
  */
 let numero = 0
-const previsualiser = async (kEuros: number | string | null): Promise<void> => {
+const previsualiser = async (euros: number | string | null): Promise<void> => {
   const mien = ++numero
   apercu.value = null
   apercuPour.value = null
   apercuEnvoi.erreur.value = ''
   acteEnvoi.erreur.value = ''
-  if (typeof kEuros !== 'number') {
+  if (typeof euros !== 'number') {
     saisi.value = null
     return
   }
-  const cible = kVersEuros(kEuros)
+  const cible = Math.round(euros)
   saisi.value = cible
   await lireApercu(cible, mien)
 }
@@ -149,10 +148,11 @@ const lignes = computed(() => {
     <div class="nouveau">
       <span aria-hidden="true">{{ t('budget.ajuster.nouveau') }}</span>
       <ChampSaisie
-        :model-value="saisi === null ? null : saisi / 1000"
+        :model-value="saisi"
+        :largeur="9"
         :etiquette="t('budget.ajuster.nouveau')"
         :modifiable="peut"
-        :repli="formaterK(fiche.budget.montants.coutTotalAlloue)"
+        :repli="formaterNombre(fiche.budget.montants.coutTotalAlloue, 0)"
         @valider="previsualiser"
       />
     </div>
