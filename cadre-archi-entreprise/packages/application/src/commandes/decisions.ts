@@ -20,6 +20,7 @@ import {
   type AvisArchitecture,
   type IssuePorte,
   type Initiative,
+  type Objet,
 } from '@cadre/domaine'
 import { evenementDecision, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-decision.ts'
 import { charger, creer, ecrireObjet, enEcriture, enregistrer, estDecidable, inscriptionProchaineSeance, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -182,6 +183,116 @@ export type EntreeDeciderAdr = {
   avis?: AvisArchitecture | undefined
 }
 
+type Aucune = ErreurCommande | null
+
+const estReportee = (issue: IssueDecision): boolean => issue === 'reporte' || issue === 'complement_demande'
+
+/** Contrôles de l'entrée, avant toute lecture : tâches d'instruction attendues (ou non) selon l'issue, report impossible hors séance. */
+const controlerEntreeDecision = (entree: EntreeDeciderAdr): Aucune => {
+  const nouvelles = entree.taches ?? []
+  const reportee = estReportee(entree.issue)
+  if (reportee && nouvelles.length === 0) return validation('taches', 'taches_requises')
+  if (!reportee && nouvelles.length > 0) return validation('taches', 'taches_non_attendues')
+  if (entree.revue === undefined && entree.issue === 'reporte') return validation('issue', 'report_hors_seance')
+  return null
+}
+
+/** Statut visé : l'acceptation et le refus changent le statut, les autres issues le laissent en l'état. */
+const statutVise = (statut: Decision['statut'], issue: IssueDecision): Decision['statut'] => {
+  if (issue === 'accepte') return 'acceptee'
+  return issue === 'refuse' ? 'rejetee' : statut
+}
+
+type Seance = { readonly dateSeance: DateIso | undefined; readonly inscription: LienInscription | undefined }
+
+/** Revue à l'ordre du jour validé et inscription de l'ADR sans issue (décision en séance) ; l'ADR doit être décidable. */
+const lireSeance = async (deps: DepsEcriture, entree: EntreeDeciderAdr, adr: Decision): Promise<Result<Seance, ErreurCommande>> => {
+  if (entree.revue === undefined) return estDecidable(adr) ? ok({ dateSeance: undefined, inscription: undefined }) : err({ code: 'etat_incompatible', id: adr.id, statut: adr.statut })
+  const revue = await charger(deps.depot, entree.revue, 'instance')
+  if (!revue.ok) return revue
+  if (revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
+  const inscription = adr.liens.find((l): l is LienInscription => l.type === 'inscrit_a' && l.cible === entree.revue)
+  if (inscription === undefined) return err({ code: 'objet_introuvable', id: entree.revue })
+  if (inscription.issue !== null) return err({ code: 'etat_incompatible', id: adr.id, statut: inscription.issue })
+  if (!estDecidable(adr)) return err({ code: 'etat_incompatible', id: adr.id, statut: adr.statut })
+  return ok({ dateSeance: revue.valeur.date, inscription })
+}
+
+/**
+ * Liens de l'ADR après l'issue. Écart accepté : l'ADR porte la date de revue (lien `accepte`) ; le maintenir demande une nouvelle date.
+ * Un écart accepté doit avoir une date de revue dans le futur (comme `accepterNcParAdr`), même quand elle vient du lien préparé.
+ */
+const liensApresIssue = (adr: Decision, issue: IssueDecision, seance: Seance, dateSeance: DateIso, dateRevue: DateIso | undefined): Result<Lien[], ErreurCommande> => {
+  let liens: Lien[] = adr.liens.map((l) => (seance.inscription !== undefined && l === seance.inscription ? { ...seance.inscription, issue } : l))
+  if (issue !== 'accepte') return ok(liens)
+  if (adr.liens.some((l) => l.type === 'accepte')) {
+    if (adr.statut === 'acceptee' && dateRevue === undefined) return err(validation('dateRevue', 'date_revue_requise'))
+    if (dateRevue !== undefined) {
+      if (compareDatesIso(dateRevue, dateSeance) <= 0) return err(validation('dateRevue', 'date_revue_passee'))
+      liens = liens.map((l) => (l.type === 'accepte' ? { ...l, dateRevue } : l))
+    }
+  }
+  if (liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, dateSeance) <= 0)) return err(validation('dateRevue', 'date_revue_passee'))
+  return ok(liens)
+}
+
+/** Règles à faire évoluer (nouvelle version) par l'acceptation d'un ADR soumis : toutes lues et validées avant la première écriture. */
+const reglesEvoluees = async (deps: DepsEcriture, adr: Decision, issue: IssueDecision): Promise<Result<Regle[], ErreurCommande>> => {
+  const regles: Regle[] = []
+  if (issue !== 'accepte' || adr.statut !== 'soumise') return ok(regles)
+  for (const l of adr.liens) {
+    if (l.type !== 'agit_sur') continue
+    const regle = await charger(deps.depot, l.cible, 'regle')
+    if (!regle.ok) return regle
+    if (regle.valeur.statut === 'retiree') return err({ code: 'etat_incompatible', id: regle.valeur.id, statut: regle.valeur.statut })
+    regles.push({
+      ...regle.valeur,
+      version: regle.valeur.version + 1,
+      origine: 'adr',
+      statut: l.action === 'cree' && regle.valeur.statut === 'brouillon' ? 'active' : regle.valeur.statut,
+    })
+  }
+  return ok(regles)
+}
+
+/**
+ * L4-E10 : accepter une décision de porte fait avancer le cycle de validation de l'initiative ; accepter un avis d'architecture
+ * remplit le prérequis de la porte B. Lu et validé avant la première écriture ; une cible disparue n'empêche pas la décision
+ * (alerte `porte_sans_effet` à la lecture).
+ */
+const effetSurInitiative = async (deps: DepsEcriture, adr: Decision, issue: IssueDecision, entree: EntreeDeciderAdr, liens: Lien[], decideur: string): Promise<Result<{ initiative: Initiative | null; liens: Lien[] }, ErreurCommande>> => {
+  if (issue !== 'accepte' || adr.statut !== 'soumise') return ok({ initiative: null, liens })
+  const effet = await effetValidation(deps, adr, { issuePorte: entree.issuePorte, avis: entree.avis })
+  if (!effet.ok) return effet
+  if (effet.valeur === null) return ok({ initiative: null, liens })
+  const { lien, initiative } = effet.valeur
+  const p = await preparer(deps, initiative, decideur)
+  if (!p.ok) return p
+  return ok({ initiative: p.valeur as Initiative, liens: liens.map((l) => (l.type === lien.type && l.cible === lien.cible ? lien : l)) })
+}
+
+const preparerEnsemble = async (deps: DepsEcriture, regles: readonly Regle[], decideur: string): Promise<Result<Objet[], ErreurCommande>> => {
+  const preparees: Objet[] = []
+  for (const regle of regles) {
+    const p = await preparer(deps, regle, decideur)
+    if (!p.ok) return p
+    preparees.push(p.valeur)
+  }
+  return ok(preparees)
+}
+
+/** Les écritures ne peuvent plus échouer que par panne technique (exception) : la décision d'abord, puis ses effets. Rend la première. */
+const ecrireEnsemble = async (deps: DepsEcriture, objets: readonly [Objet, ...Objet[]], decideur: string): Promise<Result<Objet, ErreurCommande>> => {
+  const [premier, ...suite] = objets
+  const ecrit = await ecrireObjet(deps, premier, decideur)
+  if (!ecrit.ok) return ecrit
+  for (const objet of suite) {
+    const ecrite = await ecrireObjet(deps, objet, decideur)
+    if (!ecrite.ok) return ecrite
+  }
+  return ecrit
+}
+
 /**
  * Pose l'issue d'un ADR, en séance (revue à l'ordre du jour validé) ou hors séance. `accepte` et `refuse` changent le statut
  * et renseignent `validePar` ; `reporte` et `complement_demande` le laissent en l'état et **exigent des tâches** d'instruction.
@@ -199,77 +310,27 @@ export const deciderAdr =
     const motif = motifValide(entree.motif)
     if (!motif.ok) return motif
     const issue = entree.issue
-    const reportee = issue === 'reporte' || issue === 'complement_demande'
+    const refus = controlerEntreeDecision(entree)
+    if (refus !== null) return err(refus)
     const nouvelles = entree.taches ?? []
-    if (reportee && nouvelles.length === 0) return err(validation('taches', 'taches_requises'))
-    if (!reportee && nouvelles.length > 0) return err(validation('taches', 'taches_non_attendues'))
-    if (entree.revue === undefined && issue === 'reporte') return err(validation('issue', 'report_hors_seance'))
     return enEcriture(async () => {
       const adr = await charger(deps.depot, entree.id, 'decision')
       if (!adr.ok) return adr
-      const revue = entree.revue === undefined ? undefined : await charger(deps.depot, entree.revue, 'instance')
-      if (revue !== undefined && !revue.ok) return revue
-      if (revue?.ok && revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
-      const inscription = entree.revue === undefined ? undefined : adr.valeur.liens.find((l): l is LienInscription => l.type === 'inscrit_a' && l.cible === entree.revue)
-      if (entree.revue !== undefined) {
-        if (inscription === undefined) return err({ code: 'objet_introuvable', id: entree.revue })
-        if (inscription.issue !== null) return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: inscription.issue })
-      }
-      if (!estDecidable(adr.valeur)) return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: adr.valeur.statut })
+      const seance = await lireSeance(deps, entree, adr.valeur)
+      if (!seance.ok) return seance
 
-      let vers = adr.valeur.statut
-      if (issue === 'accepte') vers = 'acceptee'
-      else if (issue === 'refuse') vers = 'rejetee'
+      const vers = statutVise(adr.valeur.statut, issue)
       const passage = verifierTransition('decision', adr.valeur.statut, vers)
       if (!passage.ok) return passage
       const aujourdhui = deps.horloge.aujourdhui()
-      const dateSeance = revue?.ok ? revue.valeur.date : aujourdhui
+      const liensIssue = liensApresIssue(adr.valeur, issue, seance.valeur, seance.valeur.dateSeance ?? aujourdhui, entree.dateRevue)
+      if (!liensIssue.ok) return liensIssue
+      const regles = await reglesEvoluees(deps, adr.valeur, issue)
+      if (!regles.ok) return regles
+      const effet = await effetSurInitiative(deps, adr.valeur, issue, entree, liensIssue.valeur, decideur)
+      if (!effet.ok) return effet
+      const { initiative, liens } = effet.valeur
 
-      // Écart accepté : l'ADR porte la date de revue (lien `accepte`) ; le maintenir demande une nouvelle date.
-      let liens = adr.valeur.liens.map((l) => (inscription !== undefined && l === inscription ? { ...inscription, issue } : l))
-      const porteDateRevue = adr.valeur.liens.some((l) => l.type === 'accepte')
-      if (issue === 'accepte' && porteDateRevue) {
-        if (adr.valeur.statut === 'acceptee' && entree.dateRevue === undefined) return err(validation('dateRevue', 'date_revue_requise'))
-        if (entree.dateRevue !== undefined) {
-          const nouvelle = entree.dateRevue
-          if (compareDatesIso(nouvelle, dateSeance) <= 0) return err(validation('dateRevue', 'date_revue_passee'))
-          liens = liens.map((l) => (l.type === 'accepte' ? { ...l, dateRevue: nouvelle } : l))
-        }
-      }
-
-      // Un écart accepté doit avoir une date de revue dans le futur (comme `accepterNcParAdr`), même quand elle vient du lien préparé.
-      if (issue === 'accepte' && liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, dateSeance) <= 0)) return err(validation('dateRevue', 'date_revue_passee'))
-
-      // Règles à faire évoluer : toutes lues et validées avant la première écriture.
-      const regles: Regle[] = []
-      if (issue === 'accepte' && adr.valeur.statut === 'soumise') {
-        for (const l of adr.valeur.liens) {
-          if (l.type !== 'agit_sur') continue
-          const regle = await charger(deps.depot, l.cible, 'regle')
-          if (!regle.ok) return regle
-          if (regle.valeur.statut === 'retiree') return err({ code: 'etat_incompatible', id: regle.valeur.id, statut: regle.valeur.statut })
-          regles.push({
-            ...regle.valeur,
-            version: regle.valeur.version + 1,
-            origine: 'adr',
-            statut: l.action === 'cree' && regle.valeur.statut === 'brouillon' ? 'active' : regle.valeur.statut,
-          })
-        }
-      }
-      // L4-E10 : accepter une décision de porte fait avancer le cycle de validation de l'initiative ; accepter un avis d'architecture
-      // remplit le prérequis de la porte B. Lu et validé avant la première écriture ; une cible disparue n'empêche pas la décision
-      // (alerte `porte_sans_effet` à la lecture).
-      let initiative: Initiative | null = null
-      if (issue === 'accepte' && adr.valeur.statut === 'soumise') {
-        const effet = await effetValidation(deps, adr.valeur, { issuePorte: entree.issuePorte, avis: entree.avis })
-        if (!effet.ok) return effet
-        if (effet.valeur !== null) {
-          const p = await preparer(deps, effet.valeur.initiative, decideur)
-          if (!p.ok) return p
-          initiative = p.valeur as Initiative
-          liens = liens.map((l) => (l.type === effet.valeur?.lien.type && l.cible === effet.valeur.lien.cible ? effet.valeur.lien : l))
-        }
-      }
       const contexte = { date: aujourdhui, auteur: decideur }
       const nature = { nature: 'issue' as const, vers, issue, revue: entree.revue ?? null, motif: motif.valeur }
       const decide = await preparer(deps, {
@@ -281,23 +342,10 @@ export const deciderAdr =
         ...(vers === adr.valeur.statut ? {} : { dateDecision: aujourdhui, validePar: decideur }),
       }, decideur)
       if (!decide.ok) return decide
-      const preparees = []
-      for (const regle of regles) {
-        const p = await preparer(deps, regle, decideur)
-        if (!p.ok) return p
-        preparees.push(p.valeur)
-      }
-      // Les écritures ne peuvent plus échouer que par panne technique (exception).
-      const ecrit = await ecrireObjet(deps, decide.valeur, decideur)
+      const preparees = await preparerEnsemble(deps, regles.valeur, decideur)
+      if (!preparees.ok) return preparees
+      const ecrit = await ecrireEnsemble(deps, [decide.valeur, ...preparees.valeur, ...(initiative === null ? [] : [initiative])], decideur)
       if (!ecrit.ok) return ecrit
-      for (const regle of preparees) {
-        const ecrite = await ecrireObjet(deps, regle, decideur)
-        if (!ecrite.ok) return ecrite
-      }
-      if (initiative !== null) {
-        const ecrite = await ecrireObjet(deps, initiative, decideur)
-        if (!ecrite.ok) return ecrite
-      }
       return ok(ecrit.valeur as Decision)
     })
   }

@@ -211,102 +211,116 @@ export type EntreeVerification = {
 
 export type ResultatVerification = { readonly colonnes: readonly ColonneVerifiee[]; readonly douteuses: number; readonly ignoreesParExces: number }
 
+type CelluleLue = TableauLu['lignes'][number]['cellules'][number]
+type Suivi = { readonly idCode: number | null; readonly parCle: ReadonlyMap<string, ChampTableau>; readonly pris: Set<string>; titrePris: boolean }
+
+const colonneIdentifiante = (p: ProfilColonne): ColonneVerifiee => ({ correspondance: { rang: p.rang, entete: p.entete, role: 'identifiant', champ: null, etat: 'sure', raison: null, unite: null, format: null }, douteuse: false, brut: null })
+
+/** Un seul titre, fait de texte : le nom que le code compare à ceux des objets visibles. */
+const verifierTitre = (s: Suivi, p: ProfilColonne, cellules: readonly CelluleLue[]): ColonneVerifiee => {
+  const textes = cellules.filter((c) => texteDe(c) !== '')
+  if (s.titrePris) return refusee(p, 'champ_en_double')
+  if (textes.length === 0 || textes.filter((c) => typeof c === 'string' && nombreDepuisTexte(c) === undefined && motifCellule(c) === null).length / textes.length < 0.8) return refusee(p, 'valeurs_illisibles')
+  s.titrePris = true
+  return { correspondance: { rang: p.rang, entete: p.entete, role: 'titre', champ: null, etat: 'sure', raison: null, unite: null, format: null }, douteuse: false, brut: null }
+}
+
+type Decision = { readonly unite: UniteMontant | null; readonly format: FormatDate | null; readonly attente: RaisonColonne | null; readonly motif: string | null; readonly refus: boolean; readonly douteuse: boolean }
+const AUCUNE: Decision = { unite: null, format: null, attente: null, motif: null, refus: false, douteuse: false }
+
+const deciderMontant = (p: ProfilColonne, champ: ChampTableau, remplies: readonly CelluleLue[], reponses: ReadonlyMap<string, string> | undefined): Decision => {
+  if (!GENRES_MONTANT.has(champ.champ.genre)) return AUCUNE
+  const d = decideUnite(p.entete, remplies)
+  if (d.unite !== null) return { ...AUCUNE, unite: d.unite }
+  const r = reponses?.get('unite_contradictoire')
+  if (r === 'euros' || r === 'milliers_euros' || r === 'millions_euros') return { ...AUCUNE, unite: r, douteuse: true }
+  if (r === 'ne_pas_utiliser') return { ...AUCUNE, refus: true, douteuse: true }
+  return { ...AUCUNE, attente: 'unite_contradictoire', douteuse: true }
+}
+
+const deciderDate = (champ: ChampTableau, remplies: readonly CelluleLue[], reponses: ReadonlyMap<string, string> | undefined): Decision => {
+  if (!GENRES_DATE.has(champ.champ.genre)) return AUCUNE
+  const d = decideFormat(remplies)
+  if (d.format !== null) return { ...AUCUNE, format: d.format }
+  const r = reponses?.get('jour_mois_indecidable')
+  if (r === 'jour_mois' || r === 'mois_jour') return { ...AUCUNE, format: r, douteuse: true }
+  if (r === 'ne_pas_utiliser') return { ...AUCUNE, refus: true, douteuse: true }
+  return { ...AUCUNE, attente: 'jour_mois_indecidable', motif: d.ambigu === '' ? null : d.ambigu, douteuse: true }
+}
+
+const deciderSousEnveloppes = (champ: ChampTableau, reponses: ReadonlyMap<string, string> | undefined): Decision => {
+  if (champ.champ.genre !== 'sous_enveloppes') return AUCUNE
+  const r = reponses?.get('sous_enveloppes_a_preciser')
+  if (r === 'ne_pas_utiliser') return { ...AUCUNE, refus: true, douteuse: true }
+  return { ...AUCUNE, attente: r === 'ajouter' || r === 'remplacer' ? null : 'sous_enveloppes_a_preciser', douteuse: true }
+}
+
+const fusionner = (a: Decision, b: Decision): Decision => ({
+  unite: a.unite ?? b.unite, format: a.format ?? b.format, attente: b.attente ?? a.attente, motif: b.motif ?? a.motif, refus: a.refus || b.refus, douteuse: a.douteuse || b.douteuse,
+})
+
+/** Unité, format de date, sous-enveloppes : décidés par l'en-tête et les cellules, sinon une question. */
+const deciderChamp = (p: ProfilColonne, champ: ChampTableau, remplies: readonly CelluleLue[], reponses: ReadonlyMap<string, string> | undefined): Decision =>
+  [deciderMontant(p, champ, remplies, reponses), deciderDate(champ, remplies, reponses), deciderSousEnveloppes(champ, reponses)].reduce(fusionner)
+
+type Entete = { readonly fin: ColonneVerifiee } | { readonly fin?: undefined; readonly douteuse: boolean }
+
+/** L'en-tête dit-il ce champ ? Le modèle propose, le code contrôle (un en-tête sans mot commun avec le champ, ou trop court, est une question oui ou non). */
+const verifierEntete = (e: EntreeVerification, p: ProfilColonne, cle: string, champ: ChampTableau, reponses: ReadonlyMap<string, string> | undefined): Entete => {
+  const courte = p.entete.replaceAll(/[^\p{L}\p{N}]/gu, '').length < 3 && !(e.tableau.sansEntetes && e.demandes.size > 0)
+  const accordee = e.demandes.has(cle) || (!courte && enteteAccordee(p.entete, cle, champ.libelle, champ.champ.genre))
+  if (accordee) return { douteuse: false }
+  const rE = reponses?.get('entete_incertain')
+  if (rE === 'non') return { fin: refusee(p, 'sans_champ') }
+  if (rE === 'oui') return { douteuse: true }
+  return { fin: { correspondance: { rang: p.rang, entete: p.entete, role: 'champ', champ: cle, etat: 'incertaine', raison: 'entete_incertain', unite: null, format: null }, douteuse: true, brut: null } }
+}
+
+/** Un champ du catalogue permis, pas déjà pris, lisible et (pour les sous-enveloppes) nommé par l'en-tête : sinon la raison du refus. */
+const refusDeChamp = (e: EntreeVerification, s: Suivi, p: ProfilColonne, cle: string | null, remplies: readonly CelluleLue[]): { champ: ChampTableau; cle: string } | RaisonColonne => {
+  const champ = cle === null ? undefined : s.parCle.get(cle)
+  if (cle === null || champ === undefined || (e.demandes.size > 0 && !e.demandes.has(cle))) return 'champ_inconnu'
+  if (s.pris.has(cle)) return 'champ_en_double'
+  if (s.pris.size >= CHAMPS_SOURCE_MAX) return 'trop_de_champs'
+  // Lisibilité sur **toutes** les cellules : 80 % (liste : 50 %, le reste devient des valeurs inconnues).
+  if (partLisible(champ.champ, remplies, champ.ctx) < (GENRES_LISTE.has(champ.champ.genre) ? 50 : 80)) return 'valeurs_illisibles'
+  // Sous-enveloppes : la nature et la source se lisent dans l'en-tête, jamais ailleurs (« Capex interne »).
+  if (champ.champ.genre === 'sous_enveloppes' && sousEnveloppeDeEntete(p.entete) === undefined) return 'champ_inconnu'
+  return { champ, cle }
+}
+
+const verifierChamp = (e: EntreeVerification, s: Suivi, p: ProfilColonne, cle: string | null, cellules: readonly CelluleLue[]): ColonneVerifiee => {
+  const remplies = cellules.filter((c) => texteDe(c) !== '')
+  const choix = refusDeChamp(e, s, p, cle, remplies)
+  if (typeof choix === 'string') return refusee(p, choix)
+  s.pris.add(choix.cle)
+  const reponses = e.reponses.get(p.rang)
+  const entete = verifierEntete(e, p, choix.cle, choix.champ, reponses)
+  if (entete.fin !== undefined) return entete.fin
+  const d = deciderChamp(p, choix.champ, remplies, reponses)
+  if (d.refus) return refusee(p, 'sans_champ')
+  return { correspondance: finaliser(p, choix.champ, d.attente, d.unite, d.format), douteuse: entete.douteuse || d.douteuse, brut: d.motif }
+}
+
+const verifierColonne = (e: EntreeVerification, s: Suivi, p: ProfilColonne): ColonneVerifiee => {
+  if (p.masquee) return refusee(p, 'colonne_masquee')
+  if (p.sensible) return refusee(p, 'colonne_sensible')
+  if (p.rang === s.idCode) return colonneIdentifiante(p)
+  const brut = e.propose.get(p.rang)
+  if (brut === undefined || brut.role === 'ignoree' || brut.role === 'identifiant') return refusee(p, brut?.role === 'identifiant' ? 'valeurs_illisibles' : 'sans_champ')
+  const cellules = e.tableau.lignes.map((l) => l.cellules[p.rang - 1] ?? null)
+  if (brut.role === 'titre') return verifierTitre(s, p, cellules)
+  return verifierChamp(e, s, p, brut.champ, cellules)
+}
+
 /**
  * Vérifie, colonne par colonne, ce que le modèle propose (§ 5). Une colonne masquée ou sensible n'est jamais utilisée ; un champ hors catalogue, en double ou de trop est refusé ;
  * un champ dont les cellules sont trop souvent illisibles est refusé ; l'identifiant n'est celui du modèle que si le code le reconnaît à son motif. Les colonnes douteuses (unité
  * contradictoire, jour et mois indécidables, sous-enveloppes, en-tête incertain) sont comptées : au-delà de `SEUIL_PROBLEMES_CHAT`, aucune question n'est posée, elles sont non utilisées.
  */
 export const verifierColonnes = (e: EntreeVerification): ResultatVerification => {
-  const idCode = colonneIdentifiant(e.profils)
-  const parCle = new Map(e.champs.map((c) => [c.champ.champ, c]))
-  const pris = new Set<string>()
-  let titrePris = false
-  const sortie: ColonneVerifiee[] = []
-  for (const p of e.profils) {
-    if (p.masquee) { sortie.push(refusee(p, 'colonne_masquee')); continue }
-    if (p.sensible) { sortie.push(refusee(p, 'colonne_sensible')); continue }
-    const brut = e.propose.get(p.rang)
-    const cellules = e.tableau.lignes.map((l) => l.cellules[p.rang - 1] ?? null)
-    if (p.rang === idCode) {
-      sortie.push({ correspondance: { rang: p.rang, entete: p.entete, role: 'identifiant', champ: null, etat: 'sure', raison: null, unite: null, format: null }, douteuse: false, brut: null })
-      continue
-    }
-    if (brut === undefined || brut.role === 'ignoree' || brut.role === 'identifiant') { sortie.push(refusee(p, brut?.role === 'identifiant' ? 'valeurs_illisibles' : 'sans_champ')); continue }
-    if (brut.role === 'titre') {
-      // Un seul titre, fait de texte : le nom que le code compare à ceux des objets visibles.
-      const textes = cellules.filter((c) => texteDe(c) !== '')
-      if (titrePris) { sortie.push(refusee(p, 'champ_en_double')); continue }
-      if (textes.length === 0 || textes.filter((c) => typeof c === 'string' && nombreDepuisTexte(c) === undefined && motifCellule(c) === null).length / textes.length < 0.8) { sortie.push(refusee(p, 'valeurs_illisibles')); continue }
-      titrePris = true
-      sortie.push({ correspondance: { rang: p.rang, entete: p.entete, role: 'titre', champ: null, etat: 'sure', raison: null, unite: null, format: null }, douteuse: false, brut: null })
-      continue
-    }
-    const cle = brut.champ
-    const champ = cle === null ? undefined : parCle.get(cle)
-    if (cle === null || champ === undefined || (e.demandes.size > 0 && !e.demandes.has(cle))) { sortie.push(refusee(p, 'champ_inconnu')); continue }
-    if (pris.has(cle)) { sortie.push(refusee(p, 'champ_en_double')); continue }
-    if (pris.size >= CHAMPS_SOURCE_MAX) { sortie.push(refusee(p, 'trop_de_champs')); continue }
-    const remplies = cellules.filter((c) => texteDe(c) !== '')
-    // Lisibilité sur **toutes** les cellules : 80 % (liste : 50 %, le reste devient des valeurs inconnues).
-    const lisible = partLisible(champ.champ, remplies, champ.ctx)
-    if (lisible < (GENRES_LISTE.has(champ.champ.genre) ? 50 : 80)) { sortie.push(refusee(p, 'valeurs_illisibles')); continue }
-    // Sous-enveloppes : la nature et la source se lisent dans l'en-tête, jamais ailleurs (« Capex interne »).
-    const sous = champ.champ.genre === 'sous_enveloppes' ? sousEnveloppeDeEntete(p.entete) : undefined
-    if (champ.champ.genre === 'sous_enveloppes' && sous === undefined) { sortie.push(refusee(p, 'champ_inconnu')); continue }
-    pris.add(cle)
-    const reponses = e.reponses.get(p.rang)
-    let douteuse = false
-    let raison: RaisonColonne | null = null
-    let unite: UniteMontant | null = null
-    let format: FormatDate | null = null
-    let motif: string | null = null
-    // 1. L'en-tête dit-il ce champ ? Le modèle propose, le code contrôle (un en-tête sans mot commun avec le champ, ou trop court, est une question oui ou non).
-    const courte = p.entete.replaceAll(/[^\p{L}\p{N}]/gu, '').length < 3 && !(e.tableau.sansEntetes && e.demandes.size > 0)
-    const accordee = e.demandes.has(cle) || (!courte && enteteAccordee(p.entete, cle, champ.libelle, champ.champ.genre))
-    if (!accordee) {
-      douteuse = true
-      const rE = reponses?.get('entete_incertain')
-      if (rE === 'non') { sortie.push(refusee(p, 'sans_champ')); continue }
-      if (rE !== 'oui') {
-        sortie.push({ correspondance: { rang: p.rang, entete: p.entete, role: 'champ', champ: cle, etat: 'incertaine', raison: 'entete_incertain', unite: null, format: null }, douteuse, brut: null })
-        continue
-      }
-    }
-    // 2. Unité, format de date, sous-enveloppes : décidés par l'en-tête et les cellules, sinon une question.
-    let attente: RaisonColonne | null = null
-    let refus = false
-    if (GENRES_MONTANT.has(champ.champ.genre)) {
-      const d = decideUnite(p.entete, remplies)
-      unite = d.unite
-      if (unite === null) {
-        douteuse = true
-        const r = reponses?.get('unite_contradictoire')
-        if (r === 'euros' || r === 'milliers_euros' || r === 'millions_euros') unite = r
-        else if (r === 'ne_pas_utiliser') refus = true
-        else attente = 'unite_contradictoire'
-      }
-    }
-    if (GENRES_DATE.has(champ.champ.genre)) {
-      const d = decideFormat(remplies)
-      format = d.format
-      if (format === null) {
-        douteuse = true
-        const r = reponses?.get('jour_mois_indecidable')
-        if (r === 'jour_mois' || r === 'mois_jour') format = r
-        else if (r === 'ne_pas_utiliser') refus = true
-        else { attente = 'jour_mois_indecidable'; motif = d.ambigu === '' ? null : d.ambigu }
-      }
-    }
-    if (champ.champ.genre === 'sous_enveloppes') {
-      douteuse = true
-      const r = reponses?.get('sous_enveloppes_a_preciser')
-      if (r === 'ne_pas_utiliser') refus = true
-      else if (r !== 'ajouter' && r !== 'remplacer') attente = 'sous_enveloppes_a_preciser'
-    }
-    raison = attente
-    if (refus) { sortie.push(refusee(p, 'sans_champ')); continue }
-    sortie.push({ correspondance: finaliser(p, champ, raison, unite, format), douteuse, brut: motif })
-  }
+  const suivi: Suivi = { idCode: colonneIdentifiant(e.profils), parCle: new Map(e.champs.map((c) => [c.champ.champ, c])), pris: new Set(), titrePris: false }
+  const sortie = e.profils.map((p) => verifierColonne(e, suivi, p))
   const douteuses = sortie.filter((c) => c.douteuse).length
   if (douteuses > LIMITES_CHAT.problemesChat) {
     const ignorees = sortie.map((c): ColonneVerifiee => (c.douteuse ? { correspondance: { ...c.correspondance, role: 'ignoree', champ: null, etat: 'refusee', raison: 'trop_de_colonnes_douteuses', unite: null, format: null }, douteuse: false, brut: null } : c))

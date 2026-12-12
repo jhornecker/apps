@@ -1,10 +1,11 @@
 import {
   arbitrageBudgetaire, atterrissageExercice, bilanDeCampagne, Cliche as ClicheSchema, CampagneId, campagneDe, cloturer, controlerCloture, controlerClotureExercice, DecisionId, err, ExerciceId, idCampagne,
   InstanceId, lireCampagneId, ok, referenceActe, syntheseDeCampagne,
-  type Cliche, type ClotureCampagne, type Exercice, type Instance, type NatureCliche, type PeriodeCampagne, type Result,
+  type ArbitrageBudgetaire, type Cliche, type ClicheBudget, type ClotureCampagne, type DateIso, type Exercice, type Instance, type NatureCliche, type PeriodeCampagne, type Result, type SnapshotsActes,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
+import type { DepotDocumentsFiges } from '../ports/depot-documents-figes.ts'
 import type { Journal } from '../ports/journal.ts'
 import { chargerCampagne, type DepsCampagne } from '../requetes/campagne.ts'
 import { actesDeLaCampagne, photoCourante, snapshotsDe, type DepsSnapshots } from '../requetes/snapshots.ts'
@@ -67,136 +68,171 @@ const essayer = async <T>(id: string, ecrire: () => Promise<Result<T, ErreurComm
 /** V15-5 : le motif de l'écart va dans le corps markdown de la décision, sous un titre fixe (aucun champ ajouté). */
 export const corpsDecisionCloture = (motif: string | undefined): string => (motif === undefined ? '' : `## Motif de l'écart\n\n${motif}\n`)
 
+type LectureCloture = { readonly courant: Exercice; readonly campagne: CampagneId; readonly seance: Instance | null }
+
+/** 1. Lecture et contrôles, avant toute écriture. Déjà clôturée : le résultat est rendu tel quel, rien n'est écrit. */
+const lireCloture = async (deps: DepsClotureCampagne, exerciceId: string, periode: PeriodeCampagne, lu: Lue): Promise<Result<LectureCloture | ResultatCloture, ErreurCommande>> => {
+  const lue = await charger(deps.depot, exerciceId, 'exercice')
+  if (!lue.ok) return lue
+  const courant: Exercice = lue.valeur
+  const campagne = idCampagne(courant.id, periode)
+  const controle = periode === 'annuelle' ? controlerClotureExercice(courant) : controlerCloture(courant, periode)
+  if (!controle.ok) return controle
+  if (controle.valeur === 'deja_cloturee') return ok({ campagne, dejaCloturee: true, cloture: campagneDe(courant, periode)?.cloture ?? null, exercice: courant })
+  if (lu.empreinte !== undefined && lu.empreinte !== empreinteObjet(courant)) return err({ code: 'conflit_modification', id: courant.id })
+  if (lu.seance === undefined) return ok({ courant, campagne, seance: null })
+  const s = await charger(deps.depot, lu.seance, 'instance')
+  return s.ok ? ok({ courant, campagne, seance: s.valeur }) : s
+}
+
+type Photo = { readonly bilan: ClotureCampagne['bilan']; readonly budget: Cliche['budget']; readonly final: Cliche }
+
+/** 2. Bilan (RG-CLO-01) et photo : le cliché final porte la campagne et son bilan. */
+const photographier = async (deps: DepsClotureCampagne, depot: DepotDocumentsFiges<Cliche>, courant: Exercice, campagne: CampagneId, periode: PeriodeCampagne, auteur: string): Promise<Result<Photo, ErreurCommande>> => {
+  const charge = await chargerCampagne(deps, courant.id)
+  if (!charge.ok) return charge
+  const { cadre, lignes } = chargerPeriode(charge.valeur)
+  const synthese = syntheseDeCampagne(cadre, lignes, periode)
+  if (synthese === undefined) return err({ code: 'objet_introuvable', id: campagne })
+  const bilan = bilanDeCampagne(synthese, atterrissageExercice(cadre, lignes))
+  const budget = { ...(await photoCourante(deps, courant)), campagne: { campagne, bilan } }
+  const natureFinale: NatureCliche = periode === 'annuelle' ? 'cloture_exercice' : 'cloture_campagne'
+  const motifCliche = periode === 'annuelle' ? courant.titre : campagne
+  const final = await preparerCliche(deps, depot, { motif: motifCliche, auteur, budget: { nature: natureFinale, officiel: natureFinale === 'cloture_exercice', restaure: null, budget } })
+  return final.ok ? ok({ bilan, budget, final: final.valeur }) : final
+}
+
+type Figes = { readonly existants: readonly ClicheBudget<Cliche>[]; readonly actes: SnapshotsActes; readonly memePhoto: (c: Cliche) => Cliche | null }
+
+/** Rejouer après un échec : un cliché de même nature et de même photo, qu'aucune décision n'acte (sa décision a été retirée par la compensation), est réutilisé. */
+const clichesFiges = async (deps: DepsClotureCampagne, exerciceId: Exercice['id']): Promise<Figes> => {
+  const existants = await snapshotsDe(deps, exerciceId)
+  const actes = await actesDeLaCampagne(deps)
+  const memePhoto = (c: Cliche): Cliche | null =>
+    existants.find((x) => x.nature === c.nature && !actes.has(x.id) && JSON.stringify(x.budget) === JSON.stringify(c.budget)) ?? null
+  return { existants, actes, memePhoto }
+}
+
+/** 3. Décision (RG-CLO-01, V15-5) : différentiel depuis la référence (RG-SNP-08), motif dans le corps. */
+const decisionDeCloture = (id: DecisionId, lu: Lue, auteur: string, seance: Instance | null, aujourdhui: DateIso, arbitrage: ArbitrageBudgetaire) => ({
+  id, type: 'decision', typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: lu.titre, corps: corpsDecisionCloture(lu.motif), decideur: auteur,
+  typeInstance: seance?.typeInstance ?? null, portefeuille: seance?.portefeuille ?? null, dateDecision: aujourdhui, arbitrageBudgetaire: arbitrage,
+  liens: seance === null ? [] : [{ type: 'inscrit_a', cible: seance.id, ordre: null, dureeMin: null, issue: 'accepte' }],
+  trace: [evenementDecision({ statut: 'brouillon' }, { date: aujourdhui, auteur }, { nature: 'issue', vers: 'acceptee', motif: '', issue: 'accepte', revue: seance?.id ?? null })],
+  creeLe: aujourdhui, creePar: auteur,
+})
+
+const arbitrageDeCloture = (snapshotFinal: Cliche, budget: Cliche['budget'], existants: Figes['existants'], actes: Figes['actes'], campagne: CampagneId, bilan: ClotureCampagne['bilan']): ArbitrageBudgetaire => {
+  const cibleDecision = { ...snapshotFinal, budget }
+  return arbitrageBudgetaire(cibleDecision, referenceActe([...existants.filter((x) => x.id !== snapshotFinal.id), cibleDecision], cibleDecision, actes), {
+    campagne, ecartAtterrissage: bilan.ecartAtterrissage,
+  })
+}
+
+type Projection = { readonly projection: Cliche | null; readonly projectionExistante: Cliche | null }
+
+/** 4. Snapshot « Projection après » (V15-4) : même photo et même campagne que le cliché final, nature `projection_periode`, ID suivant ; réutilisé s'il existe. */
+const preparerProjection = async (depot: DepotDocumentsFiges<Cliche>, aujourdhui: DateIso, final: Cliche, finalExistant: Cliche | null, memePhoto: Figes['memePhoto'], periode: PeriodeCampagne): Promise<Result<Projection, ErreurCommande>> => {
+  if (periode === 'annuelle') return ok({ projection: null, projectionExistante: null })
+  const candidat = { ...final, nature: 'projection_periode' as const }
+  const projectionExistante = finalExistant === null ? null : memePhoto(candidat)
+  if (projectionExistante !== null) return ok({ projection: null, projectionExistante })
+  const liste = await depot.lister()
+  const id = prochainIdFige(aujourdhui.slice(0, 4), finalExistant === null ? [...liste, final] : liste)
+  const valide = ClicheSchema.safeParse({ ...candidat, id })
+  return valide.success ? ok({ projection: valide.data, projectionExistante: null }) : err(validation('projection', 'valeur_invalide'))
+}
+
+const idProjection = (p: Projection): ClotureCampagne['projection'] => p.projectionExistante?.id ?? p.projection?.id ?? null
+
+type Ecritures = {
+  readonly courant: Exercice
+  readonly clos: Exercice
+  readonly campagne: CampagneId
+  readonly periode: PeriodeCampagne
+  readonly decisionId: DecisionId
+  readonly decision: object
+  readonly clichesAFiger: readonly Cliche[]
+  readonly motif: string | undefined
+}
+
+/** 6. Écritures, avec compensation : la décision, puis l'exercice, puis les clichés ; un échec ou une exception défait l'exercice puis la décision. */
+const ecrireAvecCompensation = async (deps: DepsClotureCampagne, action: Action, auteur: string, depot: DepotDocumentsFiges<Cliche>, e: Ecritures): Promise<Result<ResultatCloture, ErreurCommande>> => {
+  const { courant, clos, campagne, decisionId } = e
+  let decisionEcrite = false
+  let exerciceEcrit = false
+  const defaire = async (): Promise<void> => {
+    const signaler = (etape: string): void => deps.journalTechnique?.ecrire('avertissement', 'cloture_compensation_echec', { campagne, etape })
+    // L'exercice n'est réécrit que s'il a changé sur disque : une écriture qui a échoué ne laisse pas de version d'historique en trop.
+    if (exerciceEcrit) {
+      const relu = await charger(deps.depot, courant.id, 'exercice').catch(() => null)
+      if (relu === null || !relu.ok || empreinteObjet(relu.valeur) !== empreinteObjet(courant)) {
+        const retabli = await essayer(courant.id, () => ecrireObjet(deps, courant, auteur, noteAction(action)))
+        if (!retabli.ok) signaler('exercice')
+      }
+    }
+    if (decisionEcrite) {
+      try {
+        const retire = await deps.depot.supprimer(decisionId, auteur)
+        if (retire.ok) await deps.index.retirer(decisionId)
+        else if (retire.erreur.code !== 'objet_introuvable') signaler('decision')
+      } catch {
+        signaler('decision')
+      }
+    }
+  }
+  const echec = async <R extends { readonly ok: false }>(resultat: R): Promise<R> => {
+    await defaire()
+    return resultat
+  }
+  // Les drapeaux sont posés avant chaque écriture : une écriture faite à moitié (fichier écrit, index en échec) est défaite aussi.
+  // Un ID déjà pris n'est jamais compensé (la décision d'un autre ne doit pas être retirée).
+  if ((await deps.depot.lire(decisionId)).ok) return err({ code: 'objet_deja_existant', id: decisionId })
+  decisionEcrite = true
+  const ecrite = await essayer(decisionId, () => creerAvecId(deps, decisionId, e.decision, auteur))
+  if (!ecrite.ok) return echec(ecrite)
+  exerciceEcrit = true
+  const ecrit = await essayer(courant.id, () => ecrireObjet(deps, clos, auteur, noteAction(action, e.motif === undefined ? {} : { motif: e.motif })))
+  if (!ecrit.ok) return echec(ecrit)
+  for (const cliche of e.clichesAFiger) {
+    const fige = await essayer(cliche.id, async () => depot.ajouter(cliche))
+    if (!fige.ok) return echec(fige)
+  }
+  return ok({ campagne, dejaCloturee: false, cloture: campagneDe(clos, e.periode)?.cloture ?? null, exercice: clos })
+}
+
 const cloreSousVerrou = async (deps: DepsClotureCampagne, action: Action, auteur: string, exerciceId: string, periode: PeriodeCampagne, lu: Lue): Promise<Result<ResultatCloture, ErreurCommande>> => {
   const depot = depotCliches(deps)
   if (!depot.ok) return depot
   return enEcriture(async () => {
-    // 1. Lecture et contrôles, avant toute écriture.
-    const lue = await charger(deps.depot, exerciceId, 'exercice')
-    if (!lue.ok) return lue
-    const courant: Exercice = lue.valeur
-    const campagne = idCampagne(courant.id, periode)
-    const controle = periode === 'annuelle' ? controlerClotureExercice(courant) : controlerCloture(courant, periode)
-    if (!controle.ok) return controle
-    if (controle.valeur === 'deja_cloturee') return ok({ campagne, dejaCloturee: true, cloture: campagneDe(courant, periode)?.cloture ?? null, exercice: courant })
-    if (lu.empreinte !== undefined && lu.empreinte !== empreinteObjet(courant)) return err({ code: 'conflit_modification', id: courant.id })
-    let seance: Instance | null = null
-    if (lu.seance !== undefined) {
-      const s = await charger(deps.depot, lu.seance, 'instance')
-      if (!s.ok) return s
-      seance = s.valeur
-    }
+    const lecture = await lireCloture(deps, exerciceId, periode, lu)
+    if (!lecture.ok) return lecture
+    if ('dejaCloturee' in lecture.valeur) return ok(lecture.valeur)
+    const { courant, campagne, seance } = lecture.valeur
     const aujourdhui = deps.horloge.aujourdhui()
-    // 2. Bilan (RG-CLO-01) et photo : le cliché final porte la campagne et son bilan.
-    const charge = await chargerCampagne(deps, courant.id)
-    if (!charge.ok) return charge
-    const { cadre, lignes } = chargerPeriode(charge.valeur)
-    const synthese = syntheseDeCampagne(cadre, lignes, periode)
-    if (synthese === undefined) return err({ code: 'objet_introuvable', id: campagne })
-    const atterrissage = atterrissageExercice(cadre, lignes)
-    const bilan = bilanDeCampagne(synthese, atterrissage)
-    const budget = { ...(await photoCourante(deps, courant)), campagne: { campagne, bilan } }
-    const natureFinale: NatureCliche = periode === 'annuelle' ? 'cloture_exercice' : 'cloture_campagne'
-    const motifCliche = periode === 'annuelle' ? courant.titre : campagne
-    const final = await preparerCliche(deps, depot.valeur, { motif: motifCliche, auteur, budget: { nature: natureFinale, officiel: natureFinale === 'cloture_exercice', restaure: null, budget } })
-    if (!final.ok) return final
-    // Rejouer après un échec : un cliché de même nature et de même photo, qu'aucune décision n'acte (sa décision a été retirée par la compensation), est réutilisé.
-    const existants = await snapshotsDe(deps, courant.id)
-    const actes = await actesDeLaCampagne(deps)
-    const memePhoto = (c: Cliche): Cliche | null =>
-      existants.find((x) => x.nature === c.nature && !actes.has(x.id) && JSON.stringify(x.budget) === JSON.stringify(c.budget)) ?? null
-    const finalExistant = memePhoto(final.valeur)
-    const snapshotFinal = finalExistant ?? final.valeur
-    // 3. Décision (RG-CLO-01, V15-5) : différentiel depuis la référence (RG-SNP-08), motif dans le corps.
-    const cibleDecision = { ...snapshotFinal, budget }
-    const arbitrage = arbitrageBudgetaire(cibleDecision, referenceActe([...existants.filter((x) => x.id !== snapshotFinal.id), cibleDecision], cibleDecision, actes), {
-      campagne, ecartAtterrissage: bilan.ecartAtterrissage,
-    })
+    const photo = await photographier(deps, depot.valeur, courant, campagne, periode, auteur)
+    if (!photo.ok) return photo
+    const { bilan, budget, final } = photo.valeur
+    const { existants, actes, memePhoto } = await clichesFiges(deps, courant.id)
+    const finalExistant = memePhoto(final)
+    const snapshotFinal = finalExistant ?? final
+    const arbitrage = arbitrageDeCloture(snapshotFinal, budget, existants, actes, campagne, bilan)
     const decisionId = DecisionId.parse(await prochainId(deps.depot, 'decision'))
-    const decision = {
-      id: decisionId, type: 'decision', typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: lu.titre, corps: corpsDecisionCloture(lu.motif), decideur: auteur,
-      typeInstance: seance?.typeInstance ?? null, portefeuille: seance?.portefeuille ?? null, dateDecision: aujourdhui, arbitrageBudgetaire: arbitrage,
-      liens: seance === null ? [] : [{ type: 'inscrit_a', cible: seance.id, ordre: null, dureeMin: null, issue: 'accepte' }],
-      trace: [evenementDecision({ statut: 'brouillon' }, { date: aujourdhui, auteur }, { nature: 'issue', vers: 'acceptee', motif: '', issue: 'accepte', revue: seance?.id ?? null })],
-      creeLe: aujourdhui, creePar: auteur,
-    }
-    // 4. Snapshot « Projection après » (V15-4) : même photo et même campagne que le cliché final, nature `projection_periode`, ID suivant ; réutilisé s'il existe.
-    let projection: Cliche | null = null
-    let projectionExistante: Cliche | null = null
-    if (periode !== 'annuelle') {
-      const candidat = { ...final.valeur, nature: 'projection_periode' as const }
-      projectionExistante = finalExistant === null ? null : memePhoto(candidat)
-      if (projectionExistante === null) {
-        const liste = await depot.valeur.lister()
-        const id = prochainIdFige(aujourdhui.slice(0, 4), finalExistant === null ? [...liste, final.valeur] : liste)
-        const valide = ClicheSchema.safeParse({ ...candidat, id })
-        if (!valide.success) return err(validation('projection', 'valeur_invalide'))
-        projection = valide.data
-      }
-    }
-    const idProjection = projectionExistante?.id ?? projection?.id ?? null
+    const decision = decisionDeCloture(decisionId, lu, auteur, seance, aujourdhui, arbitrage)
+    const proj = await preparerProjection(depot.valeur, aujourdhui, final, finalExistant, memePhoto, periode)
+    if (!proj.ok) return proj
+    const { projection } = proj.valeur
     // 5. Exercice clôturé : la campagne porte sa clôture (bilan, clichés, décision, séance).
-    const cloture = (projection: ClotureCampagne['projection']): ClotureCampagne => ({
-      le: deps.horloge.maintenant(), par: auteur, snapshot: snapshotFinal.id, projection, decision: decisionId,
+    const cloture: ClotureCampagne = {
+      le: deps.horloge.maintenant(), par: auteur, snapshot: snapshotFinal.id, projection: idProjection(proj.valeur), decision: decisionId,
       seance: seance?.id ?? null, bilan,
-    })
-    const prepare = await preparer(deps, cloturer(courant, periode, cloture(idProjection)), auteur)
+    }
+    const prepare = await preparer(deps, cloturer(courant, periode, cloture), auteur)
     if (!prepare.ok) return prepare
     const clos = prepare.valeur
     if (clos.type !== 'exercice') return err(validation('exercice', 'valeur_invalide'))
-    // 6. Écritures, avec compensation.
-    let decisionEcrite = false
-    let exerciceEcrit = false
-    const defaire = async (): Promise<void> => {
-      const signaler = (etape: string): void => deps.journalTechnique?.ecrire('avertissement', 'cloture_compensation_echec', { campagne, etape })
-      // L'exercice n'est réécrit que s'il a changé sur disque : une écriture qui a échoué ne laisse pas de version d'historique en trop.
-      if (exerciceEcrit) {
-        const relu = await charger(deps.depot, courant.id, 'exercice').catch(() => null)
-        if (relu === null || !relu.ok || empreinteObjet(relu.valeur) !== empreinteObjet(courant)) {
-          const retabli = await essayer(courant.id, () => ecrireObjet(deps, courant, auteur, noteAction(action)))
-          if (!retabli.ok) signaler('exercice')
-        }
-      }
-      if (decisionEcrite) {
-        try {
-          const retire = await deps.depot.supprimer(decisionId, auteur)
-          if (retire.ok) await deps.index.retirer(decisionId)
-          else if (retire.erreur.code !== 'objet_introuvable') signaler('decision')
-        } catch {
-          signaler('decision')
-        }
-      }
-    }
-    // Les drapeaux sont posés avant chaque écriture : une écriture faite à moitié (fichier écrit, index en échec) est défaite aussi.
-    // Un ID déjà pris n'est jamais compensé (la décision d'un autre ne doit pas être retirée).
-    if ((await deps.depot.lire(decisionId)).ok) return err({ code: 'objet_deja_existant', id: decisionId })
-    decisionEcrite = true
-    const ecrite = await essayer(decisionId, () => creerAvecId(deps, decisionId, decision, auteur))
-    if (!ecrite.ok) {
-      await defaire()
-      return ecrite
-    }
-    exerciceEcrit = true
-    const ecrit = await essayer(courant.id, () => ecrireObjet(deps, clos, auteur, noteAction(action, lu.motif === undefined ? {} : { motif: lu.motif })))
-    if (!ecrit.ok) {
-      await defaire()
-      return ecrit
-    }
-    if (finalExistant === null) {
-      const fige = await essayer(final.valeur.id, async () => depot.valeur.ajouter(final.valeur))
-      if (!fige.ok) {
-        await defaire()
-        return fige
-      }
-    }
-    if (projection !== null) {
-      const fige = await essayer(projection.id, async () => depot.valeur.ajouter(projection))
-      if (!fige.ok) {
-        await defaire()
-        return fige
-      }
-    }
-    return ok({ campagne, dejaCloturee: false, cloture: campagneDe(clos, periode)?.cloture ?? null, exercice: clos })
+    const clichesAFiger = [...(finalExistant === null ? [final] : []), ...(projection === null ? [] : [projection])]
+    return ecrireAvecCompensation(deps, action, auteur, depot.valeur, { courant, clos, campagne, periode, decisionId, decision, clichesAFiger, motif: lu.motif })
   })
 }
 
