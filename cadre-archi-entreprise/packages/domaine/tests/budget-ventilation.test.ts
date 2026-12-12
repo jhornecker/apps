@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  changementsSuivis, disponibleParNature, Exercice, exerciceSuivantACreer, partsEnveloppe, reliquatsParNature, reserveParNature, ventilationAnnuelle, ventilationPeriode, lignePeriode,
+  changementsSuivis, disponibleParNature, Exercice, exerciceSuivantACreer, partsEnveloppe, reliquatsParNature, reserveParNature, ventilationAnnuelle, ventilationBlocAnnuelle, ventilationPeriode, lignePeriode,
   type CadrePeriode, type ExerciceId, type IniId, type LignePeriode, type MontantsInitiative,
 } from '../src/index.ts'
 import { EXERCICE } from './fixtures/exemples.ts'
@@ -258,5 +258,22 @@ describe('ventilationPeriode (V5 : bandeau d\'une campagne de période)', () => 
     expect(ventilationPeriode(sans, [passe], 't2', true)?.base).toEqual({ total: null, capex: null, opex: null })
     expect(ventilationPeriode(periode('cloturee'), [passe], 't2', true)).toBeNull()
     expect(ventilationPeriode(periode(), [passe], 'annuelle', true)).toBeNull()
+  })
+})
+
+describe('ventilationBlocAnnuelle : bloc d\'un portefeuille de la grille', () => {
+  const e = exercice({ ventilation: true, enveloppe: 12_000 * K, portefeuilles: [{ portefeuille: 'digital', enveloppe: 700 * K, enveloppeLignes: [{ montant: 500 * K }, { nature: 'opex', montant: 200 * K }] }] })
+  const c = cadre(null, e)
+  it('enveloppe, retenu et reste par nature ; une nature peut dépasser sans le total', () => {
+    const v = ventilationBlocAnnuelle(c, [ligne('INI-001', 687, 600, 0, { portefeuille: 'digital' }), ligne('INI-009', 5000, 100, 0, { portefeuille: 'finance' })], 'digital', true)
+    expect(v?.base).toEqual({ total: 700 * K, capex: 500 * K, opex: 200 * K })
+    expect(v?.retenu).toEqual({ total: 687 * K, capex: 600 * K, opex: 87 * K })
+    expect(v?.ecart).toEqual({ etat: 'dedans', total: 13 * K, capex: { etat: 'depasse', montant: 100 * K }, opex: { etat: 'dedans', montant: 113 * K } })
+  })
+  it('option désactivée : totaux seuls ; sans enveloppe : nul', () => {
+    const v = ventilationBlocAnnuelle(c, [ligne('INI-001', 687, 600, 0, { portefeuille: 'digital' })], 'digital', false)
+    expect(v?.base).toEqual({ total: 700 * K, capex: null, opex: null })
+    expect(v?.ecart.capex).toBeNull()
+    expect(ventilationBlocAnnuelle(c, [], 'data', true)).toBeNull()
   })
 })

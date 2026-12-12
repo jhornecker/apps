@@ -416,6 +416,7 @@ export type BlocGrilleCampagneApi = {
   base: number | null
   retenu: number
   ecart: number | null
+  ventilation?: VentilationPeriodeApi | null
   groupes: readonly { groupe: GroupeGrilleCampagneApi; lignes: readonly LigneGrilleCampagneApi[] }[]
   ligneBase: { avant: string | null; reste: number | null } | null
 }

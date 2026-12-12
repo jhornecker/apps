@@ -157,7 +157,7 @@ const consommationParNature = (lignes: readonly LignePeriode[], p: string, rangs
  * V5 : base, retenu et écart d'une campagne de période, par nature, arrondis au millier (RG-VEN-09). `ventile` : option de l'exercice ; désactivée, mêmes
  * totaux et `capex` / `opex` nuls. Nul pour une campagne clôturée (le bilan figé ne garde pas la nature) ou inexistante.
  */
-export const ventilationPeriode = (cadre: CadrePeriode, lignes: readonly LignePeriode[], periode: PeriodeCampagne, ventile: boolean): VentilationPeriode | null => {
+export const ventilationPeriode = (cadre: CadrePeriode, lignes: readonly LignePeriode[], periode: PeriodeCampagne, ventile: boolean, seulement: string | null = null): VentilationPeriode | null => {
   const c = campagneDe(cadre.exercice, periode)
   if (c === undefined || periode === 'annuelle' || c.etat === 'cloturee') return null
   const rangs = rangsPeriode(periode)
@@ -167,7 +167,7 @@ export const ventilationPeriode = (cadre: CadrePeriode, lignes: readonly LignePe
   let retenuAvecBase = { total: 0, capex: 0 }
   let retenuTous = { total: 0, capex: 0 }
   let avecBase = false
-  for (const p of c.portefeuilles) {
+  for (const p of seulement === null ? c.portefeuilles : c.portefeuilles.filter((q) => q === seulement)) {
     const conso = consommationParNature(lignes, p, rangs)
     retenuTous = { total: retenuTous.total + conso.total, capex: retenuTous.capex + conso.capex }
     const enveloppe = enveloppeDe(cadre, p)
@@ -194,6 +194,35 @@ export const ventilationPeriode = (cadre: CadrePeriode, lignes: readonly LignePe
       total: total === null ? null : total.montant,
       capex: !ventile || b === null ? null : ligneReste(b.capex, rBase.capex, base.capex - retenuAvecBase.capex),
       opex: !ventile || b === null ? null : ligneReste(b.opex, rBase.opex, base.opex - (retenuAvecBase.total - retenuAvecBase.capex)),
+    },
+  }
+}
+
+/**
+ * Bloc d'un portefeuille de la grille (annuelle) : enveloppe du portefeuille, retenues et projetées du portefeuille, écart, par nature, arrondis au millier,
+ * dans la forme de `VentilationPeriode` (base / retenu / écart). Nul sans enveloppe ou sans portefeuille ; `capex` / `opex` nuls si l'option est désactivée.
+ */
+export const ventilationBlocAnnuelle = (cadre: CadrePeriode, lignes: readonly LignePeriode[], portefeuille: string, ventile: boolean): VentilationPeriode | null => {
+  const enveloppe = enveloppeDe(cadre, portefeuille)
+  if (enveloppe === null) return null
+  const x = cadre.exercice.portefeuilles.find((q) => q.portefeuille === portefeuille)
+  const parts = x === undefined ? null : partsEnveloppe(x.enveloppe, x.enveloppeLignes)
+  const capexBase = parts?.capex ?? enveloppe
+  const siennes = lignes.filter((l) => l.portefeuille === portefeuille)
+  const comptees = siennes.filter((l) => l.retenue || l.projetee)
+  const total = montantRetenu(cadre, siennes) + montantProjete(cadre, siennes)
+  const capex = somme(comptees.map((l) => capexCompte(cadre, l)))
+  const sortie = (t: TroisMontants): { total: number; capex: number | null; opex: number | null } => ({ total: t.total, capex: ventile ? t.capex : null, opex: ventile ? t.opex : null })
+  const b = arrondiCase(enveloppe, capexBase, enveloppe - capexBase)
+  const r = arrondiCase(total, capex, total - capex)
+  const reste = ligneReste(b.total, r.total, enveloppe - total)
+  return {
+    base: sortie(b),
+    retenu: sortie(r),
+    ecart: {
+      etat: reste.etat, total: reste.montant,
+      capex: ventile ? ligneReste(b.capex, r.capex, capexBase - capex) : null,
+      opex: ventile ? ligneReste(b.opex, r.opex, enveloppe - capexBase - (total - capex)) : null,
     },
   }
 }
