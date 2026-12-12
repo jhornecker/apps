@@ -45,6 +45,7 @@ Environnement :
   CADRE_K8S_CHART        chart Helm (défaut : infrastructure/k8s/cadre du dépôt)
   CADRE_K8S_CLASSE_INGRESS, CADRE_K8S_CLUSTER_ISSUER, CADRE_K8S_STORAGE_CLASS, CADRE_K8S_NAMESPACE_INGRESS,
   CADRE_K8S_REGISTRE, CADRE_K8S_PULL_SECRETS (noms séparés par des virgules)   réglages du cluster, pilote kubernetes
+  CADRE_K8S_SORTIES_HTTPS  blocs CIDR seuls joignables en 443 (liste fermée, ex. IdP et IA) ; vide : Internet hors réseaux privés
   CADRE_SPAWNER_INTERVALLE_S   intervalle de « veiller » en secondes (défaut 10)
   CADRE_HUB_URL          URL du hub, rendue dans CADRE_HUB_URL de l'API de chaque client (annuaire des personnes)
   CADRE_ACME_EMAIL       contact Let's Encrypt pour « proxy »
@@ -94,6 +95,7 @@ const configK8s = (env: DependancesCli['env']): NonNullable<Contexte['k8s']> => 
   const nsIngress = texte('CADRE_K8S_NAMESPACE_INGRESS')
   const registre = texte('CADRE_K8S_REGISTRE')
   const pull = texte('CADRE_K8S_PULL_SECRETS')?.split(',').map((n) => n.trim()).filter((n) => n !== '')
+  const sorties = texte('CADRE_K8S_SORTIES_HTTPS')?.split(',').map((n) => n.trim()).filter((n) => n !== '')
   return {
     chart: texte('CADRE_K8S_CHART') ?? CHART_PAR_DEFAUT,
     ...(classe !== undefined ? { classeIngress: classe } : {}),
@@ -102,6 +104,7 @@ const configK8s = (env: DependancesCli['env']): NonNullable<Contexte['k8s']> => 
     ...(nsIngress !== undefined ? { namespaceIngress: nsIngress } : {}),
     ...(registre !== undefined ? { registre } : {}),
     ...(pull !== undefined && pull.length > 0 ? { imagePullSecrets: pull } : {}),
+    ...(sorties !== undefined && sorties.length > 0 ? { sortiesHttps: sorties } : {}),
   }
 }
 

@@ -36,6 +36,8 @@ export type OptionsHelm = {
   readonly imagePullSecrets?: readonly string[]
   /** Namespace du contrôleur d'ingress (défaut du chart : ingress-nginx). */
   readonly namespaceIngress?: string
+  /** Liste fermée des blocs CIDR joignables en HTTPS (CADRE_K8S_SORTIES_HTTPS) ; absente : Internet hors réseaux privés. */
+  readonly sortiesHttps?: readonly string[]
   /** URL du hub appelée par l'API du client (CADRE_HUB_URL) ; absente : variables du hub non rendues. */
   readonly urlHub?: string
   /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
@@ -148,6 +150,7 @@ export const rendreValeursHelm = (d: Descripteur, secrets: Secrets, options: Opt
         ? { controleurIngress: { namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': options.namespaceIngress } }, podSelector: {} } }
         : {}),
       smtp: n.mode === 'smtp' ? { actif: true, port: portSmtp(d) } : { actif: false },
+      ...(options.sortiesHttps !== undefined && options.sortiesHttps.length > 0 ? { https: { destinations: [...options.sortiesHttps] } } : {}),
     },
   }
 
