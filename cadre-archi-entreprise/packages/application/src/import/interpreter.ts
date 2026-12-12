@@ -41,45 +41,51 @@ const separer = (v: string): string[] => v.split(';').map((s) => s.trim()).filte
 const validerLot = (champs: Record<string, unknown>) =>
   LotInitiative.safeParse({ id: 'INI-000-L1', titre: champs['titre'], statut: champs['statut'] ?? 'a_planifier', livrables: champs['livrables'] ?? null, liens: [] })
 
-/** Valeur d'une colonne : `undefined` si vide, sinon la valeur typée, ou un code d'erreur. */
-const lireColonne = (c: Colonne, texte: string, type: TypeFeuille): { valeur?: unknown; erreur?: ErreurLigne['code'] } => {
-  switch (c.genre) {
-    case 'texte':
-      return { valeur: texte }
-    case 'entier':
-      return /^\d{1,4}$/.test(texte) ? { valeur: Number(texte) } : { erreur: 'nombre_invalide' }
-    case 'montant': {
-      // Euros entiers signés (UX-E11-F02, RG-COL-15) : ni décimale, ni séparateur ; bornés par `MontantSigne`.
-      const n = /^-?\d{1,13}$/.test(texte) ? MontantSigne.safeParse(Number(texte)) : undefined
-      return n?.success === true ? { valeur: n.data } : { erreur: 'nombre_invalide' }
-    }
-    case 'code':
-      return c.valeurs?.includes(texte) === true ? { valeur: texte } : { erreur: 'code_inconnu' }
-    case 'codes': {
-      const l = separer(texte)
-      const connu = (v: string): boolean => (c.valeurs === undefined ? CODE_NEUTRE.test(v) : c.valeurs.includes(v))
-      return l.every(connu) ? { valeur: l } : { erreur: 'code_inconnu' }
-    }
-    case 'textes':
-      return { valeur: separer(texte) }
-    case 'echeance':
-      return Echeance.safeParse(texte).success ? { valeur: texte } : { erreur: 'date_invalide' }
-    case 'trimestre':
-      return DateSouhaitee.safeParse(texte).success ? { valeur: texte } : { erreur: 'date_invalide' }
-    case 'param':
-      return CodeParametre.safeParse(texte).success ? { valeur: texte } : { erreur: 'valeur_invalide' }
-    case 'ref':
-      return type !== 'lot' && type !== 'portefeuille' && schemaIdDuType(type).safeParse(texte).success ? { valeur: texte } : { erreur: 'id_invalide' }
-    case 'id':
-    case 'ids': {
-      const cible: TypeObjet | undefined = c.cible ?? c.lien?.cible ?? (type === 'lot' || type === 'portefeuille' ? undefined : type)
-      if (cible === undefined) return { erreur: 'id_invalide' }
-      const schema = schemaIdDuType(cible)
-      const l = c.genre === 'id' ? [texte] : separer(texte)
-      return l.every((v) => schema.safeParse(v).success) ? { valeur: c.cible !== undefined && c.genre === 'id' ? texte : l } : { erreur: 'id_invalide' }
-    }
-  }
+type LectureColonne = { valeur?: unknown; erreur?: ErreurLigne['code'] }
+type LecteurColonne = (c: Colonne, texte: string, type: TypeFeuille) => LectureColonne
+
+const siValide = (valide: boolean, valeur: unknown, erreur: ErreurLigne['code']): LectureColonne => (valide ? { valeur } : { erreur })
+
+/** Euros entiers signés (UX-E11-F02, RG-COL-15) : ni décimale, ni séparateur ; bornés par `MontantSigne`. */
+const lireMontant: LecteurColonne = (_c, texte) => {
+  const n = /^-?\d{1,13}$/.test(texte) ? MontantSigne.safeParse(Number(texte)) : undefined
+  return n?.success === true ? { valeur: n.data } : { erreur: 'nombre_invalide' }
 }
+
+const lireCodes: LecteurColonne = (c, texte) => {
+  const l = separer(texte)
+  const connu = (v: string): boolean => (c.valeurs === undefined ? CODE_NEUTRE.test(v) : c.valeurs.includes(v))
+  return siValide(l.every(connu), l, 'code_inconnu')
+}
+
+const sansIdPropre = (type: TypeFeuille): boolean => type === 'lot' || type === 'portefeuille'
+
+const lireIds: LecteurColonne = (c, texte, type) => {
+  const cible: TypeObjet | undefined = c.cible ?? c.lien?.cible ?? (sansIdPropre(type) ? undefined : (type as TypeObjet))
+  if (cible === undefined) return { erreur: 'id_invalide' }
+  const schema = schemaIdDuType(cible)
+  const l = c.genre === 'id' ? [texte] : separer(texte)
+  return siValide(l.every((v) => schema.safeParse(v).success), c.cible !== undefined && c.genre === 'id' ? texte : l, 'id_invalide')
+}
+
+/** Un lecteur par genre de colonne : la valeur typée, ou un code d'erreur. */
+const LECTEURS: Record<Colonne['genre'], LecteurColonne> = {
+  texte: (_c, texte) => ({ valeur: texte }),
+  entier: (_c, texte) => siValide(/^\d{1,4}$/.test(texte), Number(texte), 'nombre_invalide'),
+  montant: lireMontant,
+  code: (c, texte) => siValide(c.valeurs?.includes(texte) === true, texte, 'code_inconnu'),
+  codes: lireCodes,
+  textes: (_c, texte) => ({ valeur: separer(texte) }),
+  echeance: (_c, texte) => siValide(Echeance.safeParse(texte).success, texte, 'date_invalide'),
+  trimestre: (_c, texte) => siValide(DateSouhaitee.safeParse(texte).success, texte, 'date_invalide'),
+  param: (_c, texte) => siValide(CodeParametre.safeParse(texte).success, texte, 'valeur_invalide'),
+  ref: (_c, texte, type) => siValide(!sansIdPropre(type) && schemaIdDuType(type as TypeObjet).safeParse(texte).success, texte, 'id_invalide'),
+  id: lireIds,
+  ids: lireIds,
+}
+
+/** Valeur d'une colonne : `undefined` si vide, sinon la valeur typée, ou un code d'erreur. */
+const lireColonne = (c: Colonne, texte: string, type: TypeFeuille): LectureColonne => LECTEURS[c.genre](c, texte, type)
 
 /** Par défaut du schéma quand la colonne est absente (statut) : posé à la construction, pas ici. */
 const DEFAUTS = {

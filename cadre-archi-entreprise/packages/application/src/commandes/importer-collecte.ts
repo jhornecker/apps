@@ -1,6 +1,6 @@
 import {
   err, IniId, LienLot, Objet as SchemaObjet, ok, Portefeuille, StatutLot, verifierTransition, verifierTransitionLot,
-  type Application, type Initiative, type Lien, type Objet, type ObjetId, type Result, type TypeObjet,
+  type Application, type Initiative, type LotInitiative, type Lien, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
 import { budgetActif, type DepsExtensions } from '../extensions.ts'
 import { lireFeuille, normaliser } from '../import/analyse.ts'
@@ -304,51 +304,94 @@ const traiterObjet = async (c: Contexte, l: LigneLue, type: 'application' | 'ini
  * Un lot n'a pas d'ID dans le fichier : il se reconnaît dans son initiative par son titre (sans casse ni accents). Trouvé, il est mis à
  * jour (statut par les transitions du domaine, livrables, liens ajoutés) ; sinon il est ajouté avec un ID attribué par l'outil.
  */
-const traiterLot = async (c: Contexte, l: LigneLue): Promise<BilanLigne> => {
-  const titre = (l.brut['titre'] ?? '').trim()
-  const lu = interpreter('lot', l.brut)
-  const erreurs: ProblemeLigne[] = [...lu.erreurs]
-  const ini = typeof lu.champs['initiative'] === 'string' ? lu.champs['initiative'] : ''
-  const dependDe = Array.isArray(lu.champs['dependDe']) ? (lu.champs['dependDe'] as string[]) : []
-  const applications = Array.isArray(lu.champs['applications']) ? (lu.champs['applications'] as string[]) : []
-  if (erreurs.length === 0) {
-    if (!(await connu(c, ini, 'initiative'))) erreurs.push({ colonne: 'initiative', code: 'lien_cible_inconnue' })
-    for (const id of dependDe) if (!(await connu(c, id, 'initiative')) && !erreurs.some((e) => e.colonne === 'dependDe')) erreurs.push({ colonne: 'dependDe', code: 'lien_cible_inconnue' })
-    for (const id of applications) if (!(await connu(c, id, 'application')) && !erreurs.some((e) => e.colonne === 'applications')) erreurs.push({ colonne: 'applications', code: 'lien_cible_inconnue' })
-    if (dependDe.includes(ini)) erreurs.push({ colonne: 'dependDe', code: 'valeur_invalide' })
-    if (c.doublons.has(l.cle)) erreurs.push({ colonne: 'titre', code: 'id_en_double' })
+type LotLu = {
+  readonly titre: string
+  readonly ini: string
+  readonly dependDe: readonly string[]
+  readonly applications: readonly string[]
+  readonly statut: StatutLot | undefined
+  readonly livrables: string | undefined
+}
+
+const lireLot = (l: LigneLue, champs: Record<string, unknown>): LotLu => ({
+  titre: (l.brut['titre'] ?? '').trim(),
+  ini: typeof champs['initiative'] === 'string' ? champs['initiative'] : '',
+  dependDe: Array.isArray(champs['dependDe']) ? (champs['dependDe'] as string[]) : [],
+  applications: Array.isArray(champs['applications']) ? (champs['applications'] as string[]) : [],
+  statut: champs['statut'] === undefined ? undefined : StatutLot.parse(champs['statut']),
+  livrables: typeof champs['livrables'] === 'string' ? champs['livrables'] : undefined,
+})
+
+/** Cibles d'une colonne de liens : une seule erreur par colonne, à la première cible inconnue. */
+const controlerCibles = async (c: Contexte, ids: readonly string[], type: 'initiative' | 'application', colonne: string, erreurs: ProblemeLigne[]): Promise<void> => {
+  for (const id of ids) {
+    if (!(await connu(c, id, type))) {
+      erreurs.push({ colonne, code: 'lien_cible_inconnue' })
+      return
+    }
   }
-  if (erreurs.length > 0) return bilan(l, titre, 'erreur', null, erreurs)
-  const lue = await c.deps.depot.lire(ini as ObjetId)
-  if (!lue.ok || lue.valeur.type !== 'initiative') return bilan(l, titre, 'cree', null)
-  const initiative: Initiative = lue.valeur
-  if (archive(initiative)) return bilan(l, titre, 'erreur', null, [{ colonne: 'initiative', code: 'objet_archive' }])
-  const liens = [...dependDe.map((cible) => LienLot.parse({ type: 'depend_de', cible })), ...applications.map((cible) => LienLot.parse({ type: 'touche', cible, nature: 'modifie' }))]
-  const statut = lu.champs['statut'] === undefined ? undefined : StatutLot.parse(lu.champs['statut'])
-  const livrables = typeof lu.champs['livrables'] === 'string' ? lu.champs['livrables'] : undefined
-  const existant = initiative.lots.find((x) => normaliser(x.titre) === normaliser(titre))
-  if (existant !== undefined) {
-    if (statut !== undefined && statut !== existant.statut && !verifierTransitionLot(existant, statut).ok) return bilan(l, titre, 'erreur', existant.id, [{ colonne: 'statut', code: 'transition_interdite' }])
-    const lot = { ...existant, ...(statut === undefined ? {} : { statut }), ...(livrables === undefined ? {} : { livrables }), liens: [...existant.liens, ...liensNouveaux(existant.liens, liens)] }
-    if (JSON.stringify(lot) === JSON.stringify(existant)) return bilan(l, titre, 'inchange', existant.id)
-    if (!c.ecrire) return bilan(l, titre, 'mis_a_jour', existant.id)
-    const utilisateur = c.deps.identite.utilisateur()
-    if (utilisateur?.id !== c.par) return bilan(l, titre, 'erreur', existant.id, [{ colonne: '', code: 'non_authentifie' }])
-    // Mêmes règles que les commandes de lots : transition revérifiée sur l'état relu, taille, cibles.
-    const ecrit = await modifierLotsSousVerrou(c.deps, utilisateur, initiative.id, (i) => {
-      const relu = i.lots.find((x) => x.id === existant.id)
-      if (relu === undefined) return err({ code: 'objet_introuvable', id: existant.id })
-      const passage = statut === undefined || statut === relu.statut ? ok(relu.statut) : verifierTransitionLot(relu, statut)
-      if (!passage.ok) return passage
-      return ok({ ...i, lots: i.lots.map((x) => (x.id === relu.id ? { ...lot, statut: passage.valeur } : x)) })
-    }, { note: NOTE })
-    return ecrit.ok ? bilan(l, titre, 'mis_a_jour', existant.id) : bilan(l, titre, 'erreur', existant.id, [enErreur(ecrit.erreur)])
-  }
+}
+
+const controlerLot = async (c: Contexte, l: LigneLue, lot: LotLu, erreurs: ProblemeLigne[]): Promise<void> => {
+  if (!(await connu(c, lot.ini, 'initiative'))) erreurs.push({ colonne: 'initiative', code: 'lien_cible_inconnue' })
+  await controlerCibles(c, lot.dependDe, 'initiative', 'dependDe', erreurs)
+  await controlerCibles(c, lot.applications, 'application', 'applications', erreurs)
+  if (lot.dependDe.includes(lot.ini)) erreurs.push({ colonne: 'dependDe', code: 'valeur_invalide' })
+  if (c.doublons.has(l.cle)) erreurs.push({ colonne: 'titre', code: 'id_en_double' })
+}
+
+const liensDuLot = (lot: LotLu): LienLot[] => [
+  ...lot.dependDe.map((cible) => LienLot.parse({ type: 'depend_de', cible })),
+  ...lot.applications.map((cible) => LienLot.parse({ type: 'touche', cible, nature: 'modifie' })),
+]
+
+/** Lot reconnu par son titre : transition contrôlée, puis réécrit sous verrou sur l'état relu. */
+const mettreAJourLot = async (c: Contexte, l: LigneLue, lot: LotLu, initiative: Initiative, existant: LotInitiative): Promise<BilanLigne> => {
+  const { titre, statut, livrables } = lot
+  if (statut !== undefined && statut !== existant.statut && !verifierTransitionLot(existant, statut).ok) return bilan(l, titre, 'erreur', existant.id, [{ colonne: 'statut', code: 'transition_interdite' }])
+  const cible = { ...existant, ...(statut === undefined ? {} : { statut }), ...(livrables === undefined ? {} : { livrables }), liens: [...existant.liens, ...liensNouveaux(existant.liens, liensDuLot(lot))] }
+  if (JSON.stringify(cible) === JSON.stringify(existant)) return bilan(l, titre, 'inchange', existant.id)
+  if (!c.ecrire) return bilan(l, titre, 'mis_a_jour', existant.id)
+  const utilisateur = c.deps.identite.utilisateur()
+  if (utilisateur?.id !== c.par) return bilan(l, titre, 'erreur', existant.id, [{ colonne: '', code: 'non_authentifie' }])
+  // Mêmes règles que les commandes de lots : transition revérifiée sur l'état relu, taille, cibles.
+  const ecrit = await modifierLotsSousVerrou(c.deps, utilisateur, initiative.id, (i) => {
+    const relu = i.lots.find((x) => x.id === existant.id)
+    if (relu === undefined) return err({ code: 'objet_introuvable', id: existant.id })
+    const passage = statut === undefined || statut === relu.statut ? ok(relu.statut) : verifierTransitionLot(relu, statut)
+    if (!passage.ok) return passage
+    return ok({ ...i, lots: i.lots.map((x) => (x.id === relu.id ? { ...cible, statut: passage.valeur } : x)) })
+  }, { note: NOTE })
+  return ecrit.ok ? bilan(l, titre, 'mis_a_jour', existant.id) : bilan(l, titre, 'erreur', existant.id, [enErreur(ecrit.erreur)])
+}
+
+const ajouterLot = async (c: Contexte, l: LigneLue, lot: LotLu): Promise<BilanLigne> => {
+  const { titre, statut, livrables } = lot
   if (!c.ecrire) return bilan(l, titre, 'cree', null)
   const utilisateur = c.deps.identite.utilisateur()
   if (utilisateur?.id !== c.par) return bilan(l, titre, 'erreur', null, [{ colonne: '', code: 'non_authentifie' }])
-  const ajoute = await ajouterLotSousVerrou(c.deps, utilisateur, IniId.parse(ini), { titre, livrables: livrables ?? null, liens, ...(statut === undefined ? {} : { statut }) }, NOTE)
+  const ajoute = await ajouterLotSousVerrou(c.deps, utilisateur, IniId.parse(lot.ini), { titre, livrables: livrables ?? null, liens: liensDuLot(lot), ...(statut === undefined ? {} : { statut }) }, NOTE)
   return ajoute.ok ? bilan(l, titre, 'cree', ajoute.valeur.lot) : bilan(l, titre, 'erreur', null, [enErreur(ajoute.erreur)])
+}
+
+/**
+ * Un lot n'a pas d'ID dans le fichier : il se reconnaît dans son initiative par son titre (sans casse ni accents). Trouvé, il est mis à
+ * jour (statut par les transitions du domaine, livrables, liens ajoutés) ; sinon il est ajouté avec un ID attribué par l'outil.
+ */
+const traiterLot = async (c: Contexte, l: LigneLue): Promise<BilanLigne> => {
+  const lu = interpreter('lot', l.brut)
+  const erreurs: ProblemeLigne[] = [...lu.erreurs]
+  const titre = (l.brut['titre'] ?? '').trim()
+  if (erreurs.length > 0) return bilan(l, titre, 'erreur', null, erreurs)
+  const lot = lireLot(l, lu.champs)
+  await controlerLot(c, l, lot, erreurs)
+  if (erreurs.length > 0) return bilan(l, titre, 'erreur', null, erreurs)
+  const lue = await c.deps.depot.lire(lot.ini as ObjetId)
+  if (!lue.ok || lue.valeur.type !== 'initiative') return bilan(l, titre, 'cree', null)
+  const initiative: Initiative = lue.valeur
+  if (archive(initiative)) return bilan(l, titre, 'erreur', null, [{ colonne: 'initiative', code: 'objet_archive' }])
+  const existant = initiative.lots.find((x) => normaliser(x.titre) === normaliser(titre))
+  return existant === undefined ? ajouterLot(c, l, lot) : mettreAJourLot(c, l, lot, initiative, existant)
 }
 
 const traiter = (c: Contexte, l: LigneLue): Promise<BilanLigne> => {
