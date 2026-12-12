@@ -6,10 +6,7 @@ export type Comparaison = { readonly champs: readonly DifferenceChamp[]; readonl
 
 const memeValeur = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
-/** Différence ligne à ligne (plus longue sous-séquence commune). */
-export const differenceLignes = (avant: string, apres: string): readonly LigneDiff[] => {
-  const a = avant === '' ? [] : avant.split('\n')
-  const b = apres === '' ? [] : apres.split('\n')
+const tableLcs = (a: readonly string[], b: readonly string[]): number[][] => {
   const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
   for (let i = a.length - 1; i >= 0; i--) {
     for (let j = b.length - 1; j >= 0; j--) {
@@ -18,21 +15,28 @@ export const differenceLignes = (avant: string, apres: string): readonly LigneDi
       if (ligne && suivante) ligne[j] = a[i] === b[j] ? (suivante[j + 1] ?? 0) + 1 : Math.max(suivante[j] ?? 0, ligne[j + 1] ?? 0)
     }
   }
+  return lcs
+}
+
+const pasDiff = (a: readonly string[], b: readonly string[], lcs: readonly (readonly number[])[], i: number, j: number): { readonly sorte: LigneDiff['sorte'] } => {
+  if (i < a.length && j < b.length && a[i] === b[j]) return { sorte: 'identique' }
+  if (j < b.length && (i === a.length || (lcs[i]?.[j + 1] ?? 0) >= (lcs[i + 1]?.[j] ?? 0))) return { sorte: 'ajout' }
+  return { sorte: 'suppression' }
+}
+
+/** Différence ligne à ligne (plus longue sous-séquence commune). */
+export const differenceLignes = (avant: string, apres: string): readonly LigneDiff[] => {
+  const a = avant === '' ? [] : avant.split('\n')
+  const b = apres === '' ? [] : apres.split('\n')
+  const lcs = tableLcs(a, b)
   const sortie: LigneDiff[] = []
   let i = 0
   let j = 0
   while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) {
-      sortie.push({ sorte: 'identique', ligne: a[i] ?? '' })
-      i++
-      j++
-    } else if (j < b.length && (i === a.length || (lcs[i]?.[j + 1] ?? 0) >= (lcs[i + 1]?.[j] ?? 0))) {
-      sortie.push({ sorte: 'ajout', ligne: b[j] ?? '' })
-      j++
-    } else {
-      sortie.push({ sorte: 'suppression', ligne: a[i] ?? '' })
-      i++
-    }
+    const pas = pasDiff(a, b, lcs, i, j)
+    sortie.push({ sorte: pas.sorte, ligne: pas.sorte === 'ajout' ? (b[j] ?? '') : (a[i] ?? '') })
+    if (pas.sorte !== 'suppression') j++
+    if (pas.sorte !== 'ajout') i++
   }
   return sortie
 }
