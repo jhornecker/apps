@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiIdees } from '~/api/idees'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { porteBrut } from '#porte'
@@ -15,7 +16,7 @@ import VisuelIdee from '~/components/idees/VisuelIdee.vue'
 /** Fiche d'une idée : description, gains, enjeux, documents, commentaires ; à droite le soutien et les gestes que le serveur annonce. */
 const { t } = useI18n()
 const { date, nombre, relatif } = useFormat()
-const api = useApi()
+const api = useApiIdees()
 const route = useRoute()
 const router = useRouter()
 const { envoi, erreur, executer, dire } = useEnvoi()
@@ -31,7 +32,7 @@ const personnes = computed(() => fiche.value?.personnes ?? {})
 
 const charger = async (): Promise<void> => {
   try {
-    fiche.value = await api.lire<FicheIdee>(`idees/${encodeURIComponent(id.value)}`)
+    fiche.value = await api.lireFicheIdee({ id: id.value })
     echec.value = false
     definirEcran({
       titre: fiche.value.idee.titre,
@@ -45,17 +46,17 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 
 const soutenir = async (): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/soutenirIdee', 'POST', { id: id.value }))) await charger()
+  if (await executer(() => api.soutenirIdee({ id: id.value }))) await charger()
 }
 const commenter = async (): Promise<void> => {
   if (texte.value.trim() === '') return
-  if (await executer(() => api.ecrire('commandes/commenterIdee', 'POST', { id: id.value, texte: texte.value.trim() }))) {
+  if (await executer(() => api.commenterIdee({ id: id.value, texte: texte.value.trim() }))) {
     texte.value = ''
     await charger()
   }
 }
 const remettre = async (): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/remettreALEtude', 'POST', { id: id.value }))) await charger()
+  if (await executer(() => api.remettreALEtude({ id: id.value }))) await charger()
 }
 const incorpore = async (initiative: string): Promise<void> => {
   incorporation.value = false
@@ -68,7 +69,7 @@ const ecartee = async (): Promise<void> => {
 /** Un geste refusé pour le rôle n'est pas proposé (ce n'est pas le métier de cette personne) ; un refus de périmètre ou de statut se montre, avec sa raison. */
 const visible = (g: GesteIdee): boolean => g.permis || g.raison === 'perimetre' || g.raison === 'sans_perimetre' || g.raison === 'incorporee'
 const restaurer = async (): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/restaurerIdee', 'POST', { id: id.value }))) await charger()
+  if (await executer(() => api.restaurerIdee({ id: id.value }))) await charger()
 }
 const menageFait = async (): Promise<void> => {
   const supprimee = menage.value === 'supprimer'

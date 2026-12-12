@@ -57,6 +57,17 @@ const FICHIERS_MIGRES: readonly string[] = [
   'pages/evaluations/[id].vue',
   'pages/notation.vue',
   'pages/technologies.vue',
+  'components/idees/DialogueDeposerIdee.vue',
+  'components/idees/DialogueEcarterIdee.vue',
+  'components/idees/DialogueIncorporerIdee.vue',
+  'components/idees/DialogueMenageIdee.vue',
+  'components/idees/ListeIdees.vue',
+  'components/idees/MatcherIdees.vue',
+  'components/idees/MesMatchsIdees.vue',
+  'components/parametrage/OngletIdees.vue',
+  'pages/flash.vue',
+  'pages/idees/[id].vue',
+  'pages/idees/index.vue',
 ]
 
 /** Préfixes migrés : chaque client exporte `PREFIXES` (par exemple `['budget/']`). */

@@ -1,4 +1,5 @@
-import { calculerBadges, type SourceFlash, type SourceListe, type SourceMatrice } from '~/utils/badges'
+import { useApiFlash } from '~/api/flash'
+import { calculerBadges, type SourceListe, type SourceMatrice } from '~/utils/badges'
 import type { Badges } from '~/utils/menu'
 
 /**
@@ -8,6 +9,7 @@ import type { Badges } from '~/utils/menu'
 export const useBadges = () => {
   const badges = useState<Badges>('badges', () => ({}))
   const api = useApi()
+  const apiFlash = useApiFlash()
   const { etat } = useSession()
   const recharger = async (): Promise<void> => {
     if (etat.value.sansRole === true) {
@@ -15,7 +17,7 @@ export const useBadges = () => {
       return
     }
     const [flash, matrice, regles, technologies] = await Promise.all([
-      api.lire<SourceFlash>('flash').catch(() => undefined),
+      apiFlash.lireFlash().catch(() => undefined),
       api.lire<SourceMatrice>('matrice-gaps').catch(() => undefined),
       api.lire<SourceListe>('objets?type=regle&statut=active').catch(() => undefined),
       api.lire<SourceListe>('objets?type=technologie&statut=active').catch(() => undefined),
