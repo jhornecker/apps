@@ -126,35 +126,59 @@ describe('BandeauCampagnePeriode : annuelle ventilée', () => {
   })
 })
 
-describe('BandeauCampagnePeriode : campagne de période', () => {
-  it('garde ses quatre cases base, retenu, écart, atterrissage', () => {
-    const w = mount(BandeauCampagnePeriode, { props: { synthese: syntheseT1(), portee: 'Digital, Data', libelle }, global })
-    expect(w.find('[data-testid^="case-"]').exists()).toBe(false)
-    expect(net(w.text())).toContain('+20')
-  })
-})
-
-// V5 : base, retenu et écart d'une campagne de période, ventilés par nature par le serveur (valeurs absolues, état explicite).
 const periodeVentilee = (v: VentilationPeriodeApi | null): SyntheseCampagnePeriodeApi => {
   const s = syntheseT1()
   return { ...s, bandeau: { ...s.bandeau, ventilationPeriode: v } }
 }
 const montePeriode = (v: VentilationPeriodeApi | null) => mount(BandeauCampagnePeriode, { props: { synthese: periodeVentilee(v), portee: 'Digital, Data', libelle }, global })
-describe('BandeauCampagnePeriode : campagne de période ventilée (V5)', () => {
-  it('CAPEX et OPEX sous la base, le retenu et l\'écart ; rien en rouge dans les limites', () => {
-    const w = montePeriode({ base: { total: 2467 * K, capex: 1867 * K, opex: 600 * K }, retenu: { total: 100 * K, capex: 50 * K, opex: 50 * K }, ecart: { etat: 'dedans', total: 2367 * K, capex: { etat: 'dedans', montant: 1817 * K }, opex: { etat: 'dedans', montant: 550 * K } } })
-    expect(w.findAll('[data-testid="periode-capex"]').map((l) => net(l.html().replace(/<[^>]+>/g, ' ')))).toEqual(['CAPEX 1 867', 'CAPEX 50', 'CAPEX 1 817'])
-    expect(w.findAll('[data-testid="periode-opex"]').map((l) => net(l.html().replace(/<[^>]+>/g, ' ')))).toEqual(['OPEX 600', 'OPEX 50', 'OPEX 550'])
-    expect(w.find('.nature.depasse').exists()).toBe(false)
+const DANS: VentilationPeriodeApi = {
+  base: { total: 2467 * K, capex: 1867 * K, opex: 600 * K },
+  retenu: { total: 100 * K, capex: 50 * K, opex: 50 * K },
+  ecart: { etat: 'dedans', total: 2367 * K, capex: { etat: 'dedans', montant: 1817 * K }, opex: { etat: 'dedans', montant: 550 * K } },
+}
+
+// V5 : les quatre cases d'une campagne de période sont celles de l'annuelle ; chiffres, états et valeurs absolues viennent du serveur.
+describe('BandeauCampagnePeriode : campagne de période (V5)', () => {
+  it('quatre cases : budget de la période, retenus sur la période, reste à affecter sur la période, atterrissage annuel', () => {
+    const w = montePeriode(DANS)
+    expect(w.findAll('[data-testid^="case-"]').map((c) => c.attributes('data-testid'))).toEqual(['case-budget', 'case-retenus', 'case-reste', 'case-atterrissage'])
+    expect(texte(w, 'budget')).toContain('Budget de T1')
+    expect(texte(w, 'retenus')).toContain('Retenus sur T1')
+    expect(texte(w, 'reste')).toContain('Reste à affecter sur T1')
+    expect(texte(w, 'atterrissage')).toContain('Atterrissage annuel')
   })
-  it('une nature qui dépasse : sa ligne d\'écart est en rouge, « CAPEX dépassé », montant sans signe', () => {
-    const w = montePeriode({ base: { total: 2467 * K, capex: 1867 * K, opex: 600 * K }, retenu: { total: 2400 * K, capex: 2050 * K, opex: 350 * K }, ecart: { etat: 'dedans', total: 67 * K, capex: { etat: 'depasse', montant: 183 * K }, opex: { etat: 'dedans', montant: 250 * K } } })
-    const rouges = w.findAll('.nature.depasse')
-    expect(rouges.map((l) => net(l.html().replace(/<[^>]+>/g, ' ')))).toEqual(['CAPEX dépassé 183'])
+  it('CAPEX et OPEX sous le budget, les retenus et le reste ; rien en rouge dans les limites', () => {
+    const w = montePeriode(DANS)
+    expect(texte(w, 'budget')).toContain('2 467')
+    expect(texte(w, 'budget')).toMatch(/CAPEX 1 867/)
+    expect(texte(w, 'retenus')).toMatch(/OPEX 50/)
+    expect(texte(w, 'reste')).toMatch(/2 367/)
+    expect(texte(w, 'reste')).toMatch(/CAPEX 1 817/)
+    for (const c of ['budget', 'retenus', 'reste']) expect(caseDe(w, c).findAll('.rouge'), c).toHaveLength(0)
   })
-  it('option désactivée ou serveur d\'avant : aucune ligne CAPEX ni OPEX', () => {
+  it('dépassement : « Dépassement sur T1 » en rouge, montants sans signe, la nature qui dépasse en rouge', () => {
+    const w = montePeriode({
+      base: DANS.base, retenu: { total: 3100 * K, capex: 2050 * K, opex: 1050 * K },
+      ecart: { etat: 'depasse', total: 633 * K, capex: { etat: 'depasse', montant: 183 * K }, opex: { etat: 'depasse', montant: 450 * K } },
+    })
+    const reste = caseDe(w, 'reste')
+    expect(texte(w, 'reste')).toContain('Dépassement sur T1')
+    expect(texte(w, 'reste')).toContain('633')
+    expect(texte(w, 'reste')).not.toContain('-')
+    expect(reste.find('[data-testid="total"]').classes()).toContain('rouge')
+    expect(texte(w, 'reste')).toContain('CAPEX dépassé')
+    expect(caseDe(w, 'retenus').find('[data-testid="total"]').classes()).toContain('rouge')
+  })
+  it('une seule nature dépasse : le titre et le total restent noirs, seule la ligne CAPEX est en rouge', () => {
+    const w = montePeriode({ ...DANS, retenu: { total: 2400 * K, capex: 2050 * K, opex: 350 * K }, ecart: { etat: 'dedans', total: 67 * K, capex: { etat: 'depasse', montant: 183 * K }, opex: { etat: 'dedans', montant: 250 * K } } })
+    expect(texte(w, 'reste')).toContain('Reste à affecter sur T1')
+    expect(caseDe(w, 'reste').find('[data-testid="total"]').classes()).not.toContain('rouge')
+    expect(caseDe(w, 'reste').findAll('.nature.rouge').map((l) => net(l.html().replace(/<[^>]+>/g, ' ')))).toEqual(['CAPEX dépassé 183'])
+  })
+  it('option désactivée, période clôturée ou serveur d\'avant : les totaux de la synthèse, aucune ligne CAPEX ni OPEX', () => {
+    const w = montePeriode(null)
+    expect(w.find('.nature').exists()).toBe(false)
+    expect(texte(w, 'budget')).not.toContain('—')
     expect(montePeriode({ base: { total: 1600 * K, capex: null, opex: null }, retenu: { total: 1750 * K, capex: null, opex: null }, ecart: { etat: 'depasse', total: 150 * K, capex: null, opex: null } }).find('.nature').exists()).toBe(false)
-    expect(montePeriode(null).find('.nature').exists()).toBe(false)
   })
 })
-
