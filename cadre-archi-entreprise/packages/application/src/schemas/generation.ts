@@ -40,10 +40,6 @@ export const donneesSchema = (niveau: NiveauSchema, faits: FaitsSchema, precisio
   ]
 }
 
-/** IDs d'applications que le modèle a le droit de citer : celles du référentiel, vérifiées ensuite une à une par le use case. */
-export const idsApplications = (contenu: Contenu): readonly string[] =>
-  [...new Set(contenu.elements.flatMap((e) => (e.application === null ? [] : [e.application])))]
-
 /**
  * Éléments qui représentent une application : nom et description viennent du référentiel (faits), pas du modèle.
  * `connues` : applications du référentiel par ID.

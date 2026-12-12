@@ -1,6 +1,6 @@
 import {
   AppId, axeDuCritere, CitationNotation, CritereProposable, err, noteProposee, ok, PropositionsNotation,
-  propositionDejaEnPlace, retenirNote, valeurProposeeValide, avecPropositions, type Application, type AxeNotation, type NoteRetenue, type PropositionCritere, type Result,
+  propositionDejaEnPlace, retenirNote, valeurProposeeValide, avecPropositions, type Application, type NoteRetenue, type PropositionCritere, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
@@ -190,11 +190,3 @@ export const ecarterPropositionNotation =
     })
   }
 
-/** Effet d'une proposition retenue seule (N12-12) : note proposée de son axe sur les critères modifiés en mémoire. */
-export const effetProposition = (
-  app: Application, p: Pick<PropositionCritere, 'critere' | 'valeur' | 'motif'>, calcul: (a: Application, axe: AxeNotation) => { note: number | null; plafonnee: boolean },
-): { axe: AxeNotation; note: number | null; plafonnee: boolean } => {
-  const axe = axeDuCritere(p.critere)
-  const r = calcul(avecPropositions(app, [p], { par: '', le: '' }), axe)
-  return { axe, note: r.note, plafonnee: r.plafonnee }
-}

@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { DELAI_APERCU_EQUIPES, trimestresProposes, type ApercuCoutEquipeApi, type EquipeApi } from '~/utils/equipes'
+import { trimestresDesAnnees } from '~/utils/trimestres'
+import { DELAI_APERCU_EQUIPES, type ApercuCoutEquipeApi, type EquipeApi } from '~/utils/equipes'
 import { eurosVersK, kVersEuros } from '~/utils/budget'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 
@@ -30,7 +31,7 @@ const coutExternes = ref(texteK(props.equipe?.coutExternes))
 const debut = ref(props.equipe?.debut ?? '')
 const fin = ref(props.equipe?.fin ?? '')
 const annee = Number((props.equipe?.debut ?? props.equipe?.fin ?? '2027').slice(0, 4))
-const trimestres = trimestresProposes(annee)
+const trimestres = trimestresDesAnnees([annee - 1, annee, annee + 1, annee + 2])
 const personnes = ref(props.equipe === undefined ? '0' : String(props.equipe.personnes))
 const active = ref(props.equipe?.active ?? true)
 // Coût facial trimestriel calculé par le serveur à la frappe (`GET /equipes/apercu-cout`, rien n'est stocké ; la dernière réponse gagne) : le front ne

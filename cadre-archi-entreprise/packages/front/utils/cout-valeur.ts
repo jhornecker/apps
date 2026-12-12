@@ -7,7 +7,6 @@ import type { NotesValeurApi } from '~/utils/valeur'
  */
 
 export type QuadrantCoutValeurApi = 'quick_wins' | 'projets_majeurs' | 'petits_gains' | 'a_questionner'
-export const QUADRANTS_COUT_VALEUR: readonly QuadrantCoutValeurApi[] = ['quick_wins', 'projets_majeurs', 'petits_gains', 'a_questionner']
 export type SituationCoutValeurApi = 'retenue' | 'projetee' | 'non_retenue'
 export type NonPlaceeCoutValeurApi = { initiative: string; titre: string; portefeuille: string | null; cout: number; dedans: boolean; situation: SituationCoutValeurApi }
 export type PointCoutValeurApi = NonPlaceeCoutValeurApi & { valeur: number; notes: NotesValeurApi; comptees: number; quadrant: QuadrantCoutValeurApi }
