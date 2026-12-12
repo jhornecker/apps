@@ -1,0 +1,63 @@
+// @vitest-environment node
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { porteBrut, porteFetch } from '#porte'
+import type { Porte } from '~/api/transport'
+
+// Gardes des clients d'API par domaine (LLD `docs/lld/clients-api-front.md` § 3) : hors de `app/api/`, un domaine migré n'écrit plus
+// de chemin d'API ni de commande, et n'appelle plus `useApi()`. Même technique que `gardes-socle.test.ts` : on lit les sources.
+const racine = fileURLToPath(new URL('../../app/', import.meta.url))
+const dossierApi = join(racine, 'api') + '/'
+
+const sources = (d: string): string[] => readdirSync(d).flatMap((n) => {
+  const c = join(d, n)
+  if (statSync(c).isDirectory()) return n === 'node_modules' || n === '.nuxt' || n === '.output' ? [] : sources(c)
+  return /\.(ts|vue)$/.test(n) ? [c] : []
+})
+const tous = sources(racine)
+const clients = tous.filter((f) => f.startsWith(dossierApi) && /^[a-z-]+\.ts$/.test(f.slice(dossierApi.length)) && !f.endsWith('transport.ts'))
+const horsApi = tous.filter((f) => !f.startsWith(dossierApi))
+const lu = (f: string): string => readFileSync(f, 'utf8')
+const rel = (f: string): string => f.slice(racine.length)
+
+/** Fichiers (chemins relatifs à `app/`) de domaines migrés : aucun n'appelle `useApi()`. À remplir à chaque étape de migration. */
+const FICHIERS_MIGRES: readonly string[] = []
+
+/** Préfixes migrés : chaque client exporte `PREFIXES` (par exemple `['budget/']`). */
+const prefixesDe = (f: string): string[] => {
+  const m = /export const PREFIXES\s*=\s*\[([^\]]*)\]/.exec(lu(f))
+  return m === null ? [] : [...(m[1] ?? '').matchAll(/'([^']+)'/g)].map((x) => x[1] ?? '')
+}
+const commandesDe = (f: string): string[] => [...lu(f).matchAll(/'commandes\/([A-Za-z0-9_]+)'/g)].map((x) => x[1] ?? '')
+
+describe('clients d’API par domaine', () => {
+  it('hors de app/api/, aucune commande déjà présente dans un client n’est citée', () => {
+    const commandes = new Set(clients.flatMap(commandesDe))
+    const fautes = horsApi.flatMap((f) => [...commandes].filter((c) => lu(f).includes(`commandes/${c}`)).map((c) => `${rel(f)} : commandes/${c}`))
+    expect(fautes).toEqual([])
+  })
+
+  it('hors de app/api/, aucun appel lire / ecrire / flux ne vise un préfixe migré', () => {
+    const prefixes = clients.flatMap(prefixesDe)
+    const fautes = horsApi.flatMap((f) => prefixes
+      .filter((p) => new RegExp(`\\.(lire|ecrire|flux)(<[^(]*>)?\\(\\s*[\`'"]${p.replace(/\//g, '\\/')}`).test(lu(f)))
+      .map((p) => `${rel(f)} : ${p}`))
+    expect(fautes).toEqual([])
+  })
+
+  it('aucun fichier d’un domaine migré n’appelle useApi()', () => {
+    const fautes = FICHIERS_MIGRES.filter((f) => /\buseApi\(/.test(lu(join(racine, f))))
+    expect(fautes).toEqual([])
+  })
+
+  it('les fichiers migrés existent encore', () => {
+    expect(FICHIERS_MIGRES.filter((f) => !tous.includes(join(racine, f)))).toEqual([])
+  })
+
+  it('les adaptateurs de la porte respectent le port Porte', () => {
+    const porte = { porteFetch, porteBrut } satisfies Porte
+    expect(Object.keys(porte)).toEqual(['porteFetch', 'porteBrut'])
+  })
+})

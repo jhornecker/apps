@@ -144,6 +144,13 @@ Une PR par ligne. Chaque PR ne touche que les fichiers de son domaine, plus `gar
 | 8 | `objets` : fiche, liste, liens, historique, références, recherche, `executerCommande` | ≈ 55 | Le plus transversal : à faire quand le modèle est rodé |
 | 9 | `chat` (`OutilsChat` reçoit le client), puis la garde passe en mode final | ≈ 10 | Termine le chantier |
 
+**Avancement** (branche `lot/clients-api`) :
+
+- [x] Étape 0 : socle (`app/api/transport.ts`, `TransportApi`, `transportMemoire`, `gardes-api.test.ts`, règle `front-api-feuille`, `front-nuxt.md`).
+- [ ] Étape 1 : technologies et notation.
+- [ ] Étape 2 : idees et flash.
+- [ ] Étapes 3 à 9.
+
 **Critère de fin** :
 
 - aucun chemin d'API écrit hors de `app/api/`, et `useApi()` n'est appelé que par les clients : la garde est en mode final et passe ;
