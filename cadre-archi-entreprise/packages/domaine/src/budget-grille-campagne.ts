@@ -63,7 +63,8 @@ const EPSILON = 1e-6
 const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a + b, 0)
 const rangPriorite = (p: Priorite): number => PRIORITES.indexOf(p)
 const debut = (e: EntreeGrilleCampagne): number | null => (e.demarrage === null ? null : indexDe(e.demarrage))
-const nulEnDernier = (a: number | string | null, b: number | string | null): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : 0)
+type ValeurTriable = number | string | null
+const nulEnDernier = (a: ValeurTriable, b: ValeurTriable): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : 0)
 
 /** RG-VAR-09 : ordre par défaut, priorité puis démarrage (non datées en dernier), ID en dernier départage. */
 const parDefaut = (a: EntreeGrilleCampagne, b: EntreeGrilleCampagne): number => {
