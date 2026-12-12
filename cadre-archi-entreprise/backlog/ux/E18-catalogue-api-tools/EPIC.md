@@ -18,6 +18,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 - **Chemins par ressource** (14 h 18) : « PATCH pour les modifs, POST pour les gestes métier » ; fin de `/commandes`, qui masque la ressource.
 - **Intentions rhabillées pour le MCP** (14 h 19) : chaque tool porte un nom et une description métier clairs, au-dessus des routes REST.
 - **Tout exposer sans tout lister** (14 h 20) : un socle de tools choisis et rhabillés est listé ; tout le reste du catalogue est atteignable par deux tools de découverte (`chercher_operation`, `appeler_operation`), filtrés par rôle et provenance.
+- **Lectures agrégées** (14 h 21) : proposer des tools plus agrégés ; liste priorisée dans la LLD § 3.3, à valider.
 - **État des lieux des droits** au niveau API : demandé avec cette spécification (annexe).
 
 ## Règles générales
@@ -46,6 +47,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 | [UX-E18-F04](UX-E18-F04-swagger-ui.md) | Page Swagger UI | C1-c | front, maquette |
 | [UX-E18-F05](UX-E18-F05-provenance.md) | Provenance prouvée et lecture seule des externes | C2-b | API |
 | [UX-E18-F06](UX-E18-F06-catalogue-de-tools-et-mcp.md) | Catalogue de tools généré et serveur MCP unique | C2-c | mcp, API |
+| [UX-E18-F12](UX-E18-F12-lectures-agregees.md) | Lectures agrégées (état d'une initiative, synthèse de portefeuille, impact d'une application…) | C2-d | application, API |
 | [UX-E18-F07](UX-E18-F07-assistant-lit-par-le-mcp.md) | L'assistant lit par le MCP | C3-a | application, API |
 | [UX-E18-F08](UX-E18-F08-assistant-ecrit-par-simulation.md) | L'assistant écrit par simulation, carte et confirmation | C2-a, C3-b | application, API, front |
 | [UX-E18-F09](UX-E18-F09-fonctions-du-chat-en-api.md) | Les fonctions du chat deviennent des API | C3-c | API, application |

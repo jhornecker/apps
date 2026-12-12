@@ -262,6 +262,38 @@ Ainsi l'agent « fait son ménage » : il garde un petit menu sous les yeux et v
 
 Garde-fous : `appeler_operation` refuse une opération `outil: false` ou inconnue (même réponse, pas de fuite) ; pour la provenance `autre` en lecture seule, la découverte ne rend que des lectures ; le journal note l'opération réellement appelée, pas seulement `appeler_operation`.
 
+### 3.3 Des lectures agrégées (proposition à valider)
+
+Demande du porteur (12 décembre 2026, 14 h 21) : « voir ce qu'on peut ajouter comme tools, peut-être des fonctions plus agrégées ». Aujourd'hui, pour répondre à « où en est INI-012 ? », un modèle doit enchaîner 8 à 10 lectures (fiche, validation, lots, dépendances, alertes, montants, valeur, mises en production…). C'est lent, ça coûte du contexte, et le risque d'en oublier une est réel. Une **lecture agrégée** rend en un appel ce qu'un architecte regarderait.
+
+**Règles communes**
+
+- Une lecture agrégée est **une route de l'API** (nature `lecture`), donc au catalogue, dans l'OpenAPI et utilisable aussi par le front, le Flash ou l'agent qui rédige le deck de porte B. Ce n'est jamais un enchaînement fait par le serveur MCP.
+- Elle est écrite dans `application/` comme une **requête composite** qui appelle les requêtes existantes avec **la même identité** : chaque partie garde son propre contrôle de droit. Une partie refusée ne fait pas échouer le tout : elle sort `{ partie, etat: "non_autorise" }`, sans contenu. Le filtrage par portefeuille (TECH-E02-F05) s'appliquera donc de lui-même.
+- Elle ne rend que des **faits et des signaux calculés** (codes, nombres, dates, identifiants et titres), jamais de texte rédigé : le modèle rédige, Cadre calcule.
+- Taille bornée (listes tronquées avec un compte du reste) ; extensions inactives masquées comme partout.
+- Provenance : `assistant` et `autre` (ce sont des lectures).
+
+**Liste priorisée**
+
+| Prio | Tool | Usage (question type) | Route proposée | Lectures existantes réutilisées |
+| --- | --- | --- | --- | --- |
+| P1 | `etat_initiative` | « Où en est INI-012, de bout en bout ? » | `GET /initiatives/{id}/synthese` | `/objets/:id`, `/objets/:id/validation`, `/objets/:id/lots`, `/objets/:id/dependances`, `/objets/:id/alertes`, `/budget/initiatives/:id/montants`, `/objets/:id/valeur/apercu`, `/objets/:id/mises-en-production`, `/enjeux-servis`, `/adherences` (de l'initiative), décisions liées (liens entrants) |
+| P1 | `synthese_portefeuille` | « Comment va le portefeuille Digital ? » | `GET /portefeuilles/{code}/synthese` | `/portefeuilles`, `/objets?type=initiative&portefeuille=`, `/budget/campagnes/:id/synthese` (part du portefeuille), `/equipes/ecart`, `/dependances/non-tenues`, `/roadmap/vues` (bande du portefeuille), `/enjeux-servis` |
+| P1 | `impact_application` | « Si on touche APP-031, qu'est-ce qui bouge ? » | `GET /applications/{id}/impact` | `/objets/:id` (initiatives qui la touchent, gaps, capacités servies, NC), `/applications/:id/notation/synthese`, `/applications/:id/correspondances-stack`, `/applications/:id/evaluations`, `/adherences` (entre initiatives qui la touchent) |
+| P1 | `preparer_instance` | « Prépare la revue d'architecture de jeudi » / « le comité MEP » | `GET /instances/{id}/preparation` | `/objets/:id` (ordre du jour), `/decisions-en-attente`, `/decisions/:id/alertes`, `/objets/:id/validation` (initiatives traitées : porte, attendus manquants), `/agenda/echeances`, `/instances/:seance/mises-en-production` (comité MEP) |
+| P1 | `okr_en_retard` | « Quels OKR dérapent ? » | `GET /enjeux/retards` | `/enjeux/arbre` (progression, dernière mise à jour), `/enjeux-servis`, `/matrice-gaps` ; mêmes règles que le Flash par profil (OKR en retard) |
+| P1 | `ecarts_budget_capacite` | « Où dépasse-t-on, en budget ou en capacité ? » | `GET /budget/exercices/{id}/ecarts` | `/budget/exercices/:id/syntheses-campagnes`, `/budget/exercices/:id/roadmap-budget`, `/budget/exercices/:id/roadmap-capacitaire`, `/equipes/ecart` |
+| P2 | `blocages` | « Qu'est-ce qui bloque, et où ? » | `GET /blocages?portefeuille=` | `/dependances/non-tenues`, NC bloquantes (`/objets?type=nc`), ADR bloquants proposés (`/decisions-en-attente`), conflits d'ordre (`/adherences/ordre`), lots avant démarrage (`/roadmap/vues`) |
+| P2 | `comparer_initiatives` | « Compare INI-004, INI-009 et INI-015 » (2 à 5) | `GET /initiatives:comparer?ids=` | fiches, `/budget/initiatives/:id/montants`, `/objets/:id/valeur/apercu`, `/budget/campagnes/:id/cout-valeur`, `/enjeux-servis` |
+| P2 | `trajectoire_capacite` | « Où en est la capacité Facturation ? » | `GET /capacites/{id}/trajectoire` | `/carte-capacites`, `/objets/:id` (applications qui la servent, enjeux qui la visent), `/matrice-gaps`, initiatives qui visent ses gaps |
+| P2 | `parc_a_risque` | « Quelles applications sont à risque ? » | `GET /applications:a-risque` | `/notation/parc`, `/notation/carte-time`, `/technologies/ecran` (hors support), initiatives associées |
+| P3 | `changements_recents` | « Qu'est-ce qui a changé depuis lundi sur mon périmètre ? » | `GET /changements?depuis=&portefeuille=` | **pas de lecture existante** : demande une nouvelle requête sur l'historique (notes d'écriture), à concevoir |
+| — | `points_du_jour` | « Qu'ai-je à regarder aujourd'hui ? » | existe : `GET /flash-profil` | à rhabiller seulement (§ 3.1) |
+| — | `decisions_comparables`, `idees_proches` | jurisprudence, idées voisines | existent : `/jurisprudence/:id`, `/idees/matcher` | à rhabiller seulement |
+
+Ces lectures entrent dans le **socle listé** (§ 3.2) : elles remplacent avantageusement une dizaine de tools fins dans le menu du modèle, qui restent atteignables par la découverte.
+
 ## 4. Le serveur MCP cible
 
 - **Un seul serveur MCP, dans le processus de l'API** (`/mcp`), comme l'écriture aujourd'hui. Le processus séparé de lecture (avec son index à 60 s de retard) est retiré une fois la bascule faite. Raison : `tools/call` appelle l'API par `inject()`, sans réseau, avec un index toujours à jour. Alternative à trancher (Q2) : garder un processus séparé qui appelle l'API par HTTP.
@@ -338,6 +370,7 @@ Comme ce sont des routes, elles entrent au catalogue, donc dans l'OpenAPI et dan
 | **C2-a** | Essai de la simulation générique sur 3 commandes (`lierInitiative`, `modifierObjet`, `ajouterLot`) ; décision de poursuivre ou d'écrire des aperçus dédiés. | application | F08 |
 | **C2-b** | Provenance : jeton interne, calcul dans le hook, règle « autre = lecture », `CADRE_PROVENANCE_AUTRE`. | API | F05 |
 | **C2-c** | Catalogue de tools généré ; serveur MCP unique dans l'API ; `tools/call` par `inject()` ; retrait de `perimetre.ts`. | mcp, API | F06 |
+| **C2-d** | Lectures agrégées P1 (§ 3.3), puis P2 ; utilisables par le front et le Flash dès qu'elles existent. | application, API | F12 |
 | **C3-a** | L'assistant lit par le MCP (client MCP en mémoire, jeton interne) ; retrait des 13 outils du registre. | application, API | F07 |
 | **C3-b** | L'assistant écrit par simulation + carte + confirmation ; lots élargis à toute commande simulable. | application, API, front | F08 |
 | **C3-c** | Fonctions du chat en routes (`/apercus/masse`, cellules d'un tableau, `decrire_type`…). | API, application | F09 |
@@ -363,6 +396,7 @@ C1 n'a aucun effet visible pour l'utilisateur (hors la page Swagger) et peut se 
 
 Une à la fois, dans cet ordre. Réponses à reporter ici.
 
+- **Q7 — Lectures agrégées** : la liste priorisée du § 3.3 (6 en P1) convient-elle, et faut-il en ajouter ? *Proposée le 12 décembre, 14 h 21, à valider.*
 - **Q6 — Chemins REST par ressource** (posée en discussion) : **tranchée le 12 décembre 2026, 14 h 18** : « PATCH pour les modifs, POST pour les gestes métier », fin de `/commandes` qui masque la ressource. Voir § 2.5.
 
 - **Q1 — Les trois trous de droits** : on les corrige tout de suite dans la remise d'équerre (TECH-E02), ou on attend l'étape C0 de ce chantier ? *Recommandation : tout de suite, ce sont des corrections de sécurité de quelques lignes, sans effet visible pour un architecte.*
