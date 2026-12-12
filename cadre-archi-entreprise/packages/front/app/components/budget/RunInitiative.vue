@@ -34,6 +34,7 @@ const choisir = (champs: Partial<RunApi>): void => {
       <span class="valeur">
         <ChampSaisie
           :model-value="run?.annuel ?? null"
+          unite="€"
           :largeur="9"
           :modifiable="modifiable"
           :etiquette="t('budget.initiative.run_montant')"

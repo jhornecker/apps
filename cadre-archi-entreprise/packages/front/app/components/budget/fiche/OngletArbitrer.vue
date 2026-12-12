@@ -97,6 +97,7 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
       <dd>
         <ChampSaisie
           :model-value="a.buildExercice"
+          unite="€"
           :largeur="9"
           :etiquette="t('budget.grille.changer_build', { id: fiche.initiative })"
           :modifiable="edition && droits.etalement"

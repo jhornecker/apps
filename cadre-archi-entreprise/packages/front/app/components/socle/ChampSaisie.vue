@@ -23,7 +23,9 @@ const props = withDefaults(defineProps<{
   gauche?: boolean
   /** Message d'un refus de la valeur saisie : le champ est marqué invalide (`aria-invalid`) et le dit, tant que la saisie diffère de la valeur réelle (`modelValue`). */
   erreur?: string
-}>(), { modifiable: false, type: 'nombre', repli: '', effacable: false, largeur: 6, gauche: false, erreur: '' })
+  /** Unité affichée après la valeur, en lecture comme en saisie (« € » pour un montant saisi en euros). */
+  unite?: string
+}>(), { modifiable: false, type: 'nombre', repli: '', effacable: false, largeur: 6, gauche: false, erreur: '', unite: '' })
 const emit = defineEmits<{ valider: [valeur: number | string | null] }>()
 const { t, n } = useI18n()
 const saisie = ref('')
@@ -69,25 +71,32 @@ const repliAffiche = (): string => (props.repli === '' ? t('socle.cellule.vide')
 
 <template>
   <span class="champ-saisie">
-    <input
-      v-if="modifiable"
-      v-model="saisie"
-      class="champ"
-      :class="{ gauche, repli: saisie === '' }"
-      type="text"
-      :inputmode="type === 'nombre' ? 'decimal' : undefined"
-      :size="largeur"
-      :placeholder="repliAffiche()"
-      :aria-label="etiquette"
-      :aria-invalid="refus !== ''"
-      @blur="valider"
-      @keydown="clavier"
-    >
-    <span
-      v-else
-      class="lecture"
-      :class="{ repli: vide() }"
-    >{{ vide() ? repliAffiche() : montre(modelValue) }}</span>
+    <span class="ligne">
+      <input
+        v-if="modifiable"
+        v-model="saisie"
+        class="champ"
+        :class="{ gauche, repli: saisie === '' }"
+        type="text"
+        :inputmode="type === 'nombre' ? 'decimal' : undefined"
+        :size="largeur"
+        :placeholder="repliAffiche()"
+        :aria-label="unite === '' ? etiquette : `${etiquette} (${unite})`"
+        :aria-invalid="refus !== ''"
+        @blur="valider"
+        @keydown="clavier"
+      >
+      <span
+        v-else
+        class="lecture"
+        :class="{ repli: vide() }"
+      >{{ vide() ? repliAffiche() : montre(modelValue) }}</span>
+      <span
+        v-if="unite !== '' && (modifiable || !vide())"
+        class="unite"
+        aria-hidden="true"
+      >{{ unite }}</span>
+    </span>
     <MessageErreur
       :message="refus"
       balise="span"
@@ -105,5 +114,7 @@ const repliAffiche = (): string => (props.repli === '' ? t('socle.cellule.vide')
 .champ:hover { border-color: var(--couleur-accent); }
 .champ.repli::placeholder, .repli { color: var(--texte-secondaire); }
 .lecture { font-variant-numeric: tabular-nums; }
+.ligne { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; }
+.unite { color: var(--texte-secondaire); }
 .erreur { font-size: 0.8125rem; }
 </style>

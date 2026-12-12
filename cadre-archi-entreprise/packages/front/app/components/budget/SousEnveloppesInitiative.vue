@@ -101,6 +101,7 @@ const k = (v: number): string => formaterK(v)
     <template #cell-montant="{ ligne }">
       <ChampSaisie
         :model-value="(ligne['montant'] as number)"
+        unite="€"
         :largeur="9"
         :modifiable="modifiable"
         :etiquette="`${t('budget.initiative.montant')} · ${nomLigne(ligne as { libelle: string | null; indice: number })}`"

@@ -149,6 +149,7 @@ const lignes = computed(() => {
       <span aria-hidden="true">{{ t('budget.ajuster.nouveau') }}</span>
       <ChampSaisie
         :model-value="saisi"
+        unite="€"
         :largeur="9"
         :etiquette="t('budget.ajuster.nouveau')"
         :modifiable="peut"

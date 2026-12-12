@@ -81,6 +81,7 @@ const retirer = (indice: number): void => emit('changer', props.lignes.filter((_
     <template #cell-montant="{ ligne }">
       <ChampSaisie
         :model-value="(ligne['montant'] as number)"
+        unite="€"
         :largeur="9"
         :modifiable="modifiable"
         :etiquette="`${t('budget_ventile.lignes.montant')} · ${nomLigne(ligne as { libelle: string | null; indice: number })}`"

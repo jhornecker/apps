@@ -114,6 +114,7 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
     <ChampSaisie
       v-if="edition && l.modifiable.etalement"
       :model-value="l.buildExercice"
+      unite="€"
       :etiquette="t('budget.grille.changer_build', { id: l.initiative })"
       :largeur="8"
       :erreur="refus"

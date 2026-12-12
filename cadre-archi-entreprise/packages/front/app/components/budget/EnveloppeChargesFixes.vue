@@ -32,6 +32,7 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
       <span>{{ t('budget.param.enveloppe_globale') }}</span>
       <ChampSaisie
         :model-value="e().enveloppe"
+        unite="€"
         :largeur="9"
         :modifiable="modifiable"
         :etiquette="t('budget.param.enveloppe_globale')"
@@ -41,6 +42,7 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
       <span>{{ t('budget.param.frais_structure') }} <span class="aide">· {{ t('budget.param.frais_structure_aide') }}</span></span>
       <ChampSaisie
         :model-value="e().fraisStructure"
+        unite="€"
         :largeur="9"
         :modifiable="modifiable"
         :etiquette="t('budget.param.frais_structure')"
@@ -50,6 +52,7 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
       <span>{{ t('budget.param.run_existant') }} <span class="aide">· {{ t('budget.param.run_existant_aide') }}</span></span>
       <ChampSaisie
         :model-value="e().runExistant"
+        unite="€"
         :largeur="9"
         :modifiable="modifiable"
         :etiquette="t('budget.param.run_existant')"

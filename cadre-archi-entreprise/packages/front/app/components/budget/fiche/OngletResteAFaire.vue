@@ -123,6 +123,7 @@ const enregistrer = async (): Promise<void> => {
         <dd>
           <ChampSaisie
             :model-value="apercu.resteAFaire"
+            unite="€"
             :largeur="9"
             :etiquette="t('budget.reste.reste_a_faire')"
             :modifiable="peut"

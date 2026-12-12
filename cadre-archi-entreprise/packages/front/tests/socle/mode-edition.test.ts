@@ -70,7 +70,7 @@ describe('masque d\'édition des paramètres de l\'exercice', () => {
   })
   it('en édition avec le droit : les champs sont proposés et la saisie est émise', async () => {
     const w = monterExercice('edition', true)
-    const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.param.enveloppe_globale'))
+    const champ = w.findAll('input').find((i) => i.attributes('aria-label')?.startsWith(i18n.global.t('budget.param.enveloppe_globale')))
     expect(champ).toBeDefined()
     await champ?.setValue('7 500 000')
     await champ?.trigger('blur')
@@ -126,7 +126,7 @@ describe('masque d\'édition de l\'onglet Budget de la fiche initiative (A3-1)',
     fixerMode('edition')
     const { ecrire } = installerApi()
     const w = await monterOnglet()
-    const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.initiative.run_montant'))
+    const champ = w.findAll('input').find((i) => i.attributes('aria-label')?.startsWith(i18n.global.t('budget.initiative.run_montant')))
     expect(champ).toBeDefined()
     await champ?.setValue('50')
     await champ?.trigger('blur')

@@ -305,7 +305,7 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
     const { lire, ecrire } = installerApi()
     const w = await allerParametres(await monterAvecApi(PageBudget))
     const lecturesAvant = lire.mock.calls.filter(([c]) => c === 'budget/exercices/EXE-2027').length
-    const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.param.enveloppe_globale'))
+    const champ = w.findAll('input').find((i) => i.attributes('aria-label')?.startsWith(i18n.global.t('budget.param.enveloppe_globale')))
     expect(champ).toBeDefined()
     await champ?.setValue('7 500 000')
     await champ?.trigger('blur')
@@ -415,7 +415,7 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     const { lire, ecrire } = installerApi()
     const w = await monterAvecApi(OngletBudget, { id: 'INI-012' })
     const lecturesAvant = lire.mock.calls.filter(([c]) => c.startsWith('budget/initiatives/') && !c.includes('fiche-arbitrage')).length
-    const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.initiative.run_montant'))
+    const champ = w.findAll('input').find((i) => i.attributes('aria-label')?.startsWith(i18n.global.t('budget.initiative.run_montant')))
     expect(champ).toBeDefined()
     await champ?.setValue('50 000')
     await champ?.trigger('blur')
@@ -423,5 +423,22 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     expect(ecrire).toHaveBeenCalledWith('commandes/definirRunInitiative', 'POST', { id: 'INI-012', empreinte: 'emp-ini', exercice: 'EXE-2027', run: { annuel: 50_000, debut: 'livraison', nature: 'licences' } })
     expect(lire.mock.calls.filter(([c]) => c.startsWith('budget/initiatives/') && !c.includes('fiche-arbitrage')).length).toBe(lecturesAvant + 1)
     expect(w.emitted('change')).toHaveLength(1)
+  })
+})
+
+describe('Saisie des montants en euros (TECH-E02-F09)', () => {
+  it('le champ montre son unité, la dit dans son libellé et envoie la valeur saisie telle quelle, en euros', async () => {
+    const w = monter(ChampSaisie, { modelValue: 400_000, etiquette: 'Enveloppe', modifiable: true, unite: '€' })
+    const champ = w.get('input')
+    expect(champ.attributes('aria-label')).toBe('Enveloppe (€)')
+    expect(w.get('.unite').text()).toBe('€')
+    await champ.setValue('450 000')
+    await champ.trigger('blur')
+    expect(w.emitted('valider')?.[0]).toEqual([450_000])
+  })
+  it('sans unité : ni suffixe ni changement du libellé', () => {
+    const w = monter(ChampSaisie, { modelValue: 3, etiquette: 'Durée', modifiable: true })
+    expect(w.find('.unite').exists()).toBe(false)
+    expect(w.get('input').attributes('aria-label')).toBe('Durée')
   })
 })
