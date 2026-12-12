@@ -157,7 +157,16 @@ jobs:
           for b in api front mcp rendu hub spawner; do
             cible="$REGISTRE/cadre/cadre-$b:$VERSION"
             if docker buildx imagetools inspect "$cible" >/dev/null 2>&1; then echo "$cible existe déjà (tags immuables)"; continue; fi
-            docker buildx imagetools create -t "$cible" "ghcr.io/$OWNER/cadre-$b:$VERSION"
+            source="ghcr.io/$OWNER/cadre-$b:$VERSION"
+            case "$b" in
+              hub|spawner)
+                # Lambda n'accepte qu'un manifeste d'image simple (pas d'index, pas d'attestation) : on tire l'image
+                # de la plateforme (amd64, celle de Terraform) puis on la repousse, ce qui ne crée aucun index.
+                docker pull --platform linux/amd64 "$source"
+                docker tag "$source" "$cible"
+                docker push "$cible" ;;
+              *) docker buildx imagetools create -t "$cible" "$source" ;;
+            esac
             echo "Copiée : $cible"
           done
 
