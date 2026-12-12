@@ -1,7 +1,6 @@
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import type { Objet } from '@cadre/domaine'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -22,13 +21,14 @@ import { LectureRoadmap } from '../../application/src/index.ts'
 import jeu from '../src/jeu.json'
 import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
 import { creerFauxServeur } from '../src/serveur.ts'
+import { genererSeedsTemporaires } from '../../api/tests/seeds-generes.ts'
 
 type Reponse = { statut: number; corps: unknown }
 type RoleJoue = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 type Joueur = (methode: 'GET' | 'POST' | 'PUT', chemin: string, corps?: unknown, role?: RoleJoue) => Promise<Reponse>
 
 /** Le paramétrage des portefeuilles de la maquette est le fichier des seeds : le vrai serveur le lit tel quel. */
-const FICHIER_PORTEFEUILLES = fileURLToPath(new URL('../../../seeds/referentiel/parametrage/portefeuilles.yaml', import.meta.url))
+const FICHIER_PORTEFEUILLES = join(await genererSeedsTemporaires(), 'parametrage', 'portefeuilles.yaml')
 const NB_PORTEFEUILLES = (jeu.portefeuilles as { portefeuilles: unknown[] }).portefeuilles.length
 
 const fauxServeur = (s = creerFauxServeur()): Joueur => {

@@ -21,7 +21,7 @@ const MAX_NON_TROUVES = 12
 /** Nom sous lequel le modèle voit un passage : le repère entre crochets du bloc `source`. */
 export const nomRepere = (r: RepereSource): string => (r.genre === 'passage' ? r.repere : r.genre === 'question' ? r.question : 'message')
 
-const sansCrochets = (repere: string | null): string | null => (repere === null ? null : repere.trim().replace(/^\[|\]$/g, '').trim().toLowerCase())
+const sansCrochets = (repere: string | null): string | null => (repere === null ? null : repere.trim().replace(/(?:^\[)|(?:\]$)/g, '').trim().toLowerCase())
 
 type Trouve = { readonly extrait: ExtraitAppui } | { readonly insuffisant: true } | null
 

@@ -38,6 +38,15 @@ Sonar signale 42 regex dont le moteur peut revenir en arrière de façon super-l
 
 Un tableau `docs/securite/hotspots-regex.md` : fichier:ligne, origine de l'entrée, décision (réécrite / bornée / sûre), justification, test.
 
+## Avancement (12 déc.)
+
+Fait :
+- 17 hotspots réécrits : `numeroFinal`, sans regex ;
+- 3 bornés (montant, ligne « ID : valeur », corps d'idée) ;
+- le reste justifié « sûr » dans `docs/securite/hotspots-regex.md`.
+
+Reste au porteur : marquer les « sûrs » dans Sonar.
+
 ## Test de fin
 
 - [ ] Chaque regex P1 a un test « chaîne piégée » sous 50 ms.

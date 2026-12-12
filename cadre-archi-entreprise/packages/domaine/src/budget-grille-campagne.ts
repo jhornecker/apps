@@ -5,7 +5,7 @@ import { AffichageGrille } from './budget-arbitrage.ts'
 import { campagneDe, estRetenueSurExercice, perimetreAnnuelle, perimetreCampagnePeriode, portefeuillesDeCampagne, rangsPeriode, trimestresPeriode, type LigneRetenue } from './budget-campagnes.ts'
 import { baseAffichee, enveloppeDe, syntheseDeCampagne, type CadrePeriode, type LignePeriode } from './budget-periode.ts'
 import { indexDe, type Trimestre } from './consolidation.ts'
-import { comparerIds } from './ordre-ids.ts'
+import { comparerIds, numeroFinal } from './ordre-ids.ts'
 import { PRIORITES, type Priorite } from './priorisation.ts'
 
 // Grille d'une campagne (UX-E04-F17, LLD `docs/lld/UX-E04-F17.md`) : groupes de RG-RET-08 et 09, poids de période, cumul, ligne de base, au-delà, tri.
@@ -75,7 +75,7 @@ const parDefaut = (a: EntreeGrilleCampagne, b: EntreeGrilleCampagne): number => 
 
 const valeur = (e: EntreeGrilleCampagne, colonne: ColonneTriCampagne): number | string | null => {
   switch (colonne) {
-    case 'initiative': return Number(/(\d+)$/.exec(e.retenue.initiative)?.[1] ?? 0)
+    case 'initiative': return numeroFinal(e.retenue.initiative)
     case 'titre': return e.retenue.titre.toLocaleLowerCase('fr')
     case 'portefeuille': return e.retenue.portefeuille
     case 'priorite': return rangPriorite(e.priorite)

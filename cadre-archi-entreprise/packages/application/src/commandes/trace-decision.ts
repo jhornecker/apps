@@ -1,4 +1,4 @@
-import { err, ok, type Decision, type DateIso, type EvenementDecision, type IssueDecision, type Result, type InstanceId, type TacheDecision } from '@cadre/domaine'
+import { numeroFinal, err, ok, type Decision, type DateIso, type EvenementDecision, type IssueDecision, type Result, type InstanceId, type TacheDecision } from '@cadre/domaine'
 import { validation } from './commun.ts'
 import type { ErreurCommande } from './commun.ts'
 
@@ -32,7 +32,7 @@ export type NouvelleTache = { libelle: string; responsable: string; echeance: Da
 
 /** Prochain numéro de tâche de l'ADR : `T-01`, `T-02`… (jamais réutilisé, les tâches ne sont pas supprimées). */
 export const prochaineTache = (taches: readonly TacheDecision[]): string => {
-  const max = taches.reduce((m, t) => Math.max(m, Number(/(\d+)$/.exec(t.id)?.[1] ?? 0)), 0)
+  const max = taches.reduce((m, t) => Math.max(m, numeroFinal(t.id)), 0)
   return `T-${String(max + 1).padStart(2, '0')}`
 }
 

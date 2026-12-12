@@ -1,4 +1,4 @@
-import {
+import { numeroFinal,
   erreurParent,
   MAX_STRATEGIQUES_DEFAUT,
   err,
@@ -39,7 +39,7 @@ export const CODE_FAMILLE = { donnees: 'DON', integration: 'INT', build: 'BLD', 
 /** Prochain ID d'une règle : `REG-<code famille>-NN`, numéro suivant le plus grand de la famille. */
 export const prochainIdRegle = async (depot: DepotObjets, famille: Regle['famille']): Promise<string> => {
   let max = 0
-  for (const r of await depot.lister('regle')) if (r.type === 'regle' && r.famille === famille) max = Math.max(max, Number(/(\d+)$/.exec(r.id)?.[1] ?? 0))
+  for (const r of await depot.lister('regle')) if (r.type === 'regle' && r.famille === famille) max = Math.max(max, numeroFinal(r.id))
   return `REG-${CODE_FAMILLE[famille]}-${String(max + 1).padStart(2, '0')}`
 }
 

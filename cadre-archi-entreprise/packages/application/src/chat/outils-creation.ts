@@ -1,4 +1,4 @@
-import { champSaisie, ObjetPropose, Proposition as PropositionSchema, TypeSaisie, type ChangementNormalise, type Conversation, type PrealableSaisie, type Proposition, type SignalSaisie } from '@cadre/domaine'
+import { numeroFinal, champSaisie, ObjetPropose, Proposition as PropositionSchema, TypeSaisie, type ChangementNormalise, type Conversation, type PrealableSaisie, type Proposition, type SignalSaisie } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { decrireModele, lireParametre, visibiliteModele } from './modele/decrire-modele.ts'
@@ -108,7 +108,7 @@ export const proposerCreation: OutilChat = {
     const aleatoire = ctx.deps.aleatoire
     if (aleatoire === undefined) return erreur({ code: 'non_configure' })
     if (ctx.conversation.propositions.length >= 100) return erreur({ code: 'trop_de_propositions' })
-    const n = ctx.conversation.propositions.reduce((m, p) => Math.max(m, Number(/(\d+)$/.exec(p.id)?.[1] ?? 0)), 0) + 1
+    const n = ctx.conversation.propositions.reduce((m, p) => Math.max(m, numeroFinal(p.id)), 0) + 1
     const page = pageCourante(ctx.conversation.messages)
     const objets: ObjetPropose[] = []
     const complements = new Map<string, readonly ChangementNormalise[]>()

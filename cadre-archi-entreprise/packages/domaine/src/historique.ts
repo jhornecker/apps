@@ -5,6 +5,7 @@ import { Personne } from './objets/commun.ts'
 import { Instant } from './temps.ts'
 import { comparerIds } from './ordre-ids.ts'
 import type { Objet } from './objets/index.ts'
+import { comparerCodes } from './ordre-ids.ts'
 
 // Historique par objet et de la campagne (UX-E04-F03). Pas de second journal : l'historique du dépôt reste la seule trace,
 // « champ, avant → après » est calculé par différence de versions successives. Les règles (RG-HIS-01 à 05) suivent ces schémas.
@@ -159,7 +160,7 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
   /** UX-E04-F15 : une clôture de campagne se résume par la décision qui l'acte. */
   if (champ === 'cloture') return estObjet(valeur) && typeof valeur['decision'] === 'string' ? valeur['decision'] : null
   if (champ === 'run') return estObjet(valeur) && typeof valeur['annuel'] === 'number' ? valeur['annuel'] : null
-  if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string')) return valeur.length === 0 ? null : valeur.toSorted().join(',')
+  if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string')) return valeur.length === 0 ? null : valeur.toSorted(comparerCodes).join(',')
   return scalaire(valeur) ? valeur : null
 }
 

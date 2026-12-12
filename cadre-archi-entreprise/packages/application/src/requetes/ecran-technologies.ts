@@ -1,4 +1,4 @@
-import {
+import { comparerCodes,
   AppId, catalogueTechnologies, CatalogueTechnologies, CategorieTechnologie, ChampVersion, ChangementVersion, CycleTechnologie, DateIso, EtatRattachement, etatRattachement, EtatSynchronisation, Instant,
   finRetenue, LigneCatalogue, ok, PositionTechnologie, ProduitEndoflife, propositionProduit, PropositionProduit, proposerProduit, SuiviEndoflife, TecId,
   type Result, type Technologie,
@@ -152,7 +152,7 @@ export const lignesManuelles = (technologies: readonly Technologie[], lignes: re
 
 /** Fin de support d'une technologie (colonne « fin » du bloc) : la fin retenue la plus proche de ses versions. */
 const finDeTechnologie = (t: Technologie): FinRattachement => {
-  const dates = t.versions.map((v) => finRetenue(v)).filter((d): d is string => d !== null).toSorted()
+  const dates = t.versions.map((v) => finRetenue(v)).filter((d): d is string => d !== null).toSorted(comparerCodes)
   const synchronisee = t.versions.some((v) => v.synchroniseeLe !== null)
   return { le: dates[0] ?? null, atteinte: t.versions.some((v) => v.finAtteinte), enAttente: t.produitEndoflife !== null && !synchronisee }
 }

@@ -4,6 +4,7 @@ import { ContenuSchema, erreursSchema, type ElementSchema, type NiveauSchema, ty
 import type { SignalRevue } from './notation.ts'
 import { GrapheEvaluation, type Evaluation, type TypeElementGraphe, type Verdict, type VerdictRegle } from './objets/evaluation.ts'
 import type { Regle } from './objets/regle.ts'
+import { numeroFinal } from './ordre-ids.ts'
 
 // Évaluation d'architecture datée (UX-E10-F07, LLD docs/lld/UX-E10-F07.md) : fonctions pures. Aucun libellé : les écrans et l'ADR
 // des points à trancher composent les phrases à partir des codes.
@@ -139,7 +140,7 @@ export const grapheDepuisMarkdown = (texte: string): GrapheEvaluation | null => 
 type EvaluationDatee = Pick<Evaluation, 'id' | 'statut' | 'valideeLe' | 'liens'>
 
 /** Numéro d'un ID d'évaluation (`EVA-1000` → 1000) : départage numérique, `EVA-1000` vient après `EVA-999`. */
-export const numeroEvaluation = (id: string): number => Number(/(\d+)$/.exec(id)?.[1] ?? 0)
+export const numeroEvaluation = (id: string): number => numeroFinal(id)
 
 /** Dernière évaluation validée d'une application (LLD N6-4) : plus grande date de validation, puis plus grand numéro d'ID. */
 export const derniereEvaluationValidee = <T extends EvaluationDatee>(evaluations: readonly T[], application: string): T | null => {

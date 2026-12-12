@@ -38,3 +38,9 @@ Les personnes (`a.durand`, `c.bernard`, `m.martin`…) sont fictives : elles ne 
 ## Régénérer
 
 Les fichiers de `referentiel/` sont **produits** par `packages/api/scripts/generer-seeds.ts`, qui valide chaque objet avec les schémas du domaine. Pour modifier le jeu, éditez ce script puis lancez `pnpm seeds:generer`. Un test échoue si les fichiers versionnés s'écartent du générateur.
+
+## Tests et fichiers locaux
+
+Les tests ne lisent pas `seeds/referentiel/` du poste. Ils régénèrent le jeu dans un dossier temporaire (`packages/api/tests/seeds-generes.ts`). Le test de non-dérive ne compare que les fichiers suivis par Git. Un fichier ajouté en local ne fait donc échouer aucun test. Un fichier suivi et modifié en local reste une dérive, et le test le nomme.
+
+Ne décompressez pas un autre jeu (Lumenor, Hélianthe…) dans `seeds/referentiel/`. Pour l'essayer, pointez `CADRE_REFERENTIEL` vers son dossier.

@@ -1,4 +1,4 @@
-import {
+import { comparerCodes,
   CHAMPS_SOURCE_MAX, champSaisie, LONGUEUR_BRUT_MAX, ObjetId, type CodeProbleme, type ConsigneChamp, type Conversation, type DecisionArbitrage, type PrealableSaisie, type FamilleListe, type LigneAProbleme, type LigneMasse, type TypeMasse, type ValeurNormalisee,
 } from '@cadre/domaine'
 import type { Utilisateur } from '../../ports/identite.ts'
@@ -90,7 +90,7 @@ const proche = (a: string, b: string): boolean => {
   if (a === '' || b === '') return false
   const d = distanceNom(a, b)
   if (d <= 2 && d <= Math.max(1, Math.floor(Math.max(a.length, b.length) * 0.1))) return true
-  return a.split(' ').toSorted().join(' ') === b.split(' ').toSorted().join(' ')
+  return a.split(' ').toSorted(comparerCodes).join(' ') === b.split(' ').toSorted(comparerCodes).join(' ')
 }
 
 type LigneLue = TableauLu['lignes'][number]

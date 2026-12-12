@@ -13,9 +13,19 @@ import {
 import { TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { creerServeur } from '../src/index.ts'
+import { genererSeedsTemporaires } from './seeds-generes.ts'
 
-const racineApi = fileURLToPath(new URL('..', import.meta.url))
 const SEEDS = fileURLToPath(new URL('../../../seeds/referentiel', import.meta.url))
+
+/** Fichiers de `seeds/referentiel/` suivis par Git (chemins relatifs) ; `undefined` hors d'un dépôt Git. Un fichier local non suivi n'est pas une dérive. */
+const fichiersSuivis = (): Set<string> | undefined => {
+  try {
+    const sortie = execFileSync('git', ['ls-files', '-z', '--', '.'], { cwd: SEEDS, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    return new Set(sortie.split('\0').filter(Boolean))
+  } catch {
+    return undefined
+  }
+}
 
 const lireTout = async (dossier: string, base = dossier): Promise<Record<string, string>> => {
   const resultat: Record<string, string> = {}
@@ -29,13 +39,13 @@ const lireTout = async (dossier: string, base = dossier): Promise<Record<string,
 
 describe('jeu de données de démonstration (seeds)', () => {
   it('les fichiers versionnés sont exactement ce que produit le générateur (aucune dérive)', async () => {
-    const sortie = await mkdtemp(join(tmpdir(), 'cadre-seeds-gen-'))
-    try {
-      execFileSync(process.execPath, ['--import', 'tsx', 'scripts/generer-seeds.ts'], {
-        cwd: racineApi, env: { ...process.env, CADRE_SEEDS_SORTIE: sortie }, stdio: 'pipe', timeout: 60_000,
-      })
-      const [genere, versionne] = [await lireTout(sortie), await lireTout(SEEDS)]
+    const sortie = await genererSeedsTemporaires()
+    {
+      const suivis = fichiersSuivis()
+      const [genere, local] = [await lireTout(sortie), await lireTout(SEEDS)]
+      const versionne = suivis === undefined ? local : Object.fromEntries(Object.entries(local).filter(([chemin]) => suivis.has(chemin)))
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
+      expect(Object.keys(versionne).filter((chemin) => versionne[chemin] !== genere[chemin]), 'fichiers suivis qui s\'écartent du générateur').toEqual([])
       expect(genere).toEqual(versionne)
       expect(Object.keys(versionne)).toHaveLength(157)
       // UX-E12-L4 : ni décision de priorisation (DEC-011), ni lien `priorise`, ni `rang` dans une initiative ou un cliché.
@@ -44,15 +54,13 @@ describe('jeu de données de démonstration (seeds)', () => {
         expect(texte, chemin).not.toMatch(/type: priorise|type_decision: priorisation/)
         if (chemin.startsWith('initiatives/') || chemin.startsWith('cliches/')) expect(texte, chemin).not.toMatch(/^\s*rang:/m)
       }
-    } finally {
-      await rm(sortie, { recursive: true, force: true })
     }
   }, 60_000)
 
   it('l\'API sert ces données avec l\'adaptateur de fichiers et l\'index SQLite réels (chemin du conteneur)', async () => {
     const racine = await mkdtemp(join(tmpdir(), 'cadre-seeds-api-'))
     try {
-      await cp(SEEDS, racine, { recursive: true })
+      await cp(await genererSeedsTemporaires(), racine, { recursive: true })
       const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
       const depot = new DepotFichiers(racine, horloge)
       const index = new IndexSqlite({ base: ':memory:' })
@@ -132,7 +140,7 @@ describe('jeu de données de démonstration (seeds)', () => {
   it('le cas de référence du budget 2027 est reproduit par les seeds : disponible 2 205 000, réserve 305 000, reliquats 895 000', async () => {
     const racine = await mkdtemp(join(tmpdir(), 'cadre-seeds-budget-'))
     try {
-      await cp(SEEDS, racine, { recursive: true })
+      await cp(await genererSeedsTemporaires(), racine, { recursive: true })
       const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
       const depot = new DepotFichiers(racine, horloge)
       const index = new IndexSqlite({ base: ':memory:' })
