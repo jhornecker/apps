@@ -105,7 +105,7 @@ describe('acterAjustement', () => {
     expect(i).toMatchObject({ coutTotalAlloue: 800_000, etalement: null })
     expect(i.sousEnveloppes).toEqual(sous(1_000_000).map((s) => ({ ...s })))
     expect(await montants(m, I21)).toMatchObject({ coutTotalDemande: 1_000_000, coutTotalAlloue: 800_000, report: 200_000, buildExercice: 600_000, reduction: 200_000, dureeEffective: 4 })
-    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I21 }))
+    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I21 })).entrees
     expect(histo[0]?.note).toMatchObject({ action: 'acterAjustement', motif: 'Reprise des historiques abandonnée' })
     expect(histo[0]?.changements.find((c) => c.champ === 'coutTotalAlloue')).toMatchObject({ avant: null, apres: 800_000 })
   })
@@ -114,11 +114,11 @@ describe('acterAjustement', () => {
     const m = await monter()
     ok(await acterAjustement(deps(m))({ id: I21, exercice: EXE, coutTotal: 1_200_000 }))
     expect(await montants(m, I21)).toMatchObject({ coutTotalAlloue: 1_200_000, buildExercice: 900_000, report: 300_000, reduction: -200_000, dureeEffective: 4 })
-    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I21 }))
+    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I21 })).entrees
     expect(histo[0]?.note).toMatchObject({ action: 'acterAjustement', motif: null })
     ok(await acterAjustement(deps(m))({ id: I21, exercice: EXE, coutTotal: 2_000_000, motif: '   ' }))
     expect(await montants(m, I21)).toMatchObject({ coutTotalAlloue: 2_000_000, buildExercice: 1_500_000, report: 500_000, reduction: -1_000_000 })
-    expect(ok(await lireHistoriqueObjet(deps(m))({ id: I21 }))[0]?.note).toMatchObject({ motif: null })
+    expect(ok(await lireHistoriqueObjet(deps(m))({ id: I21 })).entrees[0]?.note).toMatchObject({ motif: null })
   })
 
   it('INI-009 étalée (584 / 146) à 876 : étalement 700 800, report 175,2, durée 5 T ; à 365 : 292 / 73', async () => {
@@ -332,7 +332,7 @@ describe('retenirInitiative : retour dans la campagne en une seule écriture (F0
     ok(await retenir(m)({ id: I21, exercice: EXE, priorite: 'p1' }))
     expect(await lue(m, 'INI-021')).toMatchObject({ statutBudget: 'entrant_roadmap', priorite: 'p1' })
     expect(ok(await listerVersions(deps(m))({ id: I21 })).length).toBe(avant + 1)
-    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I21 }))
+    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I21 })).entrees
     expect(histo[0]?.note).toMatchObject({ action: 'retenirInitiative' })
     expect(histo.filter((h) => h.note?.action === 'retenirInitiative').flatMap((h) => h.changements.map((c) => c.champ)).toSorted()).toEqual(['priorite', 'statutBudget'])
   })

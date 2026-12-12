@@ -66,8 +66,8 @@ describe('API historique et snapshots : extension Budget active', () => {
 
     const histo = await h.get('/objets/EXE-2027/historique', 'lecteur')
     expect(histo.statusCode).toBe(200)
-    expect(histo.json()[0].note).toMatchObject({ action: 'definirParametresExercice' })
-    expect((await h.get('/objets/EXE-2027/historique?limite=1')).json()).toHaveLength(1)
+    expect(histo.json().entrees[0].note).toMatchObject({ action: 'definirParametresExercice' })
+    expect((await h.get('/objets/EXE-2027/historique?limite=1')).json().entrees).toHaveLength(1)
     expect((await h.get('/objets/EXE-2027/versions')).json()[0]).toHaveProperty('note')
 
     const campagne = await h.get('/budget/exercices/EXE-2027/historique', 'lecteur')

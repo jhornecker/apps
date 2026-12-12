@@ -1694,6 +1694,7 @@ export const evaluationGraphe: LectureEvaluationApi = {
     "piecesJointes": [],
     "corps": ""
   },
+  "noms": {},
   "application": {
     "id": "APP-002",
     "titre": "Portail distributeurs"
@@ -3080,6 +3081,7 @@ export const evaluationRegles: LectureEvaluationApi = {
     "piecesJointes": [],
     "corps": ""
   },
+  "noms": {},
   "application": {
     "id": "APP-002",
     "titre": "Portail distributeurs"
@@ -4648,6 +4650,7 @@ export const evaluationLecteur: LectureEvaluationApi = {
     "piecesJointes": [],
     "corps": ""
   },
+  "noms": {},
   "application": {
     "id": "APP-002",
     "titre": "Portail distributeurs"
@@ -6216,6 +6219,7 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
     "piecesJointes": [],
     "corps": ""
   },
+  "noms": {},
   "application": {
     "id": "APP-002",
     "titre": "Portail distributeurs"

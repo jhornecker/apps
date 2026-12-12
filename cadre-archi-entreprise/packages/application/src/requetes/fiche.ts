@@ -9,6 +9,7 @@ import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, type DepsRequete } from './commun.ts'
+import { nomsDes, type NomsAffiches } from './noms.ts'
 
 /** Une capacité vue depuis la fiche d'une autre : de quoi la nommer et y mener. */
 export type ResumeCapacite = { id: CapId; titre: string; niveau: Capacite['niveau']; statut: Capacite['statut'] }
@@ -39,7 +40,17 @@ export type Fiche = {
   hierarchie: HierarchieCapacite | null
   /** Empreinte du contenu, à renvoyer à `ModifierObjet` pour détecter une modification concurrente. */
   empreinte: string
+  /** Noms (et directions) des personnes citées par la fiche : auteurs des commentaires, des pièces jointes, validation, trace et clôture des tâches d'une décision, validations d'une évaluation. Un identifiant inconnu est absent. */
+  noms: NomsAffiches
 }
+
+/** Identifiants de personne que la fiche montre (déjà lisibles : ils viennent de l'objet que l'appelant a le droit de lire). */
+const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
+  ...objet.commentaires.map((c) => c.auteur),
+  ...objet.piecesJointes.map((p) => p.ajoutePar),
+  ...(objet.type === 'decision' ? [objet.validePar, ...objet.trace.map((e) => e.auteur), ...objet.taches.map((t) => t.cloturePar)] : []),
+  ...(objet.type === 'evaluation' ? [objet.grapheValidePar, objet.valideePar] : []),
+]
 
 /** UX-E12-L4 (RG-RPR-04) : la priorité (P1 à P3) s'ajoute aux champs modifiables d'une initiative quand `definirPriorite` est permise, avec ou sans Budget. */
 const modifiableAvecPriorite = (objet: Objet, utilisateur: Utilisateur, champs: readonly string[]): readonly string[] =>
@@ -101,5 +112,5 @@ export const lireFiche =
     const hierarchie = objet.type === 'capacite' ? await hierarchieDe(deps, objet) : null
     const empreinte = empreinteObjet(objet)
     const visible = objet.type === 'initiative' && !budgetActif(deps) ? initiativeSansBudget(objet) : objet
-    return ok({ objet: visible, sortants, entrants, modifiable: modifiableAvecPriorite(objet, acces.valeur, champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur)))), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte })
+    return ok({ objet: visible, sortants, entrants, modifiable: modifiableAvecPriorite(objet, acces.valeur, champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur)))), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte, noms: await nomsDes(deps, personnesDeLaFiche(objet)) })
   }

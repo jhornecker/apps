@@ -8,6 +8,7 @@ import type { Index } from '../ports/index-objets.ts'
 import { autoriser, type DepsSecurite } from '../securite/autoriser.ts'
 import { comparerObjets, type Comparaison } from './comparer.ts'
 import { transitionsDe } from './campagne.ts'
+import { nomsDes, type DepsNoms, type NomsAffiches } from '../requetes/noms.ts'
 
 /** Référence de la version courante, pour comparer avec la version enregistrée. */
 export const COURANTE = 'courante'
@@ -107,6 +108,9 @@ export type EntreeHistoriqueObjet = {
   readonly corpsModifie: boolean
 }
 
+/** Historique d'un objet et noms (nom, direction) des personnes qui ont écrit ; un identifiant inconnu est absent de `noms`. */
+export type HistoriqueObjet = { readonly entrees: readonly EntreeHistoriqueObjet[]; readonly noms: NomsAffiches }
+
 const LIMITE_HISTORIQUE_OBJET = 200
 const EntreeHistorique = z.strictObject({ id: SchemaObjetId, limite: z.number().int().min(1).max(LIMITE_HISTORIQUE_OBJET).optional() })
 
@@ -129,9 +133,9 @@ const entreeDeTransition = (t: TransitionObjet, budget: boolean, canal: CanalSai
  * un objet jamais écrit est introuvable. Sans l'extension Budget : l'exercice est invisible, aucune clé budget ne sort.
  */
 export const lireHistoriqueObjet =
-  (deps: { depot: DepotObjets } & DepsSecurite & DepsExtensions) =>
+  (deps: { depot: DepotObjets } & DepsSecurite & DepsExtensions & DepsNoms) =>
   /** `canal: 'assistant'` : ne garder que les écritures de l'assistant (UX-E13-L1, F03) ; le filtre précède la limite. */
-  async (entree: { id: ObjetId; limite?: number | undefined; canal?: CanalSaisie | undefined }): Promise<Result<readonly EntreeHistoriqueObjet[], ErreurStockage | ErreurMetier>> => {
+  async (entree: { id: ObjetId; limite?: number | undefined; canal?: CanalSaisie | undefined }): Promise<Result<HistoriqueObjet, ErreurStockage | ErreurMetier>> => {
     const acces = autoriser(deps, 'lireHistoriqueObjet', entree.id)
     if (!acces.ok) return acces
     const lu = EntreeHistorique.safeParse({ id: entree.id, ...(entree.limite === undefined ? {} : { limite: entree.limite }) })
@@ -145,5 +149,6 @@ export const lireHistoriqueObjet =
       const e = entreeDeTransition(t, budget, entree.canal)
       if (e !== null) entrees.push(e)
     }
-    return ok(entrees.slice(0, lu.data.limite ?? 100))
+    const rendues = entrees.slice(0, lu.data.limite ?? 100)
+    return ok({ entrees: rendues, noms: await nomsDes(deps, rendues.map((e) => e.auteur)) })
   }

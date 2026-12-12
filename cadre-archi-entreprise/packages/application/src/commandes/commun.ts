@@ -32,11 +32,18 @@ import { enEcriture } from './verrou.ts'
 import type { DepsExtensions } from '../extensions.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import type { LecteurParametrageEnjeux } from '../ports/parametrage-enjeux.ts'
+import type { CorrespondancePersonnes } from '../ports/correspondance-personnes.ts'
+import type { Utilisateur } from '../ports/identite.ts'
 
 export type ErreurCommande = ErreurMetier | ErreurStockage
 
 /** Dépendances d'une commande : écrit dans le dépôt, met l'index à jour, contrôle l'accès. */
-export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; portefeuilles?: LecteurParametragePortefeuilles | undefined; parametrageEnjeux?: LecteurParametrageEnjeux | undefined } & DepsSecurite & DepsExtensions
+export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; portefeuilles?: LecteurParametragePortefeuilles | undefined; parametrageEnjeux?: LecteurParametrageEnjeux | undefined
+  /** Correspondance `sub → oid` tenue au fil des écritures (LLD noms-personnes § 2.1, annuaire-partout § 3) ; absente : rien n'est noté. */
+  correspondancePersonnes?: CorrespondancePersonnes | undefined
+  /** Journal technique, pour un échec de la correspondance (sans identifiant). */
+  journalTechnique?: { ecrire(niveau: 'info' | 'avertissement' | 'erreur', evenement: string, champs?: Readonly<Record<string, string | number | boolean>>): void } | undefined
+} & DepsSecurite & DepsExtensions
 
 export const validation = (chemin: string, detail: string): ErreurMetier => ({ code: 'validation', chemin, detail })
 
@@ -148,10 +155,26 @@ export const noteAction = (action: string, complement: Partial<Pick<NoteModifica
   source: null,
 })
 
-/** Écrit un objet déjà préparé (avec la note facultative de l'écriture), puis met l'index à jour. */
+/**
+ * Note la correspondance de la personne qui agit (LLD noms-personnes § 2.1), quand son identifiant d'annuaire diffère de son identifiant de session.
+ * Un échec ne fait jamais échouer le geste : il est journalisé, sans identifiant.
+ */
+export const noterPersonne = async (deps: Pick<DepsEcriture, 'correspondancePersonnes' | 'journalTechnique'>, u: Utilisateur): Promise<void> => {
+  if (deps.correspondancePersonnes === undefined || u.idAnnuaire === undefined || u.idAnnuaire === u.id) return
+  await deps.correspondancePersonnes.noter(u.id, u.idAnnuaire).catch(() => deps.journalTechnique?.ecrire('avertissement', 'correspondance_personne_echec'))
+}
+
+/**
+ * Écrit un objet déjà préparé (avec la note facultative de l'écriture), puis met l'index à jour. Socle de toutes les commandes d'écriture : après l'écriture
+ * réussie (donc après le contrôle d'accès), la personne connectée qui en est l'auteur est notée dans la correspondance, pour que son nom se retrouve dans l'annuaire.
+ */
 export const ecrireObjet = async (deps: DepsEcriture, objet: Objet, auteur: string, note?: NoteModification): Promise<Result<Objet, ErreurCommande>> => {
   const ecrit = await deps.depot.ecrire(objet, auteur, note)
-  if (ecrit.ok) await deps.index.indexer(ecrit.valeur)
+  if (ecrit.ok) {
+    await deps.index.indexer(ecrit.valeur)
+    const u = deps.identite.utilisateur()
+    if (u !== undefined && u.id === auteur) await noterPersonne(deps, u)
+  }
   return ecrit
 }
 

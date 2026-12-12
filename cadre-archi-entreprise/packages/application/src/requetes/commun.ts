@@ -4,12 +4,13 @@ import type { DepotObjets } from '../ports/depot-objets.ts'
 import type { Horloge } from '../ports/horloge.ts'
 import type { Index, ResumeObjet } from '../ports/index-objets.ts'
 import type { DepsSecurite } from '../securite/autoriser.ts'
+import type { DepsNoms } from './noms.ts'
 
 /**
  * Dépendances d'une requête : l'index pour tout, l'identité pour le contrôle d'accès. Le dépôt n'est lu que pour
  * l'historique (date de passage d'un ADR à « proposé »), que l'index ne porte pas.
  */
-export type DepsRequete = { index: Index; depot: DepotObjets; horloge: Horloge } & DepsSecurite & DepsExtensions
+export type DepsRequete = { index: Index; depot: DepotObjets; horloge: Horloge } & DepsSecurite & DepsExtensions & DepsNoms
 
 /** Tous les objets d'un type, relus dans l'index. */
 export const tous = async <T extends TypeObjet>(index: Index, type: T, statut?: string): Promise<readonly ObjetDuType<T>[]> => {
