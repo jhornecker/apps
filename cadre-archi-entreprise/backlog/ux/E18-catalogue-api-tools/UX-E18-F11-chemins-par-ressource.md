@@ -1,8 +1,8 @@
 # UX-E18-F11 · Chemins par ressource et alias de transition
 
 **Epic** : UX-E18 · Catalogue d'API et de tools  
-**Étape** : C1-a2 (après F02, avant F03)  
-**Périmètre** : API (tous les `routes-*.ts`, catalogue), front (`useApi`, appels), BFF (`proxy.ts`), maquette (`routeur.ts`, scénarios), tests  
+**Étape** : C1-e (après F13 : les écrans passent déjà par les clients générés)  
+**Périmètre** : API (tous les `routes-*.ts`, catalogue), clients générés du front (`app/api/genere/`, régénérés), BFF (`proxy.ts`), maquette (`routeur.ts`, scénarios), tests  
 **Source** : décision du porteur du 12 décembre 2026, 14 h 18  
 **LLD** : [catalogue-api-tools § 2.5](../../../docs/lld/catalogue-api-tools.md)
 
@@ -26,5 +26,5 @@ En tant qu'intégrateur ou architecte qui lit le catalogue, je veux que chaque r
 
 - [ ] Table « ancienne → nouvelle » générée (`docs/api/chemins.md`) et relue par le porteur.
 - [ ] Test : chaque alias et son nouveau chemin donnent la même réponse (statut, corps) sur un même scénario.
-- [ ] Front, maquette et tests migrés domaine par domaine ; tests de concordance de la maquette verts.
+- [ ] Clients du front régénérés, aucun écran modifié ; maquette et tests migrés ; tests de concordance de la maquette verts.
 - [ ] Alias retirés en fin d'étape : aucun fichier n'appelle `/commandes/` (test), compteur à zéro sur la recette.
