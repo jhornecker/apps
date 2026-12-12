@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
+import PiedDialogue from '~/components/socle/PiedDialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { PortefeuilleApi } from '~/utils/parametrage'
@@ -109,20 +110,11 @@ const valider = async (): Promise<void> => {
     </div>
     <MessageErreur :message="erreur" />
     <template #pied>
-      <button
-        type="button"
-        class="bouton"
-        @click="dialogue?.fermer()"
-      >
-        {{ t('action.annuler') }}
-      </button>
-      <button
-        type="submit"
-        class="bouton principal"
-        :disabled="envoi"
-      >
-        {{ envoi ? t('portefeuilles.page.en_cours') : (modification ? t('portefeuilles.page.enregistrer') : t('portefeuilles.page.creer')) }}
-      </button>
+      <PiedDialogue
+        :valider="envoi ? t('portefeuilles.page.en_cours') : (modification ? t('portefeuilles.page.enregistrer') : t('portefeuilles.page.creer'))"
+        :envoi="envoi"
+        @annule="dialogue?.fermer()"
+      />
     </template>
   </Dialogue>
 </template>

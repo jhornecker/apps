@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import { positionMenu } from '~/utils/position-menu'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { useMenuFlottant } from '~/composables/useMenuFlottant'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { CouleurStatut } from '~/utils/statuts'
 
@@ -31,58 +30,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ choisi: [valeur: string]; change: [] }>()
 const { envoi, erreur: erreurEnvoi, executer } = useEnvoi()
-const ouvert = ref(false)
-const racine = ref<HTMLElement | null>(null)
-const declencheur = ref<HTMLButtonElement | null>(null)
-const menuEl = ref<HTMLElement | null>(null)
-
-/** Position fixe du menu, calculée sur le déclencheur (`positionMenu`) : jamais rogné par un conteneur à défilement ; posée par le CSSOM (pas d'attribut `style`, CSP). */
-const positionner = (): void => {
-  const m = menuEl.value
-  const d = declencheur.value
-  if (!ouvert.value || m === null || d === null) return
-  const r = d.getBoundingClientRect()
-  const taille = m.getBoundingClientRect()
-  const p = positionMenu(r, taille, { width: window.innerWidth, height: window.innerHeight })
-  m.style.top = `${p.top}px`
-  m.style.left = `${p.left}px`
-  m.dataset.dessus = String(p.dessus)
-}
-const defilement = (e: Event): void => {
-  if (ouvert.value && !(e.target instanceof Node && menuEl.value?.contains(e.target))) fermer()
-}
-watch(ouvert, async (o) => {
-  if (o) {
-    await nextTick()
-    positionner()
-    window.addEventListener('scroll', defilement, true)
-    window.addEventListener('resize', defilement)
-  } else {
-    window.removeEventListener('scroll', defilement, true)
-    window.removeEventListener('resize', defilement)
-  }
-})
-
-const fermer = (rendreLeFocus = false): void => {
-  ouvert.value = false
-  if (rendreLeFocus) declencheur.value?.focus()
-}
+const { ouvert, racine, declencheur, menuEl, fermer, clavier } = useMenuFlottant()
 defineExpose({ fermer })
-const clicDehors = (e: MouseEvent): void => {
-  if (ouvert.value && !racine.value?.contains(e.target as Node | null)) fermer()
-}
-const clavier = (e: KeyboardEvent): void => {
-  if (e.key === 'Escape' && ouvert.value) {
-    e.stopPropagation()
-    fermer(true)
-  }
-}
-onMounted(() => document.addEventListener('click', clicDehors))
-onBeforeUnmount(() => {
-  document.removeEventListener('click', clicDehors)
-  window.removeEventListener('scroll', defilement, true)
-  window.removeEventListener('resize', defilement)
-})
 const choisir = async (valeur: string): Promise<void> => {
   emit('choisi', valeur)
   const ecrire = props.ecrire

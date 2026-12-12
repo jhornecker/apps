@@ -24,3 +24,8 @@ Hors lot (au fil de l'eau) : `SelecteurEquipe`, petits restes, fixtures de tests
 
 - [ ] Captures avant et après identiques sur les écrans concernés.
 - [ ] Tests front ciblés verts ; jscpd en baisse sur `packages/front` (hors tests).
+
+## Avancement (12 déc.)
+
+- Fait : `PiedDialogue` (FenetreEquipe, FenetrePortefeuille, FenetreRattachement, DialogueGraphe, DialogueVerdict) ; `IconeInfo` (SourceDates, LexiqueCampagne, SansBudgetCampagne, BandeauCampagnePeriode, DialogueInvitation) ; `useMenuFlottant` (PastilleEditable, PastilleRole, comportement clavier inchangé, tests existants verts) ; `GroupeCases` (FiltresGaps, FiltresAdherences). Tests : `pied-dialogue`, `groupe-cases`. Convention `front-nuxt.md` mise à jour.
+- Pas vérifié : rendu visuel en navigateur (aucune capture avant/après) ; la construction de la maquette est vérifiée par la CI.
