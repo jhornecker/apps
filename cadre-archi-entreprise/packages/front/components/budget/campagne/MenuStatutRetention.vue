@@ -2,15 +2,15 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
-import { periodeDeCampagne, type LigneGrilleCampagneApi } from '~/utils/grille-campagne'
+import { periodeDeCampagne, type ChoixRetentionApi, type LigneGrilleCampagneApi } from '~/utils/grille-campagne'
 
 /**
- * Pastille de statut de l'annuelle : un clic ouvre la liste des choix possibles (au lieu d'avancer d'un état). Une initiative planifiée ou en reliquat ne peut que
- * passer en « non retenue » ; une fois non retenue, les autres statuts s'offrent : retenue (annuelle) ou planifiée dans l'une des campagnes de période ouvertes.
- * Mise en forme seulement : le geste est annoncé (`statut`), l'appelant écrit et relit ; les droits sont ceux du serveur (`modifiable.retention`).
+ * Pastille de statut de l'annuelle : un clic ouvre la liste des choix possibles (au lieu d'avancer d'un état). Les choix, leur ordre et leur disponibilité
+ * viennent du serveur (`ligne.choixRetention`, TECH-E02-F08) : le front ne fait que les mettre en forme. Le geste est annoncé (`statut`), l'appelant écrit et relit ;
+ * les droits sont ceux du serveur (`modifiable.retention`).
  */
 export type StatutRetention = { statut: 'non_retenue' | 'retenue' | 'planifiee'; campagne?: string }
-const props = defineProps<{ ligne: LigneGrilleCampagneApi; campagnesPeriode: readonly { campagne: string; ouverte?: boolean; portefeuilles?: readonly string[] }[]; edition: boolean }>()
+const props = defineProps<{ ligne: LigneGrilleCampagneApi; edition: boolean }>()
 const emit = defineEmits<{ statut: [choix: StatutRetention] }>()
 const { t } = useI18n()
 const ouvert = ref(false)
@@ -19,32 +19,28 @@ const l = computed(() => props.ligne)
 const court = (campagne: string | null): string => { const p = periodeDeCampagne(campagne); return p === null ? '' : t(`budget.periode_campagne.${p}`) }
 
 type Option = { indisponible?: boolean; cle: string; libelle: string; couleur: 'accent' | 'conforme' | 'brouillon' | 'attente'; courant: boolean; choix: StatutRetention }
-const planifiee = computed(() => l.value.choix.nature === 'retenue')
-const courante = computed<Option>(() => {
-  if (planifiee.value) {
+const RAISON = { campagne_a_ouvrir: 'budget.arbitrer.menu.planifiee_a_ouvrir', hors_portefeuille: 'budget.arbitrer.menu.planifiee_hors_portefeuille' } as const
+const option = (c: ChoixRetentionApi): Option => {
+  const choix: StatutRetention = { statut: c.statut, ...(c.campagne === null ? {} : { campagne: c.campagne }) }
+  const base = { courant: c.courant, choix, ...(c.indisponible === null ? {} : { indisponible: true }) }
+  if (c.statut === 'non_retenue') return { ...base, cle: 'non_retenue', libelle: t('budget.arbitrer.choix.non_retenue'), couleur: 'brouillon' }
+  if (c.statut === 'retenue') return { ...base, cle: 'retenue', libelle: t('budget.arbitrer.choix.retenue_annuelle'), couleur: 'accent' }
+  if (c.courant) {
     return l.value.reliquat
-      ? { cle: 'reliquat', libelle: t('budget.grille.reliquat'), couleur: 'attente', courant: true, choix: { statut: 'planifiee' } }
-      : { cle: 'planifiee', libelle: t('budget.arbitrer.choix.retenue', { campagne: court(l.value.choix.campagne) }), couleur: 'conforme', courant: true, choix: { statut: 'planifiee', ...(l.value.choix.campagne === null ? {} : { campagne: l.value.choix.campagne }) } }
+      ? { ...base, cle: 'reliquat', libelle: t('budget.grille.reliquat'), couleur: 'attente' }
+      : { ...base, cle: 'planifiee', libelle: t('budget.arbitrer.choix.retenue', { campagne: court(c.campagne) }), couleur: 'conforme' }
   }
-  return l.value.choix.coche
-    ? { cle: 'retenue', libelle: t('budget.arbitrer.choix.retenue_annuelle'), couleur: 'accent', courant: true, choix: { statut: 'retenue' } }
-    : { cle: 'non_retenue', libelle: t('budget.arbitrer.choix.non_retenue'), couleur: 'brouillon', courant: true, choix: { statut: 'non_retenue' } }
-})
-const nonRetenue: Option = { cle: 'non_retenue', libelle: '', couleur: 'brouillon', courant: false, choix: { statut: 'non_retenue' } }
+  const cle = c.indisponible === null ? 'budget.arbitrer.menu.planifiee' : RAISON[c.indisponible]
+  return { ...base, cle: `planifiee-${c.campagne ?? ''}`, libelle: t(cle, { campagne: court(c.campagne) }), couleur: 'conforme' }
+}
 const options = computed<readonly Option[]>(() => {
-  const nr = { ...nonRetenue, libelle: t('budget.arbitrer.choix.non_retenue') }
-  if (planifiee.value) return [courante.value, nr]
-  return [
-    { ...nr, courant: !l.value.choix.coche },
-    { cle: 'retenue', libelle: t('budget.arbitrer.choix.retenue_annuelle'), couleur: 'accent', courant: l.value.choix.coche, choix: { statut: 'retenue' } },
-    ...(props.campagnesPeriode.length === 0 ? [{ cle: 'aucune', libelle: t('budget.arbitrer.menu.aucune'), couleur: 'brouillon', courant: false, indisponible: true, choix: { statut: 'non_retenue' } } as Option] : []),
-    ...props.campagnesPeriode.map((c): Option => {
-      const horsPerimetre = c.portefeuilles !== undefined && l.value.portefeuille !== null && !c.portefeuilles.includes(l.value.portefeuille)
-      const cle = c.ouverte === false ? 'budget.arbitrer.menu.planifiee_a_ouvrir' : horsPerimetre ? 'budget.arbitrer.menu.planifiee_hors_portefeuille' : 'budget.arbitrer.menu.planifiee'
-      return { cle: `planifiee-${c.campagne}`, libelle: t(cle, { campagne: court(c.campagne) }), couleur: 'conforme', courant: false, indisponible: c.ouverte === false || horsPerimetre, choix: { statut: 'planifiee', campagne: c.campagne } }
-    }),
-  ]
+  const liste = l.value.choixRetention.map(option)
+  const planifiable = l.value.choix.nature !== 'retenue'
+  const aucune: Option = { cle: 'aucune', libelle: t('budget.arbitrer.menu.aucune'), couleur: 'brouillon', courant: false, indisponible: true, choix: { statut: 'non_retenue' } }
+  return planifiable && !l.value.choixRetention.some((c) => c.statut === 'planifiee') ? [...liste, aucune] : liste
 })
+const repli: Option = { cle: 'non_retenue', libelle: '', couleur: 'brouillon', courant: true, choix: { statut: 'non_retenue' } }
+const courante = computed<Option>(() => options.value.find((o) => o.courant) ?? { ...repli, libelle: t('budget.arbitrer.choix.non_retenue') })
 const actif = computed(() => props.edition && l.value.modifiable.retention)
 const sortie = (e: FocusEvent): void => {
   if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) ouvert.value = false

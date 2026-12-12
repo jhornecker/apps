@@ -20,7 +20,7 @@ import { classeLigneCampagne, COLONNES_CAMPAGNE, GROUPES_CAMPAGNE, lignesCampagn
  * « Grille / Coût × valeur ». Le serveur groupe, trie, cumule, place la ligne de base et dit ce qui est modifiable ; ce composant range (`lignesCampagne`),
  * met en forme et porte les gestes (case Retenue ou Projetée, priorité, démarrage, build), chacun une commande existante suivie d'une relecture (`modifie`).
  */
-const props = defineProps<{ grille: GrilleCampagneApi; portee: string; libelle: (code: string) => string; edition: boolean; campagnesPeriode?: readonly { campagne: string; ouverte?: boolean; portefeuilles?: readonly string[] }[] }>()
+const props = defineProps<{ grille: GrilleCampagneApi; portee: string; libelle: (code: string) => string; edition: boolean }>()
 const emit = defineEmits<{ criteres: [criteres: CriteresCampagneApi]; modifie: []; ouvrir: [id: string] }>()
 const { t } = useI18n()
 const modifie = (): void => emit('modifie')
@@ -110,7 +110,6 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
             :portefeuilles="portefeuilles"
             :libelle="libelle"
             :edition="edition"
-            :campagnes-periode="campagnesPeriode ?? []"
             @choix="(c) => cocher(ligne(l), c)"
             @statut="(c) => changerStatut(ligne(l), c)"
           />
