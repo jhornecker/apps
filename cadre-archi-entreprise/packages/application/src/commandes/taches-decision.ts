@@ -8,7 +8,6 @@ export type EntreeGererTacheAdr =
   | { adr: DecisionId; operation: 'modifier'; id: string; tache: { libelle?: string | undefined; responsable?: string | undefined; echeance?: DateIso | undefined } }
   | { adr: DecisionId; operation: 'statut'; id: string; statut: StatutTache; motif?: string | undefined }
 
-type EntreeAjouter = Extract<EntreeGererTacheAdr, { operation: 'ajouter' }>
 type EntreeModifier = Extract<EntreeGererTacheAdr, { operation: 'modifier' }>
 type EntreeStatut = Extract<EntreeGererTacheAdr, { operation: 'statut' }>
 
