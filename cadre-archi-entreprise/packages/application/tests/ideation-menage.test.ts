@@ -49,6 +49,20 @@ describe('archiverIdees et restaurerIdee', () => {
     // Une idée archivée ne se soutient plus ; elle n'est plus dans le matcher.
     expect(await autre.soutenirIdee({ id: a })).toMatchObject({ ok: false, erreur: { detail: 'statut_invalide' } })
     expect(ok(await autre.piocherIdees()).cartes).toHaveLength(0)
+    // « Pas pour moi » ne permet pas de sonder une idée archivée qu'on ne voit pas ; le demandeur, lui, peut.
+    expect(await autre.passerIdee({ id: a, passee: true })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    ok(await demandeur.passerIdee({ id: a, passee: true }))
+  })
+
+  it('le titre d’une idée archivée rattachée à une idée écartée ne se montre qu’à qui voit l’archivée', async () => {
+    const w = await mondeMenage()
+    const cible = ok(await w.cas('c.lefevre').deposerIdee({ titre: 'Idée de référence confidentielle' })).id
+    const ecartee = ok(await w.cas('m.pinel').deposerIdee({ titre: 'Doublon' })).id
+    ok(await w.admin.ecarterIdee({ id: ecartee, motif: 'deja_couvert', rattacheeA: cible }))
+    ok(await w.admin.archiverIdees({ ids: [cible] }))
+    expect(ok(await w.cas('s.benali').lireIdee({ id: ecartee })).idee.ecart?.rattacheeTitre).toBeNull()
+    expect(ok(await w.cas('c.lefevre').lireIdee({ id: ecartee })).idee.ecart?.rattacheeTitre).toBe('Idée de référence confidentielle')
+    expect(ok(await w.admin.lireIdee({ id: ecartee })).idee.ecart?.rattacheeTitre).toBe('Idée de référence confidentielle')
   })
 
   it('un identifiant inconnu n’archive rien', async () => {

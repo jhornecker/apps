@@ -97,6 +97,9 @@ const ligneDe = (idee: Idee, soutien: { votes: number; aVote: boolean }, enjeux:
 
 /** Une idée archivée n'est vue que de l'architecte et du demandeur (LLD § 5 bis.1) ; ailleurs, elle n'existe pas. */
 const voitArchivee = (u: Utilisateur, idee: Pick<Idee, 'creePar'>): boolean => u.roles.includes('architecte') || idee.creePar === u.id
+/** Titre d'une idée cible (rattachement d'une idée écartée) : rien si elle est archivée et que la personne ne la voit pas (architecte ou demandeur). */
+const titreIdeeVisible = (u: Utilisateur, cible: { titre: string; statut: string; creePar: string } | undefined): string | null =>
+  cible === undefined || (cible.statut === 'archivee' && !voitArchivee(u, cible)) ? null : cible.titre
 
 /** Liste du pot commun (« Toutes les idées », « Incorporées », « Écartées »), triée par votes par défaut. Les archivées n'y sont pas. */
 export const listerIdees =
@@ -232,7 +235,7 @@ export const lireIdee =
     }
     const ecart = idee.ecart === null ? null : {
       motif: idee.ecart.motif, explication: idee.ecart.explication, rattacheeA: idee.ecart.rattacheeA, le: idee.ecart.le, par: idee.ecart.par,
-      rattacheeTitre: idee.ecart.rattacheeA?.startsWith('IDE-') === true ? ((await deps.index.lire(idee.ecart.rattacheeA))?.titre ?? null) : await titreSiPermis(deps, u, idee.ecart.rattacheeA),
+      rattacheeTitre: idee.ecart.rattacheeA?.startsWith('IDE-') === true ? titreIdeeVisible(u, await deps.index.lire(idee.ecart.rattacheeA)) : await titreSiPermis(deps, u, idee.ecart.rattacheeA),
     }
     return ok({
       idee: {

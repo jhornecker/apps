@@ -30,9 +30,6 @@ export const valeurDeChamp = (e: EquipeLueApi | null | undefined): string => (e 
 /** Texte lisible d'une équipe lue (libellé ou ancien texte). */
 export const texteEquipe = (e: EquipeLueApi | null | undefined): string => (e === null || e === undefined ? '' : e.genre === 'declaree' ? e.libelle : e.texte)
 
-/** Classe de couleur d'un niveau de charge servi par le serveur (`orange`, `rouge`) ; rien d'autre n'est calculé ici. */
-export type NiveauChargeApi = 'normal' | 'orange' | 'rouge'
-
 /** Écart entre la capacité fixée (Budget et Arbitrage) et le coût des équipes actives d'un trimestre, tel que `GET /equipes/ecart` le rend : un signal, calculé par le serveur. */
 export type StatutEcartEquipes = 'aucune_equipe' | 'cout_non_renseigne' | 'capacite_non_fixee' | 'disponible' | 'depassement' | 'equilibre'
 export type LigneEcartEquipesApi = { portefeuille: string; libelle: string; coutTrimestre: number | null; equipesSansCout: number; etpStaffes: number; coutAnnuel: number | null; capaciteAnnuelle: number | null; ecartAnnuel: number | null; statutAnnuel: StatutEcartEquipes; capaciteTrimestre: number | null; ecart: number | null; statut: StatutEcartEquipes }
@@ -44,9 +41,6 @@ export type ApercuCoutEquipeApi = { coutTrimestriel: number | null }
 export const DELAI_APERCU_EQUIPES = 250
 export type EcartEquipesApi = { trimestre: string; portefeuilles: readonly LigneEcartEquipesApi[]; horsTrimestre: readonly string[] }
 
-/** Trimestres proposés à la saisie d'une période (affichage seul : le serveur valide « AAAA-Tn »). */
-export const trimestresProposes = (anneeCentrale: number): readonly string[] =>
-  [anneeCentrale - 1, anneeCentrale, anneeCentrale + 1, anneeCentrale + 2].flatMap((a) => [1, 2, 3, 4].map((q) => `${String(a)}-T${String(q)}`))
 /** Trimestre de référence d'une année affichée : le trimestre en cours si l'année est l'actuelle, sinon le premier. */
 export const trimestreDeReference = (annee: number, maintenant: Date = new Date()): string =>
-  `${String(annee)}-T${String(maintenant.getFullYear() === annee ? Math.floor(maintenant.getMonth() / 3) + 1 : 1)}`
+  `${String(annee)}-T${String(maintenant.getUTCFullYear() === annee ? Math.floor(maintenant.getUTCMonth() / 3) + 1 : 1)}`

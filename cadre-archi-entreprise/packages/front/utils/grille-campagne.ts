@@ -121,7 +121,6 @@ export const exerciceDeCampagne = (campagne: unknown): string | null => (typeof 
 
 // --- Critères ↔ URL ---
 
-export const CRITERES_CAMPAGNE: CriteresCampagneApi = { affichage: 'classique', tri: null }
 const COLONNES_TRI: readonly ColonneTriCampagne[] = ['initiative', 'titre', 'portefeuille', 'priorite', 'demarrage', 'build']
 export const criteresCampagneDeRequete = (q: Record<string, unknown>): CriteresCampagneApi => {
   const [colonne, sens] = (typeof q['tri'] === 'string' ? q['tri'] : '').split(':')

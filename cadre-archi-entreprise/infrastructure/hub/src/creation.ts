@@ -120,6 +120,15 @@ export type Verdict =
 
 const MOTIF_SECRET = /^[^\r\n\0]{1,2000}$/
 
+/** Hôte d'une URL, en minuscules ; `undefined` si elle ne se lit pas. */
+const hoteDe = (url: string): string | undefined => {
+  try {
+    return new URL(url).hostname.toLowerCase()
+  } catch {
+    return undefined
+  }
+}
+
 /** Construit l'URL proposée, l'application CIAM et la fiche, puis valide avec LE schéma du spawner. */
 export const valider = async (config: Config, s: Saisie): Promise<Verdict> => {
   const v = s.valeurs
@@ -142,10 +151,17 @@ export const valider = async (config: Config, s: Saisie): Promise<Verdict> => {
     else if (estDomainePublic(d)) domainesErr[brut] = 'messagerie grand public refusée'
     else if (!valides.includes(d)) valides.push(d)
   }
+  const autres = code !== undefined ? await lireAutresDescripteurs(config.racine, code, () => undefined) : []
   if (code !== undefined && valides.length > 0) {
-    const autres = await lireAutresDescripteurs(config.racine, code, () => undefined)
     for (const c of domainesDejaPris({ code, domaines_autorises: valides }, autres, config.domainesOperateur)) domainesErr[c.domaine] = `domaine déjà pris par le client ${c.autreClient}`
   }
+  // Une URL = un seul client (sinon deux routeurs Traefik sur le même hôte : le trafic de l'un peut partir vers l'autre) ; une application CIAM = un seul client.
+  const actifs = autres.filter((a) => a.etat !== 'supprime')
+  const hote = hoteDe(url)
+  const hotePris = hote === undefined ? undefined : actifs.find((a) => hoteDe(a.url) === hote)
+  if (hotePris !== undefined) ajouterErreur('url', `URL déjà utilisée par le client ${hotePris.code}`)
+  const appliPrise = v.appli !== 'auto' && v.idpClientId !== '' ? actifs.find((a) => a.idp.client_id.toLowerCase() === v.idpClientId.toLowerCase()) : undefined
+  if (appliPrise !== undefined) ajouterErreur('idpClientId', `application déjà utilisée par le client ${appliPrise.code}`)
 
   if (config.ciamIssuer === undefined) general.push('Réglage manquant : CADRE_HUB_CIAM_ISSUER (émetteur du CIAM).')
   if (config.versionCible === undefined) general.push('Réglage manquant : CADRE_HUB_VERSION_CIBLE (version des images à déployer).')

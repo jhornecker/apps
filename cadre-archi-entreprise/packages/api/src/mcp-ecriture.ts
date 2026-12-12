@@ -1,7 +1,7 @@
-import type { Configuration, DepotLots, DepotObjets, Horloge, Index, JournalAcces } from '@cadre/application'
+import { ErreurDomaineNonAutorise, type Configuration, type DepotLots, type DepotObjets, type Horloge, type Index, type JournalAcces } from '@cadre/application'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerServeurMcp, evenementDemarrage, fabriqueCasLots, fabriqueRegistre, lireConfigurationMcp, PERIMETRE_V1 } from '@cadre/mcp'
-import type { Extension } from '@cadre/domaine'
+import { assainirChampsJournal, type Extension } from '@cadre/domaine'
 
 /**
  * Montage du serveur MCP **dans le processus de l'API** quand `CADRE_MCP_ECRITURE=actif` (LLD mcp-ecriture § 8, UX-E14-F04) : un seul processus écrit,
@@ -21,8 +21,21 @@ export const demarrerMcpEcriture = async (
   }
   const c = etat.configuration
   const registre = fabriqueRegistre({ depot: deps.depot, index: deps.index, horloge: deps.horloge, journal: deps.journal, extensions: deps.extensions })
+  // UX-E15-F08 : même filtre de domaines que l'API et que le MCP séparé. Une adresse hors domaines est refusée comme un jeton invalide (401), refus journalisé sans l'adresse.
+  const verifier = creerVerificateurJetons(
+    { emetteur: c.emetteur, audience: c.audience, claimGroupes: c.claimGroupes, groupes: c.groupes, domainesAutorises: c.domainesAutorises },
+    { refusDomaine: (r) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'acces_refuse_domaine', raison: r.raison, domaine: r.domaine }))) },
+  )
+  const authentifier = async (jeton: string) => {
+    try {
+      return await verifier(jeton)
+    } catch (e) {
+      if (e instanceof ErreurDomaineNonAutorise) return undefined
+      throw e
+    }
+  }
   const serveur = await creerServeurMcp({
-    authentifier: creerVerificateurJetons({ emetteur: c.emetteur, audience: c.audience, claimGroupes: c.claimGroupes, groupes: c.groupes }),
+    authentifier,
     fabriqueRegistre: registre,
     url: c.url,
     emetteur: c.emetteur,

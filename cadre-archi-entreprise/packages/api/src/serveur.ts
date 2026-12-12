@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 import { enregistrerRoutesPersonnes } from './routes-personnes.ts'
+import { routeSansRole } from './routes-sans-role.ts'
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -27,14 +28,7 @@ export type OptionsServeur = {
 
 /** Routes sans jeton : sonde de santé du conteneur uniquement. */
 const ROUTES_PUBLIQUES: ReadonlySet<string> = new Set(['/sante'])
-/**
- * Idéation (UX-E17, LLD § 3.1) : seules routes qu'une personne authentifiée SANS rôle peut appeler (`/moi` pour que le front le sache, les lectures et les gestes
- * de tous sur les idées). Chemin exact, sans `..` ni encodage (comme `ROUTES_PUBLIQUES`) ; le droit reste contrôlé dans chaque use case (`AUTHENTIFIES`).
- */
-export const COMMANDES_SANS_ROLE = ['deposerIdee', 'modifierIdee', 'joindreDocumentIdee', 'soutenirIdee', 'passerIdee', 'commenterIdee'] as const
-const ROUTES_SANS_ROLE: ReadonlySet<string> = new Set(['/moi', '/idees', '/idees/enjeux', '/idees/matcher', '/idees/mes-matchs', ...COMMANDES_SANS_ROLE.map((c) => `/commandes/${c}`)])
-const ROUTE_IDEE = /^\/idees\/IDE-\d{3,}(?:\/documents)?$/
-export const routeSansRole = (chemin: string): boolean => ROUTES_SANS_ROLE.has(chemin) || ROUTE_IDEE.test(chemin)
+export { COMMANDES_SANS_ROLE, routeSansRole } from './routes-sans-role.ts'
 
 const AUCUNE_IDENTITE: Identite = { utilisateur: () => undefined }
 

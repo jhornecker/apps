@@ -25,7 +25,6 @@ export const Tj = z.number().int().min(1).max(100_000)
 export type Tj = z.infer<typeof Tj>
 
 /** Mois de début de l'exercice : un début de trimestre civil, car les placements sont au trimestre (F01 V1-3). */
-export const DEBUTS_EXERCICE = [1, 4, 7, 10] as const
 export const DebutExercice = z.union([z.literal(1), z.literal(4), z.literal(7), z.literal(10)])
 export type DebutExercice = z.infer<typeof DebutExercice>
 export const AnneeExercice = z.number().int().min(2000).max(2200)

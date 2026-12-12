@@ -1,9 +1,10 @@
-import type { Role } from '@cadre/domaine'
+import type { ObjetPropose, Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   AleatoireFixe, AssistantFactice, composerUseCases, ConnaissanceMemoire, DepotConversationsMemoire, JournalIaMemoire, LecteurDocumentsMemoire, LIMITES_CHAT, resumeTypesCreables,
   type ErreurAssistant, type TourScripte,
 } from '../src/index.ts'
+import { ordreExecution } from '../src/chat/creation.ts'
 import { monde, objets } from './outils.ts'
 
 const demarrer = (roles: readonly Role[] = ['architecte'], tours: readonly (TourScripte | ErreurAssistant)[] = [], conversations = new DepotConversationsMemoire(), id = 'a.durand') => {
@@ -122,8 +123,12 @@ describe('validation : le modèle reçoit l\'erreur, aucune proposition n\'est e
     await rejet([{ cle: 'o1', type: 'initiative', champs: { titre: 'A', categorie: 'evolution' } }, { cle: 'o1', type: 'initiative', champs: { titre: 'B', categorie: 'evolution' } }], 'cle_en_double')
     await rejet(gap({ enjeu: '#o9' }), 'reference_invalide')
   })
-  it('un cycle de références entre objets est refusé', async () => {
-    await rejet([{ cle: 'o1', type: 'nc', champs: { titre: 'N', regle: 'REG-SAAS-02', concerne: '#o2', gravite: 'majeure', source: 'instruction' } }, { cle: 'o2', type: 'initiative', champs: { titre: 'I', categorie: 'evolution' } }], 'reference_invalide').catch(() => undefined)
+  it('un cycle de références entre objets est refusé (ordre de création introuvable) ; une référence vers un objet créé plus loin est ordonnée', () => {
+    // Le seul champ qui peut boucler (parent de capacité) est déjà refusé par la règle des niveaux : le tri topologique reste la garde de dernier recours.
+    const p = (cle: string, type: ObjetPropose['type'], champs: ObjetPropose['champs']): ObjetPropose => ({ cle, type, champs, liens: [], fichiers: [] })
+    const cycle = [p('o1', 'capacite', { titre: 'A', parent: '#o2' }), p('o2', 'capacite', { titre: 'B', parent: '#o1' })]
+    expect(ordreExecution(cycle)).toBeUndefined()
+    expect(ordreExecution([p('o1', 'nc', { titre: 'N', regle: 'REG-SAAS-02', concerne: '#o2' }), p('o2', 'initiative', { titre: 'I' })])?.map((x) => x.cle)).toEqual(['o2', 'o1'])
   })
   it('refuse un fichier qui n\'est pas dans la conversation', async () => {
     await rejet([{ cle: 'o1', type: 'initiative', champs: { titre: 'I', categorie: 'evolution' }, fichiers: ['F1'] }], 'fichier_inconnu')

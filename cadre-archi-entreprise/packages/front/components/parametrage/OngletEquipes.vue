@@ -7,7 +7,8 @@ import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { trimestreDeReference, trimestresProposes, type EquipeApi, type EquipesApi, type LigneEcartEquipesApi } from '~/utils/equipes'
+import { trimestresDesAnnees } from '~/utils/trimestres'
+import { trimestreDeReference, type EquipeApi, type EquipesApi, type LigneEcartEquipesApi } from '~/utils/equipes'
 import FenetreEquipe from './FenetreEquipe.vue'
 import FenetreRattachement from './FenetreRattachement.vue'
 
@@ -26,7 +27,7 @@ const { formaterMontantK } = useFormatBudget()
 const { lignes: ecarts, horsTrimestre, charger: chargerEcart } = useEcartEquipes()
 const trimestre = ref(trimestreDeReference(new Date().getFullYear()))
 const anneeTrimestres = ref(new Date().getFullYear())
-const choixTrimestres = computed(() => trimestresProposes(anneeTrimestres.value).filter((q) => q >= `${String(anneeTrimestres.value)}-T1` && q <= `${String(anneeTrimestres.value + 1)}-T4`))
+const choixTrimestres = computed(() => trimestresDesAnnees([anneeTrimestres.value, anneeTrimestres.value + 1]))
 const optionsTrimestres = computed(() => choixTrimestres.value.map((x) => ({ cle: x, libelle: q(x) })))
 const ouvrirCreation = (portefeuille: string | null): void => {
   portefeuilleCreation.value = portefeuille

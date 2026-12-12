@@ -7,8 +7,6 @@ import { dateIsoVersDate, dateVersIsoLocale } from '~/utils/dates'
 export type VueCalendrier = 'semaine' | 'mois'
 export type CaseMois = { readonly iso: string; readonly dansMois: boolean }
 
-export const VUES_CALENDRIER: readonly VueCalendrier[] = ['semaine', 'mois']
-
 /** Vue lue dans l'URL (`?vue=`) : la semaine de travail par défaut. */
 export const vueDeUrl = (valeur: unknown): VueCalendrier => (valeur === 'mois' ? 'mois' : 'semaine')
 

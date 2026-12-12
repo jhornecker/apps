@@ -177,8 +177,6 @@ export const prochainId = async (depot: DepotObjets, type: Exclude<TypeObjet, 'i
   return `${PREFIXE_PAR_TYPE[type]}-${String(max + 1).padStart(largeur, '0')}`
 }
 
-export const typeDe = (id: string): TypeObjet | null => typeDepuisId(id)
-
 /** Statuts finals d'une initiative : plus aucune modification. */
 export const refuserSiFinal = (objet: { id: string; statut: string }, finals: readonly string[]): Result<null, ErreurMetier> =>
   finals.includes(objet.statut) ? err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut }) : ok(null)

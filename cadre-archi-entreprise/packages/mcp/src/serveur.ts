@@ -78,6 +78,11 @@ export const creerServeurMcp = async (options: OptionsServeurMcp): Promise<Fasti
       if (echecs.depasse(req.ip)) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
       return reponse.code(401).header('www-authenticate', defi(jeton !== undefined)).send({ erreur: 'non_authentifie' })
     }
+    // Défense en profondeur (LLD idéation § 3.1) : une personne sans rôle Cadre n'a pas de MCP, même si chaque outil la refuserait aussi.
+    if (porteur.roles.length === 0) {
+      journaliser({ evenement: 'mcp_refus', raison: 'aucun_role' })
+      return reponse.code(403).send({ erreur: 'aucun_role' })
+    }
     req.porteur = porteur
   })
 

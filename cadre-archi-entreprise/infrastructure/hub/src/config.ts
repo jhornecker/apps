@@ -79,6 +79,9 @@ const entier = (env: Env, nom: string, defaut: number, min: number, max: number)
   return n
 }
 
+/** Écoute limitée à la machine : seule écoute admise pour le mode dev (opérateur fictif sans authentification). */
+const HOTES_LOCAUX: ReadonlySet<string> = new Set(['127.0.0.1', '::1', 'localhost'])
+
 export const lireConfig = (env: Env): Config => {
   const production = env['NODE_ENV'] === 'production'
   const auth = texte(env, 'CADRE_HUB_AUTH') ?? 'oidc'
@@ -87,6 +90,9 @@ export const lireConfig = (env: Env): Config => {
   if (auth === 'dev' && production) throw new ErreurConfig('CADRE_HUB_AUTH=dev est refusé quand NODE_ENV=production')
   const port = entier(env, 'CADRE_HUB_PORT', 3100, 1, 65535)
   const hote = texte(env, 'CADRE_HUB_HOTE') ?? '127.0.0.1'
+  // Ni en production, ni joignable depuis le réseau : en mode dev, toute machine qui atteint le hub serait opérateur. Ouverture au réseau seulement sur demande explicite.
+  if (auth === 'dev' && !HOTES_LOCAUX.has(hote) && texte(env, 'CADRE_HUB_DEV_RESEAU') !== 'oui')
+    throw new ErreurConfig('CADRE_HUB_AUTH=dev exige CADRE_HUB_HOTE=127.0.0.1 (ou ::1, localhost) ; pour l\'ouvrir au réseau malgré tout, CADRE_HUB_DEV_RESEAU=oui')
   const urlPublique = texte(env, 'CADRE_HUB_URL_PUBLIQUE') ?? `http://localhost:${String(port)}`
   const secretSession = texte(env, 'CADRE_HUB_SESSION_CLE')
   if (secretSession === undefined && auth === 'oidc') throw new ErreurConfig('Variable CADRE_HUB_SESSION_CLE requise (32 caractères au moins)')

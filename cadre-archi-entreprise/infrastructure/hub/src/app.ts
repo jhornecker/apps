@@ -93,7 +93,12 @@ const texteDe = (v: unknown): string | undefined => (typeof v === 'string' ? v :
 
 export const construireApp = async (deps: Dependances): Promise<FastifyInstance> => {
   const { config, executeur, annuaire, applications, journal, maintenant } = deps
-  const app = Fastify({ logger: deps.logger === true, bodyLimit: 64 * 1024, trustProxy: false })
+  // Journal sans query string : le retour OIDC porte `code` et `state` dans l'URL (`/connexion/retour?code=…`), qui n'ont rien à faire dans hub.log.
+  const app = Fastify({
+    logger: deps.logger === true ? { serializers: { req: (req) => ({ method: req.method, url: req.url.split('?')[0] ?? '' }) } } : false,
+    bodyLimit: 64 * 1024,
+    trustProxy: false,
+  })
   await app.register(fastifyCookie)
   await app.register(fastifyFormbody)
   const annuaireService = serviceAnnuaire(annuaire, journal)

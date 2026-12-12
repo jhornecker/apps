@@ -277,6 +277,18 @@ describe('création d\'un client', () => {
     expect(demandes(b)).toEqual([])
   })
 
+  it('refuse une URL ou une application CIAM déjà prises par un autre client (deux routeurs sur le même hôte, deux clients sur la même appli)', async () => {
+    const b = await creerBanc()
+    poserClient(b.racine, 'acme', ['acme.exemple'])
+    const url = await b.post('/clients', formulaireValide({ url: 'ACME.cadre.exemple.fr' }))
+    expect(url.statusCode).toBe(422)
+    expect(url.body).toContain('URL déjà utilisée par le client acme')
+    const appli = await b.post('/clients', formulaireValide({ idpClientId: 'cadre-acme' }))
+    expect(appli.statusCode).toBe(422)
+    expect(appli.body).toContain('Application déjà utilisée par le client acme')
+    expect(demandes(b)).toEqual([])
+  })
+
   it('un échec de chiffrement n\'écrit rien (et ne révèle pas le secret)', async () => {
     const b = await creerBanc()
     const { construireApp } = await import('./app.ts')
@@ -392,6 +404,10 @@ describe('configuration', () => {
     expect(() => lireConfig({ NODE_ENV: 'production', CADRE_HUB_AUTH: 'dev' })).toThrow(ErreurConfig)
     expect(() => lireConfig({ NODE_ENV: 'production', CADRE_HUB_AUTH: 'oidc', CADRE_HUB_OIDC_ISSUER: 'https://i', CADRE_HUB_OIDC_CLIENT_ID: 'a', CADRE_HUB_OIDC_CLIENT_SECRET: 'b', CADRE_HUB_SESSION_CLE: 'x'.repeat(40), CADRE_HUB_ANNUAIRE: 'memoire' })).toThrow(/memoire/)
     expect(lireConfig({ NODE_ENV: 'development', CADRE_HUB_AUTH: 'dev' }).auth).toBe('dev')
+    // Mode dev écoutant sur le réseau : refusé, sauf ouverture explicite.
+    expect(() => lireConfig({ NODE_ENV: 'development', CADRE_HUB_AUTH: 'dev', CADRE_HUB_HOTE: '0.0.0.0' })).toThrow(/CADRE_HUB_DEV_RESEAU/)
+    expect(lireConfig({ NODE_ENV: 'development', CADRE_HUB_AUTH: 'dev', CADRE_HUB_HOTE: '0.0.0.0', CADRE_HUB_DEV_RESEAU: 'oui' }).auth).toBe('dev')
+    expect(lireConfig({ NODE_ENV: 'development', CADRE_HUB_AUTH: 'dev', CADRE_HUB_HOTE: '::1' }).auth).toBe('dev')
     expect(() => lireConfig({ CADRE_HUB_AUTH: 'oidc' })).toThrow(/requis|requise/)
     expect(() => lireConfig({ CADRE_HUB_AUTH: 'oidc', CADRE_HUB_OIDC_ISSUER: 'https://i', CADRE_HUB_OIDC_CLIENT_ID: 'a', CADRE_HUB_OIDC_CLIENT_SECRET: 'b', CADRE_HUB_SESSION_CLE: 'court' })).toThrow(/32/)
   })

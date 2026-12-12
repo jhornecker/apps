@@ -203,6 +203,9 @@ describe('proxy : corps et téléchargements', () => {
     expect(limiteCorps('commandes/creerInitiative', MAX)).toBe(1_048_576)
     expect(limiteCorps('commandes/joindreDocument', MAX)).toBeGreaterThan(MAX * 1.33)
     expect(limiteCorps('/commandes/joindreDocument/', MAX)).toBe(limiteCorps('commandes/joindreDocument', MAX))
+    // Idéation : le document joint et le visuel d'une idée ont la même enveloppe que l'API (sinon 413 au-delà de 1 Mo dans le BFF).
+    for (const c of ['commandes/joindreDocumentIdee', 'commandes/deposerIdee', 'commandes/modifierIdee']) expect(limiteCorps(c, MAX), c).toBe(limiteCorps('commandes/joindreDocument', MAX))
+    expect(limiteCorps('commandes/commenterIdee', MAX)).toBe(1_048_576)
     expect(limiteCorps('commandes/joindreDocument/../creerInitiative', MAX)).toBe(1_048_576)
     expect(limiteCorps('objets/INI-001/documents', MAX)).toBe(1_048_576)
     // L'import a sa propre taille maximale.
