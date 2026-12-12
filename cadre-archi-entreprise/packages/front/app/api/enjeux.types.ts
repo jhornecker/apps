@@ -1,6 +1,6 @@
 // Types de réponse du domaine « enjeux » (arbre OKR, enjeux servis, matrice des gaps) : déplacés de `utils/` (LLD clients d'API § 2.2). Aucune règle ici.
-import type { NomsApi, PersonneApi } from '~/utils/personnes'
-import type { PrioriteApi } from '~/utils/priorisation'
+import type { NomsApi, PersonneApi } from '../utils/personnes'
+import type { PrioriteApi } from '../utils/priorisation'
 
 /** Priorité d'un gap (codes du domaine) ; distincte de la priorité P1 à P3 des initiatives. */
 export type PrioriteGapApi = 'haute' | 'moyenne' | 'basse'

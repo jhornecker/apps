@@ -3,7 +3,7 @@
  * calcule tout ce qui compte (rôles permis, gestes, compteurs, personnes « à traiter ») ; le front ne déduit aucun droit.
  */
 export type RoleUtilisateur = 'architecte' | 'decideur' | 'responsable_production' | 'porteur' | 'lecteur'
-export type { GesteUtilisateurApi, LignePersonneApi, LecturePersonnesApi, AccesUtilisateursApi } from '~/api/parametrage.types'
+export type { GesteUtilisateurApi, LignePersonneApi, LecturePersonnesApi, AccesUtilisateursApi } from '../api/parametrage.types'
 
 /** Quand une connexion a eu lieu, par rapport au « maintenant » du serveur : le même jour, la veille, ou n jours plus tôt (jours civils locaux). */
 export type Quand = { type: 'aujourdhui' | 'hier' | 'jours' | 'date'; jours: number; date: Date }

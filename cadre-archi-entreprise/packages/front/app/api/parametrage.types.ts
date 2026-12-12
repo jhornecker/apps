@@ -1,6 +1,6 @@
 // Types de réponse du domaine « paramétrage » (personnes, équipes, portefeuilles, notifications, licence, extensions, export) : déplacés de `utils/` et des composants (LLD clients d'API § 2.2). Aucune règle ici.
-import type { EntreeAnnuaire } from '~/utils/annuaire'
-import type { RoleUtilisateur } from '~/utils/utilisateurs'
+import type { EntreeAnnuaire } from '../utils/annuaire'
+import type { RoleUtilisateur } from '../utils/utilisateurs'
 
 /** Référentiel des équipes tel que `GET /equipes` le rend, et ce que les écrans en lisent (le serveur calcule capacités, usages et niveaux). */
 export type EquipeApi = { code: string; libelle: string; portefeuille: string | null; personnes: number; active: boolean; initiatives: number; lots: number

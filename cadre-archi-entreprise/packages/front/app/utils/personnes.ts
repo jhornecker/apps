@@ -21,7 +21,7 @@ export const hauteurAuto = (contenu: number, min: number, max: number): number =
  */
 export type PersonneApi = string | { readonly annuaire: string }
 
-export type { PersonneTrouvee, ResultatRecherchePersonnes } from '~/api/parametrage.types'
+export type { PersonneTrouvee, ResultatRecherchePersonnes } from '../api/parametrage.types'
 
 /** Caractère d'usage privé : marque une référence d'annuaire dans une saisie de formulaire. */
 const PREFIXE_ANNUAIRE = '\uE000'

@@ -3,9 +3,9 @@
  * enjeux opérationnels qui portent les résultats clés. Le serveur calcule codes d'affichage, valeurs « calculées par Cadre », progression
  * et alertes ; le front ne fait que formater les valeurs (nombre + unité).
  */
-import type { ModeMesure, UniteResultat, CalculApi, ResultatCleApi, EnjeuOperationnelApi, ArbreEnjeuxApi } from '~/api/enjeux.types'
+import type { ModeMesure, UniteResultat, CalculApi, ResultatCleApi, EnjeuOperationnelApi, ArbreEnjeuxApi } from '../api/enjeux.types'
 
-export type { ModeMesure, UniteResultat, CalculApi, ResultatCleApi, AlerteEnjeu, EnjeuOperationnelApi, EnjeuStrategiqueApi, ArbreEnjeuxApi } from '~/api/enjeux.types'
+export type { ModeMesure, UniteResultat, CalculApi, ResultatCleApi, AlerteEnjeu, EnjeuOperationnelApi, EnjeuStrategiqueApi, ArbreEnjeuxApi } from '../api/enjeux.types'
 export const MODES_MESURE: readonly ModeMesure[] = ['calcule', 'saisi', 'jalon']
 export const UNITES_RESULTAT: readonly UniteResultat[] = ['pourcentage', 'nombre', 'euros', 'heures', 'minutes']
 export const CODES_CALCUL: readonly CalculApi['code'][] = ['part_applications_etiquette', 'part_applications_hors_support', 'part_applications_conformes']
