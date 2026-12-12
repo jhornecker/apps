@@ -3,6 +3,7 @@
  * aucun changement : « champ, avant → après » vient du serveur (différence de versions successives), ce fichier ne fait que le présenter
  * (libellés, unités, source d'une modification).
  */
+import type { NomsApi } from '~/utils/personnes'
 import { formaterK, formaterMontantK, formaterNombre, type Formateur } from '~/utils/budget'
 
 export type ValeurHistoriqueApi = number | string | boolean | null
@@ -17,6 +18,9 @@ export type NoteSourceApi = { genre: 'texte_colle' | 'document' | 'qualification
 export type ChangementChampApi = { champ: string; cle: string | null; avant: ValeurHistoriqueApi; apres: ValeurHistoriqueApi }
 /** Une écriture d'un objet (`GET /objets/:id/historique`), de la plus récente à la plus ancienne. */
 export type EntreeHistoriqueApi = { instant: string; auteur: string; horsApplication: boolean; note: NoteApi | null; changements: readonly ChangementChampApi[]; corpsModifie: boolean }
+
+/** Réponse de `GET /objets/:id/historique` : les écritures et les noms de leurs auteurs. */
+export type HistoriqueObjetApi = { entrees: readonly EntreeHistoriqueApi[]; noms: NomsApi }
 
 /** Une ligne de l'historique de la campagne (`GET /budget/exercices/:id/historique`). */
 export type LigneHistoriqueApi = ChangementChampApi & {
@@ -35,6 +39,7 @@ export type HistoriqueExerciceApi = {
   depuisDernierSnapshot: number
   reperes: readonly RepereSnapshotApi[]
   titres: Readonly<Record<string, string>>
+  noms?: NomsApi
 }
 
 /** Ce qu'il faut de vue-i18n pour formater une valeur : `n`, `t` et `te` (existence d'une clé de traduction). */

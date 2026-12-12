@@ -1,6 +1,14 @@
 # LLD · L'annuaire partout, et un annuaire par client (TECH-E02-F09)
 
-**Statut** : proposée le 12 déc. 2026 (fil « Remettre le code d'équerre »). Une question au porteur (§ 6). Rien n'est codé.
+**Statut** : proposée le 12 déc. 2026 (fil « Remettre le code d'équerre »). Une question au porteur (§ 6). A1 à A3 codées le 12 déc. 2026 ; B et G1 ne sont pas codées.
+
+**Statut : A1-A3 codées.**
+
+- [x] A1 : maquette à un seul registre, `NomsPersonnesAnnuaire` branché (direction rendue), `ANNUAIRE_IDEATION` supprimé. « systeme » se nomme « Cadre » par une constante de l'adaptateur `NomsPersonnesAnnuaire` (identifiant technique des gestes automatiques, absent de tout annuaire).
+- [x] A2 : `noms` dans l'historique d'un objet (sortie `{ entrees, noms }`), l'historique d'exercice, la fiche (commentaires, pièces jointes, `validePar`, trace et tâches d'une décision, validations d'une évaluation), `lireValidation` (complexité) et `lireEvaluation`. `noter` dans `ecrireObjet`, socle de toutes les commandes d'écriture d'objet.
+- [x] A3 : composant `NomPersonne`, branché sur l'historique, les commentaires, les pièces jointes, les décisions, la validation et l'évaluation.
+- [ ] Non couverts : auteurs de `listerVersions` et `comparerVersions`, des snapshots (`SnapshotsExercice`), des idées hors idéation (`creePar`), cartes du chat.
+- [ ] B1-B3 (personnes désignées) et G1 (Google) : en attente de la réponse du porteur.
 
 Demande du porteur (12 déc.) : « il faudra se connecter à l'annuaire, comment l'embarquer ». Puis (12h57) : le lien à l'annuaire doit s'adapter à chaque client, Microsoft (Graph) ou Google (Workspace).
 

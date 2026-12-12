@@ -2,14 +2,15 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CommentaireApi } from '~/utils/fiches/types'
-import { hauteurAuto, initiales } from '~/utils/personnes'
+import NomPersonne from '~/components/socle/NomPersonne.vue'
+import { hauteurAuto, initiales, nomAffiche, type NomsApi } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Fil de commentaires de la fiche. Ajouter est permis à tout rôle sauf lecteur ; le contrôle reste dans le use case.
  * La zone de saisie occupe toute la largeur, grandit avec le texte (bornée) et s'envoie par Ctrl ou Cmd + Entrée.
  */
-const props = defineProps<{ id: string; commentaires: readonly CommentaireApi[] }>()
+const props = defineProps<{ id: string; commentaires: readonly CommentaireApi[]; noms?: NomsApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
@@ -78,11 +79,17 @@ const clavier = (e: KeyboardEvent): void => {
         <span
           class="avatar"
           role="img"
-          :aria-label="t('fiche.commentaires.avatar', { auteur: c.auteur })"
-        >{{ initiales(c.auteur) }}</span>
+          :aria-label="t('fiche.commentaires.avatar', { auteur: nomAffiche(noms, c.auteur) })"
+        >{{ initiales(nomAffiche(noms, c.auteur)) }}</span>
         <div class="bulle">
           <p class="meta">
-            <strong>{{ c.auteur }}</strong> · {{ date(c.date, 'long') }} ·
+            <strong>
+              <NomPersonne
+                :id="c.auteur"
+                :noms="noms"
+                sans-avatar
+              />
+            </strong> · {{ date(c.date, 'long') }} ·
             <span v-if="c.source === 'manuel'">{{ t('fiche.commentaires.source_manuel') }}</span>
             <span v-else>{{ t('fiche.commentaires.source_revue', { revue: '' }) }}<IdLink :id="c.source" /></span>
           </p>

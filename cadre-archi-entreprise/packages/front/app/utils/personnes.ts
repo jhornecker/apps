@@ -1,3 +1,9 @@
+/** Noms servis par l'API à côté des identifiants d'auteur (`noms` des lectures) : nom et direction, jamais d'adresse. Un identifiant inconnu en est absent. */
+export type NomsApi = Readonly<Record<string, { readonly nom: string; readonly direction: string | null }>>
+
+/** Nom à afficher d'une personne : celui de l'annuaire, sinon son identifiant tel quel (jamais d'erreur). */
+export const nomAffiche = (noms: NomsApi | undefined, id: string | null | undefined): string => noms?.[id ?? '']?.nom ?? id ?? ''
+
 /** Initiales d'un identifiant de personne (`a.durand` → `AD`, `Anne Durand` → `AD`) ; `?` si rien d'exploitable. */
 export const initiales = (identifiant: string | null | undefined): string => {
   const parties = (identifiant ?? '').split(/[.\s_@-]+/).filter((p) => /\p{L}/u.test(p))
