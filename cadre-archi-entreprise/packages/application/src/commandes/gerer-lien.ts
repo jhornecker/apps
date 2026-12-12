@@ -1,6 +1,6 @@
 import {
   compareDatesIso, err, estModifiable, lienGerable, liensGerablesDansEtat, liensGerablesDuType, ok, typeDepuisId,
-  type DecisionId, type IniId, type Lien, type LienGerable, type Objet, type ObjetId, type Result,
+  type DecisionId, type IniId, type Lien, type LienGerable, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -30,6 +30,115 @@ export type EntreeGererLien =
   | (Base & { action: 'ajouter'; lien: Lien })
   | (Base & { action: 'retirer'; lien: Pick<Lien, 'type' | 'cible'> })
 
+type Controle = ErreurCommande | null
+
+const cleDe = (l: Pick<Lien, 'type' | 'cible'>): string => `${l.type}>${l.cible}`
+
+const introuvable = (id: string): ErreurCommande => ({ code: 'objet_introuvable', id: id as ObjetId })
+
+/** Contexte d'un ajout : l'objet porteur (état courant), son type, le lien proposé et le lien déjà posé sur la même cible. */
+type ContexteAjout = {
+  readonly deps: DepsEcriture
+  readonly objet: Objet
+  readonly type: TypeObjet
+  readonly lien: Lien
+  readonly existant: Lien | undefined
+}
+
+const controlerRetrait = async (deps: DepsEcriture, existant: Lien | undefined): Promise<Controle> => {
+  if (existant === undefined) return validation('lien.cible', 'lien_introuvable')
+  if (existant.type !== 'inscrit_a') return null
+  // Une issue posée en revue est la trace d'une décision : on ne désinscrit pas.
+  if ((existant.issue ?? null) !== null) return validation('lien.cible', 'lien_decision_prise')
+  // Comme `desinscrireAdr` : on ne retire une inscription que d'une revue encore ouverte.
+  const revue = await deps.depot.lire(existant.cible)
+  if (revue.ok && revue.valeur.statut !== 'planifiee' && revue.valeur.statut !== 'ordre_du_jour_valide') return { code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut }
+  return null
+}
+
+/** Contrôles d'un ajout qui ne lisent rien : auto-référence et attributs obligatoires. */
+const controlerAjoutLocal = ({ objet, type, lien }: ContexteAjout): Controle => {
+  if (lien.cible === objet.id) return validation('lien.cible', 'lien_vers_soi_meme')
+  // Un lien `modifie` dit ce que l'ADR change : sans valeur, il n'apprend rien (les fichiers antérieurs peuvent n'en pas avoir).
+  if (lien.type === 'modifie' && (lien.valeur ?? null) === null) return validation('lien.valeur', 'requis')
+  // Une application dit comment elle sert une capacité : sans couverture, le lien n'apprend rien.
+  if (lien.type === 'sert' && type === 'application' && (lien.couverture ?? null) === null) return validation('lien.couverture', 'requis')
+  return null
+}
+
+/** Comme `inscrireAdrARevue` : seule une décision soumise s'inscrit, dans une revue encore ouverte. */
+const controlerInscription = async ({ deps, objet, lien }: ContexteAjout): Promise<Controle> => {
+  if (lien.type !== 'inscrit_a') return null
+  if (objet.statut !== 'soumise') return { code: 'etat_incompatible', id: objet.id, statut: objet.statut }
+  const revue = await deps.depot.lire(lien.cible)
+  if (!revue.ok) return introuvable(lien.cible)
+  if (revue.valeur.statut !== REVUE_OUVERTE) return { code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut }
+  // L'issue ne se pose que par la décision en revue : jamais par cette commande.
+  if ((lien.issue ?? null) !== null) return validation('lien.issue', 'champ_non_modifiable')
+  return null
+}
+
+const controlerTraite = async ({ deps, lien }: ContexteAjout): Promise<Controle> => {
+  if (lien.type !== 'traite') return null
+  const initiative = await deps.depot.lire(lien.cible)
+  if (!initiative.ok) return introuvable(lien.cible)
+  if (initiative.valeur.statut === 'cloturee' || initiative.valeur.statut === 'abandonnee') return { code: 'etat_incompatible', id: initiative.valeur.id, statut: initiative.valeur.statut }
+  return null
+}
+
+/**
+ * Lien direct initiative → enjeu : un enjeu abandonné ne reçoit plus de lien (RG-IEJ-03), et un enjeu déjà servi par un gap de l'initiative n'est pas doublé (RG-IEJ-04).
+ * Seul l'ajout est contrôlé : un lien existant reste (et se relit barré) quand l'enjeu est abandonné ensuite.
+ */
+const controlerEnjeuServi = async ({ deps, objet, type, lien, existant }: ContexteAjout): Promise<Controle> => {
+  if (lien.type !== 'sert' || type !== 'initiative' || existant !== undefined) return null
+  const enjeu = await deps.depot.lire(lien.cible)
+  if (!enjeu.ok) return introuvable(lien.cible)
+  if (enjeu.valeur.statut === 'abandonne') return validation('lien.cible', 'enjeu_abandonne')
+  for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
+    const gap = await deps.depot.lire(vise.cible as ObjetId)
+    if (gap.ok && gap.valeur.statut !== 'abandonne' && gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === lien.cible)) return validation('lien.cible', 'deja_servi_via_gap')
+  }
+  return null
+}
+
+const controlerAccepte = async ({ deps, lien }: ContexteAjout): Promise<Controle> => {
+  if (lien.type !== 'accepte') return null
+  if (compareDatesIso(lien.dateRevue, deps.horloge.aujourdhui()) <= 0) return validation('lien.dateRevue', 'date_revue_passee')
+  const nc = await deps.depot.lire(lien.cible)
+  if (!nc.ok) return introuvable(lien.cible)
+  if (nc.valeur.statut === 'levee') return { code: 'etat_incompatible', id: nc.valeur.id, statut: nc.valeur.statut }
+  return null
+}
+
+/** Règle de cohérence côté initiative : un ADR bloquant non tranché ne peut viser une initiative déjà décidée. */
+const controlerDecidePour = async ({ deps, objet, type, lien }: ContexteAjout): Promise<Controle> => {
+  if (lien.type !== 'decide_pour' || !lien.bloquant || type !== 'decision' || !['brouillon', 'soumise'].includes(objet.statut)) return null
+  const initiative = await deps.depot.lire(lien.cible)
+  if (!initiative.ok) return introuvable(lien.cible)
+  if (['decidee', 'en_realisation', 'cloturee'].includes(initiative.valeur.statut)) return { code: 'adr_bloquant_non_tranche', initiative: initiative.valeur.id as IniId, adrs: [objet.id as DecisionId] }
+  return null
+}
+
+const CONTROLES_AJOUT = [controlerInscription, controlerTraite, controlerEnjeuServi, controlerAccepte, controlerDecidePour] as const
+
+const controlerAjout = async (contexte: ContexteAjout): Promise<Controle> => {
+  const local = controlerAjoutLocal(contexte)
+  if (local !== null) return local
+  for (const controle of CONTROLES_AJOUT) {
+    const erreur = await controle(contexte)
+    if (erreur !== null) return erreur
+  }
+  return null
+}
+
+/** Liens après ajout : un enjeu répond à un seul stratégique (RG-ENJ-02), en rattacher un autre change de stratégique. */
+const liensApresAjout = (objet: Objet, lien: Lien, existant: Lien | undefined): readonly Lien[] => {
+  if (existant !== undefined) return objet.liens.map((l) => (cleDe(l) === cleDe(lien) ? lien : l))
+  const base = lien.type === 'repond_a' ? objet.liens.filter((l) => l.type !== 'repond_a') : objet.liens
+  return [...base, lien]
+}
+
 /**
  * Ajoute, met à jour ou retire un lien sortant d'un objet, dans la limite de `LIENS_GERABLES` (type de lien, type de cible).
  * Les règles de cohérence du domaine s'appliquent comme pour toute écriture ; sans changement réel, rien n'est écrit.
@@ -56,66 +165,16 @@ export const gererLien =
       if (!estModifiable(type, objet.statut) || !liensGerablesDansEtat(type, objet.statut)) return err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut })
       if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
 
-      const cle = (l: Pick<Lien, 'type' | 'cible'>): string => `${l.type}>${l.cible}`
-      const existant = objet.liens.find((l) => cle(l) === cle(entree.lien))
+      const existant = objet.liens.find((l) => cleDe(l) === cleDe(entree.lien))
       let liens: readonly Lien[]
       if (entree.action === 'retirer') {
-        if (existant === undefined) return err(validation('lien.cible', 'lien_introuvable'))
-        // Une issue posée en revue est la trace d'une décision : on ne désinscrit pas.
-        if (existant.type === 'inscrit_a' && (existant.issue ?? null) !== null) return err(validation('lien.cible', 'lien_decision_prise'))
-        // Comme `desinscrireAdr` : on ne retire une inscription que d'une revue encore ouverte.
-        if (existant.type === 'inscrit_a') {
-          const revue = await deps.depot.lire(existant.cible)
-          if (revue.ok && revue.valeur.statut !== 'planifiee' && revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
-        }
-        liens = objet.liens.filter((l) => cle(l) !== cle(entree.lien))
+        const refus = await controlerRetrait(deps, existant)
+        if (refus !== null) return err(refus)
+        liens = objet.liens.filter((l) => cleDe(l) !== cleDe(entree.lien))
       } else {
-        if (entree.lien.cible === objet.id) return err(validation('lien.cible', 'lien_vers_soi_meme'))
-        // Un lien `modifie` dit ce que l'ADR change : sans valeur, il n'apprend rien (les fichiers antérieurs peuvent n'en pas avoir).
-        if (entree.lien.type === 'modifie' && (entree.lien.valeur ?? null) === null) return err(validation('lien.valeur', 'requis'))
-        // Une application dit comment elle sert une capacité : sans couverture, le lien n'apprend rien.
-        if (entree.lien.type === 'sert' && type === 'application' && (entree.lien.couverture ?? null) === null) return err(validation('lien.couverture', 'requis'))
-        if (entree.lien.type === 'inscrit_a') {
-          // Comme `inscrireAdrARevue` : seule une décision soumise s'inscrit.
-          if (objet.statut !== 'soumise') return err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut })
-          const revue = await deps.depot.lire(entree.lien.cible)
-          if (!revue.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
-          if (revue.valeur.statut !== REVUE_OUVERTE) return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
-          // L'issue ne se pose que par la décision en revue : jamais par cette commande.
-          if ((entree.lien.issue ?? null) !== null) return err(validation('lien.issue', 'champ_non_modifiable'))
-        }
-        if (entree.lien.type === 'traite') {
-          const initiative = await deps.depot.lire(entree.lien.cible)
-          if (!initiative.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
-          if (initiative.valeur.statut === 'cloturee' || initiative.valeur.statut === 'abandonnee') return err({ code: 'etat_incompatible', id: initiative.valeur.id, statut: initiative.valeur.statut })
-        }
-        // Lien direct initiative → enjeu : un enjeu abandonné ne reçoit plus de lien (RG-IEJ-03), et un enjeu déjà servi par un gap de l'initiative n'est pas doublé (RG-IEJ-04).
-        // Seul l'ajout est contrôlé : un lien existant reste (et se relit barré) quand l'enjeu est abandonné ensuite.
-        if (entree.lien.type === 'sert' && type === 'initiative' && existant === undefined) {
-          const enjeu = await deps.depot.lire(entree.lien.cible)
-          if (!enjeu.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
-          if (enjeu.valeur.statut === 'abandonne') return err(validation('lien.cible', 'enjeu_abandonne'))
-          for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
-            const gap = await deps.depot.lire(vise.cible as ObjetId)
-            if (gap.ok && gap.valeur.statut !== 'abandonne' && gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === entree.lien.cible)) return err(validation('lien.cible', 'deja_servi_via_gap'))
-          }
-        }
-        if (entree.lien.type === 'accepte' && compareDatesIso(entree.lien.dateRevue, deps.horloge.aujourdhui()) <= 0) return err(validation('lien.dateRevue', 'date_revue_passee'))
-        if (entree.lien.type === 'accepte') {
-          const nc = await deps.depot.lire(entree.lien.cible)
-          if (!nc.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
-          if (nc.valeur.statut === 'levee') return err({ code: 'etat_incompatible', id: nc.valeur.id, statut: nc.valeur.statut })
-        }
-        // Règle de cohérence côté initiative : un ADR bloquant non tranché ne peut viser une initiative déjà décidée.
-        if (entree.lien.type === 'decide_pour' && entree.lien.bloquant && type === 'decision' && ['brouillon', 'soumise'].includes(objet.statut)) {
-          const initiative = await deps.depot.lire(entree.lien.cible)
-          if (!initiative.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
-          if (['decidee', 'en_realisation', 'cloturee'].includes(initiative.valeur.statut))
-            return err({ code: 'adr_bloquant_non_tranche', initiative: initiative.valeur.id as IniId, adrs: [objet.id as DecisionId] })
-        }
-        // Un enjeu répond à un seul stratégique : en rattacher un autre change de stratégique (RG-ENJ-02).
-        const base = entree.lien.type === 'repond_a' ? objet.liens.filter((l) => l.type !== 'repond_a') : objet.liens
-        liens = existant === undefined ? [...base, entree.lien] : objet.liens.map((l) => (cle(l) === cle(entree.lien) ? entree.lien : l))
+        const refus = await controlerAjout({ deps, objet, type, lien: entree.lien, existant })
+        if (refus !== null) return err(refus)
+        liens = liensApresAjout(objet, entree.lien, existant)
       }
 
       const fusion = { ...objet, liens }

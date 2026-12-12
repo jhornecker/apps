@@ -293,88 +293,140 @@ export const calculerDependances = (initiatives: readonly InitiativeDependance[]
   const noeuds = noeudsDependances(initiatives)
   const parId = new Map(noeuds.map((n) => [n.id, n]))
   const courant = indexDe(trimestreDeDate(contexte.aujourdhui))
-  const declarees = dependancesDeclarees(initiatives)
-  const resolues = declarees.map((d) => ({ d, cible: resoudreCible(d.lien.cible, initiatives, contexte.decisions, d.lien.livrableAttendu) }))
+  const resolues = dependancesDeclarees(initiatives).map((d) => ({ d, cible: resoudreCible(d.lien.cible, initiatives, contexte.decisions, d.lien.livrableAttendu) }))
+  const orpheline = (c: CibleResolue): boolean => cibleOrpheline(c, parId, initiatives)
 
   // Cycles : arêtes entre nœuds de lots ; les cibles orphelines (abandonnées, introuvables) n'en font pas partie.
-  const initiativeAbandonnee = (id: IniId): boolean => initiatives.find((i) => i.id === id)?.statut === 'abandonnee'
-  const orpheline = (c: CibleResolue): boolean =>
-    c.type === 'inconnue' ||
-    (c.type === 'noeud' && ((parId.get(c.id)?.statut ?? 'abandonne') === 'abandonne' || initiativeAbandonnee(c.initiative)))
   const aretes: Arete[] = resolues
     .filter(({ cible }) => cible.type === 'noeud' && !orpheline(cible))
     .flatMap(({ d, cible }) => sourcesDeCycle(d, initiatives).map((de) => ({ de, vers: cible.id })))
   const cycles = detecterCycles(aretes)
 
-  const dependances = resolues.map(({ d, cible }): DependanceCalculee => {
-    const source = parId.get(d.source)
-    const cibleNoeud = cible.type === 'noeud' ? parId.get(cible.id) : undefined
-    const periodeSource = source === undefined ? null : periodeDuNoeud(source, initiatives, contexte.placements)
-    const periodeCible = cibleNoeud === undefined ? null : periodeDuNoeud(cibleNoeud, initiatives, contexte.placements)
-    const { nature, criticite } = d.lien
-    const cheminDeCycle = [...sourcesDeCycle(d, initiatives)].sort(comparer).map((de) => cycles.get(`${de}>${cible.id}`)).find((c) => c !== undefined) ?? null
-    const entrePortefeuilles = source?.portefeuille != null && cibleNoeud?.portefeuille != null && source.portefeuille !== cibleNoeud.portefeuille
-
-    // Dates : trimestre requis pour la source, par nature, avec le terme effectif d'une cible en retard.
-    let retard = false
-    let requis: number | null = null
-    if (cibleNoeud !== undefined && periodeCible !== null && cibleNoeud.statut !== 'livre') {
-      if (nature === 'debut_debut') {
-        retard = cibleNoeud.statut !== 'en_cours' && indexDe(periodeCible.debut) < courant
-        requis = retard ? courant : indexDe(periodeCible.debut)
-      } else {
-        retard = indexDe(periodeCible.fin) < courant
-        requis = (retard ? courant : indexDe(periodeCible.fin)) + 1
-      }
-    }
-    const debutSource = periodeSource === null ? null : indexDe(periodeSource.debut)
-    const horsDelai = requis !== null && debutSource !== null && debutSource < requis
-    const livre = cibleNoeud?.statut === 'livre'
-    const tenueParStatut = cibleNoeud !== undefined && (nature === 'debut_debut' ? cibleNoeud.statut === 'en_cours' || livre : livre)
-
-    let etat: EtatDependance
-    if (cheminDeCycle !== null) etat = 'cycle'
-    else if (source === undefined || FINAUX.has(source.statut)) etat = 'non_evaluee'
-    else if (cible.type === 'inconnue' || orpheline(cible)) etat = 'orpheline'
-    else if (cible.type === 'decision') {
-      const decision = contexte.decisions.find((x) => x.id === cible.id)
-      if (decision?.statut === 'rejetee' || decision?.statut === 'depreciee') etat = 'orpheline'
-      else if (decision?.statut === 'acceptee' || decision?.statut === 'remplacee') etat = 'tenue'
-      else etat = source.statut === 'en_cours' || (debutSource !== null && debutSource <= courant + 1) ? 'decision_non_tranchee' : 'en_attente'
-    } else if (cibleNoeud?.statut === 'livre') etat = 'tenue'
-    else if (retard && (horsDelai || source.statut === 'en_cours')) etat = 'en_retard'
-    else if (horsDelai || (source.statut === 'en_cours' && !tenueParStatut)) etat = 'non_tenue'
-    else etat = periodeSource === null || periodeCible === null ? 'non_evaluee' : 'tenue'
-
-    const code = ALERTE_PAR_ETAT[etat]
-    const calculable = cheminDeCycle === null && cibleNoeud !== undefined && periodeSource !== null && periodeCible !== null
-    const reference = cibleNoeud?.statut === 'livre' ? null : requis
-    return {
-      id: `${d.source}>${d.lien.cible}`,
-      source: d.source,
-      sourceInitiative: d.sourceInitiative,
-      sourceGenre: d.genre,
-      cible: d.lien.cible,
-      cibleType: cible.type,
-      cibleResolue: cible.type === 'inconnue' ? null : cible.id,
-      cibleInitiative: cible.type === 'noeud' ? cible.initiative : null,
-      nature,
-      criticite,
-      justification: d.lien.justification,
-      livrableAttendu: d.lien.livrableAttendu,
-      aConfirmer: d.lien.aConfirmer,
-      etat,
-      alerte: code === undefined ? null : { code, niveau: niveauDependance(criticite) },
-      cycle: cheminDeCycle,
-      entrePortefeuilles,
-      ecartTrimestres: !calculable || debutSource === null ? null : ecartDepuis(reference, debutSource),
-      dateTenable: !calculable || debutSource === null ? null : dateTenableDepuis(reference, debutSource),
-      periodeSource,
-      periodeCible,
-    }
-  })
+  const dependances = resolues.map(({ d, cible }) => dependanceCalculee(d, cible, { initiatives, contexte, parId, courant, cycles, orpheline: orpheline(cible) }))
   const cheminsUniques = [...new Map(dependances.flatMap((x) => (x.cycle === null ? [] : [[x.cycle.join('>'), x.cycle] as const]))).values()]
   return { noeuds, dependances, cycles: cheminsUniques }
+}
+
+type ContexteCalcul = {
+  readonly initiatives: readonly InitiativeDependance[]
+  readonly contexte: ContexteDependances
+  readonly parId: ReadonlyMap<string, NoeudDependance>
+  readonly courant: number
+  readonly cycles: ReadonlyMap<string, readonly string[]>
+  readonly orpheline: boolean
+}
+
+/** Cible introuvable, ou nœud abandonné (ou d'une initiative abandonnée). */
+const cibleOrpheline = (c: CibleResolue, parId: ReadonlyMap<string, NoeudDependance>, initiatives: readonly InitiativeDependance[]): boolean => {
+  if (c.type === 'inconnue') return true
+  if (c.type !== 'noeud') return false
+  return (parId.get(c.id)?.statut ?? 'abandonne') === 'abandonne' || initiatives.find((i) => i.id === c.initiative)?.statut === 'abandonnee'
+}
+
+/** Trimestre requis pour la source, par nature, avec le terme effectif d'une cible en retard. */
+const retardEtRequis = (nature: NatureDependance, cible: NoeudDependance | undefined, periodeCible: Periode | null, courant: number): { readonly retard: boolean; readonly requis: number | null } => {
+  if (cible === undefined || periodeCible === null || cible.statut === 'livre') return { retard: false, requis: null }
+  if (nature === 'debut_debut') {
+    const retard = cible.statut !== 'en_cours' && indexDe(periodeCible.debut) < courant
+    return { retard, requis: retard ? courant : indexDe(periodeCible.debut) }
+  }
+  const retard = indexDe(periodeCible.fin) < courant
+  return { retard, requis: (retard ? courant : indexDe(periodeCible.fin)) + 1 }
+}
+
+const etatDecision = (decision: DecisionDependance | undefined, source: NoeudDependance, debutSource: number | null, courant: number): EtatDependance => {
+  if (decision?.statut === 'rejetee' || decision?.statut === 'depreciee') return 'orpheline'
+  if (decision?.statut === 'acceptee' || decision?.statut === 'remplacee') return 'tenue'
+  return source.statut === 'en_cours' || (debutSource !== null && debutSource <= courant + 1) ? 'decision_non_tranchee' : 'en_attente'
+}
+
+type EntreeEtat = {
+  readonly source: NoeudDependance | undefined
+  readonly cible: CibleResolue
+  readonly cibleNoeud: NoeudDependance | undefined
+  readonly orpheline: boolean
+  readonly enCycle: boolean
+  readonly nature: NatureDependance
+  readonly retard: boolean
+  readonly horsDelai: boolean
+  readonly debutSource: number | null
+  readonly periodeSource: Periode | null
+  readonly periodeCible: Periode | null
+  readonly decisions: readonly DecisionDependance[]
+  readonly courant: number
+}
+
+const etatNoeud = (e: EntreeEtat, source: NoeudDependance): EtatDependance => {
+  if (e.cibleNoeud?.statut === 'livre') return 'tenue'
+  const enCours = source.statut === 'en_cours'
+  if (e.retard && (e.horsDelai || enCours)) return 'en_retard'
+  const tenueParStatut = e.nature === 'debut_debut' && e.cibleNoeud?.statut === 'en_cours'
+  if (e.horsDelai || (enCours && !tenueParStatut)) return 'non_tenue'
+  return e.periodeSource === null || e.periodeCible === null ? 'non_evaluee' : 'tenue'
+}
+
+const etatDependance = (e: EntreeEtat): EtatDependance => {
+  const { source, cible } = e
+  if (e.enCycle) return 'cycle'
+  if (source === undefined || FINAUX.has(source.statut)) return 'non_evaluee'
+  if (e.orpheline) return 'orpheline'
+  if (cible.type === 'decision') return etatDecision(e.decisions.find((x) => x.id === cible.id), source, e.debutSource, e.courant)
+  return etatNoeud(e, source)
+}
+
+const entrePortefeuilles = (source: NoeudDependance | undefined, cible: NoeudDependance | undefined): boolean =>
+  source?.portefeuille != null && cible?.portefeuille != null && source.portefeuille !== cible.portefeuille
+
+const cheminDeCycleDe = (d: DeclarationDependance, cibleId: string, ctx: ContexteCalcul): readonly string[] | null =>
+  [...sourcesDeCycle(d, ctx.initiatives)].sort(comparer).map((de) => ctx.cycles.get(`${de}>${cibleId}`)).find((c) => c !== undefined) ?? null
+
+const periodeOuNull = (noeud: NoeudDependance | undefined, initiatives: readonly InitiativeDependance[], placements: ContexteDependances['placements']): Periode | null =>
+  noeud === undefined ? null : periodeDuNoeud(noeud, initiatives, placements)
+
+const alerteDe = (etat: EtatDependance, criticite: CriticiteDependance): DependanceCalculee['alerte'] => {
+  const code = ALERTE_PAR_ETAT[etat]
+  return code === undefined ? null : { code, niveau: niveauDependance(criticite) }
+}
+
+const dependanceCalculee = (d: DeclarationDependance, cible: CibleResolue, ctx: ContexteCalcul): DependanceCalculee => {
+  const { initiatives, contexte, parId, courant } = ctx
+  const source = parId.get(d.source)
+  const cibleNoeud = cible.type === 'noeud' ? parId.get(cible.id) : undefined
+  const periodeSource = periodeOuNull(source, initiatives, contexte.placements)
+  const periodeCible = periodeOuNull(cibleNoeud, initiatives, contexte.placements)
+  const { nature, criticite } = d.lien
+  const cheminDeCycle = cheminDeCycleDe(d, cible.id, ctx)
+
+  const { retard, requis } = retardEtRequis(nature, cibleNoeud, periodeCible, courant)
+  const debutSource = periodeSource === null ? null : indexDe(periodeSource.debut)
+  const horsDelai = requis !== null && debutSource !== null && debutSource < requis
+  const etat = etatDependance({ source, cible, cibleNoeud, orpheline: ctx.orpheline, enCycle: cheminDeCycle !== null, nature, retard, horsDelai, debutSource, periodeSource, periodeCible, decisions: contexte.decisions, courant })
+
+  const calculable = cheminDeCycle === null && cibleNoeud !== undefined && periodeSource !== null && periodeCible !== null && debutSource !== null
+  const reference = cibleNoeud?.statut === 'livre' ? null : requis
+  return {
+    id: `${d.source}>${d.lien.cible}`,
+    source: d.source,
+    sourceInitiative: d.sourceInitiative,
+    sourceGenre: d.genre,
+    cible: d.lien.cible,
+    cibleType: cible.type,
+    cibleResolue: cible.type === 'inconnue' ? null : cible.id,
+    cibleInitiative: cible.type === 'noeud' ? cible.initiative : null,
+    nature,
+    criticite,
+    justification: d.lien.justification,
+    livrableAttendu: d.lien.livrableAttendu,
+    aConfirmer: d.lien.aConfirmer,
+    etat,
+    alerte: alerteDe(etat, criticite),
+    cycle: cheminDeCycle,
+    entrePortefeuilles: entrePortefeuilles(source, cibleNoeud),
+    ecartTrimestres: calculable ? ecartDepuis(reference, debutSource) : null,
+    dateTenable: calculable ? dateTenableDepuis(reference, debutSource) : null,
+    periodeSource,
+    periodeCible,
+  }
 }
 
 // --- Lectures du résultat ---
