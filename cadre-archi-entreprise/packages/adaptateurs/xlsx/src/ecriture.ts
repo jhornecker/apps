@@ -148,11 +148,16 @@ const validerMise = (mise: MiseEnForme): void => {
 const celluleClasseur = (v: string | number | boolean | null, j: number, n: number, st: number | undefined): string => {
   const ref = `${lettres(j)}${String(n)}`
   if (v === null || v === '') return st === undefined ? '' : `<c r="${ref}" s="${String(st)}"/>`
-  if (typeof v === 'number') return `<c r="${ref}"${st === undefined ? '' : ` s="${String(st)}"`}><v>${String(v)}</v></c>`
-  if (typeof v === 'boolean') return `<c r="${ref}" t="b"${st === undefined ? '' : ` s="${String(st)}"`}><v>${v ? '1' : '0'}</v></c>`
+  const attrStyle = st === undefined ? '' : ` s="${String(st)}"`
+  if (typeof v === 'number') return `<c r="${ref}"${attrStyle}><v>${String(v)}</v></c>`
+  if (typeof v === 'boolean') return `<c r="${ref}" t="b"${attrStyle}><v>${v ? '1' : '0'}</v></c>`
   // Texte : format texte (`@`) pour qu'Excel ne transforme ni « P1 » ni « 2027-T3 », et préfixe contre l'injection de formule.
-  const prefixe = injectable(v)
-  return cellule(j, n, v, st === undefined ? (prefixe ? S_DONNEES_PREFIXE : S_DONNEES) : (prefixe ? S_SURLIGNE_PREFIXE : st))
+  return cellule(j, n, v, styleTexte(st, injectable(v)))
+}
+
+const styleTexte = (surligne: number | undefined, prefixe: boolean): number => {
+  if (surligne === undefined) return prefixe ? S_DONNEES_PREFIXE : S_DONNEES
+  return prefixe ? S_SURLIGNE_PREFIXE : surligne
 }
 
 const colonnesXml = (largeurs: readonly { colonne: number; largeur: number }[]): string =>
