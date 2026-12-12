@@ -12,6 +12,7 @@ import {
   type RegId,
   type Reponse,
   type Result,
+  type PersonneDesignee,
 } from '@cadre/domaine'
 import { adrsCourants, enEcriture, charger, creer, enregistrer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -50,7 +51,7 @@ export type EntreeCreerInitiative = {
   titre: string
   categorie: Initiative['categorie']
   sponsor?: string | undefined
-  porteur?: string | undefined
+  porteur?: PersonneDesignee | undefined
   echeance?: Echeance | undefined
   /** Codes du paramétrage ; un code inconnu est enregistré et signalé, jamais refusé (L4-E01-F01). */
   portefeuille?: string | undefined

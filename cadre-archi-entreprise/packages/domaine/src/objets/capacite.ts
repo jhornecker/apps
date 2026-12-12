@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { CapId } from '../id.ts'
 import { Criticite } from './application.ts'
-import { champsCommuns } from './commun.ts'
+import { champsCommuns, PersonneDesignee } from './commun.ts'
 
 export const StatutCapacite = z.enum(['active', 'retiree'])
 /** Arborescence POS (urbanisme du SI) : zone fonctionnelle > quartier > îlot (macro-capacité) > capacité métier (fonction). */
@@ -20,7 +20,7 @@ export const Capacite = z.strictObject({
    * hors zone, `null` désigne une orpheline (parent supprimé, sans cascade ; ADR `ADR-PROJET-capacites-orphelines`).
    */
   parent: CapId.nullable().default(null),
-  responsableMetier: z.string().trim().min(1).nullable().default(null),
+  responsableMetier: PersonneDesignee.nullable().default(null),
   maturiteActuelle: noteSurCinq,
   maturiteCible: noteSurCinq,
   criticite: Criticite.nullable().default(null),

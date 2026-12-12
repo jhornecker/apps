@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import { libellePersonne, type PersonneApi } from '~/utils/personnes'
 import { largeurProgression, valeurActuelle, valeurCibleFormatee, type ArbreEnjeuxApi, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type CibleResultat } from '~/utils/enjeux-okr'
 import { lienFiche } from '~/utils/ids'
 
@@ -10,7 +11,9 @@ import { lienFiche } from '~/utils/ids'
  * actuelle, cible, progression, mode de mesure). « + » ajoute un enjeu opérationnel, « + gap » ouvre la création d'un gap depuis un résultat clé.
  * Les boutons n'apparaissent que si `peutAjouter` (le serveur décide des droits, le front ne fait que masquer). Présentation seulement.
  */
-defineProps<{ arbre: ArbreEnjeuxApi; peutAjouter: boolean }>()
+const props = defineProps<{ arbre: ArbreEnjeuxApi; peutAjouter: boolean }>()
+/** Nom affiché du porteur : texte libre, ou nom de l'annuaire (repli sur l'identifiant). */
+const nomPorteur = (p: PersonneApi | null): string => libellePersonne(p, props.arbre.noms)
 const emit = defineEmits<{ operationnel: [EnjeuStrategiqueApi]; resultat: [CibleResultat]; rattacher: [EnjeuOperationnelApi] }>()
 const { t } = useI18n()
 const replies = ref<Set<string>>(new Set())
@@ -46,7 +49,7 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
           {{ s.titre }}
         </h2>
         <span class="etiquette-strat">{{ t('enjeux.strategique') }}</span>
-        <span class="muted">{{ t('enjeux.porteur', { porteur: s.porteur, horizon: s.horizon }) }}</span>
+        <span class="muted">{{ t('enjeux.porteur', { porteur: nomPorteur(s.porteur), horizon: s.horizon }) }}</span>
         <span class="espace" />
         <span class="muted">{{ t('enjeux.nb_operationnels', { n: s.operationnels.length }, s.operationnels.length) }}</span>
         <BoutonPlus
@@ -133,7 +136,7 @@ const ouvert = (code: string): boolean => !replies.value.has(code)
               </div>
             </div>
           </div>
-          <span class="muted">{{ o.porteur ?? '' }}{{ o.horizon === null ? '' : ` · ${o.horizon}` }}</span>
+          <span class="muted">{{ nomPorteur(o.porteur) }}{{ o.horizon === null ? '' : ` · ${o.horizon}` }}</span>
           <span class="gaps">
             <template v-if="o.nbGaps > 0"><b>{{ o.nbGaps }}</b> {{ t('enjeux.nb_gaps', { n: o.nbGaps }, o.nbGaps).replace(/^\d+\s/, '') }}</template>
             <span

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { NcId, RelIniId } from '../id.ts'
 import { DateIso } from '../temps.ts'
-import { champsCommuns, Personne } from './commun.ts'
+import { champsCommuns, PersonneDesignee } from './commun.ts'
 
 export const StatutNc = z.enum(['ouverte', 'acceptee', 'en_remediation', 'levee'])
 export const GraviteNc = z.enum(['mineure', 'moyenne', 'majeure'])
@@ -13,7 +13,7 @@ export const Nc = z.strictObject({
   statut: StatutNc,
   gravite: GraviteNc,
   source: SourceNc,
-  responsable: Personne.nullable().default(null),
+  responsable: PersonneDesignee.nullable().default(null),
   echeance: DateIso.nullable().default(null),
   /** Non-conformité du comité de mise en production (UX-E16) : `bloquante` refuse toute inscription de l'initiative ; omise du fichier tant que fausse. */
   bloquante: z.boolean().default(false),

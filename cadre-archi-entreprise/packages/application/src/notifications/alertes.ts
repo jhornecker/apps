@@ -1,4 +1,4 @@
-import type { DateIso, Decision, DestinataireRole, Initiative, Instance, RegleAlerte, ReglagesNotifications } from '@cadre/domaine'
+import { referencePersonneDesignee, type DateIso, type Decision, type DestinataireRole, type Initiative, type Instance, type RegleAlerte, type ReglagesNotifications } from '@cadre/domaine'
 import { JOUR_MS, tous, tousVisibles, type DepsRequete } from '../requetes/commun.ts'
 
 /** Une alerte : un objet, la revue qui la motive, et les identifiants (IdP) de ceux qui doivent la recevoir. */
@@ -53,7 +53,7 @@ const adrAvantRevue = (c: ContexteRevue, r: ReglagesNotifications['adrAvantRevue
       destinataires: resoudre(r.destinataires, {
         architecte: c.architectes,
         decideur: [adr.decideur],
-        porteur: [c.initiativeDe(adr)?.porteur],
+        porteur: [referencePersonneDesignee(c.initiativeDe(adr)?.porteur)],
         membre: c.revue.membres,
       }),
     })
@@ -72,7 +72,7 @@ const revueProche = (c: ContexteRevue, r: ReglagesNotifications['revueProche']):
     destinataires: resoudre(r.destinataires, {
       architecte: c.architectes,
       decideur: c.adrsDeLaRevue.map((a) => a.decideur),
-      porteur: c.adrsDeLaRevue.map((a) => c.initiativeDe(a)?.porteur),
+      porteur: c.adrsDeLaRevue.map((a) => referencePersonneDesignee(c.initiativeDe(a)?.porteur)),
       membre: c.revue.membres,
     }),
   }]
@@ -95,7 +95,7 @@ const dossierIncomplet = (c: ContexteRevue, r: ReglagesNotifications['dossierInc
       destinataires: resoudre(r.destinataires, {
         architecte: c.architectes,
         decideur: [adr.decideur],
-        porteur: [ini.porteur],
+        porteur: [referencePersonneDesignee(ini.porteur)],
         membre: c.revue.membres,
       }),
     })

@@ -14,3 +14,33 @@ export const initiales = (identifiant: string | null | undefined): string => {
 
 /** Hauteur d'une zone de texte qui grandit avec son contenu, bornée : jamais sous `min`, jamais au-delà de `max` (alors elle défile). */
 export const hauteurAuto = (contenu: number, min: number, max: number): number => Math.min(Math.max(contenu, min), max)
+
+/**
+ * Personne désignée telle que l'API la sert et l'accepte (LLD annuaire-partout § 4) : un texte libre, ou une référence d'annuaire `{ annuaire: id }`.
+ * Les formulaires manipulent des chaînes : la forme annuaire s'y écrit avec un préfixe privé (`encoderPersonne`), qu'aucune saisie au clavier ne produit.
+ */
+export type PersonneApi = string | { readonly annuaire: string }
+
+/** Suggestion de `GET /personnes/recherche` : jamais d'adresse ni de rôle. */
+export type PersonneTrouvee = { readonly id: string; readonly nom: string; readonly direction: string | null }
+export type ResultatRecherchePersonnes = { readonly personnes: readonly PersonneTrouvee[]; readonly annuaireActif: boolean }
+
+/** Caractère d'usage privé : marque une référence d'annuaire dans une saisie de formulaire. */
+const PREFIXE_ANNUAIRE = '\uE000'
+
+export const estAnnuaire = (p: unknown): p is { readonly annuaire: string } => typeof p === 'object' && p !== null && typeof (p as { annuaire?: unknown }).annuaire === 'string'
+
+/** Valeur de formulaire d'une personne désignée : le texte, ou le préfixe suivi de l'identifiant d'annuaire ; vide si nulle. */
+export const encoderPersonne = (p: unknown): string => (estAnnuaire(p) ? `${PREFIXE_ANNUAIRE}${p.annuaire}` : typeof p === 'string' ? p : '')
+/** Identifiant d'annuaire d'une valeur de formulaire, ou `null` pour un texte libre. */
+export const idAnnuaireSaisi = (saisie: string): string | null => (saisie.startsWith(PREFIXE_ANNUAIRE) ? saisie.slice(PREFIXE_ANNUAIRE.length) : null)
+/** Valeur à envoyer au serveur pour une saisie : `{ annuaire }` ou le texte rogné. */
+export const decoderPersonne = (saisie: string): PersonneApi => {
+  const id = idAnnuaireSaisi(saisie)
+  return id === null ? saisie.trim() : { annuaire: id }
+}
+/** Nom affiché d'une personne désignée : le texte, ou le nom d'annuaire (repli sur l'identifiant). */
+export const libellePersonne = (p: unknown, noms: NomsApi | undefined): string => (estAnnuaire(p) ? nomAffiche(noms, p.annuaire) : typeof p === 'string' ? p : '')
+
+/** Temporisation de la recherche d'une personne dans l'annuaire (anti-rebond de la frappe). */
+export const PERSONNES_DELAI_MS = 250

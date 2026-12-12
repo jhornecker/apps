@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { DecisionId, AppId, CapId, NiveauCapacite, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, IniId, CodeCalcul, ModeMesure, NiveauEnjeu, UniteResultat, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, SourceNc, StatutApplication, StatutRegle, ClassementTime, Criticite, VerificationRegle, RegId } from '@cadre/domaine'
+import { PersonneDesignee, DecisionId, AppId, CapId, NiveauCapacite, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, IniId, CodeCalcul, ModeMesure, NiveauEnjeu, UniteResultat, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, SourceNc, StatutApplication, StatutRegle, ClassementTime, Criticite, VerificationRegle, RegId } from '@cadre/domaine'
 import { z } from 'zod'
 import { commande } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
@@ -10,7 +10,7 @@ export const enregistrerRoutesReferentiel = (serveur: FastifyInstance, deps: Dep
   // Non-conformités
   commande(serveur, deps, 'ouvrirNc', strict({
     titre: z.string(), regle: RegId, concerne: z.union([IniId, AppId]), gravite: GraviteNc, source: SourceNc,
-    responsable: optionnel(z.string()), echeance: optionnel(DateIso), corps: optionnel(z.string()),
+    responsable: optionnel(PersonneDesignee), echeance: optionnel(DateIso), corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.ouvrirNc(e))
   commande(serveur, deps, 'accepterNcParAdr', strict({ nc: NcId, adr: DecisionId, dateRevue: optionnel(DateIso) }), sortieObjet, (c, e) => c.accepterNcParAdr(e))
   commande(serveur, deps, 'rattacherNcAGap', strict({ nc: NcId, gap: GapId }), sortieObjet, (c, e) => c.rattacherNcAGap(e))
@@ -39,7 +39,7 @@ export const enregistrerRoutesReferentiel = (serveur: FastifyInstance, deps: Dep
     titre: z.string(), nature: NatureApplication, hebergement: HebergementApplication, criticite: Criticite, statut: optionnel(z.enum(['actuelle', 'cible'])),
   }), sortieObjet, (c, e) => c.creerApplication(e))
   commande(serveur, deps, 'creerEnjeu', strict({
-    titre: z.string(), origine: optionnel(OrigineEnjeu), niveau: optionnel(NiveauEnjeu), strategique: optionnel(EnjId), porteur: optionnel(z.string()),
+    titre: z.string(), origine: optionnel(OrigineEnjeu), niveau: optionnel(NiveauEnjeu), strategique: optionnel(EnjId), porteur: optionnel(PersonneDesignee),
     horizon: optionnel(z.number().int()), corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.creerEnjeu(e))
   // Résultats clés d'un enjeu opérationnel (LLD enjeux-okr § 2.6) : l'ID `KR-n` et la date de mise à jour sont posés par le serveur
@@ -52,7 +52,7 @@ export const enregistrerRoutesReferentiel = (serveur: FastifyInstance, deps: Dep
   commande(serveur, deps, 'modifierResultatCle', strict({ enjeu: EnjId, resultat: idResultat, libelle: optionnel(z.string()), mode: optionnel(ModeMesure), ...valeursResultat }), sortieObjet, (c, e) => c.modifierResultatCle(e))
   commande(serveur, deps, 'retirerResultatCle', strict({ enjeu: EnjId, resultat: idResultat }), sortieObjet, (c, e) => c.retirerResultatCle(e))
   commande(serveur, deps, 'creerCapacite', strict({
-    titre: z.string(), niveau: NiveauCapacite, parent: optionnel(CapId), responsableMetier: optionnel(z.string()),
+    titre: z.string(), niveau: NiveauCapacite, parent: optionnel(CapId), responsableMetier: optionnel(PersonneDesignee),
     maturiteActuelle: optionnel(z.number().int()), maturiteCible: optionnel(z.number().int()), criticite: optionnel(Criticite), corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.creerCapacite(e))
   // Capacités orphelines (ADR projet) : suppression sans cascade, rattachement d'une orpheline

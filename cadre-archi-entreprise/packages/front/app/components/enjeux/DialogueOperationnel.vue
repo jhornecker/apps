@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
+import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
+import { decoderPersonne } from '~/utils/personnes'
 import type { EnjeuStrategiqueApi } from '~/utils/enjeux-okr'
 
 /** « + » d'un enjeu stratégique : un enjeu opérationnel (intitulé, porteur facultatif) rangé dessous. Le serveur valide et rend l'ID créé. */
@@ -13,7 +15,7 @@ const { envoi, erreur, executer } = useEnvoi()
 const titre = ref('')
 const porteur = ref('')
 const creer = async (): Promise<void> => {
-  const ok = await executer(() => api.ecrire('commandes/creerEnjeu', 'POST', { niveau: 'operationnel', strategique: props.strategique.id, titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: porteur.value.trim() }), ...(props.strategique.horizon === null ? {} : { horizon: props.strategique.horizon }) }))
+  const ok = await executer(() => api.ecrire('commandes/creerEnjeu', 'POST', { niveau: 'operationnel', strategique: props.strategique.id, titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: decoderPersonne(porteur.value) }), ...(props.strategique.horizon === null ? {} : { horizon: props.strategique.horizon }) }))
   if (ok) emit('cree')
 }
 </script>
@@ -36,12 +38,13 @@ const creer = async (): Promise<void> => {
           required
         >
       </label>
-      <label>{{ t('enjeux.operationnel.porteur') }}
-        <input
+      <div class="porteur">
+        <label for="porteur-operationnel">{{ t('enjeux.operationnel.porteur') }}</label>
+        <ChoixPersonne
+          id="porteur-operationnel"
           v-model="porteur"
-          maxlength="80"
-        >
-      </label>
+        />
+      </div>
     </div>
     <MessageErreur :message="erreur" />
     <template #pied>
@@ -66,6 +69,7 @@ const creer = async (): Promise<void> => {
 <style scoped>
 .sous { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.88rem; }
 .champs { display: grid; gap: 0.75rem; }
+.porteur { display: grid; gap: 0.3rem; }
 label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
 input { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 </style>

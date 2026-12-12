@@ -6,6 +6,35 @@ import { DateIso } from '../temps.ts'
 /** Identifiant de personne issu de l'IdP (`a.durand`) : texte non vide, sans espace de bord. */
 export const Personne = z.string().trim().min(1)
 
+/** Identifiant opaque d'annuaire (oid, sub) : sans espace ni séparateur, 128 caractères au plus. */
+export const IdAnnuaire = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._@-]*$/).max(128)
+
+/**
+ * Personne désignée (porteur, responsable) : un texte libre (comme avant) ou une référence d'annuaire `{ annuaire: id }` (TECH-E02-F09).
+ * Pour comparer, trier, chercher ou exporter, on utilise le nom affiché (`nomPersonneDesignee`).
+ */
+export const personneDesignee = (max?: number) =>
+  z.union([max === undefined ? z.string().trim().min(1) : z.string().trim().min(1).max(max), z.strictObject({ annuaire: IdAnnuaire })])
+export const PersonneDesignee = personneDesignee()
+export type PersonneDesignee = z.infer<typeof PersonneDesignee>
+
+/** Identifiant d'annuaire d'une personne désignée, nul pour un texte libre. */
+export const idAnnuaireDesigne = (p: PersonneDesignee | null | undefined): string | null => (p !== null && p !== undefined && typeof p === 'object' ? p.annuaire : null)
+
+/** Nom affiché : le texte libre, ou le nom de l'annuaire (repli sur l'id). Nul si la personne est absente. */
+export const nomPersonneDesignee = (p: PersonneDesignee | null | undefined, noms: Readonly<Record<string, { readonly nom: string }>> = {}): string | null =>
+  p === null || p === undefined ? null : typeof p === 'string' ? p : (noms[p.annuaire]?.nom ?? p.annuaire)
+
+/** Texte ou identifiant d'annuaire, sans résolution du nom : pour les usages qui comparent à un identifiant (destinataires de notification). */
+export const referencePersonneDesignee = (p: PersonneDesignee | null | undefined): string | null =>
+  p === null || p === undefined ? null : typeof p === 'string' ? p : p.annuaire
+
+/** Vrai si la personne désignée est l'utilisateur, connu par ses identifiants (`id` de session, `idAnnuaire` s'il diffère) : texte libre égal à l'un d'eux, ou forme annuaire portant l'un d'eux. */
+export const estPersonneDesignee = (p: PersonneDesignee | null | undefined, ...ids: readonly (string | undefined)[]): boolean => {
+  const ref = referencePersonneDesignee(p)
+  return ref !== null && ids.includes(ref)
+}
+
 const texteNonVide = z.string().trim().min(1)
 
 export const Commentaire = z.strictObject({

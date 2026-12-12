@@ -1,4 +1,4 @@
-import { cleTag, err, ok, valeursDeFamille, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
+import { cleTag, err, idAnnuaireDesigne, nomPersonneDesignee, ok, PersonneDesignee, valeursDeFamille, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
 import type { Utilisateur } from '../ports/identite.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
@@ -6,6 +6,7 @@ import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { estType, resume, tousVisibles, type DepsRequete } from './commun.ts'
+import { nomsDesDesignees, type NomsAffiches } from './noms.ts'
 
 /** Colonnes de liste de chaque type (spec, Écrans) : seules ces clés peuvent servir de filtre. */
 export const COLONNES_LISTE = {
@@ -26,7 +27,24 @@ export const COLONNES_LISTE = {
 
 /** `modifiable` : champs que cet utilisateur peut modifier sur place (cellule de la liste), dans l'état actuel de l'objet. */
 /** `tags` : les tags de l'objet, tels qu'écrits (LLD initiative-enjeu-tags : la liste les porte, plus d'appel de fiche par ligne). */
-export type LigneListe = ResumeModifiable & { modifiable: readonly string[] } & { extrait: Readonly<Record<string, string | number | null>>; tags: readonly string[] }
+export type LigneListe = ResumeModifiable & { modifiable: readonly string[] } & {
+  /** Valeurs des colonnes ; une personne désignée y est rendue par son nom affiché (texte, nom d'annuaire, repli sur l'identifiant) : filtres, tri et export la comparent ainsi. */
+  extrait: Readonly<Record<string, string | number | null>>
+  tags: readonly string[]
+  /** Colonne de personne désignée par l'annuaire → identifiant d'annuaire (absente pour un texte libre) : l'édition sur place garde le lien. */
+  designees: Readonly<Record<string, string>>
+}
+
+/** Colonnes de liste qui portent une personne désignée (texte libre ou annuaire). */
+const COLONNES_PERSONNE: ReadonlySet<string> = new Set(['porteur', 'responsable', 'responsableMetier'])
+const personneDe = (o: Objet, cle: string): PersonneDesignee | null => {
+  if (!COLONNES_PERSONNE.has(cle)) return null
+  const v: unknown = (o as Record<string, unknown>)[cle]
+  const lu = PersonneDesignee.safeParse(v)
+  return lu.success ? lu.data : null
+}
+const personnesDe = (o: Objet): PersonneDesignee[] =>
+  (COLONNES_LISTE[o.type] as readonly string[]).map((c) => personneDe(o, c)).filter((p): p is PersonneDesignee => p !== null)
 
 export type EntreeListerObjets = {
   type: TypeObjet
@@ -37,18 +55,26 @@ export type EntreeListerObjets = {
   enjeu?: EnjId | undefined
 }
 
-const extraire = (o: Objet): LigneListe['extrait'] => {
+const extraire = (o: Objet, noms: NomsAffiches): { extrait: LigneListe['extrait']; designees: LigneListe['designees'] } => {
   // Colonnes tirées des liens : règle violée et objet concerné d'une NC.
   const brut: Record<string, unknown> = {
     ...o,
     ...(o.type === 'nc' ? { regle: o.liens.find((l) => l.type === 'viole')?.cible, concerne: o.liens.find((l) => l.type === 'concerne')?.cible } : {}),
   }
   const sortie: Record<string, string | number | null> = {}
+  const designees: Record<string, string> = {}
   for (const cle of COLONNES_LISTE[o.type] as readonly string[]) {
+    const personne = personneDe(o, cle)
+    if (personne !== null) {
+      sortie[cle] = nomPersonneDesignee(personne, noms)
+      const id = idAnnuaireDesigne(personne)
+      if (id !== null) designees[cle] = id
+      continue
+    }
     const v = brut[cle]
     sortie[cle] = typeof v === 'string' || typeof v === 'number' ? v : null
   }
-  return sortie
+  return { extrait: sortie, designees }
 }
 
 /** Filtres de l'export seulement (facettes de tags, recherche) : `listerObjets` ne les expose pas. */
@@ -104,13 +130,15 @@ export const calculerListe = async (
   const recherche = entree.recherche === undefined ? '' : cleTag(entree.recherche)
 
   const lignes: LigneEtObjet[] = []
-  for (const o of await tousVisibles(deps, entree.type, entree.statut)) {
+  const visibles = await tousVisibles(deps, entree.type, entree.statut)
+  const noms = await nomsDesDesignees(deps, visibles.flatMap(personnesDe))
+  for (const o of visibles) {
     if (retenus !== undefined && !retenus.has(o.id)) continue
-    const extrait = extraire(o)
+    const { extrait, designees } = extraire(o, noms)
     if (!correspondAuxFiltres(o, extrait, entree, recherche)) continue
     lignes.push({
       objet: o,
-      ligne: { ...avecStatutsAtteignables(resume(o), utilisateur), modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(o, utilisateur))), extrait, tags: o.tags },
+      ligne: { ...avecStatutsAtteignables(resume(o), utilisateur), modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(o, utilisateur))), extrait, tags: o.tags, designees },
     })
   }
   return ok(lignes)

@@ -1,6 +1,7 @@
 import {
   apercuResteAFaire, arreteDeCampagne, arreteParDefaut, campagneDArretValide, CampagneId, contexteMontants, err, estRetenueSurExercice, ExerciceId, IniId, lireCampagneId,
   montantsInitiative, ok, Pourcentage, type ApercuResteAFaire, type ContexteMontants, type Exercice, type Initiative, type Result, type Trimestre,
+  estPersonneDesignee,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -54,7 +55,7 @@ export const contexteResteAFaire = (exercice: Exercice, i: Initiative, campagne:
  * de la sienne (porteur ou créateur). C'est la garde de `reviserResteAFaire` (porteur sur les siennes, décideur dispensé) ; le rôle se contrôle à part (`PERMISSIONS`).
  */
 export const proprietaireResteAFaire = (i: Pick<Initiative, 'porteur' | 'creePar'>, utilisateur: Utilisateur): boolean =>
-  utilisateur.roles.some((x) => x === 'architecte' || x === 'decideur') || i.porteur === utilisateur.id || i.creePar === utilisateur.id
+  utilisateur.roles.some((x) => x === 'architecte' || x === 'decideur') || estPersonneDesignee(i.porteur, utilisateur.id, utilisateur.idAnnuaire) || i.creePar === utilisateur.id
 
 export const arrondirApercuResteAFaire = (a: ApercuResteAFaire): ApercuResteAFaire => {
   const e = (x: ApercuResteAFaire['avant']): ApercuResteAFaire['avant'] => ({ ...x, coutTotal: Math.round(x.coutTotal), partAnterieure: Math.round(x.partAnterieure), buildExercice: Math.round(x.buildExercice), report: Math.round(x.report) })

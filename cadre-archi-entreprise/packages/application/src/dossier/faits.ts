@@ -1,7 +1,8 @@
-import { disposer, objetCible, QUESTIONS_QUALIFICATION, type Decision, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
+import { disposer, nomPersonneDesignee, objetCible, QUESTIONS_QUALIFICATION, type Decision, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
 import { lireSource } from '../commandes/schemas.ts'
 import type { DepsSchemas } from '../commandes/schemas.ts'
 import type { DonneesDossier } from '../ports/rendu-documents.ts'
+import { nomsDesDesignees, type DepsNoms } from '../requetes/noms.ts'
 
 /** Objets liés à l'initiative : gaps visés (avec leur niveau), applications touchées, règles évaluées. Un lien cassé est ignoré. */
 const lireObjetsLies = async (deps: DepsSchemas, i: Initiative) => {
@@ -47,18 +48,19 @@ const lireSchemas = async (deps: DepsSchemas, i: Initiative): Promise<DonneesDos
 
 /** Faits d'un dossier : tout vient du dépôt, rien n'est écrit par l'assistant. Un lien cassé est ignoré. */
 export const rassemblerFaits = async (
-  deps: DepsSchemas,
+  deps: DepsSchemas & DepsNoms,
   i: Initiative,
   photographie: DonneesDossier['photographie'],
 ): Promise<Omit<DonneesDossier, 'narration' | 'narrationParIa'>> => {
   const { gaps, niveaux, applications, regles } = await lireObjetsLies(deps, i)
   const enjeux = await titresEnjeux(deps, gaps)
+  const noms = await nomsDesDesignees(deps, [i.porteur])
   const adrs = (await deps.depot.lister('decision')).filter((a): a is Decision => a.type === 'decision' && a.liens.some((l) => l.type === 'decide_pour' && l.cible === i.id))
   const ncs = (await deps.depot.lister('nc')).filter((n): n is Nc => n.type === 'nc' && n.liens.some((l) => l.type === 'concerne' && l.cible === i.id))
   const schemas = await lireSchemas(deps, i)
   return {
     initiative: {
-      id: i.id, titre: i.titre, categorie: i.categorie, statut: i.statut, classement: i.classement, echeance: i.echeance, sponsor: i.sponsor, porteur: i.porteur, completude: i.completude,
+      id: i.id, titre: i.titre, categorie: i.categorie, statut: i.statut, classement: i.classement, echeance: i.echeance, sponsor: i.sponsor, porteur: nomPersonneDesignee(i.porteur, noms), completude: i.completude,
     },
     photographie,
     // Seules les réponses validées par un humain entrent dans le dossier (hypothèse 9).

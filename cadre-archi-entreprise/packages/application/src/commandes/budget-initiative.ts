@@ -1,6 +1,7 @@
 import {
   apresChangementDeDemarrage, apresChangementDeDuree, decalerDemarrage, tailleApresChangementDeLots, AnnotationArbitrage, contexteMontants, CodeParametre, coutTotalDemande, DureeTrimestres, err, etalementFige, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre, trimestresDeLExercice, trimestresDepuis,
   type Exercice as ExerciceObjet, type Initiative, type Result,
+  estPersonneDesignee,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { budgetActif, exigerBudget } from '../extensions.ts'
@@ -47,7 +48,7 @@ export type Garde = {
 /** Rôle sur l'initiative pour une garde : `roleSurObjet`, ou, avec `porteurTousStatuts`, architecte ou porteur de la sienne (porteur ou créateur) sans condition de statut. */
 const rolePourGarde = (i: Initiative, utilisateur: Utilisateur, garde: Garde): boolean =>
   garde.porteurTousStatuts === true
-    ? utilisateur.roles.includes('architecte') || (utilisateur.roles.includes('porteur') && (i.porteur === utilisateur.id || i.creePar === utilisateur.id))
+    ? utilisateur.roles.includes('architecte') || (utilisateur.roles.includes('porteur') && (estPersonneDesignee(i.porteur, utilisateur.id, utilisateur.idAnnuaire) || i.creePar === utilisateur.id))
     : roleSurObjet(i, utilisateur)
 
 /**

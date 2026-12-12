@@ -3,6 +3,7 @@ import {
   releaseInscriptible, RelIniId, TYPES_DOCUMENT_GOUVERNANCE, UrlHttps, verifierDecision, verifierTransition, versionDejaUtilisee,
   DateIso, DecisionComite, NcDuRejet, Release,
   type InstanceId, type TypeDocumentGouvernance, type IniId, type Initiative, type Nc, type NcId, type Passage, type Result,
+  estPersonneDesignee,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -15,7 +16,7 @@ import { charger, creerAvecId, ecrireObjet, enEcriture, noteAction, preparer, pr
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
 
 /** L'architecte partout ; le porteur sur les initiatives qu'il porte ou a créées, à toute étape non finale (une release se prépare en réalisation). */
-const droitSurInitiative = (i: Initiative, u: Utilisateur): boolean => u.roles.includes('architecte') || (u.roles.includes('porteur') && (i.porteur === u.id || i.creePar === u.id))
+const droitSurInitiative = (i: Initiative, u: Utilisateur): boolean => u.roles.includes('architecte') || (u.roles.includes('porteur') && (estPersonneDesignee(i.porteur, u.id, u.idAnnuaire) || i.creePar === u.id))
 
 type Transformation = (initiative: Initiative, utilisateur: Utilisateur) => Result<Initiative, ErreurCommande> | Promise<Result<Initiative, ErreurCommande>>
 
