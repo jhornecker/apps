@@ -34,8 +34,10 @@ const noteBudget = (note: NoteModification | null): boolean => note !== null && 
 /** Extension Budget inactive : une initiative ne porte aucune clé budget. */
 const sansBudget = (deps: DepsExtensions, objet: Objet): Objet => (objet.type === 'initiative' && !budgetActif(deps) ? initiativeSansBudget(objet) : objet)
 
+type DepsListerVersions = { depot: DepotObjets } & DepsSecurite & DepsExtensions
+
 export const listerVersions =
-  (deps: { depot: DepotObjets } & DepsSecurite & DepsExtensions) =>
+  (deps: DepsListerVersions) =>
   async (entree: { id: ObjetId }): Promise<Result<readonly Version[], ErreurStockage | ErreurMetier>> => {
     const acces = autoriser(deps, 'listerVersions', entree.id)
     if (!acces.ok) return acces
