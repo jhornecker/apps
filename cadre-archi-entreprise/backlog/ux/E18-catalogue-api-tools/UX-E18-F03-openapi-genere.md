@@ -16,7 +16,7 @@ En tant qu'architecte ou intégrateur, je veux un document OpenAPI 3.1 complet e
 | --- | --- |
 | RG-CAT-F03-1 | OpenAPI 3.1 généré par `z.toJSONSchema` (entrée `io: 'input'`, sortie `io: 'output'`) ; erreurs décrites une fois (400, 401, 403, 404, 409, 413, 429). |
 | RG-CAT-F03-2 | Chaque opération porte `x-cadre-nature`, `x-cadre-action`, `x-cadre-roles`. |
-| RG-CAT-F03-3 | `GET /catalogue/openapi.json`, action `lireCatalogueApi` (rôle : Q3), filtré par extension active. |
+| RG-CAT-F03-3 | `GET /catalogue/openapi.json` servie en local seulement (`CADRE_SWAGGER=actif`), filtrée par extension active ; la référence partagée est `docs/api/openapi.json`. |
 | RG-CAT-F03-4 | Pas de `@fastify/swagger` (les routes valident par zod, la maquette n'exécute pas Fastify). |
 | RG-CAT-F03-5 | `pnpm catalogue:api` régénère `docs/api/openapi.json` et `docs/api/droits.md`. |
 

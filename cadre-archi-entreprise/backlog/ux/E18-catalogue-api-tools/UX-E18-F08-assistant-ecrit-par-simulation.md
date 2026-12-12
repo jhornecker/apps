@@ -15,7 +15,7 @@ En tant qu'architecte, je veux demander à l'assistant de lier une initiative à
 | RG | Règle |
 | --- | --- |
 | RG-CAT-F08-1 | Une commande appelée par l'assistant est **simulée** (dépôt de simulation : lectures réelles, écritures en mémoire), jamais exécutée. |
-| RG-CAT-F08-2 | Seules les commandes `simulable` au catalogue sont proposables (n'écrivent que dans le dépôt d'objets) ; les autres : Q5. |
+| RG-CAT-F08-2 | Les commandes `simulable` (qui n'écrivent que dans le dépôt d'objets) passent par simulation et carte. Les autres (notification, appel au modèle, fichier) sont proposées aussi, avec une carte « sans aperçu » qui énonce les `effets` déclarés au catalogue ; droits et arguments vérifiés avant la carte ; rien ne part avant la confirmation (Q5). |
 | RG-CAT-F08-3 | La confirmation rejoue la commande réelle avec l'identité de l'utilisateur, après contrôle d'empreinte (conflit sinon). |
 | RG-CAT-F08-4 | Plusieurs commandes d'un tour = un lot (moteur UX-E14 élargi : opération = commande du catalogue + entrée). |
 | RG-CAT-F08-5 | En-tête de simulation accepté seulement en appel interne avec la provenance `assistant`. |
