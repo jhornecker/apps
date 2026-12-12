@@ -6,7 +6,7 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { useFicheArbitrage } from '~/composables/useFicheArbitrage'
 import { creerI18n } from '~/i18n/options'
-import { ligneDeFiche, ongletFiche, urlApercu, type ApercuArbitrageApi, type ApercuResteAFaireApi, type EtatArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
+import { ligneDeFiche, ongletFiche, type ApercuArbitrageApi, type ApercuResteAFaireApi, type EtatArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 import { fixerMode } from '../cookies'
 import { LIBELLES_PORTEFEUILLES, montantsIni012 } from './budget-fixtures'
 import { fiche as valeurFiche } from './cout-valeur-fixtures'
@@ -342,7 +342,7 @@ describe('FicheArbitrage (F07)', () => {
       const w = await monterCout({ apercu: () => ({ avant: etat(), apres: etat({ coutTotalAlloue: 600 * K, report: 16 * K, buildExercice: 584 * K, dureeEffective: 6 }), refus: null }) })
       expect(w.get('[data-testid="ajuster-acter"]').attributes('disabled')).toBeDefined()
       await saisir(w, '600000')
-      expect(api.lire).toHaveBeenCalledWith(urlApercu('INI-009', 'EXE-2027', { coutTotal: 600_000 }))
+      expect(api.lire).toHaveBeenCalledWith('budget/initiatives/INI-009/apercu-arbitrage?exercice=EXE-2027&coutTotal=600000')
       const lignes = w.findAll('tbody tr').map((r) => net(r.text()))
       expect(lignes).toHaveLength(4)
       expect(lignes[0]).toContain('730')

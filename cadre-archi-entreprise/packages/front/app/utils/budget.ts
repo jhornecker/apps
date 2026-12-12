@@ -46,15 +46,18 @@ export const flechePriorite = (avant: number | string | null, apres: number | st
 
 /** Lecture du chiffrage d'une initiative sur l'exercice demandé, à défaut celui que le serveur désigne (`campagneParDefaut`) ; `null` si aucun exercice n'existe. */
 export const lireBudgetInitiative = async (
-  api: { lire: <T>(chemin: string) => Promise<T> },
+  api: {
+    listerExercices: () => Promise<ListeExercicesApi>
+    lireMontantsInitiative: (e: { id: string; exercice: string }) => Promise<LectureMontantsInitiativeApi>
+  },
   id: string,
   exerciceId?: string,
 ): Promise<{ exercice: ResumeExerciceApi; lecture: LectureMontantsInitiativeApi } | null> => {
-  const { exercices, campagneParDefaut } = await api.lire<ListeExercicesApi>('budget/exercices')
+  const { exercices, campagneParDefaut } = await api.listerExercices()
   // Un exercice demandé qui n'existe pas (lien périmé) : celui que le serveur désigne.
   const exercice = exercices.find((x) => x.id === exerciceId) ?? exercices.find((x) => x.id === campagneParDefaut)
   if (exercice === undefined) return null
-  const lecture = await api.lire<LectureMontantsInitiativeApi>(`budget/initiatives/${encodeURIComponent(id)}/montants?exercice=${encodeURIComponent(exercice.id)}`)
+  const lecture = await api.lireMontantsInitiative({ id, exercice: exercice.id })
   return { exercice, lecture }
 }
 
@@ -120,9 +123,6 @@ export const actionFonctionTransverse = (empreinte: string): ActionConfig => ({
   constantes: { empreinte },
   champs: [{ cle: 'code', kind: 'texte', requis: true, exemple: 'qualite' }, { cle: 'libelle', kind: 'texte' }, { cle: 'pourcentage', kind: 'nombre', requis: true }],
 })
-
-/** Corps de commande d'une saisie : l'identifiant et l'empreinte de la dernière lecture, puis les champs saisis. */
-export const corpsSaisie = (id: string, empreinte: string, champs: Record<string, unknown>): Record<string, unknown> => ({ id, empreinte, ...champs })
 
 /** « Prendre un snapshot » : l'exercice est l'objet de l'action, le nom est prérempli par l'écran (« Snapshot du 08/01 »). */
 export const actionPrendreSnapshot = (nomParDefaut: string): ActionConfig => ({

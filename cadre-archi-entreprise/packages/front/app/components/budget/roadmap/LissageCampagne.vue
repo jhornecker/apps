@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -7,7 +8,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { ResultatProposerLissageApi, SerieChargeApi } from '~/utils/roadmap-campagne'
-import type { RefusArbitrageApi, ResultatArbitrageApi } from '~/utils/grille'
+import type { RefusArbitrageApi } from '~/utils/grille'
 import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
@@ -18,7 +19,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
 const props = defineProps<{ exercice: string; campagne: string | null; libelle: (code: string) => string }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const f = useFormatBudget()
 const { envoi, erreur, executer, traduire } = useEnvoi()
 const proposition = ref<ResultatProposerLissageApi | undefined>(undefined)
@@ -30,7 +31,7 @@ const proposer = async (): Promise<void> => {
   refusees.value = []
   applique.value = null
   await executer(async () => {
-    proposition.value = await api.ecrire<ResultatProposerLissageApi>('commandes/proposerLissageCampagne', 'POST', { exercice: props.exercice, ...(props.campagne === null ? {} : { campagne: props.campagne }) })
+    proposition.value = await api.proposerLissageCampagne({ exercice: props.exercice, ...(props.campagne === null ? {} : { campagne: props.campagne }) })
   })
 }
 const abandonner = (): void => {
@@ -43,7 +44,7 @@ const appliquer = async (): Promise<void> => {
   const p = proposition.value
   if (p === undefined) return
   await executer(async () => {
-    const r = await api.ecrire<ResultatArbitrageApi>('commandes/appliquerLissageCampagne', 'POST', {
+    const r = await api.appliquerLissageCampagne({
       exercice: props.exercice, ...(props.campagne === null ? {} : { campagne: props.campagne }), decalages: p.proposition.decalages.map((d) => ({ ...d, empreinte: p.empreintes[d.initiative] ?? '' })),
     })
     refusees.value = r.refusees

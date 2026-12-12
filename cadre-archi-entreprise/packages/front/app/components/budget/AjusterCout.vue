@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonFiche from '~/components/budget/fiche/BoutonFiche.vue'
@@ -9,7 +10,7 @@ import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { lireErreurApi } from '~/utils/actions'
-import { urlApercu, type ApercuArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
+import { type ApercuArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 
 /**
  * Ajustement du coût total (UX-E04-F06, F07, L6) ; depuis F20 (Q2), dans l'onglet Budget de la fiche complète (`AjustementInitiative`), la fiche latérale
@@ -21,7 +22,7 @@ import { urlApercu, type ApercuArbitrageApi, type FicheArbitrageApi } from '~/ut
 const props = defineProps<{ fiche: FicheArbitrageApi; edition: boolean }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { formaterK, formaterMontantK, formaterNombre, ecartBuild } = useFormatBudget()
 /** Écart de durée effective, signé, en trimestres ; « — » sans écart (mise en forme, aucune règle). */
 const ecartDuree = (avant: number, apres: number): string => (avant === apres ? '—' : t('budget.ajuster.ecart_duree', { n: apres - avant > 0 ? `+${apres - avant}` : `−${avant - apres}` }))
@@ -42,7 +43,7 @@ const peutActer = computed(() => peut.value && apercuAJour.value && apercu.value
 /** Lit l'aperçu de `cible` ; seule la réponse de la dernière saisie compte, une réponse périmée est jetée. */
 const lireApercu = async (cible: number, mien: number): Promise<void> => {
   try {
-    const lu = await api.lire<ApercuArbitrageApi>(urlApercu(props.fiche.initiative, props.fiche.exercice, { coutTotal: cible }))
+    const lu = await api.previsualiserArbitrage({ id: props.fiche.initiative, exercice: props.fiche.exercice, coutTotal: cible })
     if (mien !== numero) return
     apercu.value = lu
     apercuPour.value = cible
@@ -75,7 +76,7 @@ const acter = async (): Promise<void> => {
   let conflit = false
   const ok = await acteEnvoi.executer(async () => {
     try {
-      await api.ecrire('commandes/acterAjustement', 'POST', {
+      await api.acterAjustement({
         id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, coutTotal: cible,
         ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }),
       })

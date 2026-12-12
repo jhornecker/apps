@@ -1,31 +1,11 @@
 import { teintePortefeuille } from '~/utils/roadmap'
-import type { NotesValeurApi } from '~/utils/valeur'
+export type { QuadrantCoutValeurApi, SituationCoutValeurApi, NonPlaceeCoutValeurApi, PointCoutValeurApi, CoutValeurApi } from '~/api/budget.types'
 
 /**
  * Vue « Coût × valeur » de l'étape Arbitrer (UX-E08-F04, LLD `docs/lld/UX-E08-F04.md`) : contrat de `GET /budget/campagnes/:id/cout-valeur` et géométrie du
  * nuage. Aucune règle : valeur, quadrant, médiane, seuil, effectifs, plein ou creux et options du filtre viennent du serveur ; ici on place des points.
  */
 
-export type QuadrantCoutValeurApi = 'quick_wins' | 'projets_majeurs' | 'petits_gains' | 'a_questionner'
-export type SituationCoutValeurApi = 'retenue' | 'projetee' | 'non_retenue'
-export type NonPlaceeCoutValeurApi = { initiative: string; titre: string; portefeuille: string | null; cout: number; dedans: boolean; situation: SituationCoutValeurApi }
-export type PointCoutValeurApi = NonPlaceeCoutValeurApi & { valeur: number; notes: NotesValeurApi; comptees: number; quadrant: QuadrantCoutValeurApi }
-export type CoutValeurApi = {
-  campagne: string
-  nature: 'annuelle' | 'periode'
-  portefeuilles: readonly string[]
-  /** Portefeuilles de l'exercice, dans son ordre : rang de la teinte et de la forme (stables d'une campagne à l'autre). */
-  ordrePortefeuilles: readonly string[]
-  portefeuille: string | null
-  seuilValeur: number
-  medianeCout: number | null
-  effectifs: Record<QuadrantCoutValeurApi, number>
-  points: readonly PointCoutValeurApi[]
-  nonPlacees: readonly NonPlaceeCoutValeurApi[]
-}
-
-export const urlCoutValeur = (campagne: string, portefeuille: string | null): string =>
-  `budget/campagnes/${encodeURIComponent(campagne)}/cout-valeur${portefeuille === null ? '' : `?portefeuille=${encodeURIComponent(portefeuille)}`}`
 
 // --- Géométrie (viewBox de la maquette, écran 4) ---
 

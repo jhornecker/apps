@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CoutValeurSvg from '~/components/budget/campagne/CoutValeurSvg.vue'
 import CoutValeurTableau from '~/components/budget/campagne/CoutValeurTableau.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
-import { marqueCv, traceCv, urlCoutValeur, type CoutValeurApi } from '~/utils/cout-valeur'
+import { marqueCv, traceCv, type CoutValeurApi } from '~/utils/cout-valeur'
 
 /**
  * Vue « Coût × valeur » de l'étape Arbitrer (UX-E08-F04, maquette `docs/maquettes/valeur/arbitrer.html`, écran 4) : même campagne et même périmètre que la grille,
@@ -14,14 +15,14 @@ import { marqueCv, traceCv, urlCoutValeur, type CoutValeurApi } from '~/utils/co
 const props = defineProps<{ campagne: string; version: object; portefeuille: string | null; nom: string; portee: string; libelle: (code: string) => string }>()
 const emit = defineEmits<{ portefeuille: [code: string | null]; ouvrir: [id: string] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const donnees = ref<CoutValeurApi | null>(null)
 const erreur = ref(false)
 let numero = 0
 const lire = async (): Promise<void> => {
   const moi = ++numero
   try {
-    const r = await api.lire<CoutValeurApi>(urlCoutValeur(props.campagne, props.portefeuille))
+    const r = await api.lireCoutValeurCampagne({ campagne: props.campagne, portefeuille: props.portefeuille })
     if (moi !== numero) return
     donnees.value = r
     erreur.value = false

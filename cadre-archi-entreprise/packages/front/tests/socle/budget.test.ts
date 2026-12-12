@@ -13,7 +13,7 @@ import Cartouche from '~/components/socle/Cartouche.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import { creerI18n } from '~/i18n/options'
 import PageBudget from '~/pages/budget.vue'
-import { corpsSaisie, formaterK, formaterMontant, formaterMontantK, formaterNombre, trimestresDemarrage, type Formateur } from '~/utils/budget'
+import { formaterK, formaterMontant, formaterMontantK, formaterNombre, trimestresDemarrage, type Formateur } from '~/utils/budget'
 import { fixerMode } from '../cookies'
 import { exercice2027, FICHE_INI, LIBELLES_PORTEFEUILLES, montantsIni012, RESUME_EXERCICE, synthesesSansCampagne } from './budget-fixtures'
 import { lireTrimestre } from '~/utils/trimestres'
@@ -44,7 +44,6 @@ describe('utils budget : formats par vue-i18n et conversions, aucune règle de g
     expect(lireTrimestre('2027')).toBeUndefined()
     expect(trimestresDemarrage(2027)).toHaveLength(16)
     expect(trimestresDemarrage(2027)[0]).toBe('2026-T1')
-    expect(corpsSaisie('EXE-2027', 'e1', { enveloppe: 5 })).toEqual({ id: 'EXE-2027', empreinte: 'e1', enveloppe: 5 })
   })
 })
 

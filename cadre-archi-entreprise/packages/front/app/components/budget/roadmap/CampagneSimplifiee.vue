@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PisteTrimestres, { type BandePiste } from '~/components/roadmap/PisteTrimestres.vue'
@@ -10,7 +11,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { teintePortefeuille } from '~/utils/roadmap'
-import { requeteCampagne, trimestreCible, type BandeCampagneApi, type BlocCampagneApi, type RoadmapCampagneApi } from '~/utils/roadmap-campagne'
+import { trimestreCible, type BandeCampagneApi, type BlocCampagneApi, type RoadmapCampagneApi } from '~/utils/roadmap-campagne'
 import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
@@ -22,7 +23,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
 const props = defineProps<{ exercice: string; campagne: string | null; libelle: (code: string) => string; version: number }>()
 const emit = defineEmits<{ ouvrir: [id: string]; modifie: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const f = useFormatBudget()
 const { edition } = useModeEdition()
 const { erreur, executer } = useEnvoi()
@@ -32,7 +33,7 @@ let numero = 0
 const charger = async (): Promise<void> => {
   const mien = ++numero
   try {
-    const lue = await api.lire<RoadmapCampagneApi>(`budget/exercices/${encodeURIComponent(props.exercice)}/roadmap${requeteCampagne(props.campagne)}`)
+    const lue = await api.lireRoadmapCampagne({ exercice: props.exercice, campagne: props.campagne })
     if (mien !== numero) return
     donnees.value = lue
     echec.value = false
@@ -61,7 +62,7 @@ const largeurColonne = (): number => (piste.value?.$el?.querySelector('.zone')?.
 const deplacer = async (b: BlocCampagneApi, ecart: number): Promise<void> => {
   const cible = trimestreCible(donnees.value?.trimestres ?? [], b.debut, ecart)
   if (cible === null) return
-  const ok = await executer(() => api.ecrire('commandes/definirDemarrage', 'POST', { id: b.initiative, empreinte: b.empreinte, exercice: props.exercice, demarrage: cible }))
+  const ok = await executer(() => api.definirDemarrage({ id: b.initiative, empreinte: b.empreinte, exercice: props.exercice, demarrage: cible }))
   if (ok) emit('modifie')
   await charger()
 }

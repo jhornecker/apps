@@ -133,6 +133,25 @@ const FICHIERS_MIGRES: readonly string[] = [
   'components/budget/cloture/ClotureResteAFaire.vue',
   'components/budget/exercice/RecapVoyants.vue',
   'pages/budget.vue',
+  // Étape 7 : budget (2), campagnes, grille, fiche d'arbitrage, roadmap de campagne, chiffrage d'une initiative.
+  'components/budget/AjusterCout.vue',
+  'components/budget/AjustementInitiative.vue',
+  'components/budget/EnteteBudgetInitiative.vue',
+  'components/budget/campagne/CoutValeurCampagne.vue',
+  'components/budget/exercice/ChoixCampagne.vue',
+  'components/budget/exercice/DialogueCampagne.vue',
+  'components/budget/exercice/DialogueOuvrirCampagne.vue',
+  'components/budget/exercice/ExerciceCampagnes.vue',
+  'components/budget/fiche/FicheArbitrage.vue',
+  'components/budget/fiche/OngletArbitrer.vue',
+  'components/budget/roadmap/CampagneBudget.vue',
+  'components/budget/roadmap/CampagneCapacitaire.vue',
+  'components/budget/roadmap/CampagneSimplifiee.vue',
+  'components/budget/roadmap/LissageCampagne.vue',
+  'components/fiches/OngletLots.vue',
+  'composables/useCampagneCourante.ts',
+  'composables/useGrilleGestes.ts',
+  'pages/arbitrage.vue',
 ]
 
 /** Préfixes migrés : chaque client exporte `PREFIXES` (par exemple `['budget/']`). */

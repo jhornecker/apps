@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -23,7 +24,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ ferme: []; ouverte: [campagne: string]; modifiee: [campagne: string] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { envoi, erreur, executer, dire } = useEnvoi()
 const type = ref<TypeOuverture>(props.modification?.type ?? props.initial.type)
 const debut = ref(props.modification?.debut ?? props.initial.debut)
@@ -39,17 +40,17 @@ const choisirNature = (v: string): void => {
   if (!DEBUTS[v].includes(debut.value)) debut.value = DEBUTS[v][0] ?? 1
   if (props.modification === undefined) choisis.value = null
 }
-const requete = computed(() => requeteApercu(props.exercice, type.value, debut.value, annuelle.value ? null : choisis.value))
+const requete = computed(() => requeteApercu(type.value, debut.value, annuelle.value ? null : choisis.value))
 const charger = async (url: string): Promise<void> => {
   if (props.modification !== undefined || url === chargeePour) return
   chargeePour = url
   erreur.value = ''
   try {
-    const a = await api.lire<ApercuOuvertureApi>(url)
+    const a = await api.lireApercuOuverture({ exercice: props.exercice, requete: url })
     if (url !== chargeePour) return
     apercu.value = a
     if (choisis.value === null && !annuelle.value) {
-      chargeePour = requeteApercu(props.exercice, type.value, debut.value, a.portefeuilles)
+      chargeePour = requeteApercu(type.value, debut.value, a.portefeuilles)
       choisis.value = [...a.portefeuilles]
     }
   } catch (e) {
@@ -67,10 +68,12 @@ const conflit = computed(() => {
 })
 const peutValider = computed(() => props.empreinte !== undefined && (props.modification !== undefined || (apercu.value !== undefined && apercu.value.conflit === null)))
 const enregistrer = async (campagne: string): Promise<void> => {
+  const empreinte = props.empreinte
+  if (empreinte === undefined) return
   let nouvelle = ''
   const ok = await executer(async () => {
-    const r = await api.ecrire<{ campagne: string }>('commandes/modifierCampagne', 'POST', {
-      campagne, empreinte: props.empreinte, ...parametresOuverture(type.value, debut.value), ...(annuelle.value ? {} : { portefeuilles: choisis.value ?? [] }),
+    const r = await api.modifierCampagne({
+      campagne, empreinte, ...parametresOuverture(type.value, debut.value), ...(annuelle.value ? {} : { portefeuilles: choisis.value ?? [] }),
     })
     nouvelle = r.campagne
   })
@@ -82,11 +85,13 @@ const valider = async (): Promise<void> => {
     await enregistrer(props.modification.campagne)
     return
   }
+  const empreinte = props.empreinte
+  if (empreinte === undefined) return
   const p = parametresOuverture(type.value, debut.value)
   let campagne = ''
   const ok = await executer(async () => {
-    const r = await api.ecrire<{ campagne: string }>('commandes/ouvrirCampagne', 'POST', {
-      exercice: props.exercice, empreinte: props.empreinte, ...p, ...(annuelle.value ? {} : { portefeuilles: choisis.value ?? [] }),
+    const r = await api.ouvrirCampagne({
+      exercice: props.exercice, empreinte, ...p, ...(annuelle.value ? {} : { portefeuilles: choisis.value ?? [] }),
     })
     campagne = r.campagne
   })
