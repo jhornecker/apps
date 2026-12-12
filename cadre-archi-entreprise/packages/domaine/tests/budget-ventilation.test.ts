@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  changementsSuivis, disponibleParNature, Exercice, exerciceSuivantACreer, partsEnveloppe, reliquatsParNature, reserveParNature, ventilationAnnuelle, lignePeriode,
+  changementsSuivis, disponibleParNature, Exercice, exerciceSuivantACreer, partsEnveloppe, reliquatsParNature, reserveParNature, ventilationAnnuelle, ventilationPeriode, lignePeriode,
   type CadrePeriode, type ExerciceId, type IniId, type LignePeriode, type MontantsInitiative,
 } from '../src/index.ts'
 import { EXERCICE } from './fixtures/exemples.ts'
@@ -217,5 +217,38 @@ describe('passage d\'exercice', () => {
     expect(suivant.ventilation).toBe(true)
     expect([suivant.enveloppe, suivant.enveloppeLignes]).toEqual([null, []])
     expect(suivant.portefeuilles).toMatchObject([{ portefeuille: 'digital', enveloppe: null, enveloppeLignes: [] }])
+  })
+})
+
+describe('ventilationPeriode (V5 : bandeau d\'une campagne de période)', () => {
+  const digital = { portefeuille: 'digital', tj: null, enveloppe: 8000 * K, enveloppeLignes: [{ libelle: null, nature: 'capex' as const, montant: 6000 * K }, { libelle: null, nature: 'opex' as const, montant: 2000 * K }] }
+  const periode = (etat: 'en_cours' | 'cloturee' = 'en_cours'): CadrePeriode => ({
+    exercice: { id: EXE, annee: 2027, debutMois: 1, portefeuilles: [digital], campagnes: [{ periode: 't2', portefeuilles: ['digital'], etat, cloture: null }] },
+    disponible: null, reserve: null, runExistant: 0, bilans: {},
+  })
+  // Passé (T1) : 600 dont 400 CAPEX ; T2 : 100 dont 50 CAPEX.
+  const passe = ligne('INI-001', 0, 0, 0, { portefeuille: 'digital', consommation: [600 * K, 100 * K, 0, 0], capexTrimestre: [400 * K, 50 * K, 0, 0] })
+  it('base par nature = (part − passé de la nature) × durée ÷ (5 − début), arrondie au millier ; écart dans les limites', () => {
+    expect(ventilationPeriode(periode(), [passe], 't2', true)).toEqual({
+      base: { total: 2467 * K, capex: 1867 * K, opex: 600 * K },
+      retenu: { total: 100 * K, capex: 50 * K, opex: 50 * K },
+      ecart: { etat: 'dedans', total: 2367 * K, capex: { etat: 'dedans', montant: 1817 * K }, opex: { etat: 'dedans', montant: 550 * K } },
+    })
+  })
+  it('dépassement : montants en valeur absolue, l\'état porte le signe, chaque nature a le sien', () => {
+    const gros = ligne('INI-002', 0, 0, 0, { portefeuille: 'digital', consommation: [0, 3000 * K, 0, 0], capexTrimestre: [0, 2000 * K, 0, 0] })
+    const v = ventilationPeriode(periode(), [passe, gros], 't2', true)
+    expect(v?.ecart).toEqual({ etat: 'depasse', total: 633 * K, capex: { etat: 'depasse', montant: 183 * K }, opex: { etat: 'depasse', montant: 450 * K } })
+  })
+  it('option désactivée : mêmes totaux, capex et opex nuls', () => {
+    const v = ventilationPeriode(periode(), [passe], 't2', false)
+    expect(v?.base).toEqual({ total: 2467 * K, capex: null, opex: null })
+    expect(v?.ecart).toEqual({ etat: 'dedans', total: 2367 * K, capex: null, opex: null })
+  })
+  it('sans enveloppe de portefeuille : pas de base ; campagne clôturée ou annuelle : nul', () => {
+    const sans = { ...periode(), exercice: { ...periode().exercice, portefeuilles: [{ ...digital, enveloppe: null, enveloppeLignes: [] }] } }
+    expect(ventilationPeriode(sans, [passe], 't2', true)?.base).toEqual({ total: null, capex: null, opex: null })
+    expect(ventilationPeriode(periode('cloturee'), [passe], 't2', true)).toBeNull()
+    expect(ventilationPeriode(periode(), [passe], 'annuelle', true)).toBeNull()
   })
 })

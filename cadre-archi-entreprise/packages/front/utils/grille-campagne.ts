@@ -74,10 +74,18 @@ export type VentilationAnnuelleApi = {
   reste: { etat: 'dedans' | 'depasse' | null; total: number | null; capex: LigneResteApi | null; opex: LigneResteApi | null }
   nonRetenues: { total: number; capex: number | null; opex: number | null; nombre: number; nonChiffrees: number }
 }
+/** UX-E04-F21, V5 : base, retenu et écart d'une campagne de période, arrondis par le serveur ; `capex` et `opex` nuls sans l'option de ventilation. */
+export type VentilationPeriodeApi = {
+  base: { total: number | null; capex: number | null; opex: number | null }
+  retenu: { total: number; capex: number | null; opex: number | null }
+  ecart: { etat: 'dedans' | 'depasse' | null; total: number | null; capex: LigneResteApi | null; opex: LigneResteApi | null }
+}
 export type BandeauPeriodeApi = {
   mois: number; moisRestants: number | null; passe: number | null; initiatives: number | null; ecartPart: number | null; clotureEnFinExercice: boolean
   /** Nul pour une campagne de période ; absent d'un serveur d'avant UX-E04-F21. */
   ventilation?: VentilationAnnuelleApi | null
+  /** Nul pour l'annuelle et une période clôturée ; absent d'un serveur d'avant V5. */
+  ventilationPeriode?: VentilationPeriodeApi | null
 }
 export type SyntheseCampagnePeriodeApi = {
   synthese: SynthesePeriodeApi

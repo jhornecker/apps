@@ -22,6 +22,22 @@ const a = computed(() => props.synthese.atterrissage)
 const annuelle = computed(() => s.value.nature === 'annuelle')
 const court = computed(() => t(`budget.periode_campagne.${s.value.periode}`))
 const k = (v: number | null): string => (v === null ? '—' : formaterK(v))
+/** V5 : sous-lignes CAPEX / OPEX de la base, du retenu et de l'écart de la période (montants arrondis par le serveur ; vides sans l'option de ventilation). */
+type LigneNature = { nature: 'capex' | 'opex'; libelle: string; montant: string; rouge: boolean }
+const v = computed(() => b.value.ventilationPeriode ?? null)
+const lignesNature = (c: { capex: number | null; opex: number | null } | null): readonly LigneNature[] =>
+  c === null || c.capex === null || c.opex === null ? [] : [
+    { nature: 'capex', libelle: t('budget_ventile.nature.capex'), montant: formaterK(c.capex), rouge: false },
+    { nature: 'opex', libelle: t('budget_ventile.nature.opex'), montant: formaterK(c.opex), rouge: false },
+  ]
+const lignesEcart = computed<readonly LigneNature[]>(() => {
+  const e = v.value?.ecart
+  if (e === undefined || e.capex === null || e.opex === null) return []
+  return (['capex', 'opex'] as const).map((n) => {
+    const l = n === 'capex' ? e.capex : e.opex
+    return { nature: n, libelle: l?.etat === 'depasse' ? t(`budget_ventile.bandeau.${n}_depasse`) : t(`budget_ventile.nature.${n}`), montant: formaterK(l?.montant ?? 0), rouge: l?.etat === 'depasse' }
+  })
+})
 const depasse = computed(() => (a.value.ecart ?? 0) > 0)
 const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.portefeuille !== null && p.ecart !== null)
   .map((p) => t('budget.arbitrer.bandeau.ecart_portefeuille', { portefeuille: props.libelle(p.portefeuille ?? ''), ecart: ecartK(p.ecart) })).join(` ${t('budget.symbole.point')} `))
@@ -52,6 +68,16 @@ const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.por
             <br>{{ t('budget.arbitrer.bandeau.formule', { passe: k(b.passe), mois: b.mois, restants: b.moisRestants }) }}
           </template>
         </p>
+        <p
+          v-for="l in lignesNature(v?.base ?? null)"
+          :key="l.nature"
+          class="nature"
+          :class="{ depasse: l.rouge }"
+          :data-testid="`periode-${l.nature}`"
+        >
+          <span>{{ l.libelle }}</span>
+          <span class="montant">{{ l.montant }}</span>
+        </p>
       </div>
       <div>
         <span class="k">{{ t('budget.arbitrer.bandeau.retenu', { periode: court }) }}</span>
@@ -60,6 +86,16 @@ const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.por
         </p>
         <p class="petit">
           {{ t('budget.arbitrer.bandeau.detail_periode', { periode: court, n: b.initiatives ?? 0 }, b.initiatives ?? 0) }}
+        </p>
+        <p
+          v-for="l in lignesNature(v?.retenu ?? null)"
+          :key="l.nature"
+          class="nature"
+          :class="{ depasse: l.rouge }"
+          :data-testid="`periode-${l.nature}`"
+        >
+          <span>{{ l.libelle }}</span>
+          <span class="montant">{{ l.montant }}</span>
         </p>
       </div>
       <div>
@@ -76,6 +112,16 @@ const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.por
             :libelle="(s.ecart ?? 0) > 0 ? t('budget.arbitrer.bandeau.part_autorisee', { part: partSignee(b.ecartPart) }) : partSignee(b.ecartPart)"
             :couleur="(s.ecart ?? 0) > 0 ? 'attente' : 'conforme'"
           />
+        </p>
+        <p
+          v-for="l in lignesEcart"
+          :key="l.nature"
+          class="nature"
+          :class="{ depasse: l.rouge }"
+          :data-testid="`periode-${l.nature}`"
+        >
+          <span>{{ l.libelle }}</span>
+          <span class="montant">{{ l.montant }}</span>
         </p>
       </div>
       <div class="fort">
@@ -144,6 +190,9 @@ const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.por
 .grand small { font-size: 0.8rem; font-weight: 500; color: var(--texte-secondaire); }
 .base { color: var(--grille-base); }
 .depasse { color: var(--grille-depasse); } .dedans { color: var(--grille-dedans); }
+.nature { display: flex; justify-content: space-between; gap: 0.75rem; margin: 0.1rem 0 0; font-size: 0.8rem; color: var(--texte-secondaire); }
+.nature.depasse { color: var(--graphe-alerte); }
+.montant { font-variant-numeric: tabular-nums; }
 .petit { margin: 0; font-size: 0.75rem; line-height: 1.3; color: var(--texte-secondaire); }
 .phrase-acc { border: 0; border-top: 1px solid var(--bordure); border-radius: 0; }
 .info { flex: none; color: var(--texte-secondaire); }
