@@ -1,6 +1,7 @@
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { ChampForm } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
+import { encoderPersonne, decoderPersonne } from '~/utils/personnes'
 import { PRIORITES } from '~/utils/priorisation'
 
 /**
@@ -20,6 +21,7 @@ export type ChampEdition = ChampForm & {
 }
 
 const texte = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'texte', requis: true } : { cle, kind: 'texte', nullable: true })
+const personne = (cle: string): ChampEdition => ({ cle, kind: 'personne', nullable: true })
 const long = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'long', requis: true } : { cle, kind: 'long', nullable: true })
 const nombre = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'nombre', requis: true } : { cle, kind: 'nombre', nullable: true })
 const date = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'date', requis: true } : { cle, kind: 'date', nullable: true })
@@ -35,7 +37,7 @@ const CORPS: ChampEdition = { ...long('corps'), nullable: false, videEnChaine: t
 /** Descripteurs par type, dans l'ordre d'affichage. */
 export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>> = {
   initiative: [
-    texte('titre', true), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique']), texte('sponsor'), texte('porteur'),
+    texte('titre', true), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique']), texte('sponsor'), personne('porteur'),
     { ...texte('echeance'), exemple: '2027-T3' }, parametre('portefeuille', 'portefeuilles'), parametre('origine', 'origines'),
     { ...texte('dateSouhaitee'), exemple: '2027-T3' }, nombre('dureeTrimestres'),
     // Extension Capacité (L5-E01) : le serveur ne les annonce modifiables que si elle est active.
@@ -48,14 +50,14 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
   ],
   decision: [texte('titre', true), texte('decideur', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture'], false), parametre('portefeuille', 'portefeuilles'), TAGS, CORPS],
   gap: [texte('titre', true), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), long('etatActuel', true), long('etatCible', true), TAGS, CORPS],
-  enjeu: [texte('titre', true), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), texte('porteur'), nombre('horizon'), TAGS, CORPS],
+  enjeu: [texte('titre', true), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), personne('porteur'), nombre('horizon'), TAGS, CORPS],
   capacite: [
-    texte('titre', true), texte('responsableMetier'), nombre('maturiteActuelle'), nombre('maturiteCible'),
+    texte('titre', true), personne('responsableMetier'), nombre('maturiteActuelle'), nombre('maturiteCible'),
     choix('criticite', 'criticite', ['basse', 'moyenne', 'haute'], false), TAGS, CORPS,
   ],
   nc: [
     texte('titre', true), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']),
-    texte('responsable'), date('echeance'), TAGS, CORPS,
+    personne('responsable'), date('echeance'), TAGS, CORPS,
   ],
   instance: [
     texte('titre', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep']), choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false),
@@ -99,6 +101,8 @@ export const valeurInitiale = (objet: ObjetApi, cle: string): string => {
   const v = lire(objet, cle)
   if (v === null || v === undefined) return ''
   if (Array.isArray(v)) return v.join(', ')
+  // Personne désignée : le texte libre, ou la référence d'annuaire (forme de formulaire de `encoderPersonne`).
+  if (typeof v === 'object') return encoderPersonne(v)
   return String(v)
 }
 
@@ -118,6 +122,8 @@ const convertir = (c: ChampEdition, brut: string): { valeur: unknown } | { code:
     const n = Number(t)
     return Number.isFinite(n) ? { valeur: n } : { code: 'nombre_invalide' }
   }
+  // Personne désignée : `{ annuaire }` quand une suggestion de l'annuaire est retenue, sinon le texte libre.
+  if (c.kind === 'personne') return { valeur: decoderPersonne(t) }
   return { valeur: t }
 }
 

@@ -3,6 +3,7 @@ import type { TypeObjet } from '~/composables/useI18nStatut'
 import { NIVEAUX, NIVEAU_PARENT, type NiveauCapacite } from '~/utils/capacites'
 import { configDecision } from '~/utils/decision'
 import type { Geste } from '~/utils/notation'
+import { decoderPersonne } from '~/utils/personnes'
 
 /**
  * Actions de fiche et créations de liste, décrites par configuration : quelle commande, quels champs, quelles valeurs
@@ -12,7 +13,7 @@ export type Role = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 /**
  * `reference` : désigne un objet **existant** du référentiel, par une recherche libre à autocomplétion (jamais un ID tapé de
  * mémoire). `id` : l'identifiant d'un objet **à créer** (saisi). */
-export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste'
+export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste' | 'personne'
 
 export type ChampForm = {
   /** Chemin pointé dans le corps de la commande (`lien.cible`). */
@@ -167,6 +168,9 @@ const poserTexte = (c: ChampForm, texte: string, corps: Record<string, unknown>,
     const n = Number(texte)
     if (Number.isFinite(n)) poser(corps, c.cle, n)
     else erreurs.push({ cle: c.cle, code: 'nombre_invalide' })
+  } else if (c.kind === 'personne') {
+    // Personne désignée : le texte libre, ou `{ annuaire }` quand une suggestion de l'annuaire a été retenue.
+    poser(corps, c.cle, decoderPersonne(texte))
   } else if (c.kind === 'liste') {
     poser(corps, c.cle, texte.split(',').map((x) => x.trim()).filter(Boolean))
   } else {

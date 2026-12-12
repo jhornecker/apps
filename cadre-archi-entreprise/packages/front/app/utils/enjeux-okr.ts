@@ -3,6 +3,8 @@
  * enjeux opérationnels qui portent les résultats clés. Le serveur calcule codes d'affichage, valeurs « calculées par Cadre », progression
  * et alertes ; le front ne fait que formater les valeurs (nombre + unité).
  */
+import type { NomsApi, PersonneApi } from './personnes'
+
 export type ModeMesure = 'calcule' | 'saisi' | 'jalon'
 export const MODES_MESURE: readonly ModeMesure[] = ['calcule', 'saisi', 'jalon']
 export type UniteResultat = 'pourcentage' | 'nombre' | 'euros' | 'heures' | 'minutes'
@@ -32,18 +34,20 @@ export type EnjeuOperationnelApi = {
   code: string
   id: string
   titre: string
-  porteur: string | null
+  porteur: PersonneApi | null
   horizon: number | null
   statut: string
   nbGaps: number
   resultatsCles: ResultatCleApi[]
   alertes: AlerteEnjeu[]
 }
-export type EnjeuStrategiqueApi = { code: string; id: string; titre: string; porteur: string | null; horizon: number | null; statut: string; operationnels: EnjeuOperationnelApi[] }
+export type EnjeuStrategiqueApi = { code: string; id: string; titre: string; porteur: PersonneApi | null; horizon: number | null; statut: string; operationnels: EnjeuOperationnelApi[] }
 export type ArbreEnjeuxApi = {
   maxStrategiques: number
   strategiques: EnjeuStrategiqueApi[]
   nonRattaches: { id: string; titre: string; statut: string }[]
+  /** Noms d'annuaire des porteurs désignés par l'annuaire. */
+  noms?: NomsApi
 }
 
 /** Résultat clé à créer (`resultat` absent) ou à modifier, sur un enjeu opérationnel. */
