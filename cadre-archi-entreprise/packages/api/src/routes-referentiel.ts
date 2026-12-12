@@ -1,0 +1,69 @@
+import type { FastifyInstance } from 'fastify'
+import { DecisionId, AppId, CapId, NiveauCapacite, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, IniId, CodeCalcul, ModeMesure, NiveauEnjeu, UniteResultat, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, SourceNc, StatutApplication, StatutRegle, ClassementTime, Criticite, VerificationRegle, RegId } from '@cadre/domaine'
+import { z } from 'zod'
+import { commande } from './routes-aide.ts'
+import type { DepsRoutes } from './routes-aide.ts'
+import { sortieObjet, optionnel } from './routes-communs.ts'
+
+export const enregistrerRoutesReferentiel = (serveur: FastifyInstance, deps: DepsRoutes): void => {
+  const strict = z.strictObject
+  // Non-conformités
+  commande(serveur, deps, 'ouvrirNc', strict({
+    titre: z.string(), regle: RegId, concerne: z.union([IniId, AppId]), gravite: GraviteNc, source: SourceNc,
+    responsable: optionnel(z.string()), echeance: optionnel(DateIso), corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.ouvrirNc(e))
+  commande(serveur, deps, 'accepterNcParAdr', strict({ nc: NcId, adr: DecisionId, dateRevue: optionnel(DateIso) }), sortieObjet, (c, e) => c.accepterNcParAdr(e))
+  commande(serveur, deps, 'rattacherNcAGap', strict({ nc: NcId, gap: GapId }), sortieObjet, (c, e) => c.rattacherNcAGap(e))
+  commande(serveur, deps, 'leverNc', strict({ nc: NcId }), sortieObjet, (c, e) => c.leverNc(e))
+
+  // Référentiel
+  const champsRegle = {
+    titre: z.string(), niveau: NiveauRegle, force: ForceRegle, verification: VerificationRegle, critere: z.string(),
+    applicabilite: z.array(z.string().regex(/^[a-z][a-z0-9_]*$/)), source: z.string().nullable(), corps: z.string(),
+  }
+  commande(serveur, deps, 'creerRegle', strict({
+    famille: FamilleRegle, statut: optionnel(z.enum(['brouillon', 'active'])),
+    ...champsRegle, applicabilite: optionnel(champsRegle.applicabilite), source: optionnel(champsRegle.source), corps: optionnel(champsRegle.corps),
+  }), sortieObjet, (c, e) => c.creerRegle(e))
+  commande(serveur, deps, 'modifierRegle', strict({
+    id: RegId, statut: optionnel(StatutRegle),
+    titre: optionnel(champsRegle.titre), niveau: optionnel(NiveauRegle), force: optionnel(ForceRegle), verification: optionnel(VerificationRegle),
+    critere: optionnel(champsRegle.critere), applicabilite: optionnel(champsRegle.applicabilite), source: optionnel(champsRegle.source), corps: optionnel(champsRegle.corps),
+  }), sortieObjet, (c, e) => c.modifierRegle(e))
+  commande(serveur, deps, 'creerGap', strict({
+    titre: z.string(), priorite: PrioriteGap, etatActuel: z.string(), etatCible: z.string(), echeance: optionnel(DateIso.nullable()),
+    enjeu: optionnel(EnjId), applications: optionnel(z.array(AppId)), corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.creerGap(e))
+  // Création rapide d'une application depuis l'arbre des liens d'une fiche (ArbreLiens) : le titre et trois valeurs neutres, le reste se complète sur la fiche.
+  commande(serveur, deps, 'creerApplication', strict({
+    titre: z.string(), nature: NatureApplication, hebergement: HebergementApplication, criticite: Criticite, statut: optionnel(z.enum(['actuelle', 'cible'])),
+  }), sortieObjet, (c, e) => c.creerApplication(e))
+  commande(serveur, deps, 'creerEnjeu', strict({
+    titre: z.string(), origine: optionnel(OrigineEnjeu), niveau: optionnel(NiveauEnjeu), strategique: optionnel(EnjId), porteur: optionnel(z.string()),
+    horizon: optionnel(z.number().int()), corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.creerEnjeu(e))
+  // Résultats clés d'un enjeu opérationnel (LLD enjeux-okr § 2.6) : l'ID `KR-n` et la date de mise à jour sont posés par le serveur
+  const valeursResultat = {
+    unite: optionnel(UniteResultat), depart: optionnel(z.number().nullable()), actuel: optionnel(z.number().nullable()),
+    cible: optionnel(z.number().nullable()), echeance: optionnel(DateIso.nullable()), calcul: optionnel(CodeCalcul.nullable()),
+  }
+  const idResultat = z.string().regex(/^KR-\d{1,2}$/)
+  commande(serveur, deps, 'ajouterResultatCle', strict({ enjeu: EnjId, libelle: z.string(), mode: ModeMesure, ...valeursResultat }), sortieObjet, (c, e) => c.ajouterResultatCle(e))
+  commande(serveur, deps, 'modifierResultatCle', strict({ enjeu: EnjId, resultat: idResultat, libelle: optionnel(z.string()), mode: optionnel(ModeMesure), ...valeursResultat }), sortieObjet, (c, e) => c.modifierResultatCle(e))
+  commande(serveur, deps, 'retirerResultatCle', strict({ enjeu: EnjId, resultat: idResultat }), sortieObjet, (c, e) => c.retirerResultatCle(e))
+  commande(serveur, deps, 'creerCapacite', strict({
+    titre: z.string(), niveau: NiveauCapacite, parent: optionnel(CapId), responsableMetier: optionnel(z.string()),
+    maturiteActuelle: optionnel(z.number().int()), maturiteCible: optionnel(z.number().int()), criticite: optionnel(Criticite), corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.creerCapacite(e))
+  // Capacités orphelines (ADR projet) : suppression sans cascade, rattachement d'une orpheline
+  commande(serveur, deps, 'supprimerCapacite', strict({ id: CapId }), z.object({ id: CapId, enfantsDetaches: z.array(CapId) }), (c, e) => c.supprimerCapacite(e))
+  commande(serveur, deps, 'rattacherCapacite', strict({ id: CapId, parent: CapId }), sortieObjet, (c, e) => c.rattacherCapacite(e))
+  const texteOuNull = optionnel(z.string().nullable())
+  const note = optionnel(z.number().int().nullable())
+  commande(serveur, deps, 'mettreAJourApplication', strict({
+    id: AppId, titre: optionnel(z.string()), statut: optionnel(StatutApplication), domaine: texteOuNull, responsableMetier: texteOuNull,
+    responsableIt: texteOuNull, nature: optionnel(NatureApplication), editeur: texteOuNull, version: texteOuNull, stack: optionnel(z.array(z.string())),
+    hebergement: optionnel(HebergementApplication), finSupport: note, time: optionnel(ClassementTime.nullable()), timeJustification: texteOuNull,
+    criticite: optionnel(Criticite), adequationFonctionnelle: note, santeTechnique: note, corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.mettreAJourApplication(e))
+}

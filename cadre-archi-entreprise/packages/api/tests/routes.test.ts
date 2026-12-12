@@ -141,7 +141,7 @@ describe('aucune logique métier dans les routes', () => {
     const { readFile } = await import('node:fs/promises')
     const source = await readFile(new URL('../src/routes.ts', import.meta.url), 'utf8')
     const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1])
-    for (const i of imports) expect(['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './erreurs.ts', './limite.ts', './sorties.ts', './routes-aide.ts', './chat.ts', './routes-budget.ts', './routes-notation.ts', './routes-valeur.ts', './routes-technologies.ts', './routes-evaluations.ts', './routes-enjeux-tags.ts', './routes-lots.ts', './routes-mep.ts', './routes-idees.ts'], String(i)).toContain(i)
+    for (const i of imports) expect(['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './erreurs.ts', './limite.ts', './sorties.ts', './routes-aide.ts', './chat.ts', './routes-budget.ts', './routes-notation.ts', './routes-valeur.ts', './routes-technologies.ts', './routes-evaluations.ts', './routes-enjeux-tags.ts', './routes-lots.ts', './routes-mep.ts', './routes-idees.ts', './routes-administration.ts', './routes-portefeuilles.ts', './routes-dependances-validation.ts', './routes-adherences.ts', './routes-roadmap.ts', './routes-documents.ts', './routes-decisions.ts', './routes-instances.ts', './routes-referentiel.ts', './routes-lectures.ts', './routes-initiatives.ts', './routes-import.ts', './routes-schemas.ts', './routes-transcription.ts', './routes-import-objets.ts', './routes-perimetres.ts', './routes-communs.ts'], String(i)).toContain(i)
   })
 })
 
