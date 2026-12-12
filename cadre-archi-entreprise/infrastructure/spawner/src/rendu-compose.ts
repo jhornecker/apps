@@ -37,7 +37,26 @@ export type OptionsRendu = {
   readonly urlHub?: string
   /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
   readonly domainesOperateur?: readonly string[]
+  /**
+   * Secret que le CDN (CloudFront) ajoute à chaque requête vers l'origine (CADRE_PROXY_ENTETE_SECRET) : Traefik ne route
+   * que les requêtes qui portent l'en-tête `X-Cadre-Origine` avec cette valeur ; les autres reçoivent 404. Absent : aucun contrôle.
+   */
+  readonly enteteOrigine?: string
+  /**
+   * Données des clients sur le disque du registre (CADRE_VOLUMES=registre) : chaque volume est un montage du dossier
+   * `<racine>/clients/<code>/donnees/<volume>` (disque de données séparé, rattachable à une autre VM ou à Kubernetes).
+   * Absent : volumes nommés de Docker (`/var/lib/docker`).
+   */
+  readonly volumesSurRegistre?: boolean
 }
+
+/** Dossier hôte d'un volume du client quand les données sont sur le registre. */
+export const dossierVolume = (racine: string, code: string, volume: (typeof VOLUMES)[number]): string => `${racine}/clients/${code}/donnees/${volume}`
+
+/** En-tête posé par le CDN devant la VM (voir `OptionsRendu.enteteOrigine`). */
+export const ENTETE_ORIGINE = 'X-Cadre-Origine'
+/** Secret de l'en-tête d'origine : 32 à 256 caractères sûrs (ni espace, ni accent grave, ni `$`). */
+export const MOTIF_SECRET_ORIGINE = /^[A-Za-z0-9_-]{32,256}$/
 
 export type FichiersRendus = { readonly 'compose.yml': string; readonly '.env': string }
 
@@ -137,6 +156,11 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
   const manquants = secretsManquants(d, secrets)
   if (manquants.length > 0) throw new ErreurRendu(`Secrets manquants : ${manquants.join(', ')}`)
   const resolveur = options.resolveurTls ?? RESOLVEUR_TLS_PAR_DEFAUT
+  if (options.enteteOrigine !== undefined && !MOTIF_SECRET_ORIGINE.test(options.enteteOrigine))
+    throw new ErreurRendu('CADRE_PROXY_ENTETE_SECRET : 32 à 256 caractères parmi lettres, chiffres, « - » et « _ »')
+  /** Règle Traefik d'un routeur, restreinte au CDN quand un secret d'origine est réglé (valeur lue dans `.env`, jamais dans compose.yml). */
+  const viaCdn = (regle: string): string =>
+    options.enteteOrigine === undefined ? regle : `(${regle}) && Header(\`${ENTETE_ORIGINE}\`, \`\${CADRE_ENTETE_ORIGINE:?CADRE_ENTETE_ORIGINE manque dans .env}\`)`
   const hote = racineDuHote(d)
   const nom = nomProjet(d.code)
   const r = d.ressources
@@ -164,7 +188,8 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
       environment: versCompose(variablesMcp(d)),
       volumes: ['referentiel:/data/referentiel:ro'],
       networks: ['interne', 'public', RESEAU_PROXY],
-      labels: etiquettesTraefik(`${nom}-mcp`, `Host(\`${hote}\`) && PathPrefix(\`/mcp\`)`, PORT_MCP, resolveur, 100),
+      // Métadonnées OAuth (RFC 9728) servies par le MCP : sans elles, Claude, Copilot & co ne trouvent pas l'IdP.
+      labels: etiquettesTraefik(`${nom}-mcp`, viaCdn(`Host(\`${hote}\`) && (PathPrefix(\`/mcp\`) || PathPrefix(\`/.well-known/oauth-protected-resource\`))`), PORT_MCP, resolveur, 100),
       deploy: limites(r.memoire_mcp, r.cpu_mcp),
       depends_on: { seeds: { condition: 'service_completed_successfully' } },
     }
@@ -175,7 +200,7 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
     environment: versCompose(variablesFront(d, ADRESSES)),
     // Aucun port publié : le front n'est joignable que par le proxy partagé.
     networks: ['public', 'interne', RESEAU_PROXY],
-    labels: etiquettesTraefik(nom, `Host(\`${hote}\`)`, PORT_FRONT, resolveur),
+    labels: etiquettesTraefik(nom, viaCdn(`Host(\`${hote}\`)`), PORT_FRONT, resolveur),
     deploy: limites(r.memoire_front, r.cpu_front),
     depends_on: { api: { condition: 'service_healthy' } },
   }
@@ -196,7 +221,12 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
   const compose = {
     services,
     // Pas de `name:` : le nom du projet (`cadre-<code>`) préfixe les volumes et réseaux, d'où l'isolation entre clients.
-    volumes: Object.fromEntries(VOLUMES.map((v) => [v, {}])),
+    volumes: Object.fromEntries(
+      VOLUMES.map((v) => [
+        v,
+        options.volumesSurRegistre === true ? { driver: 'local', driver_opts: { type: 'none', o: 'bind', device: lit(dossierVolume(options.racine, d.code, v)) } } : {},
+      ]),
+    ),
     networks: { interne: { internal: true }, public: {}, [RESEAU_PROXY]: { external: true } },
   }
   const entete = [
@@ -204,14 +234,15 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
     '# Aucun secret ici : les références ${NOM} sont résolues depuis .env (0600).',
     '',
   ].join('\n')
-  return { 'compose.yml': entete + stringify(compose, { lineWidth: 0 }), '.env': rendreEnv(d.code, secrets) }
+  return { 'compose.yml': entete + stringify(compose, { lineWidth: 0 }), '.env': rendreEnv(d.code, secrets, options.enteteOrigine) }
 }
 
 /** Valeur de `.env` entre guillemets doubles : `\`, `"` et `$` sont échappés (vérifié avec `docker compose config`). */
 const citerEnv = (valeur: string): string => `"${valeur.replace(/[\\"$]/g, (c) => `\\${c}`)}"`
 
-const rendreEnv = (code: string, secrets: Secrets): string => {
+const rendreEnv = (code: string, secrets: Secrets, enteteOrigine: string | undefined): string => {
   const lignes = [`# Secrets du client ${code} : fichier en 0600, jamais versionné.`, `COMPOSE_PROJECT_NAME=${nomProjet(code)}`]
+  if (enteteOrigine !== undefined) lignes.push(`CADRE_ENTETE_ORIGINE=${citerEnv(enteteOrigine)}`)
   for (const [nom, valeur] of Object.entries(secrets)) {
     if (valeur === undefined || valeur === '') continue
     if (/[\r\n\0]/.test(valeur)) throw new ErreurRendu(`Valeur invalide pour ${nom} : une seule ligne est attendue`)

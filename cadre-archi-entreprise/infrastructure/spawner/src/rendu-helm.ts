@@ -30,12 +30,16 @@ export type OptionsHelm = {
   readonly classeIngress?: string
   /** ClusterIssuer cert-manager (défaut du chart : `letsencrypt`). */
   readonly clusterIssuer?: string
+  /** TLS terminé en amont (ALB d'AWS) : l'Ingress n'a ni bloc tls ni annotation cert-manager. */
+  readonly tlsEnAmont?: boolean
   /** Classe de stockage des PVC (défaut : celle du cluster). */
   readonly storageClass?: string
   /** Noms de Secrets de tirage des images, déjà présents dans le namespace. */
   readonly imagePullSecrets?: readonly string[]
   /** Namespace du contrôleur d'ingress (défaut du chart : ingress-nginx). */
   readonly namespaceIngress?: string
+  /** Liste fermée des blocs CIDR joignables en HTTPS (CADRE_K8S_SORTIES_HTTPS) ; absente : Internet hors réseaux privés. */
+  readonly sortiesHttps?: readonly string[]
   /** URL du hub appelée par l'API du client (CADRE_HUB_URL) ; absente : variables du hub non rendues. */
   readonly urlHub?: string
   /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
@@ -141,13 +145,14 @@ export const rendreValeursHelm = (d: Descripteur, secrets: Secrets, options: Opt
       actif: true,
       hote: new URL(d.url).hostname,
       ...(options.classeIngress !== undefined ? { className: options.classeIngress } : {}),
-      ...(options.clusterIssuer !== undefined ? { tls: { actif: true, annotations: { 'cert-manager.io/cluster-issuer': options.clusterIssuer } } } : {}),
+      ...(options.tlsEnAmont === true ? { tls: { actif: false, annotations: {} } } : options.clusterIssuer !== undefined ? { tls: { actif: true, annotations: { 'cert-manager.io/cluster-issuer': options.clusterIssuer } } } : {}),
     },
     reseau: {
       ...(options.namespaceIngress !== undefined
         ? { controleurIngress: { namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': options.namespaceIngress } }, podSelector: {} } }
         : {}),
       smtp: n.mode === 'smtp' ? { actif: true, port: portSmtp(d) } : { actif: false },
+      ...(options.sortiesHttps !== undefined && options.sortiesHttps.length > 0 ? { https: { destinations: [...options.sortiesHttps] } } : {}),
     },
   }
 

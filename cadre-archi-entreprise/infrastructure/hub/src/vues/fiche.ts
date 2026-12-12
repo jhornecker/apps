@@ -104,7 +104,7 @@ ${e?.derniere_erreur !== undefined ? h`<div class="card bandeau-erreur"><b>Derni
 <table><tr><th>Brique</th><th>État</th><th>Dernier contrôle</th></tr>${lignes.length > 0 ? lignes : h`<tr><td colspan="3" class="sec">Aucun état remonté : le spawner n'a pas encore traité ce client.</td></tr>`}</table></div>
 ${carteAppli(a)}
 <div class="card p"><h2>Ressources et hébergement</h2>
-<div class="kv"><div><div class="sec petit">Pilote</div>${pilote === 'compose' ? h`VM compose, projet <span class="mono">cadre-${c.code}</span>` : h`Kubernetes, namespace <span class="mono">cadre-${c.code}</span>, ${d.kubernetes.topologie === 'groupee' ? 'groupée' : 'séparée'}`}</div>
+<div class="kv"><div><div class="sec petit">Pilote</div>${pilote === 'compose' ? h`VM compose, projet <span class="mono">cadre-${c.code}</span>` : pilote === 'ecs' ? h`AWS ECS Fargate, services <span class="mono">cadre-${c.code}-*</span>` : h`Kubernetes, namespace <span class="mono">cadre-${c.code}</span>, ${d.kubernetes.topologie === 'groupee' ? 'groupée' : 'séparée'}`}</div>
 <div><div class="sec petit">Mémoire de l'api</div>${formaterMemoire(d.ressources.memoire_api)}</div>
 <div><div class="sec petit">Processeur de l'api</div>${d.ressources.cpu_api.replace('.', ',')} cœur</div>
 <div><div class="sec petit">Disque du référentiel</div>${e?.disque_referentiel_octets !== undefined ? `${formaterOctets(e.disque_referentiel_octets)} utilisés` : 'Non mesuré'}</div></div></div>

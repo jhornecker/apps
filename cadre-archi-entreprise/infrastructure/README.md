@@ -5,7 +5,8 @@ Le fonctionnement interne (Kubernetes, isolation, format du registre) est dans [
 
 **Pas encore fait ou pas vérifié :**
 
-- Les images ne sont pas publiées sur GHCR : on les construit sur le poste (étape 4).
+- La publication sur GHCR (images + paquet d'installation, workflow `cadre-publication`) est écrite mais n'a jamais tourné. D'ici là, on construit les images sur le poste (étape 4). Installation d'une VM sans clone : `paquet/README-VM.md`.
+- AWS sans VM : `terraform/README.md` (deux modes, au choix : hub et spawner en Lambda avec les clients en ECS Fargate, ou tout sur EKS ; CloudFront + WAF ; CI GitHub par OIDC). Jamais lancé contre un vrai compte AWS.
 - Rien n'a tourné sur une vraie VM.
 - Sur un tenant classique, créer un compte depuis Cadre ne marche pas. Il faut inviter la personne dans Entra (étape 2.3).
 - La colonne « Dernière connexion » reste à « Jamais ».
@@ -111,6 +112,28 @@ Même tenant, **+ New registration**.
 Ces droits portent sur tout le tenant : seul le hub les a, jamais une stack client. `Application.ReadWrite.OwnedBy` ne permet de modifier ou supprimer que les applis créées par le hub ; supprimer un client dans le hub supprime son appli (corbeille Entra, 30 jours).
 
 Pour vérifier les droits : `cd infrastructure/hub && npm run diagnostic -- <client_id de Cadre acme> <domaine>`. La commande affiche les rôles présents dans le jeton du hub et le code d'erreur Graph s'il y en a un.
+
+### 3 bis. Sécuriser l'appli du hub (recommandé)
+
+**Pourquoi.** `AppRoleAssignment.ReadWrite.All` en droit d'application permet au hub de s'attribuer n'importe quel rôle, y compris sur Microsoft Graph lui-même, donc de devenir administrateur du tenant. Aujourd'hui, celui qui vole `hub/.env` (secret en clair) a ce pouvoir. Deux mesures, indépendantes :
+
+**1. Certificat au lieu du secret.** La clé privée reste sur la machine du hub. Rien de réutilisable ne passe sur le réseau, et le certificat se révoque dans Entra.
+
+```sh
+cd infrastructure/hub
+openssl req -x509 -newkey rsa:2048 -nodes -keyout hub.key -out hub.crt -days 365 -subj "/CN=cadre-hub"
+cat hub.key hub.crt > hub.pem && chmod 600 hub.pem && rm hub.key
+```
+
+Dans l'appli `Cadre hub` › **Certificates & secrets** › **Certificates** › **Upload** : `hub.crt`. Dans `hub/.env` : `CADRE_HUB_ENTRA_CERTIFICAT=/chemin/absolu/hub.pem`, et **supprimer** `CADRE_HUB_ENTRA_CLIENT_SECRET` (le hub refuse les deux à la fois). Puis supprimer le secret dans Entra. `npm run diagnostic` affiche « Jeton Graph (certificat) : OK ».
+
+**2. Droits réduits (à l'essai).** On retire `AppRoleAssignment.ReadWrite.All` et `Application.Read.All` : il reste `User.ReadWrite.All` et `Application.ReadWrite.OwnedBy`. Le hub ne peut alors attribuer des rôles que sur les applis **dont il est propriétaire**. La documentation Microsoft exige toujours `AppRoleAssignment.ReadWrite.All` pour attribuer un rôle ; des retours d'expérience disent que l'appli propriétaire suffit, d'autres que non : seul un essai sur ton tenant tranche.
+
+1. Retirer les deux droits dans **API permissions**, puis **Grant admin consent**.
+2. Appli créée par le hub (mode « Créer l'application dans Entra ») : il en est déjà propriétaire. Appli créée à la main (ex. acme) : ajouter le hub comme propriétaire de l'**application d'entreprise**, dans Graph Explorer (compte administrateur) :
+   `POST https://graph.microsoft.com/v1.0/servicePrincipals/<id de l'appli d'entreprise du client>/owners/$ref` avec `{"@odata.id":"https://graph.microsoft.com/v1.0/directoryObjects/<id de l'appli d'entreprise du hub>"}`.
+3. `npm run diagnostic -- <client_id du client> <domaine>` : « MODE DROITS RÉDUITS », puis « le hub EST propriétaire ».
+4. Dans le hub, donner puis retirer un rôle à quelqu'un sur la page Utilisateurs du client. Si Graph refuse, le message le dit (« le hub doit être propriétaire… ») : remettre `AppRoleAssignment.ReadWrite.All` et me le dire.
 
 ---
 

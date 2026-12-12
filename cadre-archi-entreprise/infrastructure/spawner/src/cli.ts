@@ -1,23 +1,25 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { domainesOperateur, ErreurDescripteur } from './descripteur.ts'
-import * as compose from './commandes.ts'
 import { proxy, type Contexte } from './commandes.ts'
-import * as kubernetes from './commandes-k8s.ts'
+import { awsSdk } from './aws/sdk.ts'
+import { chargerSecretsAws, ErreurSecretsAws } from './aws/lambda.ts'
+import type { ConfigEcs, PortAws } from './aws/port.ts'
 import { executeurReel } from './executeur.ts'
 import { rafraichirEtat } from './etat.ts'
 import { lireDescripteurClient, listerCodes, racineAbsolue, ErreurSpawner, verifierCode } from './registre.ts'
-import { veiller } from './veiller.ts'
+import { pilotageDe, veiller } from './veiller.ts'
 import { RACINE_PAR_DEFAUT } from './rendu-compose.ts'
 import { ErreurSecrets } from './secrets.ts'
 import { ErreurRendu } from './rendu-compose.ts'
 import { ErreurProxy } from './proxy.ts'
 
-export const AIDE = `cadre-spawn : crée et pilote une stack Cadre dédiée par client (pilote Docker Compose ou Kubernetes)
+export const AIDE = `cadre-spawn : crée et pilote une stack Cadre dédiée par client (pilote Docker Compose, Kubernetes ou AWS ECS Fargate)
 
-Usage : cadre-spawn [--pilote compose|kubernetes] <commande> ...
+Usage : cadre-spawn [--pilote compose|kubernetes|ecs] <commande> ...
 
 Commandes :
   cadre-spawn creer <client.yaml> [--secrets <secrets.enc.yaml>]   valide, génère les secrets manquants, rend, démarre
@@ -32,24 +34,44 @@ Commandes :
   cadre-spawn veiller [--intervalle <s>] [--une-fois]
                                                 boucle du hub : traite <racine>/demandes/*.json une par une (commandes ci-dessus),
                                                 les range dans demandes/traitees/ et remonte l'état de chaque client (etat.json)
+  cadre-spawn ecouter-lambda [--port <n>]       spawner en AWS Lambda (Lambda Web Adapter) : POST /events = une passe de « veiller »
+                                                (appel asynchrone du hub ou planificateur EventBridge), GET /sante ; port défaut 8080
   cadre-spawn proxy [--email <adresse>]         rend et démarre le proxy partagé Traefik (pilote compose seulement)
 
 Pilote (option globale --pilote, ou CADRE_SPAWNER_PILOTE ; défaut compose) :
   compose      une stack Docker Compose par client, sur la VM
   kubernetes   un namespace cadre-<code> et une release Helm cadre-<code> (kubectl et helm requis) ; arreter = réplicas à 0,
                sauvegarder = tar du référentiel par kubectl exec, supprimer = helm uninstall + suppression du namespace
+  ecs          AWS ECS Fargate : un service par brique, groupes de sécurité et rôle de tâche par client, données sur EFS
+               (points d'accès par client), secrets dans Secrets Manager (cadre/clients/<code>), règles sur l'ALB interne ;
+               arreter = services à 0, sauvegarder = tar du référentiel sur l'EFS monté (spawner en Lambda : /mnt/cadre)
 
 Environnement :
   CADRE_SPAWNER_RACINE   racine du registre (défaut ${RACINE_PAR_DEFAUT})
-  CADRE_SPAWNER_PILOTE   pilote par défaut : compose | kubernetes
+  CADRE_SPAWNER_PILOTE   pilote par défaut : compose | kubernetes | ecs
   CADRE_K8S_CHART        chart Helm (défaut : infrastructure/k8s/cadre du dépôt)
   CADRE_K8S_CLASSE_INGRESS, CADRE_K8S_CLUSTER_ISSUER, CADRE_K8S_STORAGE_CLASS, CADRE_K8S_NAMESPACE_INGRESS,
   CADRE_K8S_REGISTRE, CADRE_K8S_PULL_SECRETS (noms séparés par des virgules)   réglages du cluster, pilote kubernetes
+  CADRE_K8S_TLS          amont : TLS terminé avant le cluster (ALB d'AWS, mode Terraform kubernetes) ; l'Ingress reste en HTTP
+  CADRE_K8S_SORTIES_HTTPS  blocs CIDR seuls joignables en 443 (liste fermée, ex. IdP et IA) ; vide : Internet hors réseaux privés
   CADRE_SPAWNER_INTERVALLE_S   intervalle de « veiller » en secondes (défaut 10)
   CADRE_HUB_URL          URL du hub, rendue dans CADRE_HUB_URL de l'API de chaque client (annuaire des personnes)
   CADRE_ACME_EMAIL       contact Let's Encrypt pour « proxy »
+  CADRE_ACME_DEFI        http (défaut, port 80) | route53 (DNS-01, VM derrière CloudFront ; rôle IAM de l'instance)
+  CADRE_ACME_ROUTE53_ZONE  zone hébergée Route 53 (Z…), facultative
+  CADRE_VOLUMES          docker (défaut : volumes nommés) | registre (données dans <racine>/clients/<code>/donnees, disque séparé)
+  CADRE_HUB_HOTE_PUBLIC  nom public du hub routé par le proxy (ex. hub.cadre.exemple.fr) ; CADRE_HUB_PORT_LOCAL : son port (3100)
+  CADRE_PROXY_ENTETE_SECRET  secret de l'en-tête X-Cadre-Origine posé par le CDN ; Traefik refuse (404) toute requête sans lui
   SOPS_AGE_KEY_FILE      clé age de la VM, lue par sops
+  CADRE_ECS_CLUSTER, CADRE_ECS_REGISTRE, CADRE_ECS_JOURNAUX, CADRE_ECS_ROLE_EXECUTION, CADRE_ECS_LIMITE_ROLES, CADRE_ECS_EFS,
+  CADRE_ECS_VPC, CADRE_ECS_SOUS_RESEAUX (virgules), CADRE_ECS_SG_ALB, CADRE_ECS_SG_EFS, CADRE_ECS_SG_POINTS, CADRE_ECS_PREFIXE_S3,
+  CADRE_ECS_ECOUTEUR, CADRE_ECS_ARCHITECTURE (ARM64 | X86_64), AWS_REGION   pilote ecs : posées par Terraform (mode lambda-ecs)
+  CADRE_SECRETS_ARN      secret JSON (Secrets Manager) lu au démarrage ; ses clés complètent l'environnement (ex. SOPS_AGE_KEY)
 `
+
+
+/** Valeur d'environnement renseignée (espaces retirés), sinon `undefined`. */
+const texteNonVide = (v: string | undefined): string | undefined => (v === undefined || v.trim() === '' ? undefined : v.trim())
 
 export type DependancesCli = {
   readonly executeur: Contexte['executeur']
@@ -58,6 +80,8 @@ export type DependancesCli = {
   readonly ecrireErreur: (ligne: string) => void
   readonly demander?: (question: string) => Promise<string>
   readonly maintenant?: () => Date
+  /** Remplace l'adaptateur AWS réel (essais). */
+  readonly aws?: (config: ConfigEcs) => PortAws
 }
 
 /** Valeur d'une option `--nom valeur`, retirée de la liste. */
@@ -74,13 +98,13 @@ const exigerArguments = (args: readonly string[], n: number, usage: string): voi
   if (args.length !== n) throw new ErreurSpawner(`Usage : cadre-spawn ${usage}`)
 }
 
-export const PILOTES = ['compose', 'kubernetes'] as const
+export const PILOTES = ['compose', 'kubernetes', 'ecs'] as const
 export type Pilote = (typeof PILOTES)[number]
 
 const lirePilote = (valeur: string | undefined): Pilote => {
   if (valeur === undefined || valeur === '') return 'compose'
   if ((PILOTES as readonly string[]).includes(valeur)) return valeur as Pilote
-  throw new ErreurSpawner(`Pilote inconnu : ${valeur} (compose ou kubernetes)`)
+  throw new ErreurSpawner(`Pilote inconnu : ${valeur} (compose, kubernetes ou ecs)`)
 }
 
 /** Chart du dépôt : `infrastructure/k8s/cadre`, à deux dossiers de `src/` comme de `dist/`. */
@@ -94,14 +118,49 @@ const configK8s = (env: DependancesCli['env']): NonNullable<Contexte['k8s']> => 
   const nsIngress = texte('CADRE_K8S_NAMESPACE_INGRESS')
   const registre = texte('CADRE_K8S_REGISTRE')
   const pull = texte('CADRE_K8S_PULL_SECRETS')?.split(',').map((n) => n.trim()).filter((n) => n !== '')
+  const sorties = texte('CADRE_K8S_SORTIES_HTTPS')?.split(',').map((n) => n.trim()).filter((n) => n !== '')
   return {
     chart: texte('CADRE_K8S_CHART') ?? CHART_PAR_DEFAUT,
     ...(classe !== undefined ? { classeIngress: classe } : {}),
     ...(issuer !== undefined ? { clusterIssuer: issuer } : {}),
+    ...(texte('CADRE_K8S_TLS') === 'amont' ? { tlsEnAmont: true } : {}),
     ...(stockage !== undefined ? { storageClass: stockage } : {}),
     ...(nsIngress !== undefined ? { namespaceIngress: nsIngress } : {}),
     ...(registre !== undefined ? { registre } : {}),
     ...(pull !== undefined && pull.length > 0 ? { imagePullSecrets: pull } : {}),
+    ...(sorties !== undefined && sorties.length > 0 ? { sortiesHttps: sorties } : {}),
+  }
+}
+
+const VARIABLES_ECS = [
+  'CADRE_ECS_CLUSTER', 'CADRE_ECS_REGISTRE', 'CADRE_ECS_JOURNAUX', 'CADRE_ECS_ROLE_EXECUTION', 'CADRE_ECS_LIMITE_ROLES',
+  'CADRE_ECS_EFS', 'CADRE_ECS_VPC', 'CADRE_ECS_SOUS_RESEAUX', 'CADRE_ECS_SG_ALB', 'CADRE_ECS_SG_EFS', 'CADRE_ECS_SG_POINTS',
+  'CADRE_ECS_PREFIXE_S3', 'CADRE_ECS_ECOUTEUR', 'AWS_REGION',
+] as const
+
+/** Réglages du pilote ecs, tous posés par Terraform ; lève la liste des manquants. */
+export const configEcs = (env: DependancesCli['env']): ConfigEcs => {
+  const manquantes = VARIABLES_ECS.filter((n) => texteNonVide(env[n]) === undefined)
+  if (manquantes.length > 0) throw new ErreurSpawner(`Pilote ecs : variables manquantes : ${manquantes.join(', ')}`)
+  const v = (n: (typeof VARIABLES_ECS)[number]): string => texteNonVide(env[n]) ?? ''
+  const architecture = texteNonVide(env['CADRE_ECS_ARCHITECTURE']) ?? 'ARM64'
+  if (architecture !== 'ARM64' && architecture !== 'X86_64') throw new ErreurSpawner('CADRE_ECS_ARCHITECTURE : « ARM64 » ou « X86_64 » attendu')
+  return {
+    region: v('AWS_REGION'),
+    cluster: v('CADRE_ECS_CLUSTER'),
+    registre: v('CADRE_ECS_REGISTRE'),
+    groupeJournaux: v('CADRE_ECS_JOURNAUX'),
+    roleExecution: v('CADRE_ECS_ROLE_EXECUTION'),
+    limiteRoles: v('CADRE_ECS_LIMITE_ROLES'),
+    efs: v('CADRE_ECS_EFS'),
+    vpc: v('CADRE_ECS_VPC'),
+    sousReseaux: v('CADRE_ECS_SOUS_RESEAUX').split(',').map((x) => x.trim()).filter((x) => x !== ''),
+    sgAlb: v('CADRE_ECS_SG_ALB'),
+    sgEfs: v('CADRE_ECS_SG_EFS'),
+    sgPoints: v('CADRE_ECS_SG_POINTS'),
+    prefixeS3: v('CADRE_ECS_PREFIXE_S3'),
+    ecouteur: v('CADRE_ECS_ECOUTEUR'),
+    architecture,
   }
 }
 
@@ -127,6 +186,21 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
     deps.ecrireErreur(e instanceof Error ? e.message : 'CADRE_DOMAINES_OPERATEUR invalide')
     return 1
   }
+  const defiBrut = texteNonVide(deps.env['CADRE_ACME_DEFI'])
+  if (defiBrut !== undefined && defiBrut !== 'http' && defiBrut !== 'route53') {
+    deps.ecrireErreur('CADRE_ACME_DEFI : « http » ou « route53 » attendu')
+    return 1
+  }
+  const defi: 'http' | 'route53' | undefined = defiBrut
+  const zone = texteNonVide(deps.env['CADRE_ACME_ROUTE53_ZONE'])
+  const entete = texteNonVide(deps.env['CADRE_PROXY_ENTETE_SECRET'])
+  const volumes = texteNonVide(deps.env['CADRE_VOLUMES'])
+  if (volumes !== undefined && volumes !== 'docker' && volumes !== 'registre') {
+    deps.ecrireErreur('CADRE_VOLUMES : « docker » ou « registre » attendu')
+    return 1
+  }
+  const hotePublicHub = texteNonVide(deps.env['CADRE_HUB_HOTE_PUBLIC'])
+  const portHub = Number(texteNonVide(deps.env['CADRE_HUB_PORT_LOCAL']) ?? '3100')
   const ctx: Contexte = {
     racine: racineAbsolue(deps.env['CADRE_SPAWNER_RACINE'] ?? RACINE_PAR_DEFAUT),
     executeur: deps.executeur,
@@ -135,11 +209,31 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
     ...(deps.demander !== undefined ? { demander: deps.demander } : {}),
     maintenant: deps.maintenant ?? (() => new Date()),
     ...(deps.env['CADRE_ACME_EMAIL'] !== undefined ? { emailAcme: deps.env['CADRE_ACME_EMAIL'] } : {}),
+    ...(defi !== undefined ? { defiAcme: defi } : {}),
+    ...(zone !== undefined ? { zoneRoute53: zone } : {}),
+    ...(entete !== undefined ? { enteteOrigine: entete } : {}),
+    ...(volumes === 'registre' ? { volumesSurRegistre: true } : {}),
+    ...(hotePublicHub !== undefined ? { hubPublic: { hote: hotePublicHub, port: portHub } } : {}),
     ...(deps.env['CADRE_HUB_URL'] !== undefined && deps.env['CADRE_HUB_URL'] !== '' ? { urlHub: deps.env['CADRE_HUB_URL'] } : {}),
     ...(operateur.length > 0 ? { domainesOperateur: operateur } : {}),
     ...(pilote === 'kubernetes' || commande === 'veiller' ? { k8s: configK8s(deps.env) } : {}),
   }
-  const cmd = pilote === 'kubernetes' ? kubernetes : compose
+  // ecs : exigé si c'est le pilote choisi ; pour « veiller », chargé seulement si Terraform a posé le cluster.
+  let ctxPilote: Contexte = ctx
+  if (pilote === 'ecs' || (commande === 'veiller' && texteNonVide(deps.env['CADRE_ECS_CLUSTER']) !== undefined)) {
+    try {
+      const config = configEcs(deps.env)
+      ctxPilote = { ...ctx, ecs: { aws: deps.aws?.(config) ?? awsSdk(config), config } }
+    } catch (e) {
+      deps.ecrireErreur(e instanceof ErreurSpawner ? e.message : 'Configuration ecs invalide')
+      return 2
+    }
+  }
+  return lancer(ctxPilote, deps, commande, reste, pilote)
+}
+
+const lancer = async (ctx: Contexte, deps: DependancesCli, commande: string, reste: readonly string[], pilote: Pilote): Promise<number> => {
+  const { cmd } = pilotageDe(pilote)
   const args = [...reste]
   try {
     switch (commande) {
@@ -171,7 +265,7 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
           for (const c of codes) {
             const d = await lireDescripteurClient(ctx.racine, c)
             const p: Pilote = d.pilote ?? pilote
-            await rafraichirEtat(ctx, c, p === 'kubernetes' ? kubernetes.pilotageK8s : compose.pilotageCompose, p)
+            await rafraichirEtat(ctx, c, pilotageDe(p).pilotage, p)
           }
           ctx.ecrire(`etat.json écrit pour ${String(codes.length)} client(s)`)
         }
@@ -195,6 +289,13 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
         await veiller(ctx, { piloteParDefaut: pilote, intervalleMs: secondes * 1000, continuer: () => !arret })
         break
       }
+      case 'ecouter-lambda': {
+        const port = Number(extraireOption(args, '--port') ?? deps.env['AWS_LWA_PORT'] ?? '8080')
+        exigerArguments(args, 0, 'ecouter-lambda [--port <n>]')
+        if (!Number.isInteger(port) || port < 1 || port > 65535) throw new ErreurSpawner('Port invalide')
+        await ecouterLambda(ctx, pilote, port)
+        break
+      }
       case 'mettre-a-jour':
         exigerArguments(args, 2, 'mettre-a-jour <code> <version>')
         await cmd.mettreAJour(ctx, args[0] ?? '', args[1] ?? '')
@@ -212,7 +313,7 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
       case 'proxy': {
         const email = extraireOption(args, '--email')
         exigerArguments(args, 0, 'proxy [--email <adresse>]')
-        if (pilote === 'kubernetes') throw new ErreurSpawner('La commande « proxy » ne concerne que le pilote compose : en Kubernetes, l\'entrée est un Ingress fourni par le cluster')
+        if (pilote !== 'compose') throw new ErreurSpawner('La commande « proxy » ne concerne que le pilote compose : en Kubernetes, l\'entrée est un Ingress fourni par le cluster ; en ECS, l\'ALB posé par Terraform')
         await proxy(ctx, email)
         break
       }
@@ -229,7 +330,43 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
   }
 }
 
+/**
+ * Spawner en Lambda : le Lambda Web Adapter relaie chaque invocation (hors HTTP) en POST /events. Une seule passe à la fois
+ * (la fonction a aussi une concurrence réservée de 1) ; une invocation arrivée pendant une passe en attend la fin puis
+ * en refait une, pour ne jamais laisser une demande déposée entre-temps.
+ */
+const ecouterLambda = (ctx: Contexte, pilote: Pilote, port: number): Promise<void> =>
+  new Promise((resoudre) => {
+    let enCours: Promise<void> = Promise.resolve()
+    const serveur = createServer((req, rep) => {
+      if (req.method === 'GET' && req.url === '/sante') {
+        rep.writeHead(200, { 'content-type': 'text/plain' }).end('ok')
+        return
+      }
+      if (req.method !== 'POST' || req.url !== '/events') {
+        rep.writeHead(404).end()
+        return
+      }
+      req.resume() // le contenu de l'événement ne sert pas : la vérité est dans le registre
+      enCours = enCours.then(() => veiller(ctx, { piloteParDefaut: pilote, intervalleMs: 1000, continuer: () => false }))
+      void enCours.then(() => rep.writeHead(200, { 'content-type': 'application/json' }).end('{"passe":"faite"}'))
+    })
+    serveur.listen(port, '127.0.0.1', () => ctx.ecrire(`Spawner Lambda : écoute sur 127.0.0.1:${String(port)} (POST /events, GET /sante)`))
+    const fin = (): void => {
+      serveur.close(() => resoudre())
+    }
+    process.once('SIGTERM', fin)
+    process.once('SIGINT', fin)
+  })
+
 const principal = async (): Promise<void> => {
+  try {
+    await chargerSecretsAws(process.env)
+  } catch (e) {
+    console.error(e instanceof ErreurSecretsAws ? e.message : 'Secret de démarrage illisible')
+    process.exitCode = 1
+    return
+  }
   const interactif = process.stdin.isTTY
   const code = await executerCli(process.argv.slice(2), {
     executeur: executeurReel,
