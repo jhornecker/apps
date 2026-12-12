@@ -52,35 +52,47 @@ export const alertePlafondP1 = async (
 export const infoPlafondNonConcerne = (deps: DepsEcriture, priorite: string | null | undefined): SignalSaisie | null =>
   budgetActif(deps) && (priorite === 'p2' || priorite === 'p3') ? { code: 'plafond_p1_non_concerne', parametres: { priorite: priorite.toUpperCase() } } : null
 
+type Signaux = { readonly alertes: SignalSaisie[]; readonly infos: SignalSaisie[] }
+
+/** Plafond de P1 (RG-PRI-02) : alerte permanente, jamais un refus ; sans l'extension Budget, aucune trace. */
+const signauxPlafond = async (deps: DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined }, i: Initiative, changements: readonly ChangementNormalise[]): Promise<Signaux> => {
+  const alertes: SignalSaisie[] = []
+  const infos: SignalSaisie[] = []
+  if (valeur(changements, 'priorite') === 'p1' && i.portefeuille !== null) {
+    const plafond = await alertePlafondP1(deps, { id: i.id, statut: i.statut, priorite: 'p1', portefeuille: i.portefeuille })
+    if (plafond.alerte !== null) alertes.push(plafond.alerte)
+    if (plafond.info !== null) infos.push(plafond.info)
+  }
+  // Le rattachement ou la priorité change et l'initiative n'est pas en P1 : le plafond de P1 n'est pas concerné.
+  const prioriteApres = valeur(changements, 'priorite') ?? i.priorite
+  const nonConcerne = valeur(changements, 'portefeuille') !== undefined || valeur(changements, 'priorite') !== undefined ? infoPlafondNonConcerne(deps, typeof prioriteApres === 'string' ? prioriteApres : null) : null
+  if (nonConcerne !== null) infos.push(nonConcerne)
+  return { alertes, infos }
+}
+
+/** Alertes propres à une initiative : plafond de P1, statut budget incohérent, lots avant le démarrage. */
+const signauxInitiative = async (
+  deps: DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined }, i: Initiative, cible: CibleChargee, changements: readonly ChangementNormalise[],
+): Promise<Signaux> => {
+  const { alertes, infos } = await signauxPlafond(deps, i, changements)
+  const statutBudget = valeur(changements, 'statutBudget')
+  if (typeof statutBudget === 'string' && !statutBudgetCoherent({ ...i, statutBudget: statutBudget as StatutBudget })) {
+    alertes.push({ code: 'statut_budget_incoherent', parametres: { statut: statutBudget } })
+  }
+  if (valeur(changements, 'demarrage') !== undefined || valeur(changements, 'dureeTrimestres') !== undefined) {
+    const avant = lotsAvantDemarrage(i)
+    for (const lot of lotsAvantDemarrage(apresCalendrier(i, cible, changements))) {
+      if (!avant.has(lot)) alertes.push({ code: 'lot_avant_demarrage', parametres: { lot } })
+    }
+  }
+  return { alertes, infos }
+}
+
 export const alertesSaisie = async (
   deps: DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined },
   cible: CibleChargee, changements: readonly ChangementNormalise[], fondeeSurDonnees: boolean,
 ): Promise<{ alertes: SignalSaisie[]; infos: SignalSaisie[] }> => {
-  const alertes: SignalSaisie[] = []
-  const infos: SignalSaisie[] = []
-  const i = cible.objet.type === 'initiative' ? cible.objet : null
-  if (i !== null) {
-    // Plafond de P1 (RG-PRI-02) : alerte permanente, jamais un refus ; sans l'extension Budget, aucune trace.
-    if (valeur(changements, 'priorite') === 'p1' && i.portefeuille !== null) {
-      const plafond = await alertePlafondP1(deps, { id: i.id, statut: i.statut, priorite: 'p1', portefeuille: i.portefeuille })
-      if (plafond.alerte !== null) alertes.push(plafond.alerte)
-      if (plafond.info !== null) infos.push(plafond.info)
-    }
-    // Le rattachement ou la priorité change et l'initiative n'est pas en P1 : le plafond de P1 n'est pas concerné.
-    const prioriteApres = valeur(changements, 'priorite') ?? i.priorite
-    const nonConcerne = valeur(changements, 'portefeuille') !== undefined || valeur(changements, 'priorite') !== undefined ? infoPlafondNonConcerne(deps, typeof prioriteApres === 'string' ? prioriteApres : null) : null
-    if (nonConcerne !== null) infos.push(nonConcerne)
-    const statutBudget = valeur(changements, 'statutBudget')
-    if (typeof statutBudget === 'string' && !statutBudgetCoherent({ ...i, statutBudget: statutBudget as StatutBudget })) {
-      alertes.push({ code: 'statut_budget_incoherent', parametres: { statut: statutBudget } })
-    }
-    if (valeur(changements, 'demarrage') !== undefined || valeur(changements, 'dureeTrimestres') !== undefined) {
-      const avant = lotsAvantDemarrage(i)
-      for (const lot of lotsAvantDemarrage(apresCalendrier(i, cible, changements))) {
-        if (!avant.has(lot)) alertes.push({ code: 'lot_avant_demarrage', parametres: { lot } })
-      }
-    }
-  }
+  const { alertes, infos } = cible.objet.type === 'initiative' ? await signauxInitiative(deps, cible.objet, cible, changements) : { alertes: [], infos: [] }
   if (fondeeSurDonnees) alertes.push({ code: 'fondee_sur_donnees', parametres: {} })
   if (alertes.length > 0) infos.push({ code: 'alerte_non_bloquante', parametres: {} })
   return { alertes: alertes.slice(0, MAX_SIGNAUX), infos: infos.slice(0, MAX_SIGNAUX) }
