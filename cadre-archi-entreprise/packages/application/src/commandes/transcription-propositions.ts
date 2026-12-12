@@ -1,6 +1,6 @@
 import {
   ActionRevue, err, IssueDecision, ok, PropositionsRevue, TacheProposee,
-  type Decision, type DecisionId, type PieceJointe, type PropositionIssue, type InstanceId, type Result,
+  type Decision, type Instance, type DecisionId, type PieceJointe, type PropositionIssue, type InstanceId, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { joindrePiecesGenerees } from '../documents/pieces-generees.ts'
@@ -29,6 +29,23 @@ export type ResultatProposition = {
   propositions: PropositionsRevue | null
 }
 
+type TranscriptionLue = NonNullable<Extract<Awaited<ReturnType<typeof lireTranscription>>, { ok: true }>['valeur']>
+
+/** Contrôles avant de proposer des issues : transcription présente et de taille raisonnable, aucune proposition déjà appliquée. */
+const controlerPreconditionsProposition = async (deps: DepsPropositions, revue: Instance): Promise<Result<TranscriptionLue, ErreurCommande>> => {
+  const transcription = await lireTranscription(deps, revue)
+  if (!transcription.ok) return transcription
+  if (transcription.valeur === null) return err(validation('transcription', 'transcription_absente'))
+  if (transcription.valeur.transcription.segments.reduce((n, s) => n + s.texte.length, 0) > MAX_CARACTERES) return err(validation('transcription', 'transcription_trop_longue'))
+  const existantes = await lirePropositions(deps, revue)
+  if (!existantes.ok) return existantes
+  const dejaAppliquee = existantes.valeur?.propositions
+  if (dejaAppliquee !== undefined && [...dejaAppliquee.issues, ...dejaAppliquee.actions].some((p) => p.statut === 'appliquee')) {
+    return err(validation('propositions', 'propositions_deja_appliquees'))
+  }
+  return ok(transcription.valeur)
+}
+
 /**
  * Propose, depuis la transcription importée, une issue par ADR inscrit sans issue (avec le passage qui la justifie) et les
  * actions. Brouillon tracé (modèle, version du prompt, empreinte de la transcription) dans la pièce `propositions-<REV>.md` ;
@@ -43,17 +60,9 @@ export const proposerIssuesDepuisTranscription =
     const revue = await charger(deps.depot, entree.revue, 'instance')
     if (!revue.ok) return revue
     if (revue.valeur.statut === 'planifiee') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
-    const transcription = await lireTranscription(deps, revue.valeur)
-    if (!transcription.ok) return transcription
-    if (transcription.valeur === null) return err(validation('transcription', 'transcription_absente'))
-    const t = transcription.valeur.transcription
-    if (t.segments.reduce((n, s) => n + s.texte.length, 0) > MAX_CARACTERES) return err(validation('transcription', 'transcription_trop_longue'))
-    const existantes = await lirePropositions(deps, revue.valeur)
-    if (!existantes.ok) return existantes
-    const dejaAppliquee = existantes.valeur?.propositions
-    if (dejaAppliquee !== undefined && [...dejaAppliquee.issues, ...dejaAppliquee.actions].some((p) => p.statut === 'appliquee')) {
-      return err(validation('propositions', 'propositions_deja_appliquees'))
-    }
+    const pre = await controlerPreconditionsProposition(deps, revue.valeur)
+    if (!pre.ok) return pre
+    const t = pre.valeur.transcription
     if (!actif(deps)) return ok({ degrade: true, propositions: null })
 
     const candidats = (await deps.depot.lister('decision')).filter(
@@ -69,7 +78,7 @@ export const proposerIssuesDepuisTranscription =
     if (!verifiee.ok) return verifiee
     const propositions = PropositionsRevue.safeParse({
       revue: revue.valeur.id, origine: 'assistant', genereLe: deps.horloge.aujourdhui(), generePar: acces.valeur.id,
-      modele: r.valeur.reponse.modele, versionPrompt: r.valeur.reponse.versionPrompt, transcription: transcription.valeur.empreinte,
+      modele: r.valeur.reponse.modele, versionPrompt: r.valeur.reponse.versionPrompt, transcription: pre.valeur.empreinte,
       issues: verifiee.valeur.issues, actions: verifiee.valeur.actions,
     })
     if (!propositions.success) return err(validation('sortie', 'sortie_assistant_invalide'))
@@ -217,6 +226,27 @@ export type ResultatApplication = {
   refusees: readonly { adr: DecisionId; erreur: ErreurCommande }[]
 }
 
+/** Applique chaque issue retenue (`deciderAdr`) ; marque « appliquee » celles qui passent, consigne le refus des autres. */
+const appliquerChaqueIssue = async (
+  deps: DepsPropositions, revue: InstanceId, courantes: readonly PropositionIssue[],
+): Promise<{ appliquees: DecisionId[]; refusees: { adr: DecisionId; erreur: ErreurCommande }[]; issues: PropositionIssue[] }> => {
+  const appliquees: DecisionId[] = []
+  const refusees: { adr: DecisionId; erreur: ErreurCommande }[] = []
+  const issues = [...courantes]
+  for (const [i, p] of courantes.entries()) {
+    if (p.statut !== 'retenue' || p.issueRetenue === null) continue
+    const r = await deciderAdr(deps)({
+      id: p.adr, revue, issue: p.issueRetenue, motif: motifTrace(revue, p.citation, p.commentaire),
+      ...(p.taches.length > 0 ? { taches: p.taches } : {}),
+    })
+    if (r.ok) {
+      appliquees.push(p.adr)
+      issues[i] = { ...p, statut: 'appliquee' }
+    } else refusees.push({ adr: p.adr, erreur: r.erreur })
+  }
+  return { appliquees, refusees, issues }
+}
+
 /**
  * Le décideur applique les issues retenues par l'architecte : une décision `deciderAdr` par ADR, en séance, avec le motif
  * composé par le code (revue, segment, extrait vérifié, note de l'architecte). Un refus (état, date de revue d'un écart…)
@@ -236,20 +266,7 @@ export const appliquerIssuesRetenues =
     if (lue.valeur.obsolete) return err(validation('propositions', 'propositions_obsoletes'))
     const courant = lue.valeur.propositions
 
-    const appliquees: DecisionId[] = []
-    const refusees: { adr: DecisionId; erreur: ErreurCommande }[] = []
-    const issues = [...courant.issues]
-    for (const [i, p] of courant.issues.entries()) {
-      if (p.statut !== 'retenue' || p.issueRetenue === null) continue
-      const r = await deciderAdr(deps)({
-        id: p.adr, revue: entree.revue, issue: p.issueRetenue, motif: motifTrace(entree.revue, p.citation, p.commentaire),
-        ...(p.taches.length > 0 ? { taches: p.taches } : {}),
-      })
-      if (r.ok) {
-        appliquees.push(p.adr)
-        issues[i] = { ...p, statut: 'appliquee' }
-      } else refusees.push({ adr: p.adr, erreur: r.erreur })
-    }
+    const { appliquees, refusees, issues } = await appliquerChaqueIssue(deps, entree.revue, courant.issues)
     if (appliquees.length > 0) {
       const propositions = PropositionsRevue.safeParse({ ...courant, issues })
       if (!propositions.success) return err(validation('propositions', 'propositions_invalides'))
