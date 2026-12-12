@@ -203,7 +203,7 @@ resource "aws_lambda_function" "spawner" {
       CADRE_ECS_ARCHITECTURE    = var.architecture
     }
   }
-  depends_on = [module.stockage, aws_cloudwatch_log_group.spawner]
+  depends_on = [module.stockage, aws_cloudwatch_log_group.spawner, aws_iam_role_policy.spawner, aws_iam_role_policy_attachment.spawner_vpc]
 }
 
 resource "aws_cloudwatch_log_group" "spawner" {
@@ -269,7 +269,7 @@ resource "aws_lambda_function" "hub" {
       CADRE_HUB_SPAWNER_LAMBDA = aws_lambda_function.spawner.function_name
     }
   }
-  depends_on = [module.stockage, aws_cloudwatch_log_group.hub]
+  depends_on = [module.stockage, aws_cloudwatch_log_group.hub, aws_iam_role_policy.hub, aws_iam_role_policy_attachment.hub_vpc]
 }
 
 resource "aws_lb_target_group" "hub" {
