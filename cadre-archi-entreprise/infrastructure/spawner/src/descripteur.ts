@@ -249,6 +249,27 @@ export const domainesDejaPris = (d: Pick<Descripteur, 'code' | 'domaines_autoris
 }
 
 /** Lève `ErreurDescripteur` si un domaine est déjà pris. */
+/**
+ * Une URL = un seul client (deux routeurs Traefik sur le même hôte : le trafic de l'un peut partir vers l'autre) ; une application CIAM = un seul client
+ * (sinon les architectes d'un client gèrent les rôles de l'autre). Les clients supprimés ne comptent pas.
+ */
+export const verifierUrlEtAppliLibres = (d: Pick<Descripteur, 'code' | 'url' | 'idp'>, autres: readonly Pick<Descripteur, 'code' | 'url' | 'idp' | 'etat'>[]): void => {
+  const hote = (u: string): string => {
+    try {
+      return new URL(u).hostname.toLowerCase()
+    } catch {
+      return u.toLowerCase()
+    }
+  }
+  const erreurs: string[] = []
+  for (const a of autres) {
+    if (a.code === d.code || a.etat === 'supprime') continue
+    if (hote(a.url) === hote(d.url)) erreurs.push(`url_deja_prise : ${hote(d.url)} (client ${a.code})`)
+    if (a.idp.client_id.toLowerCase() === d.idp.client_id.toLowerCase()) erreurs.push(`application_deja_prise : ${d.idp.client_id} (client ${a.code})`)
+  }
+  if (erreurs.length > 0) throw new ErreurDescripteur(erreurs.join('\n'))
+}
+
 export const verifierDomainesLibres = (d: Pick<Descripteur, 'code' | 'domaines_autorises'>, autres: readonly Pick<Descripteur, 'code' | 'domaines_autorises' | 'etat'>[], exemptes: readonly string[] = []): void => {
   const conflits = domainesDejaPris(d, autres, exemptes)
   if (conflits.length > 0) {

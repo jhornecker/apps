@@ -259,7 +259,8 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const ligneDecision = (a: LecturesFlashProfil['aArbitrer'][number]): LigneListeFlash => ({
     id: a.adr,
     titre: a.titre,
-    pastille: { code: 'jours', n: a.attenteJours, couleur: a.attenteJours > SEUIL_DECISION_ANCIENNE_JOURS ? 'ecart' : 'brouillon' },
+    // Le dépassement se lit aussi dans le texte (« en attente »), pas seulement dans la couleur.
+    pastille: a.attenteJours > SEUIL_DECISION_ANCIENNE_JOURS ? { code: 'jours_ancienne', n: a.attenteJours, couleur: 'ecart' } : { code: 'jours', n: a.attenteJours, couleur: 'brouillon' },
     indication: null,
     lien: lien(profil === 'manager_portfolio' ? 'donner_avis' : action('arbitrer'), fiche(a.adr)),
   })
@@ -279,7 +280,7 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const okr: LigneListeFlash[] = okrEnRetard(l.resultatsCles, l.aujourdhui).map((r) => ({
     id: r.enjeu,
     titre: `${r.code} · ${r.libelle}`,
-    pastille: { code: 'progression', n: r.progression, couleur: r.rouge ? 'ecart' : 'attente' },
+    pastille: r.rouge ? { code: 'progression_retard', n: r.progression, couleur: 'ecart' } : { code: 'progression', n: r.progression, couleur: 'attente' },
     indication: null,
     lien: lien(action('ouvrir'), '/enjeux'),
   }))

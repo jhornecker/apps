@@ -208,78 +208,99 @@ const liste = (brut: ValeurSaisie): Result<string[], RefusValeur> => {
 /** Champs dont la valeur ne s'efface pas (elle est obligatoire dans le schéma de l'objet). */
 const REQUIS: ReadonlySet<string> = new Set(['titre', 'priorite'])
 
+type Gestionnaire = (champ: ChampSaisie, brut: Exclude<ValeurSaisie, null>, opt: OptionsNormalisation) => Result<Normalisee, RefusValeur>
+
+const simple = (valeur: ValeurNormalisee): Result<Normalisee, RefusValeur> => ok({ valeur, infos: [] })
+const invalide = (): Result<Normalisee, RefusValeur> => err({ code: 'valeur_invalide' })
+
+const normaliserTexte: Gestionnaire = (champ, brut) => {
+  if (typeof brut !== 'string') return invalide()
+  const t = brut.trim()
+  return (t === '' && REQUIS.has(champ.champ)) || t.length > 20_000 ? invalide() : simple(t)
+}
+
+const normaliserNaturesValeur = (champ: ChampSaisie, brut: readonly unknown[]): Result<Normalisee, RefusValeur> => {
+  const codes: string[] = []
+  for (const e of brut) {
+    if (typeof e !== 'string') return invalide()
+    const c = choisir(e, candidatsCodes(champ.champ, champ.valeurs ?? []))
+    if (!c.ok) return c
+    codes.push(c.valeur)
+  }
+  return simple([...new Set(codes)])
+}
+
+const normaliserCode: Gestionnaire = (champ, brut) => {
+  if (champ.champ === 'natureValeur' && Array.isArray(brut)) return normaliserNaturesValeur(champ, brut)
+  if (typeof brut !== 'string' && typeof brut !== 'number') return invalide()
+  return choisirListe(champ, String(brut), candidatsCodes(champ.champ, champ.valeurs ?? []))
+}
+
+const normaliserCodeParametre: Gestionnaire = (champ, brut, opt) => (typeof brut === 'string' ? choisirListe(champ, brut, candidatsParametre(opt.valeursParametre)) : invalide())
+
+const normaliserStatut: Gestionnaire = (champ, brut, opt) => (typeof brut === 'string' ? choisirListe(champ, brut, candidatsCodes('statut', opt.valeursStatut ?? [])) : invalide())
+
+const normaliserNombre: Gestionnaire = (_champ, brut) => {
+  const n = entier(brut)
+  return n === undefined || !Number.isFinite(n) ? invalide() : simple(n)
+}
+
+const normaliserMontant: Gestionnaire = (_champ, brut) => {
+  if (typeof brut !== 'string' && typeof brut !== 'number') return err({ code: 'montant_illisible' })
+  const m = lireMontant(brut, false)
+  return m.ok ? simple(m.valeur) : m
+}
+
+const normaliserNote: Gestionnaire = (champ, brut) => {
+  const n = entier(brut)
+  if (n === undefined) return invalide()
+  return (champ.genre === 'note_valeur' ? ECHELLE_VALEUR_NOTES : ECHELLE_TAILLE_NOTES).includes(n) ? simple(n) : err({ code: 'hors_echelle' })
+}
+
+const normaliserTrimestre: Gestionnaire = (_champ, brut) => {
+  if (typeof brut !== 'string') return err({ code: 'trimestre_illisible' })
+  const t = lireTrimestre(brut)
+  return t.ok ? simple(t.valeur) : t
+}
+
+const normaliserDate: Gestionnaire = (_champ, brut) => {
+  if (typeof brut !== 'string') return invalide()
+  const d = lireDate(brut)
+  return d.ok ? simple(d.valeur) : d
+}
+
+const normaliserListeTextes: Gestionnaire = (_champ, brut) => {
+  const l = liste(brut)
+  return l.ok ? simple(l.valeur) : l
+}
+
+const PAR_GENRE: Readonly<Record<ChampSaisie['genre'], Gestionnaire>> = {
+  texte: normaliserTexte,
+  texte_long: normaliserTexte,
+  code: normaliserCode,
+  code_parametre: normaliserCodeParametre,
+  statut: normaliserStatut,
+  nombre: normaliserNombre,
+  montant: normaliserMontant,
+  note_valeur: normaliserNote,
+  note_taille: normaliserNote,
+  trimestre: normaliserTrimestre,
+  date: normaliserDate,
+  liste_textes: normaliserListeTextes,
+  sous_enveloppes: (_champ, brut, opt) => normaliserSousEnveloppes(brut, opt),
+  run: (champ, brut) => normaliserRun(champ, brut),
+  reference: invalide,
+}
+
+/** Effacer une valeur (`null`) : refusé pour un champ requis ou un statut ; `[]` pour les sous-enveloppes. */
+const effacer = (champ: ChampSaisie): Result<Normalisee, RefusValeur> => {
+  if (champ.genre === 'sous_enveloppes') return simple({ mode: 'remplacer', lignes: [] })
+  return REQUIS.has(champ.champ) || champ.genre === 'statut' ? invalide() : simple(null)
+}
+
 /**
  * Normalise la valeur dite par l'utilisateur pour un champ du catalogue. `null` efface (sauf champ requis). Le résultat est ce que la
  * confirmation rejoue : codes, euros entiers, trimestres, jamais le texte brut de la demande.
  */
-export const normaliserValeur = (champ: ChampSaisie, brut: ValeurSaisie, opt: OptionsNormalisation): Result<Normalisee, RefusValeur> => {
-  const simple = (valeur: ValeurNormalisee): Result<Normalisee, RefusValeur> => ok({ valeur, infos: [] })
-  if (brut === null) {
-    if (REQUIS.has(champ.champ) || champ.genre === 'statut' || champ.genre === 'sous_enveloppes') {
-      return champ.genre === 'sous_enveloppes' ? simple({ mode: 'remplacer', lignes: [] }) : err({ code: 'valeur_invalide' })
-    }
-    return simple(null)
-  }
-  switch (champ.genre) {
-    case 'texte':
-    case 'texte_long': {
-      if (typeof brut !== 'string') return err({ code: 'valeur_invalide' })
-      const t = brut.trim()
-      return t === '' && REQUIS.has(champ.champ) ? err({ code: 'valeur_invalide' }) : t.length > 20_000 ? err({ code: 'valeur_invalide' }) : simple(t)
-    }
-    case 'code': {
-      if (champ.champ === 'natureValeur' && Array.isArray(brut)) {
-        const codes: string[] = []
-        for (const e of brut) {
-          if (typeof e !== 'string') return err({ code: 'valeur_invalide' })
-          const c = choisir(e, candidatsCodes(champ.champ, champ.valeurs ?? []))
-          if (!c.ok) return c
-          codes.push(c.valeur)
-        }
-        return simple([...new Set(codes)])
-      }
-      if (typeof brut !== 'string' && typeof brut !== 'number') return err({ code: 'valeur_invalide' })
-      return choisirListe(champ, String(brut), candidatsCodes(champ.champ, champ.valeurs ?? []))
-    }
-    case 'code_parametre': {
-      if (typeof brut !== 'string') return err({ code: 'valeur_invalide' })
-      return choisirListe(champ, brut, candidatsParametre(opt.valeursParametre))
-    }
-    case 'statut': {
-      if (typeof brut !== 'string') return err({ code: 'valeur_invalide' })
-      return choisirListe(champ, brut, candidatsCodes('statut', opt.valeursStatut ?? []))
-    }
-    case 'nombre': {
-      const n = entier(brut)
-      return n === undefined || !Number.isFinite(n) ? err({ code: 'valeur_invalide' }) : simple(n)
-    }
-    case 'montant': {
-      if (typeof brut !== 'string' && typeof brut !== 'number') return err({ code: 'montant_illisible' })
-      const m = lireMontant(brut, false)
-      return m.ok ? simple(m.valeur) : m
-    }
-    case 'note_valeur':
-    case 'note_taille': {
-      const n = entier(brut)
-      if (n === undefined) return err({ code: 'valeur_invalide' })
-      return (champ.genre === 'note_valeur' ? ECHELLE_VALEUR_NOTES : ECHELLE_TAILLE_NOTES).includes(n) ? simple(n) : err({ code: 'hors_echelle' })
-    }
-    case 'trimestre': {
-      if (typeof brut !== 'string') return err({ code: 'trimestre_illisible' })
-      const t = lireTrimestre(brut)
-      return t.ok ? simple(t.valeur) : t
-    }
-    case 'date': {
-      if (typeof brut !== 'string') return err({ code: 'valeur_invalide' })
-      const d = lireDate(brut)
-      return d.ok ? simple(d.valeur) : d
-    }
-    case 'liste_textes': {
-      const l = liste(brut)
-      return l.ok ? simple(l.valeur) : l
-    }
-    case 'sous_enveloppes': return normaliserSousEnveloppes(brut, opt)
-    case 'run': return normaliserRun(champ, brut)
-    case 'reference': return err({ code: 'valeur_invalide' })
-  }
-}
+export const normaliserValeur = (champ: ChampSaisie, brut: ValeurSaisie, opt: OptionsNormalisation): Result<Normalisee, RefusValeur> =>
+  brut === null ? effacer(champ) : PAR_GENRE[champ.genre](champ, brut, opt)

@@ -27,7 +27,13 @@ const ajout = computed(() => (props.modifiable ? { libelle: t('budget_ventile.li
 const nomLigne = (l: { libelle: string | null; indice: number }): string => l.libelle ?? `${t('budget_ventile.lignes.libelle_defaut')} ${String(l.indice + 1)}`
 const libelleNature = (c: string): string => t(`budget_ventile.nature.${c}`)
 const remplacer = (indice: number, champs: Partial<LigneEnveloppeApi>): void => emit('changer', props.lignes.map((l, i) => (i === indice ? { ...l, ...champs } : l)))
-const ajouter = (): void => emit('changer', [...props.lignes, { libelle: null, nature: 'capex', montant: 0 }])
+// Première ligne d'une enveloppe déjà saisie sans ligne : le total existant devient une ligne CAPEX (comme une enveloppe sans lignes = tout CAPEX), sinon le « + » le remettrait à 0.
+const ajouter = (): void => {
+  const reprise: readonly LigneEnveloppeApi[] = props.lignes.length === 0 && props.total !== null && props.total > 0
+    ? [{ libelle: null, nature: 'capex', montant: eurosVersK(props.total) ?? 0 }]
+    : props.lignes
+  emit('changer', [...reprise, { libelle: null, nature: 'capex', montant: 0 }])
+}
 const retirer = (indice: number): void => emit('changer', props.lignes.filter((_, i) => i !== indice))
 </script>
 

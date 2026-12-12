@@ -23,6 +23,8 @@ const charge = ref(false)
 const tampon = ref(false)
 const aIncorporer = ref<FicheIdee | null>(null)
 const carte = computed(() => cartes.value[0])
+/** Pendant l'envoi ou le tampon, les boutons restent focalisables (`aria-disabled`, pas `disabled`) : le clavier ne perd pas sa place ; les gestes sont ignorés. */
+const occupe = computed(() => envoi.value || tampon.value)
 
 const piocher = async (): Promise<void> => {
   try {
@@ -48,6 +50,7 @@ const suivante = async (fait = ''): Promise<void> => {
   annonce.value = `${fait} ${prochaine === undefined ? '' : t('ideation.matcher.annonce_suivante', { titre: prochaine.titre })}`.trim()
 }
 const aimer = async (): Promise<void> => {
+  if (occupe.value) return
   const c = carte.value
   if (c === undefined) return
   if (await executer(() => api.ecrire('commandes/soutenirIdee', 'POST', { id: c.id }))) {
@@ -59,11 +62,13 @@ const aimer = async (): Promise<void> => {
   }
 }
 const passer = async (): Promise<void> => {
+  if (occupe.value) return
   const c = carte.value
   if (c === undefined) return
   if (await executer(() => api.ecrire('commandes/passerIdee', 'POST', { id: c.id, passee: true }))) await suivante(t('ideation.matcher.annonce_passee', { titre: c.titre }))
 }
 const incorporer = async (): Promise<void> => {
+  if (occupe.value) return
   const c = carte.value
   if (c === undefined) return
   try {
@@ -131,7 +136,7 @@ const incorpore = async (initiative: string): Promise<void> => {
         <button
           type="button"
           class="bouton"
-          :disabled="envoi || tampon"
+          :aria-disabled="occupe"
           @click="passer"
         >
           {{ t('ideation.matcher.pas_pour_moi') }}
@@ -140,7 +145,7 @@ const incorpore = async (initiative: string): Promise<void> => {
           v-if="carte.incorporer"
           type="button"
           class="bouton"
-          :disabled="envoi || tampon"
+          :aria-disabled="occupe"
           @click="incorporer"
         >
           {{ t('ideation.matcher.incorporer') }}
@@ -148,7 +153,7 @@ const incorpore = async (initiative: string): Promise<void> => {
         <button
           type="button"
           class="bouton principal"
-          :disabled="envoi || tampon"
+          :aria-disabled="occupe"
           @click="aimer"
         >
           {{ t('ideation.matcher.aime') }}
@@ -168,6 +173,7 @@ const incorpore = async (initiative: string): Promise<void> => {
 </template>
 
 <style scoped>
+.actions button[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .matcher { display: grid; justify-items: center; gap: 1rem; padding: 1rem 0; }
 .carte-idee { position: relative; width: min(28rem, 100%); overflow: hidden; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); }

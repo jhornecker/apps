@@ -206,70 +206,104 @@ const referencesDe = (obj: ObjetPropose): { chemin: string; valeur: string; type
 
 export type Verification = { ok: true; avertissements: Map<string, { code: string; detail?: string }[]>; titres: Map<string, string> } | { ok: false; erreur: ErreurProposition }
 
+type Avertissement = { code: string; detail?: string }
+type ParCle = ReadonlyMap<string, ObjetPropose>
+
+/** Champs en liste blanche et conformes au schéma du type ; sinon le premier chemin en erreur. */
+const erreurDeSchema = (obj: ObjetPropose): ErreurProposition | null => {
+  const lu = SCHEMAS[obj.type].safeParse(obj.champs)
+  if (lu.success) return null
+  const [p] = lu.error.issues
+  const inconnu = p?.code === 'unrecognized_keys' ? (p as { keys?: string[] }).keys?.[0] : undefined
+  if (inconnu !== undefined) return { code: 'champ_inconnu', chemin: inconnu, cle: obj.cle }
+  const manquant = p?.path.length === 1 && !(String(p.path[0]) in obj.champs)
+  return { code: manquant ? 'champ_obligatoire_manquant' : 'valeur_invalide', chemin: (p?.path ?? []).join('.'), cle: obj.cle }
+}
+
+/** Références des champs et des liens : internes (`#oN`, du bon type, jamais à soi-même) ou existantes, visibles et du bon type. */
+const erreurDeReferences = async (obj: ObjetPropose, parCle: ParCle, deps: DepsLecture): Promise<ErreurProposition | null> => {
+  for (const r of referencesDe(obj)) {
+    if (estRef(r.valeur)) {
+      const cible = parCle.get(r.valeur.slice(1))
+      if (cible === undefined || !r.types.includes(cible.type) || cible.cle === obj.cle) return { code: 'reference_invalide', chemin: r.chemin, cle: obj.cle }
+      continue
+    }
+    const type = typeDepuisId(r.valeur)
+    if (type === null || !r.types.includes(type)) return { code: 'cible_type_invalide', chemin: r.chemin, cle: obj.cle }
+    if ((await lireVisible(deps, r.valeur)) === undefined) return { code: 'cible_inconnue', chemin: r.chemin, cle: obj.cle, detail: r.valeur }
+  }
+  return null
+}
+
+/** Liens supplémentaires : cible résolue, couple autorisé par le domaine, cible visible, attributs valides. */
+const erreurDeLiens = async (obj: ObjetPropose, parCle: ParCle, deps: DepsLecture): Promise<ErreurProposition | null> => {
+  for (const [i, l] of obj.liens.entries()) {
+    const chemin = `liens.${String(i)}`
+    const typeCible = estRef(l.cible) ? parCle.get(l.cible.slice(1))?.type : typeDepuisId(l.cible) ?? undefined
+    if (typeCible === undefined) return { code: estRef(l.cible) ? 'reference_invalide' : 'cible_inconnue', chemin, cle: obj.cle }
+    if (!lienGerable(obj.type, l.type, typeCible)) return { code: 'lien_couple_interdit', chemin, cle: obj.cle, detail: `${obj.type} ${l.type} ${typeCible}` }
+    if (!estRef(l.cible) && (await lireVisible(deps, l.cible)) === undefined) return { code: 'cible_inconnue', chemin, cle: obj.cle, detail: l.cible }
+    if (!Lien.safeParse({ type: l.type, cible: PLACEHOLDER[typeCible], ...l.attributs }).success) return { code: 'lien_attributs_invalides', chemin, cle: obj.cle }
+  }
+  return null
+}
+
+const niveauDuParent = async (obj: ObjetPropose, parCle: ParCle, deps: DepsLecture): Promise<string | undefined> => {
+  const parent = obj.champs['parent']
+  if (typeof parent !== 'string') return undefined
+  if (estRef(parent)) return String(parCle.get(parent.slice(1))?.champs['niveau'])
+  const r = await deps.depot.lire(parent)
+  return r.ok && r.valeur.type === 'capacite' ? r.valeur.niveau : undefined
+}
+
+/** Arborescence des capacités : le niveau du parent doit convenir au niveau de la capacité. */
+const erreurDeParent = async (obj: ObjetPropose, parCle: ParCle, deps: DepsLecture): Promise<ErreurProposition | null> => {
+  if (obj.type !== 'capacite') return null
+  const niveauParent = await niveauDuParent(obj, parCle, deps)
+  const nv = NIVEAUX.find((n) => n === niveauParent)
+  const e = erreurParent(NiveauCapacite.parse(obj.champs['niveau']), nv === undefined ? null : { id: CapId.parse('CAP-99'), niveau: nv, statut: 'active' })
+  return e === null ? null : { code: 'parent_niveau', chemin: 'parent', cle: obj.cle }
+}
+
+/** Doublon probable parmi les objets **visibles** seulement : le titre d'un objet masqué ne se devine pas (RG-CRE-05). */
+const doublonVisible = async (obj: ObjetPropose, deps: DepsLecture): Promise<string | undefined> => {
+  const titre = typeof obj.champs['titre'] === 'string' ? obj.champs['titre'].trim().toLowerCase() : ''
+  if (titre === '') return undefined
+  for (const r of (await deps.index.rechercher(titre)).filter((x) => x.type === obj.type && x.titre.trim().toLowerCase() === titre)) {
+    if ((await lireVisible(deps, r.id)) !== undefined) return r.id
+  }
+  return undefined
+}
+
+const avertissementsDe = async (obj: ObjetPropose, deps: DepsLecture): Promise<Avertissement[]> => {
+  const doublon = await doublonVisible(obj, deps)
+  return [...(doublon === undefined ? [] : [{ code: 'titre_existant', detail: doublon }]), ...(obj.type === 'enjeu' ? [{ code: 'objet_a_valider' }] : [])]
+}
+
+/** Premier refus d'un objet proposé, dans l'ordre : type créable, schéma, références, liens, parent. */
+const erreurDeObjet = async (obj: ObjetPropose, parCle: ParCle, deps: DepsLecture): Promise<ErreurProposition | null> => {
+  if (ACTION_CREATION[obj.type] === null) return { code: 'type_non_creable', cle: obj.cle, detail: obj.type }
+  return erreurDeSchema(obj) ?? (await erreurDeReferences(obj, parCle, deps)) ?? (await erreurDeLiens(obj, parCle, deps)) ?? (await erreurDeParent(obj, parCle, deps))
+}
+
 /**
  * Valide une proposition **sans rien écrire** : champs en liste blanche et conformes au schéma, références existantes ou internes,
  * couples de liens du domaine, arborescence des capacités, absence de cycle. Une erreur est rendue au modèle, pas « réparée ».
  */
 export const verifierProposition = async (objets: readonly ObjetPropose[], deps: DepsLecture): Promise<Verification> => {
-  const refus = (erreur: ErreurProposition): Verification => ({ ok: false, erreur })
   const parCle = new Map(objets.map((x) => [x.cle, x]))
-  if (parCle.size !== objets.length) return refus({ code: 'cle_en_double' })
-  const avertissements = new Map<string, { code: string; detail?: string }[]>()
+  if (parCle.size !== objets.length) return { ok: false, erreur: { code: 'cle_en_double' } }
+  const avertissements = new Map<string, Avertissement[]>()
   const titres = new Map<string, string>()
   for (const obj of objets) {
-    if (ACTION_CREATION[obj.type] === null) return refus({ code: 'type_non_creable', cle: obj.cle, detail: obj.type })
-    const pose = (code: string, detail?: string): void => { avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), { code, ...(detail === undefined ? {} : { detail }) }]) }
-    const lu = SCHEMAS[obj.type].safeParse(obj.champs)
-    if (!lu.success) {
-      const [p] = lu.error.issues
-      const chemin = (p?.path ?? []).join('.')
-      const inconnu = p?.code === 'unrecognized_keys' ? (p as { keys?: string[] }).keys?.[0] : undefined
-      if (inconnu !== undefined) return refus({ code: 'champ_inconnu', chemin: inconnu, cle: obj.cle })
-      const manquant = p?.path.length === 1 && !(String(p.path[0]) in obj.champs)
-      return refus({ code: manquant ? 'champ_obligatoire_manquant' : 'valeur_invalide', chemin, cle: obj.cle })
-    }
+    const erreur = await erreurDeObjet(obj, parCle, deps)
+    if (erreur !== null) return { ok: false, erreur }
     titres.set(obj.cle, typeof obj.champs['titre'] === 'string' ? obj.champs['titre'] : `${obj.type} ${obj.cle}`)
-    for (const r of referencesDe(obj)) {
-      if (estRef(r.valeur)) {
-        const cible = parCle.get(r.valeur.slice(1))
-        if (cible === undefined || !r.types.includes(cible.type) || cible.cle === obj.cle) return refus({ code: 'reference_invalide', chemin: r.chemin, cle: obj.cle })
-      } else {
-        const type = typeDepuisId(r.valeur)
-        if (type === null || !r.types.includes(type)) return refus({ code: 'cible_type_invalide', chemin: r.chemin, cle: obj.cle })
-        const lue = await lireVisible(deps, r.valeur)
-        if (lue === undefined) return refus({ code: 'cible_inconnue', chemin: r.chemin, cle: obj.cle, detail: r.valeur })
-      }
-    }
-    for (const [i, l] of obj.liens.entries()) {
-      const typeCible = estRef(l.cible) ? parCle.get(l.cible.slice(1))?.type : typeDepuisId(l.cible) ?? undefined
-      if (typeCible === undefined) return refus({ code: estRef(l.cible) ? 'reference_invalide' : 'cible_inconnue', chemin: `liens.${String(i)}`, cle: obj.cle })
-      if (!lienGerable(obj.type, l.type, typeCible)) return refus({ code: 'lien_couple_interdit', chemin: `liens.${String(i)}`, cle: obj.cle, detail: `${obj.type} ${l.type} ${typeCible}` })
-      if (!estRef(l.cible) && (await lireVisible(deps, l.cible)) === undefined) return refus({ code: 'cible_inconnue', chemin: `liens.${String(i)}`, cle: obj.cle, detail: l.cible })
-      if (!Lien.safeParse({ type: l.type, cible: PLACEHOLDER[typeCible], ...l.attributs }).success) return refus({ code: 'lien_attributs_invalides', chemin: `liens.${String(i)}`, cle: obj.cle })
-    }
-    if (obj.type === 'capacite') {
-      const parent = obj.champs['parent']
-      let niveauParent: string | undefined
-      if (typeof parent === 'string') niveauParent = estRef(parent) ? String(parCle.get(parent.slice(1))?.champs['niveau']) : (await deps.depot.lire(parent).then((r) => (r.ok && r.valeur.type === 'capacite' ? r.valeur.niveau : undefined)))
-      const niveau = NiveauCapacite.parse(obj.champs['niveau'])
-      const nv = NIVEAUX.find((n) => n === niveauParent)
-      const e = erreurParent(niveau, nv === undefined ? null : { id: CapId.parse('CAP-99'), niveau: nv, statut: 'active' })
-      if (e !== null) return refus({ code: 'parent_niveau', chemin: 'parent', cle: obj.cle })
-    }
-    const titre = typeof obj.champs['titre'] === 'string' ? obj.champs['titre'].trim().toLowerCase() : ''
-    if (titre !== '') {
-      // Doublon probable parmi les objets **visibles** seulement : le titre d'un objet masqué ne se devine pas (RG-CRE-05).
-      for (const r of (await deps.index.rechercher(titre)).filter((x) => x.type === obj.type && x.titre.trim().toLowerCase() === titre)) {
-        if ((await lireVisible(deps, r.id)) !== undefined) {
-          pose('titre_existant', r.id)
-          break
-        }
-      }
-    }
-    if (obj.type === 'enjeu') pose('objet_a_valider')
+    const poses = await avertissementsDe(obj, deps)
+    if (poses.length > 0) avertissements.set(obj.cle, poses)
   }
   // Cycle de références internes entre champs : refusé.
-  if (ordreExecution(objets) === undefined) return refus({ code: 'reference_circulaire' })
+  if (ordreExecution(objets) === undefined) return { ok: false, erreur: { code: 'reference_circulaire' } }
   return { ok: true, avertissements, titres }
 }
 

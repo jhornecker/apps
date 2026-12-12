@@ -1,6 +1,6 @@
 import {
   composerFlashProfil, derniereVisite, err, nombreCriteresSaisis, ok, perimetreDeclareDe, profilDe, sponsorDansDirections, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
-  type FlashProfil, type LecturesFlashProfil, type PerimetreFlash, type Result,
+  type DateIso, type FlashProfil, type LecturesFlashProfil, type PerimetreFlash, type ProfilFlash, type Result,
 } from '@cadre/domaine'
 import type { LecteurParametrageEnjeux } from '../ports/parametrage-enjeux.ts'
 import type { JournalVisites } from '../ports/journal-visites.ts'
@@ -28,6 +28,104 @@ const PERIMETRE_SI: PerimetreFlash = { type: 'si', libelle: '' }
 
 const valeurDe = <T>(r: Result<T, ErreurCommande>): T | undefined => (r.ok ? r.valeur : undefined)
 
+type PerimetreDeclare = ReturnType<typeof perimetreDeclareDe>
+
+/** Un seul passage dans l'index par type, puis les requêtes existantes (même identité : mêmes droits). Une lecture refusée ou inactive laisse son bloc vide. */
+const lireSources = async (deps: DepsFlashProfil) => {
+  const [initiatives, applications, decisions, ncs, gaps, enjeux] = await Promise.all([
+    tousVisibles(deps, 'initiative'), tousVisibles(deps, 'application'), tousVisibles(deps, 'decision'), tousVisibles(deps, 'nc'), tousVisibles(deps, 'gap'), tousVisibles(deps, 'enjeu'),
+  ])
+  const [vueFlash, agenda, arbre, portefeuilles, exercices] = await Promise.all([
+    flash(deps)(), lireEcheancesInstances(deps)(), lireArbreEnjeux(deps)(), lirePortefeuilles(deps)(), listerExercices(deps)(),
+  ])
+  const exercice = valeurDe(exercices)?.campagneParDefaut ?? valeurDe(exercices)?.exercices[0]?.id
+  const syntheses = exercice === undefined ? undefined : valeurDe(await listerSynthesesCampagnes(deps)({ exercice }))
+  const campagne = syntheses?.campagnes.find((c) => c.nature === 'annuelle' && c.etat === 'en_cours') ?? syntheses?.campagnes[0]
+  const trimestre = campagne?.trimestres[0]
+  const ecarts = trimestre === undefined ? undefined : valeurDe(await lireEcartEquipes(deps)({ trimestre }))
+  const montants = exercice === undefined ? undefined : valeurDe(await listerMontantsExercice(deps)({ exercice }))
+  return { initiatives, applications, decisions, ncs, gaps, enjeux, vue: valeurDe(vueFlash), agenda: valeurDe(agenda), arbre: valeurDe(arbre), portefeuilles: valeurDe(portefeuilles), campagne, ecarts, montants }
+}
+
+type Sources = Awaited<ReturnType<typeof lireSources>>
+
+/**
+ * RG-FLP-02 : le périmètre filtre le Flash (jamais les droits de lecture). Manager : initiatives de ses portefeuilles, à défaut celles dont il est porteur ou
+ * créateur ; directeur : initiatives dont le sponsor est une de ses directions.
+ */
+const initiativesDuPerimetre = (initiatives: Sources['initiatives'], profil: ProfilFlash, declare: PerimetreDeclare, utilisateur: string): Sources['initiatives'] => {
+  if (profil === 'manager_portfolio') {
+    return declare.portefeuilles.length > 0
+      ? initiatives.filter((i) => i.portefeuille !== null && declare.portefeuilles.includes(i.portefeuille))
+      : initiatives.filter((i) => i.porteur === utilisateur || i.creePar === utilisateur)
+  }
+  return profil === 'directeur_hors_dsi' ? initiatives.filter((i) => sponsorDansDirections(i.sponsor, declare.directions)) : initiatives
+}
+
+const perimetreAffiche = (profil: ProfilFlash, declare: PerimetreDeclare, libelle: (code: string) => string): PerimetreFlash => {
+  if (profil === 'manager_portfolio') return { type: 'portefeuille', libelle: declare.portefeuilles.length > 0 ? declare.portefeuilles.map(libelle).join(', ') : '' }
+  return profil === 'directeur_hors_dsi' ? { type: 'direction', libelle: declare.directions.join(', ') } : PERIMETRE_SI
+}
+
+/** Progression d'un enjeu : celle de son résultat clé le plus bas ; `null` sans résultat mesuré. */
+const progressionMinimale = (resultatsCles: readonly { readonly progression: number | null }[]): number | null => {
+  const progressions = resultatsCles.map((k) => k.progression).filter((p): p is number => p !== null)
+  return progressions.length === 0 ? null : Math.min(...progressions)
+}
+
+const seancesDuPerimetre = (agenda: Sources['agenda'], dansPortefeuille: (code: string | null) => boolean): LecturesFlashProfil['seances'] =>
+  (agenda?.seances ?? []).filter((x) => dansPortefeuille(x.portefeuille)).map((x) => ({ date: x.date, titre: x.titre, typeInstance: x.typeInstance, statut: x.statut, decisions: x.decisions.map((d) => ({ statut: d.statut })) }))
+
+const aArbitrerDuPerimetre = (vue: Sources['vue'], restreint: boolean, idsPerimetre: ReadonlySet<string>): LecturesFlashProfil['aArbitrer'] =>
+  (vue?.aArbitrer ?? []).filter((a) => !restreint || (a.initiative !== null && idsPerimetre.has(a.initiative))).map((a) => ({ adr: a.adr, titre: a.titre, attenteJours: a.attenteJours, initiative: a.initiative }))
+
+const indicateursDe = (vue: Sources['vue']): Pick<LecturesFlashProfil, 'decisionsAArbitrer' | 'couvertureGaps' | 'dette'> => ({
+  decisionsAArbitrer: vue?.indicateurs.decisionsAArbitrer ?? { total: 0, plusDe30Jours: 0 },
+  couvertureGaps: vue?.indicateurs.couvertureGaps ?? { couverts: 0, total: 0 },
+  dette: vue?.dette ?? { assumee: 0, subie: 0, enResorption: 0 },
+})
+
+/** Lectures du Flash, filtrées par le périmètre (RG-FLP-02) : un manager voit ses portefeuilles, un directeur ses directions. */
+const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDeclare, utilisateur: string, aujourdhui: DateIso, derniereVisiteLue: DateIso): { lectures: LecturesFlashProfil; perimetre: PerimetreFlash } => {
+  const manager = profil === 'manager_portfolio'
+  const restreint = manager || profil === 'directeur_hors_dsi'
+  const libelle = (code: string): string => s.portefeuilles?.portefeuilles.find((p) => p.code === code)?.libelle ?? code
+  const operationnels = (s.arbre?.strategiques ?? []).flatMap((st) => st.operationnels)
+  const parGap = new Map(s.gaps.map((g) => [g.id as string, g]))
+  const creeLe = new Map(s.enjeux.map((e) => [e.id as string, e.creeLe]))
+  const duPerimetre = initiativesDuPerimetre(s.initiatives, profil, declare, utilisateur)
+  const idsPerimetre = new Set(duPerimetre.map((i) => i.id as string))
+  // Portefeuilles qui bornent échéances, budget et signal des équipes du manager : ceux qu'il déclare, à défaut ceux de ses initiatives.
+  const portefeuillesManager = new Set<string>(manager && declare.portefeuilles.length > 0 ? declare.portefeuilles : duPerimetre.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))
+  // Les applications du périmètre sont les cibles des liens `touche`, lues dans l'index.
+  const touchees = new Set(duPerimetre.flatMap((i) => i.liens.filter((l) => l.type === 'touche').map((l) => l.cible as string)))
+  const dansPortefeuille = (code: string | null): boolean => !manager || code === null || portefeuillesManager.has(code)
+  const servis = new Set(duPerimetre.filter((i) => i.statut !== 'cloturee' && i.statut !== 'abandonnee').flatMap((i) => [...enjeuxServisPar(i, parGap).keys()]))
+  const dansBorne = (p: { readonly portefeuille: string }): boolean => !manager || portefeuillesManager.has(p.portefeuille)
+
+  const lectures: LecturesFlashProfil = {
+    aujourdhui,
+    derniereVisite: derniereVisiteLue,
+    simule: [],
+    seances: seancesDuPerimetre(s.agenda, dansPortefeuille),
+    initiatives: duPerimetre.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, completude: i.completude, echeance: i.echeance })),
+    applications: (restreint ? s.applications.filter((a) => touchees.has(a.id)) : s.applications).map((a) => ({ id: a.id, titre: a.titre, criteresSaisis: nombreCriteresSaisis(a.criteres) })),
+    aArbitrer: aArbitrerDuPerimetre(s.vue, restreint, idsPerimetre),
+    ...indicateursDe(s.vue),
+    ncOuvertes: s.ncs.filter((n) => n.statut === 'ouverte').map((n) => ({ id: n.id, titre: n.titre, gravite: n.gravite })),
+    resultatsCles: operationnels.flatMap((o) =>
+      o.resultatsCles.map((k) => ({ enjeu: o.id, code: o.code, libelle: k.libelle, progression: k.progression, echeance: k.echeance, horizon: o.horizon, creeLe: creeLe.get(o.id) ?? aujourdhui })),
+    ),
+    budget: (s.campagne?.portefeuilles ?? []).filter(dansBorne).flatMap((p) => (p.enveloppe === null ? [] : [{ libelle: libelle(p.portefeuille), enveloppe: p.enveloppe, retenu: p.retenu }])),
+    ecarts: (s.ecarts?.portefeuilles ?? []).filter(dansBorne).map((p) => ({ libelle: p.libelle, ecart: p.ecart })),
+    decisionsRecentes: s.decisions.map((d) => ({ id: d.id, titre: d.titre, statut: d.statut, dateDecision: d.dateDecision })),
+    enjeuxServis: operationnels.filter((o) => servis.has(o.id)).map((o) => ({ id: o.id, code: o.code, titre: o.titre, progression: progressionMinimale(o.resultatsCles) })),
+    nombreEnjeuxOperationnels: operationnels.length,
+    montantsInitiatives: (s.montants?.lignes ?? []).map((m) => ({ initiative: m.id, totalExercice: m.totalExercice })),
+  }
+  return { lectures, perimetre: perimetreAffiche(profil, declare, libelle) }
+}
+
 export const lireFlashProfil =
   (deps: DepsFlashProfil) =>
   async (): Promise<Result<FlashProfil, ErreurCommande>> => {
@@ -40,69 +138,7 @@ export const lireFlashProfil =
     const aujourdhui = deps.horloge.aujourdhui()
     // RG-FLP-06 : la dernière visite est lue, jamais écrite ici (c'est `noterVisite`). Journal absent ou illisible : aujourd'hui moins 7 jours.
     const visites = deps.visites === undefined ? undefined : await deps.visites.lire(utilisateur.id)
-
-    // Un seul passage dans l'index par type, puis les requêtes existantes (même identité : mêmes droits). Une lecture refusée ou inactive laisse son bloc vide.
-    const [initiatives, applications, decisions, ncs, gaps, enjeux] = await Promise.all([
-      tousVisibles(deps, 'initiative'), tousVisibles(deps, 'application'), tousVisibles(deps, 'decision'), tousVisibles(deps, 'nc'), tousVisibles(deps, 'gap'), tousVisibles(deps, 'enjeu'),
-    ])
-    const [vueFlash, agenda, arbre, portefeuilles, exercices] = await Promise.all([
-      flash(deps)(), lireEcheancesInstances(deps)(), lireArbreEnjeux(deps)(), lirePortefeuilles(deps)(), listerExercices(deps)(),
-    ])
-    const exercice = valeurDe(exercices)?.campagneParDefaut ?? valeurDe(exercices)?.exercices[0]?.id
-    const syntheses = exercice === undefined ? undefined : valeurDe(await listerSynthesesCampagnes(deps)({ exercice }))
-    const campagne = syntheses?.campagnes.find((c) => c.nature === 'annuelle' && c.etat === 'en_cours') ?? syntheses?.campagnes[0]
-    const trimestre = campagne?.trimestres[0]
-    const ecarts = trimestre === undefined ? undefined : valeurDe(await lireEcartEquipes(deps)({ trimestre }))
-    const montants = exercice === undefined ? undefined : valeurDe(await listerMontantsExercice(deps)({ exercice }))
-
-    const libelle = (code: string): string => valeurDe(portefeuilles)?.portefeuilles.find((p) => p.code === code)?.libelle ?? code
-    const creeLe = new Map(enjeux.map((e) => [e.id as string, e.creeLe]))
-    const operationnels = (valeurDe(arbre)?.strategiques ?? []).flatMap((s) => s.operationnels)
-    const parGap = new Map(gaps.map((g) => [g.id as string, g]))
-    const vue = valeurDe(vueFlash)
-
-    // RG-FLP-02 : le périmètre filtre le Flash (jamais les droits de lecture). Manager : initiatives de ses portefeuilles, à défaut celles dont il est porteur ou
-    // créateur ; directeur : initiatives dont le sponsor est une de ses directions. Les applications du périmètre sont les cibles des liens `touche`, lues dans l'index.
-    const manager = profil === 'manager_portfolio'
-    const directeur = profil === 'directeur_hors_dsi'
-    const parPortefeuille = manager && declare.portefeuilles.length > 0
-    const duPerimetre = manager
-      ? initiatives.filter((i) => (parPortefeuille ? i.portefeuille !== null && declare.portefeuilles.includes(i.portefeuille) : i.porteur === utilisateur.id || i.creePar === utilisateur.id))
-      : directeur ? initiatives.filter((i) => sponsorDansDirections(i.sponsor, declare.directions)) : initiatives
-    const idsPerimetre = new Set(duPerimetre.map((i) => i.id as string))
-    // Portefeuilles qui bornent échéances, budget et signal des équipes du manager : ceux qu'il déclare, à défaut ceux de ses initiatives.
-    const portefeuillesManager = new Set<string>(parPortefeuille ? declare.portefeuilles : duPerimetre.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))
-    const touchees = new Set(duPerimetre.flatMap((i) => i.liens.filter((l) => l.type === 'touche').map((l) => l.cible as string)))
-    const perimetre: PerimetreFlash = parPortefeuille
-      ? { type: 'portefeuille', libelle: declare.portefeuilles.map(libelle).join(', ') }
-      : manager ? { type: 'portefeuille', libelle: '' } : directeur ? { type: 'direction', libelle: declare.directions.join(', ') } : PERIMETRE_SI
-    const dansPortefeuille = (code: string | null): boolean => !manager || code === null || portefeuillesManager.has(code)
-    const servis = new Set(duPerimetre.filter((i) => i.statut !== 'cloturee' && i.statut !== 'abandonnee').flatMap((i) => [...enjeuxServisPar(i, parGap).keys()]))
-
-    const lectures: LecturesFlashProfil = {
-      aujourdhui,
-      derniereVisite: derniereVisite(visites?.ok === true ? visites.valeur : null, aujourdhui),
-      simule: [],
-      seances: (valeurDe(agenda)?.seances ?? []).filter((x) => dansPortefeuille(x.portefeuille)).map((s) => ({ date: s.date, titre: s.titre, typeInstance: s.typeInstance, statut: s.statut, decisions: s.decisions.map((d) => ({ statut: d.statut })) })),
-      initiatives: duPerimetre.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut, completude: i.completude, echeance: i.echeance })),
-      applications: (manager || directeur ? applications.filter((a) => touchees.has(a.id)) : applications).map((a) => ({ id: a.id, titre: a.titre, criteresSaisis: nombreCriteresSaisis(a.criteres) })),
-      aArbitrer: (vue?.aArbitrer ?? []).filter((a) => !(manager || directeur) || (a.initiative !== null && idsPerimetre.has(a.initiative))).map((a) => ({ adr: a.adr, titre: a.titre, attenteJours: a.attenteJours, initiative: a.initiative })),
-      decisionsAArbitrer: vue?.indicateurs.decisionsAArbitrer ?? { total: 0, plusDe30Jours: 0 },
-      couvertureGaps: vue?.indicateurs.couvertureGaps ?? { couverts: 0, total: 0 },
-      dette: vue?.dette ?? { assumee: 0, subie: 0, enResorption: 0 },
-      ncOuvertes: ncs.filter((n) => n.statut === 'ouverte').map((n) => ({ id: n.id, titre: n.titre, gravite: n.gravite })),
-      resultatsCles: operationnels.flatMap((o) =>
-        o.resultatsCles.map((k) => ({ enjeu: o.id, code: o.code, libelle: k.libelle, progression: k.progression, echeance: k.echeance, horizon: o.horizon, creeLe: creeLe.get(o.id) ?? aujourdhui })),
-      ),
-      budget: (campagne?.portefeuilles ?? []).filter((p) => !manager || portefeuillesManager.has(p.portefeuille)).flatMap((p) => (p.enveloppe === null ? [] : [{ libelle: libelle(p.portefeuille), enveloppe: p.enveloppe, retenu: p.retenu }])),
-      ecarts: (ecarts?.portefeuilles ?? []).filter((p) => !manager || portefeuillesManager.has(p.portefeuille)).map((p) => ({ libelle: p.libelle, ecart: p.ecart })),
-      decisionsRecentes: decisions.map((d) => ({ id: d.id, titre: d.titre, statut: d.statut, dateDecision: d.dateDecision })),
-      enjeuxServis: operationnels.filter((o) => servis.has(o.id)).map((o) => {
-        const progressions = o.resultatsCles.map((k) => k.progression).filter((p): p is number => p !== null)
-        return { id: o.id, code: o.code, titre: o.titre, progression: progressions.length === 0 ? null : Math.min(...progressions) }
-      }),
-      nombreEnjeuxOperationnels: operationnels.length,
-      montantsInitiatives: (montants?.lignes ?? []).map((m) => ({ initiative: m.id, totalExercice: m.totalExercice })),
-    }
+    const sources = await lireSources(deps)
+    const { lectures, perimetre } = composerLectures(sources, profil, declare, utilisateur.id, aujourdhui, derniereVisite(visites?.ok === true ? visites.valeur : null, aujourdhui))
     return ok(composerFlashProfil(lectures, profil, perimetre))
   }

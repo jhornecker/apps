@@ -1,0 +1,25 @@
+# TECH-E02-F08 · Fonctionnel incomplet relevé par l'audit
+
+**Epic** : TECH-E02 · Remise d'équerre  
+**Priorité** : P2  
+**Chaîne d'agents** : architecte-lld si besoin → dev-back / dev-front  
+**Source** : audit Opus P2 et P3-9 ; idéation (mémoire du projet)
+
+## Story
+
+En tant qu'utilisateur, je veux que les écrans livrés ne montrent pas d'identifiants bruts ni de fonctions annoncées sans effet, afin que l'application tienne ce qu'elle affiche.
+
+## Constat et correction attendue
+
+| Constat | Fichier | Correction | Décision |
+| --- | --- | --- | --- |
+| Aucun adaptateur `NomsPersonnes` branché en production : l'idéation affiche des identifiants | `packages/api/src/main.ts` | adaptateur qui lit `AnnuairePersonnes` avec un cache (pas de fusion des deux ports). Attention : l'idée garde `creePar` = `sub` du jeton, alors que l'annuaire indexe par `oid` Entra. Il faut enregistrer l'`oid` au dépôt (ou une table `sub → oid`), sans quoi aucun nom ne sera trouvé. | petite LLD |
+| Archivage groupé des idées sans écran | idéation, commande d'archivage multiple | écran de sélection multiple pour l'architecte, ou retirer la commande | porteur |
+| Rappel d'expiration des idées non envoyé (seul « Expire le » s'affiche) | idéation | envoi par le port de notification 14 jours avant, ou retirer la promesse | porteur |
+| Une personne sans rôle déclenche des lectures inutiles (badges, extensions) qui reçoivent 403, ignorées sans bruit | front, chargement initial | ne pas lancer ces lectures quand `/moi` rend `roles: []` | — |
+
+## Test de fin
+
+- [ ] En production simulée (annuaire de test), l'idéation affiche des noms complets.
+- [ ] Aucune requête 403 au chargement pour une personne sans rôle (test de montage ou e2e).
+- [ ] Les deux points idéation tranchés et faits, ou retirés de l'écran.

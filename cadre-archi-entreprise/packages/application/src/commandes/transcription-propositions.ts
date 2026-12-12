@@ -96,6 +96,91 @@ export type EntreeValiderPropositions = { revue: InstanceId; issues: readonly De
 
 const Decisions = z.object({ taches: z.array(TacheProposee).max(5) })
 
+type ActionProposee = PropositionsRevue['actions'][number]
+
+/** Décision de l'architecte sur une issue proposée : écartée, ou retenue (issue corrigée ou proposée, tâches d'instruction cohérentes avec l'issue). */
+const suivreIssue = (cible: PropositionIssue, d: DecisionIssue): Result<PropositionIssue, ErreurCommande> => {
+  if (d.decision === 'ecarter') return ok({ ...cible, statut: 'ecartee', issueRetenue: null, taches: [] })
+  const issue = IssueDecision.safeParse(d.issue ?? cible.issue)
+  if (!issue.success) return err(validation(`issues.${d.adr}`, 'issue_invalide'))
+  const taches = Decisions.safeParse({ taches: d.taches ?? [] })
+  if (!taches.success) return err(validation(`issues.${d.adr}.taches`, 'tache_invalide'))
+  const reportee = issue.data === 'reporte' || issue.data === 'complement_demande'
+  if (reportee && taches.data.taches.length === 0) return err(validation(`issues.${d.adr}.taches`, 'taches_requises'))
+  if (!reportee && taches.data.taches.length > 0) return err(validation(`issues.${d.adr}.taches`, 'taches_non_attendues'))
+  return ok({ ...cible, statut: 'retenue', issueRetenue: issue.data, taches: taches.data.taches, commentaire: d.commentaire?.trim() ?? cible.commentaire })
+}
+
+const decisionsSurIssues = (courantes: readonly PropositionIssue[], decisions: readonly DecisionIssue[]): Result<PropositionIssue[], ErreurCommande> => {
+  const issues = [...courantes]
+  const vus = new Set<string>()
+  for (const d of decisions) {
+    const i = issues.findIndex((p) => p.adr === d.adr)
+    const cible = issues[i]
+    if (cible === undefined) return err(validation(`issues.${d.adr}`, 'proposition_inconnue'))
+    if (vus.has(d.adr)) return err(validation(`issues.${d.adr}`, 'decision_en_double'))
+    vus.add(d.adr)
+    if (cible.statut === 'appliquee') return err({ code: 'etat_incompatible', id: d.adr, statut: cible.statut })
+    const suivant = suivreIssue(cible, d)
+    if (!suivant.ok) return suivant
+    issues[i] = suivant.valeur
+  }
+  return ok(issues)
+}
+
+/** Action retenue : libellé, responsable et échéance corrigés ou proposés, responsable et échéance obligatoires. */
+const retenirAction = (cible: ActionProposee, d: DecisionAction): Result<{ suivante: ActionProposee; action: ActionRevue }, ErreurCommande> => {
+  const chemin = `actions.${String(d.index)}`
+  const libelle = d.libelle?.trim() || cible.libelle
+  const responsable = d.responsable?.trim() || cible.responsable
+  const echeance = d.echeance ?? cible.echeance
+  if (responsable === '') return err(validation(chemin, 'responsable_requis'))
+  if (echeance === null) return err(validation(chemin, 'echeance_requise'))
+  const action = ActionRevue.safeParse({ libelle, responsable, echeance, statut: 'a_faire' })
+  if (!action.success) return err(validation(chemin, 'action_invalide'))
+  return ok({ suivante: { ...cible, libelle, responsable, echeance: action.data.echeance, statut: 'appliquee' }, action: action.data })
+}
+
+const decisionsSurActions = (courantes: readonly ActionProposee[], decisions: readonly DecisionAction[]): Result<{ actions: ActionProposee[]; aAjouter: ActionRevue[] }, ErreurCommande> => {
+  const actions = [...courantes]
+  const aAjouter: ActionRevue[] = []
+  const indices = new Set<number>()
+  for (const d of decisions) {
+    const cible = actions[d.index]
+    const chemin = `actions.${String(d.index)}`
+    if (!Number.isInteger(d.index) || cible === undefined) return err(validation(chemin, 'proposition_inconnue'))
+    if (indices.has(d.index)) return err(validation(chemin, 'decision_en_double'))
+    indices.add(d.index)
+    if (cible.statut === 'appliquee') return err({ code: 'etat_incompatible', id: `action-${String(d.index)}`, statut: cible.statut })
+    if (d.decision === 'ecarter') {
+      actions[d.index] = { ...cible, statut: 'ecartee' }
+      continue
+    }
+    const retenue = retenirAction(cible, d)
+    if (!retenue.ok) return retenue
+    aAjouter.push(retenue.valeur.action)
+    actions[d.index] = retenue.valeur.suivante
+  }
+  return ok({ actions, aAjouter })
+}
+
+/** Les actions retenues entrent dans la revue en une écriture ; une action identique déjà présente n'est pas dupliquée. Rend le nombre d'actions ajoutées. */
+const ajouterActionsALaRevue = async (deps: DepsPropositions, revue: InstanceId, aAjouter: readonly ActionRevue[], auteur: string): Promise<Result<number, ErreurCommande>> => {
+  if (aAjouter.length === 0) return ok(0)
+  let ajoutees = 0
+  const ecrit = await enEcriture(async () => {
+    const fraiche = await charger(deps.depot, revue, 'instance')
+    if (!fraiche.ok) return fraiche
+    const clef = (a: ActionRevue): string => JSON.stringify([a.libelle, a.responsable, a.echeance])
+    const presentes = new Set(fraiche.valeur.actions.map(clef))
+    const nouvelles = aAjouter.filter((a) => !presentes.has(clef(a)))
+    ajoutees = nouvelles.length
+    if (nouvelles.length === 0) return ok(fraiche.valeur)
+    return enregistrer(deps, { ...fraiche.valeur, actions: [...fraiche.valeur.actions, ...nouvelles] }, auteur)
+  })
+  return ecrit.ok ? ok(ajoutees) : ecrit
+}
+
 /**
  * L'architecte retient, corrige ou écarte chaque proposition. Une action retenue entre dans les actions de la revue (une
  * seule écriture, sans doublon) ; une issue retenue attend le décideur (`appliquerIssuesRetenues`). Tout est validé avant
@@ -114,73 +199,17 @@ export const validerPropositionsRevue =
     if (lue.valeur.obsolete) return err(validation('propositions', 'propositions_obsoletes'))
     const courant = lue.valeur.propositions
 
-    const issues = [...courant.issues]
-    const vus = new Set<string>()
-    for (const d of entree.issues) {
-      const i = issues.findIndex((p) => p.adr === d.adr)
-      const cible = issues[i]
-      if (cible === undefined) return err(validation(`issues.${d.adr}`, 'proposition_inconnue'))
-      if (vus.has(d.adr)) return err(validation(`issues.${d.adr}`, 'decision_en_double'))
-      vus.add(d.adr)
-      if (cible.statut === 'appliquee') return err({ code: 'etat_incompatible', id: d.adr, statut: cible.statut })
-      let suivant: PropositionIssue
-      if (d.decision === 'ecarter') suivant = { ...cible, statut: 'ecartee', issueRetenue: null, taches: [] }
-      else {
-        const issue = IssueDecision.safeParse(d.issue ?? cible.issue)
-        if (!issue.success) return err(validation(`issues.${d.adr}`, 'issue_invalide'))
-        const taches = Decisions.safeParse({ taches: d.taches ?? [] })
-        if (!taches.success) return err(validation(`issues.${d.adr}.taches`, 'tache_invalide'))
-        const reportee = issue.data === 'reporte' || issue.data === 'complement_demande'
-        if (reportee && taches.data.taches.length === 0) return err(validation(`issues.${d.adr}.taches`, 'taches_requises'))
-        if (!reportee && taches.data.taches.length > 0) return err(validation(`issues.${d.adr}.taches`, 'taches_non_attendues'))
-        suivant = { ...cible, statut: 'retenue', issueRetenue: issue.data, taches: taches.data.taches, commentaire: d.commentaire?.trim() ?? cible.commentaire }
-      }
-      issues[i] = suivant
-    }
+    const issues = decisionsSurIssues(courant.issues, entree.issues)
+    if (!issues.ok) return issues
+    const actions = decisionsSurActions(courant.actions, entree.actions)
+    if (!actions.ok) return actions
 
-    const actions = [...courant.actions]
-    const aAjouter: ActionRevue[] = []
-    const indices = new Set<number>()
-    for (const d of entree.actions) {
-      const cible = actions[d.index]
-      if (!Number.isInteger(d.index) || cible === undefined) return err(validation(`actions.${String(d.index)}`, 'proposition_inconnue'))
-      if (indices.has(d.index)) return err(validation(`actions.${String(d.index)}`, 'decision_en_double'))
-      indices.add(d.index)
-      if (cible.statut === 'appliquee') return err({ code: 'etat_incompatible', id: `action-${String(d.index)}`, statut: cible.statut })
-      if (d.decision === 'ecarter') {
-        actions[d.index] = { ...cible, statut: 'ecartee' }
-        continue
-      }
-      const libelle = d.libelle?.trim() || cible.libelle
-      const responsable = d.responsable?.trim() || cible.responsable
-      const echeance = d.echeance ?? cible.echeance
-      if (responsable === '') return err(validation(`actions.${String(d.index)}`, 'responsable_requis'))
-      if (echeance === null) return err(validation(`actions.${String(d.index)}`, 'echeance_requise'))
-      const action = ActionRevue.safeParse({ libelle, responsable, echeance, statut: 'a_faire' })
-      if (!action.success) return err(validation(`actions.${String(d.index)}`, 'action_invalide'))
-      aAjouter.push(action.data)
-      actions[d.index] = { ...cible, libelle, responsable, echeance: action.data.echeance, statut: 'appliquee' }
-    }
-
-    // Les actions retenues entrent dans la revue en une écriture ; une action identique déjà présente n'est pas dupliquée.
-    let ajoutees = 0
-    if (aAjouter.length > 0) {
-      const ecrit = await enEcriture(async () => {
-        const fraiche = await charger(deps.depot, entree.revue, 'instance')
-        if (!fraiche.ok) return fraiche
-        const clef = (a: ActionRevue): string => JSON.stringify([a.libelle, a.responsable, a.echeance])
-        const presentes = new Set(fraiche.valeur.actions.map(clef))
-        const nouvelles = aAjouter.filter((a) => !presentes.has(clef(a)))
-        ajoutees = nouvelles.length
-        if (nouvelles.length === 0) return ok(fraiche.valeur)
-        return enregistrer(deps, { ...fraiche.valeur, actions: [...fraiche.valeur.actions, ...nouvelles] }, acces.valeur.id)
-      })
-      if (!ecrit.ok) return ecrit
-    }
-    const propositions = PropositionsRevue.safeParse({ ...courant, issues, actions })
+    const ajoutees = await ajouterActionsALaRevue(deps, entree.revue, actions.valeur.aAjouter, acces.valeur.id)
+    if (!ajoutees.ok) return ajoutees
+    const propositions = PropositionsRevue.safeParse({ ...courant, issues: issues.valeur, actions: actions.valeur.actions })
     if (!propositions.success) return err(validation('propositions', 'propositions_invalides'))
     const jointe = await joindre(deps, entree.revue, propositions.data, acces.valeur.id)
-    return jointe.ok ? ok({ propositions: propositions.data, actionsAjoutees: ajoutees }) : jointe
+    return jointe.ok ? ok({ propositions: propositions.data, actionsAjoutees: ajoutees.valeur }) : jointe
   }
 
 export type ResultatApplication = {

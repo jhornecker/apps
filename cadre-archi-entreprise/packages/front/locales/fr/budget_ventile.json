@@ -11,7 +11,14 @@
     "non_retenues": "Initiatives non retenues",
     "capex_depasse": "CAPEX dépassé",
     "opex_depasse": "OPEX dépassé",
-    "non_chiffrees": "{n} non chiffrée, non comptée | {n} non chiffrées, non comptées"
+    "non_chiffrees": "{n} non chiffrée, non comptée | {n} non chiffrées, non comptées",
+    "periode": {
+      "budget": "Budget de {periode}",
+      "retenus": "Retenus sur {periode}",
+      "reste": "Reste à affecter sur {periode}",
+      "depassement": "Dépassement sur {periode}",
+      "atterrissage": "Atterrissage annuel"
+    }
   },
   "lignes": {
     "titre": "Lignes de l'enveloppe",
