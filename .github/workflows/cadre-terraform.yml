@@ -83,6 +83,7 @@ jobs:
       TF_VAR_domaines_operateur: ${{ vars.CADRE_DOMAINES_OPERATEUR || '[]' }}
       TF_VAR_ip_operateurs: ${{ vars.CADRE_IP_OPERATEURS || '[]' }}
       TF_VAR_administrateurs: ${{ vars.CADRE_ADMINISTRATEURS_EKS || '[]' }}
+      TF_VAR_concurrence_spawner: ${{ vars.CADRE_CONCURRENCE_SPAWNER || '1' }}
       TF_VAR_entete_origine: ${{ secrets.CADRE_ENTETE_ORIGINE }}
     steps:
       - uses: actions/checkout@v4

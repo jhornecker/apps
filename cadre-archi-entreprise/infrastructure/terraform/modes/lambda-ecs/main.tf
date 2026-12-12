@@ -168,7 +168,7 @@ resource "aws_lambda_function" "spawner" {
   architectures                  = [local.arch_lambda]
   memory_size                    = 1024
   timeout                        = 900
-  reserved_concurrent_executions = 1
+  reserved_concurrent_executions = var.concurrence_spawner
   image_config { command = ["ecouter-lambda"] }
   ephemeral_storage { size = 2048 }
   vpc_config {
