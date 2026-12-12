@@ -216,6 +216,14 @@ const get = (url: string, qui: keyof typeof UTILISATEURS = 'lecteur') => serveur
 describe('NC et référentiel par l\'API', () => {
   const regle = { famille: 'saas', titre: 'Réversibilité', niveau: 'standard_technique', force: 'obligatoire', verification: 'entretien', critere: 'Clause' }
 
+  it('création rapide d\'une application (arbre des liens) : ID alloué par le serveur, entrée stricte, lecteur refusé', async () => {
+    const r = await post('creerApplication', { titre: 'CRM', nature: 'progiciel', hebergement: 'cloud', criticite: 'moyenne' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ id: 'APP-001', type: 'application', titre: 'CRM', statut: 'actuelle', creePar: expect.any(String) })
+    expect((await post('creerApplication', { titre: 'X', nature: 'progiciel', hebergement: 'cloud', criticite: 'moyenne', id: 'APP-099' })).statusCode).toBe(400)
+    expect((await post('creerApplication', { titre: 'X', nature: 'progiciel', hebergement: 'cloud', criticite: 'moyenne' }, 'lecteur')).statusCode).toBe(403)
+  })
+
   it('règle, initiative, NC, gap, remédiation, levée', async () => {
     expect((await post('creerRegle', regle)).json()).toMatchObject({ id: 'REG-SAAS-01', version: 1, origine: 'architecte' })
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })

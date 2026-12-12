@@ -98,6 +98,162 @@ const elementsDeListe = async (
   return { codes }
 }
 
+type Etat = {
+  readonly vus: Set<string>
+  readonly changements: ChangementNormalise[]
+  readonly infos: SignalSaisie[]
+  readonly prealablesDe: Map<string, PrealableSaisie>
+  readonly prealables: PrealableSaisie[]
+  readonly notes: Map<string, SignalSaisie>
+  readonly ecartees: Ecart[]
+  readonly aPreciser: APreciser[]
+  ecartes: number
+}
+
+type OptionsNormalisation = Parameters<typeof normaliserValeur>[2]
+type ChampCatalogue = NonNullable<ReturnType<typeof champSaisie>>
+type Arret = { readonly sortie: SortieOutilChat }
+
+const ecarter = (etat: Etat, champ: string, raison: RaisonEcartSource): void => {
+  if (!etat.ecartees.some((x) => x.champ === champ)) etat.ecartees.push({ champ, raison })
+}
+
+const objetDeQuestion = (e: EntreeConstruction): { type: CibleChargee['type']; id: string; titre: string } => {
+  const { cible } = e.chargee
+  return { type: cible.type, id: e.id, titre: (cible.lot?.titre ?? cible.objet.titre).slice(0, 500) }
+}
+
+const optionsNormalisation = (e: EntreeConstruction, champ: ChampCatalogue, parametre: Parameters<typeof normaliserValeur>[2]['valeursParametre'], initiative: Initiative | null): OptionsNormalisation => {
+  const { cible } = e.chargee
+  return {
+    valeursParametre: parametre,
+    valeursStatut: champ.genre === 'statut' || champ.champ === 'statut' ? (cible.lot !== null ? [...STATUTS_LOT] : statutsAtteignablesPour(cible.objet, e.ctx.utilisateur)) : undefined,
+    mode: e.mode,
+    sousEnveloppesExistantes: initiative !== null && initiative.sousEnveloppes.length > 0,
+  }
+}
+
+const estListeDeTextes = (v: ValeurSaisie): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string')
+
+/** Valeur inconnue d'une liste : jamais devinée, jamais rendue au modèle comme une erreur (RG-COR-02). Le choix déjà retenu par l'utilisateur s'applique ; sinon le code pose la question et arrête le tour. */
+const reprendreValeurInconnue = async (
+  e: EntreeConstruction, etat: Etat, c: { champ: string }, champ: ChampCatalogue, dit: string, famille: NonNullable<Extract<RefusValeur, { code: 'valeur_inconnue' }>['famille']>,
+  options: OptionsNormalisation, parametre: NonNullable<OptionsNormalisation['valeursParametre']>,
+): Promise<Arret | { readonly ecarte: true } | { readonly normalisee: Result<Normalisee, RefusValeur> }> => {
+  const { cible } = e.chargee
+  const resolu = resoudreValeur(e.ctx.conversation, { type: cible.type, champ: c.champ, brut: dit })
+  if (resolu === 'refusee') {
+    etat.ecartes++
+    etat.infos.push({ code: 'valeur_ecartee', parametres: { champ: c.champ, brut: dit.trim().slice(0, 200) } })
+    return { ecarte: true }
+  }
+  if (resolu === undefined) {
+    const candidats = champ.genre === 'code_parametre' ? candidatsParametre(parametre) : candidatsCodes(champ.genre === 'statut' ? 'statut' : champ.champ, champ.genre === 'statut' ? (options.valeursStatut ?? []) : (champ.valeurs ?? []))
+    return { sortie: await questionCorrespondance(e.ctx, { type: cible.type, champ: c.champ, brut: dit, famille, parametre: champ.parametre, objet: objetDeQuestion(e), candidats }) }
+  }
+  const creee = resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }]
+  const normalisee = normaliserValeur(champ, resolu.code, { ...options, valeursParametre: [...parametre, ...creee] })
+  if (!normalisee.ok) return { normalisee }
+  if (resolu.prealable !== null) {
+    const { code } = resolu.prealable
+    if (!etat.prealables.some((x) => x.code === code)) etat.prealables.push(resolu.prealable)
+    etat.prealablesDe.set(c.champ, resolu.prealable)
+  }
+  etat.notes.set(c.champ, noteDeChoix(dit, resolu))
+  return { normalisee }
+}
+
+const texteDit = (valeur: ValeurSaisie): string | null => (typeof valeur === 'string' ? valeur : typeof valeur === 'number' ? String(valeur) : null)
+
+const estInconnueDeListe = (n: Result<Normalisee, RefusValeur>): n is { ok: false; erreur: Extract<RefusValeur, { code: 'valeur_inconnue' }> & { famille: NonNullable<Extract<RefusValeur, { code: 'valeur_inconnue' }>['famille']> } } =>
+  !n.ok && n.erreur.code === 'valeur_inconnue' && n.erreur.famille !== null
+
+/** Normalise la valeur d'un changement ; `ecarte` : la valeur est laissée de côté, le changement suivant continue. */
+const normaliserChangement = async (
+  e: EntreeConstruction, etat: Etat, c: { champ: string; valeur: ValeurSaisie }, champ: ChampCatalogue, options: OptionsNormalisation, parametre: NonNullable<OptionsNormalisation['valeursParametre']>,
+): Promise<Arret | { readonly ecarte: true } | { readonly normalisee: Result<Normalisee, RefusValeur> }> => {
+  let valeur: ValeurSaisie = c.valeur
+  if (e.tolerant && champ.champ === 'natureValeur' && estListeDeTextes(valeur)) {
+    const liste = await elementsDeListe(e, champ, valeur, options, etat.infos)
+    if ('sortie' in liste) return liste
+    if ('refus' in liste) {
+      ecarter(etat, c.champ, raisonDeRefus(liste.refus))
+      return { ecarte: true }
+    }
+    valeur = [...liste.codes]
+  }
+  const normalisee = normaliserValeur(champ, valeur, options)
+  const dit = texteDit(valeur)
+  if (estInconnueDeListe(normalisee) && dit !== null && dit.trim() !== '') return reprendreValeurInconnue(e, etat, c, champ, dit, normalisee.erreur.famille, options, parametre)
+  return { normalisee }
+}
+
+/** Un changement de la consigne ; rend de quoi arrêter le tour, ou rien (le changement est retenu, écarté ou ignoré dans l'état). */
+const traiterChangement = async (e: EntreeConstruction, etat: Etat, c: { champ: string; valeur: ValeurSaisie }, initiative: Initiative | null): Promise<Arret | null> => {
+  const { deps, utilisateur } = e.ctx
+  const visibilite = visibiliteModele(deps, utilisateur)
+  const { cible } = e.chargee
+  const champ = champSaisie(cible.type, c.champ)
+  if (champ === undefined || !visibilite.champVisible(cible.type, champ)) {
+    if (!e.tolerant) return { sortie: erreur({ code: 'champ_inconnu', champ: c.champ }) }
+    ecarter(etat, c.champ, 'champ_hors_cible')
+    return null
+  }
+  if (etat.vus.has(c.champ)) return e.tolerant ? null : { sortie: erreur({ code: 'champ_en_double', champ: c.champ }) }
+  etat.vus.add(c.champ)
+  const parametre = champ.parametre === null ? [] : await lireParametre({ ...deps, visibilite }, champ.parametre)
+  const options = optionsNormalisation(e, champ, parametre, initiative)
+  const r = await normaliserChangement(e, etat, c, champ, options, parametre)
+  if ('sortie' in r) return r
+  if ('ecarte' in r) return null
+  const { normalisee } = r
+  if (!normalisee.ok) {
+    if (!e.tolerant) return { sortie: refus(c.champ, normalisee.erreur) }
+    ecarter(etat, c.champ, raisonDeRefus(normalisee.erreur))
+    if (normalisee.erreur.code === 'precision_requise') etat.aPreciser.push({ ...normalisee.erreur, champ: c.champ })
+    return null
+  }
+  const lue = noteDeNormalisation(normalisee.valeur.infos)
+  if (lue.note !== null) etat.notes.set(c.champ, lue.note)
+  etat.infos.push(...lue.infos)
+  etat.changements.push({ champ: c.champ, valeur: normalisee.valeur.valeur })
+  return null
+}
+
+/** Rien ne change : pas de proposition (consigne) ; la valeur lue qui est déjà celle de la fiche est dite écartée (source). */
+const sansInchanges = (e: EntreeConstruction, etat: Etat): ChangementNormalise[] => etat.changements.filter((c) => {
+  const { cible } = e.chargee
+  const champ = champSaisie(cible.type, c.champ)
+  if (champ === undefined || !estInchange(champ, c, cible)) return true
+  if (e.tolerant) ecarter(etat, c.champ, 'deja_a_cette_valeur')
+  return false
+})
+
+/** Les droits par champ : en mode strict, le premier obstacle refuse la proposition ; en mode tolérant, le champ est écarté. */
+const retenirPermis = async (e: EntreeConstruction, etat: Etat, utiles: readonly ChangementNormalise[]): Promise<Arret | { readonly retenus: ChangementNormalise[] }> => {
+  const { deps, utilisateur } = e.ctx
+  const { cible } = e.chargee
+  const retenus: ChangementNormalise[] = []
+  for (const c of utiles) {
+    const champ = champSaisie(cible.type, c.champ)
+    const obstacle = champ === undefined ? null : await obstacleSaisie(deps, utilisateur, cible, champ.commande, champ.champ, typeof c.valeur === 'string' ? c.valeur : null)
+    if (obstacle === null) { retenus.push(c); continue }
+    if (!e.tolerant) return { sortie: erreur({ code: obstacle, champ: c.champ }) }
+    ecarter(etat, c.champ, 'champ_hors_cible')
+  }
+  return { retenus }
+}
+
+const prealablesRetenus = (e: EntreeConstruction, etat: Etat, retenus: readonly ChangementNormalise[]): PrealableSaisie[] => {
+  if (!e.tolerant) return etat.prealables
+  return [...new Map(retenus.flatMap((c) => { const p = etat.prealablesDe.get(c.champ); return p === undefined ? [] : [[p.code, p] as const] })).values()]
+}
+
+const tauxAccompagnement = async (e: EntreeConstruction, initiative: Initiative | null): Promise<number | null> => {
+  if (initiative === null || !budgetActif(e.ctx.deps)) return null
+  return [...(await tousVisibles(e.ctx.deps, 'exercice'))].sort((a, b) => b.annee - a.annee)[0]?.accompagnementExternePct ?? null
+}
+
 /**
  * Traduit, vérifie et prépare les changements d'une proposition : n'écrit RIEN. En mode strict, rend la sortie d'outil de la première erreur
  * (champ inconnu, valeur illisible, droits…) ; en mode tolérant, écarte la valeur refusée. Une valeur inconnue d'une liste ouvre la question de
@@ -105,119 +261,28 @@ const elementsDeListe = async (
  */
 export const construireModification = async (e: EntreeConstruction): Promise<Construction> => {
   const { ctx, chargee, tolerant } = e
-  const { deps, utilisateur, conversation } = ctx
-  const visibilite = visibiliteModele(deps, utilisateur)
+  const { deps } = ctx
   const { cible } = chargee
-  const vus = new Set<string>()
-  const changements: ChangementNormalise[] = []
-  const infos: SignalSaisie[] = []
-  const prealablesDe = new Map<string, PrealableSaisie>()
-  const prealables: PrealableSaisie[] = []
-  const notes = new Map<string, SignalSaisie>()
-  const ecartees: Ecart[] = []
-  const aPreciser: APreciser[] = []
-  const ecarter = (champ: string, raison: RaisonEcartSource): void => {
-    if (!ecartees.some((x) => x.champ === champ)) ecartees.push({ champ, raison })
-  }
-  let ecartes = 0
+  const etat: Etat = { vus: new Set(), changements: [], infos: [], prealablesDe: new Map(), prealables: [], notes: new Map(), ecartees: [], aPreciser: [], ecartes: 0 }
   const initiative: Initiative | null = cible.objet.type === 'initiative' ? cible.objet : null
   for (const c of e.changements) {
-    const champ = champSaisie(cible.type, c.champ)
-    if (champ === undefined || !visibilite.champVisible(cible.type, champ)) {
-      if (!tolerant) return { sortie: erreur({ code: 'champ_inconnu', champ: c.champ }) }
-      ecarter(c.champ, 'champ_hors_cible')
-      continue
-    }
-    if (vus.has(c.champ)) {
-      if (!tolerant) return { sortie: erreur({ code: 'champ_en_double', champ: c.champ }) }
-      continue
-    }
-    vus.add(c.champ)
-    const parametre = champ.parametre === null ? [] : await lireParametre({ ...deps, visibilite }, champ.parametre)
-    const options = {
-      valeursParametre: parametre,
-      valeursStatut: champ.genre === 'statut' || champ.champ === 'statut' ? (cible.lot !== null ? [...STATUTS_LOT] : statutsAtteignablesPour(cible.objet, utilisateur)) : undefined,
-      mode: e.mode,
-      sousEnveloppesExistantes: initiative !== null && initiative.sousEnveloppes.length > 0,
-    }
-    let valeur: ValeurSaisie = c.valeur
-    if (tolerant && champ.champ === 'natureValeur' && Array.isArray(valeur) && valeur.every((x) => typeof x === 'string')) {
-      const liste = await elementsDeListe(e, champ, valeur as string[], options, infos)
-      if ('sortie' in liste) return liste
-      if ('refus' in liste) {
-        ecarter(c.champ, raisonDeRefus(liste.refus))
-        continue
-      }
-      valeur = [...liste.codes]
-    }
-    let normalisee: Result<Normalisee, RefusValeur> = normaliserValeur(champ, valeur, options)
-    const dit = typeof valeur === 'string' ? valeur : typeof valeur === 'number' ? String(valeur) : null
-    // Valeur inconnue d'une liste : jamais devinée, jamais rendue au modèle comme une erreur (RG-COR-02). Le choix déjà retenu par l'utilisateur
-    // s'applique ; sinon le code pose la question et arrête le tour.
-    if (!normalisee.ok && normalisee.erreur.code === 'valeur_inconnue' && normalisee.erreur.famille !== null && dit !== null && dit.trim() !== '') {
-      const { famille } = normalisee.erreur
-      const resolu = resoudreValeur(conversation, { type: cible.type, champ: c.champ, brut: dit })
-      if (resolu === 'refusee') {
-        ecartes++
-        infos.push({ code: 'valeur_ecartee', parametres: { champ: c.champ, brut: dit.trim().slice(0, 200) } })
-        continue
-      }
-      if (resolu === undefined) {
-        const candidats = champ.genre === 'code_parametre' ? candidatsParametre(parametre) : candidatsCodes(champ.genre === 'statut' ? 'statut' : champ.champ, champ.genre === 'statut' ? (options.valeursStatut ?? []) : (champ.valeurs ?? []))
-        return { sortie: await questionCorrespondance(ctx, { type: cible.type, champ: c.champ, brut: dit, famille, parametre: champ.parametre, objet: { type: cible.type, id: e.id, titre: (cible.lot?.titre ?? cible.objet.titre).slice(0, 500) }, candidats }) }
-      }
-      const creee = resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }]
-      normalisee = normaliserValeur(champ, resolu.code, { ...options, valeursParametre: [...parametre, ...creee] })
-      if (normalisee.ok && resolu.prealable !== null) {
-        if (!prealables.some((x) => x.code === resolu.prealable?.code)) prealables.push(resolu.prealable)
-        prealablesDe.set(c.champ, resolu.prealable)
-      }
-      if (normalisee.ok) notes.set(c.champ, noteDeChoix(dit, resolu))
-    }
-    if (!normalisee.ok) {
-      if (!tolerant) return { sortie: refus(c.champ, normalisee.erreur) }
-      ecarter(c.champ, raisonDeRefus(normalisee.erreur))
-      if (normalisee.erreur.code === 'precision_requise') aPreciser.push({ ...normalisee.erreur, champ: c.champ })
-      continue
-    }
-    const lue = noteDeNormalisation(normalisee.valeur.infos)
-    if (lue.note !== null) notes.set(c.champ, lue.note)
-    infos.push(...lue.infos)
-    changements.push({ champ: c.champ, valeur: normalisee.valeur.valeur })
+    const arret = await traiterChangement(e, etat, c, initiative)
+    if (arret !== null) return arret
   }
   // Toutes les valeurs ont été laissées telles quelles à la demande de l'utilisateur : rien à proposer.
-  if (!tolerant && changements.length === 0 && ecartes > 0) return { sortie: erreur({ code: 'rien_a_modifier' }) }
-  // Rien ne change : pas de proposition (consigne) ; la valeur lue qui est déjà celle de la fiche est dite écartée (source).
-  const utiles = changements.filter((c) => {
-    const champ = champSaisie(cible.type, c.champ)
-    if (champ === undefined || !estInchange(champ, c, cible)) return true
-    if (tolerant) ecarter(c.champ, 'deja_a_cette_valeur')
-    return false
-  })
+  if (!tolerant && etat.changements.length === 0 && etat.ecartes > 0) return { sortie: erreur({ code: 'rien_a_modifier' }) }
+  const utiles = sansInchanges(e, etat)
   if (!tolerant && utiles.length === 0) return { sortie: erreur({ code: 'deja_a_cette_valeur' }) }
-  const retenus: ChangementNormalise[] = []
-  for (const c of utiles) {
-    const champ = champSaisie(cible.type, c.champ)
-    if (champ === undefined) {
-      retenus.push(c)
-      continue
-    }
-    const vers = typeof c.valeur === 'string' ? c.valeur : null
-    const obstacle = await obstacleSaisie(deps, utilisateur, cible, champ.commande, champ.champ, vers)
-    if (obstacle === null) {
-      retenus.push(c)
-      continue
-    }
-    if (!tolerant) return { sortie: erreur({ code: obstacle, champ: c.champ }) }
-    ecarter(c.champ, 'champ_hors_cible')
-  }
-  const gardes = tolerant ? [...new Map(retenus.flatMap((c) => { const p = prealablesDe.get(c.champ); return p === undefined ? [] : [[p.code, p] as const] })).values()] : prealables
+  const permis = await retenirPermis(e, etat, utiles)
+  if ('sortie' in permis) return permis
+  const { retenus } = permis
+  const gardes = prealablesRetenus(e, etat, retenus)
+  const infos = [...etat.infos]
   if (gardes.length > 0) infos.push({ code: 'portefeuille_a_completer', parametres: {} })
-  const taux = initiative !== null && budgetActif(deps) && retenus.length > 0 ? ([...(await tousVisibles(deps, 'exercice'))].sort((a, b) => b.annee - a.annee)[0]?.accompagnementExternePct ?? null) : null
-  const notesFinales = new Map([...notes, ...(e.notesImposees ?? [])])
-  const lignes: readonly LigneSaisie[] = retenus.length === 0 ? [] : lignesSaisie(cible, retenus, taux, notesFinales)
+  const taux = retenus.length > 0 ? await tauxAccompagnement(e, initiative) : null
+  const lignes: readonly LigneSaisie[] = retenus.length === 0 ? [] : lignesSaisie(cible, retenus, taux, new Map([...etat.notes, ...(e.notesImposees ?? [])]))
   const { alertes, infos: infosCalcul } = retenus.length === 0 ? { alertes: [], infos: [] } : await alertesSaisie(deps, cible, retenus, ctx.donneesLues)
-  return { construite: { utiles: retenus, lignes, alertes, infos: [...infos, ...infosCalcul], prealables: gardes, ecartees, aPreciser } }
+  return { construite: { utiles: retenus, lignes, alertes, infos: [...infos, ...infosCalcul], prealables: gardes, ecartees: etat.ecartees, aPreciser: etat.aPreciser } }
 }
 
 /** Ce qui s'ajoute à la proposition quand elle vient d'une source (UX-E13-L3). */

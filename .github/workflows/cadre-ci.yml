@@ -58,6 +58,26 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
 
+  infrastructure:
+    # Hub et spawner multi-client : projets npm autonomes, hors du workspace pnpm (le hub réutilise le spawner par chemin relatif).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cadre-archi-entreprise/infrastructure
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            cadre-archi-entreprise/infrastructure/spawner/package-lock.json
+            cadre-archi-entreprise/infrastructure/hub/package-lock.json
+      - run: npm ci --prefix spawner && npm ci --prefix hub
+      - run: cd spawner && npx tsc --noEmit && npx vitest run
+      - run: cd hub && npx tsc --noEmit && npx vitest run
+
   images:
     runs-on: ubuntu-latest
     timeout-minutes: 20

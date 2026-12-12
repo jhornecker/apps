@@ -1,4 +1,4 @@
-import type { ChampSaisie, FamilleListe, FormatDate, UniteMontant, ValeurNormalisee } from '@cadre/domaine'
+import { trimestreDeDate, type ChampSaisie, type FamilleListe, type FormatDate, type UniteMontant, type ValeurNormalisee } from '@cadre/domaine'
 import type { Cellule } from '../../ports/import.ts'
 import { comparable } from '../modification/comparable.ts'
 import { lireTrimestre, normaliserValeur } from '../modification/normaliser.ts'
@@ -77,8 +77,6 @@ export const lireDateCellule = (c: Cellule, format: FormatDate | null): string |
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== `${a}-${m}-${j}` ? undefined : `${a}-${m}-${j}`
 }
 
-/** Trimestre `AAAA-Tn` d'une date `AAAA-MM-JJ`. */
-const trimestreDeDate = (date: string): string => `${date.slice(0, 4)}-T${String(Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1)}`
 
 const illisible = (c: Cellule): Conversion => ({ genre: 'illisible', brut: texteDe(c).slice(0, 120) })
 

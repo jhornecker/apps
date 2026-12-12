@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseDocument } from 'yaml'
-import { lireDescripteur, verifierDomainesLibres, type Descripteur } from './descripteur.ts'
+import { lireDescripteur, verifierDomainesLibres, verifierUrlEtAppliLibres, type Descripteur } from './descripteur.ts'
 import type { NomBrique, EtatBriqueValeur } from './echanges.ts'
 import type { Pilotage } from './etat.ts'
 import type { Executeur, ResultatCommande } from './executeur.ts'
@@ -117,6 +117,7 @@ export const ecrireSecrets = async (ctx: Contexte, code: string, r: SecretsRasse
 export const controlerDomaines = async (ctx: Contexte, d: Descripteur): Promise<void> => {
   const autres = await lireAutresDescripteurs(ctx.racine, d.code, ctx.ecrireErreur)
   verifierDomainesLibres(d, autres, ctx.domainesOperateur)
+  verifierUrlEtAppliLibres(d, autres)
 }
 
 export const verifierSecretsPresents = (d: Descripteur, secrets: Secrets): void => {

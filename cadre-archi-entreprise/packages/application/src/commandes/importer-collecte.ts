@@ -6,7 +6,7 @@ import { budgetActif, type DepsExtensions } from '../extensions.ts'
 import { lireFeuille, normaliser } from '../import/analyse.ts'
 import { fusionnerInitiative, notationImportee } from '../import/collecte.ts'
 import { FEUILLES_COLLECTE, feuilleDeType, type TypeFeuille } from '../import/gabarits.ts'
-import { construire, interpreter } from '../import/interpreter.ts'
+import { construire, interpreter, type Interprete } from '../import/interpreter.ts'
 import type { LecteurClasseur } from '../ports/import.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -193,63 +193,109 @@ const controlerReferences = async (c: Contexte, type: 'application' | 'initiativ
   return erreurs
 }
 
+/** Ligne d'application ou d'initiative en cours de traitement : ce que partagent le chemin de mise à jour et celui de création. */
+type LigneObjet = {
+  readonly c: Contexte
+  readonly type: 'application' | 'initiative'
+  readonly lu: Interprete
+  readonly champs: Record<string, unknown>
+  readonly idDonne: string
+  readonly bilan: (issue: IssueCollecte, id: string | null, erreurs?: readonly ProblemeLigne[]) => BilanLigne
+}
+
+/** Clore ou abandonner une initiative passe par sa commande (motif, statut d'avant l'abandon) : jamais par le classeur. */
+const refusMiseAJour = (type: 'application' | 'initiative', existant: Objet, champs: Record<string, unknown>): ProblemeLigne | null => {
+  if (existant.type !== type) return { colonne: 'id', code: 'type_different' }
+  if (archive(existant)) return { colonne: 'id', code: 'objet_archive' }
+  const statut = champs['statut']
+  if (typeof statut !== 'string') return null
+  if (existant.type === 'initiative' && statut !== existant.statut && FINALS_INITIATIVE.includes(statut)) return { colonne: 'statut', code: 'statut_final_hors_classeur' }
+  return verifierTransition(type, existant.statut, statut).ok ? null : { colonne: 'statut', code: 'transition_interdite' }
+}
+
+/** Objet existant fusionné avec les cellules remplies, chiffrage (règles des commandes Budget) et notation compris. */
+const candidatMisAJour = async ({ c, lu, champs }: LigneObjet, existant: Objet): Promise<Result<Objet, ProblemeLigne>> => {
+  const compose = { champs, notation: lu.notation, saisieWsjf: lu.saisieWsjf, erreurs: [] }
+  const fusion: Result<Objet, ErreurCommande> = existant.type === 'initiative' ? fusionnerInitiative(existant, compose) : ok({ ...existant, ...champs } as Objet)
+  if (!fusion.ok) return err(enErreur(fusion.erreur))
+  // Chiffrage et durée : règles des commandes Budget (exercice clos, RG-AJU-09, étalement, taille des lots).
+  const chiffre = existant.type === 'initiative' && fusion.valeur.type === 'initiative' ? await chiffrageImporte(c.deps, existant, fusion.valeur) : fusion
+  if (!chiffre.ok) return err(enErreur(chiffre.erreur, 'coutBuild'))
+  const avecLiens = { ...chiffre.valeur, liens: [...existant.liens, ...liensNouveaux(existant.liens, lu.liens)] } as Objet
+  const candidat = avecLiens.type === 'application' ? notationImportee(avecLiens, existant as Application, lu.notation, c.par, c.le) : ok(avecLiens)
+  return candidat.ok ? ok(candidat.valeur) : err(enErreur(candidat.erreur))
+}
+
+const mettreAJourObjet = async (x: LigneObjet, existant: Objet): Promise<BilanLigne> => {
+  const { c, idDonne } = x
+  const refus = refusMiseAJour(x.type, existant, x.champs)
+  if (refus !== null) return x.bilan('erreur', idDonne, [refus])
+  const candidat = await candidatMisAJour(x, existant)
+  if (!candidat.ok) return x.bilan('erreur', idDonne, [candidat.erreur])
+  const controle = await pourPreparer(c, candidat.valeur)
+  const prepare = await preparer(c.deps, controle, c.par)
+  if (!prepare.ok) return x.bilan('erreur', idDonne, [enErreur(prepare.erreur)])
+  // Recharger le même fichier n'écrit rien : aucune version d'historique.
+  if (controle.liens.length === candidat.valeur.liens.length && stable(sansRevueFigee(existant, prepare.valeur)) === stable(existant)) return x.bilan('inchange', idDonne)
+  if (!c.ecrire) return x.bilan('mis_a_jour', idDonne)
+  const ecrit = await enregistrer(c.deps, candidat.valeur, c.par, NOTE)
+  return ecrit.ok ? x.bilan('mis_a_jour', idDonne) : x.bilan('erreur', idDonne, [enErreur(ecrit.erreur)])
+}
+
+/** Création : l'ID du fichier, sinon le prochain ID libre (rendu au compte rendu, à recopier dans le fichier). */
+const idDeCreation = async (c: Contexte, type: 'application' | 'initiative', idDonne: string): Promise<string> => {
+  if (idDonne !== '') return idDonne
+  return c.ecrire ? await prochainId(c.deps.depot, type) : `${type === 'application' ? 'APP' : 'INI'}-999999`
+}
+
+const candidatCreation = async ({ c, type, lu, champs }: LigneObjet, id: string): Promise<Result<Objet, ProblemeLigne>> => {
+  const base = { creeLe: c.le, creePar: c.par, modifieLe: c.le, modifiePar: c.par }
+  const construit = SchemaObjet.safeParse(construire(type, id, champs, lu.liens, base))
+  if (!construit.success) return err({ colonne: String(construit.error.issues[0]?.path[0] ?? ''), code: 'valeur_invalide' })
+  const chiffre = construit.data.type === 'initiative' ? await chiffrageImporte(c.deps, null, construit.data) : ok(construit.data)
+  if (!chiffre.ok) return err(enErreur(chiffre.erreur, 'coutBuild'))
+  const candidat = chiffre.valeur.type === 'application' ? notationImportee(chiffre.valeur, null, lu.notation, c.par, c.le) : ok(chiffre.valeur)
+  return candidat.ok ? ok(candidat.valeur) : err(enErreur(candidat.erreur))
+}
+
+const creerObjet = async (x: LigneObjet): Promise<BilanLigne> => {
+  const { c, type, idDonne } = x
+  const idLigne = idDonne || null
+  const candidat = await candidatCreation(x, await idDeCreation(c, type, idDonne))
+  if (!candidat.ok) return x.bilan('erreur', idLigne, [candidat.erreur])
+  if (!c.ecrire) {
+    const prepare = await preparer(c.deps, await pourPreparer(c, candidat.valeur), c.par)
+    return prepare.ok ? x.bilan('cree', idLigne) : x.bilan('erreur', idLigne, [enErreur(prepare.erreur)])
+  }
+  const ecrit = await enregistrer(c.deps, candidat.valeur, c.par, NOTE)
+  return ecrit.ok ? x.bilan('cree', ecrit.valeur.id) : x.bilan('erreur', idLigne, [enErreur(ecrit.erreur)])
+}
+
+const avertissementsBudget = (c: Contexte, l: LigneLue, type: 'application' | 'initiative'): ProblemeLigne[] =>
+  budgetActif(c.deps) ? [] : feuilleDeType(type).colonnes.filter((col) => col.extension === 'budget' && (l.brut[col.cle] ?? '').trim() !== '').map((col) => ({ colonne: col.cle, code: 'extension_inactive' }))
+
+const erreursDeLigneObjet = async (c: Contexte, l: LigneLue, type: 'application' | 'initiative', lu: Interprete): Promise<ProblemeLigne[]> => {
+  const erreurs: ProblemeLigne[] = [...lu.erreurs, ...lu.refs.map((r) => ({ colonne: r.colonne, code: 'id_invalide' }))]
+  if (c.doublons.has(l.cle)) erreurs.push({ colonne: 'id', code: 'id_en_double' })
+  if (erreurs.length === 0) erreurs.push(...(await controlerReferences(c, type, lu.liens, lu.champs)))
+  return erreurs
+}
+
 const traiterObjet = async (c: Contexte, l: LigneLue, type: 'application' | 'initiative'): Promise<BilanLigne> => {
   const idDonne = identifiant(l)
   const titre = (l.brut['titre'] ?? '').trim()
   const lu = interpreter(type, l.brut, { idAttribue: idDonne === '' })
-  const avertissements: ProblemeLigne[] = budgetActif(c.deps) ? [] : feuilleDeType(type).colonnes.filter((col) => col.extension === 'budget' && (l.brut[col.cle] ?? '').trim() !== '').map((col) => ({ colonne: col.cle, code: 'extension_inactive' }))
-  const erreurs: ProblemeLigne[] = [...lu.erreurs, ...lu.refs.map((r) => ({ colonne: r.colonne, code: 'id_invalide' }))]
-  if (c.doublons.has(l.cle)) erreurs.push({ colonne: 'id', code: 'id_en_double' })
-  if (erreurs.length === 0) erreurs.push(...(await controlerReferences(c, type, lu.liens, lu.champs)))
-  if (erreurs.length > 0) return bilan(l, titre, 'erreur', idDonne || null, erreurs, avertissements)
-  const champs = sansBudgetInactif(c.deps, lu.champs)
+  const avertissements = avertissementsBudget(c, l, type)
+  const bilanLigne: LigneObjet['bilan'] = (issue, id, erreurs = []) => bilan(l, titre, issue, id, erreurs, avertissements)
+  const erreurs = await erreursDeLigneObjet(c, l, type, lu)
+  if (erreurs.length > 0) return bilanLigne('erreur', idDonne || null, erreurs)
+  const x: LigneObjet = { c, type, lu, champs: sansBudgetInactif(c.deps, lu.champs), idDonne, bilan: bilanLigne }
   const lue = idDonne === '' ? undefined : await c.deps.depot.lire(idDonne as ObjetId)
-  if (lue?.ok === true) {
-    const existant = lue.valeur
-    if (existant.type !== type) return bilan(l, titre, 'erreur', idDonne, [{ colonne: 'id', code: 'type_different' }], avertissements)
-    if (archive(existant)) return bilan(l, titre, 'erreur', idDonne, [{ colonne: 'id', code: 'objet_archive' }], avertissements)
-    const statut = champs['statut']
-    // Clore ou abandonner une initiative passe par sa commande (motif, statut d'avant l'abandon) : jamais par le classeur.
-    if (existant.type === 'initiative' && typeof statut === 'string' && statut !== existant.statut && FINALS_INITIATIVE.includes(statut)) {
-      return bilan(l, titre, 'erreur', idDonne, [{ colonne: 'statut', code: 'statut_final_hors_classeur' }], avertissements)
-    }
-    if (typeof statut === 'string' && !verifierTransition(type, existant.statut, statut).ok) return bilan(l, titre, 'erreur', idDonne, [{ colonne: 'statut', code: 'transition_interdite' }], avertissements)
-    const compose = { champs, notation: lu.notation, saisieWsjf: lu.saisieWsjf, erreurs: [] }
-    const fusion: Result<Objet, ErreurCommande> = existant.type === 'initiative' ? fusionnerInitiative(existant, compose) : ok({ ...existant, ...champs } as Objet)
-    if (!fusion.ok) return bilan(l, titre, 'erreur', idDonne, [enErreur(fusion.erreur)], avertissements)
-    // Chiffrage et durée : règles des commandes Budget (exercice clos, RG-AJU-09, étalement, taille des lots).
-    const chiffre = existant.type === 'initiative' && fusion.valeur.type === 'initiative' ? await chiffrageImporte(c.deps, existant, fusion.valeur) : fusion
-    if (!chiffre.ok) return bilan(l, titre, 'erreur', idDonne, [enErreur(chiffre.erreur, 'coutBuild')], avertissements)
-    const avecLiens = { ...chiffre.valeur, liens: [...existant.liens, ...liensNouveaux(existant.liens, lu.liens)] } as Objet
-    const candidat = avecLiens.type === 'application' ? notationImportee(avecLiens, existant as Application, lu.notation, c.par, c.le) : ok(avecLiens)
-    if (!candidat.ok) return bilan(l, titre, 'erreur', idDonne, [enErreur(candidat.erreur)], avertissements)
-    const controle = await pourPreparer(c, candidat.valeur)
-    const prepare = await preparer(c.deps, controle, c.par)
-    if (!prepare.ok) return bilan(l, titre, 'erreur', idDonne, [enErreur(prepare.erreur)], avertissements)
-    // Recharger le même fichier n'écrit rien : aucune version d'historique.
-    if (controle.liens.length === candidat.valeur.liens.length && stable(sansRevueFigee(existant, prepare.valeur)) === stable(existant)) return bilan(l, titre, 'inchange', idDonne, [], avertissements)
-    if (!c.ecrire) return bilan(l, titre, 'mis_a_jour', idDonne, [], avertissements)
-    const ecrit = await enregistrer(c.deps, candidat.valeur, c.par, NOTE)
-    return ecrit.ok ? bilan(l, titre, 'mis_a_jour', idDonne, [], avertissements) : bilan(l, titre, 'erreur', idDonne, [enErreur(ecrit.erreur)], avertissements)
-  }
+  if (lue?.ok === true) return mettreAJourObjet(x, lue.valeur)
   // Une ligne sans ID dont le titre existe déjà : probable doublon, signalé sans bloquer (l'ID trouvé est rendu, à recopier pour mettre à jour).
   const homonyme = idDonne === '' && titre !== '' ? (await titresDe(c, type)).get(normaliser(titre)) : undefined
   if (homonyme !== undefined) avertissements.push({ colonne: 'titre', code: 'titre_existant', detail: homonyme })
-  // Création : l'ID du fichier, sinon le prochain ID libre (rendu au compte rendu, à recopier dans le fichier).
-  const id = idDonne !== '' ? idDonne : c.ecrire ? await prochainId(c.deps.depot, type) : `${type === 'application' ? 'APP' : 'INI'}-999999`
-  const base = { creeLe: c.le, creePar: c.par, modifieLe: c.le, modifiePar: c.par }
-  const construit = SchemaObjet.safeParse(construire(type, id, champs, lu.liens, base))
-  if (!construit.success) return bilan(l, titre, 'erreur', idDonne || null, [{ colonne: String(construit.error.issues[0]?.path[0] ?? ''), code: 'valeur_invalide' }], avertissements)
-  const chiffre = construit.data.type === 'initiative' ? await chiffrageImporte(c.deps, null, construit.data) : ok(construit.data)
-  if (!chiffre.ok) return bilan(l, titre, 'erreur', idDonne || null, [enErreur(chiffre.erreur, 'coutBuild')], avertissements)
-  const candidat = chiffre.valeur.type === 'application' ? notationImportee(chiffre.valeur, null, lu.notation, c.par, c.le) : ok(chiffre.valeur)
-  if (!candidat.ok) return bilan(l, titre, 'erreur', idDonne || null, [enErreur(candidat.erreur)], avertissements)
-  if (!c.ecrire) {
-    const prepare = await preparer(c.deps, await pourPreparer(c, candidat.valeur), c.par)
-    return prepare.ok ? bilan(l, titre, 'cree', idDonne || null, [], avertissements) : bilan(l, titre, 'erreur', idDonne || null, [enErreur(prepare.erreur)], avertissements)
-  }
-  const ecrit = await enregistrer(c.deps, candidat.valeur, c.par, NOTE)
-  return ecrit.ok ? bilan(l, titre, 'cree', ecrit.valeur.id, [], avertissements) : bilan(l, titre, 'erreur', idDonne || null, [enErreur(ecrit.erreur)], avertissements)
+  return creerObjet(x)
 }
 
 // --- Lots -------------------------------------------------------------------------------------------------------

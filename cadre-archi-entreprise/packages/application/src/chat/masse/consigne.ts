@@ -47,6 +47,115 @@ const segmentChiffre = async (ctx: ContexteOutilChat, ids: readonly string[], ch
 /** Choix d'une question sur la nature : ceux de L1, plus `toutes` (masse seulement : « les budgets » de toutes natures). */
 const CHOIX_NATURE = [...AMBIGUITES.nature_sous_enveloppe.choix, { code: 'toutes', libelle: 'toutes les sous-enveloppes' }]
 
+type Arret = { readonly sortie: SortieOutilChat }
+type Normalisation = ReturnType<typeof normaliserValeur>
+type ChampCatalogue = NonNullable<ReturnType<typeof champSaisie>>
+type OptionsNormalisation = Parameters<typeof normaliserValeur>[2]
+
+type Etat = {
+  readonly consigne: ConsigneChamp[]
+  readonly prealables: PrealableSaisie[]
+  readonly infos: SignalSaisie[]
+  readonly vus: Set<string>
+}
+
+type Demande = {
+  readonly ctx: ContexteOutilChat
+  readonly type: TypeMasse
+  readonly entree: EntreeConsigne
+  readonly nombreLignes: number
+  readonly ids: readonly string[]
+  readonly charger: ChargerCible
+}
+
+const ajouter = (etat: Etat, c: ConsigneChamp): boolean => {
+  const valide = ConsigneChamp.safeParse(c)
+  if (!valide.success) return false
+  etat.consigne.push(valide.data)
+  etat.infos.push(decrireRegle(valide.data))
+  return true
+}
+
+/** Le champ du catalogue visible, massable et dit une seule fois ; exactement un de `valeur` et `regle`. */
+const controlerChamp = (d: Demande, etat: Etat, c: ChangementMasse): Arret | { readonly champ: ChampCatalogue; readonly massable: readonly string[] } => {
+  const generique = CHAMPS_GENERIQUES[d.type]?.[c.champ]
+  if (generique !== undefined) return { sortie: refus(c.champ, { code: 'precision_requise', ambiguite: generique, choix: AMBIGUITES[generique].choix }) }
+  const champ = champSaisie(d.type, c.champ)
+  if (champ === undefined || !visibiliteModele(d.ctx.deps, d.ctx.utilisateur).champVisible(d.type, champ)) return { sortie: erreur({ code: 'champ_inconnu', champ: c.champ }) }
+  if (etat.vus.has(c.champ)) return { sortie: erreur({ code: 'champ_en_double', champ: c.champ }) }
+  etat.vus.add(c.champ)
+  const massable = champMassable(champ)
+  if (massable.length === 0) return { sortie: erreur({ code: 'champ_hors_masse', champ: c.champ }) }
+  if ((c.valeur === undefined) === (c.regle === undefined)) return { sortie: erreur({ code: 'regle_hors_champ', champ: c.champ }) }
+  return { champ, massable }
+}
+
+const traiterRegle = (etat: Etat, c: ChangementMasse & { regle: NonNullable<ChangementMasse['regle']> }, champ: ChampCatalogue, massable: readonly string[]): Arret | null => {
+  const { regle } = c
+  if (!massable.includes(regle.genre) || (regle.genre === 'pourcentage' && champ.genre !== 'sous_enveloppes' && regle.nature !== undefined)) return { sortie: erreur({ code: 'regle_hors_champ', champ: c.champ }) }
+  if (regle.genre === 'pourcentage' && champ.genre === 'sous_enveloppes' && regle.nature === undefined) return { sortie: refus(c.champ, { code: 'precision_requise', ambiguite: 'nature_sous_enveloppe', choix: CHOIX_NATURE }) }
+  const lue = RegleMasse.safeParse(regle.genre === 'pourcentage' ? { genre: 'pourcentage', pct: regle.pct, nature: regle.nature ?? null } : { genre: 'decalage', trimestres: regle.trimestres })
+  if (!lue.success || !ajouter(etat, { champ: c.champ, regle: lue.data, valeur: null })) return { sortie: refus(c.champ, { code: 'hors_echelle' }) }
+  return null
+}
+
+/** Valeur inconnue d'une liste : jamais devinée (RG-COR-02). Une seule question pour tout le segment ; le choix déjà retenu s'applique. */
+const reprendreValeurInconnue = async (
+  d: Demande, etat: Etat, c: ChangementMasse, champ: ChampCatalogue, dit: string, famille: NonNullable<Extract<NonNullable<Extract<Normalisation, { ok: false }>['erreur']>, { code: 'valeur_inconnue' }>['famille']>,
+  options: OptionsNormalisation, parametre: NonNullable<OptionsNormalisation['valeursParametre']>,
+): Promise<Arret | { readonly ecarte: true } | { readonly normalisee: Normalisation }> => {
+  const resolu = resoudreValeur(d.ctx.conversation, { type: d.type, champ: c.champ, brut: dit })
+  if (resolu === 'refusee') {
+    etat.infos.push({ code: 'valeur_ecartee', parametres: { champ: c.champ, brut: dit.trim().slice(0, 200) } })
+    return { ecarte: true }
+  }
+  if (resolu === undefined) {
+    const candidats = champ.genre === 'code_parametre' ? candidatsParametre(parametre) : candidatsCodes(champ.genre === 'statut' ? 'statut' : champ.champ, champ.genre === 'statut' ? (options.valeursStatut ?? []) : (champ.valeurs ?? []))
+    return { sortie: await questionCorrespondance(d.ctx, { type: d.type, champ: c.champ, brut: dit, famille, parametre: champ.parametre, objet: { type: d.type, id: null, titre: null }, candidats, occurrences: d.nombreLignes }) }
+  }
+  const creee = resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }]
+  const normalisee = normaliserValeur(champ, resolu.code, { ...options, valeursParametre: [...parametre, ...creee] })
+  if (normalisee.ok && resolu.prealable !== null) {
+    const { code, libelle } = resolu.prealable
+    if (!etat.prealables.some((x) => x.code === code)) etat.prealables.push(resolu.prealable)
+    etat.infos.push({ code: 'valeur_creee', parametres: { champ: c.champ, libelle } }, { code: 'portefeuille_a_completer', parametres: {} })
+  }
+  return { normalisee }
+}
+
+const optionsNormalisation = async (d: Demande, champ: ChampCatalogue, parametre: NonNullable<OptionsNormalisation['valeursParametre']>): Promise<OptionsNormalisation> => ({
+  valeursParametre: parametre,
+  valeursStatut: champ.genre === 'statut' || champ.champ === 'statut' ? statutsDuType(d.type as TypeObjet) : undefined,
+  mode: d.entree.mode,
+  sousEnveloppesExistantes: champ.genre === 'sous_enveloppes' ? await segmentChiffre(d.ctx, d.ids, d.charger) : false,
+})
+
+const traiterValeur = async (d: Demande, etat: Etat, c: ChangementMasse, champ: ChampCatalogue): Promise<Arret | null> => {
+  const { ctx } = d
+  const visibilite = visibiliteModele(ctx.deps, ctx.utilisateur)
+  const parametre = champ.parametre === null ? [] : await lireParametre({ ...ctx.deps, visibilite }, champ.parametre)
+  const options = await optionsNormalisation(d, champ, parametre)
+  const valeur = c.valeur ?? null
+  let normalisee = normaliserValeur(champ, valeur, options)
+  const dit = typeof valeur === 'string' ? valeur : typeof valeur === 'number' ? String(valeur) : null
+  if (!normalisee.ok && normalisee.erreur.code === 'valeur_inconnue' && normalisee.erreur.famille !== null && dit !== null && dit.trim() !== '') {
+    const r = await reprendreValeurInconnue(d, etat, c, champ, dit, normalisee.erreur.famille, options, parametre)
+    if ('sortie' in r) return r
+    if ('ecarte' in r) return null
+    normalisee = r.normalisee
+  }
+  if (!normalisee.ok) return { sortie: refus(c.champ, normalisee.erreur) }
+  etat.infos.push(...normalisee.valeur.infos)
+  const fixe: ValeurNormalisee = normalisee.valeur.valeur
+  return ajouter(etat, { champ: c.champ, regle: { genre: 'valeur' }, valeur: fixe }) ? null : { sortie: refus(c.champ, { code: 'valeur_invalide' }) }
+}
+
+const traiterChangement = async (d: Demande, etat: Etat, c: ChangementMasse): Promise<Arret | null> => {
+  const controle = controlerChamp(d, etat, c)
+  if ('sortie' in controle) return controle
+  return c.regle === undefined ? traiterValeur(d, etat, c, controle.champ) : traiterRegle(etat, { ...c, regle: c.regle }, controle.champ, controle.massable)
+}
+
 /**
  * RG-SEG-02, 09, 10 : normalise la consigne **une fois** pour tout le segment. Catalogue **visible** de l'utilisateur et `champMassable` (`champ_inconnu`,
  * `champ_hors_masse`, `champ_en_double`, `regle_hors_champ`) ; valeur fixe normalisée par `normaliserValeur` ; mots génériques (`CHAMPS_GENERIQUES` : « les budgets »)
@@ -57,76 +166,13 @@ const CHOIX_NATURE = [...AMBIGUITES.nature_sous_enveloppe.choix, { code: 'toutes
 export const normaliserConsigne = async (
   ctx: ContexteOutilChat, type: TypeMasse, entree: EntreeConsigne, nombreLignes: number, ids: readonly string[] = [], charger: ChargerCible = chargerCible,
 ): Promise<{ readonly consigne: ConsigneChamp[]; readonly prealables: PrealableSaisie[]; readonly infos: SignalSaisie[] } | { readonly sortie: SortieOutilChat }> => {
-  const { deps, utilisateur, conversation } = ctx
-  const visibilite = visibiliteModele(deps, utilisateur)
-  const consigne: ConsigneChamp[] = []
-  const prealables: PrealableSaisie[] = []
-  const infos: SignalSaisie[] = []
-  const vus = new Set<string>()
-  const ajouter = (c: ConsigneChamp): boolean => {
-    const valide = ConsigneChamp.safeParse(c)
-    if (!valide.success) return false
-    consigne.push(valide.data)
-    infos.push(decrireRegle(valide.data))
-    return true
-  }
+  const demande: Demande = { ctx, type, entree, nombreLignes, ids, charger }
+  const etat: Etat = { consigne: [], prealables: [], infos: [], vus: new Set() }
   for (const c of entree.changements) {
-    const generique = CHAMPS_GENERIQUES[type]?.[c.champ]
-    if (generique !== undefined) return { sortie: refus(c.champ, { code: 'precision_requise', ambiguite: generique, choix: AMBIGUITES[generique].choix }) }
-    const champ = champSaisie(type, c.champ)
-    if (champ === undefined || !visibilite.champVisible(type, champ)) return { sortie: erreur({ code: 'champ_inconnu', champ: c.champ }) }
-    if (vus.has(c.champ)) return { sortie: erreur({ code: 'champ_en_double', champ: c.champ }) }
-    vus.add(c.champ)
-    const massable = champMassable(champ)
-    if (massable.length === 0) return { sortie: erreur({ code: 'champ_hors_masse', champ: c.champ }) }
-    // Exactement un de `valeur` et `regle`.
-    if ((c.valeur === undefined) === (c.regle === undefined)) return { sortie: erreur({ code: 'regle_hors_champ', champ: c.champ }) }
-    if (c.regle !== undefined) {
-      if (!massable.includes(c.regle.genre) || (c.regle.genre === 'pourcentage' && champ.genre !== 'sous_enveloppes' && c.regle.nature !== undefined)) {
-        return { sortie: erreur({ code: 'regle_hors_champ', champ: c.champ }) }
-      }
-      if (c.regle.genre === 'pourcentage' && champ.genre === 'sous_enveloppes' && c.regle.nature === undefined) {
-        return { sortie: refus(c.champ, { code: 'precision_requise', ambiguite: 'nature_sous_enveloppe', choix: CHOIX_NATURE }) }
-      }
-      const regle = RegleMasse.safeParse(c.regle.genre === 'pourcentage' ? { genre: 'pourcentage', pct: c.regle.pct, nature: c.regle.nature ?? null } : { genre: 'decalage', trimestres: c.regle.trimestres })
-      if (!regle.success || !ajouter({ champ: c.champ, regle: regle.data, valeur: null })) return { sortie: refus(c.champ, { code: 'hors_echelle' }) }
-      continue
-    }
-    const parametre = champ.parametre === null ? [] : await lireParametre({ ...deps, visibilite }, champ.parametre)
-    const options = {
-      valeursParametre: parametre,
-      valeursStatut: champ.genre === 'statut' || champ.champ === 'statut' ? statutsDuType(type as TypeObjet) : undefined,
-      mode: entree.mode,
-      sousEnveloppesExistantes: champ.genre === 'sous_enveloppes' ? await segmentChiffre(ctx, ids, charger) : false,
-    }
-    const valeur = c.valeur ?? null
-    let normalisee = normaliserValeur(champ, valeur, options)
-    const dit = typeof valeur === 'string' ? valeur : typeof valeur === 'number' ? String(valeur) : null
-    // Valeur inconnue d'une liste : jamais devinée (RG-COR-02). Une seule question pour tout le segment ; le choix déjà retenu s'applique.
-    if (!normalisee.ok && normalisee.erreur.code === 'valeur_inconnue' && normalisee.erreur.famille !== null && dit !== null && dit.trim() !== '') {
-      const { famille } = normalisee.erreur
-      const resolu = resoudreValeur(conversation, { type, champ: c.champ, brut: dit })
-      if (resolu === 'refusee') {
-        infos.push({ code: 'valeur_ecartee', parametres: { champ: c.champ, brut: dit.trim().slice(0, 200) } })
-        continue
-      }
-      if (resolu === undefined) {
-        const candidats = champ.genre === 'code_parametre' ? candidatsParametre(parametre) : candidatsCodes(champ.genre === 'statut' ? 'statut' : champ.champ, champ.genre === 'statut' ? (options.valeursStatut ?? []) : (champ.valeurs ?? []))
-        return { sortie: await questionCorrespondance(ctx, { type, champ: c.champ, brut: dit, famille, parametre: champ.parametre, objet: { type, id: null, titre: null }, candidats, occurrences: nombreLignes }) }
-      }
-      const creee = resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }]
-      normalisee = normaliserValeur(champ, resolu.code, { ...options, valeursParametre: [...parametre, ...creee] })
-      if (normalisee.ok && resolu.prealable !== null) {
-        if (!prealables.some((x) => x.code === resolu.prealable?.code)) prealables.push(resolu.prealable)
-        infos.push({ code: 'valeur_creee', parametres: { champ: c.champ, libelle: resolu.prealable.libelle } }, { code: 'portefeuille_a_completer', parametres: {} })
-      }
-    }
-    if (!normalisee.ok) return { sortie: refus(c.champ, normalisee.erreur) }
-    infos.push(...normalisee.valeur.infos)
-    const fixe: ValeurNormalisee = normalisee.valeur.valeur
-    if (!ajouter({ champ: c.champ, regle: { genre: 'valeur' }, valeur: fixe })) return { sortie: refus(c.champ, { code: 'valeur_invalide' }) }
+    const arret = await traiterChangement(demande, etat, c)
+    if (arret !== null) return arret
   }
   // Toutes les valeurs ont été laissées telles quelles à la demande de l'utilisateur : rien à proposer.
-  if (consigne.length === 0) return { sortie: erreur({ code: 'rien_a_modifier' }) }
-  return { consigne, prealables, infos }
+  if (etat.consigne.length === 0) return { sortie: erreur({ code: 'rien_a_modifier' }) }
+  return { consigne: etat.consigne, prealables: etat.prealables, infos: etat.infos }
 }
