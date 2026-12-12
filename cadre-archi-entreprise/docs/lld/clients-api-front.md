@@ -1,0 +1,163 @@
+# LLD : clients d'API par domaine dans le front
+
+> Dette technique du front, sans feature du backlog. **Aucun changement de contrat** : ni schéma zod, ni port de `packages/application`, ni route d'API, ni route du BFF ne changent. Rien ne change dans les données ni dans le comportement, et le rendu reste identique. Le seul ajout est un contrat interne au front (le type du transport, § 2.1). Il doit être posé en premier (étape 0) ; les domaines peuvent ensuite se migrer dans l'ordre voulu.
+
+## Objectif
+
+Aujourd'hui, environ 320 appels écrivent un chemin d'API en texte (`api.lire('budget/…')`) et un type de réponse écrit à la main, et ces appels sont répartis dans 168 fichiers. On veut un client typé par domaine, qui soit le seul endroit où un chemin d'API est écrit. Ces clients s'appuient sur le transport existant (`useApi`, `#porte`), que l'on nomme comme un port avec ses deux adaptateurs (BFF, maquette).
+
+Origine : proposition du porteur, « un composable par domaine et un port/adapter hexa pour le lien BFF ». Références : `docs/conventions/front-nuxt.md`, `architecture.md`, règle depcruise `front-sans-domaine`.
+
+## 1. Inventaire (relevé par grep le 12 décembre 2026)
+
+Méthode : on a cherché les appels `.lire(`, `.ecrire(` et `.flux(` dans `packages/front/app/`, puis on les a classés par premier segment du chemin. Quand le chemin est construit par une fonction (`urlFiche(…)`, `requeteEcran(…)`), on l'a rattaché au préfixe que rend cette fonction. Les chiffres sont justes à quelques unités près.
+
+| Mesure | Valeur |
+| --- | --- |
+| Fichiers qui appellent `useApi()` | **168** (110 composants, 18 composables, 18 pages, 1 util, plus `chat-session.ts` par `OutilsChat`) |
+| Appels au total | **≈ 317** (294 avec un chemin littéral, ≈ 23 avec un chemin construit par une fonction ou une variable) |
+| Appels `commandes/*` (écritures) | **≈ 180**, soit 57 % |
+| Lectures typées en ligne (`lire<{ … }>`) | ≈ 42 types anonymes, écrits dans le composant |
+| Types `*Api` exportés dans `utils/` | **323**, dans 40 fichiers (`chat.ts` 58, `budget.ts` 32, `roadmap-campagne.ts` 20, `evaluation.ts` 14, `notation.ts` 13, `roadmap.ts` 13, `technologies.ts` 12, `grille-campagne.ts` 11, `equipes.ts` 10…) |
+| Fonctions de `utils/` qui fabriquent un chemin | 12 (`fiche-arbitrage.ts` ×3, `grille-campagne.ts`, `cout-valeur.ts`, `exercice-campagnes.ts`, `technologies.ts` ×2, `seuils.ts`, `references.ts`, `ideation.ts`, `matrice-gaps.ts`) |
+| Tests qui remplacent `useApi` par `vi.stubGlobal` | 112 remplacements dans **72** fichiers de test |
+| Contournements de `useApi` | `useSession` (`porteFetch('/auth/session')`), `VisuelIdee.vue` et `pages/idees/[id].vue` (`porteBrut` pour un document), `plugins/telechargement-maquette.client.ts` |
+
+Lectures, classées par préfixe (sans les commandes) :
+
+| Préfixe | Appels | | Préfixe | Appels |
+| --- | --- | --- | --- | --- |
+| `budget/` | 29 | | `applications/` (notation, évaluations) | 4 |
+| `objets/` | 25 | | `enjeux`, `enjeux-servis` | 4 |
+| `agenda`, `instances/` | 8 | | `lots`, `lots-ecriture` | 4 |
+| `idees` | 8 | | `matrice-gaps`, `adherences`, `dependances`, `roadmap` | 7 |
+| `parametrage/` (personnes, idées, seuils) | 8 | | `flash`, `flash-profil` | 3 |
+| `chat/` (dont 1 `flux`) | 6 | | `technologies/`, `notation/` | 5 |
+| `equipes/`, `portefeuilles` | 7 | | `references`, `recherche` | 3 |
+| `notifications`, `import`, `moi`, `extensions`, `licence`, `exports`, `observabilite`, `schemas`, `jurisprudence`, `transcriptions`, `decisions…`, `carte-capacites`, `evaluations` | ≈ 16 (1 ou 2 chacun) | | | |
+
+Les commandes ne portent pas de préfixe de domaine (`commandes/retenirDansCampagne`). Pour les classer, on reprend le découpage de l'API : chaque commande est déclarée dans un seul fichier `packages/api/src/routes-<domaine>.ts`, par l'appel `commande(serveur, deps, '<nom>', …)`. Une commande appartient au client du domaine de ce fichier.
+
+Où vivent les types de réponse aujourd'hui : les types `*Api` exportés sont dans `utils/<rubrique>.ts`, mêlés aux fonctions d'affichage. Les types anonymes sont écrits dans le composant. Certaines données de test sont générées par le serveur (`tests/socle/*-fixtures.ts`). Aucun type n'est partagé avec l'API, car `front-sans-domaine` interdit d'importer `@cadre/api` et `@cadre/application`.
+
+## 2. Modèle cible
+
+### 2.1 Le port de transport et ses adaptateurs
+
+On distingue deux niveaux. **Rien ne change dans leur code** : on leur donne seulement un nom et un type.
+
+| Élément | Fichier | Rôle | Ce qui change |
+| --- | --- | --- | --- |
+| **Port `Porte`** (sortant) | `app/api/transport.ts` (créé, types seulement) | Signature de `porteFetch` et `porteBrut` : envoyer une requête HTTP et rendre la réponse. | Le type est nommé. Un test vérifie que `utils/porte-reelle.ts` le respecte (`satisfies`). La maquette le respecte par la vérification de type existante de `build:maquette`. |
+| Adaptateur BFF | `app/utils/porte-reelle.ts` | `$fetch` vers le BFF, `fetch` pour les flux | Inchangé |
+| Adaptateur maquette | `packages/maquette/src/index.ts` | Faux serveur du navigateur, choisi par l'alias `#porte` | Inchangé (règle `maquette-isolee` intacte) |
+| **Transport `TransportApi`** | `app/composables/useApi.ts` | Préfixe `/api/`, jeton CSRF (lu une fois sur `/auth/session`, ajouté à chaque écriture et à chaque flux), `oublier()` après un 401, signalement `noterIndisponibilite` | Le type de retour de `creerClientApi` est nommé `TransportApi` et déclaré dans `app/api/transport.ts`. Le comportement est inchangé. |
+
+Contrat du transport, recopié de l'existant sans aucun ajout :
+
+```ts
+// app/api/transport.ts
+export type MethodeEcriture = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+export type TransportApi = {
+  lire: <T>(chemin: string) => Promise<T>
+  ecrire: <T>(chemin: string, methode: MethodeEcriture, corps?: unknown) => Promise<T>
+  flux: (chemin: string, corps: unknown, signal?: AbortSignal) => Promise<Response>
+  oublier: () => void
+}
+```
+
+Les erreurs ne changent pas : le transport relance l'erreur de `$fetch` telle quelle, et `useEnvoi`, `lireErreurApi` et `MessageErreur` la traduisent comme aujourd'hui. Les clients ne capturent aucune erreur. `OutilsChat` (`utils/chat-session.ts`) applique déjà ce principe d'injection : il devient `Pick<TransportApi, 'lire' | 'ecrire' | 'flux'>` plus ses options.
+
+### 2.2 Un client par domaine
+
+**Emplacement retenu : `app/api/<domaine>.ts`**, et non `composables/api/use<Domaine>Api.ts`. Raisons :
+
+1. Nuxt n'importe pas automatiquement les sous-dossiers de `composables/`. Il faudrait l'ajouter dans `imports.dirs`, et 15 à 20 noms `useXxxApi` de plus entreraient dans l'espace global.
+2. Un import explicite (`import { useApiBudget } from '~/api/budget'`) montre la dépendance dans le fichier, et depcruise la voit.
+3. Le client est une fabrique pure, que l'on teste sans Nuxt.
+
+On évite la confusion avec `server/api/` (le BFF) par le commentaire d'en-tête du dossier.
+
+Forme d'un client :
+
+```ts
+// app/api/budget.ts
+import type { TransportApi } from './transport'
+export const creerApiBudget = (t: TransportApi) => ({
+  lireSynthesesCampagnes: (exercice: string) =>
+    t.lire<SynthesesCampagnesApi>(`budget/exercices/${encodeURIComponent(exercice)}/syntheses-campagnes`),
+  retenirDansCampagne: (e: { id: string; empreinte: string; campagne: string }) =>
+    t.ecrire<unknown>('commandes/retenirDansCampagne', 'POST', e),
+  // …
+})
+export type ApiBudget = ReturnType<typeof creerApiBudget>
+export const useApiBudget = (): ApiBudget => creerApiBudget(useApi())
+```
+
+Règles :
+
+- **Un domaine correspond à un fichier `routes-<domaine>.ts` de l'API**, ou à un regroupement de petits fichiers. Liste prévue : `objets` (fiche, liste, historique, liens, références, recherche, commentaires, documents), `budget`, `idees`, `technologies`, `notation` (avec `applications/:id/notation` et les évaluations), `enjeux` (avec la matrice des gaps), `adherences` (avec les dépendances), `roadmap`, `instances` (avec l'agenda, les transcriptions et les décisions), `mep`, `parametrage` (personnes, équipes, portefeuilles, seuils, idées, notifications, licence, extensions, export), `import` (avec les lots d'écriture), `flash`, `chat`. Cela fait 14 fichiers.
+- **Une fonction nommée par route**, au nom du use case (`lireFicheArbitrage`, `retenirDansCampagne`). Ses arguments sont typés, ses chemins sont encodés par `encodeURIComponent`, et elle renvoie un type de réponse explicite. Plus de `ecrire<unknown>` : une commande dont la réponse est ignorée rend `Promise<void>`.
+- **Les fabriques de chemin entrent dans le client** : `urlFiche`, `urlGrilleCampagne`, `requeteEcran`, `requeteGaps`, `cheminListe`… Les critères (`CriteresCampagneApi`…) restent dans `utils/`, et le client les reçoit en argument.
+- **Commandes génériques** : `FormulaireCommande`, `CelluleChamp`, `PastilleChamp`, `MenuStatut` et `SectionLiens` envoient une commande nommée par la configuration (`ActionConfig.commande`). Elles passent par une seule fonction `executerCommande(nom: string, corps: unknown)` du client `objets`. C'est la seule entrée « par nom », et elle est permise.
+- **Les types de réponse vont avec leur client** : `app/api/<domaine>.types.ts`, déplacés depuis `utils/` au moment où l'on migre le domaine. `utils/` importe alors ses types depuis `~/api/…`, en `import type` uniquement. Un type commun à plusieurs domaines (`FicheApi`, `GestesDecisionApi`, `AgendaApi`) va dans `app/api/communs.types.ts`. Les types anonymes `lire<{ … }>` reçoivent un nom. On n'ajoute aucun schéma zod au front : les types restent déclaratifs, et le serveur reste la seule autorité (`typage.md`).
+- `app/api/` n'importe que des types de `utils/` (jamais une fonction), et rien de `components/` ni de `pages/`. Une règle depcruise le vérifie (§ 3).
+
+### 2.3 Tests
+
+- **Client** (`tests/api/<domaine>.test.ts`) : chaque fonction est appelée sur un faux transport `transportMemoire()` (`tests/socle/transport-memoire.ts`, typé `TransportApi`). Le faux transport enregistre `{ methode, chemin, corps }` et répond selon une table `chemin → réponse`. Le test vérifie le chemin exact, l'encodage, la méthode et le corps. Il remplace, en un seul endroit, ce que les tests de composants vérifient aujourd'hui sur `ecrire.mock.calls`.
+- **Composants** :
+  - on remplace `vi.stubGlobal('useApi', () => ({ lire, ecrire: vi.fn() }))` par `vi.stubGlobal('useApi', () => transportMemoire({ … }))`. Le faux est typé : un oubli de méthode ou une réponse mal formée ne compile plus ;
+  - quand un test ne porte que sur l'affichage, on peut aussi remplacer le client : `vi.mock('~/api/budget', () => ({ useApiBudget: () => faux }))`, avec `faux satisfies Partial<ApiBudget>`.
+
+  Les 72 fichiers de test migrent avec leur domaine. Aucun n'est réécrit d'avance.
+- **Maquette** : les tests de concordance (`packages/maquette/tests/`) ne bougent pas, car les chemins sont les mêmes. `pnpm --filter @cadre/front build:maquette` doit passer à chaque étape.
+- Les parcours Playwright et les captures restent identiques. Ils servent à montrer que le rendu ne change pas.
+
+## 3. Règles de garde
+
+1. **Test `tests/socle/gardes-api.test.ts`** (même technique que `gardes-socle.test.ts` : il lit les sources `.ts` et `.vue` de `app/`) :
+   - hors de `app/api/`, aucun littéral ne cite une commande déjà présente dans un client. Le test relève les noms `'commandes/<nom>'` écrits dans `app/api/*.ts`, puis il les cherche ailleurs ;
+   - hors de `app/api/`, aucun appel `.lire(`, `.ecrire(` ou `.flux(` ne vise un préfixe déclaré migré. Chaque client exporte `PREFIXES` (par exemple `['budget/']`), et le test les lit ;
+   - aucun fichier d'un **domaine migré** n'appelle `useApi()`. Un tableau `FICHIERS_MIGRES` est rempli à chaque PR. À la fin, la règle devient : « `useApi(` seulement dans `app/api/` et dans `composables/useApi.ts` ».
+2. **Règle depcruise `front-api-feuille`** : `^packages/front/app/api/` ne dépend ni de `app/components/`, ni de `app/pages/`, ni de `app/composables/` (sauf `useApi.ts`). Elle s'ajoute à `front-sans-domaine`, qui reste en place. depcruise ne voit pas les appels importés automatiquement par Nuxt (`useApi`) ni les chaînes : c'est pourquoi la garde principale est un test et non une règle depcruise ou eslint. Une règle eslint `no-restricted-syntax` ferait le même travail, mais il faudrait la régler aussi pour le parseur `.vue`.
+3. **Ce qui reste permis** :
+   - `useSession` : `porteFetch('/auth/session')`, et `terminerSession`, qui passe par l'authentification du BFF et non par `/api` ;
+   - le téléchargement binaire d'un document (`porteBrut` dans `VisuelIdee.vue` et `pages/idees/[id].vue`, `plugins/telechargement-maquette.client.ts`) et les liens `download` vers `/api/…` (`TelechargerArbitrage`) ;
+   - `executerCommande(nom, corps)` pour les composants pilotés par configuration ;
+   - `creerSessionChat(outils)`, qui reçoit le client `chat`.
+
+## 4. Découpage en étapes
+
+Une PR par ligne. Chaque PR ne touche que les fichiers de son domaine, plus `gardes-api.test.ts` (une ligne ajoutée dans les tableaux). Deux PR de domaines différents ne se gênent donc pas, sauf sur ce tableau, et un conflit à cet endroit se résout trivialement. Contrôle à chaque étape : `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise`, puis `build:maquette`.
+
+| Étape | Contenu | Appels | Pourquoi à ce rang |
+| --- | --- | --- | --- |
+| 0 | Socle : `app/api/transport.ts`, type `TransportApi` dans `useApi.ts`, `transportMemoire`, `gardes-api.test.ts` (tableaux vides), règle depcruise, paragraphe dans `front-nuxt.md` | 0 | Contrat interne, à poser seul |
+| 1 | `technologies` et `notation` (applications, parc, seuils, évaluations) | ≈ 45 | Domaines récents, bien testés : ils servent de modèle |
+| 2 | `idees` et `flash` | ≈ 30 | Petits, peu de partage |
+| 3 | `enjeux`, `adherences` (dépendances), `roadmap` | ≈ 25 | Lectures à critères (fabriques de chemin à déplacer) |
+| 4 | `instances` (agenda, transcriptions, décisions) et `mep` | ≈ 40 | `OngletSeance` et `PropositionsTranscription` font beaucoup d'écritures |
+| 5 | `parametrage` (personnes, équipes, portefeuilles, notifications, licence, extensions) et `import` | ≈ 35 | Composables partagés (`useParametrage`, `useUtilisateurs`) |
+| 6 | `budget` (1) : exercice, snapshots, passage, clôture, enveloppes | ≈ 35 | Gros domaine, coupé en deux |
+| 7 | `budget` (2) : campagne, grille, fiche d'arbitrage, roadmap de campagne, `useChoixCampagne`, `useGrilleGestes`, `utils/budget.ts` | ≈ 40 | Dépend des types déplacés à l'étape 6 |
+| 8 | `objets` : fiche, liste, liens, historique, références, recherche, `executerCommande` | ≈ 55 | Le plus transversal : à faire quand le modèle est rodé |
+| 9 | `chat` (`OutilsChat` reçoit le client), puis la garde passe en mode final | ≈ 10 | Termine le chantier |
+
+**Critère de fin** :
+
+- aucun chemin d'API écrit hors de `app/api/`, et `useApi()` n'est appelé que par les clients : la garde est en mode final et passe ;
+- tous les types de réponse sont dans `app/api/*.types.ts`, et `utils/` ne garde que de l'affichage et de la géométrie ;
+- les 4 commandes de contrôle passent, ainsi que `build:maquette` et les tests de concordance ;
+- les parcours et les captures Playwright sont identiques à ceux d'avant l'étape 0 ;
+- aucun fichier de `packages/api`, `packages/application`, `packages/domaine` ni `packages/maquette` n'a été modifié.
+
+## 5. Questions ouvertes pour le porteur
+
+1. **Faut-il déplacer les types de réponse de `utils/` vers `app/api/` (323 types, 40 fichiers) ?**
+   - Si on les déplace, une seule source par domaine, mais les diffs sont plus gros.
+   - Si on les laisse dans `utils/`, les PR sont plus petites, mais le mélange types et affichage reste.
+
+   *Recommandation* : les déplacer, domaine par domaine, dans la PR qui migre ce domaine. Le coût est surtout fait d'imports à réécrire, et l'outil de typage les vérifie.
+2. **Faut-il partager plus tard les types avec l'API ?** On pourrait créer un paquet de contrats (`@cadre/contrats`, types dérivés des schémas zod de sortie de `sorties*.ts`) que le front aurait le droit d'importer. Cela changerait `front-sans-domaine` et le découpage des paquets. *Recommandation* : ne pas le faire dans ce chantier. Les clients par domaine rendent cette évolution possible plus tard, en remplaçant un fichier `.types.ts` par un import, sans toucher aux écrans.
+3. **Faut-il migrer les tests de composants vers `transportMemoire` dans la même PR que leur domaine ?** Ou faut-il garder `stubGlobal('useApi', …)` tel quel, puisqu'il marche encore ? *Recommandation* : les migrer dans la même PR, mais seulement ceux des fichiers touchés, sans plus. Les assertions sur les chemins passent dans `tests/api/<domaine>.test.ts`, et les tests de composants ne vérifient plus que l'appel de la fonction nommée.
