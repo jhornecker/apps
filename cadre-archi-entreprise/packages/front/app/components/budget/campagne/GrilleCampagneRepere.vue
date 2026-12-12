@@ -36,17 +36,20 @@ const bloc = computed(() => (props.repere.genre === 'bloc' ? props.repere.bloc :
 type Colonne = { cle: string; titre: string; total: string; rouge: boolean; lignes: readonly { cle: string; texte: string; rouge: boolean }[] }
 const colonnes = computed((): readonly Colonne[] => {
   const v = bloc.value?.ventilation
-  if (!v || v.base.capex === null || v.retenu.capex === null || v.ecart.capex === null || v.ecart.opex === null || v.base.opex === null || v.retenu.opex === null) return []
+  if (!v || v.base.capex === null || v.retenu.capex === null || v.base.opex === null || v.retenu.opex === null) return []
   const reste = v.ecart
+  const resteCapex = reste.capex
+  const resteOpex = reste.opex
+  if (resteCapex === null || resteOpex === null) return []
   const nat = (cle: 'capex' | 'opex'): string => t(`budget_ventile.bloc.${cle}`)
   const ligneReste = (cle: 'capex' | 'opex', l: { etat: string; montant: number }) => ({ cle, texte: `${t(`budget_ventile.bloc.${cle}_${l.etat === 'depasse' ? 'depasse' : 'reste'}`)} ${formaterK(l.montant)}`, rouge: l.etat === 'depasse' })
   return [
     { cle: 'base', titre: annuelle.value ? t('budget_ventile.bloc.enveloppe') : t('budget_ventile.bloc.base_periode', { periode: props.court }), total: k(v.base.total),
       rouge: false, lignes: [{ cle: 'capex', texte: `${nat('capex')} ${formaterK(v.base.capex)}`, rouge: false }, { cle: 'opex', texte: `${nat('opex')} ${formaterK(v.base.opex)}`, rouge: false }] },
     { cle: 'retenu', titre: t('budget_ventile.bloc.retenu'), total: k(v.retenu.total), rouge: false,
-      lignes: [{ cle: 'capex', texte: `${nat('capex')} ${formaterK(v.retenu.capex)}`, rouge: reste.capex.etat === 'depasse' }, { cle: 'opex', texte: `${nat('opex')} ${formaterK(v.retenu.opex)}`, rouge: reste.opex.etat === 'depasse' }] },
+      lignes: [{ cle: 'capex', texte: `${nat('capex')} ${formaterK(v.retenu.capex)}`, rouge: resteCapex.etat === 'depasse' }, { cle: 'opex', texte: `${nat('opex')} ${formaterK(v.retenu.opex)}`, rouge: resteOpex.etat === 'depasse' }] },
     { cle: 'reste', titre: reste.etat === 'depasse' ? t('budget_ventile.bloc.depassement') : t('budget_ventile.bloc.reste'), total: k(reste.total), rouge: reste.etat === 'depasse',
-      lignes: [ligneReste('capex', reste.capex), ligneReste('opex', reste.opex)] },
+      lignes: [ligneReste('capex', resteCapex), ligneReste('opex', resteOpex)] },
   ]
 })
 </script>
