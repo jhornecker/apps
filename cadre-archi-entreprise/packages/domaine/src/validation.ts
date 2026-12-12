@@ -289,29 +289,49 @@ const porteTranchee = (p: Pick<PorteInitiative, 'issue'>): boolean => p.issue !=
  */
 export const alertesValidation = (initiative: InitiativeAlertable, contexte: ContexteAlertesValidation): readonly AlerteValidation[] => {
   const alertes = new Set<AlerteValidation>()
-  const { a, b } = initiative.portes
-  const pb = contexte.parametrage.portes.b
-  const derives = attendusDerives(initiative)
-  const bConcernee = b.prevue !== null || b.decision !== null || initiative.validation === 'en_realisation' || initiative.validation === 'livree'
-  const bFranchie = porteBAtteinte(initiative)
-
-  if (bConcernee && pb.prerequis === 'avis_architecture' && b.avisArchi === null) alertes.add('porte_b_sans_avis')
+  if (porteBSansAvis(initiative, contexte)) alertes.add('porte_b_sans_avis')
   if (chiffrageNonFerme(initiative, contexte.aujourdhui)) alertes.add('chiffrage_non_ferme')
-  if (!bFranchie && initiative.lots.some((l) => l.statut === 'en_cours')) alertes.add('lot_avant_porte_b')
-  if (!bFranchie && b.prevue !== null && contexte.debutsLots !== undefined) {
-    const limite = indexDe(trimestreDeDate(b.prevue))
-    if (initiative.lots.some((l) => l.statut !== 'livre' && l.statut !== 'abandonne' && (contexte.debutsLots?.[l.id] ?? null) !== null && indexDe(contexte.debutsLots?.[l.id] ?? '') < limite)) alertes.add('lot_avant_porte_b')
-  }
-  for (const code of CODES_PORTE) {
-    const porte = initiative.portes[code]
-    const param: ParametragePorte = contexte.parametrage.portes[code]
-    if (porteTranchee(porte) || porte.prevue === null) continue
-    if (joursEntre(contexte.aujourdhui, porte.prevue) <= SEUIL_ATTENDUS_JOURS && scoreAttendus(param.attendus, porte.attendus, derives).pourcent < 100) alertes.add('attendus_incomplets_proche')
-  }
-  const avance = initiative.validation === 'avant_projet' || initiative.validation === 'en_realisation' || initiative.validation === 'livree'
-  if ((avance && !porteFranchie(a)) || ((initiative.validation === 'en_realisation' || initiative.validation === 'livree') && !porteFranchie(b))) alertes.add('porte_non_tracee')
+  if (lotAvantPorteB(initiative, contexte)) alertes.add('lot_avant_porte_b')
+  if (attendusIncompletsProches(initiative, contexte)) alertes.add('attendus_incomplets_proche')
+  if (porteNonTracee(initiative)) alertes.add('porte_non_tracee')
   if (initiative.complexiteProposee !== null && initiative.complexite === null) alertes.add('complexite_a_valider')
   return ALERTES_VALIDATION.filter((x) => alertes.has(x))
+}
+
+/** Porte B concernée (prévue, décidée ou initiative en réalisation) sans l'avis d'architecture que le paramétrage exige. */
+const porteBSansAvis = (initiative: InitiativeAlertable, contexte: ContexteAlertesValidation): boolean => {
+  const { b } = initiative.portes
+  const bConcernee = b.prevue !== null || b.decision !== null || initiative.validation === 'en_realisation' || initiative.validation === 'livree'
+  return bConcernee && contexte.parametrage.portes.b.prerequis === 'avis_architecture' && b.avisArchi === null
+}
+
+/** Lot en cours avant la porte B, ou lot qui démarre avant le trimestre de la porte B prévue. */
+const lotAvantPorteB = (initiative: InitiativeAlertable, contexte: ContexteAlertesValidation): boolean => {
+  if (porteBAtteinte(initiative)) return false
+  if (initiative.lots.some((l) => l.statut === 'en_cours')) return true
+  const prevue = initiative.portes.b.prevue
+  if (prevue === null || contexte.debutsLots === undefined) return false
+  const limite = indexDe(trimestreDeDate(prevue))
+  return initiative.lots.some((l) => l.statut !== 'livre' && l.statut !== 'abandonne' && (contexte.debutsLots?.[l.id] ?? null) !== null && indexDe(contexte.debutsLots?.[l.id] ?? '') < limite)
+}
+
+/** Une porte non tranchée, prévue à moins de `SEUIL_ATTENDUS_JOURS`, dont les attendus sont incomplets. */
+const attendusIncompletsProches = (initiative: InitiativeAlertable, contexte: ContexteAlertesValidation): boolean => {
+  const derives = attendusDerives(initiative)
+  return CODES_PORTE.some((code) => {
+    const porte = initiative.portes[code]
+    const param: ParametragePorte = contexte.parametrage.portes[code]
+    if (porteTranchee(porte) || porte.prevue === null) return false
+    return joursEntre(contexte.aujourdhui, porte.prevue) <= SEUIL_ATTENDUS_JOURS && scoreAttendus(param.attendus, porte.attendus, derives).pourcent < 100
+  })
+}
+
+/** Cycle avancé sans décision de porte (RG-GAT-01). */
+const porteNonTracee = (initiative: InitiativeAlertable): boolean => {
+  const { a, b } = initiative.portes
+  const enRealisation = initiative.validation === 'en_realisation' || initiative.validation === 'livree'
+  const avance = initiative.validation === 'avant_projet' || enRealisation
+  return (avance && !porteFranchie(a)) || (enRealisation && !porteFranchie(b))
 }
 
 // --- Prochaines échéances d'une porte (pour le parcours) ---

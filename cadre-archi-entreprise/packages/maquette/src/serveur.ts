@@ -23,6 +23,29 @@ const REPONSES_PORT_ABSENT: Readonly<Record<string, (erreur: { code?: string; ra
   importerTranscription: (e) => e.code === 'transcription_indisponible',
 }
 
+type ReponseRouteur = { readonly statut: number; readonly corps?: unknown } | undefined
+
+/** Corps (copie JSON) d'une réponse du faux serveur ; un statut d'erreur devient une erreur HTTP, un port absent « non disponible ». */
+const corpsOuErreur = (r: ReponseRouteur, methode: string, chemin: string): unknown => {
+  if (r === undefined) throw erreurHttp(404, { code: 'maquette_non_disponible' })
+  if (r.statut >= 400) {
+    const erreur = (r.corps as { erreur?: { code?: string; raison?: string; detail?: string } } | undefined)?.erreur
+    const nom = methode === 'POST' && chemin.startsWith('/api/commandes/') ? chemin.slice('/api/commandes/'.length) : ''
+    if (erreur !== undefined && REPONSES_PORT_ABSENT[nom]?.(erreur) === true) throw erreurHttp(404, { code: 'maquette_non_disponible' })
+    throw erreurHttp(r.statut, (r.corps as { erreur?: unknown } | undefined)?.erreur ?? r.corps)
+  }
+  return r.corps === undefined ? undefined : JSON.parse(JSON.stringify(r.corps))
+}
+
+/** Erreur à lever pour une panne du faux serveur : une erreur HTTP déjà formée passe telle quelle. */
+const erreurInterne = (e: unknown, url: string): unknown => {
+  if ((e as { statusCode?: number }).statusCode !== undefined) return e
+  // Seul un adaptateur délibérément absent du navigateur (liste explicite de la composition) est annoncé « non disponible » ; toute autre panne reste visible.
+  if (e instanceof AdaptateurAbsent) return erreurHttp(404, { code: 'maquette_non_disponible' })
+  console.error('maquette_erreur_interne', url, e)
+  return erreurHttp(500, { code: 'maquette_erreur_interne', detail: e instanceof Error ? e.message : String(e) })
+}
+
 /**
  * Faux serveur du navigateur : les chemins du BFF (`/auth/*`) et de l'API (`/api/*`). L'API est le vrai code de `@cadre/api` (routes, entrées strictes,
  * sorties validées) et de `@cadre/application` (use cases, rôles, règles), sur les adaptateurs en mémoire du jeu fictif ; l'état vit dans le navigateur.
@@ -74,20 +97,9 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     const { routeur } = await etat
     try {
       const r = await routeur.appeler(methode, url.slice('/api'.length), options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)), { utilisateur }, options.headers)
-      if (r === undefined) throw erreurHttp(404, { code: 'maquette_non_disponible' })
-      if (r.statut >= 400) {
-        const erreur = (r.corps as { erreur?: { code?: string; raison?: string; detail?: string } } | undefined)?.erreur
-        const nom = methode === 'POST' && chemin.startsWith('/api/commandes/') ? chemin.slice('/api/commandes/'.length) : ''
-        if (erreur !== undefined && REPONSES_PORT_ABSENT[nom]?.(erreur) === true) throw erreurHttp(404, { code: 'maquette_non_disponible' })
-      }
-      if (r.statut >= 400) throw erreurHttp(r.statut, (r.corps as { erreur?: unknown } | undefined)?.erreur ?? r.corps)
-      return (r.corps === undefined ? undefined : JSON.parse(JSON.stringify(r.corps))) as T
+      return corpsOuErreur(r, methode, chemin) as T
     } catch (e) {
-      if ((e as { statusCode?: number }).statusCode !== undefined) throw e
-      // Seul un adaptateur délibérément absent du navigateur (liste explicite de la composition) est annoncé « non disponible » ; toute autre panne reste visible.
-      if (e instanceof AdaptateurAbsent) throw erreurHttp(404, { code: 'maquette_non_disponible' })
-      console.error('maquette_erreur_interne', url, e)
-      throw erreurHttp(500, { code: 'maquette_erreur_interne', detail: e instanceof Error ? e.message : String(e) })
+      throw erreurInterne(e, url)
     }
   }
 

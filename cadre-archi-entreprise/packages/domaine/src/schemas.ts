@@ -74,21 +74,31 @@ export const erreursSchema = (niveau: NiveauSchema, contenu: ContenuSchema): rea
   for (const e of contenu.elements) {
     if (cles.has(e.cle)) erreurs.push('cle_dupliquee')
     cles.add(e.cle)
-    if (!TYPES_PAR_NIVEAU[niveau].includes(e.type)) erreurs.push('type_interdit')
-    if (e.type === 'personne' && e.application !== null) erreurs.push('application_interdite')
+    erreurs.push(...erreursElement(niveau, e))
   }
   const internes = contenu.elements.filter((e) => estInterne(niveau, e.type))
   if (niveau === 'c1' && contenu.elements.filter((e) => e.type === 'systeme').length !== 1) erreurs.push('systeme_unique')
   if (niveau === 'c2' && internes.length === 0) erreurs.push('aucun_conteneur')
+  erreurs.push(...erreursRelations(contenu.relations, cles))
+  return [...new Set(erreurs)]
+}
+
+const erreursElement = (niveau: NiveauSchema, e: ContenuSchema['elements'][number]): readonly string[] => [
+  ...(TYPES_PAR_NIVEAU[niveau].includes(e.type) ? [] : ['type_interdit']),
+  ...(e.type === 'personne' && e.application !== null ? ['application_interdite'] : []),
+]
+
+const erreursRelations = (relations: ContenuSchema['relations'], cles: ReadonlySet<string>): readonly string[] => {
+  const erreurs: string[] = []
   const vues = new Set<string>()
-  for (const r of contenu.relations) {
+  for (const r of relations) {
     if (!cles.has(r.de) || !cles.has(r.vers)) erreurs.push('relation_inconnue')
     if (r.de === r.vers) erreurs.push('relation_vers_soi')
     const k = `${r.de}>${r.vers}>${r.libelle}`
     if (vues.has(k)) erreurs.push('relation_dupliquee')
     vues.add(k)
   }
-  return [...new Set(erreurs)]
+  return erreurs
 }
 
 // --- Disposition : géométrie unique, dessinée par le front (SVG) et par le service de rendu (pptx, png) -------------
@@ -158,6 +168,65 @@ const coupe = (x1: number, y1: number, x2: number, y2: number, r: Rect): boolean
 }
 const reduit = (n: Rect, m: number): Rect => ({ x: n.x + m, y: n.y + m, l: n.l - 2 * m, h: n.h - 2 * m })
 
+/** Couches de la zone interne : plus long chemin des relations internes, borné (les cycles ne bouclent pas). */
+const couchesInternes = (internes: readonly ElementSchema[], relations: SourceSchema['relations']): Map<string, number> => {
+  const couche = new Map(internes.map((e) => [e.cle, 0]))
+  for (let tour = 0; tour < internes.length; tour++) {
+    for (const r of relations) {
+      const a = couche.get(r.de)
+      const b = couche.get(r.vers)
+      if (a !== undefined && b !== undefined && b < a + 1 && a + 1 < internes.length) couche.set(r.vers, a + 1)
+    }
+  }
+  return couche
+}
+
+/** Contournement : un point de passage au-dessus ou au-dessous, de plus en plus loin, jusqu'à dégager les deux segments. */
+const lienContourne = (
+  base: Pick<LienDispose, 'de' | 'vers' | 'libelle' | 'technologie'>, a: NoeudDispose, b: NoeudDispose,
+  milieu: readonly [number, number], nx: number, ny: number, traverse: (px: number, py: number, qx: number, qy: number) => boolean,
+): LienDispose | null => {
+  for (const d of [90, -90, 170, -170, 250, -250]) {
+    const v: [number, number] = [milieu[0] + nx * d, milieu[1] + ny * d]
+    const [a1x, a1y] = bord(a, v[0], v[1])
+    const [b2x, b2y] = bord(b, v[0], v[1])
+    if (!traverse(a1x, a1y, v[0], v[1]) && !traverse(v[0], v[1], b2x, b2y)) {
+      return {
+        ...base, x1: Math.round(a1x), y1: Math.round(a1y), x2: Math.round(b2x), y2: Math.round(b2y),
+        via: { x: Math.round(v[0]), y: Math.round(v[1]) }, lx: Math.round(v[0]), ly: Math.round(v[1]),
+      }
+    }
+  }
+  return null
+}
+
+/** Lien entre deux nœuds posés, décalé perpendiculairement (`rang` parmi `total` relations de la même paire `p`-`q`). */
+const lienDispose = (
+  r: SourceSchema['relations'][number], a: NoeudDispose, b: NoeudDispose, p: NoeudDispose, q: NoeudDispose,
+  rang: number, total: number, noeuds: readonly NoeudDispose[],
+): LienDispose => {
+  const dx = q.x + L / 2 - (p.x + L / 2)
+  const dy = q.y + H / 2 - (p.y + H / 2)
+  const n = Math.hypot(dx, dy) || 1
+  const decal = (rang - (total - 1) / 2) * 18
+  const ox = (-dy / n) * decal
+  const oy = (dx / n) * decal
+  const ca: [number, number] = [a.x + L / 2 + ox, a.y + H / 2 + oy]
+  const cb: [number, number] = [b.x + L / 2 + ox, b.y + H / 2 + oy]
+  const autres = noeuds.filter((m) => m !== a && m !== b).map((m) => reduit(m, 6))
+  const traverse = (px: number, py: number, qx: number, qy: number): boolean => autres.some((o) => coupe(px, py, qx, qy, o))
+  const [x1, y1] = bord(a, cb[0], cb[1])
+  const [x2, y2] = bord(b, ca[0], ca[1])
+  const milieu: [number, number] = [(x1 + x2) / 2 + ox, (y1 + y2) / 2 + oy]
+  const direct = { x1: x1 + ox, y1: y1 + oy, x2: x2 + ox, y2: y2 + oy }
+  const base = { de: r.de, vers: r.vers, libelle: r.libelle, technologie: r.technologie }
+  const contourne = traverse(direct.x1, direct.y1, direct.x2, direct.y2) ? lienContourne(base, a, b, milieu, -dy / n, dx / n, traverse) : null
+  return contourne ?? {
+    ...base, x1: Math.round(direct.x1), y1: Math.round(direct.y1), x2: Math.round(direct.x2), y2: Math.round(direct.y2),
+    via: null, lx: Math.round(milieu[0]), ly: Math.round(milieu[1]),
+  }
+}
+
 /**
  * Disposition déterministe : externes qui initient à gauche, zone interne au centre (colonnes par couches d'appel),
  * externes qui reçoivent à droite ; relations en segments droits ancrés au bord des formes. Supposée cohérente
@@ -177,14 +246,7 @@ export const disposer = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'rel
   const droite = externes.filter((e) => !gauche.includes(e))
 
   // Couches de la zone interne : plus long chemin des relations internes, borné (les cycles ne bouclent pas).
-  const couche = new Map(internes.map((e) => [e.cle, 0]))
-  for (let tour = 0; tour < internes.length; tour++) {
-    for (const r of relations) {
-      const a = couche.get(r.de)
-      const b = couche.get(r.vers)
-      if (a !== undefined && b !== undefined && b < a + 1 && a + 1 < internes.length) couche.set(r.vers, a + 1)
-    }
-  }
+  const couche = couchesInternes(internes, relations)
   const nbCouches = internes.length === 0 ? 0 : Math.max(...couche.values()) + 1
   const colonnes: ElementSchema[][] = Array.from({ length: nbCouches }, (_, c) => internes.filter((e) => couche.get(e.cle) === c))
 
@@ -230,41 +292,7 @@ export const disposer = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'rel
     const rang = groupes.get(k) ?? 0
     groupes.set(k, rang + 1)
     const total = relations.filter((s) => [s.de, s.vers].sort((x, y) => Number(x > y) - Number(x < y)).join('|') === k).length
-    const dx = q.x + L / 2 - (p.x + L / 2)
-    const dy = q.y + H / 2 - (p.y + H / 2)
-    const n = Math.hypot(dx, dy) || 1
-    const decal = (rang - (total - 1) / 2) * 18
-    const ox = (-dy / n) * decal
-    const oy = (dx / n) * decal
-    const ca: [number, number] = [a.x + L / 2 + ox, a.y + H / 2 + oy]
-    const cb: [number, number] = [b.x + L / 2 + ox, b.y + H / 2 + oy]
-    const autres = noeuds.filter((m) => m !== a && m !== b).map((m) => reduit(m, 6))
-    const traverse = (px: number, py: number, qx: number, qy: number): boolean => autres.some((r) => coupe(px, py, qx, qy, r))
-    const [x1, y1] = bord(a, cb[0], cb[1])
-    const [x2, y2] = bord(b, ca[0], ca[1])
-    const milieu: [number, number] = [(x1 + x2) / 2 + ox, (y1 + y2) / 2 + oy]
-    const direct = { x1: x1 + ox, y1: y1 + oy, x2: x2 + ox, y2: y2 + oy }
-    const base = { de: r.de, vers: r.vers, libelle: r.libelle, technologie: r.technologie }
-    if (traverse(direct.x1, direct.y1, direct.x2, direct.y2)) {
-      // Contournement : un point de passage au-dessus ou au-dessous, de plus en plus loin, jusqu'à dégager les deux segments.
-      const nx = -dy / n
-      const ny = dx / n
-      for (const d of [90, -90, 170, -170, 250, -250]) {
-        const v: [number, number] = [milieu[0] + nx * d, milieu[1] + ny * d]
-        const [a1x, a1y] = bord(a, v[0], v[1])
-        const [b2x, b2y] = bord(b, v[0], v[1])
-        if (!traverse(a1x, a1y, v[0], v[1]) && !traverse(v[0], v[1], b2x, b2y)) {
-          return [{
-            ...base, x1: Math.round(a1x), y1: Math.round(a1y), x2: Math.round(b2x), y2: Math.round(b2y),
-            via: { x: Math.round(v[0]), y: Math.round(v[1]) }, lx: Math.round(v[0]), ly: Math.round(v[1]),
-          }]
-        }
-      }
-    }
-    return [{
-      ...base, x1: Math.round(direct.x1), y1: Math.round(direct.y1), x2: Math.round(direct.x2), y2: Math.round(direct.y2),
-      via: null, lx: Math.round(milieu[0]), ly: Math.round(milieu[1]),
-    }]
+    return [lienDispose(r, a, b, p, q, rang, total, noeuds)]
   })
 
   return { largeur: Math.round(x + MARGE), hauteur: Math.round(contenu + 2 * MARGE), noeuds, perimetre, liens }

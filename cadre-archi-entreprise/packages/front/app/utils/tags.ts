@@ -53,13 +53,8 @@ export const valeursDeFamille = (tags: readonly string[], famille: string): read
 
 export type SuggestionTag = { brut: string; famille: string | null; valeur: string; nombre: number; creation: boolean }
 
-/** Propositions de l'auto-complétion pour un texte saisi : valeurs existantes qui commencent par (ou contiennent) la saisie, sinon créer. Aucune doublon avec les tags déjà posés. */
-export const suggererTags = (saisie: string, parc: TagsParc, deja: readonly string[], limite = 6): readonly SuggestionTag[] => {
-  const q = nettoyer(saisie)
-  if (q === '') return []
-  const posees = new Set(deja.map((t) => cleTag(analyserTag(t).brut)))
-  const qFamille = q.includes(':') ? cleTag(q.slice(0, q.indexOf(':'))) : ''
-  const qValeur = cleTag(q.includes(':') ? q.slice(q.indexOf(':') + 1) : q)
+/** Valeurs du parc qui correspondent à la saisie (famille et valeur découpées) et qui ne sont pas déjà posées. */
+const suggestionsExistantes = (parc: TagsParc, qFamille: string, qValeur: string, posees: ReadonlySet<string>): SuggestionTag[] => {
   const exist: SuggestionTag[] = []
   for (const f of famillesDuParc(parc)) {
     if (qFamille !== '' && !cleTag(f.famille).startsWith(qFamille)) continue
@@ -70,6 +65,17 @@ export const suggererTags = (saisie: string, parc: TagsParc, deja: readonly stri
       if (ok && !posees.has(cleTag(brut))) exist.push({ brut, famille: f.famille, valeur: v.valeur, nombre: v.nombre, creation: false })
     }
   }
+  return exist
+}
+
+/** Propositions de l'auto-complétion pour un texte saisi : valeurs existantes qui commencent par (ou contiennent) la saisie, sinon créer. Aucune doublon avec les tags déjà posés. */
+export const suggererTags = (saisie: string, parc: TagsParc, deja: readonly string[], limite = 6): readonly SuggestionTag[] => {
+  const q = nettoyer(saisie)
+  if (q === '') return []
+  const posees = new Set(deja.map((t) => cleTag(analyserTag(t).brut)))
+  const qFamille = q.includes(':') ? cleTag(q.slice(0, q.indexOf(':'))) : ''
+  const qValeur = cleTag(q.includes(':') ? q.slice(q.indexOf(':') + 1) : q)
+  const exist = suggestionsExistantes(parc, qFamille, qValeur, posees)
   exist.sort((x, y) => Number(cleTag(y.valeur).startsWith(qValeur)) - Number(cleTag(x.valeur).startsWith(qValeur)) || y.nombre - x.nombre)
   const sortie = exist.slice(0, limite)
   const brut = q.includes(':') ? analyserTag(q) : { famille: null, valeur: q, brut: q }

@@ -40,48 +40,61 @@ const trierGroupe = <N extends NoeudOrdre>(g: readonly N[]): readonly N[] => [..
 const trierGroupes = <N extends NoeudOrdre>(gs: readonly (readonly N[])[]): readonly (readonly N[])[] =>
   gs.map(trierGroupe).sort((x, y) => comparerNoeudsOrdre(x[0] as N, y[0] as N))
 
+type CadreTarjan = { id: string; i: number }
+
+type EtatTarjan = {
+  readonly index: Map<string, number>
+  readonly bas: Map<string, number>
+  readonly surPile: Set<string>
+  readonly pile: string[]
+  readonly resultat: string[][]
+  compteur: number
+}
+
+const empiler = (e: EtatTarjan, travail: CadreTarjan[], id: string): void => {
+  e.index.set(id, e.compteur); e.bas.set(id, e.compteur); e.compteur += 1; e.pile.push(id); e.surPile.add(id)
+  travail.push({ id, i: 0 })
+}
+
+/** Avance d'un voisin ; renvoie `false` quand le cadre n'a plus de voisin à explorer. */
+const explorerVoisin = (e: EtatTarjan, travail: CadreTarjan[], cadre: CadreTarjan, voisins: readonly string[]): boolean => {
+  if (cadre.i >= voisins.length) return false
+  const w = voisins[cadre.i] as string
+  cadre.i += 1
+  if (!e.index.has(w)) empiler(e, travail, w)
+  else if (e.surPile.has(w)) e.bas.set(cadre.id, Math.min(e.bas.get(cadre.id) as number, e.index.get(w) as number))
+  return true
+}
+
+/** Clôt un cadre : remonte son bas au parent et extrait la composante si le cadre en est la racine. */
+const cloreCadre = (e: EtatTarjan, travail: CadreTarjan[], cadre: CadreTarjan): void => {
+  travail.pop()
+  const parent = travail[travail.length - 1]
+  if (parent !== undefined) e.bas.set(parent.id, Math.min(e.bas.get(parent.id) as number, e.bas.get(cadre.id) as number))
+  if (e.bas.get(cadre.id) !== e.index.get(cadre.id)) return
+  const c: string[] = []
+  let w: string | undefined
+  do {
+    w = e.pile.pop() as string
+    e.surPile.delete(w)
+    c.push(w)
+  } while (w !== cadre.id)
+  e.resultat.push(c)
+}
+
 /** Composantes fortement connexes (Tarjan, itératif), dans un ordre déterministe (IDs triés). */
 const composantes = (ids: readonly string[], suivants: ReadonlyMap<string, readonly string[]>): string[][] => {
-  const index = new Map<string, number>()
-  const bas = new Map<string, number>()
-  const surPile = new Set<string>()
-  const pile: string[] = []
-  const resultat: string[][] = []
-  let compteur = 0
+  const e: EtatTarjan = { index: new Map(), bas: new Map(), surPile: new Set(), pile: [], resultat: [], compteur: 0 }
   for (const depart of ids) {
-    if (index.has(depart)) continue
-    const travail: { id: string; i: number }[] = [{ id: depart, i: 0 }]
-    index.set(depart, compteur); bas.set(depart, compteur); compteur += 1; pile.push(depart); surPile.add(depart)
+    if (e.index.has(depart)) continue
+    const travail: CadreTarjan[] = []
+    empiler(e, travail, depart)
     while (travail.length > 0) {
-      const cadre = travail[travail.length - 1] as { id: string; i: number }
-      const voisins = suivants.get(cadre.id) ?? []
-      if (cadre.i < voisins.length) {
-        const w = voisins[cadre.i] as string
-        cadre.i += 1
-        if (!index.has(w)) {
-          index.set(w, compteur); bas.set(w, compteur); compteur += 1; pile.push(w); surPile.add(w)
-          travail.push({ id: w, i: 0 })
-        } else if (surPile.has(w)) {
-          bas.set(cadre.id, Math.min(bas.get(cadre.id) as number, index.get(w) as number))
-        }
-        continue
-      }
-      travail.pop()
-      const parent = travail[travail.length - 1]
-      if (parent !== undefined) bas.set(parent.id, Math.min(bas.get(parent.id) as number, bas.get(cadre.id) as number))
-      if (bas.get(cadre.id) === index.get(cadre.id)) {
-        const c: string[] = []
-        let w: string | undefined
-        do {
-          w = pile.pop() as string
-          surPile.delete(w)
-          c.push(w)
-        } while (w !== cadre.id)
-        resultat.push(c)
-      }
+      const cadre = travail[travail.length - 1] as CadreTarjan
+      if (!explorerVoisin(e, travail, cadre, suivants.get(cadre.id) ?? [])) cloreCadre(e, travail, cadre)
     }
   }
-  return resultat
+  return e.resultat
 }
 
 export const calculerOrdreConstruction = <N extends NoeudOrdre>(
