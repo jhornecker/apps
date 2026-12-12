@@ -61,6 +61,36 @@ export type FiltresSupplementaires = {
 
 export type LigneEtObjet = { readonly ligne: LigneListe; readonly objet: Objet }
 
+/** Refus des filtres : colonne inconnue du type, ou filtre par enjeu sur un type qui n'en a pas ; `null` s'ils sont valables. */
+const erreurFiltres = (entree: EntreeListerObjets): ErreurCommande | null => {
+  const autorises: readonly string[] = COLONNES_LISTE[entree.type]
+  for (const cle of Object.keys(entree.filtres ?? {})) if (!autorises.includes(cle)) return validation(`filtres.${cle}`, 'filtre_inconnu')
+  if (entree.enjeu !== undefined && entree.type !== 'gap' && entree.type !== 'initiative') return validation('enjeu', 'filtre_inconnu')
+  return null
+}
+
+/** Identifiants des gaps (ou des initiatives) liés à l'enjeu. */
+const idsLiesAEnjeu = async (deps: DepsRequete, type: TypeObjet, enjeu: EnjId): Promise<ReadonlySet<string>> => {
+  const entrants = await deps.index.liensEntrants(enjeu)
+  const gaps = new Set(entrants.filter((e) => e.sourceType === 'gap' && e.lien.type === 'sert').map((e) => e.source as string))
+  if (type === 'gap') return gaps
+  // RG-IEJ-06 : les initiatives qui servent l'enjeu en direct, plus celles qui visent un de ses gaps (une initiative une seule fois).
+  const initiatives = new Set<string>(entrants.filter((e) => e.sourceType === 'initiative' && e.lien.type === 'sert').map((e) => e.source as string))
+  // Un gap abandonné ne compte pas (comme l'arbre) ; la liste des gaps, elle, reste inchangée.
+  for (const g of gaps) {
+    if ((await deps.index.lire(g as never))?.statut === 'abandonne') continue
+    for (const e of await deps.index.liensEntrants(g as never)) if (e.sourceType === 'initiative' && e.lien.type === 'vise') initiatives.add(e.source)
+  }
+  return initiatives
+}
+
+/** L'objet passe-t-il les filtres de colonnes, la recherche et les facettes de tags ? */
+const correspondAuxFiltres = (o: Objet, extrait: LigneListe['extrait'], entree: EntreeListerObjets & FiltresSupplementaires, recherche: string): boolean => {
+  if (Object.entries(entree.filtres ?? {}).some(([cle, valeur]) => extrait[cle] === null || String(extrait[cle]) !== valeur)) return false
+  if (recherche !== '' && !cleTag(`${o.id} ${o.titre}`).includes(recherche)) return false
+  return !(entree.tags ?? []).some((f) => !valeursDeFamille(o.tags, f.famille).some((v) => f.valeurs.some((x) => cleTag(x) === cleTag(v))))
+}
+
 /** Cœur de la liste, partagé avec l'export : mêmes filtres, même visibilité, mêmes droits. */
 export const calculerListe = async (
   deps: DepsRequete,
@@ -68,35 +98,16 @@ export const calculerListe = async (
   utilisateur: Utilisateur,
 ): Promise<Result<readonly LigneEtObjet[], ErreurCommande>> => {
   if (!estType(entree.type)) return err(validation('type', 'type_inconnu'))
-  const autorises: readonly string[] = COLONNES_LISTE[entree.type]
-  for (const cle of Object.keys(entree.filtres ?? {})) if (!autorises.includes(cle)) return err(validation(`filtres.${cle}`, 'filtre_inconnu'))
-  if (entree.enjeu !== undefined && entree.type !== 'gap' && entree.type !== 'initiative') return err(validation('enjeu', 'filtre_inconnu'))
-
-  let retenus: ReadonlySet<string> | undefined
-  if (entree.enjeu !== undefined) {
-    const entrants = await deps.index.liensEntrants(entree.enjeu)
-    const gaps = new Set(entrants.filter((e) => e.sourceType === 'gap' && e.lien.type === 'sert').map((e) => e.source as string))
-    if (entree.type === 'gap') retenus = gaps
-    else {
-      // RG-IEJ-06 : les initiatives qui servent l'enjeu en direct, plus celles qui visent un de ses gaps (une initiative une seule fois).
-      const initiatives = new Set<string>(entrants.filter((e) => e.sourceType === 'initiative' && e.lien.type === 'sert').map((e) => e.source as string))
-      // Un gap abandonné ne compte pas (comme l'arbre) ; la liste des gaps, elle, reste inchangée.
-      for (const g of gaps) {
-        if ((await deps.index.lire(g as never))?.statut === 'abandonne') continue
-        for (const e of await deps.index.liensEntrants(g as never)) if (e.sourceType === 'initiative' && e.lien.type === 'vise') initiatives.add(e.source)
-      }
-      retenus = initiatives
-    }
-  }
+  const invalide = erreurFiltres(entree)
+  if (invalide !== null) return err(invalide)
+  const retenus = entree.enjeu === undefined ? undefined : await idsLiesAEnjeu(deps, entree.type, entree.enjeu)
   const recherche = entree.recherche === undefined ? '' : cleTag(entree.recherche)
 
   const lignes: LigneEtObjet[] = []
   for (const o of await tousVisibles(deps, entree.type, entree.statut)) {
     if (retenus !== undefined && !retenus.has(o.id)) continue
     const extrait = extraire(o)
-    if (Object.entries(entree.filtres ?? {}).some(([cle, valeur]) => extrait[cle] === null || String(extrait[cle]) !== valeur)) continue
-    if (recherche !== '' && !cleTag(`${o.id} ${o.titre}`).includes(recherche)) continue
-    if ((entree.tags ?? []).some((f) => !valeursDeFamille(o.tags, f.famille).some((v) => f.valeurs.some((x) => cleTag(x) === cleTag(v))))) continue
+    if (!correspondAuxFiltres(o, extrait, entree, recherche)) continue
     lignes.push({
       objet: o,
       ligne: { ...avecStatutsAtteignables(resume(o), utilisateur), modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(o, utilisateur))), extrait, tags: o.tags },
