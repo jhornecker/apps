@@ -6,6 +6,7 @@ import type { NomBrique, EtatBriqueValeur } from './echanges.ts'
 import type { Pilotage } from './etat.ts'
 import type { Executeur, ResultatCommande } from './executeur.ts'
 import type { OptionsHelm } from './rendu-helm.ts'
+import type { ConfigEcs, PortAws } from './aws/port.ts'
 import { DOSSIER_ROUTES, FICHIER_ROUTE_HUB, rendreProxy, rendreRouteHub } from './proxy.ts'
 import { dossierVolume, MOTIF_SECRET_ORIGINE, nomProjet, rendreCompose, RESEAU_PROXY, VOLUMES } from './rendu-compose.ts'
 import {
@@ -66,6 +67,8 @@ export type Contexte = {
   readonly domainesOperateur?: readonly string[]
   /** Réglages du pilote kubernetes (absent en pilote compose). */
   readonly k8s?: ConfigK8s
+  /** Pilote ECS : port AWS et réglages posés par Terraform (absent hors AWS). */
+  readonly ecs?: { readonly aws: PortAws; readonly config: ConfigEcs }
 }
 
 export const MOTIF_VERSION = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/

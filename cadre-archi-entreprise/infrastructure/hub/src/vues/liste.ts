@@ -15,7 +15,9 @@ const nomDe = (c: VueClient): string => c.d?.nom ?? c.code
 const piloteLigne = (c: VueClient): Brut => {
   const d = c.d
   if (d === undefined) return h`<span class="sec">—</span>`
-  if ((c.etat?.pilote ?? d.pilote ?? 'compose') === 'compose') return h`VM compose`
+  const pilote = c.etat?.pilote ?? d.pilote ?? 'compose'
+  if (pilote === 'compose') return h`VM compose`
+  if (pilote === 'ecs') return h`AWS ECS<div class="sec petit">Fargate (${d.offre.mcp.actif ? '4' : '3'} services)</div>`
   const pods = d.kubernetes.topologie === 'groupee' ? '1 pod' : `${d.offre.mcp.actif ? '4' : '3'} pods`
   return h`Kubernetes<div class="sec petit">${d.kubernetes.topologie === 'groupee' ? 'groupée' : 'séparée'} (${pods})</div>`
 }

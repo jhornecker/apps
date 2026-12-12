@@ -11,7 +11,7 @@ import { ErreurConfig, lireConfig, type Config } from './config.ts'
 import { journalFichier } from './journal.ts'
 import { fournisseurOidc } from './oidc.ts'
 import { listerClients } from './registre.ts'
-import { executeurReel } from './spawner.ts'
+import { chargerSecretsAws, ErreurSecretsAws, executeurReel, reveillerSpawner } from './spawner.ts'
 
 /** Annuaire du processus : Graph en production, mémoire (avec quelques comptes fictifs par client) en développement. */
 const choisirAnnuaire = async (config: Config): Promise<{ annuaire: Annuaire; applications: ApplicationsEntra }> => {
@@ -34,13 +34,15 @@ const choisirAnnuaire = async (config: Config): Promise<{ annuaire: Annuaire; ap
 const principal = async (): Promise<void> => {
   let config: Config
   try {
+    await chargerSecretsAws(process.env) // hub en Lambda seulement (CADRE_SECRETS_ARN) ; sans effet ailleurs
     config = lireConfig(process.env)
   } catch (e) {
-    console.error(e instanceof ErreurConfig ? `Configuration invalide : ${e.message}` : 'Configuration illisible')
+    console.error(e instanceof ErreurConfig ? `Configuration invalide : ${e.message}` : e instanceof ErreurSecretsAws ? e.message : 'Configuration illisible')
     process.exitCode = 1
     return
   }
   const maintenant = (): Date => new Date()
+  const fonctionSpawner = process.env['CADRE_HUB_SPAWNER_LAMBDA']?.trim() || undefined
   const { annuaire, applications } = await choisirAnnuaire(config)
   const app = await construireApp({
     config,
@@ -51,6 +53,7 @@ const principal = async (): Promise<void> => {
     ...(config.oidc !== undefined ? { oidc: fournisseurOidc(config.oidc, `${config.urlPublique.replace(/\/+$/, '')}/connexion/retour`) } : {}),
     maintenant,
     logger: true,
+    ...(fonctionSpawner !== undefined ? { reveillerSpawner: () => reveillerSpawner(fonctionSpawner) } : {}),
   })
   // Rappel au démarrage de ce qui a été lu (aucun secret) : registre, connexion des opérateurs, annuaire. Évite un essai sur la mauvaise configuration.
   app.log.info({ racine: config.racine, auth: config.auth, annuaire: config.annuaire, ecoute: `${config.hote}:${String(config.port)}` }, 'Configuration du hub')

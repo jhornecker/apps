@@ -23,7 +23,7 @@ export const dossierClient = (racine: string, code: string): string => join(doss
 export const dossierSauvegardes = (racine: string, code: string): string => join(racine, 'sauvegardes', verifierCode(code))
 export const dossierProxy = (racine: string): string => join(racine, 'proxy')
 
-export const FICHIERS = { descripteur: 'client.yaml', secrets: 'secrets.enc.yaml', compose: 'compose.yml', env: '.env', values: 'values.yaml', jetonHub: 'jeton-hub.sha256', etat: 'etat.json' } as const
+export const FICHIERS = { descripteur: 'client.yaml', secrets: 'secrets.enc.yaml', compose: 'compose.yml', env: '.env', values: 'values.yaml', ecs: 'ecs.json', jetonHub: 'jeton-hub.sha256', etat: 'etat.json' } as const
 
 export const existe = async (chemin: string): Promise<boolean> => {
   try {
