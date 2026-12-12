@@ -14,15 +14,32 @@ export type OptionsProxy = {
   readonly emailAcme: string
   readonly resolveurTls?: string
   readonly image?: string
+  /**
+   * Défi ACME : `http` (HTTP-01 sur le port 80, défaut) ou `route53` (DNS-01 par Route 53, pour une VM derrière CloudFront
+   * dont le port 80 n'est pas joignable par Let's Encrypt). Route 53 : droits lus par le SDK AWS (rôle IAM de l'instance,
+   * IMDSv2 avec une limite de sauts de 2 pour un conteneur), jamais de clé dans ce fichier.
+   */
+  readonly defiAcme?: 'http' | 'route53'
+  /** Zone hébergée Route 53 (`Z…`), facultative : sinon déduite du nom. */
+  readonly zoneRoute53?: string
+  /** Derrière un CDN (en-tête d'origine réglé) : reprendre `X-Forwarded-*` du CDN (la VM n'accepte que lui, groupe de sécurité). */
+  readonly derriereCdn?: boolean
 }
 
 export class ErreurProxy extends Error {}
+
+const MOTIF_ZONE = /^Z[A-Z0-9]{1,31}$/
 
 const MOTIF_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
 
 export const rendreProxy = (options: OptionsProxy): string => {
   if (!MOTIF_EMAIL.test(options.emailAcme)) throw new ErreurProxy('Adresse de contact ACME invalide')
   const r = options.resolveurTls ?? RESOLVEUR_TLS_PAR_DEFAUT
+  if (options.zoneRoute53 !== undefined && !MOTIF_ZONE.test(options.zoneRoute53)) throw new ErreurProxy('Zone Route 53 invalide (Z… attendu)')
+  const route53 = options.defiAcme === 'route53'
+  const defi = route53
+    ? [`--certificatesresolvers.${r}.acme.dnschallenge=true`, `--certificatesresolvers.${r}.acme.dnschallenge.provider=route53`]
+    : [`--certificatesresolvers.${r}.acme.httpchallenge.entrypoint=web`]
   const compose = {
     services: {
       traefik: {
@@ -43,11 +60,13 @@ export const rendreProxy = (options: OptionsProxy): string => {
           '--entrypoints.websecure.address=:443',
           `--certificatesresolvers.${r}.acme.email=${options.emailAcme}`,
           `--certificatesresolvers.${r}.acme.storage=/letsencrypt/acme.json`,
-          `--certificatesresolvers.${r}.acme.httpchallenge.entrypoint=web`,
+          ...defi,
+          ...(options.derriereCdn === true ? ['--entrypoints.websecure.forwardedheaders.insecure=true'] : []),
           '--ping=true',
           '--api=false',
           '--log.level=INFO',
         ],
+        ...(route53 && options.zoneRoute53 !== undefined ? { environment: { AWS_HOSTED_ZONE_ID: options.zoneRoute53 } } : {}),
         ports: ['80:80', '443:443'],
         volumes: ['/var/run/docker.sock:/var/run/docker.sock:ro', 'letsencrypt:/letsencrypt'],
         networks: [RESEAU_PROXY],

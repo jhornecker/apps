@@ -24,4 +24,17 @@ describe('proxy partagé', () => {
   it('refuse une adresse ACME invalide', () => {
     expect(() => rendreProxy({ emailAcme: 'pas une adresse' })).toThrow(ErreurProxy)
   })
+
+  it('route53 : défi DNS-01, zone facultative, aucune clé AWS ; derrière un CDN, en-têtes X-Forwarded repris', () => {
+    const r = parse(rendreProxy({ emailAcme: 'exploitation@exemple.test', defiAcme: 'route53', zoneRoute53: 'Z0123456789ABC', derriereCdn: true })) as {
+      services: { traefik: Traefik & { environment?: Record<string, string> } }
+    }
+    const cmd = r.services.traefik.command
+    expect(cmd).toContain('--certificatesresolvers.letsencrypt.acme.dnschallenge.provider=route53')
+    expect(cmd.some((x) => x.includes('httpchallenge'))).toBe(false)
+    expect(cmd).toContain('--entrypoints.websecure.forwardedheaders.insecure=true')
+    expect(r.services.traefik.environment).toEqual({ AWS_HOSTED_ZONE_ID: 'Z0123456789ABC' })
+    expect(c.services.traefik.command.some((x) => x.includes('forwardedheaders'))).toBe(false)
+    expect(() => rendreProxy({ emailAcme: 'exploitation@exemple.test', defiAcme: 'route53', zoneRoute53: 'pas-une-zone' })).toThrow(ErreurProxy)
+  })
 })

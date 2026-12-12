@@ -50,6 +50,11 @@ export type Contexte = {
   readonly aleatoire?: Aleatoire
   readonly emailAcme?: string
   readonly resolveurTls?: string
+  /** Défi ACME du proxy (CADRE_ACME_DEFI) et zone Route 53 (CADRE_ACME_ROUTE53_ZONE). */
+  readonly defiAcme?: 'http' | 'route53'
+  readonly zoneRoute53?: string
+  /** Secret de l'en-tête que le CDN pose vers l'origine (CADRE_PROXY_ENTETE_SECRET) ; absent : pas de CDN. */
+  readonly enteteOrigine?: string
   /** URL du hub que l'API du client appelle (CADRE_HUB_URL de la stack) ; absente : l'annuaire du hub n'est pas câblé. */
   readonly urlHub?: string
   /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
@@ -91,6 +96,7 @@ const options = (ctx: Contexte) => ({
   ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}),
   ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}),
   ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}),
+  ...(ctx.enteteOrigine !== undefined ? { enteteOrigine: ctx.enteteOrigine } : {}),
 })
 
 export type SecretsRassembles = { readonly secrets: Secrets; readonly generes: boolean; readonly source: string | undefined }
@@ -348,7 +354,13 @@ export const proxy = async (ctx: Contexte, email?: string): Promise<void> => {
   if (emailAcme === undefined || emailAcme === '') throw new ErreurSpawner('Adresse de contact Let\'s Encrypt requise : --email <adresse> ou CADRE_ACME_EMAIL')
   const dossier = dossierProxy(ctx.racine)
   const compose = join(dossier, FICHIERS.compose)
-  const contenu = rendreProxy({ emailAcme, ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}) })
+  const contenu = rendreProxy({
+    emailAcme,
+    ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}),
+    ...(ctx.defiAcme !== undefined ? { defiAcme: ctx.defiAcme } : {}),
+    ...(ctx.zoneRoute53 !== undefined ? { zoneRoute53: ctx.zoneRoute53 } : {}),
+    derriereCdn: ctx.enteteOrigine !== undefined,
+  })
   await creerDossier(dossier, 0o755)
   await ecrireFichier(compose, contenu, 0o644)
   ctx.ecrire('Proxy : docker compose -p cadre-proxy up -d --wait')

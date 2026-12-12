@@ -50,6 +50,50 @@ Le hub propose par défaut la version du paquet (`CADRE_HUB_VERSION_CIBLE`, rég
 2. `./deployer.sh arreter` dans l'ancien dossier, `./deployer.sh` dans le nouveau.
 3. Client par client : `./spawner.sh mettre-a-jour <code> <version>` (sauvegarde, tire les images, recrée la stack, revient en arrière en cas d'échec).
 
+## AWS : Route 53, CloudFront + WAF, une VM (sans ALB)
+
+Chemin d'une requête : **Route 53** → **CloudFront** (TLS, cache des fichiers statiques, **AWS WAF**) → **une EC2** (Traefik, puis la stack du client). Pas d'équilibreur de charge.
+
+**Pas encore éprouvé** : rien de cette section n'a tourné sur un compte AWS.
+
+### La VM
+
+- `t3.large` (2 vCPU, 8 Go), Amazon Linux 2023 ou Ubuntu 24.04, IP élastique, disque gp3 de 50 Go au moins.
+- **2 Go de swap** (filet de sécurité pendant un build ou un pic) :
+  `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab`
+- **Groupe de sécurité** : 443 en entrée **depuis la prefix list gérée CloudFront seulement** (`com.amazonaws.global.cloudfront.origin-facing`), rien d'autre ; pas de 22 (administration par SSM Session Manager).
+- **Rôle IAM de l'instance** : `AmazonSSMManagedInstanceCore`, et pour les certificats de l'origine `route53:GetChange`, `route53:ListHostedZonesByName`, `route53:ListResourceRecordSets`, `route53:ChangeResourceRecordSets` (limité à la zone). **IMDSv2 avec une limite de sauts de 2**, sinon Traefik, dans son conteneur, ne lit pas le rôle.
+
+### Certificats
+
+- **CloudFront** : un certificat générique `*.cadre.exemple.fr` (et `cadre.exemple.fr`) dans **ACM, région us-east-1** (seule région lue par CloudFront), validé par DNS dans Route 53.
+- **Origine (la VM)** : le port 80 n'étant pas ouvert, Let's Encrypt passe par le DNS. Dans `spawner/.env` : `CADRE_ACME_DEFI=route53` (et `CADRE_ACME_ROUTE53_ZONE` si plusieurs zones portent ce nom), puis `./proxy.sh`. Traefik obtient alors un certificat par client, valable pour le nom que CloudFront transmet.
+
+### La distribution CloudFront
+
+- **Nom alternatif** `*.cadre.exemple.fr`, certificat ACM ci-dessus.
+- **Origine** : `origine.cadre.exemple.fr` (enregistrement A vers l'IP élastique), HTTPS seulement, TLS 1.2, délai de lecture 60 s (flux du chat et du MCP).
+- **En-tête personnalisé d'origine** `X-Cadre-Origine` = le secret (`openssl rand -hex 32`), le même que `CADRE_PROXY_ENTETE_SECRET` dans `spawner/.env` ; puis `./proxy.sh` et `./spawner.sh appliquer-tout`. Traefik répond 404 à toute requête qui ne le porte pas : contourner CloudFront ne mène nulle part, même si le groupe de sécurité était trop ouvert. Changer le secret : d'abord dans CloudFront, puis dans `.env` et appliquer (quelques secondes de 404 au plus).
+- **Comportement par défaut** (`*`) : politique de cache `CachingDisabled`, politique de requête d'origine `AllViewer` (Host, cookies, `Authorization`, paramètres), toutes méthodes HTTP. C'est lui qui sert `/api`, `/auth`, `/mcp` et `/.well-known/*` : **jamais en cache**.
+- **Fichiers statiques** : comportement `/_nuxt/*` avec `CachingOptimized` (fichiers nommés par leur empreinte, donc sans risque de servir un vieux fichier) et compression.
+- **AWS WAF** : règles gérées `AWSManagedRulesCommonRuleSet` et `KnownBadInputsRuleSet`, IP reputation, et une limite de débit par IP (par exemple 1 000 requêtes / 5 min). Vérifier avec un import xlsx que la règle sur la taille du corps ne bloque pas les dépôts de fichiers ; sinon, exception sur les chemins de dépôt.
+- **Route 53** : un enregistrement ALIAS `*.cadre.exemple.fr` vers la distribution (le nom du hub à part, voir plus bas).
+
+### Points encore ouverts
+
+- **Le hub** n'est pas derrière Traefik : il écoute sur la VM. À trancher : le publier par CloudFront avec une règle WAF qui n'admet que les IP de l'opérateur, ou n'y accéder que par un tunnel SSM (`aws ssm start-session … AWS-StartPortForwardingSession`). Les API des clients l'appellent alors par `CADRE_HUB_URL`.
+- **Adresse IP réelle** : derrière CloudFront, Traefik reprend `X-Forwarded-For` (réglé par le spawner quand le secret est posé). La limite de débit de l'API par IP reste à vérifier dans ce montage.
+
+### Option à évaluer : forfaits CloudFront à prix fixe
+
+AWS propose depuis novembre 2025 des forfaits mensuels sans dépassement qui **incluent WAF et le DNS Route 53** : Free (0 $), Pro (15 $), Business (200 $), Premium (1 000 $). Pro : 10 M de requêtes et 50 To par mois, 25 règles WAF, 10 comportements de cache. Avant de choisir, trois limites :
+
+- un forfait couvre **une distribution et un seul domaine racine** : il faut vérifier que `*.cadre.exemple.fr` y passe ;
+- les **politiques personnalisées** (requête d'origine, cache) ne sont que dans Business et Premium. Free et Pro n'ont que les politiques gérées : `AllViewer`, `CachingDisabled` et `CachingOptimized` suffisent a priori ;
+- les distributions multi-locataires et les journaux en temps réel ne sont pas compatibles.
+
+Sources : [annonce AWS](https://aws.amazon.com/about-aws/whats-new/2025/11/aws-flat-rate-pricing-plans), [guide CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html).
+
 ## Kubernetes
 
 `CADRE_SPAWNER_PILOTE=kubernetes` : le chart est dans `k8s/cadre` (utilisé par défaut) ; il est aussi publié en OCI (`helm pull oci://ghcr.io/jhornecker/charts/cadre --version <version>`). Les nœuds doivent pouvoir tirer de GHCR (secret `imagePullSecrets` du namespace, ou registre miroir). Voir `k8s/README.md`, dont l'essai d'isolation entre deux clients.

@@ -49,8 +49,15 @@ Environnement :
   CADRE_SPAWNER_INTERVALLE_S   intervalle de « veiller » en secondes (défaut 10)
   CADRE_HUB_URL          URL du hub, rendue dans CADRE_HUB_URL de l'API de chaque client (annuaire des personnes)
   CADRE_ACME_EMAIL       contact Let's Encrypt pour « proxy »
+  CADRE_ACME_DEFI        http (défaut, port 80) | route53 (DNS-01, VM derrière CloudFront ; rôle IAM de l'instance)
+  CADRE_ACME_ROUTE53_ZONE  zone hébergée Route 53 (Z…), facultative
+  CADRE_PROXY_ENTETE_SECRET  secret de l'en-tête X-Cadre-Origine posé par le CDN ; Traefik refuse (404) toute requête sans lui
   SOPS_AGE_KEY_FILE      clé age de la VM, lue par sops
 `
+
+
+/** Valeur d'environnement renseignée (espaces retirés), sinon `undefined`. */
+const texteNonVide = (v: string | undefined): string | undefined => (v === undefined || v.trim() === '' ? undefined : v.trim())
 
 export type DependancesCli = {
   readonly executeur: Contexte['executeur']
@@ -130,6 +137,14 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
     deps.ecrireErreur(e instanceof Error ? e.message : 'CADRE_DOMAINES_OPERATEUR invalide')
     return 1
   }
+  const defiBrut = texteNonVide(deps.env['CADRE_ACME_DEFI'])
+  if (defiBrut !== undefined && defiBrut !== 'http' && defiBrut !== 'route53') {
+    deps.ecrireErreur('CADRE_ACME_DEFI : « http » ou « route53 » attendu')
+    return 1
+  }
+  const defi: 'http' | 'route53' | undefined = defiBrut
+  const zone = texteNonVide(deps.env['CADRE_ACME_ROUTE53_ZONE'])
+  const entete = texteNonVide(deps.env['CADRE_PROXY_ENTETE_SECRET'])
   const ctx: Contexte = {
     racine: racineAbsolue(deps.env['CADRE_SPAWNER_RACINE'] ?? RACINE_PAR_DEFAUT),
     executeur: deps.executeur,
@@ -138,6 +153,9 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
     ...(deps.demander !== undefined ? { demander: deps.demander } : {}),
     maintenant: deps.maintenant ?? (() => new Date()),
     ...(deps.env['CADRE_ACME_EMAIL'] !== undefined ? { emailAcme: deps.env['CADRE_ACME_EMAIL'] } : {}),
+    ...(defi !== undefined ? { defiAcme: defi } : {}),
+    ...(zone !== undefined ? { zoneRoute53: zone } : {}),
+    ...(entete !== undefined ? { enteteOrigine: entete } : {}),
     ...(deps.env['CADRE_HUB_URL'] !== undefined && deps.env['CADRE_HUB_URL'] !== '' ? { urlHub: deps.env['CADRE_HUB_URL'] } : {}),
     ...(operateur.length > 0 ? { domainesOperateur: operateur } : {}),
     ...(pilote === 'kubernetes' || commande === 'veiller' ? { k8s: configK8s(deps.env) } : {}),
