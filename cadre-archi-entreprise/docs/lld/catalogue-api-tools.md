@@ -1,6 +1,6 @@
 # LLD — Catalogue d'API et catalogue de tools commun
 
-**Base** : `epic/UX-E05-refonte-adherences` (commit `50c12d03`) · **PR** : vers `epic/UX-E05-refonte-adherences`, documentation seulement · **Date** : 12 décembre 2026 · **Statut : ouverte, questions au porteur au § 10.** Aucun code avant la fin de la remise d'équerre (TECH-E02) et le feu vert du porteur.
+**Base** : `epic/UX-E05-refonte-adherences` (commit `50c12d03`) · **PR** : vers `epic/UX-E05-refonte-adherences`, documentation seulement · **Date** : 12 décembre 2026 · **Statut : ouverte, questions au porteur au § 10 (Q6 tranchée).** Aucun code avant la fin de la remise d'équerre (TECH-E02) et le feu vert du porteur.
 
 **Epic** : [UX-E18](../../backlog/ux/E18-catalogue-api-tools/EPIC.md) · **Annexe** : [état des lieux des droits, route par route](catalogue-api-tools-annexe-droits.md)
 
@@ -17,7 +17,8 @@ Données : tous les exemples sont fictifs. Aucun nom de client.
 ## 0. En bref
 
 - **Le catalogue d'API** est la seule vérité. Chaque route de l'API se décrit elle-même au moment où elle s'enregistre : nom, nature (lecture, aperçu ou commande), schéma d'entrée, schéma de sortie, action de droits, résumé. L'OpenAPI 3.1 est **généré** de ce registre ; une copie versionnée (`docs/api/openapi.json`) et un test empêchent toute dérive. Une page **Swagger UI** dans Cadre (architecte) affiche le catalogue et permet d'essayer les appels avec ses propres droits.
-- **Le catalogue de tools** est une projection du catalogue d'API : un tool = une route, décrite pour un modèle. Il remplace les trois listes actuelles (périmètre MCP, lots MCP, registre et catalogue de saisie du chat). Ce que l'API sait faire, un tool peut le faire, sauf exclusion écrite.
+- **Des chemins par ressource** (décision du porteur, 12 décembre) : fin de `/commandes/<nom>`. `PATCH` sur la ressource pour les modifications, `POST /<ressource>/{id}:<geste>` pour les gestes métier, `POST`/`DELETE` pour les sous-objets. Les anciens chemins restent comme alias dépréciés pendant la migration (§ 2.5).
+- **Le catalogue de tools** est une projection du catalogue d'API : un tool = une intention sur une route, décrite pour un modèle. On ne liste qu'un socle choisi (une trentaine à une cinquantaine de tools) ; le reste du catalogue est atteignable par deux tools de découverte (`chercher_operation`, `appeler_operation`), § 3.2. Il remplace les trois listes actuelles (périmètre MCP, lots MCP, registre et catalogue de saisie du chat). Ce que l'API sait faire, un tool peut le faire, sauf exclusion écrite.
 - **Un seul chemin** : un tool s'exécute en appelant la route de l'API, avec le jeton de l'utilisateur. Les droits, la validation, les limites et le journal sont ceux de l'API. L'assistant de Cadre n'appelle plus les fonctions métier : il passe par le serveur MCP, avec la provenance **Assistant**.
 - **Provenance prouvée**, jamais déclarée : `interface` (le front, par le BFF), `assistant` (jeton interne court émis par l'API pour un tour de chat), `autre` (Claude, Copilot… par le MCP). Au départ, `autre` est en **lecture seule** ; l'API le refuse elle-même (403).
 - **Les écritures de l'assistant** restent confirmées par l'utilisateur : le tool demande une **simulation** à l'API, la carte du chat montre le résultat, et la confirmation exécute la commande. C'est le même geste que la validation d'un lot d'écriture.
@@ -134,7 +135,7 @@ type EntreeCatalogue = {
   readonly resume: string               // une phrase, en français
   readonly entree: z.ZodType            // le schéma déjà utilisé par la route
   readonly sortie: z.ZodType | 'fichier' | 'flux'
-  readonly outil?: DescriptionOutil | false   // § 3 ; false = jamais exposé à un modèle
+  readonly outil?: DescriptionOutil | readonly DescriptionOutil[] | false   // § 3 ; plusieurs intentions possibles (§ 3.1) ; false = jamais exposé
 }
 ```
 
@@ -174,19 +175,54 @@ Défense en profondeur : pour une provenance `autre` en lecture seule, la route 
 
 Déjà en place : 401 `non_authentifie` (pas connecté ou jeton invalide), 403 `non_autorise` (connecté, droit refusé), 403 `aucun_role`, 403 `domaine_non_autorise`. On ajoute 403 `provenance_non_permise`. Le code `non_autorise` reste le même pour ne pas casser le front ; seul le vocabulaire de la documentation change.
 
+### 2.5 Des chemins par ressource (fin de `/commandes`)
+
+**Décision du porteur (12 décembre 2026, 14 h 18)** : « PATCH pour les modifs, POST pour les gestes métier ». Ce qui le gênait : `/commandes/<nom>` masque la ressource. Les 217 routes `POST /commandes/<nom>` sont remplacées par des chemins qui nomment la ressource. Les lectures (GET) sont déjà rangées par ressource pour la plupart et ne changent pas dans cette étape.
+
+**Règles de nommage**
+
+| Ce que fait la commande | Verbe et chemin | Exemples (aujourd'hui → cible) |
+| --- | --- | --- |
+| Créer un objet | `POST /<ressources>` | `creerInitiative` → `POST /initiatives` ; `creerEquipe` → `POST /equipes` |
+| Modifier des champs d'un objet | `PATCH /<ressources>/{id}` | `modifierObjet` → `PATCH /objets/{id}` ; `modifierRegle` → `PATCH /regles/{id}` ; `mettreAJourApplication` → `PATCH /applications/{id}` |
+| Modifier un groupe de champs qui a **son propre droit** | `PATCH /<ressources>/{id}/<partie>` | `noterValeur` → `PATCH /initiatives/{id}/valeur` ; `definirSousEnveloppes` → `PATCH /initiatives/{id}/budget/sous-enveloppes` ; `definirPriorite` → `PATCH /initiatives/{id}/priorite` |
+| Ajouter, modifier, retirer un sous-objet | `POST`, `PATCH`, `DELETE /<ressources>/{id}/<sous-objets>[/{sid}]` | `ajouterLot` → `POST /initiatives/{id}/lots` ; `modifierLot` → `PATCH /initiatives/{id}/lots/{lot}` ; `supprimerLot` → `DELETE /initiatives/{id}/lots/{lot}` ; `ajouterResultatCle` → `POST /enjeux/{id}/resultats-cles` |
+| Geste métier sur un objet | `POST /<ressources>/{id}:<geste>` | `deciderAdr` → `POST /decisions/{id}:decider` ; `cloturerCampagne` → `POST /campagnes/{id}:cloturer` ; `incorporerIdee` → `POST /idees/{id}:incorporer` ; `changerStatut` → `POST /objets/{id}:changer-statut` |
+| Geste métier sur une collection ou plusieurs objets | `POST /<ressources>:<geste>` | `arbitrerInitiatives` → `POST /initiatives:arbitrer` ; `transformerTags` → `POST /tags:transformer` ; `reindexer` → `POST /index:reconstruire` |
+| Export (lecture qui produit un fichier) | `GET /<ressources>/export…` si les paramètres tiennent dans l'URL, sinon `POST /<ressources>:exporter` (nature `lecture`) | `exporterSlideGaps` → `POST /matrice-gaps:exporter` ; `exporterListe` → `POST /objets:exporter` |
+| Lien d'une fiche | `POST`, `DELETE /<ressources>/{id}/liens[/{type}/{cible}]` | `gererLien`, `lierInitiative` |
+
+Principes :
+
+1. **Une route = une action de `PERMISSIONS`**, comme aujourd'hui. On ne regroupe jamais deux actions derrière un même chemin et un même verbe : un `PATCH` qui toucherait des champs de droits différents (`modifierObjet` pour A P, `definirStatutBudget` pour A D) devient deux chemins (`PATCH /initiatives/{id}` et `PATCH /initiatives/{id}/budget/statut`). Le contrôle de droit reste par action, pas par champ.
+2. **Le nom de l'opération ne change pas** : `operationId` de l'OpenAPI = nom de l'action (`deciderAdr`), nom du tool = sa forme snake_case (`decider_adr`). Le modèle ne voit jamais l'URL : **aucun effet sur le catalogue de tools**.
+3. **Ressources** : le pluriel du type en français (`initiatives`, `decisions`, `applications`, `capacites`, `enjeux`, `gaps`, `regles`, `nc`, `instances`, `technologies`, `evaluations`, `exercices`, `campagnes`, `portefeuilles`, `equipes`, `idees`, `lots-ecriture`, `conversations`, `personnes`). `/objets/{id}` reste pour les commandes génériques qui valent pour tous les types (modification, statut, commentaire, pièce jointe).
+4. **Corps d'un `PATCH`** : les seuls champs à changer ; un champ absent ne change pas, `null` efface (comme aujourd'hui). L'empreinte de concurrence reste dans le corps (`empreinte`) ; passer à `If-Match` est une amélioration possible, hors périmètre.
+5. **Identifiant dans le chemin, plus dans le corps** : `{id}` est validé par son motif (`IniId`…) comme aujourd'hui ; le corps ne le répète pas.
+6. **Le deux-points** des gestes (`:decider`) s'écrit `::` dans un chemin Fastify (caractère littéral). Le faux routeur de la maquette (`routeur.ts`), qui transforme `:nom` en paramètre, et le BFF (`urlAmont`, constantes `CHEMIN_DEPOT_*`) doivent suivre. Si cela pose problème à l'essai, repli : `/decisions/{id}/decider` (même règle, sans deux-points).
+
+**Transition par alias**
+
+- Chaque entrée du catalogue porte `chemin` (le nouveau) et `alias` (l'ancien `/commandes/<nom>`). Les deux chemins sont enregistrés sur le **même** gestionnaire : même validation, mêmes droits, même journal.
+- Dans l'OpenAPI, l'alias est marqué `deprecated: true` ; ses réponses portent l'en-tête `Deprecation: true` et un `Link` vers le nouveau chemin. Un compteur d'appels par alias (journal technique, sans argument) dit quand plus personne ne s'en sert.
+- Le front, la maquette et les tests passent au nouveau chemin domaine par domaine (environ 130 commandes appelées par le front et la maquette, dans quelque 170 fichiers avec les tests). Les alias sont retirés en une fois quand le compteur est à zéro sur la recette et que plus aucun fichier n'appelle `/commandes/` (test).
+- Le serveur MCP n'est pas touché : ses tools appellent l'opération par le catalogue, pas par un chemin écrit en dur.
+- La table complète « ancienne → nouvelle » est **générée** du catalogue (`docs/api/chemins.md`) et relue par le porteur avant le retrait des alias.
+
 ## 3. Le catalogue de tools
 
 Un tool est **une entrée du catalogue d'API décrite pour un modèle**. Il n'y a plus de liste de tools à part.
 
 ```ts
 type DescriptionOutil = {
-  readonly nom: string            // snake_case, stable : 'lier_initiative'
-  readonly description: string    // pour le modèle : quand l'utiliser, ce qu'il rend
-  readonly exemples?: readonly string[]
+  readonly nom: string            // snake_case, verbe_objet, stable : 'lier_initiative'
+  readonly description: string    // pour le modèle : quand l'utiliser, ce qu'il change, ce qu'il refuse, qui peut
+  readonly exemples: readonly string[]
+  readonly prereglage?: { type: TypeObjet; champs?: readonly string[] }  // § 3.1 : une route générique → un tool par intention
 }
 ```
 
-- **Exposition par défaut** : toute entrée de nature `lecture` ou `apercu` est un tool, sauf `outil: false`. Une entrée `commande` est un tool si `outil` est renseigné. **Jamais exposées** (`outil: false`, liste figée par un test) : personnes et rôles, périmètres, export complet du référentiel, santé, licence, restauration de version, réglages de notifications, paramétrage de l'idéation, `/moi`, `/sante`, le catalogue lui-même.
+- **Exposition sur déclaration** (§ 3.2) : une entrée n'est un tool listé que si son champ `outil` est renseigné. Toutes les entrées restent atteignables par la découverte (§ 3.2), sauf `outil: false`. **Jamais exposées** (`outil: false`, liste figée par un test) : personnes et rôles, périmètres, export complet du référentiel, santé, licence, restauration de version, réglages de notifications, paramétrage de l'idéation, `/moi`, `/sante`, le catalogue lui-même.
 - **Schéma d'entrée du tool** = schéma d'entrée de la route (`z.toJSONSchema`, `io: 'input'`), avec les identifiants de chemin ramenés dans les arguments.
 - **Sortie** : la sortie de la route, **délimitée** (`<donnee>`) et tronquée comme aujourd'hui (`resultatDelimite`, 12 000 caractères). Les sorties « fichier » rendent un lien de téléchargement dans Cadre, pas le contenu.
 - **Annotations MCP** : `readOnlyHint` = nature `lecture`/`apercu` ; `destructiveHint` = commandes qui retirent ou changent un statut.
@@ -201,6 +237,30 @@ Ce que cela remplace :
 | `application/src/chat/registre.ts` (13 outils) | Supprimé. Les 13 lectures sont des routes qui existent déjà (`/rechercher`, `/objets/:id`, `/flash`…). |
 | `domaine/src/catalogue-saisie.ts` (12 commandes) | Gardé **comme description des champs** (genres, ambiguïtés) pour les cartes ; la liste des commandes possibles vient du catalogue. |
 | Outils MCP d'écriture (`preparer_lot`…) | Deviennent des entrées du catalogue (les routes `/commandes/creerLot`… existent déjà). |
+
+### 3.1 Rhabiller les intentions pour le modèle
+
+Remarque du porteur (12 décembre 2026, 14 h 19) : avec des chemins REST (§ 2.5), l'intention n'est plus lisible dans l'URL (`PATCH /objets/{id}` ne dit pas « modifier une initiative »). Côté MCP, chaque tool doit donc **porter l'intention métier**, au-dessus de la route :
+
+- **Nom** : verbe + objet, en snake_case français, stable (`decider_adr`, `modifier_initiative`, `ajouter_lot`, `lier_initiative_capacite`, `cloturer_campagne`). Jamais un nom technique (`patch_objets`).
+- **Description pour le modèle**, écrite à côté de la route dans le catalogue : quand l'utiliser (et quand ne pas l'utiliser, avec le tool voisin à préférer), ce qu'elle change, ce qu'elle refuse et pourquoi (codes d'erreur métier), qui peut l'appeler (rôles, « porteur sur ses initiatives »), et un ou deux exemples en langage courant (« passer INI-012 en P1 »).
+- **Préréglage** : une route générique peut donner **plusieurs tools**, un par intention. `PATCH /objets/{id}` donne `modifier_initiative`, `modifier_application`, `modifier_capacite`… Chacun fixe le type (motif d'identifiant restreint) et ne montre au modèle **que les champs de ce type** (dérivés de `CHAMPS_MODIFIABLES` et du catalogue de saisie, comme aujourd'hui). Un tool reste donc « une route + un préréglage » : il s'exécute toujours en appelant la route, et l'API revalide tout.
+- **Libellés métier dans les schémas** : chaque champ du schéma d'entrée d'un tool porte une `description` en français (libellé, unité, valeurs permises en clair), tirée des fichiers de langue ou du catalogue de saisie, jamais une clé YAML.
+- **Revue** : les noms et descriptions des tools sont générés dans `docs/api/tools.md` (comme l'OpenAPI) et relus par le porteur avant d'ouvrir un tool aux assistants externes. Un test vérifie : nom unique au format verbe_objet, description présente et d'au moins 200 caractères pour une commande, un exemple au moins, aucun tool exposé sans entrée de catalogue.
+- **Calibrage** : un petit jeu de demandes fictives (« lie INI-004 aux capacités Facturation et Recouvrement ») vérifie que le modèle choisit le bon tool ; rejoué à chaque changement de description (hors CI, comme les autres calibrages).
+
+### 3.2 Tout exposer, mais pas tout lister
+
+Question du porteur (12 décembre 2026, 14 h 20) : « Et si on exposait tout, et que l'agent fait son ménage ? » Lister 335 tools d'un coup n'est pas une bonne idée : le modèle choisit moins bien quand la liste est longue, chaque description coûte du contexte à chaque tour, et certains clients MCP plafonnent le nombre de tools. Mais on peut **tout rendre atteignable** sans tout lister, en deux niveaux :
+
+1. **Les tools listés** (`tools/list`) : un socle choisi et rhabillé (§ 3.1), d'une trentaine à une cinquantaine de tools : recherche, fiche, listes, vues de pilotage, et les intentions les plus courantes (`modifier_initiative`, `ajouter_lot`, `lier_initiative_capacite`, `decider_adr`…). Le choix est fait dans le catalogue (champ `outil`) et revu avec le porteur.
+2. **La découverte** : deux tools génériques donnent accès à tout le reste du catalogue.
+   - `chercher_operation(intention)` : cherche dans le catalogue (noms, descriptions, domaines) et rend les 5 à 10 opérations qui correspondent, avec leur description et leur schéma d'entrée. Filtrée par rôle et par provenance : on ne découvre que ce qu'on a le droit d'appeler.
+   - `appeler_operation(operation, arguments)` : appelle l'opération choisie, par la route de l'API, avec le jeton de l'appelant. Validation, droits, provenance, simulation et confirmation s'appliquent exactement comme pour un tool listé.
+
+Ainsi l'agent « fait son ménage » : il garde un petit menu sous les yeux et va chercher le reste quand il en a besoin. Cela marche avec tout client MCP, sans dépendre d'une fonction de recherche de tools propre à un client. Une opération qui revient souvent dans le journal des appels par découverte est un bon candidat pour entrer dans le socle listé.
+
+Garde-fous : `appeler_operation` refuse une opération `outil: false` ou inconnue (même réponse, pas de fuite) ; pour la provenance `autre` en lecture seule, la découverte ne rend que des lectures ; le journal note l'opération réellement appelée, pas seulement `appeler_operation`.
 
 ## 4. Le serveur MCP cible
 
@@ -272,6 +332,7 @@ Comme ce sont des routes, elles entrent au catalogue, donc dans l'OpenAPI et dan
 | --- | --- | --- | --- |
 | **C0** | Corriger les trois trous de droits + test « un porteur n'agit pas sur l'initiative d'un autre » sur toutes les commandes A P. | application | F01 |
 | **C1-a** | Registre du catalogue dans `commande()`, `lecture()`, `routeDecrite()` ; nature, domaine, résumé sur les 335 routes ; tests « toute route est décrite » et « toute action existe ». | API, maquette | F02 |
+| **C1-a2** | Chemins par ressource (§ 2.5) : nouveau chemin et alias par entrée, migration du front, de la maquette et des tests domaine par domaine, table « ancienne → nouvelle » générée ; retrait des alias en fin d'étape. | API, front, maquette | F11 |
 | **C1-b** | Générateur OpenAPI 3.1, `GET /catalogue/openapi.json`, copie `docs/api/openapi.json`, test de non-dérive, annexe des droits générée. | API | F03 |
 | **C1-c** | Page Swagger UI (Paramétrage, architecte), maquette comprise. | front, maquette | F04 |
 | **C2-a** | Essai de la simulation générique sur 3 commandes (`lierInitiative`, `modifierObjet`, `ajouterLot`) ; décision de poursuivre ou d'écrire des aperçus dédiés. | application | F08 |
@@ -282,11 +343,12 @@ Comme ce sont des routes, elles entrent au catalogue, donc dans l'OpenAPI et dan
 | **C3-c** | Fonctions du chat en routes (`/apercus/masse`, cellules d'un tableau, `decrire_type`…). | API, application | F09 |
 | **C3-d** | Retrait des anciennes listes ; processus MCP de lecture retiré ; documentation (`docs/mcp.md`, conventions IA et sécurité). | tous | F10 |
 
-C1 n'a aucun effet visible pour l'utilisateur (hors la page Swagger) et peut se faire seul. C2 et C3 changent le chemin de l'assistant : à faire après C1, en séquence (un seul travail serveur à la fois).
+C1 n'a aucun effet visible pour l'utilisateur (hors la page Swagger) et peut se faire seul. C1-a2 vient **avant** la copie de référence de l'OpenAPI (C1-b) pour ne pas la figer deux fois. C2 et C3 changent le chemin de l'assistant : à faire après C1, en séquence (un seul travail serveur à la fois).
 
 ## 9. Tests de fin
 
 - [ ] Toute route Fastify a une entrée au catalogue, et l'inverse (C1-a).
+- [ ] Aucune route `POST /commandes/<nom>` hors alias ; chaque alias pointe sur le même gestionnaire que son nouveau chemin ; une fois les alias retirés, aucun fichier n'appelle `/commandes/` (C1-a2).
 - [ ] Le document OpenAPI généré est identique à `docs/api/openapi.json` (C1-b).
 - [ ] L'annexe des droits générée est identique à `docs/api/droits.md` (C1-b).
 - [ ] Un lecteur reçoit 403 sur `/catalogue/openapi.json` ; un architecte l'obtient (C1-b).
@@ -300,6 +362,8 @@ C1 n'a aucun effet visible pour l'utilisateur (hors la page Swagger) et peut se 
 ## 10. Questions au porteur
 
 Une à la fois, dans cet ordre. Réponses à reporter ici.
+
+- **Q6 — Chemins REST par ressource** (posée en discussion) : **tranchée le 12 décembre 2026, 14 h 18** : « PATCH pour les modifs, POST pour les gestes métier », fin de `/commandes` qui masque la ressource. Voir § 2.5.
 
 - **Q1 — Les trois trous de droits** : on les corrige tout de suite dans la remise d'équerre (TECH-E02), ou on attend l'étape C0 de ce chantier ? *Recommandation : tout de suite, ce sont des corrections de sécurité de quelques lignes, sans effet visible pour un architecte.*
 - **Q2 — Où vit le serveur MCP** : un seul serveur dans le processus de l'API (index toujours à jour, appel sans réseau ; le conteneur MCP séparé disparaît), ou garder un processus séparé qui appelle l'API par HTTP ? *Recommandation : dans l'API.*
