@@ -275,6 +275,9 @@ resource "aws_lambda_function" "hub" {
 resource "aws_lb_target_group" "hub" {
   name        = "${var.nom}-hub"
   target_type = "lambda"
+  # Sans cela, l'ALB ne garde qu'un seul Set-Cookie par réponse : le hub en pose deux au retour de connexion
+  # (effacement de l'état OIDC et session), et la session était perdue.
+  lambda_multi_value_headers_enabled = true
   health_check {
     enabled  = true
     path     = "/sante"
