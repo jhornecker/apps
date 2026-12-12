@@ -30,7 +30,7 @@ Les personnes (`a.durand`, `c.bernard`, `m.martin`…) sont fictives : elles ne 
 
 ## Utilisation
 
-- **Docker** : le service `seeds` de `docker-compose.yml` copie `seeds/referentiel/` dans le volume du référentiel **au premier démarrage seulement**, puis l'API démarre. Un référentiel déjà peuplé n'est jamais écrasé.
+- **Docker** : le service `seeds` de `docker-compose.yml` copie `seeds/referentiel/` dans le volume du référentiel **au premier démarrage seulement**, puis l'API démarre. Un référentiel contenant déjà au moins un objet (`.md`) n'est jamais écrasé ; un simple fichier de paramétrage écrit par l'API ne compte pas.
 - **Développement local (`pnpm dev`)** : `pnpm seeds` copie le jeu dans `CADRE_REFERENTIEL` (par défaut `packages/api/referentiel-local`), si ce dossier est vide.
 - **Repartir de zéro** : `docker compose down -v` supprime les volumes (le référentiel aussi), le prochain `up` re-copie les seeds ; en local, videz le dossier du référentiel.
 - **Production** : mettez `CADRE_SEEDS=0`. Le référentiel réel ne doit jamais recevoir de données fictives.

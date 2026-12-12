@@ -18,7 +18,9 @@ if [ ! -d "$source" ]; then
 fi
 
 mkdir -p "$destination"
-if [ -n "$(ls -A "$destination")" ]; then
+# « Peuplé » = au moins un objet (.md). Un fichier écrit seul par l'API (ex. parametrage/synchronisation-technologies.yaml)
+# ne doit pas empêcher la copie des seeds.
+if [ -n "$(find "$destination" -name '*.md' -print -quit)" ]; then
   echo "seeds : référentiel déjà peuplé, rien à faire ($destination)"
   exit 0
 fi
