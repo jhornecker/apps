@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import IdLink from '~/components/socle/IdLink.vue'
@@ -19,6 +20,7 @@ const props = defineProps<{ apercu: ApercuClotureApi; exercice: string; nom: str
 const emit = defineEmits<{ cloture: []; revenir: [] }>()
 const { t, d } = useI18n()
 const api = useApi()
+const apiInstances = useApiInstances()
 const envoi = useEnvoi()
 const base = useId()
 const annuelle = computed(() => props.apercu.synthese.nature === 'annuelle')
@@ -36,8 +38,8 @@ const restent = computed(() => props.apercu.annuelle?.enCours ?? [])
 const creerSeance = async (): Promise<void> => {
   const titre = titreSeance.value
   await envoi.executer(async () => {
-    const r = await api.ecrire('commandes/planifierRevue', 'POST', { typeInstance: 'comite_dsi', date: date.value, dureeMin: 60, titre })
-    const id = (r as { id?: unknown } | null)?.id
+    const r = await apiInstances.planifierRevue({ typeInstance: 'comite_dsi', date: date.value, dureeMin: 60, titre })
+    const id = r?.id
     if (typeof id === 'string') {
       seance.value = id
       creee.value = t('budget.cloture.reunion.creee', { id, titre })

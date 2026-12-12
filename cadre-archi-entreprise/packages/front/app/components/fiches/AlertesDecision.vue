@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
 
 /**
@@ -8,12 +9,12 @@ import { useI18n } from 'vue-i18n'
  */
 const props = defineProps<{ id: string; /** Change à chaque modification de la fiche : relance la lecture. */ empreinte?: string | undefined }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiInstances()
 const alertes = ref<readonly string[]>([])
 
 const charger = async (): Promise<void> => {
   try {
-    alertes.value = (await api.lire<{ alertes: string[] }>(`decisions/${encodeURIComponent(props.id)}/alertes`)).alertes
+    alertes.value = (await api.lireAlertesDecision({ id: props.id })).alertes
   } catch {
     // Une alerte illisible n'empêche pas de lire la fiche.
     alertes.value = []

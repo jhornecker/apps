@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import type { GroupeDecisionsEnAttenteApi } from '~/api/instances.types'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 
 /** Décisions : la liste générique du registre (sept types), plus l'attente en jours des décisions soumises (`GET /decisions-en-attente`). */
-type Groupe = { cle: string | null; adrs: { adr: string; attenteJours: number; requisAvant: string | null }[] }
 const { t } = useI18n()
-const api = useApi()
-const groupes = ref<readonly Groupe[]>([])
+const api = useApiInstances()
+const groupes = ref<readonly GroupeDecisionsEnAttenteApi[]>([])
 onMounted(async () => {
   try {
-    groupes.value = await api.lire<Groupe[]>('decisions-en-attente?groupe=enjeu')
+    groupes.value = await api.lireDecisionsEnAttente({ groupe: 'enjeu' })
   } catch {
     groupes.value = []
   }

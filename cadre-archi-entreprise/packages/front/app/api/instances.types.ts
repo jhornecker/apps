@@ -1,0 +1,85 @@
+// Types de réponse du domaine « instances » (agenda, transcriptions, décisions) : déplacés de `utils/` et des composants (LLD clients d'API § 2.2). Aucune règle ici.
+import type { PersonneApi } from '~/utils/personnes'
+
+/** Une séance de l'agenda d'une instance, telle que la rend `GET /agenda` (calculée par le serveur). */
+export type SeanceApi = { id: string; titre: string; date: string; statut: string; dureeMin: number; decisions: number }
+export type AgendaApi = { typeInstance: string; portefeuille: string | null; seances: readonly SeanceApi[]; prochaine: string | null }
+/** Les échéances des 30 prochains jours, telles que les rend `GET /agenda/echeances` (fenêtre bornée par le serveur). */
+export type EcheanceApi = {
+  id: string; titre: string; date: string; statut: string; dureeMin: number; typeInstance: string; portefeuille: string | null
+  decisions: readonly { id: string; titre: string; statut: string }[]
+}
+export type EcheancesApi = { aujourdhui: string; jusquau: string; horizonJours: number; seances: readonly EcheanceApi[] }
+
+// --- Séance : ordre du jour ---
+/** Sujet proposé pour l'ordre du jour d'une revue (`proposerOrdreDuJour`) : calculé par le serveur. */
+export type SujetOrdreDuJourApi = { type: 'decision' | 'initiative'; id: string; titre: string; raisons: string[]; attenteJours?: number; reports: number; signale: boolean }
+export type ResultatProposerOrdreDuJourApi = { sujets: SujetOrdreDuJourApi[] }
+export type ResultatValiderOrdreDuJourApi = { adrNonPrets: string[] }
+/** Gestion d'une action de suivi d'une revue (`gererActionRevue`) : modification d'une action par son rang, ou retrait. */
+export type EntreeGererActionRevue =
+  | { revue: string; operation: 'modifier'; index: number; action: ActionSuivi }
+  | { revue: string; operation: 'retirer'; index: number }
+
+// --- Transcription ---
+export type FournisseurTranscription = 'teams' | 'plaud' | 'manuel'
+export type SegmentTranscription = { locuteur: string; debut: string | null; texte: string }
+export type VueTranscriptionApi = {
+  transcription: { fournisseur: FournisseurTranscription; reference: string; importeLe: string; importePar: string; intervenants: string[]; segments: SegmentTranscription[] }
+  empreinte: string
+}
+export type FournisseursTranscriptionApi = { fournisseurs: FournisseurTranscription[]; defaut: FournisseurTranscription }
+export type InvitationApi = { sujet: string; texte: string }
+/** Ce que la séance reçoit à l'import : une référence de réunion (Teams, Plaud) ou un fichier déposé. */
+export type SourceTranscription = { reunion: string } | { fichier: { nom: string; contenuBase64: string } }
+export type ResultatImporterTranscriptionApi = { transcription: { nombreSegments: number } }
+/** Passages cités pour commenter un objet ; `note` facultative. */
+export type CommentaireImporte = { objet: string; segments: readonly number[]; note?: string }
+export type ResultatImporterCommentairesApi = { ignores: unknown[] }
+
+// --- Propositions de l'assistant à partir de la transcription ---
+export type IssueDecision = 'accepte' | 'refuse' | 'reporte' | 'complement_demande'
+export type StatutProposition = 'propose' | 'retenue' | 'ecartee' | 'appliquee'
+export type CitationTranscription = { segment: number; extrait: string }
+export type TacheProposeeApi = { libelle: string; responsable: string; echeance: string }
+export type PropositionIssueApi = {
+  adr: string; issue: IssueDecision; citation: CitationTranscription; motif: string; statut: StatutProposition; issueRetenue: IssueDecision | null
+  taches: TacheProposeeApi[]; commentaire: string
+}
+export type PropositionActionApi = { libelle: string; responsable: string; echeance: string | null; citation: CitationTranscription; statut: StatutProposition }
+export type VuePropositionsApi = { propositions: { modele: string; versionPrompt: string; issues: PropositionIssueApi[]; actions: PropositionActionApi[] }; obsolete: boolean }
+export type ResultatProposerIssuesApi = { degrade: boolean }
+/** Décision de l'architecte sur une proposition d'issue : écarter, ou retenir (issue, commentaire et, pour un report, une tâche). */
+export type DecisionIssue =
+  | { adr: string; decision: 'ecarter' }
+  | { adr: string; decision: 'retenir'; issue: IssueDecision; commentaire: string; taches?: TacheProposeeApi[] }
+/** Décision sur une proposition d'action, désignée par son rang. */
+export type DecisionAction =
+  | { index: number; decision: 'ecarter' }
+  | { index: number; decision: 'retenir'; libelle: string | undefined; responsable: string | undefined; echeance?: string }
+export type EntreeValiderPropositionsRevue =
+  | { revue: string; issues: DecisionIssue[]; actions: [] }
+  | { revue: string; issues: []; actions: DecisionAction[] }
+export type ResultatValiderPropositionsRevueApi = { actionsAjoutees: number }
+export type ResultatAppliquerIssuesApi = { appliquees: string[]; refusees: { adr: string }[] }
+
+// --- Jurisprudence ---
+export type DecisionJurisprudenceApi = { adr: string; titre: string; statut: string; dateDecision: string | null; relation: string; initiative: string | null; evaluation: string | null }
+export type GroupeJurisprudenceApi = { regle: string; titre: string; decisions: DecisionJurisprudenceApi[]; total: number }
+export type ComparableApi = { adr: string; titre: string; statut: string; dateDecision: string | null; initiative: string | null; score: number; raisons: { code: string; ref: string }[] }
+export type VueJurisprudenceApi = { cible: { type: 'regle' | 'adr' | 'initiative'; id: string }; regles: GroupeJurisprudenceApi[]; comparables: ComparableApi[] }
+export type DecisionsProposeesApi = { degrade: boolean; propositions: { adr: string; titre: string; statut: string; dateDecision: string | null; motif: string }[] }
+
+// --- Décisions ---
+/** Décisions soumises en attente, groupées (`GET /decisions-en-attente?groupe=enjeu`). */
+export type GroupeDecisionsEnAttenteApi = { cle: string | null; adrs: { adr: string; attenteJours: number; requisAvant: string | null }[] }
+export type ResultatProposerArbitrageApi = { decision: { id: string }; corps: 'redige' | 'vide' }
+export type EntreeProposerArbitrage = {
+  nature: 'dependance_non_tenue' | 'adherence_conflit'; initiatives: readonly string[]; ecartJours?: number; portefeuille?: string
+}
+/** Changement de statut d'une tâche d'ADR (`gererTacheAdr`) ; les autres opérations passent par le formulaire de commande. */
+export type EntreeStatutTacheAdr = { adr: string; operation: 'statut'; id: string; statut: string }
+export type EntreePlanifierRevue = { typeInstance: string; date: string; dureeMin: number; titre: string }
+export type ResultatPlanifierRevueApi = { id?: string } | null
+/** Une action de suivi d'une revue, telle que la porte la fiche. */
+export type ActionSuivi = { libelle: string; responsable: PersonneApi; echeance: string; statut: string }

@@ -87,6 +87,21 @@ const FICHIERS_MIGRES: readonly string[] = [
   'pages/enjeux.vue',
   'pages/matrice-gaps.vue',
   'pages/roadmap.vue',
+  // Étape 4 : instances (agenda, transcriptions, décisions) et mep.
+  'components/fiches/AgendaInstances.vue',
+  'components/fiches/AlertesDecision.vue',
+  'components/fiches/BlocJurisprudence.vue',
+  'components/fiches/BoutonProposerArbitrage.vue',
+  'components/fiches/CarteTranscription.vue',
+  'components/fiches/OngletDecisions.vue',
+  'components/fiches/PropositionsTranscription.vue',
+  'components/mep/ComiteMep.vue',
+  'components/mep/DialogueDecision.vue',
+  'components/mep/DialogueRelease.vue',
+  'components/mep/DocumentsGouvernance.vue',
+  'components/mep/OngletMisesEnProduction.vue',
+  'pages/decisions.vue',
+  'pages/instances.vue',
 ]
 
 /** Préfixes migrés : chaque client exporte `PREFIXES` (par exemple `['budget/']`). */

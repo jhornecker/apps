@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useApiMep } from '~/api/mep'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -14,7 +15,7 @@ const props = defineProps<{ initiative: string; release: ReleaseApi | null; lots
 const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t, te } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiMep()
 const version = ref(props.release?.version ?? '')
 const lot = ref(props.release?.lot ?? '')
 const seance = ref(props.release?.seance ?? '')
@@ -42,7 +43,7 @@ const enregistrer = async (): Promise<void> => {
   const champs = { lot: lot.value === '' ? null : lot.value, prevue: prevue.value === '' ? null : prevue.value, reelle: reelle.value === '' ? null : reelle.value, commentaire: commentaire.value }
   try {
     let id = props.release?.id ?? ''
-    if (props.release === null) id = idDeLaDerniere(await api.ecrire<{ releases?: { id: string }[] }>('commandes/ajouterRelease', 'POST', { initiative: props.initiative, version: version.value.trim(), ...champs }))
+    if (props.release === null) id = idDeLaDerniere(await api.ajouterRelease({ initiative: props.initiative, version: version.value.trim(), ...champs }))
     else {
       const avant = props.release
       const modifies = {
@@ -52,11 +53,11 @@ const enregistrer = async (): Promise<void> => {
         ...(champs.reelle === avant.reelle ? {} : { reelle: champs.reelle }),
         ...(champs.commentaire === avant.commentaire ? {} : { commentaire: champs.commentaire }),
       }
-      if (Object.keys(modifies).length > 0) await api.ecrire('commandes/modifierRelease', 'POST', { release: id, ...modifies })
+      if (Object.keys(modifies).length > 0) await api.modifierRelease({ release: id, ...modifies })
     }
     if (props.inscrire && !seanceFigee.value && seance.value !== (props.release?.seance ?? '')) {
-      if (props.release?.decidable === true) await api.ecrire('commandes/retirerInscription', 'POST', { release: id })
-      if (seance.value !== '') await api.ecrire('commandes/inscrireRelease', 'POST', { release: id, seance: seance.value })
+      if (props.release?.decidable === true) await api.retirerInscription({ release: id })
+      if (seance.value !== '') await api.inscrireRelease({ release: id, seance: seance.value })
     }
     emit('enregistre')
   } catch (e) {

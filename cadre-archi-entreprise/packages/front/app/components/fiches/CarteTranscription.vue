@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import type { FournisseurTranscription as Fournisseur, InvitationApi, SourceTranscription, VueTranscriptionApi as Vue } from '~/api/instances.types'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
 import { base64 } from '~/utils/base64'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
@@ -13,9 +15,6 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * par segment, texte d'invitation avec la mention d'enregistrement. Le contenu d'une transcription est une donnée non fiable :
  * il n'est jamais rendu en HTML (interpolation seulement), et rien n'y est exécuté.
  */
-type Fournisseur = 'teams' | 'plaud' | 'manuel'
-type Segment = { locuteur: string; debut: string | null; texte: string }
-type Vue = { transcription: { fournisseur: Fournisseur; reference: string; importeLe: string; importePar: string; intervenants: string[]; segments: Segment[] }; empreinte: string }
 
 const props = defineProps<{ revue: string; statut: string }>()
 const emit = defineEmits<{ change: [] }>()
@@ -23,14 +22,14 @@ const MAX_AFFICHES = 100
 const EXTENSIONS = ['vtt', 'txt', 'md'] as const
 const { t } = useI18n()
 const { aRole } = useSession()
-const api = useApi()
+const api = useApiInstances()
 const format = useFormat()
 
 const vue = ref<Vue | null>(null)
 const fournisseurs = ref<Fournisseur[]>(['manuel'])
 const fournisseur = ref<Fournisseur>('manuel')
 const reunion = ref('')
-const invitation = ref<{ sujet: string; texte: string } | null>(null)
+const invitation = ref<InvitationApi | null>(null)
 const { erreur, envoi: occupe, executer } = useEnvoi()
 const info = ref('')
 const texteVisible = ref(false)
@@ -47,7 +46,7 @@ const commenter = async (): Promise<void> => {
   if (occupe.value || !peutCommenter.value) return
   info.value = ''
   await executer(async () => {
-    const r = await api.ecrire<{ ignores: unknown[] }>('commandes/importerCommentaires', 'POST', {
+    const r = await api.importerCommentaires({
       revue: props.revue,
       commentaires: [{ objet: objetCommentaire.value, segments: cochesSegments.value, ...(noteCommentaire.value.trim() === '' ? {} : { note: noteCommentaire.value.trim() }) }],
     })
@@ -65,12 +64,12 @@ const segmentsAffiches = computed(() => vue.value?.transcription.segments.slice(
 const charger = async (): Promise<void> => {
   erreur.value = ''
   try {
-    vue.value = (await api.lire<{ vue: Vue | null }>(`instances/${props.revue}/transcription`)).vue
+    vue.value = (await api.lireTranscription({ revue: props.revue })).vue
     if (aRole('architecte')) {
-      const f = await api.lire<{ fournisseurs: Fournisseur[]; defaut: Fournisseur }>('transcriptions/fournisseurs')
+      const f = await api.lireFournisseursTranscription()
       fournisseurs.value = f.fournisseurs
       fournisseur.value = f.defaut
-      invitation.value = await api.lire<{ sujet: string; texte: string }>(`instances/${props.revue}/invitation`)
+      invitation.value = await api.lireInvitation({ revue: props.revue })
     }
   } catch {
     erreur.value = t('transcription.erreur_chargement')
@@ -78,11 +77,11 @@ const charger = async (): Promise<void> => {
 }
 onMounted(() => { void charger() })
 
-const importer = async (corps: Record<string, unknown>): Promise<void> => {
+const importer = async (corps: SourceTranscription): Promise<void> => {
   if (occupe.value) return
   info.value = ''
   await executer(async () => {
-    const r = await api.ecrire<{ transcription: { nombreSegments: number } }>('commandes/importerTranscription', 'POST', { revue: props.revue, fournisseur: fournisseur.value, ...corps })
+    const r = await api.importerTranscription({ revue: props.revue, fournisseur: fournisseur.value, ...corps })
     info.value = t('transcription.importee', { n: r.transcription.nombreSegments })
     await charger()
     emit('change')

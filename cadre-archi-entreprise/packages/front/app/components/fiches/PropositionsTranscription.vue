@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import type { DecisionAction, DecisionIssue, IssueDecision as Issue, PropositionIssueApi as PropIssue, VuePropositionsApi as Vue } from '~/api/instances.types'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import IdLink from '~/components/socle/IdLink.vue'
@@ -11,19 +13,13 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * le décideur applique les issues retenues (la décision de l'ADR garde son rôle). Les textes cités viennent d'une donnée non
  * fiable : affichés par interpolation seulement, jamais en HTML.
  */
-type Issue = 'accepte' | 'refuse' | 'reporte' | 'complement_demande'
-type Statut = 'propose' | 'retenue' | 'ecartee' | 'appliquee'
-type Citation = { segment: number; extrait: string }
-type PropIssue = { adr: string; issue: Issue; citation: Citation; motif: string; statut: Statut; issueRetenue: Issue | null; taches: { libelle: string; responsable: string; echeance: string }[]; commentaire: string }
-type PropAction = { libelle: string; responsable: string; echeance: string | null; citation: Citation; statut: Statut }
-type Vue = { propositions: { modele: string; versionPrompt: string; issues: PropIssue[]; actions: PropAction[] }; obsolete: boolean }
 
 const props = defineProps<{ revue: string; statut: string }>()
 const emit = defineEmits<{ change: [] }>()
 const ISSUES: readonly Issue[] = ['accepte', 'refuse', 'reporte', 'complement_demande']
 const { t } = useI18n()
 const { aRole } = useSession()
-const api = useApi()
+const api = useApiInstances()
 
 const vue = ref<Vue | null>(null)
 const { erreur, envoi: occupe, executer: lancer } = useEnvoi()
@@ -47,7 +43,7 @@ const preparer = (v: Vue | null): void => {
 const charger = async (): Promise<void> => {
   if (!peutVoir.value) return
   try {
-    vue.value = (await api.lire<{ vue: Vue | null }>(`instances/${props.revue}/propositions`)).vue
+    vue.value = (await api.lirePropositionsTranscription({ revue: props.revue })).vue
     preparer(vue.value)
   } catch {
     erreur.value = t('transcription.erreur_chargement')
@@ -66,35 +62,35 @@ const executer = async (fait: () => Promise<string>): Promise<void> => {
 }
 const proposer = (): Promise<void> => executer(async () => {
   degrade.value = false
-  const r = await api.ecrire<{ degrade: boolean }>('commandes/proposerIssuesDepuisTranscription', 'POST', { revue: props.revue })
+  const r = await api.proposerIssuesDepuisTranscription({ revue: props.revue })
   degrade.value = r.degrade
   return ''
 })
 const decider = (p: PropIssue, decision: 'retenir' | 'ecarter'): Promise<void> => executer(async () => {
   const b = brouillonIssue[p.adr]
   const issue = b?.issue ?? p.issue
-  const corps = decision === 'ecarter'
+  const corps: DecisionIssue = decision === 'ecarter'
     ? { adr: p.adr, decision }
     : {
         adr: p.adr, decision, issue, commentaire: b?.commentaire ?? '',
         ...(reporte(issue) ? { taches: [{ libelle: b?.libelle ?? '', responsable: b?.responsable ?? '', echeance: b?.echeance ?? '' }] } : {}),
       }
-  await api.ecrire('commandes/validerPropositionsRevue', 'POST', { revue: props.revue, issues: [corps], actions: [] })
+  await api.validerPropositionsRevue({ revue: props.revue, issues: [corps], actions: [] })
   return t('transcription.propositions.retenue_ok')
 })
 const deciderAction = (n: number, decision: 'retenir' | 'ecarter'): Promise<void> => executer(async () => {
   const b = brouillonAction[n]
-  const corps = decision === 'ecarter' ? { index: n, decision } : { index: n, decision, libelle: b?.libelle, responsable: b?.responsable, ...(b?.echeance ? { echeance: b.echeance } : {}) }
-  const r = await api.ecrire<{ actionsAjoutees: number }>('commandes/validerPropositionsRevue', 'POST', { revue: props.revue, issues: [], actions: [corps] })
+  const corps: DecisionAction = decision === 'ecarter' ? { index: n, decision } : { index: n, decision, libelle: b?.libelle, responsable: b?.responsable, ...(b?.echeance ? { echeance: b.echeance } : {}) }
+  const r = await api.validerPropositionsRevue({ revue: props.revue, issues: [], actions: [corps] })
   return decision === 'retenir' ? t('transcription.propositions.actions_ajoutees', { n: r.actionsAjoutees }, r.actionsAjoutees) : t('transcription.propositions.retenue_ok')
 })
 const appliquer = (): Promise<void> => executer(async () => {
-  const r = await api.ecrire<{ appliquees: string[]; refusees: { adr: string }[] }>('commandes/appliquerIssuesRetenues', 'POST', { revue: props.revue })
+  const r = await api.appliquerIssuesRetenues({ revue: props.revue })
   const refus = r.refusees.map((x) => t('transcription.propositions.refusee', { adr: x.adr })).join(' ')
   return [t('transcription.propositions.appliquees', { n: r.appliquees.length }, r.appliquees.length), refus].filter((x) => x !== '').join(' ')
 })
 const commenter = (p: PropIssue): Promise<void> => executer(async () => {
-  const r = await api.ecrire<{ ignores: unknown[] }>('commandes/importerCommentaires', 'POST', { revue: props.revue, commentaires: [{ objet: p.adr, segments: [p.citation.segment] }] })
+  const r = await api.importerCommentaires({ revue: props.revue, commentaires: [{ objet: p.adr, segments: [p.citation.segment] }] })
   return r.ignores.length > 0 ? t('transcription.propositions.commentaire_doublon') : t('transcription.propositions.commentaire_ok')
 })
 </script>

@@ -1,8 +1,8 @@
 import type { ActionConfig, ChampForm } from '~/utils/actions'
-import { encoderPersonne, type PersonneApi } from '~/utils/personnes'
+import { encoderPersonne } from '~/utils/personnes'
+import type { ActionSuivi, EntreeGererActionRevue } from '~/api/instances.types'
 
-/** Une action de suivi d'une revue, telle que la porte la fiche. */
-export type ActionSuivi = { libelle: string; responsable: PersonneApi; echeance: string; statut: string }
+export type { ActionSuivi } from '~/api/instances.types'
 
 const STATUTS = ['a_faire', 'fait', 'abandonne'] as const
 
@@ -27,4 +27,4 @@ export const configActionRevue = (operation: 'ajouter' | 'modifier', existante?:
   }
 }
 
-export const corpsRetraitAction = (revue: string, index: number): Record<string, unknown> => ({ revue, operation: 'retirer', index })
+export const corpsRetraitAction = (revue: string, index: number): Extract<EntreeGererActionRevue, { operation: 'retirer' }> => ({ revue, operation: 'retirer', index })

@@ -1,4 +1,5 @@
 import type { ActionConfig, ChampForm } from '~/utils/actions'
+import type { EntreeStatutTacheAdr } from '~/api/instances.types'
 
 /** Une tâche d'instruction complémentaire d'un ADR, telle que la porte la fiche. */
 export type TacheAdrApi = {
@@ -29,4 +30,4 @@ export const configTache = (operation: 'ajouter' | 'modifier' | 'abandonner', ex
   }
 }
 
-export const corpsStatutTache = (adr: string, id: string, statut: string): Record<string, unknown> => ({ adr, operation: 'statut', id, statut })
+export const corpsStatutTache = (adr: string, id: string, statut: string): EntreeStatutTacheAdr => ({ adr, operation: 'statut', id, statut })
