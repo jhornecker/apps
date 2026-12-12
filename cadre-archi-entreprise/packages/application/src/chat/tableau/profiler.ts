@@ -16,17 +16,17 @@ const mediane = (valeurs: readonly number[]): number => {
   return t[Math.floor(t.length / 2)] ?? 0
 }
 
+/** Genre d'une cellule seule : booléen, date, entier, décimal ou texte. */
+const genreDeCellule = (c: Cellule): GenreColonne => {
+  if (typeof c === 'boolean') return 'booleen'
+  if (motifCellule(c) === 'date') return 'date'
+  const n = typeof c === 'number' ? c : typeof c === 'string' ? nombreDepuisTexte(c.trim()) : undefined
+  if (n === undefined) return 'texte'
+  return Number.isInteger(n) ? 'entier' : 'decimal'
+}
+
 const genreDe = (cellules: readonly Cellule[]): GenreColonne => {
-  const genres = new Set<GenreColonne>()
-  for (const c of cellules) {
-    if (typeof c === 'boolean') genres.add('booleen')
-    else if (motifCellule(c) === 'date') genres.add('date')
-    else {
-      const n = typeof c === 'number' ? c : typeof c === 'string' ? nombreDepuisTexte(c.trim()) : undefined
-      if (n === undefined) genres.add('texte')
-      else genres.add(Number.isInteger(n) ? 'entier' : 'decimal')
-    }
-  }
+  const genres = new Set<GenreColonne>(cellules.map(genreDeCellule))
   if (genres.size === 0) return 'vide'
   if (genres.size === 1) return [...genres][0] as GenreColonne
   return genres.size === 2 && genres.has('entier') && genres.has('decimal') ? 'decimal' : 'mixte'
@@ -74,30 +74,33 @@ export const partLisible = (champ: ChampSaisie, cellules: readonly Cellule[], ct
 
 export type ChampsCandidats = readonly { readonly champ: ChampSaisie; readonly ctx: ContexteConversion }[]
 
+/** Profil de la colonne `j` du tableau. */
+const profilDeColonne = (tableau: TableauLu, candidats: ChampsCandidats, entete: string, j: number): ProfilColonne => {
+  const brutes = tableau.lignes.map((l: LigneTableau) => l.cellules[j] ?? null)
+  const remplies = brutes.filter((c) => texteDe(c) !== '')
+  const motif = motifDe(remplies)
+  const nombres = remplies.flatMap((c) => (typeof c === 'number' ? [c] : typeof c === 'string' ? nombreDepuisTexte(c.trim()) ?? [] : []))
+  const sample = echantillon(remplies)
+  const lisibles = candidats
+    .map(({ champ, ctx }) => ({ champ: champ.champ, part: partLisible(champ, sample, ctx) }))
+    .filter((x) => x.part >= 50)
+    .sort((a, b) => b.part - a.part)
+    .slice(0, 40)
+  return {
+    rang: j + 1,
+    entete: entete.slice(0, 60),
+    genre: genreDe(remplies),
+    remplies: remplies.length,
+    distinctes: new Set(remplies.map(cleValeur)).size,
+    motif,
+    chiffresMedian: nombres.length === 0 ? null : Math.min(40, mediane(nombres.map((n) => String(Math.trunc(Math.abs(n))).length))),
+    longueurMediane: Math.min(1000, mediane(remplies.map((c) => texteDe(c).length))),
+    lisibles,
+    sensible: motif !== null && (MOTIFS_PERSONNELS as readonly string[]).includes(motif),
+    masquee: tableau.masquees.has(j + 1),
+  }
+}
+
 /** Profil de **chaque** colonne du tableau. `candidats` : les champs que l'utilisateur peut modifier (visibles, massables) avec leur contexte de lecture. */
 export const profilerColonnes = (tableau: TableauLu, candidats: ChampsCandidats): ProfilColonne[] =>
-  tableau.entetes.map((entete, j) => {
-    const brutes = tableau.lignes.map((l: LigneTableau) => l.cellules[j] ?? null)
-    const remplies = brutes.filter((c) => texteDe(c) !== '')
-    const motif = motifDe(remplies)
-    const nombres = remplies.flatMap((c) => (typeof c === 'number' ? [c] : typeof c === 'string' ? nombreDepuisTexte(c.trim()) ?? [] : []))
-    const sample = echantillon(remplies)
-    const lisibles = candidats
-      .map(({ champ, ctx }) => ({ champ: champ.champ, part: partLisible(champ, sample, ctx) }))
-      .filter((x) => x.part >= 50)
-      .sort((a, b) => b.part - a.part)
-      .slice(0, 40)
-    return {
-      rang: j + 1,
-      entete: entete.slice(0, 60),
-      genre: genreDe(remplies),
-      remplies: remplies.length,
-      distinctes: new Set(remplies.map(cleValeur)).size,
-      motif,
-      chiffresMedian: nombres.length === 0 ? null : Math.min(40, mediane(nombres.map((n) => String(Math.trunc(Math.abs(n))).length))),
-      longueurMediane: Math.min(1000, mediane(remplies.map((c) => texteDe(c).length))),
-      lisibles,
-      sensible: motif !== null && (MOTIFS_PERSONNELS as readonly string[]).includes(motif),
-      masquee: tableau.masquees.has(j + 1),
-    }
-  })
+  tableau.entetes.map((entete, j) => profilDeColonne(tableau, candidats, entete, j))
