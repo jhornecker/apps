@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -16,7 +17,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const { liste } = useSourcesAssistant()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const message = ref('')
 const enAttente = computed(() => props.propositions?.enAttente ?? 0)
@@ -34,14 +35,14 @@ const dire = (r: ResultatDemandeNotationApi): string => {
 const lancer = async (): Promise<void> => {
   message.value = ''
   const recu = ref<ResultatDemandeNotationApi | null>(null)
-  if (await executer(async () => { recu.value = await api.ecrire<ResultatDemandeNotationApi>('commandes/demanderPropositionsNotation', 'POST', { applications: [props.application] }) })) {
+  if (await executer(async () => { recu.value = await api.demanderPropositionsNotation({ applications: [props.application] }) })) {
     if (recu.value !== null) message.value = dire(recu.value)
     emit('change')
   }
 }
 const toutRetenir = async (): Promise<void> => {
   message.value = ''
-  if (await executer(() => api.ecrire('commandes/retenirPropositionsNotation', 'POST', { id: props.application }))) emit('change')
+  if (await executer(() => api.retenirPropositionsNotation({ id: props.application }))) emit('change')
 }
 </script>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ApercuC4 from '~/components/evaluation/ApercuC4.vue'
@@ -18,7 +19,7 @@ import { pageDeUrl, type LectureEvaluationApi, type PageEvaluation } from '~/uti
  */
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiNotation()
 const route = useRoute()
 const id = computed(() => String(route.params['id'] ?? ''))
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -37,7 +38,7 @@ const charger = async (): Promise<void> => {
   numero += 1
   const moi = numero
   try {
-    const l = await api.lire<LectureEvaluationApi>(`evaluations/${encodeURIComponent(id.value)}`)
+    const l = await api.lireEvaluation({ id: id.value })
     if (moi !== numero) return
     lecture.value = l
     etat.value = 'pret'

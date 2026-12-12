@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -14,7 +15,7 @@ const props = defineProps<{ lecture: LectureEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const message = ref('')
 const id = computed(() => props.lecture.evaluation.id)
@@ -24,7 +25,7 @@ const suite = (debut: string, cle: string, n: number): string => (n > 0 ? t('ass
 const demander = async (): Promise<void> => {
   message.value = ''
   const recu = ref<{ degrade: boolean; propositions: number; sansPreuve: number } | null>(null)
-  if (!(await executer(async () => { recu.value = await api.ecrire('commandes/proposerVerdicts', 'POST', { id: id.value }) })) || recu.value === null) return
+  if (!(await executer(async () => { recu.value = await api.proposerVerdicts({ id: id.value }) })) || recu.value === null) return
   const r = recu.value
   message.value = r.degrade ? t('assistant.resultat.degrade') : suite(t('assistant.verdicts.resultat', r.propositions), 'assistant.verdicts.sans_preuve', r.sansPreuve)
   emit('change')
@@ -32,7 +33,7 @@ const demander = async (): Promise<void> => {
 const toutRetenir = async (): Promise<void> => {
   message.value = ''
   const recu = ref<{ retenues: string[]; ignorees: string[] } | null>(null)
-  if (!(await executer(async () => { recu.value = await api.ecrire('commandes/retenirVerdictsProposes', 'POST', { id: id.value }) })) || recu.value === null) return
+  if (!(await executer(async () => { recu.value = await api.retenirVerdictsProposes({ id: id.value }) })) || recu.value === null) return
   message.value = suite(t('assistant.verdicts.retenus', recu.value.retenues.length), 'assistant.verdicts.ignores', recu.value.ignorees.length)
   emit('change')
 }

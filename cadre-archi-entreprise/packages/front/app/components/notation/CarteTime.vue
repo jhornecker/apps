@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -14,7 +15,7 @@ import { CRITICITES, type CarteTimeApi } from '~/utils/notation'
  * support, carte en bulles, légende, tableau équivalent, panneaux. Export pptx désactivé avec sa raison.
  */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const carte = ref<CarteTimeApi | null>(null)
 const domaine = ref('')
@@ -27,7 +28,7 @@ const charger = async (): Promise<void> => {
   const moi = numero
   const q = new URLSearchParams({ ...(domaine.value ? { domaine: domaine.value } : {}), ...(criticite.value ? { criticite: criticite.value } : {}) }).toString()
   try {
-    const lue = await api.lire<CarteTimeApi>(`notation/carte-time${q ? `?${q}` : ''}`)
+    const lue = await api.lireCarteTime({ requete: q })
     if (moi !== numero) return
     carte.value = lue
     etat.value = 'pret'

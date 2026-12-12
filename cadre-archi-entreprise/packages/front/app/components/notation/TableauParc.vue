@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CelluleNote from '~/components/notation/CelluleNote.vue'
@@ -15,7 +16,8 @@ defineProps<{ parc: NotationParcApi }>()
 const emit = defineEmits<{ trier: [tri: { cle: string; sens: 'asc' | 'desc' }]; change: [] }>()
 const { t } = useI18n()
 const { texteSignal } = useSignalRevue()
-const api = useApi()
+const api = useApiNotation()
+const transport = useApi()
 const utilisateurs = useEnvoi()
 const CLES = ['application', 'criticite', 'utilisateurs', 'sante', 'adequation', 'time', 'priorite', 'etat'] as const
 const colonnes = computed(() => CLES.map((cle) => ({ cle, libelle: t(`notation.parc.colonne.${cle}`), ...(cle === 'application' ? { entete: true } : {}), ...(cle === 'utilisateurs' ? { aligne: 'droite' as const } : {}) })))
@@ -23,11 +25,11 @@ const ligne = (l: Ligne): LigneParc => l as LigneParc
 const optionsCriticite = (l: LigneParc) => (l.modifiable ? CRITICITES.map((c) => ({ valeur: c, libelle: t(`code.criticite.${c}`), couleur: COULEUR_CRITICITE[c] })) : [])
 const ecrireCriticite = (l: LigneParc) => async (valeur: string): Promise<boolean> => {
   if (valeur === l.criticite) return false
-  await api.ecrire('commandes/mettreAJourApplication', 'POST', { id: l.application, criticite: valeur as Criticite })
+  await transport.ecrire('commandes/mettreAJourApplication', 'POST', { id: l.application, criticite: valeur as Criticite })
   return true
 }
 const ecrireUtilisateurs = async (l: LigneParc, valeur: number | string | null): Promise<void> => {
-  if (await utilisateurs.executer(() => api.ecrire('commandes/renseignerCriteres', 'POST', { id: l.application, nombreUtilisateurs: valeur === null ? null : Number(valeur) }))) emit('change')
+  if (await utilisateurs.executer(() => api.renseignerCriteres({ id: l.application, nombreUtilisateurs: valeur === null ? null : Number(valeur) }))) emit('change')
 }
 /** « M » : une note saisie à la main, ou un TIME décidé sans note retenue (APP-010 de la maquette 06) ; faits rendus par le serveur. */
 const timeLibelle = (l: LigneParc): string => {

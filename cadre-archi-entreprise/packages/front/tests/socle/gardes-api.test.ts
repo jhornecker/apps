@@ -23,7 +23,41 @@ const lu = (f: string): string => readFileSync(f, 'utf8')
 const rel = (f: string): string => f.slice(racine.length)
 
 /** Fichiers (chemins relatifs à `app/`) de domaines migrés : aucun n'appelle `useApi()`. À remplir à chaque étape de migration. */
-const FICHIERS_MIGRES: readonly string[] = []
+const FICHIERS_MIGRES: readonly string[] = [
+  'components/evaluation/ApercuC4.vue',
+  'components/evaluation/BandeauVerdictsAssistant.vue',
+  'components/evaluation/ContradictionsGraphe.vue',
+  'components/evaluation/CreationsEvaluation.vue',
+  'components/evaluation/DialogueGraphe.vue',
+  'components/evaluation/DialogueVerdict.vue',
+  'components/evaluation/NoteArchitectureEvaluation.vue',
+  'components/evaluation/OngletEvaluations.vue',
+  'components/evaluation/ReglesEvaluation.vue',
+  'components/evaluation/SourcesEvaluation.vue',
+  'components/evaluation/TableauGraphe.vue',
+  'components/evaluation/VerdictProposeAssistant.vue',
+  'components/notation/BandeauAssistant.vue',
+  'components/notation/BlocARevoir.vue',
+  'components/notation/CarteTime.vue',
+  'components/notation/CelluleNote.vue',
+  'components/notation/DialogueImportNotation.vue',
+  'components/notation/DialogueMotif.vue',
+  'components/notation/GestesParc.vue',
+  'components/notation/OngletNotation.vue',
+  'components/notation/PropositionAssistant.vue',
+  'components/notation/SyntheseNotation.vue',
+  'components/parametrage/SeuilsNotation.vue',
+  'components/technologies/BlocRattachement.vue',
+  'components/technologies/DetailTechnologie.vue',
+  'components/technologies/DialogueRattachement.vue',
+  'components/technologies/DialogueTechnologie.vue',
+  'components/technologies/DialogueVersion.vue',
+  'components/technologies/RechercheProduit.vue',
+  'composables/useNotationBrouillon.ts',
+  'pages/evaluations/[id].vue',
+  'pages/notation.vue',
+  'pages/technologies.vue',
+]
 
 /** Préfixes migrés : chaque client exporte `PREFIXES` (par exemple `['budget/']`). */
 const prefixesDe = (f: string): string[] => {

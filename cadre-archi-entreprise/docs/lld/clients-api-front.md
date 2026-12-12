@@ -147,7 +147,7 @@ Une PR par ligne. Chaque PR ne touche que les fichiers de son domaine, plus `gar
 **Avancement** (branche `lot/clients-api`) :
 
 - [x] Étape 0 : socle (`app/api/transport.ts`, `TransportApi`, `transportMemoire`, `gardes-api.test.ts`, règle `front-api-feuille`, `front-nuxt.md`).
-- [ ] Étape 1 : technologies et notation.
+- [x] Étape 1 : technologies et notation (clients `app/api/technologies.ts` et `app/api/notation.ts`, ce dernier couvre aussi les seuils et les évaluations d'architecture ; 54 appels migrés : 12 lectures, 42 écritures). Restent hors client, car d'autres domaines : `gererLien` (`TechnologiesUtilisees`, `AjoutTechnologie`, domaine objets) et `mettreAJourApplication` (`TableauParc`, domaine objets). Types déplacés dans `app/api/{notation,technologies,evaluation,notation-seuils}.types.ts` et `communs.types.ts` (`Geste`, `RaisonGeste`) ; `utils/` les réexporte (`export type … from`) pour ne pas réécrire les imports des autres domaines, à retirer en fin de chantier.
 - [ ] Étape 2 : idees et flash.
 - [ ] Étapes 3 à 9.
 

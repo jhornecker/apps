@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -13,7 +14,7 @@ import { clesModifiees, corpsSeuils, requeteApercuSeuils, saisieDe, type ApercuS
  * changement relance l'aperçu serveur (dernier appel gagnant) ; « Enregistrer » envoie les seules clés modifiées et le motif facultatif.
  */
 const { t, te, d } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const ecran = ref<EcranSeuilsApi | null>(null)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -24,7 +25,7 @@ const apercuAJour = ref(false)
 const message = ref('')
 const charger = async (): Promise<void> => {
   try {
-    ecran.value = await api.lire<EcranSeuilsApi>('parametrage/notation/ecran')
+    ecran.value = await api.lireEcranSeuilsNotation()
     saisie.value = saisieDe(ecran.value.seuils)
     etat.value = 'pret'
   } catch {
@@ -39,7 +40,7 @@ const relancer = async (): Promise<void> => {
   numero += 1
   const moi = numero
   try {
-    const lu = await api.lire<ApercuSeuilsApi>(requeteApercuSeuils(saisie.value))
+    const lu = await api.lireApercuSeuilsNotation({ requete: requeteApercuSeuils(saisie.value) })
     if (moi === numero) { apercu.value = lu; apercuAJour.value = true }
   } catch {
     if (moi === numero) apercuAJour.value = false
@@ -67,7 +68,7 @@ const enregistrable = computed(() => modifs.value.length > 0 && apercuAJour.valu
 const enregistrer = async (): Promise<void> => {
   if (!saisie.value || !enregistrable.value) return
   const corps = corpsSeuils(saisie.value, modifs.value, motif.value)
-  if (await executer(() => api.ecrire('commandes/modifierSeuilsNotation', 'POST', corps))) {
+  if (await executer(() => api.modifierSeuilsNotation(corps))) {
     motif.value = ''
     message.value = t('parametrage.seuils.etat.enregistre')
     await charger()

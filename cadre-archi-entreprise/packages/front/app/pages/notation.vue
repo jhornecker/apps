@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GestesParc from '~/components/notation/GestesParc.vue'
@@ -11,7 +12,7 @@ import type { NotationParcApi } from '~/utils/notation'
  * xlsx et assistant (`GestesParc`, UX-E10-L6) ; la case ✓ retient la proposition de l'assistant.
  */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 definirEcran({ titre: t('notation.parc.titre'), fil: [{ libelle: t('navigation.applications'), to: '/applications' }, { libelle: t('notation.parc.titre') }] })
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const parc = ref<NotationParcApi | null>(null)
@@ -20,9 +21,9 @@ let numero = 0
 const charger = async (): Promise<void> => {
   numero += 1
   const moi = numero
-  const q = tri.value === null ? '' : `?tri=${encodeURIComponent(tri.value.cle)}&sens=${tri.value.sens}`
+  const q = tri.value === null ? '' : `tri=${encodeURIComponent(tri.value.cle)}&sens=${tri.value.sens}`
   try {
-    const lu = await api.lire<NotationParcApi>(`notation/parc${q}`)
+    const lu = await api.lireNotationParc({ requete: q })
     if (moi !== numero) return
     parc.value = lu
     etat.value = 'pret'
