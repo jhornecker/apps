@@ -156,3 +156,12 @@ describe('aucun composant n\'écrit du texte en --statut-ecart', () => {
     expect(fautifs).toEqual([])
   })
 })
+
+/** Rouge du bandeau budget (UX-E04-F21, RG-VEN-06) : `--graphe-alerte` lisible sur la carte du bandeau, dans les quatre thèmes (au moins 4,5:1). */
+describe.each(THEMES)('rouge du bandeau budget, thème %s', (theme) => {
+  const v = lire(theme)
+  it('le rouge de dépassement est lisible sur la surface', () => {
+    expect(v.get('--graphe-alerte') ?? '').toMatch(/^#[0-9a-f]{6}$/i)
+    expect(rapport(v.get('--graphe-alerte') ?? '', v.get('--surface') ?? '')).toBeGreaterThanOrEqual(4.5)
+  })
+})
