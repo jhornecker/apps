@@ -65,13 +65,14 @@ const PersonneHub = z.object({
   origine: OrigineCompte.optional(),
   derniereConnexion: z.iso.datetime().nullable().optional(),
   invitationEnvoyeeLe: z.iso.datetime().nullable().optional(),
+  direction: z.string().min(1).max(200).nullable().optional(),
 })
 const ListeHub = z.object({ personnes: z.array(PersonneHub).max(5000) })
 const UneHub = z.object({ personne: PersonneHub })
 const ErreurHub = z.object({ erreur: z.string().max(100) })
 
 const versPersonne = (p: z.infer<typeof PersonneHub>): PersonneAnnuaire =>
-  PersonneAnnuaire.parse({ id: p.id, nom: p.nom, adresse: p.adresse, role: p.role, origine: p.origine ?? 'sso', derniereConnexion: p.derniereConnexion ?? null, invitationEnvoyeeLe: p.invitationEnvoyeeLe ?? null })
+  PersonneAnnuaire.parse({ id: p.id, nom: p.nom, adresse: p.adresse, role: p.role, origine: p.origine ?? 'sso', derniereConnexion: p.derniereConnexion ?? null, invitationEnvoyeeLe: p.invitationEnvoyeeLe ?? null, ...(p.direction == null ? {} : { direction: p.direction }) })
 
 const REFUS = ['domaine_non_autorise', 'adresse_invalide', 'nom_invalide', 'role_invalide', 'dernier_architecte', 'propre_role', 'deja_present', 'personne_inconnue'] as const
 type CodeRefus = (typeof REFUS)[number]

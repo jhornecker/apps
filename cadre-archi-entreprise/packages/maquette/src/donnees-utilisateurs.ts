@@ -26,6 +26,12 @@ export const personnesMaquette = (): PersonneAnnuaire[] => [
   p('u-thomas', 'Thomas Girard', 'thomas.girard@it.bricodemo.exemple', 'porteur', { derniereConnexion: '2026-11-22T15:00:00.000Z' }),
   p('u-manon', 'Manon Leroy', 'manon.leroy@bricodemo.exemple', null, { derniereConnexion: '2026-11-28T12:05:00.000Z' }),
   p('u-antoine', 'Antoine Vidal', 'antoine.vidal@it.bricodemo.exemple', null, { derniereConnexion: '2026-11-26T12:00:00.000Z' }),
+  // Personnes de l'idéation (UX-E17), sans rôle : un seul registre pour la maquette. Les directions viennent de l'annuaire, jamais d'une saisie dans Cadre.
+  p('c.lefevre', 'Chloé Lefèvre', 'chloe.lefevre@bricodemo.exemple', null, { direction: 'Direction commerciale' }),
+  p('m.pinel', 'Marc Pinel', 'marc.pinel@bricodemo.exemple', null, { direction: 'Magasins' }),
+  p('s.benali', 'Sonia Benali', 'sonia.benali@bricodemo.exemple', null, { direction: 'Logistique' }),
+  p('c.bernard', 'C. Bernard', 'c.bernard@bricodemo.exemple', null),
+  p('m.martin', 'M. Martin', 'm.martin@bricodemo.exemple', null),
 ]
 
 export const creerAnnuaireMaquette = (): AnnuairePersonnesMemoire => new AnnuairePersonnesMemoire(personnesMaquette(), DOMAINES_MAQUETTE)
