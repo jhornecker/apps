@@ -29,7 +29,7 @@ const carte = F.carte
 const apercuForce = F.apercuForce
 const synthese = F.synthese
 
-const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
+const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../app/components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
 const NuxtLink = defineComponent({ props: { to: { type: [String, Object], default: '#' } }, setup: (p, { slots }) => () => h('a', { href: typeof p.to === 'string' ? p.to : '#' }, slots['default']?.()) })
 const global = () => ({ plugins: [creerI18n()], components: { ...socle, NuxtLink }, stubs: { Dialogue: { props: ['titre'], emits: ['ferme', 'soumet'], template: '<div class="dialogue" :data-titre="titre"><slot /><slot name="pied" /></div>' } } })
 const ecrire = vi.fn(async () => ({}))

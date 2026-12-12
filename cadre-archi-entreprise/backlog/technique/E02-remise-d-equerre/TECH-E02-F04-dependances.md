@@ -26,3 +26,9 @@ En tant que responsable de la sécurité, je veux fermer les avis de dépendance
 - [ ] Critères de TECH-E01-F04 tenus (BFF, CSRF, CSP, `docker compose up`, rendu comparé).
 - [ ] `pnpm audit --audit-level low` : 0 avis non consigné.
 - [ ] Build de la maquette et tests front verts.
+
+## Avancement (12 décembre 2026)
+
+- **Nuxt 4.7.1 fait** (note `docs/lld/montee-nuxt4.md`) : sources dans `app/`, types par références de projets (tests et BFF de nouveau vérifiés), carte d'import en ligne désactivée pour garder la CSP stricte. `pnpm audit --audit-level low` : aucun avis ; l'acceptation de risque de `securite.md` est soldée.
+- Vérifié : types, lint, depcruise, 1 803 tests front, construction de production (CSP, en-têtes) et de la maquette, image Docker du front construite, **rendu identique Nuxt 3 / Nuxt 4 sur 17 écrans** (texte et pixels).
+- Pas vérifié : connexion OIDC réelle, écriture avec jeton anti-CSRF et `docker compose up` sur la stack complète (prochain essai du porteur).

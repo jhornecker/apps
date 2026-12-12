@@ -194,7 +194,7 @@ describe('CampagneBudget (F18)', () => {
   it('tableau portefeuille × trimestre : montant / base, rouge si le serveur dit dépasse, total toujours en bas au tri', async () => {
     const { w } = await monter()
     const lignes = (): string[] => w.findAll('[data-testid="tableau-trimestres"] tbody tr').map((r) => net(r.text()))
-    expect(lignes()[0].replace(/ /g, '')).toContain('1050/1500')
+    expect(lignes()[0]?.replace(/ /g, '')).toContain('1050/1500')
     expect(w.findAll('[data-testid="tableau-trimestres"] [data-depasse]')).toHaveLength(1)
     expect(lignes()[2]).toContain('Total')
     await w.get('[data-testid="tableau-trimestres"] th button').trigger('click')

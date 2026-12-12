@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /** Contraste des en-têtes de portefeuille de la grille (UX-E04-L6, RG-CON-01 et 02) : lu dans les quatre feuilles de thème, calcul WCAG 2.1. */
-const racine = fileURLToPath(new URL('../..', import.meta.url))
+const racine = fileURLToPath(new URL('../../app/', import.meta.url))
 const THEMES = ['clair', 'ardoise', 'sombre', 'chaud'] as const
 const lire = (theme: string): Map<string, string> => {
   const css = readFileSync(join(racine, 'assets/themes', `${theme}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')

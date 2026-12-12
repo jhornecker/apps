@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 // RG-MEN-02 (UX-E12-L3, L4) : Priorisation, Planification, Scénarios et Capacité n'ont plus de page ; leurs anciennes adresses sont
 // supprimées sans redirection. Aucun lien interne ne doit y mener, et aucun identifiant du classement ne doit subsister.
-const racine = fileURLToPath(new URL('../../', import.meta.url))
+const racine = fileURLToPath(new URL('../../app/', import.meta.url))
 const fichiers = (d: string): string[] => readdirSync(d).flatMap((n) => {
   const c = join(d, n)
   return statSync(c).isDirectory() ? fichiers(c) : /\.(vue|ts|json)$/.test(n) ? [c] : []

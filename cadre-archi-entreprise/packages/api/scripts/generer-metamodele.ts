@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url'
 import { COUPLES, Lien, TRANSITIONS, TYPES_OBJET, type TypeObjet } from '@cadre/domaine'
 
 const racine = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-const lire = (f: string): Record<string, Record<string, string>> => JSON.parse(readFileSync(join(racine, 'packages/front/locales/fr', f), 'utf8')) as Record<string, Record<string, string>>
+const lire = (f: string): Record<string, Record<string, string>> => JSON.parse(readFileSync(join(racine, 'packages/front/app/locales/fr', f), 'utf8')) as Record<string, Record<string, string>>
 const statuts = lire('statut.json')
-const types = (JSON.parse(readFileSync(join(racine, 'packages/front/locales/fr/fiche.json'), 'utf8')) as { type: Record<string, string> }).type
+const types = (JSON.parse(readFileSync(join(racine, 'packages/front/app/locales/fr/fiche.json'), 'utf8')) as { type: Record<string, string> }).type
 
 const ATTRIBUTS: Record<string, string[]> = {}
 for (const o of Lien.options) ATTRIBUTS[o.shape.type.value] = Object.keys(o.shape).filter((k) => k !== 'type' && k !== 'cible')

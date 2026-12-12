@@ -15,7 +15,7 @@ import { basculerNature, brouillonValeurDe, corpsNoterValeur, parametresApercuVa
 import * as F from './valeur-fixtures'
 
 // UX-E08-F03 (onglet Valeur) et F02 (ligne « Valeur déclarée » de la porte B) : affichage tel que rendu par le serveur, écriture par `noterValeur`.
-const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
+const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../app/components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
 const NuxtLink = defineComponent({
   props: { to: { type: [String, Object], default: '#' } },
   setup: (p, { slots }) => () => h('a', { href: typeof p.to === 'string' ? p.to : `?${new URLSearchParams((p.to as { query?: Record<string, string> }).query ?? {}).toString()}` }, slots['default']?.()),

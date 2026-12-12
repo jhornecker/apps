@@ -586,7 +586,7 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
               :title="`${l.id} · ${l.titre}`"
             >
               <strong><IdLink :id="l.id" /> {{ l.titre }}</strong>
-              <span>{{ libelleDuree(l.duree) }}{{ l.debut === null ? ' · ' + t('planning.a_dater') : i > 0 ? ' · ' + t('planning.apres', { lot: placement[i - 1]?.id.slice(placement[i - 1]?.id.lastIndexOf('-') + 1) ?? '' }) : '' }}</span>
+              <span>{{ libelleDuree(l.duree) }}{{ l.debut === null ? ' · ' + t('planning.a_dater') : i > 0 ? ' · ' + t('planning.apres', { lot: placement[i - 1]?.id.split('-').pop() ?? '' }) : '' }}</span>
             </div>
             <div
               v-if="modifiable"
