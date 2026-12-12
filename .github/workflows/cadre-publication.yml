@@ -5,7 +5,9 @@ name: cadre-publication
 #   - le paquet d'installation (spawner et hub compilés, chart Helm, scripts, exemples) :
 #       image « fichiers seulement » ghcr.io/<owner>/cadre-installation:<version> (récupérable avec le seul jeton read:packages)
 #       et archive jointe à la release GitHub cadre-v<version> ;
-#   - le chart Helm en OCI : oci://ghcr.io/<owner>/charts/cadre.
+#   - le chart Helm en OCI : oci://ghcr.io/<owner>/charts/cadre ;
+#   - les images du hub et du spawner (Lambda Web Adapter), et, si la variable AWS_ROLE_ECR est posée, la copie des
+#     6 images dans ECR (même empreinte, par OIDC : aucune clé AWS sur GitHub ; terraform/README.md § 5).
 # Déclenchement : pousser un tag cadre-v<version> (ex. cadre-v2026.12.18), ou à la main (Actions > cadre-publication).
 # Aucun secret n'est ajouté : seul GITHUB_TOKEN sert, avec les droits ci-dessous.
 
@@ -87,6 +89,15 @@ jobs:
           - brique: rendu
             contexte: cadre-archi-entreprise/services/rendu-python
             fichier: cadre-archi-entreprise/services/rendu-python/Dockerfile
+          # Hub et spawner : aussi exécutés par AWS Lambda, qui refuse les index d'images avec attestations.
+          - brique: hub
+            contexte: cadre-archi-entreprise/infrastructure
+            fichier: cadre-archi-entreprise/infrastructure/hub/Dockerfile
+            lambda: true
+          - brique: spawner
+            contexte: cadre-archi-entreprise/infrastructure
+            fichier: cadre-archi-entreprise/infrastructure/spawner/Dockerfile
+            lambda: true
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
@@ -103,8 +114,8 @@ jobs:
           file: ${{ matrix.fichier }}
           platforms: ${{ needs.preparer.outputs.plateformes }}
           push: true
-          provenance: mode=max
-          sbom: true
+          provenance: ${{ matrix.lambda && 'false' || 'mode=max' }}
+          sbom: ${{ !matrix.lambda }}
           tags: ghcr.io/${{ needs.preparer.outputs.owner }}/cadre-${{ matrix.brique }}:${{ needs.preparer.outputs.version }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
@@ -112,6 +123,43 @@ jobs:
             org.opencontainers.image.version=${{ needs.preparer.outputs.version }}
           cache-from: type=gha,scope=cadre-${{ matrix.brique }}
           cache-to: type=gha,mode=max,scope=cadre-${{ matrix.brique }}
+
+  ecr:
+    # Copie des images GHCR vers ECR (mêmes empreintes) pour AWS (ECS Fargate et Lambda). Ignoré sans AWS_ROLE_ECR.
+    needs: [preparer, images]
+    if: vars.AWS_ROLE_ECR != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.preparer.outputs.version }}
+      OWNER: ${{ needs.preparer.outputs.owner }}
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ECR }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Copier les images dans ECR
+        env:
+          REGISTRE: ${{ steps.ecr.outputs.registry }}
+        run: |
+          for b in api front mcp rendu hub spawner; do
+            cible="$REGISTRE/cadre/cadre-$b:$VERSION"
+            if docker buildx imagetools inspect "$cible" >/dev/null 2>&1; then echo "$cible existe déjà (tags immuables)"; continue; fi
+            docker buildx imagetools create -t "$cible" "ghcr.io/$OWNER/cadre-$b:$VERSION"
+            echo "Copiée : $cible"
+          done
 
   paquet:
     # Après les images : un paquet publié pointe toujours vers des images qui existent.
@@ -161,7 +209,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="cadre-v$VERSION"
-          NOTES="Images : ghcr.io/$OWNER/cadre-{api,front,mcp,rendu}:$VERSION
+          NOTES="Images : ghcr.io/$OWNER/cadre-{api,front,mcp,rendu,hub,spawner}:$VERSION
           Paquet : ghcr.io/$OWNER/cadre-installation:$VERSION (voir README.md du paquet)
           Chart : oci://ghcr.io/$OWNER/charts/cadre --version $CHART"
           if gh release view "$TAG" >/dev/null 2>&1; then

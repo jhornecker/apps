@@ -21,7 +21,7 @@ type Valeurs = {
   seeds: { actif: boolean; claimExistant?: string }
   mcp: { actif: boolean }
   api: { resources: { requests: Record<string, string>; limits: Record<string, string> } }
-  ingress: { hote: string; className?: string; tls?: { annotations: Record<string, string> } }
+  ingress: { hote: string; className?: string; tls?: { actif?: boolean; annotations: Record<string, string> } }
   reseau: { smtp: { actif: boolean; port?: number }; controleurIngress?: unknown }
   persistance: { storageClass?: string }
   imagePullSecrets?: { name: string }[]
@@ -125,6 +125,11 @@ describe('rendu helm : valeurs', () => {
   it('seeds : désactivés en production, activés (jeu à fournir) pour une démo', () => {
     expect(valeurs().seeds).toEqual({ actif: false })
     expect(valeurs(descripteurAvec({ donnees_depart: 'demo-hopital' })).seeds).toEqual({ actif: true, claimExistant: 'jeu-demo-hopital' })
+  })
+
+  it('TLS terminé en amont (ALB d\'AWS) : Ingress sans tls ni annotation cert-manager', () => {
+    const v = valeurs(descripteurExemple(), SECRETS_ESSAI, { classeIngress: 'nginx', clusterIssuer: 'ignore', tlsEnAmont: true })
+    expect(v.ingress).toMatchObject({ className: 'nginx', tls: { actif: false, annotations: {} } })
   })
 
   it('arrêt, MCP, SMTP, gabarits, ingress et réglages du cluster', () => {

@@ -6,6 +6,7 @@ Le fonctionnement interne (Kubernetes, isolation, format du registre) est dans [
 **Pas encore fait ou pas vérifié :**
 
 - La publication sur GHCR (images + paquet d'installation, workflow `cadre-publication`) est écrite mais n'a jamais tourné. D'ici là, on construit les images sur le poste (étape 4). Installation d'une VM sans clone : `paquet/README-VM.md`.
+- AWS sans VM : `terraform/README.md` (deux modes, au choix : hub et spawner en Lambda avec les clients en ECS Fargate, ou tout sur EKS ; CloudFront + WAF ; CI GitHub par OIDC). Jamais lancé contre un vrai compte AWS.
 - Rien n'a tourné sur une vraie VM.
 - Sur un tenant classique, créer un compte depuis Cadre ne marche pas. Il faut inviter la personne dans Entra (étape 2.3).
 - La colonne « Dernière connexion » reste à « Jamais ».

@@ -30,6 +30,8 @@ export type OptionsHelm = {
   readonly classeIngress?: string
   /** ClusterIssuer cert-manager (défaut du chart : `letsencrypt`). */
   readonly clusterIssuer?: string
+  /** TLS terminé en amont (ALB d'AWS) : l'Ingress n'a ni bloc tls ni annotation cert-manager. */
+  readonly tlsEnAmont?: boolean
   /** Classe de stockage des PVC (défaut : celle du cluster). */
   readonly storageClass?: string
   /** Noms de Secrets de tirage des images, déjà présents dans le namespace. */
@@ -143,7 +145,7 @@ export const rendreValeursHelm = (d: Descripteur, secrets: Secrets, options: Opt
       actif: true,
       hote: new URL(d.url).hostname,
       ...(options.classeIngress !== undefined ? { className: options.classeIngress } : {}),
-      ...(options.clusterIssuer !== undefined ? { tls: { actif: true, annotations: { 'cert-manager.io/cluster-issuer': options.clusterIssuer } } } : {}),
+      ...(options.tlsEnAmont === true ? { tls: { actif: false, annotations: {} } } : options.clusterIssuer !== undefined ? { tls: { actif: true, annotations: { 'cert-manager.io/cluster-issuer': options.clusterIssuer } } } : {}),
     },
     reseau: {
       ...(options.namespaceIngress !== undefined

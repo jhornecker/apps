@@ -52,6 +52,7 @@ Environnement :
   CADRE_K8S_CHART        chart Helm (défaut : infrastructure/k8s/cadre du dépôt)
   CADRE_K8S_CLASSE_INGRESS, CADRE_K8S_CLUSTER_ISSUER, CADRE_K8S_STORAGE_CLASS, CADRE_K8S_NAMESPACE_INGRESS,
   CADRE_K8S_REGISTRE, CADRE_K8S_PULL_SECRETS (noms séparés par des virgules)   réglages du cluster, pilote kubernetes
+  CADRE_K8S_TLS          amont : TLS terminé avant le cluster (ALB d'AWS, mode Terraform kubernetes) ; l'Ingress reste en HTTP
   CADRE_K8S_SORTIES_HTTPS  blocs CIDR seuls joignables en 443 (liste fermée, ex. IdP et IA) ; vide : Internet hors réseaux privés
   CADRE_SPAWNER_INTERVALLE_S   intervalle de « veiller » en secondes (défaut 10)
   CADRE_HUB_URL          URL du hub, rendue dans CADRE_HUB_URL de l'API de chaque client (annuaire des personnes)
@@ -122,6 +123,7 @@ const configK8s = (env: DependancesCli['env']): NonNullable<Contexte['k8s']> => 
     chart: texte('CADRE_K8S_CHART') ?? CHART_PAR_DEFAUT,
     ...(classe !== undefined ? { classeIngress: classe } : {}),
     ...(issuer !== undefined ? { clusterIssuer: issuer } : {}),
+    ...(texte('CADRE_K8S_TLS') === 'amont' ? { tlsEnAmont: true } : {}),
     ...(stockage !== undefined ? { storageClass: stockage } : {}),
     ...(nsIngress !== undefined ? { namespaceIngress: nsIngress } : {}),
     ...(registre !== undefined ? { registre } : {}),

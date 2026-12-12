@@ -1,0 +1,10 @@
+output "url_hub" { value = "https://${local.hote_hub}" }
+output "registre_images" { value = local.registre }
+output "cluster_ecs" { value = aws_ecs_cluster.cadre.name }
+output "efs" { value = module.stockage.efs_id }
+output "secret_hub" { value = aws_secretsmanager_secret.hub.name }
+output "secret_spawner" { value = aws_secretsmanager_secret.spawner.name }
+output "fonction_spawner" { value = aws_lambda_function.spawner.function_name }
+output "fonction_hub" { value = aws_lambda_function.hub.function_name }
+output "distribution_cloudfront" { value = module.bordure.distribution_id }
+output "bucket_sessions" { value = module.stockage.bucket_sessions }
