@@ -58,55 +58,72 @@ const titreExistant = async (e: EntreeCarte, id: string): Promise<SignalSaisie> 
   return portefeuille === null ? { code: 'titre_existant_sans_portefeuille', parametres } : { code: 'titre_existant', parametres: { ...parametres, portefeuille } }
 }
 
-export const objetsCrees = async (e: EntreeCarte): Promise<ObjetCree[]> =>
-  Promise.all(e.objets.map(async (obj): Promise<ObjetCree> => {
-    const decrits = new Map(decrireType(obj.type).map((c) => [c.nom, c]))
-    const references = Object.keys(REFERENCES[obj.type])
-    const notes = e.notes.get(obj.cle) ?? new Map<string, SignalSaisie>()
-    const lignes: LigneSaisie[] = []
-    if (typeof obj.champs['titre'] === 'string') lignes.push(ligne('titre', { genre: 'texte', texte: coupe(obj.champs['titre'], 500) }))
-    for (const [nom, brut] of Object.entries(obj.champs)) {
-      if (nom === 'titre' || references.includes(nom)) continue
-      const catalogue = champSaisie(obj.type as TypeSaisie, nom)
-      lignes.push(ligne(nom, catalogue === undefined ? afficherLibre(nom, brut, decrits.get(nom)?.choix !== undefined) : afficher(catalogue, brut), false, notes.get(nom) ?? null))
-    }
-    for (const c of e.complements.get(obj.cle) ?? []) {
-      const catalogue = champSaisie(obj.type as TypeSaisie, c.champ)
-      if (catalogue !== undefined) lignes.push(ligne(c.champ, afficher(catalogue, c.valeur), false, notes.get(c.champ) ?? null))
-    }
-    const statut = obj.type === 'application' && obj.champs['statut'] === 'cible' ? 'cible' : STATUT_POSE[obj.type]
-    // Posé par la commande de création (RG-CRE-03) : le statut, et le porteur d'une initiative (la commande le prend à l'utilisateur quand il n'est pas dit).
-    // Ni créateur ni étiquette : l'écran n'en montre pas ; l'auteur est dans l'historique de la fiche.
-    lignes.push(ligne('statut', { genre: 'code', code: statut }, true))
-    if (obj.type === 'initiative' && (obj.champs['porteur'] === undefined || obj.champs['porteur'] === null || obj.champs['porteur'] === '')) lignes.push(ligne('porteur', { genre: 'texte', texte: coupe(e.utilisateur, 500) }, true))
-    if (obj.fichiers.length > 0) lignes.push(ligne('pieces_jointes', { genre: 'liste', elements: obj.fichiers.map((f) => f.slice(0, 200)) }, true))
-    const cibles: { type: string; cible: string }[] = [
-      ...references.flatMap((c) => {
-        const v = obj.champs[c]
-        return (Array.isArray(v) ? v : [v]).filter((x): x is string => typeof x === 'string').map((cible) => ({ type: c, cible }))
-      }),
-      ...obj.liens.map((l) => ({ type: l.type, cible: l.cible })),
-    ]
-    const liens = await Promise.all(cibles.slice(0, 30).map(async (l) => ({
-      type: l.type.slice(0, 40), cible: l.cible.slice(0, 40),
-      titre: estRef(l.cible) ? (e.verification.titres.get(l.cible.slice(1)) ?? null) : ((await lireVisible(e.deps, l.cible))?.titre.slice(0, 500) ?? null),
-    })))
-    const alertes: SignalSaisie[] = []
-    const infos: SignalSaisie[] = []
-    for (const a of e.verification.avertissements.get(obj.cle) ?? []) {
-      if (a.code === 'titre_existant') alertes.push(await titreExistant(e, a.detail ?? ''))
-      else if (a.code === 'objet_a_valider') infos.push({ code: 'objet_a_valider', parametres: {} })
-    }
-    const plafond = e.plafonds.get(obj.cle)
-    if (plafond?.alerte != null) alertes.push(plafond.alerte)
-    if (plafond?.info != null) infos.push(plafond.info)
-    if (e.fondee) alertes.push({ code: 'fondee_sur_donnees', parametres: {} })
-    for (const f of obj.fichiers) if (!e.fichiersConnus.has(f)) alertes.push({ code: 'fichier_indisponible', parametres: { fichier: f.slice(0, 30) } })
-    infos.push(...(e.infos.get(obj.cle) ?? []), { code: 'identifiant_a_la_creation', parametres: {} })
-    if (alertes.length > 0) infos.push({ code: 'alerte_non_bloquante_creation', parametres: {} })
-    infos.push({ code: 'autres_champs_vides', parametres: {} })
-    return {
-      cle: obj.cle, type: obj.type, titre: coupe(e.verification.titres.get(obj.cle) ?? obj.cle, 500), lignes: lignes.slice(0, 40), liens,
-      alertes: alertes.slice(0, MAX), infos: infos.slice(0, MAX),
-    }
-  }))
+/** Lignes de la carte d'un objet : titre, champs dits, compléments, puis ce que le code pose (statut, porteur, pièces jointes). */
+const lignesObjet = (e: EntreeCarte, obj: ObjetPropose, references: readonly string[], notes: ReadonlyMap<string, SignalSaisie>): LigneSaisie[] => {
+  const decrits = new Map(decrireType(obj.type).map((c) => [c.nom, c]))
+  const lignes: LigneSaisie[] = []
+  if (typeof obj.champs['titre'] === 'string') lignes.push(ligne('titre', { genre: 'texte', texte: coupe(obj.champs['titre'], 500) }))
+  for (const [nom, brut] of Object.entries(obj.champs)) {
+    if (nom === 'titre' || references.includes(nom)) continue
+    const catalogue = champSaisie(obj.type as TypeSaisie, nom)
+    lignes.push(ligne(nom, catalogue === undefined ? afficherLibre(nom, brut, decrits.get(nom)?.choix !== undefined) : afficher(catalogue, brut), false, notes.get(nom) ?? null))
+  }
+  for (const c of e.complements.get(obj.cle) ?? []) {
+    const catalogue = champSaisie(obj.type as TypeSaisie, c.champ)
+    if (catalogue !== undefined) lignes.push(ligne(c.champ, afficher(catalogue, c.valeur), false, notes.get(c.champ) ?? null))
+  }
+  const statut = obj.type === 'application' && obj.champs['statut'] === 'cible' ? 'cible' : STATUT_POSE[obj.type]
+  // Posé par la commande de création (RG-CRE-03) : le statut, et le porteur d'une initiative (la commande le prend à l'utilisateur quand il n'est pas dit).
+  // Ni créateur ni étiquette : l'écran n'en montre pas ; l'auteur est dans l'historique de la fiche.
+  lignes.push(ligne('statut', { genre: 'code', code: statut }, true))
+  if (obj.type === 'initiative' && (obj.champs['porteur'] === undefined || obj.champs['porteur'] === null || obj.champs['porteur'] === '')) lignes.push(ligne('porteur', { genre: 'texte', texte: coupe(e.utilisateur, 500) }, true))
+  if (obj.fichiers.length > 0) lignes.push(ligne('pieces_jointes', { genre: 'liste', elements: obj.fichiers.map((f) => f.slice(0, 200)) }, true))
+  return lignes
+}
+
+/** Liens de la carte d'un objet : références des champs et liens déclarés, avec le titre de la cible (30 au plus). */
+const liensObjet = async (e: EntreeCarte, obj: ObjetPropose, references: readonly string[]): Promise<ObjetCree['liens']> => {
+  const cibles: { type: string; cible: string }[] = [
+    ...references.flatMap((c) => {
+      const v = obj.champs[c]
+      return (Array.isArray(v) ? v : [v]).filter((x): x is string => typeof x === 'string').map((cible) => ({ type: c, cible }))
+    }),
+    ...obj.liens.map((l) => ({ type: l.type, cible: l.cible })),
+  ]
+  return Promise.all(cibles.slice(0, 30).map(async (l) => ({
+    type: l.type.slice(0, 40), cible: l.cible.slice(0, 40),
+    titre: estRef(l.cible) ? (e.verification.titres.get(l.cible.slice(1)) ?? null) : ((await lireVisible(e.deps, l.cible))?.titre.slice(0, 500) ?? null),
+  })))
+}
+
+/** Alertes et infos de la carte d'un objet. */
+const signauxObjet = async (e: EntreeCarte, obj: ObjetPropose): Promise<{ readonly alertes: SignalSaisie[]; readonly infos: SignalSaisie[] }> => {
+  const alertes: SignalSaisie[] = []
+  const infos: SignalSaisie[] = []
+  for (const a of e.verification.avertissements.get(obj.cle) ?? []) {
+    if (a.code === 'titre_existant') alertes.push(await titreExistant(e, a.detail ?? ''))
+    else if (a.code === 'objet_a_valider') infos.push({ code: 'objet_a_valider', parametres: {} })
+  }
+  const plafond = e.plafonds.get(obj.cle)
+  if (plafond?.alerte != null) alertes.push(plafond.alerte)
+  if (plafond?.info != null) infos.push(plafond.info)
+  if (e.fondee) alertes.push({ code: 'fondee_sur_donnees', parametres: {} })
+  for (const f of obj.fichiers) if (!e.fichiersConnus.has(f)) alertes.push({ code: 'fichier_indisponible', parametres: { fichier: f.slice(0, 30) } })
+  infos.push(...(e.infos.get(obj.cle) ?? []), { code: 'identifiant_a_la_creation', parametres: {} })
+  if (alertes.length > 0) infos.push({ code: 'alerte_non_bloquante_creation', parametres: {} })
+  infos.push({ code: 'autres_champs_vides', parametres: {} })
+  return { alertes, infos }
+}
+
+const carteObjet = async (e: EntreeCarte, obj: ObjetPropose): Promise<ObjetCree> => {
+  const references = Object.keys(REFERENCES[obj.type])
+  const lignes = lignesObjet(e, obj, references, e.notes.get(obj.cle) ?? new Map<string, SignalSaisie>())
+  const liens = await liensObjet(e, obj, references)
+  const { alertes, infos } = await signauxObjet(e, obj)
+  return {
+    cle: obj.cle, type: obj.type, titre: coupe(e.verification.titres.get(obj.cle) ?? obj.cle, 500), lignes: lignes.slice(0, 40), liens,
+    alertes: alertes.slice(0, MAX), infos: infos.slice(0, MAX),
+  }
+}
+
+export const objetsCrees = async (e: EntreeCarte): Promise<ObjetCree[]> => Promise.all(e.objets.map((obj) => carteObjet(e, obj)))
