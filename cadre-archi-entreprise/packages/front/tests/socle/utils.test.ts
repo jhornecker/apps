@@ -12,7 +12,7 @@ import { filtrerLignes, trierLignes } from '~/utils/tableau'
 import { basculerSombre, THEMES, themeValide } from '~/utils/themes'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 
-const racine = fileURLToPath(new URL('../..', import.meta.url))
+const racine = fileURLToPath(new URL('../../app/', import.meta.url))
 const TYPES: TypeObjet[] = ['regle', 'enjeu', 'gap', 'application', 'initiative', 'decision', 'instance', 'nc']
 
 describe('thèmes', () => {

@@ -3,7 +3,7 @@
 ## Principes
 
 - **Fidèle aux maquettes** (`docs/maquettes/`) : c'est une exigence du MVP. Soigner aussi les états vides, les chargements et les erreurs.
-- Nuxt 3, Vue 3, Composition API, `<script setup lang="ts">`, TypeScript strict.
+- Nuxt 4, Vue 3, Composition API, `<script setup lang="ts">`, TypeScript strict.
 - Le front est un **client de l'API via le BFF** (routes serveur Nuxt). Aucun appel direct du navigateur à l'API.
 - Pas de logique métier dans le front : il affiche et appelle des use cases.
 
@@ -12,14 +12,16 @@
 ```
 packages/front/
   server/              BFF : session, OIDC, proxy vers l'API, CSRF
-  components/
-    socle/             AppMenu, AppTopbar, Pill, IdLink, Onglets, Carte, Tableau, EtatVide, Historique
-    fiches/            sections de fiche génériques (liens, commentaires, pièces jointes)
-    <rubrique>/        composants propres à une rubrique
-  pages/               une page par écran de la spec (flash, revues, initiatives…)
-  composables/         useApi, useEnvoi, useObjet, useListe, useI18nStatut
-  locales/fr/          fichiers de langue (un par rubrique)
-  assets/themes/       clair.css (défaut), ardoise.css, sombre.css, chaud.css
+  tests/               tests Vitest (l'alias `~` désigne `app/`)
+  app/                 sources de l'application (Nuxt 4, `srcDir`)
+    components/
+      socle/             AppMenu, AppTopbar, Pill, IdLink, Onglets, Carte, Tableau, EtatVide, Historique
+      fiches/            sections de fiche génériques (liens, commentaires, pièces jointes)
+      <rubrique>/        composants propres à une rubrique
+    pages/               une page par écran de la spec (flash, revues, initiatives…)
+    composables/         useApi, useEnvoi, useObjet, useListe, useI18nStatut
+    locales/fr/          fichiers de langue (un par rubrique)
+    assets/themes/       clair.css (défaut), ardoise.css, sombre.css, chaud.css
 ```
 
 ## Règles

@@ -24,7 +24,7 @@ const STATUTS = {
 } as const satisfies Record<TypeObjet, { readonly options: readonly string[] }>
 
 const libelles = JSON.parse(
-  readFileSync(fileURLToPath(new URL('../../packages/front/locales/fr/statut.json', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('../../packages/front/app/locales/fr/statut.json', import.meta.url)), 'utf8'),
 ) as Record<string, Record<string, string>>
 
 describe('libellés de statut ↔ énumérations du domaine', () => {

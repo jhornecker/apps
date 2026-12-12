@@ -4,7 +4,7 @@ import { computed, defineComponent, h, ref } from 'vue'
 import { creerI18n } from '~/i18n/options'
 
 // UX-E10-L5 : montage commun des tests des écrans technologies, évaluation et seuils (socle enregistré, dialogue à plat, API simulée).
-const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
+const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../app/components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
 const NuxtLink = defineComponent({ props: { to: { type: [String, Object], default: '#' } }, setup: (p, { slots }) => () => h('a', { href: typeof p.to === 'string' ? p.to : '#' }, slots['default']?.()) })
 const Dialogue = defineComponent({
   props: { titre: { type: String, default: '' }, soumettre: { type: Boolean, default: false } },
