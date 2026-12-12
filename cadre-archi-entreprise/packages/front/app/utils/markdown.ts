@@ -8,36 +8,40 @@ import { decouperIds, lienFiche } from '~/utils/ids'
  */
 const md = new MarkdownIt({ html: false, linkify: false, typographer: false, breaks: false })
 
-type Jeton = InstanceType<typeof md.core.State>['tokens'][number]
+type EtatCoeur = InstanceType<typeof md.core.State>
+type Jeton = EtatCoeur['tokens'][number]
+
+const texteBrut = (state: EtatCoeur, contenu: string): Jeton => {
+  const t = new state.Token('text', '', 0)
+  t.content = contenu
+  return t
+}
+
+/** Remplace un texte par ses morceaux : le texte brut, et un lien vers la fiche pour chaque ID cité. */
+const jetonsDuTexte = (state: EtatCoeur, contenu: string): Jeton[] =>
+  decouperIds(contenu).flatMap((m): Jeton[] => {
+    if (!m.id) return [texteBrut(state, m.texte)]
+    const ouvre = new state.Token('link_open', 'a', 1)
+    ouvre.attrs = [['href', lienFiche(m.texte)]]
+    return [ouvre, texteBrut(state, m.texte), new state.Token('link_close', 'a', -1)]
+  })
+
+const enfantsAvecIds = (state: EtatCoeur, enfants: readonly Jeton[]): Jeton[] => {
+  const sortie: Jeton[] = []
+  let dansLien = 0
+  for (const j of enfants) {
+    if (j.type === 'link_open') dansLien++
+    if (j.type === 'link_close') dansLien--
+    if (j.type !== 'text' || dansLien > 0) sortie.push(j)
+    else sortie.push(...jetonsDuTexte(state, j.content))
+  }
+  return sortie
+}
 
 /** Règle de coeur : dans les textes (hors liens et code), chaque ID cité devient un lien relatif vers sa fiche. */
 md.core.ruler.push('ids_cites', (state) => {
   for (const bloc of state.tokens) {
-    if (bloc.type !== 'inline' || bloc.children === null) continue
-    const enfants: Jeton[] = []
-    let dansLien = 0
-    for (const j of bloc.children) {
-      if (j.type === 'link_open') dansLien++
-      if (j.type === 'link_close') dansLien--
-      if (j.type !== 'text' || dansLien > 0) {
-        enfants.push(j)
-        continue
-      }
-      for (const m of decouperIds(j.content)) {
-        if (!m.id) {
-          const t = new state.Token('text', '', 0)
-          t.content = m.texte
-          enfants.push(t)
-          continue
-        }
-        const ouvre = new state.Token('link_open', 'a', 1)
-        ouvre.attrs = [['href', lienFiche(m.texte)]]
-        const t = new state.Token('text', '', 0)
-        t.content = m.texte
-        enfants.push(ouvre, t, new state.Token('link_close', 'a', -1))
-      }
-    }
-    bloc.children = enfants
+    if (bloc.type === 'inline' && bloc.children !== null) bloc.children = enfantsAvecIds(state, bloc.children)
   }
 })
 
