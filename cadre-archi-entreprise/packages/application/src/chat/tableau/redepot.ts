@@ -1,5 +1,5 @@
 import {
-  CHAMPS_SOURCE_MAX, CorrespondanceValeur, IdTableau, LIGNES_SOURCE_MAX, type Conversation, type CorrespondanceColonne, type DecisionArbitrage, type FichierId, type LectureTableau,
+  CHAMPS_SOURCE_MAX, CorrespondanceValeur, IdTableau, LIGNES_SOURCE_MAX, type Conversation, type CorrespondanceColonne, type DecisionArbitrage, type FichierId, type LectureTableau, type TypeMasse,
 } from '@cadre/domaine'
 import { empreinteTexte } from '../../commandes/empreinte.ts'
 import type { Cellule } from '../../ports/import.ts'
@@ -33,22 +33,33 @@ const colonneDe = (rang: number, entete: string, champ: string | null): Correspo
   rang, entete, role: champ === null ? 'identifiant' : 'champ', champ, etat: 'sure', raison: null, unite: champ === null ? null : 'euros', format: champ === null ? null : 'iso',
 })
 
-export const redeposerArbitrage = async (ctx: ContexteOutilChat, entree: EntreePreparerMasseSource, arb: ArbitrageLu, fichier: FichierId): Promise<SortieOutilChat> => {
-  const { deps, utilisateur, conversation } = ctx
-  if (deps.aleatoire === undefined) return erreur({ code: 'non_configure' })
-  if (conversation.propositions.length >= 100) return erreur({ code: 'trop_de_propositions' })
-  // La lecture du fichier doit être une lecture de cette conversation qui a produit un fichier d'arbitrage, du même type que la feuille.
+type Arret = { readonly sortie: SortieOutilChat }
+type Controle = { readonly origine: LectureTableau; readonly type: TypeMasse; readonly dejaLue: LectureTableau | undefined }
+
+/** La lecture du fichier doit être une lecture de cette conversation qui a produit un fichier d'arbitrage, du même type que la feuille. */
+const lectureDOrigine = (conversation: Conversation, entree: EntreePreparerMasseSource, arb: ArbitrageLu): { readonly origine: LectureTableau; readonly type: TypeMasse } | null => {
   const origine = conversation.tableaux.find((t) => t.id === arb.lecture)
   const type = origine?.type ?? null
   const produit = conversation.propositions.some((p) => p.masse?.origine.genre === 'source' && p.masse.origine.source.lecture === arb.lecture && p.masse.origine.source.arbitrage === 'fichier')
-  if (origine === undefined || type === null || !produit || arb.type !== type || (entree.lecture !== undefined && entree.lecture !== arb.lecture)) return erreur({ code: 'lecture_inconnue' })
-  if (arb.lignes.length === 0) return erreur({ code: 'source_vide' })
-  if (arb.lignes.length > LIGNES_SOURCE_MAX) return erreur({ code: 'trop_de_lignes', nombre: arb.lignes.length, plafond: LIGNES_SOURCE_MAX })
-  const dejaLue = conversation.tableaux.find((t) => t.depuisArbitrage && t.fichier === fichier)
-  if (dejaLue === undefined && conversation.tableaux.length >= 10) return erreur({ code: 'trop_de_lectures' })
+  if (origine === undefined || type === null || !produit || arb.type !== type || (entree.lecture !== undefined && entree.lecture !== arb.lecture)) return null
+  return { origine, type }
+}
 
-  // --- Colonnes : seulement les champs que la lecture d'origine utilisait, dans la limite du plafond ---
-  const champs = await champsDuType(deps, utilisateur, type)
+const controler = (ctx: ContexteOutilChat, entree: EntreePreparerMasseSource, arb: ArbitrageLu, fichier: FichierId): Arret | { readonly controle: Controle } => {
+  const { deps, conversation } = ctx
+  if (deps.aleatoire === undefined) return { sortie: erreur({ code: 'non_configure' }) }
+  if (conversation.propositions.length >= 100) return { sortie: erreur({ code: 'trop_de_propositions' }) }
+  const lue = lectureDOrigine(conversation, entree, arb)
+  if (lue === null) return { sortie: erreur({ code: 'lecture_inconnue' }) }
+  if (arb.lignes.length === 0) return { sortie: erreur({ code: 'source_vide' }) }
+  if (arb.lignes.length > LIGNES_SOURCE_MAX) return { sortie: erreur({ code: 'trop_de_lignes', nombre: arb.lignes.length, plafond: LIGNES_SOURCE_MAX }) }
+  const dejaLue = conversation.tableaux.find((t) => t.depuisArbitrage && t.fichier === fichier)
+  if (dejaLue === undefined && conversation.tableaux.length >= 10) return { sortie: erreur({ code: 'trop_de_lectures' }) }
+  return { controle: { ...lue, dejaLue } }
+}
+
+/** Colonnes : seulement les champs que la lecture d'origine utilisait, dans la limite du plafond. */
+const colonnesDuFichier = (champs: readonly ChampTableau[], origine: LectureTableau, arb: ArbitrageLu): ColonneFichier[] => {
   const utilisesOrigine = new Set(origine.colonnes.filter((c) => c.role === 'champ' && c.etat === 'sure' && c.champ !== null).map((c) => c.champ))
   const colonnesFichier: ColonneFichier[] = []
   for (const cle of arb.cles) {
@@ -57,50 +68,77 @@ export const redeposerArbitrage = async (ctx: ContexteOutilChat, entree: EntreeP
     if (colonnesFichier.length >= CHAMPS_SOURCE_MAX) break
     colonnesFichier.push({ cle, champ, colonne: colonneDe(colonnesFichier.length + 2, cle.replaceAll('_', ' '), champ) })
   }
-  if (colonnesFichier.length === 0) return erreur({ code: 'aucune_colonne_utilisable' })
-  const colonnes: CorrespondanceColonne[] = [colonneDe(1, 'id', null), ...colonnesFichier.map((c) => c.colonne)]
+  return colonnesFichier
+}
+
+const modesSousDe = (origine: LectureTableau, colonnesFichier: readonly ColonneFichier[]): Map<number, 'ajouter' | 'remplacer'> => {
   const reponseSous = origine.questions.find((q) => q.code === 'sous_enveloppes_a_preciser' && q.reponse !== null)?.reponse
-  const modesSous = new Map(colonnesFichier.filter((c) => c.champ === 'sousEnveloppes').map((c) => [c.colonne.rang, reponseSous === 'ajouter' ? ('ajouter' as const) : ('remplacer' as const)] as const))
+  return new Map(colonnesFichier.filter((c) => c.champ === 'sousEnveloppes').map((c) => [c.colonne.rang, reponseSous === 'ajouter' ? ('ajouter' as const) : ('remplacer' as const)] as const))
+}
 
-  // --- Le tableau du fichier : une ligne par ligne du fichier, rang conservé ---
-  const tableau: TableauLu = {
-    entetes: ['id', ...colonnesFichier.map((c) => c.cle)], sansEntetes: false, masquees: new Set(), feuille: `arbitrage_${type}`.slice(0, 64), formulesSansValeur: 0,
-    lignes: arb.lignes.map((l) => ({ rang: l.rang, cellules: [l.id ?? '', ...colonnesFichier.map((c) => l.cellules.get(c.cle) ?? null)] as readonly Cellule[] })),
-    empreinte: empreinteTexte(JSON.stringify(arb.lignes.map((l) => [l.rang, l.decision, l.id, [...l.cellules]]))),
-  }
-  const decisions = new Map<number, DecisionArbitrage | null>(arb.lignes.map((l) => [l.rang, l.decision]))
+/** Le tableau du fichier : une ligne par ligne du fichier, rang conservé. */
+const tableauDuFichier = (type: TypeMasse, arb: ArbitrageLu, colonnesFichier: readonly ColonneFichier[]): TableauLu => ({
+  entetes: ['id', ...colonnesFichier.map((c) => c.cle)], sansEntetes: false, masquees: new Set(), feuille: `arbitrage_${type}`.slice(0, 64), formulesSansValeur: 0,
+  lignes: arb.lignes.map((l) => ({ rang: l.rang, cellules: [l.id ?? '', ...colonnesFichier.map((c) => l.cellules.get(c.cle) ?? null)] as readonly Cellule[] })),
+  empreinte: empreinteTexte(JSON.stringify(arb.lignes.map((l) => [l.rang, l.decision, l.id, [...l.cellules]]))),
+})
 
-  // --- `creer_valeur` : la valeur inconnue d'une ligne ainsi décidée devient une correspondance retenue (L2), si le droit de créer est offert ---
-  let conv: Conversation = conversation
+type LigneArbitrage = ArbitrageLu['lignes'][number]
+
+/** La correspondance retenue (`creer`) pour la valeur inconnue d'une cellule, si le droit de créer est offert ; `null` sinon. */
+const correspondanceACreer = (ctx: ContexteOutilChat, type: TypeMasse, conv: Conversation, champs: readonly ChampTableau[], c: ColonneFichier, ligne: LigneArbitrage, maintenant: string): CorrespondanceValeur | null => {
+  const { deps, utilisateur } = ctx
+  const champ = champs.find((x) => x.champ.champ === c.champ)
+  if (champ === undefined || champ.champ.parametre === null) return null
+  const r = convertirCellule(champ.champ, ligne.cellules.get(c.cle) ?? null, { ...champ.ctx, unite: 'euros', format: 'iso' })
+  if (r.genre !== 'inconnue' || r.famille !== 'parametrable' || resoudreValeur(conv, { type, champ: c.champ, brut: r.brut }) !== undefined) return null
+  if (conv.correspondances.length >= LIMITES_CHAT.correspondancesConversation) return null
+  const creation = creationOfferte(deps, utilisateur, champ.champ.parametre, r.brut, new Set(champ.ctx.parametre.map((p) => p.code)))
+  if (!creation.possible) return null
+  const nouvelle = nouvelleCorrespondance({
+    type, champ: c.champ, brut: r.brut.trim().replaceAll(/\s+/g, ' ').slice(0, 200), famille: r.famille, parametre: champ.champ.parametre, objet: { type, id: null, titre: null },
+    proche: null, existantes: champ.ctx.parametre.map((p) => ({ code: p.code, nombre: null })).slice(0, 100), creation,
+  }, conv, maintenant)
+  const retenue = { ...nouvelle, statut: 'retenue' as const, choix: { genre: 'creer' as const } }
+  return CorrespondanceValeur.safeParse(retenue).success ? retenue : null
+}
+
+/** `creer_valeur` : la valeur inconnue d'une ligne ainsi décidée devient une correspondance retenue (L2), si le droit de créer est offert. */
+const correspondancesDeCreation = (ctx: ContexteOutilChat, type: TypeMasse, champs: readonly ChampTableau[], colonnesFichier: readonly ColonneFichier[], arb: ArbitrageLu, maintenant: string): { readonly conv: Conversation; readonly ajoutees: CorrespondanceValeur[] } => {
+  let conv: Conversation = ctx.conversation
   const ajoutees: CorrespondanceValeur[] = []
-  const maintenant = deps.horloge.maintenant()
-  for (const ligne of arb.lignes) {
-    if (ligne.decision !== 'creer_valeur') continue
+  for (const ligne of arb.lignes.filter((l) => l.decision === 'creer_valeur')) {
     for (const c of colonnesFichier) {
-      const champ: ChampTableau | undefined = champs.find((x) => x.champ.champ === c.champ)
-      if (champ === undefined || champ.champ.parametre === null) continue
-      const r = convertirCellule(champ.champ, ligne.cellules.get(c.cle) ?? null, { ...champ.ctx, unite: 'euros', format: 'iso' })
-      if (r.genre !== 'inconnue' || r.famille !== 'parametrable' || resoudreValeur(conv, { type, champ: c.champ, brut: r.brut }) !== undefined) continue
-      if (conv.correspondances.length >= LIMITES_CHAT.correspondancesConversation) continue
-      const creation = creationOfferte(deps, utilisateur, champ.champ.parametre, r.brut, new Set(champ.ctx.parametre.map((p) => p.code)))
-      if (!creation.possible) continue
-      const nouvelle = nouvelleCorrespondance({
-        type: type, champ: c.champ, brut: r.brut.trim().replaceAll(/\s+/g, ' ').slice(0, 200), famille: r.famille, parametre: champ.champ.parametre, objet: { type: type, id: null, titre: null },
-        proche: null, existantes: champ.ctx.parametre.map((p) => ({ code: p.code, nombre: null })).slice(0, 100), creation,
-      }, conv, maintenant)
-      const retenue = { ...nouvelle, statut: 'retenue' as const, choix: { genre: 'creer' as const } }
-      if (!CorrespondanceValeur.safeParse(retenue).success) continue
+      const retenue = correspondanceACreer(ctx, type, conv, champs, c, ligne, maintenant)
+      if (retenue === null) continue
       ajoutees.push(retenue)
       conv = { ...conv, correspondances: [...conv.correspondances, retenue] }
     }
   }
+  return { conv, ajoutees }
+}
 
-  const cl = await classerLignes({ deps, utilisateur, conversation: conv, type: type, tableau, colonnes, champs, modesSous, reponses: new Map(), decisions })
+export const redeposerArbitrage = async (ctx: ContexteOutilChat, entree: EntreePreparerMasseSource, arb: ArbitrageLu, fichier: FichierId): Promise<SortieOutilChat> => {
+  const { deps, utilisateur, conversation } = ctx
+  const verifie = controler(ctx, entree, arb, fichier)
+  if ('sortie' in verifie) return verifie.sortie
+  const { origine, type, dejaLue } = verifie.controle
+  const maintenant = deps.horloge.maintenant()
+
+  const champs = await champsDuType(deps, utilisateur, type)
+  const colonnesFichier = colonnesDuFichier(champs, origine, arb)
+  if (colonnesFichier.length === 0) return erreur({ code: 'aucune_colonne_utilisable' })
+  const colonnes: CorrespondanceColonne[] = [colonneDe(1, 'id', null), ...colonnesFichier.map((c) => c.colonne)]
+  const tableau = tableauDuFichier(type, arb, colonnesFichier)
+  const decisions = new Map<number, DecisionArbitrage | null>(arb.lignes.map((l) => [l.rang, l.decision]))
+  const { conv, ajoutees } = correspondancesDeCreation(ctx, type, champs, colonnesFichier, arb, maintenant)
+
+  const cl = await classerLignes({ deps, utilisateur, conversation: conv, type, tableau, colonnes, champs, modesSous: modesSousDe(origine, colonnesFichier), reponses: new Map(), decisions })
 
   const meta = conversation.fichiers.find((f) => f.id === fichier)
   const lecture: LectureTableau = {
     id: IdTableau.parse(dejaLue?.id ?? `TAB-${String(numero(conversation.tableaux.map((t) => t.id)))}`), genre: 'document', fichier, message: null, nom: meta?.nom.slice(0, 120) ?? null, feuille: tableau.feuille,
-    type: type, empreinte: tableau.empreinte, lignes: tableau.lignes.length, methode: 'profils', plan: null, paquets: [], operation: null, arreteeLe: null, profils: [], colonnes, questions: [], depuisArbitrage: true, modele: null, versionPrompt: null,
+    type, empreinte: tableau.empreinte, lignes: tableau.lignes.length, methode: 'profils', plan: null, paquets: [], operation: null, arreteeLe: null, profils: [], colonnes, questions: [], depuisArbitrage: true, modele: null, versionPrompt: null,
     creeLe: dejaLue?.creeLe ?? maintenant,
   }
   const ranger = (c: Conversation): Conversation => ({
@@ -109,7 +147,7 @@ export const redeposerArbitrage = async (ctx: ContexteOutilChat, entree: EntreeP
     tableaux: c.tableaux.some((t) => t.id === lecture.id) ? c.tableaux.map((t) => (t.id === lecture.id ? lecture : t)) : [...c.tableaux, lecture],
   })
   return proposerSource({
-    ctx, lecture, lignesLues: tableau.lignes.length, type: type, colonnes, utilisees: colonnesFichier.map((c) => c.colonne), cl, mode: 'aucun', decisions: cl.problemesLigne,
+    ctx, lecture, lignesLues: tableau.lignes.length, type, colonnes, utilisees: colonnesFichier.map((c) => c.colonne), cl, mode: 'aucun', decisions: cl.problemesLigne,
     colonnesIncertainesIgnorees: 0, depuisArbitrage: true, ranger,
   })
 }

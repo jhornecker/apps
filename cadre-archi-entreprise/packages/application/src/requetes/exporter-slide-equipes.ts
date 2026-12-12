@@ -1,4 +1,4 @@
-import { equipeActiveAuTrimestre, ok, type Result } from '@cadre/domaine'
+import { equipeActiveAuTrimestre, ok, trimestreDeDate, trimestresDepuis, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { DonneesSlideObjet, RenduDocuments } from '../ports/rendu-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -14,18 +14,8 @@ const COURT = (v: string): string => (v.length > 120 ? `${v.slice(0, 119)}…` :
 /** Nom du fichier : `equipes-<date>.pptx` (photographie du jour ; rien n'est stocké, le fichier part dans la réponse). */
 export const nomExportSlideEquipes = (date: string): string => `equipes-${date}.pptx`
 
-/** Les `n` trimestres « AAAA-Tn » à partir de celui de la date (AAAA-MM-JJ). */
-export const trimestresDepuis = (date: string, n: number): string[] => {
-  let annee = Number(date.slice(0, 4))
-  let t = Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1
-  const sortie: string[] = []
-  for (let i = 0; i < n; i += 1) {
-    sortie.push(`${String(annee)}-T${String(t)}`)
-    t += 1
-    if (t > 4) { t = 1; annee += 1 }
-  }
-  return sortie
-}
+/** Les `n` trimestres « AAAA-Tn » à partir de celui de la date (AAAA-MM-JJ) : les règles de trimestre du domaine, sans copie. */
+export const trimestresDepuisDate = (date: string, n: number): string[] => [...trimestresDepuis(trimestreDeDate(date), n)]
 
 /**
  * Faits de la slide Équipes : **ceux du référentiel des équipes** (`lireEquipes`) : capacité des huit trimestres à venir (internes et externes des équipes
@@ -37,7 +27,7 @@ export const donneesSlideEquipes = (
   date: string,
 ): DonneesSlideObjet => {
   const equipes = groupes.flatMap((g) => g.equipes.map((e) => ({ e, portefeuille: g.libelle })))
-  const periodes = trimestresDepuis(date, TRIMESTRES)
+  const periodes = trimestresDepuisDate(date, TRIMESTRES)
   const total = (t: string, cle: 'internes' | 'externes'): number =>
     equipes.reduce((s, { e }) => s + (equipeActiveAuTrimestre({ active: e.active, debut: e.debut ?? undefined, fin: e.fin ?? undefined }, t) ? (e[cle] ?? 0) : 0), 0)
   return {

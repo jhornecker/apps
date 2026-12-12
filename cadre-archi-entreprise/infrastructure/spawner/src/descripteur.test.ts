@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { domainesDejaPris, ErreurDescripteur, lireDescripteur, normaliserDomaine, verifierDomainesLibres } from './descripteur.ts'
+import { domainesDejaPris, ErreurDescripteur, lireDescripteur, normaliserDomaine, verifierDomainesLibres, verifierUrlEtAppliLibres } from './descripteur.ts'
 import { estDomainePublic } from './domaines-publics.ts'
 import { descripteurAvec, descripteurExemple, texteExemple } from './essais/fixtures.ts'
 
@@ -32,6 +32,17 @@ describe('descripteur client', () => {
     expect(d.domaines_autorises).toEqual(['acme.exemple', 'xn--brico-dpt-h4a6j.fr'])
     expect(normaliserDomaine('a@b.fr')).toBeUndefined()
     expect(normaliserDomaine('pas un domaine')).toBeUndefined()
+  })
+
+  it('refuse une URL ou une application CIAM déjà prises par un autre client actif', () => {
+    const acme = descripteurExemple()
+    const base = descripteurAvec({ code: 'hopital', domaines_autorises: ['hopital.exemple'] })
+    const autre = { ...base, url: 'https://cadre.hopital.exemple', idp: { ...base.idp, client_id: 'cadre-hopital' } }
+    expect(() => verifierUrlEtAppliLibres(acme, [autre])).not.toThrow()
+    expect(() => verifierUrlEtAppliLibres(acme, [{ ...autre, url: acme.url.toUpperCase() }])).toThrow(/url_deja_prise/)
+    expect(() => verifierUrlEtAppliLibres(acme, [{ ...autre, idp: { ...autre.idp, client_id: acme.idp.client_id } }])).toThrow(/application_deja_prise/)
+    expect(() => verifierUrlEtAppliLibres(acme, [{ ...autre, url: acme.url, etat: 'supprime' }])).not.toThrow()
+    expect(() => verifierUrlEtAppliLibres(acme, [acme])).not.toThrow()
   })
 
   it('refuse un domaine déjà pris par un autre client (fonction pure)', () => {

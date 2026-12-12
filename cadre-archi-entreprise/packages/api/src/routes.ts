@@ -389,6 +389,10 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     titre: z.string(), priorite: PrioriteGap, etatActuel: z.string(), etatCible: z.string(), echeance: optionnel(DateIso.nullable()),
     enjeu: optionnel(EnjId), applications: optionnel(z.array(AppId)), corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.creerGap(e))
+  // Création rapide d'une application depuis l'arbre des liens d'une fiche (ArbreLiens) : le titre et trois valeurs neutres, le reste se complète sur la fiche.
+  commande(serveur, deps, 'creerApplication', strict({
+    titre: z.string(), nature: NatureApplication, hebergement: HebergementApplication, criticite: Criticite, statut: optionnel(z.enum(['actuelle', 'cible'])),
+  }), sortieObjet, (c, e) => c.creerApplication(e))
   commande(serveur, deps, 'creerEnjeu', strict({
     titre: z.string(), origine: optionnel(OrigineEnjeu), niveau: optionnel(NiveauEnjeu), strategique: optionnel(EnjId), porteur: optionnel(z.string()),
     horizon: optionnel(z.number().int()), corps: optionnel(z.string()),

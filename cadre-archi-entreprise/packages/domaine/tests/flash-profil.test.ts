@@ -147,7 +147,7 @@ describe('composerFlashProfil', () => {
     expect(f.tuiles[0]?.precision).toEqual({ code: 'dont_demain', n: 0 })
     const bloc = (code: string) => f.blocs.find((b) => b.code === code)
     expect(bloc('echeances')).toMatchObject({ type: 'echeances', lignes: [{ date: '2026-12-01', preparer: { code: 'a_arbitrer', n: 1 } }] })
-    expect(bloc('okr_en_retard')).toMatchObject({ lignes: [{ id: 'ENJ-02', pastille: { code: 'progression', n: 10, couleur: 'ecart' } }] })
+    expect(bloc('okr_en_retard')).toMatchObject({ lignes: [{ id: 'ENJ-02', pastille: { code: 'progression_retard', n: 10, couleur: 'ecart' } }] })
     expect(bloc('non_conformites')).toMatchObject({ lignes: [{ id: 'NC-001' }, { id: 'NC-002' }] })
     expect(bloc('changements')).toMatchObject({ lignes: [{ id: 'ADR-009' }] })
     const qualification = bloc('qualification')
@@ -161,7 +161,7 @@ describe('composerFlashProfil', () => {
   })
   it('manager : lien « donner son avis » sur les décisions', () => {
     const decisions = composer('manager_portfolio').blocs.find((b) => b.code === 'decisions_avis')
-    expect(decisions).toMatchObject({ lignes: [{ lien: { cle: 'donner_avis', chemin: '/fiches/ADR-001' }, pastille: { code: 'jours', n: 40, couleur: 'ecart' } }] })
+    expect(decisions).toMatchObject({ lignes: [{ lien: { cle: 'donner_avis', chemin: '/fiches/ADR-001' }, pastille: { code: 'jours_ancienne', n: 40, couleur: 'ecart' } }] })
   })
   it('lecture seule : aucun lien d’action, « consulter » à la place', () => {
     const actions = ['arbitrer', 'qualifier', 'poursuivre', 'donner_avis', 'ordre_du_jour']
