@@ -238,7 +238,8 @@ export const estActable = (cliche: Pick<ClicheLu, 'id' | 'budget' | 'nature'>, a
 
 /** Clé d'ordre chronologique : l'horodatage, à défaut la date. */
 const cleChrono = (c: Pick<ClicheLu, 'horodatage' | 'date'>): string => c.horodatage ?? c.date
-const comparerChrono = (x: Pick<ClicheLu, 'horodatage' | 'date' | 'id'>, y: Pick<ClicheLu, 'horodatage' | 'date' | 'id'>): number => {
+type ClicheChrono = Pick<ClicheLu, 'horodatage' | 'date' | 'id'>
+const comparerChrono = (x: ClicheChrono, y: ClicheChrono): number => {
   const a = cleChrono(x)
   const b = cleChrono(y)
   if (a !== b) return a < b ? -1 : 1

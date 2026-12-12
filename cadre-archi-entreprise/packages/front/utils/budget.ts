@@ -231,7 +231,8 @@ export const anneeDeExercice = (id: string): number | undefined => {
 const ORDRE_PRIORITE: readonly string[] = ['p1', 'p2', 'p3']
 
 /** Écart entre deux montants en euros, en K€ avec son signe (« +50 », « −146 », « 0 ») ; vide si une des valeurs manque. */
-export const ecartK = (avant: number | string | null, apres: number | string | null, f: Formateur): string => {
+type ValeurEcart = number | string | null
+export const ecartK = (avant: ValeurEcart, apres: ValeurEcart, f: Formateur): string => {
   if (typeof avant !== 'number' || typeof apres !== 'number') return ''
   const k = Math.round(apres / 1_000) - Math.round(avant / 1_000)
   if (k === 0) return f.t('budget.comparaison.zero')

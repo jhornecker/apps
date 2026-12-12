@@ -137,7 +137,7 @@ export class FabriqueGabaritsXlsx implements FabriqueGabarits {
 export const injectable = (texte: string): boolean => /^[=+\-@\t\r]/.test(texte)
 
 const PLAGE = /^[A-Z]{1,3}[1-9]\d{0,5}(:[A-Z]{1,3}[1-9]\d{0,5})?$/
-const SOURCE_LISTE = /^('[^'\r\n]{1,31}'|[A-Za-z0-9_]{1,31})!\$[A-Z]{1,3}\$[1-9]\d{0,5}:\$[A-Z]{1,3}\$[1-9]\d{0,5}$/
+const SOURCE_LISTE = /^('[^'\r\n]{1,31}'|\w{1,31})!\$[A-Z]{1,3}\$[1-9]\d{0,5}:\$[A-Z]{1,3}\$[1-9]\d{0,5}$/
 
 const validerMise = (mise: MiseEnForme): void => {
   for (const l of mise.listes) if (!PLAGE.test(l.plage) || !SOURCE_LISTE.test(l.source)) throw new Error('mise_en_forme_invalide')
