@@ -197,7 +197,7 @@ const LONGUEUR_CODE = 40
  * `null` si le libellé ne donne aucun code valide (que des chiffres ou des signes).
  */
 export const codeDepuisLibelle = (libelle: string, pris: ReadonlySet<string>): string | null => {
-  const base = libelle.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase().replaceAll(/[^a-z0-9]+/g, '_').replaceAll(/^_+|_+$/g, '')
+  const base = libelle.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase().replaceAll(/[^a-z0-9]+/g, '_').replaceAll(/(?:^_+)|(?:_+$)/g, '')
   if (!/^[a-z]/.test(base)) return null
   const coupe = (b: string, n: number): string => b.slice(0, n).replace(/_+$/, '')
   const premier = coupe(base, LONGUEUR_CODE)

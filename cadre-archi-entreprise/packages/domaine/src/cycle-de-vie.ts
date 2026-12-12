@@ -119,7 +119,7 @@ const nouvelles = (tech: Technologie, cycles: readonly CycleSource[]): string[] 
   const sorties = tech.versions.map((v) => v.sortie ?? v.valeurSource?.sortie ?? null).filter((s): s is string => s !== null)
   const absents = cycles.filter((c) => !connus.has(c.cycle))
   if (sorties.length > 0) {
-    const max = sorties.reduce((a, b) => (a > b ? a : b))
+    const max = sorties.reduce((a, b) => (a > b ? a : b), '')
     return absents.filter((c) => c.sortie !== null && c.sortie > max).map((c) => c.cycle)
   }
   const recente = cycles.toSorted((a, b) => (b.sortie ?? '').localeCompare(a.sortie ?? ''))[0]

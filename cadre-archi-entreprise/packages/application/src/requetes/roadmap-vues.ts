@@ -1,4 +1,4 @@
-import {
+import { comparerCodes,
   anneeDeDepart, barreInitiative, resoudreEquipe, chargeDesEquipes, niveauDeCharge, NIVEAUX_CHARGE, tauxDeCharge, comparerIds, campagneDe, CampagneId, contexteMontants, CRITICITES_DEPENDANCE, DateSouhaitee, err, ETATS_DEPENDANCE, ExerciceId, fenetreDe, idCampagne,
   initiativesADater, IniId, LotIniId, lotsDeLaRoadmap, montantsInitiative, NATURES_DEPENDANCE, NIVEAUX_ALERTE, noeudDeSource, noeudsMetro, ok,
   PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, pireNiveauDependances, placementsDeInitiative, Priorite, rangerParPortefeuille, rangerParPriorite, rangsDansLeTrimestre,
@@ -231,7 +231,7 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   const nul = trimestres.map(() => 0)
   const ligneEquipe = (e: Equipe): LigneEquipeRoadmap => ({ equipe: e.code, libelle: e.libelle, portefeuille: e.portefeuille, personnes: e.personnes, active: e.active, trimestres: cellules(charges.parEquipe[e.code] ?? nul, e.active ? e.personnes : 0) })
   const codesGroupes: readonly (string | null)[] = [
-    ...new Set([...ordre, ...parametrage.equipes.flatMap((e) => (e.portefeuille === null ? [] : [e.portefeuille])).toSorted(), null]),
+    ...new Set([...ordre, ...parametrage.equipes.flatMap((e) => (e.portefeuille === null ? [] : [e.portefeuille])).toSorted(comparerCodes), null]),
   ]
   const groupes = codesGroupes.flatMap((code) => {
     const lignes = parametrage.equipes.filter((e) => e.portefeuille === code && (e.active || (charges.parEquipe[e.code] ?? nul).some((c) => c > 0))).toSorted((a, b) => a.libelle.localeCompare(b.libelle, 'fr')).map(ligneEquipe)

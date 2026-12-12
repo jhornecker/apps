@@ -7,6 +7,7 @@ import { FonctionTransverse } from './objets/exercice.ts'
 import { porteBAtteinte, porteFranchie } from './validation.ts'
 import type { Initiative } from './objets/initiative.ts'
 import { repartirAuPlusFortReste } from './budget-arrondi.ts'
+import { comparerCodes } from './ordre-ids.ts'
 
 // Modèle de montants de l'initiative (UX-E04-F02, RG-BUD-01 à 20) : sous-enveloppes, coût total, phasage, part de l'exercice, report,
 // run, charge interne et transverse. Fonctions pures et déterministes (aucune horloge, aucun fichier) : c'est le **seul** calcul de
@@ -693,7 +694,7 @@ export const agregatsCapexOpex = (lignes: readonly LigneMontants[], parPortefeui
   const comptees = lignes.filter((l) => l.dansLaCampagne && l.statutBudget !== 'non_retenue')
   const sortie: AgregatsCapexOpex[] = [agregat(null, comptees)]
   if (!parPortefeuille) return sortie
-  const codes = [...new Set(comptees.map((l) => l.portefeuille).filter((p): p is string => p !== null))].sort()
+  const codes = [...new Set(comptees.map((l) => l.portefeuille).filter((p): p is string => p !== null))].sort(comparerCodes)
   for (const code of codes) sortie.push(agregat(code, comptees.filter((l) => l.portefeuille === code)))
   return sortie
 }

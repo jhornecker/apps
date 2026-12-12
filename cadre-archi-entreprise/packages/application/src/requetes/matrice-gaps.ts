@@ -1,4 +1,4 @@
-import { err, ok, ordreMatrice, CodeParametre, Priorite, StatutInitiative, type EnjId, type GapId, type IniId, type Result } from '@cadre/domaine'
+import { comparerCodes, err, ok, ordreMatrice, CodeParametre, Priorite, StatutInitiative, type EnjId, type GapId, type IniId, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation } from '../commandes/commun.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -126,7 +126,7 @@ export const matriceGaps =
     )
     const ordonnees = ordreMatrice(retenues)
     const idsColonnes = new Set(ordonnees.map((i) => i.id as string))
-    const portefeuilles = [...new Set(colonnes.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))].toSorted()
+    const portefeuilles = [...new Set(colonnes.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))].toSorted(comparerCodes)
     return ok({
       // Une case n'existe que sous une colonne affichée (la couverture, elle, compte toutes les initiatives suivies).
       groupes: groupes.map((g) => ({ ...g, gaps: g.gaps.map((x) => ({ ...x, cellules: Object.fromEntries(Object.entries(x.cellules).filter(([ini]) => idsColonnes.has(ini))) })) })),
