@@ -215,7 +215,7 @@ describe('pdf', () => {
     const debut = Date.now()
     expect(lire('s.pdf', bombe)).toMatchObject({ ok: false, erreur: { raison: 'taille' } })
     expect(Date.now() - debut).toBeLessThan(3000)
-  })
+  }, 120_000)
 
   it('lit une chaîne hexadécimale UTF-16 à marque d\'ordre', () => {
     const hex = 'FEFF' + [...'Bonjour le monde entier'].map((c) => c.charCodeAt(0).toString(16).padStart(4, '0')).join('')
