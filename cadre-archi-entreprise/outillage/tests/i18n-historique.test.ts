@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
  * a son libellé dans `locales/fr`. Sans lui, l'écran afficherait le code neutre (« annotationArbitrage », « definirEtalement »).
  */
 const lire = (fichier: string): Record<string, Record<string, unknown>> =>
-  JSON.parse(readFileSync(fileURLToPath(new URL(`../../packages/front/locales/fr/${fichier}`, import.meta.url)), 'utf8')) as Record<string, Record<string, unknown>>
+  JSON.parse(readFileSync(fileURLToPath(new URL(`../../packages/front/app/locales/fr/${fichier}`, import.meta.url)), 'utf8')) as Record<string, Record<string, unknown>>
 const historique = lire('historique.json')
 const fiche = lire('fiche.json')
 // Champs structurés dont l'historique détaille les sous-champs (une ligne par portefeuille, fonction ou campagne) : leur libellé est celui des sous-champs.
