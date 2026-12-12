@@ -1,11 +1,19 @@
 import { calculerBadges, type SourceFlash, type SourceListe, type SourceMatrice } from '~/utils/badges'
 import type { Badges } from '~/utils/menu'
 
-/** Badges du menu : agrège des requêtes existantes. Une source en erreur masque son badge, jamais la page. */
+/**
+ * Badges du menu : agrège des requêtes existantes. Une source en erreur masque son badge, jamais la page.
+ * Une personne sans rôle (idéation seule) ne lit aucune de ces sources : elles lui répondraient 403 (TECH-E02-F08).
+ */
 export const useBadges = () => {
   const badges = useState<Badges>('badges', () => ({}))
   const api = useApi()
+  const { etat } = useSession()
   const recharger = async (): Promise<void> => {
+    if (etat.value.sansRole === true) {
+      badges.value = {}
+      return
+    }
     const [flash, matrice, regles, technologies] = await Promise.all([
       api.lire<SourceFlash>('flash').catch(() => undefined),
       api.lire<SourceMatrice>('matrice-gaps').catch(() => undefined),
