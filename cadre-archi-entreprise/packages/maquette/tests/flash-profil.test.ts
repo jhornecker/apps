@@ -27,7 +27,7 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
     const s = creerFauxServeur()
     s.definirPersonne('e.moreau')
     expect(s.roleCourant()).toBe('lecteur')
-    expect(await s.fetcher('/api/moi')).toEqual({ roles: ['lecteur'] })
+    expect(await s.fetcher('/api/moi')).toEqual({ id: expect.any(String), roles: ['lecteur'] })
     const f = await s.fetcher<FlashProfil>('/api/flash-profil')
     expect(f).toMatchObject({ profil: 'lecteur_transverse', lectureSeule: true, perimetre: { type: 'si', libelle: '' } })
     s.definirPersonne('inconnu')

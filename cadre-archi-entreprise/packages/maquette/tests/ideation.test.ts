@@ -9,7 +9,7 @@ type Liste = { lignes: { id: string; titre: string; votes: number; statut: strin
 describe('faux serveur : idées (UX-E17)', () => {
   it('Chloé (sans rôle) voit les neuf idées à l\'étude, quatre incorporées, trois écartées', async () => {
     const s = creerFauxServeur('architecte', 'c.lefevre')
-    expect(await s.fetcher('/api/moi')).toEqual({ roles: [] })
+    expect(await s.fetcher('/api/moi')).toEqual({ id: 'c.lefevre', roles: [] })
     expect(await s.fetcher('/auth/session')).toMatchObject({ utilisateur: { nom: 'Chloé Lefèvre (maquette)' } })
     const liste = await s.fetcher<Liste>('/api/idees')
     expect(liste.compteurs).toEqual({ a_l_etude: 9, incorporee: 4, ecartee: 3, archivee: 1 })
@@ -24,7 +24,7 @@ describe('faux serveur : idées (UX-E17)', () => {
     expect(dep.id).toMatch(/^IDE-\d{3}$/)
     await expect(ecrire(s, 'incorporerIdee', { id: dep.id, portefeuille: 'digital', categorie: 'evolution' })).rejects.toMatchObject({ statusCode: 403 })
     await expect(ecrire(s, 'ecarterIdee', { id: dep.id, motif: 'trop_flou' })).rejects.toMatchObject({ statusCode: 403 })
-    await expect(s.fetcher('/api/objets/APP-001')).rejects.toMatchObject({ statusCode: 403 })
+    await expect(s.fetcher('/api/objets/APP-001')).rejects.toMatchObject({ statusCode: 403, data: { erreur: 'aucun_role' } })
     const fiche = await s.fetcher<{ gestes: { incorporer: { permis: boolean } } }>('/api/idees/IDE-007')
     expect(fiche.gestes.incorporer.permis).toBe(false)
   })

@@ -1,4 +1,5 @@
 import { ROLES, type Role } from '@cadre/domaine'
+import { routeSansRole } from '../../api/src/routes-sans-role.ts'
 import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, PERSONNES_MAQUETTE, UTILISATEURS_MAQUETTE } from './donnees.ts'
 import { installerTampon } from './tampon.ts'
@@ -51,7 +52,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
   const manuelles: Record<string, (options: Options, url: string) => unknown> = {
     'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: nomDe(personne) } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
-    'GET /api/moi': () => ({ roles: rolesDe(personne) }),
+    'GET /api/moi': () => ({ id: personne, roles: rolesDe(personne) }),
     'GET /api/chat/etat': () => ({ actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }),
   }
   /** Toutes les routes servies : les routes manuelles, puis celles du vrai serveur. */
@@ -68,6 +69,8 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     const manuelle = manuelles[`${methode} ${chemin}`]
     if (manuelle !== undefined) return (await manuelle(options, url)) as T
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
+    // Même filtre que le hook de l'API : une personne connectée sans rôle n'atteint que les routes de l'idéation (403 `aucun_role` ailleurs).
+    if (rolesDe(personne).length === 0 && !routeSansRole(chemin.slice('/api'.length))) throw erreurHttp(403, 'aucun_role')
     const { routeur } = await etat
     try {
       const r = await routeur.appeler(methode, url.slice('/api'.length), options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)), { utilisateur }, options.headers)
