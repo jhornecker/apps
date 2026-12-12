@@ -10,7 +10,7 @@ import { criteresCampagneDeRequete, requeteDeCriteresCampagne, urlGrilleCampagne
 import * as F from './cout-valeur-fixtures'
 
 // UX-E08-F04 : vue Coût × valeur de l'étape Arbitrer. Les données sont les sorties du serveur (cout-valeur-fixtures, générées) ; le front ne fait que placer.
-const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
+const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../app/components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
 const NuxtLink = defineComponent({ props: { to: { type: [String, Object], default: '#' } }, setup: (_, { slots }) => () => h('a', { href: '#' }, slots['default']?.()) })
 const global = () => ({ plugins: [creerI18n()], components: { ...socle, NuxtLink }, stubs: { GrilleCampagne: GrilleStub } })
 const GrilleStub = defineComponent({ name: 'GrilleStub', emits: ['criteres'], setup: () => () => h('div', { class: 'grille-stub' }) })

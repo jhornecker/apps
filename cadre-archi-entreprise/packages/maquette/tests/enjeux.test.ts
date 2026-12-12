@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { creerFauxServeur } from '../src/serveur.ts'
-import type { ArbreEnjeuxApi } from '../../front/utils/enjeux-okr.ts'
+import type { ArbreEnjeuxApi } from '../../front/app/utils/enjeux-okr.ts'
 
 const arbre = (s = creerFauxServeur()) => s.fetcher<ArbreEnjeuxApi>('/api/enjeux/arbre')
 

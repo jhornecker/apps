@@ -7,7 +7,7 @@ import { THEMES } from '~/utils/themes'
 
 // Gardes du socle (audit du 4 décembre 2026, constat 4) : les éléments natifs que le socle encapsule ne se réécrivent pas ailleurs,
 // et un thème ne laisse aucune couleur du thème clair sans équivalent.
-const racine = fileURLToPath(new URL('../../', import.meta.url))
+const racine = fileURLToPath(new URL('../../app/', import.meta.url))
 
 const vues = (d: string): string[] => readdirSync(d).flatMap((n) => {
   const c = join(d, n)
