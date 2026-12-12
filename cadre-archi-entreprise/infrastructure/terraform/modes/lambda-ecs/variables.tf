@@ -60,3 +60,8 @@ variable "nom" {
   type    = string
   default = "cadre"
 }
+variable "concurrence_spawner" {
+  description = "Exécutions simultanées réservées au spawner : 1 (défaut) le fait passer une seule fois à la fois ; -1 ne réserve rien (comptes neufs limités à 10 exécutions, où AWS refuse toute réservation : demander d'abord une hausse du quota Lambda « Concurrent executions »)."
+  type        = number
+  default     = 1
+}
