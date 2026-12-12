@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PiedDialogue from '~/components/socle/PiedDialogue.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { GRAVITES, VERDICTS, type RegleEvalueeApi } from '~/utils/evaluation'
 
@@ -69,20 +70,12 @@ const enregistrer = async (): Promise<void> => {
     </div>
     <MessageErreur :message="erreur" />
     <template #pied>
-      <button
-        type="button"
-        class="bouton"
-        @click="emit('ferme')"
-      >
-        {{ t('evaluation.ecran.verdict.annuler') }}
-      </button>
-      <button
-        type="submit"
-        class="bouton principal"
-        :disabled="envoi"
-      >
-        {{ t('evaluation.ecran.verdict.valider') }}
-      </button>
+      <PiedDialogue
+        :valider="t('evaluation.ecran.verdict.valider')"
+        :annuler="t('evaluation.ecran.verdict.annuler')"
+        :envoi="envoi"
+        @annule="emit('ferme')"
+      />
     </template>
   </Dialogue>
 </template>

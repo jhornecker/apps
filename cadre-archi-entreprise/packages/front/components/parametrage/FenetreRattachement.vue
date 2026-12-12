@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
+import PiedDialogue from '~/components/socle/PiedDialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { GroupeEquipesApi } from '~/utils/equipes'
@@ -69,20 +70,11 @@ const valider = async (): Promise<void> => {
     </div>
     <MessageErreur :message="erreur" />
     <template #pied>
-      <button
-        type="button"
-        class="bouton"
-        @click="dialogue?.fermer()"
-      >
-        {{ t('action.annuler') }}
-      </button>
-      <button
-        type="submit"
-        class="bouton principal"
-        :disabled="envoi"
-      >
-        {{ t('equipes.non_reconnues.confirmer') }}
-      </button>
+      <PiedDialogue
+        :valider="t('equipes.non_reconnues.confirmer')"
+        :envoi="envoi"
+        @annule="dialogue?.fermer()"
+      />
     </template>
   </Dialogue>
 </template>

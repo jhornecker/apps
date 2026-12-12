@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconeInfo from '~/components/socle/IconeInfo.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -100,21 +101,7 @@ const soumettre = (): void => {
       </div>
     </fieldset>
     <p class="note">
-      <svg
-        viewBox="0 0 24 24"
-        width="18"
-        height="18"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      ><circle
-        cx="12"
-        cy="12"
-        r="10"
-      /><path d="M12 16v-4M12 8h.01" /></svg>
+      <IconeInfo />
       <span>{{ t('utilisateurs.invitation.note') }}</span>
     </p>
     <p

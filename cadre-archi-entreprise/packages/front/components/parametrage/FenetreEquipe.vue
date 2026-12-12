@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
+import PiedDialogue from '~/components/socle/PiedDialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { trimestresDesAnnees } from '~/utils/trimestres'
@@ -259,20 +260,11 @@ const valider = async (): Promise<void> => {
     </div>
     <MessageErreur :message="erreur" />
     <template #pied>
-      <button
-        type="button"
-        class="bouton"
-        @click="dialogue?.fermer()"
-      >
-        {{ t('action.annuler') }}
-      </button>
-      <button
-        type="submit"
-        class="bouton principal"
-        :disabled="envoi"
-      >
-        {{ envoi ? t('equipes.fenetre.en_cours') : (modification ? t('equipes.fenetre.enregistrer') : t('equipes.fenetre.creer')) }}
-      </button>
+      <PiedDialogue
+        :valider="envoi ? t('equipes.fenetre.en_cours') : (modification ? t('equipes.fenetre.enregistrer') : t('equipes.fenetre.creer'))"
+        :envoi="envoi"
+        @annule="dialogue?.fermer()"
+      />
     </template>
   </Dialogue>
 </template>
