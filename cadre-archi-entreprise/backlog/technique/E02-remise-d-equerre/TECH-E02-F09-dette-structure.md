@@ -43,7 +43,7 @@ En tant que développeur, je veux des fonctions et des fichiers de taille raison
 
 ## Avancement (12 décembre 2026)
 
-- **Complexité** : mesurée avec la règle Sonar `sonarjs/cognitive-complexity` (seuil 15) sur le code TypeScript serveur, adaptateurs, MCP, maquette et front (`.ts`) : **158 → 35** fonctions au-dessus de 15. Il en reste de 16 à 23. `lireColonne` et `traiterLot` ont été traités (PR 94).
-- Laissé exprès : `api/src/erreurs.ts` (switch exhaustif), le proxy BFF `front/server/api/[...chemin].ts` (sensible pour la sécurité, sans test unitaire : il mérite une revue dédiée avant d'être découpé).
-- Vérifié : `pnpm verifier` vert (505 fichiers, 8 957 tests), aucun test modifié, aucune API ni aucun code d'erreur changé.
+- **Complexité** : mesurée avec la règle Sonar `sonarjs/cognitive-complexity` (seuil 15) sur le code TypeScript serveur, adaptateurs, MCP, maquette et front (`.ts`) : **158 → 0** fonctions au-dessus de 15 (deuxième passe le 12 décembre après-midi, demande du porteur). `lireColonne` et `traiterLot` ont été traités (PR 94).
+- `api/src/erreurs.ts` reste un switch exhaustif (non signalé par la mesure cognitive). Le proxy BFF `front/server/api/[...chemin].ts` est découpé à la main, ordre des contrôles inchangé (écriture, jeton, chemin, taille) ; la règle de délai sort dans `bff/proxy.ts` avec son test.
+- Vérifié : `pnpm verifier` vert (505 fichiers, 8 960 tests), aucun test modifié, aucune API ni aucun code d'erreur changé.
 - Pas fait : fichiers géants (`routes.ts`, `conversation.ts`, `OngletPlanning.vue`, `DepsApplication`), format de montant unique, doublons domaine/front, règles ESLint de lisibilité, nommage MEP, registres de personnes de la maquette.
