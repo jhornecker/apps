@@ -1,100 +1,13 @@
-import type { AlerteLigneApi, PrioriteGrille, StatutBudgetGrille } from '~/utils/grille'
-import type { AtterrissageApi, EtatCampagneApi, PeriodeCampagneApi, SynthesePeriodeApi, SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
+import type { PeriodeCampagneApi, SynthesePeriodeApi, SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
 import type { Ligne } from '~/utils/tableau'
+import type { GroupeGrilleCampagneApi, ColonneTriCampagne, CriteresCampagneApi, BlocGrilleCampagneApi, GrilleCampagneApi } from '~/api/budget.types'
+export type { GroupeGrilleCampagneApi, ColonneTriCampagne, CriteresCampagneApi, LigneGrilleCampagneApi, ChoixRetentionApi, BlocGrilleCampagneApi, GrilleCampagneApi, LigneResteApi, VentilationAnnuelleApi, VentilationPeriodeApi, BandeauPeriodeApi, SyntheseCampagnePeriodeApi } from '~/api/budget.types'
 
 /**
  * Étape « 1 · Arbitrer » d'une campagne (UX-E04-F17) : contrats de `GET /budget/campagnes/:id/grille` et `.../synthese`, critères dans l'URL, rangement des
  * lignes du tableau. Aucune règle : groupes, poids, cumul, ligne de base, tri et droits viennent du serveur ; ici on ne fait que ranger et nommer.
  */
 
-export type GroupeGrilleCampagneApi = 'engagees_avant' | 'retenues' | 'a_arbitrer_dabord' | 'autres' | 'retenues_ou_projetees' | 'ni_retenues_ni_projetees'
-export type ColonneTriCampagne = 'initiative' | 'titre' | 'portefeuille' | 'priorite' | 'demarrage' | 'build'
-export type CriteresCampagneApi = {
-  affichage: 'classique' | 'portefeuille'
-  tri: { colonne: ColonneTriCampagne; sens: 'asc' | 'desc' } | null
-  /** Vue de l'étape (UX-E08-F04) : absente = la matrice Coût × valeur, vue principale de l'écran ; `?presentation=grille` pour la grille. Propre à la page, jamais envoyée à la grille. */
-  presentation?: 'cout_valeur' | 'grille'
-  /** Filtre portefeuille de la vue Coût × valeur (`?portefeuille=`), absent = tous ; le serveur ignore un code inconnu. */
-  portefeuille?: string
-}
-
-export type LigneGrilleCampagneApi = {
-  initiative: string
-  titre: string
-  portefeuille: string | null
-  empreinte: string
-  priorite: PrioriteGrille
-  statutBudget: StatutBudgetGrille
-  reliquat: boolean
-  datee: boolean
-  demarrage: string | null
-  souhaite: string | null
-  buildExercice: number
-  buildNominal: number
-  plafondBuild: number
-  etalee: boolean
-  partPeriode: number | null
-  cumul: number | null
-  auDela: boolean
-  dedans: boolean
-  choix: { nature: 'case' | 'engagee' | 'retenue'; coche: boolean; campagne: string | null }
-  alertes: readonly AlerteLigneApi[]
-  dependancesNonTenues: readonly string[]
-  annotation: string | null
-  modifiable: { choix: boolean; retention: boolean; priorite: boolean; planification: boolean; etalement: boolean }
-  /** Annuelle : statuts proposés par la pastille, calculés par le serveur (TECH-E02-F08) ; vide pour une campagne de période. */
-  choixRetention: readonly ChoixRetentionApi[]
-}
-export type ChoixRetentionApi = { statut: 'non_retenue' | 'retenue' | 'planifiee'; campagne: string | null; courant: boolean; indisponible: 'campagne_a_ouvrir' | 'hors_portefeuille' | null }
-export type BlocGrilleCampagneApi = {
-  portefeuille: string | null
-  base: number | null
-  retenu: number
-  ecart: number | null
-  groupes: readonly { groupe: GroupeGrilleCampagneApi; lignes: readonly LigneGrilleCampagneApi[] }[]
-  ligneBase: { avant: string | null; reste: number | null } | null
-}
-export type GrilleCampagneApi = {
-  campagne: string
-  exercice: string
-  periode: PeriodeCampagneApi
-  nature: 'annuelle' | 'periode'
-  etat: EtatCampagneApi
-  trimestres: readonly string[]
-  criteres: CriteresCampagneApi
-  blocs: readonly BlocGrilleCampagneApi[]
-  sansBudget: readonly { id: string; titre: string }[]
-  atterrissage: { disponible: number | null; total: number | null; ecart: number | null }
-  options: { demarrages: readonly string[] }
-}
-
-/** UX-E04-F21 : une ligne de reste (CAPEX ou OPEX) ; le montant est une valeur absolue, le signe est porté par l'état. */
-export type LigneResteApi = { etat: 'dedans' | 'depasse'; montant: number }
-/** UX-E04-F21 : les quatre cases du bandeau de l'annuelle, arrondies par le serveur ; `capex` et `opex` sont nuls quand l'option de ventilation est désactivée. */
-export type VentilationAnnuelleApi = {
-  budget: { total: number | null; capex: number | null; opex: number | null }
-  retenus: { total: number; capex: number | null; opex: number | null }
-  reste: { etat: 'dedans' | 'depasse' | null; total: number | null; capex: LigneResteApi | null; opex: LigneResteApi | null }
-  nonRetenues: { total: number; capex: number | null; opex: number | null; nombre: number; nonChiffrees: number }
-}
-/** UX-E04-F21, V5 : base, retenu et écart d'une campagne de période, arrondis par le serveur ; `capex` et `opex` nuls sans l'option de ventilation. */
-export type VentilationPeriodeApi = {
-  base: { total: number | null; capex: number | null; opex: number | null }
-  retenu: { total: number; capex: number | null; opex: number | null }
-  ecart: { etat: 'dedans' | 'depasse' | null; total: number | null; capex: LigneResteApi | null; opex: LigneResteApi | null }
-}
-export type BandeauPeriodeApi = {
-  mois: number; moisRestants: number | null; passe: number | null; initiatives: number | null; ecartPart: number | null; clotureEnFinExercice: boolean
-  /** Nul pour une campagne de période ; absent d'un serveur d'avant UX-E04-F21. */
-  ventilation?: VentilationAnnuelleApi | null
-  /** Nul pour l'annuelle et une période clôturée ; absent d'un serveur d'avant V5. */
-  ventilationPeriode?: VentilationPeriodeApi | null
-}
-export type SyntheseCampagnePeriodeApi = {
-  synthese: SynthesePeriodeApi
-  atterrissage: AtterrissageApi & { portefeuilles: readonly { portefeuille: string | null; ecart: number | null }[] }
-  bandeau: BandeauPeriodeApi
-}
 
 // --- Campagne courante et étapes ---
 
@@ -148,12 +61,6 @@ export const requeteDeCriteresCampagne = (c: CriteresCampagneApi): Record<string
   ...(c.presentation === undefined ? {} : { presentation: c.presentation }),
   ...(c.portefeuille === undefined ? {} : { portefeuille: c.portefeuille }),
 })
-/** La grille ne reçoit que son affichage et son tri. */
-export const urlGrilleCampagne = (campagne: string, c: CriteresCampagneApi): string => {
-  const s = new URLSearchParams(requeteDeCriteresCampagne({ affichage: c.affichage, tri: c.tri })).toString()
-  return `budget/campagnes/${encodeURIComponent(campagne)}/grille${s === '' ? '' : `?${s}`}`
-}
-
 // --- Colonnes et lignes du tableau ---
 
 export const COLONNES_CAMPAGNE = [

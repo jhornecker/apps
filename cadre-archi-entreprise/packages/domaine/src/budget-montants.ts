@@ -538,6 +538,53 @@ export const dansLaCampagne = (i: Pick<InitiativeMontants, 'statutBudget' | 'sou
 
 // --- Assemblage ---
 
+type ContexteTrimestres = Pick<ContexteMontants, 'trimestres' | 'tj' | 'joursProductifsTrimestre' | 'transverses' | 'tjTransverse'>
+
+/** Montants de chaque trimestre de l'exercice : build, run, charge interne et charge des fonctions transverses. */
+const montantsParTrimestre = (
+  i: InitiativeMontants, ctx: ContexteTrimestres, calculable: boolean, debutDuRun: Trimestre | null, dansExercice: ReadonlyMap<string, number>, chargeInterneEuros: number,
+): TrimestreMontants[] =>
+  ctx.trimestres.map((t) => {
+    const build = dansExercice.get(t) ?? 0
+    const runT = calculable ? runParTrimestre(i.run, debutDuRun, t) : 0
+    const charge = chargeInterne(build, chargeInterneEuros, ctx.tj, ctx.joursProductifsTrimestre)
+    return {
+      trimestre: t,
+      build,
+      run: runT,
+      total: build + runT,
+      chargeInterneEuros: charge.euros,
+      chargeInterneJh: charge.jh,
+      chargeInterneEtp: charge.etp,
+      transverses: ctx.transverses.map((f) => {
+        const c = chargeTransverse(build, f, i.transversesPct, ctx.tjTransverse, ctx.joursProductifsTrimestre)
+        return { code: f.code, jh: c.jh, etp: c.etp }
+      }),
+    }
+  })
+
+/** Alertes de l'initiative : chiffrée sans trimestre, statut budget incohérent, fonctions transverses inconnues. */
+const alertesMontants = (i: InitiativeMontants, chiffree: boolean, debut: Trimestre | null, inconnues: readonly string[]): AlerteMontants[] => {
+  const alertes: AlerteMontants[] = []
+  if (chiffree && debut === null) alertes.push({ code: 'sans_trimestre' })
+  if (i.statutBudget !== null && !statutBudgetCoherent(i)) alertes.push({ code: 'statut_budget_incoherent', statut: i.statutBudget })
+  for (const fonction of inconnues) alertes.push({ code: 'transverse_inconnue', fonction })
+  return alertes
+}
+
+/** F14 (V14-3) : une revue du reste à faire fige le passé et répartit le reste à parts égales ; l'étalement est ignoré, rien ne s'étale plus (V14-11). */
+const phasageDe = (
+  i: InitiativeMontants, ctx: ContexteMontants, debut: Trimestre, duree: number, alloue: number, demande: number, etalement: number | null, revue: NonNullable<InitiativeMontants['resteAFaire']> | null,
+): ReturnType<typeof phasage> =>
+  revue !== null ? phasageRevu(alloue, debut, duree, revue) : phasage(alloue, debut, duree, etalement, trimestresPourEtalement(i.etalement, ctx), demande)
+
+/** RG-PAS-04 : dans un exercice ouvert par passage, un run commencé avant l'exercice est dans le run existant (global) : il ne compte plus ici. */
+const debutRunDansExercice = (i: InitiativeMontants, debut: Trimestre | null, fin: Trimestre | null, ctx: ContexteMontants): Trimestre | null => {
+  const brut = debutRun(i.run, debut, fin)
+  const premier = ctx.trimestres[0]
+  return ctx.runAnterieurAuGlobal === true && brut !== null && indexDe(brut) < indexDe(premier) ? null : brut
+}
+
 /** RG-BUD-16 : assemble les règles en `MontantsInitiative` pour un exercice. Une initiative non chiffrée vaut zéro partout. */
 export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants): MontantsInitiative => {
   const taux = ctx.accompagnementExternePct
@@ -550,17 +597,13 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
   const revue = i.resteAFaire ?? null
   const etalement = revue === null && i.etalement !== null && !etalementPosterieur(i.etalement.exercice, ctx.exercice) ? i.etalement.build : null
   const calculable = chiffree && debut !== null
-  // F14 (V14-3) : une revue du reste à faire fige le passé et répartit le reste à parts égales ; l'étalement est ignoré, rien ne s'étale plus (V14-11).
-  const ph = !calculable ? [] : revue !== null ? phasageRevu(alloue, debut, duree, revue) : phasage(alloue, debut, duree, etalement, trimestresPourEtalement(i.etalement, ctx), demande)
+  const ph = calculable ? phasageDe(i, ctx, debut, duree, alloue, demande, etalement, revue) : []
   const parts = partsExercice(ph, ctx.trimestres, calculable ? alloue : 0)
   const nominal = !calculable ? 0 : revue !== null ? parts.buildExercice : buildNominalExercice(alloue, debut, duree, ctx.trimestres, demande)
   const plafond = !calculable || revue !== null ? 0 : plafondBuildExercice(buildNominalExercice(Math.max(demande, alloue), debut, duree, ctx.trimestres), parts.buildExercice, alloue, parts.partAnterieure)
   const dureeEff = calculable ? dureeEffective(ph, debut, duree) : duree
   const fin = calculable ? finEffectiveBuild(debut, dureeEff) : null
-  const debutDuRunBrut = calculable ? debutRun(i.run, debut, fin) : null
-  // RG-PAS-04 : dans un exercice ouvert par passage, un run commencé avant l'exercice est dans le run existant (global) : il ne compte plus ici.
-  const premier = ctx.trimestres[0]
-  const debutDuRun = ctx.runAnterieurAuGlobal === true && debutDuRunBrut !== null && indexDe(debutDuRunBrut) < indexDe(premier) ? null : debutDuRunBrut
+  const debutDuRun = calculable ? debutRunDansExercice(i, debut, fin, ctx) : null
   const run = calculable ? runExercice(i.run, debutDuRun, ctx.trimestres) : 0
   const ratios = ratiosComposition(i, taux)
   const dansExercice = new Map(ph.map((l) => [l.trimestre, l.build]))
@@ -569,30 +612,8 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
   const connues = new Set(ctx.transverses.map((f) => f.code))
   const inconnues = Object.keys(surcharges).filter((c) => !connues.has(c))
 
-  const trimestresExercice: TrimestreMontants[] = ctx.trimestres.map((t) => {
-    const build = dansExercice.get(t) ?? 0
-    const runT = calculable ? runParTrimestre(i.run, debutDuRun, t) : 0
-    const charge = chargeInterne(build, ratios.chargeInterneEuros, ctx.tj, ctx.joursProductifsTrimestre)
-    const base = build
-    return {
-      trimestre: t,
-      build,
-      run: runT,
-      total: build + runT,
-      chargeInterneEuros: charge.euros,
-      chargeInterneJh: charge.jh,
-      chargeInterneEtp: charge.etp,
-      transverses: ctx.transverses.map((f) => {
-        const c = chargeTransverse(base, f, surcharges, ctx.tjTransverse, ctx.joursProductifsTrimestre)
-        return { code: f.code, jh: c.jh, etp: c.etp }
-      }),
-    }
-  })
-
-  const alertes: AlerteMontants[] = []
-  if (chiffree && debut === null) alertes.push({ code: 'sans_trimestre' })
-  if (i.statutBudget !== null && !statutBudgetCoherent(i)) alertes.push({ code: 'statut_budget_incoherent', statut: i.statutBudget })
-  for (const fonction of inconnues) alertes.push({ code: 'transverse_inconnue', fonction })
+  const trimestresExercice = montantsParTrimestre(i, ctx, calculable, debutDuRun, dansExercice, ratios.chargeInterneEuros)
+  const alertes = alertesMontants(i, chiffree, debut, inconnues)
 
   return {
     initiative: i.id,

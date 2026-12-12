@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import type { ResumeExportReferentielApi as Resume } from '~/api/parametrage.types'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
@@ -9,10 +11,9 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
  * Export complet du référentiel (L4-E06-F01, RG-TRV-02) : un clic produit une archive zip relisible sans l'outil. Le serveur la monte,
  * la journalise et la rend dans la réponse ; rien n'est stocké. Visible de l'architecte : le contrôle de rôle est dans le use case.
  */
-type Resume = { nom: string; type: string; contenuBase64: string; taille: number; genereLe: string; totalObjets: number; fichiers: number; ignores: number }
 
 const { t, te, n } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 const occupe = ref(false)
 const erreur = ref('')
 const dernier = ref<Omit<Resume, 'contenuBase64'> | undefined>(undefined)
@@ -28,7 +29,7 @@ const exporter = async (): Promise<void> => {
   occupe.value = true
   erreur.value = ''
   try {
-    const { contenuBase64, ...resume } = await api.ecrire<Resume>('commandes/exporterReferentiel', 'POST', {})
+    const { contenuBase64, ...resume } = await api.exporterReferentiel()
     declencherTelechargement(resume.nom, resume.type, octetsDepuisBase64(contenuBase64))
     dernier.value = resume
   } catch (e) {

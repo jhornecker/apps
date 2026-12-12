@@ -1,11 +1,12 @@
 import {
   critereFinDeSupport, finDeSupportApplication, MAX_STRATEGIQUES_DEFAUT, ok, progressionResultat,
-  type Application, type CodeCalcul, type Enjeu, type Evaluation, type ModeMesure, type Result, type Technologie, type UniteResultat,
+  type Application, type PersonneDesignee, type CodeCalcul, type Enjeu, type Evaluation, type ModeMesure, type Result, type Technologie, type UniteResultat,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { LecteurParametrageEnjeux } from '../ports/parametrage-enjeux.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
+import { nomsDesDesignees, type NomsAffiches } from './noms.ts'
 import { evaluationRetenueDe } from './notation.ts'
 
 // Enjeux en OKR (LLD docs/lld/enjeux-okr.md § 2.5, 2.6, 2.7) : l'arbre de l'écran. Codes d'affichage, progression, alertes et calculs « par Cadre »
@@ -35,19 +36,21 @@ export type EnjeuOperationnelApi = {
   code: string
   id: string
   titre: string
-  porteur: string | null
+  porteur: PersonneDesignee | null
   horizon: number | null
   statut: string
   nbGaps: number
   resultatsCles: ResultatCleApi[]
   alertes: AlerteEnjeu[]
 }
-export type EnjeuStrategiqueApi = { code: string; id: string; titre: string; porteur: string | null; horizon: number | null; statut: string; operationnels: EnjeuOperationnelApi[] }
+export type EnjeuStrategiqueApi = { code: string; id: string; titre: string; porteur: PersonneDesignee | null; horizon: number | null; statut: string; operationnels: EnjeuOperationnelApi[] }
 export type EnjeuNonRattacheApi = Omit<EnjeuOperationnelApi, 'code'>
 export type ArbreEnjeuxApi = {
   maxStrategiques: number
   strategiques: EnjeuStrategiqueApi[]
   nonRattaches: EnjeuNonRattacheApi[]
+  /** Noms d'annuaire des porteurs désignés par l'annuaire (LLD annuaire-partout § 4). */
+  noms: NomsAffiches
 }
 
 type Referentiel = { applications: readonly Application[]; technologies: readonly Technologie[]; evaluations: readonly Evaluation[]; aujourdhui: string }
@@ -122,6 +125,7 @@ export const lireArbreEnjeux =
       return { id: e.id, titre: e.titre, porteur: e.porteur, horizon: e.horizon, statut: e.statut, nbGaps: n, resultatsCles: krs, alertes: alertes(e, krs, n, rattache) }
     }
     const max = (await deps.parametrageEnjeux?.lire())?.parametrage.maxStrategiques ?? MAX_STRATEGIQUES_DEFAUT
+    const noms = await nomsDesDesignees(deps, actifs.map((e) => e.porteur))
     return ok({
       maxStrategiques: max,
       strategiques: strategiques.map((s, i) => ({
@@ -129,5 +133,6 @@ export const lireArbreEnjeux =
         operationnels: operationnels.filter((o) => parent(o) === s.id).map((o, j) => ({ code: `O${i + 1}.${j + 1}`, ...lecture(o, true) })),
       })),
       nonRattaches: operationnels.filter((o) => parent(o) === null).map((o) => lecture(o, false)),
+      noms,
     })
   }

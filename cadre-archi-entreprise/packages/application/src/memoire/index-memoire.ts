@@ -1,4 +1,4 @@
-import { liensEntrants, type CibleDependance, type Lien, type LienEntrant, type LienLot, type LotIniId, type LotInitiative, type Objet, type ObjetId, type TypeObjet } from '@cadre/domaine'
+import { liensEntrants, type CibleDependance, type Initiative, type Lien, type LienEntrant, type LienLot, type LotIniId, type LotInitiative, type Objet, type ObjetId, type TypeObjet } from '@cadre/domaine'
 import type { DependanceEntrante, FiltreListe, FiltreLots, Index, ResumeLotInitiative, ResumeObjet } from '../ports/index-objets.ts'
 
 const resume = (o: Objet): ResumeObjet => ({ id: o.id, type: o.type, titre: o.titre, statut: o.statut })
@@ -75,10 +75,16 @@ export class IndexMemoire implements Index {
   async dependancesEntrantes(cible: CibleDependance): Promise<readonly DependanceEntrante[]> {
     const entrantes: DependanceEntrante[] = []
     for (const o of this.#objets.values()) {
-      if (o.type !== 'initiative') continue
-      for (const l of o.lots) for (const lien of l.liens) if (lien.type === 'depend_de' && lien.cible === cible) entrantes.push({ source: l.id, initiative: o.id, lien: lien })
-      for (const lien of o.liens) if (lien.type === 'depend_de' && lien.cible === cible) entrantes.push({ source: o.id, initiative: o.id, lien })
+      if (o.type === 'initiative') entrantes.push(...dependancesVers(o, cible))
     }
     return entrantes.sort((a, b) => a.source.localeCompare(b.source, 'fr', { numeric: true }))
   }
+}
+
+/** Dépendances (`depend_de`) d'une initiative et de ses lots qui visent la cible. */
+const dependancesVers = (o: Initiative, cible: CibleDependance): DependanceEntrante[] => {
+  const entrantes: DependanceEntrante[] = []
+  for (const l of o.lots) for (const lien of l.liens) if (lien.type === 'depend_de' && lien.cible === cible) entrantes.push({ source: l.id, initiative: o.id, lien })
+  for (const lien of o.liens) if (lien.type === 'depend_de' && lien.cible === cible) entrantes.push({ source: o.id, initiative: o.id, lien })
+  return entrantes
 }

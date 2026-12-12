@@ -317,6 +317,35 @@ export const demanderAvisArchitecture =
 
 // --- Effets de l'acceptation (appelés par `deciderAdr`) ---
 
+type EffetValidation = { initiative: Initiative; lien: Decision['liens'][number] }
+type ChoixEffet = { issuePorte?: IssuePorte | undefined; avis?: AvisArchitecture | undefined }
+
+const effetPorte = async (deps: DepsEcriture, decision: Decision, choix: ChoixEffet): Promise<Result<EffetValidation | null, ErreurCommande>> => {
+  const lien = decision.liens.find((l) => l.type === 'franchit')
+  if (lien?.type !== 'franchit') return ok(null)
+  const issue = choix.issuePorte ?? lien.issue
+  if (issue === null) return err(validation('issuePorte', 'issue_porte_requise'))
+  if (!IssuePorte.safeParse(issue).success) return err(validation('issuePorte', 'issue_inconnue'))
+  const cible = await charger(deps.depot, lien.cible, 'initiative')
+  if (!cible.ok) return ok(null)
+  // RG-VPB-06 : la valeur est relue au moment de la validation ; sans elle, la porte B n'est pas franchie et la décision reste non validée.
+  const refus = refusFranchissement(cible.valeur, lien.porte, issue)
+  if (refus !== null) return err(validation('issuePorte', refus))
+  const effet = appliquerIssuePorte(cible.valeur, lien.porte, { decision: decision.id, issue, date: deps.horloge.aujourdhui() })
+  return ok({ initiative: effet, lien: { ...lien, issue } })
+}
+
+const effetAvis = async (deps: DepsEcriture, decision: Decision, choix: ChoixEffet): Promise<Result<EffetValidation | null, ErreurCommande>> => {
+  const lien = decision.liens.find((l) => l.type === 'avis_sur')
+  if (lien?.type !== 'avis_sur') return ok(null)
+  const avis = choix.avis ?? lien.avis
+  if (avis === null) return err(validation('avis', 'avis_requis'))
+  if (!AvisArchitecture.safeParse(avis).success) return err(validation('avis', 'avis_inconnu'))
+  const cible = await charger(deps.depot, lien.cible, 'initiative')
+  if (!cible.ok) return ok(null)
+  return ok({ initiative: appliquerAvisAccepte(cible.valeur, { decision: decision.id, avis }), lien: { ...lien, avis } })
+}
+
 /**
  * Effet d'une décision `porte` ou `avis_architecture` acceptée : initiative modifiée (cycle de validation ou avis de la porte B),
  * `null` si la décision n'a pas d'effet de ce type. Lit le lien et valide **avant** toute écriture (rien n'est écrit si une erreur est rendue).
@@ -329,29 +358,7 @@ export const effetValidation = async (
   decision: Decision,
   choix: { issuePorte?: IssuePorte | undefined; avis?: AvisArchitecture | undefined },
 ): Promise<Result<{ initiative: Initiative; lien: Decision['liens'][number] } | null, ErreurCommande>> => {
-  if (decision.typeDecision === 'porte') {
-    const lien = decision.liens.find((l) => l.type === 'franchit')
-    if (lien?.type !== 'franchit') return ok(null)
-    const issue = choix.issuePorte ?? lien.issue
-    if (issue === null) return err(validation('issuePorte', 'issue_porte_requise'))
-    if (!IssuePorte.safeParse(issue).success) return err(validation('issuePorte', 'issue_inconnue'))
-    const cible = await charger(deps.depot, lien.cible, 'initiative')
-    if (!cible.ok) return ok(null)
-    // RG-VPB-06 : la valeur est relue au moment de la validation ; sans elle, la porte B n'est pas franchie et la décision reste non validée.
-    const refus = refusFranchissement(cible.valeur, lien.porte, issue)
-    if (refus !== null) return err(validation('issuePorte', refus))
-    const effet = appliquerIssuePorte(cible.valeur, lien.porte, { decision: decision.id, issue, date: deps.horloge.aujourdhui() })
-    return ok({ initiative: effet, lien: { ...lien, issue } })
-  }
-  if (decision.typeDecision === 'avis_architecture') {
-    const lien = decision.liens.find((l) => l.type === 'avis_sur')
-    if (lien?.type !== 'avis_sur') return ok(null)
-    const avis = choix.avis ?? lien.avis
-    if (avis === null) return err(validation('avis', 'avis_requis'))
-    if (!AvisArchitecture.safeParse(avis).success) return err(validation('avis', 'avis_inconnu'))
-    const cible = await charger(deps.depot, lien.cible, 'initiative')
-    if (!cible.ok) return ok(null)
-    return ok({ initiative: appliquerAvisAccepte(cible.valeur, { decision: decision.id, avis }), lien: { ...lien, avis } })
-  }
+  if (decision.typeDecision === 'porte') return effetPorte(deps, decision, choix)
+  if (decision.typeDecision === 'avis_architecture') return effetAvis(deps, decision, choix)
   return ok(null)
 }

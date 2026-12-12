@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
@@ -19,7 +20,7 @@ import DialogueCampagne from './DialogueCampagne.vue'
 const props = defineProps<{ lecture: LectureExerciceApi; annee: number; modifiable: boolean; libelle: (code: string) => string }>()
 const emit = defineEmits<{ change: [information: string]; arbitrer: [campagne: string]; consulter: [campagne: string] }>()
 const { t, locale } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const syntheses = ref<SynthesesCampagnesApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const dialogue = ref<{ type: TypeOuverture; debut: number } | null>(null)
@@ -28,7 +29,7 @@ const modification = ref<{ campagne: string; type: TypeOuverture; debut: number;
 const ex = computed(() => props.lecture.exercice)
 const charger = async (): Promise<void> => {
   try {
-    syntheses.value = await api.lire<SynthesesCampagnesApi>(`budget/exercices/${encodeURIComponent(ex.value.id)}/syntheses-campagnes`)
+    syntheses.value = await api.lireSynthesesCampagnes({ exercice: ex.value.id })
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'

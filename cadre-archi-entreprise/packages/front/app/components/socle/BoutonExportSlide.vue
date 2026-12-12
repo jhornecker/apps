@@ -2,6 +2,8 @@
 import IconeExport from '~/components/socle/IconeExport.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
+import type { FichierBase64Api } from '~/api/objets.types'
 import { messageErreur } from '~/utils/erreurs'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 
@@ -11,7 +13,7 @@ import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telecharge
  */
 const props = defineProps<{ commande: string; libelle: string; corps?: Record<string, unknown>; testid?: string; precision?: string }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const occupe = ref(false)
 const erreur = ref('')
 const info = ref('')
@@ -22,7 +24,7 @@ const exporter = async (): Promise<void> => {
   erreur.value = ''
   info.value = ''
   try {
-    const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>(`commandes/${props.commande}`, 'POST', props.corps ?? {})
+    const f = await api.executerCommande<FichierBase64Api>(props.commande, props.corps ?? {})
     declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
     info.value = t('export.slide_fait', { nom: f.nom })
   } catch (e) {

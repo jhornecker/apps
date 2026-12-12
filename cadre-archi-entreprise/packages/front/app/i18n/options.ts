@@ -34,7 +34,7 @@ export const numberFormats = {
     decimal1: { minimumFractionDigits: 0, maximumFractionDigits: 1 },
     /** Valeur sur 5 (niveau, moyenne des axes ; UX-E08, décision du 7 décembre 2026) : toujours un dixième (« 3,0 »), partout où elle s'affiche. */
     dixieme: { minimumFractionDigits: 1, maximumFractionDigits: 1 },
-    /** Valeur d'un champ de saisie : jusqu'au millième (un montant en k€ vient d'euros entiers). */
+    /** Valeur d'un champ de saisie : jusqu'au millième (un montant en euros peut s'afficher en milliers). */
     saisie: { minimumFractionDigits: 0, maximumFractionDigits: 3 },
     montant: { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 },
     pourcentage: { style: 'percent', maximumFractionDigits: 0 },

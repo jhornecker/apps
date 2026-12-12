@@ -60,6 +60,43 @@ const cibles = async (deps: DepsPropositionsNotation, entree: EntreeDemanderProp
   return ok([...new Set(ids)])
 }
 
+/** Demande et vérifie les propositions d'une application ; `arret` : le service est indisponible, les suivantes ne sont pas tentées. */
+const proposerPourApplication = async (
+  deps: DepsPropositionsNotation, par: string, id: string,
+): Promise<{ resultat: ResultatDemandeNotation; arret: boolean }> => {
+  const echec = (): { resultat: ResultatDemandeNotation; arret: boolean } => ({ resultat: { application: id, statut: 'erreur', propositions: 0, ecartees: 0 }, arret: false })
+  const lu = await charger(deps.depot, id, 'application')
+  if (!lu.ok) return echec()
+  const le = deps.horloge.aujourdhui()
+  const lues = await sourcesApplication(deps, lu.valeur, le)
+  const r = await appeler(deps, par, { usage: 'noter_application', objet: id, donnees: [{ nom: 'consigne', contenu: CONSIGNE }, ...lues.donnees] }, SortieNoterApplication)
+  if (!r.ok) {
+    const statut: StatutDemandeNotation = ouvreDegrade(r.erreur) ? 'indisponible' : r.erreur.code === 'validation' ? 'sortie_invalide' : 'erreur'
+    return { resultat: { application: id, statut, propositions: 0, ecartees: 0 }, arret: ouvreDegrade(r.erreur) }
+  }
+  const verifiees = r.valeur.sortie.propositions.flatMap((p) => {
+    const citations = p.citations.map((c) => verifierCitation(c, lues))
+    return citations.every((c) => c !== null) ? [{ ...p, citations: citations.filter((c) => c !== null) }] : []
+  })
+  const ecartees = r.valeur.sortie.propositions.length - verifiees.length
+  try {
+    deps.diagnostic?.({ evenement: 'propositions_notation', objet: id, retenues: verifiees.length, ecartees })
+  } catch {
+    // Le diagnostic ne coupe jamais une demande.
+  }
+  const bloc = PropositionsNotation.parse({
+    demandeeLe: le, demandeePar: par, modele: r.valeur.reponse.modele.slice(0, 200), versionPrompt: r.valeur.reponse.versionPrompt.slice(0, 40),
+    sources: lues.sources, propositions: verifiees.map((p) => ({ ...p, statut: 'propose' })),
+  })
+  const ecrit = await enEcriture(async () => {
+    const actuel = await charger(deps.depot, id, 'application')
+    if (!actuel.ok) return actuel
+    return enregistrer(deps, { ...actuel.valeur, propositionsNotation: bloc }, par, noteAction('demanderPropositionsNotation'))
+  })
+  if (!ecrit.ok) return echec()
+  return { resultat: { application: id, statut: 'propose', propositions: verifiees.length, ecartees }, arret: false }
+}
+
 /**
  * Demande à l'assistant des propositions pour une ou plusieurs applications (N12-7) : un appel tracé par application, en séquence. Chaque
  * citation est vérifiée par le code ; une proposition non vérifiable est écartée (seul son compte est rendu). Une nouvelle demande
@@ -83,39 +120,9 @@ export const demanderPropositionsNotation =
         resultats.push({ application: id, statut: 'indisponible', propositions: 0, ecartees: 0 })
         continue
       }
-      const echec = (): void => { resultats.push({ application: id, statut: 'erreur', propositions: 0, ecartees: 0 }) }
-      const lu = await charger(deps.depot, id, 'application')
-      if (!lu.ok) { echec(); continue }
-      const le = deps.horloge.aujourdhui()
-      const lues = await sourcesApplication(deps, lu.valeur, le)
-      const r = await appeler(deps, par, { usage: 'noter_application', objet: id, donnees: [{ nom: 'consigne', contenu: CONSIGNE }, ...lues.donnees] }, SortieNoterApplication)
-      if (!r.ok) {
-        if (ouvreDegrade(r.erreur)) arret = true
-        const statut: StatutDemandeNotation = ouvreDegrade(r.erreur) ? 'indisponible' : r.erreur.code === 'validation' ? 'sortie_invalide' : 'erreur'
-        resultats.push({ application: id, statut, propositions: 0, ecartees: 0 })
-        continue
-      }
-      const verifiees = r.valeur.sortie.propositions.flatMap((p) => {
-        const citations = p.citations.map((c) => verifierCitation(c, lues))
-        return citations.every((c) => c !== null) ? [{ ...p, citations: citations.filter((c) => c !== null) }] : []
-      })
-      const ecartees = r.valeur.sortie.propositions.length - verifiees.length
-      try {
-        deps.diagnostic?.({ evenement: 'propositions_notation', objet: id, retenues: verifiees.length, ecartees })
-      } catch {
-        // Le diagnostic ne coupe jamais une demande.
-      }
-      const bloc = PropositionsNotation.parse({
-        demandeeLe: le, demandeePar: par, modele: r.valeur.reponse.modele.slice(0, 200), versionPrompt: r.valeur.reponse.versionPrompt.slice(0, 40),
-        sources: lues.sources, propositions: verifiees.map((p) => ({ ...p, statut: 'propose' })),
-      })
-      const ecrit = await enEcriture(async () => {
-        const actuel = await charger(deps.depot, id, 'application')
-        if (!actuel.ok) return actuel
-        return enregistrer(deps, { ...actuel.valeur, propositionsNotation: bloc }, par, noteAction('demanderPropositionsNotation'))
-      })
-      if (!ecrit.ok) { echec(); continue }
-      resultats.push({ application: id, statut: 'propose', propositions: verifiees.length, ecartees })
+      const fait = await proposerPourApplication(deps, par, id)
+      resultats.push(fait.resultat)
+      if (fait.arret) arret = true
     }
     return ok({ degrade: false, resultats, propositions: resultats.reduce((n, r) => n + r.propositions, 0) })
   }

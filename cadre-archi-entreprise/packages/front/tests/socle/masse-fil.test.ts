@@ -5,7 +5,8 @@ import CarteCorrespondance from '~/components/chat/CarteCorrespondance.vue'
 import FilChat from '~/components/chat/FilChat.vue'
 import ResultatSaisie from '~/components/chat/ResultatSaisie.vue'
 import { creerI18n } from '~/i18n/options'
-import { creerSessionChat, type OutilsChat } from '~/utils/chat-session'
+import { creerSessionChat } from '~/utils/chat-session'
+import { enOutils, type OutilsTransportChat } from './outils-chat'
 import type { ConversationVueApi, PropositionVueApi } from '~/utils/chat'
 import * as f from './masse-fixtures'
 import { correspondanceCreer } from './saisie-l2-fixtures'
@@ -110,7 +111,7 @@ describe('session : appliquer par paquets', () => {
     const appels: string[] = []
     const corps: unknown[] = []
     let i = 0
-    const o: OutilsChat = {
+    const o: OutilsTransportChat = {
       lire: (async (chemin: string) => {
         appels.push(chemin)
         if (chemin === 'chat/etat') return { actif: true, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }
@@ -130,7 +131,7 @@ describe('session : appliquer par paquets', () => {
   it('« oui » : confirmerMasse avec le jeton ; tant que la proposition est en cours, la conversation est relue ; la liste est signalée à chaque paquet puis à la fin', async () => {
     const { o, appels, corps } = outils([f.enCours, { ...f.enCours, masse: f.enCours.masse && { ...f.enCours.masse, traitees: 100 } }, f.executee])
     const signales: string[] = []
-    const s = creerSessionChat({ ...o, signaler: (x) => signales.push(x) })
+    const s = creerSessionChat({ ...enOutils(o), signaler: (x) => signales.push(x) })
     await s.choisir(ID) // 1re lecture : en cours (déjà 40 traitées, mais conversation ouverte : rien signalé)
     await vi.waitFor(() => expect(s.courante.value?.propositions[0]?.statut).toBe('executee'))
     expect(signales.length).toBeGreaterThanOrEqual(1)
@@ -142,7 +143,7 @@ describe('session : appliquer par paquets', () => {
 
   it('« Reprendre » appelle reprendreMasse sans jeton', async () => {
     const { o, corps, appels } = outils([f.interrompue, f.executee])
-    const s = creerSessionChat(o)
+    const s = creerSessionChat(enOutils(o))
     await s.choisir(ID)
     await s.reprendreMasse('PRO-6')
     expect(appels).toContain('POST commandes/reprendreMasse')
@@ -152,7 +153,7 @@ describe('session : appliquer par paquets', () => {
   it('une conversation ouverte avec une masse déjà finie ne relit rien et ne signale rien', async () => {
     const { o, appels } = outils([f.executee])
     const signales: string[] = []
-    const s = creerSessionChat({ ...o, signaler: (x) => signales.push(x) })
+    const s = creerSessionChat({ ...enOutils(o), signaler: (x) => signales.push(x) })
     await s.choisir(ID)
     expect(signales).toEqual([])
     expect(lectures(appels)).toBe(1)
@@ -161,7 +162,7 @@ describe('session : appliquer par paquets', () => {
   it('une fois finie, la masse signale la liste une seule fois', async () => {
     const { o } = outils([{ ...f.enAttente, id: 'PRO-1' }, f.executee])
     const signales: string[] = []
-    const s = creerSessionChat({ ...o, signaler: (x) => signales.push(x) })
+    const s = creerSessionChat({ ...enOutils(o), signaler: (x) => signales.push(x) })
     await s.choisir(ID)
     await s.recharger()
     await s.recharger()

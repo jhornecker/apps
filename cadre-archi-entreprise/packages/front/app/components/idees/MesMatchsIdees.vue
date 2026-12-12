@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiIdees } from '~/api/idees'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -8,13 +9,13 @@ import VisuelIdee from '~/components/idees/VisuelIdee.vue'
 /** Mes matchs : les idées soutenues, la plus proche de mes enjeux d'abord (l'affinité vient du serveur ; « — » quand rien n'est en commun). */
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiIdees()
 const { envoi, erreur, executer, dire } = useEnvoi()
 const matchs = ref<MatchIdee[]>([])
 const charge = ref(false)
 const charger = async (): Promise<void> => {
   try {
-    matchs.value = (await api.lire<{ matchs: MatchIdee[] }>('idees/mes-matchs')).matchs
+    matchs.value = (await api.lireMatchsIdees()).matchs
   } catch (e) {
     dire(e)
   } finally {
@@ -23,7 +24,7 @@ const charger = async (): Promise<void> => {
 }
 onMounted(charger)
 const retirer = async (m: MatchIdee): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/soutenirIdee', 'POST', { id: m.id }))) {
+  if (await executer(() => api.soutenirIdee({ id: m.id }))) {
     await charger()
     emit('change')
   }

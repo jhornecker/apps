@@ -1,21 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import type { RegleNotificationApi as Regle, ReglagesNotificationsApi as Reglages } from '~/api/parametrage.types'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
-import { ecrireAnnuaire, lireAnnuaire, type EntreeAnnuaire } from '~/utils/annuaire'
+import { ecrireAnnuaire, lireAnnuaire } from '~/utils/annuaire'
 import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Règles d'alerte, résumé hebdomadaire et adresses (architecte). Le contrôle des rôles reste dans les use cases. */
-type Regle = { actif: boolean; delaiJours: number; destinataires: string[] }
-type Reglages = {
-  adrAvantRevue: Regle
-  revueProche: Regle
-  dossierIncomplet: Regle & { seuil: number }
-  resumeHebdo: { actif: boolean; jour: number }
-  domaineMail: string | null
-  annuaire: EntreeAnnuaire[]
-}
-type Bilan = { alertesEnvoyees: number; resumesEnvoyes: number; coupes: number; sansAdresse: string[]; echecs: number; interrompu: boolean }
-
 const REGLES = [
   { cle: 'adr_avant_revue', champ: 'adrAvantRevue' },
   { cle: 'revue_proche', champ: 'revueProche' },
@@ -25,7 +16,7 @@ const ROLES = ['architecte', 'decideur', 'porteur', 'membre'] as const
 const JOURS = [1, 2, 3, 4, 5, 6, 7] as const
 
 const { t } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 const reglages = ref<Reglages | undefined>(undefined)
 const annuaire = ref('')
 const etat = ref<'chargement' | 'pret' | 'erreur'>('chargement')
@@ -40,7 +31,7 @@ const charger = (r: Reglages): void => {
 }
 onMounted(async () => {
   try {
-    charger(await api.lire<Reglages>('notifications/reglages'))
+    charger(await api.lireReglagesNotifications())
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
@@ -62,7 +53,7 @@ const enregistrer = async (): Promise<void> => {
   erreurMessage.value = false
   try {
     const domaine = reglages.value.domaineMail?.trim() ?? ''
-    charger(await api.ecrire<Reglages>('commandes/configurerNotifications', 'POST', { ...reglages.value, domaineMail: domaine === '' ? null : domaine, annuaire: lu.entrees }))
+    charger(await api.configurerNotifications({ ...reglages.value, domaineMail: domaine === '' ? null : domaine, annuaire: lu.entrees }))
     message.value = t('notifications.enregistre')
   } catch (e) {
     message.value = traduire(e)
@@ -76,7 +67,7 @@ const envoyer = async (): Promise<void> => {
   message.value = ''
   erreurMessage.value = false
   try {
-    const b = await api.ecrire<Bilan>('commandes/envoyerAlertes', 'POST', {})
+    const b = await api.envoyerAlertes()
     erreurMessage.value = b.interrompu
     message.value = b.interrompu
       ? t('notifications.interrompu')

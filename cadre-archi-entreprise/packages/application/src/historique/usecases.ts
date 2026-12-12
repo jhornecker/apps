@@ -8,6 +8,7 @@ import type { Index } from '../ports/index-objets.ts'
 import { autoriser, type DepsSecurite } from '../securite/autoriser.ts'
 import { comparerObjets, type Comparaison } from './comparer.ts'
 import { transitionsDe } from './campagne.ts'
+import { nomsDes, type DepsNoms, type NomsAffiches } from '../requetes/noms.ts'
 
 /** Référence de la version courante, pour comparer avec la version enregistrée. */
 export const COURANTE = 'courante'
@@ -107,8 +108,24 @@ export type EntreeHistoriqueObjet = {
   readonly corpsModifie: boolean
 }
 
+/** Historique d'un objet et noms (nom, direction) des personnes qui ont écrit ; un identifiant inconnu est absent de `noms`. */
+export type HistoriqueObjet = { readonly entrees: readonly EntreeHistoriqueObjet[]; readonly noms: NomsAffiches }
+
 const LIMITE_HISTORIQUE_OBJET = 200
 const EntreeHistorique = z.strictObject({ id: SchemaObjetId, limite: z.number().int().min(1).max(LIMITE_HISTORIQUE_OBJET).optional() })
+
+type TransitionObjet = Awaited<ReturnType<typeof transitionsDe>>[number]
+
+/** Entrée d'historique d'une écriture, ou `null` si elle doit être écartée (clés budget seules, canal différent). */
+const entreeDeTransition = (t: TransitionObjet, budget: boolean, canal: CanalSaisie | undefined): EntreeHistoriqueObjet | null => {
+  const { changements, corpsModifie } = changementsEntete(t.avant, t.apres)
+  const cles: readonly string[] = t.apres.type === 'initiative' ? CHAMPS_BUDGET.initiative : t.apres.type === 'decision' ? CHAMPS_BUDGET.decision : []
+  const visibles = budget ? changements : changements.filter((c) => !cles.includes(c.champ))
+  // Extension inactive : une écriture qui n'a touché que des clés budget ne laisse aucune trace.
+  if (!budget && visibles.length === 0 && !corpsModifie && changements.length > 0) return null
+  if (canal !== undefined && t.note?.canal !== canal) return null
+  return { instant: t.instant, auteur: t.auteur, horsApplication: t.horsApplication, note: budget || !noteBudget(t.note) ? t.note : null, changements: visibles, corpsModifie }
+}
 
 /**
  * Historique d'un objet (RG-HIS-05) : pour chaque écriture, du plus récent au plus ancien, les champs de l'en-tête qui changent
@@ -116,9 +133,9 @@ const EntreeHistorique = z.strictObject({ id: SchemaObjetId, limite: z.number().
  * un objet jamais écrit est introuvable. Sans l'extension Budget : l'exercice est invisible, aucune clé budget ne sort.
  */
 export const lireHistoriqueObjet =
-  (deps: { depot: DepotObjets } & DepsSecurite & DepsExtensions) =>
+  (deps: { depot: DepotObjets } & DepsSecurite & DepsExtensions & DepsNoms) =>
   /** `canal: 'assistant'` : ne garder que les écritures de l'assistant (UX-E13-L1, F03) ; le filtre précède la limite. */
-  async (entree: { id: ObjetId; limite?: number | undefined; canal?: CanalSaisie | undefined }): Promise<Result<readonly EntreeHistoriqueObjet[], ErreurStockage | ErreurMetier>> => {
+  async (entree: { id: ObjetId; limite?: number | undefined; canal?: CanalSaisie | undefined }): Promise<Result<HistoriqueObjet, ErreurStockage | ErreurMetier>> => {
     const acces = autoriser(deps, 'lireHistoriqueObjet', entree.id)
     if (!acces.ok) return acces
     const lu = EntreeHistorique.safeParse({ id: entree.id, ...(entree.limite === undefined ? {} : { limite: entree.limite }) })
@@ -129,13 +146,9 @@ export const lireHistoriqueObjet =
     const budget = budgetActif(deps)
     const entrees: EntreeHistoriqueObjet[] = []
     for (const t of (await transitionsDe(deps.depot, entree.id)).toReversed()) {
-      const { changements, corpsModifie } = changementsEntete(t.avant, t.apres)
-      const cles: readonly string[] = t.apres.type === 'initiative' ? CHAMPS_BUDGET.initiative : t.apres.type === 'decision' ? CHAMPS_BUDGET.decision : []
-      const visibles = budget ? changements : changements.filter((c) => !cles.includes(c.champ))
-      // Extension inactive : une écriture qui n'a touché que des clés budget ne laisse aucune trace.
-      if (!budget && visibles.length === 0 && !corpsModifie && changements.length > 0) continue
-      if (entree.canal !== undefined && t.note?.canal !== entree.canal) continue
-      entrees.push({ instant: t.instant, auteur: t.auteur, horsApplication: t.horsApplication, note: budget || !noteBudget(t.note) ? t.note : null, changements: visibles, corpsModifie })
+      const e = entreeDeTransition(t, budget, entree.canal)
+      if (e !== null) entrees.push(e)
     }
-    return ok(entrees.slice(0, lu.data.limite ?? 100))
+    const rendues = entrees.slice(0, lu.data.limite ?? 100)
+    return ok({ entrees: rendues, noms: await nomsDes(deps, rendues.map((e) => e.auteur)) })
   }

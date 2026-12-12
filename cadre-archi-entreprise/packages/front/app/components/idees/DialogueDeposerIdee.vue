@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiIdees } from '~/api/idees'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
@@ -9,7 +10,7 @@ import type { EnjeuIdee } from '~/utils/ideation'
 /** Dépôt d'une idée : titre, description, enjeux visés, gain estimé, visuel. Le serveur contrôle bornes, enjeux et nombre de dépôts du jour. */
 const emit = defineEmits<{ ferme: []; depose: [id: string] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiIdees()
 const { envoi, erreur, executer, dire } = useEnvoi()
 const titre = ref('')
 const corps = ref('')
@@ -21,7 +22,7 @@ const refus = ref('')
 const disponibles = ref<EnjeuIdee[]>([])
 onMounted(async () => {
   try {
-    disponibles.value = await api.lire<EnjeuIdee[]>('idees/enjeux')
+    disponibles.value = await api.lireEnjeuxIdees()
   } catch (e) {
     dire(e)
   }
@@ -38,7 +39,7 @@ const deposer = async (): Promise<void> => {
   const ok = await executer(async () => {
     const f = visuel.value
     const contenu = f === null ? undefined : { nom: f.name, contenuBase64: base64(new Uint8Array(await f.arrayBuffer())) }
-    resultat = await api.ecrire<{ id: string }>('commandes/deposerIdee', 'POST', {
+    resultat = await api.deposerIdee({
       titre: titre.value.trim(), corps: corps.value, enjeux: enjeux.value,
       ...(gain === null && montant() === null ? {} : { gains: { texte: gain, montantAnnuel: montant() } }),
       ...(contenu === undefined ? {} : { visuel: contenu }),

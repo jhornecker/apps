@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { champVisible, construireCorps, lireErreurApi, type ActionConfig, type ChampForm, type Saisie } from '~/utils/actions'
 import ReferenceRecherche from './ReferenceRecherche.vue'
+import ChoixPersonne from './ChoixPersonne.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import type { NomsApi } from '~/utils/personnes'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 
 /**
  * Formulaire d'une commande décrite par configuration, dans un `Dialogue` (focus piégé, Échap). Il fabrique le
  * corps, appelle la commande par le BFF et rend le résultat à l'appelant ; la validation qui fait foi est côté serveur.
  */
-const props = defineProps<{ action: ActionConfig; idObjet?: string }>()
+const props = defineProps<{ action: ActionConfig; idObjet?: string; /** Noms d'annuaire déjà servis (fiche) : une personne désignée s'affiche par son nom. */ noms?: NomsApi | undefined }>()
 const emit = defineEmits<{ fait: [resultat: unknown]; ferme: [] }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 /** Valeurs initiales : la valeur actuelle quand elle est fournie, sinon vide (un `choix` affiche « Choisir… »). */
 const saisie = ref<Record<string, string | boolean | undefined>>(Object.fromEntries(props.action.champs.map((c) => [c.cle, c.kind === 'booleen' ? false : (c.defaut ?? '')])))
@@ -79,7 +82,7 @@ const valider = async (): Promise<void> => {
   envoi.value = true
   message.value = ''
   try {
-    emit('fait', await api.ecrire<unknown>(`commandes/${props.action.commande}`, 'POST', corps))
+    emit('fait', await api.executerCommande(props.action.commande, corps))
   } catch (e) {
     const err = lireErreurApi(e)
     // Un détail connu (ex. sortie de l'assistant invalide) a son propre message ; sinon le message du code.
@@ -144,6 +147,15 @@ const valider = async (): Promise<void> => {
         :statuts="c.statuts"
         :niveaux="niveauxDe(c)"
         :fixes="c.fixes"
+        :invalide="Boolean(erreursChamp[c.cle])"
+        :decrit="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
+        @update:model-value="(v: string) => (saisie[c.cle] = v)"
+      />
+      <ChoixPersonne
+        v-else-if="c.kind === 'personne'"
+        :id="`f-${nom(c.cle)}`"
+        :model-value="String(saisie[c.cle] ?? '')"
+        :noms="noms"
         :invalide="Boolean(erreursChamp[c.cle])"
         :decrit="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
         @update:model-value="(v: string) => (saisie[c.cle] = v)"

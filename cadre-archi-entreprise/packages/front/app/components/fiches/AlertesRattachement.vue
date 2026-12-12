@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 
 /**
  * Alertes de rattachement d'une initiative (RG-PF-01) : « à rattacher » ou code absent du paramétrage. Jamais bloquantes :
@@ -8,12 +9,12 @@ import { useI18n } from 'vue-i18n'
  */
 const props = defineProps<{ id: string; /** Change à chaque modification de la fiche : relance la lecture. */ empreinte?: string | undefined }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const alertes = ref<readonly string[]>([])
 
 const charger = async (): Promise<void> => {
   try {
-    alertes.value = (await api.lire<{ alertes: string[] }>(`objets/${encodeURIComponent(props.id)}/alertes`)).alertes
+    alertes.value = (await api.lireAlertesRattachement({ id: props.id })).alertes
   } catch {
     // Une alerte illisible n'empêche pas de lire la fiche.
     alertes.value = []

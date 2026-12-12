@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Auteur from '~/components/socle/Auteur.vue'
+import NomPersonne from '~/components/socle/NomPersonne.vue'
 import Carte from '~/components/socle/Carte.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
@@ -17,7 +18,7 @@ import { estChampCampagne, type HistoriqueExerciceApi, type LigneHistoriqueApi }
  */
 const props = defineProps<{ exercice: string; actualisation: number; dernierSnapshot: string | undefined; nomSnapshot: (id: string) => string | undefined; libelle: (code: string) => string }>()
 const { t, d } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { valeur, champ, source, action, campagne } = useFormatHistorique()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -30,13 +31,13 @@ const objets = ref<readonly string[]>([])
 const auteurs = ref<readonly string[]>([])
 
 const charger = async (): Promise<void> => {
-  const q = new URLSearchParams()
-  if (objet.value !== '') q.set('objet', objet.value)
-  if (auteur.value !== '') q.set('auteur', auteur.value)
-  if (periode.value === 'snapshot' && props.dernierSnapshot !== undefined) q.set('depuis', props.dernierSnapshot)
-  const suite = q.size > 0 ? `?${q.toString()}` : ''
   try {
-    const lu = await api.lire<HistoriqueExerciceApi>(`budget/exercices/${encodeURIComponent(props.exercice)}/historique${suite}`)
+    const lu = await api.lireHistoriqueExercice({
+      exercice: props.exercice,
+      ...(objet.value === '' ? {} : { objet: objet.value }),
+      ...(auteur.value === '' ? {} : { auteur: auteur.value }),
+      ...(periode.value === 'snapshot' && props.dernierSnapshot !== undefined ? { depuis: props.dernierSnapshot } : {}),
+    })
     historique.value = lu
     if (objet.value === '' && auteur.value === '') {
       objets.value = [...new Set(lu.lignes.map((l) => l.objet))]
@@ -210,7 +211,12 @@ const rangs = computed<readonly Rang[]>(() => {
                   data-testid="restauration-synthese"
                 >
                   <td>{{ d(new Date(r.lignes[0]?.instant ?? ''), 'jourHeure') }}</td>
-                  <td><Auteur :nom="r.lignes[0]?.auteur ?? ''" /></td>
+                  <td>
+                    <NomPersonne
+                      :id="r.lignes[0]?.auteur ?? ''"
+                      :noms="historique?.noms"
+                    />
+                  </td>
                   <td>
                     <button
                       type="button"
@@ -243,7 +249,12 @@ const rangs = computed<readonly Rang[]>(() => {
                     data-testid="ligne-historique"
                   >
                     <td>{{ d(new Date(l.instant), 'jourHeure') }}</td>
-                    <td><Auteur :nom="l.auteur" /></td>
+                    <td>
+                      <NomPersonne
+                        :id="l.auteur"
+                        :noms="historique?.noms"
+                      />
+                    </td>
                     <td>
                       <IdLink
                         v-if="l.typeObjet === 'initiative'"
@@ -272,7 +283,12 @@ const rangs = computed<readonly Rang[]>(() => {
                 data-testid="ligne-historique"
               >
                 <td>{{ d(new Date(r.ligne.instant), 'jourHeure') }}</td>
-                <td><Auteur :nom="r.ligne.auteur" /></td>
+                <td>
+                  <NomPersonne
+                    :id="r.ligne.auteur"
+                    :noms="historique?.noms"
+                  />
+                </td>
                 <td>
                   <IdLink
                     v-if="r.ligne.typeObjet === 'initiative'"

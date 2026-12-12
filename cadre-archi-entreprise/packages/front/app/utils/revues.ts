@@ -1,7 +1,8 @@
 import type { ActionConfig, ChampForm } from '~/utils/actions'
+import { encoderPersonne } from '~/utils/personnes'
+import type { ActionSuivi, EntreeGererActionRevue } from '~/api/instances.types'
 
-/** Une action de suivi d'une revue, telle que la porte la fiche. */
-export type ActionSuivi = { libelle: string; responsable: string; echeance: string; statut: string }
+export type { ActionSuivi } from '~/api/instances.types'
 
 const STATUTS = ['a_faire', 'fait', 'abandonne'] as const
 
@@ -12,7 +13,7 @@ const STATUTS = ['a_faire', 'fait', 'abandonne'] as const
 export const configActionRevue = (operation: 'ajouter' | 'modifier', existante?: ActionSuivi, index?: number): ActionConfig => {
   const champs: ChampForm[] = [
     { cle: 'action.libelle', kind: 'texte', requis: true, ...(existante ? { defaut: existante.libelle } : {}) },
-    { cle: 'action.responsable', kind: 'texte', requis: true, ...(existante ? { defaut: existante.responsable } : {}) },
+    { cle: 'action.responsable', kind: 'personne', requis: true, ...(existante ? { defaut: encoderPersonne(existante.responsable) } : {}) },
     { cle: 'action.echeance', kind: 'date', requis: true, ...(existante ? { defaut: existante.echeance } : {}) },
     { cle: 'action.statut', kind: 'choix', espace: 'statut_action', options: STATUTS, requis: true, defaut: existante?.statut ?? 'a_faire' },
   ]
@@ -26,4 +27,4 @@ export const configActionRevue = (operation: 'ajouter' | 'modifier', existante?:
   }
 }
 
-export const corpsRetraitAction = (revue: string, index: number): Record<string, unknown> => ({ revue, operation: 'retirer', index })
+export const corpsRetraitAction = (revue: string, index: number): Extract<EntreeGererActionRevue, { operation: 'retirer' }> => ({ revue, operation: 'retirer', index })

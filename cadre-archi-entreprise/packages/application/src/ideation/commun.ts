@@ -100,14 +100,8 @@ export const reglagesIdees = async (deps: DepsIdeation): Promise<ReglagesIdees> 
 export const personnesDe = async (deps: DepsIdeation, identifiants: readonly string[]): Promise<Readonly<Record<string, PersonneAffichee>>> =>
   deps.nomsPersonnes === undefined ? {} : deps.nomsPersonnes.noms([...new Set(identifiants)])
 
-/**
- * Note la correspondance de la personne qui agit (LLD noms-personnes § 2.1), quand son identifiant d'annuaire diffère de son identifiant de session.
- * Un échec ne fait jamais échouer le geste : il est journalisé, sans identifiant.
- */
-export const noterPersonne = async (deps: DepsIdeation, u: Utilisateur): Promise<void> => {
-  if (deps.correspondancePersonnes === undefined || u.idAnnuaire === undefined || u.idAnnuaire === u.id) return
-  await deps.correspondancePersonnes.noter(u.id, u.idAnnuaire).catch(() => deps.journalTechnique?.ecrire('avertissement', 'correspondance_personne_echec'))
-}
+/** Voir `noterPersonne` du socle des commandes (`commandes/commun.ts`) : même règle pour l'idéation. */
+export { noterPersonne } from '../commandes/commun.ts'
 
 /** Archive une idée (manuel ou expiration) : le statut d'avant est gardé pour la restauration. */
 export const archivee = (idee: Idee, motif: 'manuel' | 'expiration', par: string, le: string): Idee =>

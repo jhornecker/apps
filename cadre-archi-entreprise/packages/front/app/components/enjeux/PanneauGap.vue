@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { etatDepuisValeur, valeurActuelle, valeurCibleFormatee, type OrigineGap } from '~/utils/enjeux-okr'
 
@@ -12,7 +13,7 @@ import { etatDepuisValeur, valeurActuelle, valeurCibleFormatee, type OrigineGap 
 const props = defineProps<{ origine: OrigineGap }>()
 const emit = defineEmits<{ ferme: []; cree: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiEnjeux()
 const { envoi, erreur, executer } = useEnvoi()
 const PRIORITES = ['basse', 'moyenne', 'haute'] as const
 const titre = ref('')
@@ -26,10 +27,11 @@ const etatCible = computed(() => (resultat === undefined ? saisiCible.value.trim
 const echeance = ref(resultat?.echeance ?? (props.origine.horizon === null ? '' : `${String(props.origine.horizon)}-12-31`))
 const pret = computed(() => titre.value.trim() !== '' && priorite.value !== '' && etatActuel.value !== '' && etatCible.value !== '')
 const creer = async (): Promise<void> => {
-  if (priorite.value === '') return
+  const prioriteChoisie = priorite.value
+  if (prioriteChoisie === '') return
   const corps = description.value.trim()
-  const ok = await executer(() => api.ecrire('commandes/creerGap', 'POST', {
-    titre: titre.value.trim(), priorite: priorite.value, etatActuel: etatActuel.value, etatCible: etatCible.value, enjeu: props.origine.enjeu.id, ...(echeance.value === '' ? {} : { echeance: echeance.value }), ...(corps === '' ? {} : { corps }),
+  const ok = await executer(() => api.creerGap({
+    titre: titre.value.trim(), priorite: prioriteChoisie, etatActuel: etatActuel.value, etatCible: etatCible.value, enjeu: props.origine.enjeu.id, ...(echeance.value === '' ? {} : { echeance: echeance.value }), ...(corps === '' ? {} : { corps }),
   }))
   if (ok) emit('cree')
 }

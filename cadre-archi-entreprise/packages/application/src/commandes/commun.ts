@@ -32,11 +32,18 @@ import { enEcriture } from './verrou.ts'
 import type { DepsExtensions } from '../extensions.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import type { LecteurParametrageEnjeux } from '../ports/parametrage-enjeux.ts'
+import type { CorrespondancePersonnes } from '../ports/correspondance-personnes.ts'
+import type { Utilisateur } from '../ports/identite.ts'
 
 export type ErreurCommande = ErreurMetier | ErreurStockage
 
 /** Dépendances d'une commande : écrit dans le dépôt, met l'index à jour, contrôle l'accès. */
-export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; portefeuilles?: LecteurParametragePortefeuilles | undefined; parametrageEnjeux?: LecteurParametrageEnjeux | undefined } & DepsSecurite & DepsExtensions
+export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; portefeuilles?: LecteurParametragePortefeuilles | undefined; parametrageEnjeux?: LecteurParametrageEnjeux | undefined
+  /** Correspondance `sub → oid` tenue au fil des écritures (LLD noms-personnes § 2.1, annuaire-partout § 3) ; absente : rien n'est noté. */
+  correspondancePersonnes?: CorrespondancePersonnes | undefined
+  /** Journal technique, pour un échec de la correspondance (sans identifiant). */
+  journalTechnique?: { ecrire(niveau: 'info' | 'avertissement' | 'erreur', evenement: string, champs?: Readonly<Record<string, string | number | boolean>>): void } | undefined
+} & DepsSecurite & DepsExtensions
 
 export const validation = (chemin: string, detail: string): ErreurMetier => ({ code: 'validation', chemin, detail })
 
@@ -77,6 +84,34 @@ const avecDatesDeLivraison = async (deps: DepsEcriture, objet: Objet): Promise<O
   return daterLivraisons(avant.valeur, objet, deps.horloge.aujourdhui())
 }
 
+/** Chaque lien vise un objet existant ; un enjeu abandonné ne reçoit plus de lien direct ; une application n'utilise que des versions connues d'une technologie. */
+const controlerLiens = async (deps: DepsEcriture, objet: Objet, nouveauxSert: readonly Lien[]): Promise<ErreurCommande | null> => {
+  for (const lien of objet.liens) {
+    // Une cible de lot (`depend_de`) n'a pas de fichier : son existence est vérifiée par la commande qui pose le lien.
+    const visee = objetCible(lien)
+    if (visee === null) continue
+    const cible = await deps.depot.lire(visee)
+    if (!cible.ok) return { code: 'objet_introuvable', id: lien.cible }
+    // RG-IEJ-03 : un enjeu abandonné ne reçoit plus de nouveau lien direct.
+    if (nouveauxSert.includes(lien) && cible.valeur.statut === 'abandonne') return validation('lien.cible', 'enjeu_abandonne')
+    // UX-E10-F04 (LLD N4-3) : une application n'utilise que des versions connues de la technologie.
+    if (cible.valeur.type === 'technologie' && versionsInconnues(lien, cible.valeur).length > 0) return validation('lien.versions', 'version_inconnue')
+  }
+  return null
+}
+
+/** RG-IEJ-04 : un enjeu déjà servi par un gap actif visé par l'initiative n'est pas doublé en direct. */
+const controlerDoublonSert = async (deps: DepsEcriture, objet: Objet, nouveauxSert: readonly Lien[]): Promise<ErreurCommande | null> => {
+  if (nouveauxSert.length === 0) return null
+  for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
+    const gap = await deps.depot.lire(vise.cible as ObjetId)
+    if (!gap.ok || gap.valeur.statut === 'abandonne') continue
+    const doublon = nouveauxSert.find((n) => gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === n.cible))
+    if (doublon !== undefined) return validation('lien.cible', 'deja_servi_via_gap')
+  }
+  return null
+}
+
 /**
  * Valide un objet sans rien écrire : schéma zod, cohérence du domaine (avec les ADR courants), liens vers des objets
  * existants. `modifieLe` et `modifiePar` viennent de l'horloge et de l'identité, jamais de l'appelant.
@@ -100,26 +135,10 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
   }
   // RG-IEJ-04 (via un gap) : seuls les nouveaux liens directs `sert` d'une initiative sont contrôlés ; un gap abandonné ne compte pas.
   const nouveauxSert = objet.type === 'initiative' ? objet.liens.filter((l) => l.type === 'sert' && !(avantObjet?.liens ?? []).some((x) => x.type === 'sert' && x.cible === l.cible)) : []
-  for (const lien of objet.liens) {
-    // Une cible de lot (`depend_de`) n'a pas de fichier : son existence est vérifiée par la commande qui pose le lien.
-    const visee = objetCible(lien)
-    if (visee === null) continue
-    const cible = await deps.depot.lire(visee)
-    if (!cible.ok) return err({ code: 'objet_introuvable', id: lien.cible })
-    // RG-IEJ-03 : un enjeu abandonné ne reçoit plus de nouveau lien direct.
-    if (nouveauxSert.includes(lien) && cible.valeur.statut === 'abandonne') return err(validation('lien.cible', 'enjeu_abandonne'))
-    // UX-E10-F04 (LLD N4-3) : une application n'utilise que des versions connues de la technologie.
-    if (cible.valeur.type === 'technologie' && versionsInconnues(lien, cible.valeur).length > 0) return err(validation('lien.versions', 'version_inconnue'))
-  }
-  // RG-IEJ-04 : un enjeu déjà servi par un gap actif visé par l'initiative n'est pas doublé en direct.
-  if (nouveauxSert.length > 0) {
-    for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
-      const gap = await deps.depot.lire(vise.cible as ObjetId)
-      if (!gap.ok || gap.valeur.statut === 'abandonne') continue
-      const doublon = nouveauxSert.find((n) => gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === n.cible))
-      if (doublon !== undefined) return err(validation('lien.cible', 'deja_servi_via_gap'))
-    }
-  }
+  const refusLiens = await controlerLiens(deps, objet, nouveauxSert)
+  if (refusLiens !== null) return err(refusLiens)
+  const refusDoublon = await controlerDoublonSert(deps, objet, nouveauxSert)
+  if (refusDoublon !== null) return err(refusDoublon)
   return ok(objet)
 }
 
@@ -136,10 +155,26 @@ export const noteAction = (action: string, complement: Partial<Pick<NoteModifica
   source: null,
 })
 
-/** Écrit un objet déjà préparé (avec la note facultative de l'écriture), puis met l'index à jour. */
+/**
+ * Note la correspondance de la personne qui agit (LLD noms-personnes § 2.1), quand son identifiant d'annuaire diffère de son identifiant de session.
+ * Un échec ne fait jamais échouer le geste : il est journalisé, sans identifiant.
+ */
+export const noterPersonne = async (deps: Pick<DepsEcriture, 'correspondancePersonnes' | 'journalTechnique'>, u: Utilisateur): Promise<void> => {
+  if (deps.correspondancePersonnes === undefined || u.idAnnuaire === undefined || u.idAnnuaire === u.id) return
+  await deps.correspondancePersonnes.noter(u.id, u.idAnnuaire).catch(() => deps.journalTechnique?.ecrire('avertissement', 'correspondance_personne_echec'))
+}
+
+/**
+ * Écrit un objet déjà préparé (avec la note facultative de l'écriture), puis met l'index à jour. Socle de toutes les commandes d'écriture : après l'écriture
+ * réussie (donc après le contrôle d'accès), la personne connectée qui en est l'auteur est notée dans la correspondance, pour que son nom se retrouve dans l'annuaire.
+ */
 export const ecrireObjet = async (deps: DepsEcriture, objet: Objet, auteur: string, note?: NoteModification): Promise<Result<Objet, ErreurCommande>> => {
   const ecrit = await deps.depot.ecrire(objet, auteur, note)
-  if (ecrit.ok) await deps.index.indexer(ecrit.valeur)
+  if (ecrit.ok) {
+    await deps.index.indexer(ecrit.valeur)
+    const u = deps.identite.utilisateur()
+    if (u !== undefined && u.id === auteur) await noterPersonne(deps, u)
+  }
   return ecrit
 }
 

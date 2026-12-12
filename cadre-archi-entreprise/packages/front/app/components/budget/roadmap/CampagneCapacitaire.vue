@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CapaciteTableaux from '~/components/budget/roadmap/CapaciteTableaux.vue'
@@ -9,7 +10,7 @@ import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { useModeEdition } from '~/composables/useModeEdition'
-import { requeteCampagne, segmentsBarre, type RoadmapCapacitaireApi } from '~/utils/roadmap-campagne'
+import { segmentsBarre, type RoadmapCapacitaireApi } from '~/utils/roadmap-campagne'
 import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
@@ -21,7 +22,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
 const props = withDefaults(defineProps<{ exercice: string; campagne: string | null; libelle: (code: string) => string; version: number; lectureSeule?: boolean }>(), { lectureSeule: false })
 const emit = defineEmits<{ ouvrir: [id: string]; modifie: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const f = useFormatBudget()
 const { edition } = useModeEdition()
 const donnees = ref<RoadmapCapacitaireApi | undefined>(undefined)
@@ -30,7 +31,7 @@ let numero = 0
 const charger = async (): Promise<void> => {
   const mien = ++numero
   try {
-    const lue = await api.lire<RoadmapCapacitaireApi>(`budget/exercices/${encodeURIComponent(props.exercice)}/roadmap-capacitaire${requeteCampagne(props.campagne)}`)
+    const lue = await api.lireRoadmapCapacitaire({ exercice: props.exercice, campagne: props.campagne })
     if (mien !== numero) return
     donnees.value = lue
     echec.value = false

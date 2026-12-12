@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useApiAdherences } from '~/api/adherences'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import IdLink from '~/components/socle/IdLink.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import { construireCorps, type ActionConfig } from '~/utils/actions'
@@ -15,7 +18,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import FenetreEnjeuxServis from './FenetreEnjeuxServis.vue'
 import TableauEnjeuxServis from './TableauEnjeuxServis.vue'
-import { corpsLienEnjeu, type LigneEnjeuServi, type ReponseEnjeuxServis } from '~/utils/enjeux-servis'
+import { corpsLienEnjeu, type LigneEnjeuServi } from '~/utils/enjeux-servis'
 
 /**
  * Les listes de liens d'une fiche en arbre : l'objet se démultiplie en branches (une par section), qui déroulent leurs éléments
@@ -26,7 +29,9 @@ import { corpsLienEnjeu, type LigneEnjeuServi, type ReponseEnjeuxServis } from '
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string] }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiObjets()
+const apiEnjeux = useApiEnjeux()
+const apiAdherences = useApiAdherences()
 
 type Feuille = { id: string; titre: string; statut: string | null; niveau: NiveauEtat; attribut: string | null; type: TypeObjet | undefined; /** Branche « Enjeux servis » : lien direct (retirable) ou via un gap (calculé). */ servi?: LigneEnjeuServi }
 type Branche = {
@@ -52,7 +57,7 @@ const fenetreEnjeux = ref(false)
 const CLE_ENJEUX_SERVIS = 'enjeux_servis'
 const chargerEnjeuxServis = async (): Promise<void> => {
   try {
-    enjeuxServis.value = (await api.lire<ReponseEnjeuxServis>(`enjeux-servis?initiative=${encodeURIComponent(props.fiche.id)}`)).lignes
+    enjeuxServis.value = (await apiEnjeux.lireEnjeuxServis({ initiative: props.fiche.id })).lignes
   } catch {
     enjeuxServis.value = undefined
   }
@@ -62,7 +67,7 @@ const { aRole } = useSession()
 const peutRattacher = computed(() => (aRole('architecte') || aRole('porteur')) && props.fiche.sections.some((s) => s.gerable !== undefined && s.gerable.inverse !== true))
 const retirerEnjeuServi = async (enjeu: string): Promise<void> => {
   await executer(async () => {
-    await api.ecrire('commandes/gererLien', 'POST', corpsLienEnjeu(props.fiche.id, enjeu, 'retirer'))
+    await api.gererLien(corpsLienEnjeu(props.fiche.id, enjeu, 'retirer'))
     await chargerEnjeuxServis()
   })
 }
@@ -76,7 +81,7 @@ onMounted(async () => {
   if (!estInitiative.value) return
   void chargerEnjeuxServis()
   try {
-    dependances.value = await api.lire<DependancesInitiativeApi>(`objets/${encodeURIComponent(props.fiche.id)}/dependances`)
+    dependances.value = await apiAdherences.lireDependancesInitiative({ id: props.fiche.id })
   } catch {
     dependances.value = undefined
   }
@@ -121,9 +126,7 @@ const chercher = async (): Promise<void> => {
   recherche.value = true
   try {
     const statuts = b.action === undefined ? undefined : champCible(b.action)?.statuts
-    const p = new URLSearchParams({ texte: filtre.value.trim(), types: g.cibles.join(','), limite: '8' })
-    if (statuts !== undefined && statuts.length > 0) p.set('statuts', statuts.join(','))
-    const r = await api.lire<Reference[]>(`references?${p.toString()}`)
+    const r = await api.listerReferences({ texte: filtre.value.trim(), types: g.cibles, limite: 8, statuts })
     const pris = new Set(b.feuilles.map((f) => f.id))
     candidats.value = r.filter((x) => !pris.has(x.id))
   } catch {
@@ -157,7 +160,7 @@ const lier = async (b: Branche, cible: string, choix?: string): Promise<void> =>
   if (choix !== undefined && b.particularite.attribut !== undefined) {
     occupe.value = true
     try {
-      await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'ajouter', lien: { type: lien, cible, [b.particularite.attribut]: choix } })
+      await api.gererLien({ id: props.fiche.id, action: 'ajouter', lien: { type: lien, cible, [b.particularite.attribut]: choix } })
       termine()
     } catch (e) {
       dire(e)
@@ -173,7 +176,7 @@ const lier = async (b: Branche, cible: string, choix?: string): Promise<void> =>
     return
   }
   await executer(async () => {
-    await api.ecrire(`commandes/${reduite.commande}`, 'POST', construireCorps(reduite, {}, props.fiche.id).corps)
+    await api.executerCommande(reduite.commande, construireCorps(reduite, {}, props.fiche.id).corps)
     termine()
   })
 }
@@ -181,7 +184,7 @@ const retirer = async (b: Branche, cible: string): Promise<void> => {
   const lien = b.section?.gerable?.lien
   if (occupe.value || lien === undefined) return
   await executer(async () => {
-    await api.ecrire('commandes/gererLien', 'POST', corpsRetraitLien(props.fiche.id, lien, cible))
+    await api.gererLien(corpsRetraitLien(props.fiche.id, lien, cible))
     emit('change')
   })
 }
@@ -192,11 +195,12 @@ const creer = async (b: Branche): Promise<void> => {
   const lien = b.section?.gerable?.lien
   if (occupe.value || titre === '' || type === undefined || lien === undefined) return
   await executer(async () => {
-    const cree = await api.ecrire<{ id: string }>(`commandes/${type === 'gap' ? 'creerGap' : 'creerApplication'}`, 'POST', brouillonRapide(type, titre, t('environnement.creer.texte_a_completer')))
+    const brouillon = brouillonRapide(type, titre, t('environnement.creer.texte_a_completer'))
+    const cree = await (type === 'gap' ? api.creerGap(brouillon) : api.creerApplication(brouillon))
     const premier = b.particularite.choix?.[0]
     const attribut = b.particularite.attribut
     if (attribut !== undefined && premier !== undefined) {
-      await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'ajouter', lien: { type: lien, cible: cree.id, [attribut]: premier } })
+      await api.gererLien({ id: props.fiche.id, action: 'ajouter', lien: { type: lien, cible: cree.id, [attribut]: premier } })
     }
     termine()
   })

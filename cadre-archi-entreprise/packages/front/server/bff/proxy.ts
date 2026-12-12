@@ -73,3 +73,13 @@ export const estFlux = (methode: string, chemin: string): boolean =>
 
 /** La réponse amont est bien un flux d'événements : seulement alors elle est relayée par morceaux, sinon c'est une réponse JSON classique (erreur). */
 export const reponseEstFlux = (statut: number, type: string | null): boolean => statut === 200 && type !== null && /^text\/event-stream(;|$)/i.test(type)
+
+/** Délais de la configuration du BFF (ms), tels que lus dans `runtimeConfig`. */
+export type DelaisAmont = { readonly delaiApiMs: unknown; readonly delaiCommandesMs: unknown; readonly delaiChatMs: unknown }
+
+/** Délai de l'appel amont : le flux du chat a le sien, une commande (`POST commandes/…`) le sien, toute autre requête le délai de l'API. */
+export const delaiAmont = (delais: DelaisAmont, methode: string, chemin: string, flux: boolean): number => {
+  if (flux) return Number(delais.delaiChatMs)
+  if (methode === 'POST' && chemin.startsWith('commandes/')) return Number(delais.delaiCommandesMs)
+  return Number(delais.delaiApiMs)
+}

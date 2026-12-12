@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { CODES_CALCUL, MODES_MESURE, UNITES_RESULTAT, type CalculApi, type CibleResultat, type ModeMesure, type UniteResultat } from '~/utils/enjeux-okr'
 
@@ -12,7 +13,7 @@ import { CODES_CALCUL, MODES_MESURE, UNITES_RESULTAT, type CalculApi, type Cible
 const props = defineProps<{ cible: CibleResultat }>()
 const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiEnjeux()
 const { envoi, erreur, executer } = useEnvoi()
 const existant = props.cible.resultat
 const libelle = ref(existant?.libelle ?? '')
@@ -44,8 +45,8 @@ const enregistrer = async (): Promise<void> => {
     depart: mode.value === 'jalon' ? null : parNombre(depart.value), actuel: mode.value === 'calcule' ? null : parNombre(actuel.value), cible: parNombre(objectif.value), calcul: calcul.value,
   }
   const ok = await executer(() => modification.value
-    ? api.ecrire('commandes/modifierResultatCle', 'POST', { enjeu: props.cible.enjeu.id, resultat: existant?.id, ...valeurs })
-    : api.ecrire('commandes/ajouterResultatCle', 'POST', { enjeu: props.cible.enjeu.id, ...valeurs }))
+    ? api.modifierResultatCle({ enjeu: props.cible.enjeu.id, resultat: existant?.id, ...valeurs })
+    : api.ajouterResultatCle({ enjeu: props.cible.enjeu.id, ...valeurs }))
   if (ok) emit('enregistre')
 }
 </script>

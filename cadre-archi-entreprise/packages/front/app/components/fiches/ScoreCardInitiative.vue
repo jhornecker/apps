@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import MeteoGouvernance from '~/components/validation/MeteoGouvernance.vue'
 import type { FicheVue } from '~/utils/fiches/types'
 import { couleurMeteo, type SyntheseGouvernance } from '~/utils/gouvernance'
@@ -14,11 +15,11 @@ import type { ValidationApi } from '~/utils/validation'
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ ouvrir: [onglet: 'qualification' | 'gouvernance' | 'decisions'] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const validation = ref<ValidationApi | undefined>(undefined)
 const charger = async (): Promise<void> => {
   try {
-    validation.value = await api.lire<ValidationApi>(`objets/${encodeURIComponent(props.fiche.id)}/validation`)
+    validation.value = await api.lireValidation({ id: props.fiche.id })
   } catch {
     validation.value = undefined
   }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -23,7 +24,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ ferme: []; ouverte: [campagne: string] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { formaterK } = useFormatBudget()
 const { envoi, erreur, executer, dire } = useEnvoi()
 
@@ -45,7 +46,7 @@ const choisirType = (v: string): void => {
   choisis.value = null
 }
 const annuelle = computed(() => type.value === 'annuelle')
-const requete = computed(() => requeteApercu(props.exercice, type.value, debut.value, annuelle.value ? null : choisis.value))
+const requete = computed(() => requeteApercu(type.value, debut.value, annuelle.value ? null : choisis.value))
 
 const charger = async (url: string): Promise<void> => {
   if (url === chargeePour) return
@@ -53,11 +54,11 @@ const charger = async (url: string): Promise<void> => {
   chargement.value = true
   erreur.value = ''
   try {
-    const a = await api.lire<ApercuOuvertureApi>(url)
+    const a = await api.lireApercuOuverture({ exercice: props.exercice, requete: url })
     if (url !== chargeePour) return
     apercu.value = a
     if (choisis.value === null && !annuelle.value) {
-      chargeePour = requeteApercu(props.exercice, type.value, debut.value, a.portefeuilles)
+      chargeePour = requeteApercu(type.value, debut.value, a.portefeuilles)
       choisis.value = [...a.portefeuilles]
     }
   } catch (e) {
@@ -78,12 +79,13 @@ const conflit = computed(() => {
 })
 const peutOuvrir = computed(() => apercu.value !== undefined && apercu.value.conflit === null && !chargement.value && props.empreinte !== undefined)
 const confirmer = async (): Promise<void> => {
-  if (!peutOuvrir.value || props.empreinte === undefined) return
+  const empreinte = props.empreinte
+  if (!peutOuvrir.value || empreinte === undefined) return
   const p = parametresOuverture(type.value, debut.value)
   let campagne = ''
   const ok = await executer(async () => {
-    const r = await api.ecrire<{ campagne: string }>('commandes/ouvrirCampagne', 'POST', {
-      exercice: props.exercice, empreinte: props.empreinte, ...p, ...(annuelle.value ? {} : { portefeuilles: choisis.value ?? [] }),
+    const r = await api.ouvrirCampagne({
+      exercice: props.exercice, empreinte, ...p, ...(annuelle.value ? {} : { portefeuilles: choisis.value ?? [] }),
     })
     campagne = r.campagne
   })

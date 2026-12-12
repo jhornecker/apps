@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ChampsFonctionTransverse, SaisieExercice } from '~/api/budget.types'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
@@ -19,14 +20,14 @@ import type { CouleurStatut } from '~/utils/statuts'
  * leurs colonnes disparaissent.
  */
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; avecEtp: boolean }>()
-const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>]; change: [] }>()
+const emit = defineEmits<{ saisir: SaisieExercice; change: [] }>()
 const { t, te } = useI18n()
 const { formaterMontantK, formaterNombre } = useFormatBudget()
 const creation = ref(false)
 const vide = (): string => t('socle.cellule.vide')
 const nom = (code: string, libelle: string | null): string => libelle ?? (te(`budget.transverse.${code}`) ? t(`budget.transverse.${code}`) : code)
 const parFonction = (code: string): { chargeEtp?: number; depasse?: boolean } | undefined => props.lecture.complements.transverses.parFonction[code]
-const saisir = (code: string, champs: Record<string, unknown>): void => emit('saisir', 'definirFonctionTransverse', { code, ...champs })
+const saisir = (code: string, champs: Omit<ChampsFonctionTransverse, 'code'>): void => emit('saisir', 'definirFonctionTransverse', { code, ...champs })
 const fait = (): void => {
   creation.value = false
   emit('change')
@@ -96,7 +97,7 @@ const libelleDe = (l: Readonly<Record<string, unknown>>): string => nom(code(l),
           :modifiable="modifiable"
           :etiquette="`${t('budget.param.pourcentage_build')} · ${libelleDe(ligne)}`"
           :largeur="4"
-          @valider="(v) => v !== null && saisir(code(ligne), { pourcentage: v })"
+          @valider="(v) => v !== null && saisir(code(ligne), { pourcentage: Number(v) })"
         />
       </template>
       <template #cell-pool="{ ligne }">
@@ -111,7 +112,7 @@ const libelleDe = (l: Readonly<Record<string, unknown>>): string => nom(code(l),
           :repli="vide()"
           :largeur="4"
           effacable
-          @valider="saisir(code(ligne), { capaciteEtp: $event })"
+          @valider="saisir(code(ligne), { capaciteEtp: $event === null ? null : Number($event) })"
         />
       </template>
       <template #cell-charge="{ ligne }">

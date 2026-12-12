@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NoteSynthese from '~/components/notation/NoteSynthese.vue'
@@ -16,12 +17,12 @@ const emit = defineEmits<{ noter: [] }>()
 const { t, n } = useI18n()
 const { date } = useFormat()
 const { texteSignal } = useSignalRevue()
-const api = useApi()
+const api = useApiNotation()
 const lue = ref<SyntheseNotationApi | null>(null)
 const erreur = ref(false)
 const charger = async (): Promise<void> => {
   try {
-    lue.value = await api.lire<SyntheseNotationApi>(`applications/${encodeURIComponent(props.id)}/notation/synthese`)
+    lue.value = await api.lireSyntheseNotation({ id: props.id })
     erreur.value = false
   } catch {
     erreur.value = true

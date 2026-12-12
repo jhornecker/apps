@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AjusterCout from '~/components/budget/AjusterCout.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { useModeEdition } from '~/composables/useModeEdition'
-import { urlFiche, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
+import type { FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 
 /**
  * Ajuster le coût total depuis l'onglet Budget de la fiche complète (UX-E04-F20 Q2 : l'ajustement L6 quitte la fiche latérale, dont l'onglet Ajuster devient la
@@ -14,12 +15,12 @@ import { urlFiche, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 const props = defineProps<{ id: string; exercice: string; version: number }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { edition } = useModeEdition()
 const fiche = ref<FicheArbitrageApi | undefined>(undefined)
 const lire = async (): Promise<void> => {
   try {
-    fiche.value = await api.lire<FicheArbitrageApi>(urlFiche(props.id, props.exercice))
+    fiche.value = await api.lireFicheArbitrage({ id: props.id, exercice: props.exercice })
   } catch {
     fiche.value = undefined
   }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useApiRoadmap } from '~/api/roadmap'
 import { useI18n } from 'vue-i18n'
 import ADaterRoadmap from '~/components/roadmap/ADaterRoadmap.vue'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
@@ -26,7 +27,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
  * résout les dépendances et compte les lots par équipe. Le seul appel d'écriture est l'export pptx de la vision simple (il ne stocke rien). Aucune règle ici.
  */
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiRoadmap()
 const route = useRoute()
 const { charger: chargerParametrage, libelle } = useParametrage()
 
@@ -62,7 +63,7 @@ const charger = async (): Promise<void> => {
   const mien = ++sequence
   try {
     const q = parametres().toString()
-    const l = await api.lire<LectureRoadmapApi>(q === '' ? 'roadmap/vues' : `roadmap/vues?${q}`)
+    const l = await api.lireRoadmap({ requete: q })
     if (mien !== sequence) return
     lecture.value = l
     // Le serveur dit ce qui est affiché : une année inconnue est déjà remplacée par le défaut ; un exercice inconnu répond `objet_introuvable` (relu sans exercice, ci-dessous).
@@ -114,8 +115,8 @@ const exporter = async (): Promise<void> => {
   erreur.value = ''
   info.value = ''
   try {
-    const corps: Record<string, unknown> = lecture.value.budget === null ? { annee: lecture.value.fenetre.annee } : { exercice: lecture.value.budget.exercice, nonRetenues: lecture.value.budget.nonRetenues }
-    const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>('commandes/exporterRoadmap', 'POST', corps)
+    const corps = lecture.value.budget === null ? { annee: lecture.value.fenetre.annee } : { exercice: lecture.value.budget.exercice, nonRetenues: lecture.value.budget.nonRetenues }
+    const f = await api.exporterRoadmap(corps)
     declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
     info.value = t('roadmap.export_fait', { nom: f.nom })
   } catch (e) {

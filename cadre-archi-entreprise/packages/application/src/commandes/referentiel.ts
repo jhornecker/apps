@@ -15,6 +15,7 @@ import { numeroFinal,
   type Regle,
   type RegId,
   type Result,
+  type PersonneDesignee,
 } from '@cadre/domaine'
 import { charger, creer, creerAvecId, enEcriture, enregistrer, preparer, prochainId, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -165,7 +166,7 @@ export type EntreeCreerEnjeu = {
   niveau?: Enjeu['niveau'] | undefined
   /** Enjeu stratégique auquel répond un enjeu opérationnel (lien `repond_a`). */
   strategique?: EnjId | undefined
-  porteur?: string | undefined
+  porteur?: PersonneDesignee | undefined
   horizon?: number | undefined
   corps?: string | undefined
 }
@@ -263,7 +264,7 @@ export type EntreeCreerCapacite = {
   niveau: Capacite['niveau']
   /** Obligatoire pour un quartier, un îlot et une capacité métier (le niveau juste au-dessus), interdit pour une zone. */
   parent?: CapId | undefined
-  responsableMetier?: string | undefined
+  responsableMetier?: PersonneDesignee | undefined
   maturiteActuelle?: number | undefined
   maturiteCible?: number | undefined
   criticite?: Capacite['criticite'] | undefined

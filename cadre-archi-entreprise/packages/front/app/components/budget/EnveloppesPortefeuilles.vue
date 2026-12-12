@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SaisieExercice } from '~/api/budget.types'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
@@ -10,7 +11,7 @@ import PastilleEcartEquipes from '~/components/parametrage/PastilleEcartEquipes.
 import { useEcartEquipes } from '~/composables/useEcartEquipes'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { trimestreDeReference } from '~/utils/equipes'
-import { eurosVersK, kVersEuros, type LectureExerciceApi, type LigneEnveloppeApi } from '~/utils/budget'
+import { type LectureExerciceApi, type LigneEnveloppeApi } from '~/utils/budget'
 import { teintePortefeuille } from '~/utils/roadmap'
 
 /**
@@ -19,7 +20,7 @@ import { teintePortefeuille } from '~/utils/roadmap'
  * réserve non affectée. Le niveau de consommation (ok, attention, dépasse) et l'écart sont annoncés par l'API : on les affiche.
  */
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; libelle: (code: string) => string }>()
-const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
+const emit = defineEmits<{ saisir: SaisieExercice }>()
 const { t } = useI18n()
 const { formaterMontantK: formaterK } = useFormatBudget()
 // Signal en lecture seule : capacité fixée − coût des équipes actives du trimestre de référence de l'exercice. Le Budget n'en reçoit rien.
@@ -38,7 +39,7 @@ const lignes = computed(() => [
     portefeuille: p.portefeuille,
     surReserve: p.surReserve,
     teinte: teintePortefeuille(codes.value, p.portefeuille),
-    enveloppeK: eurosVersK(enveloppeDe(p.portefeuille)),
+    enveloppe: enveloppeDe(p.portefeuille),
     runNouveau: p.runNouveau,
     demande: props.lecture.complements.portefeuilles[p.portefeuille]?.demande ?? 0,
     conso: props.lecture.complements.portefeuilles[p.portefeuille]?.consommation ?? null,
@@ -59,12 +60,12 @@ const colonnes = computed<readonly Colonne[]>(() => [
 ])
 const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined => (l['nature'] === 'total' ? 'total' : l['nature'] === 'reserve' ? 'secondaire' : undefined)
 const saisir = (portefeuille: string, v: number | string | null): void =>
-  emit('saisir', 'definirParametresPortefeuilleExercice', { portefeuille, enveloppe: v === null ? null : kVersEuros(Number(v)) })
+  emit('saisir', 'definirParametresPortefeuilleExercice', { portefeuille, enveloppe: v === null ? null : Math.round(Number(v)) })
 // Fenêtre de l'enveloppe (stylo ou « + ») et popin des équipes, toutes deux propres à un portefeuille ; la popin se rouvre depuis la fenêtre sans A/R.
 const enveloppeOuverte = ref<string | null>(null)
 const equipesOuvertes = ref<string | null>(null)
-const valider = (k: number | null): void => {
-  if (enveloppeOuverte.value !== null) saisir(enveloppeOuverte.value, k)
+const valider = (euros: number | null): void => {
+  if (enveloppeOuverte.value !== null) saisir(enveloppeOuverte.value, euros)
 }
 /** UX-E04-F21 : option activée, la fenêtre d'un portefeuille saisit ses lignes ; chaque geste est envoyé (le total est celui du serveur). */
 const ventile = computed(() => props.lecture.exercice.ventilation === true)
@@ -112,10 +113,10 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
           v-if="est(ligne, 'portefeuille')"
           class="montant"
         >
-          {{ ligne['enveloppeK'] === null ? t('socle.cellule.vide') : formaterK((enveloppeDe(ligne['portefeuille'] as string) ?? 0)) }}
+          {{ ligne['enveloppe'] === null ? t('socle.cellule.vide') : formaterK((enveloppeDe(ligne['portefeuille'] as string) ?? 0)) }}
           <template v-if="modifiable">
             <BoutonPlus
-              v-if="ligne['enveloppeK'] === null"
+              v-if="ligne['enveloppe'] === null"
               petit
               :libelle="t('budget.exercice_budgetaire.fixer', { portefeuille: libelle(ligne['portefeuille'] as string) })"
               @click="enveloppeOuverte = ligne['portefeuille'] as string"
@@ -223,7 +224,7 @@ const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l
     <FenetreEnveloppe
       v-if="enveloppeOuverte !== null"
       :libelle="libelle(enveloppeOuverte)"
-      :enveloppe-k="eurosVersK(enveloppeDe(enveloppeOuverte))"
+      :enveloppe="enveloppeDe(enveloppeOuverte)"
       :ligne="ecarts.get(enveloppeOuverte)"
       :trimestre="trimestreEcart"
       :ventilation="ventile ? { lignes: lignesDe(enveloppeOuverte), total: enveloppeDe(enveloppeOuverte), modifiable } : undefined"

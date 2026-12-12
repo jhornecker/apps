@@ -42,6 +42,44 @@ export type Bulle = { cx: number; cy: number; r: number; inconnu: boolean; etiqu
 
 type Placable = Pick<PointCarte, 'sante' | 'adequation' | 'rayon' | 'rang' | 'ecart'>
 
+const formeBulle = (cx: number, cy: number, r: number, p: Placable, etiquette: Bulle['etiquette']): Bulle => ({
+  cx, cy, r, inconnu: p.rayon === null,
+  etiquette,
+  revoir: { x: cx + r * 0.72, y: cy - r * 0.72 },
+  anneau: r + 6,
+  decide: { x: cx, y: cy - r - 12 },
+})
+
+/** Plusieurs bulles de mêmes notes : réparties en cercle autour du centre, étiquette tournée vers l'extérieur. */
+const bulleEnCercle = (p: Placable, r: number, memeCase: readonly Placable[], k: number): Bulle => {
+  const ecart = p.ecart ? 6 : 0
+  const plusGros = Math.max(r, ...memeCase.map((v) => v.rayon ?? RAYON_INCONNU))
+  const distance = Math.min(plusGros + MARGE_RANG, DECALAGE_MAX)
+  const angle = Math.PI + (2 * Math.PI * p.rang) / k
+  const cx = xSante(p.sante) + Math.round(Math.cos(angle) * distance * 10) / 10
+  const cy = yAdequation(p.adequation) + Math.round(Math.sin(angle) * distance * 10) / 10
+  const cos = Math.cos(angle)
+  const etiquette = cos < -0.2
+    ? { x: cx - r - 8 - ecart, y: cy + 1, ancre: 'end' as const }
+    : cos > 0.2
+      ? { x: cx + r + 8 + ecart, y: cy + 1, ancre: 'start' as const }
+      : { x: cx, y: Math.sin(angle) < 0 ? cy - r - (p.ecart ? 30 : 22) : cy + r + (p.ecart ? 24 : 16), ancre: 'middle' as const }
+  return formeBulle(cx, cy, r, p, etiquette)
+}
+
+/** Bulle seule : étiquette à droite ; à gauche en bord droit ; dessous quand une autre bulle de la même ligne est à moins de deux crans à droite. */
+const bulleSeule = (p: Placable, r: number, voisins: readonly Placable[]): Bulle => {
+  const ecart = p.ecart ? 6 : 0
+  const cx = xSante(p.sante)
+  const cy = yAdequation(p.adequation)
+  const gauche = p.sante >= 5
+  const dessous = !gauche && voisins.some((v) => v !== p && v.adequation === p.adequation && v.sante > p.sante && v.sante - p.sante <= 2)
+  const etiquette = dessous
+    ? { x: cx, y: cy + r + (p.ecart ? 24 : 16), ancre: 'middle' as const }
+    : { x: gauche ? cx - r - 8 - ecart : cx + r + 8 + ecart, y: cy + 1, ancre: gauche ? ('end' as const) : ('start' as const) }
+  return formeBulle(cx, cy, r, p, etiquette)
+}
+
 /**
  * Place une bulle : centre par les notes. Plusieurs bulles de mêmes notes (rang rendu par le serveur, distinct dans la case) se répartissent
  * en cercle autour du centre, à une distance qui écarte la plus grosse : rang 0 à gauche, étiquette tournée vers l'extérieur, pour que
@@ -52,33 +90,5 @@ export const bulle = (p: Placable, voisins: readonly Placable[] = []): Bulle => 
   const r = p.rayon ?? RAYON_INCONNU
   const memeCase = voisins.filter((v) => v.sante === p.sante && v.adequation === p.adequation)
   const k = Math.max(memeCase.length, p.rang + 1)
-  const ecart = p.ecart ? 6 : 0
-  if (k > 1) {
-    const plusGros = Math.max(r, ...memeCase.map((v) => v.rayon ?? RAYON_INCONNU))
-    const distance = Math.min(plusGros + MARGE_RANG, DECALAGE_MAX)
-    const angle = Math.PI + (2 * Math.PI * p.rang) / k
-    const cx = xSante(p.sante) + Math.round(Math.cos(angle) * distance * 10) / 10
-    const cy = yAdequation(p.adequation) + Math.round(Math.sin(angle) * distance * 10) / 10
-    const cos = Math.cos(angle)
-    const etiquette = cos < -0.2
-      ? { x: cx - r - 8 - ecart, y: cy + 1, ancre: 'end' as const }
-      : cos > 0.2
-        ? { x: cx + r + 8 + ecart, y: cy + 1, ancre: 'start' as const }
-        : { x: cx, y: Math.sin(angle) < 0 ? cy - r - (p.ecart ? 30 : 22) : cy + r + (p.ecart ? 24 : 16), ancre: 'middle' as const }
-    return { cx, cy, r, inconnu: p.rayon === null, etiquette, revoir: { x: cx + r * 0.72, y: cy - r * 0.72 }, anneau: r + 6, decide: { x: cx, y: cy - r - 12 } }
-  }
-  const cx = xSante(p.sante)
-  const cy = yAdequation(p.adequation)
-  const gauche = p.sante >= 5
-  const dessous = !gauche && voisins.some((v) => v !== p && v.adequation === p.adequation && v.sante > p.sante && v.sante - p.sante <= 2)
-  const etiquette = dessous
-    ? { x: cx, y: cy + r + (p.ecart ? 24 : 16), ancre: 'middle' as const }
-    : { x: gauche ? cx - r - 8 - ecart : cx + r + 8 + ecart, y: cy + 1, ancre: gauche ? ('end' as const) : ('start' as const) }
-  return {
-    cx, cy, r, inconnu: p.rayon === null,
-    etiquette,
-    revoir: { x: cx + r * 0.72, y: cy - r * 0.72 },
-    anneau: r + 6,
-    decide: { x: cx, y: cy - r - 12 },
-  }
+  return k > 1 ? bulleEnCercle(p, r, memeCase, k) : bulleSeule(p, r, voisins)
 }

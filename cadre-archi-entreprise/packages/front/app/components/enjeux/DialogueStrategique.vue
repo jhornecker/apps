@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useEnvoi } from '~/composables/useEnvoi'
+import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
+import { decoderPersonne } from '~/utils/personnes'
 
 /** « + » du haut : un enjeu stratégique (intitulé, porteur facultatif, horizon). Le serveur valide, borne leur nombre et rend le code créé. */
 const emit = defineEmits<{ ferme: []; cree: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiEnjeux()
 const { envoi, erreur, executer } = useEnvoi()
 const titre = ref('')
 const porteur = ref('')
 const horizon = ref(new Date().getFullYear() + 2)
 const creer = async (): Promise<void> => {
-  const ok = await executer(() => api.ecrire('commandes/creerEnjeu', 'POST', { niveau: 'strategique', titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: porteur.value.trim() }), horizon: horizon.value }))
+  const ok = await executer(() => api.creerEnjeu({ niveau: 'strategique', titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: decoderPersonne(porteur.value) }), horizon: horizon.value }))
   if (ok) emit('cree')
 }
 </script>
@@ -32,12 +35,13 @@ const creer = async (): Promise<void> => {
           required
         >
       </label>
-      <label>{{ t('enjeux.strategique_dialogue.porteur') }}
-        <input
+      <div class="porteur">
+        <label for="porteur-strategique">{{ t('enjeux.strategique_dialogue.porteur') }}</label>
+        <ChoixPersonne
+          id="porteur-strategique"
           v-model="porteur"
-          maxlength="80"
-        >
-      </label>
+        />
+      </div>
       <label>{{ t('enjeux.strategique_dialogue.horizon') }}
         <input
           v-model.number="horizon"
@@ -70,6 +74,7 @@ const creer = async (): Promise<void> => {
 
 <style scoped>
 .champs { display: grid; gap: 1rem; }
+.porteur { display: grid; gap: 0.3rem; }
 label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
 input { font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.78rem; }

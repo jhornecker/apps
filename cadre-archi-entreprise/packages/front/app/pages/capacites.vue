@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import AlertesCapacites from '~/components/capacites/AlertesCapacites.vue'
 import BlocOrphelines from '~/components/capacites/BlocOrphelines.vue'
 import CarteCapacites from '~/components/capacites/CarteCapacites.vue'
@@ -11,7 +12,7 @@ import { LEGENDES, MODES, peutGererCapacites, type CarteApi, type ModeCouleur } 
 
 /** Carte des capacités métier (`GET /carte-capacites`, maquette 09) : zones imbriquées (quartiers, îlots, capacités métier), coloration au choix, trois alertes. */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const { etat: session } = useSession()
 const carte = ref<CarteApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -31,7 +32,7 @@ const gestion = computed(() => peutGererCapacites(session.value.roles))
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
   try {
-    carte.value = await api.lire<CarteApi>('carte-capacites')
+    carte.value = await api.lireCarteCapacites()
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'

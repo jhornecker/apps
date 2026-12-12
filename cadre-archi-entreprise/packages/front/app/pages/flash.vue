@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiFlash } from '~/api/flash'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TuileFlash from '~/components/flash/TuileFlash.vue'
@@ -8,7 +9,7 @@ import { largeurBloc } from '~/utils/flash-profil'
 
 /** Flash par profil (`GET /flash-profil`) : échéances, budget, qualification et alertes de la personne connectée ; le serveur décide du profil, du périmètre et des droits. */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiFlash()
 const { date } = useFormat()
 const flash = ref<FlashProfil | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -18,12 +19,12 @@ let visiteNotee = false
 const noterVisite = (): void => {
   if (visiteNotee) return
   visiteNotee = true
-  api.ecrire('flash-profil/visite', 'POST', {}).catch(() => undefined)
+  api.noterVisiteFlash().catch(() => undefined)
 }
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
   try {
-    flash.value = await api.lire<FlashProfil>('flash-profil')
+    flash.value = await api.lireFlashProfil()
     etat.value = 'pret'
     noterVisite()
   } catch {

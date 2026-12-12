@@ -1,3 +1,5 @@
+import type { EntreeGererLien } from '~/api/objets'
+import type { LienEcritApi } from '~/api/objets.types'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { ActionConfig, ChampForm } from '~/utils/actions'
 
@@ -52,7 +54,7 @@ export const actionAjoutLien = (lien: string, cibles: readonly TypeObjet[]): Act
 })
 
 /** Corps de la commande pour retirer un lien : type et cible suffisent. */
-export const corpsRetraitLien = (idObjet: string, lien: string, cible: string): Record<string, unknown> => ({ id: idObjet, action: 'retirer', lien: { type: lien, cible } })
+export const corpsRetraitLien = (idObjet: string, lien: string, cible: string): EntreeGererLien => ({ id: idObjet, action: 'retirer', lien: { type: lien, cible } })
 
 /**
  * Listes dont le lien est porté **par l'autre objet** : on ne demande pas à l'utilisateur de le savoir. Sur une séance, « Décisions inscrites »
@@ -82,7 +84,7 @@ export const optionsAttributLien = (lien: string, attribut: string): { options: 
 }
 
 /** Corps de `gererLien` qui remplace un attribut d'un lien existant (la cible déjà liée voit ses attributs mis à jour). */
-export const corpsMiseAJourLien = (idObjet: string, lien: Readonly<Record<string, unknown>>, attribut: string, valeur: string): Record<string, unknown> => {
+export const corpsMiseAJourLien = (idObjet: string, lien: LienEcritApi, attribut: string, valeur: string): EntreeGererLien => {
   const valeurNon = valeur === 'non' ? false : valeur
   return {
     id: idObjet,

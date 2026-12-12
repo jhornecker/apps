@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiTechnologies } from '~/api/technologies'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import RechercheProduit from '~/components/technologies/RechercheProduit.vue'
@@ -9,13 +10,13 @@ import { corpsRattacher, type ChoixProduit, type LigneRattachementApi } from '~/
 const props = defineProps<{ ligne: LigneRattachementApi }>()
 const emit = defineEmits<{ ferme: []; rattachee: [choix: ChoixProduit] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiTechnologies()
 const { envoi, erreur, executer } = useEnvoi()
 const choix = ref<ChoixProduit | null>(null)
 const rattacher = async (): Promise<void> => {
   const c = choix.value
   if (c === null) return
-  if (await executer(() => api.ecrire('commandes/rattacherTechnologie', 'POST', corpsRattacher(props.ligne.technologie, c)))) emit('rattachee', c)
+  if (await executer(() => api.rattacherTechnologie(corpsRattacher(props.ligne.technologie, c)))) emit('rattachee', c)
 }
 </script>
 

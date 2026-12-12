@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import { lireErreurApi, type ReferenceBloquante } from '~/utils/actions'
@@ -16,7 +17,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 const props = defineProps<{ cible: CibleSuppression }>()
 const emit = defineEmits<{ supprimee: [resultat: unknown]; ferme: [] }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 const nbEnfants = ref<number | undefined>(props.cible.nbEnfants)
 const bloquants = ref<readonly ReferenceBloquante[]>([])
@@ -27,7 +28,7 @@ onMounted(async () => {
   // Le nombre d'enfants n'est pas toujours connu de l'écran appelant (une ligne de liste) : on le lit sur la fiche.
   if (nbEnfants.value === undefined) {
     try {
-      const fiche = await api.lire<{ hierarchie?: { enfants?: readonly unknown[] } | null }>(`objets/${encodeURIComponent(props.cible.id)}`)
+      const fiche = await api.lireFiche({ id: props.cible.id })
       nbEnfants.value = fiche.hierarchie?.enfants?.length
     } catch {
       nbEnfants.value = undefined
@@ -40,7 +41,7 @@ const supprimer = async (): Promise<void> => {
   envoi.value = true
   message.value = ''
   try {
-    emit('supprimee', await api.ecrire<unknown>('commandes/supprimerCapacite', 'POST', { id: props.cible.id }))
+    emit('supprimee', await api.supprimerCapacite({ id: props.cible.id }))
   } catch (e) {
     const err = lireErreurApi(e)
     if (err.code === 'capacite_referencee') bloquants.value = err.references ?? []

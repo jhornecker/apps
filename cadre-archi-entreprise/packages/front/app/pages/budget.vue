@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue'
@@ -18,7 +19,8 @@ import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Onglets from '~/components/socle/Onglets.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { actionPrendreSnapshot, corpsSaisie, type ListeExercicesApi, type ListeSnapshotsApi, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
+import type { SaisieExercice } from '~/api/budget.types'
+import { actionPrendreSnapshot, type ListeSnapshotsApi, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -31,7 +33,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * n'existe pas : elle renvoie au Flash.
  */
 const { t, d } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
 const { charger: chargerParametrage, libelle } = useParametrage()
@@ -84,7 +86,7 @@ const modifiable = computed(() => lecture.value?.modifiable === true)
 const chargerExercice = async (): Promise<void> => {
   if (courant.value === '') return
   try {
-    lecture.value = await api.lire<LectureExerciceApi>(`budget/exercices/${encodeURIComponent(courant.value)}`)
+    lecture.value = await api.lireExercice({ exercice: courant.value })
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
@@ -96,7 +98,7 @@ const chargerExercice = async (): Promise<void> => {
 const chargerSnapshots = async (): Promise<void> => {
   if (courant.value === '') return
   try {
-    snapshots.value = await api.lire<ListeSnapshotsApi>(`budget/exercices/${encodeURIComponent(courant.value)}/snapshots`)
+    snapshots.value = await api.listerSnapshots({ exercice: courant.value })
   } catch {
     snapshots.value = undefined
   }
@@ -112,7 +114,7 @@ const charger = async (): Promise<void> => {
   }
   await chargerParametrage()
   try {
-    const liste = await api.lire<ListeExercicesApi>('budget/exercices')
+    const liste = await api.listerExercices()
     exercices.value = liste.exercices
     peutCreer.value = liste.peutCreer
     parDefaut.value = liste.campagneParDefaut
@@ -151,13 +153,16 @@ watch(courant, () => {
 })
 
 /** Une saisie : commande de l'exercice avec l'empreinte de la dernière lecture ; la page est relue, refus compris (elle montre ce que le serveur retient). */
-const saisir = async (commande: string, champs: Record<string, unknown>): Promise<void> => {
+const saisir = async (...saisie: SaisieExercice): Promise<void> => {
   const l = lecture.value
   if (l === undefined || occupe.value) return
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire(`commandes/${commande}`, 'POST', corpsSaisie(l.exercice.id, l.empreinte, champs))
+    const cible = { id: l.exercice.id, empreinte: l.empreinte }
+    if (saisie[0] === 'definirParametresExercice') await api.definirParametresExercice({ ...cible, ...saisie[1] })
+    else if (saisie[0] === 'definirParametresPortefeuilleExercice') await api.definirParametresPortefeuilleExercice({ ...cible, ...saisie[1] })
+    else await api.definirFonctionTransverse({ ...cible, ...saisie[1] })
   } catch (e) {
     dire(e)
   } finally {

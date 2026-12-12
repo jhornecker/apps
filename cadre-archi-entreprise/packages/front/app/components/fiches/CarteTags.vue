@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useTagsParc } from '~/composables/useTagsParc'
@@ -14,7 +15,7 @@ import { analyserTag, suggererTags } from '~/utils/tags'
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const { parc, charger, recharger } = useTagsParc()
 const { erreur, executer, envoi: occupe } = useEnvoi({ generique: 'tags.erreur' })
 
@@ -35,7 +36,7 @@ const ecrire = async (nouveaux: readonly string[]): Promise<void> => {
   // Une écriture à la fois : la suivante partirait avec l'empreinte d'avant et serait refusée en conflit.
   if (occupe.value) return
   await executer(async () => {
-    await api.ecrire('commandes/modifierObjet', 'POST', { id: props.fiche.id, champs: { tags: nouveaux }, ...(props.fiche.empreinte === null ? {} : { empreinte: props.fiche.empreinte }) })
+    await api.modifierObjet({ id: props.fiche.id, champs: { tags: nouveaux }, ...(props.fiche.empreinte === null ? {} : { empreinte: props.fiche.empreinte }) })
     saisie.value = ''
     ouvert.value = false
     emit('change')

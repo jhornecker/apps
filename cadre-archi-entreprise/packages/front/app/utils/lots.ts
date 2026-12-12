@@ -1,32 +1,7 @@
-import type { ChoixEquipeApi, EquipeLueApi } from '~/utils/equipes'
 import type { CouleurStatut } from '~/utils/statuts'
+import type { LienLotApi, LotInitApi } from '~/api/roadmap.types'
 
-/** Forme de `GET /objets/:id/lots` telle que le front la lit (le contrat complet est côté API). */
-export type LienLotApi =
-  | { type: 'touche'; cible: string; nature: string }
-  | { type: 'depend_de'; cible: string; nature: string; criticite: string; justification: string | null; livrableAttendu: string | null }
-export type PeriodeApi = { debut: string; fin: string }
-export type LotInitApi = {
-  id: string; titre: string; statut: string; livrables: string | null; dureeTrimestres: number | null; liens: readonly LienLotApi[]
-  statutsAtteignables: readonly string[]; supprimable: boolean; alertes: readonly string[]; periode: PeriodeApi | null
-  /** UX-E12-L1 et L2 : trimestre saisi (`null` : à la suite), équipe, lot précédent d'un lot « à la suite » (`null` : il suit le démarrage de l'initiative). */
-  demarrage?: string | null; equipe?: string | null; suiteDe?: string | null
-  /** Équipe propre du lot (déclarée ou ancien texte non reconnu) et équipe qui le porte (la sienne, sinon celle de l'initiative). */
-  equipePropre?: EquipeLueApi | null; equipeEffective?: EquipeLueApi | null
-  taille?: string | null; chargeJh?: number | null; confiance?: string | null
-  alertesDependances?: readonly { code: string; niveau: 'rouge' | 'orange'; cible: string }[]
-}
-export type ConsolidationApi = {
-  lots: readonly { id: string | null; statut: string; implicite: boolean; periode: PeriodeApi | null; alerte: string | null }[]
-  implicite: boolean; periode: PeriodeApi | null; avancement: { livres: number; total: number }
-  etat: 'non_demarree' | 'en_cours' | 'livree'; alerte: 'orange' | 'rouge' | null
-}
-export type LotsInitiativeApi = { initiative: string; etape: string; modifiable: boolean; demarrage: string | null; dureeTrimestres: number | null; minimum: number; reste: number; lots: readonly LotInitApi[]; consolidation: ConsolidationApi
-  /** Équipe affectée à l'initiative (ses lots en héritent) et équipes proposées à la saisie, groupées par le serveur. */
-  equipeInitiative?: EquipeLueApi | null; choixEquipes?: readonly ChoixEquipeApi[]
-  /** Capacité active : un lot peut porter des jours estimés. */
-  estimationJours?: boolean
-}
+export type { LienLotApi, PeriodeApi, LotInitApi, ConsolidationApi, LotsInitiativeApi } from '~/api/roadmap.types'
 
 const COULEURS_LOT: Readonly<Record<string, CouleurStatut>> = { a_planifier: 'brouillon', planifie: 'attente', en_cours: 'nuance', livre: 'conforme', abandonne: 'brouillon' }
 const COULEURS_ETAT: Readonly<Record<string, CouleurStatut>> = { non_demarree: 'brouillon', en_cours: 'attente', livree: 'conforme' }

@@ -1,5 +1,8 @@
-import { calculerBadges, type SourceFlash, type SourceListe, type SourceMatrice } from '~/utils/badges'
+import { useApiFlash } from '~/api/flash'
+import { useApiObjets } from '~/api/objets'
+import { calculerBadges } from '~/utils/badges'
 import type { Badges } from '~/utils/menu'
+import { useApiEnjeux } from '~/api/enjeux'
 
 /**
  * Badges du menu : agrège des requêtes existantes. Une source en erreur masque son badge, jamais la page.
@@ -7,7 +10,9 @@ import type { Badges } from '~/utils/menu'
  */
 export const useBadges = () => {
   const badges = useState<Badges>('badges', () => ({}))
-  const api = useApi()
+  const apiObjets = useApiObjets()
+  const apiFlash = useApiFlash()
+  const apiEnjeux = useApiEnjeux()
   const { etat } = useSession()
   const recharger = async (): Promise<void> => {
     if (etat.value.sansRole === true) {
@@ -15,10 +20,10 @@ export const useBadges = () => {
       return
     }
     const [flash, matrice, regles, technologies] = await Promise.all([
-      api.lire<SourceFlash>('flash').catch(() => undefined),
-      api.lire<SourceMatrice>('matrice-gaps').catch(() => undefined),
-      api.lire<SourceListe>('objets?type=regle&statut=active').catch(() => undefined),
-      api.lire<SourceListe>('objets?type=technologie&statut=active').catch(() => undefined),
+      apiFlash.lireFlash().catch(() => undefined),
+      apiEnjeux.lireMatriceGaps({ requete: '' }).catch(() => undefined),
+      apiObjets.listerObjets({ type: 'regle', statut: 'active' }).catch(() => undefined),
+      apiObjets.listerObjets({ type: 'technologie', statut: 'active' }).catch(() => undefined),
     ])
     badges.value = calculerBadges({ flash, matrice, reglesActives: regles, technologiesActives: technologies })
   }

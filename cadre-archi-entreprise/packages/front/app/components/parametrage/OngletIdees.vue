@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiIdees } from '~/api/idees'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -9,7 +10,7 @@ import type { ReglagesIdeesApi } from '~/utils/ideation'
  * Architecte seul : le serveur contrôle, ici on saisit et on appelle `modifierParametrageIdees`. Rien n'expire d'un coup : le passage du planificateur applique le réglage.
  */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiIdees()
 const { envoi, erreur, executer } = useEnvoi()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const lu = ref<ReglagesIdeesApi | null>(null)
@@ -18,7 +19,7 @@ const rappel = ref('')
 const message = ref('')
 const charger = async (): Promise<void> => {
   try {
-    lu.value = await api.lire<ReglagesIdeesApi>('parametrage/idees')
+    lu.value = await api.lireParametrageIdees()
     duree.value = String(lu.value.reglages.dureeVieJours)
     rappel.value = String(lu.value.reglages.rappelJours)
     etat.value = 'pret'
@@ -30,7 +31,7 @@ onMounted(charger)
 const modifie = computed(() => lu.value !== null && (duree.value !== String(lu.value.reglages.dureeVieJours) || rappel.value !== String(lu.value.reglages.rappelJours)))
 const enregistrer = async (): Promise<void> => {
   message.value = ''
-  const ok = await executer(() => api.ecrire('commandes/modifierParametrageIdees', 'POST', { dureeVieJours: Number(duree.value), rappelJours: Number(rappel.value) }))
+  const ok = await executer(() => api.modifierParametrageIdees({ dureeVieJours: Number(duree.value), rappelJours: Number(rappel.value) }))
   if (ok) {
     message.value = t('ideation.parametrage.enregistre')
     await charger()

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
@@ -18,7 +19,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
  */
 const props = defineProps<{ section: SectionVue; idObjet?: string }>()
 const emit = defineEmits<{ change: [] }>()
-const api = useApi()
+const api = useApiObjets()
 const { etat: session } = useSession()
 const { actives: extensions } = useExtensions()
 const formulaire = ref<ActionConfig | undefined>(undefined)
@@ -41,8 +42,8 @@ const retirer = async (cible: string): Promise<void> => {
   retrait.value = cible
   erreur.value = ''
   try {
-    if (inverse.value) await api.ecrire(`commandes/${inverse.value.commandeRetrait}`, 'POST', inverse.value.corpsRetrait(props.idObjet, cible))
-    else await api.ecrire('commandes/gererLien', 'POST', corpsRetraitLien(props.idObjet, props.section.gerable.lien, cible))
+    if (inverse.value) await api.executerCommande(inverse.value.commandeRetrait, inverse.value.corpsRetrait(props.idObjet, cible))
+    else await api.gererLien(corpsRetraitLien(props.idObjet, props.section.gerable.lien, cible))
     emit('change')
   } catch (e) {
     dire(e, { champ: '', generique: 'action.lien.erreur_retrait' })
@@ -77,7 +78,7 @@ const apresChoix = async (cible: { id: string }): Promise<void> => {
     return
   }
   try {
-    await api.ecrire(`commandes/${reduite.commande}`, 'POST', construireCorps(reduite, {}, props.idObjet).corps)
+    await api.executerCommande(reduite.commande, construireCorps(reduite, {}, props.idObjet).corps)
     emit('change')
   } catch (e) {
     dire(e)

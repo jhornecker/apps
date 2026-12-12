@@ -1,15 +1,14 @@
 import { computed, ref } from 'vue'
+import type { ApiChat } from '~/api/chat'
 import { base64 } from '~/utils/base64'
 import {
   creerAnalyseurSse, ecrireEtatPanneau, lireEtatPanneau,
   type BlocChat, type ChoixCorrespondanceApi, type ContextePageApi, type ReponseQuestionApi, type ConversationVueApi, type EtatChatApi, type EvenementFlux, type MessageVueApi, type PropositionVueApi, type ResumeConversationApi,
 } from '~/utils/chat'
 
-/** Ce dont la session a besoin : lecture, écriture JSON, écriture en flux (SSE) et stockage du navigateur. Injectés : testable sans Nuxt. */
+/** Ce dont la session a besoin : le client d'API du chat (lectures, commandes, flux SSE) et le stockage du navigateur. Injectés : testable sans Nuxt. */
 export type OutilsChat = {
-  lire: <T>(chemin: string) => Promise<T>
-  ecrire: <T>(chemin: string, methode: 'POST', corps?: unknown) => Promise<T>
-  flux: (chemin: string, corps: unknown, signal?: AbortSignal) => Promise<Response>
+  api: ApiChat
   /** Contexte de la page affichée, envoyé avec chaque message (UX-E13-L1, F01) ; absent : `autre`. */
   contexte?: () => ContextePageApi
   /** Appelé avec l'ID d'un objet que l'assistant vient d'enregistrer : la page qui l'affiche se relit. */
@@ -81,6 +80,18 @@ export const codeDeReponse = async (r: Response): Promise<string> => {
   }
 }
 
+/** Le bloc que porte un événement du flux (question, action, proposition…) ; `undefined` pour tout autre événement. */
+const blocDeEvenement = (e: EvenementFlux): BlocChat | undefined => {
+  switch (e.type) {
+    case 'question': return { type: 'question', question: e.question, choix: e.choix, ...(e.extrait === undefined ? {} : { extrait: e.extrait }), ...(e.groupes === undefined ? {} : { groupes: e.groupes }) }
+    case 'question_tableau': return { type: 'question_tableau', lecture: e.lecture, question: e.question }
+    case 'action': return { type: 'action', code: e.code, objet: e.objet }
+    case 'correspondance': return { type: 'correspondance', correspondance: e.correspondance }
+    case 'proposition': case 'resultat': return { type: e.type, proposition: e.proposition }
+    default: return undefined
+  }
+}
+
 /**
  * Session du chat : état partagé du panneau (ouvert ou réduit, conversations, tour en cours) et ses actions. Le serveur est la
  * source de vérité : à la fin d'un tour, la conversation est relue ; les messages « locaux » ne servent qu'à montrer le flux.
@@ -111,14 +122,14 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   const chargerEtat = async (): Promise<void> => {
     try {
-      etat.value = await outils.lire<EtatChatApi>('chat/etat')
+      etat.value = await outils.api.lireEtatChat()
     } catch {
       etat.value = { actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }
     }
   }
   const listerConversations = async (): Promise<void> => {
     try {
-      conversations.value = await outils.lire<ResumeConversationApi[]>('chat/conversations')
+      conversations.value = await outils.api.listerConversations()
     } catch {
       conversations.value = []
     }
@@ -156,7 +167,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
   const recharger = async (): Promise<void> => {
     if (courante.value === null) return
     try {
-      courante.value = await outils.lire<ConversationVueApi>(`chat/conversations/${courante.value.id}`)
+      courante.value = await outils.api.lireConversation({ id: courante.value.id })
       suivreEnregistrements(true)
     } catch (e) {
       erreur.value = codeDeErreurFetch(e)
@@ -187,7 +198,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     locaux.value = []
     try {
       signalees.clear()
-      courante.value = await outils.lire<ConversationVueApi>(`chat/conversations/${id}`)
+      courante.value = await outils.api.lireConversation({ id })
       suivreEnregistrements(false)
       vue.value = 'conversation'
       if (masseEnCours()) void suivreMasse()
@@ -207,7 +218,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     locaux.value = []
     degrade.value = false
     try {
-      const c = await outils.ecrire<{ id: string }>('commandes/creerConversation', 'POST', {})
+      const c = await outils.api.creerConversation()
       await choisir(c.id)
       await listerConversations()
     } catch (e) {
@@ -217,7 +228,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   const supprimer = async (id: string): Promise<void> => {
     try {
-      await outils.ecrire('commandes/supprimerConversation', 'POST', { id })
+      await outils.api.supprimerConversation({ id })
       if (courante.value?.id === id) {
         courante.value = null
         memoriser()
@@ -237,6 +248,13 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
+  /** Ajoute un bloc à la dernière réponse locale de l'assistant, ou en ouvre une. */
+  const ajouterBloc = (bloc: BlocChat, vus: readonly string[]): void => {
+    const dernier = locaux.value.at(-1)
+    if (dernier?.role === 'assistant') locaux.value = [...locaux.value.slice(0, -1), { ...dernier, blocs: [...dernier.blocs, bloc] }]
+    else locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: '', outils: [...vus], blocs: [bloc], coupee: false }]
+  }
+
   const appliquer = (e: EvenementFlux, vus: string[]): void => {
     if (e.type === 'outil') {
       if (e.statut === 'en_cours') outil.value = e.nom
@@ -247,19 +265,30 @@ export const creerSessionChat = (outils: OutilsChat) => {
     } else if (e.type === 'texte') {
       locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: e.fragment, outils: [...vus], blocs: [], coupee: false }]
       vus.length = 0
-    } else if (e.type === 'question' || e.type === 'question_tableau' || e.type === 'action' || e.type === 'proposition' || e.type === 'resultat' || e.type === 'correspondance') {
-      const bloc: BlocChat = e.type === 'question' ? { type: 'question', question: e.question, choix: e.choix, ...(e.extrait === undefined ? {} : { extrait: e.extrait }), ...(e.groupes === undefined ? {} : { groupes: e.groupes }) }
-        : e.type === 'question_tableau' ? { type: 'question_tableau', lecture: e.lecture, question: e.question }
-        : e.type === 'action' ? { type: 'action', code: e.code, objet: e.objet }
-        : e.type === 'correspondance' ? { type: 'correspondance', correspondance: e.correspondance } : { type: e.type, proposition: e.proposition }
-      const dernier = locaux.value.at(-1)
-      if (dernier?.role === 'assistant') locaux.value = [...locaux.value.slice(0, -1), { ...dernier, blocs: [...dernier.blocs, bloc] }]
-      else locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: '', outils: [...vus], blocs: [bloc], coupee: false }]
     } else if (e.type === 'erreur') {
       erreur.value = e.code
       detailErreur.value = e.parametres === undefined ? null : { code: e.code, parametres: e.parametres }
+    } else if (e.type === 'fin') degrade.value = e.degrade
+    else {
+      const bloc = blocDeEvenement(e)
+      if (bloc !== undefined) ajouterBloc(bloc, vus)
     }
-    else if (e.type === 'fin') degrade.value = e.degrade
+  }
+
+  /** Lit la réponse du serveur (flux ou texte d'un bloc) et applique chaque événement. */
+  const consommer = async (r: Response, vus: string[]): Promise<void> => {
+    const analyse = creerAnalyseurSse()
+    if (r.body === null) {
+      for (const e of analyse(await r.text() + '\n\n')) appliquer(e, vus)
+      return
+    }
+    const lecteur = r.body.getReader()
+    const decodeur = new TextDecoder()
+    for (;;) {
+      const lu = await lecteur.read()
+      if (lu.done) break
+      for (const e of analyse(decodeur.decode(lu.value, { stream: true }))) appliquer(e, vus)
+    }
   }
 
   const envoyer = async (texte: string, reponse?: { correspondance: string; choix: ChoixCorrespondanceApi }, reponseQuestion?: ReponseQuestionApi): Promise<void> => {
@@ -276,23 +305,13 @@ export const creerSessionChat = (outils: OutilsChat) => {
     controleur = new AbortController()
     const vus: string[] = []
     try {
-      const r = await outils.flux('chat/messages', { conversation: conversation.id, texte: t, contexte: outils.contexte?.() ?? { page: 'autre' }, ...(reponse === undefined ? {} : { reponse }), ...(reponseQuestion === undefined ? {} : { reponseQuestion }) }, controleur.signal)
+      const r = await outils.api.envoyerMessage({ conversation: conversation.id, texte: t, contexte: outils.contexte?.() ?? { page: 'autre' }, ...(reponse === undefined ? {} : { reponse }), ...(reponseQuestion === undefined ? {} : { reponseQuestion }) }, controleur.signal)
       if (!r.ok) {
         erreur.value = await codeDeReponse(r)
         locaux.value = []
         return
       }
-      const analyse = creerAnalyseurSse()
-      if (r.body === null) for (const e of analyse(await r.text() + '\n\n')) appliquer(e, vus)
-      else {
-        const lecteur = r.body.getReader()
-        const decodeur = new TextDecoder()
-        for (;;) {
-          const lu = await lecteur.read()
-          if (lu.done) break
-          for (const e of analyse(decodeur.decode(lu.value, { stream: true }))) appliquer(e, vus)
-        }
-      }
+      await consommer(r, vus)
     } catch (e) {
       if (controleur.signal.aborted) return
       erreur.value = estDelaiDepasse(e) ? 'api_delai' : 'connexion_perdue'
@@ -327,7 +346,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     try {
       for (const f of fichiers) {
         try {
-          await outils.ecrire('commandes/deposerFichierChat', 'POST', { conversation: id, nom: f.name, contenuBase64: base64(new Uint8Array(await f.arrayBuffer())) })
+          await outils.api.deposerFichierChat({ conversation: id, nom: f.name, contenuBase64: base64(new Uint8Array(await f.arrayBuffer())) })
         } catch (e) {
           erreur.value = codeDeErreurFetch(e)
           break
@@ -339,13 +358,13 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
-  const agirSurProposition = async (id: string, commande: string, corps: Record<string, unknown>, suivre = false): Promise<boolean> => {
+  const agirSurProposition = async (id: string, agir: (e: { conversation: string; proposition: string }) => Promise<unknown>, suivre = false): Promise<boolean> => {
     if (courante.value === null || occupees.value.includes(id)) return false
     erreur.value = null
     occupees.value = [...occupees.value, id]
     if (suivre) void suivreMasse(() => occupees.value.includes(id))
     try {
-      await outils.ecrire(`commandes/${commande}`, 'POST', { conversation: courante.value.id, proposition: id, ...corps })
+      await agir({ conversation: courante.value.id, proposition: id })
       return true
     } catch (e) {
       erreur.value = codeDeErreurFetch(e)
@@ -355,16 +374,16 @@ export const creerSessionChat = (outils: OutilsChat) => {
       await recharger()
     }
   }
-  const confirmer = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerProposition', { jeton })
+  const confirmer = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerProposition({ ...e, jeton }))
   /** « Oui, enregistrer » d'une modification : même jeton, même route que le « oui » tapé (le serveur reconnaît le mot ; le front ne l'interprète pas). */
-  const confirmerModification = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerModification', { jeton })
+  const confirmerModification = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerModification({ ...e, jeton }))
   /** « Oui, appliquer les n lignes » : même jeton que le « oui » tapé ; le serveur applique par paquets, la session relit la progression. */
-  const confirmerMasse = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerMasse', { jeton }, true)
+  const confirmerMasse = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerMasse({ ...e, jeton }), true)
   /** « Reprendre » une application interrompue : le serveur rejoue les lignes non tentées (les mêmes lignes, les mêmes valeurs). */
-  const reprendreMasse = (id: string): Promise<boolean> => agirSurProposition(id, 'reprendreMasse', {}, true)
+  const reprendreMasse = (id: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.reprendreMasse(e), true)
   /** « Arrêter » une application en cours : le serveur s'arrête à la fin du paquet en cours (`arretDemande`), les lignes faites restent faites. Le geste est servi (`gestes.arreter`). */
-  const arreterMasse = (id: string): Promise<boolean> => agirSurProposition(id, 'arreterMasse', {}, true)
-  const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, 'annulerProposition', {})
+  const arreterMasse = (id: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.arreterMasse(e), true)
+  const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.annulerProposition(e))
 
   const ouvrir = async (): Promise<void> => {
     ouvert.value = true

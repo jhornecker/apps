@@ -1,37 +1,7 @@
 import { extensionDe } from '~/utils/depot'
+import type { NatureSignal, ObjetImporteApi } from '~/api/import.types'
 
-/**
- * Import et revue : vues sur un lot de la zone de préparation. Le serveur calcule erreurs, doublons et signaux ; le front les
- * classe et les compte (filtres, regroupements), sans règle métier. Tout texte venu d'un document reste une donnée : affiché
- * échappé, jamais interprété.
- */
-export type NatureSignal = 'doublon' | 'contradiction' | 'lien_suppose'
-export type SignalApi = { nature: NatureSignal; avec: string[]; detail: string }
-export type ErreurLigneApi = { colonne: string; code: string }
-export type DoublonApi = { nature: string; avec: string }
-export type ObjetImporteApi = {
-  cle: string
-  type: string
-  feuille: string
-  ligne: number
-  id: string
-  statut: string
-  brut: Record<string, string>
-  erreurs: ErreurLigneApi[]
-  doublons: DoublonApi[]
-  integreAvec: string | null
-  origine: 'gabarit' | 'assistant'
-  source: { document: string; repere: string; extrait: string } | null
-  signaux: SignalApi[]
-  /** Colonnes lues mais ignorées (UX-E11 : extension Budget inactive). */
-  avertissements: { colonne: string; code: 'extension_inactive' }[]
-  adr: string | null
-}
-export type DocumentVerseApi = { nom: string; format: string; caracteres: number }
-export type LotApi = { id: string; fichier: string; auteur: string; deposeLe: string; objets: ObjetImporteApi[]; documents: DocumentVerseApi[]; modele: string | null; versionPrompt: string | null }
-export type ResumeLotApi = {
-  id: string; fichier: string; deposeLe: string; total: number; aRevoir: number; valides: number; rejetes: number; fusionnes: number; arbitres: number
-}
+export type { NatureSignal, SignalApi, ErreurLigneApi, DoublonApi, ObjetImporteApi, DocumentVerseApi, LotApi, ResumeLotApi } from '~/api/import.types'
 
 export const FILTRES = ['tous', 'contradiction', 'doublon', 'lien_suppose'] as const
 export type FiltreImport = (typeof FILTRES)[number]

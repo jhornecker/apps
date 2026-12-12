@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Cartouche, { type ChiffreCartouche } from '~/components/socle/Cartouche.vue'
@@ -14,7 +15,7 @@ import { lireTrimestre } from '~/utils/trimestres'
 const props = defineProps<{ id: string; objet: Readonly<Record<string, unknown>>; version?: string | null | undefined; exerciceId?: string | undefined }>()
 const { t } = useI18n()
 const { formaterMontant, formaterK, formaterNombre } = useFormatBudget()
-const api = useApi()
+const api = useApiBudget()
 const { libelle, charger: chargerParametrage } = useParametrage()
 
 const lecture = ref<LectureMontantsInitiativeApi | undefined>(undefined)

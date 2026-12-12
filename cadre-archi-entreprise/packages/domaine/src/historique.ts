@@ -139,27 +139,40 @@ const lire = (o: object, cle: string): unknown => (o as Record<string, unknown>)
 const estObjet = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const scalaire = (v: unknown): v is number | string | boolean => typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean'
 
+const sommeMontants = (valeur: unknown): number =>
+  Array.isArray(valeur) ? valeur.reduce((somme: number, s: unknown) => somme + (estObjet(s) && typeof s['montant'] === 'number' ? s['montant'] : 0), 0) : 0
+
+/** UX-E04-F21 : des lignes d'enveloppe se résument par le montant de chaque nature (`capex:1000,opex:500`), nul sans ligne ; le total est suivi par `enveloppe`. */
+const resumerEnveloppeLignes = (valeur: unknown): ValeurHistorique => {
+  if (!Array.isArray(valeur) || valeur.length === 0) return null
+  const parNature = (nature: string): number => valeur.reduce((t: number, l: unknown) => t + (estObjet(l) && l['nature'] === nature && typeof l['montant'] === 'number' ? l['montant'] : 0), 0)
+  return (['capex', 'opex'] as const).filter((n) => valeur.some((l: unknown) => estObjet(l) && l['nature'] === n)).map((n) => `${n}:${String(parNature(n))}`).join(',')
+}
+
+/**
+ * Champs composés résumés par **un** de leurs membres : `etalement` par `build`, `run` par `annuel`, une revue du reste à faire (UX-E04-F14) par son trimestre
+ * d'arrêt, une clôture de campagne (UX-E04-F15) par la décision qui l'acte.
+ */
+const MEMBRE_RESUME: ReadonlyMap<string, readonly [string, 'number' | 'string']> = new Map([
+  ['etalement', ['build', 'number']], ['resteAFaire', ['arrete', 'string']], ['cloture', ['decision', 'string']], ['run', ['annuel', 'number']],
+])
+
+const membreResume = (valeur: unknown, cle: string, type: 'number' | 'string'): number | string | null => {
+  const v = estObjet(valeur) ? valeur[cle] : undefined
+  if (type === 'number') return typeof v === 'number' ? v : null
+  return typeof v === 'string' ? v : null
+}
+
 /**
  * RG-HIS-03 : résumé scalaire d'un champ composé. `sousEnveloppes` → Σ `montant` (0 si vide) ; `etalement` → `build` ou `null` ;
  * `run` → `annuel` ou `null` ; liste de codes (portefeuilles d'une campagne) → codes triés, séparés par des virgules ; nombre, chaîne, booléen, `null` tels
  * quels ; tout autre objet ou tableau → `null` (jamais d'objet brut).
  */
 export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique => {
-  if (champ === 'sousEnveloppes') {
-    return Array.isArray(valeur) ? valeur.reduce((somme: number, s: unknown) => somme + (estObjet(s) && typeof s['montant'] === 'number' ? s['montant'] : 0), 0) : 0
-  }
-  /** UX-E04-F21 : des lignes d'enveloppe se résument par le montant de chaque nature (`capex:1000,opex:500`), nul sans ligne ; le total est suivi par `enveloppe`. */
-  if (champ === 'enveloppeLignes') {
-    if (!Array.isArray(valeur) || valeur.length === 0) return null
-    const parNature = (nature: string): number => valeur.reduce((t: number, l: unknown) => t + (estObjet(l) && l['nature'] === nature && typeof l['montant'] === 'number' ? l['montant'] : 0), 0)
-    return (['capex', 'opex'] as const).filter((n) => valeur.some((l: unknown) => estObjet(l) && l['nature'] === n)).map((n) => `${n}:${String(parNature(n))}`).join(',')
-  }
-  if (champ === 'etalement') return estObjet(valeur) && typeof valeur['build'] === 'number' ? valeur['build'] : null
-  /** UX-E04-F14 : une revue du reste à faire se résume par son trimestre d'arrêt. */
-  if (champ === 'resteAFaire') return estObjet(valeur) && typeof valeur['arrete'] === 'string' ? valeur['arrete'] : null
-  /** UX-E04-F15 : une clôture de campagne se résume par la décision qui l'acte. */
-  if (champ === 'cloture') return estObjet(valeur) && typeof valeur['decision'] === 'string' ? valeur['decision'] : null
-  if (champ === 'run') return estObjet(valeur) && typeof valeur['annuel'] === 'number' ? valeur['annuel'] : null
+  if (champ === 'sousEnveloppes') return sommeMontants(valeur)
+  if (champ === 'enveloppeLignes') return resumerEnveloppeLignes(valeur)
+  const membre = MEMBRE_RESUME.get(champ)
+  if (membre !== undefined) return membreResume(valeur, membre[0], membre[1])
   if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string')) return valeur.length === 0 ? null : valeur.toSorted(comparerCodes).join(',')
   return scalaire(valeur) ? valeur : null
 }
@@ -180,32 +193,38 @@ const parCode = (valeur: unknown, cle: string): Map<string, Record<string, unkno
 }
 const triCodes = (codes: Iterable<string>): string[] => [...new Set(codes)].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 
+/** Changements d'un champ déplié par code (`portefeuilles`, `transverses`, `campagnes`) : une ligne par code et par sous-champ qui diffère. */
+const changementsParCode = (champ: keyof typeof SOUS_CHAMPS_PAR_CODE, avant: unknown, apres: unknown): ChangementChamp[] => {
+  const { cle, sous } = SOUS_CHAMPS_PAR_CODE[champ]
+  const a = parCode(avant, cle)
+  const b = parCode(apres, cle)
+  const lignes: ChangementChamp[] = []
+  for (const code of triCodes([...a.keys(), ...b.keys()])) {
+    for (const champSous of sous) {
+      const va = resumerValeur(champSous, a.get(code)?.[champSous] ?? null)
+      const vb = resumerValeur(champSous, b.get(code)?.[champSous] ?? null)
+      if (va !== vb) lignes.push({ champ: champSous, cle: code, avant: va, apres: vb })
+    }
+  }
+  return lignes
+}
+
+/** Changements de `transversesPct` : une ligne par code dont le pourcentage diffère. */
+const changementsTransversesPct = (champ: string, avant: unknown, apres: unknown): ChangementChamp[] => {
+  const a = estObjet(avant) ? avant : {}
+  const b = estObjet(apres) ? apres : {}
+  return triCodes([...Object.keys(a), ...Object.keys(b)]).flatMap((code) => {
+    const va = resumerValeur(champ, a[code] ?? null)
+    const vb = resumerValeur(champ, b[code] ?? null)
+    return va === vb ? [] : [{ champ, cle: code, avant: va, apres: vb }]
+  })
+}
+
 /** Changements d'**un** champ : déplié par code pour `portefeuilles`, `transverses` et `transversesPct`, résumé sinon (RG-HIS-02, RG-HIS-03). */
 const changementsChamp = (champ: string, avant: unknown, apres: unknown, tableaux: boolean): ChangementChamp[] => {
   if (memeValeur(avant, apres)) return []
-  if (champ === 'portefeuilles' || champ === 'transverses' || champ === 'campagnes') {
-    const { cle, sous } = SOUS_CHAMPS_PAR_CODE[champ]
-    const a = parCode(avant, cle)
-    const b = parCode(apres, cle)
-    const lignes: ChangementChamp[] = []
-    for (const code of triCodes([...a.keys(), ...b.keys()])) {
-      for (const champSous of sous) {
-        const va = resumerValeur(champSous, a.get(code)?.[champSous] ?? null)
-        const vb = resumerValeur(champSous, b.get(code)?.[champSous] ?? null)
-        if (va !== vb) lignes.push({ champ: champSous, cle: code, avant: va, apres: vb })
-      }
-    }
-    return lignes
-  }
-  if (champ === 'transversesPct') {
-    const a = estObjet(avant) ? avant : {}
-    const b = estObjet(apres) ? apres : {}
-    return triCodes([...Object.keys(a), ...Object.keys(b)]).flatMap((code) => {
-      const va = resumerValeur(champ, a[code] ?? null)
-      const vb = resumerValeur(champ, b[code] ?? null)
-      return va === vb ? [] : [{ champ, cle: code, avant: va, apres: vb }]
-    })
-  }
+  if (champ === 'portefeuilles' || champ === 'transverses' || champ === 'campagnes') return changementsParCode(champ, avant, apres)
+  if (champ === 'transversesPct') return changementsTransversesPct(champ, avant, apres)
   const resume = (v: unknown): ValeurHistorique => (tableaux && Array.isArray(v) && champ !== 'sousEnveloppes' && champ !== 'enveloppeLignes' ? v.length : resumerValeur(champ, v))
   return [{ champ, cle: null, avant: resume(avant), apres: resume(apres) }]
 }

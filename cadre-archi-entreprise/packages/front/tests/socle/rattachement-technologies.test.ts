@@ -24,7 +24,7 @@ const attendre = async (): Promise<void> => {
   await flushPromises()
 }
 const permis = { permis: true, raison: null }
-const lire = (nom: string, q: string): string => requeteProduits(nom, q)
+const lire = (nom: string, q: string): string => `technologies/produits?${requeteProduits(nom, q)}`
 const reponses = (m: Record<string, RechercheProduitsApi>) => api(async (c) => m[c] ?? L.rechercheSansProposition)
 const emisChoix = (w: { emitted: (e: string) => unknown[][] | undefined }) => w.emitted('choisi')?.at(-1)?.[0]
 
@@ -87,7 +87,7 @@ describe('RechercheProduit', () => {
     await champ.setValue('q'.repeat(100))
     await attendre()
     expect(lu).toHaveBeenLastCalledWith(`technologies/produits?nom=${'n'.repeat(80)}&q=${'q'.repeat(80)}`)
-    expect(requeteProduits('a'.repeat(200), 'b'.repeat(200)).length).toBe('technologies/produits?nom=&q='.length + 160)
+    expect(requeteProduits('a'.repeat(200), 'b'.repeat(200)).length).toBe('nom=&q='.length + 160)
   })
   it('envoie le produit normalisé rendu par le serveur, sans le recalculer (saisie « Rédis »)', async () => {
     reponses({ [lire('Redis', '')]: L.rechercheVide, [lire('Redis', 'Rédis')]: L.rechercheAccentuee })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -18,7 +19,7 @@ import type { PassageExerciceApi, ResultatOuvertureApi } from '~/utils/passage'
 const props = defineProps<{ exercice: string; titre: string; peutPasser: boolean; annee: number; empreinte?: string | undefined }>()
 const emit = defineEmits<{ ouvert: [resultat: ResultatOuvertureApi] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const f = useFormatBudget()
 const { envoi, erreur, executer, dire } = useEnvoi()
 const ouvre = ref(false)
@@ -31,7 +32,7 @@ const ouvrir = async (): Promise<void> => {
   chargement.value = true
   erreur.value = ''
   try {
-    passage.value = await api.lire<PassageExerciceApi>(`budget/exercices/${encodeURIComponent(props.exercice)}/passage`)
+    passage.value = await api.lirePassageExercice({ exercice: props.exercice })
     titreSuivant.value = t('budget.passage.titre_defaut', { annee: passage.value.annee })
   } catch (e) {
     dire(e)
@@ -49,7 +50,7 @@ const confirmer = async (): Promise<void> => {
   if (!peutOuvrir.value) return
   let resultat: ResultatOuvertureApi | undefined
   const ok = await executer(async () => {
-    resultat = await api.ecrire<ResultatOuvertureApi>('commandes/ouvrirExerciceSuivant', 'POST', { exercice: props.exercice, ...(props.empreinte === undefined ? {} : { empreinte: props.empreinte }), titre: titreSuivant.value.trim() })
+    resultat = await api.ouvrirExerciceSuivant({ exercice: props.exercice, ...(props.empreinte === undefined ? {} : { empreinte: props.empreinte }), titre: titreSuivant.value.trim() })
   })
   if (ok && resultat !== undefined) {
     fermer()

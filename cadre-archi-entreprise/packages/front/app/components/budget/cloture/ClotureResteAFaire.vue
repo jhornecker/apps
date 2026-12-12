@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
@@ -19,7 +20,7 @@ import { trierAvecFixes, type Sens } from '~/utils/tableau'
 const props = defineProps<{ lignes: readonly LigneResteAFaireApi[]; exercice: string; campagne: string; court: string; desactive: boolean }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t, n } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const f = useFormatBudget()
 const envoi = useEnvoi()
 const base = useId()
@@ -48,7 +49,7 @@ const reviser = async (l: LigneResteAFaireApi, changement: Parameters<typeof cor
     remise.value++
     return
   }
-  const ok = await envoi.executer(() => api.ecrire('commandes/reviserResteAFaire', 'POST', corps))
+  const ok = await envoi.executer(() => api.reviserResteAFaire(corps))
   remise.value++
   if (ok) emit('modifie')
 }
@@ -120,13 +121,13 @@ const actif = (l: LigneResteAFaireApi): boolean => l.modifiable && l.apercu !== 
             :key="`r-${remise}`"
             type="number"
             min="0"
-            step="10"
+            step="1000"
             class="champ"
-            :value="Math.round((de(ligne).apercu?.resteAFaire ?? 0) / 1000)"
+            :value="Math.round(de(ligne).apercu?.resteAFaire ?? 0)"
             :disabled="!actif(de(ligne))"
             :aria-label="t('budget.cloture.reste.aria_reste', { id: de(ligne).initiative })"
             :data-reste="de(ligne).initiative"
-            @change="(e) => { const v = nombre(e); if (v !== null && v >= 0) void reviser(de(ligne), { resteAFaire: v * 1000 }); else remise++ }"
+            @change="(e) => { const v = nombre(e); if (v !== null && v >= 0) void reviser(de(ligne), { resteAFaire: Math.round(v) }); else remise++ }"
           >
         </template>
         <template #cell-duree_restante="{ ligne }">

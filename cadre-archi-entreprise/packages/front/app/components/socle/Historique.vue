@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import Auteur from '~/components/socle/Auteur.vue'
+import NomPersonne from '~/components/socle/NomPersonne.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { useFormatHistorique } from '~/composables/useFormatHistorique'
 import type { EntreeHistoriqueApi, NoteSourceApi } from '~/utils/historique'
+import { nomAffiche, type NomsApi } from '~/utils/personnes'
 
 /**
  * Historique d'un objet (UX-E04-F03) : une entrée par écriture, de la plus récente à la plus ancienne (l'API les range ainsi) : quand,
@@ -13,6 +14,8 @@ import type { EntreeHistoriqueApi, NoteSourceApi } from '~/utils/historique'
  */
 const props = defineProps<{
   entrees: readonly EntreeHistoriqueApi[]
+  /** Noms des auteurs (servis par l'API) ; absent : les identifiants. */
+  noms?: NomsApi
   libelleCle?: (code: string) => string
   nomSnapshot?: (id: string) => string | undefined
 }>()
@@ -22,7 +25,7 @@ const cle = (code: string): string => props.libelleCle?.(code) ?? code
 const champ = (c: { champ: string; cle: string | null }): string => (c.cle === null ? f.champ(c.champ) : `${f.champ(c.champ)} · ${cle(c.cle)}`)
 /** « Saisie de a.durand, via l'assistant » (UX-E13-F03), suivie du repère de la saisie (`PRO-2`) : l'écriture est celle de l'utilisateur, faite par le canal de l'assistant. */
 const saisie = (auteur: string, repere: string | null, source: NoteSourceApi | null): string => {
-  const texte = t('historique.saisie_canal', { saisie: t('historique.saisie_de', { auteur }), canal: t('historique.canal.assistant') })
+  const texte = t('historique.saisie_canal', { saisie: t('historique.saisie_de', { auteur: nomAffiche(props.noms, auteur) }), canal: t('historique.canal.assistant') })
   const proposition = repere?.split('.').at(-1)
   const avecRepere = proposition === undefined || proposition === '' ? texte : `${texte} ${t('budget.symbole.point')} ${t('historique.repere', { repere: proposition })}`
   // UX-E13-L3 : la source de la saisie (genre et nom du fichier, jamais son texte), rendue en texte échappé.
@@ -49,7 +52,10 @@ const quand = (instant: string): string => d(new Date(instant), 'heure')
     >
       <div class="entete">
         <span class="quand">{{ t('fiche.historique.version', { date: quand(e.instant) }) }}</span>
-        <Auteur :nom="e.auteur" />
+        <NomPersonne
+          :id="e.auteur"
+          :noms="noms"
+        />
         <Pill
           v-if="e.horsApplication"
           :libelle="t('fiche.historique.hors_application')"

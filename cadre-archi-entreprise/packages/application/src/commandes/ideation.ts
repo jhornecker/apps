@@ -88,6 +88,12 @@ export const deposerIdee =
     })
   }
 
+/** Champs de l'idée effectivement reçus (un champ absent reste inchangé). */
+const champsRecus = (entree: EntreeModifierIdee): Partial<Pick<Idee, 'titre' | 'corps' | 'gains' | 'portefeuille' | 'liensDocuments'>> =>
+  Object.fromEntries(
+    (['titre', 'corps', 'gains', 'portefeuille', 'liensDocuments'] as const).filter((k) => entree[k] !== undefined).map((k) => [k, entree[k]]),
+  )
+
 /** Modifie une idée : le demandeur, ou l'architecte, tant qu'elle est à l'étude. Seuls les champs reçus changent. */
 export const modifierIdee =
   (deps: DepsIdeation) =>
@@ -124,11 +130,7 @@ export const modifierIdee =
       }
       const ecrit = await enregistrer(deps, {
         ...idee, liens, visuel,
-        ...(entree.titre === undefined ? {} : { titre: entree.titre }),
-        ...(entree.corps === undefined ? {} : { corps: entree.corps }),
-        ...(entree.gains === undefined ? {} : { gains: entree.gains }),
-        ...(entree.portefeuille === undefined ? {} : { portefeuille: entree.portefeuille }),
-        ...(entree.liensDocuments === undefined ? {} : { liensDocuments: entree.liensDocuments }),
+        ...champsRecus(entree),
       }, u.id)
       if (!ecrit.ok) {
         if (nouveau !== undefined) await deps.documents?.supprimer(nouveau)
@@ -230,6 +232,44 @@ const gainsEnCommentaire = (gains: GainsIdee): string | null => {
   return parties.length === 0 ? null : `Gains estimés par le demandeur : ${parties.join(' · ')}. Indicatifs, non repris dans la valeur de l'initiative.`
 }
 
+/** Crée l'initiative d'une idée incorporée : enjeux vivants repris (les abandonnés sont cités à part), commentaires, pièces jointes copiées. */
+const creerInitiativeDepuisIdee = async (
+  deps: DepsIdeation, idee: Idee, entree: EntreeIncorporerIdee, auteur: string, jour: string,
+): Promise<Result<{ initiative: IniId; enjeuxIgnores: EnjId[] }, ErreurCommande>> => {
+  const enjeuxIgnores: EnjId[] = []
+  const enjeux: EnjId[] = []
+  for (const cible of enjeuxDeIdee(idee)) {
+    const enjeu = await deps.depot.lire(cible)
+    // RG-IEJ-03 : un enjeu abandonné depuis le dépôt est sauté et cité dans la réponse.
+    if (enjeu.ok && enjeu.valeur.type === 'enjeu' && enjeu.valeur.statut !== 'abandonne') enjeux.push(enjeu.valeur.id)
+    else enjeuxIgnores.push(cible)
+  }
+  const commentaire = (texte: string): Commentaire => ({ auteur, date: jour, source: 'manuel', texte })
+  const gains = idee.gains === null ? null : gainsEnCommentaire(idee.gains)
+  const commentaires = [
+    ...(gains === null ? [] : [commentaire(gains)]),
+    ...idee.liensDocuments.map((d) => commentaire(`Document lié à l'idée ${idee.id} : ${d.libelle} (${d.url})`)),
+  ]
+  const idIni = SchemaIniId.parse(await prochainId(deps.depot, 'initiative'))
+  // Pièces jointes copiées sous l'initiative ; l'idée garde les siennes.
+  const pieces: PieceJointe[] = []
+  for (const p of idee.piecesJointes) {
+    const contenu = await deps.documents?.lire(p.chemin)
+    if (contenu === undefined || deps.documents === undefined) continue
+    pieces.push({ ...p, chemin: await deps.documents.deposer(idIni, extensionDe(p.chemin), contenu) })
+  }
+  const creee = await creerAvecId(deps, idIni, {
+    id: idIni, type: 'initiative', statut: 'en_qualification', titre: entree.titre ?? idee.titre, categorie: entree.categorie, portefeuille: entree.portefeuille, porteur: null,
+    ideeOrigine: idee.id, tags: [], corps: idee.corps, valeur: Valeur.parse({}), qualification: {}, liens: liensSert(enjeux), commentaires, piecesJointes: pieces,
+    creeLe: jour, creePar: auteur,
+  }, auteur)
+  if (!creee.ok) {
+    for (const p of pieces) await deps.documents?.supprimer(p.chemin)
+    return creee
+  }
+  return ok({ initiative: idIni, enjeuxIgnores })
+}
+
 /**
  * Incorpore une idée (LLD § 4.4), en une fois et sous le verrou d'écriture : l'initiative est créée « En qualification » avec la description, les enjeux visés
  * (liens directs), les gains en commentaire et les documents ; puis l'idée passe `incorporee`. Reprise après panne : une initiative qui porte déjà
@@ -253,42 +293,9 @@ export const incorporerIdee =
       if (!gouvernePartout(u) && !perimetre.includes(entree.portefeuille)) return err(validation('portefeuille', 'portefeuille_hors_perimetre'))
       const jour = deps.horloge.aujourdhui()
       const deja = (await deps.depot.lister('initiative')).find((o): o is Initiative => o.type === 'initiative' && o.ideeOrigine === idee.id)
-      let initiative: IniId
-      const enjeuxIgnores: EnjId[] = []
-      if (deja !== undefined) initiative = deja.id
-      else {
-        const enjeux: EnjId[] = []
-        for (const cible of enjeuxDeIdee(idee)) {
-          const enjeu = await deps.depot.lire(cible)
-          // RG-IEJ-03 : un enjeu abandonné depuis le dépôt est sauté et cité dans la réponse.
-          if (enjeu.ok && enjeu.valeur.type === 'enjeu' && enjeu.valeur.statut !== 'abandonne') enjeux.push(enjeu.valeur.id)
-          else enjeuxIgnores.push(cible)
-        }
-        const commentaire = (texte: string): Commentaire => ({ auteur: u.id, date: jour, source: 'manuel', texte })
-        const gains = idee.gains === null ? null : gainsEnCommentaire(idee.gains)
-        const commentaires = [
-          ...(gains === null ? [] : [commentaire(gains)]),
-          ...idee.liensDocuments.map((d) => commentaire(`Document lié à l'idée ${idee.id} : ${d.libelle} (${d.url})`)),
-        ]
-        const idIni = SchemaIniId.parse(await prochainId(deps.depot, 'initiative'))
-        // Pièces jointes copiées sous l'initiative ; l'idée garde les siennes.
-        const pieces: PieceJointe[] = []
-        for (const p of idee.piecesJointes) {
-          const contenu = await deps.documents?.lire(p.chemin)
-          if (contenu === undefined || deps.documents === undefined) continue
-          pieces.push({ ...p, chemin: await deps.documents.deposer(idIni, extensionDe(p.chemin), contenu) })
-        }
-        const creee = await creerAvecId(deps, idIni, {
-          id: idIni, type: 'initiative', statut: 'en_qualification', titre: entree.titre ?? idee.titre, categorie: entree.categorie, portefeuille: entree.portefeuille, porteur: null,
-          ideeOrigine: idee.id, tags: [], corps: idee.corps, valeur: Valeur.parse({}), qualification: {}, liens: liensSert(enjeux), commentaires, piecesJointes: pieces,
-          creeLe: jour, creePar: u.id,
-        }, u.id)
-        if (!creee.ok) {
-          for (const p of pieces) await deps.documents?.supprimer(p.chemin)
-          return creee
-        }
-        initiative = idIni
-      }
+      const creation = deja === undefined ? await creerInitiativeDepuisIdee(deps, idee, entree, u.id, jour) : ok({ initiative: deja.id, enjeuxIgnores: [] as EnjId[] })
+      if (!creation.ok) return creation
+      const { initiative, enjeuxIgnores } = creation.valeur
       const ecrit = await enregistrer(deps, { ...idee, statut: 'incorporee', incorporation: { initiative, par: u.id, le: jour } }, u.id)
       return ecrit.ok ? ok({ idee, initiative, enjeuxIgnores }) : ecrit
     })

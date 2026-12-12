@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
@@ -17,7 +18,7 @@ import type { EquipeApi, EquipesApi } from '~/utils/equipes'
 const props = defineProps<{ portefeuille: string; libelle: string; trimestre: string }>()
 const emit = defineEmits<{ change: []; ferme: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 const { formaterMontantK } = useFormatBudget()
 const { lignes: ecarts, charger: chargerEcart } = useEcartEquipes()
 const donnees = ref<EquipesApi | undefined>(undefined)
@@ -54,7 +55,7 @@ const q = (v: string): string => v.split('-').toReversed().join(' ')
 const periode = (e: EquipeApi): string => (e.debut === null && e.fin === null ? t('equipes.periode.toujours') : `${e.debut === null ? '…' : q(e.debut)} → ${e.fin === null ? '…' : q(e.fin)}`)
 const charger = async (): Promise<void> => {
   try {
-    donnees.value = await api.lire<EquipesApi>('equipes')
+    donnees.value = await api.lireEquipes()
     erreur.value = false
   } catch {
     erreur.value = true

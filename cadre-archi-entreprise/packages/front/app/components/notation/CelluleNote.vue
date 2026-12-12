@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogueMotif from '~/components/notation/DialogueMotif.vue'
@@ -12,7 +13,7 @@ import type { Axe, Geste, LigneParc } from '~/utils/notation'
 const props = defineProps<{ ligne: LigneParc; axe: Axe; geste?: Geste }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const a = computed(() => props.ligne[props.axe])
 const forcer = ref<number | null>(null)
 const libelle = computed(() => (a.value.retenue === null ? t('notation.parc.a_saisir') : `${a.value.retenue}${a.value.mode === 'forcee' ? ` ${t('notation.parc.marque_forcee')}` : ''}`))
@@ -24,14 +25,14 @@ const ecrire = async (valeur: string): Promise<boolean> => {
     forcer.value = o.note
     return false
   }
-  await api.ecrire('commandes/retenirNotes', 'POST', { id: props.ligne.application, [props.axe]: o.mode === 'proposee' ? { mode: 'proposee' } : { mode: o.mode, note: o.note } })
+  await api.retenirNotes({ id: props.ligne.application, [props.axe]: o.mode === 'proposee' ? { mode: 'proposee' } : { mode: o.mode, note: o.note } })
   return true
 }
 /** Case de l'assistant (maquette 06, « 2 ? ✓ ») : la note qui résulterait des propositions en attente ; ✓ les retient (`retenirPropositionsNotation`). */
 const ia = computed(() => a.value.assistant?.note ?? null)
 const { envoi, erreur, executer } = useEnvoi()
 const retenirIa = async (): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/retenirPropositionsNotation', 'POST', { id: props.ligne.application, axe: props.axe }))) emit('change')
+  if (await executer(() => api.retenirPropositionsNotation({ id: props.ligne.application, axe: props.axe }))) emit('change')
 }
 const motif = computed(() => (a.value.mode === 'forcee' ? [t('notation.parc.proposee_info', { note: a.value.proposee ?? t('notation.tiret') }), ...(a.value.motif ? [a.value.motif] : [])] : []))
 </script>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -14,7 +15,7 @@ import type { Geste, PropositionNotationApi } from '~/utils/notation'
 const props = defineProps<{ application: string; proposition: PropositionNotationApi | null; geste: Geste; libelleRetenir?: string }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const valeur = computed(() => {
   const p = props.proposition
@@ -30,12 +31,14 @@ const effet = computed(() => {
   if (e === null || e.note === null) return null
   return t(e.plafonnee ? 'assistant.proposition.effet_plafonnee' : 'assistant.proposition.effet', { axe: t(`notation.axe.${e.axe}`), note: e.note })
 })
-const ecrire = async (commande: string, corps: (p: PropositionNotationApi) => object): Promise<void> => {
+const retenir = async (): Promise<void> => {
   const p = props.proposition
-  if (p !== null && await executer(() => api.ecrire(`commandes/${commande}`, 'POST', { id: props.application, ...corps(p) }))) emit('change')
+  if (p !== null && await executer(() => api.retenirPropositionsNotation({ id: props.application, criteres: [p.critere] }))) emit('change')
 }
-const retenir = (): Promise<void> => ecrire('retenirPropositionsNotation', (p) => ({ criteres: [p.critere] }))
-const rejeter = (): Promise<void> => ecrire('ecarterPropositionNotation', (p) => ({ critere: p.critere }))
+const rejeter = async (): Promise<void> => {
+  const p = props.proposition
+  if (p !== null && await executer(() => api.ecarterPropositionNotation({ id: props.application, critere: p.critere }))) emit('change')
+}
 </script>
 <template>
   <div

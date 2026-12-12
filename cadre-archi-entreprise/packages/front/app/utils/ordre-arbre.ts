@@ -43,39 +43,43 @@ const bezier = (p0: Point, p1: Point, p2: Point, p3: Point, t: number): Point =>
 }
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 
-/** Place les rangées, les cadres, les cases, puis les flèches (une par dépendance dont le prérequis est dans la vue) et, enfin, les étiquettes de cadre hors des flèches. */
-export const calculerArbre = (ordre: OrdreConstructionApi, largeurEtiquette: (variante: 'ensemble' | 'bloque') => number, avecSansLien = false): Arbre => {
-  const rangs = lignes(ordre, avecSansLien)
-  const enConflit = new Set(ordre.conflits.map((c) => c.aval))
-  const ecarts = new Map(ordre.conflits.map((c) => [`${c.amont}>${c.aval}`, c.ecart] as const))
+type Arete = { de: Carte; vers: Carte }
+type Disposition = { cartes: Carte[]; cadres: Cadre[]; rangees: Rangee[]; largeur: number; hauteur: number }
+const HAUTEUR_RANGEE = DIM.cadreHaut + DIM.carteH + DIM.cadreBas
+
+/** Place les cases (et le cadre éventuel) d'un élément à partir de l'abscisse `x` ; retourne l'abscisse suivante. */
+const placerElement = (e: Element, x: number, y: number, ligne: number, enConflit: ReadonlySet<string>, cartes: Carte[], cadres: Cadre[]): number => {
+  const nb = e.initiatives.length
+  const decalage = e.cadre === null ? 0 : DIM.cadreX
+  e.initiatives.forEach((ini, k) => {
+    cartes.push({ id: ini.id, titre: ini.titre, priorite: ini.priorite, demarrage: ini.demarrage, x: x + decalage + k * (DIM.carteL + DIM.ecart), y: y + DIM.cadreHaut, ligne, enConflit: enConflit.has(ini.id) })
+  })
+  const l2 = nb * DIM.carteL + (nb - 1) * DIM.ecart + 2 * decalage
+  if (e.cadre !== null) cadres.push({ variante: e.cadre, x, y, l: l2, h: HAUTEUR_RANGEE, ligne, membres: e.initiatives.map((i) => i.id), etiquette: null })
+  return x + l2 + DIM.ecart
+}
+
+/** Place les rangées, les cadres et les cases. */
+const disposer = (rangs: readonly Ligne[], enConflit: ReadonlySet<string>): Disposition => {
   const cartes: Carte[] = []
   const cadres: Cadre[] = []
   const rangees: Rangee[] = []
-  const hRangee = DIM.cadreHaut + DIM.carteH + DIM.cadreBas
   let y = DIM.marge
   let largeur = 0
   rangs.forEach((l, ligne) => {
-    let x = DIM.label
-    for (const e of l.elements) {
-      const nb = e.initiatives.length
-      const decalage = e.cadre === null ? 0 : DIM.cadreX
-      e.initiatives.forEach((ini, k) => {
-        cartes.push({ id: ini.id, titre: ini.titre, priorite: ini.priorite, demarrage: ini.demarrage, x: x + decalage + k * (DIM.carteL + DIM.ecart), y: y + DIM.cadreHaut, ligne, enConflit: enConflit.has(ini.id) })
-      })
-      const l2 = nb * DIM.carteL + (nb - 1) * DIM.ecart + 2 * decalage
-      if (e.cadre !== null) cadres.push({ variante: e.cadre, x, y, l: l2, h: hRangee, ligne, membres: e.initiatives.map((i) => i.id), etiquette: null })
-      x += l2 + DIM.ecart
-    }
+    let x: number = DIM.label
+    for (const e of l.elements) x = placerElement(e, x, y, ligne, enConflit, cartes, cadres)
     largeur = Math.max(largeur, x - DIM.ecart)
-    rangees.push({ type: l.type, rang: l.rang, y, h: hRangee, milieu: y + DIM.cadreHaut + DIM.carteH / 2 })
-    y += hRangee + DIM.rangeeEcart
+    rangees.push({ type: l.type, rang: l.rang, y, h: HAUTEUR_RANGEE, milieu: y + DIM.cadreHaut + DIM.carteH / 2 })
+    y += HAUTEUR_RANGEE + DIM.rangeeEcart
   })
-  const hauteur = y - DIM.rangeeEcart + DIM.marge
-  largeur += DIM.marge
+  return { cartes, cadres, rangees, largeur: largeur + DIM.marge, hauteur: y - DIM.rangeeEcart + DIM.marge }
+}
 
+/** Une arête par dépendance dont le prérequis est dans la vue. */
+const calculerAretes = (ordre: OrdreConstructionApi, cartes: readonly Carte[]): Arete[] => {
   const parId = new Map(cartes.map((c) => [c.id, c]))
-  const bloques = new Set(ordre.bloques.flatMap((b) => b.initiatives.map((i) => i.id)))
-  const aretes: { de: Carte; vers: Carte }[] = []
+  const aretes: Arete[] = []
   for (const ini of [...ordre.niveaux.flatMap((nv) => nv.elements.flatMap((e) => (e.type === 'ensemble' ? e.initiatives : [e.initiative]))), ...ordre.bloques.flatMap((b) => b.initiatives)]) {
     const vers = parId.get(ini.id)
     for (const a of ini.attend) {
@@ -83,74 +87,100 @@ export const calculerArbre = (ordre: OrdreConstructionApi, largeurEtiquette: (va
       if (de !== undefined && vers !== undefined && de.id !== vers.id) aretes.push({ de, vers })
     }
   }
-  // Ports : les flèches sortantes (bord bas) et entrantes (bord haut) d'une case sont réparties sur sa largeur, dans l'ordre des abscisses de l'autre extrémité.
-  const sorties = new Map<string, { vers: Carte }[]>()
-  const entrees = new Map<string, { de: Carte }[]>()
+  return aretes
+}
+
+// Ports : les flèches sortantes (bord bas) et entrantes (bord haut) d'une case sont réparties sur sa largeur, dans l'ordre des abscisses de l'autre extrémité.
+type Ports = { sorties: Map<string, Carte[]>; entrees: Map<string, Carte[]> }
+
+const construirePorts = (aretes: readonly Arete[]): Ports => {
+  const sorties = new Map<string, Carte[]>()
+  const entrees = new Map<string, Carte[]>()
   for (const a of aretes) {
     if (a.de.ligne === a.vers.ligne) continue
     const bas = a.de.ligne < a.vers.ligne
-    const sortieId = a.de.id
-    const entreeId = a.vers.id
-    sorties.set(sortieId + (bas ? ':b' : ':h'), [...(sorties.get(sortieId + (bas ? ':b' : ':h')) ?? []), { vers: a.vers }])
-    entrees.set(entreeId + (bas ? ':h' : ':b'), [...(entrees.get(entreeId + (bas ? ':h' : ':b')) ?? []), { de: a.de }])
+    const cleSortie = a.de.id + (bas ? ':b' : ':h')
+    const cleEntree = a.vers.id + (bas ? ':h' : ':b')
+    sorties.set(cleSortie, [...(sorties.get(cleSortie) ?? []), a.vers])
+    entrees.set(cleEntree, [...(entrees.get(cleEntree) ?? []), a.de])
   }
-  const port = (c: Carte, bord: 'h' | 'b', sens: 'sortie' | 'entree', autre: Carte): number => {
-    const liste = sens === 'sortie' ? (sorties.get(`${c.id}:${bord}`) ?? []) : (entrees.get(`${c.id}:${bord}`) ?? [])
-    const tri = [...liste].map((e) => ('vers' in e ? e.vers : e.de)).sort((p, q) => p.x - q.x || p.id.localeCompare(q.id))
-    const k = Math.max(0, tri.findIndex((e) => e.id === autre.id))
-    return c.x + (DIM.carteL * (k + 1)) / (tri.length + 1)
+  return { sorties, entrees }
+}
+
+const abscissePort = (ports: Ports, c: Carte, bord: 'h' | 'b', sens: 'sortie' | 'entree', autre: Carte): number => {
+  const liste = sens === 'sortie' ? (ports.sorties.get(`${c.id}:${bord}`) ?? []) : (ports.entrees.get(`${c.id}:${bord}`) ?? [])
+  const tri = [...liste].sort((p, q) => p.x - q.x || p.id.localeCompare(q.id))
+  const k = Math.max(0, tri.findIndex((e) => e.id === autre.id))
+  return c.x + (DIM.carteL * (k + 1)) / (tri.length + 1)
+}
+
+/** Même rangée (boucle) : trait horizontal entre les bords latéraux, à deux hauteurs selon le sens pour que les allers et retours ne se confondent pas. */
+const flecheHorizontale = (a: Arete, rouge: boolean, horizontales: Map<string, number>, echantillons: Point[]): Fleche => {
+  const versDroite = a.vers.x > a.de.x
+  const cle = `${a.de.ligne}:${versDroite ? 'd' : 'g'}`
+  const k = horizontales.get(cle) ?? 0
+  horizontales.set(cle, k + 1)
+  const py = a.de.y + DIM.carteH * ((versDroite ? 0.34 : 0.66) + 0.06 * k)
+  const x1 = versDroite ? a.de.x + DIM.carteL : a.de.x
+  const x2 = versDroite ? a.vers.x : a.vers.x + DIM.carteL
+  const s = versDroite ? 1 : -1
+  for (let t = 0; t <= 1; t += 0.1) echantillons.push({ x: x1 + (x2 - x1) * t, y: py })
+  return { de: a.de.id, vers: a.vers.id, rouge, conflit: null, etiquette: null, d: `M${n(x1)} ${n(py)} L${n(x2 - s * 10)} ${n(py)}`, pointe: `${n(x2)},${n(py)} ${n(x2 - s * 12)},${n(py - 6)} ${n(x2 - s * 12)},${n(py + 6)}` }
+}
+
+/** Rangées différentes : courbe de Bézier du bord de la case amont au bord de la case aval. */
+const flecheCourbe = (a: Arete, rouge: boolean, ports: Ports, ecarts: ReadonlyMap<string, number>, echantillons: Point[]): Fleche => {
+  const bas = a.de.ligne < a.vers.ligne
+  const sx = abscissePort(ports, a.de, bas ? 'b' : 'h', 'sortie', a.vers)
+  const tx = abscissePort(ports, a.vers, bas ? 'h' : 'b', 'entree', a.de)
+  const sy = bas ? a.de.y + DIM.carteH : a.de.y
+  const ty = bas ? a.vers.y : a.vers.y + DIM.carteH
+  const s = bas ? 1 : -1
+  const dy = Math.max(40, Math.abs(ty - sy) * 0.5)
+  const p0 = { x: sx, y: sy }
+  const p1 = { x: sx, y: sy + s * dy }
+  const p2 = { x: tx, y: ty - s * dy }
+  const p3 = { x: tx, y: ty - s * 10 }
+  const conflit = ecarts.get(`${a.de.id}>${a.vers.id}`) ?? null
+  for (let t = 0; t <= 1; t += 0.025) echantillons.push(bezier(p0, p1, p2, p3, t))
+  return { de: a.de.id, vers: a.vers.id, rouge, conflit, etiquette: conflit === null ? null : bezier(p0, p1, p2, p3, 0.5), d: `M${n(sx)} ${n(sy)} C${n(p1.x)} ${n(p1.y)} ${n(p2.x)} ${n(p2.y)} ${n(p3.x)} ${n(p3.y)}`, pointe: `${n(tx)},${n(ty)} ${n(tx - 6)},${n(ty - s * 12)} ${n(tx + 6)},${n(ty - s * 12)}` }
+}
+
+/** Étiquettes de cadre : en haut du cadre, à droite par défaut ; si une flèche passe dessous, on la décale (gauche, puis tous les 12 px) jusqu'à trouver une place libre. */
+const placerEtiquette = (c: Cadre, l: number, echantillons: readonly Point[]): void => {
+  const haut = c.y + 8
+  const libre = (x: number): number => echantillons.filter((p) => p.x > x - 10 && p.x < x + l + 10 && p.y > haut - 8 && p.y < haut + DIM.etiquetteH + 6).length
+  const candidats = [c.x + c.l - 16 - l, c.x + 16]
+  for (let x = c.x + 16; x + l <= c.x + c.l - 16; x += 12) candidats.push(x)
+  let meilleur = candidats[0] ?? c.x + 16
+  let pire = Infinity
+  for (const x of candidats) {
+    const nbr = libre(x)
+    if (nbr < pire) {
+      pire = nbr
+      meilleur = x
+    }
+    if (nbr === 0) break
   }
+  c.etiquette = { x: meilleur, y: haut + 13, l }
+}
+
+/** Place les rangées, les cadres, les cases, puis les flèches (une par dépendance dont le prérequis est dans la vue) et, enfin, les étiquettes de cadre hors des flèches. */
+export const calculerArbre = (ordre: OrdreConstructionApi, largeurEtiquette: (variante: 'ensemble' | 'bloque') => number, avecSansLien = false): Arbre => {
+  const enConflit = new Set(ordre.conflits.map((c) => c.aval))
+  const ecarts = new Map(ordre.conflits.map((c) => [`${c.amont}>${c.aval}`, c.ecart] as const))
+  const { cartes, cadres, rangees, largeur, hauteur } = disposer(lignes(ordre, avecSansLien), enConflit)
+  const bloques = new Set(ordre.bloques.flatMap((b) => b.initiatives.map((i) => i.id)))
+  const aretes = calculerAretes(ordre, cartes)
+  const ports = construirePorts(aretes)
   const horizontales = new Map<string, number>()
   const fleches: Fleche[] = []
   const echantillons: Point[] = []
   for (const a of aretes) {
     const rouge = bloques.has(a.de.id) && bloques.has(a.vers.id) && cadres.some((c) => c.variante === 'bloque' && c.membres.includes(a.de.id) && c.membres.includes(a.vers.id))
-    if (a.de.ligne === a.vers.ligne) {
-      // Même rangée (boucle) : trait horizontal entre les bords latéraux, à deux hauteurs selon le sens pour que les allers et retours ne se confondent pas.
-      const versDroite = a.vers.x > a.de.x
-      const cle = `${a.de.ligne}:${versDroite ? 'd' : 'g'}`
-      const k = horizontales.get(cle) ?? 0
-      horizontales.set(cle, k + 1)
-      const py = a.de.y + DIM.carteH * ((versDroite ? 0.34 : 0.66) + 0.06 * k)
-      const x1 = versDroite ? a.de.x + DIM.carteL : a.de.x
-      const x2 = versDroite ? a.vers.x : a.vers.x + DIM.carteL
-      const s = versDroite ? 1 : -1
-      fleches.push({ de: a.de.id, vers: a.vers.id, rouge, conflit: null, etiquette: null, d: `M${n(x1)} ${n(py)} L${n(x2 - s * 10)} ${n(py)}`, pointe: `${n(x2)},${n(py)} ${n(x2 - s * 12)},${n(py - 6)} ${n(x2 - s * 12)},${n(py + 6)}` })
-      for (let t = 0; t <= 1; t += 0.1) echantillons.push({ x: x1 + (x2 - x1) * t, y: py })
-      continue
-    }
-    const bas = a.de.ligne < a.vers.ligne
-    const sx = port(a.de, bas ? 'b' : 'h', 'sortie', a.vers)
-    const tx = port(a.vers, bas ? 'h' : 'b', 'entree', a.de)
-    const sy = bas ? a.de.y + DIM.carteH : a.de.y
-    const ty = bas ? a.vers.y : a.vers.y + DIM.carteH
-    const s = bas ? 1 : -1
-    const dy = Math.max(40, Math.abs(ty - sy) * 0.5)
-    const p0 = { x: sx, y: sy }
-    const p1 = { x: sx, y: sy + s * dy }
-    const p2 = { x: tx, y: ty - s * dy }
-    const p3 = { x: tx, y: ty - s * 10 }
-    const conflit = ecarts.get(`${a.de.id}>${a.vers.id}`) ?? null
-    fleches.push({ de: a.de.id, vers: a.vers.id, rouge, conflit, etiquette: conflit === null ? null : bezier(p0, p1, p2, p3, 0.5), d: `M${n(sx)} ${n(sy)} C${n(p1.x)} ${n(p1.y)} ${n(p2.x)} ${n(p2.y)} ${n(p3.x)} ${n(p3.y)}`, pointe: `${n(tx)},${n(ty)} ${n(tx - 6)},${n(ty - s * 12)} ${n(tx + 6)},${n(ty - s * 12)}` })
-    for (let t = 0; t <= 1; t += 0.025) echantillons.push(bezier(p0, p1, p2, p3, t))
+    fleches.push(a.de.ligne === a.vers.ligne ? flecheHorizontale(a, rouge, horizontales, echantillons) : flecheCourbe(a, rouge, ports, ecarts, echantillons))
   }
-
-  // Étiquettes de cadre : en haut du cadre, à droite par défaut ; si une flèche passe dessous, on la décale (gauche, puis tous les 12 px) jusqu'à trouver une place libre.
-  for (const c of cadres) {
-    const l = largeurEtiquette(c.variante)
-    const haut = c.y + 8
-    const libre = (x: number): number => echantillons.filter((p) => p.x > x - 10 && p.x < x + l + 10 && p.y > haut - 8 && p.y < haut + DIM.etiquetteH + 6).length
-    const candidats = [c.x + c.l - 16 - l, c.x + 16]
-    for (let x = c.x + 16; x + l <= c.x + c.l - 16; x += 12) candidats.push(x)
-    let meilleur = candidats[0] ?? c.x + 16
-    let pire = Infinity
-    for (const x of candidats) {
-      const nbr = libre(x)
-      if (nbr < pire) { pire = nbr; meilleur = x }
-      if (nbr === 0) break
-    }
-    c.etiquette = { x: meilleur, y: haut + 13, l }
-  }
+  for (const c of cadres) placerEtiquette(c, largeurEtiquette(c.variante), echantillons)
   return { largeur, hauteur, rangees, cadres, cartes, fleches }
 }
 

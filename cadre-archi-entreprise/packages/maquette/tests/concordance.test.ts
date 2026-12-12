@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { creerServeur } from '../../api/src/index.ts'
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
-  RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
+  RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, NomsPersonnesAnnuaire, CorrespondancePersonnesMemoire, type Utilisateur,
 } from '../../application/src/index.ts'
 import { OrdreConstruction, ParametragePortefeuillesMemoire } from '../../application/src/index.ts'
 import { ParametragePerimetresFichiers, JournalVisitesFichiers, ParametragePortefeuillesFichiers } from '../../adaptateurs/fichiers/src/index.ts'
@@ -20,6 +20,7 @@ import { SortieAgenda, SortieEcheancesInstances, SortieEquipes, SortieFlashProfi
 import { LectureRoadmap } from '../../application/src/index.ts'
 import jeu from '../src/jeu.json'
 import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
+import { creerAnnuaireMaquette } from '../src/donnees-utilisateurs.ts'
 import { creerFauxServeur } from '../src/serveur.ts'
 import { genererSeedsTemporaires } from '../../api/tests/seeds-generes.ts'
 
@@ -84,6 +85,8 @@ const creerVraiServeur = async (equipes = false) => {
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
       portefeuilles, perimetres: new ParametragePerimetresFichiers(racine), visites: new JournalVisitesFichiers(racine), ecrivainPortefeuilles: portefeuilles, ...(equipes ? { ecrivainEquipes: portefeuilles as ParametragePortefeuillesMemoire } : {}), extensions: EXTENSIONS_MAQUETTE,
       ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(),
+      // Les noms viennent de l'annuaire, comme dans la maquette (un seul registre de personnes).
+      nomsPersonnes: new NomsPersonnesAnnuaire(creerAnnuaireMaquette(), new CorrespondancePersonnesMemoire()),
     },
   })
   return serveur

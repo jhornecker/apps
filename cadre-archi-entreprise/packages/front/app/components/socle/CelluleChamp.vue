@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import PastilleChamp from '~/components/fiches/PastilleChamp.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import { useEnvoi } from '~/composables/useEnvoi'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
+import { idAnnuaireSaisi } from '~/utils/personnes'
 import { CHAMPS_EDITION, commandeEdition, construireModification, racineDe } from '~/utils/edition'
 import type { ObjetApi } from '~/utils/fiches/types'
 
@@ -26,23 +29,28 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const descripteur = computed(() => CHAMPS_EDITION[props.type].find((c) => c.cle === props.cle && props.modifiable.includes(racineDe(c))))
 const genre = computed(() => descripteur.value?.kind)
 const enLigne = computed(() => genre.value === 'texte' || genre.value === 'nombre' || genre.value === 'date')
+const personne = computed(() => genre.value === 'personne')
 const edition = ref(false)
 const saisie = ref('')
 const { envoi, erreur, executer } = useEnvoi()
 const champ = ref<HTMLInputElement | null>(null)
 const bouton = ref<HTMLButtonElement | null>(null)
+const zonePersonne = ref<HTMLElement | null>(null)
 
 const ouvrir = async (): Promise<void> => {
   saisie.value = props.valeur === null || props.valeur === undefined ? '' : String(props.valeur)
   erreur.value = ''
   edition.value = true
   await nextTick()
-  champ.value?.focus()
-  champ.value?.select()
+  if (personne.value) zonePersonne.value?.querySelector<HTMLElement>('input, button')?.focus()
+  else {
+    champ.value?.focus()
+    champ.value?.select()
+  }
 }
 const fermer = async (): Promise<void> => {
   edition.value = false
@@ -61,10 +69,19 @@ const enregistrer = async (): Promise<void> => {
     await fermer()
     return
   }
-  if (await executer(() => api.ecrire(`commandes/${commandeEdition(props.type).commande}`, 'POST', corps))) {
+  if (await executer(() => api.executerCommande(commandeEdition(props.type).commande, corps))) {
     edition.value = false
     emit('change')
   }
+}
+/** Personne désignée : choisir une suggestion de l'annuaire enregistre aussitôt ; le texte libre s'enregistre à Entrée ou à la sortie du champ. */
+const surChoixPersonne = (valeur: string): void => {
+  saisie.value = valeur
+  if (idAnnuaireSaisi(valeur) !== null) void enregistrer()
+}
+const sortiePersonne = (e: FocusEvent): void => {
+  if (zonePersonne.value?.contains(e.relatedTarget as Node | null)) return
+  void enregistrer()
 }
 const clavier = (e: KeyboardEvent): void => {
   // La ligne du tableau s'ouvre à Entrée ou Espace : la saisie garde ses touches.
@@ -106,6 +123,40 @@ const clavier = (e: KeyboardEvent): void => {
       @keydown="clavier"
       @blur="enregistrer"
     >
+    <button
+      v-else
+      ref="bouton"
+      type="button"
+      class="valeur"
+      :aria-label="`${t('socle.cellule.modifier')} : ${t(`fiche.champ.${cle}`)}`"
+      @click="ouvrir"
+    >
+      {{ libelle === '' ? t('socle.cellule.vide') : libelle }}
+    </button>
+    <MessageErreur
+      :message="erreur"
+      balise="span"
+    />
+  </span>
+  <span
+    v-else-if="personne"
+    class="cellule"
+    @click.stop
+    @keydown.stop
+  >
+    <span
+      v-if="edition"
+      ref="zonePersonne"
+      @keydown="clavier"
+      @focusout="sortiePersonne"
+    >
+      <ChoixPersonne
+        :id="`cellule-${objet.id}-${cle}`"
+        :model-value="saisie"
+        :invalide="erreur !== ''"
+        @update:model-value="surChoixPersonne"
+      />
+    </span>
     <button
       v-else
       ref="bouton"

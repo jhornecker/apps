@@ -45,7 +45,7 @@ describe('reviserResteAFaire', () => {
     expect(i.dureeTrimestres).toBe(4)
     const mt = ok(await lireMontantsInitiative(deps(m))({ id: I09, exercice: EXE })).montants
     expect(mt).toMatchObject({ buildExercice: 1_800_000, report: 0, coutTotalAlloue: 1_800_000 })
-    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I09 }))
+    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I09 })).entrees
     expect(histo[0]?.note).toMatchObject({ action: 'reviserResteAFaire', motif: 'Lot 2 plus lourd' })
     expect(histo[0]?.changements.map((c) => c.champ).toSorted()).toEqual(['coutTotalAlloue', 'resteAFaire'])
     expect(histo[0]?.changements.find((c) => c.champ === 'resteAFaire')).toMatchObject({ avant: null, apres: '2027-T2' })

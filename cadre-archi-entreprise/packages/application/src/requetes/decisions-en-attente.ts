@@ -1,4 +1,4 @@
-import { ok, typeDepuisId, type DecisionId, type IniId, type Result } from '@cadre/domaine'
+import { ok, typeDepuisId, type Decision, type DecisionId, type IniId, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -17,6 +17,23 @@ export type GroupeDecisionsEnAttente = {
   /** ID de l'enjeu ou de la revue ; `null` : ADR sans enjeu (ou sans revue). */
   cle: string | null
   adrs: readonly AdrAttente[]
+}
+
+/** Groupes où figure l'ADR : ses enjeux (un ADR de plusieurs enjeux figure dans chacun), ou sa revue (`null` : aucune). */
+const clesDeGroupe = (
+  groupe: 'enjeu' | 'instance', adr: Decision, ligne: AdrAttente, enjeuxDeIni: ReadonlyMap<string, readonly string[]>, revueClose: ReadonlySet<string>,
+): (string | null)[] => {
+  if (groupe === 'enjeu') {
+    const enjeux = ligne.initiative === null ? [] : (enjeuxDeIni.get(ligne.initiative) ?? [])
+    return enjeux.length > 0 ? [...enjeux] : [null]
+  }
+  const inscrites = adr.liens.filter((l) => l.type === 'inscrit_a').map((l) => l.cible as string)
+  // Échéance de revue, sinon la dernière revue où l'ADR est inscrit et qui n'est pas close (un ADR reporté repart à la suivante).
+  const revue =
+    ligne.requisAvant !== null && typeDepuisId(ligne.requisAvant) === 'instance'
+      ? ligne.requisAvant
+      : (inscrites.findLast((r) => !revueClose.has(r)) ?? null)
+  return [revue]
 }
 
 /**
@@ -47,19 +64,7 @@ export const decisionsEnAttente =
         bloquant: decide?.type === 'decide_pour' ? decide.bloquant : false,
         requisAvant: decide?.type === 'decide_pour' ? decide.requisAvant : null,
       }
-      let cles: (string | null)[]
-      if (entree.groupe === 'enjeu') {
-        const enjeux = ligne.initiative === null ? [] : (enjeuxDeIni.get(ligne.initiative) ?? [])
-        cles = enjeux.length > 0 ? enjeux : [null]
-      } else {
-        const inscrites = adr.liens.filter((l) => l.type === 'inscrit_a').map((l) => l.cible as string)
-        // Échéance de revue, sinon la dernière revue où l'ADR est inscrit et qui n'est pas close (un ADR reporté repart à la suivante).
-        const revue =
-          ligne.requisAvant !== null && typeDepuisId(ligne.requisAvant) === 'instance'
-            ? ligne.requisAvant
-            : (inscrites.findLast((r) => !revueClose.has(r)) ?? null)
-        cles = [revue]
-      }
+      const cles = clesDeGroupe(entree.groupe, adr, ligne, enjeuxDeIni, revueClose)
       for (const cle of cles) groupes.set(cle, [...(groupes.get(cle) ?? []), ligne])
     }
     return ok(

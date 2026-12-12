@@ -1,12 +1,13 @@
 import { ref } from 'vue'
+import type { ResultatRecherche } from '~/api/objets.types'
 import { estId, lienFiche } from '~/utils/ids'
 
-export type ResultatRecherche = { id: string; type: 'regle' | 'enjeu' | 'capacite' | 'gap' | 'application' | 'initiative' | 'decision' | 'instance' | 'nc'; titre: string; statut: string }
+export type { ResultatRecherche } from '~/api/objets.types'
 export const RECHERCHE_MIN = 2
 export const RECHERCHE_DELAI_MS = 250
 
 /** Recherche globale (`GET /recherche`). Saisie temporisée ; une réponse tardive d'une saisie périmée est ignorée. */
-export const useRecherche = (lire: <T>(chemin: string) => Promise<T>) => {
+export const useRecherche = (rechercher: (e: { texte: string }) => Promise<ResultatRecherche[]>) => {
   const texte = ref('')
   const resultats = ref<readonly ResultatRecherche[]>([])
   const etat = ref<'repos' | 'attente' | 'chargement' | 'erreur'>('repos')
@@ -26,7 +27,7 @@ export const useRecherche = (lire: <T>(chemin: string) => Promise<T>) => {
     }
     etat.value = 'chargement'
     try {
-      const r = await lire<ResultatRecherche[]>(`recherche?texte=${encodeURIComponent(t)}`)
+      const r = await rechercher({ texte: t })
       if (numero !== courante) return
       resultats.value = r
       etat.value = 'repos'

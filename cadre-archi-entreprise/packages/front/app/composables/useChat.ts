@@ -1,4 +1,5 @@
 import { inject, provide } from 'vue'
+import { useApiChat } from '~/api/chat'
 import { fournirContextePage } from '~/composables/useContextePage'
 import { creerSessionChat, type SessionChat } from '~/utils/chat-session'
 
@@ -18,14 +19,11 @@ const stockageSur = (): Storage | undefined => {
  * (aucun état partagé entre requêtes côté serveur, rien n'est chargé avant le montage dans le navigateur).
  */
 export const fournirChat = (): SessionChat => {
-  const api = useApi()
   const page = fournirContextePage()
   const session = creerSessionChat({
     contexte: () => page.courant.value?.declaration.contexte ?? { page: 'autre' },
     signaler: (objet) => { page.enregistre.value = { objet, n: page.enregistre.value.n + 1 } },
-    lire: api.lire,
-    ecrire: (chemin, methode, corps) => api.ecrire(chemin, methode, corps),
-    flux: (chemin, corps, signal) => api.flux(chemin, corps, signal),
+    api: useApiChat(),
     stockage: import.meta.client ? stockageSur() : undefined,
   })
   provide(CLE, session)

@@ -16,6 +16,14 @@ describe('NomsPersonnesAnnuaire', () => {
     const noms = new NomsPersonnesAnnuaire(new AnnuairePersonnesMemoire([personne('oid-chloe', 'Chloé Lefèvre'), personne('m.pinel', 'Marc Pinel')]), correspondance)
     expect(await noms.noms(['sub-chloe', 'm.pinel', 'inconnu'])).toEqual({ 'sub-chloe': { nom: 'Chloé Lefèvre', direction: null }, 'm.pinel': { nom: 'Marc Pinel', direction: null } })
   })
+  it('rend la direction de la personne d’annuaire, null si elle n’en a pas', async () => {
+    const noms = new NomsPersonnesAnnuaire(new AnnuairePersonnesMemoire([{ ...personne('c.lefevre', 'Chloé Lefèvre'), direction: 'Magasins' }, personne('m.pinel', 'Marc Pinel')]), new CorrespondancePersonnesMemoire())
+    expect(await noms.noms(['c.lefevre', 'm.pinel'])).toEqual({ 'c.lefevre': { nom: 'Chloé Lefèvre', direction: 'Magasins' }, 'm.pinel': { nom: 'Marc Pinel', direction: null } })
+  })
+  it('« systeme » (gestes automatiques) se nomme « Cadre », même sans annuaire actif ni personne du même nom', async () => {
+    expect(await new NomsPersonnesAnnuaire(new AnnuairePersonnesAucun(), new CorrespondancePersonnesMemoire()).noms(['systeme', 'a'])).toEqual({ systeme: { nom: 'Cadre', direction: null } })
+    expect(await new NomsPersonnesAnnuaire(new AnnuairePersonnesMemoire([personne('a', 'Alice')]), new CorrespondancePersonnesMemoire()).noms(['systeme', 'a'])).toEqual({ systeme: { nom: 'Cadre', direction: null }, a: { nom: 'Alice', direction: null } })
+  })
   it('lit l’annuaire au plus une fois par période de cache', async () => {
     let t = 0
     const annuaire = new AnnuairePersonnesMemoire([personne('a', 'Alice')])
@@ -64,6 +72,8 @@ describe('les gestes d’idéation notent la correspondance', () => {
     const enPanne = { noter: async () => { throw new Error('disque') }, idsAnnuaire: async () => ({}) }
     const r = await composerUseCases({ ...base, correspondancePersonnes: enPanne, journalTechnique: { ecrire: (_n: string, e: string) => { journal.push(e) } }, identite: new IdentiteMemoire({ id: 'sub-x', roles: [], idAnnuaire: 'oid-x' }) }).deposerIdee({ titre: 'Idée' })
     expect(r.ok).toBe(true)
-    expect(journal).toEqual(['correspondance_personne_echec'])
+    // L'idéation note, puis le socle des commandes note à son tour l'écriture : au moins un échec journalisé, jamais un autre événement.
+    expect(journal.length).toBeGreaterThan(0)
+    expect(new Set(journal)).toEqual(new Set(['correspondance_personne_echec']))
   })
 })

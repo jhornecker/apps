@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { bornesPaliers, hauteurBarre, type VueLicenceApi } from '~/utils/licence'
@@ -11,14 +12,14 @@ import { pct } from '~/utils/pourcentage'
  * (`GET /licence`) : ce composant ne fait que présenter. Aucune personne n'est nommée. Visible de l'architecte ; le rôle est contrôlé dans le use case.
  */
 const { t, n, d } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 const etat = ref<'chargement' | 'erreur' | 'refuse' | 'pret'>('chargement')
 const vue = ref<VueLicenceApi | undefined>(undefined)
 
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
   try {
-    vue.value = await api.lire<VueLicenceApi>('licence')
+    vue.value = await api.lireLicence()
     etat.value = 'pret'
   } catch (e) {
     const statut = lireErreurApi(e).statut

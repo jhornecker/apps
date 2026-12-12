@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import Carte from '~/components/socle/Carte.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
-import { DEBUTS_RUN, eurosVersK, kVersEuros, NATURES_RUN, type RunApi } from '~/utils/budget'
+import { DEBUTS_RUN, NATURES_RUN, type RunApi } from '~/utils/budget'
 
 /**
  * Run nouveau de l'initiative (maquette 31) : montant annuel (négatif pour un décommissionnement), début et nature. Sans run, un seul
@@ -17,7 +17,7 @@ const libelleDebut = (c: string): string => t(`budget.run_debut.${c}`)
 const libelleNature = (c: string): string => t(`budget.run_nature.${c}`)
 const saisirMontant = (v: number | string | null): void => {
   if (v === null) emit('changer', null)
-  else emit('changer', { debut: 'livraison', nature: 'autre', ...props.run, annuel: kVersEuros(Number(v)) })
+  else emit('changer', { debut: 'livraison', nature: 'autre', ...props.run, annuel: Math.round(Number(v)) })
 }
 const choisir = (champs: Partial<RunApi>): void => {
   if (props.run !== null) emit('changer', { ...props.run, ...champs })
@@ -33,13 +33,15 @@ const choisir = (champs: Partial<RunApi>): void => {
       <span>{{ t('budget.initiative.run_montant') }} <span class="aide">· {{ t('budget.initiative.run_montant_aide') }}</span></span>
       <span class="valeur">
         <ChampSaisie
-          :model-value="eurosVersK(run?.annuel ?? null)"
+          :model-value="run?.annuel ?? null"
+          unite="€"
+          :largeur="9"
           :modifiable="modifiable"
           :etiquette="t('budget.initiative.run_montant')"
           :repli="t('budget.initiative.run_aucun')"
           effacable
           @valider="saisirMontant"
-        /> {{ t('budget.unite.k_euros') }}
+        /> {{ t('budget.unite.euros') }}
       </span>
       <template v-if="run !== null">
         <span>{{ t('budget.initiative.run_debut') }} <span class="aide">· {{ t('budget.initiative.run_debut_aide') }}</span></span>

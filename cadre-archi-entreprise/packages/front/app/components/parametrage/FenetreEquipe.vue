@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import PiedDialogue from '~/components/socle/PiedDialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { trimestresDesAnnees } from '~/utils/trimestres'
-import { DELAI_APERCU_EQUIPES, type ApercuCoutEquipeApi, type EquipeApi } from '~/utils/equipes'
-import { eurosVersK, kVersEuros } from '~/utils/budget'
+import { DELAI_APERCU_EQUIPES, type EquipeApi } from '~/utils/equipes'
+import type { EnveloppeEquipe } from '~/api/parametrage'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 
 /**
@@ -18,17 +19,19 @@ import { useFormatBudget } from '~/composables/useFormatBudget'
 const props = defineProps<{ equipe?: EquipeApi | undefined; portefeuille?: string | null | undefined; portefeuilles: readonly { code: string; libelle: string }[] }>()
 const emit = defineEmits<{ fait: [resultat: { libelle: string; modifie: boolean }]; ferme: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 const modification = props.equipe !== undefined
 const libelle = ref(props.equipe?.libelle ?? '')
 const portefeuille = ref(props.equipe?.portefeuille ?? props.portefeuille ?? '')
 const { formaterMontantK } = useFormatBudget()
-// Enveloppe de coût facultative : effectifs et coûts annuels globaux (saisis en k€, stockés en euros) ; vide = non renseigné.
-const texteK = (euros: number | null | undefined): string => (euros === null || euros === undefined ? '' : String(eurosVersK(euros)))
+// Enveloppe de coût facultative : effectifs et coûts annuels globaux (saisis et stockés en euros) ; vide = non renseigné.
+const texteEuros = (euros: number | null | undefined): string => (euros === null || euros === undefined ? '' : String(euros))
+/** Coût saisi en euros : entier, ou avec deux décimales au plus (arrondi à l'euro à l'envoi). */
+const COUT_VALIDE = /^\d{1,10}([.,]\d{1,2})?$/
 const internes = ref(props.equipe?.internes == null ? '' : String(props.equipe.internes))
-const coutInternes = ref(texteK(props.equipe?.coutInternes))
+const coutInternes = ref(texteEuros(props.equipe?.coutInternes))
 const externes = ref(props.equipe?.externes == null ? '' : String(props.equipe.externes))
-const coutExternes = ref(texteK(props.equipe?.coutExternes))
+const coutExternes = ref(texteEuros(props.equipe?.coutExternes))
 const debut = ref(props.equipe?.debut ?? '')
 const fin = ref(props.equipe?.fin ?? '')
 const annee = Number((props.equipe?.debut ?? props.equipe?.fin ?? '2027').slice(0, 4))
@@ -37,18 +40,18 @@ const personnes = ref(props.equipe === undefined ? '0' : String(props.equipe.per
 const active = ref(props.equipe?.active ?? true)
 // Coût facial trimestriel calculé par le serveur à la frappe (`GET /equipes/apercu-cout`, rien n'est stocké ; la dernière réponse gagne) : le front ne
 // fait que relire les montants saisis pour les rappeler sous le total.
-const saisieValide = (v: string): boolean => v.trim() !== '' && /^\d{1,7}([.,]\d{1,3})?$/.test(v.trim())
-const enEuros = (x: string): number | null => (saisieValide(x) ? kVersEuros(Number(x.trim().replace(',', '.'))) : null)
+const saisieValide = (v: string): boolean => v.trim() !== '' && COUT_VALIDE.test(v.trim())
+const enEuros = (x: string): number | null => (saisieValide(x) ? Math.round(Number(x.trim().replace(',', '.'))) : null)
 const facial = ref<number | null>(null)
 let demande = ''
 let minuteur: ReturnType<typeof setTimeout> | undefined
-const demanderCout = async (url: string): Promise<void> => {
-  demande = url
+const demanderCout = async (requete: string): Promise<void> => {
+  demande = requete
   try {
-    const r = await api.lire<ApercuCoutEquipeApi>(url)
-    if (url === demande) facial.value = r.coutTrimestriel
+    const r = await api.lireApercuCoutEquipe({ requete })
+    if (requete === demande) facial.value = r.coutTrimestriel
   } catch {
-    if (url === demande) facial.value = null
+    if (requete === demande) facial.value = null
   }
 }
 watch([coutInternes, coutExternes], ([i, e]) => {
@@ -61,7 +64,7 @@ watch([coutInternes, coutExternes], ([i, e]) => {
     return
   }
   const parametres = new URLSearchParams({ ...(ci === null ? {} : { coutInternes: String(ci) }), ...(ce === null ? {} : { coutExternes: String(ce) }) })
-  minuteur = setTimeout(() => void demanderCout(`equipes/apercu-cout?${parametres.toString()}`), DELAI_APERCU_EQUIPES)
+  minuteur = setTimeout(() => void demanderCout(parametres.toString()), DELAI_APERCU_EQUIPES)
 }, { immediate: true })
 onBeforeUnmount(() => { if (minuteur !== undefined) clearTimeout(minuteur) })
 const apercuCout = computed(() => (facial.value === null ? null : { internes: enEuros(coutInternes.value) ?? 0, externes: enEuros(coutExternes.value) ?? 0, facial: facial.value }))
@@ -80,20 +83,26 @@ const valider = async (): Promise<void> => {
     return
   }
   const champsNombre = [[internes.value, 'internes'], [externes.value, 'externes']] as const
-  const champsK = [[coutInternes.value, 'cout_internes'], [coutExternes.value, 'cout_externes']] as const
-  const mauvais = champsNombre.find(([v]) => v.trim() !== '' && !/^\d{1,4}$/.test(v.trim())) ?? champsK.find(([v]) => v.trim() !== '' && !/^\d{1,7}([.,]\d{1,3})?$/.test(v.trim()))
+  const champsCout = [[coutInternes.value, 'cout_internes'], [coutExternes.value, 'cout_externes']] as const
+  const mauvais = champsNombre.find(([v]) => v.trim() !== '' && !/^\d{1,4}$/.test(v.trim())) ?? champsCout.find(([v]) => v.trim() !== '' && !COUT_VALIDE.test(v.trim()))
   if (mauvais !== undefined) {
     erreur.value = t('erreur.validation', { champ: t(`equipes.fenetre.${mauvais[1]}`) })
     return
   }
   // Un champ vide s'envoie `null` en modification (efface) et s'omet en création : le serveur garde « non renseigné » sans le deviner.
+  /** À la création, un champ non renseigné est omis. */
+  const renseignes = (e: EnveloppeEquipe): Partial<{ [C in keyof EnveloppeEquipe]: NonNullable<EnveloppeEquipe[C]> }> => ({
+    ...(e.internes === null ? {} : { internes: e.internes }), ...(e.coutInternes === null ? {} : { coutInternes: e.coutInternes }),
+    ...(e.externes === null ? {} : { externes: e.externes }), ...(e.coutExternes === null ? {} : { coutExternes: e.coutExternes }),
+    ...(e.debut === null ? {} : { debut: e.debut }), ...(e.fin === null ? {} : { fin: e.fin }),
+  })
   const nombre = (v: string): number | null => (v.trim() === '' ? null : Number(v.trim()))
-  const euros = (v: string): number | null => (v.trim() === '' ? null : kVersEuros(Number(v.trim().replace(',', '.'))))
+  const euros = (v: string): number | null => (v.trim() === '' ? null : Math.round(Number(v.trim().replace(',', '.'))))
   const fait = await executer(async () => {
     const commun = { libelle: libelle.value.trim(), portefeuille: portefeuille.value === '' ? null : portefeuille.value, personnes: Number(personnes.value.trim()) }
-    const enveloppe = { internes: nombre(internes.value), coutInternes: euros(coutInternes.value), externes: nombre(externes.value), coutExternes: euros(coutExternes.value), debut: debut.value === '' ? null : debut.value, fin: fin.value === '' ? null : fin.value }
-    if (props.equipe === undefined) await api.ecrire('commandes/creerEquipe', 'POST', { ...commun, ...Object.fromEntries(Object.entries(enveloppe).filter(([, v]) => v !== null)) })
-    else await api.ecrire('commandes/modifierEquipe', 'POST', { code: props.equipe.code, ...commun, ...enveloppe, active: active.value })
+    const enveloppe: EnveloppeEquipe = { internes: nombre(internes.value), coutInternes: euros(coutInternes.value), externes: nombre(externes.value), coutExternes: euros(coutExternes.value), debut: debut.value === '' ? null : debut.value, fin: fin.value === '' ? null : fin.value }
+    if (props.equipe === undefined) await api.creerEquipe({ ...commun, ...renseignes(enveloppe) })
+    else await api.modifierEquipe({ code: props.equipe.code, ...commun, ...enveloppe, active: active.value })
     emit('fait', { libelle: commun.libelle, modifie: modification })
   })
   if (fait) dialogue.value?.fermer()

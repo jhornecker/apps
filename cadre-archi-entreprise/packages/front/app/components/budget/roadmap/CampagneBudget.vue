@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -7,7 +8,7 @@ import InfobulleTrimestre from '~/components/budget/roadmap/InfobulleTrimestre.v
 import TableauBudgetTrimestres from '~/components/budget/roadmap/TableauBudgetTrimestres.vue'
 import BarresEmpilees, { type ColonneBarres, type EntreeLegendeBarres } from '~/components/socle/BarresEmpilees.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { requeteCampagne, segmentsBarre, type RoadmapBudgetApi } from '~/utils/roadmap-campagne'
+import { segmentsBarre, type RoadmapBudgetApi } from '~/utils/roadmap-campagne'
 import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
@@ -18,7 +19,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
 const props = defineProps<{ exercice: string; campagne: string | null; libelle: (code: string) => string; version: number }>()
 const emit = defineEmits<{ ouvrir: [id: string] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const f = useFormatBudget()
 const donnees = ref<RoadmapBudgetApi | undefined>(undefined)
 const echec = ref(false)
@@ -26,7 +27,7 @@ let numero = 0
 const charger = async (): Promise<void> => {
   const mien = ++numero
   try {
-    const lue = await api.lire<RoadmapBudgetApi>(`budget/exercices/${encodeURIComponent(props.exercice)}/roadmap-budget${requeteCampagne(props.campagne)}`)
+    const lue = await api.lireRoadmapBudget({ exercice: props.exercice, campagne: props.campagne })
     if (mien !== numero) return
     donnees.value = lue
     echec.value = false

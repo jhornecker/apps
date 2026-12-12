@@ -1,4 +1,4 @@
-import { champSaisie, type ChampSaisie, type ObjetPropose, type PrealableSaisie, type SignalSaisie, type TypeObjet, type TypeSaisie } from '@cadre/domaine'
+import { champSaisie, type ChampSaisie, type FamilleListe, type ObjetPropose, type PrealableSaisie, type SignalSaisie, type TypeObjet, type TypeSaisie } from '@cadre/domaine'
 import { noteDeChoix, noteDeNormalisation, resoudreValeur } from '../correspondance.ts'
 import { lireParametre, visibiliteModele } from '../modele/decrire-modele.ts'
 import { candidatsCodes, candidatsParametre, normaliserValeur, type RefusValeur } from '../modification/normaliser.ts'
@@ -37,52 +37,74 @@ const champAChoix = (type: TypeObjet, nom: string): ChampSaisie | undefined => {
   return decrit?.choix === undefined ? undefined : { champ: nom, commande: 'modifierObjet', genre: 'code', valeurs: decrit.choix, parametre: null, extension: null, ambiguites: [] }
 }
 
-export const normaliserCreation = async (ctx: ContexteOutilChat, objet: ObjetPropose): Promise<CreationNormalisee | RefusCreation> => {
-  const { deps, utilisateur, conversation } = ctx
-  const visibilite = visibiliteModele(deps, utilisateur)
-  const champs: CreationNormalisee['champs'] = {}
-  const infos: SignalSaisie[] = []
-  const prealables: PrealableSaisie[] = []
-  const notes = new Map<string, SignalSaisie>()
-  for (const [nom, brut] of Object.entries(objet.champs)) {
-    const catalogue = champSaisie(objet.type as TypeSaisie, nom)
-    if (catalogue !== undefined && !visibilite.champVisible(objet.type as TypeSaisie, catalogue)) return erreur({ code: 'champ_inconnu', cle: objet.cle, champ: nom })
-    const champ = catalogue ?? champAChoix(objet.type, nom)
-    if (champ === undefined || !GENRES_NORMALISES.has(champ.genre) || (typeof brut !== 'string' && typeof brut !== 'number')) {
-      champs[nom] = brut
-      continue
-    }
-    const parametre = champ.parametre === null ? [] : await lireParametre({ ...deps, visibilite }, champ.parametre)
-    let options = { valeursParametre: parametre }
-    let normalisee = normaliserValeur(champ, brut, options)
-    const dit = typeof brut === 'string' ? brut : String(brut)
-    // Valeur inconnue d'une liste : la question vient du code (RG-COR-02) ; le choix déjà retenu s'applique.
-    if (!normalisee.ok && normalisee.erreur.code === 'valeur_inconnue' && normalisee.erreur.famille !== null && dit.trim() !== '') {
-      const { famille } = normalisee.erreur
-      const resolu = resoudreValeur(conversation, { type: objet.type, champ: nom, brut: dit })
-      if (resolu === 'refusee') {
-        infos.push({ code: 'valeur_ecartee', parametres: { champ: nom, brut: dit.trim().slice(0, 200) } })
-        continue
-      }
-      if (resolu === undefined) {
-        const candidats = champ.genre === 'code_parametre' ? candidatsParametre(parametre) : candidatsCodes(champ.champ, champ.valeurs ?? [])
-        const titre = typeof objet.champs['titre'] === 'string' ? objet.champs['titre'].slice(0, 500) : null
-        return { ok: false, sortie: await questionCorrespondance(ctx, { type: objet.type, champ: nom, brut: dit, famille, parametre: champ.parametre, objet: { type: objet.type, id: null, titre }, candidats }) }
-      }
-      const creee = resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }]
-      options = { valeursParametre: [...parametre, ...creee] }
-      normalisee = normaliserValeur(champ, resolu.code, options)
-      if (normalisee.ok && resolu.prealable !== null) {
-        if (!prealables.some((x) => x.code === resolu.prealable?.code)) prealables.push(resolu.prealable)
-      }
-      if (normalisee.ok) notes.set(nom, noteDeChoix(dit, resolu))
-    }
-    if (!normalisee.ok) return refus(objet.cle, nom, normalisee.erreur)
-    const lue = noteDeNormalisation(normalisee.valeur.infos)
-    if (lue.note !== null) notes.set(nom, lue.note)
-    infos.push(...lue.infos)
-    champs[nom] = normalisee.valeur.valeur as ObjetPropose['champs'][string]
+type EtatCreation = {
+  readonly champs: CreationNormalisee['champs']
+  readonly infos: SignalSaisie[]
+  readonly prealables: PrealableSaisie[]
+  readonly notes: Map<string, SignalSaisie>
+}
+type Normalisation = ReturnType<typeof normaliserValeur>
+type Reprise = { readonly type: 'refus'; readonly refus: RefusCreation } | { readonly type: 'ecartee' } | { readonly type: 'reprise'; readonly normalisee: Normalisation }
+
+/** Valeur inconnue d'une liste : la question vient du code (RG-COR-02) ; le choix déjà retenu s'applique. */
+const reprendreValeurInconnue = async (
+  ctx: ContexteOutilChat, objet: ObjetPropose, nom: string, champ: ChampSaisie, dit: string, famille: FamilleListe, parametre: Awaited<ReturnType<typeof lireParametre>>, etat: EtatCreation,
+): Promise<Reprise> => {
+  const resolu = resoudreValeur(ctx.conversation, { type: objet.type, champ: nom, brut: dit })
+  if (resolu === 'refusee') {
+    etat.infos.push({ code: 'valeur_ecartee', parametres: { champ: nom, brut: dit.trim().slice(0, 200) } })
+    return { type: 'ecartee' }
   }
-  if (prealables.length > 0) infos.push({ code: 'portefeuille_a_completer', parametres: {} })
-  return { ok: true, champs, infos, notes, prealables }
+  if (resolu === undefined) {
+    const candidats = champ.genre === 'code_parametre' ? candidatsParametre(parametre) : candidatsCodes(champ.champ, champ.valeurs ?? [])
+    const titre = typeof objet.champs['titre'] === 'string' ? objet.champs['titre'].slice(0, 500) : null
+    return { type: 'refus', refus: { ok: false, sortie: await questionCorrespondance(ctx, { type: objet.type, champ: nom, brut: dit, famille, parametre: champ.parametre, objet: { type: objet.type, id: null, titre }, candidats }) } }
+  }
+  const creee = resolu.prealable === null ? [] : [{ code: resolu.prealable.code, libelle: resolu.prealable.libelle }]
+  const normalisee = normaliserValeur(champ, resolu.code, { valeursParametre: [...parametre, ...creee] })
+  if (normalisee.ok) {
+    const prealable = resolu.prealable
+    if (prealable !== null && !etat.prealables.some((x) => x.code === prealable.code)) etat.prealables.push(prealable)
+    etat.notes.set(nom, noteDeChoix(dit, resolu))
+  }
+  return { type: 'reprise', normalisee }
+}
+
+/** Normalise un champ de l'objet ; retourne un refus qui arrête le tour, `undefined` sinon. */
+const normaliserChamp = async (
+  ctx: ContexteOutilChat, objet: ObjetPropose, nom: string, brut: ObjetPropose['champs'][string], visibilite: ReturnType<typeof visibiliteModele>, etat: EtatCreation,
+): Promise<RefusCreation | undefined> => {
+  const catalogue = champSaisie(objet.type as TypeSaisie, nom)
+  if (catalogue !== undefined && !visibilite.champVisible(objet.type as TypeSaisie, catalogue)) return erreur({ code: 'champ_inconnu', cle: objet.cle, champ: nom })
+  const champ = catalogue ?? champAChoix(objet.type, nom)
+  if (champ === undefined || !GENRES_NORMALISES.has(champ.genre) || (typeof brut !== 'string' && typeof brut !== 'number')) {
+    etat.champs[nom] = brut
+    return undefined
+  }
+  const parametre = champ.parametre === null ? [] : await lireParametre({ ...ctx.deps, visibilite }, champ.parametre)
+  let normalisee = normaliserValeur(champ, brut, { valeursParametre: parametre })
+  const dit = typeof brut === 'string' ? brut : String(brut)
+  if (!normalisee.ok && normalisee.erreur.code === 'valeur_inconnue' && normalisee.erreur.famille !== null && dit.trim() !== '') {
+    const reprise = await reprendreValeurInconnue(ctx, objet, nom, champ, dit, normalisee.erreur.famille, parametre, etat)
+    if (reprise.type === 'refus') return reprise.refus
+    if (reprise.type === 'ecartee') return undefined
+    normalisee = reprise.normalisee
+  }
+  if (!normalisee.ok) return refus(objet.cle, nom, normalisee.erreur)
+  const lue = noteDeNormalisation(normalisee.valeur.infos)
+  if (lue.note !== null) etat.notes.set(nom, lue.note)
+  etat.infos.push(...lue.infos)
+  etat.champs[nom] = normalisee.valeur.valeur as ObjetPropose['champs'][string]
+  return undefined
+}
+
+export const normaliserCreation = async (ctx: ContexteOutilChat, objet: ObjetPropose): Promise<CreationNormalisee | RefusCreation> => {
+  const visibilite = visibiliteModele(ctx.deps, ctx.utilisateur)
+  const etat: EtatCreation = { champs: {}, infos: [], prealables: [], notes: new Map<string, SignalSaisie>() }
+  for (const [nom, brut] of Object.entries(objet.champs)) {
+    const arret = await normaliserChamp(ctx, objet, nom, brut, visibilite, etat)
+    if (arret !== undefined) return arret
+  }
+  if (etat.prealables.length > 0) etat.infos.push({ code: 'portefeuille_a_completer', parametres: {} })
+  return { ok: true, champs: etat.champs, infos: etat.infos, notes: etat.notes, prealables: etat.prealables }
 }

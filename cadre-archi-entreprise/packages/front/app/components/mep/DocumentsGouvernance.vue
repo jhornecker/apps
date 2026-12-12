@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiMep } from '~/api/mep'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import { TYPES_DOCUMENT, type DocumentApi, type TypeDocument, type VueInitiativeMepApi } from '~/utils/mep'
+import { TYPES_DOCUMENT, type DocumentApi, type TypeDocument } from '~/utils/mep'
 import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
@@ -14,7 +15,7 @@ import { texteErreurMep } from '~/utils/mep-erreur'
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiMep()
 const documents = ref<DocumentApi[]>([])
 /** Geste servi : architecte et porteur (RG-MEP-012) ; le lecteur voit les liens sans pouvoir les modifier. */
 const modifiable = ref(false)
@@ -26,7 +27,7 @@ const erreur = ref('')
 
 const charger = async (): Promise<void> => {
   try {
-    const lu = await api.lire<VueInitiativeMepApi>(`objets/${encodeURIComponent(props.id)}/mises-en-production`)
+    const lu = await api.lireMisesEnProduction({ id: props.id })
     documents.value = Array.isArray(lu.documents) ? lu.documents : []
     modifiable.value = lu.gestes?.documents === true
     erreurLecture.value = ''
@@ -54,7 +55,7 @@ const ouvrir = (type: TypeDocument): void => {
 const enregistrer = async (): Promise<void> => {
   if (edition.value === null) return
   try {
-    await api.ecrire('commandes/definirDocumentGouvernance', 'POST', { initiative: props.id, type: edition.value, url: url.value.trim(), libelle: libelle.value })
+    await api.definirDocumentGouvernance({ initiative: props.id, type: edition.value, url: url.value.trim(), libelle: libelle.value })
     edition.value = null
     await charger()
   } catch (e) {

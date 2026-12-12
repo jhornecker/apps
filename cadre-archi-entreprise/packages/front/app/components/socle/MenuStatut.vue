@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
 import type { ActionConfig } from '~/utils/actions'
@@ -16,7 +17,7 @@ const props = defineProps<{ id: string; type: TypeObjet; statut: string; atteign
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { libelleStatut } = useI18nStatut()
-const api = useApi()
+const api = useApiObjets()
 
 /** Transition qui défait ou retire une décision (ADR) : le statut ne change qu'avec un motif, demandé dans un dialogue. */
 const motif = ref<ActionConfig | undefined>(undefined)
@@ -31,7 +32,7 @@ const ecrire = async (vers: string): Promise<boolean> => {
     motif.value = configMotifStatut(vers)
     return false
   }
-  await api.ecrire('commandes/changerStatut', 'POST', { id: props.id, vers, ...(props.empreinte ? { empreinte: props.empreinte } : {}) })
+  await api.changerStatut({ id: props.id, vers, ...(props.empreinte ? { empreinte: props.empreinte } : {}) })
   return true
 }
 </script>

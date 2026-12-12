@@ -1,20 +1,22 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import GenererDossier from '~/components/fiches/GenererDossier.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { EXTENSIONS_ACCEPTEES, extensionDe, familleDe } from '~/utils/depot'
 import type { PieceJointeApi } from '~/utils/fiches/types'
+import { nomAffiche, type NomsApi } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useGenerationDossier } from '~/composables/useGenerationDossier'
 
 /** Documents joints : liste, téléchargement (en pièce jointe, via le proxy du BFF) et dépôt (glisser-déposer) pour l'architecte et le porteur. */
-const props = defineProps<{ id: string; pieces: readonly PieceJointeApi[] }>()
+const props = defineProps<{ id: string; pieces: readonly PieceJointeApi[]; noms?: NomsApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const { aRole } = useSession()
-const api = useApi()
+const api = useApiObjets()
 
 type Envoi = { cle: number; nom: string; etat: 'attente' | 'envoi' | 'ok' | 'erreur' }
 const envois = ref<Envoi[]>([])
@@ -50,7 +52,7 @@ const deposer = async (fichiers: File[]): Promise<void> => {
     maj(cle, 'envoi')
     try {
       const contenuBase64 = octetsVersBase64(new Uint8Array(await fichier.arrayBuffer()))
-      await api.ecrire('commandes/joindreDocument', 'POST', { id: props.id, nom: fichier.name, contenuBase64 })
+      await api.joindreDocument({ id: props.id, nom: fichier.name, contenuBase64 })
       maj(cle, 'ok')
       reussis++
     } catch {
@@ -108,7 +110,7 @@ const masquer = (cle: number): void => {
             :href="lien(p.chemin)"
             :aria-label="t('fiche.documents.telecharger', { nom: p.nom })"
           >{{ p.nom }}</a>
-          <span class="meta">{{ t('fiche.documents.ajoute', { auteur: p.ajoutePar, date: date(p.date, 'long') }) }}</span>
+          <span class="meta">{{ t('fiche.documents.ajoute', { auteur: nomAffiche(noms, p.ajoutePar), date: date(p.date, 'long') }) }}</span>
         </span>
       </li>
     </ul>

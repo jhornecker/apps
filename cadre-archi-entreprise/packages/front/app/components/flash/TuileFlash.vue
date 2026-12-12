@@ -2,15 +2,16 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TuileFlash } from '~/utils/flash-profil'
-import { eurosCompacts } from '~/utils/flash-profil-format'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 
 /** Tuile du Flash par profil : libellé, grande valeur, précision, lien vers l'écran. Tout est rendu tel que le serveur le sert. */
 const props = defineProps<{ tuile: TuileFlash }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formaterMontant } = useFormatBudget()
 const { nombre } = useFormat()
 const valeur = computed(() => {
   const { format, valeur: v, sur } = props.tuile
-  if (format === 'euros') return eurosCompacts(v, locale.value)
+  if (format === 'euros') return formaterMontant(v)
   if (format === 'fraction') return t('flash.fraction', { n: nombre(v), sur: nombre(sur ?? 0) })
   if (format === 'pourcentage') return t('flash.pourcentage', { n: nombre(v) })
   return nombre(v)
@@ -18,7 +19,7 @@ const valeur = computed(() => {
 const precision = computed(() => {
   const p = props.tuile.precision
   if (!p) return undefined
-  return t(`flash.precision.${p.code}`, { n: nombre(p.n ?? 0), m: p.m ?? 0, montant: eurosCompacts(p.n ?? 0, locale.value) })
+  return t(`flash.precision.${p.code}`, { n: nombre(p.n ?? 0), m: p.m ?? 0, montant: formaterMontant(p.n ?? 0) })
 })
 </script>
 

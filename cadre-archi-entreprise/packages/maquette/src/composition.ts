@@ -1,5 +1,5 @@
 import {
-  composerUseCases, depotLotsMemoire, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageIdeesMemoire, NomsPersonnesMemoire, ParametrageNotationMemoire,
+  composerUseCases, depotLotsMemoire, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageIdeesMemoire, NomsPersonnesAnnuaire, CorrespondancePersonnesMemoire, ParametrageNotationMemoire,
   StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire, DepotReactionsIdeesMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
@@ -24,7 +24,6 @@ import { jouerScenarioEquipes } from './scenario-equipes.ts'
 import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
 import { jouerScenarioDecisions } from './scenario-decisions.ts'
 import { jouerScenarioBudget } from './scenario-budget.ts'
-import { ANNUAIRE_IDEATION } from './donnees.ts'
 import { LOTS_IMPORT_MAQUETTE, MESURES_SANTE_MAQUETTE } from './donnees-import-sante.ts'
 import { jouerScenarioEnjeux } from './scenario-enjeux.ts'
 import { jouerScenarioTags } from './scenario-tags.ts'
@@ -71,6 +70,9 @@ export const composer = async () => {
   for (const lot of LOTS_IMPORT_MAQUETTE) await preparation.creer(lot)
   const observabilite = new ObservatoireMemoire('2026-11-29T08:00:00.000Z')
   for (const e of MESURES_SANTE_MAQUETTE) observabilite.enregistrer(e)
+  // Un seul annuaire pour la maquette : celui de Paramétrage > Utilisateurs, aussi lu pour les noms (comme en production).
+  const annuaire = creerAnnuaireMaquette()
+  const correspondance = new CorrespondancePersonnesMemoire()
   const deps = {
     ...ADAPTATEURS_ABSENTS,
     depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), tailleMaxDocument: 5 * 1024 * 1024,
@@ -78,11 +80,11 @@ export const composer = async () => {
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
     portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
-    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(), reactions: new DepotReactionsIdeesMemoire(), parametrageIdees: new ParametrageIdeesMemoire(), nomsPersonnes: new NomsPersonnesMemoire(ANNUAIRE_IDEATION),
+    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(), reactions: new DepotReactionsIdeesMemoire(), parametrageIdees: new ParametrageIdeesMemoire(), nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondance), correspondancePersonnes: correspondance,
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
-  enregistrerRoutesPersonnes(routeur.serveur, { annuaire: creerAnnuaireMaquette(), horloge, journal: deps.journal, nomClient: NOM_CLIENT_MAQUETTE })
+  enregistrerRoutesPersonnes(routeur.serveur, { annuaire, horloge, journal: deps.journal, nomClient: NOM_CLIENT_MAQUETTE })
   await jouerScenario(routeur, horloge)
   await jouerScenarioInitiatives(routeur, horloge)
   await jouerScenarioInstances(routeur, horloge)

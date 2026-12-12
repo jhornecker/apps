@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { deplacer } from '~/composables/useRecherche'
 import { useReferences } from '~/composables/useReferences'
 import type { TypeObjet } from '~/composables/useI18nStatut'
@@ -30,7 +31,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ 'update:modelValue': [id: string]; selectionne: [objet: Reference] }>()
 const { t, te, d } = useI18n()
-const { suggestions, etat, actif, chercher, saisir, arreter } = useReferences(useApi().lire, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux }))
+const { suggestions, etat, actif, chercher, saisir, arreter } = useReferences(useApiObjets().listerReferences, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux }))
 // Les niveaux proposés changent (le parent d'un autre niveau est attendu) : les suggestions déjà reçues ne conviennent plus.
 watch(() => props.niveaux?.join(','), () => { suggestions.value = []; arreter() })
 

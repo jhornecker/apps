@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SaisieExercice } from '~/api/budget.types'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CapaciteInterne from '~/components/budget/CapaciteInterne.vue'
@@ -23,7 +24,7 @@ const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; li
 const { edition } = useModeEdition()
 /** Droit annoncé par le serveur et mode édition : le mode ne fait que masquer, il n'ajoute aucun droit. */
 const saisissable = computed(() => props.modifiable && edition.value)
-const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>]; change: [] }>()
+const emit = defineEmits<{ saisir: SaisieExercice; change: [] }>()
 const { t } = useI18n()
 const { formaterMontant, formaterNombre } = useFormatBudget()
 
@@ -64,13 +65,13 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
       :lecture="lecture"
       :modifiable="saisissable"
       :campagne="t('budget.exercice_budgetaire.campagne_annuelle', { annee: lecture.exercice.annee })"
-      @saisir="(c, ch) => emit('saisir', c, ch)"
+      @saisir="(...s) => emit('saisir', ...s)"
     />
     <EnveloppesPortefeuilles
       :lecture="lecture"
       :modifiable="saisissable"
       :libelle="libelle"
-      @saisir="(c, ch) => emit('saisir', c, ch)"
+      @saisir="(...s) => emit('saisir', ...s)"
     />
     <details class="autres-parametres">
       <summary>{{ t('budget.exercice_budgetaire.globale.autres') }}</summary>
@@ -82,28 +83,28 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
         <EnveloppeChargesFixes
           :lecture="lecture"
           :modifiable="saisissable"
-          @saisir="(c, ch) => emit('saisir', c, ch)"
+          @saisir="(...s) => emit('saisir', ...s)"
         />
         <CapaciteInterne
           v-if="avecCapacite"
           :lecture="lecture"
           :modifiable="saisissable"
           :libelle="libelle"
-          @saisir="(c, ch) => emit('saisir', c, ch)"
+          @saisir="(...s) => emit('saisir', ...s)"
         />
         <div class="deuxcol">
           <FonctionsTransverses
             :lecture="lecture"
             :modifiable="saisissable"
             :avec-etp="avecCapacite"
-            @saisir="(c, ch) => emit('saisir', c, ch)"
+            @saisir="(...s) => emit('saisir', ...s)"
             @change="emit('change')"
           />
           <LissageAccompagnement
             :lecture="lecture"
             :modifiable="saisissable"
             :libelle="libelle"
-            @saisir="(c, ch) => emit('saisir', c, ch)"
+            @saisir="(...s) => emit('saisir', ...s)"
           />
         </div>
       </div>

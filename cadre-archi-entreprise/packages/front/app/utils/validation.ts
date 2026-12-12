@@ -1,3 +1,4 @@
+import type { NomsApi } from '~/utils/personnes'
 import type { CouleurStatut } from '~/utils/statuts'
 import type { Geste } from '~/utils/notation'
 import type { ValeurDeclareeApi } from '~/utils/valeur'
@@ -18,6 +19,8 @@ export type AlerteValidationApi = { code: string; niveau: 'rouge' | 'orange'; ci
 export type ValidationApi = {
   initiative: string; validation: string; modifiable: boolean
   complexite: { valeur: string | null; proposee: string | null; validePar: string | null; choix: readonly string[] }
+  /** Noms des personnes citées (validation de la complexité) ; un identifiant inconnu en est absent. */
+  noms?: NomsApi
   maturiteChiffrage: 'indicative' | 'macro' | 'fermee'
   parcours: readonly EtapeParcoursApi[]; portes: readonly PorteApi[]; alertes: readonly AlerteValidationApi[]
   /** Météo calculée par le serveur (seuils, horloge) : le front ne garde que la mise en forme. */

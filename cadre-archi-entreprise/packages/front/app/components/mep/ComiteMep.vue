@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useApiInstances } from '~/api/instances'
+import { useApiMep } from '~/api/mep'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
@@ -7,7 +9,6 @@ import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import DialogueDecision from '~/components/mep/DialogueDecision.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { couleurEtatRelease, TYPES_DOCUMENT, type ReleaseApi, type VueSeanceApi } from '~/utils/mep'
-import type { AgendaApi } from '~/utils/agenda'
 import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
@@ -17,7 +18,8 @@ import { texteErreurMep } from '~/utils/mep-erreur'
  */
 const { t, te } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiMep()
+const apiInstances = useApiInstances()
 const seances = ref<{ id: string; date: string }[]>([])
 const choisie = ref('')
 const vue = ref<VueSeanceApi | undefined>(undefined)
@@ -30,7 +32,7 @@ const erreurLecture = ref('')
 const chargerSeance = async (): Promise<void> => {
   if (choisie.value === '') return
   try {
-    vue.value = await api.lire<VueSeanceApi>(`instances/${encodeURIComponent(choisie.value)}/mises-en-production`)
+    vue.value = await api.lireSeanceMep({ seance: choisie.value })
     erreurLecture.value = ''
   } catch (e) {
     vue.value = undefined
@@ -40,7 +42,7 @@ const chargerSeance = async (): Promise<void> => {
 onMounted(async () => {
   try {
     // Les séances du comité viennent de l'agenda (type `comite_mep`) ; la séance ouverte est la prochaine, à défaut la dernière.
-    const agendas = (await api.lire<AgendaApi[]>('agenda?typeInstance=comite_mep')).filter((a) => a.typeInstance === 'comite_mep')
+    const agendas = (await apiInstances.lireAgenda({ typeInstance: 'comite_mep' })).filter((a) => a.typeInstance === 'comite_mep')
     const toutes = agendas.flatMap((a) => a.seances.map((x) => ({ id: x.id, date: x.date }))).sort((x, y) => x.date.localeCompare(y.date))
     seances.value = toutes
     choisie.value = agendas.map((a) => a.prochaine).find((p) => p !== null) ?? toutes.at(-1)?.id ?? ''
@@ -62,7 +64,7 @@ const rel = (ligne: unknown): ReleaseApi => ligne as ReleaseApi
 const inscrire = async (): Promise<void> => {
   erreur.value = ''
   try {
-    await api.ecrire('commandes/inscrireRelease', 'POST', { release: aInscrire.value, seance: choisie.value })
+    await api.inscrireRelease({ release: aInscrire.value, seance: choisie.value })
     aInscrire.value = ''
     await chargerSeance()
   } catch (e) {

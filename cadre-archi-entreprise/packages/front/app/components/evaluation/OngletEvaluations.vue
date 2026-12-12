@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -11,13 +12,13 @@ import { lienEvaluation, type OngletEvaluationsApi, type ResumeEvaluationApi } f
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const onglet = ref<OngletEvaluationsApi | null>(null)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const charger = async (): Promise<void> => {
   try {
-    onglet.value = await api.lire<OngletEvaluationsApi>(`applications/${encodeURIComponent(props.id)}/evaluations/onglet`)
+    onglet.value = await api.lireOngletEvaluations({ id: props.id })
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
@@ -29,7 +30,7 @@ const e = (l: Record<string, unknown>) => l as unknown as ResumeEvaluationApi
 const COULEUR_ETAPE = { graphe: 'brouillon', verdicts: 'attente', validee: 'conforme' } as const
 const lancer = async (): Promise<void> => {
   let cree = ''
-  if (await executer(async () => { cree = (await api.ecrire<{ id: string }>('commandes/lancerEvaluation', 'POST', { application: props.id })).id })) await navigateTo(lienEvaluation(cree))
+  if (await executer(async () => { cree = (await api.lancerEvaluation({ application: props.id })).id })) await navigateTo(lienEvaluation(cree))
 }
 </script>
 

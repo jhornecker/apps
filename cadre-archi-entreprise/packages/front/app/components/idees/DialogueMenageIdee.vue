@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiIdees } from '~/api/idees'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -11,7 +12,7 @@ import type { FicheIdee } from '~/utils/ideation'
 const props = defineProps<{ fiche: FicheIdee; mode: 'archiver' | 'supprimer' }>()
 const emit = defineEmits<{ ferme: []; fait: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiIdees()
 const { envoi, erreur, executer } = useEnvoi()
 const motif = ref('')
 const suppression = computed(() => props.mode === 'supprimer')
@@ -19,8 +20,8 @@ const pret = computed(() => !suppression.value || motif.value.trim() !== '')
 const valider = async (): Promise<void> => {
   const id = props.fiche.idee.id
   const ok = await executer(() => suppression.value
-    ? api.ecrire('commandes/supprimerIdee', 'POST', { id, motif: motif.value.trim() })
-    : api.ecrire('commandes/archiverIdees', 'POST', { ids: [id], ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }) }))
+    ? api.supprimerIdee({ id, motif: motif.value.trim() })
+    : api.archiverIdees({ ids: [id], ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }) }))
   if (ok) emit('fait')
 }
 </script>

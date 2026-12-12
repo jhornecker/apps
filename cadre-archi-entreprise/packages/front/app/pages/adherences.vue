@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onMounted, ref, useId, watch } from 'vue'
+import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
 import BandeauAdherences from '~/components/adherences/BandeauAdherences.vue'
 import ConflitsPriorite from '~/components/adherences/ConflitsPriorite.vue'
@@ -16,7 +17,7 @@ import { PRIORITES } from '~/utils/priorisation'
  * Tout chiffre est calculé par le serveur ; ce fichier ne fait que de la présentation.
  */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiAdherences()
 const matrice = ref<MatriceAdherencesApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const route = useRoute()
@@ -50,14 +51,13 @@ const requete = (): string => {
   if (origines.value.length > 0) p.set('origines', origines.value.join(','))
   if (statuts.value.length > 0) p.set('statuts', statuts.value.join(','))
   if (priorites.value.length > 0) p.set('priorites', priorites.value.join(','))
-  const q = p.toString()
-  return q === '' ? 'adherences/matrice' : `adherences/matrice?${q}`
+  return p.toString()
 }
 
 const charger = async (): Promise<void> => {
   if (matrice.value === undefined) etat.value = 'chargement'
   try {
-    const m = await api.lire<MatriceAdherencesApi>(requete())
+    const m = await api.lireMatriceAdherences({ requete: requete() })
     matrice.value = m
     // Les choix de filtre viennent de la première lecture complète : ils ne rétrécissent pas quand on filtre.
     if (choix.value.portefeuilles.length === 0 && choix.value.origines.length === 0) choix.value = { portefeuilles: m.portefeuilles, origines: m.origines }

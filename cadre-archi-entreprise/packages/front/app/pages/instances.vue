@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
@@ -17,7 +18,7 @@ import { lienFiche } from '~/utils/ids'
  */
 const { t } = useI18n()
 const route = useRoute()
-const api = useApi()
+const api = useApiInstances()
 const { etat: session } = useSession()
 const { actives: extensions } = useExtensions()
 const { charger: chargerParametrage } = useParametrage()
@@ -42,7 +43,7 @@ const date = computed(() => dateDeUrl(dateDemandee.value, aujourdhui.value))
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
   try {
-    const [a, e] = await Promise.all([api.lire<AgendaApi[]>('agenda'), api.lire<EcheancesApi>('agenda/echeances')])
+    const [a, e] = await Promise.all([api.lireAgenda(), api.lireEcheances()])
     agendas.value = a
     echeances.value = e
     etat.value = 'pret'

@@ -3,7 +3,7 @@ import { comparerCodes,
   initiativesADater, IniId, LotIniId, lotsDeLaRoadmap, montantsInitiative, NATURES_DEPENDANCE, NIVEAUX_ALERTE, noeudDeSource, noeudsMetro, ok,
   PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, pireNiveauDependances, placementsDeInitiative, Priorite, rangerParPortefeuille, rangerParPriorite, rangsDansLeTrimestre,
   SituationRoadmap, situationDansExercice, StatutLot, teinteDeRang, trimestresDeLHorizon, Trimestre, indexDe,
-  type Equipe, type Initiative, type InitiativeACharger, type NoeudMetro, type Placement, type Result,
+  type Equipe, type Initiative, type ParametragePortefeuilles, type InitiativeACharger, type NoeudMetro, type Placement, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -112,6 +112,52 @@ type Perimetre = { readonly i: Initiative; readonly situation: SituationRoadmap 
 const horsDe = (debut: Trimestre, fin: Trimestre, trimestres: readonly Trimestre[]): boolean =>
   indexDe(fin) < indexDe(trimestres[0] ?? '0-T1') || indexDe(debut) > indexDe(trimestres[trimestres.length - 1] ?? '0-T1')
 
+type EntreeCapacite = {
+  readonly exercice: ReturnType<typeof exerciceParDefaut>
+  readonly parametrage: ParametragePortefeuilles
+  readonly perimetre: readonly Perimetre[]
+  readonly trimestres: readonly Trimestre[]
+  readonly ordre: readonly string[]
+}
+
+/** Charge des équipes par trimestre, groupée par portefeuille, avec l'ETP et la campagne de l'exercice. */
+const capaciteRoadmap = (deps: DepsPortefeuilles, { exercice, parametrage, perimetre: dansLePerimetre, trimestres, ordre }: EntreeCapacite): LectureRoadmap['capacitaire'] => {
+  const etp = exercice !== undefined && capaciteActive(deps)
+    ? { exercice: exercice.id, campagne: campagneDe(exercice, 'annuelle') === undefined ? null : idCampagne(exercice.id, 'annuelle') }
+    : null
+
+  // Charge des équipes (équipes déclarées, capacité déclarative en ETP : référentiel du cœur, hors extension Capacité). La charge vient des lots ;
+  // `chargeJh` n'y compte que si l'extension Capacité est active (l'API le masque sinon : tout lot actif vaut alors 1 ETP). La charge ETP budgétaire de
+  // l'initiative (`chargeBudgetEtp`) n'est pas branchée : le lien avec le Budget est prévu plus tard.
+  const jh = capaciteActive(deps)
+  const aCharger: readonly InitiativeACharger[] = dansLePerimetre.filter(({ i }) => barreInitiative(i) !== null).map(({ i }) => ({
+    id: i.id, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, equipe: i.equipe, chargeJh: jh ? i.chargeJh : null,
+    lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, chargeJh: jh ? l.chargeJh : null })),
+  }))
+  const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres)
+  const cellules = (charge: readonly number[], capacite: number | null): CelluleCharge[] =>
+    trimestres.map((_, k) => {
+      const c = charge[k] ?? 0
+      return capacite === null ? { charge: c, capacite: null, pourcentage: null, niveau: null } : { charge: c, capacite, pourcentage: tauxDeCharge(c, capacite), niveau: niveauDeCharge(c, capacite) }
+    })
+  const nul = trimestres.map(() => 0)
+  const ligneEquipe = (e: Equipe): LigneEquipeRoadmap => ({ equipe: e.code, libelle: e.libelle, portefeuille: e.portefeuille, personnes: e.personnes, active: e.active, trimestres: cellules(charges.parEquipe[e.code] ?? nul, e.active ? e.personnes : 0) })
+  const codesGroupes: readonly (string | null)[] = [
+    ...new Set([...ordre, ...parametrage.equipes.flatMap((e) => (e.portefeuille === null ? [] : [e.portefeuille])).toSorted(comparerCodes), null]),
+  ]
+  const groupes = codesGroupes.flatMap((code) => {
+    const lignes = parametrage.equipes.filter((e) => e.portefeuille === code && (e.active || (charges.parEquipe[e.code] ?? nul).some((c) => c > 0))).toSorted((a, b) => a.libelle.localeCompare(b.libelle, 'fr')).map(ligneEquipe)
+    if (lignes.length === 0) return []
+    const actives = lignes.filter((l) => l.active)
+    const capacite = actives.reduce((somme, l) => somme + l.personnes, 0)
+    const total = trimestres.map((_, k) => lignes.reduce((somme, l) => somme + (l.trimestres[k]?.charge ?? 0), 0))
+    return [{ portefeuille: code, libelle: code === null ? null : (parametrage.portefeuilles.find((p) => p.code === code)?.libelle ?? code), capacite, trimestres: cellules(total, capacite), equipes: lignes }]
+  })
+  const sansEquipe = charges.sansEquipe.some((c) => c > 0) ? cellules(charges.sansEquipe, null) : null
+  const nonReconnues = Object.values(charges.nonReconnues).filter((e) => e.charge.some((c) => c > 0)).map((e) => ({ texte: e.texte, trimestres: cellules(e.charge, null) })).toSorted((a, b) => a.texte.localeCompare(b.texte, 'fr'))
+  return { etp, groupes, sansEquipe, nonReconnues }
+}
+
 /**
  * Lecture de la Roadmap (UX-E12-F03) sur les **dates des initiatives** seules : sans composition, sans sélection, sans scénario. Sans Budget :
  * par priorité, fenêtre de deux ans ; avec Budget : par portefeuille, horizon de huit trimestres de l'exercice, situation de chaque initiative
@@ -210,39 +256,7 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
     niveau: d.alerte?.niveau ?? null, ecartTrimestres: d.ecartTrimestres, dateTenable: d.dateTenable,
   }))
 
-  const etp = exercice !== undefined && capaciteActive(deps)
-    ? { exercice: exercice.id, campagne: campagneDe(exercice, 'annuelle') === undefined ? null : idCampagne(exercice.id, 'annuelle') }
-    : null
-
-  // Charge des équipes (équipes déclarées, capacité déclarative en ETP : référentiel du cœur, hors extension Capacité). La charge vient des lots ;
-  // `chargeJh` n'y compte que si l'extension Capacité est active (l'API le masque sinon : tout lot actif vaut alors 1 ETP). La charge ETP budgétaire de
-  // l'initiative (`chargeBudgetEtp`) n'est pas branchée : le lien avec le Budget est prévu plus tard.
-    const jh = capaciteActive(deps)
-  const aCharger: readonly InitiativeACharger[] = dansLePerimetre.filter(({ i }) => barreInitiative(i) !== null).map(({ i }) => ({
-    id: i.id, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, equipe: i.equipe, chargeJh: jh ? i.chargeJh : null,
-    lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, chargeJh: jh ? l.chargeJh : null })),
-  }))
-  const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres)
-  const cellules = (charge: readonly number[], capacite: number | null): CelluleCharge[] =>
-    trimestres.map((_, k) => {
-      const c = charge[k] ?? 0
-      return capacite === null ? { charge: c, capacite: null, pourcentage: null, niveau: null } : { charge: c, capacite, pourcentage: tauxDeCharge(c, capacite), niveau: niveauDeCharge(c, capacite) }
-    })
-  const nul = trimestres.map(() => 0)
-  const ligneEquipe = (e: Equipe): LigneEquipeRoadmap => ({ equipe: e.code, libelle: e.libelle, portefeuille: e.portefeuille, personnes: e.personnes, active: e.active, trimestres: cellules(charges.parEquipe[e.code] ?? nul, e.active ? e.personnes : 0) })
-  const codesGroupes: readonly (string | null)[] = [
-    ...new Set([...ordre, ...parametrage.equipes.flatMap((e) => (e.portefeuille === null ? [] : [e.portefeuille])).toSorted(comparerCodes), null]),
-  ]
-  const groupes = codesGroupes.flatMap((code) => {
-    const lignes = parametrage.equipes.filter((e) => e.portefeuille === code && (e.active || (charges.parEquipe[e.code] ?? nul).some((c) => c > 0))).toSorted((a, b) => a.libelle.localeCompare(b.libelle, 'fr')).map(ligneEquipe)
-    if (lignes.length === 0) return []
-    const actives = lignes.filter((l) => l.active)
-    const capacite = actives.reduce((somme, l) => somme + l.personnes, 0)
-    const total = trimestres.map((_, k) => lignes.reduce((somme, l) => somme + (l.trimestres[k]?.charge ?? 0), 0))
-    return [{ portefeuille: code, libelle: code === null ? null : (parametrage.portefeuilles.find((p) => p.code === code)?.libelle ?? code), capacite, trimestres: cellules(total, capacite), equipes: lignes }]
-  })
-  const sansEquipe = charges.sansEquipe.some((c) => c > 0) ? cellules(charges.sansEquipe, null) : null
-  const nonReconnues = Object.values(charges.nonReconnues).filter((e) => e.charge.some((c) => c > 0)).map((e) => ({ texte: e.texte, trimestres: cellules(e.charge, null) })).toSorted((a, b) => a.texte.localeCompare(b.texte, 'fr'))
+  const capacitaire = capaciteRoadmap(deps, { exercice, parametrage, perimetre: dansLePerimetre, trimestres, ordre })
 
   return ok({
     fenetre: { annee, trimestres: [...trimestres], annees },
@@ -252,7 +266,7 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
     },
     bandes, aDater,
     metro: { bandes: bandesMetro, liens },
-    capacitaire: { etp, groupes, sansEquipe, nonReconnues },
+    capacitaire,
   })
 }
 

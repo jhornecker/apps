@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiIdees } from '~/api/idees'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -8,13 +9,13 @@ import type { FicheIdee } from '~/utils/ideation'
 const props = defineProps<{ fiche: FicheIdee }>()
 const emit = defineEmits<{ ferme: []; ecartee: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiIdees()
 const { envoi, erreur, executer } = useEnvoi()
 const motif = ref(props.fiche.motifsEcart[0] ?? '')
 const explication = ref('')
 const rattachee = ref('')
 const ecarter = async (): Promise<void> => {
-  const ok = await executer(() => api.ecrire('commandes/ecarterIdee', 'POST', {
+  const ok = await executer(() => api.ecarterIdee({
     id: props.fiche.idee.id, motif: motif.value,
     explication: explication.value.trim() === '' ? null : explication.value.trim(),
     rattacheeA: rattachee.value === '' ? null : rattachee.value,

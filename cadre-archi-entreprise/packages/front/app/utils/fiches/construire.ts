@@ -3,21 +3,24 @@ import type { ChampConfig, ChampVue, FicheApi, FicheVue, GroupeCiteVue, LigneLie
 import { typeDeId } from '~/utils/ids'
 import { LISTES_INVERSES } from '~/utils/liens'
 import type { TypeObjet } from '~/composables/useI18nStatut'
+import { estAnnuaire, nomAffiche, type NomsApi } from '~/utils/personnes'
 
-const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string): Valeur => {
+const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string, noms?: NomsApi): Valeur => {
   // Colonne composée d'un lien `modifie` : champ et valeur ensemble.
   if (cle === 'modification') return `${String(source['champ'] ?? '')}|${typeof source['valeur'] === 'string' ? source['valeur'] : ''}`
   const v = source[cle]
   if (v === null || v === undefined) return undefined
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v
+  // Personne désignée par l'annuaire : son nom (repli sur l'identifiant).
+  if (estAnnuaire(v)) return nomAffiche(noms, v.annuaire)
   if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v
   return undefined
 }
 
 const vide = (v: Valeur): boolean => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)
 
-const champs = (config: readonly ChampConfig[], source: Readonly<Record<string, unknown>>, garderVides: boolean): ChampVue[] =>
-  config.map((c) => ({ ...c, valeur: valeurDe(source, c.cle) })).filter((c) => garderVides || !vide(c.valeur))
+const champs = (config: readonly ChampConfig[], source: Readonly<Record<string, unknown>>, garderVides: boolean, noms?: NomsApi): ChampVue[] =>
+  config.map((c) => ({ ...c, valeur: valeurDe(source, c.cle, noms) })).filter((c) => garderVides || !vide(c.valeur))
 
 const ligne = (cible: ResumeApi | null, id: string, lien: LienApi, colonnes: readonly ChampConfig[]): LigneLienVue => ({
   id,
@@ -89,8 +92,8 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     type: objet.type,
     titre: objet.titre,
     statut: objet.statut,
-    bandeau: champs(config.bandeau, objet, false),
-    attributs: champs(config.attributs, objet, false),
+    bandeau: champs(config.bandeau, objet, false, fiche.noms),
+    attributs: champs(config.attributs, objet, false, fiche.noms),
     corps: typeof objet.corps === 'string' && objet.corps.trim() !== '' ? objet.corps : null,
     sections,
     citePar: groupes,
@@ -100,6 +103,7 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     modifiable: fiche.modifiable ?? [],
     statutsAtteignables: fiche.statutsAtteignables ?? [],
     empreinte: fiche.empreinte ?? null,
+    noms: fiche.noms ?? {},
     hierarchie: fiche.hierarchie ?? null,
   }
 }

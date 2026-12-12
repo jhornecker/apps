@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { corpsLienEnjeu, ecartsEnjeux, noeudsChoix, type ArbreChoixEnjeux, type LigneEnjeuServi } from '~/utils/enjeux-servis'
 
@@ -13,7 +15,8 @@ import { corpsLienEnjeu, ecartsEnjeux, noeudsChoix, type ArbreChoixEnjeux, type 
 const props = defineProps<{ initiative: string; titre: string; lignes: readonly LigneEnjeuServi[] }>()
 const emit = defineEmits<{ fait: []; ferme: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
+const apiEnjeux = useApiEnjeux()
 const arbre = ref<ArbreChoixEnjeux | undefined>(undefined)
 const recherche = ref('')
 const filtre = ref<'tous' | 'strategique' | 'operationnel'>('tous')
@@ -25,7 +28,7 @@ const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 
 onMounted(async () => {
   try {
-    arbre.value = await api.lire<ArbreChoixEnjeux>('enjeux/arbre')
+    arbre.value = await apiEnjeux.lireArbreEnjeux()
   } catch {
     erreur.value = t('enjeux.servis.erreur')
   }
@@ -41,8 +44,8 @@ const basculer = (id: string): void => {
 }
 const valider = async (): Promise<void> => {
   const ok = await executer(async () => {
-    for (const enjeu of ecarts.value.ajouter) await api.ecrire('commandes/gererLien', 'POST', corpsLienEnjeu(props.initiative, enjeu, 'ajouter'))
-    for (const enjeu of ecarts.value.retirer) await api.ecrire('commandes/gererLien', 'POST', corpsLienEnjeu(props.initiative, enjeu, 'retirer'))
+    for (const enjeu of ecarts.value.ajouter) await api.gererLien(corpsLienEnjeu(props.initiative, enjeu, 'ajouter'))
+    for (const enjeu of ecarts.value.retirer) await api.gererLien(corpsLienEnjeu(props.initiative, enjeu, 'retirer'))
   })
   if (ok) {
     emit('fait')

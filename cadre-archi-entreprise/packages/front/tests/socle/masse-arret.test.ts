@@ -8,7 +8,8 @@ import PanneauChat from '~/components/chat/PanneauChat.vue'
 import ResultatSaisie from '~/components/chat/ResultatSaisie.vue'
 import { creerI18n } from '~/i18n/options'
 import { lireEvenement, type ConversationVueApi, type PropositionVueApi } from '~/utils/chat'
-import { cleErreurChat, codeDeErreurFetch, codeDeReponse, creerSessionChat, type OutilsChat } from '~/utils/chat-session'
+import { cleErreurChat, codeDeErreurFetch, codeDeReponse, creerSessionChat } from '~/utils/chat-session'
+import { enOutils, type OutilsTransportChat } from './outils-chat'
 import { cleEtatMasse, estArretee, estInterrompue, phaseMasse, texteResultatMasse } from '~/utils/masse'
 import * as f from './masse-fixtures'
 
@@ -39,10 +40,10 @@ const flux = (morceaux: string[]): Response => {
 }
 const conv = (...propositions: PropositionVueApi[]): ConversationVueApi => ({ ...f.conversationMasse, id: ID, propositions })
 const ETAT = { actif: true, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }
-const outils = (lecture: () => ConversationVueApi, surcharge: Partial<OutilsChat> = {}) => {
+const outils = (lecture: () => ConversationVueApi, surcharge: Partial<OutilsTransportChat> = {}) => {
   const appels: string[] = []
   const corps: unknown[] = []
-  const o: OutilsChat = {
+  const o: OutilsTransportChat = {
     lire: (async (chemin: string) => {
       appels.push(chemin)
       if (chemin === 'chat/etat') return ETAT
@@ -73,7 +74,7 @@ describe('point 1 : « trop de lignes » avec les nombres du serveur', () => {
   it('la session retient les paramètres du code qu\'ils accompagnent, et seulement lui', async () => {
     const { o } = outils(() => conv())
     o.flux = async () => flux([evt({ type: 'erreur', code: 'segment_trop_grand', parametres: { nombre: 340, plafond: 300 } }), evt({ type: 'fin', degrade: false })])
-    const s = creerSessionChat(o)
+    const s = creerSessionChat(enOutils(o))
     await s.ouvrir()
     await s.envoyer('Tout en P2')
     expect(s.erreur.value).toBe('segment_trop_grand')
@@ -87,7 +88,7 @@ describe('point 1 : « trop de lignes » avec les nombres du serveur', () => {
   it('le panneau dit « Ce segment compte 1 340 lignes, au-delà de 300 : affinez le filtre. »', async () => {
     const { o } = outils(() => conv())
     o.flux = async () => flux([evt({ type: 'erreur', code: 'segment_trop_grand', parametres: { nombre: 1340, plafond: 300 } }), evt({ type: 'fin', degrade: false })])
-    const s = creerSessionChat(o)
+    const s = creerSessionChat(enOutils(o))
     vi.stubGlobal('useChat', () => s)
     vi.stubGlobal('useSession', () => ({ aRole: () => true }))
     await s.ouvrir()
@@ -134,7 +135,7 @@ describe('point 3 : un délai dépassé se dit comme tel', () => {
   it('la relecture de la conversation qui dépasse le délai dit « trop de temps », pas « erreur interne »', async () => {
     let lecture = (): ConversationVueApi => conv()
     const { o } = outils(() => lecture())
-    const s = creerSessionChat(o)
+    const s = creerSessionChat(enOutils(o))
     await s.choisir(ID)
     lecture = () => { throw Object.assign(new Error('x'), { statusCode: 504, data: { erreur: { code: 'api_delai' } } }) }
     await s.recharger()
@@ -145,7 +146,7 @@ describe('point 3 : un délai dépassé se dit comme tel', () => {
 
   it('une commande dont le délai est dépassé (« Reprendre », « Arrêter ») dit aussi « trop de temps »', async () => {
     const { o } = outils(() => conv(f.arretee), { ecrire: (async () => { throw Object.assign(new Error('x'), { statusCode: 504, data: { erreur: { code: 'api_delai' } } }) }) as never })
-    const s = creerSessionChat(o)
+    const s = creerSessionChat(enOutils(o))
     await s.choisir(ID)
     await s.reprendreMasse('PRO-6')
     expect(s.erreur.value).toBe('api_delai')
@@ -202,7 +203,7 @@ describe('point 4 : « Arrêter » est un geste servi', () => {
 
   it('la session appelle la commande arreterMasse avec la conversation et la proposition, puis relit', async () => {
     const { o, appels, corps } = outils(() => conv(f.enCours))
-    const s = creerSessionChat(o)
+    const s = creerSessionChat(enOutils(o))
     await s.choisir(ID)
     expect(await s.arreterMasse('PRO-6')).toBe(true)
     expect(appels).toContain('POST commandes/arreterMasse')
@@ -290,7 +291,7 @@ describe('point 6 : « Reprendre » si et seulement si `gestes.reprendre` (servi
     let i = 0
     const pauses: number[] = []
     const { o } = outils(() => conv(etats[Math.min(i++, etats.length - 1)] as PropositionVueApi), { pause: async (ms: number) => { pauses.push(ms) } })
-    const s = creerSessionChat(o)
+    const s = creerSessionChat(enOutils(o))
     await s.choisir(ID)
     expect(s.courante.value?.propositions[0]?.masse?.gestes.reprendre).toBe(false)
     await vi.waitFor(() => expect(s.courante.value?.propositions[0]?.masse?.gestes.reprendre).toBe(true))

@@ -5,11 +5,11 @@ import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { eurosVersK, kVersEuros, NATURES_MONTANT, type LigneEnveloppeApi, type NatureMontant } from '~/utils/budget'
+import { NATURES_MONTANT, type LigneEnveloppeApi, type NatureMontant } from '~/utils/budget'
 
 /**
  * Saisie d'une enveloppe en lignes (UX-E04-F21, RG-VEN-01), partagée par la carte « Enveloppe globale » et la fenêtre d'enveloppe d'un portefeuille, sur le modèle
- * de `SousEnveloppesInitiative` : libellé, nature (pastille CAPEX / OPEX, capex par défaut) et montant en k€, « + » et retrait par ligne. Le composant n'écrit pas :
+ * de `SousEnveloppesInitiative` : libellé, nature (pastille CAPEX / OPEX, capex par défaut) et montant en euros, « + » et retrait par ligne. Le composant n'écrit pas :
  * chaque geste annonce la liste complète des lignes (`changer`), que l'appelant envoie à la commande. Le total est celui du serveur (`total`, euros) : le front n'additionne rien.
  */
 const props = defineProps<{ lignes: readonly LigneEnveloppeApi[]; total: number | null; modifiable: boolean; nom: string }>()
@@ -21,7 +21,7 @@ const lignesVue = computed(() => props.lignes.map((l, i) => ({ cle: String(i), i
 const colonnes = computed(() => [
   { cle: 'libelle', libelle: t('budget_ventile.lignes.libelle'), tri: false, filtre: false },
   { cle: 'nature', libelle: t('budget_ventile.lignes.nature'), tri: false, filtre: false },
-  { cle: 'montant', libelle: `${t('budget_ventile.lignes.montant')} (${t('budget.unite.k_euros')})`, tri: false, filtre: false },
+  { cle: 'montant', libelle: `${t('budget_ventile.lignes.montant')} (${t('budget.unite.euros')})`, tri: false, filtre: false },
 ])
 const ajout = computed(() => (props.modifiable ? { libelle: t('budget_ventile.lignes.ajouter') } : undefined))
 const nomLigne = (l: { libelle: string | null; indice: number }): string => l.libelle ?? `${t('budget_ventile.lignes.libelle_defaut')} ${String(l.indice + 1)}`
@@ -30,7 +30,7 @@ const remplacer = (indice: number, champs: Partial<LigneEnveloppeApi>): void => 
 // Première ligne d'une enveloppe déjà saisie sans ligne : le total existant devient une ligne CAPEX (comme une enveloppe sans lignes = tout CAPEX), sinon le « + » le remettrait à 0.
 const ajouter = (): void => {
   const reprise: readonly LigneEnveloppeApi[] = props.lignes.length === 0 && props.total !== null && props.total > 0
-    ? [{ libelle: null, nature: 'capex', montant: eurosVersK(props.total) ?? 0 }]
+    ? [{ libelle: null, nature: 'capex', montant: props.total }]
     : props.lignes
   emit('changer', [...reprise, { libelle: null, nature: 'capex', montant: 0 }])
 }
@@ -80,10 +80,12 @@ const retirer = (indice: number): void => emit('changer', props.lignes.filter((_
     </template>
     <template #cell-montant="{ ligne }">
       <ChampSaisie
-        :model-value="eurosVersK(ligne['montant'] as number)"
+        :model-value="(ligne['montant'] as number)"
+        unite="€"
+        :largeur="9"
         :modifiable="modifiable"
         :etiquette="`${t('budget_ventile.lignes.montant')} · ${nomLigne(ligne as { libelle: string | null; indice: number })}`"
-        @valider="(v) => v !== null && remplacer(ligne['indice'] as number, { montant: kVersEuros(Number(v)) })"
+        @valider="(v) => v !== null && remplacer(ligne['indice'] as number, { montant: Math.round(Number(v)) })"
       />
     </template>
     <template

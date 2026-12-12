@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { actionsVisibles, type ActionConfig } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
-import { avecGestesDecision, type GestesDecisionApi } from '~/utils/decision'
+import { avecGestesDecision } from '~/utils/decision'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
 const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean }>()
 const emit = defineEmits<{ change: []; modifier: [] }>()
 const { t } = useI18n()
 const { etat } = useSession()
-const api = useApi()
+const api = useApiObjets()
 const { actives: extensions } = useExtensions()
 const actions = computed(() => actionsVisibles(props.objet.type, props.objet, etat.value.roles, extensions.value))
 /** « Modifier » : proposé quand le serveur annonce au moins un champ modifiable pour cet utilisateur et cet état. */
@@ -36,7 +37,7 @@ const ouvrir = async (a: ActionConfig): Promise<void> => {
     return
   }
   try {
-    ouverte.value = avecGestesDecision(a, await api.lire<GestesDecisionApi>(`objets/${encodeURIComponent(props.objet.id)}/decision/gestes`))
+    ouverte.value = avecGestesDecision(a, await api.lireGestesDecision({ id: props.objet.id }))
   } catch {
     ouverte.value = a
   }

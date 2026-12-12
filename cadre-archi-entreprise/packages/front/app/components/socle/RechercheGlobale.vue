@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { deplacer, RECHERCHE_MIN } from '~/composables/useRecherche'
 import { lienFiche } from '~/utils/ids'
 
@@ -8,7 +9,7 @@ import { lienFiche } from '~/utils/ids'
  * ouvrir, Échap ou sortie du champ pour fermer. Les messages (aide, chargement, erreur) sont hors de la liste.
  */
 const { t } = useI18n()
-const { texte, resultats, etat, actif, saisir, vider, destination } = useRecherche(useApi().lire)
+const { texte, resultats, etat, actif, saisir, vider, destination } = useRecherche(useApiObjets().rechercher)
 const ouvert = ref(false)
 const conteneur = ref<HTMLElement | null>(null)
 const base = useId()

@@ -1,13 +1,14 @@
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, type Ref } from 'vue'
 import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
-import { campagneParDefaut, campagnesOuvertes, urlGrilleCampagne, type CriteresCampagneApi, type GrilleCampagneApi, type SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
+import { campagneParDefaut, campagnesOuvertes, type CriteresCampagneApi, type GrilleCampagneApi, type SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
 
 /**
  * Campagne courante de la page Arbitrage (UX-E04-F17) : les campagnes de l'exercice (`listerSynthesesCampagnes`, pour le sélecteur), la synthèse de la
  * campagne choisie (bandeau) et sa grille. Une réponse périmée (exercice, campagne ou critères changés entre-temps) est jetée. Aucune règle ici.
  */
 export const useCampagneCourante = (criteres: Ref<CriteresCampagneApi>) => {
-  const api = useApi()
+  const api = useApiBudget()
   const syntheses = ref<SynthesesCampagnesApi | undefined>(undefined)
   const campagne = ref<string | null>(null)
   const synthese = ref<SyntheseCampagnePeriodeApi | undefined>(undefined)
@@ -24,8 +25,8 @@ export const useCampagneCourante = (criteres: Ref<CriteresCampagneApi>) => {
     const mien = ++numero
     try {
       const [s, g] = await Promise.all([
-        api.lire<SyntheseCampagnePeriodeApi>(`budget/campagnes/${encodeURIComponent(id)}/synthese`),
-        avecGrille ? api.lire<GrilleCampagneApi>(urlGrilleCampagne(id, criteres.value)) : Promise.resolve(undefined),
+        api.lireSyntheseCampagne({ campagne: id }),
+        avecGrille ? api.lireGrilleCampagne({ campagne: id, affichage: criteres.value.affichage, tri: criteres.value.tri }) : Promise.resolve(undefined),
       ])
       if (mien !== numero) return
       synthese.value = s
@@ -41,7 +42,7 @@ export const useCampagneCourante = (criteres: Ref<CriteresCampagneApi>) => {
     const mienne = ++lecture
     let lues: SynthesesCampagnesApi
     try {
-      lues = await api.lire<SynthesesCampagnesApi>(`budget/exercices/${encodeURIComponent(exercice)}/syntheses-campagnes`)
+      lues = await api.lireSynthesesCampagnes({ exercice })
     } catch {
       if (mienne === lecture) erreur.value = true
       return

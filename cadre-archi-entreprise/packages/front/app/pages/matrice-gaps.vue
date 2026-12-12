@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiEnjeux } from '~/api/enjeux'
 import BandeauGaps from '~/components/gaps/BandeauGaps.vue'
 import FiltresGaps from '~/components/gaps/FiltresGaps.vue'
 import GrilleGaps from '~/components/gaps/GrilleGaps.vue'
@@ -15,7 +16,7 @@ import { criteresGapsDeUrl, parametresGaps, requeteGaps, nbFiltresGaps as compte
  * les colonnes, filtre, trie, met en avant les gaps sans initiative et calcule la couverture ; ce fichier ne fait que de la présentation.
  */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiEnjeux()
 const route = useRoute()
 const { aRole } = useSession()
 const matrice = ref<MatriceGapsApi | undefined>(undefined)
@@ -37,7 +38,7 @@ const nbFiltres = computed(() => compterFiltres(criteres.value))
 const charger = async (): Promise<void> => {
   if (matrice.value === undefined) etat.value = 'chargement'
   try {
-    const m = await api.lire<MatriceGapsApi>(requeteGaps(criteres.value))
+    const m = await api.lireMatriceGaps({ requete: requeteGaps(criteres.value) })
     matrice.value = m
     etat.value = 'pret'
   } catch {

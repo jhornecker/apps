@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiIdees } from '~/api/idees'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '~/composables/useFormat'
@@ -11,7 +12,7 @@ import { cheminListe, COULEUR_STATUT_IDEE, directionPersonne, nomPersonne, type 
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date, nombre, relatif } = useFormat()
-const api = useApi()
+const api = useApiIdees()
 const router = useRouter()
 const { envoi, erreur, executer, dire } = useEnvoi()
 const statut = ref<StatutIdee>('a_l_etude')
@@ -22,7 +23,7 @@ const echec = ref(false)
 
 const charger = async (): Promise<void> => {
   try {
-    liste.value = await api.lire<SortieListeIdees>(cheminListe({ statut: statut.value, tri: 'votes', enjeu: enjeu.value, recherche: '' }))
+    liste.value = await api.lireListeIdees({ requete: cheminListe({ statut: statut.value, tri: 'votes', enjeu: enjeu.value, recherche: '' }) })
     echec.value = false
   } catch (e) {
     echec.value = true
@@ -31,7 +32,7 @@ const charger = async (): Promise<void> => {
 }
 onMounted(async () => {
   try {
-    enjeux.value = await api.lire<EnjeuIdee[]>('idees/enjeux')
+    enjeux.value = await api.lireEnjeuxIdees()
   } catch {
     enjeux.value = []
   }
@@ -63,7 +64,7 @@ const ouvrir = (l: Record<string, unknown>): void => {
   void router.push(`/idees/${String(l['id'])}`)
 }
 const soutenir = async (l: LigneIdee): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/soutenirIdee', 'POST', { id: l.id }))) {
+  if (await executer(() => api.soutenirIdee({ id: l.id }))) {
     await charger()
     emit('change')
   }

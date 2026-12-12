@@ -138,29 +138,37 @@ const estObjet = (v: unknown): v is Objet => typeof v === 'object' && v !== null
 
 const precision = (ambiguite: AmbiguiteSaisie): RefusValeur => ({ code: 'precision_requise', ambiguite, choix: AMBIGUITES[ambiguite].choix })
 
+type LigneSousEnveloppe = { montant: number; nature: 'capex' | 'opex'; source: 'interne' | 'externe'; libelle: string | null }
+
+const normaliserLigneSousEnveloppe = (l: unknown): Result<LigneSousEnveloppe, RefusValeur> => {
+  if (!estObjet(l)) return err({ code: 'valeur_invalide' })
+  const montant = l['montant']
+  if (typeof montant !== 'string' && typeof montant !== 'number') return err({ code: 'montant_illisible' })
+  const m = lireMontant(montant, false)
+  if (!m.ok) return m
+  // Ni la nature ni la source ne se devinent : capex ou opex, interne (régie) ou externe (forfait) — RG-MOD-05.
+  const nature = l['nature']
+  if (typeof nature !== 'string') return err(precision('nature_sous_enveloppe'))
+  const n = choisir(nature, candidatsCodes('natureSousEnveloppe', ['capex', 'opex']))
+  if (!n.ok) return n
+  const source = l['source']
+  if (typeof source !== 'string') return err(precision('source_sous_enveloppe'))
+  const s = choisir(source, candidatsCodes('sourceSousEnveloppe', ['interne', 'externe']))
+  if (!s.ok) return s
+  const libelle = l['libelle']
+  return ok({
+    montant: m.valeur, nature: n.valeur === 'opex' ? 'opex' : 'capex', source: s.valeur === 'externe' ? 'externe' : 'interne',
+    libelle: typeof libelle === 'string' && libelle.trim() !== '' ? libelle.trim().slice(0, 120) : null,
+  })
+}
+
 const normaliserSousEnveloppes = (brut: ValeurSaisie, opt: OptionsNormalisation): Result<Normalisee, RefusValeur> => {
   if (!Array.isArray(brut)) return err({ code: 'valeur_invalide' })
-  const lignes: { montant: number; nature: 'capex' | 'opex'; source: 'interne' | 'externe'; libelle: string | null }[] = []
+  const lignes: LigneSousEnveloppe[] = []
   for (const l of brut) {
-    if (!estObjet(l)) return err({ code: 'valeur_invalide' })
-    const montant = l['montant']
-    if (typeof montant !== 'string' && typeof montant !== 'number') return err({ code: 'montant_illisible' })
-    const m = lireMontant(montant, false)
-    if (!m.ok) return m
-    // Ni la nature ni la source ne se devinent : capex ou opex, interne (régie) ou externe (forfait) — RG-MOD-05.
-    const nature = l['nature']
-    if (typeof nature !== 'string') return err(precision('nature_sous_enveloppe'))
-    const n = choisir(nature, candidatsCodes('natureSousEnveloppe', ['capex', 'opex']))
-    if (!n.ok) return n
-    const source = l['source']
-    if (typeof source !== 'string') return err(precision('source_sous_enveloppe'))
-    const s = choisir(source, candidatsCodes('sourceSousEnveloppe', ['interne', 'externe']))
-    if (!s.ok) return s
-    const libelle = l['libelle']
-    lignes.push({
-      montant: m.valeur, nature: n.valeur === 'opex' ? 'opex' : 'capex', source: s.valeur === 'externe' ? 'externe' : 'interne',
-      libelle: typeof libelle === 'string' && libelle.trim() !== '' ? libelle.trim().slice(0, 120) : null,
-    })
+    const ligne = normaliserLigneSousEnveloppe(l)
+    if (!ligne.ok) return ligne
+    lignes.push(ligne.valeur)
   }
   // Vider le chiffrage (`[]`) est sans ambiguïté ; ajouter ou remplacer se demande seulement si une ligne arrive sur un chiffrage existant.
   if (lignes.length > 0 && opt.sousEnveloppesExistantes === true && opt.mode === undefined) return err(precision('ajout_ou_remplacement'))

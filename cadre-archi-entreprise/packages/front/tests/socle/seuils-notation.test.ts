@@ -34,6 +34,8 @@ describe('seuils de la notation', () => {
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     expect(lire).toHaveBeenCalledWith(expect.stringContaining('delaiRevueMois=6'))
+    // Le chemin n'est écrit qu'une fois (par le client) : la requête de l'écran ne porte que les paramètres.
+    expect(lire.mock.calls.every(([c]) => (c as string).split('parametrage/notation/apercu').length <= 2)).toBe(true)
     expect(w.find('[data-cle="aRevoir"]').text()).toBe(`${String(F.apercuSeuils.apercu?.aRevoir)} (+${String(F.apercuSeuils.ecart?.aRevoir)})`)
     expect(w.text()).toContain('1 modification non enregistrée.')
     await w.find('textarea').setValue('Revue semestrielle')

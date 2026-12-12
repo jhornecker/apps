@@ -1,5 +1,6 @@
 import { getRouterParam, readRawBody, sendStream, setResponseHeader, setResponseStatus } from 'h3'
-import { construireEntetesAmont, enteteTelechargement, erreurAmont, estFlux, limiteCorps, reponseEstFlux, urlAmont } from '../bff/proxy'
+import type { H3Event } from 'h3'
+import { construireEntetesAmont, delaiAmont, enteteTelechargement, erreurAmont, estFlux, limiteCorps, reponseEstFlux, urlAmont } from '../bff/proxy'
 
 /** Proxy BFF → API : l'API n'est jamais jointe par le navigateur ; le jeton d'accès est ajouté ici. */
 export default defineEventHandler(async (event) => {
@@ -20,7 +21,9 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 400)
     return { erreur: 'chemin_invalide' }
   }
-  const LIMITE = limiteCorps(getRouterParam(event, 'chemin') ?? '', useRuntimeConfig().documentsTailleMax, useRuntimeConfig().importTailleMax)
+  const chemin = getRouterParam(event, 'chemin') ?? ''
+  const config = useRuntimeConfig()
+  const LIMITE = limiteCorps(chemin, config.documentsTailleMax, config.importTailleMax)
   if (Number(req.entete('content-length') ?? 0) > LIMITE) {
     setResponseStatus(event, 413)
     return { erreur: 'corps_trop_grand' }
@@ -30,16 +33,12 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 413)
     return { erreur: 'corps_trop_grand' }
   }
-  const config = useRuntimeConfig()
-  const flux = estFlux(event.method, getRouterParam(event, 'chemin') ?? '')
+  const flux = estFlux(event.method, chemin)
   // Le chat répond en flux : il garde la connexion de longues minutes, avec son propre délai. Si le navigateur part, l'amont est abandonné
   // côté BFF ; l'API, elle, mène le tour à terme et l'enregistre (reprise par la lecture de la conversation).
   const client = new AbortController()
   if (flux) event.node.res.on('close', () => { if (!event.node.res.writableFinished) client.abort() })
-  let delaiAmont: number
-  if (flux) delaiAmont = Number(config.delaiChatMs)
-  else if (event.method === 'POST' && (getRouterParam(event, 'chemin') ?? '').startsWith('commandes/')) delaiAmont = Number(config.delaiCommandesMs)
-  else delaiAmont = Number(config.delaiApiMs)
+  const delai = delaiAmont(config, event.method, chemin, flux)
   let reponse: Response
   try {
     reponse = await fetch(cible, {
@@ -47,7 +46,7 @@ export default defineEventHandler(async (event) => {
       headers: construireEntetesAmont(req.entete, acces.jeton),
       ...(corps === undefined ? {} : { body: new Uint8Array(corps) }),
       redirect: 'manual',
-      signal: flux ? AbortSignal.any([AbortSignal.timeout(delaiAmont), client.signal]) : AbortSignal.timeout(delaiAmont),
+      signal: flux ? AbortSignal.any([AbortSignal.timeout(delai), client.signal]) : AbortSignal.timeout(delai),
     })
   } catch (e) {
     // API arrêtée, mauvais port ou délai : une réponse claire au front, pas une exception non gérée.
@@ -57,6 +56,11 @@ export default defineEventHandler(async (event) => {
     return { erreur: { code: panne.code } }
   }
   if (reponse.status === 401) await bff.terminerSession(req)
+  return relayer(event, reponse, flux)
+})
+
+/** Relaie la réponse amont : flux d'événements du chat par morceaux, sinon le corps entier avec son type et son nom de téléchargement. */
+const relayer = async (event: H3Event, reponse: Response, flux: boolean) => {
   setResponseStatus(event, reponse.status)
   setResponseHeader(event, 'cache-control', 'no-store')
   const type = reponse.headers.get('content-type')
@@ -70,4 +74,4 @@ export default defineEventHandler(async (event) => {
   const telechargement = enteteTelechargement(reponse.headers.get('content-disposition'))
   if (telechargement !== undefined) setResponseHeader(event, 'content-disposition', telechargement)
   return new Uint8Array(await reponse.arrayBuffer())
-})
+}

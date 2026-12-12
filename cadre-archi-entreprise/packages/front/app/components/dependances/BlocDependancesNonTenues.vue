@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
@@ -11,7 +12,7 @@ import type { DependancesNonTenuesApi } from '~/utils/dependances'
  * serveur), filtrables par portefeuille et origine de la source. Un état vide s'affiche quand rien n'est à signaler.
  */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiAdherences()
 const { parametrage, charger: chargerParametrage, libelle } = useParametrage()
 const portefeuille = ref('')
 const origine = ref('')
@@ -19,12 +20,8 @@ const donnees = ref<DependancesNonTenuesApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 
 const charger = async (): Promise<void> => {
-  const q = new URLSearchParams()
-  if (portefeuille.value !== '') q.set('portefeuille', portefeuille.value)
-  if (origine.value !== '') q.set('origine', origine.value)
   try {
-    const requete = q.size > 0 ? `?${q.toString()}` : ''
-    donnees.value = await api.lire<DependancesNonTenuesApi>(`dependances/non-tenues${requete}`)
+    donnees.value = await api.lireDependancesNonTenues({ portefeuille: portefeuille.value, origine: origine.value })
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'

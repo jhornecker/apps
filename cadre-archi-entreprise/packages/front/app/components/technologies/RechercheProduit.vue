@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiTechnologies } from '~/api/technologies'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -13,7 +14,7 @@ import { MAX_RECHERCHE_PRODUIT, requeteProduits, type ChoixProduit, type Recherc
 const props = defineProps<{ nom: string }>()
 const emit = defineEmits<{ choisi: [choix: ChoixProduit | null] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiTechnologies()
 const { erreur, dire } = useEnvoi()
 const saisie = ref('')
 const manuel = ref(false)
@@ -33,7 +34,7 @@ const chercher = async (): Promise<void> => {
   const nom = nomCherche.value
   const q = qCherche.value
   try {
-    const donnees = await api.lire<RechercheProduitsApi>(requeteProduits(nom, q))
+    const donnees = await api.rechercherProduits({ requete: requeteProduits(nom, q) })
     if (nom !== nomCherche.value || q !== qCherche.value) return
     reponse.value = { nom, q, donnees }
     erreur.value = ''

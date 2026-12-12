@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PiedDialogue from '~/components/socle/PiedDialogue.vue'
@@ -15,7 +16,7 @@ import {
 const props = defineProps<{ evaluation: string; graphe: GrapheApi; nature: 'element' | 'echange'; cle: string | null }>()
 const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const element = props.nature === 'element' ? props.graphe.elements.find((e) => e.cle === props.cle) : undefined
 const echange = props.nature === 'echange' ? props.graphe.echanges.find((e) => e.cle === props.cle) : undefined
@@ -37,7 +38,7 @@ const enregistrer = async (): Promise<void> => {
     const nouveau = { cle: echange?.cle ?? cleLibre('e', props.graphe.echanges.map((e) => e.cle)), de: v.de, vers: v.vers, mode: v.mode, libelle: v.libelle.trim(), preuve: echange?.preuve ?? null, confiance } as EchangeGrapheApi
     graphe = grapheAvec(props.graphe, { echanges: echange ? props.graphe.echanges.map((e) => (e.cle === echange.cle ? nouveau : e)) : [...props.graphe.echanges, nouveau] })
   }
-  if (await executer(() => api.ecrire('commandes/modifierGraphe', 'POST', { id: props.evaluation, graphe }))) emit('enregistre')
+  if (await executer(() => api.modifierGraphe({ id: props.evaluation, graphe }))) emit('enregistre')
 }
 </script>
 

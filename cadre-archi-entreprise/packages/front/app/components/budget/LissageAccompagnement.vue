@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ChampsParametresExercice, SaisieExercice } from '~/api/budget.types'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
@@ -10,12 +11,12 @@ import { type AlerteExerciceApi, type LectureExerciceApi } from '~/utils/budget'
  * (enveloppes au-delà du disponible…), qui n'empêchent jamais une saisie.
  */
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; libelle: (code: string) => string }>()
-const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
+const emit = defineEmits<{ saisir: SaisieExercice }>()
 const { t } = useI18n()
 const { formaterMontantK } = useFormatBudget()
 const k = (euros: number): string => formaterMontantK(euros)
 const saisir = (champ: 'accompagnementExternePct' | 'plafondMonteeChargePct' | 'coutIntegrationEtpJours', v: number | string | null): void => {
-  if (v !== null) emit('saisir', 'definirParametresExercice', { [champ]: v })
+  if (v !== null) emit('saisir', 'definirParametresExercice', { [champ]: Number(v) } as ChampsParametresExercice)
 }
 /** Paramètres du message d'une alerte : montants en k€, portefeuilles par leur libellé. */
 const parametres = (a: AlerteExerciceApi): Record<string, string> => {

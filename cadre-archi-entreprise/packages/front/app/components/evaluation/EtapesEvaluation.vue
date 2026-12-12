@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '~/composables/useFormat'
 import type { LectureEvaluationApi, PageEvaluation } from '~/utils/evaluation'
+import { nomAffiche } from '~/utils/personnes'
 
 /** Étapes de l'évaluation (maquettes 03, 04) : 1 · Sources et graphe → 2 · Évaluation → 3 · Créations validées ; état à droite. */
 const props = defineProps<{ lecture: LectureEvaluationApi; page: PageEvaluation }>()
@@ -47,11 +48,11 @@ const fait = (p: 'graphe' | 'regles' | 'creations'): boolean =>
       <Pill
         type="evaluation"
         :code="e.statut"
-        :libelle="e.statut === 'validee' ? t('evaluation.ecran.etat.validee', { le: date(e.valideeLe), par: e.valideePar }) : t('evaluation.ecran.etat.brouillon')"
+        :libelle="e.statut === 'validee' ? t('evaluation.ecran.etat.validee', { le: date(e.valideeLe), par: nomAffiche(lecture.noms, e.valideePar) }) : t('evaluation.ecran.etat.brouillon')"
       />
       <Pill
         :couleur="e.grapheValideLe ? 'conforme' : 'attente'"
-        :libelle="e.grapheValideLe ? t('evaluation.ecran.etat.graphe_valide', { le: date(e.grapheValideLe), par: e.grapheValidePar }) : t('evaluation.ecran.etat.graphe_non_valide')"
+        :libelle="e.grapheValideLe ? t('evaluation.ecran.etat.graphe_valide', { le: date(e.grapheValideLe), par: nomAffiche(lecture.noms, e.grapheValidePar) }) : t('evaluation.ecran.etat.graphe_non_valide')"
       />
     </span>
   </div>

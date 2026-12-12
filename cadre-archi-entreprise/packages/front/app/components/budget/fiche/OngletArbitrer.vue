@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonFiche from '~/components/budget/fiche/BoutonFiche.vue'
@@ -22,7 +23,7 @@ import { ligneDeFiche, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 const props = defineProps<{ fiche: FicheArbitrageApi; edition: boolean; campagne: string | null }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { formaterK, ecartK } = useFormatBudget()
 const ligne = computed(() => ligneDeFiche(props.fiche))
 const a = computed(() => props.fiche.arbitrage)
@@ -40,7 +41,7 @@ const enregistrerNote = async (): Promise<void> => {
   let conflit = false
   const ok = await executer(async () => {
     try {
-      await api.ecrire('commandes/definirAnnotationArbitrage', 'POST', { id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, annotation: texte === '' ? null : texte })
+      await api.definirAnnotationArbitrage({ id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, annotation: texte === '' ? null : texte })
     } catch (e) {
       conflit = lireErreurApi(e).code === 'conflit_modification'
       throw e
@@ -96,7 +97,9 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
       <dt>{{ t('budget.fiche.build', { annee }) }}</dt>
       <dd>
         <ChampSaisie
-          :model-value="a.buildExercice / 1000"
+          :model-value="a.buildExercice"
+          unite="€"
+          :largeur="9"
           :etiquette="t('budget.grille.changer_build', { id: fiche.initiative })"
           :modifiable="edition && droits.etalement"
           :erreur="refusBuild?.message ?? ''"

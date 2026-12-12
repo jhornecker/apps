@@ -36,8 +36,8 @@ describe('utilitaires de la matrice des gaps', () => {
   it('critères de l\'URL : une valeur inconnue retombe sur le défaut ; le défaut ne s\'écrit pas dans la requête', () => {
     expect(criteresGapsDeUrl({})).toEqual({ colonnes: 'visees', portee: 'tous', portefeuilles: [], statuts: [], priorites: [] })
     expect(criteresGapsDeUrl({ colonnes: 'x', portee: 'x', statuts: 'brouillon,decidee', priorites: 'p1,p9' })).toEqual({ colonnes: 'visees', portee: 'tous', portefeuilles: [], statuts: ['brouillon', 'decidee'], priorites: ['p1'] })
-    expect(requeteGaps(criteresGapsDeUrl({}))).toBe('matrice-gaps')
-    expect(requeteGaps(criteresGapsDeUrl({ colonnes: 'toutes', portee: 'non_traites', portefeuilles: 'digital,finance', priorites: 'p1' }))).toBe('matrice-gaps?colonnes=toutes&portee=non_traites&portefeuilles=digital%2Cfinance&priorites=p1')
+    expect(requeteGaps(criteresGapsDeUrl({}))).toBe('')
+    expect(requeteGaps(criteresGapsDeUrl({ colonnes: 'toutes', portee: 'non_traites', portefeuilles: 'digital,finance', priorites: 'p1' }))).toBe('colonnes=toutes&portee=non_traites&portefeuilles=digital%2Cfinance&priorites=p1')
   })
   it('le compteur de filtres compte chaque case cochée, pas l\'interrupteur ni la portée', () => {
     expect(nbFiltresGaps({ colonnes: 'toutes', portee: 'non_traites', portefeuilles: ['a'], statuts: ['brouillon', 'decidee'], priorites: [] })).toBe(3)

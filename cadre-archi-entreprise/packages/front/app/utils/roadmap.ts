@@ -1,6 +1,5 @@
-import type { PrioriteApi } from '~/utils/priorisation'
-import type { NiveauApi } from '~/utils/piste'
 import { indexTrimestre } from '~/utils/trimestres'
+import type { BandeLectureApi } from '~/api/roadmap.types'
 
 /**
  * Écran de la Roadmap en lecture seule (UX-E12-L2) : formes de `GET /roadmap/vues` et aides de présentation (géométrie, teintes). Aucune règle
@@ -9,53 +8,7 @@ import { indexTrimestre } from '~/utils/trimestres'
 
 // --- Roadmap en lecture seule (UX-E12-L2) : forme de `GET /roadmap/vues` -------------------------------------------------------
 
-export type SituationRoadmapApi = 'retenue' | 'projetee' | 'non_retenue'
-export type LotRoadmapApi = {
-  lot: string; titre: string; statut: string; equipe: string | null; debut: string; duree: number; fin: string; horsFenetre: boolean
-  aLaSuite: boolean; suiteDe: string | null; avantDemarrage: boolean
-}
-export type LigneRoadmapApi = {
-  initiative: string; titre: string; portefeuille: string | null; priorite: PrioriteApi; teinte: number
-  debut: string; duree: number; fin: string; horsFenetre: boolean; situation: SituationRoadmapApi | null
-  dependances: { nombre: number; niveau: NiveauApi } | null
-  lots: readonly LotRoadmapApi[]
-}
-export type BandeLectureApi = { genre: 'portefeuille' | 'priorite'; code: string | null; lignes: readonly LigneRoadmapApi[] }
-export type ADaterApi = { initiative: string; titre: string; portefeuille: string | null; priorite: PrioriteApi; dateSouhaitee: string | null; situation: SituationRoadmapApi | null }
-export type NoeudMetroApi = {
-  noeud: string; initiative: string; lot: string | null; titre: string; equipe: string | null
-  debut: string; duree: number; fin: string; horsFenetre: boolean; avantDemarrage: boolean
-  /** Rang parmi les points du même portefeuille au même trimestre : décalage vertical. */
-  rang: number
-  nonTenu: NiveauApi | null
-}
-/** `attend` dépend de `fournit` (flèche de `fournit` vers `attend`) ; `fournit` nul : cible sans point (orpheline, décision, non datée). */
-export type LienMetroApi = {
-  id: string; attend: string; attendTitre: string; fournit: string | null; cible: string; cibleTitre: string | null
-  nature: string; criticite: string; etat: string; niveau: NiveauApi | null; ecartTrimestres: number | null; dateTenable: string | null
-}
-export type MetroRoadmapApi = {
-  bandes: readonly { portefeuille: string | null; noeuds: readonly NoeudMetroApi[] }[]
-  liens: readonly LienMetroApi[]
-}
-/** Un trimestre d'une équipe : charge et capacité en ETP, taux entier et niveau, tous calculés par le serveur ; capacité, taux et niveau nuls sans équipe. */
-export type CelluleChargeApi = { charge: number; capacite: number | null; pourcentage: number | null; niveau: 'normal' | 'orange' | 'rouge' | null }
-export type LigneEquipeRoadmapApi = { equipe: string; libelle: string; portefeuille: string | null; personnes: number; active: boolean; trimestres: readonly CelluleChargeApi[] }
-export type GroupeCapaciteApi = { portefeuille: string | null; libelle: string | null; capacite: number; trimestres: readonly CelluleChargeApi[]; equipes: readonly LigneEquipeRoadmapApi[] }
-export type CapacitaireApi = {
-  etp: { exercice: string; campagne: string | null } | null
-  groupes: readonly GroupeCapaciteApi[]
-  sansEquipe: readonly CelluleChargeApi[] | null
-  nonReconnues: readonly { texte: string; trimestres: readonly CelluleChargeApi[] }[]
-}
-export type LectureRoadmapApi = {
-  fenetre: { annee: number; trimestres: readonly string[]; annees: readonly number[] }
-  budget: { exercice: string; annee: number; exercices: readonly { id: string; annee: number; statut: string }[]; nonRetenues: boolean; nonRetenuesMasquees: number } | null
-  bandes: readonly BandeLectureApi[]
-  aDater: readonly ADaterApi[]
-  metro: MetroRoadmapApi
-  capacitaire: CapacitaireApi
-}
+export type { SituationRoadmapApi, LotRoadmapApi, LigneRoadmapApi, BandeLectureApi, ADaterApi, NoeudMetroApi, LienMetroApi, MetroRoadmapApi, CelluleChargeApi, LigneEquipeRoadmapApi, GroupeCapaciteApi, CapacitaireApi, LectureRoadmapApi } from '~/api/roadmap.types'
 
 export const VUES_ROADMAP = ['simple', 'detaillee', 'dependances', 'capacitaire'] as const
 export type VueRoadmapEcran = (typeof VUES_ROADMAP)[number]

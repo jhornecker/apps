@@ -5,7 +5,7 @@ import CampagneBudget from '~/components/budget/roadmap/CampagneBudget.vue'
 import CampagneCapacitaire from '~/components/budget/roadmap/CampagneCapacitaire.vue'
 import CampagneSimplifiee from '~/components/budget/roadmap/CampagneSimplifiee.vue'
 import { creerI18n } from '~/i18n/options'
-import { requeteCampagne, trimestreCible } from '~/utils/roadmap-campagne'
+import { trimestreCible } from '~/utils/roadmap-campagne'
 import { fixerMode } from '../cookies'
 import { LIBELLES_PORTEFEUILLES } from './budget-fixtures'
 import { bloc, budget, capacitaire, frise, HORIZON, PROPOSITION } from './roadmap-campagne-fixtures'
@@ -40,10 +40,6 @@ beforeEach(() => {
 })
 
 describe('mise en page de la frise (utils)', () => {
-  it('requeteCampagne : la campagne seule (plus de `?portefeuille=`), rien sans elle', () => {
-    expect(requeteCampagne(null)).toBe('')
-    expect(requeteCampagne('EXE-2027-T1')).toBe('?campagne=EXE-2027-T1')
-  })
   it('trimestreCible : l\'écart appliqué, jamais hors de la piste', () => {
     expect(trimestreCible(HORIZON, '2027-T4', 1)).toBe('2028-T1')
     expect(trimestreCible(HORIZON, '2027-T1', -1)).toBeNull()

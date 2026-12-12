@@ -1,34 +1,7 @@
 import { estTrimestre, indexTrimestre } from '~/utils/trimestres'
+import type { AdherenceApi, MatriceAdherencesApi } from '~/api/adherences.types'
 
-/** Forme de `GET /adherences/matrice` telle que le front la lit (le contrat complet est côté API). Aucun calcul métier ici : seulement de la présentation. */
-export type SignalAdherenceApi = { code: string; poids: number; elements: readonly string[] }
-export type AdherenceApi = {
-  a: string; b: string; lotA: string | null; lotB: string | null; signaux: readonly SignalAdherenceApi[]; score: number
-  /** Score au-dessus du seuil « élevé » (règle du serveur) : puce foncée. */
-  eleve: boolean
-  etat: 'proposee' | 'a_requalifier' | 'qualifiee'; qualification: 'dependance' | 'conflit' | 'doublon' | 'voisinage' | null; nouveauxSignaux: readonly string[]
-  parLots: readonly { a: string; b: string; score: number; eleve: boolean; signaux: readonly SignalAdherenceApi[] }[]
-  aTitre: string; bTitre: string; aPortefeuille: string | null; bPortefeuille: string | null; entrePortefeuilles: boolean
-  qualifiee: { qualifiePar: string; date: string; decision: string | null; score: number; signaux: readonly string[] } | null
-  conflitOuvert: boolean; statutDecision: string | null
-}
-export type InitiativeMatriceApi = {
-  id: string; titre: string; statut: string; portefeuille: string | null; origine: string | null; priorite: 'p1' | 'p2' | 'p3'; periode: { debut: string; fin: string } | null; scoreCumule: number
-  lots: readonly { id: string; titre: string; statut: string }[]
-}
-export type DependanceMatriceApi = {
-  source: string; sourceInitiative: string; cible: string; cibleResolue: string | null; cibleInitiative: string
-  criticite: 'bloquante' | 'souhaitable'; nature: string; etat: string; nonTenue: boolean
-  /** Dépendance obligatoire dont le prérequis est moins prioritaire que le projet (règle du serveur). */
-  conflitPriorite: boolean
-}
-export type ConflitPriorite = { source: string; cible: string; prioriteSource: 'p1' | 'p2' | 'p3'; prioriteCible: 'p1' | 'p2' | 'p3' }
-export type MatriceAdherencesApi = {
-  seuil: number; assistantActif: boolean; total: number; filtreObligatoire: boolean; limite: number; portefeuilles: readonly string[]; origines: readonly string[]
-  initiatives: readonly InitiativeMatriceApi[]; adherences: readonly AdherenceApi[]; dependances: readonly DependanceMatriceApi[]
-  conflitsPriorite: readonly ConflitPriorite[]
-  bandeau: { nonQualifiees: number; dependancesNonTenues: number; conflitsOuverts: number; plusAdherentes: readonly { id: string; titre: string; score: number }[] }
-}
+export type { SignalAdherenceApi, AdherenceApi, InitiativeMatriceApi, DependanceMatriceApi, ConflitPriorite, MatriceAdherencesApi, InitiativeOrdonneeApi, ElementNiveauApi, OrdreConstructionApi } from '~/api/adherences.types'
 
 export type Mode = 'initiatives' | 'lots'
 
@@ -55,7 +28,6 @@ export type Filtres = {
 export const nomPortefeuille = (nom: string): string => nom.charAt(0).toLocaleUpperCase('fr') + nom.slice(1)
 
 export const FILTRES_VIDES: Filtres = { seuil: 0, de: '', a: '' }
-
 
 /** Une initiative passe le filtre de période quand elle se recouvre avec l'intervalle choisi ; sans filtre, toutes passent. */
 export const dansLaPeriode = (periode: { debut: string; fin: string } | null, f: Pick<Filtres, 'de' | 'a'>): boolean => {
@@ -223,18 +195,3 @@ export const positionnerPopup = (ancre: Rectangle, popup: { largeur: number; hau
   return { cote: 'dessus', left, top: bornes(ancre.top - ECART_FLECHE - popup.hauteur, MARGE_ECRAN, hautMax), fleche }
 }
 
-/** Forme de `GET /adherences/ordre` (contrat `OrdreConstruction` de l'API) : niveaux et groupes déjà ordonnés par le serveur, le front ne fait que les dessiner. */
-export type InitiativeOrdonneeApi = { id: string; titre: string; priorite: 'p1' | 'p2' | 'p3'; demarrage: string | null; attend: readonly string[] }
-export type ElementNiveauApi =
-  | { type: 'initiative'; initiative: InitiativeOrdonneeApi }
-  | { type: 'ensemble'; motif: 'adherence'; initiatives: readonly InitiativeOrdonneeApi[] }
-export type OrdreConstructionApi = {
-  niveaux: readonly { rang: number; elements: readonly ElementNiveauApi[] }[]
-  bloques: readonly { motif: 'cycle_dependances'; initiatives: readonly InitiativeOrdonneeApi[] }[]
-  /** Dates en conflit, calculées par le serveur : le prérequis `amont` démarre `ecart` trimestres après `aval`, qui l'attend. */
-  conflits: readonly { amont: string; aval: string; ecart: number }[]
-  liensTenus: number
-  pointBloquant: { initiative: string; touchees: number } | null
-  /** Initiatives actives sans aucun lien : hors de l'arbre, montrées seulement à la demande. */
-  sansLien: readonly InitiativeOrdonneeApi[]
-}

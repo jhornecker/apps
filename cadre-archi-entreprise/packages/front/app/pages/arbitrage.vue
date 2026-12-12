@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BandeauCampagnePeriode from '~/components/budget/campagne/BandeauCampagnePeriode.vue'
@@ -19,13 +20,13 @@ import { useCampagneCourante } from '~/composables/useCampagneCourante'
 import { useFicheArbitrage } from '~/composables/useFicheArbitrage'
 import { useLibellesCampagne } from '~/composables/useLibellesCampagne'
 import { useModeEdition } from '~/composables/useModeEdition'
-import type { ListeExercicesApi, ResumeExerciceApi } from '~/utils/budget'
+import type { ResumeExerciceApi } from '~/utils/budget'
 import { vueLivree, type CleVue } from '~/utils/campagne'
 import { criteresCampagneDeRequete, etapeDeVue, exerciceDeCampagne, requeteDeCriteresCampagne, vueDEtape, type CriteresCampagneApi, type EtapeCampagne } from '~/utils/grille-campagne'
 
 /** Campagne budgétaire (UX-E04-F17, F18, F19) : étapes Arbitrer (`grille`), Planifier (`simplifiee`, `budget`, `capacitaire`), Clôturer (`cloture`) ; état dans l'URL. */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
 const { charger: chargerParametrage, libelle } = useParametrage()
@@ -65,7 +66,7 @@ const synchroniserUrl = (remplacer = true): void => {
   } }, { replace: remplacer })
 }
 const lireExercices = async (): Promise<void> => {
-  ({ exercices: exercices.value, peutCreer: peutCreer.value, campagneParDefaut: parDefaut.value } = await api.lire<ListeExercicesApi>('budget/exercices'))
+  ({ exercices: exercices.value, peutCreer: peutCreer.value, campagneParDefaut: parDefaut.value } = await api.listerExercices())
 }
 /** Relit la campagne et les exercices (statut clos après la clôture de l'annuelle). */
 const relire = async (): Promise<void> => {

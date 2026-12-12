@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -13,7 +14,7 @@ import { grapheAvec, MODES_ECHANGE, type EchangeGrapheApi, type ElementGrapheApi
 const props = defineProps<{ lecture: LectureEvaluationApi; nature: 'element' | 'echange' }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const graphe = computed(() => props.lecture.evaluation.graphe)
 const geste = computed(() => props.lecture.gestes.modifierGraphe)
@@ -28,7 +29,7 @@ const nom = (cle: string): string => graphe.value.elements.find((e) => e.cle ===
 const contradiction = (cle: string): boolean => props.lecture.contradictionsOuvertes.some((k) => graphe.value.contradictions.find((c) => c.cle === k)?.porteSur === cle)
 const retirer = async (cle: string): Promise<void> => {
   const g = grapheAvec(graphe.value, { elements: graphe.value.elements.filter((e) => e.cle !== cle) })
-  if (await executer(() => api.ecrire('commandes/modifierGraphe', 'POST', { id: props.lecture.evaluation.id, graphe: g }))) emit('change')
+  if (await executer(() => api.modifierGraphe({ id: props.lecture.evaluation.id, graphe: g }))) emit('change')
 }
 </script>
 

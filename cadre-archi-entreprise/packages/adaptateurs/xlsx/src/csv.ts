@@ -21,44 +21,57 @@ const decoder = (octets: Uint8Array): string => {
   return texte.charCodeAt(0) === 0xfeff ? texte.slice(1) : texte
 }
 
+type EtatCsv = { lignes: string[][]; ligne: string[]; champ: string; entre: boolean; depasse: boolean; fini: boolean }
+
+const finDeLigne = (e: EtatCsv): void => {
+  e.ligne.push(e.champ)
+  e.champ = ''
+  if (e.ligne.length > LIMITES.colonnes && e.ligne.slice(LIMITES.colonnes).some((c) => c !== '')) e.depasse = true
+  e.lignes.push(e.ligne.slice(0, LIMITES.colonnes))
+  e.ligne = []
+}
+
+/** Caractère dans des guillemets ; retourne l'indice du dernier caractère consommé. */
+const caractereEntreGuillemets = (texte: string, i: number, e: EtatCsv): number => {
+  const c = texte[i] as string
+  if (c !== '"') {
+    e.champ += c
+    return i
+  }
+  if (texte[i + 1] !== '"') {
+    e.entre = false
+    return i
+  }
+  e.champ += '"'
+  return i + 1
+}
+
+/** Retour à la ligne en `i` (`\r\n` compte pour un) ; retourne l'indice du dernier caractère consommé. `fini` : la limite de lignes est atteinte. */
+const retourALaLigne = (texte: string, i: number, e: EtatCsv, maxLignes: number): number => {
+  const suivant = texte[i] === '\r' && texte[i + 1] === '\n' ? i + 1 : i
+  finDeLigne(e)
+  if (e.lignes.length >= maxLignes) {
+    e.depasse = suivant < texte.length - 1 && texte.slice(suivant + 1).trim() !== ''
+    e.fini = true
+  }
+  return suivant
+}
+
 /** Découpe en champs avec guillemets (RFC 4180) ; `max` borne le nombre de lignes lues. `depasse` : plus de lignes ou de colonnes que permis. */
 const decouper = (texte: string, sep: string, maxLignes: number): { lignes: string[][]; depasse: boolean } => {
-  const lignes: string[][] = []
-  let ligne: string[] = []
-  let champ = ''
-  let entre = false
-  let depasse = false
-  const finLigne = (): void => {
-    ligne.push(champ)
-    champ = ''
-    if (ligne.length > LIMITES.colonnes && ligne.slice(LIMITES.colonnes).some((c) => c !== '')) depasse = true
-    lignes.push(ligne.slice(0, LIMITES.colonnes))
-    ligne = []
-  }
-  for (let i = 0; i < texte.length && !depasse; i++) {
+  const e: EtatCsv = { lignes: [], ligne: [], champ: '', entre: false, depasse: false, fini: false }
+  for (let i = 0; i < texte.length && !e.depasse && !e.fini; i++) {
     const c = texte[i] as string
-    if (entre) {
-      if (c === '"') {
-        if (texte[i + 1] === '"') {
-          champ += '"'
-          i++
-        } else entre = false
-      } else champ += c
-    } else if (c === '"' && champ === '') entre = true
+    if (e.entre) i = caractereEntreGuillemets(texte, i, e)
+    else if (c === '"' && e.champ === '') e.entre = true
     else if (c === sep) {
-      ligne.push(champ)
-      champ = ''
-    } else if (c === '\n' || c === '\r') {
-      if (c === '\r' && texte[i + 1] === '\n') i++
-      finLigne()
-      if (lignes.length >= maxLignes) {
-        depasse = i < texte.length - 1 && texte.slice(i + 1).trim() !== ''
-        return { lignes, depasse }
-      }
-    } else champ += c
+      e.ligne.push(e.champ)
+      e.champ = ''
+    } else if (c === '\n' || c === '\r') i = retourALaLigne(texte, i, e, maxLignes)
+    else e.champ += c
   }
-  if (!depasse && (champ !== '' || ligne.length > 0)) finLigne()
-  return { lignes, depasse }
+  if (!e.fini && !e.depasse && (e.champ !== '' || e.ligne.length > 0)) finDeLigne(e)
+  return { lignes: e.lignes, depasse: e.depasse }
 }
 
 /** Le séparateur qui donne le plus de lignes de même largeur (plus d'une colonne) dans l'échantillon. */

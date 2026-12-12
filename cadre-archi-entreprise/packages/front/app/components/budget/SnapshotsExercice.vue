@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ComparaisonSnapshot from '~/components/budget/ComparaisonSnapshot.vue'
@@ -21,7 +22,7 @@ import type { ComparaisonSnapshotApi, ListeSnapshotsApi, ResumeSnapshotApi } fro
 const props = defineProps<{ liste: ListeSnapshotsApi; annee: number; libelle: (code: string) => string; edition: boolean }>()
 const emit = defineEmits<{ change: [message: string] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { nom, quand, age } = useFormatSnapshot()
 
 const choisi = ref<string>('')
@@ -33,7 +34,7 @@ const comparer = async (id: string): Promise<void> => {
   choisi.value = id
   etatComparaison.value = 'chargement'
   try {
-    const lu = await api.lire<ComparaisonSnapshotApi>(`budget/snapshots/${encodeURIComponent(id)}/comparaison`)
+    const lu = await api.comparerSnapshot({ id })
     // Réponse périmée (un autre snapshot a été choisi entre-temps) : ignorée.
     if (choisi.value !== id) return
     comparaison.value = lu

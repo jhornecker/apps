@@ -1,4 +1,3 @@
-import type { DepsEcriture } from './commandes/commun.ts'
 import { ajouterCommentaire } from './commandes/ajouter-commentaire.ts'
 import {
   changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
@@ -34,11 +33,8 @@ import { ajouterRelease, definirDocumentGouvernance, deciderRelease, inscrireRel
 import { lireComiteMep, lireMisesEnProduction } from './requetes/mises-en-production.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
 import { exporterReferentiel } from './commandes/exporter-referentiel.ts'
-import type { ExportReferentiel } from './ports/export-referentiel.ts'
-import type { JournalExport } from './ports/journal-export.ts'
 import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
-import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
-import { ok, type Cliche, type FournisseurTranscription } from '@cadre/domaine'
+import { ok } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
 import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
@@ -73,7 +69,6 @@ import { demanderAvisArchitecture, marquerInitiativeLivree, planifierPorte, prop
 import { lireValidation } from './requetes/validation.ts'
 import { lireGestesDecision } from './requetes/gestes-decision.ts'
 import { preparerDossierPorte } from './commandes/dossier-porte.ts'
-import type { EcrivainEquipes, EcrivainParametragePortefeuilles, LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
 import { declarerDependance, retirerDependance } from './commandes/dependances.ts'
 import { lireDependancesInitiative, lireDependancesNonTenues } from './requetes/dependances.ts'
@@ -98,13 +93,6 @@ import { noterVisite } from './commandes/noter-visite.ts'
 import { archiverIdees, expirerIdees, lireParametrageIdees, modifierParametrageIdees, restaurerIdee, supprimerIdee } from './commandes/ideation-menage.ts'
 import { commenterIdee, deposerIdee, ecarterIdee, incorporerIdee, joindreDocumentIdee, modifierIdee, passerIdee, remettreALEtude, soutenirIdee } from './commandes/ideation.ts'
 import { enjeuxPourIdees, lireDocumentIdee, lireIdee, listerIdees, mesMatchs, piocherIdees } from './requetes/ideation.ts'
-import type { DepotReactionsIdees } from './ports/reactions-idees.ts'
-import type { ParametrageIdees } from './ports/parametrage-idees.ts'
-import type { NomsPersonnes } from './ports/noms-personnes.ts'
-import type { CorrespondancePersonnes } from './ports/correspondance-personnes.ts'
-import type { DepsIdeation } from './ideation/commun.ts'
-import type { JournalVisites } from './ports/journal-visites.ts'
-import type { ParametragePerimetres } from './ports/parametrage-perimetres.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
 import { enjeuxServis } from './requetes/enjeux-servis.ts'
@@ -119,23 +107,23 @@ import { lireArbreEnjeux } from './requetes/arbre-enjeux.ts'
 import { rechercher } from './requetes/rechercher.ts'
 import { chercherReferences } from './requetes/references.ts'
 import { reindexer } from './commandes/reindexer.ts'
-import { lireLicence, type DepsLicence } from './requetes/licence.ts'
-import { lireSante, type DepsSante } from './requetes/sante.ts'
+import { lireLicence } from './requetes/licence.ts'
+import { lireSante } from './requetes/sante.ts'
 import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
 import { comparerVersions, lireHistoriqueObjet, listerVersions, restaurerVersion } from './historique/usecases.ts'
 import { listerHistoriqueExercice } from './requetes/historique-exercice.ts'
 import {
-  arbitrerObjetImporteParAdr, corrigerObjetImporte, extraireDepuisDocuments, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
+  arbitrerObjetImporteParAdr, corrigerObjetImporte, extraireDepuisDocuments, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
 } from './commandes/import.ts'
 import { listerLotsImport, lireLotImport, obtenirGabarit } from './requetes/import.ts'
 import {
-  configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications, type DepsNotifications,
+  configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
 } from './commandes/notifications.ts'
 import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
-import { genererBrouillonAdr, qualifierDepuisEdb, type DepsAssistant } from './commandes/assistant.ts'
+import { genererBrouillonAdr, qualifierDepuisEdb } from './commandes/assistant.ts'
 import { genererSchema, regenererSchema } from './commandes/schemas.ts'
 import { genererDossier } from './commandes/dossier.ts'
-import { importerTranscription, type DepsTranscriptions } from './commandes/transcription.ts'
+import { importerTranscription } from './commandes/transcription.ts'
 import { appliquerIssuesRetenues, proposerIssuesDepuisTranscription, validerPropositionsRevue } from './commandes/transcription-propositions.ts'
 import { importerCommentaires } from './commandes/commentaires-importes.ts'
 import { lirePropositionsRevue } from './requetes/propositions.ts'
@@ -146,7 +134,6 @@ import { proposerDecisionsComparables } from './commandes/jurisprudence-assistan
 import { lireSchema } from './requetes/schema.ts'
 import { creerRegistre } from './chat/registre.ts'
 import { extensionsActives } from './extensions.ts'
-import type { DepsChat } from './chat/deps.ts'
 import { creerConversation, envoyerMessage, supprimerConversation, type ConfirmerEnAttente } from './commandes/chat.ts'
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
 import { retirerFichierChat } from './commandes/chat-fichier-retrait.ts'
@@ -164,11 +151,7 @@ import { OUTILS_MASSE_SOURCE } from './chat/outils-masse-source.ts'
 import { OUTILS_MODIFICATION } from './chat/outils-modification.ts'
 import { lireConversation, lireEtatChat, listerConversations } from './requetes/chat.ts'
 import { consulterConnaissance } from './requetes/connaissance.ts'
-import type { BaseConnaissance } from './ports/connaissance.ts'
-import type { RenduDocuments } from './ports/rendu-documents.ts'
-import type { StockageDocuments } from './ports/stockage-documents.ts'
-import type { EcrivainClasseur, EcrivainCsv } from './ports/import.ts'
-import { lireNotationApplication, lireSeuilsNotation, type DepsSeuilsNotation } from './requetes/notation.ts'
+import { lireNotationApplication, lireSeuilsNotation } from './requetes/notation.ts'
 import { renseignerCriteres } from './commandes/renseigner-criteres.ts'
 import { retenirNotes } from './commandes/retenir-notes.ts'
 import { noterApplication } from './commandes/noter-application.ts'
@@ -181,7 +164,7 @@ import { rechercherProduitsEndoflife } from './requetes/rechercher-produits.ts'
 import { enregistrerVersion } from './commandes/enregistrer-version.ts'
 import { positionnerVersion } from './commandes/positionner-version.ts'
 import { retirerVersion } from './commandes/retirer-version.ts'
-import { synchroniserTechnologies, type DepsCycleDeVie } from './commandes/synchroniser-technologies.ts'
+import { synchroniserTechnologies } from './commandes/synchroniser-technologies.ts'
 import { lireCatalogueTechnologies } from './requetes/catalogue-technologies.ts'
 import { lireTechnologie } from './requetes/lire-technologie.ts'
 import { noterArchitecture } from './commandes/noter-architecture.ts'
@@ -207,14 +190,11 @@ import { telechargerSchemaEvaluation } from './requetes/telecharger-schema-evalu
 import { lireCorrespondancesStack } from './requetes/correspondances-stack.ts'
 import { lireSynchronisationTechnologies } from './requetes/synchronisation-technologies.ts'
 import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
-import type { DepotLots } from './ports/depot-lots.ts'
-import * as lotsEcriture from './lots-ecriture/moteur.ts'
-import { err } from '@cadre/domaine'
-import { validation } from './commandes/commun.ts'
+import { composerLots } from './composition-lots.ts'
 import { apercuSeuilsNotation, lireEcranSeuils } from './requetes/ecran-seuils.ts'
 
-/** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & { perimetres?: ParametragePerimetres | undefined; visites?: JournalVisites | undefined; reactions?: DepotReactionsIdees | undefined; parametrageIdees?: ParametrageIdees | undefined; nomsPersonnes?: NomsPersonnes | undefined; correspondancePersonnes?: CorrespondancePersonnes | undefined; journalTechnique?: DepsIdeation['journalTechnique'] } & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined; ecrivainEquipes?: EcrivainEquipes | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined; ecrivainCsv?: EcrivainCsv | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie & { lots?: DepotLots | undefined }
+export type { DepsApplication } from './deps-application.ts'
+import type { DepsApplication } from './deps-application.ts'
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -236,20 +216,9 @@ export const composerUseCases = (deps: DepsApplication) => {
     const r = await (genre === 'masse' ? confirmationMasse : genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
     return r.ok ? ok({ statut: r.valeur.statut }) : r
   }
-  // Lots d'écriture (UX-E14) : sans dépôt de lots (maquette, MCP lecture seule), chaque commande répond « fonction inactive ».
-  const lots = deps.lots
-  const lotsDeps = lots === undefined ? undefined : { ...deps, lots, casTraces: (trace: TraceSaisie) => casTraces(trace) as unknown as lotsEcriture.CasLot }
-  const lot = <A extends unknown[], R>(f: (d: lotsEcriture.DepsLots) => (...a: A) => Promise<R>) =>
-    (...a: A) => lotsDeps === undefined ? Promise.resolve(err(validation('lots', 'fonction_inactive'))) : f(lotsDeps)(...a)
   return {
     ...base,
-    creerLot: lot(lotsEcriture.creerLot),
-    lireLot: lot(lotsEcriture.lireLot),
-    listerLotsEcriture: lot(lotsEcriture.listerLotsEcriture),
-    demanderValidationLot: lot(lotsEcriture.demanderValidation),
-    validerLot: lot(lotsEcriture.validerLot),
-    refuserLot: lot(lotsEcriture.refuserLot),
-    appliquerLot: lot(lotsEcriture.appliquerLot),
+    ...composerLots(deps, casTraces),
     // Chat assistant (L3-E01)
     lireEtatChat: lireEtatChat(deps),
     creerConversation: creerConversation(deps),

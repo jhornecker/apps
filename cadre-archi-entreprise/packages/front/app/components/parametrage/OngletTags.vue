@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -12,7 +13,7 @@ import { doublonsProbables, famillesDuParc, formaterTag, transformerTags, type T
  * Un seul appel `commandes/transformerTags` : le serveur convertit toutes les initiatives, tout ou rien (architecte seulement), et rend le nombre d'initiatives modifiées.
  */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 const { aRole } = useSession()
 const { parc, charger, recharger } = useTagsParc()
 const familles = computed(() => famillesDuParc(parc.value))
@@ -63,7 +64,7 @@ const appliquer = async (): Promise<void> => {
   if (tr === undefined || !valide.value) return
   bilan.value = ''
   const ok = await executer(async () => {
-    const { modifies } = await api.ecrire<{ modifies: number }>('commandes/transformerTags', 'POST', { type: 'initiative', transformation: tr })
+    const { modifies } = await api.transformerTags({ type: 'initiative', transformation: tr })
     await recharger()
     bilan.value = t('tags.parametrage.fait', modifies)
   })

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import { PARAMETRAGE_VIDE, type ParametrageApi, type PortefeuilleApi } from '~/utils/parametrage'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
@@ -11,7 +12,7 @@ import FenetrePortefeuille from '~/components/parametrage/FenetrePortefeuille.vu
  * Le serveur valide (code neutre, code unique) et écrit `parametrage/portefeuilles.yaml` ; cette page ne fait que présenter et envoyer.
  */
 const { t, te, n } = useI18n()
-const api = useApi()
+const api = useApiParametrage()
 const { aRole } = useSession()
 const modifiable = computed(() => aRole('architecte'))
 const colonnes = computed<readonly Colonne[]>(() => [
@@ -32,7 +33,7 @@ const confirmation = ref('')
 
 const charger = async (): Promise<void> => {
   try {
-    parametrage.value = await api.lire<ParametrageApi>('portefeuilles')
+    parametrage.value = await api.lirePortefeuilles()
     cache.value = null
     etat.value = 'pret'
   } catch {

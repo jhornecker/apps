@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useApiMep } from '~/api/mep'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -10,7 +11,7 @@ import { texteErreurMep } from '~/utils/mep-erreur'
 const props = defineProps<{ seance: string; release: ReleaseApi }>()
 const emit = defineEmits<{ ferme: []; decide: [] }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiMep()
 const decision = ref<DecisionComite>(props.release.decision ?? 'validee')
 const intitule = ref('')
 const description = ref('')
@@ -23,7 +24,7 @@ const enregistrer = async (): Promise<void> => {
   envoi.value = true
   erreur.value = ''
   try {
-    await api.ecrire('commandes/deciderRelease', 'POST', {
+    await api.deciderRelease({
       release: props.release.id, seance: props.seance, decision: decision.value, ...(rejet.value ? { nc: { intitule: intitule.value, description: description.value, bloquante: bloquante.value } } : {}),
     })
     emit('decide')

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { pastilleModifiable } from '~/utils/edition'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { ObjetApi } from '~/utils/fiches/types'
@@ -14,7 +15,7 @@ const props = defineProps<{ type: TypeObjet; objet: ObjetApi; modifiable: readon
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
-const api = useApi()
+const api = useApiObjets()
 
 const modifiable = computed(() => pastilleModifiable(props.type, props.cle, props.modifiable, aRole('architecte')))
 const libelleDe = (valeur: string): string => {
@@ -32,7 +33,7 @@ const ecrire = async (valeur: string): Promise<boolean> => {
   const m = modifiable.value
   if (m === undefined) return false
   const { commande, corps } = m.ecrire(props.objet, valeur, props.empreinte ?? null)
-  await api.ecrire(`commandes/${commande}`, 'POST', corps)
+  await api.executerCommande(commande, corps)
   return true
 }
 </script>

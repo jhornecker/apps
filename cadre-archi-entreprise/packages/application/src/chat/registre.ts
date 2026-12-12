@@ -1,4 +1,4 @@
-import { EXTENSIONS_PAR_DEFAUT, NiveauSchema, ObjetId, TypeObjet, IniId, type Extension, type Result, type Role } from '@cadre/domaine'
+import { EXTENSIONS_PAR_DEFAUT, NiveauSchema, nomPersonneDesignee, ObjetId, TypeObjet, IniId, type Extension, type PersonneDesignee, type Result, type Role } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { OutilModele } from '../ports/conversation.ts'
@@ -86,10 +86,21 @@ const coupe = (s: string, max: number): string => (s.length > max ? `${s.slice(0
 
 const REFS = ['initiatives', 'decisions', 'referentiel'] as const satisfies readonly Perimetre[]
 
+/** Personnes désignées d'une fiche rendues par leur nom affiché (texte, nom d'annuaire ou identifiant) : l'assistant ne lit jamais la forme `{ annuaire }`. */
+const nomsDesDesignes = (f: Fiche): Record<string, string | null> => {
+  const o = f.objet
+  const nom = (p: PersonneDesignee | null): string | null => nomPersonneDesignee(p, f.noms)
+  if (o.type === 'initiative' || o.type === 'enjeu') return { porteur: nom(o.porteur) }
+  if (o.type === 'nc') return { responsable: nom(o.responsable) }
+  if (o.type === 'capacite') return { responsableMetier: nom(o.responsableMetier) }
+  return {}
+}
+
 /** Fiche allégée : l'essentiel de l'objet, ses liens avec le titre de leur cible, jamais les pièces jointes ni les jetons. */
 const projeterFiche = (f: Fiche): unknown => ({
   objet: {
     ...f.objet,
+    ...nomsDesDesignes(f),
     corps: coupe(f.objet.corps, 4000),
     commentaires: f.objet.commentaires.slice(-5).map((c) => ({ auteur: c.auteur, date: c.date, texte: coupe(c.texte, 500) })),
     piecesJointes: f.objet.piecesJointes.map((p) => p.nom),

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import type { LigneLotEcritureApi as Ligne, LotEcritureApi as Lot, ResultatLotEcritureApi as Resultat } from '~/api/import.types'
+import { useApiImport } from '~/api/import'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import type { CouleurStatut } from '~/utils/statuts'
@@ -8,12 +10,9 @@ import type { CouleurStatut } from '~/utils/statuts'
  * Lots d'écriture du MCP (UX-E14, V1) : « Mes lots » et le lot à valider. Tout vient du serveur (`/lots-ecriture`) ; la page présente et appelle
  * `validerLot` puis `appliquerLot` (la validation faite ici est toujours « page_cadre »), ou `refuserLot`. Aucune règle ici.
  */
-type Ligne = { rang: number; valeurs: { champ: string; avant: string | null; apres: string | null }[]; effet: 'creation' | 'modification'; type: string | null; cible: string | null; champs: string[]; statut: 'ok' | 'refuse'; code: string | null; detail: string | null }
-type Resultat = { rang: number; statut: 'applique' | 'refuse' | 'conflit' | 'erreur'; id: string | null; code: string | null }
-type Lot = { id: string; modifieLe: string; operations: unknown[]; canal: 'mcp' | 'chat'; statut: string; creeLe: string; simulation: Ligne[]; resultats: Resultat[] }
 
 const { t, d } = useI18n()
-const api = useApi()
+const api = useApiImport()
 const lots = ref<Lot[]>([])
 const ouvert = ref<Lot | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -33,14 +32,15 @@ const resultatDe = (rang: number): Resultat | undefined => ouvert.value?.resulta
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
   try {
-    lots.value = await api.lire<Lot[]>('lots-ecriture')
+    lots.value = await api.lireLotsEcriture()
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
   }
 }
-const agir = async (commande: 'validerLot' | 'refuserLot' | 'appliquerLot', lot: Lot): Promise<Lot> =>
-  api.ecrire<Lot>(`commandes/${commande}`, 'POST', commande === 'validerLot' ? { id: lot.id, vu: { modifieLe: lot.modifieLe, operations: lot.operations.length } } : { id: lot.id })
+const agir = (commande: 'validerLot' | 'refuserLot' | 'appliquerLot', lot: Lot): Promise<Lot> =>
+  commande === 'validerLot' ? api.validerLot({ id: lot.id, vu: { modifieLe: lot.modifieLe, operations: lot.operations.length } })
+    : commande === 'refuserLot' ? api.refuserLot({ id: lot.id }) : api.appliquerLot({ id: lot.id })
 const appliquer = async (): Promise<void> => {
   const lot = ouvert.value
   if (lot === undefined) return
@@ -75,7 +75,7 @@ const refuser = async (): Promise<void> => {
 const ouvrir = async (lot: Lot): Promise<void> => {
   message.value = ''
   // Relecture : l'humain valide ce que le serveur détient maintenant, pas la ligne de la liste.
-  try { ouvert.value = await api.lire<Lot>(`lots-ecriture/${lot.id}`) } catch { ouvert.value = lot }
+  try { ouvert.value = await api.lireLotEcriture({ id: lot.id }) } catch { ouvert.value = lot }
 }
 
 onMounted(async () => {

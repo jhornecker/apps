@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { OngletNotationApi } from '~/utils/notation'
 import type { Reference } from '~/utils/references'
@@ -13,7 +14,7 @@ import type { Reference } from '~/utils/references'
 const props = defineProps<{ application: string; deja: readonly string[]; ajoutables: OngletNotationApi['ajoutables'] }>()
 const emit = defineEmits<{ ferme: []; ajoute: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const { envoi, erreur, executer } = useEnvoi()
 const choisie = ref<Reference | null>(null)
 const versions = ref<string[]>([])
@@ -25,7 +26,7 @@ const choisir = (r: Reference): void => {
 const valider = async (): Promise<void> => {
   const r = choisie.value
   if (r === null || versions.value.length === 0) return
-  const ok = await executer(() => api.ecrire('commandes/gererLien', 'POST', { id: props.application, action: 'ajouter', lien: { type: 'utilise', cible: r.id, versions: versions.value } }))
+  const ok = await executer(() => api.gererLien({ id: props.application, action: 'ajouter', lien: { type: 'utilise', cible: r.id, versions: versions.value } }))
   if (ok) emit('ajoute')
 }
 </script>

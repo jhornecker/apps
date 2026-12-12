@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -8,7 +9,8 @@ import Pill from '~/components/socle/Pill.vue'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
-import { anneeDeExercice, sensEcart, type ArbitrageBudgetaireApi, type PrevisualisationActeApi, type ResumeSnapshotApi } from '~/utils/budget'
+import { anneeDeExercice, sensEcart, type PrevisualisationActeApi, type ResumeSnapshotApi } from '~/utils/budget'
+import type { DecisionActee } from '~/api/budget.types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -22,10 +24,9 @@ import { useEnvoi } from '~/composables/useEnvoi'
  */
 const props = defineProps<{ snapshot: ResumeSnapshotApi; annee: number }>()
 const emit = defineEmits<{ fait: [decision: DecisionActee]; ferme: [] }>()
-type DecisionActee = { id: string; titre: string; arbitrageBudgetaire?: ArbitrageBudgetaireApi | null }
 
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { nom } = useFormatSnapshot()
 const { ecartBuild } = useFormatBudget()
 const base = useId()
@@ -42,7 +43,7 @@ const sens = computed(() => (synthese.value === undefined ? undefined : sensEcar
 
 onMounted(async () => {
   try {
-    apercu.value = await api.lire<PrevisualisationActeApi>(`budget/snapshots/${encodeURIComponent(props.snapshot.id)}/acte`)
+    apercu.value = await api.previsualiserActe({ id: props.snapshot.id })
   } catch (e) {
     dire(e)
   } finally {
@@ -53,7 +54,7 @@ onMounted(async () => {
 const acter = async (): Promise<void> => {
   if (envoi.value || !complet.value) return
   await executer(async () => {
-    cree.value = await api.ecrire<DecisionActee>('commandes/acterSnapshot', 'POST', { id: props.snapshot.id, seance: seance.value, titre: titre.value.trim() })
+    cree.value = await api.acterSnapshot({ id: props.snapshot.id, seance: seance.value, titre: titre.value.trim() })
     emit('fait', cree.value)
   })
 }

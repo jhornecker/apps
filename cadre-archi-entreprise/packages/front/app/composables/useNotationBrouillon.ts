@@ -1,3 +1,4 @@
+import { useApiNotation } from '~/api/notation'
 import { computed, onBeforeUnmount, reactive, ref, watch, type Ref } from 'vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { NIVEAUX_CRITERE, type ApercuNotation, type Axe, type CritereSaisi, type Criticite, type OngletNotationApi } from '~/utils/notation'
@@ -50,7 +51,7 @@ export const parametresApercu = (b: Brouillon): string => {
 }
 
 export const useNotationBrouillon = (lu: Ref<OngletNotationApi | null>) => {
-  const api = useApi()
+  const api = useApiNotation()
   const brouillon = reactive<Brouillon>({ criticite: 'basse', utilisateurs: '', criteres: { dette: '', stabilite: '', completude: '', satisfaction: '', contournements: '' }, architecte: '', familles: {}, sante: '', adequation: '', motifs: { sante: '', adequation: '' } })
   const initial = ref<string>('')
   const apercu = ref<ApercuNotation | null>(null)
@@ -80,7 +81,7 @@ export const useNotationBrouillon = (lu: Ref<OngletNotationApi | null>) => {
     numero += 1
     const moi = numero
     try {
-      const r = await api.lire<ApercuNotation>(`applications/${encodeURIComponent(l.application.id)}/notation/apercu?${parametresApercu(brouillon)}`)
+      const r = await api.lireApercuNotation({ id: l.application.id, requete: parametresApercu(brouillon) })
       if (moi !== numero) return
       apercu.value = r
       erreurApercu.value = ''
@@ -131,7 +132,7 @@ export const useNotationBrouillon = (lu: Ref<OngletNotationApi | null>) => {
       await relancer()
     }
     if (!apercuAJour.value) return false
-    return enregistrement.executer(() => api.ecrire('commandes/noterApplication', 'POST', corps(l.application.id)))
+    return enregistrement.executer(() => api.noterApplication(corps(l.application.id)))
   }
 
   return { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler: reinitialiser, envoi: enregistrement.envoi, erreur: enregistrement.erreur }

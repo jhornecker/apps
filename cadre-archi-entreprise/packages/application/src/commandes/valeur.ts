@@ -18,8 +18,8 @@ export type EntreeNoterValeur = {
 type Nature = Valeur['nature'][number]
 type SaisieValeur = { readonly notes: SaisieWsjf; readonly nature: readonly Nature[] | undefined; readonly valeurAttendue: string | null | undefined }
 
-/** Contrôle de la saisie (RG-VAL-01, 03) : notes entières de 1 à 5, natures connues sans doublon, valeur attendue vide → `null`. */
-export const lireSaisieValeur = (entree: Omit<EntreeNoterValeur, 'id'>): Result<SaisieValeur, ErreurCommande> => {
+/** Notes d'axe et taille : entières de 1 à 5, `null` pour effacer, absent pour laisser. */
+const lireNotes = (entree: Omit<EntreeNoterValeur, 'id'>): Result<SaisieWsjf, ErreurCommande> => {
   const notes: Partial<Record<AxeValeur, NoteValeur | null>> & { taille?: NoteTaille | null } = {}
   for (const axe of AXES_VALEUR) {
     const v = entree[axe]
@@ -37,6 +37,13 @@ export const lireSaisieValeur = (entree: Omit<EntreeNoterValeur, 'id'>): Result<
     if (taille !== null && !taille.success) return err(validation('taille', 'valeur_invalide'))
     notes.taille = taille === null ? null : taille.data
   }
+  return ok(notes)
+}
+
+/** Contrôle de la saisie (RG-VAL-01, 03) : notes entières de 1 à 5, natures connues sans doublon, valeur attendue vide → `null`. */
+export const lireSaisieValeur = (entree: Omit<EntreeNoterValeur, 'id'>): Result<SaisieValeur, ErreurCommande> => {
+  const notes = lireNotes(entree)
+  if (!notes.ok) return notes
   let nature: Nature[] | undefined
   if (entree.nature !== undefined) {
     const lue = NatureValeur.array().max(NatureValeur.options.length).safeParse(entree.nature)
@@ -45,7 +52,7 @@ export const lireSaisieValeur = (entree: Omit<EntreeNoterValeur, 'id'>): Result<
   }
   const texte = entree.valeurAttendue
   const valeurAttendue = typeof texte === 'string' && texte.trim() === '' ? null : texte?.trim()
-  return ok({ notes, nature, valeurAttendue })
+  return ok({ notes: notes.valeur, nature, valeurAttendue })
 }
 
 /**

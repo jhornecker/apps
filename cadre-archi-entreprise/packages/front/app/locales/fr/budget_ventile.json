@@ -39,5 +39,19 @@
   "option": {
     "libelle": "Ventiler le budget en CAPEX et OPEX",
     "aide": "Saisie de l'enveloppe en lignes et bandeau de l'arbitrage en CAPEX et OPEX."
+  },
+  "bloc": {
+    "enveloppe": "Enveloppe",
+    "base_periode": "Base {periode}",
+    "retenu": "Retenu",
+    "reste": "Reste",
+    "depassement": "Dépassement",
+    "capex": "CAPEX",
+    "opex": "OPEX",
+    "capex_depasse": "CAPEX dépassé",
+    "opex_depasse": "OPEX dépassé",
+    "capex_reste": "CAPEX reste",
+    "opex_reste": "OPEX reste",
+    "unite": "K€"
   }
 }

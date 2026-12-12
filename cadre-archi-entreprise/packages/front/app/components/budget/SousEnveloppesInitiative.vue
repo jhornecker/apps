@@ -6,7 +6,7 @@ import TableauSousEnveloppes from '~/components/budget/TableauSousEnveloppes.vue
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { eurosVersK, kVersEuros, NATURES_MONTANT, SOURCES_MONTANT, type ComplementsInitiativeApi, type MontantsInitiativeApi, type NatureMontant, type SousEnveloppeApi, type SourceMontant } from '~/utils/budget'
+import { NATURES_MONTANT, SOURCES_MONTANT, type ComplementsInitiativeApi, type MontantsInitiativeApi, type NatureMontant, type SousEnveloppeApi, type SourceMontant } from '~/utils/budget'
 
 /**
  * Sous-enveloppes de l'initiative (maquette 31) : libellé, nature, source et montant saisissables, ajout (« + ») et retrait par ligne ;
@@ -31,7 +31,7 @@ const colonnes = computed(() => [
   { cle: 'libelle', libelle: t('budget.initiative.libelle'), tri: false, filtre: false },
   { cle: 'nature', libelle: t('budget.initiative.nature'), tri: false, filtre: false },
   { cle: 'source', libelle: t('budget.initiative.source'), tri: false, filtre: false },
-  { cle: 'montant', libelle: `${t('budget.initiative.montant')} (${t('budget.unite.k_euros')})`, tri: false, filtre: false },
+  { cle: 'montant', libelle: `${t('budget.initiative.montant')} (${t('budget.unite.euros')})`, tri: false, filtre: false },
   { cle: 'part', libelle: t('budget.initiative.part_exercice', { annee: props.annee }), tri: false, filtre: false },
 ])
 const ajout = computed(() => (props.modifiable ? { libelle: t('budget.initiative.ajouter_sous_enveloppe') } : undefined))
@@ -100,10 +100,12 @@ const k = (v: number): string => formaterK(v)
     </template>
     <template #cell-montant="{ ligne }">
       <ChampSaisie
-        :model-value="eurosVersK(ligne['montant'] as number)"
+        :model-value="(ligne['montant'] as number)"
+        unite="€"
+        :largeur="9"
         :modifiable="modifiable"
         :etiquette="`${t('budget.initiative.montant')} · ${nomLigne(ligne as { libelle: string | null; indice: number })}`"
-        @valider="(v) => v !== null && remplacer(ligne['indice'] as number, { montant: kVersEuros(Number(v)) })"
+        @valider="(v) => v !== null && remplacer(ligne['indice'] as number, { montant: Math.round(Number(v)) })"
       />
     </template>
     <template #cell-part="{ ligne }">

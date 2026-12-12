@@ -1,18 +1,17 @@
 import { cp, mkdtemp, mkdir, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { HorlogeFixe } from '@cadre/application'
 import { analyser } from '../src/format.ts'
 import { dossiersAMigrer, ETAPES_MIGRATION, migrer, DepotFichiers } from '../src/index.ts'
+import { copierSeedsSuivis } from './seeds-suivis.ts'
 
 const nettoyages: Array<() => Promise<void>> = []
 afterEach(async () => {
   await Promise.all(nettoyages.splice(0).map((f) => f()))
 })
 
-const SEEDS = fileURLToPath(new URL('../../../../seeds/referentiel', import.meta.url))
 const horloge = () => new HorlogeFixe('2026-11-30T10:00:00.000Z')
 
 const ENTETE = (id: string, extra: string): string => `---
@@ -159,7 +158,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
   it('le jeu de démonstration (déjà au modèle du lot 4) n\'est pas modifié', async () => {
     const racine = await mkdtemp(join(tmpdir(), 'cadre-migration-'))
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
-    await cp(SEEDS, racine, { recursive: true })
+    await copierSeedsSuivis(racine)
     const r = await migrer(racine, horloge())
     expect(r.resume.modifie).toBe(0)
     // Dix initiatives, quatre portefeuilles qui ont déjà leur scénario élu, dix initiatives au cycle de validation, dix initiatives aux dépendances déjà explicites, dix aux notes déjà sur 5 ou sans notes ; trois initiatives avancées sans décision de porte (le bus d’événements a ses portes tracées).

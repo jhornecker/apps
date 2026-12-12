@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiIdees } from '~/api/idees'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SortieListeIdees } from '~/utils/ideation'
@@ -9,7 +10,7 @@ import MesMatchsIdees from '~/components/idees/MesMatchsIdees.vue'
 
 /** Écran Idées (UX-E17) : Matcher, Mes matchs, Toutes les idées. La vue courante vit dans l'URL (`?vue=`). Ouvert à toute personne connectée, même sans rôle. */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiIdees()
 const route = useRoute()
 const router = useRouter()
 definirEcran({ titre: t('ideation.titre') })
@@ -21,7 +22,7 @@ const depot = ref(false)
 const cle = ref(0)
 const rafraichir = async (): Promise<void> => {
   try {
-    resume.value = await api.lire<SortieListeIdees>('idees?statut=a_l_etude')
+    resume.value = await api.lireListeIdees({ requete: 'statut=a_l_etude' })
   } catch {
     resume.value = null
   }

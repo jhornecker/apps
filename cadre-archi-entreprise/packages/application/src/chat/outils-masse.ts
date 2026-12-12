@@ -1,13 +1,13 @@
-import { numeroFinal, Proposition, type SignalSaisie } from '@cadre/domaine'
+import { numeroFinal, Proposition, type LigneMasse, type SignalSaisie } from '@cadre/domaine'
 import { z } from 'zod'
 import { alertesMasse } from './masse/alertes-masse.ts'
 import { EntreeConsigne, normaliserConsigne } from './masse/consigne.ts'
 import { lignesMasse } from './masse/lignes.ts'
-import { EntreeSegment, resoudreSegment } from './masse/segment.ts'
+import { EntreeSegment, resoudreSegment, type RefusSegment } from './masse/segment.ts'
 import { LIMITES_CHAT } from './limites.ts'
 import { visibiliteModele } from './modele/decrire-modele.ts'
 import { avecProposition, erreur } from './modification/construire.ts'
-import type { ContexteOutilChat, OutilChat } from './outils-chat.ts'
+import type { ContexteOutilChat, OutilChat, SortieOutilChat } from './outils-chat.ts'
 import { chargerCible, type ChargerCible } from './outils-modification.ts'
 
 /** Entrée de `proposer_masse` : le **segment** et la **consigne** tels que l'utilisateur les a dits ; le code résout, calcule chaque ligne et vérifie les droits. */
@@ -31,33 +31,17 @@ export const proposerMasse: OutilChat = {
     if (deps.aleatoire === undefined) return erreur({ code: 'non_configure' })
     if (conversation.propositions.length >= 100) return erreur({ code: 'trop_de_propositions' })
     const segment = await resoudreSegment(ctx, entree.segment)
-    if (!segment.ok && segment.erreur.code === 'segment_trop_grand') {
-      const { nombre, plafond } = segment.erreur
-      if (typeof nombre === 'number' && typeof plafond === 'number') return { ...erreur(segment.erreur), erreurClient: { code: 'segment_trop_grand', parametres: { nombre, plafond } } }
-    }
-    if (!segment.ok) return erreur(QUESTIONS_SEGMENT.has(segment.erreur.code) ? { ...segment.erreur, consigne: CONSIGNE_QUESTION } : segment.erreur)
+    if (!segment.ok) return sortieRefusSegment(segment.erreur)
     const { ids } = segment.valeur
     const type = segment.valeur.segment.type
     if (!visibiliteModele(deps, utilisateur).typeVisible(type)) return erreur({ code: 'type_hors_masse' })
     // Un aperçu lit chaque objet **une fois** : la consigne (chiffrage existant) et les lignes partagent le même lecteur ; rien n'est écrit entre les deux.
-    const lus = new Map<string, ReturnType<typeof chargerCible>>()
-    const charger: ChargerCible = (d, id) => {
-      const deja = lus.get(id)
-      if (deja !== undefined) return deja
-      const lecture = chargerCible(d, id)
-      lus.set(id, lecture)
-      return lecture
-    }
+    const charger = chargerUneFois()
     const normalisee = await normaliserConsigne(ctx, type, { changements: entree.changements, mode: entree.mode }, ids.length, ids, charger)
     if ('sortie' in normalisee) return normalisee.sortie
     const { lignes, disparus } = await lignesMasse(deps, utilisateur, ids, normalisee.consigne, charger)
     if (lignes.length === 0) return erreur({ code: 'segment_vide' })
-    const comptes = {
-      lignes: lignes.length,
-      modifiees: lignes.filter((l) => l.issue === 'modifiee').length,
-      inchangees: lignes.filter((l) => l.issue === 'inchangee').length,
-      refusees: lignes.filter((l) => l.issue === 'refusee').length,
-    }
+    const comptes = comptesDeLignes(lignes)
     journaliser(deps, comptes)
     // Rien à écrire : pas de carte (un « oui » n'aurait rien à confirmer) ; les comptes et les raisons (codes) sont rendus au modèle.
     if (comptes.modifiees === 0) {
@@ -107,5 +91,33 @@ const journaliser = (deps: ContexteOutilChat['deps'], comptes: { lignes: number;
     // Le diagnostic ne coupe jamais un tour.
   }
 }
+
+/** Refus de résolution du segment : un plafond dépassé a son message client, une question directe porte sa consigne. */
+const sortieRefusSegment = (refus: RefusSegment): SortieOutilChat => {
+  if (refus.code === 'segment_trop_grand') {
+    const { nombre, plafond } = refus
+    if (typeof nombre === 'number' && typeof plafond === 'number') return { ...erreur(refus), erreurClient: { code: 'segment_trop_grand', parametres: { nombre, plafond } } }
+  }
+  return erreur(QUESTIONS_SEGMENT.has(refus.code) ? { ...refus, consigne: CONSIGNE_QUESTION } : refus)
+}
+
+/** Un aperçu lit chaque objet **une fois** : la consigne (chiffrage existant) et les lignes partagent le même lecteur ; rien n'est écrit entre les deux. */
+const chargerUneFois = (): ChargerCible => {
+  const lus = new Map<string, ReturnType<typeof chargerCible>>()
+  return (d, id) => {
+    const deja = lus.get(id)
+    if (deja !== undefined) return deja
+    const lecture = chargerCible(d, id)
+    lus.set(id, lecture)
+    return lecture
+  }
+}
+
+const comptesDeLignes = (lignes: readonly LigneMasse[]): { lignes: number; modifiees: number; inchangees: number; refusees: number } => ({
+  lignes: lignes.length,
+  modifiees: lignes.filter((l) => l.issue === 'modifiee').length,
+  inchangees: lignes.filter((l) => l.issue === 'inchangee').length,
+  refusees: lignes.filter((l) => l.issue === 'refusee').length,
+})
 
 export const OUTILS_MASSE: readonly OutilChat[] = [proposerMasse]

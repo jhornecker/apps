@@ -1,4 +1,4 @@
-import { err, ObjetId as SchemaObjetId, ok, typeDepuisId, type Commentaire, type ObjetId, type InstanceId, type Result, type SegmentTranscription } from '@cadre/domaine'
+import { err, ObjetId as SchemaObjetId, ok, typeDepuisId, type Commentaire, type Instance, type ObjetId, type InstanceId, type Result, type SegmentTranscription } from '@cadre/domaine'
 import { lireTranscription } from '../requetes/transcription.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -39,6 +39,27 @@ export const texteCommentaireImporte = (revue: string, segments: readonly number
   return [reperePassage(revue, segments, lus[0]), '', ...citation, ...(note === '' ? [] : ['', `Note : ${note}`])].join('\n')
 }
 
+type PassagePret = { objet: ObjetId; segments: number[]; note: string }
+
+/** Objets concernés : ADR inscrits à la revue, initiatives qu'elle traite. */
+const objetsConcernes = async (deps: DepsEcriture, revue: Instance): Promise<Set<string>> => {
+  const concernes = new Set<string>(revue.liens.filter((l) => l.type === 'traite').map((l) => l.cible))
+  for (const adr of await deps.depot.lister('decision')) {
+    if (adr.type === 'decision' && adr.liens.some((l) => l.type === 'inscrit_a' && l.cible === revue.id)) concernes.add(adr.id)
+  }
+  return concernes
+}
+
+const validerPassage = (c: EntreeImporterCommentaires['commentaires'][number], chemin: string, concernes: ReadonlySet<string>, nbSegments: number): Result<PassagePret, ErreurCommande> => {
+  if (!SchemaObjetId.safeParse(c.objet).success || !concernes.has(c.objet)) return err(validation(chemin, 'objet_hors_revue'))
+  const numeros = [...new Set(c.segments)].sort((a, b) => a - b)
+  if (numeros.length === 0 || numeros.length > MAX_SEGMENTS_COMMENTAIRE || numeros.length !== c.segments.length) return err(validation(chemin, 'segments_invalides'))
+  if (numeros.some((n) => !Number.isInteger(n) || n < 1 || n > nbSegments)) return err(validation(chemin, 'segment_inconnu'))
+  const note = nettoyer(c.note ?? '')
+  if (note.length > NOTE_MAX) return err(validation(chemin, 'note_trop_longue'))
+  return ok({ objet: c.objet, segments: numeros, note })
+}
+
 /**
  * Importe des passages de la transcription en commentaires sur les objets concernés par la revue (ADR inscrits, initiatives
  * traitées). Le commentaire garde sa source (l'ID de la revue) et le passage d'origine. Tout est validé avant la première
@@ -57,21 +78,12 @@ export const importerCommentaires =
     if (lue.valeur === null) return err(validation('transcription', 'transcription_absente'))
     const segments = lue.valeur.transcription.segments
 
-    // Objets concernés : ADR inscrits à la revue, initiatives qu'elle traite.
-    const concernes = new Set<string>(revue.valeur.liens.filter((l) => l.type === 'traite').map((l) => l.cible))
-    for (const adr of await deps.depot.lister('decision')) {
-      if (adr.type === 'decision' && adr.liens.some((l) => l.type === 'inscrit_a' && l.cible === revue.valeur.id)) concernes.add(adr.id)
-    }
-    const prets: { objet: ObjetId; segments: number[]; note: string }[] = []
+    const concernes = await objetsConcernes(deps, revue.valeur)
+    const prets: PassagePret[] = []
     for (const [i, c] of entree.commentaires.entries()) {
-      const chemin = `commentaires.${String(i)}`
-      if (!SchemaObjetId.safeParse(c.objet).success || !concernes.has(c.objet)) return err(validation(chemin, 'objet_hors_revue'))
-      const numeros = [...new Set(c.segments)].sort((a, b) => a - b)
-      if (numeros.length === 0 || numeros.length > MAX_SEGMENTS_COMMENTAIRE || numeros.length !== c.segments.length) return err(validation(chemin, 'segments_invalides'))
-      if (numeros.some((n) => !Number.isInteger(n) || n < 1 || n > segments.length)) return err(validation(chemin, 'segment_inconnu'))
-      const note = nettoyer(c.note ?? '')
-      if (note.length > NOTE_MAX) return err(validation(chemin, 'note_trop_longue'))
-      prets.push({ objet: c.objet, segments: numeros, note })
+      const pret = validerPassage(c, `commentaires.${String(i)}`, concernes, segments.length)
+      if (!pret.ok) return pret
+      prets.push(pret.valeur)
     }
 
     return enEcriture(async () => {

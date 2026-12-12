@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiIdees } from '~/api/idees'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -14,7 +15,7 @@ import VisuelIdee from '~/components/idees/VisuelIdee.vue'
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiIdees()
 const router = useRouter()
 const { envoi, erreur, executer, dire } = useEnvoi()
 const cartes = ref<CarteIdee[]>([])
@@ -28,7 +29,7 @@ const occupe = computed(() => envoi.value || tampon.value)
 
 const piocher = async (): Promise<void> => {
   try {
-    const r = await api.lire<{ cartes: CarteIdee[]; restantes: number }>('idees/matcher?nombre=10')
+    const r = await api.lireCartesMatcher({ nombre: 10 })
     cartes.value = r.cartes
     restantes.value = r.restantes
   } catch (e) {
@@ -53,7 +54,7 @@ const aimer = async (): Promise<void> => {
   if (occupe.value) return
   const c = carte.value
   if (c === undefined) return
-  if (await executer(() => api.ecrire('commandes/soutenirIdee', 'POST', { id: c.id }))) {
+  if (await executer(() => api.soutenirIdee({ id: c.id }))) {
     tampon.value = true
     setTimeout(() => {
       tampon.value = false
@@ -65,14 +66,14 @@ const passer = async (): Promise<void> => {
   if (occupe.value) return
   const c = carte.value
   if (c === undefined) return
-  if (await executer(() => api.ecrire('commandes/passerIdee', 'POST', { id: c.id, passee: true }))) await suivante(t('ideation.matcher.annonce_passee', { titre: c.titre }))
+  if (await executer(() => api.passerIdee({ id: c.id, passee: true }))) await suivante(t('ideation.matcher.annonce_passee', { titre: c.titre }))
 }
 const incorporer = async (): Promise<void> => {
   if (occupe.value) return
   const c = carte.value
   if (c === undefined) return
   try {
-    aIncorporer.value = await api.lire<FicheIdee>(`idees/${c.id}`)
+    aIncorporer.value = await api.lireFicheIdee({ id: c.id })
   } catch (e) {
     dire(e)
   }

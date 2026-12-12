@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useApiImport } from '~/api/import'
 import { useI18n } from 'vue-i18n'
 import SignalAgent from '~/components/import/SignalAgent.vue'
 import type { Colonne } from '~/components/socle/Tableau.vue'
@@ -22,7 +23,7 @@ const GABARITS = ['regles', 'gaps-enjeux', 'initiatives', 'applications', 'colle
 const { t, te } = useI18n()
 const { date } = useFormat()
 const { aRole, etat: session } = useSession()
-const api = useApi()
+const api = useApiImport()
 const lots = ref<readonly ResumeLotApi[]>([])
 const lot = ref<LotApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -44,7 +45,7 @@ const messageErreur = (e: unknown): string => {
 }
 const chargerLots = async (): Promise<void> => {
   try {
-    lots.value = await api.lire<ResumeLotApi[]>('import/lots')
+    lots.value = await api.lireLotsImport()
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
@@ -54,7 +55,7 @@ const ouvrirLot = async (id: string): Promise<void> => {
   message.value = ''
   info.value = ''
   try {
-    lot.value = await api.lire<LotApi>(`import/lots/${encodeURIComponent(id)}`)
+    lot.value = await api.lireLotImport({ id })
     filtre.value = 'tous'
   } catch (e) {
     message.value = messageErreur(e)
@@ -82,9 +83,9 @@ const deposer = async (fichiers: File[]): Promise<void> => {
   try {
     if (circuit === 'gabarit') {
       const [f] = fichiers
-      lot.value = await api.ecrire<LotApi>('commandes/importerDocuments', 'POST', await encoder(f as File))
+      lot.value = await api.importerDocuments(await encoder(f as File))
     } else {
-      const r = await api.ecrire<{ degrade: boolean; lot: LotApi | null }>('commandes/extraireDepuisDocuments', 'POST', { documents: await Promise.all(fichiers.map(encoder)), ...(capacites.value ? { types: ['capacite'] } : {}) })
+      const r = await api.extraireDepuisDocuments({ documents: await Promise.all(fichiers.map(encoder)), ...(capacites.value ? { types: ['capacite'] } : {}) })
       if (r.degrade || r.lot === null) info.value = t('import.degrade')
       else {
         lot.value = r.lot
@@ -107,11 +108,11 @@ const apres = async (): Promise<void> => {
   if (lot.value) await ouvrirLot(lot.value.id)
   await chargerLots()
 }
-const direct = async (commande: string, corps: Record<string, unknown>): Promise<void> => {
+const direct = async (commande: () => Promise<unknown>): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire(`commandes/${commande}`, 'POST', corps)
+    await commande()
     await apres()
   } catch (e) {
     message.value = messageErreur(e)
@@ -121,7 +122,18 @@ const direct = async (commande: string, corps: Record<string, unknown>): Promise
 }
 const objets = computed<ObjetImporteApi[]>(() => lot.value?.objets ?? [])
 const comptes = computed(() => compter(objets.value))
-const accepterSansAlerte = (): Promise<void> => (lot.value ? direct('validerObjetsImportes', { lot: lot.value.id, cles: objets.value.filter(sansAlerte).map((o) => o.cle) }) : Promise.resolve())
+const accepterSansAlerte = (): Promise<void> => {
+  const id = lot.value?.id
+  return id === undefined ? Promise.resolve() : direct(() => api.validerObjetsImportes({ lot: id, cles: objets.value.filter(sansAlerte).map((o) => o.cle) }))
+}
+const validerUn = (cle: unknown): Promise<void> => {
+  const id = lot.value?.id
+  return id === undefined ? Promise.resolve() : direct(() => api.validerObjetImporte({ lot: id, cle: String(cle) }))
+}
+const rejeterUn = (cle: unknown): Promise<void> => {
+  const id = lot.value?.id
+  return id === undefined ? Promise.resolve() : direct(() => api.rejeterObjetImporte({ lot: id, cle: String(cle) }))
+}
 const corriger = (o: ObjetImporteApi): void => {
   if (!lot.value) return
   const reservees = o.origine === 'assistant' ? ['id', 'statut'] : []
@@ -384,7 +396,7 @@ const bilan = computed(() => ({
                   type="button"
                   class="accepter"
                   :disabled="occupe || !validable(objetDe(ligne['cle']) as ObjetImporteApi)"
-                  @click="direct('validerObjetImporte', { lot: lot.id, cle: String(ligne['cle']) })"
+                  @click="validerUn(ligne['cle'])"
                 >
                   {{ t('import.accepter') }}
                 </button>
@@ -410,7 +422,7 @@ const bilan = computed(() => ({
                 <button
                   type="button"
                   :disabled="occupe"
-                  @click="direct('rejeterObjetImporte', { lot: lot.id, cle: String(ligne['cle']) })"
+                  @click="rejeterUn(ligne['cle'])"
                 >
                   {{ t('import.rejeter') }}
                 </button>

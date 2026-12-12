@@ -97,22 +97,18 @@ export const champsNonTrouves = (champs: readonly string[], demandes: readonly s
   return cherches.filter((n) => !dits.has(n)).slice(0, MAX_NON_TROUVES)
 }
 
-/**
- * RG-SRC-04, RG-SRC-05, RG-Q2V-01 (UX-E13-L3) : **rien n'est deviné**. Une proposition est retenue si son champ est cible, une fois (sinon contradiction),
- * et si au moins un extrait cité se retrouve (`extraitPresent`) dans le passage nommé par `repere`, à défaut dans un passage quelconque ; le repère
- * gardé est **celui du passage où l'extrait est retrouvé**. Un champ texte n'est rempli que par un passage recopié (A3) ; F07 : un extrait n'appuie que
- * s'il vient d'une réponse d'au moins `LIMITES_CHAT.reponseAppuiMin` caractères. Une contradiction déclarée par le modèle compte si au moins deux de ses
- * citations se retrouvent, sinon elle est ignorée. Fonction pure.
- */
-export const verifierLecture = (
-  sortie: SortieLectureSource, source: SourceLue, champs: readonly ChampSaisie[], demandes: readonly string[], cible: CibleChargee,
-): LectureVerifiee => {
-  const noms = champs.map((c) => c.champ)
-  const ecartees: Ecartee[] = []
-  // Un champ demandé qui n'est pas cible (priorité, statut, inconnu) est dit écarté : l'utilisateur le voit sur la carte.
-  for (const d of demandes) if (!noms.includes(d)) ecarter(ecartees, d, 'champ_hors_cible')
+type LecturesDuChamp = { verifiees: Verifiee[]; raisons: RaisonEcartSource[] }
+type EtatLecture = { readonly ecartees: Ecartee[]; readonly retenues: LectureVerifiee['retenues']; readonly contradictions: LectureVerifiee['contradictions'] }
 
-  const parChamp = new Map<string, { verifiees: Verifiee[]; raisons: RaisonEcartSource[] }>()
+const contredit = (etat: EtatLecture, champ: string, extraits: readonly ExtraitAppui[]): void => {
+  if (etat.contradictions.some((c) => c.champ === champ)) return
+  const distincts = unique(extraits).slice(0, MAX_EXTRAITS)
+  if (distincts.length >= 2) etat.contradictions.push({ champ, extraits: distincts })
+}
+
+/** Propositions du modèle vérifiées, regroupées par champ ; un champ hors cible est écarté. */
+const grouperPropositions = (sortie: SortieLectureSource, source: SourceLue, champs: readonly ChampSaisie[], ecartees: Ecartee[]): Map<string, LecturesDuChamp> => {
+  const parChamp = new Map<string, LecturesDuChamp>()
   for (const p of sortie.propositions) {
     const champ = champs.find((c) => c.champ === p.champ)
     if (champ === undefined) {
@@ -125,55 +121,70 @@ export const verifierLecture = (
     else entree.verifiees.push(v)
     parChamp.set(p.champ, entree)
   }
+  return parChamp
+}
 
-  const retenues: LectureVerifiee['retenues'] = []
-  const contradictions: LectureVerifiee['contradictions'] = []
-  const contredit = (champ: string, extraits: readonly ExtraitAppui[]): void => {
-    if (contradictions.some((c) => c.champ === champ)) return
-    const distincts = unique(extraits).slice(0, MAX_EXTRAITS)
-    if (distincts.length >= 2) contradictions.push({ champ, extraits: distincts })
+/** Un champ lu : retenu (une seule valeur), écarté (rien de vérifié) ou contradictoire (plusieurs valeurs : jamais un choix du code). */
+const trancherChamp = (c: string, entree: LecturesDuChamp, etat: EtatLecture): void => {
+  if (entree.verifiees.length === 0) {
+    ecarter(etat.ecartees, c, entree.raisons[0] ?? 'extrait_introuvable')
+    return
   }
-
-  for (const c of noms) {
-    const entree = parChamp.get(c)
-    if (entree === undefined) continue
-    if (entree.verifiees.length === 0) {
-      ecarter(ecartees, c, entree.raisons[0] ?? 'extrait_introuvable')
-      continue
-    }
-    // Plusieurs lectures du même champ : la même valeur réunit ses extraits ; des valeurs différentes sont une contradiction (jamais un choix du code).
-    const valeurs = new Set(entree.verifiees.map((v) => empreinteValeur(v.valeur)))
-    const premiere = entree.verifiees[0]
-    if (premiere === undefined) continue
-    if (valeurs.size === 1) {
-      retenues.push({ champ: c, valeur: premiere.valeur, motif: premiere.motif, extraits: unique(entree.verifiees.flatMap((v) => v.extraits)).slice(0, MAX_EXTRAITS) })
-      continue
-    }
-    contredit(c, entree.verifiees.map((v) => v.extraits[0]).filter((e): e is ExtraitAppui => e !== undefined))
-    ecarter(ecartees, c, 'contradiction')
+  // Plusieurs lectures du même champ : la même valeur réunit ses extraits ; des valeurs différentes sont une contradiction.
+  const valeurs = new Set(entree.verifiees.map((v) => empreinteValeur(v.valeur)))
+  const premiere = entree.verifiees[0]
+  if (premiere === undefined) return
+  if (valeurs.size === 1) {
+    etat.retenues.push({ champ: c, valeur: premiere.valeur, motif: premiere.motif, extraits: unique(entree.verifiees.flatMap((v) => v.extraits)).slice(0, MAX_EXTRAITS) })
+    return
   }
+  contredit(etat, c, entree.verifiees.map((v) => v.extraits[0]).filter((e): e is ExtraitAppui => e !== undefined))
+  ecarter(etat.ecartees, c, 'contradiction')
+}
 
-  // Contradictions déclarées par le modèle : au moins deux citations retrouvées, sinon ignorée. Le champ sort alors de la proposition.
+/** Contradictions déclarées par le modèle : au moins deux citations retrouvées, sinon ignorée. Le champ sort alors de la proposition. */
+const appliquerContradictions = (sortie: SortieLectureSource, source: SourceLue, noms: readonly string[], etat: EtatLecture): void => {
   for (const d of sortie.contradictions) {
     if (!noms.includes(d.champ)) {
-      ecarter(ecartees, d.champ, 'champ_hors_cible')
+      ecarter(etat.ecartees, d.champ, 'champ_hors_cible')
       continue
     }
     const retrouves = unique(d.citations.flatMap((c) => { const t = retrouver(c, source); return t !== null && 'extrait' in t ? [t.extrait] : [] }))
     if (retrouves.length < 2) continue
-    contredit(d.champ, retrouves)
-    const i = retenues.findIndex((r) => r.champ === d.champ)
-    if (i >= 0) retenues.splice(i, 1)
-    const e = ecartees.find((x) => x.champ === d.champ)
-    if (e === undefined) ecartees.push({ champ: d.champ, raison: 'contradiction' })
-    else if (e.raison !== 'contradiction') ecartees.splice(ecartees.indexOf(e), 1, { champ: d.champ, raison: 'contradiction' })
+    contredit(etat, d.champ, retrouves)
+    const i = etat.retenues.findIndex((r) => r.champ === d.champ)
+    if (i >= 0) etat.retenues.splice(i, 1)
+    const e = etat.ecartees.find((x) => x.champ === d.champ)
+    if (e === undefined) etat.ecartees.push({ champ: d.champ, raison: 'contradiction' })
+    else if (e.raison !== 'contradiction') etat.ecartees.splice(etat.ecartees.indexOf(e), 1, { champ: d.champ, raison: 'contradiction' })
   }
+}
 
-  const dits = new Set([...retenues.map((r) => r.champ), ...ecartees.map((e) => e.champ)])
+/**
+ * RG-SRC-04, RG-SRC-05, RG-Q2V-01 (UX-E13-L3) : **rien n'est deviné**. Une proposition est retenue si son champ est cible, une fois (sinon contradiction),
+ * et si au moins un extrait cité se retrouve (`extraitPresent`) dans le passage nommé par `repere`, à défaut dans un passage quelconque ; le repère
+ * gardé est **celui du passage où l'extrait est retrouvé**. Un champ texte n'est rempli que par un passage recopié (A3) ; F07 : un extrait n'appuie que
+ * s'il vient d'une réponse d'au moins `LIMITES_CHAT.reponseAppuiMin` caractères. Une contradiction déclarée par le modèle compte si au moins deux de ses
+ * citations se retrouvent, sinon elle est ignorée. Fonction pure.
+ */
+export const verifierLecture = (
+  sortie: SortieLectureSource, source: SourceLue, champs: readonly ChampSaisie[], demandes: readonly string[], cible: CibleChargee,
+): LectureVerifiee => {
+  const noms = champs.map((c) => c.champ)
+  const etat: EtatLecture = { ecartees: [], retenues: [], contradictions: [] }
+  // Un champ demandé qui n'est pas cible (priorité, statut, inconnu) est dit écarté : l'utilisateur le voit sur la carte.
+  for (const d of demandes) if (!noms.includes(d)) ecarter(etat.ecartees, d, 'champ_hors_cible')
+  const parChamp = grouperPropositions(sortie, source, champs, etat.ecartees)
+  for (const c of noms) {
+    const entree = parChamp.get(c)
+    if (entree !== undefined) trancherChamp(c, entree, etat)
+  }
+  appliquerContradictions(sortie, source, noms, etat)
+  const dits = new Set([...etat.retenues.map((r) => r.champ), ...etat.ecartees.map((e) => e.champ)])
   return {
-    retenues: retenues.slice(0, MAX_RETENUES),
-    ecartees: ecartees.slice(0, MAX_ECARTEES),
-    contradictions: contradictions.slice(0, MAX_CONTRADICTIONS),
+    retenues: etat.retenues.slice(0, MAX_RETENUES),
+    ecartees: etat.ecartees.slice(0, MAX_ECARTEES),
+    contradictions: etat.contradictions.slice(0, MAX_CONTRADICTIONS),
     nonTrouves: champsNonTrouves(noms, demandes, cible, dits),
   }
 }

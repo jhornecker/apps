@@ -32,6 +32,26 @@ const texte = computed((): string => {
   return ''
 })
 const bloc = computed(() => (props.repere.genre === 'bloc' ? props.repere.bloc : null))
+// Version A (PNG 12) : Enveloppe / Retenu / Reste, CAPEX et OPEX sous chaque chiffre ; seulement quand le serveur sert la ventilation (option de l'exercice active).
+type Colonne = { cle: string; titre: string; total: string; rouge: boolean; lignes: readonly { cle: string; texte: string; rouge: boolean }[] }
+const colonnes = computed((): readonly Colonne[] => {
+  const v = bloc.value?.ventilation
+  if (!v || v.base.capex === null || v.retenu.capex === null || v.base.opex === null || v.retenu.opex === null) return []
+  const reste = v.ecart
+  const resteCapex = reste.capex
+  const resteOpex = reste.opex
+  if (resteCapex === null || resteOpex === null) return []
+  const nat = (cle: 'capex' | 'opex'): string => t(`budget_ventile.bloc.${cle}`)
+  const ligneReste = (cle: 'capex' | 'opex', l: { etat: string; montant: number }) => ({ cle, texte: `${t(`budget_ventile.bloc.${cle}_${l.etat === 'depasse' ? 'depasse' : 'reste'}`)} ${formaterK(l.montant)}`, rouge: l.etat === 'depasse' })
+  return [
+    { cle: 'base', titre: annuelle.value ? t('budget_ventile.bloc.enveloppe') : t('budget_ventile.bloc.base_periode', { periode: props.court }), total: k(v.base.total),
+      rouge: false, lignes: [{ cle: 'capex', texte: `${nat('capex')} ${formaterK(v.base.capex)}`, rouge: false }, { cle: 'opex', texte: `${nat('opex')} ${formaterK(v.base.opex)}`, rouge: false }] },
+    { cle: 'retenu', titre: t('budget_ventile.bloc.retenu'), total: k(v.retenu.total), rouge: false,
+      lignes: [{ cle: 'capex', texte: `${nat('capex')} ${formaterK(v.retenu.capex)}`, rouge: resteCapex.etat === 'depasse' }, { cle: 'opex', texte: `${nat('opex')} ${formaterK(v.retenu.opex)}`, rouge: resteOpex.etat === 'depasse' }] },
+    { cle: 'reste', titre: reste.etat === 'depasse' ? t('budget_ventile.bloc.depassement') : t('budget_ventile.bloc.reste'), total: k(reste.total), rouge: reste.etat === 'depasse',
+      lignes: [ligneReste('capex', resteCapex), ligneReste('opex', resteOpex)] },
+  ]
+})
 </script>
 
 <template>
@@ -44,8 +64,26 @@ const bloc = computed(() => (props.repere.genre === 'bloc' ? props.repere.bloc :
       class="portefeuille"
       :class="`teinte-${String(teintePortefeuille(portefeuilles, bloc.portefeuille ?? ''))}`"
     >{{ bloc.portefeuille === null ? t('budget.arbitrer.hors_portefeuille') : libelle(bloc.portefeuille) }}</span>
-    {{ t(annuelle ? 'budget.arbitrer.bloc_annuelle' : 'budget.arbitrer.bloc_periode', { periode: court, base: k(bloc.base), retenu: formaterK(bloc.retenu) }) }}
-    {{ t('budget.symbole.point') }} <b :class="bloc.ecart !== null && bloc.ecart > 0 ? 'depasse' : 'dedans'">{{ ecartK(bloc.ecart) }}</b>
+    <template v-if="colonnes.length > 0">
+      <span
+        v-for="c in colonnes"
+        :key="c.cle"
+        class="colonne"
+        :data-testid="`bloc-${bloc.portefeuille ?? 'hors'}-${c.cle}`"
+      >
+        <span class="ligne-haute">{{ c.titre }} <b :class="{ rouge: c.rouge }">{{ c.total }}</b> {{ t('budget_ventile.bloc.unite') }}</span>
+        <span class="natures"><span
+          v-for="l in c.lignes"
+          :key="l.cle"
+          :class="{ rouge: l.rouge }"
+          :data-testid="`ligne-${l.cle}`"
+        >{{ l.texte }}</span></span>
+      </span>
+    </template>
+    <template v-else>
+      {{ t(annuelle ? 'budget.arbitrer.bloc_annuelle' : 'budget.arbitrer.bloc_periode', { periode: court, base: k(bloc.base), retenu: formaterK(bloc.retenu) }) }}
+      {{ t('budget.symbole.point') }} <b :class="bloc.ecart !== null && bloc.ecart > 0 ? 'depasse' : 'dedans'">{{ ecartK(bloc.ecart) }}</b>
+    </template>
   </span>
   <span
     v-else
@@ -58,6 +96,9 @@ const bloc = computed(() => (props.repere.genre === 'bloc' ? props.repere.bloc :
 .texte-groupe { color: var(--texte-secondaire); font-size: 0.85rem; font-weight: 600; }
 .texte-base { color: var(--grille-base); font-weight: 700; }
 .texte-atterrissage { color: var(--grille-atterrissage); font-weight: 700; }
+.colonne { display: inline-flex; flex-direction: column; margin-left: 1.6rem; min-width: 10rem; vertical-align: top; }
+.natures { display: flex; gap: 0.6rem; color: var(--texte-secondaire); font-size: 0.8rem; font-weight: 400; }
+.rouge { color: var(--graphe-alerte); }
 .depasse { color: var(--grille-depasse); } .dedans { color: var(--grille-dedans); }
 .portefeuille { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; --teinte: var(--portefeuille-0); }
 .portefeuille::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--teinte); }

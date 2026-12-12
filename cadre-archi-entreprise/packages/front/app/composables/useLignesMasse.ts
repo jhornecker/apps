@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue'
+import { useApiChat } from '~/api/chat'
 import type { ClasseLigneMasseApi, LigneMasseApi, MasseVueApi, PageLignesMasseApi } from '~/utils/chat'
 
 /** Filtre par classe de ligne (celles que le serveur sert) ; `toutes` n'envoie aucun filtre. */
@@ -14,12 +15,12 @@ type Entree = {
 
 /**
  * Pages de lignes d'une masse (UX-E13-L4, F08). La première page, sans filtre, est celle de la proposition (déjà dans la conversation) ; toute autre page,
- * ou tout filtre, se lit par `GET chat/conversations/:id/propositions/:proposition/lignes?page=&issue=`. **La dernière réponse gagne** : une lecture
+ * ou tout filtre, se lit par `GET chat/conversations/:id/propositions/:proposition/lignes?page=&issue=` (client `chat`). **La dernière réponse gagne** : une lecture
  * lancée avant celle-ci et revenue après est jetée. Le serveur range (refusées, modifiées, inchangées ; en échec d'abord après le « oui ») et compte : le
  * front n'ordonne ni ne compte rien.
  */
 export const useLignesMasse = (entree: Entree) => {
-  const { lire } = useApi()
+  const { lireLignesMasse } = useApiChat()
   const page = ref(1)
   const filtre = ref<FiltreLignes>('toutes')
   const distante = ref<PageLignesMasseApi | null>(null)
@@ -36,9 +37,8 @@ export const useLignesMasse = (entree: Entree) => {
     const numero = ++appel
     enCours.value = true
     erreur.value = false
-    const chemin = `chat/conversations/${entree.conversation()}/propositions/${entree.proposition()}/lignes?page=${page.value}${filtre.value === 'toutes' ? '' : `&issue=${filtre.value}`}`
     try {
-      const rendue = await lire<PageLignesMasseApi>(chemin)
+      const rendue = await lireLignesMasse({ conversation: entree.conversation(), proposition: entree.proposition(), page: page.value, ...(filtre.value === 'toutes' ? {} : { issue: filtre.value }) })
       if (numero !== appel) return
       distante.value = rendue
       // Le filtre a rétréci depuis la dernière lecture : on revient à la dernière page qui existe.

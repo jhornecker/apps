@@ -1,23 +1,8 @@
 import { listeDeUrl } from '~/utils/adherences'
-import type { PrioriteApi } from '~/utils/priorisation'
 import { PRIORITES } from '~/utils/priorisation'
+import type { InitiativeColonne } from '~/api/enjeux.types'
 
-/**
- * Matrice des gaps (`GET /matrice-gaps`) : forme que le front lit et critères de l'URL. Aucun calcul métier ici : le serveur filtre, trie,
- * choisit les colonnes, calcule la couverture et la mise en avant ; ce fichier ne fait que passer les critères et regrouper pour l'affichage.
- */
-export type NiveauGap = 'reduit' | 'contribue'
-export type CouvertureGap = 'couvert' | 'partiel' | 'aucune'
-export type GapMatrice = { id: string; titre: string; statut: string; priorite: string; couverture: CouvertureGap; sansInitiative: boolean; cellules: Record<string, NiveauGap> }
-export type InitiativeColonne = { id: string; titre: string; statut: string; portefeuille: string | null; priorite: PrioriteApi }
-export type MatriceGapsApi = {
-  groupes: { enjeu: { id: string; titre: string } | null; gaps: GapMatrice[] }[]
-  initiatives: InitiativeColonne[]
-  portefeuilles: string[]
-  statuts: string[]
-  totalInitiatives: number
-  alertes: { gapsSansInitiative: string[]; initiativesSansGap: string[]; gapsSurcharges: string[] }
-}
+export type { NiveauGap, CouvertureGap, GapMatrice, InitiativeColonne, MatriceGapsApi } from '~/api/enjeux.types'
 
 export const COLONNES_GAPS = ['visees', 'toutes'] as const
 export type ColonnesGaps = (typeof COLONNES_GAPS)[number]
@@ -46,8 +31,7 @@ export const parametresGaps = (c: CriteresGaps): Record<string, string | undefin
 }
 export const requeteGaps = (c: CriteresGaps): string => {
   const p = new URLSearchParams(Object.entries(parametresGaps(c)).flatMap(([k, v]) => (v === undefined ? [] : [[k, v]])))
-  const q = p.toString()
-  return q === '' ? 'matrice-gaps' : `matrice-gaps?${q}`
+  return p.toString()
 }
 /** Filtres de colonnes posés (ce que dit le compteur du bouton « Filtres »). */
 export const nbFiltresGaps = (c: CriteresGaps): number => c.portefeuilles.length + c.statuts.length + c.priorites.length
