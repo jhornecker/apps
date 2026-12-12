@@ -1,6 +1,6 @@
 import {
   alertesDeLigne, CampagneId, controlerRetenue, CriteresGrilleCampagne, campagneDe, dependancesCampagneNonTenues, demarragesProposes, err, estDatee, estRetenueSurExercice, grilleCampagne, lireCampagneId,
-  naturePeriode, ok, ordreCampagnes, periodesAOuvrir, sansBudget, trimestresPeriode, atterrissageExercice, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
+  naturePeriode, ok, ordreCampagnes, periodesAOuvrir, sansBudget, trimestresPeriode, atterrissageExercice, ventilationBlocAnnuelle, ventilationPeriode, type VentilationPeriode, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
   type LigneGrilleCalculee, type LignePeriode, type CadrePeriode, type LigneRetenue, type NatureCampagne, type PeriodeCampagne, type Priorite, type Result, type StatutBudget, type Trimestre,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -69,6 +69,8 @@ export type BlocGrilleCampagne = {
   readonly base: number | null
   readonly retenu: number
   readonly ecart: number | null
+  /** Base, retenu et écart du portefeuille par nature (CAPEX / OPEX, arrondis au millier) ; nul pour un bloc sans portefeuille ou sans base. */
+  readonly ventilation: VentilationPeriode | null
   readonly groupes: readonly { readonly groupe: GroupeGrilleCampagne; readonly lignes: readonly LigneGrilleCampagne[] }[]
   readonly ligneBase: { readonly avant: IniId | null; readonly reste: number | null } | null
 }
@@ -218,6 +220,9 @@ export const lireGrilleCampagne =
       campagne: id, exercice: exercice.id, periode, nature: naturePeriode(periode), etat: c.etat, trimestres: trimestresPeriode(exercice, periode), criteres,
       blocs: blocs.map((b) => ({
         portefeuille: b.portefeuille, base: arrondi(b.base), retenu: r(b.retenu), ecart: arrondi(b.ecart),
+        ventilation: b.portefeuille === null ? null
+          : periode === 'annuelle' ? ventilationBlocAnnuelle(cadre, lignesPeriode, b.portefeuille, exercice.ventilation)
+            : ventilationPeriode(cadre, lignesPeriode, periode, exercice.ventilation, b.portefeuille),
         groupes: b.groupes.map((g) => ({ groupe: g.groupe, lignes: g.lignes.flatMap((x) => ligne(g.groupe, x)) })),
         ligneBase: b.ligneBase === null ? null : { avant: b.ligneBase.avant, reste: arrondi(b.ligneBase.reste) },
       })),
