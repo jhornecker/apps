@@ -168,7 +168,9 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
     let claims
     try {
       claims = await deps.oidc.echanger({ urlRetour: new URL(`${config.urlPublique.replace(/\/+$/, '')}${req.url}`), state: pre.state, nonce: pre.nonce, verificateur: pre.verificateur })
-    } catch {
+    } catch (e) {
+      // Cause dans le journal (nom et message d'erreur seulement : jamais le code, le state ni le cookie).
+      req.log.warn({ cause: e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 300) : 'inconnue' }, 'échange OIDC refusé')
       return refuse(400, 'Connexion impossible', 'Le fournisseur d\'identité n\'a pas validé la connexion.')
     }
     if (!estOperateur(claims, config.oidc)) {
@@ -184,6 +186,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
   // ---- Garde : tout le reste exige une session d'opérateur ----
   app.addHook('onRequest', async (req, reponse) => {
     const chemin = req.url.split('?')[0] ?? ''
+    if (chemin === '/favicon.ico') return reponse.code(204).send()
     if (chemin === '/hub.css' || chemin === '/hub.js' || chemin === '/sante' || chemin.startsWith('/connexion') || chemin.startsWith('/api/')) return
     let s = ouvrirSession(req.cookies[nomCookie], config.cleSession, Math.floor(maintenant().getTime() / 1000))
     if (s === undefined && dev) {
