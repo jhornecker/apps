@@ -54,6 +54,56 @@ const INSTRUCTIONS =
 
 const rolesDe = (u: Utilisateur): string => (u.roles.length === 0 ? 'aucun' : u.roles.join(','))
 
+const repondreInitialize = (id: Identifiant, params: Record<string, unknown> | undefined): ReponseRpc => {
+  const p = ParamsInitialize.safeParse(params ?? {})
+  if (!p.success) return erreur(id, -32602, 'paramètres invalides')
+  const demandee = VERSIONS_PROTOCOLE.find((v) => v === p.data.protocolVersion)
+  return succes(id, {
+    protocolVersion: demandee ?? VERSIONS_PROTOCOLE[0],
+    capabilities: { tools: { listChanged: false } },
+    serverInfo: { name: NOM_SERVEUR, version: '0.1.0' },
+    instructions: INSTRUCTIONS,
+  })
+}
+
+type AppelOutil = z.infer<typeof ParamsAppel>
+
+/** Appel d'un outil d'écriture (jeton au scope `cadre.ecriture`). */
+const appelerEcriture = async (id: Identifiant, p: AppelOutil, ecriture: NonNullable<ContexteMcp['ecriture']>, ctx: ContexteMcp, debut: number): Promise<ReponseRpc> => {
+  const e = await appelerOutilEcriture(ecriture.cas, ecriture.config, p.name, p.arguments)
+  const dureeMs = Math.round(performance.now() - debut)
+  if (e === undefined) {
+    ctx.journaliser({ outil: p.name, dureeMs, statut: 'invalide', role: rolesDe(ctx.utilisateur) })
+    return erreur(id, -32602, 'arguments invalides')
+  }
+  const refuse = e.code === 'non_autorise' || e.code === 'non_authentifie'
+  ctx.journaliser({ outil: p.name, dureeMs, statut: refuse ? 'refuse' : e.erreur ? 'erreur' : 'ok', role: rolesDe(ctx.utilisateur) })
+  return succes(id, { content: [{ type: 'text', text: e.texte }], isError: e.erreur })
+}
+
+/** Appel d'un outil de lecture. */
+const appelerLecture = async (id: Identifiant, p: AppelOutil, ctx: ContexteMcp, debut: number): Promise<ReponseRpc> => {
+  const r = await appelerOutil(ctx.registre, ctx.perimetre, p.name, p.arguments)
+  const dureeMs = Math.round(performance.now() - debut)
+  const outil = r.genre === 'protocole' && r.statut === 'inconnu' ? 'inconnu' : p.name
+  if (r.genre === 'protocole') {
+    ctx.journaliser({ outil, dureeMs, statut: r.statut, role: rolesDe(ctx.utilisateur) })
+    return erreur(id, r.code, r.message)
+  }
+  const refus = r.code === 'non_autorise' || r.code === 'non_authentifie'
+  const statutHorsRefus = r.erreur ? 'erreur' : 'ok'
+  ctx.journaliser({ outil, dureeMs, statut: refus ? 'refuse' : statutHorsRefus, role: rolesDe(ctx.utilisateur) })
+  return succes(id, { content: [{ type: 'text', text: r.texte }], isError: r.erreur })
+}
+
+const repondreAppel = async (id: Identifiant, params: Record<string, unknown> | undefined, ctx: ContexteMcp): Promise<ReponseRpc> => {
+  const p = ParamsAppel.safeParse(params ?? {})
+  if (!p.success) return erreur(id, -32602, 'paramètres invalides')
+  const debut = performance.now()
+  if (ctx.ecriture !== undefined && NOMS_OUTILS_ECRITURE.has(p.data.name)) return appelerEcriture(id, p.data, ctx.ecriture, ctx, debut)
+  return appelerLecture(id, p.data, ctx, debut)
+}
+
 const traiterUne = async (brut: unknown, ctx: ContexteMcp): Promise<ReponseRpc | undefined> => {
   const lu = RequeteRpc.safeParse(brut)
   if (!lu.success) return erreur(null, -32600, 'requête invalide')
@@ -62,48 +112,14 @@ const traiterUne = async (brut: unknown, ctx: ContexteMcp): Promise<ReponseRpc |
   if (id === undefined) return undefined
   try {
     switch (method) {
-      case 'initialize': {
-        const p = ParamsInitialize.safeParse(params ?? {})
-        if (!p.success) return erreur(id, -32602, 'paramètres invalides')
-        const demandee = VERSIONS_PROTOCOLE.find((v) => v === p.data.protocolVersion)
-        return succes(id, {
-          protocolVersion: demandee ?? VERSIONS_PROTOCOLE[0],
-          capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: NOM_SERVEUR, version: '0.1.0' },
-          instructions: INSTRUCTIONS,
-        })
-      }
+      case 'initialize':
+        return repondreInitialize(id, params)
       case 'ping':
         return succes(id, {})
       case 'tools/list':
         return succes(id, { tools: [...listerOutilsMcp(ctx.utilisateur.roles, ctx.perimetre), ...(ctx.ecriture === undefined ? [] : OUTILS_ECRITURE)] })
-      case 'tools/call': {
-        const p = ParamsAppel.safeParse(params ?? {})
-        if (!p.success) return erreur(id, -32602, 'paramètres invalides')
-        const debut = performance.now()
-        if (ctx.ecriture !== undefined && NOMS_OUTILS_ECRITURE.has(p.data.name)) {
-          const e = await appelerOutilEcriture(ctx.ecriture.cas, ctx.ecriture.config, p.data.name, p.data.arguments)
-          const dureeMs = Math.round(performance.now() - debut)
-          if (e === undefined) {
-            ctx.journaliser({ outil: p.data.name, dureeMs, statut: 'invalide', role: rolesDe(ctx.utilisateur) })
-            return erreur(id, -32602, 'arguments invalides')
-          }
-          const refuse = e.code === 'non_autorise' || e.code === 'non_authentifie'
-          ctx.journaliser({ outil: p.data.name, dureeMs, statut: refuse ? 'refuse' : e.erreur ? 'erreur' : 'ok', role: rolesDe(ctx.utilisateur) })
-          return succes(id, { content: [{ type: 'text', text: e.texte }], isError: e.erreur })
-        }
-        const r = await appelerOutil(ctx.registre, ctx.perimetre, p.data.name, p.data.arguments)
-        const dureeMs = Math.round(performance.now() - debut)
-        const outil = r.genre === 'protocole' && r.statut === 'inconnu' ? 'inconnu' : p.data.name
-        if (r.genre === 'protocole') {
-          ctx.journaliser({ outil, dureeMs, statut: r.statut, role: rolesDe(ctx.utilisateur) })
-          return erreur(id, r.code, r.message)
-        }
-        const refus = r.code === 'non_autorise' || r.code === 'non_authentifie'
-        const statutHorsRefus = r.erreur ? 'erreur' : 'ok'
-        ctx.journaliser({ outil, dureeMs, statut: refus ? 'refuse' : statutHorsRefus, role: rolesDe(ctx.utilisateur) })
-        return succes(id, { content: [{ type: 'text', text: r.texte }], isError: r.erreur })
-      }
+      case 'tools/call':
+        return await repondreAppel(id, params, ctx)
       default:
         return erreur(id, -32601, 'méthode inconnue')
     }
