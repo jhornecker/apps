@@ -1,7 +1,6 @@
-import { cp, mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   decisionsEnAttente, envoyerAlertes, flash, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, lireFiche, listerObjets,
   matriceGaps, NotificationMemoire, ParametrageNotificationsMemoire,
@@ -9,9 +8,9 @@ import {
 import { Cliche, comparerBudget, erreursCoherence, objetCible, REGLAGES_PAR_DEFAUT, TYPES_OBJET, type Decision, type Objet } from '@cadre/domaine'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DepotDocumentsFigesFichiers, DepotFichiers } from '../src/index.ts'
+import { copierSeedsSuivis } from './seeds-suivis.ts'
 
 /** Le jeu de démonstration (`seeds/referentiel`) doit rester lisible par l'application : relu par l'adaptateur de fichiers réel. */
-const SEEDS = fileURLToPath(new URL('../../../../seeds/referentiel', import.meta.url))
 
 let racine = ''
 let depot: DepotFichiers
@@ -22,7 +21,7 @@ const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
 beforeAll(async () => {
   // Copie : le dépôt de fichiers peut créer des dossiers (historique) ; on ne touche jamais au jeu versionné.
   racine = await mkdtemp(join(tmpdir(), 'cadre-seeds-'))
-  await cp(SEEDS, racine, { recursive: true })
+  await copierSeedsSuivis(racine)
   depot = new DepotFichiers(racine, horloge)
   index = new IndexMemoire()
   for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))

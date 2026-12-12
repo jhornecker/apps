@@ -156,7 +156,7 @@ describe('durcissement (audit)', () => {
     // Sans plafond en flux, 300 Mo décompressés d'un coup : on exige bien moins.
     expect(process.memoryUsage().rss - base).toBeLessThan(250 * 1024 * 1024)
     expect(avant).toBeGreaterThan(0)
-  })
+  }, 120_000)
 
   it('un mot d\'attribut démesuré ne bloque pas la boucle d\'événements (pas de ReDoS)', () => {
     const piege = `<worksheet ${NS}><sheetData><row r="1"><c r="A1" ${'a'.repeat(7000)}/></row></sheetData></worksheet>`

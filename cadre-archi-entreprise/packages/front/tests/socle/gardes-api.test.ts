@@ -22,7 +22,9 @@ const horsApi = tous.filter((f) => !f.startsWith(dossierApi))
 const lu = (f: string): string => readFileSync(f, 'utf8')
 const rel = (f: string): string => f.slice(racine.length)
 /** Source sans commentaires (bloc, ligne seule, `<!-- -->`) : un chemin cité dans un commentaire n'est pas un appel. */
-const code = (f: string): string => lu(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '')
+const codes = new Map<string, string>()
+const code = (f: string): string => codes.get(f) ?? codes.set(f, sansCommentaires(f)).get(f) ?? ''
+const sansCommentaires = (f: string): string => lu(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '')
 
 /** Seul endroit, hors de `app/api/`, où `useApi` peut s'écrire suivi d'une parenthèse : sa définition. */
 const DEFINITION_USE_API = 'composables/useApi.ts'
@@ -46,7 +48,8 @@ const motifPrefixe = (p: string): string => {
 }
 const commandesDe = (f: string): string[] => [...lu(f).matchAll(/'commandes\/([A-Za-z0-9_]+)'/g)].map((x) => x[1] ?? '')
 
-describe('clients d’API par domaine', () => {
+// Délai large : sous couverture (`vitest --coverage`), la lecture de toutes les sources dépasse les 5 s par défaut sur un poste.
+describe('clients d’API par domaine', { timeout: 60_000 }, () => {
   it('hors de app/api/, aucune commande déjà présente dans un client n’est citée', () => {
     const commandes = new Set(clients.flatMap(commandesDe))
     const fautes = horsApi.flatMap((f) => [...commandes].filter((c) => code(f).includes(`commandes/${c}`)).map((c) => `${rel(f)} : commandes/${c}`))
