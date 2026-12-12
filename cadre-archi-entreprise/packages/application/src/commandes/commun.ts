@@ -1,4 +1,4 @@
-import {
+import { numeroFinal,
   err,
   erreursTags,
   ok,
@@ -167,12 +167,11 @@ export const inscriptionProchaineSeance = async (deps: DepsEcriture, decision: P
   return prochaine === null ? [] : [{ type: 'inscrit_a', cible: prochaine.id, ordre: null, dureeMin: null, issue: null }]
 }
 
-const NOMBRE = /(\d+)$/
 
 /** Prochain ID d'un type : plus grand numéro existant + 1, au gabarit `<préfixe>-<n>` (largeur du motif d'ID). */
 export const prochainId = async (depot: DepotObjets, type: Exclude<TypeObjet, 'instance' | 'regle'>): Promise<string> => {
   let max = 0
-  for (const o of await depot.lister(type)) max = Math.max(max, Number(NOMBRE.exec(o.id)?.[1] ?? 0))
+  for (const o of await depot.lister(type)) max = Math.max(max, numeroFinal(o.id))
   const largeur = type === 'gap' || type === 'enjeu' || type === 'capacite' ? 2 : 3
   return `${PREFIXE_PAR_TYPE[type]}-${String(max + 1).padStart(largeur, '0')}`
 }
@@ -228,6 +227,6 @@ export const modifier = <T extends TypeObjet>(
  */
 export const prochainIdInstance = async (depot: DepotObjets): Promise<string> => {
   let max = 0
-  for (const o of await depot.lister('instance')) if (o.id.startsWith('INS-')) max = Math.max(max, Number(NOMBRE.exec(o.id)?.[1] ?? 0))
+  for (const o of await depot.lister('instance')) if (o.id.startsWith('INS-')) max = Math.max(max, numeroFinal(o.id))
   return `INS-${String(max + 1).padStart(2, '0')}`
 }

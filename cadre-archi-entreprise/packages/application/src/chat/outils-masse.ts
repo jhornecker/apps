@@ -1,4 +1,4 @@
-import { Proposition, type SignalSaisie } from '@cadre/domaine'
+import { numeroFinal, Proposition, type SignalSaisie } from '@cadre/domaine'
 import { z } from 'zod'
 import { alertesMasse } from './masse/alertes-masse.ts'
 import { EntreeConsigne, normaliserConsigne } from './masse/consigne.ts'
@@ -67,7 +67,7 @@ export const proposerMasse: OutilChat = {
     const disparues: SignalSaisie[] = disparus > 0 ? [{ code: 'objets_disparus', parametres: { nombre: disparus } }] : []
     const infos = [...normalisee.infos, ...disparues, ...calcul.infos].slice(0, 10)
     const maintenant = deps.horloge.maintenant()
-    const n = conversation.propositions.reduce((m, p) => Math.max(m, Number(/(\d+)$/.exec(p.id)?.[1] ?? 0)), 0) + 1
+    const n = conversation.propositions.reduce((m, p) => Math.max(m, numeroFinal(p.id)), 0) + 1
     const valide = Proposition.safeParse({
       id: `PRO-${String(n)}`, jeton: deps.aleatoire.jeton(24), creeLe: maintenant, expireLe: new Date(Date.parse(maintenant) + LIMITES_CHAT.propositionValiditeMin * 60_000).toISOString(),
       statut: 'en_attente', fondeeSurDonnees: ctx.donneesLues, objets: [], synthese: [], resultat: [], erreur: null, collecte: null, modification: null, creation: null,
