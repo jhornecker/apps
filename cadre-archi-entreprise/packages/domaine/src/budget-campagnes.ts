@@ -165,6 +165,25 @@ export const annuler = <E extends ExerciceCampagnes>(exercice: E, periode: Perio
   return ok({ ...exercice, campagnes: exercice.campagnes.filter((x) => x.periode !== periode) })
 }
 
+/** Changer de période change l'identifiant de la campagne : refusé tant qu'une initiative y est retenue ou si la période visée existe déjà. */
+const refusChangementDePeriode = (exercice: ExerciceCampagnes, ancienne: PeriodeCampagne, nouvelle: PeriodeCampagne, retenues: Readonly<Record<string, number>>): ErreurMetier | null => {
+  const totalRetenues = Object.values(retenues).reduce((s, n) => s + n, 0)
+  if (totalRetenues > 0) return { code: 'campagne_non_vide', campagne: idCampagne(exercice.id, ancienne), retenues: totalRetenues }
+  if (campagneDe(exercice, nouvelle) === undefined) return null
+  return nouvelle === 'annuelle' ? { code: 'annuelle_existante', exercice: exercice.id } : { code: 'campagne_existante', campagne: idCampagne(exercice.id, nouvelle) }
+}
+
+/** Même période : retirer un portefeuille qui porte une retenue est refusé ; sans changement de portefeuille, l'exercice reste tel quel (`'inchange'`). */
+const refusSansChangerDePeriode = (
+  exercice: ExerciceCampagnes, c: Campagne, ancienne: PeriodeCampagne, codes: readonly string[], retenues: Readonly<Record<string, number>>,
+): ErreurMetier | 'inchange' | null => {
+  const avant = portefeuillesDeCampagne(exercice, c)
+  const retires = avant.filter((p) => !(ancienne === 'annuelle' ? avant : codes).includes(p))
+  const bloquees = retires.reduce((s, p) => s + (retenues[p] ?? 0), 0)
+  if (bloquees > 0) return { code: 'campagne_non_vide', campagne: idCampagne(exercice.id, ancienne), retenues: bloquees }
+  return ancienne === 'annuelle' || (codes.length === c.portefeuilles.length && codes.every((p) => c.portefeuilles.includes(p))) ? 'inchange' : null
+}
+
 /**
  * LLD `exercice-budgetaire.md` § 2.1 : modifie la nature, la période et les portefeuilles d'une campagne en cours (le stylo de la liste des campagnes).
  * `retenues` : nombre d'initiatives retenues dans la campagne, par portefeuille (clé `''` : sans portefeuille). Changer de période change l'identifiant
@@ -179,19 +198,10 @@ export const modifierReglagesCampagne = <E extends ExerciceCampagnes>(
   const codes = nouvelle === 'annuelle' ? [] : sansDoublon(portefeuilles)
   if (nouvelle === 'annuelle' && portefeuilles.length > 0) return err({ code: 'validation', chemin: 'portefeuilles', detail: 'portefeuilles_annuelle' })
   if (nouvelle !== 'annuelle' && codes.length === 0) return err({ code: 'validation', chemin: 'portefeuilles', detail: 'portefeuilles_requis' })
-  const totalRetenues = Object.values(retenues).reduce((s, n) => s + n, 0)
-  if (nouvelle !== ancienne) {
-    if (totalRetenues > 0) return err({ code: 'campagne_non_vide', campagne: idCampagne(exercice.id, ancienne), retenues: totalRetenues })
-    if (campagneDe(exercice, nouvelle) !== undefined) {
-      return err(nouvelle === 'annuelle' ? { code: 'annuelle_existante', exercice: exercice.id } : { code: 'campagne_existante', campagne: idCampagne(exercice.id, nouvelle) })
-    }
-  } else {
-    const avant = portefeuillesDeCampagne(exercice, c)
-    const retires = avant.filter((p) => !(nouvelle === 'annuelle' ? avant : codes).includes(p))
-    const bloquees = retires.reduce((s, p) => s + (retenues[p] ?? 0), 0)
-    if (bloquees > 0) return err({ code: 'campagne_non_vide', campagne: idCampagne(exercice.id, ancienne), retenues: bloquees })
-    if (nouvelle === 'annuelle' || (codes.length === c.portefeuilles.length && codes.every((p) => c.portefeuilles.includes(p)))) return ok(exercice)
-  }
+  const refus = nouvelle === ancienne
+    ? refusSansChangerDePeriode(exercice, c, ancienne, codes, retenues)
+    : refusChangementDePeriode(exercice, ancienne, nouvelle, retenues)
+  if (refus !== null) return refus === 'inchange' ? ok(exercice) : err(refus)
   const sansElle = { ...exercice, campagnes: exercice.campagnes.filter((x) => x.periode !== ancienne) }
   const conflit = chevauchement(sansElle, nouvelle, codes)
   if (conflit !== null) return err({ code: 'chevauchement_campagne', campagne: idCampagne(exercice.id, conflit.campagne), portefeuille: conflit.portefeuille })

@@ -97,6 +97,19 @@ const besoinPortefeuille = (lignes: readonly LigneHorizon[], portefeuille: strin
 
 const maximum = (b: readonly number[]): number => Math.max(0, ...b)
 
+type CleDecalage = readonly [number, number, string]
+
+/** Une clé (maximum, `k`, ID) l'emporte sur la clé retenue : maximum plus bas, puis plus petit `k`, puis plus petit ID. */
+const cleMeilleure = (cle: CleDecalage, retenue: CleDecalage): boolean =>
+  cle[0] < retenue[0] - EPSILON || (Math.abs(cle[0] - retenue[0]) <= EPSILON && (cle[1] < retenue[1] || (cle[1] === retenue[1] && comparerIds(cle[2], retenue[2]) < 0)))
+
+/** Maximum du besoin du portefeuille une fois le candidat décalé de `k` trimestres ; `null` si le décalage n'est pas permis. */
+const maximumApresDecalage = (lignes: readonly LigneHorizon[], c: LigneHorizon, k: number, portefeuille: string): { readonly max: number; readonly ligne: LigneHorizon } | null => {
+  const essai = decalagePermis(c, k, lignes)
+  if (!('ligne' in essai)) return null
+  return { max: maximum(besoinPortefeuille(lignes.map((l) => (l.initiative === c.initiative ? essai.ligne : l)), portefeuille)), ligne: essai.ligne }
+}
+
 /**
  * RG-LIS-03 : trimestre de pic `q*` = premier trimestre de besoin maximal. Pour chaque candidat et chaque `k` permis, le besoin du portefeuille est recalculé (montants
  * recalculés avec le nouveau début, RG-ETA-06 compris). Le couple retenu **minimise le maximum** ; à égalité, le plus petit `k`, puis le plus petit ID. Sans gain strict : aucun.
@@ -109,20 +122,51 @@ export const meilleurDecalage = (
   const qPic = besoin.findIndex((b) => b >= pic - EPSILON)
   const cands = candidats(lignes, portefeuille, qPic, perimetre)
   if (cands.length === 0) return { raison: 'aucun_candidat' }
-  let meilleur: { cle: readonly [number, number, string]; initiative: IniId; ligne: LigneHorizon } | null = null
+  let meilleur: { cle: CleDecalage; initiative: IniId; ligne: LigneHorizon } | null = null
   for (const c of cands) {
     for (let k = 1; k <= DECALAGE_MAX; k++) {
-      const essai = decalagePermis(c, k, lignes)
-      if (!('ligne' in essai)) continue
-      const max = maximum(besoinPortefeuille(lignes.map((l) => (l.initiative === c.initiative ? essai.ligne : l)), portefeuille))
-      if (max >= pic - EPSILON) continue
-      const cle = [max, k, c.initiative] as const
-      const mieux = meilleur === null || cle[0] < meilleur.cle[0] - EPSILON || (Math.abs(cle[0] - meilleur.cle[0]) <= EPSILON && (cle[1] < meilleur.cle[1] || (cle[1] === meilleur.cle[1] && comparerIds(cle[2], meilleur.cle[2]) < 0)))
-      if (mieux) meilleur = { cle, initiative: c.initiative, ligne: essai.ligne }
+      const essai = maximumApresDecalage(lignes, c, k, portefeuille)
+      if (essai === null || essai.max >= pic - EPSILON) continue
+      const cle = [essai.max, k, c.initiative] as const
+      if (meilleur === null || cleMeilleure(cle, meilleur.cle)) meilleur = { cle, initiative: c.initiative, ligne: essai.ligne }
     }
   }
   return meilleur === null ? { raison: 'aucun_gain' } : { initiative: meilleur.initiative, ligne: meilleur.ligne }
 }
+
+const depasseCapacite = (besoin: readonly number[], capacite: readonly (number | null)[], k: number): boolean => {
+  const c = capacite[k] ?? null
+  return c !== null && (besoin[k] ?? 0) > c + EPSILON
+}
+
+/** Applique RG-LIS-03 au portefeuille `code` jusqu'à ce que la capacité tienne (12 tours au plus) ; retourne la raison de l'arrêt, `null` si rien ne reste à faire. */
+const lisserPortefeuille = (
+  lignes: readonly LigneHorizon[], code: string, capacite: readonly (number | null)[], perimetre: PerimetreLissage, etat: Etat, origine: Map<string, Trimestre>,
+): RaisonRestant | null => {
+  let raison: RaisonRestant | null = null
+  for (let tour = 0; tour < TOURS_MAX; tour++) {
+    const courantes = dansEtat(lignes, etat)
+    const besoin = besoinPortefeuille(courantes, code)
+    if (!besoin.some((_, k) => depasseCapacite(besoin, capacite, k))) return null
+    const m = meilleurDecalage(courantes, code, perimetre)
+    if ('raison' in m) return m.raison
+    const avant = courantes.find((l) => l.initiative === m.initiative)
+    if (avant !== undefined && avant.montants.debutEffectif !== null && !origine.has(m.initiative)) origine.set(m.initiative, avant.montants.debutEffectif)
+    etat.set(m.initiative, m.ligne)
+    raison = tour === TOURS_MAX - 1 ? 'limite_atteinte' : null
+  }
+  return raison
+}
+
+/** Décalages cumulés : un par initiative effectivement déplacée (début d'origine → début final), triés par ID. */
+const decalagesCumules = (etat: Etat, origine: ReadonlyMap<string, Trimestre>): Decalage[] =>
+  [...etat.entries()]
+    .flatMap(([id, l]) => {
+      const de = origine.get(id)
+      const iniId = IniId.safeParse(id)
+      return de !== undefined && l.montants.debutEffectif !== null && l.montants.debutEffectif !== de && iniId.success ? [{ initiative: iniId.data, de, a: l.montants.debutEffectif }] : []
+    })
+    .sort((a, b) => comparerIds(a.initiative, b.initiative))
 
 /**
  * RG-LIS-04 : pour chaque portefeuille de capacité renseignée (ou le seul demandé, ou ceux du périmètre de la campagne), dans l'ordre de l'exercice, tant que
@@ -135,7 +179,6 @@ export const proposerLissage = (
 ): PropositionLissage => {
   // Capacité par trimestre : celle des équipes du Paramétrage (LLD exercice-budgetaire § 2.2) ; un portefeuille sans équipe n'est pas lissé.
   const capaciteDe = (code: string): (number | null)[] => capaciteSurTrimestres(capacites, code, trimestres)
-  const depasse = (besoin: readonly number[], capacite: readonly (number | null)[], k: number): boolean => { const c = capacite[k] ?? null; return c !== null && (besoin[k] ?? 0) > c + EPSILON }
   const codes = exercice.portefeuilles
     .filter((p) => capaciteDe(p.portefeuille).some((c) => c !== null) && (portefeuille === null || p.portefeuille === portefeuille) && (perimetre.portefeuilles === null || perimetre.portefeuilles.includes(p.portefeuille)))
     .map((p) => p.portefeuille)
@@ -144,37 +187,41 @@ export const proposerLissage = (
   const restants: PropositionLissage['restants'] = []
   for (const code of codes) {
     const capacite = capaciteDe(code)
-    let raison: RaisonRestant | null = null
-    for (let tour = 0; tour < TOURS_MAX; tour++) {
-      const courantes = dansEtat(lignes, etat)
-      const besoin = besoinPortefeuille(courantes, code)
-      if (!besoin.some((_, k) => depasse(besoin, capacite, k))) {
-        raison = null
-        break
-      }
-      const m = meilleurDecalage(courantes, code, perimetre)
-      if ('raison' in m) {
-        raison = m.raison
-        break
-      }
-      const avant = courantes.find((l) => l.initiative === m.initiative)
-      if (avant !== undefined && avant.montants.debutEffectif !== null && !origine.has(m.initiative)) origine.set(m.initiative, avant.montants.debutEffectif)
-      etat.set(m.initiative, m.ligne)
-      raison = tour === TOURS_MAX - 1 ? 'limite_atteinte' : null
-    }
+    const raison = lisserPortefeuille(lignes, code, capacite, perimetre, etat, origine)
     const apres = besoinPortefeuille(dansEtat(lignes, etat), code)
-    if (apres.some((_, k) => depasse(apres, capacite, k))) {
-      restants.push({ portefeuille: code, trimestres: trimestres.filter((_, k) => depasse(apres, capacite, k)), raison: raison ?? 'limite_atteinte' })
+    if (apres.some((_, k) => depasseCapacite(apres, capacite, k))) {
+      restants.push({ portefeuille: code, trimestres: trimestres.filter((_, k) => depasseCapacite(apres, capacite, k)), raison: raison ?? 'limite_atteinte' })
     }
   }
-  const decalages: Decalage[] = [...etat.entries()]
-    .flatMap(([id, l]) => {
-      const de = origine.get(id)
-      const iniId = IniId.safeParse(id)
-      return de !== undefined && l.montants.debutEffectif !== null && l.montants.debutEffectif !== de && iniId.success ? [{ initiative: iniId.data, de, a: l.montants.debutEffectif }] : []
-    })
-    .sort((a, b) => comparerIds(a.initiative, b.initiative))
-  return { exercice: exercice.id, decalages, avant: seriesCharge(lignes, exercice, codes, trimestres, false, capacites).series, apres: seriesCharge(dansEtat(lignes, etat), exercice, codes, trimestres, false, capacites).series, restants }
+  return { exercice: exercice.id, decalages: decalagesCumules(etat, origine), avant: seriesCharge(lignes, exercice, codes, trimestres, false, capacites).series, apres: seriesCharge(dansEtat(lignes, etat), exercice, codes, trimestres, false, capacites).series, restants }
+}
+
+/** Premier motif de refus d'un décalage, `null` s'il est acceptable (avant le rejeu sur l'état d'ensemble). */
+const motifRefusDecalage = (d: Decalage, l: LigneHorizon | undefined, perimetre: PerimetreLissage): RefusDecalage | null => {
+  if (l === undefined) return 'initiative_introuvable'
+  if ((perimetre.initiatives !== null && !perimetre.initiatives.has(l.initiative)) || (perimetre.portefeuilles !== null && (l.portefeuille === null || !perimetre.portefeuilles.includes(l.portefeuille)))) return 'hors_campagne'
+  if (l.montants.reliquatEngage) return 'reliquat'
+  if (l.priorite === 'p1') return 'priorite_p1'
+  if (!estDatee(l.montants) || l.source.demarrage === null) return 'non_datee'
+  if (l.source.demarrage !== d.de) return 'demarrage_modifie'
+  if (l.source.etalement !== null && anneeDeExercice(l.source.etalement.exercice) < anneeDeExercice(l.ctx.exercice)) return 'etalement_anterieur'
+  return indexDe(d.a) <= indexDe(d.de) ? 'decalage_invalide' : null
+}
+
+/** Le décalage `d`, appliqué dans l'état `etat`, sort-il de l'horizon ou casse-t-il une dépendance ? Le refus est consigné dans `refuses`. */
+const decalageEnEchec = (d: Decalage, etat: Etat, apres: readonly LigneHorizon[], dernier: number, refuses: Map<string, RefusDecalage>): boolean => {
+  const l = etat.get(d.initiative)
+  if (l === undefined) return false
+  const fin = finDe(l)
+  if (fin === null || fin > dernier) {
+    refuses.set(d.initiative, 'hors_horizon')
+    return true
+  }
+  const autres = datees(apres).filter((x) => x.initiative !== d.initiative)
+  const debut = debutDe(l) ?? 0
+  const casse = autres.some((x) => (l.dependances.includes(x.initiative) && (finDe(x) ?? -Infinity) >= debut) || (x.dependances.includes(d.initiative) && (debutDe(x) ?? Infinity) <= fin))
+  if (casse) refuses.set(d.initiative, 'dependance_non_tenue')
+  return casse
 }
 
 /**
@@ -192,17 +239,7 @@ export const controlerDecalages = (
   const parId = new Map(lignes.map((l) => [l.initiative, l]))
   let courants: Decalage[] = []
   for (const d of decalages) {
-    const l = parId.get(d.initiative)
-    const code: RefusDecalage | null =
-      l === undefined ? 'initiative_introuvable'
-      : (perimetre.initiatives !== null && !perimetre.initiatives.has(l.initiative)) || (perimetre.portefeuilles !== null && (l.portefeuille === null || !perimetre.portefeuilles.includes(l.portefeuille))) ? 'hors_campagne'
-      : l.montants.reliquatEngage ? 'reliquat'
-      : l.priorite === 'p1' ? 'priorite_p1'
-      : !estDatee(l.montants) || l.source.demarrage === null ? 'non_datee'
-      : l.source.demarrage !== d.de ? 'demarrage_modifie'
-      : l.source.etalement !== null && anneeDeExercice(l.source.etalement.exercice) < anneeDeExercice(l.ctx.exercice) ? 'etalement_anterieur'
-      : indexDe(d.a) <= indexDe(d.de) ? 'decalage_invalide'
-      : null
+    const code = motifRefusDecalage(d, parId.get(d.initiative), perimetre)
     if (code !== null) refuses.set(d.initiative, code)
     else if (!courants.some((c) => c.initiative === d.initiative)) courants.push(d)
     else refuses.set(d.initiative, 'decalage_invalide')
@@ -215,20 +252,7 @@ export const controlerDecalages = (
       if (l !== undefined) etat.set(d.initiative, deplacer(l, d.a))
     }
     const apres = dansEtat(lignes, etat)
-    const echec = courants.find((d) => {
-      const l = etat.get(d.initiative)
-      if (l === undefined) return false
-      const fin = finDe(l)
-      if (fin === null || fin > dernier) {
-        refuses.set(d.initiative, 'hors_horizon')
-        return true
-      }
-      const autres = datees(apres).filter((x) => x.initiative !== d.initiative)
-      const debut = debutDe(l) ?? 0
-      const casse = autres.some((x) => (l.dependances.includes(x.initiative) && (finDe(x) ?? -Infinity) >= debut) || (x.dependances.includes(d.initiative) && (debutDe(x) ?? Infinity) <= fin))
-      if (casse) refuses.set(d.initiative, 'dependance_non_tenue')
-      return casse
-    })
+    const echec = courants.find((d) => decalageEnEchec(d, etat, apres, dernier, refuses))
     if (echec === undefined) break
     courants = courants.filter((d) => d.initiative !== echec.initiative)
   }

@@ -121,6 +121,39 @@ const convertir = (c: ChampEdition, brut: string): { valeur: unknown } | { code:
   return { valeur: t }
 }
 
+/** Le coût se saisit en entier (build, run annuel, devise) : `null` s'il est vidé, sinon on signale ce qui manque ou ce qui n'est pas un nombre. */
+const lireCout = (saisie: SaisieEdition, erreurs: ErreurEdition[]): Record<string, unknown> | null | undefined => {
+  const parties = ['build', 'runAnnuel', 'devise'].map((k) => [k, (saisie[`valeur.cout.${k}`] ?? '').trim()] as const)
+  const remplies = parties.filter(([, v]) => v !== '')
+  if (remplies.length === 0) return null
+  if (remplies.length < parties.length) {
+    for (const [k, v] of parties) {
+      if (v === '') erreurs.push({ cle: `valeur.cout.${k}`, code: 'cout_incomplet' })
+    }
+    return undefined
+  }
+  const [b, r, d] = parties.map(([, v]) => v) as [string, string, string]
+  const [nb, nr] = [Number(b), Number(r)]
+  if (!Number.isFinite(nb)) erreurs.push({ cle: 'valeur.cout.build', code: 'nombre_invalide' })
+  if (!Number.isFinite(nr)) erreurs.push({ cle: 'valeur.cout.runAnnuel', code: 'nombre_invalide' })
+  return { build: nb, runAnnuel: nr, devise: d.toUpperCase() }
+}
+
+/** `valeur` reconstruite à partir de la valeur actuelle (le serveur remplace l'objet en entier) avec les sous-champs modifiés. */
+const modifierValeur = (sousChamps: readonly ChampEdition[], saisie: SaisieEdition, objet: ObjetApi, erreurs: ErreurEdition[]): Record<string, unknown> => {
+  const valeur: Record<string, unknown> = { ...(objet['valeur'] as Record<string, unknown> | undefined) }
+  for (const c of sousChamps.filter((x) => !x.cle.startsWith('valeur.cout.'))) {
+    const r = convertir(c, saisie[c.cle] ?? '')
+    if ('code' in r) erreurs.push({ cle: c.cle, code: r.code })
+    else valeur[c.cle.slice('valeur.'.length)] = r.valeur
+  }
+  if (sousChamps.some((x) => x.cle.startsWith('valeur.cout.'))) {
+    const cout = lireCout(saisie, erreurs)
+    if (cout !== undefined) valeur['cout'] = cout
+  }
+  return valeur
+}
+
 /**
  * Corps de la commande de modification : **seulement ce qui a changé**. `valeur` (initiative) est reconstruite à partir de
  * la valeur actuelle, car le serveur remplace l'objet en entier : ce qu'on n'édite pas (nature…) ne doit pas disparaître.
@@ -144,33 +177,7 @@ export const construireModification = (
   }
 
   const sousChamps = changes.filter((x) => racineDe(x) === 'valeur')
-  if (sousChamps.length > 0) {
-    const valeur: Record<string, unknown> = { ...(objet['valeur'] as Record<string, unknown> | undefined) }
-    for (const c of sousChamps.filter((x) => !x.cle.startsWith('valeur.cout.'))) {
-      const r = convertir(c, saisie[c.cle] ?? '')
-      if ('code' in r) erreurs.push({ cle: c.cle, code: r.code })
-      else valeur[c.cle.slice('valeur.'.length)] = r.valeur
-    }
-    if (sousChamps.some((x) => x.cle.startsWith('valeur.cout.'))) {
-      const parties = ['build', 'runAnnuel', 'devise'].map((k) => [k, (saisie[`valeur.cout.${k}`] ?? '').trim()] as const)
-      const remplies = parties.filter(([, v]) => v !== '')
-      if (remplies.length === 0) {
-        valeur['cout'] = null
-      } else if (remplies.length < parties.length) {
-        // Un coût se saisit en entier (build, run annuel, devise) : on signale ce qui manque.
-        for (const [k, v] of parties) {
-          if (v === '') erreurs.push({ cle: `valeur.cout.${k}`, code: 'cout_incomplet' })
-        }
-      } else {
-        const [b, r, d] = parties.map(([, v]) => v) as [string, string, string]
-        const [nb, nr] = [Number(b), Number(r)]
-        if (!Number.isFinite(nb)) erreurs.push({ cle: 'valeur.cout.build', code: 'nombre_invalide' })
-        if (!Number.isFinite(nr)) erreurs.push({ cle: 'valeur.cout.runAnnuel', code: 'nombre_invalide' })
-        valeur['cout'] = { build: nb, runAnnuel: nr, devise: d.toUpperCase() }
-      }
-    }
-    modifs['valeur'] = valeur
-  }
+  if (sousChamps.length > 0) modifs['valeur'] = modifierValeur(sousChamps, saisie, objet, erreurs)
 
   const { aplati } = commandeEdition(type)
   // modifierObjet détecte la modification concurrente par l'empreinte lue avec la fiche ; les commandes dédiées n'en ont pas.

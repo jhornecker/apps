@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, porteFranchie, resoudreCible, validationDepuisStatut, type Initiative, type Nc } from '@cadre/domaine'
+import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, porteFranchie, resoudreCible, validationDepuisStatut, type Initiative, type Nc, type Objet } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
@@ -45,58 +45,91 @@ const entete = (texte: string): Record<string, unknown> | null => {
   }
 }
 
+type Fichier = { readonly texte: string; readonly brut: Record<string, unknown> }
+type Traitement = (id: string, fichier: Fichier, entrees: EntreeJournal[]) => Promise<void>
+
+const erreur = (etape: string, id: string, detail: string): EntreeJournal => ({ etape, id, action: 'erreur', detail })
+
+const dossierOuRefus = (racine: string, nom: string): string => {
+  const dossier = sousRacine(racine, nom)
+  if (dossier === null) throw new Error('chemin_refuse')
+  return dossier
+}
+
+/** Lit le fichier d'un objet : son texte et son en-tête brut, ou le code d'erreur à journaliser (lien symbolique, en-tête illisible). */
+const lireFichier = async (racine: string, dossier: string, nom: string): Promise<Fichier | string> => {
+  const chemin = sousRacine(racine, dossier, nom)
+  if (chemin === null || !(await lstat(chemin)).isFile()) return 'lien_symbolique'
+  const texte = await readFile(chemin, 'utf8')
+  const brut = entete(texte)
+  return brut === null ? 'en_tete_illisible' : { texte, brut }
+}
+
+/** Passe en revue les fichiers `noms` d'un dossier : ceux dont `idDe` donne un ID sont lus puis confiés à `traiter` (les illisibles sont journalisés en erreur). */
+const parcourir = async (
+  etape: string,
+  racine: string,
+  dossier: string,
+  noms: readonly string[],
+  idDe: (nom: string) => string | undefined,
+  traiter: Traitement,
+): Promise<EntreeJournal[]> => {
+  const entrees: EntreeJournal[] = []
+  for (const nom of noms) {
+    const id = idDe(nom)
+    if (id === undefined) continue
+    const fichier = await lireFichier(racine, dossier, nom)
+    if (typeof fichier === 'string') entrees.push(erreur(etape, id, fichier))
+    else await traiter(id, fichier, entrees)
+  }
+  return entrees
+}
+
+/** Réécrit l'objet par le dépôt (sauf à blanc) ; retourne le code d'erreur de l'écriture, `null` si tout va bien. */
+const reecrire = async ({ depot, aBlanc, auteur }: ContexteMigration, objet: Objet): Promise<string | null> => {
+  if (aBlanc) return null
+  const ecrit = await depot.ecrire(objet, auteur)
+  return ecrit.ok ? null : ecrit.erreur.code
+}
+
+const idInitiative = (nom: string): string | undefined => {
+  const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
+  return id.success ? id.data : undefined
+}
+
+const detailInitiative = (objet: Objet, brut: Record<string, unknown>, manquantes: readonly string[]): string =>
+  [
+    ...('roadmaps' in brut ? [objet.type === 'initiative' && objet.origine !== null && !('origine' in brut) ? `roadmaps_vers_origine:${objet.origine}` : 'roadmaps_retire'] : []),
+    ...(manquantes.length > 0 ? [`cles_ajoutees:${manquantes.join(',')}`] : []),
+  ].join(' ')
+
+const traiterInitiative = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'initiatives'
+  const manquantes = CLES_LOT_4.filter((c) => !(c in brut))
+  const lu = analyser(texte)
+  if (!lu.ok) {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  if (lu.valeur.type === 'initiative' && lu.valeur.portefeuille === null) entrees.push({ etape, id, action: 'a_saisir', detail: 'portefeuille' })
+  if (manquantes.length === 0 && !('roadmaps' in brut)) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migree' })
+    return
+  }
+  const echec = await reecrire(ctx, lu.valeur)
+  if (echec !== null) entrees.push(erreur(etape, id, echec))
+  else entrees.push({ etape, id, action: 'modifie', detail: detailInitiative(lu.valeur, brut, manquantes) })
+}
+
 /**
  * L4-E01 : `roadmaps` → `origine`, et ajout des clés `portefeuille`, `date_souhaitee`, `lots`, `compteur_lots` aux initiatives.
  * Le portefeuille n'est jamais deviné : il est « à saisir ». La réécriture passe par le dépôt (atomique, historique, auteur `migration`).
  */
 export const etapeInitiatives: EtapeMigration = {
   code: 'initiatives',
-  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
-    const dossier = sousRacine(racine, 'initiatives')
-    if (dossier === null) throw new Error('chemin_refuse')
-    const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
-    for (const nom of noms) {
-      const m = NOM_INITIATIVE.exec(nom)
-      const id = IniId.safeParse(m?.[1])
-      if (!id.success) continue
-      const chemin = sousRacine(racine, 'initiatives', nom)
-      if (chemin === null || !(await lstat(chemin)).isFile()) {
-        entrees.push({ etape: 'initiatives', id: id.data, action: 'erreur', detail: 'lien_symbolique' })
-        continue
-      }
-      const texte = await readFile(chemin, 'utf8')
-      const brut = entete(texte)
-      if (brut === null) {
-        entrees.push({ etape: 'initiatives', id: id.data, action: 'erreur', detail: 'en_tete_illisible' })
-        continue
-      }
-      const manquantes = CLES_LOT_4.filter((c) => !(c in brut))
-      const aRoadmaps = 'roadmaps' in brut
-      const lu = analyser(texte)
-      if (!lu.ok) {
-        entrees.push({ etape: 'initiatives', id: id.data, action: 'erreur', detail: 'schema_invalide' })
-        continue
-      }
-      if (lu.valeur.type === 'initiative' && lu.valeur.portefeuille === null) entrees.push({ etape: 'initiatives', id: id.data, action: 'a_saisir', detail: 'portefeuille' })
-      if (manquantes.length === 0 && !aRoadmaps) {
-        entrees.push({ etape: 'initiatives', id: id.data, action: 'ignore', detail: 'deja_migree' })
-        continue
-      }
-      const detail = [
-        ...(aRoadmaps ? [lu.valeur.type === 'initiative' && lu.valeur.origine !== null && !('origine' in brut) ? `roadmaps_vers_origine:${lu.valeur.origine}` : 'roadmaps_retire'] : []),
-        ...(manquantes.length > 0 ? [`cles_ajoutees:${manquantes.join(',')}`] : []),
-      ].join(' ')
-      if (!aBlanc) {
-        const ecrit = await depot.ecrire(lu.valeur, auteur)
-        if (!ecrit.ok) {
-          entrees.push({ etape: 'initiatives', id: id.data, action: 'erreur', detail: ecrit.erreur.code })
-          continue
-        }
-      }
-      entrees.push({ etape: 'initiatives', id: id.data, action: 'modifie', detail })
-    }
-    return entrees
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'initiatives')
+    return parcourir('initiatives', ctx.racine, 'initiatives', await noms(dossier), idInitiative, traiterInitiative(ctx))
   },
 }
 
@@ -127,6 +160,84 @@ const detailReecriture = (brut: Record<string, unknown>): string => {
   return parties.join(' ')
 }
 
+/** 1. Déplacement d'un fichier de l'ancien dossier vers le nouveau (à blanc : rien n'est déplacé, le journal dit ce que la réécriture ferait). */
+const deplacerFichier = async (ctx: ContexteMigration, d: DossierAMigrer, nom: string, nouveau: string, entrees: EntreeJournal[]): Promise<void> => {
+  const etape = 'decisions_et_instances'
+  const id = d.id(nom)
+  if (id === null) return
+  const source = sousRacine(ctx.racine, d.ancien, nom)
+  const cible = cheminObjet(ctx.racine, id)
+  if (source === null || cible === null) {
+    entrees.push(erreur(etape, id, 'chemin_refuse'))
+    return
+  }
+  if (!(await lstat(source)).isFile()) {
+    entrees.push(erreur(etape, id, 'lien_symbolique'))
+    return
+  }
+  const texte = await readFile(source, 'utf8')
+  const brut = entete(texte)
+  const lu = analyser(texte)
+  if (brut === null || !lu.ok || lu.valeur.type !== d.type) {
+    entrees.push(erreur(etape, id, brut === null ? 'en_tete_illisible' : 'schema_invalide'))
+    return
+  }
+  if (await existe(cible)) {
+    entrees.push(erreur(etape, id, 'cible_existante'))
+    return
+  }
+  if (!ctx.aBlanc) {
+    await mkdir(nouveau, { recursive: true })
+    await rename(source, cible)
+  }
+  entrees.push({ etape, id, action: 'renomme', detail: d.detail })
+  // À blanc, le fichier n'est pas déplacé : on dit tout de suite ce que la réécriture ferait.
+  if (ctx.aBlanc) entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) }, ...entreesAgitDeroge(etape, id, brutLiens(brut), await ncsDuDepot(ctx.depot)))
+}
+
+/** 2. Réécriture au nouveau format d'un fichier du nouveau dossier encore au format du MVP. */
+const reecrireFichierMigre = async (ctx: ContexteMigration, d: DossierAMigrer, nom: string, entrees: EntreeJournal[]): Promise<void> => {
+  const etape = 'decisions_et_instances'
+  const id = d.id(nom)
+  const chemin = sousRacine(ctx.racine, d.nouveau, nom)
+  if (id === null || chemin === null || !(await lstat(chemin)).isFile()) return
+  const texte = await readFile(chemin, 'utf8')
+  const brut = entete(texte)
+  if (brut?.['type'] !== d.typeAncien) return
+  const lu = analyser(texte)
+  if (!lu.ok) {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, lu.valeur)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) }, ...entreesAgitDeroge(etape, id, brutLiens(brut), await ncsDuDepot(ctx.depot)))
+}
+
+/** 4. Corbeille : le dossier de l'ancien type rejoint celui du nouveau (contenu laissé tel quel, jamais écrasé). */
+const migrerCorbeille = async (ctx: ContexteMigration, d: DossierAMigrer, entrees: EntreeJournal[]): Promise<void> => {
+  const corbeilleAncienne = sousRacine(ctx.racine, '_corbeille', d.ancien)
+  const corbeilleNouvelle = sousRacine(ctx.racine, '_corbeille', d.nouveau)
+  if (corbeilleAncienne === null || corbeilleNouvelle === null || !(await existe(corbeilleAncienne))) return
+  const libre = !(await existe(corbeilleNouvelle))
+  if (libre && !ctx.aBlanc) await rename(corbeilleAncienne, corbeilleNouvelle)
+  entrees.push({ etape: 'decisions_et_instances', id: `_corbeille/${d.ancien}`, action: libre ? 'renomme' : 'ignore', detail: libre ? 'dossier_corbeille' : 'cible_existante' })
+}
+
+const migrerDossier = async (ctx: ContexteMigration, d: DossierAMigrer, entrees: EntreeJournal[]): Promise<void> => {
+  const ancien = sousRacine(ctx.racine, d.ancien)
+  const nouveau = sousRacine(ctx.racine, d.nouveau)
+  if (ancien === null || nouveau === null) throw new Error('chemin_refuse')
+  for (const nom of await noms(ancien)) await deplacerFichier(ctx, d, nom, nouveau, entrees)
+  for (const nom of await noms(nouveau)) await reecrireFichierMigre(ctx, d, nom, entrees)
+  // 3. L'ancien dossier, devenu vide, disparaît (jamais s'il reste quelque chose).
+  if (!ctx.aBlanc) await rmdir(ancien).catch(() => undefined)
+  await migrerCorbeille(ctx, d, entrees)
+}
+
 /**
  * L4-E07 : `adr/` → `decisions/` et `revues/` → `instances/`. Les ID sont conservés (`ADR-NNN`, `REV-AAAA-NN`) ; chaque fichier est
  * **d'abord déplacé** (renommage atomique, rien n'est réécrit), puis **réécrit** au nouveau format par le dépôt (historique, auteur
@@ -135,79 +246,9 @@ const detailReecriture = (brut: Record<string, unknown>): string => {
  */
 export const etapeDecisionsEtInstances: EtapeMigration = {
   code: 'decisions_et_instances',
-  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
+  appliquer: async (ctx) => {
     const entrees: EntreeJournal[] = []
-    const etape = 'decisions_et_instances'
-    for (const d of DOSSIERS_DECISIONS_ET_INSTANCES) {
-      const ancien = sousRacine(racine, d.ancien)
-      const nouveau = sousRacine(racine, d.nouveau)
-      if (ancien === null || nouveau === null) throw new Error('chemin_refuse')
-      // 1. Déplacement des fichiers de l'ancien dossier.
-      for (const nom of await noms(ancien)) {
-        const id = d.id(nom)
-        if (id === null) continue
-        const source = sousRacine(racine, d.ancien, nom)
-        const cible = cheminObjet(racine, id)
-        if (source === null || cible === null) {
-          entrees.push({ etape, id, action: 'erreur', detail: 'chemin_refuse' })
-          continue
-        }
-        if (!(await lstat(source)).isFile()) {
-          entrees.push({ etape, id, action: 'erreur', detail: 'lien_symbolique' })
-          continue
-        }
-        const texte = await readFile(source, 'utf8')
-        const brut = entete(texte)
-        const lu = analyser(texte)
-        if (brut === null || !lu.ok || lu.valeur.type !== d.type) {
-          entrees.push({ etape, id, action: 'erreur', detail: brut === null ? 'en_tete_illisible' : 'schema_invalide' })
-          continue
-        }
-        if (await existe(cible)) {
-          entrees.push({ etape, id, action: 'erreur', detail: 'cible_existante' })
-          continue
-        }
-        if (!aBlanc) {
-          await mkdir(nouveau, { recursive: true })
-          await rename(source, cible)
-        }
-        entrees.push({ etape, id, action: 'renomme', detail: d.detail })
-        // À blanc, le fichier n'est pas déplacé : on dit tout de suite ce que la réécriture ferait.
-        if (aBlanc) entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) }, ...entreesAgitDeroge(etape, id, brutLiens(brut), await ncsDuDepot(depot)))
-      }
-      // 2. Réécriture au nouveau format des fichiers du nouveau dossier encore au format du MVP.
-      for (const nom of await noms(nouveau)) {
-        const id = d.id(nom)
-        const chemin = sousRacine(racine, d.nouveau, nom)
-        if (id === null || chemin === null || !(await lstat(chemin)).isFile()) continue
-        const texte = await readFile(chemin, 'utf8')
-        const brut = entete(texte)
-        if (brut?.['type'] !== d.typeAncien) continue
-        const lu = analyser(texte)
-        if (!lu.ok) {
-          entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
-          continue
-        }
-        if (!aBlanc) {
-          const ecrit = await depot.ecrire(lu.valeur, auteur)
-          if (!ecrit.ok) {
-            entrees.push({ etape, id, action: 'erreur', detail: ecrit.erreur.code })
-            continue
-          }
-        }
-        entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) }, ...entreesAgitDeroge(etape, id, brutLiens(brut), await ncsDuDepot(depot)))
-      }
-      // 3. L'ancien dossier, devenu vide, disparaît (jamais s'il reste quelque chose).
-      if (!aBlanc) await rmdir(ancien).catch(() => undefined)
-      // 4. Corbeille : le dossier de l'ancien type rejoint celui du nouveau (contenu laissé tel quel, jamais écrasé).
-      const corbeilleAncienne = sousRacine(racine, '_corbeille', d.ancien)
-      const corbeilleNouvelle = sousRacine(racine, '_corbeille', d.nouveau)
-      if (corbeilleAncienne !== null && corbeilleNouvelle !== null && (await existe(corbeilleAncienne))) {
-        const libre = !(await existe(corbeilleNouvelle))
-        if (libre && !aBlanc) await rename(corbeilleAncienne, corbeilleNouvelle)
-        entrees.push({ etape, id: `_corbeille/${d.ancien}`, action: libre ? 'renomme' : 'ignore', detail: libre ? 'dossier_corbeille' : 'cible_existante' })
-      }
-    }
+    for (const d of DOSSIERS_DECISIONS_ET_INSTANCES) await migrerDossier(ctx, d, entrees)
     return entrees
   },
 }
@@ -228,6 +269,28 @@ export const dossiersAMigrer = async (racine: string): Promise<readonly string[]
 /** Clés ajoutées à l'initiative par L4-E10 : un fichier qui en manque une est réécrit une fois. */
 const CLES_VALIDATION = ['validation', 'portes', 'complexite', 'complexite_proposee', 'complexite_valide_par'] as const
 
+const sansDecisionDePorte = (ini: Initiative): boolean =>
+  (ini.validation === 'avant_projet' && !porteFranchie(ini.portes.a)) || ((ini.validation === 'en_realisation' || ini.validation === 'livree') && !porteFranchie(ini.portes.b))
+
+const traiterValidation = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'validation'
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'initiative') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const ini = lu.valeur
+  const manquantes = CLES_VALIDATION.filter((c) => !(c in brut))
+  if (sansDecisionDePorte(ini)) entrees.push({ etape, id, action: 'a_saisir', detail: 'portes_non_tracees' })
+  if (manquantes.length === 0) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migree' })
+    return
+  }
+  const echec = await reecrire(ctx, ini)
+  if (echec !== null) entrees.push(erreur(etape, id, echec))
+  else entrees.push({ etape, id, action: 'modifie', detail: `statut_vers_validation:${validationDepuisStatut(ini.statut)} cles_ajoutees:${manquantes.join(',')}` })
+}
+
 /**
  * L4-E10 : le statut d'instruction devient le **cycle de validation** (`idee`, `avant_projet`, `en_realisation`, `livree`,
  * `abandonnee`) et l'initiative reçoit ses portes A et B (vides) et sa complexité (non renseignée). Une initiative déjà avancée n'a
@@ -238,45 +301,9 @@ const CLES_VALIDATION = ['validation', 'portes', 'complexite', 'complexite_propo
  */
 export const etapeValidation: EtapeMigration = {
   code: 'validation',
-  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
-    const etape = 'validation'
-    const dossier = sousRacine(racine, 'initiatives')
-    if (dossier === null) throw new Error('chemin_refuse')
-    const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
-    for (const nom of noms) {
-      const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
-      if (!id.success) continue
-      const chemin = sousRacine(racine, 'initiatives', nom)
-      if (chemin === null || !(await lstat(chemin)).isFile()) {
-        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'lien_symbolique' })
-        continue
-      }
-      const texte = await readFile(chemin, 'utf8')
-      const brut = entete(texte)
-      const lu = analyser(texte)
-      if (brut === null || !lu.ok || lu.valeur.type !== 'initiative') {
-        entrees.push({ etape, id: id.data, action: 'erreur', detail: brut === null ? 'en_tete_illisible' : 'schema_invalide' })
-        continue
-      }
-      const ini = lu.valeur
-      const manquantes = CLES_VALIDATION.filter((c) => !(c in brut))
-      const sansDecision = (ini.validation === 'avant_projet' && !porteFranchie(ini.portes.a)) || ((ini.validation === 'en_realisation' || ini.validation === 'livree') && !porteFranchie(ini.portes.b))
-      if (sansDecision) entrees.push({ etape, id: id.data, action: 'a_saisir', detail: 'portes_non_tracees' })
-      if (manquantes.length === 0) {
-        entrees.push({ etape, id: id.data, action: 'ignore', detail: 'deja_migree' })
-        continue
-      }
-      if (!aBlanc) {
-        const ecrit = await depot.ecrire(ini, auteur)
-        if (!ecrit.ok) {
-          entrees.push({ etape, id: id.data, action: 'erreur', detail: ecrit.erreur.code })
-          continue
-        }
-      }
-      entrees.push({ etape, id: id.data, action: 'modifie', detail: `statut_vers_validation:${validationDepuisStatut(ini.statut)} cles_ajoutees:${manquantes.join(',')}` })
-    }
-    return entrees
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'initiatives')
+    return parcourir('validation', ctx.racine, 'initiatives', await noms(dossier), idInitiative, traiterValidation(ctx))
   },
 }
 
@@ -286,6 +313,43 @@ const CLES_DEPEND_DE = ['nature', 'criticite', 'justification', 'livrable_attend
 const dependDeIncomplets = (liens: unknown): boolean =>
   Array.isArray(liens) && liens.some((l: unknown) => typeof l === 'object' && l !== null && (l as Record<string, unknown>)['type'] === 'depend_de' && CLES_DEPEND_DE.some((c) => !(c in l)))
 
+type DependanceLue = { readonly ini: Initiative; readonly incomplet: boolean }
+
+const objetOuNul = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : null)
+
+const liensIncomplets = (brut: Record<string, unknown>): boolean => {
+  const lots = Array.isArray(brut['lots']) ? (brut['lots'] as unknown[]) : []
+  return dependDeIncomplets(brut['liens']) || lots.some((l) => dependDeIncomplets(objetOuNul(l)?.['liens']))
+}
+
+/** Phase 1 : lit chaque initiative (et note si ses liens `depend_de` sont incomplets). */
+const lireDependances = (lues: DependanceLue[]): Traitement => (id, { texte, brut }, entrees) => {
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'initiative') entrees.push(erreur('dependances', id, 'schema_invalide'))
+  else lues.push({ ini: lu.valeur, incomplet: liensIncomplets(brut) })
+  return Promise.resolve()
+}
+
+/** Phase 2 : signale auto-dépendance et cible introuvable, puis réécrit l'initiative dont les liens sont incomplets. */
+const migrerDependance = async (
+  ctx: ContexteMigration,
+  { ini, incomplet }: DependanceLue,
+  contexte: { readonly initiatives: readonly Initiative[]; readonly decisions: readonly { id: DecisionId; statut: string; titre: string }[]; readonly autoDependantes: ReadonlySet<string> },
+  entrees: EntreeJournal[],
+): Promise<void> => {
+  const etape = 'dependances'
+  if (contexte.autoDependantes.has(ini.id)) entrees.push({ etape, id: ini.id, action: 'a_saisir', detail: 'auto_dependance' })
+  const introuvable = dependancesDeclarees([ini]).some((d) => resoudreCible(d.lien.cible, contexte.initiatives, contexte.decisions, d.lien.livrableAttendu).type === 'inconnue')
+  if (introuvable) entrees.push({ etape, id: ini.id, action: 'a_saisir', detail: 'cible_introuvable' })
+  if (!incomplet) {
+    entrees.push({ etape, id: ini.id, action: 'ignore', detail: 'deja_migree' })
+    return
+  }
+  const echec = await reecrire(ctx, ini)
+  if (echec !== null) entrees.push(erreur(etape, ini.id, echec))
+  else entrees.push({ etape, id: ini.id, action: 'modifie', detail: `attributs_depend_de:${CLES_DEPEND_DE.join(',')}` })
+}
+
 /**
  * L4-E02 : les liens `depend_de` (lots et initiatives) reçoivent leurs attributs explicites (nature `fin_debut`, criticité
  * `bloquante`… : les défauts d'un fichier d'avant deviennent visibles). Rien n'est supprimé ni corrigé : une auto-dépendance et une
@@ -294,58 +358,66 @@ const dependDeIncomplets = (liens: unknown): boolean =>
  */
 export const etapeDependances: EtapeMigration = {
   code: 'dependances',
-  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
-    const etape = 'dependances'
-    const dossier = sousRacine(racine, 'initiatives')
-    if (dossier === null) throw new Error('chemin_refuse')
-    const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
-    const lues: { readonly ini: Initiative; readonly incomplet: boolean }[] = []
-    for (const nom of noms) {
-      const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
-      if (!id.success) continue
-      const chemin = sousRacine(racine, 'initiatives', nom)
-      if (chemin === null || !(await lstat(chemin)).isFile()) {
-        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'lien_symbolique' })
-        continue
-      }
-      const texte = await readFile(chemin, 'utf8')
-      const brut = entete(texte)
-      const lu = analyser(texte)
-      if (brut === null || !lu.ok || lu.valeur.type !== 'initiative') {
-        entrees.push({ etape, id: id.data, action: 'erreur', detail: brut === null ? 'en_tete_illisible' : 'schema_invalide' })
-        continue
-      }
-      const lots = Array.isArray(brut['lots']) ? (brut['lots'] as unknown[]) : []
-      const incomplet = dependDeIncomplets(brut['liens']) || lots.some((l) => typeof l === 'object' && l !== null && dependDeIncomplets((l as Record<string, unknown>)['liens']))
-      lues.push({ ini: lu.valeur, incomplet })
-    }
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'initiatives')
+    const lues: DependanceLue[] = []
+    const entrees = await parcourir('dependances', ctx.racine, 'initiatives', await noms(dossier), idInitiative, lireDependances(lues))
     const initiatives = lues.map((l) => l.ini)
-    const decisions = (await depot.lister('decision')).map((d) => ({ id: d.id as DecisionId, statut: 'acceptee', titre: '' }))
+    const decisions = (await ctx.depot.lister('decision')).map((d) => ({ id: d.id as DecisionId, statut: 'acceptee', titre: '' }))
     const autoDependantes = new Set(initiatives.filter((i) => erreursDependances(initiatives, i.id).length > 0).map((i) => i.id as string))
-    for (const { ini, incomplet } of lues) {
-      if (autoDependantes.has(ini.id)) entrees.push({ etape, id: ini.id, action: 'a_saisir', detail: 'auto_dependance' })
-      const introuvable = dependancesDeclarees([ini]).some((d) => resoudreCible(d.lien.cible, initiatives, decisions, d.lien.livrableAttendu).type === 'inconnue')
-      if (introuvable) entrees.push({ etape, id: ini.id, action: 'a_saisir', detail: 'cible_introuvable' })
-      if (!incomplet) {
-        entrees.push({ etape, id: ini.id, action: 'ignore', detail: 'deja_migree' })
-        continue
-      }
-      if (!aBlanc) {
-        const ecrit = await depot.ecrire(ini, auteur)
-        if (!ecrit.ok) {
-          entrees.push({ etape, id: ini.id, action: 'erreur', detail: ecrit.erreur.code })
-          continue
-        }
-      }
-      entrees.push({ etape, id: ini.id, action: 'modifie', detail: `attributs_depend_de:${CLES_DEPEND_DE.join(',')}` })
-    }
+    for (const lue of lues) await migrerDependance(ctx, lue, { initiatives, decisions, autoDependantes }, entrees)
     return entrees
   },
 }
 
 /** Clés YAML des trois notes du coût du retard, sur l'ancienne échelle 1, 2, 3, 5, 8 (la taille n'est pas touchée). */
 const AXES_ANCIENNE_ECHELLE = ['valeur_metier', 'urgence', 'reduction_risque'] as const
+
+/** Les notes `wsjf` de l'en-tête brut, `null` s'il n'y en a pas. */
+const notesWsjf = (brut: Record<string, unknown>): Record<string, unknown> | null => {
+  const wsjf = brut['wsjf']
+  return wsjf === null || wsjf === undefined || typeof wsjf !== 'object' || Array.isArray(wsjf) ? null : (wsjf as Record<string, unknown>)
+}
+
+/** Les changements d'échelle des trois axes ; `horsEchelle` si une note n'a pas de correspondance. */
+const changementsEchelle = (notes: Record<string, unknown>): { readonly changements: string[]; readonly horsEchelle: boolean } => {
+  const changements: string[] = []
+  let horsEchelle = false
+  for (const axe of AXES_ANCIENNE_ECHELLE) {
+    const avant = notes[axe]
+    if (avant === null || avant === undefined) continue
+    const apres = typeof avant === 'number' ? CORRESPONDANCE_ECHELLE_WSJF[avant] : undefined
+    if (apres === undefined) horsEchelle = true
+    else changements.push(`${axe}:${String(avant)}>${String(apres)}`)
+  }
+  return { changements, horsEchelle }
+}
+
+const traiterValeurSur5 = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'valeur_sur_5'
+  const notes = notesWsjf(brut)
+  if (notes === null) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'sans_wsjf' })
+    return
+  }
+  if ('effet_levier' in notes) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migree' })
+    return
+  }
+  const { changements, horsEchelle } = changementsEchelle(notes)
+  if (horsEchelle) {
+    entrees.push(erreur(etape, id, 'note_hors_echelle'))
+    return
+  }
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'initiative') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, lu.valeur)
+  if (echec !== null) entrees.push(erreur(etape, id, echec))
+  else entrees.push({ etape, id, action: 'modifie', detail: [...changements, 'effet_levier:ajoute'].join(' ') })
+}
 
 /**
  * UX-E08-F01 (RG-VAL-08 à 10) : les notes valeur métier, urgence et réduction de risque passent de 1, 2, 3, 5, 8 à 1..5 (5 → 4, 8 → 5) et
@@ -355,64 +427,9 @@ const AXES_ANCIENNE_ECHELLE = ['valeur_metier', 'urgence', 'reduction_risque'] a
  */
 export const etapeValeurSur5: EtapeMigration = {
   code: 'valeur_sur_5',
-  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
-    const etape = 'valeur_sur_5'
-    const dossier = sousRacine(racine, 'initiatives')
-    if (dossier === null) throw new Error('chemin_refuse')
-    const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
-    for (const nom of noms) {
-      const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
-      if (!id.success) continue
-      const chemin = sousRacine(racine, 'initiatives', nom)
-      if (chemin === null || !(await lstat(chemin)).isFile()) {
-        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'lien_symbolique' })
-        continue
-      }
-      const texte = await readFile(chemin, 'utf8')
-      const brut = entete(texte)
-      if (brut === null) {
-        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'en_tete_illisible' })
-        continue
-      }
-      const wsjf = brut['wsjf']
-      if (wsjf === null || wsjf === undefined || typeof wsjf !== 'object' || Array.isArray(wsjf)) {
-        entrees.push({ etape, id: id.data, action: 'ignore', detail: 'sans_wsjf' })
-        continue
-      }
-      const notes = wsjf as Record<string, unknown>
-      if ('effet_levier' in notes) {
-        entrees.push({ etape, id: id.data, action: 'ignore', detail: 'deja_migree' })
-        continue
-      }
-      const changements: string[] = []
-      let horsEchelle = false
-      for (const axe of AXES_ANCIENNE_ECHELLE) {
-        const avant = notes[axe]
-        if (avant === null || avant === undefined) continue
-        const apres = typeof avant === 'number' ? CORRESPONDANCE_ECHELLE_WSJF[avant] : undefined
-        if (apres === undefined) horsEchelle = true
-        else changements.push(`${axe}:${String(avant)}>${String(apres)}`)
-      }
-      if (horsEchelle) {
-        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'note_hors_echelle' })
-        continue
-      }
-      const lu = analyser(texte)
-      if (!lu.ok || lu.valeur.type !== 'initiative') {
-        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'schema_invalide' })
-        continue
-      }
-      if (!aBlanc) {
-        const ecrit = await depot.ecrire(lu.valeur, auteur)
-        if (!ecrit.ok) {
-          entrees.push({ etape, id: id.data, action: 'erreur', detail: ecrit.erreur.code })
-          continue
-        }
-      }
-      entrees.push({ etape, id: id.data, action: 'modifie', detail: [...changements, 'effet_levier:ajoute'].join(' ') })
-    }
-    return entrees
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'initiatives')
+    return parcourir('valeur_sur_5', ctx.racine, 'initiatives', await noms(dossier), idInitiative, traiterValeurSur5(ctx))
   },
 }
 
@@ -421,6 +438,66 @@ export const etapeValeurSur5: EtapeMigration = {
 const NOM_DECISION = /^((?:DEC|ADR)-\d{3,})\.md$/
 const brutLiens = (brut: Record<string, unknown>): Record<string, unknown>[] =>
   (Array.isArray(brut['liens']) ? (brut['liens'] as unknown[]) : []).filter((l): l is Record<string, unknown> => l !== null && typeof l === 'object')
+
+type SignesDerogation = {
+  readonly liens: readonly Record<string, unknown>[]
+  readonly optionAncienne: boolean
+  readonly derogation: boolean
+  readonly liensDeroge: readonly Record<string, unknown>[]
+  readonly agitDeroge: readonly Record<string, unknown>[]
+}
+
+/** Ce que l'en-tête brut d'une décision garde de l'ancien modèle (option `deroger`, type `derogation`, liens `deroge` et `agit_sur` `deroge`). */
+const signesDerogation = (brut: Record<string, unknown>): SignesDerogation => {
+  const liens = brutLiens(brut)
+  const options = (brut['arbitrage'] as { options?: unknown } | null | undefined)?.options
+  return {
+    liens,
+    optionAncienne: Array.isArray(options) && options.some((o: unknown) => objetOuNul(o)?.['code'] === 'deroger'),
+    derogation: brut['type_decision'] === 'derogation',
+    liensDeroge: liens.filter((l) => l['type'] === 'deroge'),
+    agitDeroge: liens.filter((l) => l['type'] === 'agit_sur' && l['action'] === 'deroge'),
+  }
+}
+
+const accepteHorsAdr = (brut: Record<string, unknown>, liens: readonly Record<string, unknown>[]): boolean =>
+  brut['type_decision'] !== 'adr' && liens.some((l) => l['type'] === 'accepte')
+
+/** Journal d'une décision réécrite, en codes neutres. */
+const journalDecision = (id: string, brut: Record<string, unknown>, signes: SignesDerogation, ncs: readonly Nc[]): EntreeJournal[] => {
+  const etape = 'sans_derogation'
+  const entrees: EntreeJournal[] = []
+  if (signes.optionAncienne) entrees.push({ etape, id, action: 'modifie', detail: 'option_deroger>assumer' })
+  if (signes.derogation) {
+    entrees.push({ etape, id, action: 'modifie', detail: 'derogation>arbitrage' })
+    if (brut['statut'] === 'brouillon' || brut['statut'] === 'soumise') entrees.push({ etape, id, action: 'a_saisir', detail: 'requalifier_si_accepte' })
+  }
+  entrees.push(...entreesAgitDeroge(etape, id, signes.liens, ncs))
+  if (accepteHorsAdr(brut, signes.liens)) entrees.push({ etape, id, action: 'a_saisir', detail: 'accepte_hors_adr' })
+  return entrees
+}
+
+const traiterDecision = (ctx: ContexteMigration, ncs: readonly Nc[]): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'sans_derogation'
+  const signes = signesDerogation(brut)
+  if (!signes.optionAncienne && !signes.derogation && signes.liensDeroge.length === 0 && signes.agitDeroge.length === 0) {
+    // Déjà au modèle courant : rien à écrire, et pas d'entrée de journal (un référentiel migré ne bruite pas le journal).
+    if (accepteHorsAdr(brut, signes.liens)) entrees.push({ etape, id, action: 'a_saisir', detail: 'accepte_hors_adr' })
+    return
+  }
+  // R2 : les initiatives d'abord (reprise sûre) ; seule une dérogation acceptée classait des alertes.
+  if (signes.derogation && brut['statut'] === 'acceptee') {
+    for (const lien of signes.liensDeroge) entrees.push(...(await requalifierDependances(ctx.depot, { etape, auteur: ctx.auteur, aBlanc: ctx.aBlanc, decision: id, source: String(lien['cible']), dependance: typeof lien['dependance'] === 'string' ? lien['dependance'] : null })))
+  }
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'decision') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, lu.valeur)
+  if (echec !== null) entrees.push(erreur(etape, id, echec))
+  else entrees.push(...journalDecision(id, brut, signes, ncs))
+}
 
 /**
  * Suppression de la notion de dérogation. Pour chaque décision, sur l'**en-tête brut** (l'ancien contenu n'est plus valide pour le schéma) :
@@ -437,63 +514,10 @@ const brutLiens = (brut: Record<string, unknown>): Record<string, unknown>[] =>
  */
 export const etapeSansDerogation: EtapeMigration = {
   code: 'sans_derogation',
-  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
-    const etape = 'sans_derogation'
-    const dossier = sousRacine(racine, 'decisions')
-    if (dossier === null) throw new Error('chemin_refuse')
-    const entrees: EntreeJournal[] = []
-    const ncs = await ncsDuDepot(depot)
-    for (const nom of await noms(dossier)) {
-      const id = NOM_DECISION.exec(nom)?.[1]
-      if (id === undefined) continue
-      const chemin = sousRacine(racine, 'decisions', nom)
-      if (chemin === null || !(await lstat(chemin)).isFile()) {
-        entrees.push({ etape, id, action: 'erreur', detail: 'lien_symbolique' })
-        continue
-      }
-      const texte = await readFile(chemin, 'utf8')
-      const brut = entete(texte)
-      if (brut === null) {
-        entrees.push({ etape, id, action: 'erreur', detail: 'en_tete_illisible' })
-        continue
-      }
-      const liens = brutLiens(brut)
-      const options = (brut['arbitrage'] as { options?: unknown } | null | undefined)?.options
-      const optionAncienne = Array.isArray(options) && options.some((o: unknown) => o !== null && typeof o === 'object' && (o as Record<string, unknown>)['code'] === 'deroger')
-      const derogation = brut['type_decision'] === 'derogation'
-      const liensDeroge = liens.filter((l) => l['type'] === 'deroge')
-      const agitDeroge = liens.filter((l) => l['type'] === 'agit_sur' && l['action'] === 'deroge')
-      if (!optionAncienne && !derogation && liensDeroge.length === 0 && agitDeroge.length === 0) {
-        // Déjà au modèle courant : rien à écrire, et pas d'entrée de journal (un référentiel migré ne bruite pas le journal).
-        if (brut['type_decision'] !== 'adr' && liens.some((l) => l['type'] === 'accepte')) entrees.push({ etape, id, action: 'a_saisir', detail: 'accepte_hors_adr' })
-        continue
-      }
-      // R2 : les initiatives d'abord (reprise sûre) ; seule une dérogation acceptée classait des alertes.
-      if (derogation && brut['statut'] === 'acceptee') {
-        for (const lien of liensDeroge) entrees.push(...(await requalifierDependances(depot, { etape, auteur, aBlanc, decision: id, source: String(lien['cible']), dependance: typeof lien['dependance'] === 'string' ? lien['dependance'] : null })))
-      }
-      const lu = analyser(texte)
-      if (!lu.ok || lu.valeur.type !== 'decision') {
-        entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
-        continue
-      }
-      if (!aBlanc) {
-        const ecrit = await depot.ecrire(lu.valeur, auteur)
-        if (!ecrit.ok) {
-          entrees.push({ etape, id, action: 'erreur', detail: ecrit.erreur.code })
-          continue
-        }
-      }
-      if (optionAncienne) entrees.push({ etape, id, action: 'modifie', detail: 'option_deroger>assumer' })
-      if (derogation) {
-        entrees.push({ etape, id, action: 'modifie', detail: 'derogation>arbitrage' })
-        if (brut['statut'] === 'brouillon' || brut['statut'] === 'soumise') entrees.push({ etape, id, action: 'a_saisir', detail: 'requalifier_si_accepte' })
-      }
-      entrees.push(...entreesAgitDeroge(etape, id, liens, ncs))
-      const acceptees = liens.filter((l) => l['type'] === 'accepte')
-      if (brut['type_decision'] !== 'adr' && acceptees.length > 0) entrees.push({ etape, id, action: 'a_saisir', detail: 'accepte_hors_adr' })
-    }
-    return entrees
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'decisions')
+    const ncs = await ncsDuDepot(ctx.depot)
+    return parcourir('sans_derogation', ctx.racine, 'decisions', await noms(dossier), (nom) => NOM_DECISION.exec(nom)?.[1], traiterDecision(ctx, ncs))
   },
 }
 
@@ -554,6 +578,50 @@ const requalifierDependances = async (
 
 const NOM_ENJEU = /^(ENJ-\d{2,})\.md$/
 
+/** L'enjeu migré (candidat) : niveau opérationnel, et l'ancien indicateur devenu résultat clé `idKr`. */
+const candidatEnjeu = (enjeu: Extract<Objet, { type: 'enjeu' }>, idKr: string): unknown => {
+  const indicateur = enjeu.indicateur
+  return {
+    ...enjeu,
+    niveau: 'operationnel' as const,
+    indicateur: null,
+    resultatsCles: indicateur === null
+      ? enjeu.resultatsCles
+      : [...enjeu.resultatsCles, { id: idKr, libelle: indicateur.slice(0, 120).trim(), mode: 'saisi' as const, unite: 'pourcentage' as const, depart: null, actuel: null, cible: null, echeance: null, calcul: null, misAJourLe: null }],
+  }
+}
+
+const traiterEnjeu = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'enjeux_okr'
+  if ('niveau' in brut) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migre' })
+    return
+  }
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'enjeu') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const enjeu = lu.valeur
+  const indicateur = enjeu.indicateur
+  // ID libre (un fichier retouché à la main peut déjà porter `KR-1`) ; le libellé garde le texte de l'indicateur, tronqué à 120 caractères.
+  const idKr = `KR-${enjeu.resultatsCles.reduce((m, r) => Math.max(m, Number(r.id.slice(3))), 0) + 1}`
+  // Contrôlé avant toute écriture, et aussi à blanc : le journal à blanc annonce exactement ce que fera la migration réelle.
+  const valide = Enjeu.safeParse(candidatEnjeu(enjeu, idKr))
+  if (!valide.success) {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, valide.data)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: indicateur === null ? 'niveau:operationnel' : `niveau:operationnel indicateur>resultat_cle:${idKr}` })
+  if (indicateur !== null) entrees.push({ etape, id, action: 'a_saisir', detail: 'cible' })
+  if (indicateur !== null && indicateur.length > 120) entrees.push({ etape, id, action: 'a_saisir', detail: 'libelle' })
+}
+
 /**
  * Enjeux en OKR (LLD enjeux-okr § 3). Sur l'en-tête brut : un enjeu sans `niveau` devient `operationnel`, sans lien `repond_a`
  * (« non rattaché ») ; son ancien `indicateur`, s'il existe, devient un résultat clé `KR-1` en mode `saisi` sans valeur ni cible
@@ -561,70 +629,88 @@ const NOM_ENJEU = /^(ENJ-\d{2,})\.md$/
  */
 export const etapeEnjeuxOkr: EtapeMigration = {
   code: 'enjeux_okr',
-  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
-    const etape = 'enjeux_okr'
-    const dossier = sousRacine(racine, 'enjeux')
-    if (dossier === null) throw new Error('chemin_refuse')
-    const entrees: EntreeJournal[] = []
-    for (const nom of await noms(dossier)) {
-      const id = NOM_ENJEU.exec(nom)?.[1]
-      if (id === undefined) continue
-      const chemin = sousRacine(racine, 'enjeux', nom)
-      if (chemin === null || !(await lstat(chemin)).isFile()) {
-        entrees.push({ etape, id, action: 'erreur', detail: 'lien_symbolique' })
-        continue
-      }
-      const texte = await readFile(chemin, 'utf8')
-      const brut = entete(texte)
-      if (brut === null) {
-        entrees.push({ etape, id, action: 'erreur', detail: 'en_tete_illisible' })
-        continue
-      }
-      if ('niveau' in brut) {
-        entrees.push({ etape, id, action: 'ignore', detail: 'deja_migre' })
-        continue
-      }
-      const lu = analyser(texte)
-      if (!lu.ok || lu.valeur.type !== 'enjeu') {
-        entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
-        continue
-      }
-      const enjeu = lu.valeur
-      const indicateur = enjeu.indicateur
-      // ID libre (un fichier retouché à la main peut déjà porter `KR-1`) ; le libellé garde le texte de l'indicateur, tronqué à 120 caractères.
-      const idKr = `KR-${enjeu.resultatsCles.reduce((m, r) => Math.max(m, Number(r.id.slice(3))), 0) + 1}`
-      const tronque = indicateur !== null && indicateur.length > 120
-      const candidat = {
-        ...enjeu,
-        niveau: 'operationnel' as const,
-        indicateur: null,
-        resultatsCles: indicateur === null
-          ? enjeu.resultatsCles
-          : [...enjeu.resultatsCles, { id: idKr, libelle: indicateur.slice(0, 120).trim(), mode: 'saisi' as const, unite: 'pourcentage' as const, depart: null, actuel: null, cible: null, echeance: null, calcul: null, misAJourLe: null }],
-      }
-      // Contrôlé avant toute écriture, et aussi à blanc : le journal à blanc annonce exactement ce que fera la migration réelle.
-      const valide = Enjeu.safeParse(candidat)
-      if (!valide.success) {
-        entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
-        continue
-      }
-      const migre = valide.data
-      if (!aBlanc) {
-        const ecrit = await depot.ecrire(migre, auteur)
-        if (!ecrit.ok) {
-          entrees.push({ etape, id, action: 'erreur', detail: ecrit.erreur.code })
-          continue
-        }
-      }
-      entrees.push({ etape, id, action: 'modifie', detail: indicateur === null ? 'niveau:operationnel' : `niveau:operationnel indicateur>resultat_cle:${idKr}` })
-      if (indicateur !== null) entrees.push({ etape, id, action: 'a_saisir', detail: 'cible' })
-      if (tronque) entrees.push({ etape, id, action: 'a_saisir', detail: 'libelle' })
-    }
-    return entrees
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'enjeux')
+    return parcourir('enjeux_okr', ctx.racine, 'enjeux', await noms(dossier), (nom) => NOM_ENJEU.exec(nom)?.[1], traiterEnjeu(ctx))
   },
 }
 
 const NOM_EXERCICE = /^(EXE-\d{4})\.md$/
+
+type EquipeSuivie = { code: string; portefeuille: string | null; personnes: number; active: boolean }
+type EtatCapacite = {
+  readonly parametrage: ParametragePortefeuillesFichiers
+  readonly erreur: unknown
+  /** Équipes connues (fichier, puis créations de ce passage) : le portefeuille de chacune et les codes pris. */
+  readonly equipes: EquipeSuivie[]
+  readonly connus: ReadonlySet<string>
+}
+
+/** Code libre de l'équipe par défaut d'un portefeuille : `<portefeuille>_defaut`, puis `_2`, `_3`… si pris. */
+const codeEquipeParDefaut = (equipes: readonly EquipeSuivie[], portefeuille: string): string => {
+  let code = `${portefeuille}_defaut`
+  for (let n = 2; equipes.some((e) => e.code === code); n++) code = `${portefeuille}_defaut_${String(n)}`
+  return code
+}
+
+/** Traite la capacité d'une ligne de portefeuille ; retourne `true` si l'équipe par défaut n'a pas pu être créée. */
+const traiterLigneCapacite = async (ctx: ContexteMigration, cap: EtatCapacite, id: string, ligne: Record<string, unknown>, entrees: EntreeJournal[]): Promise<boolean> => {
+  const etape = 'capacite_equipes'
+  const portefeuille = typeof ligne['portefeuille'] === 'string' ? ligne['portefeuille'] : ''
+  const valeur = ligne['capacite_etp']
+  if (typeof valeur !== 'number' || !Number.isFinite(valeur) || valeur < 0) return false
+  const siennes = cap.equipes.filter((e) => e.portefeuille === portefeuille)
+  if (siennes.length > 0) {
+    const somme = siennes.filter((e) => e.active).reduce((t, e) => t + e.personnes, 0)
+    entrees.push({ etape, id, action: 'ignore', detail: `capacite_etp_ignoree:${portefeuille} ecart:${String(Math.round((valeur - somme) * 100) / 100)}` })
+    return false
+  }
+  if (!cap.connus.has(portefeuille)) {
+    entrees.push({ etape, id, action: 'a_saisir', detail: `capacite_etp_ignoree:${portefeuille} portefeuille_inconnu` })
+    return false
+  }
+  const code = codeEquipeParDefaut(cap.equipes, portefeuille)
+  const personnes = Math.min(10_000, Math.ceil(valeur))
+  if (!ctx.aBlanc) {
+    const ajoutee = await cap.parametrage.ajouterEquipe({ code, libelle: 'Équipe par défaut', portefeuille, personnes, active: true }).catch(() => false)
+    if (!ajoutee) {
+      entrees.push(erreur(etape, id, `equipe_par_defaut:${code}`))
+      return true
+    }
+  }
+  cap.equipes.push({ code, portefeuille, personnes, active: true })
+  entrees.push({ etape, id, action: 'modifie', detail: `equipe_par_defaut:${code} personnes:${String(personnes)}` })
+  return false
+}
+
+const traiterExercice = (ctx: ContexteMigration, cap: EtatCapacite): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'capacite_equipes'
+  const lignes = (Array.isArray(brut['portefeuilles']) ? brut['portefeuilles'] : []).filter(
+    (l): l is Record<string, unknown> => l !== null && typeof l === 'object' && 'capacite_etp' in l,
+  )
+  if (lignes.length === 0) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migre' })
+    return
+  }
+  if (cap.erreur !== null) {
+    // Paramétrage illisible : on ne sait pas quelles équipes existent ; rien n'est touché.
+    entrees.push(erreur(etape, id, 'parametrage_invalide'))
+    return
+  }
+  // La lecture tolérante (`format.ts`) ignore déjà l'ancienne clé : relire puis réécrire l'objet la retire du fichier.
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'exercice') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  let echec = false
+  for (const ligne of lignes) echec = (await traiterLigneCapacite(ctx, cap, id, ligne, entrees)) || echec
+  // Une équipe non créée : l'exercice garde sa valeur pour un nouveau passage.
+  if (echec) return
+  const erreurEcriture = await reecrire(ctx, lu.valeur)
+  if (erreurEcriture !== null) entrees.push(erreur(etape, id, erreurEcriture))
+  else entrees.push({ etape, id, action: 'modifie', detail: 'capacite_etp_retiree' })
+}
 
 /**
  * Capacité staffée (LLD exercice-budgetaire § 3). La capacité en ETP ne se saisit plus par portefeuille dans l'exercice : elle se déduit des équipes
@@ -636,89 +722,18 @@ const NOM_EXERCICE = /^(EXE-\d{4})\.md$/
  */
 export const etapeCapaciteEquipes: EtapeMigration = {
   code: 'capacite_equipes',
-  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
-    const etape = 'capacite_equipes'
-    const dossier = sousRacine(racine, 'exercices')
-    if (dossier === null) throw new Error('chemin_refuse')
-    const entrees: EntreeJournal[] = []
-    const parametrage = new ParametragePortefeuillesFichiers(racine)
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'exercices')
+    const parametrage = new ParametragePortefeuillesFichiers(ctx.racine)
     const etat = await parametrage.lire()
-    // Équipes connues (fichier, puis créations de ce passage) : le portefeuille de chacune et les codes pris.
-    const equipes = etat.parametrage.equipes.map((e) => ({ code: e.code, portefeuille: e.portefeuille, personnes: e.personnes, active: e.active }))
-    const connus = new Set(etat.parametrage.portefeuilles.map((p) => p.code))
-    for (const nom of (await noms(dossier)).reverse()) {
-      const id = NOM_EXERCICE.exec(nom)?.[1]
-      if (id === undefined) continue
-      const chemin = sousRacine(racine, 'exercices', nom)
-      if (chemin === null || !(await lstat(chemin)).isFile()) {
-        entrees.push({ etape, id, action: 'erreur', detail: 'lien_symbolique' })
-        continue
-      }
-      const texte = await readFile(chemin, 'utf8')
-      const brut = entete(texte)
-      if (brut === null) {
-        entrees.push({ etape, id, action: 'erreur', detail: 'en_tete_illisible' })
-        continue
-      }
-      const lignes = (Array.isArray(brut['portefeuilles']) ? brut['portefeuilles'] : []).filter(
-        (l): l is Record<string, unknown> => l !== null && typeof l === 'object' && 'capacite_etp' in l,
-      )
-      if (lignes.length === 0) {
-        entrees.push({ etape, id, action: 'ignore', detail: 'deja_migre' })
-        continue
-      }
-      if (etat.erreur !== null) {
-        // Paramétrage illisible : on ne sait pas quelles équipes existent ; rien n'est touché.
-        entrees.push({ etape, id, action: 'erreur', detail: 'parametrage_invalide' })
-        continue
-      }
-      // La lecture tolérante (`format.ts`) ignore déjà l'ancienne clé : relire puis réécrire l'objet la retire du fichier.
-      const lu = analyser(texte)
-      if (!lu.ok || lu.valeur.type !== 'exercice') {
-        entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
-        continue
-      }
-      let echec = false
-      for (const ligne of lignes) {
-        const portefeuille = typeof ligne['portefeuille'] === 'string' ? ligne['portefeuille'] : ''
-        const valeur = ligne['capacite_etp']
-        if (typeof valeur !== 'number' || !Number.isFinite(valeur) || valeur < 0) continue
-        const siennes = equipes.filter((e) => e.portefeuille === portefeuille)
-        if (siennes.length > 0) {
-          const somme = siennes.filter((e) => e.active).reduce((t, e) => t + e.personnes, 0)
-          entrees.push({ etape, id, action: 'ignore', detail: `capacite_etp_ignoree:${portefeuille} ecart:${String(Math.round((valeur - somme) * 100) / 100)}` })
-          continue
-        }
-        if (!connus.has(portefeuille)) {
-          entrees.push({ etape, id, action: 'a_saisir', detail: `capacite_etp_ignoree:${portefeuille} portefeuille_inconnu` })
-          continue
-        }
-        let code = `${portefeuille}_defaut`
-        for (let n = 2; equipes.some((e) => e.code === code); n++) code = `${portefeuille}_defaut_${String(n)}`
-        const personnes = Math.min(10_000, Math.ceil(valeur))
-        if (!aBlanc) {
-          const ajoutee = await parametrage.ajouterEquipe({ code, libelle: 'Équipe par défaut', portefeuille, personnes, active: true }).catch(() => false)
-          if (!ajoutee) {
-            entrees.push({ etape, id, action: 'erreur', detail: `equipe_par_defaut:${code}` })
-            echec = true
-            continue
-          }
-        }
-        equipes.push({ code, portefeuille, personnes, active: true })
-        entrees.push({ etape, id, action: 'modifie', detail: `equipe_par_defaut:${code} personnes:${String(personnes)}` })
-      }
-      // Une équipe non créée : l'exercice garde sa valeur pour un nouveau passage.
-      if (echec) continue
-      if (!aBlanc) {
-        const ecrit = await depot.ecrire(lu.valeur, auteur)
-        if (!ecrit.ok) {
-          entrees.push({ etape, id, action: 'erreur', detail: ecrit.erreur.code })
-          continue
-        }
-      }
-      entrees.push({ etape, id, action: 'modifie', detail: 'capacite_etp_retiree' })
+    const cap: EtatCapacite = {
+      parametrage,
+      erreur: etat.erreur,
+      equipes: etat.parametrage.equipes.map((e) => ({ code: e.code, portefeuille: e.portefeuille, personnes: e.personnes, active: e.active })),
+      connus: new Set(etat.parametrage.portefeuilles.map((p) => p.code)),
     }
-    return entrees
+    const idExercice = (nom: string): string | undefined => NOM_EXERCICE.exec(nom)?.[1]
+    return parcourir('capacite_equipes', ctx.racine, 'exercices', (await noms(dossier)).reverse(), idExercice, traiterExercice(ctx, cap))
   },
 }
 

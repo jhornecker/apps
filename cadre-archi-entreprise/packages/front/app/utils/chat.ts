@@ -448,47 +448,45 @@ const lireParametres = (brut: unknown): Record<string, string | number> | undefi
   return gardes.length === 0 ? undefined : Object.fromEntries(gardes)
 }
 
+type Brut = Record<string, unknown>
+type LecteurEvenement = (e: Brut) => EvenementFlux | undefined
+
+const lireQuestionEvenement: LecteurEvenement = (e) => {
+  if (!estChaine(e['question']) || !Array.isArray(e['choix'])) return undefined
+  const extrait = lireExtrait(e['extrait'])
+  const groupes = lireGroupes(e['groupes'])
+  return { type: 'question', question: e['question'], choix: e['choix'].filter(estChaine), ...(extrait === undefined ? {} : { extrait }), ...(groupes.length === 0 ? {} : { groupes }) }
+}
+
+const lireErreurEvenement: LecteurEvenement = (e) => {
+  if (!estChaine(e['code'])) return undefined
+  const parametres = lireParametres(e['parametres'])
+  return { type: 'erreur', code: e['code'], ...(parametres === undefined ? {} : { parametres }) }
+}
+
+/** Un lecteur par type d'événement du flux. */
+const LECTEURS_EVENEMENT: ReadonlyMap<string, LecteurEvenement> = new Map<string, LecteurEvenement>([
+  ['debut', (e) => (estChaine(e['conversation']) ? { type: 'debut', conversation: e['conversation'] } : undefined)],
+  ['outil', (e) => (estChaine(e['nom']) && ['en_cours', 'ok', 'erreur', 'refuse'].includes(String(e['statut'])) ? { type: 'outil', nom: e['nom'], statut: e['statut'] as 'ok' } : undefined)],
+  ['texte', (e) => (estChaine(e['fragment']) ? { type: 'texte', fragment: e['fragment'] } : undefined)],
+  ['question', lireQuestionEvenement],
+  ['action', (e) => (e['code'] === 'ouvrir_qualification' && estChaine(e['objet']) ? { type: 'action', code: 'ouvrir_qualification', objet: e['objet'] } : undefined)],
+  ['proposition', (e) => (estChaine(e['proposition']) ? { type: 'proposition', proposition: e['proposition'] } : undefined)],
+  ['resultat', (e) => (estChaine(e['proposition']) ? { type: 'resultat', proposition: e['proposition'] } : undefined)],
+  ['correspondance', (e) => (estChaine(e['correspondance']) ? { type: 'correspondance', correspondance: e['correspondance'] } : undefined)],
+  ['question_tableau', (e) => (estChaine(e['lecture']) && estChaine(e['question']) ? { type: 'question_tableau', lecture: e['lecture'], question: e['question'] } : undefined)],
+  ['progression', (e) => (estChaine(e['lecture']) && typeof e['lues'] === 'number' && typeof e['total'] === 'number' ? { type: 'progression', lecture: e['lecture'], lues: e['lues'], total: e['total'] } : undefined)],
+  ['fichier_retire', (e) => (estChaine(e['fichier']) ? { type: 'fichier_retire', fichier: e['fichier'] } : undefined)],
+  ['fin', (e) => ({ type: 'fin', degrade: e['degrade'] === true })],
+  ['erreur', lireErreurEvenement],
+])
+
 /** Valide un événement lu dans le flux : une forme inattendue est ignorée, jamais interprétée. */
 export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
   if (typeof brut !== 'object' || brut === null) return undefined
-  const e = brut as Record<string, unknown>
-  switch (e['type']) {
-    case 'debut':
-      return estChaine(e['conversation']) ? { type: 'debut', conversation: e['conversation'] } : undefined
-    case 'outil':
-      return estChaine(e['nom']) && ['en_cours', 'ok', 'erreur', 'refuse'].includes(String(e['statut'])) ? { type: 'outil', nom: e['nom'], statut: e['statut'] as 'ok' } : undefined
-    case 'texte':
-      return estChaine(e['fragment']) ? { type: 'texte', fragment: e['fragment'] } : undefined
-    case 'question': {
-      if (!estChaine(e['question']) || !Array.isArray(e['choix'])) return undefined
-      const extrait = lireExtrait(e['extrait'])
-      const groupes = lireGroupes(e['groupes'])
-      return { type: 'question', question: e['question'], choix: e['choix'].filter(estChaine), ...(extrait === undefined ? {} : { extrait }), ...(groupes.length === 0 ? {} : { groupes }) }
-    }
-    case 'action':
-      return e['code'] === 'ouvrir_qualification' && estChaine(e['objet']) ? { type: 'action', code: 'ouvrir_qualification', objet: e['objet'] } : undefined
-    case 'proposition':
-      return estChaine(e['proposition']) ? { type: 'proposition', proposition: e['proposition'] } : undefined
-    case 'resultat':
-      return estChaine(e['proposition']) ? { type: 'resultat', proposition: e['proposition'] } : undefined
-    case 'correspondance':
-      return estChaine(e['correspondance']) ? { type: 'correspondance', correspondance: e['correspondance'] } : undefined
-    case 'question_tableau':
-      return estChaine(e['lecture']) && estChaine(e['question']) ? { type: 'question_tableau', lecture: e['lecture'], question: e['question'] } : undefined
-    case 'progression':
-      return estChaine(e['lecture']) && typeof e['lues'] === 'number' && typeof e['total'] === 'number' ? { type: 'progression', lecture: e['lecture'], lues: e['lues'], total: e['total'] } : undefined
-    case 'fichier_retire':
-      return estChaine(e['fichier']) ? { type: 'fichier_retire', fichier: e['fichier'] } : undefined
-    case 'fin':
-      return { type: 'fin', degrade: e['degrade'] === true }
-    case 'erreur': {
-      if (!estChaine(e['code'])) return undefined
-      const parametres = lireParametres(e['parametres'])
-      return { type: 'erreur', code: e['code'], ...(parametres === undefined ? {} : { parametres }) }
-    }
-    default:
-      return undefined
-  }
+  const e = brut as Brut
+  const type = e['type']
+  return typeof type === 'string' ? LECTEURS_EVENEMENT.get(type)?.(e) : undefined
 }
 
 /**
