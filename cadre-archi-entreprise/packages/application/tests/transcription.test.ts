@@ -102,7 +102,7 @@ describe('ImporterTranscription', () => {
     expect(manuelle.demandes).toEqual([{ fournisseur: 'manuel', fichier: { nom: 'seance.vtt', octets: versOctets('x') } }])
     const lue = await lireTranscriptionRevue(deps)({ revue: REV })
     expect(lue).toMatchObject({ ok: true, valeur: { transcription: { revue: REV, segments: [{ texte: "On passe à l'ADR-001." }, { texte: 'Accepté.' }] } } })
-    expect(m.journal.refus).toBeDefined()
+    expect(m.journal.refus_).toEqual([])
   })
 
   it('Teams par le lien de la réunion ; un ré-import remplace la pièce', async () => {
