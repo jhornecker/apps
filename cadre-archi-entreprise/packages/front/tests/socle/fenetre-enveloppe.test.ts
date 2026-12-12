@@ -22,8 +22,8 @@ beforeEach(() => {
   vi.stubGlobal('useApi', () => ({ lire: vi.fn(async (url: string) => serveur(url)) }))
 })
 afterEach(() => { vi.useRealTimers() })
-const monter = (enveloppeK: number | null, l: LigneEcartEquipesApi | undefined = ligne) =>
-  mount(FenetreEnveloppe, { props: { libelle: 'Digital', enveloppeK, ligne: l, trimestre: '2027-T3' }, global: { plugins: [i18n] } })
+const monter = (enveloppe: number | null, l: LigneEcartEquipesApi | undefined = ligne) =>
+  mount(FenetreEnveloppe, { props: { libelle: 'Digital', enveloppe, ligne: l, trimestre: '2027-T3' }, global: { plugins: [i18n] } })
 const saisir = async (w: ReturnType<typeof monter>, v: string) => {
   await w.get('[data-testid="saisie-enveloppe"]').setValue(v)
   vi.advanceTimersByTime(300)
@@ -32,29 +32,29 @@ const saisir = async (w: ReturnType<typeof monter>, v: string) => {
 
 describe('fenêtre d\'enveloppe : le voyant suit la saisie, calculé par le serveur', () => {
   it('à l\'ouverture, le voyant de l\'enveloppe enregistrée ; puis vert, rouge et gris rendus par l\'aperçu', async () => {
-    const w = monter(900, { ...ligne, capaciteTrimestre: 225_000, ecart: 30_000, statut: 'disponible' })
+    const w = monter(900_000, { ...ligne, capaciteTrimestre: 225_000, ecart: 30_000, statut: 'disponible' })
     expect(w.get('[data-testid="voyant-enveloppe"]').classes()).toContain('voyant--vert')
     expect(lus).toEqual([])
-    await saisir(w, '700')
+    await saisir(w, '700000')
     expect(lus.at(-1)).toBe('equipes/ecart/apercu?trimestre=2027-T3&portefeuille=digital&enveloppe=700000')
     expect(w.get('[data-testid="voyant-enveloppe"]').classes()).toContain('voyant--rouge')
     expect(w.text()).toContain('6 ETP')
-    await saisir(w, '1000')
+    await saisir(w, '1000000')
     expect(w.get('[data-testid="voyant-enveloppe"]').classes()).toContain('voyant--vert')
     await saisir(w, '')
     expect(lus.at(-1)).toBe('equipes/ecart/apercu?trimestre=2027-T3&portefeuille=digital')
     expect(w.get('[data-testid="voyant-enveloppe"]').classes()).toContain('voyant--gris')
   })
   it('sans coût d\'équipes connu, le voyant reste gris', () => {
-    expect(monter(900, { ...ligne, coutTrimestre: null, statut: 'cout_non_renseigne' }).get('[data-testid="voyant-enveloppe"]').classes()).toContain('voyant--gris')
+    expect(monter(900_000, { ...ligne, coutTrimestre: null, statut: 'cout_non_renseigne' }).get('[data-testid="voyant-enveloppe"]').classes()).toContain('voyant--gris')
   })
-  it('enregistrer annonce l\'enveloppe saisie en k€', async () => {
+  it('enregistrer annonce l\'enveloppe saisie en euros', async () => {
     const w = monter(null)
-    await w.get('[data-testid="saisie-enveloppe"]').setValue('1 000')
+    await w.get('[data-testid="saisie-enveloppe"]').setValue('1 000 abc')
     expect(w.get('[data-testid="saisie-enveloppe"]').attributes('aria-invalid')).toBe('true')
-    await w.get('[data-testid="saisie-enveloppe"]').setValue('1000,5')
+    await w.get('[data-testid="saisie-enveloppe"]').setValue('1 000 000,4')
     w.getComponent({ name: 'Dialogue' }).vm.$emit('soumet')
-    expect(w.emitted('valider')?.[0]).toEqual([1000.5])
+    expect(w.emitted('valider')?.[0]).toEqual([1_000_000])
   })
 })
 
