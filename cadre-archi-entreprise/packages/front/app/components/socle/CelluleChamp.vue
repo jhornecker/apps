@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import PastilleChamp from '~/components/fiches/PastilleChamp.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -28,7 +29,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const descripteur = computed(() => CHAMPS_EDITION[props.type].find((c) => c.cle === props.cle && props.modifiable.includes(racineDe(c))))
 const genre = computed(() => descripteur.value?.kind)
 const enLigne = computed(() => genre.value === 'texte' || genre.value === 'nombre' || genre.value === 'date')
@@ -68,7 +69,7 @@ const enregistrer = async (): Promise<void> => {
     await fermer()
     return
   }
-  if (await executer(() => api.ecrire(`commandes/${commandeEdition(props.type).commande}`, 'POST', corps))) {
+  if (await executer(() => api.executerCommande(commandeEdition(props.type).commande, corps))) {
     edition.value = false
     emit('change')
   }

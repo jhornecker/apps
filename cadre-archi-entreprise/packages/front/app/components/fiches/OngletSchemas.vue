@@ -2,6 +2,7 @@
 import IconeExport from '~/components/socle/IconeExport.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiSchemas } from '~/api/schemas'
 import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
 import { contenuEditable, lireContenu, NIVEAUX_SCHEMA, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -16,7 +17,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const { aRole } = useSession()
-const api = useApi()
+const api = useApiSchemas()
 const { traduire } = useEnvoi()
 const peutGenerer = computed(() => aRole('architecte'))
 
@@ -31,7 +32,7 @@ const lien = (chemin: string): string => `/api/objets/${encodeURIComponent(props
 const charger = async (n: Niveau): Promise<void> => {
   const e = etats.value[n]
   try {
-    e.vue = (await api.lire<{ schema: VueSchemaApi | null }>(`schemas/${encodeURIComponent(props.id)}/${n}`)).schema
+    e.vue = (await api.lireSchema({ initiative: props.id, niveau: n })).schema
     e.source = e.vue === null ? '' : contenuEditable(e.vue.source)
     e.erreur = ''
   } catch (error_) {
@@ -42,13 +43,13 @@ const charger = async (n: Niveau): Promise<void> => {
 }
 onMounted(() => NIVEAUX_SCHEMA.forEach((n) => void charger(n)))
 
-const lancer = async (n: Niveau, commande: 'genererSchema' | 'regenererSchema', corps: object): Promise<void> => {
+const lancer = async (n: Niveau, appel: () => Promise<ResultatSchemaApi>): Promise<void> => {
   const e = etats.value[n]
   if (e.occupe) return
   e.occupe = true
   e.erreur = ''
   try {
-    const r = await api.ecrire<ResultatSchemaApi>(`commandes/${commande}`, 'POST', { initiative: props.id, niveau: n, ...corps })
+    const r = await appel()
     e.degrade = r.degrade
     e.edition = false
     await charger(n)
@@ -59,15 +60,15 @@ const lancer = async (n: Niveau, commande: 'genererSchema' | 'regenererSchema', 
     e.occupe = false
   }
 }
-const generer = (n: Niveau): Promise<void> => lancer(n, 'genererSchema', etats.value[n].precision.trim() === '' ? {} : { precision: etats.value[n].precision.trim() })
-const redessiner = (n: Niveau): Promise<void> => lancer(n, 'regenererSchema', {})
+const generer = (n: Niveau): Promise<void> => lancer(n, () => api.genererSchema({ initiative: props.id, niveau: n, ...(etats.value[n].precision.trim() === '' ? {} : { precision: etats.value[n].precision.trim() }) }))
+const redessiner = (n: Niveau): Promise<void> => lancer(n, () => api.regenererSchema({ initiative: props.id, niveau: n }))
 const enregistrerSource = async (n: Niveau): Promise<void> => {
   const contenu = lireContenu(etats.value[n].source)
   if (contenu === null) {
     etats.value[n].erreur = t('erreur.detail.source_invalide')
     return
   }
-  await lancer(n, 'regenererSchema', { contenu })
+  await lancer(n, () => api.regenererSchema({ initiative: props.id, niveau: n, contenu }))
 }
 </script>
 

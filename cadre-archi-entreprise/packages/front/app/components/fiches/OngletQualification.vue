@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { ResultatQualificationEdbApi as Resultat } from '~/api/import.types'
 import { useApiImport } from '~/api/import'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { lireErreurApi } from '~/utils/actions'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -15,8 +16,7 @@ const props = defineProps<{ id: string; qualification: Readonly<Record<string, R
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
-/** Transport brut : reste pour `repondreQualification` (initiatives, objets), migré avec son domaine. */
-const api = useApi()
+const api = useApiObjets()
 const apiImport = useApiImport()
 const { traduire } = useEnvoi()
 const peutRepondre = computed(() => aRole('architecte', 'porteur'))
@@ -59,7 +59,7 @@ const enregistrer = async (q: string): Promise<void> => {
   enCours.value = q
   erreur.value = ''
   try {
-    await api.ecrire('commandes/repondreQualification', 'POST', { id: props.id, question: q, reponse: b.reponse.trim() === '' ? null : b.reponse.trim(), source: b.source, valide: b.valide })
+    await api.repondreQualification({ id: props.id, question: q, reponse: b.reponse.trim() === '' ? null : b.reponse.trim(), source: b.source, valide: b.valide })
     emit('change')
   } catch (e) {
     const cle = `erreur.${lireErreurApi(e).code}`

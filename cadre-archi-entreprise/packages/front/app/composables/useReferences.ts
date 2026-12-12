@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
-import { urlReferences, type Reference } from '~/utils/references'
+import type { EntreeListerReferences } from '~/api/objets'
+import type { Reference } from '~/utils/references'
 
 export const REFERENCES_DELAI_MS = 200
 
@@ -11,7 +12,7 @@ export type CibleReferences = { readonly types: readonly TypeObjet[]; readonly s
  * un résultat déjà obtenu pour la même saisie est réutilisé (cache de la durée du composant). Une saisie vide est permise :
  * elle donne les premières suggestions du type (revues : les prochaines).
  */
-export const useReferences = (lire: <T>(chemin: string) => Promise<T>, cible: () => CibleReferences) => {
+export const useReferences = (lister: (e: EntreeListerReferences) => Promise<Reference[]>, cible: () => CibleReferences) => {
   const suggestions = ref<readonly Reference[]>([])
   const etat = ref<'repos' | 'attente' | 'chargement' | 'erreur'>('repos')
   /** Suggestion parcourue au clavier (-1 : aucune). */
@@ -34,7 +35,7 @@ export const useReferences = (lire: <T>(chemin: string) => Promise<T>, cible: ()
     }
     etat.value = 'chargement'
     try {
-      const r = await lire<Reference[]>(urlReferences(texte, types, statuts, undefined, pour, niveaux))
+      const r = await lister({ texte, types, statuts, pour, niveaux })
       if (numero !== courante) return
       cache.set(cle, r)
       suggestions.value = r

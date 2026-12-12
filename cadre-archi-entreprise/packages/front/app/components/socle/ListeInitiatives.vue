@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useApiEnjeux } from '~/api/enjeux'
+import { useApiObjets } from '~/api/objets'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useI18n } from 'vue-i18n'
 import ListeObjets from '~/components/socle/ListeObjets.vue'
@@ -17,7 +18,7 @@ import { cleTag, famillesDuParc, valeursDeFamille } from '~/utils/tags'
  * que l'utilisateur peut voir. L'export est produit par le serveur (`POST exports/liste`) à partir des mêmes filtres et des colonnes affichées : le navigateur n'envoie aucune ligne.
  */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const apiEnjeux = useApiEnjeux()
 const { parc, etat, charger } = useTagsParc()
 const familles = computed(() => famillesDuParc(parc.value))
@@ -117,7 +118,7 @@ const exporter = async (format: 'csv' | 'xlsx'): Promise<void> => {
   const colonnes = vue.value.colonnes.map((c) => colonneServeur(c.cle)).filter((c): c is string => c !== undefined)
   const corps = { type: 'initiative', format, colonnes, ...vue.value.requete, ...(tagsExport.value.length === 0 ? {} : { tags: tagsExport.value }) }
   let recu: { nom: string; type: string; contenuBase64: string; lignes: number } | undefined
-  if (!(await executer(async () => { recu = await api.ecrire('exports/liste', 'POST', corps) })) || recu === undefined) return
+  if (!(await executer(async () => { recu = await api.exporterListe(corps) })) || recu === undefined) return
   declencherTelechargement(recu.nom, recu.type, octetsDepuisBase64(recu.contenuBase64))
   message.value = t('tags.liste.exporte', { nom: recu.nom }, recu.lignes)
 }

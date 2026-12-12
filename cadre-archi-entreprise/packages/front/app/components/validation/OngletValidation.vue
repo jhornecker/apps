@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import AlertesValidation from './AlertesValidation.vue'
@@ -21,7 +22,7 @@ import { useGenerationDossier } from '~/composables/useGenerationDossier'
  */
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<ValidationApi | undefined>(undefined)
@@ -35,7 +36,7 @@ const generation = useGenerationDossier(() => props.id)
 
 const charger = async (): Promise<void> => {
   try {
-    donnees.value = await api.lire<ValidationApi>(`objets/${encodeURIComponent(props.id)}/validation`)
+    donnees.value = await api.lireValidation({ id: props.id })
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
@@ -46,13 +47,13 @@ watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
 
 const gouvernance = computed(() => donnees.value?.gouvernance)
 
-const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<unknown> => {
+const ecrire = async <T,>(appel: () => Promise<T>): Promise<T | undefined> => {
   if (occupe.value) return undefined
   occupe.value = true
   erreur.value = ''
   message.value = ''
   try {
-    const r = await api.ecrire(`commandes/${commande}`, 'POST', corps)
+    const r = await appel()
     await charger()
     return r
   } catch (e) {
@@ -63,31 +64,31 @@ const ecrire = async (commande: string, corps: Record<string, unknown>): Promise
   }
 }
 
-const planifier = (porte: string, date: string | null): Promise<unknown> => ecrire('planifierPorte', { id: props.id, porte, prevue: date })
-const attendu = (porte: string, code: string, statut: string): Promise<unknown> => ecrire('renseignerAttendu', { id: props.id, porte, code, statut })
+const planifier = (porte: string, date: string | null): Promise<unknown> => ecrire(() => api.planifierPorte({ id: props.id, porte, prevue: date }))
+const attendu = (porte: string, code: string, statut: string): Promise<unknown> => ecrire(() => api.renseignerAttendu({ id: props.id, porte, code, statut }))
 const proposer = async (porte: string, issue: string | null): Promise<void> => {
-  const r = (await ecrire('proposerPorte', { id: props.id, porte, issue })) as { id?: string } | undefined
+  const r = await ecrire(() => api.proposerPorte({ id: props.id, porte, issue }))
   if (r?.id !== undefined) message.value = t('validation.action.porte_proposee', { id: r.id })
 }
 const demanderAvis = async (): Promise<void> => {
-  if ((await ecrire('demanderAvisArchitecture', { id: props.id })) !== undefined) message.value = t('validation.action.avis_demande')
+  if ((await ecrire(() => api.demanderAvisArchitecture({ id: props.id }))) !== undefined) message.value = t('validation.action.avis_demande')
 }
 const proposerComplexite = async (): Promise<void> => {
   indisponible.value = false
   justification.value = ''
-  const r = (await ecrire('proposerComplexite', { id: props.id })) as { propose: string | null; justification: string | null; mode: string } | undefined
+  const r = await ecrire(() => api.proposerComplexite({ id: props.id }))
   if (r === undefined) return
   indisponible.value = r.mode === 'indisponible'
   justification.value = r.justification ?? ''
   if (r.propose !== null) choix.value = r.propose
 }
-const validerComplexite = (): Promise<unknown> => (choix.value === '' ? Promise.resolve(undefined) : ecrire('validerComplexite', { id: props.id, complexite: choix.value }))
+const validerComplexite = (): Promise<unknown> => (choix.value === '' ? Promise.resolve(undefined) : ecrire(() => api.validerComplexite({ id: props.id, complexite: choix.value })))
 /** Porte à préparer : la première que l'initiative n'a pas franchie (la porte B une fois la porte A franchie). */
 const porteSuivante = computed(() => donnees.value?.portes.find((p) => p.issue === null)?.code ?? 'b')
 const avisADemander = computed(() => donnees.value?.portes.some((p) => p.avis !== null && p.avis.decision === null && p.avis.demande === null) === true)
 const preparerDossier = async (): Promise<void> => {
   const porte = porteSuivante.value
-  const r = (await generation.suivre(porte, () => ecrire('preparerDossierPorte', { initiative: props.id, porte }))) as { degrade: boolean; piece: { nom: string } } | undefined
+  const r = await generation.suivre(porte, () => ecrire(() => api.preparerDossierPorte({ initiative: props.id, porte })))
   if (r === undefined) return
   message.value = t('validation.action.dossier_pret', { porte: porte.toUpperCase(), nom: r.piece.nom }) + (r.degrade ? ` ${t('validation.action.dossier_degrade')}` : '')
 }

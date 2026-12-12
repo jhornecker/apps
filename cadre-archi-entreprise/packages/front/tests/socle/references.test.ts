@@ -8,7 +8,7 @@ import { creerI18n } from '~/i18n/options'
 import { ACTIONS, CREATIONS, construireCorps, type ActionConfig } from '~/utils/actions'
 import { estId } from '~/utils/ids'
 import { actionAjoutLien } from '~/utils/liens'
-import { etiquette, suggestionExacte, urlReferences, type Reference } from '~/utils/references'
+import { etiquette, suggestionExacte, type Reference } from '~/utils/references'
 
 const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => h('a', { href: p.to }, slots['default']?.()) })
 const global = { plugins: [creerI18n()], stubs: { NuxtLink } }
@@ -20,10 +20,6 @@ describe('utils des références', () => {
   it('étiquette « ID · libellé » ; ID seul si le libellé est vide', () => {
     expect(etiquette({ id: 'INI-006', titre: 'Référentiel client unique' })).toBe('INI-006 · Référentiel client unique')
     expect(etiquette({ id: 'INI-006', titre: '' })).toBe('INI-006')
-  })
-  it('URL : types obligatoires, statuts et limite facultatifs, saisie encodée', () => {
-    expect(urlReferences('3 décembre', ['instance'], ['planifiee', 'ordre_du_jour_valide'], 8)).toBe('references?texte=3+d%C3%A9cembre&types=instance&statuts=planifiee%2Cordre_du_jour_valide&limite=8')
-    expect(urlReferences('', ['regle', 'gap'])).toBe('references?texte=&types=regle%2Cgap')
   })
   it('ID saisi en entier : reconnu sans tenir compte de la casse ; sinon rien', () => {
     expect(suggestionExacte(' reg-don-01 ', REGLES)?.id).toBe('REG-DON-01')

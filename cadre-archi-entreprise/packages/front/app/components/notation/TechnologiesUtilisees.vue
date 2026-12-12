@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import AjoutTechnologie from '~/components/notation/AjoutTechnologie.vue'
 import PastilleProvenance from '~/components/notation/PastilleProvenance.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -15,7 +16,7 @@ const props = defineProps<{ application: string; technologies: readonly Technolo
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiObjets()
 const { envoi, erreur, executer } = useEnvoi()
 const ajout = ref(false)
 
@@ -39,7 +40,7 @@ const fin = computed(() => {
 })
 
 const retirer = async (tec: TechnologieUtilisee): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/gererLien', 'POST', { id: props.application, action: 'retirer', lien: { type: 'utilise', cible: tec.technologie } }))) emit('change')
+  if (await executer(() => api.gererLien({ id: props.application, action: 'retirer', lien: { type: 'utilise', cible: tec.technologie } }))) emit('change')
 }
 </script>
 
