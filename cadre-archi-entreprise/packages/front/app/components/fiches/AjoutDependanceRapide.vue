@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import ChoixDependance from '~/components/dependances/ChoixDependance.vue'
@@ -13,7 +14,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 const props = defineProps<{ lot: string; sens: 'depend_de' | 'requis_par'; initiative: string }>()
 const emit = defineEmits<{ fait: []; annule: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiAdherences()
 
 const autre = ref('')
 const choisi = ref('')
@@ -27,7 +28,7 @@ const ajouter = async (): Promise<void> => {
     const corps = props.sens === 'depend_de'
       ? { source: props.lot, cible: autreRetenu.value }
       : { source: autreRetenu.value, cible: props.lot }
-    await api.ecrire('commandes/declarerDependance', 'POST', { ...corps, nature: 'fin_debut', criticite: criticite.value })
+    await api.declarerDependance({ ...corps, nature: 'fin_debut', criticite: criticite.value })
     emit('fait')
   })
 }

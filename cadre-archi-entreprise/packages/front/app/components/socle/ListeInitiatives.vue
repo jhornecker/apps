@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useI18n } from 'vue-i18n'
 import ListeObjets from '~/components/socle/ListeObjets.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useTagsParc } from '~/composables/useTagsParc'
-import { codeEnjeu, type ReponseEnjeuxServis } from '~/utils/enjeux-servis'
+import { codeEnjeu } from '~/utils/enjeux-servis'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import { LISTES } from '~/utils/listes'
 import { cleTag, famillesDuParc, valeursDeFamille } from '~/utils/tags'
@@ -17,6 +18,7 @@ import { cleTag, famillesDuParc, valeursDeFamille } from '~/utils/tags'
  */
 const { t } = useI18n()
 const api = useApi()
+const apiEnjeux = useApiEnjeux()
 const { parc, etat, charger } = useTagsParc()
 const familles = computed(() => famillesDuParc(parc.value))
 const choisies = ref<readonly string[] | undefined>(undefined)
@@ -70,7 +72,7 @@ onMounted(async () => {
   await charger()
   try {
     const ids = Object.keys(parc.value)
-    const reponses = await Promise.all(ids.map((id) => api.lire<ReponseEnjeuxServis>(`enjeux-servis?initiative=${encodeURIComponent(id)}`)))
+    const reponses = await Promise.all(ids.map((id) => apiEnjeux.lireEnjeuxServis({ initiative: id })))
     enjeux.value = Object.fromEntries(ids.map((id, i) => [id, (reponses[i]?.lignes ?? []).map((l) => (l.lien === 'direct' ? codeEnjeu(l) : `${codeEnjeu(l)} (${t('enjeux.servis.lien.via_gap').toLowerCase()})`)).join(' · ')]))
   } catch {
     enjeux.value = undefined

@@ -21,6 +21,8 @@ const clients = tous.filter((f) => f.startsWith(dossierApi) && /^[a-z-]+\.ts$/.t
 const horsApi = tous.filter((f) => !f.startsWith(dossierApi))
 const lu = (f: string): string => readFileSync(f, 'utf8')
 const rel = (f: string): string => f.slice(racine.length)
+/** Source sans commentaires (bloc, ligne seule, `<!-- -->`) : un chemin cité dans un commentaire n'est pas un appel. */
+const code = (f: string): string => lu(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '')
 
 /** Fichiers (chemins relatifs à `app/`) de domaines migrés : aucun n'appelle `useApi()`. À remplir à chaque étape de migration. */
 const FICHIERS_MIGRES: readonly string[] = [
@@ -68,12 +70,41 @@ const FICHIERS_MIGRES: readonly string[] = [
   'pages/flash.vue',
   'pages/idees/[id].vue',
   'pages/idees/index.vue',
+  // Étape 3 : enjeux, adhérences et dépendances, roadmap et lots.
+  'components/enjeux/DialogueOperationnel.vue',
+  'components/enjeux/DialogueResultatCle.vue',
+  'components/enjeux/DialogueStrategique.vue',
+  'components/enjeux/PanneauGap.vue',
+  'components/adherences/OrdreConstruction.vue',
+  'components/adherences/PanneauAdherence.vue',
+  'components/dependances/BlocDependancesNonTenues.vue',
+  'components/dependances/ChoixDependance.vue',
+  'components/dependances/FormulaireDependance.vue',
+  'components/fiches/AjoutDependanceRapide.vue',
+  'components/fiches/FormulaireLot.vue',
+  'components/socle/ListeLots.vue',
+  'pages/adherences.vue',
+  'pages/enjeux.vue',
+  'pages/matrice-gaps.vue',
+  'pages/roadmap.vue',
 ]
 
 /** Préfixes migrés : chaque client exporte `PREFIXES` (par exemple `['budget/']`). */
 const prefixesDe = (f: string): string[] => {
   const m = /export const PREFIXES\s*=\s*\[([^\]]*)\]/.exec(lu(f))
   return m === null ? [] : [...(m[1] ?? '').matchAll(/'([^']+)'/g)].map((x) => x[1] ?? '')
+}
+/**
+ * Motif d'un préfixe de `PREFIXES`, caractères spéciaux échappés. Un préfixe qui finit par `/` ou `?` est pris tel quel ; `$` en fin dit « chemin exact »
+ * (`lots$` : `lots` seul, pas `lots-ecriture`) ; sinon le préfixe ne doit pas se continuer par une lettre, un chiffre, un point ni un souligné
+ * (une clé i18n `flash.titre` n'est pas le chemin `flash`, alors que `flash-profil` l'est).
+ */
+const motifPrefixe = (p: string): string => {
+  const exact = p.endsWith('$')
+  const brut = exact ? p.slice(0, -1) : p
+  const echappe = brut.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+  if (exact) return `${echappe}(?=[\`'"])`
+  return /[/?]$/.test(brut) ? echappe : `${echappe}(?![A-Za-z0-9_.])`
 }
 const commandesDe = (f: string): string[] => [...lu(f).matchAll(/'commandes\/([A-Za-z0-9_]+)'/g)].map((x) => x[1] ?? '')
 
@@ -87,8 +118,17 @@ describe('clients d’API par domaine', () => {
   it('hors de app/api/, aucun appel lire / ecrire / flux ne vise un préfixe migré', () => {
     const prefixes = clients.flatMap(prefixesDe)
     const fautes = horsApi.flatMap((f) => prefixes
-      .filter((p) => new RegExp(`\\.(lire|ecrire|flux)(<[^(]*>)?\\(\\s*[\`'"]${p.replace(/\//g, '\\/')}`).test(lu(f)))
+      .filter((p) => new RegExp(`\\.(lire|ecrire|flux)(<[^(]*>)?\\(\\s*[\`'"]${motifPrefixe(p)}`).test(code(f)))
       .map((p) => `${rel(f)} : ${p}`))
+    expect(fautes).toEqual([])
+  })
+
+  it('hors de app/api/, aucun gabarit (template literal) ne commence par un préfixe migré', () => {
+    // Attrape aussi le chemin posé dans une variable (`const url = \`budget/…\``) avant d'être passé à lire / ecrire.
+    const prefixes = clients.flatMap(prefixesDe)
+    const fautes = horsApi.flatMap((f) => prefixes
+      .filter((p) => new RegExp(`\`${motifPrefixe(p)}`).test(code(f)))
+      .map((p) => `${rel(f)} : \`${p}`))
     expect(fautes).toEqual([])
   })
 

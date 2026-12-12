@@ -3,52 +3,12 @@
  * enjeux opérationnels qui portent les résultats clés. Le serveur calcule codes d'affichage, valeurs « calculées par Cadre », progression
  * et alertes ; le front ne fait que formater les valeurs (nombre + unité).
  */
-import type { NomsApi, PersonneApi } from './personnes'
+import type { ModeMesure, UniteResultat, CalculApi, ResultatCleApi, EnjeuOperationnelApi, ArbreEnjeuxApi } from '~/api/enjeux.types'
 
-export type ModeMesure = 'calcule' | 'saisi' | 'jalon'
+export type { ModeMesure, UniteResultat, CalculApi, ResultatCleApi, AlerteEnjeu, EnjeuOperationnelApi, EnjeuStrategiqueApi, ArbreEnjeuxApi } from '~/api/enjeux.types'
 export const MODES_MESURE: readonly ModeMesure[] = ['calcule', 'saisi', 'jalon']
-export type UniteResultat = 'pourcentage' | 'nombre' | 'euros' | 'heures' | 'minutes'
 export const UNITES_RESULTAT: readonly UniteResultat[] = ['pourcentage', 'nombre', 'euros', 'heures', 'minutes']
-export type CalculApi =
-  | { code: 'part_applications_etiquette'; etiquette: string }
-  | { code: 'part_applications_hors_support'; critiques: boolean }
-  | { code: 'part_applications_conformes'; regle: string }
 export const CODES_CALCUL: readonly CalculApi['code'][] = ['part_applications_etiquette', 'part_applications_hors_support', 'part_applications_conformes']
-export type ResultatCleApi = {
-  id: string
-  code: string
-  libelle: string
-  mode: ModeMesure
-  unite: UniteResultat
-  depart: number | null
-  actuel: number | null
-  cible: number | null
-  echeance: string | null
-  calcul: CalculApi | null
-  /** Pourcentage entier de 0 à 100, ou nul : « à mesurer ». */
-  progression: number | null
-  misAJourLe: string | null
-}
-export type AlerteEnjeu = 'non_rattache' | 'sans_resultat_cle' | 'resultat_sans_valeur' | 'sans_gap'
-export type EnjeuOperationnelApi = {
-  code: string
-  id: string
-  titre: string
-  porteur: PersonneApi | null
-  horizon: number | null
-  statut: string
-  nbGaps: number
-  resultatsCles: ResultatCleApi[]
-  alertes: AlerteEnjeu[]
-}
-export type EnjeuStrategiqueApi = { code: string; id: string; titre: string; porteur: PersonneApi | null; horizon: number | null; statut: string; operationnels: EnjeuOperationnelApi[] }
-export type ArbreEnjeuxApi = {
-  maxStrategiques: number
-  strategiques: EnjeuStrategiqueApi[]
-  nonRattaches: { id: string; titre: string; statut: string }[]
-  /** Noms d'annuaire des porteurs désignés par l'annuaire. */
-  noms?: NomsApi
-}
 
 /** Résultat clé à créer (`resultat` absent) ou à modifier, sur un enjeu opérationnel. */
 export type CibleResultat = { enjeu: EnjeuOperationnelApi; resultat?: ResultatCleApi }

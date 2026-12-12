@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { corpsLienEnjeu, ecartsEnjeux, noeudsChoix, type ArbreChoixEnjeux, type LigneEnjeuServi } from '~/utils/enjeux-servis'
 
@@ -14,6 +15,7 @@ const props = defineProps<{ initiative: string; titre: string; lignes: readonly 
 const emit = defineEmits<{ fait: []; ferme: [] }>()
 const { t } = useI18n()
 const api = useApi()
+const apiEnjeux = useApiEnjeux()
 const arbre = ref<ArbreChoixEnjeux | undefined>(undefined)
 const recherche = ref('')
 const filtre = ref<'tous' | 'strategique' | 'operationnel'>('tous')
@@ -25,7 +27,7 @@ const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 
 onMounted(async () => {
   try {
-    arbre.value = await api.lire<ArbreChoixEnjeux>('enjeux/arbre')
+    arbre.value = await apiEnjeux.lireArbreEnjeux()
   } catch {
     erreur.value = t('enjeux.servis.erreur')
   }

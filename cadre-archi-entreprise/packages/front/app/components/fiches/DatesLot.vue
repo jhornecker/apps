@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { texteEquipe, valeurDeChamp, TEXTE_NON_RECONNU, type ChoixEquipeApi, type EquipeLueApi } from '~/utils/equipes'
 import { avantDemarrage, croissanceTaille, type LotInitApi } from '~/utils/lots'
+import type { ChampsLot } from '~/api/roadmap.types'
 import { partiesTrimestre } from '~/utils/trimestres'
 import ChampsDatesLot from './ChampsDatesLot.vue'
 
@@ -11,7 +12,7 @@ import ChampsDatesLot from './ChampsDatesLot.vue'
  * en texte. Le trimestre effectif, le lot précédent (`suiteDe`) et l'alerte « avant le démarrage » viennent du serveur ; rien n'est calculé ici.
  */
 const props = defineProps<{ lot: LotInitApi; modifiable: boolean; occupe: boolean; trimestres: readonly string[]; choix: readonly ChoixEquipeApi[]; equipeInitiative: EquipeLueApi | null; demarrageInitiative: string | null; reste?: number | undefined; dureeInitiative?: number | null | undefined }>()
-const emit = defineEmits<{ modifier: [champs: Record<string, unknown>] }>()
+const emit = defineEmits<{ modifier: [champs: ChampsLot] }>()
 const { t } = useI18n()
 
 const demarrage = ref(props.lot.demarrage ?? '')

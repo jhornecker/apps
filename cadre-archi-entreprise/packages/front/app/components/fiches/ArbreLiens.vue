@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useApiAdherences } from '~/api/adherences'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useI18n } from 'vue-i18n'
 import IdLink from '~/components/socle/IdLink.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
@@ -15,7 +17,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import FenetreEnjeuxServis from './FenetreEnjeuxServis.vue'
 import TableauEnjeuxServis from './TableauEnjeuxServis.vue'
-import { corpsLienEnjeu, type LigneEnjeuServi, type ReponseEnjeuxServis } from '~/utils/enjeux-servis'
+import { corpsLienEnjeu, type LigneEnjeuServi } from '~/utils/enjeux-servis'
 
 /**
  * Les listes de liens d'une fiche en arbre : l'objet se démultiplie en branches (une par section), qui déroulent leurs éléments
@@ -27,6 +29,8 @@ const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string] }>()
 const { t, te } = useI18n()
 const api = useApi()
+const apiEnjeux = useApiEnjeux()
+const apiAdherences = useApiAdherences()
 
 type Feuille = { id: string; titre: string; statut: string | null; niveau: NiveauEtat; attribut: string | null; type: TypeObjet | undefined; /** Branche « Enjeux servis » : lien direct (retirable) ou via un gap (calculé). */ servi?: LigneEnjeuServi }
 type Branche = {
@@ -52,7 +56,7 @@ const fenetreEnjeux = ref(false)
 const CLE_ENJEUX_SERVIS = 'enjeux_servis'
 const chargerEnjeuxServis = async (): Promise<void> => {
   try {
-    enjeuxServis.value = (await api.lire<ReponseEnjeuxServis>(`enjeux-servis?initiative=${encodeURIComponent(props.fiche.id)}`)).lignes
+    enjeuxServis.value = (await apiEnjeux.lireEnjeuxServis({ initiative: props.fiche.id })).lignes
   } catch {
     enjeuxServis.value = undefined
   }
@@ -76,7 +80,7 @@ onMounted(async () => {
   if (!estInitiative.value) return
   void chargerEnjeuxServis()
   try {
-    dependances.value = await api.lire<DependancesInitiativeApi>(`objets/${encodeURIComponent(props.fiche.id)}/dependances`)
+    dependances.value = await apiAdherences.lireDependancesInitiative({ id: props.fiche.id })
   } catch {
     dependances.value = undefined
   }

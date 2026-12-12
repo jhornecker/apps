@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useEnvoi } from '~/composables/useEnvoi'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import type { EnjeuOperationnelApi } from '~/utils/enjeux-okr'
-import type { MatriceGapsApi } from '~/utils/matrice-gaps'
 
 /**
  * Rattache des gaps existants à un enjeu opérationnel : la liste vient de la matrice des gaps (gaps sans enjeu d'abord), chaque rattachement est
@@ -14,6 +14,7 @@ const props = defineProps<{ enjeu: EnjeuOperationnelApi }>()
 const emit = defineEmits<{ ferme: []; rattache: []; creer: [] }>()
 const { t } = useI18n()
 const api = useApi()
+const apiEnjeux = useApiEnjeux()
 const { envoi, erreur, executer } = useEnvoi()
 type Candidat = { id: string; titre: string; enjeu: string | null }
 const candidats = ref<Candidat[]>([])
@@ -21,7 +22,7 @@ const choisis = ref<string[]>([])
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 onMounted(async () => {
   try {
-    const m = await api.lire<MatriceGapsApi>('matrice-gaps')
+    const m = await apiEnjeux.lireMatriceGaps({ requete: '' })
     const tous = m.groupes.flatMap((g) => g.gaps.map((gap) => ({ id: gap.id, titre: gap.titre, enjeu: g.enjeu === null ? null : g.enjeu.id })))
     candidats.value = tous.filter((c) => c.enjeu !== props.enjeu.id).sort((a, b) => Number(a.enjeu !== null) - Number(b.enjeu !== null) || a.id.localeCompare(b.id))
     etat.value = 'pret'

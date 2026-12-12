@@ -1,6 +1,7 @@
 import { useApiFlash } from '~/api/flash'
-import { calculerBadges, type SourceListe, type SourceMatrice } from '~/utils/badges'
+import { calculerBadges, type SourceListe } from '~/utils/badges'
 import type { Badges } from '~/utils/menu'
+import { useApiEnjeux } from '~/api/enjeux'
 
 /**
  * Badges du menu : agrège des requêtes existantes. Une source en erreur masque son badge, jamais la page.
@@ -10,6 +11,7 @@ export const useBadges = () => {
   const badges = useState<Badges>('badges', () => ({}))
   const api = useApi()
   const apiFlash = useApiFlash()
+  const apiEnjeux = useApiEnjeux()
   const { etat } = useSession()
   const recharger = async (): Promise<void> => {
     if (etat.value.sansRole === true) {
@@ -18,7 +20,7 @@ export const useBadges = () => {
     }
     const [flash, matrice, regles, technologies] = await Promise.all([
       apiFlash.lireFlash().catch(() => undefined),
-      api.lire<SourceMatrice>('matrice-gaps').catch(() => undefined),
+      apiEnjeux.lireMatriceGaps({ requete: '' }).catch(() => undefined),
       api.lire<SourceListe>('objets?type=regle&statut=active').catch(() => undefined),
       api.lire<SourceListe>('objets?type=technologie&statut=active').catch(() => undefined),
     ])

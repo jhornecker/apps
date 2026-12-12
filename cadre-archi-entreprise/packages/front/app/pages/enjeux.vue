@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiEnjeux } from '~/api/enjeux'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import ArbreEnjeux from '~/components/enjeux/ArbreEnjeux.vue'
 import DialogueOperationnel from '~/components/enjeux/DialogueOperationnel.vue'
@@ -18,7 +19,7 @@ import { lienFiche } from '~/utils/ids'
  * sur la liste simple d'avant (`ListeObjets`). Présentation seulement : le serveur range, compte et décide des droits.
  */
 const { t } = useI18n()
-const api = useApi()
+const api = useApiEnjeux()
 const { aRole } = useSession()
 const arbre = ref<ArbreEnjeuxApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'liste'>('chargement')
@@ -32,7 +33,7 @@ const peutAjouter = computed(() => aRole('architecte'))
 
 const charger = async (): Promise<void> => {
   try {
-    arbre.value = await api.lire<ArbreEnjeuxApi>('enjeux/arbre')
+    arbre.value = await api.lireArbreEnjeux()
     etat.value = 'pret'
   } catch (e) {
     // Route absente (serveur pas encore à jour) : la liste simple reste utilisable ; toute autre panne est montrée.

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
 import ArbreOrdreConstruction from '~/components/adherences/ArbreOrdreConstruction.vue'
 import AttendOrdre from '~/components/adherences/AttendOrdre.vue'
@@ -22,13 +23,13 @@ const choisirRendu = (cle: string): void => {
   rendu.value = cle === 'liste' ? 'liste' : 'arbre'
 }
 const { t } = useI18n()
-const api = useApi()
+const api = useApiAdherences()
 const ordre = ref<OrdreConstructionApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
   try {
-    ordre.value = await api.lire<OrdreConstructionApi>('adherences/ordre')
+    ordre.value = await api.lireOrdreConstruction()
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
