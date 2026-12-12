@@ -77,6 +77,34 @@ const avecDatesDeLivraison = async (deps: DepsEcriture, objet: Objet): Promise<O
   return daterLivraisons(avant.valeur, objet, deps.horloge.aujourdhui())
 }
 
+/** Chaque lien vise un objet existant ; un enjeu abandonné ne reçoit plus de lien direct ; une application n'utilise que des versions connues d'une technologie. */
+const controlerLiens = async (deps: DepsEcriture, objet: Objet, nouveauxSert: readonly Lien[]): Promise<ErreurCommande | null> => {
+  for (const lien of objet.liens) {
+    // Une cible de lot (`depend_de`) n'a pas de fichier : son existence est vérifiée par la commande qui pose le lien.
+    const visee = objetCible(lien)
+    if (visee === null) continue
+    const cible = await deps.depot.lire(visee)
+    if (!cible.ok) return { code: 'objet_introuvable', id: lien.cible }
+    // RG-IEJ-03 : un enjeu abandonné ne reçoit plus de nouveau lien direct.
+    if (nouveauxSert.includes(lien) && cible.valeur.statut === 'abandonne') return validation('lien.cible', 'enjeu_abandonne')
+    // UX-E10-F04 (LLD N4-3) : une application n'utilise que des versions connues de la technologie.
+    if (cible.valeur.type === 'technologie' && versionsInconnues(lien, cible.valeur).length > 0) return validation('lien.versions', 'version_inconnue')
+  }
+  return null
+}
+
+/** RG-IEJ-04 : un enjeu déjà servi par un gap actif visé par l'initiative n'est pas doublé en direct. */
+const controlerDoublonSert = async (deps: DepsEcriture, objet: Objet, nouveauxSert: readonly Lien[]): Promise<ErreurCommande | null> => {
+  if (nouveauxSert.length === 0) return null
+  for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
+    const gap = await deps.depot.lire(vise.cible as ObjetId)
+    if (!gap.ok || gap.valeur.statut === 'abandonne') continue
+    const doublon = nouveauxSert.find((n) => gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === n.cible))
+    if (doublon !== undefined) return validation('lien.cible', 'deja_servi_via_gap')
+  }
+  return null
+}
+
 /**
  * Valide un objet sans rien écrire : schéma zod, cohérence du domaine (avec les ADR courants), liens vers des objets
  * existants. `modifieLe` et `modifiePar` viennent de l'horloge et de l'identité, jamais de l'appelant.
@@ -100,26 +128,10 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
   }
   // RG-IEJ-04 (via un gap) : seuls les nouveaux liens directs `sert` d'une initiative sont contrôlés ; un gap abandonné ne compte pas.
   const nouveauxSert = objet.type === 'initiative' ? objet.liens.filter((l) => l.type === 'sert' && !(avantObjet?.liens ?? []).some((x) => x.type === 'sert' && x.cible === l.cible)) : []
-  for (const lien of objet.liens) {
-    // Une cible de lot (`depend_de`) n'a pas de fichier : son existence est vérifiée par la commande qui pose le lien.
-    const visee = objetCible(lien)
-    if (visee === null) continue
-    const cible = await deps.depot.lire(visee)
-    if (!cible.ok) return err({ code: 'objet_introuvable', id: lien.cible })
-    // RG-IEJ-03 : un enjeu abandonné ne reçoit plus de nouveau lien direct.
-    if (nouveauxSert.includes(lien) && cible.valeur.statut === 'abandonne') return err(validation('lien.cible', 'enjeu_abandonne'))
-    // UX-E10-F04 (LLD N4-3) : une application n'utilise que des versions connues de la technologie.
-    if (cible.valeur.type === 'technologie' && versionsInconnues(lien, cible.valeur).length > 0) return err(validation('lien.versions', 'version_inconnue'))
-  }
-  // RG-IEJ-04 : un enjeu déjà servi par un gap actif visé par l'initiative n'est pas doublé en direct.
-  if (nouveauxSert.length > 0) {
-    for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
-      const gap = await deps.depot.lire(vise.cible as ObjetId)
-      if (!gap.ok || gap.valeur.statut === 'abandonne') continue
-      const doublon = nouveauxSert.find((n) => gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === n.cible))
-      if (doublon !== undefined) return err(validation('lien.cible', 'deja_servi_via_gap'))
-    }
-  }
+  const refusLiens = await controlerLiens(deps, objet, nouveauxSert)
+  if (refusLiens !== null) return err(refusLiens)
+  const refusDoublon = await controlerDoublonSert(deps, objet, nouveauxSert)
+  if (refusDoublon !== null) return err(refusDoublon)
   return ok(objet)
 }
 

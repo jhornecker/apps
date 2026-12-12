@@ -1,4 +1,4 @@
-import type { DateIso, DestinataireRole, RegleAlerte, ReglagesNotifications } from '@cadre/domaine'
+import type { DateIso, Decision, DestinataireRole, Initiative, Instance, RegleAlerte, ReglagesNotifications } from '@cadre/domaine'
 import { JOUR_MS, tous, tousVisibles, type DepsRequete } from '../requetes/commun.ts'
 
 /** Une alerte : un objet, la revue qui la motive, et les identifiants (IdP) de ceux qui doivent la recevoir. */
@@ -27,6 +27,82 @@ const resoudre = (
   sources: Readonly<Record<DestinataireRole, readonly (string | null | undefined)[]>>,
 ): readonly string[] => [...new Set(roles.flatMap((r) => sources[r]).filter((id): id is string => typeof id === 'string' && id.trim() !== ''))]
 
+/** Ce que les trois règles partagent pour une revue à venir. */
+type ContexteRevue = {
+  readonly revue: Instance
+  readonly jours: number
+  readonly architectes: readonly string[]
+  /** ADR « requis avant » cette revue, ou déjà inscrits à son ordre du jour, et encore à trancher. */
+  readonly adrsDeLaRevue: readonly Decision[]
+  readonly initiativeDe: (a: Decision) => Initiative | undefined
+  readonly cle: (regle: RegleAlerte, objet: string) => string
+  readonly base: { revue: string; dateRevue: DateIso; jours: number }
+}
+
+const adrAvantRevue = (c: ContexteRevue, r: ReglagesNotifications['adrAvantRevue']): Alerte[] => {
+  if (!r.actif || c.jours > r.delaiJours) return []
+  const alertes: Alerte[] = []
+  for (const adr of c.adrsDeLaRevue) {
+    if (!adr.liens.some((l) => l.type === 'decide_pour' && l.requisAvant === c.revue.id)) continue
+    alertes.push({
+      ...c.base,
+      regle: 'adr_avant_revue',
+      objet: adr.id,
+      titre: adr.titre,
+      cle: c.cle('adr_avant_revue', adr.id),
+      destinataires: resoudre(r.destinataires, {
+        architecte: c.architectes,
+        decideur: [adr.decideur],
+        porteur: [c.initiativeDe(adr)?.porteur],
+        membre: c.revue.membres,
+      }),
+    })
+  }
+  return alertes
+}
+
+const revueProche = (c: ContexteRevue, r: ReglagesNotifications['revueProche']): Alerte[] => {
+  if (!r.actif || c.jours > r.delaiJours) return []
+  return [{
+    ...c.base,
+    regle: 'revue_proche',
+    objet: c.revue.id,
+    titre: c.revue.titre,
+    cle: c.cle('revue_proche', c.revue.id),
+    destinataires: resoudre(r.destinataires, {
+      architecte: c.architectes,
+      decideur: c.adrsDeLaRevue.map((a) => a.decideur),
+      porteur: c.adrsDeLaRevue.map((a) => c.initiativeDe(a)?.porteur),
+      membre: c.revue.membres,
+    }),
+  }]
+}
+
+const dossierIncomplet = (c: ContexteRevue, r: ReglagesNotifications['dossierIncomplet']): Alerte[] => {
+  if (!r.actif || c.jours > r.delaiJours) return []
+  const alertes: Alerte[] = []
+  const vus = new Set<string>()
+  for (const adr of c.adrsDeLaRevue) {
+    const ini = c.initiativeDe(adr)
+    if (ini === undefined || vus.has(ini.id) || STATUTS_INITIATIVE_FERMES.has(ini.statut) || ini.completude >= r.seuil) continue
+    vus.add(ini.id)
+    alertes.push({
+      ...c.base,
+      regle: 'dossier_incomplet',
+      objet: ini.id,
+      titre: ini.titre,
+      cle: c.cle('dossier_incomplet', ini.id),
+      destinataires: resoudre(r.destinataires, {
+        architecte: c.architectes,
+        decideur: [adr.decideur],
+        porteur: [ini.porteur],
+        membre: c.revue.membres,
+      }),
+    })
+  }
+  return alertes
+}
+
 /**
  * Alertes à émettre au `jour`, d'après les trois règles du MVP. Pure : lit l'index, n'écrit rien.
  * Seules les revues à venir (planifiée, ordre du jour validé) et dont la date n'est pas passée comptent.
@@ -45,9 +121,6 @@ export const evaluerAlertes = async (
     if (!STATUTS_REVUE_A_VENIR.has(revue.statut)) continue
     const jours = joursAvant(jour, revue.date)
     if (jours < 0) continue
-    const base = { revue: revue.id as string, dateRevue: revue.date, jours }
-    const cle = (regle: RegleAlerte, objet: string): string => `${regle}|${objet}|${revue.id}|${revue.date}`
-
     // ADR « requis avant » cette revue, ou déjà inscrits à son ordre du jour, et encore à trancher : un ADR décidé
     // ne justifie ni « revue proche » ni « dossier incomplet ».
     const adrsDeLaRevue = adrs.filter(
@@ -55,72 +128,18 @@ export const evaluerAlertes = async (
         STATUTS_ADR_ATTENDU.has(a.statut) &&
         a.liens.some((l) => (l.type === 'decide_pour' && l.requisAvant === revue.id) || (l.type === 'inscrit_a' && l.cible === revue.id)),
     )
-    /** Initiative visée par l'ADR : le lien `decide_pour` qui exige cette revue, à défaut le premier. */
-    const initiativeDe = (a: (typeof adrs)[number]) => {
-      const liens = a.liens.filter((l) => l.type === 'decide_pour')
-      const lien = liens.find((l) => l.requisAvant === revue.id) ?? liens[0]
-      return lien === undefined ? undefined : initiativeParId.get(lien.cible)
+    const c: ContexteRevue = {
+      revue, jours, architectes, adrsDeLaRevue,
+      // Initiative visée par l'ADR : le lien `decide_pour` qui exige cette revue, à défaut le premier.
+      initiativeDe: (a) => {
+        const liens = a.liens.filter((l) => l.type === 'decide_pour')
+        const lien = liens.find((l) => l.requisAvant === revue.id) ?? liens[0]
+        return lien === undefined ? undefined : initiativeParId.get(lien.cible)
+      },
+      cle: (regle, objet) => `${regle}|${objet}|${revue.id}|${revue.date}`,
+      base: { revue: revue.id as string, dateRevue: revue.date, jours },
     }
-
-    const r1 = reglages.adrAvantRevue
-    if (r1.actif && jours <= r1.delaiJours) {
-      for (const adr of adrsDeLaRevue) {
-        if (!adr.liens.some((l) => l.type === 'decide_pour' && l.requisAvant === revue.id)) continue
-        alertes.push({
-          ...base,
-          regle: 'adr_avant_revue',
-          objet: adr.id,
-          titre: adr.titre,
-          cle: cle('adr_avant_revue', adr.id),
-          destinataires: resoudre(r1.destinataires, {
-            architecte: architectes,
-            decideur: [adr.decideur],
-            porteur: [initiativeDe(adr)?.porteur],
-            membre: revue.membres,
-          }),
-        })
-      }
-    }
-
-    const r2 = reglages.revueProche
-    if (r2.actif && jours <= r2.delaiJours) {
-      alertes.push({
-        ...base,
-        regle: 'revue_proche',
-        objet: revue.id,
-        titre: revue.titre,
-        cle: cle('revue_proche', revue.id),
-        destinataires: resoudre(r2.destinataires, {
-          architecte: architectes,
-          decideur: adrsDeLaRevue.map((a) => a.decideur),
-          porteur: adrsDeLaRevue.map((a) => initiativeDe(a)?.porteur),
-          membre: revue.membres,
-        }),
-      })
-    }
-
-    const r3 = reglages.dossierIncomplet
-    if (r3.actif && jours <= r3.delaiJours) {
-      const vus = new Set<string>()
-      for (const adr of adrsDeLaRevue) {
-        const ini = initiativeDe(adr)
-        if (ini === undefined || vus.has(ini.id) || STATUTS_INITIATIVE_FERMES.has(ini.statut) || ini.completude >= r3.seuil) continue
-        vus.add(ini.id)
-        alertes.push({
-          ...base,
-          regle: 'dossier_incomplet',
-          objet: ini.id,
-          titre: ini.titre,
-          cle: cle('dossier_incomplet', ini.id),
-          destinataires: resoudre(r3.destinataires, {
-            architecte: architectes,
-            decideur: [adr.decideur],
-            porteur: [ini.porteur],
-            membre: revue.membres,
-          }),
-        })
-      }
-    }
+    alertes.push(...adrAvantRevue(c, reglages.adrAvantRevue), ...revueProche(c, reglages.revueProche), ...dossierIncomplet(c, reglages.dossierIncomplet))
   }
   return alertes
 }
