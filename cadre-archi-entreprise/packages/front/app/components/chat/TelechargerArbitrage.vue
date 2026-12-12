@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { urlArbitrageChat } from '~/api/chat'
 
 /**
  * « Télécharger le fichier à modifier (n lignes) » (UX-E13-L5, F09) : un lien `download` vers `GET chat/conversations/:id/propositions/:p/arbitrage.xlsx`,
@@ -8,7 +9,7 @@ import { useI18n } from 'vue-i18n'
  */
 const props = defineProps<{ conversation: string; proposition: string; lignes: number }>()
 const { t, n } = useI18n()
-const chemin = `/api/chat/conversations/${encodeURIComponent(props.conversation)}/propositions/${encodeURIComponent(props.proposition)}/arbitrage.xlsx`
+const chemin = urlArbitrageChat(props)
 </script>
 
 <template>

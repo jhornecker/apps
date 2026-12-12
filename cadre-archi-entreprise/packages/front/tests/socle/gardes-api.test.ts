@@ -152,6 +152,11 @@ const FICHIERS_MIGRES: readonly string[] = [
   'composables/useCampagneCourante.ts',
   'composables/useGrilleGestes.ts',
   'pages/arbitrage.vue',
+  // Étape 9 (partie chat) : chat assistant.
+  'components/chat/TelechargerArbitrage.vue',
+  'composables/useChat.ts',
+  'composables/useLignesMasse.ts',
+  'utils/chat-session.ts',
 ]
 
 /** Préfixes migrés : chaque client exporte `PREFIXES` (par exemple `['budget/']`). */

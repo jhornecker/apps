@@ -1,15 +1,14 @@
 import { computed, ref } from 'vue'
+import type { ApiChat } from '~/api/chat'
 import { base64 } from '~/utils/base64'
 import {
   creerAnalyseurSse, ecrireEtatPanneau, lireEtatPanneau,
   type BlocChat, type ChoixCorrespondanceApi, type ContextePageApi, type ReponseQuestionApi, type ConversationVueApi, type EtatChatApi, type EvenementFlux, type MessageVueApi, type PropositionVueApi, type ResumeConversationApi,
 } from '~/utils/chat'
 
-/** Ce dont la session a besoin : lecture, écriture JSON, écriture en flux (SSE) et stockage du navigateur. Injectés : testable sans Nuxt. */
+/** Ce dont la session a besoin : le client d'API du chat (lectures, commandes, flux SSE) et le stockage du navigateur. Injectés : testable sans Nuxt. */
 export type OutilsChat = {
-  lire: <T>(chemin: string) => Promise<T>
-  ecrire: <T>(chemin: string, methode: 'POST', corps?: unknown) => Promise<T>
-  flux: (chemin: string, corps: unknown, signal?: AbortSignal) => Promise<Response>
+  api: ApiChat
   /** Contexte de la page affichée, envoyé avec chaque message (UX-E13-L1, F01) ; absent : `autre`. */
   contexte?: () => ContextePageApi
   /** Appelé avec l'ID d'un objet que l'assistant vient d'enregistrer : la page qui l'affiche se relit. */
@@ -123,14 +122,14 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   const chargerEtat = async (): Promise<void> => {
     try {
-      etat.value = await outils.lire<EtatChatApi>('chat/etat')
+      etat.value = await outils.api.lireEtatChat()
     } catch {
       etat.value = { actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }
     }
   }
   const listerConversations = async (): Promise<void> => {
     try {
-      conversations.value = await outils.lire<ResumeConversationApi[]>('chat/conversations')
+      conversations.value = await outils.api.listerConversations()
     } catch {
       conversations.value = []
     }
@@ -168,7 +167,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
   const recharger = async (): Promise<void> => {
     if (courante.value === null) return
     try {
-      courante.value = await outils.lire<ConversationVueApi>(`chat/conversations/${courante.value.id}`)
+      courante.value = await outils.api.lireConversation({ id: courante.value.id })
       suivreEnregistrements(true)
     } catch (e) {
       erreur.value = codeDeErreurFetch(e)
@@ -199,7 +198,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     locaux.value = []
     try {
       signalees.clear()
-      courante.value = await outils.lire<ConversationVueApi>(`chat/conversations/${id}`)
+      courante.value = await outils.api.lireConversation({ id })
       suivreEnregistrements(false)
       vue.value = 'conversation'
       if (masseEnCours()) void suivreMasse()
@@ -219,7 +218,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     locaux.value = []
     degrade.value = false
     try {
-      const c = await outils.ecrire<{ id: string }>('commandes/creerConversation', 'POST', {})
+      const c = await outils.api.creerConversation()
       await choisir(c.id)
       await listerConversations()
     } catch (e) {
@@ -229,7 +228,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   const supprimer = async (id: string): Promise<void> => {
     try {
-      await outils.ecrire('commandes/supprimerConversation', 'POST', { id })
+      await outils.api.supprimerConversation({ id })
       if (courante.value?.id === id) {
         courante.value = null
         memoriser()
@@ -306,7 +305,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     controleur = new AbortController()
     const vus: string[] = []
     try {
-      const r = await outils.flux('chat/messages', { conversation: conversation.id, texte: t, contexte: outils.contexte?.() ?? { page: 'autre' }, ...(reponse === undefined ? {} : { reponse }), ...(reponseQuestion === undefined ? {} : { reponseQuestion }) }, controleur.signal)
+      const r = await outils.api.envoyerMessage({ conversation: conversation.id, texte: t, contexte: outils.contexte?.() ?? { page: 'autre' }, ...(reponse === undefined ? {} : { reponse }), ...(reponseQuestion === undefined ? {} : { reponseQuestion }) }, controleur.signal)
       if (!r.ok) {
         erreur.value = await codeDeReponse(r)
         locaux.value = []
@@ -347,7 +346,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
     try {
       for (const f of fichiers) {
         try {
-          await outils.ecrire('commandes/deposerFichierChat', 'POST', { conversation: id, nom: f.name, contenuBase64: base64(new Uint8Array(await f.arrayBuffer())) })
+          await outils.api.deposerFichierChat({ conversation: id, nom: f.name, contenuBase64: base64(new Uint8Array(await f.arrayBuffer())) })
         } catch (e) {
           erreur.value = codeDeErreurFetch(e)
           break
@@ -359,13 +358,13 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
-  const agirSurProposition = async (id: string, commande: string, corps: Record<string, unknown>, suivre = false): Promise<boolean> => {
+  const agirSurProposition = async (id: string, agir: (e: { conversation: string; proposition: string }) => Promise<unknown>, suivre = false): Promise<boolean> => {
     if (courante.value === null || occupees.value.includes(id)) return false
     erreur.value = null
     occupees.value = [...occupees.value, id]
     if (suivre) void suivreMasse(() => occupees.value.includes(id))
     try {
-      await outils.ecrire(`commandes/${commande}`, 'POST', { conversation: courante.value.id, proposition: id, ...corps })
+      await agir({ conversation: courante.value.id, proposition: id })
       return true
     } catch (e) {
       erreur.value = codeDeErreurFetch(e)
@@ -375,16 +374,16 @@ export const creerSessionChat = (outils: OutilsChat) => {
       await recharger()
     }
   }
-  const confirmer = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerProposition', { jeton })
+  const confirmer = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerProposition({ ...e, jeton }))
   /** « Oui, enregistrer » d'une modification : même jeton, même route que le « oui » tapé (le serveur reconnaît le mot ; le front ne l'interprète pas). */
-  const confirmerModification = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerModification', { jeton })
+  const confirmerModification = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerModification({ ...e, jeton }))
   /** « Oui, appliquer les n lignes » : même jeton que le « oui » tapé ; le serveur applique par paquets, la session relit la progression. */
-  const confirmerMasse = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerMasse', { jeton }, true)
+  const confirmerMasse = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.confirmerMasse({ ...e, jeton }), true)
   /** « Reprendre » une application interrompue : le serveur rejoue les lignes non tentées (les mêmes lignes, les mêmes valeurs). */
-  const reprendreMasse = (id: string): Promise<boolean> => agirSurProposition(id, 'reprendreMasse', {}, true)
+  const reprendreMasse = (id: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.reprendreMasse(e), true)
   /** « Arrêter » une application en cours : le serveur s'arrête à la fin du paquet en cours (`arretDemande`), les lignes faites restent faites. Le geste est servi (`gestes.arreter`). */
-  const arreterMasse = (id: string): Promise<boolean> => agirSurProposition(id, 'arreterMasse', {}, true)
-  const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, 'annulerProposition', {})
+  const arreterMasse = (id: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.arreterMasse(e), true)
+  const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, (e) => outils.api.annulerProposition(e))
 
   const ouvrir = async (): Promise<void> => {
     ouvert.value = true
