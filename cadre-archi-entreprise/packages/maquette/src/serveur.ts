@@ -1,4 +1,4 @@
-import { LIMITES_CHAT } from '@cadre/application'
+import { limitesAffichees } from '@cadre/application'
 import { ROLES, type Role } from '@cadre/domaine'
 import { routeSansRole } from '../../api/src/routes-sans-role.ts'
 import { AdaptateurAbsent, composer } from './composition.ts'
@@ -77,7 +77,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: nomDe(personne) } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
     'GET /api/moi': () => ({ id: personne, roles: rolesDe(personne) }),
-    'GET /api/chat/etat': () => ({ actif: false, limites: { messageCaracteres: LIMITES_CHAT.messageCaracteres, messagesUtilisateur: LIMITES_CHAT.messagesUtilisateur, fichiers: LIMITES_CHAT.fichiers, conversations: LIMITES_CHAT.conversations } }),
+    'GET /api/chat/etat': () => ({ actif: false, limites: limitesAffichees() }),
   }
   /** Toutes les routes servies : les routes manuelles, puis celles du vrai serveur. */
   const routes = async (): Promise<{ manuelles: string[]; reelles: string[] }> => ({
