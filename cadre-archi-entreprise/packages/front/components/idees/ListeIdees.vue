@@ -120,7 +120,7 @@ const soutenir = async (l: LigneIdee): Promise<void> => {
             class="vote"
             :class="{ actif: (ligne as unknown as LigneIdee).aVote }"
             :aria-pressed="(ligne as unknown as LigneIdee).aVote"
-            :aria-label="t('ideation.vote.aria', { n: (ligne as unknown as LigneIdee).votes })"
+            :aria-label="t('ideation.vote.aria_ligne', { titre: (ligne as unknown as LigneIdee).titre, n: (ligne as unknown as LigneIdee).votes })"
             :disabled="envoi"
             @click="soutenir(ligne as unknown as LigneIdee)"
           >

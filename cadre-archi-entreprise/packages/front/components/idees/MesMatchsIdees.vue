@@ -73,6 +73,7 @@ const retirer = async (m: MatchIdee): Promise<void> => {
           type="button"
           class="bouton petit"
           :disabled="envoi"
+          :aria-label="t('ideation.matchs.retirer_aria', { titre: m.titre })"
           @click="retirer(m)"
         >
           {{ t('ideation.matchs.retirer') }}

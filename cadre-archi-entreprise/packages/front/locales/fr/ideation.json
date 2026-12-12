@@ -56,8 +56,8 @@
     "valeur": "+{n}",
     "soutenir": "Soutenir cette idée",
     "retirer": "Retirer mon soutien",
-    "aria": "{n} soutiens",
-    "ferme": "Les votes sont fermés : l'idée n'est plus à l'étude."
+    "ferme": "Les votes sont fermés : l'idée n'est plus à l'étude.",
+    "aria_ligne": "Soutenir « {titre} » ({n} soutiens)"
   },
   "fiche": {
     "retour": "Toutes les idées",
@@ -170,7 +170,10 @@
     "ouvrir": "Voir la fiche",
     "vide_titre": "Vous avez tout vu",
     "vide_texte": "Plus aucune idée à départager pour l'instant. Retrouvez celles que vous aimez dans « Mes matchs ».",
-    "visuel": "Visuel de l'idée {titre}"
+    "visuel": "Visuel de l'idée {titre}",
+    "annonce_aime": "« {titre} » ajoutée à vos matchs.",
+    "annonce_passee": "« {titre} » écartée de votre pile.",
+    "annonce_suivante": "Idée suivante : « {titre} »."
   },
   "matchs": {
     "affinite": "{n} % d'affinité",
@@ -179,7 +182,8 @@
     "retirer": "Retirer",
     "vide_titre": "Pas encore de match",
     "vide_texte": "Les idées que vous aimez dans le Matcher apparaissent ici.",
-    "votes": "{n} soutiens"
+    "votes": "{n} soutiens",
+    "retirer_aria": "Retirer « {titre} » de mes matchs"
   },
   "expire_le": "Expire le {date}",
   "archive": {

@@ -37,11 +37,15 @@ const piocher = async (): Promise<void> => {
 }
 onMounted(piocher)
 
-const suivante = async (): Promise<void> => {
+/** Annonce pour les lecteurs d'écran (région `role="status"`) : le geste fait, puis la carte suivante ; la confirmation visuelle (tampon) leur est cachée. */
+const annonce = ref('')
+const suivante = async (fait = ''): Promise<void> => {
   cartes.value = cartes.value.slice(1)
   restantes.value = Math.max(0, restantes.value - 1)
   emit('change')
   if (cartes.value.length === 0) await piocher()
+  const prochaine = carte.value
+  annonce.value = `${fait} ${prochaine === undefined ? '' : t('ideation.matcher.annonce_suivante', { titre: prochaine.titre })}`.trim()
 }
 const aimer = async (): Promise<void> => {
   const c = carte.value
@@ -50,14 +54,14 @@ const aimer = async (): Promise<void> => {
     tampon.value = true
     setTimeout(() => {
       tampon.value = false
-      void suivante()
+      void suivante(t('ideation.matcher.annonce_aime', { titre: c.titre }))
     }, 450)
   }
 }
 const passer = async (): Promise<void> => {
   const c = carte.value
   if (c === undefined) return
-  if (await executer(() => api.ecrire('commandes/passerIdee', 'POST', { id: c.id, passee: true }))) await suivante()
+  if (await executer(() => api.ecrire('commandes/passerIdee', 'POST', { id: c.id, passee: true }))) await suivante(t('ideation.matcher.annonce_passee', { titre: c.titre }))
 }
 const incorporer = async (): Promise<void> => {
   const c = carte.value
@@ -76,6 +80,12 @@ const incorpore = async (initiative: string): Promise<void> => {
 
 <template>
   <div class="matcher">
+    <p
+      class="visuel-cache"
+      role="status"
+    >
+      {{ annonce }}
+    </p>
     <Chargement v-if="!charge" />
     <EtatVide
       v-else-if="carte === undefined"
@@ -158,6 +168,7 @@ const incorpore = async (initiative: string): Promise<void> => {
 </template>
 
 <style scoped>
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .matcher { display: grid; justify-items: center; gap: 1rem; padding: 1rem 0; }
 .carte-idee { position: relative; width: min(28rem, 100%); overflow: hidden; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); }
 .expire { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; font-weight: 600; }
