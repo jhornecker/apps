@@ -11,6 +11,12 @@ const absentOuErreur = (e: unknown): undefined => {
 
 const FICHIER = /^(LOT-\d{1,6})\.json$/
 
+/** Lot lisible et valide d'un fichier ; `undefined` si le fichier manque ou n'est pas du JSON. */
+const lireLotPourPurge = async (chemin: string): Promise<ReturnType<typeof LotEcriture.safeParse> | undefined> => {
+  const texte = await readFile(chemin, 'utf8').catch(() => undefined)
+  try { return texte === undefined ? undefined : LotEcriture.safeParse(JSON.parse(texte)) } catch { return undefined }
+}
+
 /**
  * Lots d'écriture : **hors du référentiel** (jamais indexés avec les objets, jamais dans l'export) et **par utilisateur** :
  * `<racine>/<empreinte(utilisateur)>/LOT-n.json`. Chaque lecture revalide par zod et vérifie le propriétaire ; écriture atomique, mode 0600.
@@ -83,9 +89,7 @@ export class DepotLotsFichiers implements DepotLots {
     for (const d of (await readdir(this.#racine).catch(absentOuErreur)) ?? []) {
       for (const nom of (await readdir(join(this.#racine, d)).catch(() => [] as string[]))) {
         if (!FICHIER.test(nom)) continue
-        const texte = await readFile(join(this.#racine, d, nom), 'utf8').catch(() => undefined)
-        let lu: ReturnType<typeof LotEcriture.safeParse> | undefined
-        try { lu = texte === undefined ? undefined : LotEcriture.safeParse(JSON.parse(texte)) } catch { lu = undefined }
+        const lu = await lireLotPourPurge(join(this.#racine, d, nom))
         if (lu?.success === true && lu.data.modifieLe < avant) { await rm(join(this.#racine, d, nom), { force: true }); n++ }
       }
     }

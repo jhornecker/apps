@@ -144,29 +144,37 @@ const validerMise = (mise: MiseEnForme): void => {
   for (const h of mise.surlignees) if (h.ligne < 1 || h.colonne < 1 || h.ligne > 5100 || h.colonne > 100) throw new Error('mise_en_forme_invalide')
 }
 
+/** Cellule d'une feuille : vide (écrite seulement si surlignée), nombre, booléen ou texte (préfixé contre l'injection de formule). */
+const celluleClasseur = (v: string | number | boolean | null, j: number, n: number, st: number | undefined): string => {
+  const ref = `${lettres(j)}${String(n)}`
+  if (v === null || v === '') return st === undefined ? '' : `<c r="${ref}" s="${String(st)}"/>`
+  if (typeof v === 'number') return `<c r="${ref}"${st === undefined ? '' : ` s="${String(st)}"`}><v>${String(v)}</v></c>`
+  if (typeof v === 'boolean') return `<c r="${ref}" t="b"${st === undefined ? '' : ` s="${String(st)}"`}><v>${v ? '1' : '0'}</v></c>`
+  // Texte : format texte (`@`) pour qu'Excel ne transforme ni « P1 » ni « 2027-T3 », et préfixe contre l'injection de formule.
+  const prefixe = injectable(v)
+  return cellule(j, n, v, st === undefined ? (prefixe ? S_DONNEES_PREFIXE : S_DONNEES) : (prefixe ? S_SURLIGNE_PREFIXE : st))
+}
+
+const colonnesXml = (largeurs: readonly { colonne: number; largeur: number }[]): string =>
+  largeurs.length === 0 ? '' : `<cols>${[...largeurs].sort((a, b) => a.colonne - b.colonne).map((w) => `<col min="${String(w.colonne)}" max="${String(w.colonne)}" width="${String(Math.min(w.largeur, 255))}" customWidth="1"/>`).join('')}</cols>`
+
+const clesSurlignees = (f: Classeur['feuilles'][number], mise: MiseEnForme | undefined): ReadonlySet<string> =>
+  new Set((mise?.surlignees ?? []).filter((h) => h.feuille === f.nom).map((h) => `${String(h.ligne)}:${String(h.colonne)}`))
+
+const ligneClasseur = (cells: Classeur['feuilles'][number]['lignes'][number], n: number, surlignees: ReadonlySet<string>): string => {
+  const style = (col: number): number | undefined => (surlignees.has(`${String(n)}:${String(col + 1)}`) ? S_SURLIGNE : undefined)
+  // Une cellule surlignée vide reste écrite (vide, avec son style) : l'utilisateur la voit et la remplit.
+  const longueur = Math.max(cells.length, ...[...surlignees].filter((k) => k.startsWith(`${String(n)}:`)).map((k) => Number(k.split(':')[1])))
+  const xml = Array.from({ length: longueur }, (_, j) => celluleClasseur(cells[j] ?? null, j, n, style(j))).join('')
+  return `<row r="${String(n)}">${xml}</row>`
+}
+
 const feuilleClasseur = (f: Classeur['feuilles'][number], mise: MiseEnForme | undefined): string => {
-  const surlignees = new Set((mise?.surlignees ?? []).filter((h) => h.feuille === f.nom).map((h) => `${String(h.ligne)}:${String(h.colonne)}`))
+  const surlignees = clesSurlignees(f, mise)
   const largeurs = (mise?.largeurs ?? []).filter((w) => w.feuille === f.nom && w.colonne >= 1 && w.largeur > 0)
   const listes = (mise?.listes ?? []).filter((l) => l.feuille === f.nom)
-  const style = (ligne: number, col: number): number | undefined => (surlignees.has(`${String(ligne)}:${String(col + 1)}`) ? S_SURLIGNE : undefined)
-  const lignes = f.lignes.map((cells, i) => {
-    const n = i + 1
-    // Une cellule surlignée vide reste écrite (vide, avec son style) : l'utilisateur la voit et la remplit.
-    const longueur = Math.max(cells.length, ...[...surlignees].filter((k) => k.startsWith(`${String(n)}:`)).map((k) => Number(k.split(':')[1])))
-    const xml = Array.from({ length: longueur }, (_, j) => {
-      const v = cells[j] ?? null
-      const ref = `${lettres(j)}${String(n)}`
-      const st = style(n, j)
-      if (v === null || v === '') return st === undefined ? '' : `<c r="${ref}" s="${String(st)}"/>`
-      if (typeof v === 'number') return `<c r="${ref}"${st === undefined ? '' : ` s="${String(st)}"`}><v>${String(v)}</v></c>`
-      if (typeof v === 'boolean') return `<c r="${ref}" t="b"${st === undefined ? '' : ` s="${String(st)}"`}><v>${v ? '1' : '0'}</v></c>`
-      // Texte : format texte (`@`) pour qu'Excel ne transforme ni « P1 » ni « 2027-T3 », et préfixe contre l'injection de formule.
-      const prefixe = injectable(v)
-      return cellule(j, n, v, st === undefined ? (prefixe ? S_DONNEES_PREFIXE : S_DONNEES) : (prefixe ? S_SURLIGNE_PREFIXE : st))
-    }).join('')
-    return `<row r="${String(n)}">${xml}</row>`
-  })
-  const cols = largeurs.length === 0 ? '' : `<cols>${[...largeurs].sort((a, b) => a.colonne - b.colonne).map((w) => `<col min="${String(w.colonne)}" max="${String(w.colonne)}" width="${String(Math.min(w.largeur, 255))}" customWidth="1"/>`).join('')}</cols>`
+  const lignes = f.lignes.map((cells, i) => ligneClasseur(cells, i + 1, surlignees))
+  const cols = colonnesXml(largeurs)
   const validations = listes.map((l) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${l.plage}"><formula1>${echapper(l.source)}</formula1></dataValidation>`)
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}>${cols}<sheetData>${lignes.join('')}</sheetData>${
     validations.length === 0 ? '' : `<dataValidations count="${String(validations.length)}">${validations.join('')}</dataValidations>`
