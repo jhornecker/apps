@@ -66,6 +66,6 @@ case "$commande" in
   appliquer-tout) echec=0; for c in $(codes); do echo "== $c"; cli appliquer "$c" || echec=1; done; exit $echec ;;
   mettre-a-jour) [ $# -eq 2 ] || { echo "Usage : ./spawner.sh mettre-a-jour <code> <version>" >&2; exit 1; }; cli mettre-a-jour "$1" "$2" ;;
   construire) construire ;;
-  images) "$ICI/construire.sh" ;;
+  images) [ -f "$ICI/construire.sh" ] || { echo "Paquet d'installation : les images viennent de GHCR (pas de construction)." >&2; exit 1; }; "$ICI/construire.sh" ;;
   *) echo "Commande inconnue : $commande" >&2; aide; exit 1 ;;
 esac

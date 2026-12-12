@@ -5,7 +5,7 @@ Le fonctionnement interne (Kubernetes, isolation, format du registre) est dans [
 
 **Pas encore fait ou pas vérifié :**
 
-- Les images ne sont pas publiées sur GHCR : on les construit sur le poste (étape 4).
+- La publication sur GHCR (images + paquet d'installation, workflow `cadre-publication`) est écrite mais n'a jamais tourné. D'ici là, on construit les images sur le poste (étape 4). Installation d'une VM sans clone : `paquet/README-VM.md`.
 - Rien n'a tourné sur une vraie VM.
 - Sur un tenant classique, créer un compte depuis Cadre ne marche pas. Il faut inviter la personne dans Entra (étape 2.3).
 - La colonne « Dernière connexion » reste à « Jamais ».
