@@ -46,31 +46,37 @@ const coupe = (t: string, n: number): string => (t.length > n ? t.slice(0, n) : 
 
 const lignesDe = (v: unknown): readonly SousEnveloppe[] => (Array.isArray(v) ? (v as SousEnveloppe[]) : [])
 
-/** Valeur montrée sur la carte : typée, le front la met en forme. `brut` est une valeur stockée **ou** normalisée du même champ. */
-export const afficher = (champ: ChampSaisie, brut: unknown): ValeurAffichee => {
-  if (brut === null || brut === undefined || brut === '' || (Array.isArray(brut) && brut.length === 0 && champ.genre !== 'sous_enveloppes')) return VIDE
-  switch (champ.genre) {
-    case 'texte': return typeof brut === 'string' ? { genre: 'texte', texte: coupe(brut, 500) } : VIDE
-    case 'texte_long': return typeof brut === 'string' ? { genre: 'texte_long', extrait: coupe(brut, 300), longueur: brut.length } : VIDE
-    case 'code': case 'code_parametre': case 'statut':
-      return Array.isArray(brut) ? { genre: 'codes', codes: brut.map(String).slice(0, 30) } : { genre: 'code', code: coupe(String(brut), 60) }
-    case 'nombre': case 'note_valeur': case 'note_taille': return typeof brut === 'number' ? { genre: 'nombre', nombre: brut } : VIDE
-    case 'montant': return typeof brut === 'number' ? { genre: 'montant', euros: brut } : VIDE
-    case 'trimestre': return typeof brut === 'string' ? { genre: 'trimestre', trimestre: brut as `${number}-T${1 | 2 | 3 | 4}` } : VIDE
-    case 'date': return typeof brut === 'string' ? { genre: 'date', date: brut } : VIDE
-    case 'liste_textes': return Array.isArray(brut) ? { genre: 'liste', elements: brut.map((e) => coupe(String(e), 200)).slice(0, 50) } : VIDE
-    case 'sous_enveloppes': {
-      const lignes = lignesDe(brut)
-      return lignes.length === 0 ? VIDE : {
-        genre: 'sous_enveloppes',
-        lignes: lignes.map((l) => ({ montant: l.montant, nature: l.nature, source: l.source, libelle: l.libelle ?? null })),
-        total: lignes.reduce((s, l) => s + l.montant, 0),
-      }
-    }
-    case 'run': return estBrut(brut) && typeof brut['annuel'] === 'number' ? { genre: 'run', annuel: brut['annuel'], nature: brut['nature'] as 'autre', debut: brut['debut'] as 'livraison' } : VIDE
-    case 'reference': return { genre: 'reference', id: coupe(String(brut), 40), titre: null }
+type Afficheur = (brut: unknown) => ValeurAffichee
+
+const texteSimple: Afficheur = (brut) => (typeof brut === 'string' ? { genre: 'texte', texte: coupe(brut, 500) } : VIDE)
+const texteLong: Afficheur = (brut) => (typeof brut === 'string' ? { genre: 'texte_long', extrait: coupe(brut, 300), longueur: brut.length } : VIDE)
+const codes: Afficheur = (brut) => (Array.isArray(brut) ? { genre: 'codes', codes: brut.map(String).slice(0, 30) } : { genre: 'code', code: coupe(String(brut), 60) })
+const nombre: Afficheur = (brut) => (typeof brut === 'number' ? { genre: 'nombre', nombre: brut } : VIDE)
+const montant: Afficheur = (brut) => (typeof brut === 'number' ? { genre: 'montant', euros: brut } : VIDE)
+const trimestre: Afficheur = (brut) => (typeof brut === 'string' ? { genre: 'trimestre', trimestre: brut as `${number}-T${1 | 2 | 3 | 4}` } : VIDE)
+const date: Afficheur = (brut) => (typeof brut === 'string' ? { genre: 'date', date: brut } : VIDE)
+const listeTextes: Afficheur = (brut) => (Array.isArray(brut) ? { genre: 'liste', elements: brut.map((e) => coupe(String(e), 200)).slice(0, 50) } : VIDE)
+const run: Afficheur = (brut) => (estBrut(brut) && typeof brut['annuel'] === 'number' ? { genre: 'run', annuel: brut['annuel'], nature: brut['nature'] as 'autre', debut: brut['debut'] as 'livraison' } : VIDE)
+const reference: Afficheur = (brut) => ({ genre: 'reference', id: coupe(String(brut), 40), titre: null })
+const sousEnveloppes: Afficheur = (brut) => {
+  const lignes = lignesDe(brut)
+  return lignes.length === 0 ? VIDE : {
+    genre: 'sous_enveloppes',
+    lignes: lignes.map((l) => ({ montant: l.montant, nature: l.nature, source: l.source, libelle: l.libelle ?? null })),
+    total: lignes.reduce((s, l) => s + l.montant, 0),
   }
 }
+
+const AFFICHEURS: Readonly<Record<ChampSaisie['genre'], Afficheur>> = {
+  texte: texteSimple, texte_long: texteLong, code: codes, code_parametre: codes, statut: codes, nombre, note_valeur: nombre, note_taille: nombre,
+  montant, trimestre, date, liste_textes: listeTextes, sous_enveloppes: sousEnveloppes, run, reference,
+}
+
+const estVide = (champ: ChampSaisie, brut: unknown): boolean =>
+  brut === null || brut === undefined || brut === '' || (Array.isArray(brut) && brut.length === 0 && champ.genre !== 'sous_enveloppes')
+
+/** Valeur montrée sur la carte : typée, le front la met en forme. `brut` est une valeur stockée **ou** normalisée du même champ. */
+export const afficher = (champ: ChampSaisie, brut: unknown): ValeurAffichee => (estVide(champ, brut) ? VIDE : AFFICHEURS[champ.genre](brut))
 
 /** Sous-enveloppes après le changement : en mode `ajouter`, les lignes actuelles puis les nouvelles ; sinon les nouvelles. */
 export const sousEnveloppesApres = (actuelles: readonly SousEnveloppe[], valeur: ValeurNormalisee): readonly SousEnveloppe[] => {
@@ -121,54 +127,65 @@ const lignesFinales = (cible: CibleChargee, valeur: ValeurNormalisee): SousEnvel
 const entreeRun = (valeur: ValeurNormalisee): EntreeEtape<'definirRunInitiative'>['run'] =>
   typeof valeur === 'object' && valeur !== null && !Array.isArray(valeur) && 'annuel' in valeur ? valeur : null
 
+const entreeNoterValeur = (id: string, liste: readonly ChangementNormalise[]): EntreeEtape<'noterValeur'> => {
+  const entree: { -readonly [K in keyof EntreeEtape<'noterValeur'>]: EntreeEtape<'noterValeur'>[K] } = { id }
+  for (const c of liste) {
+    if ((NOTES as readonly string[]).includes(c.champ)) Object.assign(entree, { [c.champ]: typeof c.valeur === 'number' ? c.valeur : null })
+    else if (c.champ === 'natureValeur') entree.nature = Array.isArray(c.valeur) ? c.valeur.map(String) : typeof c.valeur === 'string' ? [c.valeur] : []
+    else if (c.champ === 'valeurAttendue') entree.valeurAttendue = texte(c.valeur) ?? null
+  }
+  return entree
+}
+
+type Contexte = { readonly cible: CibleChargee; readonly id: string; readonly liste: readonly ChangementNormalise[]; readonly valeur: ValeurNormalisee; readonly dit: string | null }
+type Fabrique = (x: Contexte) => EtapeSaisie | null
+
+const champsDe = (liste: readonly ChangementNormalise[]): Record<string, ValeurNormalisee> => Object.fromEntries(liste.map((c) => [c.champ, c.valeur]))
+
+const FABRIQUES: { readonly [K in CommandeSaisie]: Fabrique } = {
+  modifierObjet: (x) => ({ commande: 'modifierObjet', entree: { id: x.id as EntreeEtape<'modifierObjet'>['id'], champs: champsDe(x.liste) } }),
+  modifierRegle: (x) => ({ commande: 'modifierRegle', entree: { id: x.id, ...champsDe(x.liste) } as EntreeEtape<'modifierRegle'> }),
+  mettreAJourApplication: (x) => ({ commande: 'mettreAJourApplication', entree: { id: x.id, ...champsDe(x.liste) } as EntreeEtape<'mettreAJourApplication'> }),
+  // `normaliser` refuse `null` pour la priorité : jamais d'écriture sans valeur.
+  definirPriorite: (x) => (x.dit === null ? null : { commande: 'definirPriorite', entree: { id: x.id as EntreeEtape<'definirPriorite'>['id'], priorite: x.dit as EntreeEtape<'definirPriorite'>['priorite'] } }),
+  noterValeur: (x) => ({ commande: 'noterValeur', entree: entreeNoterValeur(x.id, x.liste) }),
+  definirSousEnveloppes: (x) => ({ commande: 'definirSousEnveloppes', entree: { id: x.id as EntreeEtape<'definirSousEnveloppes'>['id'], sousEnveloppes: lignesFinales(x.cible, x.valeur) } }),
+  definirRunInitiative: (x) => ({ commande: 'definirRunInitiative', entree: { id: x.id as EntreeEtape<'definirRunInitiative'>['id'], run: entreeRun(x.valeur) } }),
+  definirDemarrage: (x) => ({ commande: 'definirDemarrage', entree: { id: x.id as EntreeEtape<'definirDemarrage'>['id'], demarrage: x.dit as EntreeEtape<'definirDemarrage'>['demarrage'] } }),
+  definirStatutBudget: (x) => ({ commande: 'definirStatutBudget', entree: { id: x.id as EntreeEtape<'definirStatutBudget'>['id'], statut: x.dit as EntreeEtape<'definirStatutBudget'>['statut'] } }),
+  changerStatut: (x) => ({ commande: 'changerStatut', entree: { id: x.id as EntreeEtape<'changerStatut'>['id'], vers: x.dit ?? '' } }),
+  modifierLot: (x) => ({ commande: 'modifierLot', entree: { lot: x.cible.lot?.id, ...champsDe(x.liste) } as EntreeEtape<'modifierLot'> }),
+  changerStatutLot: (x) => ({ commande: 'changerStatutLot', entree: { lot: x.cible.lot?.id, vers: x.dit ?? '' } as EntreeEtape<'changerStatutLot'> }),
+}
+
+/** L'étape d'une commande et de ses changements regroupés ; `null` quand il n'y a rien à écrire (une priorité sans valeur). */
+const etapeDe = (cible: CibleChargee, commande: CommandeSaisie, liste: readonly ChangementNormalise[]): EtapeSaisie | null => {
+  const valeur = liste[0]?.valeur ?? null
+  return FABRIQUES[commande]({ cible, id: cible.objet.id, liste, valeur, dit: texte(valeur) ?? null })
+}
+
+/** Les changements regroupés par commande du catalogue (un changement hors catalogue est ignoré). */
+const parCommandeDe = (cible: CibleChargee, changements: readonly ChangementNormalise[]): Map<CommandeSaisie, ChangementNormalise[]> => {
+  const catalogue = CATALOGUE_SAISIE[cible.type]
+  const parCommande = new Map<CommandeSaisie, ChangementNormalise[]>()
+  for (const c of changements) {
+    const champ = catalogue.find((x) => x.champ === c.champ)
+    if (champ !== undefined) parCommande.set(champ.commande, [...(parCommande.get(champ.commande) ?? []), c])
+  }
+  return parCommande
+}
+
 /**
  * Étapes de la proposition, dans l'ordre de `ORDRE_COMMANDES`. Une seule étape par commande : ses champs sont regroupés. Les
  * changements sont déjà normalisés et vérifiés ; l'entrée de chaque commande est typée par `CasSaisie`.
  */
 export const planifierSaisie = (cible: CibleChargee, changements: readonly ChangementNormalise[]): readonly EtapeSaisie[] => {
-  const catalogue = CATALOGUE_SAISIE[cible.type]
-  const parCommande = new Map<CommandeSaisie, ChangementNormalise[]>()
-  for (const c of changements) {
-    const champ = catalogue.find((x) => x.champ === c.champ)
-    if (champ === undefined) continue
-    parCommande.set(champ.commande, [...(parCommande.get(champ.commande) ?? []), c])
-  }
-  const etapes: EtapeSaisie[] = []
-  const id = cible.objet.id
-  for (const commande of ORDRE_COMMANDES) {
+  const parCommande = parCommandeDe(cible, changements)
+  return ORDRE_COMMANDES.flatMap((commande) => {
     const liste = parCommande.get(commande)
-    if (liste === undefined) continue
-    const champs = Object.fromEntries(liste.map((c) => [c.champ, c.valeur]))
-    switch (commande) {
-      case 'modifierObjet': etapes.push({ commande, entree: { id: id as EntreeEtape<'modifierObjet'>['id'], champs } }); break
-      case 'modifierRegle': etapes.push({ commande, entree: { id, ...champs } as EntreeEtape<'modifierRegle'> }); break
-      case 'mettreAJourApplication': etapes.push({ commande, entree: { id, ...champs } as EntreeEtape<'mettreAJourApplication'> }); break
-      case 'definirPriorite': {
-        const v = texte(liste[0]?.valeur ?? null)
-        if (v === null) break // `normaliser` refuse `null` pour la priorité : jamais d'écriture sans valeur.
-        etapes.push({ commande, entree: { id: id as EntreeEtape<'definirPriorite'>['id'], priorite: v as EntreeEtape<'definirPriorite'>['priorite'] } })
-        break
-      }
-      case 'noterValeur': {
-        const entree: { -readonly [K in keyof EntreeEtape<'noterValeur'>]: EntreeEtape<'noterValeur'>[K] } = { id }
-        for (const c of liste) {
-          if ((NOTES as readonly string[]).includes(c.champ)) Object.assign(entree, { [c.champ]: typeof c.valeur === 'number' ? c.valeur : null })
-          else if (c.champ === 'natureValeur') entree.nature = Array.isArray(c.valeur) ? c.valeur.map(String) : typeof c.valeur === 'string' ? [c.valeur] : []
-          else if (c.champ === 'valeurAttendue') entree.valeurAttendue = texte(c.valeur) ?? null
-        }
-        etapes.push({ commande, entree })
-        break
-      }
-      case 'definirSousEnveloppes': etapes.push({ commande, entree: { id: id as EntreeEtape<'definirSousEnveloppes'>['id'], sousEnveloppes: lignesFinales(cible, liste[0]?.valeur ?? null) } }); break
-      case 'definirRunInitiative': etapes.push({ commande, entree: { id: id as EntreeEtape<'definirRunInitiative'>['id'], run: entreeRun(liste[0]?.valeur ?? null) } }); break
-      case 'definirDemarrage': etapes.push({ commande, entree: { id: id as EntreeEtape<'definirDemarrage'>['id'], demarrage: (texte(liste[0]?.valeur ?? null) ?? null) as EntreeEtape<'definirDemarrage'>['demarrage'] } }); break
-      case 'definirStatutBudget': etapes.push({ commande, entree: { id: id as EntreeEtape<'definirStatutBudget'>['id'], statut: (texte(liste[0]?.valeur ?? null) ?? null) as EntreeEtape<'definirStatutBudget'>['statut'] } }); break
-      case 'changerStatut': etapes.push({ commande, entree: { id: id as EntreeEtape<'changerStatut'>['id'], vers: texte(liste[0]?.valeur ?? null) ?? '' } }); break
-      case 'modifierLot': etapes.push({ commande, entree: { lot: cible.lot?.id, ...champs } as EntreeEtape<'modifierLot'> }); break
-      case 'changerStatutLot': etapes.push({ commande, entree: { lot: cible.lot?.id, vers: texte(liste[0]?.valeur ?? null) ?? '' } as EntreeEtape<'changerStatutLot'> }); break
-    }
-  }
-  return etapes
+    const etape = liste === undefined ? null : etapeDe(cible, commande, liste)
+    return etape === null ? [] : [etape]
+  })
 }
 
 /** Initiative vue par la cible (l'initiative elle-même, ou celle du lot) ; `null` pour les autres types. */
