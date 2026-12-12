@@ -87,30 +87,43 @@ export const definirDocumentGouvernance =
 
 type ChampsRelease = { version?: string | undefined; lot?: string | null | undefined; prevue?: string | null | undefined; reelle?: string | null | undefined; commentaire?: string | undefined }
 
-const lireChamps = (c: ChampsRelease, lotsDeLInitiative: readonly { id: string }[]): Result<Partial<Pick<Release, 'version' | 'lot' | 'prevue' | 'reelle' | 'commentaire'>>, ErreurCommande> => {
-  const out: Partial<Pick<Release, 'version' | 'lot' | 'prevue' | 'reelle' | 'commentaire'>> = {}
+type ChampsLus = Partial<Pick<Release, 'version' | 'lot' | 'prevue' | 'reelle' | 'commentaire'>>
+
+const lireVersion = (version: string): Result<string, ErreurCommande> => {
+  const v = version.trim()
+  return v === '' || v.length > 40 ? err(validation('version', 'valeur_invalide')) : ok(v)
+}
+
+const lireLot = (lot: string | null, lotsDeLInitiative: readonly { id: string }[]): Result<Release['lot'], ErreurCommande> => {
+  if (lot === null || lot === '') return ok(null)
+  const l = LotIniId.safeParse(lot)
+  return !l.success || !lotsDeLInitiative.some((x) => x.id === lot) ? err(validation('lot', 'lot_inconnu')) : ok(l.data)
+}
+
+const lireDatePrevueOuReelle = (cle: 'prevue' | 'reelle', v: string | null): Result<Release['prevue'], ErreurCommande> => {
+  if (v === null || v === '') return ok(null)
+  const d = DateIso.safeParse(v)
+  return d.success ? ok(d.data) : err(validation(cle, 'date_invalide'))
+}
+
+const lireChamps = (c: ChampsRelease, lotsDeLInitiative: readonly { id: string }[]): Result<ChampsLus, ErreurCommande> => {
+  const out: ChampsLus = {}
   if (c.version !== undefined) {
-    const v = c.version.trim()
-    if (v === '' || v.length > 40) return err(validation('version', 'valeur_invalide'))
-    out.version = v
+    const v = lireVersion(c.version)
+    if (!v.ok) return v
+    out.version = v.valeur
   }
   if (c.lot !== undefined) {
-    if (c.lot === null || c.lot === '') out.lot = null
-    else {
-      const l = LotIniId.safeParse(c.lot)
-      if (!l.success || !lotsDeLInitiative.some((x) => x.id === c.lot)) return err(validation('lot', 'lot_inconnu'))
-      out.lot = l.data
-    }
+    const l = lireLot(c.lot, lotsDeLInitiative)
+    if (!l.ok) return l
+    out.lot = l.valeur
   }
   for (const cle of ['prevue', 'reelle'] as const) {
     const v = c[cle]
     if (v === undefined) continue
-    if (v === null || v === '') out[cle] = null
-    else {
-      const d = DateIso.safeParse(v)
-      if (!d.success) return err(validation(cle, 'date_invalide'))
-      out[cle] = d.data
-    }
+    const d = lireDatePrevueOuReelle(cle, v)
+    if (!d.ok) return d
+    out[cle] = d.valeur
   }
   if (c.commentaire !== undefined) {
     const t = c.commentaire.trim()
@@ -235,6 +248,56 @@ const construireNc = (id: string, initiative: Initiative, auteur: string, aujour
 
 export type EntreeDeciderRelease = { release: RelIniId; seance: InstanceId; decision: DecisionComite; nc?: { intitule: string; description?: string | undefined; bloquante: boolean } | undefined }
 
+type EffetNc = { ncId: NcId | null; creee: NcId | null; ancienneNc: Nc | null }
+
+/** Crée la NC d'un rejet, ou crée / met à jour la NC « Documents de gouvernance manquants » à la validation (RG-MEP-045). */
+const traiterNcDecision = async (
+  deps: DepsEcriture, ini: Initiative, release: Release, decision: DecisionComite, rejet: NcDuRejet | null, auteur: string, aujourdhui: string,
+): Promise<Result<EffetNc, ErreurCommande>> => {
+  if (rejet !== null) {
+    const id = await prochainId(deps.depot, 'nc')
+    const ecrite = await creerAvecId(deps, id, construireNc(id, ini, auteur, aujourdhui, { titre: rejet.intitule, corps: rejet.description, bloquante: rejet.bloquante, motif: null, release: release.id }), auteur)
+    if (!ecrite.ok) return ecrite
+    const ncId = ecrite.valeur.id as NcId
+    return ok({ ncId, creee: ncId, ancienneNc: null })
+  }
+  if (decision !== 'validee') return ok({ ncId: null, creee: null, ancienneNc: null })
+  const manquants = documentsManquants(ini.documentsGouvernance)
+  if (manquants.length === 0) return ok({ ncId: null, creee: null, ancienneNc: null })
+  const corps = `Documents de gouvernance absents à la validation de la release ${release.version} : ${manquants.map((t) => LIBELLE_DOCUMENT[t]).join(', ')}.`
+  const existante = ncDocumentsManquantsOuverte(await ncsDeLInitiative(deps.depot, ini.id))
+  if (existante !== null) return mettreAJourNcManquants(deps, existante, corps, auteur)
+  const id = await prochainId(deps.depot, 'nc')
+  const ecrite = await creerAvecId(deps, id, construireNc(id, ini, auteur, aujourdhui, { titre: 'Documents de gouvernance manquants', corps, bloquante: false, motif: 'documents_manquants', release: release.id }), auteur)
+  if (!ecrite.ok) return ecrite
+  const ncId = ecrite.valeur.id as NcId
+  return ok({ ncId, creee: ncId, ancienneNc: null })
+}
+
+/** Met à jour le texte de la NC « documents manquants » déjà ouverte ; garde son ancien état pour la restaurer si la décision échoue. */
+const mettreAJourNcManquants = async (deps: DepsEcriture, existante: NcId, corps: string, auteur: string): Promise<Result<EffetNc, ErreurCommande>> => {
+  const lueNc = await charger(deps.depot, existante, 'nc')
+  if (!lueNc.ok) return lueNc
+  const miseAJour = await preparer(deps, { ...lueNc.valeur, corps }, auteur)
+  if (!miseAJour.ok) return miseAJour
+  const ecriteNc = await ecrireObjet(deps, miseAJour.valeur, auteur, noteAction('deciderRelease'))
+  if (!ecriteNc.ok) return ecriteNc
+  return ok({ ncId: existante, creee: null, ancienneNc: lueNc.valeur })
+}
+
+/** Cohérence quand l'écriture de l'initiative échoue : la NC créée est supprimée, la NC « documents manquants » revient à son texte d'avant. */
+const annulerNcDecision = async (deps: DepsEcriture, creee: NcId | null, ancienneNc: Nc | null, auteur: string): Promise<void> => {
+  // Jamais silencieux : si la suppression échoue, la NC reste visible.
+  if (creee !== null) {
+    const retiree = await deps.depot.supprimer(creee, auteur)
+    if (retiree.ok) await deps.index.retirer(creee)
+  }
+  if (ancienneNc !== null) {
+    const restauree = await preparer(deps, ancienneNc, auteur)
+    if (restauree.ok) await ecrireObjet(deps, restauree.valeur, auteur, noteAction('deciderRelease'))
+  }
+}
+
 /**
  * Décision du comité sur une release (réservée au responsable de la production). Le rejet exige une NC (`nc_obligatoire_au_rejet`) ; valider alors qu'un
  * document de gouvernance manque crée (ou met à jour) la NC non bloquante « Documents de gouvernance manquants » (RG-MEP-045), sans rien bloquer.
@@ -265,53 +328,15 @@ export const deciderRelease =
       if (!verifiee.ok) return verifiee
       const rejet: NcDuRejet | null = verifiee.valeur
       const aujourdhui = deps.horloge.aujourdhui()
-      let ncId: NcId | null = null
-      let creee: NcId | null = null
-      let ancienneNc: Nc | null = null
-      if (rejet !== null) {
-        const id = await prochainId(deps.depot, 'nc')
-        const ecrite = await creerAvecId(deps, id, construireNc(id, ini, u.id, aujourdhui, { titre: rejet.intitule, corps: rejet.description, bloquante: rejet.bloquante, motif: null, release: r.valeur.id }), u.id)
-        if (!ecrite.ok) return ecrite
-        ncId = ecrite.valeur.id as NcId
-        creee = ncId
-      } else if (entree.decision === 'validee') {
-        const manquants = documentsManquants(ini.documentsGouvernance)
-        if (manquants.length > 0) {
-          const corps = `Documents de gouvernance absents à la validation de la release ${r.valeur.version} : ${manquants.map((t) => LIBELLE_DOCUMENT[t]).join(', ')}.`
-          const existante = ncDocumentsManquantsOuverte(await ncsDeLInitiative(deps.depot, ini.id))
-          if (existante !== null) {
-            const lueNc = await charger(deps.depot, existante, 'nc')
-            if (!lueNc.ok) return lueNc
-            const miseAJour = await preparer(deps, { ...lueNc.valeur, corps }, u.id)
-            if (!miseAJour.ok) return miseAJour
-            const ecriteNc = await ecrireObjet(deps, miseAJour.valeur, u.id, noteAction('deciderRelease'))
-            if (!ecriteNc.ok) return ecriteNc
-            ncId = existante
-            ancienneNc = lueNc.valeur
-          } else {
-            const id = await prochainId(deps.depot, 'nc')
-            const ecrite = await creerAvecId(deps, id, construireNc(id, ini, u.id, aujourdhui, { titre: 'Documents de gouvernance manquants', corps, bloquante: false, motif: 'documents_manquants', release: r.valeur.id }), u.id)
-            if (!ecrite.ok) return ecrite
-            ncId = ecrite.valeur.id as NcId
-            creee = ncId
-          }
-        }
-      }
+      const nc = await traiterNcDecision(deps, ini, r.valeur, entree.decision, rejet, u.id, aujourdhui)
+      if (!nc.ok) return nc
+      const { ncId, creee, ancienneNc } = nc.valeur
       const passage: Passage = { ...dernier, decision: entree.decision, decidePar: u.id, decideLe: aujourdhui, nc: ncId }
       const candidat = remplacer(ini, { ...r.valeur, passages: [...r.valeur.passages.slice(0, -1), passage] })
       const prepare = await preparer(deps, candidat, u.id)
       const ecrit = prepare.ok ? await ecrireObjet(deps, prepare.valeur, u.id, noteAction('deciderRelease')) : prepare
       if (!ecrit.ok) {
-        // Cohérence : la NC créée pour cette décision n'a plus de raison d'être (jamais silencieux : si la suppression échoue, la NC reste visible).
-        if (creee !== null) {
-          const retiree = await deps.depot.supprimer(creee, u.id)
-          if (retiree.ok) await deps.index.retirer(creee)
-        }
-        // La NC « documents manquants » déjà ouverte revient à son texte d'avant (même cohérence).
-        if (ancienneNc !== null) {
-          const restauree = await preparer(deps, ancienneNc, u.id)
-          if (restauree.ok) await ecrireObjet(deps, restauree.valeur, u.id, noteAction('deciderRelease'))
-        }
+        await annulerNcDecision(deps, creee, ancienneNc, u.id)
         return ecrit
       }
       return ok(ecrit.valeur as Initiative)
