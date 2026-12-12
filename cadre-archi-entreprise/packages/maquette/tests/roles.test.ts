@@ -8,7 +8,7 @@ describe('faux serveur : rôles de la session fictive', () => {
   it('la session et /moi suivent le rôle choisi', async () => {
     const s = creerFauxServeur()
     s.definirRole('lecteur')
-    expect(await s.fetcher('/api/moi')).toEqual({ roles: ['lecteur'] })
+    expect(await s.fetcher('/api/moi')).toEqual({ id: expect.any(String), roles: ['lecteur'] })
     expect(await s.fetcher('/auth/session')).toMatchObject({ utilisateur: { nom: 'Lecteur (maquette)' } })
     s.reinitialiser()
     expect(s.roleCourant()).toBe('architecte')

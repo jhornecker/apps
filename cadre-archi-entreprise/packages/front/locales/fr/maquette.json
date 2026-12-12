@@ -7,7 +7,8 @@
       "c_bernard": "Gouvernance DSI (C. Bernard)",
       "m_martin": "Manager du portefeuille Digital (M. Martin)",
       "k_leroy": "Directeur Direction commerciale (K. Leroy)",
-      "e_moreau": "Lecteur transverse (E. Moreau)"
+      "e_moreau": "Lecteur transverse (E. Moreau)",
+      "c_lefevre": "Collaboratrice sans rôle (C. Lefèvre)"
     },
     "reinitialiser": "Réinitialiser",
     "reinitialise": "Données remises à l'état initial."
@@ -19,41 +20,5 @@
     "titre": "Écran pas encore disponible en maquette",
     "ecriture": "Cette action n'est pas encore disponible en maquette.",
     "texte": "Cette partie de l'application n'est pas encore simulée. Les écrans jouables sont ceux déjà validés avec vous."
-  },
-  "ordre": {
-    "titre": "Ordre de construction",
-    "proposer": "Proposer un ordre de construction",
-    "retour": "Retour à la matrice",
-    "intro": "Les dépendances donnent l'ordre : un niveau passe après ceux dont il dépend. Des adhérences ne donnent pas d'ordre : les initiatives adhérentes d'un même niveau se construisent ensemble. Dans un niveau, on suit la priorité puis le démarrage.",
-    "niveau": "Niveau {n}",
-    "ensemble": "À construire ensemble, à coordonner",
-    "attend": "après {ids}",
-    "separateur": ", ",
-    "bloque": "Bloqué, à trancher",
-    "motif": {
-      "cycle_dependances": "Ces initiatives se bloquent mutuellement par leurs dépendances : aucun ordre n'est possible tant qu'une dépendance n'est pas revue."
-    },
-    "rendu": {
-      "arbre": "Arbre",
-      "liste": "Vue liste",
-      "etiquette": "Rendu de l'ordre de construction"
-    },
-    "arbre": {
-      "legende": "Une flèche grise veut dire « à construire avant », un cadre bleu pointillé « à construire ensemble » (adhérence), un cadre rouge une boucle à trancher.",
-      "vers_liste": "Lire en vue liste",
-      "etape": "Étape {n}",
-      "a_trancher": "À trancher",
-      "ensemble": "À construire ensemble · adhérence",
-      "bloque": "Bloqué · boucle de dépendances, à trancher",
-      "demarrage": "Démarrage {t}",
-      "non_place": "Non placée",
-      "resume": "Arbre de l'ordre de construction : {etapes}, {initiatives}, {ensembles}, {bloques}. Le détail est disponible en vue liste.",
-      "resume_etapes": "aucune étape | {n} étape | {n} étapes",
-      "resume_initiatives": "aucune initiative | {n} initiative | {n} initiatives",
-      "resume_ensembles": "aucun groupe à construire ensemble | {n} groupe à construire ensemble | {n} groupes à construire ensemble",
-      "resume_bloques": "aucun groupe bloqué à trancher | {n} groupe bloqué à trancher | {n} groupes bloqués à trancher",
-      "titre_carte": "{id} · {titre}",
-      "carte_aria": "{id}, {titre}, priorité {priorite}, {demarrage}"
-    }
   }
 }

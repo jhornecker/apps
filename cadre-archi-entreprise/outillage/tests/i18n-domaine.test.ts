@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { StatutDecision, StatutApplication, StatutCapacite, StatutEnjeu, StatutGap, StatutInitiative, StatutNc, StatutRegle, StatutInstance, StatutExercice, StatutTechnologie, StatutEvaluation, TYPES_OBJET, type TypeObjet } from '@cadre/domaine'
+import { StatutDecision, StatutApplication, StatutCapacite, StatutEnjeu, StatutGap, StatutInitiative, StatutNc, StatutRegle, StatutInstance, StatutExercice, StatutTechnologie, StatutEvaluation, StatutIdee, TYPES_OBJET, type TypeObjet } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -20,6 +20,7 @@ const STATUTS = {
   nc: StatutNc,
   technologie: StatutTechnologie,
   evaluation: StatutEvaluation,
+  idee: StatutIdee,
 } as const satisfies Record<TypeObjet, { readonly options: readonly string[] }>
 
 const libelles = JSON.parse(

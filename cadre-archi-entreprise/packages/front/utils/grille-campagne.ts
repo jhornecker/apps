@@ -65,7 +65,20 @@ export type GrilleCampagneApi = {
   options: { demarrages: readonly string[] }
 }
 
-export type BandeauPeriodeApi = { mois: number; moisRestants: number | null; passe: number | null; initiatives: number | null; ecartPart: number | null; clotureEnFinExercice: boolean }
+/** UX-E04-F21 : une ligne de reste (CAPEX ou OPEX) ; le montant est une valeur absolue, le signe est porté par l'état. */
+export type LigneResteApi = { etat: 'dedans' | 'depasse'; montant: number }
+/** UX-E04-F21 : les quatre cases du bandeau de l'annuelle, arrondies par le serveur ; `capex` et `opex` sont nuls quand l'option de ventilation est désactivée. */
+export type VentilationAnnuelleApi = {
+  budget: { total: number | null; capex: number | null; opex: number | null }
+  retenus: { total: number; capex: number | null; opex: number | null }
+  reste: { etat: 'dedans' | 'depasse' | null; total: number | null; capex: LigneResteApi | null; opex: LigneResteApi | null }
+  nonRetenues: { total: number; capex: number | null; opex: number | null; nombre: number; nonChiffrees: number }
+}
+export type BandeauPeriodeApi = {
+  mois: number; moisRestants: number | null; passe: number | null; initiatives: number | null; ecartPart: number | null; clotureEnFinExercice: boolean
+  /** Nul pour une campagne de période ; absent d'un serveur d'avant UX-E04-F21. */
+  ventilation?: VentilationAnnuelleApi | null
+}
 export type SyntheseCampagnePeriodeApi = {
   synthese: SynthesePeriodeApi
   atterrissage: AtterrissageApi & { portefeuilles: readonly { portefeuille: string | null; ecart: number | null }[] }
@@ -108,7 +121,6 @@ export const exerciceDeCampagne = (campagne: unknown): string | null => (typeof 
 
 // --- Critères ↔ URL ---
 
-export const CRITERES_CAMPAGNE: CriteresCampagneApi = { affichage: 'classique', tri: null }
 const COLONNES_TRI: readonly ColonneTriCampagne[] = ['initiative', 'titre', 'portefeuille', 'priorite', 'demarrage', 'build']
 export const criteresCampagneDeRequete = (q: Record<string, unknown>): CriteresCampagneApi => {
   const [colonne, sens] = (typeof q['tri'] === 'string' ? q['tri'] : '').split(':')

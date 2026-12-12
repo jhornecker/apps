@@ -109,6 +109,8 @@ OBJET: dict[str, str] = {
     "cout_non_saisi": "coût des équipes non saisi",
     "ecart_non_calcule": "écart non calculé",
     "lecture_titre": "Lecture",
+    "lecture_par_ia": "Rédigé par l'assistant · à relire",
+    "lecture_faits": "Faits calculés par Cadre",
     "enjeux_titre": "Enjeux et OKR : trois niveaux",
     "a_mesurer": "à mesurer",
     "mode_calcule": "calculé",

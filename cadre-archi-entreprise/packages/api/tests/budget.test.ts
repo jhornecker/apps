@@ -363,6 +363,58 @@ describe('API Budget : Roadmap de campagne (F09) et passage d\'exercice (F10)', 
   })
 })
 
+describe('API Budget : budget ventilé CAPEX / OPEX (UX-E04-F21)', () => {
+  const LIGNES = [{ libelle: null, nature: 'capex', montant: 3_000_000 }, { libelle: 'Fonctionnement', nature: 'opex', montant: 1_000_000 }]
+  const preparer = async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
+    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', ventilation: true, enveloppeLignes: LIGNES, fraisStructure: 500_000 })).statusCode).toBe(200)
+    await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
+    await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 900_000, nature: 'capex', source: 'interne' }, { montant: 300_000, nature: 'opex', source: 'interne' }] }, 'porteur')
+    await h.post('definirStatutBudget', { id: 'INI-001', statut: 'engagee' }, 'decideur')
+    await h.post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T1', dureeTrimestres: 4 }, 'porteur')
+    expect((await h.post('ouvrirCampagne', { exercice: 'EXE-2027', nature: 'annuelle' })).statusCode).toBe(200)
+    expect((await h.post('retenirDansCampagne', { id: 'INI-001', campagne: 'EXE-2027-A' })).statusCode).toBe(200)
+    return h
+  }
+
+  it('saisie : lignes, exclusivité (400), schéma strict, droits ; la lecture rend option, lignes et total', async () => {
+    const h = await preparer()
+    const lu = await h.get('/budget/exercices/EXE-2027', 'lecteur')
+    expect(lu.json().exercice).toMatchObject({ ventilation: true, enveloppe: 4_000_000, enveloppeLignes: LIGNES })
+    expect(lu.json().synthese.detail).toMatchObject({ enveloppe: 4_000_000, disponible: 3_500_000 })
+    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 1, enveloppeLignes: LIGNES })).statusCode).toBe(400)
+    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppeLignes: [{ montant: -1 }] })).statusCode).toBe(400)
+    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppeLignes: [{ montant: 1, nature: 'autre' }] })).statusCode).toBe(400)
+    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', ventilation: 'oui' })).statusCode).toBe(400)
+    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', ventilation: false }, 'lecteur')).statusCode).toBe(403)
+    const p = await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppeLignes: LIGNES })
+    expect(p.json().portefeuilles[0]).toMatchObject({ portefeuille: 'digital', enveloppe: 4_000_000, enveloppeLignes: LIGNES })
+    expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 1, enveloppeLignes: LIGNES })).statusCode).toBe(400)
+  })
+
+  it('synthèse de l\'annuelle : bandeau.ventilation validé par le schéma, tout rôle ; null pour une campagne de période', async () => {
+    const h = await preparer()
+    // Budget : CAPEX 3 000, OPEX 1 000 − 500 de frais = 500 ; retenus : build 1 200 (900 capex), reste en dedans, aucun dépassement.
+    for (const qui of ['lecteur', 'porteur', 'decideur']) {
+      const r = await h.get('/budget/campagnes/EXE-2027-A/synthese', qui)
+      expect(r.statusCode).toBe(200)
+      expect(r.json().bandeau.ventilation).toEqual({
+        budget: { total: 3_500_000, capex: 3_000_000, opex: 500_000 },
+        retenus: { total: 1_200_000, capex: 900_000, opex: 300_000 },
+        reste: { etat: 'dedans', total: 2_300_000, capex: { etat: 'dedans', montant: 2_100_000 }, opex: { etat: 'dedans', montant: 200_000 } },
+        nonRetenues: { total: 0, capex: 0, opex: 0, nombre: 0, nonChiffrees: 0 },
+      })
+    }
+    // Option désactivée : mêmes totaux, capex et opex nuls.
+    await h.post('definirParametresExercice', { id: 'EXE-2027', ventilation: false })
+    const sans = await h.get('/budget/campagnes/EXE-2027-A/synthese', 'lecteur')
+    expect(sans.json().bandeau.ventilation.budget).toEqual({ total: 3_500_000, capex: null, opex: null })
+    expect((await h.post('ouvrirCampagne', { exercice: 'EXE-2027', nature: 'periode', debut: 1, dureeTrimestres: 2, portefeuilles: ['digital'] })).statusCode).toBe(200)
+    expect((await h.get('/budget/campagnes/EXE-2027-S1/synthese', 'lecteur')).json().bandeau.ventilation).toBeNull()
+  })
+})
+
 describe('API Budget : calculs de période (F13) et reste à faire (F14)', () => {
   const preparer = async () => {
     const h = await demarrer(['architecture', 'budget'])

@@ -11,6 +11,10 @@ const ORDRE_CONSTRUCTION_STATIQUE: OrdreConstructionApi = {
     { rang: 2, elements: [{ type: 'ensemble', motif: 'adherence', initiatives: [i('INI-001', 'Portail', 'p1', '2027-T2', ['INI-006']), i('INI-007', 'Entrepôt', 'p2', '2027-T3', ['INI-006'])] }] },
   ],
   bloques: [{ motif: 'cycle_dependances', initiatives: [i('INI-002', 'ERP', 'p1', '2028-T1', ['INI-003', 'INI-006']), i('INI-006', 'Référentiel', 'p2', '2028-T1', ['INI-002'])] }],
+  conflits: [],
+  liensTenus: 0,
+  pointBloquant: null,
+  sansLien: [],
 }
 
 describe('arbre de l\'ordre de construction (maquette)', () => {
@@ -35,5 +39,36 @@ describe('arbre de l\'ordre de construction (maquette)', () => {
     expect([...liees(arbre, 'INI-006')].sort()).toEqual(['INI-001', 'INI-002', 'INI-006', 'INI-007'])
     expect(tronquer('abcdef', 4)).toBe('abc…')
     expect(tronquer('abc', 4)).toBe('abc')
+  })
+
+  describe('conflits de dates et initiatives sans lien', () => {
+    const ordre: OrdreConstructionApi = {
+      ...ORDRE_CONSTRUCTION_STATIQUE,
+      bloques: [],
+      niveaux: [
+        { rang: 1, elements: [{ type: 'initiative', initiative: i('INI-006', 'Référentiel', 'p2', '2028-T1') }] },
+        { rang: 2, elements: [{ type: 'initiative', initiative: i('INI-001', 'Portail', 'p1', '2027-T2', ['INI-006']) }, { type: 'initiative', initiative: i('INI-005', 'Autre', 'p2', '2029-T1', ['INI-006']) }] },
+      ],
+      conflits: [{ amont: 'INI-006', aval: 'INI-001', ecart: 3 }],
+      liensTenus: 1,
+      pointBloquant: { initiative: 'INI-006', touchees: 1 },
+      sansLien: [i('INI-009', 'Veille', 'p3', null)],
+    }
+    it('marque la flèche en conflit (écart du serveur, étiquette posée) et la case de l\'aval, pas les liens tenus', () => {
+      const a = calculerArbre(ordre, () => 220)
+      const f = Object.fromEntries(a.fleches.map((x) => [`${x.de}>${x.vers}`, x]))
+      expect(f['INI-006>INI-001']?.conflit).toBe(3)
+      expect(f['INI-006>INI-001']?.etiquette).not.toBeNull()
+      expect(f['INI-006>INI-005']?.conflit).toBeNull()
+      expect(f['INI-006>INI-005']?.etiquette).toBeNull()
+      expect(a.cartes.filter((c) => c.enConflit).map((c) => c.id)).toEqual(['INI-001'])
+    })
+    it('ne montre les initiatives sans lien que sur demande, dans une rangée à part', () => {
+      expect(calculerArbre(ordre, () => 220).cartes.map((c) => c.id)).not.toContain('INI-009')
+      const a = calculerArbre(ordre, () => 220, true)
+      expect(a.cartes.map((c) => c.id)).toContain('INI-009')
+      expect(a.rangees.at(-1)?.type).toBe('sans_lien')
+      expect(a.fleches).toHaveLength(2)
+    })
   })
 })

@@ -164,6 +164,7 @@ const apres = async (): Promise<void> => {
             v-if="rel(ligne).inscriptible && vue?.gestes.inscrire"
             type="button"
             class="lien bloc"
+            :aria-label="t('mep.onglet.inscrire_aria', { version: rel(ligne).version })"
             @click="edition = rel(ligne)"
           >
             {{ t('mep.onglet.inscrire') }}

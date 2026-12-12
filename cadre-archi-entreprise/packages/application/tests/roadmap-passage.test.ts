@@ -221,7 +221,7 @@ describe('ouvrirExerciceSuivant et previsualiserPassageExercice', () => {
     expect(r).toMatchObject({ suivant: SUIV, dejaOuvert: false })
     const n1 = await lue(m, SUIV)
     expect(n1).toMatchObject({ statut: 'ouvert', annee: 2028, enveloppe: null, reprise: { depuis: EXE } })
-    expect((n1 as { portefeuilles: { enveloppe: number | null; tj: number | null }[] }).portefeuilles[0]).toEqual({ portefeuille: 'digital', enveloppe: null, tj: 700 })
+    expect((n1 as { portefeuilles: { enveloppe: number | null; tj: number | null }[] }).portefeuilles[0]).toEqual({ portefeuille: 'digital', enveloppe: null, enveloppeLignes: [], tj: 700 })
     expect(await lue(m, EXE)).toMatchObject({ statut: 'clos' })
     const cliches = await m.deps.cliches.lister()
     expect(cliches.filter((c) => c.nature === 'cloture_exercice' && c.officiel)).toHaveLength(1)

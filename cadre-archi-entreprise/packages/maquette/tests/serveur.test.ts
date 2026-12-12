@@ -36,6 +36,6 @@ describe('faux serveur de la maquette', () => {
   })
   it('session fictive : architecte', async () => {
     const s = creerFauxServeur()
-    expect(await s.fetcher('/api/moi')).toEqual({ roles: ['architecte'] })
+    expect(await s.fetcher('/api/moi')).toEqual({ id: expect.any(String), roles: ['architecte'] })
   })
 })

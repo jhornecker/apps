@@ -4,6 +4,7 @@ import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
+import IssueDeIdee from '~/components/idees/IssueDeIdee.vue'
 import OngletBudget from '~/components/budget/OngletBudget.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
@@ -149,6 +150,10 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :objet="fiche.brut"
       :version="fiche.empreinte"
       :exercice-id="exerciceDemande"
+    />
+    <IssueDeIdee
+      v-if="fiche.type === 'initiative' && typeof fiche.brut['ideeOrigine'] === 'string'"
+      :idee="fiche.brut['ideeOrigine']"
     />
     <Onglets
       v-model="onglet"

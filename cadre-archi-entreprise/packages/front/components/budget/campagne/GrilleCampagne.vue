@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GrilleCampagneCellule from '~/components/budget/campagne/GrilleCampagneCellule.vue'
 import GrilleCampagneRepere from '~/components/budget/campagne/GrilleCampagneRepere.vue'
+import type { StatutRetention } from '~/components/budget/campagne/MenuStatutRetention.vue'
+import LexiqueCampagne from '~/components/budget/campagne/LexiqueCampagne.vue'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import Carte from '~/components/socle/Carte.vue'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
@@ -18,7 +20,7 @@ import { classeLigneCampagne, COLONNES_CAMPAGNE, GROUPES_CAMPAGNE, lignesCampagn
  * « Grille / Coût × valeur ». Le serveur groupe, trie, cumule, place la ligne de base et dit ce qui est modifiable ; ce composant range (`lignesCampagne`),
  * met en forme et porte les gestes (case Retenue ou Projetée, priorité, démarrage, build), chacun une commande existante suivie d'une relecture (`modifie`).
  */
-const props = defineProps<{ grille: GrilleCampagneApi; portee: string; libelle: (code: string) => string; edition: boolean }>()
+const props = defineProps<{ grille: GrilleCampagneApi; portee: string; libelle: (code: string) => string; edition: boolean; campagnesPeriode?: readonly { campagne: string; ouverte?: boolean; portefeuilles?: readonly string[] }[] }>()
 const emit = defineEmits<{ criteres: [criteres: CriteresCampagneApi]; modifie: []; ouvrir: [id: string] }>()
 const { t } = useI18n()
 const modifie = (): void => emit('modifie')
@@ -51,8 +53,13 @@ const geste = (l: LigneGrilleCampagneApi): LigneGeste => ({
 })
 const cocher = (l: LigneGrilleCampagneApi, coche: boolean): Promise<void> =>
   (annuelle.value ? choix.projeter(l, props.grille.exercice, coche) : choix.retenir(l, props.grille.campagne, coche))
-// Pastille de l'annuelle : le serveur choisit la campagne de période où retenir (le build, à défaut la première en cours) ; retirer ne demande pas de campagne.
-const retenir = (l: LigneGrilleCampagneApi, retient: boolean): Promise<void> => choix.retenir(l, props.grille.campagne, retient)
+// Menu de la pastille de l'annuelle : « non retenue » retire la planification puis le statut (planifiée, reliquat) ou la retenue ; « retenue » retient dans l'annuelle ; « planifiée »
+// place l'initiative dans la campagne de période choisie dans le menu (jamais dans l'annuelle).
+const changerStatut = (l: LigneGrilleCampagneApi, c: StatutRetention): Promise<void> => {
+  if (c.statut === 'non_retenue') return l.choix.nature === 'retenue' ? choix.declasser(l) : choix.projeter(l, props.grille.exercice, false)
+  if (c.statut === 'retenue') return choix.projeter(l, props.grille.exercice, true)
+  return c.campagne === undefined ? Promise.resolve() : choix.retenir(l, c.campagne, true)
+}
 const message = computed(() => choix.erreur.value || (refusBuild.value === null ? gestes.erreur.value : ''))
 </script>
 
@@ -60,6 +67,7 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
   <Carte data-testid="grille-campagne">
     <header class="tete">
       <h2>{{ t('budget.arbitrer.titre_carte') }}</h2>
+      <LexiqueCampagne :annuelle="annuelle" />
       <span class="aide">{{ t(annuelle ? 'budget.arbitrer.aide_annuelle' : 'budget.arbitrer.aide_periode', { portee }) }}</span>
       <InterrupteurChoix
         class="affichage"
@@ -81,6 +89,7 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
         :classe-ligne="classe"
         dense
         lisible
+        animee
         @trier="trier"
       >
         <template #cell-choix="{ ligne: l }">
@@ -101,8 +110,9 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
             :portefeuilles="portefeuilles"
             :libelle="libelle"
             :edition="edition"
+            :campagnes-periode="campagnesPeriode ?? []"
             @choix="(c) => cocher(ligne(l), c)"
-            @retention="(r) => retenir(ligne(l), r)"
+            @statut="(c) => changerStatut(ligne(l), c)"
           />
         </template>
         <template

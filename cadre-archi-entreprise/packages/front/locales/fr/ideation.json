@@ -1,0 +1,228 @@
+{
+  "titre": "Idées",
+  "sous_titre": "Déposez une idée, soutenez celles des autres : la gouvernance en incorpore dans les initiatives.",
+  "onglets": {
+    "etiquette": "Vues des idées",
+    "matcher": "Matcher",
+    "mes_matchs": "Mes matchs",
+    "toutes": "Toutes les idées"
+  },
+  "deposer": "+ Déposer une idée",
+  "statuts": {
+    "etiquette": "Statut des idées",
+    "a_l_etude": "À l'étude",
+    "incorporee": "Incorporées",
+    "ecartee": "Écartées",
+    "archivee": "Archivées"
+  },
+  "statut": {
+    "a_l_etude": "À l'étude",
+    "incorporee": "Incorporée",
+    "ecartee": "Écartée",
+    "archivee": "Archivée"
+  },
+  "filtres": {
+    "recherche": "Rechercher une idée",
+    "enjeu": "Enjeu",
+    "tous_enjeux": "Tous les enjeux",
+    "tri": "Trier par",
+    "tri_votes": "Plus soutenues",
+    "tri_recentes": "Plus récentes",
+    "tri_commentaires": "Plus commentées"
+  },
+  "colonnes": {
+    "votes": "Votes",
+    "idee": "Idée",
+    "demandeur": "Déposée par",
+    "enjeux": "Enjeux visés",
+    "gains": "Gains estimés",
+    "commentaires": "Commentaires",
+    "depot": "Dépôt",
+    "initiative": "Initiative",
+    "motif": "Motif",
+    "reponse": "Réponse",
+    "incorporee_le": "Incorporée le",
+    "archivee": "Archivage",
+    "archivee_le": "Archivée"
+  },
+  "liste": {
+    "vide_titre": "Aucune idée ici",
+    "vide_texte": "Aucune idée ne correspond à ce statut ou à ces filtres.",
+    "tronquee": "La liste est tronquée : affinez la recherche.",
+    "erreur": "Les idées n'ont pas pu être chargées.",
+    "gain_par_an": "{montant} € par an"
+  },
+  "vote": {
+    "valeur": "+{n}",
+    "soutenir": "Soutenir cette idée",
+    "retirer": "Retirer mon soutien",
+    "ferme": "Les votes sont fermés : l'idée n'est plus à l'étude.",
+    "aria_ligne": "Soutenir « {titre} » ({n} soutiens)"
+  },
+  "fiche": {
+    "retour": "Toutes les idées",
+    "description": "Description",
+    "sans_description": "Aucune description.",
+    "gains": "Gains estimés",
+    "sans_gains": "Aucun gain estimé.",
+    "enjeux": "Enjeux visés",
+    "sans_enjeux": "Aucun enjeu visé.",
+    "documents": "Documents",
+    "sans_documents": "Aucun document.",
+    "commentaires": "Commentaires",
+    "sans_commentaire": "Aucun commentaire pour l'instant.",
+    "depose_par": "Déposée par",
+    "depose_le": "Le",
+    "derniere_activite": "Dernière activité",
+    "portefeuille": "Portefeuille",
+    "role_architecte": "Architecte",
+    "role_gouvernance": "Gouvernance",
+    "incorporee": "Idée incorporée le {date} par {par} · devenue l'initiative {initiative}",
+    "ouvrir_initiative": "Ouvrir l'initiative",
+    "ecartee": "Idée écartée le {date} par {par} · {motif}",
+    "rattachee": "Rattachée à {cible}",
+    "visuel": "Visuel de l'idée {titre}",
+    "introuvable": "Cette idée n'existe pas ou n'est plus disponible.",
+    "archivee_manuel": "Idée archivée le {date} par {par} · elle était {statut}",
+    "archivee_expiration": "Idée archivée le {date} : sa durée de vie était dépassée · elle était {statut}",
+    "expire_le": "Cette idée expire le {date} : elle sera alors archivée, l'architecte pourra la restaurer."
+  },
+  "commentaire": {
+    "etiquette": "Votre commentaire",
+    "envoyer": "Commenter",
+    "ferme": "Les commentaires sont fermés : l'idée n'est plus à l'étude."
+  },
+  "gestes": {
+    "incorporer": "Incorporer dans les initiatives",
+    "ecarter": "Écarter",
+    "remettre": "Remettre à l'étude",
+    "archiver": "Archiver",
+    "restaurer": "Restaurer",
+    "supprimer": "Supprimer"
+  },
+  "depot": {
+    "titre": "Déposer une idée",
+    "titre_idee": "Titre de l'idée",
+    "description": "Description",
+    "enjeux": "Enjeux visés (cinq au plus)",
+    "gains_texte": "Gain attendu",
+    "gains_montant": "Gain annuel estimé (€)",
+    "visuel": "Visuel (facultatif)",
+    "visuel_choisi": "Visuel retenu : {nom}",
+    "visuel_refuse": "Format non accepté : {noms}",
+    "annuler": "Annuler",
+    "valider": "Déposer l'idée"
+  },
+  "incorporer": {
+    "titre": "Incorporer l'idée dans les initiatives",
+    "intro": "L'idée devient une initiative et entre dans la liste normale (statut « En qualification »). Elle disparaît de la liste des idées à l'étude.",
+    "titre_initiative": "Titre de l'initiative",
+    "portefeuille": "Portefeuille",
+    "choisir_portefeuille": "Choisir un portefeuille",
+    "categorie": "Catégorie",
+    "categories": {
+      "nouveau_produit": "Nouveau produit",
+      "evolution": "Évolution",
+      "remplacement": "Remplacement",
+      "tactique": "Tactique"
+    },
+    "annuler": "Annuler",
+    "valider": "Incorporer",
+    "repris_titre": "Ce qui est repris de l'idée",
+    "repris": {
+      "titre": "Titre",
+      "description": "Description",
+      "portefeuille": "Portefeuille {libelle}",
+      "enjeux": "Enjeux visés ({n}) → lien direct vers les enjeux",
+      "documents": "Documents ({n})",
+      "gains": "Gains estimés en commentaire",
+      "liens": "Liens de documents ({n}) en commentaire",
+      "lien": "Lien vers l'idée {id}"
+    },
+    "votes_note": "Les {votes} et les {commentaires} restent consultables sur la fiche de l'idée, citée sur l'initiative (« Issue de l'idée »). Le demandeur est prévenu.",
+    "votes_n": "{n} votes",
+    "commentaires_n": "{n} commentaires"
+  },
+  "ecarter": {
+    "titre": "Écarter l'idée",
+    "intro": "L'idée reste consultable avec le motif et la réponse donnés.",
+    "motif": "Motif",
+    "motifs": {
+      "deja_couvert": "Déjà couvert",
+      "hors_perimetre": "Hors périmètre",
+      "pas_prioritaire": "Pas prioritaire",
+      "trop_flou": "Trop flou",
+      "autre": "Autre"
+    },
+    "explication": "Explication",
+    "rattachee": "Rattacher à une initiative ou une idée (facultatif)",
+    "aucun_rattachement": "Aucun rattachement",
+    "annuler": "Annuler",
+    "valider": "Écarter l'idée"
+  },
+  "matcher": {
+    "etiquette": "Idée à départager",
+    "aime": "J'aime",
+    "pas_pour_moi": "Pas pour moi",
+    "tampon": "J'AIME",
+    "restantes": "{n} idées restantes",
+    "incorporer": "Incorporer dans les initiatives",
+    "ouvrir": "Voir la fiche",
+    "vide_titre": "Vous avez tout vu",
+    "vide_texte": "Plus aucune idée à départager pour l'instant. Retrouvez celles que vous aimez dans « Mes matchs ».",
+    "visuel": "Visuel de l'idée {titre}",
+    "annonce_aime": "« {titre} » ajoutée à vos matchs.",
+    "annonce_passee": "« {titre} » écartée de votre pile.",
+    "annonce_suivante": "Idée suivante : « {titre} »."
+  },
+  "matchs": {
+    "affinite": "{n} % d'affinité",
+    "sans_affinite": "—",
+    "affinite_aide": "Part des enjeux et du portefeuille de l'idée qui vous concernent.",
+    "retirer": "Retirer",
+    "vide_titre": "Pas encore de match",
+    "vide_texte": "Les idées que vous aimez dans le Matcher apparaissent ici.",
+    "votes": "{n} soutiens",
+    "retirer_aria": "Retirer « {titre} » de mes matchs"
+  },
+  "expire_le": "Expire le {date}",
+  "archive": {
+    "motifs": {
+      "manuel": "Archivée à la main",
+      "expiration": "Durée de vie dépassée"
+    }
+  },
+  "menage": {
+    "motif": "Motif (facultatif)",
+    "motif_obligatoire": "Motif (obligatoire)",
+    "annuler": "Annuler",
+    "archiver": {
+      "titre": "Archiver l'idée",
+      "intro": "L'idée sort des listes et du matcher. Elle reste lisible de l'architecte et du demandeur, dans l'onglet « Archivées », et peut être restaurée.",
+      "valider": "Archiver"
+    },
+    "supprimer": {
+      "titre": "Supprimer l'idée",
+      "intro": "À réserver au contenu à retirer (propos déplacé, données personnelles). La fiche part dans la corbeille et ses soutiens sont retirés ; une idée incorporée ne se supprime pas.",
+      "valider": "Supprimer"
+    }
+  },
+  "issue_de": "Issue de l'idée",
+  "issue_de_aide": "Ses votes et ses commentaires restent sur la fiche de l'idée.",
+  "parametrage": {
+    "titre": "Durée de vie des idées",
+    "aide": "Une idée à l'étude est archivée quand sa durée de vie, comptée depuis son dépôt, est écoulée ; l'architecte peut la restaurer. Pendant les derniers jours, la fiche et la carte affichent « Expire le … ». Une idée incorporée ou écartée n'expire pas.",
+    "fichier_invalide": "Le fichier de réglage est invalide : le dernier réglage valide reste appliqué et ne sera pas écrasé tant que le fichier n'est pas corrigé.",
+    "duree": {
+      "libelle": "Durée de vie",
+      "aide": "De {min} à {max} jours ; 0 pour ne jamais archiver."
+    },
+    "rappel": {
+      "libelle": "Affichage de l'échéance",
+      "aide": "« Expire le … » s'affiche pendant les derniers jours ({min} à {max})."
+    },
+    "jours": "jours",
+    "enregistrer": "Enregistrer",
+    "enregistre": "Réglage enregistré."
+  }
+}

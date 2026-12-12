@@ -1,8 +1,10 @@
-import type { Identite, Journal, JournalAcces, Telemetrie, Utilisateur } from '@cadre/application'
+import { AnnuairePersonnesAucun, ErreurDomaineNonAutorise, type AnnuairePersonnes, type Identite, type Journal, type JournalAcces, type Telemetrie, type Utilisateur } from '@cadre/application'
 import { assainirChampsJournal, METHODES_HTTP } from '@cadre/domaine'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
+import { enregistrerRoutesPersonnes } from './routes-personnes.ts'
+import { routeSansRole } from './routes-sans-role.ts'
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -20,10 +22,13 @@ export type OptionsServeur = {
   readonly application?: DepsRoutes
   /** Observabilité (L5-E02) : une mesure et une ligne de journal par requête, sans URL, en-tête, corps ni utilisateur. Absente : rien n'est mesuré. */
   readonly telemetrie?: Telemetrie
+  /** Annuaire des personnes du client (UX-E15-F07) et nom d'affichage du client ; sans annuaire (`aucun`), l'écran Utilisateurs est fermé. */
+  readonly personnes?: { readonly annuaire: AnnuairePersonnes; readonly nomClient?: string | undefined; readonly journalTechnique?: Journal | undefined }
 }
 
 /** Routes sans jeton : sonde de santé du conteneur uniquement. */
 const ROUTES_PUBLIQUES: ReadonlySet<string> = new Set(['/sante'])
+export { COMMANDES_SANS_ROLE, routeSansRole } from './routes-sans-role.ts'
 
 const AUCUNE_IDENTITE: Identite = { utilisateur: () => undefined }
 
@@ -94,11 +99,20 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     if (ROUTES_PUBLIQUES.has(chemin)) return
     if (echecs.bloque(req.ip)) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
     const jeton = jetonBearer(req)
-    const utilisateur = jeton === undefined || options.authentifier === undefined ? undefined : await options.authentifier(jeton)
+    let utilisateur: Utilisateur | undefined
+    try {
+      utilisateur = jeton === undefined || options.authentifier === undefined ? undefined : await options.authentifier(jeton)
+    } catch (e) {
+      // UX-E15-F08 : jeton valide, adresse hors des domaines du client. Code neutre, jamais l'adresse ; ce n'est pas un échec de jeton (pas de compte par IP).
+      if (e instanceof ErreurDomaineNonAutorise) return reponse.code(403).send({ erreur: 'domaine_non_autorise' })
+      throw e
+    }
     if (utilisateur === undefined) {
       if (echecs.depasse(req.ip)) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
       return reponse.code(401).header('www-authenticate', 'Bearer').send({ erreur: 'non_authentifie' })
     }
+    // Jeton valide mais aucun rôle Cadre (personne du tenant sans rôle d'application) : rien n'est lisible, sauf l'idéation (UX-E17) ; ailleurs le front affiche « accès refusé ».
+    if (utilisateur.roles.length === 0 && !routeSansRole(chemin)) return reponse.code(403).send({ erreur: 'aucun_role' })
     req.identite = { utilisateur: () => utilisateur }
   })
 
@@ -174,5 +188,6 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     return { id: u?.id ?? null, roles: u?.roles ?? [] }
   })
   if (options.application !== undefined) enregistrerRoutes(serveur, options.application)
+  if (options.application !== undefined) enregistrerRoutesPersonnes(serveur, { journal: options.application.journal, horloge: options.application.horloge, annuaire: options.personnes?.annuaire ?? new AnnuairePersonnesAucun(), nomClient: options.personnes?.nomClient, journalTechnique: options.personnes?.journalTechnique })
   return serveur
 }

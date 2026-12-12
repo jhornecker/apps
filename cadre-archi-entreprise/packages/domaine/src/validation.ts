@@ -317,9 +317,6 @@ export const alertesValidation = (initiative: InitiativeAlertable, contexte: Con
 
 // --- Prochaines échéances d'une porte (pour le parcours) ---
 
-/** La date prévue d'une porte est-elle dépassée sans qu'elle soit tranchée ? Affichage seulement. */
-export const porteEnRetard = (porte: Pick<PorteInitiative, 'issue' | 'prevue'>, aujourdhui: DateIso): boolean =>
-  porte.issue === null && porte.prevue !== null && compareDatesIso(porte.prevue, aujourdhui) < 0
 
 // --- Maturité du chiffrage (confiance du chiffrage ; filtre de la roadmap, L4-E09) ---
 

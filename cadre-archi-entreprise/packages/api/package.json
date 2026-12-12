@@ -19,6 +19,7 @@
     "calibrer:source": "tsx --env-file-if-exists=../../.env --import ./dev/md-texte.mjs scripts/calibrer-source.ts"
   },
   "dependencies": {
+    "@cadre/adaptateur-annuaire": "workspace:*",
     "@cadre/adaptateur-assistant": "workspace:*",
     "@cadre/adaptateur-configuration": "workspace:*",
     "@cadre/adaptateur-cycle-de-vie": "workspace:*",
@@ -33,6 +34,7 @@
     "@cadre/adaptateur-xlsx": "workspace:*",
     "@cadre/application": "workspace:*",
     "@cadre/domaine": "workspace:*",
+    "@cadre/mcp": "workspace:*",
     "@fastify/rate-limit": "11.3.0",
     "fastify": "^5.12.8",
     "zod": "4.6.7"

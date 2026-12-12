@@ -90,7 +90,7 @@ describe('arbitrerInitiatives', () => {
     await m.poser(ini('INI-001', { priorite: 'p1', porteur: 'p.dupont' }))
     const r = ok(await arbitrerInitiatives(deps(m))({ exercice: EXE, initiatives: id('INI-001', 'INI-002'), priorite: 'p3' }))
     expect(r).toEqual({ appliquees: ['INI-001'], refusees: [{ initiative: 'INI-002', code: 'non_autorise' }] })
-    expect(m.journal.refus).toBeDefined()
+    expect(m.journal.refus_).toContainEqual(expect.objectContaining({ utilisateur: 'p.dupont', objet: 'INI-002' }))
     expect((await initiative(m, 'INI-002')).priorite).toBe('p2')
   })
 

@@ -1,4 +1,4 @@
-import { ROLES, type ExerciceId, type Cliche, type Objet, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
+import { Objet, ROLES, type ExerciceId, type Cliche, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
 import { objets } from './outils.ts'
@@ -62,6 +62,26 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
   return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), lecteurDocuments: new LecteurDocumentsMemoire(), gabarits: new FabriqueGabaritsMemoire() }
 }
 const INI = objets.initiative().id as IniId
+
+/** Idéation (UX-E17) : une idée du portefeuille « commerce », des réactions en mémoire, et un périmètre qui donne ce portefeuille à la personne `u` (porteur de test). */
+const IDEE_TEST = (statut: 'a_l_etude' | 'ecartee' = 'a_l_etude') => Objet.parse({
+  id: 'IDE-001', type: 'idee', statut, titre: 'Prévenir les ruptures', corps: 'Une phrase.', portefeuille: 'commerce', creeLe: '2026-11-20', creePar: 'u', modifieLe: '2026-11-20', modifiePar: 'u', tags: [],
+  ...(statut === 'ecartee' ? { ecart: { motif: 'autre', explication: null, rattacheeA: null, par: 'a.durand', le: '2026-11-21' } } : {}),
+})
+const avecIdee = async (i: Identite, j: JournalAccesMemoire, statut: 'a_l_etude' | 'ecartee' = 'a_l_etude') => ({
+  ...(await avec(i, j, IDEE_TEST(statut), objets.enjeu())), reactions: new application.DepotReactionsIdeesMemoire(),
+  perimetres: new ParametragePerimetresMemoire({ utilisateurs: [{ id: 'u', portefeuilles: ['commerce'], directions: [] }] }),
+  portefeuilles: new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'commerce', libelle: 'Commerce' }], origines: [] }),
+})
+const IDE = 'IDE-001' as never
+const deLots = async (i: Identite, j: JournalAccesMemoire, statut: 'simule' | 'valide' = 'simule') => {
+  const lots = application.depotLotsMemoire()
+  const t = '2026-11-29T09:00:00.000Z' as never
+  await lots.ecrire({ id: 'LOT-1' as never, proprietaire: i.utilisateur()?.id ?? 'x', canal: 'mcp', client: null, statut, creeLe: t, modifieLe: t, valideLe: null, moyenValidation: null, appliqueLe: null,
+    operations: [{ op: 'creer', cle: 'a1', type: 'application', champs: { titre: 'X', nature: 'saas', hebergement: 'saas', criticite: 'haute' } }],
+    simulation: [{ rang: 0, effet: 'creation', type: 'application', cible: null, champs: ['titre'], valeurs: [], statut: 'ok', code: null, detail: null, empreinte: null }], resultats: [] })
+  return { ...(await base(i, j)), lots, casTraces: () => ({ creerApplication: async () => ({ ok: true, valeur: { id: 'APP-900' } }) }) as never }
+}
 // Évaluation d'architecture (UX-E10-L3) : graphe, contradiction, graphe validé, écart.
 const GRAPHE_EVA = { elements: [{ cle: 'u', type: 'acteur', nom: 'U' }, { cle: 'a', type: 'conteneur', nom: 'A' }], echanges: [{ cle: 'x', de: 'u', vers: 'a', mode: 'utilisation', libelle: 'Utilise' }] }
 const GRAPHE_CONTRADICTION = { ...GRAPHE_EVA, contradictions: [{ cle: 'k', sujet: 'Mode', porteSur: 'x', versions: [{ source: 'S1' }, { source: 'S2' }] }] }
@@ -208,6 +228,14 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   apercuValeur: async (i, j) => application.apercuValeur(await avec(i, j, objets.initiative()))({ id: INI, urgence: 2 }),
   apercuNotation: async (i, j) => application.apercuNotation(await avec(i, j, objets.application()))({ id: 'APP-001', dette: 'forte' }),
   lireSyntheseNotation: async (i, j) => application.lireSyntheseNotation(await avec(i, j, objets.application()))({ id: 'APP-001' }),
+  // Lots d'écriture (UX-E14)
+  creerLot: async (i, j) => application.creerLot(await deLots(i, j))({ operations: [{ op: 'creer', cle: 'a1', type: 'application', champs: { titre: 'X', nature: 'saas', hebergement: 'saas', criticite: 'haute' } }] }),
+  lireLot: async (i, j) => application.lireLot(await deLots(i, j))('LOT-1'),
+  listerLotsEcriture: async (i, j) => application.listerLotsEcriture(await deLots(i, j))(),
+  demanderValidationLot: async (i, j) => application.demanderValidation(await deLots(i, j))('LOT-1'),
+  validerLot: async (i, j) => application.validerLot(await deLots(i, j))({ id: 'LOT-1', moyen: 'page_cadre' }),
+  refuserLot: async (i, j) => application.refuserLot(await deLots(i, j))('LOT-1'),
+  appliquerLot: async (i, j) => application.appliquerLot(await deLots(i, j, 'valide'))('LOT-1'),
   // Référentiel des technologies (UX-E10-L2)
   creerTechnologie: async (i, j) => application.creerTechnologie(await base(i, j))({ titre: 'X', categorie: 'autre' }),
   modifierTechnologie: async (i, j) => application.modifierTechnologie(await avec(i, j, objets.technologie()))({ id: 'TEC-001', titre: 'Autre' }),
@@ -270,6 +298,30 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lirePerimetres: async (i, j) => lirePerimetres({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })(),
   definirPerimetre: async (i, j) => definirPerimetre({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })({ utilisateur: 'm.martin', portefeuilles: ['digital'], directions: [] }),
   noterVisite: async (i, j) => noterVisite({ ...(await base(i, j)), visites: new JournalVisitesMemoire() })(),
+  // Idéation (UX-E17) : ouvert à toute personne authentifiée (lecture, dépôt, soutien, commentaire) ; incorporer, écarter, remettre à l'étude : gouvernance.
+  listerIdees: async (i, j) => application.listerIdees(await avecIdee(i, j))(),
+  lireIdee: async (i, j) => application.lireIdee(await avecIdee(i, j))({ id: IDE }),
+  lireDocumentIdee: async (i, j) => application.lireDocumentIdee(await avecIdee(i, j))({ id: IDE, chemin: 'documents/IDE-001/x.png' }).then((r) => (r.ok || r.erreur.code === 'non_autorise' || r.erreur.code === 'non_authentifie' ? r : ({ ok: true, valeur: null } as const))),
+  enjeuxPourIdees: async (i, j) => application.enjeuxPourIdees(await avecIdee(i, j))(),
+  piocherIdees: async (i, j) => application.piocherIdees(await avecIdee(i, j))(),
+  mesMatchs: async (i, j) => application.mesMatchs(await avecIdee(i, j))(),
+  deposerIdee: async (i, j) => application.deposerIdee(await avecIdee(i, j))({ titre: 'Une nouvelle idée' }),
+  modifierIdee: async (i, j) => application.modifierIdee(await avecIdee(i, j))({ id: IDE, titre: 'Titre corrigé' }),
+  joindreDocumentIdee: async (i, j) => application.joindreDocumentIdee(await avecIdee(i, j))({ id: IDE, nom: 'note.pdf', contenu: new Uint8Array([1]) }),
+  soutenirIdee: async (i, j) => application.soutenirIdee(await avecIdee(i, j))({ id: IDE }),
+  passerIdee: async (i, j) => application.passerIdee(await avecIdee(i, j))({ id: IDE, passee: true }),
+  commenterIdee: async (i, j) => application.commenterIdee(await avecIdee(i, j))({ id: IDE, texte: 'Une bonne idée' }),
+  incorporerIdee: async (i, j) => application.incorporerIdee(await avecIdee(i, j))({ id: IDE, portefeuille: 'commerce', categorie: 'evolution' }),
+  ecarterIdee: async (i, j) => application.ecarterIdee(await avecIdee(i, j))({ id: IDE, motif: 'autre' }),
+  remettreALEtude: async (i, j) => application.remettreALEtude(await avecIdee(i, j, 'ecartee'))({ id: IDE }),
+  // Ménage et durée de vie (I5) : architecte seulement.
+  archiverIdees: async (i, j) => application.archiverIdees(await avecIdee(i, j))({ ids: [IDE] }),
+  // L'idée de test est à l'étude : un rôle accepté reçoit `statut_invalide`, ce qui prouve que le contrôle de rôle est passé.
+  restaurerIdee: async (i, j) => application.restaurerIdee(await avecIdee(i, j))({ id: IDE }).then((r) => (r.ok || r.erreur.code === 'non_autorise' || r.erreur.code === 'non_authentifie' ? r : ({ ok: true, valeur: null } as const))),
+  supprimerIdee: async (i, j) => application.supprimerIdee({ ...(await avecIdee(i, j)) })({ id: IDE, motif: 'Propos déplacé' }),
+  expirerIdees: async (i, j) => application.expirerIdees(await avecIdee(i, j))(),
+  lireParametrageIdees: async (i, j) => application.lireParametrageIdees({ ...(await avecIdee(i, j)), parametrageIdees: new application.ParametrageIdeesMemoire() })(),
+  modifierParametrageIdees: async (i, j) => application.modifierParametrageIdees({ ...(await avecIdee(i, j)), parametrageIdees: new application.ParametrageIdeesMemoire() })({ dureeVieJours: 90, rappelJours: 7 }),
   carteCapacites: async (i, j) => carteCapacites(await base(i, j))(),
   matriceTime: async (i, j) => matriceTime(await base(i, j))(),
   matriceGaps: async (i, j) => matriceGaps(await base(i, j))({ colonnes: 'toutes', portee: 'non_traites', priorites: ['p1'] }),
@@ -603,7 +655,15 @@ describe('contrôle d\'accès dans chaque use case', () => {
       expect(journal.refus_[0]).not.toHaveProperty('utilisateur')
     })
 
-    it(`${nom} : refuse un utilisateur sans aucun rôle`, async () => {
+    // Idéation (LLD § 3.1) : une action ouverte aux authentifiés laisse entrer une identité sans rôle ; rien d'autre.
+    if (application.ouverteAuxAuthentifies(nom as Action)) {
+      it(`${nom} : accepte un utilisateur authentifié sans aucun rôle (AUTHENTIFIES)`, async () => {
+        const journal = new JournalAccesMemoire()
+        const r = await lancer(IdentiteMemoire.avecRoles('u'), journal)
+        expect(r.ok).toBe(true)
+        expect(journal.refus_).toHaveLength(0)
+      })
+    } else it(`${nom} : refuse un utilisateur sans aucun rôle`, async () => {
       const journal = new JournalAccesMemoire()
       const r = await lancer(IdentiteMemoire.avecRoles('sans.groupe'), journal)
       expect(r).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: nom } })

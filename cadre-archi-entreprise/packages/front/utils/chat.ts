@@ -100,8 +100,6 @@ export type ModificationVueApi = {
 
 /** Choix de l'utilisateur à une question de correspondance (UX-E13-L2) : une valeur existante, la création de la valeur dite, ou rien. */
 export type ChoixCorrespondanceApi = { genre: 'existante'; code: string } | { genre: 'creer' } | { genre: 'aucune' }
-/** Réponse cliquée, envoyée avec le message (`texte` = le libellé du choix, pour le fil) : `POST chat/messages`, champ `reponse`. */
-export type ReponseCorrespondanceApi = { correspondance: string; choix: ChoixCorrespondanceApi }
 /** Valeur inconnue et choix retenu, rendus par le serveur (UX-E13-L2) : le front n'en calcule rien. */
 export type CorrespondanceVueApi = {
   id: string

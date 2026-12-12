@@ -1,0 +1,36 @@
+{
+  "nature": {
+    "capex": "CAPEX",
+    "opex": "OPEX"
+  },
+  "bandeau": {
+    "budget": "Budget de l'exercice",
+    "retenus": "Retenus",
+    "reste": "Reste à affecter",
+    "depassement": "Dépassement",
+    "non_retenues": "Initiatives non retenues",
+    "capex_depasse": "CAPEX dépassé",
+    "opex_depasse": "OPEX dépassé",
+    "non_chiffrees": "{n} non chiffrée, non comptée | {n} non chiffrées, non comptées"
+  },
+  "lignes": {
+    "titre": "Lignes de l'enveloppe",
+    "libelle": "Libellé",
+    "nature": "Nature",
+    "montant": "Montant",
+    "libelle_defaut": "Ligne",
+    "ajouter": "Ajouter une ligne",
+    "retirer": "Retirer la ligne {libelle}",
+    "changer_nature": "Nature de la ligne : {valeur}. Changer",
+    "menu_nature": "Nature de la ligne",
+    "aide": "Chaque ligne a une nature, CAPEX par défaut. Le total de l'enveloppe est la somme des lignes, calculée par le serveur.",
+    "total": "Total de l'enveloppe : {total}",
+    "total_vide": "Total de l'enveloppe : —",
+    "vide_titre": "Aucune ligne",
+    "vide_texte": "Sans ligne, tout le montant de l'enveloppe compte en CAPEX. Ajoutez une ligne pour le découper."
+  },
+  "option": {
+    "libelle": "Ventiler le budget en CAPEX et OPEX",
+    "aide": "Saisie de l'enveloppe en lignes et bandeau de l'arbitrage en CAPEX et OPEX."
+  }
+}

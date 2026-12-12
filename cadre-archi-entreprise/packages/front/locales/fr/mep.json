@@ -29,7 +29,8 @@
     "lever": "Lever {nc}",
     "nc_bloquante": "bloquante",
     "nc_non_bloquante": "non bloquante",
-    "nc_de_release": "· {nc} {qualification}"
+    "nc_de_release": "· {nc} {qualification}",
+    "inscrire_aria": "Inscrire la release {version} à une séance"
   },
   "etat": {
     "pas_inscrite": "Pas encore inscrite",

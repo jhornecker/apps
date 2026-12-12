@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ExportReferentiel from '~/components/parametrage/ExportReferentiel.vue'
 import OngletEquipes from '~/components/parametrage/OngletEquipes.vue'
+import OngletIdees from '~/components/parametrage/OngletIdees.vue'
 import OngletTags from '~/components/parametrage/OngletTags.vue'
 import LicenceContributeurs from '~/components/parametrage/LicenceContributeurs.vue'
 import SeuilsNotation from '~/components/parametrage/SeuilsNotation.vue'
+import OngletUtilisateurs from '~/components/utilisateurs/OngletUtilisateurs.vue'
+import { useAccesUtilisateurs } from '~/composables/useUtilisateurs'
 import { THEMES } from '~/utils/themes'
 
 /**
@@ -16,10 +19,13 @@ const { t } = useI18n()
 const { theme } = useTheme()
 const { aRole } = useSession()
 const route = useRoute()
-// Onglets (maquette 08) : Général, Équipes (registre des équipes), puis Qualification (seuils de la notation, UX-E10-F08) ; l'onglet ouvert est dans l'URL (`?onglet=`).
+// Onglets (maquette 08) : Général, Équipes (registre des équipes), puis Qualification (seuils de la notation, UX-E10-F08), Tags et Idées (durée de vie, architecte, UX-E17-F06) ; l'onglet ouvert est dans l'URL (`?onglet=`).
 // Libellés traduits à l'affichage (changement de langue) ; l'URL fait foi : retour arrière, lien direct.
-const ONGLETS = computed(() => [{ cle: 'general', libelle: t('parametrage.onglet.general') }, { cle: 'equipes', libelle: t('parametrage.onglet.equipes') }, { cle: 'qualification', libelle: t('parametrage.onglet.qualification') }, { cle: 'tags', libelle: t('parametrage.onglet.tags') }])
-const depuisUrl = (q: unknown): string => (q === 'qualification' || q === 'equipes' || q === 'tags' ? q : 'general')
+// Utilisateurs (UX-E15-F07) : l'onglet n'existe que si le serveur l'annonce (annuaire configuré ET rôle architecte).
+const { ouvert: utilisateursOuvert, charger: chargerAcces } = useAccesUtilisateurs()
+onMounted(chargerAcces)
+const ONGLETS = computed(() => [{ cle: 'general', libelle: t('parametrage.onglet.general') }, { cle: 'equipes', libelle: t('parametrage.onglet.equipes') }, { cle: 'qualification', libelle: t('parametrage.onglet.qualification') }, { cle: 'tags', libelle: t('parametrage.onglet.tags') }, ...(aRole('architecte') ? [{ cle: 'idees', libelle: t('parametrage.onglet.idees') }] : []), ...(utilisateursOuvert.value ? [{ cle: 'utilisateurs', libelle: t('utilisateurs.onglet') }] : [])])
+const depuisUrl = (q: unknown): string => (q === 'qualification' || q === 'equipes' || q === 'tags' || q === 'idees' || q === 'utilisateurs' ? q : 'general')
 const onglet = ref(depuisUrl(route.query['onglet']))
 watch(() => route.query['onglet'], (q) => { onglet.value = depuisUrl(q) })
 watch(onglet, (o) => {
@@ -36,6 +42,8 @@ const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'con
   >
     <OngletEquipes v-if="onglet === 'equipes'" />
     <OngletTags v-else-if="onglet === 'tags'" />
+    <OngletIdees v-else-if="onglet === 'idees'" />
+    <OngletUtilisateurs v-else-if="onglet === 'utilisateurs' && utilisateursOuvert" />
     <SeuilsNotation v-else-if="onglet === 'qualification'" />
     <div
       v-else

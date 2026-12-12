@@ -1,5 +1,5 @@
 import { decrireErreurConfiguration, lireParametres, type Configuration } from '@cadre/application'
-import { EXTENSIONS, EXTENSIONS_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
+import { lireDomainesMessagerie, EXTENSIONS, EXTENSIONS_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
 
 export type ConfigurationMcp = {
   readonly hote: string
@@ -22,6 +22,8 @@ export type ConfigurationMcp = {
   readonly scopes: readonly string[]
   readonly origines: readonly string[]
   readonly debit: { readonly max: number; readonly fenetreMs: number }
+  /** Domaines de messagerie autorisés (UX-E15-F08, même variable que l'API) : vide = aucun filtre. */
+  readonly domainesAutorises: readonly string[]
 }
 
 /** Le serveur est actif seulement si ses réglages d'identité sont renseignés : sinon il le dit et s'arrête sans erreur. */
@@ -91,6 +93,7 @@ export const lireConfigurationMcp = async (source: Configuration): Promise<EtatM
     ...ROLES.map((role) => ({ nom: `CADRE_GROUPES_${role.toUpperCase()}` })),
     { nom: 'CADRE_MCP_DEBIT_MAX', defaut: '60', valider: entierEntre(1, 100000) },
     { nom: 'CADRE_MCP_DEBIT_FENETRE_S', defaut: '60', valider: entierEntre(1, 3600) },
+    { nom: 'CADRE_DOMAINES_AUTORISES', valider: (v: string) => (lireDomainesMessagerie(v) === undefined ? 'domaines de messagerie séparés par des virgules attendus' : undefined) },
   ])
   if (!r.ok) throw new ErreurDemarrageMcp(decrireErreurConfiguration(r.erreur))
   const p = r.valeur
@@ -123,6 +126,7 @@ export const lireConfigurationMcp = async (source: Configuration): Promise<EtatM
       scopes: liste(p.optionnel('CADRE_MCP_SCOPES')),
       origines,
       debit: { max: Number(p.texte('CADRE_MCP_DEBIT_MAX')), fenetreMs: Number(p.texte('CADRE_MCP_DEBIT_FENETRE_S')) * 1000 },
+      domainesAutorises: lireDomainesMessagerie(p.optionnel('CADRE_DOMAINES_AUTORISES')) ?? [],
     },
   }
 }

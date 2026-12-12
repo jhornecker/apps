@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import type { IniId } from './id.ts'
+import type { ExerciceId, IniId } from './id.ts'
 import type { PeriodeCampagne } from './budget.ts'
 import { AffichageGrille } from './budget-arbitrage.ts'
-import { campagneDe, perimetreAnnuelle, perimetreCampagnePeriode, portefeuillesDeCampagne, rangsPeriode, trimestresPeriode, type LigneRetenue } from './budget-campagnes.ts'
+import { campagneDe, estRetenueSurExercice, perimetreAnnuelle, perimetreCampagnePeriode, portefeuillesDeCampagne, rangsPeriode, trimestresPeriode, type LigneRetenue } from './budget-campagnes.ts'
 import { baseAffichee, enveloppeDe, syntheseDeCampagne, type CadrePeriode, type LignePeriode } from './budget-periode.ts'
 import { indexDe, type Trimestre } from './consolidation.ts'
 import { comparerIds } from './ordre-ids.ts'
@@ -63,7 +63,8 @@ const EPSILON = 1e-6
 const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a + b, 0)
 const rangPriorite = (p: Priorite): number => PRIORITES.indexOf(p)
 const debut = (e: EntreeGrilleCampagne): number | null => (e.demarrage === null ? null : indexDe(e.demarrage))
-const nulEnDernier = (a: number | string | null, b: number | string | null): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : 0)
+type ValeurTriable = number | string | null
+const nulEnDernier = (a: ValeurTriable, b: ValeurTriable): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : 0)
 
 /** RG-VAR-09 : ordre par défaut, priorité puis démarrage (non datées en dernier), ID en dernier départage. */
 const parDefaut = (a: EntreeGrilleCampagne, b: EntreeGrilleCampagne): number => {
@@ -112,16 +113,24 @@ const construireBloc = (
   portefeuille: string | null, base: number | null, periode: PeriodeCampagne,
   groupes: readonly { readonly groupe: GroupeGrilleCampagne; readonly lignes: readonly EntreeGrilleCampagne[]; readonly compte: boolean }[],
   tri: TriCampagne | null,
+  exercice: ExerciceId | null = null,
 ): BlocCampagneCalcule => {
   let cumul = 0
   let avant: IniId | null = null
   let place = false
+  // Annuelle (RG-VAR-06, révisé le 11 déc.) : reliquats, puis lignes planifiées dans une campagne de période, puis les autres retenues ; la ligne de base suit
+  // toutes les lignes comptées avec ce qu'il reste (négatif au-delà) ; le cumul de chaque ligne dit où l'on dépasse.
+  const annuelle = exercice !== null
+  const retenueDe = (e: EntreeGrilleCampagne): boolean => annuelle && estRetenueSurExercice(e.retenue, exercice)
   const sortie = groupes.map(({ groupe, lignes, compte }): GroupeCalcule => ({
     groupe,
-    lignes: trierGroupe(lignes, tri).map((entree): LigneGrilleCalculee => {
+    lignes: (annuelle && compte ? rangerRetenuesDevant(trierGroupe(lignes, tri), retenueDe) : trierGroupe(lignes, tri)).map((entree): LigneGrilleCalculee => {
       const poids = compte ? poidsDe(entree, periode) : null
       if (poids === null) return { entree, poids, partPeriode: compte ? partDe(entree, periode) : null, cumul: null, auDela: false }
       cumul += poids
+      if (annuelle) {
+        return { entree, poids, partPeriode: partDe(entree, periode), cumul, auDela: base !== null && cumul - base > EPSILON }
+      }
       if (!place && base !== null && cumul - base > EPSILON) {
         place = true
         avant = entree.retenue.initiative
@@ -131,8 +140,14 @@ const construireBloc = (
   }))
   return {
     portefeuille, base, retenu: cumul, ecart: base === null ? null : cumul - base, groupes: sortie,
-    ligneBase: base === null ? null : { avant, reste: place ? null : base - cumul },
+    ligneBase: base === null ? null : { avant: annuelle ? null : avant, reste: annuelle ? base - cumul : (place ? null : base - cumul) },
   }
+}
+
+/** Annuelle : les planifiées (retenues dans une campagne de période) d'abord, les reliquats en tête de chaque ensemble ; l'ordre reçu (tri) est gardé à l'intérieur. */
+const rangerRetenuesDevant = (lignes: readonly EntreeGrilleCampagne[], retenue: (e: EntreeGrilleCampagne) => boolean): EntreeGrilleCampagne[] => {
+  const rang = (e: EntreeGrilleCampagne): number => (retenue(e) ? 0 : 2) + (e.periode.reliquat ? 0 : 1)
+  return lignes.toSorted((a, b) => rang(a) - rang(b))
 }
 
 /** Les groupes d'une portion de lignes (toutes, ou celles d'un portefeuille), dans l'ordre d'affichage. */
@@ -169,14 +184,14 @@ export const grilleCampagne = (
   const annuelle = periode === 'annuelle'
   if (criteres.affichage === 'classique') {
     const base = annuelle ? cadre.disponible : (syntheseDeCampagne(cadre, lignesPeriode, periode)?.base ?? null)
-    return [construireBloc(null, base, periode, groupesDe(cadre, periode, entrees), criteres.tri)]
+    return [construireBloc(null, base, periode, groupesDe(cadre, periode, entrees), criteres.tri, annuelle ? cadre.exercice.id : null)]
   }
   const codes = portefeuillesDeCampagne(cadre.exercice, c)
   const blocs = codes.map((p) => {
     const base = annuelle ? enveloppeDe(cadre, p) : baseAffichee(cadre, lignesPeriode, p, periode)
-    return construireBloc(p, base, periode, groupesDe(cadre, periode, entrees.filter((e) => e.retenue.portefeuille === p)), criteres.tri)
+    return construireBloc(p, base, periode, groupesDe(cadre, periode, entrees.filter((e) => e.retenue.portefeuille === p)), criteres.tri, annuelle ? cadre.exercice.id : null)
   })
   const hors = annuelle ? entrees.filter((e) => e.retenue.portefeuille === null || !codes.includes(e.retenue.portefeuille)) : []
-  return hors.length === 0 ? blocs : [...blocs, construireBloc(null, null, periode, groupesDe(cadre, periode, hors), criteres.tri)]
+  return hors.length === 0 ? blocs : [...blocs, construireBloc(null, null, periode, groupesDe(cadre, periode, hors), criteres.tri, cadre.exercice.id)]
 }
 

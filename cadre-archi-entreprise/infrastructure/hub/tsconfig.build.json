@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "outDir": "dist", "rootDir": ".." },
+  "include": ["src/**/*.ts", "../spawner/src/descripteur.ts", "../spawner/src/domaines-publics.ts", "../spawner/src/registre.ts", "../spawner/src/secrets.ts", "../spawner/src/executeur.ts", "../spawner/src/echanges.ts"],
+  "exclude": ["src/**/*.test.ts", "src/essais/**"]
+}

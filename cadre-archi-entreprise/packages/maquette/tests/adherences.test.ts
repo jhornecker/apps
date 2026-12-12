@@ -27,7 +27,7 @@ describe('faux serveur : écran Adhérences', () => {
     const s = creerFauxServeur()
     const toutes = await lire(s, 'toutes')
     const adherentes = await lire(s, 'adherentes')
-    expect(toutes.initiatives).toHaveLength(15)
+    expect(toutes.initiatives).toHaveLength(19)
     expect(ids(adherentes)).toEqual(['INI-001', 'INI-002', 'INI-003', 'INI-004', 'INI-006', 'INI-007'])
     for (const sans of ['INI-005', 'INI-008', 'INI-009', 'INI-010']) expect(ids(adherentes)).not.toContain(sans)
   })

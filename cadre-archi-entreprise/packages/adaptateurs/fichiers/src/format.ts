@@ -1,4 +1,4 @@
-import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansMepVide, sansNotationVide, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansDatesVides, sansIdeationVide, sansMepVide, sansNotationVide, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 
@@ -14,7 +14,7 @@ const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Re
  */
 const entete = (objet: Objet): Record<string, unknown> => {
   // UX-E10-L1 : champs de notation (application) et dates de livraison (initiative, lot) omis tant que vides.
-  const sansCorps = sansMepVide(sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps'))))
+  const sansCorps = sansIdeationVide(sansMepVide(sansDatesVides(sansNotationVide(sans(objet, (k) => k === 'corps')))))
   // LLD enjeux-okr : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu tant qu'il est vide (aucune migration).
   if (objet.type === 'gap') return sans(sansCorps, (k, v) => k === 'echeance' && v === null)
   if (objet.type === 'enjeu') return sans(sansCorps, (k, v) => k === 'resultatsCles' && Array.isArray(v) && v.length === 0)
@@ -23,7 +23,11 @@ const entete = (objet: Objet): Record<string, unknown> => {
     return { ...sansCorps, arbitrageBudgetaire: sans(objet.arbitrageBudgetaire, (k, v) => (k === 'campagne' || k === 'ecartAtterrissage') && v === null) }
   }
   if (objet.type !== 'exercice') return sansCorps
-  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0))
+  // UX-E04-F21 : `ventilation` fausse et `enveloppe_lignes` vides (exercice et lignes de `portefeuilles`) sont omises du fichier (aucune migration).
+  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0) || (k === 'ventilation' && v === false) || (k === 'enveloppeLignes' && Array.isArray(v) && v.length === 0))
+  if (objet.portefeuilles.some((p) => p.enveloppeLignes.length === 0)) {
+    compact['portefeuilles'] = objet.portefeuilles.map((p) => sans(p, (k, v) => k === 'enveloppeLignes' && Array.isArray(v) && v.length === 0))
+  }
   if (objet.campagnes.length > 0) {
     compact['campagnes'] = objet.campagnes.map((c) => sans(c, (k, v) => (k === 'portefeuilles' && Array.isArray(v) && v.length === 0) || (k === 'cloture' && v === null)))
   }

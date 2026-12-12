@@ -1,0 +1,40 @@
+{{- /* `front` existe dans les deux topologies (en `groupee` il vise l'unique pod et porte aussi le port du MCP). */ -}}
+{{- $groupee := eq .Values.topologie "groupee" }}
+{{- $c := dict "ctx" . "brique" "front" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: front
+  labels:
+    {{- include "cadre.etiquettes" . | nindent 4 }}
+    app.kubernetes.io/component: front
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "cadre.selecteur" $c | nindent 4 }}
+  ports:
+    - { name: front, port: 3000, targetPort: front }
+    {{- if and $groupee .Values.mcp.actif }}
+    - { name: mcp, port: 4100, targetPort: mcp }
+    {{- end }}
+{{- if not $groupee }}
+{{- range $b := (include "cadre.briques" . | fromJsonArray) }}
+{{- if ne $b "front" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $b }}
+  labels:
+    {{- include "cadre.etiquettes" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $b }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "cadre.selecteur" (dict "ctx" $ "brique" $b) | nindent 4 }}
+  ports:
+    - { name: {{ $b }}, port: {{ include "cadre.port" (dict "brique" $b) }}, targetPort: {{ $b }} }
+{{- end }}
+{{- end }}
+{{- end }}

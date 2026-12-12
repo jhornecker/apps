@@ -1,0 +1,146 @@
+# Valeurs par défaut du chart `cadre` : UNE release par client, dans UN namespace dédié (`cadre-<code>`).
+# En pratique ce fichier n'est pas modifié : `cadre-spawn` rend un `values.yaml` par client (pilote kubernetes) qui surcharge ces valeurs.
+# Les noms d'objets (front, api, rendu, mcp, cadre) sont fixes : l'isolation entre clients vient du namespace, pas des noms.
+# AUCUN secret dans ce fichier ni dans un values rendu : voir `secretExistant` plus bas.
+
+# Tag des images ghcr.io/jhornecker/cadre-<brique>:<version> (OBLIGATOIRE).
+version: ""
+registre: ghcr.io/jhornecker
+imagePullPolicy: IfNotPresent
+# Secrets de tirage des images privées (créés dans le namespace avant l'installation) : [{ name: ghcr }]
+imagePullSecrets: []
+
+# Identité du client (étiquettes seulement).
+client:
+  code: ""
+
+# Topologie, au choix par client (LLD § 2.3) :
+#  - separee : un Deployment et un Service par brique (front, api, rendu, + mcp si actif). Le rendu n'a AUCUNE sortie réseau.
+#              front et rendu ont des réplicas réglables ; l'API reste à 1 réplica (Recreate).
+#  - groupee : UN Deployment, UN pod avec front + api + rendu (+ mcp), appels par localhost. 1 réplica, Recreate.
+#              ATTENTION : la NetworkPolicy s'applique au pod entier. Comme l'API doit sortir (IdP, IA, mails), le RENDU PERD
+#              l'interdiction de sortie qu'il a en `separee` (il partage la pile réseau de l'API). À réserver aux petits
+#              clients, aux démonstrations et aux clusters modestes.
+topologie: separee
+
+# Arrêt du client : tous les Deployments à 0 réplica (les PVC sont conservés). Posé par `cadre-spawn` quand etat = arrete.
+arrete: false
+
+# Briques. `replicas` n'est lu qu'en topologie `separee` ; en `groupee` le pod entier a 1 réplica.
+front:
+  replicas: 1
+  resources:
+    requests: { cpu: 125m, memory: 512Mi }
+    limits: { cpu: "0.5", memory: 512Mi }
+api:
+  # Toujours 1 réplica : l'API est le seul écrivain du référentiel (PVC ReadWriteOnce, verrous propres au processus).
+  resources:
+    requests: { cpu: 250m, memory: 1Gi }
+    limits: { cpu: "1.0", memory: 1Gi }
+rendu:
+  replicas: 1
+  resources:
+    requests: { cpu: 125m, memory: 512Mi }
+    limits: { cpu: "0.5", memory: 512Mi }
+  # Gabarits pptx propres au client : PVC existant monté sur /gabarits en lecture seule (à créer et remplir hors du chart).
+  # Poser aussi CADRE_RENDU_GABARITS=/gabarits dans config.rendu.
+gabarits:
+  actif: false
+  claimExistant: ""
+# Serveur MCP en lecture seule (facultatif). Lit le référentiel en lecture seule : en `separee`, son pod est placé sur le
+# même nœud que l'API (le PVC est ReadWriteOnce).
+mcp:
+  actif: false
+  resources:
+    requests: { cpu: 60m, memory: 256Mi }
+    limits: { cpu: "0.25", memory: 256Mi }
+
+# Utilisateurs des images : `node` (1000) pour front, api et mcp ; 10001 pour le rendu. Numériques, car Kubernetes ne peut pas
+# vérifier `runAsNonRoot` sur un nom d'utilisateur. fsGroup rend les PVC inscriptibles par `node`.
+securite:
+  uidNode: 1000
+  uidRendu: 10001
+  fsGroup: 1000
+
+# Variables d'environnement NON secrètes, une table par brique, rendues en ConfigMap (`<brique>-config`).
+# Le chart ajoute seulement NUXT_API_URL (front) et CADRE_RENDU_URL (api) selon la topologie ; une clé ici les remplace.
+config:
+  front: {}
+  api: {}
+  rendu: {}
+  mcp: {}
+
+# Secrets. Deux modes :
+#  1. `secretExistant: <nom>` : Secret créé hors Helm (c'est ce que fait `cadre-spawn`, qui l'applique avec kubectl). RECOMMANDÉ.
+#  2. `secretExistant: ""` : le chart rend un Secret `cadre-secrets` depuis `secrets` ci-dessous (clé: valeur). Les valeurs
+#     passeraient alors par un values : à éviter hors essai.
+secretExistant: ""
+secrets: {}
+# Noms des clés du Secret injectées comme variables d'environnement, par brique. Exemple client complet :
+#   front: [CADRE_OIDC_CLIENT_SECRET, CADRE_SESSION_CLE]
+#   api:   [CADRE_ASSISTANT_CLE, CADRE_GRAPH_CLIENT_SECRET, CADRE_TEAMS_CLIENT_SECRET, CADRE_SMTP_MOT_DE_PASSE, CADRE_PLAUD_MCP_JETON]
+# Un secret modifié n'est relu qu'au redémarrage des pods : `kubectl rollout restart deployment -n <namespace>`.
+secretsEnv:
+  front: [CADRE_OIDC_CLIENT_SECRET, CADRE_SESSION_CLE]
+  api: []
+  mcp: []
+
+# Jeu de données fictif de démonstration. Désactivé par défaut ; en production il reste désactivé (équivaut à CADRE_SEEDS=0 :
+# le référentiel réel ne doit jamais recevoir de données fictives). Activé : un initContainer (image de l'API, sans réseau
+# utile) exécute `appliquer.sh` du jeu, qui ne copie que si le référentiel est vide. Le jeu (copie de `seeds/` du dépôt :
+# appliquer.sh + referentiel/) est lu depuis un PVC existant, à créer hors du chart.
+seeds:
+  actif: false
+  claimExistant: ""
+
+# Données : un PVC ReadWriteOnce par volume. Taille et classe de stockage réglables ; classe vide = classe par défaut du cluster.
+persistance:
+  storageClass: ""
+  # true : les PVC survivent à `helm uninstall` (annotation helm.sh/resource-policy: keep).
+  conserver: false
+  referentiel: { taille: 5Gi }
+  preparation: { taille: 2Gi }
+  traces: { taille: 1Gi }
+  conversations: { taille: 1Gi }
+
+# Entrée : un Ingress vers le Service `front` ; /mcp vers le MCP s'il est actif.
+ingress:
+  actif: true
+  className: ""
+  hote: ""
+  annotations: {}
+  tls:
+    actif: true
+    # Secret du certificat ; vide = `cadre-tls`.
+    secretName: ""
+    # Annotation cert-manager posée sur l'Ingress ; mettre `{}` pour ne rien poser (certificat géré autrement).
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+
+# NetworkPolicy : refus par défaut de toute entrée et sortie du namespace, puis ouvertures minimales.
+reseau:
+  actif: true
+  # Contrôleur d'ingress autorisé à joindre le front (et le mcp). Adapter au cluster (ex. traefik, ingress-nginx).
+  controleurIngress:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: ingress-nginx
+    podSelector: {}
+  # Résolution DNS (sorties des pods qui appellent un service ou Internet).
+  dns:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kube-system
+    port: 53
+  # Sortie HTTPS 443 (IdP, IA, Graph, endoflife.date) pour l'API, le front (IdP) et le MCP (IdP). Les réseaux privés et
+  # l'adresse de métadonnées cloud sont exclus par défaut, ce qui coupe aussi l'accès aux autres namespaces par 443 ;
+  # vider `except` si l'IdP ou l'IA est sur le réseau privé.
+  https:
+    cidr: 0.0.0.0/0
+    except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+  # Sortie SMTP de l'API (mode notifications smtp). `port` selon le serveur (587 STARTTLS, 465 TLS implicite).
+  smtp:
+    actif: false
+    port: 587
+  # Règles de sortie supplémentaires pour l'API (liste de règles `egress` Kubernetes brutes).
+  sortiesApiSupplementaires: []

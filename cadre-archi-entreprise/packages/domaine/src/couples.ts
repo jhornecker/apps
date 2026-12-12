@@ -43,6 +43,8 @@ export const COUPLES = [
   // UX-E10-F07 : l'évaluation porte sur une application ; l'ADR des points à trancher cite l'évaluation dont il vient.
   ['evaluation', 'porte_sur', 'application'],
   ['decision', 'cite', 'evaluation'],
+  // UX-E17 : les enjeux visés par une idée (même forme que `initiative sert enjeu`, `couverture` nulle).
+  ['idee', 'sert', 'enjeu'],
 ] as const satisfies ReadonlyArray<readonly [TypeObjet, Lien['type'], TypeObjet]>
 
 export type Couple = (typeof COUPLES)[number]

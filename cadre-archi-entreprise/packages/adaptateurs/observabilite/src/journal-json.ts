@@ -3,8 +3,6 @@ import type { Journal, NiveauJournal } from '@cadre/application'
 
 const RANG: Readonly<Record<NiveauJournal, number>> = { erreur: 0, avertissement: 1, info: 2 }
 
-export const NIVEAUX_JOURNAL: readonly NiveauJournal[] = ['erreur', 'avertissement', 'info']
-
 /**
  * Journal structuré : une ligne JSON par événement (`instant`, `niveau`, `evenement`, puis les champs assainis). Les clés réservées ne
  * peuvent pas être écrasées par les champs. Une panne de la sortie est avalée : journaliser ne fait jamais échouer l'appelant.

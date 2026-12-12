@@ -30,11 +30,13 @@ export const CHEMIN_EXTRACTION_DOCUMENTS = 'commandes/extraireDepuisDocuments'
 export const CHEMIN_DEPOT_CHAT = 'commandes/deposerFichierChat'
 export const CHEMIN_DEPOT_TRANSCRIPTION = 'commandes/importerTranscription'
 const TAILLE_MAX_TRANSCRIPTION = 5 * 1024 * 1024
+/** Idéation (UX-E17) : document joint et visuel d'une idée, même enveloppe que `joindreDocument` côté API (`routes-idees.ts`, `corpsFichier`). */
+export const CHEMINS_FICHIER_IDEE: ReadonlySet<string> = new Set(['commandes/joindreDocumentIdee', 'commandes/deposerIdee', 'commandes/modifierIdee'])
 
 /** Taille maximale du corps relayé : 1 Mo, sauf le dépôt d'un document (taille du fichier en base64 + enveloppe JSON, comme l'API). */
 export const limiteCorps = (chemin: string, tailleMaxDocument: number, tailleMaxImport: number = tailleMaxDocument): number => {
   const normalise = chemin.split('/').filter((s) => s !== '').join('/')
-  if (normalise === CHEMIN_DEPOT_DOCUMENT) return Math.ceil(tailleMaxDocument * 1.4) + 4096
+  if (normalise === CHEMIN_DEPOT_DOCUMENT || CHEMINS_FICHIER_IDEE.has(normalise)) return Math.ceil(tailleMaxDocument * 1.4) + 4096
   // Dépôt d'un classeur d'import : même enveloppe base64 que les pièces jointes, avec sa propre taille maximale.
   if (normalise === CHEMIN_EXTRACTION_DOCUMENTS) return Math.ceil(tailleMaxImport * 1.4) + 4096 * 5
   if (normalise === CHEMIN_DEPOT_CHAT) return Math.ceil(tailleMaxImport * 1.4) + 4096

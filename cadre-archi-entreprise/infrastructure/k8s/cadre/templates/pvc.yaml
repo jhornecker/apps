@@ -1,0 +1,23 @@
+{{- /* Un PVC ReadWriteOnce par volume de l'API. Le MCP relit `referentiel`. */ -}}
+{{- range $nom := list "referentiel" "preparation" "traces" "conversations" }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $nom }}
+  labels:
+    {{- include "cadre.etiquettes" $ | nindent 4 }}
+    app.kubernetes.io/component: api
+  {{- if $.Values.persistance.conserver }}
+  annotations:
+    helm.sh/resource-policy: keep
+  {{- end }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $.Values.persistance.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ (get $.Values.persistance $nom).taille | quote }}
+{{- end }}

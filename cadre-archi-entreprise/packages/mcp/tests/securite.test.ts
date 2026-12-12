@@ -43,6 +43,14 @@ describe('authentification : jeton bearer de l\'IdP, audience MCP distincte', ()
     expect((await a.rpc(a.liste(), { authorization: `Basic ${bon}` })).statusCode).toBe(401)
   })
 
+  it('jeton valide sans rôle Cadre (personne du tenant hors groupes) : 403 aucun_role, rien n\'est exécuté, refus journalisé', async () => {
+    const a = await demarrer()
+    const r = await a.rpc(a.liste(), { authorization: `Bearer ${await a.jeton(['g-inconnu'])}` })
+    expect(r.statusCode).toBe(403)
+    expect(r.json()).toEqual({ erreur: 'aucun_role' })
+    expect(a.lignes).toEqual([{ evenement: 'mcp_refus', raison: 'aucun_role' }])
+  })
+
   it('mauvaise audience : un jeton émis pour l\'API est refusé par le serveur MCP', async () => {
     const a = await demarrer()
     const r = await a.rpc(a.liste(), { authorization: `Bearer ${await a.jeton(['g-arch'], { aud: AUDIENCE_API })}` })
@@ -76,20 +84,19 @@ describe('authentification : jeton bearer de l\'IdP, audience MCP distincte', ()
 })
 
 describe('identité et rôle du porteur', () => {
-  it('les groupes de l\'IdP donnent le rôle ; sans groupe reconnu : aucun outil listé et refus journalisé par le use case, sans contenu', async () => {
+  it('les groupes de l\'IdP donnent le rôle ; sans groupe reconnu : 403 aucun_role dès le hook, rien n\'est exécuté ni lu', async () => {
     const a = await demarrer()
     await a.poser(objets.initiative({ titre: 'Titre confidentiel' }))
     const liste = (await a.avec(a.liste(), ['g-lec'])).json<Rep>().result?.tools ?? []
     expect(liste.length).toBe(8)
-    // Aucun groupe reconnu : authentifié mais sans rôle.
-    expect(((await a.avec(a.liste(), ['autre'])).json<Rep>().result?.tools ?? [])).toEqual([])
-    const r = (await a.avec(a.appel(2, 'lire_fiche', { id: 'INI-001' }), ['autre'], 'z.sans-role')).json<Rep>()
-    expect(r.result?.isError).toBe(true)
-    expect(r.result?.content[0]?.text).toContain('non_autorise')
-    expect(r.result?.content[0]?.text).not.toContain('Titre confidentiel')
-    // Le use case a refusé avec l'identité du porteur et l'a journalisé.
-    expect(a.journalAcces.refus_).toEqual([expect.objectContaining({ utilisateur: 'z.sans-role', usecase: 'lireFiche', raison: 'role_insuffisant' })])
-    expect(a.lignes).toContainEqual(expect.objectContaining({ evenement: 'mcp_appel', outil: 'lire_fiche', statut: 'refuse', role: 'aucun' }))
+    // Aucun groupe reconnu : authentifié mais sans rôle (LLD idéation § 3.1 : pas de MCP sans rôle).
+    expect((await a.avec(a.liste(), ['autre'])).statusCode).toBe(403)
+    const r = await a.avec(a.appel(2, 'lire_fiche', { id: 'INI-001' }), ['autre'], 'z.sans-role')
+    expect(r.statusCode).toBe(403)
+    expect(r.body).not.toContain('Titre confidentiel')
+    expect(a.journalAcces.refus_).toEqual([])
+    expect(a.lignes).toContainEqual({ evenement: 'mcp_refus', raison: 'aucun_role' })
+    expect(a.lignes).not.toContainEqual(expect.objectContaining({ evenement: 'mcp_appel' }))
   })
 
   it('chaque outil s\'exécute avec l\'identité du porteur du jeton (une identité par requête, jamais partagée)', async () => {

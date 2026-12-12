@@ -54,7 +54,8 @@ export const lireLicence =
     const ecritures: EcritureContribution[] = []
     let examines = 0
     let illisibles = 0
-    for (const type of TYPES_OBJET) {
+    // UX-E17 (Q5) : une idée ne compte pas (l'idéation est ouverte à tous, un dépôt ne ferait pas d'un métier un contributeur payant).
+    for (const type of TYPES_OBJET.filter((t) => t !== 'idee')) {
       for (const objet of await deps.depot.lister(type)) {
         if (!objetVisible(objet as { type: string; typeDecision?: string; typeInstance?: string }, extensions)) continue
         examines += 1

@@ -47,6 +47,11 @@ export const statutHttp = (erreur: ErreurCommande): number => {
       return 404
     case 'transcription_refusee':
       return 422
+    case 'personne_refusee':
+      if (erreur.raison === 'dernier_architecte' || erreur.raison === 'propre_role' || erreur.raison === 'deja_present') return 409
+      return erreur.raison === 'personne_inconnue' ? 404 : 422
+    case 'annuaire_indisponible':
+      return 503
     case 'notification_refusee':
     case 'rendu_indisponible':
       return 503

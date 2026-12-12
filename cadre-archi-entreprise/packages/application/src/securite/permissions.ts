@@ -1,6 +1,11 @@
 import { ROLES, type Role } from '@cadre/domaine'
 
 const TOUS: readonly Role[] = ROLES
+/**
+ * Idéation (UX-E17, LLD § 3.1) : ouverte à toute personne authentifiée, **même sans rôle**. Une valeur à part (reconnue par identité, `ouverteAuxAuthentifies`) :
+ * `TOUS` reste égal à `ROLES`, aucune autre action ne s'ouvre. Pour qui a un rôle, le contenu est celui de `TOUS` (les lecteurs de `PERMISSIONS[a].includes(role)` n'ont rien à changer).
+ */
+export const AUTHENTIFIES: readonly Role[] = [...ROLES]
 const ARCHITECTE: readonly Role[] = ['architecte']
 const ARCHITECTE_PORTEUR: readonly Role[] = ['architecte', 'porteur']
 const SAUF_LECTEUR: readonly Role[] = ['architecte', 'decideur', 'porteur']
@@ -43,6 +48,11 @@ export const PERMISSIONS = {
   lireSante: ARCHITECTE,
   // Licence (L6-E01) : le comptage des contributeurs est réservé à l'administrateur (l'architecte), comme l'export et la santé
   lireLicence: ARCHITECTE,
+  // Personnes du client (UX-E15-F07) : l'annuaire se lit et s'écrit en architecte seulement ; le contrôle est dans chaque use case
+  listerPersonnes: ARCHITECTE,
+  inviterPersonne: ARCHITECTE,
+  changerRolePersonne: ARCHITECTE,
+  retirerAccesPersonne: ARCHITECTE,
   // Commentaires et pièces jointes : lire un document est une lecture ; commenter est ouvert à tout rôle sauf lecteur
   ajouterCommentaire: SAUF_LECTEUR,
   telechargerPieceJointe: TOUS,
@@ -423,6 +433,44 @@ export const PERMISSIONS = {
   definirPerimetre: ARCHITECTE,
   // Dernière visite du Flash (LLD flash-profil 2.5) : notée par la personne connectée, tout rôle reconnu
   noterVisite: TOUS,
+  // Lots d'écriture (LLD mcp-ecriture, V1 : applications et initiatives) : chacun gère ses lots ; chaque opération est contrôlée par la commande qui l'écrit
+  creerLot: ARCHITECTE_PORTEUR,
+  lireLot: ARCHITECTE_PORTEUR,
+  listerLotsEcriture: ARCHITECTE_PORTEUR,
+  demanderValidationLot: ARCHITECTE_PORTEUR,
+  refuserLot: ARCHITECTE_PORTEUR,
+  validerLot: ARCHITECTE_PORTEUR,
+  appliquerLot: ARCHITECTE_PORTEUR,
+  // Idéation (UX-E17, LLD § 3.3) : le pot commun est ouvert à toute personne connectée, avec ou sans rôle. Le demandeur, le statut et le périmètre se contrôlent dans le use case.
+  listerIdees: AUTHENTIFIES,
+  lireIdee: AUTHENTIFIES,
+  lireDocumentIdee: AUTHENTIFIES,
+  enjeuxPourIdees: AUTHENTIFIES,
+  piocherIdees: AUTHENTIFIES,
+  mesMatchs: AUTHENTIFIES,
+  deposerIdee: AUTHENTIFIES,
+  modifierIdee: AUTHENTIFIES,
+  joindreDocumentIdee: AUTHENTIFIES,
+  soutenirIdee: AUTHENTIFIES,
+  passerIdee: AUTHENTIFIES,
+  commenterIdee: AUTHENTIFIES,
+  // Incorporer, écarter, remettre à l'étude : l'architecte et la gouvernance partout, le porteur dans son périmètre (Q3, contrôlé dans le use case).
+  incorporerIdee: SAUF_LECTEUR,
+  ecarterIdee: SAUF_LECTEUR,
+  remettreALEtude: SAUF_LECTEUR,
+  // Ménage et durée de vie (I5, LLD § 5 bis) : l'architecte seulement (c'est lui l'administration de Cadre). `expirerIdees` est le passage quotidien du planificateur (identité `systeme`).
+  archiverIdees: ARCHITECTE,
+  restaurerIdee: ARCHITECTE,
+  supprimerIdee: ARCHITECTE,
+  expirerIdees: ARCHITECTE,
+  lireParametrageIdees: ARCHITECTE,
+  modifierParametrageIdees: ARCHITECTE,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS
+
+/** L'action est-elle ouverte à toute personne authentifiée, rôle ou non ? (seules les actions de l'idéation le sont) */
+export const ouverteAuxAuthentifies = (action: Action): boolean => PERMISSIONS[action] === AUTHENTIFIES
+
+/** Actions ouvertes aux authentifiés : la liste que le hook de l'API doit reprendre (`ROUTES_SANS_ROLE`) et que le test de sécurité compare. */
+export const ACTIONS_AUTHENTIFIES: readonly Action[] = (Object.keys(PERMISSIONS) as Action[]).filter(ouverteAuxAuthentifies)

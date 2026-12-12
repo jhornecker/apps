@@ -1,4 +1,5 @@
 import {
+  composerUseCases, DepotReactionsIdeesMemoire, IdentiteMemoire, ParametrageIdeesMemoire,
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, NotificationMemoire, RenduFactice, ParametrageNotificationsMemoire,
   StockageDocumentsMemoire, ZonePreparationMemoire,
 } from '@cadre/application'
@@ -51,5 +52,25 @@ describe('planificateur de notifications', () => {
     await vi.advanceTimersByTimeAsync(2 * 60_000)
     expect(lignes).toHaveLength(2)
     expect(lignes.join()).not.toContain('secret')
+  })
+
+  it('archive chaque jour les idées à l\'étude dont l\'échéance est passée, sous l\'identité système (motif expiration), et le journalise sans titre', async () => {
+    vi.useFakeTimers()
+    const lignes: string[] = []
+    const d = { ...deps(), parametrageIdees: new ParametrageIdeesMemoire({ dureeVieJours: 30, rappelJours: 5 }), reactions: new DepotReactionsIdeesMemoire() }
+    const depose = await composerUseCases({ ...d, identite: IdentiteMemoire.avecRoles('c.lefevre') }).deposerIdee({ titre: 'Une idée oubliée' })
+    if (!depose.ok) throw new Error('dépôt refusé')
+    const lire = () => composerUseCases({ ...d, identite: IdentiteMemoire.avecRoles('a.durand', 'architecte') }).lireIdee({ id: depose.valeur.id })
+    demarrerPlanificateur({ intervalleMin: 1, deps: d, journaliser: (l) => lignes.push(l) })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(await lire()).toMatchObject({ ok: true, valeur: { idee: { statut: 'a_l_etude' } } })
+    d.horloge.avancer(31 * 86_400)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(await lire()).toMatchObject({ ok: true, valeur: { idee: { statut: 'archivee', archive: { motif: 'expiration', par: 'systeme', statutAvant: 'a_l_etude' } } } })
+    const expiration = lignes.filter((l) => l.includes('idees_expirees'))
+    expect(expiration).toHaveLength(1)
+    expect(JSON.parse(expiration[0] as string)).toEqual({ evenement: 'idees_expirees', archivees: 1 })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(lignes.filter((l) => l.includes('idees_expirees'))).toHaveLength(1)
   })
 })

@@ -10,7 +10,7 @@ describe('niveaux de modèle de l\'assistant (UX-E10-F16)', () => {
   })
 
   it('la répartition est figée : un changement de niveau est un choix visible en revue', () => {
-    expect(usagesDe('simple')).toEqual(['brouillon_adr', 'complexite', 'dossier', 'dossier_porte', 'jurisprudence', 'lissage_campagne', 'qualifier_adherence', 'rediger_arbitrage'])
+    expect(usagesDe('simple')).toEqual(['brouillon_adr', 'complexite', 'dossier', 'dossier_porte', 'jurisprudence', 'lecture_ordre', 'lissage_campagne', 'qualifier_adherence', 'rediger_arbitrage'])
     expect(usagesDe('orchestration')).toEqual(['conversation', 'deck_porte_b', 'extraction', 'transcription'])
     expect(usagesDe('analyse')).toEqual(['colonnes_source', 'evaluer_regles', 'noter_application', 'qualification', 'remplir_source', 'schema', 'tableau_lignes', 'tableau_plan', 'valeur_qualification'])
   })

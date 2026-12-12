@@ -95,6 +95,12 @@ import { lireFlashProfil } from './requetes/flash-profil.ts'
 import { lirePerimetres } from './requetes/perimetres.ts'
 import { definirPerimetre } from './commandes/perimetres.ts'
 import { noterVisite } from './commandes/noter-visite.ts'
+import { archiverIdees, expirerIdees, lireParametrageIdees, modifierParametrageIdees, restaurerIdee, supprimerIdee } from './commandes/ideation-menage.ts'
+import { commenterIdee, deposerIdee, ecarterIdee, incorporerIdee, joindreDocumentIdee, modifierIdee, passerIdee, remettreALEtude, soutenirIdee } from './commandes/ideation.ts'
+import { enjeuxPourIdees, lireDocumentIdee, lireIdee, listerIdees, mesMatchs, piocherIdees } from './requetes/ideation.ts'
+import type { DepotReactionsIdees } from './ports/reactions-idees.ts'
+import type { ParametrageIdees } from './ports/parametrage-idees.ts'
+import type { NomsPersonnes } from './ports/noms-personnes.ts'
 import type { JournalVisites } from './ports/journal-visites.ts'
 import type { ParametragePerimetres } from './ports/parametrage-perimetres.ts'
 import { lireFiche } from './requetes/fiche.ts'
@@ -199,10 +205,14 @@ import { telechargerSchemaEvaluation } from './requetes/telecharger-schema-evalu
 import { lireCorrespondancesStack } from './requetes/correspondances-stack.ts'
 import { lireSynchronisationTechnologies } from './requetes/synchronisation-technologies.ts'
 import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
+import type { DepotLots } from './ports/depot-lots.ts'
+import * as lotsEcriture from './lots-ecriture/moteur.ts'
+import { err } from '@cadre/domaine'
+import { validation } from './commandes/commun.ts'
 import { apercuSeuilsNotation, lireEcranSeuils } from './requetes/ecran-seuils.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & { perimetres?: ParametragePerimetres | undefined; visites?: JournalVisites | undefined } & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined; ecrivainEquipes?: EcrivainEquipes | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined; ecrivainCsv?: EcrivainCsv | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
+export type DepsApplication = DepsEcriture & { perimetres?: ParametragePerimetres | undefined; visites?: JournalVisites | undefined; reactions?: DepotReactionsIdees | undefined; parametrageIdees?: ParametrageIdees | undefined; nomsPersonnes?: NomsPersonnes | undefined } & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined; ecrivainEquipes?: EcrivainEquipes | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined; ecrivainCsv?: EcrivainCsv | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie & { lots?: DepotLots | undefined }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -224,8 +234,20 @@ export const composerUseCases = (deps: DepsApplication) => {
     const r = await (genre === 'masse' ? confirmationMasse : genre === 'modification' ? confirmerEdition : confirmerCreation)({ ...entree, canal: 'saisie' })
     return r.ok ? ok({ statut: r.valeur.statut }) : r
   }
+  // Lots d'écriture (UX-E14) : sans dépôt de lots (maquette, MCP lecture seule), chaque commande répond « fonction inactive ».
+  const lots = deps.lots
+  const lotsDeps = lots === undefined ? undefined : { ...deps, lots, casTraces: (trace: TraceSaisie) => casTraces(trace) as unknown as lotsEcriture.CasLot }
+  const lot = <A extends unknown[], R>(f: (d: lotsEcriture.DepsLots) => (...a: A) => Promise<R>) =>
+    (...a: A) => lotsDeps === undefined ? Promise.resolve(err(validation('lots', 'fonction_inactive'))) : f(lotsDeps)(...a)
   return {
     ...base,
+    creerLot: lot(lotsEcriture.creerLot),
+    lireLot: lot(lotsEcriture.lireLot),
+    listerLotsEcriture: lot(lotsEcriture.listerLotsEcriture),
+    demanderValidationLot: lot(lotsEcriture.demanderValidation),
+    validerLot: lot(lotsEcriture.validerLot),
+    refuserLot: lot(lotsEcriture.refuserLot),
+    appliquerLot: lot(lotsEcriture.appliquerLot),
     // Chat assistant (L3-E01)
     lireEtatChat: lireEtatChat(deps),
     creerConversation: creerConversation(deps),
@@ -249,6 +271,7 @@ export const composerUseCases = (deps: DepsApplication) => {
 
 const composerBase = (deps: DepsApplication) => {
   const documents = { ...deps, ...(deps.tailleMaxDocument === undefined ? {} : { tailleMax: deps.tailleMaxDocument }) }
+  const ideation = deps
   return {
     // Administration et historique
     reindexer: reindexer(deps),
@@ -518,6 +541,28 @@ const composerBase = (deps: DepsApplication) => {
     lirePerimetres: lirePerimetres(deps),
     definirPerimetre: definirPerimetre(deps),
     noterVisite: noterVisite(deps),
+    // Idéation (UX-E17) : le pot commun des idées, ouvert à toute personne connectée (LLD docs/lld/ideation.md)
+    listerIdees: listerIdees(ideation),
+    lireIdee: lireIdee(ideation),
+    lireDocumentIdee: lireDocumentIdee(ideation),
+    enjeuxPourIdees: enjeuxPourIdees(ideation),
+    piocherIdees: piocherIdees(ideation),
+    mesMatchs: mesMatchs(ideation),
+    deposerIdee: deposerIdee(ideation),
+    modifierIdee: modifierIdee(ideation),
+    joindreDocumentIdee: joindreDocumentIdee(ideation),
+    soutenirIdee: soutenirIdee(ideation),
+    passerIdee: passerIdee(ideation),
+    commenterIdee: commenterIdee(ideation),
+    incorporerIdee: incorporerIdee(ideation),
+    ecarterIdee: ecarterIdee(ideation),
+    remettreALEtude: remettreALEtude(ideation),
+    archiverIdees: archiverIdees(ideation),
+    restaurerIdee: restaurerIdee(ideation),
+    supprimerIdee: supprimerIdee(ideation),
+    expirerIdees: expirerIdees(ideation),
+    lireParametrageIdees: lireParametrageIdees(ideation),
+    modifierParametrageIdees: modifierParametrageIdees(ideation),
     matriceGaps: matriceGaps(deps),
     lireArbreEnjeux: lireArbreEnjeux(deps),
     carteCapacites: carteCapacites(deps),

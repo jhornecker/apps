@@ -47,7 +47,7 @@ export type BilanEnvoi = {
 const MOTIF_ID = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/
 
 /** Adresse d'un identifiant de l'IdP : annuaire d'abord, sinon `id@domaine`. */
-const adresseDe = (reglages: Reglages, id: string): string | undefined => {
+export const adresseDe = (reglages: Reglages, id: string): string | undefined => {
   const entree = reglages.annuaire.find((e) => e.id === id)
   if (entree !== undefined) return entree.email
   if (estAdresse(id)) return id

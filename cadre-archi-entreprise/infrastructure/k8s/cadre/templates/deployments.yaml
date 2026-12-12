@@ -1,0 +1,64 @@
+{{- if eq .Values.topologie "separee" }}
+{{- /* Un Deployment par brique. API : 1 réplica et Recreate (PVC ReadWriteOnce, un seul écrivain). */ -}}
+{{- range $b := (include "cadre.briques" . | fromJsonArray) }}
+{{- $ctx := dict "ctx" $ "brique" $b }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $b }}
+  labels:
+    {{- include "cadre.etiquettes" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $b }}
+spec:
+  {{- if or (eq $b "api") (eq $b "mcp") }}
+  replicas: {{ include "cadre.replicas" (dict "ctx" $ "n" 1) }}
+  strategy:
+    type: Recreate
+  {{- else }}
+  replicas: {{ include "cadre.replicas" (dict "ctx" $ "n" (get $.Values $b).replicas) }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "cadre.selecteur" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cadre.etiquettes" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ include "cadre.composant" $ctx }}
+      annotations:
+        checksum/config: {{ include "cadre.configAHash" (dict "ctx" $ "brique" $b) | sha256sum }}
+    spec:
+      {{- include "cadre.podSpec" (dict "ctx" $ "briques" (list $b)) | nindent 6 }}
+{{- end }}
+{{- else }}
+{{- /* Un seul Deployment : un pod, 1 réplica, Recreate. */ -}}
+{{- $ctx := dict "ctx" . "brique" "cadre" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cadre
+  labels:
+    {{- include "cadre.etiquettes" . | nindent 4 }}
+    app.kubernetes.io/component: cadre
+spec:
+  replicas: {{ include "cadre.replicas" (dict "ctx" . "n" 1) }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "cadre.selecteur" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cadre.etiquettes" . | nindent 8 }}
+        app.kubernetes.io/component: {{ include "cadre.composant" $ctx }}
+      annotations:
+        checksum/config: {{ include "cadre.configAHash" (dict "ctx" . "brique" "toutes") | sha256sum }}
+    spec:
+      {{- include "cadre.podSpec" (dict "ctx" . "briques" (include "cadre.briques" . | fromJsonArray)) | nindent 6 }}
+{{- end }}

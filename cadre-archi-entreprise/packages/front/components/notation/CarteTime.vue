@@ -115,6 +115,7 @@ const changerMode = (cle: string): void => {
         v-else
         :geste="carte.gestes.exporterPptx"
         :libelle="t('notation.carte.exporter')"
+        export-pptx
       />
     </div>
     <div class="grille">

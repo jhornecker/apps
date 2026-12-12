@@ -1,10 +1,11 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { creerAnnuairePersonnes } from '@cadre/adaptateur-annuaire'
 import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
-import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, JournalVisitesFichiers, DepotReactionsIdeesFichiers, ParametrageIdeesFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -59,6 +60,11 @@ try {
   }
   purger()
   setInterval(purger, 86_400_000).unref()
+  const lotsEcriture = new DepotLotsFichiers(configuration.dossierLots)
+  // Conservation des lots d'écriture : 90 jours après leur dernière modification.
+  const purgerLots = (): void => { lotsEcriture.purger(new Date(Date.now() - 90 * 86_400_000).toISOString()).catch(() => journal.ecrire('avertissement', 'purge_lots_echec')) }
+  purgerLots()
+  setInterval(purgerLots, 86_400_000).unref()
   const parametrage = new ParametrageNotificationsFichiers(configuration.racineReferentiel)
   // Portefeuilles et origines : rechargés à chaud ; un fichier invalide laisse en vigueur le dernier paramétrage valide.
   const portefeuilles = new ParametragePortefeuillesFichiers(configuration.racineReferentiel, { surErreur: (e) => journal.ecrire('avertissement', 'parametrage_portefeuilles_erreur', { detail: e instanceof Error ? e.message : 'inconnue' }) })
@@ -67,6 +73,8 @@ try {
     parametrageEnjeux: new ParametrageEnjeuxFichiers(configuration.racineReferentiel),
     perimetres: new ParametragePerimetresFichiers(configuration.racineReferentiel),
     visites: new JournalVisitesFichiers(configuration.racineReferentiel),
+    reactions: new DepotReactionsIdeesFichiers(configuration.racineReferentiel),
+    parametrageIdees: new ParametrageIdeesFichiers(configuration.racineReferentiel),
     depot,
     index,
     horloge: horlogeSysteme,
@@ -88,6 +96,8 @@ try {
     // Chat assistant (L3-E01) : même fournisseur et mêmes réglages que `assistant`, conversations par utilisateur hors du référentiel.
     conversationnel: await creerConversationnel(source, { journaliser: ecrireLigne }),
     conversations,
+    // Lots d'écriture (UX-E14) : hors du référentiel, par utilisateur ; sans variable, les routes /lots répondent « fonction inactive ».
+    lots: lotsEcriture,
     connaissance: creerBaseConnaissance(),
     aleatoire: new AleatoireSysteme(),
     chat: configuration.chat,
@@ -117,17 +127,23 @@ try {
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }
+  // Annuaire des personnes (UX-E15-F07) : `aucun` par défaut ; l'adaptateur `hub` ne journalise jamais le jeton.
+  const annuaire = await creerAnnuairePersonnes(source, { journaliser: (evenement, champs) => journal.ecrire('avertissement', evenement, champs) }).catch((e: unknown) => {
+    throw new ErreurDemarrage(e instanceof Error ? e.message : 'Configuration de l\'annuaire invalide.')
+  })
   const serveur = await creerServeur({
+    personnes: { annuaire, nomClient: configuration.annuaire.nomClient, journalTechnique: journal },
     authentifier: creerVerificateurJetons(
       {
         emetteur: configuration.oidc.emetteur,
         audience: configuration.oidc.audience,
         claimGroupes: configuration.oidc.claimGroupes,
         groupes: configuration.groupes,
+        domainesAutorises: configuration.domainesAutorises,
       },
       // Diagnostic des jetons : revendications décodées et raison du refus, jamais le jeton. Développement seulement :
       // sans effet dès que NODE_ENV=production (l'image Docker le fixe).
-      { ...(diagnosticJetonActif() ? { diagnostic: (d) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'diagnostic_jeton', ...d }))) } : {}) },
+      { refusDomaine: (r) => journal.ecrire('avertissement', 'acces_refuse_domaine', { raison: r.raison, ...(r.domaine === undefined ? {} : { domaine: r.domaine }) }), ...(diagnosticJetonActif() ? { diagnostic: (d) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'diagnostic_jeton', ...d }))) } : {}) },
     ),
     debit: configuration.debit,
     application,
@@ -140,6 +156,11 @@ try {
   // Synchronisation hebdomadaire des technologies : seulement si la source est active.
   demarrerSynchronisationTechnologies({ deps: application, journaliser: ecrireLigne })
   await serveur.listen({ host: configuration.hote, port: configuration.port })
+  // Écriture par le MCP (UX-E14) : montée dans ce processus (un seul écrivain), seulement si `CADRE_MCP_ECRITURE=actif`.
+  if (process.env['CADRE_MCP_ECRITURE'] === 'actif') {
+    const { demarrerMcpEcriture } = await import('./mcp-ecriture.ts')
+    await demarrerMcpEcriture(source, { depot, index, horloge: horlogeSysteme, journal: application.journal, lots: lotsEcriture, extensions: configuration.extensions, lienBase: configuration.notifications.lienBase, journaliser: ({ evenement, ...champs }) => journal.ecrire('info', String(evenement), champs) })
+  }
   console.info(`api Cadre à l'écoute sur ${configuration.hote}:${String(configuration.port)}`)
 } catch (e) {
   if (e instanceof ErreurDemarrage) {

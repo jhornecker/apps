@@ -18,17 +18,17 @@ type ReponseFastify = {
   header: (k: string, v: string) => ReponseFastify
   send: (corps?: unknown) => ReponseFastify
 }
-type Route = { methode: 'GET' | 'POST' | 'PUT'; motif: RegExp; cles: string[]; gabarit: string; gestionnaire: Gestionnaire }
+type Route = { methode: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; motif: RegExp; cles: string[]; gabarit: string; gestionnaire: Gestionnaire }
 
 export const creerRouteur = () => {
   const routes: Route[] = []
-  const ajouter = (methode: 'GET' | 'POST' | 'PUT') => (gabarit: string, a: unknown, b?: unknown): void => {
+  const ajouter = (methode: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE') => (gabarit: string, a: unknown, b?: unknown): void => {
     const gestionnaire = (typeof a === 'function' ? a : b) as Gestionnaire
     const cles: string[] = []
     const motif = new RegExp(`^${gabarit.replaceAll(/:([A-Za-z]+)/g, (_m, c: string) => { cles.push(c); return '([^/]+)' })}$`)
     routes.push({ methode, motif, cles, gabarit, gestionnaire })
   }
-  const faux = { get: ajouter('GET'), post: ajouter('POST'), put: ajouter('PUT') } as unknown as FastifyInstance
+  const faux = { get: ajouter('GET'), post: ajouter('POST'), put: ajouter('PUT'), patch: ajouter('PATCH'), delete: ajouter('DELETE') } as unknown as FastifyInstance
 
   /** Une route statique l'emporte sur une route paramétrée (comme Fastify). */
   const trouver = (methode: string, chemin: string): { route: Route; params: Record<string, string> } | undefined => {

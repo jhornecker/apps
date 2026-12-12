@@ -26,11 +26,12 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'cloturerCampagne', 'cloturerExercice',
 ]
 
-/** Canal d'une saisie : seul l'assistant se distingue (UX-E13-L1) ; nul = saisie à la main. */
-export const CanalSaisie = z.enum(['assistant'])
+/** Canal d'une saisie : l'assistant (UX-E13-L1) ou le serveur MCP (lot d'écriture) ; nul = saisie à la main. */
+export const CanalSaisie = z.enum(['assistant', 'mcp'])
 export type CanalSaisie = z.infer<typeof CanalSaisie>
 /** Repère d'une saisie de l'assistant : la conversation et sa proposition. Plusieurs écritures d'une même saisie le partagent (RG-TRC-05). */
-export const RepereSaisie = z.string().regex(/^CNV-[0-9a-f]{12}\.PRO-\d{1,3}$/)
+/** Repère d'une saisie : une proposition du chat (`CNV-….PRO-n`) ou un lot d'écriture (`LOT-n`, canal `mcp`). */
+export const RepereSaisie = z.string().regex(/^(?:CNV-[0-9a-f]{12}\.PRO-\d{1,3}|LOT-\d{1,6})$/)
 export type RepereSaisie = z.infer<typeof RepereSaisie>
 
 /**
@@ -94,7 +95,7 @@ export type LigneHistorique = z.infer<typeof LigneHistorique>
 export const CHAMPS_SUIVIS = {
   initiative: ['priorite', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'dureeTrimestres', 'etalement', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire'],
   exercice: [
-    'statut', 'enveloppe', 'fraisStructure', 'runExistant', 'tjInterne', 'joursProductifsEtpAn', 'accompagnementExternePct',
+    'statut', 'enveloppe', 'enveloppeLignes', 'ventilation', 'fraisStructure', 'runExistant', 'tjInterne', 'joursProductifsEtpAn', 'accompagnementExternePct',
     'plafondMonteeChargePct', 'coutIntegrationEtpJours', 'debutMois', 'portefeuilles', 'transverses', 'reprise', 'campagnes',
   ],
 } as const
@@ -146,6 +147,12 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
   if (champ === 'sousEnveloppes') {
     return Array.isArray(valeur) ? valeur.reduce((somme: number, s: unknown) => somme + (estObjet(s) && typeof s['montant'] === 'number' ? s['montant'] : 0), 0) : 0
   }
+  /** UX-E04-F21 : des lignes d'enveloppe se résument par le montant de chaque nature (`capex:1000,opex:500`), nul sans ligne ; le total est suivi par `enveloppe`. */
+  if (champ === 'enveloppeLignes') {
+    if (!Array.isArray(valeur) || valeur.length === 0) return null
+    const parNature = (nature: string): number => valeur.reduce((t: number, l: unknown) => t + (estObjet(l) && l['nature'] === nature && typeof l['montant'] === 'number' ? l['montant'] : 0), 0)
+    return (['capex', 'opex'] as const).filter((n) => valeur.some((l: unknown) => estObjet(l) && l['nature'] === n)).map((n) => `${n}:${String(parNature(n))}`).join(',')
+  }
   if (champ === 'etalement') return estObjet(valeur) && typeof valeur['build'] === 'number' ? valeur['build'] : null
   /** UX-E04-F14 : une revue du reste à faire se résume par son trimestre d'arrêt. */
   if (champ === 'resteAFaire') return estObjet(valeur) && typeof valeur['arrete'] === 'string' ? valeur['arrete'] : null
@@ -158,7 +165,7 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
 
 /** Sous-champs dépliés par code, dans l'ordre d'affichage. */
 const SOUS_CHAMPS_PAR_CODE = {
-  portefeuilles: { cle: 'portefeuille', sous: ['enveloppe', 'tj'] },
+  portefeuilles: { cle: 'portefeuille', sous: ['enveloppe', 'enveloppeLignes', 'tj'] },
   transverses: { cle: 'code', sous: ['libelle', 'pourcentage', 'capaciteEtp', 'active'] },
   /** UX-E04-F11 : une campagne par période ; ouverte : `avant: null`, annulée : `apres: null`. */
   campagnes: { cle: 'periode', sous: ['etat', 'portefeuilles', 'cloture'] },
@@ -198,7 +205,7 @@ const changementsChamp = (champ: string, avant: unknown, apres: unknown, tableau
       return va === vb ? [] : [{ champ, cle: code, avant: va, apres: vb }]
     })
   }
-  const resume = (v: unknown): ValeurHistorique => (tableaux && Array.isArray(v) && champ !== 'sousEnveloppes' ? v.length : resumerValeur(champ, v))
+  const resume = (v: unknown): ValeurHistorique => (tableaux && Array.isArray(v) && champ !== 'sousEnveloppes' && champ !== 'enveloppeLignes' ? v.length : resumerValeur(champ, v))
   return [{ champ, cle: null, avant: resume(avant), apres: resume(apres) }]
 }
 

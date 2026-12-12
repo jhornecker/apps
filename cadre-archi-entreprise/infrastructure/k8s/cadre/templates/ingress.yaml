@@ -1,0 +1,44 @@
+{{- if .Values.ingress.actif }}
+{{- $hote := required "ingress.hote est obligatoire quand ingress.actif" .Values.ingress.hote }}
+{{- $groupee := eq .Values.topologie "groupee" }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cadre
+  labels:
+    {{- include "cadre.etiquettes" . | nindent 4 }}
+  {{- $annotations := merge (deepCopy .Values.ingress.annotations) (ternary (deepCopy .Values.ingress.tls.annotations) dict .Values.ingress.tls.actif) }}
+  {{- with $annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if .Values.ingress.tls.actif }}
+  tls:
+    - hosts: [{{ $hote | quote }}]
+      secretName: {{ .Values.ingress.tls.secretName | default "cadre-tls" }}
+  {{- end }}
+  rules:
+    - host: {{ $hote | quote }}
+      http:
+        paths:
+          {{- if .Values.mcp.actif }}
+          - path: /mcp
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ ternary "front" "mcp" $groupee }}
+                port:
+                  number: 4100
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: front
+                port:
+                  number: 3000
+{{- end }}

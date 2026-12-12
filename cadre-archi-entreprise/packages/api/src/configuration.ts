@@ -1,7 +1,7 @@
 import { decrireErreurConfiguration, lireParametres, type Configuration } from '@cadre/application'
 import { urlSourceValide } from '@cadre/adaptateur-cycle-de-vie'
 import { fuseauValide, FUSEAU_PAR_DEFAUT } from './horloge.ts'
-import { EXTENSIONS, EXTENSIONS_PAR_DEFAUT, lirePaliers, PALIERS_LICENCE_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
+import { lireDomainesMessagerie, EXTENSIONS, EXTENSIONS_PAR_DEFAUT, lirePaliers, PALIERS_LICENCE_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
 
 export type ConfigurationApi = {
   readonly hote: string
@@ -15,6 +15,8 @@ export type ConfigurationApi = {
   readonly fichierTracesIa: string
   /** Conversations du chat assistant, par utilisateur (hors du référentiel). */
   readonly dossierConversations: string
+  /** Lots d'écriture (UX-E14) : dossier hors du référentiel. */
+  readonly dossierLots: string
   /** Chat : budget de contexte (jetons) et conservation des conversations (jours). */
   readonly chat: { readonly contexteJetons: number; readonly conservationJours: number }
   /** Taille maximale d'un classeur d'import, en octets. */
@@ -39,6 +41,10 @@ export type ConfigurationApi = {
   readonly paliersLicence: readonly number[]
   /** Synchronisation endoflife.date (UX-E10-F05) : active par défaut ; `inactif` quand l'outil ne sort pas sur Internet. API publique, aucun secret. */
   readonly endoflife: { readonly etat: 'actif' | 'inactif'; readonly url: string; readonly delaiMs: number }
+  /** Domaines de messagerie autorisés à la connexion (UX-E15-F08), normalisés ; vide = aucun filtre. Rendus par le spawner depuis le descripteur du client. */
+  readonly domainesAutorises: readonly string[]
+  /** Annuaire des personnes (UX-E15-F07) : `aucun` (défaut, écran Utilisateurs masqué) ou `hub` (exige `CADRE_HUB_URL` et `CADRE_HUB_JETON`, lus par l'adaptateur). Nom d'affichage du client, facultatif. */
+  readonly annuaire: { readonly mode: 'aucun' | 'hub'; readonly nomClient: string | undefined }
 }
 
 /** Erreur de démarrage : message lisible, aucune valeur de paramètre. */
@@ -47,6 +53,16 @@ export class ErreurDemarrage extends Error {}
 const entierEntre = (min: number, max: number) => (v: string) => {
   const n = Number(v)
   return Number.isInteger(n) && n >= min && n <= max ? undefined : `entier entre ${String(min)} et ${String(max)} attendu`
+}
+
+/** `http://host.docker.internal[:port]` : le hub d'un poste de développement vu depuis un conteneur (voir CADRE_HUB_HTTP_DEV). */
+const estHubDevDocker = (v: string): boolean => {
+  try {
+    const u = new URL(v)
+    return u.protocol === 'http:' && u.hostname === 'host.docker.internal' && u.username === '' && u.password === ''
+  } catch {
+    return false
+  }
 }
 
 const urlSure = (v: string): string | undefined => {
@@ -72,6 +88,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_PREPARATION', defaut: './preparation-local' },
     { nom: 'CADRE_TRACES_IA', defaut: './traces-local/ia.jsonl' },
     { nom: 'CADRE_CONVERSATIONS', defaut: './conversations-local' },
+    { nom: 'CADRE_LOTS', defaut: './lots-local' },
     { nom: 'CADRE_CHAT_CONTEXTE_JETONS', defaut: '24000', valider: entierEntre(2000, 200000) },
     { nom: 'CADRE_CHAT_CONSERVATION_JOURS', defaut: '30', valider: entierEntre(1, 3650) },
     { nom: 'CADRE_IMPORT_TAILLE_MAX', defaut: String(10 * 1024 * 1024), valider: entierEntre(1, 50 * 1024 * 1024) },
@@ -115,11 +132,24 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_ENDOFLIFE', defaut: 'actif', valider: (v: string) => (v === 'actif' || v === 'inactif' ? undefined : 'actif ou inactif attendu') },
     { nom: 'CADRE_ENDOFLIFE_URL', defaut: 'https://endoflife.date', valider: (v: string) => (urlSourceValide(v) ? undefined : 'URL https (ou http sur localhost) sans identifiants attendue') },
     { nom: 'CADRE_ENDOFLIFE_DELAI_MS', defaut: '10000', valider: entierEntre(1000, 60000) },
+    // UX-E15-F08 : filtre des adresses à la connexion (absente ou vide : aucun filtre).
+    { nom: 'CADRE_DOMAINES_AUTORISES', valider: (v: string) => (lireDomainesMessagerie(v) === undefined ? 'domaines de messagerie séparés par des virgules attendus (par exemple acme.fr,it.acme.fr)' : undefined) },
+    // UX-E15-F07 : annuaire des personnes. `hub` : l'URL (https hors localhost) et le jeton propre au client sont rendus par le spawner.
+    { nom: 'CADRE_ANNUAIRE', defaut: 'aucun', valider: (v: string) => (v === 'aucun' || v === 'hub' ? undefined : 'aucun ou hub attendu') },
+    { nom: 'CADRE_HUB_URL', valider: (v: string) => (urlSure(v) === undefined || estHubDevDocker(v) ? undefined : 'URL https attendue') },
+    // Essai sur un poste (hub sur le poste, stack dans Docker Desktop) : admet http://host.docker.internal pour CADRE_HUB_URL. Jamais en production.
+    { nom: 'CADRE_HUB_HTTP_DEV', defaut: 'non', valider: (v: string) => (v === 'oui' || v === 'non' ? undefined : 'oui ou non attendu') },
+    { nom: 'CADRE_HUB_JETON' },
+    { nom: 'CADRE_CLIENT_NOM', valider: (v: string) => (v.length <= 100 && !/[\r\n]/.test(v) ? undefined : 'nom de 100 caractères au plus, sur une ligne') },
   ])
   if (!r.ok) throw new ErreurDemarrage(decrireErreurConfiguration(r.erreur))
   const p = r.valeur
   const niveau = p.texte('CADRE_JOURNAL_NIVEAU')
   const paliers = lirePaliers(p.texte('CADRE_LICENCE_PALIERS'))
+  const modeAnnuaire = p.texte('CADRE_ANNUAIRE') === 'hub' ? 'hub' : 'aucun'
+  const urlHub = p.optionnel('CADRE_HUB_URL')
+  if (urlHub !== undefined && urlSure(urlHub) !== undefined && p.texte('CADRE_HUB_HTTP_DEV') !== 'oui') throw new ErreurDemarrage('CADRE_HUB_URL en http vers host.docker.internal exige CADRE_HUB_HTTP_DEV=oui (essai sur un poste seulement)')
+  if (modeAnnuaire === 'hub' && (p.optionnel('CADRE_HUB_URL') === undefined || p.optionnel('CADRE_HUB_JETON') === undefined)) throw new ErreurDemarrage('CADRE_ANNUAIRE=hub exige CADRE_HUB_URL et CADRE_HUB_JETON')
   return {
     hote: p.texte('CADRE_API_HOTE'),
     port: Number(p.texte('CADRE_API_PORT')),
@@ -128,6 +158,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     dossierPreparation: p.texte('CADRE_PREPARATION'),
     fichierTracesIa: p.texte('CADRE_TRACES_IA'),
     dossierConversations: p.texte('CADRE_CONVERSATIONS'),
+    dossierLots: p.texte('CADRE_LOTS'),
     chat: { contexteJetons: Number(p.texte('CADRE_CHAT_CONTEXTE_JETONS')), conservationJours: Number(p.texte('CADRE_CHAT_CONSERVATION_JOURS')) },
     tailleMaxImport: Number(p.texte('CADRE_IMPORT_TAILLE_MAX')),
     tailleMaxDocument: Number(p.texte('CADRE_DOCUMENTS_TAILLE_MAX')),
@@ -155,5 +186,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     paliersLicence: paliers.ok ? paliers.valeur : PALIERS_LICENCE_PAR_DEFAUT,
     extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => e !== 'aucune'),
     endoflife: { etat: p.texte('CADRE_ENDOFLIFE') === 'inactif' ? 'inactif' : 'actif', url: p.texte('CADRE_ENDOFLIFE_URL'), delaiMs: Number(p.texte('CADRE_ENDOFLIFE_DELAI_MS')) },
+    domainesAutorises: lireDomainesMessagerie(p.optionnel('CADRE_DOMAINES_AUTORISES')) ?? [],
+    annuaire: { mode: modeAnnuaire, nomClient: p.optionnel('CADRE_CLIENT_NOM') },
   }
 }

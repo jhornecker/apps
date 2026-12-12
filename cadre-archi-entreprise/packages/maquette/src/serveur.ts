@@ -1,4 +1,5 @@
 import { ROLES, type Role } from '@cadre/domaine'
+import { routeSansRole } from '../../api/src/routes-sans-role.ts'
 import { AdaptateurAbsent, composer } from './composition.ts'
 import { NOMS_PAR_ROLE, PERSONNES_MAQUETTE, UTILISATEURS_MAQUETTE } from './donnees.ts'
 import { installerTampon } from './tampon.ts'
@@ -28,17 +29,30 @@ const REPONSES_PORT_ABSENT: Readonly<Record<string, (erreur: { code?: string; ra
  */
 export const creerFauxServeur = (roleInitial: Role = 'architecte', personneInitiale?: string) => {
   let etat = composer()
-  let personne = PERSONNES_MAQUETTE.find((p) => p.id === personneInitiale && p.role === roleInitial)?.id ?? UTILISATEURS_MAQUETTE[roleInitial]
-  const roleDe = (id: string): Role => PERSONNES_MAQUETTE.find((p) => p.id === id)?.role ?? 'architecte'
-  const utilisateur = () => ({ id: personne, roles: [roleDe(personne)] as const })
+  let personne = PERSONNES_MAQUETTE.find((p) => p.id === personneInitiale && (p.role === null || p.role === roleInitial))?.id ?? UTILISATEURS_MAQUETTE[roleInitial]
+  /** Rôle de la personne ; `null` pour une personne connectée sans rôle (elle n'a que l'idéation). */
+  const roleDe = (id: string): Role | null => {
+    const p = PERSONNES_MAQUETTE.find((x) => x.id === id)
+    return p === undefined ? 'architecte' : p.role
+  }
+  const rolesDe = (id: string): Role[] => {
+    const r = roleDe(id)
+    return r === null ? [] : [r]
+  }
+  const nomDe = (id: string): string => {
+    const p = PERSONNES_MAQUETTE.find((x) => x.id === id)
+    const r = roleDe(id)
+    return p?.nom ?? (r === null ? id : NOMS_PAR_ROLE[r])
+  }
+  const utilisateur = () => ({ id: personne, roles: rolesDe(personne) })
   /**
    * Routes que le vrai serveur de l'API ne porte pas (BFF du front : session, déconnexion) ou que la maquette court-circuite (identité, assistant absent).
    * Toutes les autres routes `/api/*` sont celles de `@cadre/api`, enregistrées telles quelles : le test de concordance valide celles-ci contre le vrai serveur.
    */
   const manuelles: Record<string, (options: Options, url: string) => unknown> = {
-    'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: NOMS_PAR_ROLE[roleDe(personne)] } }),
+    'GET /auth/session': () => ({ connecte: true, csrf: 'maquette', utilisateur: { nom: nomDe(personne) } }),
     'POST /auth/deconnexion': () => ({ redirection: '/' }),
-    'GET /api/moi': () => ({ roles: [roleDe(personne)] }),
+    'GET /api/moi': () => ({ id: personne, roles: rolesDe(personne) }),
     'GET /api/chat/etat': () => ({ actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }),
   }
   /** Toutes les routes servies : les routes manuelles, puis celles du vrai serveur. */
@@ -55,6 +69,8 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
     const manuelle = manuelles[`${methode} ${chemin}`]
     if (manuelle !== undefined) return (await manuelle(options, url)) as T
     if (!chemin.startsWith('/api/')) throw erreurHttp(404, { code: 'maquette_non_disponible' })
+    // Même filtre que le hook de l'API : une personne connectée sans rôle n'atteint que les routes de l'idéation (403 `aucun_role` ailleurs).
+    if (rolesDe(personne).length === 0 && !routeSansRole(chemin.slice('/api'.length))) throw erreurHttp(403, 'aucun_role')
     const { routeur } = await etat
     try {
       const r = await routeur.appeler(methode, url.slice('/api'.length), options.body === undefined ? undefined : JSON.parse(JSON.stringify(options.body)), { utilisateur }, options.headers)
@@ -79,7 +95,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
    * Réponses brutes : le téléchargement d'une pièce jointe (octets du faux serveur) ; les flux (SSE) de l'assistant n'existent pas en maquette.
    */
   const brut = async (url: string, init?: { method?: string }): Promise<Response> => {
-    if ((init?.method ?? 'GET').toUpperCase() === 'GET' && url.startsWith('/api/objets/')) {
+    if ((init?.method ?? 'GET').toUpperCase() === 'GET' && (url.startsWith('/api/objets/') || url.startsWith('/api/idees/'))) {
       const { routeur } = await etat
       const r = await routeur.appeler('GET', url.slice('/api'.length), undefined, { utilisateur })
       if (r !== undefined) {
@@ -102,7 +118,7 @@ export const creerFauxServeur = (roleInitial: Role = 'architecte', personneIniti
   const definirPersonne = (id: string): void => {
     if (PERSONNES_MAQUETTE.some((p) => p.id === id)) personne = id
   }
-  const roleCourant = (): Role => roleDe(personne)
+  const roleCourant = (): Role | null => roleDe(personne)
   const personneCourante = (): string => personne
   return { fetcher, brut, reinitialiser, definirRole, definirPersonne, roleCourant, personneCourante, routes }
 }

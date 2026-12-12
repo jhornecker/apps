@@ -23,8 +23,12 @@ export const demarrerPlanificateur = (options: OptionsPlanificateur): (() => voi
     if (enCours) return undefined
     enCours = true
     try {
-      const r = await composerUseCases({ ...options.deps, identite: IDENTITE_SYSTEME }).envoyerAlertes()
+      const cas = composerUseCases({ ...options.deps, identite: IDENTITE_SYSTEME })
+      const r = await cas.envoyerAlertes()
       ecrire(JSON.stringify({ evenement: 'notifications', ...(r.ok ? { ...r.valeur, sansAdresse: r.valeur.sansAdresse.length } : { erreur: r.erreur.code }) }))
+      // Idées à l'étude dont l'échéance est passée (I5, LLD § 5 bis.2) : archivées par `systeme` ; idempotent, comptes seulement dans le journal.
+      const e = await cas.expirerIdees()
+      if (!e.ok || e.valeur.archivees.length > 0) ecrire(JSON.stringify({ evenement: 'idees_expirees', ...(e.ok ? { archivees: e.valeur.archivees.length } : { erreur: e.erreur.code }) }))
       return r.ok ? r.valeur : undefined
     } catch {
       // Panne technique (disque, index) : le passage suivant réessaie ; aucun détail dans le journal.

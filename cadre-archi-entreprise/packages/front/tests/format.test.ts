@@ -67,3 +67,22 @@ describe('useI18nStatut', () => {
     expect(libelleStatut('decision', 'inconnu')).toBe('inconnu')
   })
 })
+
+describe('dates relatives', () => {
+  const maintenant = new Date(2026, 11, 11, 15, 30)
+  const dire = (iso: string): string => espaces(avecI18n(() => useFormat().relatif(iso, maintenant)))
+  it('dit le jour, la semaine, le mois puis l’année, au jour près', () => {
+    expect(dire('2026-12-11')).toBe('aujourd’hui')
+    expect(dire('2026-12-10')).toBe('hier')
+    expect(dire('2026-12-09')).toBe('il y a 2 j')
+    expect(dire('2026-12-04')).toBe('il y a 1 sem.')
+    expect(dire('2026-11-20')).toBe('il y a 3 sem.')
+    expect(dire('2026-09-11')).toBe('il y a 3 mois')
+    expect(dire('2024-12-11')).toBe('il y a 2 ans')
+  })
+  it('une date à venir est dite au futur ; une date illisible ou vide est rendue telle quelle', () => {
+    expect(dire('2026-12-14')).toBe('dans 3 j')
+    expect(dire('bientôt')).toBe('bientôt')
+    expect(avecI18n(() => useFormat().relatif(null))).toBe('')
+  })
+})

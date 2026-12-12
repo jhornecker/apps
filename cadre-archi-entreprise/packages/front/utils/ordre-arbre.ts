@@ -7,18 +7,19 @@ import type { InitiativeOrdonneeApi, OrdreConstructionApi } from '~/utils/adhere
  */
 export const DIM = { label: 120, carteL: 224, carteH: 88, ecart: 40, cadreX: 24, cadreHaut: 40, cadreBas: 22, rangeeEcart: 84, marge: 16, etiquetteH: 18, caractereL: 6.9 } as const
 
-export type Carte = { id: string; titre: string; priorite: InitiativeOrdonneeApi['priorite']; demarrage: string | null; x: number; y: number; ligne: number }
+export type Carte = { id: string; titre: string; priorite: InitiativeOrdonneeApi['priorite']; demarrage: string | null; x: number; y: number; ligne: number; enConflit: boolean }
 export type Cadre = { variante: 'ensemble' | 'bloque'; x: number; y: number; l: number; h: number; ligne: number; membres: string[]; etiquette: { x: number; y: number; l: number } | null }
-export type Rangee = { type: 'etape' | 'bloque'; rang: number; y: number; h: number; milieu: number }
-export type Fleche = { de: string; vers: string; rouge: boolean; d: string; pointe: string }
+export type Rangee = { type: 'etape' | 'bloque' | 'sans_lien'; rang: number; y: number; h: number; milieu: number }
+/** `conflit` : trimestres de retard du prérequis (flèche rouge pointillée), `null` pour un lien tenu ou non daté ; `etiquette` : où poser « −n trim. ». */
+export type Fleche = { de: string; vers: string; rouge: boolean; conflit: number | null; d: string; pointe: string; etiquette: Point | null }
 export type Arbre = { largeur: number; hauteur: number; rangees: Rangee[]; cadres: Cadre[]; cartes: Carte[]; fleches: Fleche[] }
 
 type Element = { cadre: 'ensemble' | 'bloque' | null; initiatives: readonly InitiativeOrdonneeApi[] }
-type Ligne = { type: 'etape' | 'bloque'; rang: number; elements: Element[] }
-type Point = { x: number; y: number }
+type Ligne = { type: 'etape' | 'bloque' | 'sans_lien'; rang: number; elements: Element[] }
+export type Point = { x: number; y: number }
 
 /** Les rangées de haut en bas : les niveaux dans l'ordre, un groupe bloqué juste avant le premier niveau qui attend l'un de ses membres (à la fin sinon). */
-export const lignes = (ordre: OrdreConstructionApi): Ligne[] => {
+export const lignes = (ordre: OrdreConstructionApi, avecSansLien = false): Ligne[] => {
   const res: Ligne[] = ordre.niveaux.map((n) => ({
     type: 'etape',
     rang: n.rang,
@@ -29,6 +30,7 @@ export const lignes = (ordre: OrdreConstructionApi): Ligne[] => {
     const pos = res.findIndex((l) => l.type === 'etape' && l.elements.some((e) => e.initiatives.some((i) => i.attend.some((a) => ids.has(a)))))
     res.splice(pos < 0 ? res.length : pos, 0, { type: 'bloque', rang: 0, elements: [{ cadre: 'bloque', initiatives: b.initiatives }] })
   }
+  if (avecSansLien && ordre.sansLien.length > 0) res.push({ type: 'sans_lien', rang: 0, elements: ordre.sansLien.map((i) => ({ cadre: null, initiatives: [i] })) })
   return res
 }
 
@@ -42,8 +44,10 @@ const bezier = (p0: Point, p1: Point, p2: Point, p3: Point, t: number): Point =>
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 
 /** Place les rangées, les cadres, les cases, puis les flèches (une par dépendance dont le prérequis est dans la vue) et, enfin, les étiquettes de cadre hors des flèches. */
-export const calculerArbre = (ordre: OrdreConstructionApi, largeurEtiquette: (variante: 'ensemble' | 'bloque') => number): Arbre => {
-  const rangs = lignes(ordre)
+export const calculerArbre = (ordre: OrdreConstructionApi, largeurEtiquette: (variante: 'ensemble' | 'bloque') => number, avecSansLien = false): Arbre => {
+  const rangs = lignes(ordre, avecSansLien)
+  const enConflit = new Set(ordre.conflits.map((c) => c.aval))
+  const ecarts = new Map(ordre.conflits.map((c) => [`${c.amont}>${c.aval}`, c.ecart] as const))
   const cartes: Carte[] = []
   const cadres: Cadre[] = []
   const rangees: Rangee[] = []
@@ -56,7 +60,7 @@ export const calculerArbre = (ordre: OrdreConstructionApi, largeurEtiquette: (va
       const nb = e.initiatives.length
       const decalage = e.cadre === null ? 0 : DIM.cadreX
       e.initiatives.forEach((ini, k) => {
-        cartes.push({ id: ini.id, titre: ini.titre, priorite: ini.priorite, demarrage: ini.demarrage, x: x + decalage + k * (DIM.carteL + DIM.ecart), y: y + DIM.cadreHaut, ligne })
+        cartes.push({ id: ini.id, titre: ini.titre, priorite: ini.priorite, demarrage: ini.demarrage, x: x + decalage + k * (DIM.carteL + DIM.ecart), y: y + DIM.cadreHaut, ligne, enConflit: enConflit.has(ini.id) })
       })
       const l2 = nb * DIM.carteL + (nb - 1) * DIM.ecart + 2 * decalage
       if (e.cadre !== null) cadres.push({ variante: e.cadre, x, y, l: l2, h: hRangee, ligne, membres: e.initiatives.map((i) => i.id), etiquette: null })
@@ -111,7 +115,7 @@ export const calculerArbre = (ordre: OrdreConstructionApi, largeurEtiquette: (va
       const x1 = versDroite ? a.de.x + DIM.carteL : a.de.x
       const x2 = versDroite ? a.vers.x : a.vers.x + DIM.carteL
       const s = versDroite ? 1 : -1
-      fleches.push({ de: a.de.id, vers: a.vers.id, rouge, d: `M${n(x1)} ${n(py)} L${n(x2 - s * 10)} ${n(py)}`, pointe: `${n(x2)},${n(py)} ${n(x2 - s * 12)},${n(py - 6)} ${n(x2 - s * 12)},${n(py + 6)}` })
+      fleches.push({ de: a.de.id, vers: a.vers.id, rouge, conflit: null, etiquette: null, d: `M${n(x1)} ${n(py)} L${n(x2 - s * 10)} ${n(py)}`, pointe: `${n(x2)},${n(py)} ${n(x2 - s * 12)},${n(py - 6)} ${n(x2 - s * 12)},${n(py + 6)}` })
       for (let t = 0; t <= 1; t += 0.1) echantillons.push({ x: x1 + (x2 - x1) * t, y: py })
       continue
     }
@@ -126,7 +130,8 @@ export const calculerArbre = (ordre: OrdreConstructionApi, largeurEtiquette: (va
     const p1 = { x: sx, y: sy + s * dy }
     const p2 = { x: tx, y: ty - s * dy }
     const p3 = { x: tx, y: ty - s * 10 }
-    fleches.push({ de: a.de.id, vers: a.vers.id, rouge, d: `M${n(sx)} ${n(sy)} C${n(p1.x)} ${n(p1.y)} ${n(p2.x)} ${n(p2.y)} ${n(p3.x)} ${n(p3.y)}`, pointe: `${n(tx)},${n(ty)} ${n(tx - 6)},${n(ty - s * 12)} ${n(tx + 6)},${n(ty - s * 12)}` })
+    const conflit = ecarts.get(`${a.de.id}>${a.vers.id}`) ?? null
+    fleches.push({ de: a.de.id, vers: a.vers.id, rouge, conflit, etiquette: conflit === null ? null : bezier(p0, p1, p2, p3, 0.5), d: `M${n(sx)} ${n(sy)} C${n(p1.x)} ${n(p1.y)} ${n(p2.x)} ${n(p2.y)} ${n(p3.x)} ${n(p3.y)}`, pointe: `${n(tx)},${n(ty)} ${n(tx - 6)},${n(ty - s * 12)} ${n(tx + 6)},${n(ty - s * 12)}` })
     for (let t = 0; t <= 1; t += 0.025) echantillons.push(bezier(p0, p1, p2, p3, t))
   }
 

@@ -62,13 +62,13 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
   <div class="parametres">
     <EnveloppeGlobale
       :lecture="lecture"
-      :modifiable="modifiable"
+      :modifiable="saisissable"
       :campagne="t('budget.exercice_budgetaire.campagne_annuelle', { annee: lecture.exercice.annee })"
       @saisir="(c, ch) => emit('saisir', c, ch)"
     />
     <EnveloppesPortefeuilles
       :lecture="lecture"
-      :modifiable="modifiable"
+      :modifiable="saisissable"
       :libelle="libelle"
       @saisir="(c, ch) => emit('saisir', c, ch)"
     />
