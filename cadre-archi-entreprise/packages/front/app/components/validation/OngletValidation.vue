@@ -9,6 +9,7 @@ import MeteoGouvernance from './MeteoGouvernance.vue'
 import ParcoursValidation from './ParcoursValidation.vue'
 import DocumentsGouvernance from '~/components/mep/DocumentsGouvernance.vue'
 import type { ValidationApi } from '~/utils/validation'
+import { nomAffiche } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useGenerationDossier } from '~/composables/useGenerationDossier'
@@ -205,7 +206,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
             v-if="donnees.complexite.valeur && donnees.complexite.validePar"
             class="meta"
           >
-            {{ libelleComplexite(donnees.complexite.valeur) }} · {{ t('validation.complexite.validee_par', { personne: donnees.complexite.validePar }) }}
+            {{ libelleComplexite(donnees.complexite.valeur) }} · {{ t('validation.complexite.validee_par', { personne: nomAffiche(donnees.noms, donnees.complexite.validePar) }) }}
           </p>
           <p
             v-if="justification"

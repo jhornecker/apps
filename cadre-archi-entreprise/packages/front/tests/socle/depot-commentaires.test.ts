@@ -116,6 +116,12 @@ describe('OngletDocuments', () => {
     montes.push(w)
     return w
   }
+  it('annuaire : « ajouté par » montre le nom complet de l\'auteur de la pièce', () => {
+    const w = mount(OngletDocuments, { props: { id: 'INI-001', pieces: [piece('Plan.pdf')], noms: { 'a.durand': { nom: 'Camille Durand', direction: null } } }, global })
+    montes.push(w)
+    expect(w.find('.meta').text()).toContain('Camille Durand')
+    expect(w.find('.meta').text()).not.toContain('a.durand')
+  })
   const deposer = async (w: ReturnType<typeof monter>, fichiers: File[]) => {
     const input = w.find('input[type="file"]')
     Object.defineProperty(input.element, 'files', { value: fichiers, configurable: true })
@@ -211,6 +217,16 @@ describe('OngletCommentaires', () => {
     expect(w.findAll('.avatar').map((a) => a.text())).toEqual(['MM', 'AD'])
     expect(w.find('textarea').attributes('id')).toBe('commentaire-texte')
     w.unmount()
+  })
+  it('annuaire : l\'auteur se montre par son nom complet (avatar et texte), l\'inconnu par son identifiant', () => {
+    const noms = { 'm.martin': { nom: 'Marie Martin', direction: null } }
+    const avecNom = mount(OngletCommentaires, { props: { id: 'INI-001', commentaires: coms, noms }, global, attachTo: document.body })
+    expect(avecNom.find('.bulle strong').text()).toBe('Marie Martin')
+    expect(avecNom.find('.avatar').text()).toBe('MM')
+    avecNom.unmount()
+    const inconnu = mount(OngletCommentaires, { props: { id: 'INI-001', commentaires: coms, noms: {} }, global, attachTo: document.body })
+    expect(inconnu.find('.bulle strong').text()).toBe('m.martin')
+    inconnu.unmount()
   })
   it('Envoyer désactivé tant que la saisie est vide ; Ctrl+Entrée et Cmd+Entrée envoient', async () => {
     const w = monter()

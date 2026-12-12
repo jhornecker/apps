@@ -100,6 +100,7 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     modifiable: fiche.modifiable ?? [],
     statutsAtteignables: fiche.statutsAtteignables ?? [],
     empreinte: fiche.empreinte ?? null,
+    noms: fiche.noms ?? {},
     hierarchie: fiche.hierarchie ?? null,
   }
 }

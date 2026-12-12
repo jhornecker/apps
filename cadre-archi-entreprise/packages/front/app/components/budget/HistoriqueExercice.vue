@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Auteur from '~/components/socle/Auteur.vue'
+import NomPersonne from '~/components/socle/NomPersonne.vue'
 import Carte from '~/components/socle/Carte.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
@@ -210,7 +210,12 @@ const rangs = computed<readonly Rang[]>(() => {
                   data-testid="restauration-synthese"
                 >
                   <td>{{ d(new Date(r.lignes[0]?.instant ?? ''), 'jourHeure') }}</td>
-                  <td><Auteur :nom="r.lignes[0]?.auteur ?? ''" /></td>
+                  <td>
+                    <NomPersonne
+                      :id="r.lignes[0]?.auteur ?? ''"
+                      :noms="historique?.noms"
+                    />
+                  </td>
                   <td>
                     <button
                       type="button"
@@ -243,7 +248,12 @@ const rangs = computed<readonly Rang[]>(() => {
                     data-testid="ligne-historique"
                   >
                     <td>{{ d(new Date(l.instant), 'jourHeure') }}</td>
-                    <td><Auteur :nom="l.auteur" /></td>
+                    <td>
+                      <NomPersonne
+                        :id="l.auteur"
+                        :noms="historique?.noms"
+                      />
+                    </td>
                     <td>
                       <IdLink
                         v-if="l.typeObjet === 'initiative'"
@@ -272,7 +282,12 @@ const rangs = computed<readonly Rang[]>(() => {
                 data-testid="ligne-historique"
               >
                 <td>{{ d(new Date(r.ligne.instant), 'jourHeure') }}</td>
-                <td><Auteur :nom="r.ligne.auteur" /></td>
+                <td>
+                  <NomPersonne
+                    :id="r.ligne.auteur"
+                    :noms="historique?.noms"
+                  />
+                </td>
                 <td>
                   <IdLink
                     v-if="r.ligne.typeObjet === 'initiative'"

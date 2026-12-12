@@ -5,6 +5,7 @@ import ListeGeree from '~/components/socle/ListeGeree.vue'
 import { type ActionConfig } from '~/utils/actions'
 import { configTache, corpsStatutTache, type EvenementAdrApi, type TacheAdrApi } from '~/utils/taches'
 import type { FicheVue } from '~/utils/fiches/types'
+import { nomAffiche } from '~/utils/personnes'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -40,7 +41,7 @@ const lignesTrace = computed(() =>
   [...trace.value].reverse().map((e, i) => ({
     rang: i,
     date: date(e.date),
-    auteur: e.auteur,
+    auteur: nomAffiche(props.fiche.noms, e.auteur),
     nature: e.nature === 'issue' && e.issue ? t('fiche.decisions.issue_nature', { issue: te(`code.lien_issue.${e.issue}`) ? t(`code.lien_issue.${e.issue}`) : e.issue }) : t('fiche.decisions.transition_nature'),
     changement: e.de === e.vers ? statut(e.vers) : `${statut(e.de)} → ${statut(e.vers)}`,
     origine: origine(e.revue),
@@ -59,7 +60,7 @@ const colonnesTaches = computed(() => [
 /** Suivi d'une tâche clôturée : statut, date et auteur, puis le motif s'il existe. */
 const suiviTache = (x: TacheAdrApi, clotureLe: string): string => {
   const statut = t(`code.statut_tache.${x.statut}`)
-  const cloture = t('fiche.decisions.tache_cloturee', { statut, date: date(clotureLe), auteur: x.cloturePar ?? '' })
+  const cloture = t('fiche.decisions.tache_cloturee', { statut, date: date(clotureLe), auteur: nomAffiche(props.fiche.noms, x.cloturePar) })
   return x.motif ? `${cloture} · ${t('fiche.decisions.tache_motif', { motif: x.motif })}` : cloture
 }
 const lignesTaches = computed(() =>
@@ -109,7 +110,7 @@ const changerStatut = async (x: TacheAdrApi, vers: string, champ: HTMLSelectElem
       v-if="fiche.brut['validePar']"
       class="info"
     >
-      {{ t('fiche.decisions.validePar', { auteur: String(fiche.brut['validePar']) }) }}
+      {{ t('fiche.decisions.validePar', { auteur: nomAffiche(fiche.noms, String(fiche.brut['validePar'])) }) }}
     </p>
     <ListeGeree
       :titre="t('fiche.decisions.trace_titre')"

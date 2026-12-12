@@ -1,3 +1,4 @@
+import type { NomsApi } from '~/utils/personnes'
 import type { DispositionApi } from '~/utils/schemas'
 import type { ArchitectureApi, Geste, PropositionNotationApi, SourcePropositionApi } from '~/utils/notation'
 
@@ -84,6 +85,8 @@ export type GestesEvaluationApi = {
   extraire: Geste
 }
 export type LectureEvaluationApi = {
+  /** Noms de ceux qui ont validé le graphe et l'évaluation ; un identifiant inconnu en est absent. */
+  noms?: NomsApi
   evaluation: {
     id: string
     titre: string

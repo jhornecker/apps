@@ -175,7 +175,8 @@ type Objet = {
   spec: Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
-describe('chart helm cadre (si helm est installé)', () => {
+// helm lint, helm template et kubeconform sont des processus externes : sur le runner de la CI, « lint, deux topologies » prend environ 25 s.
+describe('chart helm cadre (si helm est installé)', { timeout: 60_000 }, () => {
   const dossier = mkdtempSync(join(tmpdir(), 'cadre-helm-'))
   const fichierValeurs = (nom: string, d = descripteurExemple(), s: Secrets = SECRETS_ESSAI, o = {}): string => {
     const chemin = join(dossier, `${nom}.yaml`)

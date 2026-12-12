@@ -8,6 +8,7 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
+import { nomsDes, SortieNoms } from './noms.ts'
 import { CreationsEvaluation, creationsEvaluation, GestesEvaluation, gestesEvaluation, SourcesEvaluation, sourcesEvaluation, TraitLien, traitsLiens } from './evaluation-ecran.ts'
 import { NoteArchitectureApplication, noteArchitectureDe } from './lire-note-architecture.ts'
 import { technologiesDe } from './notation.ts'
@@ -39,6 +40,8 @@ export type RegleEvaluee = z.infer<typeof RegleEvaluee>
 
 export const LectureEvaluation = z.strictObject({
   evaluation: Evaluation,
+  /** Noms (et directions) de ceux qui ont validé le graphe et l'évaluation ; un identifiant inconnu est absent. */
+  noms: SortieNoms,
   application: z.strictObject({ id: AppId, titre: z.string() }).nullable(),
   /** Note d'architecture de l'application (page 2), `null` sans application ; le geste `noterArchitecture` dit si elle se change. */
   architecture: NoteArchitectureApplication.nullable(),
@@ -161,6 +164,7 @@ export const lireEvaluation =
     const c2 = contenus.c2 === null ? null : disposer({ niveau: 'c2', ...contenus.c2 })
     return ok({
       evaluation,
+      noms: await nomsDes(deps, [evaluation.grapheValidePar, evaluation.valideePar]),
       application,
       architecture: app?.type === 'application' ? noteArchitectureDe(app, evaluations, regles) : null,
       applicationsDuGraphe,

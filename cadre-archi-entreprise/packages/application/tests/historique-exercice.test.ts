@@ -62,14 +62,14 @@ describe('lireHistoriqueObjet', () => {
     m.horloge.avancer()
     await modifierObjet(avec(m))({ id: INI, champs: { titre: 'Nouveau titre', corps: 'Texte' } })
     const r = await lireHistoriqueObjet(avec(m))({ id: INI as ObjetId })
-    expect(r.ok && r.valeur).toHaveLength(2)
-    const [recente, ancienne] = r.ok ? r.valeur : []
+    expect(r.ok && r.valeur.entrees).toHaveLength(2)
+    const [recente, ancienne] = r.ok ? r.valeur.entrees : []
     expect(recente?.changements).toEqual([{ champ: 'titre', cle: null, avant: 'Portail distributeur', apres: 'Nouveau titre' }])
     expect(recente).toMatchObject({ note: null, corpsModifie: true, auteur: 'a.durand' })
     expect(ancienne?.note?.action).toBe('definirSousEnveloppes')
     expect(ancienne?.changements).toContainEqual({ champ: 'sousEnveloppes', cle: null, avant: 480_000, apres: 640_000 })
     const limite = await lireHistoriqueObjet(avec(m))({ id: INI as ObjetId, limite: 1 })
-    expect(limite.ok && limite.valeur).toHaveLength(1)
+    expect(limite.ok && limite.valeur.entrees).toHaveLength(1)
     expect(await lireHistoriqueObjet(avec(m))({ id: INI as ObjetId, limite: 0 })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 
@@ -80,7 +80,7 @@ describe('lireHistoriqueObjet', () => {
     await m.depot.ecrire(objets.initiative({ titre: 'v2' }), 'b.martin')
     await m.depot.supprimer(INI as ObjetId, 'b.martin')
     const r = await lireHistoriqueObjet(avec(m))({ id: INI as ObjetId })
-    expect(r.ok && r.valeur).toHaveLength(1)
+    expect(r.ok && r.valeur.entrees).toHaveLength(1)
   })
 
   it('extension inactive : exercice introuvable, aucune clé budget, écriture purement budget sans trace', async () => {
@@ -91,7 +91,7 @@ describe('lireHistoriqueObjet', () => {
     await modifierObjet(avec(m))({ id: INI, champs: { titre: 'Autre' } })
     expect(await lireHistoriqueObjet(m.deps)({ id: EXE as ObjetId })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: EXE } })
     const r = await lireHistoriqueObjet(m.deps)({ id: INI as ObjetId })
-    expect(r.ok && r.valeur).toHaveLength(1)
+    expect(r.ok && r.valeur.entrees).toHaveLength(1)
     expect(JSON.stringify(r)).not.toContain('sousEnveloppes')
     expect(JSON.stringify(r)).not.toContain('definirSousEnveloppes')
   })
@@ -129,6 +129,17 @@ describe('listerHistoriqueExercice (maquette 33)', () => {
     expect(r.valeur.depuisDernierSnapshot).toBe(4)
     expect(r.valeur.titres).toEqual({ 'INI-001': 'Portail distributeur', 'EXE-2027': 'Budget 2027' })
     expect(r.valeur.lignes[0]?.note?.action).toBe('definirSousEnveloppes')
+  })
+
+  it('noms : les auteurs des lignes rendues, un seul appel, un auteur inconnu est absent', async () => {
+    const m = await scenario()
+    const appels: (readonly string[])[] = []
+    const nomsPersonnes = { noms: async (ids: readonly string[]) => { appels.push(ids); return Object.fromEntries(ids.filter((i) => i === 'c.lemaire').map((i) => [i, { nom: 'Camille Lemaire', direction: null }])) } }
+    const r = await listerHistoriqueExercice({ ...avec(m), nomsPersonnes })({ exercice: EXE })
+    expect(r.ok && r.valeur.noms).toEqual({ 'c.lemaire': { nom: 'Camille Lemaire', direction: null } })
+    expect(appels).toEqual([['c.lemaire']])
+    const sans = await listerHistoriqueExercice(avec(m))({ exercice: EXE })
+    expect(sans.ok && sans.valeur.noms).toEqual({})
   })
 
   it('filtre par objet, auteur, depuis ; limite et total', async () => {

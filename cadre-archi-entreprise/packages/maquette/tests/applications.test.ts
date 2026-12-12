@@ -25,7 +25,7 @@ describe('faux serveur : écran Applications', () => {
     const fiche = await s.fetcher<{ objet: { commentaires: unknown[]; piecesJointes: { chemin: string }[] } }>('/api/objets/APP-001')
     expect(fiche.objet.commentaires).toHaveLength(1)
     expect(fiche.objet.piecesJointes).toHaveLength(1)
-    expect((await s.fetcher<unknown[]>('/api/objets/APP-001/historique')).length).toBeGreaterThan(2)
+    expect((await s.fetcher<{ entrees: unknown[] }>('/api/objets/APP-001/historique')).entrees.length).toBeGreaterThan(2)
   })
 
   it('modifie un champ, note, commente et joint un document (vraies règles du back)', async () => {
