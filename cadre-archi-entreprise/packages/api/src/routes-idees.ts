@@ -6,7 +6,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 
 // Idéation (UX-E17, LLD docs/lld/ideation.md § 4) : une route par use case, entrées strictes, aucune règle ici. Les droits sont ceux de `AUTHENTIFIES`
-// (toute personne connectée, même sans rôle) ; le hook d'authentification qui laisse passer une session sans rôle sur ces routes vit sur une autre branche.
+// (toute personne connectée, même sans rôle) ; le hook d'authentification (`serveur.ts`) ne laisse passer une session sans rôle que sur les routes de `routes-sans-role.ts`.
 
 const strict = z.strictObject
 const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()

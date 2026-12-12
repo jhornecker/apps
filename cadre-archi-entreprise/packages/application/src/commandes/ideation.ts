@@ -194,6 +194,8 @@ export const passerIdee =
     if (!reactions.ok) return reactions
     const lue = await charger(deps.depot, entree.id, 'idee')
     if (!lue.ok) return lue
+    // Une idée archivée que la personne ne voit pas (ni architecte ni demandeur) n'existe pas pour elle : pas de sonde par « pas pour moi ».
+    if (lue.valeur.statut === 'archivee' && !acces.valeur.roles.includes('architecte') && lue.valeur.creePar !== acces.valeur.id) return err({ code: 'objet_introuvable', id: entree.id })
     const ecrit = await reactions.valeur.definirPassee(acces.valeur.id, lue.valeur.id, entree.passee)
     return ecrit.ok ? ok({ passee: entree.passee }) : ecrit
   }
