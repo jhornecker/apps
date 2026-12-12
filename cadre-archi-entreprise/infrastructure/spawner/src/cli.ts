@@ -51,6 +51,7 @@ Environnement :
   CADRE_ACME_EMAIL       contact Let's Encrypt pour « proxy »
   CADRE_ACME_DEFI        http (défaut, port 80) | route53 (DNS-01, VM derrière CloudFront ; rôle IAM de l'instance)
   CADRE_ACME_ROUTE53_ZONE  zone hébergée Route 53 (Z…), facultative
+  CADRE_HUB_HOTE_PUBLIC  nom public du hub routé par le proxy (ex. hub.cadre.exemple.fr) ; CADRE_HUB_PORT_LOCAL : son port (3100)
   CADRE_PROXY_ENTETE_SECRET  secret de l'en-tête X-Cadre-Origine posé par le CDN ; Traefik refuse (404) toute requête sans lui
   SOPS_AGE_KEY_FILE      clé age de la VM, lue par sops
 `
@@ -145,6 +146,8 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
   const defi: 'http' | 'route53' | undefined = defiBrut
   const zone = texteNonVide(deps.env['CADRE_ACME_ROUTE53_ZONE'])
   const entete = texteNonVide(deps.env['CADRE_PROXY_ENTETE_SECRET'])
+  const hotePublicHub = texteNonVide(deps.env['CADRE_HUB_HOTE_PUBLIC'])
+  const portHub = Number(texteNonVide(deps.env['CADRE_HUB_PORT_LOCAL']) ?? '3100')
   const ctx: Contexte = {
     racine: racineAbsolue(deps.env['CADRE_SPAWNER_RACINE'] ?? RACINE_PAR_DEFAUT),
     executeur: deps.executeur,
@@ -156,6 +159,7 @@ export const executerCli = async (argv: readonly string[], deps: DependancesCli)
     ...(defi !== undefined ? { defiAcme: defi } : {}),
     ...(zone !== undefined ? { zoneRoute53: zone } : {}),
     ...(entete !== undefined ? { enteteOrigine: entete } : {}),
+    ...(hotePublicHub !== undefined ? { hubPublic: { hote: hotePublicHub, port: portHub } } : {}),
     ...(deps.env['CADRE_HUB_URL'] !== undefined && deps.env['CADRE_HUB_URL'] !== '' ? { urlHub: deps.env['CADRE_HUB_URL'] } : {}),
     ...(operateur.length > 0 ? { domainesOperateur: operateur } : {}),
     ...(pilote === 'kubernetes' || commande === 'veiller' ? { k8s: configK8s(deps.env) } : {}),

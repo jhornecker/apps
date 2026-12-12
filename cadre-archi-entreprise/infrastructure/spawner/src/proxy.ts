@@ -22,8 +22,42 @@ export type OptionsProxy = {
   readonly defiAcme?: 'http' | 'route53'
   /** Zone hébergée Route 53 (`Z…`), facultative : sinon déduite du nom. */
   readonly zoneRoute53?: string
-  /** Derrière un CDN (en-tête d'origine réglé) : reprendre `X-Forwarded-*` du CDN (la VM n'accepte que lui, groupe de sécurité). */
+  /**
+   * Derrière un CDN (CADRE_PROXY_ENTETE_SECRET réglé) : reprendre `X-Forwarded-*` du CDN (la VM n'accepte que lui, groupe de
+   * sécurité) et exiger l'en-tête d'origine sur la route du hub. Le secret n'est jamais écrit ici : il passe par le `.env`
+   * du proxy (0600) et la variable CADRE_ENTETE_ORIGINE du conteneur.
+   */
   readonly derriereCdn?: boolean
+  /** Hub publié par le proxy (CADRE_HUB_HOTE_PUBLIC) : nom public et port du hub sur la VM (il tourne hors Docker). */
+  readonly hub?: { readonly hote: string; readonly port: number }
+}
+
+/** Dossier des routes dynamiques (fichier) de Traefik, à côté du compose du proxy ; monté en lecture seule. */
+export const DOSSIER_ROUTES = 'routes'
+export const FICHIER_ROUTE_HUB = 'hub.yml'
+
+const MOTIF_HOTE = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
+
+/**
+ * Route du hub (fournisseur « fichier » de Traefik) : le hub tourne sur la VM, hors Docker ; Traefik le joint par
+ * `host.docker.internal` (passerelle de l'hôte). Le hub doit donc écouter sur cette passerelle (CADRE_HUB_HOTE=172.17.0.1).
+ * L'en-tête d'origine est lu par Traefik dans son environnement (gabarit `env`), jamais écrit dans le fichier.
+ */
+export const rendreRouteHub = (options: OptionsProxy): string | undefined => {
+  if (options.hub === undefined) return undefined
+  if (!MOTIF_HOTE.test(options.hub.hote)) throw new ErreurProxy('CADRE_HUB_HOTE_PUBLIC : nom de domaine attendu (ex. hub.cadre.exemple.fr)')
+  if (!Number.isInteger(options.hub.port) || options.hub.port < 1 || options.hub.port > 65535) throw new ErreurProxy('Port du hub invalide')
+  const hote = `Host(\`${options.hub.hote}\`)`
+  const regle = options.derriereCdn === true ? `${hote} && Header(\`X-Cadre-Origine\`, \`{{ env "CADRE_ENTETE_ORIGINE" }}\`)` : hote
+  const routes = {
+    http: {
+      routers: {
+        hub: { rule: regle, entryPoints: ['websecure'], service: 'hub', tls: { certResolver: options.resolveurTls ?? RESOLVEUR_TLS_PAR_DEFAUT } },
+      },
+      services: { hub: { loadBalancer: { servers: [{ url: `http://host.docker.internal:${String(options.hub.port)}` }] } } },
+    },
+  }
+  return ['# Route du hub, rendue par « cadre-spawn proxy ». Aucun secret ici (en-tête lu dans l\'environnement de Traefik).', '', stringify(routes, { lineWidth: 0 })].join('\n')
 }
 
 export class ErreurProxy extends Error {}
@@ -62,13 +96,20 @@ export const rendreProxy = (options: OptionsProxy): string => {
           `--certificatesresolvers.${r}.acme.storage=/letsencrypt/acme.json`,
           ...defi,
           ...(options.derriereCdn === true ? ['--entrypoints.websecure.forwardedheaders.insecure=true'] : []),
+          ...(options.hub !== undefined ? ['--providers.file.directory=/etc/traefik/routes', '--providers.file.watch=true'] : []),
           '--ping=true',
           '--api=false',
           '--log.level=INFO',
         ],
         ...(route53 && options.zoneRoute53 !== undefined ? { environment: { AWS_HOSTED_ZONE_ID: options.zoneRoute53 } } : {}),
+        ...(options.derriereCdn === true ? { env_file: [{ path: '.env', required: true }] } : {}),
+        ...(options.hub !== undefined ? { extra_hosts: ['host.docker.internal:host-gateway'] } : {}),
         ports: ['80:80', '443:443'],
-        volumes: ['/var/run/docker.sock:/var/run/docker.sock:ro', 'letsencrypt:/letsencrypt'],
+        volumes: [
+          '/var/run/docker.sock:/var/run/docker.sock:ro',
+          'letsencrypt:/letsencrypt',
+          ...(options.hub !== undefined ? [`./${DOSSIER_ROUTES}:/etc/traefik/routes:ro`] : []),
+        ],
         networks: [RESEAU_PROXY],
         healthcheck: { test: ['CMD', 'traefik', 'healthcheck', '--ping'], interval: '30s', timeout: '3s', retries: 3 },
       },

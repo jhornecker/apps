@@ -6,8 +6,8 @@ import type { NomBrique, EtatBriqueValeur } from './echanges.ts'
 import type { Pilotage } from './etat.ts'
 import type { Executeur, ResultatCommande } from './executeur.ts'
 import type { OptionsHelm } from './rendu-helm.ts'
-import { rendreProxy } from './proxy.ts'
-import { nomProjet, rendreCompose, RESEAU_PROXY, VOLUMES } from './rendu-compose.ts'
+import { DOSSIER_ROUTES, FICHIER_ROUTE_HUB, rendreProxy, rendreRouteHub } from './proxy.ts'
+import { MOTIF_SECRET_ORIGINE, nomProjet, rendreCompose, RESEAU_PROXY, VOLUMES } from './rendu-compose.ts'
 import {
   creerDossier,
   dossierClient,
@@ -21,6 +21,7 @@ import {
   lireDescripteurClient,
   listerCodes,
   supprimerDossier,
+  supprimerFichier,
   verifierCode,
 } from './registre.ts'
 import {
@@ -55,6 +56,8 @@ export type Contexte = {
   readonly zoneRoute53?: string
   /** Secret de l'en-tête que le CDN pose vers l'origine (CADRE_PROXY_ENTETE_SECRET) ; absent : pas de CDN. */
   readonly enteteOrigine?: string
+  /** Hub publié par le proxy (CADRE_HUB_HOTE_PUBLIC, CADRE_HUB_PORT_LOCAL) ; absent : le hub n'est pas routé. */
+  readonly hubPublic?: { readonly hote: string; readonly port: number }
   /** URL du hub que l'API du client appelle (CADRE_HUB_URL de la stack) ; absente : l'annuaire du hub n'est pas câblé. */
   readonly urlHub?: string
   /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
@@ -354,15 +357,30 @@ export const proxy = async (ctx: Contexte, email?: string): Promise<void> => {
   if (emailAcme === undefined || emailAcme === '') throw new ErreurSpawner('Adresse de contact Let\'s Encrypt requise : --email <adresse> ou CADRE_ACME_EMAIL')
   const dossier = dossierProxy(ctx.racine)
   const compose = join(dossier, FICHIERS.compose)
-  const contenu = rendreProxy({
+  if (ctx.enteteOrigine !== undefined && !MOTIF_SECRET_ORIGINE.test(ctx.enteteOrigine))
+    throw new ErreurSpawner('CADRE_PROXY_ENTETE_SECRET : 32 à 256 caractères parmi lettres, chiffres, « - » et « _ »')
+  const opts = {
     emailAcme,
     ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}),
     ...(ctx.defiAcme !== undefined ? { defiAcme: ctx.defiAcme } : {}),
     ...(ctx.zoneRoute53 !== undefined ? { zoneRoute53: ctx.zoneRoute53 } : {}),
+    ...(ctx.hubPublic !== undefined ? { hub: ctx.hubPublic } : {}),
     derriereCdn: ctx.enteteOrigine !== undefined,
-  })
+  }
+  const contenu = rendreProxy(opts)
+  const routeHub = rendreRouteHub(opts)
   await creerDossier(dossier, 0o755)
   await ecrireFichier(compose, contenu, 0o644)
+  const env = join(dossier, FICHIERS.env)
+  // Le secret de l'en-tête d'origine ne vit que dans ce .env (0600), lu par docker compose sur l'hôte.
+  if (ctx.enteteOrigine !== undefined) await ecrireFichier(env, `CADRE_ENTETE_ORIGINE=${ctx.enteteOrigine}\n`, 0o600)
+  else await supprimerFichier(env)
+  const routes = join(dossier, DOSSIER_ROUTES)
+  if (routeHub !== undefined) {
+    await creerDossier(routes, 0o755)
+    await ecrireFichier(join(routes, FICHIER_ROUTE_HUB), routeHub, 0o644)
+    ctx.ecrire(`Proxy : hub publié sur https://${ctx.hubPublic?.hote ?? ''} (le hub doit écouter sur la passerelle Docker, CADRE_HUB_HOTE=172.17.0.1)`)
+  } else await supprimerFichier(join(routes, FICHIER_ROUTE_HUB))
   ctx.ecrire('Proxy : docker compose -p cadre-proxy up -d --wait')
   exiger(await ctx.executeur('docker', ['compose', '-p', 'cadre-proxy', '-f', compose, 'up', '-d', '--wait'], { cwd: dossier }), 'docker compose up (proxy)')
 }

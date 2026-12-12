@@ -79,9 +79,23 @@ Chemin d'une requête : **Route 53** → **CloudFront** (TLS, cache des fichiers
 - **AWS WAF** : règles gérées `AWSManagedRulesCommonRuleSet` et `KnownBadInputsRuleSet`, IP reputation, et une limite de débit par IP (par exemple 1 000 requêtes / 5 min). Vérifier avec un import xlsx que la règle sur la taille du corps ne bloque pas les dépôts de fichiers ; sinon, exception sur les chemins de dépôt.
 - **Route 53** : un enregistrement ALIAS `*.cadre.exemple.fr` vers la distribution (le nom du hub à part, voir plus bas).
 
+### Le hub, publié lui aussi par CloudFront
+
+Choix du porteur (12 déc.) : environnement de **démo** (le développement reste sur le poste), donc pas de tunnel ; le hub passe par la même distribution.
+
+- `spawner/.env` : `CADRE_HUB_HOTE_PUBLIC=hub.cadre.exemple.fr` (port `CADRE_HUB_PORT_LOCAL`, 3100 par défaut), puis `./proxy.sh`. Traefik route ce nom vers le hub, qui tourne sur la VM hors Docker, avec le même en-tête secret et un certificat Let's Encrypt.
+- `hub/.env` : `NODE_ENV=production`, `CADRE_HUB_AUTH=oidc`, `CADRE_HUB_HOTE=172.17.0.1` (passerelle Docker : joignable par Traefik, pas depuis Internet), `CADRE_HUB_URL_PUBLIQUE=https://hub.cadre.exemple.fr`. Dans l'appli Entra « Cadre hub », ajouter l'adresse de retour `https://hub.cadre.exemple.fr/auth/retour`.
+- `spawner/.env` : `CADRE_HUB_URL=https://hub.cadre.exemple.fr` (les API des clients appellent le hub par CloudFront).
+- Route 53 : `hub.cadre.exemple.fr` est couvert par l'ALIAS générique.
+- **Protection** : la connexion OIDC (seul le rôle `cadre-operateurs` entre) et, dans WAF, une **limite de débit stricte sur ce nom** (règle à portée `Host = hub.cadre.exemple.fr`, par exemple 100 requêtes / 5 min par IP). Une liste d'IP autorisées reste possible en option, sans être nécessaire.
+
+### Coût minimal
+
+- Une seule `t3.large` ; **l'arrêter hors démo** (`aws ec2 stop-instances`) : seuls le disque et l'IP élastique restent facturés pendant l'arrêt. Au redémarrage, Docker relance le proxy et les stacks (`restart: unless-stopped`) ; relancer `./deployer.sh` pour la boucle du spawner et le hub.
+- CloudFront, WAF et Route 53 coûtent peu à faible trafic ; le forfait à prix fixe ci-dessous peut les plafonner.
+
 ### Points encore ouverts
 
-- **Le hub** n'est pas derrière Traefik : il écoute sur la VM. À trancher : le publier par CloudFront avec une règle WAF qui n'admet que les IP de l'opérateur, ou n'y accéder que par un tunnel SSM (`aws ssm start-session … AWS-StartPortForwardingSession`). Les API des clients l'appellent alors par `CADRE_HUB_URL`.
 - **Adresse IP réelle** : derrière CloudFront, Traefik reprend `X-Forwarded-For` (réglé par le spawner quand le secret est posé). La limite de débit de l'API par IP reste à vérifier dans ce montage.
 
 ### Option à évaluer : forfaits CloudFront à prix fixe
