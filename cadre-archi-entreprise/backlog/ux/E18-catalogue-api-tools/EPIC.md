@@ -20,7 +20,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 - **Tout exposer sans tout lister** (14 h 20) : un socle de tools choisis et rhabillés est listé ; tout le reste du catalogue est atteignable par deux tools de découverte (`chercher_operation`, `appeler_operation`), filtrés par rôle et provenance.
 - **Clients par domaine** (14 h 23) : un composable par domaine et un port/adaptateur pour le lien BFF. Conçus et codés à part (LLD clients-api-front, PR 100) ; cet epic ne garde que leur génération depuis l'OpenAPI (LLD § 2.6).
 - **Agrégation et BFF** (14 h 25) : le BFF peut composer un écran, sans règle ni droit ; l'agrégation métier reste dans un cas d'usage exposé par l'API (LLD § 3.3).
-- **Socle de lecture** (18 h 38 – 18 h 41) : tous les assistants passent par les tools MCP et voient par défaut les gros objets ; le grain renvoyé = les arbres et fiches de l'IHM, en grappe bornée ; recherche sur critères ensuite (LLD § 3.4, Q8).
+- **Socle de lecture** (18 h 38 – 18 h 54) : tous les assistants passent par les tools MCP ; pas de RAG ; trois tools de lecture (`rechercher`, `chercher` par agrégat sur critères, `lire` par identifiant) et dix agrégats au grain des arbres et fiches de l'IHM ; parties masquées par les droits signalées ; banc de questions d'essai (LLD § 3.4).
 - **Lectures agrégées** (14 h 21) : proposer des tools plus agrégés ; liste priorisée dans la LLD § 3.3, à valider.
 - **État des lieux des droits** au niveau API : demandé avec cette spécification (annexe).
 
@@ -39,6 +39,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 | RG-CAT-10 | **Un tool = une intention** (nom verbe_objet, description métier), même quand plusieurs tools partagent une route générique. |
 | RG-CAT-11 | **Les clients du front sont générés** du catalogue, une fois le catalogue en place ; le champ `domaine` du catalogue reprend les 14 domaines des clients (LLD clients-api-front). |
 | RG-CAT-12 | **Un droit ne se décide qu'au cas d'usage** : le BFF et les composables peuvent composer des appels, jamais filtrer ni calculer. |
+| RG-CAT-13 | **Lecture par agrégats** : trois tools (`rechercher`, `chercher`, `lire`) sur dix agrégats ; une API d'agrégation compose les lectures existantes, sans décider de droit ; une partie refusée est rendue « masquée pour raison de droits ». |
 | RG-CAT-08 | **Jamais exposés à un modèle** : personnes et rôles, périmètres, export complet, santé, licence, restauration, réglages de notifications, paramétrage de l'idéation, le catalogue lui-même. |
 
 ## Features et lots
@@ -54,6 +55,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 | [UX-E18-F05](UX-E18-F05-provenance.md) | Provenance prouvée et lecture seule des externes | C2-b | API |
 | [UX-E18-F06](UX-E18-F06-catalogue-de-tools-et-mcp.md) | Catalogue de tools généré et serveur MCP unique | C2-c | mcp, API |
 | [UX-E18-F12](UX-E18-F12-lectures-agregees.md) | Lectures agrégées (état d'une initiative, synthèse de portefeuille, impact d'une application…) | C2-d | application, API |
+| [UX-E18-F14](UX-E18-F14-lecture-par-agregats.md) | Lecture par agrégats : recherche globale, recherche sur critères, lecture par identifiant | C2-c | application, API, mcp |
 | [UX-E18-F07](UX-E18-F07-assistant-lit-par-le-mcp.md) | L'assistant lit par le MCP | C3-a | application, API |
 | [UX-E18-F08](UX-E18-F08-assistant-ecrit-par-simulation.md) | L'assistant écrit par simulation, carte et confirmation | C2-a, C3-b | application, API, front |
 | [UX-E18-F09](UX-E18-F09-fonctions-du-chat-en-api.md) | Les fonctions du chat deviennent des API | C3-c | API, application |

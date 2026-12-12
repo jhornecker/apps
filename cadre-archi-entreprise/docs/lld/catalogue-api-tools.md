@@ -1,6 +1,6 @@
 # LLD — Catalogue d'API et catalogue de tools commun
 
-**Base** : `epic/UX-E05-refonte-adherences` (commit `50c12d03`) · **PR** : vers `epic/UX-E05-refonte-adherences`, documentation seulement · **Date** : 12 décembre 2026 · **Statut : ouverte, questions au porteur au § 10 (Q1 et Q6 tranchées, Q7 reportée).** Aucun code avant la fin de la remise d'équerre (TECH-E02) et le feu vert du porteur.
+**Base** : `epic/UX-E05-refonte-adherences` (commit `50c12d03`) · **PR** : vers `epic/UX-E05-refonte-adherences`, documentation seulement · **Date** : 12 décembre 2026 · **Statut : ouverte, questions au porteur au § 10 (Q1, Q6 et Q8 tranchées, Q7 reportée).** Aucun code avant la fin de la remise d'équerre (TECH-E02) et le feu vert du porteur.
 
 **Epic** : [UX-E18](../../backlog/ux/E18-catalogue-api-tools/EPIC.md) · **Annexe** : [état des lieux des droits, route par route](catalogue-api-tools-annexe-droits.md)
 
@@ -331,43 +331,61 @@ Il y a trois endroits possibles pour agréger. La règle qui les départage : **
 
 En pratique : on part du composable. Si un écran souffre de trop d'allers-retours, on passe sa composition dans le BFF. Dès qu'une composition sert à plus d'un écran ou commence à calculer quelque chose, elle descend dans un cas d'usage et devient une lecture agrégée de l'API, donc un tool possible. Un test de revue le vérifie : aucune route du BFF hors du proxy n'importe de règle métier, et aucune ne lit le rôle de l'utilisateur pour filtrer.
 
-### 3.4 Le socle de lecture : arbres et fiches en grappe
+### 3.4 Le socle de lecture : trois tools et dix agrégats
 
-**Demande du porteur (12 décembre 2026, 18 h 38 – 18 h 41)** : l'assistant, Copilot et Claude passent tous par les tools du MCP et voient par défaut les lectures des gros objets. « On a construit des arbres dans l'IHM, je pense que c'est le niveau d'agrégat à renvoyer. » La recherche sur critères viendra ensuite.
+**Décision du porteur (12 décembre 2026, 18 h 38 – 18 h 54)** : l'assistant de Cadre, Copilot et Claude passent tous par les tools du MCP. Pour la lecture, « avec search globale, search par agrégat, get agrégat by id, il suffit de définir la liste des agrégats qu'on expose ». Le grain d'un agrégat est celui des arbres et des fiches de l'IHM. Pas de RAG (18 h 31). On le fera tourner avec des questions d'essai pour observer son comportement.
 
-**Principe** : un tool rend ce qu'un humain regarde d'un coup à l'écran, c'est-à-dire un arbre ou une fiche avec ses parties. Ce n'est ni une ligne de base ni tout le graphe. Concrètement :
+**Les trois tools**
 
-- **Peu de tools, de haut niveau** : on regroupe ce qui se lit ensemble. Un agent qui enchaîne 9 appels perd du temps et du contexte, et finit par oublier une partie.
-- **Une réponse qui a du sens** : titres et libellés, pas seulement des identifiants. Des signaux déjà calculés par le serveur (porte bloquée, attendus manquants, dépendance non tenue), plutôt que des données brutes à recalculer.
-- **Une taille maîtrisée** : chaque partie est résumée par défaut. Un paramètre `detail` (liste des parties à développer) et les identifiants rendus permettent de creuser. Les listes longues sont tronquées, avec le compte du reste. Pour un arbre : `racine` (partir d'une branche) et `profondeur`.
-- **Seulement la donnée métier** : rien de ce qui ne sert qu'à l'affichage (positions, couleurs, onglets). Les routes propres à un écran (`…/onglet`, `…/ecran`) et les aperçus (simulations d'écriture) ne sont pas dans le socle.
-- **Droits par partie** : une grappe est une requête composite (§ 3.3). Une partie refusée sort `{ partie, etat: "non_autorise" }`, sans contenu.
+| Tool | Ce qu'il fait | Route |
+| --- | --- | --- |
+| `rechercher(texte, agregats?)` | **Recherche globale**, en plein texte, sur tous les objets. Sert à savoir « de quoi parle-t-on ». Chaque résultat porte l'identifiant, l'agrégat, le titre, le statut et l'extrait où le texte apparaît. 50 résultats au plus. | `GET /recherche` (existe ; à enrichir de l'extrait et du statut) |
+| `chercher(agregat, criteres, tri?, limite?)` | **Recherche par agrégat, sur critères** : égalité, plage (dates, montants), tags, oui ou non. Chaque ligne porte l'identifiant, le titre, le statut, les colonnes utiles et les signaux calculés (par exemple, pour une initiative : porte en cours, attendus manquants, en alerte). | nouvelle : `GET /agregats/{agregat}` |
+| `lire(ids[], detail?)` | **Lecture d'un ou plusieurs agrégats par identifiant** (l'identifiant dit l'agrégat : `INI-`, `APP-`…). Rend la grappe : la fiche et ses parties, résumées par défaut ; `detail` nomme les parties à développer. | nouvelle : `GET /agregats/{agregat}/{id}` (et `GET /agregats?ids=` pour plusieurs) |
 
-**Le socle proposé (une trentaine de tools, tous en lecture, ouverts aux provenances `assistant` et `autre`)**
+Le schéma de `chercher` dépend de l'agrégat (les critères ne sont pas les mêmes). Au calibrage, si le modèle se trompe de critères, on le découpe en un tool par agrégat (`chercher_initiatives`…) sur la même route (§ 3.1). Rien ne change côté serveur.
 
-| Famille | Tools | Route (existante, sauf mention) | Ce que rend la grappe |
+**Les dix agrégats**
+
+| Agrégat | Ce que ramène `lire` | Critères de `chercher` | Lectures existantes réutilisées |
 | --- | --- | --- | --- |
-| **Fiches en grappe** | `lire_initiative(id, detail?)` | nouvelle : `GET /initiatives/{id}/synthese` (= `etat_initiative` du § 3.3) | fiche ; porte et attendus manquants ; lots (nombre, prochain jalon) ; dépendances non tenues ; alertes ; budget (demandé, arbitré, engagé) ; valeur ; prochaine mise en production ; enjeux servis ; 5 derniers changements |
-| | `lire_application(id, detail?)` | nouvelle : `GET /applications/{id}/synthese` | fiche ; synthèse de notation ; technologies et fin de support ; initiatives qui la touchent ; NC ; évaluations ; capacités servies |
-| | `lire_decision(id, detail?)` | nouvelle : `GET /decisions/{id}/synthese` | fiche ; alertes ; gestes possibles ; ADR comparables (jurisprudence) ; objets concernés |
-| | `lire_fiche(id)` | `GET /objets/{id}` | tous les autres types (règle, gap, capacité, enjeu, NC, instance, technologie, évaluation, idée, exercice) : fiche et liens |
-| **Arbres** | `arbre_enjeux(racine?, profondeur?)` | `GET /enjeux/arbre` | stratégiques > opérationnels > résultats clés (progression) > gaps |
-| | `carte_capacites(racine?, profondeur?)` | `GET /carte-capacites` | hiérarchie des capacités > applications qui les servent, gaps |
-| | `ordre_construction(racine?)` | `GET /adherences/ordre` | arbre des dépendances entre initiatives, avec ses conflits |
-| | `roadmap(portefeuille?, periode?)` | `GET /roadmap/vues` | portefeuille > initiatives > lots, sur la période |
-| **Listes filtrées** | `lister_<objet>(statut?, filtres…)` × 13 | `GET /objets?type=` | une ligne par objet : identifiant, titre, statut, colonnes de la liste ; filtres = égalité sur ces colonnes (portefeuille, catégorie, criticité, TIME…) et enjeu |
-| **Vues transverses** | `matrice_gaps`, `carte_time`, `notation_parc`, `adherences`, `dependances_non_tenues`, `enjeux_servis`, `decisions_en_attente`, `echeances`, `comite_mep(seance)`, `points_du_jour`, `portefeuilles`, `equipes_et_ecart`, `syntheses_campagnes(exercice)`, `roadmap_budget(exercice)`, `roadmap_capacitaire(exercice)` | routes existantes du même nom | telles quelles, rhabillées (§ 3.1) |
-| **Recherche** | `rechercher(texte)` | `GET /recherche` | plein texte sur titre, corps et identifiant, tous types, 50 résultats au plus, objets invisibles retirés |
+| **Initiative** | Fiche ; lots et jalons ; budget (demandé, arbitré, engagé, reste à faire) ; dépendances et adhérences ; **gouvernance** (portes passées et à venir, attendus manquants, instances où elle est passée ou inscrite, décisions liées) ; valeur ; enjeux servis ; applications touchées ; mises en production ; alertes | Portefeuille, statut, porte, plage d'échéance, catégorie, origine, sponsor, enjeu servi, tags, en alerte | `/objets/:id`, `…/lots`, `…/dependances`, `…/validation`, `…/alertes`, `…/mises-en-production`, `…/valeur/apercu`, `/budget/initiatives/:id/montants`, `/enjeux-servis`, `/adherences` |
+| **Application** | Fiche ; son arbre (capacités servies, technologies et fin de support) ; notation et position TIME ; évaluations d'architecture ; initiatives qui la touchent ; NC | Domaine, TIME, criticité, technologie, hors support, capacité servie, tags | `/objets/:id`, `/applications/:id/notation/synthese`, `…/correspondances-stack`, `…/evaluations` |
+| **Décision (ADR)** | Fiche ; instance qui l'a prise ; objets concernés ; alertes ; décisions comparables | Type, statut, portefeuille, plage de date, décideur, en attente | `/objets/:id`, `/decisions/:id/alertes`, `/jurisprudence/:id`, `/decisions-en-attente` |
+| **Enjeu** | Sa branche de l'arbre : stratégique > opérationnels > résultats clés (progression) > gaps ; initiatives qui le servent | Niveau, porteur, horizon, résultat clé en retard | `/enjeux/arbre`, `/enjeux-servis`, `/matrice-gaps` |
+| **Capacité métier** | Sa branche de la carte : sous-capacités ; applications qui la servent ; gaps ; initiatives qui visent ces gaps | Niveau, criticité, responsable métier, avec gap | `/carte-capacites`, `/matrice-gaps` |
+| **Instance (calendrier)** | Séance : date, organe, ordre du jour ; initiatives et décisions traitées ; comité MEP ; compte rendu | **Plage de dates**, type d'instance, portefeuille, organe | `/objets/:id`, `/agenda`, `/agenda/echeances`, `/instances/:seance/mises-en-production` |
+| **Portefeuille** | Enveloppe, consommé, restant, écart (vert ou dépassement), atterrissage par trimestre ; équipes et écart de coût ; nombre d'initiatives par statut | Exercice, en dépassement | `/portefeuilles`, `/budget/exercices/:id/syntheses-campagnes` (déjà agrégé par portefeuille), `/equipes/ecart` |
+| **Exercice budgétaire** | Disponible, engagé, restant, réserve ; campagnes et leurs synthèses ; arbitrages | Année, statut | `/budget/exercices/:id`, `…/syntheses-campagnes`, `…/arbitrages` |
+| **Règle et NC** | Règle : famille, niveau, NC qui la violent. NC : gravité, objet concerné, responsable, échéance | Famille, gravité, plage d'échéance, objet concerné, statut | `/objets/:id`, `/objets?type=nc` |
+| **Technologie** | Fiche ; fin de support ; applications qui l'utilisent | Catégorie, hors support, plage de fin de support | `/technologies/:id`, `/technologies` |
 
-`lister_<objet>` : 13 tools rhabillés sur une même route (§ 3.1). On pourra les ramener à un seul `lister_objets(type, …)` si le calibrage montre que le modèle s'y retrouve aussi bien.
+Le gap se lit dans l'enjeu et la capacité, l'évaluation dans l'application, l'idée par la recherche globale et `lire` (fiche simple). Les vues transverses (matrice des gaps, carte TIME, ordre de construction, roadmap…) restent atteignables par la découverte (§ 3.2). Elles ne sont pas dans le socle.
 
-**À construire pour ce socle** (dans l'étape C2-c, après le catalogue) :
+**Règles**
 
-1. Les trois grappes `…/synthese` (initiative, application, décision) : des requêtes composites qui réutilisent les lectures existantes avec la même identité.
-2. `racine` et `profondeur` sur les quatre arbres, qui n'ont aujourd'hui aucun paramètre (filtrage côté serveur, pas dans le tool).
-3. Une forme « pour un modèle » de chaque arbre et de chaque vue transverse, sans les champs d'affichage. Le front garde sa forme d'aujourd'hui. Le schéma de sortie du catalogue porte les deux formes, ou une projection documentée.
+1. **Une API d'agrégation orchestre les services** : chaque agrégat est une requête composite de `application/` (§ 3.3), qui appelle les lectures existantes avec la même identité. Aucun droit n'est décidé dans l'agrégation.
+2. **Partie masquée pour raison de droits** : une partie refusée sort `{ partie, etat: "non_autorise" }`, sans contenu ni compte. L'agent peut dire « je ne vois pas le budget » ; il n'invente pas. Même règle pour une colonne de `chercher`.
+3. **Les liens sont dans la grappe** : chaque partie cite ses objets liés par identifiant et titre. La recherche plein texte ne trouve que ce qui contient le mot ; ce sont les liens qui rattrapent le reste (l'initiative qui touche une application sans la nommer).
+4. **Un critère de date sur tout agrégat qui porte une échéance** (initiative, décision, instance, NC, technologie, résultat clé). L'agent décide lui-même ce qu'il croise ; on lui offre les critères.
+5. **Taille maîtrisée** : parties résumées par défaut, listes tronquées avec le compte du reste, `limite` bornée pour `chercher`. Rien de ce qui ne sert qu'à l'affichage.
+6. **Signaux calculés par le serveur** (retard, dépassement, porte bloquée) : l'agent lit le signal, il ne recalcule pas.
+7. `chercher` s'appuie sur l'index en mémoire de l'API (`index-objets`) : les volumes de Cadre le permettent sans moteur externe.
 
-**La recherche sur critères (étape suivante, à concevoir)** : `/objets` ne filtre qu'à l'égalité sur une colonne, plus le statut et l'enjeu. Il manque les plages (dates, montants), les tags (le filtre existe pour l'export mais n'est pas exposé), le « ou » et la recherche sur plusieurs types. Ce sera un `chercher_objets(type[], criteres)`, servi par l'API à partir de l'index en mémoire qui existe déjà (`index-objets`). Les volumes de Cadre le permettent sans moteur externe.
+**Cas d'usage (consignes et descriptions)**
+
+Ces parcours servent d'exemples dans les consignes de l'assistant de Cadre **et** dans la description des trois tools. Copilot et Claude ne lisent que cette description.
+
+| Question | Parcours attendu |
+| --- | --- |
+| « Qu'est-ce qui porte le CRM ? » | `rechercher("CRM")` → APP-010 et INI-078 → `lire([APP-010, INI-078])` → réponse à partir des deux grappes |
+| « Comment va le portefeuille Digital ? » | `lire` du portefeuille (budget vert ou dépassement) → `chercher(initiative, portefeuille, échéance dépassée ou porte bloquée)` → au besoin `lire` des initiatives en cause |
+| « Qu'ai-je à regarder aujourd'hui ? » | `chercher(instance, plage de dates)` ; l'agent ajoute s'il le juge utile les échéances d'initiatives, de NC ou de résultats clés sur la même plage |
+| « Quelles applications sont hors support ? » | `chercher(application, hors support)` ou `chercher(technologie, hors support)` puis `lire` |
+
+**Banc de questions d'essai** (porteur : « des questions à la con pour voir son comportement ») : un jeu versionné de questions, rejoué sur un jeu de démonstration, où l'on relève les tools appelés, le nombre d'appels et la justesse de la réponse. Il contient des pièges : objet qui n'existe pas, question hors de Cadre, question ambiguë, partie masquée par les droits, question qui demande un calcul, question dont la réponse est « rien ». Ce banc décide des réglages (descriptions, découpage de `chercher`, parties résumées) et, plus tard, des agrégats à ajouter (Q7).
+
+**À construire** (étape C2-c, après le catalogue) : les dix requêtes composites et leurs deux routes ; les critères de `chercher` sur l'index (plages, tags, oui ou non) ; l'extrait et le statut dans `/recherche` ; le banc de questions.
 
 ## 4. Le serveur MCP cible
 
@@ -473,8 +491,8 @@ C1 n'a aucun effet visible pour l'utilisateur (hors la page Swagger) et peut se 
 
 Une à la fois, dans cet ordre. Réponses à reporter ici.
 
-- **Q8 — Le socle de lecture** (§ 3.4) : arbres et fiches en grappe, listes filtrées, vues transverses, recherche plein texte ; la recherche sur critères ensuite. *Proposé le 12 décembre, 18 h 45, à valider.*
-- **Q7 — Lectures agrégées** : **reportée le 12 décembre 2026, 18 h 36** : « c'est de l'optimisation », à décider en observant l'appli qui tourne (enchaînements d'appels réels dans le journal). La grappe d'initiative (`etat_initiative`) passe dans le socle (§ 3.4) ; le reste du § 3.3 reste une proposition.
+- **Q8 — Le socle de lecture** (§ 3.4) : **tranchée le 12 décembre 2026, 18 h 54** : trois tools (recherche globale, recherche par agrégat sur critères, lecture d'agrégats par identifiant) et dix agrégats ; réglages au banc de questions d'essai.
+- **Q7 — Lectures agrégées** : **reportée le 12 décembre 2026, 18 h 36** : « c'est de l'optimisation », à décider en observant l'appli qui tourne (enchaînements d'appels réels dans le journal). La grappe d'initiative (`etat_initiative`) devient l'agrégat Initiative du socle (§ 3.4) ; le reste du § 3.3 reste une proposition.
 - **Q6 — Chemins REST par ressource** (posée en discussion) : **tranchée le 12 décembre 2026, 14 h 18** : « PATCH pour les modifs, POST pour les gestes métier », fin de `/commandes` qui masque la ressource. Voir § 2.5.
 
 - **Q1 — Les trous de droits** : **tranchée le 12 décembre 2026, 18 h 32** : pas de correction maintenant ; une passe dédiée aux droits viendra plus tard, avec la définition des notions de porteur (initiative, portefeuille…). L'étape C0 en dépend.
