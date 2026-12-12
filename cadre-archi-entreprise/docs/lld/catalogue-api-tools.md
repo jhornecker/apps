@@ -1,6 +1,6 @@
 # LLD — Catalogue d'API et catalogue de tools commun
 
-**Base** : `epic/UX-E05-refonte-adherences` (commit `50c12d03`) · **PR** : vers `epic/UX-E05-refonte-adherences`, documentation seulement · **Date** : 12 décembre 2026 · **Statut : ouverte, questions au porteur au § 10 (Q6 tranchée).** Aucun code avant la fin de la remise d'équerre (TECH-E02) et le feu vert du porteur.
+**Base** : `epic/UX-E05-refonte-adherences` (commit `50c12d03`) · **PR** : vers `epic/UX-E05-refonte-adherences`, documentation seulement · **Date** : 12 décembre 2026 · **Statut : ouverte, questions au porteur au § 10 (Q1 et Q6 tranchées, Q7 reportée).** Aucun code avant la fin de la remise d'équerre (TECH-E02) et le feu vert du porteur.
 
 **Epic** : [UX-E18](../../backlog/ux/E18-catalogue-api-tools/EPIC.md) · **Annexe** : [état des lieux des droits, route par route](catalogue-api-tools-annexe-droits.md)
 
@@ -287,7 +287,7 @@ Ainsi l'agent « fait son ménage » : il garde un petit menu sous les yeux et v
 
 Garde-fous : `appeler_operation` refuse une opération `outil: false` ou inconnue (même réponse, pas de fuite) ; pour la provenance `autre` en lecture seule, la découverte ne rend que des lectures ; le journal note l'opération réellement appelée, pas seulement `appeler_operation`.
 
-### 3.3 Des lectures agrégées (proposition à valider)
+### 3.3 Des lectures agrégées (proposition, reportée : Q7)
 
 Demande du porteur (12 décembre 2026, 14 h 21) : « voir ce qu'on peut ajouter comme tools, peut-être des fonctions plus agrégées ». Aujourd'hui, pour répondre à « où en est INI-012 ? », un modèle doit enchaîner 8 à 10 lectures (fiche, validation, lots, dépendances, alertes, montants, valeur, mises en production…). C'est lent, ça coûte du contexte, et le risque d'en oublier une est réel. Une **lecture agrégée** rend en un appel ce qu'un architecte regarderait.
 
@@ -330,6 +330,44 @@ Il y a trois endroits possibles pour agréger. La règle qui les départage : **
 | **Client du domaine** (§ 2.6) | La même composition, faite dans le navigateur (`Promise.all` dans un composable). C'est le choix par défaut. | Pareil que le BFF. |
 
 En pratique : on part du composable. Si un écran souffre de trop d'allers-retours, on passe sa composition dans le BFF. Dès qu'une composition sert à plus d'un écran ou commence à calculer quelque chose, elle descend dans un cas d'usage et devient une lecture agrégée de l'API, donc un tool possible. Un test de revue le vérifie : aucune route du BFF hors du proxy n'importe de règle métier, et aucune ne lit le rôle de l'utilisateur pour filtrer.
+
+### 3.4 Le socle de lecture : arbres et fiches en grappe
+
+**Demande du porteur (12 décembre 2026, 18 h 38 – 18 h 41)** : l'assistant, Copilot et Claude passent tous par les tools du MCP et voient par défaut les lectures des gros objets. « On a construit des arbres dans l'IHM, je pense que c'est le niveau d'agrégat à renvoyer. » La recherche sur critères viendra ensuite.
+
+**Principe** : un tool rend ce qu'un humain regarde d'un coup à l'écran, c'est-à-dire un arbre ou une fiche avec ses parties. Ce n'est ni une ligne de base ni tout le graphe. Concrètement :
+
+- **Peu de tools, de haut niveau** : on regroupe ce qui se lit ensemble. Un agent qui enchaîne 9 appels perd du temps et du contexte, et finit par oublier une partie.
+- **Une réponse qui a du sens** : titres et libellés, pas seulement des identifiants. Des signaux déjà calculés par le serveur (porte bloquée, attendus manquants, dépendance non tenue), plutôt que des données brutes à recalculer.
+- **Une taille maîtrisée** : chaque partie est résumée par défaut. Un paramètre `detail` (liste des parties à développer) et les identifiants rendus permettent de creuser. Les listes longues sont tronquées, avec le compte du reste. Pour un arbre : `racine` (partir d'une branche) et `profondeur`.
+- **Seulement la donnée métier** : rien de ce qui ne sert qu'à l'affichage (positions, couleurs, onglets). Les routes propres à un écran (`…/onglet`, `…/ecran`) et les aperçus (simulations d'écriture) ne sont pas dans le socle.
+- **Droits par partie** : une grappe est une requête composite (§ 3.3). Une partie refusée sort `{ partie, etat: "non_autorise" }`, sans contenu.
+
+**Le socle proposé (une trentaine de tools, tous en lecture, ouverts aux provenances `assistant` et `autre`)**
+
+| Famille | Tools | Route (existante, sauf mention) | Ce que rend la grappe |
+| --- | --- | --- | --- |
+| **Fiches en grappe** | `lire_initiative(id, detail?)` | nouvelle : `GET /initiatives/{id}/synthese` (= `etat_initiative` du § 3.3) | fiche ; porte et attendus manquants ; lots (nombre, prochain jalon) ; dépendances non tenues ; alertes ; budget (demandé, arbitré, engagé) ; valeur ; prochaine mise en production ; enjeux servis ; 5 derniers changements |
+| | `lire_application(id, detail?)` | nouvelle : `GET /applications/{id}/synthese` | fiche ; synthèse de notation ; technologies et fin de support ; initiatives qui la touchent ; NC ; évaluations ; capacités servies |
+| | `lire_decision(id, detail?)` | nouvelle : `GET /decisions/{id}/synthese` | fiche ; alertes ; gestes possibles ; ADR comparables (jurisprudence) ; objets concernés |
+| | `lire_fiche(id)` | `GET /objets/{id}` | tous les autres types (règle, gap, capacité, enjeu, NC, instance, technologie, évaluation, idée, exercice) : fiche et liens |
+| **Arbres** | `arbre_enjeux(racine?, profondeur?)` | `GET /enjeux/arbre` | stratégiques > opérationnels > résultats clés (progression) > gaps |
+| | `carte_capacites(racine?, profondeur?)` | `GET /carte-capacites` | hiérarchie des capacités > applications qui les servent, gaps |
+| | `ordre_construction(racine?)` | `GET /adherences/ordre` | arbre des dépendances entre initiatives, avec ses conflits |
+| | `roadmap(portefeuille?, periode?)` | `GET /roadmap/vues` | portefeuille > initiatives > lots, sur la période |
+| **Listes filtrées** | `lister_<objet>(statut?, filtres…)` × 13 | `GET /objets?type=` | une ligne par objet : identifiant, titre, statut, colonnes de la liste ; filtres = égalité sur ces colonnes (portefeuille, catégorie, criticité, TIME…) et enjeu |
+| **Vues transverses** | `matrice_gaps`, `carte_time`, `notation_parc`, `adherences`, `dependances_non_tenues`, `enjeux_servis`, `decisions_en_attente`, `echeances`, `comite_mep(seance)`, `points_du_jour`, `portefeuilles`, `equipes_et_ecart`, `syntheses_campagnes(exercice)`, `roadmap_budget(exercice)`, `roadmap_capacitaire(exercice)` | routes existantes du même nom | telles quelles, rhabillées (§ 3.1) |
+| **Recherche** | `rechercher(texte)` | `GET /recherche` | plein texte sur titre, corps et identifiant, tous types, 50 résultats au plus, objets invisibles retirés |
+
+`lister_<objet>` : 13 tools rhabillés sur une même route (§ 3.1). On pourra les ramener à un seul `lister_objets(type, …)` si le calibrage montre que le modèle s'y retrouve aussi bien.
+
+**À construire pour ce socle** (dans l'étape C2-c, après le catalogue) :
+
+1. Les trois grappes `…/synthese` (initiative, application, décision) : des requêtes composites qui réutilisent les lectures existantes avec la même identité.
+2. `racine` et `profondeur` sur les quatre arbres, qui n'ont aujourd'hui aucun paramètre (filtrage côté serveur, pas dans le tool).
+3. Une forme « pour un modèle » de chaque arbre et de chaque vue transverse, sans les champs d'affichage. Le front garde sa forme d'aujourd'hui. Le schéma de sortie du catalogue porte les deux formes, ou une projection documentée.
+
+**La recherche sur critères (étape suivante, à concevoir)** : `/objets` ne filtre qu'à l'égalité sur une colonne, plus le statut et l'enjeu. Il manque les plages (dates, montants), les tags (le filtre existe pour l'export mais n'est pas exposé), le « ou » et la recherche sur plusieurs types. Ce sera un `chercher_objets(type[], criteres)`, servi par l'API à partir de l'index en mémoire qui existe déjà (`index-objets`). Les volumes de Cadre le permettent sans moteur externe.
 
 ## 4. Le serveur MCP cible
 
@@ -435,10 +473,11 @@ C1 n'a aucun effet visible pour l'utilisateur (hors la page Swagger) et peut se 
 
 Une à la fois, dans cet ordre. Réponses à reporter ici.
 
-- **Q7 — Lectures agrégées** : la liste priorisée du § 3.3 (6 en P1) convient-elle, et faut-il en ajouter ? *Proposée le 12 décembre, 14 h 21, à valider.*
+- **Q8 — Le socle de lecture** (§ 3.4) : arbres et fiches en grappe, listes filtrées, vues transverses, recherche plein texte ; la recherche sur critères ensuite. *Proposé le 12 décembre, 18 h 45, à valider.*
+- **Q7 — Lectures agrégées** : **reportée le 12 décembre 2026, 18 h 36** : « c'est de l'optimisation », à décider en observant l'appli qui tourne (enchaînements d'appels réels dans le journal). La grappe d'initiative (`etat_initiative`) passe dans le socle (§ 3.4) ; le reste du § 3.3 reste une proposition.
 - **Q6 — Chemins REST par ressource** (posée en discussion) : **tranchée le 12 décembre 2026, 14 h 18** : « PATCH pour les modifs, POST pour les gestes métier », fin de `/commandes` qui masque la ressource. Voir § 2.5.
 
-- **Q1 — Les trois trous de droits** : on les corrige tout de suite dans la remise d'équerre (TECH-E02), ou on attend l'étape C0 de ce chantier ? *Recommandation : tout de suite, ce sont des corrections de sécurité de quelques lignes, sans effet visible pour un architecte.*
+- **Q1 — Les trous de droits** : **tranchée le 12 décembre 2026, 18 h 32** : pas de correction maintenant ; une passe dédiée aux droits viendra plus tard, avec la définition des notions de porteur (initiative, portefeuille…). L'étape C0 en dépend.
 - **Q2 — Où vit le serveur MCP** : un seul serveur dans le processus de l'API (index toujours à jour, appel sans réseau ; le conteneur MCP séparé disparaît), ou garder un processus séparé qui appelle l'API par HTTP ? *Recommandation : dans l'API.*
 - **Q3 — Qui voit le catalogue d'API (Swagger UI)** : l'architecte seulement, ou tout rôle (chacun ne pouvant essayer que ce qu'il a le droit de faire) ? *Recommandation : l'architecte seulement pour démarrer.*
 - **Q4 — Les assistants externes en lecture** : peuvent-ils télécharger les exports (pptx, xlsx), qui sont des lectures, ou seulement lire les données ? *Recommandation : données seulement au départ ; les exports passent en « aperçu », ouvrable par client.*

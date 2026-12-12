@@ -20,6 +20,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 - **Tout exposer sans tout lister** (14 h 20) : un socle de tools choisis et rhabillés est listé ; tout le reste du catalogue est atteignable par deux tools de découverte (`chercher_operation`, `appeler_operation`), filtrés par rôle et provenance.
 - **Clients par domaine** (14 h 23) : un composable par domaine et un port/adaptateur pour le lien BFF. Conçus et codés à part (LLD clients-api-front, PR 100) ; cet epic ne garde que leur génération depuis l'OpenAPI (LLD § 2.6).
 - **Agrégation et BFF** (14 h 25) : le BFF peut composer un écran, sans règle ni droit ; l'agrégation métier reste dans un cas d'usage exposé par l'API (LLD § 3.3).
+- **Socle de lecture** (18 h 38 – 18 h 41) : tous les assistants passent par les tools MCP et voient par défaut les gros objets ; le grain renvoyé = les arbres et fiches de l'IHM, en grappe bornée ; recherche sur critères ensuite (LLD § 3.4, Q8).
 - **Lectures agrégées** (14 h 21) : proposer des tools plus agrégés ; liste priorisée dans la LLD § 3.3, à valider.
 - **État des lieux des droits** au niveau API : demandé avec cette spécification (annexe).
 
