@@ -59,6 +59,28 @@ const hierarchieDe = async (deps: DepsRequete, capacite: Capacite): Promise<Hier
   return { ancetres, enfants, orpheline: estOrpheline(capacite) }
 }
 
+type Visibilite = (o: Objet) => boolean
+
+const voisinsSortants = async (deps: DepsRequete, objet: Objet, utilisateur: Utilisateur, visible: Visibilite): Promise<Fiche['sortants']> => {
+  const sortants: { lien: Lien; cible: ResumeModifiable | null }[] = []
+  for (const lien of objet.liens) {
+    const visee = objetCible(lien)
+    const cible = visee === null ? undefined : await deps.index.lire(visee)
+    if (cible !== undefined && !visible(cible)) continue
+    sortants.push({ lien, cible: cible === undefined ? null : avecStatutsAtteignables(resume(cible), utilisateur) })
+  }
+  return sortants
+}
+
+const voisinsEntrants = async (deps: DepsRequete, id: ObjetId, utilisateur: Utilisateur, visible: Visibilite): Promise<Fiche['entrants']> => {
+  const entrants: { source: ResumeModifiable; lien: Lien }[] = []
+  for (const e of await deps.index.liensEntrants(id)) {
+    const source = await deps.index.lire(e.source)
+    if (source !== undefined && visible(source)) entrants.push({ source: avecStatutsAtteignables(resume(source), utilisateur), lien: e.lien })
+  }
+  return entrants
+}
+
 /**
  * Objet et voisins directs. Les sections affichées (quels liens, quel ordre, quels libellés) relèvent de la
  * configuration d'affichage, appliquée par le client : la requête rend tous les voisins.
@@ -74,18 +96,8 @@ export const lireFiche =
     const extensions = extensionsActives(deps)
     const visibleAvecExtensions = (o: Objet): boolean => objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensions)
     if (!visibleAvecExtensions(objet)) return err({ code: 'objet_introuvable', id: entree.id })
-    const sortants = []
-    for (const lien of objet.liens) {
-      const visee = objetCible(lien)
-      const cible = visee === null ? undefined : await deps.index.lire(visee)
-      if (cible !== undefined && !visibleAvecExtensions(cible)) continue
-      sortants.push({ lien, cible: cible === undefined ? null : avecStatutsAtteignables(resume(cible), acces.valeur) })
-    }
-    const entrants = []
-    for (const e of await deps.index.liensEntrants(entree.id)) {
-      const source = await deps.index.lire(e.source)
-      if (source !== undefined && visibleAvecExtensions(source)) entrants.push({ source: avecStatutsAtteignables(resume(source), acces.valeur), lien: e.lien })
-    }
+    const sortants = await voisinsSortants(deps, objet, acces.valeur, visibleAvecExtensions)
+    const entrants = await voisinsEntrants(deps, entree.id, acces.valeur, visibleAvecExtensions)
     const hierarchie = objet.type === 'capacite' ? await hierarchieDe(deps, objet) : null
     const empreinte = empreinteObjet(objet)
     const visible = objet.type === 'initiative' && !budgetActif(deps) ? initiativeSansBudget(objet) : objet
