@@ -91,10 +91,9 @@ const aller = async (cible: number): Promise<void> => {
     >
       {{ t('chat.masse.lecture_echec') }}
     </p>
-    <div
+    <section
       ref="defile"
       class="defile"
-      role="region"
       tabindex="0"
       :aria-label="t('chat.masse.tableau_nom')"
       :aria-busy="sel.enCours.value"
@@ -133,7 +132,7 @@ const aller = async (cible: number): Promise<void> => {
           {{ (ligne['pastille'] as { raison: string }).raison }}
         </template>
       </Tableau>
-    </div>
+    </section>
     <nav
       v-if="sel.pages.value > 1"
       class="pagination"

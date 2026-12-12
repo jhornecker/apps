@@ -50,7 +50,7 @@ const sortie = (e: FocusEvent): void => {
   if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) ouvert.value = false
 }
 const declencheur = ref<HTMLButtonElement | null>(null)
-const liste = ref<HTMLUListElement | null>(null)
+const liste = ref<HTMLDivElement | null>(null)
 /** Options atteignables au clavier : les indisponibles sont désactivées, donc hors du parcours. */
 const focusables = (): HTMLButtonElement[] => [...(liste.value?.querySelectorAll<HTMLButtonElement>('button.option:not(:disabled)') ?? [])]
 const focaliser = (i: number): void => {
@@ -119,7 +119,7 @@ const choisir = (o: Option): void => {
         aria-hidden="true"
       />
     </button>
-    <ul
+    <div
       v-if="ouvert && actif"
       :id="idListe"
       ref="liste"
@@ -129,32 +129,28 @@ const choisir = (o: Option): void => {
       :data-testid="`menu-${l.initiative}`"
       @keydown="clavierListe"
     >
-      <li
+      <button
         v-for="o in options"
         :key="o.cle"
-        role="none"
+        type="button"
+        role="menuitemradio"
+        class="option"
+        tabindex="-1"
+        :aria-checked="o.courant"
+        :disabled="o.indisponible === true"
+        :data-testid="`statut-${l.initiative}-${o.cle}`"
+        @click="choisir(o)"
       >
-        <button
-          type="button"
-          role="menuitemradio"
-          class="option"
-          tabindex="-1"
-          :aria-checked="o.courant"
-          :disabled="o.indisponible === true"
-          :data-testid="`statut-${l.initiative}-${o.cle}`"
-          @click="choisir(o)"
-        >
-          <span
-            class="coche"
-            aria-hidden="true"
-          />
-          <Pill
-            :libelle="o.libelle"
-            :couleur="o.couleur"
-          />
-        </button>
-      </li>
-    </ul>
+        <span
+          class="coche"
+          aria-hidden="true"
+        />
+        <Pill
+          :libelle="o.libelle"
+          :couleur="o.couleur"
+        />
+      </button>
+    </div>
   </span>
 </template>
 
@@ -164,7 +160,7 @@ const choisir = (o: Option): void => {
 .declencheur:disabled { cursor: default; }
 .chevron { font-size: 0.7rem; color: var(--texte-secondaire); }
 .chevron::before { content: '\25BE'; }
-.liste { position: absolute; z-index: 20; top: 100%; left: 0; margin: 0.25rem 0 0; padding: 0.25rem; min-width: 11rem; list-style: none; background: var(--surface); border: 1px solid var(--bordure); border-radius: 0.5rem; box-shadow: 0 6px 18px rgb(0 0 0 / 0.15); }
+.liste { position: absolute; z-index: 20; top: 100%; left: 0; display: grid; margin: 0.25rem 0 0; padding: 0.25rem; min-width: 11rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 0.5rem; box-shadow: 0 6px 18px rgb(0 0 0 / 0.15); }
 .option { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.3rem 0.5rem; border: 0; border-radius: 0.35rem; background: none; font: inherit; text-align: left; cursor: pointer; }
 .option:hover, .option:focus-visible { background: var(--surface-douce); }
 .coche { width: 1rem; color: var(--texte-secondaire); }

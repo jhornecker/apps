@@ -13,10 +13,9 @@ const panneau = computed(() => props.mode === 'panneau')
 </script>
 
 <template>
-  <aside
+  <section
     v-if="panneau"
     class="panneau"
-    role="region"
     :aria-label="libelle"
     aria-live="polite"
     data-testid="panneau-trimestre"
@@ -28,7 +27,7 @@ const panneau = computed(() => props.mode === 'panneau')
       {{ texteVide }}
     </p>
     <slot v-else />
-  </aside>
+  </section>
   <div
     v-else
     ref="racine"
