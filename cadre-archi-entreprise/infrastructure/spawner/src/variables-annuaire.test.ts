@@ -44,4 +44,14 @@ describe('annuaire des personnes et domaines (UX-E15-F07, F08)', () => {
     expect(domainesDejaPris({ code: 'beta', domaines_autorises: ['operateur.exemple', 'it.operateur.exemple'] }, autres, ['operateur.exemple'])).toEqual([])
     expect(domainesDejaPris({ code: 'beta', domaines_autorises: ['acme.exemple'] }, autres, ['operateur.exemple'])).toHaveLength(1)
   })
+
+  it('MCP public en lecture seule (choix du porteur, 12 déc.) : l\'écriture par MCP n\'est jamais activée ni publiée', () => {
+    const d = descripteurMaximal()
+    expect(variablesApi(d, SECRETS_MAXIMAUX, ADRESSES)['CADRE_MCP_ECRITURE']).toBeUndefined()
+    const compose = rendreCompose(d, SECRETS_MAXIMAUX, { racine: '/srv/cadre' })['compose.yml']
+    expect(compose).not.toContain('CADRE_MCP_ECRITURE')
+    // Seul le conteneur MCP (lecture) porte la route /mcp ; l'API n'a aucune étiquette Traefik.
+    expect(compose).toMatch(/cadre-[a-z0-9-]+-mcp/)
+    expect(compose).not.toMatch(/cadre-[a-z0-9-]+-api\.rule/)
+  })
 })
