@@ -30,8 +30,12 @@ export const personnesMaquette = (): PersonneAnnuaire[] => [
   p('c.lefevre', 'Chloé Lefèvre', 'chloe.lefevre@bricodemo.exemple', null, { direction: 'Direction commerciale' }),
   p('m.pinel', 'Marc Pinel', 'marc.pinel@bricodemo.exemple', null, { direction: 'Magasins' }),
   p('s.benali', 'Sonia Benali', 'sonia.benali@bricodemo.exemple', null, { direction: 'Logistique' }),
-  p('c.bernard', 'C. Bernard', 'c.bernard@bricodemo.exemple', null),
-  p('m.martin', 'M. Martin', 'm.martin@bricodemo.exemple', null),
+  // Personnes du bandeau de la maquette (une par rôle) : même registre, le rôle vient d'ici et nulle part ailleurs.
+  p('c.bernard', 'Claire Bernard', 'claire.bernard@bricodemo.exemple', 'decideur'),
+  p('m.martin', 'Marc Martin', 'marc.martin@bricodemo.exemple', 'porteur'),
+  p('k.leroy', 'Karine Leroy', 'karine.leroy@bricodemo.exemple', 'lecteur'),
+  p('e.moreau', 'Élise Moreau', 'elise.moreau@bricodemo.exemple', 'lecteur'),
+  p('p.lambert', 'Pierre Lambert', 'pierre.lambert@bricodemo.exemple', 'responsable_production'),
 ]
 
 export const creerAnnuaireMaquette = (): AnnuairePersonnesMemoire => new AnnuairePersonnesMemoire(personnesMaquette(), DOMAINES_MAQUETTE)
