@@ -615,7 +615,9 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
   app.setErrorHandler((erreur: Error & { statusCode?: number }, req, reponse) => {
     const statut = typeof erreur.statusCode === 'number' && erreur.statusCode >= 400 && erreur.statusCode < 500 ? erreur.statusCode : 500
     if (req.url.startsWith('/api/')) return erreurJson(reponse, statut, statut === 500 ? 'erreur_interne' : 'requete_invalide', statut === 500 ? 'Erreur interne.' : 'Requête invalide.')
-    req.log.error({ err: { type: erreur.name, statut } }, 'erreur de traitement')
+    // Nom, code système (EACCES, ENOENT…) et début du message : utile pour lire une panne, sans cookie ni jeton.
+    const code = (erreur as { code?: unknown }).code
+    req.log.error({ err: { type: erreur.name, statut, ...(typeof code === 'string' ? { code } : {}), message: String(erreur.message).slice(0, 300) } }, 'erreur de traitement')
     return erreurPage(req, reponse, statut, statut === 500 ? 'Erreur interne' : 'Requête invalide', statut === 500 ? 'Une erreur est survenue ; rien de sensible n\'est affiché ici.' : 'La requête n\'a pas pu être lue.')
   })
 
