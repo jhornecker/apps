@@ -23,6 +23,8 @@ const INTERDITS_DIRECTS: Readonly<Record<TypeObjet, readonly string[] | 'tous'>>
   technologie: [],
   // `validee` ne se pose que par `validerEvaluation` (UX-E10-F07).
   evaluation: 'tous',
+  // Une idée change de statut par ses commandes (incorporer, écarter, remettre à l'étude).
+  idee: 'tous',
 }
 
 /** Statuts atteignables directement depuis `statut` (le domaine valide ensuite la transition et la cohérence). */

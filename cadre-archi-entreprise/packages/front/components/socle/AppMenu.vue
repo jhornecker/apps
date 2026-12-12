@@ -13,7 +13,7 @@ const { actives } = useExtensions()
 const route = useRoute()
 const { etat: session } = useSession()
 const { epingle, ouvert, basculer, ouvrir, fermer } = useMenu()
-const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, session.value.roles).filter((r) => r.groupe === g)
+const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, session.value.roles, session.value.sansRole === true).filter((r) => r.groupe === g)
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
 const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
 

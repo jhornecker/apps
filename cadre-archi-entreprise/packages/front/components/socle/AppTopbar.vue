@@ -89,7 +89,8 @@ const roleLibelle = computed(() => {
         class="sous-titre"
       >{{ sousTitre }}</span>
     </div>
-    <RechercheGlobale />
+    <!-- Pas de recherche globale pour une personne sans rôle : elle ne lit que les idées (LLD ideation § 3.1) -->
+    <RechercheGlobale v-if="!etat.sansRole" />
     <button
       type="button"
       class="plein-ecran"

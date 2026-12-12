@@ -36,3 +36,24 @@ export const lireEcheance = (valeur: string | number): Echeance | null => {
   const date = dateIsoVersDate(texte)
   return date ? { nature: 'jour', date } : null
 }
+
+/**
+ * Date relative (« il y a 3 j », « hier », « il y a 2 sem. ») par `Intl.RelativeTimeFormat`, au jour près : le jour de `maintenant` est « aujourd'hui ». Moins de 7 jours : en jours ;
+ * moins de 5 semaines : en semaines ; moins d'un an : en mois ; au-delà : en années. Une date illisible est rendue telle quelle ; une date future est dite au futur (« dans 3 j »).
+ */
+export const dateRelative = (iso: string, maintenant: Date, langue: string): string => {
+  const date = dateIsoVersDate(iso)
+  if (date === null) return iso
+  const jour = (d: Date): number => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  const ecart = Math.round((jour(date) - jour(maintenant)) / 86_400_000)
+  const absolu = Math.abs(ecart)
+  // « aujourd'hui », « hier », « demain » seulement : au-delà « il y a 2 j » (et non « avant-hier »), comme les écrans validés.
+  const f = new Intl.RelativeTimeFormat(langue, { numeric: absolu < 2 ? 'auto' : 'always', style: 'short' })
+  const signe = Math.sign(ecart)
+  if (absolu < 7) return f.format(ecart, 'day')
+  if (absolu < 35) return f.format(signe * Math.floor(absolu / 7), 'week')
+  // Mois et années en toutes lettres : l'abréviation « m. » est ambiguë.
+  const l = new Intl.RelativeTimeFormat(langue, { numeric: 'always', style: 'long' })
+  if (absolu < 365) return l.format(signe * Math.max(1, Math.floor(absolu / 30)), 'month')
+  return l.format(signe * Math.floor(absolu / 365), 'year')
+}

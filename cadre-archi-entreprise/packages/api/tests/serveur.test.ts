@@ -1,8 +1,9 @@
-import type { Utilisateur } from '@cadre/application'
+import { ouverteAuxAuthentifies, type Utilisateur } from '@cadre/application'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { creerServeur, journalAccesJson, limiteStricte } from '../src/index.ts'
 import { journaliserRefus } from '../src/routes-aide.ts'
+import { COMMANDES_SANS_ROLE, routeSansRole } from '../src/serveur.ts'
 
 const UTILISATEURS: Record<string, Utilisateur> = {
   'jeton-arch': { id: 'u-arch', roles: ['architecte'] },
@@ -39,12 +40,28 @@ describe('authentification des appels', () => {
     expect((await serveur.inject({ method: 'GET', url: '/admin' })).statusCode).toBe(401)
   })
 
-  it('refuse un jeton valide sans aucun rôle Cadre, sur toute route (le front affiche « accès refusé »)', async () => {
-    for (const url of ['/moi', '/applications', '/admin']) {
-      const r = await serveur.inject({ method: 'GET', url, headers: bearer('jeton-sans-role') })
-      expect(r.statusCode).toBe(403)
+  it('refuse un jeton valide sans aucun rôle Cadre hors de l\'idéation (le front affiche « accès refusé »)', async () => {
+    const refusees: [string, string][] = [['GET', '/applications'], ['GET', '/admin'], ['GET', '/objets/INI-001'], ['GET', '/parametrage/idees'], ['GET', '/idees/../applications'],
+      ['GET', '/idees%2Fenjeux'], ['GET', '/idees/IDE-001/autre'], ['GET', '/idees/'], ['POST', '/commandes/archiverIdees'], ['POST', '/commandes/incorporerIdee'], ['POST', '/commandes/ecarterIdee'],
+      ['POST', '/commandes/modifierObjet'], ['POST', '/chat/messages']]
+    for (const [method, url] of refusees) {
+      const r = await serveur.inject({ method: method as 'GET' | 'POST', url, headers: bearer('jeton-sans-role') })
+      expect(r.statusCode, url).toBe(403)
       expect(r.json()).toEqual({ erreur: 'aucun_role' })
     }
+  })
+
+  it('laisse une personne sans rôle sur l\'idéation seulement (UX-E17) : /moi la dit sans rôle', async () => {
+    const r = await serveur.inject({ method: 'GET', url: '/moi', headers: bearer('jeton-sans-role') })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toEqual({ id: 'u-0', roles: [] })
+    for (const url of ['/idees', '/idees/enjeux', '/idees/matcher', '/idees/mes-matchs', '/idees/IDE-001', '/idees/IDE-001/documents', '/commandes/deposerIdee', '/commandes/soutenirIdee'])
+      expect(routeSansRole(url), url).toBe(true)
+  })
+
+  it('les commandes ouvertes sans rôle sont exactement des actions AUTHENTIFIES (le use case reste le contrôle)', () => {
+    for (const c of COMMANDES_SANS_ROLE) expect(ouverteAuxAuthentifies(c), c).toBe(true)
+    for (const c of ['archiverIdees', 'restaurerIdee', 'supprimerIdee', 'incorporerIdee', 'ecarterIdee', 'remettreALEtude', 'modifierParametrageIdees']) expect(routeSansRole(`/commandes/${c}`), c).toBe(false)
   })
 
   it('expose l\'identité et les rôles de l\'appelant', async () => {

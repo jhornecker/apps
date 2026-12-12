@@ -1,11 +1,12 @@
 import {
-  composerUseCases, depotLotsMemoire, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageNotationMemoire,
-  StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire,
+  composerUseCases, depotLotsMemoire, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageIdeesMemoire, NomsPersonnesMemoire, ParametrageNotationMemoire,
+  StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire, DepotReactionsIdeesMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
 import type { Cliche, Extension, Objet, Role } from '@cadre/domaine'
 // Le dépôt de clichés en mémoire n'est pas exporté par l'index de l'application : import direct, pour ne pas toucher au code serveur.
 import { DepotDocumentsFigesMemoire } from '../../application/src/memoire/depot-documents-figes-memoire.ts'
+import { IDENTITE_SYSTEME } from '../../api/src/planificateur.ts'
 import { enregistrerRoutes, type DepsRoutes } from '../../api/src/routes.ts'
 import { enregistrerRoutesPersonnes } from '../../api/src/routes-personnes.ts'
 import { creerAnnuaireMaquette, NOM_CLIENT_MAQUETTE } from './donnees-utilisateurs.ts'
@@ -23,11 +24,13 @@ import { jouerScenarioEquipes } from './scenario-equipes.ts'
 import { jouerScenarioRoadmap } from './scenario-roadmap.ts'
 import { jouerScenarioDecisions } from './scenario-decisions.ts'
 import { jouerScenarioBudget } from './scenario-budget.ts'
+import { ANNUAIRE_IDEATION } from './donnees.ts'
 import { LOTS_IMPORT_MAQUETTE, MESURES_SANTE_MAQUETTE } from './donnees-import-sante.ts'
 import { jouerScenarioEnjeux } from './scenario-enjeux.ts'
 import { jouerScenarioTags } from './scenario-tags.ts'
 import { jouerScenarioLots } from './scenario-lots.ts'
 import { jouerScenarioMep } from './scenario-mep.ts'
+import { jouerScenarioIdeation } from './scenario-ideation.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
@@ -75,7 +78,7 @@ export const composer = async () => {
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
     portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
-    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(),
+    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(), reactions: new DepotReactionsIdeesMemoire(), parametrageIdees: new ParametrageIdeesMemoire(), nomsPersonnes: new NomsPersonnesMemoire(ANNUAIRE_IDEATION),
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
@@ -93,6 +96,11 @@ export const composer = async () => {
   await jouerScenarioTags(routeur, horloge)
   await jouerScenarioLots(routeur, horloge)
   await jouerScenarioMep(routeur, horloge)
+  await jouerScenarioIdeation(routeur, horloge)
+  // Passage quotidien du planificateur (`systeme`) : archive les idées à l'étude dont la durée de vie est dépassée, sans route (ce n'est pas un geste de personne).
+  horloge.regler('2026-11-29T09:00:00.000Z')
+  const expiration = await composerUseCases({ ...deps, identite: IDENTITE_SYSTEME }).expirerIdees()
+  if (!expiration.ok) throw new Error(`scenario_maquette_ideation: expirerIdees ${JSON.stringify(expiration.erreur)}`)
   horloge.regler('2026-11-29T10:00:00.000Z')
   return { deps, routeur, portefeuilles, cas: (id: string, roles: readonly Role[]) => composerUseCases({ ...deps, identite: { utilisateur: () => ({ id, roles }) } }) }
 }

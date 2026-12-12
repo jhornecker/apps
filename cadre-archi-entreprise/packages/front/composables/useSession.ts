@@ -4,7 +4,8 @@ import { terminerSession } from '~/utils/session'
 
 /** Refus de l'API pour une personne bien connectée : aucun rôle Cadre, ou adresse hors des domaines du client. */
 export type RefusAcces = 'aucun_role' | 'domaine_non_autorise'
-type EtatSession = { chargee: boolean; connecte: boolean; nom: string | null; roles: readonly string[]; refus?: RefusAcces }
+/** `sansRole` : le serveur a répondu et la personne n'a aucun rôle (elle n'a que l'idéation, UX-E17) ; une lecture échouée ne vaut pas « sans rôle ». */
+type EtatSession = { chargee: boolean; connecte: boolean; nom: string | null; roles: readonly string[]; refus?: RefusAcces; sansRole?: boolean }
 
 const lireRefus = (e: unknown): RefusAcces | undefined => {
   const x = e as { statusCode?: number; status?: number; data?: { erreur?: unknown } } | null
@@ -24,11 +25,11 @@ export const useSession = () => {
         return
       }
       let refus: RefusAcces | undefined
-      const moi = await api.lire<{ roles: readonly string[] }>('moi').catch((e: unknown) => {
+      const moi = await api.lire<{ roles: readonly string[] }>('moi').then((r) => ({ ...r, lu: true }), (e: unknown) => {
         refus = lireRefus(e)
-        return { roles: [] as readonly string[] }
+        return { roles: [] as readonly string[], lu: false }
       })
-      etat.value = { chargee: true, connecte: true, nom: s.utilisateur?.nom ?? null, roles: moi.roles, ...(refus !== undefined ? { refus } : {}) }
+      etat.value = { chargee: true, connecte: true, nom: s.utilisateur?.nom ?? null, roles: moi.roles, sansRole: moi.lu && moi.roles.length === 0, ...(refus !== undefined ? { refus } : {}) }
     } catch {
       etat.value = { chargee: true, connecte: false, nom: null, roles: [] }
     }

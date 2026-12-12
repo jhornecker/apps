@@ -14,6 +14,8 @@ export const Commentaire = z.strictObject({
   /** `manuel`, ou l'ID de la revue dont la transcription est la source. */
   source: z.union([z.literal('manuel'), InstanceId]),
   texte: texteNonVide,
+  /** Badge « Architecte » ou « Gouvernance » d'un commentaire d'idée (UX-E17) : posé par `commenterIdee` d'après les rôles de l'auteur ; absent ailleurs. */
+  role: z.enum(['architecte', 'gouvernance']).optional(),
 })
 export type Commentaire = z.infer<typeof Commentaire>
 

@@ -5,9 +5,9 @@ type Fetcher = ReturnType<typeof creerFauxServeur>['fetcher']
 const ecrire = (s: { fetcher: Fetcher }, nom: string, corps: unknown) => s.fetcher(`/api/commandes/${nom}`, { method: 'POST', body: corps })
 
 describe('faux serveur : écrans Initiatives et Lots', () => {
-  it('liste les quinze initiatives, les lots datés et les portefeuilles du jeu fictif', async () => {
+  it('liste les dix-neuf initiatives (dont quatre issues d’idées incorporées), les lots datés et les portefeuilles du jeu fictif', async () => {
     const s = creerFauxServeur()
-    expect(await s.fetcher<unknown[]>('/api/objets?type=initiative')).toHaveLength(15)
+    expect(await s.fetcher<unknown[]>('/api/objets?type=initiative')).toHaveLength(19)
     const lots = await s.fetcher<{ id: string; parent: string }[]>('/api/lots')
     expect(lots.length).toBeGreaterThanOrEqual(12)
     expect(new Set(lots.map((l) => l.parent)).size).toBeGreaterThanOrEqual(5)

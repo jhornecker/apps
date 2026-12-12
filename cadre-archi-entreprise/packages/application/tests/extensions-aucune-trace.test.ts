@@ -1,7 +1,7 @@
-import { CLES_BUDGET_DECISION, CLES_BUDGET_INITIATIVE, CLES_CAPACITE_INITIATIVE, CLES_CAPACITE_LOT, type Extension, type ExerciceId, type IniId, type InstanceId, type Result } from '@cadre/domaine'
+import { Objet, CLES_BUDGET_DECISION, CLES_BUDGET_INITIATIVE, CLES_CAPACITE_INITIATIVE, CLES_CAPACITE_LOT, type Extension, type ExerciceId, type IniId, type InstanceId, type Result } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
-  acterSnapshot, importerTranscription, ouvrirExerciceSuivant, composerUseCases, masquerExtensions, ParametragePortefeuillesMemoire, prendreSnapshot, SourceTranscriptionsMemoire,
+  acterSnapshot, DepotReactionsIdeesMemoire, importerTranscription, ouvrirExerciceSuivant, composerUseCases, masquerExtensions, ParametragePortefeuillesMemoire, prendreSnapshot, SourceTranscriptionsMemoire,
   sourcesApplication, versOctets, type DepsApplication,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
@@ -55,6 +55,7 @@ const monter = async () => {
     initiative('INI-001'), initiative('INI-002', { dateSouhaitee: '2027-T2', campagneRetenue: 'EXE-2027-A', resteAFaire: { exercice: EXE, arrete: '2026-T4', passe: [] } }),
     objets.revue({ id: REV, typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité', date: '2027-01-12' }),
     objets.application(), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
+    Objet.parse({ id: 'IDE-001', type: 'idee', statut: 'a_l_etude', titre: 'Une idée', creeLe: '2026-11-20', creePar: 'x.autre', modifieLe: '2026-11-20', modifiePar: 'x.autre' }),
     objets.evaluation({ graphe: { elements: [{ cle: 'a', type: 'conteneur', nom: 'A' }, { cle: 'b', type: 'conteneur', nom: 'B' }], echanges: [{ cle: 'x', de: 'a', vers: 'b', mode: 'batch', libelle: 'X' }] } }),
   )
   const actives = { ...m.deps, extensions: TOUTES, portefeuilles: PTF }
@@ -74,8 +75,8 @@ type Cas = ReturnType<typeof composerUseCases>
 type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, unknown>
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$)/
-const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer)/
+const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$)/
+const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -91,6 +92,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   flash: (c) => c.flash(),
   flashProfil: (c) => c.flashProfil(),
   lirePerimetres: (c) => c.lirePerimetres(),
+  lireParametrageIdees: 'réglage de la durée de vie des idées : aucun champ d’extension, et le port de paramétrage n’est pas composé ici',
   matriceGaps: (c) => c.matriceGaps({ colonnes: 'toutes' }),
   lireArbreEnjeux: (c) => c.lireArbreEnjeux(),
   carteCapacites: (c) => c.carteCapacites(),
@@ -155,6 +157,13 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireReglagesNotifications: (c) => c.lireReglagesNotifications(),
   lirePreferencesNotifications: (c) => c.lirePreferencesNotifications(),
   lireLicence: (c) => c.lireLicence(),
+  // Idéation (UX-E17) : une idée et ses réactions ; aucune de ces lectures ne montre d'extension.
+  listerIdees: (c) => c.listerIdees(),
+  lireIdee: (c) => c.lireIdee({ id: 'IDE-001' as never }),
+  lireDocumentIdee: 'non appelé : la lecture d\'un document passe par le stockage, sans lien avec les extensions',
+  enjeuxPourIdees: (c) => c.enjeuxPourIdees(),
+  piocherIdees: (c) => c.piocherIdees(),
+  mesMatchs: (c) => c.mesMatchs(),
   lireSante: (c) => c.lireSante({}),
   // Extension Capacité et Budget : gardées par `exiger…` (réponse `extension_inactive`) ; l'appel avec les extensions actives prouve l'entrée.
   listerExercices: (c) => c.listerExercices(),
@@ -241,7 +250,7 @@ const fuites = (valeur: unknown, chemin = '$'): string[] => {
 }
 
 const composer = (m: Monde, extensions: readonly Extension[] | undefined): Cas =>
-  composerUseCases({ ...m.deps, portefeuilles: PTF, ...(extensions === undefined ? {} : { extensions }) } as DepsApplication)
+  composerUseCases({ ...m.deps, portefeuilles: PTF, reactions: new DepotReactionsIdeesMemoire(), ...(extensions === undefined ? {} : { extensions }) } as DepsApplication)
 
 describe('extensions inactives : aucune trace dans la sortie d\'aucune lecture', () => {
   it('garde : chaque use case de la composition est classé lecture ou écriture (un nouveau verbe force le classement)', async () => {

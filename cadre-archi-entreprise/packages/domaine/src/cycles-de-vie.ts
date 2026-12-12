@@ -14,6 +14,7 @@ import { StatutInstance } from './objets/instance.ts'
 import { StatutExercice } from './objets/exercice.ts'
 import { StatutTechnologie } from './objets/technologie.ts'
 import { StatutEvaluation } from './objets/evaluation.ts'
+import { StatutIdee } from './objets/idee.ts'
 
 type Statut<T extends TypeObjet> = z.infer<(typeof SCHEMA_STATUT)[T]>
 
@@ -30,6 +31,7 @@ const SCHEMA_STATUT = {
   exercice: StatutExercice,
   technologie: StatutTechnologie,
   evaluation: StatutEvaluation,
+  idee: StatutIdee,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 export type StatutDe<T extends TypeObjet> = Statut<T>
@@ -101,6 +103,13 @@ export const TRANSITIONS = {
   evaluation: {
     brouillon: ['validee'],
     validee: [],
+  },
+  // UX-E17 : une idée à l'étude est incorporée ou écartée ; un écart se défait (`remettreALEtude`) ; `archivee` : ménage (I5).
+  idee: {
+    a_l_etude: ['incorporee', 'ecartee', 'archivee'],
+    incorporee: ['archivee'],
+    ecartee: ['a_l_etude', 'archivee'],
+    archivee: ['a_l_etude', 'incorporee', 'ecartee'],
   },
   technologie: {
     active: ['retiree'],

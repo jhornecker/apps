@@ -27,6 +27,14 @@ export type OptionsServeur = {
 
 /** Routes sans jeton : sonde de santé du conteneur uniquement. */
 const ROUTES_PUBLIQUES: ReadonlySet<string> = new Set(['/sante'])
+/**
+ * Idéation (UX-E17, LLD § 3.1) : seules routes qu'une personne authentifiée SANS rôle peut appeler (`/moi` pour que le front le sache, les lectures et les gestes
+ * de tous sur les idées). Chemin exact, sans `..` ni encodage (comme `ROUTES_PUBLIQUES`) ; le droit reste contrôlé dans chaque use case (`AUTHENTIFIES`).
+ */
+export const COMMANDES_SANS_ROLE = ['deposerIdee', 'modifierIdee', 'joindreDocumentIdee', 'soutenirIdee', 'passerIdee', 'commenterIdee'] as const
+const ROUTES_SANS_ROLE: ReadonlySet<string> = new Set(['/moi', '/idees', '/idees/enjeux', '/idees/matcher', '/idees/mes-matchs', ...COMMANDES_SANS_ROLE.map((c) => `/commandes/${c}`)])
+const ROUTE_IDEE = /^\/idees\/IDE-\d{3,}(?:\/documents)?$/
+export const routeSansRole = (chemin: string): boolean => ROUTES_SANS_ROLE.has(chemin) || ROUTE_IDEE.test(chemin)
 
 const AUCUNE_IDENTITE: Identite = { utilisateur: () => undefined }
 
@@ -109,8 +117,8 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
       if (echecs.depasse(req.ip)) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
       return reponse.code(401).header('www-authenticate', 'Bearer').send({ erreur: 'non_authentifie' })
     }
-    // Jeton valide mais aucun rôle Cadre (personne du tenant sans rôle d'application) : rien n'est lisible, le front affiche « accès refusé ».
-    if (utilisateur.roles.length === 0) return reponse.code(403).send({ erreur: 'aucun_role' })
+    // Jeton valide mais aucun rôle Cadre (personne du tenant sans rôle d'application) : rien n'est lisible, sauf l'idéation (UX-E17) ; ailleurs le front affiche « accès refusé ».
+    if (utilisateur.roles.length === 0 && !routeSansRole(chemin)) return reponse.code(403).send({ erreur: 'aucun_role' })
     req.identite = { utilisateur: () => utilisateur }
   })
 
