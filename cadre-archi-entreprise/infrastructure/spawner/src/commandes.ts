@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { chown, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseDocument } from 'yaml'
 import { lireDescripteur, verifierDomainesLibres, verifierUrlEtAppliLibres, type Descripteur } from './descripteur.ts'
@@ -6,8 +6,9 @@ import type { NomBrique, EtatBriqueValeur } from './echanges.ts'
 import type { Pilotage } from './etat.ts'
 import type { Executeur, ResultatCommande } from './executeur.ts'
 import type { OptionsHelm } from './rendu-helm.ts'
-import { rendreProxy } from './proxy.ts'
-import { nomProjet, rendreCompose, RESEAU_PROXY, VOLUMES } from './rendu-compose.ts'
+import type { ConfigEcs, PortAws } from './aws/port.ts'
+import { DOSSIER_ROUTES, FICHIER_ROUTE_HUB, rendreProxy, rendreRouteHub } from './proxy.ts'
+import { dossierVolume, MOTIF_SECRET_ORIGINE, nomProjet, rendreCompose, RESEAU_PROXY, VOLUMES } from './rendu-compose.ts'
 import {
   creerDossier,
   dossierClient,
@@ -21,6 +22,7 @@ import {
   lireDescripteurClient,
   listerCodes,
   supprimerDossier,
+  supprimerFichier,
   verifierCode,
 } from './registre.ts'
 import {
@@ -50,12 +52,23 @@ export type Contexte = {
   readonly aleatoire?: Aleatoire
   readonly emailAcme?: string
   readonly resolveurTls?: string
+  /** Défi ACME du proxy (CADRE_ACME_DEFI) et zone Route 53 (CADRE_ACME_ROUTE53_ZONE). */
+  readonly defiAcme?: 'http' | 'route53'
+  readonly zoneRoute53?: string
+  /** Secret de l'en-tête que le CDN pose vers l'origine (CADRE_PROXY_ENTETE_SECRET) ; absent : pas de CDN. */
+  readonly enteteOrigine?: string
+  /** Hub publié par le proxy (CADRE_HUB_HOTE_PUBLIC, CADRE_HUB_PORT_LOCAL) ; absent : le hub n'est pas routé. */
+  readonly hubPublic?: { readonly hote: string; readonly port: number }
+  /** Données des clients sur le disque du registre (CADRE_VOLUMES=registre) plutôt qu'en volumes Docker. */
+  readonly volumesSurRegistre?: boolean
   /** URL du hub que l'API du client appelle (CADRE_HUB_URL de la stack) ; absente : l'annuaire du hub n'est pas câblé. */
   readonly urlHub?: string
   /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
   readonly domainesOperateur?: readonly string[]
   /** Réglages du pilote kubernetes (absent en pilote compose). */
   readonly k8s?: ConfigK8s
+  /** Pilote ECS : port AWS et réglages posés par Terraform (absent hors AWS). */
+  readonly ecs?: { readonly aws: PortAws; readonly config: ConfigEcs }
 }
 
 export const MOTIF_VERSION = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/
@@ -91,7 +104,30 @@ const options = (ctx: Contexte) => ({
   ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}),
   ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}),
   ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}),
+  ...(ctx.enteteOrigine !== undefined ? { enteteOrigine: ctx.enteteOrigine } : {}),
+  ...(ctx.volumesSurRegistre === true ? { volumesSurRegistre: true } : {}),
 })
+
+/** UID des conteneurs node (api, mcp, seeds) : propriétaire des dossiers de données montés. */
+export const UID_CONTENEURS = 1000
+
+/**
+ * Données sur le registre : crée `clients/<code>/donnees/<volume>` (0700) avant le démarrage (un montage exige un dossier
+ * existant) et le donne à l'UID des conteneurs. Sans droit de changer le propriétaire (spawner non root), il faut que le
+ * spawner tourne sous l'UID 1000, sinon on le dit.
+ */
+const preparerDonnees = async (ctx: Contexte, code: string): Promise<void> => {
+  if (ctx.volumesSurRegistre !== true) return
+  for (const v of VOLUMES) {
+    const dossier = dossierVolume(ctx.racine, code, v)
+    await creerDossier(dossier, 0o700)
+    try {
+      await chown(dossier, UID_CONTENEURS, UID_CONTENEURS)
+    } catch {
+      if (process.getuid?.() !== UID_CONTENEURS) ctx.ecrireErreur(`Attention : ${dossier} n'appartient pas à l'UID ${String(UID_CONTENEURS)} (sudo chown -R ${String(UID_CONTENEURS)}:${String(UID_CONTENEURS)} ${dossier})`)
+    }
+  }
+}
 
 export type SecretsRassembles = { readonly secrets: Secrets; readonly generes: boolean; readonly source: string | undefined }
 
@@ -135,6 +171,7 @@ const ecrireRendu = async (ctx: Contexte, d: Descripteur, secrets: Secrets): Pro
   const fichiers = rendreCompose(d, secrets, options(ctx))
   await ecrireFichier(c.compose, fichiers['compose.yml'], 0o644)
   await ecrireFichier(c.env, fichiers['.env'], 0o600)
+  await preparerDonnees(ctx, d.code)
 }
 
 const demarrerStack = async (ctx: Contexte, d: Descripteur): Promise<void> => {
@@ -349,9 +386,30 @@ export const proxy = async (ctx: Contexte, email?: string): Promise<void> => {
   if (emailAcme === undefined || emailAcme === '') throw new ErreurSpawner('Adresse de contact Let\'s Encrypt requise : --email <adresse> ou CADRE_ACME_EMAIL')
   const dossier = dossierProxy(ctx.racine)
   const compose = join(dossier, FICHIERS.compose)
-  const contenu = rendreProxy({ emailAcme, ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}) })
+  if (ctx.enteteOrigine !== undefined && !MOTIF_SECRET_ORIGINE.test(ctx.enteteOrigine))
+    throw new ErreurSpawner('CADRE_PROXY_ENTETE_SECRET : 32 à 256 caractères parmi lettres, chiffres, « - » et « _ »')
+  const opts = {
+    emailAcme,
+    ...(ctx.resolveurTls !== undefined ? { resolveurTls: ctx.resolveurTls } : {}),
+    ...(ctx.defiAcme !== undefined ? { defiAcme: ctx.defiAcme } : {}),
+    ...(ctx.zoneRoute53 !== undefined ? { zoneRoute53: ctx.zoneRoute53 } : {}),
+    ...(ctx.hubPublic !== undefined ? { hub: ctx.hubPublic } : {}),
+    derriereCdn: ctx.enteteOrigine !== undefined,
+  }
+  const contenu = rendreProxy(opts)
+  const routeHub = rendreRouteHub(opts)
   await creerDossier(dossier, 0o755)
   await ecrireFichier(compose, contenu, 0o644)
+  const env = join(dossier, FICHIERS.env)
+  // Le secret de l'en-tête d'origine ne vit que dans ce .env (0600), lu par docker compose sur l'hôte.
+  if (ctx.enteteOrigine !== undefined) await ecrireFichier(env, `CADRE_ENTETE_ORIGINE=${ctx.enteteOrigine}\n`, 0o600)
+  else await supprimerFichier(env)
+  const routes = join(dossier, DOSSIER_ROUTES)
+  if (routeHub !== undefined) {
+    await creerDossier(routes, 0o755)
+    await ecrireFichier(join(routes, FICHIER_ROUTE_HUB), routeHub, 0o644)
+    ctx.ecrire(`Proxy : hub publié sur https://${ctx.hubPublic?.hote ?? ''} (le hub doit écouter sur la passerelle Docker, CADRE_HUB_HOTE=172.17.0.1)`)
+  } else await supprimerFichier(join(routes, FICHIER_ROUTE_HUB))
   ctx.ecrire('Proxy : docker compose -p cadre-proxy up -d --wait')
   exiger(await ctx.executeur('docker', ['compose', '-p', 'cadre-proxy', '-f', compose, 'up', '-d', '--wait'], { cwd: dossier }), 'docker compose up (proxy)')
 }

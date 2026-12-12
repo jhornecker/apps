@@ -51,7 +51,9 @@ for f in spawner/.env hub/.env; do
 done
 docker info >/dev/null 2>&1 || { echo "Docker ne répond pas : lancer Docker Desktop." >&2; exit 1; }
 
-if [ "${1:-}" != "--sans-construire" ]; then
+if [ -f "$ICI/VERSION" ]; then
+  echo "== 1/4 Paquet d'installation $(cat "$ICI/VERSION") : rien à construire (images tirées de GHCR)"
+elif [ "${1:-}" != "--sans-construire" ]; then
   echo "== 1/4 Construction"; "$ICI/construire.sh"
 else
   echo "== 1/4 Construction : images sautées, spawner et hub seulement"; "$ICI/construire.sh" --outils

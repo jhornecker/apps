@@ -5,6 +5,10 @@
 - to:
     - namespaceSelector:
         {{- toYaml .Values.reseau.dns.namespaceSelector | nindent 8 }}
+      {{- with .Values.reseau.dns.podSelector }}
+      podSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
   ports:
     - { protocol: UDP, port: {{ .Values.reseau.dns.port }} }
     - { protocol: TCP, port: {{ .Values.reseau.dns.port }} }
@@ -13,12 +17,19 @@
 {{/* Sortie HTTPS 443 vers l'extérieur du cluster (réseaux privés exclus par défaut). */}}
 {{- define "cadre.regleHttps" -}}
 - to:
+    {{- if .Values.reseau.https.destinations }}
+    {{- range .Values.reseau.https.destinations }}
+    - ipBlock:
+        cidr: {{ . }}
+    {{- end }}
+    {{- else }}
     - ipBlock:
         cidr: {{ .Values.reseau.https.cidr }}
         {{- with .Values.reseau.https.except }}
         except:
           {{- toYaml . | nindent 10 }}
         {{- end }}
+    {{- end }}
   ports:
     - { protocol: TCP, port: 443 }
 {{- end }}
@@ -28,6 +39,10 @@
 - to:
     - ipBlock:
         cidr: 0.0.0.0/0
+        {{- with .Values.reseau.https.except }}
+        except:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
   ports:
     - { protocol: TCP, port: {{ .Values.reseau.smtp.port }} }
 {{- end }}

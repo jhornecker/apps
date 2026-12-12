@@ -67,6 +67,7 @@ import { z } from 'zod'
 import type { ConfigEntra } from '../config.ts'
 import { adresseDansDomaines, normaliserAdresse } from './domaines.ts'
 import { nomApplication, type ApplicationsEntra } from './applications.ts'
+import { assertionClient } from './assertion.ts'
 import { ErreurAnnuaire, ROLES, ROLES_OBLIGATOIRES, type Annuaire, type ApplicationClient, type Personne, type Role } from './port.ts'
 
 const GRAPH = 'https://graph.microsoft.com/v1.0'
@@ -163,11 +164,16 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
 
   const obtenirJeton = async (): Promise<string> => {
     if (jeton !== undefined && jeton.expire > maintenantMs()) return jeton.valeur
+    const pointJeton = `https://login.microsoftonline.com/${encodeURIComponent(cfg.tenant)}/oauth2/v2.0/token`
+    // Certificat : assertion signée par la clé privée du hub (rien de réutilisable ne transite) ; sinon le secret client.
+    const identification: Record<string, string> = cfg.certificat !== undefined
+      ? { client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: assertionClient(cfg.certificat, cfg.clientId, pointJeton, Math.floor(maintenantMs() / 1000)) }
+      : { client_secret: cfg.clientSecret ?? '' }
     const rep = await http({
       methode: 'POST',
-      url: `https://login.microsoftonline.com/${encodeURIComponent(cfg.tenant)}/oauth2/v2.0/token`,
+      url: pointJeton,
       entetes: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
-      corps: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' }).toString(),
+      corps: new URLSearchParams({ client_id: cfg.clientId, ...identification, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' }).toString(),
     })
     const r = schemaJeton.safeParse(rep.corps)
     // Message fixe : ni le secret, ni le corps de la réponse (qui peut décrire la demande) ne sortent.
@@ -312,7 +318,15 @@ export const annuaireEntra = (cfg: ConfigEntra, http: ClientHttp, maintenantMs: 
   const attribuer = async (a: Application, id: string, role: Role): Promise<void> => {
     const appRoleId = a.parNom.get(role)
     if (appRoleId === undefined) throw new ErreurAnnuaire('mal_configure', `rôle d'application « ${role} » absent du CIAM de ce client`)
-    await graph('POST', `/servicePrincipals/${encodeURIComponent(a.sp)}/appRoleAssignedTo`, { principalId: id, resourceId: a.sp, appRoleId })
+    try {
+      await graph('POST', `/servicePrincipals/${encodeURIComponent(a.sp)}/appRoleAssignedTo`, { principalId: id, resourceId: a.sp, appRoleId })
+    } catch (e) {
+      // Droits réduits (sans AppRoleAssignment.ReadWrite.All) : Graph n'accepte l'attribution que si le hub est propriétaire du principal de service.
+      if (e instanceof ErreurAnnuaire && e.code === 'refuse' && /HTTP 403/.test(e.message)) {
+        throw new ErreurAnnuaire('refuse', `${e.message} : sans le droit AppRoleAssignment.ReadWrite.All, le hub doit être propriétaire de l'application d'entreprise du client (voir README, droits réduits)`)
+      }
+      throw e
+    }
   }
 
   const supprimerAttributions = async (a: Application, liste: readonly Attribution[]): Promise<void> => {

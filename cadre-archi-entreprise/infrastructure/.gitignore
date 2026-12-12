@@ -17,3 +17,4 @@ keys.txt
 !hub/.env.exemple
 !spawner/.env.exemple
 /journaux/
+/paquet/sortie/

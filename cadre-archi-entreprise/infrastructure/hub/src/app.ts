@@ -70,6 +70,8 @@ export type Dependances = {
   readonly maintenant: () => Date
   /** Journaux Fastify (désactivés dans les tests). */
   readonly logger?: boolean
+  /** Hub en Lambda : réveille le spawner (appel asynchrone) après chaque demande déposée. Un échec est journalisé, jamais bloquant. */
+  readonly reveillerSpawner?: () => Promise<void>
 }
 
 declare module 'fastify' {
@@ -221,6 +223,10 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
   const demander = async (s: Session, code: string, action: ActionDemande, parametres: Demande['parametres'] = {}): Promise<void> => {
     const d = schemaDemandeValide({ version: 1, quand: maintenant().toISOString(), code, action, par: s.sub, parametres })
     await deposerDemande(config.racine, d, maintenant())
+    if (deps.reveillerSpawner !== undefined) {
+      // Le planificateur (toutes les 5 min) rattrape un réveil perdu : la demande est déjà dans le registre.
+      await deps.reveillerSpawner().catch((e: unknown) => app.log.warn({ erreur: e instanceof Error ? e.name : 'erreur' }, 'Réveil du spawner en échec'))
+    }
   }
 
   const charger = async (code: string): Promise<ClientComplet | undefined> => {
@@ -359,7 +365,7 @@ export const construireApp = async (deps: Dependances): Promise<FastifyInstance>
         if (cree !== undefined) await compenser(s, code, cree)
         return formulaire(req, reponse, saisie, { champs: {}, domaines: {}, general: ['Écriture dans le registre impossible : rien n\'a été créé.'] }, 500)
       }
-      await tracer(s, code, 'creation', `Version ${d.version}, ${d.pilote === 'kubernetes' ? 'Kubernetes' : 'VM compose'}, données de départ : ${d.donnees_depart}`)
+      await tracer(s, code, 'creation', `Version ${d.version}, ${d.pilote === 'kubernetes' ? 'Kubernetes' : d.pilote === 'ecs' ? 'AWS ECS Fargate' : 'VM compose'}, données de départ : ${d.donnees_depart}`)
       return reponse.redirect(cree !== undefined ? `/clients/${code}?appli=creee` : `/clients/${code}?demande=creer`)
     } finally {
       creationsEnCours.delete(code)

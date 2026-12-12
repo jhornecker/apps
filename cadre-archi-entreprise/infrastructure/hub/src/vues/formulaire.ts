@@ -169,7 +169,7 @@ ${Object.entries(e.domaines).map(([d, m]) => h`<div class="err">${d} : ${m}</div
 
 <div class="col">
 <div class="card c"><h2><span class="n">5</span>Données de départ</h2>${option('radio', 'donneesDepart', 'aucun', 'Aucune', v.donneesDepart === 'aucun')}${option('radio', 'donneesDepart', 'demo-assurance', 'Démo assurance', v.donneesDepart === 'demo-assurance')}${option('radio', 'donneesDepart', 'demo-hopital', 'Démo hôpital', v.donneesDepart === 'demo-hopital')}${erreursDe(e, 'donneesDepart')}</div>
-<div class="card c"><h2><span class="n">6</span>Hébergement</h2><div>${option('radio', 'pilote', 'compose', 'VM (Docker Compose)', v.pilote === 'compose')}${option('radio', 'pilote', 'kubernetes', 'Kubernetes', v.pilote === 'kubernetes')}</div>
+<div class="card c"><h2><span class="n">6</span>Hébergement</h2><div>${option('radio', 'pilote', 'compose', 'VM (Docker Compose)', v.pilote === 'compose')}${option('radio', 'pilote', 'kubernetes', 'Kubernetes', v.pilote === 'kubernetes')}${option('radio', 'pilote', 'ecs', 'AWS ECS Fargate', v.pilote === 'ecs')}</div>
 <span class="lib">Topologie Kubernetes</span><div>${option('radio', 'topologie', 'separee', 'Séparée (recommandé)', v.topologie === 'separee')}${option('radio', 'topologie', 'groupee', 'Groupée', v.topologie === 'groupee')}</div>
 <div class="avert"><b>Si vous choisissez « groupée » :</b> le rendu perd l'interdiction de sortie sur le réseau, car il partage le pod de l'API. Réservé aux petits clients et aux démonstrations.</div>${erreursDe(e, 'pilote')}${erreursDe(e, 'topologie')}</div>
 <div class="card c"><h2><span class="n">7</span>Secrets</h2>

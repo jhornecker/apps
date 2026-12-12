@@ -10,7 +10,7 @@ import { dossierSauvegardes, ecrireFichier, FICHIERS, dossierClient, lireDescrip
  * dernière erreur (sans secret). Écrit par le spawner (`etat --ecrire`, `veiller`), lu par le hub.
  */
 
-export type Pilote = 'compose' | 'kubernetes'
+export type Pilote = 'compose' | 'kubernetes' | 'ecs'
 
 /** Ce que chaque pilote sait dire d'un client : brique par brique (absent : hébergement injoignable). */
 export type Pilotage = {

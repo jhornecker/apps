@@ -4,6 +4,7 @@ import { ErreurDescripteur } from './descripteur.ts'
 import * as compose from './commandes.ts'
 import type { Contexte } from './commandes.ts'
 import * as kubernetes from './commandes-k8s.ts'
+import * as ecs from './commandes-ecs.ts'
 import { schemaDemande, type Demande, type Resultat } from './echanges.ts'
 import { rafraichirEtat, type Pilotage, type Pilote } from './etat.ts'
 import { ErreurProxy } from './proxy.ts'
@@ -37,8 +38,12 @@ const ERREURS_CONNUES = [ErreurSpawner, ErreurDescripteur, ErreurSecrets, Erreur
 export const messageErreur = (e: unknown): string =>
   e instanceof Error && ERREURS_CONNUES.some((c) => e instanceof c) ? e.message : 'Erreur inattendue pendant le traitement de la demande'
 
-const pilotageDe = (pilote: Pilote): { readonly cmd: typeof compose | typeof kubernetes; readonly pilotage: Pilotage } =>
-  pilote === 'kubernetes' ? { cmd: kubernetes, pilotage: kubernetes.pilotageK8s } : { cmd: compose, pilotage: compose.pilotageCompose }
+export const pilotageDe = (pilote: Pilote): { readonly cmd: typeof compose | typeof kubernetes | typeof ecs; readonly pilotage: Pilotage } =>
+  pilote === 'kubernetes'
+    ? { cmd: kubernetes, pilotage: kubernetes.pilotageK8s }
+    : pilote === 'ecs'
+      ? { cmd: ecs, pilotage: ecs.pilotageEcs }
+      : { cmd: compose, pilotage: compose.pilotageCompose }
 
 const piloteDuClient = async (ctx: Contexte, code: string, defaut: Pilote): Promise<Pilote> => {
   try {

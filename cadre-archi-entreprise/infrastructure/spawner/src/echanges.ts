@@ -57,7 +57,7 @@ export const schemaEtat = z.strictObject({
   version: z.literal(1),
   code: z.string().regex(MOTIF_CODE_CLIENT),
   etat: z.enum(ETATS_REMONTES),
-  pilote: z.enum(['compose', 'kubernetes']),
+  pilote: z.enum(['compose', 'kubernetes', 'ecs']),
   version_installee: z.string(),
   mis_a_jour: z.iso.datetime(),
   briques: z.array(

@@ -131,14 +131,22 @@ reseau:
     namespaceSelector:
       matchLabels:
         kubernetes.io/metadata.name: kube-system
+    # Seulement les pods du DNS du cluster (CoreDNS porte k8s-app: kube-dns sur la plupart des distributions). Vider ({}) si le vôtre diffère.
+    podSelector:
+      matchLabels:
+        k8s-app: kube-dns
     port: 53
   # Sortie HTTPS 443 (IdP, IA, Graph, endoflife.date) pour l'API, le front (IdP) et le MCP (IdP). Les réseaux privés et
   # l'adresse de métadonnées cloud sont exclus par défaut, ce qui coupe aussi l'accès aux autres namespaces par 443 ;
   # vider `except` si l'IdP ou l'IA est sur le réseau privé.
   https:
     cidr: 0.0.0.0/0
-    except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+    except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+    # Liste fermée (recommandée en production) : si non vide, SEULS ces blocs sont joignables en 443, à la place de `cidr`/`except`.
+    # Ex. plages de l'IdP et du fournisseur d'IA publiées par leurs éditeurs. Renseignée par le spawner (CADRE_K8S_SORTIES_HTTPS).
+    destinations: []
   # Sortie SMTP de l'API (mode notifications smtp). `port` selon le serveur (587 STARTTLS, 465 TLS implicite).
+  # Mêmes exclusions que HTTPS (`https.except`) : jamais de SMTP vers le réseau privé ou un autre namespace.
   smtp:
     actif: false
     port: 587
