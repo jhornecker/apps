@@ -1,6 +1,6 @@
 import {
   classementLePlusSevere, couvertureCapacite, critiqueARisque, estOrpheline, ok, servantes,
-  type AppId, type Application, type CapId, type Capacite, type ClassementTime, type CouvertureCapacite, type GapId, type Result,
+  type AppId, type Application, type CapId, type Capacite, type ClassementTime, type CouvertureCapacite, type Gap, type GapId, type Result,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -57,6 +57,67 @@ const meilleure = (a: Couverture, b: Couverture): Couverture =>
 const nbAuNiveau = (capacites: readonly Capacite[], niveau: Capacite['niveau']): number => capacites.filter((c) => c.niveau === niveau).length
 const parId = (a: { id: string }, b: { id: string }): number => a.id.localeCompare(b.id)
 
+type AlertesCarte = CarteCapacites['alertes']
+type AlertesAccumulees = {
+  sansApplication: AlertesCarte['sansApplication'][number][]
+  redondances: AlertesCarte['redondances'][number][]
+  criticiteARisque: AlertesCarte['criticiteARisque'][number][]
+}
+
+/** Applications qui servent chaque capacité (par id de capacité, puis par id d'application). */
+const indexerServantes = (applications: readonly Application[]): Map<string, Map<string, Servante>> => {
+  const servantesPar = new Map<string, Map<string, Servante>>()
+  for (const app of applications) {
+    for (const l of app.liens) {
+      if (l.type !== 'sert') continue
+      const m = servantesPar.get(l.cible) ?? new Map<string, Servante>()
+      m.set(app.id, { id: app.id, titre: app.titre, statut: app.statut, time: app.time, couverture: l.couverture })
+      servantesPar.set(l.cible, m)
+    }
+  }
+  return servantesPar
+}
+
+/** Gaps ouverts qui portent sur chaque capacité. */
+const indexerGaps = (gaps: readonly Gap[]): Map<string, Set<GapId>> => {
+  const gapsPar = new Map<string, Set<GapId>>()
+  for (const g of gaps) {
+    for (const l of g.liens) if (l.type === 'porte_sur') gapsPar.set(l.cible, (gapsPar.get(l.cible) ?? new Set()).add(g.id))
+  }
+  return gapsPar
+}
+
+/** Agrège applications (meilleure couverture par application) et gaps sur une capacité et ses descendants. */
+const agregerFamille = (
+  famille: readonly Capacite[], servantesPar: ReadonlyMap<string, ReadonlyMap<string, Servante>>, gapsPar: ReadonlyMap<string, ReadonlySet<GapId>>,
+): { agregees: Map<string, Servante>; gapsOuverts: Set<GapId> } => {
+  const agregees = new Map<string, Servante>()
+  const gapsOuverts = new Set<GapId>()
+  for (const f of famille) {
+    for (const s of servantesPar.get(f.id)?.values() ?? []) {
+      const deja = agregees.get(s.id)
+      agregees.set(s.id, deja === undefined ? s : { ...s, couverture: meilleure(deja.couverture, s.couverture) })
+    }
+    for (const g of gapsPar.get(f.id) ?? []) gapsOuverts.add(g)
+  }
+  return { agregees, gapsOuverts }
+}
+
+/** Ajoute les alertes d'une unité (capacité métier, ou îlot sans capacité métier) ; sans effet pour les autres niveaux. */
+const signalerAlertes = (
+  c: Capacite, couverture: CouvertureCapacite, actives: readonly Servante[], gapsOuverts: ReadonlySet<GapId>, gapsVises: ReadonlySet<string>, alertes: AlertesAccumulees,
+): void => {
+  if (c.niveau !== 'ilot' && c.niveau !== 'capacite_metier') return
+  const niveau = c.niveau
+  if (couverture === 'sans_application') {
+    alertes.sansApplication.push({ id: c.id, titre: c.titre, niveau, gapsSansInitiative: [...gapsOuverts].filter((g) => !gapsVises.has(g)).sort((x, y) => Number(x > y) - Number(x < y)) })
+  }
+  if (actives.length >= 2) alertes.redondances.push({ id: c.id, titre: c.titre, niveau, nbApplications: actives.length })
+  if (critiqueARisque(c.criticite, actives)) {
+    alertes.criticiteARisque.push({ id: c.id, titre: c.titre, niveau, applications: actives.map(({ id, titre, time }) => ({ id, titre, time })) })
+  }
+}
+
 /**
  * Carte des capacités (spec, Écrans › 9, niveaux POS) : les capacités actives imbriquées zone › quartier › îlot › capacité métier,
  * avec couverture applicative, classement TIME et gaps ouverts, et les trois alertes. Calculée à la demande depuis l'index.
@@ -78,19 +139,8 @@ export const carteCapacites =
     /** La capacité et tous ses descendants actifs. */
     const famille = (c: Capacite): Capacite[] => [c, ...(enfantsDe.get(c.id) ?? []).flatMap(famille)]
 
-    const servantesPar = new Map<string, Map<string, Servante>>()
-    for (const app of applications) {
-      for (const l of app.liens) {
-        if (l.type !== 'sert') continue
-        const m = servantesPar.get(l.cible) ?? new Map<string, Servante>()
-        m.set(app.id, { id: app.id, titre: app.titre, statut: app.statut, time: app.time, couverture: l.couverture })
-        servantesPar.set(l.cible, m)
-      }
-    }
-    const gapsPar = new Map<string, Set<GapId>>()
-    for (const g of gaps) {
-      for (const l of g.liens) if (l.type === 'porte_sur') gapsPar.set(l.cible, (gapsPar.get(l.cible) ?? new Set()).add(g.id))
-    }
+    const servantesPar = indexerServantes(applications)
+    const gapsPar = indexerGaps(gaps)
     const gapsVises = new Set(initiatives.filter((i) => i.statut !== 'abandonnee').flatMap((i) => i.liens.flatMap((l) => (l.type === 'vise' ? [l.cible as string] : []))))
 
     const sansApplication: CarteCapacites['alertes']['sansApplication'][number][] = []
@@ -99,27 +149,10 @@ export const carteCapacites =
 
     /** `unite` : la capacité est une unité d'alerte (capacité métier, ou îlot sans capacité métier). */
     const noeud = (c: Capacite, unite: boolean): NoeudCapacite => {
-      const agregees = new Map<string, Servante>()
-      const gapsOuverts = new Set<GapId>()
-      for (const f of famille(c)) {
-        for (const s of servantesPar.get(f.id)?.values() ?? []) {
-          const deja = agregees.get(s.id)
-          agregees.set(s.id, deja === undefined ? s : { ...s, couverture: meilleure(deja.couverture, s.couverture) })
-        }
-        for (const g of gapsPar.get(f.id) ?? []) gapsOuverts.add(g)
-      }
+      const { agregees, gapsOuverts } = agregerFamille(famille(c), servantesPar, gapsPar)
       const actives = servantes([...agregees.values()])
       const couverture = couvertureCapacite(actives)
-      if (unite && (c.niveau === 'ilot' || c.niveau === 'capacite_metier')) {
-        const niveau = c.niveau
-        if (couverture === 'sans_application') {
-          sansApplication.push({ id: c.id, titre: c.titre, niveau, gapsSansInitiative: [...gapsOuverts].filter((g) => !gapsVises.has(g)).sort((x, y) => Number(x > y) - Number(x < y)) })
-        }
-        if (actives.length >= 2) redondances.push({ id: c.id, titre: c.titre, niveau, nbApplications: actives.length })
-        if (critiqueARisque(c.criticite, actives)) {
-          criticiteARisque.push({ id: c.id, titre: c.titre, niveau, applications: actives.map(({ id, titre, time }) => ({ id, titre, time })) })
-        }
-      }
+      if (unite) signalerAlertes(c, couverture, actives, gapsOuverts, gapsVises, { sansApplication, redondances, criticiteARisque })
       return { id: c.id, titre: c.titre, criticite: c.criticite, nbApplications: actives.length, couverture, time: classementLePlusSevere(actives), gapsOuverts: gapsOuverts.size }
     }
 

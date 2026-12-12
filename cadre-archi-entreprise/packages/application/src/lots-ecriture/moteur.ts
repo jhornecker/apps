@@ -32,21 +32,20 @@ const introuvable = (id: string): Erreur => ({ code: 'objet_introuvable', id })
 
 const texte = (v: unknown): string | null => (v === undefined || v === null ? null : (typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 200))
 
-/** Simule une opération : lit, contrôle, n'écrit rien. */
-const simuler = async (deps: DepsLots, rang: number, op: OperationLotEcriture): Promise<LigneSimulation> => {
-  if (op.op !== 'creer' && op.op !== 'modifier') return refus(rang, 'modification', 'operation_hors_v1')
-  if (op.references !== undefined) return refus(rang, op.op === 'creer' ? 'creation' : 'modification', 'references_hors_v1')
+const simulerCreation = (deps: DepsLots, rang: number, op: Extract<OperationLotEcriture, { op: 'creer' }>): LigneSimulation => {
+  const effet = 'creation'
   const noms = Object.keys(op.champs)
-  if (op.op === 'creer') {
-    const effet = 'creation'
-    if (!TYPES_V1.includes(op.type)) return refus(rang, effet, 'type_hors_v1', { type: op.type })
-    const action = ACTION_CREATION[op.type]
-    if (action === null) return refus(rang, effet, 'type_non_creable', { type: op.type })
-    if (!permis(utilisateurDe(deps), action)) return refus(rang, effet, 'non_autorise', { type: op.type })
-    const faux = verifierChampsCreation(op.type, op.champs)
-    if (faux !== undefined) return refus(rang, effet, 'valeur_invalide', { type: op.type, detail: faux.chemin })
-    return { rang, effet, type: op.type, cible: null, champs: noms, valeurs: noms.map((champ) => ({ champ, avant: null, apres: texte(op.champs[champ]) })), statut: 'ok', code: null, detail: null, empreinte: null }
-  }
+  if (!TYPES_V1.includes(op.type)) return refus(rang, effet, 'type_hors_v1', { type: op.type })
+  const action = ACTION_CREATION[op.type]
+  if (action === null) return refus(rang, effet, 'type_non_creable', { type: op.type })
+  if (!permis(utilisateurDe(deps), action)) return refus(rang, effet, 'non_autorise', { type: op.type })
+  const faux = verifierChampsCreation(op.type, op.champs)
+  if (faux !== undefined) return refus(rang, effet, 'valeur_invalide', { type: op.type, detail: faux.chemin })
+  return { rang, effet, type: op.type, cible: null, champs: noms, valeurs: noms.map((champ) => ({ champ, avant: null, apres: texte(op.champs[champ]) })), statut: 'ok', code: null, detail: null, empreinte: null }
+}
+
+const simulerModification = async (deps: DepsLots, rang: number, op: Extract<OperationLotEcriture, { op: 'modifier' }>): Promise<LigneSimulation> => {
+  const noms = Object.keys(op.champs)
   const effet = 'modification'
   if (!('id' in op.cible)) return refus(rang, effet, 'cible_hors_v1')
   const id = op.cible.id
@@ -60,6 +59,13 @@ const simuler = async (deps: DepsLots, rang: number, op: OperationLotEcriture): 
   const interdit = noms.find((n) => !autorises.has(n))
   if (interdit !== undefined) return refus(rang, effet, 'champ_non_modifiable', { type, cible: id, detail: interdit })
   return { rang, effet, type, cible: id, champs: noms, valeurs: noms.map((champ) => ({ champ, avant: texte((objet as Record<string, unknown>)[champ]), apres: texte(op.champs[champ]) })), statut: 'ok', code: null, detail: null, empreinte: empreinteObjet(objet) }
+}
+
+/** Simule une opération : lit, contrôle, n'écrit rien. */
+const simuler = async (deps: DepsLots, rang: number, op: OperationLotEcriture): Promise<LigneSimulation> => {
+  if (op.op !== 'creer' && op.op !== 'modifier') return refus(rang, 'modification', 'operation_hors_v1')
+  if (op.references !== undefined) return refus(rang, op.op === 'creer' ? 'creation' : 'modification', 'references_hors_v1')
+  return op.op === 'creer' ? simulerCreation(deps, rang, op) : simulerModification(deps, rang, op)
 }
 
 const utilisateurDe = (deps: DepsLots) => {
@@ -174,7 +180,7 @@ export const appliquerLot = (deps: DepsLots) => async (id: string): Promise<Resu
   const c = await charge(deps, 'appliquerLot', id)
   if (!c.ok) return c
   let lot = c.valeur.lot
-  if (lot.statut !== 'valide' && lot.statut !== 'interrompu') return err(validation('statut', 'lot_non_valide'))
+  if (!lotAppliquable(lot)) return err(validation('statut', 'lot_non_valide'))
   const maintenant = deps.horloge.maintenant()
   const dejaAppliques = (await deps.lots.lister(c.valeur.utilisateur)).filter((l) => l.appliqueLe !== null && Date.parse(maintenant) - Date.parse(l.appliqueLe) < 3_600_000)
   if (dejaAppliques.length >= LIMITES_LOT_ECRITURE.appliquesParHeure) return err(validation('lot', 'trop_de_lots_appliques'))
@@ -183,7 +189,7 @@ export const appliquerLot = (deps: DepsLots) => async (id: string): Promise<Resu
   try {
     // Relecture sous verrou : un appel concurrent a pu appliquer le lot depuis la première lecture.
     const frais = await deps.lots.lire(c.valeur.utilisateur, lot.id)
-    if (frais === undefined || (frais.statut !== 'valide' && frais.statut !== 'interrompu')) return err(validation('statut', 'lot_non_valide'))
+    if (frais === undefined || !lotAppliquable(frais)) return err(validation('statut', 'lot_non_valide'))
     lot = frais
     const demarre = await passer(deps, lot, 'en_cours')
     if (!demarre.ok) return demarre
@@ -191,26 +197,35 @@ export const appliquerLot = (deps: DepsLots) => async (id: string): Promise<Resu
     const cas = deps.casTraces({ saisie: RepereSaisie.parse(lot.id), canal: lot.canal === 'chat' ? 'assistant' : 'mcp', action: 'appliquerLot' })
     const faits = new Map<number, ResultatLigne>(lot.resultats.map((r) => [r.rang, r]))
     try {
-      for (const ligne of lot.simulation) {
-        if (ligne.statut !== 'ok' || faits.get(ligne.rang)?.statut === 'applique') continue
-        const op = lot.operations[ligne.rang]
-        if (op === undefined) continue
-        faits.set(ligne.rang, await appliquerLigne(deps, cas, ligne, op))
-        // Point de reprise à chaque paquet.
-        if ((faits.size % LIMITES_LOT_ECRITURE.paquet) === 0) await deps.lots.ecrire({ ...lot, resultats: [...faits.values()], modifieLe: deps.horloge.maintenant() })
-      }
+      await appliquerLignes(deps, lot, cas, faits)
     } catch {
       // Panne en cours de route : le lot est « interrompu » avec ce qui est déjà écrit, et se reprend sans rejouer les lignes faites.
       await passer(deps, lot, 'interrompu', { resultats: [...faits.values()].sort((a, b) => a.rang - b.rang) })
       return err(validation('lot', 'lot_interrompu'))
     }
     const resultats = [...faits.values()].sort((a, b) => a.rang - b.rang)
-    const tout = resultats.every((r) => r.statut === 'applique') && resultats.length === lot.simulation.filter((l) => l.statut === 'ok').length
-    const fini = await passer(deps, lot, tout && !lot.simulation.some((l) => l.statut === 'refuse') ? 'applique' : 'applique_partiel', { resultats, appliqueLe: deps.horloge.maintenant() })
-    return fini
+    return await passer(deps, lot, statutFinal(lot, resultats), { resultats, appliqueLe: deps.horloge.maintenant() })
   } finally {
     enCours.delete(lot.id)
   }
+}
+
+const lotAppliquable = (lot: LotEcriture): boolean => lot.statut === 'valide' || lot.statut === 'interrompu'
+
+const appliquerLignes = async (deps: DepsLots, lot: LotEcriture, cas: CasLot, faits: Map<number, ResultatLigne>): Promise<void> => {
+  for (const ligne of lot.simulation) {
+    if (ligne.statut !== 'ok' || faits.get(ligne.rang)?.statut === 'applique') continue
+    const op = lot.operations[ligne.rang]
+    if (op === undefined) continue
+    faits.set(ligne.rang, await appliquerLigne(deps, cas, ligne, op))
+    // Point de reprise à chaque paquet.
+    if ((faits.size % LIMITES_LOT_ECRITURE.paquet) === 0) await deps.lots.ecrire({ ...lot, resultats: [...faits.values()], modifieLe: deps.horloge.maintenant() })
+  }
+}
+
+const statutFinal = (lot: LotEcriture, resultats: readonly ResultatLigne[]): 'applique' | 'applique_partiel' => {
+  const tout = resultats.every((r) => r.statut === 'applique') && resultats.length === lot.simulation.filter((l) => l.statut === 'ok').length
+  return tout && !lot.simulation.some((l) => l.statut === 'refuse') ? 'applique' : 'applique_partiel'
 }
 
 const appliquerLigne = async (deps: DepsLots, cas: CasLot, ligne: LigneSimulation, op: OperationLotEcriture): Promise<ResultatLigne> => {

@@ -697,7 +697,7 @@ export const LigneLien = z.strictObject({
 })
 export type LigneLien = z.infer<typeof LigneLien>
 
-export const MasseProposee = z.strictObject({
+const MasseProposeeBase = z.strictObject({
   origine: OrigineMasse,
   lignes: z.array(LigneMasse).max(LIGNES_MASSE_MAX),
   /** UX-E13-L6 : objets à créer depuis une source, une section par type dans l'ordre des dépendances (§ 7.3) ; vide pour un segment et pour une source d'avant. */
@@ -718,50 +718,71 @@ export const MasseProposee = z.strictObject({
   progresLe: Instant.nullable().default(null),
   /** L'utilisateur a demandé l'arrêt (`arreterMasse`) : l'application s'arrête à la fin du paquet en cours. */
   arretDemande: z.boolean().default(false),
-}).superRefine((m, ctx) => {
-  const mal = (path: (string | number)[], message: string): void => ctx.addIssue({ code: 'custom', path, message })
-  const compte = (issue: LigneMasse['issue']): number => m.lignes.filter((l) => l.issue === issue).length
+})
+type MasseBase = z.infer<typeof MasseProposeeBase>
+type Signaler = (path: (string | number)[], message: string) => void
+
+const comptesDe = (m: MasseBase, issue: LigneMasse['issue']): number => m.lignes.filter((l) => l.issue === issue).length
+
+/** Invariants d'un segment : au moins une ligne, 3 champs au plus par ligne, aucun rang, jamais une raison propre à une source. */
+const verifierMasseSegment = (m: MasseBase, mal: Signaler): void => {
+  if (m.lignes.length === 0) mal(['lignes'], 'segment_vide')
+  m.lignes.forEach((l, i) => {
+    if (l.valeurs.length > CHAMPS_CONSIGNE_SEGMENT || l.cibles.length > CHAMPS_CONSIGNE_SEGMENT) mal(['lignes', i, 'valeurs'], 'trop_de_champs')
+    if (l.rang !== null) mal(['lignes', i, 'rang'], 'rang_hors_source')
+    if (l.raison === 'valeur_refusee' || l.raison === 'valeur_illisible') mal(['lignes', i, 'raison'], 'raison_hors_segment')
+  })
+}
+
+type SourceMasseOrigine = Extract<MasseBase['origine'], { genre: 'source' }>['source']
+
+/** Les comptes de la source sont ceux des lignes et des lignes à arbitrer (le client ne somme jamais). */
+const verifierComptesSource = (m: MasseBase, source: SourceMasseOrigine, mal: Signaler): void => {
+  const { comptes, aProbleme, arbitrage, depuisArbitrage } = source
+  const sansObjet = aProbleme.filter((l) => l.probleme === null).length
+  if (comptes.sures !== comptesDe(m, 'modifiee') || comptes.inchangees !== comptesDe(m, 'inchangee') || comptes.nonModifiables !== comptesDe(m, 'refusee')) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
+  // Un fichier d'arbitrage redéposé : les lignes non arbitrées sont des `problemes` sans ligne rangée (rien à reproduire).
+  if ((!depuisArbitrage && comptes.problemes !== aProbleme.length - sansObjet) || comptes.sansCorrespondance !== sansObjet) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
+  if (comptes.lignesFichier !== (arbitrage === 'fichier' ? aProbleme.length : 0)) mal(['origine', 'source', 'comptes', 'lignesFichier'], 'comptes_source_incoherents')
+  if (comptes.lues !== comptes.sures + comptes.aCreer + comptes.problemes + comptes.nonModifiables + comptes.inchangees + comptes.sansCorrespondance + comptes.ignorees) mal(['origine', 'source', 'comptes', 'lues'], 'comptes_source_incoherents')
+  // UX-E13-L6 : les lignes à créer sont celles de `creations` ; les totaux sont les sommes des comptes par type ; le détail ne dépasse pas le compte.
+  if (comptes.aCreer !== m.creations.length) mal(['origine', 'source', 'comptes', 'aCreer'], 'comptes_source_incoherents')
+  if (comptes.parType.length > 0) {
+    const somme = (cle: keyof ComptesSourceType): number => comptes.parType.reduce((n, t) => n + t.comptes[cle], 0)
+    for (const cle of ['lues', 'sures', 'aCreer', 'problemes', 'nonModifiables', 'inchangees', 'sansCorrespondance', 'ignorees'] as const) {
+      if (somme(cle) !== comptes[cle]) mal(['origine', 'source', 'comptes', 'parType'], 'comptes_par_type_incoherents')
+    }
+  }
+  const nonReprises = source.nonReprises.reduce((n, p) => n + (p.a - p.de + 1), 0)
+  if (nonReprises > comptes.nonReprises || source.ecartees.length > comptes.ecartees) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
+}
+
+/** Le fichier n'existe que pour un arbitrage trop gros pour le chat ; un fichier redéposé n'en produit pas un second (§ 3 étape 7). */
+const verifierArbitrageSource = (source: SourceMasseOrigine, mal: Signaler): void => {
+  const { comptes, arbitrage, depuisArbitrage } = source
+  if (source.methode === 'cellules' && source.colonnes.length > 0) mal(['origine', 'source', 'colonnes'], 'colonnes_hors_cellules')
+  if (arbitrage === 'fichier' && comptes.decisions <= SEUIL_PROBLEMES_CHAT) mal(['origine', 'source', 'arbitrage'], 'arbitrage_fichier_sous_le_seuil')
+  if (arbitrage === 'chat' && comptes.decisions > SEUIL_PROBLEMES_CHAT) mal(['origine', 'source', 'arbitrage'], 'arbitrage_chat_au_dessus_du_seuil')
+  if (arbitrage === 'fichier' && depuisArbitrage) mal(['origine', 'source', 'arbitrage'], 'second_fichier_interdit')
+  if (arbitrage === 'fichier' && comptes.problemes + comptes.sansCorrespondance === 0) mal(['origine', 'source', 'arbitrage'], 'fichier_sans_ligne')
+}
+
+/** Invariants d'une source (L5) : un rang par ligne, comptes de la source, arbitrage. */
+const verifierMasseSource = (m: MasseBase, source: SourceMasseOrigine, mal: Signaler): void => {
+  m.lignes.forEach((l, i) => { if (l.rang === null) mal(['lignes', i, 'rang'], 'rang_requis_source') })
+  verifierComptesSource(m, source, mal)
+  verifierArbitrageSource(source, mal)
+}
+
+export const MasseProposee = MasseProposeeBase.superRefine((m, ctx) => {
+  const mal: Signaler = (path, message) => ctx.addIssue({ code: 'custom', path, message })
   // Pour toute origine : les comptes sont ceux des lignes.
   if (m.comptes.lignes !== m.lignes.length) mal(['comptes', 'lignes'], 'comptes_incoherents')
   if (m.comptes.creations !== m.creations.length) mal(['comptes', 'creations'], 'comptes_incoherents')
   if (m.origine.genre === 'segment' && (m.creations.length > 0 || m.liens.length > 0)) mal(['creations'], 'creation_hors_source')
-  if (m.comptes.modifiees !== compte('modifiee') || m.comptes.inchangees !== compte('inchangee') || m.comptes.refusees !== compte('refusee')) mal(['comptes'], 'comptes_incoherents')
-  // Invariants d'un segment : au moins une ligne, 3 champs au plus par ligne, aucun rang, jamais une raison propre à une source.
-  if (m.origine.genre === 'segment') {
-    if (m.lignes.length === 0) mal(['lignes'], 'segment_vide')
-    m.lignes.forEach((l, i) => {
-      if (l.valeurs.length > CHAMPS_CONSIGNE_SEGMENT || l.cibles.length > CHAMPS_CONSIGNE_SEGMENT) mal(['lignes', i, 'valeurs'], 'trop_de_champs')
-      if (l.rang !== null) mal(['lignes', i, 'rang'], 'rang_hors_source')
-      if (l.raison === 'valeur_refusee' || l.raison === 'valeur_illisible') mal(['lignes', i, 'raison'], 'raison_hors_segment')
-    })
-  }
-  // Invariants d'une source (L5) : un rang par ligne, et les comptes de la source sont ceux des lignes et des lignes à arbitrer (le client ne somme jamais).
-  if (m.origine.genre === 'source') {
-    const { comptes, aProbleme, arbitrage, depuisArbitrage } = m.origine.source
-    m.lignes.forEach((l, i) => { if (l.rang === null) mal(['lignes', i, 'rang'], 'rang_requis_source') })
-    const sansObjet = aProbleme.filter((l) => l.probleme === null).length
-    if (comptes.sures !== compte('modifiee') || comptes.inchangees !== compte('inchangee') || comptes.nonModifiables !== compte('refusee')) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
-    // Un fichier d'arbitrage redéposé : les lignes non arbitrées sont des `problemes` sans ligne rangée (rien à reproduire).
-    if ((!depuisArbitrage && comptes.problemes !== aProbleme.length - sansObjet) || comptes.sansCorrespondance !== sansObjet) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
-    if (comptes.lignesFichier !== (arbitrage === 'fichier' ? aProbleme.length : 0)) mal(['origine', 'source', 'comptes', 'lignesFichier'], 'comptes_source_incoherents')
-    if (comptes.lues !== comptes.sures + comptes.aCreer + comptes.problemes + comptes.nonModifiables + comptes.inchangees + comptes.sansCorrespondance + comptes.ignorees) mal(['origine', 'source', 'comptes', 'lues'], 'comptes_source_incoherents')
-    // UX-E13-L6 : les lignes à créer sont celles de `creations` ; les totaux sont les sommes des comptes par type ; le détail ne dépasse pas le compte.
-    if (comptes.aCreer !== m.creations.length) mal(['origine', 'source', 'comptes', 'aCreer'], 'comptes_source_incoherents')
-    if (comptes.parType.length > 0) {
-      const somme = (cle: keyof ComptesSourceType): number => comptes.parType.reduce((n, t) => n + t.comptes[cle], 0)
-      for (const cle of ['lues', 'sures', 'aCreer', 'problemes', 'nonModifiables', 'inchangees', 'sansCorrespondance', 'ignorees'] as const) {
-        if (somme(cle) !== comptes[cle]) mal(['origine', 'source', 'comptes', 'parType'], 'comptes_par_type_incoherents')
-      }
-    }
-    const nonReprises = m.origine.source.nonReprises.reduce((n, p) => n + (p.a - p.de + 1), 0)
-    if (nonReprises > comptes.nonReprises || m.origine.source.ecartees.length > comptes.ecartees) mal(['origine', 'source', 'comptes'], 'comptes_source_incoherents')
-    if (m.origine.source.methode === 'cellules' && m.origine.source.colonnes.length > 0) mal(['origine', 'source', 'colonnes'], 'colonnes_hors_cellules')
-    // Le fichier n'existe que pour un arbitrage trop gros pour le chat ; un fichier redéposé n'en produit pas un second (§ 3 étape 7).
-    if (arbitrage === 'fichier' && comptes.decisions <= SEUIL_PROBLEMES_CHAT) mal(['origine', 'source', 'arbitrage'], 'arbitrage_fichier_sous_le_seuil')
-    if (arbitrage === 'chat' && comptes.decisions > SEUIL_PROBLEMES_CHAT) mal(['origine', 'source', 'arbitrage'], 'arbitrage_chat_au_dessus_du_seuil')
-    if (arbitrage === 'fichier' && depuisArbitrage) mal(['origine', 'source', 'arbitrage'], 'second_fichier_interdit')
-    if (arbitrage === 'fichier' && comptes.problemes + comptes.sansCorrespondance === 0) mal(['origine', 'source', 'arbitrage'], 'fichier_sans_ligne')
-  }
+  if (m.comptes.modifiees !== comptesDe(m, 'modifiee') || m.comptes.inchangees !== comptesDe(m, 'inchangee') || m.comptes.refusees !== comptesDe(m, 'refusee')) mal(['comptes'], 'comptes_incoherents')
+  if (m.origine.genre === 'segment') verifierMasseSegment(m, mal)
+  if (m.origine.genre === 'source') verifierMasseSource(m, m.origine.source, mal)
 })
 export type MasseProposee = z.infer<typeof MasseProposee>
 
@@ -862,7 +883,7 @@ export type ChoixQuestion = z.infer<typeof ChoixQuestion>
  * `CodeQuestionLigne`, une valeur inconnue passe par la correspondance de L2). Elle porte l'en-tête, le champ et la valeur brute (120 caractères) qui la
  * motivent : des données de l'utilisateur, affichées échappées. `reponse` : la clé retenue (nulle tant qu'en attente).
  */
-export const QuestionTableau = z.strictObject({
+const QuestionTableauBase = z.strictObject({
   id: IdQuestion,
   /** `lecture` (UX-E13-L6) : une question sur la lecture elle-même (`lecture_partielle`, `sans_objet`) ; ni colonne ni ligne. */
   nature: z.enum(['colonne', 'ligne', 'lecture']),
@@ -881,8 +902,11 @@ export const QuestionTableau = z.strictObject({
   progression: z.strictObject({ lues: z.number().int().min(0).max(LIGNES_SOURCE_MAX), total: z.number().int().min(0).max(LIGNES_SOURCE_MAX) }).nullable().default(null),
   /** UX-E13-L6 : `sans_objet` — lignes sans objet dans Cadre, par type, dans l'ordre des dépendances (« 12 initiatives, 4 applications ») ; vide sinon. Le client ne somme rien. */
   parType: z.array(z.strictObject({ type: TypeTableau, nombre: z.number().int().min(1).max(LIGNES_SOURCE_MAX) })).max(11).default([]),
-}).superRefine((q, ctx) => {
-  const mal = (path: string, message: string): void => ctx.addIssue({ code: 'custom', path: [path], message })
+})
+type QuestionBase = z.infer<typeof QuestionTableauBase>
+
+/** Le code est de la nature de la question ; la nature `lecture` ne vise ni colonne ni ligne ; chaque code porte le nombre qui le dit. */
+const verifierNatureQuestion = (q: QuestionBase, mal: (path: string, message: string) => void): void => {
   const colonne = RaisonColonneIncertaine.safeParse(q.code).success
   const lecture = CodeQuestionLecture.safeParse(q.code).success
   if (q.nature === 'colonne' && !colonne) mal('code', 'code_hors_nature')
@@ -893,6 +917,11 @@ export const QuestionTableau = z.strictObject({
   if (q.nature === 'lecture' && (q.colonne !== null || q.ligne !== null)) mal('colonne', 'lecture_sans_colonne_ni_ligne')
   if (q.code === 'lecture_partielle' && q.progression === null) mal('progression', 'progression_requise')
   if (q.code === 'sans_objet' && q.parType.length === 0) mal('parType', 'par_type_requis')
+}
+
+export const QuestionTableau = QuestionTableauBase.superRefine((q, ctx) => {
+  const mal = (path: string, message: string): void => ctx.addIssue({ code: 'custom', path: [path], message })
+  verifierNatureQuestion(q, mal)
   // La question du type des lignes ne vise aucune colonne ; toute autre question de colonne en vise une.
   if (q.nature === 'colonne' && q.code !== 'type_a_confirmer' && q.colonne === null) mal('colonne', 'colonne_requise')
   if (q.nature === 'ligne' && q.ligne === null) mal('ligne', 'ligne_requise')

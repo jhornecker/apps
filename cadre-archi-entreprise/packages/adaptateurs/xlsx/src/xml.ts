@@ -40,56 +40,67 @@ const lireAttributs = (corps: string): Record<string, string> => {
   return attrs
 }
 
+/** Indice du marqueur de fin d'une section (commentaire, CDATA, instruction) ; erreur `code` si elle n'est pas fermée. */
+const finDeSection = (xml: string, marque: string, depart: number, code: string): number => {
+  const fin = xml.indexOf(marque, depart)
+  if (fin === -1) throw new ErreurXml(code)
+  return fin
+}
+
+const lireFermeture = (xml: string, lt: number, pile: Element[], courant: Element): number => {
+  const fin = xml.indexOf('>', lt + 2)
+  if (fin === -1 || pile.length < 2) throw new ErreurXml('fermeture')
+  if (local(xml.slice(lt + 2, fin).trim()) !== courant.nom) throw new ErreurXml('imbrication')
+  pile.pop()
+  return fin + 1
+}
+
+const lireOuverture = (xml: string, lt: number, pile: Element[], courant: Element, compteur: { elements: number }): number => {
+  const fin = xml.indexOf('>', lt + 1)
+  if (fin === -1) throw new ErreurXml('ouverture')
+  if (fin - lt > BALISE_MAX) throw new ErreurXml('balise')
+  let corps = xml.slice(lt + 1, fin)
+  const auto = corps.endsWith('/')
+  if (auto) corps = corps.slice(0, -1)
+  const espace = corps.search(/\s/)
+  const nom = local(espace === -1 ? corps : corps.slice(0, espace))
+  if (nom === '') throw new ErreurXml('nom')
+  const attrs = espace === -1 ? {} : lireAttributs(corps.slice(espace))
+  const element: Element = { nom, attrs, enfants: [], texte: '' }
+  if (++compteur.elements > ELEMENTS_MAX) throw new ErreurXml('elements')
+  courant.enfants.push(element)
+  if (!auto) {
+    if (pile.length >= PROFONDEUR_MAX) throw new ErreurXml('profondeur')
+    pile.push(element)
+  }
+  return fin + 1
+}
+
+/** Lit la balise ou la section qui commence en `lt` ; retourne l'indice suivant. */
+const lireBalise = (xml: string, lt: number, pile: Element[], courant: Element, compteur: { elements: number }): number => {
+  if (xml.startsWith('<!--', lt)) return finDeSection(xml, '-->', lt + 4, 'commentaire') + 3
+  if (xml.startsWith('<![CDATA[', lt)) {
+    const fin = finDeSection(xml, ']]>', lt + 9, 'cdata')
+    courant.texte += xml.slice(lt + 9, fin)
+    return fin + 3
+  }
+  if (xml.startsWith('<?', lt)) return finDeSection(xml, '?>', lt + 2, 'instruction') + 2
+  if (xml.startsWith('</', lt)) return lireFermeture(xml, lt, pile, courant)
+  return lireOuverture(xml, lt, pile, courant, compteur)
+}
+
 export const analyserXml = (xml: string): Element => {
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new ErreurXml('doctype')
   const racine: Element = { nom: '#racine', attrs: {}, enfants: [], texte: '' }
   const pile: Element[] = [racine]
+  const compteur = { elements: 0 }
   let i = 0
-  let elements = 0
   while (i < xml.length) {
     const lt = xml.indexOf('<', i)
     const courant = pile.at(-1) as Element
     if (lt === -1) break
     if (lt > i) courant.texte += decoder(xml.slice(i, lt))
-    if (xml.startsWith('<!--', lt)) {
-      const fin = xml.indexOf('-->', lt + 4)
-      if (fin === -1) throw new ErreurXml('commentaire')
-      i = fin + 3
-    } else if (xml.startsWith('<![CDATA[', lt)) {
-      const fin = xml.indexOf(']]>', lt + 9)
-      if (fin === -1) throw new ErreurXml('cdata')
-      courant.texte += xml.slice(lt + 9, fin)
-      i = fin + 3
-    } else if (xml.startsWith('<?', lt)) {
-      const fin = xml.indexOf('?>', lt + 2)
-      if (fin === -1) throw new ErreurXml('instruction')
-      i = fin + 2
-    } else if (xml.startsWith('</', lt)) {
-      const fin = xml.indexOf('>', lt + 2)
-      if (fin === -1 || pile.length < 2) throw new ErreurXml('fermeture')
-      if (local(xml.slice(lt + 2, fin).trim()) !== courant.nom) throw new ErreurXml('imbrication')
-      pile.pop()
-      i = fin + 1
-    } else {
-      const fin = xml.indexOf('>', lt + 1)
-      if (fin === -1) throw new ErreurXml('ouverture')
-      if (fin - lt > BALISE_MAX) throw new ErreurXml('balise')
-      let corps = xml.slice(lt + 1, fin)
-      const auto = corps.endsWith('/')
-      if (auto) corps = corps.slice(0, -1)
-      const espace = corps.search(/\s/)
-      const nom = local(espace === -1 ? corps : corps.slice(0, espace))
-      if (nom === '') throw new ErreurXml('nom')
-      const attrs = espace === -1 ? {} : lireAttributs(corps.slice(espace))
-      const element: Element = { nom, attrs, enfants: [], texte: '' }
-      if (++elements > ELEMENTS_MAX) throw new ErreurXml('elements')
-      courant.enfants.push(element)
-      if (!auto) {
-        if (pile.length >= PROFONDEUR_MAX) throw new ErreurXml('profondeur')
-        pile.push(element)
-      }
-      i = fin + 1
-    }
+    i = lireBalise(xml, lt, pile, courant, compteur)
   }
   if (pile.length !== 1) throw new ErreurXml('non_ferme')
   const premier = racine.enfants[0]

@@ -1,4 +1,4 @@
-import { compareDatesIso, etatsPlafond, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, QUESTIONS_QUALIFICATION, type EtatPlafond, type DecisionId, type DateIso, type GapId, type IniId, type QuestionQualification, type Result } from '@cadre/domaine'
+import { compareDatesIso, etatsPlafond, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, QUESTIONS_QUALIFICATION, type EtatPlafond, type Decision, type DecisionId, type DateIso, type GapId, type IniId, type Initiative, type QuestionQualification, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -41,6 +41,37 @@ const FINALES: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 /** Une initiative clôturée a réalisé sa couverture : seule l'abandon la retire du calcul (comme dans la matrice). */
 const ABANDONNEE = 'abandonnee'
 
+type DecisionAArbitrer = Flash['aArbitrer'][number]
+
+/** Décisions soumises, de la plus ancienne attente à la plus récente (puis par identifiant). */
+const decisionsAArbitrer = async (deps: DepsPortefeuilles, adrs: readonly Decision[], jour: DateIso): Promise<DecisionAArbitrer[]> => {
+  const aArbitrer: DecisionAArbitrer[] = []
+  for (const adr of adrs.filter((a) => a.statut === 'soumise')) {
+    const decide = adr.liens.find((l) => l.type === 'decide_pour')
+    aArbitrer.push({
+      adr: adr.id,
+      titre: adr.titre,
+      attenteJours: joursEntre(await dateProposition(deps.depot, adr), jour),
+      initiative: decide?.type === 'decide_pour' ? (decide.cible as IniId) : null,
+      bloquant: decide?.type === 'decide_pour' ? decide.bloquant : false,
+      requisAvant: decide?.type === 'decide_pour' ? decide.requisAvant : null,
+      reports: adr.liens.filter((l) => l.type === 'inscrit_a' && l.issue === 'reporte').length,
+    })
+  }
+  return aArbitrer.sort((a, b) => b.attenteJours - a.attenteJours || a.adr.localeCompare(b.adr))
+}
+
+/** Gaps visés au niveau « réduit » par une initiative non abandonnée. */
+const gapsReduits = (initiatives: readonly Initiative[]): Set<GapId> => {
+  const actives = new Set(initiatives.filter((i) => i.statut !== ABANDONNEE).map((i) => i.id as string))
+  const reduits = new Set<GapId>()
+  for (const i of initiatives) {
+    if (!actives.has(i.id)) continue
+    for (const l of i.liens) if (l.type === 'vise' && l.niveau === 'reduit') reduits.add(l.cible as GapId)
+  }
+  return reduits
+}
+
 /** Accueil : ce qui attend une action avant la prochaine design authority. Lecture seule, depuis l'index. */
 export const flash =
   (deps: DepsPortefeuilles) =>
@@ -53,31 +84,13 @@ export const flash =
     const statutNc = new Map(ncs.map((n) => [n.id as string, n.statut]))
     const statutGap = new Map(gaps.map((g) => [g.id as string, g.statut]))
 
-    const aArbitrer = []
-    for (const adr of adrs.filter((a) => a.statut === 'soumise')) {
-      const decide = adr.liens.find((l) => l.type === 'decide_pour')
-      aArbitrer.push({
-        adr: adr.id,
-        titre: adr.titre,
-        attenteJours: joursEntre(await dateProposition(deps.depot, adr), jour),
-        initiative: decide?.type === 'decide_pour' ? (decide.cible as IniId) : null,
-        bloquant: decide?.type === 'decide_pour' ? decide.bloquant : false,
-        requisAvant: decide?.type === 'decide_pour' ? decide.requisAvant : null,
-        reports: adr.liens.filter((l) => l.type === 'inscrit_a' && l.issue === 'reporte').length,
-      })
-    }
-    aArbitrer.sort((a, b) => b.attenteJours - a.attenteJours || a.adr.localeCompare(b.adr))
+    const aArbitrer = await decisionsAArbitrer(deps, adrs, jour)
 
     const ecartsAcceptes = adrs.filter((a) => a.statut === 'acceptee' && a.liens.some((l) => l.type === 'accepte'))
     const echues = ecartsAcceptes.filter((a) => a.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, jour) < 0 && statutNc.get(l.cible) !== 'levee'))
     const ouvertes = ncs.filter((n) => n.statut === 'ouverte')
 
-    const actives = new Set(initiatives.filter((i) => i.statut !== ABANDONNEE).map((i) => i.id as string))
-    const reduits = new Set<GapId>()
-    for (const i of initiatives) {
-      if (!actives.has(i.id)) continue
-      for (const l of i.liens) if (l.type === 'vise' && l.niveau === 'reduit') reduits.add(l.cible as GapId)
-    }
+    const reduits = gapsReduits(initiatives)
     const suivis = gaps.filter((g) => g.statut === 'ouvert' || g.statut === 'couvert')
 
     return ok({

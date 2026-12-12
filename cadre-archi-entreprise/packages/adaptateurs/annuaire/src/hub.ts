@@ -99,8 +99,8 @@ export const creerAnnuaireHub = (options: OptionsHub): AnnuairePersonnes => {
     }
   }
 
-  /** Un appel : la réponse validée, ou l'erreur traduite. Le jeton n'apparaît dans aucune sortie. */
-  const requete = async <S extends z.ZodType>(action: string, methode: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, corps: unknown, schema: S | null): Promise<Result<z.infer<S> | null, ErreurAnnuaire>> => {
+  /** Envoie l'appel et lit le corps ; réseau, délai ou corps trop grand : indisponible (jamais le jeton dans une sortie). */
+  const envoyer = async (action: string, methode: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, corps: unknown): Promise<Result<{ status: number; texte: string }, ErreurAnnuaire>> => {
     let reponse: ReponseHub
     let texte: string
     try {
@@ -121,26 +121,36 @@ export const creerAnnuaireHub = (options: OptionsHub): AnnuairePersonnes => {
       noter('annuaire_hub_reponse_trop_grande', { action })
       return err(INDISPONIBLE)
     }
-    let json: unknown
-    try {
-      json = texte === '' ? undefined : JSON.parse(texte)
-    } catch {
-      json = undefined
-    }
-    if (reponse.status >= 200 && reponse.status < 300) {
+    return ok({ status: reponse.status, texte })
+  }
+
+  /** Traduit une réponse reçue : la réponse validée en succès, sinon l'erreur (refus de personne ou indisponible). */
+  const interpreter = <S extends z.ZodType>(action: string, status: number, json: unknown, schema: S | null): Result<z.infer<S> | null, ErreurAnnuaire> => {
+    if (status >= 200 && status < 300) {
       if (schema === null) return ok(null)
       const lu = schema.safeParse(json)
-      if (!lu.success) {
-        noter('annuaire_hub_reponse_invalide', { action, statut: reponse.status })
-        return err(INDISPONIBLE)
-      }
-      return ok(lu.data)
+      if (lu.success) return ok(lu.data)
+      noter('annuaire_hub_reponse_invalide', { action, statut: status })
+      return err(INDISPONIBLE)
     }
     const code = ErreurHub.safeParse(json)
     if (code.success && estRefus(code.data.erreur)) return err({ code: 'personne_refusee', raison: code.data.erreur })
     // 401 (jeton), 403 (client), 404 (client), par_requis, annuaire_* et 5xx : le détail ne regarde pas la personne, il regarde l'exploitation.
-    noter('annuaire_hub_refus', { action, statut: reponse.status, code: code.success ? code.data.erreur : 'inconnu' })
+    noter('annuaire_hub_refus', { action, statut: status, code: code.success ? code.data.erreur : 'inconnu' })
     return err(INDISPONIBLE)
+  }
+
+  /** Un appel : la réponse validée, ou l'erreur traduite. Le jeton n'apparaît dans aucune sortie. */
+  const requete = async <S extends z.ZodType>(action: string, methode: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, corps: unknown, schema: S | null): Promise<Result<z.infer<S> | null, ErreurAnnuaire>> => {
+    const recu = await envoyer(action, methode, url, corps)
+    if (!recu.ok) return recu
+    let json: unknown
+    try {
+      json = recu.valeur.texte === '' ? undefined : JSON.parse(recu.valeur.texte)
+    } catch {
+      json = undefined
+    }
+    return interpreter(action, recu.valeur.status, json, schema)
   }
 
   const idDans = (id: string): string => encodeURIComponent(id)

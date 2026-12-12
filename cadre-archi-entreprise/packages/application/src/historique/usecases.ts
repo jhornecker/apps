@@ -110,6 +110,19 @@ export type EntreeHistoriqueObjet = {
 const LIMITE_HISTORIQUE_OBJET = 200
 const EntreeHistorique = z.strictObject({ id: SchemaObjetId, limite: z.number().int().min(1).max(LIMITE_HISTORIQUE_OBJET).optional() })
 
+type TransitionObjet = Awaited<ReturnType<typeof transitionsDe>>[number]
+
+/** Entrée d'historique d'une écriture, ou `null` si elle doit être écartée (clés budget seules, canal différent). */
+const entreeDeTransition = (t: TransitionObjet, budget: boolean, canal: CanalSaisie | undefined): EntreeHistoriqueObjet | null => {
+  const { changements, corpsModifie } = changementsEntete(t.avant, t.apres)
+  const cles: readonly string[] = t.apres.type === 'initiative' ? CHAMPS_BUDGET.initiative : t.apres.type === 'decision' ? CHAMPS_BUDGET.decision : []
+  const visibles = budget ? changements : changements.filter((c) => !cles.includes(c.champ))
+  // Extension inactive : une écriture qui n'a touché que des clés budget ne laisse aucune trace.
+  if (!budget && visibles.length === 0 && !corpsModifie && changements.length > 0) return null
+  if (canal !== undefined && t.note?.canal !== canal) return null
+  return { instant: t.instant, auteur: t.auteur, horsApplication: t.horsApplication, note: budget || !noteBudget(t.note) ? t.note : null, changements: visibles, corpsModifie }
+}
+
 /**
  * Historique d'un objet (RG-HIS-05) : pour chaque écriture, du plus récent au plus ancien, les champs de l'en-tête qui changent
  * (avant → après), la note (use case, motif, snapshot) et le signe d'un corps modifié. Un objet supprimé garde son historique ;
@@ -129,13 +142,8 @@ export const lireHistoriqueObjet =
     const budget = budgetActif(deps)
     const entrees: EntreeHistoriqueObjet[] = []
     for (const t of (await transitionsDe(deps.depot, entree.id)).toReversed()) {
-      const { changements, corpsModifie } = changementsEntete(t.avant, t.apres)
-      const cles: readonly string[] = t.apres.type === 'initiative' ? CHAMPS_BUDGET.initiative : t.apres.type === 'decision' ? CHAMPS_BUDGET.decision : []
-      const visibles = budget ? changements : changements.filter((c) => !cles.includes(c.champ))
-      // Extension inactive : une écriture qui n'a touché que des clés budget ne laisse aucune trace.
-      if (!budget && visibles.length === 0 && !corpsModifie && changements.length > 0) continue
-      if (entree.canal !== undefined && t.note?.canal !== entree.canal) continue
-      entrees.push({ instant: t.instant, auteur: t.auteur, horsApplication: t.horsApplication, note: budget || !noteBudget(t.note) ? t.note : null, changements: visibles, corpsModifie })
+      const e = entreeDeTransition(t, budget, entree.canal)
+      if (e !== null) entrees.push(e)
     }
     return ok(entrees.slice(0, lu.data.limite ?? 100))
   }

@@ -127,8 +127,10 @@ export type EntreeApercuNotation = {
   adequation?: string | undefined
 }
 
-/** Application modifiée en mémoire selon la saisie de l'aperçu (jamais écrite). */
-const appliquerSaisie = (app: Application, e: EntreeApercuNotation, par: string, le: string): Result<Application, ErreurCommande> => {
+type ArchitectureApp = Application['architecture']
+
+/** Critères saisis : une valeur vide efface le critère, une valeur identique à l'enregistrée la laisse telle quelle. */
+const appliquerCriteres = (app: Application, e: EntreeApercuNotation, par: string, le: string): Result<CriteresNotation, ErreurCommande> => {
   const criteres: Record<string, unknown> = { ...app.criteres }
   for (const c of CRITERES_SAISIS) {
     const v = e[c]
@@ -136,37 +138,55 @@ const appliquerSaisie = (app: Application, e: EntreeApercuNotation, par: string,
     criteres[c] = v === '' ? null : app.criteres[c]?.valeur === v ? app.criteres[c] : { valeur: v, provenance: 'saisi', par, le }
   }
   const lus = CriteresNotation.safeParse(criteres)
-  if (!lus.success) return refus(lus.error.issues[0]?.path[0]?.toString() ?? 'criteres')
-  let nombreUtilisateurs = app.nombreUtilisateurs
-  if (e.utilisateurs !== undefined) {
-    const n = e.utilisateurs === '' ? null : NombreUtilisateurs.safeParse({ valeur: Number(e.utilisateurs), provenance: 'saisi', par, le })
-    if (n !== null && !n.success) return refus('utilisateurs')
-    nombreUtilisateurs = n === null ? null : n.data.valeur === app.nombreUtilisateurs?.valeur ? app.nombreUtilisateurs : n.data
-  }
-  let architecture = app.architecture
-  if (e.architecte !== undefined) {
-    const note = e.architecte === '' ? null : NoteSurCinq.safeParse(Number(e.architecte))
-    if (note !== null && !note.success) return refus('architecte')
-    const actuelle = architecture.noteArchitecte
-    architecture = { ...architecture, noteArchitecte: note === null ? null : { note: note.data, commentaire: actuelle?.commentaire ?? null, provenance: 'saisi', par, le } }
-  }
-  if (e.familles !== undefined && e.familles !== '') {
-    const avis = new Map(architecture.avisFamilles.map((a) => [a.cible as string, a]))
-    for (const paire of e.familles.split(',')) {
-      const [cibleBrute, avisBrut = ''] = paire.split(':')
-      const cible = CibleAvis.safeParse(cibleBrute)
-      if (!cible.success) return refus('familles')
-      if (avisBrut === '') {
-        avis.delete(cible.data)
-        continue
-      }
-      const valeur = AvisFamilleArchitecture.safeParse(avisBrut)
-      if (!valeur.success) return refus('familles')
-      if (avis.get(cible.data)?.avis !== valeur.data) avis.set(cible.data, { cible: cible.data, avis: valeur.data, par, le })
+  return lus.success ? ok(lus.data) : refus(lus.error.issues[0]?.path[0]?.toString() ?? 'criteres')
+}
+
+const appliquerUtilisateurs = (app: Application, e: EntreeApercuNotation, par: string, le: string): Result<Application['nombreUtilisateurs'], ErreurCommande> => {
+  if (e.utilisateurs === undefined) return ok(app.nombreUtilisateurs)
+  const n = e.utilisateurs === '' ? null : NombreUtilisateurs.safeParse({ valeur: Number(e.utilisateurs), provenance: 'saisi', par, le })
+  if (n !== null && !n.success) return refus('utilisateurs')
+  if (n === null) return ok(null)
+  return ok(n.data.valeur === app.nombreUtilisateurs?.valeur ? app.nombreUtilisateurs : n.data)
+}
+
+const appliquerNoteArchitecte = (architecture: ArchitectureApp, e: EntreeApercuNotation, par: string, le: string): Result<ArchitectureApp, ErreurCommande> => {
+  if (e.architecte === undefined) return ok(architecture)
+  const note = e.architecte === '' ? null : NoteSurCinq.safeParse(Number(e.architecte))
+  if (note !== null && !note.success) return refus('architecte')
+  const actuelle = architecture.noteArchitecte
+  return ok({ ...architecture, noteArchitecte: note === null ? null : { note: note.data, commentaire: actuelle?.commentaire ?? null, provenance: 'saisi', par, le } })
+}
+
+/** Avis par famille ou principe (`integration:conforme,securite:`) ; un avis vide retire l'avis de la cible. */
+const appliquerAvisFamilles = (architecture: ArchitectureApp, e: EntreeApercuNotation, par: string, le: string): Result<ArchitectureApp, ErreurCommande> => {
+  if (e.familles === undefined || e.familles === '') return ok(architecture)
+  const avis = new Map(architecture.avisFamilles.map((a) => [a.cible as string, a]))
+  for (const paire of e.familles.split(',')) {
+    const [cibleBrute, avisBrut = ''] = paire.split(':')
+    const cible = CibleAvis.safeParse(cibleBrute)
+    if (!cible.success) return refus('familles')
+    if (avisBrut === '') {
+      avis.delete(cible.data)
+      continue
     }
-    architecture = { ...architecture, avisFamilles: [...avis.values()] }
+    const valeur = AvisFamilleArchitecture.safeParse(avisBrut)
+    if (!valeur.success) return refus('familles')
+    if (avis.get(cible.data)?.avis !== valeur.data) avis.set(cible.data, { cible: cible.data, avis: valeur.data, par, le })
   }
-  return ok({ ...app, criteres: lus.data, nombreUtilisateurs, architecture })
+  return ok({ ...architecture, avisFamilles: [...avis.values()] })
+}
+
+/** Application modifiée en mémoire selon la saisie de l'aperçu (jamais écrite). */
+const appliquerSaisie = (app: Application, e: EntreeApercuNotation, par: string, le: string): Result<Application, ErreurCommande> => {
+  const criteres = appliquerCriteres(app, e, par, le)
+  if (!criteres.ok) return criteres
+  const nombreUtilisateurs = appliquerUtilisateurs(app, e, par, le)
+  if (!nombreUtilisateurs.ok) return nombreUtilisateurs
+  const note = appliquerNoteArchitecte(app.architecture, e, par, le)
+  if (!note.ok) return note
+  const architecture = appliquerAvisFamilles(note.valeur, e, par, le)
+  if (!architecture.ok) return architecture
+  return ok({ ...app, criteres: criteres.valeur, nombreUtilisateurs: nombreUtilisateurs.valeur, architecture: architecture.valeur })
 }
 
 /** Aperçu sans écriture (RG-ONO-04, 05 ; N9-7) : notes proposées et leur explication, options et choix résolus, TIME, priorité. Tout rôle reconnu. */

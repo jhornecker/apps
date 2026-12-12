@@ -93,6 +93,19 @@ const FINALS: readonly string[] = ['cloturee', 'abandonnee']
 const COMPTES: readonly GroupeGrilleCampagne[] = ['engagees_avant', 'retenues', 'retenues_ou_projetees']
 const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((role) => PERMISSIONS[action].includes(role))
 
+type ChoixEtDroit = { readonly choix: ChoixLigne; readonly droit: boolean; readonly retention: boolean }
+
+const choixAnnuelle = (
+  exercice: ExerciceId, groupe: GroupeGrilleCampagne, l: LigneRetenue, reliquat: boolean, u: Utilisateur, possible: boolean, retenable: boolean,
+): ChoixEtDroit => {
+  const retenueExercice = estRetenueSurExercice(l, exercice)
+  // Pastille « retenue / non retenue » de l'annuelle : mêmes commandes et mêmes droits que la case de la période (la campagne de période est choisie par le serveur, Q6).
+  const retention = retenueExercice ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne')
+  if (retenueExercice) return { choix: { nature: 'retenue', coche: true, campagne: l.campagneRetenue }, droit: false, retention }
+  const projetee = groupe === 'retenues_ou_projetees'
+  return { choix: { nature: 'case', coche: projetee, campagne: null }, droit: possible && !reliquat && permis(u, projetee ? 'definirStatutBudget' : 'retenirInitiative'), retention }
+}
+
 /**
  * Choix et droit de la case : retenir / retirer (période), projeter / ne plus projeter (annuelle) ; une engagée ou une retenue vue de l'annuelle n'a pas de case.
  * Retenir suit la règle de la commande (`controlerRetenue`, `retenable`), comme la fiche latérale.
@@ -100,15 +113,8 @@ const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((role) 
 const choixDe = (
   exercice: ExerciceId, periode: PeriodeCampagne, groupe: GroupeGrilleCampagne, l: LigneRetenue, reliquat: boolean, u: Utilisateur, ouverte: boolean, retenable: boolean,
 ): { readonly choix: ChoixLigne; readonly droit: boolean; readonly retention: boolean } => {
-  const retenueExercice = estRetenueSurExercice(l, exercice)
   const possible = ouverte && !FINALS.includes(l.statut)
-  if (periode === 'annuelle') {
-    // Pastille « retenue / non retenue » de l'annuelle : mêmes commandes et mêmes droits que la case de la période (la campagne de période est choisie par le serveur, Q6).
-    const retention = retenueExercice ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne')
-    if (retenueExercice) return { choix: { nature: 'retenue', coche: true, campagne: l.campagneRetenue }, droit: false, retention }
-    const projetee = groupe === 'retenues_ou_projetees'
-    return { choix: { nature: 'case', coche: projetee, campagne: null }, droit: possible && !reliquat && permis(u, projetee ? 'definirStatutBudget' : 'retenirInitiative'), retention }
-  }
+  if (periode === 'annuelle') return choixAnnuelle(exercice, groupe, l, reliquat, u, possible, retenable)
   if (groupe === 'engagees_avant') return { choix: { nature: 'engagee', coche: true, campagne: l.campagneRetenue }, droit: false, retention: false }
   const coche = groupe === 'retenues'
   return { choix: { nature: 'case', coche, campagne: coche ? l.campagneRetenue : null }, droit: coche ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne'), retention: false }

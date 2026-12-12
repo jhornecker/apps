@@ -97,6 +97,25 @@ const decrireJeton = (jeton: string, revendicationDesRoles: string): Pick<Diagno
   return resultat
 }
 
+/** Exécute un rappel de journal ou de diagnostic : une défaillance ne change jamais la décision d'accès. */
+const ignorerErreur = (rappel: () => void): void => {
+  try {
+    rappel()
+  } catch {
+    // Volontairement ignorée.
+  }
+}
+
+const diagnosticRefusVerification = (e: unknown, jeton: string, claimGroupes: string): Omit<DiagnosticJeton, 'attendu'> => {
+  const x = e as { code?: unknown; claim?: unknown }
+  return {
+    resultat: 'refuse',
+    raison: typeof x.code === 'string' ? x.code : 'erreur_de_verification',
+    ...(typeof x.claim === 'string' ? { revendicationEnCause: x.claim } : {}),
+    ...decrireJeton(jeton, claimGroupes),
+  }
+}
+
 /** Algorithmes asymétriques seulement : jamais `none`, jamais HS* (clé partagée). */
 const ALGORITHMES = ['RS256', 'RS384', 'RS512', 'PS256', 'PS384', 'PS512', 'ES256', 'ES384', 'ES512', 'EdDSA']
 
@@ -135,11 +154,8 @@ export const creerVerificateurJetons = (
   }
   const attendu = { iss: config.emetteur, aud: config.audience, revendicationDesRoles: config.claimGroupes }
   const signaler = (d: Omit<DiagnosticJeton, 'attendu'>): void => {
-    try {
-      options.diagnostic?.({ ...d, attendu })
-    } catch {
-      // Un diagnostic défaillant ne doit jamais changer la décision d'accès.
-    }
+    // Un diagnostic défaillant ne doit jamais changer la décision d'accès.
+    ignorerErreur(() => options.diagnostic?.({ ...d, attendu }))
   }
   return async (jeton) => {
     try {
@@ -156,11 +172,7 @@ export const creerVerificateurJetons = (
       }
       const refus = controlerDomaineDuJeton(payload, config.domainesAutorises ?? [])
       if (refus !== undefined) {
-        try {
-          options.refusDomaine?.(refus)
-        } catch {
-          // Un journal défaillant ne change jamais la décision d'accès.
-        }
+        ignorerErreur(() => options.refusDomaine?.(refus))
         throw new ErreurDomaineNonAutorise()
       }
       const roles = rolesDepuisGroupes(payload[config.claimGroupes], config)
@@ -170,15 +182,7 @@ export const creerVerificateurJetons = (
     } catch (e) {
       // Jeton valide mais adresse hors domaines : l'appelant le distingue d'un jeton invalide (403 et non 401).
       if (e instanceof ErreurDomaineNonAutorise) throw e
-      if (options.diagnostic !== undefined) {
-        const x = e as { code?: unknown; claim?: unknown }
-        signaler({
-          resultat: 'refuse',
-          raison: typeof x.code === 'string' ? x.code : 'erreur_de_verification',
-          ...(typeof x.claim === 'string' ? { revendicationEnCause: x.claim } : {}),
-          ...decrireJeton(jeton, config.claimGroupes),
-        })
-      }
+      if (options.diagnostic !== undefined) signaler(diagnosticRefusVerification(e, jeton, config.claimGroupes))
       return undefined
     }
   }

@@ -16,29 +16,33 @@ export type FichierChatVu = Omit<FichierChat, 'passages'>
 
 type Passages = { readonly passages: readonly { readonly repere: string; readonly texte: string }[] }
 
+/** Classeur de collecte, arbitrage ou tableau libre : le modèle n'en reçoit qu'un résumé écrit par le code. */
+const lireTableauLibre = (deps: DepsChat, nom: string, format: 'xlsx' | 'csv', octets: Uint8Array): Result<Passages, ErreurCommande> => {
+  // Le gabarit de collecte est reconnu avant tout ; sinon c'est un tableau libre (L5), lu en valeur en cache : le modèle n'en reçoit qu'un résumé écrit par le code.
+  const collecte = format === 'xlsx' ? lireClasseurCollecte(deps, octets) : undefined
+  if (collecte?.ok === true) return ok({ passages: [{ repere: 'classeur', texte: resumeClasseur(nom, collecte.valeur) }] })
+  const lecteur = format === 'xlsx' ? deps.lecteur : deps.lecteurCsv
+  const lu = lecteur?.lire(octets, { formules: 'valeur_en_cache' })
+  // Refus de la lecture en tableau libre (trop de colonnes, liens externes…) : c'est la vraie raison, pas celle du gabarit de collecte, qui refuse toute formule.
+  if (lu !== undefined && !lu.ok) return lu
+  const illisible = (): Result<Passages, ErreurCommande> => (collecte !== undefined && !collecte.ok ? collecte : err({ code: 'import_refuse', raison: 'illisible' }))
+  if (lu === undefined) return illisible()
+  const feuille = feuilleLue(lu.valeur)
+  const arbitrage = lu.valeur.feuilles.some((f) => /^arbitrage_/.test(f.nom))
+  if (feuille === undefined && !arbitrage) return illisible()
+  const lignes = feuille?.lignes.length ?? 0
+  const texte = arbitrage
+    ? `Fichier d'arbitrage « ${nom} » déposé : outil à appeler, preparer_masse_source avec source { genre: "document" }. Les cellules ne sont pas montrées.`
+    : `Tableau « ${nom} » : ${String(lignes)} lignes lues, ${String(Math.max(0, ...(feuille?.lignes ?? []).map((l) => l.length)))} colonnes. Outil à appeler : preparer_masse_source avec source { genre: "document" }. Les cellules ne sont pas montrées.`
+  return ok({ passages: [{ repere: 'tableau', texte }] })
+}
+
 /**
  * Texte d'un fichier pour le modèle. Un classeur (xlsx, UX-E11) est lu **par le code** comme classeur de collecte : le modèle n'en reçoit
  * qu'un résumé écrit par le code (lignes par feuille, outil à appeler), jamais les cellules. Les autres formats passent par `LecteurDocuments`.
  */
 const lirePassages = (deps: DepsChat, nom: string, format: FichierChat['format'], octets: Uint8Array): Result<Passages, ErreurCommande> => {
-  if (format === 'xlsx' || format === 'csv') {
-    // Le gabarit de collecte est reconnu avant tout ; sinon c'est un tableau libre (L5), lu en valeur en cache : le modèle n'en reçoit qu'un résumé écrit par le code.
-    const collecte = format === 'xlsx' ? lireClasseurCollecte(deps, octets) : undefined
-    if (collecte?.ok === true) return ok({ passages: [{ repere: 'classeur', texte: resumeClasseur(nom, collecte.valeur) }] })
-    const lecteur = format === 'xlsx' ? deps.lecteur : deps.lecteurCsv
-    const lu = lecteur?.lire(octets, { formules: 'valeur_en_cache' })
-    // Refus de la lecture en tableau libre (trop de colonnes, liens externes…) : c'est la vraie raison, pas celle du gabarit de collecte, qui refuse toute formule.
-    if (lu !== undefined && !lu.ok) return lu
-    if (lu === undefined) return collecte !== undefined && !collecte.ok ? collecte : err({ code: 'import_refuse', raison: 'illisible' })
-    const feuille = feuilleLue(lu.valeur)
-    const arbitrage = lu.valeur.feuilles.some((f) => /^arbitrage_/.test(f.nom))
-    if (feuille === undefined && !arbitrage) return collecte !== undefined && !collecte.ok ? collecte : err({ code: 'import_refuse', raison: 'illisible' })
-    const lignes = feuille?.lignes.length ?? 0
-    const texte = arbitrage
-      ? `Fichier d'arbitrage « ${nom} » déposé : outil à appeler, preparer_masse_source avec source { genre: "document" }. Les cellules ne sont pas montrées.`
-      : `Tableau « ${nom} » : ${String(lignes)} lignes lues, ${String(Math.max(0, ...(feuille?.lignes ?? []).map((l) => l.length)))} colonnes. Outil à appeler : preparer_masse_source avec source { genre: "document" }. Les cellules ne sont pas montrées.`
-    return ok({ passages: [{ repere: 'tableau', texte }] })
-  }
+  if (format === 'xlsx' || format === 'csv') return lireTableauLibre(deps, nom, format, octets)
   if (deps.lecteurDocuments === undefined) return err(validation('chat', 'non_configure'))
   return deps.lecteurDocuments.lire({ nom, octets })
 }

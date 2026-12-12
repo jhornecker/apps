@@ -12,6 +12,17 @@ export type EntreeRenseignerCriteres = {
   nombreUtilisateurs?: number | null | undefined
 }
 
+/** Nombre d'utilisateurs saisi : `null` l'efface, une valeur inchangée garde sa trace, absent laisse l'existant. */
+const appliquerNombreUtilisateurs = (
+  app: Application, saisie: number | null | undefined, par: string, le: string,
+): Result<Application['nombreUtilisateurs'], ErreurCommande> => {
+  if (saisie === undefined) return ok(app.nombreUtilisateurs)
+  if (saisie === null) return ok(null)
+  if (app.nombreUtilisateurs?.valeur === saisie) return ok(app.nombreUtilisateurs)
+  const n = NombreUtilisateurs.safeParse({ valeur: saisie, provenance: 'saisi', par, le })
+  return n.success ? ok(n.data) : err(validation('nombreUtilisateurs', 'valeur_invalide'))
+}
+
 /**
  * Critères et nombre d'utilisateurs appliqués en mémoire (partagé avec `noterApplication`) : une valeur posée porte la provenance `saisi`,
  * l'auteur et la date ; une valeur inchangée garde sa trace. Sans changement, rend l'application elle-même.
@@ -27,15 +38,9 @@ export const appliquerCriteres = (app: Application, entree: Omit<EntreeRenseigne
   }
   const lus = CriteresNotation.safeParse(criteres)
   if (!lus.success) return err(validation(`criteres.${lus.error.issues[0]?.path[0]?.toString() ?? ''}`, 'valeur_invalide'))
-  let nombreUtilisateurs = app.nombreUtilisateurs
-  if (entree.nombreUtilisateurs !== undefined) {
-    if (entree.nombreUtilisateurs === null) nombreUtilisateurs = null
-    else if (app.nombreUtilisateurs?.valeur !== entree.nombreUtilisateurs) {
-      const n = NombreUtilisateurs.safeParse({ valeur: entree.nombreUtilisateurs, provenance: 'saisi', par, le })
-      if (!n.success) return err(validation('nombreUtilisateurs', 'valeur_invalide'))
-      nombreUtilisateurs = n.data
-    }
-  }
+  const utilisateurs = appliquerNombreUtilisateurs(app, entree.nombreUtilisateurs, par, le)
+  if (!utilisateurs.ok) return utilisateurs
+  const nombreUtilisateurs = utilisateurs.valeur
   if (JSON.stringify(lus.data) === JSON.stringify(app.criteres) && JSON.stringify(nombreUtilisateurs) === JSON.stringify(app.nombreUtilisateurs)) return ok(app)
   return ok({ ...app, criteres: lus.data, nombreUtilisateurs })
 }

@@ -43,6 +43,39 @@ Extraire l'archive, puis pointer la variable \`CADRE_REFERENTIEL\` de l'outil su
 const NOM_ARCHIVE_TEXTE = new Set(['.md', '.yaml', '.yml', '.json', '.txt'])
 const estTexte = (chemin: string): boolean => NOM_ARCHIVE_TEXTE.has(chemin.slice(chemin.lastIndexOf('.')).toLowerCase())
 
+class DepassementVolume extends Error {}
+
+type CollecteExport = { readonly retenus: { chemin: string; complet: string; taille: number }[]; ignores: number; total: number }
+
+/** Retient un fichier admis (taille cumulée bornée) ; un chemin non admis est compté ignoré, un fichier disparu est écarté. */
+const retenirFichier = async (racine: string, plafond: number, chemin: string, c: CollecteExport): Promise<void> => {
+  if (!cheminExportValide(chemin)) {
+    c.ignores += 1
+    return
+  }
+  const complet = sousRacine(racine, ...chemin.split('/'))
+  const info = complet === null ? undefined : await lstat(complet).catch(() => undefined)
+  if (complet === null || !info?.isFile()) return
+  c.total += info.size
+  if (c.total > plafond) throw new DepassementVolume()
+  c.retenus.push({ chemin, complet, taille: info.size })
+}
+
+const parcourirDossier = async (racine: string, plafond: number, relatif: string, profondeur: number, c: CollecteExport): Promise<void> => {
+  const dossier = sousRacine(racine, ...relatif.split('/'))
+  if (dossier === null || profondeur > 6) return
+  const entrees = await readdir(dossier, { withFileTypes: true }).catch(() => [])
+  for (const e of entrees.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    // Ni lien symbolique, ni fichier spécial ; fichiers cachés et temporaires (écriture en cours) laissés dehors sans être comptés.
+    if (e.isSymbolicLink() || e.name.startsWith('.') || e.name.endsWith('.tmp')) continue
+    const chemin = `${relatif}/${e.name}`
+    if (e.isFile()) await retenirFichier(racine, plafond, chemin, c)
+    else if (!e.isDirectory()) continue
+    else if (segmentExportValide(e.name)) await parcourirDossier(racine, plafond, chemin, profondeur + 1, c)
+    else c.ignores += 1
+  }
+}
+
 /**
  * Export du référentiel (L4-E06-F01). `instantane` parcourt **uniquement** les dossiers de la liste blanche, sans suivre aucun lien
  * symbolique, sans fichier caché ni temporaire, et ne retient que les chemins admis par `cheminExportValide` ; aucun chemin ne vient d'une
@@ -58,40 +91,14 @@ export class ExportReferentielFichiers implements ExportReferentiel {
   }
 
   async instantane(): Promise<Result<InstantaneExport, ErreurExport>> {
-    const retenus: { chemin: string; complet: string; taille: number }[] = []
-    let ignores = 0
-    let total = 0
-    const parcourir = async (relatif: string, profondeur: number): Promise<void> => {
-      const dossier = sousRacine(this.#racine, ...relatif.split('/'))
-      if (dossier === null || profondeur > 6) return
-      const entrees = await readdir(dossier, { withFileTypes: true }).catch(() => [])
-      for (const e of entrees.sort((a, b) => (a.name < b.name ? -1 : 1))) {
-        // Ni lien symbolique, ni fichier spécial ; fichiers cachés et temporaires (écriture en cours) laissés dehors sans être comptés.
-        if (e.isSymbolicLink() || e.name.startsWith('.') || e.name.endsWith('.tmp')) continue
-        const chemin = `${relatif}/${e.name}`
-        if (e.isDirectory()) {
-          if (segmentExportValide(e.name)) await parcourir(chemin, profondeur + 1)
-          else ignores += 1
-        } else if (e.isFile()) {
-          if (!cheminExportValide(chemin)) {
-            ignores += 1
-            continue
-          }
-          const complet = sousRacine(this.#racine, ...chemin.split('/'))
-          const info = complet === null ? undefined : await lstat(complet).catch(() => undefined)
-          if (complet === null || !info?.isFile()) continue
-          total += info.size
-          if (total > this.#plafond) throw new DepassementVolume()
-          retenus.push({ chemin, complet, taille: info.size })
-        }
-      }
-    }
+    const collecte: CollecteExport = { retenus: [], ignores: 0, total: 0 }
     try {
-      for (const dossier of DOSSIERS_ARCHIVE) await parcourir(dossier, 1)
+      for (const dossier of DOSSIERS_ARCHIVE) await parcourirDossier(this.#racine, this.#plafond, dossier, 1, collecte)
     } catch (e) {
       if (e instanceof DepassementVolume) return err({ code: 'volume' })
       throw e
     }
+    const { retenus, ignores } = collecte
     const fichiers: FichierExport[] = []
     for (const r of retenus) {
       // Un fichier disparu entre le parcours et la lecture (modification hors application) est écarté.
@@ -122,4 +129,3 @@ export class ExportReferentielFichiers implements ExportReferentiel {
   }
 }
 
-class DepassementVolume extends Error {}

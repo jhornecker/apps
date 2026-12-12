@@ -222,11 +222,8 @@ type EvaluationPaire = { readonly meilleure: ParLots | null; readonly parLots: r
 
 type ElementsInitiative = ReturnType<typeof elementsInitiative>
 
-/** Signaux d'une paire : meilleure paire de lots (et toutes celles qui atteignent le seuil), puis signaux d'initiative (extension Architecture). */
-const evaluerPaire = (
-  unitesA: readonly Unite[], unitesB: readonly Unite[],
-  ea: ElementsInitiative | null, eb: ElementsInitiative | null, contexte: ContexteAdherences,
-): EvaluationPaire => {
+/** La meilleure paire de lots (score le plus haut) et toutes celles qui atteignent le seuil. */
+const lotsDeLaPaire = (unitesA: readonly Unite[], unitesB: readonly Unite[], contexte: ContexteAdherences): { readonly meilleure: ParLots | null; readonly parLots: readonly ParLots[] } => {
   const parLots: ParLots[] = []
   let meilleure: ParLots | null = null
   for (const u of unitesA) {
@@ -238,13 +235,26 @@ const evaluerPaire = (
       if (paire.score >= contexte.parametrage.seuil) parLots.push(paire)
     }
   }
-  const signaux: SignalDetecte[] = [...(meilleure?.signaux ?? [])]
-  if (ea !== null && eb !== null) {
-    for (const code of ['meme_gap', 'meme_regle_en_ecart', 'meme_capacite'] as const) {
-      const communs = inter(ea[code], eb[code])
-      if (communs.length > 0) signaux.push({ code, poids: poidsDe(contexte.parametrage, code), elements: communs })
-    }
+  return { meilleure, parLots }
+}
+
+/** Signaux d'initiative de l'extension Architecture : mêmes gaps, mêmes règles en écart, mêmes capacités. */
+const signauxArchitecture = (ea: ElementsInitiative, eb: ElementsInitiative, contexte: ContexteAdherences): SignalDetecte[] => {
+  const signaux: SignalDetecte[] = []
+  for (const code of ['meme_gap', 'meme_regle_en_ecart', 'meme_capacite'] as const) {
+    const communs = inter(ea[code], eb[code])
+    if (communs.length > 0) signaux.push({ code, poids: poidsDe(contexte.parametrage, code), elements: communs })
   }
+  return signaux
+}
+
+/** Signaux d'une paire : meilleure paire de lots (et toutes celles qui atteignent le seuil), puis signaux d'initiative (extension Architecture). */
+const evaluerPaire = (
+  unitesA: readonly Unite[], unitesB: readonly Unite[],
+  ea: ElementsInitiative | null, eb: ElementsInitiative | null, contexte: ContexteAdherences,
+): EvaluationPaire => {
+  const { meilleure, parLots } = lotsDeLaPaire(unitesA, unitesB, contexte)
+  const signaux: SignalDetecte[] = [...(meilleure?.signaux ?? []), ...(ea !== null && eb !== null ? signauxArchitecture(ea, eb, contexte) : [])]
   return { meilleure, parLots, signaux }
 }
 
@@ -275,6 +285,62 @@ export const optionsDoublon = (a: Pick<InitiativeAdherence, 'id' | 'statut'>, b:
   ]
 }
 
+/** Clés `genre:valeur` des éléments d'une initiative (gaps, règles en écart, capacités). */
+const clesDesElements = (e: ElementsInitiative | null | undefined): string[] =>
+  e === null || e === undefined ? [] : Object.entries(e).flatMap(([genre, valeurs]) => [...valeurs].map((v) => `${genre}:${v}`))
+
+/** Pour chaque clé (application, gap, règle, capacité), les initiatives qui la portent. */
+const initiativesParCle = (triees: readonly InitiativeAdherence[], unites: ReadonlyMap<string, readonly Unite[]>, elements: ReadonlyMap<string, ElementsInitiative | null>): Map<string, Set<string>> => {
+  const parCle = new Map<string, Set<string>>()
+  const poser = (cle: string, id: string): void => {
+    const s = parCle.get(cle) ?? new Set<string>()
+    s.add(id)
+    parCle.set(cle, s)
+  }
+  for (const i of triees) {
+    for (const u of unites.get(i.id) ?? []) for (const app of u.applications.keys()) poser(`app:${app}`, i.id)
+    for (const cle of clesDesElements(elements.get(i.id))) poser(cle, i.id)
+  }
+  return parCle
+}
+
+/** Paires candidates : initiatives qui partagent au moins une clé ; aucune comparaison en n². */
+const pairesCandidates = (
+  triees: readonly InitiativeAdherence[], unites: ReadonlyMap<string, readonly Unite[]>, elements: ReadonlyMap<string, ElementsInitiative | null>, contexte: ContexteAdherences,
+): Set<string> => {
+  const candidates = new Set<string>()
+  for (const ids of initiativesParCle(triees, unites, elements).values()) {
+    const liste = [...ids].sort(comparerIds)
+    for (let x = 0; x < liste.length; x += 1) for (let y = x + 1; y < liste.length; y += 1) candidates.add(`${liste[x] as string}|${liste[y] as string}`)
+  }
+  // Une paire qualifiée reste visible même quand plus aucune clé ne la porte.
+  for (const q of contexte.qualifiees) candidates.add(clePaire(q.a, q.b))
+  return candidates
+}
+
+const comparerCles = (x: string, y: string): number => {
+  const [xa = '', xb = ''] = x.split('|')
+  const [ya = '', yb = ''] = y.split('|')
+  return comparerIds(xa, ya) || comparerIds(xb, yb)
+}
+
+/** L'adhérence d'une paire : qualifiée (ou à requalifier si un nouveau signal apparaît), proposée à partir du seuil, ou aucune. */
+const adherenceDePaire = (
+  cle: string, a: InitiativeAdherence, b: InitiativeAdherence, evaluation: EvaluationPaire, contexte: ContexteAdherences,
+): AdherenceDetectee | null => {
+  const { meilleure, parLots, signaux } = evaluation
+  const score = somme(signaux)
+  const finale = FINAUX.has(a.statut) || FINAUX.has(b.statut)
+  const qualifiee = contexte.qualifiees.find((q) => clePaire(q.a, q.b) === cle) ?? null
+  const base = { a: a.id, b: b.id, lotA: meilleure?.a ?? null, lotB: meilleure?.b ?? null, signaux, score, parLots }
+  if (qualifiee !== null) {
+    const nouveaux = signaux.map((s) => s.code).filter((c) => !qualifiee.signaux.includes(c))
+    return { ...base, etat: nouveaux.length > 0 && !finale ? 'a_requalifier' : 'qualifiee', qualification: qualifiee.qualification, nouveauxSignaux: finale ? [] : nouveaux }
+  }
+  if (!contexte.reliees.has(cle) && !finale && score >= contexte.parametrage.seuil) return { ...base, etat: 'proposee', qualification: null, nouveauxSignaux: [] }
+  return null
+}
+
 /**
  * RG-ADH-01 à RG-ADH-03 : les paires d'initiatives qui touchent les mêmes éléments, avec leur score.
  * - calcul au niveau des **lots** (lot non abandonné, ou lot implicite) puis remontée : le score d'une paire est celui de sa meilleure
@@ -289,47 +355,16 @@ export const detecterAdherences = (initiatives: readonly InitiativeAdherence[], 
   const unites = new Map(triees.map((i) => [i.id as string, unitesDe(i)]))
   const architecture = contexte.extensions.includes('architecture')
   const elements = new Map(triees.map((i) => [i.id as string, architecture ? elementsInitiative(i, contexte) : null]))
-
-  // Paires candidates : initiatives qui partagent au moins une clé (application, gap, règle, capacité) ; aucune comparaison en n².
-  const parCle = new Map<string, Set<string>>()
-  const poser = (cle: string, id: string): void => {
-    const s = parCle.get(cle) ?? new Set<string>()
-    s.add(id)
-    parCle.set(cle, s)
-  }
-  for (const i of triees) {
-    for (const u of unites.get(i.id) ?? []) for (const app of u.applications.keys()) poser(`app:${app}`, i.id)
-    const e = elements.get(i.id)
-    if (e !== null && e !== undefined) for (const [genre, valeurs] of Object.entries(e)) for (const v of valeurs) poser(`${genre}:${v}`, i.id)
-  }
-  const candidates = new Set<string>()
-  for (const ids of parCle.values()) {
-    const liste = [...ids].sort(comparerIds)
-    for (let x = 0; x < liste.length; x += 1) for (let y = x + 1; y < liste.length; y += 1) candidates.add(`${liste[x] as string}|${liste[y] as string}`)
-  }
-  // Une paire qualifiée reste visible même quand plus aucune clé ne la porte.
-  for (const q of contexte.qualifiees) candidates.add(clePaire(q.a, q.b))
-
   const resultat: AdherenceDetectee[] = []
-  for (const cle of [...candidates].sort((x, y) => { const [xa = '', xb = ''] = x.split('|'); const [ya = '', yb = ''] = y.split('|'); return comparerIds(xa, ya) || comparerIds(xb, yb) })) {
+  for (const cle of [...pairesCandidates(triees, unites, elements, contexte)].sort(comparerCles)) {
     const [ida = '', idb = ''] = cle.split('|')
     if (contexte.parmi !== undefined && ida !== contexte.parmi && idb !== contexte.parmi) continue
     const a = parId.get(ida)
     const b = parId.get(idb)
     if (a === undefined || b === undefined) continue
-
-    const { meilleure, parLots, signaux } = evaluerPaire(unites.get(a.id) ?? [], unites.get(b.id) ?? [], elements.get(a.id) ?? null, elements.get(b.id) ?? null, contexte)
-    const score = somme(signaux)
-    const finale = FINAUX.has(a.statut) || FINAUX.has(b.statut)
-    const qualifiee = contexte.qualifiees.find((q) => clePaire(q.a, q.b) === cle) ?? null
-    const base = { a: a.id, b: b.id, lotA: meilleure?.a ?? null, lotB: meilleure?.b ?? null, signaux, score, parLots }
-
-    if (qualifiee !== null) {
-      const nouveaux = signaux.map((s) => s.code).filter((c) => !qualifiee.signaux.includes(c))
-      resultat.push({ ...base, etat: nouveaux.length > 0 && !finale ? 'a_requalifier' : 'qualifiee', qualification: qualifiee.qualification, nouveauxSignaux: finale ? [] : nouveaux })
-    } else if (!contexte.reliees.has(cle) && !finale && score >= contexte.parametrage.seuil) {
-      resultat.push({ ...base, etat: 'proposee', qualification: null, nouveauxSignaux: [] })
-    }
+    const evaluation = evaluerPaire(unites.get(a.id) ?? [], unites.get(b.id) ?? [], elements.get(a.id) ?? null, elements.get(b.id) ?? null, contexte)
+    const adherence = adherenceDePaire(cle, a, b, evaluation, contexte)
+    if (adherence !== null) resultat.push(adherence)
   }
   return resultat
 }

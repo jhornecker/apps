@@ -42,6 +42,39 @@ const marquer = async (deps: DepsChat, id: string, utilisateur: string, note?: N
 
 type Execution = { resultat: { cle: string; id: string }[]; erreur: Proposition['erreur']; avertissements: Map<string, string[]> }
 
+type ObjetProposition = Proposition['objets'][number]
+
+/** Joint les fichiers de la conversation à l'objet créé ; renvoie un avertissement par fichier indisponible ou refusé. */
+const joindreFichiers = async (
+  deps: DepsChat, cas: CasCreation, utilisateur: string, conv: Conversation, id: ObjetId, fichiers: readonly string[],
+): Promise<string[]> => {
+  const avertissements: string[] = []
+  for (const f of fichiers) {
+    const meta = conv.fichiers.find((x) => x.id === f)
+    const octets = meta === undefined ? undefined : await deps.conversations?.lireFichier(utilisateur, conv.id, meta.id)
+    if (meta === undefined || octets === undefined) {
+      avertissements.push('fichier_indisponible')
+      continue
+    }
+    const joint = await cas.joindreDocument({ id, nom: meta.nom, contenu: octets })
+    if (!joint.ok) avertissements.push('fichier_refuse')
+  }
+  return avertissements
+}
+
+/** Crée les liens d'un objet créé (références `#cle` résolues sur les ID attribués) ; renvoie la première erreur, `null` si tout passe. */
+const creerLiens = async (cas: CasCreation, obj: ObjetProposition, ids: ReadonlyMap<string, string>): Promise<ErreurCommande | null> => {
+  const source = ids.get(obj.cle)
+  if (source === undefined) return null
+  for (const l of obj.liens) {
+    const cible = estRef(l.cible) ? ids.get(l.cible.slice(1)) : l.cible
+    const lien = cible === undefined ? undefined : ({ type: l.type, cible, ...l.attributs } as Lien)
+    const r = lien === undefined ? err(validation('liens', 'reference_invalide')) : await cas.gererLien({ id: source as ObjetId, action: 'ajouter', lien })
+    if (!r.ok) return r.erreur
+  }
+  return null
+}
+
 /**
  * Exécute une proposition : commandes de création dans l'ordre du code, marquage, pièces jointes, puis liens. S'arrête au premier échec.
  * Chaque écriture porte `canal: assistant` et le repère de la saisie (RG-TRC-06) : la création elle-même n'a pas de version précédente à
@@ -62,26 +95,12 @@ const executer = async (deps: DepsChat, casTraces: (trace: TraceSaisie) => CasCr
     resultat.push({ cle: obj.cle, id: cree.valeur.id })
     const marque = await marquer({ ...deps, depot: tracerSaisie(deps.depot, trace(action)) }, cree.valeur.id, utilisateur)
     if (!marque.ok) return echec(marque.erreur, obj.cle)
-    for (const f of obj.fichiers) {
-      const meta = conv.fichiers.find((x) => x.id === f)
-      const octets = meta === undefined ? undefined : await deps.conversations?.lireFichier(utilisateur, conv.id, meta.id)
-      if (meta === undefined || octets === undefined) {
-        avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), 'fichier_indisponible'])
-        continue
-      }
-      const joint = await casTraces(trace('joindreDocument')).joindreDocument({ id: cree.valeur.id, nom: meta.nom, contenu: octets })
-      if (!joint.ok) avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), 'fichier_refuse'])
-    }
+    const avert = await joindreFichiers(deps, casTraces(trace('joindreDocument')), utilisateur, conv, cree.valeur.id, obj.fichiers)
+    if (avert.length > 0) avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), ...avert])
   }
   for (const obj of p.objets) {
-    const source = ids.get(obj.cle)
-    if (source === undefined) continue
-    for (const l of obj.liens) {
-      const cible = estRef(l.cible) ? ids.get(l.cible.slice(1)) : l.cible
-      const lien = cible === undefined ? undefined : ({ type: l.type, cible, ...l.attributs } as Lien)
-      const r = lien === undefined ? err(validation('liens', 'reference_invalide')) : await cas.gererLien({ id: source as ObjetId, action: 'ajouter', lien })
-      if (!r.ok) return echec(r.erreur, obj.cle)
-    }
+    const echecLien = await creerLiens(cas, obj, ids)
+    if (echecLien !== null) return echec(echecLien, obj.cle)
   }
   return { resultat, erreur: null, avertissements }
 }
@@ -261,6 +280,34 @@ export const confirmerProposition =
     return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale, deps.horloge.maintenant()))
   }
 
+type RepereSaisieModif = ReturnType<typeof repereSaisie>
+type ResultatModification = { bilan: BilanEtape[]; erreur: Proposition['erreur']; nbPrealables: number }
+
+/** Exécute une modification : objet relu et empreinte contrôlée, préalables, puis étapes ; arrêt au premier échec. */
+const executerModification = async (
+  deps: DepsChat, casTraces: (trace: TraceSaisie) => CasSaisie, prealables: CasPrealables, repere: RepereSaisieModif,
+  p: Proposition, m: NonNullable<Proposition['modification']>,
+): Promise<ResultatModification> => {
+  const chargee = await chargerCible(deps, m.cible)
+  if (typeof chargee === 'string') return { bilan: [], erreur: { code: 'objet_introuvable' }, nbPrealables: 0 }
+  if (empreinteObjet(chargee.objet) !== m.empreinte) return { bilan: [], erreur: { code: 'conflit_modification' }, nbPrealables: 0 }
+  const etapes = planifierSaisie(chargee.cible, m.changements)
+  // Préalables avant les commandes : un échec laisse toutes les étapes `non_tentee` et n'écrit rien d'autre. Les rôles des étapes sont
+  // contrôlés **avant** d'écrire le préalable : aucun portefeuille n'est créé si une étape sera refusée.
+  const refusee = p.prealables.length === 0 ? undefined : etapes.find((e) => premierRefus(deps, [e.commande]) !== undefined)
+  const avant = refusee !== undefined
+    ? { bilan: prealablesNonTentes(p), erreur: REFUS_ROLE as NonNullable<BilanEtape['erreur']> | null }
+    : await executerPrealables(prealables, p.prealables)
+  const nbPrealables = avant.bilan.length
+  if (avant.erreur !== null) {
+    const erreurPrealable = avant.erreur
+    const bilan = [...avant.bilan, ...etapes.map((e): BilanEtape => (e === refusee ? { commande: e.commande, statut: 'echec', erreur: erreurPrealable } : { commande: e.commande, statut: 'non_tentee', erreur: null }))]
+    return { bilan, erreur: erreurPrealable, nbPrealables }
+  }
+  const fait = await executerEtapes(deps, casTraces, repere, chargee.objet.id, etapes, m.source === null ? null : { genre: m.source.genre, nom: m.source.nom })
+  return { bilan: [...avant.bilan, ...fait.bilan], erreur: fait.erreur, nbPrealables }
+}
+
 /**
  * Confirme une modification (UX-E13-L1) : **le second chemin qui écrit**. `prendreProposition` (jeton à usage unique, `en_attente` → `en_cours`,
  * expiration), relecture de l'objet et empreinte (`conflit_modification` : rien n'est écrit), `planifierSaisie`, puis chaque commande dans
@@ -278,30 +325,7 @@ export const confirmerModification =
     const { id, proposition: p } = prise.valeur
     const m = p.modification
     if (m === null) return err(validation('proposition', 'proposition_incoherente'))
-    let bilan: BilanEtape[] = []
-    let erreur: Proposition['erreur'] = null
-    let nbPrealables = 0
-    const chargee = await chargerCible(deps, m.cible)
-    if (typeof chargee === 'string') erreur = { code: 'objet_introuvable' }
-    else if (empreinteObjet(chargee.objet) !== m.empreinte) erreur = { code: 'conflit_modification' }
-    else {
-      const etapes = planifierSaisie(chargee.cible, m.changements)
-      // Préalables avant les commandes : un échec laisse toutes les étapes `non_tentee` et n'écrit rien d'autre. Les rôles des étapes sont
-      // contrôlés **avant** d'écrire le préalable : aucun portefeuille n'est créé si une étape sera refusée.
-      const refusee = p.prealables.length === 0 ? undefined : etapes.find((e) => premierRefus(deps, [e.commande]) !== undefined)
-      const avant = refusee !== undefined
-        ? { bilan: prealablesNonTentes(p), erreur: REFUS_ROLE as NonNullable<BilanEtape['erreur']> | null }
-        : await executerPrealables(prealables, p.prealables)
-      nbPrealables = avant.bilan.length
-      if (avant.erreur !== null) {
-        bilan = [...avant.bilan, ...etapes.map((e): BilanEtape => (e === refusee ? { commande: e.commande, statut: 'echec', erreur: avant.erreur } : { commande: e.commande, statut: 'non_tentee', erreur: null }))]
-        erreur = avant.erreur
-      } else {
-        const fait = await executerEtapes(deps, casTraces, repereSaisie(id, p.id), chargee.objet.id, etapes, m.source === null ? null : { genre: m.source.genre, nom: m.source.nom })
-        bilan = [...avant.bilan, ...fait.bilan]
-        erreur = fait.erreur
-      }
-    }
+    const { bilan, erreur, nbPrealables } = await executerModification(deps, casTraces, prealables, repereSaisie(id, p.id), p, m)
     const r2 = await majConversation(deps, utilisateur, id, (c) => {
       const courante = trouver(c, p.id) ?? p
       return ok(remplacer(c, { ...courante, statut: erreur === null ? 'executee' : 'echec', erreur, modification: courante.modification === null ? null : { ...courante.modification, bilan } }))
@@ -330,6 +354,35 @@ export const annulerProposition =
     return p === undefined ? err({ code: 'objet_introuvable', id: entree.proposition }) : ok(vueProposition(p, deps.horloge.maintenant()))
   }
 
+/** Refus de modifier une proposition : déjà traitée, jeton invalide, ou proposition d'un genre non modifiable ; `null` si elle l'est. */
+const controlerModifiable = (courante: Proposition, jeton: string): ErreurCommande | null => {
+  if (courante.statut !== 'en_attente') return dejaFait(courante)
+  if (!egal(courante.jeton, jeton)) return validation('jeton', 'jeton_invalide')
+  if (courante.collecte !== null) return validation('proposition', 'collecte_non_modifiable')
+  if (courante.modification !== null) return validation('proposition', 'modification_non_modifiable')
+  if (courante.creation !== null) return validation('proposition', 'creation_non_modifiable')
+  if (courante.masse !== null) return validation('proposition', 'masse_non_modifiable')
+  return null
+}
+
+/** Applique les modifications de champs aux objets proposés et les revalide ; `null` ou vide retire le champ (jamais effacé par une valeur factice). */
+const appliquerModifications = (
+  proposes: readonly ObjetPropose[], modifications: readonly { cle: string; champs: Readonly<Record<string, string | number | boolean | null>> }[],
+): Result<ObjetPropose[], ErreurCommande> => {
+  const objets: ObjetPropose[] = []
+  for (const o of proposes) {
+    let champs: Record<string, unknown> = { ...o.champs }
+    for (const m of modifications.filter((x) => x.cle === o.cle)) {
+      const retires = new Set(Object.entries(m.champs).filter(([, v]) => v === null || v === '').map(([k]) => k))
+      champs = Object.fromEntries([...Object.entries(champs).filter(([k]) => !retires.has(k)), ...Object.entries(m.champs).filter(([k]) => !retires.has(k))])
+    }
+    const lu = ObjetPropose.safeParse({ ...o, champs })
+    if (!lu.success) return err(validation(`modifications.${o.cle}`, 'valeur_invalide'))
+    objets.push(lu.data)
+  }
+  return ok(objets)
+}
+
 /**
  * Modifie les champs d'une proposition en attente (texte, choix, nombres) : tout est revalidé, la synthèse est refaite, un NOUVEAU
  * jeton est émis et l'ancien devient caduc ; l'expiration repart.
@@ -348,25 +401,11 @@ export const modifierProposition =
     if (!r.ok) return r
     const courante = trouver(r.valeur, entree.proposition)
     if (courante === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
-    if (courante.statut !== 'en_attente') return err(dejaFait(courante))
-    if (!egal(courante.jeton, entree.jeton)) return err(validation('jeton', 'jeton_invalide'))
-    if (courante.collecte !== null) return err(validation('proposition', 'collecte_non_modifiable'))
-    if (courante.modification !== null) return err(validation('proposition', 'modification_non_modifiable'))
-    if (courante.creation !== null) return err(validation('proposition', 'creation_non_modifiable'))
-    if (courante.masse !== null) return err(validation('proposition', 'masse_non_modifiable'))
-    const objets: ObjetPropose[] = []
-    for (const o of courante.objets) {
-      let champs: Record<string, unknown> = { ...o.champs }
-      for (const m of entree.modifications.filter((x) => x.cle === o.cle)) {
-        // `null` ou vide : le champ est retiré (jamais effacé par une valeur factice).
-        const retires = new Set(Object.entries(m.champs).filter(([, v]) => v === null || v === '').map(([k]) => k))
-        champs = Object.fromEntries([...Object.entries(champs).filter(([k]) => !retires.has(k)), ...Object.entries(m.champs).filter(([k]) => !retires.has(k))])
-      }
-      const lu = ObjetPropose.safeParse({ ...o, champs })
-      if (!lu.success) return err(validation(`modifications.${o.cle}`, 'valeur_invalide'))
-      objets.push(lu.data)
-    }
-    const nouvelle = await construireProposition({ deps, utilisateur: { id: utilisateur.id, roles: utilisateur.roles }, conversation: r.valeur, donneesLues: courante.fondeeSurDonnees }, objets, { id: courante.id, jeton: aleatoire.jeton(24), fondee: courante.fondeeSurDonnees })
+    const interdit = controlerModifiable(courante, entree.jeton)
+    if (interdit !== null) return err(interdit)
+    const objets = appliquerModifications(courante.objets, entree.modifications)
+    if (!objets.ok) return objets
+    const nouvelle = await construireProposition({ deps, utilisateur: { id: utilisateur.id, roles: utilisateur.roles }, conversation: r.valeur, donneesLues: courante.fondeeSurDonnees }, objets.valeur, { id: courante.id, jeton: aleatoire.jeton(24), fondee: courante.fondeeSurDonnees })
     if ('erreur' in nouvelle) return err(validation(nouvelle.erreur.chemin ?? '', nouvelle.erreur.code))
     const ecrit = await majConversation(deps, utilisateur.id, id.data, (c) => {
       const p = trouver(c, courante.id)

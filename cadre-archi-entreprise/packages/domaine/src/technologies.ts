@@ -135,28 +135,40 @@ export type SaisieVersion = {
  * corriger une version synchronisée, dont les dates de la source passent dans `valeurSource`. `suivreSource` : nouvelle version sans
  * date (la synchronisation la remplira), ou retour à la source d'une version corrigée (`valeurSource` redevient les dates).
  */
+/** Version qui suit la source : `null` si elle la suit déjà (rien à changer). */
+const versionQuiSuitLaSource = (tech: Technologie, existante: VersionTechnologie | undefined, cycle: string): Result<VersionTechnologie | null, ErreurMetier> => {
+  if (tech.produitEndoflife === null) return refus('suivreSource', 'produit_absent')
+  if (existante === undefined) return ok(VersionTechnologie.parse({ cycle, source: 'endoflife' }))
+  if (existante.source === 'endoflife') return ok(null)
+  return ok({ ...existante, ...(existante.valeurSource ?? {}), source: 'endoflife', motif: null, valeurSource: null })
+}
+
+/** Version saisie à la main : dates contrôlées, motif obligatoire pour corriger une version synchronisée (les dates de la source passent dans `valeurSource`). */
+const versionSaisieManuellement = (saisie: SaisieVersion, existante: VersionTechnologie | undefined, cycle: string): Result<VersionTechnologie, ErreurMetier> => {
+  const dates = DatesVersion.safeParse(saisie.dates ?? {})
+  if (!dates.success) return refus(`dates.${dates.error.issues[0]?.path.join('.') ?? ''}`, 'valeur_invalide')
+  if (!datesCoherentes(dates.data)) return refus('dates', 'dates_incoherentes')
+  const motif = typeof saisie.motif === 'string' && saisie.motif.trim() !== '' ? saisie.motif.trim() : null
+  if (motif !== null && motif.length > 500) return refus('motif', 'trop_long')
+  if (existante === undefined) return ok(VersionTechnologie.parse({ cycle, ...dates.data, source: 'manuelle', motif }))
+  if (existante.source !== 'endoflife') return ok({ ...existante, ...dates.data, motif: motif ?? existante.motif })
+  if (motif === null) return refus('motif', 'motif_requis')
+  return ok({ ...existante, ...dates.data, source: 'manuelle', motif, valeurSource: datesDe(existante) })
+}
+
+/**
+ * Ajoute ou corrige une version (RG-TEC-02, 04 ; LLD N4-5). Manuelle : dates saisies (non fournies = nulles), motif obligatoire pour
+ * corriger une version synchronisée, dont les dates de la source passent dans `valeurSource`. `suivreSource` : nouvelle version sans
+ * date (la synchronisation la remplira), ou retour à la source d'une version corrigée (`valeurSource` redevient les dates).
+ */
 export const enregistrerVersionDans = (tech: Technologie, saisie: SaisieVersion): Result<Technologie, ErreurMetier> => {
   const cycle = CycleTechnologie.safeParse(saisie.cycle)
   if (!cycle.success) return refus('cycle', 'valeur_invalide')
   const existante = tech.versions.find((v) => v.cycle === cycle.data)
-  let version: VersionTechnologie
-  if (saisie.suivreSource === true) {
-    if (tech.produitEndoflife === null) return refus('suivreSource', 'produit_absent')
-    if (existante === undefined) version = VersionTechnologie.parse({ cycle: cycle.data, source: 'endoflife' })
-    else if (existante.source === 'endoflife') return ok(tech)
-    else version = { ...existante, ...(existante.valeurSource ?? {}), source: 'endoflife', motif: null, valeurSource: null }
-  } else {
-    const dates = DatesVersion.safeParse(saisie.dates ?? {})
-    if (!dates.success) return refus(`dates.${dates.error.issues[0]?.path.join('.') ?? ''}`, 'valeur_invalide')
-    if (!datesCoherentes(dates.data)) return refus('dates', 'dates_incoherentes')
-    const motif = typeof saisie.motif === 'string' && saisie.motif.trim() !== '' ? saisie.motif.trim() : null
-    if (motif !== null && motif.length > 500) return refus('motif', 'trop_long')
-    if (existante === undefined) version = VersionTechnologie.parse({ cycle: cycle.data, ...dates.data, source: 'manuelle', motif })
-    else if (existante.source === 'endoflife') {
-      if (motif === null) return refus('motif', 'motif_requis')
-      version = { ...existante, ...dates.data, source: 'manuelle', motif, valeurSource: datesDe(existante) }
-    } else version = { ...existante, ...dates.data, motif: motif ?? existante.motif }
-  }
+  const lue = saisie.suivreSource === true ? versionQuiSuitLaSource(tech, existante, cycle.data) : versionSaisieManuellement(saisie, existante, cycle.data)
+  if (!lue.ok) return lue
+  const version = lue.valeur
+  if (version === null) return ok(tech)
   if (existante === undefined && tech.versions.length >= MAX_VERSIONS_TECHNOLOGIE) return refus('versions', 'catalogue_versions_plein')
   const versions = existante === undefined ? [...tech.versions, version] : tech.versions.map((v) => (v.cycle === version.cycle ? version : v))
   return ok({ ...tech, versions })
@@ -263,44 +275,53 @@ export const MOIS_ALERTE_CATALOGUE = 24
 
 type AppCatalogue = AvecLiens & { readonly id: string; readonly criticite: string }
 
+type CumulCatalogue = {
+  versions: number
+  nonPositionnees: number
+  classees: number
+  readonly parPosition: { invest: number; strategic: number; tolerate: number; decommission: number }
+  readonly dates: { endoflife: number; manuelle: number }
+  readonly enAlerte: Set<string>
+  readonly appsEnAlerte: Set<string>
+}
+
+/** Lignes et compteurs d'une technologie : une ligne par version (ou une ligne sans version). */
+const ajouterTechnologie = (t: Technologie, applications: readonly AppCatalogue[], aujourdhui: string, avant: string, lignes: LigneCatalogue[], cumul: CumulCatalogue): void => {
+  const base = { technologie: t.id, titre: t.titre, categorie: t.categorie, statut: t.statut, produitEndoflife: t.produitEndoflife, rattachement: etatRattachement(t) }
+  if (t.statut === 'active' && t.versions.some((v) => v.position !== null)) cumul.classees += 1
+  if (t.versions.length === 0) lignes.push({ ...base, cycle: null, position: null, finRetenue: null, finAtteinte: false, niveau: null, source: null, sansCalendrier: false, applications: 0 })
+  for (const v of t.versions) {
+    const apps = applicationsDeVersion(applications, t.id, v.cycle)
+    const fin = finRetenue(v)
+    const atteinte = finAtteinteSansDate(v)
+    lignes.push({ ...base, cycle: v.cycle, position: v.position, finRetenue: fin, finAtteinte: atteinte, niveau: niveauVersion(v, aujourdhui), source: v.source, sansCalendrier: v.sansCalendrier, applications: apps.length })
+    if ((atteinte || (fin !== null && fin < avant)) && apps.length > 0) {
+      cumul.enAlerte.add(refVersion(t.id, v.cycle))
+      for (const a of apps) cumul.appsEnAlerte.add(a)
+    }
+    if (t.statut !== 'active') continue
+    cumul.versions += 1
+    if (v.position === null) cumul.nonPositionnees += 1
+    else cumul.parPosition[v.position] += 1
+    cumul.dates[v.source] += 1
+  }
+}
+
 /** Catalogue (RG-TEC-10) : une ligne par technologie et version, compteurs, alerte. Trié par catégorie, nom, version. */
 export const catalogueTechnologies = (technologies: readonly Technologie[], applications: readonly AppCatalogue[], aujourdhui: string): CatalogueTechnologies => {
   const ordreCategorie = CategorieTechnologie.options
   const triees = technologies.toSorted((a, b) => ordreCategorie.indexOf(a.categorie) - ordreCategorie.indexOf(b.categorie) || a.titre.localeCompare(b.titre) || a.id.localeCompare(b.id))
   const lignes: LigneCatalogue[] = []
-  const parPosition = { invest: 0, strategic: 0, tolerate: 0, decommission: 0 }
-  let versions = 0
-  let nonPositionnees = 0
-  let classees = 0
-  const dates = { endoflife: 0, manuelle: 0 }
-  const avant = ajouterMois(aujourdhui, MOIS_ALERTE_CATALOGUE)
-  const enAlerte = new Set<string>()
-  const appsEnAlerte = new Set<string>()
-  for (const t of triees) {
-    const base = { technologie: t.id, titre: t.titre, categorie: t.categorie, statut: t.statut, produitEndoflife: t.produitEndoflife, rattachement: etatRattachement(t) }
-    if (t.statut === 'active' && t.versions.some((v) => v.position !== null)) classees += 1
-    if (t.versions.length === 0) lignes.push({ ...base, cycle: null, position: null, finRetenue: null, finAtteinte: false, niveau: null, source: null, sansCalendrier: false, applications: 0 })
-    for (const v of t.versions) {
-      const apps = applicationsDeVersion(applications, t.id, v.cycle)
-      const fin = finRetenue(v)
-      const atteinte = finAtteinteSansDate(v)
-      lignes.push({ ...base, cycle: v.cycle, position: v.position, finRetenue: fin, finAtteinte: atteinte, niveau: niveauVersion(v, aujourdhui), source: v.source, sansCalendrier: v.sansCalendrier, applications: apps.length })
-      if ((atteinte || (fin !== null && fin < avant)) && apps.length > 0) {
-        enAlerte.add(refVersion(t.id, v.cycle))
-        for (const a of apps) appsEnAlerte.add(a)
-      }
-      if (t.statut !== 'active') continue
-      versions += 1
-      if (v.position === null) nonPositionnees += 1
-      else parPosition[v.position] += 1
-      dates[v.source] += 1
-    }
+  const cumul: CumulCatalogue = {
+    versions: 0, nonPositionnees: 0, classees: 0, parPosition: { invest: 0, strategic: 0, tolerate: 0, decommission: 0 }, dates: { endoflife: 0, manuelle: 0 }, enAlerte: new Set<string>(), appsEnAlerte: new Set<string>(),
   }
-  const criticiteHaute = applications.filter((a) => appsEnAlerte.has(a.id) && a.criticite === 'haute').length
+  const avant = ajouterMois(aujourdhui, MOIS_ALERTE_CATALOGUE)
+  for (const t of triees) ajouterTechnologie(t, applications, aujourdhui, avant, lignes, cumul)
+  const criticiteHaute = applications.filter((a) => cumul.appsEnAlerte.has(a.id) && a.criticite === 'haute').length
   return {
     lignes,
-    compteurs: { technologies: technologies.filter((t) => t.statut === 'active').length, versions, parPosition, nonPositionnees, classees, dates },
-    alerte: { avant, versions: enAlerte.size, applications: appsEnAlerte.size, criticiteHaute },
+    compteurs: { technologies: technologies.filter((t) => t.statut === 'active').length, versions: cumul.versions, parPosition: cumul.parPosition, nonPositionnees: cumul.nonPositionnees, classees: cumul.classees, dates: cumul.dates },
+    alerte: { avant, versions: cumul.enAlerte.size, applications: cumul.appsEnAlerte.size, criticiteHaute },
   }
 }
 

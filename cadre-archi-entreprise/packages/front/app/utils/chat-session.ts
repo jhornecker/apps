@@ -81,6 +81,18 @@ export const codeDeReponse = async (r: Response): Promise<string> => {
   }
 }
 
+/** Le bloc que porte un événement du flux (question, action, proposition…) ; `undefined` pour tout autre événement. */
+const blocDeEvenement = (e: EvenementFlux): BlocChat | undefined => {
+  switch (e.type) {
+    case 'question': return { type: 'question', question: e.question, choix: e.choix, ...(e.extrait === undefined ? {} : { extrait: e.extrait }), ...(e.groupes === undefined ? {} : { groupes: e.groupes }) }
+    case 'question_tableau': return { type: 'question_tableau', lecture: e.lecture, question: e.question }
+    case 'action': return { type: 'action', code: e.code, objet: e.objet }
+    case 'correspondance': return { type: 'correspondance', correspondance: e.correspondance }
+    case 'proposition': case 'resultat': return { type: e.type, proposition: e.proposition }
+    default: return undefined
+  }
+}
+
 /**
  * Session du chat : état partagé du panneau (ouvert ou réduit, conversations, tour en cours) et ses actions. Le serveur est la
  * source de vérité : à la fin d'un tour, la conversation est relue ; les messages « locaux » ne servent qu'à montrer le flux.
@@ -237,6 +249,13 @@ export const creerSessionChat = (outils: OutilsChat) => {
     }
   }
 
+  /** Ajoute un bloc à la dernière réponse locale de l'assistant, ou en ouvre une. */
+  const ajouterBloc = (bloc: BlocChat, vus: readonly string[]): void => {
+    const dernier = locaux.value.at(-1)
+    if (dernier?.role === 'assistant') locaux.value = [...locaux.value.slice(0, -1), { ...dernier, blocs: [...dernier.blocs, bloc] }]
+    else locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: '', outils: [...vus], blocs: [bloc], coupee: false }]
+  }
+
   const appliquer = (e: EvenementFlux, vus: string[]): void => {
     if (e.type === 'outil') {
       if (e.statut === 'en_cours') outil.value = e.nom
@@ -247,19 +266,30 @@ export const creerSessionChat = (outils: OutilsChat) => {
     } else if (e.type === 'texte') {
       locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: e.fragment, outils: [...vus], blocs: [], coupee: false }]
       vus.length = 0
-    } else if (e.type === 'question' || e.type === 'question_tableau' || e.type === 'action' || e.type === 'proposition' || e.type === 'resultat' || e.type === 'correspondance') {
-      const bloc: BlocChat = e.type === 'question' ? { type: 'question', question: e.question, choix: e.choix, ...(e.extrait === undefined ? {} : { extrait: e.extrait }), ...(e.groupes === undefined ? {} : { groupes: e.groupes }) }
-        : e.type === 'question_tableau' ? { type: 'question_tableau', lecture: e.lecture, question: e.question }
-        : e.type === 'action' ? { type: 'action', code: e.code, objet: e.objet }
-        : e.type === 'correspondance' ? { type: 'correspondance', correspondance: e.correspondance } : { type: e.type, proposition: e.proposition }
-      const dernier = locaux.value.at(-1)
-      if (dernier?.role === 'assistant') locaux.value = [...locaux.value.slice(0, -1), { ...dernier, blocs: [...dernier.blocs, bloc] }]
-      else locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: '', outils: [...vus], blocs: [bloc], coupee: false }]
     } else if (e.type === 'erreur') {
       erreur.value = e.code
       detailErreur.value = e.parametres === undefined ? null : { code: e.code, parametres: e.parametres }
+    } else if (e.type === 'fin') degrade.value = e.degrade
+    else {
+      const bloc = blocDeEvenement(e)
+      if (bloc !== undefined) ajouterBloc(bloc, vus)
     }
-    else if (e.type === 'fin') degrade.value = e.degrade
+  }
+
+  /** Lit la réponse du serveur (flux ou texte d'un bloc) et applique chaque événement. */
+  const consommer = async (r: Response, vus: string[]): Promise<void> => {
+    const analyse = creerAnalyseurSse()
+    if (r.body === null) {
+      for (const e of analyse(await r.text() + '\n\n')) appliquer(e, vus)
+      return
+    }
+    const lecteur = r.body.getReader()
+    const decodeur = new TextDecoder()
+    for (;;) {
+      const lu = await lecteur.read()
+      if (lu.done) break
+      for (const e of analyse(decodeur.decode(lu.value, { stream: true }))) appliquer(e, vus)
+    }
   }
 
   const envoyer = async (texte: string, reponse?: { correspondance: string; choix: ChoixCorrespondanceApi }, reponseQuestion?: ReponseQuestionApi): Promise<void> => {
@@ -282,17 +312,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
         locaux.value = []
         return
       }
-      const analyse = creerAnalyseurSse()
-      if (r.body === null) for (const e of analyse(await r.text() + '\n\n')) appliquer(e, vus)
-      else {
-        const lecteur = r.body.getReader()
-        const decodeur = new TextDecoder()
-        for (;;) {
-          const lu = await lecteur.read()
-          if (lu.done) break
-          for (const e of analyse(decodeur.decode(lu.value, { stream: true }))) appliquer(e, vus)
-        }
-      }
+      await consommer(r, vus)
     } catch (e) {
       if (controleur.signal.aborted) return
       erreur.value = estDelaiDepasse(e) ? 'api_delai' : 'connexion_perdue'
