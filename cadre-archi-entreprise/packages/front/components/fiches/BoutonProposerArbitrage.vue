@@ -74,5 +74,5 @@ const proposer = async (): Promise<void> => {
 <style scoped>
 .arbitrage { display: inline-flex; align-items: center; gap: 0.6rem; }
 .info { color: var(--texte-secondaire); font-size: 0.85rem; }
-.erreur { color: var(--statut-ecart); font-size: 0.85rem; }
+.erreur { color: var(--texte-ecart); font-size: 0.85rem; }
 </style>

@@ -107,7 +107,7 @@ const traite = computed(() =>
 .calc { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; margin: 0; font-size: 0.88rem; }
 .calc dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .eg { border-top: 1px solid var(--bordure); padding-top: 0.35rem; font-weight: 700; }
-.depasse { color: var(--statut-ecart); }
+.depasse { color: var(--texte-ecart); }
 .sous { color: var(--statut-conforme); }
 @media (max-width: 760px) { .deuxcol { grid-template-columns: 1fr; } }
 </style>

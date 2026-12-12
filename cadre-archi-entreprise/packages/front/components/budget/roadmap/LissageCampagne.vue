@@ -182,5 +182,5 @@ ul { margin: 0; padding-left: 1.1rem; }
 .commentaire { margin: 0.9rem 0 0; padding: 0.6rem 0.8rem; border-left: 3px solid var(--couleur-accent); background: var(--surface-douce); }
 .commentaire figcaption { font-size: 0.75rem; color: var(--texte-secondaire); }
 .commentaire p { margin: 0.2rem 0 0; white-space: pre-wrap; }
-.refus { color: var(--statut-ecart); }
+.refus { color: var(--texte-ecart); }
 </style>

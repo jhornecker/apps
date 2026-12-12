@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
 import { periodeDeCampagne, type LigneGrilleCampagneApi } from '~/utils/grille-campagne'
@@ -49,8 +49,43 @@ const actif = computed(() => props.edition && l.value.modifiable.retention)
 const sortie = (e: FocusEvent): void => {
   if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) ouvert.value = false
 }
-const choisir = (o: Option): void => {
+const declencheur = ref<HTMLButtonElement | null>(null)
+const liste = ref<HTMLUListElement | null>(null)
+/** Options atteignables au clavier : les indisponibles sont désactivées, donc hors du parcours. */
+const focusables = (): HTMLButtonElement[] => [...(liste.value?.querySelectorAll<HTMLButtonElement>('button.option:not(:disabled)') ?? [])]
+const focaliser = (i: number): void => {
+  const b = focusables()
+  if (b.length === 0) return
+  b[((i % b.length) + b.length) % b.length]?.focus()
+}
+const ouvrir = async (): Promise<void> => {
+  ouvert.value = true
+  await nextTick()
+  const b = focusables()
+  const i = b.findIndex((x) => x.getAttribute('aria-checked') === 'true')
+  focaliser(Math.max(i, 0))
+}
+const fermer = (rendreFocus: boolean): void => {
   ouvert.value = false
+  if (rendreFocus) declencheur.value?.focus()
+}
+const basculer = (): void => { if (ouvert.value) fermer(false); else void ouvrir() }
+const clavierDeclencheur = (e: KeyboardEvent): void => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); void ouvrir() }
+}
+const clavierListe = (e: KeyboardEvent): void => {
+  const b = focusables()
+  const i = b.indexOf(document.activeElement as HTMLButtonElement)
+  if (e.key === 'ArrowDown') focaliser(i + 1)
+  else if (e.key === 'ArrowUp') focaliser(i - 1)
+  else if (e.key === 'Home') focaliser(0)
+  else if (e.key === 'End') focaliser(b.length - 1)
+  else if (e.key === 'Tab') { fermer(false); return }
+  else return
+  e.preventDefault()
+}
+const choisir = (o: Option): void => {
+  fermer(true)
   if (!o.courant && o.indisponible !== true) emit('statut', o.choix)
 }
 </script>
@@ -58,19 +93,21 @@ const choisir = (o: Option): void => {
 <template>
   <span
     class="menu-statut"
-    @keydown.esc="ouvert = false"
+    @keydown.esc="fermer(true)"
     @focusout="sortie"
   >
     <button
+      ref="declencheur"
       type="button"
       class="declencheur"
       :disabled="!actif"
       aria-haspopup="menu"
       :aria-expanded="ouvert"
       :aria-controls="idListe"
-      :title="t('budget.arbitrer.menu.titre', { id: l.initiative })"
+      :aria-label="`${courante.libelle} : ${t('budget.arbitrer.menu.titre', { id: l.initiative })}`"
       :data-testid="`retention-${l.initiative}`"
-      @click="ouvert = !ouvert"
+      @click="basculer"
+      @keydown="clavierDeclencheur"
     >
       <Pill
         :libelle="courante.libelle"
@@ -85,9 +122,12 @@ const choisir = (o: Option): void => {
     <ul
       v-if="ouvert && actif"
       :id="idListe"
+      ref="liste"
       class="liste"
       role="menu"
+      :aria-label="t('budget.arbitrer.menu.titre', { id: l.initiative })"
       :data-testid="`menu-${l.initiative}`"
+      @keydown="clavierListe"
     >
       <li
         v-for="o in options"
@@ -98,6 +138,7 @@ const choisir = (o: Option): void => {
           type="button"
           role="menuitemradio"
           class="option"
+          tabindex="-1"
           :aria-checked="o.courant"
           :disabled="o.indisponible === true"
           :data-testid="`statut-${l.initiative}-${o.cle}`"

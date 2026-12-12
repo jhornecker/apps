@@ -135,3 +135,24 @@ describe.each(THEMES)('ligne qui remplace une valeur, thème %s', (theme) => {
     expect(rapport(val('--appui-remplace-trait'), val('--surface'))).toBeGreaterThanOrEqual(3)
   })
 })
+
+/** Texte rouge (écarts, dépassements, erreurs) : `--texte-ecart`, jamais `--statut-ecart` qui n'atteint pas 4,5:1 sur la surface douce ni en thème sombre (TECH-E02-F07). */
+describe.each(THEMES)('texte rouge, thème %s', (theme) => {
+  const v = lire(theme)
+  const val = (nom: string): string => v.get(nom) ?? ''
+  it('--texte-ecart lisible sur le fond, la surface et la surface douce (au moins 4,5:1)', () => {
+    for (const fond of ['--fond', '--surface', '--surface-douce']) expect(rapport(val('--texte-ecart'), val(fond)), fond).toBeGreaterThanOrEqual(4.5)
+  })
+  it('le texte posé sur un aplat --statut-ecart est lisible (au moins 4,5:1)', () => {
+    expect(rapport(val('--couleur-sur-statut') || '#ffffff', val('--statut-ecart') || lire('clair').get('--statut-ecart') || '')).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('aucun composant n\'écrit du texte en --statut-ecart', () => {
+  it('la propriété color n\'utilise jamais --statut-ecart directement', async () => {
+    const { globSync } = await import('node:fs')
+    const fautifs = globSync(['components/**/*.vue', 'pages/**/*.vue', 'layouts/**/*.vue'], { cwd: racine })
+      .filter((f) => /(^|[\s;{])color:\s*var\(--statut-ecart\)/m.test(readFileSync(join(racine, f), 'utf8')))
+    expect(fautifs).toEqual([])
+  })
+})

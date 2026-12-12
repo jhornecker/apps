@@ -475,5 +475,5 @@ h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; colo
 .proposition .sens :deep(.id-link) { font-size: inherit; padding: 0; background: none; }
 .boutons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .lien { position: absolute; right: 0.7rem; top: 0.5rem; background: none; border: 0; cursor: pointer; font-size: 1.3rem; line-height: 1; color: var(--texte-secondaire); }
-.erreur { color: var(--statut-ecart); }
+.erreur { color: var(--texte-ecart); }
 </style>

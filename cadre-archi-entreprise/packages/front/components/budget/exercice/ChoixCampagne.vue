@@ -194,7 +194,7 @@ const ouverte = (campagne: string): void => {
 </template>
 
 <style scoped>
-.erreur { color: var(--statut-ecart); }
+.erreur { color: var(--texte-ecart); }
 :deep(tr.courante) { background: color-mix(in srgb, var(--couleur-accent) 6%, var(--surface)); }
 :deep(tr.prevue) { color: var(--texte-secondaire); }
 .gestes { display: flex; gap: 0.6rem; justify-content: flex-end; align-items: center; }

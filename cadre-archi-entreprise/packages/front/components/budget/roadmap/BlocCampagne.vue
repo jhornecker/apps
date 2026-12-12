@@ -158,6 +158,6 @@ const decalage = computed(() => (glisse.value?.actif === true ? { transform: `tr
 .projetee .corps { background: var(--surface); border-color: var(--c); }
 .etat { flex: none; color: var(--texte-secondaire); font-size: 0.75rem; }
 .titre { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; }
-.glyphe { flex: none; color: var(--statut-ecart); }
+.glyphe { flex: none; color: var(--texte-ecart); }
 .cout { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>
