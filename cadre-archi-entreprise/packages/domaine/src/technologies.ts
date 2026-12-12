@@ -181,7 +181,7 @@ const normaliser = (texte: string): string =>
 
 /** Produit endoflife.date proposé pour un nom (LLD N4-4) : « Node.js » → `nodejs`, « Windows Server » → `windows-server`. Jamais écrit d'office. */
 export const proposerProduit = (nom: string): string | null => {
-  const candidat = normaliser(nom).replace(/\.js\b/g, 'js').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  const candidat = normaliser(nom).replace(/\.js\b/g, 'js').replace(/[^a-z0-9]+/g, '-').replace(/(?:^-+)|(?:-+$)/g, '')
   return ProduitEndoflife.safeParse(candidat).success ? candidat : null
 }
 

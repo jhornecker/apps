@@ -18,6 +18,8 @@ const ID_CADRE = /^[A-Z]{1,4}(?:-[A-Z]{1,4})?-\d{1,4}(?:-L\d{1,3})?$/
 const COURRIEL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[A-Za-z]{2,}$/
 const IBAN = /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/
 const NUMERO_PERSONNE = /^[12]\d{2}(0[1-9]|1[0-2])\d{8,10}$/
+/** Un montant écrit en texte tient en quelques dizaines de caractères ; au-delà, la regex n'est pas appliquée (pas de retour arrière sur une cellule piégée). */
+const LONGUEUR_MAX_MONTANT = 40
 const MONTANT_TEXTE = /^-?\d[\d\s\u00a0\u202f.,]*\s*(?:k|m|md)?\s*(?:€|eur|euros)$|^-?\d[\d\s\u00a0\u202f.,]*\s*(?:k|m|md)$/i
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/
 const DATE_SLASH = /^\d{1,2}[/.-]\d{1,2}[/.-]\d{4}$/
@@ -40,7 +42,7 @@ export const motifCellule = (cellule: Cellule): MotifColonne | null => {
   if (typeof cellule === 'string' && lireTrimestre(t).ok && /[tq]/i.test(t)) return 'trimestre'
   if (DATE_ISO.test(t) || DATE_SLASH.test(t)) return 'date'
   if (/^-?\d+(?:[.,]\d+)?\s*%$/.test(t)) return 'pourcentage'
-  if (typeof cellule === 'string' && MONTANT_TEXTE.test(t)) return 'montant'
+  if (typeof cellule === 'string' && t.length <= LONGUEUR_MAX_MONTANT && MONTANT_TEXTE.test(t)) return 'montant'
   return null
 }
 
@@ -90,6 +92,8 @@ export type TableauTexte = {
 }
 
 const SEPARATEURS_TEXTE = ['\t', ';', '|', ','] as const
+/** Ligne « ID : valeur » : bornée avant la regex (le motif `(.+?)\s*$` revient en arrière sur une longue ligne d'espaces). */
+const LONGUEUR_MAX_LIGNE_LISTE = 2000
 const LISTE_ID = /^\s*([A-Z]{1,4}(?:-[A-Z]{1,4})?-\d{1,4}(?:-L\d{1,3})?)\s*[:\-–—=]\s*(.+?)\s*$/
 const LIGNE_TRAIT = /^[\s|:-]{3,}$/
 
@@ -159,7 +163,7 @@ export const tableauDepuisTexte = (texte: string): TableauTexte | null => {
   // Liste « ID : valeur » : toutes les lignes qui ont cette forme, à leur rang réel.
   const liste: { rang: number; cellules: string[] }[] = []
   lignes.forEach((l, i) => {
-    const m = LISTE_ID.exec(l)
+    const m = l.length <= LONGUEUR_MAX_LIGNE_LISTE ? LISTE_ID.exec(l) : null
     if (m === null) return
     liste.push({ rang: i + 1, cellules: [m[1] ?? '', m[2] ?? ''] })
   })

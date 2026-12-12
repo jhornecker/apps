@@ -1,4 +1,4 @@
-import {
+import { comparerCodes,
   etatPlafond, lotsAvantDemarrage, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, Priorite, statutBudgetCoherent, Trimestre,
   type Initiative, type InitiativeClassable, type LigneMasse, type SignalSaisie, type StatutBudget, type TypeMasse,
 } from '@cadre/domaine'
@@ -68,7 +68,7 @@ export const alertesMasse = async (
       const parametrage = (await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))).parametrage
       const avantClassable = initiatives.map(classable)
       const apresClassable = apres.map(classable)
-      const portefeuilles = [...new Set(apres.flatMap((i) => (i.portefeuille !== null && parId.has(i.id) ? [i.portefeuille] : [])))].sort()
+      const portefeuilles = [...new Set(apres.flatMap((i) => (i.portefeuille !== null && parId.has(i.id) ? [i.portefeuille] : [])))].sort(comparerCodes)
       for (const p of portefeuilles) {
         const a = etatPlafond(avantClassable, p, parametrage)
         const b = etatPlafond(apresClassable, p, parametrage)

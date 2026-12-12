@@ -1,4 +1,4 @@
-import {
+import { numeroFinal,
   err, erreurParent, FamilleRegle, IniId, LienLot, NiveauCapacite, ok, StatutLot, DecisionId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, noteProposee, retenueImportee, TYPES_IMPORTABLES, TYPES_PREPARES,
   CLES_BUDGET_INITIATIVE, Objet as SchemaObjet,
   type Application, type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable, type TypePrepare, type Technologie, type Objet,
@@ -67,7 +67,7 @@ const remplacer = (lot: LotImport, objet: ObjetPrepare): LotImport => ({ ...lot,
 const prochainIdLot = async (zone: ZonePreparation, annee: string): Promise<string> => {
   let max = 0
   // Les ID viennent des noms (lots illisibles compris) : un lot corrompu n'est jamais réutilisé ni écrasé.
-  for (const id of await zone.identifiants()) if (id.startsWith(`IMP-${annee}-`)) max = Math.max(max, Number(/(\d+)$/.exec(id)?.[1] ?? 0))
+  for (const id of await zone.identifiants()) if (id.startsWith(`IMP-${annee}-`)) max = Math.max(max, numeroFinal(id))
   return `IMP-${annee}-${String(max + 1).padStart(3, '0')}`
 }
 

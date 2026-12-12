@@ -9,7 +9,7 @@ import type { ObjetApi } from '~/utils/fiches/types'
 
 // UX-E08-F02, RG-VPB-06 : l'écran de décision reçoit du serveur les gestes de chaque issue ; accepter une porte B franchie sans valeur
 // déclarée est annoncé désactivé (`valeur_non_declaree`), les autres issues restent permises. Aucune règle dans le front.
-const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
+const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../app/components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
 const global = { plugins: [creerI18n()], components: socle, stubs: { IdLink: true } }
 const PERMIS = { permis: true, raison: null }
 const GESTES: GestesDecisionApi = { issues: [

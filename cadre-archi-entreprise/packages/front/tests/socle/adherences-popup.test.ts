@@ -230,7 +230,7 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
   it('note bleue : première phrase en gras ; titres sans troncature ; largeur de 26 rem au plus ; filet au-dessus du pied', () => {
     const w = panneau()
     expect(w.find('.note p b').text()).toBe('Une adhérence est une suggestion de l\'appli.')
-    const src = readFileSync(resolve(__dirname, '../../components/adherences/PanneauAdherence.vue'), 'utf8')
+    const src = readFileSync(resolve(__dirname, '../../app/components/adherences/PanneauAdherence.vue'), 'utf8')
     expect(src).toContain('width: min(26rem,')
     expect(src).not.toContain('text-overflow')
     expect(src).toMatch(/\.actions \{[^}]*flex-wrap: wrap[^}]*border-top: 1px solid var\(--bordure\)/)

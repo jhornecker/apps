@@ -272,7 +272,7 @@ describe('BlocRattachement', () => {
     expect(w.emitted('ouvrir')?.[0]).toEqual(['TEC-014'])
   })
   it('aucun séparateur en dur dans les composants du rattachement (correction d’audit n° 2)', () => {
-    const sources = import.meta.glob<string>(['../../components/technologies/{RechercheProduit,BlocRattachement,DialogueRattachement}.vue', '../../pages/technologies.vue'], { query: '?raw', import: 'default', eager: true })
+    const sources = import.meta.glob<string>(['../../app/components/technologies/{RechercheProduit,BlocRattachement,DialogueRattachement}.vue', '../../app/pages/technologies.vue'], { query: '?raw', import: 'default', eager: true })
     for (const [fichier, texte] of Object.entries(sources)) {
       const gabarit = texte.slice(texte.indexOf('<template>'), texte.indexOf('<style'))
       // Une ligne de texte brut (ni balise, ni attribut, ni expression) ne porte aucun séparateur.

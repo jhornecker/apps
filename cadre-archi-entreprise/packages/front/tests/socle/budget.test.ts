@@ -401,7 +401,7 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     expect(complete.get('.budget-initiative').classes()).not.toContain('en-tiroir')
     const tiroir = await monterAvecApi(OngletBudget, { id: 'INI-012', tiroir: true })
     expect(tiroir.get('.budget-initiative').classes()).toContain('en-tiroir')
-    const source = readFileSync(join(import.meta.dirname, '../../components/budget/OngletBudget.vue'), 'utf8')
+    const source = readFileSync(join(import.meta.dirname, '../../app/components/budget/OngletBudget.vue'), 'utf8')
     expect(source).toContain('@media (min-width: 70rem) { .budget-initiative:not(.en-tiroir) .bloc')
     expect(source).toMatch(/\.budget-initiative\.en-tiroir \{ container-type: inline-size; \}/)
   })

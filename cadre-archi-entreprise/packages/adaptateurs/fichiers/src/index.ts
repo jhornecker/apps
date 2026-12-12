@@ -13,7 +13,7 @@ export { ParametrageEnjeuxFichiers } from './parametrage-enjeux.ts'
 export { ParametragePerimetresFichiers } from './parametrage-perimetres.ts'
 export { ParametrageIdeesFichiers } from './parametrage-idees.ts'
 export { JournalVisitesFichiers } from './journal-visites.ts'
-export { DepotReactionsIdeesFichiers } from './reactions-idees.ts'
+export { CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers } from './reactions-idees.ts'
 export { ParametrageNotationFichiers } from './parametrage-notation.ts'
 export { JournalSynchronisationFichiers } from './journal-synchronisation.ts'
 export {

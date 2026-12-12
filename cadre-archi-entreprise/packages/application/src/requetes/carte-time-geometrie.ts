@@ -1,4 +1,4 @@
-// Géométrie de la carte TIME (vue 780 × 560), reprise à l'identique de `front/utils/carte-time.ts` : le service de rendu reçoit des bulles
+// Géométrie de la carte TIME (vue 780 × 560), reprise à l'identique de `front/app/utils/carte-time.ts` : le service de rendu reçoit des bulles
 // déjà placées, comme l'écran. Un test compare les deux calculs (mêmes notes, mêmes rangs → mêmes positions) pour qu'ils ne divergent pas.
 
 const X0 = 70

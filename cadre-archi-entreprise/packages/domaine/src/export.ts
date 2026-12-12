@@ -39,7 +39,7 @@ export const DOSSIERS_ARCHIVE: readonly string[] = [
 ]
 
 /** Fichiers de `parametrage/` qui ne quittent jamais le référentiel : données personnelles minimales (identifiant et dates de visite du Flash, LLD flash-profil 2.5). */
-export const FICHIERS_NON_EXPORTES: readonly string[] = ['parametrage/visites.json', 'parametrage/idees-passees.json']
+export const FICHIERS_NON_EXPORTES: readonly string[] = ['parametrage/visites.json', 'parametrage/idees-passees.json', 'parametrage/correspondance-personnes.json']
 
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._()+@ -]{0,199}$/
 /** Nom admis pour un dossier ou un fichier sous un dossier de la liste blanche. */

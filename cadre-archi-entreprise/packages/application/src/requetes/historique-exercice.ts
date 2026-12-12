@@ -1,4 +1,4 @@
-import {
+import { comparerCodes,
   ClicheId as SchemaClicheId, ExerciceId, Instant, lignesHistorique, ObjetId, Personne, dernierSnapshot, err, ok, instantPhoto,
   type ClicheId, type LigneHistorique, type Result,
 } from '@cadre/domaine'
@@ -50,7 +50,7 @@ export const listerHistoriqueExercice =
     const exercice = await lireExerciceIndex(deps, lu.data.exercice)
     if (!exercice.ok) return exercice
     const snapshots = await clichesDeLExercice(deps, exercice.valeur.id)
-    const officiel = snapshots.filter((c) => c.officiel).map((c) => instantPhoto(c)).toSorted().at(-1)
+    const officiel = snapshots.filter((c) => c.officiel).map((c) => instantPhoto(c)).toSorted(comparerCodes).at(-1)
     const depuis = lu.data.depuis ?? officiel
     const dernier = dernierSnapshot(snapshots, exercice.valeur.id)
     const transitions = await transitionsDeLaCampagne(deps, exercice.valeur)

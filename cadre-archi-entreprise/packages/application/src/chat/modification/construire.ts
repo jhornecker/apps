@@ -1,4 +1,4 @@
-import {
+import { numeroFinal,
   champSaisie, Proposition, STATUTS_LOT,
   type ChangementNormalise, type Initiative, type LigneSaisie, type Objet, type PrealableSaisie, type RaisonEcartSource, type Result, type SignalSaisie, type SourceSaisie, type ValeurSaisie,
 } from '@cadre/domaine'
@@ -301,7 +301,7 @@ export const composerProposition = (
   if (c.utiles.length > LIMITES_CHAT.changementsSaisie) return { sortie: erreur({ code: 'trop_de_changements', maximum: LIMITES_CHAT.changementsSaisie }) }
   const { cible } = chargee
   const maintenant = deps.horloge.maintenant()
-  const n = conversation.propositions.reduce((m, p) => Math.max(m, Number(/(\d+)$/.exec(p.id)?.[1] ?? 0)), 0) + 1
+  const n = conversation.propositions.reduce((m, p) => Math.max(m, numeroFinal(p.id)), 0) + 1
   const titre = cible.lot?.titre ?? cible.objet.titre
   const candidate = {
     id: `PRO-${String(n)}`, jeton: aleatoire.jeton(24), creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),

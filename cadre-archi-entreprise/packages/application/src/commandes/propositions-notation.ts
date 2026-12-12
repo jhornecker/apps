@@ -1,4 +1,4 @@
-import {
+import { comparerCodes,
   AppId, axeDuCritere, CitationNotation, CritereProposable, err, noteProposee, ok, PropositionsNotation,
   propositionDejaEnPlace, retenirNote, valeurProposeeValide, avecPropositions, type Application, type NoteRetenue, type PropositionCritere, type Result,
 } from '@cadre/domaine'
@@ -51,7 +51,7 @@ const cibles = async (deps: DepsPropositionsNotation, entree: EntreeDemanderProp
   if (entree.sansNote === true) {
     const apps = (await deps.depot.lister('application')) as Application[]
     return ok(apps.filter((a) => a.statut !== 'decommissionnee' && (a.santeTechnique === null || a.adequationFonctionnelle === null))
-      .map((a) => a.id as string).toSorted().slice(0, MAX_APPLICATIONS_DEMANDE))
+      .map((a) => a.id as string).toSorted(comparerCodes).slice(0, MAX_APPLICATIONS_DEMANDE))
   }
   const ids = entree.applications ?? []
   if (ids.length === 0) return err(validation('applications', 'requis'))

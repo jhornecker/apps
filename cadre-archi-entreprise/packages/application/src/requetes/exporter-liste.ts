@@ -1,4 +1,4 @@
-import { err, ok, valeursDeFamille, FAMILLE_TAG_LONGUEUR_MAX, EnjId, type Objet, type Result } from '@cadre/domaine'
+import { comparerCodes, err, ok, valeursDeFamille, FAMILLE_TAG_LONGUEUR_MAX, EnjId, type Objet, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { Cellule, EcrivainClasseur, EcrivainCsv } from '../ports/import.ts'
@@ -77,7 +77,7 @@ export const exporterListe =
       const parGap = new Map(gaps.map((g) => [g.id as string, g]))
       servis = (o) => {
         if (o.type !== 'initiative') return ''
-        return [...enjeuxServisPar(o, parGap).keys()].filter((id) => visibles.has(id)).map((id) => codes.get(id) ?? id).toSorted().join(', ')
+        return [...enjeuxServisPar(o, parGap).keys()].filter((id) => visibles.has(id)).map((id) => codes.get(id) ?? id).toSorted(comparerCodes).join(', ')
       }
     }
     const entete: Cellule[] = e.colonnes.map((c) => (c.startsWith(PREFIXE_COLONNE_TAG) && !NATIVES.includes(c) ? c.slice(PREFIXE_COLONNE_TAG.length).trim() : (LIBELLES[c] ?? c)))

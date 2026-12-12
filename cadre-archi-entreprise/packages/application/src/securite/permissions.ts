@@ -1,9 +1,16 @@
 import { ROLES, type Role } from '@cadre/domaine'
 
-const TOUS: readonly Role[] = ROLES
+/**
+ * Rôles qui lisent tout le référentiel (TECH-E02-F05, étape 1). Liste écrite à la main : un rôle ajouté à `ROLES` n'hérite d'aucune lecture
+ * tant qu'il n'est pas classé ici ou dans `ROLES_SANS_LECTURE_GENERALE` (un test le vérifie).
+ */
+export const ROLES_LECTURE_GENERALE = ['architecte', 'decideur', 'porteur', 'lecteur', 'responsable_production'] as const satisfies readonly Role[]
+/** Rôles volontairement exclus des lectures générales (aucun aujourd'hui). */
+export const ROLES_SANS_LECTURE_GENERALE = [] as const satisfies readonly Role[]
+const TOUS: readonly Role[] = ROLES_LECTURE_GENERALE
 /**
  * Idéation (UX-E17, LLD § 3.1) : ouverte à toute personne authentifiée, **même sans rôle**. Une valeur à part (reconnue par identité, `ouverteAuxAuthentifies`) :
- * `TOUS` reste égal à `ROLES`, aucune autre action ne s'ouvre. Pour qui a un rôle, le contenu est celui de `TOUS` (les lecteurs de `PERMISSIONS[a].includes(role)` n'ont rien à changer).
+ * `TOUS` reste la liste des lecteurs généraux, aucune autre action ne s'ouvre. Pour qui a un rôle, le contenu est celui de `TOUS` (les lecteurs de `PERMISSIONS[a].includes(role)` n'ont rien à changer).
  */
 export const AUTHENTIFIES: readonly Role[] = [...ROLES]
 const ARCHITECTE: readonly Role[] = ['architecte']

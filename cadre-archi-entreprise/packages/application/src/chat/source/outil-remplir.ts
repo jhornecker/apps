@@ -1,4 +1,4 @@
-import {
+import { numeroFinal,
   LectureSource, normaliserExtrait, type AppuiSaisie, type BlocChat, type Conversation, type ExtraitAppui, type Initiative, type LigneSaisie, type SignalSaisie, type SourceSaisie,
   type ValeurAffichee, type ValeurSaisie,
 } from '@cadre/domaine'
@@ -29,7 +29,7 @@ const QUESTION_MAX = 1000
 const CHOIX_MAX = 8
 
 /** `SRC-n`, à la suite du plus grand de la conversation. */
-const numeroSuivant = (conversation: Conversation): number => conversation.lectures.reduce((m, l) => Math.max(m, Number(/(\d+)$/.exec(l.id)?.[1] ?? 0)), 0) + 1
+const numeroSuivant = (conversation: Conversation): number => conversation.lectures.reduce((m, l) => Math.max(m, numeroFinal(l.id)), 0) + 1
 
 /**
  * Une lecture déjà faite de la **même** source pour le même objet est réutilisée sans nouvel appel au modèle : même objet, même usage, même genre,

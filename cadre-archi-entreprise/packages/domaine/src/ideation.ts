@@ -21,13 +21,25 @@ export const IdeesPassees = z
   .refine((r) => Object.keys(r).length <= REACTIONS_BORNES.personnes, { message: 'trop_de_personnes' })
 export type IdeesPassees = z.infer<typeof IdeesPassees>
 
+/**
+ * `parametrage/correspondance-personnes.json` (LLD noms-personnes) : identifiant de session (`sub`) → identifiant d'annuaire (`oid` chez Entra), pour retrouver le
+ * nom d'une personne citée par une idée. Deux identifiants opaques, rien d'autre ; privé : exclu de l'export. Fichier absent : aucune correspondance.
+ */
+export const CorrespondancePersonnes = z
+  .record(IdUtilisateurPerimetre, z.string().min(1).max(200))
+  .refine((r) => Object.keys(r).length <= REACTIONS_BORNES.personnes, { message: 'trop_de_personnes' })
+export type CorrespondancePersonnes = z.infer<typeof CorrespondancePersonnes>
+
 /** Bascule le soutien d'une personne : le retire s'il existe (D5), l'ajoute sinon. Rend la liste suivante. */
 export const basculerSoutien = (votes: readonly string[], personne: string): { readonly votes: readonly string[]; readonly aVote: boolean } =>
   votes.includes(personne) ? { votes: votes.filter((v) => v !== personne), aVote: false } : { votes: [...votes, personne], aVote: true }
 
+/** Le corps est coupé avant les regex de mise en forme (S5852) : la ligne de carte n'en garde de toute façon que 140 caractères. */
+const LONGUEUR_ANALYSE_CARTE = 4000
+
 /** La ligne de la carte : la première phrase du corps, 140 caractères au plus (coupée avec « … »), sans mise en forme markdown courante. */
 export const ligneDeCarte = (corps: string): string => {
-  const texte = corps.replaceAll(/[`*_#>]/g, '').replaceAll(/\[([^\]]*)\]\([^)]*\)/g, '$1').replaceAll(/\s+/g, ' ').trim()
+  const texte = corps.slice(0, LONGUEUR_ANALYSE_CARTE).replaceAll(/[`*_#>]/g, '').replaceAll(/\[([^\]]*)\]\([^)]*\)/g, '$1').replaceAll(/\s+/g, ' ').trim()
   if (texte === '') return ''
   const fin = /[.!?](?:\s|$)/.exec(texte)
   const phrase = fin === null ? texte : texte.slice(0, fin.index + 1)

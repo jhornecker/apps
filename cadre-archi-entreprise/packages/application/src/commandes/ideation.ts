@@ -5,7 +5,7 @@ import {
 } from '@cadre/domaine'
 import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, prochainId, validation, type ErreurCommande } from './commun.ts'
 import { TYPES_AUTORISES } from '../documents/pieces-jointes.ts'
-import { gestesDe, horsStatut, portefeuillesDuPerimetre, prevenirDemandeur, reactionsOu, roleDeCommentaire, gouvernePartout, type DepsIdeation } from '../ideation/commun.ts'
+import { gestesDe, horsStatut, noterPersonne, portefeuillesDuPerimetre, prevenirDemandeur, reactionsOu, roleDeCommentaire, gouvernePartout, type DepsIdeation } from '../ideation/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
 // Idéation (UX-E17, LLD docs/lld/ideation.md § 4) : les gestes de tous (déposer, modifier, soutenir, passer, commenter) et ceux de la gouvernance (incorporer,
@@ -59,6 +59,7 @@ export const deposerIdee =
   async (entree: EntreeDeposerIdee): Promise<Result<{ id: IdeId }, ErreurCommande>> => {
     const acces = autoriser(deps, 'deposerIdee')
     if (!acces.ok) return acces
+    await noterPersonne(deps, acces.valeur)
     const auteur = acces.valeur.id
     const jour = deps.horloge.aujourdhui()
     let extension: string | undefined
@@ -93,6 +94,7 @@ export const modifierIdee =
   async (entree: EntreeModifierIdee): Promise<Result<{ id: IdeId }, ErreurCommande>> => {
     const acces = autoriser(deps, 'modifierIdee', entree.id)
     if (!acces.ok) return acces
+    await noterPersonne(deps, acces.valeur)
     const u = acces.valeur
     let extension: string | undefined
     if (entree.visuel !== undefined && entree.visuel !== null) {
@@ -206,6 +208,7 @@ export const commenterIdee =
   async (entree: { id: IdeId; texte: string }): Promise<Result<Commentaire, ErreurCommande>> => {
     const acces = autoriser(deps, 'commenterIdee', entree.id)
     if (!acces.ok) return acces
+    await noterPersonne(deps, acces.valeur)
     const texte = entree.texte.trim()
     if (texte.length < 1 || texte.length > BORNES_IDEE.commentaireMax) return err(validation('texte', 'longueur_invalide'))
     return enEcriture(async () => {
@@ -237,6 +240,7 @@ export const incorporerIdee =
   async (entree: EntreeIncorporerIdee): Promise<Result<{ idee: IdeId; initiative: IniId; enjeuxIgnores: readonly EnjId[] }, ErreurCommande>> => {
     const acces = autoriser(deps, 'incorporerIdee', entree.id)
     if (!acces.ok) return acces
+    await noterPersonne(deps, acces.valeur)
     const u = acces.valeur
     const perimetre = await portefeuillesDuPerimetre(deps, u)
     const resultat = await enEcriture(async (): Promise<Result<{ idee: Idee; initiative: IniId; enjeuxIgnores: readonly EnjId[] }, ErreurCommande>> => {
@@ -301,6 +305,7 @@ export const ecarterIdee =
   async (entree: EntreeEcarterIdee): Promise<Result<{ id: IdeId; statut: 'ecartee' }, ErreurCommande>> => {
     const acces = autoriser(deps, 'ecarterIdee', entree.id)
     if (!acces.ok) return acces
+    await noterPersonne(deps, acces.valeur)
     const u = acces.valeur
     const perimetre = await portefeuillesDuPerimetre(deps, u)
     const resultat = await enEcriture(async (): Promise<Result<Idee, ErreurCommande>> => {
@@ -334,6 +339,7 @@ export const remettreALEtude =
   async (entree: { id: IdeId }): Promise<Result<{ id: IdeId; statut: 'a_l_etude' }, ErreurCommande>> => {
     const acces = autoriser(deps, 'remettreALEtude', entree.id)
     if (!acces.ok) return acces
+    await noterPersonne(deps, acces.valeur)
     const perimetre = await portefeuillesDuPerimetre(deps, acces.valeur)
     return enEcriture(async () => {
       const lue = await charger(deps.depot, entree.id, 'idee')
