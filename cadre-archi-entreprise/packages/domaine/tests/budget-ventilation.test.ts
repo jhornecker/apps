@@ -131,6 +131,14 @@ describe('ventilationAnnuelle : dépassement (RG-VEN-06, Q3)', () => {
     const v = ventilationAnnuelle(c, e, SANS_RELIQUAT, [ligne('INI-001', 9000, 7000, 3000)], [], 0)
     expect(v.reste).toEqual({ etat: 'depasse', total: 2000 * K, capex: { etat: 'depasse', montant: 1000 * K }, opex: { etat: 'depasse', montant: 1000 * K } })
   })
+  it('l\'état se décide sur le montant exact, l\'affichage reste arrondi au millier', () => {
+    // CAPEX retenu 6 000,4 k€ pour 6 000 k€ de budget : arrondi à 6 000 il paraîtrait dans les limites, mais 400 € dépassent.
+    const v = ventilationAnnuelle(c, e, SANS_RELIQUAT, [ligne('INI-001', 6000.4, 6000.4, 0)], [], 0)
+    expect(v.retenus.capex).toBe(6000 * K)
+    expect(v.reste.capex).toEqual({ etat: 'depasse', montant: 0 })
+    expect(v.reste.total?.valueOf()).toBe(4000 * K)
+    expect(v.reste.etat).toBe('dedans')
+  })
   it('une seule nature dépasse : le total reste « dedans », seule la ligne qui dépasse est « depasse »', () => {
     const v = ventilationAnnuelle(c, e, SANS_RELIQUAT, [ligne('INI-001', 6150, 6150, 0)], [], 0)
     expect(v.reste.etat).toBe('dedans')

@@ -89,7 +89,8 @@ const arrondiCase = (total: number, capex: number, opex: number): TroisMontants 
   return { total: sansSigne(t), capex: sansSigne(c ?? 0), opex: sansSigne(o ?? 0) }
 }
 
-const ligneReste = (budget: number, retenus: number): LigneReste => ({ etat: budget - retenus >= 0 ? 'dedans' : 'depasse', montant: Math.abs(budget - retenus) })
+/** L'état se décide sur l'écart exact (on raisonne exact) ; le montant affiché est la différence des valeurs arrondies, pour que les cases se lisent entre elles. */
+const ligneReste = (budget: number, retenus: number, ecartExact: number = budget - retenus): LigneReste => ({ etat: ecartExact >= 0 ? 'dedans' : 'depasse', montant: Math.abs(budget - retenus) })
 
 /**
  * RG-VEN-03 à 09 : les quatre cases du bandeau de l'annuelle, arrondies au millier. `lignes` : toutes les lignes de période (retenues et projetées en sont
@@ -117,15 +118,15 @@ export const ventilationAnnuelle = (
   const budget = dispo === null ? null : arrondiCase(dispo.total, dispo.capex, dispo.opex)
 
   // Reste : différence des valeurs arrondies, ligne par ligne (jamais un arrondi à part).
-  const total = budget === null ? null : ligneReste(budget.total, retenus.total)
+  const total = budget === null || dispo === null ? null : ligneReste(budget.total, retenus.total, dispo.total - totalRetenus)
   return {
     budget: budget === null ? { total: null, capex: null, opex: null } : sortie(budget),
     retenus: sortie(retenus),
     reste: {
       etat: total === null ? null : total.etat,
       total: total === null ? null : total.montant,
-      capex: !ventile || budget === null ? null : ligneReste(budget.capex, retenus.capex),
-      opex: !ventile || budget === null ? null : ligneReste(budget.opex, retenus.opex),
+      capex: !ventile || budget === null || dispo === null ? null : ligneReste(budget.capex, retenus.capex, dispo.capex - capexRetenus),
+      opex: !ventile || budget === null || dispo === null ? null : ligneReste(budget.opex, retenus.opex, dispo.opex - (totalRetenus - capexRetenus)),
     },
     nonRetenues: { ...sortie(non), nombre: nonRetenues.length, nonChiffrees },
   }
@@ -184,15 +185,15 @@ export const ventilationPeriode = (cadre: CadrePeriode, lignes: readonly LignePe
   const b = avecBase ? arrondiCase(base.total, base.capex, base.opex) : null
   const rTous = arrondiCase(retenuTous.total, retenuTous.capex, retenuTous.total - retenuTous.capex)
   const rBase = arrondiCase(retenuAvecBase.total, retenuAvecBase.capex, retenuAvecBase.total - retenuAvecBase.capex)
-  const total = b === null ? null : ligneReste(b.total, rBase.total)
+  const total = b === null ? null : ligneReste(b.total, rBase.total, base.total - retenuAvecBase.total)
   return {
     base: b === null ? { total: null, capex: null, opex: null } : sortie(b),
     retenu: sortie(rTous),
     ecart: {
       etat: total === null ? null : total.etat,
       total: total === null ? null : total.montant,
-      capex: !ventile || b === null ? null : ligneReste(b.capex, rBase.capex),
-      opex: !ventile || b === null ? null : ligneReste(b.opex, rBase.opex),
+      capex: !ventile || b === null ? null : ligneReste(b.capex, rBase.capex, base.capex - retenuAvecBase.capex),
+      opex: !ventile || b === null ? null : ligneReste(b.opex, rBase.opex, base.opex - (retenuAvecBase.total - retenuAvecBase.capex)),
     },
   }
 }
