@@ -161,3 +161,12 @@ Une PR par ligne. Chaque PR ne touche que les fichiers de son domaine, plus `gar
    *Recommandation* : les déplacer, domaine par domaine, dans la PR qui migre ce domaine. Le coût est surtout fait d'imports à réécrire, et l'outil de typage les vérifie.
 2. **Faut-il partager plus tard les types avec l'API ?** On pourrait créer un paquet de contrats (`@cadre/contrats`, types dérivés des schémas zod de sortie de `sorties*.ts`) que le front aurait le droit d'importer. Cela changerait `front-sans-domaine` et le découpage des paquets. *Recommandation* : ne pas le faire dans ce chantier. Les clients par domaine rendent cette évolution possible plus tard, en remplaçant un fichier `.types.ts` par un import, sans toucher aux écrans.
 3. **Faut-il migrer les tests de composants vers `transportMemoire` dans la même PR que leur domaine ?** Ou faut-il garder `stubGlobal('useApi', …)` tel quel, puisqu'il marche encore ? *Recommandation* : les migrer dans la même PR, mais seulement ceux des fichiers touchés, sans plus. Les assertions sur les chemins passent dans `tests/api/<domaine>.test.ts`, et les tests de composants ne vérifient plus que l'appel de la fonction nommée.
+
+## Compatibilité avec le catalogue d'API (PR 99)
+
+La conception du catalogue d'API commun prévoit de générer plus tard ces mêmes clients depuis l'OpenAPI, puis de passer en REST (PATCH sur la ressource, `POST /ressource/{id}:geste` au lieu de `/commandes/*`). Pour que ce soit un simple remplacement :
+- **une fonction par opération**, nommée comme l'opération (le nom de la commande ou du use case : `retenirDansCampagne`, `lireFiche`), jamais une fonction qui en enchaîne plusieurs ;
+- entrée = un seul objet typé (paramètres de chemin et corps réunis), sortie = le type de réponse de la route ;
+- aucune logique dans le client (pas de tri, de calcul ni de relecture) : ce qui en a besoin reste dans un composable d'écran au-dessus ;
+- le chemin et la méthode n'existent que dans le client : quand la route passera en REST, seul le client change, pas l'écran.
+Une agrégation éventuelle dans le BFF (idée du porteur, non lancée) serait une opération de plus, avec son propre client.
