@@ -7,7 +7,8 @@ import FilChat from '~/components/chat/FilChat.vue'
 import MessageChat from '~/components/chat/MessageChat.vue'
 import SaisieChat from '~/components/chat/SaisieChat.vue'
 import { creerI18n } from '~/i18n/options'
-import { creerSessionChat, cleErreurChat, CODES_REFUS_SOURCE, type OutilsChat } from '~/utils/chat-session'
+import { creerSessionChat, cleErreurChat, CODES_REFUS_SOURCE } from '~/utils/chat-session'
+import { enOutils, type OutilsTransportChat } from './outils-chat'
 import { lireEvenement, type ConversationVueApi, type MessageVueApi, type PropositionVueApi } from '~/utils/chat'
 import * as f from './source-l5-fixtures'
 
@@ -51,13 +52,13 @@ describe('flux et session', () => {
   })
   it('la réponse à une question part en reponseQuestion, jamais en reponse', async () => {
     const corps: unknown[] = []
-    const outils: OutilsChat = {
+    const outils: OutilsTransportChat = {
       lire: async <T,>() => f.conversationChat as unknown as T,
       ecrire: async <T,>() => ({ id: f.conversationChat.id }) as T,
       flux: async (_c, b) => { corps.push(b); return new Response('event: fin\ndata: {"type":"fin","degrade":false}\n\n') },
       pause: async () => undefined,
     }
-    const s = creerSessionChat(outils)
+    const s = creerSessionChat(enOutils(outils))
     await s.choisir(f.conversationChat.id)
     s.etat.value = { actif: true, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }
     await s.repondreQuestion({ lecture: 'TAB-1', question: 'QST-1', choix: 'euros' }, 'Euros')
