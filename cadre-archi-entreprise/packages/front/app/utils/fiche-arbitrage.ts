@@ -117,9 +117,3 @@ export type ApercuResteAFaireApi = {
   apres: EtatResteAFaireApi
   refus: string | null
 }
-export const urlResteAFaire = (id: string, exercice: string, hypothese: { resteAFaire?: number; duree?: number }): string => {
-  const p = new URLSearchParams({ exercice })
-  if (hypothese.resteAFaire !== undefined) p.set('resteAFaire', String(hypothese.resteAFaire))
-  if (hypothese.duree !== undefined) p.set('duree', String(hypothese.duree))
-  return `budget/initiatives/${encodeURIComponent(id)}/reste-a-faire?${p.toString()}`
-}

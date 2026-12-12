@@ -6,7 +6,7 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { useFicheArbitrage } from '~/composables/useFicheArbitrage'
 import { creerI18n } from '~/i18n/options'
-import { ligneDeFiche, ongletFiche, urlApercu, urlResteAFaire, type ApercuArbitrageApi, type ApercuResteAFaireApi, type EtatArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
+import { ligneDeFiche, ongletFiche, urlApercu, type ApercuArbitrageApi, type ApercuResteAFaireApi, type EtatArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 import { fixerMode } from '../cookies'
 import { LIBELLES_PORTEFEUILLES, montantsIni012 } from './budget-fixtures'
 import { fiche as valeurFiche } from './cout-valeur-fixtures'
@@ -180,7 +180,7 @@ describe('FicheArbitrage (F07)', () => {
   describe('onglet Ajuster : revue du reste à faire (F20 Q2)', () => {
     it('l\'aperçu du serveur est affiché ; une saisie relit l\'aperçu ; « Enregistrer la revue » envoie reviserResteAFaire avec les valeurs de l\'aperçu', async () => {
       const w = await monter({ onglet: 'ajuster' })
-      expect(api.lire).toHaveBeenCalledWith(urlResteAFaire('INI-009', 'EXE-2027', {}))
+      expect(api.lire).toHaveBeenCalledWith('budget/initiatives/INI-009/reste-a-faire?exercice=EXE-2027')
       expect(net(w.get('[data-testid="reste-passe"]').text())).toBe('146')
       expect(net(w.get('[data-testid="reste-cout-revu"]').text())).toBe('inchangé')
       api.lire.mockImplementation(async (chemin: string) => (chemin.includes('reste-a-faire') ? raf({ resteAFaire: 700 * K, coutTotalRevu: 846 * K, ecart: 116 * K }) : lue({})))
@@ -188,7 +188,7 @@ describe('FicheArbitrage (F07)', () => {
       await champ.setValue('700000')
       await champ.trigger('blur')
       await flushPromises()
-      expect(api.lire).toHaveBeenCalledWith(urlResteAFaire('INI-009', 'EXE-2027', { resteAFaire: 700_000 }))
+      expect(api.lire).toHaveBeenCalledWith('budget/initiatives/INI-009/reste-a-faire?exercice=EXE-2027&resteAFaire=700000')
       expect(net(w.get('[data-testid="reste-cout-revu"]').text())).toBe('730 → 846 (+116)')
       await w.get('#reste-motif').setValue('Dérive du lot 2')
       await w.get('[data-testid="reste-enregistrer"]').trigger('click')

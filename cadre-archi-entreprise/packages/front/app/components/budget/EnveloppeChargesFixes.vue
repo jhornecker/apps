@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ChampsParametresExercice, SaisieExercice } from '~/api/budget.types'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IdLink from '~/components/socle/IdLink.vue'
@@ -12,14 +13,14 @@ import type { LectureExerciceApi } from '~/utils/budget'
  * nouvelles demandes. Tout chiffre vient du serveur (`synthese.detail`) ; le composant émet les saisies (`saisir`).
  */
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean }>()
-const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
+const emit = defineEmits<{ saisir: SaisieExercice }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
 const reprise = ref(false)
 const e = (): LectureExerciceApi['exercice'] => props.lecture.exercice
 const detail = (): LectureExerciceApi['synthese']['detail'] => props.lecture.synthese.detail
 const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | string | null): void => {
-  emit('saisir', 'definirParametresExercice', { [cle]: v === null ? null : Math.round(Number(v)) })
+  emit('saisir', 'definirParametresExercice', { [cle]: v === null ? null : Math.round(Number(v)) } as ChampsParametresExercice)
 }
 </script>
 

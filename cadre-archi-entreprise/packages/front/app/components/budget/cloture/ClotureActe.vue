@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, useId } from 'vue'
 import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
@@ -19,7 +20,7 @@ import { periodeDeCampagne } from '~/utils/grille-campagne'
 const props = defineProps<{ apercu: ApercuClotureApi; exercice: string; nom: string; court: string; annee: number; motif: string }>()
 const emit = defineEmits<{ cloture: []; revenir: [] }>()
 const { t, d } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const apiInstances = useApiInstances()
 const envoi = useEnvoi()
 const base = useId()
@@ -48,8 +49,10 @@ const creerSeance = async (): Promise<void> => {
 }
 const cloturer = async (): Promise<void> => {
   const titre = annuelle.value ? t('budget.cloture.decision_annuelle', { annee: props.annee }) : t('budget.cloture.decision', { nom: props.nom })
-  const corps = corpsCloture(annuelle.value ? { exercice: props.exercice } : { campagne: props.apercu.synthese.campagne }, props.apercu.empreinte, titre, seance.value, props.motif)
-  const ok = await envoi.executer(() => api.ecrire(annuelle.value ? 'commandes/cloturerExercice' : 'commandes/cloturerCampagne', 'POST', corps))
+  const { empreinte } = props.apercu
+  const ok = await envoi.executer(() => (annuelle.value
+    ? api.cloturerExercice(corpsCloture({ exercice: props.exercice }, empreinte, titre, seance.value, props.motif))
+    : api.cloturerCampagne(corpsCloture({ campagne: props.apercu.synthese.campagne }, empreinte, titre, seance.value, props.motif))))
   if (ok) emit('cloture')
 }
 </script>

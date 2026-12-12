@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NomPersonne from '~/components/socle/NomPersonne.vue'
@@ -17,7 +18,7 @@ import { estChampCampagne, type HistoriqueExerciceApi, type LigneHistoriqueApi }
  */
 const props = defineProps<{ exercice: string; actualisation: number; dernierSnapshot: string | undefined; nomSnapshot: (id: string) => string | undefined; libelle: (code: string) => string }>()
 const { t, d } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { valeur, champ, source, action, campagne } = useFormatHistorique()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -30,13 +31,13 @@ const objets = ref<readonly string[]>([])
 const auteurs = ref<readonly string[]>([])
 
 const charger = async (): Promise<void> => {
-  const q = new URLSearchParams()
-  if (objet.value !== '') q.set('objet', objet.value)
-  if (auteur.value !== '') q.set('auteur', auteur.value)
-  if (periode.value === 'snapshot' && props.dernierSnapshot !== undefined) q.set('depuis', props.dernierSnapshot)
-  const suite = q.size > 0 ? `?${q.toString()}` : ''
   try {
-    const lu = await api.lire<HistoriqueExerciceApi>(`budget/exercices/${encodeURIComponent(props.exercice)}/historique${suite}`)
+    const lu = await api.lireHistoriqueExercice({
+      exercice: props.exercice,
+      ...(objet.value === '' ? {} : { objet: objet.value }),
+      ...(auteur.value === '' ? {} : { auteur: auteur.value }),
+      ...(periode.value === 'snapshot' && props.dernierSnapshot !== undefined ? { depuis: props.dernierSnapshot } : {}),
+    })
     historique.value = lu
     if (objet.value === '' && auteur.value === '') {
       objets.value = [...new Set(lu.lignes.map((l) => l.objet))]

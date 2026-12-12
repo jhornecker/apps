@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
@@ -19,7 +20,7 @@ import { trierAvecFixes, type Sens } from '~/utils/tableau'
 const props = defineProps<{ lignes: readonly LigneResteAFaireApi[]; exercice: string; campagne: string; court: string; desactive: boolean }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t, n } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const f = useFormatBudget()
 const envoi = useEnvoi()
 const base = useId()
@@ -48,7 +49,7 @@ const reviser = async (l: LigneResteAFaireApi, changement: Parameters<typeof cor
     remise.value++
     return
   }
-  const ok = await envoi.executer(() => api.ecrire('commandes/reviserResteAFaire', 'POST', corps))
+  const ok = await envoi.executer(() => api.reviserResteAFaire(corps))
   remise.value++
   if (ok) emit('modifie')
 }

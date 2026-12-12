@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ChampsParametresExercice, SaisieExercice } from '~/api/budget.types'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
@@ -13,7 +14,7 @@ import type { LectureExerciceApi } from '~/utils/budget'
  * l'API ne renvoie aucun ETP : la page n'affiche pas cette carte.
  */
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; libelle: (code: string) => string }>()
-const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
+const emit = defineEmits<{ saisir: SaisieExercice }>()
 const { t } = useI18n()
 const { formaterK, formaterNombre } = useFormatBudget()
 const vide = (): string => t('socle.cellule.vide')
@@ -42,9 +43,9 @@ const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined =
 const calcule = (l: Readonly<Record<string, unknown>>): NonNullable<LectureExerciceApi['complements']['portefeuilles'][string]> | undefined =>
   l['calcule'] as LectureExerciceApi['complements']['portefeuilles'][string] | undefined
 const saisirPortefeuille = (portefeuille: string, champ: 'tj', v: number | string | null): void =>
-  emit('saisir', 'definirParametresPortefeuilleExercice', { portefeuille, [champ]: v })
+  emit('saisir', 'definirParametresPortefeuilleExercice', { portefeuille, [champ]: v === null ? null : Number(v) })
 const saisirExercice = (champ: 'tjInterne' | 'joursProductifsEtpAn', v: number | string | null): void => {
-  if (v !== null) emit('saisir', 'definirParametresExercice', { [champ]: v })
+  if (v !== null) emit('saisir', 'definirParametresExercice', { [champ]: Number(v) } as ChampsParametresExercice)
 }
 </script>
 

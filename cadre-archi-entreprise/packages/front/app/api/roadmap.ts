@@ -12,6 +12,10 @@ export const creerApiRoadmap = (t: TransportApi) => ({
   /** `requete` : paramètres de la vue déjà encodés (`vue=…&exercice=…`), vide pour la vue par défaut. */
   lireRoadmap: (e: { requete: string }): Promise<LectureRoadmapApi> => t.lire<LectureRoadmapApi>(e.requete === '' ? 'roadmap/vues' : `roadmap/vues?${e.requete}`),
   exporterRoadmap: (e: EntreeExporterRoadmap): Promise<FichierExporteApi> => t.ecrire<FichierExporteApi>('commandes/exporterRoadmap', 'POST', e),
+  /** Slide pptx du budget de l'exercice. */
+  exporterSlideBudget: (e: { exercice: string }): Promise<FichierExporteApi> => t.ecrire<FichierExporteApi>('commandes/exporterSlideBudget', 'POST', e),
+  /** Slide pptx du coût par équipe d'un trimestre (`AAAA-Tn`). */
+  exporterSlideCoutEquipes: (e: { trimestre: string }): Promise<FichierExporteApi> => t.ecrire<FichierExporteApi>('commandes/exporterSlideCoutEquipes', 'POST', e),
   lireLotsInitiative: (e: { id: string }): Promise<LotsInitiativeApi> => t.lire<LotsInitiativeApi>(`objets/${encodeURIComponent(e.id)}/lots`),
   /** Tous les lots, ou ceux d'une initiative. */
   listerLots: (e: { initiative?: string } = {}): Promise<LigneLotApi[]> =>

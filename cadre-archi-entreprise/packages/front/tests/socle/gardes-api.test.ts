@@ -122,6 +122,17 @@ const FICHIERS_MIGRES: readonly string[] = [
   'pages/import.vue',
   'pages/lots-ecriture.vue',
   'pages/portefeuilles.vue',
+  // Étape 6 : budget (1), exercice, snapshots, passage, clôture, saisies de l'exercice.
+  'components/budget/ArbitragesBudgetaires.vue',
+  'components/budget/DialogueActer.vue',
+  'components/budget/HistoriqueExercice.vue',
+  'components/budget/PassageExercice.vue',
+  'components/budget/SnapshotsExercice.vue',
+  'components/budget/campagne/EtapeCloturer.vue',
+  'components/budget/cloture/ClotureActe.vue',
+  'components/budget/cloture/ClotureResteAFaire.vue',
+  'components/budget/exercice/RecapVoyants.vue',
+  'pages/budget.vue',
 ]
 
 /** Préfixes migrés : chaque client exporte `PREFIXES` (par exemple `['budget/']`). */

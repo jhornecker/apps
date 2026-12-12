@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
@@ -17,14 +18,14 @@ import type { LigneArbitrageApi } from '~/utils/budget'
  */
 const props = defineProps<{ exercice: string; actualisation: number }>()
 const { t, d } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const { ecartBuild } = useFormatBudget()
 const lignes = ref<readonly LigneArbitrageApi[]>([])
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 
 const charger = async (): Promise<void> => {
   try {
-    lignes.value = await api.lire<LigneArbitrageApi[]>(`budget/exercices/${encodeURIComponent(props.exercice)}/arbitrages`)
+    lignes.value = await api.listerArbitragesBudgetaires({ exercice: props.exercice })
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'

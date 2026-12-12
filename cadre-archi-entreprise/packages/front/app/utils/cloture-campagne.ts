@@ -1,4 +1,5 @@
 import type { AtterrissageApi, EtatCampagneApi, PeriodeCampagneApi, SynthesePeriodeApi } from '~/utils/exercice-campagnes'
+import type { EntreeCloturerCampagne, EntreeCloturerExercice, EntreeReviserResteAFaire } from '~/api/budget.types'
 import type { ApercuResteAFaireApi } from '~/utils/fiche-arbitrage'
 
 /**
@@ -67,15 +68,18 @@ export type ApercuClotureApi = {
   droits: { cloturer: boolean; creerSeance: boolean }
 }
 
-/** Corps de `cloturerCampagne` (période) ou `cloturerExercice` (annuelle) : la séance et le motif sont omis quand ils sont vides. */
-export const corpsCloture = (cible: { campagne: string } | { exercice: string }, empreinte: string, titre: string, seance: string, motif: string): Record<string, unknown> => ({
-  ...cible, empreinte, titre, ...(seance === '' ? {} : { seance }), ...(motif.trim() === '' ? {} : { motif: motif.trim() }),
-})
+/** Entrée de `cloturerCampagne` (période) ou `cloturerExercice` (annuelle) : la séance et le motif sont omis quand ils sont vides. */
+export function corpsCloture(cible: { campagne: string }, empreinte: string, titre: string, seance: string, motif: string): EntreeCloturerCampagne
+export function corpsCloture(cible: { exercice: string }, empreinte: string, titre: string, seance: string, motif: string): EntreeCloturerExercice
+export function corpsCloture(cible: { campagne: string } | { exercice: string }, empreinte: string, titre: string, seance: string, motif: string): EntreeCloturerCampagne | EntreeCloturerExercice {
+  const suite = { empreinte, titre, ...(seance === '' ? {} : { seance }), ...(motif.trim() === '' ? {} : { motif: motif.trim() }) }
+  return 'campagne' in cible ? { campagne: cible.campagne, ...suite } : { exercice: cible.exercice, ...suite }
+}
 
 /** Corps de `reviserResteAFaire` depuis une ligne de l'aperçu de clôture et la valeur changée (F19 : chaque changement est une revue). */
 export const corpsRevue = (
   l: LigneResteAFaireApi, exercice: string, campagne: string, changement: { resteAFaire?: number; dureeRestante?: number; featuresLivreesPct?: number | null },
-): Record<string, unknown> | null => {
+): EntreeReviserResteAFaire | null => {
   const a = l.apercu
   if (a === null) return null
   return {

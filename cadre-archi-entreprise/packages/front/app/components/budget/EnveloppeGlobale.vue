@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SaisieExercice } from '~/api/budget.types'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
@@ -13,7 +14,7 @@ import { type LectureExerciceApi, type LigneEnveloppeApi } from '~/utils/budget'
  * Option de ventilation activée (UX-E04-F21) : l'enveloppe se saisit en lignes CAPEX / OPEX (`LignesEnveloppe`), le total est celui du serveur ; la case de l'option est ici.
  */
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; campagne: string }>()
-const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
+const emit = defineEmits<{ saisir: SaisieExercice }>()
 const { t } = useI18n()
 const { formaterMontantK: formaterK } = useFormatBudget()
 const ouverte = ref(false)

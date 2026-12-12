@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiBudget } from '~/api/budget'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ClotureActe from '~/components/budget/cloture/ClotureActe.vue'
@@ -18,7 +19,7 @@ import type { ApercuClotureApi } from '~/utils/cloture-campagne'
 const props = defineProps<{ campagne: string; exercice: string; annee: number; nom: string; court: string; portee: string; libelle: (code: string) => string; version: number }>()
 const emit = defineEmits<{ revenir: []; modifie: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiBudget()
 const apercu = ref<ApercuClotureApi | undefined>(undefined)
 const echec = ref(false)
 const motif = ref('')
@@ -26,7 +27,7 @@ let numero = 0
 const charger = async (): Promise<void> => {
   const mien = ++numero
   try {
-    const lu = await api.lire<ApercuClotureApi>(`budget/campagnes/${encodeURIComponent(props.campagne)}/cloture`)
+    const lu = await api.previsualiserCloture({ campagne: props.campagne })
     if (mien !== numero) return
     apercu.value = lu
     echec.value = false
