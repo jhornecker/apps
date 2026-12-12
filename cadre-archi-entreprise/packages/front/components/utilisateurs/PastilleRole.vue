@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { positionMenu } from '~/utils/position-menu'
+import { useMenuFlottant } from '~/composables/useMenuFlottant'
 import type { LignePersonneApi, RoleUtilisateur } from '~/utils/utilisateurs'
 
 /**
@@ -12,10 +12,8 @@ import type { LignePersonneApi, RoleUtilisateur } from '~/utils/utilisateurs'
 const props = defineProps<{ ligne: LignePersonneApi; roles: readonly RoleUtilisateur[]; occupe?: boolean; bouton?: boolean }>()
 const emit = defineEmits<{ choisir: [role: RoleUtilisateur]; ouvert: [ouvert: boolean] }>()
 const { t } = useI18n()
-const ouvert = ref(false)
-const racine = ref<HTMLElement | null>(null)
-const declencheur = ref<HTMLButtonElement | null>(null)
-const menuEl = ref<HTMLElement | null>(null)
+const { ouvert, racine, declencheur, menuEl, fermer, clavier } = useMenuFlottant()
+watch(ouvert, (o) => emit('ouvert', o))
 
 const prenom = computed(() => props.ligne.nom.split(/\s+/)[0] ?? props.ligne.nom)
 const titre = computed(() => {
@@ -30,49 +28,6 @@ const raison = computed(() => {
   return t(`utilisateurs.geste.raison.${geste.value.raison ?? 'dernier_architecte'}`)
 })
 
-/** Position fixe du menu, posée par le CSSOM (la CSP interdit l'attribut `style`) : jamais rognée par un conteneur à défilement. */
-const positionner = (): void => {
-  const m = menuEl.value
-  const d = declencheur.value
-  if (!ouvert.value || m === null || d === null) return
-  const p = positionMenu(d.getBoundingClientRect(), m.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight })
-  m.style.top = `${p.top}px`
-  m.style.left = `${p.left}px`
-}
-const fermer = (rendreLeFocus = false): void => {
-  ouvert.value = false
-  if (rendreLeFocus) declencheur.value?.focus()
-}
-const defilement = (e: Event): void => {
-  if (ouvert.value && !(e.target instanceof Node && menuEl.value?.contains(e.target))) fermer()
-}
-watch(ouvert, async (o) => {
-  emit('ouvert', o)
-  if (o) {
-    await nextTick()
-    positionner()
-    window.addEventListener('scroll', defilement, true)
-    window.addEventListener('resize', defilement)
-  } else {
-    window.removeEventListener('scroll', defilement, true)
-    window.removeEventListener('resize', defilement)
-  }
-})
-const clicDehors = (e: MouseEvent): void => {
-  if (ouvert.value && !racine.value?.contains(e.target as Node | null)) fermer()
-}
-const clavier = (e: KeyboardEvent): void => {
-  if (e.key === 'Escape' && ouvert.value) {
-    e.stopPropagation()
-    fermer(true)
-  }
-}
-onMounted(() => document.addEventListener('click', clicDehors))
-onBeforeUnmount(() => {
-  document.removeEventListener('click', clicDehors)
-  window.removeEventListener('scroll', defilement, true)
-  window.removeEventListener('resize', defilement)
-})
 const choisir = (role: RoleUtilisateur): void => {
   fermer(true)
   if (role !== props.ligne.role) emit('choisir', role)

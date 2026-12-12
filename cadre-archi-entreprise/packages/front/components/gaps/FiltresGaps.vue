@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import GroupeCases from '~/components/socle/GroupeCases.vue'
 import { nomPortefeuille } from '~/utils/adherences'
 import { PRIORITES } from '~/utils/priorisation'
 
@@ -10,7 +11,6 @@ import { PRIORITES } from '~/utils/priorisation'
 const props = defineProps<{ portefeuilles: readonly string[]; statuts: readonly string[]; priorites: readonly string[]; choixPortefeuilles: readonly string[]; choixStatuts: readonly string[] }>()
 const emit = defineEmits<{ 'update:portefeuilles': [string[]]; 'update:statuts': [string[]]; 'update:priorites': [string[]] }>()
 const { t, te } = useI18n()
-const basculer = (liste: readonly string[], valeur: string): string[] => (liste.includes(valeur) ? liste.filter((v) => v !== valeur) : [...liste, valeur])
 const libelleStatut = (s: string): string => (te(`statut.initiative.${s}`) ? t(`statut.initiative.${s}`) : s)
 const reinitialiser = (): void => {
   emit('update:portefeuilles', [])
@@ -26,39 +26,25 @@ const nb = (): number => props.portefeuilles.length + props.statuts.length + pro
     :aria-label="t('matrice.filtres')"
     @submit.prevent
   >
-    <fieldset v-if="choixPortefeuilles.length > 0">
-      <legend>{{ t('matrice.filtre_portefeuilles') }}</legend>
-      <label
-        v-for="p in choixPortefeuilles"
-        :key="p"
-      ><input
-        type="checkbox"
-        :checked="portefeuilles.includes(p)"
-        @change="emit('update:portefeuilles', basculer(portefeuilles, p))"
-      > {{ nomPortefeuille(p) }}</label>
-    </fieldset>
-    <fieldset>
-      <legend>{{ t('matrice.filtre_priorites') }}</legend>
-      <label
-        v-for="p in PRIORITES"
-        :key="p"
-      ><input
-        type="checkbox"
-        :checked="priorites.includes(p)"
-        @change="emit('update:priorites', basculer(priorites, p))"
-      > {{ t(`adherences.priorite.${p}`) }}</label>
-    </fieldset>
-    <fieldset>
-      <legend>{{ t('matrice.filtre_statuts') }}</legend>
-      <label
-        v-for="s in choixStatuts"
-        :key="s"
-      ><input
-        type="checkbox"
-        :checked="statuts.includes(s)"
-        @change="emit('update:statuts', basculer(statuts, s))"
-      > {{ libelleStatut(s) }}</label>
-    </fieldset>
+    <GroupeCases
+      v-if="choixPortefeuilles.length > 0"
+      :legende="t('matrice.filtre_portefeuilles')"
+      :choix="choixPortefeuilles.map((p) => ({ valeur: p, libelle: nomPortefeuille(p) }))"
+      :model-value="portefeuilles"
+      @update:model-value="emit('update:portefeuilles', $event)"
+    />
+    <GroupeCases
+      :legende="t('matrice.filtre_priorites')"
+      :choix="PRIORITES.map((p) => ({ valeur: p, libelle: t(`adherences.priorite.${p}`) }))"
+      :model-value="priorites"
+      @update:model-value="emit('update:priorites', $event)"
+    />
+    <GroupeCases
+      :legende="t('matrice.filtre_statuts')"
+      :choix="choixStatuts.map((s) => ({ valeur: s, libelle: libelleStatut(s) }))"
+      :model-value="statuts"
+      @update:model-value="emit('update:statuts', $event)"
+    />
     <fieldset class="ligne">
       <button
         type="button"
