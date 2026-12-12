@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PropositionAssistant from '~/components/notation/PropositionAssistant.vue'
@@ -16,7 +17,7 @@ import { lienEvaluation, type LectureEvaluationApi } from '~/utils/evaluation'
 const props = defineProps<{ lecture: LectureEvaluationApi; architecture: ArchitectureApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const mode = ref<string>(props.architecture.niveau ?? 'regles')
 const modes = computed(() => (['architecte', 'familles', 'regles'] as const).map((m) => ({ cle: m, libelle: t(`evaluation.ecran.note.${m}`) })))
 const app = computed(() => props.architecture.application)
@@ -25,11 +26,11 @@ const modifiable = computed(() => props.lecture.gestes.noterArchitecture.permis)
 const optionsNote = computed(() => (modifiable.value ? [1, 2, 3, 4, 5].map((n) => ({ valeur: String(n), libelle: t('evaluation.ecran.note.option', { n, aide: t(`notation.architecte_aide.${n}`) }) })) : []))
 const optionsAvis = computed(() => (modifiable.value ? [...AVIS_FAMILLE.map((a) => ({ valeur: a, libelle: t(`evaluation.avis.${a}`), couleur: COULEUR_AVIS[a] })), { valeur: '', libelle: t('evaluation.ecran.note.aucun_avis'), couleur: 'brouillon' as const }] : []))
 const noter = async (v: string): Promise<void> => {
-  await api.ecrire('commandes/noterArchitecture', 'POST', { id: app.value, note: Number(v), commentaire: props.architecture.architecte?.commentaire ?? null })
+  await api.noterArchitecture({ id: app.value, note: Number(v), commentaire: props.architecture.architecte?.commentaire ?? null })
 }
 const avisDe = (cible: string): string | null => props.architecture.familles?.avis.find((a) => a.cible === cible)?.avis ?? null
 const avis = async (cible: string, v: string): Promise<void> => {
-  await api.ecrire('commandes/evaluerFamilles', 'POST', { id: app.value, avis: [{ cible, avis: v === '' ? null : v }] })
+  await api.evaluerFamilles({ id: app.value, avis: [{ cible, avis: v === '' ? null : v }] })
 }
 const libelleCible = (c: string): string => (te(`code.famille.${c}`) ? t(`code.famille.${c}`) : c)
 const colonnes = computed<Colonne[]>(() => (['cible', 'avis', 'regles'] as const).map((cle) => ({ cle, libelle: t(`evaluation.ecran.note.col.${cle}`), tri: false, entete: cle === 'cible' })))

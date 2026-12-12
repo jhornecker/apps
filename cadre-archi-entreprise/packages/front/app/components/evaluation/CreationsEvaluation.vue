@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -14,7 +15,7 @@ import type { LectureEvaluationApi, RegleEvalueeApi } from '~/utils/evaluation'
 const props = defineProps<{ lecture: LectureEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const info = ref('')
 const adr = ref(false)
@@ -28,20 +29,20 @@ const nonApplicables = computed(() => props.lecture.familles.flatMap((f) => f.re
 const creerNc = async (): Promise<void> => {
   info.value = ''
   let n = 0
-  if (await executer(async () => { n = (await api.ecrire<{ nc: unknown[] }>('commandes/creerNcDepuisEvaluation', 'POST', { id: id.value })).nc.length })) {
+  if (await executer(async () => { n = (await api.creerNcDepuisEvaluation({ id: id.value })).nc.length })) {
     info.value = t('evaluation.ecran.creations.nc_creees', { n }, n)
     emit('change')
   }
 }
 const rediger = async (): Promise<void> => {
   const corps = { id: id.value, decideur: decideur.value.trim(), ...(seance.value === '' ? {} : { seance: seance.value }) }
-  if (await executer(() => api.ecrire('commandes/redigerAdrEvaluation', 'POST', corps))) {
+  if (await executer(() => api.redigerAdrEvaluation(corps))) {
     adr.value = false
     emit('change')
   }
 }
 const valider = async (): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/validerEvaluation', 'POST', { id: id.value }))) emit('change')
+  if (await executer(() => api.validerEvaluation({ id: id.value }))) emit('change')
 }
 </script>
 

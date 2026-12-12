@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -12,7 +13,7 @@ import type { ContradictionApi, LectureEvaluationApi } from '~/utils/evaluation'
 const props = defineProps<{ lecture: LectureEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const toutes = computed(() => props.lecture.evaluation.graphe.contradictions)
 // Ouvertes : celles que le serveur annonce (`contradictionsOuvertes`) ; les autres sont tranchées.
@@ -22,7 +23,7 @@ const geste = computed(() => props.lecture.gestes.modifierGraphe)
 const enQuestion = ref<ContradictionApi | null>(null)
 const question = ref('')
 const trancher = async (cle: string, corps: Record<string, unknown>): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/trancherContradiction', 'POST', { id: props.lecture.evaluation.id, cle, ...corps }))) {
+  if (await executer(() => api.trancherContradiction({ id: props.lecture.evaluation.id, cle, ...corps }))) {
     enQuestion.value = null
     emit('change')
   }

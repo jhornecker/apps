@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiTechnologies } from '~/api/technologies'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogueVersion from '~/components/technologies/DialogueVersion.vue'
@@ -15,7 +16,7 @@ const props = defineProps<{ id: string; modifier: Geste }>()
 const emit = defineEmits<{ fermer: []; change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
-const api = useApi()
+const api = useApiTechnologies()
 const lu = ref<LectureTechnologieApi | null>(null)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const correction = ref<VersionApi | null>(null)
@@ -24,7 +25,7 @@ const charger = async (): Promise<void> => {
   numero += 1
   const moi = numero
   try {
-    const r = await api.lire<LectureTechnologieApi>(`technologies/${encodeURIComponent(props.id)}`)
+    const r = await api.lireTechnologie({ id: props.id })
     if (moi !== numero) return
     lu.value = r
     etat.value = 'pret'
@@ -39,7 +40,7 @@ const options = computed(() => (props.modifier.permis
   ? [...POSITIONS_TECHNOLOGIE.map((p) => ({ valeur: p, couleur: COULEUR_POSITION[p], libelle: t(`technologie.position.${p}`) })), { valeur: '', libelle: t('technologie.position.aucune'), couleur: 'brouillon' as const }]
   : []))
 const positionner = async (cycle: string, valeur: string): Promise<void> => {
-  await api.ecrire('commandes/positionnerVersion', 'POST', { id: props.id, cycle, position: valeur === '' ? null : valeur })
+  await api.positionnerVersion({ id: props.id, cycle, position: valeur === '' ? null : valeur })
 }
 const apres = async (): Promise<void> => {
   await charger()

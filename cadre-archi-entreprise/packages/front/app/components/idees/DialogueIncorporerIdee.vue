@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiIdees } from '~/api/idees'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -8,7 +9,7 @@ import type { FicheIdee } from '~/utils/ideation'
 const props = defineProps<{ fiche: FicheIdee }>()
 const emit = defineEmits<{ ferme: []; incorpore: [initiative: string] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiIdees()
 const { envoi, erreur, executer } = useEnvoi()
 const titre = ref(props.fiche.idee.titre)
 const portefeuille = ref(props.fiche.idee.portefeuille ?? props.fiche.portefeuillesProposes[0]?.code ?? '')
@@ -32,7 +33,7 @@ const pret = computed(() => portefeuille.value !== '' && categorie.value !== '' 
 const incorporer = async (): Promise<void> => {
   let initiative = ''
   const ok = await executer(async () => {
-    const r = await api.ecrire<{ initiative: string }>('commandes/incorporerIdee', 'POST', { id: props.fiche.idee.id, titre: titre.value.trim(), portefeuille: portefeuille.value, categorie: categorie.value })
+    const r = await api.incorporerIdee({ id: props.fiche.idee.id, titre: titre.value.trim(), portefeuille: portefeuille.value, categorie: categorie.value })
     initiative = r.initiative
   })
   if (ok) emit('incorpore', initiative)

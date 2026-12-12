@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiNotation } from '~/api/notation'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
@@ -14,7 +15,7 @@ import type { CouleurStatut } from '~/utils/statuts'
 const props = defineProps<{ evaluation: string; proposition: VerdictProposeApi; gestes: GestesEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiNotation()
 const { envoi, erreur, executer } = useEnvoi()
 const COULEUR: Record<VerdictProposeApi['statut'], CouleurStatut> = { conforme: 'conforme', ecart: 'ecart', a_confirmer: 'attente' }
 const p = computed(() => props.proposition)
@@ -28,13 +29,13 @@ const corps = (regle: string) => ({ id: props.evaluation, regles: [regle] })
 const retenir = async (): Promise<void> => {
   const regle = p.value.regle
   const fait = await executer(async () => {
-    await api.ecrire('commandes/retenirVerdictsProposes', 'POST', corps(regle))
-    if (avecNc.value) await api.ecrire('commandes/creerNcDepuisEvaluation', 'POST', corps(regle))
+    await api.retenirVerdictsProposes(corps(regle))
+    if (avecNc.value) await api.creerNcDepuisEvaluation(corps(regle))
   })
   if (fait) emit('change')
 }
 const rejeter = async (): Promise<void> => {
-  if (await executer(() => api.ecrire('commandes/ecarterVerdictPropose', 'POST', { id: props.evaluation, regle: p.value.regle }))) emit('change')
+  if (await executer(() => api.ecarterVerdictPropose({ id: props.evaluation, regle: p.value.regle }))) emit('change')
 }
 </script>
 

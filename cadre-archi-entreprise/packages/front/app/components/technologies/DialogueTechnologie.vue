@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useApiTechnologies } from '~/api/technologies'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -8,7 +9,7 @@ import { CATEGORIES_TECHNOLOGIE, champsRattachement, type CategorieTechnologie, 
 /** « + Technologie » (`creerTechnologie`) : nom, catégorie, produit endoflife.date ou « pas suivi » (un choix est exigé) ; le serveur valide et rend l'ID créé. */
 const emit = defineEmits<{ ferme: []; cree: [id: string] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiTechnologies()
 const { envoi, erreur, executer } = useEnvoi()
 const titre = ref('')
 const categorie = ref<CategorieTechnologie>('socle_execution')
@@ -18,7 +19,7 @@ const creer = async (): Promise<void> => {
   const { produitEndoflife, suiviEndoflife } = champsRattachement(choix.value)
   let id = ''
   const ok = await executer(async () => {
-    const r = await api.ecrire<{ id: string }>('commandes/creerTechnologie', 'POST', { titre: titre.value.trim(), categorie: categorie.value, produitEndoflife, suiviEndoflife })
+    const r = await api.creerTechnologie({ titre: titre.value.trim(), categorie: categorie.value, produitEndoflife, suiviEndoflife })
     id = r.id
   })
   if (ok) emit('cree', id)
