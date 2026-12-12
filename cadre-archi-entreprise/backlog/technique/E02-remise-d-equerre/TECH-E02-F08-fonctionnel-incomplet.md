@@ -16,10 +16,12 @@ En tant qu'utilisateur, je veux que les écrans livrés ne montrent pas d'identi
 | Aucun adaptateur `NomsPersonnes` branché en production : l'idéation affiche des identifiants | `packages/api/src/main.ts` | adaptateur qui lit `AnnuairePersonnes` avec un cache (pas de fusion des deux ports). Attention : l'idée garde `creePar` = `sub` du jeton, alors que l'annuaire indexe par `oid` Entra. Il faut enregistrer l'`oid` au dépôt (ou une table `sub → oid`), sans quoi aucun nom ne sera trouvé. | petite LLD |
 | Archivage groupé des idées sans écran | idéation, commande d'archivage multiple | écran de sélection multiple pour l'architecte, ou retirer la commande | porteur |
 | Rappel d'expiration des idées non envoyé (seul « Expire le » s'affiche) | idéation | envoi par le port de notification 14 jours avant, ou retirer la promesse | porteur |
+| Les choix du menu des pastilles du budget sont écrits en dur dans le front (fil « Clarifier l'arbitrage annuel du budget ») | front budget, menu des pastilles | le serveur sert les choix permis (selon l'état et le rôle), le front les affiche ; une règle reste côté serveur | — |
 | Une personne sans rôle déclenche des lectures inutiles (badges, extensions) qui reçoivent 403, ignorées sans bruit | front, chargement initial | ne pas lancer ces lectures quand `/moi` rend `roles: []` | — |
 
 ## Test de fin
 
 - [ ] En production simulée (annuaire de test), l'idéation affiche des noms complets.
 - [ ] Aucune requête 403 au chargement pour une personne sans rôle (test de montage ou e2e).
+- [ ] Le menu des pastilles du budget n'affiche que les choix rendus par le serveur (test de route et test de montage).
 - [ ] Les deux points idéation tranchés et faits, ou retirés de l'écran.
