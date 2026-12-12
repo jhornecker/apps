@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { chown, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseDocument } from 'yaml'
 import { lireDescripteur, verifierDomainesLibres, type Descripteur } from './descripteur.ts'
@@ -7,7 +7,7 @@ import type { Pilotage } from './etat.ts'
 import type { Executeur, ResultatCommande } from './executeur.ts'
 import type { OptionsHelm } from './rendu-helm.ts'
 import { DOSSIER_ROUTES, FICHIER_ROUTE_HUB, rendreProxy, rendreRouteHub } from './proxy.ts'
-import { MOTIF_SECRET_ORIGINE, nomProjet, rendreCompose, RESEAU_PROXY, VOLUMES } from './rendu-compose.ts'
+import { dossierVolume, MOTIF_SECRET_ORIGINE, nomProjet, rendreCompose, RESEAU_PROXY, VOLUMES } from './rendu-compose.ts'
 import {
   creerDossier,
   dossierClient,
@@ -58,6 +58,8 @@ export type Contexte = {
   readonly enteteOrigine?: string
   /** Hub publié par le proxy (CADRE_HUB_HOTE_PUBLIC, CADRE_HUB_PORT_LOCAL) ; absent : le hub n'est pas routé. */
   readonly hubPublic?: { readonly hote: string; readonly port: number }
+  /** Données des clients sur le disque du registre (CADRE_VOLUMES=registre) plutôt qu'en volumes Docker. */
+  readonly volumesSurRegistre?: boolean
   /** URL du hub que l'API du client appelle (CADRE_HUB_URL de la stack) ; absente : l'annuaire du hub n'est pas câblé. */
   readonly urlHub?: string
   /** Domaines de l'opérateur admis chez tous les clients (CADRE_DOMAINES_OPERATEUR). */
@@ -100,7 +102,29 @@ const options = (ctx: Contexte) => ({
   ...(ctx.urlHub !== undefined ? { urlHub: ctx.urlHub } : {}),
   ...(ctx.domainesOperateur !== undefined ? { domainesOperateur: ctx.domainesOperateur } : {}),
   ...(ctx.enteteOrigine !== undefined ? { enteteOrigine: ctx.enteteOrigine } : {}),
+  ...(ctx.volumesSurRegistre === true ? { volumesSurRegistre: true } : {}),
 })
+
+/** UID des conteneurs node (api, mcp, seeds) : propriétaire des dossiers de données montés. */
+export const UID_CONTENEURS = 1000
+
+/**
+ * Données sur le registre : crée `clients/<code>/donnees/<volume>` (0700) avant le démarrage (un montage exige un dossier
+ * existant) et le donne à l'UID des conteneurs. Sans droit de changer le propriétaire (spawner non root), il faut que le
+ * spawner tourne sous l'UID 1000, sinon on le dit.
+ */
+const preparerDonnees = async (ctx: Contexte, code: string): Promise<void> => {
+  if (ctx.volumesSurRegistre !== true) return
+  for (const v of VOLUMES) {
+    const dossier = dossierVolume(ctx.racine, code, v)
+    await creerDossier(dossier, 0o700)
+    try {
+      await chown(dossier, UID_CONTENEURS, UID_CONTENEURS)
+    } catch {
+      if (process.getuid?.() !== UID_CONTENEURS) ctx.ecrireErreur(`Attention : ${dossier} n'appartient pas à l'UID ${String(UID_CONTENEURS)} (sudo chown -R ${String(UID_CONTENEURS)}:${String(UID_CONTENEURS)} ${dossier})`)
+    }
+  }
+}
 
 export type SecretsRassembles = { readonly secrets: Secrets; readonly generes: boolean; readonly source: string | undefined }
 
@@ -143,6 +167,7 @@ const ecrireRendu = async (ctx: Contexte, d: Descripteur, secrets: Secrets): Pro
   const fichiers = rendreCompose(d, secrets, options(ctx))
   await ecrireFichier(c.compose, fichiers['compose.yml'], 0o644)
   await ecrireFichier(c.env, fichiers['.env'], 0o600)
+  await preparerDonnees(ctx, d.code)
 }
 
 const demarrerStack = async (ctx: Contexte, d: Descripteur): Promise<void> => {

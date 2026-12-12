@@ -64,6 +64,30 @@ Chemin d'une requête : **Route 53** → **CloudFront** (TLS, cache des fichiers
 - **Groupe de sécurité** : 443 en entrée **depuis la prefix list gérée CloudFront seulement** (`com.amazonaws.global.cloudfront.origin-facing`), rien d'autre ; pas de 22 (administration par SSM Session Manager).
 - **Rôle IAM de l'instance** : `AmazonSSMManagedInstanceCore`, et pour les certificats de l'origine `route53:GetChange`, `route53:ListHostedZonesByName`, `route53:ListResourceRecordSets`, `route53:ChangeResourceRecordSets` (limité à la zone). **IMDSv2 avec une limite de sauts de 2**, sinon Traefik, dans son conteneur, ne lit pas le rôle.
 
+### Disque de données (EBS séparé)
+
+Choix du porteur (12 déc.) : les données ne restent pas sur le disque système. Elles vont sur un **EBS à part**, qu'on pourra demain rattacher à une autre VM, à un groupe d'autoscaling ou à Kubernetes.
+
+- **Créer** : un volume gp3 **chiffré** (KMS), 50 Go pour commencer, **dans la même zone de disponibilité que la VM**, attaché comme `/dev/sdf`. Sur une t3, il apparaît comme `/dev/nvme1n1`.
+- **Formater, une seule fois**, puis monter sur `/srv/cadre` :
+  ```bash
+  sudo mkfs.ext4 -L cadre-donnees /dev/nvme1n1
+  sudo mkdir -p /srv/cadre
+  echo 'LABEL=cadre-donnees /srv/cadre ext4 defaults,nofail,x-systemd.device-timeout=10 0 2' | sudo tee -a /etc/fstab
+  sudo mount -a && sudo chown 1000:1000 /srv/cadre
+  ```
+  Avec `nofail`, la VM démarre même si le disque manque : elle reste joignable pour réparer.
+- **Spawner** (`spawner/.env`) : `CADRE_SPAWNER_RACINE=/srv/cadre` et `CADRE_VOLUMES=registre`. Les données de chaque client vont alors dans `/srv/cadre/clients/<code>/donnees/` (référentiel, préparation, traces, conversations), en montage, au lieu des volumes de `/var/lib/docker`. Le registre des clients, les secrets chiffrés et les sauvegardes y sont déjà. **Hub** (`hub/.env`) : `CADRE_SPAWNER_RACINE=/srv/cadre`, pour que son journal et ses fichiers y soient aussi. Faire tourner le spawner sous l'UID 1000 (l'utilisateur `ubuntu` ou `ec2-user`), propriétaire des dossiers montés dans les conteneurs.
+- À choisir **avant le premier client** : un client déjà créé en volumes Docker ne bascule pas tout seul (sauvegarder, supprimer, recréer).
+- Restent sur le disque système : les images Docker et les certificats Let's Encrypt du proxy, qui se retéléchargent.
+- **Récupération automatique EC2** : alarme CloudWatch `StatusCheckFailed_System` avec l'action « Récupérer l'instance ». Les t3 le font aussi d'elles-mêmes par défaut. L'instance revient avec le même EBS et la même IP.
+- **Snapshots quotidiens** : une politique **Data Lifecycle Manager** sur l'étiquette `cadre-donnees=oui` du volume, un snapshot par jour gardé 7 jours, par exemple. C'est la sauvegarde du disque entier ; `./spawner.sh sauvegarder <code>` reste la sauvegarde par client.
+
+**Pour plus tard** :
+- Un EBS ne s'attache qu'à **une VM à la fois, dans une seule zone**.
+- En groupe d'autoscaling (une instance), il faudra un script au démarrage qui attache le volume (`aws ec2 attach-volume`), attend le disque, puis monte `/srv/cadre`, et une seule zone dans le groupe.
+- En Kubernetes : un PersistentVolume par client via le pilote **EBS CSI**, en reprenant les dossiers `clients/<code>/donnees/` (le chart a déjà ses PVC par client).
+
 ### Certificats
 
 - **CloudFront** : un certificat générique `*.cadre.exemple.fr` (et `cadre.exemple.fr`) dans **ACM, région us-east-1** (seule région lue par CloudFront), validé par DNS dans Route 53.

@@ -42,7 +42,16 @@ export type OptionsRendu = {
    * que les requêtes qui portent l'en-tête `X-Cadre-Origine` avec cette valeur ; les autres reçoivent 404. Absent : aucun contrôle.
    */
   readonly enteteOrigine?: string
+  /**
+   * Données des clients sur le disque du registre (CADRE_VOLUMES=registre) : chaque volume est un montage du dossier
+   * `<racine>/clients/<code>/donnees/<volume>` (disque de données séparé, rattachable à une autre VM ou à Kubernetes).
+   * Absent : volumes nommés de Docker (`/var/lib/docker`).
+   */
+  readonly volumesSurRegistre?: boolean
 }
+
+/** Dossier hôte d'un volume du client quand les données sont sur le registre. */
+export const dossierVolume = (racine: string, code: string, volume: (typeof VOLUMES)[number]): string => `${racine}/clients/${code}/donnees/${volume}`
 
 /** En-tête posé par le CDN devant la VM (voir `OptionsRendu.enteteOrigine`). */
 export const ENTETE_ORIGINE = 'X-Cadre-Origine'
@@ -212,7 +221,12 @@ export const rendreCompose = (d: Descripteur, secrets: Secrets, options: Options
   const compose = {
     services,
     // Pas de `name:` : le nom du projet (`cadre-<code>`) préfixe les volumes et réseaux, d'où l'isolation entre clients.
-    volumes: Object.fromEntries(VOLUMES.map((v) => [v, {}])),
+    volumes: Object.fromEntries(
+      VOLUMES.map((v) => [
+        v,
+        options.volumesSurRegistre === true ? { driver: 'local', driver_opts: { type: 'none', o: 'bind', device: lit(dossierVolume(options.racine, d.code, v)) } } : {},
+      ]),
+    ),
     networks: { interne: { internal: true }, public: {}, [RESEAU_PROXY]: { external: true } },
   }
   const entete = [

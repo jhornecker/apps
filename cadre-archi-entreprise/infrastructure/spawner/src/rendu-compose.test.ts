@@ -203,3 +203,18 @@ describe('derrière un CDN (en-tête d\'origine)', () => {
     expect(() => rendreCompose(descripteurMaximal(), SECRETS_MAXIMAUX, { racine, enteteOrigine: 'x'.repeat(40) + '`' })).toThrow(ErreurRendu)
   })
 })
+
+describe('données sur le disque du registre (CADRE_VOLUMES=registre)', () => {
+  it('chaque volume est un montage de <racine>/clients/<code>/donnees/<volume>, mêmes noms côté services', () => {
+    const d = descripteurExemple()
+    const c = parse(rendreCompose(d, SECRETS_ESSAI, { racine, volumesSurRegistre: true })['compose.yml']) as Compose
+    for (const v of ['referentiel', 'preparation', 'traces', 'conversations']) {
+      expect(c.volumes[v]).toEqual({ driver: 'local', driver_opts: { type: 'none', o: 'bind', device: `/srv/cadre/clients/${d.code}/donnees/${v}` } })
+    }
+    expect(c.services['api']?.volumes).toContain('referentiel:/data/referentiel')
+  })
+
+  it('par défaut, volumes nommés de Docker', () => {
+    expect(composeDe().volumes['referentiel']).toEqual({})
+  })
+})
