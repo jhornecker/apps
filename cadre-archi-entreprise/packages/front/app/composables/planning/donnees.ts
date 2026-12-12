@@ -1,4 +1,5 @@
 import { useApiBudget } from '~/api/budget'
+import { useApiObjets } from '~/api/objets'
 import { ref } from 'vue'
 import { useApiRoadmap } from '~/api/roadmap'
 import { useApiAdherences } from '~/api/adherences'
@@ -8,8 +9,7 @@ import type { LotsInitiativeApi } from '~/api/roadmap.types'
 
 /** Données de l'onglet Planning : lots et dépendances lus par le BFF, et l'exécution d'une commande suivie de la relecture. */
 export const usePlanningDonnees = (id: () => string, surChange: () => void) => {
-  /** Transport brut : reste pour `modifierObjet` (objets), migré avec son domaine. */
-  const api = useApi()
+  const objets = useApiObjets()
   const budget = useApiBudget()
   const adherences = useApiAdherences()
   const roadmap = useApiRoadmap()
@@ -48,6 +48,6 @@ export const usePlanningDonnees = (id: () => string, surChange: () => void) => {
       occupe.value = false
     }
   }
-  return { api, budget, adherences, roadmap, etat, lots, deps, erreur, occupe, charger, executer }
+  return { objets, budget, adherences, roadmap, etat, lots, deps, erreur, occupe, charger, executer }
 }
 export type PlanningDonnees = ReturnType<typeof usePlanningDonnees>

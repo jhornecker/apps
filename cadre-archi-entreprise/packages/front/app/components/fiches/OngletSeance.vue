@@ -3,11 +3,12 @@ import { computed, ref } from 'vue'
 import type { SujetOrdreDuJourApi as Sujet } from '~/api/instances.types'
 import { useApiInstances } from '~/api/instances'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 import { estId, typeDeId } from '~/utils/ids'
 import type { FicheVue } from '~/utils/fiches/types'
 import type { Reference } from '~/utils/references'
-import { avecGestesDecision, configDecision, type GestesDecisionApi } from '~/utils/decision'
+import { avecGestesDecision, configDecision } from '~/utils/decision'
 import { libellePersonne } from '~/utils/personnes'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
@@ -25,8 +26,7 @@ const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
-/** Transport brut : reste pour `objets/:id/decision/gestes` (objets, migré avec son domaine). */
-const api = useApi()
+const api = useApiObjets()
 const apiInstances = useApiInstances()
 
 const propositions = ref<readonly Sujet[]>([])
@@ -194,7 +194,7 @@ const clore = async (): Promise<void> => {
 const decider = async (adr: string): Promise<void> => {
   const config = configDecision(props.fiche.id)
   try {
-    decision.value = { idObjet: adr, config: avecGestesDecision(config, await api.lire<GestesDecisionApi>(`objets/${encodeURIComponent(adr)}/decision/gestes`)) }
+    decision.value = { idObjet: adr, config: avecGestesDecision(config, await api.lireGestesDecision({ id: adr })) }
   } catch {
     decision.value = { idObjet: adr, config }
   }

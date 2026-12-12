@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { useApiEnjeux } from '~/api/enjeux'
 import { useEnvoi } from '~/composables/useEnvoi'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
@@ -13,7 +14,7 @@ import type { EnjeuOperationnelApi } from '~/utils/enjeux-okr'
 const props = defineProps<{ enjeu: EnjeuOperationnelApi }>()
 const emit = defineEmits<{ ferme: []; rattache: []; creer: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const apiEnjeux = useApiEnjeux()
 const { envoi, erreur, executer } = useEnvoi()
 type Candidat = { id: string; titre: string; enjeu: string | null }
@@ -33,7 +34,7 @@ onMounted(async () => {
 const aucun = computed(() => etat.value === 'pret' && candidats.value.length === 0)
 const rattacher = async (): Promise<void> => {
   const ok = await executer(async () => {
-    for (const id of choisis.value) await api.ecrire('commandes/gererLien', 'POST', { id, action: 'ajouter', lien: { type: 'sert', cible: props.enjeu.id } })
+    for (const id of choisis.value) await api.gererLien({ id, action: 'ajouter', lien: { type: 'sert', cible: props.enjeu.id } })
   })
   if (ok) emit('rattache')
 }

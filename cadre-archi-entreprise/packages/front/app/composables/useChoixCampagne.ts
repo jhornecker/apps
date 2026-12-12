@@ -1,4 +1,5 @@
 import { useApiBudget } from '~/api/budget'
+import { useApiObjets } from '~/api/objets'
 import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
@@ -9,8 +10,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 export type CibleChoix = { initiative: string; empreinte: string }
 export const useChoixCampagne = (modifie: () => void) => {
   const api = useApiBudget()
-  /** Transport brut : reste pour relire la fiche (`objets/:id`), migrée avec le domaine objets. */
-  const transport = useApi()
+  const objets = useApiObjets()
   const { erreur, executer } = useEnvoi()
   const ecrire = async (appel: () => Promise<unknown>): Promise<void> => {
     await executer(appel)
@@ -30,8 +30,8 @@ export const useChoixCampagne = (modifie: () => void) => {
   const declasser = (c: CibleChoix): Promise<void> =>
     ecrire(async () => {
       await api.retirerDeCampagne({ id: c.initiative, empreinte: c.empreinte })
-      const fiche = await transport.lire<{ empreinte: string }>(`objets/${c.initiative}`)
-      await api.definirStatutBudget({ id: c.initiative, empreinte: fiche.empreinte, statut: 'non_retenue' })
+      const fiche = await objets.lireFiche({ id: c.initiative })
+      await api.definirStatutBudget({ id: c.initiative, empreinte: fiche.empreinte ?? '', statut: 'non_retenue' })
     })
   return { erreur, retenir, projeter, declasser }
 }

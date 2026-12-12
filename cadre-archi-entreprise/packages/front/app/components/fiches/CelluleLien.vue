@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import PastilleEditable from '~/components/socle/PastilleEditable.vue'
 import type { LienApi } from '~/utils/fiches/types'
 import { corpsMiseAJourLien, optionsAttributLien } from '~/utils/liens'
@@ -11,7 +12,7 @@ import { corpsMiseAJourLien, optionsAttributLien } from '~/utils/liens'
 const props = defineProps<{ idObjet: string; lien: LienApi; attribut: string; libelle: string; code: string }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const choix = optionsAttributLien(props.lien.type, props.attribut)
 const libelleDe = (v: string): string => {
   if (te(`code.${props.code}.${v}`)) return t(`code.${props.code}.${v}`)
@@ -20,7 +21,7 @@ const libelleDe = (v: string): string => {
 }
 const options = (choix?.options ?? []).map((o) => ({ valeur: o, libelle: libelleDe(o), couleur: 'brouillon' as const }))
 
-const ecrire = (valeur: string): Promise<unknown> => api.ecrire('commandes/gererLien', 'POST', corpsMiseAJourLien(props.idObjet, props.lien, props.attribut, valeur))
+const ecrire = (valeur: string): Promise<unknown> => api.gererLien(corpsMiseAJourLien(props.idObjet, props.lien, props.attribut, valeur))
 </script>
 
 <template>

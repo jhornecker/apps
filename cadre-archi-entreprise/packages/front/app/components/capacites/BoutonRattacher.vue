@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import { niveauParentAttendu, type NiveauCapacite } from '~/utils/capacites'
@@ -15,7 +16,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 const props = defineProps<{ cible: { id: string; titre: string; niveau: NiveauCapacite } }>()
 const emit = defineEmits<{ rattachee: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 const ouvert = ref(false)
 const parent = ref('')
@@ -37,7 +38,7 @@ const rattacher = async (): Promise<void> => {
     return
   }
   await executer(async () => {
-    await api.ecrire<unknown>('commandes/rattacherCapacite', 'POST', { id: props.cible.id, parent: parent.value })
+    await api.rattacherCapacite({ id: props.cible.id, parent: parent.value })
     fermer()
     emit('rattachee')
   })

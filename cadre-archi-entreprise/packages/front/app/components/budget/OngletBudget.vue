@@ -2,6 +2,7 @@
 import { useApiBudget } from '~/api/budget'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import AjustementInitiative from '~/components/budget/AjustementInitiative.vue'
 import CalendrierInitiative from '~/components/budget/CalendrierInitiative.vue'
 import ChargesInitiative from '~/components/budget/ChargesInitiative.vue'
@@ -16,7 +17,6 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import { useModeEdition } from '~/composables/useModeEdition'
 import type { SaisieInitiative } from '~/api/budget.types'
 import { lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi, type StatutBudget } from '~/utils/budget'
-import type { FicheApi } from '~/utils/fiches/types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -43,8 +43,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const api = useApiBudget()
-/** Transport brut : reste pour la lecture de la fiche (`objets/:id`), migrée avec le domaine objets. */
-const transport = useApi()
+const apiObjets = useApiObjets()
 const { libelle, charger: chargerParametrage } = useParametrage()
 const { edition, mode } = useModeEdition()
 
@@ -83,7 +82,7 @@ const lire = async (): Promise<void> => {
     etat.value = 'vide'
     return
   }
-  const fiche = await transport.lire<FicheApi>(`objets/${encodeURIComponent(props.id)}`)
+  const fiche = await apiObjets.lireFiche({ id: props.id })
   exercice.value = lu.exercice
   lecture.value = lu.lecture
   objet.value = fiche.objet

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import { useReferences } from '~/composables/useReferences'
 import type { TypeObjet } from '~/composables/useI18nStatut'
@@ -34,7 +35,7 @@ const champ = ref<HTMLInputElement | null>(null)
 const saisie = ref('')
 const ajoutes = ref<readonly string[]>([])
 const retenu = ref('')
-const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApi().lire, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux }))
+const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApiObjets().listerReferences, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux }))
 
 onMounted(() => {
   void chercher('')

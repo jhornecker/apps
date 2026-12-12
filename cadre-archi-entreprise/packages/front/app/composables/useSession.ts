@@ -1,5 +1,6 @@
 import type { Role } from '~/utils/actions'
 import { porteFetch } from '#porte'
+import { useApiSession } from '~/api/session'
 import { terminerSession } from '~/utils/session'
 
 /** Refus de l'API pour une personne bien connectée : aucun rôle Cadre, ou adresse hors des domaines du client. */
@@ -16,7 +17,7 @@ const lireRefus = (e: unknown): RefusAcces | undefined => {
 /** Utilisateur courant et rôles, pour afficher la barre haute et masquer ce qui n'est pas permis (le contrôle reste dans les use cases). */
 export const useSession = () => {
   const etat = useState<EtatSession>('session', () => ({ chargee: false, connecte: false, nom: null, roles: [] }))
-  const api = useApi()
+  const api = useApiSession()
   const charger = async (): Promise<void> => {
     try {
       const s = await porteFetch<{ connecte: boolean; utilisateur?: { nom: string } }>('/auth/session')
@@ -25,7 +26,7 @@ export const useSession = () => {
         return
       }
       let refus: RefusAcces | undefined
-      const moi = await api.lire<{ roles: readonly string[] }>('moi').then((r) => ({ ...r, lu: true }), (e: unknown) => {
+      const moi = await api.lireMoi().then((r) => ({ ...r, lu: true }), (e: unknown) => {
         refus = lireRefus(e)
         return { roles: [] as readonly string[], lu: false }
       })
@@ -37,7 +38,7 @@ export const useSession = () => {
   /** Termine la session (BFF, puis IdP si indiqué). Relance l'erreur si la session n'a pas pu être terminée : l'état reste inchangé. */
   const deconnecter = async (): Promise<void> => {
     const { cible } = await terminerSession(porteFetch as never)
-    api.oublier()
+    api.oublierSession()
     etat.value = { chargee: true, connecte: false, nom: null, roles: [] }
     await navigateTo(cible, { external: true })
   }

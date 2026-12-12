@@ -2,6 +2,7 @@
 import IconeExport from '~/components/socle/IconeExport.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiSchemas } from '~/api/schemas'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -9,7 +10,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const api = useApi()
+const api = useApiSchemas()
 const FORMATS = ['pptx', 'docx'] as const
 type Format = (typeof FORMATS)[number]
 const occupe = ref<Format | ''>('')
@@ -22,7 +23,7 @@ const generer = async (format: Format): Promise<void> => {
   erreur.value = ''
   resultat.value = undefined
   try {
-    const r = await api.ecrire<{ degrade: boolean; version: number; piece: { nom: string } }>('commandes/genererDossier', 'POST', { initiative: props.id, format })
+    const r = await api.genererDossier({ initiative: props.id, format })
     resultat.value = { degrade: r.degrade, version: r.version, nom: r.piece.nom, format }
     emit('change')
   } catch (e) {

@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, reactive, ref, watch, type Ref } from 'vue'
+import { useApiObjets } from '~/api/objets'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { brouillonValeurDe, corpsNoterValeur, parametresApercuValeur, type ApercuValeurApi, type BrouillonValeur, type InitiativeValeur } from '~/utils/valeur'
 
@@ -10,7 +11,7 @@ import { brouillonValeurDe, corpsNoterValeur, parametresApercuValeur, type Aperc
 const DELAI_APERCU = 250
 
 export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeValeur>) => {
-  const api = useApi()
+  const api = useApiObjets()
   const brouillon = reactive<BrouillonValeur>({ notes: { valeurMetier: null, urgence: null, reductionRisque: null, effetLevier: null }, taille: null, nature: [], valeurAttendue: '' })
   const initial = ref('')
   const apercu = ref<ApercuValeurApi | null>(null)
@@ -33,7 +34,7 @@ export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeVa
     attendu.value = true
     enVol = true
     try {
-      const r = await api.lire<ApercuValeurApi>(`objets/${encodeURIComponent(id.value)}/valeur/apercu?${demandees}`)
+      const r = await api.lireApercuValeur({ id: id.value, requete: demandees })
       if (moi !== numero) return
       apercu.value = r
       erreurApercu.value = ''
@@ -75,7 +76,7 @@ export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeVa
       await relancer()
     }
     if (!apercuAJour.value) return false
-    return enregistrement.executer(() => api.ecrire('commandes/noterValeur', 'POST', corpsNoterValeur(id.value, brouillon)))
+    return enregistrement.executer(() => api.noterValeur(corpsNoterValeur(id.value, brouillon)))
   }
 
   return { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler: reinitialiser, envoi: enregistrement.envoi, erreur: enregistrement.erreur }

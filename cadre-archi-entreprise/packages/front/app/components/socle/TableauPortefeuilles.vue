@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useApiObjets } from '~/api/objets'
 import { useApiParametrage } from '~/api/parametrage'
 import { useI18n } from 'vue-i18n'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
@@ -14,7 +15,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 type Carte = ResumeApi & { extrait: Record<string, string | number | null> }
 const NON_AFFECTEES = ''
 const { t, te } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const apiParametrage = useApiParametrage()
 const { parametrage, charger: chargerParametrage } = useParametrage()
 const { aRole } = useSession()
@@ -39,7 +40,7 @@ const deLaColonne = (code: string): Carte[] => cartes.value.filter((c) => portef
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
   try {
-    cartes.value = await api.lire<Carte[]>('objets?type=initiative')
+    cartes.value = await api.listerObjets<Carte>({ type: 'initiative' })
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'

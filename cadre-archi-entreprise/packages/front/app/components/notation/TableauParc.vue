@@ -2,6 +2,7 @@
 import { useApiNotation } from '~/api/notation'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import CelluleNote from '~/components/notation/CelluleNote.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useSignalRevue } from '~/composables/useSignalRevue'
@@ -17,7 +18,7 @@ const emit = defineEmits<{ trier: [tri: { cle: string; sens: 'asc' | 'desc' }]; 
 const { t } = useI18n()
 const { texteSignal } = useSignalRevue()
 const api = useApiNotation()
-const transport = useApi()
+const apiObjets = useApiObjets()
 const utilisateurs = useEnvoi()
 const CLES = ['application', 'criticite', 'utilisateurs', 'sante', 'adequation', 'time', 'priorite', 'etat'] as const
 const colonnes = computed(() => CLES.map((cle) => ({ cle, libelle: t(`notation.parc.colonne.${cle}`), ...(cle === 'application' ? { entete: true } : {}), ...(cle === 'utilisateurs' ? { aligne: 'droite' as const } : {}) })))
@@ -25,7 +26,7 @@ const ligne = (l: Ligne): LigneParc => l as LigneParc
 const optionsCriticite = (l: LigneParc) => (l.modifiable ? CRITICITES.map((c) => ({ valeur: c, libelle: t(`code.criticite.${c}`), couleur: COULEUR_CRITICITE[c] })) : [])
 const ecrireCriticite = (l: LigneParc) => async (valeur: string): Promise<boolean> => {
   if (valeur === l.criticite) return false
-  await transport.ecrire('commandes/mettreAJourApplication', 'POST', { id: l.application, criticite: valeur as Criticite })
+  await apiObjets.mettreAJourApplication({ id: l.application, criticite: valeur as Criticite })
   return true
 }
 const ecrireUtilisateurs = async (l: LigneParc, valeur: number | string | null): Promise<void> => {

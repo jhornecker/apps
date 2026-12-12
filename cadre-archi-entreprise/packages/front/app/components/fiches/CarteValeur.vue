@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { formaterMontantDevise } from '~/utils/budget'
 import type { NiveauValeurApi } from '~/utils/valeur'
 
@@ -11,12 +12,12 @@ import type { NiveauValeurApi } from '~/utils/valeur'
 type Valeur = { cout: { build: number; runAnnuel: number; devise: string } | null; nature: readonly string[]; valeurAttendue: string | null; horizonMois: number | null }
 const props = defineProps<{ id: string; valeur: Valeur | undefined; version: string | null }>()
 const { t, te, n } = useI18n()
-const api = useApi()
+const api = useApiObjets()
 const niveau = ref<NiveauValeurApi | null>(null)
 const echec = ref(false)
 const lire = async (): Promise<void> => {
   try {
-    niveau.value = (await api.lire<{ niveau: NiveauValeurApi }>(`objets/${encodeURIComponent(props.id)}/valeur/apercu`)).niveau
+    niveau.value = (await api.lireNiveauValeur({ id: props.id })).niveau
     echec.value = false
   } catch {
     niveau.value = null

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { useApiObjets } from '~/api/objets'
 import { construireFiche } from '~/utils/fiches/construire'
-import type { FicheApi, FicheVue } from '~/utils/fiches/types'
+import type { FicheVue } from '~/utils/fiches/types'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
 import IssueDeIdee from '~/components/idees/IssueDeIdee.vue'
@@ -25,7 +26,7 @@ import { declarationFiche } from '~/utils/contexte-page'
 /** Fiche générique : le contenu vient de la configuration d'affichage du type, jamais d'un écran codé à la main. */
 const { t } = useI18n()
 const route = useRoute()
-const api = useApi()
+const api = useApiObjets()
 const id = computed(() => String(route.params['id']))
 /** Exercice demandé par le lien (`?exercice=`, depuis l'Arbitrage) ; sans lui, le serveur désigne l'exercice par défaut. */
 const exerciceDemande = computed(() => (typeof route.query['exercice'] === 'string' ? route.query['exercice'] : undefined))
@@ -44,7 +45,7 @@ const charger = async (): Promise<void> => {
     return
   }
   try {
-    const lue = construireFiche(await api.lire<FicheApi>(`objets/${encodeURIComponent(demande)}`))
+    const lue = construireFiche(await api.lireFiche({ id: demande }))
     // Réponse périmée (navigation vers un autre objet entre-temps) : on l'ignore, la fiche affichée doit être celle de l'URL.
     if (demande !== id.value) return
     fiche.value = lue
