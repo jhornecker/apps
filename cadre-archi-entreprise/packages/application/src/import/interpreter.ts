@@ -104,84 +104,109 @@ export const construire = (
   base: { creeLe: string; creePar: string; modifieLe: string; modifiePar: string } = PLACEHOLDER,
 ): object => ({ ...DEFAUTS[type](champs), ...champs, id, type, liens, ...base })
 
+type Lecture = {
+  readonly erreurs: ErreurLigne[]
+  readonly champs: Record<string, unknown>
+  readonly liens: Lien[]
+  readonly refs: RefInterne[]
+  readonly refsChamps: RefChamp[]
+}
+
+type LienDeColonne = NonNullable<Colonne['lien']>
+
+/** Parent désigné par la clé d'un autre objet du lot (`#ia:3`) : résolu à l'intégration, après celle de la cible. */
+const lireRefChamp = (c: Colonne, texte: string, idAttribue: boolean, lecture: Lecture): boolean => {
+  if (c.genre !== 'ref' || !idAttribue) return false
+  const cle = REF_INTERNE.exec(texte)?.[1]
+  if (cle === undefined) return false
+  lecture.refsChamps.push({ colonne: c.cle, cle })
+  return true
+}
+
+/** Valeurs d'une colonne de lien : ID du référentiel, ou (objets de l'assistant) référence `#cle` vers un objet du lot. */
+const lireColonneLien = (c: Colonne, lien: LienDeColonne, texte: string, idAttribue: boolean, lecture: Lecture): void => {
+  const valeurs = c.genre === 'id' ? [texte] : separer(texte)
+  const schema = schemaIdDuType(lien.cible)
+  const ids: string[] = []
+  let valide = true
+  for (const v of valeurs) {
+    const cle = idAttribue ? REF_INTERNE.exec(v)?.[1] : undefined
+    if (cle !== undefined) lecture.refs.push({ colonne: c.cle, cle, type: lien.type, attributs: lien.attributs })
+    else if (schema.safeParse(v).success) ids.push(v)
+    else valide = false
+  }
+  if (!valide) lecture.erreurs.push({ colonne: c.cle, code: 'id_invalide' })
+  else for (const cible of ids) lecture.liens.push({ type: lien.type, cible, ...lien.attributs } as Lien)
+}
+
+const lireColonneSimple = (c: Colonne, texte: string, type: TypeFeuille, lecture: Lecture): void => {
+  const lu = lireColonne(c, texte, type)
+  if (lu.erreur !== undefined) {
+    lecture.erreurs.push({ colonne: c.cle, code: c.cle === 'id' ? 'id_invalide' : lu.erreur })
+    return
+  }
+  if (c.cle === 'id') return
+  if (c.lien === undefined) lecture.champs[c.cle] = lu.valeur
+  else for (const cible of lu.valeur as string[]) lecture.liens.push({ type: c.lien.type, cible, ...c.lien.attributs } as Lien)
+}
+
+const lireCellule = (c: Colonne, brut: Readonly<Record<string, string>>, type: TypeFeuille, idAttribue: boolean, lecture: Lecture): void => {
+  if (idAttribue && c.cle === 'id') return
+  const texte = (brut[c.cle] ?? '').trim()
+  if (texte === '') {
+    if (c.obligatoire) lecture.erreurs.push({ colonne: c.cle, code: 'requis' })
+    return
+  }
+  if (lireRefChamp(c, texte, idAttribue, lecture)) return
+  if (c.lien !== undefined && (c.genre === 'id' || c.genre === 'ids')) lireColonneLien(c, c.lien, texte, idAttribue, lecture)
+  else lireColonneSimple(c, texte, type, lecture)
+}
+
+/** Cohérence de l'ID d'une règle avec sa famille (`REG-DON-01` ↔ `donnees`). */
+const controlerFamilleRegle = (type: TypeFeuille, id: string, idAttribue: boolean, champs: Record<string, unknown>, erreurs: ErreurLigne[]): void => {
+  const famille = champs['famille']
+  if (type !== 'regle' || idAttribue || typeof famille !== 'string' || erreurs.some((e) => e.colonne === 'id' || e.colonne === 'famille')) return
+  const code = CODE_FAMILLE[famille as keyof typeof CODE_FAMILLE]
+  if (!id.startsWith(`REG-${code}-`)) erreurs.push({ colonne: 'id', code: 'id_famille_incoherente' })
+}
+
+/** Contrôle d'ensemble par le schéma : bornes (années, notes), cohérences que les colonnes ne couvrent pas. */
+const controlerSchema = (type: TypeFeuille, id: string, champs: Record<string, unknown>, liens: readonly Lien[], erreurs: ErreurLigne[]): void => {
+  const noms = new Set(feuilleDeType(type).colonnes.map((c) => c.cle))
+  const complet = type === 'lot' ? validerLot(champs) : type === 'portefeuille' ? ({ success: true } as const) : Objet.safeParse(construire(type, id, champs, liens))
+  if (complet.success) return
+  for (const p of complet.error.issues) {
+    const colonne = String(p.path[0] ?? '')
+    if (colonne === 'id' || colonne === 'liens' || !noms.has(colonne) || erreurs.some((e) => e.colonne === colonne)) continue
+    erreurs.push({ colonne, code: 'valeur_invalide' })
+  }
+}
+
+/** Hiérarchie d'une capacité lisible dans les cellules : une zone n'a pas de parent, les autres niveaux en ont un. */
+const controlerHierarchieCapacite = (type: TypeFeuille, champs: Record<string, unknown>, refsChamps: readonly RefChamp[], erreurs: ErreurLigne[]): void => {
+  if (type !== 'capacite' || erreurs.some((e) => e.colonne === 'niveau' || e.colonne === 'parent')) return
+  const aParent = typeof champs['parent'] === 'string' || refsChamps.length > 0
+  const niveau = champs['niveau']
+  if (niveau === 'zone' && aParent) erreurs.push({ colonne: 'parent', code: 'valeur_invalide' })
+  if (niveau !== undefined && niveau !== 'zone' && !aParent) erreurs.push({ colonne: 'parent', code: 'requis' })
+}
+
 /**
  * Lit les cellules (texte) d'un objet préparé : erreurs par colonne, champs typés, liens. N'écrit rien et ne lit rien.
  * `idAttribue` : l'objet vient de l'assistant et n'a pas d'ID (il le reçoit à l'intégration) : la colonne `id` est ignorée.
  */
 export const interpreter = (type: TypeFeuille, brut: Readonly<Record<string, string>>, options: { idAttribue?: boolean } = {}): Interprete => {
   const idAttribue = options.idAttribue === true
-  const feuille = feuilleDeType(type)
-  const erreurs: ErreurLigne[] = []
-  let champs: Record<string, unknown> = {}
-  const liens: Lien[] = []
-  const refs: RefInterne[] = []
-  const refsChamps: RefChamp[] = []
-  for (const c of feuille.colonnes) {
-    if (idAttribue && c.cle === 'id') continue
-    const texte = (brut[c.cle] ?? '').trim()
-    if (texte === '') {
-      if (c.obligatoire) erreurs.push({ colonne: c.cle, code: 'requis' })
-      continue
-    }
-    if (c.genre === 'ref' && idAttribue) {
-      // Parent désigné par la clé d'un autre objet du lot (`#ia:3`) : résolu à l'intégration, après celle de la cible.
-      const m = REF_INTERNE.exec(texte)
-      if (m?.[1] !== undefined) {
-        refsChamps.push({ colonne: c.cle, cle: m[1] })
-        continue
-      }
-    }
-    if (c.lien !== undefined && (c.genre === 'id' || c.genre === 'ids')) {
-      // Valeurs d'une colonne de lien : ID du référentiel, ou (objets de l'assistant) référence `#cle` vers un objet du lot.
-      const valeurs = c.genre === 'id' ? [texte] : separer(texte)
-      const schema = schemaIdDuType(c.lien.cible)
-      const ids: string[] = []
-      let valide = true
-      for (const v of valeurs) {
-        const m = idAttribue ? REF_INTERNE.exec(v) : null
-        if (m?.[1] !== undefined) refs.push({ colonne: c.cle, cle: m[1], type: c.lien.type, attributs: c.lien.attributs })
-        else if (schema.safeParse(v).success) ids.push(v)
-        else valide = false
-      }
-      if (valide) for (const cible of ids) liens.push({ type: c.lien.type, cible, ...c.lien.attributs } as Lien)
-      else erreurs.push({ colonne: c.cle, code: 'id_invalide' })
-      continue
-    }
-    const lu = lireColonne(c, texte, type)
-    if (lu.erreur !== undefined) {
-      erreurs.push({ colonne: c.cle, code: c.cle === 'id' ? 'id_invalide' : lu.erreur })
-      continue
-    }
-    if (c.cle === 'id') continue
-    if (c.lien === undefined) champs[c.cle] = lu.valeur
-    else for (const cible of lu.valeur as string[]) liens.push({ type: c.lien.type, cible, ...c.lien.attributs } as Lien)
-  }
+  const lecture: Lecture = { erreurs: [], champs: {}, liens: [], refs: [], refsChamps: [] }
+  for (const c of feuilleDeType(type).colonnes) lireCellule(c, brut, type, idAttribue, lecture)
+  const { erreurs, liens, refs, refsChamps } = lecture
   // Colonnes de la collecte (UX-E11-F02) : converties en champs du modèle, contrôlées par les règles du domaine.
-  const compose = composer(type, champs)
+  const compose = composer(type, lecture.champs)
   for (const e of compose.erreurs) if (!erreurs.some((x) => x.colonne === e.colonne)) erreurs.push(e)
-  champs = { ...compose.champs }
+  const champs: Record<string, unknown> = { ...compose.champs }
   const id = idAttribue ? '' : (brut['id'] ?? '').trim()
-  // Cohérence de l'ID d'une règle avec sa famille (`REG-DON-01` ↔ `donnees`).
-  const famille = champs['famille']
-  if (type === 'regle' && !idAttribue && typeof famille === 'string' && !erreurs.some((e) => e.colonne === 'id' || e.colonne === 'famille')) {
-    const code = CODE_FAMILLE[famille as keyof typeof CODE_FAMILLE]
-    if (!id.startsWith(`REG-${code}-`)) erreurs.push({ colonne: 'id', code: 'id_famille_incoherente' })
-  }
-  // Contrôle d'ensemble par le schéma : bornes (années, notes), cohérences que les colonnes ne couvrent pas.
-  const noms = new Set(feuille.colonnes.map((c) => c.cle))
-  const complet = type === 'lot' ? validerLot(champs) : type === 'portefeuille' ? ({ success: true } as const) : Objet.safeParse(construire(type, id, champs, liens))
-  if (!complet.success) {
-    for (const p of complet.error.issues) {
-      const colonne = String(p.path[0] ?? '')
-      if (colonne === 'id' || colonne === 'liens' || !noms.has(colonne) || erreurs.some((e) => e.colonne === colonne)) continue
-      erreurs.push({ colonne, code: 'valeur_invalide' })
-    }
-  }
-  // Hiérarchie d'une capacité lisible dans les cellules : une zone n'a pas de parent, les autres niveaux en ont un.
-  if (type === 'capacite' && !erreurs.some((e) => e.colonne === 'niveau' || e.colonne === 'parent')) {
-    const aParent = typeof champs['parent'] === 'string' || refsChamps.length > 0
-    if (champs['niveau'] === 'zone' && aParent) erreurs.push({ colonne: 'parent', code: 'valeur_invalide' })
-    if (champs['niveau'] !== undefined && champs['niveau'] !== 'zone' && !aParent) erreurs.push({ colonne: 'parent', code: 'requis' })
-  }
+  controlerFamilleRegle(type, id, idAttribue, champs, erreurs)
+  controlerSchema(type, id, champs, liens, erreurs)
+  controlerHierarchieCapacite(type, champs, refsChamps, erreurs)
   return { id, champs, liens, refs, refsChamps, notation: compose.notation, saisieWsjf: compose.saisieWsjf, erreurs }
 }
