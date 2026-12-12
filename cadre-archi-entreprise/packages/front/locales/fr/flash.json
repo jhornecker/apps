@@ -114,7 +114,9 @@
     "decision_rejetee": "rejetée",
     "a_qualifier": "à qualifier",
     "en_qualification": "en cours",
-    "sans_resultat_cle": "sans résultat clé"
+    "sans_resultat_cle": "sans résultat clé",
+    "jours_ancienne": "{n} j, en attente",
+    "progression_retard": "{n} %, en retard"
   },
   "instance": {
     "comite_portefeuille": "Comité de portefeuille",

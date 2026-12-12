@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { CodeParametre, TypeInstance } from './codes.ts'
 import { DecisionId } from './id.ts'
-import { DateIso, compareDatesIso } from './temps.ts'
+import { DateIso, compareDatesIso, indexDe } from './temps.ts'
+import { trimestreDeDate } from './consolidation.ts'
 import { AvisArchitecture, CODES_PORTE, IssuePorte, type CodePorte, type ParametragePorte, type ParametrageValidation } from './parametrage-validation.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
@@ -256,8 +257,6 @@ export type ContexteAlertesValidation = {
   readonly debutsLots?: Readonly<Record<string, string>>
 }
 
-const indexTrimestre = (t: string): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6, 7)) - 1
-const trimestreDe = (d: DateIso): string => `${d.slice(0, 4)}-T${String(Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1)}`
 
 /** Nombre de trimestres qui suivent la porte B pendant lesquels un budget non donné lève l'alerte (RG-GAT-03). */
 export const TRIMESTRES_CHIFFRAGE_APRES_PORTE_B = 2
@@ -277,7 +276,7 @@ export const chiffrageNonFerme = (initiative: InitiativeAlertable, aujourdhui: D
   const b = initiative.portes.b
   if (!porteFranchie(b) || b.franchieLe === null || initiative.valeur.cout !== null) return false
   if (!dateIsoValide(b.franchieLe) || !dateIsoValide(aujourdhui) || compareDatesIso(aujourdhui, b.franchieLe) < 0) return false
-  return indexTrimestre(trimestreDe(aujourdhui)) <= indexTrimestre(trimestreDe(b.franchieLe)) + TRIMESTRES_CHIFFRAGE_APRES_PORTE_B
+  return indexDe(trimestreDeDate(aujourdhui)) <= indexDe(trimestreDeDate(b.franchieLe)) + TRIMESTRES_CHIFFRAGE_APRES_PORTE_B
 }
 
 const porteTranchee = (p: Pick<PorteInitiative, 'issue'>): boolean => p.issue !== null
@@ -300,8 +299,8 @@ export const alertesValidation = (initiative: InitiativeAlertable, contexte: Con
   if (chiffrageNonFerme(initiative, contexte.aujourdhui)) alertes.add('chiffrage_non_ferme')
   if (!bFranchie && initiative.lots.some((l) => l.statut === 'en_cours')) alertes.add('lot_avant_porte_b')
   if (!bFranchie && b.prevue !== null && contexte.debutsLots !== undefined) {
-    const limite = indexTrimestre(trimestreDe(b.prevue))
-    if (initiative.lots.some((l) => l.statut !== 'livre' && l.statut !== 'abandonne' && (contexte.debutsLots?.[l.id] ?? null) !== null && indexTrimestre(contexte.debutsLots?.[l.id] ?? '') < limite)) alertes.add('lot_avant_porte_b')
+    const limite = indexDe(trimestreDeDate(b.prevue))
+    if (initiative.lots.some((l) => l.statut !== 'livre' && l.statut !== 'abandonne' && (contexte.debutsLots?.[l.id] ?? null) !== null && indexDe(contexte.debutsLots?.[l.id] ?? '') < limite)) alertes.add('lot_avant_porte_b')
   }
   for (const code of CODES_PORTE) {
     const porte = initiative.portes[code]
