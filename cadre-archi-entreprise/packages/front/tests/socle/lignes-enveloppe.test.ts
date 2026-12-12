@@ -32,6 +32,12 @@ afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
 describe('LignesEnveloppe', () => {
   const monter = (lignes = LIGNES, modifiable = true, total: number | null = 1300 * K) => mount(LignesEnveloppe, { props: { lignes, total, modifiable, nom: 'Enveloppe globale' }, global, attachTo: document.body })
 
+  it('le premier « + » d\'une enveloppe déjà saisie sans ligne reprend son total en ligne CAPEX', async () => {
+    const w = monter([], true, 1300 * K)
+    await w.get('[data-testid="ajouter"], button.plus, [aria-label*="Ajouter une ligne"]').trigger('click')
+    expect(w.emitted('changer')?.[0]).toEqual([[{ libelle: null, nature: 'capex', montant: 1300 }, { libelle: null, nature: 'capex', montant: 0 }]])
+  })
+
   it('une ligne par enveloppe : libellé, nature en pastille CAPEX / OPEX, montant en k€ ; le total est celui du serveur', () => {
     const w = monter()
     const texte = net(w.text())

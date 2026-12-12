@@ -22,11 +22,13 @@ export const useChoixCampagne = (modifie: () => void) => {
       ? api.ecrire('commandes/retenirInitiative', 'POST', { id: c.initiative, empreinte: c.empreinte, exercice })
       : api.ecrire('commandes/definirStatutBudget', 'POST', { id: c.initiative, empreinte: c.empreinte, statut: 'non_retenue' })))
   // « Non retenue » d'une initiative planifiée ou en reliquat : le serveur refuse le statut tant qu'elle est dans une campagne, on la retire d'abord ; la seconde
-  // commande reprend l'empreinte rendue par la première.
+  // commande reprend l'empreinte de la fiche relue (la commande ne renvoie pas d'empreinte), sinon elle perdrait son contrôle de concurrence. Si elle échoue,
+  // l'initiative reste « hors campagne » : l'appelant relit et l'utilisateur voit l'état réel.
   const declasser = (c: CibleChoix): Promise<void> =>
     ecrire(async () => {
-      const retiree = await api.ecrire<{ empreinte: string }>('commandes/retirerDeCampagne', 'POST', { id: c.initiative, empreinte: c.empreinte })
-      await api.ecrire('commandes/definirStatutBudget', 'POST', { id: c.initiative, empreinte: retiree.empreinte, statut: 'non_retenue' })
+      await api.ecrire('commandes/retirerDeCampagne', 'POST', { id: c.initiative, empreinte: c.empreinte })
+      const fiche = await api.lire<{ empreinte: string }>(`objets/${c.initiative}`)
+      await api.ecrire('commandes/definirStatutBudget', 'POST', { id: c.initiative, empreinte: fiche.empreinte, statut: 'non_retenue' })
     })
   return { erreur, retenir, projeter, declasser }
 }
