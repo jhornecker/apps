@@ -9,25 +9,27 @@ import { DELAI_APERCU_EQUIPES, type ApercuEcartEquipesApi, type LigneEcartEquipe
 
 /**
  * Fenêtre de fixation de l'enveloppe d'un portefeuille pour la campagne (le stylo ou le « + » à côté du montant). Elle rappelle le staffing
- * prévu (k€ et ETP) et montre le voyant vert, rouge ou gris au fil de la saisie. Tout vient du serveur : à l'ouverture, la ligne de l'enveloppe
+ * prévu (€ et ETP) et montre le voyant vert, rouge ou gris au fil de la saisie. Tout vient du serveur : à l'ouverture, la ligne de l'enveloppe
  * enregistrée (`GET /equipes/ecart`) ; pendant la frappe, l'aperçu `GET /equipes/ecart/apercu` (rien n'est stocké, la dernière réponse gagne).
  * L'enregistrement passe par la commande de l'exercice (le serveur valide).
  */
 const props = defineProps<{
-  libelle: string; enveloppeK: number | null; ligne: LigneEcartEquipesApi | undefined; trimestre: string
+  libelle: string; enveloppe: number | null; ligne: LigneEcartEquipesApi | undefined; trimestre: string
   /** Ligne « campagne » sous le titre (ex. Campagne annuelle 2027). */
   campagne?: string | undefined
-  /** Enveloppe globale (même fenêtre) : somme déjà répartie sur les portefeuilles et disponible pour les nouvelles demandes, en k€, tels que le serveur les donne. */
-  globale?: { repartieK: number; disponibleK: number | null } | undefined
+  /** Enveloppe globale (même fenêtre) : somme déjà répartie sur les portefeuilles et disponible pour les nouvelles demandes, en euros, tels que le serveur les donne. */
+  globale?: { reparti: number; disponible: number | null } | undefined
   /** UX-E04-F21 : option de ventilation activée, l'enveloppe se saisit en lignes ; le total est celui du serveur (euros). Chaque geste est annoncé (`lignes`) et envoyé par l'appelant. */
   ventilation?: { lignes: readonly LigneEnveloppeApi[]; total: number | null; modifiable: boolean } | undefined
 }>()
-const emit = defineEmits<{ valider: [k: number | null]; lignes: [liste: readonly LigneEnveloppeApi[]]; equipes: []; ferme: [] }>()
+const emit = defineEmits<{ valider: [euros: number | null]; lignes: [liste: readonly LigneEnveloppeApi[]]; equipes: []; ferme: [] }>()
 const { t } = useI18n()
 const { formaterMontantK } = useFormatBudget()
-const saisie = ref(props.enveloppeK === null ? '' : String(props.enveloppeK))
-const invalide = computed(() => saisie.value.trim() !== '' && !/^\d{1,7}([.,]\d{1,3})?$/.test(saisie.value.trim()))
-const k = computed<number | null>(() => (saisie.value.trim() === '' || invalide.value ? null : Number(saisie.value.trim().replace(',', '.'))))
+const saisie = ref(props.enveloppe === null ? '' : String(props.enveloppe))
+/** Saisie en euros, espaces de groupement retirés (« 1 200 000 ») ; le montant envoyé est arrondi à l'euro. */
+const brute = computed(() => saisie.value.replace(/[\s\u00a0\u202f]/g, ''))
+const invalide = computed(() => brute.value !== '' && !/^\d{1,12}([.,]\d{1,2})?$/.test(brute.value))
+const montant = computed<number | null>(() => (brute.value === '' || invalide.value ? null : Math.round(Number(brute.value.replace(',', '.')))))
 const api = props.globale === undefined ? useApi() : undefined
 /** Aperçu du serveur pour la saisie en cours ; nul tant qu'il n'a pas répondu (la ligne enregistrée fait foi). */
 const apercu = ref<ApercuEcartEquipesApi | null>(null)
@@ -43,10 +45,10 @@ const demander = async (url: string): Promise<void> => {
     if (url === demande) apercu.value = null
   }
 }
-watch(k, (valeur) => {
+watch(montant, (valeur) => {
   const code = props.ligne?.portefeuille
   if (code === undefined || api === undefined) return
-  const parametres = new URLSearchParams({ trimestre: props.trimestre, portefeuille: code, ...(valeur === null ? {} : { enveloppe: String(Math.round(valeur * 1000)) }) })
+  const parametres = new URLSearchParams({ trimestre: props.trimestre, portefeuille: code, ...(valeur === null ? {} : { enveloppe: String(Math.round(valeur)) }) })
   if (minuteur !== undefined) clearTimeout(minuteur)
   minuteur = setTimeout(() => void demander(`equipes/ecart/apercu?${parametres.toString()}`), DELAI_APERCU_EQUIPES)
 })
@@ -63,10 +65,10 @@ const ecartK = computed(() => (ligneVue.value?.ecart == null ? null : Math.abs(l
 const trimestreTexte = computed(() => props.trimestre.split('-').toReversed().join(' '))
 /** Badge de l'état de la saisie : à l'ouverture (valeur enregistrée), en saisie (modifiée), rien saisi. */
 const badge = computed<'ouverture' | 'saisie' | 'vide'>(() => {
-  if (saisie.value.trim() === (props.enveloppeK === null ? '' : String(props.enveloppeK))) return props.enveloppeK === null ? 'vide' : 'ouverture'
+  if (saisie.value.trim() === (props.enveloppe === null ? '' : String(props.enveloppe))) return props.enveloppe === null ? 'vide' : 'ouverture'
   return 'saisie'
 })
-const resteK = computed(() => (props.globale === undefined || k.value === null ? null : k.value - props.globale.repartieK))
+const reste = computed(() => (props.globale === undefined || montant.value === null ? null : montant.value - props.globale.reparti))
 const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 const valider = (): void => {
   if (props.ventilation !== undefined) {
@@ -74,7 +76,7 @@ const valider = (): void => {
     return
   }
   if (invalide.value) return
-  emit('valider', k.value)
+  emit('valider', montant.value)
   emit('ferme')
 }
 </script>
@@ -131,7 +133,7 @@ const valider = (): void => {
       class="staffing"
     >
       <p>
-        {{ t('budget.exercice_budgetaire.fenetre.deja_repartie', { repartie: formaterMontantK(globale.repartieK * 1000), reste: resteK === null ? '—' : formaterMontantK(resteK * 1000) }) }}
+        {{ t('budget.exercice_budgetaire.fenetre.deja_repartie', { repartie: formaterMontantK(globale.reparti), reste: reste === null ? '—' : formaterMontantK(reste) }) }}
       </p>
       <p
         class="voyant voyant--gris"
@@ -142,7 +144,7 @@ const valider = (): void => {
           class="pastille"
           aria-hidden="true"
         />
-        {{ t('budget.exercice_budgetaire.fenetre.disponible_demandes', { disponible: globale.disponibleK === null ? '—' : formaterMontantK(globale.disponibleK * 1000) }) }}
+        {{ t('budget.exercice_budgetaire.fenetre.disponible_demandes', { disponible: globale.disponible === null ? '—' : formaterMontantK(globale.disponible) }) }}
       </p>
     </section>
     <section

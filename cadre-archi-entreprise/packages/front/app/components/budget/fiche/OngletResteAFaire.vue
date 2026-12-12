@@ -7,7 +7,6 @@ import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { kVersEuros } from '~/utils/budget'
 import { urlResteAFaire, type ApercuResteAFaireApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 import { partiesTrimestre } from '~/utils/trimestres'
 
@@ -123,10 +122,12 @@ const enregistrer = async (): Promise<void> => {
         <dt>{{ t('budget.reste.reste_a_faire') }}</dt>
         <dd>
           <ChampSaisie
-            :model-value="apercu.resteAFaire / 1000"
+            :model-value="apercu.resteAFaire"
+            unite="€"
+            :largeur="9"
             :etiquette="t('budget.reste.reste_a_faire')"
             :modifiable="peut"
-            @valider="(v) => changer('resteAFaire', typeof v === 'number' ? kVersEuros(v) : null)"
+            @valider="(v) => changer('resteAFaire', typeof v === 'number' ? Math.round(v) : null)"
           />
         </dd>
         <dt>{{ t('budget.reste.duree_restante') }}</dt>
