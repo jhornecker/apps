@@ -6,11 +6,11 @@
 
 ## Vision
 
-Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **générées depuis le code** : c'est la seule vérité. Une page Swagger UI les montre. Sur ce catalogue, un **catalogue de tools commun** sert à la fois l'assistant de Cadre et les assistants externes (Claude, Copilot…). L'assistant de Cadre n'appelle plus les fonctions métier : il passe par le serveur MCP avec la provenance « Assistant ». Les droits sont portés par l'API : un mauvais usage est refusé par l'API elle-même, quel que soit le client.
+Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **générées depuis le code** : c'est la seule vérité. Un Swagger UI les montre en local (développement). Sur ce catalogue, un **catalogue de tools commun** sert à la fois l'assistant de Cadre et les assistants externes (Claude, Copilot…). L'assistant de Cadre n'appelle plus les fonctions métier : il passe par le serveur MCP avec la provenance « Assistant ». Les droits sont portés par l'API : un mauvais usage est refusé par l'API elle-même, quel que soit le client.
 
 ### Décisions du porteur (12 décembre 2026)
 
-- **Catalogue d'API** : toutes les lectures et commandes, en OpenAPI généré depuis le code ; un Swagger UI est obligatoire.
+- **Catalogue d'API** : toutes les lectures et commandes, en OpenAPI généré depuis le code ; un Swagger UI est obligatoire, en local seulement (12 décembre, 20 h 06).
 - **Catalogue de tools** construit sur le catalogue d'API ; il remplace les listes séparées (MCP lecture, lots MCP, saisie du chat).
 - **Provenance** : « Assistant » (interne) a accès à tous les tools ; « Autre » (externe) est en **lecture seule** pour démarrer, donc **sans dépôt de fichier**. « Demain, Claude & co n'obtiendront qu'un rôle lecture, mais le serveur permettra tout. »
 - **Le rôle de l'utilisateur borne toujours l'assistant.** Les droits viennent des API ; 401 = pas connecté ou jeton invalide, 403 = droit refusé.
@@ -20,6 +20,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 - **Tout exposer sans tout lister** (14 h 20) : un socle de tools choisis et rhabillés est listé ; tout le reste du catalogue est atteignable par deux tools de découverte (`chercher_operation`, `appeler_operation`), filtrés par rôle et provenance.
 - **Clients par domaine** (14 h 23) : un composable par domaine et un port/adaptateur pour le lien BFF. Conçus et codés à part (LLD clients-api-front, PR 100) ; cet epic ne garde que leur génération depuis l'OpenAPI (LLD § 2.6).
 - **Agrégation et BFF** (14 h 25) : le BFF peut composer un écran, sans règle ni droit ; l'agrégation métier reste dans un cas d'usage exposé par l'API (LLD § 3.3).
+- **Questions closes** (20 h 04 – 20 h 08) : MCP d'abord dans l'API, détachable plus tard ; Swagger en local seulement ; externes = données, pas d'export en fichier ; l'assistant interne peut tout proposer, carte « sans aperçu » pour les commandes non simulables.
 - **Socle de lecture** (18 h 38 – 18 h 54) : tous les assistants passent par les tools MCP ; pas de RAG ; trois tools de lecture (`rechercher`, `chercher` par agrégat sur critères, `lire` par identifiant) et dix agrégats au grain des arbres et fiches de l'IHM ; parties masquées par les droits signalées ; banc de questions d'essai (LLD § 3.4).
 - **Lectures agrégées** (14 h 21) : proposer des tools plus agrégés ; liste priorisée dans la LLD § 3.3, à valider.
 - **État des lieux des droits** au niveau API : demandé avec cette spécification (annexe).
@@ -49,7 +50,7 @@ Toutes les lectures et commandes de Cadre sont décrites en OpenAPI, **généré
 | [UX-E18-F01](UX-E18-F01-corriger-les-trous-de-droits.md) | Corriger les trous de droits trouvés par l'état des lieux | C0 | application |
 | [UX-E18-F02](UX-E18-F02-registre-du-catalogue.md) | Décrire chaque route au catalogue | C1-a | API, maquette |
 | [UX-E18-F03](UX-E18-F03-openapi-genere.md) | Générer l'OpenAPI, la copie versionnée et l'annexe des droits | C1-b | API |
-| [UX-E18-F04](UX-E18-F04-swagger-ui.md) | Page Swagger UI | C1-c | front, maquette |
+| [UX-E18-F04](UX-E18-F04-swagger-ui.md) | Swagger UI en local | C1-c | API |
 | [UX-E18-F13](UX-E18-F13-clients-types-par-domaine.md) | Générer les clients du front depuis l'OpenAPI (les clients eux-mêmes : LLD clients-api-front, PR 100) | C1-d | front |
 | [UX-E18-F11](UX-E18-F11-chemins-par-ressource.md) | Chemins par ressource et alias de transition | C1-e | API, maquette, clients générés |
 | [UX-E18-F05](UX-E18-F05-provenance.md) | Provenance prouvée et lecture seule des externes | C2-b | API |
@@ -67,7 +68,7 @@ Lots proposés : **L1** = F02 + F03 + F04 (registre, OpenAPI, Swagger UI) ; **L1
 
 - [ ] Plus aucune route `/commandes/<nom>` (alias retirés).
 - [ ] Toute route a son entrée au catalogue ; l'OpenAPI généré égale la copie versionnée.
-- [ ] La page Swagger UI s'ouvre pour l'architecte et « Essayer » applique ses droits.
+- [ ] Swagger UI s'ouvre en local (`CADRE_SWAGGER=actif`) et n'existe pas sur un environnement déployé.
 - [ ] Un client externe ne voit et n'appelle que des lectures ; une commande est refusée en 403.
 - [ ] L'assistant n'importe plus aucun cas d'usage pour exécuter un tool ; ses écritures passent par simulation et confirmation.
 - [ ] `perimetre.ts`, le registre du chat et la liste des commandes de saisie n'existent plus comme listes à part.

@@ -1,6 +1,6 @@
 # LLD — Catalogue d'API et catalogue de tools commun
 
-**Base** : `epic/UX-E05-refonte-adherences` (commit `50c12d03`) · **PR** : vers `epic/UX-E05-refonte-adherences`, documentation seulement · **Date** : 12 décembre 2026 · **Statut : ouverte, questions au porteur au § 10 (Q1, Q6 et Q8 tranchées, Q7 reportée).** Aucun code avant la fin de la remise d'équerre (TECH-E02) et le feu vert du porteur.
+**Base** : `epic/UX-E05-refonte-adherences` (commit `50c12d03`) · **PR** : vers `epic/UX-E05-refonte-adherences`, documentation seulement · **Date** : 12 décembre 2026 · **Statut : close le 12 décembre 2026 : Q1 à Q6 et Q8 tranchées, Q7 reportée.** Aucun code avant la fin de la remise d'équerre (TECH-E02) et le feu vert du porteur.
 
 **Epic** : [UX-E18](../../backlog/ux/E18-catalogue-api-tools/EPIC.md) · **Annexe** : [état des lieux des droits, route par route](catalogue-api-tools-annexe-droits.md)
 
@@ -10,13 +10,13 @@ Données : tous les exemples sont fictifs. Aucun nom de client.
 
 - **Génération de l'OpenAPI** : non essayée. `z.toJSONSchema` (zod 4.6.7) est déjà utilisé par le chat et le MCP sur des schémas d'entrée ; il n'a pas été passé sur les 335 schémas d'entrée et de sortie. Certains schémas (transformations, `z.custom`, dates) peuvent sortir en « n'importe quoi » (`unrepresentable: 'any'`) : à mesurer à l'étape C1.
 - **Simulation générique des commandes** (§ 5.3) : c'est le pari technique de la conception. Non prototypé. Une étape d'essai est prévue avant d'en dépendre.
-- **Swagger UI sous la CSP stricte du front** : non essayé.
+- **Swagger UI en local** : non essayé (page servie par l'API en développement, jeton collé dans « Authorize »).
 - **Droits** : la colonne « propriété » de l'annexe est déduite du code ; quatre cas seulement ont été essayés.
 - Le serveur MCP de lecture n'a pas été lancé pendant cette étude (lecture du code seulement).
 
 ## 0. En bref
 
-- **Le catalogue d'API** est la seule vérité. Chaque route de l'API se décrit elle-même au moment où elle s'enregistre : nom, nature (lecture, aperçu ou commande), schéma d'entrée, schéma de sortie, action de droits, résumé. L'OpenAPI 3.1 est **généré** de ce registre ; une copie versionnée (`docs/api/openapi.json`) et un test empêchent toute dérive. Une page **Swagger UI** dans Cadre (architecte) affiche le catalogue et permet d'essayer les appels avec ses propres droits.
+- **Le catalogue d'API** est la seule vérité. Chaque route de l'API se décrit elle-même au moment où elle s'enregistre : nom, nature (lecture, aperçu ou commande), schéma d'entrée, schéma de sortie, action de droits, résumé. L'OpenAPI 3.1 est **généré** de ce registre ; une copie versionnée (`docs/api/openapi.json`) et un test empêchent toute dérive. Un **Swagger UI**, en local seulement (développement), affiche le catalogue et permet d'essayer les appels avec son jeton.
 - **Des chemins par ressource** (décision du porteur, 12 décembre) : fin de `/commandes/<nom>`. `PATCH` sur la ressource pour les modifications, `POST /<ressource>/{id}:<geste>` pour les gestes métier, `POST`/`DELETE` pour les sous-objets. Les anciens chemins restent comme alias dépréciés pendant la migration (§ 2.5).
 - **Côté front, un client par domaine** : conçu et codé à part ([clients-api-front.md](clients-api-front.md), PR 100), puis **généré** du catalogue quand il existera. La migration REST ne touche alors que les clients (§ 2.6). L'agrégation qui porte une règle va dans un cas d'usage exposé par l'API ; le BFF ne fait que de la composition d'écran, sans droits (§ 3.3).
 - **Le catalogue de tools** est une projection du catalogue d'API : un tool = une intention sur une route, décrite pour un modèle. On ne liste qu'un socle choisi (une trentaine à une cinquantaine de tools) ; le reste du catalogue est atteignable par deux tools de découverte (`chercher_operation`, `appeler_operation`), § 3.2. Il remplace les trois listes actuelles (périmètre MCP, lots MCP, registre et catalogue de saisie du chat). Ce que l'API sait faire, un tool peut le faire, sauf exclusion écrite.
@@ -151,8 +151,8 @@ Le registre est une donnée pure (pas de Fastify) : le faux routeur de la maquet
 
 - **Génération** : `genererOpenApi(catalogue, extensions)` produit un document OpenAPI **3.1** (compatible JSON Schema 2020-12, la cible par défaut de `z.toJSONSchema`). Entrée en `io: 'input'`, sortie en `io: 'output'`. Les erreurs sont décrites une fois (`components.responses` : 400, 401, 403, 404, 409, 413, 429) avec leur code neutre. Chaque opération porte `x-cadre-nature`, `x-cadre-action` et `x-cadre-roles` (tirés de `PERMISSIONS`).
 - **Pas de `@fastify/swagger`** : il construit l'OpenAPI à partir des schémas attachés aux routes Fastify (validation ajv). Les routes de Cadre valident avec zod, et la maquette n'exécute pas Fastify : attacher des schémas à Fastify ferait une deuxième validation et une deuxième source. Un générateur d'environ 150 lignes sur le registre est plus simple et reste la seule vérité.
-- **Route** : `GET /catalogue/openapi.json`, nature `lecture`, nouvelle action `lireCatalogueApi`. Le document est **filtré par extension active** (comme les sorties).
-- **Swagger UI** : une page du front, **Paramétrage › Catalogue d'API**, qui affiche `swagger-ui-dist` (Apache-2.0, version 5.x) sur ce document. L'API n'étant jamais exposée au navigateur (règle du BFF), la page est servie par le front et « Essayer » passe par le BFF : on essaie **avec ses propres droits**, comme dans l'application. `@fastify/swagger-ui` n'a donc pas sa place non plus.
+- **Route** : `GET /catalogue/openapi.json`, servie **seulement en local** (réglage `CADRE_SWAGGER=actif`, absent par défaut ; l'API refuse de démarrer avec ce réglage en production). Pas d'action de droits nouvelle : la route n'existe pas sur un environnement déployé. Le document est **filtré par extension active** (comme les sorties).
+- **Swagger UI : en local seulement** (décision du porteur, 12 décembre 2026, 20 h 06 : « dans Cadre on ne voit pas le Swagger, juste en local »). Avec `CADRE_SWAGGER=actif`, l'API de développement sert `swagger-ui-dist` (Apache-2.0, version 5.x, dépendance de développement) sur `/catalogue/`. « Essayer » se fait avec le jeton du développeur, collé dans « Authorize » : mêmes droits que dans l'application. Aucune page dans le front, aucune entrée de menu, rien dans la maquette, rien dans les images de production. Pour un intégrateur, la référence est le fichier versionné `docs/api/openapi.json`.
 - **Copie versionnée et test de non-dérive** : `docs/api/openapi.json` est régénéré par `pnpm catalogue:api`. Un test compare le document généré à la copie : toute route ajoutée, retirée ou dont le schéma change fait échouer le test tant que la copie n'est pas régénérée (on voit la différence dans la PR).
 - **Trois autres tests** : toute route Fastify a une entrée au catalogue (et l'inverse) ; toute entrée a une action connue de `PERMISSIONS` (sauf les trois exceptions nommées) ; l'annexe des droits (`docs/api/droits.md`) est **générée** du catalogue et comparée de même. L'état des lieux de l'annexe actuelle devient ainsi un document tenu à jour automatiquement.
 
@@ -410,6 +410,8 @@ Le porteur garde la confirmation (« la carte du chat = l'écran de validation d
 
 Plusieurs commandes d'un même tour forment un **lot** : on réutilise le moteur des lots d'écriture (UX-E14), en élargissant une opération à « une commande du catalogue et son entrée ». La carte du chat et la page « Lot à valider » montrent la même chose.
 
+**Commandes non simulables** (Q5, tranchée) : certaines commandes ont un effet hors du dépôt d'objets : elles envoient une notification, appellent le modèle (générer un dossier) ou produisent un fichier. La simulation ne peut pas en montrer le résultat. L'assistant de Cadre les propose quand même. L'entrée du catalogue déclare alors `effets` (`notification`, `modele`, `fichier`) et une phrase par effet. La carte du chat affiche ces phrases avec les arguments validés (« une notification partira aux 3 membres de l'instance »), porte la mention « sans aperçu », et attend la confirmation. Avant la carte, l'API vérifie quand même les droits et la validité des arguments (appel à blanc qui s'arrête avant l'effet). Un test impose que toute commande non simulable déclare ses effets.
+
 ### 5.3 La simulation générique
 
 Aujourd'hui, chaque aperçu est écrit à la main (`previsualiserArbitrage`, simulation des lots par type…). Cible : un en-tête **émis par le serveur MCP seulement** (jamais accepté venant du BFF ou d'un client externe) demande à la route de composer les cas d'usage avec un **dépôt de simulation** : les lectures passent au vrai dépôt, les écritures restent en mémoire et sont rendues comme différences. Seules les commandes marquées `simulable` au catalogue l'acceptent : celles qui n'écrivent que dans le dépôt d'objets (pas de notification, pas de rendu, pas d'appel au modèle, pas de fichier). Les autres ne sont pas proposables par l'assistant tant qu'elles n'ont pas d'aperçu dédié.
@@ -440,7 +442,7 @@ Comme ce sont des routes, elles entrent au catalogue, donc dans l'OpenAPI et dan
 | Jeton interne | Clé de signature générée au démarrage ou tirée d'un secret (`CADRE_JETON_ASSISTANT_CLE`), jamais journalisée ; audience propre ; 5 minutes ; refusé s'il arrive par le BFF ou par `/mcp` depuis l'extérieur. |
 | En-tête de simulation | Accepté seulement en appel interne (`inject`) avec la provenance `assistant` ; ignoré sinon. |
 | Données non fiables | Sorties délimitées, rappel dans chaque description de tool (comme aujourd'hui). |
-| Swagger UI | Page réservée à l'architecte (`lireCatalogueApi`) ; « Essayer » passe par le BFF et ses protections (cookie, CSRF). Le document ne contient aucun secret ni exemple réel. |
+| Swagger UI | En local seulement (`CADRE_SWAGGER=actif`, refusé au démarrage en production) ; absent des images déployées. Le document ne contient aucun secret ni exemple réel. |
 | Journal | Une ligne par appel de tool : outil, provenance, statut, durée ; jamais les arguments. |
 
 ## 7. Effets sur les autres travaux
@@ -448,7 +450,7 @@ Comme ce sont des routes, elles entrent au catalogue, donc dans l'OpenAPI et dan
 - **TECH-E02 (remise d'équerre, en cours)** : aucun fichier de code touché par cette LLD. Les trois trous de droits (§ 1.2) sont des corrections de sécurité qui peuvent entrer dans TECH-E02 (Q1).
 - **TECH-E02-F05 (portefeuille)** : indépendant ; le catalogue le rend visible (`x-cadre-roles`) et testable route par route.
 - **UX-E14 (lots d'écriture)** : le moteur est gardé et élargi (opération = commande du catalogue). Les trois outils MCP deviennent des entrées du catalogue.
-- **Maquette** : le registre est une donnée pure, alimentée par le faux routeur ; la page Swagger UI marche aussi dans la maquette.
+- **Maquette** : le registre est une donnée pure, alimentée par le faux routeur ; Swagger UI n'y figure pas (local seulement).
 - **Découpage cœur / pétales** (idée du 12 décembre) : le catalogue est l'endroit naturel où un module déclare ses routes ; un module inactif disparaît de l'OpenAPI et des tools.
 
 ## 8. Découpage en étapes
@@ -458,7 +460,7 @@ Comme ce sont des routes, elles entrent au catalogue, donc dans l'OpenAPI et dan
 | **C0** | Corriger les trois trous de droits + test « un porteur n'agit pas sur l'initiative d'un autre » sur toutes les commandes A P. | application | F01 |
 | **C1-a** | Registre du catalogue dans `commande()`, `lecture()`, `routeDecrite()` ; nature, domaine, résumé sur les 335 routes ; tests « toute route est décrite » et « toute action existe ». | API, maquette | F02 |
 | **C1-b** | Générateur OpenAPI 3.1, `GET /catalogue/openapi.json`, copie `docs/api/openapi.json`, test de non-dérive, annexe des droits générée. | API | F03 |
-| **C1-c** | Page Swagger UI (Paramétrage, architecte), maquette comprise. | front, maquette | F04 |
+| **C1-c** | Swagger UI en local (`CADRE_SWAGGER=actif`), servi par l'API de développement. | API | F04 |
 | **C1-d** | Générer les clients du front (§ 2.6) depuis l'OpenAPI, après la fin de [clients-api-front](clients-api-front.md) : `openapi-typescript` pour les types, générateur maison pour les fonctions, table `nom → verbe, chemin` pour `executerCommande`, test de non-dérive ; `app/api/<domaine>.ts` réexporte le généré, domaine par domaine. | front | F13 |
 | **C1-e** | Chemins par ressource (§ 2.5) : nouveau chemin et alias par entrée, régénération des clients du front (écrans inchangés), migration de la maquette et des tests, table « ancienne → nouvelle » générée ; retrait des alias en fin d'étape. | API, front, maquette | F11 |
 | **C2-a** | Essai de la simulation générique sur 3 commandes (`lierInitiative`, `modifierObjet`, `ajouterLot`) ; décision de poursuivre ou d'écrire des aperçus dédiés. | application | F08 |
@@ -470,7 +472,7 @@ Comme ce sont des routes, elles entrent au catalogue, donc dans l'OpenAPI et dan
 | **C3-c** | Fonctions du chat en routes (`/apercus/masse`, cellules d'un tableau, `decrire_type`…). | API, application | F09 |
 | **C3-d** | Retrait des anciennes listes ; processus MCP de lecture retiré ; documentation (`docs/mcp.md`, conventions IA et sécurité). | tous | F10 |
 
-C1 n'a aucun effet visible pour l'utilisateur (hors la page Swagger) et peut se faire seul. Les clients typés (C1-d) viennent **avant** les chemins par ressource (C1-e) : le changement de chemin se fait alors dans les seuls fichiers générés, et la copie de référence de l'OpenAPI (C1-b) est simplement régénérée en C1-e. C2 et C3 changent le chemin de l'assistant : à faire après C1, en séquence (un seul travail serveur à la fois).
+C1 n'a aucun effet visible pour l'utilisateur et peut se faire seul. Les clients typés (C1-d) viennent **avant** les chemins par ressource (C1-e) : le changement de chemin se fait alors dans les seuls fichiers générés, et la copie de référence de l'OpenAPI (C1-b) est simplement régénérée en C1-e. C2 et C3 changent le chemin de l'assistant : à faire après C1, en séquence (un seul travail serveur à la fois).
 
 ## 9. Tests de fin
 
@@ -479,7 +481,7 @@ C1 n'a aucun effet visible pour l'utilisateur (hors la page Swagger) et peut se 
 - [ ] Les clients générés du front sont identiques à ceux du dépôt ; chaque fonction de `app/api/` correspond à une opération du catalogue (C1-d).
 - [ ] Le document OpenAPI généré est identique à `docs/api/openapi.json` (C1-b).
 - [ ] L'annexe des droits générée est identique à `docs/api/droits.md` (C1-b).
-- [ ] Un lecteur reçoit 403 sur `/catalogue/openapi.json` ; un architecte l'obtient (C1-b).
+- [ ] Sans `CADRE_SWAGGER=actif`, `/catalogue/openapi.json` et `/catalogue/` répondent 404 ; avec ce réglage en production, l'API refuse de démarrer (C1-b, C1-c).
 - [ ] Un porteur reçoit 403 sur `repondreQualification`, `renseignerValeur`, `joindreDocument`, `qualifierDepuisEdb` pour l'initiative d'un autre porteur (C0).
 - [ ] Un client `autre` ne voit aucune commande dans `tools/list` et reçoit 403 `provenance_non_permise` s'il en appelle une (C2-b, C2-c).
 - [ ] Un jeton interne présenté par le BFF ou par un client externe est refusé (C2-b).
@@ -496,7 +498,7 @@ Une à la fois, dans cet ordre. Réponses à reporter ici.
 - **Q6 — Chemins REST par ressource** (posée en discussion) : **tranchée le 12 décembre 2026, 14 h 18** : « PATCH pour les modifs, POST pour les gestes métier », fin de `/commandes` qui masque la ressource. Voir § 2.5.
 
 - **Q1 — Les trous de droits** : **tranchée le 12 décembre 2026, 18 h 32** : pas de correction maintenant ; une passe dédiée aux droits viendra plus tard, avec la définition des notions de porteur (initiative, portefeuille…). L'étape C0 en dépend.
-- **Q2 — Où vit le serveur MCP** : un seul serveur dans le processus de l'API (index toujours à jour, appel sans réseau ; le conteneur MCP séparé disparaît), ou garder un processus séparé qui appelle l'API par HTTP ? *Recommandation : dans l'API.*
-- **Q3 — Qui voit le catalogue d'API (Swagger UI)** : l'architecte seulement, ou tout rôle (chacun ne pouvant essayer que ce qu'il a le droit de faire) ? *Recommandation : l'architecte seulement pour démarrer.*
-- **Q4 — Les assistants externes en lecture** : peuvent-ils télécharger les exports (pptx, xlsx), qui sont des lectures, ou seulement lire les données ? *Recommandation : données seulement au départ ; les exports passent en « aperçu », ouvrable par client.*
-- **Q5 — Les commandes non simulables** (celles qui envoient une notification, appellent le modèle ou produisent un fichier) : l'assistant ne les propose pas du tout, ou les propose avec une carte « sans aperçu » ? *Recommandation : ne pas les proposer en V1.*
+- **Q2 — Où vit le serveur MCP** : **tranchée le 12 décembre 2026, 20 h 04** : on commence **dans l'API**. La cible idéale reste un composant à part qui appelle l'API, « on verra plus tard ». Le serveur MCP doit donc rester détachable : il n'appelle que les routes (par `inject()` aujourd'hui, par HTTP demain), jamais un cas d'usage ni le dépôt (règle depcruise, § 4).
+- **Q3 — Qui voit le catalogue d'API (Swagger UI)** : **tranchée le 12 décembre 2026, 20 h 06** : personne dans Cadre. Swagger UI n'existe qu'en local, pour le développement (§ 2.2).
+- **Q4 — Les assistants externes en lecture** : **tranchée le 12 décembre 2026, 20 h 08** : « on reste sur les données ». Pas d'export en fichier (pptx, xlsx) pour la provenance `autre` : les exports sont classés hors de sa portée, ouvrables plus tard par réglage.
+- **Q5 — Les commandes non simulables** : **tranchée le 12 décembre 2026, 20 h 08** : « l'assistant interne peut tout faire, sinon c'est déceptif ». L'assistant de Cadre propose aussi les commandes non simulables, avec une carte **sans aperçu** qui dit en clair ce qui va se passer ; rien ne part avant la confirmation (§ 5.2).
